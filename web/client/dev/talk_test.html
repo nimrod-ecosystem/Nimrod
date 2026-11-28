@@ -497,6 +497,10 @@ try {
     document.body.append(host);
     const q = (s) => host.querySelector(s);
     const saved = localStorage.getItem('nimrod.talk.v1');
+    // The sheet's picker is theme.js's mountThemePicker, which writes the anonymous theme
+    // choice ('nimrod:theme') to the real localStorage. Left behind, it leaked into the next
+    // suite in the same browser: theme_test's "nothing stored" check read 'dusk' in a sweep.
+    const savedStored = localStorage.getItem('nimrod:theme');
     const savedTheme = document.documentElement.getAttribute('data-theme');
     try {
       localStorage.setItem('nimrod.talk.v1', JSON.stringify({ followTheme: true }));
@@ -516,6 +520,7 @@ try {
       t.board?.destroy?.();
     } finally {
       if (saved == null) localStorage.removeItem('nimrod.talk.v1'); else localStorage.setItem('nimrod.talk.v1', saved);
+      if (savedStored == null) localStorage.removeItem('nimrod:theme'); else localStorage.setItem('nimrod:theme', savedStored);
       if (savedTheme) applyTheme(savedTheme);
       host.remove();
     }
