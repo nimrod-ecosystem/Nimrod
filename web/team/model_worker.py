@@ -40,9 +40,13 @@ def ask(prompt: str, model: str, *, base: str = OLLAMA, max_tokens: int = MAX_TO
     return str((post(f'{base}/api/generate', body) or {}).get('response', '')).strip()
 
 
+def first_word(text: str) -> str:
+    w = (text or '').strip().lstrip('*"\'#').split()
+    return w[0].strip('.,:;!*').lower() if w else ''
+
+
 def first_word_yes(text: str) -> bool:
-    w = (text or '').strip().lstrip('*"\'').split()
-    return bool(w) and w[0].strip('.,:;!*').lower() in ('yes', 'approved', 'approve')
+    return first_word(text) in ('yes', 'approved', 'approve')
 
 
 def handlers(kind: str, model: str, *, ask_fn=ask):
@@ -54,13 +58,21 @@ def handlers(kind: str, model: str, *, ask_fn=ask):
 
     def review(p):
         drafts = '\n\n'.join(f"Draft {i + 1} ({d.get('role')}): {json.dumps(d.get('draft'))}" for i, d in enumerate(p.get('drafts') or []))
-        text = ask_fn('You review plans before anyone acts on them. Start your answer with YES or NO: is one of these '
-                      f"drafts, or a combination, good enough to carry out?\nTask: {json.dumps(p.get('task'))}\n{drafts}\n"
+        # (2026-11-28, the first real flow) THREE ANSWERS, NOT TWO. Asked yes or no, the 7b reviewer said no to both drafts
+        # and then wrote a better plan itself; read as a plain no, a good plan was thrown away. The advisor shape Mike
+        # described improves a plan as often as it passes one, so: YES (a draft, or a combination), REVISE (its own plan,
+        # which is then the plan carried out), NO (nothing is carried out).
+        text = ask_fn('You review plans before anyone acts on them. Start your answer with one word: YES if one of these '
+                      'drafts, or a combination, is good enough to carry out; REVISE if you have a better plan; NO if this '
+                      f"should not be carried out at all.\nTask: {json.dumps(p.get('task'))}\n{drafts}\n"
                       'Then, on a new line starting PLAN:, the plan to carry out (at most five sentences), then on a line '
                       'starting NOTES:, one sentence on why.', model)
         plan = text.split('PLAN:', 1)[1].split('NOTES:', 1)[0].strip() if 'PLAN:' in text else ''
         notes = text.split('NOTES:', 1)[1].strip() if 'NOTES:' in text else ''
-        return {'approved': first_word_yes(text) and bool(plan), 'plan': plan, 'notes': notes or text[:200]}
+        verdict = first_word(text)
+        ok = verdict in ('yes', 'approved', 'approve', 'revise', 'revised') and bool(plan)
+        return {'approved': ok, 'revised': verdict in ('revise', 'revised'), 'plan': plan, 'notes': notes or text[:200],
+                'verdict': verdict}
 
     def run(p):
         return {'work': ask_fn(f"Carry out this plan for the task. Task: {json.dumps(p.get('task'))}\n"
