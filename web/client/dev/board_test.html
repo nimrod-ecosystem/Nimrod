@@ -1938,7 +1938,8 @@ try {
     bus.publish('board/pick', { id: 'n' });
     const sadNo = said.at(-1);
     check('*** a card with its own tone: sent with the word, and the shipped recording steps aside so it is heard ***',
-      sadNo?.t === 'No' && sadNo.o?.data?.tone === 'sad' && !(sadNo.o?.data?.clips || []).length, JSON.stringify(sadNo));
+      sadNo?.t === 'No' && sadNo.o?.data?.tone === 'sad' && !(sadNo.o?.data?.clips || []).length
+      && sadNo.o?.data?.clipVoice === 'tone-sad' /* its recording made ahead in that tone, when there is one */, JSON.stringify(sadNo));
     st.set({ ...st.get(), tone: 'happy' });
     await sleep(20);
     bus.publish('board/pick', { id: 'y' });

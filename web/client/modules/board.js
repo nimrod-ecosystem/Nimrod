@@ -1290,8 +1290,10 @@ registerModule(
         // screen and is never spoken (output.js DEFAULT_ROUTING). With no output layer, nothing is spoken either.
         if (cell.out === 'shown') ctx.output?.status?.(text, { source: 'board' });
         else if (ctx.output?.say) {
+          // A tone other than plain asks for that tone's recording made ahead (local_voice.js 'tone-<tone>', played when the
+          // voice program has one, said live otherwise); a card's own recording, in `clips`, still comes first.
           const data = { ...(clips.length ? { clips: clips.map((c) => c.url), ...(own ? { ownClip: own } : {}) } : {}),
-            ...(tone !== 'plain' ? { tone } : {}) };
+            ...(tone !== 'plain' ? { tone, clipVoice: `tone-${tone}` } : {}) };
           ctx.output.say(text, { source: 'board', ...(Object.keys(data).length ? { data } : {}) });
         } else speak(text);
       } catch (err) { console.error('board: say', err); }

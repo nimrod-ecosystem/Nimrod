@@ -20,7 +20,7 @@
 <script type="module">
 import {
   createLocalVoice, withLocalVoice, readLocalVoice, writeLocalVoice, cleanLocalVoiceUrl, localVoiceFrom, splitForVoice,
-  LOCAL_VOICE_KEY, DEFAULT_LOCAL_VOICE_URL, DEFAULT_LOCAL_VOICE_TIMEOUT_MS, LOCAL_VOICE_DEFAULTS,
+  LOCAL_VOICE_KEY, DEFAULT_LOCAL_VOICE_URL, DEFAULT_LOCAL_VOICE_TIMEOUT_MS, LOCAL_VOICE_DEFAULTS, TONE_CLIP_SLOTS,
 } from '../local_voice.js';
 import { createSpeechChannel } from '../output_channels.js';
 
@@ -268,7 +268,9 @@ section('*** recordings made ahead: a lesson line with a recording is played fro
   const ogg = () => new Blob([new Uint8Array([79, 103, 103, 83])], { type: 'audio/ogg' });
   const index = { format: 'nimrod.clips.v1', model: 'm', voices: { a: 552 }, lines: { a: { 'Hello class.': { file: '0123456789abcdef0123.ogg', ms: 42000 } }, b: {},
     // (row 2.235) the written adventures' narrator, a voice of its own
-    story: { 'The Park is quiet.': { file: 'abcdef0123456789abcd.ogg', ms: 1800 } } } };
+    story: { 'The Park is quiet.': { file: 'abcdef0123456789abcd.ogg', ms: 1800 } },
+    // (2026-11-28, tone step 4) a board phrase recorded ahead in a tone
+    'tone-sad': { 'Wait': { file: 'fedcba9876543210fedc.ogg', ms: 900 } } } };
   const clipProg = (how = {}) => {
     const calls = [];
     const f = async (url, init = {}) => {
@@ -312,6 +314,15 @@ section('*** recordings made ahead: a lesson line with a recording is played fro
   const prog5 = clipProg();
   await new Promise((res) => make(prog5).present({ id: 'c5', text: 'Hello class.', data: null }, { done: res }));
   check('a line that names no teacher never looks for a recording', !prog5.calls.some((u) => u.includes('/clips')));
+  // (2026-11-28, tone step 4) a toned board word: its recording in that tone when there is one, else said live in that tone.
+  const prog6 = clipProg();
+  await new Promise((res) => make(prog6).present({ id: 'c6', text: 'Wait', data: { tone: 'sad', clipVoice: 'tone-sad' } }, { done: res }));
+  check('*** a word asked for in a tone plays its recording in that tone, made ahead ***', presented.at(-1).data.clipMs === 900
+    && !prog6.calls.some((u) => u.endsWith('/speak')), JSON.stringify(prog6.calls));
+  const prog7 = clipProg();
+  await new Promise((res) => make(prog7).present({ id: 'c7', text: 'Go on', data: { tone: 'sad', clipVoice: 'tone-sad' } }, { done: res }));
+  check('...one not recorded in that tone is said live, and the tone goes with it', prog7.calls.some((u) => u.endsWith('/speak')));
+  check('the tone slots are the four tones other than plain', JSON.stringify(TONE_CLIP_SLOTS) === JSON.stringify(['tone-happy', 'tone-sad', 'tone-urgent', 'tone-whisper']));
   const memOff = memStore();
   check('turned off: no recording is looked for', (await createLocalVoice({ fetchImpl: clipProg(), storage: memOff }).clip('Hello class.', 'a')).ok === false);
 

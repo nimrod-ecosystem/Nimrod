@@ -246,7 +246,10 @@ export function createLocalVoice({ fetchImpl = (...a) => fetch(...a), storage = 
 export const CLIPS_FORMAT = 'nimrod.clips.v1';
 // The voices a recording may be filed under: the lesson's two teachers, and (row 2.235) the written adventures' narrator, a
 // slot of its own so a change to either teacher's voice never touches the stories' recordings (tools/make_story_clips.py).
-export const CLIP_SLOTS = Object.freeze(['a', 'b', 'story']);
+// (2026-11-28, tone.js step 4) and one slot per tone, 'tone-happy' and so on (tools/make_tone_clips.py): the board's short
+// phrases recorded ahead in each tone, because making one live takes about three times its length on a processor.
+export const TONE_CLIP_SLOTS = Object.freeze(TONES.filter((t) => t !== TONE_DEFAULT).map((t) => `tone-${t}`));
+export const CLIP_SLOTS = Object.freeze(['a', 'b', 'story', ...TONE_CLIP_SLOTS]);
 // Ten minutes, argued: clips are copied onto a screen rarely (after a night's run on the PC), and asking for the list on
 // every line would be a request per sentence for nothing. FOR shorter: a newly copied set is used sooner; it is still used
 // the same day either way. A restart of the page reads it at once.
