@@ -24,7 +24,7 @@
 
 import { timeOfDay, weatherKind, setSeasonContext, seasonContext, seasonalKey, HOLIDAYS, HOLIDAY_IDS,
   holidayWindow } from './seasons.js';
-import { setSceneSky } from './livescene.js';
+import { setSceneSky, claimSceneSky } from './livescene.js';
 
 export const SKY_FOLLOW_KEY = 'skyFollow';
 // The single "Holiday looks" on/off of 16aeded. Still READ (false = none, for a screen that saved it);
@@ -153,6 +153,9 @@ export function followSky({ bus, read = () => ({}), subscribe = null, onTheme = 
   // with Hanukkah's night). THE LOOK SHOWING is the one at seasons.js's `at`, which this holds still while
   // a change waits, and moves on when it lands.
   const keyAt = (t) => seasonalKey(new Date(t), seasonContext());
+  // This screen follows the sky now: livescene's page clock (for pages with no screen) stands down.
+  const claims = setSky === setSceneSky;
+  if (claims) { try { claimSceneSky(true); } catch { /* an older livescene */ } }
   setSeasonContext({ at: now() });
   seasonKey = keyAt(now());
 
@@ -217,6 +220,7 @@ export function followSky({ bus, read = () => ({}), subscribe = null, onTheme = 
       try { doc?.removeEventListener?.('visibilitychange', onVis); } catch { /* no document */ }
       // The page's scenes go back to no sky: nothing is following it any more.
       try { setSky(null); } catch { /* the scene can keep it */ }
+      if (claims) { try { claimSceneSky(false); } catch { /* an older livescene */ } }
     },
   };
 }

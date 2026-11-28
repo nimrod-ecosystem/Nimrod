@@ -39,7 +39,8 @@ import {
 import { DIWALI_DATES, LUNAR_NEW_YEAR_DATES, easterSunday, thanksgiving, hanukkahNight, SCHEDULE_DEFAULTS } from '../theme_schedule.js';
 import { THEMES, listThemes, resolveThemeId, paintedTheme, paintedThemeId, isFollowTheme, applyTheme,
   setStoredTheme, getStoredTheme, luminance } from '../theme.js';
-import { mountScene, setSceneSky, sceneSky, SCENES, SCENE_OVERLAYS, normalizeSky, FADE_MS } from '../livescene.js';
+import { mountScene, setSceneSky, sceneSky, SCENES, SCENE_OVERLAYS, normalizeSky, FADE_MS, claimSceneSky,
+  pageClockRunning } from '../livescene.js';
 import { skyFrom, followSky, SKY_FIELD, HOLIDAY_FIELDS, HOLIDAYS_KEY, holidayKey, holidaysFrom, holidayDatesText,
   holidayRowLabel, WEATHER_FRESH_MS, SKY_MODES } from '../sky.js';
 import { previewOf } from '../choice_picker.js';
@@ -622,6 +623,36 @@ try {
     check('stopped: no timer, the page\'s scenes go back to no sky, and nothing holds the look still', timers.size === 0 && skies[skies.length - 1] === null
       && seasonContext().at === null);
     setSeasonContext(ctx0);
+  }
+
+  // =====================================================================
+  section('a page with no screen follows the clock by itself (the page clock, 2026-11-28)');
+  {
+    // Found on the live site at 01:48: Fall on the front page showed daylight; only a dashboard followed the sky.
+    setSceneSky(null);
+    claimSceneSky(false);
+    applyTheme(document.documentElement, 'fall');
+    const want = timeOfDay(new Date());
+    const root = document.body.querySelector(':scope > .ls') || document.querySelector('.ls');
+    check('*** a page-level scene, nobody following the sky: the page clock runs and sets the time of day ***',
+      pageClockRunning() && sceneSky()?.time === want && root?.dataset.skyTime === want, `${pageClockRunning()} ${J(sceneSky())} ${root?.dataset.skyTime}`);
+    claimSceneSky(true);
+    check('*** a screen claims the sky (sky.js): the page clock stands down ***', !pageClockRunning());
+    claimSceneSky(false);
+    applyTheme(document.documentElement, 'fall');
+    check('handed back: the next scene starts it again', pageClockRunning());
+    // A follower with the real setSceneSky claims it, and hands it back when it stops.
+    const bus2 = createBus();
+    const f2 = followSky({ bus: bus2, read: () => ({ skyFollow: 'off' }), setTimer: () => 0, clearTimer: () => {} });
+    check('*** followSky claims it: "Neither" on a screen is not undone by the page clock ***', !pageClockRunning() && (sceneSky()?.time ?? null) === null, J(sceneSky()));
+    f2.stop();
+    applyTheme(document.documentElement, 'default');
+    check('a theme with no scene: no page clock', !pageClockRunning());
+    setSceneSky(null);
+    const boxed = box(true);
+    applyTheme(boxed, 'fall');
+    check('a scene in its own box (a panel, a suite) still has no sky by itself', sceneSky() === null && !pageClockRunning());
+    boxed.remove();
   }
 
   // =====================================================================

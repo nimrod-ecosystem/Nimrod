@@ -27,7 +27,7 @@
 import { normalizeFlashLimit, minFlashPeriodMs } from './flash_limit.js';
 // THE SKY OUTSIDE (2026-10-05): which weather overlays and washes a scene gets for the time of day and the
 // weather. Data and pure functions; see `sky` in mountScene and setSceneSky below.
-import { skyLook, TINTS, TIMES, WEATHERS, seasonContext } from './seasons.js';
+import { skyLook, TINTS, TIMES, WEATHERS, seasonContext, timeOfDay } from './seasons.js';
 // The seasons and holidays scenes (2026-10-05): Hanukkah lights as many candles as the real night.
 import { hanukkahNight } from './theme_schedule.js';
 
@@ -3589,6 +3589,40 @@ const dropScene = (s) => { for (const r of [...SKY_SCENES]) { const x = derefSce
 /** The page's sky now, or null. */
 export const sceneSky = () => (PAGE_SKY ? { ...PAGE_SKY } : null);
 
+// *** THE PAGE CLOCK (2026-11-28, Mike: "The time of day feature doesn't seem to be working on the site"). ***
+// Found on the live site at 01:48: the dashboard's Fall scene took its night wash (sky.js follows it there), but
+// the SAME scene chosen on the front page showed full daylight, because only the dashboard ever followed the sky
+// and every other page (front page, Modules, Wallpapers, Library, Talk, Bricks...) left it null. So a PAGE-LEVEL
+// scene now follows this device's clock by itself (seasons.js timeOfDay with no place: its argued fixed hours),
+// re-checked once a minute and not at all while the page is hidden, until a screen claims the sky
+// (claimSceneSky, which sky.js calls) - then the screen's own follower, with its "Neither" choice and the Weather
+// panel's real sunrise, is the only one. Only a page-level scene: a scene a suite or a panel mounts in its own box
+// still draws exactly the sky it is given. ARGUED: FOR, it is what the picker on those pages promises (a moving
+// scene that is the world outside), and it only darkens. AGAINST, a visitor there has no "Neither" row; one who
+// wants daylight at night picks a still theme. On Mike's list as a default.
+export const PAGE_CLOCK_MS = 60 * 1000;   // dawn and dusk are an hour wide; a minute is plenty (sky.js SKY_TICK_MS)
+let SKY_CLAIMED = false;
+let pageClock = null;
+function stopPageClock() { if (pageClock) { try { pageClock.stop(); } catch { /* gone */ } pageClock = null; } }
+function startPageClock(doc) {
+  if (SKY_CLAIMED || pageClock) return;
+  const win = doc.defaultView || (typeof window !== 'undefined' ? window : null);
+  if (!win) return;
+  const tick = () => { if (!SKY_CLAIMED && !doc.hidden) setSceneSky({ ...(PAGE_SKY || {}), time: timeOfDay(new Date()) }); };
+  const id = win.setInterval(tick, PAGE_CLOCK_MS);
+  const onVis = () => { if (!doc.hidden) tick(); };
+  doc.addEventListener('visibilitychange', onVis);
+  pageClock = { stop() { win.clearInterval(id); doc.removeEventListener('visibilitychange', onVis); } };
+  tick();
+}
+/** A screen follows the sky itself (sky.js followSky): the page clock stops. `false` hands it back. */
+export function claimSceneSky(on = true) {
+  SKY_CLAIMED = !!on;
+  if (SKY_CLAIMED) stopPageClock();
+}
+/** Is the page clock running? (For the suite.) */
+export const pageClockRunning = () => !!pageClock;
+
 /** Tell every theme scene on the page the sky outside. Re-draws only on a change; returns whether it changed. */
 export function setSceneSky(sky) {
   const next = normalizeSky(sky);
@@ -3617,9 +3651,10 @@ export function syncScene(rootEl, theme, { motion, flashLimit, fade, sceneSettin
     if (had) dropScene(had);
     had?.destroy();
     hosts.delete(host);
-    if (isPage) doc.documentElement.removeAttribute('data-live-scene');
+    if (isPage) { doc.documentElement.removeAttribute('data-live-scene'); stopPageClock(); }
     return;
   }
+  if (isPage) startPageClock(doc);
   const opts = { scene: want, overlays: theme.overlays || [], ...(motion ? { motion } : {}),
     ...(flashLimit !== undefined ? { flashLimit } : {}), ...(sceneSettings !== undefined ? { sceneSettings } : {}), sky: PAGE_SKY };
   if (had) had.set(fade ? { ...opts, fade: true } : opts);
