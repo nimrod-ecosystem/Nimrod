@@ -1084,9 +1084,11 @@ try {
     st.set({ ...st.get(), boardId: 'reactions' });
     await sleep(40);
     const strip = (await import('../aac_vocab.js')).BUILTIN_BOARDS.reactions;
-    check('*** the Quick reactions strip: one row of six, mm-hmm to "I have something to say" ***',
-      inst.impl.__probe().boardId === 'reactions' && strip.cols === 6 && strip.rows === 1 && strip.cells.length === 6
-      && strip.cells.at(-1).word === 'I have something to say', JSON.stringify(strip));
+    // (row 2.346, 2026-11-28) seven: Mike's "Please be patient while I respond." joined the six.
+    check('*** the Quick reactions strip: one row of seven, mm-hmm to "I have something to say", with "Please be patient" ***',
+      inst.impl.__probe().boardId === 'reactions' && strip.cols === 7 && strip.rows === 1 && strip.cells.length === 7
+      && strip.cells.at(-1).word === 'I have something to say'
+      && strip.cells.some((c) => c.word === 'Please be patient while I respond.'), JSON.stringify(strip));
     st.set({ ...st.get(), boardId: 'care' });
     await sleep(40);
     const edRows = () => inst.impl.menuItems();

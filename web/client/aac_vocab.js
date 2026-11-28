@@ -658,7 +658,7 @@ export const REACTIONS = {
   id: 'reactions',
   name: 'Quick reactions (a strip; chat\'s starting set)',
   tier: 6,
-  cols: 6,
+  cols: 7,
   rows: 1,
   cells: [
     { id: 'mmhmm',   word: 'Mm-hmm',                  symbol: null,   kind: 'social' },
@@ -666,6 +666,9 @@ export const REACTIONS = {
     { id: 'really',  word: 'Really?',                 symbol: null,   kind: 'social' },
     { id: 'goon',    word: 'Go on',                   symbol: null,   kind: 'social' },
     { id: 'wait',    word: 'Wait',                    symbol: 'wait', kind: 'social' },
+    // (row 2.346, note HA 3, 2026-11-27) Mike's own words, added as a default card: a reply takes a while on a board, and
+    // this says so for the person while they make it.
+    { id: 'patient', word: 'Please be patient while I respond.', symbol: null, kind: 'social' },
     { id: 'tosay',   word: 'I have something to say', symbol: null,   kind: 'need', act: 'signal' },
   ],
 };

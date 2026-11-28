@@ -93,8 +93,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const inst = mountModule('board', { mount: bhost, bus: bbus, state, events, instanceId: 'strip-1', output: { say: (t) => spoken.push(t) } });
     inst.init?.();
     await sleep(60);
-    // A card is chosen as the board's own suite chooses one: `board/pick` by its place (the strip: 0 Mm-hmm ... 5 the signal).
-    const at = { 'Mm-hmm': 0, 'I have something to say': 5 };
+    // A card is chosen as the board's own suite chooses one: `board/pick` by its place. The places are read from the strip
+    // itself (2026-11-28: a seventh card, "Please be patient", moved the signal from 5 to 6 and this had 5 written in).
+    const at = Object.fromEntries(strip.cells.map((c, i) => [c.word, i]));
     const press = (re) => { const word = Object.keys(at).find((k) => re.test(k)); if (word == null) return false; bbus.publish('board/pick', { index: at[word] }); return true; };
     const found = press(/I have something to say/);
     await sleep(20);
