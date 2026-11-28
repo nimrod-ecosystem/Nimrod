@@ -238,16 +238,18 @@ class ChatterboxEngine:
     this program with THAT environment's Python, e.g. E:\\chatterbox\\.venv\\Scripts\\python.exe tts_service.py
     --chatterbox. Loading takes minutes on a processor; a sentence takes about three times its own length. Every sound it
     makes carries Resemble AI's watermark (the model adds it; nothing here removes it). `reference`: a short recording of
-    the voice to speak in; none is the model's own voice. A real person's voice only with that person's consent record
-    (note GU 3): not checked here, which is why cloning is not offered through this program yet."""
+    the voice to speak in; none is the model's own voice. `clones`: cloned voices by id, each loaded by consent.py only
+    with that person's valid consent record (note GU 3); a page asks for one by its id, never by whose it is."""
 
     tones = tuple(CHATTERBOX_TONES)
 
-    def __init__(self, device: str = 'cpu', reference: str | None = None):
+    def __init__(self, device: str = 'cpu', reference: str | None = None, clones: dict | None = None):
         from chatterbox.tts_turbo import ChatterboxTurboTTS   # imported here: the suite runs without it
         self._model = ChatterboxTurboTTS.from_pretrained(device=device)
         self._reference = reference
-        self.voices = ['chatterbox-turbo']
+        # (note GU 3) cloned voices, each loaded only with a valid consent record (consent.py read_voices).
+        self._clones = dict(clones or {})
+        self.voices = ['chatterbox-turbo', *self._clones]
 
     @property
     def name(self) -> str:
@@ -261,8 +263,9 @@ class ChatterboxEngine:
         kw = {}
         if exaggeration is not None:
             kw['exaggeration'] = exaggeration
-        if self._reference:
-            kw['audio_prompt_path'] = self._reference
+        ref = self._clones.get(voice) or self._reference
+        if ref:
+            kw['audio_prompt_path'] = ref
         wav = self._model.generate(tag + text, **kw)
         return pcm_wav(wav.squeeze().tolist(), int(self._model.sr))
 
@@ -487,6 +490,8 @@ def main(argv=None) -> int:
     ap.add_argument('--chatterbox', action='store_true', help='Chatterbox Turbo, which can do tones (run with the Python '
                     'that has it installed; slow on a processor)')
     ap.add_argument('--reference', default=None, help='with --chatterbox: a short recording of the voice to speak in')
+    ap.add_argument('--clone-voices', default=None, help='with --chatterbox: a folder of cloned voices, each with its consent '
+                    'record (consent.py); a voice without a valid one is not loaded')
     ap.add_argument('--host', default='127.0.0.1', help='127.0.0.1 (default) or ::1; nothing else is accepted')
     ap.add_argument('--port', type=int, default=DEFAULT_PORT)
     ap.add_argument('--allow-origin', action='append', default=None,
@@ -500,9 +505,13 @@ def main(argv=None) -> int:
     if a.fake:
         engine = FakeEngine()
     elif a.chatterbox:
+        from consent import read_voices
+        clones, refused = read_voices(a.clone_voices)
+        for name, why in refused.items():
+            note(f'cloned voice {name} not loaded: {why}')
         t0 = time.perf_counter()
-        engine = ChatterboxEngine(reference=a.reference)
-        note(f'loaded Chatterbox Turbo in {time.perf_counter() - t0:.1f} s')
+        engine = ChatterboxEngine(reference=a.reference, clones=clones)
+        note(f'loaded Chatterbox Turbo in {time.perf_counter() - t0:.1f} s ({len(clones)} cloned voice{"" if len(clones) == 1 else "s"})')
     elif a.model:
         t0 = time.perf_counter()
         engine = PiperEngine(a.model)
