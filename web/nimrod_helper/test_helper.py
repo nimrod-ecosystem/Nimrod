@@ -175,6 +175,16 @@ def plan_tests(tmp: Path):
     pb = [x for x in SV.plan(S.merged(S.DEFAULTS, {'ai': {'on': True, 'port': 11500, 'upstream': '127.0.0.1:11999'}}),
                              app, 'PY', data) if x['name'] == 'ai'][0]['argv']
     check('...its port and Ollama\'s address are settings', pb[-4:] == ['--port', '11500', '--upstream', '127.0.0.1:11999'], pb)
+    # note GX: the device team's coordinator.
+    check('*** the device team is OFF by default: no work is handed to other machines ***',
+          S.DEFAULTS['team']['on'] is False and 'team' not in [x['name'] for x in SV.plan(S.DEFAULTS, app, 'PY', data)])
+    pt = [x for x in SV.plan(S.merged(S.DEFAULTS, {'team': {'on': True}}), app, 'PY', data) if x['name'] == 'team']
+    check('*** on: the coordinator on 8799, this computer only, its records in the helper\'s data folder ***',
+          len(pt) == 1 and pt[0]['argv'] == ['PY', '-m', 'team.coordinator', '--port', '8799', '--data', str(Path(data) / 'team')]
+          and pt[0]['env']['PYTHONPATH'] == str(app), pt)
+    pl = [x for x in SV.plan(S.merged(S.DEFAULTS, {'team': {'on': True, 'lan': True, 'port': 8800}}), app, 'PY', data) if x['name'] == 'team'][0]['argv']
+    check('...the house network only when asked, and the port a setting', pl[-1] == '--lan' and pl[pl.index('--port') + 1] == '8800', pl)
+    check('the team ships in the package', 'team' in W.APP_PARTS)
     pyw = tmp / 'pythonw.exe'
     pyw.write_text('')
     (tmp / 'python.exe').write_text('')

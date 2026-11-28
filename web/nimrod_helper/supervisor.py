@@ -155,6 +155,15 @@ def plan(settings: dict, app_dir, python: str, data: Path, models: Path | None =
         argv = [python, str(app / 'tools' / 'ollama_tailnet_proxy.py'), '--port', str(port), '--upstream', upstream]
         out.append({'name': 'ai', 'label': 'AI relay', 'argv': argv, 'cwd': str(app), 'port': port,
                     'env': {'PYTHONUNBUFFERED': '1'}, 'why': ''})
+    # (note GX) the device team's coordinator: its records and its key in the helper's own data folder.
+    tm = settings.get('team') or {}
+    if tm.get('on'):
+        port = int(tm.get('port') or 8799)
+        argv = [python, '-m', 'team.coordinator', '--port', str(port), '--data', str(Path(data) / 'team')]
+        if tm.get('lan') is True:
+            argv.append('--lan')
+        out.append({'name': 'team', 'label': 'Device team', 'argv': argv, 'cwd': str(app), 'port': port,
+                    'env': {'PYTHONPATH': str(app), 'PYTHONUNBUFFERED': '1'}, 'why': ''})
     return out
 
 

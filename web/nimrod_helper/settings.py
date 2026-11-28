@@ -76,6 +76,15 @@ DEFAULTS = {
         # Ollama's own default address.
         'upstream': '127.0.0.1:11434',
     },
+    # THE DEVICE TEAM'S COORDINATOR (note GX, web/team/coordinator.py): the job table the house's devices share. OFF:
+    # handing out work to other machines is a choice somebody makes, like sharing this computer's AI. 8799 is the
+    # coordinator's own default. `lan` off: it listens on this computer only until somebody lets the house's other
+    # devices in (the team key is needed either way).
+    'team': {
+        'on': False,
+        'port': 8799,
+        'lan': False,
+    },
 }
 
 
