@@ -1872,3 +1872,15 @@ html[data-live-scene] body{background:transparent}
 }
 @keyframes ab-turn{0%{transform:rotate(0)}50%{transform:rotate(-14deg)}100%{transform:rotate(0)}}
 @keyframes ab-fade{from{opacity:0}to{opacity:1}}
+/* (row 2.309, 2026-11-28) Song of the day: the day's people in order, the one playing marked; one big Play. */
+.sd{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:clamp(8px,3cqmin,24px);gap:clamp(6px,2cqmin,14px);
+  box-sizing:border-box;container-type:size;text-align:center}
+.sd-head{margin:0;font-weight:700;font-size:clamp(15px,5cqmin,40px)}
+.sd-list{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:clamp(6px,2cqmin,16px);justify-content:center}
+.sd-list li{font-size:clamp(14px,4.5cqmin,36px);padding:.2em .6em;border-radius:999px;border:max(1px,.3cqmin) solid var(--border)}
+.sd-list li.sd-now{border-color:var(--accent, var(--border));font-weight:700}
+.sd-len,.sd-empty{margin:0;font-size:clamp(12px,3.4cqmin,26px);opacity:.8}
+.sd button{min-height:max(48px,10cqmin);min-width:max(120px,30cqmin);border-radius:max(10px,2.2cqmin);border:max(1px,.4cqmin) solid var(--accent, var(--border));
+  background:var(--surface);color:var(--text);font:700 clamp(16px,5cqmin,48px)/1.1 var(--font, inherit);cursor:pointer}
+.sd button:disabled{opacity:.45;cursor:not-allowed}
+.sd button:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}

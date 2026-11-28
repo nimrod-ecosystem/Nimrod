@@ -486,6 +486,18 @@ export const CATALOG = [
        + 'a score.',
   },
   {
+    // row 2.309 (2026-11-28): a short tune from the themes of the person's people, different each day (motif.js).
+    type: 'songofday',
+    stage: 'beta',
+    title: 'Song of the day',
+    group: 'comfort',
+    use: 'watch',
+    lead: 'A short tune made from your people’s themes, different each day.',
+    needs: 'Nothing.',
+    why: 'Everybody has a little theme of their own, made from their name. Each day the song puts some of them together '
+      + 'in a new order. It plays only when Play is pressed.',
+  },
+  {
     // row 2.344 (2026-11-28): ask it a question; a kind of answer picked at random from the response tree
     // (response_tree.js), with the person's own answers at every place (row 2.345).
     type: 'ask_ball',

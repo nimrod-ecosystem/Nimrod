@@ -338,6 +338,7 @@ import './modules/adventure.js';       // registers 'adventure' (2026-10-12: tal
 import './modules/bank.js';      // registers 'bank' (the shared questions + words)
 import './modules/didyouknow.js';   // registers 'didyouknow' (facts, quotes and words, row 2.223)
 import './modules/ask_ball.js';     // registers 'ask_ball' (Ask the ball, row 2.344)
+import './modules/songofday.js';    // registers 'songofday' (Song of the day, row 2.309)
 import './modules/algebra.js';
 import './modules/pond.js';
 import './modules/wallpaper.js';

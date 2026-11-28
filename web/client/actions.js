@@ -603,6 +603,8 @@ export const MODULE_VERBS = {
   didyouknow:    { next: 'didyouknow/next', prev: 'didyouknow/prev', select: 'didyouknow/select' },
   // (row 2.344) Ask the ball: `select` asks it, with no words needed.
   ask_ball:      { select: 'ask_ball/select' },
+  // (row 2.309) Song of the day: `select` plays it, or stops it.
+  songofday:     { select: 'songofday/select' },
   personal:     { next: 'personal/next', prev: 'personal/prev' },
   educational:   { next: 'educational/next', prev: 'educational/prev', back: 'educational/skip' },
   // PLAY AND PAUSE (row 2.28). NOT volume-up/volume-down any more: Mike ruled 2026-09-30 that

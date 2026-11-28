@@ -146,6 +146,8 @@ export const HEALTH_EXPECT = {
   didyouknow:  { idle: true },
   // (row 2.344) a ball that answers only when asked: silence is its ordinary state.
   ask_ball:    { idle: true },
+  // (row 2.309) a song that plays only when asked: silence is its ordinary state.
+  songofday:   { idle: true },
   wallpaper:   { idle: true },
   board:       { idle: true },
   // Same as wallpaper, added the same day it shipped rather than left to be found the hard way:

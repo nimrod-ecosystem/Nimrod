@@ -31,6 +31,7 @@ import './modules/trivia.js';    // registers 'trivia'
 import './modules/bank.js';      // registers 'bank' (the shared questions + words)
 import './modules/didyouknow.js';   // registers 'didyouknow' (facts, quotes and words, row 2.223)
 import './modules/ask_ball.js';     // registers 'ask_ball' (Ask the ball, row 2.344)
+import './modules/songofday.js';    // registers 'songofday' (Song of the day, row 2.309)
 import './modules/lesson_player.js';   // registers 'lessons' (lesson files, row 2.92) and 'lesson_player'
 import './modules/video_quiz.js';      // registers 'video_quiz' (the transcript quiz)
 import './modules/algebra.js';    // registers 'algebra' (solve for x, with a calculator)

@@ -87,6 +87,63 @@ export function themeOf({ name = '', motif = null } = {}) {
   return normalizeMotif(motif) || motifFor(name);
 }
 
+// ---- THE SONG OF THE DAY (row 2.309, GV step 3, 2026-11-28) --------------------------------------------------------------
+// A short tune woven from the themes of a person's people, in an order the DATE sets, so each day sounds different and the
+// same day sounds the same on every screen. Instrumental, made in the browser, nothing recorded. NOT from a log of who came
+// by: no such record exists, and keeping one about somebody who may not be able to agree to it is a question for Mike
+// first (his list, 2026-11-28); the people are the person's own list.
+//   voices     at most 4 people's themes, argued: four themes of up to 6 s each is under half a minute, a moment and not a
+//              concert; a longer list takes the day's four.
+//   rests      half a beat between themes, so each is heard as itself.
+//   the close  the home note, held two beats, so the song ends rather than stops.
+export const SONG_MAX_VOICES = 4;
+export const SONG_MAX_SECONDS = 30;
+
+function daySeed(date) {
+  const d = date instanceof Date ? date : new Date(date ?? Date.now());
+  return hash(`${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`);
+}
+
+/**
+ * The song for a day: { sections: [{ who, motif }], close, tempo, seconds }. `people`: [{ name, motif? }]. The day picks which
+ * four (when there are more) and their order. PURE: the same people and the same day make the same song.
+ */
+export function songOfDay(people, date = new Date(), { maxVoices = SONG_MAX_VOICES } = {}) {
+  const list = (Array.isArray(people) ? people : []).filter((p) => p && String(p.name || '').trim())
+    .map((p) => ({ name: String(p.name).trim(), motif: p.motif || null }));
+  let h = daySeed(date);
+  const next = (n) => { h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; h = (h ^ (h >>> 13)) >>> 0; return h % n; };
+  const order = [...list];
+  for (let i = order.length - 1; i > 0; i--) { const j = next(i + 1); [order[i], order[j]] = [order[j], order[i]]; }
+  const chosen = order.slice(0, Math.max(1, Math.min(SONG_MAX_VOICES, Number(maxVoices) || SONG_MAX_VOICES)));
+  const sections = chosen.map((p) => ({ who: p.name, motif: themeOf(p) })).filter((s) => s.motif);
+  const close = normalizeMotif({ notes: [[60, 2]], tempo: MOTIF_DEFAULTS.tempo, instrument: 'soft' });
+  const rest = 0.5 * (60 / MOTIF_DEFAULTS.tempo);
+  let seconds = sections.reduce((t, s) => t + motifSeconds(s.motif) + rest, 0) + motifSeconds(close);
+  while (seconds > SONG_MAX_SECONDS && sections.length > 1) { const s = sections.pop(); seconds -= motifSeconds(s.motif) + rest; }
+  return { sections, close, tempo: MOTIF_DEFAULTS.tempo, seconds: Math.round(seconds * 10) / 10 };
+}
+
+/**
+ * Play a song: each theme in turn (through the audio bus, as every theme is), then the close. `onSection(i, who)` is told as
+ * each starts (-1 for the close). Returns { done: Promise, stop() }; a stop ends it after the theme playing.
+ */
+export function playSong(song, { bus = null, context = null, level = 1, onSection = () => {}, wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {}) {
+  let stopped = false;
+  const rest = 0.5 * (60 / (song?.tempo || MOTIF_DEFAULTS.tempo)) * 1000;
+  const done = (async () => {
+    const parts = [...(song?.sections || []).map((s, i) => [i, s.who, s.motif]), [-1, '', song?.close]];
+    for (const [i, who, m] of parts) {
+      if (stopped || !m) continue;
+      try { onSection(i, who); } catch { /* a listener's problem */ }
+      await playMotif(m, { bus, context, level, owner: 'song' });
+      if (i >= 0 && !stopped) await wait(rest);
+    }
+    return !stopped;
+  })();
+  return { done, stop() { stopped = true; } };
+}
+
 const midiHz = (m) => 440 * 2 ** ((m - 69) / 12);
 
 let sharedContext = null;

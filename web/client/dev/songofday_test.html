@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>songofday — the song of the day from the people's themes — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #stage{width:420px;height:300px;border:1px solid #999}
+</style>
+</head>
+<body>
+<h1>Song of the day — the day's order, the length, the panel, the module</h1>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { songOfDay, playSong, themeOf, motifSeconds, SONG_MAX_VOICES, SONG_MAX_SECONDS } from '../motif.js';
+import { mountSong, songConfig, namesFrom, SONG_TYPE, SONG_SETTINGS, SONG_DEFAULTS } from '../modules/songofday.js';
+import { getManifest } from '../module.js';
+import { verbsFor, verbTarget } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+try {
+  section('the song (motif.js songOfDay)');
+  const six = ['Ana', 'Ben', 'Cat', 'Dev', 'Eli', 'Fay'].map((name) => ({ name }));
+  const d1 = new Date(2026, 10, 28, 9), d1b = new Date(2026, 10, 28, 21), d2 = new Date(2026, 10, 29, 9);
+  const who = (s) => s.sections.map((x) => x.who).join(',');
+  check('*** the same day, the same song (morning or night); another day, another ***',
+    who(songOfDay(six, d1)) === who(songOfDay(six, d1b)) && who(songOfDay(six, d1)) !== who(songOfDay(six, d2)), `${who(songOfDay(six, d1))} | ${who(songOfDay(six, d2))}`);
+  check('at most four people, all of them from the list', songOfDay(six, d1).sections.length === SONG_MAX_VOICES && SONG_MAX_VOICES === 4
+    && songOfDay(six, d1).sections.every((s) => six.some((p) => p.name === s.who)));
+  check('each section is that person’s own theme', songOfDay(six, d1).sections.every((s) => J(s.motif) === J(themeOf({ name: s.who }))));
+  check('*** never longer than half a minute, and it ends on the held home note ***', songOfDay(six, d1).seconds <= SONG_MAX_SECONDS
+    && songOfDay(six, d1).close.notes.at(-1)[0] === 60 && songOfDay(six, d1).close.notes.at(-1)[1] === 2);
+  check('fewer people: as many as there are; nobody: no sections', songOfDay(six.slice(0, 2), d1).sections.length === 2 && songOfDay([], d1).sections.length === 0);
+  check('a written theme is used', J(songOfDay([{ name: 'Ana', motif: { notes: [[64, 1], [67, 2]] } }], d1).sections[0].motif.notes) === J([[64, 1], [67, 2]]));
+  check('maxVoices 1: one', songOfDay(six, d1, { maxVoices: 1 }).sections.length === 1);
+
+  section('playing it (playSong): each section in turn, then the close; stop ends it');
+  {
+    const seen = [];
+    const fakeWait = () => Promise.resolve();
+    const s = songOfDay(six.slice(0, 3), d1);
+    const p = playSong(s, { context: { currentTime: 0, createGain: () => ({ gain: { value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {}, disconnect() {} }),
+      createOscillator: () => ({ frequency: {}, connect() {}, start() {}, stop() {} }), destination: {} }, onSection: (i, w) => seen.push([i, w]), wait: fakeWait });
+    const ok = await Promise.race([p.done, new Promise((r) => setTimeout(() => r('timeout'), 30000))]);
+    check('*** each person’s theme in turn, then the close (-1) ***', ok === true && J(seen.map((x) => x[0])) === J([0, 1, 2, -1]) && seen[0][1] === s.sections[0].who, J(seen));
+  }
+
+  section('the panel');
+  {
+    check('defaults: your people, four a day, usual loudness', J(songConfig({})) === J({ ...SONG_DEFAULTS }) && SONG_DEFAULTS.whose === 'people');
+    check('names typed in the settings, comma separated', J(namesFrom(songConfig({ whose: 'names', names: ' Nimrod , Grandpa,, ' }), [])) === J([{ name: 'Nimrod' }, { name: 'Grandpa' }]));
+    check('your people: their names, with a written theme kept', J(namesFrom(songConfig({}), [{ name: 'Ana', motif: { notes: [[60, 1]] } }, { displayName: 'Ben' }, {}]))
+      === J([{ name: 'Ana', motif: { notes: [[60, 1]] } }, { name: 'Ben', motif: null }]));
+    const stage = document.getElementById('stage');
+    let row = {};
+    const plays = [];
+    let finish;
+    const p = mountSong(stage, { state: { get: () => row }, people: async () => six.slice(0, 3), now: () => d1,
+      play: (song, opts) => { plays.push({ song, opts }); opts.onSection(0); return { done: new Promise((r) => { finish = r; }), stop() { finish(false); } }; } });
+    await tick(); await tick();
+    check('*** it shows today’s people in order, and does not play by itself ***', stage.querySelectorAll('[data-sd-who]').length === 3 && plays.length === 0);
+    stage.querySelector('[data-sd-go]').click();
+    check('Play plays it: the first person marked, the button now Stop', plays.length === 1 && stage.querySelector('.sd-now') && /Stop/.test(stage.querySelector('[data-sd-go]').textContent));
+    stage.querySelector('[data-sd-go]').click();
+    await tick(); await tick();
+    check('Stop stops it, and it is ready again', !p.playing && /Play/.test(stage.querySelector('[data-sd-go]').textContent));
+    row = { whose: 'names', names: '' };
+    p.refresh();
+    check('no names: it says what to do, and Play is off', !!stage.querySelector('[data-sd-empty]') && stage.querySelector('[data-sd-go]').disabled);
+    p.destroy(); stage.innerHTML = '';
+  }
+
+  section('the module');
+  check('a module, with its settings as data', getManifest(SONG_TYPE)?.settings === SONG_SETTINGS && getManifest(SONG_TYPE)?.title === 'Song of the day');
+  check('*** a switch plays it: select ***', J(verbsFor(SONG_TYPE)) === J(['select']) && verbTarget(SONG_TYPE, 'select')?.topic === 'songofday/select');
+  check('in the catalog', CATALOG.some((c) => c.type === SONG_TYPE));
+  check('no words in its settings say "her screen"', !/her screen|cici/i.test(J(SONG_SETTINGS)));
+} catch (err) {
+  check('suite ran without throwing', false, String(err && err.stack || err));
+}
+const s = document.getElementById('summary');
+s.textContent = `${passed} passed, ${failed} failed`;
+s.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>
