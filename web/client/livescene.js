@@ -3461,7 +3461,7 @@ function injectCss(doc) {
 // `sceneSettings` (2026-11-03): a scene's own choices, keyed by scene id ({ medieval: { look, frame, cast } }); a scene
 // reads only its own (render's `settings`), and a scene with none ignores them.
 export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'gentle', flashLimit, sky = null, date = null,
-  sceneSettings = null } = {}) {
+  sceneSettings = null, parts = null } = {}) {
   const doc = host.ownerDocument || document;
   injectCss(doc);
   const root = doc.createElement('div');
@@ -3473,7 +3473,8 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
   let systemReduced = !!mq?.matches;
   // `flashLimit`: the screen's limit (flash_limit.js) - a number or a getter, read on every render.
   // A host that passes nothing gets 3, the published ceiling.
-  let cfg = { scene, overlays: [].concat(overlays || []), motion, flashLimit, sky: normalizeSky(sky), date, sceneSettings };
+  let cfg = { scene, overlays: [].concat(overlays || []), motion, flashLimit, sky: normalizeSky(sky), date, sceneSettings,
+    parts: normalizeParts(parts) };
   const dateNow = () => {
     const d = cfg.date ?? seasonContext().at ?? Date.now();
     const out = d instanceof Date ? new Date(d.valueOf()) : new Date(d);
@@ -3502,10 +3503,21 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     // rain does not get a second rain).
     const look = cfg.scene === NO_WORLD ? { overlays: [], tints: [] } : skyLook(cfg.scene, cfg.sky);
     const asked = cfg.overlays.map((e) => overlaySpec(e).id);
-    for (const entry of [...cfg.overlays, ...look.overlays.filter((id) => !asked.includes(id))]) {
+    let entries = [...cfg.overlays, ...look.overlays.filter((id) => !asked.includes(id))];
+    // (2026-11-28, note HD 2) A wired part wins for its overlay: 0 takes it away, more puts it there if it was not.
+    const parts = cfg.scene === NO_WORLD ? null : cfg.parts;
+    for (const id of ['snow', 'rain']) {
+      if (!parts || parts[id] === undefined) continue;
+      if (parts[id] <= 0) entries = entries.filter((e) => overlaySpec(e).id !== id);
+      else if (!entries.some((e) => overlaySpec(e).id === id)) entries.push(id);
+    }
+    for (const entry of entries) {
       const { id, speed, every } = overlaySpec(entry);
       if (!OVERLAYS[id]) continue;
-      const box = __lsh('div', null, OVERLAYS[id].render());
+      let pieces = OVERLAYS[id].render();
+      // A part's amount: that share of the overlay's flakes or drops (spread by index, so any share is spread out too).
+      if (parts && parts[id] !== undefined && Array.isArray(pieces)) pieces = pieces.slice(0, Math.max(1, Math.round(pieces.length * parts[id])));
+      const box = __lsh('div', null, pieces);
       retime(box, speed, every);
       // Moved out of the temporary box, not left in a wrapper: the scene CSS positions `.ng > *`,
       // and a wrapper element would take every overlay out of that rule.
@@ -3524,6 +3536,11 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
     for (const t of look.tints) {
       if (TINTS[t]) ng.append(__lsh('span', { className: 'ls-tint', 'data-tint': t, style: { background: TINTS[t] } }));
     }
+    // (2026-11-28, note HD 2) the light part: a still wash, darker as it goes to 0. Static, like the washes above.
+    if (parts && parts.light !== undefined && parts.light < 1) {
+      ng.append(__lsh('span', { className: 'ls-tint', 'data-tint': 'part-light',
+        style: { background: `rgba(4,8,24,${((1 - parts.light) * PART_DARK_MAX).toFixed(2)})` } }));
+    }
     root.replaceChildren(ng);
   }
   const onMq = (e) => { systemReduced = e.matches; render(); };
@@ -3539,6 +3556,7 @@ export function mountScene(host, { scene = 'nimrod', overlays = [], motion = 'ge
       const before = cfg.scene;
       cfg = { ...cfg, ...rest, overlays: [].concat(rest.overlays ?? cfg.overlays) };
       if ('sky' in rest) cfg.sky = normalizeSky(rest.sky);
+      if ('parts' in rest) cfg.parts = normalizeParts(rest.parts);
       // (seasons) A scheduled change of scene: keep a copy of the old world to fade out over the new one.
       const ghost = fade && rest.scene && rest.scene !== before && motionOf(cfg.motion, systemReduced) !== 'still'
         && root.firstElementChild ? root.firstElementChild.cloneNode(true) : null;
@@ -3588,6 +3606,55 @@ const dropScene = (s) => { for (const r of [...SKY_SCENES]) { const x = derefSce
 
 /** The page's sky now, or null. */
 export const sceneSky = () => (PAGE_SKY ? { ...PAGE_SKY } : null);
+
+// *** A THEME'S PARTS, AS INPUTS (2026-11-28, note HD 2, row 2.359). *** Mike: "the context window filling up could make the
+// snow deeper or rain harder... Connecting different aspects of them to whatever you want." So a scene's parts are declared
+// as INPUT PORTS in links.js's own shape (a number, continuous, 0 to 1), and any number on the bus can be wired to one
+// through the data links' mapRange (step 2, the wiring, is links.js + link_runner.js's to do; this is step 1, the parts).
+//   snow   how much snow falls: 0 none, 1 the overlay's full amount
+//   rain   how much rain falls, the same way
+//   light  how light the scene is: 1 as drawn, 0 a deep darkening wash
+// A part nobody has set does nothing, so every scene draws exactly what it did. A set part WINS over the theme and the sky
+// for that part (snow at 0 is no snow, even in Winter), because somebody wired it on purpose.
+// QUANTIZED TO TENTHS, ARGUED: a part is drawn by re-drawing the scene, and a wire carrying a number that changes every
+// second (a progress bar) would re-draw it every second; in tenths it re-draws at most ten times across the whole range.
+// FOR finer: a smoother crop or coffee pot. AGAINST: nobody can tell 0.43 snow from 0.4, and every re-draw costs a Pi.
+// Amounts change how many flakes or drops there are, never how fast anything flashes: the flash limit is untouched.
+export const SCENE_PARTS = Object.freeze([
+  Object.freeze({ id: 'snow', label: 'Snow', type: 'number', class: 'continuous', direction: 'in', range: Object.freeze([0, 1]) }),
+  Object.freeze({ id: 'rain', label: 'Rain', type: 'number', class: 'continuous', direction: 'in', range: Object.freeze([0, 1]) }),
+  Object.freeze({ id: 'light', label: 'How light it is', type: 'number', class: 'continuous', direction: 'in', range: Object.freeze([0, 1]) }),
+]);
+const PART_IDS = SCENE_PARTS.map((p) => p.id);
+/** The parts as drawn: known ids only, each a number from 0 to 1 in tenths; null for none. PURE. */
+export function normalizeParts(parts) {
+  if (!parts || typeof parts !== 'object') return null;
+  const out = {};
+  for (const id of PART_IDS) {
+    const n = Number(parts[id]);
+    if (parts[id] !== null && parts[id] !== undefined && parts[id] !== '' && Number.isFinite(n)) out[id] = Math.round(Math.max(0, Math.min(1, n)) * 10) / 10;
+  }
+  return Object.keys(out).length ? out : null;
+}
+let PAGE_PARTS = null;
+/** The page's scene parts now, or null. */
+export const sceneParts = () => (PAGE_PARTS ? { ...PAGE_PARTS } : null);
+/** Set some of the page's scene parts ({ snow: 0.6 }); null for one clears it. Re-draws only on a change. */
+export function setSceneParts(parts) {
+  const merged = { ...(PAGE_PARTS || {}) };
+  for (const [k, v] of Object.entries(parts || {})) { if (v === null) delete merged[k]; else merged[k] = v; }
+  const next = parts === null ? null : normalizeParts(merged);
+  if (JSON.stringify(next) === JSON.stringify(PAGE_PARTS)) return false;
+  PAGE_PARTS = next;
+  for (const r of [...SKY_SCENES]) {
+    const s = derefScene(r);
+    if (!s) { SKY_SCENES.delete(r); continue; }
+    try { s.set({ parts: PAGE_PARTS }); } catch (err) { console.error('livescene: parts', err); }
+  }
+  return true;
+}
+// The light part's wash: how dark at 0 (argued: deep enough to read as night, not black, so a scene is still a scene).
+const PART_DARK_MAX = 0.7;
 
 // *** THE PAGE CLOCK (2026-11-28, Mike: "The time of day feature doesn't seem to be working on the site"). ***
 // Found on the live site at 01:48: the dashboard's Fall scene took its night wash (sky.js follows it there), but
@@ -3656,7 +3723,8 @@ export function syncScene(rootEl, theme, { motion, flashLimit, fade, sceneSettin
   }
   if (isPage) startPageClock(doc);
   const opts = { scene: want, overlays: theme.overlays || [], ...(motion ? { motion } : {}),
-    ...(flashLimit !== undefined ? { flashLimit } : {}), ...(sceneSettings !== undefined ? { sceneSettings } : {}), sky: PAGE_SKY };
+    ...(flashLimit !== undefined ? { flashLimit } : {}), ...(sceneSettings !== undefined ? { sceneSettings } : {}), sky: PAGE_SKY,
+    parts: PAGE_PARTS };
   if (had) had.set(fade ? { ...opts, fade: true } : opts);
   else {
     const s = mountScene(host, opts);

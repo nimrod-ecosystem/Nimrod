@@ -40,7 +40,7 @@ import { DIWALI_DATES, LUNAR_NEW_YEAR_DATES, easterSunday, thanksgiving, hanukka
 import { THEMES, listThemes, resolveThemeId, paintedTheme, paintedThemeId, isFollowTheme, applyTheme,
   setStoredTheme, getStoredTheme, luminance } from '../theme.js';
 import { mountScene, setSceneSky, sceneSky, SCENES, SCENE_OVERLAYS, normalizeSky, FADE_MS, claimSceneSky,
-  pageClockRunning } from '../livescene.js';
+  pageClockRunning, SCENE_PARTS, normalizeParts, setSceneParts, sceneParts } from '../livescene.js';
 import { NIGHT_THEME_FIELD, nightThemeFor } from '../sky.js';
 import { skyFrom, followSky, SKY_FIELD, HOLIDAY_FIELDS, HOLIDAYS_KEY, holidayKey, holidaysFrom, holidayDatesText,
   holidayRowLabel, WEATHER_FRESH_MS, SKY_MODES } from '../sky.js';
@@ -624,6 +624,41 @@ try {
     check('stopped: no timer, the page\'s scenes go back to no sky, and nothing holds the look still', timers.size === 0 && skies[skies.length - 1] === null
       && seasonContext().at === null);
     setSeasonContext(ctx0);
+  }
+
+  // =====================================================================
+  section('a theme’s parts as inputs: snow, rain, light (2026-11-28, note HD 2)');
+  {
+    check('*** the parts are declared as input ports in the data links’ own shape ***', SCENE_PARTS.map((p) => p.id).join() === 'snow,rain,light'
+      && SCENE_PARTS.every((p) => p.type === 'number' && p.class === 'continuous' && p.direction === 'in' && J(p.range) === '[0,1]'));
+    check('normalized: known parts, 0 to 1, in tenths; nothing set is null', J(normalizeParts({ snow: 0.43, rain: 7, light: -1, wind: 1 }))
+      === J({ snow: 0.4, rain: 1, light: 0 }) && normalizeParts({}) === null && normalizeParts({ snow: 'lots' }) === null);
+    const b = box(true);
+    const s = mountScene(b, { scene: 'nimrod' });
+    const drops = () => b.querySelectorAll('.ng-rain').length;
+    check('no part set: the scene draws what it always did (no rain here)', drops() === 0 && !b.querySelector('[data-tint="part-light"]'));
+    s.set({ parts: { rain: 0.5 } });
+    const full = SCENE_OVERLAYS.rain.render().length;
+    check('*** rain at half: the overlay appears with half its drops ***', drops() === Math.round(full / 2), `${drops()} of ${full}`);
+    s.set({ parts: { rain: 1 } });
+    check('rain at 1: all of them', drops() === full);
+    s.set({ overlays: ['rain'], parts: { rain: 0 } });
+    check('*** a wired 0 wins: no rain, even where the theme asked for it ***', drops() === 0);
+    s.set({ overlays: [], parts: { light: 0.2 } });
+    const wash = b.querySelector('[data-tint="part-light"]');
+    check('*** light at 0.2: a still darkening wash; at 1, none ***', !!wash && /rgba\(4, ?8, ?24, ?0\.56\)/.test(wash.style.background),
+      wash?.style.background);
+    s.set({ parts: { light: 1 } });
+    check('...light at 1 draws no wash', !b.querySelector('[data-tint="part-light"]'));
+    s.destroy(); b.remove();
+    // The page's parts reach a theme's scene, as the page's sky does.
+    const h = box(true);
+    applyTheme(h, 'fall');
+    check('setSceneParts reaches a theme’s scene, and the same again re-draws nothing', setSceneParts({ rain: 0.3 }) === true
+      && h.querySelectorAll('.ng-rain').length === Math.round(full * 0.3) && setSceneParts({ rain: 0.3 }) === false);
+    check('a part set to null is cleared; null clears them all', setSceneParts({ rain: null }) === true && sceneParts() === null
+      && setSceneParts({ snow: 0.5 }) && setSceneParts(null) === true && sceneParts() === null);
+    applyTheme(h, 'default'); h.remove();
   }
 
   // =====================================================================
