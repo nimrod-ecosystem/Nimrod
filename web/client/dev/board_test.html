@@ -1915,6 +1915,42 @@ try {
     }
   }
 
+  section('how the words are said (2026-11-28, tone.js; note GU 2 step 2)');
+  {
+    const { normalizeBoard: nb } = await import('../aac_vocab.js');
+    const host = document.createElement('div');
+    host.style.cssText = 'width:420px;height:300px';
+    document.body.append(host);
+    const said = [];
+    const st = fakeState({ boardId: 'custom', tone: 'plain', board: { id: 'own-t', name: 'Tones', cols: 3, rows: 1,
+      cells: [{ id: 'y', word: 'Yes' }, { id: 'n', word: 'No', tone: 'sad' }, { id: 'o', word: 'Oh', sound: 'mine-oh' }] } });
+    const bus = createBus();
+    const inst = mountModule('board', { mount: host, bus, events: fakeEvents(), state: st, instanceId: 'b-tone',
+      output: { say: (t, o) => said.push({ t, o }) } });
+    inst.init();
+    await sleep(30);
+    check('a card keeps its own tone through the board’s reading; an unknown one is dropped',
+      nb({ id: 'x', cells: [{ id: 'a', word: 'A', tone: 'happy' }, { id: 'b', word: 'B', tone: 'sarcastic' }] }).cells.map((c) => c.tone).join() === 'happy,');
+    bus.publish('board/pick', { id: 'y' });
+    const plainYes = said.at(-1);
+    check('*** plain (the default): no tone sent, and the shipped recording is kept ***', plainYes?.t === 'Yes' && !plainYes.o?.data?.tone
+      && (plainYes.o?.data?.clips || []).length > 0, JSON.stringify(plainYes));
+    bus.publish('board/pick', { id: 'n' });
+    const sadNo = said.at(-1);
+    check('*** a card with its own tone: sent with the word, and the shipped recording steps aside so it is heard ***',
+      sadNo?.t === 'No' && sadNo.o?.data?.tone === 'sad' && !(sadNo.o?.data?.clips || []).length, JSON.stringify(sadNo));
+    st.set({ ...st.get(), tone: 'happy' });
+    await sleep(20);
+    bus.publish('board/pick', { id: 'y' });
+    check('*** the board’s row: every card without its own tone is said that way ***', said.at(-1)?.o?.data?.tone === 'happy');
+    bus.publish('board/pick', { id: 'n' });
+    check('...and a card’s own tone wins over the board’s', said.at(-1)?.o?.data?.tone === 'sad');
+    const toneRow = (getManifest('board').settings || []).find((f) => f.key === 'tone');
+    check('the board’s row: five tones, plain by default, no "sarcastic"', toneRow?.default === 'plain'
+      && toneRow.options.map((o) => o.value).join() === 'plain,happy,sad,urgent,whisper', JSON.stringify(toneRow));
+    inst.destroy(); host.remove();
+  }
+
 } catch (e) {
   check('unexpected error', false, String((e && e.stack) || e));
 }

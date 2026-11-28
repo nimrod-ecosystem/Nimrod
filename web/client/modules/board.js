@@ -76,6 +76,7 @@ const DEFAULT_CLIP_BASE = new URL('../aac/audio', import.meta.url).href;
 import { createBoardSounds, createWordRecorder, clipChoices, soundFilesOf } from '../board_sounds.js';
 import { normalizeBoard, tierOf, gridOf, BUILTIN_BOARDS, YESNO } from '../aac_vocab.js';
 import { WANTS_TO_SAY_TOPIC } from '../wants_to_say.js';   // (row 2.290) the "I have something to say" signal
+import { TONES, TONE_LABELS, toneOf } from '../tone.js';     // (2026-11-28) how the words are said
 import { createMediaSourcesClient } from '../media_sources.js';
 import { personSources } from '../person_known.js';
 import { cardFaceHTML, createCardImages } from '../card_face.js';
@@ -326,6 +327,11 @@ const DEFAULTS = {
   // The case for no: a caller who finds a voice in the call confusing next to the person's own, or a room whose
   // recordings are not the voice anybody wants sent. One setting away; `intoCall` off stops both.
   callClips: true,
+  // *** HOW THE WORDS ARE SAID (2026-11-28, tone.js; row 2.294 "Tone buttons", note GU 2 step 2). *** Plain by default:
+  // every board until now is plain, and a tone nobody chose is a voice changing by itself. A card may have its own.
+  // A card's OWN recording always plays as it was recorded. A word with a SHIPPED recording is said by the voice instead
+  // whenever a tone other than plain is chosen, so the tone is heard; plain keeps the recording, exactly as before.
+  tone: 'plain',
   // Where the recordings are: the same folder as talk.html's default (aac/audio), so one set serves both. Not a menu row:
   // pointing it elsewhere (a bucket, a CDN) is a setup job, the same as talk.html's `clipBase`.
   callClipBase: DEFAULT_CLIP_BASE,
@@ -651,6 +657,10 @@ export const SETTINGS = [
   { key: 'intoCall', label: 'Words go into a call', kind: 'toggle', default: true,
     level: 'standard', onLabel: 'Yes — everyone else on the call sees each word, and hears it unless they turned that off', offLabel: 'No — words are not sent into the call',
     note: 'Only during a call that is already going. It never starts a call or reaches anybody else.' },
+  // (2026-11-28) see `tone` in DEFAULTS.
+  { key: 'tone', label: 'How the words are said', kind: 'choice', default: 'plain', level: 'standard',
+    options: TONES.map((t) => ({ value: t, label: TONE_LABELS[t] })),
+    note: 'Each card can have its own. A card with its own recording is played as it was recorded.' },
   // call loadouts (2026-10-09): see `callClips` in DEFAULTS.
   { key: 'callClips', label: 'Recorded words are heard on a call', kind: 'toggle', default: true,
     level: 'advanced', onLabel: 'Yes — a word with a recording is sent as sound as well as text', offLabel: 'No — text only',
@@ -1162,7 +1172,9 @@ registerModule(
       if (act === 'say') {
         const text = messageText();
         try {
-          if (ctx.output?.say) ctx.output.say(text, { source: 'board' });
+          // (2026-11-28) the whole line, in the board's tone (a line has no one card's tone).
+          const tone = toneOf(cfg.tone);
+          if (ctx.output?.say) ctx.output.say(text, { source: 'board', ...(tone !== 'plain' ? { data: { tone } } : {}) });
           else speak(text);
         } catch (err) { console.error('board: say the line', err); }
         // Into a live call too, as one line, for the reason a single word goes there (see `choose`).
@@ -1268,14 +1280,19 @@ registerModule(
       // clipChoices - the one place the order is written). The speech channel tries the clips in turn
       // (output_channels.js); `ownClip` is for a host that keeps its own shipped-clip rules (talk.html).
       const own = ownUrlOf(cell);
-      const clips = clipChoices({ text, own, base: cfg.callClipBase ?? DEFAULT_CLIP_BASE, shipped: cfg.shippedClips !== false });
+      // (2026-11-28) How it is said: the card's own tone, else the board's. Not plain: the shipped recording steps aside so
+      // the voice can say it that way (see `tone` in DEFAULTS); the card's own recording never does.
+      const tone = toneOf(cell.tone || cfg.tone);
+      const clips = clipChoices({ text, own, base: cfg.callClipBase ?? DEFAULT_CLIP_BASE,
+        shipped: cfg.shippedClips !== false && tone === 'plain' });
       try {
         // (row 2.290 step 3) A card set to "Shown on the screen only": the output bus's `status`, which writes it on the
         // screen and is never spoken (output.js DEFAULT_ROUTING). With no output layer, nothing is spoken either.
         if (cell.out === 'shown') ctx.output?.status?.(text, { source: 'board' });
         else if (ctx.output?.say) {
-          ctx.output.say(text, { source: 'board',
-            ...(clips.length ? { data: { clips: clips.map((c) => c.url), ...(own ? { ownClip: own } : {}) } } : {}) });
+          const data = { ...(clips.length ? { clips: clips.map((c) => c.url), ...(own ? { ownClip: own } : {}) } : {}),
+            ...(tone !== 'plain' ? { tone } : {}) };
+          ctx.output.say(text, { source: 'board', ...(Object.keys(data).length ? { data } : {}) });
         } else speak(text);
       } catch (err) { console.error('board: say', err); }
       sayItShow(i, cell, text);   // (big ideas 2 and 4) a character acts the word, where the board is set to
@@ -1986,11 +2003,15 @@ registerModule(
             // (row 2.290 step 3) Spoken, or written on the screen only. Its own sound is "Record this word" below.
             { key: 'out', label: 'How it comes out', kind: 'choice', default: 'spoken',
               options: [{ value: 'spoken', label: 'Spoken' }, { value: 'shown', label: 'Shown on the screen only' }] },
+            // (2026-11-28, tone.js) How it is said: like the rest of the board (the board's own row), or its own tone.
+            { key: 'tone', label: 'How it is said', kind: 'choice', default: 'board',
+              options: [{ value: 'board', label: 'Like the rest of the board' }, ...TONES.map((t) => ({ value: t, label: TONE_LABELS[t] }))] },
           ],
           values: () => {
             const k = at(drafting?.draft);
             const now = (k >= 0 && drafting.draft.cells[k]) || c;
-            return { word: now.word || '', say: now.say || '', symbol: now.symbol || '', picture: now.image || null, out: now.out || 'spoken' };
+            return { word: now.word || '', say: now.say || '', symbol: now.symbol || '', picture: now.image || null, out: now.out || 'spoken',
+              tone: now.tone || 'board' };
           },
           set: (patch) => {
             const p = {};
@@ -1998,6 +2019,7 @@ registerModule(
             if ('say' in patch) p.say = patch.say ? String(patch.say) : null;
             if ('symbol' in patch) p.symbol = patch.symbol || null;
             if ('out' in patch) p.out = patch.out === 'shown' ? 'shown' : undefined;
+            if ('tone' in patch) p.tone = TONES.includes(patch.tone) ? patch.tone : undefined;
             if ('picture' in patch) {
               const ref = patch.picture;
               p.image = ref && ref.path ? { sourceId: String(ref.sourceId || ''), path: String(ref.path) } : null;
