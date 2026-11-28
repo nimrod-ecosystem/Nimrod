@@ -33,6 +33,7 @@ import { DIFFICULTY_LEVELS } from '../packs.js';
 import { UNKNOWN, FLOW_LINES } from '../quiz_flow.js';
 import { auditFields } from '../settings_audit.js';
 import { normalizeField } from '../settings_fields.js';
+import { verbTarget } from '../actions.js';
 
 const { check, section, finish } = harness();
 
@@ -61,9 +62,12 @@ function media({ flat = [], albums = {}, sources = null } = {}) {
   };
 }
 // The sections written before 2026-10-02 late test the yes / no shape ("Is it a cow?"), so `R` pins it;
-// `ship` mounts the game as it now ships (say it, tap it, or step through the names).
-const R = (saved = {}, extra = {}, opts = {}) => rig('name_that', { saved: { answerBy: 'yesno', ...saved }, extra, ...opts });
-const ship = (saved = {}, extra = {}, opts = {}) => rig('name_that', { saved, extra, ...opts });
+// `ship` mounts it in the answer shape it ships with (say it, tap it, or step through the names). Both open it
+// STARTED: the sections written before the Start button (2026-11-28) test the game in play. `fresh` mounts it
+// exactly as it ships, waiting for Start.
+const R = (saved = {}, extra = {}, opts = {}) => rig('name_that', { saved: { autostart: true, answerBy: 'yesno', ...saved }, extra, ...opts });
+const ship = (saved = {}, extra = {}, opts = {}) => rig('name_that', { saved: { autostart: true, ...saved }, extra, ...opts });
+const fresh = (saved = {}, extra = {}, opts = {}) => rig('name_that', { saved, extra, ...opts });
 const waitFor = async (fn, ms = 1500) => { const t0 = Date.now(); while (!fn() && Date.now() - t0 < ms) await sleep(10); return fn(); };
 
 try {
@@ -282,7 +286,7 @@ try {
     const ladderStore = () => { let d = {}; const subs = new Set(); return { get: () => d, set: (p) => { d = { ...d, ...p }; for (const f of [...subs]) f(d); },
       load: async () => d, flush: async () => {}, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); }, startPolling() {}, destroy() {} }; };
     const L = (saved = {}, extra = {}, store = ladderStore()) => Object.assign(
-      rig('name_that', { saved: { answerBy: 'yesno', ...saved }, extra: { makeState: (k) => (k === 'ratings' ? store : null), ...extra } }),
+      rig('name_that', { saved: { autostart: true, answerBy: 'yesno', ...saved }, extra: { makeState: (k) => (k === 'ratings' ? store : null), ...extra } }),
       { ladder: store, session: function () { return this.inst.impl.__session; } });
     for (const g of ['animal', 'state']) {
       const r = L({ game: g });
@@ -426,8 +430,58 @@ try {
   section('*** THE LEVEL FOLLOWS THE PERSON, with "Start this game at" and their usual start (row 2.63) ***');
   for (const g of ['animal', 'state']) {
     await personLadderChecks({ check, name: `Name that ${g}`, game: ladderGame(g), saved: { game: g },
-      mount: ({ saved, store, extra }) => rig('name_that', { saved: { answerBy: 'yesno', ...saved },
+      mount: ({ saved, store, extra }) => rig('name_that', { saved: { autostart: true, answerBy: 'yesno', ...saved },
         extra: { makeState: (k) => (k === 'ratings' ? store : null), ...extra } }) });
+  }
+
+  section('*** IT WAITS FOR START, SAYING NOTHING (Mike, 2026-11-28: "Yes, add Start") ***');
+  {
+    const gate = (r) => r.inst.impl.__gate();
+    for (const g of ['animal', 'state']) {
+      const r = fresh({ game: g });
+      check(`${g}: *** opens waiting: not started, NOTHING SAID ***`, gate(r).begun === false && r.said.length === 0, JSON.stringify(r.said));
+      check(`${g}: a Start button is up, lit for a switch`, !!r.host.querySelector('[data-start][data-on="1"]'));
+      check(`${g}: the grammar is closed: a waiting game does not take the room's words`, !r.grammars.some((x) => x.open));
+      check(`${g}: no demo (there is no demo question yet)`, gate(r).demo === false);
+      r.publish(`${GAME}/next`);
+      check(`${g}: *** a press starts it, and the question is asked aloud ***`, gate(r).begun === true && r.said.length === 1
+        && !!r.probe().item && !r.host.querySelector('[data-start]'), JSON.stringify(r.said));
+      r.inst.destroy();
+    }
+    const md = media({ flat: ['Annie.mp4', 'Bob.mp4', 'Carol.mp4'] });
+    const p = fresh({ game: 'person', personWho: 'own' }, md.ctx);
+    await sleep(200);
+    check('*** person: no message plays and nothing is said until Start ***', md.played.length === 0 && p.said.length === 0,
+      JSON.stringify({ played: md.played.length, said: p.said }));
+    p.host.querySelector('[data-start]')?.click();
+    check('person: the Start button starts it, and the message plays first', gate(p).begun === true
+      && await waitFor(() => md.played.length === 1));
+    p.inst.destroy();
+    // "start" said aloud and the bar's Play both press the `play` verb, which the verb table sends to /resume.
+    check('the play verb goes where it starts the game', verbTarget(GAME, 'play')?.topic === `${GAME}/resume`
+      && verbTarget(GAME, 'pause')?.topic === `${GAME}/pause`, JSON.stringify(verbTarget(GAME, 'play')));
+    const v = fresh({});
+    v.publish(verbTarget(GAME, 'play')?.topic);
+    check('*** "start" said aloud (the play verb) starts it ***', gate(v).begun === true && v.said.length === 1);
+    v.publish(`${GAME}/pause`);
+    check('pause: "Go on" is up', gate(v).paused === true && /Go on/.test(v.host.querySelector('[data-start]')?.textContent || ''));
+    v.inst.destroy();
+    const animal = fresh({});
+    animal.publish(`${GAME}/play`, { game: 'state' });
+    check('"play name that state" starts THAT game', gate(animal).begun === true && animal.probe().item?.kind !== undefined
+      && STATES.some((s) => s.answer === animal.probe().item.answer), JSON.stringify(animal.probe().item));
+    animal.inst.destroy();
+    const a = fresh({ autostart: true });
+    check('"When it opens: it starts by itself": it does', gate(a).begun === true && a.said.length === 1);
+    a.inst.destroy();
+    const alone = fresh({ autostartAlone: 'on' }, { panelCount: 1 });
+    check('alone on the dashboard, set to start by itself then: it does', gate(alone).begun === true);
+    alone.inst.destroy();
+    const m = getManifest(GAME);
+    check('"start" said aloud is in the manifest', m.voice?.start === 'play');
+    check('the rows are there: when it opens (waits for Start), and when it is alone (the same)',
+      m.settings.find((s) => s.key === 'autostart')?.default === false
+      && m.settings.find((s) => s.key === 'autostartAlone')?.default === 'same' && !m.settings.some((s) => s.key === 'attract'));
   }
 
   section('*** row 2.107: music, from the quiz engine (off by default; played only while the game is played) ***');

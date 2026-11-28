@@ -737,8 +737,9 @@ export const MODULE_VERBS = {
                    back: 'spelling/skip' },
   simple_math:   { next: 'simple_math/next', prev: 'simple_math/prev', select: 'simple_math/select',
                    back: 'simple_math/skip' },
+  // (2026-11-28) Name that waits for Start now, so play / pause too: play starts it or goes on, as on every quiz game.
   name_that:     { next: 'name_that/next', prev: 'name_that/prev', select: 'name_that/select',
-                   back: 'name_that/skip' },
+                   back: 'name_that/skip', play: 'name_that/resume', pause: 'name_that/pause' },
   karaoke:       { next: 'karaoke/next', prev: 'karaoke/prev', play: 'karaoke/play', pause: 'karaoke/pause' },
   // ROW 2.37. Solitaire: next / prev walk the list (cards that can move + Draw / Undo / New game, or a picked
   // card's legal places + Put it back), select takes the lit one, back puts a picked card back.

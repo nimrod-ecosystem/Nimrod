@@ -76,6 +76,7 @@ import {
 } from '../media_sources.js';
 import { flowSettings, answerByField, fill, esc, normalize, shuffle } from '../quiz_flow.js';
 import { quizModule, up } from '../quiz_view.js';
+import { autostartFields, START_VOICE } from '../game_start.js';
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder } from '../adaptive_play.js';
 import { difficultyLevel } from '../packs.js';
 import { triviaPackRows } from './trivia.js';
@@ -131,6 +132,12 @@ export const DEFAULTS = Object.freeze({
   personWho: 'both',
   sourceId: '',
   album: '',
+  // IT WAITS FOR START, SAYING NOTHING (Mike, 2026-11-28: "Yes, add Start"). It used to read its first question
+  // aloud the moment it opened, to whoever was in the room: the "Brain games just starts talking" that game_start.js
+  // was written to stop, in a game that had not opted in. Same defaults as every other quiz game; game_start.js argues
+  // them. No demo row: there is no demo question to show yet, and a setting that does nothing is a lie.
+  autostart: false,
+  autostartAlone: 'same',
   // The ladder's own defaults (adaptive_play.js argues each).
   ...ADAPTIVE_DEFAULTS,
   ...LINES,
@@ -150,6 +157,7 @@ const PERSON_WHO_FIELD = personWhoField();
 const whoOf = (v) => (PERSON_WHO.includes(v) ? v : 'both');
 
 const SETTINGS = [
+  ...autostartFields({ on: false }),
   { key: 'game', label: 'Which game', kind: 'choice', default: 'animal', level: 'essential',
     options: [{ value: 'animal', label: 'Name that animal' }, { value: 'state', label: 'Name that state' },
               { value: 'person', label: 'Name that person' }] },
@@ -947,7 +955,7 @@ function factory(ctx) {
   };
 
   const inner = quizModule({ type: GAME, title: 'Name that', scoreLabel: 'Name that: right answers',
-    games, defaults: DEFAULTS, gameKey: 'game', view })(ctx);
+    games, defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
   // The test escape hatch: the ladder, the same object the module plays with.
   inner.__session = session;
   return inner;
@@ -960,6 +968,6 @@ registerModule(
       + 'at their own level. Answer with a switch, on the screen, or aloud.',
     // `local`: the animals and states are built in; the person game's clips come from a media
     // source on the person's own machine, exactly like Personal videos.
-    dependsOn: 'local', importance: 'optional', settings: SETTINGS },
+    dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: START_VOICE },
   factory,
 );
