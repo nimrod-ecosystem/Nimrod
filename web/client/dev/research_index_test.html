@@ -17,7 +17,8 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { readPack, buildIndex, find, mayShow, itemLine, topicsOf, cleanItem, RESEARCH_SCHEMA, LEVEL_FROM_DIFFICULTY, itemLanguage } from '../research_index.js';
+import { readPack, buildIndex, find, mayShow, itemLine, topicsOf, cleanItem, RESEARCH_SCHEMA, LEVEL_FROM_DIFFICULTY, itemLanguage,
+  whenWords } from '../research_index.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -123,6 +124,24 @@ try {
     && col({ true_as_of: '2024-03-09' }).trueAsOf === '2024-03-09' && !('trueAsOf' in col({ true_as_of: '2024-13' }))
     && !('trueAsOf' in col({ true_as_of: 'last year' })));
   check('symbol kept', col({ symbol: 'arasaac:2349' }).symbol === 'arasaac:2349');
+  // (2026-11-28, notes GZ and HC 2) when, and the sub-timelines.
+  check('*** when: a point, its precision, "about"; an old item has none ***', !('when' in col({})) && !('timelines' in col({}))
+    && J(col({ when: { from: '1896' } }).when) === J({ from: '1896', to: '1896', precision: 'year', about: false })
+    && J(col({ when: { from: '1543-05-24', about: true, note: 'first printed' } }).when)
+      === J({ from: '1543-05-24', to: '1543-05-24', precision: 'day', about: true, note: 'first printed' }));
+  check('when: a span, turned round if backwards; BC with a minus; junk dropped',
+    J(col({ when: { from: '1550', to: '1543', precision: 'year' } }).when) === J({ from: '1543', to: '1550', precision: 'year', about: false })
+    && col({ when: { from: '-0753' } }).when.from === '-0753' && !('when' in col({ when: { from: 'long ago' } }))
+    && !('when' in col({ when: '1896' })) && col({ when: { from: '1900', precision: 'eon' } }).when.precision === 'year');
+  check('*** when in words, at its own precision ***', [
+    [{ from: '1896' }, '1896'], [{ from: '1500', about: true }, 'about 1500'], [{ from: '-0753' }, '753 BC'],
+    [{ from: '1543-05-24', precision: 'day' }, '24 May 1543'], [{ from: '1969-07', precision: 'month' }, 'July 1969'],
+    [{ from: '1960', to: '1969', precision: 'decade' }, 'the 1960s'], [{ from: '1501', to: '1600', precision: 'century' }, 'the 16th century'],
+    [{ from: '-0500', to: '-0401', precision: 'century' }, 'the 5th century BC'], [{ from: '1543', to: '1550' }, '1543 to 1550'],
+    [{ from: '1001', to: '2000', precision: 'millennium' }, 'the 2nd millennium'], [{ from: '2021', precision: 'century' }, 'the 21st century'],
+    [null, ''],
+  ].every(([w, s]) => whenWords(w) === s), J([{ from: '1501', to: '1600', precision: 'century' }].map(whenWords)));
+  check('timelines: ids, lower case', J(col({ timelines: ['Renaissance', ''] }).timelines) === J(['renaissance']));
   check('language: the pack\'s, or the item\'s own; English is said by its absence', !('language' in col({}))
     && col({}, { language: 'fr' }).language === 'fr' && col({ language: 'ES' }, { language: 'fr' }).language === 'es'
     && !('language' in col({ language: 'English' })) && itemLanguage(col({})) === 'en');

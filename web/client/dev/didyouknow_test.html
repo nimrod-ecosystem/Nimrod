@@ -75,6 +75,13 @@ try {
   check('a word: the word, its kind, its meaning, an example', /dyk-word">all</.test(cardHtml(ix.byId.get('w1'))) && /determiner/.test(cardHtml(ix.byId.get('w1')))
     && /I ate all my peas/.test(cardHtml(ix.byId.get('w1'))));
   check('a fact with its source; the source can be left off', /From NASA/.test(cardHtml(ix.byId.get('f1'))) && !/From/.test(cardHtml(ix.byId.get('f1'), { showSource: false })));
+// (2026-11-28, notes GZ and HC 2) When it happened, in words; a word's first record; none for a quote that shows its year.
+check('*** a dated fact says when, in words; an undated one says nothing ***',
+  /data-dyk-when>When: about the 16th century</.test(cardHtml({ kind: 'fact', text: 'x', sources: [], when: { from: '1501', to: '1600', precision: 'century', about: true } }))
+  && !/dyk-when/.test(cardHtml(ix.byId.get('f1'))));
+check('a word: "First recorded"; a quote with its year: no second date',
+  /First recorded: 1543/.test(cardHtml({ kind: 'word', word: 'w', text: 'w', sources: [], when: { from: '1543' } }))
+  && !/dyk-when/.test(cardHtml({ kind: 'quote', text: 'q', speaker: 's', year: '1600', sources: [], when: { from: '1600' } })));
   // (note FV, 2026-11-08) Open English WordNet is CC BY 4.0: the credit, the licence, and that it was changed.
   {
     const wn = buildIndex([pack('words', [{ kind: 'word', id: 'w2', text: 'apple', word: 'apple', level: 1, definition: 'An apple is a round fruit.', status: 'unverified',

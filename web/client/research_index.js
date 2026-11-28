@@ -28,6 +28,11 @@
 //   symbol      an AAC symbol id, when the pack has one.
 //   language    on the pack, or an item's own; "en" when neither says.
 //   from        the lesson it came from (cleanFrom, below).
+//   when        (2026-11-28, notes GZ and HC 2; Mike: every fact and quote "should have dates. Even the origins of words.")
+//               When the thing itself happened, as a point or a span: { from, to, precision, about, note }. `from`/`to` are
+//               partial dates ("1543", "1543-05", "1543-05-24"; a minus for before year one, "-0753" is 753 BC);
+//               `precision` is day | month | year | decade | century | millennium; `about` is "circa". (cleanWhen, below.)
+//   timelines   ids of the sub-timelines the item belongs to ("renaissance"): a filter for the history timeline.
 import { mulberry32, shuffle } from './rng.js';
 import { KINDS as CONTENT_KINDS, contentHeld } from './word_filter.js';
 
@@ -117,9 +122,65 @@ export function cleanItem(raw, { language = DEFAULT_LANGUAGE } = {}) {
   if (AS_OF_RE.test(asOf)) item.trueAsOf = asOf;
   const symbol = str(raw.symbol, 120);
   if (symbol) item.symbol = symbol;
+  const when = cleanWhen(raw.when);
+  if (when) item.when = when;
+  const timelines = strList(raw.timelines, 10);
+  if (timelines.length) item.timelines = timelines;
   const lang = languageOf(raw.language) || languageOf(language);
   if (lang && lang !== DEFAULT_LANGUAGE) item.language = lang;
   return { item, problem: '' };
+}
+
+// ---- WHEN (notes GZ, HC 2) -----------------------------------------------------------------------------------------------
+export const WHEN_PRECISIONS = Object.freeze(['day', 'month', 'year', 'decade', 'century', 'millennium']);
+const PARTIAL_DATE_RE = /^-?\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
+const yearOf = (d) => Number(String(d).match(/^-?\d{4}/)[0]);
+
+/** A `when` as the index keeps it, or null when it is not one. `to` defaults to `from`; a span that runs backwards is
+ *  turned round. PURE. */
+export function cleanWhen(v) {
+  if (!v || typeof v !== 'object') return null;
+  const from = str(v.from, 11);
+  if (!PARTIAL_DATE_RE.test(from)) return null;
+  let to = str(v.to, 11);
+  if (!PARTIAL_DATE_RE.test(to)) to = from;
+  let a = from, b = to;
+  if (yearOf(b) < yearOf(a)) [a, b] = [b, a];
+  const precision = WHEN_PRECISIONS.includes(v.precision) ? v.precision
+    : a.length >= 10 ? 'day' : a.replace(/^-/, '').length >= 7 ? 'month' : 'year';
+  const out = { from: a, to: b, precision, about: v.about === true };
+  const note = str(v.note, 200);
+  if (note) out.note = note;
+  return out;
+}
+
+const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
+  'November', 'December'];
+const ordinal = (n) => { const t = n % 100; const s = (t >= 11 && t <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'); return `${n}${s}`; };
+
+/** One end of a `when` in words, at its precision: "24 May 1543", "May 1543", "1543", "753 BC", "the 1960s", "the 16th century". */
+function endWords(d, precision) {
+  const y = yearOf(d);
+  const bc = y < 0;
+  const ay = Math.abs(y);
+  const era = bc ? ' BC' : '';
+  if (precision === 'century') { const c = bc ? Math.ceil(ay / 100) : Math.floor((ay - 1) / 100) + 1; return `the ${ordinal(c)} century${era}`; }
+  if (precision === 'millennium') { const m = bc ? Math.ceil(ay / 1000) : Math.floor((ay - 1) / 1000) + 1; return `the ${ordinal(m)} millennium${era}`; }
+  if (precision === 'decade') return `the ${Math.floor(ay / 10) * 10}s${era}`;
+  const [, mo, da] = String(d).replace(/^-/, '').split('-');
+  if (precision === 'day' && mo && da) return `${Number(da)} ${MONTH_NAMES[Number(mo) - 1]} ${ay}${era}`;
+  if ((precision === 'day' || precision === 'month') && mo) return `${MONTH_NAMES[Number(mo) - 1]} ${ay}${era}`;
+  return `${ay}${era}`;
+}
+
+/** A `when` in words: "1896", "about 1500", "the 16th century", "1543 to 1550". '' for none. PURE. */
+export function whenWords(w) {
+  const c = cleanWhen(w);
+  if (!c) return '';
+  const a = endWords(c.from, c.precision);
+  const b = endWords(c.to, c.precision);
+  const span = a === b ? a : `${a} to ${b}`;
+  return c.about ? `about ${span}` : span;
 }
 
 /** An item's language ("en" unless the pack or the item said otherwise). PURE. */

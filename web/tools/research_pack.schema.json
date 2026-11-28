@@ -67,6 +67,19 @@
         "related": { "type": "array", "items": { "type": "string", "minLength": 1 }, "maxItems": 20, "description": "(GN) Ids of other items." },
         "true_as_of": { "type": "string", "pattern": "^\\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\\d|3[01]))?)?$", "description": "(GN) For a fact that can change: when it was true." },
         "symbol": { "type": "string", "description": "(GN) An AAC symbol id, when the pack has one." },
+        "when": {
+          "type": "object",
+          "required": ["from"],
+          "description": "(GZ, HC 2) When the thing itself happened: a point or a span, at a precision. A word's is when it was first recorded.",
+          "properties": {
+            "from": { "type": "string", "pattern": "^-?\\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\\d|3[01]))?)?$", "description": "A partial date; a minus before year one (-0753 is 753 BC)." },
+            "to": { "type": "string", "pattern": "^-?\\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\\d|3[01]))?)?$", "description": "The span's end; the same as from for a point." },
+            "precision": { "enum": ["day", "month", "year", "decade", "century", "millennium"] },
+            "about": { "type": "boolean", "description": "Circa." },
+            "note": { "type": "string", "maxLength": 200 }
+          }
+        },
+        "timelines": { "type": "array", "items": { "type": "string", "minLength": 1 }, "maxItems": 10, "description": "(HC 2) Sub-timelines the item belongs to (renaissance)." },
         "language": { "$ref": "#/$defs/language", "description": "(GN) The item's own language, when not the pack's." }
       }
     }
