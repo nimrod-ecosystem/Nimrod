@@ -63,6 +63,7 @@ import { EDIT_DEFAULTS as MODEL_EDIT_DEFAULTS } from './edit_model.js';   // a d
 const MODEL_LIMITS = MODEL_EDIT_DEFAULTS.limits;
 import { writePosition } from './restart.js';
 import { createScreenLinks } from './screen_links.js';
+import { SCENE_INSTANCE, SCENE_PARTS, listenSceneParts, setSceneParts } from './livescene.js';
 import { DASHBOARD_GO_TOPIC, OPENS_TYPE, OPENS_PRESS_TOPIC } from './dashboard_nest.js';
 // Row 2.38, the map editor: a change that only moves a room object's door is applied in place too
 // (room_doors.js argues where a door is saved and why that is not a rebuild).
@@ -359,6 +360,8 @@ export function createArrangement({
   // §1/§2 still lists it as [design]. `settings` is read lazily, at each `sync()`, never here.
   const screenLinks = embedded ? null : createScreenLinks({
     rootBus: bus, settings: () => settings.get(), modules: () => profile.modules, manifestOf: getManifest,
+    // (2026-11-28, note HD 2) the page's theme scene as one more target: its snow, rain and light.
+    scene: { instance: SCENE_INSTANCE, ports: SCENE_PARTS, listen: listenSceneParts, clear: () => setSceneParts(null) },
   });
 
   // *** A SLOT WHOSE MODULE NO LONGER EXISTS IS AN ORPHAN, AND ORPHANS USED TO EAT PANELS. ***

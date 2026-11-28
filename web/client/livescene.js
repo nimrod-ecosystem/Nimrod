@@ -3656,6 +3656,22 @@ export function setSceneParts(parts) {
 // The light part's wash: how dark at 0 (argued: deep enough to read as night, not black, so a scene is still a scene).
 const PART_DARK_MAX = 0.7;
 
+/**
+ * THE PAGE'S SCENE AS A LINK TARGET (2026-11-28, note HD 2 step 2's first half). The page's scene is the instance
+ * `SCENE_INSTANCE` with SCENE_PARTS as its input ports, so a data link ({ to: { instance: 'scene', port: 'snow' } }) or a
+ * module publishing a links.js value there drives the part: listened for on links.js's own topic
+ * (`bus.instanceTopic('scene', 'link/<part>')`). A bare number is taken too. Returns off().
+ */
+export const SCENE_INSTANCE = 'scene';
+export function listenSceneParts(bus) {
+  if (!bus || typeof bus.subscribe !== 'function' || typeof bus.instanceTopic !== 'function') return () => {};
+  const offs = SCENE_PARTS.map((p) => bus.subscribe(bus.instanceTopic(SCENE_INSTANCE, `link/${p.id}`), (env) => {
+    const v = env && typeof env === 'object' && 'value' in env ? env.value : env;
+    try { setSceneParts({ [p.id]: v === null ? null : Number(v) }); } catch (err) { console.error('livescene: part', err); }
+  }));
+  return () => { while (offs.length) { try { offs.pop()?.(); } catch { /* gone */ } } };
+}
+
 // *** THE PAGE CLOCK (2026-11-28, Mike: "The time of day feature doesn't seem to be working on the site"). ***
 // Found on the live site at 01:48: the dashboard's Fall scene took its night wash (sky.js follows it there), but
 // the SAME scene chosen on the front page showed full daylight, because only the dashboard ever followed the sky

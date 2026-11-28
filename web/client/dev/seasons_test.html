@@ -40,7 +40,7 @@ import { DIWALI_DATES, LUNAR_NEW_YEAR_DATES, easterSunday, thanksgiving, hanukka
 import { THEMES, listThemes, resolveThemeId, paintedTheme, paintedThemeId, isFollowTheme, applyTheme,
   setStoredTheme, getStoredTheme, luminance } from '../theme.js';
 import { mountScene, setSceneSky, sceneSky, SCENES, SCENE_OVERLAYS, normalizeSky, FADE_MS, claimSceneSky,
-  pageClockRunning, SCENE_PARTS, normalizeParts, setSceneParts, sceneParts } from '../livescene.js';
+  pageClockRunning, SCENE_PARTS, normalizeParts, setSceneParts, sceneParts, listenSceneParts, SCENE_INSTANCE } from '../livescene.js';
 import { NIGHT_THEME_FIELD, nightThemeFor } from '../sky.js';
 import { skyFrom, followSky, SKY_FIELD, HOLIDAY_FIELDS, HOLIDAYS_KEY, holidayKey, holidaysFrom, holidayDatesText,
   holidayRowLabel, WEATHER_FRESH_MS, SKY_MODES } from '../sky.js';
@@ -658,6 +658,17 @@ try {
       && h.querySelectorAll('.ng-rain').length === Math.round(full * 0.3) && setSceneParts({ rain: 0.3 }) === false);
     check('a part set to null is cleared; null clears them all', setSceneParts({ rain: null }) === true && sceneParts() === null
       && setSceneParts({ snow: 0.5 }) && setSceneParts(null) === true && sceneParts() === null);
+    // The page's scene as a link target: a links.js value (or a bare number) on scene's port topic drives the part.
+    const lbus = createBus();
+    const offParts = listenSceneParts(lbus);
+    lbus.publish(lbus.instanceTopic(SCENE_INSTANCE, 'link/snow'), { value: 0.75, class: 'continuous' });
+    lbus.publish(lbus.instanceTopic(SCENE_INSTANCE, 'link/light'), 0.5);
+    check('*** a link to the scene’s port drives the part (a value envelope or a bare number) ***',
+      J(sceneParts()) === J({ snow: 0.8, light: 0.5 }), J(sceneParts()));
+    offParts();
+    lbus.publish(lbus.instanceTopic(SCENE_INSTANCE, 'link/snow'), { value: 0.1 });
+    check('stopped listening: nothing more changes', sceneParts()?.snow === 0.8);
+    setSceneParts(null);
     applyTheme(h, 'default'); h.remove();
   }
 

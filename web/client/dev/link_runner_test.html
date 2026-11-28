@@ -559,6 +559,30 @@ try {
       try { bad.sync(); return bad.status() === null; } catch { return false; } })());
   }
 
+  section('screen_links — the page’s scene as a link target (2026-11-28, note HD 2)');
+  {
+    const LS = await import('../livescene.js');
+    const REG = { src: SRC, sink: SINK };
+    const modules = () => Object.entries(INSTANCES).map(([id, type]) => ({ id, type }));
+    const real = createBus(); let live = 0;
+    const counted = { ...real, subscribe(t, h) { live++; const off = real.subscribe(t, h); let d = false;
+      return () => { if (!d) { d = true; live--; off(); } }; } };
+    let cfg = { kiosk: { links: [L(['s-1', 'result'], ['k-1', 'answer'])] } };
+    const scene = { instance: LS.SCENE_INSTANCE, ports: LS.SCENE_PARTS, listen: LS.listenSceneParts, clear: () => LS.setSceneParts(null) };
+    const sl = createScreenLinks({ rootBus: counted, settings: () => cfg, modules, manifestOf: (t) => REG[t], scene });
+    sl.sync();
+    check('*** no link to the scene: the scene listens to nothing (one link, one subscription) ***', live === 1, String(live));
+    cfg = { kiosk: { links: [L(['s-1', 'level'], ['scene', 'snow'])] } };
+    sl.sync();
+    check('a link from a 0-1 level to the scene’s snow carries, as a range map', sl.status()?.[0]?.ok === true, JSON.stringify(sl.status()));
+    emitter(real, 's-1').emit('level', 0.6);
+    check('*** the level reaches the scene: snow at 0.6 ***', LS.sceneParts()?.snow === 0.6, JSON.stringify(LS.sceneParts()));
+    cfg = { kiosk: { links: [] } };
+    sl.sync();
+    check('the link removed: nothing subscribed, and the scene’s parts are cleared', live === 0 && LS.sceneParts() === null, `${live} ${JSON.stringify(LS.sceneParts())}`);
+    sl.destroy();
+  }
+
 } catch (err) {
   check('unexpected error', false, String((err && err.stack) || err));
 }

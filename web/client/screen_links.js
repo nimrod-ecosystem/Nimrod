@@ -44,8 +44,13 @@ export function readLinks(kioskSettings) {
   return out;
 }
 
-export function createScreenLinks({ rootBus, settings, modules, manifestOf }) {
+// *** THE PAGE'S SCENE AS ONE MORE LINK TARGET (2026-11-28, note HD 2). *** `scene`, when given, is
+// { instance, ports, listen(bus) -> off, clear() } (livescene.js SCENE_INSTANCE, SCENE_PARTS, listenSceneParts,
+// setSceneParts(null)): a link may end at the theme's snow, rain or light. The scene listens ONLY while some link ends at
+// it, so a screen with no such link still subscribes to nothing.
+export function createScreenLinks({ rootBus, settings, modules, manifestOf, scene = null }) {
   let runner = null;
+  let sceneOff = null;
   let current = createLinkStore();   // rebuilt on every sync; the runner reads through `view`
   let rejected = [];                 // {link, reason} the store would not take
   let written = [];                  // every well-formed link, in the order written, as of the last sync
@@ -56,6 +61,7 @@ export function createScreenLinks({ rootBus, settings, modules, manifestOf }) {
   const view = { all: () => current.all() };
 
   function portsOf(instance) {
+    if (scene && instance === scene.instance) return Array.isArray(scene.ports) ? portsFor({ ports: scene.ports }) : [];
     let type = null;
     try { type = (modules() || []).find((m) => m && m.id === instance)?.type; } catch { type = null; }
     if (!type) return [];
@@ -64,7 +70,13 @@ export function createScreenLinks({ rootBus, settings, modules, manifestOf }) {
     return manifest ? portsFor(manifest) : [];
   }
 
+  function sceneListen(on) {
+    if (on && !sceneOff && scene) { try { sceneOff = scene.listen(rootBus) || null; } catch { sceneOff = null; } }
+    if (!on && sceneOff) { try { sceneOff(); } catch { /* gone */ } sceneOff = null; try { scene?.clear?.(); } catch { /* gone */ } }
+  }
+
   function teardown() {
+    sceneListen(false);
     runner?.destroy();
     runner = null;
     current = createLinkStore();
@@ -88,6 +100,7 @@ export function createScreenLinks({ rootBus, settings, modules, manifestOf }) {
     current = next;
     rejected = refused;
     written = links;
+    sceneListen(!!scene && links.some((l) => l.to.instance === scene.instance));
     if (!runner) {
       runner = createLinkRunner({ rootBus, store: view, portsOf });
       runner.start();
