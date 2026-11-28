@@ -457,6 +457,23 @@ function rig({ routing = DEFAULT_ROUTING, channels = null, ...rest } = {}) {
       bare.present({ text: 'no bus' }, { done() {} });
       check('...and no audio bus at all leaves the volume alone', uts[2] && uts[2].volume === undefined,
         String(uts[2] && uts[2].volume));
+      // (2026-11-28, tone.js) HOW IT IS SAID: `data.tone` as small changes of speed, pitch and loudness.
+      m = 0.8;
+      speech.present({ text: 'plain words' }, { done() {} });
+      speech.present({ text: 'good news', data: { tone: 'happy' } }, { done() {} });
+      speech.present({ text: 'bad news', data: { tone: 'sad' } }, { done() {} });
+      speech.present({ text: 'a secret', data: { tone: 'whisper' } }, { done() {} });
+      speech.present({ text: 'odd words', data: { tone: 'sarcastic' } }, { done() {} });
+      const [pl, ha, sa, wh, od] = uts.slice(3);
+      check('*** a tone: happy is higher and quicker, sad lower and slower, a whisper quieter; plain and unknown unchanged ***',
+        pl.pitch === 1 && pl.rate === 1 && pl.volume === 0.8 && ha.pitch > 1 && ha.rate > 1 && sa.pitch < 1 && sa.rate < 1
+        && Math.abs(wh.volume - 0.6) < 1e-9 && od.pitch === 1 && od.rate === 1 && od.volume === 0.8,
+        JSON.stringify([pl, ha, sa, wh, od].map((u) => [u.pitch, u.rate, u.volume])));
+      const { withTone, TONES } = await import('../tone.js');
+      check('the five tones, no "sarcastic"; speed and pitch stay within what a voice takes',
+        TONES.join() === 'plain,happy,sad,urgent,whisper' && withTone({ rate: 1.95 }, undefined, 'urgent').pref.rate === 2
+        && withTone({ pitch: 0.05 }, undefined, 'sad').pref.pitch >= 0 && withTone({}, undefined, 'whisper').volume === 0.75
+        && withTone({ rate: 1.2 }, 0.5, 'plain').pref.rate === 1.2);
     }
     {
       // ROW 2.35: THE AAC BOARD'S WORDS ARE THEIR OWN MIXER CHANNEL, WITH A 60% MINIMUM. On the

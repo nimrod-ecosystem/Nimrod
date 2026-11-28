@@ -23,6 +23,7 @@
 
 import { speak, cancel as cancelSpeech } from './voice.js';
 import { createRemoteChannel } from './output_remote.js';
+import { withTone } from './tone.js';
 
 // ---------------------------------------------------------------------------------
 // SPEECH - the one that must be exclusive.
@@ -193,7 +194,12 @@ export function createSpeechChannel({
       // `s.voice`, read from that module's own settings). Falls back to `pref()` exactly as
       // before when nothing more specific was asked for, so a caller that never sets it sees
       // no change at all.
-      const v = (item.data && item.data.voice) || pref() || {};
+      const v0 = (item.data && item.data.voice) || pref() || {};
+      // (2026-11-28, tone.js) HOW IT IS SAID: `data.tone` as small changes of speed, pitch and loudness. Plain (or none)
+      // changes nothing at all.
+      const toned = withTone(v0, opts.volume, item.data && item.data.tone);
+      const v = toned.pref;
+      if (toned.volume !== undefined) opts.volume = toned.volume;
       const u = speak(item.text, v, opts);
       if (!u) { done(); return null; }
 

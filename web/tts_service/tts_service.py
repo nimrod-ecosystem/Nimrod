@@ -62,6 +62,9 @@ LOOPBACK_ADDRS = ('127.0.0.1', '::1', 'localhost')
 LOCAL_ORIGIN = re.compile(r'^http://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$', re.IGNORECASE)
 LOCAL_HOST = re.compile(r'^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$', re.IGNORECASE)
 VOICE_ID = re.compile(r'^[A-Za-z0-9_.\-]{1,80}$')
+# The tones a page may ask for (web/client/tone.js TONES, kept equal by the suite). Piper says them all plain; an engine
+# that can do tones (Chatterbox, later) lists the ones it honours under /health "tones".
+TONES = ('plain', 'happy', 'sad', 'urgent', 'whisper')
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -136,7 +139,11 @@ def read_request(raw: bytes) -> tuple:
     if speaker is not None:
         if isinstance(speaker, bool) or not isinstance(speaker, int) or speaker < 0 or speaker > SPEAKER_MAX:
             return None, f'a speaker is a whole number from 0 to {SPEAKER_MAX}'
-    return {'text': text, 'voice': voice, 'rate': rate, 'speaker': speaker}, ''
+    # HOW IT IS SAID (2026-11-28, web/client/tone.js): a tone by name. Never refused: a tone this voice cannot do, or an
+    # unknown one, is said plain (every speaker honours a tone or says it plain), so a page is never left silent by it.
+    tone = body.get('tone')
+    tone = tone if isinstance(tone, str) and tone in TONES else 'plain'
+    return {'text': text, 'voice': voice, 'rate': rate, 'speaker': speaker, 'tone': tone}, ''
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -347,7 +354,9 @@ def make_handler(speaker: Speaker, sites=DEFAULT_SITES, quiet: bool = False, cli
                 return
             self._json(200, {'ok': True, 'engine': speaker.engine.name, 'voices': list(speaker.engine.voices),
                              'speakers': {v: speaker.engine.speakers(v) for v in speaker.engine.voices},
-                             'protocol': PROTOCOL, 'maxText': MAX_TEXT, 'clips': bool(clips)})
+                             'protocol': PROTOCOL, 'maxText': MAX_TEXT, 'clips': bool(clips),
+                             # (2026-11-28) the tones this voice honours; Piper and the stand-in say every tone plain
+                             'tones': list(getattr(speaker.engine, 'tones', ('plain',)))})
 
         def do_POST(self):
             if not self._guard():

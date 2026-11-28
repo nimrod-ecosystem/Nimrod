@@ -56,7 +56,15 @@ check('only loopback addresses count as this computer', T.is_loopback('127.0.0.1
 
 # ---- reading a request (pure) ----------------------------------------------------------------------------------------
 ok, why = T.read_request(b'{"text": "  Hello   there "}')
-check('a sentence is read, spaces tidied', ok == {'text': 'Hello there', 'voice': '', 'rate': None, 'speaker': None} and why == '')
+check('a sentence is read, spaces tidied', ok == {'text': 'Hello there', 'voice': '', 'rate': None, 'speaker': None, 'tone': 'plain'} and why == '')
+# (2026-11-28, web/client/tone.js) a tone by name, never refused: an unknown one is plain.
+check('*** a tone is read; an unknown or odd one is plain, never a refusal ***',
+      T.read_request(b'{"text": "hi", "tone": "happy"}')[0]['tone'] == 'happy'
+      and T.read_request(b'{"text": "hi", "tone": "sarcastic"}')[0]['tone'] == 'plain'
+      and T.read_request(b'{"text": "hi", "tone": 7}')[0]['tone'] == 'plain')
+_tone_js = (Path(__file__).resolve().parents[1] / 'client' / 'tone.js').read_text(encoding='utf-8')
+check('the tones are the page’s (tone.js TONES)',
+      "export const TONES = Object.freeze([" + ", ".join(f"'{t}'" for t in T.TONES) + "]);" in _tone_js)
 check('not JSON is refused', T.read_request(b'hello')[0] is None)
 check('a list is refused', T.read_request(b'["hi"]')[0] is None)
 check('no text is refused', T.read_request(b'{"text": "   "}')[0] is None and T.read_request(b'{"voice": "x"}')[0] is None)

@@ -39,6 +39,8 @@
 // address until somebody turns this on (a Chrome that asks before a site reaches the local network would otherwise
 // put a question on a screen nobody is there to answer).
 
+import { TONES, TONE_DEFAULT } from './tone.js';
+
 export const LOCAL_VOICE_KEY = 'nimrod.voice.local';
 // 8794: free beside the other Nimrod programs (8790 the helper, 8796 my-voice, 8797 the speech program, 8798 the
 // example wake-phrase engine, 8770-8773 the media agents, 8791 corpus_desk). A setting.
@@ -185,7 +187,7 @@ export function createLocalVoice({ fetchImpl = (...a) => fetch(...a), storage = 
         : { ok: false, reason: 'The voice program answered, but not as expected.' };
       return lastHealth;
     },
-    async speak(text, { signal, voice = '', rate = null, speaker = null } = {}) {
+    async speak(text, { signal, voice = '', rate = null, speaker = null, tone = '' } = {}) {
       const c = cfg();
       if (!c.on) return { ok: false, off: true, reason: 'The voice program is turned off on this device.' };
       const t = String(text || '').replace(/\s+/g, ' ').trim().slice(0, MAX_TEXT);
@@ -194,7 +196,10 @@ export function createLocalVoice({ fetchImpl = (...a) => fetch(...a), storage = 
       // ONE MODEL, MANY SPEAKERS (2026-11-06, note FD 1): `speaker` picks one speaker of a multi-speaker voice
       // (en_US-libritts-high), so every character can share one loaded model. Sent only when it is a whole number.
       const body = { text: t, ...((voice || c.voice) ? { voice: voice || c.voice } : {}), ...(Number(rate) > 0 ? { rate: Number(rate) } : {}),
-        ...(Number.isInteger(speaker) && speaker >= 0 ? { speaker } : {}) };
+        ...(Number.isInteger(speaker) && speaker >= 0 ? { speaker } : {}),
+        // (2026-11-28, tone.js) how it is said, by name; only when not plain. A program that cannot do tones says it
+        // plain (an older one ignores the field).
+        ...(TONES.includes(tone) && tone !== TONE_DEFAULT ? { tone } : {}) };
       let r = await call('/speak', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, { signal });
       // A VOICE THE PROGRAM DOES NOT HAVE (row 2.208's cast, the gate on note EZ): the program refuses it (400), and the
       // browser's voice, the next way down, is silent on a Pi. So the line is asked for once more in the program's own
@@ -303,7 +308,7 @@ export function withLocalVoice(channel, voice, { createURL = (b) => URL.createOb
       let url = null;
       const made = [];   // the program's answer for each piece, asked for at most once
       const make = (i) => (made[i] ||= Promise.resolve(voice.speak(parts[i], { signal: ctl.signal, voice: item.data?.localVoice || '',
-        speaker: item.data?.localSpeaker ?? null }))
+        speaker: item.data?.localSpeaker ?? null, tone: item.data?.tone || '' }))
         .catch(() => ({ ok: false })));
       const release = () => { if (url) { revokeURL(url); url = null; } };
       const finish = () => { if (finished) return; finished = true; release(); done(); };
