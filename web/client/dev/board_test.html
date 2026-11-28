@@ -1089,6 +1089,13 @@ try {
       inst.impl.__probe().boardId === 'reactions' && strip.cols === 7 && strip.rows === 1 && strip.cells.length === 7
       && strip.cells.at(-1).word === 'I have something to say'
       && strip.cells.some((c) => c.word === 'Please be patient while I respond.'), JSON.stringify(strip));
+    // (row 2.290 step 4, 2026-11-28) every strip card is an action a switch or a key can be bound to.
+    const A = await import('../actions.js');
+    const reg = A.createDefaultRegistry();
+    check('*** step 4: each strip card is a bindable action, its id and words the strip’s own ***',
+      JSON.stringify(A.REACTION_ACTIONS.map((a) => a.payload.id)) === JSON.stringify(strip.cells.map((c) => c.id))
+      && A.REACTION_ACTIONS.every((a, i) => a.label === `Quick reactions: ${strip.cells[i].word}` && a.topic === 'board/pick'
+        && reg.get?.(a.id)), JSON.stringify(A.REACTION_ACTIONS.map((a) => a.id)));
     st.set({ ...st.get(), boardId: 'care' });
     await sleep(40);
     const edRows = () => inst.impl.menuItems();

@@ -469,6 +469,20 @@ export const PHOTO_ACTIONS = [
 ];
 
 // ---------------------------------------------------------------------------------------
+// THE QUICK REACTIONS, EACH ONE BINDABLE (row 2.290, proposal_reaction_strip step 4, 2026-11-28): "ha!" on a key or a
+// switch of its own. Each strip card (aac_vocab.js REACTIONS) is an action that presses that card on a board showing it:
+// `board/pick` by the card's id, which the board already answers ("Choose a NAMED card, without pointing at it"). SCREEN
+// actions, like the charts': they go to whichever board on the screen has the card, not to the focused panel, because a
+// person pressing their "Ha!" switch means it whatever the cursor last chose. With no board showing the strip, nothing
+// happens (a guess: speaking the word with no board would skip the board's own output rules and the signal card's job).
+// The ids are written here, not read from aac_vocab.js (this file imports nothing); board_test checks they match.
+export const BOARD_PICK_TOPIC = 'board/pick';
+const REACTION_CARDS = [['mmhmm', 'Mm-hmm'], ['ha', 'Ha!'], ['really', 'Really?'], ['goon', 'Go on'], ['wait', 'Wait'],
+  ['patient', 'Please be patient while I respond.'], ['tosay', 'I have something to say']];
+export const REACTION_ACTIONS = REACTION_CARDS.map(([id, word]) => ({
+  id: `board/card/${id}`, label: `Quick reactions: ${word}`, topic: BOARD_PICK_TOPIC, payload: { id }, group: 'Quick reactions' }));
+
+// ---------------------------------------------------------------------------------------
 // CUSTOM VERBS — Mike: *"a verb is just a variable. You bind something to verb X and then
 // verb X performs this action in your module."*
 //
@@ -891,6 +905,7 @@ export function createDefaultRegistry() {
   reg.registerAll(REVIEW_ACTIONS);
   reg.registerAll(CHART_ACTIONS);
   reg.registerAll(PHOTO_ACTIONS);   // hide picture
+  reg.registerAll(REACTION_ACTIONS);   // (row 2.290 step 4) each quick reaction on a switch of its own
   reg.register(ROOM_HOLD_ACTION);
   return reg;
 }
