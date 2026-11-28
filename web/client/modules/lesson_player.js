@@ -852,7 +852,7 @@ function lessonsModule(ctx) {
       parts: [...m.parts], onComputer });
     function openMaker(mode = 'make') {
       stopTimer();
-      try { ctx.output?.cancel?.(); } catch { /* nothing said */ }
+      hush();   // (2026-11-28) by its id: a cancel with none stopped nothing, and the lesson talked on under the maker
       maker = mode === 'remove' ? { mode: 'remove' }
         : { mode: 'make', topic: '', learner: '', minutes: 0, parts: new Set(LESSON_PARTS.filter((p) => p.default).map((p) => p.id)),
           reply: '', how: 'pasted', status: '', problems: [], working: false, controller: null, kept: null };
@@ -1123,7 +1123,9 @@ function lessonsModule(ctx) {
         if (maker?.controller) { try { maker.controller.abort(); } catch { /* gone */ } }
         try { madeRow?.destroy?.(); } catch { /* gone */ }
         try { prefRow?.destroy?.(); } catch { /* gone */ }
-        try { ctx.output?.cancel?.(); } catch { /* gone */ }
+        // (2026-11-28) The line being said stops with it, by its id: output.js cancels nothing without one, so a lesson
+        // closed mid-sentence used to go on saying it.
+        hush();
         for (const r of rows) { try { r.destroy?.(); } catch { /* gone */ } }
         try { unlocks?.destroy?.(); } catch { /* gone */ }
         try { tlog?.destroy?.(); } catch { /* gone */ }

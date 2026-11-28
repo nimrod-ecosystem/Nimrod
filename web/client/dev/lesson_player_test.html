@@ -188,7 +188,17 @@ try {
     w.bus.publish(MODULE_VERBS.lessons.play);
     check('*** Play: the same part, said again, and carrying on from there ***', !w.probe().paused && w.probe().at === 1 && lines.length === 3 && lines[2].text === 'One.'
       && w.timers.pending() === 1 && !/Paused/.test(w.q('.lp-top').textContent));
+    // (2026-11-28) Closed while it talks: the line being said is stopped, by its id. It used to cancel with no id, which
+    // output.js ignores, so a closed lesson went on saying its sentence (found by idle_cost: the voice's poll ran on).
     w.done();
+    check('*** closed mid-sentence: the line being said is stopped (by its id) ***', J(cancelled) === J(['o2', 'o3']), J(cancelled));
+    // ...and "Make a new lesson..." opened over it mid-sentence: the same.
+    lines.length = 0; cancelled.length = 0;
+    const wm = mountLesson(fakeRow({ form: 'watch' }), { output });
+    wm.inst.impl.menuItems().find((i) => i.id === 'lesson-make').run();
+    check('*** "Make a new lesson" opened mid-sentence: the line being said is stopped (by its id) ***',
+      lines.length === 1 && J(cancelled) === J(['o1']), J(cancelled));
+    wm.done();
     // "A question waits": until it is answered, when a person chooses it.
     const w2 = mountLesson(fakeRow({ form: 'watch', askWait: 'answer', at: beatsOf(checkLesson(NUMBERS_0_9).lesson).findIndex((b) => b.beat.ask) }));
     check('*** "A question waits: until it is answered": in Watch, nothing counts while it waits ***', w2.timers.pending() === 0 && w2.probe().picked === null);
