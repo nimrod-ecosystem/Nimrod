@@ -11,8 +11,9 @@
 // SAVED OPTIONS AT EVERY PLACE (row 2.345, note HA 2): each branch has a row for the person's own options, and one choice
 // row says where the words come from ("mine first, the suggested ones when I have none", by default). Until an AI is
 // connected, "suggested" means the tree's own words.
-// THE VERBS: `select` asks (a switch or a voice); `ask_ball/ask` with { text } asks from anything bound to it (the AAC
-// board, once its cards can be bound: reaction strip step 4).
+// THE VERBS: `select` asks (a switch or a voice); `ask_ball/ask` with { text } asks from anything bound to it; and
+// (2026-11-28) the AAC board on the same screen can ask it, a whole line or every word ("Questions from the AAC board",
+// off by default).
 // MOTION: the turn is a CSS animation that the screen's reduced-motion setting and "How it shows the answer" both stop;
 // it never flashes.
 
@@ -30,8 +31,15 @@ export const REVEALS = Object.freeze(['turn', 'fade', 'none']);
 const weightKey = (id) => `often_${id}`;
 const savedKey = (id) => `mine_${id}`;
 
+// (2026-11-28, Mike: "Maybe an option would be using the AAC board to communicate with it.") The board says on the bus what
+// was chosen (board.js BOARD_TOPIC): a word, or a whole line from its message bar. OFF BY DEFAULT, argued: a board is for
+// talking to people, and a ball that answered every word somebody said to their family would be in the way; "a line" asks
+// only when a whole sentence is said, "every word" suits a board kept for playing with the ball.
+export const FROM_BOARD = Object.freeze(['off', 'line', 'word']);
+const BOARD_SELECTED_TOPIC = 'board/selected';   // board.js BOARD_TOPIC (not imported: the ball must not load the board)
+
 export const BALL_DEFAULTS = Object.freeze({
-  answers: 'all', source: SOURCE_DEFAULT, revealMs: REVEAL_DEFAULT, reveal: 'turn', sayIt: true, showKind: false,
+  answers: 'all', source: SOURCE_DEFAULT, revealMs: REVEAL_DEFAULT, reveal: 'turn', sayIt: true, showKind: false, fromBoard: 'off',
   ...Object.fromEntries(BRANCH_IDS.map((id) => [weightKey(id), WEIGHT_DEFAULT])),
   ...Object.fromEntries(BRANCH_IDS.map((id) => [savedKey(id), ''])),
 });
@@ -53,6 +61,10 @@ export const BALL_SETTINGS = [
       { value: 'mine', label: 'Only mine' }, { value: 'suggested', label: 'Only the suggested ones' },
       { value: 'both', label: 'Mine and the suggested ones together' }],
     note: 'Your own answers are set for each kind below. Until an AI is connected, the suggested ones are the ball’s own.' },
+  { key: 'fromBoard', label: 'Questions from the AAC board', kind: 'choice', default: 'off', level: 'standard',
+    options: [{ value: 'off', label: 'Off' }, { value: 'line', label: 'A line said from the board asks it' },
+      { value: 'word', label: 'Every word chosen on the board asks it' }],
+    note: 'For a board on the same screen. Off by default, so a board used for talking to people does not set the ball off.' },
   { key: 'showKind', label: 'Show what kind of answer it was', default: false, level: 'advanced', onLabel: 'Yes', offLabel: 'No' },
   ...BRANCHES.map((b) => ({ key: savedKey(b.id), label: `My answers: ${b.label}`, kind: 'text', default: '', level: 'standard',
     maxLength: 400, placeholder: b.options.slice(0, 2).join(' | '), note: 'Separate answers with |. Empty: the suggested ones.' })),
@@ -68,6 +80,7 @@ export function ballConfig(s = {}) {
   c.revealMs = REVEAL_CHOICES.includes(Number(c.revealMs)) ? Number(c.revealMs) : REVEAL_DEFAULT;
   if (!REVEALS.includes(c.reveal)) c.reveal = 'turn';
   c.sayIt = c.sayIt !== false; c.showKind = c.showKind === true;
+  if (!FROM_BOARD.includes(c.fromBoard)) c.fromBoard = 'off';
   for (const id of BRANCH_IDS) { c[weightKey(id)] = weightOf(c[weightKey(id)]); c[savedKey(id)] = String(c[savedKey(id)] ?? ''); }
   return c;
 }
@@ -78,6 +91,15 @@ export function answerFor(cfg, { rand = Math.random } = {}) {
   const weights = Object.fromEntries(BRANCH_IDS.map((id) => [id, cfg[weightKey(id)]]));
   return pickAnswer({ weights, allowed, rand,
     optionsFor: (id) => optionsAt(id, { source: cfg.source, saved: savedFrom(cfg[savedKey(id)]) }) });
+}
+
+/** The question a board's message asks, under the "Questions from the AAC board" row, or null for none. PURE. */
+export function boardQuestion(mode, p) {
+  if (!p || typeof p !== 'object') return null;
+  if (mode === 'line' && typeof p.message === 'string' && p.message.trim()) return p.message.trim();
+  if (mode === 'word' && typeof p.word === 'string' && p.word.trim()) return p.word.trim();
+  if (mode === 'word' && typeof p.message === 'string' && p.message.trim()) return p.message.trim();
+  return null;
 }
 
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -156,6 +178,11 @@ registerModule(
           say: (text) => { if (ctx.output?.say) ctx.output.say(text, { source: BALL_TYPE }); } });
         bus.subscribe(`${BALL_TYPE}/select`, () => panel?.ask(''));
         bus.subscribe(`${BALL_TYPE}/ask`, (p) => panel?.ask(typeof p === 'string' ? p : p?.text || ''));
+        // (2026-11-28) the AAC board as a way to ask (see FROM_BOARD).
+        bus.subscribe(BOARD_SELECTED_TOPIC, (p) => {
+          const q = boardQuestion(ballConfig(state.get?.() || {}).fromBoard, p);
+          if (q !== null) panel?.ask(q);
+        });
         state.subscribe?.(() => panel?.refresh());
       },
       onResize() {},

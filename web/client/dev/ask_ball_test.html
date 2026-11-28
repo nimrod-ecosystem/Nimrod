@@ -20,8 +20,9 @@
 <div id="summary">running…</div>
 <script type="module">
 import { BRANCHES, BRANCH_IDS, SOURCES, SOURCE_DEFAULT, HOW_OFTEN, weightOf, savedFrom, optionsAt, pickAnswer } from '../response_tree.js';
-import { mountAskBall, ballConfig, answerFor, BALL_SETTINGS, BALL_TYPE, BALL_DEFAULTS, REVEAL_DEFAULT } from '../modules/ask_ball.js';
-import { getManifest } from '../module.js';
+import { mountAskBall, ballConfig, answerFor, BALL_SETTINGS, BALL_TYPE, BALL_DEFAULTS, REVEAL_DEFAULT, boardQuestion } from '../modules/ask_ball.js';
+import { getManifest, mountModule } from '../module.js';
+import { createBus } from '../bus.js';
 import { verbsFor, verbTarget } from '../actions.js';
 import { CATALOG } from '../modules_catalog.js';
 
@@ -129,6 +130,29 @@ try {
     const p = mountAskBall(stage, { state: { get: () => ({ reveal: 'turn' }) }, reduced: () => true, setTimer: () => 1, clearTimer: () => {} });
     check('*** reduced motion: the ball never turns (it fades instead) ***', stage.querySelector('[data-ab]').dataset.reveal === 'fade');
     p.destroy(); stage.innerHTML = '';
+  }
+
+  section('asked from the AAC board (2026-11-28)');
+  check('*** off by default; "a line" takes a said line, "every word" takes a word (or a line) ***', BALL_DEFAULTS.fromBoard === 'off'
+    && boardQuestion('off', { message: 'Will it rain?' }) === null && boardQuestion('line', { message: ' Will it rain? ' }) === 'Will it rain?'
+    && boardQuestion('line', { word: 'Yes' }) === null && boardQuestion('word', { word: 'Pizza' }) === 'Pizza'
+    && boardQuestion('word', { message: 'Can we go?' }) === 'Can we go?' && boardQuestion('line', null) === null);
+  {
+    const stage = document.getElementById('stage');
+    const bus = createBus();
+    let row = { fromBoard: 'line', revealMs: 0, sayIt: true };
+    const said = [];
+    const inst = mountModule(BALL_TYPE, { mount: stage, bus, personId: null, instanceId: 'ab-test-1', state: { get: () => row, set: (o) => { row = { ...row, ...o }; }, subscribe() { return () => {}; }, flush() {} },
+      output: { say: (t) => said.push(t) } });
+    inst.init?.();
+    bus.publish('board/selected', { word: 'Yes', board: 'core' });
+    check('"a line": a single word does not ask it', said.length === 0);
+    bus.publish('board/selected', { message: 'Is it time for lunch?', board: 'core' });
+    check('*** "a line": the board’s line asks it, and the answer is said ***', said.length === 1 && /You asked: Is it time for lunch\?/.test(stage.textContent));
+    row = { ...row, fromBoard: 'off' };
+    bus.publish('board/selected', { message: 'Again?', board: 'core' });
+    check('turned off: the board asks nothing', said.length === 1);
+    inst.destroy?.(); stage.innerHTML = '';
   }
 
   section('the module');
