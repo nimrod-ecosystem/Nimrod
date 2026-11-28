@@ -10483,6 +10483,10 @@ export async function mountKiosk(root, {
     hostScanHeld: () => hostScanHeld,
     // 2026-10-02: the bar's own switch scan (transport_bar.js createBarScan) -- `.probe()` says where it is.
     barScan: () => barScan,
+    // "How you choose things" as this screen has it now, and WHOSE row it came from: 'person' once the person's own row
+    // has arrived (it loads after the screen's, so until then the screen's row answers) - for the suites, which must
+    // wait for the row they mean to test rather than read whichever has arrived (2026-11-28, transport_test).
+    chooseModeInForce: () => ({ ...chooseModeInForce(), row: choiceRow() === settings ? 'screen' : 'person' }),
     stageCount: () => arr.stageDefs().length,
     // NOTE: `layout()` was already taken by the mirror/clock HUD positions below. A second
     // `layout:` key in this same object literal is silently shadowed by it — which is

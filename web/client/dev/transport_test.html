@@ -901,7 +901,13 @@ function unreachableChips() {
     const { verbTopic, BAR_SCAN_TOPIC } = A;
     const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(40); } return false; };
     for (const path of ['plain', 'placed']) {
-      const p = await profiles.create(`TB-scan-${path}`);
+      // *** EACH PATH ITS OWN PERSON (2026-11-28). *** "How you choose things" is the PERSON's row when the screen has a
+      // person (kiosk.js `choiceRow`), and a screen made with no person goes to the login's first one - so with one
+      // person for both, the plain path's "step through" (below) followed them onto the placed screen. Only sometimes:
+      // that pick reaches the server only if the plain path outlives the row's 250 ms write delay (a row torn down
+      // sooner drops it, state.js `destroy`), so the placed path opened in Step through on some runs, not others.
+      const who = await profiles.addPerson(`TB scan ${path}`);
+      const p = await profiles.create(`TB-scan-${path}`, who.id);
       await profiles.addModule(p.id, 'photos');
       await profiles.addModule(p.id, 'trivia');
       const full = await profiles.get(p.id);
@@ -916,7 +922,12 @@ function unreachableChips() {
       const V = (v) => bus.publish(verbTopic(v));
       const cursorText = () => barEl()?.querySelector('[data-cursor]')?.textContent.trim() || null;
       const bs = () => kiosk.barScan().probe();
-      check(`(${path}) point and click (the default): the bar scans one button at a time`, bs().mode === 'one', JSON.stringify(bs()));
+      // The person's row loads after the screen's: wait for it, so the mode read below, and the pick after it, are the
+      // person's (and the bindings in force theirs), not whichever row had arrived first.
+      check(`(${path}) (setup) the person's own row is in force`, await until(() => kiosk.chooseModeInForce().row === 'person', 8000),
+        JSON.stringify(kiosk.chooseModeInForce()));
+      check(`(${path}) point and click (the default): the bar scans one button at a time`, bs().mode === 'one',
+        `${JSON.stringify(bs())} ${JSON.stringify(kiosk.chooseModeInForce())}`);
       const row = (id) => kiosk.menu.items().find((r) => r.id === id);
       check(`(${path}) *** the setting is in the menu, beside "How you choose things", following it by default ***`,
         /The same way as “How you choose things”/.test(row('set:barScan')?.hint || '') /* site text rewrite 2026-10-09 */ && !!row('set:chooseMode'), JSON.stringify(row('set:barScan')));
