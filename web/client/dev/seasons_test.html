@@ -41,6 +41,7 @@ import { THEMES, listThemes, resolveThemeId, paintedTheme, paintedThemeId, isFol
   setStoredTheme, getStoredTheme, luminance } from '../theme.js';
 import { mountScene, setSceneSky, sceneSky, SCENES, SCENE_OVERLAYS, normalizeSky, FADE_MS, claimSceneSky,
   pageClockRunning } from '../livescene.js';
+import { NIGHT_THEME_FIELD, nightThemeFor } from '../sky.js';
 import { skyFrom, followSky, SKY_FIELD, HOLIDAY_FIELDS, HOLIDAYS_KEY, holidayKey, holidaysFrom, holidayDatesText,
   holidayRowLabel, WEATHER_FRESH_MS, SKY_MODES } from '../sky.js';
 import { previewOf } from '../choice_picker.js';
@@ -623,6 +624,24 @@ try {
     check('stopped: no timer, the page\'s scenes go back to no sky, and nothing holds the look still', timers.size === 0 && skies[skies.length - 1] === null
       && seasonContext().at === null);
     setSeasonContext(ctx0);
+  }
+
+  // =====================================================================
+  section('after dark, another theme (2026-11-28, row 2.361)');
+  {
+    check('*** the row: off by default, Dusk or Night, plain words ***', NIGHT_THEME_FIELD.default === 'off' && NIGHT_THEME_FIELD.kind === 'choice'
+      && J(NIGHT_THEME_FIELD.options.map((o) => o.value)) === J(['off', 'dusk', 'night']) && !/her screen|cici/i.test(J(NIGHT_THEME_FIELD))
+      && NIGHT_THEME_FIELD.options.every((o) => o.value === 'off' || THEMES[o.value]));
+    check('*** at night it paints the chosen theme; by day, at dusk or dawn, the person’s own ***',
+      nightThemeFor('default', 'dusk', 'night') === 'dusk' && nightThemeFor('fall', 'night', 'night') === 'night'
+      && ['day', 'dusk', 'dawn', null].every((t) => nightThemeFor('default', 'dusk', t) === 'default'));
+    check('off, missing or unknown: never swapped', nightThemeFor('warm', 'off', 'night') === 'warm' && nightThemeFor('warm', undefined, 'night') === 'warm'
+      && nightThemeFor('warm', 'spring', 'night') === 'warm');
+    const ticks = [];
+    const f3 = followSky({ bus: createBus(), read: () => ({}), onTick: (o) => ticks.push(o), setSky: () => {}, now: () => 1000,
+      setTimer: () => 0, clearTimer: () => {}, doc: { hidden: false, addEventListener() {}, removeEventListener() {} } });
+    check('followSky tells the screen every check (onTick), with the place and the time', ticks.length === 1 && ticks[0].at === 1000 && 'lat' in ticks[0]);
+    f3.stop();
   }
 
   // =====================================================================

@@ -276,8 +276,9 @@ import { syncScene } from './livescene.js';
 import { paintedTheme, isFollowTheme, followsSeasons, DEVICE_THEME, isDeviceTheme } from './theme.js';
 // "Best for this device" (2026-10-07): the default theme, and why it picked what it did on this device.
 import { setDeviceHints, startingTheme, settleStartingTheme, readDeviceSignals } from './theme_default.js';
-import { followSky, SKY_FIELD, HOLIDAY_FIELDS, SKY_FOLLOW_KEY, HOLIDAYS_KEY, holidayRowLabel } from './sky.js';
-import { sceneTakesSky, seasonsWhy, seasonContext } from './seasons.js';
+import { followSky, SKY_FIELD, HOLIDAY_FIELDS, SKY_FOLLOW_KEY, HOLIDAYS_KEY, holidayRowLabel, NIGHT_THEME_FIELD,
+  NIGHT_THEME_KEY, nightThemeFor } from './sky.js';
+import { sceneTakesSky, seasonsWhy, seasonContext, timeOfDay } from './seasons.js';
 import { cachedFetch } from './cache.js';
 import { createPersonKnown, PERSON_KNOWN, PERSON_WAIT_MS } from './person_known.js';
 import './modules/clock.js';
@@ -855,12 +856,23 @@ export async function mountKiosk(root, {
     try { slow = !!readDeviceSignals().cpu?.slow; } catch { slow = false; }
     return slow ? 'still' : 'gentle';
   }
+  // (2026-11-28) The time of day for the after-dark theme: the clock, with the Weather panel's place when there is one
+  // (its real sunset), else seasons.js's fixed hours. Not the wallpaper's sky, which "Wallpaper follows the sky" may turn off.
+  function nightTimeNow() {
+    let lat = null, lon = null;
+    try { lat = skyFollow?.state?.lat ?? null; lon = skyFollow?.state?.lon ?? null; } catch { /* before the sky */ }
+    return timeOfDay(new Date(), { lat, lon });
+  }
   // (seasons, 2026-10-05) `fade`: the date changed the look by itself (sky.js) - the scene fades (livescene FADE_MS).
   function applyKioskTheme(id, { fade = false } = {}) {
     // An embed lives on somebody's page, which already has a theme (its own picker, or the
     // signed-in profile's). A screen that has never picked one must not reset that to default.
     lastShownTheme = id;                     // Stage 4: what `syncShownTheme` compares against
     if (embedded && !id) return null;
+    // (2026-11-28, sky.js NIGHT_THEME_FIELD) After dark, the screen's row may paint another theme. Only what is PAINTED
+    // changes: `lastShownTheme` keeps the person's choice, so dawn brings it back. In a try: early in boot the row and the
+    // sky do not exist yet, and then nothing is swapped.
+    try { id = nightThemeFor(id, readScreen()?.[NIGHT_THEME_KEY], nightTimeNow()); } catch { /* before the screen's row */ }
     // Painted once, as `shownTheme()`, when the gate opens -- except the very first theme on a page with no saved look.
     if (themeGate) { if (!themeGate.free) return null; themeGate.free = false; }
     const gap = id !== paintedThemeId && paintedThemeId !== undefined ? minFlashPeriodMs(flashLimitNow()) : 0;
@@ -2995,7 +3007,18 @@ export async function mountKiosk(root, {
   try {
     skyFollow = followSky({ bus, read: readScreen, subscribe: (fn) => settings.subscribe(fn),
       calm: () => { try { return !seasonCalm || seasonCalm() == null; } catch { return true; } },
-      onTheme: (o) => { if (!torn && isFollowTheme(lastShownTheme)) applyKioskTheme(lastShownTheme, { fade: !!o?.fade }); } });
+      onTheme: (o) => { if (!torn && isFollowTheme(lastShownTheme)) applyKioskTheme(lastShownTheme, { fade: !!o?.fade }); },
+      // (2026-11-28) Dusk to night and night to dawn change the after-dark theme by themselves: at a calm moment only (the
+      // same hold list as the seasons), re-asked every minute until one comes, and faded.
+      onTick: () => {
+        if (torn || lastShownTheme === undefined) return;
+        let want;
+        try { want = nightThemeFor(lastShownTheme, readScreen()?.[NIGHT_THEME_KEY], nightTimeNow()); } catch { return; }
+        if (want === paintedThemeId) return;
+        let calm = true;
+        try { calm = !seasonCalm || seasonCalm() == null; } catch { calm = true; }
+        if (calm) applyKioskTheme(lastShownTheme, { fade: true });
+      } });
   } catch (err) { console.error('kiosk: the sky', err); }
   applyLayout(settings.get());
   applyPanelSurface(settings.get());
@@ -4461,6 +4484,7 @@ export async function mountKiosk(root, {
     [PANEL_RING_FIELD.key]: ['display', 0],   // panel ring: "How it looks", with the panels' framing
     [PANEL_CORNERS_FIELD.key]: ['display', 0],   // row 2.191: the corner buttons, beside the ring
     [HOLIDAYS_KEY]: ['theme', 0], [SKY_FOLLOW_KEY]: ['theme', 0],   // seasons and the sky (sky.js); themes: on Theme
+    [NIGHT_THEME_KEY]: ['theme', 0],   // (2026-11-28) the after-dark theme, with the sky's
     [SCENE_MOTION_KEY]: ['theme', 0],   // (2026-11-02) the scene's movement, with the scene
     [VILLAGE_LOOK_KEY]: ['theme', 0], [VILLAGE_PEOPLE_KEY]: ['theme', 0],   // (2026-11-03) the village's own, with it
     ...Object.fromEntries(HOLIDAY_FIELDS.map((f) => [f.key, ['theme', 0]])),   // seasons: one row per holiday; themes: on Theme
@@ -5046,6 +5070,9 @@ export async function mountKiosk(root, {
     // (2026-11-07, row 2.241) ...and now ONE row, "Holiday looks", a list of ticks (screenItems' 'holiday-looks' and
     // `holidayLooksPage`): Mike, "Kind of like how you filter in Excel". The keys and what they hold are unchanged.
     ...(sceneTakesSky(paintedTheme(shownTheme()).scene) ? [{ ...SKY_FIELD, options: SKY_FIELD.options.map((o) => ({ ...o })) }] : []),
+    // (2026-11-28, row 2.361) "After dark, change the theme to": on every theme, since it is the one way the time of day
+    // reaches a theme with no scene. Off by default (sky.js argues it).
+    { ...NIGHT_THEME_FIELD, options: NIGHT_THEME_FIELD.options.map((o) => ({ ...o })) },
     // (2026-11-02) "Moving theme scene": only while the theme on screen has a scene to move.
     ...(paintedTheme(shownTheme())?.scene ? [{ ...SCENE_MOTION_FIELD, options: SCENE_MOTION_FIELD.options.map((o) => ({ ...o })) }] : []),
     // (2026-11-03) The village's look and people: only while the village is the scene on screen.

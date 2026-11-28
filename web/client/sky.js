@@ -105,6 +105,33 @@ export function holidaysFrom(row = {}) {
 export const skyModeOf = (v) => (SKY_MODES.includes(v) ? v : SKY_FIELD.default);
 
 /**
+ * *** AFTER DARK, ANOTHER THEME (2026-11-28, row 2.361). *** Mike: "The time of day feature doesn't seem to be working on
+ * the site." The night look only ever reached a moving scene's wash, and only between the panels; the default light theme
+ * and most scenes never changed at all. This is Design's "night layer" (theme_schedule.js, point 3: "after dark, show the
+ * night scene") for EVERY theme, not only "With the seasons": from night to dawn the screen paints this theme instead,
+ * and the person's own choice is untouched (it comes back at dawn).
+ * OFF BY DEFAULT, ARGUED (seasons.js point 3): FOR on, a darker screen at night is gentler and it is what "time of day"
+ * sounds like; AGAINST, and it wins as the default, the colours under a person's words would change twice a day by
+ * themselves, and somebody who chose a light theme chose it. One row turns it on. "Night" here is seasons.js timeOfDay's:
+ * the real sunset and sunrise where the Weather panel is, else its fixed hours (19:30 to 06:00).
+ */
+export const NIGHT_THEME_KEY = 'nightTheme';
+export const NIGHT_THEMES = Object.freeze(['off', 'dusk', 'night']);
+export const NIGHT_THEME_FIELD = Object.freeze({
+  key: NIGHT_THEME_KEY, label: 'After dark, change the theme to', kind: 'choice', level: 'standard', default: 'off',
+  note: 'From sunset to sunrise where the Weather panel is, or 7:30 PM to 6 AM by this screen’s clock. Your theme comes back at dawn.',
+  options: [
+    { value: 'off', label: 'Nothing: keep this theme' },
+    { value: 'dusk', label: 'Dusk (dark and calm)' },
+    { value: 'night', label: 'Night (stars and an aurora)' },
+  ],
+});
+/** The theme to paint: `choice` while it is night, else `id`. PURE. */
+export function nightThemeFor(id, choice, time) {
+  return time === 'night' && NIGHT_THEMES.includes(choice) && choice !== 'off' ? choice : id;
+}
+
+/**
  * The sky to draw, from a reading and the time. Pure, so the suite checks it without a bus or a clock.
  *   reading  the last `weather/now` ({ code, icon, isDay, lat, lon, at }), or null
  *   mode     SKY_MODES
@@ -138,7 +165,7 @@ export function skyFrom(reading, { now = Date.now(), mode = 'both' } = {}) {
  *              always calm. A change a SETTING brings (a holiday ticked off) lands at once: somebody asked.
  * Returns { sync(), stop(), get state(), get reading(), get pending() }.
  */
-export function followSky({ bus, read = () => ({}), subscribe = null, onTheme = null, now = () => Date.now(),
+export function followSky({ bus, read = () => ({}), subscribe = null, onTheme = null, onTick = null, now = () => Date.now(),
   setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (id) => clearTimeout(id), calm = () => true,
   doc = (typeof document !== 'undefined' ? document : null), tickMs = SKY_TICK_MS, setSky = setSceneSky } = {}) {
   let reading = null;
@@ -170,6 +197,8 @@ export function followSky({ bus, read = () => ({}), subscribe = null, onTheme = 
     const next = skyFrom(reading, { now: t, mode: cfg[SKY_FOLLOW_KEY] });
     state = next;
     try { setSky({ time: next.time, weather: next.weather }); } catch (err) { console.error('sky: scene', err); }
+    // (2026-11-28) Every check, for the screen's own clock-driven looks (the after-dark theme): told the place and the time.
+    try { onTick?.({ lat: next.lat, lon: next.lon, at: t }); } catch (err) { console.error('sky: tick', err); }
     setSeasonContext({ lat: next.lat, holidays: holidaysFrom(cfg) });
     const shownAt = seasonContext().at ?? t;
     const keyNow = keyAt(t);
