@@ -87,7 +87,9 @@ import {
 } from '../word_games_words.js';
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder } from '../adaptive_play.js';
 import { ensureQuizStyle, afterAnswerHtml, verdictLine } from '../quiz_view.js';
-import { createPlayWatch } from '../game_start.js';
+import {
+  createPlayWatch, autostartFields, START_VOICE, shouldAutostart, panelAlone, ensureStartStyle, startOverlayHtml,
+} from '../game_start.js';
 import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
@@ -184,6 +186,12 @@ export const DEFAULTS = Object.freeze({
   // table). AGAINST: somebody who can only nod or shake - one row away, and two Yes / No switches get it
   // whatever this says. The Yes or no QUIZ is yes / no either way: its answers are the two (no row there).
   answerBy: 'choices',
+  // IT WAITS FOR START, SAYING NOTHING (Mike, 2026-11-28: "Yes, add Start"). It used to read its first question aloud
+  // the moment it opened, to whoever was in the room: the "Brain games just starts talking" game_start.js was written to
+  // stop, in the one answer game that is not built on quiz_view.js and so never got the Start button. The same rows and
+  // defaults as every quiz game (game_start.js argues them). No demo row: there is no demo here yet.
+  autostart: false,
+  autostartAlone: 'same',
   // The ladder's own defaults (adaptive_play.js argues each): one player, the screen's person, starting
   // at the easiest level and moving by their answers.
   ...ADAPTIVE_DEFAULTS,
@@ -204,6 +212,7 @@ const LINE_LABELS = {
 };
 
 const SETTINGS = [
+  ...autostartFields({ on: false }),
   { key: 'game', label: 'Which game', kind: 'choice', default: DEFAULTS.game, level: 'essential',
     // opposites/logic: "Opposites/Logic" (row 2.63, Mike's name 2026-10-08, note BI; it was chat's "Opposites and word
     // logic"). The value stays 'opposites', so saved panels and "computer please play opposites" are unchanged.
@@ -921,6 +930,8 @@ export function createEngine({
 
   return {
     start: () => setGame(c().game),
+    // The question again, as it was (going on after a pause): said, nothing else changed.
+    repeat: () => { if (!dead && item && phase === 'asking') speak(askLine(), c().sayChoice ? candLine() : ''); },
     setGame, hear, press, stops, grammar, select, answer,
     next: () => move(1),
     prev: () => move(-1),
@@ -1024,11 +1035,15 @@ registerModule(
     description: 'Opposites/Logic (opposites, then word logic as it gets harder), Rhyming and a Yes/No quiz, asked aloud with a picture. Answer with '
       + 'a switch, the screen, or (later) your voice.',
     // `local`: the words, pictures and rules are all in this build; nothing is fetched.
-    dependsOn: 'local', importance: 'optional', settings: SETTINGS },
+    dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: START_VOICE },
   (ctx) => {
     const { mount, bus, state } = ctx;
     const rand = ctx.rand || Math.random;
     let cfg = { ...DEFAULTS };
+    // START AND PAUSE, the way quiz_view.js does them for every other answer game: waiting, nothing is said and the
+    // grammar is closed; any press, a tap, "start" said aloud or the bar's Play starts it. Paused, "Go on".
+    let begun = false;
+    let paused = false;
     let ledger = null;
     let lastSpeech = null;
     let dead = false;
@@ -1042,7 +1057,8 @@ registerModule(
     const speech = createSpeechWatch({ output: () => ctx.output });
     // Returns a promise for the end of the speech, or null when it cannot be known.
     function say(lines) {
-      if (!cfg.speak) return null;
+      // Nothing before Start or while paused (the engine only runs after Start; this is the belt to those braces).
+      if (!cfg.speak || !begun || paused) return null;
       const text = lines.filter(Boolean).join(' ');
       if (!text || !ctx.output?.say) return null;
       // The newest line supersedes the last one still queued (row 2.27): an answer given while
@@ -1062,7 +1078,8 @@ registerModule(
     // and destroying it both say "closed", and showing it again says what it can hear.
     let hidden = false;
     function announceGrammar(g) {
-      const closed = hidden || dead;
+      // Closed before Start and while paused too: a waiting game must not take the room's words as answers.
+      const closed = hidden || dead || !begun || paused;
       try {
         bus.publish(GRAMMAR_TOPIC, { source: GAME, instanceId: ctx.instanceId || null, ...g,
           ...(closed ? { open: false, words: [] } : {}) });
@@ -1135,6 +1152,41 @@ registerModule(
     const plays = createPlayWatch(bus, ctx, { onChange: (s) => { musicHost?.follow(s === 'play' && !dead); } });
     const pressCounts = () => !dead && engine.snapshot().phase !== 'done';
 
+    // ---- START, PAUSE, GO ON (quiz_view.js's, for a game that does not use it) ----------------------------
+    function begin() {
+      if (begun || dead) return false;
+      begun = true; paused = false;
+      plays.active();
+      engine.start();
+      render();
+      return true;
+    }
+    function pauseGame() {
+      if (!begun || paused || dead) return;
+      paused = true;
+      try { if (lastSpeech && ctx.output?.cancel) ctx.output.cancel(lastSpeech); } catch { /* gone */ }
+      lastSpeech = null;
+      plays.pause();
+      reannounce();
+      render();
+    }
+    function resumeGame() {
+      if (begin()) return;
+      if (!paused || dead) return;
+      paused = false;
+      plays.active();
+      reannounce();
+      engine.repeat();             // the question again, if one is waiting
+      render();
+    }
+    // ANY PRESS, waiting or paused, is Start / Go on - and nothing else.
+    const gateInput = () => {
+      if (!begun) { begin(); return true; }
+      if (paused) { resumeGame(); return true; }
+      return false;
+    };
+    const gameLabel = (g) => (SETTINGS.find((f) => f.key === 'game')?.options || []).find((o) => o.value === g)?.label || 'Word games';
+
     const pic = picHtml;
     const btn = (s, i, on) => `<button type="button" class="wg-btn" data-act="${esc(s.act)}" data-stop="${i}"${on ? ' data-on="1"' : ''}>${
       s.heard ? `${esc(s.label)}, <q>${esc(s.heard)}</q>` : esc(s.label)}</button>`;
@@ -1142,6 +1194,12 @@ registerModule(
 
     function render() {
       if (dead) return;
+      // Waiting for Start: the game's name and the Start button, nothing else (no question has been dealt).
+      if (!begun) {
+        mount.innerHTML = `<div class="wg gs-host" data-state="waiting" data-started="0" data-game="${esc(cfg.game)}">
+          <h2 class="wg-ask">${esc(gameLabel(cfg.game))}</h2><div data-start-host>${startOverlayHtml()}</div></div>`;
+        return;
+      }
       const s = engine.snapshot();
       if (s.phase === 'done') plays.rest();     // the sitting ended: nobody is playing it now, until Play again
       const it = s.item;
@@ -1220,10 +1278,13 @@ registerModule(
         ask = esc(cfg.doneLine);
         mid = `<div class="wg-st wg-right" aria-live="polite">${score}${btns(stops, s.highlight)}</div>`;
       }
-      mount.innerHTML = `<div class="wg" data-state="${s.phase}" data-game="${s.game}" data-motion="${motion}">
+      // Paused: the question stays where it was, with "Go on" over it.
+      const goOn = paused ? `<div data-start-host>${startOverlayHtml({ label: 'Go on', text: 'Paused.' })}</div>` : '';
+      mount.innerHTML = `<div class="wg gs-host" data-state="${s.phase}" data-game="${s.game}" data-motion="${motion}" data-started="1"${
+        paused ? ' data-paused="1"' : ''}>
         <h2 class="wg-ask">${turn}${ask}</h2>
         <div class="wg-mid${left && (s.phase === 'asking' || s.phase === 'unsure' || s.phase === 'twoMiss') ? '' : ' wg-one'}">${mid}</div>
-        ${foot}${extra}</div>`;
+        ${foot}${extra}${goOn}</div>`;
     }
 
     // The same sentence that was spoken, with the words in capitals as they are everywhere else
@@ -1247,18 +1308,35 @@ registerModule(
       __session: session,
       __probe: () => engine.snapshot(),
       __plays: plays,
-      hear: (result) => { engine.hear(result); if (pressCounts()) plays.active(); },
+      // Start and pause, for the suites (quiz_view.js's `__gate`, the same shape).
+      __gate: () => ({ begun, paused, demo: false }),
+      hear: (result) => { if (!begun || paused) return; engine.hear(result); if (pressCounts()) plays.active(); },
       init() {
-        ensureQuizStyle(mount.ownerDocument || (typeof document !== 'undefined' ? document : null));
+        const doc = mount.ownerDocument || (typeof document !== 'undefined' ? document : null);
+        ensureQuizStyle(doc);
+        ensureStartStyle(doc);
         try { ledger = typeof ctx.makeEvents === 'function' ? createPointsLedger({ makeEvents: ctx.makeEvents, bus }) : null; }
         catch (err) { ledger = null; console.error('word_games: no points ledger', err); }
-        bus.subscribe(`${GAME}/next`, () => engine.next());
-        bus.subscribe(`${GAME}/prev`, () => engine.prev());
-        bus.subscribe(`${GAME}/select`, () => engine.select());
-        bus.subscribe(`${GAME}/skip`, () => engine.skip());
-        bus.subscribe(PLAY_TOPIC, (p) => { const g = typeof p === 'string' ? p : p?.game; if (engine.setGame(g)) state?.set?.({ game: g }); });
-        bus.subscribe(ANSWER_TOPIC, (r) => engine.hear(r));
+        bus.subscribe(`${GAME}/next`, () => { if (!gateInput()) engine.next(); });
+        bus.subscribe(`${GAME}/prev`, () => { if (!gateInput()) engine.prev(); });
+        bus.subscribe(`${GAME}/select`, () => { if (!gateInput()) engine.select(); });
+        bus.subscribe(`${GAME}/skip`, () => { if (!gateInput()) engine.skip(); });
+        // Pause / Play (the bar's button, Space, "pause" / "start"): actions.js sends the play verb to /resume, because
+        // /play already names a game ("play rhyming").
+        bus.subscribe(`${GAME}/pause`, () => pauseGame());
+        bus.subscribe(`${GAME}/resume`, () => resumeGame());
+        bus.subscribe(PLAY_TOPIC, (p) => {
+          const g = typeof p === 'string' ? p : p?.game;
+          if (!GAMES.includes(g)) return;
+          // Asking for a game by name while it waits IS pressing Start, for that game.
+          if (!begun) { state?.set?.({ game: g }); cfg = { ...cfg, game: g }; begin(); return; }
+          if (paused) resumeGame();
+          if (engine.setGame(g)) state?.set?.({ game: g });
+        });
+        bus.subscribe(ANSWER_TOPIC, (r) => { if (begun && !paused) engine.hear(r); });
         mount.addEventListener('click', (e) => {
+          // Waiting or paused: a press anywhere on it (Start, Go on) starts or goes on.
+          if ((!begun || paused) && mount.contains(e.target)) { gateInput(); return; }
           const t = e.target.closest?.('button[data-act]');
           if (t) { engine.press(t.dataset.act); return; }
           const p = e.target.closest?.('button[data-pick]');
@@ -1267,7 +1345,14 @@ registerModule(
         // Being played: every way it is pressed or answered (after the game's own, so a press that ends it is seen ended).
         plays.watch({ topics: [`${GAME}/next`, `${GAME}/prev`, `${GAME}/select`, `${GAME}/skip`, PLAY_TOPIC, ANSWER_TOPIC],
           mount, when: pressCounts });
-        let started = false;
+        // The first settings decide whether it opens waiting for Start or starts by itself (game_start.js), as
+        // quiz_view.js decides it; later ones only change what is shown or played.
+        let opened = false;
+        const open = () => {
+          opened = true;
+          if (shouldAutostart(cfg, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) begin();
+          else { plays.pause(); reannounce(); render(); }
+        };
         if (state?.subscribe) {
           state.subscribe((snap) => {
             const prevGame = cfg.game;
@@ -1276,12 +1361,13 @@ registerModule(
             try { musicHost?.apply(cfg, was); } catch (err) { console.error('word games: music', err); }   // row 2.107
             if (!GAMES.includes(cfg.game)) cfg.game = DEFAULTS.game;
             ladderRows.onConfig(cfg);
-            if (!started) { started = true; engine.start(); }
+            if (!opened) open();
+            else if (!begun) render();
             else if (cfg.game !== prevGame && cfg.game !== engine.snapshot().game) engine.setGame(cfg.game);
             else render();
           });
         }
-        if (!started) { started = true; engine.start(); }
+        if (!opened) open();
       },
       onResize() {},
       onHide() { hidden = true; plays.rest(); musicHost?.follow(false); reannounce(); state?.flush?.(); },

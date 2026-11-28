@@ -728,8 +728,9 @@ export const MODULE_VERBS = {
   // THE WORD GAMES (row 2.31). Also missing: `word_games.js` answers next / prev / select / skip and no
   // verb could reach them. `back` is skip, exactly as trivia's is. (The spoken routes --
   // SPEECH_ACTIONS / SPEECH_BINDINGS -- are the speech wiring's, not this table's.)
+  // (2026-11-28) It waits for Start now, so play / pause too: play starts it or goes on, as on every quiz game.
   word_games:    { next: 'word_games/next', prev: 'word_games/prev', select: 'word_games/select',
-                   back: 'word_games/skip' },
+                   back: 'word_games/skip', play: 'word_games/resume', pause: 'word_games/pause' },
   // THE ROW 2.45 GAMES (public e42cc92). The three quiz games share word games' view (quiz_view.js), so
   // they answer the same four: next / prev walk the choices, select answers, back skips. Karaoke is a
   // sing-along over the video player: next / prev move through songs, play / pause are the media verbs.

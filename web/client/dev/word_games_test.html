@@ -25,6 +25,7 @@ points once per right answer and never for a miss; the celebration never flashes
 <script type="module">
 import { createBus } from '../bus.js';
 import { mountModule, getManifest } from '../module.js';
+import { verbTarget } from '../actions.js';
 import '../modules/word_games.js';
 import { LINES, DEFAULTS, GAMES, ANSWER_TOPIC, GRAMMAR_TOPIC, PLAY_TOPIC, UNKNOWN,
          reasonFor, fill, normalize, createEngine, wordBank, ladderGame, WORD_ADAPTER, WORD_VIEW, candidatesOf,
@@ -50,12 +51,16 @@ function section(t) { const h = document.createElement('h2'); h.textContent = t;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The sections written before 2026-10-02 late test the yes / no shape ("Is it COLD?"), so the rig pins
-// it; `asShipped: true` mounts the game as it now ships (say it, tap it, or step through the words).
-function rig({ saved = {}, reducedMotion = false, rand = () => 0, store = {}, bus = null, output, asShipped = false } = {}) {
+// it; `asShipped: true` mounts the game in the answer shape it ships with (say it, tap it, or step through the
+// words). Both open it STARTED: everything before the Start button (2026-11-28) tests the game in play. `waiting:
+// true` mounts it exactly as it opens now, waiting for Start.
+function rig({ saved = {}, reducedMotion = false, rand = () => 0, store = {}, bus = null, output, asShipped = false,
+  waiting = false, extra = {} } = {}) {
   const host = document.getElementById('host');
   host.innerHTML = '';
   bus = bus || createBus();
   if (!asShipped) saved = { answerBy: 'yesno', ...saved };
+  if (!waiting) saved = { autostart: true, ...saved };
   const grammars = [];
   bus.subscribe(GRAMMAR_TOPIC, (g) => grammars.push(g));
   const said = [];
@@ -85,11 +90,12 @@ function rig({ saved = {}, reducedMotion = false, rand = () => 0, store = {}, bu
       append: async (k, d) => { (store[name] ||= []).push({ id: ++nextId, kind: k, data: d }); },
       load: async () => {}, flush: async () => {}, get: () => ({ events: store[name] || [] }),
       subscribe: () => () => {}, startPolling() {}, destroy() {} }),
+    ...extra,
   });
   inst.init();
   const probe = () => inst.impl.__probe();
   return {
-    inst, host, bus, said, cancelled, timers, chimes, store, probe,
+    inst, host, bus, said, cancelled, timers, chimes, store, probe, grammars,
     eng: inst.impl.__engine, last: () => said[said.length - 1] || '',
     points: () => (store.points || []),
     setCfg: (p) => { stored = { ...stored, ...p }; sub?.(stored); },
@@ -767,6 +773,67 @@ try {
   }
 
   // =====================================================================================
+  section('*** IT WAITS FOR START, SAYING NOTHING (Mike, 2026-11-28: "Yes, add Start") ***');
+  {
+    const gate = (r) => r.inst.impl.__gate();
+    for (const g of GAMES) {
+      const r = rig({ saved: { game: g }, waiting: true });
+      check(`${g}: *** opens waiting: not started, NOTHING SAID ***`, gate(r).begun === false && r.said.length === 0, JSON.stringify(r.said));
+      check(`${g}: a Start button is up, lit for a switch`, !!r.host.querySelector('[data-start][data-on="1"]'));
+      check(`${g}: no question dealt, so no answer to take`, !r.probe().item);
+      check(`${g}: the grammar is closed: a waiting game does not take the room's words`, !r.grammars.some((x) => x.open));
+      r.bus.publish(ANSWER_TOPIC, { text: 'cold', confidence: 1 });
+      r.inst.impl.hear({ text: 'cold', confidence: 1 });
+      check(`${g}: a word heard while it waits is not an answer, and starts nothing`, gate(r).begun === false && r.said.length === 0);
+      r.publish('word_games/next');
+      check(`${g}: *** a press starts it, and the question is asked aloud ***`, gate(r).begun === true && r.said.length >= 1
+        && !!r.probe().item && !r.host.querySelector('[data-start]') && r.lastGrammar()?.open === true, JSON.stringify(r.said));
+      check(`${g}: the press that started it did nothing else (nothing moved, nothing answered)`, r.probe().phase === 'asking'
+        && !r.probe().feedback && (r.probe().highlight || 0) === 0, JSON.stringify({ fb: r.probe().feedback, hl: r.probe().highlight }));
+      r.inst.destroy();
+    }
+    {
+      const r = rig({ saved: { game: 'opposites' }, waiting: true });
+      r.host.querySelector('[data-start]').click();
+      check('the Start button starts it', gate(r).begun === true && r.said.length >= 1);
+      r.publish('word_games/pause');
+      check('*** pause: "Go on" is up, the grammar closes, the line being said is cut off ***', gate(r).paused === true
+        && /Go on/.test(r.host.querySelector('[data-start]')?.textContent || '') && r.lastGrammar()?.open === false
+        && r.cancelled.length >= 1);
+      const n = r.said.length;
+      r.inst.impl.hear({ text: r.probe().item.accept[0], confidence: 0.95 });
+      check('paused, a heard word is not an answer', r.probe().phase === 'asking' && r.said.length === n);
+      r.publish('word_games/next');
+      check('...a press goes on, and the question is asked again', gate(r).paused === false && r.said.length === n + 1
+        && r.lastGrammar()?.open === true && !r.host.querySelector('[data-start]'));
+      r.inst.destroy();
+    }
+    check('the play verb goes where it starts the game, pause to pause', verbTarget('word_games', 'play')?.topic === 'word_games/resume'
+      && verbTarget('word_games', 'pause')?.topic === 'word_games/pause');
+    const v = rig({ saved: { game: 'opposites' }, waiting: true });
+    v.publish(verbTarget('word_games', 'play')?.topic);
+    check('*** "start" said aloud (the play verb) starts it ***', gate(v).begun === true && v.said.length >= 1);
+    v.inst.destroy();
+    const p = rig({ saved: { game: 'opposites' }, waiting: true });
+    p.publish(PLAY_TOPIC, { game: 'rhyming' });
+    check('"play rhyming" while it waits starts THAT game', gate(p).begun === true && p.probe().game === 'rhyming');
+    p.inst.destroy();
+    const a = rig({ saved: { game: 'opposites', autostart: true }, waiting: true });
+    check('"When it opens: it starts by itself": it does', gate(a).begun === true && a.said.length >= 1);
+    a.inst.destroy();
+    const alone = rig({ saved: { game: 'opposites', autostartAlone: 'on' }, waiting: true, extra: { panelCount: 1 } });
+    check('alone on the dashboard, set to start by itself then: it does', gate(alone).begun === true);
+    alone.inst.destroy();
+    const notAlone = rig({ saved: { game: 'opposites', autostartAlone: 'on' }, waiting: true, extra: { panelCount: 3 } });
+    check('...and with other panels beside it, it waits', gate(notAlone).begun === false);
+    notAlone.inst.destroy();
+    const m = getManifest('word_games');
+    check('"start" said aloud is in the manifest', m.voice?.start === 'play');
+    check('the rows are there: when it opens (waits for Start), when it is alone (the same); no demo row',
+      m.settings.find((s) => s.key === 'autostart')?.default === false && DEFAULTS.autostart === false
+      && m.settings.find((s) => s.key === 'autostartAlone')?.default === 'same' && !m.settings.some((s) => s.key === 'attract'));
+  }
+
   section('*** destroy cleans up ***');
   {
     const r = rig({ saved: { game: 'opposites' } });
@@ -893,7 +960,7 @@ try {
       load: async () => d, flush: async () => {}, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); }, startPolling() {}, destroy() {} }; };
     const W = (saved = {}, opts = {}) => {
       const store = opts.store || ladderStore();
-      const r = quizRig('word_games', { saved: { answerBy: 'yesno', ...saved }, ...opts,
+      const r = quizRig('word_games', { saved: { autostart: true, answerBy: 'yesno', ...saved }, ...opts,
         extra: { makeState: (k) => (k === 'ratings' ? store : null), ...(opts.extra || {}) } });
       return Object.assign(r, { ladder: store, session: () => r.inst.impl.__session });
     };
@@ -963,7 +1030,7 @@ try {
       load: async () => d, flush: async () => {}, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); }, startPolling() {}, destroy() {} }; };
     const W = (saved = {}, opts = {}) => {
       const store = opts.store || ladderStore();
-      const r = quizRig('word_games', { saved: { answerBy: 'yesno', ...saved }, ...opts,
+      const r = quizRig('word_games', { saved: { autostart: true, answerBy: 'yesno', ...saved }, ...opts,
         extra: { makeState: (k) => (k === 'ratings' ? store : null), ...(opts.extra || {}) } });
       return Object.assign(r, { ladder: store, session: () => r.inst.impl.__session });
     };
@@ -1031,7 +1098,7 @@ try {
   section('*** THE LEVEL FOLLOWS THE PERSON, with "Start this game at" and their usual start (row 2.63) ***');
   for (const g of ['opposites', 'wordlogic', 'rhyming', 'yesno']) {
     await personLadderChecks({ check, name: `Word games (${g})`, game: ladderGame(g), saved: { game: g === 'wordlogic' ? 'opposites' : g },
-      mount: ({ saved, store, extra }) => quizRig('word_games', { saved: { answerBy: 'yesno', ...saved },
+      mount: ({ saved, store, extra }) => quizRig('word_games', { saved: { autostart: true, answerBy: 'yesno', ...saved },
         extra: { makeState: (k) => (k === 'ratings' ? store : null), ...extra } }) });
   }
 
