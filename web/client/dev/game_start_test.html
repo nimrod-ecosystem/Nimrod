@@ -22,7 +22,7 @@ action out - with the built-in computer for each kind and a hook for somebody's 
 import { harness } from './quiz_test_rig.js';
 import {
   autostartFields, attractFields, shouldAutostart, panelAlone, createPlayReporter, demoLimitMs, demoReturnMs,
-  ATTRACT_DEFAULTS, START_VOICE, startOverlayHtml, PLAY_STATE_TOPIC,
+  ATTRACT_DEFAULTS, START_VOICE, startOverlayHtml, PLAY_STATE_TOPIC, ensureStartStyle,
   createPlayWatch, GAME_IDLE_MS, gameIdleMsOf,
 } from '../game_start.js';
 import {
@@ -85,6 +85,28 @@ try {
     check('"start" / "start the game" said aloud press play (a verb the speech layer can press)', v.start === 'play'
       && v['start the game'] === 'play' && Object.keys(PHRASES).includes('play'));
     check('*** "start" is NOT in the screen-wide table (it is a sound away from "stop") ***', !Object.values(PHRASES).flat().includes('start'));
+  }
+
+  section('*** THE START BUTTON\'S HOST NEVER MOVES A GAME: a game\'s own position wins (2026-11-28) ***');
+  {
+    // The answer games' `.wg{position:absolute;inset:0}` lives in a sheet loaded BEFORE this one is injected. Written
+    // plainly, `.gs-host{position:relative}` beat it and the game shrank to the height of its padding. Here the game's
+    // rule is put first in the document on purpose, the way a page's own stylesheet is.
+    const own = document.createElement('style');
+    own.textContent = '.gst-game{position:absolute;inset:0;container-type:size}';
+    document.head.prepend(own);
+    ensureStartStyle(document);
+    const box = document.createElement('div');
+    box.style.cssText = 'position:relative;width:300px;height:200px';
+    box.innerHTML = '<div class="gst-game gs-host"></div><div class="gs-host" data-plain></div>';
+    document.body.append(box);
+    const game = box.querySelector('.gst-game');
+    check('*** a game that places itself (absolute, filling its panel) keeps its own place under .gs-host ***',
+      getComputedStyle(game).position === 'absolute' && Math.round(game.getBoundingClientRect().height) === 200,
+      `${getComputedStyle(game).position} ${Math.round(game.getBoundingClientRect().height)}px`);
+    check('a game that does not place itself is made a positioned box, so the Start overlay sits inside it',
+      getComputedStyle(box.querySelector('[data-plain]')).position === 'relative');
+    box.remove(); own.remove();
   }
 
   section('*** BEING PLAYED: from a press until nobody presses for a while, never merely for being open (2026-10-07) ***');

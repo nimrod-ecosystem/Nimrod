@@ -299,8 +299,14 @@ const CSS = `
 .gs-note{pointer-events:none;margin:0;padding:.3em .8em;border-radius:999px;
   background:color-mix(in srgb, var(--surface) 85%, transparent);color:var(--text);
   font:700 clamp(13px,3cqmin,32px)/1.25 var(--font)}
-.gs-host{position:relative}
+:where(.gs-host){position:relative}
 `;
+// *** `:where()`: NO WEIGHT AT ALL, so a game's own position wins (2026-11-28). *** `.gs-host` only has to make the
+// overlay's box a positioned one. Written plainly it outweighed every answer game's `.wg{position:absolute;inset:0}`
+// (modules.css), because this sheet is injected after that one: the panel's game shrank to the height of its padding
+// (a `container-type:size` box in the flow is 0 tall), the Start button sat on the title, and the picture and answers
+// had no room. Every answer game with a Start button had it from 2026-10-02 (measured: brain games, 22px tall in a
+// 360px panel); play.html had worked round it for its own page.
 export function ensureStartStyle(doc = (typeof document !== 'undefined' ? document : null)) {
   if (!doc || doc.getElementById(STYLE_ID)) return;
   const el = doc.createElement('style');
