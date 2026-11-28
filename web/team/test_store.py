@@ -127,6 +127,18 @@ class TeamStoreTest(unittest.TestCase):
         self.assertEqual(self.s.check('pi', j, True)['status'], 'confirmed')
         self.assertEqual(self.s.device('desk')['record']['k']['confirmed'], 1)
 
+    def test_found_nothing_is_empty_and_held_is_held_neither_marks_the_worker(self):
+        # The first real run (2026-11-28) counted "no date found" and "article-only date" as disputes: 269 of 287.
+        self.s.allow('desk', 'k', 5)
+        a = self.s.add_job('k')
+        self.s.claim('desk', a)
+        self.assertEqual(self.s.finish('desk', a, {'when': None, 'nothing': True}, nothing=True)['status'], 'empty')
+        b = self.s.add_job('k')
+        self.s.claim('desk', b)
+        self.s.finish('desk', b, {'when': {'from': '1500'}, 'basis': 'article'})
+        self.assertEqual(self.s.check('pi', b, False, held=True)['status'], 'held')
+        self.assertEqual(self.s.device('desk')['record'], {})
+
     def test_a_dispute_is_recorded_against_the_worker(self):
         self.s.allow('desk', 'k', 5)
         j = self.s.add_job('k')

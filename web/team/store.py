@@ -35,7 +35,11 @@ import time
 import uuid
 
 URGENCIES = ('now', 'today', 'whenever')            # most urgent first
-STATUSES = ('open', 'leased', 'done', 'confirmed', 'disputed', 'failed')
+# `empty`: the job found nothing (no date in any article): nothing to check, and no mark against the device either way.
+# `held`: the check could neither confirm nor dispute it (a date found only in an article, kiwix_dates.py): a person or a
+# model decides. Both found by the first real run (2026-11-28): counting them as "disputed" put 269 marks against two
+# workers whose only fault was finding nothing.
+STATUSES = ('open', 'leased', 'done', 'confirmed', 'disputed', 'failed', 'empty', 'held')
 
 DEFAULTS = {
     # A claimed job goes back on the pile when its device has not been heard from for this long. Ten minutes, argued:
@@ -330,12 +334,13 @@ class TeamStore:
         self.db.commit()
         return moved
 
-    def finish(self, device_id: str, job_id: str, result, sources: list | None = None) -> dict:
-        """The holder hands in its result. A job that needs a check waits for one from another device."""
+    def finish(self, device_id: str, job_id: str, result, sources: list | None = None, nothing: bool = False) -> dict:
+        """The holder hands in its result. A job that needs a check waits for one from another device. `nothing`: the
+        job found nothing to hand in (status `empty`): no check, and nothing on the device's record."""
         j = self.job(job_id)
         if not j or j['status'] != 'leased' or j['holder'] != device_id:
             raise PermissionError('only the holder of a leased job may finish it')
-        status = 'done' if j['needs_check'] else 'confirmed'
+        status = 'empty' if nothing else ('done' if j['needs_check'] else 'confirmed')
         self.db.execute('UPDATE jobs SET status=?, holder=NULL, lease_until=NULL, result=?, sources=?, done_by=?, '
                         'updated_at=? WHERE id=?', (status, json.dumps(result), json.dumps(sources or []), device_id,
                                                      self.now(), job_id))
@@ -345,17 +350,19 @@ class TeamStore:
         self.db.commit()
         return self.job(job_id)
 
-    def check(self, device_id: str, job_id: str, agrees: bool) -> dict:
-        """A DIFFERENT device (or a source check run there) confirms or disputes a done job (row 2.330)."""
+    def check(self, device_id: str, job_id: str, agrees: bool, held: bool = False) -> dict:
+        """A DIFFERENT device (or a source check run there) confirms or disputes a done job (row 2.330). `held`: the
+        check can do neither (status `held`, for a person or a model), and nothing goes on the worker's record."""
         j = self.job(job_id)
         if not j or j['status'] != 'done':
             raise ValueError('only a done job can be checked')
         if j['done_by'] == device_id:
             raise PermissionError('a device cannot check its own work')
-        status = 'confirmed' if agrees else 'disputed'
+        status = 'held' if held else ('confirmed' if agrees else 'disputed')
         self.db.execute('UPDATE jobs SET status=?, checked_by=?, updated_at=? WHERE id=?',
                         (status, device_id, self.now(), job_id))
-        self._record(j['done_by'], j['kind'], 'confirmed' if agrees else 'disputed')
+        if not held:
+            self._record(j['done_by'], j['kind'], 'confirmed' if agrees else 'disputed')
         self.db.commit()
         return self.job(job_id)
 

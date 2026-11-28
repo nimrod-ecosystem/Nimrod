@@ -124,13 +124,16 @@ class Coordinator:
         pinged like any job. A finished check job confirms or disputes the job it checked (result {"agrees": bool})."""
         with self.lock:
             j = self.store.job(job_id)
-            done = self.store.finish(device, job_id, result, sources)
+            # A result that says it found nothing ({"nothing": true}) is `empty`: no check job, no mark either way.
+            nothing = isinstance(result, dict) and result.get('nothing') is True
+            done = self.store.finish(device, job_id, result, sources, nothing=nothing)
             if j and j['kind'].startswith('check:'):
                 of = (j['payload'] or {}).get('of')
                 orig = self.store.job(of) if of else None
                 if orig and orig['status'] == 'done':     # not already checked some other way
                     agrees = isinstance(result, dict) and result.get('agrees') is True
-                    self.store.check(device, of, agrees)
+                    held = isinstance(result, dict) and result.get('held') is True
+                    self.store.check(device, of, agrees, held=held)
             elif done['status'] == 'done':
                 cid = self.store.add_job(f"check:{j['kind']}", urgency=j['urgency'], size=j['size'], needs_check=False,
                                          private=j['private'],

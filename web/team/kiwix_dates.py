@@ -51,6 +51,10 @@ before also only very just like what when where which who whom whose why how all
 
 # A year: three or four digits, never part of a bigger number ("100,000 people" is not the year 100; found live 2026-11-28).
 YEAR = re.compile(r'(?<![\d,.$])\b(?:(about|around|circa|c\.|approximately|in the)\s+)?(\d{3,4})(?![,.]\d)(s)?\s*(BC|BCE|AD|CE)?\b', re.I)
+# Words after a number that make it a measurement, not a year.
+UNIT_AFTER = re.compile(r"\s*(?:-\s*)?(?:°|%|earth\b|days?\b|years?\b(?! ago)|hours?\b|minutes?\b|seconds?\b|people\b|"
+                        r"km\b|kilomet|miles?\b|met(?:re|er)s?\b|feet\b|foot\b|kg\b|kilograms?\b|pounds?\b|tonnes?\b|tons?\b|"
+                        r"species\b|times\b|million\b|billion\b|thousand\b|degrees?\b|bones?\b|islands?\b|languages?\b|words?\b)", re.I)
 CENTURY = re.compile(r'\b(\d{1,2})(?:st|nd|rd|th)\s+century\b(\s+BC|\s+BCE)?', re.I)
 
 
@@ -83,6 +87,18 @@ def when_in(sentence: str) -> dict | None:
         return {'from': f(start), 'to': f(end), 'precision': 'century', 'about': False}
     while y:
         v = int(y.group(2))
+        after = sentence[y.end():y.end() + 24].lower()
+        before = sentence[max(0, y.start() - 8):y.start()].lower()
+        # *** NOT A YEAR (found by the real run, 2026-11-28): "243 Earth days" was confirmed as the year 243 for two
+        # Venus facts. *** A number followed by a unit is a measurement; a three-digit number is a year only with an era
+        # (BC, AD) or "in" / "year" / "around" in front of it.
+        unit = UNIT_AFTER.match(after)
+        three = len(y.group(2)) == 3
+        era = bool(y.group(4))
+        lead = bool(y.group(1)) or bool(re.search(r'\b(in|year|since|until|by)\s*$', before))
+        if unit or (three and not (era or lead)):
+            y = YEAR.search(sentence, y.end())
+            continue
         if 100 <= v <= 2100:
             bc = (y.group(4) or '').upper() in ('BC', 'BCE')
             about = bool(y.group(1)) and y.group(1).lower() != 'in the'
@@ -206,8 +222,16 @@ def propose(item: dict, kiwix: Kiwix) -> dict:
         if hit:
             sentence, when = hit
             return {'when': when, 'basis': 'item' if claim else 'article', 'sources': [source_for(title, path, sentence)]}
-    return {'when': None, 'reason': f'no sentence about it with {"its year" if claim else "a date"} in: '
-                                    f'{", ".join(tried) or "no articles found"}'}
+    return {'when': None, 'nothing': True, 'reason': f'no sentence about it with {"its year" if claim else "a date"} in: '
+                                                     f'{", ".join(tried) or "no articles found"}'}
+
+
+def check_verdict(item: dict, proposal: dict, kiwix: Kiwix) -> dict:
+    """The check job's answer: {"agrees": bool}, or {"held": true, "reason"} for a date this check cannot settle (found
+    only in an article: a person or a model decides). Never a dispute for something it was not able to judge."""
+    if (proposal or {}).get('when') and proposal.get('basis') == 'article':
+        return {'held': True, 'reason': 'a date found only in the article, not in the item: for a person or a model'}
+    return {'agrees': check(item, proposal, kiwix)}
 
 
 def check(item: dict, proposal: dict, kiwix: Kiwix) -> bool:

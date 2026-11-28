@@ -59,7 +59,7 @@ class Client:
 def handlers(kiwix: kiwix_dates.Kiwix):
     return {
         'kiwix-dates': lambda p: kiwix_dates.propose(p.get('item') or {}, kiwix),
-        'check:kiwix-dates': lambda p: {'agrees': kiwix_dates.check(p.get('item') or {}, p.get('proposal') or {}, kiwix)},
+        'check:kiwix-dates': lambda p: kiwix_dates.check_verdict(p.get('item') or {}, p.get('proposal') or {}, kiwix),
     }
 
 

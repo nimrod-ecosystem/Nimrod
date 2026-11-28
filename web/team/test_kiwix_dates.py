@@ -4,7 +4,8 @@ Run from web/:  py -3.13 -m unittest team.test_kiwix_dates -v
 """
 import unittest
 
-from team.kiwix_dates import (Kiwix, best_sentence, check, propose, query_for, sentences, text_of, when_in, words_of)
+from team.kiwix_dates import (Kiwix, best_sentence, check, check_verdict, propose, query_for, sentences, text_of, when_in,
+                              words_of)
 
 ARTICLE = '''<html><head><style>.x{}</style><script>var a=1</script></head><body>
 <h1>Apollo 11</h1><p>Apollo 11 was a spaceflight. It landed the first two people on the Moon.</p>
@@ -46,6 +47,14 @@ class DatesTest(unittest.TestCase):
         self.assertIsNone(when_in('Herodotus wrote that 100,000 people built the pyramids.'))
         self.assertIsNone(when_in('It cost $1500 to make.'))
         self.assertIsNone(when_in('A score of 3.1415 was reached.'))
+        # Found by the real run: "243 Earth days" was confirmed as the year 243; "longitude 180°" and "220" held.
+        self.assertIsNone(when_in('The day length of Venus is 243 Earth days.'))
+        self.assertIsNone(when_in('Crossing longitude 180°, they are the furthest west.'))
+        self.assertIsNone(when_in('There are 206 bones in the body.'))
+        self.assertIsNone(when_in('The race is 1500 metres long.'))
+        self.assertEqual(when_in('The city was founded in 753 BC.')['from'], '-0753')
+        self.assertEqual(when_in('It was built in 850 by monks.')['from'], '0850')
+        self.assertEqual(when_in('The Mona Lisa was stolen on August 21, 1911.')['from'], '1911')
         self.assertIsNone(when_in('No date here at all.'))
 
     def test_the_best_sentence_must_be_about_the_item(self):
@@ -88,6 +97,11 @@ class DatesTest(unittest.TestCase):
         p = propose(item, k)
         self.assertEqual((p['when']['from'], p['basis']), ('1969', 'article'))
         self.assertFalse(check(item, p, k))
+        self.assertTrue(check_verdict(item, p, k).get('held'))      # held for a person, not disputed
+
+    def test_nothing_found_says_so(self):
+        k = Kiwix(get=fake({'/search?': RSS, '/A/Apollo_11': ARTICLE, '/A/Moon': '<p>The Moon is round.</p>'}))
+        self.assertTrue(propose({'text': 'An octopus has three hearts.'}, k).get('nothing'))
 
     def test_an_article_not_about_the_item_is_passed_over(self):
         # The live failure: "Busy Beavers" (a YouTube channel) gave a Super Soaker fact 2016.
