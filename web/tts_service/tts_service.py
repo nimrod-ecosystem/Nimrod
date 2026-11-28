@@ -220,6 +220,64 @@ class PiperEngine:
         return buf.getvalue()
 
 
+# HOW EACH TONE IS ASKED OF CHATTERBOX TURBO (2026-11-28). Its paralinguistic tags (Resemble AI's list: [sigh] [gasp]
+# [cough] [laugh] [whisper] [breath] among them) go in front of the sentence; `exaggeration` is its emotion dial. NOT YET
+# HEARD by anybody: measured for speed only (about 3 s of work per second of speech on Mike's i5-10400), so this table is
+# the first guess, to be tuned by ear. Plain is exactly the sentence.
+CHATTERBOX_TONES = {
+    'plain': ('', None),
+    'happy': ('', 0.7),
+    'sad': ('[sigh] ', 0.3),
+    'urgent': ('', 0.8),
+    'whisper': ('[whisper] ', None),
+}
+
+
+class ChatterboxEngine:
+    """Chatterbox Turbo (Resemble AI, MIT licence), which can do tones. Its own Python environment (it needs torch): run
+    this program with THAT environment's Python, e.g. E:\\chatterbox\\.venv\\Scripts\\python.exe tts_service.py
+    --chatterbox. Loading takes minutes on a processor; a sentence takes about three times its own length. Every sound it
+    makes carries Resemble AI's watermark (the model adds it; nothing here removes it). `reference`: a short recording of
+    the voice to speak in; none is the model's own voice. A real person's voice only with that person's consent record
+    (note GU 3): not checked here, which is why cloning is not offered through this program yet."""
+
+    tones = tuple(CHATTERBOX_TONES)
+
+    def __init__(self, device: str = 'cpu', reference: str | None = None):
+        from chatterbox.tts_turbo import ChatterboxTurboTTS   # imported here: the suite runs without it
+        self._model = ChatterboxTurboTTS.from_pretrained(device=device)
+        self._reference = reference
+        self.voices = ['chatterbox-turbo']
+
+    @property
+    def name(self) -> str:
+        return 'chatterbox:turbo'
+
+    def speakers(self, voice: str = '') -> int:
+        return 1
+
+    def synthesize(self, text: str, voice: str = '', rate=None, speaker=None, tone: str = 'plain') -> bytes:
+        tag, exaggeration = CHATTERBOX_TONES.get(tone, CHATTERBOX_TONES['plain'])
+        kw = {}
+        if exaggeration is not None:
+            kw['exaggeration'] = exaggeration
+        if self._reference:
+            kw['audio_prompt_path'] = self._reference
+        wav = self._model.generate(tag + text, **kw)
+        return pcm_wav(wav.squeeze().tolist(), int(self._model.sr))
+
+
+def pcm_wav(samples, rate: int) -> bytes:
+    """Float samples (-1..1) as a 16-bit mono WAV. Pure."""
+    buf = io.BytesIO()
+    with wave.open(buf, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(b''.join(int(max(-1.0, min(1.0, float(s))) * 32767).to_bytes(2, 'little', signed=True) for s in samples))
+    return buf.getvalue()
+
+
 # ---------------------------------------------------------------------------------------------------------------------
 # the program
 # ---------------------------------------------------------------------------------------------------------------------
@@ -233,8 +291,9 @@ class Speaker:
         self._count = threading.Lock()
         self._waiting = 0
 
-    def speak(self, text: str, voice: str = '', rate=None, speaker=None):
-        """-> (wav bytes, '') or (None, why). 'busy' when too many are already waiting."""
+    def speak(self, text: str, voice: str = '', rate=None, speaker=None, tone: str = 'plain'):
+        """-> (wav bytes, '') or (None, why). 'busy' when too many are already waiting. `tone` reaches an engine that
+        lists it under `tones`; any other engine says the sentence plain."""
         if voice and voice not in self.engine.voices:
             return None, f'no voice called {voice}'
         if speaker is not None:
@@ -247,6 +306,8 @@ class Speaker:
             self._waiting += 1
         try:
             with self._lock:
+                if tone and tone != 'plain' and tone in getattr(self.engine, 'tones', ()):
+                    return self.engine.synthesize(text, voice, rate, speaker, tone=tone), ''
                 return self.engine.synthesize(text, voice, rate, speaker), ''
         finally:
             with self._count:
@@ -385,7 +446,7 @@ def make_handler(speaker: Speaker, sites=DEFAULT_SITES, quiet: bool = False, cli
                 return
             t0 = time.perf_counter()
             try:
-                wav, why = speaker.speak(req['text'], req['voice'], req['rate'], req['speaker'])
+                wav, why = speaker.speak(req['text'], req['voice'], req['rate'], req['speaker'], req.get('tone', 'plain'))
             except Exception as err:            # a broken model must not take the program down
                 note(f'synthesis failed: {type(err).__name__}')
                 self._json(500, {'ok': False, 'error': 'the voice could not say that'})
@@ -423,6 +484,9 @@ def main(argv=None) -> int:
     ap.add_argument('--model', action='append', default=[], help='a Piper voice (.onnx; its .onnx.json beside it). '
                     'Repeat for more voices; the first is the default.')
     ap.add_argument('--fake', action='store_true', help='a silent stand-in voice, no Piper needed')
+    ap.add_argument('--chatterbox', action='store_true', help='Chatterbox Turbo, which can do tones (run with the Python '
+                    'that has it installed; slow on a processor)')
+    ap.add_argument('--reference', default=None, help='with --chatterbox: a short recording of the voice to speak in')
     ap.add_argument('--host', default='127.0.0.1', help='127.0.0.1 (default) or ::1; nothing else is accepted')
     ap.add_argument('--port', type=int, default=DEFAULT_PORT)
     ap.add_argument('--allow-origin', action='append', default=None,
@@ -435,6 +499,10 @@ def main(argv=None) -> int:
         return 2
     if a.fake:
         engine = FakeEngine()
+    elif a.chatterbox:
+        t0 = time.perf_counter()
+        engine = ChatterboxEngine(reference=a.reference)
+        note(f'loaded Chatterbox Turbo in {time.perf_counter() - t0:.1f} s')
     elif a.model:
         t0 = time.perf_counter()
         engine = PiperEngine(a.model)

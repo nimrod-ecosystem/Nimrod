@@ -78,6 +78,30 @@ check('a rate that is not a positive number is refused', T.read_request(b'{"text
       and T.read_request(b'{"text": "hi", "rate": -1}')[0] is None)
 check('bad UTF-8 is refused, not a crash', T.read_request(b'{"text": "\xff"}')[0] is None)
 
+# ---- tones (2026-11-28) ------------------------------------------------------------------------------------------------
+class TonedFake(T.FakeEngine):
+    tones = T.TONES
+
+    def synthesize(self, text, voice='', rate=None, speaker=None, tone='plain'):
+        self.calls.append({'chars': len(text), 'tone': tone})
+        return super().synthesize(text, voice, rate, speaker)
+
+
+plain_engine = T.FakeEngine()
+T.Speaker(plain_engine).speak('Hello', tone='happy')
+toned = TonedFake()
+T.Speaker(toned).speak('Hello', tone='whisper')
+T.Speaker(toned).speak('Hello', tone='plain')
+check('*** a tone reaches an engine that can do tones; any other engine is asked plain (never a refusal) ***',
+      'tone' not in plain_engine.calls[-1] and toned.calls[0].get('tone') == 'whisper' and 'tone' not in toned.calls[-1])
+check('Chatterbox’s table covers every tone, and plain is the sentence exactly',
+      tuple(T.CHATTERBOX_TONES) == T.TONES and T.CHATTERBOX_TONES['plain'] == ('', None))
+w = T.pcm_wav([0.0, 0.5, -1.5, 1.0], 24000)
+with wave.open(io.BytesIO(w)) as _w:
+    check('pcm_wav: 16-bit mono at the rate given, loud samples clipped', _w.getframerate() == 24000 and _w.getnchannels() == 1
+          and _w.getsampwidth() == 2 and _w.readframes(4) == b'\x00\x00' + (16383).to_bytes(2, 'little', signed=True)
+          + (-32767).to_bytes(2, 'little', signed=True) + (32767).to_bytes(2, 'little', signed=True))
+
 # ---- the queue ---------------------------------------------------------------------------------------------------------
 sp = T.Speaker(T.FakeEngine(voices=('a', 'b')))
 wav, why = sp.speak('Hello', 'b', 1.5)
