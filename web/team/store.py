@@ -221,8 +221,13 @@ class TeamStore:
             return False, 'too big for its cap'
         r, f = device['rules'], device['facts']
         # A check job names the device whose work it checks: never that device (row 2.330).
-        if (job.get('payload') or {}).get('avoid') == device['id']:
+        pl = job.get('payload') or {}
+        avoid = pl.get('avoid')
+        if avoid == device['id'] or (isinstance(avoid, list) and device['id'] in avoid):
             return False, 'its own work'
+        # (HC 1) a flow's drafts come from different devices: one that drafted (or is drafting) this flow takes no other.
+        if pl.get('flow') and pl.get('distinct') and device['id'] in self.flow_workers(pl['flow'], job['kind'], but=job['id']):
+            return False, 'already drafting this one'
         if job.get('private') and not r.get('private_data'):
             return False, 'not allowed to touch private data'
         if r.get('only_idle') and f.get('idle') is False:
@@ -281,6 +286,20 @@ class TeamStore:
                 'lease_until': r['lease_until'], 'attempts': r['attempts'], 'result': _l(r['result'], None),
                 'sources': _l(r['sources'], []), 'done_by': r['done_by'], 'checked_by': r['checked_by'],
                 'created_at': r['created_at']}
+
+    def flow_jobs(self, flow_id: str, kind: str | None = None) -> list[dict]:
+        """The jobs of one flow (flows.py), oldest first; of one kind when given."""
+        pat = f'%"flow": {json.dumps(flow_id)}%'
+        q = 'SELECT id FROM jobs WHERE payload LIKE ?' + (' AND kind=?' if kind else '') + ' ORDER BY created_at, id'
+        return [self.job(r['id']) for r in self.db.execute(q, (pat, kind) if kind else (pat,))]
+
+    def flow_workers(self, flow_id: str, kind: str, but: str | None = None) -> set:
+        """The devices holding or having done a job of this kind in this flow (`but` that job)."""
+        out = set()
+        for j in self.flow_jobs(flow_id, kind):
+            if j['id'] != but:
+                out.update(x for x in (j['holder'], j['done_by']) if x)
+        return out
 
     def jobs(self, status: str | None = None) -> list[dict]:
         q = 'SELECT id FROM jobs' + (' WHERE status=?' if status else '') + ' ORDER BY created_at, id'

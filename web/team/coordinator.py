@@ -40,6 +40,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
 from team.store import TeamStore
+from team.flows import Flows
 
 # 8799: free beside the ports already used here (8790 the helper, 8794 the voice, 8796 own voice model, 8797 speech,
 # 8798 the wake example).
@@ -65,6 +66,22 @@ class Coordinator:
         self.cv = threading.Condition(self.lock)
         self.inbox: dict[str, list[str]] = {}     # device -> job ids it was pinged for
         self.pinged: dict[str, tuple[str, float, list[str]]] = {}   # job -> (device, when, devices already tried)
+        self.flows = Flows(store)                 # (HC 1) consensus, then review
+
+    def start_plan(self, kind: str, task, **kw) -> dict:
+        """A plan flow (flows.py): drafts from different devices, a review, a run, an approval."""
+        with self.lock:
+            fid, ids = self.flows.start_plan(kind, task, **kw)
+            for jid in ids:
+                self._ping(jid, [])
+            return {'flow': fid, 'jobs': ids}
+
+    def start_known(self, kind: str, task, plan, **kw) -> dict:
+        """A task with a plan already: run, then approve."""
+        with self.lock:
+            fid, jid = self.flows.start_known(kind, task, plan, **kw)
+            self._ping(jid, [])
+            return {'flow': fid, 'jobs': [jid]}
 
     def add_job(self, **kw) -> dict:
         with self.lock:
@@ -88,6 +105,10 @@ class Coordinator:
         with self.lock:
             for jid in self.store.expire():
                 self.pinged.pop(jid, None)
+                j = self.store.job(jid)
+                if j and j['status'] == 'failed' and (j.get('payload') or {}).get('flow'):
+                    self.flows.advance(j, None)         # a failed job fails its flow
+                    continue
                 self._ping(jid, [])
             for jid, (dev, at, tried) in list(self.pinged.items()):
                 j = self.store.job(jid)
@@ -141,6 +162,10 @@ class Coordinator:
                                                   'proposal': result, 'sources': sources or []})
                 self._ping(cid, [])
                 done = {**done, 'check_job': cid}
+            # (HC 1) a job of a flow moves its flow on: the next stage's jobs, pinged.
+            if j and (j.get('payload') or {}).get('flow'):
+                for nid in self.flows.advance(self.store.job(job_id), result):
+                    self._ping(nid, [])
             return done
 
     def claim(self, device: str, job: str | None = None):
@@ -243,6 +268,12 @@ def make_handler(co: Coordinator, key: str):
                         if self.client_address[0] not in LOCAL:
                             return self._send(403, {'error': 'only from the coordinator’s own computer'})
                         return self._send(200, s.allow(b['device'], b['kind'], int(b.get('largest', 1))))
+                    if p == '/flow':
+                        # (HC 1) {kind, task, plan?, drafts?, urgency?}: with a plan, run then approve; without, drafts first.
+                        kw = {'urgency': b.get('urgency', 'whenever')}
+                        if b.get('plan') is not None:
+                            return self._send(200, co.start_known(b['kind'], b.get('task'), b['plan'], **kw))
+                        return self._send(200, co.start_plan(b['kind'], b.get('task'), drafts=int(b.get('drafts', 2)), **kw))
                     if p == '/job':
                         return self._send(200, co.add_job(kind=b['kind'], urgency=b.get('urgency', 'whenever'),
                                                           size=int(b.get('size', 1)), payload=b.get('payload') or {},
