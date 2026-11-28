@@ -287,6 +287,8 @@ export const SUITES = [
   'research_index',
   // row 2.223 (2026-11-06): Did you know, the cards over that index; Facts, Quotes and Words are it with one row set.
   'didyouknow',
+  // row 2.344 (2026-11-28): Ask the ball, and the response tree's first version with saved answers at every place (row 2.345).
+  'ask_ball',
   // row 2.235 (2026-11-06): adventures written ahead, for a screen with no AI: the checker and the player.
   'adventure_written',
   // row 2.220 (2026-11-07): teams, the data: a team on a seat, turns between teams, a score per team.

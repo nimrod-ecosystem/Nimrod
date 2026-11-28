@@ -587,7 +587,9 @@ export const MODULE_VERBS = {
   photos:        { next: 'photos/next', prev: 'photos/prev', play: 'photos/play', pause: 'photos/pause' },
   // (row 2.223) Did you know: the next card, the one before, and `select` reads the card aloud.
   didyouknow:    { next: 'didyouknow/next', prev: 'didyouknow/prev', select: 'didyouknow/select' },
-  personal:      { next: 'personal/next', prev: 'personal/prev' },
+  // (row 2.344) Ask the ball: `select` asks it, with no words needed.
+  ask_ball:      { select: 'ask_ball/select' },
+  personal:     { next: 'personal/next', prev: 'personal/prev' },
   educational:   { next: 'educational/next', prev: 'educational/prev', back: 'educational/skip' },
   // PLAY AND PAUSE (row 2.28). NOT volume-up/volume-down any more: Mike ruled 2026-09-30 that
   // "louder" moves the audio bus's MASTER (see MASTER_VERBS), so no panel answers them. The

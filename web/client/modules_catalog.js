@@ -486,6 +486,19 @@ export const CATALOG = [
        + 'a score.',
   },
   {
+    // row 2.344 (2026-11-28): ask it a question; a kind of answer picked at random from the response tree
+    // (response_tree.js), with the person's own answers at every place (row 2.345).
+    type: 'ask_ball',
+    stage: 'beta',
+    title: 'Ask the ball',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Ask it a question and it answers: yes, no, maybe, or a joke.',
+    needs: 'Nothing.',
+    why: 'A question needs no typing: press Ask, or a switch, and the ball thinks for a moment and answers out loud. '
+      + 'Give it your own answers for each kind if you like, or keep it to plain yes, no and maybe.',
+  },
+  {
     // MOVED FROM `comfort` TO `practice`, 2026-09-20 (Mike, looking at the live catalog: "Comet
     // is still under something to look at"). It asks for an intentional catch, not passive
     // viewing - `use: 'touch'` already said as much ("reacts if touched"), the group just

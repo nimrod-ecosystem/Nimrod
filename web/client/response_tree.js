@@ -1,0 +1,98 @@
+// response_tree.js — THE RESPONSE TREE, first version: kinds of answer, each with a few things to say (rows 2.17, 2.344,
+// 2.345; ideas register 244).
+//
+// The tree was planned for the AAC boards and the assistants (agree, disagree, trivia, joke, idea, question, correction,
+// make your own) and was never built: change list row 2.17, checked 2026-11-28, still nothing of it in web/client. Its
+// first user is the answer ball (modules/ask_ball.js, row 2.344); the boards read the same file later. Pure data and pure
+// functions: no DOM, no bus.
+//
+// *** SAVED OPTIONS AT EVERY PLACE (Mike's ruling, row 2.345): "save custom options for places on the trees and have a way
+// to switch between your saves and the AI suggestion." *** A place is a branch's id. What is said there comes from the
+// person's saves, the suggested ones, or both, by a SOURCE choice (SOURCES, below). Until an AI is connected, "suggested"
+// is this file's own defaults; an AI's suggestions join them through `suggested` when one is.
+//
+// THE WORDING IS OUR OWN. A famous toy's twenty answers are its maker's list, and its name is a trademark; none of them is
+// used here (argued in Code's answers of 2026-11-28, HA).
+
+/** The branches, in the order a person meets them. `fun`: offered only when fun answers are on. */
+export const BRANCHES = Object.freeze([
+  Object.freeze({ id: 'agree', label: 'Yes', fun: false, options: Object.freeze([
+    'Yes.', 'I think so.', 'Definitely.', 'Looks good to me.', 'Go for it.']) }),
+  Object.freeze({ id: 'disagree', label: 'No', fun: false, options: Object.freeze([
+    'No.', 'I don’t think so.', 'Not this time.', 'Unlikely.', 'Better not.']) }),
+  Object.freeze({ id: 'maybe', label: 'Maybe', fun: false, options: Object.freeze([
+    'Maybe.', 'Could be.', 'Hard to say.', 'Fifty-fifty.', 'Possibly.']) }),
+  Object.freeze({ id: 'later', label: 'Not sure yet', fun: false, options: Object.freeze([
+    'Not sure yet. Try once more.', 'Give me a minute.', 'Too foggy to tell.']) }),
+  Object.freeze({ id: 'question', label: 'A question back', fun: false, options: Object.freeze([
+    'What do you think?', 'Why do you ask?', 'What would make it a yes?']) }),
+  Object.freeze({ id: 'joke', label: 'A joke', fun: true, options: Object.freeze([
+    'Only if the cat agrees.', 'Ask me after a snack.', 'The ball is thinking about lunch.']) }),
+  Object.freeze({ id: 'sarcasm', label: 'Sarcasm', fun: true, options: Object.freeze([
+    'Oh, absolutely. Sure.', 'What could possibly go wrong?', 'Yeah, right.']) }),
+]);
+export const BRANCH_IDS = Object.freeze(BRANCHES.map((b) => b.id));
+export const branchOf = (id) => BRANCHES.find((b) => b.id === id) || null;
+
+/**
+ * Where a place's words come from. Default "mine first, the suggested ones when I have none", ARGUED: FOR, a person's own
+ * words outrank a machine's guess, and a place with no saves never goes blank. AGAINST: somebody who saved one option
+ * hears only that one, every time; "both" is for them.
+ */
+export const SOURCES = Object.freeze(['mine-first', 'mine', 'suggested', 'both']);
+export const SOURCE_DEFAULT = 'mine-first';
+
+/**
+ * How often a branch is picked, as a weight. Mike: "The weights would live in the background and advanced settings." So
+ * the menu offers four words, not numbers: Never 0, Less 1, Normal 2, More 4 (More is twice Normal, Less half of it).
+ */
+export const HOW_OFTEN = Object.freeze([
+  Object.freeze({ value: 0, label: 'Never' }), Object.freeze({ value: 1, label: 'Less often' }),
+  Object.freeze({ value: 2, label: 'Normal' }), Object.freeze({ value: 4, label: 'More often' }),
+]);
+export const WEIGHT_DEFAULT = 2;
+const WEIGHTS = HOW_OFTEN.map((o) => o.value);
+export const weightOf = (v) => (WEIGHTS.includes(Number(v)) ? Number(v) : WEIGHT_DEFAULT);
+
+/** A person's saved options from a settings row's text: one per line, or separated by "|". Trimmed, empties dropped. PURE. */
+export function savedFrom(text) {
+  if (Array.isArray(text)) return text.map((s) => String(s ?? '').trim()).filter(Boolean).slice(0, 50);
+  return String(text ?? '').split(/\r?\n|\|/).map((s) => s.trim()).filter(Boolean).slice(0, 50);
+}
+
+/**
+ * The words at one place. `saved`: the person's (array or text); `suggested`: extra suggestions (an AI's, when one is
+ * connected) added to the branch's own. PURE.
+ */
+export function optionsAt(id, { source = SOURCE_DEFAULT, saved = [], suggested = [] } = {}) {
+  const b = branchOf(id);
+  const mine = savedFrom(saved);
+  const theirs = [...(b ? b.options : []), ...savedFrom(suggested)];
+  const s = SOURCES.includes(source) ? source : SOURCE_DEFAULT;
+  if (s === 'mine') return mine;
+  if (s === 'suggested') return theirs;
+  if (s === 'both') return [...mine, ...theirs.filter((t) => !mine.includes(t))];
+  return mine.length ? mine : theirs;
+}
+
+/**
+ * Pick a branch by weight, then one of its options. `weights`: { id: n }; `allowed`: the ids that may be picked (others
+ * weigh 0); `rand`: () => [0, 1). Returns { branch, text } or null when nothing may be picked. PURE (given rand).
+ * A branch with no words at all (only "mine" and nothing saved) is skipped rather than answering with silence.
+ */
+export function pickAnswer({ weights = {}, allowed = BRANCH_IDS, rand = Math.random, optionsFor = (id) => optionsAt(id) } = {}) {
+  const pool = [];
+  for (const id of BRANCH_IDS) {
+    if (!allowed.includes(id)) continue;
+    const w = weightOf(weights[id]);
+    const opts = optionsFor(id) || [];
+    if (w > 0 && opts.length) pool.push({ id, w, opts });
+  }
+  const total = pool.reduce((n, p) => n + p.w, 0);
+  if (!total) return null;
+  let r = Math.min(Math.max(Number(rand()) || 0, 0), 0.999999999) * total;
+  let hit = pool[pool.length - 1];
+  for (const p of pool) { if (r < p.w) { hit = p; break; } r -= p.w; }
+  const i = Math.min(hit.opts.length - 1, Math.floor((Math.min(Math.max(Number(rand()) || 0, 0), 0.999999999)) * hit.opts.length));
+  return { branch: hit.id, text: hit.opts[i] };
+}

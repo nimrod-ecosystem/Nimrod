@@ -144,6 +144,8 @@ export const HEALTH_EXPECT = {
   bank:        { idle: true },
   // (row 2.223) a card that may change only when Next is pressed: silence is its ordinary state.
   didyouknow:  { idle: true },
+  // (row 2.344) a ball that answers only when asked: silence is its ordinary state.
+  ask_ball:    { idle: true },
   wallpaper:   { idle: true },
   board:       { idle: true },
   // Same as wallpaper, added the same day it shipped rather than left to be found the hard way:

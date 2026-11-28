@@ -1,0 +1,167 @@
+// modules/ask_ball.js — ASK THE BALL: ask it a question, and it answers with one kind of answer picked at random from the
+// response tree (row 2.344, note HA 1; Mike, 2026-11-27: "ask it a question and it randomly picks one of the suggestions
+// from the response tree for it. Like how we were going to have different options for agree/disagree, humor, sarcasm").
+//
+// THE NAME: Mike said "Magic 8 Ball". That is a toy maker's trademark and its answers are that maker's list, so neither is
+// used on a public site. "Ask the ball" is one label to change (Code's answers of 2026-11-28, HA).
+//
+// WHAT IT DOES: a question box and an Ask button. A question is optional (a switch has no words to type): Ask with nothing
+// typed still answers. The ball turns over for REVEAL_MS, then shows the answer and, by default, says it. The answer is a
+// branch of response_tree.js picked by weight, then one of that branch's words.
+// SAVED OPTIONS AT EVERY PLACE (row 2.345, note HA 2): each branch has a row for the person's own options, and one choice
+// row says where the words come from ("mine first, the suggested ones when I have none", by default). Until an AI is
+// connected, "suggested" means the tree's own words.
+// THE VERBS: `select` asks (a switch or a voice); `ask_ball/ask` with { text } asks from anything bound to it (the AAC
+// board, once its cards can be bound: reaction strip step 4).
+// MOTION: the turn is a CSS animation that the screen's reduced-motion setting and "How it shows the answer" both stop;
+// it never flashes.
+
+import { registerModule } from '../module.js';
+import { BRANCHES, BRANCH_IDS, SOURCES, SOURCE_DEFAULT, HOW_OFTEN, WEIGHT_DEFAULT, weightOf, optionsAt, pickAnswer,
+  savedFrom } from '../response_tree.js';
+
+export const BALL_TYPE = 'ask_ball';
+// How long the ball turns before it answers. ARGUED: long enough to feel like an answer is being found (the suspense IS the
+// toy), short enough that a person who asked is not left waiting; a row, because a switch user may want it at once.
+export const REVEAL_CHOICES = Object.freeze([0, 600, 1200, 2000]);
+export const REVEAL_DEFAULT = 1200;
+export const REVEALS = Object.freeze(['turn', 'fade', 'none']);
+
+const weightKey = (id) => `often_${id}`;
+const savedKey = (id) => `mine_${id}`;
+
+export const BALL_DEFAULTS = Object.freeze({
+  answers: 'all', source: SOURCE_DEFAULT, revealMs: REVEAL_DEFAULT, reveal: 'turn', sayIt: true, showKind: false,
+  ...Object.fromEntries(BRANCH_IDS.map((id) => [weightKey(id), WEIGHT_DEFAULT])),
+  ...Object.fromEntries(BRANCH_IDS.map((id) => [savedKey(id), ''])),
+});
+
+export const BALL_SETTINGS = [
+  { key: 'answers', label: 'Kinds of answers', kind: 'choice', default: 'all', level: 'essential',
+    options: [{ value: 'all', label: 'All of them, jokes and sarcasm too' }, { value: 'plain', label: 'Plain ones only' }] },
+  // Said aloud by default, ARGUED: it answers only when somebody asks, so its voice is always wanted (unlike a panel that
+  // talks on a timer). AGAINST: a room where it should be read, not heard; the row.
+  { key: 'sayIt', label: 'Say the answer aloud', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No, only show it' },
+  { key: 'revealMs', label: 'How long it thinks first', kind: 'choice', default: REVEAL_DEFAULT, level: 'standard',
+    options: REVEAL_CHOICES.map((ms) => ({ value: ms, label: ms === 0 ? 'Answer at once' : `${ms / 1000} seconds` })) },
+  { key: 'reveal', label: 'How it shows the answer', kind: 'choice', default: 'turn', level: 'standard',
+    options: [{ value: 'turn', label: 'The ball turns over' }, { value: 'fade', label: 'The answer fades in' },
+      { value: 'none', label: 'It just appears' }],
+    note: 'With reduced motion on this screen, the ball never turns.' },
+  { key: 'source', label: 'Where its words come from', kind: 'choice', default: SOURCE_DEFAULT, level: 'standard',
+    options: [{ value: 'mine-first', label: 'Mine first, the suggested ones when I have none' },
+      { value: 'mine', label: 'Only mine' }, { value: 'suggested', label: 'Only the suggested ones' },
+      { value: 'both', label: 'Mine and the suggested ones together' }],
+    note: 'Your own answers are set for each kind below. Until an AI is connected, the suggested ones are the ball’s own.' },
+  { key: 'showKind', label: 'Show what kind of answer it was', default: false, level: 'advanced', onLabel: 'Yes', offLabel: 'No' },
+  ...BRANCHES.map((b) => ({ key: savedKey(b.id), label: `My answers: ${b.label}`, kind: 'text', default: '', level: 'standard',
+    maxLength: 400, placeholder: b.options.slice(0, 2).join(' | '), note: 'Separate answers with |. Empty: the suggested ones.' })),
+  ...BRANCHES.map((b) => ({ key: weightKey(b.id), label: `How often: ${b.label}`, kind: 'choice', default: WEIGHT_DEFAULT,
+    level: 'advanced', options: HOW_OFTEN.map((o) => ({ value: o.value, label: o.label })) })),
+];
+
+/** The settings in force, every value checked. PURE. */
+export function ballConfig(s = {}) {
+  const c = { ...BALL_DEFAULTS, ...(s && typeof s === 'object' ? s : {}) };
+  if (!['all', 'plain'].includes(c.answers)) c.answers = 'all';
+  if (!SOURCES.includes(c.source)) c.source = SOURCE_DEFAULT;
+  c.revealMs = REVEAL_CHOICES.includes(Number(c.revealMs)) ? Number(c.revealMs) : REVEAL_DEFAULT;
+  if (!REVEALS.includes(c.reveal)) c.reveal = 'turn';
+  c.sayIt = c.sayIt !== false; c.showKind = c.showKind === true;
+  for (const id of BRANCH_IDS) { c[weightKey(id)] = weightOf(c[weightKey(id)]); c[savedKey(id)] = String(c[savedKey(id)] ?? ''); }
+  return c;
+}
+
+/** One answer for a config. PURE given `rand`. */
+export function answerFor(cfg, { rand = Math.random } = {}) {
+  const allowed = BRANCHES.filter((b) => cfg.answers === 'all' || !b.fun).map((b) => b.id);
+  const weights = Object.fromEntries(BRANCH_IDS.map((id) => [id, cfg[weightKey(id)]]));
+  return pickAnswer({ weights, allowed, rand,
+    optionsFor: (id) => optionsAt(id, { source: cfg.source, saved: savedFrom(cfg[savedKey(id)]) }) });
+}
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const labelOf = (id) => BRANCHES.find((b) => b.id === id)?.label || '';
+
+/**
+ * The panel, apart from the module runtime (the suite drives this). `state` is { get, set }; `say(text)` speaks;
+ * `reduced()` is the screen's reduced-motion setting.
+ */
+export function mountAskBall(mount, { state, say = () => {}, rand = Math.random, reduced = () => false,
+  setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  let timer = null;
+  let torn = false;
+  let thinking = false;
+  let last = null;           // { question, branch, text }
+  const cfg = () => ballConfig(state?.get?.() || {});
+  function render() {
+    if (torn || !mount) return;
+    const c = cfg();
+    const how = reduced() && c.reveal === 'turn' ? 'fade' : c.reveal;
+    const face = thinking ? '<span class="ab-dots" aria-hidden="true">…</span>'
+      : last ? `<span class="ab-answer" data-ab-answer>${esc(last.text)}</span>` : '<span class="ab-wait">Ask me</span>';
+    mount.innerHTML = `<div class="ab" data-ab data-reveal="${how}">
+      <div class="ab-ball${thinking ? ' ab-thinking' : ''}" data-ab-ball aria-live="polite">
+        <div class="ab-window">${face}</div></div>
+      ${last && !thinking && c.showKind ? `<p class="ab-kind" data-ab-kind>${esc(labelOf(last.branch))}</p>` : ''}
+      ${last && last.question && !thinking ? `<p class="ab-q" data-ab-q>You asked: ${esc(last.question)}</p>` : ''}
+      <form class="ab-ask" data-ab-form>
+        <input type="text" data-ab-input maxlength="200" placeholder="Type a question, or just press Ask" aria-label="Your question">
+        <button type="submit" data-ab-go${thinking ? ' disabled' : ''}>Ask</button>
+      </form></div>`;
+  }
+  function ask(question = '') {
+    if (torn || thinking) return null;
+    const c = cfg();
+    const a = answerFor(c, { rand });
+    if (!a) { last = { question: String(question || '').trim(), branch: null, text: 'I have no answers to give. Check my settings.' }; render(); return last; }
+    const q = String(question || '').trim().slice(0, 200);
+    const done = () => {
+      timer = null; thinking = false; last = { question: q, ...a }; render();
+      if (c.sayIt) { try { say(a.text); } catch (err) { console.error('ask_ball: say', err); } }
+    };
+    if (c.revealMs > 0) { thinking = true; render(); timer = setTimer(done, c.revealMs); } else done();
+    return a;
+  }
+  const onSubmit = (e) => {
+    if (!e.target?.closest?.('[data-ab-form]')) return;
+    e.preventDefault();
+    const v = mount.querySelector('[data-ab-input]')?.value || '';
+    ask(v);
+  };
+  mount?.addEventListener?.('submit', onSubmit);
+  render();
+  return {
+    ask, refresh: render, get last() { return last ? { ...last } : null; }, get thinking() { return thinking; },
+    destroy() { torn = true; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('submit', onSubmit); },
+  };
+}
+
+registerModule(
+  { type: BALL_TYPE, title: 'Ask the ball', core: 'new', dependsOn: 'none', importance: 'optional',
+    description: 'Ask it a question and it answers: yes, no, maybe, a joke or sarcasm, picked at random. Give it your own answers if you like.',
+    settings: BALL_SETTINGS },
+  (ctx) => {
+    const { mount, bus, state } = ctx;
+    let panel = null;
+    const reduced = () => {
+      // The host's answer when it gives one (`ctx.reducedMotion`, as the games read it), else the device's.
+      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
+      try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+      catch { return false; }
+    };
+    return {
+      init() {
+        panel = mountAskBall(mount, { state, reduced, rand: typeof ctx.rand === 'function' ? ctx.rand : Math.random,
+          say: (text) => { if (ctx.output?.say) ctx.output.say(text, { source: BALL_TYPE }); } });
+        bus.subscribe(`${BALL_TYPE}/select`, () => panel?.ask(''));
+        bus.subscribe(`${BALL_TYPE}/ask`, (p) => panel?.ask(typeof p === 'string' ? p : p?.text || ''));
+        state.subscribe?.(() => panel?.refresh());
+      },
+      onResize() {},
+      onHide() { state.flush?.(); },
+      destroy() { try { panel?.destroy(); } catch { /* gone */ } panel = null; },
+      __probe: () => ({ thinking: !!panel?.thinking, last: panel?.last?.text || null }),
+    };
+  },
+);

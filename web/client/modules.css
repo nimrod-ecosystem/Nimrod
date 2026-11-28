@@ -1844,3 +1844,30 @@ html[data-live-scene] body{background:transparent}
 .dyk-bar button:hover:not(:disabled){background:var(--surface-alt, var(--surface))}
 .dyk-bar button:disabled{opacity:.45;cursor:not-allowed}
 .dyk-bar button:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
+/* (row 2.344, 2026-11-28) Ask the ball. A round window in the theme's own colours (not a famous toy's black ball), the
+   answer inside it, the question box under it. The turn and the fade are the only motion, each once, never a flash; the
+   screen's reduced motion turns the turn into the fade (ask_ball.js), and the device's own setting stops both. */
+.ab{display:flex;flex-direction:column;align-items:center;height:100%;padding:clamp(8px,3cqmin,24px);gap:clamp(8px,2.5cqmin,18px);
+  box-sizing:border-box;container-type:size}
+.ab-ball{flex:1 1 auto;aspect-ratio:1;max-width:100%;min-height:0;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 35% 30%, var(--surface-alt, var(--surface)), var(--surface) 70%);
+  border:max(2px,.8cqmin) solid var(--accent, var(--border));box-sizing:border-box}
+.ab-window{width:62%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;
+  background:var(--bg, var(--surface));color:var(--text);padding:6%;box-sizing:border-box;overflow:hidden}
+.ab-answer{font:700 clamp(14px,6cqmin,56px)/1.15 var(--font, inherit)}
+.ab-wait{font-size:clamp(14px,5.5cqmin,48px);opacity:.75}
+.ab-dots{font-size:clamp(20px,10cqmin,90px);opacity:.7}
+.ab-kind,.ab-q{margin:0;font-size:clamp(12px,3.6cqmin,28px);opacity:.8;text-align:center}
+.ab-ask{display:flex;gap:10px;width:100%}
+.ab-ask input{flex:1 1 auto;min-width:0;min-height:max(44px,9cqmin);padding:0 2cqmin;border-radius:max(8px,1.8cqmin);
+  border:max(1px,.4cqmin) solid var(--border);background:var(--surface);color:var(--text);font:clamp(14px,4cqmin,36px) var(--font, inherit)}
+.ab-ask button{min-height:max(44px,9cqmin);padding:0 4cqmin;border-radius:max(8px,1.8cqmin);border:max(1px,.4cqmin) solid var(--accent, var(--border));
+  background:var(--surface);color:var(--text);font:700 clamp(15px,4.5cqmin,44px)/1.1 var(--font, inherit);cursor:pointer}
+.ab-ask button:disabled{opacity:.45;cursor:not-allowed}
+.ab-ask button:focus-visible,.ab-ask input:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
+@media (prefers-reduced-motion: no-preference){
+  .ab[data-reveal="turn"] .ab-thinking{animation:ab-turn .9s ease-in-out 1}
+  .ab[data-reveal="turn"] .ab-answer,.ab[data-reveal="fade"] .ab-answer{animation:ab-fade .5s ease-out 1 both}
+}
+@keyframes ab-turn{0%{transform:rotate(0)}50%{transform:rotate(-14deg)}100%{transform:rotate(0)}}
+@keyframes ab-fade{from{opacity:0}to{opacity:1}}

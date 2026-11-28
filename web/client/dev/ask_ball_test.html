@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ask_ball — ask the ball, and the response tree — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #stage{width:420px;height:360px;border:1px solid #999}
+</style>
+</head>
+<body>
+<h1>Ask the ball — the tree, the weights, saved answers, the reveal, the verbs</h1>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { BRANCHES, BRANCH_IDS, SOURCES, SOURCE_DEFAULT, HOW_OFTEN, weightOf, savedFrom, optionsAt, pickAnswer } from '../response_tree.js';
+import { mountAskBall, ballConfig, answerFor, BALL_SETTINGS, BALL_TYPE, BALL_DEFAULTS, REVEAL_DEFAULT } from '../modules/ask_ball.js';
+import { getManifest } from '../module.js';
+import { verbsFor, verbTarget } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+// A fixed sequence of random numbers, so a pick is known.
+const seq = (...xs) => { let i = 0; return () => xs[i++ % xs.length]; };
+
+try {
+  section('the response tree (response_tree.js)');
+  check('seven branches, each with words, two of them fun', BRANCHES.length === 7 && BRANCHES.every((b) => b.options.length >= 3)
+    && BRANCHES.filter((b) => b.fun).map((b) => b.id).join() === 'joke,sarcasm');
+  // The famous toy's own answers are its maker's list; none of them is used (Code's answers 2026-11-28, HA).
+  const TOY = ['It is certain', 'Without a doubt', 'You may rely on it', 'Outlook good', 'Signs point to yes', 'Ask again later',
+    'Reply hazy', 'Cannot predict now', 'Concentrate and ask again', 'My sources say no', 'Outlook not so good', 'Very doubtful'];
+  const all = BRANCHES.flatMap((b) => b.options).join(' | ').toLowerCase();
+  check('*** none of the toy’s own answers, and not its name ***', TOY.every((t) => !all.includes(t.toLowerCase()))
+    && !/magic 8|8.ball|eight ball/i.test(J(BRANCHES) + J(BALL_SETTINGS) + (getManifest(BALL_TYPE)?.title || '')));
+  check('saved answers from text: | or new lines, trimmed, empties dropped', J(savedFrom(' Sure | | Nah\nOkay ')) === J(['Sure', 'Nah', 'Okay'])
+    && J(savedFrom('')) === '[]' && J(savedFrom(null)) === '[]');
+  check('weights: Never, Less, Normal, More; an unknown one is Normal', J(HOW_OFTEN.map((o) => o.value)) === J([0, 1, 2, 4])
+    && weightOf(4) === 4 && weightOf(0) === 0 && weightOf('lots') === 2);
+  section('saved options at every place: where the words come from (row 2.345)');
+  const tree = BRANCHES.find((b) => b.id === 'agree').options;
+  check('*** the default: mine first ***', SOURCE_DEFAULT === 'mine-first' && J(optionsAt('agree', { saved: 'You bet' })) === J(['You bet']));
+  check('*** mine first, with nothing saved: the suggested ones, never blank ***', J(optionsAt('agree', {})) === J([...tree]));
+  check('only mine, nothing saved: nothing', J(optionsAt('agree', { source: 'mine' })) === '[]');
+  check('only the suggested ones, though I saved some', J(optionsAt('agree', { source: 'suggested', saved: 'You bet' })) === J([...tree]));
+  check('both: mine and then the suggested, no repeats', J(optionsAt('agree', { source: 'both', saved: ['Yes.', 'You bet'] }))
+    === J(['Yes.', 'You bet', ...tree.filter((t) => t !== 'Yes.')]));
+  check('an AI’s suggestions join the suggested ones', optionsAt('agree', { source: 'suggested', suggested: ['Of course!'] }).includes('Of course!'));
+  check('an unknown source is the default', J(optionsAt('agree', { source: 'sideways', saved: 'Mine' })) === J(['Mine']) && SOURCES.length === 4);
+
+  section('picking: by weight, then one of the words');
+  const w1 = Object.fromEntries(BRANCH_IDS.map((id) => [id, 0])); w1.maybe = 2;
+  check('*** only one branch weighted: always that one ***', [0, 0.3, 0.99].every((r) => pickAnswer({ weights: w1, rand: seq(r, 0) }).branch === 'maybe'));
+  const w2 = Object.fromEntries(BRANCH_IDS.map((id) => [id, 0])); w2.agree = 1; w2.disagree = 4;
+  check('weights share the range: 1 and 4 (a fifth, then the rest)', pickAnswer({ weights: w2, rand: seq(0.1, 0) }).branch === 'agree'
+    && pickAnswer({ weights: w2, rand: seq(0.25, 0) }).branch === 'disagree');
+  check('the second number picks the words', pickAnswer({ weights: w1, rand: seq(0, 0) }).text === BRANCHES.find((b) => b.id === 'maybe').options[0]
+    && pickAnswer({ weights: w1, rand: seq(0, 0.999) }).text === BRANCHES.find((b) => b.id === 'maybe').options.slice(-1)[0]);
+  check('allowed leaves the others out', BRANCH_IDS.every((id) => true) && [0.1, 0.5, 0.9].every((r) => pickAnswer({ allowed: ['joke'], rand: seq(r, 0) }).branch === 'joke'));
+  check('everything at Never: no answer (null), not a crash', pickAnswer({ weights: Object.fromEntries(BRANCH_IDS.map((id) => [id, 0])) }) === null);
+  check('a branch with no words is skipped, not answered with silence', pickAnswer({ allowed: ['agree', 'disagree'], rand: seq(0, 0),
+    optionsFor: (id) => (id === 'agree' ? [] : ['No.']) }).branch === 'disagree');
+  let spread = new Set();
+  for (let i = 0; i < 400; i++) spread.add(pickAnswer({}).branch);
+  check('with Math.random, every branch comes up', spread.size === BRANCH_IDS.length, [...spread].join());
+
+  section('the settings');
+  const c0 = ballConfig({});
+  check('defaults: every kind, said aloud, thinks 1.2 s, turns, mine first', c0.answers === 'all' && c0.sayIt === true
+    && c0.revealMs === REVEAL_DEFAULT && REVEAL_DEFAULT === 1200 && c0.reveal === 'turn' && c0.source === 'mine-first');
+  check('bad values fall back', J(ballConfig({ answers: 'x', revealMs: 77, reveal: 'spin', source: 'q', often_agree: 9 }))
+    === J({ ...ballConfig({}) }));
+  check('a row per branch for my answers, and one for how often (advanced)', BRANCH_IDS.every((id) =>
+    BALL_SETTINGS.some((f) => f.key === `mine_${id}` && f.kind === 'text') && BALL_SETTINGS.some((f) => f.key === `often_${id}` && f.level === 'advanced')));
+  check('"Plain ones only": never a joke or sarcasm', [0.01, 0.5, 0.95, 0.99].every((r) =>
+    !['joke', 'sarcasm'].includes(answerFor(ballConfig({ answers: 'plain' }), { rand: seq(r, 0) }).branch)));
+  check('*** my saved answer is the one said, mine first ***', answerFor(ballConfig({ often_agree: 4, ...Object.fromEntries(BRANCH_IDS.filter((i) => i !== 'agree').map((i) => [`often_${i}`, 0])),
+    mine_agree: 'Absolutely, my friend' }), { rand: seq(0.5, 0) }).text === 'Absolutely, my friend');
+  check('no words in its settings say "her screen"', !/her screen|cici/i.test(J(BALL_SETTINGS)));
+
+  section('the panel: ask, think, answer, say');
+  {
+    const stage = document.getElementById('stage');
+    let row = { revealMs: 1200 };
+    const said = [];
+    const timers = new Map(); let tid = 0;
+    const fire = () => { for (const [i, t] of [...timers]) { timers.delete(i); t.fn(); } };
+    const p = mountAskBall(stage, { state: { get: () => row, set: (o) => { row = { ...row, ...o }; } }, say: (t) => said.push(t),
+      rand: seq(0.1, 0), setTimer: (fn, ms) => { timers.set(++tid, { fn, ms }); return tid; }, clearTimer: (i) => timers.delete(i) });
+    check('it starts asking to be asked', /Ask me/.test(stage.textContent) && stage.querySelector('[data-ab-input]'));
+    stage.querySelector('[data-ab-input]').value = 'Will it rain?';
+    stage.querySelector('[data-ab-form]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    check('*** asked: it thinks first (1.2 s), nothing said yet, Ask disabled ***', p.thinking && said.length === 0
+      && [...timers.values()][0]?.ms === 1200 && stage.querySelector('[data-ab-go]').disabled);
+    check('a second ask while it thinks is ignored', p.ask('again') === null && timers.size === 1);
+    fire();
+    check('*** then it answers, shows the question, and says the answer ***', !p.thinking && stage.querySelector('[data-ab-answer]')?.textContent === p.last.text
+      && said.length === 1 && said[0] === p.last.text && /You asked: Will it rain\?/.test(stage.textContent));
+    row = { ...row, sayIt: false, revealMs: 0, showKind: true };
+    p.ask('');
+    check('"Answer at once" and "only show it": no timer, nothing said; an empty question still answers', timers.size === 0 && said.length === 1
+      && stage.querySelector('[data-ab-answer]') && !stage.querySelector('[data-ab-q]'));
+    check('"Show what kind of answer it was"', !!stage.querySelector('[data-ab-kind]')?.textContent);
+    row = { ...row, ...Object.fromEntries(BRANCH_IDS.map((i) => [`often_${i}`, 0])) };
+    p.ask('');
+    check('every kind at Never: it says why, in words', /no answers to give/i.test(stage.textContent));
+    p.destroy();
+    check('destroyed: a late ask does nothing', p.ask('x') === null);
+    stage.innerHTML = '';
+  }
+  {
+    const stage = document.getElementById('stage');
+    const p = mountAskBall(stage, { state: { get: () => ({ reveal: 'turn' }) }, reduced: () => true, setTimer: () => 1, clearTimer: () => {} });
+    check('*** reduced motion: the ball never turns (it fades instead) ***', stage.querySelector('[data-ab]').dataset.reveal === 'fade');
+    p.destroy(); stage.innerHTML = '';
+  }
+
+  section('the module');
+  check('a module, with its settings as data', getManifest(BALL_TYPE)?.settings === BALL_SETTINGS && getManifest(BALL_TYPE)?.title === 'Ask the ball');
+  check('*** a switch or a voice asks it: select ***', J(verbsFor(BALL_TYPE)) === J(['select']) && verbTarget(BALL_TYPE, 'select')?.topic === 'ask_ball/select');
+  check('in the catalog', CATALOG.some((c) => c.type === BALL_TYPE));
+  check('defaults cover every row', BALL_SETTINGS.every((f) => Object.prototype.hasOwnProperty.call(BALL_DEFAULTS, f.key)));
+} catch (err) {
+  check('suite ran without throwing', false, String(err && err.stack || err));
+}
+const s = document.getElementById('summary');
+s.textContent = `${passed} passed, ${failed} failed`;
+s.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

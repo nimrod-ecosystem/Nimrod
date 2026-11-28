@@ -336,6 +336,7 @@ import './modules/voice_model.js';     // registers 'voice_model' (2026-10-04: t
 import './modules/adventure.js';       // registers 'adventure' (2026-10-12: talk with the town, or a free-form story)
 import './modules/bank.js';      // registers 'bank' (the shared questions + words)
 import './modules/didyouknow.js';   // registers 'didyouknow' (facts, quotes and words, row 2.223)
+import './modules/ask_ball.js';     // registers 'ask_ball' (Ask the ball, row 2.344)
 import './modules/algebra.js';
 import './modules/pond.js';
 import './modules/wallpaper.js';
