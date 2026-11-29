@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ai_office — the AI office, its stations driven by data links — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #stage{width:640px;height:400px;border:1px solid #999}
+</style>
+</head>
+<body>
+<h1>The AI office — the drawing, the settings, the panel, the ports, the module</h1>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { officeSvg, OFFICE_THEMES, PROGRESS } from '../ai_office.js';
+import { aoConfig, batonStation, officeArgs, officeWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS } from '../modules/ai_office.js';
+import { getManifest } from '../module.js';
+import { createPorts } from '../ports.js';
+import { createBus } from '../bus.js';
+import { linkTopic, wrapValue, portsFor } from '../links.js';
+import { CATALOG } from '../modules_catalog.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+
+try {
+  section('Design’s drawing, on the site');
+  const svg = officeSvg({ progress: { research: 40 }, workers: { drawing: 'idle' }, baton: 'research' });
+  check('a 1600 by 900 scene with four stations and their percentages', /viewBox="0 0 1600 900"/.test(svg)
+    && ['Research · 40%', 'Drawing · 0%', 'Music · 0%', 'Checking · 0%'].every((t) => svg.includes(t)));
+  check('*** every theme draws, and every station has a worker (Nuit, not on the site yet, drawn as a plain worker) ***',
+    Object.keys(OFFICE_THEMES).every((th) => (officeSvg({ theme: th }).match(/class="j-root"/g) || []).length === 4),
+    Object.keys(OFFICE_THEMES).map((th) => (officeSvg({ theme: th }).match(/class="j-root"/g) || []).length).join(','));
+  // The baton itself comes with Design's newer character kit (its held props); until the site has it, the holder holds the
+  // hand up (the wave pose), and the sentence under the picture names them.
+  check('the baton holder holds a hand up; nobody does when nobody has it', (officeSvg({ baton: 'music' }).match(/rotate\(-158 /g) || []).length === 1
+    && !/rotate\(-158 /.test(officeSvg({ baton: 'none' })));
+  check('an idle worker sleeps (the zzz)', (officeSvg({ workers: { research: 'idle', drawing: 'idle', music: 'idle', checking: 'idle' } }).match(/M154 40h14l-14 14h14/g) || []).length === 4);
+  check('a renamed station is escaped', officeSvg({ names: { research: '<b>Reading</b>' } }).includes('&lt;b&gt;Reading&lt;/b&gt; · 0%'));
+  check('a progress object the drawing does not know falls back to the theme’s', officeSvg({ progressKinds: { research: 'rocket' } }).length > 1000);
+  check('every progress object draws at 0, 50 and 100', Object.values(PROGRESS).every((f) => [0, 50, 100].every((p) => typeof f(p) === 'string' && f(p).length > 10)));
+
+  section('the settings, and what the drawing is given');
+  const c = aoConfig({ theme: 'farm', name_research: '  Reading  ', shows_music: 'pages', shows_drawing: 'rocket', labels: false });
+  check('the place, the names, the objects, the words; nonsense dropped', c.theme === 'farm' && c.names.research === 'Reading'
+    && J(c.kinds) === J({ music: 'pages' }) && c.labels === false && aoConfig({ theme: 'moon' }).theme === 'office');
+  check('*** the baton by id or by name, any case ***', batonStation('Music', c) === 'music' && batonStation('reading', c) === 'research'
+    && batonStation('checking', c) === 'checking' && batonStation('nobody', c) === null && batonStation('', c) === null);
+  const a = officeArgs(aoConfig({}), { research: 40, drawing: 100, music: 130 }, 'research');
+  check('*** a running job works; done, unwired or past the end, the worker naps ***', J(a.workers) === J({ research: 'working', drawing: 'idle', music: 'idle', checking: 'idle' })
+    && J(a.progress) === J({ research: 40, drawing: 100, music: 100, checking: 0 }));
+  check('the sentence: who has the baton, who is working', officeWords(aoConfig({}), { research: 40.4 }, 'research') === 'Research has the baton. Working: Research 40%.'
+    && officeWords(aoConfig({}), {}, null) === 'Nobody has a job right now.');
+
+  section('the panel');
+  {
+    const stage = document.getElementById('stage');
+    let row = {};
+    const timers = [];
+    const p = mountOffice(stage, { state: { get: () => row }, setTimer: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimer: () => {} });
+    check('it draws once at the start, everyone napping', p.draws === 1 && /Nobody has a job/.test(stage.querySelector('[data-ao-says]').textContent));
+    p.set('research', 10); p.set('research', 20); p.set('checking', 50); p.pass('Checking');
+    check(`*** many numbers, one redraw, ${AO_REDRAW_MS} ms later ***`, p.draws === 1 && timers.length === 1 && timers[0].ms === AO_REDRAW_MS);
+    timers[0].f();
+    check('the redraw shows the latest', p.draws === 2 && /Research · 20%/.test(stage.innerHTML) && /Checking has the baton/.test(stage.querySelector('[data-ao-says]').textContent));
+    p.set('research', 20); p.set('moon', 5); p.set('music', NaN);
+    check('the same number, an unknown station, or not a number: nothing to redraw', timers.length === 1);
+    p.destroy(); stage.innerHTML = '';
+  }
+
+  section('the ports: any data can drive any station');
+  {
+    const bus = createBus();
+    const ports = createPorts({ rootBus: bus, instanceId: 'office-1', manifest: { ports: AO_PORTS } });
+    const seen = [];
+    for (const id of AO_STATIONS) ports.on(id, (v) => seen.push([id, v]));
+    ports.on('baton', (v) => seen.push(['baton', v]));
+    const send = (port, value) => bus.publish(linkTopic(bus, { instance: 'office-1', port }), wrapValue({ value, class: 'continuous', provenance: [{ source: 'test/x', transform: 'origin' }] }));
+    send('music', 62); send('baton', 'Music'); send('checking', 'lots');
+    check('*** a linked number reaches its station; a word reaches the baton; a word on a number port is refused ***',
+      J(seen) === J([['music', 62], ['baton', 'Music']]), J(seen));
+    ports.dispose();
+  }
+
+  section('the module');
+  check('a module, with its settings and ports as data', getManifest(AO_TYPE)?.settings === AO_SETTINGS && getManifest(AO_TYPE)?.ports === AO_PORTS
+    && getManifest(AO_TYPE)?.title === 'The AI office');
+  check('*** four number ports in and a baton, every one kept by the ports layer ***', J(AO_PORTS.map((x) => `${x.id}:${x.direction}:${x.type}`)) === J(['research:in:number', 'drawing:in:number', 'music:in:number', 'checking:in:number', 'baton:in:text'])
+    && portsFor({ ports: AO_PORTS }).length === AO_PORTS.length);
+  check('in the catalog', CATALOG.some((x) => x.type === AO_TYPE));
+  check('no words in its settings say "her screen"', !/her screen|cici/i.test(J(AO_SETTINGS)));
+} catch (err) {
+  check('suite ran without throwing', false, String(err && err.stack || err));
+}
+const s = document.getElementById('summary');
+s.textContent = `${passed} passed, ${failed} failed`;
+s.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

@@ -1901,6 +1901,11 @@ html[data-live-scene] body{background:transparent}
 .tl-tick{position:absolute;bottom:0;transform:translateX(-50%);white-space:nowrap;font-size:clamp(10px,2.6cqmin,20px);opacity:.8}
 .tl-tick:first-child{transform:none}
 .tl-tick:last-child:not(:first-child){transform:translateX(-100%)}
+/* (Design 82, note HD 2, 2026-11-28) The AI office: Design's 16:9 scene as large as the panel allows, its sentence under it. */
+.ao{display:flex;flex-direction:column;height:100%;padding:clamp(4px,1.5cqmin,12px);gap:clamp(4px,1cqmin,10px);box-sizing:border-box;container-type:size}
+.ao-scene{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}
+.ao-scene svg{max-width:100%;max-height:100%;aspect-ratio:16/9;display:block;border-radius:max(6px,1.2cqmin)}
+.ao-says{margin:0;text-align:center;font-size:clamp(12px,3.4cqmin,28px)}
 /* (notes GY, HB 1, 2026-11-28) The Dial on the screen: Design's round face as large as the panel allows, the four buttons
    under it. The face keeps its own near-black ground in every theme, as the real Dial's screen does. */
 .dl{display:flex;flex-direction:column;align-items:center;height:100%;padding:clamp(8px,3cqmin,24px);gap:clamp(8px,2cqmin,14px);box-sizing:border-box;container-type:size}

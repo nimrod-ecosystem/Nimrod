@@ -341,6 +341,7 @@ import './modules/ask_ball.js';     // registers 'ask_ball' (Ask the ball, row 2
 import './modules/songofday.js';    // registers 'songofday' (Song of the day, row 2.309)
 import './modules/timeline.js';     // registers 'timeline' (the timeline of everything, rows 2.117, 2.338)
 import './modules/dial.js';         // registers 'dial' (the Dial's round menu, notes GY, HB 1)
+import './modules/ai_office.js';    // registers 'ai_office' (the AI office, Design 82, note HD 2)
 import './modules/algebra.js';
 import './modules/pond.js';
 import './modules/wallpaper.js';

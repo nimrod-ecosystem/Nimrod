@@ -23,6 +23,7 @@ import { extentOf, datedItems, scaleOf, chooseScale, fullView, viewAt, layout, t
   mountTimeline, TL_TYPE, TL_SETTINGS, TL_PORTS, TL_LANES, TL_AUTO_LOG_YEARS, TL_TICKS_MAX } from '../modules/timeline.js';
 import { readPack, buildIndex, cleanWhen, RESEARCH_SCHEMA } from '../research_index.js';
 import { getManifest } from '../module.js';
+import { portsFor } from '../links.js';
 import { verbsFor, verbTarget } from '../actions.js';
 import { CATALOG } from '../modules_catalog.js';
 
@@ -158,7 +159,8 @@ try {
   section('the module');
   check('a module, with its settings and its ports as data', getManifest(TL_TYPE)?.settings === TL_SETTINGS && getManifest(TL_TYPE)?.ports === TL_PORTS
     && getManifest(TL_TYPE)?.title === 'Timeline');
-  check('*** ports: the year and the line out, a year in ***', J(TL_PORTS.map((p) => `${p.id}:${p.direction}:${p.type}`)) === J(['year:out:number', 'item:out:text', 'goto:in:number']));
+  check('*** ports: the year and the line out, a year in, every one kept by the ports layer ***', J(TL_PORTS.map((p) => `${p.id}:${p.direction}:${p.type}`)) === J(['year:out:number', 'item:out:text', 'goto:in:number'])
+    && J(portsFor({ ports: TL_PORTS }).map((p) => p.id)) === J(['year', 'item', 'goto']), J(portsFor({ ports: TL_PORTS }).map((p) => p.id)));
   check('*** a switch steps it: next, prev, select ***', J(verbsFor(TL_TYPE)) === J(['next', 'prev', 'select']) && verbTarget(TL_TYPE, 'next')?.topic === 'timeline/next');
   check('in the catalog', CATALOG.some((c) => c.type === TL_TYPE));
   check('no words in its settings say "her screen"', !/her screen|cici/i.test(J(TL_SETTINGS)));

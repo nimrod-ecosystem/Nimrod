@@ -64,7 +64,9 @@ export const TL_SETTINGS = [
 ];
 
 export const TL_PORTS = [
-  { id: 'year', direction: 'out', class: 'continuous', type: 'number', label: 'Year chosen' },
+  // A continuous number port must say its range (links.js, so a link can map it onto another's). The year's: from before the
+  // universe began (14 billion years ago) to the year 10,000, which holds every date `when` can say and a little more.
+  { id: 'year', direction: 'out', class: 'continuous', type: 'number', range: [-14e9, 10000], label: 'Year chosen' },
   { id: 'item', direction: 'out', class: 'continuous', type: 'text', label: 'What happened' },
   { id: 'goto', direction: 'in', class: 'event', type: 'number', label: 'Go to a year' },
 ];

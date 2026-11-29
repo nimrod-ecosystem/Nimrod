@@ -510,6 +510,18 @@ export const CATALOG = [
       + 'Later, or zoom in on one part. Each has its card, with where it came from.',
   },
   {
+    // Design's note 82, Code note HD 2 (2026-11-28): the AI office, each station's progress an input any data can drive.
+    type: 'ai_office',
+    stage: 'beta',
+    title: 'The AI office',
+    group: 'ai',
+    use: 'watch',
+    lead: 'Your AI at work: a plant growing, a coffee pot filling, a stack of pages for each job.',
+    needs: 'Something connected to it: any number from another panel can be a station’s progress.',
+    why: 'An idle picture where the work is real. Each station shows how far its job has got, the worker whose turn it '
+      + 'is holds up the baton, and a worker with nothing to do naps. Choose an office, a village or a farm.',
+  },
+  {
     // notes GY, HB 1 (2026-11-28): Mike's round menu for the M5Stack Dial, on the screen first (dial_menu.js).
     type: 'dial',
     stage: 'beta',

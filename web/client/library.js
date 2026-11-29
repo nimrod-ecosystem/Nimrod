@@ -106,7 +106,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   board: ['people', 'tools'], overlays: ['visual', 'scenes'], room: ['visual', 'scenes'],
   note: ['people', 'visual'], avatar: ['people', 'visual'], weather: ['visual'], pond: ['visual', 'games'],
   call: ['people'], pressgame: ['games'], comet: ['games'], comet_ambient: ['visual', 'games'],
-  button: ['visual', 'people'], bank: ['learning', 'tools'], didyouknow: ['learning'], ask_ball: ['games', 'people'], songofday: ['people'], timeline: ['learning'], dial: ['tools'],
+  button: ['visual', 'people'], bank: ['learning', 'tools'], didyouknow: ['learning'], ask_ball: ['games', 'people'], songofday: ['people'], timeline: ['learning'], dial: ['tools'], ai_office: ['ai', 'visual'],
   trivia: ['games', 'learning'], wordforge: ['games', 'learning'], lessons: ['learning'], algebra: ['learning'],
   word_games: ['games', 'learning'], spelling: ['learning', 'games'], think_games: ['learning', 'games'], quiz_mix: ['games', 'learning'],
   word_builder: ['games', 'learning'], brain_games: ['games', 'learning'], name_that: ['games', 'learning', 'people'],

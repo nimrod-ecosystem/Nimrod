@@ -152,6 +152,8 @@ export const HEALTH_EXPECT = {
   timeline:    { idle: true },
   // (notes GY, HB 1) the Dial waits for a turn or a press; its clock redraws once a minute.
   dial:        { idle: true },
+  // (Design 82, HD 2) the AI office draws only when a number arrives: stillness is its ordinary state.
+  ai_office:   { idle: true },
   wallpaper:   { idle: true },
   board:       { idle: true },
   // Same as wallpaper, added the same day it shipped rather than left to be found the hard way:
