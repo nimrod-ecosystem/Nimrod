@@ -31,8 +31,17 @@
 // that says what it needs is how he finds out what is left. Hiding one is a setting (`hide` on the module).
 
 import { DIAL_MENU } from './dial_screens.js';
+import { verbTopic } from './actions.js';
 
 export const DIAL_WORDS = Object.freeze(['next', 'prev', 'select', 'back']);
+
+/**
+ * (note HB 3, 2026-11-28) CHAT'S EXTRA ENTRIES, EACH OFF UNTIL CHOSEN, after Mike's own. Only those with something on the
+ * site to drive are here: Volume turns the whole screen's volume (master_volume.js answers `verb/volume-up` and
+ * `verb/volume-down` whatever has focus). Quiet mode, timers and intercom wait until there is something for them to move;
+ * "who is home" is a privacy question first (answers to GX-HD, HB 1).
+ */
+export const DIAL_EXTRAS = Object.freeze([{ id: 'volume', label: 'Volume' }]);
 
 /** What waits behind each entry that is not built: its title and the lines it shows. */
 export const DIAL_WAITING = Object.freeze({
@@ -46,10 +55,12 @@ export const DIAL_WAITING = Object.freeze({
 
 export const DIAL_START = Object.freeze({ at: 'menu', index: 0, playing: false });
 
-/** The menu a screen shows: Mike's, without the entries `hide` names. Never empty: hiding everything shows the clock. PURE. */
-export function dialMenu(hide = []) {
+/** The menu a screen shows: Mike's, without the entries `hide` names, then the extras chosen. Never empty: hiding everything
+ *  shows the clock. PURE. */
+export function dialMenu(hide = [], extras = []) {
   const off = new Set((Array.isArray(hide) ? hide : []).map(String));
-  const left = DIAL_MENU.filter((m) => !off.has(m.id));
+  const on = new Set((Array.isArray(extras) ? extras : []).map(String));
+  const left = [...DIAL_MENU.filter((m) => !off.has(m.id)), ...DIAL_EXTRAS.filter((m) => on.has(m.id))];
   return left.length ? left : DIAL_MENU.filter((m) => m.id === 'clock');
 }
 
@@ -84,6 +95,12 @@ export function dialStep(state, word, { menu = DIAL_MENU } = {}) {
       actions.push({ topic: s.playing ? 'music/pause' : 'music/resume', payload: { source: 'dial' } });
       s.playing = !s.playing;
     } else s.at = 'menu';
+    return { state: s, actions };
+  }
+  if (s.at === 'volume') {
+    if (word === 'next') actions.push({ topic: verbTopic('volume-up'), payload: { source: 'dial' } });
+    else if (word === 'prev') actions.push({ topic: verbTopic('volume-down'), payload: { source: 'dial' } });
+    else s.at = 'menu';
     return { state: s, actions };
   }
   if (word === 'select' || word === 'back') s.at = 'menu';

@@ -19,13 +19,17 @@ export const DIAL_SETTINGS = [
     placeholder: 'Thermostat, Lights', note: `Names from the menu, separated by commas: ${DIAL_MENU.map((m) => m.label).join(', ')}.` },
   { key: 'clock', label: 'The clock shows', kind: 'choice', default: 'auto', level: 'standard',
     options: [{ value: 'auto', label: 'As this computer does' }, { value: '12', label: '12-hour (3:05 PM)' }, { value: '24', label: '24-hour (15:05)' }] },
+  // (note HB 3) Off until chosen, as chat's extra entries were proposed: Mike's menu stays his own unless somebody adds to it.
+  { key: 'volume', label: 'Add Volume to the menu', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No',
+    note: 'Turn right for louder, left for quieter: the whole screen’s volume.' },
   { key: 'speaker', label: 'Name on the music screen', kind: 'text', default: '', level: 'advanced', maxLength: 40,
     placeholder: 'Living room', note: 'Only a label. Where music plays is the Music panel’s "Play on".' },
 ];
 
 /** The settings in force. PURE. */
 export function dialConfig(s = {}) {
-  const c = { hide: '', clock: 'auto', speaker: '', ...(s && typeof s === 'object' ? s : {}) };
+  const c = { hide: '', clock: 'auto', speaker: '', volume: false, ...(s && typeof s === 'object' ? s : {}) };
+  c.volume = c.volume === true;
   c.hide = typeof c.hide === 'string' ? c.hide : '';
   if (!['auto', '12', '24'].includes(String(c.clock))) c.clock = 'auto';
   c.clock = String(c.clock);
@@ -64,6 +68,7 @@ export function screenFor(state, cfg, menu, now = new Date(), team = null) {
   if (state.at === 'clock') return clockScreen(clockWords(now, cfg.clock));
   if (state.at === 'music') return musicScreen({ playing: state.playing, speaker: cfg.speaker || 'This screen', playlist: 'Music', volume: null });
   if (state.at === 'ai') return noteScreen({ title: 'AI', icon: 'ai', lines: teamLines(team) });
+  if (state.at === 'volume') return noteScreen({ title: 'Volume', icon: 'volume', lines: ['Turn right: louder', 'Turn left: quieter'] });
   const m = DIAL_MENU.find((x) => x.id === state.at);
   return noteScreen({ title: m?.label || '', icon: state.at, lines: DIAL_WAITING[state.at] || [] });
 }
@@ -85,7 +90,7 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
     } else if (s.at !== 'ai' && feed) { feed.stop(); feed = null; }
   }
   const cfg = () => dialConfig(state?.get?.() || {});
-  const menu = () => dialMenu(hiddenIds(cfg().hide));
+  const menu = () => dialMenu(hiddenIds(cfg().hide), cfg().volume ? ['volume'] : []);
   let shown = menu();
   /** The settings changed: the ring stays on the entry it was on when that entry is still there. */
   function refresh() {

@@ -108,6 +108,17 @@ try {
     p.destroy(); stage.innerHTML = '';
   }
 
+  section('chat’s extra entries, off until chosen (HB 3)');
+  {
+    check('*** off by default: Mike’s menu is his own; chosen, Volume comes after it ***', !dialMenu().some((m) => m.id === 'volume')
+      && dialMenu([], ['volume']).at(-1).id === 'volume' && dialMenu([], ['volume']).length === DIAL_MENU.length + 1 && dialConfig({}).volume === false);
+    const menu = dialMenu([], ['volume']);
+    const v = walk([...Array(DIAL_MENU.length).fill('next'), 'select', 'next', 'next', 'prev', 'back'], DIAL_START, menu);
+    check('*** Volume: turn right louder, left quieter (the whole screen’s), back to the menu ***',
+      J(v.actions.map((a) => a.topic)) === J(['verb/volume-up', 'verb/volume-up', 'verb/volume-down']) && v.state.at === 'menu', J(v.actions));
+    check('its screen says what turning does', /Turn right: louder/.test(screenFor({ at: 'volume' }, dialConfig({ volume: true }), menu)));
+  }
+
   section('the AI screen: the device team (2026-11-28)');
   {
     check('no team here: it says it needs one', J(teamLines({ state: 'none' })) === J(DIAL_WAITING.ai) && /Needs the device team/.test(DIAL_WAITING.ai[0]));

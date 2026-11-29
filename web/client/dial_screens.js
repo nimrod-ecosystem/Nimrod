@@ -38,6 +38,8 @@ const ICON = {
   ai: '<rect x="-16" y="-14" width="32" height="28" rx="8" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="-6" cy="0" r="3.5" fill="currentColor"/><circle cx="6" cy="0" r="3.5" fill="currentColor"/><path d="M0 -14v-7M-22 0h-2M22 0h2" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
   scenes: '<path d="M-20 14L-6 -6L4 6L10 -2L20 14Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="10" cy="-14" r="5" fill="currentColor"/>',
   suggest: '<path d="M-18 -14h36v22H-2l-10 9v-9h-6Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M-8 -3h16" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+  /* (Code, 2026-11-28) a speaker with two waves, for the Volume entry, in the same stroke as the rest */
+  volume: '<path d="M-20 -8h9l13 -12v40l-13 -12h-9Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M8 -9q7 9 0 18M14 -16q13 16 0 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
 };
 export const DIAL_ICONS = Object.freeze(Object.keys(ICON));
 const wrap = (inner, s, label) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title><circle cx="120" cy="120" r="120" fill="${s.ground}"/>${inner}</svg>`;
