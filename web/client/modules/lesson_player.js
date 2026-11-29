@@ -47,6 +47,8 @@ export const COURSE_PREFIX = 'course:';
 export const classURL = (courseId, file) => new URL(`../lessons/courses/${encodeURIComponent(courseId)}/${encodeURIComponent(file)}`, import.meta.url).href;
 import { afterAnswerHtml, ensureQuizStyle } from '../quiz_view.js';
 import { createSpeechWatch, createAfterWait } from '../quiz_flow.js';   // the pace (row 2.113): said to the end, then on
+import { autostartFields, shouldAutostart, panelAlone, START_VOICE, ensureStartStyle, startOverlayHtml, createPlayReporter }
+  from '../game_start.js';   // WHEN IT OPENS (Mike, 2026-11-28): the Start button the answer games have
 
 export const LESSON_FORMS = Object.freeze(['watch', 'slides', 'read']);
 export const DEFAULT_LESSON_FORM = 'slides';   // the header, "DEFAULT"
@@ -175,6 +177,18 @@ const SETTINGS = [
   { key: 'form', label: 'How it is shown', kind: 'choice', default: DEFAULT_LESSON_FORM, level: 'essential',
     options: [{ value: 'watch', label: 'Watch: it plays by itself' }, { value: 'slides', label: 'Slides: press Next to go on' },
       { value: 'read', label: 'Read: all of it, as a page' }] },
+  // *** WHEN IT OPENS (Mike, 2026-11-28: "Yes, add Start"). *** It read its first slide aloud the moment it was put on a
+  // screen, as the answer games did before they waited for Start. Now Slides wait: the lesson's name and a Start button,
+  // nothing said. WATCH STILL STARTS BY ITSELF BY DEFAULT, argued: Watch is the form for a screen nobody may be pressing
+  // (the header), and a Start button there would hold that person's lesson behind a press they cannot give. AGAINST:
+  // a shared screen where a lesson in Watch should not talk until somebody asks - one row, "It waits for Start". Read is
+  // a page and says nothing, so it never waits. A Lineup's turn starts it (its play), whatever this says.
+  // A choice, not the games' yes / no, because the default depends on the form; the kit's yes / no is read the same way.
+  { key: 'autostart', label: 'When it opens', kind: 'choice', default: 'auto', level: 'standard', options: [
+    { value: 'auto', label: 'Watch starts by itself, Slides wait for Start' },
+    { value: 'on', label: 'It starts by itself' }, { value: 'off', label: 'It waits for Start' }],
+    note: 'Waiting: the lesson’s name and a Start button, and nothing is said until somebody presses it.' },
+  autostartFields()[1],
   // THE LOOK (Mike, 2026-10-17): *"Child is fine. I don't feel like most lessons would need you to choose. The difficulty
   // of the lesson can usually determine the content."* So a child's look by default, and the row is offered only for a
   // lesson that has looks at all (Numbers 0 to 9 today); a lesson written for its level just plays as written.
@@ -469,6 +483,17 @@ export function readHTML(lesson, look = 'child', { unchecked = false, otherSide 
   return `<article class="lp-read" data-lp-read>${parts.join('')}</article>`;
 }
 
+/** Does a lesson with these settings start by itself when it opens? (WHEN IT OPENS, at the settings.) `alone`: the
+ *  panel is the only one on its screen (game_start.js panelAlone), or null when the host does not say. */
+export function lessonStartsByItself(values = {}, { alone = null } = {}) {
+  const v = values || {};
+  const form = LESSON_FORMS.includes(v.form) ? v.form : DEFAULT_LESSON_FORM;
+  if (form === 'read') return true;
+  const a = v.autostart;
+  const base = a === true || a === 'on' ? true : a === false || a === 'off' ? false : form === 'watch';
+  return shouldAutostart({ autostart: base, autostartAlone: v.autostartAlone }, { alone });
+}
+
 function lessonsModule(ctx) {
     const { mount, bus, state } = ctx;
     const setTimer = ctx.setTimer || ((f, ms) => setTimeout(f, ms));
@@ -589,12 +614,17 @@ function lessonsModule(ctx) {
     const speech = createSpeechWatch({ output: () => ctx.output || null });
     const after = createAfterWait({ setTimer, clearTimer });
     let paused = false;
-    let speechId = null;          // the line being said, to stop it (output.js cancels by id)
+    // Started (WHEN IT OPENS): until then the lesson's name and a Start button, and nothing is said or counted.
+    let begun = false;
+    // The bar's Pause / Play follows it (kiosk.js), as a slideshow: a new version waits for a quiet moment, 2 minutes at
+    // most (version_watch.js), never for ever as a game being played would make it.
+    const report = createPlayReporter(bus, ctx, { kind: 'slideshow' });
+    let speechId = null;         // the line being said, to stop it (output.js cancels by id)
     // `who`: the line's voice (row 2.111, two voices): B's in the second voice (voiceFor), everything else in the person's own.
     // Returns a promise for the end of saying it, or null when that cannot be known.
     function say(text, who = null) {
       lastSaid = text || '';
-      if (!text || cfg.speak === false || paused) return null;
+      if (!text || cfg.speak === false || paused || !begun) return null;
       let voice = null;
       try { voice = voiceFor(who, prefRow?.get?.()?.voice || {}, setting('secondVoice', 'higher')); } catch { voice = null; }
       try {
@@ -688,7 +718,7 @@ function lessonsModule(ctx) {
     // A beat arrives (or is repeated, or played again after a pause): said; in Watch, on once it has been said; a question
     // asked, then it waits for its answer ("A question waits"), then the answer is said, then on.
     function enter() {
-      if (dead || maker || form() === 'read' || !lesson || paused) return;
+      if (dead || maker || form() === 'read' || !lesson || paused || !begun) return;
       stopTimer();
       const b = beats[at]?.beat;
       if (!b) {
@@ -714,18 +744,33 @@ function lessonsModule(ctx) {
       const words = verdictWords(b, picked === 'shown' ? 'shown' : picked === b.ask.answer ? 'right' : 'wrong');
       thenNext(words, say(words));
     }
+    // Start: from the lesson's name to its part, said. False when it had already started.
+    function begin() {
+      if (begun || dead) return false;
+      begun = true; paused = false;
+      report(true);
+      render();
+      enter();
+      return true;
+    }
     function pauseLesson() {
+      if (!begun) return;          // waiting for Start: nothing is playing to pause
       paused = true;
       stopTimer();
       hush();
+      report(false);
       render();
     }
     function playLesson() {
+      if (begin()) return;
       if (!paused) { if (timer == null && !after.pending()) enter(); return; }
       paused = false;
+      report(true);
       render();
       enter();
     }
+    // A press while it waits is Start, and nothing else.
+    const gateInput = () => (!begun && !maker ? (begin(), true) : false);
 
     function stageHTML() {
       if (at >= beats.length) {
@@ -788,8 +833,15 @@ function lessonsModule(ctx) {
         return;
       }
       if (form() === 'read') { rootEl.innerHTML = `<div class="lp" data-lp-form="read">${readHTML(lesson, look(), { unchecked, otherSide: otherSideOn() })}</div>`; return; }
-      const cur = beats[Math.min(at, beats.length - 1)];
       const cn = classNow();
+      // Waiting for Start: the lesson's name (and the class), and the Start button. Nothing is said.
+      if (!begun) {
+        rootEl.innerHTML = `<div class="lp gs-host" data-lp-form="${form()}" data-lp-waiting><div class="lp-top"><span>${cn ? `Class ${cn.n} · ${esc(cn.cls.title)}` : ''}</span></div>`
+          + `<div class="lp-stage"><div class="lp-show"><div class="lp-heading">${esc(lesson.about.title)}</div></div></div>`
+          + `<div data-start-host>${startOverlayHtml({ text: 'Press Start to begin the lesson.' })}</div></div>`;
+        return;
+      }
+      const cur = beats[Math.min(at, beats.length - 1)];
       const top = `${cn ? `Class ${cn.n} · ` : ''}${at >= beats.length ? lesson.about.title : cur.klass.title}`;
       const count = at >= beats.length ? '' : `${at + 1} of ${beats.length}`;
       // Back, Repeat and Next in both forms, always (row 2.113). Watch moves on by itself; these are there as well.
@@ -822,6 +874,7 @@ function lessonsModule(ctx) {
     function onClick(e) {
       const m = e.target instanceof Element ? e.target.closest('[data-lm-act]') : null;
       if (m && mount.contains(m) && !m.disabled) { makerAct(m.dataset.lmAct); return; }
+      if (mount.contains(e.target) && gateInput()) return;
       const t = e.target instanceof Element ? e.target.closest('[data-lp-answer],[data-lp-act]') : null;
       if (!t || !mount.contains(t) || t.disabled) return;
       if (t.dataset.lpAnswer != null) answer(t.dataset.lpAnswer);
@@ -1035,11 +1088,12 @@ function lessonsModule(ctx) {
     }
 
     return {
-      __probe: () => ({ at, total: beats.length, form: form(), look: look(), picked, said: lastSaid, paused, waiting: after.pending(), problems: problems.slice(), title: lesson?.about.title || '',
+      __probe: () => ({ at, total: beats.length, form: form(), look: look(), picked, said: lastSaid, paused, begun, waiting: after.pending(), problems: problems.slice(), title: lesson?.about.title || '',
         unchecked, made: made.map((x) => x.id), files: fileLessons.map((x) => x.id), maker: maker ? (maker.kept ? 'kept' : maker.mode) : null }),
       init() {
         ensureCss(mount.ownerDocument || document);
         ensureQuizStyle(mount.ownerDocument || document);   // the after-answer screen's own look (an ask, above)
+        ensureStartStyle(mount.ownerDocument || document);  // the Start button (WHEN IT OPENS)
         mount.innerHTML = '<div class="lp-root mod-box" style="height:100%" data-lesson-player></div>';
         rootEl = mount.querySelector('[data-lesson-player]');
         mount.addEventListener('click', onClick);
@@ -1069,15 +1123,17 @@ function lessonsModule(ctx) {
         // The bar's and a switch's verbs (actions.js MODULE_VERBS lesson_player). In Watch nothing waits to be pressed,
         // so next / prev move a part on or back; in Slides they walk the buttons, and select presses the lit one.
         // (row 2.113: Watch has buttons now too - answers, Back, Repeat, Next - so next / prev walk them in both forms.)
-        bus?.subscribe?.('lesson/next', () => moveLit(1));
-        bus?.subscribe?.('lesson/prev', () => moveLit(-1));
-        bus?.subscribe?.('lesson/select', () => selectLit());
-        bus?.subscribe?.('lesson/back', () => go(at - 1));
+        bus?.subscribe?.('lesson/next', () => { if (!gateInput()) moveLit(1); });
+        bus?.subscribe?.('lesson/prev', () => { if (!gateInput()) moveLit(-1); });
+        bus?.subscribe?.('lesson/select', () => { if (!gateInput()) selectLit(); });
+        bus?.subscribe?.('lesson/back', () => { if (!gateInput()) go(at - 1); });
         // A Lineup's turn (modules/director.js makeTurnAdapter, row 2.108): paused while it is not this module's turn,
         // played when it is. Where it got to is kept, so the next turn carries on.
         // And the transport bar's Pause / Play (actions.js MODULE_VERBS lessons pause / play, row 2.113).
         bus?.subscribe?.('lessons/pause', () => pauseLesson());
         bus?.subscribe?.('lessons/play', () => playLesson());
+        begun = lessonStartsByItself(cfg, { alone: panelAlone(ctx) });
+        report(begun);
         render();
         enter();
         if (at >= beats.length) finished = true;   // it opened at the end: told already, when it got there
@@ -1129,12 +1185,14 @@ function lessonsModule(ctx) {
         for (const r of rows) { try { r.destroy?.(); } catch { /* gone */ } }
         try { unlocks?.destroy?.(); } catch { /* gone */ }
         try { tlog?.destroy?.(); } catch { /* gone */ }
+        report(false);
       },
     };
 }
 
 const MANIFEST = { title: 'Lessons', core: 'new', dependsOn: 'local', importance: 'optional',
-  description: 'A lesson to watch, step through as slides, or read: Numbers 0 to 9 to begin with.', settings: SETTINGS };
+  description: 'A lesson to watch, step through as slides, or read: Numbers 0 to 9 to begin with.', settings: SETTINGS,
+  voice: START_VOICE };   // "start" said aloud presses its play (WHEN IT OPENS)
 registerModule({ type: 'lessons', ...MANIFEST }, lessonsModule);
 // Its type for its first day (2026-10-17): kept so a panel placed then still opens. Unlisted (modules_catalog.js).
 registerModule({ type: 'lesson_player', ...MANIFEST }, lessonsModule);

@@ -27,6 +27,8 @@ import { TRIVIA_LESSON_QUESTIONS, WORDFORGE_LESSON_QUESTIONS, unlockedFrom } fro
 import { checkLesson, beatsOf } from '../lesson_file.js';
 import { NUMBERS_0_9, BUILTIN_LESSONS } from '../lessons_builtin.js';
 import { MODULE_VERBS } from '../actions.js';
+import { lessonStartsByItself } from '../modules/lesson_player.js';
+import { PLAY_STATE_TOPIC } from '../game_start.js';
 import { readLessonFolder } from '../lessons_folder.js';
 import { SUBFOLDERS, README, FOLDER_KINDS } from '../user_folders.js';
 
@@ -52,11 +54,14 @@ function fakeTimers() {
   return { setTimer: (fn, ms) => { const id = ++seq; armed.push({ id, fn, ms }); return id; }, clearTimer: (id) => { armed = armed.filter((t) => t.id !== id); },
     fire() { const due = armed; armed = []; due.forEach((t) => t.fn()); }, pending: () => armed.length, last: () => armed[armed.length - 1] };
 }
-function mountLesson(state, extra = {}) {
+// (2026-11-28) Lessons waits for Start in Slides now. The older sections open it started ("When it opens": it starts by
+// itself), as a screen that chose that does; `waiting: true` leaves the row as it is, for the Start section.
+function mountLesson(state, { waiting = false, ...extra } = {}) {
+  if (!waiting && state?.get && state.get().autostart === undefined) state.set({ autostart: 'on' });
   const box = document.createElement('div'); box.className = 'box'; document.getElementById('host').append(box);
   const said = [];
   const timers = fakeTimers();
-  const bus = createBus();
+  const bus = extra.bus || createBus();
   const inst = mountModule(extra.type || 'lessons', { mount: box, bus, state, user: 'u', instanceId: `lp-${Math.random().toString(36).slice(2)}`, personId: null,
     output: { say: (t) => { said.push(t); return said.length; }, cancel() {} }, setTimer: timers.setTimer, clearTimer: timers.clearTimer, ...extra });
   inst.init();
@@ -203,6 +208,64 @@ try {
     const w2 = mountLesson(fakeRow({ form: 'watch', askWait: 'answer', at: beatsOf(checkLesson(NUMBERS_0_9).lesson).findIndex((b) => b.beat.ask) }));
     check('*** "A question waits: until it is answered": in Watch, nothing counts while it waits ***', w2.timers.pending() === 0 && w2.probe().picked === null);
     w2.done();
+  }
+
+  section('*** IT WAITS FOR START (Mike, 2026-11-28: "Yes, add Start"): Slides wait, Watch plays by itself ***');
+  {
+    check('when it starts by itself: Slides wait, Watch starts, Read never waits (it says nothing)',
+      !lessonStartsByItself({}) && !lessonStartsByItself({ form: 'slides' }) && lessonStartsByItself({ form: 'watch' })
+      && lessonStartsByItself({ form: 'read', autostart: 'off' }));
+    check('...and "When it opens" overrides it either way (the kit\'s yes / no too)',
+      lessonStartsByItself({ form: 'slides', autostart: 'on' }) && !lessonStartsByItself({ form: 'watch', autostart: 'off' })
+      && lessonStartsByItself({ autostart: true }) && !lessonStartsByItself({ form: 'watch', autostart: false }));
+    check('...and "When it is the only thing on the screen" wins when it is alone',
+      lessonStartsByItself({ autostartAlone: 'on' }, { alone: true }) && !lessonStartsByItself({ autostartAlone: 'on' }, { alone: false })
+      && !lessonStartsByItself({ form: 'watch', autostartAlone: 'off' }, { alone: true }));
+    const m = getManifest('lessons');
+    const keys = (m.settings || []).map((f) => f.key);
+    check('its settings have "When it opens" and "When it is the only thing on the screen"', keys.includes('autostart') && keys.includes('autostartAlone'));
+    check('"start" said aloud presses its play', m.voice?.start === 'play');
+
+    const bus = createBus();
+    const states = [];
+    bus.subscribe(PLAY_STATE_TOPIC, (p) => states.push(p));
+    const w = mountLesson(fakeRow({ form: 'slides' }), { waiting: true, bus });
+    check('*** Slides, opened: its name and a Start button, nothing said ***', !w.probe().begun && w.said.length === 0
+      && !!w.q('[data-lp-waiting] [data-start]') && w.q('[data-lp-waiting]').textContent.includes('Numbers'), J(w.said));
+    check('...and it tells the bar it is not playing (so the bar\'s button is Play)', states.length === 1 && states[0].playing === false, J(states));
+    w.bus.publish(MODULE_VERBS.lessons.pause);
+    check('Pause while it waits: nothing happens (it is not playing)', !w.probe().begun && !w.probe().paused && w.said.length === 0);
+    w.q('[data-start]').click();
+    check('*** Start: the first part is said ***', w.probe().begun && w.probe().at === 0 && w.said.length === 1 && !w.q('[data-lp-waiting]'), J(w.said));
+    check('...and it tells the bar it is playing, as a slideshow (a new version waits at most a little, never for ever)',
+      states.length === 2 && states[1].playing === true && states[1].kind === 'slideshow', J(states));
+    w.done();
+
+    const w2 = mountLesson(fakeRow({ form: 'slides' }), { waiting: true });
+    w2.bus.publish(MODULE_VERBS.lessons.play);
+    check('the bar\'s Play (and "start" said aloud) starts it', w2.probe().begun && w2.said.length === 1);
+    w2.done();
+    const w3 = mountLesson(fakeRow({ form: 'slides' }), { waiting: true });
+    w3.bus.publish(MODULE_VERBS.lessons.select);
+    check('a switch\'s press starts it, and does nothing else (still the first part)', w3.probe().begun && w3.probe().at === 0 && w3.said.length === 1);
+    w3.done();
+    const w4 = mountLesson(fakeRow({ form: 'slides' }), { waiting: true });
+    w4.q('[data-lp-waiting]').click();
+    check('a tap anywhere on it starts it', w4.probe().begun && w4.said.length === 1);
+    w4.done();
+
+    const w5 = mountLesson(fakeRow({ form: 'watch' }), { waiting: true });
+    check('*** Watch, opened: it plays by itself, as it always has (for a screen nobody presses) ***', w5.probe().begun && w5.said.length === 1 && !w5.q('[data-lp-waiting]'));
+    w5.done();
+    const w6 = mountLesson(fakeRow({ form: 'watch', autostart: 'off' }), { waiting: true });
+    check('Watch with "It waits for Start": it waits', !w6.probe().begun && w6.said.length === 0 && !!w6.q('[data-start]'));
+    w6.done();
+    const w7 = mountLesson(fakeRow({ form: 'slides', autostartAlone: 'on' }), { waiting: true, panelCount: 1 });
+    check('alone on the screen with "It starts by itself" there: it starts', w7.probe().begun && w7.said.length === 1);
+    w7.done();
+    const w8 = mountLesson(fakeRow({ form: 'read' }), { waiting: true });
+    check('Read: the page, no Start button', !w8.q('[data-start]') && !!w8.q('[data-lp-form="read"]'));
+    w8.done();
   }
 
   section('SLIDES: a person moves it on');
@@ -503,6 +566,14 @@ try {
     w.bus.publish('lessons/play');
     check('*** and plays it at its next turn, from where it was ***', w.timers.pending() === 1 && w.probe().at === at);
     w.done();
+    // (2026-11-28) A lesson left waiting for Start (Slides, as it comes): the Lineup's turn starts it. director.js mounts
+    // it, pauses it (not its turn yet), then plays it when its turn comes.
+    const s = mountLesson(fakeRow({ form: 'slides' }), { waiting: true });
+    s.bus.publish('lessons/pause');
+    check('(setup) waiting, and the Lineup\'s pause before its turn changes nothing', !s.probe().begun && s.said.length === 0);
+    s.bus.publish('lessons/play');
+    check('*** its turn: the Lineup\'s play starts it, no Start to press ***', s.probe().begun && s.said.length === 1 && !s.q('[data-lp-waiting]'));
+    s.done();
   }
 
   section('*** make a new lesson: the prompt drafted, the reply pasted or written here, checked, kept, played ***');
