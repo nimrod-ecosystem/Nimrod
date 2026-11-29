@@ -49,6 +49,12 @@ export const NEXT_WAIT_MS = 5000;      // Spotify's own order: after an end, how
 export const START_WAIT_MS = 15000;    // the site's order: a song asked for and not playing by then is asked for again
 export const START_TRIES = 2;          // ...this many times, then the next song; a Pi on a facility connection is slow
 export const STALL_LIMIT = 3;          // ...and after this many songs in a row that would not start, the run ends, said
+// A FRESH PLAYER (2026-11-29). The forum's fault is the embed's sign-in token going stale, and the Pi where it happened had
+// run its browser for six days (read-only probe; Mike: "I've used spotify on it a bunch of times. I just rebooted").
+// So a new play makes Spotify's player again, with a new sign-in, when the last run stopped by itself, or when the
+// player is older than this and nothing is playing. Making it costs about a second; 6 hours is far inside the six days
+// and rare enough to be unnoticed. Not a setting: nobody is served by tuning it. Listed for Mike.
+export const FRESH_FRAME_MS = 6 * 60 * 60 * 1000;
 export const EMBED_HEIGHT = 152;       // Spotify's compact player: name, artist, cover and its controls
 
 export const EMBED_WORDS = Object.freeze({
@@ -132,8 +138,10 @@ export function createEmbedPlayer({
   onEnded = null,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
+  now = () => Date.now(),
 } = {}) {
   let ctl = null;
+  let madeAt = 0;
   let making = null;
   let dead = false;
   let registered = false;
@@ -236,6 +244,7 @@ export function createEmbedPlayer({
       if (picker && /^spotify:(track|episode):/.test(uri)) { try { picker.played(uri); } catch { /* the picker's own log */ } }
       if (run) run.endedFor = null;
       clearWait();
+      st.stopped = null;       // it moved on after all (a slow hand-over): nothing to say
     }
     // The site's order: the song asked for is playing (a new one, or the same song asked for again).
     if (run && run.ours && playing && uri && uri === run.current) { clearStart(); run.tries = 0; run.stalls = 0; }
@@ -295,6 +304,7 @@ export function createEmbedPlayer({
       if (dead) { try { made?.destroy?.(); } catch { /* gone */ } return { ok: false, reason: 'gone' }; }
       if (!made) { st.status = 'failed'; st.reason = 'api-load-failed'; tell(); return { ok: false, reason: 'api-load-failed' }; }
       ctl = made;
+      madeAt = now();
       st.status = 'ready';
       return { ok: true };
     })();
@@ -311,6 +321,12 @@ export function createEmbedPlayer({
       clearStart();
       run = null;
       userPaused = false;
+      // A fresh player (FRESH_FRAME_MS): after a run that stopped by itself, or an old one while nothing plays.
+      if (ctl && !making && (st.stopped || (!st.playing && now() - madeAt > FRESH_FRAME_MS))) {
+        try { ctl.destroy?.(); } catch { /* gone */ }
+        ctl = null;
+        st.status = 'idle';
+      }
       st.stopped = null;
       const u = parseSpotifyUri(uri);
       if (!u) return { ok: false, reason: 'bad-uri' };

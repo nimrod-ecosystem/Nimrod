@@ -32,7 +32,7 @@ import { createAudioBus, MUSIC_GROUP } from '../audio_bus.js';
 import { spokenTable, duplicatePhrases, PHRASES, ROUTES } from '../input_speech.js';
 import {
   loadIframeApi, createEmbedPlayer, atEnd, isPreview, EMBED_WORDS, IFRAME_API_URL, NEXT_WAIT_MS, PREVIEW_MAX_MS,
-  START_WAIT_MS, START_TRIES, STALL_LIMIT,
+  START_WAIT_MS, START_TRIES, STALL_LIMIT, FRESH_FRAME_MS,
 } from '../spotify_embed.js';
 import {
   parsePlayOn, playOnWords, playOnChoices, sinkIdFor, speakerFields, setOutputsForTest, rememberSpotifySpeakers,
@@ -221,12 +221,24 @@ try {
     check('*** when it does not (the last song), the run is over ***', ended2 === 1 && emb2.state().playing === false);
     check('(2026-11-29) *** a playlist that did not move on is SAID: Spotify stopped between songs (or at the end) ***',
       emb2.state().stopped === 'stalled' && /stopped after a song/.test(EMBED_WORDS.stalled), J(emb2.state()));
+    {
+      // (2026-11-29) After a run that stopped by itself, the next play makes Spotify's player again (a fresh sign-in).
+      const old = fi2.ctl;
+      await emb2.play({ uri: PL });
+      await settle();
+      check('*** after a stall, the next play makes a FRESH Spotify player (the old one destroyed) ***',
+        fi2.made === 2 && old.log.at(-1)[0] === 'destroy' && fi2.ctl !== old && emb2.state().stopped === null, J({ made: fi2.made }));
+      fi2.ctl.emit('playback_update', upd(T2));
+      fi2.ctl.emit('playback_update', upd(T2, { pos: 200000 }));
+      await T2b.fire();
+      check('a slow hand-over that DID move on says nothing', (() => { fi2.ctl.emit('playback_update', upd(T3)); return emb2.state().stopped === null; })());
+    }
     fi2.ctl.emit('playback_update', upd(T1, { dur: 29713 }));
     check('a 30-second song is a preview, and the state says so (for "sign in for whole songs")', emb2.state().preview === true);
     {
-      const fi4 = fakeIframeApi(); const T4 = heldTimers(); let ended4 = 0;
+      const fi4 = fakeIframeApi(); const T4 = heldTimers(); let ended4 = 0; let clock = 1000;
       const emb4 = createEmbedPlayer({ host: () => stage, loadApi: fi4.load, onEnded: () => { ended4 += 1; },
-        setTimer: T4.setTimer, clearTimer: T4.clearTimer });
+        setTimer: T4.setTimer, clearTimer: T4.clearTimer, now: () => clock });
       await emb4.play({ uri: T1 });
       await settle();
       check('a new play clears what the last run said', emb4.state().stopped === null);
@@ -234,6 +246,15 @@ try {
       fi4.ctl.emit('playback_update', upd(T1, { pos: 200000 }));
       await T4.fire();
       check('...and ONE song ending is just its end: nothing is said', ended4 === 1 && emb4.state().stopped === null, J(emb4.state()));
+      fi4.ctl.emit('playback_update', upd(T1, { pos: 200000, paused: true }));
+      await emb4.play({ uri: T2 });
+      await settle();
+      check('a young player is kept for the next play', fi4.made === 1);
+      fi4.ctl.emit('playback_update', upd(T2, { paused: true }));
+      clock += FRESH_FRAME_MS + 1;
+      await emb4.play({ uri: T3 });
+      await settle();
+      check(`*** a player older than ${FRESH_FRAME_MS / 3600000} hours, with nothing playing, is made fresh for the next play ***`, fi4.made === 2, J({ made: fi4.made }));
       emb4.destroy();
     }
 
