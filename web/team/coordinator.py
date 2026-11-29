@@ -14,6 +14,8 @@ PING_S is passed over and the next one is pinged.
   * NOTHING IN A JOB'S PAYLOAD OR RESULT IS LOGGED: lengths and ids only, as the speech program logs.
 
 Endpoints (JSON in, JSON out):
+  GET  /office                     (HD 2) the AI office's numbers; the ONE answer without the key: this computer only,
+                                   counts only, and readable in a browser only by the site's own pages (--origin)
   GET  /status                     the cards, the jobs by status, the batons (no payloads)
   POST /device   {name, kind}      join (or re-join) as X-Team-Device; a new device is allowed no kinds
   POST /report   {facts}           what this device is like now; also its heartbeat
@@ -41,6 +43,7 @@ from urllib.parse import parse_qs, urlparse
 
 from team.store import TeamStore
 from team.flows import Flows
+from team.office import office_view
 
 # 8799: free beside the ports already used here (8790 the helper, 8794 the voice, 8796 own voice model, 8797 speech,
 # 8798 the wake example).
@@ -53,6 +56,11 @@ PING_S = 30
 WAIT_MAX_S = 55
 MAX_BODY = 256 * 1024     # a job's payload or result: research rows, not files (big files stay on drives)
 LOCAL = ('127.0.0.1', '::1', 'localhost')
+# (HD 2) The pages allowed to read GET /office from a browser: the site itself and the kiosk on this computer. A flag
+# (--origin, repeatable) replaces the list. Any other page's browser is refused the answer, so a website visited on this
+# computer cannot read even the team's job counts.
+OFFICE_ORIGINS = ('https://nimrodecosystem.com', 'https://www.nimrodecosystem.com', 'https://nimrod.onrender.com',
+                  'http://localhost:8080', 'http://127.0.0.1:8080', 'http://localhost:8000', 'http://127.0.0.1:8000')
 
 
 class Coordinator:
@@ -178,6 +186,13 @@ class Coordinator:
                         box.remove(j['id'])
             return j
 
+    def office(self) -> dict:
+        """(HD 2) The AI office's numbers: each station's batch progress and who holds a baton (team/office.py)."""
+        with self.lock:
+            jobs = [dict(r) for r in self.store.db.execute('SELECT id, kind, status, created_at, updated_at FROM jobs')]
+            batons = [dict(r) for r in self.store.db.execute('SELECT name, holder_job FROM batons WHERE holder_job IS NOT NULL')]
+        return office_view(jobs, batons)
+
     def status(self) -> dict:
         with self.lock:
             jobs = self.store.jobs()
@@ -207,20 +222,54 @@ def load_key(data: Path) -> str:
     return k
 
 
-def make_handler(co: Coordinator, key: str):
+def make_handler(co: Coordinator, key: str, origins=OFFICE_ORIGINS):
+    allowed = tuple(origins)
+
     class H(BaseHTTPRequestHandler):
         server_version = 'NimrodTeam/1'
 
         def log_message(self, fmt, *args):   # ids and codes only: never a payload, never the key
             pass
 
-        def _send(self, code, obj):
+        def _send(self, code, obj, cors=False):
             body = json.dumps(obj).encode('utf-8')
             self.send_response(code)
             self.send_header('Content-Type', 'application/json')
             self.send_header('Content-Length', str(len(body)))
+            if cors:
+                self._cors()
             self.end_headers()
             self.wfile.write(body)
+
+        def _cors(self):
+            o = self.headers.get('Origin') or ''
+            if o in allowed:
+                self.send_header('Access-Control-Allow-Origin', o)
+                self.send_header('Vary', 'Origin')
+                self.send_header('Access-Control-Allow-Private-Network', 'true')
+
+        def _office(self):
+            """*** GET /office: THE ONE ANSWER GIVEN WITHOUT THE TEAM KEY. *** Argued: a page cannot hold the key (it would sit
+            in the person's saved settings, on the site's server), and this answer is counts only (each station's batch
+            progress, which station has a baton), no ids, payloads or devices. Two guards keep it that way: it answers only
+            a request from this computer, and a browser hands it only to the pages in `origins`."""
+            if self.client_address[0] not in LOCAL:
+                self._send(403, {'error': 'only from this computer'})
+                return
+            self._send(200, co.office(), cors=True)
+
+        def do_OPTIONS(self):
+            # A browser's preflight for GET /office (Chrome asks before a page reaches this computer).
+            if urlparse(self.path).path != '/office' or self.client_address[0] not in LOCAL:
+                self.send_response(403)
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+                return
+            self.send_response(204)
+            self._cors()
+            self.send_header('Access-Control-Allow-Methods', 'GET')
+            self.send_header('Content-Length', '0')
+            self.end_headers()
 
         def _auth(self):
             """(allowed, device or None). Refused requests have had their 403 sent already."""
@@ -238,6 +287,8 @@ def make_handler(co: Coordinator, key: str):
             return json.loads(raw.decode('utf-8')) if raw else {}
 
         def do_GET(self):
+            if urlparse(self.path).path == '/office':
+                return self._office()
             ok, dev = self._auth()
             if not ok:
                 return
@@ -307,8 +358,9 @@ def make_handler(co: Coordinator, key: str):
     return H
 
 
-def serve(co: Coordinator, key: str, host: str = '127.0.0.1', port: int = DEFAULT_PORT, sweep_s: float = 5.0):
-    srv = ThreadingHTTPServer((host, port), make_handler(co, key))
+def serve(co: Coordinator, key: str, host: str = '127.0.0.1', port: int = DEFAULT_PORT, sweep_s: float = 5.0,
+          origins=OFFICE_ORIGINS):
+    srv = ThreadingHTTPServer((host, port), make_handler(co, key, origins))
     srv.daemon_threads = True
     stop = threading.Event()
 
@@ -328,11 +380,13 @@ def main(argv=None):
     ap.add_argument('--port', type=int, default=DEFAULT_PORT)
     ap.add_argument('--lan', action='store_true', help='listen on the house network too (the team key is required either way)')
     ap.add_argument('--data', default=str(Path.home() / '.nimrod_team'))
+    ap.add_argument('--origin', action='append', default=None,
+                    help='a page allowed to read GET /office from a browser (repeatable; replaces the built-in list)')
     a = ap.parse_args(argv)
     data = Path(a.data)
     key = load_key(data)
     store = TeamStore(str(data / 'team.sqlite3'))
-    srv = serve(Coordinator(store), key, '0.0.0.0' if a.lan else '127.0.0.1', a.port)
+    srv = serve(Coordinator(store), key, '0.0.0.0' if a.lan else '127.0.0.1', a.port, origins=a.origin or OFFICE_ORIGINS)
     print(f'team coordinator on {"the house network" if a.lan else "this computer"}, port {a.port}; key in {data / "team_key.txt"}')
     try:
         srv.serve_forever()

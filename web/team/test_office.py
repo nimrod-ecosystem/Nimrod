@@ -1,0 +1,104 @@
+"""The AI office's numbers (office.py) and GET /office: which station a job is at, a batch's progress, the baton, and the
+guards on the one answer given without the team key (this computer only; a browser hands it only to the site's pages).
+
+Run from web/:  py -3.13 -m unittest team.test_office -v      (127.0.0.1 only, nothing kept)
+"""
+import json
+import unittest
+import urllib.error
+import urllib.request
+
+from team.office import station_of, office_view
+from team.store import TeamStore
+from team.coordinator import Coordinator, serve
+
+
+def J(i, kind, status, t, finished=None):
+    return {'id': f'j{i}', 'kind': kind, 'status': status, 'created_at': t, 'updated_at': finished if finished is not None else t}
+
+
+class StationTest(unittest.TestCase):
+    def test_each_kind_goes_to_its_station(self):
+        self.assertEqual(station_of('kiwix-dates'), 'research')
+        self.assertEqual(station_of('check:kiwix-dates'), 'checking')
+        self.assertEqual(station_of('review:facts'), 'checking')
+        self.assertEqual(station_of('approve:facts'), 'checking')
+        self.assertEqual(station_of('tone-clips'), 'music')
+        self.assertEqual(station_of('run:song'), 'music')
+        self.assertEqual(station_of('draw:symbols'), 'drawing')
+        self.assertEqual(station_of('draft:facts'), 'research')
+        self.assertEqual(station_of(''), 'research')
+        self.assertEqual(station_of('partial'), 'research')   # "art" only as a word
+
+
+class ViewTest(unittest.TestCase):
+    def test_a_batch_runs_from_its_oldest_unfinished_job(self):
+        jobs = [J(1, 'kiwix-dates', 'confirmed', 1, 3), J(2, 'kiwix-dates', 'confirmed', 2, 4),   # an old batch, finished
+                J(3, 'kiwix-dates', 'done', 10, 14),     # this batch's, added before the oldest open one, finished during it
+                J(4, 'kiwix-dates', 'open', 11), J(5, 'kiwix-dates', 'leased', 12),
+                J(6, 'kiwix-dates', 'empty', 13, 15)]
+        v = office_view(jobs, [])
+        self.assertEqual(v['stations']['research'], {'progress': 50.0, 'done': 2, 'of': 4})
+
+    def test_a_station_with_nothing_unfinished_has_no_number(self):
+        v = office_view([J(1, 'check:x', 'confirmed', 1), J(2, 'tone-clips', 'open', 2)], [])
+        self.assertNotIn('checking', v['stations'])
+        self.assertEqual(v['stations']['music']['progress'], 0.0)
+        self.assertEqual(office_view([], []), {'stations': {}, 'baton': None})
+
+    def test_the_baton_is_at_the_station_of_the_job_holding_it(self):
+        jobs = [J(1, 'kiwix-dates', 'leased', 1), J(2, 'check:kiwix-dates', 'leased', 2)]
+        self.assertEqual(office_view(jobs, [{'name': 'gpu', 'holder_job': 'j2'}])['baton'], 'checking')
+        self.assertIsNone(office_view(jobs, [{'name': 'gpu', 'holder_job': 'gone'}])['baton'])
+
+
+class HttpTest(unittest.TestCase):
+    def setUp(self):
+        self.s = TeamStore()
+        self.co = Coordinator(self.s)
+        self.srv = serve(self.co, 'k' * 64, '127.0.0.1', 0, sweep_s=60, origins=('https://nimrodecosystem.com',))
+        import threading
+        threading.Thread(target=self.srv.serve_forever, daemon=True).start()
+        self.base = f'http://127.0.0.1:{self.srv.server_address[1]}'
+
+    def tearDown(self):
+        self.srv.shutdown()
+        self.srv.stop_sweeper.set()
+        self.s.close()
+
+    def get(self, path, headers=None, method='GET'):
+        req = urllib.request.Request(self.base + path, headers=headers or {}, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=5) as r:
+                return r.status, dict(r.headers), r.read()
+        except urllib.error.HTTPError as e:
+            return e.code, dict(e.headers), e.read()
+
+    def test_office_answers_without_the_key_with_counts_only(self):
+        self.co.add_job(kind='kiwix-dates', payload={'secret': 'x'})
+        code, h, body = self.get('/office')
+        self.assertEqual(code, 200)
+        v = json.loads(body)
+        self.assertEqual(v['stations']['research'], {'progress': 0.0, 'done': 0, 'of': 1})
+        self.assertNotIn('secret', body.decode())
+        self.assertNotIn('j', ''.join(v['stations']))   # no job ids anywhere in it
+
+    def test_everything_else_still_needs_the_key(self):
+        self.assertEqual(self.get('/status')[0], 403)
+
+    def test_a_browser_gets_the_answer_only_on_the_sites_own_pages(self):
+        _, h, _ = self.get('/office', {'Origin': 'https://nimrodecosystem.com'})
+        self.assertEqual(h.get('Access-Control-Allow-Origin'), 'https://nimrodecosystem.com')
+        self.assertEqual(h.get('Access-Control-Allow-Private-Network'), 'true')
+        _, h2, _ = self.get('/office', {'Origin': 'https://evil.example'})
+        self.assertNotIn('Access-Control-Allow-Origin', h2)
+
+    def test_the_preflight_is_answered_for_office_only(self):
+        code, h, _ = self.get('/office', {'Origin': 'https://nimrodecosystem.com', 'Access-Control-Request-Private-Network': 'true'}, 'OPTIONS')
+        self.assertEqual(code, 204)
+        self.assertEqual(h.get('Access-Control-Allow-Private-Network'), 'true')
+        self.assertEqual(self.get('/status', {'Origin': 'https://nimrodecosystem.com'}, 'OPTIONS')[0], 403)
+
+
+if __name__ == '__main__':
+    unittest.main()
