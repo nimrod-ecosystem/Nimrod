@@ -7,6 +7,8 @@
                  From this checkout: --use-this-python (the Python running this command does the work).
                  --allow-host <name>: the speech program also answers to that name (`tailscale serve`).
                  --share-ai on: also start the AI relay (this computer's Ollama for the house's other screens).
+                 --home-assistant on: also start the Home Assistant bridge (connect it once with
+                 `python app\\kiosk_installer\\deploy\\nimrod-ha-bridge.py --connect http://homeassistant.local:8123`).
     secret      ask for the speech program's pass phrase (not shown as it is typed) and keep it in the
                  data folder; a running helper restarts the speech program with it. --clear removes it.
     uninstall    stop it and remove everything install wrote (what the Apps list's Uninstall runs)
@@ -56,6 +58,8 @@ def install_settings(a) -> dict | None:
     out = {'speech': speech} if speech else {}
     if getattr(a, 'share_ai', None) is not None:     # --share-ai on | off (row 2.231, settings.py 'ai')
         out['ai'] = {'on': a.share_ai == 'on'}
+    if getattr(a, 'home_assistant', None) is not None:    # --home-assistant on | off (row 2.125, settings.py)
+        out['homeAssistant'] = {'on': a.home_assistant == 'on'}
     return out or None
 
 
@@ -83,6 +87,9 @@ def main(argv=None) -> int:
     ap.add_argument('--share-ai', choices=['on', 'off'], default=None,
                     help='install: start the AI relay, so the house\'s other screens can use this computer\'s Ollama '
                          'through `tailscale serve` (speech_service/DESKTOP_AI_MODEL.md)')
+    ap.add_argument('--home-assistant', choices=['on', 'off'], default=None,
+                    help='install: start the Home Assistant bridge, so a Nimrod page on this computer can turn the '
+                         'lights and the heating ticked for it (docs/home-assistant-plan.md)')
     ap.add_argument('--clear', action='store_true', help='secret: remove the pass phrase')
     ap.add_argument('--payload', default=None, help='install: a folder build_windows.py made (python\\ and app\\)')
     ap.add_argument('--use-this-python', action='store_true',

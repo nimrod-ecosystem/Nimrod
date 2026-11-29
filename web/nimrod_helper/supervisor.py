@@ -164,6 +164,15 @@ def plan(settings: dict, app_dir, python: str, data: Path, models: Path | None =
             argv.append('--lan')
         out.append({'name': 'team', 'label': 'Device team', 'argv': argv, 'cwd': str(app), 'port': port,
                     'env': {'PYTHONPATH': str(app), 'PYTHONUNBUFFERED': '1'}, 'why': ''})
+    # (row 2.125) the Home Assistant bridge: the Pis' own file. Which sites may ask it: the same list as every other
+    # part (NIMROD_HA_ORIGINS), so a page from anywhere else is refused, as on the Pis.
+    hb = settings.get('homeAssistant') or {}
+    if hb.get('on'):
+        port = int(hb.get('port') or 8766)
+        argv = [python, str(app / 'kiosk_installer' / 'deploy' / 'nimrod-ha-bridge.py')]
+        out.append({'name': 'homeAssistant', 'label': 'Home Assistant bridge', 'argv': argv, 'cwd': str(app), 'port': port,
+                    'env': {'NIMROD_HA_PORT': str(port), 'NIMROD_HA_ORIGINS': ','.join(allowed_sites(settings)),
+                            'PYTHONUNBUFFERED': '1'}, 'why': ''})
     return out
 
 

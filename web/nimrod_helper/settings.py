@@ -85,6 +85,16 @@ DEFAULTS = {
         'port': 8799,
         'lan': False,
     },
+    # THE HOME ASSISTANT BRIDGE (row 2.125; docs/home-assistant-plan.md: "On a Windows desktop, the bridge is a part of
+    # the Nimrod Helper"). The same file the Pis run (kiosk_installer/deploy/nimrod-ha-bridge.py). OFF: it reaches the
+    # house's lights and heating, which is a choice somebody makes, and it has nothing to do until it is connected to a
+    # Home Assistant (from a terminal: `nimrod-ha-bridge.py --connect URL`). 8766 is the bridge's own default, the one
+    # the Pis use. Its address and token stay in the bridge's own file (~/.config/nimrod/home-assistant.json), so the
+    # terminal commands and the running part read the same one.
+    'homeAssistant': {
+        'on': False,
+        'port': 8766,
+    },
 }
 
 

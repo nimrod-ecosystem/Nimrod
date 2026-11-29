@@ -64,6 +64,18 @@ proven on the bench. Both use the same client code, so B costs little once A exi
 token, and the client talks Home Assistant's own REST shape either way.
 
 - **On a Windows desktop**, the bridge is a part of the Nimrod Helper (`web/nimrod_helper/`), not a second program.
+  Built 2026-11-29: the helper's `homeAssistant` part runs the Pis' own bridge file, off until turned on. Steps, once
+  Home Assistant answers on the home network:
+  1. In Home Assistant: your profile, Security tab, make a long-lived access token.
+  2. Install or update the helper with the part on: `python -m nimrod_helper install --use-this-python --home-assistant on`
+     from `web\` (this restarts the helper's other parts too).
+  3. Connect it once, from a terminal in `web\`:
+     `python kiosk_installer\deploy\nimrod-ha-bridge.py --connect http://homeassistant.local:8123`. It asks for the
+     token without showing it, which keeps the token out of the terminal's history. `--list` shows the things;
+     `--tick light.lamp the lamp` lets the screen use one, under that name.
+  4. Open the site once with `?haBridge=http://127.0.0.1:8766` on the address. The page remembers it. Without it, the
+     page never calls this computer (the local-network question the browser would otherwise ask).
+  5. Add the Home controls panel to a dashboard.
 - **On a Pi**, it is `nimrod-ha-bridge.py` beside the lock helper, with its own user unit.
 
 ## What connecting needs

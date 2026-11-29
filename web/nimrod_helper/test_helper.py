@@ -185,6 +185,18 @@ def plan_tests(tmp: Path):
     pl = [x for x in SV.plan(S.merged(S.DEFAULTS, {'team': {'on': True, 'lan': True, 'port': 8800}}), app, 'PY', data) if x['name'] == 'team'][0]['argv']
     check('...the house network only when asked, and the port a setting', pl[-1] == '--lan' and pl[pl.index('--port') + 1] == '8800', pl)
     check('the team ships in the package', 'team' in W.APP_PARTS)
+    # (row 2.125) the Home Assistant bridge.
+    check('*** the Home Assistant bridge is OFF by default: nothing reaches the house\'s lights ***',
+          S.DEFAULTS['homeAssistant']['on'] is False and 'homeAssistant' not in [x['name'] for x in SV.plan(S.DEFAULTS, app, 'PY', data)])
+    ph = [x for x in SV.plan(S.merged(S.DEFAULTS, {'homeAssistant': {'on': True}}), app, 'PY', data) if x['name'] == 'homeAssistant']
+    check('*** on: the Pis\' own bridge file, on 8766, asked only by the same sites as every other part ***',
+          len(ph) == 1 and ph[0]['argv'] == ['PY', str(app / 'kiosk_installer' / 'deploy' / 'nimrod-ha-bridge.py')]
+          and ph[0]['port'] == 8766 and ph[0]['env']['NIMROD_HA_PORT'] == '8766'
+          and ph[0]['env']['NIMROD_HA_ORIGINS'] == ','.join(SV.allowed_sites(S.DEFAULTS)), ph)
+    check('...its port a setting', [x for x in SV.plan(S.merged(S.DEFAULTS, {'homeAssistant': {'on': True, 'port': 8767}}), app, 'PY', data)
+                                    if x['name'] == 'homeAssistant'][0]['env']['NIMROD_HA_PORT'] == '8767')
+    check('the bridge ships in the package, and the file it names exists', 'kiosk_installer/deploy/nimrod-ha-bridge.py' in W.APP_PARTS
+          and (Path(__file__).resolve().parents[1] / 'kiosk_installer' / 'deploy' / 'nimrod-ha-bridge.py').is_file())
     pyw = tmp / 'pythonw.exe'
     pyw.write_text('')
     (tmp / 'python.exe').write_text('')
@@ -441,6 +453,8 @@ def secret_tests(tmp: Path):
     import argparse
     ns = lambda **k: argparse.Namespace(**{'models_dir': None, 'allow_host': None, **k})  # noqa: E731
     check('install flags: nothing given -> the settings are left as they are', M.install_settings(ns()) is None)
+    check('install --home-assistant on / off', M.install_settings(ns(home_assistant='on')) == {'homeAssistant': {'on': True}}
+          and M.install_settings(ns(home_assistant='off')) == {'homeAssistant': {'on': False}})
     check('install flags: --allow-host (repeated or comma-separated, no repeats) -> speech.allowHosts',
           M.install_settings(ns(allow_host=['a.ts.net,b.ts.net', 'a.ts.net'])) == {'speech': {'allowHosts': ['a.ts.net', 'b.ts.net']}})
     check('install flags: --allow-host "" empties the list', M.install_settings(ns(allow_host=[''])) == {'speech': {'allowHosts': []}})
