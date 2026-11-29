@@ -60,6 +60,9 @@ LINKS = {
     'openprocessing.org', 'p5js.org', 'tailscale.com', 'threejs.org', 'unsplash.com', 'webkit.org',
     'www.glslsandbox.com', 'www.nasa.gov', 'www.shadertoy.com', 'www.w3.org', 'x.invalid',
     'your-desktop.your-tailnet.ts.net', 'youtu.be',
+    # (2026-11-29) the Tailscale app's store pages, linked from the private-network setup (private_network.js), and
+    # where a symbol pack came from, named in a comment (symbol_pack.js).
+    'apps.apple.com', 'play.google.com', 'mulberrysymbols.org',
 }
 SKIP_DIRS = {'dev', 'packs_review', 'lessons', 'node_modules'}
 HOST_RE = re.compile(r'(?:https?|wss?|stuns?|turns?):(?://)?([a-z0-9.-]+\.[a-z]{2,})', re.I)
