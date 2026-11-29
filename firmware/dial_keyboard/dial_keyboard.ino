@@ -1,7 +1,11 @@
 // dial_keyboard.ino - THE M5STACK DIAL AS A USB KEYBOARD: turn, press, hold. Step 1 of the Dial (rows 2.347, 2.368).
 //
-// *** NOT COMPILED YET (2026-11-29). *** The M5Stack board package and the M5Dial library are not installed on the desktop
-// that wrote this, and installing them is a download that waits for a yes. Checked against M5Stack's own pages the same
+// COMPILED AND UPLOADED 2026-11-29 (M5Stack board package 3.3.10, M5Dial 1.0.3, M5Unified 0.3.1, M5GFX 0.3.1): 47% of
+// program space; Windows then listed the Dial as a "HID Keyboard Device" with its serial port kept. NOT YET CHECKED BY
+// HAND: the turns, the press and the hold (nobody had turned it yet). From a terminal:
+//   arduino-cli compile -b m5stack:esp32:m5stack_dial --board-options USBMode=default,CDCOnBoot=cdc firmware/dial_keyboard
+//   arduino-cli upload  -p COMn -b m5stack:esp32:m5stack_dial --board-options USBMode=default,CDCOnBoot=cdc firmware/dial_keyboard
+// Checked against M5Stack's own pages the same
 // day (docs.m5stack.com/en/arduino/m5dial/encoder): `M5Dial.begin(cfg, true, false)` (encoder on, RFID off),
 // `M5Dial.update()` first in loop, `M5Dial.Encoder.read()`, `M5Dial.BtnA`. BtnA is M5Unified's button, which also has
 // isPressed and wasReleased. NOT stated by M5Stack: which way the count goes when turned clockwise (TURN below flips it).

@@ -40,6 +40,27 @@ jobs:
             - source-path: ./firmware/nano_link
           enable-deltas-report: false
 
+  dial:
+    # The M5Stack Dial as a USB keyboard (firmware/dial_keyboard). Its own job: another board package and its own libraries.
+    # The board options are the ones it was uploaded with (USB-OTG TinyUSB, CDC on boot), so the keyboard part is compiled.
+    name: M5Stack Dial
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: m5stack:esp32:m5stack_dial:USBMode=default,CDCOnBoot=cdc
+          platforms: |
+            - name: m5stack:esp32
+              source-url: https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          sketch-paths: |
+            - firmware/dial_keyboard
+          libraries: |
+            - name: M5Dial
+            - name: M5Unified
+            - name: M5GFX
+          enable-deltas-report: false
+
   protocol:
     # The wire format is the thing both ends copy from, so it is checked on every push
     # regardless of which board changed. No dependencies, no board, about a second.
