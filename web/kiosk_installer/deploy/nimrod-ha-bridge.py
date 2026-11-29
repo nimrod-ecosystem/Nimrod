@@ -17,7 +17,8 @@ all from another site, which a browser will not even send - the preflight fails)
     POST /ha/forget                     forgets the address, the token and the ticks
     GET  /ha/entities                   the things Home Assistant has that this screen could control (by domain, below)
     POST /ha/choose   {entity_id, on, label?}   tick (with the person's own name for it) or untick a thing
-    POST /ha/settings {allowDoors}      the "Allow doors and locks" setting (off)
+    POST /ha/settings {allowDoors, climateMin, climateMax, climateStep}   "Allow doors and locks" (off); the thermostat's
+                                        range and step on this screen (null: the thermostat's own; see THERMOSTATS)
     GET  /ha/states                     the ticked things, as they are now
     POST /ha/call     {entity_id, action}       one of that thing's actions (ACTIONS); ticked things only
 
@@ -35,6 +36,22 @@ HARD-CODED, each with its reason:
     5 s           how long a call to Home Assistant may take before the page is told it did not answer: a lamp that
                   has not changed in five seconds is not going to.
     4096 bytes    the page sends an address and a token at most; anything bigger is not the page.
+
+THERMOSTATS (2026-11-29, Code note HH: the Dial already has a thermostat screen and nothing could set one). A thermostat
+(`climate`) has two actions, `warmer` and `cooler`: one step from the target it has now, sent as Home Assistant's
+`climate.set_temperature` (checked against its climate pages 2026-11-29: `temperature` for one target, or
+`target_temp_low` with `target_temp_high` in heat-and-cool mode, both moved together). Neither can be a fixed (service,
+data) pair like the others, because the new target depends on the old one, so /ha/call reads the thermostat first.
+  THE RANGE AND THE STEP ARE SETTINGS, NOT NUMBERS HERE (Rule 1). Unset (null), they are the thermostat's own: its
+  `min_temp` and `max_temp`, and its `target_temp_step`. Argued: a narrower range protects somebody who cannot undo a
+  mistaken press, and the household can set one (climateMin, climateMax); but a range Code picked would be wrong in half the
+  homes (Celsius or Fahrenheit, a cold house or a hot one), and the thermostat's own limits are what every other remote allows.
+  The ONE number here: a step of 1 degree when the thermostat gives none (Home Assistant's pages give no default step):
+  a whole degree is a change a person can see on any thermostat. climateStep changes it.
+  A press past the range does not call Home Assistant and says "as warm as this screen may set" (or cool).
+  ON AND OFF ARE LEFT OUT, as a default. Which mode `climate.turn_on` comes back in is the integration's choice (Home
+  Assistant's developer page), so "Off" from a screen could leave the heating off with no sure way back from the same
+  screen; in a room where the person cannot fix it, that costs more than a lamp left on. Adding them is one entry.
 
 Stdlib only (python3 on Raspberry Pi OS). Tested by test_ha_bridge.py next to it, against web/tools/pretend_home_assistant.py.
 """
@@ -64,7 +81,10 @@ ACTIONS = {
     'media_player': {'on': ('turn_on', {}), 'off': ('turn_off', {}), 'louder': ('volume_up', {}), 'quieter': ('volume_down', {}),
                      'pause': ('media_play_pause', {}), 'next': ('media_next_track', {}), 'previous': ('media_previous_track', {})},
     'scene': {'on': ('turn_on', {})},
+    # A thermostat's actions are worked out from its target now (THERMOSTATS above): `climate_target` does it.
+    'climate': {'warmer': ('set_temperature', {'step': 1}), 'cooler': ('set_temperature', {'step': -1})},
 }
+CLIMATE_STEP_IF_NONE = 1
 DOORS = {
     'lock': {'lock': ('lock', {}), 'unlock': ('unlock', {})},
     'cover': {'open': ('open_cover', {}), 'close': ('close_cover', {}), 'stop': ('stop_cover', {})},
@@ -154,6 +174,58 @@ def actions_for(domain, allow_doors=False):
     return None
 
 
+def _num(v):
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) and v == v else None
+
+
+def climate_setting(v):
+    """A thermostat setting as kept: a number, or None for "the thermostat's own"."""
+    n = _num(v)
+    return None if n is None or abs(n) > 1000 else n
+
+
+def kept_settings(cfg):
+    """The screen's own settings, carried over when it connects again (the address and token are replaced, these are not)."""
+    return {'allowDoors': bool(cfg.get('allowDoors')),
+            **{k: climate_setting(cfg.get(k)) for k in ('climateMin', 'climateMax', 'climateStep')}}
+
+
+def climate_target(attrs, direction, cfg):
+    """The data for climate.set_temperature one step warmer (+1) or cooler (-1), or (None, why). PURE (THERMOSTATS)."""
+    a = attrs or {}
+    step = climate_setting(cfg.get('climateStep')) or _num(a.get('target_temp_step')) or CLIMATE_STEP_IF_NONE
+    step = abs(step)
+    lo, hi = _num(a.get('min_temp')), _num(a.get('max_temp'))
+    mine_lo, mine_hi = climate_setting(cfg.get('climateMin')), climate_setting(cfg.get('climateMax'))
+    if mine_lo is not None:
+        lo = mine_lo if lo is None else max(lo, mine_lo)
+    if mine_hi is not None:
+        hi = mine_hi if hi is None else min(hi, mine_hi)
+    limit = 'as warm as this screen may set' if direction > 0 else 'as cool as this screen may set'
+
+    def moved(t):
+        n = round(t + direction * step, 2)
+        if direction > 0 and hi is not None and n > hi:
+            n = max(t, hi)
+        if direction < 0 and lo is not None and n < lo:
+            n = min(t, lo)
+        return n
+
+    t = _num(a.get('temperature'))
+    if t is not None:
+        n = moved(t)
+        return ({'temperature': n}, '') if n != t else (None, limit)
+    low, high = _num(a.get('target_temp_low')), _num(a.get('target_temp_high'))
+    if low is not None and high is not None:
+        # Heat and cool: both ends move together, by the same amount, so the gap between them stays.
+        edge = high if direction > 0 else low
+        d = moved(edge) - edge
+        if not d:
+            return None, limit
+        return {'target_temp_low': round(low + d, 2), 'target_temp_high': round(high + d, 2)}, ''
+    return None, 'this thermostat has no temperature to set'
+
+
 class HAError(Exception):
     def __init__(self, reason, status=502):
         super().__init__(reason)
@@ -199,6 +271,16 @@ def entity_row(s, cfg):
             v = attrs.get(k)
             if isinstance(v, str) and v.strip():
                 row[out] = v.strip()[:120]
+    # (THERMOSTATS) What a thermostat is set to and what the room is, as numbers only.
+    if domain == 'climate':
+        for k, out in (('current_temperature', 'now'), ('temperature', 'target'), ('target_temp_low', 'low'),
+                       ('target_temp_high', 'high'), ('min_temp', 'min'), ('max_temp', 'max')):
+            n = _num(attrs.get(k))
+            if n is not None:
+                row[out] = n
+        act = attrs.get('hvac_action')
+        if isinstance(act, str) and act.isascii() and len(act) <= 20:
+            row['doing'] = act
     return row
 
 
@@ -295,7 +377,7 @@ class Handler(BaseHTTPRequestHandler):
                     if not (isinstance(got, dict) and got.get('message') == 'API running.'):
                         return self._reply(502, {'ok': False, 'reason': 'that address answered, but not as Home Assistant'}, origin)
                     keep = {'url': url, 'token': token, 'chosen': cfg.get('chosen') if cfg.get('url') == url else {},
-                            'allowDoors': bool(cfg.get('allowDoors'))}
+                            **kept_settings(cfg)}
                     write_config(keep)
                     return self._reply(200, {'ok': True, 'url': url, 'token': token_hint(token)}, origin)
                 if path == '/ha/forget':
@@ -308,8 +390,15 @@ class Handler(BaseHTTPRequestHandler):
                     if 'allowDoors' in b:
                         # Turned off, a door ticked before stays named but cannot be called (/ha/call checks it).
                         cfg['allowDoors'] = b.get('allowDoors') is True
+                    for k in ('climateMin', 'climateMax', 'climateStep'):
+                        if k in b:
+                            cfg[k] = climate_setting(b.get(k))
+                            if k == 'climateStep' and cfg[k] is not None and cfg[k] <= 0:
+                                cfg[k] = None
+                    if any(k in b for k in ('allowDoors', 'climateMin', 'climateMax', 'climateStep')):
                         write_config(cfg)
-                    return self._reply(200, {'ok': True, 'allowDoors': bool(cfg.get('allowDoors'))}, origin)
+                    return self._reply(200, {'ok': True, 'allowDoors': bool(cfg.get('allowDoors')),
+                                             **{k: cfg.get(k) for k in ('climateMin', 'climateMax', 'climateStep')}}, origin)
                 if not (cfg.get('url') and cfg.get('token')):
                     return self._reply(409, {'ok': False, 'reason': 'not connected'}, origin)
                 if path == '/ha/choose':
@@ -336,6 +425,12 @@ class Handler(BaseHTTPRequestHandler):
                     if action not in acts:
                         return self._reply(400, {'ok': False, 'reason': f'{domain} cannot "{action}"'}, origin)
                     service, extra = acts[action]
+                    if domain == 'climate':
+                        now = ha(cfg['url'], cfg['token'], 'GET', f'/api/states/{eid}') or {}
+                        extra, why = climate_target(now.get('attributes') if isinstance(now, dict) else {},
+                                                    extra.get('step', 0), cfg)
+                        if extra is None:
+                            return self._reply(200, {'ok': True, 'entity_id': eid, 'action': action, 'unchanged': why}, origin)
                     ha(cfg['url'], cfg['token'], 'POST', f'/api/services/{domain}/{service}', {'entity_id': eid, **extra})
                     return self._reply(200, {'ok': True, 'entity_id': eid, 'action': action}, origin)
             except HAError as e:
@@ -360,6 +455,8 @@ nimrod-ha-bridge.py --list               the things there are to control, ticked
 nimrod-ha-bridge.py --tick ENTITY [NAME...]   let this screen control it, under that name
 nimrod-ha-bridge.py --untick ENTITY
 nimrod-ha-bridge.py --allow-doors on|off "Allow doors and locks" (off)
+nimrod-ha-bridge.py --thermostat LOW HIGH [STEP]   the lowest and highest a thermostat may be set from this screen, and
+                                         the step; "-" for the thermostat's own (the starting value of all three)
 nimrod-ha-bridge.py --forget             forget the address, the token and the ticks"""
 
 
@@ -380,7 +477,7 @@ def cli(argv, out=print, read_token=None):
                 out('that address answered, but not as Home Assistant')
                 return 1
             write_config({'url': url, 'token': token, 'chosen': cfg.get('chosen') if cfg.get('url') == url else {},
-                          'allowDoors': bool(cfg.get('allowDoors'))})
+                          **kept_settings(cfg)})
             out(f'connected to {url} (token {token_hint(token)})')
             return 0
         if cmd == '--status':
@@ -400,6 +497,24 @@ def cli(argv, out=print, read_token=None):
             cfg['allowDoors'] = (args[:1] == ['on'])
             write_config(cfg)
             out(f'doors and locks: {"on" if cfg["allowDoors"] else "off"}')
+            return 0
+        if cmd == '--thermostat':
+            if len(args) not in (2, 3):
+                out('--thermostat LOW HIGH [STEP], each a number or "-" for the thermostat\'s own')
+                return 2
+            vals = []
+            for a in args + ['-'] * (3 - len(args)):
+                try:
+                    vals.append(None if a == '-' else climate_setting(float(a)))
+                except ValueError:
+                    out(f'not a number: {a}')
+                    return 2
+            if vals[2] is not None and vals[2] <= 0:
+                vals[2] = None
+            cfg.update(dict(zip(('climateMin', 'climateMax', 'climateStep'), vals)))
+            write_config(cfg)
+            out('thermostat: ' + '  '.join(f'{n} {v:g}' if v is not None else f'{n}: the thermostat\'s own'
+                                           for n, v in zip(('low', 'high', 'step'), vals)))
             return 0
         if not (cfg.get('url') and cfg.get('token')):
             out('not connected: --connect URL first')

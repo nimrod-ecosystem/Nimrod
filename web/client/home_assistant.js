@@ -22,13 +22,21 @@ export const ACTION_WORDS = Object.freeze({
   louder: 'Louder', quieter: 'Quieter', pause: 'Pause or play', next: 'Next song', previous: 'Previous song',
   lock: 'Lock', unlock: 'Unlock',
   open: 'Open', close: 'Close', stop: 'Stop',
+  warmer: 'Warmer', cooler: 'Cooler',
 });
 // Which buttons a thing shows, in this order (a light does not need "Turn on" and "Turn off" beside "On or off").
 export const BUTTONS = Object.freeze({
   light: ['toggle', 'brighter', 'dimmer'], fan: ['toggle'], switch: ['toggle'],
   // (row 2.143, 2026-11-02) Music Assistant's speakers are media players in Home Assistant: next and previous song too.
   media_player: ['on', 'off', 'previous', 'pause', 'next', 'louder', 'quieter'], scene: ['on'], lock: ['lock', 'unlock'], cover: ['open', 'close'],
+  // (2026-11-29, note HH) a thermostat: one step cooler or warmer, inside the range the bridge allows (no off, argued there).
+  climate: ['cooler', 'warmer'],
 });
+
+// What a thermostat is doing, in words (Home Assistant's hvac_action values, its climate page 2026-11-29).
+const DOING_WORDS = Object.freeze({ heating: 'Heating', preheating: 'Warming up', cooling: 'Cooling', drying: 'Drying',
+  fan: 'Fan only', defrosting: 'Defrosting', idle: 'Waiting', off: 'Off' });
+const deg = (n) => `${Number.isInteger(n) ? n : Number(n).toFixed(1)}°`;
 
 const defaultStorage = () => { try { return globalThis.localStorage || null; } catch { return null; } };
 
@@ -54,6 +62,14 @@ export function stateWords(thing = {}) {
   const s = String(thing.state ?? '');
   if (s === 'unavailable' || s === 'unknown' || !s) return 'Not answering';
   if (thing.domain === 'scene') return '';
+  // (note HH) "Heating, set to 20°, room 19.5°" - or "Off" when it is off, whatever it was set to.
+  if (thing.domain === 'climate') {
+    if (s === 'off') return 'Off';
+    const set = Number.isFinite(thing.target) ? `set to ${deg(thing.target)}`
+      : (Number.isFinite(thing.low) && Number.isFinite(thing.high) ? `set to ${deg(thing.low)} to ${deg(thing.high)}` : '');
+    const parts = [DOING_WORDS[thing.doing] || '', set, Number.isFinite(thing.now) ? `room ${deg(thing.now)}` : ''].filter(Boolean);
+    if (parts.length) { const t = parts.join(', '); return t.charAt(0).toUpperCase() + t.slice(1); }
+  }
   if (thing.domain === 'light' && s === 'on' && Number.isFinite(thing.brightness)) return `On, ${Math.round((thing.brightness / 255) * 100)}%`;
   // (row 2.143) A speaker playing says what: "Playing: Clair de Lune, Debussy".
   if (thing.domain === 'media_player' && (s === 'playing' || s === 'paused') && thing.title) {

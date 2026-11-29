@@ -89,6 +89,7 @@ Picked because a switch user asks for them first and they are the same few servi
 | A fan | `fan` | on, off, toggle |
 | A TV or speaker | `media_player` | on, off, volume up and down, pause and play |
 | A Home Assistant scene | `scene` | turn it on ("Evening", "Movie") |
+| A thermostat (added 2026-11-29) | `climate` | warmer, cooler: one step from its target now, inside the screen's range (`climate.set_temperature`); no off or on from a screen to begin with, argued in the bridge |
 
 Each ticked thing becomes **verbs** in actions.js's registry, such as `ha/<name>-toggle` or `ha/<name>-dimmer`. Calling
 one sends `POST /api/services/<domain>/<service>` with `{ "entity_id": ... }` through the bridge [to verify].
@@ -170,5 +171,7 @@ Home controls panel; the "Allow doors and locks" setting is in the bridge).
 - the address and the token (no default);
 - which things may be controlled (none until ticked);
 - "Allow doors and locks" (off);
+- a thermostat's lowest and highest setting from this screen, and its step (the thermostat's own; a step of 1 degree
+  when it gives none);
 - "Another device may control these" (off, a grant);
 - the polling interval when the WebSocket is unavailable (a few seconds, argued when built).

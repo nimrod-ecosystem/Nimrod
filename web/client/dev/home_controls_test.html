@@ -86,6 +86,14 @@ try {
       && stateWords({ domain: 'media_player', state: 'paused', title: 'Clair de Lune' }) === 'Paused: Clair de Lune'
       && stateWords({ domain: 'media_player', state: 'playing' }) === 'Playing');
   check('a lock the bridge offers no actions for (doors off): no buttons', buttonsFor({ domain: 'lock', actions: [] }).length === 0);
+  // (2026-11-29, note HH) a thermostat
+  check('*** a thermostat: "Cooler", "Warmer" ***', J(buttonsFor({ domain: 'climate', actions: ['cooler', 'warmer'] }).map((b) => b.label)) === J(['Cooler', 'Warmer']));
+  check('*** a thermostat in words: "Heating, set to 20.5°, room 19.5°" ***',
+    stateWords({ domain: 'climate', state: 'heat', doing: 'heating', target: 20.5, now: 19.5 }) === 'Heating, set to 20.5°, room 19.5°');
+  check('a heat-and-cool thermostat: "Waiting, set to 19° to 24°, room 22°"; off is "Off"',
+    stateWords({ domain: 'climate', state: 'heat_cool', doing: 'idle', low: 19, high: 24, now: 22 }) === 'Waiting, set to 19° to 24°, room 22°'
+      && stateWords({ domain: 'climate', state: 'off', target: 20, now: 18 }) === 'Off');
+  check('a thermostat that says no numbers falls back to its mode', stateWords({ domain: 'climate', state: 'heat' }) === 'Heat');
   check('states in words: "On, 50%", "Off", "Not answering"; a scene has none', stateWords(lamp) === 'On, 50%' && stateWords({ domain: 'fan', state: 'off' }) === 'Off'
     && stateWords({ domain: 'light', state: 'unavailable' }) === 'Not answering' && stateWords({ domain: 'scene', state: 'scening' }) === '');
   check('the person\'s own name first, then Home Assistant\'s', thingName(lamp) === 'the lamp by the bed' && thingName({ name: 'Fan' }) === 'Fan');

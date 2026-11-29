@@ -144,6 +144,49 @@ try:
     code, s, _ = ask('GET', '/ha/status')
     check('the setting is on only for a real true (anything else turns it off)', s['allowDoors'] is False)
 
+    # ---- (2026-11-29, note HH) thermostats: warmer and cooler, one step, inside the range
+    hall = pretend.devices['climate.hall']['attributes']
+    ask('POST', '/ha/choose', {'entity_id': 'climate.hall', 'label': 'the heating'})
+    ask('POST', '/ha/choose', {'entity_id': 'climate.upstairs'})
+    code, s, _ = ask('GET', '/ha/states')
+    th = {e['entity_id']: e for e in s['states']}
+    check('*** a thermostat reaches the page: room now, set to, its range, what it is doing, warmer and cooler ***',
+          th['climate.hall'].get('now') == 19.5 and th['climate.hall'].get('target') == 20.0 and th['climate.hall'].get('min') == 7
+          and th['climate.hall'].get('max') == 35 and th['climate.hall'].get('doing') == 'heating'
+          and th['climate.hall'].get('actions') == ['cooler', 'warmer'] and 'hvac_modes' not in json.dumps(th['climate.hall']), th.get('climate.hall'))
+    code, s, _ = ask('POST', '/ha/call', {'entity_id': 'climate.hall', 'action': 'warmer'})
+    check('*** "warmer": climate.set_temperature, one of its own steps (0.5) up ***', code == 200
+          and pretend.calls[-1] == ('climate', 'set_temperature', {'entity_id': 'climate.hall', 'temperature': 20.5}) and hall['temperature'] == 20.5, (code, s, pretend.calls[-1:]))
+    ask('POST', '/ha/call', {'entity_id': 'climate.hall', 'action': 'cooler'})
+    ask('POST', '/ha/call', {'entity_id': 'climate.hall', 'action': 'cooler'})
+    check('"cooler" twice: 19.5', hall['temperature'] == 19.5, hall)
+    code, s, _ = ask('POST', '/ha/settings', {'climateMax': 20, 'climateMin': 18, 'climateStep': 1})
+    check('the range and step are settings, kept', code == 200 and s['climateMax'] == 20 and s['climateMin'] == 18 and s['climateStep'] == 1, s)
+    ask('POST', '/ha/call', {'entity_id': 'climate.hall', 'action': 'warmer'})
+    check('*** a step that would pass the screen\'s top stops AT the top (19.5 -> 20, not 20.5) ***', hall['temperature'] == 20, hall)
+    n = len(pretend.calls)
+    code, s, _ = ask('POST', '/ha/call', {'entity_id': 'climate.hall', 'action': 'warmer'})
+    check('*** at the top: Home Assistant is not asked, and the page is told in words ***', code == 200 and len(pretend.calls) == n
+          and s.get('unchanged') == 'as warm as this screen may set' and hall['temperature'] == 20, (code, s))
+    for _ in range(4):
+        ask('POST', '/ha/call', {'entity_id': 'climate.hall', 'action': 'cooler'})
+    check('...and the bottom holds the same way (18)', hall['temperature'] == 18, hall)
+    ask('POST', '/ha/settings', {'climateMax': None, 'climateMin': 'cold', 'climateStep': -3})
+    code, s, _ = ask('POST', '/ha/settings', {})
+    check('null, a word or a step below zero: back to the thermostat\'s own', s['climateMax'] is None and s['climateMin'] is None and s['climateStep'] is None, s)
+    up = pretend.devices['climate.upstairs']['attributes']
+    ask('POST', '/ha/call', {'entity_id': 'climate.upstairs', 'action': 'warmer'})
+    check('*** heat and cool: both ends move together, 1 degree when the thermostat gives no step (19-24 -> 20-25) ***',
+          pretend.calls[-1] == ('climate', 'set_temperature', {'entity_id': 'climate.upstairs', 'target_temp_low': 20, 'target_temp_high': 25})
+          and (up['target_temp_low'], up['target_temp_high']) == (20, 25), pretend.calls[-1:])
+    up['target_temp_high'] = 29.5
+    ask('POST', '/ha/call', {'entity_id': 'climate.upstairs', 'action': 'warmer'})
+    check('...near its top (30) the pair moves only as far as the top allows, keeping the gap', (up['target_temp_low'], up['target_temp_high']) == (20.5, 30), up)
+    code, s, _ = ask('POST', '/ha/call', {'entity_id': 'climate.hall', 'action': 'off'})
+    check('a thermostat has no "off" from a screen (a default, argued in the bridge)', code == 400, (code, s))
+    check('pure: a thermostat with no target says so', B.climate_target({'min_temp': 7}, 1, {}) == (None, 'this thermostat has no temperature to set'))
+    check('pure: a target already above the screen\'s top can still go cooler', B.climate_target({'temperature': 25}, -1, {'climateMax': 20})[0] == {'temperature': 24})
+
     # ---- set up from a terminal (over ssh): the same file, the same rules
     said = []
     out = said.append
@@ -165,6 +208,16 @@ try:
     said.clear()
     B.cli(['--status'], out)
     check('cli: --status never prints the token', 'pretend-token-123456' not in ' '.join(said) and 'pret…3456' in said[0], said)
+    B.write_config({**B.read_config(), 'climateMax': 22})
+    os.environ['NIMROD_HA_TOKEN'] = 'pretend-token-123456'
+    B.cli(['--connect', hub_url], out)
+    del os.environ['NIMROD_HA_TOKEN']
+    check('*** connecting again keeps the thermostat\'s range (and the doors setting) ***', B.read_config().get('climateMax') == 22, B.read_config())
+    check('cli: --thermostat 16 24 1 sets the range and step', B.cli(['--thermostat', '16', '24', '1'], out) == 0
+          and (B.read_config()['climateMin'], B.read_config()['climateMax'], B.read_config()['climateStep']) == (16, 24, 1), said[-1])
+    check('cli: --thermostat - - : the thermostat\'s own again', B.cli(['--thermostat', '-', '-'], out) == 0
+          and B.read_config()['climateMin'] is None and B.read_config()['climateStep'] is None and 'own' in said[-1], said[-1])
+    check('cli: --thermostat warm cold is refused', B.cli(['--thermostat', 'warm', 'cold'], out) == 2)
     check('cli: an unknown command prints the help', B.cli(['--what'], out) == 2 and '--connect URL' in said[-1])
 
     # ---- the hub going away, and forgetting

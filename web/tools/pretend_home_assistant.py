@@ -9,7 +9,7 @@ own shapes (checked against its documentation, 2026-10-25):
     GET  /api/states/<entity_id>            one, or 404
     POST /api/services/<domain>/<service>   {"entity_id": ...} -> the changed states; an unknown service is 400
 Every request needs `Authorization: Bearer <token>` (401 otherwise). The things in it: two lights, a fan, a TV, a scene,
-and a front door lock (for "Allow doors and locks"). It keeps every call it was asked, for a test to read (`calls`).
+a front door lock (for "Allow doors and locks"), and two thermostats (one target; a low and a high). It keeps every call it was asked, for a test to read (`calls`).
 
 Run by hand:  py -3.13 web/tools/pretend_home_assistant.py --port 8123 --token pretend-token
 """
@@ -29,6 +29,14 @@ DEVICES = {
     'scene.evening': {'state': 'scening', 'attributes': {'friendly_name': 'Evening'}},
     'lock.front_door': {'state': 'locked', 'attributes': {'friendly_name': 'Front door'}},
     'sensor.temperature': {'state': '21', 'attributes': {'friendly_name': 'Temperature', 'unit_of_measurement': '°C'}},
+    # (2026-11-29) A thermostat, in the attribute names of Home Assistant's climate page: one target in heat mode.
+    'climate.hall': {'state': 'heat', 'attributes': {'friendly_name': 'Hall thermostat', 'hvac_modes': ['off', 'heat', 'cool', 'heat_cool'],
+                                                     'current_temperature': 19.5, 'temperature': 20.0, 'min_temp': 7, 'max_temp': 35,
+                                                     'target_temp_step': 0.5, 'hvac_action': 'heating'}},
+    # and one in heat-and-cool mode, a low and a high target, giving no step of its own.
+    'climate.upstairs': {'state': 'heat_cool', 'attributes': {'friendly_name': 'Upstairs', 'hvac_modes': ['off', 'heat_cool'],
+                                                              'current_temperature': 22, 'target_temp_low': 19, 'target_temp_high': 24,
+                                                              'min_temp': 10, 'max_temp': 30, 'hvac_action': 'idle'}},
 }
 
 
@@ -73,6 +81,12 @@ class Pretend:
             d['state'] = 'paused' if d['state'] == 'playing' else 'playing'
         elif service in ('lock', 'unlock'):
             d['state'] = 'locked' if service == 'lock' else 'unlocked'
+        elif service == 'set_temperature' and domain == 'climate':
+            keys = [k for k in ('temperature', 'target_temp_low', 'target_temp_high') if k in data]
+            if not keys or (('target_temp_low' in data) != ('target_temp_high' in data)):
+                return False
+            for k in keys:
+                a[k] = data[k]
         else:
             return False
         return [self.state(eid)]
