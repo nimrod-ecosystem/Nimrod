@@ -278,6 +278,21 @@ registerModule({ type: 'test_noisy', title: 'Noisy', sound: true, importance: 'n
     check('B\'s placed bar carries the bar again: the plain bar is off',
       await settled(() => k.plainBar() === 'off', 4000), k.plainBar());
     check('the one menu moved into B\'s dock', !!viewB()?.querySelector('.v-dock-left [data-settings]'));
+    // (row 2.301, 2026-11-28) THE UNSTUCK KEY: a panel that swallows Escape keeps a short press, but Escape HELD brings the
+    // plain bar all the same, heard before any panel (capture), after the switch hold's own time.
+    {
+      const panelEl = dashHosts()[0]?.querySelector('.v-cell, .view') || kioskEl;
+      const swallow = (e) => { if (e.key === 'Escape') e.stopPropagation(); };
+      panelEl.addEventListener('keydown', swallow);
+      const key = (type) => panelEl.dispatchEvent(new KeyboardEvent(type, { key: 'Escape', bubbles: true, cancelable: true }));
+      key('keydown'); await sleep(150); key('keyup');
+      check('a short Escape a panel swallows does not bring the plain bar', (await sleep(1700), k.plainBar() === 'off'), k.plainBar());
+      key('keydown');
+      check('*** Escape HELD brings the plain bar, whatever the panel did with the key ***',
+        await settled(() => k.plainBar() === 'summoned', 3000), k.plainBar());
+      key('keyup');
+      panelEl.removeEventListener('keydown', swallow);
+    }
     check('the back stack remembers A', JSON.stringify(k.screenStack()) === JSON.stringify([A.id]));
 
     // The menu's Colours row writes the SHOWING dashboard's doc.

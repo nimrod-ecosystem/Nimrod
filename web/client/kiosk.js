@@ -9562,6 +9562,33 @@ export async function mountKiosk(root, {
   };
   window.addEventListener('keydown', onKey);
 
+  // *** THE UNSTUCK KEY (row 2.301; Mike, 2026-08-26: the unstuck button "must be reserved at the bus level so no module
+  // can capture it. It's a hardware reset, not a feature a module opts into."). *** A switch held for `plainBarHoldMs`
+  // already brings the plain bar, and no module can stop it: the hold is read from the raw input (input_longpress.js),
+  // before anything is routed to a panel. ESCAPE COULD BE STOPPED: the plain bar hears it in `onKey` above, on the way
+  // back up, so a panel that stops the key on its own element kept it. So ESCAPE HELD for the same time as a switch
+  // brings the plain bar from the CAPTURE phase, before any panel hears the key. It prevents nothing and stops nothing,
+  // so a short Escape reaches every module and the bar exactly as before; only holding it is reserved. Not while a
+  // host page's own field has the key (an embed: only a key inside its box, or with nothing focused, as `onEscDemote`).
+  let escHoldT = null;
+  const endEscHold = () => { if (escHoldT != null) { clearTimeout(escHoldT); escHoldT = null; } };
+  const onEscHoldDown = (e) => {
+    if (e.key !== 'Escape' || e.repeat || !useDashboard || torn) return;
+    const t = e.target;
+    const nothingFocused = typeof document !== 'undefined' && (t === document || t === document.body || t === document.documentElement || t === window);
+    if (embedded && !nothingFocused && !(t instanceof Node && root.contains(t))) return;
+    endEscHold();
+    escHoldT = setTimeout(() => {
+      escHoldT = null;
+      try { if (menu.isOpen()) menu.close(); } catch { /* the bar comes up all the same */ }
+      summonPlainBar();
+    }, clampHoldMs((settings.get() || {}).plainBarHoldMs));
+  };
+  const onEscHoldUp = (e) => { if (e.key === 'Escape') endEscHold(); };
+  window.addEventListener('keydown', onEscHoldDown, true);
+  window.addEventListener('keyup', onEscHoldUp, true);
+  window.addEventListener('blur', endEscHold);
+
   // ---- WHERE A COLD BOOT LANDS -------------------------------------------
   // `stageDefs.length` clamps a remembered position: a screen can lose modules between
   // boots, and restoring slot 4 of a two-module screen is a blank stage.
@@ -10748,6 +10775,11 @@ export async function mountKiosk(root, {
       window.removeEventListener('keydown', onKey);
       // 2026-10-02: Escape-to-smaller, full screen left, and the device level's listener.
       window.removeEventListener('keydown', onEscDemote, true);
+    // (row 2.301) the unstuck key
+    endEscHold();
+    window.removeEventListener('keydown', onEscHoldDown, true);
+    window.removeEventListener('keyup', onEscHoldUp, true);
+    window.removeEventListener('blur', endEscHold);
       try { cornerWatch.stop(); } catch { /* already gone */ }   // corner on hover (2026-10-09)
     try { dodgeWatch?.disconnect(); dodgeCorner?.disconnect(); } catch { /* already gone */ }   // the clock's corner (2026-10-14)
     try { offPanelTitle?.(); } catch { /* already gone */ }   // a Lineup's live name (row 2.87)
