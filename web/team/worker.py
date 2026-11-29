@@ -3,6 +3,7 @@
 It does only the kinds it has a handler for (HANDLERS) AND the coordinator allows it (its caps). Version 1's kinds:
     kiwix-dates          find a date for a research item in Kiwix (kiwix_dates.propose)
     check:kiwix-dates    check another device's date against the same article (kiwix_dates.check)
+    tone-clips           one board phrase recorded in one tone, with --tone-clips DIR (team/tone_clips.py)
 
 Run, from web/:
     py -3.13 -m team.worker --coordinator http://127.0.0.1:8799 --key-file ~/.nimrod_team/team_key.txt --device desk \\
@@ -19,6 +20,7 @@ import argparse
 import json
 import shutil
 import socket
+import threading
 import time
 import urllib.error
 import urllib.request
@@ -63,7 +65,7 @@ def handlers(kiwix: kiwix_dates.Kiwix):
     }
 
 
-def work_once(c: Client, hs: dict, wait_s: float = 25) -> str | None:
+def work_once(c: Client, hs: dict, wait_s: float = 25, heartbeat_s: float = HEARTBEAT_S) -> str | None:
     """Wait for one ping (or take an open job), do it, hand it in. Returns the job id done, or None."""
     c.call('POST', '/report', {'facts': facts_here()})
     pinged = c.call('GET', f'/wait?timeout={wait_s}', timeout=wait_s + 15).get('job')
@@ -74,10 +76,23 @@ def work_once(c: Client, hs: dict, wait_s: float = 25) -> str | None:
     if not h:
         # Allowed a kind it cannot do: hand nothing in; the lease runs out and another device gets it.
         return None
-    started = time.monotonic()
-    out = h(job.get('payload') or {})
-    if time.monotonic() - started > HEARTBEAT_S:
-        c.call('POST', '/heartbeat', {'job': job['id']})
+    # (2026-11-28) THE LEASE IS RENEWED WHILE THE JOB RUNS, every HEARTBEAT_S, not only after it: a tone clip's first job
+    # loads a model for nearly three minutes, and a job longer than the lease would lose it to another device midway.
+    done = threading.Event()
+
+    def beat():
+        while not done.wait(heartbeat_s):
+            try:
+                c.call('POST', '/heartbeat', {'job': job['id']})
+            except (urllib.error.URLError, OSError):
+                pass   # the coordinator is away for a moment; the next beat tries again
+    t = threading.Thread(target=beat, daemon=True)
+    t.start()
+    try:
+        out = h(job.get('payload') or {})
+    finally:
+        done.set()
+        t.join(2)
     sources = out.get('sources', []) if isinstance(out, dict) else []
     c.call('POST', '/finish', {'job': job['id'], 'result': out, 'sources': sources})
     return job['id']
@@ -91,11 +106,16 @@ def main(argv=None):
     ap.add_argument('--kind', default='computer')
     ap.add_argument('--kiwix', default='http://127.0.0.1:8095')
     ap.add_argument('--book', default='wikipedia_en-simple_all_maxi_2026-09')
+    ap.add_argument('--tone-clips', default=None, help='do tone-clips jobs, writing the clips into this folder (needs Chatterbox)')
+    ap.add_argument('--reference', default='', help='with --tone-clips: the voice to speak in (none: the model’s own)')
     a = ap.parse_args(argv)
     key = Path(a.key_file).expanduser().read_text(encoding='utf-8').strip()
     c = Client(a.coordinator, key, a.device)
     c.call('POST', '/device', {'name': a.device, 'kind': a.kind})
     hs = handlers(kiwix_dates.Kiwix(a.kiwix, a.book))
+    if a.tone_clips:
+        from team.tone_clips import ToneClips, KIND
+        hs[KIND] = ToneClips(a.tone_clips, a.reference)
     print(f'worker {a.device}: waiting for jobs ({", ".join(hs)})')
     while True:
         try:

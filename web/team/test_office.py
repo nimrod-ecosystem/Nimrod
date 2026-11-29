@@ -63,6 +63,7 @@ class HttpTest(unittest.TestCase):
 
     def tearDown(self):
         self.srv.shutdown()
+        self.srv.server_close()
         self.srv.stop_sweeper.set()
         self.s.close()
 

@@ -71,6 +71,37 @@ def plan(m, tones, phrases, out, reference=''):
     return m, todo
 
 
+def manifest_path(out):
+    return os.path.join(out, 'clips.json')
+
+
+def load(out, tones, phrases, reference=''):
+    """The folder's manifest, planned for these tones and phrases: (manifest, [(tone, phrase)] still to make)."""
+    os.makedirs(out, exist_ok=True)
+    m = L.load_manifest(manifest_path(out)) or {'format': L.FORMAT, 'made': None, 'lines': {}}
+    return plan(m, tones, phrases, out, reference)
+
+
+def make_one(engine, out, m, tone, text, tmpdir):
+    """Say `text` in `tone`, keep it as Opus in `out`, and write it into the manifest (saved at once). -> {file, ms}.
+    (2026-11-28) One clip at a time, so the device team can hand out one job per clip (team/tone_clips.py)."""
+    import wave
+    wav_bytes = engine.synthesize(text, tone=tone)
+    wav = os.path.join(tmpdir, 'line.wav')
+    with open(wav, 'wb') as f:
+        f.write(wav_bytes)
+    with wave.open(wav, 'rb') as r:
+        ms = round(r.getnframes() * 1000 / r.getframerate())
+    fname = L.clip_name(f'{MODEL}-{tone}', m['voices'][slot_of(tone)]['speaker'], text)
+    subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-ac', '1', '-c:a', 'libopus', '-b:a', L.BITRATE,
+                    os.path.join(out, fname)], check=True)
+    os.remove(wav)
+    m['lines'][slot_of(tone)][text] = {'file': fname, 'ms': ms}
+    m['made'] = datetime.datetime.now().isoformat(timespec='seconds')
+    L.save_manifest(manifest_path(out), m)
+    return {'file': fname, 'ms': ms}
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--out', required=True)
@@ -85,16 +116,13 @@ def main(argv=None):
             phrases += [x.strip() for x in f if x.strip()]
     phrases = list(dict.fromkeys(phrases))
     tones = tuple(a.tone or TONES)
-    os.makedirs(a.out, exist_ok=True)
-    mpath = os.path.join(a.out, 'clips.json')
-    m = L.load_manifest(mpath) or {'format': L.FORMAT, 'made': None, 'lines': {}}
-    m, todo = plan(m, tones, phrases, a.out, a.reference)
+    m, todo = load(a.out, tones, phrases, a.reference)
     print(f'{len(phrases)} phrases in {len(tones)} tones: {len(todo)} to make', flush=True)
     if a.dry_run:
         return 0
     if not todo:
         m['made'] = datetime.datetime.now().isoformat(timespec='seconds')
-        L.save_manifest(mpath, m)
+        L.save_manifest(manifest_path(a.out), m)
         return 0
     if not shutil.which('ffmpeg'):
         raise SystemExit('ffmpeg is not on PATH')
@@ -106,20 +134,7 @@ def main(argv=None):
     started = time.time()
     try:
         for i, (tone, text) in enumerate(todo, 1):
-            wav_bytes = engine.synthesize(text, tone=tone)
-            wav = os.path.join(tmpdir, 'line.wav')
-            with open(wav, 'wb') as f:
-                f.write(wav_bytes)
-            import wave
-            with wave.open(wav, 'rb') as r:
-                ms = round(r.getnframes() * 1000 / r.getframerate())
-            fname = L.clip_name(f'{MODEL}-{tone}', m['voices'][slot_of(tone)]['speaker'], text)
-            subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', wav, '-ac', '1', '-c:a', 'libopus', '-b:a', L.BITRATE,
-                            os.path.join(a.out, fname)], check=True)
-            os.remove(wav)
-            m['lines'][slot_of(tone)][text] = {'file': fname, 'ms': ms}
-            m['made'] = datetime.datetime.now().isoformat(timespec='seconds')
-            L.save_manifest(mpath, m)
+            make_one(engine, a.out, m, tone, text, tmpdir)
             print(f'{i}/{len(todo)} {tone}: {text[:40]} ({(time.time() - started) / i:.1f} s each)', flush=True)
     finally:
         shutil.rmtree(tmpdir, ignore_errors=True)
