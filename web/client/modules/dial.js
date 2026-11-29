@@ -9,8 +9,9 @@
 // It makes no sound and moves nothing by itself. The clock screen redraws once a minute, only while it is showing.
 
 import { registerModule } from '../module.js';
-import { DIAL_MENU, menuScreen, musicScreen, clockScreen, noteScreen } from '../dial_screens.js';
-import { dialMenu, dialStep, DIAL_START, DIAL_WAITING } from '../dial_menu.js';
+import { DIAL_MENU, menuScreen, clockScreen, noteScreen } from '../dial_screens.js';
+import { dialMenu, dialStep, boardRing, DIAL_START, DIAL_WAITING, DIAL_QUIET, DIAL_BOARD, MUSIC_RING } from '../dial_menu.js';
+import { BUILTIN_BOARDS } from '../aac_vocab.js';
 import { teamFrom, createTeamFeed } from '../team_office.js';
 
 export const DIAL_TYPE = 'dial';
@@ -19,28 +20,38 @@ export const DIAL_SETTINGS = [
     placeholder: 'Thermostat, Lights', note: `Names from the menu, separated by commas: ${DIAL_MENU.map((m) => m.label).join(', ')}.` },
   { key: 'clock', label: 'The clock shows', kind: 'choice', default: 'auto', level: 'standard',
     options: [{ value: 'auto', label: 'As this computer does' }, { value: '12', label: '12-hour (3:05 PM)' }, { value: '24', label: '24-hour (15:05)' }] },
-  // (note HB 3) Off until chosen, as chat's extra entries were proposed: Mike's menu stays his own unless somebody adds to it.
-  { key: 'volume', label: 'Add Volume to the menu', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No',
-    note: 'Turn right for louder, left for quieter: the whole screen’s volume.' },
-  { key: 'speaker', label: 'Name on the music screen', kind: 'text', default: '', level: 'advanced', maxLength: 40,
-    placeholder: 'Living room', note: 'Only a label. Where music plays is the Music panel’s "Play on".' },
+  // (note HF 1) Her own board shortcuts: an option, off by default (empty), as Mike asked.
+  { key: 'boardCards', label: 'Board cards on the Dial', kind: 'text', default: '', level: 'standard', maxLength: 200,
+    placeholder: 'help, stop, yes, thanks',
+    note: 'Words from the board, separated by commas. They make a Board entry; a press says the card, as touching it does. Empty: no Board entry.' },
 ];
 
 /** The settings in force. PURE. */
 export function dialConfig(s = {}) {
-  const c = { hide: '', clock: 'auto', speaker: '', volume: false, ...(s && typeof s === 'object' ? s : {}) };
-  c.volume = c.volume === true;
+  const c = { hide: '', clock: 'auto', boardCards: '', ...(s && typeof s === 'object' ? s : {}) };
   c.hide = typeof c.hide === 'string' ? c.hide : '';
   if (!['auto', '12', '24'].includes(String(c.clock))) c.clock = 'auto';
   c.clock = String(c.clock);
-  c.speaker = typeof c.speaker === 'string' ? c.speaker.trim().slice(0, 40) : '';
+  c.boardCards = typeof c.boardCards === 'string' ? c.boardCards : '';
   return c;
 }
 
-/** "Thermostat, lights" as menu ids. PURE. */
+/** "Thermostat, lights" as menu ids (Quiet and Board too). PURE. */
 export function hiddenIds(text) {
   const names = String(text || '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
-  return DIAL_MENU.filter((m) => names.includes(m.label.toLowerCase()) || names.includes(m.id)).map((m) => m.id);
+  return [...DIAL_MENU, DIAL_QUIET, DIAL_BOARD].filter((m) => names.includes(m.label.toLowerCase()) || names.includes(m.id)).map((m) => m.id);
+}
+
+/** The board cards named in the settings, found on the built-in boards by their id or word: [{ id, label }]. A name no
+ *  board has is left out, rather than a card that says nothing when pressed. PURE. */
+export function boardCardsFrom(text) {
+  const all = Object.values(BUILTIN_BOARDS).flatMap((b) => b.cells || []).filter(Boolean);
+  const out = [];
+  for (const name of String(text || '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean)) {
+    const c = all.find((x) => String(x.id).toLowerCase() === name) || all.find((x) => String(x.word).toLowerCase() === name);
+    if (c && !out.some((o) => o.id === c.id)) out.push({ id: c.id, label: c.word });
+  }
+  return out;
 }
 
 /** The time and the day in words, for the clock screen. PURE given the date. */
@@ -63,12 +74,22 @@ export function teamLines(team) {
 }
 
 /** The screen for a state, as SVG. PURE given the date. `team`: { state: 'none'|'quiet'|'ok', view }. */
-export function screenFor(state, cfg, menu, now = new Date(), team = null) {
+export function screenFor(state, cfg, menu, now = new Date(), team = null, cards = []) {
   if (state.at === 'menu') return menuScreen(state.index, { menu });
   if (state.at === 'clock') return clockScreen(clockWords(now, cfg.clock));
-  if (state.at === 'music') return musicScreen({ playing: state.playing, speaker: cfg.speaker || 'This screen', playlist: 'Music', volume: null });
+  if (state.at === 'music' && state.inner === 'volume') {
+    return noteScreen({ title: 'Volume', icon: 'volume', lines: ['Turn right: louder', 'Turn left: quieter'] });
+  }
+  if (state.at === 'music') {
+    const ring = MUSIC_RING.map((m) => (m.id === 'playpause' ? { ...m, label: state.playing ? 'Pause' : 'Play' } : m));
+    return menuScreen(state.sub, { menu: ring, name: 'Music' });
+  }
+  if (state.at === 'quiet') {
+    return noteScreen({ title: 'Quiet', icon: 'quiet', lines: [state.quiet ? 'Quiet is on' : 'Quiet is off', `Press to turn it ${state.quiet ? 'off' : 'on'}`],
+      footer: 'Turn to go back' });
+  }
+  if (state.at === 'board') return menuScreen(state.sub, { menu: boardRing(cards), name: 'Board' });
   if (state.at === 'ai') return noteScreen({ title: 'AI', icon: 'ai', lines: teamLines(team) });
-  if (state.at === 'volume') return noteScreen({ title: 'Volume', icon: 'volume', lines: ['Turn right: louder', 'Turn left: quieter'] });
   const m = DIAL_MENU.find((x) => x.id === state.at);
   return noteScreen({ title: m?.label || '', icon: state.at, lines: DIAL_WAITING[state.at] || [] });
 }
@@ -90,7 +111,8 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
     } else if (s.at !== 'ai' && feed) { feed.stop(); feed = null; }
   }
   const cfg = () => dialConfig(state?.get?.() || {});
-  const menu = () => dialMenu(hiddenIds(cfg().hide), cfg().volume ? ['volume'] : []);
+  const cards = () => boardCardsFrom(cfg().boardCards);
+  const menu = () => dialMenu(hiddenIds(cfg().hide), { boardCards: cards() });
   let shown = menu();
   /** The settings changed: the ring stays on the entry it was on when that entry is still there. */
   function refresh() {
@@ -110,7 +132,7 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
   function render() {
     if (torn || !mount) return;
     mount.innerHTML = `<div class="dl" data-dl data-dl-at="${s.at}">
-      <div class="dl-face" data-dl-face aria-live="polite">${screenFor(s, cfg(), shown, now(), team)}</div>
+      <div class="dl-face" data-dl-face aria-live="polite">${screenFor(s, cfg(), shown, now(), team, cards())}</div>
       <div class="dl-buttons">
         <button type="button" data-dl-word="prev">Turn left</button>
         <button type="button" data-dl-word="select">Press</button>
@@ -121,7 +143,7 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
   }
   function word(w) {
     if (torn) return [];
-    const r = dialStep(s, w, { menu: shown });
+    const r = dialStep(s, w, { menu: shown, cards: cards() });
     s = r.state;
     for (const a of r.actions) { try { publish(a.topic, a.payload); } catch (err) { console.error('dial: publish', err); } }
     follow();
@@ -133,6 +155,8 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
   render();
   return {
     word, refresh,
+    /** (HF 1) The shell said whether Hush is on (`shell/state` { hushed }): Quiet shows the truth, not only its last press. */
+    hushed(on) { if (typeof on !== 'boolean' || s.quiet === on) return; s = { ...s, quiet: on }; if (s.at === 'quiet') render(); },
     get state() { return { ...s }; },
     destroy() { torn = true; if (timer != null) clearTimer(timer); timer = null; try { feed?.stop(); } catch { /* gone */ } feed = null; mount?.removeEventListener?.('click', onClick); },
   };
@@ -140,7 +164,7 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
 
 registerModule(
   { type: DIAL_TYPE, title: 'The Dial', core: 'new', dependsOn: 'none', importance: 'optional',
-    description: 'A round menu you turn and press: the clock, music, and more to come. A knob, a switch or the buttons under it work it.',
+    description: 'A round menu you turn and press: the clock, music and its volume, quiet, and more to come. A knob, a switch or the buttons under it work it.',
     settings: DIAL_SETTINGS },
   (ctx) => {
     const { mount, bus, state } = ctx;
@@ -149,6 +173,7 @@ registerModule(
       init() {
         panel = mountDial(mount, { state, publish: (topic, payload) => bus.publish(topic, payload), teamAddress: teamFrom() });
         for (const w of ['next', 'prev', 'select', 'back']) bus.subscribe(`${DIAL_TYPE}/${w}`, () => panel?.word(w));
+        bus.subscribe('shell/state', (p) => { if (p && typeof p.hushed === 'boolean') panel?.hushed(p.hushed); });
         state.subscribe?.(() => panel?.refresh());
       },
       onResize() {},

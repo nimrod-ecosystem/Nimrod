@@ -36,12 +36,28 @@ import { verbTopic } from './actions.js';
 export const DIAL_WORDS = Object.freeze(['next', 'prev', 'select', 'back']);
 
 /**
- * (note HB 3, 2026-11-28) CHAT'S EXTRA ENTRIES, EACH OFF UNTIL CHOSEN, after Mike's own. Only those with something on the
- * site to drive are here: Volume turns the whole screen's volume (master_volume.js answers `verb/volume-up` and
- * `verb/volume-down` whatever has focus). Quiet mode, timers and intercom wait until there is something for them to move;
- * "who is home" is a privacy question first (answers to GX-HD, HB 1).
+ * (notes HB 3 and HF 1, 2026-11-28) MIKE'S REVISIONS TO CHAT'S EXTRAS:
+ *   * QUIET MODE IN: an entry after his eight. A press turns the screen's Hush on or off (`shell/hush`, the bar's own Hush,
+ *     the same one), and it shows which it is now (the shell says on `shell/state`). Turning leaves it.
+ *   * "WHO'S HOME" OUT.
+ *   * VOLUME UNDER MUSIC (no longer an entry of its own): Music is a small ring of its own (play or pause, next song,
+ *     previous song, volume, back), and in Volume turning moves the whole screen's volume (master_volume.js).
+ *   * THE TEAM'S STATUS UNDER AI: built (team_office.js).
+ *   * HER OWN BOARD SHORTCUTS, AN OPTION, OFF BY DEFAULT: cards named in the panel's settings make a "Board" entry, a ring of
+ *     those cards; a press says the card exactly as touching it on the board does (`board/pick` by its id).
+ *   * NOT YET: timers (under Clock; nothing on the site to set one), and calling or intercom to a room (the Dial has no
+ *     microphone, so it must start the intercom on the room's speaker device: that device's part is not built).
+ * EVERY RING ENDS IN "BACK": the Dial's knob may only press, so a press must always have a way out.
  */
-export const DIAL_EXTRAS = Object.freeze([{ id: 'volume', label: 'Volume' }]);
+export const DIAL_QUIET = Object.freeze({ id: 'quiet', label: 'Quiet' });
+export const DIAL_BOARD = Object.freeze({ id: 'board', label: 'Board' });
+export const MUSIC_RING = Object.freeze([
+  { id: 'playpause', label: 'Play or pause', icon: 'play' }, { id: 'next-song', label: 'Next song', icon: 'nextsong' },
+  { id: 'prev-song', label: 'Previous song', icon: 'prevsong' }, { id: 'volume', label: 'Volume', icon: 'volume' },
+  { id: 'up', label: 'Back', icon: 'back' },
+]);
+export const HUSH_TOPIC = 'shell/hush';        // shell_verbs.js SHELL_HUSH, written out so this file stays pure
+export const BOARD_PICK = 'board/pick';        // actions.js BOARD_PICK_TOPIC
 
 /** What waits behind each entry that is not built: its title and the lines it shows. */
 export const DIAL_WAITING = Object.freeze({
@@ -53,14 +69,18 @@ export const DIAL_WAITING = Object.freeze({
   suggest: ['Not built yet:', 'ideas for right now'],
 });
 
-export const DIAL_START = Object.freeze({ at: 'menu', index: 0, playing: false });
+export const DIAL_START = Object.freeze({ at: 'menu', index: 0, sub: 0, inner: null, playing: false, quiet: false });
 
-/** The menu a screen shows: Mike's, without the entries `hide` names, then the extras chosen. Never empty: hiding everything
- *  shows the clock. PURE. */
-export function dialMenu(hide = [], extras = []) {
+/** The ring for her board shortcuts: each card named, then Back. `cards`: [{ id, label }]. PURE. */
+export function boardRing(cards = []) {
+  return [...cards.map((c) => ({ id: `card:${c.id}`, card: c.id, label: c.label, icon: 'suggest' })), { id: 'up', label: 'Back', icon: 'back' }];
+}
+
+/** The menu a screen shows: Mike's eight without the entries `hide` names, then Quiet, then Board when it has cards. Never
+ *  empty: hiding everything shows the clock. PURE. */
+export function dialMenu(hide = [], { boardCards = [] } = {}) {
   const off = new Set((Array.isArray(hide) ? hide : []).map(String));
-  const on = new Set((Array.isArray(extras) ? extras : []).map(String));
-  const left = [...DIAL_MENU.filter((m) => !off.has(m.id)), ...DIAL_EXTRAS.filter((m) => on.has(m.id))];
+  const left = [...DIAL_MENU, DIAL_QUIET, ...(boardCards.length ? [DIAL_BOARD] : [])].filter((m) => !off.has(m.id));
   return left.length ? left : DIAL_MENU.filter((m) => m.id === 'clock');
 }
 
@@ -69,40 +89,62 @@ export function dialState(s, menu = DIAL_MENU) {
   const n = menu.length;
   const index = Number.isInteger(s?.index) ? ((s.index % n) + n) % n : 0;
   const at = s?.at === 'menu' || menu.some((m) => m.id === s?.at) ? s.at : 'menu';
-  return { at, index, playing: s?.playing === true };
+  return { at, index, sub: Number.isInteger(s?.sub) && s.sub >= 0 ? s.sub : 0, inner: s?.inner === 'volume' ? 'volume' : null,
+    playing: s?.playing === true, quiet: s?.quiet === true };
 }
 
+const say = (topic, payload = {}) => ({ topic, payload: { source: 'dial', ...payload } });
+const turn = (i, d, n) => ((i + d) % n + n) % n;
+
 /**
- * One word from the knob: `{ state, actions }`. `menu` is the menu in force (dialMenu). PURE.
+ * One word from the knob: `{ state, actions }`. `menu` is the menu in force (dialMenu); `cards` her board shortcuts. PURE.
  *   menu    next/prev turn the ring (wrapping); select opens the entry; back stays.
- *   music   next/prev change the song; select pauses or plays; back returns to the menu.
+ *   music   a ring of its own; select plays or pauses, changes the song, opens Volume, or goes back; in Volume, turning
+ *           moves the screen's volume and select or back return to the ring.
+ *   quiet   select turns Hush on or off; turning or back leaves.
+ *   board   a ring of her cards; select says the card; Back (or back) leaves.
  *   others  select or back return to the menu; turning does nothing.
  */
-export function dialStep(state, word, { menu = DIAL_MENU } = {}) {
+export function dialStep(state, word, { menu = DIAL_MENU, cards = [] } = {}) {
   const s = dialState(state, menu);
   const actions = [];
   if (!DIAL_WORDS.includes(word)) return { state: s, actions };
+  const leave = () => { s.at = 'menu'; s.sub = 0; s.inner = null; };
   if (s.at === 'menu') {
-    if (word === 'next') s.index = (s.index + 1) % menu.length;
-    else if (word === 'prev') s.index = (s.index - 1 + menu.length) % menu.length;
-    else if (word === 'select') s.at = menu[s.index].id;
+    if (word === 'next') s.index = turn(s.index, 1, menu.length);
+    else if (word === 'prev') s.index = turn(s.index, -1, menu.length);
+    else if (word === 'select') { s.at = menu[s.index].id; s.sub = 0; s.inner = null; }
     return { state: s, actions };
   }
   if (s.at === 'music') {
-    if (word === 'next') actions.push({ topic: 'music/track-next', payload: { source: 'dial' } });
-    else if (word === 'prev') actions.push({ topic: 'music/track-prev', payload: { source: 'dial' } });
-    else if (word === 'select') {
-      actions.push({ topic: s.playing ? 'music/pause' : 'music/resume', payload: { source: 'dial' } });
-      s.playing = !s.playing;
-    } else s.at = 'menu';
+    if (s.inner === 'volume') {
+      if (word === 'next') actions.push(say(verbTopic('volume-up')));
+      else if (word === 'prev') actions.push(say(verbTopic('volume-down')));
+      else s.inner = null;
+      return { state: s, actions };
+    }
+    if (word === 'next' || word === 'prev') { s.sub = turn(s.sub, word === 'next' ? 1 : -1, MUSIC_RING.length); return { state: s, actions }; }
+    if (word === 'back') { leave(); return { state: s, actions }; }
+    const item = MUSIC_RING[s.sub % MUSIC_RING.length].id;
+    if (item === 'playpause') { actions.push(say(s.playing ? 'music/pause' : 'music/resume')); s.playing = !s.playing; }
+    else if (item === 'next-song') actions.push(say('music/track-next'));
+    else if (item === 'prev-song') actions.push(say('music/track-prev'));
+    else if (item === 'volume') s.inner = 'volume';
+    else leave();
     return { state: s, actions };
   }
-  if (s.at === 'volume') {
-    if (word === 'next') actions.push({ topic: verbTopic('volume-up'), payload: { source: 'dial' } });
-    else if (word === 'prev') actions.push({ topic: verbTopic('volume-down'), payload: { source: 'dial' } });
-    else s.at = 'menu';
+  if (s.at === 'quiet') {
+    if (word === 'select') { actions.push(say(HUSH_TOPIC)); s.quiet = !s.quiet; } else leave();
     return { state: s, actions };
   }
-  if (word === 'select' || word === 'back') s.at = 'menu';
+  if (s.at === 'board') {
+    const ring = boardRing(cards);
+    if (word === 'next' || word === 'prev') { s.sub = turn(s.sub, word === 'next' ? 1 : -1, ring.length); return { state: s, actions }; }
+    const item = ring[s.sub % ring.length];
+    if (word === 'back' || item.id === 'up') leave();
+    else actions.push(say(BOARD_PICK, { id: item.card }));
+    return { state: s, actions };
+  }
+  if (word === 'select' || word === 'back') leave();
   return { state: s, actions };
 }

@@ -40,6 +40,12 @@ const ICON = {
   suggest: '<path d="M-18 -14h36v22H-2l-10 9v-9h-6Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M-8 -3h16" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
   /* (Code, 2026-11-28) a speaker with two waves, for the Volume entry, in the same stroke as the rest */
   volume: '<path d="M-20 -8h9l13 -12v40l-13 -12h-9Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M8 -9q7 9 0 18M14 -16q13 16 0 32" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+  /* (Code, 2026-11-28) the music ring's and every ring's way out, and Quiet, in the same stroke */
+  play: '<path d="M-12 -18L18 0L-12 18Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>',
+  nextsong: '<path d="M-14 -16L8 0L-14 16Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M14 -16V16" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+  prevsong: '<path d="M14 -16L-8 0L14 16Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M-14 -16V16" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
+  back: '<path d="M-4 -14L-18 0L-4 14M-18 0H18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+  quiet: '<path d="M8 -18a20 20 0 1 0 12 30a16 16 0 0 1 -12 -30Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>',
 };
 export const DIAL_ICONS = Object.freeze(Object.keys(ICON));
 const wrap = (inner, s, label) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title><circle cx="120" cy="120" r="120" fill="${s.ground}"/>${inner}</svg>`;
@@ -67,7 +73,7 @@ export function menuScreen(index = 0, opts = {}) {
   const lines = label.length > 12 ? label.replace(/ (\S+)$/, '\n$1').split('\n') : [label];
   return wrap(ring
     + `<g transform="translate(120 ${lines.length > 1 ? 88 : 98}) scale(1.25)" color="${s.ink}">${ICON[it.icon || it.id] || ICON.suggest}</g>`
-    + lines.map((l, k) => text(120, (lines.length > 1 ? 140 : 156) + k * (size + 4), l, size, s.ink, s)).join(''), s, `Menu: ${label}, ${i + 1} of ${n}`);
+    + lines.map((l, k) => text(120, (lines.length > 1 ? 140 : 156) + k * (size + 4), l, size, s.ink, s)).join(''), s, `${opts.name || 'Menu'}: ${label}, ${i + 1} of ${n}`);
 }
 
 export function musicScreen({ playing = true, speaker = 'Living room', playlist = 'Morning Bells', volume = .45 } = {}, opts = {}) {
@@ -116,11 +122,11 @@ export function clockScreen({ time = '10:42', day = 'Saturday 28 November' } = {
 
 /* (Code, 2026-11-28) A screen with a title, its icon and up to three short lines, for what is not set up yet or has
  * nothing to show ("Needs Home Assistant"). Never a dead end: the last line says how to leave. */
-export function noteScreen({ title = '', icon = 'suggest', lines = [] } = {}, opts = {}) {
+export function noteScreen({ title = '', icon = 'suggest', lines = [], footer = 'Press to go back' } = {}, opts = {}) {
   const s = { ...DIAL_DEFAULTS, ...opts };
   const ls = (Array.isArray(lines) ? lines : []).slice(0, 3);
   return wrap(`<g transform="translate(120 62)" color="${s.accent}">${ICON[icon] || ICON.suggest}</g>`
     + text(120, 116, title, title.length > 12 ? 22 : 28, s.ink, s, 800)
     + ls.map((l, k) => text(120, 146 + k * 20, l, 14, s.soft, s, 600)).join('')
-    + text(120, 210, 'Press to go back', 12, s.soft, s, 600), s, [title, ...ls].filter(Boolean).join('. '));
+    + text(120, 210, footer, 12, s.soft, s, 600), s, [title, ...ls].filter(Boolean).join('. '));
 }

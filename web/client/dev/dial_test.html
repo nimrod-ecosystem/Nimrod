@@ -20,8 +20,8 @@
 <div id="summary">running…</div>
 <script type="module">
 import { DIAL_MENU, menuScreen, musicScreen, clockScreen, noteScreen, thermostatScreen, lightsScreen } from '../dial_screens.js';
-import { dialMenu, dialStep, dialState, DIAL_START, DIAL_WAITING, DIAL_WORDS } from '../dial_menu.js';
-import { mountDial, hiddenIds, clockWords, screenFor, dialConfig, teamLines, DIAL_TYPE, DIAL_SETTINGS } from '../modules/dial.js';
+import { dialMenu, dialStep, dialState, DIAL_START, DIAL_WAITING, DIAL_WORDS, MUSIC_RING } from '../dial_menu.js';
+import { mountDial, hiddenIds, clockWords, screenFor, dialConfig, teamLines, boardCardsFrom, DIAL_TYPE, DIAL_SETTINGS } from '../modules/dial.js';
 import { getManifest } from '../module.js';
 import { verbsFor, verbTarget } from '../actions.js';
 import { CATALOG } from '../modules_catalog.js';
@@ -37,45 +37,70 @@ function check(name, cond, detail = '') {
 }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
 const J = (v) => JSON.stringify(v);
-const walk = (words, s = DIAL_START, menu = DIAL_MENU) => words.reduce((acc, w) => { const r = dialStep(acc.state, w, { menu }); return { state: r.state, actions: [...acc.actions, ...r.actions] }; }, { state: s, actions: [] });
+const walk = (words, s = DIAL_START, menu = DIAL_MENU, cards = []) => words.reduce((acc, w) => { const r = dialStep(acc.state, w, { menu, cards }); return { state: r.state, actions: [...acc.actions, ...r.actions] }; }, { state: s, actions: [] });
 
 try {
-  section('the menu (Mike’s, in his order)');
+  section('the menu (Mike’s, in his order, then Quiet)');
   check('*** clock, thermostat, lights, music, computers, AI, Scenes, give me suggestions ***',
     J(DIAL_MENU.map((m) => m.id)) === J(['clock', 'thermostat', 'lights', 'music', 'computers', 'ai', 'scenes', 'suggest']));
+  const FULL = dialMenu();
+  check('*** quiet mode in, after his eight; no "who’s home"; no Board without cards ***', J(FULL.map((m) => m.id)) === J([...DIAL_MENU.map((m) => m.id), 'quiet'])
+    && !FULL.some((m) => /home|board|volume/.test(m.id)));
   check('leaving some out; leaving everything out still leaves the clock', J(dialMenu(['thermostat', 'lights']).map((m) => m.id))
-    === J(['clock', 'music', 'computers', 'ai', 'scenes', 'suggest']) && J(dialMenu(DIAL_MENU.map((m) => m.id)).map((m) => m.id)) === J(['clock']));
-  check('names typed in the settings, any case; unknown names ignored', J(hiddenIds(' Thermostat, LIGHTS ,teapot')) === J(['thermostat', 'lights']));
+    === J(['clock', 'music', 'computers', 'ai', 'scenes', 'suggest', 'quiet']) && J(dialMenu([...DIAL_MENU.map((m) => m.id), 'quiet']).map((m) => m.id)) === J(['clock']));
+  check('names typed in the settings, any case; unknown names ignored', J(hiddenIds(' Thermostat, LIGHTS ,teapot, quiet')) === J(['thermostat', 'lights', 'quiet']));
   check('every entry not built says what it waits for', DIAL_MENU.filter((m) => !['clock', 'music'].includes(m.id)).every((m) => (DIAL_WAITING[m.id] || []).length >= 1));
 
   section('the steps (dialStep)');
-  check('*** turning moves round the ring, and wraps both ways ***', walk(['next', 'next']).state.index === 2 && walk(['prev']).state.index === DIAL_MENU.length - 1
-    && walk(Array(DIAL_MENU.length).fill('next')).state.index === 0);
-  check('press opens the entry; back on the menu stays', walk(['next', 'next', 'next', 'select']).state.at === 'music' && walk(['back']).state.at === 'menu');
-  const m = walk(['next', 'next', 'next', 'select', 'next', 'prev', 'select', 'select']);
-  check('*** music: turn for the next and previous song, press for play then pause; the music panel’s own verbs ***',
-    J(m.actions.map((a) => a.topic)) === J(['music/track-next', 'music/track-prev', 'music/resume', 'music/pause']) && m.state.playing === false, J(m.actions));
-  check('back leaves music for the menu, with the ring where it was', (() => { const r = walk(['back'], m.state); return r.state.at === 'menu' && r.state.index === 3; })());
-  check('*** never a dead end: every entry returns to the menu on a press or back ***', DIAL_MENU.filter((x) => x.id !== 'music').every((x, i) => {
-    const s = { at: x.id, index: 0, playing: false };
+  check('*** turning moves round the ring, and wraps both ways ***', walk(['next', 'next'], DIAL_START, FULL).state.index === 2
+    && walk(['prev'], DIAL_START, FULL).state.index === FULL.length - 1 && walk(Array(FULL.length).fill('next'), DIAL_START, FULL).state.index === 0);
+  check('press opens the entry; back on the menu stays', walk(['next', 'next', 'next', 'select'], DIAL_START, FULL).state.at === 'music'
+    && walk(['back'], DIAL_START, FULL).state.at === 'menu');
+  const toMusic = ['next', 'next', 'next', 'select'];
+  const m = walk([...toMusic, 'select', 'next', 'select', 'next', 'select', 'prev', 'prev', 'select'], DIAL_START, FULL);
+  check('*** music is a ring of its own: play, next song, previous song; the music panel’s own verbs ***',
+    J(m.actions.map((a) => a.topic)) === J(['music/resume', 'music/track-next', 'music/track-prev', 'music/pause']) && m.state.playing === false, J(m.actions));
+  const v = walk([...toMusic, 'next', 'next', 'next', 'select', 'next', 'next', 'prev', 'select'], DIAL_START, FULL);
+  check('*** volume under music: turn right louder, left quieter (the whole screen’s); a press returns to the ring ***',
+    J(v.actions.map((a) => a.topic)) === J(['verb/volume-up', 'verb/volume-up', 'verb/volume-down']) && v.state.at === 'music' && v.state.inner === null, J(v.actions));
+  const out = walk([...toMusic, 'prev', 'select'], DIAL_START, FULL);
+  check('*** the ring ends in Back: a press-only knob can always leave ***', out.state.at === 'menu' && out.state.index === 3 && MUSIC_RING.at(-1).id === 'up');
+  const q = walk([...Array(8).fill('next'), 'select', 'select'], DIAL_START, FULL);
+  check('*** Quiet: a press turns the screen’s Hush on (the bar’s own); turning leaves ***', q.state.at === 'quiet' && q.state.quiet === true
+    && J(q.actions.map((a) => a.topic)) === J(['shell/hush']) && walk(['next'], q.state, FULL).state.at === 'menu');
+  check('*** never a dead end: every other entry returns to the menu on a press or back ***', DIAL_MENU.filter((x) => x.id !== 'music').every((x) => {
+    const s = { at: x.id, index: 0 };
     return dialStep(s, 'select').state.at === 'menu' && dialStep(s, 'back').state.at === 'menu';
   }));
-  check('turning on a screen that is not built does nothing', J(dialStep({ at: 'lights', index: 2 }, 'next')) === J({ state: { at: 'lights', index: 2, playing: false }, actions: [] }));
+  check('turning on a screen that is not built does nothing', dialStep({ at: 'lights', index: 2 }, 'next').actions.length === 0
+    && dialStep({ at: 'lights', index: 2 }, 'next').state.at === 'lights');
   check('an unknown word or a broken state changes nothing harmful', J(dialStep(DIAL_START, 'explode').state) === J(DIAL_START)
-    && J(dialState({ at: 'moon', index: 99 })) === J({ at: 'menu', index: 99 % DIAL_MENU.length, playing: false }));
+    && dialState({ at: 'moon', index: 99 }).at === 'menu');
   check('the words are the four every switch speaks', J(DIAL_WORDS) === J(['next', 'prev', 'select', 'back']));
   check('with a shorter menu, the ring follows it', walk(['next', 'select'], DIAL_START, dialMenu(['thermostat', 'lights'])).state.at === 'music');
 
-  section('the screens (Design’s, and Code’s two)');
+  section('her board shortcuts, off by default (HF 1)');
+  {
+    const cards = boardCardsFrom('Help, stop , teapot, help');
+    check('*** named by word or id, found on the boards; a name no board has is left out, and none twice ***', J(cards.map((c) => c.label)) === J(['Help', 'Stop']));
+    check('off by default: no Board entry without cards', dialConfig({}).boardCards === '' && !dialMenu().some((x) => x.id === 'board'));
+    const menu = dialMenu([], { boardCards: cards });
+    const b = walk([...Array(9).fill('next'), 'select', 'select', 'next', 'select', 'next', 'select'], DIAL_START, menu, cards);
+    check('*** a press says the card as touching it does (board/pick by its id); Back leaves ***', menu.at(-1).id === 'board'
+      && J(b.actions.map((a) => [a.topic, a.payload.id])) === J([['board/pick', cards[0].id], ['board/pick', cards[1].id]]) && b.state.at === 'menu', J(b.actions));
+  }
+
+  section('the screens (Design’s, and Code’s)');
   const svgOk = (s) => /^<svg [^>]*viewBox="0 0 240 240"/.test(s) && /<\/svg>$/.test(s);
   check('every screen is a 240 by 240 drawing', [menuScreen(0), musicScreen(), clockScreen(), noteScreen({ title: 'X' }), thermostatScreen(), lightsScreen()].every(svgOk));
   check('*** the menu names the chosen one and where it is: "Menu: Music, 4 of 8" ***', /aria-label="Menu: Music, 4 of 8"/.test(menuScreen(3)));
   check('a household’s words are escaped in the drawing', !/<b>/.test(musicScreen({ speaker: '<b>Den</b> & co', playlist: 'x' }))
     && /&lt;b&gt;Den&lt;\/b&gt; &amp; co/.test(musicScreen({ speaker: '<b>Den</b> & co', playlist: 'x' })));
-  check('music with no volume known: no arc, a hint instead', !/stroke="#2a2f36"/.test(musicScreen({ volume: null }, { hint: 'Turn for another song' }))
-    && /Turn for another song/.test(musicScreen({ volume: null }, { hint: 'Turn for another song' })) && /Volume 45%/.test(musicScreen()));
   check('"not set up" says what it needs, and how to leave', /Needs Home Assistant/.test(noteScreen({ title: 'Lights', icon: 'lights', lines: DIAL_WAITING.lights }))
     && /Press to go back/.test(noteScreen({ title: 'Lights' })));
+  check('the music ring says Play, or Pause while playing; Quiet says which it is and how to leave', /Music: Play, 1 of 5/.test(screenFor({ at: 'music', sub: 0 }, dialConfig({}), FULL))
+    && /Music: Pause, 1 of 5/.test(screenFor({ at: 'music', sub: 0, playing: true }, dialConfig({}), FULL))
+    && /Quiet is on/.test(screenFor({ at: 'quiet', quiet: true }, dialConfig({}), FULL)) && /Turn to go back/.test(screenFor({ at: 'quiet' }, dialConfig({}), FULL)));
   check('the clock in words: 12-hour, 24-hour', /3:05\s?PM/i.test(clockWords(new Date(2026, 10, 28, 15, 5), '12').time)
     && /^15:05$/.test(clockWords(new Date(2026, 10, 28, 15, 5), '24').time), J([clockWords(new Date(2026, 10, 28, 15, 5), '12'), clockWords(new Date(2026, 10, 28, 15, 5), '24')]));
   check('the clock screen shows that time and day', /15:05/.test(screenFor({ at: 'clock' }, dialConfig({ clock: '24' }), DIAL_MENU, new Date(2026, 10, 28, 15, 5)))
@@ -90,33 +115,28 @@ try {
     const p = mountDial(stage, { state: { get: () => row }, publish: (t, x) => sent.push(t), now: () => new Date(2026, 10, 28, 15, 5, 30),
       setTimer: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimer: () => {} });
     const face = () => stage.querySelector('[data-dl-face] svg')?.getAttribute('aria-label') || '';
-    check('*** it opens on the menu, at the clock; Back is off there ***', face() === 'Menu: Clock, 1 of 8' && stage.querySelector('[data-dl-word="back"]').disabled);
+    check('*** it opens on the menu, at the clock; Back is off there ***', face() === 'Menu: Clock, 1 of 9' && stage.querySelector('[data-dl-word="back"]').disabled);
     stage.querySelector('[data-dl-word="next"]').click();
-    check('Turn right moves the ring', face() === 'Menu: Thermostat, 2 of 8');
+    check('Turn right moves the ring', face() === 'Menu: Thermostat, 2 of 9');
     stage.querySelector('[data-dl-word="prev"]').click(); stage.querySelector('[data-dl-word="select"]').click();
     check('*** the clock: its time, and one redraw at the next minute, only while it shows ***', /^Clock: /.test(face()) && timers.length === 1 && timers[0].ms > 29000 && timers[0].ms < 31000, `${face()} ${J(timers.map((t) => t.ms))}`);
     stage.querySelector('[data-dl-word="back"]').click();
-    check('back to the menu, and no more redraws armed', face() === 'Menu: Clock, 1 of 8' && timers.length === 1);
+    check('back to the menu, and no more redraws armed', face() === 'Menu: Clock, 1 of 9' && timers.length === 1);
     for (let i = 0; i < 3; i++) p.word('next');
-    p.word('select'); p.word('select'); p.word('next');
-    check('*** music from the panel sends the music panel’s verbs ***', J(sent) === J(['music/resume', 'music/track-next']) && /^Music: playing/.test(face()), `${J(sent)} ${face()}`);
+    p.word('select'); p.word('select'); p.word('next'); p.word('select');
+    check('*** music from the panel sends the music panel’s verbs ***', J(sent) === J(['music/resume', 'music/track-next']) && /^Music: Next song/.test(face()), `${J(sent)} ${face()}`);
     p.word('back');
+    p.hushed(true);
+    for (let i = 0; i < 5; i++) p.word('next');
+    p.word('select');
+    check('Quiet shows what the shell says Hush is', /Quiet is on/.test(face()), face());
+    p.word('back');
+    for (let i = 0; i < 5; i++) p.word('prev');
     row = { hide: 'Thermostat, Lights' }; p.refresh();
-    check('*** a hidden entry leaves the ring, and the ring stays on what was chosen ***', face() === 'Menu: Music, 2 of 6', face());
+    check('*** a hidden entry leaves the ring, and the ring stays on what was chosen ***', face() === 'Menu: Music, 2 of 7', face());
     row = { hide: 'Music' }; p.refresh();
-    check('hiding the chosen one: the ring moves to a neighbour, never off the end', /^Menu: \w+, \d of 7$/.test(face()), face());
+    check('hiding the chosen one: the ring moves to a neighbour, never off the end', /^Menu: \w+, \d of 8$/.test(face()), face());
     p.destroy(); stage.innerHTML = '';
-  }
-
-  section('chat’s extra entries, off until chosen (HB 3)');
-  {
-    check('*** off by default: Mike’s menu is his own; chosen, Volume comes after it ***', !dialMenu().some((m) => m.id === 'volume')
-      && dialMenu([], ['volume']).at(-1).id === 'volume' && dialMenu([], ['volume']).length === DIAL_MENU.length + 1 && dialConfig({}).volume === false);
-    const menu = dialMenu([], ['volume']);
-    const v = walk([...Array(DIAL_MENU.length).fill('next'), 'select', 'next', 'next', 'prev', 'back'], DIAL_START, menu);
-    check('*** Volume: turn right louder, left quieter (the whole screen’s), back to the menu ***',
-      J(v.actions.map((a) => a.topic)) === J(['verb/volume-up', 'verb/volume-up', 'verb/volume-down']) && v.state.at === 'menu', J(v.actions));
-    check('its screen says what turning does', /Turn right: louder/.test(screenFor({ at: 'volume' }, dialConfig({ volume: true }), menu)));
   }
 
   section('the AI screen: the device team (2026-11-28)');
