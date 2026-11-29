@@ -291,6 +291,8 @@ export const SUITES = [
   'ask_ball',
   // row 2.309 (2026-11-28): the song of the day, from the people's themes.
   'songofday',
+  // rows 2.117, 2.338 (2026-11-28): the timeline of everything, from research dates.
+  'timeline',
   // row 2.235 (2026-11-06): adventures written ahead, for a screen with no AI: the checker and the player.
   'adventure_written',
   // row 2.220 (2026-11-07): teams, the data: a team on a seat, turns between teams, a score per team.

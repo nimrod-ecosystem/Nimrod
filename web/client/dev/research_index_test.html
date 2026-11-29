@@ -141,6 +141,15 @@ try {
     [{ from: '1001', to: '2000', precision: 'millennium' }, 'the 2nd millennium'], [{ from: '2021', precision: 'century' }, 'the 21st century'],
     [null, ''],
   ].every(([w, s]) => whenWords(w) === s), J([{ from: '1501', to: '1600', precision: 'century' }].map(whenWords)));
+  // (2026-11-28, the timeline of everything) deep time: a year alone of up to eleven digits, said as people say it.
+  check('*** deep time: kept, and said "66 million years ago", "13.8 billion years ago", "12,000 BC" ***',
+    col({ when: { from: '-13800000000', about: true } }).when?.from === '-13800000000'
+    && whenWords({ from: '-13800000000', about: true }) === 'about 13.8 billion years ago'
+    && whenWords({ from: '-66000000' }) === '66 million years ago' && whenWords({ from: '-12000' }) === '12,000 BC'
+    && whenWords({ from: '-4540000000', to: '-4500000000' }) === '4.54 billion years ago to 4.5 billion years ago',
+    J(['-13800000000', '-66000000', '-12000'].map((f) => whenWords({ from: f }))));
+  check('deep time: no month on a five-digit year, and no twelfth digit', !('when' in col({ when: { from: '-12000-05' } }))
+    && !('when' in col({ when: { from: '-138000000000' } })) && col({ when: { from: '-66000000', to: '-0753' } }).when.to === '-0753');
   check('timelines: ids, lower case', J(col({ timelines: ['Renaissance', ''] }).timelines) === J(['renaissance']));
   check('language: the pack\'s, or the item\'s own; English is said by its absence', !('language' in col({}))
     && col({}, { language: 'fr' }).language === 'fr' && col({ language: 'ES' }, { language: 'fr' }).language === 'es'

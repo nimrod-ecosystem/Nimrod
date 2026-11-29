@@ -1,0 +1,404 @@
+// modules/timeline.js — THE TIMELINE OF EVERYTHING (rows 2.117, 2.338, 2.358; notes GZ, HC 2). Every fact, quote and word
+// that carries a `when` (research_index.js) placed on one line through time: a point as a dot, a span as a bar, a
+// century-precision date as a fuzzy bar a century wide. Tap one, or step with Earlier and Later, and its card shows below
+// with when it was and where it came from.
+//
+// WHAT IT READS: the one research index (research_load.js, shared with Did you know and the word games), never a pack, so
+// what may be shown is decided there (flagged or disputed never; unchecked facts only when "Only checked" is off).
+//
+// *** TWO SCALES, AND WHY "CHOOSE FOR ME" IS THE DEFAULT. *** On an even scale (a year is a year) 13.8 billion years and the
+// moon landing cannot share a line: everything human sits in the last hair's width. "More room for recent times" spaces
+// by years ago on a log scale (now, 10 years, 100, 1,000 ... a billion), which is how timelines of everything are drawn.
+// AGAINST log as the only scale: within one century it bends time and makes the 1900s look longer than the 1990s. So: the
+// person may pick either; "Choose for me" picks log when the items span more than 10,000 years and even otherwise. Ten
+// thousand, argued: written history is about five thousand years, so a timeline of history stays even, and one that
+// reaches back to the first farmers and beyond turns to log.
+//
+// SWITCH USE: Earlier and Later step through the items in date order (`prev`/`next`), and `select` reads the card aloud.
+// The view follows: an item stepped to off the edge brings the view with it. Zoom halves or doubles what is shown, around
+// the item chosen, so a switch user can zoom without a pointer.
+//
+// DATA LINKS (row 2.338, "tie the data module in"): `year` and `item` out (the item chosen, its starting year and its one
+// line), `goto` in (a year: the item nearest it is chosen). A slider, a castle game's year, or another timeline can drive
+// this one, and this one can drive them.
+//
+// THE LAYOUT NUMBERS, internal and argued, not settings (Rule 1): up to five rows of marks, so a crowd of dates stays
+// readable (more rows on a small panel would be thinner than a finger); a mark narrower than 1.2% of the line is a dot;
+// a dot claims 3% of the line, so two dots never touch.
+
+import { registerModule } from '../module.js';
+import { find, itemLine, whenYear, whenWords, RESEARCH_KINDS } from '../research_index.js';
+import { sharedResearch } from '../research_load.js';
+import { createWordLevel } from '../word_filter.js';
+import { createPorts } from '../ports.js';
+import { cardHtml, cardWords } from './didyouknow.js';
+
+export const TL_TYPE = 'timeline';
+export const TL_SHOW = Object.freeze(['all', 'fact', 'quote', 'word']);
+export const TL_SCALES = Object.freeze(['auto', 'even', 'recent']);
+export const TL_AUTO_LOG_YEARS = 10000;
+export const TL_ZOOM_MAX = 40;
+export const TL_LANES = 5;
+const BAR_MIN = 0.012;
+const DOT_ROOM = 0.03;
+
+export const TL_DEFAULTS = Object.freeze({ show: 'all', timeline: '', topics: '', scale: 'auto', onlyChecked: true,
+  readAloud: false, showSource: true });
+
+export const TL_SETTINGS = [
+  { key: 'show', label: 'Show only these', kind: 'choice', default: 'all', level: 'essential',
+    options: [{ value: 'all', label: 'Facts, quotes and words' }, { value: 'fact', label: 'Facts' },
+      { value: 'quote', label: 'Quotes' }, { value: 'word', label: 'Words' }] },
+  { key: 'timeline', label: 'Only this part of history', kind: 'text', default: '', level: 'standard', maxLength: 80,
+    placeholder: 'renaissance', note: 'A part of history the items name, like renaissance. Empty: everything.' },
+  { key: 'topics', label: 'Which topics', kind: 'text', default: '', level: 'standard', maxLength: 200,
+    placeholder: 'space, animals', note: 'Topics or tags, separated by commas. Empty: all of them.' },
+  { key: 'scale', label: 'Spacing', kind: 'choice', default: 'auto', level: 'standard',
+    options: [{ value: 'auto', label: 'Choose for me' }, { value: 'even', label: 'Even: a year is a year' },
+      { value: 'recent', label: 'More room for recent times' }],
+    note: 'Choose for me: more room for recent times when the dates span more than 10,000 years.' },
+  { key: 'readAloud', label: 'Read each one aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
+  { key: 'showSource', label: 'Say where it came from', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
+  { key: 'onlyChecked', label: 'Only checked facts and quotes', default: true, level: 'advanced', onLabel: 'Yes', offLabel: 'No',
+    note: 'Every fact and quote is checked against a source. One the check found wrong is never shown, whatever this says.' },
+];
+
+export const TL_PORTS = [
+  { id: 'year', direction: 'out', class: 'continuous', type: 'number', label: 'Year chosen' },
+  { id: 'item', direction: 'out', class: 'continuous', type: 'text', label: 'What happened' },
+  { id: 'goto', direction: 'in', class: 'event', type: 'number', label: 'Go to a year' },
+];
+
+/** The settings in force, every value checked. PURE. */
+export function tlConfig(s = {}) {
+  const c = { ...TL_DEFAULTS, ...(s && typeof s === 'object' ? s : {}) };
+  if (!TL_SHOW.includes(c.show)) c.show = 'all';
+  if (!TL_SCALES.includes(c.scale)) c.scale = 'auto';
+  c.timeline = typeof c.timeline === 'string' ? c.timeline.trim().toLowerCase() : '';
+  c.topics = typeof c.topics === 'string' ? c.topics : '';
+  c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false;
+  return c;
+}
+
+// ---- where a `when` sits, in years ---------------------------------------------------------------------------------------
+const UNIT = { decade: 10, century: 100, millennium: 1000 };
+function unitStart(d, precision) {
+  const y = whenYear(d);
+  if (Math.abs(y) >= 10000) return y;                       // deep time: the year as given
+  const big = UNIT[precision];
+  if (big) return y < 0 ? -Math.ceil(-y / big) * big : precision === 'decade' ? Math.floor(y / 10) * 10 : Math.floor((y - 1) / big) * big + 1;
+  const [, mo, da] = String(d).replace(/^-/, '').split('-');
+  let t = y;
+  if (mo && (precision === 'month' || precision === 'day')) t += (Number(mo) - 1) / 12;
+  if (mo && da && precision === 'day') t += (Number(da) - 1) / 365;
+  return t;
+}
+function unitLength(precision) { return UNIT[precision] || (precision === 'month' ? 1 / 12 : precision === 'day' ? 1 / 365 : 1); }
+
+/** A `when` (already cleaned) as `{ a, b }`, fractional years from the start of its first unit to the end of its last. PURE. */
+export function extentOf(when) {
+  if (!when) return null;
+  const a = unitStart(when.from, when.precision);
+  const deep = Math.abs(whenYear(when.to)) >= 10000;
+  const b = deep ? unitStart(when.to, when.precision) + 1 : unitStart(when.to, when.precision) + unitLength(when.precision);
+  return { a, b: Math.max(a, b) };
+}
+
+/** The dated items, in date order (oldest first, then by id). PURE. */
+export function datedItems(index, cfg, { wordsAllowed } = {}) {
+  const tags = cfg.topics.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+  const list = find(index, { kind: cfg.show === 'all' ? [...RESEARCH_KINDS] : cfg.show, onlyChecked: cfg.onlyChecked,
+    ...(wordsAllowed ? { wordsAllowed } : {}), ...(tags.length ? { tags } : {}) });
+  return list.filter((it) => it.when && (!cfg.timeline || (it.timelines || []).map((t) => t.toLowerCase()).includes(cfg.timeline)))
+    .map((item) => ({ item, ...extentOf(item.when) }))
+    .sort((x, y) => x.a - y.a || (x.item.id < y.item.id ? -1 : x.item.id > y.item.id ? 1 : 0));
+}
+
+// ---- the two scales --------------------------------------------------------------------------------------------------
+/** `t(year)` and its inverse for a scale. 'recent': -log10(years ago + 1), so now is 0 and a billion years ago is -9. PURE. */
+export function scaleOf(kind, nowYear) {
+  if (kind === 'recent') {
+    return { kind, t: (y) => -Math.log10(Math.max(nowYear - y, 0) + 1), year: (t) => nowYear - (10 ** -t - 1) };
+  }
+  return { kind: 'even', t: (y) => y, year: (t) => t };
+}
+
+/** Which scale "Choose for me" means for these entries. PURE. */
+export function chooseScale(setting, entries, nowYear) {
+  if (setting === 'even' || setting === 'recent') return setting;
+  if (!entries.length) return 'even';
+  const oldest = Math.min(...entries.map((e) => e.a));
+  const newest = Math.max(...entries.map((e) => e.b));
+  return newest - oldest > TL_AUTO_LOG_YEARS ? 'recent' : 'even';
+}
+
+/** The whole range in t, with a margin so the first and last marks are not on the edge. PURE. */
+export function fullView(entries, scale) {
+  if (!entries.length) return { lo: scale.t(0), hi: scale.t(1) };
+  const lo = Math.min(...entries.map((e) => scale.t(e.a)));
+  // "More room for recent times" counts years back from now, so its line runs to now: the right-hand end is the reader's
+  // own day, and "100 years ago" means what it says.
+  const hi = Math.max(...entries.map((e) => scale.t(e.b)), scale.kind === 'recent' ? 0 : -Infinity);
+  const pad = Math.max((hi - lo) * 0.05, scale.kind === 'recent' ? 0.05 : 5);
+  return { lo: lo - pad, hi: hi + pad };
+}
+
+/** The view at a zoom (halvings) around a centre, kept inside the whole range. PURE. */
+export function viewAt(full, zoom, center) {
+  const z = Math.max(0, Math.min(TL_ZOOM_MAX, Math.round(Number(zoom) || 0)));
+  const w = (full.hi - full.lo) / 2 ** z;
+  if (z === 0 || !Number.isFinite(center)) return { lo: full.lo, hi: z === 0 ? full.hi : full.lo + w };
+  let lo = center - w / 2;
+  if (lo < full.lo) lo = full.lo;
+  if (lo + w > full.hi) lo = full.hi - w;
+  return { lo, hi: lo + w };
+}
+
+/** The marks: each entry in view as `{ i, x0, x1, lane, shape, fuzzy }`, x in 0..1 of the line. PURE. */
+export function layout(entries, scale, view) {
+  const span = view.hi - view.lo || 1;
+  const ends = [];
+  const out = [];
+  entries.forEach((e, i) => {
+    const x0 = (scale.t(e.a) - view.lo) / span;
+    const x1 = (scale.t(e.b) - view.lo) / span;
+    if (x1 < 0 || x0 > 1) return;
+    const c0 = Math.max(0, x0), c1 = Math.min(1, x1);
+    const shape = c1 - c0 >= BAR_MIN ? 'bar' : 'dot';
+    const start = shape === 'dot' ? (c0 + c1) / 2 : c0;
+    const end = shape === 'dot' ? start + DOT_ROOM : c1 + DOT_ROOM / 3;
+    let lane = ends.findIndex((x) => x <= start);
+    if (lane < 0) lane = ends.length < TL_LANES ? ends.length : ends.indexOf(Math.min(...ends));
+    ends[lane] = end;
+    const w = e.item.when;
+    out.push({ i, x0: shape === 'dot' ? start : c0, x1: shape === 'dot' ? start : c1, lane, shape,
+      fuzzy: w.about || w.precision === 'century' || w.precision === 'millennium' });
+  });
+  return out;
+}
+
+const commas = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const upTo2 = (n) => String(Number(n.toFixed(2)));
+/** A year on the even scale's ruler: "1850", "500 BC", "12,000 BC", "66 million years ago". PURE. */
+export function yearLabel(y) {
+  const r = Math.round(y);
+  if (r <= -1e9) return `${upTo2(-r / 1e9)} billion years ago`;
+  if (r <= -1e6) return `${upTo2(-r / 1e6)} million years ago`;
+  if (r < 0) return `${commas(-r)} BC`;
+  return r === 0 ? '1 AD' : commas(r).replace(/^(\d),(\d{3})$/, '$1$2');
+}
+/** Years ago on the log scale's ruler, short, under one "years ago" caption: "now", "100", "10,000", "1 million". PURE. */
+export function agoLabel(ago) {
+  if (ago < 0.5) return 'now';
+  if (ago >= 1e9) return `${upTo2(ago / 1e9)} billion`;
+  if (ago >= 1e6) return `${upTo2(ago / 1e6)} million`;
+  return commas(Math.round(ago));
+}
+
+// At most six, spread evenly, and always both ends: a ruler that dropped its oldest mark would hide how far back it goes.
+// Six, argued: six short labels fit a panel a third of a 1080p screen wide without touching.
+export const TL_TICKS_MAX = 6;
+const thin = (list) => (list.length <= TL_TICKS_MAX ? list
+  : [...new Set(Array.from({ length: TL_TICKS_MAX }, (_, k) => Math.round((k * (list.length - 1)) / (TL_TICKS_MAX - 1))))].map((i) => list[i]));
+
+// A round step (1, 2 or 5 times a power of ten) at least `raw`, and never under a year.
+function niceStep(raw) {
+  const p = 10 ** Math.floor(Math.log10(Math.max(raw, 1)));
+  return Math.max(1, [1, 2, 5, 10].map((m) => m * p).find((s) => s >= raw) || 10 * p);
+}
+
+/** The ruler's marks for a view: `[{ x, label }]`, left to right, at most six. PURE. */
+export function ticks(scale, view, nowYear) {
+  const span = view.hi - view.lo || 1;
+  const out = [];
+  if (scale.kind === 'recent') {
+    // Powers of ten; the 2s and 5s only for a view too narrow to hold three of those.
+    const marksFor = (mults) => {
+      const agos = [0];
+      for (let k = 0; k <= 11; k++) for (const m of mults) agos.push(m * 10 ** k);
+      return agos.map((ago) => ({ x: (scale.t(nowYear - ago) - view.lo) / span, label: agoLabel(ago) }))
+        .filter((t) => t.x >= 0 && t.x <= 1);
+    };
+    let pick = marksFor([1]);
+    if (pick.length < 3) pick = marksFor([1, 2, 5]);
+    if (pick.length < 3) {
+      // Zoomed in far enough that the log barely bends: round numbers of years ago, evenly stepped.
+      const agoA = nowYear - scale.year(view.hi), agoB = nowYear - scale.year(view.lo);
+      const step = niceStep((agoB - agoA) / 5);
+      pick = [];
+      for (let ago = Math.ceil(agoA / step) * step; ago <= agoB; ago += step) {
+        pick.push({ x: (scale.t(nowYear - ago) - view.lo) / span, label: agoLabel(ago) });
+      }
+    }
+    return thin(pick.sort((p, q) => p.x - q.x));
+  }
+  const step = niceStep(span / 5);
+  for (let y = Math.ceil(view.lo / step) * step; y <= view.hi; y += step) {
+    out.push({ x: (y - view.lo) / span, label: yearLabel(y) });
+  }
+  return thin(out);
+}
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const pct = (x) => `${(x * 100).toFixed(3)}%`;
+
+/**
+ * The panel, apart from the module runtime (the suites drive this). `getIndex()` resolves an index; `say(text)` speaks;
+ * `state` is `{ get, set }` (its settings, and `sel`, `zoom` and `center`); `onChoose(entry)` hears each new choice.
+ */
+export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose = () => {}, now = () => new Date(),
+  wordsAllowed = () => null } = {}) {
+  let index = null;
+  let entries = [];
+  let scale = scaleOf('even', 0);
+  let full = { lo: 0, hi: 1 };
+  let torn = false;
+  const cfg = () => tlConfig(state?.get?.() || {});
+  const nowYear = () => { const d = now(); return d.getFullYear() + d.getMonth() / 12; };
+  const row = () => state?.get?.() || {};
+
+  function recompute() {
+    let allowed = null;
+    try { allowed = wordsAllowed(); } catch { allowed = null; }
+    entries = index ? datedItems(index, cfg(), { wordsAllowed: allowed }) : [];
+    scale = scaleOf(chooseScale(cfg().scale, entries, nowYear()), nowYear());
+    full = fullView(entries, scale);
+  }
+  function selIndex() {
+    const id = row().sel;
+    const i = entries.findIndex((e) => e.item.id === id);
+    return i >= 0 ? i : entries.length ? 0 : -1;
+  }
+  const mid = (e) => (scale.t(e.a) + scale.t(e.b)) / 2;
+  function view() {
+    const z = Number(row().zoom) || 0;
+    const c = Number(row().center);
+    const i = selIndex();
+    return viewAt(full, z, Number.isFinite(c) && c >= full.lo && c <= full.hi ? c : i >= 0 ? mid(entries[i]) : NaN);
+  }
+  function render() {
+    if (torn || !mount) return;
+    const c = cfg();
+    const i = selIndex();
+    if (!entries.length) {
+      const empty = !index ? 'Finding dates…'
+        : `Nothing dated to show here yet. Facts, quotes and words appear on the line once they carry a date${c.timeline ? ` and belong to “${c.timeline}”` : ''}.`;
+      mount.innerHTML = `<div class="tl" data-tl><p class="tl-empty" data-tl-empty>${esc(empty)}</p></div>`;
+      return;
+    }
+    const v = view();
+    const marks = layout(entries, scale, v);
+    const lanes = Math.max(1, ...marks.map((m) => m.lane + 1));
+    const rule = ticks(scale, v, nowYear()).map((t) => `<span class="tl-tick" style="left:${pct(t.x)}">${esc(t.label)}</span>`).join('');
+    const dots = marks.map((m) => {
+      const e = entries[m.i];
+      const cls = `tl-mark tl-${m.shape}${m.fuzzy ? ' tl-fuzzy' : ''}${m.i === i ? ' tl-sel' : ''}`;
+      const style = m.shape === 'bar' ? `left:${pct(m.x0)};width:${pct(m.x1 - m.x0)};--lane:${m.lane}` : `left:${pct(m.x0)};--lane:${m.lane}`;
+      const label = `${whenWords(e.item.when)}: ${itemLine(e.item)}`.slice(0, 200);
+      return `<button type="button" class="${cls}" style="${style}" data-tl-id="${esc(e.item.id)}" aria-pressed="${m.i === i}" aria-label="${esc(label)}"></button>`;
+    }).join('');
+    const zoom = Number(row().zoom) || 0;
+    mount.innerHTML = `<div class="tl" data-tl data-tl-scale="${scale.kind}">
+      <div class="tl-line" data-tl-line style="--lanes:${lanes}"><div class="tl-axis"></div>${dots}<div class="tl-rule">${rule}</div></div>
+      ${scale.kind === 'recent' ? '<p class="tl-unit" data-tl-unit>Years ago</p>' : ''}
+      <div class="tl-card" aria-live="polite" data-tl-card>${i >= 0 ? cardHtml(entries[i].item, { showSource: c.showSource }) : ''}</div>
+      <div class="tl-buttons">
+        <button type="button" data-tl-act="prev"${i > 0 ? '' : ' disabled'}>Earlier</button>
+        <button type="button" data-tl-act="next"${i < entries.length - 1 ? '' : ' disabled'}>Later</button>
+        <button type="button" data-tl-act="in"${zoom < TL_ZOOM_MAX ? '' : ' disabled'}>Zoom in</button>
+        <button type="button" data-tl-act="out"${zoom > 0 ? '' : ' disabled'}>Zoom out</button>
+        <button type="button" data-tl-act="say">Read it</button>
+      </div></div>`;
+  }
+  function choose(i, { follow = true } = {}) {
+    if (i < 0 || i >= entries.length) return false;
+    const e = entries[i];
+    const patch = { sel: e.item.id };
+    if (follow) {
+      const v = view();
+      const m = mid(e);
+      if (m < v.lo || m > v.hi) patch.center = m;
+    }
+    state?.set?.(patch);
+    render();
+    try { onChoose(e); } catch (err) { console.error('timeline: onChoose', err); }
+    if (cfg().readAloud) sayNow();
+    return true;
+  }
+  function sayNow() { const i = selIndex(); if (i >= 0) { try { say(cardWords(entries[i].item)); } catch (err) { console.error('timeline: say', err); } } }
+  function zoomBy(d) {
+    const z = Math.max(0, Math.min(TL_ZOOM_MAX, (Number(row().zoom) || 0) + d));
+    const i = selIndex();
+    state?.set?.({ zoom: z, center: i >= 0 ? mid(entries[i]) : null });
+    render();
+  }
+  /** The item nearest a year (an earlier one wins a tie). */
+  function goYear(y) {
+    if (!Number.isFinite(y) || !entries.length) return false;
+    let best = 0, bd = Infinity;
+    entries.forEach((e, i) => { const d = y < e.a ? e.a - y : y > e.b ? y - e.b : 0; if (d < bd) { bd = d; best = i; } });
+    return choose(best);
+  }
+  const onClick = (ev) => {
+    const mark = ev.target?.closest?.('[data-tl-id]');
+    if (mark) { choose(entries.findIndex((e) => e.item.id === mark.getAttribute('data-tl-id')), { follow: false }); return; }
+    const b = ev.target?.closest?.('[data-tl-act]');
+    if (!b || b.disabled) return;
+    const act = b.getAttribute('data-tl-act');
+    if (act === 'next') choose(selIndex() + 1); else if (act === 'prev') choose(selIndex() - 1);
+    else if (act === 'in') zoomBy(1); else if (act === 'out') zoomBy(-1); else if (act === 'say') sayNow();
+  };
+  mount?.addEventListener?.('click', onClick);
+  render();
+  Promise.resolve().then(() => getIndex()).then((ix) => {
+    if (torn) return; index = ix; recompute(); render();
+    const i = selIndex(); if (i >= 0) { try { onChoose(entries[i]); } catch { /* a listener's problem */ } }
+  }, () => { if (torn) return; index = { items: [] }; recompute(); render(); });
+  return {
+    next: () => choose(selIndex() + 1), prev: () => choose(selIndex() - 1), say: sayNow, zoomIn: () => zoomBy(1),
+    zoomOut: () => zoomBy(-1), goYear,
+    refresh() { recompute(); render(); },
+    current: () => entries[selIndex()] || null, size: () => entries.length, scaleKind: () => scale.kind,
+    destroy() { torn = true; mount?.removeEventListener?.('click', onClick); },
+  };
+}
+
+registerModule(
+  { type: TL_TYPE, title: 'Timeline', core: 'new', dependsOn: 'none', importance: 'optional',
+    description: 'Every dated fact, quote and word on one line through time, from the beginning of the universe to now. Step through them, or zoom in.',
+    ports: TL_PORTS, settings: TL_SETTINGS },
+  (ctx) => {
+    const { mount, bus, state } = ctx;
+    let panel = null;
+    let ports = null;
+    const words = createWordLevel({ makeState: ctx.makeState });
+    let offWords = () => {};
+    return {
+      init() {
+        ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: TL_PORTS } });
+        words.load().then(() => panel?.refresh());
+        let was = words.get();
+        offWords = words.subscribe(() => { const now = words.get(); if (now !== was) { was = now; panel?.refresh(); } });
+        panel = mountTimeline(mount, { getIndex: sharedResearch, state, wordsAllowed: () => words.get(),
+          say: (text) => { if (ctx.output?.say) ctx.output.say(text, { source: TL_TYPE }); },
+          onChoose: (e) => { ports?.emit('year', whenYear(e.item.when.from)); ports?.emit('item', itemLine(e.item)); } });
+        ports.on('goto', (y) => panel?.goYear(y));
+        bus.subscribe(`${TL_TYPE}/next`, () => panel?.next());
+        bus.subscribe(`${TL_TYPE}/prev`, () => panel?.prev());
+        bus.subscribe(`${TL_TYPE}/select`, () => panel?.say());
+        // A settings change (not the choice or the zoom) recomputes the list.
+        const key = (s) => { const c = tlConfig(s || {}); return JSON.stringify(Object.keys(TL_DEFAULTS).map((k) => c[k])); };
+        let last = key(state.get?.());
+        state.subscribe?.((s) => { const now = key(s); if (now !== last) { last = now; panel?.refresh(); } });
+      },
+      onResize() {},
+      onHide() { state.flush?.(); },
+      destroy() {
+        try { panel?.destroy(); } catch { /* gone */ } panel = null;
+        try { ports?.dispose(); } catch { /* gone */ } ports = null;
+        try { offWords(); } catch { /* gone */ } try { words.destroy(); } catch { /* gone */ }
+      },
+      __probe: () => ({ size: panel?.size?.() || 0, current: panel?.current?.()?.item.id || null, scale: panel?.scaleKind?.() || null }),
+    };
+  },
+);

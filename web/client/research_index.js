@@ -133,16 +133,24 @@ export function cleanItem(raw, { language = DEFAULT_LANGUAGE } = {}) {
 
 // ---- WHEN (notes GZ, HC 2) -----------------------------------------------------------------------------------------------
 export const WHEN_PRECISIONS = Object.freeze(['day', 'month', 'year', 'decade', 'century', 'millennium']);
-const PARTIAL_DATE_RE = /^-?\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
-const yearOf = (d) => Number(String(d).match(/^-?\d{4}/)[0]);
+// DEEP TIME (2026-11-28, the timeline of everything): a year alone may have up to eleven digits, as ISO 8601's expanded
+// years allow, so "-13800000000" is the Big Bang and "-66000000" the end of the dinosaurs. Months and days stay on
+// four-digit years: nobody knows the month of something 66 million years ago. Eleven digits, argued: the oldest thing
+// any timeline places is the universe itself, 13.8 billion years, which is eleven; a twelfth digit would be a typo.
+const PARTIAL_DATE_RE = /^(-?\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?|-?\d{5,11})$/;
+const yearOf = (d) => Number(String(d).match(/^-?\d+/)[0]);
+/** The year a partial date starts in, as a number (-43 for "-0043"). PURE. */
+export const whenYear = (d) => yearOf(d);
 
 /** A `when` as the index keeps it, or null when it is not one. `to` defaults to `from`; a span that runs backwards is
  *  turned round. PURE. */
 export function cleanWhen(v) {
   if (!v || typeof v !== 'object') return null;
-  const from = str(v.from, 11);
+  // Read long and let the pattern refuse: cutting at the pattern's own length would turn a twelve-digit typo into a
+  // valid eleven-digit year.
+  const from = str(v.from, 40);
   if (!PARTIAL_DATE_RE.test(from)) return null;
-  let to = str(v.to, 11);
+  let to = str(v.to, 40);
   if (!PARTIAL_DATE_RE.test(to)) to = from;
   let a = from, b = to;
   if (yearOf(b) < yearOf(a)) [a, b] = [b, a];
@@ -159,11 +167,18 @@ const MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June', 'Ju
 const ordinal = (n) => { const t = n % 100; const s = (t >= 11 && t <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'); return `${n}${s}`; };
 
 /** One end of a `when` in words, at its precision: "24 May 1543", "May 1543", "1543", "753 BC", "the 1960s", "the 16th century". */
+const commas = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+const upTo2 = (n) => String(Number(n.toFixed(2)));
 function endWords(d, precision) {
   const y = yearOf(d);
   const bc = y < 0;
   const ay = Math.abs(y);
   const era = bc ? ' BC' : '';
+  // Deep time is said the way people say it: "66 million years ago", "13.8 billion years ago", "12,000 BC". Below a million
+  // years the two thousand years since year one matter, so it stays a year BC.
+  if (bc && ay >= 1e9) return `${upTo2(ay / 1e9)} billion years ago`;
+  if (bc && ay >= 1e6) return `${upTo2(ay / 1e6)} million years ago`;
+  if (ay >= 10000) return `${commas(ay)}${era}`;
   if (precision === 'century') { const c = bc ? Math.ceil(ay / 100) : Math.floor((ay - 1) / 100) + 1; return `the ${ordinal(c)} century${era}`; }
   if (precision === 'millennium') { const m = bc ? Math.ceil(ay / 1000) : Math.floor((ay - 1) / 1000) + 1; return `the ${ordinal(m)} millennium${era}`; }
   if (precision === 'decade') return `the ${Math.floor(ay / 10) * 10}s${era}`;

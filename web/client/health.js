@@ -148,6 +148,8 @@ export const HEALTH_EXPECT = {
   ask_ball:    { idle: true },
   // (row 2.309) a song that plays only when asked: silence is its ordinary state.
   songofday:   { idle: true },
+  // (rows 2.117, 2.338) a timeline that moves only when stepped: stillness is its ordinary state.
+  timeline:    { idle: true },
   wallpaper:   { idle: true },
   board:       { idle: true },
   // Same as wallpaper, added the same day it shipped rather than left to be found the hard way:

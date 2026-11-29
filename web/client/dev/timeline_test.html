@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>timeline — the timeline of everything, from research dates — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #stage{width:640px;height:420px;border:1px solid #999}
+</style>
+</head>
+<body>
+<h1>Timeline — where a date sits, the two scales, the marks, the panel, the module</h1>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { extentOf, datedItems, scaleOf, chooseScale, fullView, viewAt, layout, ticks, yearLabel, agoLabel, tlConfig,
+  mountTimeline, TL_TYPE, TL_SETTINGS, TL_PORTS, TL_LANES, TL_AUTO_LOG_YEARS, TL_TICKS_MAX } from '../modules/timeline.js';
+import { readPack, buildIndex, cleanWhen, RESEARCH_SCHEMA } from '../research_index.js';
+import { getManifest } from '../module.js';
+import { verbsFor, verbTarget } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+const tick = () => new Promise((r) => setTimeout(r, 0));
+const src = [{ url: 'https://example.org/a', publisher: 'Example Encyclopedia', licence: 'CC BY-SA 4.0' }];
+
+const PACK = { schema: RESEARCH_SCHEMA, name: 'test', items: [
+  { kind: 'fact', id: 'f1', text: 'The universe began.', status: 'verified', sources: src, when: { from: '-13800000000', about: true } },
+  { kind: 'fact', id: 'f2', text: 'The last big dinosaurs died out.', status: 'verified', sources: src, when: { from: '-66000000', about: true } },
+  { kind: 'fact', id: 'f3', text: 'Rome was founded, the story says.', status: 'verified', sources: src, when: { from: '-0753' } },
+  { kind: 'fact', id: 'f4', text: 'The Renaissance.', status: 'verified', sources: src, timelines: ['Renaissance'],
+    when: { from: '1401', to: '1600', precision: 'century' } },
+  { kind: 'fact', id: 'f5', text: 'The Mona Lisa was stolen.', status: 'verified', sources: src, when: { from: '1911-08-21', precision: 'day' } },
+  { kind: 'quote', id: 'q1', text: 'I have a dream.', speaker: 'Martin Luther King Jr.', year: '1963', status: 'verified', sources: src, when: { from: '1963-08-28' } },
+  { kind: 'word', id: 'w1', text: 'robot', word: 'robot', definition: 'A machine that does work by itself.', when: { from: '1920' } },
+  { kind: 'fact', id: 'f6', text: 'Not checked yet.', status: 'unverified', when: { from: '1900' } },
+  { kind: 'fact', id: 'f7', text: 'No date at all.', status: 'verified', sources: src },
+] };
+const INDEX = buildIndex([readPack(PACK)]);
+const NOW = new Date(2026, 10, 28);
+const NOW_Y = 2026 + 10 / 12;
+
+try {
+  section('where a date sits (extentOf)');
+  check('a year: that year, a year long', J(extentOf(cleanWhen({ from: '1896' }))) === J({ a: 1896, b: 1897 }));
+  check('*** a century: the whole century (the 16th is 1501 to 1600) ***', J(extentOf(cleanWhen({ from: '1501', to: '1600', precision: 'century' }))) === J({ a: 1501, b: 1601 }));
+  check('a century BC: the 5th is 500 to 401 BC', J(extentOf(cleanWhen({ from: '-0500', to: '-0401', precision: 'century' }))) === J({ a: -500, b: -400 }));
+  check('a day: inside its year', (() => { const e = extentOf(cleanWhen({ from: '1969-07-20', precision: 'day' })); return e.a > 1969.5 && e.a < 1969.6 && e.b - e.a < 0.01; })());
+  check('deep time: the year as given', extentOf(cleanWhen({ from: '-66000000' })).a === -66000000);
+
+  section('the dated items (datedItems)');
+  const cfg = tlConfig({});
+  const all = datedItems(INDEX, cfg);
+  check('*** oldest first; only what may be shown; nothing undated ***', J(all.map((e) => e.item.id)) === J(['f1', 'f2', 'f3', 'f4', 'f5', 'w1', 'q1']), J(all.map((e) => e.item.id)));
+  check('unchecked ones too, when "Only checked" is off', datedItems(INDEX, tlConfig({ onlyChecked: false })).some((e) => e.item.id === 'f6'));
+  check('*** one part of history: "Renaissance" (any case) ***', J(datedItems(INDEX, tlConfig({ timeline: ' Renaissance ' })).map((e) => e.item.id)) === J(['f4']));
+  check('only words', J(datedItems(INDEX, tlConfig({ show: 'word' })).map((e) => e.item.id)) === J(['w1']));
+
+  section('the two scales');
+  check(`*** "Choose for me": log past ${TL_AUTO_LOG_YEARS} years, even within them; a choice is kept ***`,
+    chooseScale('auto', all, NOW_Y) === 'recent' && chooseScale('auto', all.filter((e) => e.a > 0), NOW_Y) === 'even'
+    && chooseScale('even', all, NOW_Y) === 'even' && chooseScale('recent', [], NOW_Y) === 'recent' && chooseScale('auto', [], NOW_Y) === 'even');
+  const rec = scaleOf('recent', NOW_Y);
+  check('the log scale: now is 0, a billion years ago is -9, and back again', Math.abs(rec.t(NOW_Y)) < 1e-9
+    && Math.abs(rec.t(NOW_Y - 1e9) + 9) < 1e-6 && Math.abs(rec.year(rec.t(1500)) - 1500) < 1e-6);
+  check('the future sits at now on the log scale', rec.t(NOW_Y + 50) === 0);
+  const ev = scaleOf('even', NOW_Y);
+  const fv = fullView(all, rec);
+  check('the whole view holds everything, with a margin', fv.lo < rec.t(all[0].a) && fv.hi > rec.t(all.at(-1).b));
+  const vz = viewAt(fv, 2, rec.t(1900));
+  check('*** zoom 2 is a quarter, around the centre, inside the whole ***', Math.abs((vz.hi - vz.lo) - (fv.hi - fv.lo) / 4) < 1e-9
+    && vz.hi <= fv.hi + 1e-9 && vz.lo >= fv.lo - 1e-9);
+  check('zoom 0 is everything, whatever the centre', J(viewAt(fv, 0, 5)) === J(fv));
+
+  section('the marks (layout)');
+  const evView = { lo: 1350, hi: 1990 };
+  const near = datedItems(INDEX, cfg).filter((e) => e.a > 1000);
+  const m = layout(near, ev, evView);
+  check('*** a century is a bar, a day is a dot; a century is fuzzy ***', m.find((x) => near[x.i].item.id === 'f4').shape === 'bar'
+    && m.find((x) => near[x.i].item.id === 'f4').fuzzy === true && m.find((x) => near[x.i].item.id === 'f5').shape === 'dot');
+  const crowd = Array.from({ length: 12 }, (_, i) => ({ item: { id: `c${i}`, when: cleanWhen({ from: String(1900 + i) }) }, a: 1900 + i, b: 1901 + i }));
+  const cm = layout(crowd, ev, { lo: 1890, hi: 1930 });
+  check(`*** close dates take other rows, never more than ${TL_LANES} ***`, new Set(cm.map((x) => x.lane)).size > 1 && cm.every((x) => x.lane < TL_LANES));
+  check('things outside the view are not drawn', layout(all, ev, { lo: 1900, hi: 1930 }).every((x) => ['f5', 'w1'].includes(all[x.i].item.id)));
+
+  section('the ruler');
+  check('years: "1500", "500 BC", "12,000 BC", "66 million years ago", "13.8 billion years ago"', yearLabel(1500) === '1500' && yearLabel(-500) === '500 BC'
+    && yearLabel(-12000) === '12,000 BC' && yearLabel(-66e6) === '66 million years ago' && yearLabel(-13.8e9) === '13.8 billion years ago' && yearLabel(12000) === '12,000');
+  check('years ago, short under one caption: "now", "1,000", "1 million", "13.8 billion"', agoLabel(0) === 'now' && agoLabel(1) === '1'
+    && agoLabel(1000) === '1,000' && agoLabel(1e6) === '1 million' && agoLabel(13.8e9) === '13.8 billion');
+  const rt = ticks(rec, fv, NOW_Y);
+  check(`*** the log ruler runs from billions of years ago to now, both ends kept, at most ${TL_TICKS_MAX} marks ***`, rt.length <= TL_TICKS_MAX && rt.length >= 3
+    && /billion/.test(rt[0].label) && rt.at(-1).label === 'now' && rt.every((t) => t.x >= 0 && t.x <= 1), J(rt.map((t) => t.label)));
+  const et = ticks(ev, evView, NOW_Y);
+  check('the even ruler: round years, in order', et.length >= 3 && et.length <= TL_TICKS_MAX && et.every((t, i) => i === 0 || t.x > et[i - 1].x)
+    && et.every((t) => /^\d{4}$/.test(t.label)), J(et.map((t) => t.label)));
+  const narrow = ticks(rec, { lo: rec.t(1400), hi: rec.t(1650) }, NOW_Y);
+  check('*** a narrow log view still has a ruler of at least three, left to right ***', narrow.length >= 3
+    && narrow.every((t, i) => i === 0 || t.x > narrow[i - 1].x), J(narrow.map((t) => t.label)));
+  check('the log ruler is left to right too', rt.every((t, i) => i === 0 || t.x > rt[i - 1].x));
+
+  section('the panel');
+  {
+    const stage = document.getElementById('stage');
+    let row = {};
+    const state = { get: () => row, set: (p) => { row = { ...row, ...p }; } };
+    const said = [], chosen = [];
+    const p = mountTimeline(stage, { getIndex: async () => INDEX, state, now: () => NOW, say: (t) => said.push(t), onChoose: (e) => chosen.push(e.item.id) });
+    check('before the index: it says it is finding dates', !!stage.querySelector('[data-tl-empty]'));
+    await tick(); await tick();
+    check('*** every dated item is a mark; the oldest is chosen; the scale is log ***', stage.querySelectorAll('[data-tl-id]').length === 7
+      && p.current().item.id === 'f1' && p.scaleKind() === 'recent' && chosen[0] === 'f1', `${stage.querySelectorAll('[data-tl-id]').length} ${p.current()?.item.id}`);
+    check('the log ruler says "Years ago" once', stage.querySelectorAll('[data-tl-unit]').length === 1);
+    check('the card says when, in words, and where it came from', /about 13\.8 billion years ago/.test(stage.querySelector('[data-tl-card]').textContent)
+      && /From Example Encyclopedia \(CC BY-SA 4\.0\)/.test(stage.querySelector('[data-tl-card]').textContent));
+    check('the chosen mark is marked, and named for a screen reader', stage.querySelector('.tl-sel')?.getAttribute('data-tl-id') === 'f1'
+      && /^about 13\.8 billion years ago: The universe began\./.test(stage.querySelector('.tl-sel').getAttribute('aria-label')));
+    check('Earlier is off on the oldest', stage.querySelector('[data-tl-act="prev"]').disabled);
+    stage.querySelector('[data-tl-act="next"]').click();
+    check('*** Later chooses the next, keeps it, and tells the links ***', p.current().item.id === 'f2' && row.sel === 'f2' && chosen.at(-1) === 'f2');
+    stage.querySelector('[data-tl-act="in"]').click();
+    check('Zoom in: one halving, around the chosen one', row.zoom === 1 && Number.isFinite(row.center) && !stage.querySelector('[data-tl-act="out"]').disabled);
+    stage.querySelector('[data-tl-act="out"]').click();
+    check('Zoom out: back to everything', row.zoom === 0 && stage.querySelector('[data-tl-act="out"]').disabled);
+    stage.querySelector('[data-tl-id="f5"]').click();
+    check('*** tapping a mark chooses it ***', p.current().item.id === 'f5' && /The Mona Lisa was stolen\./.test(stage.querySelector('[data-tl-card]').textContent));
+    stage.querySelector('[data-tl-act="say"]').click();
+    check('Read it reads the chosen card', said.at(-1) === 'The Mona Lisa was stolen.');
+    check('*** a year in (the goto port) chooses the item nearest it ***', p.goYear(1962) && p.current().item.id === 'q1'
+      && p.goYear(-1e10) && p.current().item.id === 'f1' && p.goYear(1450) && p.current().item.id === 'f4');
+    for (let i = 0; i < 12; i++) p.zoomIn();
+    check('deep zoom keeps the chosen one on the line', stage.querySelector('.tl-sel')?.getAttribute('data-tl-id') === 'f4');
+    row = { timeline: 'renaissance' }; p.refresh();
+    check('one part of history: one mark, on an even scale', stage.querySelectorAll('[data-tl-id]').length === 1 && p.scaleKind() === 'even');
+    row = { timeline: 'baroque' }; p.refresh();
+    check('a part of history with nothing in it says so', /belong to “baroque”/.test(stage.querySelector('[data-tl-empty]')?.textContent || ''));
+    row = { readAloud: true }; p.refresh(); said.length = 0; p.next();
+    check('"Read each one aloud": each step is read', said.length === 1);
+    p.destroy(); stage.innerHTML = '';
+  }
+
+  section('the module');
+  check('a module, with its settings and its ports as data', getManifest(TL_TYPE)?.settings === TL_SETTINGS && getManifest(TL_TYPE)?.ports === TL_PORTS
+    && getManifest(TL_TYPE)?.title === 'Timeline');
+  check('*** ports: the year and the line out, a year in ***', J(TL_PORTS.map((p) => `${p.id}:${p.direction}:${p.type}`)) === J(['year:out:number', 'item:out:text', 'goto:in:number']));
+  check('*** a switch steps it: next, prev, select ***', J(verbsFor(TL_TYPE)) === J(['next', 'prev', 'select']) && verbTarget(TL_TYPE, 'next')?.topic === 'timeline/next');
+  check('in the catalog', CATALOG.some((c) => c.type === TL_TYPE));
+  check('no words in its settings say "her screen"', !/her screen|cici/i.test(J(TL_SETTINGS)));
+} catch (err) {
+  check('suite ran without throwing', false, String(err && err.stack || err));
+}
+const s = document.getElementById('summary');
+s.textContent = `${passed} passed, ${failed} failed`;
+s.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

@@ -1884,3 +1884,33 @@ html[data-live-scene] body{background:transparent}
   background:var(--surface);color:var(--text);font:700 clamp(16px,5cqmin,48px)/1.1 var(--font, inherit);cursor:pointer}
 .sd button:disabled{opacity:.45;cursor:not-allowed}
 .sd button:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
+/* (rows 2.117, 2.338, 2026-11-28) The timeline of everything. The line on top: up to five rows of marks (a dot for a point,
+   a bar for a span, dashed edges for a century or "about"), the ruler under them; the chosen mark filled with the accent
+   and ringed. The chosen item's card (Did you know's own) under the line; the panel's usual buttons at the foot. No motion. */
+.tl{display:flex;flex-direction:column;height:100%;padding:clamp(8px,3cqmin,24px);gap:clamp(8px,2cqmin,14px);box-sizing:border-box;container-type:size}
+.tl-line{position:relative;flex:0 0 auto;height:calc(var(--lanes,1) * max(22px,5.5cqmin) + max(30px,7cqmin));margin:0 max(8px,2cqmin)}
+.tl-axis{position:absolute;left:0;right:0;bottom:max(22px,5cqmin);border-top:max(2px,.5cqmin) solid var(--border)}
+.tl-mark{position:absolute;bottom:calc(max(22px,5cqmin) + max(4px,1cqmin) + var(--lane,0) * max(22px,5.5cqmin));height:max(16px,4cqmin);
+  padding:0;border:max(1px,.4cqmin) solid var(--text);background:var(--surface);cursor:pointer;box-sizing:border-box}
+.tl-dot{width:max(16px,4cqmin);border-radius:50%;transform:translateX(-50%)}
+.tl-bar{border-radius:max(6px,1.5cqmin);min-width:max(16px,4cqmin)}
+.tl-mark.tl-fuzzy{border-style:dashed}
+.tl-mark.tl-sel{background:var(--accent, var(--text));border-color:var(--accent, var(--text));outline:max(2px,.6cqmin) solid var(--text);outline-offset:max(2px,.5cqmin)}
+.tl-mark:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
+.tl-rule{position:absolute;left:0;right:0;bottom:0;height:max(20px,4.6cqmin)}
+.tl-tick{position:absolute;bottom:0;transform:translateX(-50%);white-space:nowrap;font-size:clamp(10px,2.6cqmin,20px);opacity:.8}
+.tl-tick:first-child{transform:none}
+.tl-tick:last-child:not(:first-child){transform:translateX(-100%)}
+.tl-unit{margin:calc(-1 * max(4px,1cqmin)) 0 0;text-align:center;font-size:clamp(10px,2.6cqmin,20px);opacity:.8}
+.tl-card{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:center}
+.tl-card .dyk-text{font-size:clamp(15px,5cqmin,48px)}
+.tl-card .dyk-word{font-size:clamp(20px,8cqmin,80px)}
+.tl-empty{margin:auto 0;font-size:clamp(14px,5cqmin,40px);opacity:.8;text-align:center}
+.tl-buttons{display:flex;gap:10px;flex-wrap:wrap}
+.tl-buttons button{flex:1 1 0;min-height:max(48px,10cqmin);padding:0 2cqmin;border-radius:max(10px,2.2cqmin);
+  border:max(1px,.4cqmin) solid var(--border);background:var(--surface);color:var(--text);
+  font:700 clamp(14px,4cqmin,40px)/1.1 var(--font, inherit);cursor:pointer}
+.tl-buttons button[data-tl-act="say"]{border-color:var(--accent)}
+.tl-buttons button:hover:not(:disabled){background:var(--surface-alt, var(--surface))}
+.tl-buttons button:disabled{opacity:.45;cursor:not-allowed}
+.tl-buttons button:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}

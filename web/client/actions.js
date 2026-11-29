@@ -605,6 +605,8 @@ export const MODULE_VERBS = {
   ask_ball:      { select: 'ask_ball/select' },
   // (row 2.309) Song of the day: `select` plays it, or stops it.
   songofday:     { select: 'songofday/select' },
+  // (rows 2.117, 2.338) The timeline: Later and Earlier step through the dates; `select` reads the one chosen.
+  timeline:      { next: 'timeline/next', prev: 'timeline/prev', select: 'timeline/select' },
   personal:     { next: 'personal/next', prev: 'personal/prev' },
   educational:   { next: 'educational/next', prev: 'educational/prev', back: 'educational/skip' },
   // PLAY AND PAUSE (row 2.28). NOT volume-up/volume-down any more: Mike ruled 2026-09-30 that

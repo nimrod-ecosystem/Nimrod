@@ -498,6 +498,18 @@ export const CATALOG = [
       + 'in a new order. It plays only when Play is pressed.',
   },
   {
+    // rows 2.117, 2.338 (2026-11-28): every dated fact, quote and word on one line through time (research `when`).
+    type: 'timeline',
+    stage: 'beta',
+    title: 'Timeline',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Every dated fact, quote and word on one line, from the beginning of the universe to now.',
+    needs: 'Nothing. It fills as facts get their dates.',
+    why: 'History is easier to hold when you can see what came before what. Step through the dates with Earlier and '
+      + 'Later, or zoom in on one part. Each has its card, with where it came from.',
+  },
+  {
     // row 2.344 (2026-11-28): ask it a question; a kind of answer picked at random from the response tree
     // (response_tree.js), with the person's own answers at every place (row 2.345).
     type: 'ask_ball',

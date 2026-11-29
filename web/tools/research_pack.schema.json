@@ -72,8 +72,8 @@
           "required": ["from"],
           "description": "(GZ, HC 2) When the thing itself happened: a point or a span, at a precision. A word's is when it was first recorded.",
           "properties": {
-            "from": { "type": "string", "pattern": "^-?\\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\\d|3[01]))?)?$", "description": "A partial date; a minus before year one (-0753 is 753 BC)." },
-            "to": { "type": "string", "pattern": "^-?\\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\\d|3[01]))?)?$", "description": "The span's end; the same as from for a point." },
+            "from": { "type": "string", "pattern": "^(-?\\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\\d|3[01]))?)?|-?\\d{5,11})$", "description": "A partial date; a minus before year one (-0753 is 753 BC). Deep time is a year alone of up to eleven digits (-66000000, -13800000000)." },
+            "to": { "type": "string", "pattern": "^(-?\\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\\d|3[01]))?)?|-?\\d{5,11})$", "description": "The span's end; the same as from for a point." },
             "precision": { "enum": ["day", "month", "year", "decade", "century", "millennium"] },
             "about": { "type": "boolean", "description": "Circa." },
             "note": { "type": "string", "maxLength": 200 }

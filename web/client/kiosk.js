@@ -339,6 +339,7 @@ import './modules/bank.js';      // registers 'bank' (the shared questions + wor
 import './modules/didyouknow.js';   // registers 'didyouknow' (facts, quotes and words, row 2.223)
 import './modules/ask_ball.js';     // registers 'ask_ball' (Ask the ball, row 2.344)
 import './modules/songofday.js';    // registers 'songofday' (Song of the day, row 2.309)
+import './modules/timeline.js';     // registers 'timeline' (the timeline of everything, rows 2.117, 2.338)
 import './modules/algebra.js';
 import './modules/pond.js';
 import './modules/wallpaper.js';
