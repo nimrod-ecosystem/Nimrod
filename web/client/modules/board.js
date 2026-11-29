@@ -81,6 +81,7 @@ import { createMediaSourcesClient } from '../media_sources.js';
 import { personSources } from '../person_known.js';
 import { cardFaceHTML, createCardImages } from '../card_face.js';
 import { mountBoardEditor, blankBoard } from '../board_editor.js';
+import { openPrint } from '../board_print_handoff.js';   // (row 2.300) print the board
 import { draftOf, setCell as draftSetCell, setGrid as draftSetGrid, moveCell as draftMove, addCell as draftAdd,
   removeCell as draftRemove, createUndo, MAX_DIM as DRAFT_MAX_DIM } from '../board_draft.js';
 import { SYMBOL_NAMES } from '../aac_symbols.js';
@@ -2112,6 +2113,8 @@ registerModule(
       editor = mountBoardEditor(host, {
         board: base,
         making: which === 'new',
+        // (row 2.300) "Print this board": a copy for print_board.html in this browser, opened in a new tab.
+        onPrint: (b) => openPrint(b),
         // 0 means "stays open". `IDLE_MS` is the editor's own default and is only reached if a
         // stored row has no value at all, which is somebody who has never been asked.
         idleMs: cfg.editorIdleSec === 0 ? 0

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>board_print — print the board — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #stage{width:600px;min-height:200px;border:1px solid #999}
+</style>
+</head>
+<body>
+<h1>Print the board — the layout, the page, the hand-off, the editor's button</h1>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { printLayout, printBoardBody, PRINT_CSS, PRINT_KIND_COLOURS } from '../board_print.js';
+import { handOff, readHandoff, openPrint, PRINT_HANDOFF_KEY } from '../board_print_handoff.js';
+import { BUILTIN_BOARDS, gridOf, normalizeBoard } from '../aac_vocab.js';
+import { mountBoardEditor } from '../board_editor.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), m }; };
+const html = (s) => { const d = document.createElement('div'); d.innerHTML = s; return d; };
+
+try {
+  section('the layout');
+  const core = printLayout(BUILTIN_BOARDS.core);
+  check('*** the board’s own grid: the core board is 6 by 6, 36 cards ***', core.cols === gridOf(normalizeBoard(BUILTIN_BOARDS.core)).cols
+    && core.slots.length === core.cols * core.rows && core.slots.filter(Boolean).length === 36);
+  const holey = { name: 'Mine', cols: 3, rows: 2, cells: [{ word: 'Tea' }, null, { word: 'Bed', say: 'I would like to go to bed' }] };
+  check('a hole stays a hole', printLayout(holey).slots[1] === null && printLayout(holey).slots.length === 6);
+
+  section('the page');
+  const page = html(printBoardBody(BUILTIN_BOARDS.core, { printed: new Date(2026, 10, 28) }));
+  check('every card with its word; every drawn symbol drawn', page.querySelectorAll('.pb-card:not(.pb-hole)').length === 36
+    && page.querySelectorAll('.pb-sym svg').length === BUILTIN_BOARDS.core.cells.filter((c) => c.symbol).length);
+  check('*** the words as shown, never the spoken text ***', /Bed/.test(html(printBoardBody(holey)).textContent)
+    && !/would like to go/.test(html(printBoardBody(holey)).textContent));
+  const care = html(printBoardBody(BUILTIN_BOARDS.care));
+  const yes = care.querySelector('[data-kind="yes"]');
+  check('*** colour bands by family, as on the screen; black and white takes them off ***', yes && yes.getAttribute('style')?.includes(PRINT_KIND_COLOURS.yes)
+    && !html(printBoardBody(BUILTIN_BOARDS.care, { colour: false })).querySelector('[data-kind="yes"]').getAttribute('style'));
+  const pic = html(printBoardBody({ name: 'Home', cols: 2, rows: 1, cells: [{ word: 'Dog', image: { sourceId: 's', path: 'dog.jpg' } }, { word: 'Cat' }] }));
+  check('a card with its own picture prints its word, and the page says why', /Dog/.test(pic.textContent) && /1 card has its own picture/.test(pic.textContent) && !pic.querySelector('img'));
+  check('a board’s name and words are escaped', !html(printBoardBody({ name: '<b>x</b>', cells: [{ word: '<i>y</i>' }] })).querySelector('b,i'));
+  check('landscape, and colours kept when printed', /size:landscape/.test(PRINT_CSS) && /print-color-adjust:exact/.test(PRINT_CSS));
+
+  section('the hand-off from the editor');
+  const st = mem();
+  check('a board left is the board read', handOff(holey, { storage: st }) && readHandoff({ storage: st })?.name === 'Mine' && st.m.has(PRINT_HANDOFF_KEY));
+  check('nothing left, or nonsense: nothing read', readHandoff({ storage: mem() }) === null
+    && (() => { const s = mem(); s.setItem(PRINT_HANDOFF_KEY, '{oops'); return readHandoff({ storage: s }) === null; })());
+  const opened = [];
+  check('*** Print this board opens the print page in a new tab ***', openPrint(holey, { storage: st, open: (u) => { opened.push(u); return {}; } }) === true
+    && opened[0] === 'print_board.html?from=editor');
+  check('a screen that cannot open a tab is told so (false)', openPrint(holey, { storage: st, open: () => null }) === false);
+
+  section('the editor’s button');
+  {
+    const stage = document.getElementById('stage');
+    let got = null;
+    const ed = mountBoardEditor(stage, { board: holey, idleMs: 0, onPrint: (b) => { got = b; return true; } });
+    stage.querySelector('[data-print]').click();
+    check('*** the button hands over the board as it is, and says nothing prints until Print is pressed ***', got?.name === 'Mine'
+      && /Nothing prints until you press Print/.test(stage.textContent));
+    ed.destroy?.(); stage.innerHTML = '';
+    const ed2 = mountBoardEditor(stage, { board: holey, idleMs: 0, onPrint: () => false });
+    stage.querySelector('[data-print]').click();
+    check('where no tab can open, it says where to print from', /cannot open the print page/.test(stage.textContent));
+    ed2.destroy?.(); stage.innerHTML = '';
+    const ed3 = mountBoardEditor(stage, { board: holey, idleMs: 0 });
+    check('without onPrint, no button', !stage.querySelector('[data-print]'));
+    ed3.destroy?.(); stage.innerHTML = '';
+  }
+
+  section('the print page');
+  {
+    const f = document.createElement('iframe');
+    f.style.cssText = 'width:900px;height:700px';
+    document.body.append(f);
+    await new Promise((r) => { f.onload = r; f.src = '../print_board.html?board=meals'; });
+    await new Promise((r) => setTimeout(r, 300));
+    const d = f.contentDocument;
+    check('*** it opens on the board asked for, and does not print by itself ***', d.querySelector('[data-pb-board]')?.value === 'meals'
+      && d.querySelectorAll('.pb-card:not(.pb-hole)').length === BUILTIN_BOARDS.meals.cells.filter(Boolean).length);
+    f.remove();
+  }
+} catch (err) {
+  check('suite ran without throwing', false, String(err && err.stack || err));
+}
+const s = document.getElementById('summary');
+s.textContent = `${passed} passed, ${failed} failed`;
+s.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

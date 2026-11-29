@@ -127,6 +127,9 @@ export function mountBoardEditor(root, {
   folders = null,                       // { isSupported, pick, request }; injectable for tests
   onSave = () => {},
   onCancel = () => {},
+  // (row 2.300, 2026-11-28) "Print this board": handed the board as it is in the editor; answers false where no print page
+  // could open (a kiosk), and the editor then says where to print from. Absent: no button.
+  onPrint = null,
   onIdle = null,
   idleMs = IDLE_MS,
   setTimer = (fn, ms) => setTimeout(fn, ms),
@@ -516,6 +519,7 @@ export function mountBoardEditor(root, {
         ${cardMarkup()}
         <div class="be-foot">
           <button type="button" class="be-btn" data-cancel>Cancel</button>
+          ${onPrint ? '<button type="button" class="be-btn" data-print>Print this board</button>' : ''}
           <button type="button" class="be-btn be-primary" data-save>Save board</button>
         </div>
         ${warning
@@ -549,6 +553,14 @@ export function mountBoardEditor(root, {
     if (t.closest('[data-picture-picker]')) return;
     const slot = t.closest('[data-slot]');
     if (slot) { picked = Number(slot.dataset.slot); closePicker(); closeRecorder(); stopPlaying(); note = ''; soundNote = ''; render(); return; }
+    if (onPrint && t.closest('[data-print]')) {
+      let opened = false;
+      try { opened = onPrint(normalizeBoard(draft)) !== false; } catch { opened = false; }
+      note = opened ? 'The print page opened in a new tab. Nothing prints until you press Print there.'
+        : 'This screen cannot open the print page. On a computer with a printer, open this board’s editor and press Print this board there.';
+      render();
+      return;
+    }
     // own board clips (2026-10-09): the card's sound, and the recorder.
     if (sounds && picked >= 0) {
       const cell = draft.cells[picked] || null;
