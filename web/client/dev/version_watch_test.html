@@ -444,8 +444,22 @@ function makeWatch(over = {}) {
       // Spelling: an answer game whose question waits for a SPOKEN answer (its grammar stays open). Before 2026-10-07 that
       // open grammar held every reload as 'dictation' for as long as the panel was open.
       const PS = await profiles.create('TEST-version-watch-spelling');
-      await profiles.addModule(PS.id, 'spelling');
+      const spMod = await profiles.addModule(PS.id, 'spelling');
       await setRow(PS.id, { [PICK_UP_KEY]: true });
+      // Spelling waits for Start since 2026-11-28. As it ships, waiting: not being played, so a new version goes ahead.
+      {
+        const s0 = await screen({ profileId: PS.id, extra: { gameIdleMs: 400 } });
+        const sp0 = () => (s0.k.panels().find((x) => x.type === 'spelling') || {}).id;
+        await until(() => !!sp0() && !!s0.k.panels().length, 6000);
+        await sleep(200);
+        const r0 = await deploy(s0);
+        check('*** Spelling waiting for Start -> it reloads (waiting is not being played) ***', r0 === 'acted' && s0.reloads.length === 1,
+          `${r0} ${JSON.stringify(s0.k.versionWatch.state())}`);
+        s0.done();
+      }
+      // The rest is its question left open, so the panel is set to start by itself (its "When it opens" row).
+      { const st = createState({ url: profiles.stateURL(PS.id, spMod.id), user: USER });
+        await st.load(); st.set({ autostart: true }); await st.flush(); st.destroy(); }
       const bus = createBus();
       const grams = [];
       bus.subscribe(SPEECH_GRAMMAR_TOPIC, (g) => grams.push(g));
@@ -454,9 +468,15 @@ function makeWatch(over = {}) {
       check('(setup) Spelling is open, its question waiting for a spoken answer (an open grammar with words)',
         await until(() => grams.some((g) => g.instanceId === spell() && g.open !== false && (g.words || []).length > 0), 6000),
         JSON.stringify(grams.slice(-2)));
+      // Starting by itself counts as Start pressed (quiz_view.js begin): being played until the idle time, as any game
+      // with a Start button is. What this case guards is the old fault: the open question held it as a DICTATION, for ever.
       const r = await deploy(s);
-      check('*** an answer game left open, never pressed -> it reloads (its open question is not a dictation) ***',
-        r === 'acted' && s.reloads.length === 1, `${r} ${JSON.stringify(s.k.versionWatch.state())}`);
+      check('*** an answer game started by itself: held as a game, never as a dictation (its open question is not one) ***',
+        (r === 'acted' && s.reloads.length === 1) || (r === 'waiting' && s.k.versionWatch.state().reason === 'game'),
+        `${r} ${JSON.stringify(s.k.versionWatch.state())}`);
+      await sleep(550);
+      await s.k.versionWatch.check();
+      check('*** ...left open, never pressed: past the idle time it reloads ***', s.reloads.length === 1, JSON.stringify(s.k.versionWatch.state()));
       s.done();
       const bus2 = createBus();
       const states = [];

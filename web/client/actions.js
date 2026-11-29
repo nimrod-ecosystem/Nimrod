@@ -756,8 +756,9 @@ export const MODULE_VERBS = {
   // THE ROW 2.45 GAMES (public e42cc92). The three quiz games share word games' view (quiz_view.js), so
   // they answer the same four: next / prev walk the choices, select answers, back skips. Karaoke is a
   // sing-along over the video player: next / prev move through songs, play / pause are the media verbs.
+  // (2026-11-28) Spelling waits for Start now, so play / pause too, as on every quiz game.
   spelling:      { next: 'spelling/next', prev: 'spelling/prev', select: 'spelling/select',
-                   back: 'spelling/skip' },
+                   back: 'spelling/skip', play: 'spelling/resume', pause: 'spelling/pause' },
   simple_math:   { next: 'simple_math/next', prev: 'simple_math/prev', select: 'simple_math/select',
                    back: 'simple_math/skip' },
   // (2026-11-28) Name that waits for Start now, so play / pause too: play starts it or goes on, as on every quiz game.

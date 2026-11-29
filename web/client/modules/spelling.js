@@ -24,6 +24,7 @@ import { hasPicture } from '../word_games_words.js';
 import { ownScoreField } from '../score_source.js';
 import { flowSettings, fill, esc, parseLetters, LETTER_WORDS } from '../quiz_flow.js';
 import { quizModule, up } from '../quiz_view.js';
+import { autostartFields, START_VOICE } from '../game_start.js';
 import { loadSharedWords, sharedWordsNow } from '../shared_words.js';
 import { allowedWords } from '../word_filter.js';
 
@@ -81,10 +82,16 @@ export const DEFAULTS = Object.freeze({
   // are one setting away.
   wordLength: 'short',
   sharedWords: true,
+  // IT WAITS FOR START, SAYING NOTHING (Mike, 2026-11-28: "add Start to spelling and simple math too"). It used to say
+  // its first word aloud the moment it opened, to whoever was in the room. Same defaults as every other quiz game;
+  // game_start.js argues them. No demo row: there is no demo word yet, and a setting that does nothing is a lie.
+  autostart: false,
+  autostartAlone: 'same',
   ...LINES,
 });
 
 const SETTINGS = [
+  ...autostartFields({ on: false }),
   ownScoreField({ level: 'essential', note: 'How many are right. A Scoreboard on the same screen can show it instead.' }),
   { key: 'wordLength', label: 'Words', kind: 'choice', default: 'short', level: 'essential',
     options: [{ value: 'short', label: 'Short (up to four letters)' }, { value: 'longer', label: 'Up to six letters' }] },
@@ -183,7 +190,7 @@ registerModule(
     description: 'A word is said out loud, with its picture where there is one. The player spells it on a letter board '
       + 'with one switch, by touch, or by saying the letters.',
     // `local`: the words, pictures and rules are all in this build; nothing is fetched.
-    dependsOn: 'local', importance: 'optional', settings: SETTINGS },
+    dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: START_VOICE },
   quizModule({ type: GAME, title: 'Spelling', scoreLabel: 'Spelling: right answers',
-    games: { spelling: adapter }, defaults: DEFAULTS, view }),
+    games: { spelling: adapter }, defaults: DEFAULTS, view, startGate: true, autostart: DEFAULTS.autostart }),
 );
