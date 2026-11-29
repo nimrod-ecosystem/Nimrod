@@ -40,6 +40,7 @@ const BOARD_SELECTED_TOPIC = 'board/selected';   // board.js BOARD_TOPIC (not im
 
 export const BALL_DEFAULTS = Object.freeze({
   answers: 'all', source: SOURCE_DEFAULT, revealMs: REVEAL_DEFAULT, reveal: 'turn', sayIt: true, showKind: false, fromBoard: 'off',
+  die: true,
   ...Object.fromEntries(BRANCH_IDS.map((id) => [weightKey(id), WEIGHT_DEFAULT])),
   ...Object.fromEntries(BRANCH_IDS.map((id) => [savedKey(id), ''])),
 });
@@ -66,6 +67,10 @@ export const BALL_SETTINGS = [
       { value: 'word', label: 'Every word chosen on the board asks it' }],
     note: 'For a board on the same screen. Off by default, so a board used for talking to people does not set the ball off.' },
   { key: 'showKind', label: 'Show what kind of answer it was', default: false, level: 'advanced', onLabel: 'Yes', offLabel: 'No' },
+  // (Design 85) On by default, ARGUED: the shape tells the kind at a glance without a word to read, and it costs nothing.
+  // AGAINST: a person who finds the shapes busy; the row.
+  { key: 'die', label: 'The answer’s shape shows its kind', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No, just the words',
+    note: 'A triangle for yes, upside down for no, a star for a joke, a diamond for sarcasm.' },
   ...BRANCHES.map((b) => ({ key: savedKey(b.id), label: `My answers: ${b.label}`, kind: 'text', default: '', level: 'standard',
     maxLength: 400, placeholder: b.options.slice(0, 2).join(' | '), note: 'Separate answers with |. Empty: the suggested ones.' })),
   ...BRANCHES.map((b) => ({ key: weightKey(b.id), label: `How often: ${b.label}`, kind: 'choice', default: WEIGHT_DEFAULT,
@@ -79,7 +84,7 @@ export function ballConfig(s = {}) {
   if (!SOURCES.includes(c.source)) c.source = SOURCE_DEFAULT;
   c.revealMs = REVEAL_CHOICES.includes(Number(c.revealMs)) ? Number(c.revealMs) : REVEAL_DEFAULT;
   if (!REVEALS.includes(c.reveal)) c.reveal = 'turn';
-  c.sayIt = c.sayIt !== false; c.showKind = c.showKind === true;
+  c.sayIt = c.sayIt !== false; c.showKind = c.showKind === true; c.die = c.die !== false;
   if (!FROM_BOARD.includes(c.fromBoard)) c.fromBoard = 'off';
   for (const id of BRANCH_IDS) { c[weightKey(id)] = weightOf(c[weightKey(id)]); c[savedKey(id)] = String(c[savedKey(id)] ?? ''); }
   return c;
@@ -106,6 +111,24 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': 
 const labelOf = (id) => BRANCHES.find((b) => b.id === id)?.label || '';
 
 /**
+ * THE DIE (Design's note 85, 2026-11-28): the answer rises on a die whose SHAPE as well as colour says what kind of answer
+ * it is, so colour is never alone. Agree, disagree, joke and sarcasm are Design's shapes and colours (magic8.js); maybe,
+ * later and a question back are Code's, in the same manner. The die sits above the words, not under them: words inside a
+ * triangle or a star spill past its edges (measured). Every colour would still keep white words above 4.5:1, for a
+ * redraw that puts them inside. Design's ball itself is not used: it is the toy's own look (Design item 87).
+ */
+export const BALL_DICE = Object.freeze({
+  agree: { shape: 'M0 -62L58 40H-58Z', fill: '#2e7d5b' },
+  disagree: { shape: 'M0 62L58 -40H-58Z', fill: '#9a3a3a' },
+  joke: { shape: 'M0 -64L17 -20L62 -20L26 8L40 54L0 26L-40 54L-26 8L-62 -20L-17 -20Z', fill: '#7a5cc0' },
+  sarcasm: { shape: 'M0 -62L56 0L0 62L-56 0Z', fill: '#2a5a9a' },
+  maybe: { shape: 'M-30 -54H30L60 0L30 54H-30L-60 0Z', fill: '#7a5a12' },
+  later: { shape: 'M0 -60A60 60 0 1 1 0 60A60 60 0 1 1 0 -60Z', fill: '#59606b' },
+  question: { shape: 'M-44 -56H44Q56 -56 56 -44V44Q56 56 44 56H-44Q-56 56 -56 44V-44Q-56 -56 -44 -56Z', fill: '#2f6b70' },
+});
+const dieSvg = (branch) => { const d = BALL_DICE[branch]; return d ? `<svg class="ab-die-shape" viewBox="-70 -70 140 140" aria-hidden="true" focusable="false"><path d="${d.shape}" fill="${d.fill}" stroke="#0b0d12" stroke-width="3"/></svg>` : ''; };
+
+/**
  * The panel, apart from the module runtime (the suite drives this). `state` is { get, set }; `say(text)` speaks;
  * `reduced()` is the screen's reduced-motion setting.
  */
@@ -121,6 +144,7 @@ export function mountAskBall(mount, { state, say = () => {}, rand = Math.random,
     const c = cfg();
     const how = reduced() && c.reveal === 'turn' ? 'fade' : c.reveal;
     const face = thinking ? '<span class="ab-dots" aria-hidden="true">…</span>'
+      : last && c.die && BALL_DICE[last.branch] ? `<span class="ab-die" data-ab-die="${last.branch}">${dieSvg(last.branch)}<span class="ab-answer" data-ab-answer>${esc(last.text)}</span></span>`
       : last ? `<span class="ab-answer" data-ab-answer>${esc(last.text)}</span>` : '<span class="ab-wait">Ask me</span>';
     mount.innerHTML = `<div class="ab" data-ab data-reveal="${how}">
       <div class="ab-ball${thinking ? ' ab-thinking' : ''}" data-ab-ball aria-live="polite">

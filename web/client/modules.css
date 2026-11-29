@@ -1856,6 +1856,11 @@ html[data-live-scene] body{background:transparent}
 .ab-window{width:62%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;
   background:var(--bg, var(--surface));color:var(--text);padding:6%;box-sizing:border-box;overflow:hidden}
 .ab-answer{font:700 clamp(14px,6cqmin,56px)/1.15 var(--font, inherit)}
+/* (Design 85) the die: its shape and colour say the kind, drawn ABOVE the words. Measured 2026-11-28: words inside a
+   triangle or a star spill past its edges, white on the light window, unreadable; so the words keep the panel's own ink. */
+.ab-die{width:92%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.2cqmin,12px)}
+.ab-die-shape{width:44%;aspect-ratio:1;height:auto;display:block}
+.ab-die .ab-answer{font-size:clamp(12px,4.8cqmin,46px);overflow-wrap:anywhere}
 .ab-wait{font-size:clamp(14px,5.5cqmin,48px);opacity:.75}
 .ab-dots{font-size:clamp(20px,10cqmin,90px);opacity:.7}
 .ab-kind,.ab-q{margin:0;font-size:clamp(12px,3.6cqmin,28px);opacity:.8;text-align:center}

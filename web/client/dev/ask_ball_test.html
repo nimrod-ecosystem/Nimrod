@@ -20,7 +20,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import { BRANCHES, BRANCH_IDS, SOURCES, SOURCE_DEFAULT, HOW_OFTEN, weightOf, savedFrom, optionsAt, pickAnswer } from '../response_tree.js';
-import { mountAskBall, ballConfig, answerFor, BALL_SETTINGS, BALL_TYPE, BALL_DEFAULTS, REVEAL_DEFAULT, boardQuestion } from '../modules/ask_ball.js';
+import { mountAskBall, ballConfig, answerFor, BALL_SETTINGS, BALL_TYPE, BALL_DEFAULTS, REVEAL_DEFAULT, boardQuestion, BALL_DICE } from '../modules/ask_ball.js';
 import { getManifest, mountModule } from '../module.js';
 import { createBus } from '../bus.js';
 import { verbsFor, verbTarget } from '../actions.js';
@@ -129,6 +129,24 @@ try {
     const stage = document.getElementById('stage');
     const p = mountAskBall(stage, { state: { get: () => ({ reveal: 'turn' }) }, reduced: () => true, setTimer: () => 1, clearTimer: () => {} });
     check('*** reduced motion: the ball never turns (it fades instead) ***', stage.querySelector('[data-ab]').dataset.reveal === 'fade');
+    p.destroy(); stage.innerHTML = '';
+  }
+
+  section('the die: the answer’s shape shows its kind (Design 85)');
+  {
+    check('*** every kind of answer has its own die shape, and no two share one ***', BRANCH_IDS.every((id) => BALL_DICE[id])
+      && new Set(BRANCH_IDS.map((id) => BALL_DICE[id].shape)).size === BRANCH_IDS.length);
+    const lum = (h) => { const c = [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+    check('every die keeps white words above 4.5:1', Object.values(BALL_DICE).every((d) => 1.05 / (lum(d.fill) + 0.05) >= 4.5));
+    const stage = document.getElementById('stage');
+    let row = { revealMs: 0, sayIt: false };
+    const p = mountAskBall(stage, { state: { get: () => row }, rand: seq(0.1, 0), setTimer: () => 1, clearTimer: () => {} });
+    p.ask('');
+    check('on by default: the answer sits on its kind’s die', BALL_DEFAULTS.die === true && stage.querySelector('[data-ab-die]')?.dataset.abDie === p.last.branch
+      && stage.querySelector('[data-ab-die] [data-ab-answer]')?.textContent === p.last.text);
+    row = { ...row, die: false }; p.ask('');
+    check('off: just the words', !stage.querySelector('[data-ab-die]') && !!stage.querySelector('[data-ab-answer]'));
     p.destroy(); stage.innerHTML = '';
   }
 
