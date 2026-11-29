@@ -1901,6 +1901,19 @@ html[data-live-scene] body{background:transparent}
 .tl-tick{position:absolute;bottom:0;transform:translateX(-50%);white-space:nowrap;font-size:clamp(10px,2.6cqmin,20px);opacity:.8}
 .tl-tick:first-child{transform:none}
 .tl-tick:last-child:not(:first-child){transform:translateX(-100%)}
+/* (notes GY, HB 1, 2026-11-28) The Dial on the screen: Design's round face as large as the panel allows, the four buttons
+   under it. The face keeps its own near-black ground in every theme, as the real Dial's screen does. */
+.dl{display:flex;flex-direction:column;align-items:center;height:100%;padding:clamp(8px,3cqmin,24px);gap:clamp(8px,2cqmin,14px);box-sizing:border-box;container-type:size}
+.dl-face{flex:1;min-height:0;width:100%;display:flex;justify-content:center;align-items:center}
+.dl-face svg{height:100%;max-width:100%;aspect-ratio:1;display:block}
+.dl-buttons{display:flex;gap:10px;flex-wrap:wrap;width:100%}
+.dl-buttons button{flex:1 1 0;min-height:max(48px,10cqmin);padding:0 2cqmin;border-radius:max(10px,2.2cqmin);
+  border:max(1px,.4cqmin) solid var(--border);background:var(--surface);color:var(--text);
+  font:700 clamp(14px,4cqmin,40px)/1.1 var(--font, inherit);cursor:pointer}
+.dl-buttons button[data-dl-word="select"]{border-color:var(--accent)}
+.dl-buttons button:hover:not(:disabled){background:var(--surface-alt, var(--surface))}
+.dl-buttons button:disabled{opacity:.45;cursor:not-allowed}
+.dl-buttons button:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.6cqmin)}
 .tl-unit{margin:calc(-1 * max(4px,1cqmin)) 0 0;text-align:center;font-size:clamp(10px,2.6cqmin,20px);opacity:.8}
 .tl-card{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:center}
 .tl-card .dyk-text{font-size:clamp(15px,5cqmin,48px)}

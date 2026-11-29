@@ -150,6 +150,8 @@ export const HEALTH_EXPECT = {
   songofday:   { idle: true },
   // (rows 2.117, 2.338) a timeline that moves only when stepped: stillness is its ordinary state.
   timeline:    { idle: true },
+  // (notes GY, HB 1) the Dial waits for a turn or a press; its clock redraws once a minute.
+  dial:        { idle: true },
   wallpaper:   { idle: true },
   board:       { idle: true },
   // Same as wallpaper, added the same day it shipped rather than left to be found the hard way:

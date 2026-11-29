@@ -33,6 +33,7 @@ import './modules/didyouknow.js';   // registers 'didyouknow' (facts, quotes and
 import './modules/ask_ball.js';     // registers 'ask_ball' (Ask the ball, row 2.344)
 import './modules/songofday.js';    // registers 'songofday' (Song of the day, row 2.309)
 import './modules/timeline.js';     // registers 'timeline' (the timeline of everything, rows 2.117, 2.338)
+import './modules/dial.js';         // registers 'dial' (the Dial's round menu, notes GY, HB 1)
 import './modules/lesson_player.js';   // registers 'lessons' (lesson files, row 2.92) and 'lesson_player'
 import './modules/video_quiz.js';      // registers 'video_quiz' (the transcript quiz)
 import './modules/algebra.js';    // registers 'algebra' (solve for x, with a calculator)

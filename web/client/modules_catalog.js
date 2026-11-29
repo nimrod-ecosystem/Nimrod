@@ -510,6 +510,18 @@ export const CATALOG = [
       + 'Later, or zoom in on one part. Each has its card, with where it came from.',
   },
   {
+    // notes GY, HB 1 (2026-11-28): Mike's round menu for the M5Stack Dial, on the screen first (dial_menu.js).
+    type: 'dial',
+    stage: 'beta',
+    title: 'The Dial',
+    group: 'comfort',
+    use: 'touch',
+    lead: 'A round menu you turn and press: the clock, music, and more to come.',
+    needs: 'Nothing for the clock. A Music panel on the screen for music.',
+    why: 'One knob for the whole house: turn to move round the menu, press to choose. A switch or the buttons under it '
+      + 'work it the same way, so it is also a way to scan. The thermostat and lights wait for Home Assistant.',
+  },
+  {
     // row 2.344 (2026-11-28): ask it a question; a kind of answer picked at random from the response tree
     // (response_tree.js), with the person's own answers at every place (row 2.345).
     type: 'ask_ball',

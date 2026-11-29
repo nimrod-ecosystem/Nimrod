@@ -293,6 +293,8 @@ export const SUITES = [
   'songofday',
   // rows 2.117, 2.338 (2026-11-28): the timeline of everything, from research dates.
   'timeline',
+  // notes GY, HB 1 (2026-11-28): the Dial's round menu, as data, on the screen.
+  'dial',
   // row 2.235 (2026-11-06): adventures written ahead, for a screen with no AI: the checker and the player.
   'adventure_written',
   // row 2.220 (2026-11-07): teams, the data: a team on a seat, turns between teams, a score per team.
