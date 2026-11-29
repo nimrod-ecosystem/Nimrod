@@ -23,7 +23,9 @@
 //     Music panel; with none, nothing answers and nothing plays. The Dial cannot see whether music is playing, so
 //     "Playing" and "Paused" are what it last asked for.
 //   * Thermostat, Lights: need Home Assistant (row 2.125). Until a screen has it, they say so, in words.
-//   * Computers, AI, Scenes, Give me suggestions: not built yet; each says what it is waiting for. Never a dead end:
+//   * AI (2026-11-28): the device team's stations and how far each has got (team_office.js), where the page was told the
+//     team's address; otherwise it says it needs the team.
+//   * Computers, Scenes, Give me suggestions: not built yet; each says what it is waiting for. Never a dead end:
 //     press or back always returns to the menu.
 // AGAINST showing entries that do nothing yet: a menu of promises. FOR: it is Mike's menu, in his order, and an entry
 // that says what it needs is how he finds out what is left. Hiding one is a setting (`hide` on the module).
@@ -37,7 +39,7 @@ export const DIAL_WAITING = Object.freeze({
   thermostat: ['Needs Home Assistant', 'set up for this home'],
   lights: ['Needs Home Assistant', 'set up for this home'],
   computers: ['Not built yet:', 'choose a screen to control'],
-  ai: ['Not built yet:', 'the device team’s jobs'],
+  ai: ['Needs the device team', 'on this computer'],
   scenes: ['Not built yet:', 'lights, music and a screen', 'together'],
   suggest: ['Not built yet:', 'ideas for right now'],
 });

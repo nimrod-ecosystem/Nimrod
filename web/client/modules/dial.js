@@ -11,6 +11,7 @@
 import { registerModule } from '../module.js';
 import { DIAL_MENU, menuScreen, musicScreen, clockScreen, noteScreen } from '../dial_screens.js';
 import { dialMenu, dialStep, DIAL_START, DIAL_WAITING } from '../dial_menu.js';
+import { teamFrom, createTeamFeed } from '../team_office.js';
 
 export const DIAL_TYPE = 'dial';
 export const DIAL_SETTINGS = [
@@ -47,21 +48,42 @@ export function clockWords(date, clock = 'auto') {
     day: date.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' }) };
 }
 
-/** The screen for a state, as SVG. PURE given the date. */
-export function screenFor(state, cfg, menu, now = new Date()) {
+const STATION_WORDS = { research: 'Research', drawing: 'Drawing', music: 'Music', checking: 'Checking' };
+/** The AI screen's lines from the device team's answer: the three stations furthest from done, or why there are none. PURE. */
+export function teamLines(team) {
+  if (!team || team.state === 'none') return DIAL_WAITING.ai;
+  if (team.state === 'quiet' || !team.view) return ['The device team', 'is not answering'];
+  const rows = Object.entries(team.view.stations || {}).sort((a, b) => a[1] - b[1]).slice(0, 3)
+    .map(([id, p]) => `${STATION_WORDS[id] || id} ${Math.round(p)}%`);
+  return rows.length ? rows : ['Nobody has a job', 'right now'];
+}
+
+/** The screen for a state, as SVG. PURE given the date. `team`: { state: 'none'|'quiet'|'ok', view }. */
+export function screenFor(state, cfg, menu, now = new Date(), team = null) {
   if (state.at === 'menu') return menuScreen(state.index, { menu });
   if (state.at === 'clock') return clockScreen(clockWords(now, cfg.clock));
   if (state.at === 'music') return musicScreen({ playing: state.playing, speaker: cfg.speaker || 'This screen', playlist: 'Music', volume: null });
+  if (state.at === 'ai') return noteScreen({ title: 'AI', icon: 'ai', lines: teamLines(team) });
   const m = DIAL_MENU.find((x) => x.id === state.at);
   return noteScreen({ title: m?.label || '', icon: state.at, lines: DIAL_WAITING[state.at] || [] });
 }
 
 /** The panel, apart from the runtime. `publish(topic, payload)` sends an action. */
 export function mountDial(mount, { state, publish = () => {}, now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms),
-  clearTimer = (h) => clearTimeout(h) } = {}) {
+  clearTimer = (h) => clearTimeout(h), teamAddress = null, makeFeed = createTeamFeed } = {}) {
   let s = { ...DIAL_START };
   let timer = null;
   let torn = false;
+  // (2026-11-28) The AI screen asks the device team only while it shows, and only with an address (team_office.js).
+  const team = { state: teamAddress ? 'quiet' : 'none', view: null };
+  let feed = null;
+  function follow() {
+    if (s.at === 'ai' && teamAddress && !feed) {
+      feed = makeFeed({ address: teamAddress, stations: Object.keys(STATION_WORDS), setTimer, clearTimer,
+        onView: (v) => { team.state = v ? 'ok' : 'quiet'; team.view = v; if (s.at === 'ai') render(); } });
+      feed.start();
+    } else if (s.at !== 'ai' && feed) { feed.stop(); feed = null; }
+  }
   const cfg = () => dialConfig(state?.get?.() || {});
   const menu = () => dialMenu(hiddenIds(cfg().hide));
   let shown = menu();
@@ -83,7 +105,7 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
   function render() {
     if (torn || !mount) return;
     mount.innerHTML = `<div class="dl" data-dl data-dl-at="${s.at}">
-      <div class="dl-face" data-dl-face aria-live="polite">${screenFor(s, cfg(), shown, now())}</div>
+      <div class="dl-face" data-dl-face aria-live="polite">${screenFor(s, cfg(), shown, now(), team)}</div>
       <div class="dl-buttons">
         <button type="button" data-dl-word="prev">Turn left</button>
         <button type="button" data-dl-word="select">Press</button>
@@ -97,6 +119,7 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
     const r = dialStep(s, w, { menu: shown });
     s = r.state;
     for (const a of r.actions) { try { publish(a.topic, a.payload); } catch (err) { console.error('dial: publish', err); } }
+    follow();
     render();
     return r.actions;
   }
@@ -106,7 +129,7 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
   return {
     word, refresh,
     get state() { return { ...s }; },
-    destroy() { torn = true; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('click', onClick); },
+    destroy() { torn = true; if (timer != null) clearTimer(timer); timer = null; try { feed?.stop(); } catch { /* gone */ } feed = null; mount?.removeEventListener?.('click', onClick); },
   };
 }
 
@@ -119,7 +142,7 @@ registerModule(
     let panel = null;
     return {
       init() {
-        panel = mountDial(mount, { state, publish: (topic, payload) => bus.publish(topic, payload) });
+        panel = mountDial(mount, { state, publish: (topic, payload) => bus.publish(topic, payload), teamAddress: teamFrom() });
         for (const w of ['next', 'prev', 'select', 'back']) bus.subscribe(`${DIAL_TYPE}/${w}`, () => panel?.word(w));
         state.subscribe?.(() => panel?.refresh());
       },

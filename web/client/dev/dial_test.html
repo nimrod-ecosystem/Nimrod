@@ -21,7 +21,7 @@
 <script type="module">
 import { DIAL_MENU, menuScreen, musicScreen, clockScreen, noteScreen, thermostatScreen, lightsScreen } from '../dial_screens.js';
 import { dialMenu, dialStep, dialState, DIAL_START, DIAL_WAITING, DIAL_WORDS } from '../dial_menu.js';
-import { mountDial, hiddenIds, clockWords, screenFor, dialConfig, DIAL_TYPE, DIAL_SETTINGS } from '../modules/dial.js';
+import { mountDial, hiddenIds, clockWords, screenFor, dialConfig, teamLines, DIAL_TYPE, DIAL_SETTINGS } from '../modules/dial.js';
 import { getManifest } from '../module.js';
 import { verbsFor, verbTarget } from '../actions.js';
 import { CATALOG } from '../modules_catalog.js';
@@ -105,6 +105,33 @@ try {
     check('*** a hidden entry leaves the ring, and the ring stays on what was chosen ***', face() === 'Menu: Music, 2 of 6', face());
     row = { hide: 'Music' }; p.refresh();
     check('hiding the chosen one: the ring moves to a neighbour, never off the end', /^Menu: \w+, \d of 7$/.test(face()), face());
+    p.destroy(); stage.innerHTML = '';
+  }
+
+  section('the AI screen: the device team (2026-11-28)');
+  {
+    check('no team here: it says it needs one', J(teamLines({ state: 'none' })) === J(DIAL_WAITING.ai) && /Needs the device team/.test(DIAL_WAITING.ai[0]));
+    check('a team not answering is said', /not answering/.test(teamLines({ state: 'quiet' }).join(' ')));
+    check('*** the three stations furthest from done, in words ***', J(teamLines({ state: 'ok', view: { stations: { research: 80, music: 10, checking: 50, drawing: 95 } } }))
+      === J(['Music 10%', 'Checking 50%', 'Research 80%']) && /Nobody has a job/.test(teamLines({ state: 'ok', view: { stations: {} } })[0]));
+    const stage = document.getElementById('stage');
+    const made = [];
+    const fake = (o) => { const f = { started: 0, stopped: 0, start() { f.started++; o.onView({ stations: { research: 25 }, baton: null }); return true; }, stop() { f.stopped++; } }; made.push(f); return f; };
+    const none = mountDial(stage, { state: { get: () => ({}) }, makeFeed: fake });
+    for (let i = 0; i < 5; i++) none.word('next');
+    none.word('select');
+    check('*** with no team address, opening AI asks nothing ***', none.state.at === 'ai' && made.length === 0
+      && /Needs the device team/.test(stage.querySelector('[data-dl-face] svg').getAttribute('aria-label')));
+    none.destroy();
+    const p = mountDial(stage, { state: { get: () => ({}) }, makeFeed: fake, teamAddress: 'http://127.0.0.1:8799' });
+    p.word('next'); p.word('next');
+    check('the team is not asked until AI is opened', made.length === 0);
+    for (let i = 0; i < 3; i++) p.word('next');
+    p.word('select');
+    check('*** opening AI asks the team, and shows its numbers ***', made.length === 1 && made[0].started === 1
+      && /Research 25%/.test(stage.querySelector('[data-dl-face] svg').getAttribute('aria-label')));
+    p.word('back');
+    check('leaving AI stops asking', made[0].stopped === 1);
     p.destroy(); stage.innerHTML = '';
   }
 
