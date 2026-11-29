@@ -5,9 +5,9 @@
 //
 // *** WHAT DRIVES IT: DATA LINKS (note HD 2, "any data can drive any part of a theme"). *** Each station's progress (0 to
 // 100) and who holds the baton are IN ports, so a link can wire any number to any station: a device team job, the context
-// window filling, a lesson's place, a download. A station nobody has wired, or whose job is done, naps. The device team's
-// own feed (its jobs as each station's progress) is the next step, not this one: the team's coordinator runs on one
-// computer and the page needs its address and key first, the same shape as Home controls' bridge.
+// window filling, a lesson's place, a download. A station nobody has wired, or whose job is done, naps.
+// THE DEVICE TEAM fills the stations a link has not: the coordinator's GET /office (web/team/office.py), asked only where
+// the page was told the team's address (team_office.js: the same rule as Home controls' bridge). A link wins.
 //
 // It draws only when a number changes, at most four times a second (a link can send many numbers a second, and a 1600 by
 // 900 drawing redrawn each time would be work for nothing; a quarter of a second is quicker than anyone reads a percentage).
@@ -16,6 +16,7 @@
 import { registerModule } from '../module.js';
 import { createPorts } from '../ports.js';
 import { officeSvg, OFFICE_THEMES, PROGRESS, PROGRESS_LABELS } from '../ai_office.js';
+import { teamFrom, createTeamFeed, TEAM_EVERY_MS } from '../team_office.js';
 
 export const AO_TYPE = 'ai_office';
 export const AO_STATIONS = Object.freeze(['research', 'drawing', 'music', 'checking']);
@@ -28,6 +29,9 @@ export const AO_SETTINGS = [
   { key: 'theme', label: 'The place', kind: 'choice', default: 'office', level: 'essential',
     options: Object.entries(OFFICE_THEMES).map(([value, t]) => ({ value, label: t.label })) },
   { key: 'labels', label: 'Say each station’s progress in words', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
+  { key: 'every', label: 'Ask the device team every', kind: 'choice', default: TEAM_EVERY_MS, level: 'advanced',
+    options: [3000, 5000, 10000, 30000].map((ms) => ({ value: ms, label: `${ms / 1000} seconds` })),
+    note: 'Only where this screen was told where the team is. Takes effect when the panel next opens.' },
   ...AO_STATIONS.map((id) => ({ key: `name_${id}`, label: `${STATION_LABEL[id]} station: its name`, kind: 'text', default: '',
     level: 'advanced', maxLength: 16, placeholder: STATION_LABEL[id] })),
   ...AO_STATIONS.map((id) => ({ key: `shows_${id}`, label: `${STATION_LABEL[id]} station: what shows its progress`, kind: 'choice',
@@ -78,29 +82,53 @@ export function officeWords(cfg, progress, baton) {
   return `${b}${busy.length ? `Working: ${busy.map((id) => `${name(id)} ${Math.round(Math.max(0, progress[id]))}%`).join(', ')}.` : 'Nobody has a job right now.'}`;
 }
 
-/** The panel, apart from the runtime. `set(station, value)` and `pass(baton)` are what the ports call. */
-export function mountOffice(mount, { state, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
-  const progress = {};
-  let baton = null;
+/** What the panel says about the device team, after its main sentence. PURE. */
+export function teamWords(team, anyLinked) {
+  if (team === 'quiet') return 'The device team on this computer is not answering.';
+  if (team === 'none' && !anyLinked) return 'Nothing is connected yet: connect numbers to it, or start the device team on this computer.';
+  return '';
+}
+
+/**
+ * The panel, apart from the runtime. `set(station, value)` and `pass(baton)` are what the ports call; `team(view)` is what
+ * the device team's feed calls (team_office.js), `team(null)` when it does not answer. A LINK WINS: a station or the baton
+ * a link has set keeps the link's value, and the team fills the rest.
+ */
+export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  const linked = {};
+  let linkedBaton;          // undefined: no link has set it
+  let fromTeam = { stations: {}, baton: null };
+  let teamState = team;     // 'none' (not set up here), 'ok', 'quiet' (not answering)
   let timer = null;
   let torn = false;
   let draws = 0;
   const cfg = () => aoConfig(state?.get?.() || {});
+  const progress = () => ({ ...fromTeam.stations, ...linked });
+  const batonNow = () => (linkedBaton !== undefined ? linkedBaton : fromTeam.baton);
+  const esc = (s) => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
   function draw() {
     timer = null;
     if (torn || !mount) return;
     const c = cfg();
+    const p = progress(), b = batonNow();
     draws++;
-    mount.innerHTML = `<div class="ao" data-ao><div class="ao-scene" data-ao-scene>${officeSvg(officeArgs(c, progress, baton))}</div>`
-      + `<p class="ao-says" data-ao-says aria-live="polite">${officeWords(c, progress, baton).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]))}</p></div>`;
+    const extra = teamWords(teamState, Object.keys(linked).length > 0 || linkedBaton !== undefined);
+    mount.innerHTML = `<div class="ao" data-ao data-ao-team="${teamState}"><div class="ao-scene" data-ao-scene>${officeSvg(officeArgs(c, p, b))}</div>`
+      + `<p class="ao-says" data-ao-says aria-live="polite">${esc(officeWords(c, p, b))}${extra ? ` <span data-ao-team-words>${esc(extra)}</span>` : ''}</p></div>`;
   }
   const soon = () => { if (!torn && timer == null) timer = setTimer(draw, AO_REDRAW_MS); };
   draw();
   return {
-    set(id, v) { if (!AO_STATIONS.includes(id) || typeof v !== 'number' || !Number.isFinite(v) || progress[id] === v) return; progress[id] = v; soon(); },
-    pass(v) { const b = batonStation(v, cfg()); if (b !== baton) { baton = b; soon(); } },
+    set(id, v) { if (!AO_STATIONS.includes(id) || typeof v !== 'number' || !Number.isFinite(v) || linked[id] === v) return; linked[id] = v; soon(); },
+    pass(v) { const b = batonStation(v, cfg()); if (b !== linkedBaton) { linkedBaton = b; soon(); } },
+    team(view) {
+      const next = view ? 'ok' : 'quiet';
+      const v = view || { stations: {}, baton: null };
+      if (next === teamState && JSON.stringify(v) === JSON.stringify(fromTeam)) return;
+      teamState = next; fromTeam = v; soon();
+    },
     refresh: soon, now: draw,
-    get draws() { return draws; }, get baton() { return baton; },
+    get draws() { return draws; }, get baton() { return batonNow(); }, get teamState() { return teamState; },
     destroy() { torn = true; if (timer != null) clearTimer(timer); timer = null; },
   };
 }
@@ -113,17 +141,26 @@ registerModule(
     const { mount, state } = ctx;
     let panel = null;
     let ports = null;
+    let feed = null;
     return {
       init() {
-        panel = mountOffice(mount, { state });
+        // (HD 2) The device team on this computer, only where the page was told where it is (team_office.js says why).
+        const address = teamFrom();
+        panel = mountOffice(mount, { state, team: address ? 'quiet' : 'none' });
         ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: AO_PORTS } });
         for (const id of AO_STATIONS) ports.on(id, (v) => panel?.set(id, v));
         ports.on('baton', (v) => panel?.pass(v));
+        const every = Number(state.get?.()?.every) || TEAM_EVERY_MS;
+        feed = createTeamFeed({ address, stations: AO_STATIONS, every, onView: (v) => panel?.team(v) });
+        feed.start();
         state.subscribe?.(() => panel?.refresh());
       },
       onResize() {},
       onHide() { state.flush?.(); },
-      destroy() { try { ports?.dispose(); } catch { /* gone */ } ports = null; try { panel?.destroy(); } catch { /* gone */ } panel = null; },
+      destroy() {
+        try { feed?.stop(); } catch { /* gone */ } feed = null;
+        try { ports?.dispose(); } catch { /* gone */ } ports = null; try { panel?.destroy(); } catch { /* gone */ } panel = null;
+      },
       __probe: () => ({ baton: panel?.baton ?? null, draws: panel?.draws ?? 0 }),
     };
   },

@@ -20,7 +20,8 @@
 <div id="summary">running…</div>
 <script type="module">
 import { officeSvg, OFFICE_THEMES, PROGRESS } from '../ai_office.js';
-import { aoConfig, batonStation, officeArgs, officeWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS } from '../modules/ai_office.js';
+import { aoConfig, batonStation, officeArgs, officeWords, teamWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS } from '../modules/ai_office.js';
+import { teamFrom, readOffice, createTeamFeed } from '../team_office.js';
 import { getManifest } from '../module.js';
 import { CAST_IDS } from '../cast.js';
 import { createPorts } from '../ports.js';
@@ -85,6 +86,47 @@ try {
     p.set('research', 20); p.set('moon', 5); p.set('music', NaN);
     check('the same number, an unknown station, or not a number: nothing to redraw', timers.length === 1);
     p.destroy(); stage.innerHTML = '';
+  }
+
+  section('the device team’s numbers (team_office.js)');
+  {
+    const store = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: (k) => m.delete(k) }; };
+    const st = store();
+    check('*** the address only from the page’s own address, loopback only, kept; "off" forgets ***',
+      teamFrom({ search: '', storage: st }) === null && teamFrom({ search: '?team=https://example.com:8799', storage: st }) === null
+      && teamFrom({ search: '?team=http://127.0.0.1:8799/', storage: st }) === 'http://127.0.0.1:8799'
+      && teamFrom({ search: '', storage: st }) === 'http://127.0.0.1:8799' && teamFrom({ search: '?team=off', storage: st }) === null
+      && teamFrom({ search: '', storage: st }) === null);
+    check('an answer is checked: numbers kept within 0 to 100, a baton only at a station, anything else nothing',
+      J(readOffice({ stations: { research: { progress: 140 }, music: { progress: 'x' }, moon: { progress: 5 } }, baton: 'moon' }, AO_STATIONS))
+        === J({ stations: { research: 100 }, baton: null }) && readOffice('nope', AO_STATIONS) === null);
+    const asked = [], timers = [], views = [];
+    const none = createTeamFeed({ address: null, stations: AO_STATIONS, fetchImpl: (u) => { asked.push(u); return Promise.reject(new Error('x')); } });
+    check('*** with no address it never sends anything ***', none.start() === false && asked.length === 0);
+    const feed = createTeamFeed({ address: 'http://127.0.0.1:8799', stations: AO_STATIONS, every: 5000,
+      fetchImpl: async (u) => { asked.push(u); return { ok: true, json: async () => ({ stations: { research: { progress: 40 } }, baton: 'research' }) }; },
+      onView: (v) => views.push(v), setTimer: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimer: () => {} });
+    feed.start(); await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
+    check('it asks /office, hands on the answer, and asks again in its own time', J(asked) === J(['http://127.0.0.1:8799/office'])
+      && J(views[0]) === J({ stations: { research: 40 }, baton: 'research' }) && timers.at(-1)?.ms === 5000);
+    feed.stop();
+    const quiet = []; const q = createTeamFeed({ address: 'http://127.0.0.1:8799', stations: AO_STATIONS, fetchImpl: async () => { throw new Error('refused'); },
+      onView: (v) => quiet.push(v), setTimer: () => 1, clearTimer: () => {} });
+    q.start(); await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0)); q.stop();
+    check('a team that does not answer is said as null', quiet.length === 1 && quiet[0] === null);
+
+    const stage = document.getElementById('stage');
+    const ts = [];
+    const p = mountOffice(stage, { state: { get: () => ({}) }, team: 'quiet', setTimer: (f) => { ts.push(f); return ts.length; }, clearTimer: () => {} });
+    check('not answering is said', /not answering/.test(stage.querySelector('[data-ao-says]').textContent));
+    p.team({ stations: { research: 40, music: 70 }, baton: 'music' }); p.set('music', 10); ts.splice(0).forEach((f) => f());
+    check('*** the team fills the stations; a link wins where it is set ***', /Research · 40%/.test(stage.innerHTML) && /Music · 10%/.test(stage.innerHTML)
+      && p.baton === 'music' && p.teamState === 'ok' && !stage.querySelector('[data-ao-team-words]'));
+    p.pass('Checking'); ts.splice(0).forEach((f) => f());
+    check('a linked baton wins too', p.baton === 'checking');
+    p.destroy(); stage.innerHTML = '';
+    check('with nothing connected and no team here, it says how to connect something', /Nothing is connected yet/.test(teamWords('none', false))
+      && teamWords('none', true) === '' && teamWords('ok', false) === '');
   }
 
   section('the ports: any data can drive any station');
