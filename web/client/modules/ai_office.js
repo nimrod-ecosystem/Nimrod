@@ -1,7 +1,7 @@
 // modules/ai_office.js — THE AI OFFICE (Mike, 2026-11-27, Design's note 82; Code note HD 2). "All your AI are working in
 // an office together and there's different workstations for different things ... progress ... measured by a crop growing or
 // a coffee pot filling." Design's drawing (ai_office.js) as a panel: four stations, each with its worker and its progress
-// object, the baton held up by whoever has it, and a worker with nothing to do asleep at the desk.
+// object, the one at the shared thing named above them (HF 3: no baton handed round), and a worker with nothing to do asleep.
 //
 // *** WHAT DRIVES IT: DATA LINKS (note HD 2, "any data can drive any part of a theme"). *** Each station's progress (0 to
 // 100) and who holds the baton are IN ports, so a link can wire any number to any station: a device team job, the context
@@ -15,7 +15,7 @@
 
 import { registerModule } from '../module.js';
 import { createPorts } from '../ports.js';
-import { officeSvg, OFFICE_THEMES, PROGRESS, PROGRESS_LABELS } from '../ai_office.js';
+import { officeSvg, OFFICE_THEMES, PROGRESS, PROGRESS_LABELS, SHARED_DEFAULTS } from '../ai_office.js';
 import { teamFrom, createTeamFeed, TEAM_EVERY_MS } from '../team_office.js';
 
 export const AO_TYPE = 'ai_office';
@@ -29,6 +29,10 @@ export const AO_SETTINGS = [
   { key: 'theme', label: 'The place', kind: 'choice', default: 'office', level: 'essential',
     options: Object.entries(OFFICE_THEMES).map(([value, t]) => ({ value, label: t.label })) },
   { key: 'labels', label: 'Say each station’s progress in words', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
+  // (HF 3) The one thing only one worker can use at a time, named for the place (Mike: "the coffee pot, a particular
+  // computer, a desk; on a farm, a tool from the shed"). Empty: the place's own.
+  { key: 'shared', label: 'The thing they take turns with', kind: 'text', default: '', level: 'standard', maxLength: 32,
+    placeholder: 'the big computer', note: 'Empty: the big computer in the office, the scribe’s desk in the village, the tractor on the farm.' },
   { key: 'every', label: 'Ask the device team every', kind: 'choice', default: TEAM_EVERY_MS, level: 'advanced',
     options: [3000, 5000, 10000, 30000].map((ms) => ({ value: ms, label: `${ms / 1000} seconds` })),
     note: 'Only where this screen was told where the team is. Takes effect when the panel next opens.' },
@@ -40,13 +44,15 @@ export const AO_SETTINGS = [
 
 export const AO_PORTS = [
   ...AO_STATIONS.map((id) => ({ id, direction: 'in', class: 'continuous', type: 'number', range: [0, 100], label: `${STATION_LABEL[id]} progress (0 to 100)` })),
-  { id: 'baton', direction: 'in', class: 'continuous', type: 'text', label: 'Who has the baton' },
+  // The port keeps its id (`baton`, the device team's word) so links made to it stay; it now says who is using the shared thing.
+  { id: 'baton', direction: 'in', class: 'continuous', type: 'text', label: 'Who is using the shared thing' },
 ];
 
 /** The settings in force. PURE. */
 export function aoConfig(s = {}) {
   const r = s && typeof s === 'object' ? s : {};
   const c = { theme: OFFICE_THEMES[r.theme] ? r.theme : 'office', labels: r.labels !== false, names: {}, kinds: {} };
+  c.shared = typeof r.shared === 'string' && r.shared.trim() ? r.shared.trim().slice(0, 32) : (SHARED_DEFAULTS[c.theme] || SHARED_DEFAULTS.office);
   for (const id of AO_STATIONS) {
     const n = typeof r[`name_${id}`] === 'string' ? r[`name_${id}`].trim().slice(0, 16) : '';
     if (n) c.names[id] = n;
@@ -71,14 +77,15 @@ export function officeArgs(cfg, progress, baton) {
     pct[id] = known ? Math.max(0, Math.min(100, p)) : 0;
     workers[id] = known && p < 100 ? 'working' : 'idle';
   }
-  return { theme: cfg.theme, workers, progress: pct, baton: baton || 'none', labels: cfg.labels, progressKinds: cfg.kinds, names: cfg.names };
+  return { theme: cfg.theme, workers, progress: pct, baton: baton || 'none', labels: cfg.labels, progressKinds: cfg.kinds, names: cfg.names,
+    shared: cfg.shared };
 }
 
-/** The sentence under the picture: who has the baton, who is working. PURE. */
+/** The sentence under the picture: who is using the shared thing, who is working. PURE. */
 export function officeWords(cfg, progress, baton) {
   const name = (id) => cfg.names[id] || STATION_LABEL[id];
   const busy = AO_STATIONS.filter((id) => typeof progress[id] === 'number' && progress[id] < 100);
-  const b = baton ? `${name(baton)} has the baton. ` : '';
+  const b = baton ? `${name(baton)} is using ${cfg.shared || SHARED_DEFAULTS.office}. ` : '';
   return `${b}${busy.length ? `Working: ${busy.map((id) => `${name(id)} ${Math.round(Math.max(0, progress[id]))}%`).join(', ')}.` : 'Nobody has a job right now.'}`;
 }
 

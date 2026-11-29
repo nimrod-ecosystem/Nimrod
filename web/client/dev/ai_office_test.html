@@ -19,7 +19,7 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { officeSvg, OFFICE_THEMES, PROGRESS } from '../ai_office.js';
+import { officeSvg, OFFICE_THEMES, PROGRESS, SHARED_DEFAULTS } from '../ai_office.js';
 import { aoConfig, batonStation, officeArgs, officeWords, teamWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS } from '../modules/ai_office.js';
 import { teamFrom, readOffice, createTeamFeed } from '../team_office.js';
 import { getManifest } from '../module.js';
@@ -49,10 +49,13 @@ try {
   check('*** every theme draws, and every station has a worker (Nuit, not on the site yet, drawn as a plain worker) ***',
     Object.keys(OFFICE_THEMES).every((th) => (officeSvg({ theme: th }).match(/class="j-root"/g) || []).length === 4),
     Object.keys(OFFICE_THEMES).map((th) => (officeSvg({ theme: th }).match(/class="j-root"/g) || []).length).join(','));
-  // (2026-11-28) With Design's kit of 11-06 synced, the baton is Design's held prop (props_kit.js), in the holder's raised hand.
-  check('*** the baton is in the holder’s raised hand, in every place; nobody has it when nobody does ***',
-    Object.keys(OFFICE_THEMES).every((th) => (officeSvg({ theme: th, baton: 'music' }).match(/#e2b45a/g) || []).length >= 1)
-    && !/#e2b45a/.test(officeSvg({ baton: 'none' })));
+  // (HF 3, Mike 2026-11-28) No baton object: no prop in any hand and no raised arm; the station using the shared thing says so.
+  check('*** no baton in any hand, in any place; the one using the shared thing is named above them ***',
+    // The baton's own stripes (props_kit.js), not its gold: the village's costumes are gold too.
+    Object.keys(OFFICE_THEMES).every((th) => { const s = officeSvg({ theme: th, baton: 'music' }); return !s.includes('M-6 -22h14M-6 0h14') && !/rotate\(-158 /.test(s)
+      && /data-shared="music"/.test(s) && s.includes(`Using ${SHARED_DEFAULTS[th]}`); })
+    && !/data-shared/.test(officeSvg({ baton: 'none' })), Object.keys(OFFICE_THEMES).map((th) => /data-shared/.test(officeSvg({ theme: th, baton: 'music' }))).join());
+  check('the shared thing can be named, and the name is escaped', /Using the &lt;b&gt;kettle/.test(officeSvg({ baton: 'research', shared: 'the <b>kettle' })));
   check('Nuit is on the site now, so the village’s drawing station is hers, not the stand-in', CAST_IDS.includes('nuit')
     && OFFICE_THEMES.village.stations.drawing.cast === 'nuit');
   check('an idle worker sleeps (the zzz)', (officeSvg({ workers: { research: 'idle', drawing: 'idle', music: 'idle', checking: 'idle' } }).match(/M154 40h14l-14 14h14/g) || []).length === 4);
@@ -69,7 +72,8 @@ try {
   const a = officeArgs(aoConfig({}), { research: 40, drawing: 100, music: 130 }, 'research');
   check('*** a running job works; done, unwired or past the end, the worker naps ***', J(a.workers) === J({ research: 'working', drawing: 'idle', music: 'idle', checking: 'idle' })
     && J(a.progress) === J({ research: 40, drawing: 100, music: 100, checking: 0 }));
-  check('the sentence: who has the baton, who is working', officeWords(aoConfig({}), { research: 40.4 }, 'research') === 'Research has the baton. Working: Research 40%.'
+  check('the sentence: who is using the shared thing, who is working', officeWords(aoConfig({}), { research: 40.4 }, 'research') === 'Research is using the big computer. Working: Research 40%.'
+    && /is using the tractor/.test(officeWords(aoConfig({ theme: 'farm' }), {}, 'music')) && /is using the kettle/.test(officeWords(aoConfig({ shared: 'the kettle' }), {}, 'music'))
     && officeWords(aoConfig({}), {}, null) === 'Nobody has a job right now.');
 
   section('the panel');
@@ -82,7 +86,7 @@ try {
     p.set('research', 10); p.set('research', 20); p.set('checking', 50); p.pass('Checking');
     check(`*** many numbers, one redraw, ${AO_REDRAW_MS} ms later ***`, p.draws === 1 && timers.length === 1 && timers[0].ms === AO_REDRAW_MS);
     timers[0].f();
-    check('the redraw shows the latest', p.draws === 2 && /Research · 20%/.test(stage.innerHTML) && /Checking has the baton/.test(stage.querySelector('[data-ao-says]').textContent));
+    check('the redraw shows the latest', p.draws === 2 && /Research · 20%/.test(stage.innerHTML) && /Checking is using the big computer/.test(stage.querySelector('[data-ao-says]').textContent));
     p.set('research', 20); p.set('moon', 5); p.set('music', NaN);
     check('the same number, an unknown station, or not a number: nothing to redraw', timers.length === 1);
     p.destroy(); stage.innerHTML = '';

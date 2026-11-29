@@ -5,8 +5,9 @@
  *   - a cast member the site does not have yet (Nuit, the village's drawing station) is drawn as a plain worker in
  *     her colours instead of leaving the station empty (`castOr`);
  *   - a station's name can be renamed (`names`), and is escaped before it goes into the drawing.
- * It needs Design's character kit of 2026-11-06 or later (held props with the baton, Nuit, the newer motions), synced into
- * the site the same day. `castOr` stays for any cast member a later drawing names before the site has them.
+ *   - (HF 3, Mike 2026-11-28) no baton in a hand: the worker using the shared thing is named above them instead.
+ * It needs Design's character kit of 2026-11-06 or later (Nuit, the newer motions), synced into the site the same day.
+ * `castOr` stays for any cast member a later drawing names before the site has them.
  */
 /* aiOffice.js: the AI office, an idle scene where the work is real (note 82, Mike 2026-11-27: "all your AI are working
  * in an office together and there's different workstations for different things ... progress ... measured by a crop
@@ -17,7 +18,8 @@
  *   officeSvg({ theme, workers, progress, baton }) → '<svg …>' 1600×900
  *     workers   { stationId: 'working' | 'idle' }   idle workers nap (the sleep pose, with its zzz)
  *     progress  { stationId: pct }                  each station's job, 0 to 100
- *     baton     stationId                           who holds the baton now
+ *     baton     stationId                           who is using the shared thing now (Code, HF 3: said in words, no prop)
+ *     shared    the shared thing's name             (Code) 'the big computer'; SHARED_DEFAULTS per theme
  *
  * Every station, worker and progress object is a setting: a person can rename a station, choose which progress object
  * it shows, or put the office on any backdrop (pass `backdrop` as markup). The workers are the cast's own figures, so
@@ -147,18 +149,29 @@ export const OFFICE_THEMES = {
   },
 };
 
+/* (Code, 2026-11-28; note HF 3, Mike: no baton object handed around.) "The scarce thing is a station or object in the scene
+ * that fits the theme (the coffee pot, a particular computer, a desk; on a farm, a tool from the shed). Whoever is using
+ * it is at it." Until Design draws those objects, the station using it says so in words above its worker. Each a setting;
+ * these are Code's picks from Mike's examples. */
+export const SHARED_DEFAULTS = Object.freeze({ office: 'the big computer', village: 'the scribe’s desk', farm: 'the tractor' });
+
 let N = 0;
-export function officeSvg({ theme = 'office', workers = {}, progress = {}, baton = 'research', backdrop, animated = true, labels = true, progressKinds = {}, names = {} } = {}) {
+export function officeSvg({ theme = 'office', workers = {}, progress = {}, baton = 'research', backdrop, animated = true, labels = true, progressKinds = {}, names = {}, shared = '' } = {}) {
   const T = OFFICE_THEMES[theme] || OFFICE_THEMES.office, id = 'ao' + ++N, FLOOR = 800;
   let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="${T.label}: the AI workstations" id="${id}"><title>${T.label}</title>`;
   s += backdrop || T.backdrop();
+  const thing = shared || SHARED_DEFAULTS[theme] || SHARED_DEFAULTS.office;
   for (const [sid, st] of Object.entries(T.stations)) {
     const state = workers[sid] || 'working', holds = baton === sid, kind = PROGRESS[progressKinds[sid]] ? progressKinds[sid] : st.progress;
-    const opts = { animated, props: holds ? { wristR: 'baton' } : undefined };
+    // (HF 3) No baton in a hand and no raised arm: the worker using the shared thing works as the others do, and says so.
+    const opts = { animated };
     const fig = state === 'idle'
       ? (st.cast ? castOr(st.cast, { pose: 'sleep', animated, motion: 'sleepBreathe', ...opts }) : figureSvg(st.who.look, { outfit: st.who.outfit, pose: 'sleep', motion: 'sleepBreathe', ...opts }))
-      /* the baton holder holds it up, so the whole room can see whose turn it is */
-      : (st.cast ? castOr(st.cast, { pose: holds ? 'wave' : 'stand', motion: holds ? undefined : st.motion, animated, ...opts }) : figureSvg(st.who.look, { outfit: st.who.outfit, pose: holds ? 'wave' : 'stand', motion: holds ? undefined : st.motion, ...opts }));
+      : (st.cast ? castOr(st.cast, { pose: 'stand', motion: st.motion, ...opts }) : figureSvg(st.who.look, { outfit: st.who.outfit, pose: 'stand', motion: st.motion, ...opts }));
+    if (holds) {
+      const words = `Using ${thing}`, w = Math.min(380, 26 + words.length * 11);
+      s += `<g transform="translate(${st.x} ${FLOOR - 352})" data-shared="${sid}"><rect x="${-w / 2}" y="-20" width="${w}" height="34" rx="10" fill="#fff4cf" stroke="${ink}" stroke-width="2.4"/><text y="5" text-anchor="middle" font-family="ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="800" font-size="19" fill="${ink}">${esc(words)}</text></g>`;
+    }
     /* the worker stands behind the station, so the station is drawn in front; a figure is 200 wide, 320 tall */
     s += `<g transform="translate(${st.x - 100 * .95} ${FLOOR - 320 * .95 - 18}) scale(.95)">${strip(fig)}</g>`;
     s += `<g transform="translate(${st.x} ${FLOOR})">${st.furniture()}</g>`;
