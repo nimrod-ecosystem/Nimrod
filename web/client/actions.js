@@ -759,8 +759,10 @@ export const MODULE_VERBS = {
   // (2026-11-28) Spelling waits for Start now, so play / pause too, as on every quiz game.
   spelling:      { next: 'spelling/next', prev: 'spelling/prev', select: 'spelling/select',
                    back: 'spelling/skip', play: 'spelling/resume', pause: 'spelling/pause' },
+  // (2026-11-28) Simple math waits for Start now, so play / pause too. NOT on `algebra` (Math): there they would put a
+  // Pause button on the calculator levels, where nothing listens (math_beginner.js beginnerMath argues it).
   simple_math:   { next: 'simple_math/next', prev: 'simple_math/prev', select: 'simple_math/select',
-                   back: 'simple_math/skip' },
+                   back: 'simple_math/skip', play: 'simple_math/resume', pause: 'simple_math/pause' },
   // (2026-11-28) Name that waits for Start now, so play / pause too: play starts it or goes on, as on every quiz game.
   name_that:     { next: 'name_that/next', prev: 'name_that/prev', select: 'name_that/select',
                    back: 'name_that/skip', play: 'name_that/resume', pause: 'name_that/pause' },

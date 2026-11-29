@@ -13,6 +13,7 @@
 
 import { registerModule } from '../module.js';
 import { GAME, beginnerMath, beginnerSettings } from '../math_beginner.js';
+import { START_VOICE } from '../game_start.js';
 
 export {
   GAME, LINES, DEFAULTS, OPS, MATH_LEVELS, MATH_LEVEL_MODES, RATING_GAME, makeProblems, padBoard, mathBank,
@@ -26,7 +27,10 @@ registerModule(
   { type: GAME, title: 'Simple math', core: 'new',
     description: 'Counting, plus, minus and times on small numbers. It is now the Beginner level of Math. '
       + 'It is kept so a screen that already has this panel keeps working.',
-    dependsOn: 'local', importance: 'optional', foldedInto: FOLDED_INTO,
-    settings: beginnerSettings({ levelDefault: 'fixed' }) },
-  beginnerMath({ type: GAME }),
+    // IT WAITS FOR START, SAYING NOTHING (Mike, 2026-11-28: "add Start to spelling and simple math too"). It used to ask
+    // its first sum aloud the moment it opened, to whoever was in the room. Same defaults as every other quiz game
+    // (game_start.js argues them); no demo row, since there is no demo sum yet.
+    dependsOn: 'local', importance: 'optional', foldedInto: FOLDED_INTO, voice: START_VOICE,
+    settings: beginnerSettings({ levelDefault: 'fixed', withStart: true }) },
+  beginnerMath({ type: GAME, startGate: true }),
 );

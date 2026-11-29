@@ -38,6 +38,7 @@
 import { ownScoreField } from './score_source.js';
 import { flowSettings, answerByField, fill, esc, parseNumber, numberWords, shuffle } from './quiz_flow.js';
 import { quizModule } from './quiz_view.js';
+import { autostartFields } from './game_start.js';
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder } from './adaptive_play.js';
 
 export const GAME = 'simple_math';
@@ -264,13 +265,16 @@ export const mathView = Object.freeze({
  * The beginner rows. `when(values)` gates them all (Math: only at its beginner level); `levelDefault`
  * is what an unset `mathLevel` means on this panel ('fixed' here, 'adaptive' on Math).
  */
-export function beginnerSettings({ when = null, levelDefault = 'fixed', withScore = true } = {}) {
+export function beginnerSettings({ when = null, levelDefault = 'fixed', withScore = true, withStart = false } = {}) {
   const on = (v) => { try { return when ? when(v || {}) !== false : true; } catch { return true; } };
   const levelOf = (v) => (MATH_LEVEL_MODES.includes(v?.mathLevel) ? v.mathLevel : levelDefault);
   const fixed = (v) => on(v) && levelOf(v) === 'fixed';
   const adaptive = (v) => on(v) && levelOf(v) === 'adaptive';
   const w = (row, gate = on) => ({ ...row, appliesWhen: gate });
   return [
+    // "When it opens" and "When it is the only thing on the screen" (game_start.js), only where the game waits for
+    // Start (`beginnerMath({ startGate })`): a row that changes nothing is a lie.
+    ...(withStart ? autostartFields({ on: false }).map((row) => w(row)) : []),
     ...(withScore ? [w(ownScoreField({ level: 'essential', note: 'How many are right. A Scoreboard on the same screen can show it instead.' }))] : []),
     w({ key: 'mathLevel', label: 'How hard', kind: 'choice', default: levelDefault, level: 'essential',
       options: [{ value: 'adaptive', label: 'Starts with counting, and moves up and down by itself' },
@@ -316,9 +320,14 @@ export function beginnerSettings({ when = null, levelDefault = 'fixed', withScor
 /**
  * THE BEGINNER GAME, as a module factory, for any type: `simple_math` (the old panel) and `algebra`
  * (Math, at its beginner level) both mount it. `type` is its bus prefix and score source.
+ *
+ * `startGate` (2026-11-28, Mike: "add Start to spelling and simple math too"): open waiting for Start, saying
+ * nothing, as the other quiz games do (quiz_view.js). The Simple math panel turns it on. Math leaves it off FOR NOW,
+ * argued: Start needs the play / pause verbs (the bar's Play, "start" said aloud), and on Math those verbs would also
+ * put a Pause button on its calculator levels, where nothing listens to it. [On Mike's list.]
  */
 export function beginnerMath({ type = GAME, title = 'Simple math', scoreLabel = 'Simple math: right answers',
-  defaults = DEFAULTS, extraTopics = {} } = {}) {
+  defaults = DEFAULTS, extraTopics = {}, startGate = false } = {}) {
   return (ctx) => {
     const rand = ctx.rand || Math.random;
     let cfgNow = { ...defaults };
@@ -356,7 +365,8 @@ export function beginnerMath({ type = GAME, title = 'Simple math', scoreLabel = 
       init: (a) => { api = a; },
       destroy: () => { session.destroy(); ladderRows.destroy(); },
     };
-    const inner = quizModule({ type, title, scoreLabel, games: { math: adapter }, defaults, view, extraTopics })(ctx);
+    const inner = quizModule({ type, title, scoreLabel, games: { math: adapter }, defaults, view, extraTopics,
+      ...(startGate ? { startGate: true, autostart: false } : {}) })(ctx);
     inner.__session = session;
     return inner;
   };

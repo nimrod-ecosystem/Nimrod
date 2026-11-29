@@ -33,12 +33,16 @@ import { LADDER_KEY } from '../adaptive_play.js';
 import { UNKNOWN, FLOW_LINES, numberWord } from '../quiz_flow.js';
 import { auditFields, walkCosts } from '../settings_audit.js';
 import { normalizeField } from '../settings_fields.js';
+import { verbTarget } from '../actions.js';
 
 const { check, section, finish } = harness();
 // The sections written before 2026-10-02 late test the yes / no shape ("Is it 7?"), so `R` pins it;
-// `ship` mounts the panel as it now ships (say it, tap it, or step through the numbers).
-const R = (saved = {}, opts = {}) => rig('simple_math', { saved: { answerBy: 'yesno', ...saved }, ...opts });
-const ship = (saved = {}, opts = {}) => rig('simple_math', { saved, ...opts });
+// `ship` mounts the panel in the answer shape it ships with (say it, tap it, or step through the numbers). Both open
+// it STARTED: the sections written before the Start button (2026-11-28) test the game in play. `fresh` mounts it
+// exactly as it ships, waiting for Start.
+const R = (saved = {}, opts = {}) => rig('simple_math', { saved: { autostart: true, answerBy: 'yesno', ...saved }, ...opts });
+const ship = (saved = {}, opts = {}) => rig('simple_math', { saved: { autostart: true, ...saved }, ...opts });
+const fresh = (saved = {}, opts = {}) => rig('simple_math', { saved, ...opts });
 let seed = 7;
 const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
@@ -191,7 +195,10 @@ try {
     n.inst.destroy();
     const math = getManifest('algebra');
     const kindOf = (man, k) => normalizeField(man.settings.find((s) => s.key === k) || {})?.kind;
-    const keys = m.settings.map((s) => s.key);
+    // Less the Start rows (2026-11-28): the old panel waits for Start and Math does not yet (math_beginner.js
+    // beginnerMath argues why), so on Math those two keys have nothing to mean.
+    const START_KEYS = ['autostart', 'autostartAlone'];
+    const keys = m.settings.map((s) => s.key).filter((k) => !START_KEYS.includes(k));
     const missing = keys.filter((k) => kindOf(math, k) !== kindOf(m, k));
     check('*** every key the old panel saved means the same thing on Math (same key, same kind) ***', missing.length === 0, missing.join(','));
     const store = ladderStore();
@@ -363,6 +370,52 @@ try {
   section('*** THE LEVEL FOLLOWS THE PERSON, with "Start this game at" and their usual start (2026-10-06) ***');
   await personLadderChecks({ check, name: 'Simple math', game: 'math', saved: { mathLevel: 'adaptive' },
     mount: ({ saved, store, extra }) => R(saved, { extra: { makeState: (k) => (k === LADDER_KEY ? store : null), ...extra } }) });
+
+  section('*** IT WAITS FOR START, SAYING NOTHING (Mike, 2026-11-28: "add Start to spelling and simple math too") ***');
+  {
+    const gate = (r) => r.inst.impl.__gate();
+    const r = fresh({});
+    check('*** opens waiting: not started, NOTHING SAID ***', gate(r).begun === false && r.said.length === 0, JSON.stringify(r.said));
+    check('a Start button is up, lit for a switch', !!r.host.querySelector('[data-start][data-on="1"]'));
+    check('the grammar is closed: a waiting game does not take the room\'s numbers', !r.grammars.some((x) => x.open));
+    check('no demo (there is no demo sum yet)', gate(r).demo === false);
+    r.publish(`${GAME}/select`);
+    check('*** a press starts it, and the sum is asked aloud ***', gate(r).begun === true && r.said.length === 1
+      && /^What is \d+ (plus|minus) \d+\?/.test(r.said[0]) && !r.host.querySelector('[data-start]'), JSON.stringify(r.said));
+    check('...and the press that started it answered nothing', r.probe().misses === 0 && r.phase() === 'asking', r.phase());
+    r.inst.destroy();
+    const t = fresh({});
+    t.host.querySelector('[data-quiz-root]')?.click();
+    check('a tap anywhere on it starts it', gate(t).begun === true && t.said.length === 1);
+    t.inst.destroy();
+    check('the play verb goes where it starts the game', verbTarget(GAME, 'play')?.topic === `${GAME}/resume`
+      && verbTarget(GAME, 'pause')?.topic === `${GAME}/pause`, JSON.stringify(verbTarget(GAME, 'play')));
+    check('*** ...and Math has no play / pause verbs (a Pause button on its calculator would do nothing) ***',
+      !verbTarget('algebra', 'play') && !verbTarget('algebra', 'pause'));
+    const v = fresh({});
+    v.publish(verbTarget(GAME, 'play')?.topic);
+    check('*** "start" said aloud and the bar\'s Play (the play verb) start it ***', gate(v).begun === true && v.said.length === 1);
+    v.publish(`${GAME}/pause`);
+    check('pause: "Go on" is up', gate(v).paused === true && /Go on/.test(v.host.querySelector('[data-start]')?.textContent || ''));
+    v.inst.destroy();
+    const a = fresh({ autostart: true });
+    check('"When it opens: it starts by itself": it does', gate(a).begun === true && a.said.length === 1);
+    a.inst.destroy();
+    const alone = fresh({ autostartAlone: 'on' }, { extra: { panelCount: 1 } });
+    check('alone on the dashboard, set to start by itself then: it does', gate(alone).begun === true);
+    alone.inst.destroy();
+    const m = getManifest(GAME);
+    check('"start" said aloud is in the manifest', m.voice?.start === 'play');
+    check('the rows are there: when it opens (waits for Start), and when it is alone (the same); no demo row',
+      m.settings.find((s) => s.key === 'autostart')?.default === false
+      && m.settings.find((s) => s.key === 'autostartAlone')?.default === 'same' && !m.settings.some((s) => s.key === 'attract'));
+    const mathKeys = getManifest('algebra').settings.map((s) => s.key);
+    check('Math at Beginner is as it was: no Start rows, starts at once', !mathKeys.includes('autostart') && !getManifest('algebra').voice?.start);
+    const store = ladderStore();
+    const b = rig('algebra', { saved: { pool: BEGINNER }, extra: { makeState: (k) => (k === LADDER_KEY ? store : ladderStore()) } });
+    check('...and asks at once, as before', b.said.length === 1, JSON.stringify(b.said));
+    b.inst.destroy();
+  }
 
   section('*** row 2.107: music, from the quiz engine (off by default; played only while the game is played) ***');
   quizMusicChecks({ check, type: 'simple_math', name: 'Simple math' });
