@@ -999,7 +999,7 @@ export const MOTION_LIBRARY = {
   },
   "source": "drafted by chat via the API, 2026-11-02; kept by Design 2026-11-02",
   "props": {
-   "wristR": "cup"
+   "wristR": "drink"
   }
  },
  "listenTilt": {
@@ -1085,6 +1085,9 @@ export const MOTION_LIBRARY = {
  },
  "eat": {
   "id": "eat",
+  "props": {
+   "wristR": "food"
+  },
   "name": "Eat (hand to mouth)",
   "words": [
    "eat",
@@ -4997,6 +5000,9 @@ export const MOTION_LIBRARY = {
  },
  "candy": {
   "id": "candy",
+  "props": {
+   "wristR": "treat"
+  },
   "name": "Candy (hand to mouth)",
   "words": [
    "candy",
@@ -9714,7 +9720,7 @@ export const MOTION_LIBRARY = {
    }
   },
   "props": {
-   "wristR": "pail"
+   "wristR": "carry"
   },
   "source": "drafted by chat via the API, 2026-11-03; kept by Design 2026-11-03"
  },

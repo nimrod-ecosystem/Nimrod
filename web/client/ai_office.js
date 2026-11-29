@@ -5,9 +5,8 @@
  *   - a cast member the site does not have yet (Nuit, the village's drawing station) is drawn as a plain worker in
  *     her colours instead of leaving the station empty (`castOr`);
  *   - a station's name can be renamed (`names`), and is escaped before it goes into the drawing.
- * The site's character kit is Design's of 2026-11-03: it has not got the newer motions (think, make, keyboard, sway,
- * sleepBreathe), the held props (the baton) or Nuit yet, so the workers stand still, the baton holder holds a bare hand up,
- * and the nappers sleep without breathing. Syncing Design's newer kit is its own step; this file needs no change for it.
+ * It needs Design's character kit of 2026-11-06 or later (held props with the baton, Nuit, the newer motions), synced into
+ * the site the same day. `castOr` stays for any cast member a later drawing names before the site has them.
  */
 /* aiOffice.js: the AI office, an idle scene where the work is real (note 82, Mike 2026-11-27: "all your AI are working
  * in an office together and there's different workstations for different things ... progress ... measured by a crop

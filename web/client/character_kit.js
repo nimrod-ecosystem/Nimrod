@@ -16,7 +16,8 @@
  * are friendly and big-headed, so a face stays readable at card size.
  */
 
-import { MOTIONS, motionCss, stillAttrs } from './motion_kit.js';
+import { MOTIONS, motionCss, stillAttrs, uprightProp } from './motion_kit.js';
+import { resolveProp, propSvg, PROP_DEFAULTS } from './props_kit.js';
 
 export const SUIT_PATH = {
   hearts: 'M50 90C20 68 4 50 4 31C4 15 16 5 30 5C40 5 47 11 50 19C53 11 60 5 70 5C84 5 96 15 96 31C96 50 80 68 50 90Z',
@@ -85,6 +86,11 @@ export const OUTFITS = {
   harvestApron: {"theme":"harvest","label":"Baker’s apron","top":"waistcoat","bottom":"jeans","shoes":"boots","neck":"scarf","c":{"top":"#f4ede0","top2":"#8a3e1a","accent":"#c96a21","bottom":"#3e5f8a","shoes":"#4a2e1a","scarf":"#c96a21","metal":"#d99a3f"}},
   hanukkahJumper: {"theme":"hanukkah","label":"Blue and white jumper","top":"jumper","bottom":"trousers","shoes":"shoes","hat":"beanie","c":{"top":"#2a5aa8","top2":"#f4f6f8","band":"#c9cfd8","bottom":"#1e263c","shoes":"#3a2a20","hat":"#2a5aa8","hat2":"#f4f6f8","metal":"#c9cfd8"}},
   hanukkahCardigan: {"theme":"hanukkah","label":"Silver cardigan","top":"cardigan","bottom":"trousers","shoes":"shoes","neck":"scarf","c":{"top":"#1e3a6a","top2":"#c9cfd8","shirt":"#f4f6f8","bottom":"#2a2f3a","shoes":"#1e1e26","scarf":"#c9cfd8","metal":"#c9cfd8"}},
+  /* note 70 (2026-11-06): Nuit the Enchantress (note 71), Merlin's counterpart, in the same starry robe cut. Teal and silver to his indigo and gold;
+     the dawn and silver versions are kept as choices */
+  enchantressRobe: { theme: 'village', label: 'Enchantress, teal and silver', top: 'wizard', bottom: 'trousers', shoes: 'shoes', hat: 'witch', c: { top: '#2f7a7a', top2: '#e8eef2', bottom: '#1f4a4a', shoes: '#3a2a1e', hat: '#2f7a7a', hat2: '#e8eef2', metal: '#c9cfd8' } },
+  enchantressDawn: { theme: 'village', label: 'Enchantress, dawn', top: 'wizard', bottom: 'trousers', shoes: 'shoes', hat: 'witch', c: { top: '#b0607a', top2: '#f6e4a8', bottom: '#6a3a4a', shoes: '#3a2a1e', hat: '#b0607a', hat2: '#f6e4a8', metal: '#e2b45a' } },
+  enchantressSilver: { theme: 'village', label: 'Enchantress, silver', top: 'wizard', bottom: 'trousers', shoes: 'shoes', hat: 'witch', c: { top: '#dfe6ee', top2: '#5a8ac8', bottom: '#8a9ab0', shoes: '#5a6a80', hat: '#dfe6ee', hat2: '#5a8ac8', metal: '#5a8ac8' } },
   wizardRobe: { theme: 'village', label: 'Wizard robe', top: 'wizard', bottom: 'trousers', shoes: 'shoes', hat: 'wizard', c: { top: '#3f3a8a', top2: '#f2d24a', bottom: '#2a2650', shoes: '#4a2e1a', hat: '#3f3a8a', hat2: '#f2d24a', metal: '#c9a24a' } },
   knightBlue: { theme: 'village', label: 'Knight, blue tabard', top: 'armour', bottom: 'trousers', shoes: 'boots', hat: 'helmet', c: { top: '#b8c0c8', top2: '#2f5a9a', bottom: '#5a6068', shoes: '#3a3f46', hat: '#c9cfd6', hat2: '#2f5a9a', metal: '#e2b45a' } },
   knightRed: { theme: 'village', label: 'Knight, red tabard', top: 'armour', bottom: 'trousers', shoes: 'boots', hat: 'helmet', c: { top: '#b8c0c8', top2: '#a8362e', bottom: '#5a6068', shoes: '#3a3f46', hat: '#c9cfd6', hat2: '#f2c230', metal: '#f4f1e8' } },
@@ -241,12 +247,11 @@ export const POSE_DATA = {
   think: { joints: { shoulderL: { rot: 7 }, shoulderR: { rot: -10 }, elbowR: { rot: 147, len: 1.2 } }, face: 'think', marks: ['bubble'] },
   listen: { joints: { shoulderL: { rot: 7 }, shoulderR: { rot: -157, len: 0.4 }, elbowR: { len: 0.4 } }, face: 'neutral', marks: ['arcs'] },
   puzzled: { joints: { shoulderL: { rot: 7 }, shoulderR: { rot: 178, len: 0.76 }, elbowR: { len: 0.76 } }, face: 'puzzled', marks: ['question'] },
+  /* note 68 (2026-11-06): making a point in a debate, one hand on the hip and the other open toward the listener.
+     Facing the other speaker is the scene's job: mirror the figure (speakerStrip.js does it for the right-hand side). */
+  debate: { joints: { shoulderL: { rot: 38 }, elbowL: { rot: -75 }, shoulderR: { rot: -42 }, elbowR: { rot: -55 } }, face: 'talk' },
 };
-/* things a hand can hold for a motion (motion.props: { wristR: 'cup' }), drawn at the wrist's rest position */
-export const PROPS = {
-  pail: (x, y) => `<g transform="translate(${x} ${y + 14})"><path d="M-12 -16Q0 -32 12 -16" fill="none" stroke="#4a3220" stroke-width="2.5"/><path d="M-12 -14H12L9 6H-9Z" fill="#e8833a"/><path d="M-6 -8l3-3 3 3zM2 -8l3-3 3 3z" fill="#3a1a08"/><path d="M-5 -1q5 4 10 0" stroke="#3a1a08" stroke-width="1.5" fill="none"/></g>`,
-  cup: (x, y) => `<g transform="translate(${x} ${y})"><path d="M-9 -16H9L7 4Q7 8 3 8H-3Q-7 8 -7 4Z" fill="#f4f1e8" stroke="#8a7a64" stroke-width="2"/><path d="M9 -11q7 0 7 6t-8 6" fill="none" stroke="#8a7a64" stroke-width="2.5"/><rect x="-8" y="-13" width="16" height="4" fill="#7fb8d0"/></g>`,
-};
+/* things a hand can hold now live in the asset library: components/props/propsKit.js (2026-11-05) */
 export const FACES = ['neutral', 'happy', 'talk', 'sleep', 'think', 'puzzled', 'frown'];
 const PARENT = { elbowL: 'shoulderL', wristL: 'elbowL', elbowR: 'shoulderR', wristR: 'elbowR' };
 /* outer group = the pose; inner group = the motion (CSS), so a motion adds to a pose */
@@ -264,11 +269,11 @@ function segScale(j, pose, d) {
   const [px, py] = FIGURE_PIVOTS[j];
   return `<g transform="translate(${px} ${py}) scale(1 ${len}) translate(${-px} ${-py})">${d}</g>`;
 }
-function arm(side, pose, still, sleeve, handFill, extra = '') {
+function arm(side, pose, still, sleeve, handFill, extra = '', under = '') {
   const S = 'shoulder' + side, E = 'elbow' + side, W = 'wrist' + side, [sx, sy] = FIGURE_PIVOTS[S];
   return jointOpen(S, pose, still) + segScale(S, pose, `<rect x="${sx - 11}" y="${sy - 2}" width="22" height="44" rx="11" fill="${sleeve}"/>`)
     + jointOpen(E, pose, still) + `<circle cx="${sx}" cy="${sy + 40}" r="11" fill="${sleeve}"/>` + segScale(E, pose, `<rect x="${sx - 11}" y="${sy + 38}" width="22" height="46" rx="11" fill="${sleeve}"/>`)
-    + jointOpen(W, pose, still) + (handFill ? `<circle cx="${sx}" cy="${sy + 82}" r="10" fill="${handFill}"/>` : '') + extra + CLOSE + CLOSE + CLOSE;
+    + jointOpen(W, pose, still) + under + (handFill ? `<circle cx="${sx}" cy="${sy + 82}" r="10" fill="${handFill}"/>` : '') + extra + CLOSE + CLOSE + CLOSE;
 }
 let RIG = 0;
 /* the legs, cut from the outfit's own drawing at the hips and knees, so every outfit bends without redrawing */
@@ -302,14 +307,22 @@ export function figureBody(look = {}, opts = {}) {
   s.push(jointOpen('waist', pose, still));
   s.push(`<rect x="90" y="110" width="20" height="16" rx="5" fill="${toneD}"/>`);
   s.push(top(o.top, c, r));
-  const propR = opts.props && opts.props.wristR && PROPS[opts.props.wristR] ? PROPS[opts.props.wristR](145, 196) : '';
-  const propL = opts.props && opts.props.wristL && PROPS[opts.props.wristL] ? PROPS[opts.props.wristL](55, 196) : '';
-  s.push(arm('L', pose, still, sleeve, handFill, propL));
+  /* a held prop (propsKit), drawn under the hand so the fingers close on it. It is turned back by the stand
+     pose's own arm angle, and its .m-prop group by the motion's (figureSvg writes that CSS), so it stays upright. */
+  const held1 = (side) => {
+    const id = resolveProp(opts.props && opts.props['wrist' + side], opts.theme);
+    if (!id) return '';
+    const [hx, hy] = FIGURE_PIVOTS['wrist' + side], pj = pose.joints || {};
+    const poseRot = ['shoulder', 'elbow', 'wrist'].reduce((a, j) => a + ((pj[j + side] && pj[j + side].rot) || 0), 0);
+    return `<g class="prop" data-prop="${id}" transform="translate(${hx} ${hy})${poseRot ? ` rotate(${-poseRot})` : ''}"><g class="m-prop${side}"${still['prop' + side] ? ` transform="${still['prop' + side]}"` : ''}>${propSvg(id)}</g></g>`;
+  };
+  const propR = held1('R'), propL = held1('L');
+  s.push(arm('L', pose, still, sleeve, handFill, '', propL));
   /* the right hand: on a court card standing still, the role's held piece replaces the bare hand. It rides
      in the wrist, counter-turned by the stand angle, so it sits exactly where it always did and follows the arm. */
   const heldArt = role && onStand ? `<g transform="rotate(6 145 124)">${held(role, opts.suit, opts.suitColor, c.metal, opts.emblem, handFill)}</g>` : '';
   const finger = marks.includes('finger') ? `<rect x="141.5" y="${206 + 8}" width="7" height="13" rx="3.5" fill="${handFill}"/>` : '';
-  s.push(arm('R', pose, still, sleeve, role && onStand ? '' : handFill, heldArt + finger + propR));
+  s.push(arm('R', pose, still, sleeve, role && onStand ? '' : handFill, heldArt + finger, propR));
   if (opts.suit && role && role !== 'joker' && o.top !== 'robe') s.push(shape(opts.suit, 72, 150, 14, opts.suitColor));
   s.push(neck(o));
   /* the head; the face slides inside it (faceX, faceY) to turn or tip */
@@ -353,8 +366,12 @@ export function figureSvg(look, opts = {}, label = 'Character') {
   if (!m) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 320" role="img" aria-label="${label}"><title>${label}</title>${figureBody(look, opts)}</svg>`;
   const scope = 'fg' + ++RIG, animated = opts.animated !== false;
   const pose = m.pose && POSE_DATA[m.pose] ? m.pose : opts.pose;
-  const body = figureBody(look, { ...opts, pose, face: opts.face || m.face, props: opts.props || m.props, still: stillAttrs(m, FIGURE_PIVOTS) });
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 320" role="img" aria-label="${label}, ${m.name}" id="${scope}"><title>${label}, ${m.name}</title>${animated ? motionCss(scope, m, FIGURE_PIVOTS) : ''}${body}</svg>`;
+  const props = opts.props || m.props, keep = opts.propUpright ?? PROP_DEFAULTS.upright;
+  const up = { R: uprightProp(scope, m, 'R', { keep, animated }), L: uprightProp(scope, m, 'L', { keep, animated }) };
+  const still = { ...stillAttrs(m, FIGURE_PIVOTS), propR: up.R.still, propL: up.L.still };
+  const body = figureBody(look, { ...opts, pose, face: opts.face || m.face, props, still });
+  const css = animated ? motionCss(scope, m, FIGURE_PIVOTS) + (props ? up.R.css + up.L.css : '') : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 320" role="img" aria-label="${label}, ${m.name}" id="${scope}"><title>${label}, ${m.name}</title>${css}${body}</svg>`;
 }
 
 /* ---------- the four default characters ----------

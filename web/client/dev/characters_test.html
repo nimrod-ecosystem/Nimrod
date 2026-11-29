@@ -105,7 +105,12 @@ try {
       // from ./motionKit.js to this repo's ./motion_kit.js, and nothing else, gives this one.)
       // (2026-11-03, DELIBERATELY: Design's version 16 (note EV) - things held in a hand for a motion (PROPS: a cup, a pail).
       // Copied by kit_sync with the same one import renamed, and nothing else.)
-      'character_kit.js': '6607c483d72ff82eb6153e58b4ef8008f22e5b6aa1cd68a4d58dd0ea236ce424',
+      // (2026-11-28, DELIBERATELY: Design's kit of 2026-11-06 (nuit_20261106, after hand_props_20261105 and notes 68 to 70):
+      // things held in a hand, upright as the arm turns, from props_kit.js (Design's propsKit.js of 2026-11-28, with the AI
+      // office's baton); Nuit the Enchantress; the debate pose. Its two imports renamed (./motionKit.js to ./motion_kit.js,
+      // ../props/propsKit.js to ./props_kit.js), and nothing else. cast.js, motion_kit.js and motion_library.js came with it,
+      // their imports renamed the same way.)
+      'character_kit.js': 'f282c78d90ec9bdc7c43aecf1609b4cf15594f2925ccf719e9c76787c09484c1',
       // (2026-10-31, DELIBERATELY: Design's builders handoff (System18, 2026-10-24) - 31 pieces for the fifteen newer
       // worlds, which System19's town.js furnishes its homes with. Marked "ships as it is"; missed until now.)
       'theme_kits.js': '4d5cd05a89914183de2adee802aae1e9f5b84efe7787ece6af5c2ef82a706022',
@@ -116,7 +121,8 @@ try {
       // Design's copy came back with the old court names; the same rename as before, and nothing else, gives this one.)
       'town.js': 'f9cf51c22d98b4d18d4ae962660c85c95bf0008b8fdac48aca0642266dc98165',
     };
-    const IMPORTS = { 'character_kit.js': './motion_kit.js', 'theme_kits.js': '', 'town.js': './theme_kits.js' };
+    // (2026-11-28) Design's kit of 11-06 imports its held props too.
+    const IMPORTS = { 'character_kit.js': './motion_kit.js,./props_kit.js', 'theme_kits.js': '', 'town.js': './theme_kits.js' };
     for (const [f, pin] of Object.entries(PINS)) {
       const text = (await (await fetch(`../${f}`, { cache: 'no-store' })).text()).replace(/\r\n/g, '\n');
       const hash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)))]

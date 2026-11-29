@@ -25,7 +25,8 @@
  *   t        0..1, a fraction of the duration
  *   channel  rot | x | y on any joint; faceX | faceY on neck (the face slides inside the head, which
  *            is how a flat drawing turns or tips its head); scale | opacity on root
- *   props    { joint: propId } things held for the motion (characterKit PROPS: cup), drawn in that joint
+ *   props    { wristR|wristL: slot or prop id } things held for the motion (propsKit: a slot such as 'drink' becomes
+ *            the theme's pick, a tankard in Medieval; a prop id such as 'pail' is always that prop)
  *   still    the moment that reads on its own: drawn when animation is off, by a person's needs, the
  *            screen's detail level, or the device's own "reduce motion"
  *   pose     the pose the motion plays on top of (default: the body's stand)
@@ -44,6 +45,16 @@ export const MOTION_FORMAT_VERSION = 1;
 
 /* ---- the starting motions. Each is a finished example of its kind (note 59). ---- */
 export const MOTIONS = {
+  /* note 68: beats of the open hand while making a point; plays on the debate pose */
+  makePoint: {
+    id: 'makePoint', name: 'Make a point', words: ['because', 'think', 'debate'], tags: ['lesson', 'gesture', 'talk'],
+    target: 'body', duration: 1600, loop: true, still: 0.25, face: 'talk', pose: 'debate',
+    tracks: {
+      elbowR: { rot: [[0, 0], [0.25, -14], [0.5, 0], [0.75, -14], [1, 0]] },
+      wristR: { rot: [[0, 0], [0.25, -10], [0.5, 0], [0.75, -10], [1, 0]] },
+      neck: { faceX: [[0, 0], [0.25, 3], [0.5, 0], [0.75, 3], [1, 0]] },
+    },
+  },
   nod: {
     id: 'nod', name: 'Nod (yes)', words: ['yes', 'agree', 'okay'], tags: ['aac', 'emote', 'gesture'],
     target: 'body', duration: 1400, loop: true, still: 0.22, face: 'happy',
@@ -162,6 +173,21 @@ export function motionCss(scope, motion, pivots, { speed = 1 } = {}) {
   }
   if (!rules.length) return '';
   return `<style>@media (prefers-reduced-motion: no-preference){${frames.join('')}${rules.join('')}}</style>`;
+}
+
+/* A held prop stays upright as the arm swings: its group turns back by the arm's own angle (shoulder + elbow +
+   wrist rotation) at every moment. `side` is 'R' or 'L'. Returns { css, still } for the .m-prop<side> group, which
+   sits at the hand's centre (so it turns about 0 0). `keep` (0 to 1) is how much of the turn is undone: 1 keeps it
+   fully upright, 0.8 lets it tip a little toward the mouth, which reads as drinking. */
+export function uprightProp(scope, motion, side, { keep = 1, animated = true } = {}) {
+  const tr = motion && motion.tracks ? motion.tracks : {}, js = ['shoulder', 'elbow', 'wrist'].map((j) => tr[j + side]).filter((t) => t && t.rot);
+  if (!js.length) return { css: '', still: '' };
+  const angle = (t) => -keep * js.reduce((a, t2) => a + valueAt(t2.rot, t), 0);
+  const st = r2(angle(motion.still ?? 0));
+  if (!animated) return { css: '', still: st ? `rotate(${st})` : '' };
+  const times = [...new Set(js.flatMap((t) => t.rot.map((k) => k[0])).concat([0, 1]))].sort((a, b) => a - b);
+  const dur = Math.round(motion.duration), loop = motion.loop ? 'infinite' : '1 both', name = `${scope}-prop${side}`;
+  return { still: st ? `rotate(${st})` : '', css: `<style>@media (prefers-reduced-motion: no-preference){@keyframes ${name}{${times.map((t) => `${r2(t * 100)}%{transform:rotate(${r2(angle(t))}deg)}`).join('')}}#${scope} .m-prop${side}{transform-origin:0 0;animation:${name} ${dur}ms ease-in-out ${loop}}}</style>` };
 }
 
 /* Play a PIECE motion on any drawing: wraps the markup in a root group. `foot` is the piece's pivot. */

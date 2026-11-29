@@ -22,6 +22,7 @@
 import { officeSvg, OFFICE_THEMES, PROGRESS } from '../ai_office.js';
 import { aoConfig, batonStation, officeArgs, officeWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS } from '../modules/ai_office.js';
 import { getManifest } from '../module.js';
+import { CAST_IDS } from '../cast.js';
 import { createPorts } from '../ports.js';
 import { createBus } from '../bus.js';
 import { linkTopic, wrapValue, portsFor } from '../links.js';
@@ -47,10 +48,12 @@ try {
   check('*** every theme draws, and every station has a worker (Nuit, not on the site yet, drawn as a plain worker) ***',
     Object.keys(OFFICE_THEMES).every((th) => (officeSvg({ theme: th }).match(/class="j-root"/g) || []).length === 4),
     Object.keys(OFFICE_THEMES).map((th) => (officeSvg({ theme: th }).match(/class="j-root"/g) || []).length).join(','));
-  // The baton itself comes with Design's newer character kit (its held props); until the site has it, the holder holds the
-  // hand up (the wave pose), and the sentence under the picture names them.
-  check('the baton holder holds a hand up; nobody does when nobody has it', (officeSvg({ baton: 'music' }).match(/rotate\(-158 /g) || []).length === 1
-    && !/rotate\(-158 /.test(officeSvg({ baton: 'none' })));
+  // (2026-11-28) With Design's kit of 11-06 synced, the baton is Design's held prop (props_kit.js), in the holder's raised hand.
+  check('*** the baton is in the holder’s raised hand, in every place; nobody has it when nobody does ***',
+    Object.keys(OFFICE_THEMES).every((th) => (officeSvg({ theme: th, baton: 'music' }).match(/#e2b45a/g) || []).length >= 1)
+    && !/#e2b45a/.test(officeSvg({ baton: 'none' })));
+  check('Nuit is on the site now, so the village’s drawing station is hers, not the stand-in', CAST_IDS.includes('nuit')
+    && OFFICE_THEMES.village.stations.drawing.cast === 'nuit');
   check('an idle worker sleeps (the zzz)', (officeSvg({ workers: { research: 'idle', drawing: 'idle', music: 'idle', checking: 'idle' } }).match(/M154 40h14l-14 14h14/g) || []).length === 4);
   check('a renamed station is escaped', officeSvg({ names: { research: '<b>Reading</b>' } }).includes('&lt;b&gt;Reading&lt;/b&gt; · 0%'));
   check('a progress object the drawing does not know falls back to the theme’s', officeSvg({ progressKinds: { research: 'rocket' } }).length > 1000);

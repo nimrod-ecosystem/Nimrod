@@ -102,7 +102,8 @@ export const QUALITIES = Object.freeze([
   // (2026-10-25) Design's castle-and-village outfits (Design System19): the court's children, Merlin, the knights and the
   // villagers. [Code's judgements, as the 2026-10-16 ones are.]
   { id: 'castle', ask: 'something for the castle', is: 'for the castle', fits: ['princessDress', 'princeTunic', 'knightBlue', 'knightRed', 'royal'] },
-  { id: 'magic', ask: 'something for doing magic', is: 'for doing magic', fits: ['wizardRobe'] },
+  // (2026-11-28) Design's kit of 11-06 brought Nuit the Enchantress's three robes.
+  { id: 'magic', ask: 'something for doing magic', is: 'for doing magic', fits: ['wizardRobe', 'enchantressRobe', 'enchantressDawn', 'enchantressSilver'] },
   { id: 'knight', ask: 'something for a knight', is: 'for a knight', fits: ['knightBlue', 'knightRed'] },
   { id: 'village', ask: 'something for working in the village', is: 'for working in the village',
     fits: ['medievalTunic', 'medievalKirtle', 'shopkeeperVest', 'blacksmithApron', 'farmerSmock'] },
@@ -172,6 +173,10 @@ export const SPOKEN = Object.freeze({
   blacksmithApron: ['leather apron'],
   farmerSmock: ['farmer smock', 'smock'],
   librarianRobe: ['scholar robe', 'scholar'],
+  // (2026-11-28) Nuit's robes, named as Design labelled them; "enchantress" alone is in all three, so it names none.
+  enchantressRobe: ['teal enchantress robe', 'teal robe'],
+  enchantressDawn: ['dawn enchantress robe', 'dawn robe'],
+  enchantressSilver: ['silver enchantress robe', 'silver robe'],
 });
 export const WARDROBE = Object.freeze(Object.keys(OUTFITS).filter((id) => SPOKEN[id]));
 export const outfitName = (id) => (SPOKEN[id] ? SPOKEN[id][0] : String(OUTFITS[id]?.label || id).toLowerCase());
