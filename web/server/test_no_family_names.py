@@ -46,7 +46,26 @@ NEW_ONLY_HASHES = frozenset({
     '1c83fb4b42679f6758c4a9a8467f5ce5e568ec82e50bf0adb514c456f7fbaef3',
 })
 HASH_SKIP_PATHS = ('web/client/packs_review/',)
+# THE ALLOWANCES, HASHED (Mike, 2026-11-29: "option 1"). The private list's `allow:` lines are regexes that would name the
+# word if they were here, so GitHub's run had none, and every push since the research packs failed it on a famous namesake
+# in a quotation. These are hashes of the plain PHRASES those lines allow, lower case, salted the same way: a blocked word
+# passes only as part of one (with the one or two words after it, or the word before it); on its own it is caught as
+# before. The allow lines that are not plain phrases stay private-list only. `--hash "first second"` prints a phrase's hash.
+ALLOW_PHRASE_HASHES = frozenset({
+    '58024c2ac9139b6bbd0ae2ac23eb82713a91868cfeaf21448e0c7fd1711e3be3',
+    'b16850f5db1596566a042dcb8cf054750f7c06407c3724feb0cba1ae267b12de',
+    '8c7b4b87e569b65721b038cd1e65405d68d18ad79e603b5b5a59b1cfcf1f7f13',
+    '76dd5968a42338edac0657510555f571787c5fa1c2a114bfdb027ce34de11dd8',
+    'ecb9402c0827f489014d9b330278e1b22482d58d75860fe5bebeeff0657fe642',
+    'cb6c856b1d94be6a6de79fa0dac22b9274988b1f9e627222336f64739fdc724f',
+})
 WORD = re.compile(r'[A-Za-z]+')
+
+
+def phrase_allowed(words, i, allows):
+    """Is the blocked word at words[i] part of an allowed phrase? PURE."""
+    around = (words[i:i + 2], words[i:i + 3], words[max(0, i - 1):i + 1])
+    return any(len(p) > 1 and hashed(' '.join(p)) in allows for p in around)
 
 
 def hashed(word):
@@ -114,8 +133,9 @@ def make_finders():
         def find(line, where):
             if any(where.startswith(p) for p in HASH_SKIP_PATHS):
                 return None
-            for w in WORD.findall(line):
-                if hashed(w) in hashes:
+            words = WORD.findall(line)
+            for i, w in enumerate(words):
+                if hashed(w) in hashes and not phrase_allowed(words, i, ALLOW_PHRASE_HASHES):
                     return 'a blocked name or medical-records word (matched by hash)'
             return None
         return find
@@ -212,6 +232,14 @@ def main(argv):
         check('the hashed list is filled (not the placeholder)', all(not h.startswith('b85a6c2cb3c3') for h in BLOCKED_HASHES)
               and len(BLOCKED_HASHES) >= 2)
         check('a word is matched by hash without capitals mattering', hashed('Example') == hashed('example'))
+        # (option 1) with a stand-in word: allowed inside its phrase, caught on its own or in any other phrase.
+        stand_in, allow = {hashed('zorbin')}, {hashed('zorbin wilde'), hashed('first zorbin')}
+        ws = lambda s: WORD.findall(s)  # noqa: E731
+        check('*** a blocked word inside an allowed phrase passes; alone, or beside another word, it is caught ***',
+              phrase_allowed(ws('a play by Zorbin Wilde'), 3, allow) and phrase_allowed(ws('her first Zorbin'), 2, allow)
+              and not phrase_allowed(ws('Zorbin called'), 0, allow) and not phrase_allowed(ws('Zorbin'), 0, allow)
+              and all(h not in ALLOW_PHRASE_HASHES for h in BLOCKED_HASHES) and stand_in)
+        check('the allowed phrases are phrases, never a bare blocked word', not (ALLOW_PHRASE_HASHES & BLOCKED_HASHES))
     print(('ALL PASS: ' if not failed else 'FAILED: ') + f'{passed} passed, {failed} failed')
     if failed:
         print('\nNothing personal goes into this public repo: not a family name, not medical detail, not in a commit '
