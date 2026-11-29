@@ -397,6 +397,10 @@ async def main(names, shotdir=None):
             # moving branch fakes its signals (theme_default.js pickStartingTheme / readDeviceSignals).
             '--enable-automation',
             'about:blank']
+    # SUITE_CHROME_ARGS: more flags, space-separated, e.g. the kiosk's `--autoplay-policy=no-user-gesture-required` for a
+    # page that must play sound with no press (dev/spotify_advance_measure.html, 2026-11-29).
+    extra = os.environ.get('SUITE_CHROME_ARGS', '').split()
+    args[1:1] = extra
     if not os.environ.get('SUITE_HEAD'):
         args.insert(1, '--headless=new')
     proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)

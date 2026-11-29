@@ -548,7 +548,7 @@ registerModule(
         onChange: (s) => {
           embedState = s;
           // A report comes about once a second: draw only when something shown changed.
-          const key = `${s.preview}|${s.note}|${s.status}`;
+          const key = `${s.preview}|${s.note}|${s.status}|${s.stopped}`;
           if (key !== embedKey) { embedKey = key; render(); }
         },
         onEnded: () => router?.ended('spotify-here'),
@@ -731,6 +731,9 @@ registerModule(
         embedState?.note || '',
         parsePlayOn(playOnValue()).kind === 'out' ? EMBED_WORDS['default-speaker'] : '',
       ].filter(Boolean) : [];
+      // (2026-11-29) Spotify's own player here stopped by itself (between a playlist's songs, or songs that would not
+      // start): said after it stops, until something plays (spotify_embed.js EMBED_WORDS.stalled says why).
+      if (!status.playing && embedState?.stopped && EMBED_WORDS[embedState.stopped]) here.push(EMBED_WORDS[embedState.stopped]);
       const elsewhere = status.asking && status.askingWhy === 'elsewhere';
       // backup source: a quiet line while a folder favourite plays from the backup ("Playing the backup: ...").
       const bk = status.playing && status.kind === 'local' ? local.state().backup : null;

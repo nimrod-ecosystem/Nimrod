@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Spotify embed: does a playlist move on, and does our player think it ended?</title>
+<style>body { font: 13px/1.35 ui-monospace, monospace; margin: 12px; } #embed { max-width: 600px; }</style>
+</head>
+<body>
+<!-- A MEASUREMENT, NOT A SUITE (2026-11-29, Mike: a new playlist "just plays the first 2 songs in order and then stops").
+     It plays a public playlist through the site's own spotify_embed.js player in Spotify's own order (no app), and logs
+     every report Spotify sends around each song change, and when the player decides the run is over. Signed out it
+     plays 30-second previews, which is enough to watch the hand-over between songs. Run: run_suite.py with this page's
+     path, SUITE_WAIT about 200. `?uri=spotify:playlist:...&ms=150000` to choose. -->
+<div id="embed"></div>
+<pre id="log"></pre>
+<div id="summary"></div>
+<script type="module">
+import { createEmbedPlayer } from '../spotify_embed.js';
+const q = new URLSearchParams(location.search);
+const URI = q.get('uri') || 'spotify:playlist:37i9dQZF1DXcBWIGoYBM5M';
+const RUN_MS = Number(q.get('ms')) || 150000;
+const t0 = performance.now();
+const lines = [];
+const log = (s) => { const l = `${((performance.now() - t0) / 1000).toFixed(1).padStart(6)}s  ${s}`; lines.push(l); document.getElementById('log').textContent = lines.join('\n'); };
+let last = {};
+let lastLogged = -1;
+// Spy on the raw reports by wrapping the API's controller as it is made.
+const loadApi = async () => {
+  const { loadIframeApi } = await import('../spotify_embed.js');
+  const r = await loadIframeApi();
+  if (!r.ok) return r;
+  const api = { createController: (el, opts, cb) => r.api.createController(el, opts, (c) => {
+    window.__ctl = c;
+    c.addListener('playback_update', (e) => {
+      const d = e?.data || {};
+      const uri = String(d.playingURI || '').slice(-22);
+      const pos = Math.round((d.position || 0) / 100) / 10, dur = Math.round((d.duration || 0) / 100) / 10;
+      const changed = uri !== last.uri || !!d.isPaused !== last.paused || !!d.isBuffering !== last.buf;
+      const nearEdge = pos < 2 || dur - pos < 2.5;
+      const tick = Math.floor(pos / 10);
+      if (changed || nearEdge || tick !== lastLogged) {
+        log(`update ${uri} pos ${pos}/${dur}${d.isPaused ? ' PAUSED' : ''}${d.isBuffering ? ' buffering' : ''}`);
+        lastLogged = tick;
+      }
+      last = { uri, paused: !!d.isPaused, buf: !!d.isBuffering };
+    });
+    cb(c);
+  }) };
+  return { ok: true, api };
+};
+const songs = new Set();
+const p = createEmbedPlayer({
+  host: () => document.getElementById('embed'),
+  loadApi,
+  onChange: (s) => { if (s.uri && !songs.has(s.uri)) { songs.add(s.uri); log(`PLAYER: new song #${songs.size} ${s.uri.slice(-22)} preview=${s.preview}`); } },
+  onEnded: () => {
+    log('PLAYER: onEnded (the run is over, as the player sees it)');
+    // `?nudge=resume|play|toggle`: what Spotify does when asked to go on after the end (a single song, or a stall).
+    const n = q.get('nudge');
+    if (n && window.__ctl) { log(`NUDGE ${n}`); try { window.__ctl[n === 'toggle' ? 'togglePlay' : n](); } catch (e) { log(`nudge threw ${e}`); } }
+  },
+});
+// `?press=1`: wait for a real press (Chromium's default autoplay rules, as on a Pi with no autoplay flag) instead of
+// playing on open. The runner clicks the button through the browser's own input, which counts as a person's press.
+if (q.get('press')) {
+  const b = document.createElement('button');
+  b.id = 'go'; b.textContent = 'Play'; b.style.cssText = 'position:fixed;left:0;top:0;width:200px;height:100px';
+  document.body.prepend(b);
+  await new Promise((res) => b.addEventListener('click', res, { once: true }));
+  log('pressed');
+}
+const r = await p.play({ uri: URI });
+log(`play -> ${JSON.stringify(r)}`);
+setTimeout(() => {
+  const st = p.state();
+  log(`END: ${songs.size} songs started; player playing=${st.playing} steering=${st.steering}`);
+  document.getElementById('summary').textContent = `ALL PASS: 1 passed, 0 failed (measurement; read the log)\n${lines.join('\n')}`;
+}, RUN_MS);
+</script>
+</body>
+</html>

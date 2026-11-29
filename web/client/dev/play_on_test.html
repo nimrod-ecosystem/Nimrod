@@ -32,6 +32,7 @@ import { createAudioBus, MUSIC_GROUP } from '../audio_bus.js';
 import { spokenTable, duplicatePhrases, PHRASES, ROUTES } from '../input_speech.js';
 import {
   loadIframeApi, createEmbedPlayer, atEnd, isPreview, EMBED_WORDS, IFRAME_API_URL, NEXT_WAIT_MS, PREVIEW_MAX_MS,
+  START_WAIT_MS, START_TRIES, STALL_LIMIT,
 } from '../spotify_embed.js';
 import {
   parsePlayOn, playOnWords, playOnChoices, sinkIdFor, speakerFields, setOutputsForTest, rememberSpotifySpeakers,
@@ -218,8 +219,59 @@ try {
     fi2.ctl.emit('playback_update', upd(T3, { pos: 200000 }));
     await T2b.fire();
     check('*** when it does not (the last song), the run is over ***', ended2 === 1 && emb2.state().playing === false);
+    check('(2026-11-29) *** a playlist that did not move on is SAID: Spotify stopped between songs (or at the end) ***',
+      emb2.state().stopped === 'stalled' && /stopped after a song/.test(EMBED_WORDS.stalled), J(emb2.state()));
     fi2.ctl.emit('playback_update', upd(T1, { dur: 29713 }));
     check('a 30-second song is a preview, and the state says so (for "sign in for whole songs")', emb2.state().preview === true);
+    {
+      const fi4 = fakeIframeApi(); const T4 = heldTimers(); let ended4 = 0;
+      const emb4 = createEmbedPlayer({ host: () => stage, loadApi: fi4.load, onEnded: () => { ended4 += 1; },
+        setTimer: T4.setTimer, clearTimer: T4.clearTimer });
+      await emb4.play({ uri: T1 });
+      await settle();
+      check('a new play clears what the last run said', emb4.state().stopped === null);
+      fi4.ctl.emit('playback_update', upd(T1));
+      fi4.ctl.emit('playback_update', upd(T1, { pos: 200000 }));
+      await T4.fire();
+      check('...and ONE song ending is just its end: nothing is said', ended4 === 1 && emb4.state().stopped === null, J(emb4.state()));
+      emb4.destroy();
+    }
+
+    section('2e. (2026-11-29) our order: a song asked for that does not start is asked for again, then the next');
+    {
+      const fi5 = fakeIframeApi(); const T5 = heldTimers(); let ended5 = 0;
+      const audio5 = createAudioBus();
+      const emb5 = createEmbedPlayer({ host: () => stage, loadApi: fi5.load, picker: createMusicPicker(), audio: audio5,
+        audioId: 'music:t5:spotify', tracksFor: async () => ({ ok: true, tracks: POOL }),
+        onEnded: () => { ended5 += 1; }, setTimer: T5.setTimer, clearTimer: T5.clearTimer });
+      await emb5.play({ uri: PL });
+      await settle();
+      const loads = () => fi5.ctl.log.filter((l) => l[0] === 'loadUri').map((l) => l[1]);
+      const first = loads()[0];
+      const startWaits = () => [...T5.live.values()].filter((t) => t.ms === START_WAIT_MS).length;
+      check('a song asked for is watched until it starts', startWaits() === 1, J([...T5.live.values()].map((t) => t.ms)));
+      fi5.ctl.emit('playback_update', upd(first));
+      check('*** it starts: the watch is over ***', startWaits() === 0);
+      fi5.ctl.emit('playback_update', upd(first, { pos: 200000 }));
+      const second = loads().at(-1);
+      check('the next song is asked for, and watched', second !== first && startWaits() === 1);
+      await T5.fire((t) => t.ms === START_WAIT_MS);
+      check('*** it does not start: the SAME song is asked for again ***', loads().at(-1) === second && loads().length === 3 && startWaits() === 1, J(loads()));
+      await T5.fire((t) => t.ms === START_WAIT_MS);
+      const third = loads().at(-1);
+      check(`*** still nothing after ${START_TRIES} asks: the NEXT song, so a stuck song does not stop the music ***`,
+        loads().length === 4 && third !== second && ended5 === 0, J(loads()));
+      await emb5.pause();
+      const n = loads().length;
+      await T5.fire((t) => t.ms === START_WAIT_MS);
+      check('a person\'s pause is not a song failing: the watch waits, nothing is asked for', loads().length === n && startWaits() === 1);
+      await emb5.resume();
+      for (let i = 0; i < START_TRIES * STALL_LIMIT && !ended5; i++) await T5.fire((t) => t.ms === START_WAIT_MS);
+      check(`*** ${STALL_LIMIT} songs in a row that would not start: the run ends, and says so ***`,
+        ended5 === 1 && emb5.state().stopped === 'would-not-start' && startWaits() === 0 && !!EMBED_WORDS['would-not-start'], J(emb5.state()));
+      emb5.destroy();
+      check('no timer left after destroy', T5.live.size === 0, J([...T5.live.values()].map((t) => t.ms)));
+    }
 
     section('2d. "playing somewhere else" (note BK item 4) and stopping');
     const fi3 = fakeIframeApi();
