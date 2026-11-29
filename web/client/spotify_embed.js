@@ -205,9 +205,17 @@ export function createEmbedPlayer({
   }
 
   function nextOurs() {
-    if (!run || !run.ours || !picker) return false;
-    const pool = run.pool.filter((t) => t.id !== run.current);
-    const nxt = picker.next(pool.length ? pool : run.pool);
+    if (!run || !run.ours) return false;
+    let nxt = null;
+    if (run.inOrder) {
+      // The list's own order: the song after this one; after the last, the run is over (as Spotify's order ends).
+      const i = run.pool.findIndex((t) => t.id === run.current);
+      nxt = run.pool[i + 1]?.id || null;
+    } else {
+      if (!picker) return false;
+      const pool = run.pool.filter((t) => t.id !== run.current);
+      nxt = picker.next(pool.length ? pool : run.pool);
+    }
     if (!nxt) return false;
     (run.back ||= []).push(run.current);   // (2026-11-10) what Previous track goes back to
     run.current = nxt;
@@ -318,13 +326,16 @@ export function createEmbedPlayer({
       let ours = false;
       let chosen = null;
       st.note = '';
-      if (picker && typeof tracksFor === 'function' && read(shuffle, true) && (type === 'playlist' || type === 'album')) {
+      // (2026-11-29) With the app's song list, the site loads each song itself in BOTH orders: shuffled by our picker,
+      // or the list's own order with the shuffle off. Leaving "in order" to Spotify's player is what stalled (above).
+      if (typeof tracksFor === 'function' && (type === 'playlist' || type === 'album') && (picker || !read(shuffle, true))) {
+        const inOrder = !picker || !read(shuffle, true);
         let t = null;
         try { t = await tracksFor(u); } catch { t = null; }
         if (g !== gen || dead) return { ok: false, reason: 'superseded' };
         if (t && t.ok && t.tracks?.length) {
-          const pick = picker.next(t.tracks);
-          if (pick) { first = pick; ours = true; chosen = { ours: true, pool: t.tracks, current: pick, endedFor: null }; }
+          const pick = inOrder ? t.tracks[0].id : picker.next(t.tracks);
+          if (pick) { first = pick; ours = true; chosen = { ours: true, inOrder, pool: t.tracks, current: pick, endedFor: null }; }
         }
         if (!chosen) st.note = EMBED_WORDS['own-order'];
       } else if (type === 'playlist' || type === 'album' || type === 'artist' || type === 'show') {

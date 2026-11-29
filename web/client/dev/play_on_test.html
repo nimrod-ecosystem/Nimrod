@@ -272,6 +272,23 @@ try {
       emb5.destroy();
       check('no timer left after destroy', T5.live.size === 0, J([...T5.live.values()].map((t) => t.ms)));
     }
+    {
+      // The shuffle off, with the app's song list: the site still loads each song itself, in the list's own order.
+      const fi6 = fakeIframeApi(); const T6 = heldTimers(); let ended6 = 0;
+      const emb6 = createEmbedPlayer({ host: () => stage, loadApi: fi6.load, picker: createMusicPicker(), shuffle: () => false,
+        tracksFor: async () => ({ ok: true, tracks: POOL }), onEnded: () => { ended6 += 1; },
+        setTimer: T6.setTimer, clearTimer: T6.clearTimer });
+      const r6 = await emb6.play({ uri: PL });
+      await settle();
+      const loads = () => fi6.ctl.log.filter((l) => l[0] === 'loadUri').map((l) => l[1]);
+      check('*** shuffle off: the FIRST song of the list, loaded by the site (not left to Spotify\'s order) ***',
+        r6.ok && r6.order === 'ours' && loads()[0] === T1 && emb6.canSkip() === true, J({ r6, l: loads() }));
+      for (const t of [T1, T2]) { fi6.ctl.emit('playback_update', upd(t)); fi6.ctl.emit('playback_update', upd(t, { pos: 200000 })); }
+      check('*** ...then the next, in the list\'s order ***', J(loads()) === J([T1, T2, T3]), J(loads()));
+      fi6.ctl.emit('playback_update', upd(T3)); fi6.ctl.emit('playback_update', upd(T3, { pos: 200000 }));
+      check('after the last song the run is over, as the list ends', ended6 === 1 && loads().length === 3);
+      emb6.destroy();
+    }
 
     section('2d. "playing somewhere else" (note BK item 4) and stopping');
     const fi3 = fakeIframeApi();
