@@ -334,11 +334,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     const dots = [...document.querySelectorAll('#kioskHost .k-dot')];
     check('on a grid the bar still names the panels — pressing one moves FOCUS, and there is '
       + 'no stage to swap', dots.length > 0, String(dots.length));
-    // Placed here: clock, photos, quests. The clock declares no verbs, so the router never
-    // focuses it, so a Clock button would do nothing when pressed — and a control that lies
-    // about what it can do costs somebody with one switch a press to find out.
-    check('...and ONLY the panels the router will actually focus get one — no Clock button',
-      !dots.some((b) => /clock/i.test(b.textContent)), dots.map((b) => b.textContent).join(','));
+    // Placed here: clock, photos, quests. (2026-11-29) The clock answers keys now, so it has a
+    // button like any panel (Mike: "It needs to so you can swap it in/out").
+    check('*** the clock has a button on the bar, so it can be chosen and swapped ***',
+      dots.some((b) => /clock/i.test(b.textContent)), dots.map((b) => b.textContent).join(','));
     check('exactly one of them is marked as the current subject',
       dots.filter((b) => b.classList.contains('on')).length === 1,
       dots.map((b) => `${b.textContent}${b.classList.contains('on') ? '*' : ''}`).join(','));
@@ -346,9 +345,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       // Pressing a dot must move the subject and NOT tear the grid down. A bar that reflows
       // the screen under somebody is worse than no bar.
       //
-      // ON THIS SCREEN THERE IS ONLY ONE FOCUSABLE PANEL, and that is worth stating rather
-      // than working around: clock and quests declare no verbs the router routes, so photos
-      // is the only thing a switch can be pointed at. So the MOVE is asserted where there is
+      // ON THIS SCREEN THERE WAS ONLY ONE FOCUSABLE PANEL (photos) until the clock answered keys
+      // (2026-11-29); quests still declares none. So the MOVE is asserted where there is
       // somewhere to move to, and where there is not, the thing worth checking is that the
       // single button is not a dead one.
       const cellsBefore = document.querySelectorAll('#kioskHost .k-cell').length;

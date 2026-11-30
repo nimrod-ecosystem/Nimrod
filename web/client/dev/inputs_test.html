@@ -66,10 +66,11 @@ function fakeClock(start = 500000) {
 const SCREENS = {
   p1: { id: 'p1', name: 'Living room', modules: [
     { id: 'm-photos', type: 'photos', position: 0 },
-    { id: 'm-clock', type: 'clock', position: 1 },
+    // (2026-11-29) Quests, not the clock: the clock answers keys now, and these screens need a panel that does not.
+    { id: 'm-quests', type: 'quests', position: 1 },
     { id: 'm-yt', type: 'youtube', position: 2 },
   ] },
-  p2: { id: 'p2', name: 'Bedroom', modules: [{ id: 'm-clock2', type: 'clock', position: 0 }] },
+  p2: { id: 'p2', name: 'Bedroom', modules: [{ id: 'm-quests2', type: 'quests', position: 0 }] },
 };
 
 // Per-USER state: ONE store, not keyed by screen. That is the point of the slice.
@@ -151,7 +152,12 @@ const logText = (r) => r.q('[data-log]').textContent;
         && verbTarget(t, 'back')?.topic === `${t}/skip`));
     check('*** ...and karaoke moves through songs and plays / pauses ***',
       ['next', 'prev', 'play', 'pause'].every((v) => verbTarget('karaoke', v)?.topic === `karaoke/${v}`));
-    check('a clock answers nothing at all', !respondsToVerbs('clock'));
+    // (2026-11-29) The clock answers the keys now (Mike: on the bar, and a timer, alarm, stopwatch, world clock); quests
+    // is the module that answers nothing.
+    check('a module with no verbs answers nothing at all (quests)', !respondsToVerbs('quests'));
+    check('*** the clock: a turn changes its kind, a press starts / pauses / switches the alarm, and NO back ***',
+      ['next', 'prev', 'select', 'play', 'pause'].every((v) => verbTarget('clock', v)?.topic === `clock/${v}`)
+        && !verbTarget('clock', 'back'));
     check('moving focus is itself bindable — with one switch it has to be',
       FOCUS_VERBS.some((v) => v.id === 'focus-next'));
 
@@ -171,7 +177,7 @@ const logText = (r) => r.q('[data-log]').textContent;
       let modules = SCREENS.p1.modules;
       const router = createVerbRouter({ bus, modules: () => modules, onUnhandled: (u) => unhandled.push(u) });
 
-      check('the clock is not reachable — every press it costs is a press wasted',
+      check('a panel with no keys (quests) is not reachable — every press it costs is a press wasted',
         router.reachable().map((m) => m.type).join(',') === 'photos,youtube');
       check('focus starts on the first panel that answers something', router.focused().type === 'photos');
 
@@ -184,7 +190,7 @@ const logText = (r) => r.q('[data-log]').textContent;
         unhandled.length === 1 && unhandled[0].reason === 'no-mapping');
 
       bus.publish(verbTopic('focus-next'));
-      check('focus moves past the clock, not onto it', router.focused().type === 'youtube');
+      check('focus moves past quests, not onto it', router.focused().type === 'youtube');
       bus.publish(verbTopic('next'));
       check('the SAME binding now drives a different module',
         fired.length === 2 && fired[1][0] === 'youtube/next');
@@ -579,7 +585,7 @@ const logText = (r) => r.q('[data-log]').textContent;
       await r.panel.select('p2');
       check("switching screens does not touch the bindings — they are the person's",
         r.panel.bindings().some((x) => x.actionId === verbTopic('next')));
-      check('a clock-only screen still leaves the binder itself focusable',
+      check('a screen of only verb-less panels still leaves the binder itself focusable',
         r.panel.router().focused().id === 'binder');
       r.panel.router().focusNext();
       check('and there is nowhere else to go — the ring is just this page',

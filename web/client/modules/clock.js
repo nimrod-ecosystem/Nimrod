@@ -24,6 +24,25 @@
 // real question (should the bedside Pomodoro mode and the curriculum's sprint timer become
 // one thing?) and it is Mike's to answer, not a judgment call to make silently while adding
 // a mode to a different module. Recorded in NOTES_FROM_CODE.md rather than resolved here.
+//
+// *** AND AN ALARM AND A WORLD CLOCK, AND THE KEYS (2026-11-29). *** Mike: "Clock doesn't show up with the other
+// modules in a dashboard on the transport bar. It needs to so you can swap it in/out. It should also be usable for
+// timer, alarm, stopwatch, world clock." The timer and the stopwatch were here already, but only the settings could
+// reach them, and the clock answered no keys, so the bar left it off (transport_bar.js). Now it answers next / prev /
+// select / play / pause (actions.js MODULE_VERBS argues the map), and two more kinds:
+//   ALARM   a time of day (`alarmAt`, minutes after midnight in this panel's time zone), on or off, every day,
+//           weekdays, weekends or once. It rings (a beep every ALARM_BEEP_EVERY_MS and the pulse) for `alarmRingMs`
+//           and then STOPS BY ITSELF: the same rule as the timer's alert, a screen never waits for a press nobody can
+//           give. Its sound goes through the screen's audio bus as a short sound (`sfx`), so a call, Hush, the master
+//           volume and muting this panel all apply to it. It rings only while this panel is showing the alarm - one
+//           kind per panel, as the timer counts only in Timer.
+//   WORLD   this panel's time, and under it up to three other places' (`world1`-`world3`), each with how far ahead or
+//           behind it is and "tomorrow" or "yesterday" when the date is not the same.
+// A TURN CHANGES THE KIND, NEVER WHILE SOMETHING COUNTS. Argued: FOR the turn (next / prev, the Dial) changing the kind
+// rather than a timer's length: every kind Mike named is then one turn away with no menu, which is what "usable for"
+// asks; the lengths and the alarm time are settings, set once. AGAINST: the Dial's turn would be the natural way to set
+// a timer's minutes. Lost on purpose: a timer length is one menu row, and a turn that changed the kind while a timer was
+// counting would throw the count away (a kind starts clean), so while anything counts or rings a turn only says so.
 
 import { registerModule } from '../module.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
@@ -49,7 +68,137 @@ const DEFAULTS = {
   timerMs: 5 * 60 * 1000,
   pomodoroWorkMs: 25 * 60 * 1000,
   pomodoroBreakMs: 5 * 60 * 1000,
+  // ALARM (2026-11-29). 7:00 AM: the commonest waking time, and a setting. On once the panel shows the alarm, because
+  // choosing the alarm is the deliberate act; it rings only in this kind. A minute of ringing: long enough to be heard
+  // from across a room, short enough that nobody being there to stop it costs a minute, not a morning.
+  alarmAt: 7 * 60, alarmOn: true, alarmDays: 'daily', alarmRingMs: 60 * 1000,
+  // WORLD CLOCK (2026-11-29). Three places a long way apart, so the three rows say three different things: a guess,
+  // and each is a setting (and "None" leaves a row out).
+  world1: 'America/Los_Angeles', world2: 'Europe/London', world3: 'Asia/Tokyo',
 };
+
+// The kinds, in the order a turn walks them. Clock first (what a panel is with nothing chosen), then the counting
+// kinds, then the alarm and the world clock, and Pomodoro last as the most specialised.
+export const MODES = Object.freeze([
+  Object.freeze({ value: 'clock', label: 'Clock' }),
+  Object.freeze({ value: 'timer', label: 'Timer' }),
+  Object.freeze({ value: 'stopwatch', label: 'Stopwatch' }),
+  Object.freeze({ value: 'alarm', label: 'Alarm' }),
+  Object.freeze({ value: 'world', label: 'World clock' }),
+  Object.freeze({ value: 'pomodoro', label: 'Pomodoro' }),
+]);
+/** The kind `dir` (+1 or -1) away from `mode`, wrapping. An unknown kind steps from Clock. */
+export function nextMode(mode, dir = 1) {
+  const i = MODES.findIndex((m) => m.value === mode);
+  const d = Number(dir) < 0 ? -1 : 1;
+  if (i < 0) return d > 0 ? MODES[1].value : MODES[MODES.length - 1].value;
+  return MODES[(i + d + MODES.length) % MODES.length].value;
+}
+
+// How often a ringing alarm beeps. A cadence, not a preference: one beep every two seconds is an alarm, faster is
+// a siren, slower sounds like a timer that finished. The ring's LENGTH is the setting (`alarmRingMs`).
+export const ALARM_BEEP_EVERY_MS = 2000;
+
+/** "7:30 AM (07:30)": minutes after midnight, in both ways of writing it, so the menu reads for either habit. */
+export function alarmLabel(min) {
+  const m = ((Math.round(Number(min) || 0) % 1440) + 1440) % 1440;
+  const h = Math.floor(m / 60); const mm = String(m % 60).padStart(2, '0');
+  const h12 = h % 12 === 0 ? 12 : h % 12;
+  return `${h12}:${mm} ${h < 12 ? 'AM' : 'PM'} (${String(h).padStart(2, '0')}:${mm})`;
+}
+/** The alarm time as the clock shows the time: 12 or 24 hours, as the panel's own setting says. */
+export function alarmShown(min, hour12 = true) {
+  const m = ((Math.round(Number(min) || 0) % 1440) + 1440) % 1440;
+  const h = Math.floor(m / 60); const mm = String(m % 60).padStart(2, '0');
+  if (!hour12) return `${String(h).padStart(2, '0')}:${mm}`;
+  return `${h % 12 === 0 ? 12 : h % 12}:${mm} ${h < 12 ? 'AM' : 'PM'}`;
+}
+// Every quarter hour: 96 choices, a list rather than steps (`picker: true`).
+const ALARM_TIMES = Array.from({ length: 96 }, (_, i) => ({ value: i * 15, label: alarmLabel(i * 15) }));
+export const ALARM_DAYS = Object.freeze([
+  Object.freeze({ value: 'daily', label: 'Every day' }),
+  Object.freeze({ value: 'weekdays', label: 'Monday to Friday' }),
+  Object.freeze({ value: 'weekends', label: 'Saturday and Sunday' }),
+  Object.freeze({ value: 'once', label: 'Once, then off' }),
+]);
+
+// The wall clock in `tz` ('' = this device's): year, month, day, weekday (0 = Sunday), hour, minute.
+function wallParts(now, tz) {
+  const parts = {};
+  for (const p of new Intl.DateTimeFormat('en-US', {
+    year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: 'numeric',
+    hour12: false, ...(tz ? { timeZone: tz } : {}),
+  }).formatToParts(now)) parts[p.type] = p.value;
+  const wd = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(parts.weekday);
+  return { y: +parts.year, mo: +parts.month, d: +parts.day, wd, h: (+parts.hour) % 24, mi: +parts.minute };
+}
+/**
+ * Is the alarm due in the minute `now` falls in? Returns that minute's key ("2026-11-29T07:00") when it is, else null.
+ * The key is what stops one minute ringing twice (a reload, a second tick in the same minute).
+ */
+export function alarmDue({ alarmAt = DEFAULTS.alarmAt, alarmDays = 'daily' } = {}, now, tz = '') {
+  const w = wallParts(now instanceof Date ? now : new Date(now), tz);
+  if (w.h * 60 + w.mi !== Number(alarmAt)) return null;
+  const weekend = w.wd === 0 || w.wd === 6;
+  if (alarmDays === 'weekdays' && weekend) return null;
+  if (alarmDays === 'weekends' && !weekend) return null;
+  const p2 = (n) => String(n).padStart(2, '0');
+  return `${w.y}-${p2(w.mo)}-${p2(w.d)}T${p2(w.h)}:${p2(w.mi)}`;
+}
+
+// The world clock's places: a city a person would name, and its zone. Not every zone: the ones whose time somebody is
+// likely to want, across every offset that has many people in it.
+export const WORLD_ZONES = Object.freeze([
+  ['', 'None'],
+  ['Pacific/Honolulu', 'Honolulu'], ['America/Anchorage', 'Anchorage'], ['America/Los_Angeles', 'Los Angeles'],
+  ['America/Denver', 'Denver'], ['America/Chicago', 'Chicago'], ['America/New_York', 'New York'],
+  ['America/Halifax', 'Halifax'], ['America/Sao_Paulo', 'São Paulo'], ['UTC', 'UTC'], ['Europe/London', 'London'],
+  ['Europe/Paris', 'Paris'], ['Europe/Berlin', 'Berlin'], ['Africa/Lagos', 'Lagos'], ['Africa/Johannesburg', 'Johannesburg'],
+  ['Europe/Athens', 'Athens'], ['Africa/Cairo', 'Cairo'], ['Europe/Moscow', 'Moscow'], ['Asia/Dubai', 'Dubai'],
+  ['Asia/Karachi', 'Karachi'], ['Asia/Kolkata', 'Delhi'], ['Asia/Bangkok', 'Bangkok'], ['Asia/Shanghai', 'Beijing'],
+  ['Asia/Manila', 'Manila'], ['Asia/Tokyo', 'Tokyo'], ['Asia/Seoul', 'Seoul'], ['Australia/Sydney', 'Sydney'],
+  ['Pacific/Auckland', 'Auckland'],
+]);
+const cityOf = (zone) => (WORLD_ZONES.find(([z]) => z === zone) || [zone, zone])[1];
+// Minutes the wall clock in `tz` is from UTC at `now`.
+function offsetMin(now, tz) {
+  const w = wallParts(now, tz);
+  return Math.round((Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi) - Math.floor(now.getTime() / 60000) * 60000) / 60000);
+}
+/** "3 hours ahead", "5½ hours behind", "the same time": how `diffMin` reads out loud. */
+export function aheadWords(diffMin) {
+  const d = Math.round(Number(diffMin) || 0);
+  if (d === 0) return 'the same time';
+  const a = Math.abs(d); const h = Math.floor(a / 60); const m = a % 60;
+  const frac = m === 30 ? '½' : m === 45 ? '¾' : m === 15 ? '¼' : '';
+  const n = h === 0 && frac ? `${frac}` : `${h}${frac}`;
+  const unit = (h === 1 && !frac) || h === 0 ? 'hour' : 'hours';
+  const amount = m && !frac ? `${h} ${h === 1 ? 'hour' : 'hours'} ${m} minutes` : `${n} ${unit}`;
+  return `${amount} ${d > 0 ? 'ahead' : 'behind'}`;
+}
+/**
+ * The world clock's rows: for each of `world1`-`world3` that is set, its city, its time (12 or 24 hours, as the panel),
+ * how far it is from this panel's zone, and "tomorrow" / "yesterday" when its date is not this panel's.
+ */
+export function worldRows(cfg, now) {
+  const base = cfg.tz || '';
+  const here = wallParts(now, base);
+  const hereOff = offsetMin(now, base);
+  const out = [];
+  for (const key of ['world1', 'world2', 'world3']) {
+    const zone = cfg[key];
+    if (!zone) continue;
+    let time;
+    try {
+      time = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit', hour12: cfg.hour12, timeZone: zone }).format(now);
+    } catch { continue; }   // a zone this browser does not know: the row is left out, not shown wrong
+    const there = wallParts(now, zone);
+    const dayDiff = Math.round((Date.UTC(there.y, there.mo - 1, there.d) - Date.UTC(here.y, here.mo - 1, here.d)) / 86400000);
+    out.push({ key, zone, city: cityOf(zone), time, ahead: aheadWords(offsetMin(now, zone) - hereOff),
+      day: dayDiff > 0 ? 'tomorrow' : dayDiff < 0 ? 'yesterday' : '' });
+  }
+  return out;
+}
 const ZONES = [
   ['', 'This device’s own'],
   ['America/New_York', 'Eastern'],
@@ -100,14 +249,10 @@ const SETTINGS = [
   // nobody at the bedside can fix without this row.
   { key: 'mode', label: 'What this panel shows', kind: 'choice', default: 'clock',
     level: 'essential',
-    options: [
-      { value: 'clock', label: 'Clock' },
-      { value: 'timer', label: 'Timer' },
-      { value: 'stopwatch', label: 'Stopwatch' },
-      { value: 'pomodoro', label: 'Pomodoro' },
-    ] },
+    options: MODES.map((m) => ({ ...m })),
+    note: 'A turn of the Dial, or the next and previous keys, changes it too, while nothing is counting.' },
   { key: 'timerMs', label: 'Timer length', kind: 'choice', default: 5 * 60 * 1000,
-    level: 'essential',
+    level: 'essential', appliesWhen: (v) => (v?.mode || 'clock') === 'timer',
     options: [
       { value: 1 * 60 * 1000, label: '1 minute' },
       { value: 5 * 60 * 1000, label: '5 minutes' },
@@ -125,7 +270,7 @@ const SETTINGS = [
   // correct default for almost everyone who turns this mode on, so the row that matters
   // (which mode) is essential and the rows that tune it are not.
   { key: 'pomodoroWorkMs', label: 'Pomodoro — work stretch', kind: 'choice',
-    default: 25 * 60 * 1000, level: 'advanced',
+    default: 25 * 60 * 1000, level: 'advanced', appliesWhen: (v) => (v?.mode || 'clock') === 'pomodoro',
     options: [
       { value: 15 * 60 * 1000, label: '15 minutes' },
       { value: 20 * 60 * 1000, label: '20 minutes' },
@@ -135,13 +280,37 @@ const SETTINGS = [
     ],
     note: 'Only used in Pomodoro mode. 25 minutes is the standard Pomodoro.' },
   { key: 'pomodoroBreakMs', label: 'Pomodoro — break', kind: 'choice',
-    default: 5 * 60 * 1000, level: 'advanced',
+    default: 5 * 60 * 1000, level: 'advanced', appliesWhen: (v) => (v?.mode || 'clock') === 'pomodoro',
     options: [
       { value: 5 * 60 * 1000, label: '5 minutes' },
       { value: 10 * 60 * 1000, label: '10 minutes' },
       { value: 15 * 60 * 1000, label: '15 minutes' },
     ],
     note: 'Only used in Pomodoro mode.' },
+  // THE ALARM (2026-11-29). Its time and whether it is on are essential: an alarm at the wrong time, or one nobody
+  // can switch off, is the whole of what can go wrong with it. Which days and how long it rings are tuning.
+  { key: 'alarmAt', label: 'Alarm time', kind: 'choice', default: DEFAULTS.alarmAt, level: 'essential', picker: true,
+    appliesWhen: (v) => (v?.mode || 'clock') === 'alarm', options: ALARM_TIMES,
+    note: 'In this panel’s time zone. A press on the panel turns the alarm on or off.' },
+  { key: 'alarmOn', label: 'Alarm', default: true, level: 'essential', onLabel: 'On', offLabel: 'Off',
+    appliesWhen: (v) => (v?.mode || 'clock') === 'alarm' },
+  { key: 'alarmDays', label: 'Alarm days', kind: 'choice', default: 'daily', level: 'advanced',
+    appliesWhen: (v) => (v?.mode || 'clock') === 'alarm', options: ALARM_DAYS.map((d) => ({ ...d })) },
+  { key: 'alarmRingMs', label: 'Alarm rings for', kind: 'choice', default: DEFAULTS.alarmRingMs, level: 'advanced',
+    appliesWhen: (v) => (v?.mode || 'clock') === 'alarm',
+    options: [
+      { value: 10 * 1000, label: '10 seconds' },
+      { value: 30 * 1000, label: '30 seconds' },
+      { value: 60 * 1000, label: '1 minute' },
+      { value: 5 * 60 * 1000, label: '5 minutes' },
+    ],
+    note: 'Then it stops by itself. A press stops it sooner.' },
+  // THE WORLD CLOCK (2026-11-29): three places, each a list (28 of them, too many to step through one by one).
+  ...['world1', 'world2', 'world3'].map((key, i) => ({
+    key, label: `World clock, place ${i + 1}`, kind: 'choice', default: DEFAULTS[key], level: 'essential', picker: true,
+    appliesWhen: (v) => (v?.mode || 'clock') === 'world',
+    options: WORLD_ZONES.map(([value, label]) => ({ value, label })),
+  })),
 ];
 
 // THE PRE-DAWN HOURS GET THEIR OWN NAME, and this is not cosmetic. This module's whole
@@ -381,16 +550,24 @@ registerModule(
     function fireAlert(kind) {
       alertKind = kind;
       alertUntil = now() + 4000;
+      beep(kind === 'pomodoro-break' ? 660 : 880, soundGain);
+    }
+    // One short beep. `level` is the audio bus's say for this panel (1 with no bus): 0 is silent - a call, Hush, a
+    // muted panel - and the visual alert carries on regardless.
+    function beep(freq, level = 1) {
+      const peak = 0.2 * Math.max(0, Math.min(1, Number(level)));
+      if (!(peak > 0.0002)) return;
+      if (io.beep) { io.beep(freq, peak); return; }   // the test seam: a suite counts beeps instead of hearing them
       try {
         const Ctx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
         if (Ctx) {
           const actx = new Ctx();
           const osc = actx.createOscillator();
           const gain = actx.createGain();
-          osc.frequency.value = kind === 'pomodoro-break' ? 660 : 880;
+          osc.frequency.value = freq;
           osc.connect(gain); gain.connect(actx.destination);
           gain.gain.setValueAtTime(0.0001, actx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.2, actx.currentTime + 0.02);
+          gain.gain.exponentialRampToValueAtTime(peak, actx.currentTime + 0.02);
           gain.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.6);
           osc.start();
           osc.stop(actx.currentTime + 0.65);
@@ -399,28 +576,166 @@ registerModule(
       } catch { /* best effort — the visual alert is the one that always works */ }
     }
 
+    // ---------------------------------------------------------------------------------
+    // THE AUDIO BUS (2026-11-29, with the alarm): the clock's beeps are short sounds (`sfx`) on the screen's
+    // arbiter, so a call, Hush, the master volume and this panel's own mute apply to them - an alarm going off in
+    // the middle of a call would be the worst minute of it. With no bus (a page that passes none) they play as before.
+    // ---------------------------------------------------------------------------------
+    const audio = ctx.audio || null;
+    const AUDIO_ID = `clock:${ctx.instanceId || 'clock'}`;
+    let soundGain = 1;
+    try { audio?.register?.(AUDIO_ID, { tier: 'sfx', onGain: (l) => { soundGain = Number.isFinite(Number(l)) ? Number(l) : 1; } }); }
+    catch { /* the bus is advice; the clock works without it */ }
+
+    // ---------------------------------------------------------------------------------
+    // ALARM — rings in the minute `alarmAt` names (alarmDue), once per minute however many ticks or reloads land in
+    // it (`alarmLast`, saved), for `alarmRingMs`, and then stops by itself. A press stops it sooner.
+    // ---------------------------------------------------------------------------------
+    let ringUntil = 0;
+    let lastBeep = 0;
+    const ringing = () => ringUntil > 0 && now() < ringUntil;
+    function startRing(nowMs) {
+      ringUntil = nowMs + (Number(cfg.alarmRingMs) || DEFAULTS.alarmRingMs);
+      lastBeep = nowMs;
+      try { audio?.setActive?.(AUDIO_ID, true); } catch { /* advice only */ }
+      beep(880, soundGain);
+    }
+    function stopRing() {
+      ringUntil = 0;
+      try { audio?.setActive?.(AUDIO_ID, false); } catch { /* advice only */ }
+    }
+    function alarmTick(nowMs) {
+      if (ringUntil > 0) {
+        if (nowMs < ringUntil) {
+          if (nowMs - lastBeep >= ALARM_BEEP_EVERY_MS) { lastBeep = nowMs; beep(880, soundGain); }
+          return;
+        }
+        stopRing();                      // it ran its length: stopped by itself, nobody needed
+      }
+      if (cfg.mode !== 'alarm' || !cfg.alarmOn) return;
+      const key = alarmDue(cfg, new Date(nowMs), cfg.tz);
+      if (!key || key === cfg.alarmLast) return;
+      cfg = { ...cfg, alarmLast: key };  // before the write lands, so the next tick in this minute is not a second ring
+      startRing(nowMs);
+      state.set({ alarmLast: key, ...(cfg.alarmDays === 'once' ? { alarmOn: false } : {}) });
+    }
+
+    // A line under the panel for a moment: what a press or a turn did, or why it did nothing.
+    let noteText = ''; let noteUntil = 0;
+    function say(text) { noteText = text; noteUntil = now() + 4000; }
+
+    // ---------------------------------------------------------------------------------
+    // THE KEYS (actions.js MODULE_VERBS `clock`). A turn changes the kind, never while anything counts or rings.
+    // ---------------------------------------------------------------------------------
+    const COUNTING = ['timer', 'stopwatch', 'pomodoro'];
+    const busy = () => ringing() || timerRunning || swRunning || pomoRunning;
+    function turn(dir) {
+      if (ringing()) { say('Press to stop the alarm first'); paint(); return; }
+      if (busy()) { say('Pause it first, then turn to change what this shows'); paint(); return; }
+      const next = nextMode(cfg.mode, dir);
+      say(MODES.find((m) => m.value === next)?.label || '');
+      state.set({ mode: next });
+      paint();
+    }
+    function press() {
+      if (ringing()) { stopRing(); say('Alarm stopped'); paint(); return; }
+      if (cfg.mode === 'alarm') {
+        const on = !cfg.alarmOn;
+        state.set({ alarmOn: on });
+        say(on ? 'Alarm on' : 'Alarm off');
+        paint();
+        return;
+      }
+      if (COUNTING.includes(cfg.mode)) {
+        // A finished timer: a press puts it back to its full length, ready (the next press starts it).
+        if (cfg.mode === 'timer' && !timerRunning && timerStartedOnce && timerRemainingMs <= 0) { resetCd(); return; }
+        toggleCd();
+        return;
+      }
+      say('Turn for a timer, a stopwatch, an alarm or a world clock');
+      paint();
+    }
+    function play() { if (ringing()) { press(); return; } if (COUNTING.includes(cfg.mode) && !busy()) toggleCd(); }
+    function pause() { if (COUNTING.includes(cfg.mode) && busy()) toggleCd(); }
+
     function paint() {
       const nowMs = now();
       const root = mount.querySelector('.clock');
       if (!root) return;
       root.dataset.size = cfg.size;
       root.dataset.mode = cfg.mode;
+      alarmTick(nowMs);
 
+      // The time shows in Clock and in the world clock (this panel's own, above the other places).
       const clockOn = cfg.mode === 'clock';
-      mount.querySelector('[data-time]').hidden = !clockOn;
+      const worldOn = cfg.mode === 'world';
+      const alarmOn = cfg.mode === 'alarm';
+      const counting = COUNTING.includes(cfg.mode);
+      mount.querySelector('[data-time]').hidden = !(clockOn || worldOn);
       mount.querySelector('[data-when]').hidden = !clockOn;
       const dateEl = mount.querySelector('[data-date]');
       dateEl.hidden = !clockOn || !cfg.showDate;
-      if (clockOn) {
+      if (clockOn || worldOn) {
         const { time, when, date } = fmt(cfg, new Date(nowMs));
         mount.querySelector('[data-time]').textContent = time;
         mount.querySelector('[data-when]').textContent = when;
         dateEl.textContent = date;
       }
 
+      const worldEl = mount.querySelector('[data-world]');
+      worldEl.hidden = !worldOn;
+      if (worldOn) {
+        const rows = worldRows(cfg, new Date(nowMs));
+        const list = mount.querySelector('[data-world-list]');
+        const sig = JSON.stringify(rows);
+        if (list.dataset.sig !== sig) {
+          list.dataset.sig = sig;
+          list.innerHTML = '';
+          for (const r of rows) {
+            const li = document.createElement('li');
+            li.dataset.zone = r.zone;
+            const city = document.createElement('span'); city.className = 'w-city'; city.textContent = r.city;
+            const t = document.createElement('span'); t.className = 'w-time'; t.textContent = r.time;
+            const more = document.createElement('span'); more.className = 'w-more';
+            more.textContent = r.day ? `${r.day}, ${r.ahead}` : r.ahead;
+            li.append(city, t, more);
+            list.append(li);
+          }
+          if (!rows.length) {
+            const li = document.createElement('li'); li.className = 'w-none';
+            li.textContent = 'No other places chosen. They are in this panel’s settings.';
+            list.append(li);
+          }
+        }
+      }
+
+      const alarmEl = mount.querySelector('[data-alarm]');
+      alarmEl.hidden = !alarmOn && !ringing();
+      if (alarmOn || ringing()) {
+        mount.querySelector('[data-alarm-time]').textContent = alarmShown(cfg.alarmAt, cfg.hour12);
+        const days = ALARM_DAYS.find((d) => d.value === cfg.alarmDays)?.label || '';
+        mount.querySelector('[data-alarm-status]').textContent = ringing() ? 'Alarm'
+          : (cfg.alarmOn ? `On · ${days}` : 'Off');
+        mount.querySelector('[data-alarm-now]').textContent = `Now ${fmt(cfg, new Date(nowMs)).time}`;
+        const tog = mount.querySelector('[data-alarm-toggle]');
+        tog.textContent = ringing() ? 'Stop' : (cfg.alarmOn ? 'Turn off' : 'Turn on');
+        tog.setAttribute('aria-pressed', cfg.alarmOn ? 'true' : 'false');
+      }
+
+      const noteEl = mount.querySelector('[data-note]');
+      noteEl.textContent = nowMs < noteUntil ? noteText : '';
+
       const cdEl = mount.querySelector('[data-cd]');
-      cdEl.hidden = clockOn;
-      if (!clockOn) {
+      cdEl.hidden = !counting;
+      // The pulse's period follows the screen's flash limit (read now, so a changed setting lands).
+      const pulse = `${alertPulseMs(flashLimit(ctx))}ms`;
+      if (root.style.getPropertyValue('--clock-pulse') !== pulse) root.style.setProperty('--clock-pulse', pulse);
+      // (Read after the counting kinds have ticked below: a timer reaching zero on this tick alerts on this tick.)
+      const paintAlerted = () => {
+        root.dataset.alerted = ((counting && now() < alertUntil) || ringing()) ? '1' : '0';
+      };
+      if (!counting) paintAlerted();
+      if (counting) {
         let label; let valueMs; let running; let doneAtZero;
         if (cfg.mode === 'timer') {
           // Never started (or just Reset): track the SETTING live, so changing "Timer
@@ -446,11 +761,8 @@ registerModule(
         // stopwatch has no "finished", and Pomodoro rolls into its next phase on its own.
         toggleBtn.disabled = !running && doneAtZero;
         toggleBtn.setAttribute('aria-pressed', running ? 'true' : 'false');
-        const alerted = nowMs < alertUntil;
-        root.dataset.alerted = alerted ? '1' : '0';
-        // The pulse's period follows the screen's flash limit (read now, so a changed setting lands).
-        const pulse = `${alertPulseMs(flashLimit(ctx))}ms`;
-        if (root.style.getPropertyValue('--clock-pulse') !== pulse) root.style.setProperty('--clock-pulse', pulse);
+        paintAlerted();
+        const alerted = root.dataset.alerted === '1';
         mount.querySelector('[data-cd-status]').textContent =
           alerted ? (alertKind === 'timer' ? "Time's up" : `${pomoPhase === 'work' ? 'Work' : 'Break'} time`)
           : '';
@@ -491,6 +803,7 @@ registerModule(
       prevMode = cfg.mode;
       timerReset(); swReset(); pomoReset();
       alertUntil = 0; alertKind = null;    // an old mode's alert must not bleed into a new one
+      stopRing();                          // nor a ringing alarm (the menu can change the kind while it rings)
     }
 
     return {
@@ -511,6 +824,17 @@ registerModule(
                 <button type="button" data-cd-reset aria-label="reset">Reset</button>
               </div>
             </div>
+            <div class="world" data-world hidden><ul class="w-list" data-world-list data-live-words></ul></div>
+            <div class="cd alarm" data-alarm hidden>
+              <div class="cd-label">Alarm</div>
+              <div class="cd-value" data-alarm-time data-live-words>—</div>
+              <div class="cd-status" data-alarm-status data-live-words></div>
+              <div class="al-now" data-alarm-now data-live-words></div>
+              <div class="cd-controls">
+                <button type="button" data-alarm-toggle aria-label="turn the alarm on or off, or stop it">Turn off</button>
+              </div>
+            </div>
+            <div class="clock-note" data-note role="status" data-live-words></div>
             <button class="gear" data-gear aria-label="clock settings">⚙</button>
             <div class="settings" data-settings hidden>
               <label><input type="checkbox" data-opt="hour12"> 12-hour</label>
@@ -523,12 +847,7 @@ registerModule(
                 <select data-opt="tz">${ZONES.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
               </label>
               <label>mode
-                <select data-opt="mode">
-                  <option value="clock">Clock</option>
-                  <option value="timer">Timer</option>
-                  <option value="stopwatch">Stopwatch</option>
-                  <option value="pomodoro">Pomodoro</option>
-                </select>
+                <select data-opt="mode">${MODES.map((m) => `<option value="${m.value}">${m.label}</option>`).join('')}</select>
               </label>
             </div>
           </div>`;
@@ -558,7 +877,20 @@ registerModule(
             border-radius:var(--radius, 16px);border:2px solid var(--accent);background:var(--surface);
             color:var(--text-strong);cursor:pointer;padding:10px 20px}
           .clock .cd-controls button:disabled{opacity:.5;cursor:default}
-          .clock .cd-controls button[data-cd-toggle]{background:var(--accent);color:var(--on-dark)}
+          .clock .cd-controls button[data-cd-toggle],.clock .cd-controls button[data-alarm-toggle]{background:var(--accent);color:var(--on-dark)}
+          .clock[data-alerted="1"] .alarm .cd-value{color:var(--accent-warm-deep, #a85f52)}
+          .clock .al-now{font-size:1rem;color:var(--text-soft)}
+          .clock .world{width:100%;display:flex;justify-content:center}
+          .clock .w-list{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px;width:min(100%, 34rem)}
+          .clock .w-list li{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px;align-items:baseline;
+            padding:6px 0;border-top:1px solid var(--border, rgba(127,127,127,.3))}
+          .clock .w-city{font-weight:700;color:var(--text-strong);font-size:1.15rem}
+          .clock .w-time{font-weight:800;color:var(--text-strong);font-variant-numeric:tabular-nums;font-size:1.3rem;text-align:right}
+          .clock .w-more{grid-column:1 / -1;font-size:.95rem;color:var(--text-soft)}
+          .clock .w-none{color:var(--text-soft)}
+          .clock [hidden]{display:none !important}
+          .clock .clock-note:empty{display:none}
+          .clock .clock-note{font-size:1rem;font-weight:600;color:var(--text-soft);text-align:center}
         `;
         mount.appendChild(style);
 
@@ -581,6 +913,13 @@ registerModule(
         // mouse, a touch, or a switch bound to a click on this element.
         mount.querySelector('[data-cd-toggle]').addEventListener('click', toggleCd);
         mount.querySelector('[data-cd-reset]').addEventListener('click', resetCd);
+        mount.querySelector('[data-alarm-toggle]').addEventListener('click', press);
+        // The keys (2026-11-29): the router turns next / prev / select / play / pause into these for the focused panel.
+        ctx.bus?.subscribe?.('clock/next', () => turn(1));
+        ctx.bus?.subscribe?.('clock/prev', () => turn(-1));
+        ctx.bus?.subscribe?.('clock/select', () => press());
+        ctx.bus?.subscribe?.('clock/play', () => play());
+        ctx.bus?.subscribe?.('clock/pause', () => pause());
 
         // Server is the source of truth: adopt saved config (own writes, first
         // load, or another device via the poller), then repaint.
@@ -596,7 +935,11 @@ registerModule(
       },
       onResize() {},
       onHide() {},
-      destroy() { clearTick(timer); timer = null; },
+      destroy() {
+        clearTick(timer); timer = null;
+        stopRing();
+        try { audio?.unregister?.(AUDIO_ID); } catch { /* gone */ }
+      },
       // EDIT MODE (edit_mode.js, 2026-10-02): the parts of the clock, each with the rows ABOUT it (its own
       // declared settings, nothing new). It is a digital clock -- no face or hands -- so the parts are the
       // time, the date line, and the timer when one is showing. A press anywhere else chooses the panel.
@@ -615,6 +958,14 @@ registerModule(
         if (shown(q('[data-cd]'))) {
           out.push({ id: 'timer', label: 'The timer', el: q('[data-cd]'), keys: ['mode', 'timerMs', 'pomodoroWorkMs', 'pomodoroBreakMs'],
             help: 'What this panel counts: a timer, a stopwatch or a Pomodoro, and for how long.' });
+        }
+        if (shown(q('[data-alarm]'))) {
+          out.push({ id: 'alarm', label: 'The alarm', el: q('[data-alarm]'), keys: ['mode', 'alarmAt', 'alarmOn', 'alarmDays', 'alarmRingMs', 'tz'],
+            help: 'When the alarm rings, on which days, and for how long.' });
+        }
+        if (shown(q('[data-world]'))) {
+          out.push({ id: 'world', label: 'The other places', el: q('[data-world]'), keys: ['mode', 'world1', 'world2', 'world3', 'hour12'],
+            help: 'Which places the world clock shows beside this one.' });
         }
         return out;
       },

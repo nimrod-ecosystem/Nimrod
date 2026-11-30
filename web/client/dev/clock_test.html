@@ -414,6 +414,134 @@ try {
   }
 
   // =====================================================================================
+  section('*** the alarm, the world clock and the keys (2026-11-29) ***');
+  {
+    // Mike: "It should also be usable for timer, alarm, stopwatch, world clock" - and on the bar, which needs keys.
+    const C = await import('../modules/clock.js');
+    const { getManifest } = await import('../module.js');
+    check('a turn walks the kinds: clock > timer, and back from clock wraps to Pomodoro',
+      C.nextMode('clock', 1) === 'timer' && C.nextMode('clock', -1) === 'pomodoro' && C.nextMode('pomodoro', 1) === 'clock');
+    check('...the alarm and the world clock are kinds', ['alarm', 'world'].every((k) => C.MODES.some((m) => m.value === k)));
+    check('an unknown kind steps from Clock', C.nextMode('nonsense', 1) === 'timer');
+    check('alarm times read both ways', C.alarmLabel(450) === '7:30 AM (07:30)' && C.alarmLabel(0) === '12:00 AM (00:00)'
+      && C.alarmLabel(780) === '1:00 PM (13:00)', [C.alarmLabel(450), C.alarmLabel(0), C.alarmLabel(780)].join(' | '));
+    const MON_7 = Date.UTC(2026, 10, 30, 7, 0, 20);   // Monday 30 November 2026, 07:00:20 UTC
+    const SUN_7 = Date.UTC(2026, 10, 29, 7, 0, 20);   // the Sunday before
+    check('*** the alarm is due in its minute, keyed by that minute ***',
+      C.alarmDue({ alarmAt: 420, alarmDays: 'daily' }, new Date(MON_7), 'UTC') === '2026-11-30T07:00',
+      C.alarmDue({ alarmAt: 420, alarmDays: 'daily' }, new Date(MON_7), 'UTC'));
+    check('...and not the minute after', C.alarmDue({ alarmAt: 420 }, new Date(MON_7 + 60000), 'UTC') === null);
+    check('weekdays: Monday yes, Sunday no', !!C.alarmDue({ alarmAt: 420, alarmDays: 'weekdays' }, new Date(MON_7), 'UTC')
+      && C.alarmDue({ alarmAt: 420, alarmDays: 'weekdays' }, new Date(SUN_7), 'UTC') === null);
+    check('weekends: Sunday yes, Monday no', !!C.alarmDue({ alarmAt: 420, alarmDays: 'weekends' }, new Date(SUN_7), 'UTC')
+      && C.alarmDue({ alarmAt: 420, alarmDays: 'weekends' }, new Date(MON_7), 'UTC') === null);
+    check('the alarm follows the panel\'s time zone (07:00 in New York is 12:00 UTC)',
+      !!C.alarmDue({ alarmAt: 420 }, new Date(Date.UTC(2026, 10, 30, 12, 0, 5)), 'America/New_York')
+      && C.alarmDue({ alarmAt: 420 }, new Date(MON_7), 'America/New_York') === null);
+    check('how far ahead, out loud',
+      C.aheadWords(0) === 'the same time' && C.aheadWords(180) === '3 hours ahead' && C.aheadWords(-300) === '5 hours behind'
+      && C.aheadWords(330) === '5½ hours ahead' && C.aheadWords(60) === '1 hour ahead' && C.aheadWords(30) === '½ hour ahead',
+      [0, 180, -300, 330, 60, 30].map(C.aheadWords).join(' | '));
+    const rows = C.worldRows({ tz: 'UTC', hour12: false, world1: 'Asia/Tokyo', world2: 'America/Los_Angeles', world3: '' },
+      new Date(Date.UTC(2026, 10, 30, 20, 0)));
+    check('*** the world clock: Tokyo is tomorrow, 9 hours ahead; Los Angeles 8 behind; an empty place is left out ***',
+      rows.length === 2 && rows[0].city === 'Tokyo' && /0?5:00/.test(rows[0].time) && rows[0].day === 'tomorrow'
+      && rows[0].ahead === '9 hours ahead' && rows[1].city === 'Los Angeles' && /12:00/.test(rows[1].time)
+      && rows[1].day === '' && rows[1].ahead === '8 hours behind', JSON.stringify(rows));
+    const S = getManifest('clock').settings;
+    const row = (k) => S.find((f) => f.key === k);
+    check('the alarm\'s rows show only for the alarm, the timer\'s only for the timer',
+      row('alarmAt').appliesWhen({ mode: 'alarm' }) && !row('alarmAt').appliesWhen({ mode: 'clock' })
+      && !row('timerMs').appliesWhen({}) && row('timerMs').appliesWhen({ mode: 'timer' })
+      && row('world1').appliesWhen({ mode: 'world' }) && !row('world1').appliesWhen({ mode: 'alarm' }));
+
+    // Mounted: the alarm rings in its minute, once, and stops by itself or on a press.
+    function rig(saved, start) {
+      const clock = fakeClock(start);
+      let beeps = 0;
+      const host = document.getElementById('host');
+      const state = fakeState(saved);
+      const bus = createBus();
+      const inst = mountModule('clock', { mount: host, bus, state, events: clockEvents(),
+        clockIO: { ...clock.io, beep: () => { beeps += 1; } } });
+      inst.init();
+      return { clock, host, state, bus, inst, beeps: () => beeps, root: () => host.querySelector('.clock') };
+    }
+    const BEFORE = Date.UTC(2026, 10, 30, 6, 59, 50);
+    {
+      const r = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420 }, BEFORE);
+      r.clock.advance(1000);
+      check('PRECONDITION: before its minute the alarm is quiet, and the panel says it is on',
+        r.root().dataset.alerted === '0' && r.beeps() === 0 && /^On/.test(r.host.querySelector('[data-alarm-status]').textContent),
+        r.host.querySelector('[data-alarm-status]').textContent);
+      for (let k = 0; k < 10; k++) r.clock.advance(1000);
+      check('*** in its minute it rings: the pulse, the word, a beep, and the minute saved ***',
+        r.root().dataset.alerted === '1' && r.host.querySelector('[data-alarm-status]').textContent === 'Alarm'
+        && r.beeps() === 1 && r.state.get().alarmLast === '2026-11-30T07:00', `${r.beeps()} ${r.state.get().alarmLast}`);
+      r.clock.advance(1000); r.clock.advance(1000);
+      check('...and beeps again every two seconds', r.beeps() === 2, String(r.beeps()));
+      r.host.querySelector('[data-alarm-toggle]').click();
+      for (let k = 0; k < 5; k++) r.clock.advance(1000);
+      check('*** a press stops it, and the same minute does not ring it again ***',
+        // (alarmOn is unset in the row: the default, on. Stopping a ring does not switch the alarm off.)
+        r.root().dataset.alerted === '0' && r.beeps() === 2 && r.state.get().alarmOn !== false, String(r.beeps()));
+      r.inst.destroy();
+    }
+    {
+      const r = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420, alarmRingMs: 10000, alarmDays: 'once' }, BEFORE);
+      for (let k = 0; k < 11; k++) r.clock.advance(1000);
+      check('PRECONDITION: ringing', r.root().dataset.alerted === '1');
+      check('"Once, then off" turns itself off when it rings', r.state.get().alarmOn === false);
+      for (let k = 0; k < 11; k++) r.clock.advance(1000);
+      check('*** nobody pressing: it stops by itself after its length ***', r.root().dataset.alerted === '0'
+        && r.host.querySelector('[data-alarm-status]').textContent === 'Off', r.host.querySelector('[data-alarm-status]').textContent);
+      r.inst.destroy();
+    }
+    {
+      const r = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420, alarmLast: '2026-11-30T07:00' }, BEFORE);
+      for (let k = 0; k < 15; k++) r.clock.advance(1000);
+      check('a minute already rung (a reload in it) does not ring twice', r.root().dataset.alerted === '0' && r.beeps() === 0);
+      r.inst.destroy();
+    }
+    {
+      const r = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420, alarmOn: false }, BEFORE);
+      for (let k = 0; k < 15; k++) r.clock.advance(1000);
+      check('an alarm that is off does not ring', r.root().dataset.alerted === '0' && r.beeps() === 0);
+      r.bus.publish('clock/select');
+      check('*** a press (select) turns it on ***', r.state.get().alarmOn === true);
+      r.inst.destroy();
+    }
+    // The keys.
+    {
+      const r = rig({}, BEFORE);
+      r.bus.publish('clock/next');
+      check('*** a turn (next) on the clock makes it a timer ***', r.state.get().mode === 'timer'
+        && !r.host.querySelector('[data-cd]').hidden, r.state.get().mode);
+      r.bus.publish('clock/select');
+      check('a press starts the timer', r.host.querySelector('[data-cd-toggle]').textContent === 'Pause');
+      r.bus.publish('clock/next');
+      check('*** a turn while it counts does NOT throw the count away, and says why ***', r.state.get().mode === 'timer'
+        && /Pause it first/.test(r.host.querySelector('[data-note]').textContent), r.host.querySelector('[data-note]').textContent);
+      r.bus.publish('clock/pause');
+      r.bus.publish('clock/next');
+      check('paused, the turn moves on to the stopwatch', r.state.get().mode === 'stopwatch');
+      r.bus.publish('clock/prev'); r.bus.publish('clock/prev');
+      check('two turns back: timer, then clock', r.state.get().mode === 'clock');
+      r.bus.publish('clock/select');
+      check('a press on the plain clock says what a turn does', /Turn for a timer/.test(r.host.querySelector('[data-note]').textContent));
+      r.clock.advance(5000);
+      check('...and the line clears itself', r.host.querySelector('[data-note]').textContent === '');
+      r.state.set({ mode: 'world', tz: 'UTC', world1: 'Asia/Tokyo', world2: '', world3: '' });
+      r.clock.advance(1000);
+      const lis = [...r.host.querySelectorAll('[data-world-list] li')];
+      check('*** the world clock draws this panel\'s time and the other place ***',
+        lis.length === 1 && lis[0].dataset.zone === 'Asia/Tokyo' && /Tokyo/.test(lis[0].textContent)
+        && !r.host.querySelector('[data-time]').hidden && r.host.querySelector('[data-cd]').hidden, r.host.querySelector('[data-world]').textContent);
+      r.inst.destroy();
+    }
+  }
+
+  // =====================================================================================
   section('*** the alert pulse honours the flash limit, and reduced motion ***');
   {
     const { worstInAnySecond } = await import('../flash_limit.js');

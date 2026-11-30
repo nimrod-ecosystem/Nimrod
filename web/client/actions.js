@@ -568,7 +568,7 @@ export function mergeVerbMaps(overlay = {}, base = MODULE_VERBS) {
 // mean Skip"), which is why this is a plain data table and not logic.
 //
 // A verb absent from a type means that module has nothing to say to it - Photos does not
-// answer "select", the clock answers nothing at all. That is not an error, and the router
+// answer "select", Quests answers nothing at all (the clock did too, until 2026-11-29). That is not an error, and the router
 // uses it to decide which panels are worth stopping on while scanning.
 //
 // Every topic here is one a shipped module ALREADY subscribes to. Nothing was rewired.
@@ -672,6 +672,15 @@ export const MODULE_VERBS = {
   // the details (and, in another panel's place, puts that panel back).
   library:       { next: 'library/next', prev: 'library/prev', select: 'library/select', back: 'library/back',
                    up: 'library/up', down: 'library/down', left: 'library/left', right: 'library/right' },
+  // THE CLOCK (2026-11-29, Mike: "Clock doesn't show up with the other modules in a dashboard on the transport bar. It
+  // needs to so you can swap it in/out. It should also be usable for timer, alarm, stopwatch, world clock.") It answered
+  // nothing, so the bar left it off and nothing could reach its timer. Now: next / prev the next or previous of its kinds
+  // (clock, timer, stopwatch, alarm, world clock, Pomodoro) - a turn of the Dial - but never while something is counting
+  // or ringing; select (and play / pause) starts and pauses, switches the alarm on or off, and stops a ringing alarm.
+  // NO `back`, argued: back from a panel goes back a dashboard (row 2.38) when the panel does not answer it, and a clock
+  // that swallowed back to reset a timer would trap somebody on a dashboard with a clock in it. Reset is the panel's own
+  // button, and turning away and back starts the kind afresh.
+  clock:         { next: 'clock/next', prev: 'clock/prev', select: 'clock/select', play: 'clock/play', pause: 'clock/pause' },
   sprint:       { select: { topic: 'sprint/control', payload: 'toggle' },
                    next:   { topic: 'sprint/control', payload: 'start' },
                    back:   { topic: 'sprint/control', payload: 'pause' } },

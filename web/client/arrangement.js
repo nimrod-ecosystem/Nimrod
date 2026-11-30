@@ -710,12 +710,24 @@ export function createArrangement({
       destroyRec(outgoing);
       slotRecs.splice(slotRecs.indexOf(outgoing), 1);
     }
+    // *** THE CORNER CLOCK, BROUGHT INTO A PANEL (2026-11-29, the bar's Clock chip). *** One instance, one mount: it
+    // leaves its corner while it is in the panel (two mounts of one clock would count two timers). A clock swapped
+    // OUT of a panel this way goes back to being the corner clock, which is what an unplaced clock is.
+    if (def.type === 'clock' && clockRec && clockRec.id === def.id) {
+      destroyRec(clockRec); clockRec = null; clockDef = null;
+      clockEl.innerHTML = ''; clockEl.hidden = true;
+    }
+    const outgoingDef = outgoing ? profile.modules.find((m) => m.id === outgoing.id) : null;
     cell.innerHTML = '';
     cell.setAttribute('data-kind', def.type);
     const host = document.createElement('div');
     host.className = 'k-mod';
     cell.append(host);
     layout.slots[i] = def.id;
+    if (outgoingDef && outgoingDef.type === 'clock' && !clockRec) {
+      clockDef = outgoingDef;
+      clockRec = await mountOverlay(outgoingDef, clockEl);
+    }
     try {
       slotRecs.push(watchRec(await mountInstance(def, host)));
       try { runtime()?.router?.setFocus?.(def.id); } catch { /* focus is not load-bearing */ }

@@ -443,6 +443,33 @@ try {
     check('showModule: no type', (await t.arr.showModule('')) === false);
   }
 
+  section('*** the corner clock, brought into a panel from its bar chip, and back (2026-11-29) ***');
+  {
+    // Mike: "Clock doesn't show up with the other modules in a dashboard on the transport bar. It needs to so you can
+    // swap it in/out." Its chip calls showUnplaced: one clock, one mount - it leaves its corner while it is in a panel.
+    const t = make({ modules: [M.p1, M.t1, M.k1] });
+    t.arr.resolve({ preset: 'side', slots: ['p1', 't1'] }); t.arr.partition();
+    await t.arr.mountOverlays(); await t.arr.mountLayout();
+    check('PRECONDITION: the unplaced clock is the corner clock', t.arr.clockRec()?.id === 'k1' && !t.clockEl.hidden);
+    const { drawChips, barModel } = await import('../transport_bar.js');
+    const mods = document.createElement('div');
+    drawChips(mods, barModel(t.arr, { router: { reachable: () => [] } }));
+    const kChip = mods.querySelector('[data-id="k1"]');
+    check('*** the bar has a Clock chip, marked off while it is the corner clock ***',
+      !!kChip && kChip.classList.contains('k-off'), mods.innerHTML.slice(0, 300));
+    t.focus('t1');
+    await t.arr.showUnplaced(M.k1);
+    check('*** it takes the panel you picked, and leaves the corner (not mounted twice) ***',
+      t.arr.layout().slots.join() === 'p1,k1' && t.arr.clockRec() === null && t.clockEl.hidden
+      && t.log.mounts.filter((id) => id === 'k1').length === 2 && t.log.destroyed.includes('k1'),
+      `${t.arr.layout().slots.join()} ${t.log.mounts.join()} / ${t.log.destroyed.join()}`);
+    t.focus('k1');
+    await t.arr.showUnplaced(M.t1);
+    check('*** swapped out again, it goes back to its corner ***',
+      t.arr.layout().slots.join() === 'p1,t1' && t.arr.clockRec()?.id === 'k1' && !t.clockEl.hidden,
+      `${t.arr.layout().slots.join()} ${t.arr.clockRec()?.id}`);
+  }
+
   section('applyModules: the rebuild a screen swap runs');
   {
     const t = make({ modules: [M.p1, M.c1] });

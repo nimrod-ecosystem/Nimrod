@@ -13,7 +13,7 @@
 // exactly how every AAC scanner has worked for thirty years. Focus is not overhead added
 // to the verb model; it is the half of it that makes one switch sufficient.
 //
-// PANELS THAT ANSWER NOTHING ARE SKIPPED. A clock has no verbs. Stopping on it while
+// PANELS THAT ANSWER NOTHING ARE SKIPPED. A clock had no verbs (it has since 2026-11-29). Stopping on such a panel while
 // scanning costs a press and offers nothing, and for someone whose every press is
 // effortful that is not a small waste. `MODULE_VERBS` doubles as the list of what is
 // worth stopping on - a module type absent from it is simply never focused.

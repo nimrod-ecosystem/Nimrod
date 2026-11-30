@@ -519,8 +519,8 @@ export function drawChips(modsEl, m) {
     // *** ONLY PANELS THE ROUTER WILL ACTUALLY FOCUS GET A BUTTON. ***
     //
     // `reachable()` is the router's own list -- a module type absent from the verb map is
-    // never focused, which is deliberate and documented there. The CLOCK is the standing
-    // example: it declares no verbs, so nothing can be done to it, so focusing it would
+    // never focused, which is deliberate and documented there. The CLOCK was the standing
+    // example (it declared no verbs until 2026-11-29): focusing a panel like that would
     // strand a switch on a panel with nothing to press.
     //
     // My first version listed every slot and produced a Clock button that did nothing when
@@ -547,9 +547,13 @@ export function drawChips(modsEl, m) {
     // Stage R: placed in a slot OR placed freely -- both are on the screen, both are focused by a press.
     const placedIds = new Set([...layout.slots.filter(Boolean), ...(layout.placed || []).map((p) => p.id)]);
     for (const def of profile.modules) {
-      // The HUD pair are not panels, the same exclusion `unplacedDefs` makes: an unplaced
-      // camera is the mirror overlay and an unplaced clock is the corner clock.
-      if (def.type === 'camera' || def.type === 'clock') continue;
+      // An unplaced camera is the mirror overlay, not a panel, the same exclusion `unplacedDefs` makes.
+      // *** THE CLOCK GETS A BUTTON (2026-11-29). *** Mike: "Clock doesn't show up with the other modules in a
+      // dashboard on the transport bar. It needs to so you can swap it in/out." It was left off twice over: an
+      // unplaced clock is the corner clock, and a placed one answered no keys. It answers keys now (actions.js), so
+      // a clock in a panel is a chip like any other (and Switch module swaps it out); an unplaced one is an off chip
+      // that brings it into the panel you picked, out of its corner (arrangement.js `showUnplaced`).
+      if (def.type === 'camera') continue;
       const placed = placedIds.has(def.id);
       if (placed) {
         const rec = slotRecs.find((r) => r.id === def.id) || placedRecs.find((r) => r.id === def.id);
@@ -574,7 +578,9 @@ export function drawChips(modsEl, m) {
         b.className = 'k-dot k-off';
         b.textContent = instanceTitle(def);
         b.dataset.id = def.id;
-        b.title = 'not showing on this screen now — press to show it in the panel you picked';
+        b.title = def.type === 'clock'
+          ? 'the small clock in the corner, or hidden — press to show it big, in the panel you picked'
+          : 'not showing on this screen now — press to show it in the panel you picked';
         b.addEventListener('click', () => { showUnplaced(def); });
         modsEl.append(b);
       }
