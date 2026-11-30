@@ -872,7 +872,7 @@ export function createArrangement({
   // (Scoreboard item 5: a placed panel kept OUT of the switch lap -- `scanOff` -- is still a panel: the bar, the
   // menu's "Settings for" and edit mode reach it. It is listed LAST, after every panel the lap reaches.)
   function panelRecs() {
-    if (!placedRecs.length) return slotRecs.slice();
+    if (!placedRecs.length) return [...slotRecs.filter((r) => !scanOff(r.id)), ...slotRecs.filter((r) => scanOff(r.id))];
     const by = (place) => placedOf().filter((e) => e.place === place)
       .map((e) => placedRecs.find((r) => r.id === e.id)).filter(Boolean);
     const all = [...by('overlay'), ...slotRecs, ...by('screen'), ...by('scene')];
@@ -896,7 +896,13 @@ export function createArrangement({
   // A panel out of the lap is NOT out of reach: a pointer presses it directly, and its own buttons offer the
   // choice back (the scoreboard's "Switch scan"). Nothing waits on it either way, so no screen can strand anyone.
   // =================================================================================================
+  // A PANEL IN A GRID SLOT (Mike, 2026-11-30: "yes to the scan option"): in the lap unless somebody left it out
+  // (layout.js `outOfScan`). Asked because a clock in a panel answers keys now, so it is a stop: FOR the default in,
+  // Mike: "a switch user could set an alarm or timer"; the row is there for a screen where that stop is a wasted press.
+  // The LAST stop is refused (`setSlotScan`): a lap with no stops would leave a switch nothing to press, and the way
+  // back in (the ⚙ menu's row) is reached from a stop.
   function scanOff(id) {
+    if (slotRecs.some((r) => r.id === id)) return Array.isArray(layout?.outOfScan) && layout.outOfScan.includes(id);
     const e = placedMeta.get(id)?.entry;
     if (!e || !placedRecs.some((r) => r.id === id)) return false;
     if (typeof e.scan === 'boolean') return !e.scan;
@@ -1480,14 +1486,32 @@ export function createArrangement({
     afterMove(id);
     return { ok: true, place: 'slot', slot: i };
   }
+  // In or out of the lap for a panel in a grid slot (`scanOff`): written on the mounted layout and saved with its base,
+  // the way a page part's move is (nothing remounts). Refused for the last stop, so a lap is never empty.
+  function setSlotScan(id, on) {
+    if (!on && !scanOff(id) && ringRecs().length + roomStops().length <= 1) return { ok: false, reason: 'the last stop in the switch scan' };
+    const mk = (L) => {
+      const out = (Array.isArray(L.outOfScan) ? L.outOfScan : []).filter((x) => x !== id);
+      if (!on) out.push(id);
+      const n = { ...L };
+      if (out.length) n.outOfScan = out; else delete n.outOfScan;
+      return n;
+    };
+    const base = savedBase();
+    layout = mk(layout);
+    if (base) saveLayout(mk(base), base);
+    afterMove(id);
+    return { ok: true, place: 'slot', scan: !!on };
+  }
   async function placePanel(id, q) {
     const scan = typeof q.scan === 'boolean' ? q.scan : undefined;
     const want = q.place;
     if (want !== undefined && want !== 'overlay' && want !== 'slot') return { ok: false, reason: 'unknown place' };
     if (slotRecs.some((r) => r.id === id)) {
       if (want === 'overlay') return floatFromSlot(id, q, scan);
-      // A panel in a grid slot is always a stop in the lap; there is nothing else to change.
-      return want === 'slot' && scan === undefined ? { ok: true, place: 'slot' } : { ok: false, reason: 'in a slot' };
+      // (2026-11-30) A panel in a grid slot can be left out of the lap too (`scanOff`); it stays in its slot.
+      if (scan !== undefined) return setSlotScan(id, scan);
+      return { ok: true, place: 'slot' };
     }
     if (want === 'slot') return backToGrid(id);
     const cur = placedMeta.get(id)?.entry;

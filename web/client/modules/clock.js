@@ -68,10 +68,11 @@ const DEFAULTS = {
   timerMs: 5 * 60 * 1000,
   pomodoroWorkMs: 25 * 60 * 1000,
   pomodoroBreakMs: 5 * 60 * 1000,
-  // ALARM (2026-11-29). 7:00 AM: the commonest waking time, and a setting. On once the panel shows the alarm, because
-  // choosing the alarm is the deliberate act; it rings only in this kind. A minute of ringing: long enough to be heard
-  // from across a room, short enough that nobody being there to stop it costs a minute, not a morning.
-  alarmAt: 7 * 60, alarmOn: true, alarmDays: 'daily', alarmRingMs: 60 * 1000,
+  // ALARM (2026-11-29). 7:00 AM: the commonest waking time, and a setting. OFF until somebody turns it on (Mike,
+  // 2026-11-30: "The alarm should just default to off until someone sets it"), in the settings or with a press on the
+  // panel; it rings only in this kind. A minute of ringing: long enough to be heard from across a room, short enough
+  // that nobody being there to stop it costs a minute, not a morning.
+  alarmAt: 7 * 60, alarmOn: false, alarmDays: 'daily', alarmRingMs: 60 * 1000,
   // WORLD CLOCK (2026-11-29). Three places a long way apart, so the three rows say three different things: a guess,
   // and each is a setting (and "None" leaves a row out).
   world1: 'America/Los_Angeles', world2: 'Europe/London', world3: 'Asia/Tokyo',
@@ -292,7 +293,7 @@ const SETTINGS = [
   { key: 'alarmAt', label: 'Alarm time', kind: 'choice', default: DEFAULTS.alarmAt, level: 'essential', picker: true,
     appliesWhen: (v) => (v?.mode || 'clock') === 'alarm', options: ALARM_TIMES,
     note: 'In this panel’s time zone. A press on the panel turns the alarm on or off.' },
-  { key: 'alarmOn', label: 'Alarm', default: true, level: 'essential', onLabel: 'On', offLabel: 'Off',
+  { key: 'alarmOn', label: 'Alarm', default: false, level: 'essential', onLabel: 'On', offLabel: 'Off',
     appliesWhen: (v) => (v?.mode || 'clock') === 'alarm' },
   { key: 'alarmDays', label: 'Alarm days', kind: 'choice', default: 'daily', level: 'advanced',
     appliesWhen: (v) => (v?.mode || 'clock') === 'alarm', options: ALARM_DAYS.map((d) => ({ ...d })) },

@@ -5242,8 +5242,29 @@ const toTab = (m, id) => {
     gk.menu.focusRow('scan-lap'); gk.menu.select();
     check('pressed again: out of the lap, and the row says no', await settled(() => !inRing() && row('scan-lap')?.label === 'In the switch scan: no', 4000),
       `${inRing()} ${row('scan-lap')?.label}`);
+    // (2026-11-30, Mike: "yes to the scan option") A panel in a GRID SLOT has the row too now (it used to be always in).
+    const photosIn = () => gk.focusRing().some((s) => s.id === sPhotos.id);
     gk.menu.setSubject(sPhotos.id);
-    check('a panel in a grid slot has no such row (it is always in the lap)', !row('scan-lap'), JSON.stringify(row('scan-lap')));
+    check('*** a panel in a grid slot has the row too, and it says yes ***', row('scan-lap')?.label === 'In the switch scan: yes',
+      JSON.stringify(row('scan-lap')));
+    gk.menu.focusRow('scan-lap'); gk.menu.select();
+    check('*** ...but the LAST stop in the lap is not left out: refused, said on the row, still in ***',
+      await settled(() => /last stop/.test(row('scan-lap')?.hint || ''), 4000) && photosIn()
+      && row('scan-lap')?.label === 'In the switch scan: yes', `${photosIn()} ${row('scan-lap')?.hint}`);
+    gk.menu.setSubject(sb.id); gk.menu.focusRow('scan-lap'); gk.menu.select();
+    check('(setup) the scoreboard is a stop again', await settled(() => inRing(), 4000));
+    gk.menu.setSubject(sPhotos.id); gk.menu.focusRow('scan-lap'); gk.menu.select();
+    check('*** with another stop, the grid panel goes out of the lap and the row says no ***',
+      await settled(() => !photosIn() && row('scan-lap')?.label === 'In the switch scan: no', 4000),
+      `${photosIn()} ${row('scan-lap')?.label} ${row('scan-lap')?.hint}`);
+    check('*** ...still in its slot, the choice in the layout (outOfScan) and saved to the screen ***',
+      gk.slotLayout()?.slots?.[0] === sPhotos.id && (gk.slotLayout()?.outOfScan || []).includes(sPhotos.id)
+      && await pollAsync(async () => ((await readSettings(S)).kiosk?.layout?.outOfScan || []).includes(sPhotos.id)),
+      JSON.stringify(gk.slotLayout()));
+    gk.menu.focusRow('scan-lap'); gk.menu.select();
+    check('pressed again: back in, and the list is gone from the layout',
+      await settled(() => photosIn() && row('scan-lap')?.label === 'In the switch scan: yes' && !gk.slotLayout()?.outOfScan, 4000),
+      JSON.stringify(gk.slotLayout()));
 
     // ---- (2) FONT AND COLOUR LOOK ON THIS DEVICE ----
     gk.menu.setSubject('level:device');

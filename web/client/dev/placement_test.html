@@ -814,6 +814,26 @@ try {
       && t.arr.focusRing().map((m) => m.id).join() === 'p1,sb1');
     check('...saved, and told', saved.slots[1] === 'sb1' && !(saved.placed || []).length && told.at(-1)?.place === 'slot', J(saved));
     check('the cell has its corner again', !!cell().querySelector(':scope > .k-promote'));
+    // (2026-11-30, Mike: "yes to the scan option") A panel IN A GRID SLOT can be left out of the lap too; it stays put.
+    {
+      const before = saves.length;
+      const o = await ask({ id: 'sb1', scan: false });
+      check('*** a panel in a grid slot leaves the lap: still in its slot, the same instance, the rest of the lap as it was ***',
+        o.reply?.ok === true && cell().contains(rec.el) && t.arr.recFor('sb1') === rec && t.log.mounts.length === mounts
+        && t.arr.focusRing().map((m) => m.id).join() === 'p1', `${J(o.reply)} ${t.arr.focusRing().map((m) => m.id).join()}`);
+      check('...listed last among the panels (the bar and the menu still reach it)', t.arr.panelRecs().map((r) => r.id).join() === 'p1,sb1');
+      check('...saved as the layout\'s outOfScan, and told', saves.length === before + 1 && J(saved.outOfScan) === J(['sb1'])
+        && J(t.arr.layout().outOfScan) === J(['sb1']) && told.at(-1)?.place === 'slot' && told.at(-1).scan === false, J(saved));
+      const last = await ask({ id: 'p1', scan: false });
+      check('*** the LAST stop is refused, so the lap is never empty ***', last.reply?.ok === false
+        && /last stop/.test(last.reply.reason || '') && t.arr.focusRing().map((m) => m.id).join() === 'p1', J(last.reply));
+      const back = await ask({ id: 'sb1', scan: true });
+      check('chosen back in: in the lap in its grid order, and the list gone', back.reply?.ok
+        && t.arr.focusRing().map((m) => m.id).join() === 'p1,sb1' && !('outOfScan' in saved) && !('outOfScan' in t.arr.layout()), J(saved));
+      check('layout.js keeps outOfScan only for ids in a slot now, once each; none chosen, no key',
+        J(normalizeLayout({ preset: 'side', slots: ['p1', 't1'], outOfScan: ['t1', 't1', 'w1', 7] }, ['p1', 't1', 'w1']).outOfScan) === J(['t1'])
+        && !('outOfScan' in normalizeLayout({ preset: 'side', slots: ['p1', 't1'], outOfScan: [] }, ['p1', 't1'])));
+    }
     const n = await ask({ id: 'nope', place: 'overlay' });
     check('a panel that is not on this dashboard is not taken (another dashboard may own it)', !n.claimed);
   }

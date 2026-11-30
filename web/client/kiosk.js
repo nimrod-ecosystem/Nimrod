@@ -4819,13 +4819,17 @@ export async function mountKiosk(root, {
   // panel, in the lap or not (arrangement.js `panelRecs`), so the choice is a row of the panel's own tab,
   // and it writes exactly what the panel's button writes: `shell/place { id, scan }`, which the dashboard
   // showing it applies in place and saves (arrangement.js "A PANEL ASKS TO FLOAT").
-  //   Only on a PLACED panel: a panel in a grid slot is always in the lap (the arrangement refuses the change).
+  //   On a placed panel, and (2026-11-30) on a panel in a grid slot (`placedHere` below).
   //   AT EVERY LEVEL OF "How much this menu shows", "Just the essentials" included, argued: it is the switch's
   //   only way back to a panel it cannot reach, and that is what that level keeps (the ways out). AGAINST: one
   //   more stop on the panel's tab - but only for a placed panel, and only while it is the menu's subject.
   //   The row says what is true NOW (the lap as the dashboard has it: `focusRing`), not what was last asked.
   let lapNote = null;                      // { id, text }: the last change nobody answered
-  const placedHere = (id) => { try { return (arr.placedRecs || []).some((r) => r && r.id === id); } catch { return false; } };
+  // (2026-11-30, Mike: "yes to the scan option") A panel in a GRID SLOT has the row too now, on a laid-out screen: a
+  // clock in a panel answers keys, so it is a stop, and somebody may want it out (arrangement.js `setSlotScan`).
+  const placedHere = (id) => { try {
+    return (arr.placedRecs || []).some((r) => r && r.id === id) || (!!arr.layout() && (arr.slotRecs || []).some((r) => r && r.id === id));
+  } catch { return false; } };
   const inLapNow = (id) => { try { return (focusRing() || []).some((s) => s && s.id === id); } catch { return true; } };
   function inLapRow(rec) {
     if (!rec || !placedHere(rec.id)) return null;

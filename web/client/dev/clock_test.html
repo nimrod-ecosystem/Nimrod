@@ -469,7 +469,7 @@ try {
     }
     const BEFORE = Date.UTC(2026, 10, 30, 6, 59, 50);
     {
-      const r = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420 }, BEFORE);
+      const r = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420, alarmOn: true }, BEFORE);
       r.clock.advance(1000);
       check('PRECONDITION: before its minute the alarm is quiet, and the panel says it is on',
         r.root().dataset.alerted === '0' && r.beeps() === 0 && /^On/.test(r.host.querySelector('[data-alarm-status]').textContent),
@@ -483,12 +483,12 @@ try {
       r.host.querySelector('[data-alarm-toggle]').click();
       for (let k = 0; k < 5; k++) r.clock.advance(1000);
       check('*** a press stops it, and the same minute does not ring it again ***',
-        // (alarmOn is unset in the row: the default, on. Stopping a ring does not switch the alarm off.)
-        r.root().dataset.alerted === '0' && r.beeps() === 2 && r.state.get().alarmOn !== false, String(r.beeps()));
+        // (Stopping a ring does not switch the alarm off.)
+        r.root().dataset.alerted === '0' && r.beeps() === 2 && r.state.get().alarmOn === true, String(r.beeps()));
       r.inst.destroy();
     }
     {
-      const r = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420, alarmRingMs: 10000, alarmDays: 'once' }, BEFORE);
+      const r = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420, alarmOn: true, alarmRingMs: 10000, alarmDays: 'once' }, BEFORE);
       for (let k = 0; k < 11; k++) r.clock.advance(1000);
       check('PRECONDITION: ringing', r.root().dataset.alerted === '1');
       check('"Once, then off" turns itself off when it rings', r.state.get().alarmOn === false);
@@ -498,15 +498,18 @@ try {
       r.inst.destroy();
     }
     {
-      const r = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420, alarmLast: '2026-11-30T07:00' }, BEFORE);
+      const r = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420, alarmOn: true, alarmLast: '2026-11-30T07:00' }, BEFORE);
       for (let k = 0; k < 15; k++) r.clock.advance(1000);
       check('a minute already rung (a reload in it) does not ring twice', r.root().dataset.alerted === '0' && r.beeps() === 0);
       r.inst.destroy();
     }
     {
-      const r = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420, alarmOn: false }, BEFORE);
+      const r = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420 }, BEFORE);
       for (let k = 0; k < 15; k++) r.clock.advance(1000);
-      check('an alarm that is off does not ring', r.root().dataset.alerted === '0' && r.beeps() === 0);
+      check('*** nobody has turned it on (the row is unset): the alarm is off, does not ring, and says Off ***',
+        r.root().dataset.alerted === '0' && r.beeps() === 0
+        && r.host.querySelector('[data-alarm-status]').textContent === 'Off',
+        r.host.querySelector('[data-alarm-status]').textContent);
       r.bus.publish('clock/select');
       check('*** a press (select) turns it on ***', r.state.get().alarmOn === true);
       r.inst.destroy();

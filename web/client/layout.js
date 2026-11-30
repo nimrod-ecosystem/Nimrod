@@ -91,6 +91,12 @@ export function normalizeLayout(layout, validIds = []) {
     else slots.push(null);
   }
   const out = { preset: p.id, slots };
+  // OUT OF THE SWITCH LAP, FOR A PANEL IN A GRID SLOT (Mike, 2026-11-30: "yes to the scan option"). The ids of slot
+  // panels somebody left out; a placed panel says it on its own entry (`scan`), a slot is only an id, so the grid
+  // keeps the list. Absent unless somebody chose (every slot is in the lap by default), and only ids in a slot now.
+  const outRaw = Array.isArray(layout && layout.outOfScan) ? layout.outOfScan : [];
+  const outOfScan = [...new Set(outRaw.filter((id) => typeof id === 'string' && slots.includes(id)))];
+  if (outOfScan.length) out.outOfScan = outOfScan;
   // STAGE R (2026-09-30): the second placement kind and the scene, kept ONLY when present, so a
   // layout without them is byte-for-byte what it always was (every saved screen, every signature the
   // 09-12 watch compares, every suite that deep-compares a layout).
