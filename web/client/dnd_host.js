@@ -9,6 +9,11 @@
 //   * A FRAME round the whole screen while it is on (`frame`, a setting, on by default): a notice in a corner is easy to
 //     stop seeing, a frame is not. Still, no colour of its own (the theme's caption pair) and no movement (the flash and
 //     motion settings).
+//   * THE WORDS "Do not disturb", LARGE AND PLAIN, while it is on (Mike, 2026-11-30, row 2.382: the screens say "Do not
+//     disturb", his words): the notice itself grows (`dnd-big`), with End beside it. On a screen that is not that
+//     person's, their name under the words, small, so the room knows whose it is. The notice, not a sign of its own: a
+//     separate sign at the top was tried and, on a narrow screen, covered the notice holding End (found 2026-11-30), and
+//     one notice hiding another is the failure the notice column exists to prevent.
 // THE QUESTION IS NOT A GATE. Nothing waits on it: nobody answering is "it starts", which dnd.js works out from the
 // clock. The screen behind keeps doing what it was doing the whole time.
 // The warning is SAID once on the person's own screen when it begins (`say`, the screen's output bus), so somebody not
@@ -71,23 +76,32 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
       words = `${who}Do not disturb starts in ${clockLeft(ph.startsAt - now())}`;
       if (mine) { words += '. Do you need to step out first?'; btns = [['yes', 'Yes, wait'], ['no', 'No, start now']]; }
     } else if (ph.phase === 'paused') {
-      words = `${who}Do not disturb paused (${clockLeft(ph.until - now())})`;
+      // (Mike, row 2.382) No limit by default: paused until Done, so no countdown.
+      words = ph.until == null ? `${who}Do not disturb paused` : `${who}Do not disturb paused (${clockLeft(ph.until - now())})`;
       if (mine) btns = [['done', 'Done, start it']];
     } else {
-      words = `${who}Do not disturb is on`;
+      // ON: Mike's words, large and plain (row 2.382), and whose, small, on a screen that is not theirs.
+      words = 'Do not disturb';
     }
     btns.push(['off', 'End']);
     r.el.dataset.phase = ph.phase;
+    r.el.classList.toggle('dnd-big', ph.phase === 'on');
     // The buttons are drawn again only when WHICH buttons changes, never on the second's tick: a button replaced between
     // a finger going down and coming up is a press that never happens.
     const sig = btns.map((b) => b[0]).join();
     if (r.el.dataset.sig !== sig) {
       r.el.dataset.sig = sig;
-      r.el.innerHTML = '<span class="ml-dot" aria-hidden="true"></span><span class="ml-word"></span>'
+      r.el.innerHTML = '<span class="ml-dot" aria-hidden="true"></span><span class="ml-word"></span><span class="dnd-who" hidden></span>'
         + btns.map(([act, text]) => `<button type="button" class="dnd-btn" data-dnd-act="${act}">${esc(text)}</button>`).join('');
     }
     const w = r.el.querySelector('.ml-word');
     if (w && w.textContent !== words) w.textContent = words;
+    const whoEl = r.el.querySelector('.dnd-who');
+    if (whoEl) {
+      const name = ph.phase === 'on' && !mine ? (r.name || 'Somebody') : '';
+      if (whoEl.textContent !== name) whoEl.textContent = name;
+      whoEl.hidden = !name;
+    }
     // Said once, on the person's own screen, when a warning begins.
     const row = rowOf(pid);
     const key = `${pid}:${row.setAt}`;
@@ -113,7 +127,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
       host.append(frameEl);
     } else if (!want && frameEl) { frameEl.remove(); frameEl = null; }
     // A second's tick only while something counts down.
-    const counting = phases.some((p) => p === 'warning' || p === 'paused');
+    const counting = [...rows.keys()].some((pid) => { const n = dndNow(rowOf(pid), now()); return n.phase === 'warning' || (n.phase === 'paused' && n.until != null); });
     if (counting && ticker == null) ticker = setI(() => paint(), 1000);
     else if (!counting && ticker != null) { clearI(ticker); ticker = null; }
   }

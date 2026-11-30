@@ -18,15 +18,14 @@
 //
 // THE NUMBERS, EACH A SETTING ON THE PERSON'S ROW OR SAID OUT LOUD (Rule 1):
 //   warnMin 2     Mike's two minutes. "Give five minute warning..." says another for that time.
-//   pauseMin 15   how long "Yes, I need to step out" may last before the warning comes again. Mike has not ruled (HI 2.2);
-//                 chat's suggestion, argued: FOR a limit, a forgotten pause would leave DND off all evening with the
-//                 band saying "paused"; AGAINST, somebody out longer is asked again, a press. 15 minutes: long enough for
-//                 a trip to the kitchen or the door, short enough to catch a forgotten one within the hour.
+//   pauseMin      NONE BY DEFAULT (Mike, 2026-11-30, row 2.382: a paused DND starts again when the person presses Done, with
+//                 no time limit unless he adds one later). A pause lasts until Done. A row that sets `pauseMin` gets a
+//                 limit: the warning comes again when it runs out, then it starts (built first, kept as the option).
 //   WARN_MAX 60   the longest warning a sentence can ask for: past an hour it is a reminder, not a warning.
 
 export const DND_KEY = 'dnd';
 export const DND_COMMAND_TOPIC = 'dnd/command';      // speech heard a DND sentence: { act, minutes?, text, speaker? }
-export const DND_DEFAULTS = Object.freeze({ warnMin: 2, pauseMin: 15 });
+export const DND_DEFAULTS = Object.freeze({ warnMin: 2, pauseMin: null });   // pauseMin null: until Done (Mike, row 2.382)
 export const WARN_MAX = 60;
 export const MINUTE = 60 * 1000;
 
@@ -53,12 +52,12 @@ export const PHASES = Object.freeze(['off', 'warning', 'paused', 'on']);
 
 const num = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
 export const warnMinOf = (row) => num(row?.warnMin, 1, WARN_MAX, DND_DEFAULTS.warnMin);
-export const pauseMinOf = (row) => num(row?.pauseMin, 1, 24 * 60, DND_DEFAULTS.pauseMin);
+export const pauseMinOf = (row) => num(row?.pauseMin, 1, 24 * 60, DND_DEFAULTS.pauseMin);   // null: no limit
 
 /**
  * The phase of a row at `now`: { phase, startsAt?, until?, since? }.
  *   warning  counting down to `startsAt`
- *   paused   stepped out until `until`; then the warning comes again (its own minutes), then it starts
+ *   paused   stepped out: until Done (`until` null, the default), or, with a limit set, until `until`; then the warning comes again (its own minutes), then it starts
  *   on       since `since`
  */
 export function dndNow(row, now) {
@@ -69,6 +68,8 @@ export function dndNow(row, now) {
     const at = Number(r.startsAt);
     return t < at ? { phase: 'warning', startsAt: at } : { phase: 'on', since: at };
   }
+  // No limit (the default): paused until somebody presses Done (or ends it).
+  if (r.phase === 'paused' && (r.pausedUntil == null || r.pausedUntil === '')) return { phase: 'paused', until: null };
   if (r.phase === 'paused' && Number.isFinite(Number(r.pausedUntil))) {
     const until = Number(r.pausedUntil);
     if (t < until) return { phase: 'paused', until };
@@ -92,9 +93,9 @@ export const warnRow = (row, now, { minutes, by } = {}) => ({
 });
 /** "No, start now", or "do not disturb now". */
 export const onRow = (row, now, { by } = {}) => ({ ...keep(row), phase: 'on', since: Number(now), ...stamp(by, now) });
-/** "Yes, I need to step out": paused for the row's pause time. */
+/** "Yes, I need to step out": paused until Done, or for the row's pause time when it has one. */
 export const pauseRow = (row, now, { by } = {}) => ({
-  ...keep(row), phase: 'paused', pausedUntil: Number(now) + pauseMinOf(row) * MINUTE, ...stamp(by, now),
+  ...keep(row), phase: 'paused', pausedUntil: pauseMinOf(row) ? Number(now) + pauseMinOf(row) * MINUTE : null, ...stamp(by, now),
 });
 /** End it, from any screen, by voice or a press. */
 export const offRow = (row, now, { by } = {}) => ({ ...keep(row), phase: 'off', ...stamp(by, now) });

@@ -94,12 +94,15 @@ function fakeStore() {
     const no = dndApply(w, 'no', T + 1000);
     check('*** "No, start now": on at once ***', dndNow(no, T + 1000).phase === 'on');
     const yes = dndApply(w, 'yes', T + 1000);
-    check('*** "Yes, wait": paused for the pause time (15 minutes) ***', dndNow(yes, T + 1000).phase === 'paused'
-      && yes.pausedUntil === T + 1000 + DND_DEFAULTS.pauseMin * MINUTE);
-    const back = dndNow(yes, yes.pausedUntil + 1000);
-    check('...and when the pause runs out, the warning comes AGAIN (its own two minutes), then it starts',
-      back.phase === 'warning' && back.again === true && back.startsAt === yes.pausedUntil + 2 * MINUTE
-      && dndNow(yes, yes.pausedUntil + 2 * MINUTE).phase === 'on', J(back));
+    check('*** "Yes, wait": paused UNTIL DONE, with no time limit (Mike, row 2.382) ***', DND_DEFAULTS.pauseMin === null
+      && yes.pausedUntil === null && dndNow(yes, T + 1000).phase === 'paused' && dndNow(yes, T + 1000).until === null
+      && dndNow(yes, T + 30 * 24 * 60 * MINUTE).phase === 'paused', J(yes));
+    // A limit, when a row sets one (the option kept for "unless Mike adds one later").
+    const lim = dndApply({ ...w, pauseMin: 15 }, 'yes', T + 1000);
+    const back = dndNow(lim, lim.pausedUntil + 1000);
+    check('...with a limit set (pauseMin 15), when it runs out the warning comes AGAIN (its own two minutes), then it starts',
+      lim.pausedUntil === T + 1000 + 15 * MINUTE && back.phase === 'warning' && back.again === true
+      && back.startsAt === lim.pausedUntil + 2 * MINUTE && dndNow(lim, lim.pausedUntil + 2 * MINUTE).phase === 'on', J(back));
     check('"Done, start it" after stepping out: on', dndNow(dndApply(yes, 'done', T + 5000), T + 5000).phase === 'on');
     check('End: off, from any phase but off', dndNow(dndApply(no, 'off', T + 9000), T + 9000).phase === 'off'
       && dndApply({}, 'off', T) === null);
@@ -142,13 +145,25 @@ function fakeStore() {
     check('PRECONDITION: the yes button survived a tick', note('me').querySelector('[data-dnd-act="yes"]') === yesBtn);
     yesBtn.click();
     await sleep(0);
-    check('*** "Yes, wait" pressed: paused, with "Done, start it" and End ***', store.row('me').phase === 'paused'
-      && /paused \(15:00\)/.test(note('me').textContent) && btns('me') === 'done,off', `${note('me')?.textContent} [${btns('me')}]`);
+    check('*** "Yes, wait" pressed: paused until Done (no countdown, no tick), with "Done, start it" and End ***',
+      store.row('me').phase === 'paused' && note('me').querySelector('.ml-word').textContent === 'Do not disturb paused'
+      && btns('me') === 'done,off' && tick === null, `${note('me')?.textContent} [${btns('me')}]`);
+    check('...not large while paused', !host.querySelector('.dnd-big'));
+    now += 3 * 60 * MINUTE; H.paint();
+    check('...still paused three hours later: nothing starts it but Done', store.row('me').phase === 'paused'
+      && dndNow(store.row('me'), now).phase === 'paused');
     note('me').querySelector('[data-dnd-act="done"]').click();
     await sleep(0);
     check('*** "Done, start it": on, the frame round the screen, no countdown left ***', store.row('me').phase === 'on'
-      && /Do not disturb is on/.test(note('me').textContent) && btns('me') === 'off' && !!host.querySelector('.dnd-frame') && tick === null,
+      && note('me').querySelector('.ml-word').textContent === 'Do not disturb' && btns('me') === 'off' && !!host.querySelector('.dnd-frame') && tick === null,
       `${note('me')?.textContent}`);
+    const sign = () => host.querySelector('.dnd-live.dnd-big');
+    check('*** the screen says "Do not disturb", large and plain, while it is on (Mike, row 2.382) ***',
+      sign()?.querySelector('.ml-word')?.textContent === 'Do not disturb' && sign() === note('me')
+      && parseFloat(getComputedStyle(sign().querySelector('.ml-word')).fontSize) >= 32 && !!sign().querySelector('[data-dnd-act="off"]'),
+      `${sign()?.textContent} ${sign() && getComputedStyle(sign().querySelector('.ml-word')).fontSize}`);
+    check('...on this screen\'s own person\'s, no name under it, and it stays in the notice column (nothing covers it)', sign().querySelector('.dnd-who').hidden === true
+      && sign().parentElement?.classList.contains('live-notices'));
     // Another person's, seen here: their name, no question, End.
     const other = store.make('other', DND_KEY);
     other.set(warnRow({}, now, { minutes: 3 }));
@@ -158,10 +173,12 @@ function fakeStore() {
       `${note('other')?.textContent} [${btns('other')}]`);
     check('...and it is not said out loud here (it is not this screen\'s person)', said.length === 1);
     now += 3 * MINUTE; tick?.(); H.paint();
-    check('*** nobody answered on their screen: at its time it is on HERE too ***', /Robin: Do not disturb is on/.test(note('other').textContent));
+    check('*** nobody answered on their screen: at its time it is on HERE too, large, with their name under it ***',
+      note('other').classList.contains('dnd-big') && note('other').querySelector('.ml-word').textContent === 'Do not disturb'
+      && note('other').querySelector('.dnd-who').textContent === 'Robin' && !note('other').querySelector('.dnd-who').hidden);
     await H.command('off');
-    check('*** End with nobody named ends every one this screen shows, and the frame goes ***', store.row('me').phase === 'off'
-      && store.row('other').phase === 'off' && !host.querySelector('.dnd-live') && !host.querySelector('.dnd-frame'));
+    check('*** End with nobody named ends every one this screen shows; the frame and the sign go ***', store.row('me').phase === 'off'
+      && store.row('other').phase === 'off' && !host.querySelector('.dnd-live') && !host.querySelector('.dnd-frame') && !sign());
     // "No, start now" from the warning.
     await H.command('warn');
     note('me').querySelector('[data-dnd-act="no"]').click();

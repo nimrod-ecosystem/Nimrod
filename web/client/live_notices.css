@@ -51,6 +51,14 @@
 .live-notices .dnd-live { padding-right: .4em; gap: .6em; flex-wrap: wrap; border-radius: 1.2em; }
 .live-notices .dnd-live[data-phase="on"] .ml-dot { background: currentColor; }
 .live-notices .dnd-btn:focus-visible { outline: 3px solid var(--on-dark); outline-offset: 2px; }
+/* "Do not disturb", large and plain, while it is on (Mike, 2026-11-30, row 2.382): the notice itself, grown, so it stays
+   in the column and nothing covers it (dnd_host.js argues it). The words large; whose, small, under them on other screens;
+   End at an ordinary size beside them. */
+.live-notices .dnd-live.dnd-big { padding: .2em .45em .2em .7em; border-radius: .5em; }
+.live-notices .dnd-live.dnd-big .ml-word { font-size: clamp(32px, 8vmin, 110px); font-weight: 800; line-height: 1.05; }
+.live-notices .dnd-live.dnd-big .ml-dot { display: none; }
+.live-notices .dnd-live .dnd-who { flex-basis: 100%; font-size: .9em; }
+.live-notices .dnd-live .dnd-who[hidden] { display: none; }
 /* The frame round the whole screen while it is on: the theme's caption pair, so it chooses no colour of its own, and
    still, so the flash and motion settings have nothing to stop. Never in the way of a press. */
 .dnd-frame {
