@@ -264,7 +264,9 @@ const USER = 'screenctl-' + Math.floor(Math.random() * 1e6);
     {
       // (2026-10-02: Photos answers both now -- a slideshow can wait for Start and be paused, game_start.js.)
       check('the modules that answer both verbs can pause', ['youtube', 'karaoke', 'music', 'brickbreaker', 'photos'].every((t) => answersPause(t)));
-      check('...and the ones that answer neither cannot (dimmed, not hidden)', !answersPause('clock') && !answersPause('calculator'));
+      // (2026-11-29: the clock answers play and pause now - its timer, stopwatch and Pomodoro - so it can be paused too.)
+      check('...the clock too, since it has a timer', answersPause('clock'));
+      check('...and the ones that answer neither cannot (dimmed, not hidden)', !answersPause('quests') && !answersPause('calculator'));
       const bus = createBus();
       const heard = [];
       const topicPause = bus.instanceTopic ? bus.instanceTopic('bb1', 'brickbreaker/pause') : 'brickbreaker/pause';
