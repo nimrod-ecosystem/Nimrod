@@ -796,6 +796,19 @@ export const CATALOG = [
     needs: 'Nothing.',
     why: 'Voice, tracking (a movement used as the pointer), keys and switches, phones and other screens, in one list. Each is one press from where it is set up.',
   },
+  // 2026-11-30 (the pages plan step 2; Mike: "The pages are supposed to be modules"): the settings page's Devices tab,
+  // whole, in a panel. `touch`: left alone it is a page to read; nothing waits on anybody.
+  {
+    type: 'page_devices',
+    stage: 'beta',
+    title: 'Devices page',
+    group: 'practice',
+    use: 'touch',
+    lead: 'The whole Devices settings page, in a panel.',
+    needs: 'Nothing.',
+    why: 'Set up switches, keys and the Dial, microphones and tracking without leaving the dashboard. '
+      + 'A turn of the Dial walks its buttons and a press presses the lit one, like any other panel.',
+  },
   // 2026-10-02 (Mike: "That could actually be the modules module"): the library of everything addable.
   // `touch`: left alone it is a grid to look at, and nothing waits on anybody.
   {

@@ -63,8 +63,11 @@ function section(t) { const h = document.createElement('h2'); h.textContent = t;
 //   page_parts:    the home page's five parts, each a module, registered from one file (3487b72b, row 2.102, 2026-10-17).
 //   lesson_player: the lesson-file player took the type `lessons`, and keeps `lesson_player` so a panel placed on its
 //                  first day does not break (4c6f03b9, 2026-10-17).
+//   settings_pages: the settings page's tabs, each a module, registered from one file on one factory (2026-11-30, the
+//                  pages plan step 2): Devices first, the other six to follow in the same file.
 const TYPES_IN_FILE = Object.freeze({
   edit_options: ['options'],
+  settings_pages: ['page_devices'],
   page_parts: ['page_you', 'page_messages', 'page_recommended', 'page_people', 'page_connect'],
   lesson_player: ['lessons', 'lesson_player'],
 });

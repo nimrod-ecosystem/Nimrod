@@ -358,6 +358,7 @@ import './modules/settings.js';
 import './modules/themes.js';          // themes (2026-10-06): the theme gallery as a panel (the menu's Theme row's list)
 import './modules/nimrod.js';          // registers 'nimrod' (the guide, 2026-10-02)
 import './modules/devices.js';         // registers 'devices'
+import './modules/settings_pages.js';  // registers 'page_devices' (2026-11-30: a settings page's tab as a module)
 import './modules/whats_new.js';       // registers 'whats_new' (patch notes)
 import './modules/library.js';         // registers 'library' ("Modules": everything addable; Switch module opens it in place)
 import './modules/card_sort.js';       // registers 'card_sort' (sort the card onto its pile)

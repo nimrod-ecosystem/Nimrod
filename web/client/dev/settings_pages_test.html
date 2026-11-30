@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>settings pages — a settings tab as a module — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{height:420px;width:520px;overflow:hidden;border:1px solid #ccc;position:relative}
+</style>
+</head>
+<body>
+<h1>settings pages (2026-11-30, the pages plan step 2)</h1>
+<p>Mike: "The pages are supposed to be modules." The settings page's Devices tab, drawn in a panel with the page's own
+code and look, walked by a turn and a press, and with the binder's own keyboard off (the screen's keys drive it).</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import '../modules/settings_pages.js';
+import { PAGES } from '../modules/settings_pages.js';
+import { getManifest, mountModule } from '../module.js';
+import { MODULE_VERBS } from '../actions.js';
+import { createBus } from '../bus.js';
+import { createLocalBackend } from '../local_store.js';
+import { walkStops } from '../control_walk.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(50); } return false; };
+const host = document.getElementById('host');
+(async () => {
+  try {
+    const m = getManifest('page_devices');
+    check('*** the Devices tab is a module: "page_devices", "Devices page" ***', m?.title === 'Devices page' && PAGES[0].tab === 'inputs');
+    check('...and it answers a turn and a press (actions.js MODULE_VERBS)', MODULE_VERBS.page_devices?.next === 'page_devices/next'
+      && MODULE_VERBS.page_devices?.select === 'page_devices/select');
+
+    // With nobody to set it up for (the library's preview).
+    {
+      const bus = createBus();
+      const inst = mountModule('page_devices', { mount: host, bus, state: null, events: null, user: null, profileId: 'p', personId: null, instanceId: 'pd0' });
+      await inst.init();
+      check('*** no person (a preview): it says so, with the way to the page, and draws nothing that would fail ***',
+        /needs a person/.test(host.textContent) && !!host.querySelector('a[href="/home.html?tab=inputs"][target="_blank"]')
+        && !host.querySelector('.i-tab'), host.textContent.slice(0, 160));
+      inst.destroy();
+    }
+
+    // On a screen that knows its person (the local backend: the same contract the server serves).
+    const backend = createLocalBackend();
+    const people = await backend.profiles.people();
+    const pid = people[0].id;
+    const bus = createBus();
+    const inst = mountModule('page_devices', { mount: host, bus, state: null, events: null, user: null, profileId: 'p',
+      personId: pid, instanceId: 'pd1', profiles: backend.profiles, makePersonState: backend.makePersonState });
+    await inst.init();
+    const root = () => host.querySelector('.spg-root');
+    check('*** with a person: the page\'s own Devices tab, drawn in the panel ***',
+      await until(() => /Devices/.test(root()?.querySelector('h1, h2')?.textContent || '') && !!root()?.querySelector('[data-storage-view-host]')),
+      root()?.innerHTML.slice(0, 200));
+    check('the tab\'s look is the page\'s: home_tabs.css is loaded', !!document.querySelector('link[data-home-tabs-css]')
+      && [...document.styleSheets].some((s) => /home_tabs\.css$/.test(s.href || '')));
+    check('...with the line at the top saying where binding by pressing lives', !!root().querySelector('[data-spg-note] a[href="/home.html?tab=inputs"]'));
+    const stops = walkStops(root());
+    check('*** its controls are stops in the walk (buttons, folds, fields), a good many ***', stops.length >= 10, String(stops.length));
+    bus.publish('page_devices/next');
+    check('*** a turn (next) lights the first ***', root().querySelector('.is-scan') === stops[0]);
+    bus.publish('page_devices/prev');
+    check('...back past the first is the last', root().querySelector('.is-scan') === walkStops(root()).at(-1));
+    const fold = walkStops(root()).find((e) => e.tagName === 'SUMMARY' && !e.parentElement.open);
+    if (fold) {
+      // Walk to the fold, then press.
+      bus.publish('page_devices/next');
+      for (let i = 0; i < 200 && root().querySelector('.is-scan') !== fold; i++) bus.publish('page_devices/next');
+      bus.publish('page_devices/select');
+      check('*** a press (select) on a fold opens it, as a click does ***', fold.parentElement.open === true);
+    } else check('(no closed fold to press on this tab today)', true);
+    // The binder's own input layer is OFF here: a real key press reaches the screen, not it.
+    const before = root().textContent;
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', code: 'ArrowDown', bubbles: true }));
+    document.dispatchEvent(new KeyboardEvent('keyup', { key: 'ArrowDown', code: 'ArrowDown', bubbles: true }));
+    await sleep(100);
+    check('*** a key press does NOT reach the binder in a panel: no capture started, no row of its own lit (found live) ***',
+      !/press the control now/.test(root().textContent) && !root().querySelector('.i-highlight'), root().textContent.slice(0, 120));
+    inst.destroy();
+    check('destroyed: the panel is empty', host.innerHTML === '');
+
+    // The page still has its own: home.html links the same stylesheet and keeps only its shell inline.
+    const html = await (await fetch('../home.html', { cache: 'no-store' })).text();
+    check('home.html links home_tabs.css (one look for the page and the panel)', /<link rel="stylesheet" href="\.\/home_tabs\.css">/.test(html));
+    check('...and its own <style> no longer holds the tabs\' rules (moved, not copied)', !/\.i-tab\{/.test(html) && !/\.rul-list\{/.test(html));
+    const css = await (await fetch('../home_tabs.css', { cache: 'no-store' })).text();
+    check('home_tabs.css holds them', /\.i-tab\{/.test(css) && /\.rul-list\{/.test(css) && /\.h-card\{/.test(css));
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>

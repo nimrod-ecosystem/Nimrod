@@ -123,6 +123,172 @@ export async function mountHome(root, { email = '', profiles, manifests = [], on
     : null);
   const makeUserState = forPerson(makePersonState);
   const makeUserEvents = forPerson(makePersonEvents);
+  // (2026-11-30, the pages plan step 2) The tabs are drawn by `mountHomeTab` below, the same function a tab shown as a
+  // MODULE calls (modules/settings_pages.js), so the page and the module cannot disagree. The person is read at each
+  // mount, as before (a person switch mounts the tab again).
+  const mount = mountTab || ((id, host) => mountHomeTab(id, host, {
+    profiles, manifests, onOpen, makeSettings, makeState, makeEvents, user, bus, makePersonState,
+    makeUserState, makeUserEvents, personId, personName, isSignedIn,
+  }));
+
+  async function show(id) {
+    active = TABS.some((t) => t.id === id) ? id : 'screens';
+    for (const b of root.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === active);
+    if (panel && panel.destroy) { try { panel.destroy(); } catch (e) { console.error(e); } }
+    main.innerHTML = '';
+    panel = await mount(active, main);
+  }
+
+  for (const b of root.querySelectorAll('[data-tab]')) {
+    b.addEventListener('click', () => { show(b.dataset.tab); });
+  }
+
+  // The bar reports the current person once on mount and again on every change. The first
+  // report is what makes `personId` valid before any panel is built, which is why the
+  // first `show()` waits for it below rather than racing it.
+  // Each person's avatar beside their name (row 2.37 item 5): ONE cache for the page, one read
+  // per person, whatever redraws (`avatar_display.js`). No per-person state seam, no faces.
+  const avatars = makePersonState ? createAvatarCache({ makePersonState, user }) : null;
+  // The account's test people (try_new.js), by id -> their record. Read on mount and after each trial action.
+  let trialRecs = new Map();
+  const people = mountPeople(root.querySelector('[data-people]'), {
+    profiles,
+    storage,
+    avatars,
+    tag: (p) => (trialRecs.has(p.id) ? 'test' : ''),
+    onChange: (person) => {
+      personId = (person && person.id) || '';
+      personName = (person && person.name) || '';
+      trialFollow();
+      if (panel) show(active);      // whoever is on screen is now showing the wrong person
+    },
+  });
+  await people.refresh({ notify: false });
+  personId = (people.current() || {}).id || '';
+  personName = (people.current() || {}).name || '';
+
+  // ---- TRY IT AS SOMEONE NEW (try_new.js) ------------------------------------------------------------------
+  // Here because this is where the account's people are: the sidebar's "Try it as someone new" makes (or resumes)
+  // the test person and opens the landing as their first visit; while they are the person shown, a strip above
+  // the people bar says so and has Start over (two presses) and Back to me. Picking the test person on the bar
+  // enters it; picking anybody else leaves it (syncTrial), so this browser always agrees with who is shown.
+  const trialHost = root.querySelector('[data-trial]');
+  const localScope = { rows: localScopeRows, clear: clearLocalScope };
+  let trialBar = null;
+  const sideMsg = (text) => {
+    const el = root.querySelector('[data-trymsg]');
+    if (el) { el.textContent = text || ''; el.hidden = !text; }
+  };
+  function paintTrial() {
+    if (!canTry) return;
+    const cur = people.current();
+    const rec = cur ? trialRecs.get(cur.id) : null;
+    try { trialBar?.destroy(); } catch { /* gone */ }
+    trialBar = null;
+    if (rec) {
+      trialBar = mountTrialBar(trialHost, {
+        landing: '/modules.html', name: cur.name,
+        onStartOver: async () => {
+          await startOver({ profiles, makePersonState, personId: cur.id, user, storage, localScope });
+          navigate('/modules.html');
+        },
+        onBack: async () => {
+          const owner = await backToMe({ makePersonState, personId: cur.id, storage });
+          await people.refresh({ want: owner || null });
+          paintTrial();
+        },
+      });
+    }
+    const tryBtn = root.querySelector('[data-trynew]');
+    const rmBtn = root.querySelector('[data-tryremove]');
+    if (tryBtn) tryBtn.hidden = !!rec;
+    if (rmBtn) rmBtn.hidden = !!rec || !trialRecs.size;
+  }
+  function trialFollow() {
+    if (!canTry) return;
+    const cur = people.current();
+    if (cur) syncTrial({ user, personId: cur.id, record: trialRecs.get(cur.id) || null, storage });
+    paintTrial();
+  }
+  async function readTrials() {
+    if (!canTry) return;
+    const next = new Map();
+    for (const p of people.list()) {
+      try { const r = await readTrialRecord(makePersonState, p.id); if (r) next.set(p.id, r); }
+      catch { if (trialRecs.has(p.id)) next.set(p.id, trialRecs.get(p.id)); }   // offline: what was known
+    }
+    trialRecs = next;
+    people.repaint();
+    trialFollow();
+  }
+  if (canTry) {
+    root.querySelector('.s-foot')?.addEventListener('click', async (e) => {
+      const t = e.target;
+      if (t.closest?.('[data-trynew]')) {
+        t.disabled = true; sideMsg('');
+        try {
+          await startTrial({ profiles, makePersonState, user, ownerId: personId, storage });
+          navigate('/modules.html');
+        } catch (err) { console.error('home: try it as someone new', err); sideMsg(err?.message || 'That did not work.'); }
+        finally { t.disabled = false; }
+        return;
+      }
+      if (t.closest?.('[data-tryremove]')) {
+        const id = [...trialRecs.keys()][0];
+        if (!id || !globalThis.confirm('Remove the test person and their dashboards? Any notes they hold move to you first.')) return;
+        t.disabled = true; sideMsg('');
+        try {
+          await removeTrial({ profiles, makePersonState, personId: id, storage, localScope });
+          await people.refresh();
+          await readTrials();
+          sideMsg('The test person is gone.');
+        } catch (err) { console.error('home: remove the test person', err); sideMsg(err?.message || 'That did not work.'); }
+        finally { t.disabled = false; }
+      }
+    });
+    // Not awaited: one read per person must not hold up the page; the button and the strip appear when known.
+    readTrials().catch((err) => console.error('home: test people', err));
+  }
+
+  const api = {
+    show,
+    active: () => active,
+    panel: () => panel,
+    people,
+    person: () => people.current(),
+    // "Try it as someone new", for a suite: read the test people again, and who they are.
+    trial: { read: () => readTrials(), records: () => new Map(trialRecs) },
+    destroy() {
+      try { trialBar?.destroy(); } catch { /* gone */ }
+      people.destroy();
+      avatars?.destroy();
+      if (panel && panel.destroy) panel.destroy();
+    },
+  };
+  await show(startTab || 'screens');   // (`show` falls back to Dashboards for a tab it does not know)
+  return api;
+}
+
+
+// =====================================================================================================================
+// *** ONE TAB OF THE SETTINGS PAGE, DRAWN INTO `host` (2026-11-30, the pages plan step 2). *** Mike, 2026-11-29: "The
+// pages are supposed to be modules." Moved out of `mountHome` unchanged, so the page (home.html) and a tab shown as a
+// module (modules/settings_pages.js) draw it with the same code. `id`: screens (Dashboards), media, inputs (Devices),
+// output (Notifications), rules, records, remote. Everything a tab reads comes in the third argument: what the page curried onto the
+// person it is for (`makeUserState`, `makeUserEvents`, `personId`, `personName`) and the account's handles. Returns the
+// tab's handle ({ refresh, destroy }), or null when there is nothing to draw it with (no person yet).
+// =====================================================================================================================
+export async function mountHomeTab(id, host, {
+  profiles = null, manifests = [], onOpen = null, makeSettings = null, makeState = null, makeEvents = null, user = null,
+  bus = null, makePersonState = null, makeUserState = null, makeUserEvents = null, personId = '', personName = '',
+  isSignedIn = false,
+  // (2026-11-30) A tab drawn INSIDE A SCREEN (modules/settings_pages.js): the screen's own keyboard, pointer and
+  // controllers already drive it, through the panel's walk. The Devices tab's binder runs an input layer of its own (so
+  // the page can show "that press did this" and capture a control to bind); on a screen both would answer the same press,
+  // and the binder's Enter starts a capture that the next press would bind (found live, 2026-11-30). So here the
+  // binder attaches no keyboard, pointer or controller of its own; binding by pressing a control is the page's.
+  screenOwnsInput = false,
+} = {}) {
   // ---- which microphone, and what to fall back to ------------------------------------
   //
   // NOTHING IS OPENED HERE. The panel lists devices and writes a preference; the microphone is
@@ -264,344 +430,208 @@ export async function mountHome(root, { email = '', profiles, manifests = [], on
     };
   }
 
-  const mount = mountTab || (async (id, host) => {
-    if (id === 'media') {
-      const { mountMedia } = await import('./media.js');
-      // `personId`/`makeUserState` (register #255): presets are a per-PERSON library (see
-      // presets.js's own header for the scope argument), the exact same currying `inputs.js`
-      // already gets below for bindings. Absent before a person has resolved — `mountMedia`
-      // treats that exactly like a signed-out visitor: the Presets section renders, says so,
-      // and every other part of the page (Sources) is unaffected.
-      const m = mountMedia(host, { user, personId, makeUserState, personName });   // personName: whose music favourites (row 2.246)
-      await m.refresh();
+  if (id === 'media') {
+    const { mountMedia } = await import('./media.js');
+    // `personId`/`makeUserState` (register #255): presets are a per-PERSON library (see
+    // presets.js's own header for the scope argument), the exact same currying `inputs.js`
+    // already gets below for bindings. Absent before a person has resolved — `mountMedia`
+    // treats that exactly like a signed-out visitor: the Presets section renders, says so,
+    // and every other part of the page (Sources) is unaffected.
+    const m = mountMedia(host, { user, personId, makeUserState, personName });   // personName: whose music favourites (row 2.246)
+    await m.refresh();
 
-      // *** YOUR NIMROD FOLDER, HERE TOO (row 2.49, chat's note CM; Mike 2026-10-23: "I was expecting it to be on the
-      // media page"). *** The folders page itself (user_folders_page.js `renderUserFolders`, the ⚙ menu's "Your own
-      // folders"), inside a fold: ONE page reached two ways, so the two cannot disagree. Argued against a small card of
-      // its own with only "Set up your Nimrod folder": a second, smaller copy of a page that exists. Open by itself while
-      // this device has no Nimrod folder (that is what somebody here is looking for); folded once it has one, so the
-      // photos above stay the page. Drawn the first time it is opened; nothing is asked of the browser until a press.
-      const foldersHost = document.createElement('details');
-      foldersHost.className = 'h-card m-folders';
-      foldersHost.dataset.nimrodFolder = '';
-      foldersHost.innerHTML = '<summary><b>Your Nimrod folder</b> <span class="h-tag">pictures, music, videos and more, in one place</span></summary>'
-        + '<div data-folders-body></div>';
-      host.append(foldersHost);
-      let foldersRec = null;
-      const drawFolders = async () => {
-        if (foldersRec || !foldersHost.open) return;
-        const { renderUserFolders } = await import('./user_folders_page.js');
-        if (!foldersHost.isConnected) return;
-        // Its rows look as they do in the menu: settings.css, whose every rule is under its own `.st-` classes.
-        if (!document.querySelector('link[data-settings-css]')) {
-          const link = document.createElement('link');
-          link.rel = 'stylesheet'; link.href = new URL('./settings.css', import.meta.url).href; link.dataset.settingsCss = '';
-          document.head.append(link);
-        }
-        foldersRec = renderUserFolders(foldersHost.querySelector('[data-folders-body]'), {});
-      };
-      foldersHost.addEventListener('toggle', () => { drawFolders().catch((e) => console.error('home: your Nimrod folder', e)); });
-      try {
-        // Only "is there one on this device?" (the handle it remembers), not a scan of every folder.
-        const { handleStore, ROOT_KEY } = await import('./user_folders.js');
-        if (!(await handleStore().get(ROOT_KEY))) foldersHost.open = true;
-      } catch (e) { console.error('home: your Nimrod folder', e); }
-
-      // "MAKE YOUR OWN PACK" NEEDED SOMEWHERE TO LAND BESIDES A GAME'S OWN MENU. Mike's own
-      // ask: Media is where a caregiver already comes to add their own content (a folder of
-      // photos) — a pack is the same idea, content someone brought rather than what shipped,
-      // so it gets a section here too, not only inside Trivia's/Word Forge's settings.
-      // Unrestricted (`kind` omitted): someone here may be adding a pack for a game they are
-      // not currently looking at.
-      const packHost = document.createElement('div');
-      packHost.className = 'm-packs';
-      packHost.innerHTML = '<h3 class="m-packs-head">Content packs</h3>';
-      host.append(packHost);
-      const packRec = mountPackLoader(packHost, {});
-
-      return {
-        async refresh() { await m.refresh(); return this; },
-        destroy() {
-          try { packRec?.destroy?.(); } catch (e) { console.error(e); }
-          try { foldersRec?.destroy?.(); } catch (e) { console.error(e); }
-          try { m.destroy?.(); } catch (e) { console.error(e); }
-        },
-      };
-    }
-    if (id === 'inputs') {
-      // TWO PANELS IN ONE TAB, and it is the right tab: a marker tracker is a DEVICE, sitting
-      // with the switches and controllers rather than in a category of its own. Composed here
-      // rather than by nesting one panel inside the other, so neither file has to know about
-      // the other's internals and either can be mounted alone by a test.
-      const { mountInputs } = await import('./inputs.js');
-      // `personName` added 2026-09-13 (Revision 9) — `personId` was already being passed and
-      // silently dropped, since bindings are per-person and nothing on the tab ever said
-      // whose. `mountInputs` re-mounts fresh on every person switch (this whole `mount`
-      // function does), so a name read once at mount time is never stale.
-      const i = mountInputs(host, { profiles, user, makeUserState, personId, personName });
-
-      // SCREENS ON THIS ACCOUNT (2026-10-09, account_screens.js argues why here and not its own sidebar entry):
-      // under the Devices heading, above the bindings. On an account only (a sign-in, or a screen's own key) -
-      // signed out, this page runs on this browser's own storage and there is no account to have screens on.
-      let screens = null;
-      if (isSignedIn) {
-        const scrHost = document.createElement('div');
-        scrHost.dataset.accountScreensHost = '';
-        const intro = host.querySelector('.h-intro');
-        if (intro) intro.after(scrHost); else host.prepend(scrHost);
-        try {
-          const { mountAccountScreens } = await import('./account_screens.js');
-          screens = mountAccountScreens(scrHost, { user });
-          screens.refresh().catch((err) => console.error('home: account screens', err));   // not awaited: the bindings need not wait
-        } catch (err) {
-          console.error('home: account screens', err);
-          scrHost.remove();
-        }
+    // *** YOUR NIMROD FOLDER, HERE TOO (row 2.49, chat's note CM; Mike 2026-10-23: "I was expecting it to be on the
+    // media page"). *** The folders page itself (user_folders_page.js `renderUserFolders`, the ⚙ menu's "Your own
+    // folders"), inside a fold: ONE page reached two ways, so the two cannot disagree. Argued against a small card of
+    // its own with only "Set up your Nimrod folder": a second, smaller copy of a page that exists. Open by itself while
+    // this device has no Nimrod folder (that is what somebody here is looking for); folded once it has one, so the
+    // photos above stay the page. Drawn the first time it is opened; nothing is asked of the browser until a press.
+    const foldersHost = document.createElement('details');
+    foldersHost.className = 'h-card m-folders';
+    foldersHost.dataset.nimrodFolder = '';
+    foldersHost.innerHTML = '<summary><b>Your Nimrod folder</b> <span class="h-tag">pictures, music, videos and more, in one place</span></summary>'
+      + '<div data-folders-body></div>';
+    host.append(foldersHost);
+    let foldersRec = null;
+    const drawFolders = async () => {
+      if (foldersRec || !foldersHost.open) return;
+      const { renderUserFolders } = await import('./user_folders_page.js');
+      if (!foldersHost.isConnected) return;
+      // Its rows look as they do in the menu: settings.css, whose every rule is under its own `.st-` classes.
+      if (!document.querySelector('link[data-settings-css]')) {
+        const link = document.createElement('link');
+        link.rel = 'stylesheet'; link.href = new URL('./settings.css', import.meta.url).href; link.dataset.settingsCss = '';
+        document.head.append(link);
       }
-      // STORAGE (2026-10-10, storage roles Stage 4; storage_view.js argues it): the drives and folders pictures come
-      // from, read by this browser from each one - role, which computer, free space, the last copy. Under the screens
-      // (a drive is a device too, Mike 2026-10-09), above the bindings. Signed out as well: a folder opened in this
-      // browser and the pictures added here are this browser's, with or without an account. Read-only; nothing is
-      // sent to the site. Each dashboard's "Backup folder for this screen" is read once per look, never written.
-      let storage = null;
-      {
-        const stHost = document.createElement('div');
-        stHost.dataset.storageViewHost = '';
-        const after = host.querySelector('[data-account-screens-host]') || host.querySelector('.h-intro');
-        if (after) after.after(stHost); else host.prepend(stHost);
-        try {
-          const [{ mountStorageView }, { BACKUP_KEY }] = await Promise.all([import('./storage_view.js'), import('./media_sources.js')]);
-          const pid = personId;
-          storage = mountStorageView(stHost, {
-            user, personId: pid || null,
-            screenBackups: async () => {
-              if (!makeSettings || typeof profiles?.list !== 'function') return [];
-              const list = await profiles.list(pid);
-              const rows = await Promise.all((Array.isArray(list) ? list : []).map(async (p) => {
-                const s = makeSettings(p.id);
-                try { await s.load(); return { label: p.name, choice: String((s.get() || {})[BACKUP_KEY] || '') }; }
-                catch { return null; }
-                finally { try { s.destroy?.(); } catch { /* fine */ } }
-              }));
-              return rows.filter(Boolean);
-            },
-          });
-          storage.refresh().catch((err) => console.error('home: storage', err));   // not awaited, like the screens
-        } catch (err) {
-          console.error('home: storage', err);
-          stHost.remove();
-        }
-      }
-      await i.refresh();
+      foldersRec = renderUserFolders(foldersHost.querySelector('[data-folders-body]'), {});
+    };
+    foldersHost.addEventListener('toggle', () => { drawFolders().catch((e) => console.error('home: your Nimrod folder', e)); });
+    try {
+      // Only "is there one on this device?" (the handle it remembers), not a scan of every folder.
+      const { handleStore, ROOT_KEY } = await import('./user_folders.js');
+      if (!(await handleStore().get(ROOT_KEY))) foldersHost.open = true;
+    } catch (e) { console.error('home: your Nimrod folder', e); }
 
-      // WHICH MICROPHONE, and what to fall back to. Above the marker panel because it needs no
-      // camera and no calibration — somebody can set it in ten seconds and leave.
-      const micHost = document.createElement('div');
-      host.append(micHost);
-      let mics = null;
+    // "MAKE YOUR OWN PACK" NEEDED SOMEWHERE TO LAND BESIDES A GAME'S OWN MENU. Mike's own
+    // ask: Media is where a caregiver already comes to add their own content (a folder of
+    // photos) — a pack is the same idea, content someone brought rather than what shipped,
+    // so it gets a section here too, not only inside Trivia's/Word Forge's settings.
+    // Unrestricted (`kind` omitted): someone here may be adding a pack for a game they are
+    // not currently looking at.
+    const packHost = document.createElement('div');
+    packHost.className = 'm-packs';
+    packHost.innerHTML = '<h3 class="m-packs-head">Content packs</h3>';
+    host.append(packHost);
+    const packRec = mountPackLoader(packHost, {});
+
+    return {
+      async refresh() { await m.refresh(); return this; },
+      destroy() {
+        try { packRec?.destroy?.(); } catch (e) { console.error(e); }
+        try { foldersRec?.destroy?.(); } catch (e) { console.error(e); }
+        try { m.destroy?.(); } catch (e) { console.error(e); }
+      },
+    };
+  }
+  if (id === 'inputs') {
+    // TWO PANELS IN ONE TAB, and it is the right tab: a marker tracker is a DEVICE, sitting
+    // with the switches and controllers rather than in a category of its own. Composed here
+    // rather than by nesting one panel inside the other, so neither file has to know about
+    // the other's internals and either can be mounted alone by a test.
+    const { mountInputs } = await import('./inputs.js');
+    // `personName` added 2026-09-13 (Revision 9) — `personId` was already being passed and
+    // silently dropped, since bindings are per-person and nothing on the tab ever said
+    // whose. `mountInputs` re-mounts fresh on every person switch (this whole `mount`
+    // function does), so a name read once at mount time is never stale.
+    const quietInput = screenOwnsInput
+      ? { attachKeys: () => () => {}, attachPtr: () => () => {}, makeGamepads: () => ({ list: () => [], start() {}, destroy() {} }) }
+      : {};
+    const i = mountInputs(host, { profiles, user, makeUserState, personId, personName, ...quietInput });
+
+    // SCREENS ON THIS ACCOUNT (2026-10-09, account_screens.js argues why here and not its own sidebar entry):
+    // under the Devices heading, above the bindings. On an account only (a sign-in, or a screen's own key) -
+    // signed out, this page runs on this browser's own storage and there is no account to have screens on.
+    let screens = null;
+    if (isSignedIn) {
+      const scrHost = document.createElement('div');
+      scrHost.dataset.accountScreensHost = '';
+      const intro = host.querySelector('.h-intro');
+      if (intro) intro.after(scrHost); else host.prepend(scrHost);
       try {
-        mics = await mountDeviceTab(micHost, { makeUserState });
+        const { mountAccountScreens } = await import('./account_screens.js');
+        screens = mountAccountScreens(scrHost, { user });
+        screens.refresh().catch((err) => console.error('home: account screens', err));   // not awaited: the bindings need not wait
       } catch (err) {
-        console.error('home: device panel', err);
-        micHost.remove();
+        console.error('home: account screens', err);
+        scrHost.remove();
       }
-
-      const markerHost = document.createElement('div');
-      host.append(markerHost);
-      let marker = null;
+    }
+    // STORAGE (2026-10-10, storage roles Stage 4; storage_view.js argues it): the drives and folders pictures come
+    // from, read by this browser from each one - role, which computer, free space, the last copy. Under the screens
+    // (a drive is a device too, Mike 2026-10-09), above the bindings. Signed out as well: a folder opened in this
+    // browser and the pictures added here are this browser's, with or without an account. Read-only; nothing is
+    // sent to the site. Each dashboard's "Backup folder for this screen" is read once per look, never written.
+    let storage = null;
+    {
+      const stHost = document.createElement('div');
+      stHost.dataset.storageViewHost = '';
+      const after = host.querySelector('[data-account-screens-host]') || host.querySelector('.h-intro');
+      if (after) after.after(stHost); else host.prepend(stHost);
       try {
-        marker = await mountMarkerTab(markerHost, { makeUserState });
+        const [{ mountStorageView }, { BACKUP_KEY }] = await Promise.all([import('./storage_view.js'), import('./media_sources.js')]);
+        const pid = personId;
+        storage = mountStorageView(stHost, {
+          user, personId: pid || null,
+          screenBackups: async () => {
+            if (!makeSettings || typeof profiles?.list !== 'function') return [];
+            const list = await profiles.list(pid);
+            const rows = await Promise.all((Array.isArray(list) ? list : []).map(async (p) => {
+              const s = makeSettings(p.id);
+              try { await s.load(); return { label: p.name, choice: String((s.get() || {})[BACKUP_KEY] || '') }; }
+              catch { return null; }
+              finally { try { s.destroy?.(); } catch { /* fine */ } }
+            }));
+            return rows.filter(Boolean);
+          },
+        });
+        storage.refresh().catch((err) => console.error('home: storage', err));   // not awaited, like the screens
       } catch (err) {
-        // A camera that will not open, or a browser with none, must not take the whole
-        // Devices tab down with it — somebody came here to bind a switch.
-        console.error('home: marker panel', err);
-        markerHost.remove();
+        console.error('home: storage', err);
+        stHost.remove();
       }
-      return {
-        async refresh() {
-          await i.refresh();
-          await screens?.refresh?.();
-          await storage?.refresh?.();
-          await mics?.refresh?.();
-          await marker?.refresh?.();
-          return this;
-        },
-        destroy() {
-          try { marker?.destroy?.(); } catch (e) { console.error(e); }
-          try { mics?.destroy?.(); } catch (e) { console.error(e); }
-          try { screens?.destroy?.(); } catch (e) { console.error(e); }
-          try { storage?.destroy?.(); } catch (e) { console.error(e); }
-          try { i.destroy?.(); } catch (e) { console.error(e); }
-        },
-      };
     }
-    if (id === 'output') {
-      const { mountOutput } = await import('./output_panel.js');
-      const o = mountOutput(host, { user, makeUserState, makeUserEvents });
-      await o.refresh();
-      return o;
-    }
-    if (id === 'rules') {
-      const { mountRules } = await import('./rules.js');
-      const r = mountRules(host, { profiles, user, makeState });
-      await r.refresh();
-      return r;
-    }
-    if (id === 'records') {
-      const { mountRecords } = await import('./records.js');
-      const rec = mountRecords(host, { profiles, user, makeEvents });
-      await rec.refresh();
-      return rec;
-    }
-    if (id === 'remote') {
-      const { mountRemote } = await import('./remote.js');
-      const r = mountRemote(host, {
-        personId, personName, user, bus, profiles,
-        // The intercom's approved list lives on the person's own row (row 2.44).
-        makePersonState,
-      });
-      await r.refresh();
-      return r;
-    }
-    return mountScreens(host, { profiles, manifests, onOpen, makeSettings, personId });
-  });
+    await i.refresh();
 
-  async function show(id) {
-    active = TABS.some((t) => t.id === id) ? id : 'screens';
-    for (const b of root.querySelectorAll('[data-tab]')) b.classList.toggle('on', b.dataset.tab === active);
-    if (panel && panel.destroy) { try { panel.destroy(); } catch (e) { console.error(e); } }
-    main.innerHTML = '';
-    panel = await mount(active, main);
-  }
-
-  for (const b of root.querySelectorAll('[data-tab]')) {
-    b.addEventListener('click', () => { show(b.dataset.tab); });
-  }
-
-  // The bar reports the current person once on mount and again on every change. The first
-  // report is what makes `personId` valid before any panel is built, which is why the
-  // first `show()` waits for it below rather than racing it.
-  // Each person's avatar beside their name (row 2.37 item 5): ONE cache for the page, one read
-  // per person, whatever redraws (`avatar_display.js`). No per-person state seam, no faces.
-  const avatars = makePersonState ? createAvatarCache({ makePersonState, user }) : null;
-  // The account's test people (try_new.js), by id -> their record. Read on mount and after each trial action.
-  let trialRecs = new Map();
-  const people = mountPeople(root.querySelector('[data-people]'), {
-    profiles,
-    storage,
-    avatars,
-    tag: (p) => (trialRecs.has(p.id) ? 'test' : ''),
-    onChange: (person) => {
-      personId = (person && person.id) || '';
-      personName = (person && person.name) || '';
-      trialFollow();
-      if (panel) show(active);      // whoever is on screen is now showing the wrong person
-    },
-  });
-  await people.refresh({ notify: false });
-  personId = (people.current() || {}).id || '';
-  personName = (people.current() || {}).name || '';
-
-  // ---- TRY IT AS SOMEONE NEW (try_new.js) ------------------------------------------------------------------
-  // Here because this is where the account's people are: the sidebar's "Try it as someone new" makes (or resumes)
-  // the test person and opens the landing as their first visit; while they are the person shown, a strip above
-  // the people bar says so and has Start over (two presses) and Back to me. Picking the test person on the bar
-  // enters it; picking anybody else leaves it (syncTrial), so this browser always agrees with who is shown.
-  const trialHost = root.querySelector('[data-trial]');
-  const localScope = { rows: localScopeRows, clear: clearLocalScope };
-  let trialBar = null;
-  const sideMsg = (text) => {
-    const el = root.querySelector('[data-trymsg]');
-    if (el) { el.textContent = text || ''; el.hidden = !text; }
-  };
-  function paintTrial() {
-    if (!canTry) return;
-    const cur = people.current();
-    const rec = cur ? trialRecs.get(cur.id) : null;
-    try { trialBar?.destroy(); } catch { /* gone */ }
-    trialBar = null;
-    if (rec) {
-      trialBar = mountTrialBar(trialHost, {
-        landing: '/modules.html', name: cur.name,
-        onStartOver: async () => {
-          await startOver({ profiles, makePersonState, personId: cur.id, user, storage, localScope });
-          navigate('/modules.html');
-        },
-        onBack: async () => {
-          const owner = await backToMe({ makePersonState, personId: cur.id, storage });
-          await people.refresh({ want: owner || null });
-          paintTrial();
-        },
-      });
+    // WHICH MICROPHONE, and what to fall back to. Above the marker panel because it needs no
+    // camera and no calibration — somebody can set it in ten seconds and leave.
+    const micHost = document.createElement('div');
+    host.append(micHost);
+    let mics = null;
+    try {
+      mics = await mountDeviceTab(micHost, { makeUserState });
+    } catch (err) {
+      console.error('home: device panel', err);
+      micHost.remove();
     }
-    const tryBtn = root.querySelector('[data-trynew]');
-    const rmBtn = root.querySelector('[data-tryremove]');
-    if (tryBtn) tryBtn.hidden = !!rec;
-    if (rmBtn) rmBtn.hidden = !!rec || !trialRecs.size;
-  }
-  function trialFollow() {
-    if (!canTry) return;
-    const cur = people.current();
-    if (cur) syncTrial({ user, personId: cur.id, record: trialRecs.get(cur.id) || null, storage });
-    paintTrial();
-  }
-  async function readTrials() {
-    if (!canTry) return;
-    const next = new Map();
-    for (const p of people.list()) {
-      try { const r = await readTrialRecord(makePersonState, p.id); if (r) next.set(p.id, r); }
-      catch { if (trialRecs.has(p.id)) next.set(p.id, trialRecs.get(p.id)); }   // offline: what was known
+
+    const markerHost = document.createElement('div');
+    host.append(markerHost);
+    let marker = null;
+    try {
+      marker = await mountMarkerTab(markerHost, { makeUserState });
+    } catch (err) {
+      // A camera that will not open, or a browser with none, must not take the whole
+      // Devices tab down with it — somebody came here to bind a switch.
+      console.error('home: marker panel', err);
+      markerHost.remove();
     }
-    trialRecs = next;
-    people.repaint();
-    trialFollow();
+    return {
+      async refresh() {
+        await i.refresh();
+        await screens?.refresh?.();
+        await storage?.refresh?.();
+        await mics?.refresh?.();
+        await marker?.refresh?.();
+        return this;
+      },
+      destroy() {
+        try { marker?.destroy?.(); } catch (e) { console.error(e); }
+        try { mics?.destroy?.(); } catch (e) { console.error(e); }
+        try { screens?.destroy?.(); } catch (e) { console.error(e); }
+        try { storage?.destroy?.(); } catch (e) { console.error(e); }
+        try { i.destroy?.(); } catch (e) { console.error(e); }
+      },
+    };
   }
-  if (canTry) {
-    root.querySelector('.s-foot')?.addEventListener('click', async (e) => {
-      const t = e.target;
-      if (t.closest?.('[data-trynew]')) {
-        t.disabled = true; sideMsg('');
-        try {
-          await startTrial({ profiles, makePersonState, user, ownerId: personId, storage });
-          navigate('/modules.html');
-        } catch (err) { console.error('home: try it as someone new', err); sideMsg(err?.message || 'That did not work.'); }
-        finally { t.disabled = false; }
-        return;
-      }
-      if (t.closest?.('[data-tryremove]')) {
-        const id = [...trialRecs.keys()][0];
-        if (!id || !globalThis.confirm('Remove the test person and their dashboards? Any notes they hold move to you first.')) return;
-        t.disabled = true; sideMsg('');
-        try {
-          await removeTrial({ profiles, makePersonState, personId: id, storage, localScope });
-          await people.refresh();
-          await readTrials();
-          sideMsg('The test person is gone.');
-        } catch (err) { console.error('home: remove the test person', err); sideMsg(err?.message || 'That did not work.'); }
-        finally { t.disabled = false; }
-      }
+  if (id === 'output') {
+    const { mountOutput } = await import('./output_panel.js');
+    const o = mountOutput(host, { user, makeUserState, makeUserEvents });
+    await o.refresh();
+    return o;
+  }
+  if (id === 'rules') {
+    const { mountRules } = await import('./rules.js');
+    const r = mountRules(host, { profiles, user, makeState });
+    await r.refresh();
+    return r;
+  }
+  if (id === 'records') {
+    const { mountRecords } = await import('./records.js');
+    const rec = mountRecords(host, { profiles, user, makeEvents });
+    await rec.refresh();
+    return rec;
+  }
+  if (id === 'remote') {
+    const { mountRemote } = await import('./remote.js');
+    const r = mountRemote(host, {
+      personId, personName, user, bus, profiles,
+      // The intercom's approved list lives on the person's own row (row 2.44).
+      makePersonState,
     });
-    // Not awaited: one read per person must not hold up the page; the button and the strip appear when known.
-    readTrials().catch((err) => console.error('home: test people', err));
+    await r.refresh();
+    return r;
   }
-
-  const api = {
-    show,
-    active: () => active,
-    panel: () => panel,
-    people,
-    person: () => people.current(),
-    // "Try it as someone new", for a suite: read the test people again, and who they are.
-    trial: { read: () => readTrials(), records: () => new Map(trialRecs) },
-    destroy() {
-      try { trialBar?.destroy(); } catch { /* gone */ }
-      people.destroy();
-      avatars?.destroy();
-      if (panel && panel.destroy) panel.destroy();
-    },
-  };
-  await show(startTab || 'screens');   // (`show` falls back to Dashboards for a tab it does not know)
-  return api;
+  return mountScreens(host, { profiles, manifests, onOpen, makeSettings, personId });
 }
 
 // The SCREENS tab: create a screen, fill it with modules, open it.

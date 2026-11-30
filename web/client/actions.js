@@ -659,6 +659,8 @@ export const MODULE_VERBS = {
   // 2026-10-02: the guide walks its choices; devices and What's new walk their lists.
   nimrod:        { next: 'nimrod/next', prev: 'nimrod/prev', select: 'nimrod/select', back: 'nimrod/back' },
   devices:       { next: 'devices/next', prev: 'devices/prev', select: 'devices/select' },
+  // 2026-11-30 (the pages plan step 2): a settings page's tab as a module walks its controls (control_walk.js).
+  page_devices:  { next: 'page_devices/next', prev: 'page_devices/prev', select: 'page_devices/select' },
   whats_new:     { next: 'whats_new/next', prev: 'whats_new/prev', select: 'whats_new/select' },
   // THE SETTINGS PANEL (2026-10-03): it IS the screen's settings menu, drawn in a panel (modules/settings.js),
   // so a switch walks it with the menu's own four moves - next / prev the rows, select presses one (or steps

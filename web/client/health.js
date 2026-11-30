@@ -168,6 +168,7 @@ export const HEALTH_EXPECT = {
   settings:      { idle: true },
   nimrod:        { idle: true },
   devices:       { idle: true },
+  page_devices:  { idle: true },   // (2026-11-30) the settings page's Devices tab: a page to read and change; quiet is normal
   whats_new:     { idle: true },
   // The Modules library (2026-10-02): a grid to look through; nobody looking is not a fault.
   library:       { idle: true },
