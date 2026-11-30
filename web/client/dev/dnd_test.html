@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>do not disturb — a warning first, then on, shown everywhere — test</title>
+<link rel="stylesheet" href="../live_notices.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;--letterbox:#111;--on-dark:#fff}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:relative;height:200px}
+</style>
+</head>
+<body>
+<h1>do not disturb (note HI 2, 2026-11-30)</h1>
+<p>Mike: "Computer please give two minute warning for do not disturb". A question on the person's own screen; no answer
+in the time, it starts; "No", it starts now; "Yes", it waits. Shown on every screen so nobody forgets it is on.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { dndFor, dndNow, dndApply, warnRow, clockLeft, DND_DEFAULTS, MINUTE, DND_ACTIONS, DND_COMMAND_TOPIC, DND_KEY,
+  DND_FIELDS, DND_FRAME_KEY } from '../dnd.js';
+import { createDndHost } from '../dnd_host.js';
+import { attachSpeech } from '../input_speech.js';
+import { createBus } from '../bus.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = JSON.stringify;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// A fake person-state handle: one shared store per person, the way the server's row is.
+function fakeStore() {
+  const rows = new Map();
+  const subs = new Map();
+  const make = (pid, key) => {
+    const k = `${pid}/${key}`;
+    if (!subs.has(k)) subs.set(k, new Set());
+    let mine = null;
+    return made[made.push({
+      polling: false, startPolling() { this.polling = true; }, load: async () => {}, get: () => rows.get(k) || {},
+      set: (patch) => { rows.set(k, { ...(rows.get(k) || {}), ...patch }); for (const f of subs.get(k)) f(rows.get(k)); },
+      flush: async () => {},
+      subscribe: (f) => { mine = f; subs.get(k).add(f); return () => subs.get(k).delete(f); },
+      destroy: () => { if (mine) subs.get(k).delete(mine); },
+    }) - 1];
+  };
+  const made = [];
+  return { make, made, row: (pid) => rows.get(`${pid}/${DND_KEY}`) || {} };
+}
+(async () => {
+  try {
+    // ---- the sentence ------------------------------------------------------------------------------------------
+    check('*** Mike\'s sentence: "give two minute warning for do not disturb" is a two minute warning ***',
+      J(dndFor('give two minute warning for do not disturb')) === J({ act: 'warn', minutes: 2 }), J(dndFor('give two minute warning for do not disturb')));
+    const cases = [
+      ['Give 5 minute warning for Do Not Disturb', { act: 'warn', minutes: 5 }],
+      ['give a ten minute warning before do not disturb', { act: 'warn', minutes: 10 }],
+      ['two-minute warning for do not disturb', { act: 'warn', minutes: 2 }],
+      ['give to minute warning for do not disturb', { act: 'warn', minutes: 2 }],
+      ['do not disturb in fifteen minutes', { act: 'warn', minutes: 15 }],
+      ['do not disturb in 3 minutes', { act: 'warn', minutes: 3 }],
+      ['do not disturb', { act: 'warn' }],
+      ['start do not disturb', { act: 'warn' }],
+      ['warning for do not disturb', { act: 'warn' }],
+      ['do not disturb now', { act: 'now' }],
+      ['end do not disturb', { act: 'off' }],
+      ['turn off do not disturb', { act: 'off' }],
+      ['do not disturb off', { act: 'off' }],
+      ['resume do not disturb', { act: 'done' }],
+      ['do not disturb back on', { act: 'done' }],
+    ];
+    const bad = cases.filter(([s, want]) => J(dndFor(s)) !== J(want)).map(([s]) => `${s} -> ${J(dndFor(s))}`);
+    check('...and the other ways of saying it (a number, a digit, "to" for two, in N minutes, now, end, back on)', !bad.length, bad.join(' | '));
+    const notIt = ['please do not disturb the cat', 'give two minute warning', 'do not disturb in ninety minutes', 'pause', 'do not',
+      'give purple minute warning for do not disturb'];
+    check('*** anything else is not this command (null): no guessing ***', notIt.every((s) => dndFor(s) === null),
+      notIt.map((s) => `${s} -> ${J(dndFor(s))}`).join(' | '));
+
+    // ---- the phases, from the clock -----------------------------------------------------------------------------
+    const T = 1_000_000;
+    const w = warnRow({}, T, { minutes: 2 });
+    check('a warning row says WHEN it starts', w.phase === 'warning' && w.startsAt === T + 2 * MINUTE);
+    check('warning before its time', dndNow(w, T + 60_000).phase === 'warning');
+    check('*** nobody answers: at its time it is ON, worked out from the clock, with no screen awake to start it ***',
+      J(dndNow(w, T + 2 * MINUTE)) === J({ phase: 'on', since: T + 2 * MINUTE }), J(dndNow(w, T + 2 * MINUTE)));
+    check('the row\'s own warning time when none is said (Mike\'s 2)', warnRow({}, T).startsAt === T + DND_DEFAULTS.warnMin * MINUTE
+      && warnRow({ warnMin: 4 }, T).startsAt === T + 4 * MINUTE);
+    const no = dndApply(w, 'no', T + 1000);
+    check('*** "No, start now": on at once ***', dndNow(no, T + 1000).phase === 'on');
+    const yes = dndApply(w, 'yes', T + 1000);
+    check('*** "Yes, wait": paused for the pause time (15 minutes) ***', dndNow(yes, T + 1000).phase === 'paused'
+      && yes.pausedUntil === T + 1000 + DND_DEFAULTS.pauseMin * MINUTE);
+    const back = dndNow(yes, yes.pausedUntil + 1000);
+    check('...and when the pause runs out, the warning comes AGAIN (its own two minutes), then it starts',
+      back.phase === 'warning' && back.again === true && back.startsAt === yes.pausedUntil + 2 * MINUTE
+      && dndNow(yes, yes.pausedUntil + 2 * MINUTE).phase === 'on', J(back));
+    check('"Done, start it" after stepping out: on', dndNow(dndApply(yes, 'done', T + 5000), T + 5000).phase === 'on');
+    check('End: off, from any phase but off', dndNow(dndApply(no, 'off', T + 9000), T + 9000).phase === 'off'
+      && dndApply({}, 'off', T) === null);
+    check('a yes or a no with no question up means nothing (null)', dndApply(no, 'yes', T + 2000) === null && dndApply({}, 'no', T) === null);
+    check('a row keeps its own settings through every write', dndApply({ warnMin: 4, pauseMin: 30, phase: 'off' }, 'warn', T).warnMin === 4
+      && dndApply({ warnMin: 4, pauseMin: 30, phase: 'warning', startsAt: T + 9e9 }, 'yes', T).pauseMin === 30);
+    check('a missing or odd row is off', dndNow(null, T).phase === 'off' && dndNow({ phase: 'warning' }, T).phase === 'off');
+    check('the countdown reads as a clock, rounded up', clockLeft(105_000) === '1:45' && clockLeft(1) === '0:01'
+      && clockLeft(3_723_000) === '1:02:03' && clockLeft(-5) === '0:00');
+    check('the switch\'s actions: start, yes, no, done, end', DND_ACTIONS.map((a) => a.act).join() === 'warn,yes,no,done,off');
+    check('the frame is a setting on the screen\'s row, on by default', DND_FIELDS[0].key === DND_FRAME_KEY && DND_FIELDS[0].default === true);
+
+    // ---- on a screen -------------------------------------------------------------------------------------------------
+    const host = document.getElementById('host');
+    const store = fakeStore();
+    let now = T;
+    let tick = null;
+    const said = [];
+    const people = [{ id: 'me', name: 'Sam' }, { id: 'other', name: 'Robin' }];
+    const H = createDndHost({ host, people: async () => people, selfId: () => 'me', makePersonState: store.make,
+      say: (t) => said.push(t), now: () => now, setInterval: (f) => { tick = f; return 1; }, clearInterval: () => { tick = null; } });
+    await H.ready;
+    const note = (pid) => host.querySelector(`.dnd-live[data-dnd-person="${pid}"]`);
+    const btns = (pid) => [...(note(pid)?.querySelectorAll('[data-dnd-act]') || [])].map((b) => b.dataset.dndAct).join();
+    check('with every Do not disturb off, nothing is shown', !host.querySelector('.dnd-live') && !host.querySelector('.dnd-frame'));
+    check('*** every person\'s row is KEPT up to date (polling), so another screen\'s change shows here ***',
+      store.made.length === 2 && store.made.every((h) => h.polling), J(store.made.map((h) => h.polling)));
+    await H.command('warn', { minutes: 2 });
+    check('*** a warning on this screen\'s person: the question, with "Yes, wait" and "No, start now", and End ***',
+      /starts in 2:00\. Do you need to step out first\?/.test(note('me')?.textContent || '') && btns('me') === 'yes,no,off',
+      `${note('me')?.textContent} [${btns('me')}]`);
+    check('...said out loud once, so somebody not looking hears it', said.length === 1 && /2 minutes/.test(said[0]), J(said));
+    check('...the screen behind is untouched: no frame yet, nothing over it but the notice', !host.querySelector('.dnd-frame'));
+    check('it counts down: a second\'s tick while it counts', typeof tick === 'function');
+    now += 15_000; tick();
+    check('...the words change on the tick, the buttons are the SAME elements (a press is never lost)',
+      /1:45/.test(note('me').textContent) && note('me').querySelector('[data-dnd-act="yes"]') === note('me').querySelector('[data-dnd-act="yes"]'));
+    const yesBtn = note('me').querySelector('[data-dnd-act="yes"]');
+    now += 1000; tick();
+    check('PRECONDITION: the yes button survived a tick', note('me').querySelector('[data-dnd-act="yes"]') === yesBtn);
+    yesBtn.click();
+    await sleep(0);
+    check('*** "Yes, wait" pressed: paused, with "Done, start it" and End ***', store.row('me').phase === 'paused'
+      && /paused \(15:00\)/.test(note('me').textContent) && btns('me') === 'done,off', `${note('me')?.textContent} [${btns('me')}]`);
+    note('me').querySelector('[data-dnd-act="done"]').click();
+    await sleep(0);
+    check('*** "Done, start it": on, the frame round the screen, no countdown left ***', store.row('me').phase === 'on'
+      && /Do not disturb is on/.test(note('me').textContent) && btns('me') === 'off' && !!host.querySelector('.dnd-frame') && tick === null,
+      `${note('me')?.textContent}`);
+    // Another person's, seen here: their name, no question, End.
+    const other = store.make('other', DND_KEY);
+    other.set(warnRow({}, now, { minutes: 3 }));
+    await sleep(0);
+    check('*** another person\'s warning, on this screen: their NAME, no question, only End ***',
+      /^Robin: Do not disturb starts in 3:00$/.test(note('other')?.querySelector('.ml-word')?.textContent || '') && btns('other') === 'off',
+      `${note('other')?.textContent} [${btns('other')}]`);
+    check('...and it is not said out loud here (it is not this screen\'s person)', said.length === 1);
+    now += 3 * MINUTE; tick?.(); H.paint();
+    check('*** nobody answered on their screen: at its time it is on HERE too ***', /Robin: Do not disturb is on/.test(note('other').textContent));
+    await H.command('off');
+    check('*** End with nobody named ends every one this screen shows, and the frame goes ***', store.row('me').phase === 'off'
+      && store.row('other').phase === 'off' && !host.querySelector('.dnd-live') && !host.querySelector('.dnd-frame'));
+    // "No, start now" from the warning.
+    await H.command('warn');
+    note('me').querySelector('[data-dnd-act="no"]').click();
+    await sleep(0);
+    check('"No, start now" pressed: on at once', store.row('me').phase === 'on' && !!host.querySelector('.dnd-frame'));
+    note('me').querySelector('[data-dnd-act="off"]').click();
+    await sleep(0);
+    check('the notice\'s own End ends it', store.row('me').phase === 'off' && !note('me'));
+    // The frame setting.
+    H.destroy();
+    let frameOn = false;
+    const H2 = createDndHost({ host, people: async () => people, selfId: () => 'me', makePersonState: store.make,
+      frame: () => frameOn, now: () => now, setInterval: () => 1, clearInterval: () => {} });
+    await H2.ready;
+    await H2.command('now');
+    check('the frame turned off on this screen: the notice still shows, no frame', !!note('me') && !host.querySelector('.dnd-frame'));
+    await H2.command('off');
+    H2.destroy();
+    check('destroyed: nothing left on the screen', !host.querySelector('.dnd-live, .dnd-frame'));
+
+    // ---- by voice ---------------------------------------------------------------------------------------------------
+    const bus = createBus();
+    const got = [];
+    bus.subscribe(DND_COMMAND_TOPIC, (m) => got.push(m));
+    let feed = null;
+    const rec = { start(cb) { feed = cb; this.running = true; }, stop() { this.running = false; }, running: false };
+    const pressed = [];
+    const speech = attachSpeech({ down: (d, c) => pressed.push(c), up: () => {} }, { recognizer: rec, bus, confirm: 'off' });
+    speech.start();
+    feed('computer please give two minute warning for do not disturb');
+    check('*** said to the screen, Mike\'s sentence reaches the screen as a Do not disturb command ***',
+      got.length === 1 && got[0].act === 'warn' && got[0].minutes === 2 && !pressed.length, J(got));
+    feed('give two minute warning for do not disturb');
+    check('...but not without the wake phrase: talk in the room is not a command', got.length === 1, J(got));
+    feed('computer please end do not disturb');
+    check('"computer please end do not disturb" ends it', got.length === 2 && got[1].act === 'off', J(got));
+    speech.stop();
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>

@@ -38,9 +38,22 @@
    ends it. The button is the only thing in the column that takes a press. */
 .live-notices .ic-live { padding-right: .4em; gap: .6em; }
 .live-notices .ic-live[data-phase="open"] .ml-dot { background: currentColor; }
-.live-notices .ic-end {
+.live-notices .ic-end,
+.live-notices .dnd-btn {
   pointer-events: auto; cursor: pointer;
   min-height: 44px; min-width: 44px; padding: 0 .9em; border-radius: 999px;
   border: 2px solid currentColor; background: transparent; color: inherit;
   font: inherit; font-size: .85em;
+}
+
+/* Do not disturb (dnd_host.js): a ring while it counts down or is paused, filled while it is on - and its buttons.
+   It may wrap: the question is a sentence. */
+.live-notices .dnd-live { padding-right: .4em; gap: .6em; flex-wrap: wrap; border-radius: 1.2em; }
+.live-notices .dnd-live[data-phase="on"] .ml-dot { background: currentColor; }
+.live-notices .dnd-btn:focus-visible { outline: 3px solid var(--on-dark); outline-offset: 2px; }
+/* The frame round the whole screen while it is on: the theme's caption pair, so it chooses no colour of its own, and
+   still, so the flash and motion settings have nothing to stop. Never in the way of a press. */
+.dnd-frame {
+  position: fixed; inset: 0; pointer-events: none; z-index: var(--z-floating, 900);
+  box-shadow: inset 0 0 0 8px var(--letterbox), inset 0 0 0 11px var(--on-dark);
 }

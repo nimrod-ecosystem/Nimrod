@@ -68,6 +68,7 @@
 import { verbTopic } from './actions.js';
 import { createSoundChannel } from './output_channels.js';
 import { heardOverScreen } from './screen_speech.js';
+import { dndFor, DND_COMMAND_TOPIC } from './dnd.js';
 
 export const SPEECH_DEVICE = 'speech';
 
@@ -2399,6 +2400,16 @@ export function attachSpeech(input, {
       if (a) {
         closeWindow('command');   // one wake, one command
         asked(a, text, w.woke, detail);
+        return;
+      }
+      // DO NOT DISTURB (note HI 2, 2026-11-30; dnd.js `dndFor`): Mike's "give two minute warning for do not disturb" is
+      // eight words, past the table's four, so it is read as a sentence -- and only when said to the screen.
+      const dn = toScreen ? dndFor(rawRest(text, w)) : null;
+      if (dn) {
+        closeWindow('command');   // one wake, one command
+        report({ text, verb: null, woke: w.woke, dnd: { ...dn } });
+        confirmed('dnd');
+        publish(DND_COMMAND_TOPIC, { ...dn, text, ...(detail && detail.speaker ? { speaker: detail.speaker } : {}) });
         return;
       }
       // "play <game> as <person>" (row 2.80): once no command and no ask prefix matched. Exact and fully known, it is a

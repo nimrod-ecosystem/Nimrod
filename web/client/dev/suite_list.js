@@ -370,6 +370,8 @@ export const SUITES = [
   'screen_lock',
   // 2026-11-30 (the pages plan step 1): one walk through a panel's controls, for every page that becomes a module.
   'control_walk',
+  // 2026-11-30 (note HI 2): Do not disturb with a warning first, its sentence, and the screen's notice and frame.
+  'dnd',
   // This list's own check, as a suite - so `run_suite.py` and CI catch drift too.
   'suite_list',
 ];

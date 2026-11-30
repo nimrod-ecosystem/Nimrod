@@ -1,0 +1,169 @@
+// dnd_host.js -- DO NOT DISTURB ON A SCREEN (note HI 2, 2026-11-30). dnd.js holds the rules; this draws them.
+//
+// What a screen shows, for every person on the account whose Do not disturb is not off (Mike: "DND must be obvious ...
+// so nobody forgets it is on"):
+//   * A NOTICE in the screen's notice column (live_notices.js), with the person's name and what it is doing: "starts in
+//     1:45", "paused 14:32", "on". On THEIR OWN screens the warning carries the question, "Do you need to step out
+//     first?", with "Yes, wait" and "No, start now"; a pause carries "Done, start it". Every screen carries "End"
+//     (Mike: "It ends by voice, from the Dial, or from any screen").
+//   * A FRAME round the whole screen while it is on (`frame`, a setting, on by default): a notice in a corner is easy to
+//     stop seeing, a frame is not. Still, no colour of its own (the theme's caption pair) and no movement (the flash and
+//     motion settings).
+// THE QUESTION IS NOT A GATE. Nothing waits on it: nobody answering is "it starts", which dnd.js works out from the
+// clock. The screen behind keeps doing what it was doing the whole time.
+// The warning is SAID once on the person's own screen when it begins (`say`, the screen's output bus), so somebody not
+// looking hears it.
+
+import { DND_KEY, dndNow, dndApply, clockLeft } from './dnd.js';
+import { noticeStack } from './live_notices.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/**
+ * host            the screen's root element (the notice column goes in it, and the frame)
+ * people()        async: [{ id, name }] -- everybody on this account whose DND is shown here
+ * selfId()        the screen's person id ('' when none): whose question this screen asks
+ * makePersonState (pid, key) -> a state handle ({ load, get, set, flush, subscribe, destroy }) or null
+ * say(text)       optional: speak on this screen
+ * frame()         optional: false to draw no frame (the screen's setting)
+ * now, setInterval, clearInterval: seams for the suites.
+ */
+export function createDndHost({ host, people, selfId = () => '', makePersonState, say = null, frame = () => true,
+  now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t),
+  label = () => '' } = {}) {
+  if (!host) throw new Error('createDndHost: a host element is required');
+  const doc = host.ownerDocument;
+  const rows = new Map();          // pid -> { name, st, off, el }
+  const spoken = new Set();        // `${pid}:${setAt}` warnings already said
+  let frameEl = null;
+  let ticker = null;
+  let torn = false;
+
+  function rowOf(pid) { try { return rows.get(pid)?.st?.get?.() || {}; } catch { return {}; } }
+
+  async function write(pid, act, opts = {}) {
+    const r = rows.get(pid);
+    if (!r || !r.st) return false;
+    const next = dndApply(rowOf(pid), act, now(), { by: label() || '', ...opts });
+    if (!next) return false;
+    try { r.st.set(next); await r.st.flush?.(); } catch (err) { console.error('dnd: saving', err); return false; }
+    paint();
+    return true;
+  }
+
+  function noticeFor(pid, r) {
+    const ph = dndNow(rowOf(pid), now());
+    const mine = !!pid && pid === selfId();
+    if (ph.phase === 'off') { r.el?.remove(); r.el = null; return null; }
+    if (!r.el) {
+      r.el = doc.createElement('div');
+      r.el.className = 'live-note dnd-live';
+      r.el.dataset.dndPerson = pid;
+      r.el.addEventListener('click', (e) => {
+        const b = e.target instanceof Element ? e.target.closest('[data-dnd-act]') : null;
+        if (b) write(pid, b.dataset.dndAct);
+      });
+      noticeStack(host).append(r.el);
+    }
+    const who = mine ? '' : `${r.name || 'Somebody'}: `;
+    let words = '', btns = [];
+    if (ph.phase === 'warning') {
+      words = `${who}Do not disturb starts in ${clockLeft(ph.startsAt - now())}`;
+      if (mine) { words += '. Do you need to step out first?'; btns = [['yes', 'Yes, wait'], ['no', 'No, start now']]; }
+    } else if (ph.phase === 'paused') {
+      words = `${who}Do not disturb paused (${clockLeft(ph.until - now())})`;
+      if (mine) btns = [['done', 'Done, start it']];
+    } else {
+      words = `${who}Do not disturb is on`;
+    }
+    btns.push(['off', 'End']);
+    r.el.dataset.phase = ph.phase;
+    // The buttons are drawn again only when WHICH buttons changes, never on the second's tick: a button replaced between
+    // a finger going down and coming up is a press that never happens.
+    const sig = btns.map((b) => b[0]).join();
+    if (r.el.dataset.sig !== sig) {
+      r.el.dataset.sig = sig;
+      r.el.innerHTML = '<span class="ml-dot" aria-hidden="true"></span><span class="ml-word"></span>'
+        + btns.map(([act, text]) => `<button type="button" class="dnd-btn" data-dnd-act="${act}">${esc(text)}</button>`).join('');
+    }
+    const w = r.el.querySelector('.ml-word');
+    if (w && w.textContent !== words) w.textContent = words;
+    // Said once, on the person's own screen, when a warning begins.
+    const row = rowOf(pid);
+    const key = `${pid}:${row.setAt}`;
+    if (mine && ph.phase === 'warning' && !spoken.has(key) && typeof say === 'function') {
+      spoken.add(key);
+      try { say(`Do not disturb starts in ${Math.max(1, Math.round((ph.startsAt - now()) / 60000))} minute${Math.round((ph.startsAt - now()) / 60000) === 1 ? '' : 's'}. Do you need to step out first?`); }
+      catch (err) { console.error('dnd: saying the warning', err); }
+    }
+    return ph.phase;
+  }
+
+  function paint() {
+    if (torn) return;
+    const phases = [];
+    for (const [pid, r] of rows) { const p = noticeFor(pid, r); if (p) phases.push(p); }
+    const on = phases.includes('on');
+    let want = false;
+    try { want = on && frame() !== false; } catch { want = on; }
+    if (want && !frameEl) {
+      frameEl = doc.createElement('div');
+      frameEl.className = 'dnd-frame';
+      frameEl.setAttribute('aria-hidden', 'true');
+      host.append(frameEl);
+    } else if (!want && frameEl) { frameEl.remove(); frameEl = null; }
+    // A second's tick only while something counts down.
+    const counting = phases.some((p) => p === 'warning' || p === 'paused');
+    if (counting && ticker == null) ticker = setI(() => paint(), 1000);
+    else if (!counting && ticker != null) { clearI(ticker); ticker = null; }
+  }
+
+  async function watch() {
+    let list = [];
+    try { list = (await people()) || []; } catch (err) { console.error('dnd: the people', err); list = []; }
+    if (torn) return;
+    for (const p of list) {
+      if (!p || !p.id || rows.has(p.id)) { if (p && rows.has(p.id)) rows.get(p.id).name = p.name || rows.get(p.id).name; continue; }
+      let st = null;
+      try { st = makePersonState?.(p.id, DND_KEY) || null; } catch { st = null; }
+      if (!st) continue;
+      const r = { name: p.name || '', st, off: null, el: null };
+      rows.set(p.id, r);
+      try { r.off = st.subscribe?.(() => paint()) || null; } catch { r.off = null; }
+      try { await st.load?.(); } catch { /* offline: shown when it loads */ }
+      if (torn) return;
+      // Kept up to date: another screen's "End", or the person's own answer on their screen, shows here within a push
+      // (or a poll, with none). Without this the row is read once and never again (found 2026-11-30, live).
+      try { st.startPolling?.(); } catch (err) { console.error('dnd: keeping up', err); }
+    }
+    paint();
+  }
+  const ready = watch();
+
+  return {
+    ready,
+    /** A command for a person (the screen's own when none is named): act 'warn' | 'now' | 'yes' | 'no' | 'done' | 'off'. */
+    async command(act, { personId = '', minutes, by } = {}) {
+      await ready;
+      const pid = personId || selfId();
+      // 'off' with nobody named ends EVERY Do not disturb this screen shows (the band's End is per person).
+      if (act === 'off' && !personId) {
+        let any = false;
+        for (const id of rows.keys()) if (await write(id, 'off', { by })) any = true;
+        return any;
+      }
+      return write(pid, act, { minutes, by });
+    },
+    /** The phase of each person shown, for the suites and the Dial: [{ id, name, phase }]. */
+    status: () => [...rows].map(([id, r]) => ({ id, name: r.name, ...dndNow(rowOf(id), now()) })),
+    refresh: () => watch(),
+    paint,
+    destroy() {
+      torn = true;
+      if (ticker != null) { clearI(ticker); ticker = null; }
+      for (const r of rows.values()) { try { r.off?.(); } catch { /* gone */ } try { r.st?.destroy?.(); } catch { /* gone */ } r.el?.remove(); }
+      rows.clear();
+      frameEl?.remove(); frameEl = null;
+    },
+  };
+}

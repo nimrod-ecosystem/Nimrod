@@ -182,6 +182,9 @@ import {
 // The silent check-in (2026-10-14): a one-way look and/or listen; the room hears nothing; the screen says who it is.
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
+// Do not disturb with a warning first (note HI 2, 2026-11-30).
+import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_FIELDS } from './dnd.js';
+import { createDndHost } from './dnd_host.js';
 // Status icons (2026-10-14): one small strip saying what sees, hears, sends or controls, the whole time it does.
 import { createStatusIcons, mountStatusStrip, STATUS_ICON_FIELDS, STATUS_ICONS_NOTE, MUSIC_NOW_TOPIC } from './status_icons.js';
 import { aiActivity, onAIActivity } from './ai_activity.js';
@@ -1173,6 +1176,7 @@ export async function mountKiosk(root, {
   let intercomNote = null;       // "Intercom opening / open: <name>", with End
   let checkInRx = null;          // the room's half of the silent check-in (checkin.js), once the drive socket exists
   let connCheck = null;          // the screen's half of "Check it works" (call_check.js, row 2.167), the same way
+  let dndHost = null;            // Do not disturb on this screen (dnd_host.js, note HI 2), once the screen's person is known
   let checkInNote = null;        // "<name> is checking in (sound and picture)", with End - NO SETTING HIDES IT
   let seeAskNote = null;         // "<name> would like to see this screen" - Allow / Not now, gone by itself (see_ask.js)
   let statusIcons = null;        // status icons (2026-10-14, status_icons.js): what sees, hears, sends or controls
@@ -5094,6 +5098,8 @@ export async function mountKiosk(root, {
     { ...PANEL_RING_FIELD, options: PANEL_RING_FIELD.options.map((o) => ({ ...o })) },
     // (row 2.191, Mike 2026-11-02) The corner buttons retire to the bar; a screen may still have them.
     { ...PANEL_CORNERS_FIELD, default: !!panelCornersDefault },
+    // Do not disturb's frame (note HI 2, dnd.js): on by default, so DND is obvious; the screen's to turn off.
+    ...(!embedded ? DND_FIELDS.map((f) => ({ ...f })) : []),
     // "Show a small clock" (2026-10-03; arrangement.js SMALL_CLOCK_FIELD argues it): off or a corner. Only where
     // it can act (`canOverlayHere`: Home, or a screen whose arrangement this menu may change).
     ...(hostHandles('smallclock') || canAddHere() ? [{ ...SMALL_CLOCK_FIELD, options: SMALL_CLOCK_FIELD.options.map((o) => ({ ...o })) }] : []),
@@ -8718,6 +8724,23 @@ export async function mountKiosk(root, {
           // shown nowhere, for nobody but somebody the server says may drive this screen. Closes by itself.
           try { connCheck = createCheckAnswerer({ link: drive, config: (settings.get() || {}).call || {} }); }
           catch (err) { console.error('kiosk: connection check', err); }
+          // DO NOT DISTURB (note HI 2, 2026-11-30; dnd.js argues the rules, dnd_host.js the drawing). Every person on this
+          // account whose Do not disturb is not off is shown here by name, in the notice column, with a frame round the
+          // screen while it is on (Mike: "so nobody forgets it is on"). This screen's own person gets the question. Their
+          // rows are their own person state, so every screen of the account sees the same one. Needs no socket.
+          try {
+            const viewer = p.person_id || '';
+            dndHost = createDndHost({
+              host: kioskEl,
+              people: async () => ((await profiles.people(viewer || undefined)) || []).map((x) => ({ id: x.id, name: x.name })),
+              selfId: () => viewer,
+              makePersonState: (pid, key) => createState({ url: profiles.personStateURL(pid, key), user,
+                cacheKey: `person:${user}:${pid}:${key}`, push }),
+              say: (text) => output?.say?.(text, { source: 'dnd' }),
+              frame: () => (settings.get() || {})[DND_FRAME_KEY] !== false,
+              label: () => { try { return screenNames.get(bootProfileId) || ''; } catch { return ''; } },
+            });
+          } catch (err) { console.error('kiosk: do not disturb', err); }
           // WHO MAY SEE (Mike, 2026-10-12): the server's "may <name> see this screen?" - a corner card, never a dialog,
           // gone by itself; nobody answering means nothing is shared (see_ask.js).
           try { seeAskNote = mountSeeAsk(kioskEl, { link: drive, zIndex: LAYERS.menus + 40 }); }
@@ -8874,7 +8897,9 @@ export async function mountKiosk(root, {
   // switch answers to "Did you mean that?". An input bus refuses an unregistered action, so without
   // these a route phrase or a Yes switch would be logged as unknown and do nothing.
   // (And "Intercom: end it": a switch or a phrase bound to it ends an open intercom, one press.)
-  try { runtime.actions.registerAll([...SPEECH_ACTIONS, ...NEAR_MISS_ACTIONS, ...SUBTITLE_ACTIONS, ...INTERCOM_ACTIONS, ...CHECKIN_ACTIONS]); }
+  // (2026-11-30: and Do not disturb's, dnd.js DND_ACTIONS.)
+  try { runtime.actions.registerAll([...SPEECH_ACTIONS, ...NEAR_MISS_ACTIONS, ...SUBTITLE_ACTIONS, ...INTERCOM_ACTIONS, ...CHECKIN_ACTIONS,
+    ...DND_ACTIONS.map(({ id, label, topic, group }) => ({ id, label, topic, group }))]); }
   catch (err) { console.error('kiosk: speech actions', err); }
   // subtitle learning: "Subtitles: fix a line", for a switch or a key (subtitle_learning.js answers its topic).
   try { runtime.actions.registerAll(SUBTITLE_LEARNING_ACTIONS); } catch (err) { console.error('kiosk: subtitle learning actions', err); }
@@ -9738,6 +9763,13 @@ export async function mountKiosk(root, {
     kioskEl.addEventListener('pointerdown', onTap, true);
     offsShell.push(() => kioskEl.removeEventListener('pointerdown', onTap, true));
   } catch (err) { console.error('kiosk: open listening', err); }
+  // DO NOT DISTURB (note HI 2): the sentence speech heard ("give two minute warning for do not disturb"), and the actions a
+  // switch, a key or the Dial can be bound to. Nothing happens on a screen with no person yet (`dndHost` is null).
+  try {
+    const dndAct = (act, extra = {}) => { dndHost?.command(act, extra)?.catch?.((err) => console.error('kiosk: do not disturb', err)); };
+    offsShell.push(bus.subscribe(DND_COMMAND_TOPIC, (m) => { if (m && m.act) dndAct(m.act, { minutes: m.minutes }); }));
+    for (const a of DND_ACTIONS) offsShell.push(bus.subscribe(a.topic, () => dndAct(a.act)));
+  } catch (err) { console.error('kiosk: do not disturb', err); }
   if (useDashboard) {
     controlsEl.classList.add('k-plain');
     const on = (topic, fn) => offsShell.push(bus.subscribe(topic, fn));
@@ -10847,6 +10879,7 @@ export async function mountKiosk(root, {
       // A quiet check-in: the room's microphone and camera let go and the checker told (before the socket closes).
       try { checkInRx?.destroy(); } catch { /* already gone */ } checkInRx = null;
     try { connCheck?.destroy(); } catch { /* already gone */ } connCheck = null;
+      try { dndHost?.destroy(); } catch { /* already gone */ } dndHost = null;
       try { checkInNote?.destroy(); } catch { /* already gone */ } checkInNote = null;
       try { statusStrip?.destroy(); } catch { /* already gone */ } statusStrip = null;
       try { statusIcons?.destroy(); } catch { /* already gone */ } statusIcons = null;

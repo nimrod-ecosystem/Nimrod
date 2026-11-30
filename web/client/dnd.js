@@ -1,0 +1,169 @@
+// dnd.js -- DO NOT DISTURB, WITH A WARNING FIRST (note HI 2, row 2.381, 2026-11-30). PURE: no DOM, no timers, no network.
+//
+// Mike: "Computer please give two minute warning for do not disturb". Then, on the screen of the person it is for, a
+// question: do they need to step out before it starts? No answer in the warning's time: it starts. "No": it starts now.
+// "Yes": it waits, so they can do what they need, and a "Done" button (or the pause running out) brings it back.
+//
+// *** THE ROW IS THE PERSON'S, AND IT SAYS WHEN, NOT WHAT TO DO NEXT. *** One row per person (`DND_KEY` in their own
+// person state), so every screen on the account can read it and show it. It stores the moments things happen
+// (`startsAt`, `pausedUntil`), and `dndNow(row, now)` works out the phase from the clock. Argued against a phase that a
+// timer advances: a timer runs on one screen, and if that screen is off, asleep or reloading at the minute, the change
+// never happens -- "nobody answers, so it starts" would quietly become "nobody answers, so nothing". Worked out from the
+// clock, it starts on time on every screen that looks, with nobody awake to start it. AGAINST: the screens' clocks
+// must agree to the second for the countdowns to match; a minute's drift would show one screen still counting. The
+// Pis keep network time, and a second or two either way is only the countdown, never whether it happened.
+//
+// WHOSE: the person of the screen that heard it (kiosk.js passes the screen's person). Shown on every screen of the
+// account (dnd_host.js), with their name, so nobody forgets it is on.
+//
+// THE NUMBERS, EACH A SETTING ON THE PERSON'S ROW OR SAID OUT LOUD (Rule 1):
+//   warnMin 2     Mike's two minutes. "Give five minute warning..." says another for that time.
+//   pauseMin 15   how long "Yes, I need to step out" may last before the warning comes again. Mike has not ruled (HI 2.2);
+//                 chat's suggestion, argued: FOR a limit, a forgotten pause would leave DND off all evening with the
+//                 band saying "paused"; AGAINST, somebody out longer is asked again, a press. 15 minutes: long enough for
+//                 a trip to the kitchen or the door, short enough to catch a forgotten one within the hour.
+//   WARN_MAX 60   the longest warning a sentence can ask for: past an hour it is a reminder, not a warning.
+
+export const DND_KEY = 'dnd';
+export const DND_COMMAND_TOPIC = 'dnd/command';      // speech heard a DND sentence: { act, minutes?, text, speaker? }
+export const DND_DEFAULTS = Object.freeze({ warnMin: 2, pauseMin: 15 });
+export const WARN_MAX = 60;
+export const MINUTE = 60 * 1000;
+
+// The actions a switch, a key or the Dial can be bound to (kiosk.js registers them and answers their topics). Each is one
+// act on this screen's own person, except End, which ends every Do not disturb this screen shows.
+export const DND_ACTIONS = Object.freeze([
+  { id: 'dnd/warn', act: 'warn', topic: 'dnd/warn', group: 'System', label: 'Do not disturb: start, with its warning first' },
+  { id: 'dnd/yes', act: 'yes', topic: 'dnd/yes', group: 'System', label: 'Do not disturb: yes, I need to step out first' },
+  { id: 'dnd/no', act: 'no', topic: 'dnd/no', group: 'System', label: 'Do not disturb: no, start it now' },
+  { id: 'dnd/done', act: 'done', topic: 'dnd/done', group: 'System', label: 'Do not disturb: done stepping out, start it' },
+  { id: 'dnd/end', act: 'off', topic: 'dnd/end', group: 'System', label: 'Do not disturb: end it' },
+]);
+
+// The screen's one row: the frame round the screen while it is on (dnd_host.js). On by default, Mike: "obvious".
+export const DND_FRAME_KEY = 'dndFrame';
+export const DND_FIELDS = Object.freeze([
+  { key: DND_FRAME_KEY, label: 'Do not disturb: a frame round the screen while it is on', kind: 'toggle', default: true,
+    level: 'advanced', onLabel: 'Shown', offLabel: 'Not shown',
+    note: 'The notice in the corner always shows, with the person’s name and End.' },
+]);
+
+// The phases. `off` is also what a missing or unreadable row is.
+export const PHASES = Object.freeze(['off', 'warning', 'paused', 'on']);
+
+const num = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
+export const warnMinOf = (row) => num(row?.warnMin, 1, WARN_MAX, DND_DEFAULTS.warnMin);
+export const pauseMinOf = (row) => num(row?.pauseMin, 1, 24 * 60, DND_DEFAULTS.pauseMin);
+
+/**
+ * The phase of a row at `now`: { phase, startsAt?, until?, since? }.
+ *   warning  counting down to `startsAt`
+ *   paused   stepped out until `until`; then the warning comes again (its own minutes), then it starts
+ *   on       since `since`
+ */
+export function dndNow(row, now) {
+  const r = row && typeof row === 'object' ? row : {};
+  const t = Number(now);
+  if (r.phase === 'on') return { phase: 'on', since: Number(r.since) || Number(r.startsAt) || t };
+  if (r.phase === 'warning' && Number.isFinite(Number(r.startsAt))) {
+    const at = Number(r.startsAt);
+    return t < at ? { phase: 'warning', startsAt: at } : { phase: 'on', since: at };
+  }
+  if (r.phase === 'paused' && Number.isFinite(Number(r.pausedUntil))) {
+    const until = Number(r.pausedUntil);
+    if (t < until) return { phase: 'paused', until };
+    const at = until + warnMinOf(r) * MINUTE;
+    return t < at ? { phase: 'warning', startsAt: at, again: true } : { phase: 'on', since: at };
+  }
+  return { phase: 'off' };
+}
+
+// The writes. Each returns the WHOLE row to save (every field, so an old field never lingers), keeping the settings.
+const keep = (row) => {
+  const out = {};
+  if (row && row.warnMin != null) out.warnMin = row.warnMin;
+  if (row && row.pauseMin != null) out.pauseMin = row.pauseMin;
+  return out;
+};
+const stamp = (by, now) => ({ by: typeof by === 'string' ? by.slice(0, 80) : '', setAt: Number(now) });
+/** "Give N minute warning": counting down from now. `minutes` absent: the row's own warning time. */
+export const warnRow = (row, now, { minutes, by } = {}) => ({
+  ...keep(row), phase: 'warning', startsAt: Number(now) + num(minutes, 1, WARN_MAX, warnMinOf(row)) * MINUTE, ...stamp(by, now),
+});
+/** "No, start now", or "do not disturb now". */
+export const onRow = (row, now, { by } = {}) => ({ ...keep(row), phase: 'on', since: Number(now), ...stamp(by, now) });
+/** "Yes, I need to step out": paused for the row's pause time. */
+export const pauseRow = (row, now, { by } = {}) => ({
+  ...keep(row), phase: 'paused', pausedUntil: Number(now) + pauseMinOf(row) * MINUTE, ...stamp(by, now),
+});
+/** End it, from any screen, by voice or a press. */
+export const offRow = (row, now, { by } = {}) => ({ ...keep(row), phase: 'off', ...stamp(by, now) });
+
+/**
+ * What a press or a sentence does, given the phase now. `act`: 'warn' | 'now' | 'yes' | 'no' | 'done' | 'off'.
+ * Returns the row to save, or null when the act means nothing in this phase (a "yes" with no question up).
+ */
+export function dndApply(row, act, now, opts = {}) {
+  const p = dndNow(row, now).phase;
+  switch (act) {
+    case 'warn': return warnRow(row, now, opts);
+    case 'now': return onRow(row, now, opts);
+    case 'no': return p === 'warning' ? onRow(row, now, opts) : null;
+    case 'yes': return p === 'warning' ? pauseRow(row, now, opts) : null;
+    case 'done': return p === 'paused' || p === 'warning' ? onRow(row, now, opts) : null;
+    case 'off': return p === 'off' ? null : offRow(row, now, opts);
+    default: return null;
+  }
+}
+
+/** "1:45", "12:03", "1:00:00": minutes and seconds left, rounded up so "0:00" is never shown while it still counts. */
+export function clockLeft(ms) {
+  const s = Math.max(0, Math.ceil(Number(ms) / 1000));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
+  const pad = (n) => String(n).padStart(2, '0');
+  return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+}
+
+// ---- THE SENTENCE ----------------------------------------------------------------------------------------------------
+// Mike's sentence is eight words, past the phrase table's four (input_speech.js ROUTES: a small model hears short phrases
+// best), so it is read the way "play <game> as <name>" is: a small pattern over the words after the wake phrase, only
+// when said to the screen. The forms:
+//   warn  "[give|start] [a|me|us] [N] minute(s) warning [for|before|of|to] [the] do not disturb"
+//         "do not disturb in N minute(s)"     "do not disturb" alone (the warning, the row's minutes)
+//   now   "do not disturb now"   "start do not disturb now"
+//   off   "end | stop | cancel | turn off do not disturb"   "do not disturb off"
+//   done  "do not disturb back on"   "resume do not disturb"   (after stepping out)
+// N: a digit or a number word up to sixty; "to" and "too" are two, as recognisers write them ("give to minute warning").
+// Anything else is not this command: null.
+const WORDS = { one: 1, a: 1, an: 1, two: 2, to: 2, too: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8,
+  nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, forty: 40, 'forty five': 45, fifty: 50,
+  sixty: 60, 'twenty five': 25, 'thirty five': 35, half: 30 };
+const clean = (s) => String(s || '').toLowerCase().replace(/[-–—]/g, ' ').replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+const DND = 'do not disturb';
+
+function minutesFrom(words) {
+  const w = words.trim();
+  if (!w) return undefined;
+  if (/^\d{1,2}$/.test(w)) { const n = Number(w); return n >= 1 && n <= WARN_MAX ? n : null; }
+  return Object.prototype.hasOwnProperty.call(WORDS, w) ? WORDS[w] : null;
+}
+
+export function dndFor(raw) {
+  const t = clean(raw).replace(/^please /, '').replace(/ please$/, '');
+  if (!t.includes(DND)) return null;
+  if (/^(end|stop|cancel|turn off|switch off|no more) (the )?do not disturb$/.test(t) || /^do not disturb off$/.test(t)) return { act: 'off' };
+  if (/^(resume (the )?do not disturb|do not disturb back on|back to do not disturb)$/.test(t)) return { act: 'done' };
+  if (/^(start |turn on |begin )?(the )?do not disturb (now|right now|straight away)$/.test(t)) return { act: 'now' };
+  if (/^(start |turn on |begin )?(the )?do not disturb( on)?$/.test(t)) return { act: 'warn' };
+  let m = t.match(/^(?:start |begin )?(?:the )?do not disturb in (.+?) minutes?$/);
+  if (m) { const n = minutesFrom(m[1]); return n ? { act: 'warn', minutes: n } : null; }
+  m = t.match(/^(?:give |start |set )?(?:me |us )?(?:a |an )?(.*?)\s*(?:minute|minutes|min) warning (?:for |before |of |to |on )?(?:the )?do not disturb$/);
+  if (m) {
+    const n = minutesFrom(m[1]);
+    if (n === null) return null;
+    return n === undefined ? { act: 'warn' } : { act: 'warn', minutes: n };
+  }
+  m = t.match(/^(?:give |start )?(?:a |an )?warning (?:for |before )?(?:the )?do not disturb$/);
+  if (m) return { act: 'warn' };
+  return null;
+}
