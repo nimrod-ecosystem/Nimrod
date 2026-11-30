@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>control walk — one walk through a panel's controls — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .gone{display:none}
+  .ghost{visibility:hidden}
+</style>
+</head>
+<body>
+<h1>control walk (2026-11-30, the pages plan step 1)</h1>
+<p>Mike: "The pages are supposed to be modules." A page answers a turn and a press the way a module does, with one
+walk (control_walk.js) instead of one written per page.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createControlWalk, walkStops, walkVerbs, bindWalk, WALK_LIT } from '../control_walk.js';
+import { createBus } from '../bus.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const host = document.getElementById('host');
+const ids = (list) => list.map((e) => e.id || e.dataset.k).join(',');
+(async () => {
+  try {
+    host.innerHTML = `
+      <button id="a">A</button>
+      <a id="b" href="#b">B</a>
+      <a id="noaddr">not a link (no address)</a>
+      <button id="dis" disabled>disabled</button>
+      <button id="hid" hidden>hidden</button>
+      <div class="gone"><button id="nodraw">not drawn</button></div>
+      <button id="ghost" class="ghost">invisible</button>
+      <div inert><button id="inert">inert</button></div>
+      <div aria-hidden="true"><button id="ah">aria-hidden</button></div>
+      <div data-walk-skip><button id="skip">skipped</button></div>
+      <label><input id="tick" type="checkbox"> tick</label>
+      <input id="txt" type="text">
+      <input type="hidden" id="hiddenin">
+      <select id="pick"><option>1</option><option>2</option></select>
+      <details id="fold"><summary id="sum">More</summary><button id="infold">inside a closed fold</button></details>
+      <div role="button" id="card" tabindex="0">card <button id="inner">inner</button></div>
+      <span data-walk-stop id="marked">marked</span>`;
+    const W = createControlWalk(host);
+    check('*** the stops: every control a pointer could press, in reading order; nothing disabled, hidden, not drawn or skipped ***',
+      ids(W.stops()) === 'a,b,tick,txt,pick,sum,card,marked', ids(W.stops()));
+    host.querySelector('#fold').open = true;
+    check('an open fold\'s contents are stops', ids(W.stops()) === 'a,b,tick,txt,pick,sum,infold,card,marked', ids(W.stops()));
+    host.querySelector('#fold').open = false;
+    check('walkStops is the same list, for a page that only wants to count', ids(walkStops(host)) === ids(W.stops()));
+
+    check('*** nothing is lit until a turn or a press ***', !W.current() && !host.querySelector(`.${WALK_LIT}`));
+    let clicks = 0;
+    host.querySelector('#a').addEventListener('click', () => { clicks += 1; });
+    W.select();
+    check('*** the FIRST press lights the first stop and presses nothing ***', W.current()?.id === 'a' && clicks === 0
+      && host.querySelector('#a').classList.contains(WALK_LIT));
+    W.select();
+    check('...the next press presses it (a click)', clicks === 1);
+    W.next();
+    check('a turn forward lights the next stop, and only it', W.current()?.id === 'b' && host.querySelectorAll(`.${WALK_LIT}`).length === 1);
+    W.prev(); W.prev();
+    check('*** back past the first is the last (it wraps, as every walk in the site does) ***', W.current()?.id === 'marked', W.current()?.id);
+    W.next();
+    check('...and forward past the last is the first', W.current()?.id === 'a');
+
+    // A tick box is clicked; a text box and a drop-down get the keyboard.
+    W.light(host.querySelector('#tick')); W.select();
+    check('*** a press on a tick box ticks it ***', host.querySelector('#tick').checked === true);
+    W.light(host.querySelector('#txt')); W.select();
+    check('*** a press on a text box puts the keyboard there (and types nothing) ***', document.activeElement?.id === 'txt'
+      && host.querySelector('#txt').value === '');
+    W.light(host.querySelector('#pick')); W.select();
+    check('...and on a drop-down', document.activeElement?.id === 'pick');
+    W.next();
+    check('the next turn moves on: nobody is held in a field', W.current()?.id === 'sum');
+    W.select();
+    check('a press on a fold\'s summary opens it, and its contents become stops', host.querySelector('#fold').open
+      && W.stops().some((e) => e.id === 'infold'));
+    W.next();
+    check('...the next turn goes into it', W.current()?.id === 'infold', W.current()?.id);
+
+    // A pointer press moves the light.
+    host.querySelector('#b').click();
+    check('*** a pointer press on a stop moves the light there (a mouse and a switch, together) ***', W.current()?.id === 'b');
+    host.querySelector('#inner').click();
+    check('a press on something inside a stop lights the stop', W.current()?.id === 'card');
+
+    // A redraw.
+    W.light(host.querySelector('#b'));
+    const b = host.querySelector('#b');
+    b.replaceWith(Object.assign(document.createElement('a'), { id: 'b2', href: '#b2', textContent: 'B2' }));
+    check('PRECONDITION: the lit stop is gone in a redraw', !W.current());
+    W.next();
+    check('*** a turn after a redraw carries on from the same place (the new stop there), not the start ***',
+      W.current()?.id === 'b2', W.current()?.id);
+    W.light(host.querySelector('#b2'));
+    host.querySelector('#b2').remove();
+    W.select();
+    check('a press after its stop was redrawn away lights its place, and presses nothing', W.current()?.id === 'tick', W.current()?.id);
+
+    // The verbs.
+    const bus = createBus();
+    const V = walkVerbs('things');
+    check('the verbs are the module\'s own topics', V.next === 'things/next' && V.prev === 'things/prev' && V.select === 'things/select');
+    W.clear();
+    const off = bindWalk(bus, 'things', W);
+    bus.publish(V.next);
+    check('*** bound: the module\'s next walks it ***', W.current()?.id === 'a');
+    bus.publish(V.select);
+    check('...and its select presses', clicks === 2);
+    off();
+    bus.publish(V.next);
+    check('unbound: the verbs reach nothing', W.current()?.id === 'a');
+
+    // Nothing to walk.
+    const empty = document.createElement('div');
+    host.append(empty);
+    const E = createControlWalk(empty);
+    check('a walk with no stops does nothing on a turn or a press (nothing waits)', E.next() === null && E.select() === null && !E.current());
+    W.destroy();
+    check('destroyed: nothing lit, and a click no longer moves anything', !host.querySelector(`.${WALK_LIT}`));
+    // A long form stays quick (a settings tab has a few hundred controls).
+    const big = document.createElement('div');
+    big.innerHTML = Array.from({ length: 600 }, (_, i) => `<div><button>b${i}</button><input type="text"></div>`).join('');
+    host.append(big);
+    const t0 = performance.now();
+    const n = walkStops(big).length;
+    const ms = performance.now() - t0;
+    check('a form of 1200 controls is read in well under a frame budget of 100 ms', n === 1200 && ms < 100, `${n} in ${ms.toFixed(1)} ms`);
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>

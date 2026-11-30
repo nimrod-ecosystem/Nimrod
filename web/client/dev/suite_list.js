@@ -368,6 +368,8 @@ export const SUITES = [
   // 2026-10-05: lock this screen (Ctrl+Shift+L) - everything inside works, the ways out and the setup go; unlocked by a
   // person, the version reload and the recovery reload / reboot wait. Mounts real kiosks (needs the server).
   'screen_lock',
+  // 2026-11-30 (the pages plan step 1): one walk through a panel's controls, for every page that becomes a module.
+  'control_walk',
   // This list's own check, as a suite - so `run_suite.py` and CI catch drift too.
   'suite_list',
 ];

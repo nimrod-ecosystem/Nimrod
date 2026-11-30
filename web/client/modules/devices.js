@@ -17,9 +17,12 @@
 
 import { registerModule } from '../module.js';
 import { DEVICE_KINDS, GUIDE_TOPICS } from '../nimrod_guide_data.js';
+import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
 
 export const DEVICES_TYPE = 'devices';
-export const DEVICES_VERB_TOPICS = Object.freeze({ next: 'devices/next', prev: 'devices/prev', select: 'devices/select' });
+// (2026-11-30) The switch's walk is control_walk.js's, the one every page-module shares: its buttons and links in
+// reading order, a press is a click (so Settings opens the menu's tab and a page opens in a new tab, as a pointer does).
+export const DEVICES_VERB_TOPICS = walkVerbs(DEVICES_TYPE);
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -45,26 +48,12 @@ registerModule(
   (ctx) => {
     const { mount } = ctx;
     let root = null;
-    let cursor = 0;
+    let walk = null;
     const offs = [];
-    const stops = () => (root ? [...root.querySelectorAll('[data-dv-stop]')] : []);
-    function paint() {
-      const list = stops();
-      for (const b of root?.querySelectorAll('.is-scan') || []) b.classList.remove('is-scan');
-      if (!list.length) return;
-      cursor = ((cursor % list.length) + list.length) % list.length;
-      list[cursor].classList.add('is-scan');
-    }
-    function press(el) {
-      if (!el) return;
-      if (el.dataset.dvTab) { try { ctx.bus?.publish?.(GUIDE_TOPICS.menuTab, { tab: el.dataset.dvTab }); } catch { /* no bus */ } return; }
-      if (el.tagName === 'A') { try { el.ownerDocument.defaultView?.open?.(el.href, '_blank', 'noopener'); } catch { /* blocked */ } }
-    }
     const onClick = (e) => {
       const b = e.target instanceof Element ? e.target.closest('[data-dv-tab]') : null;
       if (!b || !root?.contains(b)) return;
-      cursor = Math.max(0, stops().indexOf(b));
-      press(b);
+      try { ctx.bus?.publish?.(GUIDE_TOPICS.menuTab, { tab: b.dataset.dvTab }); } catch { /* no bus */ }
     };
     return {
       init() {
@@ -84,20 +73,20 @@ registerModule(
         style.textContent = STYLE;
         mount.append(style, root);
         root.addEventListener('click', onClick);
-        const on = (topic, fn) => { try { const off = ctx.bus?.subscribe?.(topic, fn); if (typeof off === 'function') offs.push(off); } catch { /* no bus */ } };
-        on(DEVICES_VERB_TOPICS.next, () => { cursor += 1; paint(); });
-        on(DEVICES_VERB_TOPICS.prev, () => { cursor -= 1; paint(); });
-        on(DEVICES_VERB_TOPICS.select, () => press(stops()[cursor]));
+        walk = createControlWalk(root);
+        offs.push(bindWalk(ctx.bus, DEVICES_TYPE, walk));
       },
       onResize() {},
       onHide() {},
       destroy() {
         for (const off of offs.splice(0)) { try { off(); } catch { /* gone */ } }
+        walk?.destroy(); walk = null;
         root?.removeEventListener('click', onClick);
         mount.innerHTML = '';
         root = null;
       },
-      __probe: () => ({ rows: root ? [...root.querySelectorAll('[data-dv]')].map((r) => r.dataset.dv) : [], cursor }),
+      __probe: () => ({ rows: root ? [...root.querySelectorAll('[data-dv]')].map((r) => r.dataset.dv) : [],
+        cursor: walk ? walk.stops().indexOf(walk.current()) : -1 }),
     };
   },
 );
