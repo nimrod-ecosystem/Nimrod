@@ -265,7 +265,8 @@ export const mathView = Object.freeze({
  * The beginner rows. `when(values)` gates them all (Math: only at its beginner level); `levelDefault`
  * is what an unset `mathLevel` means on this panel ('fixed' here, 'adaptive' on Math).
  */
-export function beginnerSettings({ when = null, levelDefault = 'fixed', withScore = true, withStart = false } = {}) {
+export function beginnerSettings({ when = null, levelDefault = 'fixed', withScore = true, withStart = false,
+  startLevel = 'standard' } = {}) {
   const on = (v) => { try { return when ? when(v || {}) !== false : true; } catch { return true; } };
   const levelOf = (v) => (MATH_LEVEL_MODES.includes(v?.mathLevel) ? v.mathLevel : levelDefault);
   const fixed = (v) => on(v) && levelOf(v) === 'fixed';
@@ -273,8 +274,9 @@ export function beginnerSettings({ when = null, levelDefault = 'fixed', withScor
   const w = (row, gate = on) => ({ ...row, appliesWhen: gate });
   return [
     // "When it opens" and "When it is the only thing on the screen" (game_start.js), only where the game waits for
-    // Start (`beginnerMath({ startGate })`): a row that changes nothing is a lie.
-    ...(withStart ? autostartFields({ on: false }).map((row) => w(row)) : []),
+    // Start (`beginnerMath({ startGate })`): a row that changes nothing is a lie. `startLevel`: Math passes 'advanced',
+    // for the 12-press budget its other rows below are held to.
+    ...(withStart ? autostartFields({ on: false, level: startLevel }).map((row) => w(row)) : []),
     ...(withScore ? [w(ownScoreField({ level: 'essential', note: 'How many are right. A Scoreboard on the same screen can show it instead.' }))] : []),
     w({ key: 'mathLevel', label: 'How hard', kind: 'choice', default: levelDefault, level: 'essential',
       options: [{ value: 'adaptive', label: 'Starts with counting, and moves up and down by itself' },
@@ -322,9 +324,9 @@ export function beginnerSettings({ when = null, levelDefault = 'fixed', withScor
  * (Math, at its beginner level) both mount it. `type` is its bus prefix and score source.
  *
  * `startGate` (2026-11-28, Mike: "add Start to spelling and simple math too"): open waiting for Start, saying
- * nothing, as the other quiz games do (quiz_view.js). The Simple math panel turns it on. Math leaves it off FOR NOW,
- * argued: Start needs the play / pause verbs (the bar's Play, "start" said aloud), and on Math those verbs would also
- * put a Pause button on its calculator levels, where nothing listens to it. [On Mike's list.]
+ * nothing, as the other quiz games do (quiz_view.js). Both panels turn it on: Simple math from 2026-11-28, Math at its
+ * Beginner level from 2026-11-29 (Mike: "Yes, do both"), once its calculator levels had a Pause of their own to answer
+ * the same play / pause verbs (algebra.js). Off by default here for any other host.
  */
 export function beginnerMath({ type = GAME, title = 'Simple math', scoreLabel = 'Simple math: right answers',
   defaults = DEFAULTS, extraTopics = {}, startGate = false } = {}) {

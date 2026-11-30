@@ -34,6 +34,7 @@ import { UNKNOWN, FLOW_LINES, numberWord } from '../quiz_flow.js';
 import { auditFields, walkCosts } from '../settings_audit.js';
 import { normalizeField } from '../settings_fields.js';
 import { verbTarget } from '../actions.js';
+import { PLAY_STATE_TOPIC } from '../game_start.js';
 
 const { check, section, finish } = harness();
 // The sections written before 2026-10-02 late test the yes / no shape ("Is it 7?"), so `R` pins it;
@@ -195,10 +196,8 @@ try {
     n.inst.destroy();
     const math = getManifest('algebra');
     const kindOf = (man, k) => normalizeField(man.settings.find((s) => s.key === k) || {})?.kind;
-    // Less the Start rows (2026-11-28): the old panel waits for Start and Math does not yet (math_beginner.js
-    // beginnerMath argues why), so on Math those two keys have nothing to mean.
-    const START_KEYS = ['autostart', 'autostartAlone'];
-    const keys = m.settings.map((s) => s.key).filter((k) => !START_KEYS.includes(k));
+    // The Start rows included (2026-11-29): both panels wait for Start now.
+    const keys = m.settings.map((s) => s.key);
     const missing = keys.filter((k) => kindOf(math, k) !== kindOf(m, k));
     check('*** every key the old panel saved means the same thing on Math (same key, same kind) ***', missing.length === 0, missing.join(','));
     const store = ladderStore();
@@ -257,7 +256,8 @@ try {
   section('*** MATH, AT ITS BEGINNER LEVEL ***');
   {
     const store = ladderStore();
-    const r = rig('algebra', { saved: { pool: BEGINNER }, extra: { makeState: (k) => (k === LADDER_KEY ? store : ladderStore()) } });
+    // Started by itself (2026-11-29: it waits for Start now; the waiting is checked in its own section below).
+    const r = rig('algebra', { saved: { pool: BEGINNER, autostart: true }, extra: { makeState: (k) => (k === LADDER_KEY ? store : ladderStore()) } });
     const mode = () => r.inst.impl.__mode();
     const probe = () => r.inst.impl.__probe();
     const eng = () => r.inst.impl.__engine;
@@ -390,8 +390,8 @@ try {
     t.inst.destroy();
     check('the play verb goes where it starts the game', verbTarget(GAME, 'play')?.topic === `${GAME}/resume`
       && verbTarget(GAME, 'pause')?.topic === `${GAME}/pause`, JSON.stringify(verbTarget(GAME, 'play')));
-    check('*** ...and Math has no play / pause verbs (a Pause button on its calculator would do nothing) ***',
-      !verbTarget('algebra', 'play') && !verbTarget('algebra', 'pause'));
+    check('...and on Math the same (2026-11-29)', verbTarget('algebra', 'play')?.topic === 'algebra/resume'
+      && verbTarget('algebra', 'pause')?.topic === 'algebra/pause');
     const v = fresh({});
     v.publish(verbTarget(GAME, 'play')?.topic);
     check('*** "start" said aloud and the bar\'s Play (the play verb) start it ***', gate(v).begun === true && v.said.length === 1);
@@ -409,12 +409,76 @@ try {
     check('the rows are there: when it opens (waits for Start), and when it is alone (the same); no demo row',
       m.settings.find((s) => s.key === 'autostart')?.default === false
       && m.settings.find((s) => s.key === 'autostartAlone')?.default === 'same' && !m.settings.some((s) => s.key === 'attract'));
-    const mathKeys = getManifest('algebra').settings.map((s) => s.key);
-    check('Math at Beginner is as it was: no Start rows, starts at once', !mathKeys.includes('autostart') && !getManifest('algebra').voice?.start);
+  }
+
+  section('*** MATH WAITS FOR START AT BEGINNER, AND ITS CALCULATOR LEVELS PAUSE (Mike, 2026-11-29: "Yes, do both") ***');
+  {
+    const gate = (r) => r.inst.impl.__gate();
+    const math = getManifest('algebra');
+    const fields = math.settings.map(normalizeField).filter(Boolean);
+    const applies = (k, v) => { const f = fields.find((x) => x.key === k); return !!f && (!f.appliesWhen || f.appliesWhen(v) !== false); };
+    check('"start" said aloud is in Math\'s manifest', math.voice?.start === 'play');
+    check('the Start rows show at Beginner only (the calculator levels open as before)',
+      applies('autostart', { pool: BEGINNER }) && applies('autostartAlone', { pool: BEGINNER })
+      && !applies('autostart', { pool: 'mixed' }) && !applies('autostartAlone', { pool: 'mixed' }));
     const store = ladderStore();
-    const b = rig('algebra', { saved: { pool: BEGINNER }, extra: { makeState: (k) => (k === LADDER_KEY ? store : ladderStore()) } });
-    check('...and asks at once, as before', b.said.length === 1, JSON.stringify(b.said));
+    const mk = (saved = {}, extra = {}) => rig('algebra', { saved: { pool: BEGINNER, ...saved },
+      extra: { makeState: (k) => (k === LADDER_KEY ? store : ladderStore()), ...extra } });
+    const b = mk();
+    check('*** at Beginner it opens waiting: NOTHING SAID, a lit Start button, the grammar closed ***',
+      gate(b).begun === false && b.said.length === 0 && !!b.host.querySelector('[data-start][data-on="1"]')
+      && !b.grammars.some((x) => x.open), JSON.stringify(b.said));
+    b.publish('algebra/submit');
+    check('*** a press (Select, which is Submit on Math) starts it, and answers nothing ***',
+      gate(b).begun === true && b.said.length === 1 && b.probe().misses === 0 && b.phase() === 'asking', JSON.stringify(b.said));
+    b.publish('algebra/pause');
+    check('pause at Beginner: "Go on"', gate(b).paused === true && /Go on/.test(b.host.querySelector('[data-start]')?.textContent || ''));
+    b.publish('algebra/resume');
+    check('...and the play verb goes on', gate(b).paused === false);
     b.inst.destroy();
+    const v = mk();
+    v.publish(verbTarget('algebra', 'play')?.topic);
+    check('the bar\'s Play / "start" said aloud start it at Beginner', gate(v).begun === true && v.said.length === 1);
+    v.inst.destroy();
+    const a = mk({ autostart: true });
+    check('set to start by itself: it asks at once, as it used to', gate(a).begun === true && a.said.length === 1);
+    a.inst.destroy();
+
+    // The calculator levels: Pause and Go on, so the bar's button and "pause" do something here too.
+    const plays = [];
+    const c = rig('algebra', { saved: { pool: 'mixed' } });
+    c.bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
+    await sleep(20);
+    const display = () => c.host.querySelector('[data-display]')?.textContent;
+    check('the calculator opens as before: no Start button, not paused', c.inst.impl.__mode() === 'calculator'
+      && !c.host.querySelector('[data-start]') && gate(c).paused === false);
+    c.host.querySelector('[data-key="7"]')?.click();
+    check('(a key types before the pause)', display() === '7', display());
+    check('...and the shell is told it is being played', plays.at(-1)?.playing === true, JSON.stringify(plays));
+    c.publish('algebra/pause');
+    check('*** pause: "Paused." and a Go on button over the problem ***', gate(c).paused === true
+      && /Go on/.test(c.host.querySelector('[data-start]')?.textContent || '') && /Paused/.test(c.host.textContent));
+    check('...and the shell is told it is paused (the bar shows Play)', plays.at(-1)?.playing === false && !plays.at(-1)?.rest, JSON.stringify(plays.at(-1)));
+    c.publish('algebra/key', '3');
+    check('*** a key while paused goes on, and is NOT typed ***', gate(c).paused === false && display() === '7', display());
+    c.publish('algebra/pause');
+    c.host.querySelector('[data-key="5"]')?.click();
+    check('*** a tap on a calculator key while paused goes on, and is NOT typed ***', gate(c).paused === false && display() === '7', display());
+    c.publish('algebra/pause');
+    c.publish('algebra/submit');
+    check('Submit while paused goes on and submits nothing', gate(c).paused === false && !c.host.querySelector('.al-fb'));
+    c.publish('algebra/pause');
+    c.publish('algebra/next');
+    check('a switch\'s Next while paused goes on', gate(c).paused === false);
+    c.publish('algebra/pause');
+    c.publish('algebra/resume');
+    check('the play verb goes on, and the shell is told it is played again', gate(c).paused === false
+      && !c.host.querySelector('[data-start]') && plays.at(-1)?.playing === true);
+    c.host.querySelector('[data-key="2"]')?.click();
+    check('after going on, keys type again', display() === '72', display());
+    c.publish('algebra/resume');
+    check('Play when it is not paused changes nothing', gate(c).paused === false && display() === '72');
+    c.inst.destroy();
   }
 
   section('*** row 2.107: music, from the quiz engine (off by default; played only while the game is played) ***');

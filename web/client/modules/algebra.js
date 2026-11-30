@@ -31,7 +31,7 @@ import { createLessons, gate, lockedTopics, LESSON_TOPIC,
 import { CALC_KEYS, calcInit, calcPress, calcValue } from '../calc.js';
 import { createPorts } from '../ports.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
-import { createPlayWatch } from '../game_start.js';
+import { createPlayWatch, ensureStartStyle, startOverlayHtml, START_VOICE } from '../game_start.js';
 
 export const GAME = 'algebra';
 
@@ -220,16 +220,24 @@ const SETTINGS = [
   ownScoreField({ level: 'standard',
     note: 'Points this sitting, problems solved, and the streak. A Scoreboard on the same screen can show it instead.' }),
   // The beginner level's own rows, shown only at that level. `mathLevel` defaults to ADAPTIVE here
-  // (a new beginner climbs by themselves); an old Simple math panel keeps 'fixed'.
-  ...beginnerSettings({ when: atBeginner, levelDefault: 'adaptive', withScore: false }),
+  // (a new beginner climbs by themselves); an old Simple math panel keeps 'fixed'. `withStart`: the level waits for
+  // Start (below), so it has the two Start rows; the calculator levels say nothing on open, so they have none.
+  // "When it opens" is ADVANCED here (standard on the other games), argued: standard, it made Beginner's menu 13 presses
+  // against the 12-press budget (simple_math_test), the same reason "Answering", "Start this game at" and "Music" are
+  // advanced on Math. Little is lost: the default (waits for Start) is the ruling, and the row is one level down, not
+  // gone. [On Mike's list.]
+  ...beginnerSettings({ when: atBeginner, levelDefault: 'adaptive', withScore: false, withStart: true, startLevel: 'advanced' }),
 ];
 
 // The beginner game as Math mounts it: bus prefix and score source `algebra`, so the switch verbs,
 // the score contract and the points ledger all keep the identifier this panel already has. `select`
-// also answers on `algebra/submit`, the one verb actions.js gives Math today.
+// also answers on `algebra/submit`, the verb actions.js gives Math for Select.
+// IT WAITS FOR START, SAYING NOTHING (2026-11-29, Mike: "Yes, do both"), as the Simple math panel has since 2026-11-28:
+// it used to ask its first sum aloud the moment it opened. The calculator levels never spoke on open, so they open as
+// before, and gained Pause (calculatorFactory) so the bar's Pause / Play mean something at every level.
 export const BEGINNER_DEFAULTS_FOR_MATH = Object.freeze({ ...BEGINNER_DEFAULTS, mathLevel: 'adaptive', pool: BEGINNER });
 const beginnerGame = beginnerMath({ type: GAME, title: 'Math', scoreLabel: 'Math: right answers',
-  defaults: BEGINNER_DEFAULTS_FOR_MATH, extraTopics: { select: ['algebra/submit'] } });
+  defaults: BEGINNER_DEFAULTS_FOR_MATH, extraTopics: { select: ['algebra/submit'] }, startGate: true });
 
 // THE ONE PORT THIS MODULE DECLARES, and it is a SINK (2026-09-28: the calculator became its own
 // module, and this is the second half of the first data link between two real modules). A number
@@ -312,6 +320,7 @@ export function mathModule(ctx) {
     get __board() { return inner?.__board; },
     get __session() { return inner?.__session; },
     __probe: () => inner?.__probe?.(),
+    __gate: () => inner?.__gate?.(),
     hear: (r) => inner?.hear?.(r),
     init() {
       state?.subscribe?.((snap) => {
@@ -354,7 +363,7 @@ registerModule(
   { type: 'algebra', title: 'Math', // Describes rather than justifies (PRIORITY.md #4): "the point is the method, not the
     // arithmetic" is the reasoning, and it is kept in the catalog's `why`.
     description: 'Counting and small sums for beginners, then solve for x, one step at a time, with a calculator on screen',
-    dependsOn: 'local', settings: SETTINGS, ports: ALGEBRA_PORTS },
+    dependsOn: 'local', settings: SETTINGS, ports: ALGEBRA_PORTS, voice: START_VOICE },
   mathModule,
 );
 
@@ -383,8 +392,43 @@ function calculatorFactory(ctx) {
     // being open. (The Beginner level is quiz_view.js's game and reports there.)
     let plays = null;
     let dead = false;
+    // PAUSE / GO ON (2026-11-29, Mike: "Yes, do both", Math's Beginner level waiting for Start, and Pause here first).
+    // Math has the bar's Pause / Play and "pause" / "start" said aloud now, for its Beginner level's Start; at these
+    // levels they must DO something, or the bar shows a button nothing listens to. There is nothing timed here to stop,
+    // so a pause is what a person sees: "Paused." and a Go on button over the problem, the calculator taking no keys,
+    // and the shell told it is paused (no longer being played). ANY PRESS goes on, and does nothing else, as on the
+    // games with a Start button (quiz_view.js): a key pressed to go on is not also typed. Not a setting: nothing pauses
+    // it but somebody asking, and a press undoes it.
+    // A number arriving on the `answer` port while paused still fills the box: it was pressed on the other panel, and
+    // dropping it would lose it.
+    let paused = false;
+    let unClick = null;
 
     const el = (sel) => mount.querySelector(sel);
+
+    function paintPause() {
+      const host = el('[data-start-host]');
+      if (!host) return;
+      const html = paused ? startOverlayHtml({ label: 'Go on', text: 'Paused.' }) : '';
+      if (host.innerHTML !== html) host.innerHTML = html;
+      host.hidden = !paused;
+      const root = el('.algebra');
+      if (root) root.dataset.paused = paused ? '1' : '0';
+    }
+    function pauseGame() {
+      if (paused || dead) return;
+      paused = true;
+      plays?.pause();
+      paintPause();
+    }
+    function resumeGame() {
+      if (!paused || dead) return;
+      paused = false;
+      plays?.active();
+      paintPause();
+    }
+    // A press while paused: Go on, and nothing else. True when it was taken.
+    const goOn = () => { if (!paused) return false; resumeGame(); return true; };
 
     function nextProblem() {
       // SANDBOX hands availablePool()'s gate() a stand-in that says everything is unlocked,
@@ -405,6 +449,7 @@ function calculatorFactory(ctx) {
     }
 
     async function submit(declared = false) {
+      if (goOn()) return;
       if (answered || !problem) return;
       const given = declared ? null : calcValue(calc);
       const correct = !declared && given === problem.answer;
@@ -440,6 +485,7 @@ function calculatorFactory(ctx) {
     }
 
     async function advance() {
+      if (goOn()) return;
       if (!answered) return;
       if (!answered.correct && !answered.banked) {
         answered.banked = true;
@@ -449,6 +495,7 @@ function calculatorFactory(ctx) {
     }
 
     function press(key) {
+      if (goOn()) return;
       if (answered) return;
       calc = calcPress(calc, key);
       const d = el('[data-display]');
@@ -529,7 +576,8 @@ function calculatorFactory(ctx) {
     return {
       init() {
         mount.innerHTML = `
-          <div class="algebra">
+          <div class="algebra gs-host" data-paused="0">
+            <div data-start-host hidden></div>
             <div class="al-top">
               <span class="al-earned" data-earned>0 pts</span>
               <span data-solved></span>
@@ -562,12 +610,24 @@ function calculatorFactory(ctx) {
         bus.subscribe('algebra/key', (k) => press(String(k)));
         bus.subscribe('algebra/submit', () => submit(false));
         bus.subscribe(LESSON_TOPIC, () => { lessons.load().catch(() => {}); });
+        // Pause / Play (the bar's button, "pause", "start" - actions.js maps the verbs here), and the switch verbs that
+        // do nothing else at this level go on when paused.
+        bus.subscribe('algebra/pause', () => pauseGame());
+        bus.subscribe('algebra/resume', () => resumeGame());
+        for (const t of ['algebra/next', 'algebra/prev', 'algebra/skip']) bus.subscribe(t, () => { goOn(); });
+        // A tap anywhere on a paused panel goes on, and is not also a calculator key: taken in the capture phase,
+        // before the key's own listener.
+        ensureStartStyle(mount.ownerDocument || (typeof document !== 'undefined' ? document : null));
+        const onPausedClick = (e) => { if (!paused || dead) return; e.stopPropagation(); e.preventDefault(); resumeGame(); };
+        mount.addEventListener('click', onPausedClick, true);
+        unClick = () => mount.removeEventListener('click', onPausedClick, true);
         // Being played: its keys and Submit, the switch verbs actions.js gives Math (`next` / `prev` / `skip` have no
         // handler at this level, but a switch pressed at this panel is somebody at it), and a press on the panel. Not
         // the `answer` port: a number arriving from a linked calculator was pressed THERE, and that panel reports it.
+        // Not while paused: the press that goes on says so itself.
         plays = createPlayWatch(bus, ctx);
         plays.watch({ topics: ['algebra/key', 'algebra/submit', 'algebra/next', 'algebra/prev', 'algebra/skip'],
-          mount, when: () => !dead });
+          mount, when: () => !dead && !paused });
 
         state.subscribe((s) => {
           const snap = s || {};
@@ -595,8 +655,11 @@ function calculatorFactory(ctx) {
       },
       onResize() {},
       onHide() { plays?.rest(); state.flush(); },
+      // For the suites.
+      __gate: () => ({ begun: true, paused }),
       destroy() {
         dead = true;
+        if (unClick) { unClick(); unClick = null; }
         if (plays) { plays.destroy(); plays = null; }
         if (score) { score.destroy(); score = null; }
         if (ports) { ports.dispose(); ports = null; }
