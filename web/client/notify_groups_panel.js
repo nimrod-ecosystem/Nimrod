@@ -14,6 +14,7 @@
 
 import { reachable, groupsOf, addGroup, renameGroup, removeGroup, setMember, GROUPS_MAX, GROUP_NAME_MAX,
   NOTIFY_KINDS, comesThrough, throughRow, EMERGENCY_BOUNDARY } from './notify.js';
+import { ASK_EVERYBODY } from './dnd.js';
 import { confirmInPlace, promptInPlace } from './ask_in_place.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -150,11 +151,15 @@ export function mountNotifyGroups(host, { groups = null, people = async () => []
 // notifications row (notify.js `comesThrough`, NOTIFY_SEEN_KEY): this is a choice about them, so it is the page's
 // person's, not the account's. Saved as it is ticked. Without a person (nobody chosen yet): it says so.
 // =====================================================================================================================
+// AND WHOM THEIR OWN WARNING ASKS (Mike, 2026-12-01, row 2.386; dnd.js askList): a choice on the person's Do not disturb
+// row (`askTo`): Everybody (the default: everybody on the account but them), one of the account's groups, or one person.
 /**
- * host   where the card goes (appended)
- * state  the person's notifications row (a state handle) or null
+ * host    where the card goes (appended)
+ * state   the person's notifications row (a state handle) or null
+ * dnd     the person's Do not disturb row (a state handle) or null: the "warning asks" choice is shown only with it
+ * people  async () => [{ id, name, home? }]; groups: the account's groups row handle or null; selfId: the person's id
  */
-export function mountNotifyThrough(host, { state = null } = {}) {
+export function mountNotifyThrough(host, { state = null, dnd = null, people = async () => [], groups = null, selfId = '' } = {}) {
   const doc = host.ownerDocument;
   const card = doc.createElement('div');
   card.className = 'h-card';
@@ -162,22 +167,56 @@ export function mountNotifyThrough(host, { state = null } = {}) {
   card.innerHTML = `<div class="h-card-head"><h2>While Do not disturb is on</h2><span class="h-hint">this person’s own</span></div>
     <p class="h-hint">Messages wait while Do not disturb is on, and show when it ends. A ticked kind comes through anyway.</p>
     <div data-nt-list></div>
+    <div data-nt-ask hidden><label class="ng-person">Their Do not disturb warning asks
+      <select data-nt-ask-to></select></label>
+      <p class="h-hint">The people it asks get “Do you need to step out first?” on their screens; a yes from anyone waits until Done.</p></div>
     <p class="h-hint" data-nt-bound>“Emergency: come now” reaches people on this account. ${esc(EMERGENCY_BOUNDARY)}</p>
     <p class="h-hint" data-nt-said role="status" aria-live="polite"></p>`;
   host.append(card);
   const list = card.querySelector('[data-nt-list]');
   const said = card.querySelector('[data-nt-said]');
-  let torn = false, off = null;
+  const askBox = card.querySelector('[data-nt-ask]');
+  const askSel = card.querySelector('[data-nt-ask-to]');
+  let torn = false, off = null, offDnd = null, offGroups = null, who = [];
   const row = () => { try { return state?.get?.() || {}; } catch { return {}; } };
+  const dndRow = () => { try { return dnd?.get?.() || {}; } catch { return {}; } };
+
+  function drawAsk() {
+    if (!dnd) { askBox.hidden = true; return; }
+    askBox.hidden = false;
+    let gs = [];
+    try { gs = groupsOf(groups?.get?.() || null, who); } catch { gs = []; }
+    const others = who.filter((p) => p.id !== selfId);
+    const opts = [[ASK_EVERYBODY, 'Everybody (everybody else on the account)'],
+      ...gs.map((g) => [g.id, `The group ${g.name}`]), ...others.map((p) => [p.id, p.name || 'Somebody'])];
+    const cur = dndRow().askTo || ASK_EVERYBODY;
+    const sig = JSON.stringify([opts, cur]);
+    if (askSel.dataset.sig === sig) return;   // never redrawn under a hand that is choosing
+    askSel.dataset.sig = sig;
+    askSel.innerHTML = opts.map(([v, l]) => `<option value="${esc(v)}"${v === cur ? ' selected' : ''}>${esc(l)}</option>`).join('')
+      + (opts.some(([v]) => v === cur) ? '' : `<option value="${esc(cur)}" selected>Somebody no longer here (Everybody is used)</option>`);
+  }
 
   function draw() {
     if (torn) return;
+    drawAsk();
     if (!state) { list.innerHTML = '<p class="h-hint">Choose who this is for, above, and their choices show here.</p>'; return; }
     const r = row();
     list.innerHTML = `<div class="ng-people">${NOTIFY_KINDS.map((k) => `<label class="ng-person"><input type="checkbox" data-nt-kind="${esc(k.id)}"${comesThrough(k.id, r) ? ' checked' : ''}>
       ${esc(k.label)}</label>`).join('')}</div>`;
   }
   async function onChange(e) {
+    if (e.target === askSel && dnd) {
+      try {
+        dnd.set({ askTo: askSel.value });
+        await dnd.flush?.();
+        if (!torn) said.textContent = 'Saved.';
+      } catch (err) {
+        console.error('dnd: whom it asks', err);
+        if (!torn) said.textContent = 'That change did not save. Check the connection and try again.';
+      }
+      return;
+    }
     const id = e.target?.dataset?.ntKind;
     if (!id || !state) return;
     try {
@@ -193,11 +232,21 @@ export function mountNotifyThrough(host, { state = null } = {}) {
   card.addEventListener('change', onChange);
   const ready = (async () => {
     try { await state?.load?.(); } catch { /* drawn from what is held */ }
+    if (dnd) {
+      try { who = reachable((await people()) || []); } catch { who = []; }
+      try { await Promise.all([dnd.load?.(), groups?.load?.()]); } catch { /* as held */ }
+    }
     draw();
     try { off = state?.subscribe?.(() => draw()) || null; } catch { off = null; }
+    try { offDnd = dnd?.subscribe?.(() => drawAsk()) || null; } catch { offDnd = null; }
+    try { offGroups = groups?.subscribe?.(() => drawAsk()) || null; } catch { offGroups = null; }
   })();
   return {
     card, ready, refresh: async () => { try { await state?.load?.(); } catch { /* as held */ } draw(); },
-    destroy() { torn = true; card.removeEventListener('change', onChange); try { typeof off === 'function' && off(); } catch { /* gone */ } card.remove(); },
+    destroy() {
+      torn = true; card.removeEventListener('change', onChange);
+      for (const f of [off, offDnd, offGroups]) { try { typeof f === 'function' && f(); } catch { /* gone */ } }
+      card.remove();
+    },
   };
 }

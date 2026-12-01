@@ -15,6 +15,13 @@
 //
 // WHOSE: the person of the screen that heard it (kiosk.js passes the screen's person). Shown on every screen of the
 // account (dnd_host.js), with their name, so nobody forgets it is on.
+// WHO IS ASKED (Mike, 2026-12-01, row 2.386: "The notification should go out to whomever is selected. You should have a
+// default notification group including everyone on your account."): the QUESTION goes to the people in `ask` on the
+// row, set when the warning starts from the speaker's own choice (`askTo`: a person, one of the account's notification
+// groups, or EVERYBODY, the default: everybody on the account but the speaker, who is the one asking). Each asked person
+// answers on their own screens. A YES from anyone pauses it until Done (`pausedBy` says who). It starts when the time
+// runs out, or when everybody asked has said no. Nobody else to ask (the speaker alone on the account): the speaker is
+// asked, as before. A row from before this (no `ask`) asks its own person, as before.
 //
 // THE NUMBERS, EACH A SETTING ON THE PERSON'S ROW OR SAID OUT LOUD (Rule 1):
 //   warnMin 2     Mike's two minutes. "Give five minute warning..." says another for that time.
@@ -86,24 +93,63 @@ const keep = (row) => {
   const out = {};
   if (row && row.warnMin != null) out.warnMin = row.warnMin;
   if (row && row.pauseMin != null) out.pauseMin = row.pauseMin;
+  if (row && typeof row.askTo === 'string') out.askTo = row.askTo;   // (row 2.386) whom the warning asks: a setting
   return out;
 };
+const ids = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && x).slice(0, 200) : []);
 const stamp = (by, now) => ({ by: typeof by === 'string' ? by.slice(0, 80) : '', setAt: Number(now) });
-/** "Give N minute warning": counting down from now. `minutes` absent: the row's own warning time. */
-export const warnRow = (row, now, { minutes, by } = {}) => ({
+/** "Give N minute warning": counting down from now. `minutes` absent: the row's own warning time. `ask`: who is asked. */
+export const warnRow = (row, now, { minutes, by, ask } = {}) => ({
   ...keep(row), phase: 'warning', startsAt: Number(now) + num(minutes, 1, WARN_MAX, warnMinOf(row)) * MINUTE, ...stamp(by, now),
+  ...(ids(ask).length ? { ask: ids(ask) } : {}),
 });
 /** "No, start now", or "do not disturb now". */
 export const onRow = (row, now, { by } = {}) => ({ ...keep(row), phase: 'on', since: Number(now), ...stamp(by, now) });
-/** "Yes, I need to step out": paused until Done, or for the row's pause time when it has one. */
-export const pauseRow = (row, now, { by } = {}) => ({
+/** "Yes, I need to step out": paused until Done, or for the row's pause time when it has one. `who`: who said it. */
+export const pauseRow = (row, now, { by, who } = {}) => ({
   ...keep(row), phase: 'paused', pausedUntil: pauseMinOf(row) ? Number(now) + pauseMinOf(row) * MINUTE : null, ...stamp(by, now),
+  ...(ids(row?.ask).length ? { ask: ids(row.ask) } : {}), ...(who ? { pausedBy: String(who) } : {}),
 });
 /** End it, from any screen, by voice or a press. */
 export const offRow = (row, now, { by } = {}) => ({ ...keep(row), phase: 'off', ...stamp(by, now) });
 
+/** Who the row's question is for: its `ask`, or (a row from before, or nobody else to ask) its own person `owner`. PURE. */
+export const askedOf = (row, owner = '') => { const a = ids(row?.ask); return a.length ? a : (owner ? [owner] : []); };
+
+/**
+ * A "no" from `who`: recorded; when everybody asked has said no it starts now. A no from somebody not asked (the
+ * speaker's own "start now", a switch with no person) starts it now, as before. PURE.
+ */
+function noRow(row, now, opts = {}) {
+  const asked = ids(row?.ask);
+  const who = typeof opts.who === 'string' ? opts.who : '';
+  if (!asked.length || !who || !asked.includes(who)) return onRow(row, now, opts);
+  const noFrom = [...new Set([...ids(row?.noFrom), who])];
+  if (asked.every((p) => noFrom.includes(p))) return onRow(row, now, opts);
+  return { ...row, noFrom };
+}
+
+/** EVERYBODY: the default for whom the warning asks (Mike's "default notification group including everyone"). */
+export const ASK_EVERYBODY = '*everybody';
+/**
+ * Whom a warning asks, worked out when it starts. `askTo`: ASK_EVERYBODY (the default), a group id, or a person id.
+ * `people`: the account's people the question can reach ([{ id }]); `groups`: { id -> [person ids] }. The speaker
+ * (`owner`) is never asked about their own Do not disturb, unless there is nobody else: then they are. PURE.
+ */
+export function askList(askTo, { owner = '', people = [], groups = {} } = {}) {
+  const known = new Set((people || []).map((p) => p && p.id).filter(Boolean));
+  const to = typeof askTo === 'string' && askTo ? askTo : ASK_EVERYBODY;
+  let list;
+  if (to === ASK_EVERYBODY) list = [...known];
+  else if (groups && Array.isArray(groups[to])) list = groups[to].filter((id) => known.has(id));
+  else list = known.has(to) ? [to] : [...known];   // a person, or (gone since) everybody
+  list = list.filter((id) => id !== owner);
+  return list.length ? list : (owner ? [owner] : []);
+}
+
 /**
  * What a press or a sentence does, given the phase now. `act`: 'warn' | 'now' | 'yes' | 'no' | 'done' | 'off'.
+ * `opts.who`: the person answering (their screen's person), for 'yes' and 'no'. `opts.ask`: for 'warn', who is asked.
  * Returns the row to save, or null when the act means nothing in this phase (a "yes" with no question up).
  */
 export function dndApply(row, act, now, opts = {}) {
@@ -111,7 +157,7 @@ export function dndApply(row, act, now, opts = {}) {
   switch (act) {
     case 'warn': return warnRow(row, now, opts);
     case 'now': return onRow(row, now, opts);
-    case 'no': return p === 'warning' ? onRow(row, now, opts) : null;
+    case 'no': return p === 'warning' ? noRow(row, now, opts) : null;
     case 'yes': return p === 'warning' ? pauseRow(row, now, opts) : null;
     case 'done': return p === 'paused' || p === 'warning' ? onRow(row, now, opts) : null;
     case 'off': return p === 'off' ? null : offRow(row, now, opts);

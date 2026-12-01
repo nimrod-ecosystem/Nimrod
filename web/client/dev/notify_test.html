@@ -302,6 +302,19 @@ function fakeState() {
       await until(() => st.get().through?.emergency === false);
       check('a tick saves on the person\'s own row', st.get().through.emergency === false);
       TC.destroy();
+      // (row 2.386) whom this person's own Do not disturb warning asks: on their Do not disturb row.
+      const dndSt = fakeState(), grp = fakeState();
+      grp.put({ groups: [{ id: 'up', name: 'Upstairs', people: ['b'] }] });
+      const TA = mountNotifyThrough(panel5, { state: fakeState(), dnd: dndSt, groups: grp, selfId: 'a',
+        people: async () => [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin' }, { id: 'x', name: 'Pat', home: false }] });
+      await TA.ready;
+      const sel = TA.card.querySelector('[data-nt-ask-to]');
+      check('*** the warning asks: Everybody by default, then the groups, then each other person (not a card, not themselves) ***',
+        !!sel && sel.value === '*everybody' && J([...sel.options].map((o) => o.value)) === J(['*everybody', 'up', 'b']), J([...(sel?.options || [])].map((o) => o.textContent)));
+      sel.value = 'up'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      await until(() => dndSt.get().askTo === 'up');
+      check('...a choice saves on their own Do not disturb row', dndSt.get().askTo === 'up');
+      TA.destroy();
       const TN = mountNotifyThrough(panel5, { state: null });
       await TN.ready;
       check('with nobody chosen: it says so', /Choose who this is for/.test(TN.card.textContent));

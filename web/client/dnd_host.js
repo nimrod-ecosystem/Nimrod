@@ -19,7 +19,12 @@
 // The warning is SAID once on the person's own screen when it begins (`say`, the screen's output bus), so somebody not
 // looking hears it.
 
-import { DND_KEY, dndNow, dndApply, clockLeft } from './dnd.js';
+// WHO IS ASKED (Mike, row 2.386; dnd.js "WHO IS ASKED"): the question shows on the screens of the people the warning
+// asks (`ask` on the row), not on the speaker's. Their notice reads "Mike: Do not disturb starts in 1:45. Do you need to
+// step out first?" with Yes / No; once they have said no it shows the countdown only. The speaker's own screen shows
+// the countdown and "Start now". A pause shows Done to whoever said yes, to the others asked and to the speaker, and
+// says who is stepping out ("paused: Robin is stepping out").
+import { DND_KEY, dndNow, dndApply, clockLeft, askedOf } from './dnd.js';
 import { noticeStack } from './live_notices.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,11 +37,13 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  * say(text)       optional: speak on this screen
  * frame()         optional: false to draw no frame (the screen's setting)
  * onChange(s)     optional: { active, people: [{ id, name, phase }] } whenever somebody's phase changes (the Dial)
+ * askFor(pid, row) optional: async, whom a warning of `pid`'s asks ([person ids], dnd.js `askList`); absent or empty:
+ *                 their own person, as before
  * now, setInterval, clearInterval: seams for the suites.
  */
 export function createDndHost({ host, people, selfId = () => '', makePersonState, say = null, frame = () => true,
   now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t),
-  label = () => '', onChange = null } = {}) {
+  label = () => '', onChange = null, askFor = null } = {}) {
   if (!host) throw new Error('createDndHost: a host element is required');
   const doc = host.ownerDocument;
   const rows = new Map();          // pid -> { name, st, off, el }
@@ -51,7 +58,13 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   async function write(pid, act, opts = {}) {
     const r = rows.get(pid);
     if (!r || !r.st) return false;
-    const next = dndApply(rowOf(pid), act, now(), { by: label() || '', ...opts });
+    let ask = opts.ask;
+    if (act === 'warn' && ask == null && typeof askFor === 'function') {
+      try { ask = (await askFor(pid, rowOf(pid))) || []; } catch (err) { console.error('dnd: whom to ask', err); ask = []; }
+    }
+    let who = '';
+    try { who = selfId() || ''; } catch { who = ''; }
+    const next = dndApply(rowOf(pid), act, now(), { by: label() || '', who, ...opts, ...(ask ? { ask } : {}) });
     if (!next) return false;
     try { r.st.set(next); await r.st.flush?.(); } catch (err) { console.error('dnd: saving', err); return false; }
     paint();
@@ -73,14 +86,21 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
       noticeStack(host).append(r.el);
     }
     const who = mine ? '' : `${r.name || 'Somebody'}: `;
+    const row0 = rowOf(pid);
+    const self = (() => { try { return selfId() || ''; } catch { return ''; } })();
+    const asked = !!self && askedOf(row0, pid).includes(self);
+    const saidNo = asked && Array.isArray(row0.noFrom) && row0.noFrom.includes(self);
     let words = '', btns = [];
     if (ph.phase === 'warning') {
       words = `${who}Do not disturb starts in ${clockLeft(ph.startsAt - now())}`;
-      if (mine) { words += '. Do you need to step out first?'; btns = [['yes', 'Yes, wait'], ['no', 'No, start now']]; }
+      if (asked && !saidNo) { words += '. Do you need to step out first?'; btns = [['yes', 'Yes, wait'], ['no', 'No, start now']]; }
+      else if (mine) btns = [['now', 'Start now']];
     } else if (ph.phase === 'paused') {
-      // (Mike, row 2.382) No limit by default: paused until Done, so no countdown.
-      words = ph.until == null ? `${who}Do not disturb paused` : `${who}Do not disturb paused (${clockLeft(ph.until - now())})`;
-      if (mine) btns = [['done', 'Done, start it']];
+      // (Mike, row 2.382) No limit by default: paused until Done, so no countdown. Who is stepping out, when known.
+      const by = row0.pausedBy && row0.pausedBy !== self ? (rows.get(row0.pausedBy)?.name || '') : '';
+      const out = by ? `: ${by} is stepping out` : '';
+      words = ph.until == null ? `${who}Do not disturb paused${out}` : `${who}Do not disturb paused${out} (${clockLeft(ph.until - now())})`;
+      if (mine || asked) btns = [['done', 'Done, start it']];
     } else {
       // ON: Mike's words, large and plain (row 2.382), and whose, small, on a screen that is not theirs.
       words = 'Do not disturb';
@@ -104,13 +124,18 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
       if (whoEl.textContent !== name) whoEl.textContent = name;
       whoEl.hidden = !name;
     }
-    // Said once, on the person's own screen, when a warning begins.
-    const row = rowOf(pid);
-    const key = `${pid}:${row.setAt}`;
-    if (mine && ph.phase === 'warning' && !spoken.has(key) && typeof say === 'function') {
+    // Said once when a warning begins: the question on an asked person's screen ("Mike's do not disturb starts in 2
+    // minutes. Do you need to step out first?"); on the speaker's own, who is being asked.
+    const key = `${pid}:${row0.setAt}`;
+    if ((asked || mine) && ph.phase === 'warning' && !spoken.has(key) && typeof say === 'function') {
       spoken.add(key);
-      try { say(`Do not disturb starts in ${Math.max(1, Math.round((ph.startsAt - now()) / 60000))} minute${Math.round((ph.startsAt - now()) / 60000) === 1 ? '' : 's'}. Do you need to step out first?`); }
-      catch (err) { console.error('dnd: saying the warning', err); }
+      const mins = Math.max(1, Math.round((ph.startsAt - now()) / 60000));
+      const when = `starts in ${mins} minute${mins === 1 ? '' : 's'}`;
+      const askedNames = askedOf(row0, pid).filter((id) => id !== pid).map((id) => rows.get(id)?.name).filter(Boolean);
+      let line;
+      if (asked) line = `${mine ? 'Do not disturb' : `${r.name || 'Somebody'}'s do not disturb`} ${when}. Do you need to step out first?`;
+      else line = `Do not disturb ${when}.${askedNames.length ? ` Asking ${askedNames.length > 2 ? 'everybody' : askedNames.join(' and ')}.` : ''}`;
+      try { say(line); } catch (err) { console.error('dnd: saying the warning', err); }
     }
     return ph.phase;
   }
@@ -171,7 +196,15 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     /** A command for a person (the screen's own when none is named): act 'warn' | 'now' | 'yes' | 'no' | 'done' | 'off'. */
     async command(act, { personId = '', minutes, by } = {}) {
       await ready;
-      const pid = personId || selfId();
+      let pid = personId || selfId();
+      // (row 2.386) A yes, a no or a Done from a switch, a key or the Dial on an ASKED person's screen answers the
+      // question up there: the Do not disturb that asks them (somebody else's), not their own.
+      if (!personId && (act === 'yes' || act === 'no' || act === 'done')) {
+        const self = selfId();
+        const want = act === 'done' ? 'paused' : 'warning';
+        const theirs = [...rows.keys()].find((id) => dndNow(rowOf(id), now()).phase === want && askedOf(rowOf(id), id).includes(self));
+        if (theirs) pid = theirs;
+      }
       // 'off' with nobody named ends EVERY Do not disturb this screen shows (the band's End is per person).
       if (act === 'off' && !personId) {
         let any = false;

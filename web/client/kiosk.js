@@ -183,9 +183,10 @@ import {
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
-import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC } from './dnd.js';
+import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, ASK_EVERYBODY } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createNotifyHost } from './notify_host.js';
+import { reachable } from './notify.js';
 // Status icons (2026-10-14): one small strip saying what sees, hears, sends or controls, the whole time it does.
 import { createStatusIcons, mountStatusStrip, STATUS_ICON_FIELDS, STATUS_ICONS_NOTE, MUSIC_NOW_TOPIC } from './status_icons.js';
 import { aiActivity, onAIActivity } from './ai_activity.js';
@@ -8757,6 +8758,20 @@ export async function mountKiosk(root, {
               // The Dial's Quiet entry reads "End do not disturb" while anybody's is on (Mike, 2026-11-30).
               // A notification held while this person's is on shows the moment it ends (notify_host.js).
               onChange: (st) => { try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } try { notifyHost?.paint(); } catch { /* not built */ } },
+              // WHOM THE WARNING ASKS (Mike, row 2.386; dnd.js askList): the speaker's own choice on their row (`askTo`),
+              // Everybody on the account but them by default; only people the account looks after (a card on another
+              // login is read there). Groups are the account's (notify_groups.py), read when a warning starts.
+              askFor: async (pid, row) => {
+                const list = reachable((await profiles.people(viewer || undefined)) || []);
+                let groups = {};
+                if (row?.askTo && row.askTo !== ASK_EVERYBODY && profiles.notifyGroupsURL) {
+                  const g = createState({ url: profiles.notifyGroupsURL(), user });
+                  try { await g.load(); for (const x of (g.get()?.groups || [])) groups[x.id] = Array.isArray(x.people) ? x.people : []; }
+                  catch (err) { console.error('kiosk: the groups', err); groups = {}; }
+                  finally { try { g.destroy?.(); } catch { /* gone */ } }
+                }
+                return askList(row?.askTo, { owner: pid, people: list, groups });
+              },
             });
           } catch (err) { console.error('kiosk: do not disturb', err); }
           // NOTIFICATIONS, STEP 1 (note HI 3): what waits in this screen's person's own mailbox ("come here when you have a

@@ -21,7 +21,7 @@ in the time, it starts; "No", it starts now; "Yes", it waits. Shown on every scr
 <div id="summary">running…</div>
 <script type="module">
 import { dndFor, dndNow, dndApply, warnRow, clockLeft, DND_DEFAULTS, MINUTE, DND_ACTIONS, DND_COMMAND_TOPIC, DND_KEY,
-  DND_FIELDS, DND_FRAME_KEY } from '../dnd.js';
+  DND_FIELDS, DND_FRAME_KEY, askList, askedOf, ASK_EVERYBODY } from '../dnd.js';
 import { createDndHost } from '../dnd_host.js';
 import { attachSpeech } from '../input_speech.js';
 import { createBus } from '../bus.js';
@@ -207,6 +207,68 @@ function fakeStore() {
     check('ended: told, not active', told.at(-1).active === false, J(told.at(-1)));
     H2.destroy();
     check('destroyed: nothing left on the screen', !host.querySelector('.dnd-live, .dnd-frame'));
+
+    // ---- whose, and who is asked (Mike, 2026-12-01, row 2.386) --------------------------------------------------------
+    {
+      const folk = [{ id: 'sam' }, { id: 'robin' }, { id: 'lee' }];
+      check('*** asks EVERYBODY ELSE by default (the speaker is the one asking) ***', J(askList(undefined, { owner: 'sam', people: folk })) === J(['robin', 'lee'])
+        && J(askList(ASK_EVERYBODY, { owner: 'sam', people: folk })) === J(['robin', 'lee']));
+      check('...a group (only its people this account reaches), or one person', J(askList('up', { owner: 'sam', people: folk, groups: { up: ['robin', 'gone', 'sam'] } })) === J(['robin'])
+        && J(askList('lee', { owner: 'sam', people: folk })) === J(['lee']));
+      check('...somebody since gone: everybody; nobody else at all: the speaker, as before', J(askList('gone', { owner: 'sam', people: folk })) === J(['robin', 'lee'])
+        && J(askList(undefined, { owner: 'sam', people: [{ id: 'sam' }] })) === J(['sam']));
+      const w = warnRow({ askTo: 'robin' }, T, { minutes: 2, ask: ['robin', 'lee'] });
+      check('the warning keeps who it asks, and the speaker\'s choice', J(w.ask) === J(['robin', 'lee']) && w.askTo === 'robin' && J(askedOf(w, 'sam')) === J(['robin', 'lee'])
+        && J(askedOf({}, 'sam')) === J(['sam']));
+      const n1 = dndApply(w, 'no', T + 1000, { who: 'robin' });
+      check('*** one "no" of two: recorded, still counting ***', dndNow(n1, T + 1000).phase === 'warning' && J(n1.noFrom) === J(['robin']));
+      check('...everybody asked says no: on now', dndNow(dndApply(n1, 'no', T + 2000, { who: 'lee' }), T + 2000).phase === 'on');
+      const y = dndApply(n1, 'yes', T + 2000, { who: 'lee' });
+      check('*** a yes from anyone pauses it, saying who ***', dndNow(y, T + 2000).phase === 'paused' && y.pausedBy === 'lee' && J(y.ask) === J(['robin', 'lee']));
+      check('the speaker\'s choice survives every write', dndApply(y, 'done', T + 3000).askTo === 'robin' && dndApply(y, 'off', T + 3000).askTo === 'robin');
+
+      // Two screens sharing the rows: Sam's (the speaker) and Robin's (asked).
+      const host2 = document.createElement('div'); document.body.append(host2);
+      const host3 = document.createElement('div'); document.body.append(host3);
+      const st2 = fakeStore();
+      const ppl = [{ id: 'sam', name: 'Sam' }, { id: 'robin', name: 'Robin' }];
+      const said2 = [], said3 = [];
+      const asks = [];
+      const SP = createDndHost({ host: host2, people: async () => ppl, selfId: () => 'sam', makePersonState: st2.make, say: (t) => said2.push(t),
+        now: () => T, setInterval: () => 1, clearInterval: () => {}, askFor: async (pid, row) => { asks.push([pid, row.askTo]); return ['robin']; } });
+      const AS = createDndHost({ host: host3, people: async () => ppl, selfId: () => 'robin', makePersonState: st2.make, say: (t) => said3.push(t),
+        now: () => T, setInterval: () => 1, clearInterval: () => {} });
+      await Promise.all([SP.ready, AS.ready]);
+      await SP.command('warn', { minutes: 2 });
+      await sleep(0); AS.paint();
+      const n2 = (h, pid) => h.querySelector(`.dnd-live[data-dnd-person="${pid}"]`);
+      const b2 = (h, pid) => [...(n2(h, pid)?.querySelectorAll('[data-dnd-act]') || [])].map((b) => b.dataset.dndAct).join();
+      check('*** the Do not disturb is the SPEAKER\'s; their warning asks whom their choice says ***', st2.row('sam').phase === 'warning'
+        && J(st2.row('sam').ask) === J(['robin']) && asks.length === 1 && asks[0][0] === 'sam', J(st2.row('sam')));
+      check('*** the speaker\'s screen: the countdown and "Start now", no question; said "Asking Robin" ***', b2(host2, 'sam') === 'now,off'
+        && !/step out/.test(n2(host2, 'sam').textContent) && /Asking Robin\./.test(said2[0] || ''), `${n2(host2, 'sam')?.textContent} [${b2(host2, 'sam')}] ${J(said2)}`);
+      check('*** the asked screen: "Sam: Do not disturb starts in 2:00. Do you need to step out first?", Yes / No; said there ***',
+        /^Sam: Do not disturb starts in 2:00\. Do you need to step out first\?$/.test(n2(host3, 'sam')?.querySelector('.ml-word')?.textContent || '')
+        && b2(host3, 'sam') === 'yes,no,off' && /Sam's do not disturb starts in 2 minutes\. Do you need to step out first\?/.test(said3[0] || ''),
+        `${n2(host3, 'sam')?.textContent} [${b2(host3, 'sam')}] ${J(said3)}`);
+      await AS.command('yes');   // a switch bound to "yes" on the asked screen answers SAM's question
+      await sleep(0); SP.paint(); AS.paint();
+      check('*** the asked person\'s switch "yes": the SPEAKER\'s is paused (not one of their own) ***', st2.row('sam').phase === 'paused'
+        && st2.row('sam').pausedBy === 'robin' && !st2.row('robin').phase);
+      check('...the speaker\'s screen says who is stepping out, with Done', /paused: Robin is stepping out/.test(n2(host2, 'sam')?.textContent || '')
+        && b2(host2, 'sam') === 'done,off', `${n2(host2, 'sam')?.textContent}`);
+      check('...the asked screen has Done too', b2(host3, 'sam') === 'done,off');
+      n2(host3, 'sam').querySelector('[data-dnd-act="done"]').click();
+      await sleep(0); SP.paint();
+      check('*** Done on the asked screen: the speaker\'s Do not disturb is on ***', st2.row('sam').phase === 'on' && n2(host2, 'sam')?.classList.contains('dnd-big'));
+      await SP.command('off');
+      await SP.command('warn');
+      await sleep(0); AS.paint();
+      n2(host3, 'sam').querySelector('[data-dnd-act="no"]').click();
+      await sleep(0); SP.paint();
+      check('the only one asked says no: it starts now', st2.row('sam').phase === 'on');
+      SP.destroy(); AS.destroy(); host2.remove(); host3.remove();
+    }
 
     // ---- by voice ---------------------------------------------------------------------------------------------------
     const bus = createBus();

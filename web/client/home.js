@@ -624,15 +624,16 @@ export async function mountHomeTab(id, host, {
     } catch (err) { console.error('home: groups', err); groupsRow = null; }
     const { mountNotifyGroups, mountNotifyThrough } = await import('./notify_groups_panel.js');
     const { NOTIFY_SEEN_KEY } = await import('./notify.js');
+    const { DND_KEY } = await import('./dnd.js');
     const body = host.querySelector('.home') || host;
+    const accountPeople = async () => (typeof profiles?.people === 'function' ? (await profiles.people()) || [] : []);
     // (step 5) What comes through Do not disturb: the PERSON's own notifications row; none with nobody chosen yet.
-    let throughRow = null;
+    // (row 2.386) Whom their own Do not disturb warning asks: their Do not disturb row.
+    let throughRow = null, dndRow = null;
     try { throughRow = typeof makeUserState === 'function' ? makeUserState(NOTIFY_SEEN_KEY) : null; } catch { throughRow = null; }
-    const th = mountNotifyThrough(body, { state: throughRow });
-    const g = mountNotifyGroups(body, {
-      groups: groupsRow,
-      people: async () => (typeof profiles?.people === 'function' ? (await profiles.people()) || [] : []),
-    });
+    try { dndRow = typeof makeUserState === 'function' ? makeUserState(DND_KEY) : null; } catch { dndRow = null; }
+    const th = mountNotifyThrough(body, { state: throughRow, dnd: dndRow, people: accountPeople, groups: groupsRow, selfId: personId });
+    const g = mountNotifyGroups(body, { groups: groupsRow, people: accountPeople });
     await Promise.all([g.ready, th.ready]);
     return {
       ...o,
@@ -640,6 +641,7 @@ export async function mountHomeTab(id, host, {
       destroy() {
         try { th.destroy(); } catch (e) { console.error(e); }
         try { throughRow?.destroy?.(); } catch (e) { console.error(e); }
+        try { dndRow?.destroy?.(); } catch (e) { console.error(e); }
         try { g.destroy(); } catch (e) { console.error(e); }
         try { groupsRow?.destroy?.(); } catch (e) { console.error(e); }
         o.destroy?.();
