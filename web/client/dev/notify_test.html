@@ -24,7 +24,7 @@ person's screens, said once, held while their Do not disturb is on, and the modu
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, NOTIFY_KINDS, notifyLetter, replyLetter, waiting, seenRow, keepMinOf, noticeWords, spokenWords, heldBy } from '../notify.js';
 import { createNotifyHost } from '../notify_host.js';
 import { mountComeHere, COME_HERE_TYPE, COME_HERE_SETTINGS, EVERYBODY_ID } from '../modules/come_here.js';
-import { reachable, groupName, groupsOf, addGroup, renameGroup, removeGroup, setMember, GROUPS_MAX, GROUP_NAME_MAX } from '../notify.js';
+import { missedWhile, missedLines, missedSpoken, reachable, groupName, groupsOf, addGroup, renameGroup, removeGroup, setMember, GROUPS_MAX, GROUP_NAME_MAX } from '../notify.js';
 import { mountNotifyGroups } from '../notify_groups_panel.js';
 import { getManifest, mountModule } from '../module.js';
 import { MODULE_VERBS } from '../actions.js';
@@ -181,6 +181,61 @@ function fakeState() {
       check('from nobody in particular: OK only (nowhere to send an answer)', J([...host.querySelectorAll('.notify-live button')].map((x) => x.textContent)) === J(['OK']));
       HA.destroy();
     }
+    // ---- while Do not disturb was on (step 4) -------------------------------------------------------------------------
+    {
+      const at = (t) => `t${Math.round((t - T) / MIN)}`;
+      const evs = [ev(30, 120), ev(31, 50, 'hungry', 'Robin'), ev(32, 10, 'come-here', 'Lee'), ev(33, 45, 'teapot')];
+      const M = missedWhile(evs, {}, T - 60 * MIN, T);
+      check('*** missed: sent since it began, unseen, and too old now; not one from before, not a fresh one ***', J(M.map((n) => n.id)) === J([31]), J(M));
+      check('...nor one already seen', missedWhile(evs, { ids: [31] }, T - 60 * MIN, T).length === 0);
+      check('the lines say who, when and what; said once as a count', J(missedLines(M, (t) => at(t))) === J(['Robin, t-50: are you hungry?'])
+        && missedSpoken(M) === 'While do not disturb was on, a message came. It is on the screen.'
+        && /2 messages came\. They are/.test(missedSpoken([...M, ...M])) && missedSpoken([]) === '');
+
+      const box4 = fakeEvents(), seen4 = fakeState(), said4 = [];
+      let now4 = T, phase4 = 'off', since4 = NaN;
+      const H4 = createNotifyHost({ host, selfId: () => 'b', makePersonEvents: () => box4, makePersonState: () => seen4, say: (t) => said4.push(t),
+        dndPhase: () => phase4, dndSince: () => since4, now: () => now4, timeAt: (t) => at(t), setInterval: () => 1, clearInterval: () => {} });
+      await H4.ready;
+      phase4 = 'on'; since4 = T; H4.paint();
+      box4.push(ev(40, 0, 'come-here', 'Sam'));                       // sent at T, held
+      now4 = T + 20 * MIN; box4.push({ ...ev(41, 0, 'hungry', 'Robin'), created_at: iso(T + 20 * MIN) });   // sent at T+20, held
+      check('PRECONDITION: held, nothing shown', !host.querySelector('.notify-live'));
+      now4 = T + 45 * MIN; phase4 = 'off'; since4 = NaN; H4.paint();
+      const sum = host.querySelector('[data-notify-missed]');
+      check('*** Do not disturb ends: the one gone too old is listed once, by name and time; the fresh one shows by itself ***',
+        !!sum && /While Do not disturb was on/.test(sum.textContent) && J([...sum.querySelectorAll('li')].map((li) => li.textContent)) === J(['Sam, t0: come here when you have a minute'])
+        && J(H4.status().map((n) => n.id)) === J([41]) && J(H4.missed()) === J([40]), sum?.textContent);
+      check('...and it is said once, as a count', said4.filter((s) => /While do not disturb was on/.test(s)).length === 1, J(said4));
+      H4.paint(); H4.paint();
+      check('painting again draws it once and says nothing more', host.querySelectorAll('[data-notify-missed]').length === 1
+        && said4.filter((s) => /While do not disturb/.test(s)).length === 1);
+      check('never a gate: no dialog', !document.querySelector('dialog, [aria-modal="true"]'));
+      sum.querySelector('[data-notify-missed-ok]').click();
+      await sleep(0); await sleep(0);
+      check('*** OK: gone, and the seen row says so (gone from every screen of theirs); the other notice stays ***', !host.querySelector('[data-notify-missed]')
+        && ((seen4.get().ids || []).includes(40) || seen4.get().upTo >= 40) && J(H4.status().map((n) => n.id)) === J([41]), J(seen4.get()));
+      // OK on another screen clears it here too.
+      phase4 = 'on'; since4 = T + 50 * MIN; H4.paint();
+      box4.push({ ...ev(42, 0, 'come-here', 'Lee'), created_at: iso(T + 50 * MIN) });
+      now4 = T + 100 * MIN; phase4 = 'off'; since4 = NaN; H4.paint();
+      check('PRECONDITION: a second time, a second summary', J(H4.missed()) === J([42]) && !!host.querySelector('[data-notify-missed]'));
+      seen4.put({ ...seen4.get(), ids: [...(seen4.get().ids || []), 42] });
+      check('*** OK pressed on ANOTHER of their screens: gone here too ***', !host.querySelector('[data-notify-missed]') && H4.missed().length === 0);
+      H4.destroy();
+      // A screen that opens during Do not disturb: the row's own start counts, not when this screen first looked.
+      const box5 = fakeEvents(), seen5 = fakeState();
+      box5.push({ ...ev(50, 0, 'come-here', 'Sam'), created_at: iso(T) });
+      let ph5 = 'on', now5 = T + 10 * MIN;
+      const H5 = createNotifyHost({ host, selfId: () => 'b', makePersonEvents: () => box5, makePersonState: () => seen5, say: () => {},
+        dndPhase: () => ph5, dndSince: () => (ph5 === 'on' ? T - 5 * MIN : NaN), now: () => now5, setInterval: () => 1, clearInterval: () => {} });
+      await H5.ready;
+      now5 = T + 40 * MIN; ph5 = 'off'; H5.paint();
+      check('*** opened during it: a letter from before this screen looked, but after it began, is still listed ***', J(H5.missed()) === J([50]));
+      H5.destroy();
+      check('destroyed: the summary goes too', !host.querySelector('[data-notify-missed]'));
+    }
+
     // A screen with no person shows nothing and asks for nothing.
     const none = []; const H0 = createNotifyHost({ host, selfId: () => '', makePersonEvents: () => { none.push(1); return box; }, makePersonState: () => seen });
     await H0.ready;

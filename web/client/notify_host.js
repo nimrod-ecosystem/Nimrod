@@ -15,7 +15,14 @@
 // HELD WHILE THEIR DO NOT DISTURB IS ON (the proposal: everything but emergency and calls holds): not shown, not said;
 // still in the mailbox, so it shows the moment Do not disturb ends, if it is not too old by then.
 
-import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, waiting, seenRow, noticeWords, spokenWords, heldBy, replyLetter } from './notify.js';
+// WHILE IT WAS ON (step 4): letters that came while Do not disturb held them and went too old before it ended are listed
+// once, in ONE notice, when it ends ("While Do not disturb was on: Sam, 2:10 PM: come here when you have a minute"), with
+// OK (notify.js `missedWhile` argues it). OK marks them seen, so it goes from every screen of theirs; nobody pressing
+// it, it stays until the next time Do not disturb ends or the screen is reloaded: there is nothing in it that goes stale
+// by waiting, and it covers nothing. Known limit: a screen opened after Do not disturb ended does not show it (when it
+// began is no longer on the row); the screens that saw it end do.
+import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, waiting, seenRow, noticeWords, spokenWords, heldBy, replyLetter,
+  missedWhile, missedLines, missedSpoken } from './notify.js';
 import { noticeStack } from './live_notices.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,15 +35,19 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  * makePersonState   (pid, key) -> a state handle or null
  * say(text)         optional: speak on this screen
  * dndPhase()        optional: this person's Do not disturb phase ('off' | 'warning' | 'paused' | 'on')
- * now, setInterval, clearInterval: seams for the suites.
+ * dndSince()        optional: while it is on, when it began (ms); NaN when not known (then: when this screen saw it on)
+ * now, setInterval, clearInterval: seams for the suites. timeAt(ms): how a time reads in the summary.
  */
 export function createNotifyHost({ host, selfId = () => '', selfName = () => '', makePersonEvents, makePersonState, say = null, dndPhase = () => 'off',
+  dndSince = () => NaN, timeAt = undefined,
   now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t) } = {}) {
   if (!host) throw new Error('createNotifyHost: a host element is required');
   const doc = host.ownerDocument;
   const shown = new Map();         // id -> element
   const spoken = new Set();        // ids already said on this screen
   let box = null, seen = null, offBox = null, offSeen = null, ticker = null, torn = false, pid = '';
+  let heldSince = null;            // while Do not disturb holds: when it began
+  let missed = null;               // { ids, el } the summary shown since it ended
 
   function current() {
     if (!box) return [];
@@ -76,10 +87,64 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     return ok(n.id);
   }
 
+  function events() { try { return box?.get()?.events || []; } catch { return []; } }
+  function seenNow() { try { return seen?.get?.() || {}; } catch { return {}; } }
+
+  /** OK on the summary: every letter in it is seen (on every screen of theirs). */
+  async function okMissed() {
+    if (!missed || !seen) return false;
+    let row = seenNow();
+    for (const id of missed.ids) row = seenRow(row, id, events(), now());
+    try { seen.set(row); await seen.flush?.(); } catch (err) { console.error('notify: saving OK', err); return false; }
+    paint();
+    return true;
+  }
+
+  function paintMissed() {
+    if (!missed) return;
+    const s = seenNow();
+    const done = new Set(Array.isArray(s.ids) ? s.ids.map(Number) : []);
+    const upTo = Number(s.upTo) || 0;
+    if (missed.ids.every((id) => id <= upTo || done.has(id))) {   // OK on this screen or another
+      missed.el?.remove(); missed = null;
+      return;
+    }
+    if (missed.el) return;
+    const el = doc.createElement('div');
+    el.className = 'live-note notify-live notify-missed';
+    el.dataset.notifyMissed = String(missed.ids.length);
+    el.setAttribute('role', 'status');
+    el.innerHTML = '<span class="ml-dot" aria-hidden="true"></span><span class="ml-word">While Do not disturb was on:</span>'
+      + `<ul class="notify-missed-list">${missed.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`
+      + '<button type="button" class="notify-btn" data-notify-missed-ok>OK</button>';
+    el.querySelector('[data-notify-missed-ok]').addEventListener('click', () => { okMissed(); });
+    noticeStack(host).append(el);
+    missed.el = el;
+  }
+
   function paint() {
     if (torn) return;
     let phase = 'off';
     try { phase = dndPhase() || 'off'; } catch { phase = 'off'; }
+    if (heldBy(phase)) {
+      let s = NaN;
+      try { s = Number(dndSince()); } catch { s = NaN; }
+      // When it began: the row's own moment when known, else the first time this screen saw it on.
+      heldSince = Number.isFinite(s) ? s : (heldSince ?? now());
+    } else if (heldSince != null) {
+      // IT JUST ENDED: what went too old while it held, listed once.
+      const list = missedWhile(events(), seenNow(), heldSince, now());
+      heldSince = null;
+      if (list.length) {
+        // A summary still up from an earlier time keeps its letters: the new ones join it, one notice.
+        const items = [...(missed?.items || []), ...list.filter((n) => !(missed?.ids || []).includes(n.id))];
+        missed?.el?.remove();
+        missed = { items, ids: items.map((n) => n.id), lines: missedLines(items, timeAt), el: null };
+        if (typeof say === 'function') { try { say(missedSpoken(list)); } catch (err) { console.error('notify: saying it', err); } }
+      }
+    }
+    if (!heldBy(phase)) paintMissed();
+    else if (missed?.el) { missed.el.remove(); missed.el = null; }   // held again: shown again when it ends
     const list = heldBy(phase) ? [] : current();
     const keep = new Set(list.map((n) => n.id));
     for (const [id, el] of shown) if (!keep.has(id)) { el.remove(); shown.delete(id); }
@@ -135,6 +200,9 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     /** OK on one (the notice's own button does this). */
     ok,
     answer,
+    /** The summary shown since Do not disturb ended, for the suites: [id] (empty: none). */
+    missed: () => (missed ? [...missed.ids] : []),
+    okMissed,
     paint,
     person: () => pid,
     destroy() {
@@ -146,6 +214,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       try { seen?.destroy?.(); } catch { /* gone */ }
       for (const el of shown.values()) el.remove();
       shown.clear();
+      missed?.el?.remove(); missed = null;
     },
   };
 }

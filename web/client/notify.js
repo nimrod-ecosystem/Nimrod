@@ -132,6 +132,45 @@ export const spokenWords = (n) => {
 /** Held while the person's Do not disturb is on (the proposal: everything but emergency and calls holds). PURE. */
 export const heldBy = (dndPhase) => dndPhase === 'on';
 
+// ---- WHILE IT WAS ON (step 4, 2026-12-01) ----------------------------------------------------------------------------
+// A letter held by Do not disturb shows the moment it ends, if it is not too old by then (notify_host.js). One that
+// went too old while it was held would otherwise never be seen at all: somebody asked, and nobody ever knew. So when Do
+// not disturb ends, those are listed once, in one notice, by name and time ("While Do not disturb was on: Sam, 2:10 pm:
+// come here when you have a minute"), with OK. Argued against the other way (start a held letter's clock when Do not
+// disturb ends, so it shows as new): an hour-old "come here" read as new sends somebody to a room nobody needs them in
+// any more (KEEP_MIN's own argument); a list says what happened without pretending it is happening now.
+
+/** Letters sent at or after `since` (ms), not seen, and too old to show at `now`: what a summary lists. PURE. */
+export function missedWhile(events, seen, since, now) {
+  const from = Number(since);
+  if (!Number.isFinite(from)) return [];
+  const upTo = Number(seen?.upTo) || 0;
+  const done = seenIds(seen);
+  const keep = keepMinOf(seen) * 60 * 1000;
+  const out = [];
+  for (const e of Array.isArray(events) ? events : []) {
+    const k = kindOf(e?.kind);
+    const id = Number(e?.id);
+    const t = when(e);
+    if (!k || !Number.isFinite(id) || id <= upTo || done.has(id) || !Number.isFinite(t)) continue;
+    if (t < from || now - t <= keep) continue;   // before it began, or still fresh enough to show by itself
+    const isReply = k === REPLY_KIND;
+    const words = isReply ? String(e.data?.answer || '').slice(0, ANSWER_MAX) : k.words;
+    if (!words) continue;
+    out.push({ id, kind: k.id, fromName: String(e.data?.fromName || ''), sentAt: t, words });
+  }
+  return out.sort((a, b) => a.id - b.id);
+}
+
+const clockAt = (t) => { try { return new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); } catch { return ''; } };
+/** The summary's lines: ["Sam, 2:10 PM: come here when you have a minute", ...]. `at` formats a time (a seam). PURE. */
+export const missedLines = (list, at = clockAt) => (list || []).map((n) => `${n.fromName || 'Somebody'}, ${at(n.sentAt)}: ${n.words}`);
+/** What is said once: "While do not disturb was on, 2 messages came. They are on the screen." PURE. */
+export const missedSpoken = (list) => {
+  const n = (list || []).length;
+  return n ? `While do not disturb was on, ${n === 1 ? 'a message' : `${n} messages`} came. ${n === 1 ? 'It is' : 'They are'} on the screen.` : '';
+};
+
 // ---- GROUPS (step 3, 2026-11-30; Mike named "notification groups") --------------------------------------------------
 // A group is a named list of the account's own people ("Upstairs"); sending to it puts one letter in each person's own
 // mailbox, so each answers for themselves. The list is the ACCOUNT's (the server's `/api/me/notify-groups`,

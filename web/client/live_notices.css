@@ -73,3 +73,5 @@
 .live-notices .notify-live[data-kind="reply"] .ml-dot { background: transparent; }
 .live-notices .notify-live .notify-err { flex-basis: 100%; font-size: .85em; }
 .live-notices .notify-live .notify-err[hidden] { display: none; }
+/* While Do not disturb was on (step 4): the list under the words, one line each, then OK. */
+.live-notices .notify-missed .notify-missed-list { flex-basis: 100%; margin: 0; padding-left: 1.2em; font-size: .9em; }

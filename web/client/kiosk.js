@@ -8775,6 +8775,8 @@ export async function mountKiosk(root, {
                   cacheKey: `person:${user}:${pid}:${key}`, push }),
                 say: (text) => output?.say?.(text, { source: 'notify' }),
                 dndPhase: () => { try { return (dndHost?.status() || []).find((s) => s.id === viewer)?.phase || 'off'; } catch { return 'off'; } },
+                // (step 4) when it began, from the row, so a summary covers the whole time even on a screen opened during it
+                dndSince: () => { try { return Number((dndHost?.status() || []).find((s) => s.id === viewer)?.since); } catch { return NaN; } },
               });
             }
           } catch (err) { console.error('kiosk: notifications', err); }
