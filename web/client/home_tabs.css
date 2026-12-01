@@ -272,3 +272,8 @@
 }
 /* (from home.html's 720px rule, whose other half is the shell's padding) */
 @media (max-width:720px){ .i-add select{max-width:100%;min-width:0} }
+/* ask_in_place.js: a question asked where the press was, in place of the browser's confirm() and prompt() */
+.aip{margin:8px 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px;background:var(--surface-alt)}
+.aip-text{margin:0 0 8px}
+.aip-text input{font:inherit;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);min-width:12em;max-width:100%}
+.aip-row{display:flex;gap:8px;flex-wrap:wrap}

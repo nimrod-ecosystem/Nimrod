@@ -63,6 +63,7 @@ import { attachKeyboard, DEFAULT_BINDINGS, KEYBOARD_DEVICE } from './input_keybo
 import { attachPointer, pointerLabel, POINTER_DEVICE, TOUCH_DEVICE } from './input_pointer.js';
 import { createGamepads, controlLabel } from './input_gamepad.js';
 import { speak } from './voice.js';
+import { confirmInPlace } from './ask_in_place.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -336,11 +337,13 @@ export function mountInputs(root, {
     return id;
   }
 
-  function removeDevice(device) {
+  // (2026-11-30) Both questions here are asked IN PLACE (ask_in_place.js), not with the browser's confirm(): this tab
+  // also sits in a panel on a screen (modules/settings_pages.js), where a switch or the Dial cannot reach that box.
+  async function removeDevice(device, anchor) {
     if (!removableDevice(device)) return;
     const n = record.bindings.filter((b) => b.device === device).length;
     const label = deviceRecord(device)?.label || deviceName(device);
-    if (!confirm(`Remove ${label} and its ${n} binding${n === 1 ? '' : 's'}?`)) return;
+    if (!(await confirmInPlace(anchor, { yes: 'Yes, remove', lines: [`Remove ${label} and its ${n} binding${n === 1 ? '' : 's'}?`] }))) return;
     // *** DELETE WITH ITS BINDINGS, NOT ORPHANED. *** Mike, Revision 9, item 6: because
     // `knownDevices()` also derives rows from bindings, dropping only the device record would
     // bring the row straight back on the next render — and leave a control that still fires
@@ -358,8 +361,8 @@ export function mountInputs(root, {
   // stray mouse click landed on, and the only way back in the moment was generating an
   // import file by hand and walking someone through pasting it. That is a support call, not
   // a feature. This is the same restore, as a button.
-  function resetToDefaults() {
-    if (!confirm('Put every binding and device back to how a new setup starts? This cannot be undone.')) return;
+  async function resetToDefaults(anchor) {
+    if (!(await confirmInPlace(anchor, { yes: 'Yes, put it all back', lines: ['Put every binding and device back to how a new setup starts?', 'This cannot be undone.'] }))) return;
     const fresh = normalizeRecord(null, DEFAULT_BINDINGS);
     record.bindings = fresh.bindings;
     record.devices = [];
@@ -983,11 +986,12 @@ export function mountInputs(root, {
     const removeDev = e.target.closest('[data-remove-device]');
     if (removeDev) {
       const device = removeDev.closest('[data-device]')?.dataset.device;
-      if (device) removeDevice(device);
+      if (device) removeDevice(device, removeDev);
       return;
     }
 
-    if (e.target.closest('[data-reset-defaults]')) { resetToDefaults(); return; }
+    const resetB = e.target.closest('[data-reset-defaults]');
+    if (resetB) { resetToDefaults(resetB); return; }
 
     const addDevSave = e.target.closest('[data-adddev-save]');
     if (addDevSave) {

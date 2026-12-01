@@ -28,6 +28,7 @@ import { createBus } from './bus.js';
 import { mountPackLoader } from './pack_loader.js';
 // settings sidebar (2026-10-08): the sidebar, its tabs and its look are site_nav.js's, shared with Home and Modules.
 import { SITE_TABS, VISIBLE_SITE_TABS, siteSideHTML } from './site_nav.js';
+import { confirmInPlace, promptInPlace } from './ask_in_place.js';
 // "Try it as someone new" (2026-10-04): a test person, and the strip that says so (try_new.js argues it).
 import { readTrialRecord, startTrial, startOver, backToMe, removeTrial, syncTrial, mountTrialBar } from './try_new.js';
 import { localScopeRows, clearLocalScope } from './local_store.js';
@@ -936,9 +937,10 @@ export async function mountScreens(root, {
       }));
     }
     for (const b of root.querySelectorAll('[data-rename]')) {
-      b.addEventListener('click', () => {
+      b.addEventListener('click', async () => {
         const p = list.find((x) => x.id === b.dataset.rename);
-        const name = (prompt('Rename this screen to:', p ? p.name : '') || '').trim();
+        // In place, not the browser's prompt(): a switch or the Dial cannot reach that box (ask_in_place.js).
+        const name = ((await promptInPlace(b, { label: 'Rename this dashboard to:', value: p ? p.name : '', maxLength: 60 })) || '').trim();
         if (!name || (p && name === p.name)) return;
         guard(async () => {
           await profiles.rename(b.dataset.rename, name);
@@ -948,20 +950,19 @@ export async function mountScreens(root, {
       });
     }
     for (const b of root.querySelectorAll('[data-delete]')) {
-      b.addEventListener('click', () => {
+      b.addEventListener('click', async () => {
         const p = list.find((x) => x.id === b.dataset.delete);
         // Spell out what survives BEFORE they confirm. Deleting drops the layout and
         // settings, but the append-only record (points earned, gameplay logged) cannot
         // be deleted — and a new screen won't get it back, because it's a new id.
-        const ok = confirm([
-          `Delete “${p ? p.name : 'this screen'}”?`,
-          '',
+        // Two presses in place, not the browser's confirm(): if nobody answers, nothing happens (ask_in_place.js).
+        const ok = await confirmInPlace(b, { yes: 'Yes, delete', lines: [
+          `Delete “${p ? p.name : 'this dashboard'}”?`,
           'Its modules and settings go away. Points and game history already recorded ' +
-          'are kept on the server and cannot be deleted — but a new screen will not ' +
-          'show them, because it is a different screen.',
-          '',
+          'are kept on the server and cannot be deleted — but a new dashboard will not ' +
+          'show them, because it is a different dashboard.',
           'This cannot be undone.',
-        ].join('\n'));
+        ] });
         if (!ok) return;
         guard(async () => {
           await profiles.remove(b.dataset.delete);
