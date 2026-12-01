@@ -165,7 +165,8 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   /** onChange({ active, people }): active is anybody's Do not disturb not off. */
   function tell() {
     if (typeof onChange !== 'function') return;
-    const people = [...rows].map(([id, r]) => ({ id, name: r.name, phase: dndNow(rowOf(id), now()).phase }));
+    const people = [...rows].map(([id, r]) => { const n = dndNow(rowOf(id), now());
+      return { id, name: r.name, phase: n.phase, ...(n.phase === 'on' ? { since: n.since } : {}) }; });
     try { onChange({ active: people.some((p) => p.phase !== 'off'), people }); } catch (err) { console.error('dnd: telling', err); }
   }
 

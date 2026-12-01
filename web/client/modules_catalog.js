@@ -821,6 +821,18 @@ export const CATALOG = [
     why: 'A press asks them, on their own screens, to come here when they have a minute: shown and said once, '
       + 'held while their Do not disturb is on. A household message, not a way to call for help.',
   },
+  // 2026-12-01 (row 2.387, chat note HK 2): what is waiting for the screen's person, as a panel.
+  {
+    type: 'notifications',
+    stage: 'beta',
+    title: 'Notifications',
+    group: 'practice',
+    use: 'touch',
+    lead: 'What is waiting for this screen’s person.',
+    needs: 'A screen set to a person, signed in.',
+    why: '“Come here”, questions, answers and emergencies, each with its answer buttons and OK, the same as the notices in '
+      + 'the corner: OK here clears it from every screen of theirs.',
+  },
   // 2026-11-30 (Mike: "do the other six tabs"): the rest of the settings page's tabs, each whole in a panel, walked the same way.
   {
     type: 'page_dashboards',

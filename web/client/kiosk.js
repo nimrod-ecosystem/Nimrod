@@ -362,6 +362,7 @@ import './modules/nimrod.js';          // registers 'nimrod' (the guide, 2026-10
 import './modules/devices.js';         // registers 'devices'
 import './modules/settings_pages.js';  // registers 'page_devices' (2026-11-30: a settings page's tab as a module)
 import './modules/come_here.js';       // registers 'come_here' (2026-11-30: notifications step 1, sending)
+import './modules/notifications.js';   // registers 'notifications' (2026-12-01: the waiting list as a panel, row 2.387)
 import './modules/whats_new.js';       // registers 'whats_new' (patch notes)
 import './modules/library.js';         // registers 'library' ("Modules": everything addable; Switch module opens it in place)
 import './modules/card_sort.js';       // registers 'card_sort' (sort the card onto its pile)

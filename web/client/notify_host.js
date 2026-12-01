@@ -43,9 +43,13 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  */
 export function createNotifyHost({ host, selfId = () => '', selfName = () => '', makePersonEvents, makePersonState, say = null, alert = null, dndPhase = () => 'off',
   dndSince = () => NaN, timeAt = undefined,
+  // (2026-12-01) where the notices go: the screen's notice column by default; the Notifications MODULE (modules/notifications.js)
+  // gives its own panel's list, so the same drawing and the same rules show in a panel.
+  stack = null,
   now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t) } = {}) {
   if (!host) throw new Error('createNotifyHost: a host element is required');
   const doc = host.ownerDocument;
+  const place = () => (typeof stack === 'function' ? stack() : noticeStack(host));
   const shown = new Map();         // id -> element
   const spoken = new Set();        // ids already said on this screen
   let box = null, seen = null, offBox = null, offSeen = null, ticker = null, torn = false, pid = '';
@@ -121,7 +125,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       + `<ul class="notify-missed-list">${missed.lines.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`
       + '<button type="button" class="notify-btn" data-notify-missed-ok>OK</button>';
     el.querySelector('[data-notify-missed-ok]').addEventListener('click', () => { okMissed(); });
-    noticeStack(host).append(el);
+    place().append(el);
     missed.el = el;
   }
 
@@ -170,7 +174,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       el.querySelector('[data-notify-ok]').addEventListener('click', () => { ok(n.id); });
       for (const b of el.querySelectorAll('[data-notify-answer]')) b.addEventListener('click', () => { answer(n.id, b.dataset.notifyAnswer); });
       // An urgent one goes to the top of the column, ahead of everything else there.
-      if (urgent) noticeStack(host).prepend(el); else noticeStack(host).append(el);
+      if (urgent) place().prepend(el); else place().append(el);
       shown.set(n.id, el);
       // Said once: an urgent kind through the screen's urgent route (`alert`: the person's own "Urgent" row), else `say`.
       const speak = urgent && typeof alert === 'function' ? alert : say;

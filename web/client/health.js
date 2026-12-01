@@ -170,6 +170,7 @@ export const HEALTH_EXPECT = {
   devices:       { idle: true },
   page_devices:  { idle: true },   // (2026-11-30) the settings page's Devices tab: a page to read and change; quiet is normal
   come_here: { idle: true },   // (2026-11-30) Ask someone to come: buttons that wait for a press; quiet is normal
+  notifications: { idle: true },   // (2026-12-01) the waiting list: empty and still is normal
   page_dashboards: { idle: true },   // (2026-11-30) a settings page's tab: quiet is normal
   page_media: { idle: true },   // (2026-11-30) a settings page's tab: quiet is normal
   page_notifications: { idle: true },   // (2026-11-30) a settings page's tab: quiet is normal

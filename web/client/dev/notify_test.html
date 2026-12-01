@@ -26,6 +26,7 @@ import { createNotifyHost } from '../notify_host.js';
 import { mountComeHere, COME_HERE_TYPE, COME_HERE_SETTINGS, EVERYBODY_ID } from '../modules/come_here.js';
 import { EMERGENCY_BOUNDARY, comesThrough, heldNow, throughRow, isUrgent } from '../notify.js';
 import { mountNotifyThrough } from '../notify_groups_panel.js';
+import { mountNotifications, NOTIFICATIONS_TYPE } from '../modules/notifications.js';
 import { missedWhile, missedLines, missedSpoken, reachable, groupName, groupsOf, addGroup, renameGroup, removeGroup, setMember, GROUPS_MAX, GROUP_NAME_MAX } from '../notify.js';
 import { mountNotifyGroups } from '../notify_groups_panel.js';
 import { getManifest, mountModule } from '../module.js';
@@ -319,6 +320,39 @@ function fakeState() {
       await TN.ready;
       check('with nobody chosen: it says so', /Choose who this is for/.test(TN.card.textContent));
       TN.destroy();
+    }
+
+    // ---- the Notifications MODULE (2026-12-01, row 2.387): the waiting list as a panel, drawn by the same code ----
+    {
+      const pane = document.getElementById('panel');
+      const mf = getManifest(NOTIFICATIONS_TYPE);
+      check('*** a module: "Notifications", walked by a turn and a press ***', mf?.title === 'Notifications'
+        && MODULE_VERBS[NOTIFICATIONS_TYPE]?.select === 'notifications/select');
+      const box7 = fakeEvents(), seen7 = fakeState();
+      let ph7 = 'off';
+      const NP = mountNotifications(pane, { personId: 'b', personName: () => 'Robin', makePersonEvents: () => box7, makePersonState: () => seen7,
+        dndPhase: () => ph7, now: () => T, setInterval: () => 1, clearInterval: () => {} });
+      await NP.ready;
+      const empty = () => getComputedStyle(pane.querySelector('[data-nf-empty]')).display !== 'none';
+      check('nothing waiting: it says so', empty());
+      box7.push(ev(70, 0, 'hungry', 'Sam'));
+      const it = () => pane.querySelector('.nf-list .notify-live');
+      check('*** a letter: in the PANEL\'s list (not the corner), with its answers and OK; "Nothing waiting" gone ***',
+        /Sam: are you hungry\?/.test(it()?.textContent || '') && !!it()?.querySelector('[data-notify-answer="Yes"]') && !empty()
+        && !host.querySelector('.notify-live'), pane.innerHTML.slice(0, 300));
+      ph7 = 'on'; NP.paint();
+      check('held while their Do not disturb is on, as in the corner', !it());
+      ph7 = 'off'; NP.paint();
+      it().querySelector('[data-notify-ok]').click();
+      await sleep(0); await sleep(0);
+      check('*** OK here: gone, and the seen row says so (gone from every screen of theirs) ***', !it() && (seen7.get().upTo >= 70 || (seen7.get().ids || []).includes(70)));
+      NP.destroy();
+      const N0 = mountNotifications(pane, { personId: '' });
+      check('a screen set to nobody: it says why, not an empty panel', !!pane.querySelector('[data-nf-why="nobody"]'));
+      N0.destroy();
+      const N1 = mountNotifications(pane, { personId: 'b' });
+      check('no account to read through: it says so', !!pane.querySelector('[data-nf-why="no-account"]'));
+      N1.destroy();
     }
 
     // A screen with no person shows nothing and asks for nothing.
