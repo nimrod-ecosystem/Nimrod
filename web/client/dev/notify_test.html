@@ -21,9 +21,9 @@ person's screens, said once, held while their Do not disturb is on, and the modu
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, NOTIFY_KINDS, notifyLetter, waiting, seenRow, keepMinOf, noticeWords, spokenWords, heldBy } from '../notify.js';
+import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, NOTIFY_KINDS, notifyLetter, replyLetter, waiting, seenRow, keepMinOf, noticeWords, spokenWords, heldBy } from '../notify.js';
 import { createNotifyHost } from '../notify_host.js';
-import { mountComeHere, COME_HERE_TYPE } from '../modules/come_here.js';
+import { mountComeHere, COME_HERE_TYPE, COME_HERE_SETTINGS } from '../modules/come_here.js';
 import { getManifest, mountModule } from '../module.js';
 import { MODULE_VERBS } from '../actions.js';
 import { createBus } from '../bus.js';
@@ -58,8 +58,12 @@ function fakeState() {
 (async () => {
   try {
     // ---- the rules (pure) ---------------------------------------------------------------------------------------------
-    check('one kind in step 1: "come here when you have a minute" (Mike\'s words)', NOTIFY_KINDS.length === 1 && NOTIFY_KINDS[0].id === 'come-here'
-      && /come here when you have a minute/i.test(NOTIFY_KINDS[0].label));
+    check('the kinds: "come here when you have a minute" first (Mike\'s words), and his "are you hungry" question',
+      NOTIFY_KINDS[0].id === 'come-here' && /come here when you have a minute/i.test(NOTIFY_KINDS[0].label)
+      && NOTIFY_KINDS.some((k) => k.id === 'hungry' && /are you hungry/i.test(k.label)));
+    check('*** (step 2) each kind carries its answers, as data ***', NOTIFY_KINDS.every((k) => Array.isArray(k.answers) && k.answers.length >= 2)
+      && NOTIFY_KINDS[0].answers.includes('On my way') && J(NOTIFY_KINDS.find((k) => k.id === 'hungry').answers) === J(['Yes', 'No', 'Later']));
+    check('a reply is not a kind anybody sends directly', notifyLetter('reply', { toId: 'b' }) === null);
     const L = notifyLetter('come-here', { fromId: 'a', fromName: 'Sam', toId: 'b', toName: 'Robin' });
     check('the letter: its kind, from whom, to whom', L.kind === 'come-here' && L.data.from === 'a' && L.data.fromName === 'Sam' && L.data.to === 'b');
     check('no letter for a kind that does not exist, or to nobody', notifyLetter('teapot', { toId: 'b' }) === null && notifyLetter('come-here', {}) === null);
@@ -72,6 +76,18 @@ function fakeState() {
     check('OK never goes backwards', seenRow({ upTo: 9 }, 4).upTo === 9 && seenRow({ upTo: 2 }, 4).upTo === 4);
     check('the words: "Sam: come here when you have a minute"; said "Sam asks: ..."', noticeWords(W[0]) === 'Sam: come here when you have a minute'
       && spokenWords(W[0]) === 'Sam asks: come here when you have a minute.' && noticeWords({ words: 'x' }) === 'Somebody: x');
+    {
+      const q = { id: 5, kind: 'hungry', from: 'a', fromName: 'Sam', words: 'are you hungry?' };
+      const R = replyLetter(q, 'Later', { fromId: 'b', fromName: 'Robin' });
+      check('*** a reply goes back to the SENDER, citing the question, with the answer ***', R.kind === 'reply' && R.data.to === 'a' && R.data.re === 5
+        && R.data.answer === 'Later' && R.data.fromName === 'Robin' && R.data.reKind === 'hungry', J(R));
+      check('...no reply with an answer the kind does not have, or with nobody to send it to', replyLetter(q, 'Maybe', {}) === null
+        && replyLetter({ ...q, from: '' }, 'Yes', {}) === null);
+      const rw = waiting([{ id: 6, kind: 'reply', data: { from: 'b', fromName: 'Robin', answer: 'On my way', re: 5 }, created_at: iso(T) }], {}, T);
+      check('a reply waits like any letter: "Robin: On my way", no answers of its own', rw.length === 1 && noticeWords(rw[0]) === 'Robin: On my way'
+        && rw[0].answers.length === 0 && spokenWords(rw[0]) === 'Robin answers: On my way.', J(rw));
+      check('a question is said as a question: "Sam asks: are you hungry?"', spokenWords(q) === 'Sam asks: are you hungry?');
+    }
     check('held only while Do not disturb is ON (not while it counts down or is paused)', heldBy('on') && !heldBy('off') && !heldBy('warning') && !heldBy('paused'));
 
     // ---- on the recipient's screen ------------------------------------------------------------------------------------
@@ -119,6 +135,36 @@ function fakeState() {
     check('*** nobody pressed OK: it goes by itself when too old (never a gate) ***', !note() && tick === null);
     H.destroy();
     check('destroyed: nothing left', !host.querySelector('.notify-live'));
+
+    // ---- answers (step 2): a press sends the answer back to the sender ------------------------------------------------
+    {
+      const boxes = new Map();
+      const boxFor = (pid) => { if (!boxes.has(pid)) { const b = fakeEvents(); b.appended = []; b.append = async (kind, data) => { if (b.fail) throw new Error('offline'); b.appended.push({ kind, data }); }; boxes.set(pid, b); } return boxes.get(pid); };
+      const seen2 = fakeState();
+      const HA = createNotifyHost({ host, selfId: () => 'b', selfName: () => 'Robin', makePersonEvents: (pid) => boxFor(pid),
+        makePersonState: () => seen2, now: () => T, setInterval: () => 1, clearInterval: () => {} });
+      await HA.ready;
+      boxFor('b').push({ id: 20, kind: 'hungry', data: { from: 'a', fromName: 'Sam' }, created_at: iso(T) });
+      const n = host.querySelector('.notify-live');
+      const labels = [...n.querySelectorAll('button')].map((x) => x.textContent);
+      check('*** the question shows its answers as buttons, then OK ***', /Sam: are you hungry\?/.test(n.textContent) && J(labels) === J(['Yes', 'No', 'Later', 'OK']), J(labels));
+      boxFor('a').fail = true;
+      n.querySelector('[data-notify-answer="Later"]').click();
+      await sleep(0); await sleep(0);
+      check('a send that fails leaves the question up, and says to press again', !!host.querySelector('.notify-live')
+        && !host.querySelector('[data-notify-err]').hidden && !seen2.get().upTo);
+      boxFor('a').fail = false;
+      host.querySelector('[data-notify-answer="Later"]').click();
+      await sleep(0); await sleep(0);
+      const sentBack = boxFor('a').appended;
+      check('*** "Later" pressed: the answer is in SAM\'s mailbox, signed Robin, and the question is gone here ***', sentBack.length === 1
+        && sentBack[0].kind === 'reply' && sentBack[0].data.answer === 'Later' && sentBack[0].data.fromName === 'Robin' && sentBack[0].data.re === 20
+        && !host.querySelector('.notify-live') && seen2.get().upTo === 20, J(sentBack));
+      // A letter sent from a screen with no person: nobody to answer to, so OK only.
+      boxFor('b').push({ id: 21, kind: 'come-here', data: { from: '', fromName: '' }, created_at: iso(T) });
+      check('from nobody in particular: OK only (nowhere to send an answer)', J([...host.querySelectorAll('.notify-live button')].map((x) => x.textContent)) === J(['OK']));
+      HA.destroy();
+    }
     // A screen with no person shows nothing and asks for nothing.
     const none = []; const H0 = createNotifyHost({ host, selfId: () => '', makePersonEvents: () => { none.push(1); return box; }, makePersonState: () => seen });
     await H0.ready;
@@ -131,6 +177,19 @@ function fakeState() {
       && MODULE_VERBS[COME_HERE_TYPE]?.next === 'come_here/next' && MODULE_VERBS[COME_HERE_TYPE]?.select === 'come_here/select');
     const panelEl = document.getElementById('panel');
     const sent = [];
+    check('the module\'s setting: what its buttons send, "come here" by default, any kind', COME_HERE_SETTINGS[0].key === 'kind'
+      && COME_HERE_SETTINGS[0].default === 'come-here' && COME_HERE_SETTINGS[0].options.length === NOTIFY_KINDS.length);
+    {
+      const sentQ = [];
+      const Q = mountComeHere(panelEl, { people: async () => [{ id: 'b', name: 'Robin' }], self: () => ({ id: 'a', name: 'Sam' }),
+        send: async (to, letter) => { sentQ.push(letter); }, kind: () => 'hungry' });
+      await Q.ready;
+      panelEl.querySelector('[data-ch-to="b"]').click();
+      await until(() => sentQ.length === 1);
+      check('*** set to "are you hungry?": the heading says so and the press sends that ***', /Are you hungry\?/.test(panelEl.querySelector('h2').textContent)
+        && sentQ[0].kind === 'hungry', J(sentQ));
+      Q.destroy();
+    }
     const P = mountComeHere(panelEl, { people: async () => [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin' }, { id: 'c', name: '<b>Kit</b>' }],
       self: () => ({ id: 'a', name: 'Sam' }), send: async (to, letter) => { sent.push([to, letter]); } });
     await P.ready;

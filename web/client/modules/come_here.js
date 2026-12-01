@@ -4,6 +4,8 @@
 // minute" in that person's mailbox (notify.js), and every screen of theirs shows it and says it once (notify_host.js).
 // The panel says "Sent to Robin." under the buttons. Nothing waits for an answer (answers are step 2).
 //
+// WHAT THE BUTTONS SEND (step 2): a setting, "come here when you have a minute" by default, or "are you hungry?" (any
+// kind in notify.js). Each carries its answers; the reply shows on this person's own screens ("Robin: On my way").
 // FROM WHOM: the screen's person, by name, so the notice reads "Sam: come here when you have a minute". A screen with no
 // person yet sends as "Somebody" rather than refusing: the message still gets the person where they are needed.
 // WALKED like every panel: a turn lights each button in turn, a press presses it (control_walk.js).
@@ -11,11 +13,16 @@
 
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
-import { NOTIFY_STREAM, notifyLetter, kindOf } from '../notify.js';
+import { NOTIFY_STREAM, NOTIFY_KINDS, notifyLetter, kindOf } from '../notify.js';
 
 export const COME_HERE_TYPE = 'come_here';
 export const COME_HERE_VERB_TOPICS = walkVerbs(COME_HERE_TYPE);
-const KIND = 'come-here';
+export const COME_HERE_DEFAULT_KIND = 'come-here';
+export const COME_HERE_SETTINGS = Object.freeze([
+  { key: 'kind', label: 'The buttons send', kind: 'choice', default: COME_HERE_DEFAULT_KIND, level: 'standard',
+    options: NOTIFY_KINDS.map((k) => ({ value: k.id, label: k.label })) },
+]);
+const kindFrom = (row) => (kindOf(row?.kind) && row.kind !== 'reply' ? row.kind : COME_HERE_DEFAULT_KIND);
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -35,13 +42,14 @@ const STYLE = `
  * The panel, apart from the runtime. `people()`: async [{ id, name }]; `self()`: { id, name } of the screen's person;
  * `send(toId, letter)`: async, appends to that person's mailbox.
  */
-export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' }), send } = {}) {
+export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' }), send, kind = () => COME_HERE_DEFAULT_KIND } = {}) {
+  const KIND = () => { try { return kindFrom({ kind: kind() }); } catch { return COME_HERE_DEFAULT_KIND; } };
   const doc = mount.ownerDocument;
   const style = doc.createElement('style');
   style.textContent = STYLE;
   const root = doc.createElement('div');
   root.className = 'ch-root';
-  root.innerHTML = `<h2>${esc(kindOf(KIND).label)}</h2><p class="ch-lead">Press a name: it shows and is said on their screens.</p>`
+  root.innerHTML = `<h2 data-ch-title>${esc(kindOf(KIND()).label)}</h2><p class="ch-lead">Press a name: it shows and is said on their screens.</p>`
     + '<div class="ch-list" data-ch-list><p>Loading…</p></div><p class="ch-said" data-ch-said role="status" aria-live="polite"></p>';
   mount.append(style, root);
   const list = root.querySelector('[data-ch-list]');
@@ -65,7 +73,7 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
     const p = others.find((x) => x.id === id);
     if (!p) return false;
     const me = self() || {};
-    const letter = notifyLetter(KIND, { fromId: me.id, fromName: me.name, toId: p.id, toName: p.name });
+    const letter = notifyLetter(KIND(), { fromId: me.id, fromName: me.name, toId: p.id, toName: p.name });
     const btn = list.querySelector(`[data-ch-to="${CSS.escape(id)}"]`);
     if (btn) btn.disabled = true;
     try {
@@ -83,7 +91,8 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
   root.addEventListener('click', onClick);
   const ready = draw();
   return {
-    root, ready, refresh: draw, sendTo,
+    root, ready, sendTo,
+    async refresh() { const t = root.querySelector('[data-ch-title]'); if (t) t.textContent = kindOf(KIND()).label; await draw(); },
     destroy() { torn = true; root.removeEventListener('click', onClick); style.remove(); root.remove(); },
   };
 }
@@ -91,9 +100,9 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
 registerModule(
   { type: COME_HERE_TYPE, title: 'Ask someone to come', core: 'new', dependsOn: 'none', importance: 'optional',
     description: 'A button for each person on this account: a press asks them, on their own screens, to come here when they have a minute.',
-    settings: [] },
+    settings: COME_HERE_SETTINGS },
   (ctx) => {
-    const { mount, bus } = ctx;
+    const { mount, bus, state } = ctx;
     let panel = null, walk = null, offWalk = null;
     return {
       async init() {
@@ -106,12 +115,14 @@ registerModule(
             return ((await ctx.profiles.people(personId() || undefined)) || []).map((p) => ({ id: p.id, name: p.name }));
           },
           self: () => ({ id: personId(), name: personName() }),
+          kind: () => (state?.get?.() || {}).kind,
           send: async (toId, letter) => {
             const box = typeof ctx.makePersonEvents === 'function' ? ctx.makePersonEvents(toId, NOTIFY_STREAM) : null;
             if (!box) throw new Error('come here: this screen has no mailbox to send through');
             try { await box.append(letter.kind, letter.data); } finally { try { box.destroy?.(); } catch { /* gone */ } }
           },
         });
+        state?.subscribe?.(() => { panel?.refresh(); });
         walk = createControlWalk(panel.root);
         offWalk = bindWalk(bus, COME_HERE_TYPE, walk);
         await panel.ready;

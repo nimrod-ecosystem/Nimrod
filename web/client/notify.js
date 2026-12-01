@@ -1,5 +1,6 @@
-// notify.js -- NOTIFICATIONS, STEP 1: "COME HERE WHEN YOU HAVE A MINUTE", ONE PERSON TO ANOTHER (note HI 3; Code's
-// proposal docs/for_chat/notifications_proposal_20261130.md, "Order of building" step 1). PURE: no DOM, no network.
+// notify.js -- NOTIFICATIONS, STEPS 1 AND 2: "COME HERE WHEN YOU HAVE A MINUTE", ONE PERSON TO ANOTHER, AND ANSWERS
+// (note HI 3; Code's proposal docs/for_chat/notifications_proposal_20261130.md, "Order of building" steps 1 and 2).
+// PURE: no DOM, no network.
 //
 // THE MAILBOX: the recipient's own per-person events (`/api/people/{id}/events/notify`, NOTIFY_STREAM), the per-person
 // mailbox the remote output channel already uses. Append-only, so a sent notification is a record; nothing is deleted.
@@ -21,11 +22,24 @@ export const NOTIFY_SEEN_KEY = 'notifySeen';
 export const NOTIFY_DEFAULTS = Object.freeze({ keepMin: 30 });
 export const KEEP_MAX = 24 * 60;
 
-/** The kinds, step 1 has one. `words` is what the recipient's screen shows and says after the sender's name. */
+/**
+ * The kinds a person can send. `words`: what the recipient's screen shows and says after the sender's name. `answers`
+ * (step 2): the buttons on the notice; a press sends that answer back to the sender's own screens (a REPLY, below).
+ * Data, not code (Rule 1): a new kind or other answers is a row here, and later a household's own.
+ *   come-here   Mike's, by name (note HI 3).
+ *   hungry      Mike's example of a question with answers ("are you hungry", note HI 3).
+ * The answers are Code's words; say if you want others.
+ */
 export const NOTIFY_KINDS = Object.freeze([
-  Object.freeze({ id: 'come-here', label: 'Come here when you have a minute', words: 'come here when you have a minute' }),
+  Object.freeze({ id: 'come-here', label: 'Come here when you have a minute', words: 'come here when you have a minute',
+    answers: Object.freeze(['On my way', 'In a few minutes', 'Not right now']) }),
+  Object.freeze({ id: 'hungry', label: 'Are you hungry?', words: 'are you hungry?',
+    answers: Object.freeze(['Yes', 'No', 'Later']) }),
 ]);
-export const kindOf = (id) => NOTIFY_KINDS.find((k) => k.id === id) || null;
+/** A reply: what a press on an answer sends back. Not a kind anybody picks; it shows as "Robin: On my way". */
+export const REPLY_KIND = Object.freeze({ id: 'reply', label: 'An answer', words: '', answers: Object.freeze([]) });
+export const kindOf = (id) => NOTIFY_KINDS.find((k) => k.id === id) || (id === REPLY_KIND.id ? REPLY_KIND : null);
+export const ANSWER_MAX = 80;
 
 const num = (v, lo, hi, d) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, Number(v))) : d);
 export const keepMinOf = (seen) => num(seen?.keepMin, 1, KEEP_MAX, NOTIFY_DEFAULTS.keepMin);
@@ -33,9 +47,20 @@ export const keepMinOf = (seen) => num(seen?.keepMin, 1, KEEP_MAX, NOTIFY_DEFAUL
 /** The letter to append to the recipient's mailbox: `{ kind, data }`. Null for a kind that does not exist. PURE. */
 export function notifyLetter(kind, { fromId = '', fromName = '', toId = '', toName = '' } = {}) {
   const k = kindOf(kind);
-  if (!k || !toId) return null;
+  if (!k || k === REPLY_KIND || !toId) return null;
   return { kind: k.id, data: { from: String(fromId || ''), fromName: String(fromName || '').slice(0, 80), to: String(toId),
     toName: String(toName || '').slice(0, 80) } };
+}
+
+/**
+ * The reply to notification `n` (from `waiting`), with `answer` (one of its kind's answers): `{ kind: 'reply', data }`,
+ * for the SENDER's mailbox. Null when there is nobody to send it back to, or the answer is not one of the kind's. PURE.
+ */
+export function replyLetter(n, answer, { fromId = '', fromName = '' } = {}) {
+  const k = kindOf(n?.kind);
+  if (!k || k === REPLY_KIND || !n.from || !k.answers.includes(answer)) return null;
+  return { kind: REPLY_KIND.id, data: { re: Number(n.id) || 0, reKind: k.id, answer: String(answer).slice(0, ANSWER_MAX),
+    from: String(fromId || ''), fromName: String(fromName || '').slice(0, 80), to: n.from } };
 }
 
 const when = (e) => { const t = Date.parse(e?.created_at || ''); return Number.isFinite(t) ? t : NaN; };
@@ -55,7 +80,11 @@ export function waiting(events, seen, now) {
     if (!Number.isFinite(id) || id <= upTo) continue;
     const t = when(e);
     if (!Number.isFinite(t) || now - t > keep || t - now > keep) continue;
-    out.push({ id, kind: k.id, from: String(e.data?.from || ''), fromName: String(e.data?.fromName || ''), sentAt: t, words: k.words });
+    const isReply = k === REPLY_KIND;
+    const answer = isReply ? String(e.data?.answer || '').slice(0, ANSWER_MAX) : '';
+    if (isReply && !answer) continue;
+    out.push({ id, kind: k.id, from: String(e.data?.from || ''), fromName: String(e.data?.fromName || ''), sentAt: t,
+      words: isReply ? answer : k.words, answers: isReply ? [] : [...k.answers], ...(isReply ? { re: Number(e.data?.re) || 0, reKind: String(e.data?.reKind || '') } : {}) });
   }
   return out.sort((a, b) => a.id - b.id);
 }
@@ -63,10 +92,14 @@ export function waiting(events, seen, now) {
 /** The seen row after OK on notification `id` (never goes backwards). PURE. */
 export const seenRow = (seen, id) => ({ ...(seen || {}), upTo: Math.max(Number(seen?.upTo) || 0, Number(id) || 0) });
 
-/** What a notice says: "Robin: come here when you have a minute." PURE. */
+/** What a notice says: "Robin: come here when you have a minute." / a reply, "Robin: On my way". PURE. */
 export const noticeWords = (n) => `${n.fromName || 'Somebody'}: ${n.words}`;
-/** What is said out loud: "Robin asks: come here when you have a minute." PURE. */
-export const spokenWords = (n) => `${n.fromName || 'Somebody'} asks: ${n.words}.`;
+/** What is said out loud: "Robin asks: come here when you have a minute." / "Robin answers: On my way." PURE. */
+export const spokenWords = (n) => {
+  const w = String(n.words || '').replace(/[.?!]+$/, '');
+  const end = /\?$/.test(n.words || '') ? '?' : '.';
+  return `${n.fromName || 'Somebody'} ${n.kind === REPLY_KIND.id ? 'answers' : 'asks'}: ${w}${end}`;
+};
 
 /** Held while the person's Do not disturb is on (the proposal: everything but emergency and calls holds). PURE. */
 export const heldBy = (dndPhase) => dndPhase === 'on';

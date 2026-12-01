@@ -70,3 +70,6 @@
 /* Notifications (notify_host.js): a filled dot, the sender's words, and OK. It may wrap: the words are a sentence. */
 .live-notices .notify-live { padding-right: .4em; gap: .6em; flex-wrap: wrap; border-radius: 1.2em; }
 .live-notices .notify-live .ml-dot { background: currentColor; }
+.live-notices .notify-live[data-kind="reply"] .ml-dot { background: transparent; }
+.live-notices .notify-live .notify-err { flex-basis: 100%; font-size: .85em; }
+.live-notices .notify-live .notify-err[hidden] { display: none; }

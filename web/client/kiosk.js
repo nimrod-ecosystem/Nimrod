@@ -8763,6 +8763,8 @@ export async function mountKiosk(root, {
               notifyHost = createNotifyHost({
                 host: kioskEl,
                 selfId: () => viewer,
+                // Signed on an answer ("Robin: On my way"): the name the bar shows for this screen's person.
+                selfName: () => { try { return (whoState && whoState.name) || ''; } catch { return ''; } },
                 makePersonEvents: (pid, stream) => createEvents({ url: profiles.personEventsURL(pid, stream), user, push }),
                 makePersonState: (pid, key) => createState({ url: profiles.personStateURL(pid, key), user,
                   cacheKey: `person:${user}:${pid}:${key}`, push }),
