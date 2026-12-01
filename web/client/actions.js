@@ -661,6 +661,12 @@ export const MODULE_VERBS = {
   devices:       { next: 'devices/next', prev: 'devices/prev', select: 'devices/select' },
   // 2026-11-30 (the pages plan step 2): a settings page's tab as a module walks its controls (control_walk.js).
   page_devices:  { next: 'page_devices/next', prev: 'page_devices/prev', select: 'page_devices/select' },
+  page_dashboards: { next: 'page_dashboards/next', prev: 'page_dashboards/prev', select: 'page_dashboards/select' },
+  page_media: { next: 'page_media/next', prev: 'page_media/prev', select: 'page_media/select' },
+  page_notifications: { next: 'page_notifications/next', prev: 'page_notifications/prev', select: 'page_notifications/select' },
+  page_remote: { next: 'page_remote/next', prev: 'page_remote/prev', select: 'page_remote/select' },
+  page_records: { next: 'page_records/next', prev: 'page_records/prev', select: 'page_records/select' },
+  page_rules: { next: 'page_rules/next', prev: 'page_rules/prev', select: 'page_rules/select' },
   whats_new:     { next: 'whats_new/next', prev: 'whats_new/prev', select: 'whats_new/select' },
   // THE SETTINGS PANEL (2026-10-03): it IS the screen's settings menu, drawn in a panel (modules/settings.js),
   // so a switch walks it with the menu's own four moves - next / prev the rows, select presses one (or steps

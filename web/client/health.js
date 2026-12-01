@@ -169,6 +169,12 @@ export const HEALTH_EXPECT = {
   nimrod:        { idle: true },
   devices:       { idle: true },
   page_devices:  { idle: true },   // (2026-11-30) the settings page's Devices tab: a page to read and change; quiet is normal
+  page_dashboards: { idle: true },   // (2026-11-30) a settings page's tab: quiet is normal
+  page_media: { idle: true },   // (2026-11-30) a settings page's tab: quiet is normal
+  page_notifications: { idle: true },   // (2026-11-30) a settings page's tab: quiet is normal
+  page_remote: { idle: true },   // (2026-11-30) a settings page's tab: quiet is normal
+  page_records: { idle: true },   // (2026-11-30) a settings page's tab: quiet is normal
+  page_rules: { idle: true },   // (2026-11-30) a settings page's tab: quiet is normal
   whats_new:     { idle: true },
   // The Modules library (2026-10-02): a grid to look through; nobody looking is not a fault.
   library:       { idle: true },

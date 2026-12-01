@@ -95,6 +95,59 @@ const host = document.getElementById('host');
     inst.destroy();
     check('destroyed: the panel is empty', host.innerHTML === '');
 
+    // ---- THE OTHER SIX (Mike, 2026-11-30: "do the other six tabs") -------------------------------------------------
+    const SIX = { page_dashboards: 'screens', page_media: 'media', page_notifications: 'output', page_remote: 'remote',
+      page_records: 'records', page_rules: 'rules' };
+    check('*** all seven settings tabs are modules, each its own tab, none twice ***', PAGES.length === 7
+      && new Set(PAGES.map((p) => p.tab)).size === 7 && Object.entries(SIX).every(([t, tab]) => PAGES.find((p) => p.type === t)?.tab === tab));
+    check('...each with a title, a turn and a press', Object.keys(SIX).every((t) => /page$/.test(getManifest(t)?.title || '')
+      && MODULE_VERBS[t]?.next === `${t}/next` && MODULE_VERBS[t]?.select === `${t}/select`));
+    check('...and each says what it needs (person, account, or nothing)', PAGES.every((p) => ['person', 'account', 'none'].includes(p.needs)));
+    // With nothing (the library's preview): the person ones and the account ones say so; Media draws as signed out.
+    for (const p of PAGES.filter((x) => x.type !== 'page_devices')) {
+      const b = createBus();
+      const i = mountModule(p.type, { mount: host, bus: b, state: null, events: null, user: null, profileId: 'p', personId: null, instanceId: `pv-${p.type}` });
+      await i.init();
+      const said = /needs a person|needs an account/.test(host.textContent);
+      check(`${p.title} on a preview: ${p.needs === 'none' ? 'drawn as the page draws it signed out' : 'it says what it needs, with the way to the page'}`,
+        p.needs === 'none' ? !said && await until(() => !!host.querySelector('.spg-root')?.children.length) : said
+          && !!host.querySelector(`a[href="/home.html?tab=${p.tab}"]`), host.textContent.slice(0, 140));
+      i.destroy();
+    }
+    // On a screen with a person and an account (the local backend), each draws the page's own tab and walks.
+    const nestMakeState = (key, opts, forPid) => backend.makeState(key, opts, forPid);
+    const nestMakeEvents = (key, opts, forPid) => backend.makeEvents(key, opts, forPid);
+    for (const [t, tab] of Object.entries(SIX)) {
+      const b = createBus();
+      const i = mountModule(t, { mount: host, bus: b, state: null, events: null, user: null, profileId: 'p', personId: pid, instanceId: `six-${t}`,
+        profiles: backend.profiles, makePersonState: backend.makePersonState, nestMakeState, nestMakeEvents });
+      await i.init();
+      const drawn = await until(() => (root()?.textContent || '').length > 40 && !/could not be drawn|Loading…/.test(root().textContent));
+      const n = walkStops(root()).length;
+      b.publish(`${t}/next`);
+      // An empty page (Records and Rules with nothing written yet) has nothing to press: a turn lights nothing and breaks nothing.
+      check(`*** ${getManifest(t).title}: the page's own ${tab} tab, drawn in the panel, and a turn lights its first stop (if it has one) ***`,
+        drawn && (n === 0 ? !root().querySelector('.is-scan') : root().querySelector('.is-scan') === walkStops(root())[0]), `${n} stops; ${root()?.textContent.slice(0, 160)}`);
+      i.destroy();
+    }
+    // Dashboards' Open goes through the screen's own switch.
+    {
+      const b = createBus();
+      const went = [];
+      b.subscribe('dashboard/go', (m) => went.push(m));
+      const i = mountModule('page_dashboards', { mount: host, bus: b, state: null, events: null, user: null, profileId: 'p', personId: pid, instanceId: 'six-open',
+        profiles: backend.profiles, makePersonState: backend.makePersonState, nestMakeState, nestMakeEvents });
+      await i.init();
+      await until(() => !!root()?.querySelector('[data-open], .s-open, button'));
+      const openBtn = [...root().querySelectorAll('button, a')].find((e) => /^Open\b/.test(e.textContent.trim()));
+      if (openBtn) {
+        openBtn.click();
+        check('*** Dashboards\' Open asks the screen to switch (dashboard/go), not a page load of its own ***',
+          went.length === 1 && typeof went[0].id === 'string' && location.pathname.endsWith('settings_pages_test.html'), JSON.stringify(went));
+      } else check('(no dashboard to open on the local backend today)', true, root().textContent.slice(0, 160));
+      i.destroy();
+    }
+
     // The page still has its own: home.html links the same stylesheet and keeps only its shell inline.
     const html = await (await fetch('../home.html', { cache: 'no-store' })).text();
     check('home.html links home_tabs.css (one look for the page and the panel)', /<link rel="stylesheet" href="\.\/home_tabs\.css">/.test(html));

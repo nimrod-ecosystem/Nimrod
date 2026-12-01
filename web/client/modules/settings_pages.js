@@ -7,8 +7,18 @@
 // of the page for this) and its own look (home_tabs.css), so the page and the panel cannot disagree, and the panel
 // answers a turn and a press through the one shared walk (control_walk.js).
 //
-// DEVICES FIRST (Mike's list 2026-11-30: it is where the Dial is set up). The other six follow on the same factory, one
-// row of PAGES each, once this one has been used.
+// DEVICES FIRST (Mike's list 2026-11-30: it is where the Dial is set up). THEN THE OTHER SIX (Mike, 2026-11-30: "do the
+// other six tabs"): Dashboards, Media, Notifications, Remote, Records, Rules, one row of PAGES each on the same factory.
+//
+// WHAT EACH NEEDS (`needs`), and what it does without: 'person' (Devices, Notifications, Remote: their choices are a
+// person's, so with nobody it says so); 'account' (Dashboards, Rules, Records: the account's dashboards, with no person
+// needed; with no account, as on the library's preview, it says so); 'none' (Media: drawn as the page draws it signed
+// out, its folders this browser's own).
+// THE DIFFERENCES FROM THE PAGE, each argued:
+//   * Dashboards' Open goes through the screen's own switch (`dashboard/go`), not a page load of its own: the same way
+//     the bar's list and "go to <name>" change dashboard, so the trail, Back and a live call are minded the same way.
+//   * Remote's keys: on the page, the keyboard drives the other screen; in a panel the screen's keys walk the panel
+//     (the panel's own bus, which nothing else publishes on). Its buttons still drive the other screen.
 //
 // WHAT IT NEEDS FROM THE SCREEN, AND WHAT IT DOES WITHOUT: the account (ctx.user, ctx.profiles) and the person the screen
 // is for (ctx.personId, ctx.makePersonState): the bindings, the microphones and the tracker are the PERSON's, as on the
@@ -23,14 +33,29 @@
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
 import { createBus } from '../bus.js';
+import { listManifests } from '../module.js';
+import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
 
-/** The tabs that are modules so far: [type, the tab's id in home.js, title, description]. */
+/** The settings page's tabs as modules: type, the tab's id in home.js, title, description, what it needs, a note. */
 export const PAGES = Object.freeze([
-  Object.freeze({ type: 'page_devices', tab: 'inputs', title: 'Devices page',
+  Object.freeze({ type: 'page_devices', tab: 'inputs', title: 'Devices page', needs: 'person',
     description: 'the whole Devices settings page in a panel: switches, keys and the Dial, microphones, tracking, the screens and drives on this account',
     // Said at the top, because in a panel the screen's own keys move through the page (settings_pages.js header) and
     // the binder hears none of them: "Press a different control" here waits, then gives up by itself.
     note: 'Here, this screen’s keys and the Dial move through the page. To bind a control by pressing it, use the settings page.' }),
+  Object.freeze({ type: 'page_dashboards', tab: 'screens', title: 'Dashboards page', needs: 'account',
+    description: 'the Dashboards settings page in a panel: make dashboards, fill them, open one' }),
+  Object.freeze({ type: 'page_media', tab: 'media', title: 'Media page', needs: 'none',
+    description: 'the Media settings page in a panel: the folders pictures and music come from, presets, content packs' }),
+  Object.freeze({ type: 'page_notifications', tab: 'output', title: 'Notifications page', needs: 'person',
+    description: 'the Notifications settings page in a panel: where words, sounds and messages go' }),
+  Object.freeze({ type: 'page_remote', tab: 'remote', title: 'Remote page', needs: 'person',
+    description: 'the Remote settings page in a panel: drive another screen from this one',
+    note: 'Here, this screen’s keys and the Dial move through the page; its buttons drive the other screen.' }),
+  Object.freeze({ type: 'page_records', tab: 'records', title: 'Records page', needs: 'account',
+    description: 'the Records settings page in a panel: what each module wrote down' }),
+  Object.freeze({ type: 'page_rules', tab: 'rules', title: 'Rules page', needs: 'account',
+    description: 'the Rules settings page in a panel: what each screen does on its own, and when' }),
 ]);
 export const pageVerbs = (type) => walkVerbs(type);
 
@@ -80,14 +105,23 @@ for (const page of PAGES) {
           // WITH NOBODY TO SET IT UP FOR (the library's preview has no person, on purpose; a screen not yet told whose
           // it is): the tab's choices are a person's, so there is nothing to save them to. Said, with the way to the
           // page, rather than drawn with every press failing (found 2026-11-30: the Devices tab threw on the preview).
-          if (!pid || !makePersonState) {
-            const href = `/home.html?tab=${encodeURIComponent(page.tab)}`;
-            root.innerHTML = `<p class="spg-note">${page.title}: this needs a person to set it up for. On a screen or a dashboard that is somebody’s, it shows here.</p>`
+          const href = `/home.html?tab=${encodeURIComponent(page.tab)}`;
+          const without = (why) => {
+            root.innerHTML = `<p class="spg-note">${page.title}: ${why}</p>`
               + `<p><a class="h-btn" href="${href}" target="_blank" rel="noopener">Open the settings page ↗</a></p>`;
+          };
+          if (page.needs === 'person' && (!pid || !makePersonState)) {
+            without('this needs a person to set it up for. On a screen or a dashboard that is somebody’s, it shows here.');
             return;
           }
-          // The page's shape (home.js `forPerson`): a maker curried onto the person, saying so loudly if asked with none.
-          const makeUserState = (key, opts) => makePersonState(pid, key, opts);
+          if (page.needs === 'account' && !ctx.profiles) {
+            without('this needs an account’s dashboards. On a screen that is signed in, it shows here.');
+            return;
+          }
+          // The page's shape (home.js `forPerson`): a maker curried onto the person; null with none (as the page has
+          // before a person is chosen, which every tab already handles).
+          const makeUserState = pid && makePersonState ? (key, opts) => makePersonState(pid, key, opts) : null;
+          const makeUserEvents = pid && typeof ctx.makePersonEvents === 'function' ? (stream, opts) => ctx.makePersonEvents(pid, stream, opts) : null;
           let personName = '';
           try { personName = ctx.noteContext?.()?.person || ''; } catch { personName = ''; }
           const { mountHomeTab } = await import('../home.js');
@@ -96,10 +130,16 @@ for (const page of PAGES) {
           try {
             tab = await mountHomeTab(page.tab, root, {
               profiles: ctx.profiles || null, user: ctx.user || null, bus: ownBus,
-              makePersonState, makeUserState, makeUserEvents: null, personId: pid, personName,
+              makePersonState, makeUserState, makeUserEvents, personId: pid, personName,
               isSignedIn: !!ctx.user && !!ctx.profiles?.personStateURL,
               screenOwnsInput: true,   // the screen's keys drive this panel; the binder listens to none of its own
               makeSettings: typeof ctx.nestMakeState === 'function' ? (id) => ctx.nestMakeState('settings', {}, id) : null,
+              // Rules and Records read each dashboard's rows: the screen's unscoped makers, (key, opts, pid).
+              makeState: typeof ctx.nestMakeState === 'function' ? ctx.nestMakeState : null,
+              makeEvents: typeof ctx.nestMakeEvents === 'function' ? ctx.nestMakeEvents : null,
+              manifests: listManifests(),
+              // Dashboards' Open: the screen's own switch (the header argues it).
+              onOpen: (id) => { try { ctx.bus.publish(DASHBOARD_GO_TOPIC, { id, source: page.type }); } catch (err) { console.error(`${page.type}: open`, err); } },
             });
           } catch (err) {
             console.error(`${page.type}: drawing the tab`, err);
