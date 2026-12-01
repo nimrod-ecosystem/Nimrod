@@ -809,6 +809,18 @@ export const CATALOG = [
     why: 'Set up switches, keys and the Dial, microphones and tracking without leaving the dashboard. '
       + 'A turn of the Dial walks its buttons and a press presses the lit one, like any other panel.',
   },
+  // 2026-11-30 (notifications step 1, note HI 3): "come here when you have a minute", one person to another.
+  {
+    type: 'come_here',
+    stage: 'beta',
+    title: 'Ask someone to come',
+    group: 'practice',
+    use: 'touch',
+    lead: 'A button for each person on this account.',
+    needs: 'Other people on this account.',
+    why: 'A press asks them, on their own screens, to come here when they have a minute: shown and said once, '
+      + 'held while their Do not disturb is on. A household message, not a way to call for help.',
+  },
   // 2026-11-30 (Mike: "do the other six tabs"): the rest of the settings page's tabs, each whole in a panel, walked the same way.
   {
     type: 'page_dashboards',

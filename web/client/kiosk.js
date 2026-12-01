@@ -185,6 +185,7 @@ import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
 import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
+import { createNotifyHost } from './notify_host.js';
 // Status icons (2026-10-14): one small strip saying what sees, hears, sends or controls, the whole time it does.
 import { createStatusIcons, mountStatusStrip, STATUS_ICON_FIELDS, STATUS_ICONS_NOTE, MUSIC_NOW_TOPIC } from './status_icons.js';
 import { aiActivity, onAIActivity } from './ai_activity.js';
@@ -359,6 +360,7 @@ import './modules/themes.js';          // themes (2026-10-06): the theme gallery
 import './modules/nimrod.js';          // registers 'nimrod' (the guide, 2026-10-02)
 import './modules/devices.js';         // registers 'devices'
 import './modules/settings_pages.js';  // registers 'page_devices' (2026-11-30: a settings page's tab as a module)
+import './modules/come_here.js';       // registers 'come_here' (2026-11-30: notifications step 1, sending)
 import './modules/whats_new.js';       // registers 'whats_new' (patch notes)
 import './modules/library.js';         // registers 'library' ("Modules": everything addable; Switch module opens it in place)
 import './modules/card_sort.js';       // registers 'card_sort' (sort the card onto its pile)
@@ -1178,6 +1180,7 @@ export async function mountKiosk(root, {
   let checkInRx = null;          // the room's half of the silent check-in (checkin.js), once the drive socket exists
   let connCheck = null;          // the screen's half of "Check it works" (call_check.js, row 2.167), the same way
   let dndHost = null;            // Do not disturb on this screen (dnd_host.js, note HI 2), once the screen's person is known
+  let notifyHost = null;         // what waits in this screen's person's mailbox (notify_host.js, notifications step 1)
   let checkInNote = null;        // "<name> is checking in (sound and picture)", with End - NO SETTING HIDES IT
   let seeAskNote = null;         // "<name> would like to see this screen" - Allow / Not now, gone by itself (see_ask.js)
   let statusIcons = null;        // status icons (2026-10-14, status_icons.js): what sees, hears, sends or controls
@@ -8747,9 +8750,27 @@ export async function mountKiosk(root, {
               frame: () => (settings.get() || {})[DND_FRAME_KEY] !== false,
               label: () => { try { return screenNames.get(bootProfileId) || ''; } catch { return ''; } },
               // The Dial's Quiet entry reads "End do not disturb" while anybody's is on (Mike, 2026-11-30).
-              onChange: (st) => { try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } },
+              // A notification held while this person's is on shows the moment it ends (notify_host.js).
+              onChange: (st) => { try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } try { notifyHost?.paint(); } catch { /* not built */ } },
             });
           } catch (err) { console.error('kiosk: do not disturb', err); }
+          // NOTIFICATIONS, STEP 1 (note HI 3): what waits in this screen's person's own mailbox ("come here when you have a
+          // minute", sent from another screen's Ask someone to come), in the notice column with OK, said once, held while
+          // their Do not disturb is on. Never a modal; nobody pressing OK, it goes when it is too old (notify.js).
+          try {
+            const viewer = p.person_id || '';
+            if (viewer && profiles.personEventsURL) {
+              notifyHost = createNotifyHost({
+                host: kioskEl,
+                selfId: () => viewer,
+                makePersonEvents: (pid, stream) => createEvents({ url: profiles.personEventsURL(pid, stream), user, push }),
+                makePersonState: (pid, key) => createState({ url: profiles.personStateURL(pid, key), user,
+                  cacheKey: `person:${user}:${pid}:${key}`, push }),
+                say: (text) => output?.say?.(text, { source: 'notify' }),
+                dndPhase: () => { try { return (dndHost?.status() || []).find((s) => s.id === viewer)?.phase || 'off'; } catch { return 'off'; } },
+              });
+            }
+          } catch (err) { console.error('kiosk: notifications', err); }
           // WHO MAY SEE (Mike, 2026-10-12): the server's "may <name> see this screen?" - a corner card, never a dialog,
           // gone by itself; nobody answering means nothing is shared (see_ask.js).
           try { seeAskNote = mountSeeAsk(kioskEl, { link: drive, zIndex: LAYERS.menus + 40 }); }
@@ -10890,6 +10911,7 @@ export async function mountKiosk(root, {
       try { checkInRx?.destroy(); } catch { /* already gone */ } checkInRx = null;
     try { connCheck?.destroy(); } catch { /* already gone */ } connCheck = null;
       try { dndHost?.destroy(); } catch { /* already gone */ } dndHost = null;
+      try { notifyHost?.destroy(); } catch { /* already gone */ } notifyHost = null;
       try { checkInNote?.destroy(); } catch { /* already gone */ } checkInNote = null;
       try { statusStrip?.destroy(); } catch { /* already gone */ } statusStrip = null;
       try { statusIcons?.destroy(); } catch { /* already gone */ } statusIcons = null;

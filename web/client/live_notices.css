@@ -39,7 +39,8 @@
 .live-notices .ic-live { padding-right: .4em; gap: .6em; }
 .live-notices .ic-live[data-phase="open"] .ml-dot { background: currentColor; }
 .live-notices .ic-end,
-.live-notices .dnd-btn {
+.live-notices .dnd-btn,
+.live-notices .notify-btn {
   pointer-events: auto; cursor: pointer;
   min-height: 44px; min-width: 44px; padding: 0 .9em; border-radius: 999px;
   border: 2px solid currentColor; background: transparent; color: inherit;
@@ -50,7 +51,8 @@
    It may wrap: the question is a sentence. */
 .live-notices .dnd-live { padding-right: .4em; gap: .6em; flex-wrap: wrap; border-radius: 1.2em; }
 .live-notices .dnd-live[data-phase="on"] .ml-dot { background: currentColor; }
-.live-notices .dnd-btn:focus-visible { outline: 3px solid var(--on-dark); outline-offset: 2px; }
+.live-notices .dnd-btn:focus-visible,
+.live-notices .notify-btn:focus-visible { outline: 3px solid var(--on-dark); outline-offset: 2px; }
 /* "Do not disturb", large and plain, while it is on (Mike, 2026-11-30, row 2.382): the notice itself, grown, so it stays
    in the column and nothing covers it (dnd_host.js argues it). The words large; whose, small, under them on other screens;
    End at an ordinary size beside them. */
@@ -65,3 +67,6 @@
   position: fixed; inset: 0; pointer-events: none; z-index: var(--z-floating, 900);
   box-shadow: inset 0 0 0 8px var(--letterbox), inset 0 0 0 11px var(--on-dark);
 }
+/* Notifications (notify_host.js): a filled dot, the sender's words, and OK. It may wrap: the words are a sentence. */
+.live-notices .notify-live { padding-right: .4em; gap: .6em; flex-wrap: wrap; border-radius: 1.2em; }
+.live-notices .notify-live .ml-dot { background: currentColor; }

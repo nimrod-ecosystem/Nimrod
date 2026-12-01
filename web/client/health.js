@@ -169,6 +169,7 @@ export const HEALTH_EXPECT = {
   nimrod:        { idle: true },
   devices:       { idle: true },
   page_devices:  { idle: true },   // (2026-11-30) the settings page's Devices tab: a page to read and change; quiet is normal
+  come_here: { idle: true },   // (2026-11-30) Ask someone to come: buttons that wait for a press; quiet is normal
   page_dashboards: { idle: true },   // (2026-11-30) a settings page's tab: quiet is normal
   page_media: { idle: true },   // (2026-11-30) a settings page's tab: quiet is normal
   page_notifications: { idle: true },   // (2026-11-30) a settings page's tab: quiet is normal

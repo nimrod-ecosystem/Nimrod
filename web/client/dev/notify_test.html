@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>notify — notifications step 1 — test</title>
+<link rel="stylesheet" href="../live_notices.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host,#panel{position:relative;min-height:80px;border:1px solid #ccc;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>notify (notifications step 1, note HI 3)</h1>
+<p>"Come here when you have a minute", one person to another: the letter, what is waiting, the notice with OK on the
+person's screens, said once, held while their Do not disturb is on, and the module that sends it.</p>
+<div id="host"></div>
+<div id="panel"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, NOTIFY_KINDS, notifyLetter, waiting, seenRow, keepMinOf, noticeWords, spokenWords, heldBy } from '../notify.js';
+import { createNotifyHost } from '../notify_host.js';
+import { mountComeHere, COME_HERE_TYPE } from '../modules/come_here.js';
+import { getManifest, mountModule } from '../module.js';
+import { MODULE_VERBS } from '../actions.js';
+import { createBus } from '../bus.js';
+import { createLocalBackend } from '../local_store.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = JSON.stringify;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 4000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(30); } return false; };
+const MIN = 60 * 1000;
+const T = Date.parse('2026-11-30T18:00:00Z');
+const iso = (t) => new Date(t).toISOString();
+
+// A fake mailbox and seen row with the handles' shapes.
+function fakeEvents() {
+  let events = [], subs = new Set(), polling = false;
+  return { load: async () => ({ events }), get: () => ({ events }), subscribe(f) { subs.add(f); return () => subs.delete(f); },
+    startPolling() { polling = true; }, get polling() { return polling; }, destroy() {},
+    push(e) { events = [...events, e]; for (const f of subs) f({ events }); } };
+}
+function fakeState() {
+  let row = {}, subs = new Set();
+  return { load: async () => row, get: () => row, set(v) { row = { ...row, ...v }; for (const f of subs) f(row); }, flush: async () => {},
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }, startPolling() {}, destroy() {}, put(v) { row = v; for (const f of subs) f(row); } };
+}
+
+(async () => {
+  try {
+    // ---- the rules (pure) ---------------------------------------------------------------------------------------------
+    check('one kind in step 1: "come here when you have a minute" (Mike\'s words)', NOTIFY_KINDS.length === 1 && NOTIFY_KINDS[0].id === 'come-here'
+      && /come here when you have a minute/i.test(NOTIFY_KINDS[0].label));
+    const L = notifyLetter('come-here', { fromId: 'a', fromName: 'Sam', toId: 'b', toName: 'Robin' });
+    check('the letter: its kind, from whom, to whom', L.kind === 'come-here' && L.data.from === 'a' && L.data.fromName === 'Sam' && L.data.to === 'b');
+    check('no letter for a kind that does not exist, or to nobody', notifyLetter('teapot', { toId: 'b' }) === null && notifyLetter('come-here', {}) === null);
+    const ev = (id, mins, kind = 'come-here', fromName = 'Sam') => ({ id, kind, data: { from: 'a', fromName }, created_at: iso(T - mins * MIN) });
+    const W = waiting([ev(1, 5), ev(2, 40), ev(3, 1, 'teapot'), ev(4, 2)], {}, T);
+    check('*** waiting: the unseen, of a known kind, not too old (30 minutes by default), oldest first ***', J(W.map((n) => n.id)) === J([1, 4]), J(W));
+    check('...seen up to an id: those at or below it are gone', J(waiting([ev(1, 5), ev(4, 2)], { upTo: 1 }, T).map((n) => n.id)) === J([4]));
+    check('...the keep is a setting on the seen row (Rule 1), and bounded', keepMinOf({}) === 30 && keepMinOf({ keepMin: 60 }) === 60
+      && keepMinOf({ keepMin: 0 }) === 1 && waiting([ev(2, 40)], { keepMin: 60 }, T).length === 1);
+    check('OK never goes backwards', seenRow({ upTo: 9 }, 4).upTo === 9 && seenRow({ upTo: 2 }, 4).upTo === 4);
+    check('the words: "Sam: come here when you have a minute"; said "Sam asks: ..."', noticeWords(W[0]) === 'Sam: come here when you have a minute'
+      && spokenWords(W[0]) === 'Sam asks: come here when you have a minute.' && noticeWords({ words: 'x' }) === 'Somebody: x');
+    check('held only while Do not disturb is ON (not while it counts down or is paused)', heldBy('on') && !heldBy('off') && !heldBy('warning') && !heldBy('paused'));
+
+    // ---- on the recipient's screen ------------------------------------------------------------------------------------
+    const host = document.getElementById('host');
+    const box = fakeEvents();
+    const seen = fakeState();
+    const said = [];
+    let now = T, phase = 'off', tick = null;
+    const made = [];
+    const H = createNotifyHost({ host, selfId: () => 'b',
+      makePersonEvents: (pid, stream) => { made.push(['events', pid, stream]); return box; },
+      makePersonState: (pid, key) => { made.push(['state', pid, key]); return seen; },
+      say: (t) => said.push(t), dndPhase: () => phase, now: () => now,
+      setInterval: (f) => { tick = f; return 1; }, clearInterval: () => { tick = null; } });
+    await H.ready;
+    check('*** it reads THIS screen\'s person\'s own mailbox and seen row, and keeps them up to date ***',
+      J(made) === J([['events', 'b', NOTIFY_STREAM], ['state', 'b', NOTIFY_SEEN_KEY]]) && box.polling);
+    check('nothing waiting: nothing shown', !host.querySelector('.notify-live'));
+    box.push(ev(7, 0));
+    const note = () => host.querySelector('.notify-live');
+    check('*** a letter arrives: a notice in the notice column, "Sam: come here when you have a minute", with OK ***',
+      note()?.querySelector('.ml-word')?.textContent === 'Sam: come here when you have a minute' && !!note().querySelector('[data-notify-ok]')
+      && note().parentElement?.classList.contains('live-notices'), note()?.outerHTML);
+    check('...said out loud once', J(said) === J(['Sam asks: come here when you have a minute.']), J(said));
+    check('...and not a modal: the screen behind is untouched (no dialog, nothing covering it)', !document.querySelector('dialog, [aria-modal="true"]'));
+    H.paint(); H.paint();
+    check('painting again does not say it again, nor draw it twice', said.length === 1 && host.querySelectorAll('.notify-live').length === 1);
+    note().querySelector('[data-notify-ok]').click();
+    await sleep(0);
+    check('*** OK: gone, and the seen row says so (so it goes from every one of their screens) ***', !note() && seen.get().upTo === 7);
+    // Another screen's OK reaches this one through the seen row.
+    box.push(ev(8, 0));
+    check('PRECONDITION: a second letter shows', !!note());
+    seen.put({ upTo: 8 });
+    check('*** OK pressed on ANOTHER of their screens: gone here too ***', !note());
+    // Held while Do not disturb is on.
+    phase = 'on';
+    box.push(ev(9, 0, 'come-here', 'Robin'));
+    check('*** held while their Do not disturb is on: not shown, not said ***', !note() && said.length === 2 && H.status().length === 0, J(said));
+    phase = 'off'; H.paint();
+    check('*** Do not disturb ends: it shows, and is said then ***', /^Robin: come here/.test(note()?.textContent || '') && said.length === 3, J(said));
+    // Too old: goes by itself.
+    check('a slow tick runs only while something waits', typeof tick === 'function');
+    now = T + 31 * MIN; tick();
+    check('*** nobody pressed OK: it goes by itself when too old (never a gate) ***', !note() && tick === null);
+    H.destroy();
+    check('destroyed: nothing left', !host.querySelector('.notify-live'));
+    // A screen with no person shows nothing and asks for nothing.
+    const none = []; const H0 = createNotifyHost({ host, selfId: () => '', makePersonEvents: () => { none.push(1); return box; }, makePersonState: () => seen });
+    await H0.ready;
+    check('a screen with no person reads no mailbox', none.length === 0 && !host.querySelector('.notify-live'));
+    H0.destroy();
+
+    // ---- the module that sends it -------------------------------------------------------------------------------------
+    const m = getManifest(COME_HERE_TYPE);
+    check('*** a module: "Ask someone to come", walked by a turn and a press ***', m?.title === 'Ask someone to come'
+      && MODULE_VERBS[COME_HERE_TYPE]?.next === 'come_here/next' && MODULE_VERBS[COME_HERE_TYPE]?.select === 'come_here/select');
+    const panelEl = document.getElementById('panel');
+    const sent = [];
+    const P = mountComeHere(panelEl, { people: async () => [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin' }, { id: 'c', name: '<b>Kit</b>' }],
+      self: () => ({ id: 'a', name: 'Sam' }), send: async (to, letter) => { sent.push([to, letter]); } });
+    await P.ready;
+    const names = [...panelEl.querySelectorAll('[data-ch-to]')].map((b) => b.textContent);
+    check('*** a button for each OTHER person on the account (not the screen\'s own), names escaped ***', J(names) === J(['Robin', '<b>Kit</b>'])
+      && !panelEl.querySelector('b'), J(names));
+    panelEl.querySelector('[data-ch-to="b"]').click();
+    await until(() => sent.length === 1);
+    check('*** a press sends "come here" to that person, from the screen\'s person ***', sent[0][0] === 'b' && sent[0][1].kind === 'come-here'
+      && sent[0][1].data.fromName === 'Sam' && /Sent to Robin\./.test(panelEl.querySelector('[data-ch-said]').textContent), J(sent));
+    P.destroy();
+    const F = mountComeHere(panelEl, { people: async () => [{ id: 'b', name: 'Robin' }], self: () => ({ id: 'a', name: 'Sam' }),
+      send: async () => { throw new Error('offline'); } });
+    await F.ready;
+    panelEl.querySelector('[data-ch-to="b"]').click();
+    await until(() => /did not reach/.test(panelEl.textContent));
+    check('a send that fails says so, and the button works again', /did not reach Robin/.test(panelEl.textContent) && !panelEl.querySelector('[data-ch-to="b"]').disabled);
+    F.destroy();
+    const A = mountComeHere(panelEl, { people: async () => [{ id: 'a', name: 'Sam' }], self: () => ({ id: 'a', name: 'Sam' }), send: async () => {} });
+    await A.ready;
+    check('nobody else on the account: it says so, and how to add people', /Nobody else is on this account/.test(panelEl.textContent));
+    A.destroy();
+
+    // ---- end to end on the local backend: the module sends, the other person's screen shows it --------------------------
+    const backend = createLocalBackend();
+    let people = await backend.profiles.people();
+    if (people.length < 2) { await backend.profiles.addPerson('Robin'); people = await backend.profiles.people(); }
+    if (people.length >= 2) {
+      const [me, them] = people;
+      const bus = createBus();
+      const inst = mountModule(COME_HERE_TYPE, { mount: panelEl, bus, state: null, events: null, user: null, profileId: 'p', personId: me.id,
+        instanceId: 'ch1', profiles: backend.profiles, makePersonEvents: backend.makePersonEvents, noteContext: () => ({ person: me.name }) });
+      await inst.init();
+      const theirs = createNotifyHost({ host, selfId: () => them.id, makePersonEvents: backend.makePersonEvents,
+        makePersonState: backend.makePersonState, say: () => {} });
+      await theirs.ready;
+      bus.publish('come_here/next');
+      check('a turn lights the first name', panelEl.querySelector('.is-scan')?.dataset.chTo === them.id);
+      bus.publish('come_here/select');
+      await until(() => /Sent to/.test(panelEl.textContent));
+      // The local backend has no push: the other screen's next read picks it up.
+      const box2 = backend.makePersonEvents(them.id, NOTIFY_STREAM);
+      const got = await box2.load();
+      check('*** end to end: a press puts it in THEIR mailbox ***', got.events.some((e) => e.kind === 'come-here' && e.data.fromName === me.name), J(got.events));
+      theirs.destroy();
+      const again = createNotifyHost({ host, selfId: () => them.id, makePersonEvents: backend.makePersonEvents, makePersonState: backend.makePersonState, say: () => {} });
+      await again.ready;
+      check('*** ...and their screen shows it ***', new RegExp(`^${me.name}: come here`).test(host.querySelector('.notify-live .ml-word')?.textContent || ''),
+        host.textContent);
+      host.querySelector('[data-notify-ok]').click();
+      again.destroy();
+      inst.destroy();
+    } else check('(the local backend has one person only: end to end skipped)', true);
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>
