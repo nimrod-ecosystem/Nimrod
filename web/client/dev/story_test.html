@@ -117,11 +117,15 @@ function scratch(w = 960, h = 540) {
   return el;
 }
 let n = 0;
-function mount({ host = scratch(), bus = createBus(), saved = {}, timers = fakeTimers(), output = fakeOutput(), person = null, storyAi = null } = {}) {
-  const state = fakeState(saved);
+// `shipped: false` (the sections written before the Start button, 2026-11-30) opens it STARTED, as it used to; `shipped: true`
+// mounts it as it ships, which waits for Start unless it is alone (`panelCount: 1`).
+function mount({ host = scratch(), bus = createBus(), saved = {}, timers = fakeTimers(), output = fakeOutput(), person = null, storyAi = null,
+  shipped = false, panelCount = undefined } = {}) {
+  const state = fakeState(shipped ? saved : { autostart: true, ...saved });
   const inst = mountModule(TYPE, {
     mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: person ? 'p1' : null,
     instanceId: `st${++n}`, output, setTimer: timers.set, clearTimer: timers.clear,
+    ...(panelCount !== undefined ? { panelCount } : {}),
     ...(person ? { makePersonState: person } : {}), ...(storyAi ? { storyAi } : {}),
   });
   inst.init();
@@ -430,6 +434,72 @@ try {
     slow.inst.destroy();
   }
 
+  section('*** START: AMONG OTHER PANELS IT WAITS, SAYING NOTHING; ALONE IT STARTS BY ITSELF (Mike, 2026-11-30: "Yes, build that") ***');
+  {
+    const m = getManifest(TYPE);
+    const row = (k) => m.settings.find((r) => r.key === k);
+    check('the rows: when it opens (waits for Start), and when it is alone (starts by itself)',
+      row('autostart')?.default === false && row('autostartAlone')?.default === 'on'
+      && DEFAULTS.autostart === false && DEFAULTS.autostartAlone === 'on', J([row('autostart'), row('autostartAlone')]));
+    const table = moduleVoiceTable(VOICE, { verbs: verbsFor(TYPE) });
+    check('"start", "start the story" and "read the story" are said-aloud ways to start it',
+      ['start', 'start the story', 'read the story'].every((p) => VOICE[p] === 'play' && p in table), J(table));
+    const s = STORIES[0];
+    const w = mount({ shipped: true, panelCount: 3 });
+    const start = () => w.host.querySelector('[data-start]');
+    check('*** one of three panels: it opens on the cover, waiting, NOTHING SAID ***', w.probe().begun === false
+      && w.probe().at === -1 && w.words().textContent === s.title && w.output.said.length === 0, J(w.output.said));
+    check('a Start button is up, lit for a switch', !!start() && start().dataset.on === '1'
+      && /hear the story/.test(w.host.querySelector('[data-start-note]')?.textContent || ''));
+    w.timers.run(60 * 60000);
+    check('*** an hour later: still waiting, still silent, no page turned, nothing timed ***', w.probe().begun === false
+      && w.probe().at === -1 && w.output.said.length === 0 && w.timers.pending() === 0);
+    w.verb('pause');
+    check('pause while waiting does nothing', w.probe().begun === false && w.probe().paused === false);
+    w.verb('select');
+    check('*** a press starts it: the cover is read, and NO page is turned by that press ***', w.probe().begun === true
+      && w.probe().at === -1 && w.output.said.at(-1) === s.title && !start(), J(w.output.said));
+    w.verb('select');
+    check('the next press turns the page, as before', w.probe().at === 0 && w.output.said.at(-1) === textOf(s, 0));
+    w.inst.destroy();
+    const ways = [
+      ['the play verb (the bar\'s Play, "start")', (t) => t.verb('play')],
+      ['next', (t) => t.verb('next')],
+      ['back', (t) => t.verb('back')],
+      ['up (read it again)', (t) => t.verb('up')],
+      ['a touch anywhere', (t) => t.host.querySelector('[data-st-root]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))],
+      ['Enter', (t) => t.host.querySelector('[data-st-root]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))],
+    ];
+    const bad = [];
+    for (const [name, go] of ways) {
+      const t = mount({ shipped: true, panelCount: 2 });
+      go(t);
+      if (!(t.probe().begun && t.probe().at === -1 && t.output.said.at(-1) === s.title)) bad.push(`${name}: ${J(t.probe().at)} ${J(t.output.said)}`);
+      t.inst.destroy();
+    }
+    check('*** each of play, next, back, up, a touch and Enter starts it on the cover, turning nothing ***', bad.length === 0, bad.join(' | '));
+    const alone = mount({ shipped: true, panelCount: 1 });
+    check('*** alone on the screen: it starts by itself and reads the cover, as it always did ***', alone.probe().begun === true
+      && alone.output.said.at(-1) === s.title && !alone.host.querySelector('[data-start]'));
+    alone.inst.destroy();
+    const noCount = mount({ shipped: true });
+    check('a host that does not say how many panels: it waits (the first row)', noCount.probe().begun === false && noCount.output.said.length === 0);
+    noCount.inst.destroy();
+    const everywhere = mount({ shipped: true, panelCount: 3, saved: { autostart: true } });
+    check('"When it opens: it starts by itself": it does, among other panels too', everywhere.probe().begun === true && everywhere.output.said.length === 1);
+    everywhere.inst.destroy();
+    const aloneWaits = mount({ shipped: true, panelCount: 1, saved: { autostartAlone: 'off' } });
+    check('"When it is the only thing on the screen: it waits": it waits alone too', aloneWaits.probe().begun === false && aloneWaits.output.said.length === 0);
+    aloneWaits.inst.destroy();
+    const pick = mount({ shipped: true, panelCount: 3 });
+    pick.state.set({ storyPick: STORIES[2].id });
+    check('a different story picked while waiting: its cover, still silent', pick.probe().storyId === STORIES[2].id
+      && pick.probe().begun === false && pick.output.said.length === 0 && pick.words().textContent === STORIES[2].title);
+    pick.inst.onHide(); pick.inst.onShow();
+    check('hidden and shown while waiting: still silent', pick.output.said.length === 0 && pick.probe().begun === false);
+    pick.inst.destroy();
+  }
+
   section('pause, hiding, and nothing left behind');
   {
     const t = mount({ output: fakeOutput({ mode: 'auto' }) });
@@ -453,7 +523,7 @@ try {
   const liveHost = document.getElementById('host');
   const lt = fakeTimers();
   const lb = createBus();
-  const show = mountModule(TYPE, { mount: liveHost, bus: lb, state: fakeState({ storyPick: 'clock' }), personId: null, instanceId: 'live',
+  const show = mountModule(TYPE, { mount: liveHost, bus: lb, state: fakeState({ storyPick: 'clock', autostart: true }), personId: null, instanceId: 'live',
     setTimer: lt.set, clearTimer: lt.clear });
   show.init();
   for (let i = 0; i < 4; i++) lb.publish('story/next');

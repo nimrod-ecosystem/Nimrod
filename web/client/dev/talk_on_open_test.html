@@ -77,11 +77,9 @@ if (synth && typeof synth.speak === 'function') {
 
 // THE KNOWN LIST: modules that talk on open today, each with why. It should only get shorter. A module that starts
 // talking on open fails this page until it is either given a Start button or added here with a reason.
-const KNOWN = {
-  // Reads its first page aloud the moment it opens, and turns its own pages, by design: "So somebody who can only watch
-  // gets the whole story" (story.js header). Whether it should wait for Start is on Mike's list (2026-11-30).
-  story: 'reads a story aloud on open, for somebody who can only watch',
-};
+// Empty since 2026-11-30: Story, the last, waits for Start among other panels (it still starts by itself when it is
+// alone on the screen, which this page's host does not say, so here it waits).
+const KNOWN = {};
 
 // How long a module is listened to. 3 s covers a first question (asked at once, or after a first fetch) and the
 // shortest "say it after a pause" any game uses; a module that speaks later than that by itself is a different finding.

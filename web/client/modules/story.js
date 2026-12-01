@@ -8,6 +8,9 @@
 // (the avatar row's `figure`, avatar_figure.js), or a default character for somebody who has not made one.
 //
 // *** TURNING THE PAGE. ***
+//   * START FIRST (2026-11-30): among other panels it opens on its cover with a Start button, silent, and the first press
+//     (any of the ones below, or "start" said aloud) starts it without also turning a page. Alone on the screen it starts
+//     by itself. Both are settings; DEFAULTS argues the split.
 //   * ANY PRESS: select, next, down, launch, right, a touch anywhere, Enter or Space turns to the next page; prev, back,
 //     left go back one; up reads the page again. "Next page", "turn the page", "previous page" and "read it again" are
 //     the module's own spoken phrases (with the wake phrase, as every module's are).
@@ -38,6 +41,8 @@ import { sceneSvg } from '../town_scene.js';
 import { STORIES, STORY_IDS, COURT_NAMES, storyById, pageText, checkPage, nextStoryId } from '../stories.js';
 import { readAvatar, AVATAR_KEY } from '../avatar.js';
 import { describeFigure } from '../avatar_figure.js';
+import { autostartFields, AUTOSTART_ALONE_KEY, START_VOICE, shouldAutostart, panelAlone, ensureStartStyle,
+  startOverlayHtml } from '../game_start.js';
 
 export const TYPE = 'story';
 export const TITLE = 'Story time';
@@ -56,6 +61,8 @@ export const AI_MAX_PAGES = 8;
 export const VOICE = Object.freeze({
   'next page': 'next', 'turn the page': 'next', 'previous page': 'prev', 'go back a page': 'prev',
   'read it again': 'up', 'read that again': 'up', 'pause the story': 'pause', 'carry on reading': 'play',
+  // "start" and the rest of the games' Start phrases, and the story's own (2026-11-30, the Start button).
+  ...START_VOICE, 'start the story': 'play', 'read the story': 'play',
 });
 
 export const DEFAULTS = Object.freeze({
@@ -69,6 +76,17 @@ export const DEFAULTS = Object.freeze({
   afterStory: 'next',
   storyRestMs: 60000,
   storySource: 'builtin',
+  // THE START BUTTON (Mike, 2026-11-30: "Yes, build that"). On a dashboard with other panels it waits for Start, saying
+  // nothing; alone on the screen it starts by itself. The split, argued: FOR waiting, it read its first page aloud to
+  // whoever was in the room the moment it was put on a screen, before anybody chose a story (the only module that still
+  // did, talk_on_open). FOR starting by itself, it is built for somebody who can only watch, and a Start button they
+  // cannot press would be a story they never hear. A screen or dashboard of just Story has chosen it, so it starts; one
+  // panel among several has not been chosen. A host that does not say how many panels there are reads as not alone, so it
+  // waits: that includes Story opened full screen by voice ("open story"), as every game with a Start button does there,
+  // and whoever said it can say "start". Both rows are one setting away: "starts by itself" everywhere is the first row,
+  // "waits" alone is the second.
+  autostart: false,
+  autostartAlone: 'on',
 });
 
 // *** THE DEFAULTS, ARGUED (each on Mike's list). ***
@@ -90,6 +108,9 @@ export const DEFAULTS = Object.freeze({
 //                        five minutes between stories is in the list.
 //   storySource 'builtin' the AI storyteller is not set up anywhere yet.
 const SETTINGS = [
+  // "When it opens" and "When it is the only thing on the screen" (game_start.js), the second defaulting to "starts by
+  // itself" here (DEFAULTS argues it).
+  ...autostartFields({ on: false }).map((row) => (row.key === AUTOSTART_ALONE_KEY ? { ...row, default: DEFAULTS.autostartAlone } : row)),
   { key: 'storyPick', label: 'Which story', kind: 'choice', default: 'all', level: 'essential',
     options: [{ value: 'all', label: 'Each story in turn' }, ...STORIES.map((s) => ({ value: s.id, label: s.title }))] },
   { key: 'turnPages', label: 'Turning the pages', kind: 'choice', default: DEFAULTS.turnPages, level: 'essential',
@@ -193,7 +214,9 @@ registerModule(
 
     let cfg = { ...DEFAULTS };
     let dead = false, hidden = false, paused = false;
-    let rootEl = null, picEl = null, wordsEl = null, noteEl = null, countEl = null, pausedEl = null;
+    // Waiting for Start (DEFAULTS argues when): the cover is up, nothing is said and no page turns until a press.
+    let begun = false;
+    let rootEl = null, picEl = null, wordsEl = null, noteEl = null, countEl = null, pausedEl = null, startEl = null;
     let themeWatch = null, townStore = null, offTown = null;
     let avatarStore = null, avatarFor = null, offAvatar = null;
     // The story: `pages` are checked pages; `at` is -1 for the cover, pages.length for "The end".
@@ -234,7 +257,7 @@ registerModule(
       render();
     }
     function speak(text) {
-      if (!text || !cfg.readAloud || dead || hidden || paused) return false;
+      if (!text || !cfg.readAloud || dead || hidden || paused || !begun) return false;
       if (!ctx.output?.say) { noVoice(); return false; }
       const mine = seq;
       reading = true;
@@ -273,7 +296,7 @@ registerModule(
     }
     function armTurn() {
       turnTimer = clear(turnTimer);
-      if (dead || hidden || paused || reading) return;
+      if (dead || hidden || paused || reading || !begun) return;
       let ms;
       if (ended()) {
         if (cfg.afterStory === 'stop') return;
@@ -384,17 +407,25 @@ registerModule(
       if (!byItself) note = voice === 'none' ? note : '';
       showPage();
     }
-    function again() { if (!dead) showPage(); }
+    // Start: the cover is read, and the story goes on from there. True when it was the press that started it.
+    function begin() {
+      if (dead || begun) return false;
+      begun = true; paused = false;
+      showPage();
+      return true;
+    }
+    function again() { if (begin()) return; if (!dead) showPage(); }
     function pause() {
-      if (dead || paused) return;
+      if (dead || paused || !begun) return;
       paused = true; hush(); turnTimer = clear(turnTimer); render();
     }
     function resume() {
+      if (begin()) return;
       if (dead || !paused) return;
       paused = false; render(); showPage();
     }
-    // Every press-shaped input: a paused story goes on; otherwise the page turns.
-    const press = (dir) => { if (paused) { resume(); return; } turn(dir); };
+    // Every press-shaped input: waiting, it starts (and turns nothing); a paused story goes on; otherwise the page turns.
+    const press = (dir) => { if (begin()) return; if (paused) { resume(); return; } turn(dir); };
 
     // ---- drawing ------------------------------------------------------------------------------------------------
     function picture() {
@@ -421,6 +452,10 @@ registerModule(
       countEl.textContent = at < 0 ? title : at >= pages.length ? 'The end' : `Page ${at + 1} of ${aiState === 'more' ? `${total}+` : total}`;
       noteEl.textContent = note;
       pausedEl.hidden = !paused;
+      const startHtml = begun ? '' : startOverlayHtml({ text: cfg.readAloud ? 'Press Start to hear the story.' : 'Press Start for the story.' });
+      if (startEl.innerHTML !== startHtml) startEl.innerHTML = startHtml;
+      startEl.hidden = begun;
+      rootEl.dataset.started = begun ? '1' : '0';
       rootEl.dataset.page = String(at);
       rootEl.dataset.voice = voice;
     }
@@ -442,7 +477,7 @@ registerModule(
     }
 
     return {
-      __probe: () => ({ storyId, title, at, pages: pages.length, paused, voice, note, said: said.slice(), reading,
+      __probe: () => ({ storyId, title, at, pages: pages.length, begun, paused, voice, note, said: said.slice(), reading,
         cfg: { ...cfg }, aiState, turnPending: turnTimer != null, text: textNow(),
         timers: [turnTimer, speechTimer, aiTimer].filter((h) => h != null).length }),
       init() {
@@ -451,13 +486,15 @@ registerModule(
         mount.innerHTML = `<div class="st-wrap" data-st-root tabindex="0" aria-label="${esc(TITLE)}"><div class="st">`
           + '<div class="st-pic" data-pic></div><p class="st-words" data-words aria-live="polite"></p>'
           + '<div class="st-bar"><p data-count></p><p data-note role="status"></p></div>'
-          + '<div class="st-paused" data-paused hidden><span>Paused</span></div></div></div>';
+          + '<div class="st-paused" data-paused hidden><span>Paused</span></div><div data-start-host hidden></div></div></div>';
         rootEl = mount.querySelector('[data-st-root]');
         picEl = mount.querySelector('[data-pic]');
         wordsEl = mount.querySelector('[data-words]');
         noteEl = mount.querySelector('[data-note]');
         countEl = mount.querySelector('[data-count]');
         pausedEl = mount.querySelector('[data-paused]');
+        startEl = mount.querySelector('[data-start-host]');
+        ensureStartStyle(doc);
         mount.addEventListener('pointerdown', onPointerDown);
         mount.addEventListener('keydown', onKey);
 
@@ -488,6 +525,8 @@ registerModule(
         bus.subscribe(`${TYPE}/again`, () => again());
         bus.subscribe(`${TYPE}/pause`, () => pause());
         bus.subscribe(`${TYPE}/resume`, () => resume());
+        // Waiting or not, the first story is dealt now: waiting, its cover is what is on screen behind Start, silent.
+        begun = shouldAutostart(cfg, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) });
         startStory(cfg.storyPick !== 'all' ? cfg.storyPick : STORY_IDS[0]);
       },
       onResize() { /* the layout is CSS */ },
