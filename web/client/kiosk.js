@@ -2265,6 +2265,11 @@ export async function mountKiosk(root, {
       if (!pid || !profiles.personEventsURL) return null;
       return createEvents({ url: profiles.personEventsURL(pid, stream), user, push, ...opts });
     },
+    // (2026-11-30, notifications step 3) The ACCOUNT's notification groups (notify.js "GROUPS"): one row for the whole
+    // login, kept up to date by the push. Null on a local backend (the suites, signed out): no account row there.
+    makeNotifyGroups: () => (profiles.notifyGroupsURL && !makeState
+      ? createState({ url: profiles.notifyGroupsURL(), user, cacheKey: `account:${user}:notify-groups`, push })
+      : null),
     // players (2026-10-06): WHO IS PLAYING ON THIS SCREEN (the ⚙ menu's Players tab; player_picker.js). A game whose own
     // "Players" says "This screen's players" reads these. `seats()`: in turn order, a person's name as this login
     // knows them now; empty is the screen's person alone. `self()`: the screen's person. `subscribe(fn)`: told when

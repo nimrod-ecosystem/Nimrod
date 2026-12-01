@@ -2,10 +2,20 @@
 //
 // A button for each person on the account but the one this screen is for: a press puts "come here when you have a
 // minute" in that person's mailbox (notify.js), and every screen of theirs shows it and says it once (notify_host.js).
-// The panel says "Sent to Robin." under the buttons. Nothing waits for an answer (answers are step 2).
+// The panel says "Sent to Robin." under the buttons.
 //
 // WHAT THE BUTTONS SEND (step 2): a setting, "come here when you have a minute" by default, or "are you hungry?" (any
 // kind in notify.js). Each carries its answers; the reply shows on this person's own screens ("Robin: On my way").
+// GROUPS (step 3, Mike: "notification groups"): a button for each of the account's groups ("Upstairs"), made on the
+// Notifications settings page; a press sends one letter to each person on it but this screen's own, and each answers
+// for themselves. EVERYBODY: a button for everybody else on the account, with no group to make first - a setting
+// (`everybody`), on by default, because "tell the whole house" is the commonest group there is; off for a panel that
+// should only ever ask one person or one group. It shows only when there are two or more to send to (with one, it is
+// that person's own button twice).
+// SOME REACHED, SOME NOT: said by name ("Sent to Robin. Sam was not reached: press Upstairs again to try Sam."), and the
+// next press of that group tries only the ones missed, so nobody gets the same question twice.
+// WHO IS ON THE LIST: only people this account looks after (notify.js `reachable`): a card for somebody whose profile
+// lives on another login is read by their own login's screens, not this card's, so a letter there would reach nobody.
 // FROM WHOM: the screen's person, by name, so the notice reads "Sam: come here when you have a minute". A screen with no
 // person yet sends as "Somebody" rather than refusing: the message still gets the person where they are needed.
 // WALKED like every panel: a turn lights each button in turn, a press presses it (control_walk.js).
@@ -13,25 +23,32 @@
 
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
-import { NOTIFY_STREAM, NOTIFY_KINDS, notifyLetter, kindOf } from '../notify.js';
+import { NOTIFY_STREAM, NOTIFY_KINDS, notifyLetter, kindOf, reachable, groupsOf } from '../notify.js';
 
 export const COME_HERE_TYPE = 'come_here';
 export const COME_HERE_VERB_TOPICS = walkVerbs(COME_HERE_TYPE);
 export const COME_HERE_DEFAULT_KIND = 'come-here';
+export const EVERYBODY_ID = '*everybody';
 export const COME_HERE_SETTINGS = Object.freeze([
   { key: 'kind', label: 'The buttons send', kind: 'choice', default: COME_HERE_DEFAULT_KIND, level: 'standard',
     options: NOTIFY_KINDS.map((k) => ({ value: k.id, label: k.label })) },
+  { key: 'everybody', label: 'A button for everybody else', kind: 'boolean', default: true, level: 'standard' },
 ]);
 const kindFrom = (row) => (kindOf(row?.kind) && row.kind !== 'reply' ? row.kind : COME_HERE_DEFAULT_KIND);
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** "Robin", "Robin and Sam", "Robin, Sam and Lee". */
+const names = (ps) => { const n = ps.map((p) => p.name || 'Somebody'); return n.length < 2 ? (n[0] || '') : `${n.slice(0, -1).join(', ')} and ${n[n.length - 1]}`; };
 
 const STYLE = `
 .ch-root{box-sizing:border-box;height:100%;overflow:auto;padding:14px 18px;color:var(--text)}
 .ch-root h2{margin:0 0 4px;font-size:1.25em}
 .ch-root .ch-lead{margin:0 0 12px;color:var(--text-muted)}
 .ch-list{display:flex;flex-wrap:wrap;gap:10px}
+.ch-groups{margin-top:12px}
+.ch-groups:empty{display:none}
 .ch-btn{min-height:56px;min-width:9em;padding:10px 18px;border:2px solid var(--border);border-radius:14px;background:var(--surface);color:var(--text);font:inherit;font-size:1.1em;font-weight:700;cursor:pointer}
+.ch-btn.ch-group{border-style:dashed}
 .ch-btn:hover:not(:disabled){background:var(--surface-alt)}
 .ch-btn:disabled{opacity:.5;cursor:default}
 .ch-root .is-scan{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
@@ -39,10 +56,12 @@ const STYLE = `
 `;
 
 /**
- * The panel, apart from the runtime. `people()`: async [{ id, name }]; `self()`: { id, name } of the screen's person;
- * `send(toId, letter)`: async, appends to that person's mailbox.
+ * The panel, apart from the runtime. `people()`: async [{ id, name, home? }]; `self()`: { id, name } of the screen's
+ * person; `send(toId, letter)`: async, appends to that person's mailbox. `groups()`: the account's groups row
+ * ({ groups: [...] }, notify.js) or null; `everybody()`: whether to offer the Everybody button.
  */
-export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' }), send, kind = () => COME_HERE_DEFAULT_KIND } = {}) {
+export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' }), send, kind = () => COME_HERE_DEFAULT_KIND,
+  groups = () => null, everybody = () => true } = {}) {
   const KIND = () => { try { return kindFrom({ kind: kind() }); } catch { return COME_HERE_DEFAULT_KIND; } };
   const doc = mount.ownerDocument;
   const style = doc.createElement('style');
@@ -50,48 +69,100 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
   const root = doc.createElement('div');
   root.className = 'ch-root';
   root.innerHTML = `<h2 data-ch-title>${esc(kindOf(KIND()).label)}</h2><p class="ch-lead">Press a name: it shows and is said on their screens.</p>`
-    + '<div class="ch-list" data-ch-list><p>Loading…</p></div><p class="ch-said" data-ch-said role="status" aria-live="polite"></p>';
+    + '<div class="ch-list" data-ch-list><p>Loading…</p></div><div class="ch-list ch-groups" data-ch-groups></div>'
+    + '<p class="ch-said" data-ch-said role="status" aria-live="polite"></p>';
   mount.append(style, root);
   const list = root.querySelector('[data-ch-list]');
+  const glist = root.querySelector('[data-ch-groups]');
   const said = root.querySelector('[data-ch-said]');
   let torn = false;
-  let others = [];
+  let all = [];        // everybody reachable from this account
+  let others = [];     // ...but this screen's person
+  let sets = [];       // [{ id, name, members }]: the groups (and Everybody) with somebody to send to
+  const missed = new Map();   // group id -> [person]: who the last press of it did not reach
+
+  function drawGroups() {
+    const me = self() || {};
+    let gs = [];
+    try { gs = groupsOf(groups?.() || null, all); } catch { gs = []; }
+    sets = gs.map((g) => ({ ...g, members: g.members.filter((m) => m.id !== me.id) })).filter((g) => g.members.length);
+    let every = true;
+    try { every = everybody() !== false; } catch { every = true; }
+    if (every && others.length >= 2) sets.push({ id: EVERYBODY_ID, name: 'Everybody', members: others.map((p) => ({ id: p.id, name: p.name })) });
+    glist.innerHTML = sets.map((g) => `<button type="button" class="ch-btn ch-group" data-ch-group="${esc(g.id)}"`
+      + ` title="${esc(names(g.members))}">${esc(g.name)}</button>`).join('');
+  }
 
   async function draw() {
-    let all = [];
-    try { all = (await people()) || []; } catch (err) { console.error('come here: the people', err); all = null; }
+    let got = [];
+    try { got = (await people()) || []; } catch (err) { console.error('come here: the people', err); got = null; }
     if (torn) return;
-    if (all === null) { list.innerHTML = '<p>The people on this account could not be read just now.</p>'; return; }
+    if (got === null) { list.innerHTML = '<p>The people on this account could not be read just now.</p>'; glist.innerHTML = ''; return; }
     const me = self() || {};
-    others = all.filter((p) => p && p.id && p.id !== me.id);
+    all = reachable(got);
+    others = all.filter((p) => p.id !== me.id);
     list.innerHTML = others.length
       ? others.map((p) => `<button type="button" class="ch-btn" data-ch-to="${esc(p.id)}">${esc(p.name || 'Somebody')}</button>`).join('')
       : '<p>Nobody else is on this account yet. Add people on the settings page, and they show here.</p>';
+    drawGroups();
+  }
+
+  /** Send one letter to each of `targets`; resolves to { reached, missed } (people). */
+  async function sendAll(targets) {
+    const me = self() || {};
+    const reached = [], lost = [];
+    await Promise.all(targets.map(async (p) => {
+      const letter = notifyLetter(KIND(), { fromId: me.id, fromName: me.name, toId: p.id, toName: p.name });
+      if (!letter) { lost.push(p); return; }
+      try { await send(p.id, letter); reached.push(p); } catch (err) { console.error('come here: sending', err); lost.push(p); }
+    }));
+    const order = (a) => targets.filter((p) => a.includes(p));
+    return { reached: order(reached), missed: order(lost) };
   }
 
   async function sendTo(id) {
     const p = others.find((x) => x.id === id);
     if (!p) return false;
-    const me = self() || {};
-    const letter = notifyLetter(KIND(), { fromId: me.id, fromName: me.name, toId: p.id, toName: p.name });
     const btn = list.querySelector(`[data-ch-to="${CSS.escape(id)}"]`);
     if (btn) btn.disabled = true;
     try {
-      await send(p.id, letter);
-      if (!torn) said.textContent = `Sent to ${p.name || 'them'}.`;
-      return true;
-    } catch (err) {
-      console.error('come here: sending', err);
-      if (!torn) said.textContent = `That did not reach ${p.name || 'them'}. Check the connection and press again.`;
-      return false;
+      const r = await sendAll([p]);
+      if (!torn) said.textContent = r.reached.length ? `Sent to ${p.name || 'them'}.` : `That did not reach ${p.name || 'them'}. Check the connection and press again.`;
+      return r.reached.length === 1;
     } finally { if (btn) btn.disabled = false; }
   }
 
-  const onClick = (e) => { const b = e.target?.closest?.('[data-ch-to]'); if (b && !b.disabled) sendTo(b.dataset.chTo); };
+  /** Press a group (or Everybody): one letter to each on it, or, after a press that missed some, to those only. */
+  async function sendGroup(id) {
+    const g = sets.find((x) => x.id === id);
+    if (!g) return { reached: [], missed: [] };
+    const again = (missed.get(id) || []).filter((p) => g.members.some((m) => m.id === p.id));
+    const targets = again.length ? again : g.members;
+    const btn = glist.querySelector(`[data-ch-group="${CSS.escape(id)}"]`);
+    if (btn) btn.disabled = true;
+    let r;
+    try { r = await sendAll(targets); } finally { if (btn) btn.disabled = false; }
+    if (r.missed.length) missed.set(id, r.missed); else missed.delete(id);
+    if (!torn) {
+      if (!r.missed.length) said.textContent = `Sent to ${g.name}: ${names(r.reached)}.`;
+      else if (!r.reached.length) said.textContent = `That did not reach ${names(r.missed)}. Check the connection and press ${g.name} again.`;
+      else said.textContent = `Sent to ${names(r.reached)}. ${names(r.missed)} ${r.missed.length > 1 ? 'were' : 'was'} not reached: press ${g.name} again to try ${r.missed.length > 1 ? 'them' : names(r.missed)}.`;
+    }
+    return r;
+  }
+
+  const onClick = (e) => {
+    const b = e.target?.closest?.('[data-ch-to]');
+    if (b && !b.disabled) { sendTo(b.dataset.chTo); return; }
+    const g = e.target?.closest?.('[data-ch-group]');
+    if (g && !g.disabled) sendGroup(g.dataset.chGroup);
+  };
   root.addEventListener('click', onClick);
   const ready = draw();
   return {
-    root, ready, sendTo,
+    root, ready, sendTo, sendGroup,
+    /** The groups row changed (another screen saved it): redraw the group buttons only. */
+    groupsChanged() { if (!torn) drawGroups(); },
     async refresh() { const t = root.querySelector('[data-ch-title]'); if (t) t.textContent = kindOf(KIND()).label; await draw(); },
     destroy() { torn = true; root.removeEventListener('click', onClick); style.remove(); root.remove(); },
   };
@@ -99,30 +170,35 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
 
 registerModule(
   { type: COME_HERE_TYPE, title: 'Ask someone to come', core: 'new', dependsOn: 'none', importance: 'optional',
-    description: 'A button for each person on this account: a press asks them, on their own screens, to come here when they have a minute.',
+    description: 'A button for each person on this account, each of its groups and everybody: a press asks them, on their own screens, to come here when they have a minute.',
     settings: COME_HERE_SETTINGS },
   (ctx) => {
     const { mount, bus, state } = ctx;
-    let panel = null, walk = null, offWalk = null;
+    let panel = null, walk = null, offWalk = null, groupsRow = null, offGroups = null, offState = null;
     return {
       async init() {
         const personName = () => { try { return ctx.noteContext?.()?.person || ''; } catch { return ''; } };
         const personId = () => { try { return ctx.personId || ''; } catch { return ''; } };
+        try { groupsRow = typeof ctx.makeNotifyGroups === 'function' ? ctx.makeNotifyGroups() : null; } catch { groupsRow = null; }
         panel = mountComeHere(mount, {
           people: async () => {
             try { await ctx.personKnown?.whenSettled?.(); } catch { /* drawn without */ }
+            try { await groupsRow?.load?.(); } catch { /* drawn without groups; they come with the next push */ }
             if (typeof ctx.profiles?.people !== 'function') return [];
-            return ((await ctx.profiles.people(personId() || undefined)) || []).map((p) => ({ id: p.id, name: p.name }));
+            return ((await ctx.profiles.people(personId() || undefined)) || []).map((p) => ({ id: p.id, name: p.name, home: p.home }));
           },
           self: () => ({ id: personId(), name: personName() }),
           kind: () => (state?.get?.() || {}).kind,
+          everybody: () => (state?.get?.() || {}).everybody,
+          groups: () => groupsRow?.get?.() || null,
           send: async (toId, letter) => {
             const box = typeof ctx.makePersonEvents === 'function' ? ctx.makePersonEvents(toId, NOTIFY_STREAM) : null;
             if (!box) throw new Error('come here: this screen has no mailbox to send through');
             try { await box.append(letter.kind, letter.data); } finally { try { box.destroy?.(); } catch { /* gone */ } }
           },
         });
-        state?.subscribe?.(() => { panel?.refresh(); });
+        offState = state?.subscribe?.(() => { panel?.refresh(); }) || null;
+        try { offGroups = groupsRow?.subscribe?.(() => { panel?.groupsChanged(); }) || null; groupsRow?.startPolling?.(); } catch (err) { console.error('come here: groups', err); }
         walk = createControlWalk(panel.root);
         offWalk = bindWalk(bus, COME_HERE_TYPE, walk);
         await panel.ready;
@@ -132,12 +208,17 @@ registerModule(
       onHide() {},
       destroy() {
         try { offWalk?.(); } catch { /* gone */ }
+        try { typeof offState === 'function' && offState(); } catch { /* gone */ }
+        try { typeof offGroups === 'function' && offGroups(); } catch { /* gone */ }
+        try { groupsRow?.destroy?.(); } catch { /* gone */ }
+        groupsRow = null;
         walk?.destroy(); walk = null;
         try { panel?.destroy(); } catch { /* gone */ }
         panel = null;
         mount.innerHTML = '';
       },
-      __probe: () => ({ buttons: panel ? panel.root.querySelectorAll('[data-ch-to]').length : 0 }),
+      __probe: () => ({ buttons: panel ? panel.root.querySelectorAll('[data-ch-to]').length : 0,
+        groups: panel ? panel.root.querySelectorAll('[data-ch-group]').length : 0 }),
     };
   },
 );

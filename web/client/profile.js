@@ -258,5 +258,8 @@ export function createProfilesClient({ user, baseURL = '' }) {
     // The per-person mailbox the `remote` output channel posts into, and every other
     // device of theirs polls. Per person, not per screen, for the same reason.
     personEventsURL: (personId, stream) => `${baseURL}/api/people/${personId}/events/${stream}`,
+    // The account's notification groups (2026-11-30, notifications step 3; notify_groups.py): one row for the whole
+    // login, the { data, version } shape of a state row, so an ordinary state handle reads and writes it.
+    notifyGroupsURL: () => `${baseURL}/api/me/notify-groups`,
   };
 }

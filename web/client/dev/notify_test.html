@@ -23,7 +23,9 @@ person's screens, said once, held while their Do not disturb is on, and the modu
 <script type="module">
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, NOTIFY_KINDS, notifyLetter, replyLetter, waiting, seenRow, keepMinOf, noticeWords, spokenWords, heldBy } from '../notify.js';
 import { createNotifyHost } from '../notify_host.js';
-import { mountComeHere, COME_HERE_TYPE, COME_HERE_SETTINGS } from '../modules/come_here.js';
+import { mountComeHere, COME_HERE_TYPE, COME_HERE_SETTINGS, EVERYBODY_ID } from '../modules/come_here.js';
+import { reachable, groupName, groupsOf, addGroup, renameGroup, removeGroup, setMember, GROUPS_MAX, GROUP_NAME_MAX } from '../notify.js';
+import { mountNotifyGroups } from '../notify_groups_panel.js';
 import { getManifest, mountModule } from '../module.js';
 import { MODULE_VERBS } from '../actions.js';
 import { createBus } from '../bus.js';
@@ -211,7 +213,7 @@ function fakeState() {
     check('*** a button for each OTHER person on the account (not the screen\'s own), names escaped ***', J(names) === J(['Robin', '<b>Kit</b>'])
       && !panelEl.querySelector('b'), J(names));
     panelEl.querySelector('[data-ch-to="b"]').click();
-    await until(() => sent.length === 1);
+    await until(() => sent.length === 1 && /Sent to/.test(panelEl.querySelector('[data-ch-said]').textContent));
     check('*** a press sends "come here" to that person, from the screen\'s person ***', sent[0][0] === 'b' && sent[0][1].kind === 'come-here'
       && sent[0][1].data.fromName === 'Sam' && /Sent to Robin\./.test(panelEl.querySelector('[data-ch-said]').textContent), J(sent));
     P.destroy();
@@ -226,6 +228,118 @@ function fakeState() {
     await A.ready;
     check('nobody else on the account: it says so, and how to add people', /Nobody else is on this account/.test(panelEl.textContent));
     A.destroy();
+
+    // ---- groups (step 3) ----------------------------------------------------------------------------------------------
+    {
+      const folk = [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin' }, { id: 'c', name: 'Lee' }, { id: 'x', name: 'Pat', home: false }];
+      check('*** reachable: only people this account looks after (a card whose profile lives elsewhere is read by nobody here) ***',
+        J(reachable(folk).map((p) => p.id)) === J(['a', 'b', 'c']));
+      check('a group\'s name is kept as the server keeps it', groupName('  Up   stairs ') === 'Up stairs' && groupName('x'.repeat(50)).length === GROUP_NAME_MAX && groupName('\u0007') === '');
+      let r = addGroup({}, 'Upstairs', 'up');
+      r = setMember(r, 'up', 'b', true); r = setMember(r, 'up', 'c', true); r = setMember(r, 'up', 'x', true); r = setMember(r, 'up', 'b', true);
+      check('the row: add, tick (once each)', J(r) === J({ groups: [{ id: 'up', name: 'Upstairs', people: ['c', 'x', 'b'] }] }), J(r));
+      const G = groupsOf(r, folk);
+      check('*** the view leaves out a card and anybody unknown, keeps the row\'s order ***', J(G[0].members.map((m) => m.id)) === J(['c', 'b']), J(G));
+      check('rename and remove; an empty name changes nothing', renameGroup(r, 'up', 'Top floor').groups[0].name === 'Top floor'
+        && renameGroup(r, 'up', '  ').groups[0].name === 'Upstairs' && removeGroup(r, 'up').groups.length === 0
+        && addGroup(r, '   ').groups.length === 1);
+      const many = { groups: Array.from({ length: GROUPS_MAX }, (_, i) => ({ id: `g${i}`, name: `G${i}`, people: [] })) };
+      check(`no more than ${GROUPS_MAX} groups (the server's limit, said before a save is refused)`, addGroup(many, 'One more').groups.length === GROUPS_MAX);
+      check('*** a change keeps somebody this screen does not know yet (added elsewhere a moment ago) ***',
+        J(setMember({ groups: [{ id: 'up', name: 'U', people: ['new-person'] }] }, 'up', 'b', true).groups[0].people) === J(['new-person', 'b']));
+
+      // The sending panel.
+      const sentG = [];
+      let failFor = new Set(['c']);
+      let groupsRowNow = r;
+      const S = mountComeHere(panelEl, { people: async () => folk, self: () => ({ id: 'a', name: 'Sam' }),
+        send: async (to, letter) => { if (failFor.has(to)) throw new Error('offline'); sentG.push([to, letter.kind]); },
+        groups: () => groupsRowNow });
+      await S.ready;
+      const gb = () => [...panelEl.querySelectorAll('[data-ch-group]')].map((b) => b.textContent);
+      check('*** a button for each group, and Everybody (two or more others), after the names ***', J(gb()) === J(['Upstairs', 'Everybody'])
+        && J([...panelEl.querySelectorAll('[data-ch-to]')].map((b) => b.dataset.chTo)) === J(['b', 'c']), J(gb()));
+      panelEl.querySelector('[data-ch-group="up"]').click();
+      await until(() => /not reached/.test(panelEl.textContent));
+      check('*** some reached, some not: said by name ***', J(sentG) === J([['b', 'come-here']])
+        && /Sent to Robin\. Lee was not reached: press Upstairs again to try Lee\./.test(panelEl.querySelector('[data-ch-said]').textContent),
+        panelEl.querySelector('[data-ch-said]').textContent);
+      failFor = new Set();
+      panelEl.querySelector('[data-ch-group="up"]').click();
+      await until(() => /Sent to Upstairs/.test(panelEl.textContent));
+      check('*** pressed again: only the one missed is asked (nobody gets it twice) ***', J(sentG) === J([['b', 'come-here'], ['c', 'come-here']])
+        && /Sent to Upstairs: Lee\./.test(panelEl.textContent), J(sentG));
+      sentG.length = 0;
+      panelEl.querySelector('[data-ch-group="up"]').click();
+      await until(() => sentG.length === 2);
+      check('...and the next press asks everybody on it again', J(sentG.map((s) => s[0]).sort()) === J(['b', 'c']));
+      sentG.length = 0;
+      panelEl.querySelector(`[data-ch-group="${EVERYBODY_ID}"]`).click();
+      await until(() => /Sent to Everybody/.test(panelEl.textContent));
+      check('*** Everybody: everybody else on the account, not the screen\'s own person, not a card ***', J(sentG.map((s) => s[0]).sort()) === J(['b', 'c'])
+        && /Sent to Everybody: Robin and Lee\./.test(panelEl.textContent), J(sentG));
+      groupsRowNow = { groups: [{ id: 'me', name: 'Just me', people: ['a'] }, ...r.groups] };
+      S.groupsChanged();
+      check('a change from another screen redraws the groups; a group with only this screen\'s own person shows no button', J(gb()) === J(['Upstairs', 'Everybody']));
+      S.destroy();
+      const E = mountComeHere(panelEl, { people: async () => folk, self: () => ({ id: 'a', name: 'Sam' }), send: async () => {}, groups: () => null, everybody: () => false });
+      await E.ready;
+      check('Everybody is a setting (on by default); off, and with no groups, no group buttons', gb().length === 0
+        && COME_HERE_SETTINGS.some((s) => s.key === 'everybody' && s.default === true));
+      E.destroy();
+      const O = mountComeHere(panelEl, { people: async () => folk.slice(0, 2), self: () => ({ id: 'a', name: 'Sam' }), send: async () => {} });
+      await O.ready;
+      check('one other person: no Everybody (it would be their button twice)', gb().length === 0);
+      O.destroy();
+
+      // The editor (the Notifications settings page's Groups card).
+      const gs = fakeState();
+      const ed = mountNotifyGroups(panelEl, { groups: gs, people: async () => folk });
+      await ed.ready;
+      check('the editor: no groups yet, and Add', /No groups yet/.test(ed.card.textContent) && !!ed.card.querySelector('[data-ng-add]'));
+      ed.card.querySelector('[data-ng-add]').click();
+      await until(() => ed.card.querySelector('[data-aip-input]'));
+      check('*** Add asks for the name IN PLACE (no browser box) ***', !!ed.card.querySelector('[data-ask-in-place="prompt"]'));
+      ed.card.querySelector('[data-aip-input]').value = 'Upstairs';
+      ed.card.querySelector('[data-aip-save]').click();
+      await until(() => ed.card.querySelector('[data-ng-group]'));
+      const g1 = () => ed.card.querySelector('[data-ng-group]');
+      check('*** added, saved to the account\'s row, and each person this account looks after is a tick (not the card) ***',
+        gs.get().groups?.[0]?.name === 'Upstairs' && J([...g1().querySelectorAll('[data-ng-person]')].map((i) => i.dataset.ngPerson)) === J(['a', 'b', 'c']),
+        J(gs.get()));
+      const tick = g1().querySelector('[data-ng-person="b"]');
+      tick.checked = true; tick.dispatchEvent(new Event('change', { bubbles: true }));
+      await until(() => (gs.get().groups[0].people || []).includes('b'));
+      check('*** a tick saves at once ***', J(gs.get().groups[0].people) === J(['b']));
+      gs.put({ groups: [...gs.get().groups, { id: 'down', name: 'Downstairs', people: ['c'] }] });
+      check('a change from another screen shows here', ed.card.querySelectorAll('[data-ng-group]').length === 2);
+      g1().querySelector('[data-ng-rename]').click();
+      await until(() => ed.card.querySelector('[data-aip-input]'));
+      gs.put({ groups: [...gs.get().groups, { id: 'z', name: 'Zed', people: [] }] });
+      check('...but not while a question is open here (it would take the question away)', !!ed.card.querySelector('[data-aip-input]')
+        && ed.card.querySelectorAll('[data-ng-group]').length === 2);
+      ed.card.querySelector('[data-aip-input]').value = 'Top floor';
+      ed.card.querySelector('[data-aip-save]').click();
+      await until(() => gs.get().groups[0].name === 'Top floor');
+      check('renamed, and the change held back is drawn once it is answered', ed.card.querySelectorAll('[data-ng-group]').length === 3
+        && /Top floor/.test(ed.card.textContent));
+      g1().querySelector('[data-ng-remove]').click();
+      await until(() => ed.card.querySelector('[data-ask-in-place="confirm"]'));
+      ed.card.querySelector('[data-aip-no]').click();
+      await sleep(0);
+      check('Remove asks first; "Keep it" keeps it', gs.get().groups.length === 3);
+      g1().querySelector('[data-ng-remove]').click();
+      await until(() => ed.card.querySelector('[data-aip-yes]'));
+      ed.card.querySelector('[data-aip-yes]').click();
+      await until(() => gs.get().groups.length === 2);
+      check('*** "Yes, remove it": the group goes, the people stay ***', gs.get().groups.every((g) => g.id !== 'up'));
+      ed.destroy();
+      const none = mountNotifyGroups(panelEl, { groups: null, people: async () => folk });
+      await none.ready;
+      check('no account row (signed out): the card says groups need an account, and offers no Add', /Sign in/.test(none.card.textContent)
+        && none.card.querySelector('[data-ng-add]').hidden);
+      none.destroy();
+    }
 
     // ---- end to end on the local backend: the module sends, the other person's screen shows it --------------------------
     const backend = createLocalBackend();

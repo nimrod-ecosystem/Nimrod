@@ -138,6 +138,8 @@ for (const page of PAGES) {
               makeState: typeof ctx.nestMakeState === 'function' ? ctx.nestMakeState : null,
               makeEvents: typeof ctx.nestMakeEvents === 'function' ? ctx.nestMakeEvents : null,
               manifests: listManifests(),
+              // The account's notification groups (the Notifications tab's Groups card), pushed like the screen's own rows.
+              makeNotifyGroups: typeof ctx.makeNotifyGroups === 'function' ? ctx.makeNotifyGroups : null,
               // Dashboards' Open: the screen's own switch (the header argues it).
               onOpen: (id) => { try { ctx.bus.publish(DASHBOARD_GO_TOPIC, { id, source: page.type }); } catch (err) { console.error(`${page.type}: open`, err); } },
             });

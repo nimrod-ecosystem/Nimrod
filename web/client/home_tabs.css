@@ -277,3 +277,11 @@
 .aip-text{margin:0 0 8px}
 .aip-text input{font:inherit;padding:6px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);min-width:12em;max-width:100%}
 .aip-row{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Notification groups (notify_groups_panel.js, 2026-11-30): one block per group, its people as ticks. */
+.ng-group{margin:10px 0;padding:10px 12px;border:1px solid var(--border);border-radius:10px}
+.ng-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ng-head b{margin-right:auto;font-size:1.05em}
+.ng-people{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:8px}
+.ng-person{display:inline-flex;gap:6px;align-items:center;min-height:32px}
+.ng-person input{width:20px;height:20px}

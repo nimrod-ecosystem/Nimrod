@@ -289,6 +289,9 @@ export async function mountHomeTab(id, host, {
   // and the binder's Enter starts a capture that the next press would bind (found live, 2026-11-30). So here the
   // binder attaches no keyboard, pointer or controller of its own; binding by pressing a control is the page's.
   screenOwnsInput = false,
+  // (2026-11-30) The account's notification groups row, from a screen (kiosk ctx.makeNotifyGroups); absent, the
+  // Notifications tab makes its own.
+  makeNotifyGroups = null,
 } = {}) {
   // ---- which microphone, and what to fall back to ------------------------------------
   //
@@ -608,7 +611,33 @@ export async function mountHomeTab(id, host, {
     const { mountOutput } = await import('./output_panel.js');
     const o = mountOutput(host, { user, makeUserState, makeUserEvents });
     await o.refresh();
-    return o;
+    // (2026-11-30, notifications step 3) The account's GROUPS, under the person's own choices: they are the account's,
+    // so they show whoever the page is for. A screen hands in its own pushed handle (`makeNotifyGroups`); the page makes
+    // one (slower polling: nobody waits on it here). None signed out: the card says groups need an account.
+    let groupsRow = null;
+    try {
+      if (typeof makeNotifyGroups === 'function') groupsRow = makeNotifyGroups();
+      else if (profiles?.notifyGroupsURL && user) {
+        const { createState } = await import('./state.js');
+        groupsRow = createState({ url: profiles.notifyGroupsURL(), user, pollMs: 5000 });
+      }
+    } catch (err) { console.error('home: groups', err); groupsRow = null; }
+    const { mountNotifyGroups } = await import('./notify_groups_panel.js');
+    const body = host.querySelector('.home') || host;
+    const g = mountNotifyGroups(body, {
+      groups: groupsRow,
+      people: async () => (typeof profiles?.people === 'function' ? (await profiles.people()) || [] : []),
+    });
+    await g.ready;
+    return {
+      ...o,
+      async refresh() { await o.refresh?.(); await g.refresh(); },
+      destroy() {
+        try { g.destroy(); } catch (e) { console.error(e); }
+        try { groupsRow?.destroy?.(); } catch (e) { console.error(e); }
+        o.destroy?.();
+      },
+    };
   }
   if (id === 'rules') {
     const { mountRules } = await import('./rules.js');

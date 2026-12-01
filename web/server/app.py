@@ -49,6 +49,7 @@ import claims
 import claude_ai
 import links
 import notes
+import notify_groups  # notifications step 3 (2026-11-30): named lists of the account's own people
 import pack_reviews
 import page_visits
 import recommend
@@ -2591,6 +2592,33 @@ def put_call_relay(body: dict = Body(...), user: str = Depends(current_user)):
     cur = store.get_state(user, ACCOUNT_SCOPE, call_relay.RELAY_ROW)
     store.put_state(user, ACCOUNT_SCOPE, call_relay.RELAY_ROW, row, cur.get("version", 0))
     return call_relay.relay_view(row)
+
+
+# notification groups (2026-11-30, notifications step 3): named lists of the account's own people, on the account's
+# row, so every screen on the login offers the same ones. The rules and the argument: notify_groups.py. The same
+# { data, version } shape as a state row, so the client's ordinary state handle (state.js) reads, writes and is pushed it.
+def _own_people_ids(user: str) -> list[str]:
+    store.ensure_default_person(user)
+    return [r["id"] for r in store.people_rows(user) if not r.get("home_id")]
+
+
+@app.get("/api/me/notify-groups")
+def get_notify_groups(user: str = Depends(current_user)):
+    got = store.get_state(user, ACCOUNT_SCOPE, notify_groups.GROUPS_ROW)
+    return {"data": notify_groups.groups_view(got.get("data"), _own_people_ids(user)), "version": got.get("version", 0)}
+
+
+@app.put("/api/me/notify-groups")
+def put_notify_groups(body: StatePut, request: Request, user: str = Depends(current_user)):
+    try:
+        row = notify_groups.clean_groups(body.data, _own_people_ids(user))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    status, result = store.put_state(user, ACCOUNT_SCOPE, notify_groups.GROUPS_ROW, row, body.base_version)
+    if status == "conflict":
+        return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
+    _push.publish(user, request.url.path)
+    return result
 
 
 @app.get("/api/people/{person_id}/notes/screens")

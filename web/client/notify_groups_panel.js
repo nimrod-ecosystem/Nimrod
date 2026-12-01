@@ -1,0 +1,144 @@
+// notify_groups_panel.js -- THE ACCOUNT'S NOTIFICATION GROUPS, MADE AND CHANGED (notifications step 3, 2026-11-30).
+//
+// A card on the Notifications settings page (and so in its panel, modules/settings_pages.js). A group is a few of the
+// account's people under one name ("Upstairs"); "Ask someone to come" (modules/come_here.js) shows it as one button that
+// asks everybody on it. The rules and the row are notify.js "GROUPS"; the server keeps it (notify_groups.py), one row for
+// the whole login, so a change here reaches every screen.
+//
+// EVERY CHANGE IS SAVED AS IT IS MADE (a tick, a name): no Save button to forget, as the other cards on this page.
+// Rename and Remove ask in place (ask_in_place.js), never in a browser box a switch cannot reach; Remove asks first,
+// because the group's list goes with it. Nobody answering: nothing happens.
+// THE LIST OF PEOPLE: only the ones this account looks after (notify.js `reachable`), the same as the sending panel.
+// A CHANGE FROM ANOTHER SCREEN redraws the card, but not while a question is open here (it would take the question away
+// under the person answering it): then once it is answered.
+
+import { reachable, groupsOf, addGroup, renameGroup, removeGroup, setMember, GROUPS_MAX, GROUP_NAME_MAX } from './notify.js';
+import { confirmInPlace, promptInPlace } from './ask_in_place.js';
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/**
+ * host     where the card goes (appended)
+ * groups   the account's groups row: a state handle ({ load, get, set, flush, subscribe, startPolling, destroy }), or null
+ *          where there is no account row (signed out, a local backend): the card says so
+ * people   async () => [{ id, name, home? }]: the account's people
+ */
+export function mountNotifyGroups(host, { groups = null, people = async () => [] } = {}) {
+  const doc = host.ownerDocument;
+  const card = doc.createElement('div');
+  card.className = 'h-card';
+  card.dataset.notifyGroups = '';
+  card.innerHTML = `<div class="h-card-head"><h2>Groups</h2><span class="h-hint">shared by every screen on this account</span></div>
+    <p class="h-hint">A group is a few of the people on this account under one name, such as “Upstairs”. “Ask someone to
+      come” shows each group as one button that asks everybody on it.</p>
+    <div data-ng-list><p class="h-loading">Loading…</p></div>
+    <div class="i-add"><button type="button" class="h-btn" data-ng-add>Add a group</button></div>
+    <p class="h-hint" data-ng-said role="status" aria-live="polite"></p>`;
+  host.append(card);
+  const listEl = card.querySelector('[data-ng-list]');
+  const said = card.querySelector('[data-ng-said]');
+  const addBtn = card.querySelector('[data-ng-add]');
+  let who = [];
+  let torn = false, off = null, later = false;
+
+  const row = () => { try { return groups?.get?.() || {}; } catch { return {}; } };
+  const asking = () => !!card.querySelector('[data-ask-in-place]');
+
+  function draw() {
+    if (torn) return;
+    if (asking()) { later = true; return; }
+    later = false;
+    if (!groups) {
+      listEl.innerHTML = '<p class="h-hint">Groups are kept with the account. Sign in, and they show here.</p>';
+      addBtn.hidden = true;
+      return;
+    }
+    const gs = groupsOf(row(), who);
+    const full = gs.length >= GROUPS_MAX;
+    addBtn.disabled = full;
+    addBtn.title = full ? `An account keeps at most ${GROUPS_MAX} groups.` : '';
+    listEl.innerHTML = gs.length ? gs.map((g) => {
+      const on = new Set(g.members.map((m) => m.id));
+      return `<div class="ng-group" data-ng-group="${esc(g.id)}">
+        <div class="ng-head"><b data-ng-name>${esc(g.name)}</b>
+          <button type="button" class="h-btn" data-ng-rename>Rename</button>
+          <button type="button" class="h-btn h-danger" data-ng-remove>Remove</button></div>
+        <div class="ng-people">${who.map((p) => `<label class="ng-person"><input type="checkbox" data-ng-person="${esc(p.id)}"${on.has(p.id) ? ' checked' : ''}>
+          ${esc(p.name || 'Somebody')}</label>`).join('')}</div>
+        ${g.members.length ? '' : '<p class="h-hint">Nobody on it yet: tick the people who belong.</p>'}
+      </div>`;
+    }).join('') : '<p class="h-none">No groups yet.</p>';
+  }
+
+  async function save(next, words) {
+    if (!groups) return false;
+    try {
+      groups.set({ groups: next.groups });
+      await groups.flush?.();
+      if (!torn) said.textContent = words || '';
+      return true;
+    } catch (err) {
+      console.error('groups: saving', err);
+      if (!torn) said.textContent = 'That change did not save. Check the connection and try again.';
+      return false;
+    } finally { if (!torn) draw(); }
+  }
+
+  async function onClick(e) {
+    const t = e.target;
+    if (t?.closest?.('[data-ng-add]')) {
+      const name = await promptInPlace(addBtn, { label: 'Name the group:', save: 'Add it', maxLength: GROUP_NAME_MAX });
+      if (name == null || torn) { if (later) draw(); return; }
+      const next = addGroup(row(), name);
+      if ((next.groups || []).length === (row().groups || []).length) { said.textContent = 'A group needs a name.'; if (later) draw(); return; }
+      await save(next, `Added ${next.groups[next.groups.length - 1].name}. Tick the people who belong.`);
+      return;
+    }
+    const box = t?.closest?.('[data-ng-group]');
+    if (!box) return;
+    const id = box.dataset.ngGroup;
+    const name = box.querySelector('[data-ng-name]')?.textContent || '';
+    const btn = t.closest('button');
+    if (btn?.matches('[data-ng-rename]')) {
+      const v = await promptInPlace(btn, { label: 'Rename this group to:', value: name, maxLength: GROUP_NAME_MAX });
+      if (v == null || !v.trim() || torn) { if (later) draw(); return; }
+      await save(renameGroup(row(), id, v), 'Renamed.');
+    } else if (btn?.matches('[data-ng-remove]')) {
+      const yes = await confirmInPlace(btn, { lines: [`Remove the group ${name}?`, 'The people stay; only the group goes.'], yes: 'Yes, remove it' });
+      if (!yes || torn) { if (later) draw(); return; }
+      await save(removeGroup(row(), id), `Removed ${name}.`);
+    }
+  }
+
+  async function onChange(e) {
+    const box = e.target?.closest?.('[data-ng-group]');
+    const pid = e.target?.dataset?.ngPerson;
+    if (!box || !pid) return;
+    await save(setMember(row(), box.dataset.ngGroup, pid, !!e.target.checked), 'Saved.');
+  }
+
+  card.addEventListener('click', onClick);
+  card.addEventListener('change', onChange);
+
+  async function refresh() {
+    try { who = reachable(await people()); } catch (err) { console.error('groups: the people', err); who = []; }
+    try { await groups?.load?.(); } catch { /* drawn from what is held */ }
+    draw();
+  }
+  const ready = (async () => {
+    await refresh();
+    if (torn || !groups) return;
+    try { off = groups.subscribe?.(() => draw()) || null; groups.startPolling?.(); } catch (err) { console.error('groups: keeping up', err); }
+  })();
+
+  return {
+    card, ready, refresh,
+    destroy() {
+      torn = true;
+      card.removeEventListener('click', onClick);
+      card.removeEventListener('change', onChange);
+      try { typeof off === 'function' && off(); } catch { /* gone */ }
+      card.remove();
+    },
+  };
+}

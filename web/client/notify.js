@@ -131,3 +131,56 @@ export const spokenWords = (n) => {
 
 /** Held while the person's Do not disturb is on (the proposal: everything but emergency and calls holds). PURE. */
 export const heldBy = (dndPhase) => dndPhase === 'on';
+
+// ---- GROUPS (step 3, 2026-11-30; Mike named "notification groups") --------------------------------------------------
+// A group is a named list of the account's own people ("Upstairs"); sending to it puts one letter in each person's own
+// mailbox, so each answers for themselves. The list is the ACCOUNT's (the server's `/api/me/notify-groups`,
+// notify_groups.py), so every screen on the login offers the same groups. Only people the account looks after can be on
+// one: a card for somebody whose profile lives on another login is read by their own login's screens, not this card's,
+// so a letter there would reach nobody (`reachable`). GROUPS_MAX and GROUP_NAME_MAX are the server's storage limits,
+// mirrored so the page says so before a save is refused.
+export const NOTIFY_GROUPS_KEY = 'notify-groups';
+export const GROUPS_MAX = 40;
+export const GROUP_NAME_MAX = 40;
+
+/** People a letter can reach from this account: the ones it looks after (`home` not false), with an id. PURE. */
+export const reachable = (people) => (Array.isArray(people) ? people : []).filter((p) => p && p.id && p.home !== false);
+
+/** A group's name as the server keeps it: trimmed, inner spaces made one, at most GROUP_NAME_MAX; '' when empty. PURE. */
+export const groupName = (s) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').split(/\s+/).filter(Boolean).join(' ').slice(0, GROUP_NAME_MAX);
+
+/** A fresh group id (the server's shape: lowercase letters, digits, dashes). */
+export const newGroupId = () => `g-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+
+/**
+ * The account's groups as a screen uses them: `[{ id, name, members: [{ id, name }] }]`, in the row's order, members in
+ * the order the group lists them, anybody no longer reachable left out. PURE.
+ */
+export function groupsOf(row, people) {
+  const byId = new Map(reachable(people).map((p) => [p.id, p]));
+  return (Array.isArray(row?.groups) ? row.groups : []).filter((g) => g && g.id && groupName(g.name)).map((g) => ({
+    id: String(g.id), name: groupName(g.name),
+    members: (Array.isArray(g.people) ? g.people : []).filter((id, i, a) => byId.has(id) && a.indexOf(id) === i)
+      .map((id) => ({ id, name: byId.get(id).name || '' })),
+  }));
+}
+
+// Changes to the ROW ITSELF, not to the `groupsOf` view: the view leaves out anybody this screen does not know yet (added
+// on another screen a moment ago), and saving the view would drop them. PURE; each returns a new row.
+const rowGroups = (row) => (Array.isArray(row?.groups) ? row.groups.filter((g) => g && g.id) : []);
+/** Add a group named `name` (no people yet). Unchanged when the name is empty or GROUPS_MAX are already kept. */
+export function addGroup(row, name, id = newGroupId()) {
+  const n = groupName(name);
+  const gs = rowGroups(row);
+  if (!n || gs.length >= GROUPS_MAX) return { groups: gs };
+  return { groups: [...gs, { id, name: n, people: [] }] };
+}
+export const renameGroup = (row, id, name) => { const n = groupName(name);
+  return { groups: rowGroups(row).map((g) => (g.id === id && n ? { ...g, name: n } : g)) }; };
+export const removeGroup = (row, id) => ({ groups: rowGroups(row).filter((g) => g.id !== id) });
+/** Put person `pid` on group `id` (`on`) or take them off. */
+export const setMember = (row, id, pid, on) => ({ groups: rowGroups(row).map((g) => {
+  if (g.id !== id) return g;
+  const people = (Array.isArray(g.people) ? g.people : []).filter((x) => x !== pid);
+  return { ...g, people: on ? [...people, pid] : people };
+}) });
