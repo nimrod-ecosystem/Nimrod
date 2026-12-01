@@ -24,6 +24,8 @@ person's screens, said once, held while their Do not disturb is on, and the modu
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, NOTIFY_KINDS, notifyLetter, replyLetter, waiting, seenRow, keepMinOf, noticeWords, spokenWords, heldBy } from '../notify.js';
 import { createNotifyHost } from '../notify_host.js';
 import { mountComeHere, COME_HERE_TYPE, COME_HERE_SETTINGS, EVERYBODY_ID } from '../modules/come_here.js';
+import { EMERGENCY_BOUNDARY, comesThrough, heldNow, throughRow, isUrgent } from '../notify.js';
+import { mountNotifyThrough } from '../notify_groups_panel.js';
 import { missedWhile, missedLines, missedSpoken, reachable, groupName, groupsOf, addGroup, renameGroup, removeGroup, setMember, GROUPS_MAX, GROUP_NAME_MAX } from '../notify.js';
 import { mountNotifyGroups } from '../notify_groups_panel.js';
 import { getManifest, mountModule } from '../module.js';
@@ -234,6 +236,76 @@ function fakeState() {
       check('*** opened during it: a letter from before this screen looked, but after it began, is still listed ***', J(H5.missed()) === J([50]));
       H5.destroy();
       check('destroyed: the summary goes too', !host.querySelector('[data-notify-missed]'));
+    }
+
+    // ---- the emergency kind (step 5) ----------------------------------------------------------------------------------
+    {
+      const panel5 = document.getElementById('panel');
+      const E = NOTIFY_KINDS.find((k) => k.id === 'emergency');
+      check('*** an emergency kind (Mike\'s "emergency mode"), urgent, with answers ***', !!E && E.urgent && E.answers.includes('On my way'));
+      check('*** the boundary is aac_design.md section 8\'s own sentences, unchanged ***',
+        EMERGENCY_BOUNDARY === 'It does not summon help. The facility’s call system, or a telephone, is what calls for help.');
+      check('*** comes through Do not disturb by default (Mike, row 2.382); the others are held by default ***',
+        comesThrough('emergency', {}) && !comesThrough('come-here', {}) && !comesThrough('hungry', {}));
+      check('...a setting per kind, the person\'s own, either way', !comesThrough('emergency', throughRow({}, 'emergency', false))
+        && comesThrough('come-here', throughRow({}, 'come-here', true)) && throughRow({ upTo: 4 }, 'hungry', true).upTo === 4);
+      check('an answer comes through when its question would have ("On my way" to an emergency)', comesThrough('reply', {}, 'emergency')
+        && !comesThrough('reply', {}, 'come-here'));
+      check('held now: only while it is on, and only what does not come through',
+        heldNow({ kind: 'come-here' }, 'on', {}) && !heldNow({ kind: 'emergency' }, 'on', {}) && !heldNow({ kind: 'come-here' }, 'off', {}));
+      check('said as an emergency: "Emergency from Sam: come now."', spokenWords({ kind: 'emergency', fromName: 'Sam', words: E.words }) === 'Emergency from Sam: come now.'
+        && isUrgent('emergency') && !isUrgent('come-here') && !isUrgent('reply'));
+
+      const box6 = fakeEvents(), seen6 = fakeState(), said6 = [], alerted6 = [];
+      let phase6 = 'on';
+      const H6 = createNotifyHost({ host, selfId: () => 'b', makePersonEvents: () => box6, makePersonState: () => seen6,
+        say: (t) => said6.push(t), alert: (t) => alerted6.push(t), dndPhase: () => phase6, now: () => T, setInterval: () => 1, clearInterval: () => {} });
+      await H6.ready;
+      box6.push(ev(60, 0, 'come-here', 'Robin'));
+      box6.push(ev(61, 0, 'emergency', 'Sam'));
+      const shownIds = () => [...host.querySelectorAll('.notify-live:not([data-notify-missed])')].map((n) => n.dataset.notifyId);
+      check('*** Do not disturb on: the emergency shows and is said; "come here" waits ***', J(shownIds()) === J(['61']) && said6.length === 0
+        && J(alerted6) === J(['Emergency from Sam: come now.']), J({ ids: shownIds(), said6, alerted6 }));
+      const en = host.querySelector('[data-notify-id="61"]');
+      check('...urgent: marked, first in the column, with its answers', en?.hasAttribute('data-urgent') && en === en.parentElement.firstElementChild
+        && /On my way/.test(en.textContent), en?.outerHTML);
+      seen6.put({ through: { emergency: false } });
+      check('*** turned off by the person: the emergency waits too ***', J(shownIds()) === J([]));
+      seen6.put({ through: { 'come-here': true } });
+      check('...and "come here" turned on: it comes through', J(shownIds()).includes('60') && shownIds().includes('61'));
+      phase6 = 'off'; seen6.put({}); H6.paint();
+      check('Do not disturb off: both, the emergency first', J(shownIds()) === J(['61', '60']), J(shownIds()));
+      H6.destroy();
+
+      // The sending panel says the boundary while it sends the emergency kind.
+      const PE = mountComeHere(panel5, { people: async () => [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin' }], self: () => ({ id: 'a', name: 'Sam' }),
+        send: async () => {}, kind: () => 'emergency' });
+      await PE.ready;
+      const b1 = panel5.querySelector('[data-ch-boundary]');
+      check('*** "Emergency: come now" chosen: the panel says it does not summon help, in section 8\'s words ***', !!b1 && !b1.hidden
+        && b1.textContent.includes(EMERGENCY_BOUNDARY) && /Emergency: come now/.test(panel5.querySelector('h2').textContent));
+      PE.destroy();
+      const PC = mountComeHere(panel5, { people: async () => [], send: async () => {} });
+      await PC.ready;
+      check('...and not for "come here"', panel5.querySelector('[data-ch-boundary]').hidden);
+      PC.destroy();
+      check('the setting says it beside the choice', COME_HERE_SETTINGS[0].note.includes(EMERGENCY_BOUNDARY));
+
+      // The Notifications page's card.
+      const st = fakeState();
+      const TC = mountNotifyThrough(panel5, { state: st });
+      await TC.ready;
+      const box = (id) => TC.card.querySelector(`[data-nt-kind="${id}"]`);
+      check('*** the page: a tick per kind, emergency ticked by default, the boundary beside it ***', box('emergency')?.checked && !box('come-here')?.checked
+        && TC.card.textContent.includes(EMERGENCY_BOUNDARY));
+      box('emergency').checked = false; box('emergency').dispatchEvent(new Event('change', { bubbles: true }));
+      await until(() => st.get().through?.emergency === false);
+      check('a tick saves on the person\'s own row', st.get().through.emergency === false);
+      TC.destroy();
+      const TN = mountNotifyThrough(panel5, { state: null });
+      await TN.ready;
+      check('with nobody chosen: it says so', /Choose who this is for/.test(TN.card.textContent));
+      TN.destroy();
     }
 
     // A screen with no person shows nothing and asks for nothing.

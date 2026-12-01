@@ -13,7 +13,9 @@
 // On my way" (a reply, with OK only), and clears the question here as OK does. A send that fails leaves the question up,
 // so the press can be made again. Nobody answering is the same as before: it goes when it is too old.
 // HELD WHILE THEIR DO NOT DISTURB IS ON (the proposal: everything but emergency and calls holds): not shown, not said;
-// still in the mailbox, so it shows the moment Do not disturb ends, if it is not too old by then.
+// still in the mailbox, so it shows the moment Do not disturb ends, if it is not too old by then. EXCEPT a kind that comes
+// through (step 5: emergency by default, Mike's ruling; each kind a setting of the person's, notify.js `comesThrough`):
+// that shows, and is said, while it is on. An urgent kind goes to the top of the column and is said through `alert`.
 
 // WHILE IT WAS ON (step 4): letters that came while Do not disturb held them and went too old before it ended are listed
 // once, in ONE notice, when it ends ("While Do not disturb was on: Sam, 2:10 PM: come here when you have a minute"), with
@@ -22,7 +24,7 @@
 // by waiting, and it covers nothing. Known limit: a screen opened after Do not disturb ended does not show it (when it
 // began is no longer on the row); the screens that saw it end do.
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, waiting, seenRow, noticeWords, spokenWords, heldBy, replyLetter,
-  missedWhile, missedLines, missedSpoken } from './notify.js';
+  missedWhile, missedLines, missedSpoken, heldNow, isUrgent } from './notify.js';
 import { noticeStack } from './live_notices.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,11 +36,12 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  * makePersonEvents  (pid, stream) -> an events handle ({ load, get, subscribe, startPolling, destroy }) or null
  * makePersonState   (pid, key) -> a state handle or null
  * say(text)         optional: speak on this screen
+ * alert(text)       optional: say an URGENT kind through the screen's urgent route (else `say`)
  * dndPhase()        optional: this person's Do not disturb phase ('off' | 'warning' | 'paused' | 'on')
  * dndSince()        optional: while it is on, when it began (ms); NaN when not known (then: when this screen saw it on)
  * now, setInterval, clearInterval: seams for the suites. timeAt(ms): how a time reads in the summary.
  */
-export function createNotifyHost({ host, selfId = () => '', selfName = () => '', makePersonEvents, makePersonState, say = null, dndPhase = () => 'off',
+export function createNotifyHost({ host, selfId = () => '', selfName = () => '', makePersonEvents, makePersonState, say = null, alert = null, dndPhase = () => 'off',
   dndSince = () => NaN, timeAt = undefined,
   now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t) } = {}) {
   if (!host) throw new Error('createNotifyHost: a host element is required');
@@ -145,7 +148,9 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     }
     if (!heldBy(phase)) paintMissed();
     else if (missed?.el) { missed.el.remove(); missed.el = null; }   // held again: shown again when it ends
-    const list = heldBy(phase) ? [] : current();
+    // (step 5) Held one by one: a kind that comes through Do not disturb (emergency, by default) shows while it is on.
+    const s0 = seenNow();
+    const list = current().filter((n) => !heldNow(n, phase, s0));
     const keep = new Set(list.map((n) => n.id));
     for (const [id, el] of shown) if (!keep.has(id)) { el.remove(); shown.delete(id); }
     for (const n of list) {
@@ -160,13 +165,18 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
         + `<button type="button" class="notify-btn" data-notify-ok="${n.id}">OK</button>`
         + '<span class="notify-err" data-notify-err hidden>That answer did not go. Press it again.</span>';
       el.dataset.kind = n.kind;
+      const urgent = isUrgent(n.kind);
+      if (urgent) el.dataset.urgent = '';
       el.querySelector('[data-notify-ok]').addEventListener('click', () => { ok(n.id); });
       for (const b of el.querySelectorAll('[data-notify-answer]')) b.addEventListener('click', () => { answer(n.id, b.dataset.notifyAnswer); });
-      noticeStack(host).append(el);
+      // An urgent one goes to the top of the column, ahead of everything else there.
+      if (urgent) noticeStack(host).prepend(el); else noticeStack(host).append(el);
       shown.set(n.id, el);
-      if (!spoken.has(n.id) && typeof say === 'function') {
+      // Said once: an urgent kind through the screen's urgent route (`alert`: the person's own "Urgent" row), else `say`.
+      const speak = urgent && typeof alert === 'function' ? alert : say;
+      if (!spoken.has(n.id) && typeof speak === 'function') {
         spoken.add(n.id);
-        try { say(spokenWords(n)); } catch (err) { console.error('notify: saying it', err); }
+        try { speak(spokenWords(n)); } catch (err) { console.error('notify: saying it', err); }
       }
     }
     // A slow tick only while something waits, so a notice nobody answered goes when it is too old.
@@ -196,7 +206,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   return {
     ready,
     /** What shows now, for the suites: [{ id, kind, fromName, ... }] (empty while held). */
-    status: () => { let p = 'off'; try { p = dndPhase() || 'off'; } catch { /* off */ } return heldBy(p) ? [] : current(); },
+    status: () => { let p = 'off'; try { p = dndPhase() || 'off'; } catch { /* off */ } const s = seenNow(); return current().filter((n) => !heldNow(n, p, s)); },
     /** OK on one (the notice's own button does this). */
     ok,
     answer,

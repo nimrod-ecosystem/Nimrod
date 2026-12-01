@@ -75,3 +75,5 @@
 .live-notices .notify-live .notify-err[hidden] { display: none; }
 /* While Do not disturb was on (step 4): the list under the words, one line each, then OK. */
 .live-notices .notify-missed .notify-missed-list { flex-basis: 100%; margin: 0; padding-left: 1.2em; font-size: .9em; }
+/* An urgent kind (step 5, emergency): heavier, ringed in the theme's own text colour (no colour of its own), first in the column. */
+.live-notices .notify-live[data-urgent] { outline: 4px solid currentColor; outline-offset: 2px; font-weight: 800; }

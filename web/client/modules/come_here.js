@@ -19,11 +19,13 @@
 // FROM WHOM: the screen's person, by name, so the notice reads "Sam: come here when you have a minute". A screen with no
 // person yet sends as "Somebody" rather than refusing: the message still gets the person where they are needed.
 // WALKED like every panel: a turn lights each button in turn, a press presses it (control_walk.js).
-// NOT A WAY TO CALL FOR HELP: a household message (aac_design.md section 8's line stands; the emergency kind is step 5).
+// NOT A WAY TO CALL FOR HELP: a household message. EMERGENCY (step 5) is one of the kinds the buttons can send; while it is
+// chosen the panel says, under the buttons, aac_design.md section 8's own sentences (notify.js EMERGENCY_BOUNDARY), and
+// the setting says them beside the choice.
 
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
-import { NOTIFY_STREAM, NOTIFY_KINDS, notifyLetter, kindOf, reachable, groupsOf } from '../notify.js';
+import { NOTIFY_STREAM, NOTIFY_KINDS, notifyLetter, kindOf, reachable, groupsOf, EMERGENCY_BOUNDARY } from '../notify.js';
 
 export const COME_HERE_TYPE = 'come_here';
 export const COME_HERE_VERB_TOPICS = walkVerbs(COME_HERE_TYPE);
@@ -31,7 +33,9 @@ export const COME_HERE_DEFAULT_KIND = 'come-here';
 export const EVERYBODY_ID = '*everybody';
 export const COME_HERE_SETTINGS = Object.freeze([
   { key: 'kind', label: 'The buttons send', kind: 'choice', default: COME_HERE_DEFAULT_KIND, level: 'standard',
-    options: NOTIFY_KINDS.map((k) => ({ value: k.id, label: k.label })) },
+    options: NOTIFY_KINDS.map((k) => ({ value: k.id, label: k.label })),
+    // Beside the choice, where the emergency kind is chosen (aac_design.md section 8's own sentences).
+    note: `“Emergency: come now” reaches people on this account, through Do not disturb. ${EMERGENCY_BOUNDARY}` },
   { key: 'everybody', label: 'A button for everybody else', kind: 'boolean', default: true, level: 'standard' },
 ]);
 const kindFrom = (row) => (kindOf(row?.kind) && row.kind !== 'reply' ? row.kind : COME_HERE_DEFAULT_KIND);
@@ -70,11 +74,16 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
   root.className = 'ch-root';
   root.innerHTML = `<h2 data-ch-title>${esc(kindOf(KIND()).label)}</h2><p class="ch-lead">Press a name: it shows and is said on their screens.</p>`
     + '<div class="ch-list" data-ch-list><p>Loading…</p></div><div class="ch-list ch-groups" data-ch-groups></div>'
-    + '<p class="ch-said" data-ch-said role="status" aria-live="polite"></p>';
+    + '<p class="ch-said" data-ch-said role="status" aria-live="polite"></p>'
+    + `<p class="ch-lead ch-bound" data-ch-boundary hidden>Only people on this account. ${esc(EMERGENCY_BOUNDARY)}</p>`;
   mount.append(style, root);
   const list = root.querySelector('[data-ch-list]');
   const glist = root.querySelector('[data-ch-groups]');
   const said = root.querySelector('[data-ch-said]');
+  const bound = root.querySelector('[data-ch-boundary]');
+  // The boundary, said in the panel whenever its buttons send an urgent kind (emergency): never a way to summon help.
+  const showBound = () => { bound.hidden = !kindOf(KIND())?.urgent; };
+  showBound();
   let torn = false;
   let all = [];        // everybody reachable from this account
   let others = [];     // ...but this screen's person
@@ -163,7 +172,7 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
     root, ready, sendTo, sendGroup,
     /** The groups row changed (another screen saved it): redraw the group buttons only. */
     groupsChanged() { if (!torn) drawGroups(); },
-    async refresh() { const t = root.querySelector('[data-ch-title]'); if (t) t.textContent = kindOf(KIND()).label; await draw(); },
+    async refresh() { const t = root.querySelector('[data-ch-title]'); if (t) t.textContent = kindOf(KIND()).label; showBound(); await draw(); },
     destroy() { torn = true; root.removeEventListener('click', onClick); style.remove(); root.remove(); },
   };
 }

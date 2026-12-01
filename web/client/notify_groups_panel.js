@@ -12,7 +12,8 @@
 // A CHANGE FROM ANOTHER SCREEN redraws the card, but not while a question is open here (it would take the question away
 // under the person answering it): then once it is answered.
 
-import { reachable, groupsOf, addGroup, renameGroup, removeGroup, setMember, GROUPS_MAX, GROUP_NAME_MAX } from './notify.js';
+import { reachable, groupsOf, addGroup, renameGroup, removeGroup, setMember, GROUPS_MAX, GROUP_NAME_MAX,
+  NOTIFY_KINDS, comesThrough, throughRow, EMERGENCY_BOUNDARY } from './notify.js';
 import { confirmInPlace, promptInPlace } from './ask_in_place.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -140,5 +141,63 @@ export function mountNotifyGroups(host, { groups = null, people = async () => []
       try { typeof off === 'function' && off(); } catch { /* gone */ }
       card.remove();
     },
+  };
+}
+
+// =====================================================================================================================
+// WHAT COMES THROUGH DO NOT DISTURB (notifications step 5, 2026-12-01). Mike, 2026-11-30 (row 2.382): emergency breaks
+// through Do not disturb by default, "still a setting per notification kind". A tick per kind, on the PERSON's own
+// notifications row (notify.js `comesThrough`, NOTIFY_SEEN_KEY): this is a choice about them, so it is the page's
+// person's, not the account's. Saved as it is ticked. Without a person (nobody chosen yet): it says so.
+// =====================================================================================================================
+/**
+ * host   where the card goes (appended)
+ * state  the person's notifications row (a state handle) or null
+ */
+export function mountNotifyThrough(host, { state = null } = {}) {
+  const doc = host.ownerDocument;
+  const card = doc.createElement('div');
+  card.className = 'h-card';
+  card.dataset.notifyThrough = '';
+  card.innerHTML = `<div class="h-card-head"><h2>While Do not disturb is on</h2><span class="h-hint">this person’s own</span></div>
+    <p class="h-hint">Messages wait while Do not disturb is on, and show when it ends. A ticked kind comes through anyway.</p>
+    <div data-nt-list></div>
+    <p class="h-hint" data-nt-bound>“Emergency: come now” reaches people on this account. ${esc(EMERGENCY_BOUNDARY)}</p>
+    <p class="h-hint" data-nt-said role="status" aria-live="polite"></p>`;
+  host.append(card);
+  const list = card.querySelector('[data-nt-list]');
+  const said = card.querySelector('[data-nt-said]');
+  let torn = false, off = null;
+  const row = () => { try { return state?.get?.() || {}; } catch { return {}; } };
+
+  function draw() {
+    if (torn) return;
+    if (!state) { list.innerHTML = '<p class="h-hint">Choose who this is for, above, and their choices show here.</p>'; return; }
+    const r = row();
+    list.innerHTML = `<div class="ng-people">${NOTIFY_KINDS.map((k) => `<label class="ng-person"><input type="checkbox" data-nt-kind="${esc(k.id)}"${comesThrough(k.id, r) ? ' checked' : ''}>
+      ${esc(k.label)}</label>`).join('')}</div>`;
+  }
+  async function onChange(e) {
+    const id = e.target?.dataset?.ntKind;
+    if (!id || !state) return;
+    try {
+      state.set({ through: throughRow(row(), id, !!e.target.checked).through });
+      await state.flush?.();
+      if (!torn) said.textContent = 'Saved.';
+    } catch (err) {
+      console.error('notify: through', err);
+      if (!torn) said.textContent = 'That change did not save. Check the connection and try again.';
+    }
+    draw();
+  }
+  card.addEventListener('change', onChange);
+  const ready = (async () => {
+    try { await state?.load?.(); } catch { /* drawn from what is held */ }
+    draw();
+    try { off = state?.subscribe?.(() => draw()) || null; } catch { off = null; }
+  })();
+  return {
+    card, ready, refresh: async () => { try { await state?.load?.(); } catch { /* as held */ } draw(); },
+    destroy() { torn = true; card.removeEventListener('change', onChange); try { typeof off === 'function' && off(); } catch { /* gone */ } card.remove(); },
   };
 }

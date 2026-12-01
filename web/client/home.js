@@ -622,17 +622,24 @@ export async function mountHomeTab(id, host, {
         groupsRow = createState({ url: profiles.notifyGroupsURL(), user, pollMs: 5000 });
       }
     } catch (err) { console.error('home: groups', err); groupsRow = null; }
-    const { mountNotifyGroups } = await import('./notify_groups_panel.js');
+    const { mountNotifyGroups, mountNotifyThrough } = await import('./notify_groups_panel.js');
+    const { NOTIFY_SEEN_KEY } = await import('./notify.js');
     const body = host.querySelector('.home') || host;
+    // (step 5) What comes through Do not disturb: the PERSON's own notifications row; none with nobody chosen yet.
+    let throughRow = null;
+    try { throughRow = typeof makeUserState === 'function' ? makeUserState(NOTIFY_SEEN_KEY) : null; } catch { throughRow = null; }
+    const th = mountNotifyThrough(body, { state: throughRow });
     const g = mountNotifyGroups(body, {
       groups: groupsRow,
       people: async () => (typeof profiles?.people === 'function' ? (await profiles.people()) || [] : []),
     });
-    await g.ready;
+    await Promise.all([g.ready, th.ready]);
     return {
       ...o,
-      async refresh() { await o.refresh?.(); await g.refresh(); },
+      async refresh() { await o.refresh?.(); await th.refresh(); await g.refresh(); },
       destroy() {
+        try { th.destroy(); } catch (e) { console.error(e); }
+        try { throughRow?.destroy?.(); } catch (e) { console.error(e); }
         try { g.destroy(); } catch (e) { console.error(e); }
         try { groupsRow?.destroy?.(); } catch (e) { console.error(e); }
         o.destroy?.();

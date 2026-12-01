@@ -30,12 +30,23 @@ export const KEEP_MAX = 24 * 60;
  *   hungry      Mike's example of a question with answers ("are you hungry", note HI 3).
  * The answers are Code's words; say if you want others.
  */
+//   emergency   Mike's "emergency mode" (note HI 3, step 5). URGENT: shown with weight and said through the screen's
+//               urgent route (the output bus's `alert`, the person's own "Urgent" row). COMES THROUGH Do not disturb by
+//               default (Mike, 2026-11-30, row 2.382), a setting per kind (`comesThrough`). A HOUSEHOLD MESSAGE: it
+//               reaches people on this account and nobody else. aac_design.md section 8 stands, in its own words, beside
+//               it wherever it is chosen: "It does not summon help." "The facility's call system, or a telephone, is what
+//               calls for help." (EMERGENCY_BOUNDARY below).
+// `through`: whether the kind comes through Do not disturb when the person has not said.
 export const NOTIFY_KINDS = Object.freeze([
   Object.freeze({ id: 'come-here', label: 'Come here when you have a minute', words: 'come here when you have a minute',
-    answers: Object.freeze(['On my way', 'In a few minutes', 'Not right now']) }),
+    answers: Object.freeze(['On my way', 'In a few minutes', 'Not right now']), through: false }),
   Object.freeze({ id: 'hungry', label: 'Are you hungry?', words: 'are you hungry?',
-    answers: Object.freeze(['Yes', 'No', 'Later']) }),
+    answers: Object.freeze(['Yes', 'No', 'Later']), through: false }),
+  Object.freeze({ id: 'emergency', label: 'Emergency: come now', words: 'emergency: come now',
+    answers: Object.freeze(['On my way', 'I can’t come']), through: true, urgent: true }),
 ]);
+/** aac_design.md section 8's own sentences, unchanged: said beside the emergency kind wherever it is chosen. */
+export const EMERGENCY_BOUNDARY = 'It does not summon help. The facility’s call system, or a telephone, is what calls for help.';
 /** A reply: what a press on an answer sends back. Not a kind anybody picks; it shows as "Robin: On my way". */
 export const REPLY_KIND = Object.freeze({ id: 'reply', label: 'An answer', words: '', answers: Object.freeze([]) });
 export const kindOf = (id) => NOTIFY_KINDS.find((k) => k.id === id) || (id === REPLY_KIND.id ? REPLY_KIND : null);
@@ -122,8 +133,10 @@ const seenIds = (seen) => new Set(Array.isArray(seen?.ids) ? seen.ids.map(Number
 
 /** What a notice says: "Robin: come here when you have a minute." / a reply, "Robin: On my way". PURE. */
 export const noticeWords = (n) => `${n.fromName || 'Somebody'}: ${n.words}`;
-/** What is said out loud: "Robin asks: come here when you have a minute." / "Robin answers: On my way." PURE. */
+/** What is said out loud: "Robin asks: come here when you have a minute." / "Robin answers: On my way." /
+ * an urgent kind: "Emergency from Robin: come now." PURE. */
 export const spokenWords = (n) => {
+  if (kindOf(n?.kind)?.urgent) return `Emergency from ${n.fromName || 'somebody'}: come now.`;
   const w = String(n.words || '').replace(/[.?!]+$/, '');
   const end = /\?$/.test(n.words || '') ? '?' : '.';
   return `${n.fromName || 'Somebody'} ${n.kind === REPLY_KIND.id ? 'answers' : 'asks'}: ${w}${end}`;
@@ -131,6 +144,24 @@ export const spokenWords = (n) => {
 
 /** Held while the person's Do not disturb is on (the proposal: everything but emergency and calls holds). PURE. */
 export const heldBy = (dndPhase) => dndPhase === 'on';
+
+/**
+ * Does kind `id` come through Do not disturb for this person? Their own choice on their notifications row
+ * (`seen.through[id]`, the Notifications page) when they made one, else the kind's default (`through`). An ANSWER comes
+ * through when the question it answers would have: "On my way" to an emergency reaches the sender whatever they set. PURE.
+ */
+export function comesThrough(id, seen, reKind = '') {
+  const k = kindOf(id === REPLY_KIND.id ? reKind : id);
+  if (!k || k === REPLY_KIND) return false;
+  const own = seen?.through?.[k.id];
+  return typeof own === 'boolean' ? own : !!k.through;
+}
+/** Is notification `n` (from `waiting`) held now? PURE. */
+export const heldNow = (n, dndPhase, seen) => heldBy(dndPhase) && !comesThrough(n?.kind, seen, n?.reKind);
+/** The row after choosing whether kind `id` comes through (`on`). PURE. */
+export const throughRow = (seen, id, on) => ({ ...(seen || {}), through: { ...(seen?.through || {}), [id]: !!on } });
+/** Is kind `id` urgent (said through the urgent route, shown with weight)? An answer to one is not. PURE. */
+export const isUrgent = (id) => !!kindOf(id)?.urgent;
 
 // ---- WHILE IT WAS ON (step 4, 2026-12-01) ----------------------------------------------------------------------------
 // A letter held by Do not disturb shows the moment it ends, if it is not too old by then (notify_host.js). One that
