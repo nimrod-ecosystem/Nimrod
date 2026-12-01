@@ -58,6 +58,17 @@ export const MUSIC_RING = Object.freeze([
 ]);
 export const HUSH_TOPIC = 'shell/hush';        // shell_verbs.js SHELL_HUSH, written out so this file stays pure
 export const BOARD_PICK = 'board/pick';        // actions.js BOARD_PICK_TOPIC
+/**
+ * (Mike, 2026-11-30: "yes to the Dial") WHILE ANYBODY'S DO NOT DISTURB IS ON, QUIET READS "End do not disturb", and a
+ * press there ends it (`dnd/end`, dnd.js DND_ACTIONS, written out here so this file stays pure; the screen ends every
+ * Do not disturb it shows, as the spoken "end do not disturb" does). "On" here is any phase but off: counting down,
+ * paused or on, since End ends each of them. Still two presses from the menu, one to open the entry and one to end it,
+ * so a stray press does not end it. The screen tells the Dial on `dnd/state` { active } (dnd_host.js via kiosk.js).
+ * AGAINST: the Dial loses its Hush while a Do not disturb is on. FOR: Mike asked for it, and a room in Do not disturb
+ * is already quiet; Hush comes back the moment it ends.
+ */
+export const DND_END_TOPIC = 'dnd/end';
+export const DND_END_LABEL = 'End do not disturb';
 
 /** What waits behind each entry that is not built: its title and the lines it shows. */
 export const DIAL_WAITING = Object.freeze({
@@ -69,7 +80,12 @@ export const DIAL_WAITING = Object.freeze({
   suggest: ['Not built yet:', 'ideas for right now'],
 });
 
-export const DIAL_START = Object.freeze({ at: 'menu', index: 0, sub: 0, inner: null, playing: false, quiet: false });
+export const DIAL_START = Object.freeze({ at: 'menu', index: 0, sub: 0, inner: null, playing: false, quiet: false, dnd: false });
+
+/** The menu as the knob shows it: Quiet named "End do not disturb" while one is on. PURE. */
+export function dialMenuShown(menu = DIAL_MENU, state = null) {
+  return state?.dnd === true ? menu.map((m) => (m.id === DIAL_QUIET.id ? { ...m, label: DND_END_LABEL } : m)) : menu;
+}
 
 /** The ring for her board shortcuts: each card named, then Back. `cards`: [{ id, label }]. PURE. */
 export function boardRing(cards = []) {
@@ -90,7 +106,7 @@ export function dialState(s, menu = DIAL_MENU) {
   const index = Number.isInteger(s?.index) ? ((s.index % n) + n) % n : 0;
   const at = s?.at === 'menu' || menu.some((m) => m.id === s?.at) ? s.at : 'menu';
   return { at, index, sub: Number.isInteger(s?.sub) && s.sub >= 0 ? s.sub : 0, inner: s?.inner === 'volume' ? 'volume' : null,
-    playing: s?.playing === true, quiet: s?.quiet === true };
+    playing: s?.playing === true, quiet: s?.quiet === true, dnd: s?.dnd === true };
 }
 
 const say = (topic, payload = {}) => ({ topic, payload: { source: 'dial', ...payload } });
@@ -101,7 +117,7 @@ const turn = (i, d, n) => ((i + d) % n + n) % n;
  *   menu    next/prev turn the ring (wrapping); select opens the entry; back stays.
  *   music   a ring of its own; select plays or pauses, changes the song, opens Volume, or goes back; in Volume, turning
  *           moves the screen's volume and select or back return to the ring.
- *   quiet   select turns Hush on or off; turning or back leaves.
+ *   quiet   select turns Hush on or off (ends Do not disturb instead while one is on); turning or back leaves.
  *   board   a ring of her cards; select says the card; Back (or back) leaves.
  *   others  select or back return to the menu; turning does nothing.
  */
@@ -134,7 +150,9 @@ export function dialStep(state, word, { menu = DIAL_MENU, cards = [] } = {}) {
     return { state: s, actions };
   }
   if (s.at === 'quiet') {
-    if (word === 'select') { actions.push(say(HUSH_TOPIC)); s.quiet = !s.quiet; } else leave();
+    // While a Do not disturb is on, the press ends it instead (above); the screen's `dnd/state` confirms it.
+    if (word === 'select' && s.dnd) { actions.push(say(DND_END_TOPIC)); s.dnd = false; }
+    else if (word === 'select') { actions.push(say(HUSH_TOPIC)); s.quiet = !s.quiet; } else leave();
     return { state: s, actions };
   }
   if (s.at === 'board') {

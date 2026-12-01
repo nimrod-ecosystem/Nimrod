@@ -183,7 +183,7 @@ import {
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
-import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_FIELDS } from './dnd.js';
+import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 // Status icons (2026-10-14): one small strip saying what sees, hears, sends or controls, the whole time it does.
 import { createStatusIcons, mountStatusStrip, STATUS_ICON_FIELDS, STATUS_ICONS_NOTE, MUSIC_NOW_TOPIC } from './status_icons.js';
@@ -2255,6 +2255,12 @@ export async function mountKiosk(root, {
         url: profiles.personStateURL(pid, key), user,
         cacheKey: `person:${user}:${pid}:${key}`, push, ...opts,
       });
+    },
+    // (2026-11-30) A PERSON's mailbox, the same shape as the settings page's (`makePersonEvents`): the Notifications
+    // page in a panel (modules/settings_pages.js) offers the remote channel with it. Null with no person or no endpoint.
+    makePersonEvents: (pid, stream, opts = {}) => {
+      if (!pid || !profiles.personEventsURL) return null;
+      return createEvents({ url: profiles.personEventsURL(pid, stream), user, push, ...opts });
     },
     // players (2026-10-06): WHO IS PLAYING ON THIS SCREEN (the ⚙ menu's Players tab; player_picker.js). A game whose own
     // "Players" says "This screen's players" reads these. `seats()`: in turn order, a person's name as this login
@@ -8740,6 +8746,8 @@ export async function mountKiosk(root, {
               say: (text) => output?.say?.(text, { source: 'dnd' }),
               frame: () => (settings.get() || {})[DND_FRAME_KEY] !== false,
               label: () => { try { return screenNames.get(bootProfileId) || ''; } catch { return ''; } },
+              // The Dial's Quiet entry reads "End do not disturb" while anybody's is on (Mike, 2026-11-30).
+              onChange: (st) => { try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } },
             });
           } catch (err) { console.error('kiosk: do not disturb', err); }
           // WHO MAY SEE (Mike, 2026-10-12): the server's "may <name> see this screen?" - a corner card, never a dialog,
@@ -9770,6 +9778,7 @@ export async function mountKiosk(root, {
     const dndAct = (act, extra = {}) => { dndHost?.command(act, extra)?.catch?.((err) => console.error('kiosk: do not disturb', err)); };
     offsShell.push(bus.subscribe(DND_COMMAND_TOPIC, (m) => { if (m && m.act) dndAct(m.act, { minutes: m.minutes }); }));
     for (const a of DND_ACTIONS) offsShell.push(bus.subscribe(a.topic, () => dndAct(a.act)));
+    offsShell.push(bus.subscribe(DND_ASK_TOPIC, () => { try { dndHost?.tell(); } catch { /* not load-bearing */ } }));
   } catch (err) { console.error('kiosk: do not disturb', err); }
   if (useDashboard) {
     controlsEl.classList.add('k-plain');

@@ -10,7 +10,8 @@
 
 import { registerModule } from '../module.js';
 import { DIAL_MENU, menuScreen, clockScreen, noteScreen } from '../dial_screens.js';
-import { dialMenu, dialStep, boardRing, DIAL_START, DIAL_WAITING, DIAL_QUIET, DIAL_BOARD, MUSIC_RING } from '../dial_menu.js';
+import { dialMenu, dialMenuShown, dialStep, boardRing, DIAL_START, DIAL_WAITING, DIAL_QUIET, DIAL_BOARD, MUSIC_RING } from '../dial_menu.js';
+import { DND_STATE_TOPIC, DND_ASK_TOPIC } from '../dnd.js';
 import { BUILTIN_BOARDS } from '../aac_vocab.js';
 import { teamFrom, createTeamFeed } from '../team_office.js';
 
@@ -75,7 +76,7 @@ export function teamLines(team) {
 
 /** The screen for a state, as SVG. PURE given the date. `team`: { state: 'none'|'quiet'|'ok', view }. */
 export function screenFor(state, cfg, menu, now = new Date(), team = null, cards = []) {
-  if (state.at === 'menu') return menuScreen(state.index, { menu });
+  if (state.at === 'menu') return menuScreen(state.index, { menu: dialMenuShown(menu, state) });
   if (state.at === 'clock') return clockScreen(clockWords(now, cfg.clock));
   if (state.at === 'music' && state.inner === 'volume') {
     return noteScreen({ title: 'Volume', icon: 'volume', lines: ['Turn right: louder', 'Turn left: quieter'] });
@@ -83,6 +84,9 @@ export function screenFor(state, cfg, menu, now = new Date(), team = null, cards
   if (state.at === 'music') {
     const ring = MUSIC_RING.map((m) => (m.id === 'playpause' ? { ...m, label: state.playing ? 'Pause' : 'Play' } : m));
     return menuScreen(state.sub, { menu: ring, name: 'Music' });
+  }
+  if (state.at === 'quiet' && state.dnd) {
+    return noteScreen({ title: 'Do not disturb', icon: 'quiet', lines: ['Do not disturb is on', 'Press to end it'], footer: 'Turn to go back' });
   }
   if (state.at === 'quiet') {
     return noteScreen({ title: 'Quiet', icon: 'quiet', lines: [state.quiet ? 'Quiet is on' : 'Quiet is off', `Press to turn it ${state.quiet ? 'off' : 'on'}`],
@@ -157,6 +161,9 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
     word, refresh,
     /** (HF 1) The shell said whether Hush is on (`shell/state` { hushed }): Quiet shows the truth, not only its last press. */
     hushed(on) { if (typeof on !== 'boolean' || s.quiet === on) return; s = { ...s, quiet: on }; if (s.at === 'quiet') render(); },
+    /** (Mike, 2026-11-30) The screen said whether anybody's Do not disturb is on (`dnd/state` { active }): Quiet reads
+     *  "End do not disturb" while it is. */
+    dnd(on) { if (typeof on !== 'boolean' || s.dnd === on) return; s = { ...s, dnd: on }; if (s.at === 'quiet' || s.at === 'menu') render(); },
     get state() { return { ...s }; },
     destroy() { torn = true; if (timer != null) clearTimer(timer); timer = null; try { feed?.stop(); } catch { /* gone */ } feed = null; mount?.removeEventListener?.('click', onClick); },
   };
@@ -174,6 +181,9 @@ registerModule(
         panel = mountDial(mount, { state, publish: (topic, payload) => bus.publish(topic, payload), teamAddress: teamFrom() });
         for (const w of ['next', 'prev', 'select', 'back']) bus.subscribe(`${DIAL_TYPE}/${w}`, () => panel?.word(w));
         bus.subscribe('shell/state', (p) => { if (p && typeof p.hushed === 'boolean') panel?.hushed(p.hushed); });
+        // Do not disturb: told on change, and asked once now, since a bus keeps nothing for a panel that came later.
+        bus.subscribe(DND_STATE_TOPIC, (p) => { if (p && typeof p.active === 'boolean') panel?.dnd(p.active); });
+        try { bus.publish(DND_ASK_TOPIC, { source: 'dial' }); } catch { /* no screen to answer: Quiet stays Quiet */ }
         state.subscribe?.(() => panel?.refresh());
       },
       onResize() {},

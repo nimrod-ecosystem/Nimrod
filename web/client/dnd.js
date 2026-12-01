@@ -25,6 +25,8 @@
 
 export const DND_KEY = 'dnd';
 export const DND_COMMAND_TOPIC = 'dnd/command';      // speech heard a DND sentence: { act, minutes?, text, speaker? }
+export const DND_STATE_TOPIC = 'dnd/state';          // the screen says: { active, people: [{ id, name, phase }] } (the Dial)
+export const DND_ASK_TOPIC = 'dnd/ask';              // a panel that came later asks for dnd/state again
 export const DND_DEFAULTS = Object.freeze({ warnMin: 2, pauseMin: null });   // pauseMin null: until Done (Mike, row 2.382)
 export const WARN_MAX = 60;
 export const MINUTE = 60 * 1000;

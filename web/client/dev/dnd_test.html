@@ -190,12 +190,21 @@ function fakeStore() {
     // The frame setting.
     H.destroy();
     let frameOn = false;
+    const told = [];
     const H2 = createDndHost({ host, people: async () => people, selfId: () => 'me', makePersonState: store.make,
-      frame: () => frameOn, now: () => now, setInterval: () => 1, clearInterval: () => {} });
+      frame: () => frameOn, now: () => now, setInterval: () => 1, clearInterval: () => {}, onChange: (s) => told.push(s) });
     await H2.ready;
+    check('(the Dial) told once at the start: nobody\'s is on', told.length === 1 && told[0].active === false && told[0].people.length === 2, J(told));
     await H2.command('now');
     check('the frame turned off on this screen: the notice still shows, no frame', !!note('me') && !host.querySelector('.dnd-frame'));
+    check('*** (the Dial) told when somebody\'s phase changes: active, with whose ***', told.length === 2 && told[1].active === true
+      && told[1].people.find((p) => p.id === 'me').phase === 'on', J(told));
+    H2.paint(); H2.paint();
+    check('...and NOT again while nothing changes (no telling on every paint or tick)', told.length === 2);
+    H2.tell();
+    check('...but again when asked (a Dial that came later)', told.length === 3 && told[2].active === true);
     await H2.command('off');
+    check('ended: told, not active', told.at(-1).active === false, J(told.at(-1)));
     H2.destroy();
     check('destroyed: nothing left on the screen', !host.querySelector('.dnd-live, .dnd-frame'));
 

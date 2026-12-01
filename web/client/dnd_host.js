@@ -31,16 +31,18 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  * makePersonState (pid, key) -> a state handle ({ load, get, set, flush, subscribe, destroy }) or null
  * say(text)       optional: speak on this screen
  * frame()         optional: false to draw no frame (the screen's setting)
+ * onChange(s)     optional: { active, people: [{ id, name, phase }] } whenever somebody's phase changes (the Dial)
  * now, setInterval, clearInterval: seams for the suites.
  */
 export function createDndHost({ host, people, selfId = () => '', makePersonState, say = null, frame = () => true,
   now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t),
-  label = () => '' } = {}) {
+  label = () => '', onChange = null } = {}) {
   if (!host) throw new Error('createDndHost: a host element is required');
   const doc = host.ownerDocument;
   const rows = new Map();          // pid -> { name, st, off, el }
   const spoken = new Set();        // `${pid}:${setAt}` warnings already said
   let frameEl = null;
+  let lastSig = null;              // whose phase onChange last told
   let ticker = null;
   let torn = false;
 
@@ -130,6 +132,16 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     const counting = [...rows.keys()].some((pid) => { const n = dndNow(rowOf(pid), now()); return n.phase === 'warning' || (n.phase === 'paused' && n.until != null); });
     if (counting && ticker == null) ticker = setI(() => paint(), 1000);
     else if (!counting && ticker != null) { clearI(ticker); ticker = null; }
+    // Told only when somebody's phase changes, never on the second's tick (the Dial's Quiet entry listens).
+    const sig = [...rows.keys()].map((pid) => `${pid}:${dndNow(rowOf(pid), now()).phase}`).join();
+    if (sig !== lastSig) { lastSig = sig; tell(); }
+  }
+
+  /** onChange({ active, people }): active is anybody's Do not disturb not off. */
+  function tell() {
+    if (typeof onChange !== 'function') return;
+    const people = [...rows].map(([id, r]) => ({ id, name: r.name, phase: dndNow(rowOf(id), now()).phase }));
+    try { onChange({ active: people.some((p) => p.phase !== 'off'), people }); } catch (err) { console.error('dnd: telling', err); }
   }
 
   async function watch() {
@@ -171,6 +183,8 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     /** The phase of each person shown, for the suites and the Dial: [{ id, name, phase }]. */
     status: () => [...rows].map(([id, r]) => ({ id, name: r.name, ...dndNow(rowOf(id), now()) })),
     refresh: () => watch(),
+    /** Say the state again (a panel that came later asked). */
+    tell,
     paint,
     destroy() {
       torn = true;

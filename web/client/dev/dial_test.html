@@ -20,7 +20,8 @@
 <div id="summary">running…</div>
 <script type="module">
 import { DIAL_MENU, menuScreen, musicScreen, clockScreen, noteScreen, thermostatScreen, lightsScreen } from '../dial_screens.js';
-import { dialMenu, dialStep, dialState, DIAL_START, DIAL_WAITING, DIAL_WORDS, MUSIC_RING } from '../dial_menu.js';
+import { dialMenu, dialMenuShown, dialStep, dialState, DIAL_START, DIAL_WAITING, DIAL_WORDS, MUSIC_RING, DND_END_TOPIC, DND_END_LABEL } from '../dial_menu.js';
+import { DND_ACTIONS } from '../dnd.js';
 import { mountDial, hiddenIds, clockWords, screenFor, dialConfig, teamLines, boardCardsFrom, DIAL_TYPE, DIAL_SETTINGS } from '../modules/dial.js';
 import { getManifest } from '../module.js';
 import { verbsFor, verbTarget } from '../actions.js';
@@ -68,6 +69,22 @@ try {
   const q = walk([...Array(8).fill('next'), 'select', 'select'], DIAL_START, FULL);
   check('*** Quiet: a press turns the screen’s Hush on (the bar’s own); turning leaves ***', q.state.at === 'quiet' && q.state.quiet === true
     && J(q.actions.map((a) => a.topic)) === J(['shell/hush']) && walk(['next'], q.state, FULL).state.at === 'menu');
+  {
+    // (Mike, 2026-11-30: "yes to the Dial") While anybody's Do not disturb is on, Quiet reads "End do not disturb".
+    const on = { ...DIAL_START, dnd: true };
+    check('*** while a Do not disturb is on, Quiet is named "End do not disturb"; otherwise Quiet ***',
+      dialMenuShown(FULL, on).find((m) => m.id === 'quiet').label === DND_END_LABEL && DND_END_LABEL === 'End do not disturb'
+      && dialMenuShown(FULL, DIAL_START).find((m) => m.id === 'quiet').label === 'Quiet' && FULL.find((m) => m.id === 'quiet').label === 'Quiet');
+    const e = walk([...Array(8).fill('next'), 'select', 'select'], on, FULL);
+    check('*** two presses, one to open and one to end: it ends Do not disturb (dnd/end), and Hush is not touched ***',
+      J(e.actions.map((a) => a.topic)) === J([DND_END_TOPIC]) && DND_END_TOPIC === DND_ACTIONS.find((a) => a.act === 'off').topic
+      && e.state.dnd === false && e.state.quiet === false, J(e.actions));
+    const one = walk([...Array(8).fill('next'), 'select'], on, FULL);
+    check('...one press only opens it: nothing ends by a stray press', one.actions.length === 0 && one.state.at === 'quiet');
+    check('the screens say so: the menu names it, the entry says how to end it',
+      /Menu: End do not disturb, 9 of 9/.test(screenFor({ ...on, index: 8 }, dialConfig({}), FULL))
+      && /Do not disturb is on\. Press to end it/.test(screenFor({ ...on, at: 'quiet' }, dialConfig({}), FULL)));
+  }
   check('*** never a dead end: every other entry returns to the menu on a press or back ***', DIAL_MENU.filter((x) => x.id !== 'music').every((x) => {
     const s = { at: x.id, index: 0 };
     return dialStep(s, 'select').state.at === 'menu' && dialStep(s, 'back').state.at === 'menu';
@@ -130,6 +147,10 @@ try {
     for (let i = 0; i < 5; i++) p.word('next');
     p.word('select');
     check('Quiet shows what the shell says Hush is', /Quiet is on/.test(face()), face());
+    p.dnd(true);
+    check('*** the screen says a Do not disturb is on: the open entry turns into ending it ***', /Do not disturb is on/.test(face()), face());
+    p.word('select');
+    check('...and a press there ends it', sent.at(-1) === 'dnd/end' && p.state.dnd === false, J(sent));
     p.word('back');
     for (let i = 0; i < 5; i++) p.word('prev');
     row = { hide: 'Thermostat, Lights' }; p.refresh();
