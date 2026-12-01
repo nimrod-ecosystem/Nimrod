@@ -49,7 +49,9 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
 
   async function ok(id) {
     if (!seen) return false;
-    try { seen.set(seenRow(seen.get?.() || {}, id)); await seen.flush?.(); } catch (err) { console.error('notify: saving OK', err); return false; }
+    let events = [];
+    try { events = box?.get()?.events || []; } catch { events = []; }
+    try { seen.set(seenRow(seen.get?.() || {}, id, events, now())); await seen.flush?.(); } catch (err) { console.error('notify: saving OK', err); return false; }
     paint();
     return true;
   }

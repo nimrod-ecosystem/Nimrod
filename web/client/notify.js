@@ -6,8 +6,8 @@
 // mailbox the remote output channel already uses. Append-only, so a sent notification is a record; nothing is deleted.
 // Every screen of the recipient reads it (notify_host.js) and shows what is waiting.
 //
-// SEEN: one row on the recipient's own person state (NOTIFY_SEEN_KEY, `{ upTo }`): the highest mailbox id they have
-// pressed OK on. Pressing OK on one of their screens clears it from all of them.
+// SEEN: one row on the recipient's own person state (NOTIFY_SEEN_KEY, `{ upTo, ids }`, `seenRow`): what they have pressed
+// OK on, each one by itself. Pressing OK on one of their screens clears it from all of them, and clears nothing else.
 //
 // THE NUMBERS (Rule 1), each argued:
 //   KEEP_MIN 30   how long a "come here" waits to be seen before it is let go unseen. FOR longer: somebody out of the
@@ -72,12 +72,13 @@ const when = (e) => { const t = Date.parse(e?.created_at || ''); return Number.i
 export function waiting(events, seen, now) {
   const upTo = Number(seen?.upTo) || 0;
   const keep = keepMinOf(seen) * 60 * 1000;
+  const done = seenIds(seen);
   const out = [];
   for (const e of Array.isArray(events) ? events : []) {
     const k = kindOf(e?.kind);
     if (!k) continue;
     const id = Number(e.id);
-    if (!Number.isFinite(id) || id <= upTo) continue;
+    if (!Number.isFinite(id) || id <= upTo || done.has(id)) continue;
     const t = when(e);
     if (!Number.isFinite(t) || now - t > keep || t - now > keep) continue;
     const isReply = k === REPLY_KIND;
@@ -89,8 +90,35 @@ export function waiting(events, seen, now) {
   return out.sort((a, b) => a.id - b.id);
 }
 
-/** The seen row after OK on notification `id` (never goes backwards). PURE. */
-export const seenRow = (seen, id) => ({ ...(seen || {}), upTo: Math.max(Number(seen?.upTo) || 0, Number(id) || 0) });
+/**
+ * The seen row after OK on notification `id`. PURE.
+ * `{ upTo, ids }`: everything at or below `upTo` is done with, and `ids` are the ones above it pressed OK one by one.
+ * (Fixed 2026-11-30: the row was `upTo` alone, so OK on a newer notice also cleared an OLDER one still waiting - two
+ * people asking at once, the first never seen.) `upTo` moves up only over rows that are seen, too old, or not
+ * notifications at all, read from `events` (the mailbox) at `now`; without them it stays where it was. A row written
+ * before the fix (`upTo` alone) reads the same as before. `ids` keeps at most SEEN_IDS_MAX, the newest.
+ */
+export const SEEN_IDS_MAX = 200;
+export function seenRow(seen, id, events = [], now = NaN) {
+  let upTo = Number(seen?.upTo) || 0;
+  const ids = new Set((Array.isArray(seen?.ids) ? seen.ids : []).map(Number).filter((n) => Number.isFinite(n) && n > upTo));
+  const n = Number(id) || 0;
+  if (n > upTo) ids.add(n);
+  const keep = keepMinOf(seen) * 60 * 1000;
+  const rows = (Array.isArray(events) ? events : []).filter((e) => Number(e?.id) > upTo).sort((a, b) => Number(a.id) - Number(b.id));
+  for (const e of rows) {
+    const eid = Number(e.id);
+    const t = when(e);
+    const gone = !kindOf(e?.kind) || ids.has(eid) || (Number.isFinite(now) && Number.isFinite(t) && now - t > keep);
+    if (!gone) break;
+    upTo = eid;
+  }
+  const left = [...ids].filter((x) => x > upTo).sort((a, b) => a - b).slice(-SEEN_IDS_MAX);
+  // `ids` is always written, even empty: a state handle MERGES a patch (state.js `set`), so a key left out would keep
+  // its old list.
+  return { ...(seen || {}), upTo, ids: left };
+}
+const seenIds = (seen) => new Set(Array.isArray(seen?.ids) ? seen.ids.map(Number) : []);
 
 /** What a notice says: "Robin: come here when you have a minute." / a reply, "Robin: On my way". PURE. */
 export const noticeWords = (n) => `${n.fromName || 'Somebody'}: ${n.words}`;

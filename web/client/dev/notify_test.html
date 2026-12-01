@@ -73,7 +73,21 @@ function fakeState() {
     check('...seen up to an id: those at or below it are gone', J(waiting([ev(1, 5), ev(4, 2)], { upTo: 1 }, T).map((n) => n.id)) === J([4]));
     check('...the keep is a setting on the seen row (Rule 1), and bounded', keepMinOf({}) === 30 && keepMinOf({ keepMin: 60 }) === 60
       && keepMinOf({ keepMin: 0 }) === 1 && waiting([ev(2, 40)], { keepMin: 60 }, T).length === 1);
-    check('OK never goes backwards', seenRow({ upTo: 9 }, 4).upTo === 9 && seenRow({ upTo: 2 }, 4).upTo === 4);
+    check('OK never goes backwards', seenRow({ upTo: 9 }, 4).upTo === 9 && seenRow({ upTo: 2 }, 4).ids.includes(4));
+    {
+      // Found 2026-11-30: with `upTo` alone, OK on a NEWER notice cleared an older one still waiting.
+      const two = [ev(5, 3, 'come-here', 'Sam'), ev(6, 1, 'hungry', 'Lee')];
+      const s1 = seenRow({}, 6, two, T);
+      check('*** OK on the newer of two clears only that one: the older still waits ***', J(waiting(two, s1, T).map((n) => n.id)) === J([5])
+        && s1.upTo === 0 && J(s1.ids) === J([6]), J(s1));
+      const s2 = seenRow(s1, 5, two, T);
+      check('...OK on the older then: both done, and the row folds back to upTo alone', waiting(two, s2, T).length === 0 && s2.upTo === 6
+        && J(s2.ids) === J([]), J(s2));
+      const s3 = seenRow({}, 6, [ev(4, 45), ...two], T);
+      check('...a row too old to show, or of no kind, does not hold the fold back', seenRow({}, 6, [ev(4, 45), ev(5, 1, 'teapot'), ev(6, 1)], T).upTo === 6
+        && s3.upTo === 4 && J(s3.ids) === J([6]), J(s3));
+      check('...a row written before the fix (upTo alone) reads as it did', J(waiting(two, { upTo: 5 }, T).map((n) => n.id)) === J([6]));
+    }
     check('the words: "Sam: come here when you have a minute"; said "Sam asks: ..."', noticeWords(W[0]) === 'Sam: come here when you have a minute'
       && spokenWords(W[0]) === 'Sam asks: come here when you have a minute.' && noticeWords({ words: 'x' }) === 'Somebody: x');
     {
