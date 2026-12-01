@@ -95,6 +95,8 @@ export const SUITES = [
   'soak',
   // (2026-11-02) mounts every module once, leaves it alone, and reports which keep drawing or ticking. A report, not a verdict.
   'idle_cost',
+  // (2026-11-30) mounts every module once, leaves it alone, and fails on one that talks on open and is not on its known list.
+  'talk_on_open',
   // PRIORITY.md #8's voice-command set. Opens no microphone: the matcher is a pure function
   // over text and the recogniser is injected, which is the same seam that lets a local engine
   // replace the browser's one.

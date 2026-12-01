@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>talk on open: which modules speak the moment they are put on a screen</title>
+<style>
+  body{font:15px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.25rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}.note{color:#555}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  table{border-collapse:collapse;font-size:13px}td,th{border:1px solid #ccc;padding:2px 8px;text-align:left}
+  #host{position:relative}
+  .mod-box{position:relative;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>talk on open: every module, mounted once and left alone, listened to</h1>
+<p>Mike, 2026-11-28 onward: a game that asks its first question aloud the moment it is put on a screen says it to whoever
+is in the room, before anybody chose to play. The games with a Start button wait for it, saying nothing. This page mounts
+every module in the catalog through the same try host <code>idle_cost_test</code> uses, nobody pressing anything, and
+lists what each one says (through the output bus, or straight to the browser's speech) in its first seconds. Something
+said by a module nobody touched is the finding.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+
+<script type="module">
+import { reportSkipped } from './press_controls.js';
+import { createTryHost } from '../module_try.js';
+import { CATALOG } from '../modules_catalog.js';
+
+const types = CATALOG.map((c) => c.type);
+await Promise.all(types.map((t) => import(`../modules/${t}.js`)
+  .catch((e) => console.error('could not load module file', t, e))));
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+function note(t) { const d = document.createElement('div'); d.className = 'note'; d.textContent = t; out.append(d); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const host = document.getElementById('host');
+
+// *** THE EAR. *** What is said while one module is mounted: every say / notify / alert / emit on the output bus the
+// module was given, and every utterance handed straight to the browser's speech (some modules call voice.js directly,
+// output.js's own note on cancel()). Nothing is stopped; this only listens on the way through.
+let heard = [];
+const textOf = (m) => (typeof m === 'string' ? m : (m && (m.text || m.say || m.message || m.title)) || JSON.stringify(m)).slice(0, 90);
+function earOn(output) {
+  for (const verb of ['say', 'notify', 'alert']) {
+    const real = output[verb];
+    if (typeof real !== 'function') continue;
+    output[verb] = function (msg, ...rest) { heard.push({ via: verb, text: textOf(msg) }); return real.call(this, msg, ...rest); };
+  }
+  const realEmit = output.emit;
+  if (typeof realEmit === 'function') {
+    output.emit = function (msg, ...rest) {
+      // `status` is a screen line, not speech; the other three come through their own wrappers above too, so only an
+      // emit called directly is counted here.
+      if (msg && msg.verb && msg.verb !== 'status' && !msg.__heard) heard.push({ via: `emit:${msg.verb}`, text: textOf(msg) });
+      return realEmit.call(this, msg, ...rest);
+    };
+  }
+}
+const synth = window.speechSynthesis;
+if (synth && typeof synth.speak === 'function') {
+  const realSpeak = synth.speak.bind(synth);
+  synth.speak = (u) => { heard.push({ via: 'speechSynthesis', text: String(u?.text || '').slice(0, 90) }); try { synth.cancel(); } catch { /* none */ } return realSpeak(u); };
+}
+
+// THE KNOWN LIST: modules that talk on open today, each with why. It should only get shorter. A module that starts
+// talking on open fails this page until it is either given a Start button or added here with a reason.
+const KNOWN = {
+  // Reads its first page aloud the moment it opens, and turns its own pages, by design: "So somebody who can only watch
+  // gets the whole story" (story.js header). Whether it should wait for Start is on Mike's list (2026-11-30).
+  story: 'reads a story aloud on open, for somebody who can only watch',
+};
+
+// How long a module is listened to. 3 s covers a first question (asked at once, or after a first fetch) and the
+// shortest "say it after a pause" any game uses; a module that speaks later than that by itself is a different finding.
+const LISTEN_MS = 3000;
+
+try {
+  section('every module, mounted once and left alone');
+  const tryHost = await Promise.race([createTryHost(), new Promise((r) => setTimeout(() => r(null), 20000))]);
+  if (!tryHost) {
+    reportSkipped('the local backend - IndexedDB did not open in 20 seconds', location.pathname);
+    throw new Error('__skipped__');
+  }
+  earOn(tryHost.output);
+  const rows = [];
+  const unmounted = [];
+  for (const type of types) {
+    const box = document.createElement('div');
+    box.className = 'mod-box';
+    box.style.cssText = 'width:640px;height:400px';
+    host.append(box);
+    heard = [];
+    let ok = true;
+    try { tryHost.mount(type, box); await sleep(LISTEN_MS); }
+    catch (err) { ok = false; unmounted.push(`${type} (${err.name}: ${err.message})`); }
+    const said = heard.slice();
+    try { tryHost.unmount(box); } catch { /* it goes either way */ }
+    try { tryHost.output.silence?.(); } catch { /* none */ }
+    box.remove();
+    await sleep(50);
+    if (ok) rows.push({ type, said });
+  }
+  const talkers = rows.filter((r) => r.said.length);
+  const t = document.createElement('table');
+  t.innerHTML = '<tr><th>module</th><th>what it said, unasked</th></tr>'
+    + talkers.map((r) => `<tr><td>${r.type}</td><td>${r.said.map((s) => `[${s.via}] ${s.text}`).join(' | ')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')}</td></tr>`).join('');
+  out.append(t);
+  note(`${talkers.length} of ${rows.length} modules said something with nobody pressing anything: `
+    + (talkers.map((r) => r.type).join(', ') || 'none'));
+  if (unmounted.length) note(`not mounted here: ${unmounted.join('; ')}`);
+  window.__talkOnOpen = { rows, talkers: talkers.map((r) => ({ type: r.type, said: r.said })), unmounted };
+  check('PRECONDITION: modules were actually listened to (a report over nothing is not a report)',
+    rows.length > 0, `${rows.length} listened to, ${unmounted.length} not, ${types.length} in the catalog`);
+  const newTalkers = talkers.filter((r) => !KNOWN[r.type]).map((r) => `${r.type} ("${r.said[0].text}")`);
+  check('*** no module talks on open that is not on the known list below ***', newTalkers.length === 0, newTalkers.join(', '));
+  const quiet = Object.keys(KNOWN).filter((k) => rows.some((r) => r.type === k) && !talkers.some((r) => r.type === k));
+  check('every module on the known list still talks (one that stopped comes off the list)', quiet.length === 0, quiet.join(', '));
+} catch (err) {
+  if (err.message !== '__skipped__') { failed++; note(`stopped: ${err.stack || err}`); }
+}
+// The summary carries the headline too, so a headless run (web/tools/run_suite.py) prints it.
+const sum = document.getElementById('summary');
+const talk = window.__talkOnOpen;
+const head = talk ? ` Talks on open: ${talk.talkers.map((r) => `${r.type} ("${r.said[0].text}")`).join(', ') || 'none'}` : '';
+sum.textContent = failed ? `${failed} FAILED / ${passed} passed.${head}` : `ALL PASS — ${passed} checks.${head}`;
+sum.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>
