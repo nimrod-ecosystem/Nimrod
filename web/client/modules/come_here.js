@@ -65,7 +65,11 @@ const STYLE = `
  * ({ groups: [...] }, notify.js) or null; `everybody()`: whether to offer the Everybody button.
  */
 export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' }), send, kind = () => COME_HERE_DEFAULT_KIND,
-  groups = () => null, everybody = () => true } = {}) {
+  groups = () => null, everybody = () => true, canSend = () => true, screens = null } = {}) {
+  // (2026-12-01, chat note HK 3: "does nothing on the Pi") NEVER SILENT. `canSend()` false: this screen has no account to
+  // send through (signed out, a preview), said instead of buttons that fail. `screens()`: async Map(person id -> how many
+  // screens are set to them); a message shows only on a screen set to its person, so somebody with none is told about
+  // ("Lee has no screen yet, so it shows nowhere"), not silently sent into the dark. Absent: not said.
   const KIND = () => { try { return kindFrom({ kind: kind() }); } catch { return COME_HERE_DEFAULT_KIND; } };
   const doc = mount.ownerDocument;
   const style = doc.createElement('style');
@@ -102,17 +106,40 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
       + ` title="${esc(names(g.members))}">${esc(g.name)}</button>`).join('');
   }
 
+  let counts = null;   // Map(person id -> screens) when known
+  const noScreen = (ps) => (counts ? ps.filter((p) => (counts.get(p.id) || 0) === 0) : []);
+  /** " Lee has no screen yet, so it shows nowhere for them." for the reached ones with none; '' otherwise. */
+  const noScreenWords = (ps) => {
+    const none = noScreen(ps);
+    if (!none.length) return '';
+    return ` ${names(none)} ${none.length > 1 ? 'have' : 'has'} no screen yet, so it shows nowhere for ${none.length > 1 ? 'them' : names(none)}:`
+      + ' set a dashboard to them on the settings page, and it shows there.';
+  };
+
   async function draw() {
+    let ok = true;
+    try { ok = canSend() !== false; } catch { ok = true; }
+    if (!ok) {
+      list.innerHTML = '<p data-ch-why="no-account">This screen is not signed in to an account, so it cannot ask anybody. On a signed-in screen, the people on the account show here.</p>';
+      glist.innerHTML = '';
+      others = []; sets = [];
+      return;
+    }
     let got = [];
     try { got = (await people()) || []; } catch (err) { console.error('come here: the people', err); got = null; }
     if (torn) return;
-    if (got === null) { list.innerHTML = '<p>The people on this account could not be read just now.</p>'; glist.innerHTML = ''; return; }
+    if (got === null) { list.innerHTML = '<p data-ch-why="unread">The people on this account could not be read just now. Check the connection.</p>'; glist.innerHTML = ''; return; }
+    try { counts = typeof screens === 'function' ? await screens() : null; } catch { counts = null; }
+    if (torn) return;
     const me = self() || {};
     all = reachable(got);
     others = all.filter((p) => p.id !== me.id);
+    // Who is not offered, and why, in plain words (a card whose profile is on another login is read there, not here).
+    const away = (got || []).filter((p) => p && p.id && p.home === false && p.id !== me.id);
+    const awayNote = away.length ? `<p class="ch-lead" data-ch-why="away">Not offered: ${esc(names(away))}. ${away.length > 1 ? 'Their profiles are' : 'Their profile is'} on their own login, and a message from here does not reach it.</p>` : '';
     list.innerHTML = others.length
-      ? others.map((p) => `<button type="button" class="ch-btn" data-ch-to="${esc(p.id)}">${esc(p.name || 'Somebody')}</button>`).join('')
-      : '<p>Nobody else is on this account yet. Add people on the settings page, and they show here.</p>';
+      ? others.map((p) => `<button type="button" class="ch-btn" data-ch-to="${esc(p.id)}">${esc(p.name || 'Somebody')}</button>`).join('') + awayNote
+      : `<p data-ch-why="nobody">Nobody to ask yet${me.name ? `: ${esc(me.name)} is the only person on this account this screen can reach` : ''}. Add a person on the settings page (People), and they show here.</p>${awayNote}`;
     drawGroups();
   }
 
@@ -120,13 +147,20 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
   async function sendAll(targets) {
     const me = self() || {};
     const reached = [], lost = [];
+    let why = '';
     await Promise.all(targets.map(async (p) => {
       const letter = notifyLetter(KIND(), { fromId: me.id, fromName: me.name, toId: p.id, toName: p.name });
       if (!letter) { lost.push(p); return; }
-      try { await send(p.id, letter); reached.push(p); } catch (err) { console.error('come here: sending', err); lost.push(p); }
+      try { await send(p.id, letter); reached.push(p); } catch (err) {
+        console.error('come here: sending', err);
+        lost.push(p);
+        // The server's own reason, when it gave one (a refused write says why: room, sign-in), in a few words.
+        const m = String(err?.message || '');
+        if (!why && /\b(401|403|404|413|507)\b/.test(m)) why = /401/.test(m) ? 'this screen is signed out' : /40[34]/.test(m) ? 'the server would not take it' : 'the account is out of room';
+      }
     }));
     const order = (a) => targets.filter((p) => a.includes(p));
-    return { reached: order(reached), missed: order(lost) };
+    return { reached: order(reached), missed: order(lost), why };
   }
 
   async function sendTo(id) {
@@ -136,7 +170,8 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
     if (btn) btn.disabled = true;
     try {
       const r = await sendAll([p]);
-      if (!torn) said.textContent = r.reached.length ? `Sent to ${p.name || 'them'}.` : `That did not reach ${p.name || 'them'}. Check the connection and press again.`;
+      if (!torn) said.textContent = r.reached.length ? `Sent to ${p.name || 'them'}.${noScreenWords(r.reached)}`
+        : `That did not reach ${p.name || 'them'}${r.why ? ` (${r.why})` : ''}. Check the connection and press again.`;
       return r.reached.length === 1;
     } finally { if (btn) btn.disabled = false; }
   }
@@ -153,7 +188,7 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
     try { r = await sendAll(targets); } finally { if (btn) btn.disabled = false; }
     if (r.missed.length) missed.set(id, r.missed); else missed.delete(id);
     if (!torn) {
-      if (!r.missed.length) said.textContent = `Sent to ${g.name}: ${names(r.reached)}.`;
+      if (!r.missed.length) said.textContent = `Sent to ${g.name}: ${names(r.reached)}.${noScreenWords(r.reached)}`;
       else if (!r.reached.length) said.textContent = `That did not reach ${names(r.missed)}. Check the connection and press ${g.name} again.`;
       else said.textContent = `Sent to ${names(r.reached)}. ${names(r.missed)} ${r.missed.length > 1 ? 'were' : 'was'} not reached: press ${g.name} again to try ${r.missed.length > 1 ? 'them' : names(r.missed)}.`;
     }
@@ -200,6 +235,19 @@ registerModule(
           kind: () => (state?.get?.() || {}).kind,
           everybody: () => (state?.get?.() || {}).everybody,
           groups: () => groupsRow?.get?.() || null,
+          // A mailbox to send through at all (the screen's maker gives none signed out or on a preview).
+          canSend: () => {
+            if (typeof ctx.makePersonEvents !== 'function') return false;
+            try { const b = ctx.makePersonEvents(personId() || 'probe', NOTIFY_STREAM); if (!b) return false; b.destroy?.(); return true; } catch { return false; }
+          },
+          // How many screens each person has: a message shows only on a screen set to its person.
+          screens: async () => {
+            if (typeof ctx.profiles?.list !== 'function') return null;
+            const rows = (await ctx.profiles.list()) || [];
+            const m = new Map();
+            for (const r of Array.isArray(rows) ? rows : []) if (r?.person_id) m.set(r.person_id, (m.get(r.person_id) || 0) + 1);
+            return m;
+          },
           send: async (toId, letter) => {
             const box = typeof ctx.makePersonEvents === 'function' ? ctx.makePersonEvents(toId, NOTIFY_STREAM) : null;
             if (!box) throw new Error('come here: this screen has no mailbox to send through');

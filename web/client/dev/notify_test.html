@@ -353,8 +353,35 @@ function fakeState() {
     F.destroy();
     const A = mountComeHere(panelEl, { people: async () => [{ id: 'a', name: 'Sam' }], self: () => ({ id: 'a', name: 'Sam' }), send: async () => {} });
     await A.ready;
-    check('nobody else on the account: it says so, and how to add people', /Nobody else is on this account/.test(panelEl.textContent));
+    check('nobody else on the account: it says so, and how to add people', /Nobody to ask yet: Sam is the only person/.test(panelEl.textContent)
+      && /Add a person on the settings page/.test(panelEl.textContent), panelEl.textContent);
     A.destroy();
+    // (chat note HK 3, "does nothing on the Pi") never silent.
+    {
+      const N = mountComeHere(panelEl, { people: async () => [{ id: 'b', name: 'Robin' }], send: async () => {}, canSend: () => false });
+      await N.ready;
+      check('*** a screen with no account to send through says so, with no buttons that would fail ***',
+        !!panelEl.querySelector('[data-ch-why="no-account"]') && !panelEl.querySelector('[data-ch-to]'));
+      N.destroy();
+      const W = mountComeHere(panelEl, { people: async () => [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin' }, { id: 'c', name: 'Lee' }, { id: 'x', name: 'Pat', home: false }],
+        self: () => ({ id: 'a', name: 'Sam' }), send: async () => {}, screens: async () => new Map([['b', 2]]), groups: () => null });
+      await W.ready;
+      check('*** who is not offered, and why, in plain words ***', /Not offered: Pat\. Their profile is on their own login/.test(panelEl.querySelector('[data-ch-why="away"]')?.textContent || ''));
+      panelEl.querySelector('[data-ch-to="c"]').click();
+      await until(() => /Sent to Lee/.test(panelEl.textContent));
+      check('*** sent to somebody with no screen: said, with what to do ***', /Sent to Lee\. Lee has no screen yet, so it shows nowhere for Lee: set a dashboard to them/.test(panelEl.querySelector('[data-ch-said]').textContent),
+        panelEl.querySelector('[data-ch-said]').textContent);
+      panelEl.querySelector('[data-ch-to="b"]').click();
+      await until(() => /Sent to Robin/.test(panelEl.textContent));
+      check('...and nothing extra for somebody with a screen', panelEl.querySelector('[data-ch-said]').textContent === 'Sent to Robin.');
+      W.destroy();
+      const R = mountComeHere(panelEl, { people: async () => [{ id: 'b', name: 'Robin' }], send: async () => { throw new Error('POST /api/people/b/events/notify -> 401'); } });
+      await R.ready;
+      panelEl.querySelector('[data-ch-to="b"]').click();
+      await until(() => /did not reach/.test(panelEl.textContent));
+      check('a refused send says the server\'s reason in plain words', /did not reach Robin \(this screen is signed out\)/.test(panelEl.textContent), panelEl.textContent);
+      R.destroy();
+    }
 
     // ---- groups (step 3) ----------------------------------------------------------------------------------------------
     {
