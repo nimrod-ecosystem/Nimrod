@@ -274,6 +274,10 @@ registerModule(
     let cheerTimer = null;
     let cheerSpeech = null;
     let cheered = new Set();
+    // A WIN (below, "the Kings on the home piles celebrate"): while they dance, and whether this deal has had it.
+    let winCheer = null;       // { started, until }
+    let winTimer = null;
+    let celebrated = false;
 
     const game = () => snaps[snaps.length - 1];
     function stuckNow(g) {
@@ -327,6 +331,41 @@ registerModule(
         catch (err) { console.error('solitaire: cheer', err); }
       }
     }
+    // *** A WIN: THE KINGS ON THE HOME PILES CELEBRATE (Mike, 2026-12-01, row 2.383: "When you win a game the Kings
+    // that are in the cards on the top of the piles (the cards that were used for the games) should be the ones
+    // celebrating."). *** Not the separate figure the cheer above brings out: the four King CARDS on the home piles,
+    // drawn in the deck and theme being played, dance where they lie (a sway up from their feet, one after another),
+    // then stop by themselves. The same setting as the cheer (`courtCheer`: 'off' none, 'quiet' unsaid) and the same
+    // length (`cheerSeconds`, never under the flash limit's floor). Reduced motion: nothing moves; a steady ring comes
+    // round the four once and goes once. Never a gate: nothing waits for it, every button works through it. Once per
+    // deal: undo and redo do not bring it back, a reloaded won game has had it.
+    function celebrateWin() {
+      endCheer();   // a figure already out for an earlier suit gives way: the Kings in the cards are the celebration
+      if (cfg.courtCheer === 'off' || !CHEER_MODES.includes(cfg.courtCheer) || celebrated) return;
+      celebrated = true;
+      SUITS.forEach((s) => cheered.add(s.id));
+      const t = now();
+      winCheer = { started: t, until: t + cheerMs() };
+      if (winTimer != null) clearTimeout(winTimer);
+      winTimer = setTimeout(() => { winTimer = null; winCheer = null; if (!dead) render(); }, Math.max(0, winCheer.until - t));
+      if (cfg.courtCheer === 'on' && ctx.output?.say) {
+        try { cheerSpeech = ctx.output.say(cheerLine(SUITS.map((s) => s.id)), { source: GAME }); }
+        catch (err) { console.error('solitaire: win cheer', err); }
+      }
+    }
+    function endWinCheer() {
+      if (winTimer != null) { clearTimeout(winTimer); winTimer = null; }
+      winCheer = null;
+    }
+    /** The `.sol` element's celebration attributes while the Kings dance ('' otherwise). */
+    function winCheerAttrs() {
+      if (winCheer && now() >= winCheer.until) winCheer = null;
+      if (!winCheer) return '';
+      const dur = Math.max(1, winCheer.until - winCheer.started);
+      const elapsed = Math.max(0, Math.min(dur, now() - winCheer.started));
+      // A redraw mid-dance carries on where it was (a negative delay), as the cheer does.
+      return ` data-celebrate style="--sol-win-ms:${Math.round(dur)}ms;--sol-win-el:${Math.round(elapsed)}ms"`;
+    }
     function cheerHtml() {
       if (cheer && now() >= cheer.until) cheer = null;
       if (!cheer) return '';
@@ -360,6 +399,7 @@ registerModule(
         won: !!saved.won, paid: !!saved.paid };
       snaps = r.snapshots;
       resetCheers(game());   // a reloaded game's finished suits have had their cheer
+      endWinCheer(); celebrated = !!rec.won;   // ...and a reloaded won game has had its celebration
       return true;
     }
     function newGame(seed = null, draw = null, { persist = true } = {}) {
@@ -369,6 +409,7 @@ registerModule(
       rec = { seed: s, draw: d, turns: [], startedAt: now(), won: false, paid: false };
       snaps = [first];
       resetCheers();   // a new deal: every suit can cheer again
+      endWinCheer(); celebrated = false;
       // Aces (and twos) dealt face up go home at once under auto-move. Recorded as a turn so the
       // saved game replays exactly, and so Undo can put them back for somebody who wants to.
       const st = settle(first, cfg.autoMove);
@@ -398,7 +439,8 @@ registerModule(
         stats = { ...stats, won: (Number(stats.won) || 0) + 1 };
         pay();
       }
-      noticeFinished(g0, g);   // court solitaire: a finished suit brings its King out
+      // court solitaire: a finished suit brings its King out; the WIN is the Kings on the home piles instead
+      if (isWon(g)) celebrateWin(); else noticeFinished(g0, g);
       save();
       render();
       if (isWon(g)) say('You won. All fifty-two cards are home.');
@@ -430,7 +472,7 @@ registerModule(
       snaps.push(g);
       picked = null; confirmNew = false; touched = true;
       if (!rec.won && isWon(g)) { rec.won = true; stats = { ...stats, won: (Number(stats.won) || 0) + 1 }; pay(); }
-      noticeFinished(g0, g);   // court solitaire
+      if (isWon(g)) celebrateWin(); else noticeFinished(g0, g);   // court solitaire: the win is the Kings in the cards
       save(); render();
       say('You won. All fifty-two cards are home.');
     }
@@ -587,13 +629,13 @@ registerModule(
         const k = isTop ? srcKey({ pile: 'waste' }) : null;
         return cardHtml(c, { key: k, style: `--sol-k:${i}`, picked: isTop && pickedKey === 'w', on: !!k && onKey === k });
       }).join('') : '<div class="sol-empty" aria-hidden="true"></div>'}</div>`;
-      const founds = SUITS.map((s) => {
+      const founds = SUITS.map((s, si) => {
         const f = g.foundations[s.id];
         const k = `f${s.id}`;
         const t = f[f.length - 1];
         const inner = t
           ? cardHtml(t, { key: srcKey({ pile: 'foundation', suit: s.id }), picked: pickedKey === k,
-            on: onKey === `src:${k}` })
+            on: onKey === `src:${k}`, style: `--sol-kn:${si}` })
           : `<div class="sol-empty" data-suit="${s.id}"><span>${s.symbol}<small>${s.name}</small></span></div>`;
         return `<div class="sol-slot" data-pile="${k}" aria-label="${esc(s.name)} home: ${f.length} of 13"${tgt(k)}${tgtOn(k)}>${inner}</div>`;
       }).join('');
@@ -637,7 +679,7 @@ registerModule(
         .join('');
 
       rootEl.innerHTML = `
-        <div class="sol" data-sol data-motion="${reducedMotion() ? 'reduce' : 'full'}" data-phase="${picked ? 'place' : 'pick'}"${won ? ' data-won' : ''}>
+        <div class="sol" data-sol data-motion="${reducedMotion() ? 'reduce' : 'full'}" data-phase="${picked ? 'place' : 'pick'}"${won ? ' data-won' : ''}${won ? winCheerAttrs() : ''}>
           <div class="sol-top">${stock}${waste}${cheerCell}${founds}</div>
           <div class="sol-cols">${cols}</div>
           <div class="sol-bar">
@@ -673,7 +715,8 @@ registerModule(
           items: items.map((i) => i.key), litKey: lit >= 0 ? items[lit]?.key : null, stats: { ...stats }, cfg: { ...cfg },
           theme: themeWatch ? themeWatch.id() : null,
           cheer: cheer ? { suits: [...cheer.suits], started: cheer.started, until: cheer.until } : null,
-          cheered: [...cheered], ticking: ticker != null };
+          cheered: [...cheered], ticking: ticker != null,
+          winCheer: winCheer ? { started: winCheer.started, until: winCheer.until } : null, celebrated };
       },
       init() {
         let cssHref = '';
@@ -701,7 +744,7 @@ registerModule(
           for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
           if (!AUTO_MODES.includes(next.autoMove)) next.autoMove = DEFAULTS.autoMove;
           if (!CHEER_MODES.includes(next.courtCheer)) next.courtCheer = DEFAULTS.courtCheer;
-          if (next.courtCheer === 'off') endCheer();   // turned off while a King is out: he goes now
+          if (next.courtCheer === 'off') { endCheer(); endWinCheer(); }   // turned off while a King is out: he goes now
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
           cfg = next;
           try { musicHost?.apply(next, was); } catch { /* quiet */ }
@@ -745,6 +788,7 @@ registerModule(
         mount.removeEventListener('click', onClick);
         if (ticker != null) { clearInterval(ticker); ticker = null; }
         endCheer();
+        endWinCheer();
         try { if (lastSpeech && ctx.output?.cancel) ctx.output.cancel(lastSpeech); } catch { /* gone */ }
         try { if (cheerSpeech && ctx.output?.cancel) ctx.output.cancel(cheerSpeech); } catch { /* gone */ }
         try { score?.destroy(); } catch { /* gone */ }

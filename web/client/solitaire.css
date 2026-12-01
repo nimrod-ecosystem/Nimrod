@@ -151,6 +151,31 @@ button.sol-card{cursor:pointer}
 }
 @keyframes sol-cheer-fade{0%{opacity:0}12%{opacity:1}85%{opacity:1}100%{opacity:0}}
 
+/* ---- a win: the Kings on the home piles celebrate (Mike, 2026-12-01, row 2.383; modules/solitaire.js) ----
+   The four King CARDS where they lie, not a figure of their own. Full motion: each sways up from its feet, one after
+   another (--sol-kn, 0..3), inside its own slot (scale and turn about the card's foot, never a slide that could cross
+   the column below). A ring comes round each once and goes once; nothing changes colour or blinks. Reduced motion:
+   only the ring. The module sets the length (--sol-win-ms) and how far it had got (--sol-win-el), so a redraw mid-dance
+   carries on where it was. It ends by itself; the cards take presses throughout. */
+.sol[data-celebrate] [data-pile^="f"] .sol-card{transform-origin:50% 100%;
+  animation:sol-king-ring var(--sol-win-ms, 4000ms) linear 1 both;animation-delay:calc(0ms - var(--sol-win-el, 0ms))}
+.sol[data-celebrate][data-motion="full"] [data-pile^="f"] .sol-card{
+  animation:sol-king-ring var(--sol-win-ms, 4000ms) linear 1 both, sol-king-dance 1.6s ease-in-out 1 both;
+  animation-delay:calc(0ms - var(--sol-win-el, 0ms)), calc(var(--sol-kn, 0) * 180ms - var(--sol-win-el, 0ms))}
+@keyframes sol-king-ring{
+  0%{box-shadow:0 0 0 0 transparent}
+  8%,88%{box-shadow:0 0 0 4px var(--highlight, gold)}
+  100%{box-shadow:0 0 0 0 transparent}
+}
+@keyframes sol-king-dance{
+  0%{transform:none}
+  15%{transform:scale(1.08) rotate(-7deg)}
+  35%{transform:scale(1.08) rotate(7deg)}
+  55%{transform:scale(1.08) rotate(-7deg)}
+  75%{transform:scale(1.04) rotate(4deg)}
+  100%{transform:none}
+}
+
 .sol[data-motion="full"] .sol-card{transition:transform .15s ease-out}
 @media (prefers-reduced-motion: no-preference){
   .sol[data-motion="full"] .sol-won{animation:sol-glow 1.6s ease-in-out 2}

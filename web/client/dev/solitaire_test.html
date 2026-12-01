@@ -980,6 +980,61 @@ try {
     d3.inst.destroy();
   }
 
+  // 2026-12-01 (Mike, row 2.383; chat note HJ 1): "When you win a game the Kings that are in the cards on the top of the
+  // piles (the cards that were used for the games) should be the ones celebrating."
+  section('*** a win: the four King CARDS on the home piles celebrate, not a figure of their own ***');
+  {
+    const last = (solution || []).length - 1;
+    const nearly = { seed: KNOWN_SEED, draw: 1, turns: (solution || []).slice(0, last).map((m) => encodeTurn([m])) };
+    const lastKeys = last >= 0 ? moveKeys(solution[last]) : [];
+    let clock = 5_000_000;
+    const t = mount({ host: scratch(960, 540), saved: { autoMove: 'off', game: nearly }, now: () => clock });
+    await cssReady(t.host);
+    check('PRECONDITION: one move from the win, nothing celebrating', !isWon(t.probe().game) && !t.probe().winCheer && !t.host.querySelector('[data-celebrate]'));
+    lastKeys.forEach((k) => walkTo(t, k));
+    const sol = t.host.querySelector('.sol');
+    check('*** the winning move: the table celebrates, and no separate King comes out ***', isWon(t.probe().game) && !!t.probe().winCheer
+      && sol?.hasAttribute('data-celebrate') && !t.host.querySelector('[data-cheer]') && !t.probe().cheer);
+    const kings = [...t.host.querySelectorAll('[data-pile^="f"] .sol-card')];
+    check('the celebrating cards are the four Kings on top of the home piles', kings.length === 4
+      && kings.every((k) => /K$|13$/.test(k.dataset.card || '')), kings.map((k) => k.dataset.card).join());
+    const ks = kings.map((k) => getComputedStyle(k));
+    check('*** each King card dances, once, one after another ***', ks.every((s) => /sol-king-dance/.test(s.animationName)
+      && s.animationIterationCount.split(',').every((n) => n.trim() === '1'))
+      && new Set(kings.map((k) => k.style.getPropertyValue('--sol-kn'))).size === 4, ks.map((s) => `${s.animationName} ${s.animationDelay}`).join(' | '));
+    check('it is said (courtCheer on): "All four Kings cheer!"', t.said.includes('All four Kings cheer!'), t.said.join(' | '));
+    const lit0 = t.probe().litKey;
+    t.pub('next');
+    check('never a gate: the switch walks the table while they dance', t.probe().litKey !== lit0 && !!t.probe().winCheer);
+    clock += 4001;
+    t.pub('next');
+    check('*** and it ends by itself ***', !t.probe().winCheer && !t.host.querySelector('[data-celebrate]'));
+    walkTo(t, 'undo');
+    lastKeys.forEach((k) => walkTo(t, k));
+    check('undo and win again: no second celebration this deal', isWon(t.probe().game) && !t.probe().winCheer);
+    t.inst.destroy();
+
+    const rm = mount({ host: scratch(960, 540), saved: { autoMove: 'off', game: nearly }, reducedMotion: true });
+    await cssReady(rm.host);
+    lastKeys.forEach((k) => walkTo(rm, k));
+    const rs = getComputedStyle(rm.host.querySelector('[data-pile^="f"] .sol-card'));
+    check('*** reduced motion: the Kings do not move, a ring comes and goes once ***', rs.animationName === 'sol-king-ring'
+      && rs.animationIterationCount === '1', `${rs.animationName} x${rs.animationIterationCount}`);
+    rm.inst.destroy();
+
+    const off = mount({ saved: { autoMove: 'off', game: nearly, courtCheer: 'off' } });
+    lastKeys.forEach((k) => walkTo(off, k));
+    check('"off": a win, and nothing celebrates or is said', isWon(off.probe().game) && !off.probe().winCheer && !off.said.some((s) => /cheer/.test(s)));
+    off.inst.destroy();
+    const q = mount({ saved: { autoMove: 'off', game: nearly, courtCheer: 'quiet' } });
+    lastKeys.forEach((k) => walkTo(q, k));
+    check('"quiet": they celebrate, and nothing is said', !!q.probe().winCheer && !q.said.some((s) => /cheer/.test(s)));
+    q.inst.destroy();
+    const won = mount({ saved: { autoMove: 'off', game: { ...nearly, turns: (solution || []).map((m) => encodeTurn([m])), won: true } } });
+    check('a reloaded won game has had its celebration', isWon(won.probe().game) && !won.probe().winCheer && won.probe().celebrated);
+    won.inst.destroy();
+  }
+
   section('settings: every one has a label, and a switch can walk every choice');
   {
     const m = getManifest(GAME);
