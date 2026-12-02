@@ -185,6 +185,67 @@ const J = JSON.stringify;
     check('*** health_brief_file.js reaches only the folder: no fetch, no storage, no socket ***',
       !/\bfetch\s*\(|localStorage|sessionStorage|indexedDB|WebSocket|XMLHttpRequest|sendBeacon/.test(fsrc)
       && /^import \{[^}]*\} from '\.\/health_brief\.js';$/m.test(fsrc) && (fsrc.match(/^import /gm) || []).length === 1);
+
+    // ---- THE PAGE (brief_page.js), on a folder in memory ----
+    const { mountBriefPage, BRIEF_CSS } = await import('../brief_page.js');
+    const st = document.createElement('style'); st.textContent = BRIEF_CSS; document.head.append(st);
+    const el = document.createElement('div'); document.body.append(el);
+    const until = async (fn, ms = 3000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await new Promise((r) => setTimeout(r, 30)); } return false; };
+    const pr = memDir('Nimrod');
+    const pg = await mountBriefPage(el, { root: pr, now: () => new Date('2026-12-02T12:00:00') });
+    check('*** no brief: the page says where it would go, and offers to start one ***', /Data\/Health\/brief\.md/.test(el.textContent)
+      && !!el.querySelector('[data-act="start"]'));
+    el.querySelector('[data-act="start"]').click();
+    check('*** started: the five sections, the Go doc\'s questions under Patient information ***',
+      await until(() => el.querySelectorAll('.bf-sec').length === 5) && el.querySelectorAll('[data-sec="info"] .bf-item').length === GO_DOC_STEMS.length);
+    // Edit the first item (Name).
+    el.querySelector('[data-sec="info"] [data-act="edit"]').click();
+    const form = el.querySelector('[data-edit-form="info"]');
+    check('...Edit opens the item\'s form in place (no box over the page)', !!form && !document.querySelector('dialog[open]'));
+    form.querySelector('[name="text"]').value = 'Sam Example';
+    form.requestSubmit();
+    check('*** Save writes it to the file ***', await until(() => /\*\*Name:\*\* Sam Example/.test(at(pr, 'Data', 'Health', 'brief.md').text))
+      && /Saved\./.test(el.textContent));
+    // Add four things to do; the short view shows three.
+    for (const [stem, imp] of [['Book the scan', 'normal'], ['Ask about sleep', 'high'], ['Order pads', 'low'], ['Call the pharmacy', 'normal']]) {
+      el.querySelector('[data-act="add"][data-key="next"]').click();
+      const f = el.querySelector('[data-edit-form="next"]');
+      f.querySelector('[name="stem"]').value = stem;
+      f.querySelector('[name="importance"]').value = imp;
+      f.requestSubmit();
+      await until(() => el.textContent.includes(stem));
+    }
+    const shown = () => [...el.querySelectorAll('[data-sec="next"] .bf-item strong')].map((s) => s.textContent);
+    check('*** What to do next: the short view, most important first; "Show all" for the rest ***',
+      JSON.stringify(shown()) === JSON.stringify(['Ask about sleep:', 'Book the scan:', 'Call the pharmacy:'])
+      && /Show all 4/.test(el.querySelector('[data-sec="next"]').textContent), JSON.stringify(shown()));
+    el.querySelector('[data-act="all"]').click();
+    check('...Show all shows all four', shown().length === 4);
+    const file = at(pr, 'Data', 'Health', 'brief.md').text;
+    check('...and the file has them, with their fields (a default left unwritten)', /\*\*Ask about sleep:\*\* \{importance: high; added: 2026-12-02\}/.test(file)
+      && /\*\*Book the scan:\*\* \{added: 2026-12-02\}/.test(file), file);
+    // Another writer changes the file while the page has it open.
+    at(pr, 'Data', 'Health', 'brief.md').text += '\nChanged elsewhere.\n';
+    el.querySelector('[data-sec="info"] [data-act="edit"]').click();
+    el.querySelector('[data-edit-form="info"] [name="text"]').value = 'Sam E.';
+    el.querySelector('[data-edit-form="info"]').requestSubmit();
+    check('*** a clash: said in a line on the page, both versions kept, nothing overwritten ***',
+      await until(() => /two versions of the brief/.test(el.textContent)) && /Changed elsewhere/.test(at(pr, 'Data', 'Health', 'brief.md').text)
+      && [...at(pr, 'Data', 'Health').kids.keys()].some((n) => /^brief\.conflict-/.test(n)) && !document.querySelector('dialog[open]'));
+    // The Go doc, as it prints.
+    const gd = el.querySelector('.bf-godoc');
+    check('*** the Go doc: Patient information only, every line to write on, the date, no credit, no buttons ***',
+      gd && gd.querySelectorAll('tr').length === GO_DOC_STEMS.length && /As of 2026-12-02/.test(gd.textContent)
+      && !/Peter Yang/.test(gd.textContent) && !gd.querySelector('button'));
+    check('...on screen it is hidden; only the print shows it (and hides the rest)', getComputedStyle(gd).display === 'none'
+      && /@media print\{[^]*\.bf-screen\{display:none\}[^]*\.bf-godoc\{display:block/.test(BRIEF_CSS));
+    check('the credit is on the page', /Peter Yang \(MIT\)/.test(el.querySelector('.bf-credit')?.textContent || ''));
+    pg.destroy(); el.remove();
+    const psrc = await (await fetch('../brief_page.js', { cache: 'no-store' })).text();
+    const hsrc = await (await fetch('../brief.html', { cache: 'no-store' })).text();
+    check('*** the page and its file send nothing: no fetch, no storage of the brief, no socket ***',
+      [psrc, hsrc].every((s) => !/\bfetch\s*\(|localStorage|sessionStorage|WebSocket|XMLHttpRequest|sendBeacon/.test(s))
+      && !/indexedDB/.test(psrc));
   } catch (err) {
     check('the suite ran to the end', false, String(err && err.stack || err));
   }

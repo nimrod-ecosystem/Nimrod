@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimrod — patient brief</title>
+<link rel="icon" type="image/svg+xml" href="/design-assets/nimrod-mark-favicon.svg">
+<link rel="stylesheet" href="./layers.css">
+<style>
+  :root{
+    --bg:#F7F4D5; --surface:#FFFFFF; --text:#0A3323; --text-soft:#3c5346; --text-muted:#5d7064;
+    --border:#e4e0c2; --accent:#839958; --accent-warm-deep:#a85f52; --link:#105666;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 var(--font)}
+  a{color:var(--link)}
+  code{font-size:.92em}
+</style>
+<style id="brief-css"></style>
+</head>
+<body>
+<!-- THE PATIENT BRIEF (2026-12-02, notes GA and GG): read from and saved to the person's own Nimrod folder on this computer
+     (Data/Health/brief.md). Nothing about the person is in this page, its address, or anything it sends. brief_page.js argues it. -->
+<main id="brief"><div class="bf-screen"><h1>Patient brief</h1><p>Opening…</p></div></main>
+<script type="module">
+import { mountBriefPage, BRIEF_CSS } from './brief_page.js';
+import { available, handleStore, allowAgain, pickRoot, ROOT_KEY, ROOT_MODE } from './user_folders.js';
+
+document.getElementById('brief-css').textContent = BRIEF_CSS;
+const host = document.getElementById('brief');
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+function ask(words, button) {
+  host.innerHTML = `<div class="bf-screen"><h1>Patient brief</h1><p>${words}</p>${button ? `<button type="button" class="bf-btn bf-primary" data-open>${esc(button)}</button>` : ''}<p class="bf-line" data-said hidden></p></div>`;
+}
+
+async function open(handle) {
+  host.innerHTML = '';
+  await mountBriefPage(host, { root: handle });
+}
+
+(async () => {
+  if (!available()) {
+    ask('This browser cannot open a folder on this computer, so it cannot reach the brief. Open this page in Chrome or Edge on the computer '
+      + 'your Nimrod folder is on. The brief itself is an ordinary text file, <code>Data/Health/brief.md</code>, in that folder.');
+    return;
+  }
+  let handle = null;
+  try { handle = await handleStore().get(ROOT_KEY); } catch { handle = null; }
+  // Already allowed: straight in. Otherwise a press (the browser asks again only from one).
+  try { if (handle && await handle.queryPermission?.({ mode: ROOT_MODE }) === 'granted') { await open(handle); return; } } catch { /* ask below */ }
+  ask(handle
+    ? 'The brief is kept in your Nimrod folder on this computer. Let this page open it again.'
+    : 'The brief is kept in your Nimrod folder on this computer. Choose the folder (or a new one, and Nimrod sets it up).',
+  handle ? 'Open my Nimrod folder' : 'Choose my Nimrod folder');
+  host.addEventListener('click', async (e) => {
+    if (!e.target.closest('[data-open]')) return;
+    const said = host.querySelector('[data-said]');
+    try {
+      if (handle) {
+        if (await allowAgain(handle, ROOT_MODE) === 'granted') { await open(handle); return; }
+        if (said) { said.hidden = false; said.textContent = 'The browser did not allow it. Press again, and choose Allow.'; }
+        return;
+      }
+      const r = await pickRoot();
+      await open(r.handle);
+    } catch (err) {
+      if (said) { said.hidden = false; said.textContent = err?.name === 'AbortError' ? 'No folder was chosen.' : String(err?.message || err); }
+    }
+  });
+})();
+</script>
+</body>
+</html>
