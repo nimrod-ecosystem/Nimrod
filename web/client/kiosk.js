@@ -5507,8 +5507,13 @@ export async function mountKiosk(root, {
     // isn't answering; using this screen's own listening"; with another chosen computer listening, just who is away.
     const notAnswering = (st?.engines || []).filter((e) => e.state !== 'ready').map((e) => e.name);
     const ownListening = !!st?.fallback?.used || ready.some((e) => e.slot === 'local');
-    const awayNow = !notAnswering.length ? ''
+    const awayNow0 = !notAnswering.length ? ''
       : ownListening ? fallbackSays(notAnswering) : `${notAnswering.join(', ')} ${notAnswering.length > 1 ? 'aren’t' : 'isn’t'} answering`;
+    // (chat note HN 3, 2026-12-02) THE PERSON'S OWN VOICE MODEL turned on (off by default, voice_model.js) and not
+    // answering: said where it is turned off, so the line can be about what is actually listening. Not turned off for
+    // them: it may be a model they run only some evenings.
+    const ownDown = r.voiceModelOn === true && (st?.engines || []).some((e) => e.slot === 'local' && e.state !== 'ready');
+    const awayNow = ownDown ? hints(awayNow0, 'not running your own voice model? Turn off “Use my own voice model” in this menu') : awayNow0;
     // The stand-in is not answering either: one more thing a person at a screen that hears nothing should know.
     const standInDown = st?.fallback && st.fallback.state !== 'ready' ? 'no speech program is answering on this computer either' : '';
     if (speechStatus === 'no-local') {

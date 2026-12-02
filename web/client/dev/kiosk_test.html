@@ -3843,6 +3843,20 @@ const toTab = (m, id) => {
         JSON.stringify(item('voice-status')));
       check('ranked: the recogniser is handed the wake phrases as hint words (row 2.400)',
         Array.isArray(made.at(-1).baseHints) && made.at(-1).baseHints.includes('computer please'), JSON.stringify(made.at(-1).baseHints));
+      // HN 3 (2026-12-02): the person's own voice model turned on and not answering: the line says where it is turned off.
+      const ownDown = { state: 'listening', engines: [{ slot: 'local', name: 'Your own voice model', state: 'down' }], skipped: [], ears: ['room'],
+        fallback: { name: 'This screen', state: 'ready', used: true } };
+      await setRow({ voiceModelOn: true });
+      await settled(() => rk.running && !!rk.cb, 6000);
+      rk.setStatus(ownDown);
+      check('*** their own voice model on and not answering: the line says where to turn it off ***',
+        await settled(() => /Your own voice model isn’t answering; using this screen’s own listening; not running your own voice model\? Turn off “Use my own voice model” in this menu/.test(item('voice-status')?.hint || ''), 6000),
+        JSON.stringify(item('voice-status')));
+      await setRow({ voiceModelOn: false });
+      await settled(() => rk.running && !!rk.cb, 6000);
+      rk.setStatus({ ...ownDown, engines: [{ slot: 'local', name: 'This screen', state: 'down' }] });
+      check('...turned off, it is not said', await settled(() => /isn’t answering/.test(item('voice-status')?.hint || '')
+        && !/Use my own voice model/.test(item('voice-status')?.hint || ''), 6000), JSON.stringify(item('voice-status')));
       rk.setStatus({ state: 'listening', engines: [{ slot: 'local', name: 'This screen', state: 'ready' }, { slot: 'remote1', name: 'Desk', state: 'ready' }], skipped: [], ears: ['room'] });
       // Captions: the fast guess, then the correction, in ONE line.
       rk.cap({ id: 'g1', ear: 'room', text: 'computer please turn it off', words: [{ w: 'computer', conf: 0.9 }, { w: 'please', conf: 0.9 },
