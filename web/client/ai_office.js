@@ -1,13 +1,14 @@
-/* ai_office.js: the AI office (Design's note 82), brought into the site by Code, 2026-11-28.
+/* ai_office.js: the AI office (Design's notes 82, 88 and 89), brought into the site by Code; re-synced 2026-12-02.
  *
- * DRAWN BY DESIGN (docs/from_design/notes_78_85_20261128/aiOffice.js). Code's changes, nothing else:
+ * DRAWN BY DESIGN (docs/from_design/notes_89_20261201/aiOffice.js: the shared thing drawn at the back, note 88; the break
+ * table, the coffee pots on it and the 'waiting' worker, Mike 2026-11-30). Code's changes, nothing else:
  *   - the imports point at the site's own cast.js and character_kit.js;
- *   - a cast member the site does not have yet (Nuit, the village's drawing station) is drawn as a plain worker in
- *     her colours instead of leaving the station empty (`castOr`);
- *   - a station's name can be renamed (`names`), and is escaped before it goes into the drawing.
- *   - (HF 3, Mike 2026-11-28) no baton in a hand: the worker using the shared thing is named above them instead.
- * It needs Design's character kit of 2026-11-06 or later (Nuit, the newer motions), synced into the site the same day.
- * `castOr` stays for any cast member a later drawing names before the site has them.
+ *   - a cast member the site does not have yet is drawn as a plain worker instead of leaving the station empty (`castOr`);
+ *   - a station's name can be renamed (`names`), and is escaped before it goes into the drawing, everywhere it is written;
+ *   - a progress object the drawing does not know falls back to the station's own;
+ *   - `baton` still works as the old name of `using` (the module's port and the device team say "baton"), and `shared`
+ *     given as WORDS (not one of the drawn things) is read as the thing's name, so an older setting still shows;
+ *   - `SHARED_DEFAULTS`: each place's thing by its name, for the module's sentence.
  */
 /* aiOffice.js: the AI office, an idle scene where the work is real (note 82, Mike 2026-11-27: "all your AI are working
  * in an office together and there's different workstations for different things ... progress ... measured by a crop
@@ -15,11 +16,22 @@
  *
  *   PROGRESS[kind](pct) → '<g>' a progress object at any percentage, 0 to 100 (stepped where the object has stages)
  *   OFFICE_THEMES[theme] → { label, backdrop(), stations: { id: { label, x, furniture(), progress } }, cast }
- *   officeSvg({ theme, workers, progress, baton }) → '<svg …>' 1600×900
- *     workers   { stationId: 'working' | 'idle' }   idle workers nap (the sleep pose, with its zzz)
+ *   SHARED[id]() → '<g>' the one shared thing in each place, drawn standing on 0 0 (notes 82 update and 88)
+ *   officeSvg({ theme, workers, progress, using }) → '<svg …>' 1600×900
+ *     workers   { stationId: 'working' | 'waiting' | 'idle' }
+ *               waiting: held up by something (another worker, the shared thing, a person); idle: nothing to do
+ *     restAt    'break' (default) | 'desk'   where waiting and idle workers go (Mike, 2026-11-30: "Maybe AI could hang
+ *               out there if they're idle or waiting for something"). At the break table a waiting worker stands
+ *               awake with a drink; an idle one dozes. With 'desk', both stay at their desk, the idle one napping.
+ *     potsAt    'break' (default) | 'station'   where the coffee pots stand (Mike, 2026-11-30: "I'd probably have the
+ *               coffee makers on a table in the back"). On the break table each pot has its station's name under it.
  *     progress  { stationId: pct }                  each station's job, 0 to 100
- *     baton     stationId                           who is using the shared thing now (Code, HF 3: said in words, no prop)
- *     shared    the shared thing's name             (Code) 'the big computer'; SHARED_DEFAULTS per theme
+ *     using     stationId | null                    whose worker is at the shared thing now (null: nobody)
+ *
+ * No baton (Mike, 2026-11-28): the thing only one worker can use at a time is a place in the scene that fits the theme.
+ * Whoever is using it stands at it, on a warm pool of light, with a plate saying so in words ("Using the big computer");
+ * their own station stays where it is, empty, its job and its plate still showing ("away"). Everyone else carries on.
+ * The shared thing stands at the back, between the second and third stations. Its name is a setting (`sharedLabel`).
  *
  * Every station, worker and progress object is a setting: a person can rename a station, choose which progress object
  * it shows, or put the office on any backdrop (pass `backdrop` as markup). The workers are the cast's own figures, so
@@ -29,10 +41,9 @@ import { castSvg } from './cast.js';
 import { figureSvg } from './character_kit.js';
 
 const ink = '#2a1e12';
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const clamp = (p) => Math.max(0, Math.min(100, +p || 0));
 /* (Code) a cast member the site does not have yet is drawn as a plain worker, not left out */
 const castOr = (id, o) => castSvg(id, o) || figureSvg({ tone: '#d8a47a', hair: 'long', hairColor: '#2a1a3a' }, { ...o, outfit: 'cozyCardigan' }, 'Worker');
-const clamp = (p) => Math.max(0, Math.min(100, +p || 0));
 const strip = (svg) => { const s = svg.replace(/^<svg[^>]*>/, ''); return s.slice(0, s.lastIndexOf('</svg>')).replace(/<title>[^<]*<\/title>/, ''); };
 
 /* ---------- progress objects, each drawn round its own foot at (0, 0) ---------- */
@@ -119,9 +130,70 @@ const BACK = {
   farm: () => `<rect width="1600" height="900" fill="#cfe7f2"/><path d="M0 500Q500 430 1000 480T1600 470V900H0Z" fill="#a8c878"/>${Array.from({ length: 10 }, (_, i) => `<path d="M${i * 170} 520L${i * 170 + 300} 900" stroke="#94b464" stroke-width="22"/>`).join('')}<path d="M0 700H1600V900H0Z" fill="#b89a6a"/><rect x="1120" y="250" width="300" height="270" fill="#9e3a2a" stroke="${ink}" stroke-width="4"/><path d="M1100 260L1270 140L1440 260Z" fill="#6e2a1e" stroke="${ink}" stroke-width="4"/><rect x="200" y="300" width="70" height="220" rx="30" fill="#c9cfd8" stroke="${ink}" stroke-width="4"/><path d="M190 300q45 -40 90 0" fill="#8a9aa8" stroke="${ink}" stroke-width="4"/><circle cx="160" cy="110" r="48" fill="#f6d36b"/>${Array.from({ length: 8 }, (_, i) => `<path d="M${40 + i * 70} 640v60M${40 + i * 70} 660h70" stroke="#8a6a44" stroke-width="6"/>`).join('')}`,
 };
 
+/* ---- the one shared thing in each place (notes 82 update, 88): each stands on 0 0, about 260 wide ---- */
+export const SHARED = {
+  /* the big computer: a tall cabinet with a wide screen; its lights glow slowly while someone is at it (never flash) */
+  bigComputer: (busy = false) => `<rect x="-130" y="-300" width="260" height="300" rx="10" fill="#5a6a72" stroke="${ink}" stroke-width="4"/>`
+    + `<rect x="-110" y="-280" width="220" height="130" rx="6" fill="${busy ? '#bfe6d8' : '#2a3238'}" stroke="${ink}" stroke-width="3"/>`
+    + (busy ? `<path d="M-90 -250H20M-90 -228H50M-90 -206H-10M-90 -184H30" stroke="#2e7d5b" stroke-width="7" stroke-linecap="round"/>` : '')
+    + `<rect x="-110" y="-136" width="220" height="40" rx="4" fill="#3f4a52" stroke="${ink}" stroke-width="2"/>`
+    + Array.from({ length: 10 }, (_, i) => `<rect x="${-100 + i * 21}" y="-128" width="15" height="10" rx="2" fill="#cfd6da"/><rect x="${-100 + i * 21}" y="-112" width="15" height="10" rx="2" fill="#cfd6da"/>`).join('')
+    + [0, 1, 2, 3, 4].map((i) => `<circle class="glow" cx="${-80 + i * 40}" cy="-60" r="7" fill="${busy ? ['#6abf69', '#f6c445', '#6abf69', '#5aa8f0', '#6abf69'][i] : '#7a828c'}" stroke="${ink}" stroke-width="2"/>`).join('')
+    + `<rect x="-118" y="-30" width="236" height="14" rx="3" fill="#3f4a52"/>`,
+  /* the map table, for the castle and village: Design's change from Code's "scribe's desk", because the village's checking
+     station is already a scribe's table and two of them would read as the same place */
+  mapTable: (busy = false) => `<ellipse cx="0" cy="-120" rx="140" ry="34" fill="#8a5f3c" stroke="${ink}" stroke-width="4"/>`
+    + `<path d="M-120 -120V-104Q0 -64 120 -104V-120" fill="#6b4a32" stroke="${ink}" stroke-width="3"/>`
+    + `<path d="M-20 -96L-34 0M20 -96L34 0M-70 -102L-90 0M70 -102L90 0" stroke="#6b4a32" stroke-width="10" stroke-linecap="round"/>`
+    + `<path d="M-96 -128L-60 -142L-8 -132L40 -146L92 -130L70 -112L18 -100L-34 -110L-82 -104Z" fill="#f0e2bc" stroke="${ink}" stroke-width="2.4"/>`
+    + `<path d="M-60 -126Q-30 -134 0 -124T56 -126" fill="none" stroke="#5a8ac0" stroke-width="4" stroke-linecap="round"/><path d="M-40 -118l8 -10 8 10zM18 -132l8 -10 8 10z" fill="#6a9a3e"/><path d="M40 -116l8 6M48 -116l-8 6" stroke="#9a3a3a" stroke-width="3"/>`
+    + `<rect x="100" y="-150" width="10" height="24" fill="#f4ecd8" stroke="${ink}" stroke-width="2"/><path d="M105 -150q-6 -10 0 -18q6 8 0 18Z" fill="${busy ? '#f6c445' : '#c9bfa8'}"/>`,
+  /* the tractor, for the farm (Code's pick; Mike's own example was "a tool taken from the shed": the tool shed is the
+     other choice, a setting) */
+  tractor: (busy = false) => `<rect x="-120" y="-150" width="150" height="70" rx="8" fill="#b8483a" stroke="${ink}" stroke-width="4"/>`
+    + `<path d="M10 -150V-240H100V-120" fill="#d8e8ec" stroke="${ink}" stroke-width="4"/><path d="M0 -246H110" stroke="#b8483a" stroke-width="12" stroke-linecap="round"/>`
+    + `<rect x="-100" y="-180" width="12" height="30" fill="#3a3a3a" stroke="${ink}" stroke-width="2"/>${busy ? `<circle class="puff" cx="-94" cy="-196" r="9" fill="#e6e6e6" opacity=".8"/>` : ''}`
+    + `<circle cx="70" cy="-70" r="70" fill="#2a2a2a" stroke="${ink}" stroke-width="4"/><circle cx="70" cy="-70" r="30" fill="#e2b45a" stroke="${ink}" stroke-width="3"/>`
+    + `<circle cx="-86" cy="-40" r="40" fill="#2a2a2a" stroke="${ink}" stroke-width="4"/><circle cx="-86" cy="-40" r="16" fill="#e2b45a" stroke="${ink}" stroke-width="3"/>`,
+  /* the tool shed, the farm's other choice: one tool missing from its hooks while someone has it out */
+  toolShed: (busy = false) => `<path d="M-120 0V-200L0 -270L120 -200V0Z" fill="#9a5a3a" stroke="${ink}" stroke-width="4"/><path d="M-120 -200L0 -270L120 -200" fill="none" stroke="#6b3a2a" stroke-width="14" stroke-linejoin="round"/>`
+    + `<rect x="-80" y="-180" width="160" height="180" fill="#5a3a2a" stroke="${ink}" stroke-width="3"/>`
+    + `<path d="M-50 -160V-60M-58 -60h16" stroke="#c9bfa8" stroke-width="6" stroke-linecap="round"/>`
+    + (busy ? `<path d="M0 -160v8" stroke="#c9bfa8" stroke-width="4" stroke-linecap="round" opacity=".6"/>` : `<path d="M0 -160V-50M-14 -50q14 20 28 0" stroke="#c9bfa8" stroke-width="6" stroke-linecap="round" fill="none"/>`)
+    + `<path d="M50 -160V-70M38 -70h24v20h-24z" stroke="#c9bfa8" stroke-width="6" stroke-linecap="round" fill="none"/>`,
+};
+/* where the worker using it stands, across from the thing's centre, in its own units: beside a tall thing, behind a low one */
+export const SHARED_STAND = { bigComputer: -200, mapTable: 0, tractor: -10, toolShed: -190 };
+/* ---- the break table at the back, one per place (Mike, 2026-11-30), each standing on 0 0, about 420 wide; its top
+   is at y -110, where the coffee pots stand ---- */
+const leg = (x, h, c) => `<rect x="${x - 7}" y="${-h}" width="14" height="${h}" fill="${c}" stroke="${ink}" stroke-width="2.4"/>`;
+export const BREAK = {
+  /* the office: a counter with cupboards (the mugs on hooks were taken off: they hid the faces of whoever stood there) */
+  office: () => `<rect x="-210" y="-110" width="420" height="110" rx="4" fill="#d8cdb4" stroke="${ink}" stroke-width="3"/>`
+    + `<rect x="-200" y="-96" width="126" height="88" rx="3" fill="#cdbf9e" stroke="${ink}" stroke-width="2"/><rect x="-63" y="-96" width="126" height="88" rx="3" fill="#cdbf9e" stroke="${ink}" stroke-width="2"/><rect x="74" y="-96" width="126" height="88" rx="3" fill="#cdbf9e" stroke="${ink}" stroke-width="2"/>`
+    + `<circle cx="-84" cy="-52" r="4" fill="${ink}"/><circle cx="53" cy="-52" r="4" fill="${ink}"/><circle cx="190" cy="-52" r="4" fill="${ink}"/>`
+    + `<rect x="-220" y="-122" width="440" height="14" rx="3" fill="#8a9a8e" stroke="${ink}" stroke-width="3"/>`,
+  /* the castle and village: a trestle table with a cider barrel on its stand */
+  village: () => leg(-180, 96, '#6b4a32') + leg(150, 96, '#6b4a32')
+    + `<rect x="-210" y="-122" width="400" height="26" rx="3" fill="#8a5f3c" stroke="${ink}" stroke-width="3"/>`
+    + `<g transform="translate(260 0)"><path d="M-40 0L-30 -40H30L40 0" fill="none" stroke="#5a3a22" stroke-width="8"/><ellipse cx="0" cy="-90" rx="56" ry="50" fill="#a8743f" stroke="${ink}" stroke-width="3"/><path d="M-50 -110Q0 -100 50 -110M-50 -70Q0 -80 50 -70" stroke="#5a3a22" stroke-width="6" fill="none"/><rect x="-8" y="-62" width="16" height="22" fill="#5a3a22" stroke="${ink}" stroke-width="2"/></g>`,
+  /* the farm: a picnic table with benches, under a jug of lemonade */
+  farm: () => `<rect x="-220" y="-52" width="440" height="14" rx="3" fill="#b8865a" stroke="${ink}" stroke-width="2.4"/>` + leg(-190, 40, '#8a5f3c') + leg(190, 40, '#8a5f3c')
+    + `<path d="M-150 0L-110 -110M150 0L110 -110M-110 0L-150 -110M110 0L150 -110" stroke="#8a5f3c" stroke-width="12" stroke-linecap="round"/>`
+    + `<rect x="-200" y="-122" width="400" height="20" rx="3" fill="#c9965e" stroke="${ink}" stroke-width="3"/>`
+    + `<g transform="translate(150 -122)"><path d="M-22 0L-26 -60Q-26 -70 -16 -70H16Q26 -70 26 -60L22 0Z" fill="#f6e27a" fill-opacity=".85" stroke="${ink}" stroke-width="2.4"/><path d="M26 -56q16 2 14 20t-16 16" fill="none" stroke="${ink}" stroke-width="4"/><circle cx="-6" cy="-40" r="7" fill="#f6c445" stroke="${ink}" stroke-width="1.6"/></g>`,
+};
+export const BREAK_LABELS = { office: 'the break table', village: 'the cider bench', farm: 'the picnic table' };
+/* where the break table stands, and where the people round it stand, in the table's own units across its centre */
+export const BREAK_SPOT = { x: 435, floor: 600, scale: 0.6, seats: [-170, -70, 30, 130] };
+/* the drink in a waiting worker's hand follows the place: a tankard in the village, cider on the farm (propsKit) */
+const DRINK_THEME = { office: null, village: 'medieval', farm: 'harvest' };
+
+export const SHARED_LABELS = { bigComputer: 'the big computer', mapTable: 'the map table', tractor: 'the tractor', toolShed: 'the tool shed' };
+
 export const OFFICE_THEMES = {
   office: {
-    label: 'The office', backdrop: BACK.office,
+    label: 'The office', backdrop: BACK.office, shared: 'bigComputer',
     stations: {
       research: { label: 'Research', x: 250, furniture: F.researchDesk, progress: 'plant', who: { look: { tone: '#c98a5a', hair: 'bun', hairColor: '#2a1a10', glasses: true }, outfit: 'cozyCardigan' }, motion: 'think' },
       drawing: { label: 'Drawing', x: 620, furniture: F.drawingTable, progress: 'pages', who: { look: { tone: '#8a5a3a', hair: 'short', hairColor: '#1b1410' }, outfit: 'fallFlannel' }, motion: 'make' },
@@ -130,7 +202,7 @@ export const OFFICE_THEMES = {
     },
   },
   village: {
-    label: 'The castle and village', backdrop: BACK.village,
+    label: 'The castle and village', backdrop: BACK.village, shared: 'mapTable',
     stations: {
       research: { label: 'Research', x: 250, furniture: F.lectern, progress: 'pages', cast: 'librarian', motion: 'think' },
       drawing: { label: 'Drawing', x: 620, furniture: F.easel, progress: 'crop', cast: 'nuit', motion: 'make' },
@@ -139,7 +211,7 @@ export const OFFICE_THEMES = {
     },
   },
   farm: {
-    label: 'The farm', backdrop: BACK.farm,
+    label: 'The farm', backdrop: BACK.farm, shared: 'tractor',
     stations: {
       research: { label: 'Research', x: 250, furniture: F.potting, progress: 'plant', cast: 'farmer', motion: 'think' },
       drawing: { label: 'Drawing', x: 620, furniture: F.chalkboard, progress: 'crop', who: { look: { tone: '#8a5a3a', hair: 'short', hairColor: '#1b1410' }, outfit: 'farmerSmock' }, motion: 'make' },
@@ -149,34 +221,66 @@ export const OFFICE_THEMES = {
   },
 };
 
-/* (Code, 2026-11-28; note HF 3, Mike: no baton object handed around.) "The scarce thing is a station or object in the scene
- * that fits the theme (the coffee pot, a particular computer, a desk; on a farm, a tool from the shed). Whoever is using
- * it is at it." Until Design draws those objects, the station using it says so in words above its worker. Each a setting;
- * these are Code's picks from Mike's examples. */
-export const SHARED_DEFAULTS = Object.freeze({ office: 'the big computer', village: 'the scribe’s desk', farm: 'the tractor' });
-
 let N = 0;
-export function officeSvg({ theme = 'office', workers = {}, progress = {}, baton = 'research', backdrop, animated = true, labels = true, progressKinds = {}, names = {}, shared = '' } = {}) {
-  const T = OFFICE_THEMES[theme] || OFFICE_THEMES.office, id = 'ao' + ++N, FLOOR = 800;
-  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="${T.label}: the AI workstations" id="${id}"><title>${T.label}</title>`;
+/* where the shared thing stands: at the back, between the second and third stations, drawn smaller for depth */
+export const SHARED_SPOT = { x: 805, floor: 650, scale: 0.7 };
+const plate = (x, y, text, w) => `<g transform="translate(${x} ${y})"><rect x="${-w / 2}" y="-18" width="${w}" height="34" rx="8" fill="#fbf6ec" stroke="${ink}" stroke-width="2.4"/><text y="7" text-anchor="middle" font-family="ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="800" font-size="20" fill="${ink}">${text}</text></g>`;
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+export function officeSvg({ theme = 'office', workers = {}, progress = {}, using = null, baton = null, shared, sharedLabel, backdrop, animated = true, labels = true, progressKinds = {}, restAt = 'break', potsAt = 'break', breakTable, names = {} } = {}) {
+  const T = OFFICE_THEMES[theme] || OFFICE_THEMES.office, id = 'ao' + ++N, FLOOR = 800, SP = SHARED_SPOT;
+  /* (Code) `shared` as words, not a drawn thing: the place's own thing, with those words as its name */
+  const sh = SHARED[shared] ? shared : T.shared, shName = esc(sharedLabel || (shared && !SHARED[shared] ? shared : '') || SHARED_LABELS[sh] || sh);
+  const who = using ?? baton, at = who && T.stations[who] ? who : null;
+  /* (Code) a station's name as renamed, escaped */
+  const lab = (sid) => esc(names[sid] || T.stations[sid].label);
+  const kindOf = (sid, st) => (PROGRESS[progressKinds[sid]] ? progressKinds[sid] : st.progress);
+  const css = `<style>@media (prefers-reduced-motion: no-preference){#${id} .glow{animation:${id}g 3.2s ease-in-out infinite alternate}#${id} .puff{animation:${id}p 4s ease-out infinite}@keyframes ${id}g{from{opacity:1}to{opacity:.55}}@keyframes ${id}p{from{opacity:.8;transform:translateY(0)}to{opacity:0;transform:translateY(-30px)}}}</style>`;
+  let s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="${T.label}: the AI workstations${at ? `; ${lab(at)} is using ${shName}` : ''}" id="${id}"><title>${T.label}</title>${css}`;
   s += backdrop || T.backdrop();
-  const thing = shared || SHARED_DEFAULTS[theme] || SHARED_DEFAULTS.office;
-  for (const [sid, st] of Object.entries(T.stations)) {
-    const state = workers[sid] || 'working', holds = baton === sid, kind = PROGRESS[progressKinds[sid]] ? progressKinds[sid] : st.progress;
-    // (HF 3) No baton in a hand and no raised arm: the worker using the shared thing works as the others do, and says so.
+  const figFor = (st, state, scale) => {
     const opts = { animated };
-    const fig = state === 'idle'
-      ? (st.cast ? castOr(st.cast, { pose: 'sleep', animated, motion: 'sleepBreathe', ...opts }) : figureSvg(st.who.look, { outfit: st.who.outfit, pose: 'sleep', motion: 'sleepBreathe', ...opts }))
-      : (st.cast ? castOr(st.cast, { pose: 'stand', motion: st.motion, ...opts }) : figureSvg(st.who.look, { outfit: st.who.outfit, pose: 'stand', motion: st.motion, ...opts }));
-    if (holds) {
-      const words = `Using ${thing}`, w = Math.min(380, 26 + words.length * 11);
-      s += `<g transform="translate(${st.x} ${FLOOR - 352})" data-shared="${sid}"><rect x="${-w / 2}" y="-20" width="${w}" height="34" rx="10" fill="#fff4cf" stroke="${ink}" stroke-width="2.4"/><text y="5" text-anchor="middle" font-family="ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="800" font-size="19" fill="${ink}">${esc(words)}</text></g>`;
+    if (state === 'waiting') {
+      const o = { ...opts, motion: 'drink', theme: DRINK_THEME[theme] || undefined };
+      return st.cast ? castOr(st.cast, { pose: 'stand', ...o }) : figureSvg(st.who.look, { outfit: st.who.outfit, pose: 'stand', ...o });
     }
+    return state === 'idle'
+      ? (st.cast ? castOr(st.cast, { pose: 'sleep', motion: 'sleepBreathe', ...opts }) : figureSvg(st.who.look, { outfit: st.who.outfit, pose: 'sleep', motion: 'sleepBreathe', ...opts }))
+      : (st.cast ? castOr(st.cast, { pose: 'stand', motion: st.motion, ...opts }) : figureSvg(st.who.look, { outfit: st.who.outfit, pose: 'stand', motion: st.motion, ...opts }));
+  };
+  /* the shared thing, at the back; the worker using it stands behind it on a pool of light */
+  s += `<ellipse cx="${SP.x}" cy="${SP.floor + 6}" rx="${at ? 190 : 150}" ry="${at ? 34 : 22}" fill="${at ? '#f6d77a' : '#000'}" opacity="${at ? .55 : .12}"/>`;
+  const dx = (SHARED_STAND[sh] || 0) * SP.scale, ox = dx < 0 ? SP.x - dx / 2 : SP.x, wx = ox + dx;
+  const fig = at ? `<g transform="translate(${wx - 100 * SP.scale} ${SP.floor - 320 * SP.scale - 12}) scale(${SP.scale})">${strip(figFor(T.stations[at], 'working'))}</g>` : '';
+  const thing = `<g transform="translate(${ox} ${SP.floor}) scale(${SP.scale})">${SHARED[sh](!!at)}</g>`;
+  /* beside a tall thing the worker is drawn in front of it; behind a low one, before it */
+  s += dx < 0 ? thing + fig : fig + thing;
+  if (labels) s += plate(SP.x, SP.floor - 262, at ? `${lab(at)} is using ${shName}` : `${shName[0].toUpperCase() + shName.slice(1)} · free`, at ? 360 : 280);
+  /* the break table at the back, in the gap between the first two stations: who is resting stands behind it, the coffee pots stand on it */
+  const BS = BREAK_SPOT, bt = breakTable || BREAK[theme] || BREAK.office;
+  const stateOf = (sid) => (at === sid ? 'working' : workers[sid] || 'working');
+  const resting = Object.keys(T.stations).filter((sid) => restAt === 'break' && stateOf(sid) !== 'working');
+  const pot = (sid, kind) => PROGRESS[kind](progress[sid] ?? 0).replace(/id="cpj"/g, `id="cpj-${id}-${sid}"`).replace(/url\(#cpj\)/g, `url(#cpj-${id}-${sid})`);
+  const pots = Object.entries(T.stations).filter(([sid, st]) => potsAt === 'break' && kindOf(sid, st) === 'coffee');
+  s += `<ellipse cx="${BS.x}" cy="${BS.floor + 6}" rx="170" ry="22" fill="#000" opacity=".12"/>`;
+  resting.forEach((sid, i) => {
+    const dx = BS.seats[i % BS.seats.length] * BS.scale;
+    s += `<g transform="translate(${BS.x + dx - 100 * BS.scale} ${BS.floor - 320 * BS.scale - 4}) scale(${BS.scale})">${strip(figFor(T.stations[sid], stateOf(sid)))}</g>`;
+  });
+  s += `<g transform="translate(${BS.x} ${BS.floor}) scale(${BS.scale})">${bt()}`
+    + pots.map(([sid, st], i) => { const px = 140 - i * 140; return `<g transform="translate(${px} -122) scale(.45)">${pot(sid, 'coffee')}</g><text x="${px}" y="-40" text-anchor="middle" font-family="ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="800" font-size="24" fill="${ink}" paint-order="stroke" stroke="#fbf6ec" stroke-width="6">${lab(sid)}</text>`; }).join('')
+    + `</g>`;
+  if (labels && resting.length) s += plate(BS.x, BS.floor - 266, `At ${esc(BREAK_LABELS[theme] || 'the break table')}: ${resting.map((sid) => lab(sid)).join(', ')}`, 40 + 11 * (4 + (BREAK_LABELS[theme] || 'the break table').length + resting.map((sid) => names[sid] || T.stations[sid].label).join(', ').length));
+  for (const [sid, st] of Object.entries(T.stations)) {
+    const state = stateOf(sid), kind = kindOf(sid, st), away = at === sid, rest = resting.includes(sid);
     /* the worker stands behind the station, so the station is drawn in front; a figure is 200 wide, 320 tall */
-    s += `<g transform="translate(${st.x - 100 * .95} ${FLOOR - 320 * .95 - 18}) scale(.95)">${strip(fig)}</g>`;
+    if (!away && !rest) s += `<g transform="translate(${st.x - 100 * .95} ${FLOOR - 320 * .95 - 18}) scale(.95)">${strip(figFor(st, state === 'waiting' && restAt !== 'break' ? 'waiting' : state))}</g>`;
     s += `<g transform="translate(${st.x} ${FLOOR})">${st.furniture()}</g>`;
-    s += `<g transform="translate(${st.x + 170} ${FLOOR + 40}) scale(.8)">${PROGRESS[kind](progress[sid] ?? 0).replace(/id="cpj"/g, `id="cpj-${id}-${sid}"`).replace(/url\(#cpj\)/g, `url(#cpj-${id}-${sid})`)}</g>`;
-    if (labels) s += `<g transform="translate(${st.x} ${FLOOR + 72})"><rect x="-96" y="-18" width="192" height="34" rx="8" fill="#fbf6ec" stroke="${ink}" stroke-width="2.4"/><text y="7" text-anchor="middle" font-family="ui-rounded, 'Segoe UI', system-ui, sans-serif" font-weight="800" font-size="20" fill="${ink}">${esc(names[sid] || st.label)} · ${Math.round(clamp(progress[sid] ?? 0))}%</text></g>`;
+    if (!(potsAt === 'break' && kind === 'coffee')) s += `<g transform="translate(${st.x + 170} ${FLOOR + 40}) scale(.8)">${pot(sid, kind)}</g>`;
+    const tag = away ? ' · away' : state === 'waiting' ? ' · waiting' : state === 'idle' ? (rest ? ' · resting' : ' · napping') : '';
+    if (labels) s += plate(st.x, FLOOR + 72, `${lab(sid)} · ${Math.round(clamp(progress[sid] ?? 0))}%${tag}`, tag ? 250 : 192);
   }
   return s + '</svg>';
 }
+
+/** (Code) Each place's shared thing by its name ("the big computer"), for the module's sentence and its settings' note. */
+export const SHARED_DEFAULTS = Object.freeze(Object.fromEntries(Object.entries(OFFICE_THEMES).map(([k, th]) => [k, SHARED_LABELS[th.shared] || th.shared])));

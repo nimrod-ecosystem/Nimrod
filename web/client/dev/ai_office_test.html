@@ -49,13 +49,27 @@ try {
   check('*** every theme draws, and every station has a worker (Nuit, not on the site yet, drawn as a plain worker) ***',
     Object.keys(OFFICE_THEMES).every((th) => (officeSvg({ theme: th }).match(/class="j-root"/g) || []).length === 4),
     Object.keys(OFFICE_THEMES).map((th) => (officeSvg({ theme: th }).match(/class="j-root"/g) || []).length).join(','));
-  // (HF 3, Mike 2026-11-28) No baton object: no prop in any hand and no raised arm; the station using the shared thing says so.
-  check('*** no baton in any hand, in any place; the one using the shared thing is named above them ***',
+  // (HF 3, Mike 2026-11-28) No baton object: no prop in any hand and no raised arm. (Design note 88, synced 2026-12-02) The
+  // shared thing is DRAWN at the back; the one using it stands at it, their own station "away", and a plate says so.
+  check('*** no baton in any hand, in any place; the one using the shared thing stands at it, said on a plate ***',
     // The baton's own stripes (props_kit.js), not its gold: the village's costumes are gold too.
-    Object.keys(OFFICE_THEMES).every((th) => { const s = officeSvg({ theme: th, baton: 'music' }); return !s.includes('M-6 -22h14M-6 0h14') && !/rotate\(-158 /.test(s)
-      && /data-shared="music"/.test(s) && s.includes(`Using ${SHARED_DEFAULTS[th]}`); })
-    && !/data-shared/.test(officeSvg({ baton: 'none' })), Object.keys(OFFICE_THEMES).map((th) => /data-shared/.test(officeSvg({ theme: th, baton: 'music' }))).join());
-  check('the shared thing can be named, and the name is escaped', /Using the &lt;b&gt;kettle/.test(officeSvg({ baton: 'research', shared: 'the <b>kettle' })));
+    Object.keys(OFFICE_THEMES).every((th) => { const s = officeSvg({ theme: th, using: 'music' }); return !s.includes('M-6 -22h14M-6 0h14') && !/rotate\(-158 /.test(s)
+      && s.includes(`Music is using ${SHARED_DEFAULTS[th]}`) && s.includes('Music · 0% · away'); }),
+    Object.keys(OFFICE_THEMES).map((th) => officeSvg({ theme: th, using: 'music' }).includes(`Music is using ${SHARED_DEFAULTS[th]}`)).join());
+  check('...nobody at it: the thing is free; `baton` still works as the old name of `using`', /The big computer · free/.test(officeSvg({ baton: 'none' }))
+    && officeSvg({ baton: 'drawing' }).includes('Drawing is using the big computer'));
+  check('the shared thing can be named, and the name is escaped', /is using the &lt;b&gt;kettle/.test(officeSvg({ using: 'research', shared: 'the <b>kettle' })));
+  check('*** each place draws its own thing; another can be chosen ***', SHARED_DEFAULTS.office === 'the big computer' && SHARED_DEFAULTS.village === 'the map table'
+    && SHARED_DEFAULTS.farm === 'the tractor' && officeSvg({ theme: 'farm', shared: 'toolShed', using: 'music' }).includes('Music is using the tool shed'));
+  // (Mike 2026-11-30, Design note 89) the break table at the back: who is waiting or idle goes there; the coffee pots stand on it.
+  {
+    const s = officeSvg({ workers: { drawing: 'idle', checking: 'waiting' } });
+    check('*** a worker waiting or with nothing to do is at the break table, named on its plate ***',
+      s.includes('At the break table: Drawing, Checking') && s.includes('Drawing · 0% · resting') && s.includes('Checking · 0% · waiting'));
+    check('...or stays at their desk (a setting): no one at the table, the idle one napping', !officeSvg({ workers: { drawing: 'idle' }, restAt: 'desk' }).includes('At the break table')
+      && officeSvg({ workers: { drawing: 'idle' }, restAt: 'desk' }).includes('Drawing · 0% · napping'));
+    check('a renamed station is escaped on the break table’s plate too', officeSvg({ workers: { drawing: 'idle' }, names: { drawing: '<i>Art</i>' } }).includes('At the break table: &lt;i&gt;Art&lt;/i&gt;'));
+  }
   check('Nuit is on the site now, so the village’s drawing station is hers, not the stand-in', CAST_IDS.includes('nuit')
     && OFFICE_THEMES.village.stations.drawing.cast === 'nuit');
   check('an idle worker sleeps (the zzz)', (officeSvg({ workers: { research: 'idle', drawing: 'idle', music: 'idle', checking: 'idle' } }).match(/M154 40h14l-14 14h14/g) || []).length === 4);
@@ -75,6 +89,16 @@ try {
   check('the sentence: who is using the shared thing, who is working', officeWords(aoConfig({}), { research: 40.4 }, 'research') === 'Research is using the big computer. Working: Research 40%.'
     && /is using the tractor/.test(officeWords(aoConfig({ theme: 'farm' }), {}, 'music')) && /is using the kettle/.test(officeWords(aoConfig({ shared: 'the kettle' }), {}, 'music'))
     && officeWords(aoConfig({}), {}, null) === 'Nobody has a job right now.');
+  {
+    const c2 = aoConfig({ thing: 'mapTable', restAt: 'desk', potsAt: 'station', shared: '' });
+    const a2 = officeArgs(c2, { research: 10 }, 'research');
+    check('*** the new settings reach the drawing: which thing, where the resting go, where the pots stand ***',
+      a2.shared === 'mapTable' && a2.restAt === 'desk' && a2.potsAt === 'station' && a2.using === 'research' && !('sharedLabel' in a2)
+      && /is using the map table/.test(officeWords(c2, {}, 'music')));
+    check('...nonsense dropped to Design’s defaults', aoConfig({ thing: 'rocket', restAt: 'moon', potsAt: 'x' }).thing === 'bigComputer'
+      && aoConfig({ restAt: 'moon' }).restAt === 'break' && aoConfig({ potsAt: 'x' }).potsAt === 'break' && aoConfig({ theme: 'farm' }).thing === 'tractor');
+    check('an old free-text name still shows', officeArgs(aoConfig({ shared: 'the kettle' }), {}, 'music').sharedLabel === 'the kettle');
+  }
 
   section('the panel');
   {

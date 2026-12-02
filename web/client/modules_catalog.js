@@ -519,7 +519,8 @@ export const CATALOG = [
     lead: 'Your AI at work: a plant growing, a coffee pot filling, a stack of pages for each job.',
     needs: 'Something connected to it: any number from another panel can be a station’s progress.',
     why: 'An idle picture where the work is real. Each station shows how far its job has got, the worker whose turn it '
-      + 'is holds up the baton, and a worker with nothing to do naps. Choose an office, a village or a farm.',
+      + 'is stands at the one thing they share, and a worker with nothing to do rests at the break table. Choose an office, '
+      + 'a village or a farm.',
   },
   {
     // notes GY, HB 1 (2026-11-28): Mike's round menu for the M5Stack Dial, on the screen first (dial_menu.js).

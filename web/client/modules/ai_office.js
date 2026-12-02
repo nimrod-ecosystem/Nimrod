@@ -1,7 +1,8 @@
 // modules/ai_office.js — THE AI OFFICE (Mike, 2026-11-27, Design's note 82; Code note HD 2). "All your AI are working in
 // an office together and there's different workstations for different things ... progress ... measured by a crop growing or
 // a coffee pot filling." Design's drawing (ai_office.js) as a panel: four stations, each with its worker and its progress
-// object, the one at the shared thing named above them (HF 3: no baton handed round), and a worker with nothing to do asleep.
+// object, the one using the shared thing standing at it at the back (HF 3: no baton handed round; Design note 88), and a
+// worker with nothing to do at the break table (Design note 89; or at their desk, a setting).
 //
 // *** WHAT DRIVES IT: DATA LINKS (note HD 2, "any data can drive any part of a theme"). *** Each station's progress (0 to
 // 100) and who holds the baton are IN ports, so a link can wire any number to any station: a device team job, the context
@@ -15,7 +16,7 @@
 
 import { registerModule } from '../module.js';
 import { createPorts } from '../ports.js';
-import { officeSvg, OFFICE_THEMES, PROGRESS, PROGRESS_LABELS, SHARED_DEFAULTS } from '../ai_office.js';
+import { officeSvg, OFFICE_THEMES, PROGRESS, PROGRESS_LABELS, SHARED, SHARED_LABELS } from '../ai_office.js';
 import { teamFrom, createTeamFeed, TEAM_EVERY_MS } from '../team_office.js';
 
 export const AO_TYPE = 'ai_office';
@@ -29,10 +30,19 @@ export const AO_SETTINGS = [
   { key: 'theme', label: 'The place', kind: 'choice', default: 'office', level: 'essential',
     options: Object.entries(OFFICE_THEMES).map(([value, t]) => ({ value, label: t.label })) },
   { key: 'labels', label: 'Say each station’s progress in words', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
-  // (HF 3) The one thing only one worker can use at a time, named for the place (Mike: "the coffee pot, a particular
-  // computer, a desk; on a farm, a tool from the shed"). Empty: the place's own.
-  { key: 'shared', label: 'The thing they take turns with', kind: 'text', default: '', level: 'standard', maxLength: 32,
-    placeholder: 'the big computer', note: 'Empty: the big computer in the office, the scribe’s desk in the village, the tractor on the farm.' },
+  // (HF 3; Design note 88, 2026-12-02) The one thing only one worker can use at a time, DRAWN at the back of the place: the
+  // big computer, the map table, the tractor, or the tool shed (the farm's other). The worker using it stands at it.
+  { key: 'thing', label: 'The thing they take turns with', kind: 'choice', default: '', level: 'standard',
+    options: [{ value: '', label: 'The place’s own' }, ...Object.keys(SHARED).map((k) => ({ value: k, label: SHARED_LABELS[k] || k }))],
+    note: 'The place’s own: the big computer in the office, the map table in the village, the tractor on the farm.' },
+  { key: 'shared', label: 'Its name, said on the picture', kind: 'text', default: '', level: 'advanced', maxLength: 32,
+    placeholder: 'the big computer', note: 'Empty: the thing’s own name.' },
+  // (Mike, 2026-11-30, Design note 89) "Maybe AI could hang out there if they're idle or waiting for something"; "I'd probably
+  // have the coffee makers on a table in the back". Design's defaults, each a choice.
+  { key: 'restAt', label: 'Workers with nothing to do', kind: 'choice', default: 'break', level: 'standard',
+    options: [{ value: 'break', label: 'Go to the break table' }, { value: 'desk', label: 'Stay at their desk' }] },
+  { key: 'potsAt', label: 'The coffee pots', kind: 'choice', default: 'break', level: 'advanced',
+    options: [{ value: 'break', label: 'On the break table' }, { value: 'station', label: 'At each station' }] },
   { key: 'every', label: 'Ask the device team every', kind: 'choice', default: TEAM_EVERY_MS, level: 'advanced',
     options: [3000, 5000, 10000, 30000].map((ms) => ({ value: ms, label: `${ms / 1000} seconds` })),
     note: 'Only where this screen was told where the team is. Takes effect when the panel next opens.' },
@@ -52,7 +62,11 @@ export const AO_PORTS = [
 export function aoConfig(s = {}) {
   const r = s && typeof s === 'object' ? s : {};
   const c = { theme: OFFICE_THEMES[r.theme] ? r.theme : 'office', labels: r.labels !== false, names: {}, kinds: {} };
-  c.shared = typeof r.shared === 'string' && r.shared.trim() ? r.shared.trim().slice(0, 32) : (SHARED_DEFAULTS[c.theme] || SHARED_DEFAULTS.office);
+  c.thing = SHARED[r.thing] ? r.thing : OFFICE_THEMES[c.theme].shared;
+  c.sharedLabel = typeof r.shared === 'string' && r.shared.trim() ? r.shared.trim().slice(0, 32) : '';
+  c.shared = c.sharedLabel || SHARED_LABELS[c.thing] || c.thing;      // the name in force, for the sentence
+  c.restAt = r.restAt === 'desk' ? 'desk' : 'break';
+  c.potsAt = r.potsAt === 'station' ? 'station' : 'break';
   for (const id of AO_STATIONS) {
     const n = typeof r[`name_${id}`] === 'string' ? r[`name_${id}`].trim().slice(0, 16) : '';
     if (n) c.names[id] = n;
@@ -77,15 +91,15 @@ export function officeArgs(cfg, progress, baton) {
     pct[id] = known ? Math.max(0, Math.min(100, p)) : 0;
     workers[id] = known && p < 100 ? 'working' : 'idle';
   }
-  return { theme: cfg.theme, workers, progress: pct, baton: baton || 'none', labels: cfg.labels, progressKinds: cfg.kinds, names: cfg.names,
-    shared: cfg.shared };
+  return { theme: cfg.theme, workers, progress: pct, using: baton || null, labels: cfg.labels, progressKinds: cfg.kinds, names: cfg.names,
+    shared: cfg.thing, ...(cfg.sharedLabel ? { sharedLabel: cfg.sharedLabel } : {}), restAt: cfg.restAt, potsAt: cfg.potsAt };
 }
 
 /** The sentence under the picture: who is using the shared thing, who is working. PURE. */
 export function officeWords(cfg, progress, baton) {
   const name = (id) => cfg.names[id] || STATION_LABEL[id];
   const busy = AO_STATIONS.filter((id) => typeof progress[id] === 'number' && progress[id] < 100);
-  const b = baton ? `${name(baton)} is using ${cfg.shared || SHARED_DEFAULTS.office}. ` : '';
+  const b = baton ? `${name(baton)} is using ${cfg.shared || SHARED_LABELS.bigComputer}. ` : '';
   return `${b}${busy.length ? `Working: ${busy.map((id) => `${name(id)} ${Math.round(Math.max(0, progress[id]))}%`).join(', ')}.` : 'Nobody has a job right now.'}`;
 }
 
