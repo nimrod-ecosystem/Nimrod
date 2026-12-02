@@ -474,6 +474,14 @@ function rig({ routing = DEFAULT_ROUTING, channels = null, ...rest } = {}) {
         TONES.join() === 'plain,happy,sad,urgent,whisper' && withTone({ rate: 1.95 }, undefined, 'urgent').pref.rate === 2
         && withTone({ pitch: 0.05 }, undefined, 'sad').pref.pitch >= 0 && withTone({}, undefined, 'whisper').volume === 0.75
         && withTone({ rate: 1.2 }, 0.5, 'plain').pref.rate === 1.2);
+      // (2026-12-02, tone.js ASIDE) an aside: quieter and quicker, on top of a tone.
+      speech.present({ text: 'mm-hmm', data: { aside: true } }, { done() {} });
+      speech.present({ text: 'ha', data: { aside: true, tone: 'happy' } }, { done() {} });
+      const [as, ah] = uts.slice(8);
+      check('*** an aside: quieter (x0.75) and quicker (x1.15); on top of a tone, both ***',
+        Math.abs(as.volume - 0.6) < 1e-9 && Math.abs(as.rate - 1.15) < 1e-9 && as.pitch === 1
+        && ah.pitch > 1 && Math.abs(ah.rate - 1.05 * 1.15) < 1e-9 && Math.abs(ah.volume - 0.6) < 1e-9,
+        JSON.stringify([as, ah].map((u) => u && [u.pitch, u.rate, u.volume])));
     }
     {
       // ROW 2.35: THE AAC BOARD'S WORDS ARE THEIR OWN MIXER CHANNEL, WITH A 60% MINIMUM. On the

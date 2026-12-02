@@ -23,7 +23,7 @@
 
 import { speak, cancel as cancelSpeech } from './voice.js';
 import { createRemoteChannel } from './output_remote.js';
-import { withTone } from './tone.js';
+import { withTone, withAside } from './tone.js';
 
 // ---------------------------------------------------------------------------------
 // SPEECH - the one that must be exclusive.
@@ -108,6 +108,8 @@ export function createSpeechChannel({
       const m = levelFor(aac);
       volume = Number.isFinite(m) ? Math.max(0, Math.min(1, m)) : 1;
     }
+    // (2026-12-02, tone.js ASIDE) a recording said as an aside: quieter (its speed is its own).
+    if (item && item.data && item.data.aside) volume = withAside({}, volume).volume;
     audio?.setActive?.(sid, true);
     let said = null;
     try { said = screenSpeech?.begin?.(item.text) ?? null; } catch (err) { console.error('speech: screen speech', err); }
@@ -197,7 +199,9 @@ export function createSpeechChannel({
       const v0 = (item.data && item.data.voice) || pref() || {};
       // (2026-11-28, tone.js) HOW IT IS SAID: `data.tone` as small changes of speed, pitch and loudness. Plain (or none)
       // changes nothing at all.
-      const toned = withTone(v0, opts.volume, item.data && item.data.tone);
+      let toned = withTone(v0, opts.volume, item.data && item.data.tone);
+      // (2026-12-02, tone.js ASIDE) and an aside, quieter and quicker, on top of any tone.
+      if (item.data && item.data.aside) toned = withAside(toned.pref, toned.volume);
       const v = toned.pref;
       if (toned.volume !== undefined) opts.volume = toned.volume;
       const u = speak(item.text, v, opts);

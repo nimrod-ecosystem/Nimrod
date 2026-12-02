@@ -28,6 +28,21 @@ export const BROWSER_TONES = Object.freeze({
   whisper: Object.freeze({ pitch: 1, rate: 0.95, volume: 0.75 }),
 });
 
+// *** AN ASIDE: QUIETER AND QUICKER (2026-12-02, the reaction strip's step 3; proposal_reaction_strip_20261127.md: "Reactions
+// quieter and shorter"). *** Not a tone: a "mm-hmm" may be happy and still an aside. `output.say(text, { data: { aside: true }})`.
+// Its numbers, argued like the tones': loudness x0.75 (the whisper's, so it is still heard, and applied after the board's own
+// floor, as the whisper is) and speed x1.15 (the urgent tone's: a browser voice pushed further sounds broken). A recorded
+// sound is played quieter (its speed is its own). The voice program on a computer is asked for the quicker speed only
+// (local_voice.js).
+export const ASIDE = Object.freeze({ rate: 1.15, volume: 0.75 });
+/** A voice preference and a volume, said as an aside (after any tone). Same clamps as withTone. PURE. */
+export function withAside(pref = {}, volume) {
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const rate = clamp((Number.isFinite(Number(pref?.rate)) ? Number(pref.rate) : 1) * ASIDE.rate, 0.5, 2);
+  const vol = volume === undefined ? ASIDE.volume : clamp(Number(volume) * ASIDE.volume, 0, 1);
+  return { pref: { ...(pref || {}), rate }, volume: vol };
+}
+
 /** A tone name, or plain for anything else. PURE. */
 export const toneOf = (v) => (TONES.includes(v) ? v : TONE_DEFAULT);
 

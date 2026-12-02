@@ -194,7 +194,9 @@ export function normalizeBoard(raw) {
       ...(c.act === 'signal' ? { act: 'signal' } : {}),
       // (row 2.290 step 3) HOW IT COMES OUT: spoken (absent, as every card until now) or `out: 'shown'`, written on the
       // screen and not spoken (a quiet "mm-hmm" while somebody else talks).
-      ...(c.out === 'shown' ? { out: 'shown' } : {}),
+      // (2026-12-02) or `out: 'aside'`, spoken quieter and quicker (tone.js ASIDE): a "mm-hmm" that keeps a conversation
+      // going without talking over it.
+      ...(c.out === 'shown' || c.out === 'aside' ? { out: c.out } : {}),
       // (2026-11-28, tone.js) HOW IT IS SAID: the card's own tone, when it has one (else the board's row decides).
       ...(TONES.includes(c.tone) ? { tone: c.tone } : {}),
     };

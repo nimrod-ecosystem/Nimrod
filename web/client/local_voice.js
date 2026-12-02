@@ -39,7 +39,7 @@
 // address until somebody turns this on (a Chrome that asks before a site reaches the local network would otherwise
 // put a question on a screen nobody is there to answer).
 
-import { TONES, TONE_DEFAULT } from './tone.js';
+import { TONES, TONE_DEFAULT, ASIDE } from './tone.js';
 
 export const LOCAL_VOICE_KEY = 'nimrod.voice.local';
 // 8794: free beside the other Nimrod programs (8790 the helper, 8796 my-voice, 8797 the speech program, 8798 the
@@ -310,8 +310,9 @@ export function withLocalVoice(channel, voice, { createURL = (b) => URL.createOb
       let inner = null;
       let url = null;
       const made = [];   // the program's answer for each piece, asked for at most once
+      // (2026-12-02, tone.js ASIDE) an aside is asked for quicker; its loudness is the browser voice's part only.
       const make = (i) => (made[i] ||= Promise.resolve(voice.speak(parts[i], { signal: ctl.signal, voice: item.data?.localVoice || '',
-        speaker: item.data?.localSpeaker ?? null, tone: item.data?.tone || '' }))
+        speaker: item.data?.localSpeaker ?? null, tone: item.data?.tone || '', ...(item.data?.aside ? { rate: ASIDE.rate } : {}) }))
         .catch(() => ({ ok: false })));
       const release = () => { if (url) { revokeURL(url); url = null; } };
       const finish = () => { if (finished) return; finished = true; release(); done(); };

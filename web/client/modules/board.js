@@ -1293,8 +1293,9 @@ registerModule(
         else if (ctx.output?.say) {
           // A tone other than plain asks for that tone's recording made ahead (local_voice.js 'tone-<tone>', played when the
           // voice program has one, said live otherwise); a card's own recording, in `clips`, still comes first.
+          // (2026-12-02) A card set to "Spoken quietly and quickly": an aside (tone.js ASIDE), on top of its tone.
           const data = { ...(clips.length ? { clips: clips.map((c) => c.url), ...(own ? { ownClip: own } : {}) } : {}),
-            ...(tone !== 'plain' ? { tone, clipVoice: `tone-${tone}` } : {}) };
+            ...(tone !== 'plain' ? { tone, clipVoice: `tone-${tone}` } : {}), ...(cell.out === 'aside' ? { aside: true } : {}) };
           ctx.output.say(text, { source: 'board', ...(Object.keys(data).length ? { data } : {}) });
         } else speak(text);
       } catch (err) { console.error('board: say', err); }
@@ -2005,7 +2006,9 @@ registerModule(
               note: 'A picture you choose stays as it is, whatever the theme.' },
             // (row 2.290 step 3) Spoken, or written on the screen only. Its own sound is "Record this word" below.
             { key: 'out', label: 'How it comes out', kind: 'choice', default: 'spoken',
-              options: [{ value: 'spoken', label: 'Spoken' }, { value: 'shown', label: 'Shown on the screen only' }] },
+              // (2026-12-02, the strip's "quieter and shorter") an aside: quieter and quicker (tone.js ASIDE).
+              options: [{ value: 'spoken', label: 'Spoken' }, { value: 'aside', label: 'Spoken quietly and quickly' },
+                { value: 'shown', label: 'Shown on the screen only' }] },
             // (2026-11-28, tone.js) How it is said: like the rest of the board (the board's own row), or its own tone.
             { key: 'tone', label: 'How it is said', kind: 'choice', default: 'board',
               options: [{ value: 'board', label: 'Like the rest of the board' }, ...TONES.map((t) => ({ value: t, label: TONE_LABELS[t] }))] },
@@ -2021,7 +2024,7 @@ registerModule(
             if ('word' in patch) p.word = patch.word;
             if ('say' in patch) p.say = patch.say ? String(patch.say) : null;
             if ('symbol' in patch) p.symbol = patch.symbol || null;
-            if ('out' in patch) p.out = patch.out === 'shown' ? 'shown' : undefined;
+            if ('out' in patch) p.out = patch.out === 'shown' || patch.out === 'aside' ? patch.out : undefined;
             if ('tone' in patch) p.tone = TONES.includes(patch.tone) ? patch.tone : undefined;
             if ('picture' in patch) {
               const ref = patch.picture;

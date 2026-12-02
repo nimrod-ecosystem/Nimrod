@@ -127,6 +127,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     check('...and a card keeps it through the board\'s own reading', normalizeBoard(st2.board).cells[0].out === 'shown' && !normalizeBoard(st2.board).cells[1].out);
     inst2.destroy?.();
     h2.remove();
+    // (2026-12-02) "Spoken quietly and quickly": said with `aside`, the plain card without it.
+    let st3 = { boardId: 'custom', board: { id: 'own3', name: 'Mine', cols: 2, rows: 1, cells: [{ id: 'a', word: 'Ha!', out: 'aside' }, { id: 'b', word: 'Yes' }] } };
+    const state3 = { get: () => st3, set: (p) => { st3 = { ...st3, ...p }; return Promise.resolve(); }, subscribe: () => () => {},
+      load: () => Promise.resolve(), flush: () => Promise.resolve(), destroy() {} };
+    const said3 = [];
+    const b3bus = createBus();
+    const h3 = document.createElement('div'); h3.style.cssText = 'position:relative;width:600px;height:200px';
+    document.body.append(h3);
+    const inst3 = mountModule('board', { mount: h3, bus: b3bus, state: state3, events, instanceId: 'own-3',
+      output: { say: (t, o) => said3.push([t, !!o?.data?.aside]), status: () => {} } });
+    inst3.init?.();
+    await sleep(60);
+    b3bus.publish('board/pick', { index: 0 });
+    b3bus.publish('board/pick', { index: 1 });
+    await sleep(20);
+    check('*** "Spoken quietly and quickly": said as an aside; a plain card is not ***', J(said3) === J([['Ha!', true], ['Yes', false]]), J(said3));
+    check('...and a card keeps it through the board\'s own reading', normalizeBoard(st3.board).cells[0].out === 'aside');
+    check('...an unknown "how it comes out" is spoken, as before', !normalizeBoard({ ...st3.board, cells: [{ id: 'x', word: 'X', out: 'shout' }] }).cells[0].out);
+    inst3.destroy?.();
+    h3.remove();
   } catch (err) {
     check('the suite ran to the end', false, String(err && err.stack || err));
   }

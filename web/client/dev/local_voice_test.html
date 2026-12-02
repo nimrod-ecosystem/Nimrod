@@ -323,6 +323,16 @@ section('*** recordings made ahead: a lesson line with a recording is played fro
   await new Promise((res) => make(prog7).present({ id: 'c7', text: 'Go on', data: { tone: 'sad', clipVoice: 'tone-sad' } }, { done: res }));
   check('...one not recorded in that tone is said live, and the tone goes with it', prog7.calls.some((u) => u.endsWith('/speak')));
   check('the tone slots are the four tones other than plain', JSON.stringify(TONE_CLIP_SLOTS) === JSON.stringify(['tone-happy', 'tone-sad', 'tone-urgent', 'tone-whisper']));
+  // (2026-12-02, tone.js ASIDE) an aside said by the program: asked for quicker; a plain word is not.
+  {
+    const bodies = [];
+    const progA = clipProg();
+    const fA = async (url, init = {}) => { if (url.endsWith('/speak')) bodies.push(JSON.parse(init.body)); return progA(url, init); };
+    await new Promise((res) => make(fA).present({ id: 'a1', text: 'Mm-hmm', data: { aside: true } }, { done: res }));
+    await new Promise((res) => make(fA).present({ id: 'a2', text: 'Yes', data: null }, { done: res }));
+    check('*** an aside asks the voice program for the quicker speed (x1.15); a plain word sends none ***',
+      bodies.length === 2 && bodies[0].rate === 1.15 && !('rate' in bodies[1]), JSON.stringify(bodies));
+  }
   const memOff = memStore();
   check('turned off: no recording is looked for', (await createLocalVoice({ fetchImpl: clipProg(), storage: memOff }).clip('Hello class.', 'a')).ok === false);
 
