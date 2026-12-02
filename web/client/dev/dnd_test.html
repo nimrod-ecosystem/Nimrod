@@ -229,9 +229,10 @@ function fakeStore() {
         })));
       check('the setting: on by default, standard level', DND_FIELDS.find((f) => f.key === DND_PICTURE_KEY)?.default === true
         && DND_FIELDS.find((f) => f.key === DND_PICTURE_KEY)?.level === 'standard');
-      let theme = 'cozy'; let show = true; let drawn = 0;
+      let theme = 'cozy'; let show = true; let drawn = 0; let endF = null; let endMs = 0;
       const H3 = createDndHost({ host, people: async () => people, selfId: () => 'me', makePersonState: store.make,
         now: () => now, setInterval: (f) => { tick = f; return 1; }, clearInterval: () => { tick = null; },
+        setTimeout: (f, ms) => { endF = f; endMs = ms; return 7; }, clearTimeout: () => { endF = null; },
         artKey: () => (show ? theme : ''), picture: (phase) => { drawn += 1; return dndPicture({ theme, phase }); } });
       await H3.ready;
       await H3.command('warn', { minutes: 2 });
@@ -253,8 +254,33 @@ function fakeStore() {
       show = false; H3.paint();
       check('*** the setting off: no picture, the words as before ***', art().hidden === true && !art().querySelector('svg')
         && note('me').querySelector('.ml-word').textContent === 'Do not disturb');
+      show = true; H3.paint();
       await H3.command('off');
+      const { DND_ENDING_MS } = await import('../dnd_host.js');
+      check('*** it ends: "Do not disturb is over", the picture OPENING, no buttons, and the frame gone ***',
+        note('me')?.dataset.phase === 'ending' && note('me').querySelector('.ml-word')?.textContent === 'Do not disturb is over'
+        && art()?.querySelector('svg')?.dataset.phase === 'ending' && !note('me').querySelector('button') && !host.querySelector('.dnd-frame')
+        && store.row('me').phase === 'off', note('me')?.outerHTML.slice(0, 200));
+      check('...and it goes BY ITSELF (nothing waits on it)', typeof endF === 'function' && endMs === DND_ENDING_MS);
+      H3.paint();
+      check('...a paint meanwhile leaves it up', note('me')?.dataset.phase === 'ending');
+      endF();
+      check('*** after its time: gone ***', !note('me'));
+      await H3.command('now');
+      await H3.command('off');
+      await H3.command('now');
+      check('*** on again before the ending went: the ending is cancelled, the notice is the large one again ***',
+        endF === null && note('me')?.classList.contains('dnd-big') && note('me').dataset.phase === 'on');
+      show = false;
+      await H3.command('off');
+      check('the picture setting off: it simply goes, as before', !note('me'));
       H3.destroy();
+      const H4 = createDndHost({ host, people: async () => people, selfId: () => 'me', makePersonState: store.make,
+        now: () => now, setInterval: () => 1, clearInterval: () => {}, setTimeout: () => 9, clearTimeout: () => {},
+        artKey: () => 'cozy', picture: (phase) => dndPicture({ theme: 'cozy', phase }) });
+      await H4.ready;
+      check('a screen opened after it ended shows no ending (it never saw it on)', !note('me'));
+      H4.destroy();
     }
 
     // ---- whose, and who is asked (Mike, 2026-12-01, row 2.386) --------------------------------------------------------

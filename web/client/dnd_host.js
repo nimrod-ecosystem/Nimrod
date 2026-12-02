@@ -29,6 +29,11 @@ import { noticeStack } from './live_notices.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/** How long "Do not disturb is over" stays (Design note 89.1 'ending'). Argued, not a setting yet (on Mike's list): the
+ *  picture opens over 2.2 s (dnd_art.js DND_ART_MOTION.openMs), and four more seconds read four words; it goes by itself,
+ *  so a longer one only covers the corner longer, and a shorter one cuts the opening off. */
+export const DND_ENDING_MS = 6000;
+
 /**
  * host            the screen's root element (the notice column goes in it, and the frame)
  * people()        async: [{ id, name }] -- everybody on this account whose DND is shown here
@@ -47,7 +52,8 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   // (2026-12-02, row 2.388) the theme's picture beside the words while it is on or paused (dnd_art.js): `artKey()` says
   // which ('' = none: the setting off, or no screen to draw for), `picture(phase)` draws it. Drawn again only when the
   // key or the phase changes, never on the second's tick, so its slow loops are not restarted.
-  artKey = () => '', picture = null } = {}) {
+  artKey = () => '', picture = null,
+  setTimeout: setT = (f, ms) => setTimeout(f, ms), clearTimeout: clearT = (t) => clearTimeout(t) } = {}) {
   if (!host) throw new Error('createDndHost: a host element is required');
   const doc = host.ownerDocument;
   const rows = new Map();          // pid -> { name, st, off, el }
@@ -75,10 +81,36 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     return true;
   }
 
+  // (2026-12-02, Design note 89.1 'ending') IT JUST ENDED, seen here: "Do not disturb is over" with the picture opening once,
+  // then the notice goes by itself (DND_ENDING_MS). Only with the picture on (it is the picture's moment), only for an end this
+  // screen SAW (a screen loaded after it ended shows nothing), never a gate: no button, nothing waits on it.
+  function ending(pid, r, mine) {
+    let key = '';
+    if (typeof picture === 'function') { try { key = artKey() || ''; } catch { key = ''; } }
+    if (!key || !r.el) { r.el?.remove(); r.el = null; return; }
+    let svg = '';
+    try { svg = picture('ending') || ''; } catch (err) { console.error('dnd: the picture', err); svg = ''; }
+    if (!svg) { r.el.remove(); r.el = null; return; }
+    r.el.classList.remove('dnd-big');
+    r.el.dataset.phase = 'ending';
+    r.el.dataset.sig = 'ending';
+    r.el.dataset.art = `ending|${key}`;
+    r.el.innerHTML = `<span class="dnd-art" aria-hidden="true">${svg}</span><span class="ml-word">${esc(`${mine ? '' : `${r.name || 'Somebody'}: `}Do not disturb is over`)}</span>`;
+    const el = r.el;
+    r.endT = setT(() => { r.endT = null; if (r.el === el) { el.remove(); r.el = null; } }, DND_ENDING_MS);
+  }
+
   function noticeFor(pid, r) {
     const ph = dndNow(rowOf(pid), now());
     const mine = !!pid && pid === selfId();
-    if (ph.phase === 'off') { r.el?.remove(); r.el = null; return null; }
+    const was = r.lastPhase;
+    r.lastPhase = ph.phase;
+    if (ph.phase === 'off') {
+      if (r.endT != null) return null;                                     // already showing that it ended
+      if (was === 'on' || was === 'paused') { ending(pid, r, mine); return null; }
+      r.el?.remove(); r.el = null; return null;
+    }
+    if (r.endT != null) { clearT(r.endT); r.endT = null; }                // on again before the ending went
     if (!r.el) {
       r.el = doc.createElement('div');
       r.el.className = 'live-note dnd-live';
@@ -243,7 +275,7 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     destroy() {
       torn = true;
       if (ticker != null) { clearI(ticker); ticker = null; }
-      for (const r of rows.values()) { try { r.off?.(); } catch { /* gone */ } try { r.st?.destroy?.(); } catch { /* gone */ } r.el?.remove(); }
+      for (const r of rows.values()) { try { r.off?.(); } catch { /* gone */ } try { r.st?.destroy?.(); } catch { /* gone */ } if (r.endT != null) { try { clearT(r.endT); } catch { /* gone */ } } r.el?.remove(); }
       rows.clear();
       frameEl?.remove(); frameEl = null;
     },
