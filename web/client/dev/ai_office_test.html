@@ -127,7 +127,10 @@ try {
       && teamFrom({ search: '', storage: st }) === null);
     check('an answer is checked: numbers kept within 0 to 100, a baton only at a station, anything else nothing',
       J(readOffice({ stations: { research: { progress: 140 }, music: { progress: 'x' }, moon: { progress: 5 } }, baton: 'moon' }, AO_STATIONS))
-        === J({ stations: { research: 100 }, baton: null }) && readOffice('nope', AO_STATIONS) === null);
+        === J({ stations: { research: 100 }, baton: null, waiting: [] }) && readOffice('nope', AO_STATIONS) === null);
+    check('*** who is waiting for a turn: stations only, in station order; an older team without it, nobody ***',
+      J(readOffice({ stations: {}, waiting: ['music', 'moon', 'research'] }, AO_STATIONS).waiting) === J(['research', 'music'])
+      && J(readOffice({ stations: {}, waiting: 'music' }, AO_STATIONS).waiting) === J([]));
     const asked = [], timers = [], views = [];
     const none = createTeamFeed({ address: null, stations: AO_STATIONS, fetchImpl: (u) => { asked.push(u); return Promise.reject(new Error('x')); } });
     check('*** with no address it never sends anything ***', none.start() === false && asked.length === 0);
@@ -136,7 +139,7 @@ try {
       onView: (v) => views.push(v), setTimer: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimer: () => {} });
     feed.start(); await new Promise((r) => setTimeout(r, 0)); await new Promise((r) => setTimeout(r, 0));
     check('it asks /office, hands on the answer, and asks again in its own time', J(asked) === J(['http://127.0.0.1:8799/office'])
-      && J(views[0]) === J({ stations: { research: 40 }, baton: 'research' }) && timers.at(-1)?.ms === 5000);
+      && J(views[0]) === J({ stations: { research: 40 }, baton: 'research', waiting: [] }) && timers.at(-1)?.ms === 5000);
     feed.stop();
     const quiet = []; const q = createTeamFeed({ address: 'http://127.0.0.1:8799', stations: AO_STATIONS, fetchImpl: async () => { throw new Error('refused'); },
       onView: (v) => quiet.push(v), setTimer: () => 1, clearTimer: () => {} });
@@ -153,6 +156,19 @@ try {
     p.pass('Checking'); ts.splice(0).forEach((f) => f());
     check('a linked baton wins too', p.baton === 'checking');
     p.destroy(); stage.innerHTML = '';
+
+    const tw = [];
+    const pw = mountOffice(stage, { state: { get: () => ({}) }, team: 'quiet', setTimer: (f) => { tw.push(f); return tw.length; }, clearTimer: () => {} });
+    pw.team({ stations: { research: 40, drawing: 10, music: 0 }, baton: 'research', waiting: ['drawing', 'music'] }); tw.splice(0).forEach((f) => f());
+    const says = () => stage.querySelector('[data-ao-says]').textContent;
+    check('*** a station in line for the shared thing is drawn waiting, and said ***', /· waiting/.test(stage.innerHTML)
+      && says() === 'Research is using the big computer. Working: Research 40%. Waiting for a turn: Drawing, Music.');
+    pw.set('music', 30); tw.splice(0).forEach((f) => f());
+    check('...a station a link has set is the link’s, not waiting', says() === 'Research is using the big computer. Working: Research 40%, Music 30%. Waiting for a turn: Drawing.');
+    pw.destroy(); stage.innerHTML = '';
+    const aw = officeArgs(aoConfig({}), { research: 40, drawing: 10, checking: 100 }, 'research', ['research', 'drawing', 'checking']);
+    check('...the holder of the shared thing is never waiting; a done station still naps', J(aw.workers) === J({ research: 'working', drawing: 'waiting', music: 'idle', checking: 'idle' })
+      && officeWords(aoConfig({}), { drawing: 10 }, null, ['drawing']) === 'Waiting for a turn: Drawing.');
     check('with nothing connected and no team here, it says how to connect something', /Nothing is connected yet/.test(teamWords('none', false))
       && teamWords('none', true) === '' && teamWords('ok', false) === '');
   }

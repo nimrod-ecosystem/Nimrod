@@ -44,7 +44,19 @@ class ViewTest(unittest.TestCase):
         v = office_view([J(1, 'check:x', 'confirmed', 1), J(2, 'tone-clips', 'open', 2)], [])
         self.assertNotIn('checking', v['stations'])
         self.assertEqual(v['stations']['music']['progress'], 0.0)
-        self.assertEqual(office_view([], []), {'stations': {}, 'baton': None})
+        self.assertEqual(office_view([], []), {'stations': {}, 'baton': None, 'waiting': []})
+
+    def test_a_station_waits_only_when_everything_it_runs_is_in_line(self):
+        jobs = [J(1, 'draw:symbols', 'leased', 1), J(2, 'draw:symbols', 'leased', 2),
+                J(3, 'tone-clips', 'leased', 3), J(4, 'kiwix-dates', 'leased', 4),
+                J(5, 'check:x', 'held', 5), J(6, 'check:y', 'open', 6)]
+        v = office_view(jobs, [{'name': 'gpu', 'holder_job': 'j4'}], in_line=['j1', 'j2', 'j3'])
+        self.assertEqual(sorted(v['waiting']), ['drawing', 'music'])
+        # one of drawing's two jobs runs without the line: it is working
+        self.assertEqual(office_view(jobs, [], in_line=['j1', 'j3'])['waiting'], ['music'])
+        # a held check and an open one nobody has taken are not waiting
+        self.assertNotIn('checking', v['waiting'])
+        self.assertEqual(office_view(jobs, [])['waiting'], [])
 
     def test_the_baton_is_at_the_station_of_the_job_holding_it(self):
         jobs = [J(1, 'kiwix-dates', 'leased', 1), J(2, 'check:kiwix-dates', 'leased', 2)]
@@ -83,6 +95,20 @@ class HttpTest(unittest.TestCase):
         self.assertEqual(v['stations']['research'], {'progress': 0.0, 'done': 0, 'of': 1})
         self.assertNotIn('secret', body.decode())
         self.assertNotIn('j', ''.join(v['stations']))   # no job ids anywhere in it
+
+    def test_office_says_who_is_in_line_for_a_baton(self):
+        ida = self.s.add_job('kiwix-dates', payload={})
+        idb = self.s.add_job('draw:symbols', payload={})
+        self.s.db.execute("UPDATE jobs SET status='leased', holder='d1' WHERE id IN (?, ?)", (ida, idb))
+        self.s.db.commit()
+        self.assertTrue(self.s.ask_baton('gpu', ida))
+        self.assertFalse(self.s.ask_baton('gpu', idb))
+        v = json.loads(self.get('/office')[2])
+        self.assertEqual(v['baton'], 'research')
+        self.assertEqual(v['waiting'], ['drawing'])
+        self.s.release_baton('gpu', ida)
+        v = json.loads(self.get('/office')[2])
+        self.assertEqual((v['baton'], v['waiting']), ('drawing', []))
 
     def test_everything_else_still_needs_the_key(self):
         self.assertEqual(self.get('/status')[0], 403)

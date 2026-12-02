@@ -191,7 +191,8 @@ class Coordinator:
         with self.lock:
             jobs = [dict(r) for r in self.store.db.execute('SELECT id, kind, status, created_at, updated_at FROM jobs')]
             batons = [dict(r) for r in self.store.db.execute('SELECT name, holder_job FROM batons WHERE holder_job IS NOT NULL')]
-        return office_view(jobs, batons)
+            in_line = [r['job'] for r in self.store.db.execute('SELECT job FROM baton_wait')]
+        return office_view(jobs, batons, in_line)
 
     def status(self) -> dict:
         with self.lock:

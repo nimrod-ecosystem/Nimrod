@@ -82,25 +82,33 @@ export function batonStation(v, cfg) {
   return AO_STATIONS.find((id) => id === t || (cfg.names[id] || STATION_LABEL[id]).toLowerCase() === t) || null;
 }
 
-/** What the drawing is given: each station working while its job runs, asleep with none or when done. PURE. */
-export function officeArgs(cfg, progress, baton) {
+/**
+ * What the drawing is given: each station working while its job runs, waiting while every job it runs is in line for the
+ * shared thing (`waiting`, the device team's), asleep with none or when done. PURE.
+ */
+export function officeArgs(cfg, progress, baton, waiting = []) {
   const workers = {}, pct = {};
   for (const id of AO_STATIONS) {
     const p = progress[id];
     const known = typeof p === 'number' && Number.isFinite(p);
     pct[id] = known ? Math.max(0, Math.min(100, p)) : 0;
-    workers[id] = known && p < 100 ? 'working' : 'idle';
+    workers[id] = known && p < 100 ? (waiting.includes(id) && id !== baton ? 'waiting' : 'working') : 'idle';
   }
   return { theme: cfg.theme, workers, progress: pct, using: baton || null, labels: cfg.labels, progressKinds: cfg.kinds, names: cfg.names,
     shared: cfg.thing, ...(cfg.sharedLabel ? { sharedLabel: cfg.sharedLabel } : {}), restAt: cfg.restAt, potsAt: cfg.potsAt };
 }
 
 /** The sentence under the picture: who is using the shared thing, who is working. PURE. */
-export function officeWords(cfg, progress, baton) {
+export function officeWords(cfg, progress, baton, waiting = []) {
   const name = (id) => cfg.names[id] || STATION_LABEL[id];
-  const busy = AO_STATIONS.filter((id) => typeof progress[id] === 'number' && progress[id] < 100);
+  const has = (id) => typeof progress[id] === 'number' && progress[id] < 100;
+  const held = AO_STATIONS.filter((id) => has(id) && waiting.includes(id) && id !== baton);
+  const busy = AO_STATIONS.filter((id) => has(id) && !held.includes(id));
   const b = baton ? `${name(baton)} is using ${cfg.shared || SHARED_LABELS.bigComputer}. ` : '';
-  return `${b}${busy.length ? `Working: ${busy.map((id) => `${name(id)} ${Math.round(Math.max(0, progress[id]))}%`).join(', ')}.` : 'Nobody has a job right now.'}`;
+  const w = held.length ? ` Waiting for a turn: ${held.map(name).join(', ')}.` : '';
+  const words = busy.length ? `Working: ${busy.map((id) => `${name(id)} ${Math.round(Math.max(0, progress[id]))}%`).join(', ')}.`
+    : held.length ? '' : 'Nobody has a job right now.';
+  return `${b}${words}${w}`.trim();
 }
 
 /** What the panel says about the device team, after its main sentence. PURE. */
@@ -118,7 +126,7 @@ export function teamWords(team, anyLinked) {
 export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   const linked = {};
   let linkedBaton;          // undefined: no link has set it
-  let fromTeam = { stations: {}, baton: null };
+  let fromTeam = { stations: {}, baton: null, waiting: [] };
   let teamState = team;     // 'none' (not set up here), 'ok', 'quiet' (not answering)
   let timer = null;
   let torn = false;
@@ -132,10 +140,12 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
     if (torn || !mount) return;
     const c = cfg();
     const p = progress(), b = batonNow();
+    // A station a link has set is the link's: the team's "waiting" is about the team's own jobs.
+    const w = (fromTeam.waiting || []).filter((id) => !(id in linked));
     draws++;
     const extra = teamWords(teamState, Object.keys(linked).length > 0 || linkedBaton !== undefined);
-    mount.innerHTML = `<div class="ao" data-ao data-ao-team="${teamState}"><div class="ao-scene" data-ao-scene>${officeSvg(officeArgs(c, p, b))}</div>`
-      + `<p class="ao-says" data-ao-says aria-live="polite">${esc(officeWords(c, p, b))}${extra ? ` <span data-ao-team-words>${esc(extra)}</span>` : ''}</p></div>`;
+    mount.innerHTML = `<div class="ao" data-ao data-ao-team="${teamState}"><div class="ao-scene" data-ao-scene>${officeSvg(officeArgs(c, p, b, w))}</div>`
+      + `<p class="ao-says" data-ao-says aria-live="polite">${esc(officeWords(c, p, b, w))}${extra ? ` <span data-ao-team-words>${esc(extra)}</span>` : ''}</p></div>`;
   }
   const soon = () => { if (!torn && timer == null) timer = setTimer(draw, AO_REDRAW_MS); };
   draw();
@@ -144,7 +154,7 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
     pass(v) { const b = batonStation(v, cfg()); if (b !== linkedBaton) { linkedBaton = b; soon(); } },
     team(view) {
       const next = view ? 'ok' : 'quiet';
-      const v = view || { stations: {}, baton: null };
+      const v = view || { stations: {}, baton: null, waiting: [] };
       if (next === teamState && JSON.stringify(v) === JSON.stringify(fromTeam)) return;
       teamState = next; fromTeam = v; soon();
     },

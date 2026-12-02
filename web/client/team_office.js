@@ -30,7 +30,11 @@ export function teamFrom({ search = (typeof location !== 'undefined' ? location.
   return kept && isLoopbackUrl(kept) ? kept.replace(/\/+$/, '') : null;
 }
 
-/** An answer from GET /office, checked: `{ stations: { id: progress }, baton }`, or null when it is not one. PURE. */
+/**
+ * An answer from GET /office, checked: `{ stations: { id: progress }, baton, waiting: [id] }`, or null when it is not one.
+ * `waiting`: the stations whose every running job is in line for a baton (web/team/office.py); an older team without it,
+ * none. PURE.
+ */
 export function readOffice(v, stations) {
   if (!v || typeof v !== 'object' || !v.stations || typeof v.stations !== 'object') return null;
   const out = {};
@@ -38,7 +42,8 @@ export function readOffice(v, stations) {
     const p = Number(v.stations[id]?.progress);
     if (Number.isFinite(p)) out[id] = Math.max(0, Math.min(100, p));
   }
-  return { stations: out, baton: stations.includes(v.baton) ? v.baton : null };
+  const waiting = Array.isArray(v.waiting) ? stations.filter((id) => v.waiting.includes(id)) : [];
+  return { stations: out, baton: stations.includes(v.baton) ? v.baton : null, waiting };
 }
 
 /**

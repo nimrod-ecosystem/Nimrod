@@ -17,6 +17,13 @@ Progress is the share of the batch that is finished, 0 to 100. A station with no
 panel draws its worker asleep), rather than 100% forever after its last batch. Argued against "the last day's jobs": a
 batch started at 23:50 would split across two days, and a long-finished batch would still count.
 
+WAITING (`waiting`, Mike 2026-11-30: "Maybe AI could hang out there if they're idle or waiting for something"): a station
+is waiting when it is running jobs and EVERY job it is running is in line for a baton somebody else holds (the shared
+thing). One of its jobs still running without a baton, or with one: it is working. Measured from the line, not guessed.
+NOT counted, argued: a `held` job (a check that could neither confirm nor dispute: a person decides). It waits for a person
+for as long as nobody looks, and 269 of them came from one run on 2026-11-28, so it would park the research worker at the
+break table for weeks; an open job nobody has taken yet is not waiting either (the panel already draws its progress).
+
 NOTHING IN A JOB'S PAYLOAD OR RESULT IS READ: kinds, statuses and times only.
 """
 from __future__ import annotations
@@ -40,10 +47,11 @@ def station_of(kind: str) -> str:
     return 'research'
 
 
-def office_view(jobs: list[dict], batons: list[dict]) -> dict:
-    """{stations: {id: {progress, done, of}}, baton: station or None}. `jobs` have id, kind, status, created_at and
-    updated_at (when it last changed: for a finished job, when it finished); `batons` have holder_job. A station with
-    nothing unfinished is left out of `stations`. PURE."""
+def office_view(jobs: list[dict], batons: list[dict], in_line=()) -> dict:
+    """{stations: {id: {progress, done, of}}, baton: station or None, waiting: [station]}. `jobs` have id, kind, status,
+    created_at and updated_at (when it last changed: for a finished job, when it finished); `batons` have holder_job;
+    `in_line` is the ids of the jobs in line for a baton. A station with nothing unfinished is left out of `stations`.
+    PURE."""
     by = {s: [] for s in STATIONS}
     for j in jobs:
         by[station_of(j.get('kind'))].append(j)
@@ -64,4 +72,10 @@ def office_view(jobs: list[dict], batons: list[dict]) -> dict:
         if k is not None:
             baton = station_of(k)
             break
-    return {'stations': stations, 'baton': baton}
+    line = set(in_line or ())
+    waiting = []
+    for s, js in by.items():
+        running = [j for j in js if j.get('status') == 'leased']
+        if running and all(j.get('id') in line for j in running):
+            waiting.append(s)
+    return {'stations': stations, 'baton': baton, 'waiting': waiting}
