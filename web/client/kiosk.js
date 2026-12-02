@@ -183,8 +183,9 @@ import {
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
-import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, ASK_EVERYBODY } from './dnd.js';
+import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, ASK_EVERYBODY } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
+import { dndPicture } from './dnd_art.js';
 import { createNotifyHost } from './notify_host.js';
 import { createNotifyStop, NOTIFY_STOP_ID } from './notify_stop.js';
 import { reachable } from './notify.js';
@@ -832,6 +833,7 @@ export async function mountKiosk(root, {
   //   date changing the look, and it is a fade, not a flash.
   let themeGate = null;          // { waits: Set, free, timer } while the deciding rows are still arriving
   let paintedThemeId;            // the choice painted last (undefined: only theme_boot.js's saved look, or nothing)
+  let artThemeId = null;         // the theme painted now (resolved), for the Do not disturb picture (dnd_art.js, 2026-12-02)
   let paintedThemeAt = 0;
   let paintedSceneSig = null;     // (2026-11-26) the scene's own settings as last painted (syncShownTheme compares)
   let spacedThemeT = null;       // a change waiting out the flash limit's gap
@@ -911,6 +913,9 @@ export async function mountKiosk(root, {
     try { sceneSettings = sceneSettingsFrom(sceneRow()); } catch { sceneSettings = sceneSettingsFrom({}); }
     try { paintedSceneSig = JSON.stringify([motion, sceneSettings]); } catch { /* before the levels exist */ }
     const resolved = applyTheme(document.documentElement, id, { flashLimit: flashLimitNow, motion, sceneSettings });
+    // (2026-12-02) The theme the Do not disturb picture is drawn for (dnd_art.js): what is painted, not the choice.
+    artThemeId = resolved;
+    try { dndHost?.paint(); } catch { /* declared later; not built yet */ }
     // Subtitles follow the theme's subtitle style (theme.js `--subtitles-style`). In a try: `subtitles`
     // is a later `let`, and the first theme is applied before it exists.
     try { subtitles?.restyle(); } catch (err) { console.error('kiosk: subtitles', err); }
@@ -8861,6 +8866,10 @@ export async function mountKiosk(root, {
                 cacheKey: `person:${user}:${pid}:${key}`, push }),
               say: (text) => output?.say?.(text, { source: 'dnd' }),
               frame: () => (settings.get() || {})[DND_FRAME_KEY] !== false,
+              // (2026-12-02, row 2.388) the theme's picture beside the words: the setting, the painted theme, and still when
+              // the screen's movement is turned right down (dnd_art.js argues the rest).
+              artKey: () => ((settings.get() || {})[DND_PICTURE_KEY] === false ? '' : `${artThemeId || 'default'}|${sceneMotion() === 'still' ? 'still' : 'moving'}`),
+              picture: (phase) => dndPicture({ theme: artThemeId || 'default', phase, still: sceneMotion() === 'still' }),
               label: () => { try { return screenNames.get(bootProfileId) || ''; } catch { return ''; } },
               // The Dial's Quiet entry reads "End do not disturb" while anybody's is on (Mike, 2026-11-30).
               // A notification held while this person's is on shows the moment it ends (notify_host.js).

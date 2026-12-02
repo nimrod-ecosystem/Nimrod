@@ -59,6 +59,12 @@
 .live-notices .dnd-live.dnd-big { padding: .2em .45em .2em .7em; border-radius: .5em; }
 .live-notices .dnd-live.dnd-big .ml-word { font-size: clamp(32px, 8vmin, 110px); font-weight: 800; line-height: 1.05; }
 .live-notices .dnd-live.dnd-big .ml-dot { display: none; }
+/* The theme's picture (dnd_art.js, row 2.388): beside the words, never behind them; its own tile carries its own colours.
+   Paused: two lines high in the pill. On: as tall as the large words and a little more. */
+.live-notices .dnd-live .dnd-art { flex: 0 0 auto; display: inline-flex; line-height: 0; }
+.live-notices .dnd-live .dnd-art[hidden] { display: none; }
+.live-notices .dnd-live .dnd-art svg { height: 2.6em; width: auto; }
+.live-notices .dnd-live.dnd-big .dnd-art svg { height: clamp(96px, 24vmin, 300px); }
 .live-notices .dnd-live .dnd-who { flex-basis: 100%; font-size: .9em; }
 .live-notices .dnd-live .dnd-who[hidden] { display: none; }
 /* The frame round the whole screen while it is on: the theme's caption pair, so it chooses no colour of its own, and

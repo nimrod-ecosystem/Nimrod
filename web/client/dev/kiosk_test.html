@@ -563,8 +563,11 @@ const toTab = (m, id) => {
       // stop; "Save these settings as a new setup" is at Everything, so the lap stays 16. Edit mode carries Save as.)
       // (row 2.361, 2026-11-28, Code's pick on Mike's list: "After dark, change the theme to" on the Theme tab, at "The usual",
       // off by default. One more of the old rows (73); the panel's lap is unchanged.)
-      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 16 stops (was every row: 73) ***',
-        lapStops.length === 16 && oldStops.length === 73 && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
+      // (row 2.388, 2026-12-02, DELIBERATELY: "Do not disturb: the theme's picture beside the words", at "The usual", on by
+      // default. One more of the old rows (74); the panel's lap is unchanged.)
+      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 16 stops (was every row: 74) ***',
+        lapStops.length === 16 && oldStops.length === 74 && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
+        && oldStops.some((i) => i.id === 'set:dndPicture') /* the Do not disturb picture */
         && oldStops.some((i) => i.id === 'set:nightTheme') /* after dark, another theme */
         && oldStops.some((i) => i.id === 'set:barPerson') /* the person button */
         && oldStops.some((i) => i.id === 'set:wordLevel') /* words the games may use */

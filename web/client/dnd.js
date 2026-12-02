@@ -54,7 +54,14 @@ export const DND_FIELDS = Object.freeze([
   { key: DND_FRAME_KEY, label: 'Do not disturb: a frame round the screen while it is on', kind: 'toggle', default: true,
     level: 'advanced', onLabel: 'Shown', offLabel: 'Not shown',
     note: 'The notice in the corner always shows, with the person’s name and End.' },
+  // (2026-12-02, Mike row 2.388: "cool DND ... artwork for different themes"; Design note 89) the theme's picture beside
+  // the words (dnd_art.js). ON by default: it is what Mike asked for. `standard`, not advanced: a look somebody may simply
+  // not want. It moves only where the device and the screen's own movement setting allow.
+  { key: 'dndPicture', label: 'Do not disturb: the theme’s picture beside the words', kind: 'toggle', default: true,
+    level: 'standard', onLabel: 'Shown', offLabel: 'Not shown',
+    note: 'A picture for each theme: a door with a sign on it, a cat asleep, a castle gate. It moves slowly, or not at all when movement is turned down.' },
 ]);
+export const DND_PICTURE_KEY = 'dndPicture';
 
 // The phases. `off` is also what a missing or unreadable row is.
 export const PHASES = Object.freeze(['off', 'warning', 'paused', 'on']);

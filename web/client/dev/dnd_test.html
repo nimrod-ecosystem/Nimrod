@@ -208,6 +208,55 @@ function fakeStore() {
     H2.destroy();
     check('destroyed: nothing left on the screen', !host.querySelector('.dnd-live, .dnd-frame'));
 
+    // ---- 2026-12-02 (row 2.388, Design note 89): the theme's picture beside the words ---------------------------------
+    {
+      const { dndPicture, dndArtTheme, DND_THEMES, HOLIDAY_SEASON } = await import('../dnd_art.js');
+      const { DND_PICTURE_KEY } = await import('../dnd.js');
+      check('*** a picture for each of Design\'s eleven themes ***', Object.keys(DND_THEMES).length === 11, Object.keys(DND_THEMES).join());
+      check('the site\'s theme ids: default is Design\'s door, a holiday its season, a theme with none the door',
+        dndArtTheme('default') === 'nimrod' && dndArtTheme('cozy') === 'cozy' && dndArtTheme('halloween') === 'fall'
+        && dndArtTheme('christmas') === 'winter' && dndArtTheme('dusk') === 'nimrod' && dndArtTheme('contrast') === 'nimrod'
+        && dndArtTheme(undefined) === 'nimrod' && HOLIDAY_SEASON.july4 === 'summer');
+      const svgOn = dndPicture({ theme: 'medieval', phase: 'on' });
+      const svgStill = dndPicture({ theme: 'medieval', phase: 'on', still: true });
+      check('*** every movement is inside the device\'s no-preference, and "still" has none at all ***',
+        /@media \(prefers-reduced-motion: no-preference\)\{/.test(svgOn) && !/@keyframes/.test(svgOn.replace(/@media \(prefers-reduced-motion: no-preference\)\{[\s\S]*\}<\/style>/, ''))
+        && !/<style/.test(svgStill) && !/animation/.test(svgStill));
+      check('*** decorative and wordless: hidden from a screen reader, and no text in the drawing (Design rule 1) ***',
+        Object.keys(DND_THEMES).every((t) => ['on', 'paused', 'ending'].every((p) => {
+          const s = dndPicture({ theme: t, phase: p });
+          return /aria-hidden="true"/.test(s) && !/<text/.test(s);
+        })));
+      check('the setting: on by default, standard level', DND_FIELDS.find((f) => f.key === DND_PICTURE_KEY)?.default === true
+        && DND_FIELDS.find((f) => f.key === DND_PICTURE_KEY)?.level === 'standard');
+      let theme = 'cozy'; let show = true; let drawn = 0;
+      const H3 = createDndHost({ host, people: async () => people, selfId: () => 'me', makePersonState: store.make,
+        now: () => now, setInterval: (f) => { tick = f; return 1; }, clearInterval: () => { tick = null; },
+        artKey: () => (show ? theme : ''), picture: (phase) => { drawn += 1; return dndPicture({ theme, phase }); } });
+      await H3.ready;
+      await H3.command('warn', { minutes: 2 });
+      const art = () => note('me')?.querySelector('.dnd-art');
+      check('a countdown shows no picture (it is a question, not a state to look at)', art() && art().hidden === true && drawn === 0);
+      await H3.command('yes');
+      check('*** paused: the theme\'s picture, half open, beside the words ***', art().hidden === false
+        && art().querySelector('svg')?.dataset.art === 'cozy' && art().querySelector('svg')?.dataset.phase === 'paused'
+        && art().nextElementSibling?.classList.contains('ml-dot'));
+      await H3.command('done');
+      const svg1 = art().querySelector('svg');
+      check('*** on: the picture asleep, BESIDE the large words, never behind them ***', note('me').classList.contains('dnd-big')
+        && svg1?.dataset.phase === 'on' && art().getBoundingClientRect().right <= note('me').querySelector('.ml-word').getBoundingClientRect().left + 1,
+        `${art().getBoundingClientRect().right} ${note('me').querySelector('.ml-word').getBoundingClientRect().left}`);
+      const n0 = drawn; H3.paint(); H3.paint();
+      check('...drawn once, not again on every paint (its slow loops are not restarted)', drawn === n0 && art().querySelector('svg') === svg1);
+      theme = 'winter'; H3.paint();
+      check('*** the theme changes: the new theme\'s picture ***', art().querySelector('svg')?.dataset.art === 'winter');
+      show = false; H3.paint();
+      check('*** the setting off: no picture, the words as before ***', art().hidden === true && !art().querySelector('svg')
+        && note('me').querySelector('.ml-word').textContent === 'Do not disturb');
+      await H3.command('off');
+      H3.destroy();
+    }
+
     // ---- whose, and who is asked (Mike, 2026-12-01, row 2.386) --------------------------------------------------------
     {
       const folk = [{ id: 'sam' }, { id: 'robin' }, { id: 'lee' }];

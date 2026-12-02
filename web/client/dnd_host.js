@@ -43,7 +43,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  */
 export function createDndHost({ host, people, selfId = () => '', makePersonState, say = null, frame = () => true,
   now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t),
-  label = () => '', onChange = null, askFor = null } = {}) {
+  label = () => '', onChange = null, askFor = null,
+  // (2026-12-02, row 2.388) the theme's picture beside the words while it is on or paused (dnd_art.js): `artKey()` says
+  // which ('' = none: the setting off, or no screen to draw for), `picture(phase)` draws it. Drawn again only when the
+  // key or the phase changes, never on the second's tick, so its slow loops are not restarted.
+  artKey = () => '', picture = null } = {}) {
   if (!host) throw new Error('createDndHost: a host element is required');
   const doc = host.ownerDocument;
   const rows = new Map();          // pid -> { name, st, off, el }
@@ -113,8 +117,24 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     const sig = btns.map((b) => b[0]).join();
     if (r.el.dataset.sig !== sig) {
       r.el.dataset.sig = sig;
-      r.el.innerHTML = '<span class="ml-dot" aria-hidden="true"></span><span class="ml-word"></span><span class="dnd-who" hidden></span>'
+      r.el.innerHTML = '<span class="dnd-art" aria-hidden="true" hidden></span>'
+        + '<span class="ml-dot" aria-hidden="true"></span><span class="ml-word"></span><span class="dnd-who" hidden></span>'
         + btns.map(([act, text]) => `<button type="button" class="dnd-btn" data-dnd-act="${act}">${esc(text)}</button>`).join('');
+      delete r.el.dataset.art;
+    }
+    // The picture: on or paused only (a countdown is a question, not a state to look at).
+    const artEl = r.el.querySelector('.dnd-art');
+    if (artEl) {
+      let key = '';
+      if ((ph.phase === 'on' || ph.phase === 'paused') && typeof picture === 'function') { try { key = artKey() || ''; } catch { key = ''; } }
+      const sigArt = key ? `${ph.phase}|${key}` : '';
+      if ((r.el.dataset.art || '') !== sigArt) {
+        let svg = '';
+        if (sigArt) { try { svg = picture(ph.phase) || ''; } catch (err) { console.error('dnd: the picture', err); svg = ''; } }
+        artEl.innerHTML = svg;
+        artEl.hidden = !svg;
+        if (sigArt && svg) r.el.dataset.art = sigArt; else delete r.el.dataset.art;
+      }
     }
     const w = r.el.querySelector('.ml-word');
     if (w && w.textContent !== words) w.textContent = words;
