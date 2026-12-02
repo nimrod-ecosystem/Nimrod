@@ -112,3 +112,12 @@
 .notify-pop .notify-err { flex-basis: 100%; font-size: .85em; }
 .notify-pop .notify-err[hidden] { display: none; }
 .notify-pop .notify-missed-list { flex-basis: 100%; margin: 0; padding-left: 1.2em; font-size: .9em; }
+
+/* THE SWITCH LAP (notify_stop.js, 2026-12-02): while the notices are the stop a press goes to, the pop-up's box and each
+   notification in the column wear the lap's ring (the theme's --scan-ring, as every panel's), with a band of the box's own
+   colour between, so it reads over a photo; the lit button inside wears the same ring. Box shadows, not outlines: an
+   urgent notice already has an outline of its own. */
+.notify-pop[data-scan-stop] { box-shadow: 0 0 0 3px var(--surface), 0 0 0 8px var(--scan-ring, var(--focus)); }
+.live-notices .notify-live[data-scan-stop] { box-shadow: 0 0 0 3px var(--letterbox), 0 0 0 7px var(--scan-ring, var(--focus)); }
+.notify-pop .notify-btn.is-scan { outline: 4px solid var(--scan-ring, var(--focus)); outline-offset: 2px; }
+.live-notices .notify-btn.is-scan { outline: 4px solid var(--scan-ring, var(--focus)); outline-offset: 2px; box-shadow: 0 0 0 2px var(--letterbox); }

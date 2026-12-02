@@ -186,6 +186,7 @@ import { createCheckAnswerer } from './call_check.js';
 import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, ASK_EVERYBODY } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createNotifyHost } from './notify_host.js';
+import { createNotifyStop, NOTIFY_STOP_ID } from './notify_stop.js';
 import { reachable } from './notify.js';
 // Status icons (2026-10-14): one small strip saying what sees, hears, sends or controls, the whole time it does.
 import { createStatusIcons, mountStatusStrip, STATUS_ICON_FIELDS, STATUS_ICONS_NOTE, MUSIC_NOW_TOPIC } from './status_icons.js';
@@ -1185,6 +1186,8 @@ export async function mountKiosk(root, {
   let connCheck = null;          // the screen's half of "Check it works" (call_check.js, row 2.167), the same way
   let dndHost = null;            // Do not disturb on this screen (dnd_host.js, note HI 2), once the screen's person is known
   let notifyHost = null;         // what waits in this screen's person's mailbox (notify_host.js, notifications step 1)
+  let notifyStop = null;         // ...its pop-up and corner notices as a stop in the switch lap (notify_stop.js, 2026-12-02)
+  let notifyCameFrom = null;     // the stop before the notices, where focus goes back to when they go
   let checkInNote = null;        // "<name> is checking in (sound and picture)", with End - NO SETTING HIDES IT
   let seeAskNote = null;         // "<name> would like to see this screen" - Allow / Not now, gone by itself (see_ask.js)
   let statusIcons = null;        // status icons (2026-10-14, status_icons.js): what sees, hears, sends or controls
@@ -3313,6 +3316,8 @@ export async function mountKiosk(root, {
     // the switch lap - so the bar's Pause, Next and Back and the menu's panel tab are about it, not a panel under it.
     const v = voiceOpen.rec();
     if (v) return v;
+    // (2026-12-02) The notices are selected (notify_stop.js): no panel is, as with a piece of the room.
+    if (notifyStop?.focused?.()) return null;
     return focusedPiece() ? null : focusedRec();
   }
 
@@ -3667,6 +3672,8 @@ export async function mountKiosk(root, {
   function panelNext() {
     if (!arr.layout()) return;
     try { runtime?.router?.focusNext?.(); } catch { /* focus is not load-bearing */ }
+    // (2026-12-02: landed on the notices: their own ring is up, and no panel's.)
+    if (notifyStop?.focused?.()) { renderMods(); return; }
     // (2026-10-02: the stop focus landed on, a piece of the room included -- painting the first PANEL here
     // took the ring off a piece the moment the button reached one.)
     const id = focusedTargetNow()?.id;
@@ -8899,6 +8906,8 @@ export async function mountKiosk(root, {
                 // (HK 2 c) "in a space": the dashboard's picked panel, swapped in while something waits.
                 space: () => !!notifySpaceId(),
                 onSpace: (n) => { notifySpaceShow(n).catch?.((err) => console.error('kiosk: notifications space', err)); },
+                // (2026-12-02) the switch lap's notices stop follows what is up (notify_stop.js).
+                onPainted: () => { try { notifyStop?.sync(); } catch (err) { console.error('kiosk: notices stop', err); } },
               });
             }
           } catch (err) { console.error('kiosk: notifications', err); }
@@ -9001,13 +9010,27 @@ export async function mountKiosk(root, {
   // today or gets added later.
   const isKioskChrome = (e) => !e.target.closest?.('.mod-host');
 
+  // (2026-12-02) The pop-up and corner notices as the lap's last stop while one is up (notify_stop.js argues it). When
+  // the last goes while the switch is on it, the focus goes back to where it was before.
+  try {
+    notifyStop = createNotifyStop({
+      bus, host: kioskEl,
+      onGone: () => {
+        try {
+          const back = notifyCameFrom && runtime?.router?.setFocus?.(notifyCameFrom);
+          if (!back) runtime?.router?.focusNext?.();
+        } catch (err) { console.error('kiosk: notices stop, focus back', err); }
+      },
+    });
+  } catch (err) { console.error('kiosk: notices stop', err); notifyStop = null; }
   runtime = mountInputRuntime({
     bus,
     // quiet hours: a switch (or any device the input bus hears) is a press too, and lifts the night for a while.
     onActivation: () => pokeQuiet(),
     // (voice open, 2026-10-12: while a module opened by voice shows, it is the switch lap's only stop -- voice_open.js
     // `ring` argues it. A panel beside it is still a pointer's; the lap comes back with the dashboard.)
-    modules: () => voiceOpen.ring(focusRing()),
+    // (2026-12-02: and the notices, last, while one is up -- notify_stop.js.)
+    modules: () => { const lap = voiceOpen.ring(focusRing()); return notifyStop ? notifyStop.ring(lap) : lap; },
     // On the dashboard path (Stage 3b) ESCAPE IS THE PLAIN BAR (Design: "Escape, from anywhere"), so
     // its menu binding is left out there; M still opens the menu, and the menu's own panel still closes
     // on Escape. Every other screen keeps Escape as the menu, exactly as it was.
@@ -9028,6 +9051,9 @@ export async function mountKiosk(root, {
     // Row 2.38: an unanswered `back` goes back a dashboard when there is one to go back to (`backUnhandled`).
     onUnhandled: (info) => backUnhandled(info),
     onFocus: (m) => {
+      // (2026-12-02) The notices stop wears its own ring; any other stop takes it off, and is where focus goes back to.
+      try { notifyStop?.focus(m?.id); } catch (err) { console.error('kiosk: notices stop', err); }
+      if (m?.id && m.id !== NOTIFY_STOP_ID) notifyCameFrom = m.id;
       // *** ON A GRID, SHOW WHICH PANEL THE NEXT PRESS WILL ACT ON. ***
       //
       // This used to `return` here, on the reasoning that every panel is already on screen so
@@ -11047,6 +11073,7 @@ export async function mountKiosk(root, {
     try { connCheck?.destroy(); } catch { /* already gone */ } connCheck = null;
       try { dndHost?.destroy(); } catch { /* already gone */ } dndHost = null;
       try { notifyHost?.destroy(); } catch { /* already gone */ } notifyHost = null;
+      try { notifyStop?.destroy(); } catch { /* already gone */ } notifyStop = null;
       try { checkInNote?.destroy(); } catch { /* already gone */ } checkInNote = null;
       try { statusStrip?.destroy(); } catch { /* already gone */ } statusStrip = null;
       try { statusIcons?.destroy(); } catch { /* already gone */ } statusIcons = null;

@@ -642,6 +642,66 @@ function fakeState() {
         HS.popup()?.shown === true && hostP.querySelector('.notify-pop .notify-live'), hostP.innerHTML.slice(0, 200));
       HS.destroy(); hostP.remove();
     }
+    // ---- 2026-12-02: the pop-up and the corner notices in the switch lap (notify_stop.js) ----------------------------------
+    {
+      const { createNotifyStop, NOTIFY_STOP_ID } = await import('../notify_stop.js');
+      const { createVerbRouter } = await import('../input_router.js');
+      const { verbTopic } = await import('../actions.js');
+      const hostW = document.createElement('div'); document.body.append(hostW);
+      const busW = createBus();
+      const boxW = fakeEvents(); const seenW = fakeState();
+      let gone = 0; let router = null;
+      const stop = createNotifyStop({ bus: busW, host: hostW, onGone: () => { gone += 1; router.setFocus('p1'); } });
+      const HW = createNotifyHost({ host: hostW, selfId: () => 'b', makePersonEvents: () => boxW, makePersonState: () => seenW,
+        popup: true, onPainted: () => stop.sync(), now: () => T, setInterval: () => 1, clearInterval: () => {} });
+      await HW.ready;
+      router = createVerbRouter({ bus: busW, modules: () => stop.ring([{ id: 'p1', type: 'photos' }, { id: 'p2', type: 'photos' }]),
+        onChange: (m) => stop.focus(m.id) });
+      const lap = () => J(router.reachable().map((m) => m.id));
+      const press = (v) => busW.publish(verbTopic(v));
+      check('nothing up: the lap is the panels only', lap() === J(['p1', 'p2']) && !stop.live(), lap());
+      boxW.push(ev(80, 0, 'come-here', 'Sam'));
+      check('*** a pop-up up: the notices are one more stop, LAST in the lap ***', lap() === J(['p1', 'p2', NOTIFY_STOP_ID]), lap());
+      check('*** ...and an untouched screen’s focus is still the first panel, not the notices ***', router.focused()?.id === 'p1');
+      check('...nothing ringed or lit yet', !hostW.querySelector('[data-scan-stop], .is-scan'));
+      press('focus-prev');
+      check('*** a step back from the first panel: the notices, ringed ***', router.focused()?.id === NOTIFY_STOP_ID && stop.focused()
+        && hostW.querySelector('.notify-pop[data-scan-stop]'), hostW.innerHTML.slice(0, 200));
+      const btns = () => [...hostW.querySelectorAll('.notify-pop .notify-btn')];
+      check('PRECONDITION: the notice has buttons (answers and OK)', btns().length >= 1, btns().map((b) => b.textContent).join('|'));
+      press('select');
+      check('*** the first press only lights (never presses blind) ***', btns()[0].classList.contains('is-scan')
+        && HW.status().length === 1);
+      press('next');
+      const n = btns().length;
+      check('a turn lights the next one (or wraps)', btns()[n > 1 ? 1 : 0].classList.contains('is-scan'));
+      while (!hostW.querySelector('.notify-pop [data-notify-ok].is-scan')) press('next');
+      boxW.push(ev(81, 0, 'emergency', 'Lee'));
+      check('*** an emergency in the corner meanwhile: in the same walk, and ringed too ***',
+        hostW.querySelector('.live-notices > .notify-live[data-urgent][data-scan-stop]')
+        && stop.walk.stops().length === n + hostW.querySelectorAll('.live-notices .notify-btn').length
+        && hostW.querySelectorAll('.live-notices .notify-btn').length >= 1,
+        String(stop.walk.stops().length));
+      check('...the lit one is still OK on the first', !!hostW.querySelector('.notify-pop [data-notify-ok].is-scan'));
+      press('select');
+      await sleep(0);
+      check('*** a press on the lit OK: that one is answered ***', !HW.status().some((x) => x.id === 80), J(HW.status().map((x) => x.id)));
+      check('...the stop stays while the emergency is up', stop.live() && router.focused()?.id === NOTIFY_STOP_ID);
+      seenW.set({ upTo: 81 });
+      await sleep(0);
+      check('*** the last one goes (seen on another screen): the stop goes and focus goes BACK to the panel ***',
+        !stop.live() && gone === 1 && router.focused()?.id === 'p1' && lap() === J(['p1', 'p2']), `${gone} ${router.focused()?.id} ${lap()}`);
+      check('...no ring and nothing lit left behind', !hostW.querySelector('[data-scan-stop], .is-scan'));
+      boxW.push(ev(82, 0, 'hungry', 'Sam'));
+      press('next');
+      check('*** a turn on a PANEL while a notice is up goes to the panel, not the notices (nothing taken) ***',
+        !hostW.querySelector('.is-scan') && router.focused()?.id === 'p1');
+      press('focus-next'); press('focus-next');
+      check('the notices again, two steps on', router.focused()?.id === NOTIFY_STOP_ID);
+      press('focus-next');
+      check('*** and off them: the ring goes ***', router.focused()?.id === 'p1' && !hostW.querySelector('[data-scan-stop]'));
+      HW.destroy(); stop.destroy(); router.destroy(); hostW.remove();
+    }
     {
       // The choice, on the person's notifications card.
       const hostT = document.createElement('div'); document.body.append(hostT);

@@ -60,6 +60,8 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   // is told how many wait for it after every paint, so the screen swaps the space in and out. Still SAID here, once.
   // No space picked: the pop-up.
   space = () => false, onSpace = null,
+  // (2026-12-02) told after every paint, so the switch lap's notices stop (notify_stop.js) follows what is up.
+  onPainted = null,
   now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t) } = {}) {
   if (!host) throw new Error('createNotifyHost: a host element is required');
   const doc = host.ownerDocument;
@@ -242,6 +244,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       spaceTold = forSpace > 0;
       try { onSpace(forSpace); } catch (err) { console.error('notify: the space', err); }
     }
+    if (typeof onPainted === 'function') { try { onPainted(); } catch (err) { console.error('notify: after drawing', err); } }
   }
   let spaceTold = false;           // the space was last told something waits (so "none now" is told once)
   // Said once: an urgent kind through the screen's urgent route (`alert`: the person's own "Urgent" row), else `say`.
