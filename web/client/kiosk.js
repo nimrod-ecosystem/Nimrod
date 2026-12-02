@@ -8837,6 +8837,8 @@ export async function mountKiosk(root, {
                 dndPhase: () => { try { return (dndHost?.status() || []).find((s) => s.id === viewer)?.phase || 'off'; } catch { return 'off'; } },
                 // (step 4) when it began, from the row, so a summary covers the whole time even on a screen opened during it
                 dndSince: () => { try { return Number((dndHost?.status() || []).find((s) => s.id === viewer)?.since); } catch { return NaN; } },
+                // (HK 2 b) the person's "how it shows": a pop-up over the dashboard (the default) or the corner.
+                popup: true,
               });
             }
           } catch (err) { console.error('kiosk: notifications', err); }

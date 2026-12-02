@@ -572,6 +572,69 @@ function fakeState() {
       again.destroy();
       inst.destroy();
     } else check('(the local backend has one person only: end to end skipped)', true);
+
+    // ---- HK 2 b: how it shows - a pop-up over the dashboard (the default) or the corner ------------------------------------
+    {
+      const { NOTIFY_SHOW, showOf } = await import('../notify.js');
+      check('*** the person’s choice: a pop-up over the dashboard by default, or the corner ***',
+        showOf({}) === 'popup' && showOf({ show: 'corner' }) === 'corner' && showOf({ show: 'teapot' }) === 'popup'
+        && J(NOTIFY_SHOW.map((o) => o.value)) === J(['popup', 'corner']));
+      const hostP = document.createElement('div'); document.body.append(hostP);
+      const boxP = fakeEvents(); const seenP = fakeState(); let tickP = null; let nowP = T;
+      const HP = createNotifyHost({ host: hostP, selfId: () => 'b', makePersonEvents: () => boxP, makePersonState: () => seenP,
+        popup: true, now: () => nowP, setInterval: (f) => { tickP = f; return 1; }, clearInterval: () => { tickP = null; } });
+      await HP.ready;
+      check('nothing waiting: no pop-up', HP.popup() === null || HP.popup().shown === false);
+      boxP.push(ev(60, 0, 'come-here', 'Sam'));
+      const popEl = () => hostP.querySelector('.notify-pop');
+      check('*** a letter arrives: it shows in the pop-up over the dashboard, not the corner ***',
+        HP.popup()?.shown === true && popEl()?.querySelector('.notify-live [data-notify-ok]') && !hostP.querySelector('.live-notices .notify-live'),
+        hostP.innerHTML.slice(0, 300));
+      check('*** not a modal: a named region, no dialog, no backdrop, and it took no focus ***',
+        popEl().getAttribute('role') === 'region' && !hostP.querySelector('dialog, [aria-modal="true"]') && !popEl().contains(document.activeElement));
+      boxP.push(ev(61, 0, 'emergency', 'Lee'));
+      check('*** an emergency goes to the corner whatever the choice, ahead of everything there ***',
+        hostP.querySelector('.live-notices > .notify-live[data-urgent]') && !popEl().querySelector('[data-urgent]'));
+      seenP.set({ show: 'corner' });
+      check('*** the choice changed (on another screen): what is up moves to the corner, and the pop-up goes ***',
+        hostP.querySelectorAll('.live-notices > .notify-live').length === 2 && HP.popup().shown === false);
+      seenP.set({ show: 'popup' });
+      check('...and back', HP.popup().shown === true && popEl().querySelectorAll('.notify-live').length === 1);
+      popEl().querySelector('[data-notify-ok]').click();
+      await sleep(0);
+      check('*** OK on the last one in it: the pop-up is gone ***', HP.popup().shown === false
+        && (seenP.get().upTo >= 60 || seenP.get().ids?.includes(60)), J(seenP.get()));
+      boxP.push(ev(62, 0, 'hungry', 'Sam'));
+      check('PRECONDITION: up again', HP.popup().shown === true);
+      nowP = T + 31 * MIN; tickP?.();
+      check('*** nobody pressing OK: it goes by itself when too old (never a gate) ***', HP.popup().shown === false);
+      HP.destroy();
+      check('destroyed: the pop-up is gone', !hostP.querySelector('.notify-pop'));
+      const HC = createNotifyHost({ host: hostP, selfId: () => 'b', makePersonEvents: () => boxP, makePersonState: () => fakeState(),
+        now: () => T, setInterval: () => 1, clearInterval: () => {} });
+      await HC.ready;
+      boxP.push(ev(63, 0, 'come-here', 'Sam'));
+      check('a host not following the choice (no `popup`): the corner, as before', !hostP.querySelector('.notify-pop')
+        && hostP.querySelector('.live-notices .notify-live'));
+      HC.destroy(); hostP.remove();
+    }
+    {
+      // The choice, on the person's notifications card.
+      const hostT = document.createElement('div'); document.body.append(hostT);
+      const st = fakeState();
+      const T2 = mountNotifyThrough(hostT, { state: st });
+      await T2.ready;
+      const sel = hostT.querySelector('[data-nt-show]');
+      check('the card offers how it shows, the pop-up chosen by default', sel && !hostT.querySelector('[data-nt-show-row]').hidden && sel.value === 'popup');
+      sel.value = 'corner'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+      await sleep(0);
+      check('*** chosen: saved on the person’s own notifications row ***', st.get().show === 'corner', J(st.get()));
+      T2.destroy();
+      const T3 = mountNotifyThrough(hostT, { state: null });
+      await T3.ready;
+      check('no person chosen: the choice is not offered', hostT.querySelector('[data-nt-show-row]').hidden === true);
+      T3.destroy(); hostT.remove();
+    }
   } catch (err) {
     check('the suite ran to the end', false, String(err && err.stack || err));
   }

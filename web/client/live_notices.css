@@ -77,3 +77,38 @@
 .live-notices .notify-missed .notify-missed-list { flex-basis: 100%; margin: 0; padding-left: 1.2em; font-size: .9em; }
 /* An urgent kind (step 5, emergency): heavier, ringed in the theme's own text colour (no colour of its own), first in the column. */
 .live-notices .notify-live[data-urgent] { outline: 4px solid currentColor; outline-offset: 2px; font-weight: 800; }
+
+/* THE POP-UP (notify_host.js, HK 2 b): the same notices in a box floating over the dashboard, top middle, while one waits.
+   NOT A MODAL: no backdrop, nothing behind it dimmed or made inert; only its own box takes presses. The theme's own
+   surface and text, as the Notifications panel uses, so it reads on every theme and chooses no colour of its own. */
+.notify-pop {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 10vh);
+  left: 50%; transform: translateX(-50%);
+  z-index: var(--z-floating, 900);
+  box-sizing: border-box;
+  width: min(36em, calc(100% - 32px));
+  max-height: 70vh; overflow: auto;
+  padding: 12px 16px 14px;
+  background: var(--surface); color: var(--text);
+  border: 3px solid var(--text); border-radius: 18px;
+  font: 600 clamp(16px, 2.4vmin, 28px)/1.25 var(--font, system-ui, sans-serif);
+}
+.notify-pop[hidden] { display: none; }
+.notify-pop-head { font-size: .8em; font-weight: 700; margin: 0 0 8px; }
+.notify-pop-list { display: flex; flex-direction: column; gap: 10px; }
+.notify-pop .notify-live {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .6em;
+  padding: 10px 12px; border: 2px solid var(--border, currentColor); border-radius: 14px;
+}
+.notify-pop .notify-live .ml-word { flex: 1 1 12em; }
+.notify-pop .ml-dot { flex: 0 0 auto; width: .7em; height: .7em; border-radius: 50%; border: .14em solid currentColor; box-sizing: border-box; background: currentColor; }
+.notify-pop .notify-live[data-kind="reply"] .ml-dot { background: transparent; }
+.notify-pop .notify-btn {
+  cursor: pointer; min-height: 48px; min-width: 48px; padding: 0 1em; border-radius: 999px;
+  border: 2px solid currentColor; background: transparent; color: inherit; font: inherit; font-size: .85em;
+}
+.notify-pop .notify-btn:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.notify-pop .notify-err { flex-basis: 100%; font-size: .85em; }
+.notify-pop .notify-err[hidden] { display: none; }
+.notify-pop .notify-missed-list { flex-basis: 100%; margin: 0; padding-left: 1.2em; font-size: .9em; }

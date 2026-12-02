@@ -13,7 +13,7 @@
 // under the person answering it): then once it is answered.
 
 import { reachable, groupsOf, addGroup, renameGroup, removeGroup, setMember, GROUPS_MAX, GROUP_NAME_MAX,
-  NOTIFY_KINDS, comesThrough, throughRow, EMERGENCY_BOUNDARY } from './notify.js';
+  NOTIFY_KINDS, comesThrough, throughRow, EMERGENCY_BOUNDARY, NOTIFY_SHOW, showOf } from './notify.js';
 import { ASK_EVERYBODY } from './dnd.js';
 import { confirmInPlace, promptInPlace } from './ask_in_place.js';
 
@@ -167,6 +167,9 @@ export function mountNotifyThrough(host, { state = null, dnd = null, people = as
   card.innerHTML = `<div class="h-card-head"><h2>While Do not disturb is on</h2><span class="h-hint">this person’s own</span></div>
     <p class="h-hint">Messages wait while Do not disturb is on, and show when it ends. A ticked kind comes through anyway.</p>
     <div data-nt-list></div>
+    <label class="ng-person" data-nt-show-row hidden>On their screens, a notification shows as
+      <select data-nt-show>${NOTIFY_SHOW.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select></label>
+    <p class="h-hint" data-nt-show-hint hidden>An emergency always shows in the corner, ahead of everything else. Nobody pressing OK, each goes by itself after a while.</p>
     <div data-nt-ask hidden><label class="ng-person">Their Do not disturb warning asks
       <select data-nt-ask-to></select></label>
       <p class="h-hint">The people it asks get “Do you need to step out first?” on their screens; a yes from anyone waits until Done.</p></div>
@@ -177,6 +180,9 @@ export function mountNotifyThrough(host, { state = null, dnd = null, people = as
   const said = card.querySelector('[data-nt-said]');
   const askBox = card.querySelector('[data-nt-ask]');
   const askSel = card.querySelector('[data-nt-ask-to]');
+  const showRow = card.querySelector('[data-nt-show-row]');
+  const showHint = card.querySelector('[data-nt-show-hint]');
+  const showSel = card.querySelector('[data-nt-show]');
   let torn = false, off = null, offDnd = null, offGroups = null, who = [];
   const row = () => { try { return state?.get?.() || {}; } catch { return {}; } };
   const dndRow = () => { try { return dnd?.get?.() || {}; } catch { return {}; } };
@@ -200,12 +206,25 @@ export function mountNotifyThrough(host, { state = null, dnd = null, people = as
   function draw() {
     if (torn) return;
     drawAsk();
+    showRow.hidden = showHint.hidden = !state;
     if (!state) { list.innerHTML = '<p class="h-hint">Choose who this is for, above, and their choices show here.</p>'; return; }
     const r = row();
+    if (doc.activeElement !== showSel) showSel.value = showOf(r);   // never changed under a hand that is choosing
     list.innerHTML = `<div class="ng-people">${NOTIFY_KINDS.map((k) => `<label class="ng-person"><input type="checkbox" data-nt-kind="${esc(k.id)}"${comesThrough(k.id, r) ? ' checked' : ''}>
       ${esc(k.label)}</label>`).join('')}</div>`;
   }
   async function onChange(e) {
+    if (e.target === showSel && state) {
+      try {
+        state.set({ show: showSel.value === 'corner' ? 'corner' : 'popup' });
+        await state.flush?.();
+        if (!torn) said.textContent = 'Saved.';
+      } catch (err) {
+        console.error('notify: how it shows', err);
+        if (!torn) said.textContent = 'That change did not save. Check the connection and try again.';
+      }
+      return;
+    }
     if (e.target === askSel && dnd) {
       try {
         dnd.set({ askTo: askSel.value });

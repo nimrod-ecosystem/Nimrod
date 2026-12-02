@@ -55,6 +55,22 @@ export const ANSWER_MAX = 80;
 const num = (v, lo, hi, d) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, Number(v))) : d);
 export const keepMinOf = (seen) => num(seen?.keepMin, 1, KEEP_MAX, NOTIFY_DEFAULTS.keepMin);
 
+// HOW IT SHOWS ON THE PERSON'S SCREENS (chat note HK 2 b, 2026-12-01; Mike, row 2.387: "pop up over the dashboard" by
+// default). A choice of the person's, on their notifications row (`show`), read by every screen of theirs:
+//   popup   a panel floating over the dashboard, outside the saved layout, while something waits, gone when nothing
+//           does (notify_host.js). It never takes focus and covers only its own box; nobody pressing OK, each goes when
+//           it is too old (keepMin), so it is never an undismissable gate.
+//   corner  the notice column in the corner, as before (live_notices.js).
+// AN URGENT KIND (emergency) GOES TO THE CORNER EITHER WAY, ahead of everything there - the column every other "this is
+// happening now" notice uses - so it is never inside a panel somebody has learned to glance past.
+// (A third choice, "in a space", swapping a panel on the dashboard for the Notifications module, is step c.)
+export const NOTIFY_SHOW = Object.freeze([
+  Object.freeze({ value: 'popup', label: 'A pop-up over the dashboard' }),
+  Object.freeze({ value: 'corner', label: 'A notice in the corner' }),
+]);
+/** How the person's notifications show: 'popup' (the default) unless their row says 'corner'. */
+export const showOf = (seen) => (seen?.show === 'corner' ? 'corner' : 'popup');
+
 /** The letter to append to the recipient's mailbox: `{ kind, data }`. Null for a kind that does not exist. PURE. */
 export function notifyLetter(kind, { fromId = '', fromName = '', toId = '', toName = '' } = {}) {
   const k = kindOf(kind);

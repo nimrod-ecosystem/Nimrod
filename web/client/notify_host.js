@@ -23,9 +23,15 @@
 // it, it stays until the next time Do not disturb ends or the screen is reloaded: there is nothing in it that goes stale
 // by waiting, and it covers nothing. Known limit: a screen opened after Do not disturb ended does not show it (when it
 // began is no longer on the row); the screens that saw it end do.
+//
+// HOW IT SHOWS (HK 2 b, 2026-12-01; notify.js `showOf`): with `popup` on (the screen's own host), the person's choice
+// decides - a pop-up over the dashboard (the default) or the corner. The pop-up is a floating box made here, outside the
+// saved layout, holding the same notices drawn the same way; it shows while one is in it and is gone when none is. It is
+// NOT A MODAL: no backdrop, no focus taken, only its own box covers the screen, and every notice in it goes by itself when
+// it is too old. An urgent kind goes to the corner whatever the choice. A choice changed elsewhere moves what is up.
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, waiting, seenRow, noticeWords, spokenWords, heldBy, replyLetter,
-  missedWhile, missedLines, missedSpoken, heldNow, isUrgent } from './notify.js';
-import { noticeStack } from './live_notices.js';
+  missedWhile, missedLines, missedSpoken, heldNow, isUrgent, showOf } from './notify.js';
+import { noticeStack, ensureNoticeStyles } from './live_notices.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -46,10 +52,37 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   // (2026-12-01) where the notices go: the screen's notice column by default; the Notifications MODULE (modules/notifications.js)
   // gives its own panel's list, so the same drawing and the same rules show in a panel.
   stack = null,
+  // (HK 2 b) true: follow the person's "how it shows" (notify.js `showOf`), the pop-up by default. The screen's own host
+  // passes it; a panel's (`stack`) never does.
+  popup = false,
   now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t) } = {}) {
   if (!host) throw new Error('createNotifyHost: a host element is required');
   const doc = host.ownerDocument;
-  const place = () => (typeof stack === 'function' ? stack() : noticeStack(host));
+  let pop = null;                  // { el, list } the pop-up, made on first use
+  function popList() {
+    if (!pop) {
+      ensureNoticeStyles(doc);
+      const el = doc.createElement('div');
+      el.className = 'notify-pop';
+      el.hidden = true;
+      // A region with a name, not a dialog: nothing behind it is made inert, and it takes no focus.
+      el.setAttribute('role', 'region');
+      el.setAttribute('aria-label', 'Notifications');
+      el.innerHTML = '<div class="notify-pop-head" aria-hidden="true">Notifications</div><div class="notify-pop-list" data-notify-pop-list></div>';
+      host.append(el);
+      pop = { el, list: el.querySelector('[data-notify-pop-list]') };
+    }
+    return pop.list;
+  }
+  const how = () => { try { return showOf(seen?.get?.() || {}); } catch { return 'popup'; } };
+  // Where a notice goes: the panel's own list; else the pop-up, unless the person chose the corner or it is urgent.
+  const place = (n = null) => {
+    if (typeof stack === 'function') return stack();
+    if (popup && how() === 'popup' && !(n && isUrgent(n.kind))) return popList();
+    return noticeStack(host);
+  };
+  // The pop-up shows exactly while something is in it.
+  const syncPop = () => { if (pop) pop.el.hidden = !pop.list.children.length; };
   const shown = new Map();         // id -> element
   const spoken = new Set();        // ids already said on this screen
   let box = null, seen = null, offBox = null, offSeen = null, ticker = null, torn = false, pid = '';
@@ -116,7 +149,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       missed.el?.remove(); missed = null;
       return;
     }
-    if (missed.el) return;
+    if (missed.el) { const want = place(); if (missed.el.parentNode !== want) want.append(missed.el); return; }
     const el = doc.createElement('div');
     el.className = 'live-note notify-live notify-missed';
     el.dataset.notifyMissed = String(missed.ids.length);
@@ -158,7 +191,13 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     const keep = new Set(list.map((n) => n.id));
     for (const [id, el] of shown) if (!keep.has(id)) { el.remove(); shown.delete(id); }
     for (const n of list) {
-      if (shown.has(n.id)) continue;
+      if (shown.has(n.id)) {
+        // The person's "how it shows" changed (on another screen, or the settings page): what is up moves with it.
+        const el0 = shown.get(n.id);
+        const want = place(n);
+        if (el0.parentNode !== want) { if (isUrgent(n.kind)) want.prepend(el0); else want.append(el0); }
+        continue;
+      }
       const el = doc.createElement('div');
       el.className = 'live-note notify-live';
       el.dataset.notifyId = String(n.id);
@@ -174,7 +213,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       el.querySelector('[data-notify-ok]').addEventListener('click', () => { ok(n.id); });
       for (const b of el.querySelectorAll('[data-notify-answer]')) b.addEventListener('click', () => { answer(n.id, b.dataset.notifyAnswer); });
       // An urgent one goes to the top of the column, ahead of everything else there.
-      if (urgent) place().prepend(el); else place().append(el);
+      if (urgent) place(n).prepend(el); else place(n).append(el);
       shown.set(n.id, el);
       // Said once: an urgent kind through the screen's urgent route (`alert`: the person's own "Urgent" row), else `say`.
       const speak = urgent && typeof alert === 'function' ? alert : say;
@@ -186,6 +225,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     // A slow tick only while something waits, so a notice nobody answered goes when it is too old.
     if (list.length && ticker == null) ticker = setI(() => paint(), 30 * 1000);
     else if (!list.length && ticker != null) { clearI(ticker); ticker = null; }
+    syncPop();
   }
 
   async function start() {
@@ -229,6 +269,9 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       for (const el of shown.values()) el.remove();
       shown.clear();
       missed?.el?.remove(); missed = null;
+      pop?.el.remove(); pop = null;
     },
+    /** (HK 2 b) The pop-up, for the suites: { shown, count } (null before anything went in it). */
+    popup: () => (pop ? { shown: !pop.el.hidden, count: pop.list.children.length } : null),
   };
 }
