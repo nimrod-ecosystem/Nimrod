@@ -14,7 +14,8 @@
 
 import { SECTIONS, parseBrief, serializeBrief, itemsOf, itemView, sortItems, shortView, setItem, addItem, goDocRows,
   otherSections, IMPORTANCE, STATUS, SHORT_DEFAULT, BRIEF_CREDIT } from './health_brief.js';
-import { readBriefFile, saveBriefFile, startBriefFile } from './health_brief_file.js';
+import { readBriefFile, saveBriefFile, startBriefFile, readResultsFile, startResultsFile } from './health_brief_file.js';
+import { parseResults, byTest, latestResults, rangeWord, resultSVG, RESULTS_HEADER } from './health_results.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SECTION_HINT = Object.freeze({
@@ -40,10 +41,41 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
   let line = '';           // the one line about the last save
   let torn = false;
 
+  let results = null;      // { found, parsed }
   async function load() {
     read = await readBriefFile(root);
     doc = read.found ? parseBrief(read.text) : null;
+    const rf = await readResultsFile(root);
+    results = { found: rf.found, parsed: parseResults(rf.text) };
     paint();
+  }
+
+  // (2026-12-02, GA 2) TEST RESULTS, from Data/Health/results.csv: the latest of each test in words (out of range first, said
+  // as "high" or "low", not by colour alone), and a chart per test with its values as a table. Read only here: the file is
+  // written by a person, a spreadsheet or a medical Claude. The brief's own "latest result" is this, computed, never typed.
+  function resultsHTML() {
+    const head = '<section class="bf-sec" data-sec="results"><h2>Test results</h2>';
+    if (!results.found) {
+      return `${head}<p class="bf-hint">From <code>Data/Health/results.csv</code> in your folder: one line per result, which a spreadsheet
+        opens. Its first line is <code>${esc(RESULTS_HEADER)}</code>.</p>
+        <button type="button" class="bf-btn" data-act="start-results">Start a results file</button></section>`;
+    }
+    const p = results.parsed;
+    if (p.missing.length) return `${head}<p class="bf-line bf-warn">results.csv has no ${p.missing.map(esc).join(', ')} column. Its first line should be <code>${esc(RESULTS_HEADER)}</code>.</p></section>`;
+    const latest = latestResults(p.rows);
+    const problems = p.problems.length ? `<p class="bf-line bf-warn">${p.problems.length} line${p.problems.length === 1 ? '' : 's'} of results.csv could not be read: ${p.problems.slice(0, 5).map((x) => `line ${x.line} (${esc(x.why)})`).join('; ')}${p.problems.length > 5 ? '; …' : ''}.</p>` : '';
+    if (!latest.length) return `${head}<p class="bf-hint">results.csv has no results yet. Add a line for each, under its first line.</p>${problems}</section>`;
+    const list = latest.map((r) => {
+      const w = rangeWord(r);
+      return `<li class="bf-item${w === 'high' || w === 'low' ? ' is-out' : ''}" data-result="${esc(r.test)}"><strong>${esc(r.test)}:</strong> ${esc(r.value)}${r.unit ? ` ${esc(r.unit)}` : ''}
+        <span class="bf-tag${w === 'high' || w === 'low' ? ' bf-high' : ''}">${esc(w)}</span> <span class="bf-hint">${esc(r.date)}</span></li>`;
+    }).join('');
+    const charts = byTest(p.rows).map((g) => `<details class="bf-result"><summary>${esc(g.test)}: ${g.rows.length} result${g.rows.length === 1 ? '' : 's'}</summary>
+      <div class="bf-chart">${resultSVG(g)}</div>
+      <table class="bf-table"><tr><th>Date</th><th>Value</th><th>Range</th><th>Note</th></tr>${[...g.rows].reverse().map((r) => `<tr><td>${esc(r.date)}</td>
+        <td>${esc(r.value)}${r.unit ? ` ${esc(r.unit)}` : ''}</td><td>${esc(rangeWord(r))}</td><td>${esc(r.note)}</td></tr>`).join('')}</table></details>`).join('');
+    return `${head}<p class="bf-hint">The newest of each, from <code>Data/Health/results.csv</code>. Out of range first.</p>
+      <ul class="bf-list">${list}</ul>${charts}${problems}</section>`;
   }
 
   async function save(how) {
@@ -137,7 +169,7 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
       ${line ? `<p class="bf-line" role="status">${esc(line)}</p>` : ''}
       <div class="bf-row bf-tools"><button type="button" class="bf-btn bf-primary" data-act="print">Print the Go doc</button>
         <label class="bf-check"><input type="checkbox" data-act="ids"${ids ? ' checked' : ''}> Include insurance and ID numbers</label></div>
-      ${SECTIONS.map(sectionHTML).join('')}
+      ${SECTIONS.map((s) => sectionHTML(s) + (s.key === 'know' ? resultsHTML() : '')).join('')}
       ${others.length ? `<p class="bf-hint">Also in the file, kept as written: ${others.map(esc).join(', ')}.</p>` : ''}
       <p class="bf-credit">${esc(BRIEF_CREDIT.text)}: <a href="${esc(BRIEF_CREDIT.href)}" target="_blank" rel="noopener">the skill</a>.</p>
       </div>${goDocHTML()}`;
@@ -159,6 +191,7 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
     if (!b || !el.contains(b)) return;
     const act = b.dataset.act;
     if (act === 'start') { const r = await startBriefFile(root); line = r.ok ? 'A blank brief is ready. Fill in what you know.' : r.reason; await load(); return; }
+    if (act === 'start-results') { const r = await startResultsFile(root); line = r.ok ? 'results.csv is ready, with its first line. Add a line for each result.' : r.reason; await load(); return; }
     if (act === 'print') { try { doc0.defaultView?.print?.(); } catch { /* no printer here */ } return; }
     if (act === 'ids') { ids = !!b.checked; paint(); return; }
     if (act === 'all') { showAll = !showAll; paint(); return; }
@@ -218,6 +251,12 @@ export const BRIEF_CSS = `
 .bf-field input,.bf-field select,.bf-field textarea{font:inherit;padding:8px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text)}
 .bf-line{padding:8px 12px;border-radius:10px;background:var(--surface);border:1px solid var(--border)}
 .bf-warn{border-color:var(--accent-warm-deep)}
+.bf-result{margin:8px 0}
+.bf-result summary{cursor:pointer;min-height:36px;padding:4px 0}
+.bf-chart{color:var(--link);max-width:30rem}
+.bf-table{border-collapse:collapse;font-size:.92rem;margin:6px 0}
+.bf-table th,.bf-table td{border-bottom:1px solid var(--border);padding:4px 10px 4px 0;text-align:left}
+.bf-item.is-out strong{text-decoration:underline}
 .bf-godoc{display:none}
 @media print{
   body{background:#fff;color:#000}

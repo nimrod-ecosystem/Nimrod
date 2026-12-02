@@ -184,7 +184,39 @@ const J = JSON.stringify;
     const fsrc = await (await fetch('../health_brief_file.js', { cache: 'no-store' })).text();
     check('*** health_brief_file.js reaches only the folder: no fetch, no storage, no socket ***',
       !/\bfetch\s*\(|localStorage|sessionStorage|indexedDB|WebSocket|XMLHttpRequest|sendBeacon/.test(fsrc)
-      && /^import \{[^}]*\} from '\.\/health_brief\.js';$/m.test(fsrc) && (fsrc.match(/^import /gm) || []).length === 1);
+      && (fsrc.match(/^import .*$/gm) || []).every((l) => /from '\.\/health_(brief|results)\.js';$/.test(l)));
+
+    // ---- TEST RESULTS (health_results.js, GA 2) ----
+    const R = await import('../health_results.js');
+    const CSV = [
+      'date,test,value,unit,low,high,note,source',
+      '2026-11-01,Sodium,131,mmol/L,135,145,"low, recheck",portal',
+      '2026-11-20,Sodium,138,mmol/L,135,145,,portal',
+      '2026-11-20,Potassium,5.6,mmol/L,3.5,5.0,,portal',
+      '20-11-2026,Sodium,140,mmol/L,135,145,,',
+      '2026-11-21,Weight,lots,kg,,,,',
+      '2026-11-22,Weight,61.5,kg,,,"the ""home"" scale",',
+    ].join('\r\n');
+    const pr0 = R.parseResults(CSV);
+    check('*** results.csv read: quoted fields and doubled quotes as a spreadsheet writes them ***', pr0.rows.length === 4
+      && pr0.rows[0].note === 'low, recheck' && pr0.rows[3].note === 'the "home" scale' && pr0.rows[2].high === 5);
+    check('...a line it cannot read is named, with its line number and why, never dropped silently',
+      JSON.stringify(pr0.problems) === JSON.stringify([{ line: 5, why: 'the date is not written as YYYY-MM-DD' }, { line: 6, why: 'the value is not a number' }]), JSON.stringify(pr0.problems));
+    check('...columns found by name, in any order; a file missing a needed one says which',
+      R.parseResults('test,value,date\nA,1,2026-01-01').rows[0].test === 'A' && JSON.stringify(R.parseResults('date,test\n').missing) === JSON.stringify(['value']));
+    check('*** out of range is a WORD: high, low, in range, no range ***', R.rangeWord(pr0.rows[0]) === 'low' && R.rangeWord(pr0.rows[1]) === 'in range'
+      && R.rangeWord(pr0.rows[2]) === 'high' && R.rangeWord(pr0.rows[3]) === 'no range');
+    const lat = R.latestResults(pr0.rows);
+    check('*** the latest of each test, out of range first ***', JSON.stringify(lat.map((r) => `${r.test} ${r.value}`)) === JSON.stringify(['Potassium 5.6', 'Sodium 138', 'Weight 61.5']));
+    check('...in words, for a list or for reading aloud', R.resultWords(lat[1]) === 'Sodium 138 mmol/L on 2026-11-20, in range (135 to 145)');
+    const svg = R.resultSVG(R.byTest(pr0.rows)[0]);
+    check('*** the chart: a line, the range band, a dot per result with its words, no script ***', /<polyline/.test(svg) && /Normal range from 135 to 145/.test(svg)
+      && (svg.match(/<circle/g) || []).length === 2 && /<title>Sodium 131 mmol\/L on 2026-11-01, low/.test(svg) && !/<script/i.test(svg) && /role="img"/.test(svg));
+    check('...the value labels are the range\'s own ends (135, 145), not the drawing\'s padded edges',
+      /text-anchor="end"[^>]*>135<\/text>/.test(svg) && /text-anchor="end"[^>]*>145<\/text>/.test(svg));
+    check('...one result is a dot, not a line', !/<polyline/.test(R.resultSVG(R.byTest(pr0.rows)[1])) && /<circle/.test(R.resultSVG(R.byTest(pr0.rows)[1])));
+    const rsrc = await (await fetch('../health_results.js', { cache: 'no-store' })).text();
+    check('health_results.js is pure: no fetch, no storage, no import', !/\bfetch\s*\(|localStorage|sessionStorage|indexedDB|WebSocket|^\s*import\b/m.test(rsrc));
 
     // ---- THE PAGE (brief_page.js), on a folder in memory ----
     const { mountBriefPage, BRIEF_CSS } = await import('../brief_page.js');
@@ -197,7 +229,8 @@ const J = JSON.stringify;
       && !!el.querySelector('[data-act="start"]'));
     el.querySelector('[data-act="start"]').click();
     check('*** started: the five sections, the Go doc\'s questions under Patient information ***',
-      await until(() => el.querySelectorAll('.bf-sec').length === 5) && el.querySelectorAll('[data-sec="info"] .bf-item').length === GO_DOC_STEMS.length);
+      await until(() => SECTIONS.every((s) => el.querySelector(`.bf-sec[data-sec="${s.key}"]`)))
+      && el.querySelectorAll('[data-sec="info"] .bf-item').length === GO_DOC_STEMS.length);
     // Edit the first item (Name).
     el.querySelector('[data-sec="info"] [data-act="edit"]').click();
     const form = el.querySelector('[data-edit-form="info"]');
@@ -240,6 +273,19 @@ const J = JSON.stringify;
     check('...on screen it is hidden; only the print shows it (and hides the rest)', getComputedStyle(gd).display === 'none'
       && /@media print\{[^]*\.bf-screen\{display:none\}[^]*\.bf-godoc\{display:block/.test(BRIEF_CSS));
     check('the credit is on the page', /Peter Yang \(MIT\)/.test(el.querySelector('.bf-credit')?.textContent || ''));
+    // Test results on the page.
+    check('*** no results.csv: the page says what it is and offers to start one ***', !!el.querySelector('[data-act="start-results"]'));
+    el.querySelector('[data-act="start-results"]').click();
+    check('...started with its header line only', await until(() => at(pr, 'Data', 'Health', 'results.csv')?.text === 'date,test,value,unit,low,high,note,source\n'));
+    at(pr, 'Data', 'Health', 'results.csv').text = CSV;
+    await pg.reload();
+    const res = el.querySelector('[data-sec="results"]');
+    check('*** results: right after What we know, the latest of each, out of range first and SAID as a word ***',
+      res && res.previousElementSibling?.dataset.sec === 'know'
+      && JSON.stringify([...res.querySelectorAll('[data-result]')].map((li) => li.dataset.result)) === JSON.stringify(['Potassium', 'Sodium', 'Weight'])
+      && /high/.test(res.querySelector('[data-result="Potassium"]').textContent));
+    check('...a chart and a table per test; the unreadable lines named', res.querySelectorAll('svg.hr-chart').length === 3
+      && res.querySelectorAll('.bf-table').length === 3 && /2 lines of results\.csv could not be read: line 5/.test(res.textContent));
     pg.destroy(); el.remove();
     const psrc = await (await fetch('../brief_page.js', { cache: 'no-store' })).text();
     const hsrc = await (await fetch('../brief.html', { cache: 'no-store' })).text();

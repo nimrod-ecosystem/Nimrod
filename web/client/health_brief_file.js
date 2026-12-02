@@ -14,6 +14,7 @@
 // "two versions of the brief" instead of leaving one unseen (the GG gate's change 3).
 
 import { BRIEF_PATH, hashText, saveDecision, conflictName, isConflictFile, blankBrief } from './health_brief.js';
+import { RESULTS_FILE, RESULTS_HEADER } from './health_results.js';
 
 const [DATA, HEALTH, FILE] = BRIEF_PATH;
 
@@ -67,6 +68,25 @@ export async function saveBriefFile(root, text, readHash, { now = () => new Date
     return { ok: false, wrote: '', conflict: false, reason: `It could not be saved: ${String(err?.message || err)}` };
   }
   return { ok: true, wrote: name, conflict: decision !== 'write', reason: '' };
+}
+
+/** The test results beside the brief (health_results.js, `Data/Health/results.csv`). Never creates. -> { found, text }. */
+export async function readResultsFile(root) {
+  if (!root?.getDirectoryHandle) return { found: false, text: '' };
+  const data = await dir(root, DATA, false);
+  const health = data && await dir(data, HEALTH, false);
+  const text = health ? await textOf(health, RESULTS_FILE) : null;
+  return text == null ? { found: false, text: '' } : { found: true, text };
+}
+/** Start a results file with only its header line, when there is none. Never replaces one. */
+export async function startResultsFile(root) {
+  if (!root?.getDirectoryHandle) return { ok: false, reason: 'No Nimrod folder is chosen on this device.' };
+  if ((await readResultsFile(root)).found) return { ok: true, existed: true };
+  const data = await dir(root, DATA, true);
+  const health = data && await dir(data, HEALTH, true);
+  if (!health) return { ok: false, reason: 'The Health folder could not be made in your Nimrod folder.' };
+  try { await writeText(health, RESULTS_FILE, `${RESULTS_HEADER}\n`); } catch (err) { return { ok: false, reason: String(err?.message || err) }; }
+  return { ok: true, existed: false };
 }
 
 /** Start a brief from blank when the folder has none (health_brief.js `blankBrief`). Never replaces one. -> saveBriefFile's answer. */
