@@ -916,6 +916,7 @@ export async function mountKiosk(root, {
     // (2026-12-02) The theme the Do not disturb picture is drawn for (dnd_art.js): what is painted, not the choice.
     artThemeId = resolved;
     try { dndHost?.paint(); } catch { /* declared later; not built yet */ }
+    try { notifyHost?.paint(); } catch { /* declared later; not built yet */ }
     // Subtitles follow the theme's subtitle style (theme.js `--subtitles-style`). In a try: `subtitles`
     // is a later `let`, and the first theme is applied before it exists.
     try { subtitles?.restyle(); } catch (err) { console.error('kiosk: subtitles', err); }
@@ -8917,6 +8918,8 @@ export async function mountKiosk(root, {
                 onSpace: (n) => { notifySpaceShow(n).catch?.((err) => console.error('kiosk: notifications space', err)); },
                 // (2026-12-02) the switch lap's notices stop follows what is up (notify_stop.js).
                 onPainted: () => { try { notifyStop?.sync(); } catch (err) { console.error('kiosk: notices stop', err); } },
+                // (2026-12-02, Design 89.2) the painted theme's messenger, and no movement when the screen's is "still".
+                look: () => ({ theme: artThemeId || 'default', still: sceneMotion() === 'still' }),
               });
             }
           } catch (err) { console.error('kiosk: notifications', err); }

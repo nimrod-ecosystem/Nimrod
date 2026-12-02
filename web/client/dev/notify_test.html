@@ -702,6 +702,51 @@ function fakeState() {
       check('*** and off them: the ring goes ***', router.focused()?.id === 'p1' && !hostW.querySelector('[data-scan-stop]'));
       HW.destroy(); stop.destroy(); router.destroy(); hostW.remove();
     }
+    // ---- 2026-12-02 (row 2.388, Design 89.2): each kind's symbol, the theme's messenger, the emergency's one look ----------
+    {
+      const { KIND_GLYPH, messengerSvg } = await import('../notify_art.js');
+      const { symbolSvg } = await import('../aac_symbols.js');
+      check('*** every kind has one of Nimrod\'s own symbols ***', NOTIFY_KINDS.every((k) => KIND_GLYPH[k.id] && symbolSvg(KIND_GLYPH[k.id])),
+        J(NOTIFY_KINDS.map((k) => [k.id, KIND_GLYPH[k.id], !!symbolSvg(KIND_GLYPH[k.id])])));
+      check('the messenger: the theme\'s own, a holiday its season\'s, the default\'s otherwise; decorative',
+        /data-art="cozy"/.test(messengerSvg('cozy')) && /data-art="fall"/.test(messengerSvg('halloween'))
+        && /data-art="nimrod"/.test(messengerSvg('default')) && /data-art="nimrod"/.test(messengerSvg('dusk'))
+        && /aria-hidden="true"/.test(messengerSvg('night')) && !/<text/.test(messengerSvg('night')));
+      const hostA = document.createElement('div'); document.body.append(hostA);
+      const boxA = fakeEvents(); const seenA = fakeState(); let lookA = { theme: 'cozy', still: false };
+      const HA = createNotifyHost({ host: hostA, selfId: () => 'b', makePersonEvents: () => boxA, makePersonState: () => seenA,
+        popup: true, look: () => lookA, now: () => T, setInterval: () => 1, clearInterval: () => {} });
+      await HA.ready;
+      boxA.push(ev(90, 0, 'come-here', 'Sam'));
+      const popA = () => hostA.querySelector('.notify-pop');
+      const n90 = () => hostA.querySelector('[data-notify-id="90"]');
+      check('*** the kind\'s symbol before the words, in place of the dot ***', !!n90()?.querySelector('.notify-sym svg')
+        && !n90().querySelector('.ml-dot') && n90().querySelector('.notify-sym').nextElementSibling?.classList.contains('ml-word'));
+      check('*** the pop-up appears: the theme\'s messenger, flying in once ***', popA().querySelector('.notify-pop-msgr svg')?.dataset.art === 'cozy'
+        && popA().querySelector('.notify-pop-msgr').classList.contains('is-arriving') && popA().dataset.motion === 'full');
+      lookA = { theme: 'winter', still: true }; HA.paint();
+      check('a theme changed while it is up: the new messenger; the screen\'s "still": no movement',
+        popA().querySelector('.notify-pop-msgr svg')?.dataset.art === 'winter' && popA().dataset.motion === 'still');
+      boxA.push(ev(91, 0, 'emergency', 'Lee'));
+      const n91 = hostA.querySelector('[data-notify-id="91"]');
+      const bg = getComputedStyle(n91).backgroundColor;
+      check('*** an emergency: the same red card in every theme, white words, the help symbol, no messenger on it ***',
+        bg === 'rgb(179, 38, 30)' && getComputedStyle(n91).color === 'rgb(255, 255, 255)' && !!n91.querySelector('.notify-sym svg')
+        && !n91.querySelector('.notify-pop-msgr') && n91.parentElement.classList.contains('live-notices'), bg);
+      check('...still when the screen\'s movement is "still" (no slow edge)', n91.dataset.motion === 'still' && getComputedStyle(n91).animationName === 'none');
+      {
+        const r = hostA.querySelector('.live-notices').getBoundingClientRect(), p = popA().getBoundingClientRect();
+        const overlap = r.right > p.left && r.left < p.right && r.bottom > p.top && r.top < p.bottom;
+        check('*** the pop-up never covers the corner notices (an emergency\'s answers stay pressable) ***', !overlap,
+          `col ${J([r.left, r.top, r.right, r.bottom].map(Math.round))} pop ${J([p.left, p.top, p.right, p.bottom].map(Math.round))}`);
+      }
+      seenA.set({ upTo: 91 });
+      boxA.push({ id: 92, kind: 'reply', data: { from: 'c', fromName: 'Robin', answer: 'On my way', re: 90 }, created_at: iso(T) });
+      const n92 = hostA.querySelector('[data-notify-id="92"]');
+      check('a reply keeps the ring dot (it has no kind of its own)', !!n92 && !!n92.querySelector('.ml-dot') && !n92.querySelector('.notify-sym'),
+        n92?.outerHTML.slice(0, 200) || hostA.innerHTML.slice(0, 300));
+      HA.destroy(); hostA.remove();
+    }
     {
       // The choice, on the person's notifications card.
       const hostT = document.createElement('div'); document.body.append(hostT);

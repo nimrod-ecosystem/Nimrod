@@ -81,8 +81,28 @@
 .live-notices .notify-live .notify-err[hidden] { display: none; }
 /* While Do not disturb was on (step 4): the list under the words, one line each, then OK. */
 .live-notices .notify-missed .notify-missed-list { flex-basis: 100%; margin: 0; padding-left: 1.2em; font-size: .9em; }
-/* An urgent kind (step 5, emergency): heavier, ringed in the theme's own text colour (no colour of its own), first in the column. */
-.live-notices .notify-live[data-urgent] { outline: 4px solid currentColor; outline-offset: 2px; font-weight: 800; }
+/* The kind's own symbol (notify_art.js KIND_GLYPH, Nimrod's symbols), in place of the dot; drawn in the words' colour. */
+.notify-live .notify-sym { flex: 0 0 auto; display: inline-flex; width: 1.7em; height: 1.7em; line-height: 0; }
+.notify-live .notify-sym svg { width: 100%; height: 100%; }
+
+/* AN EMERGENCY LOOKS THE SAME IN EVERY THEME (Design note 89.2, `emergencyLook: 'same'`, argued in notify_art.js): a red card,
+   a white edge and white words, the help symbol on a white tile, heavy type, first in the column. Its outer edge fades and
+   comes back every 1.6 s (never a blink, well under the flash limit), only where the device allows motion and the screen's
+   movement is not turned right down; otherwise it is a still double edge. Design's red, a variable a theme may set. */
+:root { --notify-emergency: #b3261e; --notify-emergency-ink: #ffffff; }
+.live-notices .notify-live[data-urgent] {
+  background: var(--notify-emergency); color: var(--notify-emergency-ink); font-weight: 800;
+  outline: 3px solid var(--notify-emergency-ink); outline-offset: -6px;
+  box-shadow: 0 0 0 3px var(--notify-emergency-ink), 0 0 0 9px var(--notify-emergency);
+}
+.notify-live[data-urgent] .notify-sym { background: var(--notify-emergency-ink); color: var(--notify-emergency); border-radius: .3em; padding: .12em; box-sizing: border-box; }
+@media (prefers-reduced-motion: no-preference) {
+  .live-notices .notify-live[data-urgent]:not([data-motion="still"]) { animation: notify-emergency-edge 1.6s ease-in-out infinite alternate; }
+}
+@keyframes notify-emergency-edge {
+  from { box-shadow: 0 0 0 3px var(--notify-emergency-ink), 0 0 0 9px var(--notify-emergency); }
+  to { box-shadow: 0 0 0 3px var(--notify-emergency-ink), 0 0 0 9px color-mix(in srgb, var(--notify-emergency) 35%, transparent); }
+}
 
 /* THE POP-UP (notify_host.js, HK 2 b): the same notices in a box floating over the dashboard, top middle, while one waits.
    NOT A MODAL: no backdrop, nothing behind it dimmed or made inert; only its own box takes presses. The theme's own
@@ -102,6 +122,14 @@
 }
 .notify-pop[hidden] { display: none; }
 .notify-pop-head { font-size: .8em; font-weight: 700; margin: 0 0 8px; }
+/* The theme's messenger (notify_art.js): in the top corner; when the pop-up appears it flies in along the top once (Design:
+   1.4 s), only where the device allows motion and the screen's movement is not turned right down. */
+.notify-pop-msgr { position: absolute; top: 4px; right: 12px; width: 3.2em; height: 2.6em; line-height: 0; pointer-events: none; }
+.notify-pop-msgr svg { width: 100%; height: 100%; overflow: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  .notify-pop:not([data-motion="still"]) .notify-pop-msgr.is-arriving { animation: notify-msgr-fly 1.4s ease-out 1 both; }
+}
+@keyframes notify-msgr-fly { from { transform: translate(-28em, -1em) rotate(-20deg); opacity: 0; } 20% { opacity: 1; } to { transform: none; } }
 .notify-pop-list { display: flex; flex-direction: column; gap: 10px; }
 .notify-pop .notify-live {
   display: flex; flex-wrap: wrap; align-items: center; gap: .6em;
@@ -124,6 +152,7 @@
    colour between, so it reads over a photo; the lit button inside wears the same ring. Box shadows, not outlines: an
    urgent notice already has an outline of its own. */
 .notify-pop[data-scan-stop] { box-shadow: 0 0 0 3px var(--surface), 0 0 0 8px var(--scan-ring, var(--focus)); }
-.live-notices .notify-live[data-scan-stop] { box-shadow: 0 0 0 3px var(--letterbox), 0 0 0 7px var(--scan-ring, var(--focus)); }
+.live-notices .notify-live[data-scan-stop],
+.live-notices .notify-live[data-urgent][data-scan-stop]:not([data-motion="still"]) { box-shadow: 0 0 0 3px var(--letterbox), 0 0 0 7px var(--scan-ring, var(--focus)); animation: none; }
 .notify-pop .notify-btn.is-scan { outline: 4px solid var(--scan-ring, var(--focus)); outline-offset: 2px; }
 .live-notices .notify-btn.is-scan { outline: 4px solid var(--scan-ring, var(--focus)); outline-offset: 2px; box-shadow: 0 0 0 2px var(--letterbox); }

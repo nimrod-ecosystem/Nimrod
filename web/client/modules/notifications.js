@@ -26,7 +26,10 @@ const STYLE = `
 .nf-root h2{margin:0 0 10px;font-size:1.25em}
 .nf-list{display:flex;flex-direction:column;gap:10px}
 .nf-list .notify-live{display:flex;flex-wrap:wrap;align-items:center;gap:.6em;padding:10px 14px;border:2px solid var(--border);border-radius:14px;background:var(--surface)}
-.nf-list .notify-live[data-urgent]{outline:4px solid currentColor;outline-offset:2px;font-weight:800}
+.nf-list .notify-live[data-urgent]{background:var(--notify-emergency,#b3261e);color:var(--notify-emergency-ink,#fff);border-color:var(--notify-emergency-ink,#fff);outline:4px solid var(--notify-emergency,#b3261e);outline-offset:2px;font-weight:800}
+.nf-list .notify-sym{flex:none;display:inline-flex;width:1.9em;height:1.9em;line-height:0}
+.nf-list .notify-sym svg{width:100%;height:100%}
+.nf-list .notify-live[data-urgent] .notify-sym{background:var(--notify-emergency-ink,#fff);color:var(--notify-emergency,#b3261e);border-radius:.3em;padding:.12em;box-sizing:border-box}
 .nf-list .ml-dot{width:.7em;height:.7em;border-radius:50%;background:currentColor;flex:none}
 .nf-list .notify-live[data-kind="reply"] .ml-dot{background:transparent;border:2px solid currentColor}
 .nf-list .ml-word{flex:1 1 12em;font-size:1.1em}

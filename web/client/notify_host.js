@@ -32,6 +32,8 @@
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, waiting, seenRow, noticeWords, spokenWords, heldBy, replyLetter,
   missedWhile, missedLines, missedSpoken, heldNow, isUrgent, showOf } from './notify.js';
 import { noticeStack, ensureNoticeStyles } from './live_notices.js';
+import { symbolSvg } from './aac_symbols.js';
+import { KIND_GLYPH, messengerSvg } from './notify_art.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -62,6 +64,9 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   space = () => false, onSpace = null,
   // (2026-12-02) told after every paint, so the switch lap's notices stop (notify_stop.js) follows what is up.
   onPainted = null,
+  // (2026-12-02, row 2.388, Design 89.2; notify_art.js) the screen's look: `{ theme, still }` - the painted theme's
+  // messenger flies in on the pop-up, and `still` (the screen's movement turned right down) stops every movement here.
+  look = () => null,
   now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t) } = {}) {
   if (!host) throw new Error('createNotifyHost: a host element is required');
   const doc = host.ownerDocument;
@@ -75,12 +80,37 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       // A region with a name, not a dialog: nothing behind it is made inert, and it takes no focus.
       el.setAttribute('role', 'region');
       el.setAttribute('aria-label', 'Notifications');
-      el.innerHTML = '<div class="notify-pop-head" aria-hidden="true">Notifications</div><div class="notify-pop-list" data-notify-pop-list></div>';
+      el.innerHTML = '<div class="notify-pop-head" aria-hidden="true">Notifications</div>'
+        + '<span class="notify-pop-msgr" aria-hidden="true"></span><div class="notify-pop-list" data-notify-pop-list></div>';
       host.append(el);
-      pop = { el, list: el.querySelector('[data-notify-pop-list]') };
+      pop = { el, list: el.querySelector('[data-notify-pop-list]'), msgr: el.querySelector('.notify-pop-msgr'), ro: null };
+      // The corner column growing or shrinking (Do not disturb, a call, an emergency) moves the pop-up out of its way.
+      try {
+        const RO = doc.defaultView?.ResizeObserver;
+        if (RO) { pop.ro = new RO(() => clearOfColumn()); pop.ro.observe(noticeStack(host)); }
+      } catch { /* placed on every paint anyway */ }
     }
     return pop.list;
   }
+  // NEVER OVER THE CORNER NOTICES (found 2026-12-02, live, on a narrow screen: the pop-up covered an emergency's answers and
+  // OK). The pop-up sits top middle; where it would overlap the notice column, it goes below the column instead, so one
+  // notice never hides another (the reason the column exists). Measured, because the column's height is whatever is in it.
+  function clearOfColumn() {
+    if (!pop || pop.el.hidden) return;
+    pop.el.style.top = ''; pop.el.style.maxHeight = '';
+    const col = host.querySelector(':scope > .live-notices');
+    if (!col || !col.children.length) return;
+    let r, p;
+    try { r = col.getBoundingClientRect(); p = pop.el.getBoundingClientRect(); } catch { return; }
+    if (!r.height || !(r.right > p.left && r.left < p.right && r.bottom > p.top && r.top < p.bottom)) return;
+    const top = Math.round(r.bottom + 12);
+    pop.el.style.top = `${top}px`;
+    pop.el.style.maxHeight = `calc(100vh - ${top + 16}px)`;
+  }
+  const lookNow = () => { try { return look() || {}; } catch { return {}; } };
+  // The movement setting on what this host draws (live_notices.css reads it): 'still' stops the messenger's flight and
+  // the emergency's slow edge; otherwise they move only where the device allows it.
+  const motionOf = () => (lookNow().still ? 'still' : 'full');
   const how = () => { try { return showOf(seen?.get?.() || {}); } catch { return 'popup'; } };
   const inSpace = () => { try { return popup && how() === 'space' && !!space(); } catch { return false; } };
   // Where a notice goes: the panel's own list; else the pop-up, unless the person chose the corner or it is urgent.
@@ -92,8 +122,28 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     if (popup && !urgent && (how() === 'popup' || how() === 'space')) return popList();
     return noticeStack(host);
   };
-  // The pop-up shows exactly while something is in it.
-  const syncPop = () => { if (pop) pop.el.hidden = !pop.list.children.length; };
+  // The pop-up shows exactly while something is in it. Each time it appears, the theme's messenger flies in once along
+  // the top and stays in the corner (notify_art.js); a theme changed while it is up swaps the messenger without a flight.
+  const syncPop = () => {
+    if (!pop) return;
+    const was = !pop.el.hidden;
+    pop.el.hidden = !pop.list.children.length;
+    if (pop.el.hidden) return;
+    pop.el.dataset.motion = motionOf();
+    const L = lookNow();
+    const key = String(L.theme || 'default');
+    if (pop.msgr && pop.msgr.dataset.theme !== key) {
+      pop.msgr.innerHTML = messengerSvg(key);
+      pop.msgr.dataset.theme = key;
+    }
+    if (!was && pop.msgr) {
+      // Restarted by taking the class off and putting it back after a style read (a reflow).
+      pop.msgr.classList.remove('is-arriving');
+      void pop.msgr.offsetWidth;
+      pop.msgr.classList.add('is-arriving');
+    }
+    clearOfColumn();
+  };
   const shown = new Map();         // id -> element
   const spoken = new Set();        // ids already said on this screen
   let box = null, seen = null, offBox = null, offSeen = null, ticker = null, torn = false, pid = '';
@@ -222,11 +272,15 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       el.dataset.notifyId = String(n.id);
       el.setAttribute('role', 'status');
       const answers = n.from ? n.answers || [] : [];   // nobody to send an answer back to: OK only
-      el.innerHTML = `<span class="ml-dot" aria-hidden="true"></span><span class="ml-word">${esc(noticeWords(n))}</span>`
+      // (2026-12-02, Design 89.2) the kind's own symbol before the words; a reply (no kind of its own) keeps the dot.
+      const glyph = KIND_GLYPH[n.kind] ? symbolSvg(KIND_GLYPH[n.kind]) : '';
+      const mark = glyph ? `<span class="notify-sym" aria-hidden="true">${glyph}</span>` : '<span class="ml-dot" aria-hidden="true"></span>';
+      el.innerHTML = `${mark}<span class="ml-word">${esc(noticeWords(n))}</span>`
         + answers.map((a) => `<button type="button" class="notify-btn" data-notify-answer="${esc(a)}">${esc(a)}</button>`).join('')
         + `<button type="button" class="notify-btn" data-notify-ok="${n.id}">OK</button>`
         + '<span class="notify-err" data-notify-err hidden>That answer did not go. Press it again.</span>';
       el.dataset.kind = n.kind;
+      el.dataset.motion = motionOf();
       const urgent = isUrgent(n.kind);
       if (urgent) el.dataset.urgent = '';
       el.querySelector('[data-notify-ok]').addEventListener('click', () => { ok(n.id); });
@@ -296,6 +350,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       for (const el of shown.values()) el.remove();
       shown.clear();
       missed?.el?.remove(); missed = null;
+      try { pop?.ro?.disconnect(); } catch { /* gone */ }
       pop?.el.remove(); pop = null;
     },
     /** (HK 2 b) The pop-up, for the suites: { shown, count } (null before anything went in it). */
