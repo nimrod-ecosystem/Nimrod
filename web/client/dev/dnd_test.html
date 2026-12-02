@@ -281,6 +281,23 @@ function fakeStore() {
       await H4.ready;
       check('a screen opened after it ended shows no ending (it never saw it on)', !note('me'));
       H4.destroy();
+      // (2026-12-02, Rule 1) how long it stays is the screen's setting, not a fixed number.
+      const { dndEndingMs, DND_ENDING_KEY } = await import('../dnd.js');
+      const fEnd = DND_FIELDS.find((f) => f.key === DND_ENDING_KEY);
+      check('*** "is over" time: a setting on the screen\'s row, 6 seconds by default (the old number), advanced ***',
+        fEnd?.default === DND_ENDING_MS && fEnd.level === 'advanced' && fEnd.kind === 'number' && dndEndingMs({}) === DND_ENDING_MS);
+      check('...its row read in range; out of range or not a number is the default',
+        dndEndingMs({ [DND_ENDING_KEY]: 15000 }) === 15000 && dndEndingMs({ [DND_ENDING_KEY]: 500 }) === DND_ENDING_MS
+        && dndEndingMs({ [DND_ENDING_KEY]: 'x' }) === DND_ENDING_MS && dndEndingMs(null) === DND_ENDING_MS);
+      let ms5 = 0;
+      const H5 = createDndHost({ host, people: async () => people, selfId: () => 'me', makePersonState: store.make,
+        now: () => now, setInterval: () => 1, clearInterval: () => {}, setTimeout: (f, ms) => { ms5 = ms; return 11; }, clearTimeout: () => {},
+        artKey: () => 'cozy', picture: (phase) => dndPicture({ theme: 'cozy', phase }), endingMs: () => 15000 });
+      await H5.ready;
+      await H5.command('now');
+      await H5.command('off');
+      check('*** the host keeps "is over" up for the screen\'s setting (15 s here) ***', note('me')?.dataset.phase === 'ending' && ms5 === 15000, String(ms5));
+      H5.destroy();
     }
 
     // ---- whose, and who is asked (Mike, 2026-12-01, row 2.386) --------------------------------------------------------

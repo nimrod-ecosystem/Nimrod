@@ -60,8 +60,20 @@ export const DND_FIELDS = Object.freeze([
   { key: 'dndPicture', label: 'Do not disturb: the theme’s picture beside the words', kind: 'toggle', default: true,
     level: 'standard', onLabel: 'Shown', offLabel: 'Not shown',
     note: 'A picture for each theme: a door with a sign on it, a cat asleep, a castle gate. It moves slowly, or not at all when movement is turned down.' },
+  // (2026-12-02, Rule 1: the 6 s that was a fixed number in dnd_host.js) how long "Do not disturb is over" stays. The
+  // default is the old number, argued there: the picture opens over 2.2 s, four more read four words. The floor, 3 s, is
+  // the opening plus a moment (shorter cuts it off); 60 s at most, since it covers a corner and goes by itself either way.
+  { key: 'dndEndingMs', label: 'Do not disturb: how long “Do not disturb is over” stays', kind: 'number',
+    default: 6000, level: 'advanced', min: 3000, max: 60000, step: 1000, displayScale: 1000, unit: 'seconds', unitOne: 'second',
+    note: 'Only with the picture shown. It goes by itself; nothing waits on it.' },
 ]);
 export const DND_PICTURE_KEY = 'dndPicture';
+export const DND_ENDING_KEY = 'dndEndingMs';
+/** The screen's "is over" time from its settings row: the number if it is one in range, else the default. */
+export function dndEndingMs(row) {
+  const f = DND_FIELDS.find((x) => x.key === DND_ENDING_KEY);
+  return num(row?.[DND_ENDING_KEY], f.min, f.max, f.default);
+}
 
 // The phases. `off` is also what a missing or unreadable row is.
 export const PHASES = Object.freeze(['off', 'warning', 'paused', 'on']);

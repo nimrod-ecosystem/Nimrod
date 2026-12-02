@@ -29,9 +29,10 @@ import { noticeStack } from './live_notices.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/** How long "Do not disturb is over" stays (Design note 89.1 'ending'). Argued, not a setting yet (on Mike's list): the
- *  picture opens over 2.2 s (dnd_art.js DND_ART_MOTION.openMs), and four more seconds read four words; it goes by itself,
- *  so a longer one only covers the corner longer, and a shorter one cuts the opening off. */
+/** How long "Do not disturb is over" stays by default (Design note 89.1 'ending'): the picture opens over 2.2 s (dnd_art.js
+ *  DND_ART_MOTION.openMs), and four more seconds read four words; it goes by itself, so a longer one only covers the
+ *  corner longer, and a shorter one cuts the opening off. Since 2026-12-02 a screen setting (dnd.js `dndEndingMs`, Rule
+ *  1), passed in as `endingMs`; this is its default. */
 export const DND_ENDING_MS = 6000;
 
 /**
@@ -53,6 +54,8 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   // which ('' = none: the setting off, or no screen to draw for), `picture(phase)` draws it. Drawn again only when the
   // key or the phase changes, never on the second's tick, so its slow loops are not restarted.
   artKey = () => '', picture = null,
+  // (2026-12-02) how long "Do not disturb is over" stays, in ms (the screen's setting, dnd.js `dndEndingMs`).
+  endingMs = () => DND_ENDING_MS,
   setTimeout: setT = (f, ms) => setTimeout(f, ms), clearTimeout: clearT = (t) => clearTimeout(t) } = {}) {
   if (!host) throw new Error('createDndHost: a host element is required');
   const doc = host.ownerDocument;
@@ -97,7 +100,9 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     r.el.dataset.art = `ending|${key}`;
     r.el.innerHTML = `<span class="dnd-art" aria-hidden="true">${svg}</span><span class="ml-word">${esc(`${mine ? '' : `${r.name || 'Somebody'}: `}Do not disturb is over`)}</span>`;
     const el = r.el;
-    r.endT = setT(() => { r.endT = null; if (r.el === el) { el.remove(); r.el = null; } }, DND_ENDING_MS);
+    let ms = DND_ENDING_MS;
+    try { const v = Number(endingMs()); if (Number.isFinite(v) && v > 0) ms = v; } catch { ms = DND_ENDING_MS; }
+    r.endT = setT(() => { r.endT = null; if (r.el === el) { el.remove(); r.el = null; } }, ms);
   }
 
   function noticeFor(pid, r) {
