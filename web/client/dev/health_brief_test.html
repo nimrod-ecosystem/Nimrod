@@ -136,6 +136,55 @@ const J = JSON.stringify;
     const src = await (await fetch('../health_brief.js', { cache: 'no-store' })).text();
     check('*** health_brief.js has no fetch, no storage, no socket, no import: pure functions only ***',
       !/\bfetch\s*\(|localStorage|sessionStorage|indexedDB|WebSocket|XMLHttpRequest|sendBeacon|^\s*import\b/m.test(src));
+
+    // ---- IN THE PERSON'S OWN FOLDER (health_brief_file.js) ----
+    const { readBriefFile, saveBriefFile, startBriefFile } = await import('../health_brief_file.js');
+    // A folder in memory, shaped like the browser's directory handles.
+    function memDir(name) {
+      const kids = new Map();
+      const d = { kind: 'directory', name, kids,
+        async getDirectoryHandle(n, o) { if (kids.has(n) && kids.get(n).kind === 'directory') return kids.get(n); if (!o?.create) throw new DOMException('no', 'NotFoundError'); const k = memDir(n); kids.set(n, k); return k; },
+        async getFileHandle(n, o) {
+          if (kids.has(n) && kids.get(n).kind === 'file') return kids.get(n);
+          if (!o?.create) throw new DOMException('no', 'NotFoundError');
+          const f = { kind: 'file', name: n, text: '',
+            async getFile() { return { text: async () => f.text }; },
+            async createWritable() { let buf = ''; return { async write(t) { buf += t; }, async close() { f.text = buf; } }; } };
+          kids.set(n, f); return f;
+        },
+        async *entries() { for (const e of kids) yield e; } };
+      return d;
+    }
+    const at = (root, ...path) => path.reduce((d, n) => d?.kids.get(n), root);
+    const root = memDir('Nimrod');
+    const r0 = await readBriefFile(root);
+    check('*** no brief yet: found is false, and reading made nothing ***', r0.found === false && r0.text === '' && root.kids.size === 0);
+    const s0 = await startBriefFile(root);
+    check('*** a blank brief started in Data/Health/brief.md (the folders made) ***', s0.ok && s0.wrote === 'brief.md'
+      && at(root, 'Data', 'Health', 'brief.md')?.text === blankBrief(), JSON.stringify(s0));
+    const s0b = await startBriefFile(root);
+    check('...starting again never replaces one', s0b.existed === true && at(root, 'Data', 'Health', 'brief.md').text === blankBrief());
+    const r1 = await readBriefFile(root);
+    const d1 = parseBrief(r1.text);
+    setItem(d1, itemsOf(d1, 'info')[0], { text: 'Sam Example' });
+    const s1 = await saveBriefFile(root, serializeBrief(d1), r1.hash);
+    check('*** saved over the file it read ***', s1.ok && !s1.conflict && s1.wrote === 'brief.md'
+      && /\*\*Name:\*\* Sam Example/.test(at(root, 'Data', 'Health', 'brief.md').text));
+    // Somebody else writes the file between this page's read and its save.
+    const r2 = await readBriefFile(root);
+    at(root, 'Data', 'Health', 'brief.md').text = r2.text + '\nAdded by another writer.\n';
+    const s2 = await saveBriefFile(root, r2.text + '\nMine.\n', r2.hash, { now: () => new Date(2026, 11, 2, 10, 0, 0) });
+    check('*** changed by somebody else meanwhile: written BESIDE it, never over it ***', s2.ok && s2.conflict
+      && s2.wrote === 'brief.conflict-20261202-100000.md' && /another writer/.test(at(root, 'Data', 'Health', 'brief.md').text)
+      && /Mine\./.test(at(root, 'Data', 'Health', s2.wrote).text), JSON.stringify(s2));
+    const r3 = await readBriefFile(root);
+    check('...and reading lists it, so the page can say there are two versions', JSON.stringify(r3.conflicts) === JSON.stringify(['brief.conflict-20261202-100000.md']));
+    check('no folder chosen: it says so, and nothing is written', (await saveBriefFile(null, 'x', '')).ok === false
+      && (await readBriefFile(null)).found === false);
+    const fsrc = await (await fetch('../health_brief_file.js', { cache: 'no-store' })).text();
+    check('*** health_brief_file.js reaches only the folder: no fetch, no storage, no socket ***',
+      !/\bfetch\s*\(|localStorage|sessionStorage|indexedDB|WebSocket|XMLHttpRequest|sendBeacon/.test(fsrc)
+      && /^import \{[^}]*\} from '\.\/health_brief\.js';$/m.test(fsrc) && (fsrc.match(/^import /gm) || []).length === 1);
   } catch (err) {
     check('the suite ran to the end', false, String(err && err.stack || err));
   }

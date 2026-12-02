@@ -1,0 +1,77 @@
+// health_brief_file.js -- THE PATIENT BRIEF IN THE PERSON'S OWN FOLDER (2026-12-02; notes GA and GG, second piece).
+//
+// The record is a FILE, `Data/Health/brief.md`, inside the person's Nimrod folder (user_folders.js: the folder they chose
+// on this computer or Pi). The GA gate's change 1: the file is the master; each device reads it (a Pi gets its own copy the
+// way the asset tree does, by a sync program); anything a browser keeps is only a cache. This file reads and writes it
+// through the folder handle the browser gave the page, and nothing else: no fetch, no storage, no socket. Health details
+// never reach the site's server or this repository.
+//
+// TWO WRITERS (the gate's change 4): Mike on the PC and a medical Claude writing to the same folder. `saveBriefFile` reads
+// the file again just before writing and compares it with what was read (health_brief.js `saveDecision`). If somebody
+// changed it meanwhile, the new text goes beside it as `brief.conflict-<time>.md`, never over it, and the caller says so
+// as a line on the page (never a modal).
+// A SYNCED COPY THAT CLASHED (Syncthing's `.sync-conflict-...`): listed with ours by `readBriefFile`, so a page can say
+// "two versions of the brief" instead of leaving one unseen (the GG gate's change 3).
+
+import { BRIEF_PATH, hashText, saveDecision, conflictName, isConflictFile, blankBrief } from './health_brief.js';
+
+const [DATA, HEALTH, FILE] = BRIEF_PATH;
+
+async function dir(parent, name, create) {
+  try { return await parent.getDirectoryHandle(name, create ? { create: true } : undefined); } catch { return null; }
+}
+async function textOf(folder, name) {
+  try { const fh = await folder.getFileHandle(name); return await (await fh.getFile()).text(); } catch { return null; }
+}
+async function writeText(folder, name, text) {
+  const fh = await folder.getFileHandle(name, { create: true });
+  const w = await fh.createWritable();
+  try { await w.write(text); } finally { await w.close(); }
+}
+async function namesIn(folder) {
+  const out = [];
+  try { for await (const [name, h] of folder.entries()) if (h.kind === 'file') out.push(name); } catch { /* not listable */ }
+  return out.sort();
+}
+
+/**
+ * Read the brief from a Nimrod folder (`root`, a directory handle). Never creates anything.
+ * -> { found, text, hash, conflicts: [file names] }. `found` false with text '' when there is no brief yet (or no folder).
+ */
+export async function readBriefFile(root) {
+  const none = { found: false, text: '', hash: hashText(''), conflicts: [] };
+  if (!root?.getDirectoryHandle) return none;
+  const data = await dir(root, DATA, false);
+  const health = data && await dir(data, HEALTH, false);
+  if (!health) return none;
+  const text = await textOf(health, FILE);
+  const conflicts = (await namesIn(health)).filter(isConflictFile);
+  if (text == null) return { ...none, conflicts };
+  return { found: true, text, hash: hashText(text), conflicts };
+}
+
+/**
+ * Save the brief. `readHash`: the hash of the text this page read (readBriefFile's `hash`). The folders are made when
+ * missing. -> { ok, wrote: 'brief.md' | conflict file name, conflict: bool, reason }. A conflict is ok: the words are kept,
+ * beside the file, and nothing was overwritten.
+ */
+export async function saveBriefFile(root, text, readHash, { now = () => new Date() } = {}) {
+  if (!root?.getDirectoryHandle) return { ok: false, wrote: '', conflict: false, reason: 'No Nimrod folder is chosen on this device.' };
+  const data = await dir(root, DATA, true);
+  const health = data && await dir(data, HEALTH, true);
+  if (!health) return { ok: false, wrote: '', conflict: false, reason: 'The Health folder could not be made in your Nimrod folder.' };
+  const disk = await textOf(health, FILE);
+  const decision = saveDecision(readHash, disk);
+  const name = decision === 'write' ? FILE : conflictName(now());
+  try { await writeText(health, name, String(text ?? '')); } catch (err) {
+    return { ok: false, wrote: '', conflict: false, reason: `It could not be saved: ${String(err?.message || err)}` };
+  }
+  return { ok: true, wrote: name, conflict: decision !== 'write', reason: '' };
+}
+
+/** Start a brief from blank when the folder has none (health_brief.js `blankBrief`). Never replaces one. -> saveBriefFile's answer. */
+export async function startBriefFile(root, opts = {}) {
+  const cur = await readBriefFile(root);
+  if (cur.found) return { ok: true, wrote: '', conflict: false, reason: 'There is already a brief.', existed: true };
+  return { ...(await saveBriefFile(root, blankBrief(opts), hashText(''), opts)), existed: false };
+}

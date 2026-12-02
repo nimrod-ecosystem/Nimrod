@@ -134,7 +134,10 @@ export const README = Object.freeze({
   artwork: artKitText(),
   data: 'Your own data from Nimrod, kept on this computer. It holds your play history (what played, and when) and things '
     + 'you\nexport. When Nimrod keeps something here, the place you turn it on says so. Nothing in this folder goes to the '
-    + 'Nimrod site.\nDeleting it here deletes it.\n',
+    + 'Nimrod site.\nDeleting it here deletes it.\n'
+    // (2026-12-02, health_brief_file.js) the patient brief, the one health record.
+    + 'Health/brief.md is the patient brief, if you keep one: the one health record the Go doc and the emergency card are\n'
+    + 'printed from. It is an ordinary text file you can open and edit yourself.\n',
   // own board clips (2026-10-09)
   boardSounds: 'The sounds of your own AAC board cards. These are words you recorded or sound files you chose in the board '
     + 'editor\n("Record this word", "Use a sound file"). Nimrod saves them here when you press Keep. Another device with this\nfolder '
