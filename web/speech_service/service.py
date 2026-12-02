@@ -212,6 +212,25 @@ def refusal(origin, host, sites=DEFAULT_SITES, loopback: bool = True, hosts=()) 
     return host_refusal(host, hosts) if loopback else ''
 
 
+def secret_for(secret: str | None, host, loopback: bool) -> str | None:
+    """The pass phrase a connection must give: none for a screen ON THIS COMPUTER (HL 3a, 2026-12-01).
+    A pass phrase exists for screens elsewhere (the Pis, through `tailscale serve`, DESKTOP_SECOND_PASS.md); with one
+    set, the desktop's own screen - which has no pass phrase to give - was refused, and voice did nothing on it.
+    Waived only when BOTH hold: the service listens only on this computer (`loopback`), so a connection can only come
+    from a program here; and Host names this computer itself (127.0.0.1, localhost, [::1]), not the name a proxy on
+    this computer answers to - `tailscale serve` keeps the screen's own name (its.tailnet.ts.net) in Host, so a Pi
+    through it still gives the pass phrase. Argued: AGAINST, any program on this computer may now use the service
+    without it - but such a program is already on the computer, and could read the pass phrase from the helper's own
+    settings file. A proxy that rewrote Host to 127.0.0.1 would carry the waiver to whoever reaches it: tailscale serve
+    does not, and `--allow-host` is how one is named. A service listening beyond this computer never waives it: a Host
+    header there is whatever the far end typed."""
+    if not secret:
+        return None
+    if loopback and host and LOCAL_HOST.match(str(host).strip()):
+        return None
+    return secret
+
+
 def secrets_match(expected: str | None, given) -> bool:
     if not expected:
         return True
@@ -680,7 +699,8 @@ def create_app(backend, secret: str | None = None, max_utterance_s: float = MAX_
             await ws.close(code=1008)
             return
         await ws.accept()
-        s = Session(backend, ws.send_json, lambda code: ws.close(code=code), secret=secret,
+        s = Session(backend, ws.send_json, lambda code: ws.close(code=code),
+                    secret=secret_for(secret, ws.headers.get('host'), loopback),
                     max_utterance_s=max_utterance_s, wake=wake, speakers=speakers)
         try:
             while not s.closed:
@@ -727,8 +747,9 @@ async def serve_websockets(backend, host: str, port: int, secret: str | None = N
         async def close(code):
             await ws.close(code=code)
 
-        s = Session(backend, send, close, secret=secret, max_utterance_s=max_utterance_s, wake=wake,
-                    speakers=speakers)
+        req_host = ws.request.headers.get('Host') if ws.request is not None else None
+        s = Session(backend, send, close, secret=secret_for(secret, req_host, loopback),
+                    max_utterance_s=max_utterance_s, wake=wake, speakers=speakers)
         try:
             async for m in ws:
                 if isinstance(m, (bytes, bytearray)):

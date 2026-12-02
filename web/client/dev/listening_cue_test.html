@@ -370,6 +370,95 @@ const hex = ({ r, g, b }) => '#' + [r, g, b].map((v) => Math.round(v).toString(1
       speech.destroy(); all.destroy();
     }
 
+    section('*** row 2.401: a sign after the wake phrase, one breath or not ***');
+    check('“what was heard” is ON by default, the “hearing you” dot OFF (argued in the header)',
+      LISTENING_DEFAULTS.heard === true && LISTENING_DEFAULTS.hearing === false);
+    check('both are settings', ['listenHeard', 'listenHearing'].every((k) => LISTENING_FIELDS.some((f) => f.key === k)));
+    {
+      const b = createBus(); const c2 = fakeClock(); let feed = null;
+      const host = document.createElement('div'); stage.append(host);
+      const rec = { start(cb) { feed = cb; this.running = true; }, stop() { this.running = false; }, running: false };
+      const all = attachListening({ bus: b, host, settings: {} });
+      const speech = attachSpeech({ down() {}, up() {} }, { recognizer: rec, bus: b, confirm: 'off', tone: () => {} });
+      speech.start();
+      const pill = host.querySelector('.listen-cue');
+      feed('computer please pause');
+      check('*** a command said in one breath shows what was heard ***',
+        pill && pill.hidden === false && /^Heard: pause$/.test(pill.textContent.trim()), pill && pill.textContent);
+      feed('computer please flibber the gibbet');
+      check('two-step on: an unknown command opens “Say it again?”, which the pill shows (a window wins over “Heard”)',
+        pill.hidden === false && /say it again/i.test(pill.textContent), pill.textContent);
+      speech.destroy(); all.destroy(); host.remove();
+    }
+    {
+      const b = createBus(); let feed = null; const said = [];
+      b.subscribe('speech/heard', (p) => said.push(p));
+      const host = document.createElement('div'); stage.append(host);
+      const rec = { start(cb) { feed = cb; this.running = true; }, stop() { this.running = false; }, running: false };
+      const all = attachListening({ bus: b, host, settings: {} });
+      const speech = attachSpeech({ down() {}, up() {} }, { recognizer: rec, bus: b, confirm: 'off', tone: () => {}, twoStep: false });
+      speech.start();
+      const pill = host.querySelector('.listen-cue');
+      feed('computer please flibber the gibbet');
+      check('*** two-step off: words after the wake phrase that are no command say so, so “not heard” and “not understood” differ ***',
+        pill.hidden === false && /not a command/.test(pill.textContent) && pill.getAttribute('data-heard') === 'miss', pill.textContent);
+      feed('pause');
+      check('words with no wake phrase publish nothing (they were not said to the screen)', said.length === 1, JSON.stringify(said));
+      feed('computer please');
+      check('the wake phrase alone with no window: “Heard you”', /^Heard you$/.test(pill.textContent.trim()), pill.textContent);
+      speech.destroy(); all.destroy(); host.remove();
+    }
+    {
+      const b = createBus(); const c3 = fakeClock();
+      const host = document.createElement('div'); stage.append(host);
+      const cue3 = mountListeningCue(host, { bus: b, setTimer: c3.setTimer, clearTimer: c3.clearTimer, heardMs: 3000 });
+      const pill = host.querySelector('.listen-cue');
+      b.publish('speech/heard', { text: 'go to my room', acted: true });
+      check('“Heard: go to my room”', pill.hidden === false && cue3.text() === 'Heard: go to my room', cue3.text());
+      c3.advance(2999);
+      check('...for its time', pill.hidden === false);
+      c3.advance(1);
+      check('*** and then it goes by itself ***', pill.hidden === true && c3.pending() === 0);
+      b.publish(LISTENING_TOPIC, { on: true, reason: 'retry', ms: 8000, question: 'Say it again?' });
+      b.publish('speech/heard', { text: 'blah', acted: false });
+      check('*** never over an open window: its question stays ***', cue3.text() === 'Say it again?', cue3.text());
+      b.publish(LISTENING_TOPIC, { on: false, reason: 'timeout' });
+      b.publish('speech/heard', { text: 'x'.repeat(200), acted: true });
+      check('a long dictation is shortened', cue3.text().length <= 'Heard: '.length + LISTENING_DEFAULTS.heardChars && cue3.text().endsWith('…'), cue3.text().length);
+      b.publish(LISTENING_TOPIC, { on: true, reason: 'wake', ms: 8000 });
+      c3.advance(5000);
+      check('*** a window opening takes the pill over, and the old “Heard” timer cannot hide it ***',
+        pill.hidden === false && /^listening$/i.test(cue3.text().trim()), cue3.text());
+      cue3.destroy();
+      const cue4 = mountListeningCue(host, { bus: b, heard: false });
+      b.publish('speech/heard', { text: 'pause', acted: true });
+      check('turned off: nothing shows', cue4.shown() === false);
+      cue4.destroy(); host.remove();
+    }
+    {
+      const b = createBus(); const c5 = fakeClock();
+      const host = document.createElement('div'); stage.append(host);
+      const all = attachListening({ bus: b, host, settings: {} });
+      b.publish('speech/hearing', { on: true });
+      check('*** the “hearing you” dot is OFF unless turned on ***', host.querySelector('.listen-hear') === null);
+      all.destroy();
+      const all2 = attachListening({ bus: b, host, settings: { listenHearing: true } });
+      const dot = host.querySelector('.listen-hear');
+      check('turned on, it is mounted, hidden', dot && dot.hidden === true);
+      b.publish('speech/hearing', { on: true });
+      check('*** it shows while the microphone hears somebody talking ***', dot.hidden === false);
+      b.publish('speech/hearing', { on: false });
+      check('...and goes when they stop', dot.hidden === true);
+      check('it is for the eye only (the Voice menu says it in words)', dot.getAttribute('aria-hidden') === 'true');
+      all2.destroy();
+      const { mountHearingMark } = await import('../listening_cue.js');
+      const m = mountHearingMark(host, { bus: b, setTimer: c5.setTimer, clearTimer: c5.clearTimer, maxMs: 1000 });
+      b.publish('speech/hearing', { on: true });
+      c5.advance(1000);
+      check('*** a lost “stopped” never leaves it lit ***', m.shown() === false && c5.pending() === 0);
+      m.destroy(); host.remove();
+    }
+
     document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
   } catch (e) {
     console.error(e);

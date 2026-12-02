@@ -28,6 +28,7 @@ import {
   SPEECH_PASS_FIELDS, ENGINE_DEFAULTS, SEGMENT_DEFAULTS, LOCAL_URL, PASS_CHOICES, RETRY_MS,
   MIC_CHOICES, findMic, micStatusHint,
   addressRefusal, addressHost, skippedSays, cautionSays, pageProtocol, fallbackSays,
+  hearingFrom, HEARING_DEFAULTS,
 } from '../speech_engines.js';
 import { createDownsampler, CAPTURE_RATE, FRAME_MS } from '../speech_capture.js';
 import { attachSpeech, SPEECH_ON_FIELDS, speechSwitchFrom, phraseControl, meansSomething, LISTENING_TOPIC } from '../input_speech.js';
@@ -101,9 +102,9 @@ function makeServers() {
       queueMicrotask(() => this.onclose?.({ code: 1000 }));
     }
   }
-  function server(url, { engine = 'fake', secret = null, answer = () => ({ text: '' }), hold = false, partials = false, wake = null, grammar = true } = {}) {
+  function server(url, { engine = 'fake', secret = null, answer = () => ({ text: '' }), hold = false, partials = false, wake = null, grammar = true, hints = false } = {}) {
     const s = { url, engine, secret, answer, hold, partials, down: false, conns: new Set(), held: [], utts: new Map(),
-                modes: [], begun: [], ended: [], audioBytes: 0, hellos: [], wakeOns: [], wakeBytes: 0 };
+                modes: [], begun: [], ended: [], audioBytes: 0, hellos: [], wakeOns: [], wakeBytes: 0, hintMsgs: [] };
     const reply = (ws, m) => queueMicrotask(() => { if (ws.readyState === 1) ws.onmessage?.({ data: JSON.stringify(m) }); });
     // The wake stream (web/speech_service --wake): `fire` is the detector hearing its phrase.
     s.fire = (word = 'hey_jarvis', score = 0.8, only = null) => {
@@ -121,8 +122,9 @@ function makeServers() {
       if (m.type === 'hello') {
         s.hellos.push(m);
         if (secret && m.secret !== secret) { reply(ws, { kind: 'error', error: 'secret' }); queueMicrotask(() => ws.close()); return; }
-        reply(ws, { kind: 'hello', engine, grammar, partials, protocol: 1, wake: wake || [] });
-      } else if (m.type === 'wake') { s.wakeOns.push(m.on); ws.wakeOn = m.on !== false && !!(wake && wake.length); }
+        reply(ws, { kind: 'hello', engine, grammar, partials, protocol: 1, wake: wake || [], hints });
+      } else if (m.type === 'hints') { s.hintMsgs.push(m.words); }
+      else if (m.type === 'wake') { s.wakeOns.push(m.on); ws.wakeOn = m.on !== false && !!(wake && wake.length); }
       else if (m.type === 'mode') s.modes.push(m);
       else if (m.type === 'begin') { ws.cur = m.utteranceId; s.begun.push(m.utteranceId); s.utts.set(m.utteranceId, { bytes: 0 }); }
       else if (m.type === 'end') {
@@ -583,6 +585,51 @@ try {
     check('the named one IS the usual one: heard once, not as two ears', opened.length === 1 && same.status().mics?.same === true
       && !same.status().ears.includes('room2'), JSON.stringify([opened, same.status().mics]));
     same.stop();
+
+    // *** ROW 2.400: THE MICROPHONE CHECK - "Listening" while nothing, or only a muted microphone's silence, arrives. ***
+    {
+      const H = HEARING_DEFAULTS;
+      check('hearingFrom: not open is null; just opened, no frames yet, is null (still starting)',
+        hearingFrom({ now: 5 }) === null && hearingFrom({ openedAt: 0, now: H.nothingMs - 1 }) === null);
+      check('*** no frames for its time: nothing is reaching the page ***', hearingFrom({ openedAt: 0, now: H.nothingMs }) === 'nothing');
+      check('*** frames, all digital silence, for its time: silent (a muted microphone) ***',
+        hearingFrom({ openedAt: 0, firstFrameAt: 0, lastFrameAt: H.silentMs, now: H.silentMs }) === 'silent');
+      check('...but not before its time', hearingFrom({ openedAt: 0, firstFrameAt: 0, lastFrameAt: 100, now: 100 }) === null);
+      check('real sound lately: sound', hearingFrom({ openedAt: 0, firstFrameAt: 0, lastFrameAt: 900, lastSoundAt: 900, now: 900 }) === 'sound');
+      check('frames that stop after sound: nothing again', hearingFrom({ openedAt: 0, firstFrameAt: 0, lastFrameAt: 100, lastSoundAt: 100, now: 100 + H.nothingMs }) === 'nothing');
+      check('a quiet room is sound, not silence (its hiss is far above the line)', levelDb(frame(QUIET)) > H.silentDb && levelDb(new Int16Array(SPF)) < H.silentDb);
+      const hr = await make({});
+      const seen = [];
+      hr.onStatus((s) => seen.push(s.hearing));
+      c.advance(H.nothingMs);
+      check('*** opened and nothing arrives: the status says so by itself, with no frame to prompt it ***',
+        hr.status().hearing === 'nothing' && seen.includes('nothing'), JSON.stringify([hr.status().hearing, seen]));
+      const zeros = new Int16Array(SPF);
+      for (let i = 0; i < H.silentMs / 20 + 1; i++) { hr.feed('room', zeros, c.now()); c.advance(20); }
+      check('*** frames of exact zeros: silent ***', hr.status().hearing === 'silent', hr.status().hearing);
+      hr.feed('room', frame(QUIET), c.now());
+      check('a quiet room’s frame: sound', hr.status().hearing === 'sound', hr.status().hearing);
+      hr.stop();
+      check('stopped: no check left running, and no status', hr.status().hearing === null);
+    }
+
+    // *** ROW 2.400: THE WAKE PHRASES' SPELLING GOES TO EVERY ENGINE THAT TAKES HINTS. ***
+    {
+      const { FakeWS: HW, server: hs } = makeServers();
+      const s = hs(LOCAL_URL, { engine: 'whisper:small.en', grammar: false, hints: true });
+      const r = rankedRecognizer({ plan: enginePlanFrom({}), WebSocketImpl: HW, capture: false, baseHints: ['cici please', 'computer please'] });
+      r.start(() => {});
+      await settle(); await settle(); await settle();
+      check('*** on connecting, the engine is given the wake phrases as hints (Whisper wrote “Cici” as “Cece” without) ***',
+        JSON.stringify(s.hintMsgs.at(-1)) === JSON.stringify(['cici please', 'computer please']), JSON.stringify(s.hintMsgs));
+      r.setHints(['Rosalind', 'Cici please']);
+      check('*** learned words are added, never replacing them, each once ***',
+        JSON.stringify(s.hintMsgs.at(-1)) === JSON.stringify(['cici please', 'computer please', 'Rosalind']), JSON.stringify(s.hintMsgs.at(-1)));
+      check('hints() is still only the learned words', JSON.stringify(r.hints()) === JSON.stringify(['Rosalind', 'Cici please']));
+      r.setHints([]);
+      check('learned words cleared: the wake phrases stay', JSON.stringify(s.hintMsgs.at(-1)) === JSON.stringify(['cici please', 'computer please']));
+      r.stop();
+    }
     // Through the arbiter: a named device is its own entry there, and both are released by their own ids.
     const acq = []; const rel = [];
     const mo = { acquire: (id, want, deviceId) => { acq.push({ id, deviceId, raw: want?.noiseSuppression === false }); return Promise.resolve(dev(deviceId || 'em1')); },

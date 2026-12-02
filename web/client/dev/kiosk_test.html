@@ -3820,6 +3820,26 @@ const toTab = (m, id) => {
         await settled(() => rk3.speechStatus() === 'no-local'
           && /^Not listening: Desk’s address needs to start with wss:\/\/ \(a secure address\)$/.test(item('voice-status')?.label || ''), 4000)
         && /DESKTOP_SECOND_PASS/.test(item('voice-status')?.hint || '') && !item('helper-page'), JSON.stringify(item('voice-status')));
+      // HL 3b (2026-12-01): a pass phrase refused is said as a refusal, never as "no speech program is running".
+      rk.setStatus({ state: 'waiting', engines: [{ slot: 'local', name: 'This screen', state: 'refused' }], skipped: [], ears: [] });
+      check('*** the speech program here refused this screen: said as a wrong or missing pass phrase, not "not running" ***',
+        await settled(() => /refused this screen: wrong or missing pass phrase/.test(item('voice-status')?.label || ''), 4000)
+        && !/no speech program is running/.test(item('voice-status')?.label || ''), JSON.stringify(item('voice-status')));
+      rk.setStatus({ state: 'waiting', engines: [{ slot: 'remote1', name: 'Desk', state: 'refused' }], skipped: [], ears: [] });
+      check('...and another computer refusing it says which',
+        await settled(() => /^Not listening: Desk refused this screen: wrong or missing pass phrase/.test(item('voice-status')?.label || ''), 4000),
+        JSON.stringify(item('voice-status')));
+      // Row 2.400: "Listening" while the microphone gives nothing, or only a muted microphone's silence, is said.
+      rk.setStatus({ state: 'listening', hearing: 'silent', engines: [{ slot: 'local', name: 'This screen', state: 'ready' }], skipped: [], ears: ['room'] });
+      check('*** listening, but the microphone sends only silence: said, with where to look ***',
+        await settled(() => /, but the microphone sends only silence$/.test(item('voice-status')?.label || ''), 4000)
+        && /muted/.test(item('voice-status')?.hint || ''), JSON.stringify(item('voice-status')));
+      rk.setStatus({ state: 'listening', hearing: 'nothing', engines: [{ slot: 'local', name: 'This screen', state: 'ready' }], skipped: [], ears: ['room'] });
+      check('*** listening, but no sound reaches it: said ***',
+        await settled(() => /, but no sound is reaching it from the microphone$/.test(item('voice-status')?.label || ''), 4000),
+        JSON.stringify(item('voice-status')));
+      check('ranked: the recogniser is handed the wake phrases as hint words (row 2.400)',
+        Array.isArray(made.at(-1).baseHints) && made.at(-1).baseHints.includes('computer please'), JSON.stringify(made.at(-1).baseHints));
       rk.setStatus({ state: 'listening', engines: [{ slot: 'local', name: 'This screen', state: 'ready' }, { slot: 'remote1', name: 'Desk', state: 'ready' }], skipped: [], ears: ['room'] });
       // Captions: the fast guess, then the correction, in ONE line.
       rk.cap({ id: 'g1', ear: 'room', text: 'computer please turn it off', words: [{ w: 'computer', conf: 0.9 }, { w: 'please', conf: 0.9 },

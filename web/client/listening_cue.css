@@ -39,3 +39,26 @@
 @media (prefers-reduced-motion: reduce){
   .listen-cue .lc-dot{animation:none}
 }
+
+/* "Heard: ..." (row 2.401): the same pill, still, with no pulse - it is a report, not a request to speak. A miss ("not
+   a command") keeps the theme's own colours; only its border goes from the accent to the text colour, so it reads as
+   different without a colour anybody must decode. */
+.listen-cue[data-heard] .lc-dot{animation:none}
+.listen-cue[data-heard="miss"]{border-color:var(--text)}
+
+/* The "hearing you" mark (row 2.401 b, a setting, off by default): a small dot at the top right while the microphone
+   hears somebody talking. Solid, theme colours, no motion when the person or the system asks for none. */
+.listen-hear{
+  position:fixed;top:16px;right:16px;
+  z-index:calc(var(--z-menus) + 50);
+  pointer-events:none;
+  width:20px;height:20px;border-radius:50%;box-sizing:border-box;
+  background:var(--accent);
+  border:3px solid var(--surface);
+  animation:lc-pulse 1.6s ease-in-out infinite;
+}
+.listen-hear[hidden]{display:none}
+.listen-hear.lc-still{animation:none}
+@media (prefers-reduced-motion: reduce){
+  .listen-hear{animation:none}
+}

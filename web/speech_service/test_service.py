@@ -23,7 +23,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from speech_service.backends import FakeBackend, FakeWakeDetector, _Edge  # noqa: E402
 from speech_service.service import (  # noqa: E402
-    CLOSE_UNAUTHORISED, DEFAULT_SITES, Session, create_app, origin_allowed, refusal, secrets_match,
+    CLOSE_UNAUTHORISED, DEFAULT_SITES, Session, create_app, origin_allowed, refusal, secret_for, secrets_match,
     serve_websockets, site_list)
 
 passed = 0
@@ -122,6 +122,15 @@ async def session_tests():
     check('secrets: none set accepts anything; set, only the same string',
           secrets_match(None, None) and secrets_match('a', 'a') and not secrets_match('a', 'b')
           and not secrets_match('a', None))
+    # HL 3a (2026-12-01): a screen on this computer itself is not asked for the pass phrase; a proxy's name, or a
+    # service listening beyond this computer, still is.
+    check('*** pass phrase: waived for this computer itself (127.0.0.1, localhost, [::1], any port) ***',
+          all(secret_for('s3', h, True) is None for h in ('127.0.0.1:8797', 'localhost:8797', '[::1]:8797', 'LOCALHOST')))
+    check('*** pass phrase: still asked through a proxy name (tailscale serve keeps the screen\'s name in Host) ***',
+          secret_for('s3', 'desk.tail1234.ts.net', True) == 's3' and secret_for('s3', None, True) == 's3')
+    check('*** pass phrase: never waived when the service listens beyond this computer (Host is the far end\'s) ***',
+          secret_for('s3', '127.0.0.1:8797', False) == 's3')
+    check('pass phrase: none set stays none', secret_for(None, 'desk.ts.net', False) is None)
 
     # Two utterances back to back: finals in order even though decoding runs off the loop.
     sent.clear()
@@ -524,10 +533,21 @@ def fastapi_tests():
         check('*** fastapi: binary audio in, partial then final out, under the same id ***',
               p['kind'] == 'partial' and f['kind'] == 'final' and f['utteranceId'] == 'z'
               and f['text'] == 'nimrod please next', (p, f))
+    # HL 3a (2026-12-01): on this computer itself (Host 127.0.0.1) the pass phrase is waived, so the desktop's own
+    # screen works with one set; through the name a proxy on this computer answers to, it is still asked.
     with c.websocket_connect(WS_URL) as ws:
         ws.send_text(json.dumps({'type': 'hello', 'secret': 'nope'}))
         e = ws.receive_json()
-        check('fastapi: a wrong secret is refused', e['kind'] == 'error' and e['error'] == 'secret', e)
+        check('*** fastapi: a screen on this computer itself is let in whatever pass phrase it gives ***', e['kind'] == 'hello', e)
+    px = TestClient(create_app(FakeBackend(script=['hi']), secret='k', hosts=('desk.tail1234.ts.net',)),
+                    base_url='http://127.0.0.1:8797')
+    with px.websocket_connect(WS_URL, headers={'Host': 'desk.tail1234.ts.net'}) as ws:
+        ws.send_text(json.dumps({'type': 'hello', 'secret': 'nope'}))
+        e = ws.receive_json()
+        check('*** fastapi: through the proxy name, a wrong secret is refused ***', e['kind'] == 'error' and e['error'] == 'secret', e)
+    with px.websocket_connect(WS_URL, headers={'Host': 'desk.tail1234.ts.net'}) as ws:
+        ws.send_text(json.dumps({'type': 'hello', 'secret': 'k'}))
+        check('...and the right one let in', ws.receive_json()['kind'] == 'hello')
 
 
 # ------------------------------------------------------------------ plain websockets -----------
@@ -537,7 +557,9 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
-def start_ws_server(backend, secret=None, wake=None):
+def start_ws_server(backend, secret=None, wake=None, loopback=None):
+    """`loopback=False`: serve as if listening beyond this computer (a Pi on its Tailscale address), where the pass
+    phrase is never waived - the only way to test a refused secret over a real socket from 127.0.0.1 (HL 3a)."""
     port = free_port()
     ready = threading.Event()
     loop = asyncio.new_event_loop()
@@ -546,7 +568,7 @@ def start_ws_server(backend, secret=None, wake=None):
         asyncio.set_event_loop(loop)
         try:
             loop.run_until_complete(serve_websockets(backend, '127.0.0.1', port, secret=secret, ready=ready,
-                                                     wake=wake))
+                                                     wake=wake, loopback=loopback))
         except Exception:  # noqa: BLE001 - stopped
             pass
 
@@ -588,10 +610,14 @@ def websockets_tests():
     hello, out = asyncio.run(ws_client(port, [pcm(300)], secret='pw'))
     check('*** plain websockets server (what the Pi runs): hello, then a final for the clip ***',
           hello['kind'] == 'hello' and out and out[0]['text'] == 'computer please louder', (hello, out))
+    hello2, _ = asyncio.run(ws_client(port, [], secret='no'))
+    check('*** plain websockets, listening only on this computer: its own screen is let in without the pass phrase (HL 3a) ***',
+          hello2['kind'] == 'hello', hello2)
+    far, _ = start_ws_server(FakeBackend(script=['x'], partials=False), secret='pw', loopback=False)
 
     async def bad():
         from websockets.asyncio.client import connect
-        async with connect(f'ws://127.0.0.1:{port}/speech') as ws:
+        async with connect(f'ws://127.0.0.1:{far}/speech') as ws:
             await ws.send(json.dumps({'type': 'hello', 'secret': 'no'}))
             e = json.loads(await ws.recv())
             try:
@@ -600,7 +626,7 @@ def websockets_tests():
                 return e, getattr(getattr(err, 'rcvd', None), 'code', None)
             return e, None
     e, code = asyncio.run(bad())
-    check('plain websockets: a wrong secret -> error, close 4401', e['error'] == 'secret' and code == CLOSE_UNAUTHORISED,
+    check('plain websockets, listening beyond this computer: a wrong secret -> error, close 4401', e['error'] == 'secret' and code == CLOSE_UNAUTHORISED,
           (e, code))
 
     # The wake stream over a real socket: 20 ms frames, no utterance, one event back.

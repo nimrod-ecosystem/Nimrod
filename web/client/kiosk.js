@@ -147,7 +147,7 @@ import { mountWantsToSay, WANTS_FIELDS } from './wants_to_say.js';   // (row 2.2
 import {
   attachSpeech, speechOptionsFrom, speechSwitchFrom, browserRecognizer, meansSomething, SPEECH_FIELDS, SPEECH_ON_FIELDS,
   SPEECH_ACTIONS, NEAR_MISS_ACTIONS, SPEECH_BINDINGS, SPEECH_DEVICE, PHRASES, ROUTES, spokenTable,
-  moduleVoiceTable, SPEECH_GRAMMAR_TOPIC, speechOpenMsFrom,
+  moduleVoiceTable, SPEECH_GRAMMAR_TOPIC, speechOpenMsFrom, HEARING_TOPIC,
 } from './input_speech.js';
 import { attachCursorDrive } from './cursor_drive.js';
 import {
@@ -621,10 +621,10 @@ export async function mountKiosk(root, {
   // the RANKED list (rows 2.46/2.47, speech_engines.js): a service on this machine ('local'), then the
   // other computers the person chose - it opens no microphone until one of them answers, and until then
   // the screen says "no recogniser on this screen". A seam for the suites, too.
-  makeRecognizer = ({ engine, lang, values, micOwner: mo, phoneStreams, actsOn, wakeSays } = {}) => (engine === 'browser'
+  makeRecognizer = ({ engine, lang, values, micOwner: mo, phoneStreams, actsOn, wakeSays, baseHints } = {}) => (engine === 'browser'
     ? browserRecognizer({ lang })
     : rankedRecognizer({ plan: enginePlanFrom({ ...(values || {}), speechEngine: engine }), micOwner: mo,
-                         phoneStreams, actsOn, wakeSays })),
+                         phoneStreams, actsOn, wakeSays, baseHints })),
   // Subtitles' ONLINE route (row 2.47, NOT approved - Mike said "maybe"): made only when a person's row
   // sets `subtitlesRoute: 'online'`, and it only ever writes lines. Off by default.
   makeOnlineCaptioner = ({ lang } = {}) => browserRecognizer({ lang }),
@@ -1392,7 +1392,10 @@ export async function mountKiosk(root, {
                              actsOn: sw.on ? (t) => meansSomething(t, wakes, PHRASES, routes, focusedVoice()) : null,
                              // A wake-phrase detector (speechWakeUrl, 82d97a4) opens the listening window
                              // the moment it hears the phrase.
-                             wakeSays: sw.on ? (wakes[0] || null) : null });
+                             wakeSays: sw.on ? (wakes[0] || null) : null,
+                             // The wake phrases' spelling, so a name ("Cici please") is written as the person wrote
+                             // it and the phrase matches (row 2.400; speech_engines.js `baseHints`).
+                             baseHints: sw.on ? wakes : [] });
     } catch (err) { console.error('kiosk: recogniser', err); rec = null; }
     if (!rec) { speechStatus = sw.engine === 'browser' ? 'no-browser' : 'no-local'; onVoiceChange?.(); return; }
     speechRec = rec;
@@ -1420,7 +1423,7 @@ export async function mountKiosk(root, {
       let shownSig = '';
       const up = (s) => (s === 'ready' ? 'ready' : 'away');
       const sigOf = (st) => { try { return JSON.stringify([(st?.engines || []).map((e) => [e.slot, up(e.state)]),
-        (st?.skipped || []).map((s) => [s.slot, s.why]), st?.mics || null,
+        (st?.skipped || []).map((s) => [s.slot, s.why]), st?.mics || null, st?.hearing || null,
         st?.fallback ? [up(st.fallback.state), !!st.fallback.used] : null]); } catch { return ''; } };
       speechOffs.push(rec.onStatus((st) => {
         if (speechRec !== rec) return;
@@ -1449,6 +1452,18 @@ export async function mountKiosk(root, {
           try { if (rec.voiceId.available()) rec.voiceId.list(); } catch { /* not up yet */ }
         }));
       }
+    }
+    // THE MICROPHONE HEARS SOMEBODY TALKING (row 2.401 b): begin and end of each utterance the recogniser cut, for the
+    // "hearing you" mark (listening_cue.js, behind its own setting). Only those two; the audio frames are not passed on.
+    if (typeof rec.onUtterance === 'function') {
+      let talking = 0;
+      speechOffs.push(rec.onUtterance((u) => {
+        if (speechRec !== rec || !u || u.type === 'audio') return;
+        const was = talking > 0;
+        talking = Math.max(0, talking + (u.type === 'begin' ? 1 : -1));
+        if (was !== talking > 0) { try { bus.publish(HEARING_TOPIC, { on: talking > 0 }); } catch (err) { console.error('kiosk: hearing', err); } }
+      }));
+      speechOffs.push(() => { if (talking > 0) { talking = 0; try { bus.publish(HEARING_TOPIC, { on: false }); } catch { /* gone */ } } });
     }
     // Captions: every pass of every utterance, corrected in place (row 2.47). With them, `onHeard` does
     // not also write lines - one utterance, one line.
@@ -5431,18 +5446,45 @@ export async function mountKiosk(root, {
         const says = skippedSays(st.skipped[0]);
         return row(`Not listening: ${says.line}`, hints(says.hint, st.skipped[0].why === 'not secure' ? 'the room’s sound is not sent anywhere' : '', standInDown));
       }
+      // REFUSED IS NOT "NOT RUNNING" (HL 3b, 2026-12-01): a speech program with a pass phrase set answers a screen that
+      // gives the wrong one (or none) with a refusal; saying "no speech program is running" sent Mike looking for the
+      // wrong thing. ('refused' on a pass is always the pass phrase: the other refusal is a wake detector's own.)
+      const refusedHere = (firstPass && firstPass.slot === 'local' && firstPass.state === 'refused')
+        || (!firstPass && st?.fallback?.state === 'refused');
+      if (refusedHere) {
+        return row('Not listening: the speech program on this computer refused this screen: wrong or missing pass phrase',
+          hints('a pass phrase is set in the Nimrod Helper on this computer; clear it there, or give this screen the same one', 'the room’s sound is not sent anywhere'));
+      }
       if (firstPass && firstPass.slot !== 'local') {
-        return row(`Not listening: ${firstPass.name} is not answering`, hints('nothing is recorded until it answers', cautionSays(firstPass), standInDown));
+        const away = firstPass.state === 'refused' ? `${firstPass.name} refused this screen: wrong or missing pass phrase` : `${firstPass.name} is not answering`;
+        return row(`Not listening: ${away}`, hints('nothing is recorded until it answers', cautionSays(firstPass), standInDown));
       }
       return row('Not listening: no speech program is running on this computer', hints('the room’s sound is not sent anywhere', online));
     }
     if (speechStatus === 'no-browser') return row('Not listening: this browser cannot turn speech into words by itself');
     if (speechStatus === 'no-mic') return row('Not listening: the microphone could not be opened');
     if (speechStatus === 'blocked') return row('Not listening yet: the browser is holding sound until the screen is touched');
+    // THE MICROPHONE CHECK (row 2.400, speech_engines.js `hearingFrom`): "Listening" while no sound reaches the page,
+    // or only the exact silence of a muted microphone, is the failure Mike's desktop showed - said, with what to try.
+    const deaf = st?.hearing === 'nothing'
+      ? { line: 'no sound is reaching it from the microphone', hint: 'try another microphone in Voice, or reload the page' }
+      : st?.hearing === 'silent'
+        ? { line: 'the microphone sends only silence', hint: 'it may be muted in this computer’s sound settings or on the microphone itself, or another microphone is the usual one' }
+        : null;
+    // WORDS IN THE WAKE PROGRAM'S ADDRESS BOX (HL addendum 3): ignored by the plan (not ws:// or wss://), so said here.
+    const wakeAddr = String(r.speechWakeUrl || '').trim();
+    const wakeWords = wakeAddr && !/^wss?:\/\//i.test(wakeAddr)
+      ? `“${wakeAddr.slice(0, 40)}” in the wake-phrase program’s address is not an address and is ignored; the wake phrase itself is set in “Wake phrase”`
+      : '';
     if (speechStatus === 'listening') {
-      return row(`Listening for “${speech?.wakePhrases?.()?.[0] || 'the wake phrase'}”`, hints(awayNow, goes, online, mics, left));
+      const lead = `Listening for “${speech?.wakePhrases?.()?.[0] || 'the wake phrase'}”`;
+      if (deaf) return row(`${lead}, but ${deaf.line}`, hints(deaf.hint, mics, awayNow, wakeWords));
+      return row(lead, hints(awayNow, goes, online, mics, left, wakeWords));
     }
-    if (speechStatus === 'subtitles-only') return row('Writing down what is said (spoken commands are off)', hints(awayNow, goes, online, mics, left));
+    if (speechStatus === 'subtitles-only') {
+      if (deaf) return row(`Writing down what is said, but ${deaf.line}`, hints(deaf.hint, mics, awayNow));
+      return row('Writing down what is said (spoken commands are off)', hints(awayNow, goes, online, mics, left));
+    }
     return null;
   }
   // *** NO SPEECH PROGRAM ON THIS COMPUTER: SAY HOW TO GET ONE, AND OFFER THE NO-INSTALL CHOICE (DECISIONS 2026-10-07

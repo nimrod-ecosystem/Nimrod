@@ -34,10 +34,16 @@ Tailscale's DNS (on by default on Linux) so it can find the `.ts.net` name.
 
        py -3.13 -c "from faster_whisper import WhisperModel; WhisperModel('small.en')"
 
-2. Start the speech program, from the repo's `web` folder. Pick a pass phrase; the screen will need it too.
+2. Start the speech program, from the repo's `web` folder:
 
        cd <the Nimrod repo>\web
-       py -3.13 -m speech_service --backend whisper --model small.en --allow-origin https://nimrodecosystem.com --secret "<pass phrase>" --allow-host your-desktop.your-tailnet.ts.net
+       py -3.13 -m speech_service --backend whisper --model small.en --allow-origin https://nimrodecosystem.com --allow-host your-desktop.your-tailnet.ts.net
+
+   * **A pass phrase is optional, and off unless you add one** (`--secret "<pass phrase>"`). Without one,
+     any device on your tailnet that reaches this name can send it sound; only devices you added to your
+     tailnet can reach it at all. With one, every screen on another computer needs the same pass phrase
+     (the voice menu says "refused this screen: wrong or missing pass phrase" when it is wrong). A screen
+     on this desktop itself never needs it.
 
    * Leave `--host` and `--port` alone. It stays on `127.0.0.1:8797`, so nothing on your home network can
      reach it directly. Tailscale is the only way in.
@@ -46,10 +52,11 @@ Tailscale's DNS (on by default on Linux) so it can find the `.ts.net` name.
      other name).
    * `--allow-origin` replaces the default list. The default already has `https://nimrodecosystem.com`
      and `https://nimrod.onrender.com`, so you can leave it out.
-   * To keep the pass phrase out of your command history, set `NIMROD_SPEECH_SECRET` instead of `--secret`.
+   * If you add a pass phrase, set `NIMROD_SPEECH_SECRET` instead of `--secret` to keep it out of your
+     command history.
    * If the Nimrod helper is installed here, it already runs the speech program on port 8797, and this
-     second copy says "already running" and stops. Give the helper the name and the pass phrase instead
-     (**Starting by itself**, below).
+     second copy says "already running" and stops. Give the helper the name (and a pass phrase, if you
+     want one) instead (**Starting by itself**, below).
 
 3. Give it a secure address, in a second PowerShell window:
 
@@ -75,7 +82,7 @@ itself when it was started by hand. For that, use the helper.
 ## Starting by itself: the Nimrod helper
 
 The Nimrod helper (`web/nimrod_helper`) starts the speech program when you sign in to Windows and starts
-it again if it stops. It can give the speech program the secure name and the pass phrase, so it replaces
+it again if it stops. It can give the speech program the secure name (and a pass phrase, if you set one), so it replaces
 step 2 above. `tailscale serve` (step 3) stays as it is: it passes everything to `127.0.0.1:8797`,
 whichever program is answering there. (Added 2026-10-12. `nimrod_helper/test_helper.py` runs the real
 helper and speech program this way with the test engine; it has not yet been installed on a real desktop
@@ -88,8 +95,9 @@ From the repo's `web` folder, in PowerShell:
 
        py -3.13 -m nimrod_helper install --use-this-python --models-dir "$env:USERPROFILE\.cache\huggingface" --allow-host your-desktop.your-tailnet.ts.net --no-start
 
-2. Give it the pass phrase. It asks twice and does not show what you type, so the pass phrase never goes
-   in your command history:
+2. **Optional, off unless you do this:** a pass phrase (see step 2 of the section above for what it does and
+   does not change; a screen on this desktop never needs it). It asks twice and does not show what you type,
+   so the pass phrase never goes in your command history:
 
        py -3.13 -m nimrod_helper secret
 
@@ -114,9 +122,10 @@ From the repo's `web` folder, in PowerShell:
        py -3.13 -m nimrod_helper status
 
    This should say `Speech program: running` (or `loading the speech model` for a few seconds first),
-   `Speech program also answers to: your-desktop.your-tailnet.ts.net` and `Speech pass phrase: set`.
-   Then, on any device in your tailnet, `https://your-desktop.your-tailnet.ts.net/health` should show
-   `"ok": true`, `"engine": "whisper:small.en"` and `"secret": true`. The helper's own page is
+   `Speech program also answers to: your-desktop.your-tailnet.ts.net` and `Speech pass phrase: not set`
+   (`set` if you did step 2). Then, on any device in your tailnet, `https://your-desktop.your-tailnet.ts.net/health`
+   should show `"ok": true`, `"engine": "whisper:small.en"` and `"secret": false` (`true` with a pass
+   phrase). The helper's own page is
    `http://127.0.0.1:8790/` on the desktop; the speech program's log is
    `%LOCALAPPDATA%\Nimrod Helper\logs\speech.log`.
 
@@ -138,7 +147,7 @@ model cache named with `--models-dir` is left alone. Then run step 2 of the sect
 
 * **Then check what it heard with:** Another computer
 * **Another computer: its address:** `wss://your-desktop.your-tailnet.ts.net/speech`
-* **Another computer: its pass phrase:** the same pass phrase as `--secret`
+* **Another computer: its pass phrase:** empty, unless you set one (then the same one)
 
 The voice menu should then say the room's sound goes to that computer.
 

@@ -202,9 +202,12 @@ export const SPEECH_PASS_FIELDS = [
   // still talking; the command is still read by the recognisers above. EMPTY = off: no trained model
   // for "computer please" exists yet (openwakeword_measure_20261001.md), so there is nothing to
   // point it at by default.
-  { key: 'speechWakeUrl', label: 'A separate program on this computer that hears the wake phrase: its address', kind: 'text',
+  // (HL addendum 3, 2026-12-01) Its old label - "A separate program on this computer that hears the wake phrase: its
+  // address" - read as a place to type the wake phrase, and "Cici please" was typed there (and quietly ignored: not an
+  // address). Now it says what goes in it and that empty is right; the Voice status line says when it holds words.
+  { key: 'speechWakeUrl', label: 'Address of a separate wake-phrase program (leave empty unless you run one)', kind: 'text',
     default: '', level: 'advanced',
-    note: 'For example ws://127.0.0.1:8798/speech. Empty: the speech program listens for the wake phrase itself (slower).' },
+    note: 'An address like ws://127.0.0.1:8798/speech, not the wake phrase itself (that is “Wake phrase”). Empty: the speech program listens for the wake phrase itself.' },
   { key: 'speechSureAt', label: 'How sure the first guess must be to act at once', kind: 'choice',
     default: ENGINE_DEFAULTS.sureAt, level: 'advanced',
     options: [
@@ -552,6 +555,41 @@ export function createSegmenter(options = {}) {
     get speaking() { return !!cur; },
     get floorDb() { return floor; },
   };
+}
+
+// ---------------------------------------------------------------------------------------
+// *** DOES THE MICROPHONE GIVE ANYTHING AT ALL? (row 2.400, 2026-12-01) *** Mike's desktop screen had spoken commands on,
+// the speech program answering, and nothing ever reached it; the screen said "Listening" throughout. Two failures look
+// the same from the room and are told apart here, from the frames alone (never audio kept):
+//   'nothing'  no frames are arriving from the microphone (the browser is not passing sound to the page)
+//   'silent'   frames arrive, but every one is digital silence: a microphone muted in the computer's own settings, or
+//              on its own switch, sends exact zeros, which no real room does (a quiet room still has hiss well above
+//              `silentDb`)
+//   'sound'    sound is arriving; whether it is speech is the segmenter's and the speech program's business
+// Options with defaults, each argued, not settings: nobody in a room can judge them, and they only choose a sentence.
+// ---------------------------------------------------------------------------------------
+export const HEARING_DEFAULTS = Object.freeze({
+  // Below this a frame is digital silence. -100 dBFS: far under any real microphone's own hiss (a quiet room through a
+  // webcam is typically -70 to -60 [training knowledge]), far over the exact zeros of a muted one (levelDb's floor, -180).
+  silentDb: -100,
+  // How long only silence before it is said. 5 s: a muted microphone is muted for good; a moment of digital silence
+  // (a device switching) is not worth a line in the menu.
+  silentMs: 5000,
+  // How long with no frames before 'nothing'. 3 s: the worklet hands over a frame every 20 ms, so this is 150 missed.
+  nothingMs: 3000,
+});
+
+/** The microphone's state from its frame times: 'nothing' | 'silent' | 'sound', or null while it is not open. */
+export function hearingFrom({ openedAt = null, firstFrameAt = null, lastFrameAt = null, lastSoundAt = null, now } = {},
+                            o = HEARING_DEFAULTS) {
+  if (openedAt == null || !Number.isFinite(now)) return null;
+  const quietFor = (since) => now - since >= o.nothingMs;
+  if (lastFrameAt == null ? quietFor(openedAt) : quietFor(lastFrameAt)) return 'nothing';
+  if (lastFrameAt == null) return null;   // still starting
+  // Silent since the last real sound, or since the first frame when there never was one.
+  const since = lastSoundAt == null ? firstFrameAt : lastSoundAt;
+  if (now - since >= o.silentMs) return 'silent';
+  return lastSoundAt == null ? null : 'sound';
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1072,7 +1110,21 @@ export function rankedRecognizer({
   // please pause" fires and closes it; "computer please" alone re-opens it). null = tell `onWake`
   // listeners only.
   wakeSays = null,
+  // *** THE WAKE PHRASES' SPELLING, SENT TO EVERY ENGINE THAT TAKES HINTS (row 2.400, 2026-12-01). *** A wake phrase
+  // is matched word for word (input_speech.js `splitWake`), and a name is the word a recogniser is likeliest to spell
+  // its own way: Whisper (small.en, on the desktop) wrote a synthesised "Cici please go to my room" as "Cece please go
+  // to my room" - so a person whose phrase is a name was never woken. Given the phrase as hint words it wrote "Cici
+  // please go to my room" (measured 2026-12-01, the desktop's own speech program). Sent on every connection, beside
+  // whatever subtitle learning adds (`setHints`), which never replaces them. Argued: a hint leans the recogniser
+  // towards these words, so a TV saying something close to "computer please" is a little likelier to be written as
+  // it - the same lean every learned word already has, and the phrase still has to be followed by a command.
+  baseHints = [],
+  // The microphone check's numbers (HEARING_DEFAULTS argues each). A seam for the suites.
+  hearing: hearingOpt = {},
 } = {}) {
+  const hearingOpts = { ...HEARING_DEFAULTS, ...(hearingOpt || {}) };
+  let micOpenedAt = null;          // when the microphone opened (the check counts 'nothing' from here)
+  let hearTimer = null;
   const captionFns = new Set();
   const statusFns = new Set();
   const revisionFns = new Set();
@@ -1101,6 +1153,13 @@ export function rankedRecognizer({
   const ears = new Map();          // ear -> { seg, node, src, keep, stream, open: {uid, asked}|null }
   let mode = null;
   let hintWords = [];              // subtitle learning: the learned words, handed to every engine connection
+  const cleanWords = (xs) => (Array.isArray(xs) ? xs : []).filter((w) => typeof w === 'string' && w.trim()).map((w) => w.trim());
+  const fixedHints = cleanWords(baseHints);
+  // What every connection is given: the wake phrases first, then the learned words, each once.
+  const sentHints = () => {
+    const seen = new Set();
+    return [...fixedHints, ...hintWords].filter((w) => { const k = w.toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; });
+  };
   const firstEar = plan.ears === 'phone' ? 'phone1' : 'room';
   const voiceId = makeVoiceId({ conns, firstEar, fns: voiceFns });
 
@@ -1134,7 +1193,13 @@ export function rankedRecognizer({
       } else state = 'waiting';
     }
     const w = plan.wake ? conns.get(`wake|${firstEar}`) : null;
-    return { state, engines: es, skipped: (plan.skipped || []).map((s) => ({ slot: s.slot, name: s.name, why: s.why })),
+    // The microphone check, for this screen's own microphone (a phone's ear has its own page to say so).
+    const room = ears.get(firstEar);
+    const hearing = running && micState === 'open' && firstEar === 'room'
+      ? hearingFrom({ openedAt: micOpenedAt, firstFrameAt: room?.firstFrameAt ?? null, lastFrameAt: room?.lastFrameAt ?? null,
+                      lastSoundAt: room?.lastSoundAt ?? null, now: now() }, hearingOpts)
+      : null;
+    return { state, hearing, engines: es, skipped: (plan.skipped || []).map((s) => ({ slot: s.slot, name: s.name, why: s.why })),
              ears: [...ears.keys()], wake: plan.wake ? { state: w ? w.state() : 'closed' } : null,
              mics: micInfo ? { ...micInfo } : null, fallback };
   }
@@ -1160,6 +1225,10 @@ export function rankedRecognizer({
     if (!running || !ranker || micState !== 'open') return;
     const e = earState(ear);
     e.frames = (e.frames || 0) + 1;
+    // The microphone check (HEARING_DEFAULTS): when frames last came, and when one last carried real sound.
+    if (e.firstFrameAt == null) e.firstFrameAt = t;
+    e.lastFrameAt = t;
+    if (levelDb(frame) > hearingOpts.silentDb) e.lastSoundAt = t;
     connectEar(ear);
     // The wake detector hears EVERY frame, not only the segmenter's utterances: it keeps its own
     // rolling context, and a phrase must not lose its first syllable to the segmenter's onset.
@@ -1201,7 +1270,7 @@ export function rankedRecognizer({
       if (conns.has(key)) continue;
       const c = connectEngine({ slot: p.slot, name: p.name, url: p.url, key: p.key, WebSocketImpl, retryMs,
                                 setTimer, clearTimer,
-                                speakers: plan.speakers || null, hints: hintWords,
+                                speakers: plan.speakers || null, hints: sentHints(),
                                 onControl: (m) => emit(voiceFns, { ...m, ear }),
                                 onResult: (r) => ranker?.result(ear, r),
                                 onState: (s) => engineState(p.slot, ear, s) });
@@ -1241,6 +1310,17 @@ export function rankedRecognizer({
   }
 
   // ---- the microphones -----------------------------------------------------------------
+  let offResume = null;
+  function armResumeOnPress() {
+    const d = typeof document !== 'undefined' ? document : null;
+    if (offResume || !d || typeof d.addEventListener !== 'function') return;
+    const again = () => {
+      try { if (ctx && ctx.state === 'suspended') ctx.resume?.()?.catch?.(() => {}); } catch { /* reported by status */ }
+    };
+    const evs = ['pointerdown', 'keydown', 'touchend'];
+    for (const ev of evs) d.addEventListener(ev, again, { capture: true, passive: true });
+    offResume = () => { for (const ev of evs) { try { d.removeEventListener(ev, again, { capture: true }); } catch { /* gone */ } } };
+  }
   async function ensureContext() {
     if (ctx) return ctx;
     ctx = makeContext();
@@ -1250,6 +1330,12 @@ export function rankedRecognizer({
     // with sound allowed, so it never is there).
     try { if (ctx.state === 'suspended') ctx.resume?.()?.catch?.(() => {}); } catch { /* reported by status */ }
     try { ctx.onstatechange = () => tellStatus(); } catch { /* a fake */ }
+    // *** AND ASKED AGAIN ON THE NEXT PRESS OR KEY (row 2.400, 2026-12-01). *** A `resume()` called before anybody
+    // touched the page is not promised to complete by itself once they do: Chrome's own guidance is to call it after
+    // the gesture [training knowledge, Chrome's autoplay policy page]. So a desktop screen reloaded and then spoken to
+    // could sit "blocked" with the microphone open and nothing reaching the recogniser. Every press while suspended
+    // asks again; harmless once running, and gone when the recogniser stops.
+    armResumeOnPress();
     await ctx.audioWorklet.addModule(workletUrl);
     return ctx;
   }
@@ -1291,10 +1377,23 @@ export function rankedRecognizer({
     if (ear !== firstEar) disconnectEar(ear);
   }
 
+  // The microphone check is re-read once a second while the microphone is open, so "no sound is arriving" is said
+  // even though nothing arrives to say it (tellStatus only tells listeners when the status changed).
+  function micOpened() {
+    micOpenedAt = now();
+    if (hearTimer !== null) return;
+    const tick = () => {
+      hearTimer = null;
+      if (!running || micState !== 'open') return;
+      tellStatus();
+      hearTimer = setTimer(tick, 1000);
+    };
+    hearTimer = setTimer(tick, 1000);
+  }
   async function openMic() {
     if (micState !== 'closed' || !running) return;
     micState = 'opening';
-    if (!capture) { micState = 'open'; tellStatus(); return; }
+    if (!capture) { micState = 'open'; micOpened(); tellStatus(); return; }
     try {
       await ensureContext();
       if (plan.ears !== 'phone') {
@@ -1322,6 +1421,7 @@ export function rankedRecognizer({
         }
       }
       micState = 'open';
+      micOpened();
       syncPhones();
     } catch (err) {
       console.error('speech: microphone', err);
@@ -1409,6 +1509,10 @@ export function rankedRecognizer({
       micInfo = null;
       micState = 'closed';
       if (ctx) { try { ctx.close?.(); } catch { /* gone */ } ctx = null; }
+      try { offResume?.(); } catch { /* gone */ }
+      offResume = null;
+      if (hearTimer !== null) { try { clearTimer(hearTimer); } catch { /* gone */ } hearTimer = null; }
+      micOpenedAt = null;
       onText = null;
       tellStatus();
     },
@@ -1417,10 +1521,13 @@ export function rankedRecognizer({
     /** subtitle learning: lean the engines that can towards these words (a connection made later gets them too). */
     setHints(words) {
       hintWords = Array.isArray(words) ? words.filter((w) => typeof w === 'string' && w.trim()) : [];
-      for (const [k, c] of conns) if (!k.startsWith('wake|')) { try { c.setHints(hintWords); } catch { /* gone */ } }
+      const all = sentHints();
+      for (const [k, c] of conns) if (!k.startsWith('wake|')) { try { c.setHints(all); } catch { /* gone */ } }
     },
     /** The learned words being sent right now. */
     hints: () => hintWords.slice(),
+    /** Everything sent as hints: the wake phrases (`baseHints`), then the learned words. */
+    sentHints,
     // CAN A FREE SENTENCE BE WRITTEN DOWN HERE? (input_speech.js: "ask <name>" / "make a note" said alone.)
     // True when an engine that is up says it has NO grammars (a whisper-class engine: it writes down whatever
     // is said); false when every engine up is grammar-capable (a Vosk-class engine). ARGUED: Vosk CAN run open,

@@ -85,6 +85,16 @@ export const SPEECH_DEVICE = 'speech';
 //   { on: false, reason: 'timeout' }      nobody said a command in time
 //   { on: false, reason: 'stopped' }      the microphone was turned off
 export const LISTENING_TOPIC = 'speech/listening';
+// *** WHAT WAS HEARD AFTER THE WAKE PHRASE, EVERY TIME (row 2.401, 2026-12-01). *** Mike: "There should be a visual
+// indication of some sort after the wake word." A command said in one breath opens no window, so LISTENING_TOPIC says
+// nothing for it, and the screen gave no sign it had heard. Published for every utterance that began with a wake
+// phrase (one breath or not), and never for one the screen heard from itself:
+//   { text: what followed the wake phrase ('' for the phrase alone), acted: something was done or asked about }
+export const HEARD_TOPIC = 'speech/heard';
+// *** THE MICROPHONE HEARS SOMEBODY TALKING (row 2.401 b). *** Published by the host from the recogniser's own cut
+// (speech_engines.js `onUtterance`): { on: true } when an utterance begins, { on: false } when it ends or is dropped.
+// Energy, not words: a TV talking is talking here. listening_cue.js draws it, behind a setting.
+export const HEARING_TOPIC = 'speech/hearing';
 
 // *** THE VOICE GAMES' TWO TOPICS (row 2.31), named here so the input layer does not import a
 // module. *** `modules/word_games.js` declares the same two strings (ANSWER_TOPIC, GRAMMAR_TOPIC)
@@ -2276,6 +2286,11 @@ export function attachSpeech(input, {
 
   function report(h) {
     try { onHeard?.(h); } catch (err) { console.error('speech: onHeard', err); }
+    // HEARD_TOPIC: every utterance that began with the wake phrase, unless it was the screen hearing itself.
+    if (h && h.woke && !h.echo) {
+      const acted = !!(h.verb || h.route || h.open || h.playAs || h.ask || h.dnd || h.nearMiss);
+      publish(HEARD_TOPIC, { text: splitWake(h.text, wakes).rest, acted });
+    }
   }
 
   // The focused module's table right now ({} when there is none, or it throws).

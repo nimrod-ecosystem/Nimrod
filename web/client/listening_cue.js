@@ -44,7 +44,22 @@
 // and resume only what IT paused - not built; on Mike's list. A command said in one breath
 // ("computer please pause") opens no window, so it still never ducks or pauses anything.
 
-import { LISTENING_TOPIC, ANSWERING_TOPIC } from './input_speech.js';
+//
+// *** AND WHAT WAS HEARD, EVERY TIME THE WAKE PHRASE BEGINS AN UTTERANCE (row 2.401, 2026-12-01). *** Mike: "There
+// should be a visual indication of some sort after the wake word." The paragraph above is why there was none for a
+// command said in one breath. Now the same pill shows "Heard: go to my room" for a few seconds (HEARD_TOPIC), or
+// "Heard “...”: not a command" when nothing came of it - so "it did not hear me" and "it heard me and did not
+// understand" look different. ON by default (chat's ask, and it is the visual cue's own job). Never over an open
+// window: that pill is already saying something.
+//
+// *** AND, BEHIND ITS OWN SETTING, A MARK WHILE THE MICROPHONE HEARS SOMEBODY TALKING (row 2.401 b). *** A small dot
+// in the top corner while an utterance is open (HEARING_TOPIC). It answers the question before the wake phrase: is
+// this screen hearing me at all? (A name like "Cici" written down as "Cece" never wakes the screen, and nothing else
+// would show it heard.) OFF by default, argued: FOR on - the person setting up voice sees at once that they are heard;
+// AGAINST - it is energy, not words, so on a screen in a room with a TV or visitors it lights for every sentence all
+// day, motion at the edge of the eye of somebody who may be watching photos. The Voice menu says the same thing in
+// words ("the microphone sends only silence" and the rest, speech_engines.js `hearingFrom`) without it. One setting.
+import { LISTENING_TOPIC, ANSWERING_TOPIC, HEARD_TOPIC, HEARING_TOPIC } from './input_speech.js';
 import { DUCK_TO } from './audio_bus.js';
 import { createSoundChannel } from './output_channels.js';
 
@@ -52,6 +67,15 @@ export const LISTENING_EFFECTS = ['duck', 'pause', 'nothing'];
 
 export const LISTENING_DEFAULTS = Object.freeze({
   visual: true,
+  // What followed the wake phrase, on the same pill (row 2.401). ON: see the header.
+  heard: true,
+  // How long "Heard: ..." stays. 3 s: long enough to read six words across a room, short enough to be gone before
+  // whatever the command opened has finished arriving. A guess, and an option.
+  heardMs: 3000,
+  // The longest stretch of words shown; past it, an ellipsis (a dictated note can be a paragraph).
+  heardChars: 60,
+  // The "hearing you" mark (row 2.401 b). OFF: see the header.
+  hearing: false,
   // OFF by default -- Mike, 2026-09-30 (row 2.39): "I feel like the tone would more likely confuse
   // her or throw her off." The visual cue carries "I heard you"; the tone stays one setting away.
   tone: false,
@@ -85,6 +109,10 @@ export const LISTENING_DEFAULTS = Object.freeze({
 export const LISTENING_FIELDS = [
   { key: 'listenVisual', label: 'Show “Listening” when the wake phrase is heard', kind: 'toggle',
     default: LISTENING_DEFAULTS.visual, level: 'standard' },
+  { key: 'listenHeard', label: 'Show what was heard after the wake phrase', kind: 'toggle',
+    default: LISTENING_DEFAULTS.heard, level: 'standard' },
+  { key: 'listenHearing', label: 'Show a dot while the microphone hears somebody talking', kind: 'toggle',
+    default: LISTENING_DEFAULTS.hearing, level: 'standard' },
   { key: 'listenTone', label: 'Play a tone when the wake phrase is heard', kind: 'toggle',
     default: LISTENING_DEFAULTS.tone, level: 'standard' },
   // Replaces the old `listenDuck` toggle: a saved `listenDuck: false` still reads as 'nothing'.
@@ -151,6 +179,10 @@ export function mountListeningCue(host, {
   reducedMotion = false,
   graceMs = LISTENING_DEFAULTS.graceMs,
   maxMs = LISTENING_DEFAULTS.maxMs,
+  // What followed the wake phrase (HEARD_TOPIC): shown for `heardMs`, never over an open window. false: off.
+  heard = LISTENING_DEFAULTS.heard,
+  heardMs = LISTENING_DEFAULTS.heardMs,
+  heardChars = LISTENING_DEFAULTS.heardChars,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
 } = {}) {
@@ -172,9 +204,30 @@ export function mountListeningCue(host, {
   el.classList.toggle('lc-still', !!reducedMotion);
   host.append(el);
 
-  const hide = () => { el.hidden = true; };
+  // Which of its two jobs the pill is doing: 'window' (a listening window is open) or 'heard' (a few seconds of what
+  // was heard), or nothing. A window always wins: "Heard" never covers a question or "Say it again?".
+  let showing = null;
+  let heardTimer = null;
+  const stopHeard = () => { if (heardTimer !== null) { try { clearTimer(heardTimer); } catch { /* gone */ } heardTimer = null; } };
+  const hide = () => { el.hidden = true; showing = null; el.removeAttribute('data-heard'); };
   const dog = watchdog({ onExpire: hide, setTimer, clearTimer, graceMs, maxMs });
   const plain = String(label || LISTENING_DEFAULTS.label);
+  const clip = (s) => { const t = String(s || '').trim(); return t.length > heardChars ? `${t.slice(0, Math.max(1, heardChars - 1)).trimEnd()}…` : t; };
+  const offHeard = heard && bus && typeof bus.subscribe === 'function'
+    ? bus.subscribe(HEARD_TOPIC, (p) => {
+      try {
+        if (showing === 'window' || !p) return;
+        const words = clip(p.text);
+        // The wake phrase alone opens a window (its own pill); alone with no window (two-step off) it still says so.
+        word.textContent = !words ? 'Heard you' : p.acted ? `Heard: ${words}` : `Heard “${words}”: not a command`;
+        el.setAttribute('data-heard', p.acted || !words ? 'ok' : 'miss');
+        el.hidden = false;
+        showing = 'heard';
+        stopHeard();
+        heardTimer = setTimer(() => { heardTimer = null; if (showing === 'heard') hide(); }, Math.max(500, Number(heardMs) || LISTENING_DEFAULTS.heardMs));
+      } catch (err) { console.error('listening cue: heard', err); }
+    })
+    : () => {};
   // *** A "DID YOU MEAN" WINDOW SHOWS ITS QUESTION (note AO). *** input_speech.js asks aloud when
   // what it heard was one word off a command, and the window carries the question, so somebody who
   // did not hear it - or cannot - can read what they are being asked. Set as TEXT, never markup.
@@ -184,15 +237,57 @@ export function mountListeningCue(host, {
       // two-step (2026-10-09): input_speech.js's "Say it again?" window carries its line the same way.
       word.textContent = (p.reason === 'confirm' || p.reason === 'retry') && typeof p.question === 'string' && p.question.trim()
         ? p.question : plain;
+      stopHeard();
+      el.removeAttribute('data-heard');
       el.hidden = false;
+      showing = 'window';
       dog.arm(p.ms);
-    } else { dog.disarm(); hide(); }
+    } else { dog.disarm(); if (showing === 'window') hide(); }
   });
 
   return {
     shown: () => !el.hidden,
+    text: () => word.textContent,
     setReducedMotion(v) { el.classList.toggle('lc-still', !!v); },
-    destroy() { try { off(); } catch { /* gone */ } dog.disarm(); el.remove(); },
+    destroy() { try { off(); } catch { /* gone */ } try { offHeard(); } catch { /* gone */ } stopHeard(); dog.disarm(); el.remove(); },
+  };
+}
+
+/**
+ * THE "HEARING YOU" MARK (row 2.401 b): a small dot in the top corner while the microphone hears somebody talking
+ * (HEARING_TOPIC). Non-modal like the pill; its own watchdog, so a lost "ended" never leaves it lit.
+ */
+export function mountHearingMark(host, {
+  bus,
+  doc = host?.ownerDocument || (typeof document !== 'undefined' ? document : null),
+  reducedMotion = false,
+  // The longest an utterance runs (speech_engines.js SEGMENT_DEFAULTS.maxUtteranceMs, 20 s) and a little more.
+  maxMs = 22000,
+  setTimer = (fn, ms) => setTimeout(fn, ms),
+  clearTimer = (id) => clearTimeout(id),
+} = {}) {
+  if (!host || !doc) throw new Error('mountHearingMark: a host element is required');
+  ensureStyles(doc);
+  const el = doc.createElement('div');
+  el.className = 'listen-hear';
+  el.hidden = true;
+  el.setAttribute('aria-hidden', 'true');   // a dot for the eye; the Voice menu says it in words
+  el.classList.toggle('lc-still', !!reducedMotion);
+  host.append(el);
+  let dogId = null;
+  const off = () => { el.hidden = true; if (dogId !== null) { try { clearTimer(dogId); } catch { /* gone */ } dogId = null; } };
+  const unsub = bus && typeof bus.subscribe === 'function'
+    ? bus.subscribe(HEARING_TOPIC, (p) => {
+      if (p && p.on) {
+        el.hidden = false;
+        if (dogId !== null) { try { clearTimer(dogId); } catch { /* gone */ } }
+        dogId = setTimer(() => { dogId = null; el.hidden = true; }, maxMs);
+      } else off();
+    })
+    : () => {};
+  return {
+    shown: () => !el.hidden,
+    destroy() { try { unsub(); } catch { /* gone */ } off(); el.remove(); },
   };
 }
 
@@ -301,7 +396,11 @@ export function attachListening({ bus, audio = null, host = null, settings = {},
   const want = (key, dflt) => (typeof s[key] === 'boolean' ? s[key] : dflt);
   const parts = [];
   if (want('listenVisual', LISTENING_DEFAULTS.visual) && host) {
-    try { parts.push(mountListeningCue(host, { bus, reducedMotion })); } catch (err) { console.error('listening cue', err); }
+    try { parts.push(mountListeningCue(host, { bus, reducedMotion, heard: want('listenHeard', LISTENING_DEFAULTS.heard) })); }
+    catch (err) { console.error('listening cue', err); }
+  }
+  if (want('listenHearing', LISTENING_DEFAULTS.hearing) && host) {
+    try { parts.push(mountHearingMark(host, { bus, reducedMotion })); } catch (err) { console.error('hearing mark', err); }
   }
   if (want('listenTone', LISTENING_DEFAULTS.tone)) {
     parts.push(attachListeningTone(play ? { bus, play } : { bus }));
