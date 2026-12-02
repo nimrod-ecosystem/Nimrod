@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>one breath: every voice flow said in one utterance, default settings</title>
+<style>
+  body{font:15px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.25rem} h2{font-size:.95rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>one breath: every voice flow, said in one utterance, with the default settings</h1>
+<p>Chat note HN 2, Mike 2026-12-02: <i>“We need it to all work in one breath.”</i>
+Each flow is said here as ONE utterance, the wake phrase and the command together, with no option changed from its
+default: a command, a dashboard by name, Do not disturb, Ask someone to come, a game's answer, a game's own yes, a chat,
+and the yes to “Did you mean that?”. Then that what needs a pause (the wake phrase alone, then the command) still works,
+and is the only thing that needs one. No microphone: the recogniser is a fake that is handed the words.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import {
+  attachSpeech, SPEECH_DEFAULTS, SPEECH_DEVICE, phraseControl, ROUTES, SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC,
+  SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC, HEARD_TOPIC,
+} from '../input_speech.js';
+import { PREBUILT_ROUTES } from '../dashboards.js';
+import { DND_COMMAND_TOPIC } from '../dnd.js';
+import { mountComeHere, VOICE_WORDS, voiceFits } from '../modules/come_here.js';
+import { createBus } from '../bus.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+// THE RIG: the defaults, untouched. Only what has no default is given: a recogniser (fake), a clock, the tone (silent),
+// a bus, the miss log (to see what is logged) and the dashboards' spoken routes (the kiosk adds them the same way).
+function rig() {
+  const calls = [];
+  const input = { down: (d, c) => calls.push(['down', d, c]), up: (d, c) => calls.push(['up', d, c]) };
+  let feed = null;
+  const rec = { start(cb) { feed = cb; this.running = true; }, stop() { this.running = false; }, running: false };
+  let t = 1000;
+  const timers = [];
+  const bus = createBus();
+  const seen = {};
+  const watch = (topic) => { seen[topic] = []; bus.subscribe(topic, (p) => seen[topic].push(p)); };
+  [DND_COMMAND_TOPIC, HEARD_TOPIC, bus.instanceTopic('quiz-1', SPEECH_ANSWER_TOPIC), bus.instanceTopic('chat-1', SPEECH_ANSWER_TOPIC),
+    bus.instanceTopic('come-1', SPEECH_ASK_TOPIC)].forEach(watch);
+  const missed = [];
+  const said = [];
+  const speech = attachSpeech(input, { recognizer: rec, now: () => t, tone: () => {}, bus,
+    output: { say: (text) => { said.push(text); return 'o1'; } },
+    misses: { add: (x) => missed.push(x) }, routes: { ...ROUTES, ...PREBUILT_ROUTES },
+    setTimer: (f, ms) => { timers.push({ f, at: t + ms }); return timers.length; }, clearTimer: () => {} });
+  speech.start();
+  const pressed = () => calls.filter((c) => c[0] === 'down').map((c) => c[2]);
+  const reset = () => { calls.length = 0; missed.length = 0; said.length = 0; for (const k of Object.keys(seen)) seen[k].length = 0; };
+  return { speech, bus, say: (x) => feed(x), pressed, seen, missed, said, reset, advance: (ms) => { t += ms; },
+    game: (id, words, extra = {}) => bus.publish(SPEECH_GRAMMAR_TOPIC, { source: id.split('-')[0], instanceId: id, open: true, words, ...extra }),
+    gameGone: (id) => bus.publish(SPEECH_GRAMMAR_TOPIC, { source: id.split('-')[0], instanceId: id, open: false, words: [] }) };
+}
+
+(async () => {
+  const W = SPEECH_DEFAULTS.wake[0];   // "computer please"
+
+  section('the defaults: nothing that needs a pause is on unless it also works without one');
+  check('*** the default wake phrase is two words and needs nothing after a pause ***', W === 'computer please' && SPEECH_DEFAULTS.requireWake === true);
+  check('...the two-step window (the wake phrase alone, then the command) is ON by default and only ALLOWS a pause: the same command in one breath does not wait for it',
+    SPEECH_DEFAULTS.twoStep === true);
+
+  section('a command, a dashboard, Do not disturb: one breath');
+  {
+    const r = rig();
+    r.say(`${W} pause`);
+    check('*** “computer please pause”: pause ***', J(r.pressed()) === J([phraseControl('pause')]), J(r.pressed()));
+    r.reset();
+    r.say(`${W} go to my room`);
+    check('*** “computer please go to my room”: the room ***', J(r.pressed()) === J([phraseControl('dashboard-room')]), J(r.pressed()));
+    r.reset();
+    r.say(`${W} do not disturb`);
+    check('*** “computer please do not disturb”: Do not disturb, with its warning ***', r.seen[DND_COMMAND_TOPIC].length === 1
+      && r.seen[DND_COMMAND_TOPIC][0].act === 'warn', J(r.seen[DND_COMMAND_TOPIC]));
+    r.reset();
+    r.say(`${W} give two minute warning for do not disturb`);
+    check('...Mike’s eight words, in one breath', r.seen[DND_COMMAND_TOPIC][0]?.minutes === 2, J(r.seen[DND_COMMAND_TOPIC]));
+    r.reset();
+    r.say(`${W} end do not disturb`);
+    check('...and its end', r.seen[DND_COMMAND_TOPIC][0]?.act === 'off');
+    check('none of them asked “Say it again?” or logged a miss', r.said.length === 0 && r.missed.length === 0, J([r.said, r.missed]));
+  }
+
+  section('Ask someone to come: one breath (the real panel, wired the way its module wires it)');
+  {
+    const r = rig();
+    const sent = [];
+    const el = document.createElement('div'); document.body.append(el);
+    let kind = 'come-here';
+    const P = mountComeHere(el, {
+      people: async () => [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin' }, { id: 'c', name: 'Lee' }],
+      self: () => ({ id: 'a', name: 'Sam' }), send: async (to, letter) => { sent.push([to, letter.kind]); },
+      kind: () => kind, groups: () => ({ groups: [{ id: 'g1', name: 'Upstairs', people: ['b', 'c'] }] }),
+      onNames: (names) => r.bus.publish(SPEECH_ASK_TARGET_TOPIC, { source: 'come_here', instanceId: 'come-1', open: names.length > 0, names, notes: false }),
+    });
+    await P.ready;
+    r.bus.subscribe(r.bus.instanceTopic('come-1', SPEECH_ASK_TOPIC), (p) => P.byVoice(p.name, p.text || ''));
+    const saidLine = () => el.querySelector('[data-ch-said]').textContent;
+    check('the panel tells the speech layer its people, groups and Everybody', J(P.spokenNames()) === J(['Robin', 'Lee', 'Upstairs', 'Everybody'])
+      && r.speech.askTargets().some((t) => t.instanceId === 'come-1' && t.names.includes('robin') && t.names.includes('everybody')));
+    r.say(`${W} ask Robin to come`); await tick(); await tick();
+    check('*** “computer please ask Robin to come”: sent to Robin ***', J(sent) === J([['b', 'come-here']]) && /Sent to Robin/.test(saidLine()), J(sent));
+    sent.length = 0;
+    r.say(`${W} Robin come here`); await tick(); await tick();
+    check('...“computer please Robin, come here” too (the bare name)', J(sent) === J([['b', 'come-here']]), J(sent));
+    sent.length = 0;
+    r.say(`${W} ask everybody to come`); await tick(); await tick();
+    check('...“ask everybody to come”: Robin and Lee', J(sent.map((s) => s[0]).sort()) === J(['b', 'c']), J(sent));
+    sent.length = 0;
+    r.say(`${W} ask upstairs to come`); await tick(); await tick();
+    check('...a group by its name', J(sent.map((s) => s[0]).sort()) === J(['b', 'c']), J(sent));
+    sent.length = 0;
+    r.say(`${W} ask Robin what time it is`); await tick(); await tick();
+    check('*** words that do not say what the buttons send: nothing sent, and the panel says what to say ***', sent.length === 0
+      && saidLine() === 'Not sent. To send “Come here when you have a minute”, say “ask Robin to come”.', saidLine());
+    kind = 'emergency';
+    r.say(`${W} Robin what time is it`); await tick(); await tick();
+    check('*** a panel set to the emergency sends nothing for a passing sentence after the wake phrase ***', sent.length === 0, J(sent));
+    r.say(`${W} ask Robin to come now`); await tick(); await tick();
+    check('...and the emergency when the words say it', J(sent) === J([['b', 'emergency']]), J(sent));
+    sent.length = 0; kind = 'hungry';
+    r.say(`${W} ask Robin if they are hungry`); await tick(); await tick();
+    check('...“are you hungry?” for “if they are hungry”', J(sent) === J([['b', 'hungry']]), J(sent));
+    check('the words each kind needs (pure)', voiceFits('come-here', 'to come') && !voiceFits('come-here', 'what time is it') && !voiceFits('come-here', '')
+      && voiceFits('emergency', 'help') && voiceFits('hungry', 'to eat') && Object.keys(VOICE_WORDS).length === 3);
+    P.destroy(); el.remove();
+  }
+
+  section('a game waiting: its answer in one breath');
+  {
+    const r = rig();
+    r.game('quiz-1', ['seven', 'eight', 'nine']);
+    const ans = () => r.seen[r.bus.instanceTopic('quiz-1', SPEECH_ANSWER_TOPIC)];
+    r.say(`${W} seven`);
+    check('*** “computer please seven”: the game gets “seven” (it used to be “Say it again?”) ***', ans().length === 1 && ans()[0].text === 'seven'
+      && r.said.length === 0 && r.missed.length === 0, J([ans(), r.said, r.missed]));
+    check('...and the “Heard:” sign counts it as acted on', r.seen[HEARD_TOPIC].at(-1)?.acted === true && r.seen[HEARD_TOPIC].at(-1)?.text === 'seven', J(r.seen[HEARD_TOPIC]));
+    r.reset();
+    r.say('eight');
+    check('...said bare, as before', ans().length === 1 && ans()[0].text === 'eight');
+    r.reset();
+    r.say(`${W} sevn`);
+    check('...a near miss of one of its words goes to the game to ask about, as a bare one does', ans().length === 1 && ans()[0].nearMiss === true && ans()[0].text === 'seven', J(ans()));
+    r.reset();
+    r.say(`${W} back`);
+    check('*** a command still wins: “computer please back” leaves the game ***', J(r.pressed()) === J([phraseControl('back')]) && ans().length === 0);
+    r.reset();
+    r.say(`${W} the weather is lovely`);
+    check('...words that are not its own and not a command: “Say it again?”, as before (and logged)', ans().length === 0 && r.said.length === 1 && r.missed.length === 1, J([r.said, r.missed]));
+    r.gameGone('quiz-1');
+  }
+
+  section('a game asking yes or no: “computer please yes” is the game’s yes');
+  {
+    const r = rig();
+    r.game('quiz-1', ['yes', 'no']);
+    const ans = () => r.seen[r.bus.instanceTopic('quiz-1', SPEECH_ANSWER_TOPIC)];
+    r.say(`${W} yes`);
+    check('*** “computer please yes” goes to the game, not to select (select presses whatever is lit, which may be No) ***',
+      ans().length === 1 && ans()[0].text === 'yes' && r.pressed().length === 0, J([ans(), r.pressed()]));
+    r.reset();
+    r.say(`${W} no`);
+    check('...and “no”', ans().length === 1 && ans()[0].text === 'no');
+    r.gameGone('quiz-1');
+    r.reset();
+    r.say(`${W} yes`);
+    check('...with no game waiting, “computer please yes” is select, as before', J(r.pressed()) === J([phraseControl('select')]));
+  }
+
+  section('a chat (dictation): one breath');
+  {
+    const r = rig();
+    r.game('chat-1', [], { dictation: true });
+    const ans = () => r.seen[r.bus.instanceTopic('chat-1', SPEECH_ANSWER_TOPIC)];
+    r.say(`${W} What's the weather like?`);
+    check('*** “computer please what’s the weather like?” reaches the chat, its own words kept ***', ans().length === 1 && ans()[0].text === "What's the weather like?" && ans()[0].dictation === true, J(ans()));
+    check('...and is not written in the miss log (words to a chat are not a missed command)', r.missed.length === 0, J(r.missed));
+    r.reset();
+    r.say(`${W} pause`);
+    check('...a command still wins', J(r.pressed()) === J([phraseControl('pause')]) && ans().length === 0);
+  }
+
+  section('“Did you mean that?”: the yes in one breath');
+  {
+    const r = rig();
+    r.say(`${W} paws`);
+    check('a near miss is asked about', r.speech.nearMissPending()?.phrase === 'pause', J(r.speech.nearMissPending()));
+    r.say(`${W} yes`);
+    check('*** “computer please yes” answers it ***', J(r.pressed()) === J([phraseControl('pause')]), J(r.pressed()));
+    r.reset();
+    r.say(`${W} paws`);
+    r.say('yes');
+    check('...and a bare “yes”, as before', J(r.pressed()) === J([phraseControl('pause')]));
+  }
+
+  section('what a pause is for: the wake phrase alone, then the command (allowed, never needed)');
+  {
+    const r = rig();
+    r.say(W);
+    r.say('pause');
+    check('the wake phrase alone, then “pause”: pause', J(r.pressed()) === J([phraseControl('pause')]));
+    r.reset();
+    r.game('quiz-1', ['seven', 'eight']);
+    r.say(W);
+    r.say('seven');
+    const ans = r.seen[r.bus.instanceTopic('quiz-1', SPEECH_ANSWER_TOPIC)];
+    check('...and with a game waiting, the answer after the pause reaches the game too', ans.length === 1 && ans[0].text === 'seven' && r.said.length === 0, J([ans, r.said]));
+  }
+
+  document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+})().catch((e) => {
+  console.error(e);
+  document.getElementById('summary').textContent = `threw: ${e && e.message}`;
+});
+</script>
+</body>
+</html>

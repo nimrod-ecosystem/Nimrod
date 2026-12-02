@@ -2126,12 +2126,31 @@ export function attachSpeech(input, {
     });
   }
 
-  function answer(g, text, detail) {
+  // Would game `g` take these words said to the screen (one breath, note HN 2)? `exactOnly`: one of its own words, as
+  // listed. Otherwise also what `answer` would send it: any words to a dictation game, anything with 'any' matching, a
+  // near miss of exactly one of its words. Never [unk] or nothing: that is not an answer said to the screen.
+  function gameTakes(g, text, exactOnly) {
+    const t = String(text || '').trim();
+    if (!t || t.toLowerCase() === UNKNOWN_WORD) return false;
+    const said = normalize(t);
+    if (!g.dictation && said && g.words.some((x) => x !== UNKNOWN_WORD && normalize(x) === said)) return true;
+    if (exactOnly) return false;
+    if (g.dictation) return true;
+    if (!said) return false;
+    if (matchHow === 'any') return true;
+    if (matchHow !== 'exact' || !asking) return false;
+    const words = {};
+    for (const x of g.words) { const k = x === UNKNOWN_WORD ? '' : normalize(x); if (k) words[k] = [k]; }
+    return !!nearMiss(said, words);
+  }
+  // `woke` and `full`: when it was said with the wake phrase (one breath), so the "Heard:" sign shows it too.
+  function answer(g, text, detail, woke = false, full = null) {
+    const shown = full == null ? text : full;
     // DICTATION (a chat): the words themselves, whatever they are; nothing to match, nothing to ask.
     if (g.dictation) {
       const t = String(text || '').trim();
       const sent = !!t && t.toLowerCase() !== UNKNOWN_WORD;
-      report({ text, verb: null, woke: false, answer: true, sent, dictation: true });
+      report({ text: shown, verb: null, woke, answer: true, sent, dictation: true });
       if (sent) publish(answerTopic(g), { ...detail, text: t, dictation: true });
       return;
     }
@@ -2148,14 +2167,14 @@ export function attachSpeech(input, {
       for (const w of g.words) { const k = w === UNKNOWN_WORD ? '' : normalize(w); if (k) words[k] = [k]; }
       const nm = nearMiss(said, words);
       if (nm) {
-        report({ text, verb: null, woke: false, answer: true, sent: true, nearMiss: nm.phrase });
+        report({ text: shown, verb: null, woke, answer: true, sent: true, nearMiss: nm.phrase });
         const { confidence, ...rest } = detail;   // eslint-disable-line no-unused-vars
         publish(answerTopic(g), { text: nm.phrase, heard: text, nearMiss: true, ...rest });
         return;
       }
     }
     const sent = !!said && (matchHow === 'any' || known);
-    report({ text, verb: null, woke: false, answer: true, sent });
+    report({ text: shown, verb: null, woke, answer: true, sent });
     // Not one of the game's words, with exact matching: room talk, not an answer. Nothing is sent
     // and nothing is logged - an answer to a game is not a command anybody missed.
     if (!sent && !unk) return;
@@ -2288,7 +2307,7 @@ export function attachSpeech(input, {
     try { onHeard?.(h); } catch (err) { console.error('speech: onHeard', err); }
     // HEARD_TOPIC: every utterance that began with the wake phrase, unless it was the screen hearing itself.
     if (h && h.woke && !h.echo) {
-      const acted = !!(h.verb || h.route || h.open || h.playAs || h.ask || h.dnd || h.nearMiss);
+      const acted = !!(h.verb || h.route || h.open || h.playAs || h.ask || h.dnd || h.nearMiss || (h.answer && h.sent));
       publish(HEARD_TOPIC, { text: splitWake(h.text, wakes).rest, acted });
     }
   }
@@ -2399,6 +2418,14 @@ export function attachSpeech(input, {
       return;
     }
     const verb = verbFor(rest, table);
+    // ONE BREATH, "computer please yes" to a game's own question (note HN 2): "yes" and "ok" are also `select`, which
+    // presses whatever is lit - with a switch's highlight on No, saying yes would press No. So a game's own word beats
+    // `select`, and only `select`: back, next, pause and the rest still win over a game.
+    if (verb === 'select' && (w.woke || inWindow)) {
+      const gy = currentGame();
+      const ysaid = gy ? (w.woke ? rawRest(text, w) : text) : '';
+      if (gy && gameTakes(gy, ysaid, true)) { closeWindow('command'); answer(gy, ysaid, detail, w.woke, text); return; }
+    }
     let route = verb ? null : routeFor(rest, routes);
     // A route phrase marked `wakeOnly` (row 2.88: a dashboard's bare name, dashboards.js) counts only when said to the
     // screen - the wake phrase or the command window - even with the wake gate off. Otherwise it is talk.
@@ -2466,8 +2493,18 @@ export function attachSpeech(input, {
         openSend(oa, text, w.woke, detail);
         return;
       }
-      if (toScreen) logMiss(rest);
+      // *** ONE BREATH TO A GAME (note HN 2, Mike 2026-12-02: "We need it to all work in one breath"). *** Said to the
+      // screen while a game waits ("computer please seven", or "seven" inside the window), and no command matched: the
+      // game's own word goes to the game, instead of "Say it again?". A command still wins ("computer please back"
+      // leaves), then a near miss of a command is asked about, and only then does the game get a near miss of one of
+      // its words, or the words themselves when it takes dictation. Not logged as a miss when the game took it: words
+      // to a game, or a chat, are not a command anybody missed.
+      const gs = toScreen ? currentGame() : null;
+      const gsaid = gs ? (w.woke ? rawRest(text, w) : text) : '';
+      if (gs && gameTakes(gs, gsaid, true)) { closeWindow('command'); answer(gs, gsaid, detail, w.woke, text); return; }
       const nm = toScreen && asking ? nearMiss(rest, spoken) : null;
+      if (!nm && gs && gameTakes(gs, gsaid, false)) { closeWindow('command'); answer(gs, gsaid, detail, w.woke, text); return; }
+      if (toScreen) logMiss(rest);
       // two-step: nothing matched and nothing was near - ask to hear it again (a bounded number of times).
       const again = !nm && toScreen && twoStep && retriesLeft > 0;
       report(nm ? { text, verb: null, woke: w.woke, nearMiss: nm.phrase }

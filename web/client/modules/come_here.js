@@ -19,6 +19,15 @@
 // FROM WHOM: the screen's person, by name, so the notice reads "Sam: come here when you have a minute". A screen with no
 // person yet sends as "Somebody" rather than refusing: the message still gets the person where they are needed.
 // WALKED like every panel: a turn lights each button in turn, a press presses it (control_walk.js).
+// BY VOICE, IN ONE BREATH (chat note HN 2, Mike 2026-12-02: "We need it to all work in one breath"): "computer please ask
+// Robin to come", "computer please Robin, come here", "... ask everybody to come",
+// "... ask Upstairs to come". The panel tells the speech layer its people's and groups' names, as the AI panel tells it
+// its own (input_speech.js "ASK <NAME>": only said to the screen, a command always wins). *** THE WORDS MUST SAY WHAT THE
+// BUTTONS SEND *** (`VOICE_WORDS`): "come" for come-here, "hungry" or "eat" for are-you-hungry, and for the emergency
+// "come", "help" or "now". Argued: the buttons send one fixed message, so "ask Robin what time it is" sending "come here"
+// would put words in somebody's mouth, and on a panel set to the emergency, a passing "Robin, what time is it" said after
+// the wake phrase would send an emergency through Do not disturb. Nothing fitting: nothing is sent, and the panel says
+// what to say. "Ask Robin" alone sends nothing either, for the same reason.
 // NOT A WAY TO CALL FOR HELP: a household message. EMERGENCY (step 5) is one of the kinds the buttons can send; while it is
 // chosen the panel says, under the buttons, aac_design.md section 8's own sentences (notify.js EMERGENCY_BOUNDARY), and
 // the setting says them beside the choice.
@@ -26,6 +35,7 @@
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
 import { NOTIFY_STREAM, NOTIFY_KINDS, notifyLetter, kindOf, reachable, groupsOf, EMERGENCY_BOUNDARY } from '../notify.js';
+import { SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC, askName, normalize } from '../input_speech.js';
 
 export const COME_HERE_TYPE = 'come_here';
 export const COME_HERE_VERB_TOPICS = walkVerbs(COME_HERE_TYPE);
@@ -39,6 +49,18 @@ export const COME_HERE_SETTINGS = Object.freeze([
   { key: 'everybody', label: 'A button for everybody else', kind: 'boolean', default: true, level: 'standard' },
 ]);
 const kindFrom = (row) => (kindOf(row?.kind) && row.kind !== 'reply' ? row.kind : COME_HERE_DEFAULT_KIND);
+// By voice: a word the asking must hold for each kind the buttons can send (the rule above), and what to say instead.
+export const VOICE_WORDS = Object.freeze({
+  'come-here': Object.freeze({ words: Object.freeze(['come']), say: 'to come' }),
+  hungry: Object.freeze({ words: Object.freeze(['hungry', 'eat', 'food']), say: 'if they are hungry' }),
+  emergency: Object.freeze({ words: Object.freeze(['come', 'help', 'now']), say: 'to come now' }),
+});
+/** Do these words (what followed "ask <name>") say what kind `kind` sends? PURE. */
+export function voiceFits(kind, text) {
+  const v = VOICE_WORDS[kind];
+  const said = normalize(text).split(' ');
+  return !!v && v.words.some((w) => said.includes(w));
+}
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 /** "Robin", "Robin and Sam", "Robin, Sam and Lee". */
@@ -65,7 +87,7 @@ const STYLE = `
  * ({ groups: [...] }, notify.js) or null; `everybody()`: whether to offer the Everybody button.
  */
 export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' }), send, kind = () => COME_HERE_DEFAULT_KIND,
-  groups = () => null, everybody = () => true, canSend = () => true, screens = null } = {}) {
+  groups = () => null, everybody = () => true, canSend = () => true, screens = null, onNames = () => {} } = {}) {
   // (2026-12-01, chat note HK 3: "does nothing on the Pi") NEVER SILENT. `canSend()` false: this screen has no account to
   // send through (signed out, a preview), said instead of buttons that fail. `screens()`: async Map(person id -> how many
   // screens are set to them); a message shows only on a screen set to its person, so somebody with none is told about
@@ -104,6 +126,27 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
     if (every && others.length >= 2) sets.push({ id: EVERYBODY_ID, name: 'Everybody', members: others.map((p) => ({ id: p.id, name: p.name })) });
     glist.innerHTML = sets.map((g) => `<button type="button" class="ch-btn ch-group" data-ch-group="${esc(g.id)}"`
       + ` title="${esc(names(g.members))}">${esc(g.name)}</button>`).join('');
+    tellNames();
+  }
+  // The names the speech layer may hear after "ask": each person's, each group's, and Everybody's.
+  const spokenNames = () => [...others.map((p) => p.name), ...sets.map((g) => g.name)].filter(Boolean);
+  function tellNames() { try { onNames(spokenNames()); } catch (err) { console.error('come here: names', err); } }
+
+  /** "ask <name> <text>" heard (one breath): send to that person or group when the words say what is sent. */
+  async function byVoice(name, text) {
+    const n = askName(name);
+    const p = others.find((x) => askName(x.name) === n);
+    const g = p ? null : sets.find((x) => askName(x.name) === n);
+    if (!p && !g) return false;
+    const k = KIND();
+    if (!voiceFits(k, text)) {
+      const who = p ? (p.name || 'them') : g.name;
+      said.textContent = `Not sent. To send “${kindOf(k).label}”, say “ask ${who} ${VOICE_WORDS[k]?.say || 'to come'}”.`;
+      return false;
+    }
+    if (p) return sendTo(p.id);
+    const r = await sendGroup(g.id);
+    return r.reached.length > 0;
   }
 
   let counts = null;   // Map(person id -> screens) when known
@@ -123,6 +166,7 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
       list.innerHTML = '<p data-ch-why="no-account">This screen is not signed in to an account, so it cannot ask anybody. On a signed-in screen, the people on the account show here.</p>';
       glist.innerHTML = '';
       others = []; sets = [];
+      tellNames();
       return;
     }
     let got = [];
@@ -204,7 +248,7 @@ export function mountComeHere(mount, { people, self = () => ({ id: '', name: '' 
   root.addEventListener('click', onClick);
   const ready = draw();
   return {
-    root, ready, sendTo, sendGroup,
+    root, ready, sendTo, sendGroup, byVoice, spokenNames,
     /** The groups row changed (another screen saved it): redraw the group buttons only. */
     groupsChanged() { if (!torn) drawGroups(); },
     async refresh() { const t = root.querySelector('[data-ch-title]'); if (t) t.textContent = kindOf(KIND()).label; showBound(); await draw(); },
@@ -218,7 +262,21 @@ registerModule(
     settings: COME_HERE_SETTINGS },
   (ctx) => {
     const { mount, bus, state } = ctx;
-    let panel = null, walk = null, offWalk = null, groupsRow = null, offGroups = null, offState = null;
+    let panel = null, walk = null, offWalk = null, groupsRow = null, offGroups = null, offState = null, offAsk = null;
+    // By voice (one breath): the names this panel answers to, told to the speech layer, withdrawn while hidden or gone.
+    let heardNames = [], hidden = false, torn = false, askSig = '';
+    const announce = () => {
+      const open = !torn && !hidden && heardNames.length > 0;
+      const sig = JSON.stringify([open, heardNames]);
+      if (sig === askSig) return;
+      askSig = sig;
+      try { bus?.publish?.(SPEECH_ASK_TARGET_TOPIC, { source: COME_HERE_TYPE, instanceId: ctx.instanceId || null, open, names: heardNames, notes: false }); }
+      catch (err) { console.error('come here: ask target', err); }
+    };
+    const onAsk = (p) => {
+      if (torn || !p || typeof p !== 'object' || p.kind !== 'ask' || (p.to ?? null) !== (ctx.instanceId || null)) return;
+      panel?.byVoice(p.name, p.text || '');
+    };
     return {
       async init() {
         const personName = () => { try { return ctx.noteContext?.()?.person || ''; } catch { return ''; } };
@@ -253,7 +311,9 @@ registerModule(
             if (!box) throw new Error('come here: this screen has no mailbox to send through');
             try { await box.append(letter.kind, letter.data); } finally { try { box.destroy?.(); } catch { /* gone */ } }
           },
+          onNames: (ns) => { heardNames = ns; announce(); },
         });
+        try { const off = bus?.subscribe?.(SPEECH_ASK_TOPIC, onAsk); offAsk = typeof off === 'function' ? off : null; } catch { offAsk = null; }
         offState = state?.subscribe?.(() => { panel?.refresh(); }) || null;
         try { offGroups = groupsRow?.subscribe?.(() => { panel?.groupsChanged(); }) || null; groupsRow?.startPolling?.(); } catch (err) { console.error('come here: groups', err); }
         walk = createControlWalk(panel.root);
@@ -262,8 +322,11 @@ registerModule(
       },
       async refresh() { await panel?.refresh(); },
       onResize() {},
-      onHide() {},
+      onHide() { hidden = true; announce(); },
+      onShow() { hidden = false; announce(); },
       destroy() {
+        torn = true; announce();
+        try { offAsk?.(); } catch { /* gone */ }
         try { offWalk?.(); } catch { /* gone */ }
         try { typeof offState === 'function' && offState(); } catch { /* gone */ }
         try { typeof offGroups === 'function' && offGroups(); } catch { /* gone */ }

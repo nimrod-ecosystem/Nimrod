@@ -378,6 +378,8 @@ export const SUITES = [
   'settings_pages',
   // 2026-11-30 (note HI 3): notifications step 1, "come here when you have a minute".
   'notify',
+  // 2026-12-02 (note HN 2, Mike: "We need it to all work in one breath"): every voice flow said in one utterance.
+  'one_breath',
   // This list's own check, as a suite - so `run_suite.py` and CI catch drift too.
   'suite_list',
 ];
