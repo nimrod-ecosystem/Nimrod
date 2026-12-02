@@ -150,6 +150,30 @@ try {
     p.destroy(); stage.innerHTML = '';
   }
 
+  section('how the ball looks (Design 87, 2026-12-02)');
+  {
+    const stage = document.getElementById('stage');
+    let row = { revealMs: 0, sayIt: false };
+    const p = mountAskBall(stage, { state: { get: () => row }, rand: seq(0.1, 0), setTimer: () => 1, clearTimer: () => {} });
+    p.ask('');
+    const svg = () => stage.querySelector('.ab-crystal svg');
+    check('*** Design’s glass ball on a stand by default, behind the panel’s own answer ***', BALL_DEFAULTS.look === 'crystal'
+      && stage.querySelector('[data-ab-ball]').dataset.look === 'crystal' && !!svg() && !!stage.querySelector('[data-ab-answer]'));
+    check('...decorative: hidden from a screen reader, no words of its own, nothing of the toy (no 8)', svg().getAttribute('aria-hidden') === 'true'
+      && !svg().querySelector('title, text') && !/>8</.test(svg().outerHTML));
+    const ans = stage.querySelector('[data-ab-answer]');
+    const r = ans.getBoundingClientRect(), g = svg().getBoundingClientRect();
+    check('*** the answer sits over the glass (its middle inside the ball’s circle) ***',
+      Math.hypot((r.left + r.width / 2) - (g.left + g.width / 2), (r.top + r.height / 2) - (g.top + g.height * .44)) < g.width * .33,
+      `${Math.round(r.left)},${Math.round(r.top)} in ${Math.round(g.left)},${Math.round(g.top)},${Math.round(g.width)}`);
+    check('...in Design’s dark ink, readable on the pale glass whatever the theme', getComputedStyle(stage.querySelector('.ab-window')).color === 'rgb(27, 29, 34)');
+    row = { ...row, look: 'window' }; p.ask('');
+    check('the other look: the round window in the theme’s colours, as before (no drawing)', !svg()
+      && stage.querySelector('[data-ab-ball]').dataset.look === 'window');
+    check('nonsense: the glass ball', ballConfig({ look: 'moon' }).look === 'crystal');
+    p.destroy(); stage.innerHTML = '';
+  }
+
   section('asked from the AAC board (2026-11-28)');
   check('*** off by default; "a line" takes a said line, "every word" takes a word (or a line) ***', BALL_DEFAULTS.fromBoard === 'off'
     && boardQuestion('off', { message: 'Will it rain?' }) === null && boardQuestion('line', { message: ' Will it rain? ' }) === 'Will it rain?'

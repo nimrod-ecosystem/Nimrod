@@ -1856,6 +1856,14 @@ html[data-live-scene] body{background:transparent}
 .ab-window{width:62%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;
   background:var(--bg, var(--surface));color:var(--text);padding:6%;box-sizing:border-box;overflow:hidden}
 .ab-answer{font:700 clamp(14px,6cqmin,56px)/1.15 var(--font, inherit)}
+/* (Design 87, 2026-12-02) the crystal look: Design's glass ball on its stand drawn behind, the panel's own answer over the
+   glass (its centre is at 50% 44% of the drawing, its radius 33%). The glass is pale in every theme, so the words over it
+   are Design's dark ink, not the theme's text colour (which is light on a dark theme). It rocks from its stand. */
+.ab-ball[data-look="crystal"]{position:relative;background:none;border:none;transform-origin:50% 90%}
+.ab-crystal{position:absolute;inset:0;line-height:0;pointer-events:none}
+.ab-crystal svg{width:100%;height:100%}
+.ab-ball[data-look="crystal"] .ab-window{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);width:48%;
+  background:transparent;color:#1b1d22}
 /* (Design 85) the die: its shape and colour say the kind, drawn ABOVE the words. Measured 2026-11-28: words inside a
    triangle or a star spill past its edges, white on the light window, unreadable; so the words keep the panel's own ink. */
 .ab-die{width:92%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1.2cqmin,12px)}

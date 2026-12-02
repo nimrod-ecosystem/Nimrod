@@ -18,6 +18,7 @@
 // it never flashes.
 
 import { registerModule } from '../module.js';
+import { crystalBallBack } from '../ask_ball_art.js';
 import { BRANCHES, BRANCH_IDS, SOURCES, SOURCE_DEFAULT, HOW_OFTEN, WEIGHT_DEFAULT, weightOf, optionsAt, pickAnswer,
   savedFrom } from '../response_tree.js';
 
@@ -40,7 +41,7 @@ const BOARD_SELECTED_TOPIC = 'board/selected';   // board.js BOARD_TOPIC (not im
 
 export const BALL_DEFAULTS = Object.freeze({
   answers: 'all', source: SOURCE_DEFAULT, revealMs: REVEAL_DEFAULT, reveal: 'turn', sayIt: true, showKind: false, fromBoard: 'off',
-  die: true,
+  die: true, look: 'crystal',
   ...Object.fromEntries(BRANCH_IDS.map((id) => [weightKey(id), WEIGHT_DEFAULT])),
   ...Object.fromEntries(BRANCH_IDS.map((id) => [savedKey(id), ''])),
 });
@@ -48,6 +49,11 @@ export const BALL_DEFAULTS = Object.freeze({
 export const BALL_SETTINGS = [
   { key: 'answers', label: 'Kinds of answers', kind: 'choice', default: 'all', level: 'essential',
     options: [{ value: 'all', label: 'All of them, jokes and sarcasm too' }, { value: 'plain', label: 'Plain ones only' }] },
+  // (Design note 87, on the site 2026-12-02) Design's crystal ball by default, ARGUED: an object reads as "the ball" at a
+  // glance, and it is nobody's toy (no black ball, no 8, no blue window). AGAINST: a theme that wants no object at all, or
+  // a dark theme where a pale glass ball is bright; the round window in the theme's own colours, the look it had before.
+  { key: 'look', label: 'How the ball looks', kind: 'choice', default: 'crystal', level: 'standard',
+    options: [{ value: 'crystal', label: 'A glass ball on a stand' }, { value: 'window', label: 'A round window in the theme’s colours' }] },
   // Said aloud by default, ARGUED: it answers only when somebody asks, so its voice is always wanted (unlike a panel that
   // talks on a timer). AGAINST: a room where it should be read, not heard; the row.
   { key: 'sayIt', label: 'Say the answer aloud', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No, only show it' },
@@ -86,6 +92,7 @@ export function ballConfig(s = {}) {
   if (!REVEALS.includes(c.reveal)) c.reveal = 'turn';
   c.sayIt = c.sayIt !== false; c.showKind = c.showKind === true; c.die = c.die !== false;
   if (!FROM_BOARD.includes(c.fromBoard)) c.fromBoard = 'off';
+  if (c.look !== 'window') c.look = 'crystal';
   for (const id of BRANCH_IDS) { c[weightKey(id)] = weightOf(c[weightKey(id)]); c[savedKey(id)] = String(c[savedKey(id)] ?? ''); }
   return c;
 }
@@ -146,9 +153,11 @@ export function mountAskBall(mount, { state, say = () => {}, rand = Math.random,
     const face = thinking ? '<span class="ab-dots" aria-hidden="true">…</span>'
       : last && c.die && BALL_DICE[last.branch] ? `<span class="ab-die" data-ab-die="${last.branch}">${dieSvg(last.branch)}<span class="ab-answer" data-ab-answer>${esc(last.text)}</span></span>`
       : last ? `<span class="ab-answer" data-ab-answer>${esc(last.text)}</span>` : '<span class="ab-wait">Ask me</span>';
+    // (Design 87) the crystal look: Design's glass, mist and stand behind the panel's own answer (ask_ball_art.js).
+    const back = c.look === 'crystal' ? `<span class="ab-crystal" aria-hidden="true">${crystalBallBack({ thinking, still: !!reduced() })}</span>` : '';
     mount.innerHTML = `<div class="ab" data-ab data-reveal="${how}">
-      <div class="ab-ball${thinking ? ' ab-thinking' : ''}" data-ab-ball aria-live="polite">
-        <div class="ab-window">${face}</div></div>
+      <div class="ab-ball${thinking ? ' ab-thinking' : ''}" data-ab-ball data-look="${c.look}" aria-live="polite">
+        ${back}<div class="ab-window">${face}</div></div>
       ${last && !thinking && c.showKind ? `<p class="ab-kind" data-ab-kind>${esc(labelOf(last.branch))}</p>` : ''}
       ${last && last.question && !thinking ? `<p class="ab-q" data-ab-q>You asked: ${esc(last.question)}</p>` : ''}
       <form class="ab-ask" data-ab-form>
