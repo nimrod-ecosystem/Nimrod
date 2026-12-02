@@ -1124,8 +1124,11 @@ try {
     check('the stage is the live Home now, in edit view', await until(() => /Your Home, live/.test($('#stagenote').textContent) && editIdle(), 20000));
     if (tray().hidden || !/Change/.test(tray().textContent)) eb('change').click();
     await until(() => !tray().hidden && !!tray().querySelector('[data-edit-change="next"]'), 4000);
+    // (2026-12-02) The tray redraws after each press; under load the next button is not back yet (failed twice in a full
+    // sweep, never alone). Wait for it rather than click nothing.
     for (let i = 0; i < 5 && !/Change: Nimrod/.test(tray().textContent); i++) {
-      tray().querySelector('[data-edit-change="next"]').click();
+      await until(() => !!tray().querySelector('[data-edit-change="next"]'), 4000);
+      tray().querySelector('[data-edit-change="next"]')?.click();
       await sleep(150);
     }
     check('(the Change tray is on Nimrod)', /Change: Nimrod/.test(tray().textContent), tray().textContent.slice(0, 80));
