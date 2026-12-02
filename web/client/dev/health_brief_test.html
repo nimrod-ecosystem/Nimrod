@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>health brief — the patient brief as one file — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>health brief (2026-12-02, notes GA and GG)</h1>
+<p>The patient brief's five sections as one Markdown file: read, sorted, edited and written back, the same bytes for anything
+not edited. Every name and detail here is made up.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { SECTIONS, parseBrief, serializeBrief, itemsOf, itemView, sortItems, shortView, setItem, addItem, blankBrief, goDocRows,
+  otherSections, questionsOf, sectionKey, hashText, saveDecision, conflictName, isConflictFile, BRIEF_PATH, GO_DOC_STEMS,
+  SHORT_DEFAULT, BRIEF_CREDIT } from '../health_brief.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = JSON.stringify;
+(async () => {
+  try {
+    // A brief written the way the skill writes one, with a family's own section, prose with dashes, a nested list and
+    // a field block, and the file ending with no newline.
+    const SAM = [
+      '# Sam\'s brief',
+      'Kept by the family - updated weekly.',
+      '',
+      '## Patient information',
+      '1. **Name:** Sam Example',
+      '2. **Allergies:** penicillin - a rash, not breathing trouble',
+      '3. **Insurance member ID:** ABC-123',
+      '',
+      '## What to do next',
+      '1. **Ask about the new medicine:** why the dose changed {importance: high; ask: the specialist; by: 2026-12-10}',
+      '   1. Is the new dose for good?',
+      '   2. What if a dose is missed?',
+      '2. **Book the scan:** before the visit {by: 2026-12-05}',
+      '3. **Order more pads** {importance: low}',
+      '4. **Call the pharmacy** {status: done; importance: high}',
+      '5. **Find the old letters** - in the blue folder {importance: high}',
+      '',
+      '## Our own notes',
+      'Anything the family wants {not fields here}',
+      '',
+      '## Log',
+      '1. **2026-11-20:** first visit',
+    ].join('\n');
+    const doc = parseBrief(SAM);
+    check('*** read and written back with nothing edited: the same bytes ***', serializeBrief(doc) === SAM);
+    const crlf = SAM.replace(/\n/g, '\r\n') + '\r\n';
+    check('...Windows line endings and a final newline too', serializeBrief(parseBrief(crlf)) === crlf && parseBrief(crlf).eol === '\r\n');
+    const mixed = 'intro\r\n## What to do next\n1. **A:** b\r\n';
+    check('...mixed endings, each line keeps its own', serializeBrief(parseBrief(mixed)) === mixed);
+    check('the five sections, in the skill\'s order', SECTIONS.map((s) => s.title).join('|') === 'Patient information|What to do next|What we know|Medical terms|Care log');
+    check('a Google Docs "Log" tab is the Care log; a family\'s own section stays its own', sectionKey('Log') === 'log'
+      && sectionKey('**Care log:**') === 'log' && J(otherSections(doc)) === J(['Our own notes']));
+    const next = itemsOf(doc, 'next');
+    const v0 = itemView(next[0]);
+    check('*** an item: its stem, its words, its fields ***', next.length === 5 && v0.stem === 'Ask about the new medicine'
+      && v0.text === 'why the dose changed' && v0.importance === 'high' && v0.ask === 'the specialist' && v0.by === '2026-12-10', J(v0));
+    check('...its questions are the lines indented under it', J(questionsOf(next[0])) === J(['Is the new dose for good?', 'What if a dose is missed?']));
+    check('...a field nobody wrote shows its default (normal, pending), and is not written', itemView(next[1]).importance === 'normal'
+      && itemView(next[1]).status === 'pending' && !/importance/.test(next[1].raw));
+    check('...prose with a dash stays prose (fields only in braces at the end)', itemView(itemsOf(doc, 'info')[1]).text === 'penicillin - a rash, not breathing trouble'
+      && itemView(next[4]).text === '- in the blue folder' && itemView(next[4]).importance === 'high');
+    check('...braces that are not fields stay words', doc.blocks.some((b) => b.kind === 'other' && /\{not fields here\}/.test(b.raw)));
+    // Sorting (the gate's default 9).
+    const sorted = sortItems(next).map((i) => i.stem);
+    check('*** sorted: importance first, then the deadline (dated before undated), done last ***',
+      J(sorted) === J(['Ask about the new medicine', 'Find the old letters', 'Book the scan', 'Order more pads', 'Call the pharmacy']), J(sorted));
+    check('*** the short view: the top 3 not done, a setting not a cap ***', SHORT_DEFAULT === 3
+      && J(shortView(doc).map((i) => i.stem)) === J(['Ask about the new medicine', 'Find the old letters', 'Book the scan'])
+      && shortView(doc, 'next', 10).length === 4 && shortView(doc, 'next', 0).length === 0);
+    // Editing one item changes only its lines.
+    const d2 = parseBrief(SAM);
+    setItem(d2, itemsOf(d2, 'next')[1], { status: 'done', ask: 'the front desk; then the nurse {x}' });
+    const after = serializeBrief(d2);
+    const changed = SAM.split('\n').map((l, i) => [l, after.split('\n')[i]]).filter(([a, b]) => a !== b);
+    check('*** an edit changes that item\'s line and nothing else ***', changed.length === 1
+      && changed[0][1] === '2. **Book the scan:** before the visit {ask: the front desk, then the nurse x; by: 2026-12-05; status: done}', J(changed));
+    check('...and it reads back as written', itemView(itemsOf(parseBrief(after), 'next')[1]).status === 'done');
+    setItem(d2, itemsOf(d2, 'next')[1], { status: '' });
+    check('...a field set to nothing is removed (its default shows again)', !/status/.test(itemsOf(parseBrief(serializeBrief(d2)), 'next')[1].raw));
+    setItem(d2, itemsOf(d2, 'next')[0], { questions: ['Only this one'] });
+    check('...questions rewritten as the item\'s indented lines', J(questionsOf(itemsOf(parseBrief(serializeBrief(d2)), 'next')[0])) === J(['Only this one']));
+    setItem(d2, itemsOf(d2, 'next')[2], { text: 'words ending {like this}' });
+    check('...words that end in braces are not read back as fields', itemView(itemsOf(parseBrief(serializeBrief(d2)), 'next')[2]).text === 'words ending (like this)');
+    // Adding.
+    const d3 = parseBrief(SAM);
+    addItem(d3, 'next', { stem: 'Ask about sleep', importance: 'high', added: '2026-12-02' });
+    const n3 = itemsOf(parseBrief(serializeBrief(d3)), 'next');
+    check('*** added after the last item, numbered next ***', n3.length === 6 && n3[5].marker === '6.' && itemView(n3[5]).stem === 'Ask about sleep'
+      && itemView(n3[5]).added === '2026-12-02', n3.map((i) => i.raw).join(''));
+    addItem(d3, 'know', { stem: 'Blood pressure', text: 'normal at the last visit', status: 'pending' });
+    const t3 = serializeBrief(d3);
+    const p3 = parseBrief(t3);
+    check('*** a section the file did not have is added in its place (What we know after What to do next) ***',
+      itemsOf(p3, 'know').length === 1 && t3.indexOf('## What we know') > t3.indexOf('## What to do next') && t3.indexOf('## What we know') < t3.indexOf('## Our own notes'), t3);
+    addItem(d3, 'log', { stem: '2026-12-02', text: 'the brief made' });
+    const t4 = serializeBrief(d3);
+    check('...at the very end, the last line (no newline) is ended first, not glued to', /first visit\n2\. \*\*2026-12-02:\*\* the brief made\n?$/.test(t4), JSON.stringify(t4.slice(-60)));
+    check('...an added section uses the level the five use here (##, not the title\'s #), with a blank line round it',
+      /\n\n## What we know\n\n1\. \*\*Blood pressure:\*\*[^\n]*\n\n## Our own notes/.test(t4), JSON.stringify(t4));
+    check('...and everything else is still there', /Kept by the family - updated weekly\./.test(t4) && /\{not fields here\}/.test(t4)
+      && itemsOf(parseBrief(t4), 'info').length === 3);
+    // The blank brief and the Go doc.
+    const blank = blankBrief();
+    const pb = parseBrief(blank);
+    check('*** a blank brief: the five headings, and the Go doc\'s questions to fill in ***', SECTIONS.every((s) => blank.includes(`## ${s.title}`))
+      && itemsOf(pb, 'info').length === GO_DOC_STEMS.length && itemsOf(pb, 'info').every((i) => !i.text), blank);
+    check('...it reads back as itself', serializeBrief(pb) === blank);
+    const rows = goDocRows(doc);
+    check('*** the Go doc: Patient information, its own questions first; ID and insurance numbers left off unless chosen ***',
+      J(rows.map((r) => r.stem)) === J(['Name', 'Allergies']) && goDocRows(doc, { withIds: true }).some((r) => /Insurance/.test(r.stem)));
+    check('...a printed blank keeps every line to write on', goDocRows(pb).length === GO_DOC_STEMS.length);
+    // Two writers.
+    const h = hashText(SAM);
+    check('*** saving: the file unchanged since it was read is written; a changed one is a conflict, never overwritten ***',
+      saveDecision(h, SAM) === 'write' && saveDecision(h, SAM + 'x') === 'conflict' && hashText('a') !== hashText('b'));
+    check('...a conflict goes beside it, named by the time', conflictName(new Date(2026, 11, 2, 9, 5, 7)) === 'brief.conflict-20261202-090507.md'
+      && isConflictFile('brief.conflict-20261202-090507.md') && isConflictFile('brief.sync-conflict-20261202-1234-ABC.md') && !isConflictFile('brief.md'));
+    check('where it lives: Data/Health/brief.md in the person\'s own folder (one spelling)', BRIEF_PATH.join('/') === 'Data/Health/brief.md');
+    check('the credit names the skill and its licence', /Peter Yang \(MIT\)/.test(BRIEF_CREDIT.text) && /^https:\/\/github\.com\/petergyang\//.test(BRIEF_CREDIT.href));
+    // The file does nothing on its own: no network, no storage.
+    const src = await (await fetch('../health_brief.js', { cache: 'no-store' })).text();
+    check('*** health_brief.js has no fetch, no storage, no socket, no import: pure functions only ***',
+      !/\bfetch\s*\(|localStorage|sessionStorage|indexedDB|WebSocket|XMLHttpRequest|sendBeacon|^\s*import\b/m.test(src));
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>

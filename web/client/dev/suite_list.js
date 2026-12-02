@@ -380,6 +380,8 @@ export const SUITES = [
   'notify',
   // 2026-12-02 (note HN 2, Mike: "We need it to all work in one breath"): every voice flow said in one utterance.
   'one_breath',
+  // 2026-12-02 (notes GA and GG): the patient brief, one record read and written as a file (health_brief.js).
+  'health_brief',
   // This list's own check, as a suite - so `run_suite.py` and CI catch drift too.
   'suite_list',
 ];
