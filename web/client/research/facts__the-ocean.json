@@ -35,7 +35,10 @@
     "source_url": "https://oceanexplorer.noaa.gov/explainers/mapping/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -68,7 +71,10 @@
     "source_url": "https://www.discovermagazine.com/99-999-percent-of-the-deep-ocean-is-unexplored-its-secrets-are-key-to-47636",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -101,7 +107,10 @@
     "source_url": "https://oceanservice.noaa.gov/facts/ocean-oxygen.html",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -135,7 +144,10 @@
     "source_url": "https://oceanexplorer.noaa.gov/ocean-fact/mid-ocean-ridge/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -168,7 +180,10 @@
     "source_url": "https://www.whoi.edu/ocean-learning-hub/ocean-topics/how-the-ocean-works/seafloor-below/mid-ocean-ridges/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -202,7 +217,10 @@
     "source_url": "https://oceanservice.noaa.gov/facts/highestpoint.html",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -235,7 +253,10 @@
     "source_url": "https://www.usgs.gov/water-science-school/science/oceans-and-seas-and-water-cycle",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -268,7 +289,10 @@
     "source_url": "https://www.usgs.gov/water-science-school/science/oceans-and-seas-and-water-cycle",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -301,7 +325,10 @@
     "source_url": "https://unesdoc.unesco.org/ark:/48223/pf0000152883",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -334,7 +361,10 @@
     "source_url": "https://www.mbari.org/news/new-study-shows-that-three-quarters-of-deep-sea-animals-make-their-own-light/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -368,7 +398,10 @@
     "source_url": "https://www.mbari.org/project/bioluminescence-and-fluorescence/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -402,7 +435,10 @@
     "source_url": "https://www.montereybayaquarium.org/about-us/stories/bioluminescence",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -436,7 +472,10 @@
     "source_url": "https://annualreport.mbari.org/2019/story/bioluminescence-behavior-biochemistry-and-genomics",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -470,7 +509,10 @@
     "source_url": "https://www.sciencefocus.com/nature/why-does-an-octopus-have-more-than-one-heart",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -504,7 +546,10 @@
     "source_url": "https://www.sciencefocus.com/nature/why-does-an-octopus-have-more-than-one-heart",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -537,7 +582,10 @@
     "source_url": "https://oceanservice.noaa.gov/news/june14/30days.html",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -571,7 +619,10 @@
     "source_url": "https://oceanexplorer.noaa.gov/explainers/mapping/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -605,7 +656,10 @@
     "source_url": "https://www.guinnessworldrecords.com/world-records/tallest-mountain",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   }
  ]
 }

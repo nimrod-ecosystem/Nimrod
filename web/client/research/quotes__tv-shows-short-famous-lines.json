@@ -46,7 +46,10 @@
     "source_url": "https://en.wikipedia.org/wiki/Amok_Time",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Spock (played by Leonard Nimoy), Star Trek, \"Amok Time\", 1967",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -85,7 +88,10 @@
     "source_url": "https://en.wikiquote.org/wiki/Bob_Ross",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Bob Ross, The Joy of Painting",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -124,7 +130,10 @@
     "source_url": "https://en.wikiquote.org/wiki/Fred_Rogers",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Fred Rogers (Mister Rogers), Mister Rogers' Neighborhood",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -168,7 +177,10 @@
     "source_url": "https://en.wikipedia.org/wiki/The_Germans",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Basil Fawlty (played by John Cleese), Fawlty Towers, \"The Germans\", 1975",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -212,7 +224,10 @@
     "source_url": "https://en.wikipedia.org/wiki/The_Soup_Nazi",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "The Soup Nazi (Yev Kassem, played by Larry Thomas), Seinfeld, \"The Soup Nazi\", 1995",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -255,7 +270,10 @@
     "source_url": "https://en.wikiquote.org/wiki/Jean-Luc_Picard",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Jean-Luc Picard (played by Patrick Stewart), Star Trek: The Next Generation",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -298,7 +316,10 @@
     "source_url": "https://en.wikiquote.org/wiki/Star_Trek:_The_Next_Generation",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Jean-Luc Picard (played by Patrick Stewart), Star Trek: The Next Generation",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -336,7 +357,10 @@
     "source_url": "https://en.wikiquote.org/wiki/Jean-Luc_Picard",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Jean-Luc Picard (played by Patrick Stewart), Star Trek: The Next Generation, \"Samaritan Snare\"",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -380,7 +404,10 @@
     "source_url": "https://en.wikiquote.org/wiki/Blackadder_the_Third_(series_3)",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Baldrick (played by Tony Robinson), Blackadder the Third",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -423,7 +450,10 @@
     "source_url": "https://www.imdb.com/title/tt0526712/quotes/?item=qt0186056",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Captain Blackadder (played by Rowan Atkinson), Blackadder Goes Forth, \"Goodbyeee\", 1989",
+   "no_date": "not yet dated"
   }
  ]
 }

@@ -40,7 +40,10 @@
     "source_url": "https://millercenter.org/node/1599",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Franklin D. Roosevelt, First Inaugural Address, 1933",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -78,7 +81,10 @@
     "source_url": "https://www.africa.upenn.edu/Articles_Gen/Letter_Birmingham.html",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Martin Luther King Jr., Letter from Birmingham Jail, 1963",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -116,7 +122,10 @@
     "source_url": "https://millercenter.org/the-presidency/presidential-speeches/march-4-1865-second-inaugural-address",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Abraham Lincoln, Second Inaugural Address, 1865",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -159,7 +168,10 @@
     "source_url": "https://edition.cnn.com/2008/WORLD/africa/06/24/mandela.quotes/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Nelson Mandela, Long Walk to Freedom, 1994",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -202,7 +214,10 @@
     "source_url": "https://www.jfklibrary.org/learn/about-jfk/historic-speeches/inaugural-address",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "John F. Kennedy, Inaugural Address, 1961",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -240,7 +255,10 @@
     "source_url": "https://singjupost.com/winston-churchills-address-to-harrow-school-in-1941-transcript/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Winston Churchill, Speech at Harrow School, 1941",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -278,7 +296,10 @@
     "source_url": "https://en.wikiquote.org/wiki/Eleanor_Roosevelt",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Eleanor Roosevelt, You Learn by Living, 1960",
+   "no_date": "not yet dated"
   }
  ]
 }

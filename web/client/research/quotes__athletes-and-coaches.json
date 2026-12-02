@@ -45,7 +45,10 @@
     "source_url": "https://www.americanrhetoric.com/speeches/lougehrigfarewelltobaseball.htm",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Lou Gehrig, Farewell address, Yankee Stadium, 1939",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -88,7 +91,10 @@
     "source_url": "https://www.rev.com/transcripts/jimmy-v-dont-ever-give-up-espys-speech-transcript",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Jim Valvano, Speech at the ESPY Awards, 1993",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -126,7 +132,10 @@
     "source_url": "https://en.wikiquote.org/wiki/Michael_Jordan",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Michael Jordan, \"Failure\" Nike television commercial, 1997",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -164,7 +173,10 @@
     "source_url": "https://athlonsports.com/mlb/quote-of-the-day-yogi-berra-it-aint-over-till-its-over",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Yogi Berra, 1973",
+   "no_date": "not yet dated"
   }
  ]
 }

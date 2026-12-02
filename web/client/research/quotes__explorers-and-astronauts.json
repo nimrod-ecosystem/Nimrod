@@ -45,7 +45,10 @@
     "source_url": "https://apollo11.spacelog.org/page/04:13:43:18/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Buzz Aldrin, Apollo 11 lunar surface communications; recalled in Magnificent Desolation (2009), 1969",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -83,7 +86,10 @@
     "source_url": "https://en.wikiquote.org/wiki/Ernest_Shackleton",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Ernest Shackleton, Quoted in Shackleton (2013) by Roland Huntford",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -126,7 +132,10 @@
     "source_url": "https://en.wikipedia.org/wiki/Earthrise",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "William Anders, Remarks on the 50th anniversary of Apollo 8, 2018",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -212,7 +221,10 @@
     "source_url": "https://www.amnh.org/learn-teach/curriculum-collections/antarctica/extreme-temperatures/excerpt-the-last-march-by-robert-falcon-scott",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Lawrence Oates, Recorded in Robert Falcon Scott's diary, March 1912, 1912",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -255,7 +267,10 @@
     "source_url": "https://www.newworldencyclopedia.org/entry/Roald_Amundsen",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Roald Amundsen, The South Pole (1912), 1912",
+   "no_date": "not yet dated"
   }
  ]
 }

@@ -45,7 +45,10 @@
     "source_url": "https://quoteinvestigator.com/2013/01/01/einstein-imagination/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Albert Einstein, What Life Means to Einstein (interview by George Sylvester Viereck, The Saturday Evening Post), 1929",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -88,7 +91,10 @@
     "source_url": "https://catdir.loc.gov/catdir/samples/prin031/00026873.html",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Albert Einstein, Letter to Carl Seelig, 11 March 1952, 1952",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -126,7 +132,10 @@
     "source_url": "https://calteches.library.caltech.edu/3043/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Richard Feynman, Cargo Cult Science (Caltech commencement address), 1974",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -169,7 +178,10 @@
     "source_url": "https://en.wikiquote.org/wiki/Louis_Pasteur",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Louis Pasteur, Inaugural lecture, Faculty of Science, University of Lille, 1854",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -207,7 +219,10 @@
     "source_url": "https://founders.archives.gov/documents/Franklin/01-02-02-0028",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Benjamin Franklin, Poor Richard's Almanack (Poor Richard, 1737), 1737",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -250,7 +265,10 @@
     "source_url": "https://www.organism.earth/library/document/cosmos-1",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Carl Sagan, Cosmos: A Personal Voyage, 1980",
+   "no_date": "not yet dated"
   }
  ]
 }

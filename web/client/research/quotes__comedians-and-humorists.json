@@ -39,7 +39,10 @@
     "source_url": "http://www.twainquotes.com/Laughter.html",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Mark Twain, The Mysterious Stranger (\"The Chronicle of Young Satan\" manuscript), 1916",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -76,7 +79,10 @@
     "source_url": "https://www.gutenberg.org/files/790/790-h/790-h.htm",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Oscar Wilde, Lady Windermere's Fan, 1893",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -113,7 +119,10 @@
     "source_url": "https://quoteinvestigator.com/2013/06/10/showing-up/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Woody Allen, Letter to William Safire, The New York Times, 1989",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -150,7 +159,10 @@
     "source_url": "https://kwize.com/quote/13219",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Douglas Adams, The Hitchhiker's Guide to the Galaxy, 1979",
+   "no_date": "not yet dated"
   }
  ]
 }

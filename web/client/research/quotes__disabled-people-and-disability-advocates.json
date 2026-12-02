@@ -39,7 +39,10 @@
     "source_url": "https://en.wikiquote.org/wiki/Helen_Keller",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Helen Keller, Optimism, 1903",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -81,7 +84,10 @@
     "source_url": "https://www.oxfordreference.com/display/10.1093/acref/9780191826719.001.0001/q-oro-ed4-00006224",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Helen Keller, The Open Door, 1957",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -123,7 +129,10 @@
     "source_url": "https://www.aljazeera.com/sports/2012/8/30/queen-elizabeth-ii-opens-london-paralympics",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Stephen Hawking, London 2012 Paralympic Games opening ceremony, 2012",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -160,7 +169,10 @@
     "source_url": "https://artsandculture.google.com/story/a-peek-at-frida-kahlo-s-diary-museo-dolores-olmedo/9AWxmDksayhmJA?hl=en",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Frida Kahlo, The Diary of Frida Kahlo, 1953",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -197,7 +209,10 @@
     "source_url": "https://millercenter.org/node/1599",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Franklin D. Roosevelt, First Inaugural Address, 1933",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -239,7 +254,10 @@
     "source_url": "https://www.oxfordreference.com/display/10.1093/acref/9780191866692.001.0001/q-oro-ed6-00000842",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Ludwig van Beethoven, Letter to Franz Wegeler, 16 November 1801, 1801",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -281,7 +299,10 @@
     "source_url": "https://vialogue.wordpress.com/2014/06/09/ted-stella-young-im-not-your-inspiration-thank-you-very-much/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Stella Young, I'm not your inspiration, thank you very much (TEDxSydney), 2014",
+   "no_date": "not yet dated"
   }
  ]
 }

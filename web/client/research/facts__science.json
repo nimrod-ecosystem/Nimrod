@@ -37,7 +37,10 @@
     "source_url": "https://www.nhm.ac.uk/discover/octopuses-keep-surprising-us-here-are-eight-examples-how.html",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -71,7 +74,10 @@
     "source_url": "https://www.smithsonianmag.com/science-nature/the-science-behind-honeys-eternal-shelf-life-1218690/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -105,7 +111,10 @@
     "source_url": "https://spaceplace.nasa.gov/all-about-venus/en/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -145,7 +154,10 @@
     "source_url": "https://www.science.org/content/article/wombats-make-cube-shaped-poop-thanks-unique-intestines",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -180,7 +192,10 @@
     "source_url": "https://www.noaa.gov/jetstream/lightning/sound-of-thunder",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -220,7 +235,10 @@
     "source_url": "https://www.nhm.ac.uk/discover/shark-evolution-a-450-million-year-timeline.html",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -260,7 +278,10 @@
     "source_url": "https://www.esa.int/Science_Exploration/Human_and_Robotic_Exploration/Research/Tiny_animals_survive_exposure_to_space",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   }
  ]
 }

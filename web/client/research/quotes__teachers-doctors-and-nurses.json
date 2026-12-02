@@ -40,7 +40,10 @@
     "source_url": "https://www.oxfordreference.com/display/10.1093/acref/9780191826719.001.0001/q-oro-ed4-00007898",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Florence Nightingale, Notes on Hospitals (preface, 1863 edition), 1863",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -78,7 +81,10 @@
     "source_url": "https://en.wikisource.org/wiki/The_Education_of_Henry_Adams_(1907)/Chapter_20",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Henry Adams, The Education of Henry Adams, ch. 20, 1907",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -116,7 +122,10 @@
     "source_url": "https://en.wikiquote.org/wiki/Francis_Peabody",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Francis W. Peabody, The Care of the Patient, Journal of the American Medical Association, 1927",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -154,7 +163,10 @@
     "source_url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC12877078/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Benjamin Spock, The Common Sense Book of Baby and Child Care (Dr. Spock's Baby and Child Care), 1946",
+   "no_date": "not yet dated"
   },
   {
    "kind": "quote",
@@ -192,7 +204,10 @@
     "source_url": "https://www.oxfordreference.com/display/10.1093/acref/9780191826719.001.0001/q-oro-ed4-00009140",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "short quotation",
+   "credit": "Cicely Saunders, Quoted in Robert Twycross, 'A Tribute to Dame Cicely Saunders' (memorial service, 2006)",
+   "no_date": "not yet dated"
   }
  ]
 }

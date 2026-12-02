@@ -36,7 +36,10 @@
     "source_url": "https://spaceplace.nasa.gov/all-about-venus/en/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -70,7 +73,10 @@
     "source_url": "https://www.nasa.gov/news-release/new-nasa-explorer-mission-to-uncover-physics-of-neutron-stars-and-demonstrate-game-changing-navigation-technology",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -104,7 +110,10 @@
     "source_url": "https://bigthink.com/starts-with-a-bang/astronaut-footprints-disappearing-moon/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -138,7 +147,10 @@
     "source_url": "https://www.jpl.nasa.gov/edu/pdfs/ss_extreme_poster.pdf",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -177,7 +189,10 @@
     "source_url": "https://svs.gsfc.nasa.gov/11875",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -211,7 +226,10 @@
     "source_url": "https://www.nasa.gov/space-science-and-astrobiology-at-ames/interesting-fact-of-the-month-current/interesting-fact-of-the-month-2021/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -250,7 +268,10 @@
     "source_url": "https://www.nasa.gov/solar-system/its-surprisingly-hard-to-go-to-the-sun/embed/",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   },
   {
    "kind": "fact",
@@ -290,7 +311,10 @@
     "source_url": "https://www.sciencedaily.com/releases/2013/01/130103090639.htm",
     "problem": "",
     "fix": ""
-   }
+   },
+   "licence": "CC BY-SA 4.0",
+   "credit": "Nimrod research (nimrod-research), in its own words from the sources listed",
+   "no_date": "not yet dated"
   }
  ]
 }
