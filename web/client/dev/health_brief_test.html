@@ -184,7 +184,7 @@ const J = JSON.stringify;
     const fsrc = await (await fetch('../health_brief_file.js', { cache: 'no-store' })).text();
     check('*** health_brief_file.js reaches only the folder: no fetch, no storage, no socket ***',
       !/\bfetch\s*\(|localStorage|sessionStorage|indexedDB|WebSocket|XMLHttpRequest|sendBeacon/.test(fsrc)
-      && (fsrc.match(/^import .*$/gm) || []).every((l) => /from '\.\/health_(brief|results)\.js';$/.test(l)));
+      && (fsrc.match(/^import .*$/gm) || []).every((l) => /from '\.\/health_(brief|results|phone)\.js';$/.test(l)));
 
     // ---- TEST RESULTS (health_results.js, GA 2) ----
     const R = await import('../health_results.js');
@@ -284,6 +284,18 @@ const J = JSON.stringify;
       res && res.previousElementSibling?.dataset.sec === 'know'
       && JSON.stringify([...res.querySelectorAll('[data-result]')].map((li) => li.dataset.result)) === JSON.stringify(['Potassium', 'Sodium', 'Weight'])
       && /high/.test(res.querySelector('[data-result="Potassium"]').textContent));
+    // The phone copy.
+    el.querySelector('[data-act="phone"]').click();
+    const phone = () => at(pr, 'Data', 'Health', 'Brief for phone.html')?.text || '';
+    check('*** "Save a copy for my phone": one page in the Health folder, beside the brief ***', await until(() => phone().length > 200)
+      && /Brief for phone\.html/.test(el.textContent));
+    check('*** ...with NO scripts, nothing it loads, the date large, the latest results said in words, a chart per test ***',
+      !/<script|<link|src=|@import/i.test(phone()) && /class="asof">As of 2026-12-02/.test(phone())
+      && /Potassium:<\/strong> 5\.6 mmol\/L<span class="tag out">high/.test(phone()) && (phone().match(/<svg/g) || []).length === 3
+      && /Ask about sleep/.test(phone()) && !/Call the pharmacy[^<]*<span class="tag">done/.test(phone()));
+    const { phoneFileHTML } = await import('../health_phone.js');
+    check('...ID and insurance numbers only when ticked, as on the printed page',
+      !/ABC-123/.test(phoneFileHTML(doc, [], { now: new Date('2026-12-02') })) && /ABC-123/.test(phoneFileHTML(doc, [], { now: new Date('2026-12-02'), withIds: true })));
     check('...a chart and a table per test; the unreadable lines named', res.querySelectorAll('svg.hr-chart').length === 3
       && res.querySelectorAll('.bf-table').length === 3 && /2 lines of results\.csv could not be read: line 5/.test(res.textContent));
     pg.destroy(); el.remove();

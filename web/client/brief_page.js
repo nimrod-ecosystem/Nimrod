@@ -14,7 +14,8 @@
 
 import { SECTIONS, parseBrief, serializeBrief, itemsOf, itemView, sortItems, shortView, setItem, addItem, goDocRows,
   otherSections, IMPORTANCE, STATUS, SHORT_DEFAULT, BRIEF_CREDIT } from './health_brief.js';
-import { readBriefFile, saveBriefFile, startBriefFile, readResultsFile, startResultsFile } from './health_brief_file.js';
+import { readBriefFile, saveBriefFile, startBriefFile, readResultsFile, startResultsFile, savePhoneFile } from './health_brief_file.js';
+import { phoneFileHTML, PHONE_FILE } from './health_phone.js';
 import { parseResults, byTest, latestResults, rangeWord, resultSVG, RESULTS_HEADER } from './health_results.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -168,6 +169,7 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
       ${read.conflicts.length ? `<p class="bf-line bf-warn" role="status">There are two versions of the brief: ${read.conflicts.map((c) => `<code>${esc(c)}</code>`).join(', ')} beside it. Open them to put them together, then delete the extra one.</p>` : ''}
       ${line ? `<p class="bf-line" role="status">${esc(line)}</p>` : ''}
       <div class="bf-row bf-tools"><button type="button" class="bf-btn bf-primary" data-act="print">Print the Go doc</button>
+        <button type="button" class="bf-btn" data-act="phone">Save a copy for my phone</button>
         <label class="bf-check"><input type="checkbox" data-act="ids"${ids ? ' checked' : ''}> Include insurance and ID numbers</label></div>
       ${SECTIONS.map((s) => sectionHTML(s) + (s.key === 'know' ? resultsHTML() : '')).join('')}
       ${others.length ? `<p class="bf-hint">Also in the file, kept as written: ${others.map(esc).join(', ')}.</p>` : ''}
@@ -192,6 +194,13 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
     const act = b.dataset.act;
     if (act === 'start') { const r = await startBriefFile(root); line = r.ok ? 'A blank brief is ready. Fill in what you know.' : r.reason; await load(); return; }
     if (act === 'start-results') { const r = await startResultsFile(root); line = r.ok ? 'results.csv is ready, with its first line. Add a line for each result.' : r.reason; await load(); return; }
+    if (act === 'phone') {
+      const r = await savePhoneFile(root, phoneFileHTML(doc, results?.parsed?.rows || [], { now: now(), withIds: ids }));
+      line = r.ok ? `Saved Data/Health/${PHONE_FILE}: a copy with no buttons and nothing to load, for your phone. If your Nimrod folder is in `
+        + 'Google Drive, it gets there by itself; otherwise send the file to yourself. Save again after a change: the copy does not update.'
+        : r.reason;
+      paint(); return;
+    }
     if (act === 'print') { try { doc0.defaultView?.print?.(); } catch { /* no printer here */ } return; }
     if (act === 'ids') { ids = !!b.checked; paint(); return; }
     if (act === 'all') { showAll = !showAll; paint(); return; }
