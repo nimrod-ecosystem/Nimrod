@@ -164,7 +164,9 @@ button.sol-card{cursor:pointer}
   animation-delay:calc(0ms - var(--sol-win-el, 0ms)), calc(var(--sol-kn, 0) * 180ms - var(--sol-win-el, 0ms))}
 @keyframes sol-king-ring{
   0%{box-shadow:0 0 0 0 transparent}
-  8%,88%{box-shadow:0 0 0 4px var(--highlight, gold)}
+  /* --text, not --highlight: a raw --highlight ring reads as the scan/focus ring (theme_test's ring rule), and this
+     ring is a celebration, not "this is where you are" - the same choice the "chosen" rings made (2026-10-04). */
+  8%,88%{box-shadow:0 0 0 4px var(--text)}
   100%{box-shadow:0 0 0 0 transparent}
 }
 @keyframes sol-king-dance{
