@@ -216,7 +216,7 @@ export function mountNotifyThrough(host, { state = null, dnd = null, people = as
   async function onChange(e) {
     if (e.target === showSel && state) {
       try {
-        state.set({ show: showSel.value === 'corner' ? 'corner' : 'popup' });
+        state.set({ show: showOf({ show: showSel.value }) });
         await state.flush?.();
         if (!torn) said.textContent = 'Saved.';
       } catch (err) {

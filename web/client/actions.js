@@ -392,6 +392,9 @@ export const MENU_TAB_TOPIC = 'menu/tab';
 export const SWITCH_MODULE_TOPIC = 'shell/switch-module';
 // (row 2.109, 2026-10-18) the selected panel (or `id`) between its own module and its quick-swap partner (kiosk.js).
 export const QUICK_SWAP_TOPIC = 'shell/quick-swap';
+// (HK 2 c, 2026-12-01; Mike, row 2.387: "select the module you want notifications to switch out with and then click the
+// set notifications button") the selected panel (or `id`) becomes this dashboard's notifications space, or stops being it.
+export const NOTIFY_SPACE_TOPIC = 'shell/notify-space';
 // THE MODULES LIBRARY'S TWO SCREEN TOPICS (2026-10-02, library.js). Not bindable actions: each carries
 // what no switch can supply.
 //   shell/panel-list     { reply(list) } -- the kiosk answers AT ONCE with the panels on the screen,
@@ -419,6 +422,7 @@ export const MENU_ACTIONS = [
   // Mike, 2026-10-18: "set up modules as quick swap modules that can have a button or shortcut to quickly swap between
   // two modules on a dashboard". The pair is the panel's "Quick swap with" (kiosk.js); this swaps it.
   { id: 'menu/quick-swap', label: 'Quick swap: the panel you picked and its other module', topic: QUICK_SWAP_TOPIC, group: 'Settings menu' },
+  { id: 'menu/notify-space', label: 'Set notifications: the panel you picked is where they show', topic: NOTIFY_SPACE_TOPIC, group: 'Settings menu' },
 ];
 
 // ---------------------------------------------------------------------------------------

@@ -50,7 +50,7 @@ import {
   paintWho, whoWords, BAR_PERSON_FIELD, BAR_PERSON_KEY, WHO_ACT,
   barModel, drawChips, drawHelpButton, mountBarHelp, helpOn, paintPlayPause, paintMediaButtons, paintBigger, paintSmaller, drawCallControls, paintPieceInert, PIECE_SWITCH_TITLE,
   paintMirror, paintEditPanel, drawArrangeToggle, paintBarGroups, arrangeOpenFrom, arrangeWaiting, ARRANGE_OPEN_FIELD,
-  paintSave as paintSaveBtn, paintSwap as paintSwapBtn,
+  paintSave as paintSaveBtn, paintSwap as paintSwapBtn, paintNotifySpace as paintNotifySpaceBtn,
   sitOutWakePress,
   createBarScan, barScanModeOf, BAR_SCAN_FIELD, BAR_SCAN_KEY,
 } from './transport_bar.js';
@@ -71,7 +71,7 @@ import {
   SHELL_MEDIA_STOP, SHELL_MEDIA_REWIND, SHELL_MEDIA_FORWARD, SHELL_MEDIA_TRACK_PREV, SHELL_MEDIA_TRACK_NEXT, SHELL_WHO,
 } from './shell_verbs.js';
 import {
-  SYSTEM_TOPICS, verbTopic, SWITCH_MODULE_TOPIC, QUICK_SWAP_TOPIC, verbsFor, verbTarget, CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC,
+  SYSTEM_TOPICS, verbTopic, SWITCH_MODULE_TOPIC, QUICK_SWAP_TOPIC, NOTIFY_SPACE_TOPIC, verbsFor, verbTarget, CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC,
   PANEL_LIST_TOPIC, PLACE_MODULE_TOPIC, CALL_HANGUP_TOPIC, CALL_OUTGOING_TOPIC, EDIT_PANEL_TOPIC,
 } from './actions.js';
 // 2026-10-02: a call to a screen with no Call panel rings a notice here, and the call it answers is hosted
@@ -738,6 +738,8 @@ export async function mountKiosk(root, {
           <button data-act="save" title="nothing has changed on this dashboard" disabled>Save</button>
           <!-- QUICK SWAP (row 2.109): the selected panel and its "Quick swap with" module - see quickSwap. Dimmed when it has none. -->
           <button data-act="swap" title="the panel you picked has no quick swap (set it in its settings)" disabled>⇄ Swap</button>
+          <!-- SET NOTIFICATIONS (row 2.387, HK 2 c): the picked panel is where notifications show - see setNotifySpace. -->
+          <button data-act="notifyspace" title="no panel is picked" aria-pressed="false" disabled>🔔 Set notifications</button>
           <!-- BIGGER (2026-10-02 evening): the panel corner's press for the selected panel - see promotePanel. -->
           <button data-act="bigger" title="make the panel you picked bigger, one step at a time">⤢ Bigger</button>
           <!-- SMALLER (2026-10-03): the way back down, one level a press, dimmed while nothing is bigger - see demotePanel. -->
@@ -3263,7 +3265,7 @@ export async function mountKiosk(root, {
     // (2026-10-02: with the scan on a PIECE of the room, no panel's chip is lit -- the piece has one of its
     // own, lit, saying its name, and Back / Next dim. transport_bar.js does both, for both bars.)
     const piece = focusedPiece();
-    try { paintSave(); paintSwap(); } catch { /* declared later; harmless before first render */ }
+    try { paintSave(); paintSwap(); paintNotifySpace(); } catch { /* declared later; harmless before first render */ }
     drawChips(modsEl, barModel(arr, runtime, { audio }));
     try { paintPieceInert(controlsEl, piece); } catch { /* not drawn yet */ }
     // Switch module: dimmed with no panel to switch (D16: never hidden) -- and while a piece of the room is
@@ -4275,6 +4277,7 @@ export async function mountKiosk(root, {
   controlsEl.querySelector('[data-act="bigger"]')?.addEventListener('click', () => { promotePanel(); });
   controlsEl.querySelector('[data-act="save"]')?.addEventListener('click', () => { saveDashboard(); });
   controlsEl.querySelector('[data-act="swap"]')?.addEventListener('click', () => { quickSwap(); });
+  controlsEl.querySelector('[data-act="notifyspace"]')?.addEventListener('click', () => { setNotifySpace(); });
   controlsEl.querySelector('[data-act="smaller"]')?.addEventListener('click', () => { demotePanel(); });
   // (row 2.191) The corner's ✎ for the picked panel: no id, so the arrangement edits the focused panel (or the room, with
   // a piece of it picked), and a second press stops (EDIT_PANEL_TOPIC with no `on` toggles).
@@ -5320,8 +5323,62 @@ export async function mountKiosk(root, {
     let to = rec.type === partner ? home : partner;
     if (to === rec.type) to = base;
     const ok = await doSwitch(rec.id, to);
-    try { paintSwap(); paintSave(); } catch { /* not drawn yet */ }
+    try { paintSwap(); paintSave(); paintNotifySpace(); } catch { /* not drawn yet */ }
     return ok;
+  }
+  // *** THE NOTIFICATIONS SPACE (chat note HK 2 c, 2026-12-01; Mike, row 2.387: "You could select the module you want
+  // notifications to switch out with and then click the set notifications button. Then when you get a notification, it
+  // replaces whatever is in that space."). *** Kept on the DASHBOARD (`notifySpace: panelId`), like the quick-swap pairs:
+  // it is about this arrangement, not a panel's row. Used only by a person who chose "In a space on the dashboard"
+  // (notify.js `showOf`); for them, while something waits, that panel becomes the Notifications module through the
+  // stall switch's own transient swap (never saved), and goes back by itself when nothing does. Pressed on the panel that
+  // already is the space, it stops being it. A dashboard with none picked: the pop-up (notify_host.js).
+  const NOTIFY_SPACE_KEY = 'notifySpace';
+  const notifySpaceId = () => { try { const v = (layoutDoc().get?.() || {})[NOTIFY_SPACE_KEY]; return typeof v === 'string' && v && arr.recFor?.(v) ? v : ''; } catch { return ''; } };
+  let notifySwapped = '';          // the panel the Notifications module is standing in for right now
+  async function setNotifySpace(id = null) {
+    let rec = null;
+    try { rec = id ? (menuPanelRecs().find((r) => r.id === id) || null) : focusedRec(); } catch { rec = null; }
+    if (!rec) { try { sayNote('Pick a panel first, then press Set notifications.'); } catch { /* said nothing */ } return false; }
+    const was = notifySpaceId();
+    const next = was === rec.id ? '' : rec.id;
+    if (notifySwapped && notifySwapped !== next) await notifySpaceShow(0);   // the old space goes back first
+    try { layoutDoc().set?.({ [NOTIFY_SPACE_KEY]: next }); } catch (err) { console.error('kiosk: notifications space', err); return false; }
+    try { sayNote(next ? `Notifications will show in ${rec.title || rec.type} when they come.` : `${rec.title || rec.type} is no longer where notifications show.`); }
+    catch { /* said nothing */ }
+    try { paintNotifySpace(); notifyHost?.paint(); } catch { /* not drawn yet */ }
+    return true;
+  }
+  // The screen's notify host says how many wait for the space after each paint: swap it in, or put the panel back.
+  async function notifySpaceShow(count) {
+    const id = notifySpaceId() || notifySwapped;
+    if (torn || !id) return;
+    if (count > 0 && !notifySwapped) {
+      if (!getManifest('notifications') || !arr.recFor(id)) return;
+      notifySwapped = id;
+      let ok = false;
+      try { ok = await swapPanel(id, 'notifications', { stateKey: `${id}--notify`.slice(0, 64) }); } catch (err) { console.error('kiosk: notifications in the space', err); }
+      if (!ok) notifySwapped = '';
+    } else if (count === 0 && notifySwapped) {
+      const back = notifySwapped;
+      notifySwapped = '';
+      // Only when the Notifications module is still what stands there (the arrangement may have been rebuilt).
+      if (arr.recFor(back)?.type === 'notifications') { try { await remountPanel(back); } catch (err) { console.error('kiosk: the space back', err); } }
+    }
+  }
+  function notifySpaceState() {
+    let rec = null;
+    try { rec = focusedRec(); } catch { rec = null; }
+    const sid = notifySpaceId();
+    const on = !!rec && (rec.id === sid || rec.id === notifySwapped);
+    return { can: !!rec, on, title: !rec ? 'no panel is picked'
+      : on ? `notifications show in ${rec.title || rec.type}; press to stop`
+        : `show notifications in ${rec.title || rec.type} (for people who chose “In a space on the dashboard”)` };
+  }
+  function paintNotifySpace() {
+    const s = notifySpaceState();
+    paintNotifySpaceBtn(controlsEl?.querySelector?.('[data-act="notifyspace"]'), s);
+    if (useDashboard) { try { bus.publish(SHELL_STATE, { notifySpace: s }); } catch { /* not load-bearing */ } }
   }
   // What ⇄ Swap can do now, for both bars (transport_bar.js `paintSwap`; a placed bar hears it on SHELL_STATE `swap`).
   function swapState() {
@@ -8839,6 +8896,9 @@ export async function mountKiosk(root, {
                 dndSince: () => { try { return Number((dndHost?.status() || []).find((s) => s.id === viewer)?.since); } catch { return NaN; } },
                 // (HK 2 b) the person's "how it shows": a pop-up over the dashboard (the default) or the corner.
                 popup: true,
+                // (HK 2 c) "in a space": the dashboard's picked panel, swapped in while something waits.
+                space: () => !!notifySpaceId(),
+                onSpace: (n) => { notifySpaceShow(n).catch?.((err) => console.error('kiosk: notifications space', err)); },
               });
             }
           } catch (err) { console.error('kiosk: notifications', err); }
@@ -9962,6 +10022,7 @@ export async function mountKiosk(root, {
   // "Switch module" (2026-10-02): the bar's button (both bars), a bound switch and "switch module" said
   // aloud all arrive here (shell_verbs.js SHELL_SWITCH_MODULE is the same topic). Every path.
   offsScreen.push(bus.subscribe(SWITCH_MODULE_TOPIC, (p) => { claimed(p); openSwitch(null, p); }));
+  offsScreen.push(bus.subscribe(NOTIFY_SPACE_TOPIC, (p) => { claimed(p); setNotifySpace(p && p.id ? p.id : null).catch?.((err) => console.error('kiosk: notifications space', err)); }));
   offsScreen.push(bus.subscribe(QUICK_SWAP_TOPIC, (p) => { claimed(p); quickSwap(p && p.id ? p.id : null).catch?.((err) => console.error('kiosk: quick swap', err)); }));
   // Save (row 2.109): a placed bar's button says this; the plain bar's calls saveDashboard itself.
   offsScreen.push(bus.subscribe(SHELL_SAVE, (p) => { claimed(p); saveDashboard(); }));
@@ -10436,7 +10497,7 @@ export async function mountKiosk(root, {
           editPanel: () => editPanelState(), // row 2.191: ✎ Edit panel at mount (then SHELL_STATE `editPanel`)
           arrangeAlways: () => { try { return arrangeOpenFrom(settings.get() || {}, arrangeOpenDefault); } catch { return false; } },   // row 2.191
           // row 2.109: what its Save and ⇄ Swap show at mount (then SHELL_STATE `save` / `swap`).
-          save: () => saveState(), swap: () => swapState(),
+          save: () => saveState(), swap: () => swapState(), notifySpace: () => notifySpaceState(),
           fullscreenElement: () => {
             let f = null;
             try { f = fullscreenElement(); } catch { f = null; }
@@ -10780,6 +10841,9 @@ export async function mountKiosk(root, {
     saveDashboard: () => saveDashboard(),
     saveAsDashboard: () => saveAsDashboard(),
     quickSwap: (id) => quickSwap(id || null),
+    // (HK 2 c) the notifications space: set (or clear) it on a panel; which one it is; which one is swapped now.
+    setNotifySpace: (id) => setNotifySpace(id || null),
+    notifySpace: () => ({ id: notifySpaceId(), swapped: notifySwapped }),
     setQuickSwap: (id, type) => setQuickSwap(id, type),
     quickSwapFor: (id) => quickSwapFor(id),
     openLibrary: (id, opts = {}) => openLibraryAt(id, opts || {}),

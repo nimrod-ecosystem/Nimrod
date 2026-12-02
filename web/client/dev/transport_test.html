@@ -660,6 +660,24 @@ function unreachableChips() {
       await sleep(60);
       check('"Nothing": no quick swap again', kiosk.quickSwapFor(photosId) === '' && swapBtn.disabled);
     }
+    // ---- SET NOTIFICATIONS (HK 2 c, Mike row 2.387: "select the module you want notifications to switch out with and then
+    // click the set notifications button") ----
+    {
+      const { NOTIFY_SPACE_TOPIC, MENU_ACTIONS: MA } = await import('../actions.js');
+      const nb = root.querySelector('[data-act="notifyspace"]');
+      chips().find((c) => c.dataset.id === photosId)?.click(); await sleep(60);
+      check('"🔔 Set notifications" is on the bar, live with a panel picked, not pressed', !!nb && !nb.disabled
+        && nb.getAttribute('aria-pressed') === 'false' && /Set notifications/.test(nb.textContent), nb?.outerHTML);
+      nb.click();
+      await sleep(80);
+      check('*** pressed: the picked panel is this dashboard’s notifications space, and the button says so ***',
+        kiosk.notifySpace().id === photosId && nb.getAttribute('aria-pressed') === 'true' && /Notifications here/.test(nb.textContent), nb.textContent);
+      check('...nothing waits, so nothing is swapped', kiosk.notifySpace().swapped === '' && kiosk.panels().find((x) => x.id === photosId)?.type !== 'notifications');
+      bus2.publish(NOTIFY_SPACE_TOPIC, {});
+      await sleep(80);
+      check('*** a bound switch (shell/notify-space) on the same panel clears it ***', kiosk.notifySpace().id === '' && nb.getAttribute('aria-pressed') === 'false');
+      check('the action is offered for binding', MA.some((a) => a.id === 'menu/notify-space' && a.topic === NOTIFY_SPACE_TOPIC));
+    }
     bus2.publish(SWITCH_MODULE_TOPIC, { type: 'trivia' });
     await sleep(400);
     check('*** a press that names a module (Nimrod’s "Replace the pictures") opens it in THAT panel’s place ***',

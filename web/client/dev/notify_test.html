@@ -576,9 +576,9 @@ function fakeState() {
     // ---- HK 2 b: how it shows - a pop-up over the dashboard (the default) or the corner ------------------------------------
     {
       const { NOTIFY_SHOW, showOf } = await import('../notify.js');
-      check('*** the person’s choice: a pop-up over the dashboard by default, or the corner ***',
-        showOf({}) === 'popup' && showOf({ show: 'corner' }) === 'corner' && showOf({ show: 'teapot' }) === 'popup'
-        && J(NOTIFY_SHOW.map((o) => o.value)) === J(['popup', 'corner']));
+      check('*** the person’s choice: a pop-up over the dashboard by default, the corner, or a space on the dashboard ***',
+        showOf({}) === 'popup' && showOf({ show: 'corner' }) === 'corner' && showOf({ show: 'space' }) === 'space'
+        && showOf({ show: 'teapot' }) === 'popup' && J(NOTIFY_SHOW.map((o) => o.value)) === J(['popup', 'corner', 'space']));
       const hostP = document.createElement('div'); document.body.append(hostP);
       const boxP = fakeEvents(); const seenP = fakeState(); let tickP = null; let nowP = T;
       const HP = createNotifyHost({ host: hostP, selfId: () => 'b', makePersonEvents: () => boxP, makePersonState: () => seenP,
@@ -616,7 +616,31 @@ function fakeState() {
       boxP.push(ev(63, 0, 'come-here', 'Sam'));
       check('a host not following the choice (no `popup`): the corner, as before', !hostP.querySelector('.notify-pop')
         && hostP.querySelector('.live-notices .notify-live'));
-      HC.destroy(); hostP.remove();
+      HC.destroy();
+      // HK 2 c: "in a space on the dashboard".
+      const boxS = fakeEvents(); const seenS = fakeState(); seenS.set({ show: 'space' });
+      const told = []; const saidS = []; let hasSpace = true;
+      const HS = createNotifyHost({ host: hostP, selfId: () => 'b', makePersonEvents: () => boxS, makePersonState: () => seenS,
+        popup: true, space: () => hasSpace, onSpace: (n) => told.push(n), say: (t) => saidS.push(t),
+        now: () => T, setInterval: () => 1, clearInterval: () => {} });
+      await HS.ready;
+      check('nothing waiting: the space is told nothing', told.length === 0, J(told));
+      boxS.push(ev(70, 0, 'come-here', 'Sam'));
+      check('*** "in a space": the screen draws nothing (the space’s module does), and is told one waits ***',
+        !hostP.querySelector('.notify-live') && J(told) === J([1]), J(told));
+      check('...it is still SAID once, from the screen', saidS.length === 1, J(saidS));
+      boxS.push(ev(71, 0, 'emergency', 'Lee'));
+      check('*** an emergency still goes to the corner ***', !!hostP.querySelector('.live-notices .notify-live[data-urgent]') && told.at(-1) === 1, J(told));
+      seenS.set({ upTo: 70 });
+      check('*** the one for the space seen: the space is told none wait (so it goes back) ***', told.at(-1) === 0, J(told));
+      seenS.set({ upTo: 71 });
+      const nTold = told.length; HS.paint();
+      check('...and told it once, not on every paint', told.length === nTold, J(told));
+      hasSpace = false;
+      boxS.push(ev(72, 0, 'hungry', 'Sam'));
+      check('*** "in a space" with no space picked on this dashboard: the pop-up instead ***',
+        HS.popup()?.shown === true && hostP.querySelector('.notify-pop .notify-live'), hostP.innerHTML.slice(0, 200));
+      HS.destroy(); hostP.remove();
     }
     {
       // The choice, on the person's notifications card.

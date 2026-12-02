@@ -55,6 +55,11 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   // (HK 2 b) true: follow the person's "how it shows" (notify.js `showOf`), the pop-up by default. The screen's own host
   // passes it; a panel's (`stack`) never does.
   popup = false,
+  // (HK 2 c) the person chose "in a space": `space()` says whether this dashboard has one picked; while it has, the
+  // ordinary notices are not drawn here (the Notifications module swapped into that space draws them) and `onSpace(n)`
+  // is told how many wait for it after every paint, so the screen swaps the space in and out. Still SAID here, once.
+  // No space picked: the pop-up.
+  space = () => false, onSpace = null,
   now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t) } = {}) {
   if (!host) throw new Error('createNotifyHost: a host element is required');
   const doc = host.ownerDocument;
@@ -75,10 +80,14 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     return pop.list;
   }
   const how = () => { try { return showOf(seen?.get?.() || {}); } catch { return 'popup'; } };
+  const inSpace = () => { try { return popup && how() === 'space' && !!space(); } catch { return false; } };
   // Where a notice goes: the panel's own list; else the pop-up, unless the person chose the corner or it is urgent.
+  // `null`: nowhere here - the space's own module draws it (a notice, not the summary, and never an urgent one).
   const place = (n = null) => {
     if (typeof stack === 'function') return stack();
-    if (popup && how() === 'popup' && !(n && isUrgent(n.kind))) return popList();
+    const urgent = !!(n && isUrgent(n.kind));
+    if (n && !urgent && inSpace()) return null;
+    if (popup && !urgent && (how() === 'popup' || how() === 'space')) return popList();
     return noticeStack(host);
   };
   // The pop-up shows exactly while something is in it.
@@ -190,11 +199,19 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     const list = current().filter((n) => !heldNow(n, phase, s0));
     const keep = new Set(list.map((n) => n.id));
     for (const [id, el] of shown) if (!keep.has(id)) { el.remove(); shown.delete(id); }
+    let forSpace = 0;
     for (const n of list) {
+      const want = place(n);
+      if (!want) {
+        // (HK 2 c) the space's own module draws it: nothing here, but it is still said once, from here.
+        forSpace += 1;
+        if (shown.has(n.id)) { shown.get(n.id).remove(); shown.delete(n.id); }
+        sayOnce(n);
+        continue;
+      }
       if (shown.has(n.id)) {
         // The person's "how it shows" changed (on another screen, or the settings page): what is up moves with it.
         const el0 = shown.get(n.id);
-        const want = place(n);
         if (el0.parentNode !== want) { if (isUrgent(n.kind)) want.prepend(el0); else want.append(el0); }
         continue;
       }
@@ -213,19 +230,26 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
       el.querySelector('[data-notify-ok]').addEventListener('click', () => { ok(n.id); });
       for (const b of el.querySelectorAll('[data-notify-answer]')) b.addEventListener('click', () => { answer(n.id, b.dataset.notifyAnswer); });
       // An urgent one goes to the top of the column, ahead of everything else there.
-      if (urgent) place(n).prepend(el); else place(n).append(el);
+      if (urgent) want.prepend(el); else want.append(el);
       shown.set(n.id, el);
-      // Said once: an urgent kind through the screen's urgent route (`alert`: the person's own "Urgent" row), else `say`.
-      const speak = urgent && typeof alert === 'function' ? alert : say;
-      if (!spoken.has(n.id) && typeof speak === 'function') {
-        spoken.add(n.id);
-        try { speak(spokenWords(n)); } catch (err) { console.error('notify: saying it', err); }
-      }
+      sayOnce(n);
     }
     // A slow tick only while something waits, so a notice nobody answered goes when it is too old.
     if (list.length && ticker == null) ticker = setI(() => paint(), 30 * 1000);
     else if (!list.length && ticker != null) { clearI(ticker); ticker = null; }
     syncPop();
+    if (typeof onSpace === 'function' && (forSpace || spaceTold)) {
+      spaceTold = forSpace > 0;
+      try { onSpace(forSpace); } catch (err) { console.error('notify: the space', err); }
+    }
+  }
+  let spaceTold = false;           // the space was last told something waits (so "none now" is told once)
+  // Said once: an urgent kind through the screen's urgent route (`alert`: the person's own "Urgent" row), else `say`.
+  function sayOnce(n) {
+    const speak = isUrgent(n.kind) && typeof alert === 'function' ? alert : say;
+    if (spoken.has(n.id) || typeof speak !== 'function') return;
+    spoken.add(n.id);
+    try { speak(spokenWords(n)); } catch (err) { console.error('notify: saying it', err); }
   }
 
   async function start() {

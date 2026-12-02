@@ -240,6 +240,15 @@ export function paintSwap(btn, s = {}) {
   btn.textContent = '⇄ Swap';
   btn.title = (s && s.title) || 'the panel you picked has no quick swap (set it in its settings)';
 }
+/** (HK 2 c) "🔔 Set notifications": dimmed with no panel picked; pressed (aria-pressed) on the panel that is the space. */
+export function paintNotifySpace(btn, s = {}) {
+  if (!btn) return;
+  const on = !!(s && s.on);
+  btn.disabled = !(s && s.can);
+  btn.textContent = on ? '🔔 Notifications here ✓' : '🔔 Set notifications';
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  btn.title = (s && s.title) || 'no panel is picked';
+}
 
 // ---------------------------------------------------------------------------------------------------
 // *** A PRESS THAT WAKES THE BAR IS NOT ALSO A PRESS ON IT (2026-10-02, late), BOTH BARS. *** Measured: a
@@ -701,7 +710,7 @@ export const BAR_ACT_GROUPS = Object.freeze({
   who: 'go', gohome: 'go', home: 'go',
   back: 'play', playpause: 'play', next: 'play', pageprev: 'play', pagenext: 'play', panel: 'play',
   mediarewind: 'play', mediastop: 'play', mediaforward: 'play', mediatrackprev: 'play', mediatracknext: 'play',
-  arrange: 'arrange', switch: 'arrange', save: 'arrange', swap: 'arrange', bigger: 'arrange', smaller: 'arrange',
+  arrange: 'arrange', switch: 'arrange', save: 'arrange', swap: 'arrange', notifyspace: 'arrange', bigger: 'arrange', smaller: 'arrange',
   editpanel: 'arrange', mirror: 'arrange',
   hush: 'screen', help: 'screen', settings: 'screen', fs: 'screen', hidebar: 'screen',
 });

@@ -63,13 +63,17 @@ export const keepMinOf = (seen) => num(seen?.keepMin, 1, KEEP_MAX, NOTIFY_DEFAUL
 //   corner  the notice column in the corner, as before (live_notices.js).
 // AN URGENT KIND (emergency) GOES TO THE CORNER EITHER WAY, ahead of everything there - the column every other "this is
 // happening now" notice uses - so it is never inside a panel somebody has learned to glance past.
-// (A third choice, "in a space", swapping a panel on the dashboard for the Notifications module, is step c.)
+//   space   (step c; Mike: "when you get a notification, it replaces whatever is in that space") the panel the dashboard's
+//           "Set notifications" picked becomes the Notifications module while something waits, and goes back by itself
+//           when nothing does (kiosk.js, the stall switch's own swap). Never saved into the dashboard. A dashboard with no
+//           space picked shows the pop-up instead, so a notification is never shown nowhere.
 export const NOTIFY_SHOW = Object.freeze([
   Object.freeze({ value: 'popup', label: 'A pop-up over the dashboard' }),
   Object.freeze({ value: 'corner', label: 'A notice in the corner' }),
+  Object.freeze({ value: 'space', label: 'In a space on the dashboard (pick it with “Set notifications” on the bar)' }),
 ]);
-/** How the person's notifications show: 'popup' (the default) unless their row says 'corner'. */
-export const showOf = (seen) => (seen?.show === 'corner' ? 'corner' : 'popup');
+/** How the person's notifications show: 'popup' (the default) unless their row says 'corner' or 'space'. */
+export const showOf = (seen) => (seen?.show === 'corner' || seen?.show === 'space' ? seen.show : 'popup');
 
 /** The letter to append to the recipient's mailbox: `{ kind, data }`. Null for a kind that does not exist. PURE. */
 export function notifyLetter(kind, { fromId = '', fromName = '', toId = '', toName = '' } = {}) {
