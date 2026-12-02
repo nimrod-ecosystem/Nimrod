@@ -61,6 +61,12 @@ try {
   check('the shared thing can be named, and the name is escaped', /is using the &lt;b&gt;kettle/.test(officeSvg({ using: 'research', shared: 'the <b>kettle' })));
   check('*** each place draws its own thing; another can be chosen ***', SHARED_DEFAULTS.office === 'the big computer' && SHARED_DEFAULTS.village === 'the map table'
     && SHARED_DEFAULTS.farm === 'the tractor' && officeSvg({ theme: 'farm', shared: 'toolShed', using: 'music' }).includes('Music is using the tool shed'));
+  // (2026-12-02, idle_cost) The big computer's lights glow "while someone is at it", its own note says, and the tractor's
+  // smoke already only puffs then; the lights pulsed grey with nobody there, five endless animations on an office where
+  // nothing was happening.
+  check('*** the big computer’s lights glow only while someone is at it; free, they stand still ***',
+    (officeSvg({}).match(/class="glow"/g) || []).length === 0 && (officeSvg({ using: 'research' }).match(/class="glow"/g) || []).length === 5,
+    `${(officeSvg({}).match(/class="glow"/g) || []).length} free, ${(officeSvg({ using: 'research' }).match(/class="glow"/g) || []).length} in use`);
   // (Mike 2026-11-30, Design note 89) the break table at the back: who is waiting or idle goes there; the coffee pots stand on it.
   {
     const s = officeSvg({ workers: { drawing: 'idle', checking: 'waiting' } });

@@ -138,7 +138,8 @@ export const SHARED = {
     + (busy ? `<path d="M-90 -250H20M-90 -228H50M-90 -206H-10M-90 -184H30" stroke="#2e7d5b" stroke-width="7" stroke-linecap="round"/>` : '')
     + `<rect x="-110" y="-136" width="220" height="40" rx="4" fill="#3f4a52" stroke="${ink}" stroke-width="2"/>`
     + Array.from({ length: 10 }, (_, i) => `<rect x="${-100 + i * 21}" y="-128" width="15" height="10" rx="2" fill="#cfd6da"/><rect x="${-100 + i * 21}" y="-112" width="15" height="10" rx="2" fill="#cfd6da"/>`).join('')
-    + [0, 1, 2, 3, 4].map((i) => `<circle class="glow" cx="${-80 + i * 40}" cy="-60" r="7" fill="${busy ? ['#6abf69', '#f6c445', '#6abf69', '#5aa8f0', '#6abf69'][i] : '#7a828c'}" stroke="${ink}" stroke-width="2"/>`).join('')
+    /* (Code, 2026-12-02) the glow only while someone is at it, as the note above says: free, the grey lights stand still */
+    + [0, 1, 2, 3, 4].map((i) => `<circle${busy ? ' class="glow"' : ''} cx="${-80 + i * 40}" cy="-60" r="7" fill="${busy ? ['#6abf69', '#f6c445', '#6abf69', '#5aa8f0', '#6abf69'][i] : '#7a828c'}" stroke="${ink}" stroke-width="2"/>`).join('')
     + `<rect x="-118" y="-30" width="236" height="14" rx="3" fill="#3f4a52"/>`,
   /* the map table, for the castle and village: Design's change from Code's "scribe's desk", because the village's checking
      station is already a scribe's table and two of them would read as the same place */
