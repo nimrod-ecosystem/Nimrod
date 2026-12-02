@@ -945,7 +945,11 @@ const signedIn = (async () => {
     if (signIn) { signIn.textContent = 'My dashboards'; signIn.href = '/home.html'; }
     // settings sidebar (2026-10-08): signed in, the site's sidebar, the same one My dashboards has (site_nav.js). The
     // strip above stays in the page for the signed-out case, put away by the CSS while the sidebar shows.
-    mountSiteSide(document.querySelector('[data-site-side]'), { here: 'home', signedIn: true, email: me.email || '' });
+    // `onModule` (2026-12-02): a settings tab opened from the sidebar is Home showing its module (`?m=page_...`), and
+    // that tab is the one marked.
+    let onModule = null;
+    try { onModule = new URLSearchParams(location.search).get('m'); } catch { onModule = null; }
+    mountSiteSide(document.querySelector('[data-site-side]'), { here: 'home', signedIn: true, email: me.email || '', onModule });
   } catch { /* offline or blocked -- the signed-out header is still correct in that case */ }
 })();
 
@@ -1606,8 +1610,11 @@ async function openSubject(subject, { view = null } = {}) {
         : { live: false, kind: 'module', type: subject, previewKey: key };
       const stage = renderHomeDetail(subject, target);
       const isSet = HD.settingKeysFor(getManifest(subject));
-      e = await mountEmbeddedKiosk({ stage, user: mod ? user : null, type: subject, host: HOME_HOST, profileId: HOME.defaultId,
-        wrapState: (h, k) => (k === key ? draft.wrap(h, k, isSet) : h) });
+      // (2026-12-02) A settings page as a module (`livePreview`) is drawn on the person's real screen even when it is
+      // not placed there, and not added (module_try.js `addIfMissing`): a sandbox has nobody to set the page up for.
+      const live = !!mod || !!getManifest(subject)?.livePreview;
+      e = await mountEmbeddedKiosk({ stage, user: live ? user : null, type: subject, host: HOME_HOST, profileId: HOME.defaultId,
+        addIfMissing: false, wrapState: (h, k) => (k === key ? draft.wrap(h, k, isSet) : h) });
     }
     if (mine !== pickSeq) { e?.destroy(); return; }
     embed = e;

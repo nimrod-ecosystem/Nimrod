@@ -78,8 +78,11 @@ const STYLE = `
 
 for (const page of PAGES) {
   registerModule(
+    // `livePreview` (2026-12-02, the pages plan step 3): opened on Home without being on the person's screen, it is drawn
+    // on that screen for real and not added (module_try.js `addIfMissing`). A sandbox has no person, so it could only
+    // say "this needs a person"; the sidebar opens these pages there.
     { type: page.type, title: page.title, core: 'new', dependsOn: 'none', importance: 'optional',
-      description: page.description, settings: [] },
+      description: page.description, settings: [], livePreview: true },
     (ctx) => {
       const { mount } = ctx;
       let root = null, tab = null, walk = null, offWalk = null, torn = false;

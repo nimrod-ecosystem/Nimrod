@@ -45,6 +45,8 @@ import { verbTopic } from '../actions.js';
 import { KEYBOARD_DEVICE } from '../input_keyboard.js';
 import '../modules/youtube.js';
 import '../modules/clock.js';
+import '../modules/calculator.js';   // (2026-12-02) a type no default screen has, for `addIfMissing: false`
+import { getManifest } from '../module.js';
 
 // A real keydown+keyup on window, the way a person actually presses a key — not a synthetic
 // call into the input bus, so this proves the WHOLE path: DOM event -> attachKeyboard ->
@@ -466,6 +468,26 @@ const host = document.getElementById('host');
       check('"hand this screen to another person" is withheld from a preview (it would move somebody’s real screen)',
         !e.kiosk.menu.items().some((i) => i.id === 'who-pick'), e.kiosk.menu.items().map((i) => i.id).join());
       e.kiosk.menu.close();
+
+      // (2026-12-02, the pages plan step 3) `addIfMissing: false`: a type the screen does not have is shown on the REAL
+      // screen (its person known) and NOT added -- how Home opens a settings page from the sidebar.
+      {
+        let vType = null;
+        for (const t of ['calculator', 'trivia', 'wordforge', 'magic8']) { if (getManifest(t) && (await countType(t)) === 0) { vType = t; break; } }
+        if (!vType) check('(addIfMissing: no unplaced type to try on this screen)', true);
+        else {
+          const vs = document.createElement('div');
+          vs.style.cssText = 'position:relative;width:640px;height:420px';
+          document.body.append(vs);
+          const v = await mountEmbeddedKiosk({ stage: vs, user: USER, type: vType, addIfMissing: false });
+          await sleep(400);
+          const known = v.kiosk.personKnown?.()?.get?.() || {};
+          check(`*** addIfMissing: false: ${vType}, not on the screen, is shown on the real screen, its person known ***`,
+            v.kiosk.primaryType() === vType && known.personId === live.profile.person_id, `${v.kiosk.primaryType()} ${JSON.stringify(known)}`);
+          check('...and it was NOT added to the screen', (await countType(vType)) === 0);
+          v.destroy(); vs.remove();
+        }
+      }
 
       // ---- the hijack, proven both ways ----
       await sleep(1500);   // long enough for a real kiosk to have loaded the saved record

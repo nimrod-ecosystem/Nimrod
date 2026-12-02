@@ -148,6 +148,21 @@ const host = document.getElementById('host');
       i.destroy();
     }
 
+    // ---- THE PAGES PLAN STEP 3 (2026-12-02): the sidebar opens Home showing these ------------------------------------
+    {
+      const { SITE_TABS, moduleHref } = await import('../site_nav.js');
+      check('*** the sidebar\'s tabs and these modules agree: every tab names its module, and that module draws that tab ***',
+        SITE_TABS.length === PAGES.length && SITE_TABS.every((t) => PAGES.find((p) => p.type === t.module)?.tab === t.id),
+        SITE_TABS.map((t) => `${t.id}:${t.module}`).join(' '));
+      check('...each opens Home showing its module', SITE_TABS.every((t) => moduleHref(t.id) === `/home?m=${t.module}`));
+      check('...a tab with no module would fall back to the old page', moduleHref('nonsense') === '/home.html?tab=nonsense');
+      check('*** each is drawn live on the person\'s screen when opened on Home, never a sandbox (livePreview) ***',
+        PAGES.every((p) => getManifest(p.type)?.livePreview === true));
+      const home = await (await fetch('../modules.html', { cache: 'no-store' })).text();
+      check('...Home reads livePreview, and shows a module without adding it (addIfMissing: false)',
+        /getManifest\(subject\)\?\.livePreview/.test(home) && /addIfMissing: false/.test(home));
+    }
+
     // The page still has its own: home.html links the same stylesheet and keeps only its shell inline.
     const html = await (await fetch('../home.html', { cache: 'no-store' })).text();
     check('home.html links home_tabs.css (one look for the page and the panel)', /<link rel="stylesheet" href="\.\/home_tabs\.css">/.test(html));

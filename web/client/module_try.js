@@ -450,7 +450,15 @@ export function withoutPanelSwitches(h) {
   });
 }
 
-export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState = null, host = null, profileId: givenProfile = null }) {
+// `addIfMissing` (2026-12-02, the pages plan step 3): signed in, a type the screen does not have is ADDED to it (picking
+// is adding, the header of `ensureModuleInstance`). `false` shows it on the person's real screen WITHOUT adding it: an
+// instance that exists only in this box (`VIRTUAL_SUFFIX`, never written to the screen's list). For a settings page as a
+// module (modules/settings_pages.js, `livePreview` in its manifest): signed out-style sandboxes have no person, so the
+// page could only say "this needs a person", and opening the Devices page from the sidebar must not put a Devices panel
+// on somebody's screen. Its rows are the person's and the account's (the page's own), not the instance's.
+export const VIRTUAL_SUFFIX = '-here';
+export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState = null, host = null, profileId: givenProfile = null,
+  addIfMissing = true }) {
   // Dynamic, so the two hosts above (and every page that only wants THEM) do not drag in the
   // whole kiosk and, with it, every module registration -- `modules.html` deliberately does not
   // register `settings` or `keyboard`.
@@ -483,7 +491,10 @@ export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState =
       const real = createProfilesClient({ user });
       const profileId = givenProfile || await ensureProfile(real, user);
       const profile = await real.get(profileId);
-      const mod = await ensureModuleInstance(real, profileId, profile, current);
+      const placed = (profile.modules || []).find((m) => m.type === current);
+      const virtual = !placed && !addIfMissing
+        ? { id: `${current}${VIRTUAL_SUFFIX}`, type: current, position: 0 } : null;
+      const mod = virtual || await ensureModuleInstance(real, profileId, profile, current);
       const pick = current;
       const { moveToPerson, ...rest } = real;   // withheld: see the header above
       const profiles = {
@@ -491,7 +502,9 @@ export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState =
         list: async () => [],
         get: async (id) => {
           const p = await real.get(id);
-          return { ...p, modules: (p.modules || []).filter((m) => m.type === pick) };
+          const mods = (p.modules || []).filter((m) => m.type === pick);
+          // The box's own instance, only while the screen still has none (one added since is the real one).
+          return { ...p, modules: virtual && !mods.length ? [{ ...virtual }] : mods };
         },
       };
       // TRYING A MODULE NEVER CHANGES WHAT A DASHBOARD SHOWS (row 2.109, 2026-10-18). Mike: "Choosing Music opens Quiz

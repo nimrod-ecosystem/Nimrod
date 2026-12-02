@@ -222,8 +222,21 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const box = document.createElement('div');
       box.innerHTML = siteSideHTML({ here: 'modules', signedIn: true, email: 'mike@example.com', search: '' });
       const here = [...box.querySelectorAll('[data-side-tab]')].map((a) => a.dataset.sideTab).join();
-      check('*** on another page: the same tabs, as links ***', here === VISIBLE_TABS.map((t) => t.id).join()
-        && [...box.querySelectorAll('[data-side-tab]')].every((a) => a.getAttribute('href') === `/home.html?tab=${a.dataset.sideTab}`), here);
+      // (2026-12-02, the pages plan step 3) each a link to Home showing the tab's module, not to the old page.
+      const modOf = Object.fromEntries(SITE_TABS.map((t) => [t.id, t.module]));
+      check('*** on another page: the same tabs, as links to Home showing each as a module ***', here === VISIBLE_TABS.map((t) => t.id).join()
+        && [...box.querySelectorAll('[data-side-tab]')].every((a) => a.getAttribute('href') === `/home?m=${modOf[a.dataset.sideTab]}`),
+        [...box.querySelectorAll('[data-side-tab]')].map((a) => a.getAttribute('href')).join(' '));
+      const onTab = document.createElement('div');
+      onTab.innerHTML = siteSideHTML({ here: 'home', signedIn: true, search: '', onModule: 'page_devices' });
+      check('...Home showing the Devices module: Devices is marked, Home is not (it is a link back to the landing)',
+        onTab.querySelector('[data-side-tab="inputs"]').getAttribute('aria-current') === 'page'
+        && !onTab.querySelector('[data-nav="home"]').hasAttribute('aria-current')
+        && onTab.querySelector('[data-nav="home"]').getAttribute('href') === '/home');
+      const onOther = document.createElement('div');
+      onOther.innerHTML = siteSideHTML({ here: 'home', signedIn: true, search: '', onModule: 'clock' });
+      check('...Home showing a module that is no tab\'s: Home stays marked, no tab is',
+        onOther.querySelector('[data-nav="home"]').getAttribute('aria-current') === 'page' && !onOther.querySelector('[data-side-tab][aria-current]'));
       check('...that page marked, without the "leaves" arrow; the others keep theirs', box.querySelector('[data-nav="modules"]').getAttribute('aria-current') === 'page'
         && !/↗/.test(box.querySelector('[data-nav="modules"]').textContent) && /↗/.test(box.querySelector('[data-nav="home"]').textContent));
       check('...and the same foot (Sign out, the account\'s pages, a guest)', !!box.querySelector('a[href="/auth/logout"]')

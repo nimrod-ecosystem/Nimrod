@@ -6,7 +6,8 @@
 // Home (/home) and Modules (/modules), had a strip of links along the top instead. Now this file draws the one
 // sidebar, and all three pages call it:
 //   My dashboards (home.html)    its tabs are BUTTONS that change the panel in place (home.js; unchanged behaviour)
-//   Home (/home), Modules        the same list as LINKS, each opening My dashboards on that tab (/home.html?tab=<id>)
+//   Home (/home), Modules        the same list as LINKS; since 2026-12-02 each opens Home showing that tab as a module
+//                                (/home?m=page_<...>, `moduleHref`); before, My dashboards on that tab (/home.html?tab=<id>)
 // So there is one list of tabs (SITE_TABS, which home.js re-exports as TABS) and one look (site_nav.css).
 //
 // WHEN HOME AND MODULES SHOW IT: signed in. Argued:
@@ -43,27 +44,29 @@ const esc = (s) => String(s == null ? '' : s)
 // connected to nothing else on this page — not to a screen, not to a person, not to the patient — so every
 // first-time visitor paid to read a tab about THEIR OWN chores while working out what the product is. A carer who
 // wants their own board makes a screen and puts a quest board on it.
+// `module` (2026-12-02, the pages plan step 3): the tab as a module (modules/settings_pages.js PAGES; the settings_pages
+// suite checks the two lists agree). From Home and Modules the sidebar opens Home showing it (`moduleHref`).
 export const SITE_TABS = [
   // *** THE LABEL IS "Dashboards". THE ID STAYS `screens`. *** (PRIORITY.md #4.)
   //
   // Same rule the `inputs`/Devices row below already follows: a tab id is a stable identifier -- it is in URLs, in
   // saved state and in tests -- and renaming it is a migration, not a label change. Only the word a person reads
   // moves. Not to be confused with the transport bar's button, which Mike separately decided is "Home".
-  { id: 'screens',  label: 'Dashboards', hint: 'make and fill your dashboards' },
-  { id: 'media',    label: 'Media',    hint: 'connect the folders your photos live in' },
+  { id: 'screens',  label: 'Dashboards', module: 'page_dashboards', hint: 'make and fill your dashboards' },
+  { id: 'media',    label: 'Media',    module: 'page_media', hint: 'connect the folders your photos live in' },
   // The ID STAYS `inputs` (it is in URLs, in tests and in `INPUTS_KEY` on the server). Only the word moved to Devices.
-  { id: 'inputs',   label: 'Devices',  hint: 'the switches, controllers and keys you use, and what each one does; the screens and picture drives on this login' },
+  { id: 'inputs',   label: 'Devices',  module: 'page_devices', hint: 'the switches, controllers and keys you use, and what each one does; the screens and picture drives on this login' },
   // "Output" is engineering's word for it. What the tab configures is how the screen TELLS somebody something --
   // spoken, on screen, a sound -- which is a notification in everybody else's vocabulary. Id unchanged.
-  { id: 'output',   label: 'Notifications',
+  { id: 'output',   label: 'Notifications', module: 'page_notifications',
     hint: 'how this dashboard answers — spoken, on screen, a sound' },
-  { id: 'remote',   label: 'Remote',   hint: 'control their screen from here, while they are at it' },
+  { id: 'remote',   label: 'Remote',   module: 'page_remote', hint: 'control their screen from here, while they are at it' },
   // ON HOME, NOT ON THE KIOSK. Reviewing what a module recorded is a different job in a different room, and a table
   // of somebody's performance has no business on the screen they cannot walk away from.
-  { id: 'records',  label: 'Records',  hint: 'what a module wrote down, and vouching for it' },
+  { id: 'records',  label: 'Records',  module: 'page_records', hint: 'what a module wrote down, and vouching for it' },
   // The state machine, in sentences. The engine has always been authorable; what was missing was that nobody could
   // READ the config. See rules.js.
-  { id: 'rules',    label: 'Rules',    hint: 'what each screen does on its own, and when' },
+  { id: 'rules',    label: 'Rules',    module: 'page_rules', hint: 'what each screen does on its own, and when' },
 ];
 
 // What the sidebar actually draws.
@@ -88,8 +91,23 @@ export function withDevUser(href, search = (typeof location !== 'undefined' ? lo
   return `${path}${path.includes('?') ? '&' : '?'}user=${encodeURIComponent(u)}${hash ? `#${hash}` : ''}`;
 }
 
-/** Where a tab of My dashboards opens from another page. */
+/** The old settings page on that tab (still there, and still where a control is bound by pressing it). */
 export const tabHref = (id) => `/home.html?tab=${encodeURIComponent(id)}`;
+
+/**
+ * Where a tab opens from Home or Modules (2026-12-02, the pages plan step 3; Mike: "The pages are supposed to be
+ * modules"): Home showing the tab's module, so the bar, the keys, the Dial and Switch module work there. ARGUED:
+ *   FOR: one kind of place on the site; a person who drives it with a switch or the Dial reaches the settings at all
+ *     (the old page answers neither).
+ *   AGAINST: binding a control by pressing it works only on the old page (in a panel the screen's keys walk the page;
+ *     settings_pages.js says so at the top of the Devices panel, with a link), and a long form is slow to walk.
+ * The old page stays, reached from that link and from its own sidebar (whose tabs are buttons, unchanged). A tab with
+ * no module falls back to the old page.
+ */
+export function moduleHref(id) {
+  const t = SITE_TABS.find((x) => x.id === id);
+  return t && t.module ? `/home?m=${encodeURIComponent(t.module)}` : tabHref(id);
+}
 
 /**
  * The sidebar's markup (the `<nav class="s-side">` element itself).
@@ -101,19 +119,22 @@ export const tabHref = (id) => `/home.html?tab=${encodeURIComponent(id)}`;
  *   search      for the dev `?user=` (a suite's seam)
  */
 export function siteSideHTML({ here = 'dashboards', active = null, signedIn = false, email = '',
-  signInHref = '/auth/login', footExtra = '', search = undefined } = {}) {
+  signInHref = '/auth/login', footExtra = '', search = undefined, onModule = null } = {}) {
   const link = (h) => esc(withDevUser(h, search));
   const shell = here === 'dashboards';
+  // `onModule` (2026-12-02): the module Home is showing (`?m=`). When it is a tab's, that TAB is the one marked, not Home.
+  const tabOn = !shell && !!onModule && SITE_TABS.some((t) => t.module === onModule);
   // The pages: on My dashboards each one LEAVES the shell (↗, as it always has). On a page, the one you are on is
   // marked (aria-current, and the same "on" look as a tab) and has no ↗ -- it goes nowhere.
   const pages = SITE_PAGES.map((p) => {
-    const cur = p.id === here;
+    const cur = p.id === here && !tabOn;
     return `<li><a class="s-navb s-link${cur ? ' on' : ''}" href="${link(p.href)}" data-nav="${p.id}" title="${esc(p.title)}"${
       cur ? ' aria-current="page"' : ''}>${esc(p.label)}${cur ? '' : ' ↗'}</a></li>`;
   }).join('');
   const tabs = VISIBLE_SITE_TABS.map((t) => (shell
     ? `<li><button class="s-navb${t.id === active ? ' on' : ''}" data-tab="${t.id}" title="${esc(t.hint)}">${esc(t.label)}</button></li>`
-    : `<li><a class="s-navb" href="${link(tabHref(t.id))}" data-side-tab="${t.id}" title="${esc(t.hint)}">${esc(t.label)}</a></li>`)).join('');
+    : `<li><a class="s-navb${t.module && t.module === onModule ? ' on' : ''}" href="${link(moduleHref(t.id))}" data-side-tab="${t.id}" title="${esc(t.hint)}"${
+      t.module && t.module === onModule ? ' aria-current="page"' : ''}>${esc(t.label)}</a></li>`)).join('');
   const foot = signedIn
     ? (email ? `<div class="s-email">${esc(email)}</div>` : '')
       + '<a class="s-signout" href="/auth/logout">Sign out</a>'
