@@ -340,6 +340,9 @@ registerModule(
     // for GAME_IDLE_MS (longer than its longest wait, 40 s, so holding off through a wait is still playing). Never
     // merely for being open.
     let plays = null;
+    // Set first thing in destroy(): tearing the menu down closes it, and closing the menu must not start a game the
+    // panel is already leaving (it said "Wait" after it was gone and filed a session nobody began; 2026-12-02).
+    let closing = false;
 
     // ---- the simulation clock, deliberately not the wall clock -----------------------
     // Everything that MOVES advances by the dt handed to step(), so the module can be driven
@@ -1098,7 +1101,7 @@ registerModule(
         // again a moment later and it is a COMMISSION in the trial record, a press during the
         // wait. The Start row and the close both land here, so without this guard leaving the
         // menu by the row would file a false press against the player.
-        const leaveMenu = () => { if (phase === 'menu') press('pointer'); };
+        const leaveMenu = () => { if (phase === 'menu' && !closing) press('pointer'); };
         menu = mountSettings(menuEl, {
           inline: true,
           includeHome: false,
@@ -1258,6 +1261,7 @@ registerModule(
       onHide() { stopLoop(); plays?.rest(); try { music?.pause(); } catch { /* already quiet */ } },
 
       destroy() {
+        closing = true;
         stopLoop();
         // The sitting ends with a record of what it was, so a partial session is still
         // citable rather than a pile of loose rows. Routed through the SAME function the exit

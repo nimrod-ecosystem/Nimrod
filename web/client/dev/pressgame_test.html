@@ -191,6 +191,22 @@ const rowsOf = (a, kind) => a.filter((x) => x.data?.kind === kind).map((x) => x.
         JSON.stringify(rowsOf(r.appended, 'commission')));
       r.inst.destroy();
 
+      // *** CLOSING IT FROM THE MENU IS NOT STARTING IT (2026-12-02). *** Taking the panel away tore the menu down, the
+      // menu's close is wired to "leave the menu", and leaving the menu starts a session: so closing Wait and Go while it
+      // sat on its start screen said "Wait" to the room after it was gone, and filed a session_start nobody began (with
+      // no summary after it, the sitting's end having been written first). Found by idle_cost: the speech watch that
+      // "Wait" started was still ticking under the next three modules.
+      {
+        const said = [];
+        const c = rig({ openToMenu: true, waitMs: 4000 }, { say: (m) => { said.push(m); }, notify() {}, alert() {}, emit() {} });
+        c.impl.__step(5000);
+        c.inst.destroy();
+        check('*** closing it while it sits on the menu files no session nobody began ***',
+          rowsOf(c.appended, 'session_start').length === 0, JSON.stringify(c.appended.map((x) => x.data?.kind)));
+        check('*** ...and says nothing on its way out ***', said.length === 0, JSON.stringify(said));
+        check('...and is still on the menu, not half into a round', c.impl.__probe().phase === 'menu', c.impl.__probe().phase);
+      }
+
       // The bedside case: a screen meant to be already running when somebody looks at it.
       const s = rig({ openToMenu: false, waitMs: 4000 });
       check('turning it off restores the straight-to-play mount',
