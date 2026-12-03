@@ -30,6 +30,7 @@ import { createLocalBackend, createLocalMediaSources, seedStarterScreen } from '
 import { createProfilesClient, ensureProfile } from './profile.js';
 import { createState } from './state.js';
 import { createEvents } from './events.js';
+import { createPush } from './push.js';
 import { createAim } from './aim.js';
 import { attachPointer } from './input_pointer.js';
 import { mountInputRuntime } from './input_runtime.js';
@@ -514,12 +515,15 @@ export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState =
       // once, had switched the Music panel to Quiz mix for good: every later "Music" here, and the dashboard itself,
       // opened Quiz mix. So here the remembered switches are not applied (the box shows the module asked for), and a
       // switch made here lasts only while the box is open (it is not saved to the screen).
+      // ONE push for this box, shared with the kiosk (it destroys it): the handles made here hear "that changed"
+      // instead of polling at the 1.5 s base (kiosk.js `givenPush`). Polling stays as the fallback, slowed while it is up.
+      const push = createPush({ user });
       const plainState = (key, opts = {}, pid = profileId) => {
-        const h = createState({ url: real.stateURL(pid, key), user, ...opts });
+        const h = createState({ url: real.stateURL(pid, key), user, push, ...opts });
         return key === 'settings' ? withoutPanelSwitches(h) : h;
       };
       const wrapped = { makeState: wrapState ? (key, opts = {}, pid = profileId) => wrapState(plainState(key, opts, pid), key) : plainState };
-      kiosk = await mountKiosk(stage, { ...seams, user, profileId, profiles, embedLayout: placeFor(mod.id), ...wrapped });
+      kiosk = await mountKiosk(stage, { ...seams, user, profileId, profiles, push, embedLayout: placeFor(mod.id), ...wrapped });
     } else {
       const backend = createLocalBackend();
       const profileId = `try-${current}`;

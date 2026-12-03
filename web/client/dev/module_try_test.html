@@ -464,6 +464,21 @@ const host = document.getElementById('host');
       check('*** stage 3, signed in: the real instance is drawn by the dashboard module ***',
         !!eStage.querySelector('.k-dash .view .k-stage .youtube') && !eStage.querySelector('.kiosk > .k-stage .youtube'));
       check('*** no remote-drive socket, signed in either ***', e.kiosk.drive() === null);
+      // (2026-12-02) The box's own state handles share the kiosk's push (kiosk.js `givenPush`): with it connected they
+      // idle instead of polling at the 1.5 s base. Before, one settings page left open on Home made about 18 requests
+      // every 10 s, all day. Measured: after the first round of polls, no state URL is fetched twice in 3.5 s.
+      {
+        await sleep(2600);
+        performance.clearResourceTimings();
+        await sleep(3500);
+        const per = {};
+        for (const r of performance.getEntriesByType('resource')) {
+          if (!/\/api\/(profiles|people)\/[^/]+\/state\//.test(r.name)) continue;
+          per[r.name] = (per[r.name] || 0) + 1;
+        }
+        const twice = Object.entries(per).filter(([, n]) => n > 1).map(([u, n]) => `${u.split('/state/')[1]} x${n}`);
+        check('*** signed in, the state handles hear the push and do not poll every 1.5 s ***', twice.length === 0, twice.join(', '));
+      }
       e.kiosk.menu.open();
       check('"hand this screen to another person" is withheld from a preview (it would move somebody’s real screen)',
         !e.kiosk.menu.items().some((i) => i.id === 'who-pick'), e.kiosk.menu.items().map((i) => i.id).join());

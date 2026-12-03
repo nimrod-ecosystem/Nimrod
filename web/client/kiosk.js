@@ -469,7 +469,7 @@ export function moduleLevelName(rec) {
 // them: signed out, there is no server to hold any of this, and the kiosk has to run anyway.
 // Default to the server-backed handles so every existing caller is unchanged.
 export async function mountKiosk(root, {
-  user, profileId, profiles, bus, makeState = null, makeEvents = null, sources = null,
+  user, profileId, profiles, bus, makeState = null, makeEvents = null, push: givenPush = null, sources = null,
   // Seams for the restart behavior: the test needs its own storage and must never be
   // navigated away from mid-run.
   storage = undefined, session = undefined,
@@ -674,7 +674,11 @@ export async function mountKiosk(root, {
   // above). Every `createEvents()` call below still works with no `push` at all — it is
   // an accelerant for the existing poll-with-backoff, never the only path to a correct
   // screen (push.js's "fails quiet" header).
-  const push = makeEvents ? null : createPush({ user });
+  // (2026-12-02) A host that injects `makeState` but not `makeEvents` (module_try's signed-in box, Home's `?m=`) builds
+  // its own state handles, so it hands its push in (`givenPush`) and those handles share this one connection. Without
+  // it every such handle polled at the 1.5 s base for as long as the page stayed open (measured: about 60,000 requests a
+  // day for one settings page left open). This kiosk destroys it with everything else.
+  const push = givenPush || (makeEvents ? null : createPush({ user }));
 
   root.innerHTML = `
     <div class="kiosk">
