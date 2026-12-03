@@ -155,6 +155,11 @@ export function mountInputs(root, {
   saveDebounceMs = 350,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
+  // IN A PANEL (2026-12-03; modules/settings_pages.js): the screen's own keys walk this page, so this binder hears a
+  // press ONLY while capturing (input.js `onlyWhileCapturing`), and its capture claims the press from the screen
+  // (input.js `pressesClaimed`). Before, it heard nothing at all here, and binding by pressing worked only on the
+  // settings page. The devices are still attached, so a key, a click, a switch on a gamepad can all be bound here.
+  screenOwnsInput = false,
 } = {}) {
   let list = [];
   let current = null;
@@ -1216,7 +1221,7 @@ export function mountInputs(root, {
     // another at the bedside is a switch that works in the clinic and not at the bed.
     record = normalizeRecord(saved, DEFAULT_BINDINGS);
 
-    input = (makeInput || createInputBus)({ bus: localBus, actions, onActivation });
+    input = (makeInput || createInputBus)({ bus: localBus, actions, onActivation, onlyWhileCapturing: !!screenOwnsInput });
     push();
     router = (makeRouter || createVerbRouter)({
       bus: localBus,

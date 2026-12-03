@@ -91,7 +91,7 @@ export function withDevUser(href, search = (typeof location !== 'undefined' ? lo
   return `${path}${path.includes('?') ? '&' : '?'}user=${encodeURIComponent(u)}${hash ? `#${hash}` : ''}`;
 }
 
-/** The old settings page on that tab (still there, and still where a control is bound by pressing it). */
+/** The old settings page on that tab (still there; since 2026-12-03 a control can be bound by pressing it on Home too). */
 export const tabHref = (id) => `/home.html?tab=${encodeURIComponent(id)}`;
 
 /**
@@ -99,8 +99,8 @@ export const tabHref = (id) => `/home.html?tab=${encodeURIComponent(id)}`;
  * modules"): Home showing the tab's module, so the bar, the keys, the Dial and Switch module work there. ARGUED:
  *   FOR: one kind of place on the site; a person who drives it with a switch or the Dial reaches the settings at all
  *     (the old page answers neither).
- *   AGAINST: binding a control by pressing it works only on the old page (in a panel the screen's keys walk the page;
- *     settings_pages.js says so at the top of the Devices panel, with a link), and a long form is slow to walk.
+ *   AGAINST: a long form is slow to walk. (Binding a control by pressing it worked only on the old page until
+ *     2026-12-03; in a panel the binder now claims the press it waits for, input.js `pressesClaimed`.)
  * The old page stays, reached from that link and from its own sidebar (whose tabs are buttons, unchanged). A tab with
  * no module falls back to the old page.
  */

@@ -238,6 +238,30 @@ export function normalizeDevice(d = {}, fallbackDevice = '') {
   };
 }
 
+// *** A CAPTURE CLAIMS EVERY PRESS ON THE PAGE (2026-12-03). *** One page can hold two input buses: the binder's,
+// and the screen's own when the Devices page is a panel on Home (modules/settings_pages.js). A capture that only
+// silenced its OWN bus let the screen's bus act on the very press being bound: an Enter bound as a switch also
+// pressed the lit control, a "1" switched the panel away, an arrow walked the page. So while any bus is capturing,
+// every OTHER bus on the page takes a new press as configuration too: held (so its release matches) and nothing
+// else, on neither stream. It ends with the capture, which always times out, so it cannot leave a screen deaf.
+// A press already down when the capture began is not claimed; its release works as usual.
+let pressClaim = null;
+/** True while some input bus on this page is capturing (kiosk.js's own hotkeys read it as well). */
+export const pressesClaimed = () => pressClaim != null;
+// THE PRESS THAT OPENED THE CAPTURE IS NOT THE ONE CAPTURED (found live 2026-12-03, Home's Devices panel): the
+// screen's Enter pressed "Press a control…", the capture began inside that keydown, and the binder's own keyboard
+// listener then heard the SAME keydown and bound Enter. A bus only knows its own held controls, so the page keeps
+// the count: a control already down on ANY bus when a capture begins is not a candidate, until it is let go
+// everywhere. Pressed again after that, it is an ordinary choice (somebody binding Enter on purpose).
+const pageHeld = new Map();          // control key -> how many buses on this page hold it down now
+let claimPreHeld = new Set();        // the controls already down somewhere when the current capture began
+const pageDown = (key) => pageHeld.set(key, (pageHeld.get(key) || 0) + 1);
+const pageUp = (key) => {
+  const n = (pageHeld.get(key) || 0) - 1;
+  if (n > 0) pageHeld.set(key, n);
+  else { pageHeld.delete(key); claimPreHeld.delete(key); }
+};
+
 export function createInputBus({
   bus,
   actions,
@@ -248,10 +272,14 @@ export function createInputBus({
   maxHoldMs = 12000,
   gate = 'both',
   devices = [],
+  // (2026-12-03) A bus that hears presses ONLY while capturing: the binder in a panel, where the screen's own bus
+  // drives the page and this one exists to bind. Outside a capture a press is held and otherwise ignored.
+  onlyWhileCapturing = false,
 } = {}) {
   if (!bus) throw new Error('createInputBus: bus is required');
   if (!actions) throw new Error('createInputBus: an action registry is required');
   if (!GATES.includes(gate)) throw new Error(`createInputBus: bad gate "${gate}"`);
+  const me = {};   // this bus, as the holder of the page's claim
 
   const deviceDefaults = new Map();   // device -> normalized device
   function setDevices(list) {
@@ -476,6 +504,8 @@ export function createInputBus({
     const c = { onCandidate, onDone, started: new Set(), timer: null };
     c.timer = setTimer(() => { cancelCapture(); onTimeout?.(); }, num(timeoutMs, 15000));
     capture = c;
+    pressClaim = me;
+    claimPreHeld = new Set(pageHeld.keys());
     return () => { if (capture === c) cancelCapture(); };
   }
 
@@ -483,6 +513,7 @@ export function createInputBus({
     if (!capture) return;
     clearTimer(capture.timer);
     capture = null;
+    if (pressClaim === me) pressClaim = null;
   }
 
   // ---- raw device edges (device adapters call these) ---------------------------
@@ -497,6 +528,12 @@ export function createInputBus({
     // anything is bound to it, and a stuck unbound switch must still clear.
     h.maxTimer = setTimer(() => up(device, control, { auto: true }), hold);
     held.set(key, h);
+    pageDown(key);
+
+    // Another bus's capture claims it, or this bus hears only while capturing (the claim, above).
+    if (!capture && ((pressClaim && pressClaim !== me) || onlyWhileCapturing)) { h.claimed = true; return; }
+    // Already down on some bus when this capture began: the press that opened it, heard late (above).
+    if (capture && claimPreHeld.has(key)) { h.claimed = true; return; }
 
     // Before the binding lookup, and before the log: a press made while choosing a
     // control is configuration, not an activation. Recording it would inflate the
@@ -566,6 +603,8 @@ export function createInputBus({
     clearTimer(h.maxTimer);
     h.timers.forEach(clearTimer);          // hold-to-activate that never reached threshold
     held.delete(key);
+    pageUp(key);
+    if (h.claimed) return;                 // its press was configuration (the claim): so is its release
 
     const at = now();
     const heldMs = at - h.at;

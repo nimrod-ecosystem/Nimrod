@@ -24,7 +24,7 @@ No server needed; runs entirely against a fake clock.</p>
 <script type="module">
 import { createBus } from '../bus.js';
 import { createActionRegistry, SYSTEM_ACTIONS, ROLE_CYCLE_ACTION } from '../actions.js';
-import { createInputBus, ACTIVATION_TOPIC, EDGE_TOPIC, PHASES, deviceClass, REJECTIONS } from '../input.js';
+import { createInputBus, ACTIVATION_TOPIC, EDGE_TOPIC, PHASES, deviceClass, REJECTIONS, pressesClaimed } from '../input.js';
 import { createAccessLog, toOutbound, toOutboundBatch, toOutboundEdge, summarize, byReason } from '../access.js';
 import { attachKeyboard, keyControl, DEFAULT_BINDINGS, KEYBOARD_DEVICE } from '../input_keyboard.js';
 import { createGamepads, gamepadKey, controlLabel } from '../input_gamepad.js';
@@ -40,7 +40,14 @@ function check(name, cond, detail = '') {
   d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
   out.append(d);
 }
-function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+// Every bus a section made is let go of at the next section (2026-12-03): buses on one page share what is held down
+// (input.js `pageHeld`, the press that opened a capture), so a rig whose fake clock never fires the 12 s release would
+// leave its switch "down" for every later section, as no real screen can.
+const rigs = [];
+function section(t) {
+  for (const r of rigs.splice(0)) { try { r.input.releaseAll(); } catch { /* fine */ } }
+  const h = document.createElement('h2'); h.textContent = t; out.append(h);
+}
 function threw(fn) { try { fn(); return false; } catch { return true; } }
 
 // A fake clock the input bus reads AND schedules against, so hold/debounce/lockout are
@@ -94,7 +101,9 @@ function rig({ gate = 'both', maxHoldMs = 12000 } = {}) {
     now: clock.now, setTimer: clock.setTimer, clearTimer: clock.clearTimer,
     onActivation: log.record,
   });
-  return { clock, bus, actions, input, log, fired, edges, recs: () => log.get() };
+  const made = { clock, bus, actions, input, log, fired, edges, recs: () => log.get() };
+  rigs.push(made);
+  return made;
 }
 const last = (a) => a[a.length - 1];
 
@@ -773,6 +782,82 @@ const last = (a) => a[a.length - 1];
         done.length === 0 && r.input.isCapturing());
       r.input.down('switch:1', 'c'); r.input.up('switch:1', 'c');
       check('a press made during the capture does', done.length === 1 && done[0].control === 'c');
+    }
+
+    // ================= the claim: one capture, every bus on the page (2026-12-03) =================
+    section('a capture claims the press from every OTHER bus on the page (the binder in a panel on Home)');
+    {
+      const screen = rig();
+      const binder = rig();
+      screen.input.addBinding({ id: 's', actionId: 'photos/next', device: 'switch:1', control: 'a', edge: 'press' });
+      screen.input.addBinding({ id: 'r', actionId: 'photos/prev', device: 'switch:1', control: 'h', edge: 'release' });
+      check('(no capture: pressesClaimed is false, the screen acts)', !pressesClaimed()
+        && (screen.input.down('switch:1', 'a'), screen.input.up('switch:1', 'a'), screen.fired.length === 1));
+      // Held on the screen BEFORE the capture: not claimed, its release works as usual.
+      screen.input.down('switch:1', 'h');
+      const done = [];
+      binder.input.beginCapture({ onDone: (d) => done.push(d) });
+      check('*** a capture on one bus makes pressesClaimed true ***', pressesClaimed());
+      screen.input.down('switch:1', 'a');
+      binder.input.down('switch:1', 'a');
+      check('*** the other bus does NOT act on a press made during the capture ***', screen.fired.length === 1, JSON.stringify(screen.fired));
+      const edgesBefore = screen.edges.length;
+      screen.input.up('switch:1', 'a');
+      check('...nor on its release, and it puts nothing on its measurement stream (configuration, not use)',
+        screen.fired.length === 1 && screen.edges.length === edgesBefore);
+      screen.input.up('switch:1', 'h');
+      check('*** a press held from BEFORE the capture is not claimed: its release-edge binding still fires ***',
+        screen.fired.length === 2 && screen.fired[1][0] === 'photos/prev', JSON.stringify(screen.fired));
+      binder.input.up('switch:1', 'a');
+      check('the capturing bus still captures', done.length === 1 && done[0].control === 'a');
+      check('*** the claim ends with the capture ***', !pressesClaimed());
+      screen.input.down('switch:1', 'a'); screen.input.up('switch:1', 'a');
+      check('...and the other bus acts again', screen.fired.length === 3);
+      // A capture that times out ends the claim too: nothing can leave a screen deaf.
+      binder.input.beginCapture({ timeoutMs: 1000 });
+      binder.clock.advance(1001);
+      check('*** a capture that times out releases the claim ***', !pressesClaimed() && !binder.input.isCapturing());
+      binder.input.beginCapture({});
+      binder.input.destroy();
+      check('...so does destroying the capturing bus', !pressesClaimed());
+    }
+    {
+      // THE PRESS THAT OPENED THE CAPTURE (found live): the screen's bus hears Enter, its action opens the capture, and
+      // only THEN does the binder's bus hear the same Enter. Not a candidate; pressed again after letting go, it is.
+      const screen = rig();
+      const binder = rig();
+      const got = [];
+      screen.input.down('keyboard', 'key:enter');
+      binder.input.beginCapture({ onCandidate: (c) => got.push(`c:${c.control}`), onDone: (d) => got.push(`d:${d.control}`) });
+      binder.input.down('keyboard', 'key:enter');
+      screen.input.up('keyboard', 'key:enter');
+      binder.input.up('keyboard', 'key:enter');
+      check('*** a control already down on another bus when the capture began is NOT captured (heard late) ***',
+        got.length === 0 && binder.input.isCapturing(), got.join());
+      binder.input.down('keyboard', 'key:enter'); binder.input.up('keyboard', 'key:enter');
+      check('...let go everywhere and pressed again, it is (somebody binding Enter on purpose)', got.join() === 'c:key:enter,d:key:enter', got.join());
+    }
+    {
+      // `onlyWhileCapturing`: the binder in a panel hears nothing but the press it waits for.
+      const clock = fakeClock();
+      const bus = createBus();
+      const actions = createActionRegistry();
+      actions.registerAll(SYSTEM_ACTIONS);
+      actions.register({ id: 'photos/next', label: 'Next photo', topic: 'photos/next', group: 'Photos' });
+      const fired = [];
+      bus.subscribe('photos/next', () => fired.push(1)); // bare-topic-ok: an input bus publishes the bare topic here, no router
+      const quiet = createInputBus({ bus, actions, onlyWhileCapturing: true,
+        now: clock.now, setTimer: clock.setTimer, clearTimer: clock.clearTimer });
+      quiet.addBinding({ id: 'q', actionId: 'photos/next', device: 'switch:1', control: 'a' });
+      quiet.down('switch:1', 'a'); quiet.up('switch:1', 'a');
+      check('*** onlyWhileCapturing: a bound press outside a capture does nothing ***', fired.length === 0);
+      const got = [];
+      quiet.down('switch:1', 'b');   // held before the capture
+      quiet.beginCapture({ onDone: (d) => got.push(d.control) });
+      quiet.up('switch:1', 'b');
+      quiet.down('switch:1', 'c'); quiet.up('switch:1', 'c');
+      check('...during one, the press made then is captured (not the one held from before)', got.join() === 'c', got.join());
+      quiet.destroy();
     }
 
     // ================= the gamepad adapter =================

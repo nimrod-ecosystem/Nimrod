@@ -192,7 +192,7 @@ import { reachable } from './notify.js';
 // Status icons (2026-10-14): one small strip saying what sees, hears, sends or controls, the whole time it does.
 import { createStatusIcons, mountStatusStrip, STATUS_ICON_FIELDS, STATUS_ICONS_NOTE, MUSIC_NOW_TOPIC } from './status_icons.js';
 import { aiActivity, onAIActivity } from './ai_activity.js';
-import { EDGE_TOPIC, switchWalks } from './input.js';
+import { EDGE_TOPIC, switchWalks, pressesClaimed } from './input.js';
 import { createDeviceStore } from './starting_defaults.js';
 import { flashLimitFrom, FLASH_LIMIT_DEFAULT, flashLimitFieldWith, minFlashPeriodMs } from './flash_limit.js';
 import { FLASH_WARNING_FIELD, FLASH_WARNING_KEY, shouldWarn, flashSeen, markFlashSeen, showFlashWarning } from './flash_warning.js';   // row 2.124
@@ -9791,6 +9791,9 @@ export async function mountKiosk(root, {
   // MIRROR MOVED FROM M TO C, because M is the menu now and C was the better mnemonic
   // anyway: it is the CAMERA mirror.
   const onKey = (e) => {
+    // A KEY BEING BOUND IS NOT A HOTKEY (2026-12-03): while the Devices page in a panel captures a press (input.js
+    // `pressesClaimed`), a "1" bound as a switch must not also switch the panel away, nor an "f" go full screen.
+    if (pressesClaimed()) return;
     // ESCAPE, ON THE DASHBOARD PATH, IS THE PLAIN BAR (Stage 3b; Design: "Escape, from anywhere").
     // From anywhere means with the menu open too: it closes the menu on the way (the menu's own panel
     // closes itself on Escape when it has the keyboard, and never lets the key reach here). Not while

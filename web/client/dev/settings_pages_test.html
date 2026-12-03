@@ -26,6 +26,9 @@ import { MODULE_VERBS } from '../actions.js';
 import { createBus } from '../bus.js';
 import { createLocalBackend } from '../local_store.js';
 import { walkStops } from '../control_walk.js';
+import { createInputBus, pressesClaimed } from '../input.js';
+import { attachKeyboard, DEFAULT_BINDINGS } from '../input_keyboard.js';
+import { createDefaultRegistry } from '../actions.js';
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
 function check(name, cond, detail = '') {
@@ -68,7 +71,8 @@ const host = document.getElementById('host');
       root()?.innerHTML.slice(0, 200));
     check('the tab\'s look is the page\'s: home_tabs.css is loaded', !!document.querySelector('link[data-home-tabs-css]')
       && [...document.styleSheets].some((s) => /home_tabs\.css$/.test(s.href || '')));
-    check('...with the line at the top saying where binding by pressing lives', !!root().querySelector('[data-spg-note] a[href="/home.html?tab=inputs"]'));
+    check('...with the line at the top saying how binding by pressing works here', !!root().querySelector('[data-spg-note] a[href="/home.html?tab=inputs"]')
+      && /next press is the one bound/.test(root().querySelector('[data-spg-note]').textContent));
     const stops = walkStops(root());
     check('*** its controls are stops in the walk (buttons, folds, fields), a good many ***', stops.length >= 10, String(stops.length));
     bus.publish('page_devices/next');
@@ -92,6 +96,63 @@ const host = document.getElementById('host');
     await sleep(100);
     check('*** a key press does NOT reach the binder in a panel: no capture started, no row of its own lit (found live) ***',
       !/press the control now/.test(root().textContent) && !root().querySelector('.i-highlight'), root().textContent.slice(0, 120));
+
+    // BINDING BY PRESSING, IN THE PANEL (2026-12-03). The screen's own bus stands beside the binder, as on Home: a key
+    // bound there to Next. While the binder waits for a press, that press binds and the screen does nothing with it.
+    {
+      const sbus = createBus();
+      const reg = createDefaultRegistry();
+      const screen = createInputBus({ bus: sbus, actions: reg });
+      const nextId = DEFAULT_BINDINGS.find((b) => b.id === 'default/next').actionId;
+      screen.setBindings([{ ...DEFAULT_BINDINGS.find((b) => b.id === 'default/next'), id: 'screen/k', control: 'key:k' }]);
+      let screenNext = 0;
+      const offN = sbus.subscribe(reg.get(nextId).topic, () => { screenNext++; });
+      // On `document`: it hears a key before the binder's own listener on `window`, the order on a real screen
+      // (the kiosk mounts first), which is what made the bug below possible.
+      const offK = attachKeyboard(screen, { target: document });
+      const key = (k) => {
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true }));
+        document.dispatchEvent(new KeyboardEvent('keyup', { key: k, bubbles: true }));
+      };
+      key('k');
+      check('(the screen\'s bus: "k" is its Next, before any capture)', screenNext === 1, String(screenNext));
+      const add = root().querySelector('[data-add]');
+      check('the panel has its Add button', !!add);
+      add?.click();
+      check('*** Add in the panel starts a capture: "press the control now", and the page\'s presses are claimed ***',
+        /press the control now/.test(root().textContent) && pressesClaimed());
+      key('k');
+      await sleep(50);
+      const msg = root().querySelector('[data-addmsg]')?.textContent || '';
+      check('*** the press made in the panel is BOUND (it used to be heard by nothing here) ***', /Bound\./.test(msg), msg);
+      check('*** ...and the screen did NOT also act on it (the claim) ***', screenNext === 1, String(screenNext));
+      check('...the claim ends with the capture', !pressesClaimed());
+      key('k');
+      await sleep(50);
+      check('...after it, the screen hears "k" again, and the binder in the panel does not', screenNext === 2
+        && !/press the control now/.test(root().textContent), String(screenNext));
+
+      // *** THE SCREEN'S OWN ENTER OPENS THE CAPTURE (found live 2026-12-03). *** The walk presses "Press a control…"
+      // inside the screen's keydown; the binder then heard that same keydown and bound Enter. The press that opened a
+      // capture is never the one captured; the next one is.
+      const selId = DEFAULT_BINDINGS.find((b) => b.id === 'default/select').actionId;
+      screen.setBindings([{ ...DEFAULT_BINDINGS.find((b) => b.id === 'default/select'), id: 'screen/enter' }]);
+      const offS = sbus.subscribe(reg.get(selId).topic, () => { root().querySelector('[data-add]')?.click(); });
+      const rowsBefore = root().querySelectorAll('[data-bid]').length;
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      const openedBy = root().querySelector('[data-addmsg]')?.textContent || '';
+      document.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+      await sleep(30);
+      const afterEnter = root().querySelector('[data-addmsg]')?.textContent || '';
+      check('*** the screen\'s Enter on "Press a control…" opens a capture, and that Enter is NOT bound ***',
+        /press the control now/.test(openedBy) && /press the control now/.test(afterEnter) && pressesClaimed(), afterEnter);
+      key('j');
+      await sleep(50);
+      const bound = root().querySelector('[data-addmsg]')?.textContent || '';
+      check('...the next press is the one bound (J), and one row is added', /Bound\..*\bJ\b/.test(bound)
+        && root().querySelectorAll('[data-bid]').length === rowsBefore + 1, bound);
+      offS(); offK(); offN(); screen.destroy();
+    }
     inst.destroy();
     check('destroyed: the panel is empty', host.innerHTML === '');
 

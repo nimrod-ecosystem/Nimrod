@@ -507,10 +507,9 @@ export async function mountHomeTab(id, host, {
     // silently dropped, since bindings are per-person and nothing on the tab ever said
     // whose. `mountInputs` re-mounts fresh on every person switch (this whole `mount`
     // function does), so a name read once at mount time is never stale.
-    const quietInput = screenOwnsInput
-      ? { attachKeys: () => () => {}, attachPtr: () => () => {}, makeGamepads: () => ({ list: () => [], start() {}, destroy() {} }) }
-      : {};
-    const i = mountInputs(host, { profiles, user, makeUserState, personId, personName, ...quietInput });
+    // In a panel (screenOwnsInput) the binder hears a press only while capturing one, and claims it from the screen
+    // (inputs.js `screenOwnsInput`, 2026-12-03). Before, its devices were switched off here and nothing could be bound.
+    const i = mountInputs(host, { profiles, user, makeUserState, personId, personName, screenOwnsInput });
 
     // SCREENS ON THIS ACCOUNT (2026-10-09, account_screens.js argues why here and not its own sidebar entry):
     // under the Devices heading, above the bindings. On an account only (a sign-in, or a screen's own key) -

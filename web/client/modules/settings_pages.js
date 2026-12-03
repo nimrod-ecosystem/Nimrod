@@ -40,9 +40,10 @@ import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
 export const PAGES = Object.freeze([
   Object.freeze({ type: 'page_devices', tab: 'inputs', title: 'Devices page', needs: 'person',
     description: 'the whole Devices settings page in a panel: switches, keys and the Dial, microphones, tracking, the screens and drives on this account',
-    // Said at the top, because in a panel the screen's own keys move through the page (settings_pages.js header) and
-    // the binder hears none of them: "Press a different control" here waits, then gives up by itself.
-    note: 'Here, this screen’s keys and the Dial move through the page. To bind a control by pressing it, use the settings page.' }),
+    // Said at the top, because in a panel the screen's own keys move through the page (settings_pages.js header).
+    // Binding by pressing works here too since 2026-12-03: the binder hears a press only while it waits for one, and
+    // claims that press from the screen (input.js `pressesClaimed`), so the press binds and does nothing else.
+    note: 'Here, this screen’s keys and the Dial move through the page. After “Press a control…”, or a control’s name in the list, the next press is the one bound, and does nothing else (15 seconds at most).' }),
   Object.freeze({ type: 'page_dashboards', tab: 'screens', title: 'Dashboards page', needs: 'account',
     description: 'the Dashboards settings page in a panel: make dashboards, fill them, open one' }),
   Object.freeze({ type: 'page_media', tab: 'media', title: 'Media page', needs: 'none',
@@ -135,7 +136,7 @@ for (const page of PAGES) {
               profiles: ctx.profiles || null, user: ctx.user || null, bus: ownBus,
               makePersonState, makeUserState, makeUserEvents, personId: pid, personName,
               isSignedIn: !!ctx.user && !!ctx.profiles?.personStateURL,
-              screenOwnsInput: true,   // the screen's keys drive this panel; the binder listens to none of its own
+              screenOwnsInput: true,   // the screen's keys drive this panel; the binder hears a press only while capturing
               makeSettings: typeof ctx.nestMakeState === 'function' ? (id) => ctx.nestMakeState('settings', {}, id) : null,
               // Rules and Records read each dashboard's rows: the screen's unscoped makers, (key, opts, pid).
               makeState: typeof ctx.nestMakeState === 'function' ? ctx.nestMakeState : null,
