@@ -6,6 +6,8 @@ and open-source work, and more hands make it better for the next family.
 ## Ways to help
 - **Build or improve a module.** Every module is self-contained. See `docs/modules/` for
   the documentation convention and `_TEMPLATE.md` to document what you add.
+- **Make a game that plays with one button.** Start from the template:
+  `docs/modules/building_a_game.md`.
 - **Improve accessibility.** The audience includes people with severe cognitive and motor
   impairments. Clearer, simpler, more forgiving is almost always better.
 - **Write docs.** Plain-language walkthroughs (for people *and* their AI tools) are as

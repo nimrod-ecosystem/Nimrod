@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>one_button_template — the game template a builder copies</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:fixed;left:0;top:0;width:480px;height:400px;visibility:hidden;pointer-events:none}
+</style>
+</head>
+<body>
+<h1>one_button_template — the one-button game a builder copies (row 2.304)</h1>
+<p>Copy this suite with the template (templates/one_button_game.js), and change GAME. Driven by its own clock: no
+  frames, so it runs the same in a hidden window.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { mountModule, getManifest } from '../module.js';
+import { fieldsFor } from '../settings_fields.js';
+import { auditFields } from '../settings_audit.js';
+import { createBus } from '../bus.js';
+import { MODULE_VERBS } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { PLAY_STATE_TOPIC, START_LINES } from '../game_start.js';
+import { SCORE_TOPIC } from '../score_source.js';
+import { HEALTH_EXPECT } from '../health.js';
+import { GAME, VERBS, VOICE, DEFAULTS, inGap, newGap, moveDot } from '../templates/one_button_game.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => { failed++; out.append(Object.assign(document.createElement('div'),
+  { className: 'fail', textContent: 'FAIL  uncaught: ' + (e.error?.stack || e.message) })); });
+
+// A state handle in memory: get, set (merged), subscribe, flush.
+function memState(saved = {}) {
+  let data = structuredClone(saved);
+  const subs = new Set();
+  return {
+    get: () => structuredClone(data),
+    set(patch) { data = { ...data, ...patch }; for (const f of [...subs]) f(structuredClone(data)); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); },
+    flush() {}, destroy() {},
+  };
+}
+
+// The rig: a bus, a state, a fake sound card, a clock that never runs by itself (the suite steps the game).
+let n = 0;
+function rig({ saved = {}, reducedMotion = false } = {}) {
+  const host = document.createElement('div');
+  host.style.cssText = 'position:relative;width:480px;height:400px';
+  document.getElementById('host').append(host);
+  const bus = createBus();
+  const state = memState(saved);
+  const sound = createFakeAudioContext();
+  const plays = [];
+  const scores = [];
+  bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
+  bus.subscribe(SCORE_TOPIC, (p) => scores.push(p));
+  const clock = { now: () => 0, request: () => ++n, cancel() {} };
+  const inst = mountModule(GAME, { mount: host, bus, state, personId: null, instanceId: `obt-${++n}`, clock,
+    reducedMotion, rand: () => 0.5, makeAudioContext: () => sound });
+  inst.init();
+  const p = () => inst.impl.__probe();
+  const step = (ms) => inst.impl.__step(ms);
+  const press = () => bus.publish(`${GAME}/press`, {});
+  // Move the dot to `deg` (it only goes forward).
+  const toDeg = (deg) => { const { dot, cfg } = p(); step((((deg - dot) % 360 + 360) % 360) / 360 * cfg.lapMs); };
+  return { host, bus, state, sound, plays, scores, inst, p, step, press, toDeg,
+    done() { inst.destroy?.(); host.remove(); } };
+}
+
+try {
+  section('the manifest: registered, its settings declared as data, nothing refused');
+  {
+    const man = getManifest(GAME);
+    check('the template registers its type', !!man && man.type === GAME);
+    const fields = fieldsFor(man);
+    const errors = auditFields(fields, { type: GAME, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
+    check('*** the settings audit finds no error (durations in ms, numbers bounded) ***', errors.length === 0, JSON.stringify(errors));
+    check('at least one setting is essential, so a plain screen can still change it', fields.some((f) => f.level === 'essential'));
+    check('every DEFAULT a person might change is a setting (Rule 1)',
+      ['lapMs', 'gapDegrees', 'idleMs', 'motion', 'sounds', 'autostart'].every((k) => fields.some((f) => f.key === k)),
+      fields.map((f) => f.key).join());
+    check('voice words go to verbs the game answers', Object.values(VOICE).every((v) => ['select', 'pause', 'play'].includes(v)));
+  }
+
+  // *** YOUR COPY: set ON_A_SCREEN to true. *** Then this section checks the six steps in
+  // docs/modules/building_a_game.md: the kiosk imports your file, its MODULE_VERBS line is VERBS, the catalog lists it, and
+  // health.js knows it rests. The template itself is on no screen, so here it checks the opposite.
+  const ON_A_SCREEN = false;
+  const FILE = `templates/one_button_game.js`;   // your copy: `modules/${GAME}.js`
+  section(ON_A_SCREEN ? '*** on a screen: every place a new game is registered ***' : '*** it is on no screen: nothing on the site imports it ***');
+  {
+    const kiosk = await (await fetch('../kiosk.js')).text();
+    const imported = kiosk.includes(`./${FILE}'`);
+    const verbsLine = JSON.stringify(MODULE_VERBS[GAME] || null) === JSON.stringify({ ...VERBS });
+    const listed = CATALOG.some((c) => c.type === GAME);
+    const rests = HEALTH_EXPECT[GAME]?.idle === true;
+    if (ON_A_SCREEN) {
+      check(`kiosk.js imports ./${FILE}`, imported);
+      check('actions.js MODULE_VERBS has its line, the same as VERBS', verbsLine, JSON.stringify(MODULE_VERBS[GAME] || null));
+      check('modules_catalog.js lists it', listed);
+      check('health.js knows it rests when nobody plays', rests);
+    } else {
+      check('kiosk.js does not import it', !kiosk.includes('templates/one_button_game'));
+      check('MODULE_VERBS has no line for the template', !MODULE_VERBS[GAME]);
+      check('the catalog does not list it', !listed);
+      check('health.js does not name it', !HEALTH_EXPECT[GAME]);
+    }
+  }
+
+  section('the rules, without a screen');
+  {
+    check('the dot in the middle of the gap is in it', inGap(100, { at: 100, size: 60 }));
+    check('...at its edge too', inGap(130, { at: 100, size: 60 }));
+    check('...and past the edge is not', !inGap(131, { at: 100, size: 60 }));
+    check('a gap across the top (350 to 10) holds 0 and 355', inGap(0, { at: 0, size: 20 }) && inGap(355, { at: 0, size: 20 }));
+    const g = newGap(() => 0.5, 60, 40);
+    check('a new gap is put away from the dot (never under it)', !inGap(40, g), JSON.stringify(g));
+    check('a quarter of a lap moves the dot 90 degrees', Math.abs(moveDot(0, 1000, 4000).deg - 90) < 1e-9);
+    check('in steps, where it is shown snaps to a twelfth of the ring', moveDot(0, 1100, 4000, true).shown === 90);
+  }
+
+  section('*** it waits for Start, saying nothing and making no sound ***');
+  {
+    const r = rig();
+    check('not started', !r.p().started);
+    check('the Start button shows', !!r.host.querySelector('[data-start]') && !r.host.querySelector('[data-start-host]').hidden);
+    check('its line says to press Start', r.host.querySelector('.obt-say').textContent === START_LINES.still);
+    check('it told the shell it is not playing', r.plays.some((s) => s.playing === false) && !r.plays.some((s) => s.playing));
+    r.step(10000);
+    check('the dot does not move while it waits', r.p().dot === 0);
+    check('no sound', r.sound.made.oscillators.length === 0);
+    r.done();
+  }
+
+  section('one press starts it; a press in the gold scores; a miss costs nothing');
+  {
+    const r = rig();
+    r.press();
+    check('the press started it (and did not score)', r.p().started && r.p().hits === 0 && r.p().misses === 0);
+    check('it told the shell it is being played', r.plays.at(-1)?.playing === true);
+    check('the press button shows instead of Start', !r.host.querySelector('[data-press]').hidden && r.host.querySelector('[data-start-host]').hidden);
+    check('still no sound: the first press only starts it', r.sound.made.oscillators.length === 0);
+    const gap = r.p().gap;
+    r.toDeg(gap.at);
+    r.press();
+    check('*** a press with the dot in the gold is a hit ***', r.p().hits === 1, JSON.stringify(r.p()));
+    check('...with a sound', r.sound.made.oscillators.length === 1);
+    check('...and the gap moves away from the dot', !inGap(r.p().shown, r.p().gap));
+    check('...the score went out on the score contract', r.scores.at(-1)?.value === 1, JSON.stringify(r.scores.at(-1)));
+    check('...and the panel shows it', r.host.querySelector('[data-score]').textContent === 'Hits: 1');
+    check('...and saved', r.state.get().stats?.hits === 1);
+    r.toDeg(r.p().gap.at + 180);
+    r.press();
+    check('*** a press outside it is a miss, and the hits stay ***', r.p().misses === 1 && r.p().hits === 1);
+    check('...said kindly', /Nothing lost/.test(r.host.querySelector('.obt-say').textContent));
+    r.done();
+  }
+
+  section('*** a game nobody plays comes to rest; the next press only wakes it ***');
+  {
+    const r = rig();
+    r.press();
+    r.step(DEFAULTS.idleMs + 10);
+    check('after the idle time with no press it is idle', r.p().idle);
+    check('it told the shell it rests (not paused)', r.plays.at(-1)?.playing === false && r.plays.at(-1)?.rest === true);
+    const at = r.p().dot;
+    r.step(5000);
+    check('the dot stands still', r.p().dot === at);
+    r.press();
+    check('a press wakes it without scoring or missing', !r.p().idle && r.p().hits === 0 && r.p().misses === 0);
+    r.done();
+  }
+
+  section('pause and go on: the shell\'s verbs');
+  {
+    const r = rig();
+    r.press();
+    r.bus.publish(`${GAME}/pause`, {});
+    check('pause pauses', r.p().paused);
+    const at = r.p().dot;
+    r.step(2000);
+    check('a paused game does not move', r.p().dot === at);
+    r.bus.publish(`${GAME}/resume`, {});
+    check('play goes on', !r.p().paused && !r.p().idle);
+    r.bus.publish(`${GAME}/back`, {});
+    check('back pauses a running game', r.p().paused);
+    r.press();
+    check('a press goes on from a pause, without scoring', !r.p().paused && r.p().hits === 0 && r.p().misses === 0);
+    r.done();
+  }
+
+  section('*** every verb in VERBS reaches a topic the game answers (step 3\'s line is right) ***');
+  {
+    // Pause and back on a game waiting for Start do nothing at all (game_start.js: mis-hearing one for the other must
+    // not start a game); on a running game they pause it.
+    for (const [verb, topic] of Object.entries(VERBS)) {
+      const r = rig();
+      r.bus.publish(topic, {});
+      if (verb === 'pause' || verb === 'back') {
+        check(`${verb} -> ${topic}: nothing on a waiting game`, !r.p().started && !r.p().paused);
+        r.press();
+        r.bus.publish(topic, {});
+        check(`${verb} -> ${topic}: pauses a running one`, r.p().paused);
+      } else check(`${verb} -> ${topic} starts the waiting game`, r.p().started, JSON.stringify(r.p()));
+      r.done();
+    }
+    check('select is one of them (what a switch sends)', VERBS.select === `${GAME}/press`);
+  }
+
+  section('a touch or a key is the same press; Space is left to the screen');
+  {
+    const r = rig();
+    r.host.querySelector('svg').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    check('a touch on the ring starts it', r.p().started);
+    const root = r.host.querySelector('[data-obt]');
+    r.toDeg(r.p().gap.at);
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    check('Enter presses', r.p().hits === 1);
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+    check('Space does not (it is the screen\'s Pause / Play)', r.p().hits === 1 && r.p().misses === 0);
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    check('Escape pauses', r.p().paused);
+    r.done();
+  }
+
+  section('settings: read live; reduced motion steps; saved totals come back');
+  {
+    const r = rig();
+    r.press();
+    r.state.set({ lapMs: 8000 });
+    const at = r.p().dot;
+    r.step(2000);
+    check('a slower lap, changed while playing, is used at once', Math.abs(((r.p().dot - at + 360) % 360) - 90) < 1e-6, String(r.p().dot - at));
+    r.state.set({ gapDegrees: 120 });
+    check('a bigger gap is used at once', r.p().gap.size === 120);
+    r.done();
+
+    const m = rig({ reducedMotion: true });
+    m.press();
+    m.step(1100);
+    check('*** asking for less motion: the dot is shown in steps ***', m.p().steps && m.p().shown % 30 === 0 && m.p().shown !== m.p().dot,
+      `${m.p().shown} ${m.p().dot}`);
+    m.state.set({ motion: 'smooth' });
+    check('"Smoothly" overrides it for somebody who wants that', !m.p().steps);
+    m.done();
+
+    const s = rig({ saved: { stats: { hits: 4, misses: 2 } } });
+    check('the totals this panel kept come back', s.p().hits === 4 && s.p().misses === 2);
+    s.done();
+
+    const a = rig({ saved: { autostart: true } });
+    check('"It starts by itself" skips Start (resting until a press)', a.p().started && a.p().idle);
+    a.done();
+  }
+
+  section('gone means gone');
+  {
+    const r = rig();
+    r.press();
+    const sayBefore = r.p();
+    r.inst.destroy();
+    check('it rests when it goes', r.plays.at(-1)?.playing === false);
+    r.host.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    check('a touch after it went does nothing', r.p().hits === sayBefore.hits && r.p().misses === sayBefore.misses);
+    r.host.remove();
+  }
+} catch (err) {
+  failed++;
+  out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err) }));
+}
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>
