@@ -184,7 +184,7 @@ const J = JSON.stringify;
     const fsrc = await (await fetch('../health_brief_file.js', { cache: 'no-store' })).text();
     check('*** health_brief_file.js reaches only the folder: no fetch, no storage, no socket ***',
       !/\bfetch\s*\(|localStorage|sessionStorage|indexedDB|WebSocket|XMLHttpRequest|sendBeacon/.test(fsrc)
-      && (fsrc.match(/^import .*$/gm) || []).every((l) => /from '\.\/health_(brief|results|phone)\.js';$/.test(l)));
+      && (fsrc.match(/^import .*$/gm) || []).every((l) => /from '\.\/health_(brief|results|phone|pdf)\.js';$/.test(l)));
 
     // ---- TEST RESULTS (health_results.js, GA 2) ----
     const R = await import('../health_results.js');
@@ -298,6 +298,66 @@ const J = JSON.stringify;
       !/ABC-123/.test(phoneFileHTML(doc, [], { now: new Date('2026-12-02') })) && /ABC-123/.test(phoneFileHTML(doc, [], { now: new Date('2026-12-02'), withIds: true })));
     check('...a chart and a table per test; the unreadable lines named', res.querySelectorAll('svg.hr-chart').length === 3
       && res.querySelectorAll('.bf-table').length === 3 && /2 lines of results\.csv could not be read: line 5/.test(res.textContent));
+
+    // (2026-12-02) THE PDF BESIDE IT (health_pdf.js): Drive shows a PDF as a page on a phone; an .html file it may show as code.
+    const pdfText = () => at(pr, 'Data', 'Health', 'Brief for phone.pdf')?.text || '';
+    /** A PDF's structure, checked the way a reader walks it: every xref offset lands on its object, startxref on the table. */
+    const pdfSound = (s) => {
+      const sx = /startxref\n(\d+)\n%%EOF\n$/.exec(s);
+      if (!s.startsWith('%PDF-1.4\n') || !sx || !s.startsWith('xref\n', +sx[1])) return 'header, startxref or %%EOF';
+      const head = /^xref\n0 (\d+)\n/.exec(s.slice(+sx[1]));
+      const count = +head[1];
+      const entries = s.slice(+sx[1] + head[0].length).split('\n').slice(0, count);
+      for (let i = 1; i < count; i++) {
+        const off = parseInt(entries[i].slice(0, 10), 10);
+        if (!s.startsWith(`${i} 0 obj\n`, off)) return `object ${i} is not at ${off}`;
+      }
+      for (const m of s.matchAll(/<< \/Length (\d+) >>\nstream\n/g)) {
+        const at0 = m.index + m[0].length;
+        if (!s.startsWith('\nendstream', at0 + +m[1])) return `a stream's /Length is wrong at ${m.index}`;
+      }
+      if (/[^\x09\x0a\x0d\x20-\x7e]/.test(s)) return 'a byte that is not ASCII';
+      return '';
+    };
+    check('*** "Save a copy for my phone" also writes Brief for phone.pdf, and the line says to open the PDF ***',
+      await until(() => pdfText().length > 500) && /Brief for phone\.pdf and Brief for phone\.html/.test(el.textContent)
+      && /open the PDF there/.test(el.textContent));
+    check('*** ...a sound PDF: every cross-reference lands on its object, every stream its length, plain ASCII ***',
+      pdfSound(pdfText()) === '', pdfSound(pdfText()));
+    const P = pdfText();
+    check('...the same contents: "As of" large, the latest results with their word, a chart and a table per test, no done items',
+      /\/F2 20 Tf [\d.]+ [\d.]+ Td \(As of 2026-12-02\) Tj/.test(P) && /\(Potassium:\) Tj/.test(P) && /\/F2 11 Tf [\d.]+ [\d.]+ Td \(high\) Tj/.test(P)
+      && (P.match(/\(Date\) Tj/g) || []).length === 3 && (P.match(/ c h B/g) || []).length >= 3 && /\(Ask\) Tj/.test(P)
+      && !/\(pharmacy\) Tj[^]*\(\[done/.test(P));
+    check('...phone-shaped by default (360 by 640 points), "As of" and the page number at every foot',
+      /\/MediaBox \[0 0 360 640\]/.test(P) && (P.match(/\(As of 2026-12-02  -  page \d+ of \d+\) Tj/g) || []).length === +(/\/Count (\d+)/.exec(P) || [])[1]);
+    const sel = el.querySelector('[data-act="pdfpage"]');
+    check('...the PDF page size is a choice beside the button (Rule 1), Phone-shaped first', !!sel && sel.value === 'phone'
+      && JSON.stringify([...sel.options].map((o) => o.value)) === '["phone","letter","a4"]');
+    sel.value = 'letter';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    at(pr, 'Data', 'Health', 'Brief for phone.pdf').text = '';
+    el.querySelector('[data-act="phone"]').click();
+    check('...Letter, chosen, makes a Letter page', await until(() => /\/MediaBox \[0 0 612 792\]/.test(pdfText())) && pdfSound(pdfText()) === '');
+    const { phoneFilePDF, toWinAnsi, wrapRuns, textWidth } = await import('../health_pdf.js');
+    check('...ID and insurance numbers only when ticked, as on the other copies',
+      !/ABC-123/.test(phoneFilePDF(doc, [], { now: new Date('2026-12-02') }).pdf)
+      && /ABC-123/.test(phoneFilePDF(doc, [], { now: new Date('2026-12-02'), withIds: true }).pdf));
+    check('...curly quotes and dashes are WinAnsi bytes; a character Helvetica lacks is "?" and COUNTED (the page says so)',
+      JSON.stringify(toWinAnsi('It’s – é').bytes) === JSON.stringify([73, 116, 0x92, 115, 32, 0x96, 32, 0xe9])
+      && toWinAnsi('名前 A').lost === 2 && toWinAnsi('名前 A').bytes.length === 4);
+    const long = [{ text: 'Potassium', bold: true }, { text: ' ' + 'an ordinary sentence that goes on '.repeat(12) + 'Supercalifragilisticexpialidocious'.repeat(4) }];
+    const wrapped = wrapRuns(long, 300, 11);
+    check('...wrapping: no line runs past the margin, a word too long for any line is broken, nothing is lost',
+      wrapped.length > 5 && wrapped.every((ln) => ln.every((s) => s.x + textWidth(s.text, 11, s.bold) <= 300.01))
+      && wrapped.flat().map((s) => s.text).join('').replace(/\s/g, '') === long.map((r) => r.text).join('').replace(/\s/g, ''));
+    const many = Array.from({ length: 40 }, (_, i) => `2026-${String(1 + (i % 12)).padStart(2, '0')}-${String(1 + i % 27).padStart(2, '0')},Test ${i % 8},${i},u,1,30,,`);
+    const big = phoneFilePDF(doc, R.parseResults(`date,test,value,unit,low,high,note,source\n${many.join('\n')}`).rows, { now: new Date('2026-12-02') });
+    check('...a long brief runs onto more pages, still sound', big.pages > 3 && pdfSound(big.pdf) === '', `${big.pages} pages; ${pdfSound(big.pdf)}`);
+    const xsrc = await (await fetch('../health_pdf.js', { cache: 'no-store' })).text();
+    check('*** health_pdf.js is pure: no fetch, no storage, no socket; it imports only the brief and the results ***',
+      !/\bfetch\s*\(|localStorage|sessionStorage|indexedDB|WebSocket|XMLHttpRequest|sendBeacon/.test(xsrc)
+      && (xsrc.match(/^import .*$/gm) || []).every((l) => /from '\.\/health_(brief|results)\.js';$/.test(l)));
     pg.destroy(); el.remove();
     const psrc = await (await fetch('../brief_page.js', { cache: 'no-store' })).text();
     const hsrc = await (await fetch('../brief.html', { cache: 'no-store' })).text();

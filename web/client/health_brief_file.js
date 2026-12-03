@@ -16,6 +16,7 @@
 import { BRIEF_PATH, hashText, saveDecision, conflictName, isConflictFile, blankBrief } from './health_brief.js';
 import { RESULTS_FILE, RESULTS_HEADER } from './health_results.js';
 import { PHONE_FILE } from './health_phone.js';
+import { PHONE_PDF } from './health_pdf.js';
 
 const [DATA, HEALTH, FILE] = BRIEF_PATH;
 
@@ -98,6 +99,16 @@ export async function savePhoneFile(root, html) {
   if (!health) return { ok: false, reason: 'The Health folder could not be made in your Nimrod folder.' };
   try { await writeText(health, PHONE_FILE, String(html ?? '')); } catch (err) { return { ok: false, reason: String(err?.message || err) }; }
   return { ok: true, wrote: PHONE_FILE };
+}
+
+/** Save the phone copy as a PDF beside it (health_pdf.js), replacing the last one. `pdf`: ASCII text, one character per byte. */
+export async function savePhonePDF(root, pdf) {
+  if (!root?.getDirectoryHandle) return { ok: false, reason: 'No Nimrod folder is chosen on this device.' };
+  const data = await dir(root, DATA, true);
+  const health = data && await dir(data, HEALTH, true);
+  if (!health) return { ok: false, reason: 'The Health folder could not be made in your Nimrod folder.' };
+  try { await writeText(health, PHONE_PDF, String(pdf ?? '')); } catch (err) { return { ok: false, reason: String(err?.message || err) }; }
+  return { ok: true, wrote: PHONE_PDF };
 }
 
 /** Start a brief from blank when the folder has none (health_brief.js `blankBrief`). Never replaces one. -> saveBriefFile's answer. */

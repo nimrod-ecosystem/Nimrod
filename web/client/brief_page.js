@@ -14,8 +14,9 @@
 
 import { SECTIONS, parseBrief, serializeBrief, itemsOf, itemView, sortItems, shortView, setItem, addItem, goDocRows,
   otherSections, IMPORTANCE, STATUS, SHORT_DEFAULT, BRIEF_CREDIT } from './health_brief.js';
-import { readBriefFile, saveBriefFile, startBriefFile, readResultsFile, startResultsFile, savePhoneFile } from './health_brief_file.js';
+import { readBriefFile, saveBriefFile, startBriefFile, readResultsFile, startResultsFile, savePhoneFile, savePhonePDF } from './health_brief_file.js';
 import { phoneFileHTML, PHONE_FILE } from './health_phone.js';
+import { phoneFilePDF, PHONE_PDF, PDF_PAGES } from './health_pdf.js';
 import { parseResults, byTest, latestResults, rangeWord, resultSVG, RESULTS_HEADER } from './health_results.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -32,14 +33,15 @@ const SECTION_HINT = Object.freeze({
  * Options: `short` (how many items the short view shows; a setting's default), `now` (a seam for the suites).
  * -> { reload(), destroy(), state() }.
  */
-export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = () => new Date(), withIds = false } = {}) {
+export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = () => new Date(), withIds = false, pdfPage = 'phone' } = {}) {
   const doc0 = el.ownerDocument;
   let read = null;         // { text, hash, conflicts, found }
   let doc = null;          // the parsed brief
   let editing = null;      // the item being edited, or 'new:<key>'
   let showAll = false;
   let ids = !!withIds;
-  let line = '';           // the one line about the last save
+  let page = PDF_PAGES[pdfPage] ? pdfPage : 'phone'; // the PDF copy's page size (health_pdf.js: phone-shaped by default)
+  let line = '';         // the one line about the last save
   let torn = false;
 
   let results = null;      // { found, parsed }
@@ -170,7 +172,9 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
       ${line ? `<p class="bf-line" role="status">${esc(line)}</p>` : ''}
       <div class="bf-row bf-tools"><button type="button" class="bf-btn bf-primary" data-act="print">Print the Go doc</button>
         <button type="button" class="bf-btn" data-act="phone">Save a copy for my phone</button>
-        <label class="bf-check"><input type="checkbox" data-act="ids"${ids ? ' checked' : ''}> Include insurance and ID numbers</label></div>
+        <label class="bf-check"><input type="checkbox" data-act="ids"${ids ? ' checked' : ''}> Include insurance and ID numbers</label>
+        <label class="bf-check">PDF page <select data-act="pdfpage">${Object.entries(PDF_PAGES).map(([k, p]) =>
+          `<option value="${k}"${k === page ? ' selected' : ''}>${esc(p.label)}</option>`).join('')}</select></label></div>
       ${SECTIONS.map((s) => sectionHTML(s) + (s.key === 'know' ? resultsHTML() : '')).join('')}
       ${others.length ? `<p class="bf-hint">Also in the file, kept as written: ${others.map(esc).join(', ')}.</p>` : ''}
       <p class="bf-credit">${esc(BRIEF_CREDIT.text)}: <a href="${esc(BRIEF_CREDIT.href)}" target="_blank" rel="noopener">the skill</a>.</p>
@@ -195,12 +199,20 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
     if (act === 'start') { const r = await startBriefFile(root); line = r.ok ? 'A blank brief is ready. Fill in what you know.' : r.reason; await load(); return; }
     if (act === 'start-results') { const r = await startResultsFile(root); line = r.ok ? 'results.csv is ready, with its first line. Add a line for each result.' : r.reason; await load(); return; }
     if (act === 'phone') {
-      const r = await savePhoneFile(root, phoneFileHTML(doc, results?.parsed?.rows || [], { now: now(), withIds: ids }));
-      line = r.ok ? `Saved Data/Health/${PHONE_FILE}: a copy with no buttons and nothing to load, for your phone. If your Nimrod folder is in `
-        + 'Google Drive, it gets there by itself; otherwise send the file to yourself. Save again after a change: the copy does not update.'
-        : r.reason;
+      const rows = results?.parsed?.rows || [];
+      const r = await savePhoneFile(root, phoneFileHTML(doc, rows, { now: now(), withIds: ids }));
+      // (2026-12-02) The PDF beside it: Google Drive shows a PDF as a page on a phone; an .html file it may show as code.
+      const p = r.ok ? phoneFilePDF(doc, rows, { now: now(), withIds: ids, page }) : null;
+      const rp = p ? await savePhonePDF(root, p.pdf) : null;
+      line = !r.ok ? r.reason
+        : `Saved Data/Health/${PHONE_PDF} and ${PHONE_FILE}: copies with no buttons and nothing to load, for your phone. `
+          + 'If your Nimrod folder is in Google Drive, they get there by themselves (open the PDF there); otherwise send one to '
+          + 'yourself. Save again after a change: the copies do not update.'
+          + (!rp?.ok ? ` The PDF could not be saved: ${rp?.reason || 'unknown'}.` : '')
+          + (p?.lost ? ` ${p.lost} character${p.lost === 1 ? '' : 's'} could not be written in the PDF and show as "?"; the .html copy has them.` : '');
       paint(); return;
     }
+    if (act === 'pdfpage') { page = PDF_PAGES[b.value] ? b.value : 'phone'; return; }
     if (act === 'print') { try { doc0.defaultView?.print?.(); } catch { /* no printer here */ } return; }
     if (act === 'ids') { ids = !!b.checked; paint(); return; }
     if (act === 'all') { showAll = !showAll; paint(); return; }
@@ -224,7 +236,7 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
     }
   }
   el.addEventListener('click', onClick);
-  el.addEventListener('change', (e) => { if (e.target?.dataset?.act === 'ids') onClick(e); });
+  el.addEventListener('change', (e) => { if (e.target?.dataset?.act === 'ids' || e.target?.dataset?.act === 'pdfpage') onClick(e); });
   el.addEventListener('submit', onSubmit);
   await load();
   return {
