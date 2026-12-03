@@ -28,7 +28,7 @@ import {
   SPEECH_PASS_FIELDS, ENGINE_DEFAULTS, SEGMENT_DEFAULTS, LOCAL_URL, PASS_CHOICES, RETRY_MS,
   MIC_CHOICES, findMic, micStatusHint,
   addressRefusal, addressHost, skippedSays, cautionSays, pageProtocol, fallbackSays,
-  hearingFrom, HEARING_DEFAULTS,
+  hearingFrom, HEARING_DEFAULTS, looksVirtual, micName,
 } from '../speech_engines.js';
 import { createDownsampler, CAPTURE_RATE, FRAME_MS } from '../speech_capture.js';
 import { attachSpeech, SPEECH_ON_FIELDS, speechSwitchFrom, phraseControl, meansSomething, LISTENING_TOPIC } from '../input_speech.js';
@@ -611,6 +611,78 @@ try {
       check('a quiet room’s frame: sound', hr.status().hearing === 'sound', hr.status().hearing);
       hr.stop();
       check('stopped: no check left running, and no status', hr.status().hearing === null);
+    }
+
+    // *** CHAT NOTE HO (row 2.406, 2026-12-03): WHICH MICROPHONE, BY NAME; AND A SILENT VIRTUAL USUAL ONE PASSED OVER. ***
+    {
+      const H = HEARING_DEFAULTS;
+      check('virtual inputs by name: Steam Streaming, HitPaw, a loopback, Voicemeeter, a virtual cable',
+        ['Steam Streaming Microphone', 'HitPaw Virtual Audio', 'Stereo Mix (Realtek)', 'VoiceMeeter Output (VB-Audio VoiceMeeter VAIO)',
+          'CABLE Output (VB-Audio Virtual Cable)'].every(looksVirtual));
+      check('...and real ones are not', !['Microphone (JLab Go Cam Microphone)', 'USB Audio Device', 'HD Camera Mono',
+        'Microphone (NVIDIA Broadcast)'].some(looksVirtual));
+      check('a name as a person says it: Chromium’s "Default - " left off', micName('Default - Steam Streaming Microphone') === 'Steam Streaming Microphone');
+      check('the setting is on by default', enginePlanFrom({}).mic.skipSilentVirtual === true
+        && enginePlanFrom({ speechMicSkipVirtual: false }).mic.skipSilentVirtual === false);
+
+      const MICS = [{ id: 'default', label: 'Default - Steam Streaming Microphone' }, { id: 'steam', label: 'Steam Streaming Microphone' },
+        { id: 'hitpaw', label: 'HitPaw Virtual Audio' }, { id: 'jlab', label: 'Microphone (JLab Go Cam Microphone)' }];
+      const labelOf = (id) => ({ steam: 'Steam Streaming Microphone', jlab: 'Microphone (JLab Go Cam Microphone)', em1: 'Default - EMEET' }[id] || '');
+      const gum2 = (usual) => (cs) => {
+        const id = cs.audio.deviceId?.exact || usual;
+        opened.push({ id });
+        return Promise.resolve({ getTracks: () => [{ stop: () => { stopped += 1; } }],
+          getAudioTracks: () => [{ label: labelOf(id), getSettings: () => ({ deviceId: id }) }] });
+      };
+      const zeros = new Int16Array(SPF);
+      async function silentFor(rec, ms) {
+        for (let i = 0; i < ms / 20 + 1; i++) { rec.feed('room', zeros, c.now()); c.advance(20); }
+        await settle(); await settle(); await sleep(10);
+      }
+      async function make2(values, usual) {
+        opened.length = 0; stopped = 0;
+        const rec = rankedRecognizer({ plan: enginePlanFrom(values), WebSocketImpl: FakeWS, setTimer: c.setTimer, clearTimer: c.clearTimer,
+          now: c.now, makeContext: () => fakeCtx, getUserMedia: gum2(usual), listMics: async () => MICS });
+        rec.start(() => {});
+        await settle(); await settle(); await sleep(10);
+        return rec;
+      }
+
+      const v = await make2({}, 'steam');
+      check('*** the status names the microphone speech opened ***', v.status().opened === 'Steam Streaming Microphone', JSON.stringify(v.status().opened));
+      await silentFor(v, H.silentMs + 1000);
+      check('*** the usual one is virtual and sends only silence: the first REAL one is opened instead ***',
+        opened.map((o) => o.id).join() === 'steam,jlab', JSON.stringify(opened));
+      check('...the status names it, and says why', v.status().opened === 'Microphone (JLab Go Cam Microphone)'
+        && /Steam Streaming Microphone sent only silence, so Microphone \(JLab Go Cam Microphone\) is used/.test(micStatusHint(v.status().mics)),
+        JSON.stringify([v.status().opened, v.status().mics]));
+      check('...the virtual one was let go', stopped === 1, String(stopped));
+      await silentFor(v, H.silentMs + 1000);
+      check('*** once: the real one silent too, nothing hops again ***', opened.length === 2, JSON.stringify(opened));
+      v.stop();
+
+      const off = await make2({ speechMicSkipVirtual: false }, 'steam');
+      await silentFor(off, H.silentMs + 1000);
+      check('turned off: the virtual one is kept, and named', opened.length === 1 && off.status().hearing === 'silent'
+        && off.status().opened === 'Steam Streaming Microphone', JSON.stringify([opened, off.status().opened]));
+      off.stop();
+
+      const real = await make2({}, 'jlab');
+      await silentFor(real, H.silentMs + 1000);
+      check('*** a REAL usual microphone that sends only silence is never passed over (it may be muted on purpose) ***',
+        opened.length === 1 && real.status().hearing === 'silent', JSON.stringify(opened));
+      real.stop();
+
+      const loud = await make2({}, 'steam');
+      for (let i = 0; i < (H.silentMs + 1000) / 20; i++) { loud.feed('room', frame(QUIET), c.now()); c.advance(20); }
+      await settle(); await settle();
+      check('a virtual one that carries sound (a mixer somebody chose) is left alone', opened.length === 1, JSON.stringify(opened));
+      loud.stop();
+
+      const named = await make2({ speechMic: 'chosen', speechMicName: 'Steam' }, 'jlab');
+      await silentFor(named, H.silentMs + 1000);
+      check('a microphone the person NAMED is theirs: never passed over', opened.length === 1 && opened[0].id === 'steam', JSON.stringify(opened));
+      named.stop();
     }
 
     // *** ROW 2.400: THE WAKE PHRASES' SPELLING GOES TO EVERY ENGINE THAT TAKES HINTS. ***

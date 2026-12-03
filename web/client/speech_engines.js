@@ -246,6 +246,14 @@ export const SPEECH_PASS_FIELDS = [
   // its own; "HD Camera" means the same webcam on any of them. Part of the name is enough; case does not matter.
   { key: 'speechMicName', label: 'That microphone: part of its name', kind: 'text', default: '', level: 'standard',
     note: 'For example: HD Camera. If no microphone has that name, the usual one is used, and the voice menu says so.' },
+  // (chat note HO, 2026-12-03) ON BY DEFAULT, ARGUED. FOR: a virtual input that sends only silence hears nobody, and it is
+  // almost always the usual one by accident. AGAINST skipping virtual inputs by name alone, as asked: somebody who sends
+  // a real microphone through a virtual mixer or a noise filter (Voicemeeter and the like) chose that on purpose, and it
+  // carries sound - so only one that sends ONLY silence is passed over. A real microphone that sends only silence is
+  // never passed over: it may be muted on purpose.
+  { key: 'speechMicSkipVirtual', label: 'When the usual microphone is a virtual one that sends only silence', default: true,
+    level: 'advanced', onLabel: 'Use the first real microphone instead', offLabel: 'Keep it',
+    note: 'Steam Streaming, a loopback or a virtual cable can be the computer’s usual microphone by accident. One that carries sound is left alone.' },
   // WHEN THE CHOSEN COMPUTER IS NOT ANSWERING (2026-10-14, Mike at the bench: voice commands stopped while the
   // desktop was restarting). See `enginePlanFrom`'s `fallback` for the argument. Advanced: the default is the one
   // that keeps a screen hearing commands, and nobody has to find this row for that to be true.
@@ -268,8 +276,20 @@ export function findMic(list, name) {
   return real.find((d) => String(d.label || '').toLowerCase().includes(want)) || null;
 }
 
+// *** A VIRTUAL INPUT AS THE USUAL MICROPHONE (chat note HO, row 2.406, 2026-12-03). *** Mike's desktop said "the
+// microphone sends only silence" while his webcam's microphone worked; that computer also has Steam Streaming
+// Microphone and HitPaw Virtual Audio, and a virtual input with nothing playing into it sends exact zeros
+// [training knowledge]. Such a device can become the system's usual one by accident (an install picks it).
+// By name: what these devices call themselves. A guess from a name, so it only ever decides together with the
+// silence (rankedRecognizer `skipSilentVirtual`), never on its own.
+export const VIRTUAL_MIC_RE = /virtual|streaming|stereo mix|loopback|vb-audio|voicemeeter|hitpaw|\bcable output\b/i;
+export const looksVirtual = (label) => VIRTUAL_MIC_RE.test(String(label || ''));
+/** A microphone's name as a person would say it: Chromium's "Default - " and "Communications - " left off. */
+export const micName = (label) => String(label || '').replace(/^(default|communications)\s+-\s+/i, '').trim();
+
 /** One line for the voice menu about which microphones hear speech, or '' when there is nothing to say. */
 export function micStatusHint(mics) {
+  if (mics && mics.skipped) return `${mics.skipped} sent only silence, so ${mics.label} is used`;
   if (!mics || mics.use === 'default') return '';
   if (!mics.found) return `no microphone named “${mics.name}” is plugged in, so the usual one is used`;
   if (mics.use === 'chosen') return `speech is heard by ${mics.label}`;
@@ -395,7 +415,7 @@ export function enginePlanFrom(values = {}, { pageProtocol: protocol = pageProto
     mic: (() => {
       const name = typeof v.speechMicName === 'string' ? v.speechMicName.trim() : '';
       const use = MIC_CHOICES.includes(v.speechMic) && name ? v.speechMic : 'default';
-      return { use, name: use === 'default' ? '' : name };
+      return { use, name: use === 'default' ? '' : name, skipSilentVirtual: v.speechMicSkipVirtual !== false };
     })(),
     // Who is talking (voice_id.js): asked of every engine that offers it, with the person's own "how sure".
     speakers: voiceIdOptionsFrom(v),
@@ -1149,6 +1169,9 @@ export function rankedRecognizer({
   let micStream = null;
   let mic2Stream = null;           // the second of this screen's microphones (plan.mic.use 'both'), as ear 'room2'
   let micInfo = null;              // what plan.mic came to: { use, name, found, label, second, same } (status().mics)
+  let micLabel = '';               // the name of the microphone speech opened (status().opened), as the browser gives it
+  let skipTried = false;           // a silent virtual usual microphone was passed over once already (`skipSilentVirtual`)
+  let lastHearing = null;          // the microphone check as status() last worked it out
   let micState = 'closed';         // closed | opening | open | failed
   const ears = new Map();          // ear -> { seg, node, src, keep, stream, open: {uid, asked}|null }
   let mode = null;
@@ -1199,9 +1222,12 @@ export function rankedRecognizer({
       ? hearingFrom({ openedAt: micOpenedAt, firstFrameAt: room?.firstFrameAt ?? null, lastFrameAt: room?.lastFrameAt ?? null,
                       lastSoundAt: room?.lastSoundAt ?? null, now: now() }, hearingOpts)
       : null;
+    lastHearing = hearing;
     return { state, hearing, engines: es, skipped: (plan.skipped || []).map((s) => ({ slot: s.slot, name: s.name, why: s.why })),
              ears: [...ears.keys()], wake: plan.wake ? { state: w ? w.state() : 'closed' } : null,
-             mics: micInfo ? { ...micInfo } : null, fallback };
+             mics: micInfo ? { ...micInfo } : null, fallback,
+             // (chat note HO) which microphone speech opened, by name, so "sends only silence" can say which.
+             opened: micState === 'open' && micLabel ? micName(micLabel) : null };
   }
   let lastSig = '';
   function tellStatus() {
@@ -1386,6 +1412,7 @@ export function rankedRecognizer({
       hearTimer = null;
       if (!running || micState !== 'open') return;
       tellStatus();
+      skipSilentVirtual(lastHearing).catch((err) => console.error('speech: skip a silent virtual microphone', err));
       hearTimer = setTimer(tick, 1000);
     };
     hearTimer = setTimer(tick, 1000);
@@ -1403,6 +1430,7 @@ export function rankedRecognizer({
         // that stops listening because one microphone is missing has chosen the worse failure - device_pick.js).
         micStream = await openDevice(micId, want?.use === 'chosen' && named ? named.id : null);
         if (!running) { releaseMic(); return; }
+        micLabel = trackLabel(micStream);
         attachStream('room', micStream);
         micInfo = want ? { use: want.use, name: want.name, found: !!named, label: named?.label || null, second: false, same: false } : null;
         if (want?.use === 'both' && named) {
@@ -1449,6 +1477,45 @@ export function rankedRecognizer({
   }
   function trackDevice(stream) {
     try { return stream?.getAudioTracks?.()?.[0]?.getSettings?.()?.deviceId || null; } catch { return null; }
+  }
+  function trackLabel(stream) {
+    try { return String(stream?.getAudioTracks?.()?.[0]?.label || ''); } catch { return ''; }
+  }
+  // *** A VIRTUAL USUAL MICROPHONE THAT SENDS ONLY SILENCE: THE FIRST REAL ONE INSTEAD (chat note HO; the setting
+  // `speechMicSkipVirtual` argues the default). *** Only for the usual one (a microphone the person named is theirs to
+  // name), only when the check says 'silent' and its name says virtual, and once: if the next one is no better, the
+  // status line names it and nothing hops again.
+  async function skipSilentVirtual(hearing) {
+    if (skipTried || hearing !== 'silent' || !running || micState !== 'open' || !micStream) return;
+    if (plan.ears === 'phone' || plan.mic?.use !== 'default' || plan.mic?.skipSilentVirtual === false) return;
+    if (!looksVirtual(micLabel)) return;
+    skipTried = true;
+    let list = [];
+    try {
+      const ask = listMics || (micOwner && typeof micOwner.list === 'function' ? () => micOwner.list()
+        : async () => ((await navigator.mediaDevices.enumerateDevices()) || [])
+          .filter((d) => d.kind === 'audioinput').map((d) => ({ id: d.deviceId, label: d.label || '' })));
+      list = (await ask()) || [];
+    } catch { list = []; }
+    const current = trackDevice(micStream);
+    const real = list.find((d) => d && d.id && d.id !== 'default' && d.id !== 'communications' && d.id !== current
+      && !looksVirtual(d.label));
+    if (!real || !running || micState !== 'open') return;
+    const was = micName(micLabel);
+    try {
+      detachEar('room');
+      releaseMic();
+      micStream = await openDevice(micId, real.id);
+      if (!running) { releaseMic(); return; }
+      micLabel = trackLabel(micStream) || real.label || '';
+      attachStream('room', micStream);
+      micInfo = { use: 'default', name: '', found: true, label: micName(real.label) || micName(micLabel), second: false, same: false, skipped: was };
+      micOpenedAt = now();
+    } catch (err) {
+      console.error('speech: the real microphone', err);
+      micState = 'failed';
+    }
+    tellStatus();
   }
   function releaseMic() {
     if (micOwner && typeof micOwner.release === 'function') {
@@ -1507,6 +1574,8 @@ export function rankedRecognizer({
       ranker = null;
       releaseMic();
       micInfo = null;
+      micLabel = '';
+      skipTried = false;
       micState = 'closed';
       if (ctx) { try { ctx.close?.(); } catch { /* gone */ } ctx = null; }
       try { offResume?.(); } catch { /* gone */ }

@@ -5545,10 +5545,13 @@ export async function mountKiosk(root, {
     if (speechStatus === 'blocked') return row('Not listening yet: the browser is holding sound until the screen is touched');
     // THE MICROPHONE CHECK (row 2.400, speech_engines.js `hearingFrom`): "Listening" while no sound reaches the page,
     // or only the exact silence of a muted microphone, is the failure Mike's desktop showed - said, with what to try.
+    // (chat note HO, 2026-12-03) Which microphone, by name: "the usual one" on a computer with four inputs, two of them
+    // virtual, does not say which one to look at.
+    const which = st?.opened ? `: ${st.opened}` : '';
     const deaf = st?.hearing === 'nothing'
-      ? { line: 'no sound is reaching it from the microphone', hint: 'try another microphone in Voice, or reload the page' }
+      ? { line: `no sound is reaching it from the microphone${which}`, hint: 'try another microphone in Voice, or reload the page' }
       : st?.hearing === 'silent'
-        ? { line: 'the microphone sends only silence', hint: 'it may be muted in this computer’s sound settings or on the microphone itself, or another microphone is the usual one' }
+        ? { line: `the microphone sends only silence${which}`, hint: 'it may be muted in this computer’s sound settings or on the microphone itself, or another microphone is the usual one' }
         : null;
     // WORDS IN THE WAKE PROGRAM'S ADDRESS BOX (HL addendum 3): ignored by the plan (not ws:// or wss://), so said here.
     const wakeAddr = String(r.speechWakeUrl || '').trim();

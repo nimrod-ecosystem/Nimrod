@@ -3841,6 +3841,18 @@ const toTab = (m, id) => {
       check('*** listening, but no sound reaches it: said ***',
         await settled(() => /, but no sound is reaching it from the microphone$/.test(item('voice-status')?.label || ''), 4000),
         JSON.stringify(item('voice-status')));
+      // Chat note HO (2026-12-03): which microphone, by name; and a silent virtual one passed over, said under it.
+      rk.setStatus({ state: 'listening', hearing: 'silent', opened: 'Steam Streaming Microphone',
+        engines: [{ slot: 'local', name: 'This screen', state: 'ready' }], skipped: [], ears: ['room'] });
+      check('*** "sends only silence" names the microphone it opened ***',
+        await settled(() => /, but the microphone sends only silence: Steam Streaming Microphone$/.test(item('voice-status')?.label || ''), 4000),
+        JSON.stringify(item('voice-status')));
+      rk.setStatus({ state: 'listening', hearing: 'sound', opened: 'Microphone (JLab Go Cam Microphone)',
+        mics: { use: 'default', name: '', found: true, label: 'Microphone (JLab Go Cam Microphone)', skipped: 'Steam Streaming Microphone' },
+        engines: [{ slot: 'local', name: 'This screen', state: 'ready' }], skipped: [], ears: ['room'] });
+      check('...and a silent virtual one passed over is said under "Listening"',
+        await settled(() => /Steam Streaming Microphone sent only silence, so Microphone \(JLab Go Cam Microphone\) is used/.test(item('voice-status')?.hint || ''), 4000),
+        JSON.stringify(item('voice-status')));
       check('ranked: the recogniser is handed the wake phrases as hint words (row 2.400)',
         Array.isArray(made.at(-1).baseHints) && made.at(-1).baseHints.includes('computer please'), JSON.stringify(made.at(-1).baseHints));
       // HN 3 (2026-12-02): the person's own voice model turned on and not answering: the line says where it is turned off.
