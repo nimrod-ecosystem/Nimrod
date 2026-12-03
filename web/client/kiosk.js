@@ -1008,8 +1008,22 @@ export async function mountKiosk(root, {
   // ignoring a preference the caregiver had already configured on another device. `deviceState`
   // below is loaded the same way `markerState` already is; `preferred` is a function so it
   // reads whatever is currently loaded rather than freezing the value from before boot.
+  //
+  // *** AND IT WAS STILL NEVER USED, FOUND 2026-12-02 (chat note HP, row 2.408). *** The list reached this screen (the
+  // suite checked that much) but nothing here ever asked the owner to CHOOSE from it, so every microphone on the screen
+  // (speech, calls, Amplify) opened the browser's default whatever the Devices page said. Mike: "Why isn't it defaulting
+  // to the microphone I selected for Nimrod to use?" It chooses now: when the list loads, when it changes, and once
+  // after the first microphone opens (before permission a browser gives no device ids, so an earlier pick finds none).
+  // A change of choice reopens speech's microphone (`reopenMic`, between utterances); a call in progress keeps its own.
+  let micChoseOnce = false;
   const micOwner = createMicOwner({
     preferred: () => (deviceState?.get() || {}).microphonePreferred || [],
+    onChosen: () => { try { speechRec?.reopenMic?.(); } catch (err) { console.error('kiosk: speech microphone', err); } },
+    onChange: (st) => {
+      if (micChoseOnce || !st?.listening) return;
+      micChoseOnce = true;
+      micOwner.choose().catch((err) => console.error('kiosk: choose a microphone', err));
+    },
   });
 
   let output = null;
@@ -1750,6 +1764,15 @@ export async function mountKiosk(root, {
     await deviceState.load().catch(() => {});      // offline: the shipped default is an empty list
     if (torn) { try { deviceState.destroy?.(); } catch { /* already gone */ } deviceState = null; return; }
     deviceState.startPolling?.();
+    // (note HP) Choose from the list now, and again whenever it changes (somebody reordered it on another device).
+    let lastList = JSON.stringify((deviceState.get() || {}).microphonePreferred || []);
+    micOwner.choose().catch((err) => console.error('kiosk: choose a microphone', err));
+    deviceState.subscribe?.((snap) => {
+      const now = JSON.stringify((snap || {}).microphonePreferred || []);
+      if (now === lastList || torn) return;
+      lastList = now;
+      micOwner.choose().catch((err) => console.error('kiosk: choose a microphone', err));
+    });
   }
   // SUBTITLES, built BEFORE the output bus (0636797's list, step 1) because the bus's speech channel is
   // handed to it to tap: what the screen says is written as it is said, and nothing muted is written.

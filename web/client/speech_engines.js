@@ -234,18 +234,21 @@ export const SPEECH_PASS_FIELDS = [
       { value: 'both', label: 'This screen’s, and a phone when one is joined' },
       { value: 'phone', label: 'Only a phone joined as a microphone' },
     ] },
+  // (chat note HP, Mike's ruling 2026-12-03: "Why isn't it defaulting to the microphone I selected for Nimrod to use?")
+  // The microphone chosen on the Devices page is the one speech, calls and Amplify use; this row and the name box are
+  // an option for somebody who wants speech on a different one, so they sit at the advanced level.
   { key: 'speechMic', label: 'Which of this screen’s microphones hears speech', kind: 'choice',
-    default: ENGINE_DEFAULTS.mic, level: 'standard',
+    default: ENGINE_DEFAULTS.mic, level: 'advanced',
     options: [
-      { value: 'default', label: 'The usual one (the one calls use)' },
+      { value: 'default', label: 'The one chosen on the Devices page (calls use it too)' },
       { value: 'chosen', label: 'The one named below (calls keep the usual one)' },
       { value: 'both', label: 'Both, and use whichever heard it more clearly' },
     ],
     note: 'Both: each microphone is listened to on its own, so the computer does about twice the work.' },
   // A NAME, not a device id (argued): a person's row reaches every screen they use, and a browser's device ids are
   // its own; "HD Camera" means the same webcam on any of them. Part of the name is enough; case does not matter.
-  { key: 'speechMicName', label: 'That microphone: part of its name', kind: 'text', default: '', level: 'standard',
-    note: 'For example: HD Camera. If no microphone has that name, the usual one is used, and the Voice section says so.' },
+  { key: 'speechMicName', label: 'That microphone: part of its name', kind: 'text', default: '', level: 'advanced',
+    note: 'For example: HD Camera. If no microphone has that name, the one chosen on the Devices page is used, and the Voice section says so.' },
   // (chat note HO, 2026-12-03) ON BY DEFAULT, ARGUED. FOR: a virtual input that sends only silence hears nobody, and it is
   // almost always the usual one by accident. AGAINST skipping virtual inputs by name alone, as asked: somebody who sends
   // a real microphone through a virtual mixer or a noise filter (Voicemeeter and the like) chose that on purpose, and it
@@ -291,11 +294,11 @@ export const micName = (label) => String(label || '').replace(/^(default|communi
 export function micStatusHint(mics) {
   if (mics && mics.skipped) return `${mics.skipped} sent only silence, so ${mics.label} is used`;
   if (!mics || mics.use === 'default') return '';
-  if (!mics.found) return `no microphone named “${mics.name}” is plugged in, so the usual one is used`;
+  if (!mics.found) return `no microphone named “${mics.name}” is plugged in, so the one chosen on the Devices page is used`;
   if (mics.use === 'chosen') return `speech is heard by ${mics.label}`;
-  if (mics.second) return `speech is heard by two microphones: the usual one and ${mics.label}`;
-  return mics.same ? `${mics.label} is already the usual microphone, so one is heard`
-    : `${mics.label} could not be opened, so only the usual microphone is heard`;
+  if (mics.second) return `speech is heard by two microphones: the one chosen on the Devices page and ${mics.label}`;
+  return mics.same ? `${mics.label} is already the one chosen on the Devices page, so one is heard`
+    : `${mics.label} could not be opened, so only the one chosen on the Devices page is heard`;
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1517,9 +1520,31 @@ export function rankedRecognizer({
     }
     tellStatus();
   }
-  function releaseMic() {
+  // *** THE MICROPHONE CHOSEN ON THE DEVICES PAGE CHANGED (chat note HP, row 2.408, 2026-12-03). *** The arbiter now
+  // opens the chosen one for "the usual microphone"; this reopens speech's so it hears that one. Only for the usual
+  // one (a microphone named in the Voice section is the person's own choice) and between utterances: an utterance in
+  // progress is waited out (every 400 ms, at most 8 s, then it goes ahead: a device change is rare and a screen
+  // stuck on the wrong microphone is the worse failure). Released at once, not after the arbiter's grace, so the
+  // device really closes and the next open is the chosen one. Another holder of the same microphone (a call in
+  // progress) keeps it open; then the change lands when that lets go, and the status line names what is heard.
+  let reopenTimer = null;
+  function reopenMic(tries = 0) {
+    if (reopenTimer !== null) { clearTimer(reopenTimer); reopenTimer = null; }
+    if (!running || micState !== 'open' || !capture || !micStream) return false;
+    if (plan.ears === 'phone' || (plan.mic && plan.mic.use !== 'default')) return false;
+    const room = ears.get('room');
+    if ((room?.seg?.speaking || room?.open) && tries < 20) { reopenTimer = setTimer(() => { reopenTimer = null; reopenMic(tries + 1); }, 400); return true; }
+    detachEar('room');
+    releaseMic(true);
+    micState = 'closed';
+    skipTried = false;
+    micInfo = null;
+    openMic().catch((err) => console.error('speech: reopen the microphone', err));
+    return true;
+  }
+  function releaseMic(immediate = false) {
     if (micOwner && typeof micOwner.release === 'function') {
-      try { micOwner.release(micId); } catch { /* gone */ }
+      try { micOwner.release(micId, immediate); } catch { /* gone */ }
       if (mic2Stream) { try { micOwner.release(`${micId}-2`); } catch { /* gone */ } }
     } else {
       for (const s of [micStream, mic2Stream]) for (const t of s?.getTracks?.() || []) { try { t.stop(); } catch { /* stopped */ } }
@@ -1581,11 +1606,15 @@ export function rankedRecognizer({
       try { offResume?.(); } catch { /* gone */ }
       offResume = null;
       if (hearTimer !== null) { try { clearTimer(hearTimer); } catch { /* gone */ } hearTimer = null; }
+      if (reopenTimer !== null) { try { clearTimer(reopenTimer); } catch { /* gone */ } reopenTimer = null; }
       micOpenedAt = null;
       onText = null;
       tellStatus();
     },
     get running() { return running; },
+    /** (note HP) The usual microphone changed (the Devices page's choice): hear the new one, between utterances.
+     *  -> true when it reopens (or will, after the utterance in progress); false when it has nothing to change. */
+    reopenMic: () => reopenMic(),
     setMode(m) { mode = m; for (const c of conns.values()) c.setMode(m); },
     /** subtitle learning: lean the engines that can towards these words (a connection made later gets them too). */
     setHints(words) {

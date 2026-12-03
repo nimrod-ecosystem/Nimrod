@@ -118,6 +118,10 @@ export function createMicOwner({
   // said out loud — a fallback that chatters every time the hardware twitches gets ignored,
   // and then the one that mattered gets ignored with it.
   onFallback = null,
+  // (chat note HP, 2026-12-03) Told when the ladder's choice CHANGES the device the next open uses, with the pick. The
+  // owner itself never swaps a live stream (see `choose`); a consumer that can reopen without cutting anybody off (a
+  // recogniser between utterances) is told here, so the microphone chosen on the Devices page is the one it hears.
+  onChosen = null,
   // Passed through to the device watcher. A GETTER, because `navigator.mediaDevices` does not
   // exist on an insecure origin and reading it eagerly throws — the same trap this file already
   // fell into once with `enumerate`.
@@ -218,7 +222,11 @@ export function createMicOwner({
         // APPLY ALWAYS, SPEAK ON CHANGE. Two rates, one callback — see the note on `onPick`
         // in device_pick.js for why they are not the same thing.
         onPick: (res, before, changed) => {
+          const prev = opts.deviceId;
           if (res.id) api.configure({ deviceId: res.id });
+          if (res.id && res.id !== prev && onChosen) {
+            try { onChosen({ ...res }, prev); } catch (err) { console.error('mic onChosen', err); }
+          }
           if (!onFallback || !changed) return;
           const said = describePick(res, { kind: 'microphone' });
           if (said) { try { onFallback(said, res); } catch (err) { console.error('mic onFallback', err); } }

@@ -80,8 +80,14 @@ export function buildRows(preferred, available, names = {}) {
     rank: i,
     chosen: true,
   }));
+  // (chat note HP, 2026-12-03) Chromium's two stand-ins, "Default - <name>" and "Communications - <name>", are not
+  // offered: choosing one stores "whatever the computer's setting is", which changes under the person when a program
+  // installs a virtual microphone (the likely shape of Mike's silent desktop), while its label reads like a named
+  // device. AGAINST: somebody who wants to follow the computer's setting. They lose nothing: with nothing on the list
+  // the computer's usual one is used (pickDevice's 'unlisted'). One already on a list stays and still works.
+  const standIn = (d) => d.id === 'default' || d.id === 'communications';
   const extra = have
-    .filter((d) => !want.includes(d.id))
+    .filter((d) => !want.includes(d.id) && !standIn(d))
     .map((d) => ({ id: d.id, label: d.label, present: true, rank: -1, chosen: false }));
   return { rows, extra };
 }
@@ -118,7 +124,9 @@ export function mountDevicePanel(root, {
     <div class="dv">
       <h3>Which ${esc(kind)}</h3>
       <p class="dv-lede">In order, best first. If the top one is not connected, the next one is
-        used. So when a ${esc(kind)} comes and goes, nobody has to change a setting.</p>
+        used. So when a ${esc(kind)} comes and goes, nobody has to change a setting. With none
+        on the list, this computer's usual ${esc(kind)} is used.${kind === 'microphone'
+          ? ' Spoken commands, calls and Amplify all use the one chosen here.' : ''}</p>
       <div class="dv-permission" data-permission hidden>
         <p>This browser will not say what these ${esc(kind)}s are called until it has been given
           permission once.</p>

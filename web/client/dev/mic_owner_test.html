@@ -342,6 +342,28 @@ try {
     owner.destroy();
   }
 
+  // (chat note HP, row 2.408) A consumer that can reopen safely (a recogniser) is TOLD when the choice changes.
+  section('*** the choice changing is told (onChosen), once per change ***');
+  {
+    const A = { kind: 'audioinput', deviceId: 'cam-1', label: 'Webcam' };
+    const B = { kind: 'audioinput', deviceId: 'usb-1', label: 'USB Microphone' };
+    let devices = [A, B];
+    let list = ['cam-1'];
+    const told = [];
+    const owner = createMicOwner({ open: fakeMic().open, ...fakeClock(), enumerate: () => devices, preferred: () => list,
+      onChosen: (res, prev) => told.push([res.id, prev]), target: () => null });
+    await owner.choose();
+    check('the first choice is told (from nothing chosen to the webcam)', told.length === 1 && told[0][0] === 'cam-1' && told[0][1] == null,
+      JSON.stringify(told));
+    await owner.choose();
+    check('choosing again with nothing changed is not told', told.length === 1, JSON.stringify(told));
+    list = ['usb-1', 'cam-1'];
+    await owner.choose();
+    check('*** the list reordered: told, with the device it replaces ***', told.length === 2 && told[1][0] === 'usb-1' && told[1][1] === 'cam-1',
+      JSON.stringify(told));
+    owner.destroy();
+  }
+
   // =====================================================================================
   section('*** TWO MICROPHONES AT ONCE — the close one for WHAT she said, the far one for '
     + 'what it SOUNDS LIKE through the device she uses daily ***');

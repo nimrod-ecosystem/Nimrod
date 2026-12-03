@@ -1628,6 +1628,11 @@ const toTab = (m, id) => {
       JSON.stringify(mk.micPreferred()) === JSON.stringify(seeded), JSON.stringify(mk.micPreferred()));
     check('and the real mic owner instance is reachable for a test the same way audio/camera are',
       typeof mk.micOwner === 'function' && !!mk.micOwner());
+    // *** AND IT CHOOSES FROM IT (chat note HP, row 2.408, 2026-12-03). *** The check above passed for two months while
+    // nothing ever asked the owner to choose, so every microphone on the screen opened the browser's default. `chosen()`
+    // stays null until a choice is made.
+    check('*** the screen CHOOSES from that list (not only sees it): its microphones open the chosen one ***',
+      await settled(() => !!mk.micOwner().chosen(), 3000), JSON.stringify(mk.micOwner().chosen()));
 
     try { mk?.destroy?.(); } catch { /* already gone */ }
     mroot.remove();

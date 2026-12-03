@@ -489,10 +489,10 @@ try {
       && findMic(list, '') === null && findMic(null, 'x') === null);
     check('the voice menu says which microphones hear speech, and says when the named one is missing',
       micStatusHint(null) === '' && micStatusHint({ use: 'default' }) === ''
-      && /no microphone named “HD Camera”.*usual one/.test(micStatusHint({ use: 'both', name: 'HD Camera', found: false }))
+      && /no microphone named “HD Camera”.*the one chosen on the Devices page is used/.test(micStatusHint({ use: 'both', name: 'HD Camera', found: false }))
       && /two microphones/.test(micStatusHint({ use: 'both', name: 'x', found: true, label: 'HD Camera Mono', second: true }))
       && /heard by HD Camera Mono/.test(micStatusHint({ use: 'chosen', name: 'x', found: true, label: 'HD Camera Mono' }))
-      && /already the usual/.test(micStatusHint({ use: 'both', name: 'x', found: true, label: 'EMEET', second: false, same: true })));
+      && /already the one chosen on the Devices page/.test(micStatusHint({ use: 'both', name: 'x', found: true, label: 'EMEET', second: false, same: true })));
 
     // The segmenter says how clearly each ear heard the voice.
     const near = createSegmenter({ endSilenceMs: 300 }); const far = createSegmenter({ endSilenceMs: 300 });
@@ -683,6 +683,53 @@ try {
       await silentFor(named, H.silentMs + 1000);
       check('a microphone the person NAMED is theirs: never passed over', opened.length === 1 && opened[0].id === 'steam', JSON.stringify(opened));
       named.stop();
+
+      // *** CHAT NOTE HP (row 2.408): THE MICROPHONE CHOSEN ON THE DEVICES PAGE IS THE ONE SPEECH HEARS. *** The arbiter's
+      // "usual" ('' ) opens whatever the Devices page chose; when that choice changes, `reopenMic` hears the new one.
+      const owner = { chosen: 'steam', released: [],
+        acquire(id, want, deviceId) { const dev = deviceId || owner.chosen; opened.push({ id: dev }); return Promise.resolve({
+          getTracks: () => [{ stop: () => { stopped += 1; } }],
+          getAudioTracks: () => [{ label: labelOf(dev), getSettings: () => ({ deviceId: dev }) }] }); },
+        release(id, immediate) { owner.released.push({ id, immediate: !!immediate }); },
+        list: async () => MICS };
+      async function make3(values) {
+        opened.length = 0; stopped = 0; owner.released.length = 0;
+        const rec = rankedRecognizer({ plan: enginePlanFrom({ speechMicSkipVirtual: false, ...values }), WebSocketImpl: FakeWS,
+          setTimer: c.setTimer, clearTimer: c.clearTimer, now: c.now, makeContext: () => fakeCtx, micOwner: owner });
+        rec.start(() => {});
+        await settle(); await settle(); await sleep(10);
+        return rec;
+      }
+      owner.chosen = 'steam';
+      const d = await make3({});
+      owner.chosen = 'jlab';
+      check('*** the Devices page’s choice changed: speech reopens on it, released at once so the device really closes ***',
+        d.reopenMic() === true && (await settle(), await settle(), await sleep(10), true)
+        && opened.map((o) => o.id).join() === 'steam,jlab' && owner.released.some((r) => r.immediate)
+        && d.status().opened === 'Microphone (JLab Go Cam Microphone)', JSON.stringify([opened, owner.released, d.status().opened]));
+      check('...and it is still listening on it', d.status().state !== 'no-mic' && d.status().hearing !== 'nothing-open',
+        JSON.stringify(d.status()));
+      // An utterance in progress is waited out.
+      owner.chosen = 'steam';
+      for (let i = 0; i < 60; i++) { d.feed('room', frame(QUIET, i), c.now()); c.advance(20); }   // the room's floor first
+      for (let i = 0; i < 20; i++) { d.feed('room', frame(LOUD, i), c.now()); c.advance(20); }
+      await settle();
+      const before = opened.length;
+      const talking = JSON.stringify(d.stats());
+      d.reopenMic();
+      await settle(); await sleep(10);
+      check('*** mid-utterance: not reopened yet (nobody is cut off mid-sentence) ***', opened.length === before, JSON.stringify(opened) + talking);
+      for (let i = 0; i < 60; i++) { d.feed('room', zeros, c.now()); c.advance(20); }
+      c.advance(500); await settle(); await settle(); await sleep(10);
+      check('...after the utterance ends, it is', opened.length === before + 1 && opened[opened.length - 1].id === 'steam', JSON.stringify(opened));
+      d.stop();
+      const own = await make3({ speechMic: 'chosen', speechMicName: 'JLab' });
+      check('a microphone NAMED in the Voice section is the person’s own: the Devices page’s change does not move it',
+        own.reopenMic() === false && opened.length === 1 && opened[0].id === 'jlab', JSON.stringify(opened));
+      own.stop();
+      check('the Voice section’s microphone rows are an option now: advanced, and the default names the Devices page',
+        ['speechMic', 'speechMicName'].every((k) => SPEECH_PASS_FIELDS.find((f) => f.key === k)?.level === 'advanced')
+        && /chosen on the Devices page/.test(SPEECH_PASS_FIELDS.find((f) => f.key === 'speechMic').options[0].label));
     }
 
     // *** ROW 2.400: THE WAKE PHRASES' SPELLING GOES TO EVERY ENGINE THAT TAKES HINTS. ***
