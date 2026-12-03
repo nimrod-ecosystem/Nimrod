@@ -245,7 +245,7 @@ export const SPEECH_PASS_FIELDS = [
   // A NAME, not a device id (argued): a person's row reaches every screen they use, and a browser's device ids are
   // its own; "HD Camera" means the same webcam on any of them. Part of the name is enough; case does not matter.
   { key: 'speechMicName', label: 'That microphone: part of its name', kind: 'text', default: '', level: 'standard',
-    note: 'For example: HD Camera. If no microphone has that name, the usual one is used, and the voice menu says so.' },
+    note: 'For example: HD Camera. If no microphone has that name, the usual one is used, and the Voice section says so.' },
   // (chat note HO, 2026-12-03) ON BY DEFAULT, ARGUED. FOR: a virtual input that sends only silence hears nobody, and it is
   // almost always the usual one by accident. AGAINST skipping virtual inputs by name alone, as asked: somebody who sends
   // a real microphone through a virtual mixer or a noise filter (Voicemeeter and the like) chose that on purpose, and it

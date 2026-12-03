@@ -3862,7 +3862,7 @@ const toTab = (m, id) => {
       await settled(() => rk.running && !!rk.cb, 6000);
       rk.setStatus(ownDown);
       check('*** their own voice model on and not answering: the line says where to turn it off ***',
-        await settled(() => /Your own voice model isn’t answering; using this screen’s own listening; not running your own voice model\? Turn off “Use my own voice model” in this menu/.test(item('voice-status')?.hint || ''), 6000),
+        await settled(() => /Your own voice model isn’t answering; using this screen’s own listening; not running your own voice model\? Turn off “Use my own voice model” in this section/.test(item('voice-status')?.hint || ''), 6000),
         JSON.stringify(item('voice-status')));
       await setRow({ voiceModelOn: false });
       await settled(() => rk.running && !!rk.cb, 6000);

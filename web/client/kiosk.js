@@ -5517,7 +5517,7 @@ export async function mountKiosk(root, {
     // answering: said where it is turned off, so the line can be about what is actually listening. Not turned off for
     // them: it may be a model they run only some evenings.
     const ownDown = r.voiceModelOn === true && (st?.engines || []).some((e) => e.slot === 'local' && e.state !== 'ready');
-    const awayNow = ownDown ? hints(awayNow0, 'not running your own voice model? Turn off “Use my own voice model” in this menu') : awayNow0;
+    const awayNow = ownDown ? hints(awayNow0, 'not running your own voice model? Turn off “Use my own voice model” in this section') : awayNow0;
     // The stand-in is not answering either: one more thing a person at a screen that hears nothing should know.
     const standInDown = st?.fallback && st.fallback.state !== 'ready' ? 'no speech program is answering on this computer either' : '';
     if (speechStatus === 'no-local') {
