@@ -286,7 +286,21 @@ try {
     const DEF = { id: 'default', label: 'Default - USB Microphone' }, COM = { id: 'communications', label: 'Communications - USB Microphone' };
     check('*** the browser’s "Default -" and "Communications -" stand-ins are not offered: a named device is chosen ***',
       JSON.stringify(buildRows([], [DEF, COM, USB, STRANGER]).extra.map((d) => d.id)) === JSON.stringify([USB.id, STRANGER.id]));
-    check('...one already on somebody’s list stays, and still shows', buildRows(['default'], [DEF, USB]).rows[0].label === DEF.label);
+    check('...one already on somebody’s list stays (the panel names it for what it is, below)', buildRows(['default'], [DEF, USB]).rows[0].label === DEF.label);
+    {
+      const host = document.createElement('div');
+      document.body.append(host);
+      const p = mountDevicePanel(host, { owner: { list: async () => [DEF, USB], labeled: async () => true, choose: async () => null, chosen: () => null },
+        settings: () => ({ microphonePreferred: ['default', USB.id] }) });
+      await p.refresh();
+      const names = [...host.querySelectorAll('.dv-name')].map((n) => n.textContent);
+      check('*** a "Default -" entry on a list says what it is: "This computer’s usual microphone (now: USB Microphone)" ***',
+        names[0] === 'This computer’s usual microphone (now: USB Microphone)' && names[1] === 'USB Microphone', JSON.stringify(names));
+      check('...and the page says an empty list follows the computer, and that speech, calls and Amplify use this choice',
+        /With none on the list, this computer's usual microphone is used/.test(host.textContent.replace(/\s+/g, ' '))
+        && /Spoken commands, calls and Amplify all use the one chosen here/.test(host.textContent.replace(/\s+/g, ' ')));
+      p.destroy(); host.remove();
+    }
   }
 
   section('the panel, driven');

@@ -139,6 +139,14 @@ export function mountDevicePanel(root, {
     </div>`;
 
   const el = (sel) => root.querySelector(sel);
+  // (note HP) A stand-in already on a list says what it is: it follows the computer's own setting, and its "Default -"
+  // label changes when that does, so it reads like a named device and is not one. Shown as such, with what it is now.
+  const rowName = (r) => {
+    const now = String(r.label || '').replace(/^(default|communications)\s+-\s+/i, '').trim();
+    if (r.id === 'default') return `This computer’s usual ${kind}${now ? ` (now: ${now})` : ''}`;
+    if (r.id === 'communications') return `This computer’s ${kind} for calls${now ? ` (now: ${now})` : ''}`;
+    return r.label || `A ${kind} used here before`;
+  };
 
   function render() {
     if (destroyed) return;
@@ -148,7 +156,7 @@ export function mountDevicePanel(root, {
 
     el('[data-list]').innerHTML = rows.map((r, i) => `
       <li class="dv-row${r.present ? '' : ' dv-missing'}" data-id="${esc(r.id)}">
-        <span class="dv-name">${esc(r.label || `A ${kind} used here before`)}</span>
+        <span class="dv-name">${esc(rowName(r))}</span>
         <span class="dv-state">${r.present ? 'plugged in' : 'not plugged in now'}</span>
         <span class="dv-move">
           <button type="button" data-up="${i}" aria-label="move up"${i === 0 ? ' disabled' : ''}>↑</button>
