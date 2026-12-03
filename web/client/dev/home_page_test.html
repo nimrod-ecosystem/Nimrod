@@ -658,6 +658,31 @@ try {
     stage2.remove();
   }
 
+  // (2026-12-02) A LIVE screen on Home: its state handles share the kiosk's push (home_embed.js, kiosk.js `givenPush`),
+  // so with the push up they idle instead of polling at the 1.5 s base all the time Home is open.
+  section('*** a live screen on Home hears the push and does not poll every 1.5 s ***');
+  {
+    const { mountEmbeddedScreen } = await import('../home_embed.js');
+    const { ensureProfile } = await import('../profile.js');
+    const pid = (await homeId()) || await ensureProfile(profiles, USER);
+    const stage3 = document.createElement('div');
+    stage3.style.cssText = 'position:fixed;left:-9999px;top:0;width:900px;height:600px';
+    document.body.append(stage3);
+    const e3 = await mountEmbeddedScreen({ stage: stage3, user: USER, profileId: pid });
+    await sleep(2600);
+    performance.clearResourceTimings();
+    await sleep(3500);
+    const per = {};
+    for (const r of performance.getEntriesByType('resource')) {
+      if (!/\/api\/(profiles|people)\/[^/]+\/state\//.test(r.name)) continue;
+      per[r.name] = (per[r.name] || 0) + 1;
+    }
+    const twice = Object.entries(per).filter(([, n]) => n > 1).map(([u, n]) => `${u.split('/state/')[1]} x${n}`);
+    check('*** after the first round of polls, no state URL is fetched twice in 3.5 s ***', twice.length === 0, twice.join(', '));
+    e3.destroy();
+    stage3.remove();
+  }
+
   // ============================================================================================
   // 2026-10-03, Mike: "Where are the overlays? I'd like to make a dashboard that's full screen photos with a small
   // clock overlay somewhere." Add has a "Put it" choice; Over the dashboard floats a module in a corner (layout.js

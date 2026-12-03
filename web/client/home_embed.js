@@ -19,6 +19,7 @@
 
 import { createProfilesClient } from './profile.js';
 import { createState } from './state.js';
+import { createPush } from './push.js';
 import { createLocalBackend, createLocalMediaSources } from './local_store.js';
 import { memoryStorage } from './module_try.js';
 import { normalizeLayout, isArranged } from './layout.js';
@@ -71,9 +72,12 @@ export async function mountEmbeddedScreen({ stage, user = null, profileId = null
       try { saved = await settings.load(); } catch { saved = {}; } finally { settings.destroy(); }
       const { moveToPerson, ...rest } = real;   // withheld: see the header
       const profiles = { ...rest, list: async () => [] };
+      // ONE push, shared with the kiosk (it destroys it): these handles hear "that changed" instead of polling at the
+      // 1.5 s base all the time Home is open (module_try.js does the same, 2026-12-02; kiosk.js `givenPush`).
+      const push = createPush({ user });
       kiosk = await mountKiosk(stage, {
-        ...seams, user, profileId, profiles,
-        makeState: (key, opts = {}, pid = profileId) => wrap(createState({ url: real.stateURL(pid, key), user, ...opts }), key),
+        ...seams, user, profileId, profiles, push,
+        makeState: (key, opts = {}, pid = profileId) => wrap(createState({ url: real.stateURL(pid, key), user, push, ...opts }), key),
         embedLayout: layoutFor(saved, screen.modules),
       });
     } else if (record) {
