@@ -38,7 +38,10 @@ import { reportSkipped } from './press_controls.js';
 import { createTryHost } from '../module_try.js';
 import { CATALOG } from '../modules_catalog.js';
 
-const types = CATALOG.map((c) => c.type);
+// `?only=pressgame,ai_office` measures just those, in that order (the whole catalog takes about eight minutes; a
+// leak hunt wants the suspect and the one after it). The last check then counts against that list, not the catalog.
+const only = (new URLSearchParams(location.search).get('only') || '').split(',').map((s) => s.trim()).filter(Boolean);
+const types = only.length ? only : CATALOG.map((c) => c.type);
 await Promise.all(types.map((t) => import(`../modules/${t}.js`)
   .catch((e) => console.error('could not load module file', t, e))));
 
@@ -94,6 +97,25 @@ async function measure(box) {
   // The page's own sleep above is one setTimeout tick; it is not the module's.
   return { fps: frames / s, tps: Math.max(0, ticks - 1) / s, anims: endless(box) };
 }
+// *** AFTER CLOSE (2026-12-02). *** The column above cannot see a module that keeps working after it is CLOSED: its
+// box is gone, so what it left running was charged to whichever module was measured next. That is how Wait and Go's
+// "Wait" speech watch (every 250 ms, after a close on its start menu) turned up on AI Office's row, three modules
+// later, found by accident. So after each module is closed and its box removed, the page is measured again with
+// nothing mounted. Endless animations are counted on the WHOLE page here (a module can leave one on <body>, outside
+// its box). A shorter settle (1 s) than the mount's: a fade-out or a last save is done by then.
+const AFTER_SETTLE_MS = 1000, AFTER_WINDOW_MS = 1500;
+async function measureAfterClose() {
+  await sleep(AFTER_SETTLE_MS);
+  frames = 0; ticks = 0; armed = true;
+  const t0 = performance.now();
+  await sleep(AFTER_WINDOW_MS);
+  armed = false;
+  const s = (performance.now() - t0) / 1000;
+  return { fps: frames / s, tps: Math.max(0, ticks - 1) / s, anims: endless(document.documentElement) };
+}
+// Left working after close: any frame loop, any endless animation, or a timer ticking twice a second or more (one
+// tick a second is the page's own slack; a module's once-a-second clock that kept going would still show at 1).
+const leftWorking = (a) => a && (a.fps >= 1 || a.anims > 0 || a.tps >= 2);
 
 try {
   section('the meter reads a known quantity first');
@@ -114,6 +136,23 @@ try {
     const quiet = await measure(host);
     check('nothing mounted reads as no frames and no ticks', quiet.fps < 1 && quiet.tps < 1,
       `${quiet.fps.toFixed(1)} fps, ${quiet.tps.toFixed(1)} ticks/s`);
+    const after = await measureAfterClose();
+    check('after close, nothing left running reads as not left working', !leftWorking({ ...after, anims: after.anims.length }),
+      `${after.fps.toFixed(1)} fps, ${after.anims.length} anim, ${after.tps.toFixed(1)} ticks/s`);
+    // A leak of the Wait and Go kind: a timer every 250 ms with nothing on the page that owns it.
+    const leak = setInterval(() => {}, 250);
+    const leaked = await measureAfterClose();
+    clearInterval(leak);
+    check('after close, a timer left ticking every 250 ms is caught', leftWorking({ ...leaked, anims: leaked.anims.length }),
+      `${leaked.tps.toFixed(1)} ticks/s`);
+    // And an endless animation left on <body>, outside any module's box.
+    const stray = document.createElement('div');
+    document.body.append(stray);
+    stray.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, iterations: Infinity });
+    const strayed = await measureAfterClose();
+    stray.remove();
+    check('after close, an endless animation left on the page outside the box is caught', strayed.anims.length === 1,
+      String(strayed.anims.length));
   }
 
   section('every module, mounted once and left alone');
@@ -135,20 +174,29 @@ try {
     try { tryHost.unmount(box); } catch { /* measured or not, it goes */ }
     box.remove();
     if (!r) continue;
-    const names = [...new Set(r.anims.map((a) => a.animationName || a.id || 'unnamed'))].slice(0, 3).join(' ');
-    rows.push({ type, fps: r.fps, tps: r.tps, anims: r.anims.length, names });
+    const a = await measureAfterClose();
+    const names = [...new Set(r.anims.map((x) => x.animationName || x.id || 'unnamed'))].slice(0, 3).join(' ');
+    rows.push({ type, fps: r.fps, tps: r.tps, anims: r.anims.length, names,
+      after: { fps: a.fps, tps: a.tps, anims: a.anims.length } });
   }
   rows.sort((a, b) => (b.fps - a.fps) || (b.anims - a.anims) || (b.tps - a.tps));
   // Drawing all the time: frames every second, or an endless animation. Busy timers: more than four ticks a second.
   const busy = (r) => r.fps >= 5 || r.anims > 0 || r.tps > 4;
   const t = document.createElement('table');
-  t.innerHTML = '<tr><th>module</th><th>frames/s</th><th>endless animations</th><th>timer ticks/s</th></tr>'
-    + rows.map((r) => `<tr class="${busy(r) ? 'bad' : ''}"><td>${r.type}</td><td>${r.fps.toFixed(1)}</td>`
-      + `<td>${r.anims}${r.names ? ' (' + r.names + ')' : ''}</td><td>${r.tps.toFixed(1)}</td></tr>`).join('');
+  t.innerHTML = '<tr><th>module</th><th>frames/s</th><th>endless animations</th><th>timer ticks/s</th>'
+    + '<th>after close (frames/anim/ticks)</th></tr>'
+    + rows.map((r) => `<tr class="${busy(r) || leftWorking(r.after) ? 'bad' : ''}"><td>${r.type}</td><td>${r.fps.toFixed(1)}</td>`
+      + `<td>${r.anims}${r.names ? ' (' + r.names + ')' : ''}</td><td>${r.tps.toFixed(1)}</td>`
+      + `<td>${r.after.fps.toFixed(1)}/${r.after.anims}/${r.after.tps.toFixed(1)}</td></tr>`).join('');
   out.append(t);
   const drawing = rows.filter(busy);
   note(`${drawing.length} of ${rows.length} modules keep working while nobody touches them: `
     + (drawing.map((r) => r.type).join(', ') || 'none'));
+  // A leak shows first on the row of the module that left it; one that lasts shows on every row after it too, so
+  // the FIRST row of a run of them is the one to look at.
+  const leaking = rows.filter((r) => leftWorking(r.after));
+  note(`${leaking.length} of ${rows.length} leave something working after they are closed: `
+    + (leaking.map((r) => r.type).join(', ') || 'none'));
   if (unmeasured.length) note(`not measured here: ${unmeasured.join('; ')}`);
   window.__idleCost = { rows, unmeasured };
   check('PRECONDITION: modules were actually measured (a report over nothing is not a report)',
@@ -160,8 +208,11 @@ try {
 // The summary carries the report's headline too, so a headless run (web/tools/run_suite.py) prints it.
 const busyNames = (window.__idleCost?.rows || []).filter((r) => r.fps >= 5 || r.anims > 0 || r.tps > 4)
   .map((r) => `${r.type} ${r.fps.toFixed(0)}fps/${r.anims}anim/${r.tps.toFixed(0)}tps`).join(', ');
+const leakNames = (window.__idleCost?.rows || []).filter((r) => leftWorking(r.after))
+  .map((r) => `${r.type} ${r.after.fps.toFixed(0)}fps/${r.after.anims}anim/${r.after.tps.toFixed(0)}tps`).join(', ');
 document.getElementById('summary').textContent = (failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`)
-  + (busyNames ? `. Keep working while idle: ${busyNames}` : '');
+  + (busyNames ? `. Keep working while idle: ${busyNames}` : '')
+  + (leakNames ? `. Still working after close: ${leakNames}` : '');
 document.getElementById('summary').className = failed ? 'fail' : 'pass';
 </script>
 </body>
