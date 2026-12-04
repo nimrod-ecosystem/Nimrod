@@ -35,6 +35,8 @@ than a single word falling back to the device's own synthesiser. If a word is ad
 generate its clip with that tool and that speaker, or leave it — the page falls back cleanly and
 writes the word on screen either way.
 
+**Also in the controllers' firmware (2026-12-04):** `yes`, `no` and `other`, at 16 kHz, are compiled into `firmware/nimrod_device/src/NimrodVoice.h` (by `firmware/tools/make_device_voice.py --from-wav web/client/aac/audio`), so the dual buttons say the word in the board's voice with no screen and no Wi-Fi. One voice, as above.
+
 **What CC BY 4.0 asks of us:** attribution, which is this entry. It does not restrict commercial
 use and does not require that derived work be shared alike. The 137 MB model itself is **not** in
 this repo and does not need to be — only its output is.
@@ -149,6 +151,20 @@ credit.
 | **Source** | [Open English WordNet](https://en-word.net/) 2025, Global WordNet Association |
 | **Licence** | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Changed:** the wording is rewritten and example sentences added |
 | **Credit shown** | On each such card ("Meaning based on Open English WordNet 2025 (CC BY 4.0), reworded"), and on the module's "Say where it came from" row, which stands when the card's line is turned off |
+
+---
+
+## Putting firmware on a controller - esptool-js
+
+`web/client/vendor/esptool-js/esptool.js` (with its `LICENSE` and `README.txt`)
+
+| | |
+|---|---|
+| **What** | Espressif's flasher for the browser: writes firmware to an ESP32 over Web Serial |
+| **Author** | Espressif Systems |
+| **Licence** | **Apache-2.0** (its `LICENSE` is beside it); bundles pako (MIT) and atob-lite (MIT) |
+| **Source** | npm `esptool-js` 0.7.1, its own `bundle.js`, unchanged; fetched 2026-12-04, integrity checked (README.txt) |
+| **Used by** | `add_device.html`, to put Nimrod's firmware on a new controller over its USB cable |
 
 ---
 

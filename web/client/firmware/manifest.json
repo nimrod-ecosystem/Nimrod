@@ -1,0 +1,99 @@
+{
+  "format": "nimrod.firmware.v1",
+  "version": "0.2.0",
+  "targets": [
+    {
+      "id": "core2_buttons",
+      "label": "Dual Button on a Core2",
+      "chip": "ESP32",
+      "parts": [
+        {
+          "path": "core2_buttons/bootloader.bin",
+          "offset": 4096,
+          "bytes": 25024,
+          "sha256": "42994d5686c9996f6f1d6946f9c9a8ad77fa8f3fa9dd803fb348db68afef6a3b"
+        },
+        {
+          "path": "core2_buttons/partitions.bin",
+          "offset": 32768,
+          "bytes": 3072,
+          "sha256": "bd0f7954aca2ef7d925ee21aaa1f3dc8822d1d6ce5cbbd26a135e5886bfff6ce"
+        },
+        {
+          "path": "core2_buttons/boot_app0.bin",
+          "offset": 57344,
+          "bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        {
+          "path": "core2_buttons/app.bin",
+          "offset": 65536,
+          "bytes": 1491904,
+          "sha256": "4f5d3ab16ca48ae8d10068c515a7e936f8ef8891658aabfcae6831d3734f5a65"
+        }
+      ]
+    },
+    {
+      "id": "atoms3r_buttons",
+      "label": "Dual Button on an AtomS3R",
+      "chip": "ESP32-S3",
+      "parts": [
+        {
+          "path": "atoms3r_buttons/bootloader.bin",
+          "offset": 0,
+          "bytes": 19984,
+          "sha256": "3a06e81d78e928687d7acd8abcd069543a4413de4398e2e2940a97b3fc739fd8"
+        },
+        {
+          "path": "atoms3r_buttons/partitions.bin",
+          "offset": 32768,
+          "bytes": 3072,
+          "sha256": "1d9cca96de0fe07ad7fc0648b9878ddecd9ce565e38b589ad20fea698ed4c80c"
+        },
+        {
+          "path": "atoms3r_buttons/boot_app0.bin",
+          "offset": 57344,
+          "bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        {
+          "path": "atoms3r_buttons/app.bin",
+          "offset": 65536,
+          "bytes": 1505344,
+          "sha256": "aa4837f3d2e3253cde40e8d6b6e24e80934f9708a6e3db2d6326b96fe1878742"
+        }
+      ]
+    },
+    {
+      "id": "dial_buttons",
+      "label": "Dual Button on a Dial",
+      "chip": "ESP32-S3",
+      "parts": [
+        {
+          "path": "dial_buttons/bootloader.bin",
+          "offset": 0,
+          "bytes": 19984,
+          "sha256": "3a06e81d78e928687d7acd8abcd069543a4413de4398e2e2940a97b3fc739fd8"
+        },
+        {
+          "path": "dial_buttons/partitions.bin",
+          "offset": 32768,
+          "bytes": 3072,
+          "sha256": "1d9cca96de0fe07ad7fc0648b9878ddecd9ce565e38b589ad20fea698ed4c80c"
+        },
+        {
+          "path": "dial_buttons/boot_app0.bin",
+          "offset": 57344,
+          "bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        {
+          "path": "dial_buttons/app.bin",
+          "offset": 65536,
+          "bytes": 1462592,
+          "sha256": "01c2761f540f25fcbb50303c6417484a65be8f2e5d8b821e13d86b1bb88ed7e3"
+        }
+      ]
+    }
+  ]
+}

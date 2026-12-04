@@ -20,7 +20,7 @@ Serial to the device (firmware/nimrod_device section 4), then claims the device'
 <script type="module">
 import { packet, rpc, parsePackets, decodeResult, wifiPayload, codeFromLink, networksFrom, createImprovClient,
   usbSetupSupported, TYPE, CMD, STATE, ERROR, IMPROV_HEADER } from '../usb_setup.js';
-import { mountAddDevice } from '../add_device.js';
+import { mountAddDevice, targetsFor, olderVersion, sha256Hex, MANIFEST_URL, FLASH_BAUD } from '../add_device.js';
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
 function check(name, cond, detail = '') {
@@ -171,6 +171,57 @@ try {
     for (let i = 0; i < 50 && page.step !== 'signed-out'; i++) await tick(5);
     stage.querySelector('[data-signin]')?.click();
     check('signed out: asked to sign in before anything is sent to the device', page.step === 'signed-out' && signedIn && dev.heard.length === 0);
+  }
+  // ---- installing the firmware (esptool-js, faked: what the page asks of it) ----
+  {
+    check('firmware fits by chip; versions compare by number', J(targetsFor({ targets: [{ id: 'a', chip: 'ESP32' }, { id: 'b', chip: 'ESP32-S3' }] }, 'esp32-s3').map((t) => t.id)) === J(['b'])
+      && olderVersion('0.2.0', '0.10.0') && !olderVersion('0.2.0', '0.2.0') && !olderVersion('1.0', '0.9.9'));
+    const app = Uint8Array.from([1, 2, 3, 4]), boot = Uint8Array.from([9, 9]);
+    const goodManifest = async (bad = false) => ({ version: '0.2.0', targets: [
+      { id: 'core2_buttons', label: 'Dual Button on a Core2', chip: 'ESP32', parts: [
+        { path: 'core2_buttons/bootloader.bin', offset: 0x1000, sha256: await sha256Hex(boot) },
+        { path: 'core2_buttons/app.bin', offset: 0x10000, sha256: bad ? '00' : await sha256Hex(app) }] },
+      { id: 'dial_buttons', label: 'Dual Button on a Dial', chip: 'ESP32-S3', parts: [] }] });
+    async function run({ chip = 'ESP32', bad = false } = {}) {
+      const stage = document.getElementById('stage');
+      const dev = fakeDevice();
+      const written = [], steps = [];
+      const m = await goodManifest(bad);
+      const fetchImpl = async (url) => {
+        if (url === '/api/me') return new Response('{"user":"u"}');
+        if (url === MANIFEST_URL) return new Response(JSON.stringify(m));
+        if (url === '/firmware/core2_buttons/bootloader.bin') return new Response(boot);
+        if (url === '/firmware/core2_buttons/app.bin') return new Response(app);
+        return new Response('', { status: 404 });
+      };
+      const esptool = async () => ({
+        Transport: class { constructor(port) { this.port = port; } async disconnect() { steps.push('disconnect'); } },
+        ESPLoader: class {
+          constructor(o) { this.o = o; this.chip = { CHIP_NAME: chip }; }
+          async main() { steps.push(`main@${this.o.baudrate}`); return chip; }
+          async writeFlash(o) { steps.push('write'); for (const f of o.fileArray) written.push([f.address, [...f.data]]); o.reportProgress(0, 2, 2); o.reportProgress(1, 4, 4); written.opts = o; }
+          async after(k) { steps.push(k); }
+        },
+      });
+      const page = mountAddDevice(stage, { nav: { serial: { requestPort: async () => ({}) } }, fetchImpl, origin: 'https://site.test',
+        open: async () => dev.io, esptool, wait: async () => {} });
+      stage.querySelector('[data-install]').click();
+      for (let i = 0; i < 80 && !['wifi', 'failed', 'pick'].includes(page.step); i++) await tick(5);
+      return { page, stage, written, steps, dev };
+    }
+    const r1 = await run();
+    check('*** a new Core2: Nimrod installed from the page, each part where the manifest says ***',
+      J(r1.written.map(([a, d]) => [a, d])) === J([[0x1000, [9, 9]], [0x10000, [1, 2, 3, 4]]]), J(r1.written));
+    check('...its saved Wi-Fi and pairing kept (no erase), the flash settings kept, compressed',
+      r1.written.opts.eraseAll === false && r1.written.opts.flashMode === 'keep' && r1.written.opts.flashSize === 'keep' && r1.written.opts.compress === true);
+    check('...then restarted and let go of, in that order', J(r1.steps) === J([`main@${FLASH_BAUD}`, 'write', 'hard_reset', 'disconnect']), J(r1.steps));
+    check('*** and straight on to the Wi-Fi, talking to the new firmware ***', r1.page.step === 'wifi' && /Nimrod buttons/.test(r1.stage.textContent), r1.page.step);
+    const r2 = await run({ bad: true });
+    check('*** a part that arrives damaged: nothing is written ***', r2.page.step === 'failed' && r2.written.length === 0 && /damaged/.test(r2.stage.textContent));
+    const r3 = await run({ chip: 'ESP32-C6' });
+    check('a chip Nimrod has no firmware for: said, nothing written', r3.page.step === 'failed' && r3.written.length === 0 && /no firmware for this chip/.test(r3.stage.textContent));
+    const r4 = await run({ chip: 'ESP32-S3' });
+    check('one firmware for the chip: no question asked (the S3 has one in this list)', r4.page.step !== 'pick');
   }
 } catch (err) {
   check('the suite ran to the end', false, String(err && err.stack || err));

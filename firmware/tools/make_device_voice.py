@@ -5,7 +5,15 @@ a portable yes/no device for doctor visits and such." So a host with a speaker (
 Wi-Fi and no screen. The recordings are compiled into the firmware (firmware/nimrod_device/src/NimrodVoice.h): no
 microSD card, nothing to copy, and they cannot go missing.
 
-Made here, on this computer, with Chatterbox Turbo (Resemble AI, MIT; every sound carries its watermark) through the
+THE ONES IN THE FIRMWARE NOW (2026-12-04) are the communication board's own words, so the device and the board on a
+screen speak in one voice:
+
+  python firmware/tools/make_device_voice.py --from-wav web/client/aac/audio --note "The communication board's own words ..."
+
+(Piper, en_US-libritts-high speaker 552, CC BY 4.0: ATTRIBUTIONS.md.) The first ones were made with Chatterbox, below,
+before it was noticed that the board already had all three words.
+
+Or made here, on this computer, with Chatterbox Turbo (Resemble AI, MIT; every sound carries its watermark) through the
 site's own voice program (web/tts_service/tts_service.py ChatterboxEngine), in the model's own voice unless --reference
 names a recording to speak in. Run it with Chatterbox's Python:
 

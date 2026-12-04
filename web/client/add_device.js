@@ -5,23 +5,60 @@
 // choice, which the page cannot make for them); the page reads what the device is and the networks it can see; the
 // person picks one and types its password; the device joins and sends back its pairing link; the page claims that code
 // for the signed-in account; and the device's own screen then asks whose screens, chosen with its buttons.
+//
+// INSTALLING THE FIRMWARE (Mike, 2026-12-04: "yes to esptool-js"): a device with no Nimrod firmware, or an older one,
+// gets it from here: no Arduino. esptool-js (web/client/vendor/esptool-js, Apache-2.0) writes the parts that
+// firmware/tools/release_firmware.py built (web/client/firmware/manifest.json says which part goes where); the page
+// offers only the firmware that fits the chip it finds, checks every part's SHA-256 against the manifest before writing
+// it, and keeps the device's saved settings (no erase). Then the device restarts and the page carries on to the Wi-Fi.
 
 import { usbSetupSupported, createImprovClient, openPort, codeFromLink } from './usb_setup.js';
 import { authHeaders } from './auth.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const OTHER = '\u0000other';   // the "a network it did not list" choice
+export const MANIFEST_URL = '/firmware/manifest.json';
+// Rule 1, argued. FLASH_BAUD: how fast the parts go down the cable. Arduino itself uses 921600 for the S3 boards and
+// 1500000 for the Core2; 921600 is the faster speed both of their USB chips are known to take. Slower is safer on a poor
+// cable and takes longer (a 1.5 MB program: about 20 s at 921600, a minute and a half at 115200).
+// RESTART_MS: how long a device takes to start again after the install, before the page talks to it (the Core2 shows
+// its first screen in about two seconds; the S3 boards also have to reappear as a USB device).
+export const FLASH_BAUD = 921600;
+export const RESTART_MS = 4000;
+
+export async function sha256Hex(bytes, subtle = globalThis.crypto?.subtle) {
+  const d = await subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+// The manifest's firmware that fits a chip (esptool-js's chip.CHIP_NAME: "ESP32", "ESP32-S3"). Pure.
+export function targetsFor(manifest, chip) {
+  return (manifest?.targets || []).filter((t) => String(t.chip).toUpperCase() === String(chip || '').toUpperCase());
+}
+
+// "0.2.0" < "0.10.0", by number. Pure.
+export function olderVersion(have, latest) {
+  const a = String(have || '0').split('.').map((x) => parseInt(x, 10) || 0);
+  const b = String(latest || '0').split('.').map((x) => parseInt(x, 10) || 0);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] || 0) !== (b[i] || 0)) return (a[i] || 0) < (b[i] || 0);
+  return false;
+}
+
+const loadEsptool = () => import('./vendor/esptool-js/esptool.js');
 
 export function mountAddDevice(root, {
   nav = (typeof navigator !== 'undefined' ? navigator : null),
   fetchImpl = (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null),
   origin = (typeof location !== 'undefined' ? location.origin : ''),
   open = openPort,
+  esptool = loadEsptool,
+  wait = (ms) => new Promise((r) => setTimeout(r, ms)),
   goSignIn = () => { location.href = `/auth/login?next=${encodeURIComponent('/add_device.html')}`; },
 } = {}) {
   let step = usbSetupSupported(nav) ? 'start' : 'unsupported';
   let info = null, networks = [], chosen = '', message = '', link = '', added = '';
-  let io = null, client = null;
+  let io = null, client = null, port = null;
+  let manifest = null, fits = [], loader = null, transport = null, progress = 0, canInstall = false;
 
   root.innerHTML = '<div class="pc-card" data-card></div>';
   const card = root.querySelector('[data-card]');
@@ -31,6 +68,8 @@ export function mountAddDevice(root, {
     try { await io?.close(); } catch { /* gone */ }
     client = null; io = null;
   }
+
+  const installButton = (label) => `<button class="pc-go pc-second" data-install>${esc(label)}</button>`;
 
   function paint() {
     card.dataset.state = step;
@@ -44,6 +83,8 @@ export function mountAddDevice(root, {
       done: 'Added',
       'wifi-only': 'The Wi-Fi is set',
       failed: 'That did not work',
+      pick: 'Which device is it?',
+      installing: 'Installing Nimrod…',
     }[step];
     let body = '';
     if (step === 'unsupported') {
@@ -56,11 +97,13 @@ export function mountAddDevice(root, {
     } else if (step === 'start') {
       body = `<p class="pc-body">Plug the device into this computer with its USB cable, then press Connect. The browser
         asks which device: choose the one that appeared when you plugged it in.</p>
-        <button class="pc-go" data-connect>Connect</button>`;
+        <button class="pc-go" data-connect>Connect</button>
+        <p class="pc-body pc-small">A new device, with nothing of Nimrod's on it yet? ${installButton('Install Nimrod on it')}</p>`;
     } else if (step === 'working') {
       body = `<div class="pc-wait" role="status">${esc(message)}</div>`;
     } else if (step === 'wifi') {
       const opts = networks.map((n) => `<option value="${esc(n.ssid)}"${n.ssid === chosen ? ' selected' : ''}>${esc(n.ssid)}${n.secured ? '' : ' (open)'}</option>`).join('');
+      const older = manifest && info && olderVersion(info.version, manifest.version);
       body = `<p class="pc-body">Which Wi-Fi should it use? The password goes down the cable to the device only: it is
         not sent to Nimrod.</p>
         <label class="pc-label" for="ad-net">Network</label>
@@ -71,7 +114,8 @@ export function mountAddDevice(root, {
         </div>
         <label class="pc-label pc-label-name" for="ad-pass">Password</label>
         <input id="ad-pass" class="pc-name" data-pass type="password" autocomplete="off">
-        <button class="pc-go" data-join>Connect it</button>`;
+        <button class="pc-go" data-join>Connect it</button>
+        ${older ? `<p class="pc-body pc-small">Its firmware is ${esc(info.version)}; the newest is ${esc(manifest.version)}. ${installButton('Update it first')}</p>` : ''}`;
     } else if (step === 'joining') {
       body = '<div class="pc-wait" role="status">The device is joining the network and asking the site for a code. This can take up to a minute.</div>';
     } else if (step === 'done') {
@@ -83,11 +127,21 @@ export function mountAddDevice(root, {
       body = `<p class="pc-body">${esc(message)}</p>${link ? `<p class="pc-body"><a href="${esc(link)}" target="_blank" rel="noopener">${esc(link)}</a></p>` : ''}
         <button class="pc-go" data-again>Add another</button>`;
     } else if (step === 'failed') {
-      body = `<p class="pc-body">${esc(message)}</p><button class="pc-go" data-again>Try again</button>`;
+      body = `<p class="pc-body">${esc(message)}</p><button class="pc-go" data-again>Try again</button>
+        ${canInstall ? `<p class="pc-body pc-small">If it has no Nimrod firmware yet: ${installButton('Install Nimrod on it')}</p>` : ''}`;
+    } else if (step === 'pick') {
+      body = `<p class="pc-body">${esc(message)}</p>` + fits.map((t, i) =>
+        `<button class="pc-go pc-second" data-target="${i}">${esc(t.label)}</button>`).join('');
+    } else if (step === 'installing') {
+      body = `<div class="pc-wait" role="status">${esc(message)}</div>
+        <progress class="pc-progress" max="100" value="${progress}">${progress}%</progress>
+        <p class="pc-body pc-small">Keep it plugged in until this finishes. Its saved Wi-Fi and pairing are kept.</p>`;
     }
     card.innerHTML = `<h1 class="pc-title">${esc(title)}</h1>${body}`;
     card.querySelector('[data-signin]')?.addEventListener('click', () => goSignIn());
     card.querySelector('[data-connect]')?.addEventListener('click', () => { connect(); });
+    card.querySelector('[data-install]')?.addEventListener('click', () => { install(); });
+    card.querySelectorAll('[data-target]').forEach((b) => b.addEventListener('click', () => { flash(fits[Number(b.dataset.target)]); }));
     card.querySelector('[data-again]')?.addEventListener('click', async () => { await close(); step = 'start'; paint(); });
     card.querySelector('[data-net]')?.addEventListener('change', (e) => {
       chosen = e.target.value;
@@ -99,7 +153,7 @@ export function mountAddDevice(root, {
     });
   }
 
-  function fail(e) { step = 'failed'; message = e?.message || String(e); paint(); }
+  function fail(e, offerInstall = false) { step = 'failed'; message = e?.message || String(e); canInstall = offerInstall; paint(); }
 
   async function signedIn() {
     try {
@@ -108,8 +162,28 @@ export function mountAddDevice(root, {
     } catch { return false; }
   }
 
+  async function readManifest() {
+    if (manifest) return manifest;
+    try {
+      const r = await fetchImpl(MANIFEST_URL, { credentials: 'same-origin' });
+      manifest = r.ok ? await r.json() : null;
+    } catch { manifest = null; }
+    return manifest;
+  }
+
+  // Talk to the device on `port` with Improv: what it is, then the networks it sees.
+  async function talk() {
+    io = await open(port);
+    client = createImprovClient(io);
+    info = await client.info();
+    readManifest();   // for "update it first"; not waited for
+    message = 'Looking for Wi-Fi networks near the device…'; paint();
+    networks = await client.scan();
+    chosen = networks[0]?.ssid || OTHER;
+    step = 'wifi'; paint();
+  }
+
   async function connect() {
-    let port;
     try {
       // Asked first, while the press still counts as the person's: a browser only shows its port list for a press.
       port = await nav.serial.requestPort();
@@ -117,19 +191,90 @@ export function mountAddDevice(root, {
     step = 'working'; message = 'Talking to the device…'; paint();
     try {
       if (!(await signedIn())) { step = 'signed-out'; paint(); return; }
-      io = await open(port);
-      client = createImprovClient(io);
-      info = await client.info();
-      message = 'Looking for Wi-Fi networks near the device…'; paint();
-      networks = await client.scan();
-      chosen = networks[0]?.ssid || OTHER;
-      step = 'wifi'; paint();
+      await talk();
     } catch (e) {
       await close();
-      fail(e?.timeout ? new Error('The device did not answer. It may need the newest Nimrod firmware, or a moment after plugging in: try again.') : e);
+      fail(e?.timeout ? new Error('The device did not answer. It may not have Nimrod\'s firmware yet, or an older one.') : e, true);
     }
   }
 
+  // ---- installing ----
+  async function install() {
+    if (!port) {
+      try { port = await nav.serial.requestPort(); } catch { return; }
+    }
+    await close();
+    step = 'working'; message = 'Reading the device…'; paint();
+    try {
+      const m = await readManifest();
+      if (!m || !m.targets?.length) throw new Error('The firmware list could not be read from the site. Try again in a minute.');
+      const { ESPLoader, Transport } = await esptool();
+      transport = new Transport(port, false);
+      const quiet = { clean() {}, writeLine() {}, write() {} };
+      loader = new ESPLoader({ transport, baudrate: FLASH_BAUD, terminal: quiet });
+      await loader.main();
+      const chip = loader.chip?.CHIP_NAME;
+      fits = targetsFor(m, chip);
+      if (!fits.length) throw new Error(`Nimrod has no firmware for this chip (${chip || 'unknown'}) yet.`);
+      if (fits.length === 1) { await flash(fits[0]); return; }
+      step = 'pick'; message = `It is an ${chip}. Which of these is it?`; paint();
+    } catch (e) {
+      await endFlasher();
+      fail(e);
+    }
+  }
+
+  async function endFlasher() {
+    try { await transport?.disconnect(); } catch { /* gone */ }
+    transport = null; loader = null;
+  }
+
+  async function flash(target) {
+    step = 'installing'; progress = 0; message = `Fetching the firmware for the ${target.label}…`; paint();
+    try {
+      const files = [];
+      for (const p of target.parts) {
+        const r = await fetchImpl(`/firmware/${p.path}`, { credentials: 'same-origin' });
+        if (!r.ok) throw new Error(`The site did not send ${p.path} (${r.status}).`);
+        const data = new Uint8Array(await r.arrayBuffer());
+        if (p.sha256 && (await sha256Hex(data)) !== p.sha256) throw new Error(`${p.path} arrived damaged; nothing was written. Try again.`);
+        files.push({ data, address: p.offset });
+      }
+      const total = files.reduce((a, f) => a + f.data.length, 0);
+      const done = files.map(() => 0);
+      message = `Installing on the ${target.label}…`; paint();
+      await loader.writeFlash({
+        fileArray: files, flashMode: 'keep', flashFreq: 'keep', flashSize: 'keep', eraseAll: false, compress: true,
+        reportProgress: (i, written) => {
+          done[i] = Math.min(written, files[i].data.length);
+          const pct = Math.floor((100 * done.reduce((a, b) => a + b, 0)) / total);
+          if (pct !== progress) {
+            progress = pct;
+            const bar = card.querySelector('.pc-progress');
+            if (bar) { bar.value = pct; bar.textContent = `${pct}%`; }
+          }
+        },
+      });
+      await loader.after('hard_reset');
+      await endFlasher();
+      step = 'working'; message = 'Installed. The device is starting again…'; paint();
+      await wait(RESTART_MS);
+      try {
+        await talk();
+      } catch {
+        await close();
+        // An ESP32-S3 comes back as a new USB device, which the browser has to be asked for again.
+        port = null;
+        step = 'start'; paint();
+        card.querySelector('.pc-body').textContent = 'Installed. Press Connect and choose the device again to give it the Wi-Fi.';
+      }
+    } catch (e) {
+      await endFlasher();
+      fail(e);
+    }
+  }
+
+  // ---- the Wi-Fi and the claim ----
   async function join(ssid, password) {
     if (!ssid) return;
     step = 'joining'; paint();
@@ -160,5 +305,5 @@ export function mountAddDevice(root, {
   }
 
   paint();
-  return { get step() { return step; }, connect, join, close };
+  return { get step() { return step; }, connect, install, join, close };
 }

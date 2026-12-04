@@ -1,0 +1,129 @@
+"""release_firmware.py - BUILD THE CONTROLLERS' FIRMWARE FOR THE "ADD A DEVICE" PAGE TO INSTALL (row 2.443).
+
+The page (web/client/add_device.html) puts Nimrod's firmware onto a controller over its USB cable with esptool-js
+(web/client/vendor/esptool-js). This builds each controller's firmware with arduino-cli and writes what the page needs
+into web/client/firmware/: for each one, its parts (bootloader, partition table, boot selector, the program) and
+manifest.json saying which part goes where.
+
+WHERE EACH PART GOES IS THE BUILD'S OWN ANSWER, not written here: arduino-cli writes `flash_args` into the build folder
+(the board package's own recipe: "--flash-mode dio ... / 0x1000 x.bootloader.bin / 0x8000 x.partitions.bin ..."), and
+this reads it. So an ESP32's bootloader at 0x1000 and an ESP32-S3's at 0x0 come from the boards, not from a table here.
+
+Run it only for a release, deliberately: every run puts about 1.5 MB per controller into the repository's history.
+(Rule 1, argued: the alternative is hosting the files somewhere else, a release page or a bucket, which is one more
+place to sign in to and keep in step. For three controllers updated rarely, the repository is the simpler place; move
+them when they are updated often.)
+
+  py -3.13 firmware/tools/release_firmware.py --cli "<path to arduino-cli.exe>" --config E:\\arduino\\arduino-cli.yaml
+"""
+import argparse, hashlib, json, os, shutil, subprocess, sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+OUT = os.path.join(ROOT, 'web', 'client', 'firmware')
+LIB = os.path.join(ROOT, 'firmware', 'nimrod_device')
+S3 = 'FlashSize=8M,PartitionScheme=default_8MB'
+# What the page can install. `chip`: esptool-js's own name for the chip (ESPLoader chip.CHIP_NAME), which the page
+# reads from the device to offer only what fits it.
+TARGETS = [
+    {'id': 'core2_buttons', 'label': 'Dual Button on a Core2', 'chip': 'ESP32', 'fqbn': 'm5stack:esp32:m5stack_core2',
+     'options': '', 'sketch': 'dual_buttons'},
+    {'id': 'atoms3r_buttons', 'label': 'Dual Button on an AtomS3R', 'chip': 'ESP32-S3',
+     'fqbn': 'm5stack:esp32:m5stack_atoms3r', 'options': S3, 'sketch': 'dual_buttons'},
+    {'id': 'dial_buttons', 'label': 'Dual Button on a Dial', 'chip': 'ESP32-S3', 'fqbn': 'm5stack:esp32:m5stack_dial',
+     'options': S3, 'sketch': 'dual_buttons'},
+]
+
+
+def parse_flash_args(text):
+    """The build's flash_args -> [(offset, filename)]. The first line is the flash settings; each other line is
+    '<offset> <file>'. Pure."""
+    parts = []
+    for line in text.splitlines()[1:]:
+        bits = line.strip().split(None, 1)
+        if len(bits) == 2 and bits[0].lower().startswith('0x'):
+            parts.append((int(bits[0], 16), bits[1].strip()))
+    return parts
+
+
+def home_forms():
+    """This computer's home folder, every way a build might write it. Read from the environment, so no folder name is
+    written in this file (2026-12-04: the first build carried it, from M5Unified's and M5GFX's own file names in their
+    log messages, and was caught before it was committed; the repository is public)."""
+    h = os.path.expanduser('~')
+    return sorted({h, h.replace('\\', '/'), h.replace('/', '\\')}, key=len, reverse=True)
+
+
+def prefix_map_flags():
+    """-fmacro-prefix-map for each form of the home folder: __FILE__ inside it becomes "~"."""
+    return ' '.join(f'"-fmacro-prefix-map={h}=~"' for h in home_forms())
+
+
+def leaks(data):
+    """The home folder's name, if any form of it is in `data` (case ignored). -> the form found, or ''. Pure but for
+    the environment it reads."""
+    low = data.lower()
+    for h in home_forms():
+        if h.lower().encode('utf-8', 'ignore') in low:
+            return h
+        tail = os.path.basename(h.rstrip('\\/'))   # the folder's own name, wherever it turns up
+        if len(tail) >= 4 and tail.lower().encode('utf-8', 'ignore') in low:
+            return tail
+    return ''
+
+
+def build(cli, config, t, work):
+    bp = os.path.join(work, t['id'])
+    flags = prefix_map_flags()
+    cmd = [cli, '--config-file', config, 'compile', '-b', t['fqbn'], '--library', LIB, '--build-path', bp,
+           '--build-property', f'compiler.c.extra_flags={flags}', '--build-property', f'compiler.cpp.extra_flags={flags}']
+    if t['options']:
+        cmd += ['--board-options', t['options']]
+    cmd.append(os.path.join(ROOT, 'firmware', t['sketch']))
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit(f'{t["id"]}: the build failed\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}')
+    with open(os.path.join(bp, 'flash_args'), encoding='utf-8') as f:
+        return bp, parse_flash_args(f.read())
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
+    ap.add_argument('--cli', required=True, help='arduino-cli.exe')
+    ap.add_argument('--config', default='', help='arduino-cli --config-file')
+    ap.add_argument('--version', required=True, help='this release\'s version, e.g. 0.2.0 (what the device reports)')
+    ap.add_argument('--work', default=os.path.join(os.environ.get('TEMP', '.'), 'nimrod_fw_release'))
+    a = ap.parse_args(argv)
+    os.makedirs(OUT, exist_ok=True)
+    manifest = {'format': 'nimrod.firmware.v1', 'version': a.version, 'targets': []}
+    for t in TARGETS:
+        bp, parts = build(a.cli, a.config, t, a.work)
+        dest = os.path.join(OUT, t['id'])
+        if os.path.isdir(dest):
+            shutil.rmtree(dest)
+        os.makedirs(dest)
+        out_parts = []
+        for offset, name in parts:
+            src = os.path.join(bp, name)
+            data = open(src, 'rb').read()
+            if leaks(data):
+                raise SystemExit(f'{t["id"]}/{name}: carries this computer\'s home folder name; NOT written. '
+                                 'A library is putting a file name into the program; add its prefix to prefix_map_flags.')
+            short = {'.bootloader.bin': 'bootloader.bin', '.partitions.bin': 'partitions.bin'}
+            fname = next((v for k, v in short.items() if name.endswith(k)), None) or \
+                ('boot_app0.bin' if name == 'boot_app0.bin' else 'app.bin')
+            with open(os.path.join(dest, fname), 'wb') as f:
+                f.write(data)
+            out_parts.append({'path': f'{t["id"]}/{fname}', 'offset': offset, 'bytes': len(data),
+                              'sha256': hashlib.sha256(data).hexdigest()})
+        manifest['targets'].append({k: t[k] for k in ('id', 'label', 'chip')} | {'parts': out_parts})
+        print(t['id'], ', '.join(f'{p["path"]}@{hex(p["offset"])}' for p in out_parts), flush=True)
+    with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(manifest, f, indent=2)
+        f.write('\n')
+    print('wrote', os.path.join(OUT, 'manifest.json'))
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())
