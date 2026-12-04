@@ -7,8 +7,9 @@
 // or a changed action needs no reflash. The physical Dial (an M5Stack Dial, ESP32-S3) only has to send its turns and
 // presses and show the screen it is given.
 //
-// WHAT THE FIRMWARE THEN HAS TO DO, PROPOSED, NOT BUILT (the device is not in hand): (a) send `next`/`prev` per detent
-// and `select` per press over Wi-Fi, the way the AtomS3R sends its button today; (b) show the screen. The screens are
+// WHAT THE FIRMWARE HAS TO DO: (a) send `next`/`prev` per detent and `select` per press over Wi-Fi: COMPILED 2026-12-04,
+// not yet flashed (firmware/dial_wifi, on firmware/nimrod_device; the screen's brain is dial_host.js); (b) show the screen:
+// not built. The screens are
 // SVG (dial_screens.js). The ESP32 is unlikely to draw SVG itself (Design's note, inferred), so the likely shape is the
 // page drawing the SVG onto a 240 by 240 canvas and sending the pixels; Code's guess, to be measured with the device.
 //
