@@ -845,6 +845,17 @@ export const CATALOG = [
     needs: 'Nothing.',
     why: 'Make a dashboard, fill it, open one, without leaving the dashboard you are on. Open goes the way the bar’s own list goes.',
   },
+  // 2026-12-04 (row 2.421): the Scenes tab, in a panel.
+  {
+    type: 'page_scenes',
+    stage: 'beta',
+    title: 'Scenes page',
+    group: 'practice',
+    use: 'touch',
+    lead: 'The whole Scenes settings page, in a panel.',
+    needs: 'A screen set to a person.',
+    why: 'Sets of dashboards and modules that go together, each with the name it is called out loud. Show opens one on this screen.',
+  },
   {
     type: 'page_media',
     stage: 'beta',

@@ -1,0 +1,209 @@
+// scenes.js -- A PERSON'S SCENES, AS DATA (rows 2.421, 2.425; chat's note HR 2 and 6). PURE: no page, no bus, no fetch.
+//
+// Mike, 2026-12-04: "To do this correctly we'll need scenes (collections of dashboards). ... It would be pretty much like
+// dashboards, but you would select dashboards that group together to form a scene." And: "I should be able to add a
+// module directly to the list of things in the scene and give it a name so Yes/no for AAC and words for did you know."
+//
+// A SCENE is a name and a list of ITEMS, in the order a turn of the Dial meets them:
+//   { kind: 'dashboard', ref: <dashboard id>, name }   one of the person's dashboards
+//   { kind: 'module', type: <module type>, name }      one module on its own, opened over the whole screen, with no
+//                                                      dashboard made for it ("I shouldn't have to make a dashboard
+//                                                      with just every module that I want full screen")
+// `name` is the item's SPOKEN name, said when it is picked ("Yes/no", "Words"); empty means the dashboard's or the
+// module's own name.
+//
+// WHERE IT IS KEPT: the person's own row (`scenes`), like their microphones (`devices`). ARGUED: per person, because a
+// person's dashboards are (profiles.list(personId)) and a scene is made of them. AGAINST: Mike's nighttime scene
+// changes several screens at once, which is a household thing. That part (which screen shows what, Home Assistant,
+// a schedule) is a later step; it adds to a scene and does not move it.
+//
+// SHOWING AN ITEM on a screen is two messages the screen already answers, so nothing new is taught to it:
+//   a dashboard: `dashboard/go { id }` (the bar's list and "go to <name>" use it);
+//   a module:    `speech/open { module, place: 'full', name }` (voice_open.js: "open photos"), which opens it over the
+//                dashboard without changing the dashboard, says "Opening <name>.", and has every way back that has.
+//
+// NOT YET (each on Mike's list): an item's own settings (the board as Yes / No / Other, Brain games as yes/no
+// questions): today a module item opens as that module opens by voice on that screen; several screens; lights and the
+// thermostat; a schedule.
+
+export const SCENES_KEY = 'scenes';
+export const SCENE_KINDS = Object.freeze(['dashboard', 'module']);
+// What the two messages are, written out so this file needs nothing (dashboard_nest.js DASHBOARD_GO_TOPIC,
+// input_speech.js SPEECH_OPEN_TOPIC; the scenes suite checks they agree).
+export const SCENE_DASHBOARD_TOPIC = 'dashboard/go';
+export const SCENE_MODULE_TOPIC = 'speech/open';
+
+// Rule 1, argued: the longest name. A scene's name and an item's spoken name are said aloud and drawn on a 240-pixel
+// Dial, so a sentence is too long; 40 is two Dial lines with room. A dashboard's own limit is the server's 60, which
+// is for a list on a page. A number a person never meets unless they type a paragraph, so not a setting.
+export const SCENE_NAME_MAX = 40;
+// Rule 1, argued: how many items in one scene. A turn of the Dial walks them one at a time; past about twenty a scene
+// is a list, not a scene, and a Dial user turns for a long time. A bound, not a target: generous, so nobody meets it
+// making Mike's five. Not a setting for the same reason as above.
+export const SCENE_ITEMS_MAX = 24;
+export const SCENES_MAX = 40;
+
+const str = (v) => (typeof v === 'string' ? v : '');
+const clip = (v) => str(v).replace(/\s+/g, ' ').trim().slice(0, SCENE_NAME_MAX);
+const idOk = (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v);
+
+let counter = 0;
+/** A short id, unique enough inside one person's scenes. `rand` is injectable for a suite. */
+export function sceneId(prefix = 's', rand = Math.random) {
+  counter = (counter + 1) % 1296;
+  return `${prefix}${Date.now().toString(36)}${counter.toString(36)}${Math.floor(rand() * 1296).toString(36)}`;
+}
+
+/** One item, checked; null when it is not one. PURE. */
+export function cleanItem(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = idOk(raw.id) ? raw.id : null;
+  if (!id) return null;
+  if (raw.kind === 'dashboard' && idOk(raw.ref)) return { id, kind: 'dashboard', ref: raw.ref, name: clip(raw.name) };
+  if (raw.kind === 'module' && idOk(raw.type)) return { id, kind: 'module', type: raw.type, name: clip(raw.name) };
+  return null;
+}
+
+/** One scene, checked; null when it is not one. Its items deduplicated by id. PURE. */
+export function cleanScene(raw) {
+  if (!raw || typeof raw !== 'object' || !idOk(raw.id)) return null;
+  const name = clip(raw.name);
+  if (!name) return null;
+  const seen = new Set();
+  const items = [];
+  for (const it of Array.isArray(raw.items) ? raw.items : []) {
+    const c = cleanItem(it);
+    if (!c || seen.has(c.id)) continue;
+    seen.add(c.id);
+    items.push(c);
+    if (items.length >= SCENE_ITEMS_MAX) break;
+  }
+  return { id: raw.id, name, items };
+}
+
+/** The row's whole value, checked: `{ list }`. Anything unreadable is left out, never guessed at. PURE. */
+export function cleanScenes(raw) {
+  const seen = new Set();
+  const list = [];
+  for (const s of Array.isArray(raw?.list) ? raw.list : []) {
+    const c = cleanScene(s);
+    if (!c || seen.has(c.id)) continue;
+    seen.add(c.id);
+    list.push(c);
+    if (list.length >= SCENES_MAX) break;
+  }
+  return { list };
+}
+
+// ---- changes: each takes the row's value and returns the new one (PURE) -------------------------------------------
+
+export function addScene(value, name, { id = sceneId('s'), items = [] } = {}) {
+  const v = cleanScenes(value);
+  const n = clip(name);
+  if (!n || v.list.length >= SCENES_MAX) return { value: v, id: null };
+  const s = cleanScene({ id, name: n, items });
+  if (!s) return { value: v, id: null };
+  return { value: { list: [...v.list, s] }, id: s.id };
+}
+export function renameScene(value, id, name) {
+  const v = cleanScenes(value);
+  const n = clip(name);
+  if (!n) return v;
+  return { list: v.list.map((s) => (s.id === id ? { ...s, name: n } : s)) };
+}
+export function removeScene(value, id) {
+  const v = cleanScenes(value);
+  return { list: v.list.filter((s) => s.id !== id) };
+}
+export function moveScene(value, id, by) {
+  const v = cleanScenes(value);
+  const i = v.list.findIndex((s) => s.id === id);
+  const j = i + by;
+  if (i < 0 || j < 0 || j >= v.list.length) return v;
+  const list = [...v.list];
+  [list[i], list[j]] = [list[j], list[i]];
+  return { list };
+}
+const onScene = (value, id, fn) => {
+  const v = cleanScenes(value);
+  return { list: v.list.map((s) => (s.id === id ? cleanScene({ ...s, items: fn(s.items) }) || s : s)) };
+};
+export function addItem(value, sceneIdOf, item, { id = sceneId('i') } = {}) {
+  const c = cleanItem({ ...item, id });
+  if (!c) return cleanScenes(value);
+  return onScene(value, sceneIdOf, (items) => (items.length >= SCENE_ITEMS_MAX ? items : [...items, c]));
+}
+export function removeItem(value, sceneIdOf, itemId) {
+  return onScene(value, sceneIdOf, (items) => items.filter((it) => it.id !== itemId));
+}
+export function renameItem(value, sceneIdOf, itemId, name) {
+  return onScene(value, sceneIdOf, (items) => items.map((it) => (it.id === itemId ? { ...it, name: clip(name) } : it)));
+}
+export function moveItem(value, sceneIdOf, itemId, by) {
+  return onScene(value, sceneIdOf, (items) => {
+    const i = items.findIndex((it) => it.id === itemId);
+    const j = i + by;
+    if (i < 0 || j < 0 || j >= items.length) return items;
+    const out = [...items];
+    [out[i], out[j]] = [out[j], out[i]];
+    return out;
+  });
+}
+
+// ---- reading ------------------------------------------------------------------------------------------------------
+
+/**
+ * What an item is called aloud and on the Dial: its own spoken name, else the dashboard's or the module's.
+ * `dashboards`: [{ id, name }]; `titleOf(type)`: a module's title. PURE.
+ */
+export function itemName(item, { dashboards = [], titleOf = (t) => t } = {}) {
+  if (!item) return '';
+  if (item.name) return item.name;
+  if (item.kind === 'dashboard') return (dashboards.find((d) => d.id === item.ref) || {}).name || 'A dashboard';
+  return String(titleOf(item.type) || item.type);
+}
+
+/** Whether an item can be shown: a dashboard the person still has. A module always can be asked for. PURE. */
+export function itemMissing(item, { dashboards = null } = {}) {
+  if (!item) return true;
+  if (item.kind === 'dashboard' && Array.isArray(dashboards)) return !dashboards.some((d) => d.id === item.ref);
+  return false;
+}
+
+/**
+ * The message that shows `item` on a screen: `{ topic, payload }`, or null. `source` says who asked (the Dial, the
+ * Scenes page), as every switch's message does. PURE.
+ */
+export function itemAction(item, { source = 'scene', dashboards = [], titleOf } = {}) {
+  if (!item) return null;
+  if (item.kind === 'dashboard') return { topic: SCENE_DASHBOARD_TOPIC, payload: { id: item.ref, source } };
+  if (item.kind === 'module') {
+    return { topic: SCENE_MODULE_TOPIC,
+      payload: { module: item.type, place: 'full', name: itemName(item, { dashboards, titleOf }), source } };
+  }
+  return null;
+}
+
+/**
+ * THE FIRST SCENE (row 2.425), offered on the Scenes page, made only when somebody presses for it. Mike: "For the first
+ * scene I would like AAC (yes/no), photos, music, did you know (words), yes/no games." His spoken names, in his
+ * parentheses; the games' is Code's guess ("Yes or no games"), one rename away.
+ * The yes/no games are Brain games: it already asks yes / no questions when "Answering" is set to it, and keeps each
+ * player's level with that person (brain_games.js). Until an item has its own settings (NOT YET, above), the board and
+ * Brain games open as they are set up on that screen.
+ */
+export const FIRST_SCENE = Object.freeze({
+  name: 'Everyday',
+  items: Object.freeze([
+    Object.freeze({ kind: 'module', type: 'board', name: 'Yes/no' }),
+    Object.freeze({ kind: 'module', type: 'photos', name: 'Photos' }),
+    Object.freeze({ kind: 'module', type: 'music', name: 'Music' }),
+    Object.freeze({ kind: 'module', type: 'didyouknow', name: 'Words' }),
+    Object.freeze({ kind: 'module', type: 'brain_games', name: 'Yes or no games' }),
+  ]),
+});
+
+/** The first scene's items with fresh ids, for `addScene`. PURE given `makeId`. */
+export function firstSceneItems(makeId = () => sceneId('i')) {
+  return FIRST_SCENE.items.map((it) => ({ ...it, id: makeId() }));
+}

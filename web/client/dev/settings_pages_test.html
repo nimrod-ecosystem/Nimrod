@@ -157,10 +157,11 @@ const host = document.getElementById('host');
     check('destroyed: the panel is empty', host.innerHTML === '');
 
     // ---- THE OTHER SIX (Mike, 2026-11-30: "do the other six tabs") -------------------------------------------------
-    const SIX = { page_dashboards: 'screens', page_media: 'media', page_notifications: 'output', page_remote: 'remote',
+    // (row 2.421, 2026-12-04) and Scenes, the eighth.
+    const SIX = { page_dashboards: 'screens', page_scenes: 'scenes', page_media: 'media', page_notifications: 'output', page_remote: 'remote',
       page_records: 'records', page_rules: 'rules' };
-    check('*** all seven settings tabs are modules, each its own tab, none twice ***', PAGES.length === 7
-      && new Set(PAGES.map((p) => p.tab)).size === 7 && Object.entries(SIX).every(([t, tab]) => PAGES.find((p) => p.type === t)?.tab === tab));
+    check('*** all eight settings tabs are modules, each its own tab, none twice ***', PAGES.length === 8
+      && new Set(PAGES.map((p) => p.tab)).size === 8 && Object.entries(SIX).every(([t, tab]) => PAGES.find((p) => p.type === t)?.tab === tab));
     check('...each with a title, a turn and a press', Object.keys(SIX).every((t) => /page$/.test(getManifest(t)?.title || '')
       && MODULE_VERBS[t]?.next === `${t}/next` && MODULE_VERBS[t]?.select === `${t}/select`));
     check('...and each says what it needs (person, account, or nothing)', PAGES.every((p) => ['person', 'account', 'none'].includes(p.needs)));
@@ -200,7 +201,8 @@ const host = document.getElementById('host');
         profiles: backend.profiles, makePersonState: backend.makePersonState, nestMakeState, nestMakeEvents });
       await i.init();
       await until(() => !!root()?.querySelector('[data-open], .s-open, button'));
-      const openBtn = [...root().querySelectorAll('button, a')].find((e) => /^Open\b/.test(e.textContent.trim()));
+      // (2026-12-04) An Open that can be pressed: a dashboard with no modules has its Open off, and another suite on this origin may leave one.
+      const openBtn = [...root().querySelectorAll('button, a')].find((e) => /^Open\b/.test(e.textContent.trim()) && !e.disabled);
       if (openBtn) {
         openBtn.click();
         check('*** Dashboards\' Open asks the screen to switch (dashboard/go), not a page load of its own ***',

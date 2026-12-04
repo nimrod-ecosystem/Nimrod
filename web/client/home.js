@@ -292,6 +292,8 @@ export async function mountHomeTab(id, host, {
   // (2026-11-30) The account's notification groups row, from a screen (kiosk ctx.makeNotifyGroups); absent, the
   // Notifications tab makes its own.
   makeNotifyGroups = null,
+  // (row 2.421) Scenes' Show inside a screen: (item, { topic, payload }). Absent on the page (scenes_page.js argues it).
+  onShowItem = null,
 } = {}) {
   // ---- which microphone, and what to fall back to ------------------------------------
   //
@@ -646,6 +648,16 @@ export async function mountHomeTab(id, host, {
         o.destroy?.();
       },
     };
+  }
+  if (id === 'scenes') {
+    // (row 2.421) The person's scenes, on their own row (scenes.js argues why the person's).
+    const { mountScenes, SCENES_KEY } = await import('./scenes_page.js');
+    const sc = mountScenes(host, {
+      state: makeUserState ? makeUserState(SCENES_KEY) : null, profiles, personId, manifests,
+      onShow: typeof onShowItem === 'function' ? onShowItem : null,
+    });
+    await sc.refresh();
+    return sc;
   }
   if (id === 'rules') {
     const { mountRules } = await import('./rules.js');

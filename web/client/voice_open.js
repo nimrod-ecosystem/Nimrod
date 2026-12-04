@@ -380,7 +380,9 @@ export function createVoiceOpen({
         return done({ opened: false, why: 'here', type: entry.type, id: recs[0].id }, fill(L.here, { name: entry.name }));
       }
     }
-    const res = open(entry.type, { place, name: entry.name });
+    // (row 2.425) A scene's item asks with its own spoken name ("Words" for Did you know): said and shown instead.
+    const asked = typeof r.name === 'string' ? r.name.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+    const res = open(entry.type, { place, name: asked || entry.name });
     last = { opened: !!res.ok, why: res.why || null, type: entry.type, place, opening: !!res.ok, line: null };
     return last;
   }

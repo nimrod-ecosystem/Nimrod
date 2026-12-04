@@ -177,10 +177,10 @@ try {
       && new URL(link('[data-nav="modules"]').href).pathname === '/modules');
     const tabs = [...side.querySelectorAll('[data-side-tab]')];
     // (2026-12-02, the pages plan step 3) each opens Home showing that tab's module (site_nav.js moduleHref).
-    const MOD = { screens: 'page_dashboards', media: 'page_media', inputs: 'page_devices', output: 'page_notifications',
+    const MOD = { screens: 'page_dashboards', scenes: 'page_scenes', media: 'page_media', inputs: 'page_devices', output: 'page_notifications',
       remote: 'page_remote', records: 'page_records', rules: 'page_rules' };
     check(`[${here}] *** every tab of My dashboards, each opening Home showing it as a module ***`,
-      tabs.map((a) => a.dataset.sideTab).join() === 'screens,media,inputs,output,remote,records,rules'
+      tabs.map((a) => a.dataset.sideTab).join() === 'screens,scenes,media,inputs,output,remote,records,rules'
       && tabs.every((a) => { const u = new URL(a.href); return u.pathname === '/home' && u.searchParams.get('m') === MOD[a.dataset.sideTab]; }),
       tabs.map((a) => a.getAttribute('href')).join(' '));
     check(`[${here}] the foot: Sign out`, !!link('a[href="/auth/logout"]'));

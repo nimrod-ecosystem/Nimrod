@@ -46,6 +46,9 @@ export const PAGES = Object.freeze([
     note: 'Here, this screen’s keys and the Dial move through the page. After “Press a control…”, or a control’s name in the list, the next press is the one bound, and does nothing else (15 seconds at most).' }),
   Object.freeze({ type: 'page_dashboards', tab: 'screens', title: 'Dashboards page', needs: 'account',
     description: 'the Dashboards settings page in a panel: make dashboards, fill them, open one' }),
+  // (row 2.421) The person's scenes. Show goes to this screen (scenes.js `itemAction`, the messages the Dial sends).
+  Object.freeze({ type: 'page_scenes', tab: 'scenes', title: 'Scenes page', needs: 'person',
+    description: 'the Scenes settings page in a panel: sets of dashboards and modules, each with the name it is called aloud; show one here' }),
   Object.freeze({ type: 'page_media', tab: 'media', title: 'Media page', needs: 'none',
     description: 'the Media settings page in a panel: the folders pictures and music come from, presets, content packs' }),
   Object.freeze({ type: 'page_notifications', tab: 'output', title: 'Notifications page', needs: 'person',
@@ -146,6 +149,8 @@ for (const page of PAGES) {
               makeNotifyGroups: typeof ctx.makeNotifyGroups === 'function' ? ctx.makeNotifyGroups : null,
               // Dashboards' Open: the screen's own switch (the header argues it).
               onOpen: (id) => { try { ctx.bus.publish(DASHBOARD_GO_TOPIC, { id, source: page.type }); } catch (err) { console.error(`${page.type}: open`, err); } },
+              // Scenes' Show (row 2.421): the item's own message (a dashboard or a module) on this screen's bus.
+              onShowItem: (item, action) => { ctx.bus.publish(action.topic, { ...action.payload, source: page.type }); },
             });
           } catch (err) {
             console.error(`${page.type}: drawing the tab`, err);

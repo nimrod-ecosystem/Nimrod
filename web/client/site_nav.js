@@ -53,6 +53,9 @@ export const SITE_TABS = [
   // saved state and in tests -- and renaming it is a migration, not a label change. Only the word a person reads
   // moves. Not to be confused with the transport bar's button, which Mike separately decided is "Home".
   { id: 'screens',  label: 'Dashboards', module: 'page_dashboards', hint: 'make and fill your dashboards' },
+  // (row 2.421; Mike, 2026-12-04: "Scenes will have to be a module/sidebar option on the site. It would be pretty much
+  // like dashboards.") Beside Dashboards, because a scene is made of them. scenes.js and scenes_page.js.
+  { id: 'scenes',   label: 'Scenes',   module: 'page_scenes', hint: 'dashboards and modules that go together, picked one at a time on the Dial' },
   { id: 'media',    label: 'Media',    module: 'page_media', hint: 'connect the folders your photos live in' },
   // The ID STAYS `inputs` (it is in URLs, in tests and in `INPUTS_KEY` on the server). Only the word moved to Devices.
   { id: 'inputs',   label: 'Devices',  module: 'page_devices', hint: 'the switches, controllers and keys you use, and what each one does; the screens and picture drives on this login' },

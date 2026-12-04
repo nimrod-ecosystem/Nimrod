@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>scenes: sets of dashboards and modules - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{width:760px;border:1px solid #ccc}
+  #panel{height:480px;width:620px;overflow:hidden;border:1px solid #ccc;position:relative}
+</style>
+</head>
+<body>
+<h1>scenes (rows 2.421, 2.425)</h1>
+<p>Mike: "we'll need scenes (collections of dashboards)" and "I should be able to add a module directly to the list of
+things in the scene and give it a name". The data (scenes.js), the Scenes tab (scenes_page.js) and the tab as a panel.</p>
+<div id="host"></div>
+<div id="panel"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import '../modules/board.js';
+import '../modules/photos.js';
+import '../modules/music.js';
+import '../modules/didyouknow.js';
+import '../modules/brain_games.js';
+import '../modules/clock.js';
+import '../modules/settings_pages.js';
+import * as S from '../scenes.js';
+import { mountScenes, sceneModuleChoices } from '../scenes_page.js';
+import { listManifests, getManifest, mountModule } from '../module.js';
+import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
+import { SPEECH_OPEN_TOPIC } from '../input_speech.js';
+import { createLocalBackend } from '../local_store.js';
+import { createBus } from '../bus.js';
+import { SITE_TABS } from '../site_nav.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = JSON.stringify;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(40); } return false; };
+(async () => {
+  try {
+    // ---- the data --------------------------------------------------------------------------------------------------
+    check('*** the two messages are the ones the screen already answers (dashboard/go, speech/open) ***',
+      S.SCENE_DASHBOARD_TOPIC === DASHBOARD_GO_TOPIC && S.SCENE_MODULE_TOPIC === SPEECH_OPEN_TOPIC);
+    check('the person\'s own row is "scenes"', S.SCENES_KEY === 'scenes');
+    let v = { list: [] };
+    let r = S.addScene(v, '  Morning   time ', { id: 'sA' });
+    check('*** a scene: a name (spaces tidied) and no items ***', r.id === 'sA' && J(r.value) === J({ list: [{ id: 'sA', name: 'Morning time', items: [] }] }), J(r.value));
+    v = r.value;
+    check('a scene needs a name', S.addScene(v, '   ').id === null);
+    v = S.addItem(v, 'sA', { kind: 'dashboard', ref: 'p1', name: '' }, { id: 'i1' });
+    v = S.addItem(v, 'sA', { kind: 'module', type: 'didyouknow', name: 'Words' }, { id: 'i2' });
+    v = S.addItem(v, 'sA', { kind: 'module', type: 'no such!!', name: 'x' }, { id: 'i3' });
+    v = S.addItem(v, 'sA', { kind: 'weather', ref: 'p1' }, { id: 'i4' });
+    check('*** items: a dashboard, and a module straight in with its spoken name; nonsense is left out ***',
+      J(v.list[0].items) === J([{ id: 'i1', kind: 'dashboard', ref: 'p1', name: '' }, { id: 'i2', kind: 'module', type: 'didyouknow', name: 'Words' }]), J(v.list[0].items));
+    const dash = [{ id: 'p1', name: 'Bedside' }];
+    check('*** what each is called: its spoken name, else the dashboard\'s name ***',
+      S.itemName(v.list[0].items[1], { dashboards: dash }) === 'Words' && S.itemName(v.list[0].items[0], { dashboards: dash }) === 'Bedside');
+    check('*** showing a dashboard: dashboard/go with its id ***',
+      J(S.itemAction(v.list[0].items[0], { source: 'dial' })) === J({ topic: 'dashboard/go', payload: { id: 'p1', source: 'dial' } }));
+    check('*** showing a module: speech/open, the whole screen, under its spoken name ***',
+      J(S.itemAction(v.list[0].items[1], { source: 'dial' })) === J({ topic: 'speech/open', payload: { module: 'didyouknow', place: 'full', name: 'Words', source: 'dial' } }));
+    check('a dashboard that was deleted is missing; a module never is',
+      S.itemMissing(v.list[0].items[0], { dashboards: [] }) && !S.itemMissing(v.list[0].items[1], { dashboards: [] }));
+    v = S.moveItem(v, 'sA', 'i2', -1);
+    check('moved up: Words first', v.list[0].items.map((i) => i.id).join() === 'i2,i1');
+    check('...past the top does nothing', J(S.moveItem(v, 'sA', 'i2', -1)) === J(v));
+    v = S.renameItem(v, 'sA', 'i1', 'My room');
+    check('an item renamed', v.list[0].items[1].name === 'My room');
+    v = S.removeItem(v, 'sA', 'i2');
+    check('an item removed', v.list[0].items.map((i) => i.id).join() === 'i1');
+    v = S.addScene(v, 'Bedtime', { id: 'sB' }).value;
+    v = S.moveScene(v, 'sB', -1);
+    check('scenes reorder', v.list.map((s) => s.id).join() === 'sB,sA');
+    v = S.renameScene(v, 'sB', 'Night');
+    check('a scene renamed', v.list[0].name === 'Night');
+    v = S.removeScene(v, 'sB');
+    check('a scene removed; the other kept', v.list.map((s) => s.id).join() === 'sA');
+    const long = 'x'.repeat(80);
+    check(`names are at most ${S.SCENE_NAME_MAX} characters`, S.addScene({ list: [] }, long).value.list[0].name.length === S.SCENE_NAME_MAX);
+    let big = S.addScene({ list: [] }, 'Big', { id: 'sZ' }).value;
+    for (let k = 0; k < S.SCENE_ITEMS_MAX + 3; k++) big = S.addItem(big, 'sZ', { kind: 'module', type: 'clock' }, { id: `z${k}` });
+    check(`a scene holds ${S.SCENE_ITEMS_MAX} at most`, big.list[0].items.length === S.SCENE_ITEMS_MAX);
+    check('*** an unreadable row is left out, never guessed at ***',
+      J(S.cleanScenes({ list: [null, { id: 'ok', name: 'A', items: [{ id: 'q', kind: 'module', type: 'clock' }, 'junk'] }, { id: 'ok', name: 'dup' }, { name: 'no id' }] }))
+        === J({ list: [{ id: 'ok', name: 'A', items: [{ id: 'q', kind: 'module', type: 'clock', name: '' }] }] }));
+
+    // ---- the first scene (row 2.425) ------------------------------------------------------------------------------
+    check('*** the first scene is Mike\'s five, in his order, with his spoken names ***',
+      S.FIRST_SCENE.items.map((i) => `${i.type}:${i.name}`).join() === 'board:Yes/no,photos:Photos,music:Music,didyouknow:Words,brain_games:Yes or no games');
+    const choices = sceneModuleChoices(listManifests());
+    check('*** ...each one a module the Scenes tab offers (and that opens by voice) ***',
+      S.FIRST_SCENE.items.every((i) => choices.some((c) => c.type === i.type)), choices.map((c) => c.type).join());
+    check('*** the yes/no games are Brain games, which can already ask yes / no questions ***',
+      (getManifest('brain_games')?.settings || []).some((f) => f.key === 'answerBy' && (f.options || []).some((o) => o.value === 'yesno')));
+
+    // ---- the tab ----------------------------------------------------------------------------------------------------
+    check('*** the sidebar has Scenes, right after Dashboards ***', SITE_TABS[1]?.id === 'scenes' && SITE_TABS[1]?.label === 'Scenes' && SITE_TABS[0]?.id === 'screens');
+    const backend = createLocalBackend();
+    const pid = (await backend.profiles.people())[0].id;
+    // The local backend keeps what earlier runs left on this origin: start from no scenes, and take away after what this made.
+    const made = (await backend.profiles.list(pid)).length ? null : await backend.profiles.create('Bedside', pid);
+    const dashList = await backend.profiles.list(pid);
+    check('(the local backend has a dashboard for the person)', dashList.length >= 1, J(dashList));
+    const host = document.getElementById('host');
+    const shown = [];
+    const navs = [];
+    const state = backend.makePersonState(pid, 'scenes');
+    await state.load(); state.set({ list: [] }); await state.flush?.();
+    let tab = mountScenes(host, { state, profiles: backend.profiles, personId: pid, manifests: listManifests(), navigate: (u) => navs.push(u) });
+    await tab.refresh();
+    check('*** no scenes yet: it says so, and offers the first scene ***', /No scenes yet/.test(host.textContent)
+      && !host.querySelector('[data-firstwrap]').hidden && /Yes\/no, Photos, Music, Words, Yes or no games/.test(host.querySelector('[data-first]').textContent));
+    host.querySelector('[data-first]').click();
+    check('*** pressed: the first scene is made, five things, each called by Mike\'s name ***',
+      await until(() => host.querySelectorAll('.sc-item').length === 5)
+      && [...host.querySelectorAll('[data-said]')].map((i) => i.value).join() === 'Yes/no,Photos,Music,Words,Yes or no games', host.textContent.slice(0, 200));
+    check('...and the offer goes away (it is made)', host.querySelector('[data-firstwrap]').hidden);
+    check('*** saved on the person\'s own row ***', S.cleanScenes(backend.makePersonState(pid, 'scenes').get ? await (async () => { const s2 = backend.makePersonState(pid, 'scenes'); await s2.load(); return s2.get(); })() : {}).list[0]?.items.length === 5);
+    // A new scene, with a dashboard in it.
+    host.querySelector('[data-name]').value = 'Bedtime';
+    host.querySelector('[data-new]').requestSubmit();
+    check('*** Create makes a scene ***', await until(() => host.querySelectorAll('[data-scene]').length === 2));
+    const bed = tab.value().list[1];
+    const sel = host.querySelector(`[data-pick="${bed.id}"]`);
+    check('the picker offers the person\'s dashboards and the modules', !!sel.querySelector(`option[value="d:${dashList[0].id}"]`) && !!sel.querySelector('option[value="m:clock"]'));
+    sel.value = `d:${dashList[0].id}`;
+    host.querySelector(`[data-newsaid="${bed.id}"]`).value = 'My room';
+    host.querySelector(`[data-add="${bed.id}"]`).click();
+    check('*** a dashboard added, called "My room" ***', await until(() => tab.value().list[1].items.length === 1)
+      && tab.value().list[1].items[0].kind === 'dashboard' && tab.value().list[1].items[0].name === 'My room');
+    host.querySelector(`[data-pick="${bed.id}"]`).value = 'm:clock';
+    host.querySelector(`[data-add="${bed.id}"]`).click();
+    check('a module added with no spoken name: it is called by its own', await until(() => tab.value().list[1].items.length === 2)
+      && /Called by|Added Clock/.test(host.querySelector('[data-msg]').textContent));
+    const clockKey = `${bed.id}:${tab.value().list[1].items[1].id}`;
+    const inp = host.querySelector(`[data-said="${clockKey}"]`);
+    check('...its field shows the module\'s own name as the hint', inp.value === '' && inp.placeholder === 'Clock', inp.placeholder);
+    inp.value = 'Time';
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+    check('*** a spoken name typed and left: saved ***', await until(() => tab.value().list[1].items[1].name === 'Time'));
+    host.querySelector(`[data-up="${clockKey}"]`).click();
+    check('moved up', await until(() => tab.value().list[1].items[0].name === 'Time'));
+    // Show, on the page: a dashboard opens its screen page; a module, the Modules page.
+    host.querySelector(`[data-show="${bed.id}:${tab.value().list[1].items[1].id}"]`).click();
+    host.querySelector(`[data-show="${clockKey}"]`).click();
+    check('*** Show on the page: the dashboard\'s screen page, and the Modules page for a module ***',
+      navs[0] === `/kiosk.html?profile=${encodeURIComponent(dashList[0].id)}` && navs[1] === '/modules.html?m=clock', J(navs));
+    // Delete: two presses, in place.
+    host.querySelector(`[data-delete="${bed.id}"]`).click();
+    await sleep(30);
+    check('*** Delete asks in place first; nothing is gone yet ***', tab.value().list.length === 2 && /Only the scene goes/.test(host.textContent));
+    const yes = [...host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Yes, delete');
+    yes?.click();
+    check('...Yes, delete: the scene goes, the dashboard stays', await until(() => tab.value().list.length === 1)
+      && (await backend.profiles.list(pid)).length === dashList.length);
+    tab.destroy();
+    check('destroyed: empty', host.innerHTML === '');
+    tab = mountScenes(host, { state: null, manifests: listManifests() });
+    await tab.refresh();
+    check('with no person: it says to choose one, and Create is off', /Choose a person/.test(host.textContent) && host.querySelector('[data-new] button').disabled);
+    tab.destroy();
+
+    // ---- as a panel on a screen: Show goes to the screen -----------------------------------------------------------
+    check('*** the Scenes page is a module (page_scenes), needing a person ***', getManifest('page_scenes')?.title === 'Scenes page');
+    const panel = document.getElementById('panel');
+    const bus = createBus();
+    const heard = [];
+    bus.subscribe(DASHBOARD_GO_TOPIC, (p) => heard.push(['go', p]));
+    bus.subscribe(SPEECH_OPEN_TOPIC, (p) => heard.push(['open', p]));
+    const inst = mountModule('page_scenes', { mount: panel, bus, state: null, events: null, user: null, profileId: 'p', personId: pid,
+      instanceId: 'psc', profiles: backend.profiles, makePersonState: backend.makePersonState });
+    await inst.init();
+    check('in the panel: the person\'s first scene is there', await until(() => panel.querySelectorAll('.sc-item').length === 5), panel.textContent.slice(0, 200));
+    const wordsBtn = [...panel.querySelectorAll('.sc-item')].find((li) => li.querySelector('[data-said]')?.value === 'Words')?.querySelector('[data-show]');
+    wordsBtn?.click();
+    check('*** Show in a panel: this screen opens Did you know full screen, called "Words" ***',
+      heard.length === 1 && heard[0][0] === 'open' && heard[0][1].module === 'didyouknow' && heard[0][1].place === 'full' && heard[0][1].name === 'Words', J(heard));
+    bus.publish('page_scenes/next');
+    check('a turn walks the page', !!panel.querySelector('.is-scan'));
+    inst.destroy();
+    { const s3 = backend.makePersonState(pid, 'scenes'); await s3.load(); s3.set({ list: [] }); await s3.flush?.(); }
+    if (made) await backend.profiles.remove(made.id);
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>

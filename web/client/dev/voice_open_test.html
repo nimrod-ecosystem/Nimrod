@@ -208,6 +208,18 @@ const settle = async () => { for (let i = 0; i < 6; i += 1) await tick(); };
     && kioskEl.querySelectorAll('.k-voiceview').length === 1 && log.includes('unmount:voice:clock'), J(log));
   host.close('test');
 
+  // (row 2.425) A scene's item asks with its own spoken name: "Words" for Did you know.
+  vals = {};
+  bus.publish(SPEECH_OPEN_TOPIC, { module: 'calculator', place: 'full', name: '  Sums  ', source: 'scene' });
+  await settle();
+  check('*** a scene\'s item opens under its own spoken name: "Opening Sums." and the box is named it ***',
+    said.at(-1) === 'Opening Sums.' && host.current()?.name === 'Sums' && box()?.getAttribute('aria-label') === 'Sums, opened by voice', J([said.at(-1), host.current()]));
+  host.close('test');
+  bus.publish(SPEECH_OPEN_TOPIC, { module: 'calculator', place: 'full', name: '   ' });
+  await settle();
+  check('...an empty name is the module\'s own', said.at(-1) === 'Opening Calculator.', said.at(-1));
+  host.close('test');
+
   section('*** what is refused, and said ***');
   allow = { ok: false, why: 'locked' };
   said.length = 0; log.length = 0;

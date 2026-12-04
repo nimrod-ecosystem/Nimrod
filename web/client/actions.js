@@ -668,6 +668,7 @@ export const MODULE_VERBS = {
   come_here: { next: 'come_here/next', prev: 'come_here/prev', select: 'come_here/select' },
   notifications: { next: 'notifications/next', prev: 'notifications/prev', select: 'notifications/select' },
   page_dashboards: { next: 'page_dashboards/next', prev: 'page_dashboards/prev', select: 'page_dashboards/select' },
+  page_scenes: { next: 'page_scenes/next', prev: 'page_scenes/prev', select: 'page_scenes/select' },   // (row 2.421)
   page_media: { next: 'page_media/next', prev: 'page_media/prev', select: 'page_media/select' },
   page_notifications: { next: 'page_notifications/next', prev: 'page_notifications/prev', select: 'page_notifications/select' },
   page_remote: { next: 'page_remote/next', prev: 'page_remote/prev', select: 'page_remote/select' },
