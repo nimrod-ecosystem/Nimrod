@@ -24,6 +24,7 @@ struct Config {
   const char *setupSsid;    // its own network while it is being set up ("Nimrod Dial setup")
   const char *defaultBase;  // the site
   bool forgetWifi;          // the sketch saw the "forget everything" hold at start-up
+  const char *version = "0.2.0";   // told to the site's "Add a device" page (Improv's device information)
 };
 
 // The words a press answered: how many of the person's screens heard it, or why not.
@@ -50,6 +51,9 @@ bool resumeSetup();                   // the setup page saved a network just bef
 // is then true). Returns true when paired.
 bool connect(Chooser choose, Cancel cancel);
 void forgetAll();                     // Wi-Fi, pairing and whose screens, then start again
+// (row 2.442) Set up over the USB cable from the site's "Add a device" page (Improv Wi-Fi Serial: the Wi-Fi, then the
+// claim link for a new pairing code). Call it often from loop(). True when it did something, so the sketch redraws.
+bool serveUsb(Chooser choose, Cancel cancel);
 
 bool online();
 void rejoin();

@@ -262,6 +262,7 @@ void settings() {
 // ---- start and loop ------------------------------------------------------------------------------------------------------
 void setup() {
   auto cfg = M5.config();
+  cfg.serial_baudrate = 115200;   // the USB setup (Improv) talks at this rate; M5Unified does not open it unasked
   M5.begin(cfg);
   findPins();
   if (pinRed >= 0) pinMode(pinRed, INPUT_PULLUP);
@@ -277,6 +278,8 @@ void setup() {
   loud = constrain(local.getInt("loud", 1), 0, 2);
   nimrod::begin({ "Nimrod buttons", "Nimrod buttons setup", "https://nimrodecosystem.com", false });
   if (pinRed < 0 || pinBlue < 0) { nimrod::face("No button port", "This host has no", "port for the button"); while (true) delay(1000); }
+  // One line over USB, for whoever is looking: which pins, and how each one rests.
+  Serial.printf("Nimrod buttons: red pin %d rests %s, blue pin %d rests %s\n", pinRed, idleRed ? "high" : "low", pinBlue, idleBlue ? "high" : "low");
   nimrod::startWiFi();
   if (nimrod::resumeSetup()) connectNow();   // the setup page saved a network: on to pairing
   ready();
@@ -286,6 +289,8 @@ uint32_t aDownAt = 0;
 
 void loop() {
   M5.update();
+  // The site's "Add a device" page, over the USB cable: the Wi-Fi, then the link that pairs it.
+  if (nimrod::serveUsb(chooseByButtons, hostHeld)) { ready(); return; }
   // The host's own button held: the settings.
   if (M5.BtnA.wasPressed()) aDownAt = millis();
   if (M5.BtnA.isPressed() && aDownAt && millis() - aDownAt >= MENU_MS) { aDownAt = 0; bright(); settings(); return; }

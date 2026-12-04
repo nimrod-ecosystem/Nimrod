@@ -175,16 +175,23 @@ static bool joinWiFi() {
 }
 
 // ---- 2. pairing ---------------------------------------------------------------------------------------------------------
-static bool pairNow() {
+static void serveUsbQuietly();   // (below) answers the USB page's questions while a wait runs
+
+// A new code from the site: true with `code` and `poll` set.
+static bool askCode(String &code, String &poll) {
   String ans;
   int c = request("POST", "/api/screen-pair/request", String("{\"label\":\"") + jsonEsc(conf.label) + "\"}", ans, false);
-  if (c != 200) { face("Pairing", "The site did not answer", "Trying again"); delay(5000); return false; }
-  String code = jsonStr(ans, "code"), poll = jsonStr(ans, "poll_token");
-  if (code.length() != 6 || !poll.length()) { delay(3000); return false; }
+  if (c != 200) return false;
+  code = jsonStr(ans, "code"); poll = jsonStr(ans, "poll_token");
+  return code.length() == 6 && poll.length();
+}
+
+// Show the code and wait for somebody to claim it. True when claimed (the key is saved).
+static bool waitClaimed(const String &code, const String &poll) {
   bigCode(code);
   uint32_t t0 = millis();
   while (millis() - t0 < PAIR_WAIT_MS) {
-    for (uint32_t w = 0; w < POLL_MS; w += 50) { if (wantsOut()) return false; delay(50); }
+    for (uint32_t w = 0; w < POLL_MS; w += 50) { if (wantsOut()) return false; serveUsbQuietly(); delay(50); }
     String st;
     if (request("POST", "/api/screen-pair/status", "{\"code\":\"" + code + "\",\"poll_token\":\"" + jsonEsc(poll) + "\"}", st, false) != 200) continue;
     String state = jsonStr(st, "state");
@@ -195,6 +202,12 @@ static bool pairNow() {
     if (state == "expired" || state == "unknown") return false;   // a new code
   }
   return false;
+}
+
+static bool pairNow() {
+  String code, poll;
+  if (!askCode(code, poll)) { face("Pairing", "The site did not answer", "Trying again"); delay(5000); return false; }
+  return waitClaimed(code, poll);
 }
 
 // ---- 3. whose screens ---------------------------------------------------------------------------------------------------
@@ -219,6 +232,155 @@ static bool pickPerson(Chooser choose) {
   pname = names[i];
   prefs.putString("person", person);
   prefs.putString("pname", pname);
+  return true;
+}
+
+// ---- 4. (row 2.442) set up over USB: Improv Wi-Fi Serial ----------------------------------------------------------------
+// The site's "Add a device" page (web/client/add_device.html, with ESP Web Tools) speaks the open Improv Wi-Fi Serial
+// standard (https://www.improv-wifi.com/serial/) over the USB cable: it asks what the device is, lists the networks it
+// can see, and sends the Wi-Fi name and password. The device joins, asks the site for a pairing code, and answers with
+// the link that claims it (/pair?code=...), which the page offers to open: the person is signed in there already, so
+// nothing is typed. Then whose screens is chosen on the device, as always.
+// A packet: "IMPROV", version 1, type, length, data, a checksum (the low byte of the sum of every byte before it), and
+// a newline (as ESPHome sends one; a reader looks for the header, so other output on the line does no harm).
+static const uint8_t IMP_STATE = 0x01, IMP_ERROR = 0x02, IMP_RPC = 0x03, IMP_RESULT = 0x04;
+static const uint8_t ST_READY = 0x02, ST_PROVISIONING = 0x03, ST_PROVISIONED = 0x04;
+static const uint8_t ERR_NONE = 0x00, ERR_INVALID = 0x01, ERR_UNKNOWN_CMD = 0x02, ERR_NO_CONNECT = 0x03;
+static const uint8_t CMD_WIFI = 0x01, CMD_STATE = 0x02, CMD_INFO = 0x03, CMD_SCAN = 0x04;
+static uint8_t ibuf[300];
+static size_t ipos = 0;
+static uint8_t istate = ST_READY;
+static String linkUrl;            // what the page is sent once the Wi-Fi works
+static String usbCode, usbPoll;   // a pairing code asked for over USB, still to be claimed
+static Chooser usbChoose = nullptr;
+
+static void impSend(uint8_t type, const uint8_t *data, size_t len) {
+  if (len > 250) len = 250;
+  uint8_t out[262];
+  memcpy(out, "IMPROV", 6);
+  out[6] = 1; out[7] = type; out[8] = (uint8_t)len;
+  memcpy(out + 9, data, len);
+  uint8_t sum = 0;
+  for (size_t i = 0; i < 9 + len; i++) sum += out[i];
+  out[9 + len] = sum;
+  out[10 + len] = '\n';
+  Serial.write(out, 11 + len);
+  Serial.flush();
+}
+static void impState(uint8_t s) { istate = s; impSend(IMP_STATE, &s, 1); }
+static void impError(uint8_t e) { impSend(IMP_ERROR, &e, 1); }
+static void impResult(uint8_t cmd, const String *strs, int n) {
+  uint8_t d[250];
+  size_t p = 2;
+  d[0] = cmd;
+  for (int i = 0; i < n; i++) {
+    size_t l = strs[i].length();
+    if (p + 1 + l > sizeof d) break;
+    d[p++] = (uint8_t)l;
+    memcpy(d + p, strs[i].c_str(), l);
+    p += l;
+  }
+  d[1] = (uint8_t)(p - 2);
+  impSend(IMP_RESULT, d, p);
+}
+
+static const char *chipName() {
+#if defined(CONFIG_IDF_TARGET_ESP32S3)
+  return "ESP32-S3";
+#elif defined(CONFIG_IDF_TARGET_ESP32C3)
+  return "ESP32-C3";
+#else
+  return "ESP32";
+#endif
+}
+
+// The Wi-Fi works: the link to send. Paired already: the site; else a new code's claim link.
+static String linkForPage() {
+  if (paired()) return base + "/";
+  if (askCode(usbCode, usbPoll)) return base + "/pair?code=" + usbCode;
+  return base + "/pair";
+}
+
+// One whole packet in ibuf: act on it. `quiet`: only questions (state, what it is), as during a wait already under way.
+static void impHandle(bool quiet) {
+  const uint8_t type = ibuf[7], len = ibuf[8];
+  if (type != IMP_RPC || len < 2) return;
+  const uint8_t *d = ibuf + 9;
+  const uint8_t cmd = d[0];
+  impError(ERR_NONE);
+  if (cmd == CMD_STATE) {
+    impState(istate);
+    if (istate == ST_PROVISIONED) impResult(CMD_WIFI, &linkUrl, 1);
+  } else if (cmd == CMD_INFO) {
+    String info[4] = { conf.label, conf.version ? conf.version : "0", chipName(), conf.label };
+    impResult(CMD_INFO, info, 4);
+  } else if (cmd == CMD_SCAN && !quiet) {
+    face("Setting up", "Looking for Wi-Fi", "over USB");
+    int n = WiFi.scanNetworks();
+    for (int i = 0; i < n && i < 20; i++) {
+      if (!WiFi.SSID(i).length()) continue;
+      String row[3] = { WiFi.SSID(i), String(WiFi.RSSI(i)), WiFi.encryptionType(i) == WIFI_AUTH_OPEN ? "NO" : "YES" };
+      impResult(CMD_SCAN, row, 3);
+    }
+    WiFi.scanDelete();
+    impResult(CMD_SCAN, nullptr, 0);
+  } else if (cmd == CMD_WIFI && !quiet) {
+    const uint8_t sl = d[2];
+    if (3 + sl >= (size_t)len) { impError(ERR_INVALID); return; }
+    const uint8_t pl = d[3 + sl];
+    if (4 + sl + pl > (size_t)len) { impError(ERR_INVALID); return; }
+    String s, p;
+    for (int i = 0; i < sl; i++) s += (char)d[3 + i];
+    for (int i = 0; i < pl; i++) p += (char)d[4 + sl + i];
+    impState(ST_PROVISIONING);
+    ssid = s; pass = p;
+    WiFi.disconnect();
+    if (!joinWiFi()) { impError(ERR_NO_CONNECT); impState(ST_READY); ssid = prefs.getString("ssid", ""); pass = prefs.getString("pass", ""); return; }
+    prefs.putString("ssid", ssid);
+    prefs.putString("pass", pass);
+    WiFi.setAutoReconnect(true);
+    face("Wi-Fi works", "Asking the site", "for a code");
+    linkUrl = linkForPage();
+    impState(ST_PROVISIONED);
+    impResult(CMD_WIFI, &linkUrl, 1);
+  } else if (cmd != CMD_SCAN && cmd != CMD_WIFI) {
+    impError(ERR_UNKNOWN_CMD);
+  }
+}
+
+// Read what has come over USB; true when a whole packet was handled.
+static bool impRead(bool quiet) {
+  bool did = false;
+  while (Serial.available()) {
+    uint8_t b = (uint8_t)Serial.read();
+    static const char *H = "IMPROV";
+    if (ipos < 6) { if (b == (uint8_t)H[ipos]) ibuf[ipos++] = b; else ipos = (b == 'I') ? (ibuf[0] = b, 1) : 0; continue; }
+    if (ipos == 6 && b != 1) { ipos = 0; continue; }
+    ibuf[ipos++] = b;
+    if (ipos < 9) continue;
+    const size_t need = 9 + ibuf[8] + 1;
+    if (ipos < need) { if (ipos >= sizeof ibuf) ipos = 0; continue; }
+    uint8_t sum = 0;
+    for (size_t i = 0; i < need - 1; i++) sum += ibuf[i];
+    if (sum == ibuf[need - 1]) { impHandle(quiet); did = true; }
+    else impError(ERR_INVALID);
+    ipos = 0;
+  }
+  return did;
+}
+
+static void serveUsbQuietly() { impRead(true); }
+
+bool serveUsb(Chooser choose, Cancel cancel) {
+  usbChoose = choose;
+  if (!impRead(false)) return false;
+  if (usbCode.length() && !paired()) {   // the page has the link; the device shows the code and waits for the claim
+    cancelled = cancel;
+    String code = usbCode, poll = usbPoll;
+    usbCode = ""; usbPoll = "";
+    if (waitClaimed(code, poll)) { while (!person.length() && !wantsOut()) { if (pickPerson(usbChoose)) break; } }
+    cancelled = nullptr;
+  }
   return true;
 }
 
