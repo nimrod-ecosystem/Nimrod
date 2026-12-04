@@ -507,21 +507,27 @@ def live_secret_tests(tmp: Path):
         check('live: ...and still refuses any other name (403)', code == 403, code)
         from websockets.sync.client import connect
 
-        def hello(secret):
+        # A SCREEN ELSEWHERE arrives through the secure name (tailscale serve keeps it in Host), so it is asked for the
+        # pass phrase. A page on THIS computer (Host 127.0.0.1) is not: service.py secret_for, HL 3a, 2026-12-01. These
+        # checks used to connect as 127.0.0.1 and expect a refusal, and failed from the day that waiver landed.
+        def hello(secret, host='desk.tail.example.ts.net'):
             msg = {'type': 'hello', 'rate': 16000}
             if secret is not None:
                 msg['secret'] = secret
             try:
-                with connect(f'ws://127.0.0.1:{sport}/speech', open_timeout=5) as ws:
+                sock = socket.create_connection(('127.0.0.1', sport), timeout=5)
+                with connect(f'ws://{host}:{sport}/speech', sock=sock, open_timeout=5) as ws:
                     ws.send(json.dumps(msg))
                     got = json.loads(ws.recv(timeout=5))
                 return got.get('kind'), got.get('error')
             except Exception as err:  # noqa: BLE001
                 return 'exception', repr(err)
-        check('*** live: a screen with no pass phrase is refused ***', hello(None) == ('error', 'secret'), hello(None))
-        check('live: a screen with the wrong one is refused', hello('wrong') == ('error', 'secret'))
-        check('*** live: a screen with the pass phrase from the helper\'s file gets its hello ***',
+        check('*** live: a screen elsewhere with no pass phrase is refused ***', hello(None) == ('error', 'secret'), hello(None))
+        check('live: a screen elsewhere with the wrong one is refused', hello('wrong') == ('error', 'secret'))
+        check('*** live: a screen elsewhere with the pass phrase from the helper\'s file gets its hello ***',
               hello(PHRASE)[0] == 'hello', hello(PHRASE))
+        check('live: a page on this computer needs none (HL 3a)', hello(None, host='127.0.0.1')[0] == 'hello',
+              hello(None, host='127.0.0.1'))
         logs = ''.join(p.read_text(encoding='utf-8', errors='replace') for p in (data / 'logs').glob('*.log*'))
         with urllib.request.urlopen(f'http://127.0.0.1:{hport}/status', timeout=2) as r:
             status = r.read().decode()
