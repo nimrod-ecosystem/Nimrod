@@ -95,8 +95,12 @@ export function createDialHost({ bus, say = () => {}, readScenes = async () => n
     return resolved;
   }
 
+  // (row 2.427) Whether a Dial has been used on this screen since it started: the Yes / No / Other buttons then walk the
+  // Dial's menus (buttons_host.js). A screen nobody has turned a Dial on keeps the buttons on its own panels.
+  let used = false;
   function word(w) {
     if (torn || !DIAL_WORDS.includes(w)) return [];
+    used = true;
     const wasAt = brain.state.at;
     const actions = brain.word(w);
     // Opening Scenes reads them again: a scene made a minute ago on the Scenes page is there.
@@ -123,6 +127,8 @@ export function createDialHost({ bus, say = () => {}, readScenes = async () => n
   return {
     word,
     refresh: () => brain.refresh(),
+    home: () => { used = true; brain.home(); },
+    get used() { return used; },
     refreshScenes,
     face: () => face,
     get state() { return brain.state; },

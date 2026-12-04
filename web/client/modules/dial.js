@@ -193,6 +193,8 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
   render();
   return {
     word, refresh, render,
+    /** (row 2.434) Straight to the top menu, from anywhere (the buttons' both-together in a menu). */
+    home() { if (torn) return; s = { ...DIAL_START, quiet: s.quiet, dnd: s.dnd, playing: s.playing }; follow(); render(); },
     /** (HF 1) The shell said whether Hush is on (`shell/state` { hushed }): Quiet shows the truth, not only its last press. */
     hushed(on) { if (typeof on !== 'boolean' || s.quiet === on) return; s = { ...s, quiet: on }; if (s.at === 'quiet') render(); },
     /** (Mike, 2026-11-30) The screen said whether anybody's Do not disturb is on (`dnd/state` { active }): Quiet reads

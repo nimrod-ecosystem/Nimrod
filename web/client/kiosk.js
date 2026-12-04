@@ -2112,10 +2112,9 @@ export async function mountKiosk(root, {
   // it has one, else the panel the switch is on. With nothing to drive, the word is said aloud and shown.
   const buttonsHost = createButtonsHost({
     bus,
+    dial: dialHost,   // (row 2.427) in the Dial's menus, blue Select, red Back, both Home
     selected: () => {
-      const d = dialHost.state;
-      if (d && d.at === 'module' && d.mod) return { id: d.mod.id, type: d.mod.type };
-      const r = panelSubject();
+      const r = panelSubject();   // the Dial's own module comes first, in buttons_host.js
       return r && r.id && r.type ? { id: r.id, type: r.type } : null;
     },
     say: (text) => { try { output?.say?.(text, { source: 'buttons' }); } catch { /* no voice */ } },

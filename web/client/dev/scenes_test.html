@@ -97,7 +97,7 @@ const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Dat
 
     // ---- the first scene (row 2.425) ------------------------------------------------------------------------------
     check('*** the first scene is Mike\'s five, in his order, with his spoken names ***',
-      S.FIRST_SCENE.items.map((i) => `${i.type}:${i.name}`).join() === 'board:Yes/no,photos:Photos,music:Music,didyouknow:Words,brain_games:Yes or no games');
+      S.FIRST_SCENE.items.map((i) => `${i.type}:${i.name}`).join() === 'board:Yes/no,photos:Photos,music:Music,didyouknow:Words,brain_games:Is it?');
     const choices = sceneModuleChoices(listManifests());
     check('*** ...each one a module the Scenes tab offers (and that opens by voice) ***',
       S.FIRST_SCENE.items.every((i) => choices.some((c) => c.type === i.type)), choices.map((c) => c.type).join());
@@ -139,11 +139,11 @@ const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Dat
     let tab = mountScenes(host, { state, profiles: backend.profiles, personId: pid, manifests: listManifests(), navigate: (u) => navs.push(u) });
     await tab.refresh();
     check('*** no scenes yet: it says so, and offers the first scene ***', /No scenes yet/.test(host.textContent)
-      && !host.querySelector('[data-firstwrap]').hidden && /Yes\/no, Photos, Music, Words, Yes or no games/.test(host.querySelector('[data-first]').textContent));
+      && !host.querySelector('[data-firstwrap]').hidden && /Yes\/no, Photos, Music, Words, Is it\?/.test(host.querySelector('[data-first]').textContent));
     host.querySelector('[data-first]').click();
     check('*** pressed: the first scene is made, five things, each called by Mike\'s name ***',
       await until(() => host.querySelectorAll('.sc-item').length === 5)
-      && [...host.querySelectorAll('[data-said]')].map((i) => i.value).join() === 'Yes/no,Photos,Music,Words,Yes or no games', host.textContent.slice(0, 200));
+      && [...host.querySelectorAll('[data-said]')].map((i) => i.value).join() === 'Yes/no,Photos,Music,Words,Is it?', host.textContent.slice(0, 200));
     check('...and the offer goes away (it is made)', host.querySelector('[data-firstwrap]').hidden);
     check('*** saved on the person\'s own row ***', S.cleanScenes(backend.makePersonState(pid, 'scenes').get ? await (async () => { const s2 = backend.makePersonState(pid, 'scenes'); await s2.load(); return s2.get(); })() : {}).list[0]?.items.length === 5);
     {

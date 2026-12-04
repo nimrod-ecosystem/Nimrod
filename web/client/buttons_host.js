@@ -16,8 +16,15 @@
 // The Dial's wins when it has one because that is the one he just chose; with no Dial in use the two are the same thing
 // as before. [Code's call, on Mike's list.]
 //
-// WITH NOTHING THE BUTTONS KNOW HOW TO DRIVE (no module, or one with no yes / no of its own), they are what Mike asked
-// for first: "Yes", "No" or "Other", said aloud and shown on the screen (chat's suggestion, HR 5).
+// IN THE DIAL'S MENUS (row 2.427, ruled; row 2.434): "blue = Select, red = Back while moving through the Dial's menus";
+// both together = Home (Mike: "Good call"), a choice (`bothHome`, on by default). Once a module is selected, the
+// buttons control it, as above. WHEN IS THE SCREEN "MOVING THROUGH THE DIAL'S MENUS", argued: once a Dial has been used
+// on it (dial_host.js `used`) and the Dial is not on a module. FOR "always" (every screen has a Dial brain): one rule.
+// AGAINST, and it wins: somebody with only the two buttons and a board would then press Select and Back on a menu they
+// cannot turn, and could never answer Yes on the board. [Code's call, on Mike's list.]
+//
+// WITH NOTHING THE BUTTONS KNOW HOW TO DRIVE and no Dial in use (no module, or one with no yes / no of its own), they
+// are what Mike asked for first: "Yes", "No" or "Other", said aloud and shown on the screen.
 
 import { MODULE_VERBS } from './actions.js';
 
@@ -62,11 +69,32 @@ export function buttonActions(target, word, verbs = MODULE_VERBS) {
  * The host. `selected()`: { id, type } or null; `say(text)` and `show(text)`: the screen's voice and its words on the
  * screen. Returns { press(word), destroy }.
  */
-export function createButtonsHost({ bus, selected = () => null, say = () => {}, show = () => {}, verbs = MODULE_VERBS } = {}) {
+/** In the Dial's menus: what each word does there. PURE. */
+export function menuWordFor(word, { bothHome = true } = {}) {
+  if (word === 'yes') return 'select';
+  if (word === 'no') return 'back';
+  if (word === 'other') return bothHome ? 'home' : null;
+  return null;
+}
+
+/**
+ * `dial`: the screen's Dial brain (dial_host.js): { used, state, word(w), home() }, or null.
+ */
+export function createButtonsHost({ bus, selected = () => null, say = () => {}, show = () => {}, verbs = MODULE_VERBS,
+  dial = null, bothHome = true } = {}) {
   const offs = [];
   function press(word) {
-    let target = null;
-    try { target = selected() || null; } catch { target = null; }
+    // (row 2.427) In the Dial's menus, with a Dial in use: Select, Back, Home.
+    let d = null;
+    try { d = typeof dial === 'function' ? dial() : dial; } catch { d = null; }
+    if (d && d.used && d.state && d.state.at !== 'module') {
+      const w = menuWordFor(word, { bothHome });
+      try { if (w === 'home') d.home(); else if (w) d.word(w); } catch (err) { console.error('buttons: the Dial', err); }
+      return w ? [{ dial: w }] : [];
+    }
+    // The Dial's selected module first (it is the one just chosen), else what the screen says is selected.
+    let target = d && d.state && d.state.at === 'module' && d.state.mod ? { id: d.state.mod.id, type: d.state.mod.type } : null;
+    if (!target) { try { target = selected() || null; } catch { target = null; } }
     const acts = buttonActions(target, word, verbs);
     for (const a of acts) {
       try {

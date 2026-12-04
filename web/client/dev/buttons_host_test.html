@@ -17,7 +17,8 @@ you know/photos etc. blue = play/pause (read aloud for did you know). Red equals
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { buttonActions, createButtonsHost, BUTTON_TOPICS, BUTTON_WORDS, PLAY_PAUSE_TOPIC } from '../buttons_host.js';
+import { buttonActions, createButtonsHost, BUTTON_TOPICS, BUTTON_WORDS, PLAY_PAUSE_TOPIC, menuWordFor } from '../buttons_host.js';
+import { createDialHost } from '../dial_host.js';
 import { DEVICE_WORDS, deviceTopic } from '../drive.js';
 import { SHELL_PLAY_PAUSE } from '../shell_verbs.js';
 import { BOARD_PICK_TOPIC, MODULE_VERBS } from '../actions.js';
@@ -72,7 +73,38 @@ try {
   host.destroy();
   bus.publish('buttons/no');
   check('destroyed: it hears nothing more', said.length === 1);
-} catch (err) {
+  // (row 2.427, ruled; row 2.434) In the Dial's menus: blue Select, red Back, both Home.
+  check('*** in a menu: Yes is Select, No is Back, both is Home (a choice, on by default) ***',
+    menuWordFor('yes') === 'select' && menuWordFor('no') === 'back' && menuWordFor('other') === 'home' && menuWordFor('other', { bothHome: false }) === null);
+  {
+    const b2 = createBus();
+    const dh = createDialHost({ bus: b2, readScenes: async () => ({ list: [{ id: 's1', name: 'Everyday', items: [{ id: 'i1', kind: 'module', type: 'didyouknow', name: 'Words' }] }] }),
+      dashboards: async () => [], setTimer: () => 0, clearTimer: () => {} });
+    await new Promise((r) => setTimeout(r, 30));
+    const spoken = [], opened = [];
+    b2.subscribe('speech/open', (p) => opened.push(p));
+    let pick = { id: 'b9', type: 'board' };
+    const picks = [];
+    b2.subscribe('board/pick#b9', (p) => picks.push(p.id));
+    const bh = createButtonsHost({ bus: b2, dial: dh, selected: () => pick, say: (x) => spoken.push(x), show: () => {} });
+    b2.publish('buttons/yes');
+    check('*** with no Dial used yet, the buttons stay on the screen\'s own panel (a board answers Yes) ***', J(picks) === J(['yes']) && dh.state.at === 'menu', J([picks, dh.state.at]));
+    for (let n = 0; n < 6; n++) b2.publish('dial/next');   // the Dial is turned to Scenes
+    b2.publish('buttons/yes');
+    check('*** with the Dial in use, in a menu: blue presses Select (Scenes opens) ***', dh.state.at === 'scenes', dh.state.at);
+    b2.publish('buttons/yes'); b2.publish('buttons/yes');
+    check('...and again: into the scene, then Words opens, and the Dial is on that module', dh.state.at === 'module' && opened.length === 1, J([dh.state.at, opened]));
+    const dyk = [];
+    b2.subscribe('didyouknow/next#voice:didyouknow', () => dyk.push('next'));
+    b2.publish('buttons/no');
+    check('*** on a module the buttons control it (red: the next one), not the menu ***', J(dyk) === J(['next']) && dh.state.at === 'module');
+    dh.word('back');
+    b2.publish('buttons/no');
+    check('back in a menu: red is Back', dh.state.at === 'scenes', dh.state.at);
+    b2.publish('buttons/other');
+    check('*** both together: Home, the top menu ***', dh.state.at === 'menu' && dh.state.scene === null, J(dh.state));
+    bh.destroy(); dh.destroy();
+  }} catch (err) {
   check('the suite ran to the end', false, String(err && err.stack || err));
 }
 document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;

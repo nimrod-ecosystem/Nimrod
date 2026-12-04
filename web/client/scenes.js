@@ -228,7 +228,8 @@ export function itemAction(item, { source = 'scene', dashboards = [], titleOf } 
 /**
  * THE FIRST SCENE (row 2.425), offered on the Scenes page, made only when somebody presses for it. Mike: "For the first
  * scene I would like AAC (yes/no), photos, music, did you know (words), yes/no games." His spoken names, in his
- * parentheses; the games' is Code's guess ("Yes or no games"), one rename away.
+ * parentheses. The games' is Mike's too (row 2.438, 2026-12-04): "Is it?". He added that the questions need not all
+ * start that way ("Do you use a brush for eating cereal?"): any question answered yes or no.
  * The yes/no games are Brain games: it already asks yes / no questions when "Answering" is set to it, and keeps each
  * player's level with that person (brain_games.js). Each item opens with its own settings, which say what Mike's
  * parentheses say: the board's Yes / No / Other, Did you know's words only, Brain games' yes / no questions.
@@ -240,7 +241,7 @@ export const FIRST_SCENE = Object.freeze({
     Object.freeze({ kind: 'module', type: 'photos', name: 'Photos' }),
     Object.freeze({ kind: 'module', type: 'music', name: 'Music' }),
     Object.freeze({ kind: 'module', type: 'didyouknow', name: 'Words', settings: Object.freeze({ show: 'word' }) }),
-    Object.freeze({ kind: 'module', type: 'brain_games', name: 'Yes or no games', settings: Object.freeze({ answerBy: 'yesno' }) }),
+    Object.freeze({ kind: 'module', type: 'brain_games', name: 'Is it?', settings: Object.freeze({ answerBy: 'yesno' }) }),
   ]),
 });
 
