@@ -352,6 +352,20 @@ export function createVoiceOpen({
     arm(v, quietNow(), 'quiet');
   }
 
+  // (row 2.425) A scene's name and settings, held while play_as.js handles a game and calls `open` back.
+  let pending = null;
+  /** A request's settings: plain values by key (scenes.js cleanSettings, written out so this file stays its own), or null. */
+  function plainSettings(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    const out = {};
+    for (const [k, v] of Object.entries(raw)) {
+      if (!/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k)) continue;
+      if ((typeof v === 'string' && v.length <= 200) || (typeof v === 'number' && Number.isFinite(v)) || typeof v === 'boolean') out[k] = v;
+      if (Object.keys(out).length >= 12) break;
+    }
+    return Object.keys(out).length ? out : null;
+  }
+
   /** What a SPEECH_OPEN_TOPIC request does. Returns what happened, for a suite. */
   function handle(req) {
     const r = req && typeof req === 'object' ? req : {};
@@ -361,12 +375,18 @@ export function createVoiceOpen({
     if (!entry) return done({ opened: false, why: 'unknown' }, fill(L.unknown, { heard: r.moduleHeard || 'that' }));
     if (entry.hidden) return done({ opened: false, why: 'hidden', type: entry.type }, fill(L.hidden, { name: entry.name }));
     const place = typeof r.place === 'string' && r.place ? r.place : null;
+    // (row 2.425) A scene's item asks with its own spoken name ("Words" for Did you know) and its own settings.
+    const asked = typeof r.name === 'string' ? r.name.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+    const settings = plainSettings(r.settings);
     // A GAME: play_as.js decides who plays, and opens it here (or starts it where it is).
     let m = null;
     try { m = (ask(manifests, []) || []).find((x) => x && x.type === entry.type) || null; } catch { m = null; }
     if (isGame(m) && typeof play === 'function') {
       let res = null;
+      // play_as.js calls `open` back for it; the name and the settings asked for ride along to that call.
+      pending = asked || settings ? { type: entry.type, name: asked || null, settings } : null;
       try { res = play(entry.type, place); } catch (err) { console.error('voice open: play', err); res = null; }
+      pending = null;
       // null: play_as.js has no entry for it (every name of it is a fixed route's) - it is opened plainly below.
       if (res) { last = { opened: !!res.started, via: 'play', type: entry.type, place, line: res.line ?? null }; return last; }
     }
@@ -380,9 +400,7 @@ export function createVoiceOpen({
         return done({ opened: false, why: 'here', type: entry.type, id: recs[0].id }, fill(L.here, { name: entry.name }));
       }
     }
-    // (row 2.425) A scene's item asks with its own spoken name ("Words" for Did you know): said and shown instead.
-    const asked = typeof r.name === 'string' ? r.name.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
-    const res = open(entry.type, { place, name: asked || entry.name });
+    const res = open(entry.type, { place, name: asked || entry.name, settings });
     last = { opened: !!res.ok, why: res.why || null, type: entry.type, place, opening: !!res.ok, line: null };
     return last;
   }
@@ -392,10 +410,13 @@ export function createVoiceOpen({
    * line to say instead of "Opening <name>." (play_as's read-back, when players were named); `quiet`: say nothing.
    * Returns { ok, why?, ready } at once: `ready` resolves to the mounted record, or null when it did not open (said why).
    */
-  function open(type, { place = null, name = null, line = null, quiet = false } = {}) {
+  function open(type, { place = null, name = null, line = null, quiet = false, settings = null } = {}) {
     if (torn) return { ok: false, why: 'gone', ready: Promise.resolve(null) };
     const o = opts();
-    const nm = name || nameOf(type);
+    // (row 2.425) Through play_as.js, a scene's name and settings come from the request it was handling.
+    const pend = pending && pending.type === type ? pending : null;
+    const nm = pend?.name || name || nameOf(type);
+    const fixed = settings || pend?.settings || null;
     const where = placeFor(place, o);
     if (!where) { speak(fill(L.notHere, { name: nm })); return { ok: false, why: 'off', ready: Promise.resolve(null) }; }
     if (typeof mount !== 'function' || !doc || !ask(parent, null)) {
@@ -421,12 +442,12 @@ export function createVoiceOpen({
           : w ? fill(L.openAt, { name: nm, where: w }) : fill(L.open, { name: nm }));
       }
       if (view) close('replaced');
-      return mountView(type, nm, where);
+      return mountView(type, nm, where, fixed);
     })();
     return { ok: true, ready };
   }
 
-  async function mountView(type, nm, where) {
+  async function mountView(type, nm, where, fixed = null) {
     ensureCss(doc);
     const id = `${VOICE_OPEN_ID_PREFIX}${type}`;
     const b = placeBox(where);
@@ -456,7 +477,8 @@ export function createVoiceOpen({
     for (const ev of ['pointerdown', 'keydown']) { box.addEventListener(ev, onPress, true); v.offs.push(() => box.removeEventListener(ev, onPress, true)); }
     let rec = null;
     try {
-      rec = await mount({ id, type, stateKey: `${VOICE_OPEN_ROW_PREFIX}${type}` }, host);
+      // `fixed` (row 2.425): a scene item's own settings, over the row for this opening only (kiosk.js withFixedLayer).
+      rec = await mount({ id, type, stateKey: `${VOICE_OPEN_ROW_PREFIX}${type}`, ...(fixed ? { fixed } : {}) }, host);
     } catch (err) {
       console.error('voice open: the module would not start', err);
       rec = null;

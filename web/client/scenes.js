@@ -22,9 +22,14 @@
 //   a module:    `speech/open { module, place: 'full', name }` (voice_open.js: "open photos"), which opens it over the
 //                dashboard without changing the dashboard, says "Opening <name>.", and has every way back that has.
 //
-// NOT YET (each on Mike's list): an item's own settings (the board as Yes / No / Other, Brain games as yes/no
-// questions): today a module item opens as that module opens by voice on that screen; several screens; lights and the
-// thermostat; a schedule.
+// A MODULE ITEM'S OWN SETTINGS (`settings`, row 2.425: "AAC (yes/no)", "did you know (words)"): a few of the module's
+// settings that this item always opens with, over the screen's own for that opening (voice_open.js `settings`, kiosk.js
+// `withFixedLayer`). ARGUED: FOR the scene's values winning, "Words" must open as words on every screen, whatever that
+// screen's Did you know was last set to. AGAINST: a change made inside the opened module to one of THOSE settings lasts
+// only while it stays open (it works at once, and the scene's value is back the next time); for good it is changed on
+// the Scenes page, which says so. Every other setting is the screen's, as before.
+//
+// NOT YET (each on Mike's list): several screens; lights and the thermostat; a schedule.
 
 export const SCENES_KEY = 'scenes';
 export const SCENE_KINDS = Object.freeze(['dashboard', 'module']);
@@ -54,13 +59,36 @@ export function sceneId(prefix = 's', rand = Math.random) {
   return `${prefix}${Date.now().toString(36)}${counter.toString(36)}${Math.floor(rand() * 1296).toString(36)}`;
 }
 
+/**
+ * A module item's OWN SETTINGS (row 2.425: "AAC (yes/no)", "did you know (words)"): a few of the module's own settings,
+ * by key, that this item opens with. Plain values only (a word, a number, yes or no), at most SCENE_SETTINGS_MAX of
+ * them; anything else is left out. Empty: the module opens as that screen has it set up. PURE.
+ */
+export const SCENE_SETTINGS_MAX = 12;
+export function cleanSettings(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!/^[A-Za-z][A-Za-z0-9_]{0,40}$/.test(k)) continue;
+    if (typeof v === 'string' && v.length <= 200) out[k] = v;
+    else if (typeof v === 'number' && Number.isFinite(v)) out[k] = v;
+    else if (typeof v === 'boolean') out[k] = v;
+    else continue;
+    if (Object.keys(out).length >= SCENE_SETTINGS_MAX) break;
+  }
+  return out;
+}
+
 /** One item, checked; null when it is not one. PURE. */
 export function cleanItem(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const id = idOk(raw.id) ? raw.id : null;
   if (!id) return null;
   if (raw.kind === 'dashboard' && idOk(raw.ref)) return { id, kind: 'dashboard', ref: raw.ref, name: clip(raw.name) };
-  if (raw.kind === 'module' && idOk(raw.type)) return { id, kind: 'module', type: raw.type, name: clip(raw.name) };
+  if (raw.kind === 'module' && idOk(raw.type)) {
+    const settings = cleanSettings(raw.settings);
+    return { id, kind: 'module', type: raw.type, name: clip(raw.name), ...(Object.keys(settings).length ? { settings } : {}) };
+  }
   return null;
 }
 
@@ -139,6 +167,17 @@ export function removeItem(value, sceneIdOf, itemId) {
 export function renameItem(value, sceneIdOf, itemId, name) {
   return onScene(value, sceneIdOf, (items) => items.map((it) => (it.id === itemId ? { ...it, name: clip(name) } : it)));
 }
+/** One of a module item's own settings set (`v`), or handed back to the screen (`v` null). PURE. */
+export function setItemSetting(value, sceneIdOf, itemId, key, v) {
+  return onScene(value, sceneIdOf, (items) => items.map((it) => {
+    if (it.id !== itemId || it.kind !== 'module') return it;
+    const s = { ...(it.settings || {}) };
+    if (v === null || v === undefined) delete s[key]; else s[key] = v;
+    const c = cleanSettings(s);
+    const { settings: _old, ...rest } = it;
+    return Object.keys(c).length ? { ...rest, settings: c } : rest;
+  }));
+}
 export function moveItem(value, sceneIdOf, itemId, by) {
   return onScene(value, sceneIdOf, (items) => {
     const i = items.findIndex((it) => it.id === itemId);
@@ -178,8 +217,10 @@ export function itemAction(item, { source = 'scene', dashboards = [], titleOf } 
   if (!item) return null;
   if (item.kind === 'dashboard') return { topic: SCENE_DASHBOARD_TOPIC, payload: { id: item.ref, source } };
   if (item.kind === 'module') {
+    const settings = cleanSettings(item.settings);
     return { topic: SCENE_MODULE_TOPIC,
-      payload: { module: item.type, place: 'full', name: itemName(item, { dashboards, titleOf }), source } };
+      payload: { module: item.type, place: 'full', name: itemName(item, { dashboards, titleOf }),
+        ...(Object.keys(settings).length ? { settings } : {}), source } };
   }
   return null;
 }
@@ -189,21 +230,44 @@ export function itemAction(item, { source = 'scene', dashboards = [], titleOf } 
  * scene I would like AAC (yes/no), photos, music, did you know (words), yes/no games." His spoken names, in his
  * parentheses; the games' is Code's guess ("Yes or no games"), one rename away.
  * The yes/no games are Brain games: it already asks yes / no questions when "Answering" is set to it, and keeps each
- * player's level with that person (brain_games.js). Until an item has its own settings (NOT YET, above), the board and
- * Brain games open as they are set up on that screen.
+ * player's level with that person (brain_games.js). Each item opens with its own settings, which say what Mike's
+ * parentheses say: the board's Yes / No / Other, Did you know's words only, Brain games' yes / no questions.
  */
 export const FIRST_SCENE = Object.freeze({
   name: 'Everyday',
   items: Object.freeze([
-    Object.freeze({ kind: 'module', type: 'board', name: 'Yes/no' }),
+    Object.freeze({ kind: 'module', type: 'board', name: 'Yes/no', settings: Object.freeze({ boardId: 'yesno' }) }),
     Object.freeze({ kind: 'module', type: 'photos', name: 'Photos' }),
     Object.freeze({ kind: 'module', type: 'music', name: 'Music' }),
-    Object.freeze({ kind: 'module', type: 'didyouknow', name: 'Words' }),
-    Object.freeze({ kind: 'module', type: 'brain_games', name: 'Yes or no games' }),
+    Object.freeze({ kind: 'module', type: 'didyouknow', name: 'Words', settings: Object.freeze({ show: 'word' }) }),
+    Object.freeze({ kind: 'module', type: 'brain_games', name: 'Yes or no games', settings: Object.freeze({ answerBy: 'yesno' }) }),
   ]),
 });
 
 /** The first scene's items with fresh ids, for `addScene`. PURE given `makeId`. */
 export function firstSceneItems(makeId = () => sceneId('i')) {
-  return FIRST_SCENE.items.map((it) => ({ ...it, id: makeId() }));
+  return FIRST_SCENE.items.map((it) => ({ ...it, ...(it.settings ? { settings: { ...it.settings } } : {}), id: makeId() }));
+}
+
+/**
+ * The settings a module item may be given on the Scenes page: the module's own choices and yes-or-no settings that
+ * its settings menu shows first (levels essential and standard), each with a fixed list of answers. ARGUED: FOR every
+ * setting, an item could be set up exactly; AGAINST, and it wins, the Scenes page is for putting things together, and
+ * the fine tuning (timings, advanced ones) is the module's own menu's. `manifest`: the module's. PURE.
+ * Returns [{ key, label, options: [{ value, label }] }].
+ */
+export function itemSettingFields(manifest) {
+  const out = [];
+  for (const f of Array.isArray(manifest?.settings) ? manifest.settings : []) {
+    if (!f || typeof f.key !== 'string' || !f.label) continue;
+    if (f.level && f.level !== 'essential' && f.level !== 'standard') continue;
+    if (f.kind === 'choice' && Array.isArray(f.options) && f.options.length) {
+      const options = f.options.filter((o) => o && ['string', 'number', 'boolean'].includes(typeof o.value))
+        .map((o) => ({ value: o.value, label: String(o.label ?? o.value) }));
+      if (options.length) out.push({ key: f.key, label: String(f.label), options });
+    } else if (!f.kind && typeof f.default === 'boolean') {
+      out.push({ key: f.key, label: String(f.label), options: [{ value: true, label: String(f.onLabel || 'Yes') }, { value: false, label: String(f.offLabel || 'No') }] });
+    }
+  }
+  return out;
 }

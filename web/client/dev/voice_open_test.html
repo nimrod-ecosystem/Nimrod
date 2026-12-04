@@ -139,12 +139,14 @@ const settle = async () => { for (let i = 0; i < 6; i += 1) await tick(); };
   const live = () => timers.slice();
   const playCalls = [];
   let playResult = null;
+  let lastMod = null;
   const host = VO.createVoiceOpen({
     bus, parent: () => kioskEl, before: () => mirror, zIndex: 400,
     manifests: () => listManifests(), panels: () => panels, values: () => vals,
     say: (t) => { said.push(t); log.push(`say:${t}`); },
     allowed: async (type) => { log.push(`allowed:${type}`); return allow; },
     mount: async (mod, el) => {
+      lastMod = mod;
       log.push(`mount:${mod.id}`);
       if (mountDelay) await new Promise((res) => setTimeout(res, mountDelay));
       if (mountThrows) throw new Error('nope');
@@ -218,6 +220,12 @@ const settle = async () => { for (let i = 0; i < 6; i += 1) await tick(); };
   bus.publish(SPEECH_OPEN_TOPIC, { module: 'calculator', place: 'full', name: '   ' });
   await settle();
   check('...an empty name is the module\'s own', said.at(-1) === 'Opening Calculator.', said.at(-1));
+  check('...and with no settings asked for, the mount is given none', lastMod && !('fixed' in lastMod), J(lastMod));
+  host.close('test');
+  bus.publish(SPEECH_OPEN_TOPIC, { module: 'calculator', place: 'full', name: 'Sums', settings: { mode: 'big', n: 3, on: true, bad: { x: 1 }, 'no way': 1 } });
+  await settle();
+  check('*** a scene item\'s own settings reach the mount (plain values only), on the voice row as before ***',
+    J(lastMod?.fixed) === J({ mode: 'big', n: 3, on: true }) && lastMod?.stateKey === 'voice-open-calculator', J(lastMod));
   host.close('test');
 
   section('*** what is refused, and said ***');

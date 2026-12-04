@@ -15,7 +15,8 @@
 
 import {
   SCENES_KEY, SCENE_NAME_MAX, SCENE_ITEMS_MAX, FIRST_SCENE, cleanScenes, addScene, renameScene, removeScene, moveScene,
-  addItem, removeItem, renameItem, moveItem, itemName, itemMissing, itemAction, firstSceneItems,
+  addItem, removeItem, renameItem, moveItem, itemName, itemMissing, itemAction, firstSceneItems, setItemSetting,
+  itemSettingFields,
 } from './scenes.js';
 import { CATALOG, NOT_FOR_CAREGIVERS, titleFor, stageOf } from './modules_catalog.js';
 import { splitStages } from './beta.js';
@@ -106,6 +107,23 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
       ? `Dashboard: ${missing ? 'gone (it was deleted)' : esc((dashboards.find((d) => d.id === it.ref) || {}).name || '')}`
       : `Module: ${esc(titleOf(it.type))}`;
     const key = `${scene.id}:${it.id}`;
+    const fields = it.kind === 'module' ? itemSettingFields((manifests || []).find((m) => m && m.type === it.type)) : [];
+    const own = it.settings || {};
+    const setCount = Object.keys(own).length;
+    // (row 2.425) The item's own settings: "As the screen has it" hands one back to the screen.
+    const how = fields.length ? `
+        <details class="sc-how" data-how="${esc(key)}">
+          <summary>How it opens${setCount ? ` (${setCount} set here)` : ''}</summary>
+          <p class="h-hint">Set here, these win each time this opens from the scene. A change made while it is open lasts until it closes.</p>
+          ${fields.map((f) => {
+            const cur = Object.prototype.hasOwnProperty.call(own, f.key) ? own[f.key] : undefined;
+            return `<label class="sc-set">${esc(f.label)}
+              <select data-set="${esc(key)}" data-key="${esc(f.key)}">
+                <option value="" ${cur === undefined ? 'selected' : ''}>As the screen has it</option>
+                ${f.options.map((o, n) => `<option value="${n}" ${cur !== undefined && cur === o.value ? 'selected' : ''}>${esc(o.label)}</option>`).join('')}
+              </select></label>`;
+          }).join('')}
+        </details>` : '';
     return `
       <li class="sc-item" data-item="${esc(key)}">
         <span class="sc-num">${i + 1}.</span>
@@ -119,6 +137,7 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
           <button type="button" class="h-btn h-quiet h-danger" data-rmitem="${esc(key)}">Remove</button>
           <button type="button" class="h-btn" data-show="${esc(key)}" ${missing ? 'disabled' : ''}>Show</button>
         </span>
+        ${how}
       </li>`;
   }
 
@@ -161,9 +180,12 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
     if (!state) return;
     const first = el('[data-firstwrap]');
     if (first) first.hidden = value.list.some((s) => s.name === FIRST_SCENE.name);
+    // A fold somebody opened stays open across the redraw every change makes, so the next choice is one press away.
+    const openFolds = new Set([...listEl.querySelectorAll('details.sc-how[open]')].map((d) => d.dataset.how));
     listEl.innerHTML = value.list.length
       ? value.list.map(card).join('')
       : '<p class="h-empty">No scenes yet. Name one above, or add the first scene.</p>';
+    for (const d of listEl.querySelectorAll('details.sc-how')) if (openFolds.has(d.dataset.how)) d.open = true;
   }
 
   listEl.addEventListener('click', async (e) => {
@@ -218,6 +240,17 @@ export function mountScenes(root, { state = null, profiles = null, personId = ''
   });
   // A spoken name is saved when the field is left (or Enter), not on every key.
   listEl.addEventListener('change', async (e) => {
+    const pick = e.target.closest?.('[data-set]');
+    if (pick) {
+      const [s, i] = split(pick.dataset.set);
+      const it = (sceneOf(s)?.items || []).find((x) => x.id === i);
+      const f = itemSettingFields((manifests || []).find((m) => m && m.type === it?.type)).find((x) => x.key === pick.dataset.key);
+      if (!it || !f) return;
+      const opt = pick.value === '' ? null : f.options[Number(pick.value)];
+      await save(setItemSetting(value, s, i, f.key, opt ? opt.value : null),
+        opt ? `${itemName(it, { dashboards, titleOf })}: ${f.label}, ${opt.label}.` : `${itemName(it, { dashboards, titleOf })}: ${f.label}, as the screen has it.`);
+      return;
+    }
     const inp = e.target.closest?.('[data-said]');
     if (!inp) return;
     const [s, i] = split(inp.dataset.said);

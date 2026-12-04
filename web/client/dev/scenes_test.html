@@ -104,6 +104,25 @@ const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Dat
     check('*** the yes/no games are Brain games, which can already ask yes / no questions ***',
       (getManifest('brain_games')?.settings || []).some((f) => f.key === 'answerBy' && (f.options || []).some((o) => o.value === 'yesno')));
 
+    // ---- an item's own settings (row 2.425: "AAC (yes/no)", "did you know (words)") --------------------------------
+    check('*** the first scene opens each as Mike said: the board Yes / No / Other, Did you know words only, Brain games yes / no ***',
+      J(S.FIRST_SCENE.items.map((i) => i.settings || null)) === J([{ boardId: 'yesno' }, null, null, { show: 'word' }, { answerBy: 'yesno' }]));
+    check('...and those are real settings of those modules, with those answers',
+      S.itemSettingFields(getManifest('board')).find((f) => f.key === 'boardId')?.options.some((o) => o.value === 'yesno')
+      && S.itemSettingFields(getManifest('didyouknow')).find((f) => f.key === 'show')?.options.some((o) => o.value === 'word')
+      && S.itemSettingFields(getManifest('brain_games')).find((f) => f.key === 'answerBy')?.options.some((o) => o.value === 'yesno'));
+    check('...only the settings a menu shows first (no advanced ones), each with a fixed list of answers',
+      S.itemSettingFields(getManifest('board')).every((f) => f.options.length >= 1)
+      && !S.itemSettingFields(getManifest('board')).some((f) => f.key === 'sayItShowMs'));
+    {
+      let w = S.addScene({ list: [] }, 'W', { id: 'sw', items: [{ id: 'w1', kind: 'module', type: 'didyouknow', name: 'Words', settings: { show: 'word', junk: { a: 1 } } }] }).value;
+      check('*** a module item keeps plain settings only ***', J(w.list[0].items[0].settings) === J({ show: 'word' }));
+      check('*** showing it sends them ***', J(S.itemAction(w.list[0].items[0]).payload.settings) === J({ show: 'word' }));
+      w = S.setItemSetting(w, 'sw', 'w1', 'everyMs', 0);
+      check('a setting added', J(w.list[0].items[0].settings) === J({ show: 'word', everyMs: 0 }));
+      w = S.setItemSetting(S.setItemSetting(w, 'sw', 'w1', 'show', null), 'sw', 'w1', 'everyMs', null);
+      check('...and handed back to the screen: none left, none sent', !('settings' in w.list[0].items[0]) && !('settings' in S.itemAction(w.list[0].items[0]).payload));
+    }
     // ---- the tab ----------------------------------------------------------------------------------------------------
     check('*** the sidebar has Scenes, right after Dashboards ***', SITE_TABS[1]?.id === 'scenes' && SITE_TABS[1]?.label === 'Scenes' && SITE_TABS[0]?.id === 'screens');
     const backend = createLocalBackend();
@@ -127,7 +146,24 @@ const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Dat
       && [...host.querySelectorAll('[data-said]')].map((i) => i.value).join() === 'Yes/no,Photos,Music,Words,Yes or no games', host.textContent.slice(0, 200));
     check('...and the offer goes away (it is made)', host.querySelector('[data-firstwrap]').hidden);
     check('*** saved on the person\'s own row ***', S.cleanScenes(backend.makePersonState(pid, 'scenes').get ? await (async () => { const s2 = backend.makePersonState(pid, 'scenes'); await s2.load(); return s2.get(); })() : {}).list[0]?.items.length === 5);
-    // A new scene, with a dashboard in it.
+    {
+      const li = [...host.querySelectorAll('.sc-item')].find((x) => x.querySelector('[data-said]')?.value === 'Words');
+      const sel = li?.querySelector('select[data-key="show"]');
+      check('*** "Words" has a How it opens fold, with Show only these set to Words ***', !!li?.querySelector('details.sc-how')
+        && /1 set here/.test(li.querySelector('summary').textContent) && sel?.selectedOptions[0]?.textContent === 'Words');
+      const photosLi = [...host.querySelectorAll('.sc-item')].find((x) => x.querySelector('[data-said]')?.value === 'Photos');
+      check('...Photos has nothing set here', !/set here/.test(photosLi?.querySelector('summary')?.textContent || ''));
+      li.querySelector('details').open = true;   // opened, as a person must before choosing
+      sel.value = '';
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      check('*** "As the screen has it": the setting is handed back, and the fold stays open ***',
+        await until(() => !tab.value().list[0].items[3].settings)
+        && host.querySelectorAll('.sc-item')[3].querySelector('details').open === true);
+      const sel2 = host.querySelectorAll('.sc-item')[3].querySelector('select[data-key="show"]');
+      sel2.value = String([...sel2.options].findIndex((o) => o.textContent === 'Words') - 1);
+      sel2.dispatchEvent(new Event('change', { bubbles: true }));
+      check('...and set to Words again', await until(() => J(tab.value().list[0].items[3].settings) === J({ show: 'word' })));
+    }    // A new scene, with a dashboard in it.
     host.querySelector('[data-name]').value = 'Bedtime';
     host.querySelector('[data-new]').requestSubmit();
     check('*** Create makes a scene ***', await until(() => host.querySelectorAll('[data-scene]').length === 2));
@@ -185,7 +221,8 @@ const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Dat
     const wordsBtn = [...panel.querySelectorAll('.sc-item')].find((li) => li.querySelector('[data-said]')?.value === 'Words')?.querySelector('[data-show]');
     wordsBtn?.click();
     check('*** Show in a panel: this screen opens Did you know full screen, called "Words" ***',
-      heard.length === 1 && heard[0][0] === 'open' && heard[0][1].module === 'didyouknow' && heard[0][1].place === 'full' && heard[0][1].name === 'Words', J(heard));
+      heard.length === 1 && heard[0][0] === 'open' && heard[0][1].module === 'didyouknow' && heard[0][1].place === 'full' && heard[0][1].name === 'Words'
+      && J(heard[0][1].settings) === J({ show: 'word' }), J(heard));
     bus.publish('page_scenes/next');
     check('a turn walks the page', !!panel.querySelector('.is-scan'));
     inst.destroy();

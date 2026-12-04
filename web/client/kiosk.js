@@ -2358,6 +2358,29 @@ export async function mountKiosk(root, {
     if (Object.keys(cur).length) all[type] = cur; else delete all[type];
     settings.set({ [MODULE_DEFAULTS_KEY]: all });
   }
+  /**
+   * (row 2.425) A SCENE'S ITEM OPENS WITH ITS OWN SETTINGS (scenes.js argues it): `fixed` is laid OVER the row for this
+   * opening only. A key the module (or its menu) then sets itself is handed back to the row at once, so a change made
+   * while it is open works and is not overruled; the next opening starts from the scene's values again. Nothing of
+   * `fixed` is ever written to the row.
+   */
+  function withFixedLayer(base, fixed) {
+    if (!base || typeof base.get !== 'function' || !fixed || typeof fixed !== 'object') return base;
+    const over = { ...fixed };
+    if (!Object.keys(over).length) return base;
+    const merged = () => ({ ...(base.get() || {}), ...over });
+    return Object.assign({}, base, {
+      get: merged,
+      set(patch, ...rest) {
+        if (patch && typeof patch === 'object') for (const k of Object.keys(patch)) delete over[k];
+        return base.set?.(patch, ...rest);
+      },
+      subscribe(fn) {
+        if (typeof fn !== 'function') return () => {};
+        return base.subscribe?.(() => fn(merged())) || (() => {});
+      },
+    });
+  }
   function withTypeLayer(base, type) {
     if (!base || typeof base.get !== 'function') return base;
     const merged = () => {
@@ -2443,8 +2466,8 @@ export async function mountKiosk(root, {
     // nobody's name on it has none, and is as before.
     const sharedKeys = shareableKeys(getManifest(mod.type));
     const sharedRow = sharedKeys.size ? sharedModuleRow(mod.type) : null;
-    const state = automation.wrapState(mod.id, withSharedLayer(withTypeLayer(stateFor(rowKey), mod.type), sharedRow,
-      { keys: sharedKeys, dashboard: () => typeDefaults(mod.type), openSetup: (id) => sharedModuleRow(mod.type, id) }),
+    const state = automation.wrapState(mod.id, withFixedLayer(withSharedLayer(withTypeLayer(stateFor(rowKey), mod.type), sharedRow,
+      { keys: sharedKeys, dashboard: () => typeDefaults(mod.type), openSetup: (id) => sharedModuleRow(mod.type, id) }), mod.fixed),
       { manifest: getManifest(mod.type) });
     // The talk board's words go through the history host too (history_place.js `route`, kind `select` only): the
     // site's log as always unless the person chose another place for them.
