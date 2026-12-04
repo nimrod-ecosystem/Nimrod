@@ -26,6 +26,7 @@ from nimrod_helper import settings as S  # noqa: E402
 from nimrod_helper import supervisor as SV  # noqa: E402
 from nimrod_helper import install_windows as W  # noqa: E402
 from nimrod_helper import build_windows as B  # noqa: E402
+from nimrod_helper import nimrod_mcp as M  # noqa: E402
 
 passed = 0
 failed = 0
@@ -787,11 +788,190 @@ def build_tests(tmp: Path):
           and '{localappdata}\\Programs\\Nimrod Helper' in iss)
 
 
+class FakeSite:
+    """The site's few routes the MCP uses, in memory: people, screens, profiles, person state with versions."""
+
+    def __init__(self, record=None, key='k1'):
+        self.key = key
+        self.state = {'data': {M.INPUTS_KEY: record} if record else {}, 'version': 3}
+        self.calls = []
+        self.conflicts = 0          # how many PUTs answer 409 first (somebody saved in between)
+        self.pair = {'claimed': False}
+
+    def __call__(self, method, url, body=None, headers=None, timeout=20):
+        path = url.split('://', 1)[1].split('/', 1)[1]
+        path = '/' + path
+        self.calls.append((method, path, body))
+        if path == '/api/screen-pair/request':
+            return 200, {'code': 'ABC123', 'poll_token': 'tok', 'label': body.get('label')}
+        if path == '/api/screen-pair/status':
+            ok = body == {'code': 'ABC123', 'poll_token': 'tok'} and self.pair['claimed']
+            return 200, ({'state': 'claimed', 'device_key': 'secret-key'} if ok else {'state': 'waiting'})
+        if (headers or {}).get('X-Device-Key') != self.key:
+            return 401, {'detail': 'no'}
+        if path == '/api/people':
+            return 200, {'people': [{'id': 'p1', 'name': 'Sam'}]}
+        if path == '/api/screens':
+            return 200, {'screens': [{'id': 's1', 'label': 'Bedroom'}]}
+        if path == '/api/profiles?person=p1':
+            return 200, [{'id': 'd1'}]
+        if path == '/api/profiles/d1':
+            return 200, {'modules': [{'type': 'photos'}, {'type': 'music'}, {'type': 'photos'}]}
+        if path == f'/api/people/p1/state/{M.INPUTS_KEY}':
+            if method == 'GET':
+                return 200, json.loads(json.dumps(self.state))
+            if self.conflicts:
+                self.conflicts -= 1
+                self.state['version'] += 1
+                return 409, {'error': 'version_conflict'}
+            if body.get('base_version') != self.state['version']:
+                return 409, {'error': 'version_conflict'}
+            self.state = {'data': body['data'], 'version': self.state['version'] + 1}
+            return 200, {'version': self.state['version']}
+        return 404, {'detail': 'no such route'}
+
+
+def mcp_tests(tmp: Path):
+    # The mirrored lists: the same words as the site's own files, or a binding made here means nothing there.
+    client = WEB / 'client'
+    actions_js = (client / 'actions.js').read_text(encoding='utf-8')
+    check('mcp: every action offered is a verb the site defines (actions.js)',
+          all(f"id: '{a}'" in actions_js for a in M.ACTIONS), [a for a in M.ACTIONS if f"id: '{a}'" not in actions_js])
+    runtime_js = (client / 'input_runtime.js').read_text(encoding='utf-8')
+    check('mcp: the bindings key and record version are the site\'s',
+          f"INPUTS_KEY = '{M.INPUTS_KEY}'" in runtime_js and f'RECORD_VERSION = {M.RECORD_VERSION};' in runtime_js)
+    inputs_js = (client / 'inputs.js').read_text(encoding='utf-8')
+    buttons_js = (client / 'buttons_host.js').read_text(encoding='utf-8')
+    check('mcp: the buttons device and its words are the site\'s',
+          f"NIMROD_BUTTONS_DEVICE = '{M.BUTTONS_DEVICE}'" in inputs_js
+          and "BUTTON_WORDS = Object.freeze(['yes', 'no', 'other'])" in buttons_js and M.BUTTON_WORDS == ('yes', 'no', 'other'))
+
+    # The protocol.
+    t = M.Tools(lambda: M.Site('https://example.test', 'k1', http=FakeSite()))
+    init = M.handle({'jsonrpc': '2.0', 'id': 1, 'method': 'initialize',
+                     'params': {'protocolVersion': '2025-03-26', 'capabilities': {}, 'clientInfo': {'name': 't'}}}, t)
+    check('mcp: initialize echoes a protocol it knows and offers tools',
+          init['result']['protocolVersion'] == '2025-03-26' and 'tools' in init['result']['capabilities'], init)
+    odd = M.handle({'jsonrpc': '2.0', 'id': 2, 'method': 'initialize', 'params': {'protocolVersion': '1999-01-01'}}, t)
+    check('mcp: ...and its own newest for one it does not', odd['result']['protocolVersion'] == M.PROTOCOLS[0])
+    check('mcp: a notification gets no reply', M.handle({'jsonrpc': '2.0', 'method': 'notifications/initialized'}, t) is None)
+    listed = M.handle({'jsonrpc': '2.0', 'id': 3, 'method': 'tools/list'}, t)['result']['tools']
+    names = {x['name'] for x in listed}
+    check('mcp: the tools listed', names == {'list_people', 'list_screens', 'list_module_kinds', 'list_actions',
+                                            'list_bindings', 'bind_button', 'remove_binding', 'open_add_device_page'}, names)
+    bind = next(x for x in listed if x['name'] == 'bind_button')['inputSchema']
+    check('mcp: bind_button offers only the button words and the mirrored actions; where is optional',
+          bind['properties']['word']['enum'] == ['yes', 'no', 'other'] and 'where' not in bind['required']
+          and set(bind['properties']['action']['enum']) == set(M.ACTIONS))
+    check('mcp: an unknown method is an error, not silence',
+          M.handle({'jsonrpc': '2.0', 'id': 4, 'method': 'resources/list'}, t)['error']['code'] == -32601)
+
+    # The stdio loop: one line in, one line out; garbage does not end it.
+    import io
+    out = io.StringIO()
+    M.serve(io.StringIO('{"jsonrpc":"2.0","id":7,"method":"ping"}\nnot json\n\n'), out, t)
+    lines = [json.loads(x) for x in out.getvalue().splitlines()]
+    check('mcp: serve answers each line, and a bad one with a parse error', len(lines) == 2
+          and lines[0] == {'jsonrpc': '2.0', 'id': 7, 'result': {}} and lines[1]['error']['code'] == -32700, lines)
+
+    def call(tools, name, **args):
+        r = M.handle({'jsonrpc': '2.0', 'id': 9, 'method': 'tools/call', 'params': {'name': name, 'arguments': args}}, tools)
+        return r['result']['content'][0]['text'], r['result']['isError']
+
+    # Not connected: every account tool says how to connect, and nothing crashes.
+    lone = M.Tools(lambda: M.site_from_key(tmp))
+    text, err = call(lone, 'list_people')
+    check('mcp: not connected says to run connect', err and 'nimrod_helper connect' in text, text)
+
+    # The tools, against the fake site.
+    saved = {'v': 2, 'gate': 'both', 'speak': False, 'devices': [],
+             'bindings': [{'id': 'k', 'actionId': 'verb/next', 'device': 'keyboard', 'control': 'key:arrowright'},
+                          {'id': 'old', 'actionId': 'verb/prev', 'device': 'buttons', 'control': 'no'}]}
+    site = FakeSite(saved)
+    tools = M.Tools(lambda: M.Site('https://example.test/', 'k1', http=site), open_page=lambda u: site.calls.append(('OPEN', u, None)),
+                    make_id=lambda w, m: f'new-{w}-{m or "all"}')
+    check('mcp: list_people', call(tools, 'list_people') == ('Sam: p1', False))
+    check('mcp: list_screens', call(tools, 'list_screens') == ('Bedroom', False))
+    check('mcp: list_module_kinds, each kind once', call(tools, 'list_module_kinds', person_id='p1') == ('photos, music', False))
+    text, _ = call(tools, 'list_bindings', person_id='p1')
+    check('mcp: list_bindings says each in words', 'Nimrod button No -> Previous, everywhere (id old)' in text, text)
+    text, err = call(tools, 'bind_button', person_id='p1', word='no', action='next')
+    rec = site.state['data'][M.INPUTS_KEY]
+    check('*** mcp: bind_button replaces what was on that word in that place, and keeps everything else ***',
+          not err and [b['id'] for b in rec['bindings']] == ['k', 'new-no-all'] and 'Replaced' in text, (text, rec))
+    check('mcp: ...an everywhere binding carries no module (the site\'s own default)', 'module' not in rec['bindings'][-1])
+    text, err = call(tools, 'bind_button', person_id='p1', word='no', action='select', where='photos')
+    rec = site.state['data'][M.INPUTS_KEY]
+    check('mcp: a binding for one module sits beside the everywhere one', not err and len(rec['bindings']) == 3
+          and rec['bindings'][-1] == {'id': 'new-no-photos', 'actionId': 'verb/select', 'device': 'buttons',
+                                      'control': 'no', 'module': 'photos'} and 'Replaced' not in text, rec)
+    check('mcp: the rest of the record is left as it was', rec['gate'] == 'both' and rec['v'] == 2)
+    site.conflicts = 1
+    text, err = call(tools, 'remove_binding', person_id='p1', binding_id='new-no-all')
+    check('mcp: a version conflict is read again and retried once', not err and
+          [b['id'] for b in site.state['data'][M.INPUTS_KEY]['bindings']] == ['k', 'new-no-photos'], text)
+    site.conflicts = 5
+    text, err = call(tools, 'remove_binding', person_id='p1', binding_id='k')
+    check('mcp: ...and gives up, changing nothing, if it keeps happening', err and
+          any(b['id'] == 'k' for b in site.state['data'][M.INPUTS_KEY]['bindings']), text)
+    site.conflicts = 0
+    for bad, why in ((dict(word='maybe', action='next'), 'word'), (dict(word='yes', action='format-disk'), 'action'),
+                     (dict(word='yes', action='next', where='../x'), 'where')):
+        text, err = call(tools, 'bind_button', person_id='p1', **bad)
+        check(f'mcp: a bad {why} is refused in words', err and text.startswith(why), text)
+    text, err = call(tools, 'bind_button', person_id='../p1', word='yes', action='next')
+    check('mcp: a person id that is not an id is refused before anything is sent', err and 'person_id' in text)
+    text, err = call(tools, 'remove_binding', person_id='p1', binding_id='nope')
+    check('mcp: removing what is not there says so', err and 'nope' in text)
+    # Nothing saved yet: the screens run defaults this helper cannot see, so it must not write a record of one binding.
+    empty = FakeSite(None)
+    fresh = M.Tools(lambda: M.Site('https://example.test', 'k1', http=empty))
+    puts = len([c for c in empty.calls if c[0] == 'PUT'])
+    text, err = call(fresh, 'bind_button', person_id='p1', word='yes', action='next')
+    check('*** mcp: with no saved setup it writes NOTHING (that would take the keyboard defaults away) ***',
+          err and 'Devices page' in text and len([c for c in empty.calls if c[0] == 'PUT']) == puts, text)
+    text, err = call(tools, 'open_add_device_page')
+    check('mcp: open_add_device_page opens the site\'s own page', not err and ('OPEN', 'https://example.test/add_device.html', None) in site.calls)
+    wrong = M.Tools(lambda: M.Site('https://example.test', 'stale', http=site))
+    text, err = call(wrong, 'list_people')
+    check('mcp: a removed key says to connect again', err and 'connect' in text, text)
+
+    # connect: a code, the link, the wait, the key; and the key file.
+    pair_site = FakeSite()
+    said, opened, sleeps = [], [], []
+
+    def sleep(s):
+        sleeps.append(s)
+        if len(sleeps) == 2:
+            pair_site.pair['claimed'] = True
+    key = M.connect('https://example.test/', http=pair_site, sleep=sleep, say=said.append, open_page=opened.append)
+    check('mcp: connect asks as "Nimrod Helper", shows the approve link, and returns the key once approved',
+          key == 'secret-key' and opened == ['https://example.test/pair?code=ABC123']
+          and any('pair?code=ABC123' in s for s in said)
+          and pair_site.calls[0] == ('POST', '/api/screen-pair/request', {'label': 'Nimrod Helper'}), (key, said))
+    check('mcp: ...the key is never printed', not any('secret-key' in s for s in said))
+    gave_up = M.connect('https://example.test', http=FakeSite(), sleep=lambda s: None, say=lambda s: None,
+                        open_page=lambda u: None, wait_s=6, every_s=3)
+    check('mcp: nobody approving it gives up, with no key', gave_up is None)
+    M.write_key('https://example.test', 'secret-key', tmp)
+    check('mcp: the key file round-trips', M.read_key(tmp) == {'site': 'https://example.test', 'key': 'secret-key'})
+    check('mcp: and disconnect removes it', M.clear_key(tmp) and M.read_key(tmp) is None and not M.clear_key(tmp))
+
+    # What connect hands an AI app, run the way an app runs it: from some other folder, with only that entry.
+    entry = M.mcp_entry(sys.executable, WEB)
+    env = {**os.environ, **entry['env']}
+    r = subprocess.run([entry['command'], *entry['args']], cwd=str(tmp), env=env, capture_output=True, text=True,
+                       timeout=30, input=json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}) + '\n')
+    check('mcp: the entry connect prints starts the server from any folder', r.returncode == 0
+          and json.loads(r.stdout.splitlines()[0]) == {'jsonrpc': '2.0', 'id': 1, 'result': {}}, (r.stdout, r.stderr[-300:]))
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory(prefix='nimrod_helper_test_', ignore_cleanup_errors=True) as d:
         tmp = Path(d)
-        for sub in ('s', 'p', 'pt', 'sp', 'sec', 'b', 'st', 'i', 'l', 'ls'):
+        for sub in ('s', 'p', 'pt', 'sp', 'sec', 'b', 'st', 'i', 'l', 'ls', 'mcp'):
             (tmp / sub).mkdir()
+        mcp_tests(tmp / 'mcp')
         settings_tests(tmp / 's')
         plan_tests(tmp / 'p')
         origin_tests()

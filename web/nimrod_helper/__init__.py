@@ -10,6 +10,7 @@ What is here:
     supervisor.py       `run`: starts each part, restarts one that stops, answers /status on 127.0.0.1
     install_windows.py  `install` / `uninstall` (per-user, no administrator) and `register` /
                         `unregister` (what a setup.exe calls), all of it recorded so removal is exact
+    nimrod_mcp.py       `connect` and `mcp`: an AI app on this computer sets up the person's Nimrod buttons (MCP)
     build_windows.py    assembles the Windows package: its own copy of Python, the speech program's
                         libraries, this code, and (when Inno Setup is on the build machine) a setup.exe
     windows/nimrod_helper.iss   the Inno Setup script build_windows.py compiles

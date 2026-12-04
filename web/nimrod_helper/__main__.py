@@ -1,4 +1,8 @@
-"""python -m nimrod_helper <run | status | install | uninstall | register | unregister | secret>
+"""python -m nimrod_helper <run | status | install | uninstall | register | unregister | secret | connect | disconnect | mcp>
+
+    connect      pair this helper with a Nimrod account (a code approved on the site), for the AI tools below.
+    disconnect   forget that pairing on this computer.
+    mcp          the MCP server an AI app runs (nimrod_mcp.py): the person's Nimrod buttons, set up by an AI.
 
     run          the supervisor (what starts with Windows). Ctrl+C stops it.
     status       print what is running (from http://127.0.0.1:<statusPort>/status)
@@ -80,7 +84,10 @@ def ask_secret(ask=getpass.getpass) -> tuple[str | None, str]:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog='nimrod_helper', description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('command', choices=['run', 'status', 'install', 'uninstall', 'register', 'unregister', 'secret'])
+    ap.add_argument('command', choices=['run', 'status', 'install', 'uninstall', 'register', 'unregister', 'secret',
+                                        'connect', 'disconnect', 'mcp'])
+    ap.add_argument('--site', default=None,
+                    help='connect: the Nimrod site to pair with (default: the settings file\'s `platform`)')
     ap.add_argument('--allow-host', action='append', default=None, metavar='NAME[,NAME...]',
                     help='install: the speech program also answers to this name, e.g. your-desktop.your-tailnet.ts.net '
                          'when `tailscale serve` gives it a secure address (speech_service/DESKTOP_SECOND_PASS.md)')
@@ -136,6 +143,31 @@ def main(argv=None) -> int:
         where = S.write_secret(value)
         say([f'Saved the pass phrase in {where}.',
              'If the helper is running, it restarts the speech program with it within a few seconds.'], a.quiet)
+        return 0
+
+    # (row 2.443, step 3) THE MCP SERVER: an AI app on this computer sets up the person's Nimrod buttons (nimrod_mcp.py).
+    if a.command == 'mcp':
+        from .nimrod_mcp import serve
+        return serve()
+    if a.command == 'connect':
+        from . import nimrod_mcp as M
+        st, _ = S.load(S.settings_path())
+        site = (a.site or st.get('platform') or 'https://nimrodecosystem.com').rstrip('/')
+        key = M.connect(site)
+        if not key:
+            return 1
+        where = M.write_key(site, key)
+        say([f'Connected to {site}. The key is kept in {where}.',
+             'It is listed on the site under Screens as "Nimrod Helper"; removing it there turns it off.',
+             'An AI app on this computer can now use it. Add this to the app\'s MCP servers',
+             '(Claude Desktop: Settings, Developer, Edit Config; Claude Code: .mcp.json):',
+             json.dumps({'mcpServers': {'nimrod': M.mcp_entry(sys.executable, APP_DIR)}}, indent=2)], a.quiet)
+        return 0
+    if a.command == 'disconnect':
+        from . import nimrod_mcp as M
+        gone = M.clear_key()
+        say(['Removed this helper\'s key from this computer. Remove "Nimrod Helper" under Screens on the site too.'
+             if gone else 'This helper was not connected.'], a.quiet)
         return 0
 
     if sys.platform != 'win32':
