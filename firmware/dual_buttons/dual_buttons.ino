@@ -81,22 +81,74 @@ uint32_t lastPress = 0;
 bool dimmed = false;
 
 // ---- the buttons ---------------------------------------------------------------------------------------------------------
-// Port B if the host has one, else Port A (pin 2 is the yellow wire, pin 1 the white).
-void findPins() {
-  int b1 = M5.getPin(m5::pin_name_t::port_b_pin1), b2 = M5.getPin(m5::pin_name_t::port_b_pin2);
-  if (b1 >= 0 && b2 >= 0) { pinBlue = b1; pinRed = b2; return; }
-  pinBlue = M5.getPin(m5::pin_name_t::port_a_pin1);
-  pinRed = M5.getPin(m5::pin_name_t::port_a_pin2);
-}
+// WHICH PORT: FOUND, NOT ASSUMED (2026-12-04). The first version took Port B whenever M5Unified listed one, and on Mike's
+// Core2 the buttons did nothing: M5Unified lists Port B for every Core2 (pins 36/26), but the button was not on it. So
+// every port the host lists is watched, and the first press on one makes it THE port (remembered; a press on another
+// port later moves it there). Only a pin with a pull-up can find the port: an input-only pin (34-39, the Core2's G36)
+// floats when nothing is plugged into it, and a floating pin that could choose the port could also say "Yes" by itself.
+// So on Port B it is the red button that finds it; on Ports A and C either one.
+// WHICH WIRE IS WHICH, per M5Unified's own table: Port A's pin 1 is SCL, the yellow wire (the red button); Port B's
+// pin 1 is its input, the white wire (the blue button); Port C as Port B. If the colours still come out the wrong way
+// round on some host, Swap colours in the settings.
+struct Port { const char *name; int red, blue, idleRed, idleBlue; };
+Port ports[3];
+int nports = 0, active = -1;
+
+bool pullable(int pin) { return pin >= 0 && !(pin >= 34 && pin <= 39); }
 
 int idleLevel(int pin) {
   int hi = 0;
   for (int k = 0; k < 40; k++) { hi += digitalRead(pin) == HIGH; delay(2); }
   return hi >= 20 ? HIGH : LOW;
 }
+
+void addPort(const char *name, m5::pin_name_t redPin, m5::pin_name_t bluePin) {
+  int r = M5.getPin(redPin), b = M5.getPin(bluePin);
+  if (r < 0 || b < 0 || r == b) return;
+  for (int i = 0; i < nports; i++) if (ports[i].red == r || ports[i].blue == r || ports[i].red == b || ports[i].blue == b) return;
+  pinMode(r, pullable(r) ? INPUT_PULLUP : INPUT);
+  pinMode(b, pullable(b) ? INPUT_PULLUP : INPUT);
+  ports[nports++] = { name, r, b, HIGH, HIGH };
+}
+
+void usePort(int i) {
+  active = i;
+  pinRed = ports[i].red; pinBlue = ports[i].blue;
+  idleRed = ports[i].idleRed; idleBlue = ports[i].idleBlue;
+}
+
+void findPorts() {
+  addPort("A", m5::pin_name_t::port_a_pin1, m5::pin_name_t::port_a_pin2);
+  addPort("B", m5::pin_name_t::port_b_pin2, m5::pin_name_t::port_b_pin1);
+  addPort("C", m5::pin_name_t::port_c_pin2, m5::pin_name_t::port_c_pin1);
+  delay(50);
+  for (int i = 0; i < nports; i++) { ports[i].idleRed = idleLevel(ports[i].red); ports[i].idleBlue = idleLevel(ports[i].blue); }
+}
+
+// A press on a port that is not the active one, held past the bounce time: that port is where the button is.
+bool lookForPort() {
+  for (int i = 0; i < nports; i++) {
+    if (i == active) continue;
+    const Port &p = ports[i];
+    const bool r = pullable(p.red) && digitalRead(p.red) != p.idleRed;
+    const bool b = pullable(p.blue) && digitalRead(p.blue) != p.idleBlue;
+    if (!r && !b) continue;
+    delay(DEBOUNCE_MS);
+    const bool r2 = pullable(p.red) && digitalRead(p.red) != p.idleRed;
+    const bool b2 = pullable(p.blue) && digitalRead(p.blue) != p.idleBlue;
+    if ((r && r2) || (b && b2)) {
+      usePort(i);
+      local.putString("port", p.name);
+      Serial.printf("Nimrod buttons: the button is on Port %s\n", p.name);
+      return true;
+    }
+  }
+  return false;
+}
 bool down(int pin, int idle) { return pin >= 0 && digitalRead(pin) != idle; }
-bool blueDown() { return down(pinBlue, idleBlue); }
-bool redDown() { return down(pinRed, idleRed); }
+// Until a press has found the port, every check for a press looks for it (so the settings and the chooser find it too).
+bool blueDown() { if (active < 0) lookForPort(); return down(pinBlue, idleBlue); }
+bool redDown() { if (active < 0) lookForPort(); return down(pinRed, idleRed); }
 // Which physical button is Yes: the blue, unless swapped.
 bool yesDown() { return swapped ? redDown() : blueDown(); }
 bool noDown() { return swapped ? blueDown() : redDown(); }
@@ -163,7 +215,7 @@ void ready() {
   d.drawString("Both: Other", cx, h * 160 / 240);
   d.setFont(small ? (const lgfx::IFont *)&fonts::Font0 : (const lgfx::IFont *)&fonts::FreeSans9pt7b);
   d.setTextColor(0xAD55, TFT_BLACK);
-  d.drawString(status(), cx, h * 205 / 240);
+  d.drawString(active < 0 ? String("Press the red button once to begin") : status(), cx, h * 205 / 240);
   if (!small) d.drawString(String("Settings: hold ") + hostButtonName(), cx, h * 228 / 240);
 }
 
@@ -194,6 +246,7 @@ String sentLine(const nimrod::Sent &s) {
 }
 
 void act(const char *word, const char *said, uint16_t colour) {
+  Serial.printf("Nimrod buttons: %s\n", word);
   bright();
   const bool sending = nimrod::paired() && nimrod::online();
   showWord(said, colour, sending ? "Sending..." : "");
@@ -264,12 +317,7 @@ void setup() {
   auto cfg = M5.config();
   cfg.serial_baudrate = 115200;   // the USB setup (Improv) talks at this rate; M5Unified does not open it unasked
   M5.begin(cfg);
-  findPins();
-  if (pinRed >= 0) pinMode(pinRed, INPUT_PULLUP);
-  if (pinBlue >= 0) pinMode(pinBlue, pinBlue >= 34 && pinBlue <= 39 ? INPUT : INPUT_PULLUP);   // 34-39: input only, no pull-up
-  delay(50);
-  idleRed = pinRed >= 0 ? idleLevel(pinRed) : HIGH;
-  idleBlue = pinBlue >= 0 ? idleLevel(pinBlue) : HIGH;
+  findPorts();
   brightness = M5.Display.getBrightness();
   if (brightness == 0) brightness = 128;
   local.begin("buttons", false);
@@ -277,9 +325,13 @@ void setup() {
   speakMode = constrain(local.getInt("speak", SPEAK_ALWAYS), 0, 2);
   loud = constrain(local.getInt("loud", 1), 0, 2);
   nimrod::begin({ "Nimrod buttons", "Nimrod buttons setup", "https://nimrodecosystem.com", false });
-  if (pinRed < 0 || pinBlue < 0) { nimrod::face("No button port", "This host has no", "port for the button"); while (true) delay(1000); }
-  // One line over USB, for whoever is looking: which pins, and how each one rests.
-  Serial.printf("Nimrod buttons: red pin %d rests %s, blue pin %d rests %s\n", pinRed, idleRed ? "high" : "low", pinBlue, idleBlue ? "high" : "low");
+  if (!nports) { nimrod::face("No button port", "This host has no", "port for the button"); while (true) delay(1000); }
+  String saved = local.getString("port", "");
+  for (int i = 0; i < nports; i++) if (saved == ports[i].name) usePort(i);
+  // One line over USB, for whoever is looking: each port's pins and how they rest, and which one is in use.
+  for (int i = 0; i < nports; i++)
+    Serial.printf("Nimrod buttons: Port %s red pin %d rests %s, blue pin %d rests %s%s\n", ports[i].name, ports[i].red, ports[i].idleRed ? "high" : "low",
+                  ports[i].blue, ports[i].idleBlue ? "high" : "low", i == active ? " (in use)" : "");
   nimrod::startWiFi();
   if (nimrod::resumeSetup()) connectNow();   // the setup page saved a network: on to pairing
   ready();
@@ -297,6 +349,7 @@ void loop() {
   if (!dimmed && millis() - lastPress >= DIM_MS) { M5.Display.setBrightness(brightness / 4); dimmed = true; }
   // The dual button. A press must still be down after the bounce time (a blip on a pin with no pull-up is not a person);
   // then the other one down within BOTH_MS of the first makes it Other.
+  if (active >= 0) lookForPort();   // the cable moved to another port
   bool y = yesDown(), n = noDown();
   if (!y && !n) { delay(5); return; }
   uint32_t t0 = millis();
