@@ -163,7 +163,8 @@ registerModule(
     // "Skip" control - and NOTHING ELSE. It is a container whose job is running a schedule, and
     // the schedule comes from the platform, so without it there is nothing to direct.
   { type: 'director', title: 'Lineup',
-    dependsOn: 'server', description: 'Takes turns between videos, pictures, personal messages and learning by time of day, so the screen changes by itself',
+    dependsOn: 'server', description: 'Takes turns between videos, pictures, personal messages and learning by time of day, so the screen changes by itself. '
+      + 'A saved Lineup (on the Media page) can also give turns to songs or a whole dashboard',
     // (row 2.87 Stage 2) "Give what has played less lately more turns" only matters with a saved Lineup.
     settings: [LINEUP_PRESET_FIELD, { ...FRESH_FIELD, appliesWhen: (v) => !!(v && v.lineupPresetId) }, PICTURES_TURN_FIELD] },
   (ctx) => {
