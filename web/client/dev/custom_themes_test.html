@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>custom themes: a person's own, made from a site theme - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>A person's own themes (row 2.431)</h1>
+<p>Mike: a Themes module "where you can view/edit themes". Editing makes your own copy; the words must read.</p>
+<div id="results"></div>
+<div id="summary">running...</div>
+<script type="module">
+import { buildTheme, themeProblems, fixWords, normalizeDef, readMyThemes, myThemesRecord, registerCustomThemes,
+  startingColours, customId, isCustomThemeId, mix, six, EDITABLE, CUSTOM_PREFIX, MY_THEMES_KEY } from '../custom_themes.js';
+import { THEMES, TEXT_MIN, worstContrast, listThemes, resolveThemeId, applyTheme, contrast } from '../theme.js';
+import { themeKind, isMovingTheme } from '../theme_gallery.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = JSON.stringify;
+try {
+  check('five colours, by name', EDITABLE.map((e) => e.key).join() === '--bg,--surface,--text,--accent,--link');
+  check('ids carry the prefix and never look like a site theme\'s', customId('Grandma\'s Blue!', 'ab12') === `${CUSTOM_PREFIX}grandma-s-blue-ab12`
+    && isCustomThemeId(customId('x')) && !Object.keys(THEMES).some((id) => isCustomThemeId(id)));
+  check('six() reads #rgb and #rrggbb and nothing else', six('#ABC') === '#aabbcc' && six('#A1B2C3') === '#a1b2c3' && six('red') === '');
+  check('mix: halfway between black and white', mix('#000000', '#ffffff', 0.5) === '#808080');
+
+  // normalizeDef
+  check('a definition with no name, or a foreign id, is not one',
+    normalizeDef({ id: 'mine-a', label: '' }) === null && normalizeDef({ id: 'dusk', label: 'x' }) === null);
+  const n = normalizeDef({ id: 'mine-a', label: '  Mine  ', from: 'mine-b', colours: { '--bg': '#FFFFFF', '--text': 'red', '--evil': '#000000' } });
+  check('cleaned: name trimmed, an unknown or custom "from" is default, only the five as hex',
+    n && n.label === 'Mine' && n.from === 'default' && J(n.colours) === J({ '--bg': '#ffffff' }), J(n));
+
+  // Starting from a site theme changes nothing until a colour changes.
+  const same = buildTheme({ id: 'mine-same', label: 'Same', from: 'dusk', colours: startingColours('dusk') });
+  check('*** made from Dusk with Dusk\'s own five, it IS Dusk (same colours, dark) ***',
+    same && same.dark === true && ['--bg', '--surface', '--text', '--accent', '--link'].every((k) => six(same.vars[k]) === six(THEMES.dusk.vars[k])), J(same?.vars?.['--text']));
+  check('...and it passes the floors, as Dusk does', themeProblems(same).length === 0, J(themeProblems(same)));
+
+  // Every site theme, copied: still passes (the derivations never make a passing theme fail).
+  const failing = Object.keys(THEMES).filter((id) => !isCustomThemeId(id)).filter((id) => {
+    const t = buildTheme({ id: `mine-${id.toLowerCase().replace(/[^a-z0-9]/g, '')}`, label: id, from: id, colours: startingColours(id) });
+    return !t || themeProblems(t).length;
+  });
+  check('every site theme copied as it is passes (or the copy changed something it should not)', failing.length === 0, failing.join(', '));
+
+  // A light page made dark: words flip, washes are remade, muted words still read.
+  const night = buildTheme({ id: 'mine-night', label: 'Night', from: 'default',
+    colours: { '--bg': '#101418', '--surface': '#1a2026', '--text': '#eef2f4' } });
+  check('a dark page makes a dark theme', night.dark === true);
+  check('the hints are quieter than the words, and still clear 4.5:1 everywhere',
+    night.vars['--text-muted'] !== night.vars['--text'] && worstContrast(night.vars['--text-muted'], night.vars) >= TEXT_MIN,
+    `${night.vars['--text-muted']} ${worstContrast(night.vars['--text-muted'], night.vars).toFixed(2)}`);
+  check('the right and wrong washes are made again for a dark page, and words read on them',
+    night.vars['--ok-surface'] !== THEMES.default.vars['--ok-surface'] && themeProblems(night).length === 0, J(themeProblems(night)));
+  check('the second surface sits between the page and the panels', night.vars['--surface-alt'] === mix('#101418', '#1a2026', 0.5));
+
+  // The floors are enforced.
+  const grey = { id: 'mine-grey', label: 'Grey', from: 'default', colours: { '--bg': '#888888', '--surface': '#999999', '--text': '#777777' } };
+  const probs = themeProblems(buildTheme(grey));
+  check('*** words that do not read are a problem, named, with the ratio and the floor ***',
+    probs.some((p) => p.what === 'Words' && p.ratio < TEXT_MIN && p.need === TEXT_MIN), J(probs));
+  const fixed = fixWords(grey);
+  check('"Fix it" finds words that pass, moving only the words', fixed && fixed['--bg'] === '#888888'
+    && themeProblems(buildTheme({ ...grey, colours: fixed })).length === 0, J(fixed));
+  const torn = { id: 'mine-torn', label: 'Torn', from: 'default', colours: { '--bg': '#000000', '--surface': '#ffffff', '--text': '#808080' } };
+  check('a black page with white panels has no words that read on both: fixWords says so (null)', fixWords(torn) === null);
+
+  // A theme with a moving scene keeps it.
+  const live = Object.keys(THEMES).find((id) => THEMES[id].scene);
+  if (live) {
+    const t = buildTheme({ id: 'mine-live', label: 'Live', from: live, colours: { '--accent': '#336699' } });
+    check(`made from a moving theme (${live}), it keeps the scene and the board tuned for it`,
+      t.scene === THEMES[live].scene && t.vars['--board-halo'] === THEMES[live].vars['--board-halo']);
+  } else check('a moving theme to copy exists', false);
+
+  // Saved list
+  const saved = myThemesRecord([grey, night && { id: 'mine-night', label: 'Night', from: 'default', colours: { '--bg': '#101418' } },
+    { id: 'mine-night', label: 'Again', from: 'default', colours: {} }, { id: 'junk' }]);
+  const read = readMyThemes(saved);
+  check('the saved list is read cleaned: junk dropped, one per id', read.map((d) => d.id).join() === 'mine-grey,mine-night', J(read));
+  check('another version is read as nothing', readMyThemes({ v: 99, themes: [grey] }).length === 0);
+  check('the state key', MY_THEMES_KEY === 'my-themes');
+
+  // Registering
+  const themes = { ...THEMES };
+  const ids = registerCustomThemes([night && { id: 'mine-night', label: 'Night', from: 'default', colours: { '--bg': '#101418', '--surface': '#1a2026', '--text': '#eef2f4' } }, grey], themes);
+  check('*** a theme that passes is registered beside the site\'s; one that fails is not ***',
+    J(ids) === J(['mine-night']) && themes['mine-night']?.custom && !themes['mine-grey'], J(ids));
+  registerCustomThemes([], themes);
+  check('registering a shorter list takes out the custom themes no longer in it (and nothing else)',
+    !themes['mine-night'] && Object.keys(themes).length === Object.keys(THEMES).length);
+
+  // The real THEMES: picker, resolve, apply, gallery.
+  registerCustomThemes([{ id: 'mine-night', label: 'Night', from: 'default', colours: { '--bg': '#101418', '--surface': '#1a2026', '--text': '#eef2f4' } }]);
+  check('registered, it is in listThemes (every picker\'s list) under its own name', listThemes().some((t) => t.id === 'mine-night' && t.label === 'Night'));
+  check('resolveThemeId keeps it (a saved choice of it stands)', resolveThemeId('mine-night') === 'mine-night');
+  const box = document.createElement('div'); document.body.append(box);
+  const painted = applyTheme(box, 'mine-night');
+  check('applyTheme paints it, with a ring derived as for every theme', painted === 'mine-night'
+    && box.style.getPropertyValue('--bg').trim() === '#101418' && !!box.style.getPropertyValue('--focus').trim()
+    && box.style.getPropertyValue('color-scheme').trim() === 'dark');
+  box.remove();
+  check('the gallery knows it (an everyday, still theme)', themeKind('mine-night') === 'everyday' && isMovingTheme('mine-night') === false);
+  registerCustomThemes([]);
+  check('unregistered, a saved choice of it falls back to the default theme (which reads)', resolveThemeId('mine-night') === 'default');
+} catch (err) {
+  check('the suite ran to the end', false, String(err && err.stack || err));
+}
+document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+</script>
+</body>
+</html>
