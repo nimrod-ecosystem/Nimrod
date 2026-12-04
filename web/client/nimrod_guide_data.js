@@ -109,6 +109,12 @@ export const DEVICE_KINDS = Object.freeze([
       + 'screen. Set them up on the Devices tab of My dashboards. The settings menu’s Devices tab shows what '
       + 'each one does right now.',
     tab: 'devices', href: '/home.html', hrefLabel: 'My dashboards: Devices' }),
+  // (row 2.442) The Nimrod controllers (the dual buttons, the Dial): set up over the USB cable, add_device.html.
+  Object.freeze({ id: 'controllers', label: 'Buttons and dials', lead: 'A Nimrod controller, set up over its USB cable.',
+    say: 'A Nimrod controller, like the Yes and No buttons or the Dial, is set up from a computer. Plug it in with its '
+      + 'USB cable, open the add a device page, choose your Wi-Fi and type its password. The page adds it to your account, '
+      + 'and then you choose on the device whose screens it works on. The buttons also work on their own, with no Wi-Fi.',
+    tab: null, href: '/add_device.html', hrefLabel: 'Add a device over USB' }),
   Object.freeze({ id: 'phones', label: 'Phones', lead: 'A phone as a microphone, a remote, or for a call.',
     say: 'A phone can be the microphone in the room. A phone close by often hears far better than a microphone across the '
       + 'room. A phone can also control a screen from somewhere else, or call it. None of that needs an app. It is a web page.',

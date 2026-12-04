@@ -170,8 +170,9 @@ try {
       mode.acts.some((a) => a.kind === 'settings-page' && a.page === 'sc-game' && a.auto));
     check('*** game mode is BUILT now (unlocks.js): the act that sets it, and no "still being built" ***',
       GUIDE_NODES['mode-game'].acts.some((a) => a.kind === 'game-mode' && a.mode === 'game') && !/still being built/.test(GUIDE_NODES['mode-game'].say));
-    check('the devices branch has Mike’s five: voice, tracking, mouse/keyboard, phones, computers',
-      J(DEVICE_KINDS.map((d) => d.id)) === J(['voice', 'tracking', 'keys', 'phones', 'computers'])
+    check('the devices branch has Mike’s five: voice, tracking, mouse/keyboard, phones, computers; and (row 2.442) the controllers, set up over USB',
+      J(DEVICE_KINDS.map((d) => d.id)) === J(['voice', 'tracking', 'keys', 'controllers', 'phones', 'computers'])
+      && DEVICE_KINDS.find((d) => d.id === 'controllers').href === '/add_device.html'
       && DEVICE_KINDS.every((d) => GUIDE_NODES.devices.choices.some((c) => c.to === `dev-${d.id}`)));
     check('the AI choice says how to talk to it, and leads to the setup and the notes walk', /Talk to/.test(GUIDE_NODES.ai.say)
       && GUIDE_NODES.ai.choices.some((c) => c.to === 'ai-setup') && GUIDE_NODES.ai.choices.some((c) => c.to === 'notes-walk'));

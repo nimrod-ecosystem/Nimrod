@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>USB setup: Improv over the cable, and the Add a device page - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>Add a device over USB (row 2.442)</h1>
+<p>Mike: "Is there going to be an easier way for people to connect devices like this?" The page speaks Improv Wi-Fi
+Serial to the device (firmware/nimrod_device section 4), then claims the device's pairing code for the signed-in account.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="stage" hidden></div>
+<script type="module">
+import { packet, rpc, parsePackets, decodeResult, wifiPayload, codeFromLink, networksFrom, createImprovClient,
+  usbSetupSupported, TYPE, CMD, STATE, ERROR, IMPROV_HEADER } from '../usb_setup.js';
+import { mountAddDevice } from '../add_device.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = JSON.stringify;
+const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+const enc = new TextEncoder();
+const str = (s) => [...enc.encode(s)];
+const result = (cmd, strings) => { const d = []; for (const s of strings) { const b = str(s); d.push(b.length, ...b); } return packet(TYPE.RESULT, [cmd, d.length, ...d]); };
+
+// A pretend device: what firmware/nimrod_device answers (NimrodDevice.cpp section 4), byte for byte.
+function fakeDevice({ joins = true, link = 'https://site.test/pair?code=ABC123', noise = true } = {}) {
+  const subs = new Set();
+  let rest = [];
+  const heard = [];
+  const send = (bytes) => setTimeout(() => {
+    // split each answer in two reads, with a log line in front, as a real cable can
+    const all = [...(noise ? str('beat y0 n0\n') : []), ...bytes];
+    const cut = Math.floor(all.length / 2);
+    for (const s of subs) { s(Uint8Array.from(all.slice(0, cut))); s(Uint8Array.from(all.slice(cut))); }
+  }, 1);
+  return {
+    heard,
+    io: {
+      async write(bytes) {
+        const r = parsePackets([...rest, ...bytes]); rest = r.rest;
+        for (const p of r.packets) {
+          const cmd = p.data[0];
+          heard.push(cmd);
+          send(packet(TYPE.ERROR, [ERROR.NONE]));
+          if (cmd === CMD.INFO) send(result(CMD.INFO, ['Nimrod buttons', '0.2.0', 'ESP32', 'Nimrod buttons']));
+          if (cmd === CMD.SCAN) { send(result(CMD.SCAN, ['Home', '-50', 'YES'])); send(result(CMD.SCAN, ['Cafe', '-80', 'NO'])); send(result(CMD.SCAN, ['Home', '-70', 'YES'])); send(result(CMD.SCAN, [])); }
+          if (cmd === CMD.WIFI) {
+            const sl = p.data[2]; const ssid = new TextDecoder().decode(Uint8Array.from(p.data.slice(3, 3 + sl)));
+            heard.push(ssid);
+            send(packet(TYPE.STATE, [STATE.PROVISIONING]));
+            if (joins) { send(packet(TYPE.STATE, [STATE.PROVISIONED])); send(result(CMD.WIFI, [link])); }
+            else { send(packet(TYPE.ERROR, [ERROR.NO_CONNECT])); send(packet(TYPE.STATE, [STATE.READY])); }
+          }
+        }
+      },
+      subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
+      async close() { subs.clear(); },
+    },
+  };
+}
+
+try {
+  // ---- the bytes ----
+  check('*** a question for the device is the standard\'s bytes (the same the firmware answered on the Core2, 2026-12-04) ***',
+    J([...rpc(CMD.INFO)]) === J([...IMPROV_HEADER, 1, 3, 2, 3, 0, 230, 10]));
+  const wp = wifiPayload('Home', 'pw');
+  check('the Wi-Fi settings: name length, name, password length, password', J(wp) === J([4, ...str('Home'), 2, ...str('pw')]));
+  let threw = 0;
+  try { wifiPayload('', 'x'); } catch { threw++; }
+  try { wifiPayload('x'.repeat(33), 'x'); } catch { threw++; }
+  try { wifiPayload('ok', 'x'.repeat(64)); } catch { threw++; }
+  check('no name, a name past 32 bytes, a password past 63: refused here, not cut short', threw === 3);
+  // ---- reading ----
+  const two = [...str('log line\n'), ...packet(TYPE.STATE, [STATE.READY]), ...str('x'), ...packet(TYPE.ERROR, [ERROR.NONE])];
+  const r1 = parsePackets(two);
+  check('*** packets found among the device\'s own log lines ***', r1.packets.length === 2 && r1.packets.every((p) => p.ok) && r1.packets[0].type === TYPE.STATE);
+  const whole = [...packet(TYPE.STATE, [STATE.PROVISIONED])];
+  const a = parsePackets(whole.slice(0, 3));
+  const b = parsePackets([...a.rest, ...whole.slice(3)]);
+  check('*** a packet split across two reads, even inside "IMPROV", is put back together ***', a.packets.length === 0 && J(a.rest) === J(whole.slice(0, 3)) && b.packets.length === 1 && b.packets[0].data[0] === STATE.PROVISIONED);
+  const bad = [...whole]; bad[bad.length - 2] ^= 1;
+  check('a wrong checksum is marked, not trusted', parsePackets(bad).packets[0].ok === false);
+  check('an answer\'s strings', J(decodeResult([...result(CMD.INFO, ['A', 'bc', ''])].slice(9, -2))) === J({ cmd: 3, strings: ['A', 'bc', ''] }));
+  check('networks: the same name once, the strongest kept, strongest first, an open one marked',
+    J(networksFrom([{ strings: ['Home', '-70', 'YES'] }, { strings: ['Cafe', '-80', 'NO'] }, { strings: ['Home', '-50', 'YES'] }, { strings: [] }]))
+      === J([{ ssid: 'Home', rssi: -50, secured: true }, { ssid: 'Cafe', rssi: -80, secured: false }]));
+  // ---- the link ----
+  check('*** the code is taken only from this site\'s /pair link ***',
+    codeFromLink('https://site.test/pair?code=ab-c123', 'https://site.test') === 'ABC123'
+    && codeFromLink('https://evil.test/pair?code=ABC123', 'https://site.test') === ''
+    && codeFromLink('https://site.test/other?code=ABC123', 'https://site.test') === ''
+    && codeFromLink('not a link', 'https://site.test') === '');
+  check('Web Serial detected, and its absence too', usbSetupSupported({ serial: { requestPort() {} } }) && !usbSetupSupported({}) && !usbSetupSupported(null));
+  // ---- a client against the pretend device ----
+  {
+    const dev = fakeDevice();
+    const c = createImprovClient(dev.io);
+    const info = await c.info();
+    check('*** what the device is ***', J(info) === J({ firmware: 'Nimrod buttons', version: '0.2.0', chip: 'ESP32', name: 'Nimrod buttons' }));
+    const nets = await c.scan();
+    check('the networks it sees', J(nets.map((n) => n.ssid)) === J(['Home', 'Cafe']));
+    const link = await c.wifi('Home', 'secret');
+    check('*** the Wi-Fi sent, and the device\'s link back ***', link === 'https://site.test/pair?code=ABC123' && dev.heard.includes('Home'));
+    c.close();
+  }
+  {
+    const dev = fakeDevice({ joins: false });
+    const c = createImprovClient(dev.io);
+    let err = null;
+    try { await c.wifi('Home', 'wrong'); } catch (e) { err = e; }
+    check('*** a network it cannot join: said plainly (the password, or a 5 GHz network) ***', err && err.improv === ERROR.NO_CONNECT && /password/.test(err.message));
+    c.close();
+  }
+  {
+    const c = createImprovClient({ write: async () => {}, subscribe: () => () => {} }, { setTimer: (fn) => setTimeout(fn, 5), clearTimer: clearTimeout });
+    let err = null;
+    try { await c.info(); } catch (e) { err = e; }
+    check('a device that never answers: a time limit, not a page that waits for ever', err && err.timeout);
+  }
+  // ---- the page ----
+  {
+    const stage = document.getElementById('stage');
+    const dev = fakeDevice();
+    const calls = [];
+    const fetchImpl = async (url, opts = {}) => {
+      calls.push([url, opts.body || '']);
+      if (url === '/api/me') return new Response('{"user":"u"}', { status: 200 });
+      if (url === '/api/screen-pair/claim') return new Response('{"ok":true}', { status: 200 });
+      return new Response('{}', { status: 404 });
+    };
+    const nav = { serial: { requestPort: async () => ({}) } };
+    const page = mountAddDevice(stage, { nav, fetchImpl, origin: 'https://site.test', open: async () => dev.io });
+    check('the page starts at "plug it in and press Connect"', page.step === 'start' && !!stage.querySelector('[data-connect]'));
+    stage.querySelector('[data-connect]').click();
+    for (let i = 0; i < 50 && page.step !== 'wifi'; i++) await tick(5);
+    check('*** connected: it shows what it found and the networks near the device ***', page.step === 'wifi'
+      && /Nimrod buttons/.test(stage.textContent) && stage.querySelectorAll('[data-net] option').length === 3, page.step);
+    check('the password is said to go to the device only', /not sent to Nimrod/.test(stage.textContent));
+    stage.querySelector('[data-pass]').value = 'secret';
+    stage.querySelector('[data-join]').click();
+    for (let i = 0; i < 50 && page.step !== 'done'; i++) await tick(5);
+    const claim = calls.find(([u]) => u === '/api/screen-pair/claim');
+    check('*** the page claims the device\'s code for the signed-in account: nothing typed ***', page.step === 'done' && claim && J(JSON.parse(claim[1])) === J({ code: 'ABC123', label: 'Nimrod buttons' }), J([page.step, calls]));
+    check('*** the password never goes to the site ***', !calls.some(([, body]) => String(body).includes('secret')));
+    check('...and the device\'s own screen is next: whose screens, with its buttons', /red shows the next name/.test(stage.textContent));
+  }
+  {
+    const stage = document.getElementById('stage');
+    const page = mountAddDevice(stage, { nav: {}, fetchImpl: async () => new Response('{}') });
+    check('*** a browser without Web Serial: told so, and given the way that works anywhere ***', page.step === 'unsupported' && /Connect to Nimrod/.test(stage.textContent));
+  }
+  {
+    const stage = document.getElementById('stage');
+    const dev = fakeDevice();
+    let signedIn = false;
+    const page = mountAddDevice(stage, { nav: { serial: { requestPort: async () => ({}) } }, origin: 'https://site.test', open: async () => dev.io,
+      fetchImpl: async () => new Response('{}', { status: 401 }), goSignIn: () => { signedIn = true; } });
+    stage.querySelector('[data-connect]').click();
+    for (let i = 0; i < 50 && page.step !== 'signed-out'; i++) await tick(5);
+    stage.querySelector('[data-signin]')?.click();
+    check('signed out: asked to sign in before anything is sent to the device', page.step === 'signed-out' && signedIn && dev.heard.length === 0);
+  }
+} catch (err) {
+  check('the suite ran to the end', false, String(err && err.stack || err));
+}
+document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+</script>
+</body>
+</html>
