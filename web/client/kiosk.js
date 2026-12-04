@@ -261,6 +261,7 @@ import { nextAction, applied, cleared, chooseFallback, DEFAULT_POLICY,
 import { listManifests } from './module.js';
 // (row 2.422) The screen's Dial brain, and the person's scenes it walks.
 import { createDialHost } from './dial_host.js';
+import { createButtonsHost } from './buttons_host.js';   // (rows 2.413, 2.424) Yes / No / Other
 import { SCENES_KEY } from './scenes.js';
 import { teamFrom } from './team_office.js';
 import { mountInputRuntime, INPUTS_KEY, RECORD_VERSION } from './input_runtime.js';
@@ -2106,6 +2107,19 @@ export async function mountKiosk(root, {
     modulesOf: async (id) => ((await profiles.get(id))?.modules || []),
     titleOf: (type) => getManifest(type)?.title || type,
     teamAddress: teamFrom(),
+  });
+  // (rows 2.413, 2.424; buttons_host.js argues it) THE YES / NO / OTHER BUTTONS act on the selected module: the Dial's, when
+  // it has one, else the panel the switch is on. With nothing to drive, the word is said aloud and shown.
+  const buttonsHost = createButtonsHost({
+    bus,
+    selected: () => {
+      const d = dialHost.state;
+      if (d && d.at === 'module' && d.mod) return { id: d.mod.id, type: d.mod.type };
+      const r = panelSubject();
+      return r && r.id && r.type ? { id: r.id, type: r.type } : null;
+    },
+    say: (text) => { try { output?.say?.(text, { source: 'buttons' }); } catch { /* no voice */ } },
+    show: (text) => { try { output?.status?.(text, { source: 'buttons' }); } catch { /* not shown */ } },
   });
   // DRIVE STATUS TO THE NIMROD FOLDER (2026-10-10, Mike: "Let it be saved wherever the user wants"; storage_view.js
   // startDriveNotes argues it): this screen notes how its picture drives are doing - times, counts, free space, never
@@ -11231,6 +11245,7 @@ export async function mountKiosk(root, {
       driveNotesGone = true; try { driveNotes?.stop(); } catch { /* already gone */ } driveNotes = null;   // drive status
       try { historyHost.destroy(); } catch { /* already gone */ }
   try { dialHost.destroy(); } catch { /* already gone */ }   // (row 2.422) the Dial's brain
+  try { buttonsHost.destroy(); } catch { /* already gone */ }   // (row 2.424) the Yes / No / Other buttons
   for (const st of dialScenesRows.values()) { try { st.destroy?.(); } catch { /* gone */ } }
       try { push?.destroy(); } catch { /* already gone */ }
       runtime.destroy();

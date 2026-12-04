@@ -30,7 +30,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from db import PAIR_CODE_LEN, PostgresStore, SQLiteStore, normalize_code, person_scope
 from db import SOURCE_ON_REMOVE  # remove this picture (2026-10-10): a source's 'keep' / 'remove'
-from drive import ROLES, Answerers, CallGroups, Rooms, ScreenTargets, Tickets, ask_key, parse_message, stamp_signal
+from drive import ROLES, Answerers, CallGroups, Rooms, ScreenTargets, Tickets, ask_key, parse_message, stamp_signal, parse_device, PressRate
 from play_relay import PlayRelay  # watching along (row 2.79): a screen's `play` to its following drivers, kept nowhere
 # who may see a screen, ask first, a temporary permission on a call (Mike, 2026-10-12): rules pure in screen_access.py
 from screen_access import SeeAccess, ask_seconds, lend_minutes, name_for, see_decision
@@ -1740,6 +1740,43 @@ def drive_ticket(person_id: str, request: Request, user: str = Depends(current_u
     return {"ticket": _tickets.issue(user, person_id, screen=via_device_key(request)), "expires_in": 30,
             "drive": _may_drive(user, person_id)}
 
+
+class DevicePress(BaseModel):
+    device: str
+    word: str
+
+
+_press_rate = PressRate()
+
+
+@app.post("/api/device/press/{person_id}")
+async def device_press(person_id: str, body: DevicePress, user: str = Depends(current_user)):
+    """A CONTROLLER'S PRESS, OVER PLAIN HTTPS (row 2.420, notes HQ and HR, 2026-12-04).
+
+    The M5Stack Dial and a Core2 with buttons sign in with the account's own device key (the screen pairing flow) and
+    send each word as one request: the ESP32's own libraries do HTTPS, and a socket would need a library this project
+    does not carry. It reaches the person's screens exactly as a press on the drive socket does, as a DEVICE word from a
+    fixed list (drive.py DEVICE_WORDS), never a topic.
+
+    ONLY THE ACCOUNT THAT OWNS THE PERSON. ARGUED: FOR letting a grantee's device press too, a therapist's own buttons.
+    AGAINST, and it wins for now: a press here opens no socket, so the screen never shows "someone is helping"; a
+    grantee pressing through the drive socket is shown. A grantee's device can come with a way to show it.
+    The SAME 403 for "no such person" and "not yours", so this is no way to learn which ids are real.
+    Answers how many of the person's screens heard it: 0 means none is on, which the device can say."""
+    _check(person_id, ID_RE, "person id")
+    owner = _person_owner(person_id)
+    if not owner or owner != user or not _may_drive(user, person_id):
+        raise HTTPException(status_code=403, detail="not allowed to use this person's screens")
+    msg = parse_device({"device": body.device, "word": body.word})
+    if msg is None:
+        raise HTTPException(status_code=400, detail="unknown device or word")
+    if not _press_rate.allow((user, person_id)):
+        raise HTTPException(status_code=429, detail="too many presses")
+    room = _rooms.get(owner, person_id)
+    screens = list(room.screens) if room else []
+    if screens:
+        await _tell(screens, msg)
+    return {"ok": True, "screens": len(screens)}
 
 @app.get("/api/drive/may/{person_id}")
 def drive_may(person_id: str, user: str = Depends(current_user)):

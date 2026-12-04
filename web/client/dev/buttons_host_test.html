@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>buttons host: Yes, No and Other on the selected module - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>The Yes / No / Other buttons (rows 2.413, 2.424)</h1>
+<p>Mike: blue Yes, red No, both Other; and on the selected module, "AAC board for yes, no, other. Music player/youtube/did
+you know/photos etc. blue = play/pause (read aloud for did you know). Red equals next ... Both together = previous".</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { buttonActions, createButtonsHost, BUTTON_TOPICS, BUTTON_WORDS, PLAY_PAUSE_TOPIC } from '../buttons_host.js';
+import { DEVICE_WORDS, deviceTopic } from '../drive.js';
+import { SHELL_PLAY_PAUSE } from '../shell_verbs.js';
+import { BOARD_PICK_TOPIC, MODULE_VERBS } from '../actions.js';
+import { createBus } from '../bus.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = JSON.stringify;
+const T = (acts) => acts.map((a) => a.topic || `say:${a.say}`);
+try {
+  check('*** the three words are the device list\'s, on the topics a screen publishes them on ***',
+    J(BUTTON_WORDS) === J(DEVICE_WORDS.buttons) && BUTTON_WORDS.every((w) => BUTTON_TOPICS[w] === deviceTopic('buttons', w)));
+  check('the play / pause is the bar\'s own, and the board\'s pick is the board\'s', PLAY_PAUSE_TOPIC === SHELL_PLAY_PAUSE && BOARD_PICK_TOPIC === 'board/pick');
+  check('*** nothing selected: "Yes", "No", "Other", to be said and shown ***',
+    J(BUTTON_WORDS.map((w) => buttonActions(null, w))) === J([[{ say: 'Yes' }], [{ say: 'No' }], [{ say: 'Other' }]]));
+  const board = { id: 'b1', type: 'board' };
+  check('*** the AAC board: Yes, No, Other are its cards, picked on that board only ***',
+    J(BUTTON_WORDS.map((w) => buttonActions(board, w)[0])) === J([
+      { topic: 'board/pick#b1', payload: { source: 'buttons', id: 'yes' } },
+      { topic: 'board/pick#b1', payload: { source: 'buttons', id: 'no' } },
+      { topic: 'board/pick#b1', payload: { source: 'buttons', id: 'other' } }]));
+  const music = { id: 'm1', type: 'music' };
+  check('*** music: blue play or pause (the bar\'s, on that panel), red next song, both previous song ***',
+    J(BUTTON_WORDS.map((w) => T(buttonActions(music, w))[0])) === J(['shell/play-pause', 'music/track-next#m1', 'music/track-prev#m1'])
+    && buttonActions(music, 'yes')[0].payload.id === 'm1');
+  const photos = { id: 'p1', type: 'photos' };
+  check('photos: play or pause, next picture, previous picture', J(BUTTON_WORDS.map((w) => T(buttonActions(photos, w))[0]))
+    === J(['shell/play-pause', `${MODULE_VERBS.photos.next}#p1`, `${MODULE_VERBS.photos.prev}#p1`]));
+  check('youtube: the same shape', J(T(buttonActions({ id: 'y', type: 'youtube' }, 'no'))) === J([`${MODULE_VERBS.youtube.next}#y`]));
+  const dyk = { id: 'voice:didyouknow', type: 'didyouknow' };
+  check('*** Did you know: blue reads it aloud, red the next one, both the one before ***',
+    J(BUTTON_WORDS.map((w) => T(buttonActions(dyk, w))[0])) === J(['didyouknow/select#voice:didyouknow', 'didyouknow/next#voice:didyouknow', 'didyouknow/prev#voice:didyouknow']));
+  check('a module a scene opened: the bar\'s play / pause finds it with no id', !('id' in buttonActions({ id: 'voice:music', type: 'music' }, 'yes')[0].payload));
+  check('*** a module with no yes / no of its own: the words, said and shown ***', J(buttonActions({ id: 'c', type: 'clock' }, 'no')) === J([{ say: 'No' }]));
+  check('an unknown word does nothing', J(buttonActions(music, 'maybe')) === J([]));
+  // The host on a bus.
+  const bus = createBus();
+  const said = [], shown = [], heard = [];
+  let sel = null;
+  bus.subscribe('board/pick#b1', (p) => heard.push(['pick', p.id]));
+  bus.subscribe('shell/play-pause', (p) => heard.push(['pp', p.id]));
+  const host = createButtonsHost({ bus, selected: () => sel, say: (x) => said.push(x), show: (x) => shown.push(x) });
+  bus.publish('buttons/yes', { source: 'device' });
+  check('*** on a screen: the device\'s Yes with nothing selected is said AND shown ***', J(said) === J(['Yes']) && J(shown) === J(['Yes']));
+  sel = board; bus.publish('buttons/other');
+  sel = music; bus.publish('buttons/yes');
+  check('...and with a board, then music, selected: they act on it', J(heard) === J([['pick', 'other'], ['pp', 'm1']]), J(heard));
+  host.destroy();
+  bus.publish('buttons/no');
+  check('destroyed: it hears nothing more', said.length === 1);
+} catch (err) {
+  check('the suite ran to the end', false, String(err && err.stack || err));
+}
+document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+</script>
+</body>
+</html>

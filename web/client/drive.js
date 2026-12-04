@@ -40,6 +40,15 @@ export const DRIVE_VERBS = [
   'focus-next', 'focus-prev',
 ];
 
+// (row 2.420) A DEVICE'S WORDS: the account's own controllers (the M5Stack Dial, buttons on a Core2), mirrored from drive.py
+// DEVICE_WORDS for the same reason as the verbs. A screen publishes each as that device's own topic (dial/next,
+// uttons/yes): the Dial's reach the screen's Dial brain (dial_host.js), the buttons' what the screen has selected.
+export const DEVICE_WORDS = Object.freeze({
+  dial: Object.freeze(['next', 'prev', 'select', 'back']),
+  buttons: Object.freeze(['yes', 'no', 'other']),
+});
+export const deviceTopic = (device, word) => `${device}/${word}`;
+
 export const STATES = ['offline', 'connecting', 'connected'];
 
 // Mirrored from drive.py, same reason as the verbs. A signal is how the two ends of a call
@@ -80,6 +89,7 @@ export function connectDrive({
   user = null,
   base = '',
   onVerb = null,          // screens: a verb arrived
+  onDevice = null,        // screens: a device's word arrived (row 2.420): (device, word)
   onSignal = null,        // both: a call signal arrived — goes to the transport, never the bus
                           //   (a convenience; `link.onSignal(cb)` is the general form)
   onPresence = null,      // both: how many screens / drivers are in the room
@@ -247,6 +257,10 @@ export function connectDrive({
       // drive each other.
       if (msg.type === 'verb' && role === 'screen' && DRIVE_VERBS.includes(msg.verb)) {
         onVerb?.(msg.verb);
+      }
+      // (row 2.420) A device's word: only a screen hears it, only a word on that device's fixed list.
+      if (msg.type === 'device' && role === 'screen' && (DEVICE_WORDS[msg.device] || []).includes(msg.word)) {
+        onDevice?.(msg.device, msg.word);
       }
       // BOTH roles accept signals — a call is a conversation and the answer has to get
       // home. Handed to the caller's callback and never to the bus; see SIGNAL_KINDS.
@@ -547,6 +561,14 @@ export function attachDriveToBus(bus, opts = {}) {
       }
       bus.publish(verbTopic(verb), undefined, senderMeta(from));
       opts.onVerb?.(verb, from);
+    },
+    // (row 2.420) THE ACCOUNT'S OWN CONTROLLERS (the server lets only the owner's devices send these). NOT put through the
+    // remote gate above, ARGUED: FOR gating, a press that came over the network is treated alike; AGAINST, and it wins,
+    // these are the person's own Dial and buttons in the room, as local as a keyboard, and a gate set to keep somebody
+    // else's REMOTE presses out would silence their own Dial. [Code's call, on Mike's list.]
+    onDevice: (device, word) => {
+      bus.publish(deviceTopic(device, word), { source: 'device', device }, senderMeta({ kind: 'local', id: device, label: device }));
+      opts.onDevice?.(device, word);
     },
   });
   // "PLAY THIS GAME TOGETHER", asked from a call (2026-10-12): opening a game on this screen is a press on it, so it

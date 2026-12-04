@@ -26,7 +26,7 @@ and a verb is sent driver → screen for real. Run the server first:
 <div id="kroot" style="position:relative;width:640px;height:400px;margin-top:12px;border:1px solid #ccc"></div>
 
 <script type="module">
-import { connectDrive, attachDriveToBus, DRIVE_VERBS } from '../drive.js';
+import { connectDrive, attachDriveToBus, DRIVE_VERBS, DEVICE_WORDS } from '../drive.js';
 import { mountRemote, statusLine, PANEL_ORDER } from '../remote.js';
 import { createBus } from '../bus.js';
 import { createProfilesClient } from '../profile.js';
@@ -69,6 +69,36 @@ const fakeFetch = (ticket = 'TICKET-1') => async () =>
   ({ ok: true, json: async () => ({ ticket, expires_in: 30 }) });
 const failingFetch = async () => ({ ok: false, status: 401, json: async () => ({}) });
 
+// =====================================================================
+section('a device’s words (row 2.420): the Dial and the buttons, from a fixed list');
+{
+  sockets.length = 0;
+  check('*** the same lists as the server’s: the Dial’s four, the buttons’ three ***',
+    JSON.stringify(DEVICE_WORDS) === JSON.stringify({ dial: ['next', 'prev', 'select', 'back'], buttons: ['yes', 'no', 'other'] }));
+  const bus = createBus();
+  const got = [];
+  for (const t of ['dial/next', 'dial/select', 'buttons/yes', 'buttons/other', 'dial/yes', 'shell/menu']) bus.subscribe(t, (p, meta) => got.push([t, p, senderOf(meta).kind]));
+  const link = attachDriveToBus(bus, { personId: 'p1', fetchImpl: fakeFetch(), SocketImpl: FakeSocket, gate: () => 'local' });
+  await sleep(0);
+  const s = sockets[0]; s.open();
+  s.deliver({ type: 'device', device: 'dial', word: 'next' });
+  s.deliver({ type: 'device', device: 'buttons', word: 'yes' });
+  s.deliver({ type: 'device', device: 'dial', word: 'yes' });
+  s.deliver({ type: 'device', device: 'shell', word: 'menu' });
+  s.deliver({ type: 'device', device: 'buttons', word: 'other' });
+  check('*** a screen turns each into that device’s own topic; anything off the lists is dropped ***',
+    JSON.stringify(got.map((g) => g[0])) === JSON.stringify(['dial/next', 'buttons/yes', 'buttons/other']), JSON.stringify(got));
+  check('*** they are the person’s own controls (local), so a gate set against remote presses does not silence them ***',
+    got.every((g) => g[2] === 'local' && g[1]?.source === 'device'), JSON.stringify(got));
+  link.close();
+  sockets.length = 0;
+  let heard = 0;
+  const drv = connectDrive({ personId: 'p1', role: 'driver', fetchImpl: fakeFetch(), SocketImpl: FakeSocket, onDevice: () => { heard++; } });
+  await sleep(0);
+  sockets[0].open(); sockets[0].deliver({ type: 'device', device: 'dial', word: 'next' });
+  check('a driver never acts on a device word', heard === 0);
+  drv.close();
+}
 // =====================================================================
 section('the ticket — a token in a URL, not a secret in a URL');
 

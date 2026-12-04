@@ -59,6 +59,57 @@ DRIVE_VERBS = frozenset({
 ROLES = frozenset({"screen", "driver"})
 
 # ---------------------------------------------------------------------------------------
+# A DEVICE'S WORDS (row 2.420, notes HQ and HR, 2026-12-04): a controller of the account's own -
+# the M5Stack Dial, a pair of buttons on a Core2 - sends the few words it has, and a screen turns
+# them into ITS OWN topic for that device (`dial/next`, `buttons/yes`). The same discipline as
+# the verbs: a fixed list of devices, each with a fixed list of words, mirrored on the client
+# (drive.js DEVICE_WORDS) and never imported, because this is a boundary. An unknown device or
+# word is dropped. The Dial's words reach the screen's Dial brain (dial_host.js); the buttons'
+# reach whatever the screen has selected (row 2.424).
+DEVICE_WORDS = {
+    "dial": frozenset({"next", "prev", "select", "back"}),
+    "buttons": frozenset({"yes", "no", "other"}),
+}
+
+
+def parse_device(raw) -> dict | None:
+    """A device word, checked: {type, device, word}, or None to drop. PURE."""
+    if not isinstance(raw, dict):
+        return None
+    device, word = raw.get("device"), raw.get("word")
+    if not isinstance(device, str) or not isinstance(word, str):
+        return None
+    if word not in DEVICE_WORDS.get(device, ()):
+        return None
+    return {"type": "device", "device": device, "word": word}
+
+
+class PressRate:
+    """At most `per_s` device presses a second for one (account, person), refilling evenly.
+
+    Rule 1, argued: 20 a second. The Dial sends one word per click, 16 clicks a turn, and a
+    brisk turn is about one turn a second; 20 leaves room for that with a press in it. What it
+    stops is a broken or hostile device flooding a bedside screen's bus. A number nobody tunes,
+    so not a setting."""
+
+    def __init__(self, per_s: float = 20.0, now=time.monotonic):
+        self.per_s = per_s
+        self._now = now
+        self._b: dict[tuple, tuple[float, float]] = {}
+
+    def allow(self, key) -> bool:
+        t = self._now()
+        tokens, at = self._b.get(key, (self.per_s, t))
+        tokens = min(self.per_s, tokens + (t - at) * self.per_s)
+        if tokens < 1:
+            self._b[key] = (tokens, t)
+            return False
+        self._b[key] = (tokens - 1, t)
+        if len(self._b) > 5000:
+            self._b.clear()
+        return True
+
+# ---------------------------------------------------------------------------------------
 # SIGNALLING - added 2026-09-01, and it is the one thing on this socket that goes BOTH WAYS.
 #
 # The header above says a peer-to-peer call "can reuse this socket to signal itself later".
@@ -214,6 +265,9 @@ def parse_message(raw: dict) -> dict | None:
         if not isinstance(verb, str) or verb not in DRIVE_VERBS:
             return None
         return {"type": "verb", "verb": verb}
+    if kind == "device":
+        # row 2.420: a device's word, from a driver socket (the HTTP press in app.py checks the same way).
+        return parse_device(raw)
     if kind == "signal":
         sig = raw.get("signal")
         if not isinstance(sig, dict):
