@@ -1,40 +1,58 @@
-// dual_buttons.ino - THE MINI DUAL BUTTON ON ANY M5STACK HOST: Yes, No and Other, sent to a person's screens over Wi-Fi
-// (rows 2.413, 2.415, 2.424, 2.441; notes HQ, HR 5, HU). Replaces core2_buttons, which only knew the Core2: Mike wants to
-// "mix and match all these M5 units" (row 2.415), so the same firmware runs on the Core2, the AtomS3R and the Dial.
+// dual_buttons.ino - THE MINI DUAL BUTTON ON ANY M5STACK HOST: Yes, No and Other, said and shown by the device itself, and
+// sent to a person's screens when it is connected (rows 2.413, 2.415, 2.424, 2.441, 2.442; notes HQ, HR 5, HU). The same
+// firmware runs on the Core2, the AtomS3R and the Dial: Mike wants to "mix and match all these M5 units" (row 2.415).
 //
 // Mike, 2026-12-04: "Blue button (farther from cable) = Yes (spoken out loud and shown on screen). Red = No. ... pressing both
-// buttons to say other." What a word then DOES is the screen's (web/client/buttons_host.js): on the AAC board Yes, No and
-// Other; on music and the like play or pause, next, previous; in the Dial's menus Select, Back, Home. This device only says
-// which word (web/server/drive.py DEVICE_WORDS).
+// buttons to say other." And (row 2.442) "I'd like it to be able to do yes no with the buttons now. Even without the site.
+// It would be good to have a portable yes/no device for doctor visits and such." So:
+//   * IT WORKS FROM THE MOMENT IT IS ON, WITH NO WI-FI AND NO ACCOUNT. A press fills the screen with the word, in the colour
+//     of the button that means it, and a host with a speaker (the Core2) says it (firmware/tools/make_device_voice.py: the
+//     recordings are in the firmware, so no microSD card is needed).
+//   * WHEN IT IS CONNECTED (Wi-Fi saved and paired), each word is also sent to the person's screens, where what it DOES is
+//     the screen's (web/client/buttons_host.js): on the AAC board Yes, No and Other; on music play or pause, next,
+//     previous; in the Dial's menus Select, Back, Home. Joining the Wi-Fi happens in the background and never holds a
+//     press up; away from that Wi-Fi it is simply the portable one.
 //
-// COMPILED, NOT YET RUN (2026-12-04; M5Stack board package 3.3.10, M5Unified 0.3.1). From the public repo's root, for the
-// host the button is plugged into:
+// COMPILED (M5Stack board package 3.3.10, M5Unified 0.3.1). From the public repo's root, for the host the button is on:
 //   Core2:   arduino-cli compile -b m5stack:esp32:m5stack_core2 --library firmware/nimrod_device firmware/dual_buttons
 //   AtomS3R: arduino-cli compile -b m5stack:esp32:m5stack_atoms3r --board-options FlashSize=8M,PartitionScheme=default_8MB --library firmware/nimrod_device firmware/dual_buttons
 //   Dial:    arduino-cli compile -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB --library firmware/nimrod_device firmware/dual_buttons
 // and `upload -p COMn` with the same board and options.
 //
-// SETTING IT UP (the shared steps are NimrodDevice's): join "Nimrod buttons setup" on a phone and give it the home Wi-Fi;
-// type the code it shows at nimrodecosystem.com/pair, signed in; then choose whose screens WITH THE DUAL BUTTON ITSELF:
-// red shows the next name, blue chooses it. So it works the same on a host with one button of its own (the AtomS3R, the
-// Dial) as on one with three (the Core2).
+// SETTINGS: HOLD THE HOST'S OWN BUTTON (the Core2's left touch button under the screen, the AtomS3R's screen, the Dial's
+// knob) for MENU_MS. Then red shows the next setting and blue chooses it: Speak (always / only when no screen hears it /
+// never), Loudness, Swap colours, Connect to Nimrod, Forget Wi-Fi and pairing, Done. With no press for MENU_IDLE_MS it
+// closes by itself, so it is never left open on somebody who cannot close it.
+//
+// CONNECT TO NIMROD (the shared steps are NimrodDevice's): join "Nimrod buttons setup" on a phone and give it the home
+// Wi-Fi; it starts again and goes on to show a code: type it at nimrodecosystem.com/pair, signed in; then choose whose
+// screens WITH THE DUAL BUTTON: red shows the next name, blue chooses. Holding the host's button stops any of the steps.
 //
 // WHERE THE BUTTON IS PLUGGED: Port B when the host has one (the Core2, the Dial), else its only port (the AtomS3R's).
 // M5Stack's Unit Dual Button page: yellow wire = the red button, white = the blue one. M5Unified names a port's pins
 // pin 1 (white) and pin 2 (yellow) on every host, so red = pin 2 and blue = pin 1 wherever it is plugged. Whether the unit
 // has pull-ups M5Stack does not say (and the Core2's G36 has none of its own), so each button's resting level is read at
-// start-up, nobody pressing, and the other level is "pressed". If the colours are the wrong way round anyway: hold the
-// host's own button for SWAP_MS, and it is remembered.
-//
-// THE HOST'S OWN BUTTON (the Core2's left touch button, the AtomS3R's screen, the Dial's knob): held SWAP_MS swaps which
-// is Yes; held FORGET_MS forgets the pairing; held while it starts forgets the Wi-Fi too.
+// start-up, nobody pressing, and the other level is "pressed". If the colours are the wrong way round: Swap colours.
 //
 // THE NUMBERS HERE (Rule 1, argued; each belongs in a setting once a device reads its settings from the site):
-//   BOTH_MS 250    how close together the two presses must start to be "Other". FOR shorter: a single press is sent
-//                  sooner (it waits this long to know it is single). FOR longer: a hand that is not quick still makes
-//                  "both". A quarter of a second is about how far apart two fingers land when they mean "together".
-//   DEBOUNCE_MS 30 a press shorter than this is contact bounce, not a person.
-//   SWAP_MS 2000, FORGET_MS 8000  long enough that a hand resting on the host does not do them.
+//   BOTH_MS 250     how close together the two presses must start to be "Other". FOR shorter: a single press is sent
+//                   sooner (it waits this long to know it is single). FOR longer: a hand that is not quick still makes
+//                   "both". A quarter of a second is about how far apart two fingers land when they mean "together".
+//   DEBOUNCE_MS 30  a press shorter than this is contact bounce, not a person.
+//   MENU_MS 2000    long enough that a hand resting on the host does not open the settings.
+//   MENU_IDLE_MS 30 s  the settings close by themselves: long enough to read a line, short enough not to be left open.
+//   SEND_WAIT_MS 3000  how long a press waits for the site. The word is already on the screen and said; this only bounds
+//                   how long the next press might wait behind a Wi-Fi that is there while the site is not.
+//   DIM_MS 60 s     the screen dims after a minute with no press (the word stays readable), to keep a carried battery;
+//                   any press brightens it. FOR longer: a doctor glancing back later sees it brighter.
+//   LOUDNESS 96 / 160 / 255  quiet, medium (the default), loud, on M5Unified's 0-255. The Core2's speaker is a small one:
+//                   medium is a room's conversation, loud is for across a room. Each is a setting, so none is fixed.
+//   SPEAK default "always": the device says the word even when it also reaches a screen. AGAINST: two voices when the
+//                   screen is in the same room. FOR (why it is the default): "only when no screen hears it" goes quiet
+//                   whenever a screen is on ANYWHERE, e.g. her room's screen while she is in therapy down the hall, and
+//                   then the person next to her hears nothing. A second voice is a smaller failure than none.
+//   COLOURS: the word fills the screen in the colour of the button that means it (blue, red; purple, the two together,
+//                   for Other), so the person pressing sees the link; white text on all three.
 
 #include <M5Unified.h>
 #include <NimrodDevice.h>
@@ -42,14 +60,27 @@
 
 const uint32_t BOTH_MS = 250;
 const uint32_t DEBOUNCE_MS = 30;
-const uint32_t SWAP_MS = 2000;
-const uint32_t FORGET_MS = 8000;
+const uint32_t MENU_MS = 2000;
+const uint32_t MENU_IDLE_MS = 30000;
+const uint32_t SEND_WAIT_MS = 3000;
+const uint32_t DIM_MS = 60000;
+const uint8_t LOUDNESS[] = { 96, 160, 255 };
+const char *LOUDNESS_NAME[] = { "Quiet", "Medium", "Loud" };
+enum Speak { SPEAK_ALWAYS = 0, SPEAK_NO_SCREEN = 1, SPEAK_NEVER = 2 };
+enum Item { I_SPEAK, I_LOUD, I_SWAP, I_CONNECT, I_FORGET, I_DONE };
+const char *SPEAK_NAME[] = { "Always", "Only with no screen", "Never" };
+const uint16_t COL_BLUE = 0x1A9F, COL_RED = 0xC8A3, COL_PURPLE = 0x780F;   // RGB565
 
 Preferences local;
 bool swapped = false;
+int speakMode = SPEAK_ALWAYS, loud = 1;
 int pinRed = -1, pinBlue = -1;
 int idleRed = HIGH, idleBlue = HIGH;
+uint8_t brightness = 128;
+uint32_t lastPress = 0;
+bool dimmed = false;
 
+// ---- the buttons ---------------------------------------------------------------------------------------------------------
 // Port B if the host has one, else Port A (pin 2 is the yellow wire, pin 1 the white).
 void findPins() {
   int b1 = M5.getPin(m5::pin_name_t::port_b_pin1), b2 = M5.getPin(m5::pin_name_t::port_b_pin2);
@@ -69,8 +100,13 @@ bool redDown() { return down(pinRed, idleRed); }
 // Which physical button is Yes: the blue, unless swapped.
 bool yesDown() { return swapped ? redDown() : blueDown(); }
 bool noDown() { return swapped ? blueDown() : redDown(); }
+uint16_t yesColour() { return swapped ? COL_RED : COL_BLUE; }
+uint16_t noColour() { return swapped ? COL_BLUE : COL_RED; }
 
 void waitLetGo() { while (blueDown() || redDown()) delay(5); delay(DEBOUNCE_MS); }
+
+// The host's own button held: "stop" for a setup step (NimrodDevice's Cancel).
+bool hostHeld() { M5.update(); return M5.BtnA.isPressed(); }
 
 // Whose screens, with the Dual Button: red the next name, blue chooses.
 int chooseByButtons(const String *names, int n) {
@@ -88,25 +124,142 @@ int chooseByButtons(const String *names, int n) {
   }
 }
 
-void showWord(const char *w) {
-  auto &d = M5.Display;
-  d.fillScreen(TFT_BLACK);
-  d.setTextDatum(middle_center);
-  d.setTextColor(TFT_WHITE, TFT_BLACK);
-  d.setFont(d.width() < 200 ? &fonts::FreeSansBold12pt7b : &fonts::FreeSansBold24pt7b);
-  d.drawString(w, d.width() / 2, d.height() / 2);
-}
-void ready() {
-  nimrod::face(nimrod::personName().length() ? nimrod::personName() : String("Ready"),
-               swapped ? "Red: Yes. Blue: No" : "Blue: Yes. Red: No", "Both: Other", "");
-}
-void send(const char *word, const char *said) {
-  showWord(said);
-  nimrod::Sent s = nimrod::press("buttons", word);
-  delay(250);
-  nimrod::showSent(String(said), s);
+// ---- the screen ----------------------------------------------------------------------------------------------------------
+const char *hostButtonName() {
+  switch (M5.getBoard()) {
+    case m5::board_t::board_M5StackCore2: return "the left button";
+    case m5::board_t::board_M5Dial: return "the knob";
+    default: return "the screen";
+  }
 }
 
+String status() {
+  String s;
+  if (nimrod::paired()) s = nimrod::online() ? nimrod::personName() + ": connected" : "On its own (no Wi-Fi)";
+  else s = "On its own";
+  int bat = M5.Power.getBatteryLevel();
+  if (bat >= 0 && bat <= 100) s += String("   ") + bat + "%";
+  return s;
+}
+
+void bright() {
+  if (dimmed) { M5.Display.setBrightness(brightness); dimmed = false; }
+  lastPress = millis();
+}
+
+void ready() {
+  bright();
+  auto &d = M5.Display;
+  const int w = d.width(), h = d.height(), cx = w / 2;
+  const bool small = w < 200;
+  d.fillScreen(TFT_BLACK);
+  d.setTextDatum(middle_center);
+  d.setFont(small ? &fonts::FreeSansBold9pt7b : &fonts::FreeSansBold18pt7b);
+  d.setTextColor(yesColour(), TFT_BLACK);
+  d.drawString(swapped ? "Red: Yes" : "Blue: Yes", cx, h * 60 / 240);
+  d.setTextColor(noColour(), TFT_BLACK);
+  d.drawString(swapped ? "Blue: No" : "Red: No", cx, h * 110 / 240);
+  d.setTextColor(TFT_WHITE, TFT_BLACK);
+  d.drawString("Both: Other", cx, h * 160 / 240);
+  d.setFont(small ? (const lgfx::IFont *)&fonts::Font0 : (const lgfx::IFont *)&fonts::FreeSans9pt7b);
+  d.setTextColor(0xAD55, TFT_BLACK);
+  d.drawString(status(), cx, h * 205 / 240);
+  if (!small) d.drawString(String("Settings: hold ") + hostButtonName(), cx, h * 228 / 240);
+}
+
+// The word, filling the screen, and a line under it saying where it went.
+void showWord(const char *said, uint16_t colour, const String &line) {
+  auto &d = M5.Display;
+  const int w = d.width(), h = d.height(), cx = w / 2;
+  d.fillScreen(colour);
+  d.setTextDatum(middle_center);
+  d.setTextColor(TFT_WHITE, colour);
+  d.setFont(&fonts::FreeSansBold24pt7b);
+  float scale = w < 200 ? 1.0f : 2.0f;
+  d.setTextSize(scale);
+  d.drawString(said, cx, h * 105 / 240);
+  d.setTextSize(1);
+  if (line.length()) {
+    d.setFont(w < 200 ? (const lgfx::IFont *)&fonts::Font0 : (const lgfx::IFont *)&fonts::FreeSans9pt7b);
+    d.drawString(line, cx, h * 205 / 240);
+  }
+}
+
+// ---- a press -------------------------------------------------------------------------------------------------------------
+String sentLine(const nimrod::Sent &s) {
+  if (s.http == 200) return s.screens > 0 ? String("Sent to ") + s.screens + (s.screens == 1 ? " screen" : " screens") : "No screen is on";
+  if (s.http == 403) return "Not allowed: connect again";
+  if (s.http == 429) return "Slower, please";
+  return "Not sent";
+}
+
+void act(const char *word, const char *said, uint16_t colour) {
+  bright();
+  const bool sending = nimrod::paired() && nimrod::online();
+  showWord(said, colour, sending ? "Sending..." : "");
+  if (speakMode == SPEAK_ALWAYS || (speakMode == SPEAK_NO_SCREEN && !sending)) nimrod::say(word, LOUDNESS[loud]);
+  if (!sending) return;
+  nimrod::Sent s = nimrod::press("buttons", word, SEND_WAIT_MS);
+  if (speakMode == SPEAK_NO_SCREEN && !(s.http == 200 && s.screens > 0)) nimrod::say(word, LOUDNESS[loud]);
+  showWord(said, colour, sentLine(s));
+}
+
+// ---- the settings --------------------------------------------------------------------------------------------------------
+void saveSettings() {
+  local.putBool("swapped", swapped);
+  local.putInt("speak", speakMode);
+  local.putInt("loud", loud);
+}
+
+String itemLine(int it) {
+  switch (it) {
+    case I_SPEAK: return String("Speak: ") + SPEAK_NAME[speakMode];
+    case I_LOUD: return String("Loudness: ") + LOUDNESS_NAME[loud];
+    case I_SWAP: return swapped ? "Colours: red is Yes" : "Colours: blue is Yes";
+    case I_CONNECT: return nimrod::paired() ? String("Connected: ") + nimrod::personName() : "Connect to Nimrod";
+    case I_FORGET: return "Forget Wi-Fi and pairing";
+    default: return "Done";
+  }
+}
+
+void connectNow() {
+  nimrod::face("Connect to Nimrod", "Hold " + String(hostButtonName()), "to stop");
+  delay(1200);
+  bool ok = nimrod::connect(chooseByButtons, hostHeld);
+  while (hostHeld()) delay(10);
+  nimrod::face(ok ? "Connected" : "Not connected", ok ? nimrod::personName() : "It still works", ok ? "" : "on its own");
+  delay(1500);
+}
+
+void settings() {
+  int items[6];
+  int n = 0;
+  if (nimrod::canSpeak()) { items[n++] = I_SPEAK; items[n++] = I_LOUD; }
+  items[n++] = I_SWAP; items[n++] = I_CONNECT; items[n++] = I_FORGET; items[n++] = I_DONE;
+  int i = 0;
+  while (hostHeld()) delay(10);
+  waitLetGo();
+  uint32_t idleFrom = millis();
+  while (millis() - idleFrom < MENU_IDLE_MS) {
+    nimrod::face("Settings", itemLine(items[i]), "Red: next.  Blue: choose", String(i + 1) + " of " + n);
+    while (!redDown() && !blueDown() && millis() - idleFrom < MENU_IDLE_MS) { M5.update(); delay(10); }
+    if (millis() - idleFrom >= MENU_IDLE_MS) break;
+    idleFrom = millis();
+    if (redDown()) { waitLetGo(); i = (i + 1) % n; continue; }
+    waitLetGo();
+    switch (items[i]) {
+      case I_SPEAK: speakMode = (speakMode + 1) % 3; saveSettings(); break;
+      case I_LOUD: loud = (loud + 1) % 3; saveSettings(); nimrod::say("yes", LOUDNESS[loud]); break;
+      case I_SWAP: swapped = !swapped; saveSettings(); break;
+      case I_CONNECT: if (!nimrod::paired()) connectNow(); break;
+      case I_FORGET: nimrod::forgetAll(); break;   // starts again
+      default: ready(); return;
+    }
+  }
+  ready();
+}
+
+// ---- start and loop ------------------------------------------------------------------------------------------------------
 void setup() {
   auto cfg = M5.config();
   M5.begin(cfg);
@@ -116,28 +269,27 @@ void setup() {
   delay(50);
   idleRed = pinRed >= 0 ? idleLevel(pinRed) : HIGH;
   idleBlue = pinBlue >= 0 ? idleLevel(pinBlue) : HIGH;
-  M5.update();
+  brightness = M5.Display.getBrightness();
+  if (brightness == 0) brightness = 128;
   local.begin("buttons", false);
   swapped = local.getBool("swapped", false);
-  nimrod::begin({ "Nimrod buttons", "Nimrod buttons setup", "https://nimrodecosystem.com", M5.BtnA.isPressed() });
+  speakMode = constrain(local.getInt("speak", SPEAK_ALWAYS), 0, 2);
+  loud = constrain(local.getInt("loud", 1), 0, 2);
+  nimrod::begin({ "Nimrod buttons", "Nimrod buttons setup", "https://nimrodecosystem.com", false });
   if (pinRed < 0 || pinBlue < 0) { nimrod::face("No button port", "This host has no", "port for the button"); while (true) delay(1000); }
-  nimrod::ensureReady(chooseByButtons);
+  nimrod::startWiFi();
+  if (nimrod::resumeSetup()) connectNow();   // the setup page saved a network: on to pairing
   ready();
 }
 
 uint32_t aDownAt = 0;
-bool aSwapped = false, aForgot = false;
 
 void loop() {
   M5.update();
-  if (!nimrod::online()) { nimrod::rejoin(); ready(); }
-  // The host's own button: swap (held SWAP_MS), forget the pairing (held FORGET_MS).
-  if (M5.BtnA.wasPressed()) { aDownAt = millis(); aSwapped = aForgot = false; }
-  if (M5.BtnA.isPressed()) {
-    uint32_t held = millis() - aDownAt;
-    if (!aForgot && held >= FORGET_MS) { aForgot = true; nimrod::forgetPairing(); }
-    else if (!aSwapped && held >= SWAP_MS) { aSwapped = true; swapped = !swapped; local.putBool("swapped", swapped); ready(); }
-  }
+  // The host's own button held: the settings.
+  if (M5.BtnA.wasPressed()) aDownAt = millis();
+  if (M5.BtnA.isPressed() && aDownAt && millis() - aDownAt >= MENU_MS) { aDownAt = 0; bright(); settings(); return; }
+  if (!dimmed && millis() - lastPress >= DIM_MS) { M5.Display.setBrightness(brightness / 4); dimmed = true; }
   // The dual button. A press must still be down after the bounce time (a blip on a pin with no pull-up is not a person);
   // then the other one down within BOTH_MS of the first makes it Other.
   bool y = yesDown(), n = noDown();
@@ -152,8 +304,8 @@ void loop() {
     if (firstYes ? noDown() : yesDown()) other = true;
     delay(2);
   }
-  if (other) send("other", "Other");
-  else if (firstYes) send("yes", "Yes");
-  else send("no", "No");
+  if (other) act("other", "Other", COL_PURPLE);
+  else if (firstYes) act("yes", "Yes", yesColour());
+  else act("no", "No", noColour());
   waitLetGo();   // one word per press: wait for both to be let go
 }

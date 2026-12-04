@@ -15,6 +15,7 @@
 #include <NetworkClientSecure.h>
 #include <HTTPClient.h>
 #include <Preferences.h>
+#include "NimrodVoice.h"
 
 // The core is built with the full default certificate bundle (CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL).
 extern const uint8_t x509_crt_bundle_start[] asm("_binary_x509_crt_bundle_start");
@@ -96,10 +97,12 @@ static String htmlEsc(const String &s) {
 }
 
 // ---- the site ---------------------------------------------------------------------------------------------------------
-static int request(const char *method, const String &path, const String &json, String &answer, bool withKey) {
+static int request(const char *method, const String &path, const String &json, String &answer, bool withKey,
+                   uint32_t waitMs = 8000) {
   HTTPClient http;
   http.setReuse(true);          // the connection stays open between presses: most of what a socket would save
-  http.setTimeout(8000);
+  http.setTimeout(waitMs);
+  http.setConnectTimeout(waitMs);
   if (!http.begin(tls, base + path)) return -1;
   if (withKey) http.addHeader("X-Device-Key", key);
   int code;
@@ -111,6 +114,10 @@ static int request(const char *method, const String &path, const String &json, S
 }
 
 // ---- 1. Wi-Fi, from a phone ---------------------------------------------------------------------------------------------
+static Cancel cancelled = nullptr;
+static bool resumeFlag = false;   // (row 2.442) the setup page saved a network just before this start
+static bool wantsOut() { return cancelled && cancelled(); }
+
 static void setupPortal() {
   WiFi.mode(WIFI_AP);
   WiFi.softAP(conf.setupSsid);
@@ -136,24 +143,34 @@ static void setupPortal() {
     String b = web.arg("b");
     b.trim();
     if (b.startsWith("https://")) prefs.putString("base", b);
+    prefs.putBool("resume", true);   // after the restart, carry on to pairing
     web.send(200, "text/html", "<meta name=viewport content='width=device-width'><body style='font:18px sans-serif;margin:24px'>"
                                "Saved. It is starting again, and this network goes away.</body>");
     saved = true;
   });
   web.begin();
-  face("Set up Wi-Fi", "On a phone, join", String("\"") + conf.setupSsid + "\"", "then follow the page");
+  face("Set up Wi-Fi", "On a phone, join", String("\"") + conf.setupSsid + "\"", cancelled ? "Hold to stop" : "then follow the page");
   uint32_t t0 = millis();
-  while (!saved && millis() - t0 < SETUP_MS) { dns.processNextRequest(); web.handleClient(); delay(5); }
+  bool out = false;
+  while (!saved && millis() - t0 < SETUP_MS) {
+    dns.processNextRequest(); web.handleClient(); delay(5);
+    if (wantsOut()) { out = true; break; }
+  }
+  if (out) {   // back to what it was doing, its own network gone
+    web.stop(); dns.stop(); WiFi.softAPdisconnect(true);
+    startWiFi();
+    return;
+  }
   delay(800);
   ESP.restart();
 }
 
 static bool joinWiFi() {
   WiFi.mode(WIFI_STA);
-  WiFi.begin(ssid.c_str(), pass.c_str());
+  if (WiFi.status() != WL_CONNECTED) WiFi.begin(ssid.c_str(), pass.c_str());
   face("Wi-Fi", "Joining", ssid);
   uint32_t t0 = millis();
-  while (WiFi.status() != WL_CONNECTED && millis() - t0 < JOIN_MS) delay(200);
+  while (WiFi.status() != WL_CONNECTED && millis() - t0 < JOIN_MS && !wantsOut()) delay(200);
   return WiFi.status() == WL_CONNECTED;
 }
 
@@ -167,7 +184,7 @@ static bool pairNow() {
   bigCode(code);
   uint32_t t0 = millis();
   while (millis() - t0 < PAIR_WAIT_MS) {
-    delay(POLL_MS);
+    for (uint32_t w = 0; w < POLL_MS; w += 50) { if (wantsOut()) return false; delay(50); }
     String st;
     if (request("POST", "/api/screen-pair/status", "{\"code\":\"" + code + "\",\"poll_token\":\"" + jsonEsc(poll) + "\"}", st, false) != 200) continue;
     String state = jsonStr(st, "state");
@@ -216,6 +233,8 @@ void begin(const Config &cfg) {
   key = prefs.getString("key", "");
   person = prefs.getString("person", "");
   pname = prefs.getString("pname", "");
+  resumeFlag = prefs.getBool("resume", false);
+  if (resumeFlag) prefs.remove("resume");
   tls.setCACertBundle(x509_crt_bundle_start, x509_crt_bundle_end - x509_crt_bundle_start);
 }
 
@@ -228,11 +247,58 @@ void ensureReady(Chooser choose) {
 bool online() { return WiFi.status() == WL_CONNECTED; }
 void rejoin() { face("Wi-Fi", "Lost: joining again"); joinWiFi(); }
 
-Sent press(const char *device, const char *word) {
+// ---- (row 2.442) working without the site -------------------------------------------------------------------------------
+void startWiFi() {
+  if (!ssid.length()) { WiFi.mode(WIFI_OFF); return; }
+  WiFi.mode(WIFI_STA);
+  WiFi.setAutoReconnect(true);
+  WiFi.begin(ssid.c_str(), pass.c_str());
+}
+
+bool paired() { return key.length() && person.length(); }
+bool resumeSetup() { return resumeFlag; }
+
+bool connect(Chooser choose, Cancel cancel) {
+  cancelled = cancel;
+  resumeFlag = false;
+  bool ok = false;
+  if (!ssid.length() || !joinWiFi()) {
+    if (!wantsOut()) setupPortal();   // restarts once a network is saved; returns only if cancelled
+  } else {
+    while (!key.length() && !wantsOut()) { if (pairNow()) break; }
+    while (key.length() && !person.length() && !wantsOut()) { if (pickPerson(choose)) break; }
+    ok = paired();
+  }
+  cancelled = nullptr;
+  return ok;
+}
+
+void forgetAll() {
+  prefs.clear();
+  face("Forgotten", "Wi-Fi and pairing", "are cleared");
+  delay(1500);
+  ESP.restart();
+}
+
+bool canSpeak() { return M5.Speaker.isEnabled(); }
+
+bool say(const char *word, uint8_t volume) {
+  if (!M5.Speaker.isEnabled()) return false;
+  for (int i = 0; i < VOICE_COUNT; i++) {
+    if (strcmp(VOICE_CLIPS[i].word, word) != 0) continue;
+    M5.Speaker.setVolume(volume);
+    M5.Speaker.stop();
+    // channel 0, stop whatever it was saying: a second press says the new word, not both.
+    return M5.Speaker.playRaw(VOICE_CLIPS[i].data, VOICE_CLIPS[i].samples, VOICE_RATE, false, 1, 0, true);
+  }
+  return false;
+}
+
+Sent press(const char *device, const char *word, uint32_t waitMs) {
   String ans;
   Sent s{0, 0};
   s.http = request("POST", "/api/device/press/" + person,
-                   String("{\"device\":\"") + device + "\",\"word\":\"" + word + "\"}", ans, true);
+                   String("{\"device\":\"") + device + "\",\"word\":\"" + word + "\"}", ans, true, waitMs);
   if (s.http == 200) {
     int at = ans.indexOf("\"screens\"");
     s.screens = at >= 0 ? ans.substring(ans.indexOf(':', at) + 1).toInt() : 0;

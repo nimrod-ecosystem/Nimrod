@@ -32,13 +32,36 @@ struct Sent {
   int screens;   // how many screens heard it (200 only)
 };
 
+// True when the person wants out of a setup step (the sketch's own "back": a button held, say).
+typedef bool (*Cancel)();
+
 void begin(const Config &cfg);
-// Join Wi-Fi (or run the setup page), pair, and choose whose screens. Returns when it is ready to press.
+// Join Wi-Fi (or run the setup page), pair, and choose whose screens. Returns when it is ready to press. For a device
+// that means nothing without the site (the Dial).
 void ensureReady(Chooser choose);
+
+// (row 2.442) A DEVICE THAT WORKS WITHOUT THE SITE (the dual buttons: "a portable yes/no device for doctor visits").
+// Nothing here waits: the saved Wi-Fi is joined in the background, and the site is used only once it is paired.
+void startWiFi();                     // join the saved Wi-Fi in the background, if there is one, and keep rejoining
+bool paired();                        // a key and whose screens are both saved
+bool resumeSetup();                   // the setup page saved a network just before this start: carry on to pairing
+// Deliberate, from the sketch's menu: the Wi-Fi (the setup page if it will not join), pairing, whose screens. Every
+// wait in it ends when `cancel` says so, and the setup page restarts the device once a network is saved (resumeSetup
+// is then true). Returns true when paired.
+bool connect(Chooser choose, Cancel cancel);
+void forgetAll();                     // Wi-Fi, pairing and whose screens, then start again
+
 bool online();
 void rejoin();
-Sent press(const char *device, const char *word);
+// `waitMs`: how long to wait for the site. A press on a device people carry should not hang for long when the Wi-Fi is
+// there but the site is not.
+Sent press(const char *device, const char *word, uint32_t waitMs = 8000);
 void forgetPairing();                 // forget the key and whose screens, and start again
+
+// The device's own voice (NimrodVoice.h, made by firmware/tools/make_device_voice.py): a host with a speaker (the
+// Core2) says the word itself. `volume` 0-255. False when there is no speaker or no recording of that word.
+bool canSpeak();
+bool say(const char *word, uint8_t volume);
 const String &personName();
 // The face: a title and up to three lines, centred.
 void face(const String &title, const String &l1 = "", const String &l2 = "", const String &l3 = "");
