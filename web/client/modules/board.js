@@ -2390,7 +2390,20 @@ registerModule(
         // front of her — scanning on AND no aim currently overriding it. An aim resting on a
         // different card while scanning happens to be on is a real, if rare, combination
         // (see `aimAt`), and it has no scan-step prompt of its own to measure against.
-        bus?.subscribe?.('board/select', () => {
+        // *** THE DUAL BUTTONS (rows 2.424, 2.441; buttons_host.js). *** On the Yes / No / Other board, Yes, No and Other
+        // are its cards (Mike: "AAC board for yes, no, other"). On any other board, the setup every scanning module
+        // has: blue Select, red Next, both Previous. Decided here because only the board knows which board is showing.
+        bus?.subscribe?.('board/buttons', (p) => {
+          const w = p && typeof p.word === 'string' ? p.word : '';
+          if (drafting || !w) return;
+          const card = board.cells.findIndex((c) => c && c.id === w);
+          if (board.id === 'yesno' && card >= 0) { choose(card); return; }
+          if (w === 'no') { if (scan) scan.next(); return; }
+          if (w === 'other') { if (scan) scan.prev(); return; }
+          if (w === 'yes') selectLit();
+        });
+        bus?.subscribe?.('board/select', () => selectLit());
+        function selectLit() {
           // (row 2.184) Over a draft the switch speaks nothing: the board being made is not a board yet.
           if (drafting) return;
           // (row 2.190) The scan on one of the message bar's buttons presses it.
@@ -2400,7 +2413,7 @@ registerModule(
             return;
           }
           if (scan || pointed) choose(lit, { fromScanStep: !!scan && !pointed });
-        });
+        }
         // Where the aim is. See `aimAt` — fractions of the viewport, the same units
         // `input/aim` uses, because one aim has to mean one thing across a whole screen.
         bus?.subscribe?.('board/aim', (a) => aimAt(a));

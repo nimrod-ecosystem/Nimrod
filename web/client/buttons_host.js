@@ -32,9 +32,20 @@ export const BUTTON_WORDS = Object.freeze(['yes', 'no', 'other']);
 export const BUTTON_TOPICS = Object.freeze(Object.fromEntries(BUTTON_WORDS.map((w) => [w, `buttons/${w}`])));
 export const BUTTON_SAID = Object.freeze({ yes: 'Yes', no: 'No', other: 'Other' });
 export const PLAY_PAUSE_TOPIC = 'shell/play-pause';   // shell_verbs.js SHELL_PLAY_PAUSE: toggles the panel it names
-const BOARD_PICK = 'board/pick';                      // actions.js BOARD_PICK_TOPIC
 /** Modules whose buttons are play or pause, next, previous. */
 export const BUTTON_MEDIA = Object.freeze(['music', 'youtube', 'photos', 'personal', 'lessons', 'educational']);
+/**
+ * (row 2.441) ONE SETUP EVERY MODULE UNDERSTANDS (Mike's aim): blue = select (play or pause for something that plays),
+ * red = next, both = previous, through the module's own verbs (actions.js MODULE_VERBS). The exceptions, each Mike's:
+ *   BUTTON_OWN   a module that decides for itself, handed the word: the board (only it knows whether the Yes / No /
+ *                Other board is showing, where the three are its cards; any other board scans, as above).
+ *   BUTTON_MAP   a module whose words mean something else: Brick breaker, "red moves the paddle right, blue moves it
+ *                left"; both launches the ball (chat's suggestion; its `launch`). Holding a button to keep the paddle
+ *                moving needs a "let go" from the device, which it does not send yet: a press is one step.
+ */
+export const BUTTON_OWN = Object.freeze({ board: 'board/buttons' });
+export const BUTTON_MAP = Object.freeze({ brickbreaker: Object.freeze({ yes: 'left', no: 'right', other: 'launch' }) });
+const GENERIC = Object.freeze({ yes: 'select', no: 'next', other: 'prev' });
 
 /**
  * What one word does on `target` ({ id, type }, or null): a list of `{ topic, payload }` for the screen's bus, or
@@ -46,11 +57,10 @@ export function buttonActions(target, word, verbs = MODULE_VERBS) {
   if (!target || !target.id || !target.type) return said;
   const v = (verbs && verbs[target.type]) || {};
   const to = (topic, payload = {}) => ({ topic: `${topic}#${target.id}`, payload: { source: 'buttons', ...payload } });
-  if (target.type === 'board') return [to(BOARD_PICK, { id: word })];
-  if (target.type === 'didyouknow') {
-    if (word === 'yes') return v.select ? [to(v.select)] : said;
-    if (word === 'no') return v.next ? [to(v.next)] : said;
-    return v.prev ? [to(v.prev)] : said;
+  if (BUTTON_OWN[target.type]) return [to(BUTTON_OWN[target.type], { word })];
+  if (BUTTON_MAP[target.type]) {
+    const verb = BUTTON_MAP[target.type][word];
+    return verb && v[verb] ? [to(v[verb])] : said;
   }
   if (BUTTON_MEDIA.includes(target.type)) {
     // The bar's own Play / Pause, on this panel. A module a scene opened (`voice:<type>`) is not a dashboard panel: it is
@@ -62,9 +72,10 @@ export function buttonActions(target, word, verbs = MODULE_VERBS) {
     const step = target.type === 'music' ? (word === 'no' ? 'music/track-next' : 'music/track-prev') : (word === 'no' ? v.next : v.prev);
     return step ? [to(step)] : said;
   }
-  return said;
+  // Everything else (Did you know, Solitaire, Card sort, the games that scan): select, next, previous, where it has them.
+  const verb = GENERIC[word];
+  return v[verb] ? [to(v[verb])] : said;
 }
-
 /**
  * The host. `selected()`: { id, type } or null; `say(text)` and `show(text)`: the screen's voice and its words on the
  * screen. Returns { press(word), destroy }.

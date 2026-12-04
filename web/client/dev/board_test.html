@@ -600,6 +600,31 @@ try {
     clock.advance(1200);
     check('after the beat it starts a fresh pass from the top', p().lit === 0, String(p().lit));
 
+    // (rows 2.424, 2.441) THE DUAL BUTTONS. On the Yes / No / Other board, the three words are its cards.
+    said.length = 0;
+    bus.publish('board/buttons', { word: 'no' });
+    await sleep(10);
+    check('*** the dual buttons on the Yes / No / Other board: red says No, its own card ***', said.join() === 'No', JSON.stringify(said));
+    clock.advance(1200);
+    // On any other board, the scanning setup: red next, both previous, blue select.
+    st.set({ boardId: 'care' });
+    await sleep(20);
+    const start = p().lit;
+    bus.publish('board/buttons', { word: 'no' });
+    const afterNext = p().lit;
+    bus.publish('board/buttons', { word: 'other' });
+    check('*** on another board: red moves the light on, both moves it back ***', afterNext === start + 1 && p().lit === start, `${start} ${afterNext} ${p().lit}`);
+    bus.publish('board/buttons', { word: 'other' });
+    check('...back past the first is the last', p().lit === p().shown - 1 || p().lit > start, String(p().lit));
+    said.length = 0;
+    bus.publish('board/buttons', { word: 'yes' });
+    await sleep(10);
+    check('...and blue says what is lit', said.length === 1, JSON.stringify(said));
+    clock.advance(1200);
+    st.set({ boardId: 'yesno' });
+    await sleep(20);
+    clock.advance(1200);
+
     // One card at a time — what the private bedside build does, available to anybody.
     st.set({ reveal: 'one' });
     await sleep(10);

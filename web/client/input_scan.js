@@ -210,6 +210,19 @@ export function createScan({
     },
 
     /**
+     * (row 2.441) Step BACK one, round past the first to the last: the dual buttons' both-together on anything that
+     * scans ("red = next, blue = select, both = previous"). Laps are not counted backwards: a lap means the whole set
+     * was offered, and stepping back offers nothing new. The clock restarts, as with `next`.
+     */
+    prev() {
+      if (destroyed || !list.length) return null;
+      idx = (idx - 1 + list.length) % list.length;
+      announce();
+      arm(cfg().stepMs);
+      return current();
+    },
+
+    /**
      * Choose whatever is lit.
      *
      * Returns the item so a caller that wants to act synchronously can, and also reports it

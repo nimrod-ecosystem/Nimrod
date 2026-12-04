@@ -39,11 +39,20 @@ try {
   check('*** nothing selected: "Yes", "No", "Other", to be said and shown ***',
     J(BUTTON_WORDS.map((w) => buttonActions(null, w))) === J([[{ say: 'Yes' }], [{ say: 'No' }], [{ say: 'Other' }]]));
   const board = { id: 'b1', type: 'board' };
-  check('*** the AAC board: Yes, No, Other are its cards, picked on that board only ***',
+  check('*** the AAC board decides for itself (only it knows whether the Yes / No / Other board is showing), on that board only ***',
     J(BUTTON_WORDS.map((w) => buttonActions(board, w)[0])) === J([
-      { topic: 'board/pick#b1', payload: { source: 'buttons', id: 'yes' } },
-      { topic: 'board/pick#b1', payload: { source: 'buttons', id: 'no' } },
-      { topic: 'board/pick#b1', payload: { source: 'buttons', id: 'other' } }]));
+      { topic: 'board/buttons#b1', payload: { source: 'buttons', word: 'yes' } },
+      { topic: 'board/buttons#b1', payload: { source: 'buttons', word: 'no' } },
+      { topic: 'board/buttons#b1', payload: { source: 'buttons', word: 'other' } }]));
+  // (row 2.441) One setup every module understands: blue select, red next, both previous.
+  const sol = { id: 's1', type: 'solitaire' };
+  check('*** Solitaire: blue selects the card, red the next card, both the previous ***',
+    J(BUTTON_WORDS.map((w) => T(buttonActions(sol, w))[0])) === J(['solitaire/select#s1', 'solitaire/next#s1', 'solitaire/prev#s1']));
+  const bb = { id: 'k1', type: 'brickbreaker' };
+  check('*** Brick breaker, Mike\'s: blue moves the paddle left, red right, both launches the ball ***',
+    J(BUTTON_WORDS.map((w) => T(buttonActions(bb, w))[0])) === J(['brickbreaker/left#k1', 'brickbreaker/right#k1', 'brickbreaker/launch#k1']));
+  check('...and any other module with select, next and previous gets the same setup (Card sort)',
+    J(BUTTON_WORDS.map((w) => T(buttonActions({ id: 'c2', type: 'card_sort' }, w))[0])) === J(['card_sort/select#c2', 'card_sort/next#c2', 'card_sort/prev#c2']));
   const music = { id: 'm1', type: 'music' };
   check('*** music: blue play or pause (the bar\'s, on that panel), red next song, both previous song ***',
     J(BUTTON_WORDS.map((w) => T(buttonActions(music, w))[0])) === J(['shell/play-pause', 'music/track-next#m1', 'music/track-prev#m1'])
@@ -56,13 +65,14 @@ try {
   check('*** Did you know: blue reads it aloud, red the next one, both the one before ***',
     J(BUTTON_WORDS.map((w) => T(buttonActions(dyk, w))[0])) === J(['didyouknow/select#voice:didyouknow', 'didyouknow/next#voice:didyouknow', 'didyouknow/prev#voice:didyouknow']));
   check('a module a scene opened: the bar\'s play / pause finds it with no id', !('id' in buttonActions({ id: 'voice:music', type: 'music' }, 'yes')[0].payload));
-  check('*** a module with no yes / no of its own: the words, said and shown ***', J(buttonActions({ id: 'c', type: 'clock' }, 'no')) === J([{ say: 'No' }]));
+  check('*** a module that answers none of select, next or previous: the words, said and shown ***', J(buttonActions({ id: 'c', type: 'a_still_picture' }, 'no')) === J([{ say: 'No' }]));
+  check('...and the clock, which does answer them, gets the same setup as the rest', J(T(buttonActions({ id: 'c', type: 'clock' }, 'no'))) === J(['clock/next#c']));
   check('an unknown word does nothing', J(buttonActions(music, 'maybe')) === J([]));
   // The host on a bus.
   const bus = createBus();
   const said = [], shown = [], heard = [];
   let sel = null;
-  bus.subscribe('board/pick#b1', (p) => heard.push(['pick', p.id]));
+  bus.subscribe('board/buttons#b1', (p) => heard.push(['pick', p.word]));
   bus.subscribe('shell/play-pause', (p) => heard.push(['pp', p.id]));
   const host = createButtonsHost({ bus, selected: () => sel, say: (x) => said.push(x), show: (x) => shown.push(x) });
   bus.publish('buttons/yes', { source: 'device' });
@@ -85,7 +95,7 @@ try {
     b2.subscribe('speech/open', (p) => opened.push(p));
     let pick = { id: 'b9', type: 'board' };
     const picks = [];
-    b2.subscribe('board/pick#b9', (p) => picks.push(p.id));
+    b2.subscribe('board/buttons#b9', (p) => picks.push(p.word));
     const bh = createButtonsHost({ bus: b2, dial: dh, selected: () => pick, say: (x) => spoken.push(x), show: () => {} });
     b2.publish('buttons/yes');
     check('*** with no Dial used yet, the buttons stay on the screen\'s own panel (a board answers Yes) ***', J(picks) === J(['yes']) && dh.state.at === 'menu', J([picks, dh.state.at]));
