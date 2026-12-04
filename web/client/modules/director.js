@@ -54,6 +54,11 @@ export const PROVIDERS = [
   // Lineup (`lineupOnly`): which one is the entry's `show`, and the time-of-day rotation has none to name. See
   // `makeDashboardAdapter`.
   { id: 'dashboard',   label: 'Dashboard',      real: true, dashboard: true, lineupOnly: true },
+  // SONGS (row 2.87, Mike 2026-10-14: "Switching between pictures, videos, songs, lessons, voice messages and other
+  // things"): a shuffle of the person's music favourites, in a Music panel of the Lineup's own. Only from a saved Lineup
+  // (`lineupOnly`), as a dashboard is: the time-of-day rotation every Lineup already runs is not changed by it. See
+  // `makeSongsAdapter`. (Voice messages are the Personal videos turn: personal.js plays the recorded messages.)
+  { id: 'songs',       label: 'Songs',          real: true, songs: true, lineupOnly: true },
 ];
 const ALL = PROVIDERS.filter((p) => !p.lineupOnly).map((p) => p.id);
 
@@ -78,6 +83,20 @@ export const TURN_BEAT_MS = 30000;
 // longer: a dashboard can hold a whole activity. AGAINST: a Lineup is a mix, and the entry offers 10, 30 and 60.
 export const DASHBOARD_TURN_MS = 300000;
 const DASHBOARD_TYPE = 'dashboard';   // modules/view.js DASHBOARD_TYPE (loaded when a Lineup mounts; see the adapter)
+// HOW LONG A SONGS TURN LASTS when its entry names no length (row 2.87; Rule 1: the entry's own "Each turn" is the
+// setting, this is its default). 5 minutes: one or two songs. FOR "one song", as a video turn is one video: it is what
+// Mike chose for videos. AGAINST, and it decides: a favourite can be a whole album or a playlist, and the music player
+// cannot say for every kind (Spotify on another speaker) when one song inside it has ended; minutes always end.
+export const SONGS_TURN_MS = 300000;
+// How long a Songs turn waits for the person's favourites to arrive before it hands its turn back. Not a preference (a
+// list that loads in a second loads in a second); it bounds a screen whose list never comes, so the Lineup goes on.
+export const SONGS_LIST_WAIT_MS = 5000;
+// The music topics a Songs turn uses: music_player.js MUSIC_TOPICS and modules/music.js MUSIC_CONTROLS_TOPIC, written
+// out so a Lineup without a Songs entry never loads the music modules (the suite checks they still match).
+export const SONGS_TOPICS = Object.freeze({
+  now: 'music/now', who: 'music/who', here: 'music/here', shuffle: 'music/shuffle',
+  pause: 'music/pause', resume: 'music/resume', stop: 'music/stop', listChanged: 'music/controls-changed',
+});
 /** A row kept in memory (a dashboard turn's `shows`): what a nested dashboard reads from `ctx.state`, and nothing kept. */
 function memoryRow(initial = {}) {
   let v = { ...initial };
@@ -480,6 +499,146 @@ registerModule(
       }
     }
 
+    // *** A TURN OF SONGS (row 2.87, Mike 2026-10-14: "Switching between pictures, videos, songs, lessons, voice
+    // messages and other things. The problem is different things will have different amounts of content."). ***
+    // A shuffle of the person's music favourites (music_player.js "Shuffle all"), in a Music panel of the Lineup's own.
+    //   * MOUNTED AT ITS FIRST TURN, then kept, hidden and paused, as Pictures is. Not at the Lineup's mount: a Music
+    //     panel holds a music router, and every Lineup on every screen growing a hidden one would change who answers
+    //     "play jazz" on screens that never asked for songs. Kept after: the next turn RESUMES the song it paused, and
+    //     the shuffle remembers what it played (its picker lives as long as the panel).
+    //   * ITS TURN: a run this turn started and later paused is resumed; music somebody else started is left playing
+    //     (the turn only keeps time); otherwise a new shuffle of every favourite. At the end the turn pauses only what it
+    //     started. Through the bus verbs, so whichever Music panel leads on the screen plays it (music_player.js "one
+    //     answer per screen") and nothing plays twice.
+    //   * NOTHING TO PLAY: no favourites (after waiting SONGS_LIST_WAIT_MS for the list to arrive), or favourites none
+    //     of which would play, hands the turn straight back, saying nothing (Photos' card would have stayed up; a Songs
+    //     turn with no sound is nothing). Once none would play, later turns hand back at once until the list changes,
+    //     so the player's "None of the favorites would play" is said once, not every turn.
+    //   * The music stopping during the turn (Stop pressed, the shuffle's own time bound) ends the turn.
+    function makeSongsAdapter(p) {
+      let host = null, child = null, cState = null, cEvents = null, gone = false, mounting = null;
+      let endTimer = null, beatTimer = null, waitTimer = null, offWait = null;
+      let entryTurnMs = 0, turnSeq = 0, activeTurn = 0;
+      let status = null;            // the last `music/now`
+      let ours = false;             // a shuffle this Lineup started is the run on now
+      let brokenFor = null;         // the favourites' names when none of them would play
+      const innerId = `${instanceId}-${p.id}`;
+      const T = SONGS_TOPICS;
+      const stopWaiting = () => {
+        if (waitTimer != null) { clearTimer(waitTimer); waitTimer = null; }
+        if (offWait) { try { offWait(); } catch { /* gone */ } offWait = null; }
+      };
+      const stopTimers = () => {
+        if (endTimer != null) { clearTimer(endTimer); endTimer = null; }
+        if (beatTimer != null) { clearTimer(beatTimer); beatTimer = null; }
+        stopWaiting();
+      };
+      const beat = () => {
+        rootBus.publish('segment/progress', { provider: p.id });
+        beatTimer = setTimer(beat, TURN_BEAT_MS);
+      };
+      const handBack = (reason) => {
+        if (!activeTurn) return;
+        activeTurn = 0;
+        rootBus.publish('segment/done', { provider: p.id, reason });
+      };
+      // The favourites' names, from whichever Music panel answers for the screen (only its leader does).
+      const names = () => {
+        const got = [];
+        const off = bus.subscribe(T.here, (h) => { if (h && Array.isArray(h.names)) got.push(...h.names); });
+        try { rootBus.publish(T.who); } finally { try { off?.(); } catch { /* gone */ } }
+        return got;
+      };
+      bus.subscribe(T.now, (s) => {
+        status = s && typeof s === 'object' ? s : null;
+        if (ours && !(status && status.shuffle)) ours = false;   // the run is over, or something else replaced it
+        if (status && status.reason === 'shuffle-none') brokenFor = names().join('\n');
+        if (!activeTurn || (status && (status.playing || status.paused || status.asking))) return;
+        handBack(status && status.reason === 'shuffle-none' ? 'empty' : 'ended');
+      });
+      function ensureMounted() {
+        if (!mounting) {
+          mounting = (async () => {
+            await import('./music.js');   // registers 'music'; loaded only for a Lineup that has a Songs turn
+            if (gone) return false;
+            cState = makeState(innerId);
+            cEvents = makeEvents(innerId);
+            await cState.load(); await cEvents.load();
+            if (gone) return false;
+            child = mountModule('music', extendCtx(ctx, {
+              mount: host, bus: rootBus, state: cState, events: cEvents, instanceId: innerId,
+              ...('personId' in ctx ? {} : { personId: null }),
+            }));
+            child.init();
+            cState.startPolling(); cEvents.startPolling();
+            return true;
+          })().catch((err) => { console.error('director: songs turn', err); return false; });
+        }
+        return mounting;
+      }
+      // The turn's music: resume ours, leave somebody else's, or start a shuffle once the favourites are known.
+      function startMusic(turn) {
+        if (turn !== activeTurn) return;
+        if (status && status.playing && !status.paused && !ours) return;      // somebody's own music: keep time only
+        if (ours && status && status.paused) { rootBus.publish(T.resume); return; }
+        if (ours && status && status.playing) return;                          // ours, already going again
+        const list = names();
+        if (!list.length) {
+          if (waitTimer == null) {
+            // The person's list may still be loading: try again when it arrives, give up after a bounded wait.
+            offWait = bus.subscribe(T.listChanged, () => { if (names().length) { stopWaiting(); startMusic(turn); } });
+            waitTimer = setTimer(() => { waitTimer = null; stopWaiting(); handBack('empty'); }, SONGS_LIST_WAIT_MS);
+          }
+          return;
+        }
+        if (brokenFor != null && brokenFor === list.join('\n')) { handBack('empty'); return; }
+        brokenFor = null;
+        ours = true;
+        rootBus.publish(T.shuffle);
+      }
+      return {
+        async mount(el) { host = el; if (current === p.id) this.activate(); },
+        activate() {
+          stopTimers();
+          const turn = ++turnSeq;
+          activeTurn = turn;
+          if (!host) { handBack('empty'); return; }
+          ensureMounted().then((ok) => {
+            if (turn !== activeTurn || current !== p.id || torn || gone) return;
+            if (!ok) { handBack('error'); return; }
+            try { child?.onShow?.(); } catch { /* noop */ }
+            beat();
+            endTimer = setTimer(() => { endTimer = null; handBack('ended'); }, entryTurnMs >= 10000 ? entryTurnMs : SONGS_TURN_MS);
+            startMusic(turn);
+          });
+        },
+        deactivate() {
+          activeTurn = 0;
+          turnSeq++;
+          stopTimers();
+          if (ours && status && status.playing && !status.paused) rootBus.publish(T.pause);
+          try { child?.onHide?.(); } catch { /* noop */ }
+        },
+        inner: () => (child && cState ? { type: 'music', instance: child, state: cState } : null),
+        setTurnMs: (ms) => { entryTurnMs = Number(ms) || 0; },
+        flush() { try { cState?.flush?.(); } catch { /* noop */ } },
+        resize() { try { child?.onResize?.(); } catch { /* noop */ } },
+        destroy() {
+          gone = true;
+          activeTurn = 0;
+          turnSeq++;
+          stopTimers();
+          // A shuffle this Lineup started may be playing in ANOTHER Music panel (the screen's leader): stop it with us.
+          if (ours && status && (status.playing || status.paused)) { try { rootBus.publish(T.stop); } catch { /* gone */ } }
+          try { child?.destroy(); } catch { /* noop */ }
+          child = null;
+          try { cState?.destroy?.(); } catch { /* noop */ }
+          try { cEvents?.destroy?.(); } catch { /* noop */ }
+          cState = null; cEvents = null; host = null;
+        },
+      };
+    }
+
     // A real provider mounted as a child module in its own slot (youtube, personal, …).
     // Child storage key = `<instanceId>-<providerId>` (server key rule [A-Za-z0-9_-]{1,64};
     // a 32-hex instanceId + dash never collides with a sibling id or the reserved
@@ -795,7 +954,11 @@ registerModule(
             // Somebody tore this down mid-loop. Building the remaining providers would be
             // building them for nobody, and each one is a module with its own clocks.
             if (torn) return;
-            if (p.real) { const a = p.dashboard ? makeDashboardAdapter(p) : p.inner ? makeTurnAdapter(p) : makeChildAdapter(p); adapters[p.id] = a; await a.mount(slots[p.id]); }
+            if (p.real) {
+              const a = p.dashboard ? makeDashboardAdapter(p) : p.songs ? makeSongsAdapter(p) : p.inner ? makeTurnAdapter(p) : makeChildAdapter(p);
+              adapters[p.id] = a;
+              await a.mount(slots[p.id]);
+            }
             else adapters[p.id] = placeholderAdapter(p, slots[p.id]);
           }
           if (torn) return;

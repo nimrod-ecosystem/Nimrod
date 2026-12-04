@@ -129,8 +129,13 @@ const DASHBOARD_TURN_CHOICES = Object.freeze([
   { value: 0, label: '5 minutes' }, { value: 120000, label: '2 minutes' }, { value: 600000, label: '10 minutes' },
   { value: 1800000, label: '30 minutes' }, { value: 3600000, label: '1 hour' },
 ]);
+// Songs: 5 minutes unless the entry says otherwise (modules/director.js SONGS_TURN_MS argues it).
+const SONGS_TURN_CHOICES = Object.freeze([
+  { value: 0, label: '5 minutes' }, { value: 180000, label: '3 minutes' }, { value: 600000, label: '10 minutes' },
+  { value: 1800000, label: '30 minutes' }, { value: 3600000, label: '1 hour' },
+]);
 export const TURN_CHOICES_FOR = Object.freeze({ pictures: TURN_CHOICES, youtube: VIDEO_TURN_CHOICES, personal: VIDEO_TURN_CHOICES,
-  dashboard: DASHBOARD_TURN_CHOICES });
+  dashboard: DASHBOARD_TURN_CHOICES, songs: SONGS_TURN_CHOICES });
 
 function mountLineupForm(host, { settings = {}, onChange = null, presets = [], dashboards = [] } = {}) {
   let entries = cleanEntries(settings && settings.entries);

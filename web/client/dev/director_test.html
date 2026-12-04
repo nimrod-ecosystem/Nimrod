@@ -35,7 +35,11 @@ import { mulberry32 } from '../rng.js';
 import '../modules/youtube.js';      // registers 'youtube'
 import '../modules/personal.js';     // registers 'personal' (a real provider now)
 import '../modules/educational.js';  // registers 'educational' (a real provider now)
-import { PANEL_TITLE_TOPIC, lineupTitle, LINEUP_TITLE, PICTURES_TURN_FIELD, PICTURES_TURN_MS, withLineupGuard, LINEUP_PRESET_FIELD, DASHBOARD_TURN_MS } from '../modules/director.js';     // registers 'director'
+import { PANEL_TITLE_TOPIC, lineupTitle, LINEUP_TITLE, PICTURES_TURN_FIELD, PICTURES_TURN_MS, withLineupGuard, LINEUP_PRESET_FIELD, DASHBOARD_TURN_MS,
+  SONGS_TURN_MS, SONGS_TOPICS } from '../modules/director.js';     // registers 'director'
+import { LINEUP_MODULES, cleanEntries } from '../lineup.js';
+import { TURN_CHOICES_FOR } from '../preset_editor.js';
+import { FAVOURITES_KEY } from '../music_favourites.js';
 
 const params = new URLSearchParams(location.search);
 const USER = params.get('user') || 'director-test-user';
@@ -53,11 +57,13 @@ const atHour = (h) => new Date(2026, 0, 5, h, 0, 0).getTime();
 
 // fake, manually-stepped timers (one placeholder timer armed at a time)
 function fakeTimers(){
-  let seq = 0; let armed = [];
+  let seq = 0; let armed = []; const cleared = new Set();
   return {
     setTimer: (fn) => { const id = ++seq; armed.push({ id, fn }); return id; },
-    clearTimer: (id) => { armed = armed.filter((t) => t.id !== id); },
-    fireDue: () => { const due = armed; armed = []; due.forEach((t) => t.fn()); },
+    // A timer cleared while a batch is firing does not fire, as clearTimeout guarantees (2026-12-03: without this a
+    // stale backstop timer in the same batch ended the turn that had just begun, which no real screen can do).
+    clearTimer: (id) => { cleared.add(id); armed = armed.filter((t) => t.id !== id); },
+    fireDue: () => { const due = armed; armed = []; due.forEach((t) => { if (!cleared.has(t.id)) t.fn(); }); },
     pending: () => armed.length,
   };
 }
@@ -212,6 +218,11 @@ async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preSt
     check('the Lineup has a setting for how long pictures show (Rule 1), 2 minutes by default',
       PICTURES_TURN_FIELD.key === 'picturesTurnMs' && PICTURES_TURN_FIELD.default === PICTURES_TURN_MS && PICTURES_TURN_MS === 120000);
 
+    // Row 2.87, songs: a Lineup with no Songs entry never builds a Music panel (no hidden music router on its screen).
+    check('*** a Lineup that has had no Songs turn has no Music panel in it ***',
+      !!host.querySelector('.d-slot[data-prov="songs"]') && !host.querySelector('.d-slot[data-prov="songs"]').firstElementChild,
+      host.querySelector('.d-slot[data-prov="songs"]')?.innerHTML.slice(0, 120));
+
     // teardown: after destroy, further events are ignored
     const provAtDestroy = curProv(host);
     instance.destroy();
@@ -327,6 +338,108 @@ async function mountDirector({ host, hour, seed, timers, stub, extra = {}, preSt
         curProv(host5) === 'pictures' && !dslot()?.querySelector('[data-nest]'), `${curProv(host5)} ${dslot()?.innerHTML.slice(0, 120)}`);
       d5.instance.destroy();
       host5.remove();
+
+      // ── ROW 2.87 (Mike 2026-10-14: "pictures, videos, songs, lessons, voice messages"): A TURN OF SONGS ───────────
+      {
+        const { MUSIC_TOPICS } = await import('../music_player.js');
+        const { MUSIC_CONTROLS_TOPIC } = await import('../modules/music.js');
+        check('the Songs turn\'s topics are the music player\'s own (written out so a Lineup without songs never loads it)',
+          ['now', 'who', 'here', 'shuffle', 'pause', 'resume', 'stop'].every((k) => SONGS_TOPICS[k] === MUSIC_TOPICS[k])
+            && SONGS_TOPICS.listChanged === MUSIC_CONTROLS_TOPIC, JSON.stringify(SONGS_TOPICS));
+        check('Songs is a module a Lineup entry can name, 5 minutes a turn unless the entry says (Rule 1)',
+          LINEUP_MODULES.some((m) => m.id === 'songs') && cleanEntries([{ module: 'songs' }]).length === 1
+            && SONGS_TURN_MS === 300000 && TURN_CHOICES_FOR.songs?.[0]?.value === 0 && /5 minutes/.test(TURN_CHOICES_FOR.songs[0].label));
+      }
+      const SONG = 'songAAAAAA1';
+      // A person's favourites, arriving a moment after they are asked for (a list loads; the turn must wait for it).
+      const favHandle = (list) => {
+        const doc = { favourites: list };
+        return { get: () => doc, set() {}, load: () => new Promise((r) => setTimeout(() => r(doc), 600)),
+          subscribe: () => () => {}, flush: async () => {}, startPolling() {}, destroy() {} };
+      };
+      async function songsLineup(favs, { seed = 21 } = {}) {
+        doc.presets = [{ id: 'L1', type: 'lineup', name: 'Songs and pictures',
+          settings: { entries: [{ id: 's', module: 'songs', often: 'often' }, { id: 'pics', module: 'pictures', often: 'often' }] } }];
+        const h = document.createElement('div');
+        h.style.cssText = 'position:relative;width:420px;height:260px';
+        document.body.append(h);
+        const timers = fakeTimers();
+        const stubS = makeStubPlayer();
+        const said = [];
+        const fh = favHandle(favs);
+        const d = await mountDirector({ host: h, hour: 12, seed, timers, stub: stubS,
+          extra: { personId: 'p1', output: { say: (t) => said.push(String(t)) },
+            makePersonState: (pid, key) => (pid !== 'p1' ? null : key === 'presets' ? handle : key === FAVOURITES_KEY ? fh : null) },
+          preState: { lineupPresetId: 'L1' } });
+        await sleep(80);
+        const heard = { shuffle: 0, pause: 0, resume: 0, now: null };
+        d.bus.subscribe('music/shuffle', () => { heard.shuffle += 1; });
+        d.bus.subscribe('music/pause', () => { heard.pause += 1; });
+        d.bus.subscribe('music/resume', () => { heard.resume += 1; });
+        d.bus.subscribe('music/now', (s) => { heard.now = s; });
+        heard.trace = [];
+        d.bus.subscribe('segment/done', (p) => heard.trace.push(`done:${p?.provider}:${p?.reason}`));
+        d.bus.subscribe(PANEL_TITLE_TOPIC, (m) => heard.trace.push(`show:${m?.title}`));
+        // Bring the Songs turn up (the first draw may have been either), then let the Music panel load and the list arrive.
+        for (let i = 0; i < 8 && curProv(h) !== 'songs'; i += 1) { timers.fireDue(); await sleep(40); }
+        await sleep(1300);
+        return { d, h, timers, stubS, said, heard };
+      }
+
+      {
+        const s = await songsLineup([{ id: 'f1', name: 'Test song', source: { kind: 'youtube', videoId: SONG } }]);
+        const impl6 = s.d.instance.impl || s.d.instance;
+        check('*** a Songs turn shows a Music panel in the Lineup\'s window, named "Songs (Lineup)" ***',
+          curProv(s.h) === 'songs' && impl6.titleNow() === 'Songs (Lineup)' && impl6.childNow?.()?.type === 'music',
+          `${curProv(s.h)} ${impl6.titleNow()} ${impl6.childNow?.()?.type}`);
+        check('*** it waited for the person\'s favourites to arrive, then shuffled them: the song is playing ***',
+          s.heard.shuffle === 1 && s.stubS.loaded.includes(SONG) && s.heard.now?.playing === true,
+          `shuffle=${s.heard.shuffle} loaded=${JSON.stringify(s.stubS.loaded)} now=${JSON.stringify(s.heard.now)}`);
+        s.timers.fireDue();
+        await sleep(60);
+        check('*** its time up, the Lineup moves on and the song is PAUSED (no music behind the next turn) ***',
+          curProv(s.h) === 'pictures' && s.heard.pause === 1 && s.heard.now?.paused === true,
+          `${curProv(s.h)} pause=${s.heard.pause} now=${JSON.stringify(s.heard.now)}`);
+        s.timers.fireDue();
+        await sleep(60);
+        check('*** the next Songs turn RESUMES the paused song; it does not start a new shuffle ***',
+          curProv(s.h) === 'songs' && s.heard.resume === 1 && s.heard.shuffle === 1 && s.heard.now?.playing === true && !s.heard.now?.paused,
+          `${curProv(s.h)} resume=${s.heard.resume} shuffle=${s.heard.shuffle} trace=${s.heard.trace.join(' ')}`);
+        s.d.bus.publish('music/stop');
+        await sleep(40);
+        check('*** Stop pressed during the turn: the music stops and the Lineup moves on ***',
+          curProv(s.h) === 'pictures' && s.heard.now?.playing === false, `${curProv(s.h)} now=${JSON.stringify(s.heard.now)}`);
+        check('nothing was said aloud for any of it', s.said.length === 0, JSON.stringify(s.said));
+        s.d.instance.destroy();
+        s.h.remove();
+      }
+      {
+        const s = await songsLineup([]);
+        check('*** no favourites: the Songs turn hands back without a sound and without trying ***',
+          curProv(s.h) !== 'songs' || s.timers.pending() >= 1, curProv(s.h));
+        s.timers.fireDue();
+        await sleep(60);
+        check('...and the Lineup has moved on; no shuffle was asked for and nothing was said',
+          curProv(s.h) === 'pictures' && s.heard.shuffle === 0 && s.said.length === 0, `${curProv(s.h)} shuffle=${s.heard.shuffle} said=${JSON.stringify(s.said)}`);
+        s.d.instance.destroy();
+        s.h.remove();
+      }
+      {
+        // A favourite that will not play here (a music file on a source this screen does not have).
+        const s = await songsLineup([{ id: 'f1', name: 'Lost song', source: { kind: 'file', sourceId: 'nowhere', path: 'a.mp3' } }]);
+        check('*** favourites none of which will play: the turn hands back at once ***',
+          curProv(s.h) === 'pictures' && s.heard.shuffle === 1, `${curProv(s.h)} shuffle=${s.heard.shuffle}`);
+        const saidOnce = s.said.length;
+        s.timers.fireDue();
+        await sleep(60);
+        const back = curProv(s.h);
+        s.timers.fireDue();
+        await sleep(60);
+        check('*** ...and the next Songs turn does not try again (no second shuffle, nothing said again) until the list changes ***',
+          s.heard.shuffle === 1 && s.said.length === saidOnce && saidOnce <= 1, `turns ${back} then ${curProv(s.h)}; shuffle=${s.heard.shuffle} said=${JSON.stringify(s.said)}`);
+        s.d.instance.destroy();
+        s.h.remove();
+      }
     }
 
   } catch (e) {

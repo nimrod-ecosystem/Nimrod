@@ -47,7 +47,7 @@ try {
     cleanEntry({ module: 'pictures', often: 'loads', turnMs: 500 }).often === 'sometimes' && cleanEntry({ module: 'pictures', turnMs: 500 }).turnMs === 0);
   check(`at most ${MAX_ENTRIES} entries, ids never repeat`, cleanEntries(Array.from({ length: 80 }, (_, i) => ({ module: 'pictures' }))).length === MAX_ENTRIES
     && cleanEntries([{ id: 'a', module: 'youtube' }, { id: 'a', module: 'pictures' }]).length === 1);
-  check('the modules a turn can be today (Lessons, not Educational: row 2.108)', J(LINEUP_MODULES.map((m) => m.id)) === J(['youtube', 'pictures', 'personal', 'lessons', 'dashboard']));
+  check('the modules a turn can be today (Lessons, not Educational: row 2.108; Songs, row 2.87)', J(LINEUP_MODULES.map((m) => m.id)) === J(['youtube', 'pictures', 'personal', 'lessons', 'dashboard', 'songs']));
   check('*** an entry saved as Educational reads as Lessons, so nobody loses a turn ***', cleanEntry({ module: 'educational', weight: 3 })?.module === 'lessons');
 
   section('days and hours');

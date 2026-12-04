@@ -34,6 +34,8 @@ export const LINEUP_MODULES = Object.freeze([
   Object.freeze({ id: 'lessons', label: 'Lessons' }),
   // A whole dashboard for its turn (modules/director.js `makeDashboardAdapter`): which one is the entry's `show`.
   Object.freeze({ id: 'dashboard', label: 'A dashboard', shows: true }),
+  // (row 2.87, Mike 2026-10-14: "songs") A shuffle of the person's Music favourites (modules/director.js makeSongsAdapter).
+  Object.freeze({ id: 'songs', label: 'Songs (the Music favorites, shuffled)' }),
 ]);
 const MODULE_IDS = new Set(LINEUP_MODULES.map((m) => m.id));
 
