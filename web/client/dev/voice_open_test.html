@@ -227,6 +227,14 @@ const settle = async () => { for (let i = 0; i < 6; i += 1) await tick(); };
   check('*** a scene item\'s own settings reach the mount (plain values only), on the voice row as before ***',
     J(lastMod?.fixed) === J({ mode: 'big', n: 3, on: true }) && lastMod?.stateKey === 'voice-open-calculator', J(lastMod));
   host.close('test');
+  timers.length = 0;
+  bus.publish(SPEECH_OPEN_TOPIC, { module: 'calculator', place: 'full', name: 'Sums', stay: true });
+  await settle();
+  check('*** a scene’s thing stays: no quiet time is armed, and a press does not arm one ***', !!host.current() && live().length === 0, J(live()));
+  box()?.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+  check('...still none after a press', live().length === 0, J(live()));
+  host.close('test');
+  check('...and it goes when asked', !host.current());
 
   section('*** what is refused, and said ***');
   allow = { ok: false, why: 'locked' };

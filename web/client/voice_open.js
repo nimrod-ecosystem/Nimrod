@@ -343,6 +343,8 @@ export function createVoiceOpen({
   function disarm(v) { if (v && v.timer != null) { try { clearTimer(v.timer); } catch { /* gone */ } v.timer = null; } }
   function arm(v, ms, why) {
     disarm(v);
+    // (row 2.425) A scene's thing stays until something else is chosen (see stay in open): no going back by itself.
+    if (v && v.stay) return;
     v.timer = setTimer(() => { v.timer = null; if (view === v) close(why); }, Math.max(0, ms));
   }
   /** Somebody pressed something while it shows: the quiet time starts again (not while it says it is playing). */
@@ -378,13 +380,14 @@ export function createVoiceOpen({
     // (row 2.425) A scene's item asks with its own spoken name ("Words" for Did you know) and its own settings.
     const asked = typeof r.name === 'string' ? r.name.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
     const settings = plainSettings(r.settings);
+    const stay = r.stay === true;
     // A GAME: play_as.js decides who plays, and opens it here (or starts it where it is).
     let m = null;
     try { m = (ask(manifests, []) || []).find((x) => x && x.type === entry.type) || null; } catch { m = null; }
     if (isGame(m) && typeof play === 'function') {
       let res = null;
       // play_as.js calls `open` back for it; the name and the settings asked for ride along to that call.
-      pending = asked || settings ? { type: entry.type, name: asked || null, settings } : null;
+      pending = asked || settings || stay ? { type: entry.type, name: asked || null, settings, stay } : null;
       try { res = play(entry.type, place); } catch (err) { console.error('voice open: play', err); res = null; }
       pending = null;
       // null: play_as.js has no entry for it (every name of it is a fixed route's) - it is opened plainly below.
@@ -400,7 +403,7 @@ export function createVoiceOpen({
         return done({ opened: false, why: 'here', type: entry.type, id: recs[0].id }, fill(L.here, { name: entry.name }));
       }
     }
-    const res = open(entry.type, { place, name: asked || entry.name, settings });
+    const res = open(entry.type, { place, name: asked || entry.name, settings, stay });
     last = { opened: !!res.ok, why: res.why || null, type: entry.type, place, opening: !!res.ok, line: null };
     return last;
   }
@@ -410,13 +413,17 @@ export function createVoiceOpen({
    * line to say instead of "Opening <name>." (play_as's read-back, when players were named); `quiet`: say nothing.
    * Returns { ok, why?, ready } at once: `ready` resolves to the mounted record, or null when it did not open (said why).
    */
-  function open(type, { place = null, name = null, line = null, quiet = false, settings = null } = {}) {
+  function open(type, { place = null, name = null, line = null, quiet = false, settings = null, stay = false } = {}) {
     if (torn) return { ok: false, why: 'gone', ready: Promise.resolve(null) };
     const o = opts();
     // (row 2.425) Through play_as.js, a scene's name and settings come from the request it was handling.
     const pend = pending && pending.type === type ? pending : null;
     const nm = pend?.name || name || nameOf(type);
     const fixed = settings || pend?.settings || null;
+    // (row 2.425) stay: a scene's thing, chosen on purpose, is what the screen is for now. ARGUED: FOR the quiet rule
+    // here too, the dashboard comes back by itself; AGAINST, and it wins, a Yes/no board picked from a scene would close
+    // under somebody who has not needed it for two minutes. Every way back below (said, the bar, Back) still works.
+    const keep = stay || pend?.stay === true;
     const where = placeFor(place, o);
     if (!where) { speak(fill(L.notHere, { name: nm })); return { ok: false, why: 'off', ready: Promise.resolve(null) }; }
     if (typeof mount !== 'function' || !doc || !ask(parent, null)) {
@@ -442,12 +449,12 @@ export function createVoiceOpen({
           : w ? fill(L.openAt, { name: nm, where: w }) : fill(L.open, { name: nm }));
       }
       if (view) close('replaced');
-      return mountView(type, nm, where, fixed);
+      return mountView(type, nm, where, fixed, keep);
     })();
     return { ok: true, ready };
   }
 
-  async function mountView(type, nm, where, fixed = null) {
+  async function mountView(type, nm, where, fixed = null, keep = false) {
     ensureCss(doc);
     const id = `${VOICE_OPEN_ID_PREFIX}${type}`;
     const b = placeBox(where);
@@ -468,7 +475,7 @@ export function createVoiceOpen({
     const bf = ask(before, null);
     if (bf && bf.parentNode === p) p.insertBefore(box, bf); else p.append(box);
     try { p.dataset.voiceOpen = full ? 'full' : 'region'; } catch { /* not an element */ }
-    const v = { id, type, name: nm, place: where, box, rec: null, prevFocus: null, timer: null, playing: false, offs: [] };
+    const v = { id, type, name: nm, place: where, box, rec: null, prevFocus: null, timer: null, playing: false, offs: [], stay: !!keep };
     try { v.prevFocus = focus?.get?.() || null; } catch { v.prevFocus = null; }
     view = v;
     if (full) { try { hideUnder?.(true); } catch (err) { console.error('voice open: hide the dashboard', err); } }

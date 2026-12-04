@@ -220,7 +220,7 @@ export function itemAction(item, { source = 'scene', dashboards = [], titleOf } 
     const settings = cleanSettings(item.settings);
     return { topic: SCENE_MODULE_TOPIC,
       payload: { module: item.type, place: 'full', name: itemName(item, { dashboards, titleOf }),
-        ...(Object.keys(settings).length ? { settings } : {}), source } };
+        ...(Object.keys(settings).length ? { settings } : {}), stay: true, source } };
   }
   return null;
 }

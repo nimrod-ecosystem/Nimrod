@@ -68,8 +68,8 @@ const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Dat
       S.itemName(v.list[0].items[1], { dashboards: dash }) === 'Words' && S.itemName(v.list[0].items[0], { dashboards: dash }) === 'Bedside');
     check('*** showing a dashboard: dashboard/go with its id ***',
       J(S.itemAction(v.list[0].items[0], { source: 'dial' })) === J({ topic: 'dashboard/go', payload: { id: 'p1', source: 'dial' } }));
-    check('*** showing a module: speech/open, the whole screen, under its spoken name ***',
-      J(S.itemAction(v.list[0].items[1], { source: 'dial' })) === J({ topic: 'speech/open', payload: { module: 'didyouknow', place: 'full', name: 'Words', source: 'dial' } }));
+    check('*** showing a module: speech/open, the whole screen, under its spoken name, and it stays until something else is picked ***',
+      J(S.itemAction(v.list[0].items[1], { source: 'dial' })) === J({ topic: 'speech/open', payload: { module: 'didyouknow', place: 'full', name: 'Words', stay: true, source: 'dial' } }));
     check('a dashboard that was deleted is missing; a module never is',
       S.itemMissing(v.list[0].items[0], { dashboards: [] }) && !S.itemMissing(v.list[0].items[1], { dashboards: [] }));
     v = S.moveItem(v, 'sA', 'i2', -1);
