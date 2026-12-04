@@ -11,7 +11,7 @@
 import { registerModule } from '../module.js';
 import { DIAL_MENU, menuScreen, clockScreen, noteScreen } from '../dial_screens.js';
 import { dialMenu, dialMenuShown, dialStep, boardRing, DIAL_START, DIAL_WAITING, DIAL_QUIET, DIAL_BOARD, MUSIC_RING,
-  scenesRing, sceneRing, modsRing, moduleRing, DIAL_PLAYLIST_WAITING, DIAL_FACE_TOPIC, DIAL_ASK_TOPIC, DIAL_CONFIG_TOPIC } from '../dial_menu.js';
+  scenesRing, sceneRing, modsRing, moduleRing, DIAL_PLAYLIST_WAITING, playlistRing, DIAL_FACE_TOPIC, DIAL_ASK_TOPIC, DIAL_CONFIG_TOPIC } from '../dial_menu.js';
 import { MODULE_VERBS } from '../actions.js';
 import { DND_STATE_TOPIC, DND_ASK_TOPIC } from '../dnd.js';
 import { BUILTIN_BOARDS } from '../aac_vocab.js';
@@ -80,7 +80,7 @@ export function teamLines(team) {
  * The screen for a state, as SVG. PURE given the date. `team`: { state: 'none'|'quiet'|'ok', view }. `scenes`: the
  * person's scenes, resolved (dial_host.js `resolveScenes`; row 2.422).
  */
-export function screenFor(state, cfg, menu, now = new Date(), team = null, cards = [], scenes = []) {
+export function screenFor(state, cfg, menu, now = new Date(), team = null, cards = [], scenes = [], playlists = null) {
   if (state.at === 'menu') return menuScreen(state.index, { menu: dialMenuShown(menu, state) });
   if (state.at === 'scenes') {
     return scenes.length ? menuScreen(state.sub, { menu: scenesRing(scenes), name: 'Scenes' })
@@ -95,7 +95,11 @@ export function screenFor(state, cfg, menu, now = new Date(), team = null, cards
   }
   if (state.at === 'module' && state.mod) {
     if (state.inner === 'volume') return noteScreen({ title: 'Volume', icon: 'volume', lines: ['Turn right: louder', 'Turn left: quieter'] });
-    if (state.inner === 'playlist') return noteScreen({ title: 'Playlist', icon: 'suggest', lines: DIAL_PLAYLIST_WAITING, footer: 'Press to go back' });
+    if (state.inner === 'playlist') {
+      // (row 2.423) The person's favourites, the default one marked; none: where to add one.
+      return (playlists?.names || []).length ? menuScreen(state.psub || 0, { menu: playlistRing(playlists), name: 'Playlist' })
+        : noteScreen({ title: 'Playlist', icon: 'suggest', lines: DIAL_PLAYLIST_WAITING, footer: 'Press to go back' });
+    }
     const ring = moduleRing(state.mod.type, MODULE_VERBS[state.mod.type])
       .map((m) => (m.id === 'playpause' ? { ...m, label: state.modPlaying ? 'Pause' : 'Play' } : m));
     return menuScreen(state.sub, { menu: ring, name: state.mod.name });
@@ -121,12 +125,28 @@ export function screenFor(state, cfg, menu, now = new Date(), team = null, cards
   return noteScreen({ title: m?.label || '', icon: state.at, lines: DIAL_WAITING[state.at] || [] });
 }
 
+/**
+ * (row 2.423) What the screen's Music panel can play: it answers `music/who` on the same bus during the publish
+ * (music_player.js) with { names, default }. null when no Music panel answers.
+ */
+export function musicHere(bus) {
+  if (!bus || typeof bus.publish !== 'function' || typeof bus.subscribe !== 'function') return null;
+  let got = null;
+  const off = bus.subscribe('music/here', (p) => {
+    if (!got) got = { names: Array.isArray(p?.names) ? p.names.slice() : [], default: typeof p?.default === 'string' ? p.default : '' };
+  });
+  try { bus.publish('music/who', { source: 'dial' }); } catch { /* nobody */ } finally { try { off?.(); } catch { /* gone */ } }
+  return got;
+}
+
 /** The panel, apart from the runtime. `publish(topic, payload)` sends an action. */
 export function mountDial(mount, { state, publish = () => {}, now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms),
   clearTimer = (h) => clearTimeout(h), teamAddress = null, makeFeed = createTeamFeed,
   // (row 2.422) The person's scenes, resolved; what to say aloud (a scene's or a dashboard's name as it is picked); and
   // who to tell the face to (dial_host.js: the screen's Dial brain draws nothing itself, `mount` is null there).
-  scenes = () => [], say = () => {}, onFace = null } = {}) {
+  scenes = () => [], say = () => {}, onFace = null,
+  // (row 2.423) What the screen's Music panel says it can play: { names, default }, or null.
+  playlists = () => null } = {}) {
   let s = { ...DIAL_START };
   let timer = null;
   let torn = false;
@@ -161,9 +181,10 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
     timer = setTimer(() => { timer = null; render(); }, 60000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 50);
   }
   const sceneList = () => { try { return scenes() || []; } catch { return []; } };
+  const playlistNow = () => { try { return playlists() || null; } catch { return null; } };
   function render() {
     if (torn) return;
-    const svg = screenFor(s, cfg(), shown, now(), team, cards(), sceneList());
+    const svg = screenFor(s, cfg(), shown, now(), team, cards(), sceneList(), s.inner === 'playlist' ? playlistNow() : null);
     if (onFace) { try { onFace({ svg, at: s.at, state: { ...s } }); } catch (err) { console.error('dial: face', err); } }
     if (!mount) { arm(); return; }
     mount.innerHTML = `<div class="dl" data-dl data-dl-at="${s.at}">
@@ -178,7 +199,7 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
   }
   function word(w) {
     if (torn) return [];
-    const r = dialStep(s, w, { menu: shown, cards: cards(), scenes: sceneList() });
+    const r = dialStep(s, w, { menu: shown, cards: cards(), scenes: sceneList(), playlists: s.at === 'module' ? playlistNow() : null });
     s = r.state;
     for (const a of r.actions) {
       try { if (a.say !== undefined) { if (a.say) say(a.say); } else publish(a.topic, a.payload); }
@@ -247,7 +268,8 @@ registerModule(
           state.subscribe?.(() => tellConfig());
           return;
         }
-        panel = mountDial(mount, { state, publish: (topic, payload) => bus.publish(topic, payload), teamAddress: teamFrom() });
+        panel = mountDial(mount, { state, publish: (topic, payload) => bus.publish(topic, payload), teamAddress: teamFrom(),
+          playlists: () => musicHere(bus) });
         for (const w of ['next', 'prev', 'select', 'back']) bus.subscribe(`${DIAL_TYPE}/${w}`, () => panel?.word(w));
         bus.subscribe('shell/state', (p) => { if (p && typeof p.hushed === 'boolean') panel?.hushed(p.hushed); });
         // Do not disturb: told on change, and asked once now, since a bus keeps nothing for a panel that came later.

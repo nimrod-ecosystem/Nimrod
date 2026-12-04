@@ -26,7 +26,8 @@ import { mountDial, hiddenIds, clockWords, screenFor, dialConfig, teamLines, boa
 import { getManifest } from '../module.js';
 import { verbsFor, verbTarget } from '../actions.js';
 import { CATALOG } from '../modules_catalog.js';
-import { scenesRing, sceneRing, modsRing, moduleRing, DIAL_FACE_TOPIC, DIAL_ASK_TOPIC, DIAL_CONFIG_TOPIC } from '../dial_menu.js';
+import { scenesRing, sceneRing, modsRing, moduleRing, playlistRing, DIAL_FACE_TOPIC, DIAL_ASK_TOPIC, DIAL_CONFIG_TOPIC } from '../dial_menu.js';
+import { musicHere } from '../modules/dial.js';
 import { createDialHost, resolveScenes, DIAL_TOPICS } from '../dial_host.js';
 import { createBus } from '../bus.js';
 import { mountModule } from '../module.js';
@@ -237,9 +238,26 @@ try {
     const l = sw([...toScenes, 'select', 'next', 'next', 'select']);
     check('*** a dashboard with one module: that module is selected ***', l.state.at === 'module' && l.state.mod?.id === 'c1');
     check('the knob\'s back: up one level', sw(['back'], b.state).state.at === 'scenes' && sw(['back'], a.state).state.at === 'menu');
-    const p = sw(['select', 'next'], g.state);
-    check('Playlist says it is not built yet; any word returns', p.state.at === 'module' && p.state.inner === null
-      && /choosing a playlist/.test(screenFor({ ...g.state, inner: 'playlist' }, dialConfig({}), FULL, new Date(), null, [], SC)));
+    {
+      // (row 2.423) Playlist: the Music panel's favourites, opened on the default; a press plays it on that panel.
+      const PL = { names: ['Dinner music', 'Morning music', 'Beatles'], default: 'Morning music' };
+      const pw = (words, s) => words.reduce((acc, x) => { const r = dialStep(acc.state, x, { menu: FULL, scenes: SC, playlists: PL }); return { state: r.state, actions: [...acc.actions, ...r.actions] }; }, { state: s, actions: [] });
+      check('*** the Playlist ring: every favourite, the default marked, then Back and Home ***',
+        J(playlistRing(PL).map((x) => x.label)) === J(['Dinner music', 'Morning music (default)', 'Beatles', 'Back', 'Home']));
+      const o = pw(['select'], g.state);
+      check('*** Playlist opens on the default ***', o.state.inner === 'playlist' && o.state.psub === 1, J(o.state));
+      check('...and the screen shows it', /Playlist: Morning music \(default\), 2 of 5/.test(screenFor(o.state, dialConfig({}), FULL, new Date(), null, [], SC, PL)));
+      const q = pw(['select', 'next', 'select'], g.state);
+      check('*** turn and press: that Music panel plays it (music/play by name, to that panel only), then its ring ***',
+        q.actions.at(-1)?.topic === 'music/play#m2' && q.actions.at(-1)?.payload.name === 'Beatles' && q.state.inner === null, J(q.actions));
+      check('Back from Playlist: its ring, nothing played', pw(['select', 'next', 'next', 'next', 'select'], g.state).actions.length === 0);
+      // musicHere: the Music panel's own answer.
+      const mb = (await import('../bus.js')).createBus();
+      mb.subscribe('music/who', () => mb.publish('music/here', { names: ['A', 'B'], default: 'B' }));
+      check('the Music panel is asked on the bus and answers at once', J(musicHere(mb)) === J({ names: ['A', 'B'], default: 'B' }) && musicHere((await import('../bus.js')).createBus()) === null);
+    }    const p = sw(['select', 'select'], g.state);   // Playlist, then its Back
+    check('Playlist with no Music panel to ask: it says where to add one; a press returns', p.state.at === 'module' && p.state.inner === null
+      && /No playlists yet/.test(screenFor({ ...g.state, inner: 'playlist' }, dialConfig({}), FULL, new Date(), null, [], SC)));
     check('a scene that went away: back to the menu', sw(['next'], b.state, []).state.at === 'menu');
     check('*** the screens: the scenes, a scene, a module ***', /Scenes: Everyday, 1 of 3/.test(screenFor(a.state, dialConfig({}), FULL, new Date(), null, [], SC))
       && /Everyday: Words, 1 of 5/.test(screenFor(b.state, dialConfig({}), FULL, new Date(), null, [], SC))

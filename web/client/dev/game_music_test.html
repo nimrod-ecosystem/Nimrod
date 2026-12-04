@@ -456,7 +456,8 @@ const RESOLVE = (items) => async () => ({ items, count: items.length });
         play() { own.push('play'); }, pause() { own.push('pause'); }, setVolume() {}, destroy() { own.push('destroy'); } });
       let cfg = { music: 'favourite', musicFavourite: 'Road trip' };
       const h = createGameMusicHost({ bus }, { cfg: () => cfg, make: mk, findMine: async () => '' });
-      check('the live choices list the Music panel\'s favourites', h.settingsChoices().musicFavourite.map((o) => o.value).join() === 'Road trip,Suno samples');
+      check('the live choices list the Music panel\'s favourites, after \"Your default playlist\" (row 2.423)', h.settingsChoices().musicFavourite.map((o) => o.value).join() === ',Road trip,Suno samples'
+        && /^Your default playlist/.test(h.settingsChoices().musicFavourite[0].label));
       own.length = 0;
       h.music.play();
       check('*** played: the Music panel is asked to play that favourite, and the game plays nothing of its own ***',
@@ -470,7 +471,19 @@ const RESOLVE = (items) => async () => ({ items, count: items.length });
       check('another favourite chosen while it plays: that one, at once', asked.at(-1) === 'music/play:Suno samples', asked.join());
       h.destroy();
       check('*** the game ends: the Music panel stops ***', asked.at(-1) === 'music/stop', asked.join());
-      offs.forEach((o) => o?.());
+      {
+        // (row 2.423) No favourite chosen: the person's default playlist, as the Music panel names it.
+        const { createBus: mkBus } = await import('../bus.js');
+        const b2 = mkBus();
+        const a2 = [];
+        b2.subscribe('music/who', () => b2.publish('music/here', { names: ['Road trip', 'Suno samples'], default: 'Suno samples' }));
+        b2.subscribe('music/play', (p) => a2.push(p && p.name));
+        const h2 = createGameMusicHost({ bus: b2 }, { cfg: () => ({ music: 'favourite', musicFavourite: '' }), make: mk, findMine: async () => '' });
+        h2.music.play();
+        check('*** no favourite chosen: the person\'s default playlist plays, on the Music panel (row 2.423) ***', a2.join() === 'Suno samples', a2.join());
+        check('...and the choice says which it is now', h2.settingsChoices().musicFavourite[0].label === 'Your default playlist (now Suno samples)');
+        h2.destroy();
+      }      offs.forEach((o) => o?.());
       // No Music panel: your music instead.
       asked.length = 0; own.length = 0;
       const bare = createBus();

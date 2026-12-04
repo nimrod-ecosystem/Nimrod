@@ -646,6 +646,8 @@ registerModule(
       bus,
       busKey: ctx.rootBus || null,
       favourites: () => favs,
+      // (row 2.423) the person's default playlist, when the list is the person's
+      preferred: () => { try { return personList?.defaultFavourite?.() || null; } catch { return null; } },
       local,
       spotify: () => spotifyPlayerFor(),
       spotifyDevice: () => cfg.spotifyDevice,

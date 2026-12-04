@@ -38,7 +38,8 @@ export const MUSIC_HERE = 'music/here';
 export function musicPanelHere(bus) {
   if (!bus || typeof bus.publish !== 'function' || typeof bus.subscribe !== 'function') return null;
   let got = null;
-  const off = bus.subscribe(MUSIC_HERE, (p) => { if (!got) got = { names: Array.isArray(p?.names) ? p.names.slice() : [] }; });
+  // (row 2.423) default: the person's default playlist, as the Music panel names it ('' when it has none).
+  const off = bus.subscribe(MUSIC_HERE, (p) => { if (!got) got = { names: Array.isArray(p?.names) ? p.names.slice() : [], default: typeof p?.default === 'string' ? p.default : '' }; });
   try { bus.publish(MUSIC_WHO); } catch { /* nobody */ } finally { try { off?.(); } catch { /* gone */ } }
   return got;
 }
@@ -155,7 +156,14 @@ export function createGameMusicHost(ctx = {}, { audio = null, audioId = 'game-mu
     else music.useAmbient?.();
   }
   // 'favourite' asks the screen's Music panel to play; anything else (or no panel, or no favourite): the game's own player.
-  const wantFavourite = () => { const c = cfg(); return modeOf(c) === 'favourite' && c.musicFavourite ? String(c.musicFavourite) : ''; };
+  // (row 2.423) No favourite chosen: the person's default playlist (Mike: "auto selected for games, music player, and
+  // other modules"), as the screen's Music panel names it; with no Music panel, the game's own music, as before.
+  const wantFavourite = () => {
+    const c = cfg();
+    if (modeOf(c) !== 'favourite') return '';
+    if (c.musicFavourite) return String(c.musicFavourite);
+    try { return musicPanelHere(bus)?.default || ''; } catch { return ''; }
+  };
   const rawPlay = typeof music.play === 'function' ? music.play.bind(music) : null;
   const rawPause = typeof music.pause === 'function' ? music.pause.bind(music) : null;
   if (rawPlay) {
@@ -209,7 +217,9 @@ export function createGameMusicHost(ctx = {}, { audio = null, audioId = 'game-mu
     settingsChoices() {
       const c = cfg();
       const here = musicPanelHere(bus);
-      const favs = here ? here.names.map((n) => ({ value: n, label: n })) : [];
+      // (row 2.423) First: none chosen, which plays the person's default playlist (named, when the panel says which).
+      const favs = here ? [{ value: '', label: here.default ? `Your default playlist (now ${here.default})` : 'Your default playlist' },
+        ...here.names.map((n) => ({ value: n, label: n }))] : [];
       if (c.musicFavourite && !favs.some((o) => o.value === c.musicFavourite)) favs.push({ value: c.musicFavourite, label: `${c.musicFavourite} (not on this screen’s Music panel)` });
       const opts = knownSources.map((s) => ({ value: s.id, label: s.label || s.base_url || s.id }));
       const want = c.musicSourceId;

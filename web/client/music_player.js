@@ -114,6 +114,8 @@ export function createMusicRouter({
   bus,
   busKey = null,                 // what identifies "this screen" (the root bus); defaults to `bus`
   favourites = () => [],
+  // (row 2.423) The person's default playlist (music_favourites.js defaultFavourite): what plays when nothing was chosen.
+  preferred = () => null,
   local = null,                  // createLocalMusic()
   spotify = null,                // createSpotify(), or null when turned off
   spotifyDevice = () => '',      // the speaker a Spotify favourite plays on when it names none
@@ -445,7 +447,8 @@ export function createMusicRouter({
     // (2026-11-08) Play with nothing playing starts something: what played last, else the first favourite. It used to do
     // nothing, and a Play button that does nothing is the failure this module's buttons exist to prevent.
     if (!c) {
-      const first = lastEntry || (read(favourites, []) || [])[0];
+      // (row 2.423) Else the person's default playlist, before the first favourite.
+      const first = lastEntry || read(preferred, null) || (read(favourites, []) || [])[0];
       return first ? dispatch(first) : { ok: false, reason: 'nothing-to-play' };
     }
     pausedNow = false;
@@ -483,7 +486,10 @@ export function createMusicRouter({
       if (!leader() || dead) return;
       let names = [];
       try { names = (favourites() || []).map((f) => f && f.name).filter(Boolean); } catch { names = []; }
-      try { bus.publish(MUSIC_TOPICS.here, { names }); } catch { /* fine */ }
+      // (row 2.423) and which of them is the person's default playlist, for the Dial's Playlist and the games.
+      let dflt = '';
+      try { dflt = read(preferred, null)?.name || ''; } catch { dflt = ''; }
+      try { bus.publish(MUSIC_TOPICS.here, { names, default: dflt || names[0] || '' }); } catch { /* fine */ }
     }),
   ];
 

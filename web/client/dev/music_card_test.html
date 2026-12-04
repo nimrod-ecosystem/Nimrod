@@ -18,7 +18,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import { mountMusicCard } from '../music_card.js';
-import { watchFavourites } from '../music_favourites.js';
+import { watchFavourites, defaultFavourite, DEFAULT_ID_KEY } from '../music_favourites.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -75,7 +75,20 @@ try {
   host.querySelector('[data-music-add]').requestSubmit();
   await tick();
   check('a name already on the list: said, nothing added', /already on the list/.test(host.textContent) && panelList.list().length === 2);
-  host.querySelector('[data-music-remove]').click();
+  // (row 2.423) The default playlist: the one marked, else the first.
+  check('*** with nothing marked, the default is the first (their original one), and the card says so ***',
+    panelList.defaultFavourite()?.name === 'Dinner music' && /Default \(the first\)/.test(host.querySelector('[data-music-default]')?.textContent || ''));
+  host.querySelector('[data-music-default-set]').click();
+  await tick();
+  check('*** "Make it the default": marked on the person\'s row, so every panel and game sees it ***',
+    panelList.defaultFavourite()?.name === 'The Beatles' && panelList.defaultId() === 'x1' && rows['p1/music-favourites'][DEFAULT_ID_KEY] === 'x1'
+    && /The Beatles/.test(host.querySelector('[data-music-default]')?.closest('li')?.textContent || ''));
+  check('the rule, pure: marked, else first, else none; a marked one that is gone falls back',
+    defaultFavourite([{ id: 'a' }, { id: 'b' }], 'b').id === 'b' && defaultFavourite([{ id: 'a' }], 'gone').id === 'a' && defaultFavourite([], 'x') === null);
+  panelList.setDefault('nonsense');
+  check('marking one that is not on the list clears the mark', panelList.defaultId() === '');
+  panelList.setDefault('x1');
+  await tick();  host.querySelector('[data-music-remove]').click();
   await tick();
   check('Remove takes it off the person\'s list', panelList.list().length === 1 && panelList.list()[0].name === 'The Beatles', J(panelList.list()));
   card.destroy();

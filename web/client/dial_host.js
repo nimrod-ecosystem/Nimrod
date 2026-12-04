@@ -15,7 +15,7 @@
 // thing's spoken name, the message that shows it, and its modules (a module item's own box; a dashboard's panels). Read
 // when the brain starts, when the row changes, and again each time Scenes is opened, so a scene made a minute ago is there.
 
-import { mountDial } from './modules/dial.js';
+import { mountDial, musicHere } from './modules/dial.js';
 import { DIAL_ASK_TOPIC, DIAL_FACE_TOPIC, DIAL_CONFIG_TOPIC, DIAL_WORDS } from './dial_menu.js';
 import { cleanScenes, itemName, itemAction, itemMissing } from './scenes.js';
 import { VOICE_OPEN_ID_PREFIX } from './voice_open.js';
@@ -75,6 +75,7 @@ export function createDialHost({ bus, say = () => {}, readScenes = async () => n
     state: cfgState, now, setTimer, clearTimer, teamAddress,
     publish: (topic, payload) => { try { bus.publish(topic, payload); } catch (err) { console.error('dial host: publish', err); } },
     scenes: () => resolved,
+    playlists: () => musicHere(bus),   // (row 2.423) the Music panel's favourites, the default first
     say: (text) => { try { say(text); } catch (err) { console.error('dial host: say', err); } },
     onFace: (f) => { face = f; if (!torn) { try { bus.publish(DIAL_FACE_TOPIC, f); } catch (err) { console.error('dial host: face', err); } } },
   });
@@ -133,6 +134,7 @@ export function createDialHost({ bus, say = () => {}, readScenes = async () => n
     face: () => face,
     get state() { return brain.state; },
     scenes: () => resolved,
+    playlists: () => musicHere(bus),   // (row 2.423) the Music panel's favourites, the default first
     destroy() {
       torn = true;
       for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }

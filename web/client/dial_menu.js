@@ -100,7 +100,7 @@ const STEP_WORDS = {
 const SELECT_WORDS = { didyouknow: 'Read it aloud', board: 'Say it', brain_games: 'Press', timeline: 'Read it', songofday: 'Play or stop' };
 /** Modules whose ring has the screen's volume (the same Volume as the Music entry's). */
 export const VOLUME_TYPES = Object.freeze(['music', 'youtube', 'personal', 'lessons']);
-/** Modules whose ring has a Playlist entry. Choosing one from the Dial waits on the default playlist (row 2.423). */
+/** Modules whose ring has a Playlist entry: the person's favourites, the default first (row 2.423). */
 export const PLAYLIST_TYPES = Object.freeze(['music']);
 
 /**
@@ -136,8 +136,17 @@ export function sceneRing(scene) {
 export function modsRing(mods = []) {
   return [...(mods || []).map((m, i) => ({ id: `mod:${i}`, label: m.name, icon: 'suggest' })), ...ENDS];
 }
-/** What a scene's Playlist entry says until choosing one from the Dial is built. */
-export const DIAL_PLAYLIST_WAITING = Object.freeze(['Not built yet:', 'choosing a playlist', 'from the Dial']);
+/** What Playlist says when the Music panel has no favourites (or there is no Music panel to ask). */
+export const DIAL_PLAYLIST_WAITING = Object.freeze(['No playlists yet:', 'add one on the', 'Media page']);
+export const MUSIC_PLAY = 'music/play';   // music_favourites.js MUSIC_PLAY_TOPIC, written out so this file stays pure
+/**
+ * (row 2.423) The Playlist ring: the person's favourites, the default one marked, then Back and Home. pl: what the
+ * screen's Music panel answers (music/here { names, default }). PURE.
+ */
+export function playlistRing(pl = null) {
+  const names = Array.isArray(pl?.names) ? pl.names : [];
+  return [...names.map((n, i) => ({ id: `pl:${i}`, name: n, label: n === pl?.default ? `${n} (default)` : n, icon: 'suggest' })), ...ENDS];
+}
 export const HUSH_TOPIC = 'shell/hush';        // shell_verbs.js SHELL_HUSH, written out so this file stays pure
 export const BOARD_PICK = 'board/pick';        // actions.js BOARD_PICK_TOPIC
 /**
@@ -165,7 +174,7 @@ export const DIAL_WAITING = Object.freeze({
 // `scene` / `item`: which scene and which of its things (row 2.422); `mods`: the chosen dashboard's modules, when it has
 // several; `mod`: the selected module { id, type, name }; `modPlaying`: what its Play or pause last asked for.
 export const DIAL_START = Object.freeze({ at: 'menu', index: 0, sub: 0, inner: null, playing: false, quiet: false, dnd: false,
-  scene: null, item: null, mods: null, mod: null, modPlaying: true });
+  scene: null, item: null, mods: null, mod: null, modPlaying: true, psub: 0 });
 /** The levels under Scenes: not entries of the top menu. */
 const SCENE_LEVELS = new Set(['scene', 'mods', 'module']);
 
@@ -198,7 +207,8 @@ export function dialState(s, menu = DIAL_MENU) {
   return { at, index, sub: Number.isInteger(s?.sub) && s.sub >= 0 ? s.sub : 0,
     inner: s?.inner === 'volume' || s?.inner === 'playlist' ? s.inner : null,
     playing: s?.playing === true, quiet: s?.quiet === true, dnd: s?.dnd === true,
-    scene: int(s?.scene), item: int(s?.item), mods: Array.isArray(s?.mods) ? s.mods : null, mod, modPlaying: s?.modPlaying !== false };
+    scene: int(s?.scene), item: int(s?.item), mods: Array.isArray(s?.mods) ? s.mods : null, mod, modPlaying: s?.modPlaying !== false,
+    psub: int(s?.psub) ?? 0 };
 }
 
 const say = (topic, payload = {}) => ({ topic, payload: { source: 'dial', ...payload } });
@@ -213,7 +223,7 @@ const turn = (i, d, n) => ((i + d) % n + n) % n;
  *   board   a ring of her cards; select says the card; Back (or back) leaves.
  *   others  select or back return to the menu; turning does nothing.
  */
-export function dialStep(state, word, { menu = DIAL_MENU, cards = [], scenes = [], verbs = MODULE_VERBS } = {}) {
+export function dialStep(state, word, { menu = DIAL_MENU, cards = [], scenes = [], verbs = MODULE_VERBS, playlists = null } = {}) {
   const s = dialState(state, menu);
   const actions = [];
   if (!DIAL_WORDS.includes(word)) return { state: s, actions };
@@ -267,7 +277,16 @@ export function dialStep(state, word, { menu = DIAL_MENU, cards = [], scenes = [
       else s.inner = null;
       return { state: s, actions };
     }
-    if (s.inner === 'playlist') { s.inner = null; return { state: s, actions }; }
+    if (s.inner === 'playlist') {
+      // (row 2.423) Turn to a playlist, press: that Music panel plays it. Back: its ring; Home: the top menu.
+      const ring = playlistRing(playlists);
+      if (word === 'next' || word === 'prev') { s.psub = turn(s.psub, word === 'next' ? 1 : -1, ring.length); return { state: s, actions }; }
+      const it = ring[s.psub % ring.length];
+      if (it.id === 'home') { leave(); return { state: s, actions }; }
+      if (word !== 'back' && it.name) { actions.push(say(`${MUSIC_PLAY}#${m.id}`, { name: it.name })); s.modPlaying = true; }
+      s.inner = null;
+      return { state: s, actions };
+    }
     const ring = moduleRing(m.type, verbs?.[m.type]);
     if (word === 'next' || word === 'prev') { spin(ring.length); return { state: s, actions }; }
     const it = ring[s.sub % ring.length];
@@ -283,7 +302,11 @@ export function dialStep(state, word, { menu = DIAL_MENU, cards = [], scenes = [
     if (it.id === 'playpause') { actions.push(say(to(s.modPlaying ? v.pause : v.play))); s.modPlaying = !s.modPlaying; }
     else if (it.topic) actions.push(say(to(it.topic)));
     else if (it.id === 'volume') s.inner = 'volume';
-    else if (it.id === 'playlist') s.inner = 'playlist';
+    else if (it.id === 'playlist') {
+      s.inner = 'playlist';
+      const names = Array.isArray(playlists?.names) ? playlists.names : [];
+      s.psub = Math.max(0, names.indexOf(playlists?.default));   // on the default
+    }
     return { state: s, actions };
   }
   if (s.at === 'menu') {

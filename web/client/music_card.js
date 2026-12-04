@@ -28,12 +28,16 @@ export function mountMusicCard(host, { makePersonState = null, personId = null, 
       return;
     }
     const list = fav.list();
+    // (row 2.423) The default playlist: the one marked, else the first.
+    const dflt = fav.defaultFavourite?.() || null;
     host.innerHTML = `<div class="h-card" data-music-card>
       <div class="h-card-head"><h2>Music favorites${whose ? ` for ${esc(whose)}` : ''}</h2></div>
       <p class="h-quiet">One list${whose ? ` for ${esc(whose)}` : ''}: every Music panel on their screens plays from it, and “computer please play”
         and a name works with any of them. Change it here or in any of those panels.</p>
       ${list.length ? `<ul class="h-list" data-music-list>${list.map((f) => `<li><b>${esc(f.name)}</b> · ${esc(describeSource(f.source))}
-        <button type="button" class="h-btn h-small" data-music-remove="${esc(f.id)}">Remove</button></li>`).join('')}</ul>`
+        ${f.id === dflt?.id ? `<span class="h-tag" data-music-default>${fav.defaultId() ? 'Default' : 'Default (the first)'}</span>` : `<button type="button" class="h-btn h-small" data-music-default-set="${esc(f.id)}">Make it the default</button>`}
+        <button type="button" class="h-btn h-small" data-music-remove="${esc(f.id)}">Remove</button></li>`).join('')}</ul>
+      <p class="h-quiet">The default is what a game, the Dial's Playlist or a Music panel plays when nobody picked one.</p>`
         : '<p class="h-quiet" data-music-empty>None yet.</p>'}
       <form class="h-new" data-music-add>
         <input type="text" data-music-name maxlength="${MAX_NAME}" placeholder="Name to say (for example the Beatles)" aria-label="Name to say" required>
@@ -45,6 +49,8 @@ export function mountMusicCard(host, { makePersonState = null, personId = null, 
     </div>`;
   }
   const onClick = (e) => {
+    const d = e.target?.closest?.('[data-music-default-set]');
+    if (d && fav) { fav.setDefault(d.getAttribute('data-music-default-set')); note = ''; return; }
     const b = e.target?.closest?.('[data-music-remove]');
     if (!b || !fav) return;
     fav.set(fav.list().filter((f) => f.id !== b.getAttribute('data-music-remove')));

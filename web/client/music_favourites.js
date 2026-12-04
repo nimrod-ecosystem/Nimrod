@@ -344,6 +344,19 @@ export function favouritesSignature(favourites, starters = DEFAULT_STARTERS) {
  * Stored as `{ favourites: [...] }` rather than a bare array, so a later field (a default device, an
  * order) can sit beside it without a migration.
  */
+/**
+ * (row 2.423) A PERSON'S DEFAULT PLAYLIST: one of their favourites, picked by anything that needs music and was not told
+ * which (a game, the Dial's Playlist, a Music panel with nothing chosen). Mike: "playlist select (default being
+ * [the household's own playlist] for me) for everybody else it could be whatever their original playlist was or one they set as
+ * default." So: the one they marked (`defaultId` on the same row), else their FIRST favourite (their original one), else
+ * none. A marked one that was removed falls back the same way. PURE.
+ */
+export const DEFAULT_ID_KEY = 'defaultId';
+export function defaultFavourite(list, defaultId = '') {
+  const l = Array.isArray(list) ? list : [];
+  return (defaultId && l.find((f) => f && f.id === defaultId)) || l[0] || null;
+}
+
 export function watchFavourites({ makePersonState, personId, onChange = null } = {}) {
   if (typeof makePersonState !== 'function' || !personId) return null;
   let handle = null;
@@ -351,11 +364,13 @@ export function watchFavourites({ makePersonState, personId, onChange = null } =
   if (!handle) return null;
   let list = [];
   let speakers = [];
+  let defaultId = '';
   const subs = new Set(onChange ? [onChange] : []);
   // play on: the record's `speakers` (Spotify speaker names, for "play on <name>") ride along as a second argument.
   const take = (s) => {
     list = normalizeFavourites(s && s.favourites);
     speakers = speakerNames(s && s.speakers);
+    defaultId = typeof s?.[DEFAULT_ID_KEY] === 'string' ? s[DEFAULT_ID_KEY].slice(0, 64) : '';
     for (const fn of subs) { try { fn(list, { speakers }); } catch (err) { console.error('music favourites', err); } }
   };
   const ready = Promise.resolve(handle.load?.()).catch(() => {}).then(() => { take(handle.get?.()); });
@@ -369,6 +384,15 @@ export function watchFavourites({ makePersonState, personId, onChange = null } =
       handle.set?.({ favourites: list });
       for (const fn of subs) { try { fn(list, { speakers }); } catch (err) { console.error('music favourites', err); } }
       return list;
+    },
+    /** (row 2.423) The default playlist: the marked one, else the first, else null; and marking one ('' clears it). */
+    defaultId: () => defaultId,
+    defaultFavourite: () => defaultFavourite(list, defaultId),
+    setDefault(id) {
+      defaultId = typeof id === 'string' && list.some((f) => f.id === id) ? id : '';
+      handle.set?.({ [DEFAULT_ID_KEY]: defaultId });
+      for (const fn of subs) { try { fn(list, { speakers }); } catch (err) { console.error('music favourites', err); } }
+      return defaultId;
     },
     /** play on: the Spotify speaker names "play on <name>" knows, kept beside the favourites (names only). */
     speakers: () => [...speakers],
