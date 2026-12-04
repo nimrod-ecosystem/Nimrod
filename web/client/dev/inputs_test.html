@@ -562,6 +562,39 @@ const logText = (r) => r.q('[data-log]').textContent;
     }
 
     // ================= verbs against a real screen =================
+    section('a Nimrod button, picked not pressed; and Where a binding acts (row 2.443)');
+    {
+      const r = rig();
+      await r.panel.refresh();
+      r.q('[data-new-action]').value = verbTopic('next');
+      r.q('[data-new-word]').value = 'no';
+      r.q('[data-add-word]').click();
+      const b = r.panel.bindings().find((x) => x.device === 'buttons');
+      check('*** "Bind this button" makes a binding on the Nimrod buttons, no press needed ***',
+        !!b && b.control === 'no' && b.actionId === verbTopic('next') && b.module === '', JSON.stringify(b));
+      check('...it is not left capturing', !r.panel.input().isCapturing());
+      check('...and confirms it by name', /Bound\..*Nimrod buttons: No/.test(r.q('[data-addmsg]').textContent), r.q('[data-addmsg]').textContent);
+      const row = r.q(`[data-bid="${CSS.escape(b.id)}"]`);
+      const wordSel = row.querySelector('select[data-f="control"]');
+      check('its row picks the word from a list (there is nothing to press here)', !!wordSel && !row.querySelector('[data-repress]'));
+      const where = row.querySelector('select[data-f="module"]');
+      const opts = [...where.options].map((o) => o.value);
+      check('Where offers Everywhere and the kinds on this screen',
+        opts[0] === '' && opts.includes('photos') && opts.includes('quests') && opts.includes('youtube'), opts.join());
+      where.value = 'photos';
+      where.dispatchEvent(new Event('change', { bubbles: true }));
+      check('choosing one saves it on the binding', r.panel.bindings().find((x) => x.id === b.id).module === 'photos');
+      check('...and the bus has it (a press with Photos in front is that binding)',
+        r.panel.input().bindingsAt('buttons', 'no')[0]?.module === 'photos');
+      wordSel.value = 'other';
+      wordSel.dispatchEvent(new Event('change', { bubbles: true }));
+      check('changing the word moves the binding', r.panel.bindings().find((x) => x.id === b.id).control === 'other');
+      r.saveClock.advance(400);
+      const kept = (r.saved()?.bindings || []).find((x) => x.id === b.id);
+      check('saved with the person, module and all', kept && kept.module === 'photos' && kept.device === 'buttons', JSON.stringify(kept));
+      r.panel.destroy();   // its listeners sit on the shared host: left alive, it answers the next section's clicks too
+    }
+
     section('the same binding, two screens');
     {
       const r = rig();

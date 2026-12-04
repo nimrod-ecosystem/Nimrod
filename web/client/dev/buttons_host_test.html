@@ -114,6 +114,20 @@ try {
     b2.publish('buttons/other');
     check('*** both together: Home, the top menu ***', dh.state.at === 'menu' && dh.state.scene === null, J(dh.state));
     bh.destroy(); dh.destroy();
+  }
+  // (row 2.443) A word bound on the Devices page goes where it is bound; the defaults only for an unbound word.
+  {
+    const b3 = createBus();
+    const routed = [], spoken3 = [];
+    const bh = createButtonsHost({ bus: b3, selected: () => null, say: (x) => spoken3.push(x), show: () => {},
+      route: (w) => { if (w !== 'yes') return false; routed.push(w); return true; } });
+    b3.publish('buttons/yes'); b3.publish('buttons/no');
+    check('*** a bound word is routed (and does nothing else); an unbound one keeps its default ***',
+      J(routed) === J(['yes']) && J(spoken3) === J(['No']), J([routed, spoken3]));
+    const bh2 = createButtonsHost({ bus: createBus(), say: (x) => spoken3.push(x), show: () => {}, route: () => { throw new Error('x'); } });
+    spoken3.length = 0; bh2.press('other');
+    check('a route that throws leaves the default in place', spoken3.length === 1, J(spoken3));
+    bh.destroy(); bh2.destroy();
   }} catch (err) {
   check('the suite ran to the end', false, String(err && err.stack || err));
 }

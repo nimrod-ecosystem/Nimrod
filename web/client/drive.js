@@ -42,7 +42,7 @@ export const DRIVE_VERBS = [
 
 // (row 2.420) A DEVICE'S WORDS: the account's own controllers (the M5Stack Dial, buttons on a Core2), mirrored from drive.py
 // DEVICE_WORDS for the same reason as the verbs. A screen publishes each as that device's own topic (dial/next,
-// uttons/yes): the Dial's reach the screen's Dial brain (dial_host.js), the buttons' what the screen has selected.
+// buttons/yes): the Dial's reach the screen's Dial brain (dial_host.js), the buttons' what the screen has selected.
 export const DEVICE_WORDS = Object.freeze({
   dial: Object.freeze(['next', 'prev', 'select', 'back']),
   buttons: Object.freeze(['yes', 'no', 'other']),

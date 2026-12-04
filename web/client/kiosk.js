@@ -2119,6 +2119,15 @@ export async function mountKiosk(root, {
     },
     say: (text) => { try { output?.say?.(text, { source: 'buttons' }); } catch { /* no voice */ } },
     show: (text) => { try { output?.status?.(text, { source: 'buttons' }); } catch { /* not shown */ } },
+    // (row 2.443) A word bound on the Devices page goes through the input bus, as a press and a release of the
+    // "buttons" device. Unbound, the defaults above stand.
+    route: (word) => {
+      const inp = runtime?.input;
+      if (!inp?.activeAt?.('buttons', word)?.length) return false;
+      inp.down('buttons', word);
+      inp.up('buttons', word);
+      return true;
+    },
   });
   // DRIVE STATUS TO THE NIMROD FOLDER (2026-10-10, Mike: "Let it be saved wherever the user wants"; storage_view.js
   // startDriveNotes argues it): this screen notes how its picture drives are doing - times, counts, free space, never
@@ -9163,6 +9172,8 @@ export async function mountKiosk(root, {
       ...BAR_TOGGLE_KEY_BINDINGS.map((b) => ({ ...b })),
     ],
     ignore: isKioskChrome,
+    // (row 2.443) The module in front, for a binding set to act only in one module (input.js activeFor).
+    moduleNow: () => { try { return panelSubject()?.type || ''; } catch { return ''; } },
     // Row 2.38: an unanswered `back` goes back a dashboard when there is one to go back to (`backUnhandled`).
     onUnhandled: (info) => backUnhandled(info),
     onFocus: (m) => {

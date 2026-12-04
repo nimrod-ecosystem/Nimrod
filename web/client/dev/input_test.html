@@ -24,7 +24,7 @@ No server needed; runs entirely against a fake clock.</p>
 <script type="module">
 import { createBus } from '../bus.js';
 import { createActionRegistry, SYSTEM_ACTIONS, ROLE_CYCLE_ACTION } from '../actions.js';
-import { createInputBus, ACTIVATION_TOPIC, EDGE_TOPIC, PHASES, deviceClass, REJECTIONS, pressesClaimed } from '../input.js';
+import { createInputBus, ACTIVATION_TOPIC, EDGE_TOPIC, PHASES, deviceClass, REJECTIONS, pressesClaimed, normalizeBinding } from '../input.js';
 import { createAccessLog, toOutbound, toOutboundBatch, toOutboundEdge, summarize, byReason } from '../access.js';
 import { attachKeyboard, keyControl, DEFAULT_BINDINGS, KEYBOARD_DEVICE } from '../input_keyboard.js';
 import { createGamepads, gamepadKey, controlLabel } from '../input_gamepad.js';
@@ -78,7 +78,7 @@ function fakeClock(start = 1_000_000) {
 }
 
 // One rig per section so nothing leaks between them.
-function rig({ gate = 'both', maxHoldMs = 12000 } = {}) {
+function rig({ gate = 'both', maxHoldMs = 12000, moduleNow } = {}) {
   const clock = fakeClock();
   const bus = createBus();
   const actions = createActionRegistry();
@@ -100,6 +100,7 @@ function rig({ gate = 'both', maxHoldMs = 12000 } = {}) {
     bus, actions, gate, maxHoldMs,
     now: clock.now, setTimer: clock.setTimer, clearTimer: clock.clearTimer,
     onActivation: log.record,
+    ...(moduleNow ? { moduleNow } : {}),
   });
   const made = { clock, bus, actions, input, log, fired, edges, recs: () => log.get() };
   rigs.push(made);
@@ -1363,6 +1364,47 @@ const last = (a) => a[a.length - 1];
       check('an unknown field cannot ride along — the payload is built by name, not copied',
         good.secret === undefined &&
         toOutboundEdge({ ...base, secret: 'x' }, { session: 'abcdef01-2345-6789-abcd-ef0123456789', seq: 0 }).secret === undefined);
+    }
+
+    section('a binding for one module (row 2.443): there it replaces the everywhere ones on that control');
+    {
+      let front = '';
+      const { input, fired, clock } = rig({ moduleNow: () => front });
+      input.setBindings([
+        { id: 'all', actionId: 'photos/prev', device: 'buttons', control: 'yes' },
+        { id: 'pics', actionId: 'photos/next', device: 'buttons', control: 'yes', module: 'photos' },
+      ]);
+      const tap = () => { input.down('buttons', 'yes'); clock.advance(30); input.up('buttons', 'yes'); clock.advance(500); };
+      check('normalizeBinding keeps the module, and "" means everywhere',
+        normalizeBinding({ id: 'x', actionId: 'a', device: 'd', control: 'c', module: 'photos' }).module === 'photos' &&
+        normalizeBinding({ id: 'x', actionId: 'a', device: 'd', control: 'c' }).module === '');
+      tap();
+      check('with no module in front, only the everywhere binding acts',
+        fired.length === 1 && fired[0][0] === 'photos/prev', JSON.stringify(fired));
+      front = 'photos'; fired.length = 0; tap();
+      check('with that module in front, its own binding acts INSTEAD (one press, one thing)',
+        fired.length === 1 && fired[0][0] === 'photos/next', JSON.stringify(fired));
+      front = 'clock'; fired.length = 0; tap();
+      check('in another module, the everywhere binding is back', fired.length === 1 && fired[0][0] === 'photos/prev');
+      check('activeAt says what a press would do now; bindingsAt still lists both',
+        input.activeAt('buttons', 'yes').map((b) => b.id).join() === 'all' && input.bindingsAt('buttons', 'yes').length === 2);
+      check('hasBinding follows the module in front (a key bound only in Photos is not taken elsewhere)', (() => {
+        input.setBindings([{ id: 'k', actionId: 'photos/next', device: 'keyboard', control: 'key:n', module: 'photos' }]);
+        front = 'clock'; const off = input.hasBinding('keyboard', 'key:n');
+        front = 'photos'; const on = input.hasBinding('keyboard', 'key:n');
+        return !off && on;
+      })());
+      // A release-edge binding: the module in front at PRESS time decides, even if the front changes mid-hold.
+      input.setBindings([
+        { id: 'r', actionId: 'photos/next', device: 'buttons', control: 'no', edge: 'release', module: 'photos' },
+      ]);
+      front = 'photos'; fired.length = 0;
+      input.down('buttons', 'no'); clock.advance(30); front = 'clock'; input.up('buttons', 'no'); clock.advance(500);
+      check('the module in front at the PRESS decides its release too', fired.length === 1, JSON.stringify(fired));
+      const r2 = rig({ moduleNow: () => { throw new Error('gone'); } });
+      r2.input.setBindings([{ id: 'e', actionId: 'photos/prev', device: 'buttons', control: 'yes' }]);
+      r2.input.down('buttons', 'yes'); r2.clock.advance(30); r2.input.up('buttons', 'yes');
+      check('a moduleNow that throws counts as no module (the everywhere bindings still act)', r2.fired.length === 1);
     }
 
     document.getElementById('summary').textContent =

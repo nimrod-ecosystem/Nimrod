@@ -92,9 +92,13 @@ export function menuWordFor(word, { bothHome = true } = {}) {
  * `dial`: the screen's Dial brain (dial_host.js): { used, state, word(w), home() }, or null.
  */
 export function createButtonsHost({ bus, selected = () => null, say = () => {}, show = () => {}, verbs = MODULE_VERBS,
-  dial = null, bothHome = true } = {}) {
+  dial = null, bothHome = true, route = null } = {}) {
   const offs = [];
   function press(word) {
+    // (row 2.443) A word the person has BOUND on the Devices page (everywhere, or in the module in front) goes where
+    // they bound it, through the screen's input bus; `route(word)` says true when it took the press. Only an unbound
+    // word gets the defaults below.
+    try { if (route && route(word)) return [{ routed: word }]; } catch (err) { console.error('buttons: route', err); }
     // (row 2.427) In the Dial's menus, with a Dial in use: Select, Back, Home.
     let d = null;
     try { d = typeof dial === 'function' ? dial() : dial; } catch { d = null; }

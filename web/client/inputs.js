@@ -64,6 +64,16 @@ import { attachPointer, pointerLabel, POINTER_DEVICE, TOUCH_DEVICE } from './inp
 import { createGamepads, controlLabel } from './input_gamepad.js';
 import { speak } from './voice.js';
 import { confirmInPlace } from './ask_in_place.js';
+import { getManifest } from './module.js';
+import { BUTTON_WORDS } from './buttons_host.js';
+
+// (row 2.443, 2026-12-04) THE ACCOUNT'S NIMROD BUTTONS (a Core2, an AtomS3R, a Dial running firmware/dual_buttons) as a
+// device on this page. Their words reach a SCREEN over the network (drive.js onDevice), not this page, so a press here
+// cannot be captured: their three words are picked from a list instead. On a screen, kiosk.js sends a bound word
+// through the input bus as a press of this device; an unbound word keeps doing what it does by itself
+// (buttons_host.js). Which colour is which word is the device's own setting (Swap colours), so the list names words.
+export const NIMROD_BUTTONS_DEVICE = 'buttons';
+export const BUTTON_WORD_LABEL = Object.freeze({ yes: 'Yes', no: 'No', other: 'Other (both together)' });
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -385,6 +395,7 @@ export function mountInputs(root, {
     // tablet, a touch monitor), and `pointerType` cannot say which one; naming it after one
     // product would be a guess this file has no way to back up.
     if (device === TOUCH_DEVICE) return 'Touch';
+    if (device === NIMROD_BUTTONS_DEVICE) return 'Nimrod buttons';
     const pad = (pads?.list() || []).find((s) => s.device === device);
     return pad ? (pad.id.split('(')[0].trim() || pad.device) : device;
   }
@@ -392,6 +403,7 @@ export function mountInputs(root, {
   function controlName(device, control) {
     if (device === KEYBOARD_DEVICE) return control.replace(/^key:/, '').toUpperCase();
     if (device === POINTER_DEVICE || device === TOUCH_DEVICE) return pointerLabel(control);
+    if (device === NIMROD_BUTTONS_DEVICE) return BUTTON_WORD_LABEL[control] || control;
     const pad = (pads?.list() || []).find((s) => s.device === device);
     return controlLabel(control, { mapping: pad?.mapping || '' });
   }
@@ -411,6 +423,20 @@ export function mountInputs(root, {
     return `${VERBS.map(one).join('')}${FOCUS_VERBS.map(one).join('')}${MEDIA_VERBS.map(one).join('')}` +
       `<option value="system/role-cycle"${selected === 'system/role-cycle' ? ' selected' : ''}>Cycle who may act</option>` +
       EXTRA_ACTION_GROUPS.map(group).join('');
+  }
+
+  // WHERE A BINDING ACTS (row 2.443): everywhere, or only while one kind of module is in front. Offered: the kinds on
+  // the chosen screen, plus any kind a binding already names (so a row for a module not on this screen keeps its
+  // choice). In that module it replaces the everywhere bindings on the same control (input.js activeFor).
+  function moduleTitle(type) {
+    try { return getManifest(type)?.title || type; } catch { return type; }
+  }
+  function whereOptions(selected) {
+    const types = [...new Set([...screenModules.map((m) => m.type), ...record.bindings.map((b) => b.module)]
+      .filter((t) => t && t !== BINDER_TYPE))];
+    if (selected && !types.includes(selected)) types.push(selected);
+    return `<option value=""${selected ? '' : ' selected'}>Everywhere</option>` + types.map((t) =>
+      `<option value="${esc(t)}"${t === selected ? ' selected' : ''}>Only in ${esc(moduleTitle(t))}</option>`).join('');
   }
 
   function renderScreens() {
@@ -593,7 +619,8 @@ export function mountInputs(root, {
     host.innerHTML = filterBanner + `
       <table class="i-tab">
         <thead><tr>
-          <th>Does what</th><th>Control</th><th>When</th>
+          <th>Does what</th><th>Control</th>
+          <th title="Everywhere, or only while one kind of module is in front">Where</th><th>When</th>
           <th title="How long it must be held before it counts">Hold</th>
           <th title="Ignore a second press this soon after the last">Debounce</th>
           <th title="After it works, do not let it repeat for this long">Lockout</th>
@@ -628,8 +655,12 @@ export function mountInputs(root, {
           return `
           <tr data-bid="${esc(b.id)}"${i === highlight ? ' class="i-highlight"' : ''}>
             <td><select data-f="actionId">${verbOptions(b.actionId)}</select></td>
-            <td><button class="h-btn i-ctl" data-repress title="Press a different control">
-                  ${esc(deviceName(b.device))}: ${esc(controlName(b.device, b.control))}</button></td>
+            <td>${b.device === NIMROD_BUTTONS_DEVICE
+              ? `<label class="i-word">${esc(deviceName(b.device))}: <select data-f="control">${BUTTON_WORDS.map((w) =>
+                  `<option value="${w}"${w === b.control ? ' selected' : ''}>${esc(BUTTON_WORD_LABEL[w])}</option>`).join('')}</select></label>`
+              : `<button class="h-btn i-ctl" data-repress title="Press a different control">
+                  ${esc(deviceName(b.device))}: ${esc(controlName(b.device, b.control))}</button>`}</td>
+            <td><select data-f="module">${whereOptions(b.module || '')}</select></td>
             <td><select data-f="edge">${EDGES.map((e) =>
               `<option value="${e}"${e === b.edge ? ' selected' : ''}>${EDGE_LABEL[e]}</option>`).join('')}</select></td>
             <td>${numField('holdMs')}</td>
@@ -703,6 +734,15 @@ export function mountInputs(root, {
           <button class="h-btn h-primary" data-add>Press a control…</button>
           <span class="h-hint" data-addmsg></span>
         </div>
+        <!-- (row 2.443) A Nimrod button's press goes to a screen, not to this page, so it is picked, not pressed. -->
+        <div class="i-add i-add-word">
+          <label>or a Nimrod button: <select data-new-word>${BUTTON_WORDS.map((w) =>
+            `<option value="${w}">${esc(BUTTON_WORD_LABEL[w])}</option>`).join('')}</select></label>
+          <button class="h-btn" data-add-word>Bind this button</button>
+          <a class="h-hint" href="/add_device.html">Add a Nimrod button</a>
+        </div>
+        <p class="h-hint">A Nimrod button you bind here does what you choose instead of what it does by itself.
+          Set Where to one module, and it does that only there.</p>
         <!-- "RESET TO DEFAULTS" as a real button, not a paste-JSON workaround. Added
              2026-09-13 after a real account's bindings were silently mangled by the
              capture/click bug (now fixed) — the only way back was hand-building an import
@@ -1098,6 +1138,19 @@ export function mountInputs(root, {
       return;
     }
 
+    if (e.target.closest('[data-add-word]')) {
+      const actionId = el('[data-new-action]').value;
+      const control = el('[data-new-word]')?.value;
+      if (!BUTTON_WORDS.includes(control)) return;
+      const device = NIMROD_BUTTONS_DEVICE;
+      const id = `b${record.bindings.length + 1}-${device}-${control}-${Date.now().toString(36).slice(-4)}`;
+      record.bindings.push(normalizeBinding({ id, actionId, device, control }));
+      push(); save();
+      renderDevicePicker(); renderDevices(); renderBindings();
+      confirmBound(id, device, control, 0);
+      return;
+    }
+
     if (e.target.closest('[data-add]')) {
       const actionId = el('[data-new-action]').value;
       capture(({ device, control, heldMs }) => {
@@ -1221,7 +1274,9 @@ export function mountInputs(root, {
     // another at the bedside is a switch that works in the clinic and not at the bed.
     record = normalizeRecord(saved, DEFAULT_BINDINGS);
 
-    input = (makeInput || createInputBus)({ bus: localBus, actions, onActivation, onlyWhileCapturing: !!screenOwnsInput });
+    input = (makeInput || createInputBus)({ bus: localBus, actions, onActivation, onlyWhileCapturing: !!screenOwnsInput,
+      // (row 2.443) "Try it on a screen": a binding set to one module acts here while that module is the one picked.
+      moduleNow: () => { const f = router?.focused?.(); return f && f.type !== BINDER_TYPE ? f.type : ''; } });
     push();
     router = (makeRouter || createVerbRouter)({
       bus: localBus,

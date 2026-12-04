@@ -220,6 +220,9 @@ export function normalizeBinding(b = {}, fallbackId = '') {
     lockoutMs: numOrInherit(b.lockoutMs),
     payload: b.payload,
     label: b.label ? String(b.label) : '',
+    // WHERE IT APPLIES (row 2.443, 2026-12-04): '' = everywhere; a module type ('photos') = only while that module is
+    // the one in front. See `activeFor` in createInputBus for how the two meet on one control.
+    module: b.module ? String(b.module) : '',
   };
 }
 
@@ -275,6 +278,8 @@ export function createInputBus({
   // (2026-12-03) A bus that hears presses ONLY while capturing: the binder in a panel, where the screen's own bus
   // drives the page and this one exists to bind. Outside a capture a press is held and otherwise ignored.
   onlyWhileCapturing = false,
+  // (row 2.443) The type of the module in front now ('' when none): what a binding's `module` is matched against.
+  moduleNow = () => '',
 } = {}) {
   if (!bus) throw new Error('createInputBus: bus is required');
   if (!actions) throw new Error('createInputBus: an action registry is required');
@@ -335,7 +340,19 @@ export function createInputBus({
   const listBindings = () => [...bindings.values()].map((b) => ({ ...b }));
   const bindingsFor = (device, control) =>
     [...bindings.values()].filter((b) => b.device === device && b.control === control);
-  const hasBinding = (device, control) => bindingsFor(device, control).length > 0;
+  // THE BINDINGS THAT ACT ON A CONTROL NOW (row 2.443, 2026-12-04). A binding for the module in front wins over the
+  // everywhere ones on the same control, so "blue is Yes everywhere, but Next in Photos" is two bindings and no
+  // conflict. Argued: the other shape, both firing, would make one press do two things in Photos, which nobody setting
+  // a module's own binding means. With no module binding for the module in front, the everywhere ones act as before.
+  function activeFor(device, control, type = currentModule()) {
+    const all = bindingsFor(device, control);
+    const scoped = type ? all.filter((b) => b.module === type) : [];
+    return scoped.length ? scoped : all.filter((b) => !b.module);
+  }
+  function currentModule() {
+    try { return String(moduleNow() || ''); } catch { return ''; }
+  }
+  const hasBinding = (device, control) => activeFor(device, control).length > 0;
 
   // ---- the role gate -----------------------------------------------------------
 
@@ -552,7 +569,9 @@ export function createInputBus({
     const prevDown = lastDown.get(key);
     lastDown.set(key, at);
 
-    const matches = bindingsFor(device, control);
+    // The module in front AT PRESS TIME decides which bindings this press belongs to, through to its release.
+    h.module = currentModule();
+    const matches = activeFor(device, control, h.module);
     // Captured at PRESS time, not release time: bindings hot-swap when a profile changes, and
     // what matters is what was being asked of her when she pressed. `effective()`, not `b.holdMs`
     // directly -- a binding inheriting the device's hold time still asked for one.
@@ -621,7 +640,7 @@ export function createInputBus({
       return;
     }
 
-    const matches = bindingsFor(device, control);
+    const matches = activeFor(device, control, h.module ?? currentModule());
     // THE ROW THAT DID NOT EXIST BEFORE. Emitted for every release including one no binding
     // cares about, and it carries the hold she ACTUALLY produced rather than the threshold
     // somebody configured.
@@ -680,6 +699,8 @@ export function createInputBus({
     // What is already on this control, so the binder can say "that is Next photo -
     // replace it?" rather than silently stacking a second action onto one switch.
     bindingsAt: (device, control) => bindingsFor(device, control).map((b) => ({ ...b })),
+    // What a press of this control would do right now, with the module in front (row 2.443).
+    activeAt: (device, control) => activeFor(device, control).map((b) => ({ ...b })),
     // THE DEVICE REGISTRY. `setDevices` replaces the whole set, the same hot-swap shape
     // `setBindings` already has (a profile switch is one call, not a diff). `deviceDefaults`
     // reads back what a device's own settings are — `{}` shape via `normalizeDevice` — for a
