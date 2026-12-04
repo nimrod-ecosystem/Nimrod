@@ -193,6 +193,45 @@ export function registerCustomThemes(defs, themes = THEMES) {
   return [...keep];
 }
 
+/**
+ * A PERSON'S THEMES, KEPT REGISTERED: reads their row (MY_THEMES_KEY), registers what passes, and again whenever it
+ * changes (an edit on another device lands here). `onChange(defs)` after each registering, so a screen can repaint
+ * a theme whose colours just changed. `save(defs)` writes the list (the editor). The music favourites' shape
+ * (music_favourites.js watchFavourites). -> { ready, list, save, destroy } or null with no person.
+ */
+export function watchMyThemes({ makePersonState, personId, onChange = null, themes = THEMES } = {}) {
+  if (typeof makePersonState !== 'function' || !personId) return null;
+  let handle = null;
+  try { handle = makePersonState(personId, MY_THEMES_KEY); } catch { handle = null; }
+  if (!handle) return null;
+  let defs = [];
+  let gone = false;
+  const take = (row) => {
+    if (gone) return;
+    defs = readMyThemes(row?.[MY_THEMES_KEY], themes);
+    registerCustomThemes(defs, themes);
+    try { onChange?.(defs); } catch (err) { console.error('my themes', err); }
+  };
+  const ready = Promise.resolve(handle.load?.()).catch(() => {}).then(() => take(handle.get?.()));
+  const off = handle.subscribe?.((row) => take(row));
+  handle.startPolling?.();
+  return {
+    ready,
+    list: () => defs.map((d) => ({ ...d, colours: { ...d.colours } })),
+    save(next) {
+      const clean = readMyThemes(myThemesRecord(next || []), themes);
+      handle.set?.({ [MY_THEMES_KEY]: myThemesRecord(clean) });
+      take({ [MY_THEMES_KEY]: myThemesRecord(clean) });
+      return clean;
+    },
+    destroy() {
+      gone = true;
+      try { off?.(); } catch { /* gone */ }
+      try { handle.destroy?.(); } catch { /* gone */ }
+    },
+  };
+}
+
 /** The starting colours for a new theme made from `from`: that theme's own five. PURE but for reading THEMES. */
 export function startingColours(from, themes = THEMES) {
   const v = (themes[from] || themes.default).vars;

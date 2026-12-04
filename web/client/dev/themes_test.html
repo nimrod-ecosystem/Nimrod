@@ -412,6 +412,82 @@ try {
   }
 
   // ======================================================================================
+  section('MAKE YOUR OWN THEME (row 2.431: theme_editor.js in the Themes panel, saved on the person’s row)');
+  {
+    // A person's rows, shared by every handle (as the server is): a write is heard by the others.
+    const rows = new Map();
+    const subs = new Map();
+    const makePersonState = (pid, key) => {
+      const k = `${pid}:${key}`;
+      const mine = new Set();
+      return {
+        load: async () => rows.get(k) || {}, get: () => rows.get(k) || {},
+        set: (patch) => { rows.set(k, { ...(rows.get(k) || {}), ...patch }); for (const fn of subs.get(k) || []) fn(rows.get(k)); },
+        subscribe: (fn) => { if (!subs.has(k)) subs.set(k, new Set()); subs.get(k).add(fn); mine.add(fn); return () => subs.get(k).delete(fn); },
+        startPolling: () => {}, destroy: () => { for (const fn of mine) subs.get(k)?.delete(fn); },
+      };
+    };
+    const mount = document.getElementById('bare');
+    const bus = createBus();
+    const inst = mountModule('themes', { mount, bus, state: fakeState(), events: null, user: null, profileId: 'nobody',
+      personId: 'p-own', makePersonState, instanceId: 'own-themes' });
+    await inst.init();
+    const bar = mount.querySelector('[data-themes-bar]');
+    check('*** with a person, a bar above the list: "Make your own theme" ***', bar.style.display === 'flex'
+      && !!bar.querySelector('[data-themes-make]') && !bar.querySelector('[data-themes-edit]') && inst.impl.__probe().mode === 'preview');
+    bar.querySelector('[data-themes-make]').click();
+    let ed = inst.impl.__editor();
+    check('*** it opens the editor in the panel’s own box (no pop-up), the bar put away ***', !!ed && inst.impl.__probe().mode === 'editor'
+      && !!mount.querySelector('[data-theme-editor]') && bar.style.display === 'none' && !mount.querySelector('[data-chp-pick]'));
+    check('five colours, a name, a start-from list of the site’s themes only', mount.querySelectorAll('[data-te-c]').length === 5
+      && !!mount.querySelector('[data-te-name]') && [...mount.querySelectorAll('[data-te-from] option')].every((o) => !o.value.startsWith('mine-')));
+    check('started from the default theme, it passes as it is', ed.probe().problems.length === 0 && ed.probe().canSave === true);
+    // Grey words on grey: held.
+    ed.set('--bg', '#888888'); ed.set('--surface', '#999999'); ed.set('--text', '#777777');
+    let pr = ed.probe();
+    check('*** words that do not read: Save is held, and the panel says why, in words ***', pr.canSave === false && pr.problems.length > 0
+      && /Words: \d\.\d to 1, needs 4\.5/.test(mount.querySelector('[data-te-problems]').textContent), mount.querySelector('[data-te-problems]').textContent);
+    check('...the sample is painted with it as it is (to see what is wrong)', pr.sample === '#888888');
+    mount.querySelector('[data-te-fix]').click();
+    pr = ed.probe();
+    check('*** "Fix the words" moves only the words, and then it may be saved ***', pr.canSave === true && pr.problems.length === 0
+      && pr.draft.colours['--bg'] === '#888888' && pr.draft.colours['--text'] !== '#777777', J(pr.draft.colours));
+    const name = mount.querySelector('[data-te-name]');
+    name.value = 'Fog'; name.dispatchEvent(new Event('input', { bubbles: true }));
+    mount.querySelector('[data-te-save]').click();
+    const own = inst.impl.__probe().mine;
+    const id = own?.[0]?.id;
+    check('*** Save: it is on the person’s row, under its name, and in the list of themes ***', own?.length === 1 && own[0].label === 'Fog'
+      && id?.startsWith('mine-') && J(rows.get('p-own:my-themes')?.['my-themes']?.themes?.map((d) => d.label)) === J(['Fog'])
+      && listThemes().some((t) => t.id === id && t.label === 'Fog'), J(own));
+    mount.querySelector('[data-te-close]').click();
+    await settled(() => inst.impl.__probe().mode === 'preview', 2000);
+    check('*** Done: the list comes back, made again, with the new one in it; the bar offers to change it ***',
+      !!mount.querySelector(`[data-chp-pick="${id}"]`) && bar.querySelector(`[data-themes-edit="${id}"]`)?.textContent === 'Change “Fog”', bar.textContent);
+    // Changed on another device: this panel's bar hears it.
+    makePersonState('p-own', 'my-themes').set({ 'my-themes': { v: 1, themes: [...rows.get('p-own:my-themes')['my-themes'].themes,
+      { id: 'mine-other-1', label: 'Other', from: 'dusk', colours: {} }] } });
+    check('*** one made on another device shows here (the row’s subscribe) ***', !!bar.querySelector('[data-themes-edit="mine-other-1"]') && !!THEMES['mine-other-1']);
+    bar.querySelector(`[data-themes-edit="${id}"]`).click();
+    ed = inst.impl.__editor();
+    check('"Change" opens it with its own name and colours', ed?.probe().draft.label === 'Fog' && ed.probe().draft.colours['--bg'] === '#888888'
+      && /Change your theme/.test(mount.textContent));
+    mount.querySelector('[data-te-delete]').click();
+    await settled(() => inst.impl.__probe().mode === 'preview', 2000);
+    check('*** Delete takes it off the row and out of the list of themes; the others stay ***', !THEMES[id] && !!THEMES['mine-other-1']
+      && J(inst.impl.__probe().mine.map((d) => d.id)) === J(['mine-other-1']) && !bar.querySelector(`[data-themes-edit="${id}"]`));
+    inst.destroy();
+    // Without a person there is nowhere to keep one: no bar.
+    const inst2 = mountModule('themes', { mount, bus, state: fakeState(), events: null, user: null, profileId: 'nobody', personId: null, instanceId: 'no-person' });
+    await inst2.init();
+    check('no person: no bar (nowhere to keep a theme), the preview as before', mount.querySelector('[data-themes-bar]').style.display === 'none'
+      && inst2.impl.__probe().mode === 'preview');
+    inst2.destroy();
+    // Leave THEMES as it was for the rest of the suite.
+    for (const k of Object.keys(THEMES)) if (k.startsWith('mine-')) delete THEMES[k];
+  }
+
+  // ======================================================================================
   section('"BEST FOR THIS DEVICE" (theme_default.js): the default theme, from faked device signals');
   {
     resetDeviceReadings();

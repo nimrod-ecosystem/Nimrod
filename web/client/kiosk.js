@@ -153,6 +153,7 @@ import { attachCursorDrive } from './cursor_drive.js';
 import {
   watchFavourites, musicSpeechRoutes, musicSpeechActions, musicSpeechBindings, favouritesSignature,
 } from './music_favourites.js';
+import { watchMyThemes, isCustomThemeId } from './custom_themes.js';
 import { speakerFields, speakerKey, refreshOutputs, SPEAKER_KINDS, panelSpeakerField, openSpeakerTester, knownOutputs, watchOutputs,
   ALL_SOUND_ROW, audioHelperUrl, createSystemAudio, sinkWords } from './speakers.js';   // play on (row 2.68)
 import { backupScreenField, listedSources, BACKUP_KEY } from './media_sources.js';   // backup source (2026-10-08)
@@ -1329,6 +1330,7 @@ export async function mountKiosk(root, {
   // Their routes join input_speech's own when speech attaches; their actions are registered and their
   // bindings added at runtime (never written into the person's bindings record).
   let musicFavs = null;
+  let myThemes = null;   // the person's own themes (watchOwnThemes)
   let musicRoutes = {};
   let offMusicActions = null;
   // ROW 2.34: THE PERSON'S DASHBOARDS AS SPOKEN ROUTES ("go to <name>"), and the ready-made ones ("go to my
@@ -1624,6 +1626,21 @@ export async function mountKiosk(root, {
       musicFavs = watchFavourites({ makePersonState: childCtx({ id: 'music' }).makePersonState, personId,
                                     onChange: (list, extra) => { if (!torn) applyMusic(list, extra); } });   // play on: extra
     } catch (err) { console.error('kiosk: music favourites', err); musicFavs = null; }
+  }
+  // (row 2.431, 2026-12-04) The person's own themes (custom_themes.js): registered beside the site's, so a screen set to
+  // one paints it. A change made on another device repaints here when the theme showing (or the after-dark one) is one
+  // of them; a theme that stops passing the contrast floors is taken out and the screen paints the default.
+  function watchOwnThemes(personId) {
+    if (myThemes || torn || !personId) return;
+    try {
+      myThemes = watchMyThemes({ makePersonState: childCtx({ id: 'my-themes' }).makePersonState, personId,
+        onChange: () => {
+          if (torn || lastShownTheme === undefined) return;
+          let night = null;
+          try { night = readScreen()?.[NIGHT_THEME_KEY]; } catch { /* before the screen's row */ }
+          if (isCustomThemeId(lastShownTheme) || isCustomThemeId(night)) applyKioskTheme(lastShownTheme);
+        } });
+    } catch (err) { console.error('kiosk: own themes', err); myThemes = null; }
   }
   // Everything the person's row drives, in one place: the listening cue, subtitles, amplify, speech.
   function applyPerson(row) {
@@ -9086,6 +9103,8 @@ export async function mountKiosk(root, {
       } catch { themeLayerIn('person'); }
       // The person's music favourites become spoken "play <name>" routes (music_favourites.js).
       watchMusic(p.person_id);
+      // The person's own themes (row 2.431): a screen set to one paints it.
+      watchOwnThemes(p.person_id);
       await startMarkerTracking(p.person_id);
       await startDevicePreference(p.person_id);
     } catch {
@@ -11239,6 +11258,7 @@ export async function mountKiosk(root, {
       try { subtitles?.destroy(); } catch { /* already gone */ } subtitles = null;
       // The music favourites' watch (its poll) and the actions it registered.
       try { offMusicActions?.(); } catch { /* already gone */ } offMusicActions = null;
+      try { myThemes?.destroy(); } catch { /* already gone */ } myThemes = null;   // the person's own themes' poll
       // ...and the dashboards' spoken actions, and the picker's own listener (row 2.34).
       try { offDashActions?.(); } catch { /* already gone */ } offDashActions = null;
       try { picker.destroy(); } catch { /* already gone */ }

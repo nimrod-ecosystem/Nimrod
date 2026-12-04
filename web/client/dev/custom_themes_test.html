@@ -17,7 +17,7 @@
 <div id="summary">running...</div>
 <script type="module">
 import { buildTheme, themeProblems, fixWords, normalizeDef, readMyThemes, myThemesRecord, registerCustomThemes,
-  startingColours, customId, isCustomThemeId, mix, six, EDITABLE, CUSTOM_PREFIX, MY_THEMES_KEY } from '../custom_themes.js';
+  startingColours, customId, isCustomThemeId, mix, six, EDITABLE, CUSTOM_PREFIX, MY_THEMES_KEY, watchMyThemes } from '../custom_themes.js';
 import { THEMES, TEXT_MIN, worstContrast, listThemes, resolveThemeId, applyTheme, contrast } from '../theme.js';
 import { themeKind, isMovingTheme } from '../theme_gallery.js';
 const out = document.getElementById('results');
@@ -115,6 +115,26 @@ try {
   check('the gallery knows it (an everyday, still theme)', themeKind('mine-night') === 'everyday' && isMovingTheme('mine-night') === false);
   registerCustomThemes([]);
   check('unregistered, a saved choice of it falls back to the default theme (which reads)', resolveThemeId('mine-night') === 'default');
+
+  // The watch: what a screen (kiosk.js watchOwnThemes) and the panel use.
+  let row = { [MY_THEMES_KEY]: myThemesRecord([{ id: 'mine-w', label: 'W', from: 'default', colours: { '--bg': '#101418', '--surface': '#1a2026', '--text': '#eef2f4' } }]) };
+  let sub = null, polled = false, gone = false;
+  const handle = { load: async () => row, get: () => row, set: (p) => { row = { ...row, ...p }; }, subscribe: (fn) => { sub = fn; return () => { sub = null; }; },
+    startPolling: () => { polled = true; }, destroy: () => { gone = true; } };
+  const heard = [];
+  const w = watchMyThemes({ makePersonState: (pid, key) => (pid === 'p1' && key === MY_THEMES_KEY ? handle : null), personId: 'p1', onChange: (defs) => heard.push(defs.map((d) => d.id).join()) });
+  await w.ready;
+  check('*** the watch reads the person\'s row, registers what passes, tells the screen, and polls ***',
+    !!THEMES['mine-w'] && J(heard) === J(['mine-w']) && polled, J(heard));
+  sub({ [MY_THEMES_KEY]: myThemesRecord([]) });
+  check('...a change heard (another device took it away) unregisters it and tells the screen', !THEMES['mine-w'] && heard.at(-1) === '');
+  const kept = w.save([{ id: 'mine-s', label: 'S', from: 'dusk', colours: {} }, { id: 'junk' }]);
+  check('save writes the cleaned list to the row and registers it at once', kept.length === 1 && row[MY_THEMES_KEY].themes[0].id === 'mine-s' && !!THEMES['mine-s']);
+  w.destroy();
+  sub?.({ [MY_THEMES_KEY]: myThemesRecord([]) });
+  check('destroyed: its handle let go, and nothing heard after', gone && !!THEMES['mine-s']);
+  check('no person, or no rows: no watch (null)', watchMyThemes({ makePersonState: () => handle, personId: '' }) === null && watchMyThemes({ personId: 'p' }) === null);
+  registerCustomThemes([]);
 } catch (err) {
   check('the suite ran to the end', false, String(err && err.stack || err));
 }

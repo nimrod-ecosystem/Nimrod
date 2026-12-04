@@ -28,10 +28,18 @@
 // chips, then the rows of tiles), select goes into a row and takes a tile, back comes out of a row.
 //
 // `core: 'new'`: it needs `ctx.instanceId` (it never starts on itself).
+//
+// *** MAKE YOUR OWN (row 2.431, 2026-12-04). *** With a person (ctx.personId + ctx.makePersonState), a bar above the
+// list: "Make your own theme", and each of theirs to change. The editor (theme_editor.js) takes the panel's box while
+// it is open; "Done" brings the list back, made again so a theme just saved is in it. EDITING MAKES YOUR OWN COPY, kept
+// on the person's row (custom_themes.js argues why the site's themes are not changed in place). The screen paints a
+// changed one when its own watch of the same row hears it (kiosk.js watchOwnThemes).
 
 import { registerModule } from '../module.js';
 import { mountChoicePicker } from '../choice_picker.js';
 import { listThemes, applyTheme, DEFAULT_THEME } from '../theme.js';
+import { watchMyThemes } from '../custom_themes.js';
+import { mountThemeEditor } from '../theme_editor.js';
 
 export const THEMES_TYPE = 'themes';
 export const THEMES_TITLE = 'Themes';
@@ -80,21 +88,52 @@ registerModule(
       });
     }
 
-    return {
-      async init() {
-        mount.innerHTML = '<div data-themes-root style="width:100%;height:100%;position:relative;overflow:hidden"></div>';
-        const host = mount.querySelector('[data-themes-root]');
-        const on = (topic, fn) => {
-          try { const off = ctx.bus?.subscribe?.(topic, fn); if (typeof off === 'function') offs.push(off); } catch { /* no bus */ }
-        };
-        on(THEMES_PANEL_VERBS.next, move('next'));
-        on(THEMES_PANEL_VERBS.prev, move('prev'));
-        on(THEMES_PANEL_VERBS.select, move('select'));
-        on(THEMES_PANEL_VERBS.back, move('back'));
-        // THE CHOSEN THEME IS THE BACKGROUND (row 2.103, Mike 2026-10-18: "Make it so the selected theme is the
-        // background. There is no need for the solid background it has."): the menu drawn here paints nothing of its
-        // own, so the theme a tile sets is what shows behind the tiles (each tile keeps its own card, for reading).
-        ensureClearCss(mount.ownerDocument || document);
+    let rootEl = null;        // the panel's box
+    let host = null;          // where the list (or the editor) is drawn
+    let mine = null;          // the person's own themes (watchMyThemes), with a person
+    let editor = null;        // the open editor (theme_editor.js)
+
+    function drawBar() {
+      const bar = rootEl?.querySelector('[data-themes-bar]');
+      if (!bar) return;
+      // `display`, not `hidden`: the bar's own inline flex would beat the hidden attribute.
+      if (!mine || editor) { bar.style.display = 'none'; bar.replaceChildren(); return; }
+      const own = mine.list();
+      bar.style.display = 'flex';
+      const doc = bar.ownerDocument || document;
+      const button = (text, attr, value = '') => {
+        const b = doc.createElement('button');
+        b.type = 'button'; b.textContent = text; b.setAttribute(attr, value);
+        return b;
+      };
+      bar.replaceChildren(button('Make your own theme', 'data-themes-make'),
+        ...own.map((d) => button(`Change “${d.label}”`, 'data-themes-edit', d.id)));
+    }
+    function closeList() {
+      try { view?.destroy?.(); } catch { /* gone */ }
+      try { preview?.destroy?.(); } catch { /* gone */ }
+      view = null; preview = null;
+      if (host) host.innerHTML = '';
+    }
+    function openEditor(editId = null) {
+      if (!mine || torn) return;
+      closeList();
+      editor = mountThemeEditor(host, {
+        mine: () => mine?.list() || [], save: (defs) => mine?.save(defs), editId,
+        onClose: () => { closeEditor(); },
+      });
+      host.dataset.themesMode = 'editor';
+      drawBar();
+    }
+    function closeEditor() {
+      try { editor?.destroy(); } catch { /* gone */ }
+      editor = null;
+      if (torn) return;
+      drawBar();
+      showList().catch((err) => console.error('themes: the list', err));
+    }
+
+    async function showList() {
         if (typeof ctx.settingsMenu === 'function') {
           try { view = await ctx.settingsMenu(host, { instanceId: ctx.instanceId || null }); }
           catch (err) { console.error('themes: the screen’s menu', err); view = null; }
@@ -111,19 +150,63 @@ registerModule(
         }
         previewHere(host, 'Here, on its own, there is no screen for it to set.');
         host.dataset.themesMode = 'preview';
+    }
+
+    return {
+      async init() {
+        mount.innerHTML = `<div data-themes-root style="width:100%;height:100%;position:relative;overflow:hidden;
+          display:flex;flex-direction:column">
+          <div data-themes-bar style="display:none;gap:8px;flex-wrap:wrap;padding:6px 8px;flex:none"></div>
+          <div data-themes-body style="flex:1;min-height:0;position:relative;overflow:hidden"></div></div>`;
+        rootEl = mount.querySelector('[data-themes-root]');
+        host = rootEl.querySelector('[data-themes-body]');
+        const on = (topic, fn) => {
+          try { const off = ctx.bus?.subscribe?.(topic, fn); if (typeof off === 'function') offs.push(off); } catch { /* no bus */ }
+        };
+        on(THEMES_PANEL_VERBS.next, move('next'));
+        on(THEMES_PANEL_VERBS.prev, move('prev'));
+        on(THEMES_PANEL_VERBS.select, move('select'));
+        on(THEMES_PANEL_VERBS.back, move('back'));
+        // THE CHOSEN THEME IS THE BACKGROUND (row 2.103, Mike 2026-10-18: "Make it so the selected theme is the
+        // background. There is no need for the solid background it has."): the menu drawn here paints nothing of its
+        // own, so the theme a tile sets is what shows behind the tiles (each tile keeps its own card, for reading).
+        ensureClearCss(mount.ownerDocument || document);
+        // The person's own themes: registered here too (the gallery lists them), and the bar to make and change them.
+        if (ctx.personId && typeof ctx.makePersonState === 'function') {
+          try {
+            mine = watchMyThemes({ makePersonState: ctx.makePersonState, personId: ctx.personId,
+              onChange: () => { if (!torn) drawBar(); } });
+          } catch (err) { console.error('themes: your own', err); mine = null; }
+          if (mine) { try { await mine.ready; } catch { /* offline: none yet */ } }
+          if (torn) return;
+        }
+        rootEl.addEventListener('click', (ev) => {
+          const b = ev.target.closest?.('[data-themes-make],[data-themes-edit]');
+          if (!b) return;
+          openEditor(b.dataset.themesEdit || null);
+        });
+        drawBar();
+        await showList();
       },
       onResize() {},
       onHide() {},
       // For a test: which way it is showing, and the open list's own probe.
       __probe: () => ({
-        mode: mount.querySelector('[data-themes-root]')?.dataset.themesMode || null,
+        mode: host?.dataset.themesMode || null,
         hosted: !!view,
         page: view?.page?.() || null,
         picker: view ? (view.pickerProbe?.() || null) : (preview?.__probe?.() || null),
+        mine: mine ? mine.list() : null,
+        editor: editor ? editor.probe() : null,
       }),
+      // For a test: the open editor (theme_editor.js's handle).
+      __editor: () => editor,
       destroy() {
         torn = true;
         for (const off of offs.splice(0)) { try { off(); } catch { /* gone */ } }
+        try { editor?.destroy(); } catch { /* gone */ }
+        try { mine?.destroy(); } catch { /* gone */ }
+        editor = null; mine = null;
         try { view?.destroy?.(); } catch { /* gone */ }
         try { preview?.destroy?.(); } catch { /* gone */ }
         view = null; preview = null;

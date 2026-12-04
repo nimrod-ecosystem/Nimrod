@@ -367,6 +367,9 @@ export const SUITES = [
   // 2026-10-06 (themes): a still of every theme, the shared sort and filter, every holiday choosable, the Themes panel
   // and the ⚙ menu's Theme tab. Mounts a real kiosk.
   'themes',
+  // row 2.431 (2026-12-04): a person's own themes - five colours, the rest derived, the contrast floors enforced, kept
+  // on their row and watched (the Themes panel's "Make your own theme" is in 'themes').
+  'custom_themes',
   // 2026-10-05: lock this screen (Ctrl+Shift+L) - everything inside works, the ways out and the setup go; unlocked by a
   // person, the version reload and the recovery reload / reboot wait. Mounts real kiosks (needs the server).
   'screen_lock',
