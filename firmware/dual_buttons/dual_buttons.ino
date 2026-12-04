@@ -29,10 +29,10 @@
 // screens WITH THE DUAL BUTTON: red shows the next name, blue chooses. Holding the host's button stops any of the steps.
 //
 // WHERE THE BUTTON IS PLUGGED: Port B when the host has one (the Core2, the Dial), else its only port (the AtomS3R's).
-// M5Stack's Unit Dual Button page: yellow wire = the red button, white = the blue one. M5Unified names a port's pins
-// pin 1 (white) and pin 2 (yellow) on every host, so red = pin 2 and blue = pin 1 wherever it is plugged. Whether the unit
-// has pull-ups M5Stack does not say (and the Core2's G36 has none of its own), so each button's resting level is read at
-// start-up, nobody pressing, and the other level is "pressed". If the colours are the wrong way round: Swap colours.
+// WHICH BUTTON IS ON WHICH PIN, MEASURED (2026-12-04): on Mike's Core2, Port A, the red button is the port's pin 2 and
+// the blue its pin 1. (The first version followed a wire-colour note and had Port A the other way round: Mike, "they're
+// backwards. Red is yes and blue is no.") So red = pin 2 and blue = pin 1 on every port. Whether the unit has pull-ups
+// M5Stack does not say, so each button's resting level is read at start-up and the other level is "pressed". If the colours are the wrong way round on some host: Swap colours.
 //
 // THE NUMBERS HERE (Rule 1, argued; each belongs in a setting once a device reads its settings from the site):
 //   BOTH_MS 250     how close together the two presses must start to be "Other". FOR shorter: a single press is sent
@@ -87,9 +87,9 @@ bool dimmed = false;
 // port later moves it there). Only a pin with a pull-up can find the port: an input-only pin (34-39, the Core2's G36)
 // floats when nothing is plugged into it, and a floating pin that could choose the port could also say "Yes" by itself.
 // So on Port B it is the red button that finds it; on Ports A and C either one.
-// WHICH WIRE IS WHICH, per M5Unified's own table: Port A's pin 1 is SCL, the yellow wire (the red button); Port B's
-// pin 1 is its input, the white wire (the blue button); Port C as Port B. If the colours still come out the wrong way
-// round on some host, Swap colours in the settings.
+// WHICH PIN IS WHICH: red = the port's pin 2, blue = its pin 1, on every port (measured on the Core2's Port A; see the
+// top of this file). If the colours come out the wrong way round on some other host, Swap colours in the settings, and
+// say so, so the rule here can be corrected rather than left to a setting.
 struct Port { const char *name; int red, blue, idleRed, idleBlue; };
 Port ports[3];
 int nports = 0, active = -1;
@@ -118,7 +118,7 @@ void usePort(int i) {
 }
 
 void findPorts() {
-  addPort("A", m5::pin_name_t::port_a_pin1, m5::pin_name_t::port_a_pin2);
+  addPort("A", m5::pin_name_t::port_a_pin2, m5::pin_name_t::port_a_pin1);
   addPort("B", m5::pin_name_t::port_b_pin2, m5::pin_name_t::port_b_pin1);
   addPort("C", m5::pin_name_t::port_c_pin2, m5::pin_name_t::port_c_pin1);
   delay(50);
