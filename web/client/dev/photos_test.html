@@ -215,9 +215,12 @@ const OKPIC = (tag) => 'data:image/svg+xml,' + encodeURIComponent(
     // over the photos on the live site while the code that hid it was already correct.
     const st = host.querySelector('[data-status]');
     if (st) {
-      st.hidden = true; await sleep(20);
-      check('*** [hidden] on .status actually hides it (needs modules.css loaded) ***',
-        getComputedStyle(st).display === 'none', getComputedStyle(st).display);
+      // Read AT ONCE (getComputedStyle recalculates): a wait let the module put up a status of its own in between under a
+      // loaded machine (the whole-catalog run, 2026-12-03: "flex", the status rightly shown), which tested the timing, not
+      // the stylesheet.
+      st.hidden = true;
+      const shown = getComputedStyle(st).display;
+      check('*** [hidden] on .status actually hides it (needs modules.css loaded) ***', shown === 'none', shown);
     }
 
     inst.destroy();
