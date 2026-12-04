@@ -26,6 +26,11 @@ import { mountDial, hiddenIds, clockWords, screenFor, dialConfig, teamLines, boa
 import { getManifest } from '../module.js';
 import { verbsFor, verbTarget } from '../actions.js';
 import { CATALOG } from '../modules_catalog.js';
+import { scenesRing, sceneRing, modsRing, moduleRing, DIAL_FACE_TOPIC, DIAL_ASK_TOPIC, DIAL_CONFIG_TOPIC } from '../dial_menu.js';
+import { createDialHost, resolveScenes, DIAL_TOPICS } from '../dial_host.js';
+import { createBus } from '../bus.js';
+import { mountModule } from '../module.js';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -65,7 +70,8 @@ try {
   check('*** volume under music: turn right louder, left quieter (the whole screen’s); a press returns to the ring ***',
     J(v.actions.map((a) => a.topic)) === J(['verb/volume-up', 'verb/volume-up', 'verb/volume-down']) && v.state.at === 'music' && v.state.inner === null, J(v.actions));
   const out = walk([...toMusic, 'prev', 'select'], DIAL_START, FULL);
-  check('*** the ring ends in Back: a press-only knob can always leave ***', out.state.at === 'menu' && out.state.index === 3 && MUSIC_RING.at(-1).id === 'up');
+  check('*** the ring ends in Back, then Home (row 2.422): a press-only knob can always leave ***', out.state.at === 'menu' && out.state.index === 3
+    && MUSIC_RING.at(-2).id === 'up' && MUSIC_RING.at(-1).id === 'home');
   const q = walk([...Array(8).fill('next'), 'select', 'select'], DIAL_START, FULL);
   check('*** Quiet: a press turns the screen’s Hush on (the bar’s own); turning leaves ***', q.state.at === 'quiet' && q.state.quiet === true
     && J(q.actions.map((a) => a.topic)) === J(['shell/hush']) && walk(['next'], q.state, FULL).state.at === 'menu');
@@ -115,8 +121,8 @@ try {
     && /&lt;b&gt;Den&lt;\/b&gt; &amp; co/.test(musicScreen({ speaker: '<b>Den</b> & co', playlist: 'x' })));
   check('"not set up" says what it needs, and how to leave', /Needs Home Assistant/.test(noteScreen({ title: 'Lights', icon: 'lights', lines: DIAL_WAITING.lights }))
     && /Press to go back/.test(noteScreen({ title: 'Lights' })));
-  check('the music ring says Play, or Pause while playing; Quiet says which it is and how to leave', /Music: Play, 1 of 5/.test(screenFor({ at: 'music', sub: 0 }, dialConfig({}), FULL))
-    && /Music: Pause, 1 of 5/.test(screenFor({ at: 'music', sub: 0, playing: true }, dialConfig({}), FULL))
+  check('the music ring says Play, or Pause while playing; Quiet says which it is and how to leave', /Music: Play, 1 of 6/.test(screenFor({ at: 'music', sub: 0 }, dialConfig({}), FULL))
+    && /Music: Pause, 1 of 6/.test(screenFor({ at: 'music', sub: 0, playing: true }, dialConfig({}), FULL))
     && /Quiet is on/.test(screenFor({ at: 'quiet', quiet: true }, dialConfig({}), FULL)) && /Turn to go back/.test(screenFor({ at: 'quiet' }, dialConfig({}), FULL)));
   check('the clock in words: 12-hour, 24-hour', /3:05\s?PM/i.test(clockWords(new Date(2026, 10, 28, 15, 5), '12').time)
     && /^15:05$/.test(clockWords(new Date(2026, 10, 28, 15, 5), '24').time), J([clockWords(new Date(2026, 10, 28, 15, 5), '12'), clockWords(new Date(2026, 10, 28, 15, 5), '24')]));
@@ -187,6 +193,122 @@ try {
     p.destroy(); stage.innerHTML = '';
   }
 
+  section('scenes on the Dial (row 2.422): a scene, its things, a dashboard’s modules, a module’s own ring');
+  {
+    const SC = [{ id: 's1', name: 'Everyday', items: [
+      { name: 'Words', action: { topic: 'speech/open', payload: { module: 'didyouknow', place: 'full', name: 'Words' } }, modules: [{ id: 'voice:didyouknow', type: 'didyouknow', name: 'Words' }] },
+      { name: 'My room', action: { topic: 'dashboard/go', payload: { id: 'p1' } }, modules: [{ id: 'm1', type: 'photos', name: 'Photos' }, { id: 'm2', type: 'music', name: 'Music' }] },
+      { name: 'Clock room', action: { topic: 'dashboard/go', payload: { id: 'p2' } }, modules: [{ id: 'c1', type: 'clock', name: 'Clock' }] },
+    ] }];
+    const sw = (words, s = DIAL_START, scenes = SC) => words.reduce((acc, x) => { const r = dialStep(acc.state, x, { menu: FULL, scenes }); return { state: r.state, actions: [...acc.actions, ...r.actions] }; }, { state: s, actions: [] });
+    const toScenes = [...Array(6).fill('next'), 'select'];
+    const a = sw(toScenes);
+    check('*** Scenes in the top menu opens the ring of scenes, ending in Back and Home ***', a.state.at === 'scenes'
+      && J(scenesRing(SC).map((i) => i.label)) === J(['Everyday', 'Back', 'Home']));
+    const b = sw([...toScenes, 'select']);
+    check('*** a press opens the scene, and its name is said ***', b.state.at === 'scene' && b.state.scene === 0 && J(b.actions) === J([{ say: 'Everyday' }]));
+    check('...its ring is its things, then Back and Home', J(sceneRing(SC[0]).map((i) => i.label)) === J(['Words', 'My room', 'Clock room', 'Back', 'Home']));
+    const c = sw([...toScenes, 'select', 'select']);
+    check('*** a module item: shown on the screen (speech/open, from the Dial), and its own ring is next; the screen says its name ***',
+      c.state.at === 'module' && c.state.mod?.id === 'voice:didyouknow' && c.actions.length === 2
+      && c.actions[1].topic === 'speech/open' && c.actions[1].payload.source === 'dial' && c.actions[1].payload.name === 'Words', J(c.actions));
+    check('*** Did you know\'s ring: Previous one, Next one, Read it aloud, Back, Home ***',
+      J(moduleRing('didyouknow', { next: 'didyouknow/next', prev: 'didyouknow/prev', select: 'didyouknow/select' }).map((i) => i.label))
+        === J(['Previous one', 'Next one', 'Read it aloud', 'Back', 'Home']));
+    const d = sw([...toScenes, 'select', 'select', 'select']);
+    check('*** a press in it goes to THAT panel only (topic#instance) ***', d.actions.at(-1)?.topic === 'didyouknow/prev#voice:didyouknow', J(d.actions.at(-1)));
+    const e = sw([...toScenes, 'select', 'select', 'prev', 'prev', 'select']);
+    check('Back: up to the scene, on the thing it came from', e.state.at === 'scene' && e.state.sub === 0 && e.state.mod === null, J(e.state));
+    const f = sw([...toScenes, 'select', 'next', 'select']);
+    check('*** a dashboard of several: shown (dashboard/go), its name said, then which module ***', f.state.at === 'mods'
+      && J(f.actions.slice(1).map((x) => x.topic || `say:${x.say}`)) === J(['dashboard/go', 'say:My room'])
+      && J(modsRing(f.state.mods).map((i) => i.label)) === J(['Photos', 'Music', 'Back', 'Home']), J(f.actions));
+    const g = sw([...toScenes, 'select', 'next', 'select', 'next', 'select']);
+    check('*** a module picked: said, and its ring ***', g.state.at === 'module' && g.state.mod?.id === 'm2' && g.actions.at(-1)?.say === 'Music');
+    check('*** the music player\'s ring is Mike\'s: Playlist, Play or pause, Previous song, Next song, Volume, Back, Home ***',
+      J(moduleRing('music', { play: 'music/resume', pause: 'music/pause', next: 'music/next', prev: 'music/prev', select: 'music/select' }).map((i) => i.label))
+        === J(['Playlist', 'Play or pause', 'Previous song', 'Next song', 'Volume', 'Back', 'Home']));
+    const h = sw(['next', 'select', 'select', 'next', 'next', 'select'], g.state);
+    check('*** play or pause, then next song: to that music panel ***', J(h.actions.map((x) => x.topic)) === J(['music/pause#m2', 'music/resume#m2', 'music/track-next#m2']), J(h.actions));
+    const i = sw(['prev', 'prev', 'select'], g.state);
+    check('Back from a module picked from several: back to the modules, on it', i.state.at === 'mods' && i.state.sub === 1);
+    const k = sw(['prev', 'select'], g.state);
+    check('*** Home, from anywhere: the top menu, nothing left over ***', k.state.at === 'menu' && k.state.mod === null && k.state.scene === null && k.state.mods === null);
+    const l = sw([...toScenes, 'select', 'next', 'next', 'select']);
+    check('*** a dashboard with one module: that module is selected ***', l.state.at === 'module' && l.state.mod?.id === 'c1');
+    check('the knob\'s back: up one level', sw(['back'], b.state).state.at === 'scenes' && sw(['back'], a.state).state.at === 'menu');
+    const p = sw(['select', 'next'], g.state);
+    check('Playlist says it is not built yet; any word returns', p.state.at === 'module' && p.state.inner === null
+      && /choosing a playlist/.test(screenFor({ ...g.state, inner: 'playlist' }, dialConfig({}), FULL, new Date(), null, [], SC)));
+    check('a scene that went away: back to the menu', sw(['next'], b.state, []).state.at === 'menu');
+    check('*** the screens: the scenes, a scene, a module ***', /Scenes: Everyday, 1 of 3/.test(screenFor(a.state, dialConfig({}), FULL, new Date(), null, [], SC))
+      && /Everyday: Words, 1 of 5/.test(screenFor(b.state, dialConfig({}), FULL, new Date(), null, [], SC))
+      && /Music: Playlist, 1 of 7/.test(screenFor(g.state, dialConfig({}), FULL, new Date(), null, [], SC)));
+    check('no scenes yet: it says where to make one', /make one on the/.test(screenFor(a.state, dialConfig({}), FULL, new Date(), null, [], [])));
+    // resolveScenes: the person's row as the Dial walks it.
+    const r = resolveScenes({ list: [{ id: 's', name: 'S', items: [
+      { id: 'i1', kind: 'module', type: 'didyouknow', name: 'Words', settings: { show: 'word' } },
+      { id: 'i2', kind: 'dashboard', ref: 'p1', name: '' },
+      { id: 'i3', kind: 'dashboard', ref: 'gone', name: 'Old' }] }] },
+      { dashboards: [{ id: 'p1', name: 'My room' }], modulesOf: (id) => (id === 'p1' ? [{ id: 'm1', type: 'photos' }] : null), titleOf: (t) => ({ photos: 'Photos' }[t] || t) });
+    check('*** resolved: names, the message that shows each (with its settings), the modules; a deleted dashboard left out ***',
+      J(r[0].items.map((x) => x.name)) === J(['Words', 'My room']) && J(r[0].items[0].action.payload.settings) === J({ show: 'word' })
+      && r[0].items[0].modules[0].id === 'voice:didyouknow' && J(r[0].items[1].modules) === J([{ id: 'm1', type: 'photos', name: 'Photos' }]), J(r));
+  }
+
+  section('the screen\'s Dial brain (dial_host.js), and a Dial panel showing it');
+  {
+    const bus = createBus();
+    const faces = [], said = [], heard = [];
+    bus.subscribe(DIAL_FACE_TOPIC, (fc) => faces.push(fc));
+    bus.subscribe('speech/open', (x) => heard.push(['open', x]));
+    bus.subscribe('dashboard/go', (x) => heard.push(['go', x]));
+    const row = { list: [{ id: 's1', name: 'Everyday', items: [{ id: 'i1', kind: 'module', type: 'didyouknow', name: 'Words', settings: { show: 'word' } },
+      { id: 'i2', kind: 'dashboard', ref: 'p1', name: '' }] }] };
+    let reads = 0;
+    const host = createDialHost({ bus, say: (x) => said.push(x), readScenes: async () => { reads++; return row; },
+      dashboards: async () => [{ id: 'p1', name: 'My room' }], modulesOf: async (id) => (id === 'p1' ? [{ id: 'm1', type: 'photos' }, { id: 'm2', type: 'music' }] : null),
+      titleOf: (x) => ({ photos: 'Photos', music: 'Music', didyouknow: 'Did you know' }[x] || x), setTimer: () => 0, clearTimer: () => {} });
+    await sleep(30);
+    check('*** the brain reads the person\'s scenes when it starts ***', J(host.scenes()[0]?.items.map((x) => x.name)) === J(['Words', 'My room']) && reads === 1);
+    check('its words are the Dial panel\'s own (dial/next ...)', J(DIAL_TOPICS) === J({ next: 'dial/next', prev: 'dial/prev', select: 'dial/select', back: 'dial/back' }));
+    const lbl = () => /aria-label="([^"]+)"/.exec(host.face()?.svg || '')?.[1] || '';
+    for (let n = 0; n < 6; n++) bus.publish('dial/next');
+    bus.publish('dial/select');
+    await sleep(30);
+    check('*** driven by the Dial\'s words on the bus; opening Scenes reads them again ***', host.state.at === 'scenes' && reads === 2 && /^Scenes: Everyday/.test(lbl()), lbl());
+    bus.publish('dial/select'); bus.publish('dial/select');
+    check('*** a scene, then Words: the screen is asked to open it, with its settings, from the Dial ***', heard.length === 1 && heard[0][0] === 'open'
+      && J(heard[0][1].settings) === J({ show: 'word' }) && heard[0][1].source === 'dial' && J(said) === J(['Everyday']), J([heard, said]));
+    check('every change is drawn as a face on the bus', faces.length >= 9 && faces.at(-1).at === 'module');
+    // A Dial panel on a dashboard: it shows the brain's face, and its buttons drive the brain.
+    const stage = document.getElementById('stage');
+    const inst = mountModule('dial', { mount: stage, bus, state: { get: () => ({ hide: 'thermostat' }), subscribe: () => () => {} }, events: null, personId: null, instanceId: 'dp1' });
+    await inst.init();
+    const pf = () => stage.querySelector('[data-dl-face] svg')?.getAttribute('aria-label') || '';
+    check('*** a Dial panel on this screen shows the brain\'s face (a mirror), not a menu of its own ***', !!stage.querySelector('[data-dl-mirror]') && pf() === lbl() && /^Words: /.test(pf()), pf());
+    stage.querySelector('[data-dl-word="next"]').click();
+    check('*** its Turn right drives the brain ***', /^Words: Next one/.test(pf()) && /^Words: Next one/.test(lbl()), pf());
+    // Its settings reach the brain: Thermostat hidden, so Home's menu has 8, not 9.
+    bus.publish('dial/prev');
+    for (let n = 0; n < 20 && !/^Words: Home/.test(lbl()); n++) bus.publish('dial/next');
+    bus.publish('dial/select');
+    check('*** the panel told the brain its settings: Thermostat hidden in the menu ***', /^Menu: Scenes, 6 of 8$/.test(lbl()), lbl());
+    // The menu is still on Scenes: back into Words, on Next one.
+    for (const wd of ['select', 'select', 'select', 'next']) bus.publish(`dial/${wd}`);
+    inst.destroy(); stage.innerHTML = '';
+    check('*** the panel goes (a change of dashboard): the brain keeps its place ***', host.state.at === 'module' && host.state.mod?.id === 'voice:didyouknow');
+    const inst2 = mountModule('dial', { mount: stage, bus, state: { get: () => ({}), subscribe: () => () => {} }, events: null, personId: null, instanceId: 'dp2' });
+    await inst2.init();
+    check('...and a Dial panel on the next dashboard shows that same place', /^Words: Next one/.test(pf()), pf());
+    inst2.destroy(); stage.innerHTML = '';
+    host.destroy();
+    // With no brain (the Modules page): the panel is its own Dial, as before.
+    const lone = mountModule('dial', { mount: stage, bus: createBus(), state: { get: () => ({}), subscribe: () => () => {} }, events: null, personId: null, instanceId: 'dp3' });
+    await lone.init();
+    check('*** with no brain on the screen, a Dial panel is its own Dial, as before ***', !stage.querySelector('[data-dl-mirror]') && /^Menu: Clock/.test(pf()), pf());
+    lone.destroy(); stage.innerHTML = '';
+  }
   section('the module');
   check('a module, with its settings as data', getManifest(DIAL_TYPE)?.settings === DIAL_SETTINGS && getManifest(DIAL_TYPE)?.title === 'The Dial');
   check('*** a switch drives it: next, prev, select, back ***', J(verbsFor(DIAL_TYPE)) === J(['next', 'prev', 'select', 'back']) && verbTarget(DIAL_TYPE, 'back')?.topic === 'dial/back');

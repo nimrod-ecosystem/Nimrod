@@ -259,6 +259,10 @@ import { createHealthWatch } from './health.js';
 import { nextAction, applied, cleared, chooseFallback, DEFAULT_POLICY,
          RECOVERY_SETTINGS } from './recovery.js';
 import { listManifests } from './module.js';
+// (row 2.422) The screen's Dial brain, and the person's scenes it walks.
+import { createDialHost } from './dial_host.js';
+import { SCENES_KEY } from './scenes.js';
+import { teamFrom } from './team_office.js';
 import { mountInputRuntime, INPUTS_KEY, RECORD_VERSION } from './input_runtime.js';
 import { mountCursor, SETTINGS as CURSOR_SETTINGS } from './cursor.js';
 import { createMicOwner } from './mic_owner.js';
@@ -2076,6 +2080,33 @@ export async function mountKiosk(root, {
     view: window,
   });
   historyHost.watch();   // history to the drive: looks for the folder while it is the chosen place; never prompts
+  // *** THE SCREEN'S DIAL BRAIN (row 2.422; dial_host.js argues why here and not in a Dial panel). *** It hears the Dial's
+  // words, keeps its place across a change of dashboard, and walks the screen's person's scenes. Every read is for the
+  // person the screen is for at that moment (a screen that learns its person later reads theirs from then on).
+  const dialScenesRows = new Map();
+  const dialHost = createDialHost({
+    bus,
+    say: (text) => { try { output?.say?.(text); } catch { /* no voice yet */ } },
+    readScenes: async () => {
+      const pid = screenPersonNow();
+      if (!pid) return null;
+      let st = dialScenesRows.get(pid);
+      if (!st) {
+        try { st = childCtx({ id: 'dial-host' }).makePersonState(pid, SCENES_KEY); } catch { st = null; }
+        if (!st) return null;
+        dialScenesRows.set(pid, st);
+      }
+      try { await st.load(); } catch { /* offline: what is cached */ }
+      return st.get?.() || null;
+    },
+    dashboards: async () => {
+      const pid = screenPersonNow();
+      return ((await profiles.list(pid || undefined)) || []).map((p) => ({ id: p.id, name: p.name }));
+    },
+    modulesOf: async (id) => ((await profiles.get(id))?.modules || []),
+    titleOf: (type) => getManifest(type)?.title || type,
+    teamAddress: teamFrom(),
+  });
   // DRIVE STATUS TO THE NIMROD FOLDER (2026-10-10, Mike: "Let it be saved wherever the user wants"; storage_view.js
   // startDriveNotes argues it): this screen notes how its picture drives are doing - times, counts, free space, never
   // a file name - in the same Nimrod folder its history goes to, so they can be seen wherever that folder can be
@@ -11199,6 +11230,8 @@ export async function mountKiosk(root, {
       try { deviceState?.destroy?.(); } catch { /* already gone */ }
       driveNotesGone = true; try { driveNotes?.stop(); } catch { /* already gone */ } driveNotes = null;   // drive status
       try { historyHost.destroy(); } catch { /* already gone */ }
+  try { dialHost.destroy(); } catch { /* already gone */ }   // (row 2.422) the Dial's brain
+  for (const st of dialScenesRows.values()) { try { st.destroy?.(); } catch { /* gone */ } }
       try { push?.destroy(); } catch { /* already gone */ }
       runtime.destroy();
       stageEl.innerHTML = ''; mirrorEl.innerHTML = ''; clockEl.innerHTML = '';

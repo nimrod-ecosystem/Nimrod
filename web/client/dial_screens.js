@@ -45,6 +45,8 @@ const ICON = {
   nextsong: '<path d="M-14 -16L8 0L-14 16Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M14 -16V16" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
   prevsong: '<path d="M14 -16L-8 0L14 16Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M-14 -16V16" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>',
   back: '<path d="M-4 -14L-18 0L-4 14M-18 0H18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
+  // (Code, row 2.422) Home, the top menu: a house, drawn in the same strokes as the rest.
+  home: '<path d="M-20 0L0 -18L20 0M-14 -5V18H14V-5M-5 18V6H5V18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
   quiet: '<path d="M8 -18a20 20 0 1 0 12 30a16 16 0 0 1 -12 -30Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>',
 };
 export const DIAL_ICONS = Object.freeze(Object.keys(ICON));

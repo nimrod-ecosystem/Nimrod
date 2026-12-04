@@ -10,7 +10,9 @@
 
 import { registerModule } from '../module.js';
 import { DIAL_MENU, menuScreen, clockScreen, noteScreen } from '../dial_screens.js';
-import { dialMenu, dialMenuShown, dialStep, boardRing, DIAL_START, DIAL_WAITING, DIAL_QUIET, DIAL_BOARD, MUSIC_RING } from '../dial_menu.js';
+import { dialMenu, dialMenuShown, dialStep, boardRing, DIAL_START, DIAL_WAITING, DIAL_QUIET, DIAL_BOARD, MUSIC_RING,
+  scenesRing, sceneRing, modsRing, moduleRing, DIAL_PLAYLIST_WAITING, DIAL_FACE_TOPIC, DIAL_ASK_TOPIC, DIAL_CONFIG_TOPIC } from '../dial_menu.js';
+import { MODULE_VERBS } from '../actions.js';
 import { DND_STATE_TOPIC, DND_ASK_TOPIC } from '../dnd.js';
 import { BUILTIN_BOARDS } from '../aac_vocab.js';
 import { teamFrom, createTeamFeed } from '../team_office.js';
@@ -74,9 +76,30 @@ export function teamLines(team) {
   return rows.length ? rows : ['Nobody has a job', 'right now'];
 }
 
-/** The screen for a state, as SVG. PURE given the date. `team`: { state: 'none'|'quiet'|'ok', view }. */
-export function screenFor(state, cfg, menu, now = new Date(), team = null, cards = []) {
+/**
+ * The screen for a state, as SVG. PURE given the date. `team`: { state: 'none'|'quiet'|'ok', view }. `scenes`: the
+ * person's scenes, resolved (dial_host.js `resolveScenes`; row 2.422).
+ */
+export function screenFor(state, cfg, menu, now = new Date(), team = null, cards = [], scenes = []) {
   if (state.at === 'menu') return menuScreen(state.index, { menu: dialMenuShown(menu, state) });
+  if (state.at === 'scenes') {
+    return scenes.length ? menuScreen(state.sub, { menu: scenesRing(scenes), name: 'Scenes' })
+      : noteScreen({ title: 'Scenes', icon: 'scenes', lines: DIAL_WAITING.scenes, footer: 'Press to go back' });
+  }
+  if (state.at === 'scene') {
+    const sc = scenes[state.scene];
+    return menuScreen(state.sub, { menu: sceneRing(sc), name: sc?.name || 'Scene' });
+  }
+  if (state.at === 'mods') {
+    return menuScreen(state.sub, { menu: modsRing(state.mods || []), name: scenes[state.scene]?.items?.[state.item]?.name || 'Modules' });
+  }
+  if (state.at === 'module' && state.mod) {
+    if (state.inner === 'volume') return noteScreen({ title: 'Volume', icon: 'volume', lines: ['Turn right: louder', 'Turn left: quieter'] });
+    if (state.inner === 'playlist') return noteScreen({ title: 'Playlist', icon: 'suggest', lines: DIAL_PLAYLIST_WAITING, footer: 'Press to go back' });
+    const ring = moduleRing(state.mod.type, MODULE_VERBS[state.mod.type])
+      .map((m) => (m.id === 'playpause' ? { ...m, label: state.modPlaying ? 'Pause' : 'Play' } : m));
+    return menuScreen(state.sub, { menu: ring, name: state.mod.name });
+  }
   if (state.at === 'clock') return clockScreen(clockWords(now, cfg.clock));
   if (state.at === 'music' && state.inner === 'volume') {
     return noteScreen({ title: 'Volume', icon: 'volume', lines: ['Turn right: louder', 'Turn left: quieter'] });
@@ -100,7 +123,10 @@ export function screenFor(state, cfg, menu, now = new Date(), team = null, cards
 
 /** The panel, apart from the runtime. `publish(topic, payload)` sends an action. */
 export function mountDial(mount, { state, publish = () => {}, now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms),
-  clearTimer = (h) => clearTimeout(h), teamAddress = null, makeFeed = createTeamFeed } = {}) {
+  clearTimer = (h) => clearTimeout(h), teamAddress = null, makeFeed = createTeamFeed,
+  // (row 2.422) The person's scenes, resolved; what to say aloud (a scene's or a dashboard's name as it is picked); and
+  // who to tell the face to (dial_host.js: the screen's Dial brain draws nothing itself, `mount` is null there).
+  scenes = () => [], say = () => {}, onFace = null } = {}) {
   let s = { ...DIAL_START };
   let timer = null;
   let torn = false;
@@ -124,7 +150,8 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
     shown = menu();
     const i = shown.findIndex((m) => m.id === was);
     s = { ...s, index: i >= 0 ? i : Math.min(s.index, shown.length - 1) };
-    if (s.at !== 'menu' && !shown.some((m) => m.id === s.at)) s.at = 'menu';
+    const under = ['scene', 'mods', 'module'].includes(s.at) && shown.some((m) => m.id === 'scenes');   // (row 2.422) under Scenes
+    if (s.at !== 'menu' && !under && !shown.some((m) => m.id === s.at)) s = { ...s, at: 'menu', sub: 0, scene: null, item: null, mods: null, mod: null };
     render();
   }
   function arm() {
@@ -133,10 +160,14 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
     const d = now();
     timer = setTimer(() => { timer = null; render(); }, 60000 - (d.getSeconds() * 1000 + d.getMilliseconds()) + 50);
   }
+  const sceneList = () => { try { return scenes() || []; } catch { return []; } };
   function render() {
-    if (torn || !mount) return;
+    if (torn) return;
+    const svg = screenFor(s, cfg(), shown, now(), team, cards(), sceneList());
+    if (onFace) { try { onFace({ svg, at: s.at, state: { ...s } }); } catch (err) { console.error('dial: face', err); } }
+    if (!mount) { arm(); return; }
     mount.innerHTML = `<div class="dl" data-dl data-dl-at="${s.at}">
-      <div class="dl-face" data-dl-face aria-live="polite">${screenFor(s, cfg(), shown, now(), team, cards())}</div>
+      <div class="dl-face" data-dl-face aria-live="polite">${svg}</div>
       <div class="dl-buttons">
         <button type="button" data-dl-word="prev">Turn left</button>
         <button type="button" data-dl-word="select">Press</button>
@@ -147,9 +178,12 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
   }
   function word(w) {
     if (torn) return [];
-    const r = dialStep(s, w, { menu: shown, cards: cards() });
+    const r = dialStep(s, w, { menu: shown, cards: cards(), scenes: sceneList() });
     s = r.state;
-    for (const a of r.actions) { try { publish(a.topic, a.payload); } catch (err) { console.error('dial: publish', err); } }
+    for (const a of r.actions) {
+      try { if (a.say !== undefined) { if (a.say) say(a.say); } else publish(a.topic, a.payload); }
+      catch (err) { console.error('dial: publish', err); }
+    }
     follow();
     render();
     return r.actions;
@@ -158,7 +192,7 @@ export function mountDial(mount, { state, publish = () => {}, now = () => new Da
   mount?.addEventListener?.('click', onClick);
   render();
   return {
-    word, refresh,
+    word, refresh, render,
     /** (HF 1) The shell said whether Hush is on (`shell/state` { hushed }): Quiet shows the truth, not only its last press. */
     hushed(on) { if (typeof on !== 'boolean' || s.quiet === on) return; s = { ...s, quiet: on }; if (s.at === 'quiet') render(); },
     /** (Mike, 2026-11-30) The screen said whether anybody's Do not disturb is on (`dnd/state` { active }): Quiet reads
@@ -176,8 +210,41 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     let panel = null;
+    // (row 2.422) ON A SCREEN WITH A DIAL BRAIN (dial_host.js), THIS PANEL ONLY SHOWS IT: the brain keeps the place in the
+    // menu across a change of dashboard, which a panel cannot (it goes with its dashboard). The panel asks once; an answer
+    // makes it a mirror: it draws the brain's face, its buttons send the Dial's words, and it tells the brain its
+    // settings. With no answer (the Modules page, a preview) it is its own Dial, as before.
+    let mirror = false, face = null, torn = false;
+    const drawMirror = () => {
+      if (torn || !mount) return;
+      mount.innerHTML = `<div class="dl" data-dl data-dl-at="${face?.at || 'menu'}" data-dl-mirror>
+        <div class="dl-face" data-dl-face aria-live="polite">${face?.svg || ''}</div>
+        <div class="dl-buttons">
+          <button type="button" data-dl-word="prev">Turn left</button>
+          <button type="button" data-dl-word="select">Press</button>
+          <button type="button" data-dl-word="next">Turn right</button>
+          <button type="button" data-dl-word="back"${(face?.at || 'menu') === 'menu' ? ' disabled' : ''}>Back</button>
+        </div></div>`;
+    };
+    const onMirrorClick = (e) => {
+      const b = e.target?.closest?.('[data-dl-word]');
+      if (b && !b.disabled) bus.publish(`${DIAL_TYPE}/${b.getAttribute('data-dl-word')}`, { source: 'dial-panel' });
+    };
+    const tellConfig = () => { try { bus.publish(DIAL_CONFIG_TOPIC, { config: dialConfig(state?.get?.() || {}) }); } catch { /* nobody listening */ } };
     return {
       init() {
+        bus.subscribe(DIAL_FACE_TOPIC, (f) => {
+          if (!f || typeof f.svg !== 'string') return;
+          if (!mirror) { mirror = true; mount?.addEventListener?.('click', onMirrorClick); }
+          face = f;
+          drawMirror();
+        });
+        try { bus.publish(DIAL_ASK_TOPIC, { source: 'dial-panel' }); } catch { /* no screen */ }
+        if (mirror) {
+          tellConfig();
+          state.subscribe?.(() => tellConfig());
+          return;
+        }
         panel = mountDial(mount, { state, publish: (topic, payload) => bus.publish(topic, payload), teamAddress: teamFrom() });
         for (const w of ['next', 'prev', 'select', 'back']) bus.subscribe(`${DIAL_TYPE}/${w}`, () => panel?.word(w));
         bus.subscribe('shell/state', (p) => { if (p && typeof p.hushed === 'boolean') panel?.hushed(p.hushed); });
@@ -188,8 +255,12 @@ registerModule(
       },
       onResize() {},
       onHide() { state.flush?.(); },
-      destroy() { try { panel?.destroy(); } catch { /* gone */ } panel = null; },
-      __probe: () => ({ at: panel?.state.at || null, index: panel?.state.index ?? null }),
+      destroy() {
+        torn = true;
+        mount?.removeEventListener?.('click', onMirrorClick);
+        try { panel?.destroy(); } catch { /* gone */ } panel = null;
+      },
+      __probe: () => ({ at: mirror ? face?.at || null : panel?.state.at || null, index: mirror ? face?.state?.index ?? null : panel?.state.index ?? null, mirror }),
     };
   },
 );

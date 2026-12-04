@@ -25,15 +25,22 @@
 //   * Thermostat, Lights: need Home Assistant (row 2.125). Until a screen has it, they say so, in words.
 //   * AI (2026-11-28): the device team's stations and how far each has got (team_office.js), where the page was told the
 //     team's address; otherwise it says it needs the team.
-//   * Computers, Scenes, Give me suggestions: not built yet; each says what it is waiting for. Never a dead end:
+//   * Scenes (row 2.422): the person's scenes; press one, then one of its things (it shows on the screen and is said),
+//     then, for a dashboard of several, which module; a selected module has its own ring (`moduleRing`).
+//   * Computers, Give me suggestions: not built yet; each says what it is waiting for. Never a dead end:
 //     press or back always returns to the menu.
 // AGAINST showing entries that do nothing yet: a menu of promises. FOR: it is Mike's menu, in his order, and an entry
 // that says what it needs is how he finds out what is left. Hiding one is a setting (`hide` on the module).
 
 import { DIAL_MENU } from './dial_screens.js';
-import { verbTopic } from './actions.js';
+import { verbTopic, MODULE_VERBS } from './actions.js';
 
 export const DIAL_WORDS = Object.freeze(['next', 'prev', 'select', 'back']);
+// (row 2.422) THE SCREEN'S DIAL BRAIN (dial_host.js) and the panels that show it: a panel asks (`dial/ask`), the brain
+// answers and redraws with its face (`dial/face` { svg, at, state }), and a panel tells it its settings (`dial/config`).
+export const DIAL_ASK_TOPIC = 'dial/ask';
+export const DIAL_FACE_TOPIC = 'dial/face';
+export const DIAL_CONFIG_TOPIC = 'dial/config';
 
 /**
  * (notes HB 3 and HF 1, 2026-11-28) MIKE'S REVISIONS TO CHAT'S EXTRAS:
@@ -47,15 +54,89 @@ export const DIAL_WORDS = Object.freeze(['next', 'prev', 'select', 'back']);
  *     those cards; a press says the card exactly as touching it on the board does (`board/pick` by its id).
  *   * NOT YET: timers (under Clock; nothing on the site to set one), and calling or intercom to a room (the Dial has no
  *     microphone, so it must start the intercom on the room's speaker device: that device's part is not built).
- * EVERY RING ENDS IN "BACK": the Dial's knob may only press, so a press must always have a way out.
+ * EVERY RING ENDS IN "BACK" AND, SINCE ROW 2.422, "HOME": the Dial's knob may only press, so a press must always have a
+ * way out (DIAL_BACK, DIAL_HOME below).
  */
 export const DIAL_QUIET = Object.freeze({ id: 'quiet', label: 'Quiet' });
 export const DIAL_BOARD = Object.freeze({ id: 'board', label: 'Board' });
+/**
+ * (row 2.422; Mike, 2026-12-04: "Every menu on the dial should have back and home options at the end.") Back goes up one
+ * level, Home to the top menu. ARGUED, for a ring one level down, where the two go to the same place: FOR leaving Home
+ * out there, one turn fewer (the dashboard picker's own rule, dashboard_picker.js). FOR both everywhere, and it wins:
+ * Mike's words were "every menu", and the two are always the last two, in the same order, so a hand that has learned
+ * "turn left twice from the start is Home" is never wrong. [Code's call, on Mike's list.]
+ */
+export const DIAL_BACK = Object.freeze({ id: 'up', label: 'Back', icon: 'back' });
+export const DIAL_HOME = Object.freeze({ id: 'home', label: 'Home', icon: 'home' });
+const ENDS = [DIAL_BACK, DIAL_HOME];
 export const MUSIC_RING = Object.freeze([
   { id: 'playpause', label: 'Play or pause', icon: 'play' }, { id: 'next-song', label: 'Next song', icon: 'nextsong' },
   { id: 'prev-song', label: 'Previous song', icon: 'prevsong' }, { id: 'volume', label: 'Volume', icon: 'volume' },
-  { id: 'up', label: 'Back', icon: 'back' },
+  ...ENDS,
 ]);
+
+// ---- (row 2.422) SCENES: a scene, then the thing in it, then the module's own ring ---------------------------------
+//
+// Mike: "after you select a scene on the dial, you use the dial to select a dashboard. If there are multiple modules on
+// the dashboard, you use the dial to select which one, otherwise it selects the only module on the dashboard." And for a
+// selected module, its own ring, "basically like the options on the transport bar": for the music player Playlist,
+// play/pause, previous song, next song, back, home; "That's how it should be for modules where applicable like youtube,
+// photos, did you know, etc."
+//
+// THE SCENES COME IN RESOLVED (dial_host.js makes them from the person's `scenes` row): [{ id, name, items: [{ name,
+// action: { topic, payload }, modules: [{ id, type, name }] | null }] }]. A module item's one module is the box it opens
+// in (`voice:<type>`, voice_open.js); a dashboard item's are its panels.
+//
+// A MODULE'S RING IS MADE FROM WHAT IT ALREADY ANSWERS (actions.js MODULE_VERBS), so nothing new is taught to a module,
+// and each press is addressed to that one panel (`topic#instanceId`, bus.js), not to whatever the switch is on.
+
+/** A module's spoken words for previous and next, where "previous" alone would not say what moves. */
+const STEP_WORDS = {
+  music: ['Previous song', 'Next song'], youtube: ['Previous video', 'Next video'], photos: ['Previous picture', 'Next picture'],
+  personal: ['Previous message', 'Next message'], didyouknow: ['Previous one', 'Next one'], board: [null, 'Next card'],
+  lessons: ['Previous slide', 'Next slide'],
+};
+const SELECT_WORDS = { didyouknow: 'Read it aloud', board: 'Say it', brain_games: 'Press', timeline: 'Read it', songofday: 'Play or stop' };
+/** Modules whose ring has the screen's volume (the same Volume as the Music entry's). */
+export const VOLUME_TYPES = Object.freeze(['music', 'youtube', 'personal', 'lessons']);
+/** Modules whose ring has a Playlist entry. Choosing one from the Dial waits on the default playlist (row 2.423). */
+export const PLAYLIST_TYPES = Object.freeze(['music']);
+
+/**
+ * A selected module's ring: [{ id, label, icon, topic? }], ending in Back and Home. `verbs`: that type's MODULE_VERBS
+ * row ({ next: 'photos/next', ... }). PURE.
+ */
+export function moduleRing(type, verbs = {}) {
+  const v = verbs && typeof verbs === 'object' ? verbs : {};
+  const out = [];
+  if (PLAYLIST_TYPES.includes(type)) out.push({ id: 'playlist', label: 'Playlist', icon: 'suggest' });
+  if (v.play && v.pause) out.push({ id: 'playpause', label: 'Play or pause', icon: 'play' });
+  const [pw, nw] = STEP_WORDS[type] || [];
+  // Music's songs: the track verbs (the Music entry's own), not `music/next`, which moves through its list.
+  if (type === 'music') {
+    out.push({ id: 'm-prev', label: pw, icon: 'prevsong', topic: 'music/track-prev' });
+    out.push({ id: 'm-next', label: nw, icon: 'nextsong', topic: 'music/track-next' });
+  } else {
+    if (v.prev) out.push({ id: 'm-prev', label: pw || 'Previous', icon: 'prevsong', topic: v.prev });
+    if (v.next) out.push({ id: 'm-next', label: nw || 'Next', icon: 'nextsong', topic: v.next });
+  }
+  if (v.select && type !== 'music') out.push({ id: 'm-select', label: SELECT_WORDS[type] || 'Press', icon: 'play', topic: v.select });
+  if (VOLUME_TYPES.includes(type)) out.push({ id: 'volume', label: 'Volume', icon: 'volume' });
+  return [...out, ...ENDS];
+}
+
+/** The ring of scenes, of one scene's things, and of a dashboard's modules: each ends in Back and Home. PURE. */
+export function scenesRing(scenes = []) {
+  return [...(scenes || []).map((s, i) => ({ id: `scene:${i}`, label: s.name, icon: 'scenes' })), ...ENDS];
+}
+export function sceneRing(scene) {
+  return [...((scene && scene.items) || []).map((it, i) => ({ id: `item:${i}`, label: it.name, icon: 'scenes' })), ...ENDS];
+}
+export function modsRing(mods = []) {
+  return [...(mods || []).map((m, i) => ({ id: `mod:${i}`, label: m.name, icon: 'suggest' })), ...ENDS];
+}
+/** What a scene's Playlist entry says until choosing one from the Dial is built. */
+export const DIAL_PLAYLIST_WAITING = Object.freeze(['Not built yet:', 'choosing a playlist', 'from the Dial']);
 export const HUSH_TOPIC = 'shell/hush';        // shell_verbs.js SHELL_HUSH, written out so this file stays pure
 export const BOARD_PICK = 'board/pick';        // actions.js BOARD_PICK_TOPIC
 /**
@@ -76,20 +157,25 @@ export const DIAL_WAITING = Object.freeze({
   lights: ['Needs Home Assistant', 'set up for this home'],
   computers: ['Not built yet:', 'choose a screen to control'],
   ai: ['Needs the device team', 'on this computer'],
-  scenes: ['Not built yet:', 'lights, music and a screen', 'together'],
+  scenes: ['No scenes yet:', 'make one on the', 'Scenes page'],
   suggest: ['Not built yet:', 'ideas for right now'],
 });
 
-export const DIAL_START = Object.freeze({ at: 'menu', index: 0, sub: 0, inner: null, playing: false, quiet: false, dnd: false });
+// `scene` / `item`: which scene and which of its things (row 2.422); `mods`: the chosen dashboard's modules, when it has
+// several; `mod`: the selected module { id, type, name }; `modPlaying`: what its Play or pause last asked for.
+export const DIAL_START = Object.freeze({ at: 'menu', index: 0, sub: 0, inner: null, playing: false, quiet: false, dnd: false,
+  scene: null, item: null, mods: null, mod: null, modPlaying: true });
+/** The levels under Scenes: not entries of the top menu. */
+const SCENE_LEVELS = new Set(['scene', 'mods', 'module']);
 
 /** The menu as the knob shows it: Quiet named "End do not disturb" while one is on. PURE. */
 export function dialMenuShown(menu = DIAL_MENU, state = null) {
   return state?.dnd === true ? menu.map((m) => (m.id === DIAL_QUIET.id ? { ...m, label: DND_END_LABEL } : m)) : menu;
 }
 
-/** The ring for her board shortcuts: each card named, then Back. `cards`: [{ id, label }]. PURE. */
+/** The ring for her board shortcuts: each card named, then Back and Home. `cards`: [{ id, label }]. PURE. */
 export function boardRing(cards = []) {
-  return [...cards.map((c) => ({ id: `card:${c.id}`, card: c.id, label: c.label, icon: 'suggest' })), { id: 'up', label: 'Back', icon: 'back' }];
+  return [...cards.map((c) => ({ id: `card:${c.id}`, card: c.id, label: c.label, icon: 'suggest' })), ...ENDS];
 }
 
 /** The menu a screen shows: Mike's eight without the entries `hide` names, then Quiet, then Board when it has cards. Never
@@ -104,9 +190,14 @@ export function dialMenu(hide = [], { boardCards = [] } = {}) {
 export function dialState(s, menu = DIAL_MENU) {
   const n = menu.length;
   const index = Number.isInteger(s?.index) ? ((s.index % n) + n) % n : 0;
-  const at = s?.at === 'menu' || menu.some((m) => m.id === s?.at) ? s.at : 'menu';
-  return { at, index, sub: Number.isInteger(s?.sub) && s.sub >= 0 ? s.sub : 0, inner: s?.inner === 'volume' ? 'volume' : null,
-    playing: s?.playing === true, quiet: s?.quiet === true, dnd: s?.dnd === true };
+  const at = s?.at === 'menu' || menu.some((m) => m.id === s?.at) || SCENE_LEVELS.has(s?.at) ? s.at : 'menu';
+  const int = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
+  const mod = s?.mod && typeof s.mod === 'object' && typeof s.mod.id === 'string' && typeof s.mod.type === 'string'
+    ? { id: s.mod.id, type: s.mod.type, name: String(s.mod.name || s.mod.type) } : null;
+  return { at, index, sub: Number.isInteger(s?.sub) && s.sub >= 0 ? s.sub : 0,
+    inner: s?.inner === 'volume' || s?.inner === 'playlist' ? s.inner : null,
+    playing: s?.playing === true, quiet: s?.quiet === true, dnd: s?.dnd === true,
+    scene: int(s?.scene), item: int(s?.item), mods: Array.isArray(s?.mods) ? s.mods : null, mod, modPlaying: s?.modPlaying !== false };
 }
 
 const say = (topic, payload = {}) => ({ topic, payload: { source: 'dial', ...payload } });
@@ -121,11 +212,79 @@ const turn = (i, d, n) => ((i + d) % n + n) % n;
  *   board   a ring of her cards; select says the card; Back (or back) leaves.
  *   others  select or back return to the menu; turning does nothing.
  */
-export function dialStep(state, word, { menu = DIAL_MENU, cards = [] } = {}) {
+export function dialStep(state, word, { menu = DIAL_MENU, cards = [], scenes = [], verbs = MODULE_VERBS } = {}) {
   const s = dialState(state, menu);
   const actions = [];
   if (!DIAL_WORDS.includes(word)) return { state: s, actions };
-  const leave = () => { s.at = 'menu'; s.sub = 0; s.inner = null; };
+  const leave = () => { s.at = 'menu'; s.sub = 0; s.inner = null; s.scene = null; s.item = null; s.mods = null; s.mod = null; };
+  const spin = (n) => { s.sub = turn(s.sub, word === 'next' ? 1 : -1, n); };
+  // ---- (row 2.422) Scenes, a scene, a dashboard's modules, a module ----
+  if (s.at === 'scenes') {
+    const ring = scenesRing(scenes);
+    if (word === 'next' || word === 'prev') { spin(ring.length); return { state: s, actions }; }
+    const it = ring[s.sub % ring.length];
+    if (word === 'back' || it.id === 'up' || it.id === 'home') { leave(); return { state: s, actions }; }
+    s.at = 'scene'; s.scene = Number(it.id.slice(6)); s.sub = 0;
+    actions.push({ say: it.label });
+    return { state: s, actions };
+  }
+  const sceneNow = s.scene != null ? (scenes || [])[s.scene] : null;
+  if (SCENE_LEVELS.has(s.at) && !sceneNow) { leave(); return { state: s, actions }; }   // the scene went away
+  if (s.at === 'scene') {
+    const ring = sceneRing(sceneNow);
+    if (word === 'next' || word === 'prev') { spin(ring.length); return { state: s, actions }; }
+    const it = ring[s.sub % ring.length];
+    if (it.id === 'home') { leave(); return { state: s, actions }; }
+    if (word === 'back' || it.id === 'up') { s.at = 'scenes'; s.sub = s.scene; s.scene = null; s.item = null; return { state: s, actions }; }
+    const i = Number(it.id.slice(5));
+    const thing = sceneNow.items[i];
+    if (thing?.action) actions.push({ topic: thing.action.topic, payload: { ...thing.action.payload, source: 'dial' } });
+    // A module item is said by the screen as it opens ("Opening Words."); a dashboard is said here.
+    if (thing?.action?.topic !== 'speech/open') actions.push({ say: thing?.name || '' });
+    s.item = i;
+    const mods = Array.isArray(thing?.modules) ? thing.modules : [];
+    if (mods.length > 1) { s.at = 'mods'; s.mods = mods; s.sub = 0; }
+    else if (mods.length === 1) { s.at = 'module'; s.mods = null; s.mod = mods[0]; s.sub = 0; s.modPlaying = true; }
+    return { state: s, actions };
+  }
+  if (s.at === 'mods') {
+    const ring = modsRing(s.mods || []);
+    if (word === 'next' || word === 'prev') { spin(ring.length); return { state: s, actions }; }
+    const it = ring[s.sub % ring.length];
+    if (it.id === 'home') { leave(); return { state: s, actions }; }
+    if (word === 'back' || it.id === 'up') { s.at = 'scene'; s.sub = s.item ?? 0; s.mods = null; return { state: s, actions }; }
+    s.mod = (s.mods || [])[Number(it.id.slice(4))] || null;
+    if (s.mod) { s.at = 'module'; s.sub = 0; s.modPlaying = true; actions.push({ say: s.mod.name }); }
+    return { state: s, actions };
+  }
+  if (s.at === 'module') {
+    const m = s.mod;
+    if (!m) { s.at = 'scene'; s.sub = s.item ?? 0; return { state: s, actions }; }
+    if (s.inner === 'volume') {
+      if (word === 'next') actions.push(say(verbTopic('volume-up')));
+      else if (word === 'prev') actions.push(say(verbTopic('volume-down')));
+      else s.inner = null;
+      return { state: s, actions };
+    }
+    if (s.inner === 'playlist') { s.inner = null; return { state: s, actions }; }
+    const ring = moduleRing(m.type, verbs?.[m.type]);
+    if (word === 'next' || word === 'prev') { spin(ring.length); return { state: s, actions }; }
+    const it = ring[s.sub % ring.length];
+    const up = () => {
+      if (s.mods && s.mods.length > 1) { s.at = 'mods'; s.sub = Math.max(0, s.mods.findIndex((x) => x.id === m.id)); }
+      else { s.at = 'scene'; s.sub = s.item ?? 0; s.mods = null; }
+      s.mod = null; s.inner = null;
+    };
+    if (it.id === 'home') { leave(); return { state: s, actions }; }
+    if (word === 'back' || it.id === 'up') { up(); return { state: s, actions }; }
+    const v = verbs?.[m.type] || {};
+    const to = (topic) => `${topic}#${m.id}`;
+    if (it.id === 'playpause') { actions.push(say(to(s.modPlaying ? v.pause : v.play))); s.modPlaying = !s.modPlaying; }
+    else if (it.topic) actions.push(say(to(it.topic)));
+    else if (it.id === 'volume') s.inner = 'volume';
+    else if (it.id === 'playlist') s.inner = 'playlist';
+    return { state: s, actions };
+  }
   if (s.at === 'menu') {
     if (word === 'next') s.index = turn(s.index, 1, menu.length);
     else if (word === 'prev') s.index = turn(s.index, -1, menu.length);
@@ -159,7 +318,7 @@ export function dialStep(state, word, { menu = DIAL_MENU, cards = [] } = {}) {
     const ring = boardRing(cards);
     if (word === 'next' || word === 'prev') { s.sub = turn(s.sub, word === 'next' ? 1 : -1, ring.length); return { state: s, actions }; }
     const item = ring[s.sub % ring.length];
-    if (word === 'back' || item.id === 'up') leave();
+    if (word === 'back' || item.id === 'up' || item.id === 'home') leave();
     else actions.push(say(BOARD_PICK, { id: item.card }));
     return { state: s, actions };
   }
