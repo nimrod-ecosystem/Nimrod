@@ -82,6 +82,25 @@ try {
   const none = document.createElement('div');
   mountMusicCard(none, { makePersonState: null, personId: null });
   check('no person yet: it says the list belongs to a person, and offers nothing to add', /belong to a person/.test(none.textContent) && !none.querySelector('[data-music-add]'));
+
+  // 2026-12-03: a record that answers AS it is subscribed to (the Media page's shared one, already loaded) threw
+  // "Cannot access 'fav' before initialization" on every load.
+  {
+    const errs = [];
+    const was = console.error;
+    console.error = (...a) => { errs.push(a.map(String).join(' ')); was.apply(console, a); };
+    const eager = () => {
+      const row = { favourites: [{ id: 'e1', name: 'Morning songs', source: { kind: 'youtube', playlistId: 'PLmorning' } }] };
+      return { load: async () => {}, get: () => row, startPolling() {}, set() {}, subscribe(f) { f(row); return () => {}; }, destroy() {} };
+    };
+    const host2 = document.createElement('div');
+    let c2 = null;
+    try { c2 = mountMusicCard(host2, { makePersonState: eager, personId: 'p2' }); } finally { console.error = was; }
+    await c2.ready; await tick();
+    check('*** a record that answers as it is subscribed to: no error, and the card shows its list ***',
+      !errs.some((e) => /fav|music favourites/.test(e)) && /Morning songs/.test(host2.textContent), J(errs));
+    c2.destroy();
+  }
 } catch (e) {
   check('unexpected error', false, String((e && e.stack) || e));
 }

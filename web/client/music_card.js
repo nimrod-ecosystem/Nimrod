@@ -15,7 +15,11 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': 
 /** The card into `host`: `{ destroy }`. `makePersonState(pid, key)` and `personId` as a Music panel has them. */
 export function mountMusicCard(host, { makePersonState = null, personId = null, whose = '' } = {}) {
   if (!host) return { destroy() {} };
-  const fav = watchFavourites({ makePersonState, personId, onChange: () => render() });
+  // A shared record can answer the moment it is subscribed to (the Media page's is already loaded), which is INSIDE
+  // `watchFavourites`, before `fav` exists: rendering then threw "Cannot access 'fav' before initialization" on every
+  // Media page load (seen 2026-12-03). The first render waits for the card to be set up; the one at the end draws it.
+  let mounted = false;
+  const fav = watchFavourites({ makePersonState, personId, onChange: () => { if (mounted) render(); } });
   let note = '';
   function render() {
     if (!fav) {
@@ -60,6 +64,7 @@ export function mountMusicCard(host, { makePersonState = null, personId = null, 
   };
   host.addEventListener('click', onClick);
   host.addEventListener('submit', onSubmit);
+  mounted = true;
   render();
   return {
     ready: fav ? fav.ready : Promise.resolve(),
