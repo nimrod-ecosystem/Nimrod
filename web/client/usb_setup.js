@@ -1,4 +1,4 @@
-// usb_setup.js - SET UP A CONTROLLER OVER ITS USB CABLE: the Wi-Fi, then pairing, from one page (row 2.442).
+// usb_setup.js - SET UP A CONTROLLER OVER ITS USB CABLE: the Wi-Fi, then pairing, from one page (row 2.443).
 //
 // Mike, 2026-12-04: "This setup seems complicated. Is there going to be an easier way for people to connect devices like
 // this?" The phone way (the device's own network, a form, then a code typed at /pair) stays for a device with no cable

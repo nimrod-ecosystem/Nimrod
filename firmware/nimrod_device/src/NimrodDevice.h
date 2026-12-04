@@ -41,7 +41,7 @@ void begin(const Config &cfg);
 // that means nothing without the site (the Dial).
 void ensureReady(Chooser choose);
 
-// (row 2.442) A DEVICE THAT WORKS WITHOUT THE SITE (the dual buttons: "a portable yes/no device for doctor visits").
+// (row 2.443) A DEVICE THAT WORKS WITHOUT THE SITE (the dual buttons: "a portable yes/no device for doctor visits").
 // Nothing here waits: the saved Wi-Fi is joined in the background, and the site is used only once it is paired.
 void startWiFi();                     // join the saved Wi-Fi in the background, if there is one, and keep rejoining
 bool paired();                        // a key and whose screens are both saved
@@ -51,7 +51,7 @@ bool resumeSetup();                   // the setup page saved a network just bef
 // is then true). Returns true when paired.
 bool connect(Chooser choose, Cancel cancel);
 void forgetAll();                     // Wi-Fi, pairing and whose screens, then start again
-// (row 2.442) Set up over the USB cable from the site's "Add a device" page (Improv Wi-Fi Serial: the Wi-Fi, then the
+// (row 2.443) Set up over the USB cable from the site's "Add a device" page (Improv Wi-Fi Serial: the Wi-Fi, then the
 // claim link for a new pairing code). Call it often from loop(). True when it did something, so the sketch redraws.
 bool serveUsb(Chooser choose, Cancel cancel);
 

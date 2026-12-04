@@ -1,9 +1,9 @@
 // dual_buttons.ino - THE MINI DUAL BUTTON ON ANY M5STACK HOST: Yes, No and Other, said and shown by the device itself, and
-// sent to a person's screens when it is connected (rows 2.413, 2.415, 2.424, 2.441, 2.442; notes HQ, HR 5, HU). The same
+// sent to a person's screens when it is connected (rows 2.413, 2.415, 2.424, 2.441, 2.443; notes HQ, HR 5, HU). The same
 // firmware runs on the Core2, the AtomS3R and the Dial: Mike wants to "mix and match all these M5 units" (row 2.415).
 //
 // Mike, 2026-12-04: "Blue button (farther from cable) = Yes (spoken out loud and shown on screen). Red = No. ... pressing both
-// buttons to say other." And (row 2.442) "I'd like it to be able to do yes no with the buttons now. Even without the site.
+// buttons to say other." And (row 2.443) "I'd like it to be able to do yes no with the buttons now. Even without the site.
 // It would be good to have a portable yes/no device for doctor visits and such." So:
 //   * IT WORKS FROM THE MOMENT IT IS ON, WITH NO WI-FI AND NO ACCOUNT. A press fills the screen with the word, in the colour
 //     of the button that means it, and a host with a speaker (the Core2) says it (firmware/tools/make_device_voice.py: the

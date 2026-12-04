@@ -1,4 +1,4 @@
-"""make_device_voice.py - THE WORDS A NIMROD CONTROLLER SAYS ALOUD ON ITS OWN, BUILT INTO ITS FIRMWARE (row 2.442).
+"""make_device_voice.py - THE WORDS A NIMROD CONTROLLER SAYS ALOUD ON ITS OWN, BUILT INTO ITS FIRMWARE (row 2.443).
 
 Mike, 2026-12-04: the dual button should "do yes no with the buttons now. Even without the site. It would be good to have
 a portable yes/no device for doctor visits and such." So a host with a speaker (the Core2) says the word itself, with no

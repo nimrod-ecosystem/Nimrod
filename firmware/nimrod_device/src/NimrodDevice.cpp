@@ -115,7 +115,7 @@ static int request(const char *method, const String &path, const String &json, S
 
 // ---- 1. Wi-Fi, from a phone ---------------------------------------------------------------------------------------------
 static Cancel cancelled = nullptr;
-static bool resumeFlag = false;   // (row 2.442) the setup page saved a network just before this start
+static bool resumeFlag = false;   // (row 2.443) the setup page saved a network just before this start
 static bool wantsOut() { return cancelled && cancelled(); }
 
 static void setupPortal() {
@@ -235,7 +235,7 @@ static bool pickPerson(Chooser choose) {
   return true;
 }
 
-// ---- 4. (row 2.442) set up over USB: Improv Wi-Fi Serial ----------------------------------------------------------------
+// ---- 4. (row 2.443) set up over USB: Improv Wi-Fi Serial ----------------------------------------------------------------
 // The site's "Add a device" page (web/client/add_device.html, with ESP Web Tools) speaks the open Improv Wi-Fi Serial
 // standard (https://www.improv-wifi.com/serial/) over the USB cable: it asks what the device is, lists the networks it
 // can see, and sends the Wi-Fi name and password. The device joins, asks the site for a pairing code, and answers with
@@ -409,7 +409,7 @@ void ensureReady(Chooser choose) {
 bool online() { return WiFi.status() == WL_CONNECTED; }
 void rejoin() { face("Wi-Fi", "Lost: joining again"); joinWiFi(); }
 
-// ---- (row 2.442) working without the site -------------------------------------------------------------------------------
+// ---- (row 2.443) working without the site -------------------------------------------------------------------------------
 void startWiFi() {
   if (!ssid.length()) { WiFi.mode(WIFI_OFF); return; }
   WiFi.mode(WIFI_STA);

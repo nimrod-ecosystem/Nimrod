@@ -1,5 +1,5 @@
 // add_device.js - THE "ADD A DEVICE" PAGE: a controller plugged into this computer, set up and added to the account
-// from one page (row 2.442; usb_setup.js has the why and the protocol).
+// from one page (row 2.443; usb_setup.js has the why and the protocol).
 //
 // The steps, each one screen of the card: plug it in and press Connect (the browser asks which port: a person's own
 // choice, which the page cannot make for them); the page reads what the device is and the networks it can see; the
