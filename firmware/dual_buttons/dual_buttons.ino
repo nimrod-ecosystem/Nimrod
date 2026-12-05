@@ -21,7 +21,7 @@
 //
 // SETTINGS: HOLD THE HOST'S OWN BUTTON (the Core2's left touch button under the screen, the AtomS3R's screen, the Dial's
 // knob) for MENU_MS. Then red shows the next setting and blue chooses it: Speak (always / only when no screen hears it /
-// never), Loudness, Swap colours, Connect to Nimrod, Forget Wi-Fi and pairing, Done. With no press for MENU_IDLE_MS it
+// never), Loudness, Brightness, Screen off, Pressing the screen, Swap colours, Connect to Nimrod, Forget Wi-Fi and pairing, Done. With no press for MENU_IDLE_MS it
 // closes by itself, so it is never left open on somebody who cannot close it. WITH "PRESSING THE SCREEN" ON (the default
 // since 2026-12-04, see THE SCREEN AS THE RED BUTTON below): the Core2's power button opens them instead, so a palm on the
 // screen cannot.
@@ -45,8 +45,15 @@
 //   MENU_IDLE_MS 30 s  the settings close by themselves: long enough to read a line, short enough not to be left open.
 //   SEND_WAIT_MS 3000  how long a press waits for the site. The word is already on the screen and said; this only bounds
 //                   how long the next press might wait behind a Wi-Fi that is there while the site is not.
-//   DIM_MS 60 s     the screen dims after a minute with no press (the word stays readable), to keep a carried battery;
-//                   any press brightens it. FOR longer: a doctor glancing back later sees it brighter.
+//   THE SCREEN'S LIGHT (Mike, 2026-12-05: "The screens on the Cores need to turn off when they're idle. It drains the
+//   battery. Also, please make them less bright."). Two settings, so neither number is fixed:
+//   BRIGHTNESS Low 32 / Medium 64 / High 128 on M5Unified's 0-255; default Medium, half of what it was (High, 128, is the
+//                   old brightness). FOR brighter: a sunny room. FOR dimmer: a dark room at night and a longer battery.
+//   SCREEN OFF after 30 s / 1 min (the default) / 5 min / never, with no press. The device still works with the screen
+//                   off: a press (the screen, a button, the wheel) lights it AND says its word, so no press is spent
+//                   waking it. FOR longer: a doctor glancing back later still sees the word. FOR shorter: the battery.
+//                   "Never" is for somebody using it on a cable.
+//   DIM_MS 20 s     before it goes off it dims to a quarter (the word stays readable), as it did before at 60 s.
 //   LOUDNESS 96 / 160 / 255  quiet, medium (the default), loud, on M5Unified's 0-255. The Core2's speaker is a small one:
 //                   medium is a room's conversation, loud is for across a room. Each is a setting, so none is fixed.
 //   SPEAK default "always": the device says the word even when it also reaches a screen. AGAINST: two voices when the
@@ -87,11 +94,15 @@ const uint32_t DEBOUNCE_MS = 30;
 const uint32_t MENU_MS = 2000;
 const uint32_t MENU_IDLE_MS = 30000;
 const uint32_t SEND_WAIT_MS = 3000;
-const uint32_t DIM_MS = 60000;
+const uint32_t DIM_MS = 20000;
+const uint8_t BRIGHT[] = { 32, 64, 128 };
+const char *BRIGHT_NAME[] = { "Low", "Medium", "High" };
+const uint32_t OFF_MS[] = { 30000, 60000, 300000, 0 };   // 0: never
+const char *OFF_NAME[] = { "after 30 seconds", "after 1 minute", "after 5 minutes", "never" };
 const uint8_t LOUDNESS[] = { 96, 160, 255 };
 const char *LOUDNESS_NAME[] = { "Quiet", "Medium", "Loud" };
 enum Speak { SPEAK_ALWAYS = 0, SPEAK_NO_SCREEN = 1, SPEAK_NEVER = 2 };
-enum Item { I_SPEAK, I_LOUD, I_SCREEN, I_SWAP, I_WHEEL, I_JOY, I_CONNECT, I_FORGET, I_DONE };
+enum Item { I_SPEAK, I_LOUD, I_BRIGHT, I_OFF, I_SCREEN, I_SWAP, I_WHEEL, I_JOY, I_CONNECT, I_FORGET, I_DONE };
 const char *SPEAK_NAME[] = { "Always", "Only with no screen", "Never" };
 // Orange for Problem: white words on it at about 5 to 1 (dark enough to read), and not the red of No.
 const uint16_t COL_BLUE = 0x1A9F, COL_RED = 0xC8A3, COL_PURPLE = 0x780F, COL_ORANGE = 0xB280;   // RGB565
@@ -107,9 +118,10 @@ bool swapped = false;
 int speakMode = SPEAK_ALWAYS, loud = 1;
 int pinRed = -1, pinBlue = -1;
 int idleRed = HIGH, idleBlue = HIGH;
-uint8_t brightness = 128;
+int brightStep = 1, offStep = 1;
 uint32_t lastPress = 0;
-bool dimmed = false;
+enum Lit { LIT_FULL, LIT_DIM, LIT_OFF };
+int lit = LIT_FULL;
 
 // ---- the buttons ---------------------------------------------------------------------------------------------------------
 // WHICH PORT: FOUND, NOT ASSUMED (2026-12-04). The first version took Port B whenever M5Unified listed one, and on Mike's
@@ -424,9 +436,22 @@ String status() {
   return s;
 }
 
+// The light, and a line over USB each time it changes with what the battery is giving (mA, negative while it drains;
+// the Core2's power chip measures it), so what each step saves is measured, not guessed.
+void litLog(const char *what) {
+  Serial.printf("Nimrod buttons: screen %s, battery %d mA, %d%%\n", what, (int)M5.Power.getBatteryCurrent(),
+                (int)M5.Power.getBatteryLevel());
+}
 void bright() {
-  if (dimmed) { M5.Display.setBrightness(brightness); dimmed = false; }
+  if (lit == LIT_OFF) M5.Display.wakeup();
+  if (lit != LIT_FULL) { M5.Display.setBrightness(BRIGHT[brightStep]); lit = LIT_FULL; litLog("on"); }
   lastPress = millis();
+}
+// With no press: dimmed after DIM_MS, off after the setting's time (never, if it says never).
+void idleLight() {
+  const uint32_t idle = millis() - lastPress;
+  if (lit == LIT_FULL && idle >= DIM_MS) { M5.Display.setBrightness(BRIGHT[brightStep] / 4); lit = LIT_DIM; litLog("dim"); }
+  if (lit != LIT_OFF && OFF_MS[offStep] && idle >= OFF_MS[offStep]) { M5.Display.sleep(); lit = LIT_OFF; litLog("off"); }
 }
 
 void ready() {
@@ -529,12 +554,16 @@ void saveSettings() {
   local.putBool("wheelFlip", wheelFlip);
   local.putInt("joyTurn", joyTurn);
   local.putInt("screenAs", screenAs);
+  local.putInt("bright", brightStep);
+  local.putInt("off", offStep);
 }
 
 String itemLine(int it) {
   switch (it) {
     case I_SPEAK: return String("Speak: ") + SPEAK_NAME[speakMode];
     case I_LOUD: return String("Loudness: ") + LOUDNESS_NAME[loud];
+    case I_BRIGHT: return String("Brightness: ") + BRIGHT_NAME[brightStep];
+    case I_OFF: return String("Screen off: ") + OFF_NAME[offStep];
     case I_SCREEN: {
       if (screenAs == SCREEN_NOTHING) return "Pressing the screen: nothing";
       const bool yes = (screenAs == SCREEN_BLUE) != swapped;
@@ -559,9 +588,10 @@ void connectNow() {
 }
 
 void settings() {
-  int items[9];
+  int items[I_DONE + 1];
   int n = 0;
   if (nimrod::canSpeak()) { items[n++] = I_SPEAK; items[n++] = I_LOUD; }
+  items[n++] = I_BRIGHT; items[n++] = I_OFF;
   items[n++] = I_SCREEN;
   if (nports) items[n++] = I_SWAP;
   if (hasScroll) items[n++] = I_WHEEL;
@@ -584,6 +614,9 @@ void settings() {
       case I_SCREEN: screenAs = screenAs == SCREEN_RED ? SCREEN_BLUE : screenAs == SCREEN_BLUE ? SCREEN_NOTHING : SCREEN_RED; saveSettings(); break;
       case I_SPEAK: speakMode = (speakMode + 1) % 3; saveSettings(); break;
       case I_LOUD: loud = (loud + 1) % 3; saveSettings(); nimrod::say("yes", LOUDNESS[loud]); break;
+      // Shown at once, so the choice is made by looking.
+      case I_BRIGHT: brightStep = (brightStep + 1) % 3; saveSettings(); M5.Display.setBrightness(BRIGHT[brightStep]); break;
+      case I_OFF: offStep = (offStep + 1) % 4; saveSettings(); break;
       case I_SWAP: swapped = !swapped; saveSettings(); break;
       case I_WHEEL: wheelFlip = !wheelFlip; saveSettings(); break;
       case I_JOY: joyTurn = (joyTurn + 1) % 4; saveSettings(); break;
@@ -602,9 +635,10 @@ void setup() {
   M5.begin(cfg);
   findUnits();   // before the ports: a port with a unit on it is the unit's
   findPorts();
-  brightness = M5.Display.getBrightness();
-  if (brightness == 0) brightness = 128;
   local.begin("buttons", false);
+  brightStep = constrain(local.getInt("bright", 1), 0, 2);
+  offStep = constrain(local.getInt("off", 1), 0, 3);
+  M5.Display.setBrightness(BRIGHT[brightStep]);
   swapped = local.getBool("swapped", false);
   speakMode = constrain(local.getInt("speak", SPEAK_ALWAYS), 0, 2);
   loud = constrain(local.getInt("loud", 1), 0, 2);
@@ -644,7 +678,7 @@ void loop() {
     if (M5.BtnA.wasPressed()) aDownAt = millis();
     if (M5.BtnA.isPressed() && aDownAt && millis() - aDownAt >= MENU_MS) { aDownAt = 0; bright(); settings(); return; }
   }
-  if (!dimmed && millis() - lastPress >= DIM_MS) { M5.Display.setBrightness(brightness / 4); dimmed = true; }
+  idleLight();
   // A Scroll unit or joystick: its word, once per push (it must come back, or the wheel be still, before the next).
   const char *u = unitWord();
   if (u) {
