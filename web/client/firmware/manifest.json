@@ -1,6 +1,6 @@
 {
   "format": "nimrod.firmware.v1",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "targets": [
     {
       "id": "core2_buttons",
@@ -28,8 +28,8 @@
         {
           "path": "core2_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1514624,
-          "sha256": "c47148d245e00a7274078c4157313bf7f55a5e6c45c4f71b7e2ee31762404d7b"
+          "bytes": 1516032,
+          "sha256": "a47ee7be21093fbe4055e787c74665cee5fe2c60f86e8dd2861794fd84743a05"
         }
       ]
     },
@@ -59,8 +59,8 @@
         {
           "path": "atoms3r_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1528064,
-          "sha256": "5cafc548a67690855389c7cca80bf3ee758a6a9d6b7f8bb92b78b0c800cd23bc"
+          "bytes": 1529472,
+          "sha256": "a0f684cb7b57d36db1ab2517c110fb7e863fe14acb595748114c06cad66aa21d"
         }
       ]
     },
@@ -90,8 +90,105 @@
         {
           "path": "dial_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1485296,
-          "sha256": "79ca04d079f75cf5734c6051e49560daaa7d99e6ade13ebc3d017d2d6305c622"
+          "bytes": 1486672,
+          "sha256": "33b2c574f0b2b3b8f0c8f3e76e9bb18a65b02ac29f2efe8b02fd7344f6f2c397"
+        }
+      ]
+    },
+    {
+      "id": "dial_wifi",
+      "label": "Dial on Wi-Fi (turn, press, hold)",
+      "chip": "ESP32-S3",
+      "parts": [
+        {
+          "path": "dial_wifi/bootloader.bin",
+          "offset": 0,
+          "bytes": 19984,
+          "sha256": "3a06e81d78e928687d7acd8abcd069543a4413de4398e2e2940a97b3fc739fd8"
+        },
+        {
+          "path": "dial_wifi/partitions.bin",
+          "offset": 32768,
+          "bytes": 3072,
+          "sha256": "1d9cca96de0fe07ad7fc0648b9878ddecd9ce565e38b589ad20fea698ed4c80c"
+        },
+        {
+          "path": "dial_wifi/boot_app0.bin",
+          "offset": 57344,
+          "bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        {
+          "path": "dial_wifi/app.bin",
+          "offset": 65536,
+          "bytes": 1386048,
+          "sha256": "95542fac45eacc8b6418718a99117f7f3d795fc08c83b59d55120f6f8e0a5f49"
+        }
+      ]
+    },
+    {
+      "id": "dial_keyboard",
+      "label": "Dial as a USB keyboard (no Wi-Fi)",
+      "chip": "ESP32-S3",
+      "wifi": false,
+      "after": "Installed. Unplug the Dial and plug it in again: it then works as a keyboard on this computer (turn for next and previous, press to choose, hold for the menu).",
+      "parts": [
+        {
+          "path": "dial_keyboard/bootloader.bin",
+          "offset": 0,
+          "bytes": 19984,
+          "sha256": "cc521020f118145ddb9841692442976c0feda6c5969147d51fb64dca8e1e497d"
+        },
+        {
+          "path": "dial_keyboard/partitions.bin",
+          "offset": 32768,
+          "bytes": 3072,
+          "sha256": "148b959cbff1c38aa8e1d5c0ba9d612c54997b945e56a63f41223eef650653a1"
+        },
+        {
+          "path": "dial_keyboard/boot_app0.bin",
+          "offset": 57344,
+          "bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        {
+          "path": "dial_keyboard/app.bin",
+          "offset": 65536,
+          "bytes": 625168,
+          "sha256": "98b420d88ba13664b066b2c52eb95fe5b687c7fb8b71cc7e3873cb0c828f0ff7"
+        }
+      ]
+    },
+    {
+      "id": "atoms3r_mouse",
+      "label": "Joystick mouse on an AtomS3R (USB, no Wi-Fi)",
+      "chip": "ESP32-S3",
+      "wifi": false,
+      "after": "Installed. Unplug it and plug it in again, with the joystick on its port: it then works as a mouse on this computer.",
+      "parts": [
+        {
+          "path": "atoms3r_mouse/bootloader.bin",
+          "offset": 0,
+          "bytes": 19984,
+          "sha256": "3a06e81d78e928687d7acd8abcd069543a4413de4398e2e2940a97b3fc739fd8"
+        },
+        {
+          "path": "atoms3r_mouse/partitions.bin",
+          "offset": 32768,
+          "bytes": 3072,
+          "sha256": "1d9cca96de0fe07ad7fc0648b9878ddecd9ce565e38b589ad20fea698ed4c80c"
+        },
+        {
+          "path": "atoms3r_mouse/boot_app0.bin",
+          "offset": 57344,
+          "bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        {
+          "path": "atoms3r_mouse/app.bin",
+          "offset": 65536,
+          "bytes": 668832,
+          "sha256": "4138cccb2b5a7515cb298781b6e084a548e652202f113fa7531e30d6caafa3a3"
         }
       ]
     }

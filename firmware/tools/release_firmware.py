@@ -9,10 +9,10 @@ WHERE EACH PART GOES IS THE BUILD'S OWN ANSWER, not written here: arduino-cli wr
 (the board package's own recipe: "--flash-mode dio ... / 0x1000 x.bootloader.bin / 0x8000 x.partitions.bin ..."), and
 this reads it. So an ESP32's bootloader at 0x1000 and an ESP32-S3's at 0x0 come from the boards, not from a table here.
 
-Run it only for a release, deliberately: every run puts about 1.5 MB per controller into the repository's history.
-(Rule 1, argued: the alternative is hosting the files somewhere else, a release page or a bucket, which is one more
-place to sign in to and keep in step. For three controllers updated rarely, the repository is the simpler place; move
-them when they are updated often.)
+Run it only for a release, deliberately: every run puts about 1.5 MB per controller into the repository's history
+(six controllers since 2026-12-04, so about 7 MB a release). (Rule 1, argued: the alternative is hosting the files
+somewhere else, a release page or a bucket, which is one more place to sign in to and keep in step. For a handful of
+controllers updated rarely, the repository is the simpler place; move them when they are updated often.)
 
   py -3.13 firmware/tools/release_firmware.py --cli "<path to arduino-cli.exe>" --config E:\\arduino\\arduino-cli.yaml
 """
@@ -32,7 +32,20 @@ TARGETS = [
      'fqbn': 'm5stack:esp32:m5stack_atoms3r', 'options': S3, 'sketch': 'dual_buttons'},
     {'id': 'dial_buttons', 'label': 'Dual Button on a Dial', 'chip': 'ESP32-S3', 'fqbn': 'm5stack:esp32:m5stack_dial',
      'options': S3, 'sketch': 'dual_buttons'},
+    {'id': 'dial_wifi', 'label': 'Dial on Wi-Fi (turn, press, hold)', 'chip': 'ESP32-S3',
+     'fqbn': 'm5stack:esp32:m5stack_dial', 'options': S3, 'sketch': 'dial_wifi'},
+    # `wifi: False`: a USB keyboard or mouse. It has no Improv, so the page does not ask it for Wi-Fi; `after` is what
+    # the page says instead. Built with the board's own flash size (their sketches' notes), not S3's 8 MB scheme.
+    {'id': 'dial_keyboard', 'label': 'Dial as a USB keyboard (no Wi-Fi)', 'chip': 'ESP32-S3',
+     'fqbn': 'm5stack:esp32:m5stack_dial', 'options': 'USBMode=default,CDCOnBoot=cdc', 'sketch': 'dial_keyboard',
+     'wifi': False, 'after': 'Installed. Unplug the Dial and plug it in again: it then works as a keyboard on this '
+     'computer (turn for next and previous, press to choose, hold for the menu).'},
+    {'id': 'atoms3r_mouse', 'label': 'Joystick mouse on an AtomS3R (USB, no Wi-Fi)', 'chip': 'ESP32-S3',
+     'fqbn': 'm5stack:esp32:m5stack_atoms3r', 'options': 'USBMode=default,CDCOnBoot=cdc', 'sketch': 'joystick_mouse',
+     'wifi': False, 'after': 'Installed. Unplug it and plug it in again, with the joystick on its port: it then '
+     'works as a mouse on this computer.'},
 ]
+# Not on the page: firmware/nano_link (an Arduino Nano, not an ESP; the page's installer, esptool-js, writes ESPs only).
 
 
 def parse_flash_args(text):
@@ -116,7 +129,8 @@ def main(argv=None):
                 f.write(data)
             out_parts.append({'path': f'{t["id"]}/{fname}', 'offset': offset, 'bytes': len(data),
                               'sha256': hashlib.sha256(data).hexdigest()})
-        manifest['targets'].append({k: t[k] for k in ('id', 'label', 'chip')} | {'parts': out_parts})
+        extra = {k: t[k] for k in ('wifi', 'after') if k in t}
+        manifest['targets'].append({k: t[k] for k in ('id', 'label', 'chip')} | extra | {'parts': out_parts})
         print(t['id'], ', '.join(f'{p["path"]}@{hex(p["offset"])}' for p in out_parts), flush=True)
     with open(os.path.join(OUT, 'manifest.json'), 'w', encoding='utf-8', newline='\n') as f:
         json.dump(manifest, f, indent=2)

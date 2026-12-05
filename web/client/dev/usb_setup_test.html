@@ -182,11 +182,13 @@ try {
         { path: 'core2_buttons/bootloader.bin', offset: 0x1000, sha256: await sha256Hex(boot) },
         { path: 'core2_buttons/app.bin', offset: 0x10000, sha256: bad ? '00' : await sha256Hex(app) }] },
       { id: 'dial_buttons', label: 'Dual Button on a Dial', chip: 'ESP32-S3', parts: [] }] });
-    async function run({ chip = 'ESP32', bad = false } = {}) {
+    async function run({ chip = 'ESP32', bad = false, extra = [] } = {}) {
       const stage = document.getElementById('stage');
       const dev = fakeDevice();
       const written = [], steps = [];
       const m = await goodManifest(bad);
+      m.targets.push(...extra);
+      let opened = 0;
       const fetchImpl = async (url) => {
         if (url === '/api/me') return new Response('{"user":"u"}');
         if (url === MANIFEST_URL) return new Response(JSON.stringify(m));
@@ -204,10 +206,10 @@ try {
         },
       });
       const page = mountAddDevice(stage, { nav: { serial: { requestPort: async () => ({}) } }, fetchImpl, origin: 'https://site.test',
-        open: async () => dev.io, esptool, wait: async () => {} });
+        open: async () => { opened++; return dev.io; }, esptool, wait: async () => {} });
       stage.querySelector('[data-install]').click();
-      for (let i = 0; i < 80 && !['wifi', 'failed', 'pick'].includes(page.step); i++) await tick(5);
-      return { page, stage, written, steps, dev };
+      for (let i = 0; i < 80 && !['wifi', 'wifi-only', 'failed', 'pick'].includes(page.step); i++) await tick(5);
+      return { page, stage, written, steps, dev, opened: () => opened };
     }
     const r1 = await run();
     check('*** a new Core2: Nimrod installed from the page, each part where the manifest says ***',
@@ -222,6 +224,18 @@ try {
     check('a chip Nimrod has no firmware for: said, nothing written', r3.page.step === 'failed' && r3.written.length === 0 && /no firmware for this chip/.test(r3.stage.textContent));
     const r4 = await run({ chip: 'ESP32-S3' });
     check('one firmware for the chip: no question asked (the S3 has one in this list)', r4.page.step !== 'pick');
+    // A USB keyboard (wifi: false): no Improv on it, so the page must not ask it for Wi-Fi (2026-12-04).
+    const kb = { id: 'dial_keyboard', label: 'Dial as a USB keyboard (no Wi-Fi)', chip: 'ESP32-S3', wifi: false,
+      after: 'Installed. Unplug the Dial and plug it in again.',
+      parts: [{ path: 'core2_buttons/bootloader.bin', offset: 0x0, sha256: await sha256Hex(boot) },
+        { path: 'core2_buttons/app.bin', offset: 0x10000, sha256: await sha256Hex(app) }] };
+    const r5 = await run({ chip: 'ESP32-S3', extra: [kb] });
+    check('two firmwares for the chip: the page asks which', r5.page.step === 'pick' && r5.stage.querySelectorAll('[data-target]').length === 2, r5.page.step);
+    [...r5.stage.querySelectorAll('[data-target]')].find((b) => /keyboard/.test(b.textContent))?.click();
+    for (let i = 0; i < 80 && !['wifi', 'wifi-only', 'failed'].includes(r5.page.step); i++) await tick(5);
+    check('*** a keyboard installed: its own sentence, no Wi-Fi asked, the device not talked to ***',
+      r5.page.step === 'wifi-only' && /plug it in again/.test(r5.stage.textContent) && r5.opened() === 0
+      && J(r5.written.map(([a]) => a)) === J([0x0, 0x10000]), `${r5.page.step} opened=${r5.opened()} ${r5.stage.textContent.trim().slice(0, 200)}`);
   }
 } catch (err) {
   check('the suite ran to the end', false, String(err && err.stack || err));

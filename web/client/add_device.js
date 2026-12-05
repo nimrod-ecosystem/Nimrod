@@ -257,6 +257,12 @@ export function mountAddDevice(root, {
       });
       await loader.after('hard_reset');
       await endFlasher();
+      if (target.wifi === false) {
+        // A USB keyboard or mouse: no Wi-Fi to give it and nothing to claim. Its own sentence says what to do next.
+        port = null; link = '';
+        step = 'wifi-only'; message = target.after || 'Installed. Unplug it and plug it in again.'; paint();
+        return;
+      }
       step = 'working'; message = 'Installed. The device is starting again…'; paint();
       await wait(RESTART_MS);
       try {
