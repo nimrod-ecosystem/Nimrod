@@ -9911,6 +9911,19 @@ export async function mountKiosk(root, {
     // "c" typed into a text box toggled the camera mirror, an "h" opened the screen picker, and
     // a digit switched panels -- out from under the very field somebody was typing in.
     if (isTyping(e.target)) return;
+    // (2026-12-04, Mike: "We should have some sort of undo") Ctrl+Z undoes the last change to the person's own themes, so
+    // one saved with "I know what I'm doing" that turns out too hard to read is undone from this keyboard; Ctrl+Shift+Z
+    // (or Ctrl+Y) puts it back. The same keys as the room editor (edit_model.js). Only when nothing else took the key
+    // (a module's own undo - the brick builder, a board being drafted, the theme editor - claims it first) and only
+    // when there is a change to undo, so a stray Ctrl+Z on a screen with nothing to undo does nothing.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && /^[zy]$/i.test(e.key)) {
+      if (e.defaultPrevented || !myThemes) return;
+      const again = (e.key.toLowerCase() === 'z' && e.shiftKey) || (e.key.toLowerCase() === 'y' && !e.shiftKey);
+      let done = false;
+      try { done = again ? myThemes.redo() : myThemes.undo(); } catch (err) { console.error('kiosk: undo own themes', err); }
+      if (done) e.preventDefault();
+      return;
+    }
     if (e.key >= '1' && e.key <= '9') { const i = Number(e.key) - 1; if (i < arr.stageDefs().length) showPrimary(i); else return; }
     // bar toggle (2026-10-06): the screen picker moved from H to S ("your Screens"); the bar's key is an ordinary
     // binding (T since row 2.72; bar_toggle.js argues both moves). It brings the bar it hangs off with it, as H's keydown did.

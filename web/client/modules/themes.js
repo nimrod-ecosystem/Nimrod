@@ -107,7 +107,10 @@ registerModule(
         return b;
       };
       bar.replaceChildren(button('Make your own theme', 'data-themes-make'),
-        ...own.map((d) => button(`Change “${d.label}”`, 'data-themes-edit', d.id)));
+        ...own.map((d) => button(`Change “${d.label}”`, 'data-themes-edit', d.id)),
+        // Undo and Redo for a screen with no keyboard (Ctrl+Z and Ctrl+Shift+Z on one with: kiosk.js).
+        ...(mine.canUndo() ? [button('Undo the last change', 'data-themes-undo')] : []),
+        ...(mine.canRedo() ? [button('Redo', 'data-themes-redo')] : []));
     }
     function closeList() {
       try { view?.destroy?.(); } catch { /* gone */ }
@@ -120,6 +123,7 @@ registerModule(
       closeList();
       editor = mountThemeEditor(host, {
         mine: () => mine?.list() || [], save: (defs) => mine?.save(defs), editId,
+        undo: () => !!mine?.undo(), redo: () => !!mine?.redo(), canUndo: () => !!mine?.canUndo(),
         onClose: () => { closeEditor(); },
       });
       host.dataset.themesMode = 'editor';
@@ -175,14 +179,16 @@ registerModule(
         if (ctx.personId && typeof ctx.makePersonState === 'function') {
           try {
             mine = watchMyThemes({ makePersonState: ctx.makePersonState, personId: ctx.personId,
-              onChange: () => { if (!torn) drawBar(); } });
+              onChange: () => { if (torn) return; drawBar(); try { editor?.repaint(); } catch { /* closing */ } } });
           } catch (err) { console.error('themes: your own', err); mine = null; }
           if (mine) { try { await mine.ready; } catch { /* offline: none yet */ } }
           if (torn) return;
         }
         rootEl.addEventListener('click', (ev) => {
-          const b = ev.target.closest?.('[data-themes-make],[data-themes-edit]');
+          const b = ev.target.closest?.('[data-themes-make],[data-themes-edit],[data-themes-undo],[data-themes-redo]');
           if (!b) return;
+          if (b.matches('[data-themes-undo]')) { mine?.undo(); return; }
+          if (b.matches('[data-themes-redo]')) { mine?.redo(); return; }
           openEditor(b.dataset.themesEdit || null);
         });
         drawBar();

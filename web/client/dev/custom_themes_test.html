@@ -17,7 +17,7 @@
 <div id="summary">running...</div>
 <script type="module">
 import { buildTheme, themeProblems, fixWords, normalizeDef, readMyThemes, myThemesRecord, registerCustomThemes,
-  startingColours, customId, isCustomThemeId, mix, six, EDITABLE, CUSTOM_PREFIX, MY_THEMES_KEY, watchMyThemes } from '../custom_themes.js';
+  startingColours, customId, isCustomThemeId, mix, six, EDITABLE, CUSTOM_PREFIX, MY_THEMES_KEY, watchMyThemes, UNDO_MAX } from '../custom_themes.js';
 import { THEMES, TEXT_MIN, worstContrast, listThemes, resolveThemeId, applyTheme, contrast } from '../theme.js';
 import { themeKind, isMovingTheme } from '../theme_gallery.js';
 const out = document.getElementById('results');
@@ -134,6 +134,37 @@ try {
   sub?.({ [MY_THEMES_KEY]: myThemesRecord([]) });
   check('destroyed: its handle let go, and nothing heard after', gone && !!THEMES['mine-s']);
   check('no person, or no rows: no watch (null)', watchMyThemes({ makePersonState: () => handle, personId: '' }) === null && watchMyThemes({ personId: 'p' }) === null);
+  registerCustomThemes([]);
+
+  // "I know what I'm doing" (Mike, 2026-12-04)
+  const faint = { id: 'mine-faint', label: 'Faint', from: 'default', colours: { '--bg': '#888888', '--surface': '#999999', '--text': '#777777' } };
+  check('*** a theme below the floor saved with "I know what I\'m doing" IS registered; the same without it is not ***',
+    J(registerCustomThemes([{ ...faint, iKnow: true }, { ...faint, id: 'mine-faint2' }])) === J(['mine-faint']) && !!THEMES['mine-faint']);
+  check('...the flag survives cleaning only as true', normalizeDef({ ...faint, iKnow: true }).iKnow === true && !('iKnow' in normalizeDef({ ...faint, iKnow: 'yes' })));
+  registerCustomThemes([]);
+
+  // Undo and Redo, kept on the row.
+  row = {};
+  const u = watchMyThemes({ makePersonState: () => handle, personId: 'p1' });
+  await u.ready;
+  check('nothing saved yet: nothing to undo', u.canUndo() === false && u.undo() === false);
+  u.save([{ id: 'mine-a1', label: 'A', from: 'default', colours: {} }]);
+  u.save([{ id: 'mine-a1', label: 'A', from: 'default', colours: {} }, { ...faint, iKnow: true }]);
+  check('two saves: the faint one is in, and the row keeps the versions before', !!THEMES['mine-faint'] && row[MY_THEMES_KEY].past.length === 2 && u.canUndo());
+  check('*** Undo puts the list back as it was (the faint one out, from every screen) ***', u.undo() === true && !THEMES['mine-faint'] && !!THEMES['mine-a1']
+    && u.canRedo() && row[MY_THEMES_KEY].themes.length === 1, J(row[MY_THEMES_KEY]));
+  check('Redo puts it back again', u.redo() === true && !!THEMES['mine-faint'] && !u.canRedo());
+  u.undo();
+  u.save([]);
+  check('a new save after an undo forgets what was undone (no redo)', !u.canRedo() && u.canUndo());
+  for (let i = 0; i < UNDO_MAX + 5; i++) u.save([{ id: 'mine-a1', label: `A${i}`, from: 'default', colours: {} }]);
+  check(`at most ${UNDO_MAX} versions are kept`, row[MY_THEMES_KEY].past.length === UNDO_MAX);
+  // Another screen's watch reads the same versions from the row.
+  const other = watchMyThemes({ makePersonState: () => handle, personId: 'p1' });
+  await other.ready;
+  check('*** another screen (another watch of the row) can undo the same change ***', other.canUndo() && other.undo() === true
+    && row[MY_THEMES_KEY].themes[0].label === `A${UNDO_MAX + 3}`, J(row[MY_THEMES_KEY].themes));
+  u.destroy(); other.destroy();
   registerCustomThemes([]);
 } catch (err) {
   check('the suite ran to the end', false, String(err && err.stack || err));

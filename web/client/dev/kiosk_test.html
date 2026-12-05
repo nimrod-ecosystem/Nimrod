@@ -1641,6 +1641,54 @@ const toTab = (m, id) => {
   }
 
   // ============================================================================================
+  // THE PERSON'S OWN THEMES ON A SCREEN, AND CTRL+Z (row 2.431; Mike, 2026-12-04: "go with the I know what I'm doing
+  // switch ... We should have some sort of undo"). A theme saved below the floor with "I know what I'm doing" is a theme
+  // on the screen; Ctrl+Z on the screen puts the person's themes back as they were, on the row, so every screen follows.
+  try {
+    const tProfiles = createProfilesClient({ user: USER });
+    const tp = await tProfiles.create('TEST-own-themes');
+    const tFull = await tProfiles.get(tp.id);
+    const faint = { id: 'mine-faint-k1', label: 'Faint', from: 'default', iKnow: true,
+      colours: { '--bg': '#888888', '--surface': '#999999', '--text': '#777777' } };
+    const tState = createState({ url: tProfiles.personStateURL(tFull.person_id, 'my-themes'), user: USER });
+    await tState.load().catch(() => {});
+    tState.set({ 'my-themes': { v: 1, themes: [faint], past: [[]], future: [] } });
+    await tState.flush();
+    tState.destroy();
+    const troot = document.createElement('div');
+    document.body.append(troot);
+    const tk = await mountKiosk(troot, { user: USER, profileId: tp.id, profiles: tProfiles, bus: createBus() });
+    const { THEMES: T } = await import('../theme.js');
+    check('*** the screen registers the person’s own theme, the one saved below the floor too ***', await settled(() => !!T['mine-faint-k1'], 4000));
+    const z = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true });
+    document.body.dispatchEvent(z);
+    check('*** Ctrl+Z on the screen undoes it: gone from the screen, and the key claimed ***', z.defaultPrevented && await settled(() => !T['mine-faint-k1'], 3000));
+    let back = null;
+    for (let i = 0; i < 15; i++) {   // the screen's write reaches the server after its own short wait
+      back?.destroy();
+      back = createState({ url: tProfiles.personStateURL(tFull.person_id, 'my-themes'), user: USER });
+      await back.load().catch(() => {});
+      if (back.get()?.['my-themes']?.future?.length === 1) break;
+      await sleep(250);
+    }
+    check('...on the person’s row, so every screen follows', JSON.stringify(back.get()?.['my-themes']?.themes) === '[]' && back.get()?.['my-themes']?.future?.length === 1,
+      JSON.stringify(back.get()?.['my-themes']));
+    back.destroy();
+    const y = new KeyboardEvent('keydown', { key: 'Z', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true });
+    document.body.dispatchEvent(y);
+    check('Ctrl+Shift+Z puts it back', y.defaultPrevented && await settled(() => !!T['mine-faint-k1'], 3000));
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true }));
+    await settled(() => !T['mine-faint-k1'], 3000);
+    const none = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true });
+    document.body.dispatchEvent(none);
+    check('*** nothing left to undo: Ctrl+Z is not claimed (the page keeps its key) ***', none.defaultPrevented === false);
+    try { tk?.destroy?.(); } catch { /* already gone */ }
+    troot.remove();
+  } catch (e) {
+    check('the own-themes section threw', false, String((e && e.stack) || e));
+  }
+
+  // ============================================================================================
   // A REAL BOUND SWITCH/MOUSE MUST NOT HIJACK THE KIOSK'S OWN CHROME. Found 2026-09-21 — Mike,
   // on the real kiosk: "Clicking on anything in the settings menu just jumps you to selecting
   // a different item... I'll click on Colours and it will jump to someone else using this

@@ -7,7 +7,9 @@
 // it would be (page, a panel, words, softer words, a hint, a button, a link, a right and a wrong answer), and what
 // stops it being saved, in words ("Hints: 3.1 to 1, needs 4.5"). "Fix the words" moves only the words colour to the
 // nearest one that reads (fixWords). Save is held while a problem stands: the same floors the site's own themes are
-// held to. WHETHER ANYBODY MAY GO BELOW THEM FOR THEMSELVES IS ON MIKE'S LIST, not decided here.
+// held to, UNLESS "I know what I'm doing" is ticked (Mike, 2026-12-04), which is shown only while there is a problem,
+// starts unticked, and says how to get back: Ctrl+Z on any screen showing it, or Undo here (custom_themes.js keeps the
+// earlier versions on the person's row).
 //
 // It saves nothing itself: `save(defs)` is the caller's (themes.js: the person's row through watchMyThemes), so a
 // test or a page with no person can mount it. NO MODAL: it lives in the panel's own box, and "Done" (or the panel
@@ -35,7 +37,8 @@ export function problemText(p) {
  *   mine()    the person's own themes now (defs).  save(defs) writes the whole list (returns the cleaned list).
  *   editId    one of theirs to edit; else a new one, started from `from` (a site theme id; default the default).
  */
-export function mountThemeEditor(host, { mine = () => [], save = null, onClose = null, editId = null, from = DEFAULT_THEME } = {}) {
+export function mountThemeEditor(host, { mine = () => [], save = null, onClose = null, editId = null, from = DEFAULT_THEME,
+  undo = null, canUndo = () => false, redo = null } = {}) {
   const existing = editId ? (mine() || []).find((d) => d.id === editId) : null;
   const startFrom = existing?.from || (THEMES[from] && !isCustomThemeId(from) ? from : DEFAULT_THEME);
   const draft = {
@@ -43,6 +46,7 @@ export function mountThemeEditor(host, { mine = () => [], save = null, onClose =
     label: existing?.label || '',
     from: startFrom,
     colours: { ...startingColours(startFrom), ...(existing?.colours || {}) },
+    iKnow: existing?.iKnow === true,
   };
   let said = '';
 
@@ -72,9 +76,15 @@ export function mountThemeEditor(host, { mine = () => [], save = null, onClose =
       </div>
     </div>
     <div data-te-problems role="status" aria-live="polite"></div>
+    <div data-te-iknow-box hidden>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" data-te-iknow> I know what I’m doing: save it anyway</label>
+      <p style="margin:4px 0 0;color:var(--text-muted)">If it turns out too hard to read, press Ctrl+Z on any screen showing it,
+        or Undo here, and your themes go back to how they were. Ctrl+Shift+Z puts the change back again.</p>
+    </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap">
       <button type="button" data-te-fix>Fix the words</button>
       <button type="button" data-te-save>Save</button>
+      <button type="button" data-te-undo>Undo the last save</button>
       ${existing ? '<button type="button" data-te-delete>Delete this theme</button>' : ''}
       <button type="button" data-te-close>Done</button>
     </div>
@@ -82,7 +92,7 @@ export function mountThemeEditor(host, { mine = () => [], save = null, onClose =
   const $ = (sel) => host.querySelector(sel);
   const sample = $('[data-te-sample]');
 
-  function current() { return { id: draft.id || 'mine-draft', label: draft.label || 'My theme', from: draft.from, colours: { ...draft.colours } }; }
+  function current() { return { id: draft.id || 'mine-draft', label: draft.label || 'My theme', from: draft.from, colours: { ...draft.colours }, iKnow: draft.iKnow }; }
   function problems() { return themeProblems(buildTheme(current())); }
   function paint() {
     const theme = buildTheme(current());
@@ -95,8 +105,13 @@ export function mountThemeEditor(host, { mine = () => [], save = null, onClose =
       box.innerHTML += `<p style="margin:0">Not saved yet: some words would be hard to read.</p><ul style="margin:4px 0 0">${
         probs.map((p) => `<li>${esc(problemText(p))}</li>`).join('')}</ul>`;
     }
-    $('[data-te-save]').disabled = !!probs.length || typeof save !== 'function';
+    $('[data-te-save]').disabled = (!!probs.length && !draft.iKnow) || typeof save !== 'function';
     $('[data-te-fix]').hidden = !probs.length;
+    $('[data-te-iknow-box]').hidden = !probs.length;
+    $('[data-te-iknow]').checked = draft.iKnow;
+    let undoable = false;
+    try { undoable = !!canUndo(); } catch { undoable = false; }
+    $('[data-te-undo]').hidden = typeof undo !== 'function' || !undoable;
     for (const input of host.querySelectorAll('[data-te-c]')) input.value = draft.colours[input.dataset.teC] || '#000000';
   }
 
@@ -108,6 +123,8 @@ export function mountThemeEditor(host, { mine = () => [], save = null, onClose =
       draft.colours = { ...startingColours(value) };   // "start from" starts again from that theme's five
     } else if (key === 'label') {
       draft.label = String(value || '').slice(0, 40);
+    } else if (key === 'iKnow') {
+      draft.iKnow = value === true;
     } else if (EDITABLE.some((e) => e.key === key)) {
       draft.colours[key] = String(value || '').toLowerCase();
     }
@@ -122,16 +139,33 @@ export function mountThemeEditor(host, { mine = () => [], save = null, onClose =
   }
 
   function doSave() {
-    if (typeof save !== 'function' || problems().length) return null;
+    const below = problems().length > 0;
+    if (typeof save !== 'function' || (below && !draft.iKnow)) return null;
     const label = (draft.label || '').trim() || 'My theme';
     if (!draft.id) draft.id = customId(label);
-    const def = normalizeDef({ id: draft.id, label, from: draft.from, colours: draft.colours });
+    // "I know" is kept only while it is needed: a theme that reads again is saved as an ordinary one.
+    const def = normalizeDef({ id: draft.id, label, from: draft.from, colours: draft.colours, iKnow: below });
     if (!def) return null;
     const list = (mine() || []).filter((d) => d.id !== def.id);
     const out = save([...list, def]);
     said = `Saved. "${label}" is in the list of themes now.`;
     paint();
     return out;
+  }
+
+  // Undo (or redo) the last save of the person's themes (any of them), and show this theme as it is now.
+  function doUndo(again = false) {
+    const fn = again ? redo : undo;
+    if (typeof fn !== 'function' || !fn()) return false;
+    const now = (mine() || []).find((d) => d.id === draft.id);
+    if (now) { draft.label = now.label; draft.from = now.from; draft.colours = { ...startingColours(now.from), ...now.colours }; draft.iKnow = now.iKnow === true; }
+    const name = host.querySelector('[data-te-name]');
+    if (name) name.value = draft.label;
+    const sel = host.querySelector('[data-te-from]');
+    if (sel) sel.value = draft.from;
+    said = again ? 'Put back again.' : (now ? 'Undone: this theme is back to how it was.' : 'Undone: the last save was taken back.');
+    paint();
+    return true;
   }
 
   function doDelete() {
@@ -145,28 +179,43 @@ export function mountThemeEditor(host, { mine = () => [], save = null, onClose =
     if (t.matches?.('[data-te-c]')) set(t.dataset.teC, t.value);
     else if (t.matches?.('[data-te-name]')) set('label', t.value);
     else if (t.matches?.('[data-te-from]')) set('from', t.value);
+    else if (t.matches?.('[data-te-iknow]')) set('iKnow', t.checked === true);
   };
   const onClick = (ev) => {
     const b = ev.target.closest?.('button');
     if (!b) return;
     if (b.matches('[data-te-fix]')) fix();
     else if (b.matches('[data-te-save]')) doSave();
+    else if (b.matches('[data-te-undo]')) doUndo(false);
     else if (b.matches('[data-te-delete]')) doDelete();
     else if (b.matches('[data-te-close]')) onClose?.({ saved: draft.id });
+  };
+  // Ctrl+Z / Ctrl+Shift+Z (and Ctrl+Y) here undo and redo the saves, as edit_model.js's keys do in the room editor. Not in
+  // the name box, which has its own undo for the letters typed. Claimed (preventDefault) so the screen's own Ctrl+Z
+  // (kiosk.js) does not undo a second time.
+  const onKey = (e) => {
+    if (!(e.ctrlKey || e.metaKey) || e.altKey || e.target?.matches?.('[data-te-name]')) return;
+    const k = String(e.key || '').toLowerCase();
+    const again = (k === 'z' && e.shiftKey) || (k === 'y' && !e.shiftKey);
+    if (k !== 'z' && !again) return;
+    if (doUndo(again)) e.preventDefault();
   };
   host.addEventListener('input', onInput);
   host.addEventListener('change', onInput);
   host.addEventListener('click', onClick);
+  host.addEventListener('keydown', onKey);
   paint();
 
   return {
-    set, fix, save: doSave, delete: doDelete,
+    set, fix, save: doSave, delete: doDelete, undo: () => doUndo(false), redo: () => doUndo(true), repaint: paint,
     probe: () => ({ draft: current(), problems: problems(), canSave: !$('[data-te-save]')?.disabled, said,
+      iKnowShown: !$('[data-te-iknow-box]')?.hidden, undoShown: !$('[data-te-undo]')?.hidden,
       sample: sample.style.getPropertyValue('--bg').trim() }),
     destroy() {
       host.removeEventListener('input', onInput);
       host.removeEventListener('change', onInput);
       host.removeEventListener('click', onClick);
+      host.removeEventListener('keydown', onKey);
       host.innerHTML = '';
     },
   };

@@ -23,9 +23,13 @@
 // the muted words must clear TEXT_MIN (4.5:1) on every surface, with normal vision and with deuteranopia (theme.js
 // worstContrast), as the suite already holds every site theme to. A theme that fails is not saved; `themeProblems`
 // says which pair fails and by how much, and `fixWords` offers the nearest words that pass. Who wants the opposite,
-// a theme below the floor? Somebody who likes a low-contrast look for themselves. Not offered: these screens are
-// read from across a room by people whose sight is the reason the floors exist, and a theme picked for one person is
-// often seen by another. Kept as a question for Mike rather than a rule (MIKE_LIST).
+// a theme below the floor? Somebody who likes a low-contrast look for themselves.
+// *** "I KNOW WHAT I'M DOING" (Mike, 2026-12-04: "go with the I know what I'm doing switch ... We should have some sort
+// of undo and mention it with the I know what I'm doing"). *** A theme saved with `iKnow: true` is registered even
+// below the floor. Off by default, per theme, and the editor says how to get back: the person's themes keep their
+// last UNDO_MAX versions on the row (`past` / `future`), so Ctrl+Z on any screen showing it (kiosk.js), or Undo in the
+// Themes panel, puts the list back as it was. On the row, not in a browser: a theme too faint to read on the screen
+// in the room is undone from that screen's keyboard or from a phone, whichever is to hand.
 //
 // STORED PER PERSON (`MY_THEMES_KEY`), like presets (presets.js argues the scope): a theme is made FOR somebody's
 // screens. The id carries `CUSTOM_PREFIX`, so it can never collide with a site theme, now or later.
@@ -80,7 +84,7 @@ export function normalizeDef(d, themes = THEMES) {
   const from = typeof d.from === 'string' && themes[d.from] && !isCustomThemeId(d.from) ? d.from : 'default';
   const colours = {};
   for (const k of EDITABLE_KEYS) if (HEX.test(String(d.colours?.[k] || ''))) colours[k] = String(d.colours[k]).toLowerCase();
-  return { id: d.id, label, from, colours };
+  return d.iKnow === true ? { id: d.id, label, from, colours, iKnow: true } : { id: d.id, label, from, colours };
 }
 
 /**
@@ -173,19 +177,27 @@ export function readMyThemes(saved, themes = THEMES) {
   const seen = new Set();
   return list.map((d) => normalizeDef(d, themes)).filter((d) => d && !seen.has(d.id) && seen.add(d.id));
 }
-export const myThemesRecord = (defs) => ({ v: MY_THEMES_VERSION, themes: defs });
+export const myThemesRecord = (defs, { past = [], future = [] } = {}) => ({ v: MY_THEMES_VERSION, themes: defs, past, future });
+// How many earlier versions of the list are kept for Undo (and Redo). Argued: a list of a few themes is small, and ten
+// steps covers an afternoon of trying colours; more is a longer row for steps nobody goes back to.
+export const UNDO_MAX = 10;
+/** The kept versions on a saved row, each cleaned (a list of definitions). PURE. */
+function versions(saved, key, themes) {
+  const list = saved && saved.v === MY_THEMES_VERSION && Array.isArray(saved[key]) ? saved[key] : [];
+  return list.filter(Array.isArray).slice(-UNDO_MAX).map((defs) => readMyThemes(myThemesRecord(defs), themes));
+}
 
 /**
- * PUT A PERSON'S THEMES BESIDE THE SITE'S: each one that builds AND passes goes into THEMES under its own id, and any
- * custom theme put there before that is not in `defs` is taken out (somebody deleted it, or the screen is now for
- * somebody else). A theme that fails the floors is NOT registered: a screen set to it paints the default theme
- * (resolveThemeId), which reads. -> the ids registered.
+ * PUT A PERSON'S THEMES BESIDE THE SITE'S: each one that builds AND passes (or was saved with "I know what I'm doing")
+ * goes into THEMES under its own id, and any custom theme put there before that is not in `defs` is taken out
+ * (somebody deleted it, or the screen is now for somebody else). A theme that fails the floors without it is NOT
+ * registered: a screen set to it paints the default theme (resolveThemeId), which reads. -> the ids registered.
  */
 export function registerCustomThemes(defs, themes = THEMES) {
   const keep = new Set();
   for (const d of defs || []) {
     const t = buildTheme(d, themes);
-    if (!t || themeProblems(t).length) continue;
+    if (!t || (themeProblems(t).length && d.iKnow !== true)) continue;
     themes[d.id] = t;
     keep.add(d.id);
   }
@@ -197,7 +209,8 @@ export function registerCustomThemes(defs, themes = THEMES) {
  * A PERSON'S THEMES, KEPT REGISTERED: reads their row (MY_THEMES_KEY), registers what passes, and again whenever it
  * changes (an edit on another device lands here). `onChange(defs)` after each registering, so a screen can repaint
  * a theme whose colours just changed. `save(defs)` writes the list (the editor). The music favourites' shape
- * (music_favourites.js watchFavourites). -> { ready, list, save, destroy } or null with no person.
+ * (music_favourites.js watchFavourites). -> { ready, list, save, undo, redo, canUndo, canRedo, destroy } or null with
+ * no person.
  */
 export function watchMyThemes({ makePersonState, personId, onChange = null, themes = THEMES } = {}) {
   if (typeof makePersonState !== 'function' || !personId) return null;
@@ -205,24 +218,45 @@ export function watchMyThemes({ makePersonState, personId, onChange = null, them
   try { handle = makePersonState(personId, MY_THEMES_KEY); } catch { handle = null; }
   if (!handle) return null;
   let defs = [];
+  let past = [];
+  let future = [];
   let gone = false;
   const take = (row) => {
     if (gone) return;
-    defs = readMyThemes(row?.[MY_THEMES_KEY], themes);
+    const saved = row?.[MY_THEMES_KEY];
+    defs = readMyThemes(saved, themes);
+    past = versions(saved, 'past', themes);
+    future = versions(saved, 'future', themes);
     registerCustomThemes(defs, themes);
     try { onChange?.(defs); } catch (err) { console.error('my themes', err); }
   };
+  const write = (record) => { handle.set?.({ [MY_THEMES_KEY]: record }); take({ [MY_THEMES_KEY]: record }); };
   const ready = Promise.resolve(handle.load?.()).catch(() => {}).then(() => take(handle.get?.()));
   const off = handle.subscribe?.((row) => take(row));
   handle.startPolling?.();
   return {
     ready,
     list: () => defs.map((d) => ({ ...d, colours: { ...d.colours } })),
+    /** Write the whole list; the list as it was is kept for Undo, and anything undone is forgotten. */
     save(next) {
       const clean = readMyThemes(myThemesRecord(next || []), themes);
-      handle.set?.({ [MY_THEMES_KEY]: myThemesRecord(clean) });
-      take({ [MY_THEMES_KEY]: myThemesRecord(clean) });
+      write(myThemesRecord(clean, { past: [...past, defs].slice(-UNDO_MAX), future: [] }));
       return clean;
+    },
+    canUndo: () => past.length > 0,
+    canRedo: () => future.length > 0,
+    /** The list as it was before the last change (true), or nothing to undo (false). */
+    undo() {
+      if (!past.length) return false;
+      const back = past[past.length - 1];
+      write(myThemesRecord(back, { past: past.slice(0, -1), future: [...future, defs].slice(-UNDO_MAX) }));
+      return true;
+    },
+    redo() {
+      if (!future.length) return false;
+      const fwd = future[future.length - 1];
+      write(myThemesRecord(fwd, { past: [...past, defs].slice(-UNDO_MAX), future: future.slice(0, -1) }));
+      return true;
     },
     destroy() {
       gone = true;

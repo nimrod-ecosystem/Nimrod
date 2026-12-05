@@ -476,6 +476,36 @@ try {
     await settled(() => inst.impl.__probe().mode === 'preview', 2000);
     check('*** Delete takes it off the row and out of the list of themes; the others stay ***', !THEMES[id] && !!THEMES['mine-other-1']
       && J(inst.impl.__probe().mine.map((d) => d.id)) === J(['mine-other-1']) && !bar.querySelector(`[data-themes-edit="${id}"]`));
+    // "I know what I'm doing" and Undo (Mike, 2026-12-04).
+    bar.querySelector('[data-themes-make]').click();
+    ed = inst.impl.__editor();
+    check('a theme that passes: no "I know" box', ed.probe().iKnowShown === false);
+    ed.set('--bg', '#888888'); ed.set('--surface', '#999999'); ed.set('--text', '#777777');
+    check('*** below the floor: the "I know what I’m doing" box shows, unticked, and says how to undo ***', ed.probe().iKnowShown === true
+      && mount.querySelector('[data-te-iknow]').checked === false && ed.probe().canSave === false
+      && /Ctrl\+Z on any screen showing it/.test(mount.querySelector('[data-te-iknow-box]').textContent));
+    const tick = mount.querySelector('[data-te-iknow]');
+    tick.checked = true; tick.dispatchEvent(new Event('change', { bubbles: true }));
+    check('ticked, it may be saved', ed.probe().canSave === true);
+    const nm = mount.querySelector('[data-te-name]');
+    nm.value = 'Faint'; nm.dispatchEvent(new Event('input', { bubbles: true }));
+    mount.querySelector('[data-te-save]').click();
+    const faintId = inst.impl.__probe().mine.find((d) => d.label === 'Faint')?.id;
+    check('*** saved below the floor: it is a theme (a screen set to it paints it), marked as chosen anyway ***', !!faintId && !!THEMES[faintId]
+      && inst.impl.__probe().mine.find((d) => d.id === faintId).iKnow === true);
+    check('...and the editor offers Undo', ed.probe().undoShown === true);
+    mount.querySelector('[data-te-name]').dispatchEvent(new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true }));
+    check('Ctrl+Z in the name box is the box’s own (letters), not the themes’', !!THEMES[faintId]);
+    const zk = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true });
+    mount.querySelector('[data-te-save]').dispatchEvent(zk);
+    check('*** Ctrl+Z in the editor undoes the save: the faint theme is gone, and the key is claimed (the screen does not undo twice) ***',
+      !THEMES[faintId] && zk.defaultPrevented && /Undone/.test(ed.probe().said));
+    mount.querySelector('[data-te-save]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Z', ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    check('Ctrl+Shift+Z puts it back', !!THEMES[faintId]);
+    mount.querySelector('[data-te-close]').click();
+    await settled(() => inst.impl.__probe().mode === 'preview', 2000);
+    check('*** the bar offers Undo (for a screen with no keyboard), and it works ***', !!bar.querySelector('[data-themes-undo]')
+      && (bar.querySelector('[data-themes-undo]').click(), !THEMES[faintId]) && !!bar.querySelector('[data-themes-redo]'));
     inst.destroy();
     // Without a person there is nowhere to keep one: no bar.
     const inst2 = mountModule('themes', { mount, bus, state: fakeState(), events: null, user: null, profileId: 'nobody', personId: null, instanceId: 'no-person' });
