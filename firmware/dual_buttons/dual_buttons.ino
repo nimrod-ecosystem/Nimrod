@@ -53,6 +53,28 @@
 //                   then the person next to her hears nothing. A second voice is a smaller failure than none.
 //   COLOURS: the word fills the screen in the colour of the button that means it (blue, red; purple, the two together,
 //                   for Other), so the person pressing sees the link; white text on all three.
+//
+// THE SCROLL UNIT AND THE JOYSTICK (2026-12-04). Mike: "Can we try the scroll unit up for yes and down for no. Same thing
+// with the joystick but that could also have left for other and right for problem." Either one plugged into the host's
+// I2C port (Port A; the AtomS3R's only port) WHEN THE HOST IS TURNED ON is found and gives the same words:
+//   Scroll unit (0x40):  wheel up Yes, wheel down No, its press Other (Code's guess: Mike gave the wheel two words, and
+//                        Other is the dual button's third).
+//   Joystick 2 (0x63):   up Yes, down No, left Other, right Problem (a fourth word, sent to the screens as
+//                        buttons/problem and said by the device). Its press does nothing yet.
+// Found at start-up only: looking for a unit means driving the port as I2C, and on a host whose dual button is on that
+// port it would stop the button from working. So the port with a unit on it is not watched for the dual button; the
+// dual button still works on another port (the Core2's B or C). In the settings a unit's up chooses and down goes on
+// (as blue and red do). Which way is up on each is not known until a unit is in hand: the settings have "Swap the wheel"
+// and "Joystick turned" (a quarter turn at a time), so neither needs new firmware.
+// THE UNITS' REGISTERS are M5Stack's (Scroll: 0x10 the count, two bytes, 0x20 the button) and two community drivers'
+// for the Joystick 2 (0x10 X and 0x11 Y, one byte each, about 128 at rest; 0x20 the button). Every resting value - the
+// stick's middle, each button's "not pressed" - is READ at start-up, not assumed, as the dual button's pins are.
+// THE NUMBERS (Rule 1, argued):
+//   WHEEL_QUIET_MS 300  one flick of the wheel is one word: after it moves, it must be still this long before it can
+//                   say another. FOR shorter: two quick words. FOR longer: a slow hand's one long turn stays one word.
+//   JOY_TILT 80 / JOY_BACK 30  out of about 128: a word when the stick is pushed well past half-way, and the next only
+//                   after it has come back near the middle, so a stick held over is one word, not a stream.
+//   UNIT_POLL_MS 10  how often the units are read: a press is never later than that, and the port is not kept busy.
 
 #include <M5Unified.h>
 #include <NimrodDevice.h>
@@ -67,9 +89,16 @@ const uint32_t DIM_MS = 60000;
 const uint8_t LOUDNESS[] = { 96, 160, 255 };
 const char *LOUDNESS_NAME[] = { "Quiet", "Medium", "Loud" };
 enum Speak { SPEAK_ALWAYS = 0, SPEAK_NO_SCREEN = 1, SPEAK_NEVER = 2 };
-enum Item { I_SPEAK, I_LOUD, I_SWAP, I_CONNECT, I_FORGET, I_DONE };
+enum Item { I_SPEAK, I_LOUD, I_SWAP, I_WHEEL, I_JOY, I_CONNECT, I_FORGET, I_DONE };
 const char *SPEAK_NAME[] = { "Always", "Only with no screen", "Never" };
-const uint16_t COL_BLUE = 0x1A9F, COL_RED = 0xC8A3, COL_PURPLE = 0x780F;   // RGB565
+// Orange for Problem: white words on it at about 5 to 1 (dark enough to read), and not the red of No.
+const uint16_t COL_BLUE = 0x1A9F, COL_RED = 0xC8A3, COL_PURPLE = 0x780F, COL_ORANGE = 0xB280;   // RGB565
+const uint8_t SCROLL_ADDR = 0x40, SCROLL_REG_COUNT = 0x10, SCROLL_REG_BTN = 0x20;
+const uint8_t JOY_ADDR = 0x63, JOY_REG_X = 0x10, JOY_REG_Y = 0x11, JOY_REG_BTN = 0x20;
+const uint32_t UNIT_FREQ = 100000;
+const uint32_t UNIT_POLL_MS = 10;
+const uint32_t WHEEL_QUIET_MS = 300;
+const int JOY_TILT = 80, JOY_BACK = 30;
 
 Preferences local;
 bool swapped = false;
@@ -96,6 +125,91 @@ int nports = 0, active = -1;
 
 bool pullable(int pin) { return pin >= 0 && !(pin >= 34 && pin <= 39); }
 
+// ---- the Scroll unit and the Joystick 2, on the I2C port ------------------------------------------------------------------
+enum Dir { D_NONE = 0, D_UP, D_DOWN, D_LEFT, D_RIGHT };
+bool hasScroll = false, hasJoy = false;
+int i2cSda = -1, i2cScl = -1;            // the port the units are on: not watched for the dual button
+bool wheelFlip = false;                  // settings: "Swap the wheel"
+int joyTurn = 0;                         // settings: "Joystick turned", in quarter turns
+int16_t wheelLast = 0;
+int wheelBtnRest = -1, joyBtnRest = -1, joyRestX = 128, joyRestY = 128;
+int wheelDir = D_NONE, joyDir = D_NONE;
+bool wheelPress = false;
+uint32_t wheelMovedAt = 0, unitPolledAt = 0;
+
+bool unitRead(uint8_t addr, uint8_t reg, uint8_t *out, size_t n) { return M5.Ex_I2C.readRegister(addr, reg, out, n, UNIT_FREQ); }
+int unitByte(uint8_t addr, uint8_t reg) { uint8_t b = 0; return unitRead(addr, reg, &b, 1) ? b : -1; }
+bool wheelCount(int16_t &v) {
+  uint8_t b[2];
+  if (!unitRead(SCROLL_ADDR, SCROLL_REG_COUNT, b, 2)) return false;
+  v = (int16_t)(b[0] | (b[1] << 8));
+  return true;
+}
+bool onUnitPort(int pin) { return pin >= 0 && (pin == i2cSda || pin == i2cScl); }
+
+void findUnits() {
+  if (!M5.Ex_I2C.begin()) return;
+  hasScroll = M5.Ex_I2C.scanID(SCROLL_ADDR, UNIT_FREQ);
+  hasJoy = M5.Ex_I2C.scanID(JOY_ADDR, UNIT_FREQ);
+  if (!hasScroll && !hasJoy) { M5.Ex_I2C.release(); return; }   // the port is the dual button's again
+  i2cSda = M5.Ex_I2C.getSDA();
+  i2cScl = M5.Ex_I2C.getSCL();
+  if (hasScroll) { wheelCount(wheelLast); wheelBtnRest = unitByte(SCROLL_ADDR, SCROLL_REG_BTN); }
+  if (hasJoy) {
+    const int x = unitByte(JOY_ADDR, JOY_REG_X), y = unitByte(JOY_ADDR, JOY_REG_Y);
+    if (x >= 0) joyRestX = x;
+    if (y >= 0) joyRestY = y;
+    joyBtnRest = unitByte(JOY_ADDR, JOY_REG_BTN);
+  }
+}
+
+// The stick's push as a direction, after the "Joystick turned" setting.
+int joyDirection(int dx, int dy) {
+  for (int k = 0; k < joyTurn; k++) { const int t = dx; dx = -dy; dy = t; }
+  if (abs(dx) >= abs(dy)) return dx > 0 ? D_RIGHT : D_LEFT;
+  return dy > 0 ? D_UP : D_DOWN;
+}
+
+void pollUnits() {
+  if ((!hasScroll && !hasJoy) || millis() - unitPolledAt < UNIT_POLL_MS) return;
+  unitPolledAt = millis();
+  if (hasScroll) {
+    int16_t v;
+    if (wheelCount(v)) {
+      const int16_t d = (int16_t)(v - wheelLast);
+      wheelLast = v;
+      if (d != 0) {
+        if (wheelDir == D_NONE) wheelDir = ((d > 0) != wheelFlip) ? D_UP : D_DOWN;   // a flick keeps its first way
+        wheelMovedAt = millis();
+      } else if (wheelDir != D_NONE && millis() - wheelMovedAt >= WHEEL_QUIET_MS) {
+        wheelDir = D_NONE;
+      }
+    }
+    const int b = unitByte(SCROLL_ADDR, SCROLL_REG_BTN);
+    if (b >= 0) wheelPress = b != wheelBtnRest;
+  }
+  if (hasJoy) {
+    const int x = unitByte(JOY_ADDR, JOY_REG_X), y = unitByte(JOY_ADDR, JOY_REG_Y);
+    if (x >= 0 && y >= 0) {
+      const int dx = x - joyRestX, dy = joyRestY - y;
+      const int far = max(abs(dx), abs(dy));
+      if (joyDir == D_NONE && far >= JOY_TILT) joyDir = joyDirection(dx, dy);
+      else if (joyDir != D_NONE && far <= JOY_BACK) joyDir = D_NONE;
+    }
+  }
+}
+
+// The word the units are giving now, or nullptr.
+const char *unitWord() {
+  pollUnits();
+  if (joyDir == D_UP || wheelDir == D_UP) return "yes";
+  if (joyDir == D_DOWN || wheelDir == D_DOWN) return "no";
+  if (joyDir == D_LEFT || wheelPress) return "other";
+  if (joyDir == D_RIGHT) return "problem";
+  return nullptr;
+}
+bool unitSays(const char *w) { const char *u = unitWord(); return u && strcmp(u, w) == 0; }
+
 int idleLevel(int pin) {
   int hi = 0;
   for (int k = 0; k < 40; k++) { hi += digitalRead(pin) == HIGH; delay(2); }
@@ -105,6 +219,7 @@ int idleLevel(int pin) {
 void addPort(const char *name, m5::pin_name_t redPin, m5::pin_name_t bluePin) {
   int r = M5.getPin(redPin), b = M5.getPin(bluePin);
   if (r < 0 || b < 0 || r == b) return;
+  if (onUnitPort(r) || onUnitPort(b)) return;   // a Scroll unit or joystick is on this port (findUnits)
   for (int i = 0; i < nports; i++) if (ports[i].red == r || ports[i].blue == r || ports[i].red == b || ports[i].blue == b) return;
   pinMode(r, pullable(r) ? INPUT_PULLUP : INPUT);
   pinMode(b, pullable(b) ? INPUT_PULLUP : INPUT);
@@ -155,23 +270,32 @@ bool noDown() { return swapped ? blueDown() : redDown(); }
 uint16_t yesColour() { return swapped ? COL_RED : COL_BLUE; }
 uint16_t noColour() { return swapped ? COL_BLUE : COL_RED; }
 
-void waitLetGo() { while (blueDown() || redDown()) delay(5); delay(DEBOUNCE_MS); }
+void waitLetGo() { while (blueDown() || redDown() || unitWord()) delay(5); delay(DEBOUNCE_MS); }
+
+// In the settings and the chooser: blue (or a unit's up) chooses, red (or a unit's down) goes on.
+bool chooseDown() { return blueDown() || unitSays("yes"); }
+bool nextDown() { return redDown() || unitSays("no"); }
+// The words for that, for the buttons there are: a unit's when there is no dual button port.
+String menuHint(const char *choose) {
+  if (!nports) return String("Down: next.  Up: ") + choose;
+  return String("Red: next.  Blue: ") + choose;
+}
 
 // The host's own button held: "stop" for a setup step (NimrodDevice's Cancel).
 bool hostHeld() { M5.update(); return M5.BtnA.isPressed(); }
 
-// Whose screens, with the Dual Button: red the next name, blue chooses.
+// Whose screens, with the Dual Button (or a unit): red the next name, blue chooses.
 int chooseByButtons(const String *names, int n) {
   int i = 0;
-  nimrod::face("Whose screens?", names[0], "Red: next.  Blue: this one", String(1) + " of " + n);
+  nimrod::face("Whose screens?", names[0], menuHint("this one"), String(1) + " of " + n);
   waitLetGo();
   while (true) {
-    if (redDown()) {
+    if (nextDown()) {
       i = (i + 1) % n;
-      nimrod::face("Whose screens?", names[i], "Red: next.  Blue: this one", String(i + 1) + " of " + n);
+      nimrod::face("Whose screens?", names[i], menuHint("this one"), String(i + 1) + " of " + n);
       waitLetGo();
     }
-    if (blueDown()) { waitLetGo(); return i; }
+    if (chooseDown()) { waitLetGo(); return i; }
     delay(10);
   }
 }
@@ -206,16 +330,32 @@ void ready() {
   const bool small = w < 200;
   d.fillScreen(TFT_BLACK);
   d.setTextDatum(middle_center);
-  d.setFont(small ? &fonts::FreeSansBold9pt7b : &fonts::FreeSansBold18pt7b);
-  d.setTextColor(yesColour(), TFT_BLACK);
-  d.drawString(swapped ? "Red: Yes" : "Blue: Yes", cx, h * 60 / 240);
-  d.setTextColor(noColour(), TFT_BLACK);
-  d.drawString(swapped ? "Blue: No" : "Red: No", cx, h * 110 / 240);
-  d.setTextColor(TFT_WHITE, TFT_BLACK);
-  d.drawString("Both: Other", cx, h * 160 / 240);
+  // What each move says: the joystick's four, else the wheel's three, else the dual button's three.
+  const char *text[4];
+  uint16_t col[4];
+  int lines = 0;
+  if (hasJoy) {
+    text[0] = "Up: Yes"; text[1] = "Down: No"; text[2] = "Left: Other"; text[3] = "Right: Problem";
+    col[0] = yesColour(); col[1] = noColour(); col[2] = TFT_WHITE; col[3] = 0xFD20;   // a lighter orange: words on black
+    lines = 4;
+  } else if (hasScroll) {
+    text[0] = "Wheel up: Yes"; text[1] = "Wheel down: No"; text[2] = "Press: Other";
+    col[0] = yesColour(); col[1] = noColour(); col[2] = TFT_WHITE;
+    lines = 3;
+  } else {
+    text[0] = swapped ? "Red: Yes" : "Blue: Yes"; text[1] = swapped ? "Blue: No" : "Red: No"; text[2] = "Both: Other";
+    col[0] = yesColour(); col[1] = noColour(); col[2] = TFT_WHITE;
+    lines = 3;
+  }
+  d.setFont(small || lines > 3 ? &fonts::FreeSansBold9pt7b : &fonts::FreeSansBold18pt7b);
+  if (!small && lines > 3) d.setFont(&fonts::FreeSansBold12pt7b);
+  for (int i = 0; i < lines; i++) {
+    d.setTextColor(col[i], TFT_BLACK);
+    d.drawString(text[i], cx, h * (lines > 3 ? 40 + i * 40 : 60 + i * 50) / 240);
+  }
   d.setFont(small ? (const lgfx::IFont *)&fonts::Font0 : (const lgfx::IFont *)&fonts::FreeSans9pt7b);
   d.setTextColor(0xAD55, TFT_BLACK);
-  d.drawString(active < 0 ? String("Press the red button once to begin") : status(), cx, h * 205 / 240);
+  d.drawString(active < 0 && !hasJoy && !hasScroll ? String("Press the red button once to begin") : status(), cx, h * 205 / 240);
   if (!small) d.drawString(String("Settings: hold ") + hostButtonName(), cx, h * 228 / 240);
 }
 
@@ -229,6 +369,9 @@ void showWord(const char *said, uint16_t colour, const String &line) {
   d.setFont(&fonts::FreeSansBold24pt7b);
   float scale = w < 200 ? 1.0f : 2.0f;
   d.setTextSize(scale);
+  // A longer word ("Problem") at the size "Yes" gets would run off the screen: as big as fits.
+  while (scale > 1.0f && d.textWidth(said) > w - 16) { scale -= 0.25f; d.setTextSize(scale); }
+  if (w < 200 && d.textWidth(said) > w - 4) d.setFont(&fonts::FreeSansBold12pt7b);
   d.drawString(said, cx, h * 105 / 240);
   d.setTextSize(1);
   if (line.length()) {
@@ -262,6 +405,8 @@ void saveSettings() {
   local.putBool("swapped", swapped);
   local.putInt("speak", speakMode);
   local.putInt("loud", loud);
+  local.putBool("wheelFlip", wheelFlip);
+  local.putInt("joyTurn", joyTurn);
 }
 
 String itemLine(int it) {
@@ -269,6 +414,8 @@ String itemLine(int it) {
     case I_SPEAK: return String("Speak: ") + SPEAK_NAME[speakMode];
     case I_LOUD: return String("Loudness: ") + LOUDNESS_NAME[loud];
     case I_SWAP: return swapped ? "Colours: red is Yes" : "Colours: blue is Yes";
+    case I_WHEEL: return wheelFlip ? "Swap the wheel: swapped" : "Swap the wheel: as it came";
+    case I_JOY: return String("Joystick turned: ") + (joyTurn * 90) + " degrees";
     case I_CONNECT: return nimrod::paired() ? String("Connected: ") + nimrod::personName() : "Connect to Nimrod";
     case I_FORGET: return "Forget Wi-Fi and pairing";
     default: return "Done";
@@ -285,25 +432,30 @@ void connectNow() {
 }
 
 void settings() {
-  int items[6];
+  int items[8];
   int n = 0;
   if (nimrod::canSpeak()) { items[n++] = I_SPEAK; items[n++] = I_LOUD; }
-  items[n++] = I_SWAP; items[n++] = I_CONNECT; items[n++] = I_FORGET; items[n++] = I_DONE;
+  if (nports) items[n++] = I_SWAP;
+  if (hasScroll) items[n++] = I_WHEEL;
+  if (hasJoy) items[n++] = I_JOY;
+  items[n++] = I_CONNECT; items[n++] = I_FORGET; items[n++] = I_DONE;
   int i = 0;
   while (hostHeld()) delay(10);
   waitLetGo();
   uint32_t idleFrom = millis();
   while (millis() - idleFrom < MENU_IDLE_MS) {
-    nimrod::face("Settings", itemLine(items[i]), "Red: next.  Blue: choose", String(i + 1) + " of " + n);
-    while (!redDown() && !blueDown() && millis() - idleFrom < MENU_IDLE_MS) { M5.update(); delay(10); }
+    nimrod::face("Settings", itemLine(items[i]), menuHint("choose"), String(i + 1) + " of " + n);
+    while (!nextDown() && !chooseDown() && millis() - idleFrom < MENU_IDLE_MS) { M5.update(); delay(10); }
     if (millis() - idleFrom >= MENU_IDLE_MS) break;
     idleFrom = millis();
-    if (redDown()) { waitLetGo(); i = (i + 1) % n; continue; }
+    if (nextDown()) { waitLetGo(); i = (i + 1) % n; continue; }
     waitLetGo();
     switch (items[i]) {
       case I_SPEAK: speakMode = (speakMode + 1) % 3; saveSettings(); break;
       case I_LOUD: loud = (loud + 1) % 3; saveSettings(); nimrod::say("yes", LOUDNESS[loud]); break;
       case I_SWAP: swapped = !swapped; saveSettings(); break;
+      case I_WHEEL: wheelFlip = !wheelFlip; saveSettings(); break;
+      case I_JOY: joyTurn = (joyTurn + 1) % 4; saveSettings(); break;
       case I_CONNECT: if (!nimrod::paired()) connectNow(); break;
       case I_FORGET: nimrod::forgetAll(); break;   // starts again
       default: ready(); return;
@@ -317,6 +469,7 @@ void setup() {
   auto cfg = M5.config();
   cfg.serial_baudrate = 115200;   // the USB setup (Improv) talks at this rate; M5Unified does not open it unasked
   M5.begin(cfg);
+  findUnits();   // before the ports: a port with a unit on it is the unit's
   findPorts();
   brightness = M5.Display.getBrightness();
   if (brightness == 0) brightness = 128;
@@ -324,8 +477,12 @@ void setup() {
   swapped = local.getBool("swapped", false);
   speakMode = constrain(local.getInt("speak", SPEAK_ALWAYS), 0, 2);
   loud = constrain(local.getInt("loud", 1), 0, 2);
+  wheelFlip = local.getBool("wheelFlip", false);
+  joyTurn = constrain(local.getInt("joyTurn", 0), 0, 3);
   nimrod::begin({ "Nimrod buttons", "Nimrod buttons setup", "https://nimrodecosystem.com", false });
-  if (!nports) { nimrod::face("No button port", "This host has no", "port for the button"); while (true) delay(1000); }
+  if (!nports && !hasScroll && !hasJoy) { nimrod::face("No button port", "This host has no", "port for the button"); while (true) delay(1000); }
+  if (hasScroll || hasJoy) Serial.printf("Nimrod buttons: %s%s on the I2C port (pins %d, %d)\n", hasScroll ? "a Scroll unit " : "",
+                                         hasJoy ? "a Joystick 2 " : "", i2cSda, i2cScl);
   String saved = local.getString("port", "");
   for (int i = 0; i < nports; i++) if (saved == ports[i].name) usePort(i);
   // One line over USB, for whoever is looking: each port's pins and how they rest, and which one is in use.
@@ -347,6 +504,16 @@ void loop() {
   if (M5.BtnA.wasPressed()) aDownAt = millis();
   if (M5.BtnA.isPressed() && aDownAt && millis() - aDownAt >= MENU_MS) { aDownAt = 0; bright(); settings(); return; }
   if (!dimmed && millis() - lastPress >= DIM_MS) { M5.Display.setBrightness(brightness / 4); dimmed = true; }
+  // A Scroll unit or joystick: its word, once per push (it must come back, or the wheel be still, before the next).
+  const char *u = unitWord();
+  if (u) {
+    if (!strcmp(u, "yes")) act("yes", "Yes", yesColour());
+    else if (!strcmp(u, "no")) act("no", "No", noColour());
+    else if (!strcmp(u, "other")) act("other", "Other", COL_PURPLE);
+    else act("problem", "Problem", COL_ORANGE);
+    waitLetGo();
+    return;
+  }
   // The dual button. A press must still be down after the bounce time (a blip on a pin with no pull-up is not a person);
   // then the other one down within BOTH_MS of the first makes it Other.
   if (active >= 0) lookForPort();   // the cable moved to another port

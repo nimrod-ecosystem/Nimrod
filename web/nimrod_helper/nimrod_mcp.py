@@ -45,8 +45,8 @@ PROTOCOLS = ('2025-06-18', '2025-03-26', '2024-11-05')   # newest first; the cli
 INPUTS_KEY = 'input-bindings'
 RECORD_VERSION = 2
 BUTTONS_DEVICE = 'buttons'
-BUTTON_WORDS = ('yes', 'no', 'other')
-WORD_LABEL = {'yes': 'Yes', 'no': 'No', 'other': 'Other (both together)'}
+BUTTON_WORDS = ('yes', 'no', 'other', 'problem')
+WORD_LABEL = {'yes': 'Yes', 'no': 'No', 'other': 'Other (both together)', 'problem': 'Problem (a joystick to the right)'}
 
 # actions.js VERBS, FOCUS_VERBS, MEDIA_VERBS and ACTION_VERBS: id -> label. What a button can be bound to here. The
 # Devices page offers more (a module's own actions); those stay on that page, where they are shown with the module.

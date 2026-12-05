@@ -28,9 +28,15 @@
 
 import { MODULE_VERBS } from './actions.js';
 
-export const BUTTON_WORDS = Object.freeze(['yes', 'no', 'other']);
+// (2026-12-04) 'problem': the fourth, from a joystick on the buttons firmware (Mike: "left for other and right for
+// problem"). IT IS ALWAYS SAID AND SHOWN, on any module and in the Dial's menus, unless the person bound it on the
+// Devices page: it is somebody telling the room something is wrong, not a way to drive a module, so no module's "next"
+// or "back" may swallow it. [Code's call, on Mike's list.]
+export const BUTTON_WORDS = Object.freeze(['yes', 'no', 'other', 'problem']);
 export const BUTTON_TOPICS = Object.freeze(Object.fromEntries(BUTTON_WORDS.map((w) => [w, `buttons/${w}`])));
-export const BUTTON_SAID = Object.freeze({ yes: 'Yes', no: 'No', other: 'Other' });
+export const BUTTON_SAID = Object.freeze({ yes: 'Yes', no: 'No', other: 'Other', problem: 'Problem' });
+/** The words that are always said, never a module's move. */
+export const BUTTON_ALWAYS_SAID = Object.freeze(['problem']);
 export const PLAY_PAUSE_TOPIC = 'shell/play-pause';   // shell_verbs.js SHELL_PLAY_PAUSE: toggles the panel it names
 /** Modules whose buttons are play or pause, next, previous. */
 export const BUTTON_MEDIA = Object.freeze(['music', 'youtube', 'photos', 'personal', 'lessons', 'educational']);
@@ -54,7 +60,7 @@ const GENERIC = Object.freeze({ yes: 'select', no: 'next', other: 'prev' });
 export function buttonActions(target, word, verbs = MODULE_VERBS) {
   if (!BUTTON_WORDS.includes(word)) return [];
   const said = [{ say: BUTTON_SAID[word] }];
-  if (!target || !target.id || !target.type) return said;
+  if (!target || !target.id || !target.type || BUTTON_ALWAYS_SAID.includes(word)) return said;
   const v = (verbs && verbs[target.type]) || {};
   const to = (topic, payload = {}) => ({ topic: `${topic}#${target.id}`, payload: { source: 'buttons', ...payload } });
   if (BUTTON_OWN[target.type]) return [to(BUTTON_OWN[target.type], { word })];
@@ -102,7 +108,7 @@ export function createButtonsHost({ bus, selected = () => null, say = () => {}, 
     // (row 2.427) In the Dial's menus, with a Dial in use: Select, Back, Home.
     let d = null;
     try { d = typeof dial === 'function' ? dial() : dial; } catch { d = null; }
-    if (d && d.used && d.state && d.state.at !== 'module') {
+    if (d && d.used && d.state && d.state.at !== 'module' && !BUTTON_ALWAYS_SAID.includes(word)) {
       const w = menuWordFor(word, { bothHome });
       try { if (w === 'home') d.home(); else if (w) d.word(w); } catch (err) { console.error('buttons: the Dial', err); }
       return w ? [{ dial: w }] : [];

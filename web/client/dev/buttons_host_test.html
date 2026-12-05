@@ -32,38 +32,44 @@ function check(name, cond, detail = '') {
 }
 const J = JSON.stringify;
 const T = (acts) => acts.map((a) => a.topic || `say:${a.say}`);
+const THREE = ['yes', 'no', 'other'];   // the dual button's; 'problem' is a joystick's fourth (checked below)
 try {
-  check('*** the three words are the device list\'s, on the topics a screen publishes them on ***',
-    J(BUTTON_WORDS) === J(DEVICE_WORDS.buttons) && BUTTON_WORDS.every((w) => BUTTON_TOPICS[w] === deviceTopic('buttons', w)));
+  check('*** the four words are the device list\'s, on the topics a screen publishes them on ***',
+    J(BUTTON_WORDS) === J(DEVICE_WORDS.buttons) && J(BUTTON_WORDS) === J([...THREE, 'problem'])
+    && BUTTON_WORDS.every((w) => BUTTON_TOPICS[w] === deviceTopic('buttons', w)));
+  // (2026-12-04) "Problem" is always said and shown: on a board, music, a game, in the Dial's menus.
+  check('*** "Problem" is said and shown on every module, never a module\'s move ***',
+    [null, { id: 'b1', type: 'board' }, { id: 'm1', type: 'music' }, { id: 'k1', type: 'brickbreaker' }, { id: 's1', type: 'solitaire' }]
+      .every((t) => J(buttonActions(t, 'problem')) === J([{ say: 'Problem' }])));
   check('the play / pause is the bar\'s own, and the board\'s pick is the board\'s', PLAY_PAUSE_TOPIC === SHELL_PLAY_PAUSE && BOARD_PICK_TOPIC === 'board/pick');
   check('*** nothing selected: "Yes", "No", "Other", to be said and shown ***',
-    J(BUTTON_WORDS.map((w) => buttonActions(null, w))) === J([[{ say: 'Yes' }], [{ say: 'No' }], [{ say: 'Other' }]]));
+    J(THREE.map((w) => buttonActions(null, w))) === J([[{ say: 'Yes' }], [{ say: 'No' }], [{ say: 'Other' }]]));
   const board = { id: 'b1', type: 'board' };
   check('*** the AAC board decides for itself (only it knows whether the Yes / No / Other board is showing), on that board only ***',
-    J(BUTTON_WORDS.map((w) => buttonActions(board, w)[0])) === J([
+    J(THREE.map((w) => buttonActions(board, w)[0])) === J([
       { topic: 'board/buttons#b1', payload: { source: 'buttons', word: 'yes' } },
       { topic: 'board/buttons#b1', payload: { source: 'buttons', word: 'no' } },
       { topic: 'board/buttons#b1', payload: { source: 'buttons', word: 'other' } }]));
   // (row 2.441) One setup every module understands: blue select, red next, both previous.
   const sol = { id: 's1', type: 'solitaire' };
   check('*** Solitaire: blue selects the card, red the next card, both the previous ***',
-    J(BUTTON_WORDS.map((w) => T(buttonActions(sol, w))[0])) === J(['solitaire/select#s1', 'solitaire/next#s1', 'solitaire/prev#s1']));
+    J(THREE.map((w) => T(buttonActions(sol, w))[0])) === J(['solitaire/select#s1', 'solitaire/next#s1', 'solitaire/prev#s1']));
   const bb = { id: 'k1', type: 'brickbreaker' };
   check('*** Brick breaker, Mike\'s: blue moves the paddle left, red right, both launches the ball ***',
-    J(BUTTON_WORDS.map((w) => T(buttonActions(bb, w))[0])) === J(['brickbreaker/left#k1', 'brickbreaker/right#k1', 'brickbreaker/launch#k1']));
+    J(THREE.map((w) => T(buttonActions(bb, w))[0])) === J(['brickbreaker/left#k1', 'brickbreaker/right#k1', 'brickbreaker/launch#k1']));
   check('...and any other module with select, next and previous gets the same setup (Card sort)',
-    J(BUTTON_WORDS.map((w) => T(buttonActions({ id: 'c2', type: 'card_sort' }, w))[0])) === J(['card_sort/select#c2', 'card_sort/next#c2', 'card_sort/prev#c2']));
+    J(THREE.map((w) => T(buttonActions({ id: 'c2', type: 'card_sort' }, w))[0])) === J(['card_sort/select#c2', 'card_sort/next#c2', 'card_sort/prev#c2']));
   const music = { id: 'm1', type: 'music' };
   check('*** music: blue play or pause (the bar\'s, on that panel), red next song, both previous song ***',
-    J(BUTTON_WORDS.map((w) => T(buttonActions(music, w))[0])) === J(['shell/play-pause', 'music/track-next#m1', 'music/track-prev#m1'])
+    J(THREE.map((w) => T(buttonActions(music, w))[0])) === J(['shell/play-pause', 'music/track-next#m1', 'music/track-prev#m1'])
     && buttonActions(music, 'yes')[0].payload.id === 'm1');
   const photos = { id: 'p1', type: 'photos' };
-  check('photos: play or pause, next picture, previous picture', J(BUTTON_WORDS.map((w) => T(buttonActions(photos, w))[0]))
+  check('photos: play or pause, next picture, previous picture', J(THREE.map((w) => T(buttonActions(photos, w))[0]))
     === J(['shell/play-pause', `${MODULE_VERBS.photos.next}#p1`, `${MODULE_VERBS.photos.prev}#p1`]));
   check('youtube: the same shape', J(T(buttonActions({ id: 'y', type: 'youtube' }, 'no'))) === J([`${MODULE_VERBS.youtube.next}#y`]));
   const dyk = { id: 'voice:didyouknow', type: 'didyouknow' };
   check('*** Did you know: blue reads it aloud, red the next one, both the one before ***',
-    J(BUTTON_WORDS.map((w) => T(buttonActions(dyk, w))[0])) === J(['didyouknow/select#voice:didyouknow', 'didyouknow/next#voice:didyouknow', 'didyouknow/prev#voice:didyouknow']));
+    J(THREE.map((w) => T(buttonActions(dyk, w))[0])) === J(['didyouknow/select#voice:didyouknow', 'didyouknow/next#voice:didyouknow', 'didyouknow/prev#voice:didyouknow']));
   check('a module a scene opened: the bar\'s play / pause finds it with no id', !('id' in buttonActions({ id: 'voice:music', type: 'music' }, 'yes')[0].payload));
   check('*** a module that answers none of select, next or previous: the words, said and shown ***', J(buttonActions({ id: 'c', type: 'a_still_picture' }, 'no')) === J([{ say: 'No' }]));
   check('...and the clock, which does answer them, gets the same setup as the rest', J(T(buttonActions({ id: 'c', type: 'clock' }, 'no'))) === J(['clock/next#c']));
@@ -113,6 +119,8 @@ try {
     check('back in a menu: red is Back', dh.state.at === 'scenes', dh.state.at);
     b2.publish('buttons/other');
     check('*** both together: Home, the top menu ***', dh.state.at === 'menu' && dh.state.scene === null, J(dh.state));
+    b2.publish('buttons/problem');
+    check('*** in a Dial menu, "Problem" is still said (not a menu move) ***', spoken.at(-1) === 'Problem' && dh.state.at === 'menu', J([spoken, dh.state.at]));
     bh.destroy(); dh.destroy();
   }
   // (row 2.443) A word bound on the Devices page goes where it is bound; the defaults only for an unbound word.

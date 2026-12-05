@@ -1,6 +1,6 @@
 {
   "format": "nimrod.firmware.v1",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "targets": [
     {
       "id": "core2_buttons",
@@ -28,8 +28,8 @@
         {
           "path": "core2_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1491904,
-          "sha256": "36196130bd84f9591e943371f1281e9d2ca9644beac395e286e2652e877fc70d"
+          "bytes": 1514624,
+          "sha256": "c47148d245e00a7274078c4157313bf7f55a5e6c45c4f71b7e2ee31762404d7b"
         }
       ]
     },
@@ -59,8 +59,8 @@
         {
           "path": "atoms3r_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1505344,
-          "sha256": "a80c00c4e56c792d9ebe2872b29d555f028b842bd8d4a2c7a2f46bd33f94cd0d"
+          "bytes": 1528064,
+          "sha256": "5cafc548a67690855389c7cca80bf3ee758a6a9d6b7f8bb92b78b0c800cd23bc"
         }
       ]
     },
@@ -90,8 +90,8 @@
         {
           "path": "dial_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1462592,
-          "sha256": "3bafaf34b628d21a897ebaff64bc7f4a4613a2366fc6441c1a3a26b43a40f485"
+          "bytes": 1485296,
+          "sha256": "79ca04d079f75cf5734c6051e49560daaa7d99e6ade13ebc3d017d2d6305c622"
         }
       ]
     }

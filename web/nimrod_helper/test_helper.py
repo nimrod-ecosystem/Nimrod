@@ -850,7 +850,9 @@ def mcp_tests(tmp: Path):
     buttons_js = (client / 'buttons_host.js').read_text(encoding='utf-8')
     check('mcp: the buttons device and its words are the site\'s',
           f"NIMROD_BUTTONS_DEVICE = '{M.BUTTONS_DEVICE}'" in inputs_js
-          and "BUTTON_WORDS = Object.freeze(['yes', 'no', 'other'])" in buttons_js and M.BUTTON_WORDS == ('yes', 'no', 'other'))
+          and "BUTTON_WORDS = Object.freeze([" + ", ".join(f"'{w}'" for w in M.BUTTON_WORDS) + "])" in buttons_js
+          and M.BUTTON_WORDS[:3] == ('yes', 'no', 'other')
+          and all(f"{w}: '{label}'" in inputs_js for w, label in M.WORD_LABEL.items()), M.BUTTON_WORDS)
 
     # The protocol.
     t = M.Tools(lambda: M.Site('https://example.test', 'k1', http=FakeSite()))
@@ -867,7 +869,7 @@ def mcp_tests(tmp: Path):
                                             'list_bindings', 'bind_button', 'remove_binding', 'open_add_device_page'}, names)
     bind = next(x for x in listed if x['name'] == 'bind_button')['inputSchema']
     check('mcp: bind_button offers only the button words and the mirrored actions; where is optional',
-          bind['properties']['word']['enum'] == ['yes', 'no', 'other'] and 'where' not in bind['required']
+          bind['properties']['word']['enum'] == list(M.BUTTON_WORDS) and 'where' not in bind['required']
           and set(bind['properties']['action']['enum']) == set(M.ACTIONS))
     check('mcp: an unknown method is an error, not silence',
           M.handle({'jsonrpc': '2.0', 'id': 4, 'method': 'resources/list'}, t)['error']['code'] == -32601)

@@ -74,7 +74,7 @@ section('a device’s words (row 2.420): the Dial and the buttons, from a fixed 
 {
   sockets.length = 0;
   check('*** the same lists as the server’s: the Dial’s four, the buttons’ three ***',
-    JSON.stringify(DEVICE_WORDS) === JSON.stringify({ dial: ['next', 'prev', 'select', 'back'], buttons: ['yes', 'no', 'other'] }));
+    JSON.stringify(DEVICE_WORDS) === JSON.stringify({ dial: ['next', 'prev', 'select', 'back'], buttons: ['yes', 'no', 'other', 'problem'] }));
   const bus = createBus();
   const got = [];
   for (const t of ['dial/next', 'dial/select', 'buttons/yes', 'buttons/other', 'dial/yes', 'shell/menu']) bus.subscribe(t, (p, meta) => got.push([t, p, senderOf(meta).kind]));

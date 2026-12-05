@@ -31,7 +31,7 @@ def section(t):
 
 section("the words (pure)")
 check("*** the Dial's four and the buttons' three, nothing else ***",
-      DEVICE_WORDS == {"dial": {"next", "prev", "select", "back"}, "buttons": {"yes", "no", "other"}})
+      DEVICE_WORDS == {"dial": {"next", "prev", "select", "back"}, "buttons": {"yes", "no", "other", "problem"}})
 check("a word on the list: just the three fields",
       parse_device({"device": "dial", "word": "next", "topic": "shell/menu"}) == {"type": "device", "device": "dial", "word": "next"})
 check("*** a word from another device's list, an unknown device, or a topic: dropped ***",

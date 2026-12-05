@@ -33,7 +33,7 @@ ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, 'firmware', 'nimrod_device', 'src', 'NimrodVoice.h')
 RATE = 16000
 # The words, as the device knows them (web/server/drive.py DEVICE_WORDS buttons), and what is said for each.
-WORDS = [('yes', 'Yes.'), ('no', 'No.'), ('other', 'Other.')]
+WORDS = [('yes', 'Yes.'), ('no', 'No.'), ('other', 'Other.'), ('problem', 'Problem.')]
 
 
 def sound_span(wav):

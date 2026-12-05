@@ -65,10 +65,11 @@ ROLES = frozenset({"screen", "driver"})
 # the verbs: a fixed list of devices, each with a fixed list of words, mirrored on the client
 # (drive.js DEVICE_WORDS) and never imported, because this is a boundary. An unknown device or
 # word is dropped. The Dial's words reach the screen's Dial brain (dial_host.js); the buttons'
-# reach whatever the screen has selected (row 2.424).
+# reach whatever the screen has selected (row 2.424). "problem" (2026-12-04, Mike: the joystick's "left for other and
+# right for problem") is the fourth, sent only by a joystick on the buttons firmware.
 DEVICE_WORDS = {
     "dial": frozenset({"next", "prev", "select", "back"}),
-    "buttons": frozenset({"yes", "no", "other"}),
+    "buttons": frozenset({"yes", "no", "other", "problem"}),
 }
 
 

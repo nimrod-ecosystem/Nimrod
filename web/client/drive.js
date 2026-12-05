@@ -45,7 +45,7 @@ export const DRIVE_VERBS = [
 // buttons/yes): the Dial's reach the screen's Dial brain (dial_host.js), the buttons' what the screen has selected.
 export const DEVICE_WORDS = Object.freeze({
   dial: Object.freeze(['next', 'prev', 'select', 'back']),
-  buttons: Object.freeze(['yes', 'no', 'other']),
+  buttons: Object.freeze(['yes', 'no', 'other', 'problem']),   // 'problem': the joystick's fourth (2026-12-04)
 });
 export const deviceTopic = (device, word) => `${device}/${word}`;
 

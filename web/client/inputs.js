@@ -73,7 +73,7 @@ import { BUTTON_WORDS } from './buttons_host.js';
 // through the input bus as a press of this device; an unbound word keeps doing what it does by itself
 // (buttons_host.js). Which colour is which word is the device's own setting (Swap colours), so the list names words.
 export const NIMROD_BUTTONS_DEVICE = 'buttons';
-export const BUTTON_WORD_LABEL = Object.freeze({ yes: 'Yes', no: 'No', other: 'Other (both together)' });
+export const BUTTON_WORD_LABEL = Object.freeze({ yes: 'Yes', no: 'No', other: 'Other (both together)', problem: 'Problem (a joystick to the right)' });
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
