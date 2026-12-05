@@ -280,7 +280,17 @@ bool down(int pin, int idle) { return pin >= 0 && digitalRead(pin) != idle; }
 const uint32_t SCREEN_MENU_MS = 8000;
 const uint32_t CHOOSE_HOLD_MS = 800;
 const uint32_t SCREEN_POLL_MS = 5;
-bool screenRed = true;
+// WHICH BUTTON THE SCREEN IS (Mike, later the same day: "make it so that if the core's screen is pressed it says yes. That
+// way she can press one core for yes and the other for no and have the button and scroll wheel as alternative methods").
+// So a setting with three answers, per unit: the red button, the blue button, or nothing. A unit with no answer saved
+// takes SCREEN_DEFAULT (the red button, the first ask) and saves it, so a later install from the page keeps each unit's
+// own. A build for one unit can start it as the blue button: -DSCREEN_DEFAULT=2.
+enum ScreenAs { SCREEN_NOTHING = 0, SCREEN_RED = 1, SCREEN_BLUE = 2 };
+#ifndef SCREEN_DEFAULT
+#define SCREEN_DEFAULT SCREEN_RED
+#endif
+int screenAs = SCREEN_DEFAULT;
+bool screenOn() { return screenAs != SCREEN_NOTHING; }
 bool screenWas = false;
 bool powerClicked = false;   // latched: M5.update() is called from more than one place, and a click lasts one update
 uint32_t screenReadAt = 0, screenDownAt = 0;
@@ -300,8 +310,8 @@ bool screenDown() {
 bool hasPowerButton() { return M5.getBoard() == m5::board_t::board_M5StackCore2; }
 
 // Until a press has found the port, every check for a press looks for it (so the settings and the chooser find it too).
-bool blueDown() { if (active < 0) lookForPort(); return down(pinBlue, idleBlue); }
-bool redDown() { if (active < 0) lookForPort(); return down(pinRed, idleRed) || (screenRed && screenDown()); }
+bool blueDown() { if (active < 0) lookForPort(); return down(pinBlue, idleBlue) || (screenAs == SCREEN_BLUE && screenDown()); }
+bool redDown() { if (active < 0) lookForPort(); return down(pinRed, idleRed) || (screenAs == SCREEN_RED && screenDown()); }
 // Which physical button is Yes: the blue, unless swapped.
 bool yesDown() { return swapped ? redDown() : blueDown(); }
 bool noDown() { return swapped ? blueDown() : redDown(); }
@@ -314,7 +324,7 @@ void waitLetGo() { while (blueDown() || redDown() || unitWord()) delay(5); delay
 // with no power button asks for the settings (true).
 bool waitLetGoOrMenu() {
   while (blueDown() || redDown() || unitWord()) {
-    if (screenRed && !hasPowerButton() && screenDown() && millis() - screenDownAt >= SCREEN_MENU_MS) return true;
+    if (screenOn() && !hasPowerButton() && screenDown() && millis() - screenDownAt >= SCREEN_MENU_MS) return true;
     delay(5);
   }
   delay(DEBOUNCE_MS);
@@ -324,7 +334,7 @@ bool waitLetGoOrMenu() {
 // In the settings and the chooser: 0 nothing, 1 next, 2 choose. Blue (or a unit's up) chooses, red (or a unit's down)
 // goes on; the screen, as the red button, goes on with a tap and chooses with a hold (so it works them with nothing else).
 int menuPress() {
-  if (screenRed && screenDown()) {
+  if (screenOn() && screenDown()) {
     while (screenDown()) {
       if (millis() - screenDownAt >= CHOOSE_HOLD_MS) { while (screenDown()) delay(5); return 2; }
       delay(5);
@@ -338,7 +348,7 @@ int menuPress() {
 // The words for that, for the buttons there are.
 String menuHint(const char *choose) {
   if (active < 0 && (hasScroll || hasJoy)) return String("Down: next.  Up: ") + choose;
-  if (active < 0 && screenRed) return String("Tap: next.  Hold: ") + choose;
+  if (active < 0 && screenOn()) return String("Tap: next.  Hold: ") + choose;
   return String("Red: next.  Blue: ") + choose;
 }
 
@@ -373,7 +383,7 @@ const char *hostButtonName() {
 
 // How to open the settings, as the ready screen says it.
 String menuGesture() {
-  if (!screenRed) return String("hold ") + hostButtonName();
+  if (!screenOn()) return String("hold ") + hostButtonName();
   if (hasPowerButton()) return "press the power button";
   return String("hold ") + hostButtonName() + " for " + (SCREEN_MENU_MS / 1000) + " s";
 }
@@ -401,21 +411,29 @@ void ready() {
   d.fillScreen(TFT_BLACK);
   d.setTextDatum(middle_center);
   // What each move says: the joystick's four, else the wheel's three, else the dual button's three.
-  const char *text[4];
+  String text[4];
   uint16_t col[4];
   int lines = 0;
+  // The screen says Yes when it is the button that is Yes (blue, or red with the colours swapped).
+  const bool screenYes = (screenAs == SCREEN_BLUE) != swapped;
+  const bool screenNo = screenOn() && !screenYes;
+  const char *yesName = swapped ? "red" : "blue", *noName = swapped ? "blue" : "red";
   if (hasJoy) {
     text[0] = "Up: Yes"; text[1] = "Down: No"; text[2] = "Left: Other"; text[3] = "Right: Problem";
     col[0] = yesColour(); col[1] = noColour(); col[2] = TFT_WHITE; col[3] = 0xFD20;   // a lighter orange: words on black
     lines = 4;
   } else if (hasScroll) {
-    text[0] = "Wheel up: Yes"; text[1] = "Wheel down: No"; text[2] = "Press: Other";
+    // The screen, where she presses, said with the wheel's word it shares.
+    text[0] = screenYes ? "Screen or wheel up: Yes" : "Wheel up: Yes";
+    text[1] = screenNo ? "Screen or wheel down: No" : "Wheel down: No";
+    text[2] = "Wheel press: Other";
     col[0] = yesColour(); col[1] = noColour(); col[2] = TFT_WHITE;
     lines = 3;
-  } else if (screenRed) {
-    // The screen is the red button: say so where she presses.
-    text[0] = swapped ? "Screen or red: Yes" : "Blue: Yes"; text[1] = swapped ? "Blue: No" : "Screen or red: No";
-    text[2] = "Screen and blue: Other";
+  } else if (screenOn()) {
+    // The screen is one of the buttons: say so where she presses.
+    text[0] = screenYes ? String("Screen or ") + yesName + ": Yes" : String(swapped ? "Red" : "Blue") + ": Yes";
+    text[1] = screenNo ? String("Screen or ") + noName + ": No" : String(swapped ? "Blue" : "Red") + ": No";
+    text[2] = String("Screen and ") + (screenYes ? noName : yesName) + ": Other";
     col[0] = yesColour(); col[1] = noColour(); col[2] = TFT_WHITE;
     lines = 3;
   } else {
@@ -423,7 +441,7 @@ void ready() {
     col[0] = yesColour(); col[1] = noColour(); col[2] = TFT_WHITE;
     lines = 3;
   }
-  const bool longLines = lines > 3 || (screenRed && !hasJoy && !hasScroll);
+  const bool longLines = lines > 3 || (screenOn() && !hasJoy);
   d.setFont(small ? &fonts::FreeSansBold9pt7b : longLines ? &fonts::FreeSansBold12pt7b : &fonts::FreeSansBold18pt7b);
   for (int i = 0; i < lines; i++) {
     d.setTextColor(col[i], TFT_BLACK);
@@ -431,7 +449,7 @@ void ready() {
   }
   d.setFont(small ? (const lgfx::IFont *)&fonts::Font0 : (const lgfx::IFont *)&fonts::FreeSans9pt7b);
   d.setTextColor(0xAD55, TFT_BLACK);
-  d.drawString(active < 0 && !hasJoy && !hasScroll && !screenRed ? String("Press the red button once to begin") : status(), cx, h * 205 / 240);
+  d.drawString(active < 0 && !hasJoy && !hasScroll && !screenOn() ? String("Press the red button once to begin") : status(), cx, h * 205 / 240);
   if (!small) d.drawString(String("Settings: ") + menuGesture(), cx, h * 228 / 240);
 }
 
@@ -483,14 +501,18 @@ void saveSettings() {
   local.putInt("loud", loud);
   local.putBool("wheelFlip", wheelFlip);
   local.putInt("joyTurn", joyTurn);
-  local.putBool("screenRed", screenRed);
+  local.putInt("screenAs", screenAs);
 }
 
 String itemLine(int it) {
   switch (it) {
     case I_SPEAK: return String("Speak: ") + SPEAK_NAME[speakMode];
     case I_LOUD: return String("Loudness: ") + LOUDNESS_NAME[loud];
-    case I_SCREEN: return screenRed ? "Pressing the screen: the red button" : "Pressing the screen: nothing";
+    case I_SCREEN: {
+      if (screenAs == SCREEN_NOTHING) return "Pressing the screen: nothing";
+      const bool yes = (screenAs == SCREEN_BLUE) != swapped;
+      return String("Pressing the screen: the ") + (screenAs == SCREEN_BLUE ? "blue" : "red") + " button (" + (yes ? "Yes" : "No") + ")";
+    }
     case I_SWAP: return swapped ? "Colours: red is Yes" : "Colours: blue is Yes";
     case I_WHEEL: return wheelFlip ? "Swap the wheel: swapped" : "Swap the wheel: as it came";
     case I_JOY: return String("Joystick turned: ") + (joyTurn * 90) + " degrees";
@@ -531,7 +553,8 @@ void settings() {
     if (p == 1) { waitLetGo(); i = (i + 1) % n; continue; }
     waitLetGo();
     switch (items[i]) {
-      case I_SCREEN: screenRed = !screenRed; saveSettings(); break;
+      // red, then blue, then nothing: one press away from either word, two from nothing.
+      case I_SCREEN: screenAs = screenAs == SCREEN_RED ? SCREEN_BLUE : screenAs == SCREEN_BLUE ? SCREEN_NOTHING : SCREEN_RED; saveSettings(); break;
       case I_SPEAK: speakMode = (speakMode + 1) % 3; saveSettings(); break;
       case I_LOUD: loud = (loud + 1) % 3; saveSettings(); nimrod::say("yes", LOUDNESS[loud]); break;
       case I_SWAP: swapped = !swapped; saveSettings(); break;
@@ -560,7 +583,12 @@ void setup() {
   loud = constrain(local.getInt("loud", 1), 0, 2);
   wheelFlip = local.getBool("wheelFlip", false);
   joyTurn = constrain(local.getInt("joyTurn", 0), 0, 3);
-  screenRed = local.getBool("screenRed", true);
+  // A unit's own answer, kept across installs: saved the first time it starts (the older on/off setting read as red/nothing).
+  if (local.isKey("screenAs")) screenAs = constrain(local.getInt("screenAs", SCREEN_DEFAULT), 0, 2);
+  else {
+    screenAs = local.isKey("screenRed") ? (local.getBool("screenRed", true) ? SCREEN_RED : SCREEN_NOTHING) : SCREEN_DEFAULT;
+    local.putInt("screenAs", screenAs);
+  }
   nimrod::begin({ "Nimrod buttons", "Nimrod buttons setup", "https://nimrodecosystem.com", false });
   if (!nports && !hasScroll && !hasJoy) { nimrod::face("No button port", "This host has no", "port for the button"); while (true) delay(1000); }
   if (hasScroll || hasJoy) Serial.printf("Nimrod buttons: %s%s on the I2C port (pins %d, %d)\n", hasScroll ? "a Scroll unit " : "",
@@ -583,7 +611,7 @@ void loop() {
   // The site's "Add a device" page, over the USB cable: the Wi-Fi, then the link that pairs it.
   if (nimrod::serveUsb(chooseByButtons, hostHeld)) { ready(); return; }
   // The settings: the host's own button held, or - with the screen as the red button - the Core2's power button.
-  if (screenRed) {
+  if (screenOn()) {
     if (powerClicked) { powerClicked = false; if (hasPowerButton()) { bright(); settings(); return; } }
   } else {
     if (M5.BtnA.wasPressed()) aDownAt = millis();
