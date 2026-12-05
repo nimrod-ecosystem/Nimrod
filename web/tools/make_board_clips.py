@@ -30,7 +30,9 @@ SPEAKER = 552
 # The pictures (aac_themed.js ROLES, aac_symbols.js) whose word is on no built-in board: the nine plain ones and the six
 # seasonal ones, said as a card would say them.
 EXTRA = ['Bad', 'Bye', 'Come', 'Dad', 'Mom', 'Music', 'Please', 'Suction', 'Rephrase',
-         'Bat', 'Candy', 'Ghost', 'Pumpkin', 'Treat pail', 'Witch hat']
+         'Bat', 'Candy', 'Ghost', 'Pumpkin', 'Treat pail', 'Witch hat',
+         # (2026-12-04) the joystick's fourth word, said by the device and the screen (drive.py DEVICE_WORDS buttons)
+         'Problem']
 
 
 def clip_slug(text: str) -> str:

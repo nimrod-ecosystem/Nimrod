@@ -22,8 +22,9 @@ def check(name, cond, detail=''):
 
 src = M.VOCAB.read_text(encoding='utf-8')
 boards = M.board_words(src)
-check('*** the five built-in boards are read, every card ***', list(boards) == ['YESNO', 'CARE', 'UNIVERSAL', 'LIBRARY', 'MEALS']
-      and len(boards['UNIVERSAL']) == 36 and len(boards['CARE']) == 16, {b: len(w) for b, w in boards.items()})
+# (2026-11-27, 8fb72903) Quick reactions is the sixth.
+check('*** the six built-in boards are read, every card ***', list(boards) == ['YESNO', 'CARE', 'UNIVERSAL', 'LIBRARY', 'MEALS', 'REACTIONS']
+      and len(boards['UNIVERSAL']) == 36 and len(boards['CARE']) == 16 and len(boards['REACTIONS']) == 7, {b: len(w) for b, w in boards.items()})
 w = M.wanted(src)
 check('the slug is aac_clips.js clipSlug\'s', M.clip_slug('Thank you') == 'thank_you' and M.clip_slug(' All done! ') == 'all_done')
 check('*** the 17 recorded already are among the words (one voice for all) ***',
