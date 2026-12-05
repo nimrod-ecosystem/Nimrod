@@ -42,10 +42,14 @@ int restX = 128, restY = 128;
 bool down = false;
 bool found = false;
 
+// The register written, a STOP, then the read: M5Stack's own drivers' way. A repeated start (endTransmission(false)) is
+// what left the Scroll unit answering its scan and never its reads (dual_buttons, 2026-12-04; fixed there, confirmed by
+// Mike turning the wheel).
 int readReg(uint8_t reg) {
   Wire.beginTransmission(ADDR);
   Wire.write(reg);
-  if (Wire.endTransmission(false) != 0) return -1;
+  if (Wire.endTransmission() != 0) return -1;
+  delayMicroseconds(200);
   if (Wire.requestFrom((int)ADDR, 1) != 1) return -1;
   return Wire.read();
 }

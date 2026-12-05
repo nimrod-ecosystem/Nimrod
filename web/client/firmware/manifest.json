@@ -1,6 +1,6 @@
 {
   "format": "nimrod.firmware.v1",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "targets": [
     {
       "id": "core2_buttons",
@@ -28,8 +28,8 @@
         {
           "path": "core2_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1517968,
-          "sha256": "349b103885aa0f05c2892fa7a73263972a2bfb9339fa80c3000da4b82ab5d7a3"
+          "bytes": 1518608,
+          "sha256": "6124cd6cf3aef7bb8a51b5b1a0f62079d8f3caa943a6327df5ce636dfecb9ca0"
         }
       ]
     },
@@ -59,8 +59,8 @@
         {
           "path": "atoms3r_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1531360,
-          "sha256": "06e386786b24701a6c62331f83dee1833b878ce3049c6c6c6a67d4785327a821"
+          "bytes": 1531984,
+          "sha256": "8f505b1e32466100cb0a8dcd648d884c2dc72ef503ee0c779ba3a1859fd3a18b"
         }
       ]
     },
@@ -90,8 +90,8 @@
         {
           "path": "dial_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1488608,
-          "sha256": "8163b0608a055a666dfb72d7fc541a4510c399cac722d6577b985be8e8a2d9eb"
+          "bytes": 1489248,
+          "sha256": "d35bcdc8028cd23639e166b103405e3ac268525fd6929bf0e16aafc9702568a4"
         }
       ]
     },
@@ -122,7 +122,7 @@
           "path": "dial_wifi/app.bin",
           "offset": 65536,
           "bytes": 1386048,
-          "sha256": "6977bab701fa881e130046ffd24cb8a5c7cf7719fca122f3339140707b0973ec"
+          "sha256": "da7148da7c0aea481ac486655ae365a18bf99188fbf248cb6a49947eb62ef08e"
         }
       ]
     },
@@ -187,8 +187,8 @@
         {
           "path": "atoms3r_mouse/app.bin",
           "offset": 65536,
-          "bytes": 668832,
-          "sha256": "222f42667052dcde1067ad03904d7ba9cdea21f3ad93156a8fc146a8a633ee0f"
+          "bytes": 668896,
+          "sha256": "91002b3e0609dc1bdf3c8f4e3016f4444d48008c5d39d70092b4bac19ee48022"
         }
       ]
     }
