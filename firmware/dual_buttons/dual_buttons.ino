@@ -139,7 +139,18 @@ int wheelDir = D_NONE, joyDir = D_NONE;
 bool wheelPress = false;
 uint32_t wheelMovedAt = 0, unitPolledAt = 0;
 
-bool unitRead(uint8_t addr, uint8_t reg, uint8_t *out, size_t n) { return M5.Ex_I2C.readRegister(addr, reg, out, n, UNIT_FREQ); }
+// A register read: the register written, a STOP, then the read (as M5Stack's own unit drivers do with Wire), and if that
+// fails the repeated-start read. (2026-12-04: on Mike's Core2 the Scroll unit answered the scan but the wheel gave nothing;
+// some of these STM32 units do not answer a repeated start.)
+bool unitRead(uint8_t addr, uint8_t reg, uint8_t *out, size_t n) {
+  auto &b = M5.Ex_I2C;
+  if (b.start(addr, false, UNIT_FREQ) && b.write(reg) && b.stop()) {
+    delayMicroseconds(200);
+    if (b.start(addr, true, UNIT_FREQ) && b.read(out, n, true) && b.stop()) return true;
+  }
+  b.stop();
+  return b.readRegister(addr, reg, out, n, UNIT_FREQ);
+}
 int unitByte(uint8_t addr, uint8_t reg) { uint8_t b = 0; return unitRead(addr, reg, &b, 1) ? b : -1; }
 bool wheelCount(int16_t &v) {
   uint8_t b[2];
@@ -156,7 +167,12 @@ void findUnits() {
   if (!hasScroll && !hasJoy) { M5.Ex_I2C.release(); return; }   // the port is the dual button's again
   i2cSda = M5.Ex_I2C.getSDA();
   i2cScl = M5.Ex_I2C.getSCL();
-  if (hasScroll) { wheelCount(wheelLast); wheelBtnRest = unitByte(SCROLL_ADDR, SCROLL_REG_BTN); }
+  if (hasScroll) {
+    const bool ok = wheelCount(wheelLast);
+    wheelBtnRest = unitByte(SCROLL_ADDR, SCROLL_REG_BTN);
+    Serial.printf("Nimrod buttons: Scroll unit count %s %d, button %d, firmware %d\n", ok ? "read" : "NOT read", wheelLast,
+                  wheelBtnRest, unitByte(SCROLL_ADDR, 0xFE));
+  }
   if (hasJoy) {
     const int x = unitByte(JOY_ADDR, JOY_REG_X), y = unitByte(JOY_ADDR, JOY_REG_Y);
     if (x >= 0) joyRestX = x;
@@ -177,9 +193,16 @@ void pollUnits() {
   unitPolledAt = millis();
   if (hasScroll) {
     int16_t v;
-    if (wheelCount(v)) {
+    const bool got = wheelCount(v);
+    // Over USB only, every 5 s: the count and how many reads failed, so a wheel that does nothing can be told apart from
+    // one nobody turned (2026-12-04).
+    static uint32_t beatAt = 0, misses = 0;
+    if (!got) misses++;
+    if (millis() - beatAt >= 5000) { beatAt = millis(); Serial.printf("Nimrod buttons: wheel at %d, %u reads failed\n", wheelLast, misses); }
+    if (got) {
       const int16_t d = (int16_t)(v - wheelLast);
       wheelLast = v;
+      if (d != 0) Serial.printf("Nimrod buttons: wheel %d (%+d)\n", v, d);
       if (d != 0) {
         if (wheelDir == D_NONE) wheelDir = ((d > 0) != wheelFlip) ? D_UP : D_DOWN;   // a flick keeps its first way
         wheelMovedAt = millis();
@@ -188,7 +211,11 @@ void pollUnits() {
       }
     }
     const int b = unitByte(SCROLL_ADDR, SCROLL_REG_BTN);
-    if (b >= 0) wheelPress = b != wheelBtnRest;
+    if (b >= 0) {
+      const bool p = b != wheelBtnRest;
+      if (p != wheelPress) Serial.printf("Nimrod buttons: wheel button %d\n", b);
+      wheelPress = p;
+    }
   }
   if (hasJoy) {
     const int x = unitByte(JOY_ADDR, JOY_REG_X), y = unitByte(JOY_ADDR, JOY_REG_Y);
