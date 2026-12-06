@@ -24,7 +24,7 @@ struct Config {
   const char *setupSsid;    // its own network while it is being set up ("Nimrod Dial setup")
   const char *defaultBase;  // the site
   bool forgetWifi;          // the sketch saw the "forget everything" hold at start-up
-  const char *version = "0.3.4";   // told to the site's "Add a device" page (Improv's device information)
+  const char *version = "0.3.5";   // told to the site's "Add a device" page (Improv's device information)
 };
 
 // The words a press answered: how many of the person's screens heard it, or why not.
