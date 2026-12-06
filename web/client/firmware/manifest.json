@@ -1,6 +1,6 @@
 {
   "format": "nimrod.firmware.v1",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "targets": [
     {
       "id": "core2_buttons",
@@ -28,8 +28,8 @@
         {
           "path": "core2_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1518608,
-          "sha256": "6124cd6cf3aef7bb8a51b5b1a0f62079d8f3caa943a6327df5ce636dfecb9ca0"
+          "bytes": 1519744,
+          "sha256": "b0012bcb2843b084a357e7aaa8fac79eb80f6d2762cbd06e9d1b40530b29f8e8"
         }
       ]
     },
@@ -59,8 +59,8 @@
         {
           "path": "atoms3r_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1531984,
-          "sha256": "8f505b1e32466100cb0a8dcd648d884c2dc72ef503ee0c779ba3a1859fd3a18b"
+          "bytes": 1532928,
+          "sha256": "0c45cf264fc8b4a2f41734647ff458330ba617b4c984e10c2d75e6bf7cd57f9e"
         }
       ]
     },
@@ -90,8 +90,8 @@
         {
           "path": "dial_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1489248,
-          "sha256": "d35bcdc8028cd23639e166b103405e3ac268525fd6929bf0e16aafc9702568a4"
+          "bytes": 1490224,
+          "sha256": "13fcb3f24ee7cd4bcb0b1a00c67b1122995a953f0a3ddc8c8346782e5985b97c"
         }
       ]
     },
@@ -122,7 +122,7 @@
           "path": "dial_wifi/app.bin",
           "offset": 65536,
           "bytes": 1386048,
-          "sha256": "da7148da7c0aea481ac486655ae365a18bf99188fbf248cb6a49947eb62ef08e"
+          "sha256": "498c5feb35add94df3105a4ee0bc79079f1bf447b2fc8084eaebbf3da928c405"
         }
       ]
     },
@@ -155,7 +155,7 @@
           "path": "dial_keyboard/app.bin",
           "offset": 65536,
           "bytes": 625168,
-          "sha256": "57e58826fbc74c490c8db74d895b492ef0fe69af6ae0058acfa21c3a0693ffcc"
+          "sha256": "6a85e60576dba0cde798c02a4a814fe561b37b644b55d0d7e971c200ddad6099"
         }
       ]
     },
@@ -188,7 +188,7 @@
           "path": "atoms3r_mouse/app.bin",
           "offset": 65536,
           "bytes": 668896,
-          "sha256": "91002b3e0609dc1bdf3c8f4e3016f4444d48008c5d39d70092b4bac19ee48022"
+          "sha256": "b4cca3b7ab529a7d7b9348011ada29661d11923d11ce498ce8122eefc0bcaf1f"
         }
       ]
     }
