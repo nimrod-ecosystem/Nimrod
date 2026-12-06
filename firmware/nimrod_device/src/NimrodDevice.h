@@ -44,6 +44,8 @@ void ensureReady(Chooser choose);
 // (row 2.443) A DEVICE THAT WORKS WITHOUT THE SITE (the dual buttons: "a portable yes/no device for doctor visits").
 // Nothing here waits: the saved Wi-Fi is joined in the background, and the site is used only once it is paired.
 void startWiFi();                     // join the saved Wi-Fi in the background, if there is one, and keep rejoining
+void pauseWiFi();                     // standby: the radio off (a light sleep cannot keep a connection)
+bool resumeWiFi();                    // out of standby: join the saved Wi-Fi again; true when there is one
 bool paired();                        // a key and whose screens are both saved
 bool resumeSetup();                   // the setup page saved a network just before this start: carry on to pairing
 // Deliberate, from the sketch's menu: the Wi-Fi (the setup page if it will not join), pairing, whose screens. Every

@@ -417,6 +417,23 @@ void startWiFi() {
   WiFi.begin(ssid.c_str(), pass.c_str());
 }
 
+// (2026-12-06) A device's standby: the radio off, because a light sleep cannot keep a Wi-Fi connection, and the radio
+// looking for a network it is away from is most of a carried battery. resumeWiFi() joins the saved one again; true when
+// there is one to join.
+static bool wifiPaused = false;
+void pauseWiFi() {
+  if (WiFi.getMode() == WIFI_OFF) return;
+  WiFi.disconnect(true);
+  WiFi.mode(WIFI_OFF);
+  wifiPaused = true;
+}
+bool resumeWiFi() {
+  if (!wifiPaused) return false;
+  wifiPaused = false;
+  startWiFi();
+  return ssid.length() > 0;
+}
+
 bool paired() { return key.length() && person.length(); }
 bool resumeSetup() { return resumeFlag; }
 

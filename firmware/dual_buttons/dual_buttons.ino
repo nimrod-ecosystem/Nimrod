@@ -301,6 +301,44 @@ bool lookForPort() {
   }
   return false;
 }
+
+// (2026-12-06) A UNIT PLUGGED IN AFTER START-UP. Mike: "The scroll wheel doesn't seem to work now." The units were looked for
+// at start-up only, so a wheel plugged in (or its cable pushed back in) after the host was on was never found. Now, while
+// no unit is found, the I2C port is looked at again every UNIT_SCAN_MS - but only while the dual button is NOT in use on
+// that port (driving it as I2C would stop the button), so a host with its dual button there is left as it was.
+//   UNIT_SCAN_MS 3000  soon enough that plugging one in feels like it just works; a look takes about a millisecond.
+const uint32_t UNIT_SCAN_MS = 3000;
+uint32_t unitScanAt = 0;
+void ready();
+void rescanUnits() {
+  if (hasScroll || hasJoy || millis() - unitScanAt < UNIT_SCAN_MS) return;
+  unitScanAt = millis();
+  const int a1 = M5.getPin(m5::pin_name_t::port_a_pin1), a2 = M5.getPin(m5::pin_name_t::port_a_pin2);
+  if (active >= 0) {
+    const Port &p = ports[active];
+    if (p.red == a1 || p.red == a2 || p.blue == a1 || p.blue == a2) return;
+  }
+  findUnits();
+  if (!hasScroll && !hasJoy) {
+    // Nothing there: the port's pins back as the dual button's (with their pull-ups), as findPorts left them.
+    for (int i = 0; i < nports; i++) {
+      if (ports[i].red == a1 || ports[i].red == a2) pinMode(ports[i].red, pullable(ports[i].red) ? INPUT_PULLUP : INPUT);
+      if (ports[i].blue == a1 || ports[i].blue == a2) pinMode(ports[i].blue, pullable(ports[i].blue) ? INPUT_PULLUP : INPUT);
+    }
+    return;
+  }
+  // Found: that port is the unit's now, not watched for the dual button.
+  for (int i = 0; i < nports;) {
+    if (onUnitPort(ports[i].red) || onUnitPort(ports[i].blue)) {
+      for (int j = i; j < nports - 1; j++) ports[j] = ports[j + 1];
+      nports--;
+      if (active > i) active--;
+    } else i++;
+  }
+  Serial.printf("Nimrod buttons: %s%s plugged in\n", hasScroll ? "a Scroll unit " : "", hasJoy ? "a Joystick 2 " : "");
+  if (lit == LIT_FULL) ready();   // the screen is on: say what the wheel does now
+}
+
 bool down(int pin, int idle) { return pin >= 0 && digitalRead(pin) != idle; }
 
 // ---- THE SCREEN AS THE RED BUTTON (2026-12-04) ---------------------------------------------------------------------------
@@ -442,7 +480,91 @@ void litLog(const char *what) {
   Serial.printf("Nimrod buttons: screen %s, battery %d mA, %d%%\n", what, (int)M5.Power.getBatteryCurrent(),
                 (int)M5.Power.getBatteryLevel());
 }
+// ---- STANDBY (2026-12-06) -------------------------------------------------------------------------------------------------
+// Mike: "Can they go into standby without needing the power switch to restart them. I'd like them to be something she
+// could keep with her and use whenever she wants. Battery life is an issue. She also won't be able to use the power
+// button." So once the screen is off AND it is on its battery, it sleeps (the ESP32's light sleep: everything kept, so it
+// carries on exactly where it was), waking at once on a touch of the screen and every STANDBY_POLL_MS to look at the
+// buttons and the wheel. Nothing is ever needed to wake it but the press that means a word, and it is never powered off:
+// the power button is not part of using it. The Wi-Fi is off in standby (a light sleep cannot keep a connection, and
+// looking for a network it is away from is most of a carried battery); a connected one joins again on waking, and that
+// first press waits up to WAKE_JOIN_MS to be sent. ON A CABLE there is no standby: there is no battery to save, and the
+// setup over USB needs it awake. A host whose cable cannot be told (no power chip) never stands by.
+//   STANDBY_POLL_MS 100  a quick tap on the dual button is about a tenth of a second; longer would miss some. The wheel
+//                   counts by itself, so no turn is missed either way. FOR longer: a little less battery.
+//   WAKE_JOIN_MS 6000    a saved network usually comes back in 2 to 4 s. FOR shorter: the next press is never held up.
+// What it uses is measured on the battery (the power chip's current, every USE_SAMPLE_MS, averaged for each of: screen on,
+// dim, off, standby) and told over USB every 30 s once it is on a cable again, so the battery life is a number, not a guess.
+const uint32_t STANDBY_POLL_MS = 100;
+const uint32_t WAKE_JOIN_MS = 6000;
+const uint32_t USE_SAMPLE_MS = 2000;
+bool standby = false;
+uint32_t wifiResumedAt = 0;
+bool battery = false;
+uint32_t batteryAt = 0;
+bool onBattery() {
+  if (!batteryAt || millis() - batteryAt >= 1000) {
+    batteryAt = millis() | 1;
+    const int v = M5.Power.getVBUSVoltage();
+    const bool b = v >= 0 && v < 4000 && M5.Power.getBatteryLevel() >= 0;
+    if (b != battery) { battery = b; Serial.printf("Nimrod buttons: %s (cable %d mV)\n", b ? "on its battery" : "on a cable", v); }
+  }
+#ifdef STANDBY_ON_CABLE
+  return true;   // a test build only: stands by on the cable too, so the sleep can be watched over USB
+#endif
+  return battery;
+}
+void leaveStandby() {
+  if (!standby) return;
+  standby = false;
+  if (nimrod::resumeWiFi()) wifiResumedAt = millis();
+  litLog("out of standby");
+}
+void standbyStep() {
+  if (lit == LIT_OFF && onBattery()) {
+    if (!standby) { standby = true; litLog("standby"); nimrod::pauseWiFi(); }
+    Serial.flush();
+#ifdef STANDBY_ON_CABLE
+    static uint64_t slept = 0, since = 0;
+    static uint32_t naps = 0, touches = 0;
+    if (!since) since = esp_timer_get_time();
+    const uint64_t t0 = esp_timer_get_time();
+#endif
+    M5.Power.lightSleep((uint64_t)STANDBY_POLL_MS * 1000, true);
+#ifdef STANDBY_ON_CABLE
+    slept += esp_timer_get_time() - t0; naps++;
+    if (esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_TIMER) touches++;
+    if (esp_timer_get_time() - since >= 10000000) {
+      Serial.printf("Nimrod buttons: standby test: asleep %d%% of 10 s, %u naps, %u woken by touch\n",
+                    (int)(slept * 100 / (esp_timer_get_time() - since)), naps, touches);
+      slept = 0; naps = 0; touches = 0; since = esp_timer_get_time();
+    }
+#endif
+  } else leaveStandby();
+}
+const char *USE_NAME[] = { "screen on", "dim", "screen off", "standby" };
+int32_t useSum[4] = { 0 };
+uint32_t useN[4] = { 0 };
+uint32_t useAt = 0, useToldAt = 0;
+void measureUse() {
+  if (millis() - useAt < USE_SAMPLE_MS) return;
+  useAt = millis();
+  if (onBattery()) {
+    const int s = standby ? 3 : lit;
+    useSum[s] += abs((int)M5.Power.getBatteryCurrent());
+    useN[s]++;
+    return;
+  }
+  if (millis() - useToldAt < 30000) return;
+  useToldAt = millis();
+  if (!useN[0] && !useN[1] && !useN[2] && !useN[3]) return;
+  Serial.print("Nimrod buttons: on its battery it used");
+  for (int i = 0; i < 4; i++) if (useN[i]) Serial.printf("  %s %d mA (%u readings)", USE_NAME[i], (int)(useSum[i] / (int32_t)useN[i]), useN[i]);
+  Serial.println();
+}
+
 void bright() {
+  leaveStandby();
   if (lit == LIT_OFF) M5.Display.wakeup();
   if (lit != LIT_FULL) { M5.Display.setBrightness(BRIGHT[brightStep]); lit = LIT_FULL; litLog("on"); }
   lastPress = millis();
@@ -537,12 +659,24 @@ String sentLine(const nimrod::Sent &s) {
 void act(const char *word, const char *said, uint16_t colour) {
   Serial.printf("Nimrod buttons: %s\n", word);
   bright();
-  const bool sending = nimrod::paired() && nimrod::online();
-  showWord(said, colour, sending ? "Sending..." : "");
-  if (speakMode == SPEAK_ALWAYS || (speakMode == SPEAK_NO_SCREEN && !sending)) nimrod::say(word, LOUDNESS[loud]);
+  bool sending = nimrod::paired() && nimrod::online();
+  // Just out of standby, the Wi-Fi is joining again: the word now, and sent once it is back (up to WAKE_JOIN_MS).
+  const bool joining = !sending && nimrod::paired() && wifiResumedAt && millis() - wifiResumedAt < WAKE_JOIN_MS;
+  showWord(said, colour, sending || joining ? "Sending..." : "");
+  bool spoke = false;
+  if (speakMode == SPEAK_ALWAYS || (speakMode == SPEAK_NO_SCREEN && !sending && !joining)) { nimrod::say(word, LOUDNESS[loud]); spoke = true; }
+  if (joining) {
+    while (!nimrod::online() && millis() - wifiResumedAt < WAKE_JOIN_MS) delay(50);
+    sending = nimrod::online();
+    if (!sending) {   // away from its Wi-Fi: the portable one, as it always is there
+      if (!spoke && speakMode == SPEAK_NO_SCREEN) nimrod::say(word, LOUDNESS[loud]);
+      showWord(said, colour, "");
+      return;
+    }
+  }
   if (!sending) return;
   nimrod::Sent s = nimrod::press("buttons", word, SEND_WAIT_MS);
-  if (speakMode == SPEAK_NO_SCREEN && !(s.http == 200 && s.screens > 0)) nimrod::say(word, LOUDNESS[loud]);
+  if (!spoke && speakMode == SPEAK_NO_SCREEN && !(s.http == 200 && s.screens > 0)) nimrod::say(word, LOUDNESS[loud]);
   showWord(said, colour, sentLine(s));
 }
 
@@ -679,6 +813,9 @@ void loop() {
     if (M5.BtnA.isPressed() && aDownAt && millis() - aDownAt >= MENU_MS) { aDownAt = 0; bright(); settings(); return; }
   }
   idleLight();
+  measureUse();
+  rescanUnits();
+  standbyStep();   // asleep here until a touch or the next look at the buttons, when on its battery with the screen off
   // A Scroll unit or joystick: its word, once per push (it must come back, or the wheel be still, before the next).
   const char *u = unitWord();
   if (u) {
