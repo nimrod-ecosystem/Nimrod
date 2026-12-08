@@ -26,9 +26,10 @@
 nobody touching it. A screen that draws all the time has nothing spare for a call. This page
 mounts every module once, leaves it alone, and counts what it keeps doing: animation frames asked for each second,
 animations that never end, and timers that fire faster than four times a second.</p>
-<p><b>A report, not a verdict.</b> Some modules move on purpose (a game, a clock's seconds). The question is which ones
-draw when nothing on them is changing, so the bench knows where to look first. The only checks are that the meter reads
-a known quantity right and that modules were actually measured.</p>
+<p><b>While open, a report, not a verdict.</b> Some modules move on purpose (a game, a clock's seconds). The question is
+which ones draw when nothing on them is changing, so the bench knows where to look first. <b>After close, a verdict</b>
+(2026-12-08): a module that leaves anything working once its panel is gone fails, because nothing is left on screen to
+show it.</p>
 <div id="results"></div>
 <div id="summary">running…</div>
 <div id="host"></div>
@@ -202,6 +203,16 @@ try {
   check('PRECONDITION: modules were actually measured (a report over nothing is not a report)',
     rows.length > 0 && rows.length >= types.length - unmeasured.length,
     `${rows.length} measured, ${unmeasured.length} not, ${types.length} in the catalog`);
+  // *** AFTER CLOSE IS A VERDICT, NOT ONLY A REPORT (2026-12-08). *** Working while open can be the content (a game's
+  // attract demo, a pond's ripples), so that column stays a report. Working after the panel is GONE is never anybody's
+  // content: nothing on the screen is left to show it. So a module that leaves a frame loop, an endless animation or a
+  // repeating timer behind fails here. In catalog order, so the first name is the one that left it (a lasting leak shows
+  // on every row after it as well). Clean across the whole catalog when this check was added.
+  const inOrder = types.map((ty) => rows.find((r) => r.type === ty)).filter(Boolean);
+  const firstLeaks = inOrder.filter((r) => leftWorking(r.after));
+  check('*** no module leaves anything working after it is closed ***', firstLeaks.length === 0,
+    firstLeaks.slice(0, 4).map((r) => `${r.type} (${r.after.fps.toFixed(0)} fps, ${r.after.anims} anim, ${r.after.tps.toFixed(1)} ticks/s)`).join(', ')
+      + (firstLeaks.length > 4 ? `, and ${firstLeaks.length - 4} after` : ''));
 } catch (err) {
   if (err.message !== '__skipped__') { failed++; note(`stopped: ${err.stack || err}`); }
 }
