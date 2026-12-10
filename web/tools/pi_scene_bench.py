@@ -30,6 +30,7 @@ USAGE (from the desktop; PowerShell strips quotes in ssh command strings, so pas
   A run is  scene[:variant][?pause=<selector>|keep=<selector>|raf=1]
     variant  full (default) | noglow (filter and box-shadow off) | nofilter | paused (all animation paused)
     pause=   pause only the matching elements;  keep=  pause everything EXCEPT the matching elements
+    fps=N    step the scene N times a second instead of letting it run every frame (2026-12-10, note IG)
     raf=1    keep a requestAnimationFrame loop running through the CPU window (see the page's comment:
              that loop is itself most of the main-thread cost; it models "something else draws every frame")
     `blank` is the control: the same window with no scene.
@@ -104,6 +105,22 @@ try {
   if (css) addCss(css);
   if (p.get('pause')) { addCss(`.ls :is(${p.get('pause')}){animation-play-state:paused!important}`); info.pause = p.get('pause'); }
   if (p.get('keep')) { addCss(`.ls *:not(:is(${p.get('keep')})){animation-play-state:paused!important}`); info.keep = p.get('keep'); }
+  // fps=N (2026-12-10, note IG): the scene stepped N times a second instead of every frame. Every animation is paused
+  // and moved on by the time that passed, N times a second (one that starts later, a rare visitor, is caught on the
+  // next step). The question it answers: does a capped frame rate cost a Pi less than the compositor's own 60?
+  const cap = Number(p.get('fps'));
+  if (cap > 0) {
+    let lastT = performance.now();
+    const step = () => {
+      const t = performance.now(), dt = t - lastT; lastT = t;
+      for (const a of document.getAnimations()) {
+        if (a.playState === 'running') a.pause();
+        else if (a.playState === 'paused') a.currentTime = (Number(a.currentTime) || 0) + dt;
+      }
+    };
+    step(); setInterval(step, 1000 / cap);
+    info.fpsCap = cap;
+  }
   const all = [...(host.querySelector('.ng')?.querySelectorAll('*') || [])];
   let animated = 0, blurred = 0, shadowed = 0;
   for (const el of all) {
