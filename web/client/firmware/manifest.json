@@ -1,6 +1,6 @@
 {
   "format": "nimrod.firmware.v1",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "targets": [
     {
       "id": "core2_buttons",
@@ -28,8 +28,8 @@
         {
           "path": "core2_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1532496,
-          "sha256": "bd1f9a37802f3b22c3faf711a4c1972ae143bab1e2a5591cae41edb025652182"
+          "bytes": 1533712,
+          "sha256": "98a151de55c4fa5a91391bc8a02baeb94440a06b2e59878c32066988a7a83da5"
         }
       ]
     },
@@ -59,8 +59,8 @@
         {
           "path": "atoms3r_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1546944,
-          "sha256": "8dd989ba067be5645d34816760c04b4da507aa5e282232ba6a6a0f529b8f085a"
+          "bytes": 1548112,
+          "sha256": "ab2f35bd18450d929e3a0ce3c3ddcc1475fd1c955f1b713aa7d46190c8a8dd24"
         }
       ]
     },
@@ -90,8 +90,8 @@
         {
           "path": "dial_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1503968,
-          "sha256": "88b145efdb79f2c5608bdfd17cd1ca20e5478663b3233454567463905b7a1ef9"
+          "bytes": 1505120,
+          "sha256": "f92b01a0f8b867f7fabe4b9ba8eecb9e2f722a1d05842dacc33819460e8f794a"
         }
       ]
     },
@@ -121,8 +121,8 @@
         {
           "path": "dial_wifi/app.bin",
           "offset": 65536,
-          "bytes": 1386112,
-          "sha256": "d98288adeae173a8f164f9cd350978337bb2f42b71942dead1672dbc75be9752"
+          "bytes": 1386224,
+          "sha256": "f401a4f188c0dd2ce882da3bc9c5a22583ed66d27b4207e2b2c77a90beb9f73a"
         }
       ]
     },
@@ -189,6 +189,37 @@
           "offset": 65536,
           "bytes": 668896,
           "sha256": "b4cca3b7ab529a7d7b9348011ada29661d11923d11ce498ce8122eefc0bcaf1f"
+        }
+      ]
+    },
+    {
+      "id": "coreink",
+      "label": "Core Ink: Did you know and Brick breaker",
+      "chip": "ESP32",
+      "parts": [
+        {
+          "path": "coreink/bootloader.bin",
+          "offset": 4096,
+          "bytes": 25024,
+          "sha256": "f508dfe30f34c2490ec08caaa96f20dc2853f66a0a92f6fb759b205e82924f29"
+        },
+        {
+          "path": "coreink/partitions.bin",
+          "offset": 32768,
+          "bytes": 3072,
+          "sha256": "0a8b5720e7b77ff11f1462458c3a509dee79224e5279898f26d6a2e3ae0517b7"
+        },
+        {
+          "path": "coreink/boot_app0.bin",
+          "offset": 57344,
+          "bytes": 8192,
+          "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+        },
+        {
+          "path": "coreink/app.bin",
+          "offset": 65536,
+          "bytes": 1396928,
+          "sha256": "11ad9c46757491ed263e8b0fdf964f46bfb241f8eec9562e4743c809185addea"
         }
       ]
     }
