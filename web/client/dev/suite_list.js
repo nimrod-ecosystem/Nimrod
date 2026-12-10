@@ -397,6 +397,7 @@ export const SUITES = [
   // 2026-12-09 (note HY 2, row 2.469): who Home and the Modules page are for, chosen in the sidebar.
   'person_switch',
   'show_on_device',
+  'screen_sent',
   // This list's own check, as a suite - so `run_suite.py` and CI catch drift too.
   'suite_list',
 ];

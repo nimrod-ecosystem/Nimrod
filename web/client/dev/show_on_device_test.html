@@ -83,6 +83,34 @@ check('only the devices that listed the type', devicesFor('brickbreaker', ROWS).
 check('nothing for a type no device listed, or none given, or a bad list',
   devicesFor('clock', ROWS).length === 0 && devicesFor('', ROWS).length === 0 && devicesFor('clock', null).length === 0);
 
+{
+  const tv = { id: 'cccc3333', label: 'Living room TV', can_show: [], any_module: true, shows: '' };
+  check('*** (2026-12-10) a screen turned on to be sent modules: offered for every module ***',
+    devicesFor('clock', [...ROWS, tv]).map((d) => d.id).join() === 'cccc3333'
+    && devicesFor('brickbreaker', [...ROWS, tv]).map((d) => d.id).join() === 'bbbb2222,cccc3333');
+  check('...only for a real true', devicesFor('clock', [{ ...tv, any_module: 'yes' }]).length === 0);
+  const srv = fakeServer({ rows: [ROWS[0], tv] });
+  srv.state.rows[1].any_module = true;
+  const put0 = srv.fetch;
+  srv.fetch = async (url, opts = {}) => {   // this fake: a screen that takes any module takes any id
+    const m = url.match(/^\/api\/screens\/([^/]+)\/shows$/);
+    if ((opts.method || 'GET') === 'PUT' && m && m[1] === 'cccc3333') {
+      srv.seen.push({ method: 'PUT', url, body: JSON.parse(opts.body) });
+      srv.state.rows[1].shows = JSON.parse(opts.body).shows;
+      return { ok: true, status: 200, json: async () => ({ ok: true }) };
+    }
+    return put0(url, opts);
+  };
+  const { el, p, said } = mount(srv);
+  await p.refresh();
+  p.paint('clock', 'Clock');
+  el.querySelector('[data-show-on]')?.click();
+  await sleep(20);
+  check('pressing sends it, and the page\'s own name for the module is said',
+    srv.state.rows[1].shows === 'clock' && /Living room TV will show Clock the next time/.test(said.at(-1)?.t || ''), JSON.stringify(said));
+  p.destroy();
+}
+
 section('*** the buttons ***');
 {
   const srv = fakeServer();

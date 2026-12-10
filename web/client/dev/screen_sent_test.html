@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>screen_sent: a module sent to this screen from another device: test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:800px;height:480px;border:1px solid #ccc;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>screen_sent: a module sent here from another signed-in device</h1>
+<p>Off unless turned on for this device; when on, the site is asked what was sent, and a NEW pick opens full screen over
+the dashboard until somebody leaves it. A pick that was left is not opened again; "its own choice" closes it. The last
+section mounts a real kiosk (dev mode) with a fake site.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { sentStep, createScreenSent, SENT_FIELD, SENT_EVERY_MS, SENT_LAST_KEY } from '../screen_sent.js';
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { mountKiosk } from '../kiosk.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => { failed++; out.append(Object.assign(document.createElement('div'),
+  { className: 'fail', textContent: 'FAIL  uncaught: ' + (e.error?.stack || e.message) })); });
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 10000) => { const t = Date.now() + ms; while (Date.now() < t) { try { if (await fn()) return true; } catch { /* not yet */ } await sleep(50); } return false; };
+const J = (x) => JSON.stringify(x);
+const memStore = () => { const m = new Map(); return { m, getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
+
+(async () => {
+try {
+  section('the setting and the step (pure)');
+  check('*** off by default, a toggle, per device ***', SENT_FIELD.default === false && SENT_FIELD.kind === 'toggle' && SENT_FIELD.key === 'takesSent');
+  check('asks every 30 s, the Core Ink\'s own interval', SENT_EVERY_MS === 30000);
+  check('the same answer as last time: nothing', sentStep('', '') === null && sentStep('trivia', 'trivia') === null && sentStep(null, undefined) === null);
+  check('a new pick: open it', J(sentStep('', 'trivia')) === J({ do: 'open', type: 'trivia' }) && J(sentStep('clock', 'trivia')) === J({ do: 'open', type: 'trivia' }));
+  check('back to its own choice: close what was sent', J(sentStep('trivia', '')) === J({ do: 'close', type: 'trivia' }));
+
+  section('*** the loop, with a fake site ***');
+  {
+    let on = false, answer = '';
+    const posts = [], opened = [], closed = [];
+    const storage = memStore();
+    let openResult = { opened: true };
+    const s = createScreenSent({
+      enabled: () => on, storage, setTimer: () => 0, clearTimer: () => {},
+      post: async (b) => { posts.push(b); return { shows: answer }; },
+      open: async (t) => { opened.push(t); return openResult; },
+      close: (t) => closed.push(t),
+    });
+    await s.tick();
+    check('*** off: it says so once (the site stops offering it), and opens nothing ***',
+      posts.length === 1 && posts[0].any_module === false && !opened.length, J(posts));
+    await s.tick(); await s.tick();
+    check('...and does not ask again while off', posts.length === 1);
+    on = true;
+    await s.tick();
+    check('on: it says it takes any module', posts.at(-1).any_module === true && J(posts.at(-1).can_show) === '[]');
+    check('nothing picked: nothing opens', !opened.length);
+    answer = 'trivia';
+    const r = await s.tick();
+    check('*** a pick: opened, and kept as the last acted on ***', J(opened) === J(['trivia']) && r.opened === true && storage.getItem(SENT_LAST_KEY) === 'trivia');
+    await s.tick(); await s.tick();
+    check('*** the same pick on the next asks: NOT opened again (somebody may have left it) ***', opened.length === 1);
+    answer = '';
+    await s.tick();
+    check('back to its own choice: the sent one is closed', J(closed) === J(['trivia']) && storage.getItem(SENT_LAST_KEY) === null);
+    answer = 'clock'; openResult = { retry: true };
+    await s.tick();
+    check('a call on (retry): not kept, so it is tried again', storage.getItem(SENT_LAST_KEY) === null && J(opened) === J(['trivia', 'clock']));
+    openResult = { opened: false };
+    await s.tick();
+    check('refused (a locked game): kept, so it is not tried every half minute', storage.getItem(SENT_LAST_KEY) === 'clock');
+    await s.tick();
+    check('...not tried again', opened.length === 3);
+    const s2 = createScreenSent({ enabled: () => true, storage, setTimer: () => 0, clearTimer: () => {},
+      post: async () => ({ shows: 'clock' }), open: async (t) => { opened.push(t); return { opened: true }; }, close: () => {} });
+    await s2.tick();
+    check('*** a restart: the pick it already acted on is not opened again ***', opened.length === 3);
+    const s3 = createScreenSent({ enabled: () => true, setTimer: () => 0, clearTimer: () => {},
+      post: async () => { throw new TypeError('Failed to fetch'); }, open: async () => ({ opened: true }), close: () => {}, onError: () => {} });
+    check('the site out of reach: nothing happens, nothing thrown', (await s3.tick()) === null);
+    s.stop(); s2.stop(); s3.stop();
+  }
+
+  section('*** a real kiosk, let in by its own key ***');
+  {
+    const USER = 'screen-sent-' + Math.floor(Math.random() * 1e6);
+    const profiles = createProfilesClient({ user: USER });
+    const p = await profiles.create('Sent test');
+    await profiles.addModule(p.id, 'clock');
+    let answer = '';
+    const posts = [];
+    const box = document.createElement('div');
+    box.className = 'box';
+    document.body.append(box);
+    const kiosk = await mountKiosk(box, { user: USER, profileId: p.id, profiles, bus: createBus(),
+      storage: memStore(), session: memStore(), navigate: () => {}, reloadPage: () => {},
+      screenKey: true, sentEveryMs: 120, sentPost: async (b) => { posts.push(b); return { shows: answer }; } });
+    const view = () => box.querySelector('.k-voiceview');
+    await until(() => posts.length >= 1, 3000);
+    check('*** off by default: it only says no, and nothing opens ***', posts.length >= 1 && posts.every((b) => b.any_module === false) && !view(), J(posts));
+    kiosk.deviceRow().set({ takesSent: true });
+    await until(() => posts.some((b) => b.any_module === true), 3000);
+    check('turned on for this device: it says it takes any module', posts.some((b) => b.any_module === true));
+    answer = 'trivia';
+    check('*** a pick opens it, full screen over the dashboard ***',
+      await until(() => view()?.dataset.kind === 'trivia' && view().dataset.voiceView === 'full', 8000), view()?.outerHTML?.slice(0, 200));
+    await sleep(800);
+    check('it stays (not closed by itself as a voice-opened one would be)', view()?.dataset.kind === 'trivia');
+    kiosk.voiceOpen().close('said');   // "go back", as a person at the screen would
+    await until(() => !view(), 3000);
+    const left = !view();
+    await sleep(600);
+    check('*** somebody here leaves it: it is not sent back every half minute ***', left && !view());
+    answer = '';
+    await sleep(400);
+    answer = 'trivia';
+    check('a new pick after "its own choice" opens it again', await until(() => view()?.dataset.kind === 'trivia', 8000));
+    answer = '';
+    check('*** back to its own choice: it closes, and the dashboard is back ***', await until(() => !view(), 5000));
+    kiosk.deviceRow().set({ takesSent: false });
+    const n = posts.length;
+    await until(() => posts.length > n && posts.at(-1).any_module === false, 3000);
+    answer = 'clock';
+    await sleep(600);
+    check('turned off again: it says so, and a pick no longer opens anything', posts.at(-1).any_module === false && !view());
+    kiosk.destroy(); box.remove();
+
+    const box2 = document.createElement('div');
+    box2.className = 'box';
+    document.body.append(box2);
+    const posts2 = [];
+    const k2 = await mountKiosk(box2, { user: USER, profileId: p.id, profiles, bus: createBus(),
+      storage: memStore(), session: memStore(), navigate: () => {}, reloadPage: () => {},
+      screenKey: false, sentEveryMs: 120, sentPost: async (b) => { posts2.push(b); return { shows: 'trivia' }; } });
+    await sleep(800);
+    check('*** a browser signed in as a person (no key of its own): never asks, never opens ***', !posts2.length && !box2.querySelector('.k-voiceview'));
+    k2.destroy(); box2.remove();
+  }
+
+  const s = document.getElementById('summary');
+  s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+  s.className = failed ? 'fail' : 'pass';
+  s.dataset.done = 'true'; s.dataset.failed = String(failed);
+} catch (err) {
+  check('unexpected error', false, String((err && err.stack) || err));
+  const s = document.getElementById('summary');
+  s.textContent = `${failed} FAILED / ${passed} passed`;
+  s.className = 'fail'; s.dataset.done = 'true'; s.dataset.failed = String(failed);
+}
+})();
+</script>
+</body>
+</html>

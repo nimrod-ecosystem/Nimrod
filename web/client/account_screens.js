@@ -43,6 +43,7 @@
 //                           long name is stopped while typing instead of refused after.
 
 import { authHeaders, setDeviceKey } from './auth.js';
+import { CATALOG } from './modules_catalog.js';   // a sent module's name (showsWords)
 
 export const QUIET_AFTER_MS = 24 * 3600 * 1000;
 export const QUIET_WORDS = '“Gone quiet” means a screen has not checked in for over a day. A screen checks in only while '
@@ -139,7 +140,11 @@ const STYLE = `
 /** The words for what a screen shows: the name of its pick, or "Its own choice". Pure. */
 export function showsWords(row) {
   const pick = (row?.can_show || []).find((x) => x.id === row?.shows);
-  return pick ? pick.label : (row?.shows ? row.shows : 'Its own choice');
+  if (pick) return pick.label;
+  if (!row?.shows) return 'Its own choice';
+  // A module sent to a screen that takes any (2026-12-10): the catalog's title where it has one, else its type.
+  const entry = CATALOG.find((e) => e.type === row.shows);
+  return (entry && entry.title) || row.shows;
 }
 
 function ensureStyle(doc) {
@@ -201,6 +206,16 @@ export function mountAccountScreens(root, {
 
   function showsHTML(r) {
     const can = Array.isArray(r.can_show) ? r.can_show : [];
+    // (2026-12-10) A browser screen turned on to be sent modules (screen_sent.js): every module, too many for a choice
+    // here, and their names come from the modules themselves, which this page does not load. So: what it shows, the
+    // way back to its own choice, and where to pick (the Modules page's "Show on").
+    if (r.any_module === true) {
+      const words = `<span data-as-shows-words>Shows: ${esc(showsWords(r))}</span>`;
+      if (!canChange) return `<span class="as-shows">${words}</span>`;
+      return `<span class="as-shows">${words}${r.shows
+        ? ` <button type="button" class="h-btn" data-as-shows-clear="${esc(r.id)}">Back to its own choice</button>` : ''}
+        <a href="/library.html" data-as-shows-pick="${esc(r.id)}">Send it a module from the Modules page</a></span>`;
+    }
     if (!can.length) return '';
     if (!canChange) return `<span class="as-shows" data-as-shows-words>Shows: ${esc(showsWords(r))}</span>`;
     const opts = [{ id: '', label: 'Its own choice' }, ...can]
@@ -345,15 +360,18 @@ export function mountAccountScreens(root, {
     if (d.asCancel) { mode.delete(d.asCancel); say(''); render(sel('data-as-rename', d.asCancel)); return; }
     if (d.asRemove) { say(''); mode.set(d.asRemove, 'asking'); render(sel('data-as-keep', d.asRemove)); return; }
     if (d.asKeep) { mode.delete(d.asKeep); render(sel('data-as-remove', d.asKeep)); return; }
-    if (d.asYes) { remove(d.asYes); }
+    if (d.asYes) { remove(d.asYes); return; }
+    if (d.asShowsClear) { say(''); setShows(d.asShowsClear, ''); }
   }, { signal: listeners.signal });
 
   async function setShows(id, value) {
     const r = rows.find((x) => x.id === id);
+    // Where focus lands after: the choice itself, or on a screen that takes any module (no choice here) its link.
+    const focusAt = () => (r && r.any_module === true ? sel('data-as-shows-pick', id) : sel('data-as-shows', id));
     await guard(async () => {
       let out;
       try { out = await call('PUT', `/api/screens/${encodeURIComponent(id)}/shows`, { shows: value }); }
-      catch { failWith(null); render(sel('data-as-shows', id)); return; }
+      catch { failWith(null); render(focusAt()); return; }
       if (!out.res.ok) {
         if (out.res.status === 400) say('That screen cannot show that. It may have changed since this list was loaded.', true);
         else failWith(out.res, out.data);
@@ -361,7 +379,7 @@ export function mountAccountScreens(root, {
         return;
       }
       if (r) r.shows = value;
-      render(sel('data-as-shows', id));
+      render(focusAt());
       say(`“${r ? r.label : 'The screen'}” will show ${value && r ? showsWords(r) : 'its own choice'} the next time it checks in.`);
     });
   }

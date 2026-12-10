@@ -1441,7 +1441,7 @@ class _Store:
                             "you gave it, when it was added, and when it last checked in (so the "
                             "list of your screens can say which one has gone quiet), what it is set to show "
                             "and what it says it can show (a device such as the Core Ink: "
-                            "Did you know, Brick breaker). Only a scrambled "
+                            "Did you know, Brick breaker; a screen turned on to be sent modules: any module). Only a scrambled "
                             "form of the credential is kept, which cannot be turned back into a "
                             "working one.", True,
                             "when you add a screen with a code"),
@@ -1763,25 +1763,45 @@ class _Store:
         # An id a person can revoke by: the end of what is STORED, which is the fingerprint (an
         # unconverted old row's own key until `_hash_device_keys` has run; revoke matches the same).
         # `shows` / `can_show` (2026-12-09): what it is set to show ("" = its own choice) and what it said it can.
+        # `any_module` (2026-12-10): a browser screen that may be sent any of the site's modules (screen_sent.js).
         return [{"id": r[0][-8:], "label": r[1], "created_at": r[2], "last_seen": r[3],
-                 "this": str(r[0]) in mine, "shows": r[4] or "", "can_show": self._can_show_list(r[5])}
+                 "this": str(r[0]) in mine, "shows": r[4] or "", "can_show": self._can_show_list(r[5]),
+                 "any_module": self._can_show_any(r[5])}
                 for r in rows]
 
+    # `can_show` is stored as JSON: a list of {id, label} (a device that carries its own, the Core Ink), or (2026-12-10)
+    # {"items": [...], "any": true} for a browser screen that can open any of the site's modules. No column of its own:
+    # it is part of what the device said it can show, and it changes when that does.
     @staticmethod
-    def _can_show_list(raw) -> list[dict]:
+    def _can_show_parsed(raw):
         try:
             got = json.loads(raw) if raw else []
         except (TypeError, ValueError):
-            return []
-        return [x for x in got if isinstance(x, dict) and x.get("id")] if isinstance(got, list) else []
+            return [], False
+        anyone = False
+        if isinstance(got, dict):
+            anyone = got.get("any") is True
+            got = got.get("items") or []
+        items = [x for x in got if isinstance(x, dict) and x.get("id")] if isinstance(got, list) else []
+        return items, anyone
+
+    @classmethod
+    def _can_show_list(cls, raw) -> list[dict]:
+        return cls._can_show_parsed(raw)[0]
+
+    @classmethod
+    def _can_show_any(cls, raw) -> bool:
+        return cls._can_show_parsed(raw)[1]
 
     # ---- what a device shows (2026-12-09; Mike: "select which Nimrod module/dashboard shows on it from another
     # device logged into Nimrod") ----
-    def device_report(self, key: str, can_show: list[dict]) -> dict | None:
+    def device_report(self, key: str, can_show: list[dict], any_module: bool = False) -> dict | None:
         """A device, by its own key, says what it can show; the answer is what it should show ("" = its own
-        choice). None when the key is not a device's. `can_show` is validated by the caller (app.py)."""
+        choice). None when the key is not a device's. `can_show` is validated by the caller (app.py). `any_module`: a
+        browser screen that may be sent any module (screen_sent.js)."""
         if not key:
             return None
+        stored = json.dumps({"items": can_show, "any": True} if any_module else can_show)
         with self._tx() as cur:
             for form in self._key_forms(key):
                 cur.execute(self._q("SELECT shows FROM device_keys WHERE key=?"), (form,))
@@ -1789,7 +1809,7 @@ class _Store:
                 if r is None:
                     continue
                 cur.execute(self._q("UPDATE device_keys SET can_show=?, last_seen=? WHERE key=?"),
-                            (json.dumps(can_show), _now(), form))
+                            (stored, _now(), form))
                 return {"shows": r[0] or ""}
         return None
 
@@ -1805,8 +1825,10 @@ class _Store:
             hit = next((r for r in rows if str(r[0])[-8:] == key_id), None)
             if hit is None:
                 return "unknown"
-            if shows and hit[1] is not None and shows not in {x["id"] for x in self._can_show_list(hit[1])}:
-                return "cannot"
+            if shows and hit[1] is not None:
+                items, anyone = self._can_show_parsed(hit[1])
+                if not anyone and shows not in {x["id"] for x in items}:
+                    return "cannot"
             cur.execute(self._q("UPDATE device_keys SET shows=? WHERE key=? AND user_id=?"),
                         (shows or None, hit[0], user_id))
             return "ok" if cur.rowcount > 0 else "unknown"

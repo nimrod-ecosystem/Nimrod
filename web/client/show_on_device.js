@@ -5,9 +5,9 @@
 // side, the module's: beside "Add it to my screen", one button per device that can show the module on the stage.
 //
 // WHICH DEVICES: the ones that said what they can show (GET /api/screens `can_show`, reported by the device itself, app.py
-// /api/device/shows), and only those that listed this module's type. Today that is the Core Ink with Did you know and
-// Brick breaker; a browser screen says nothing yet and gets no button (sending a module to one is the next step: the
-// kiosk would honour "shows" on its check-in). No device that can show it: no buttons at all, not a disabled one.
+// /api/device/shows), and only those that listed this module's type: the Core Ink with Did you know and Brick breaker.
+// (2026-12-10) And a browser screen that somebody turned on to be sent modules (`any_module`, screen_sent.js): every
+// module. No device that can show it: no buttons at all, not a disabled one.
 //
 // A BUTTON, NOT A MENU: two devices at most on any account today, and a press that says what it does ("Show on Core
 // Ink") beats a choice that needs opening first. Argued against a menu; if an account ever has many, a list is the change.
@@ -18,10 +18,12 @@
 
 import { authHeaders } from './auth.js';
 
-/** The devices that can show `type`: rows of GET /api/screens whose `can_show` lists it. Pure. */
+/** The devices that can show `type`: rows of GET /api/screens whose `can_show` lists it, or that take any module
+ *  (`any_module: true`). Pure. */
 export function devicesFor(type, screens) {
   if (!type) return [];
-  return (Array.isArray(screens) ? screens : []).filter((s) => Array.isArray(s?.can_show) && s.can_show.some((x) => x?.id === type));
+  return (Array.isArray(screens) ? screens : []).filter((s) => s?.any_module === true
+    || (Array.isArray(s?.can_show) && s.can_show.some((x) => x?.id === type)));
 }
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,7 +33,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  *   fetchImpl, user, headers   as account_screens.js
  *   say(text, bad)             where the result is said (the page's status line)
  *   btnClass                   the page's button class
- * Returns { refresh(), paint(type), rows() }.
+ * Returns { refresh(), paint(type, name?), rows() }. `name`: the page's name for the module, said after a press.
  */
 export function mountShowOn(root, {
   fetchImpl = (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null),
@@ -44,6 +46,7 @@ export function mountShowOn(root, {
   let rows = [];
   let canChange = false;
   let type = null;
+  let typeName = null;     // the page's name for it (a screen that takes any module did not list names)
   let busy = false;
 
   async function call(method, path, payload) {
@@ -56,8 +59,9 @@ export function mountShowOn(root, {
     return { res, data: await res.json().catch(() => ({})) };
   }
 
-  function paint(t = type) {
+  function paint(t = type, name = t === type ? typeName : null) {
     type = t;
+    typeName = name || null;
     const devs = canChange ? devicesFor(type, rows) : [];
     root.innerHTML = devs.map((d) => {
       const on = d.shows === type;
@@ -85,7 +89,7 @@ export function mountShowOn(root, {
     const d = rows.find((x) => x.id === id);
     if (!d || !type || busy) return;
     const value = d.shows === type ? '' : type;
-    const name = (d.can_show.find((x) => x.id === type) || {}).label || type;
+    const name = ((d.can_show || []).find((x) => x.id === type) || {}).label || typeName || type;
     busy = true;
     try {
       const { res, data } = await call('PUT', `/api/screens/${encodeURIComponent(id)}/shows`, { shows: value });

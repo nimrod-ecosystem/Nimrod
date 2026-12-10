@@ -73,7 +73,7 @@ function fakeServer({ rows, canChange = true, fail = null } = {}) {
         const d = state.rows.find((x) => x.id === id);
         if (!d) return res(404, { detail: 'no such screen' });
         const v = JSON.parse(opts.body).shows;
-        if (v && !(d.can_show || []).some((x) => x.id === v)) return res(400, { detail: 'that screen cannot show that' });
+        if (v && d.any_module !== true && !(d.can_show || []).some((x) => x.id === v)) return res(400, { detail: 'that screen cannot show that' });
         d.shows = v; return res(200, { ok: true, shows: v });
       }
       if (method === 'GET') return res(200, { screens: state.rows.map((r) => ({ ...r })), can_change: state.canChange });
@@ -361,6 +361,25 @@ section('*** what a device shows, chosen here (2026-12-09) ***');
   check('*** on a screen in a room: the words, not the choice ***',
     !m2.el.querySelector('[data-as-shows]') && /Shows: Brick breaker/.test(m2.el.querySelector('[data-as-shows-words]')?.textContent || ''));
   m2.p.destroy();
+
+  // (2026-12-10) A browser screen turned on to be sent modules (screen_sent.js): no choice of every module here.
+  const TV = { id: 'ffff6666', label: 'Living room TV', created_at: iso(NOW - DAY), last_seen: iso(NOW - MIN), this: false,
+    shows: 'trivia', can_show: [], any_module: true };
+  const srv3 = fakeServer({ rows: [TV] });
+  const m3 = mount(srv3);
+  await m3.p.refresh();
+  const tvRow = row(m3.el, 'ffff6666');
+  check('*** a screen that takes any module: what it shows, by the catalog\'s name or its type, and where to pick ***',
+    !tvRow.querySelector('select') && /Shows: trivia/i.test(tvRow.querySelector('[data-as-shows-words]')?.textContent || '')
+    && tvRow.querySelector('[data-as-shows-pick]')?.getAttribute('href') === '/library.html', tvRow.innerHTML);
+  check('showsWords uses the catalog\'s title when it has one', showsWords({ shows: 'personal', any_module: true, can_show: [] }) === 'Personal videos');
+  tvRow.querySelector('[data-as-shows-clear]').click();
+  await sleep(20);
+  const put3 = srv3.seen.find((x) => x.method === 'PUT');
+  check('*** "Back to its own choice" sends it back, and the button goes ***', put3 && put3.body.shows === ''
+    && !row(m3.el, 'ffff6666').querySelector('[data-as-shows-clear]') && /Shows: Its own choice/.test(row(m3.el, 'ffff6666').textContent)
+    && document.activeElement === row(m3.el, 'ffff6666').querySelector('[data-as-shows-pick]'), JSON.stringify(put3));
+  m3.p.destroy();
 }
 
 section('*** at phone width: no sideways scroll, 44px targets ***');

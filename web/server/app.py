@@ -847,7 +847,9 @@ def rename_screen(key_id: str, body: ScreenRename, request: Request, user: str =
 #
 # A DEVICE SAYS WHAT IT CAN SHOW; A PERSON PICKS ONE OF THOSE. The Core Ink cannot run the site's modules (no browser on
 # it), so it carries its own versions of a few, and only it knows which. It sends their ids and names with its own key;
-# the screens list offers exactly those. A browser screen says nothing (can_show empty) and is not offered one yet.
+# the screens list offers exactly those. (2026-12-10) A browser screen with its own key says `any_module` instead, once
+# somebody has turned that on for it (screen_sent.js: off by default, per device), and may then be sent any module.
+# A browser screen that has not said (or said no) is offered nothing.
 # Choosing needs a person, as renaming does (SCREEN_CHANGE_REFUSAL): a screen in a room may not set what another shows.
 #
 # THE NUMBERS (Rule 1, argued): up to 24 things a device can show (the Core Ink has two; a list longer than a screen of
@@ -860,6 +862,9 @@ SHOW_NAME_MAX = 40
 
 class DeviceCanShow(BaseModel):
     can_show: list = []   # any list: _clean_can_show keeps the good items, so one bad one does not lose the rest
+    # A browser screen that may be sent any module (screen_sent.js). Taken as sent and turned on only by a real true:
+    # a `bool` field would turn "yes" (or 1) into true, and this is a yes that opens the screen to being sent things.
+    any_module: object = False
 
 
 class ScreenShows(BaseModel):
@@ -890,7 +895,7 @@ def device_shows(body: DeviceCanShow, request: Request, user: str = Depends(curr
     key = request.headers.get("X-Device-Key") or ""
     if not key or not via_device_key(request):
         raise HTTPException(status_code=400, detail="this is for a device signed in with its own key")
-    got = store.device_report(key, _clean_can_show(body.can_show))
+    got = store.device_report(key, _clean_can_show(body.can_show), body.any_module is True)
     if got is None:
         raise HTTPException(status_code=401, detail="unknown device")
     return {"shows": got["shows"]}

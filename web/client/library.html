@@ -435,7 +435,7 @@ function paintHead(item, live) {
   add.hidden = !user || live || SCREEN.types.has(item.type);
   add.disabled = false;
   add.textContent = 'Add it to my screen';
-  SHOWON?.paint(item.type);
+  SHOWON?.paint(item.type, item.title);
 }
 
 // THE SETTINGS COLUMN: the Settings panel, handed the kiosk's own menu (kiosk.js `settingsMenu`). Mounted again

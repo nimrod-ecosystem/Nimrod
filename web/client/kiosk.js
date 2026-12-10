@@ -247,6 +247,9 @@ import { SCREEN_PLAYERS_KEY, normalizeSeats, playersValueLabel, MAX_SEATS } from
 import { createPlayAs, PLAY_AS_FIELDS } from './play_as.js';
 // voice open (Mike, 2026-10-12): a module asked for by voice opens full screen, or where it was put (voice_open.js).
 import { createVoiceOpen, VOICE_OPEN_FIELDS } from './voice_open.js';
+// (2026-12-10) A module sent to this screen from another signed-in device (screen_sent.js).
+import { createScreenSent, SENT_FIELD, SENT_FIRST_MS } from './screen_sent.js';
+import { authHeaders } from './auth.js';
 import { mountPackLoader } from './pack_loader.js';
 import { gameSettingsPage, GAME_SETTINGS_PAGE, createUnlockGate, moduleItem } from './unlocks.js';
 // "Lesson topics" (quest / sandbox): a ⚙ menu page since 2026-10-03, moved from the Settings panel's own list.
@@ -500,6 +503,9 @@ export async function mountKiosk(root, {
   // ROW 2.172 (2026-11-01): let in by this screen's own key (/api/me `screen`, which kiosk.html already reads), not a
   // person's sign-in. ⌂ Home then goes to the screen's first dashboard: a screen has no Home page of its own (goHomePage).
   screenKey = false,
+  // (2026-12-10, screen_sent.js) Seams for a suite: how the site is asked what was sent here (absent: POST
+  // /api/device/shows with this screen's key), and how often (absent: SENT_EVERY_MS).
+  sentPost = null, sentEveryMs = null,
   // Where ⌂ Home's page is opened (a seam, so a suite can see it asked without leaving the page).
   openPage = (url) => { if (typeof location !== 'undefined') location.href = url; },
   // RECOVERY SEAMS. All three exist so the test can walk the whole ladder without anything
@@ -4957,7 +4963,7 @@ export async function mountKiosk(root, {
       { kind: 'heading', id: 'level-head', label: `${levelTitle(lv)}. Used when nothing more particular has made its own choice` },
       ...rows,
       ...(layoutHere ? [layoutRow(), ...saveRows()] : []),
-      ...(lv === 'device' ? [...deviceLookRows(), ...localVoiceRows()] : []),
+      ...(lv === 'device' ? [...deviceLookRows(), ...localVoiceRows(), ...sentRows()] : []),
     ]);
   }
 
@@ -4991,6 +4997,49 @@ export async function mountKiosk(root, {
             redrawMenu();
           }, () => { localVoiceNote = 'On, but the voice program could not be asked'; redrawMenu(); });
         } }];
+  }
+
+  // *** A MODULE SENT HERE FROM ANOTHER DEVICE (Mike, 2026-12-10: "go on browser screens"; screen_sent.js argues it). ***
+  // Only a screen let in by its own key has a row on the site to be sent things through, so only it has the row and
+  // asks. Off until somebody turns it on (SENT_FIELD, a row of "Settings for: This device"); then the site is asked
+  // every SENT_EVERY_MS, and a new pick opens full screen through the voice opener, staying until somebody leaves it.
+  // Nothing opens over a call: it waits and is asked again after (`retry`).
+  const sentOn = () => {
+    try { return !!(screenKey && !embedded && deviceRow && (deviceRow.get() || {})[SENT_FIELD.key] === true); }
+    catch { return false; }
+  };
+  const sent = screenKey && !embedded && deviceRow ? createScreenSent({
+    enabled: sentOn,
+    storage: storage || (typeof localStorage !== 'undefined' ? localStorage : null),
+    ...(Number(sentEveryMs) > 0 ? { everyMs: Number(sentEveryMs) } : {}),
+    post: sentPost || (async (body) => {
+      const res = await fetch('/api/device/shows', { method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', ...authHeaders(user) }, body: JSON.stringify(body) });
+      return res.ok ? res.json() : null;
+    }),
+    open: async (type) => {
+      if (torn) return { opened: false };
+      if (callView) return { retry: true };
+      const r = voiceOpen.open(type, { place: 'full', stay: true });
+      if (!r || r.ok === false) return { opened: false };
+      return { opened: !!(await r.ready) };
+    },
+    close: (type) => { if (voiceOpen.current()?.type === type) voiceOpen.close('sent-back'); },
+  }) : null;
+  const sentFirst = sent ? setTimeout(() => { sent.tick(); }, SENT_FIRST_MS) : null;
+  function sentRows() {
+    let on = null;
+    try { on = sent; } catch { return []; }   // a menu drawn before this part of the mount ran: no row yet
+    if (!on) return [];
+    const rows = fieldItems([normalizeField(SENT_FIELD)], {
+      values: () => { try { return deviceRow.get() || {}; } catch { return {}; } },
+      level: complexity(),
+      onStep: (key, value) => {
+        try { deviceRow.set({ [key]: value }); } catch (err) { console.error('kiosk: sent modules', err); return; }
+        sent.tick();   // said to the site now, not in half a minute
+      },
+    });
+    return rows.length ? [{ kind: 'heading', id: 'sent-head', label: 'Sent from another device' }, ...rows] : [];
   }
 
   // *** "FONT ON THIS DEVICE" AND "COLOUR LOOK", FOR A SWITCH (2026-10-02; 1392018 / b8d918e). *** They lived
@@ -11238,6 +11287,7 @@ export async function mountKiosk(root, {
       controlsEl.removeEventListener('transitionend', onBarFaded);
       try { document.removeEventListener('fullscreenchange', onFsChange); } catch { /* no document */ }
       try { offDeviceRow?.(); } catch { /* already gone */ }
+      try { clearTimeout(sentFirst); sent?.stop(); } catch { /* already gone */ }   // sent from another device (screen_sent.js)
       try { skyFollow?.stop(); } catch { /* already gone */ }   // seasons and the sky (sky.js): its minute timer
       try { panelRing?.destroy(); } catch { /* already gone */ }   // panel ring: its wait and its listeners
       for (const off of offVerbSnap) { try { off?.(); } catch { /* already gone */ } }
