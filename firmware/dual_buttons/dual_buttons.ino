@@ -542,25 +542,74 @@ void standbyStep() {
 #endif
   } else leaveStandby();
 }
+// *** KEPT IN FLASH, NOT ONLY IN MEMORY (0.3.6, 2026-12-09). *** The first battery run was lost: on a Core2 (and any host
+// whose USB chip drives the reset line) opening the USB port to read the numbers restarts the board, and memory went with
+// them. So one battery run is saved (namespace "use") every USE_SAVE_MS while on the battery and when the cable goes in,
+// and told at start-up as well as every 30 s on a cable. A NEW RUN starts when the cable comes out after the last run was
+// told, so each number is one trip on the battery, not a mix of every trip since the board was made.
+// Also kept: how long it was on the battery and its charge at the start and at the end, so the life can be worked out
+// from the charge itself, not only from the power chip's current (which some hosts do not measure at all).
+//   USE_SAVE_MS 300000  five minutes: at most five minutes of a run lost to a flat battery; about 100 small writes in a
+//                       long day, far inside what the flash's wear-levelled storage is made for. FOR shorter: less lost.
+const uint32_t USE_SAVE_MS = 300000;
 const char *USE_NAME[] = { "screen on", "dim", "screen off", "standby" };
 int32_t useSum[4] = { 0 };
 uint32_t useN[4] = { 0 };
-uint32_t useAt = 0, useToldAt = 0;
+uint32_t useAt = 0, useToldAt = 0, useSavedAt = 0;
+uint32_t useMs = 0;             // time on the battery in this run
+int useFrom = -1, useTo = -1;   // charge (%) at the run's start and at its last reading
+bool useTold = false;           // this run has been told on a cable: the next trip on the battery starts a new one
+bool useWasBattery = false;
+Preferences usePrefs;
+void useSave() {
+  usePrefs.putBytes("sum", useSum, sizeof useSum);
+  usePrefs.putBytes("n", useN, sizeof useN);
+  usePrefs.putUInt("ms", useMs);
+  usePrefs.putInt("from", useFrom);
+  usePrefs.putInt("to", useTo);
+  usePrefs.putBool("told", useTold);
+}
+void useLoad() {
+  usePrefs.begin("use", false);
+  if (usePrefs.getBytesLength("sum") == sizeof useSum) usePrefs.getBytes("sum", useSum, sizeof useSum);
+  if (usePrefs.getBytesLength("n") == sizeof useN) usePrefs.getBytes("n", useN, sizeof useN);
+  useMs = usePrefs.getUInt("ms", 0);
+  useFrom = usePrefs.getInt("from", -1);
+  useTo = usePrefs.getInt("to", -1);
+  useTold = usePrefs.getBool("told", false);
+}
+void useTell(const char *when) {
+  if (!useN[0] && !useN[1] && !useN[2] && !useN[3]) return;
+  Serial.printf("Nimrod buttons: %s battery run: %u min on its battery, charge %d%% to %d%%; it used", when,
+                (unsigned)(useMs / 60000), useFrom, useTo);
+  for (int i = 0; i < 4; i++) if (useN[i]) Serial.printf("  %s %d mA (%u readings)", USE_NAME[i], (int)(useSum[i] / (int32_t)useN[i]), useN[i]);
+  Serial.println();
+}
 void measureUse() {
   if (millis() - useAt < USE_SAMPLE_MS) return;
+  const uint32_t step = useAt ? millis() - useAt : 0;
   useAt = millis();
   if (onBattery()) {
+    if (!useWasBattery && useTold) {   // off the cable after the last run was told: a new run
+      memset(useSum, 0, sizeof useSum); memset(useN, 0, sizeof useN);
+      useMs = 0; useFrom = -1; useTo = -1; useTold = false;
+    }
+    useWasBattery = true;
     const int s = standby ? 3 : lit;
     useSum[s] += abs((int)M5.Power.getBatteryCurrent());
     useN[s]++;
+    useMs += step;
+    const int lvl = M5.Power.getBatteryLevel();
+    if (lvl >= 0) { if (useFrom < 0) useFrom = lvl; useTo = lvl; }
+    if (millis() - useSavedAt >= USE_SAVE_MS) { useSavedAt = millis(); useSave(); }
     return;
   }
+  if (useWasBattery) { useWasBattery = false; useSave(); }   // the cable went in: keep the run as it ended
   if (millis() - useToldAt < 30000) return;
   useToldAt = millis();
   if (!useN[0] && !useN[1] && !useN[2] && !useN[3]) return;
-  Serial.print("Nimrod buttons: on its battery it used");
-  for (int i = 0; i < 4; i++) if (useN[i]) Serial.printf("  %s %d mA (%u readings)", USE_NAME[i], (int)(useSum[i] / (int32_t)useN[i]), useN[i]);
-  Serial.println();
+  useTell("last");
+  if (!useTold) { useTold = true; useSave(); }
 }
 
 void bright() {
@@ -794,6 +843,9 @@ void setup() {
   for (int i = 0; i < nports; i++)
     Serial.printf("Nimrod buttons: Port %s red pin %d rests %s, blue pin %d rests %s%s\n", ports[i].name, ports[i].red, ports[i].idleRed ? "high" : "low",
                   ports[i].blue, ports[i].idleBlue ? "high" : "low", i == active ? " (in use)" : "");
+  // The last battery run, kept in flash (0.3.6): told now, so a restart from opening the USB port does not lose it.
+  useLoad();
+  useTell("saved");
   nimrod::startWiFi();
   if (nimrod::resumeSetup()) connectNow();   // the setup page saved a network: on to pairing
   ready();
