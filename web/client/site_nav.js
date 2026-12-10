@@ -188,7 +188,7 @@ export function mountSiteSide(el, opts = {}) {
 }
 
 /**
- * WHO THIS PAGE IS FOR (note HY 2, row 2.471, 2026-12-09; Mike: "We need a way to switch users from the home page").
+ * WHO THIS PAGE IS FOR (note HY 2, row 2.469, 2026-12-09; Mike: "We need a way to switch users from the home page").
  * Home and the Modules page follow the person picked on My dashboards' people bar (people.js), and until now had no way
  * to change it. This puts the same choice under the brand: "For" and a list of the account's people.
  *   ONLY WITH TWO PEOPLE OR MORE, as the people bar (people.js: "nobody meets the concept until they need it"). With one
