@@ -50,7 +50,9 @@ must have has had do does did one two three four five more most many much some a
 before also only very just like what when where which who whom whose why how all both few own same too off out up down'''.split())
 
 # A year: three or four digits, never part of a bigger number ("100,000 people" is not the year 100; found live 2026-11-28).
-YEAR = re.compile(r'(?<![\d,.$])\b(?:(about|around|circa|c\.|approximately|in the)\s+)?(\d{3,4})(?![,.]\d)(s)?\s*(BC|BCE|AD|CE)?\b', re.I)
+# (2026-12-09) The era may be written with dots ("415 C.E.", "621 B.C."): Simple English Wikipedia writes both.
+YEAR = re.compile(r'(?<![\d,.$])\b(?:(about|around|circa|c\.|approximately|in the)\s+)?(\d{3,4})(?![,.]\d)(s)?'
+                  r'(?:\s*(BCE|BC|AD|CE|B\.C\.E\.|B\.C\.|A\.D\.|C\.E\.))?(?![A-Za-z0-9])', re.I)
 # Words after a number that make it a measurement, not a year.
 UNIT_AFTER = re.compile(r"\s*(?:-\s*)?(?:°|%|earth\b|days?\b|years?\b(?! ago)|hours?\b|minutes?\b|seconds?\b|people\b|"
                         r"km\b|kilomet|miles?\b|met(?:re|er)s?\b|feet\b|foot\b|kg\b|kilograms?\b|pounds?\b|tonnes?\b|tons?\b|"
@@ -86,33 +88,41 @@ def when_in(sentence: str) -> dict | None:
         f = lambda v: f'-{abs(v):04d}' if v < 0 else f'{v:04d}'
         return {'from': f(start), 'to': f(end), 'precision': 'century', 'about': False}
     while y:
-        v = int(y.group(2))
-        after = sentence[y.end():y.end() + 24].lower()
-        before = sentence[max(0, y.start() - 8):y.start()].lower()
-        # *** NOT A YEAR (found by the real run, 2026-11-28): "243 Earth days" was confirmed as the year 243 for two
-        # Venus facts. *** A number followed by a unit is a measurement; a three-digit number is a year only with an era
-        # (BC, AD) or "in" / "year" / "around" in front of it.
-        unit = UNIT_AFTER.match(after)
-        three = len(y.group(2)) == 3
-        era = bool(y.group(4))
-        lead = bool(y.group(1)) or bool(re.search(r'\b(in|year|since|until|by)\s*$', before))
-        if unit or (three and not (era or lead)):
-            y = YEAR.search(sentence, y.end())
-            continue
-        if 100 <= v <= 2100:
-            bc = (y.group(4) or '').upper() in ('BC', 'BCE')
-            about = bool(y.group(1)) and y.group(1).lower() != 'in the'
-            if y.group(3):     # "1960s": a decade
-                s, e = v, v + 9
-                prec = 'decade'
-            else:
-                s = e = v
-                prec = 'year'
-            if bc:
-                s, e = -e, -s
-            f = lambda x: f'-{abs(x):04d}' if x < 0 else f'{x:04d}'
-            return {'from': f(s), 'to': f(e), 'precision': prec, 'about': about}
+        w = _year_at(sentence, y)
+        if w:
+            return w
         y = YEAR.search(sentence, y.end())
+    return None
+
+
+def _year_at(sentence: str, y) -> dict | None:
+    """The `when` of one YEAR match, judged with the whole sentence around it (the words before a three-digit number
+    decide whether it is a year), or None when it is not a year."""
+    v = int(y.group(2))
+    after = sentence[y.end():y.end() + 24].lower()
+    before = sentence[max(0, y.start() - 8):y.start()].lower()
+    # *** NOT A YEAR (found by the real run, 2026-11-28): "243 Earth days" was confirmed as the year 243 for two
+    # Venus facts. *** A number followed by a unit is a measurement; a three-digit number is a year only with an era
+    # (BC, AD) or "in" / "year" / "around" in front of it.
+    unit = UNIT_AFTER.match(after)
+    three = len(y.group(2)) == 3
+    era = bool(y.group(4))
+    lead = bool(y.group(1)) or bool(re.search(r'\b(in|year|since|until|by)\s*$', before))
+    if unit or (three and not (era or lead)):
+        return None
+    if 100 <= v <= 2100:
+        bc = (y.group(4) or '').upper().replace('.', '') in ('BC', 'BCE')
+        about = bool(y.group(1)) and y.group(1).lower() != 'in the'
+        if y.group(3):     # "1960s": a decade
+            s, e = v, v + 9
+            prec = 'decade'
+        else:
+            s = e = v
+            prec = 'year'
+        if bc:
+            s, e = -e, -s
+        f = lambda x: f'-{abs(x):04d}' if x < 0 else f'{x:04d}'
+        return {'from': f(s), 'to': f(e), 'precision': prec, 'about': about}
     return None
 
 
@@ -124,7 +134,8 @@ def years_in(sentence: str) -> set[str]:
         y = YEAR.search(sentence, pos)
         if not y:
             return out
-        w = when_in(sentence[y.start():])
+        # (2026-12-09) Judged in the whole sentence: cut at the year, as it was, "in 415" lost its "in" and was no year.
+        w = _year_at(sentence, y)
         if w and w['precision'] in ('year', 'decade'):
             out.add(w['from'])
         pos = y.end()
@@ -158,14 +169,20 @@ def best_sentence(item_text: str, article_text: str, claim: dict | None = None) 
     return (best[1], best[2]) if best else None
 
 
-def query_for(item: dict) -> str:
-    """What to search for: the item's names (capitalised words not starting a sentence), then its tags."""
-    text = item.get('text') or item.get('word') or ''
+def names_in(text: str) -> list[str]:
+    """The item's names: capitalised words (or runs of them) not starting a sentence, small words left out."""
     names = []
-    for m in re.finditer(r'(?<![.!?]\s)(?<!^)\b([A-Z][a-z]{2,}(?:[ -][A-Z][a-z]{2,})*)', text):
+    for m in re.finditer(r'(?<![.!?]\s)(?<!^)\b([A-Z][a-z]{2,}(?:[ -][A-Z][a-z]{2,})*)', text or ''):
         n = m.group(1)
         if n.lower() not in STOP and n not in names:
             names.append(n)
+    return names
+
+
+def query_for(item: dict) -> str:
+    """What to search for: the item's names (capitalised words not starting a sentence), then its tags."""
+    text = item.get('text') or item.get('word') or ''
+    names = names_in(text)
     tags = [t for t in (item.get('tags') or []) if t]
     return ' '.join((names[:2] + tags)[:3]) or ' '.join(sorted(words_of(text))[:4])
 
@@ -203,9 +220,16 @@ def propose(item: dict, kiwix: Kiwix) -> dict:
     text = item.get('text') or item.get('word') or ''
     claim = when_in(text)
     tried = []
-    # Two searches at most: the item's names with its tags, then its tags alone (the first try's search found the
+    # The item's names with its tags, then EACH NAME ON ITS OWN, then its tags alone (the first try's search found the
     # Webcam article for the webcam fact only from its tag). Each is one request.
+    # (2026-12-09) EACH NAME ALONE was added after the Suda run: Kiwix's search wants every word, so "Hypatia Alexandrian
+    # women in science" found nothing while "Hypatia" finds her article first. All 21 Suda items came back "nothing
+    # found" without it, and so, probably, did most of the 262 of 2026-11-28. At most four searches (the two names, as
+    # query_for keeps): four small requests to a Pi per item, which is cheap beside reading three articles.
     queries = [query_for(item)]
+    for n in names_in(item.get('text') or item.get('word') or '')[:2]:
+        if n not in queries:
+            queries.append(n)
     tags = ' '.join(t for t in (item.get('tags') or [])[:3] if t)
     if tags and tags not in queries:
         queries.append(tags)

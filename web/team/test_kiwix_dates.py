@@ -5,7 +5,7 @@ Run from web/:  py -3.13 -m unittest team.test_kiwix_dates -v
 import unittest
 
 from team.kiwix_dates import (Kiwix, best_sentence, check, check_verdict, propose, query_for, sentences, text_of, when_in,
-                              words_of)
+                              words_of, years_in)
 
 ARTICLE = '''<html><head><style>.x{}</style><script>var a=1</script></head><body>
 <h1>Apollo 11</h1><p>Apollo 11 was a spaceflight. It landed the first two people on the Moon.</p>
@@ -114,6 +114,33 @@ class DatesTest(unittest.TestCase):
     def test_query_uses_the_names_then_tags(self):
         self.assertEqual(query_for({'text': 'In 1905, Frank Epperson left soda powder outside.', 'tags': ['popsicle']}),
                          'Frank Epperson popsicle')
+
+    def test_a_name_alone_is_searched_when_names_with_tags_find_nothing(self):
+        # (2026-12-09, the Suda run) Kiwix's search wants every word: "Hypatia Alexandrian women" found nothing, "Hypatia"
+        # finds her. All 21 Suda items came back "nothing found" before this.
+        rss = '<rss><item><title>Hypatia</title><link>/content/book/A/Hypatia</link></item></rss>'
+        page = '<p>Hypatia was a mathematician of Alexandria. She was killed by a mob in 415 C.E.</p>'
+
+        def get(url):
+            if '/search?' in url:
+                return rss if 'pattern=Hypatia&' in url else '<rss></rss>'
+            if '/A/Hypatia' in url:
+                return page
+            raise OSError('404 ' + url)
+        k = Kiwix(get=get)
+        item = {'text': 'The mathematician Hypatia of Alexandria was killed by a mob in 415.', 'tags': ['women', 'science']}
+        p = propose(item, k)
+        self.assertEqual((p['when']['from'], p['basis']), ('0415', 'item'))
+        self.assertTrue(check(item, p, k))
+
+    def test_years_are_judged_in_the_whole_sentence_and_eras_may_have_dots(self):
+        # (2026-12-09) years_in cut the sentence at the year, so "in 415" lost its "in" and was no year.
+        self.assertEqual(years_in('She died at 45 years old, in 415 C.E.'), {'0415'})
+        self.assertEqual(years_in('She lived around 370 - 415 CE and taught.'), {'0370', '0415'})
+        self.assertEqual(when_in('Draco wrote his laws in 621 B.C. in Athens.')['from'], '-0621')
+        self.assertEqual(when_in('It was crowned in 800 A.D. in Rome.')['from'], '0800')
+        self.assertEqual(years_in('The day length of Venus is 243 Earth days.'), set())   # still a measurement
+        self.assertEqual(years_in('There were 415 people there.'), set())                 # still no lead, no era
 
     def test_small_words_do_not_count(self):
         self.assertEqual(words_of('The cat and the hat of it'), {'cat', 'hat'})
