@@ -592,6 +592,10 @@ window.__modulesPage = {
 await signedIn;
 paintNav();
 if (user) {
+  // (note IB 1, row 2.481) Do not disturb and notifications on this page too, for the signed-in person (page_notices.js).
+  Promise.all([import('./page_notices.js'), import('./events.js')]).then(([{ mountPageNotices }, { createEvents }]) => {
+    mountPageNotices({ user, profiles: createProfilesClient({ user }), createState, createEvents });
+  }).catch((e) => console.error('page notices', e));
   try {
     await readScreen();
     // Who this page is for (note HY 2, site_nav.js `mountPersonSwitch`): the people bar's choice, here too.

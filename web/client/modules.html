@@ -1036,6 +1036,10 @@ mountThemePicker(themePick);
   applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
   await signedIn;
   if (!currentUser) { stepDone(); return; }
+  // (note IB 1, row 2.481) Do not disturb and notifications on this page too, for the signed-in person (page_notices.js).
+  import('./page_notices.js').then(({ mountPageNotices }) => {
+    mountPageNotices({ user: currentUser, profiles: createProfilesClient({ user: currentUser }), createState, createEvents });
+  }).catch((e) => console.error('page notices', e));
   // A signed-in visitor's theme lives on their profile (DECISIONS.md), not this browser --
   // the anonymous picker has nothing left to do once that's the source of truth.
   if (themePick) themePick.style.display = 'none';

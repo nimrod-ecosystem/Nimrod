@@ -1,0 +1,95 @@
+// page_notices.js -- DO NOT DISTURB AND NOTIFICATIONS ON THE SITE'S OWN PAGES (note IB 1, row 2.481, 2026-12-10).
+//
+// Mike, after refreshing a screen: Do not disturb "works only in a dashboard. Notifications aren't any good if they
+// don't work on every screen." A real screen (kiosk.html) draws both itself (kiosk.js: dnd_host.js, notify_host.js). The
+// site's other pages did not: the settings pages (home.html) have no screen in them, and the screen inside Home and the
+// Modules page is a preview (`embedded`), which skips both on purpose (a preview box is not the place for a question).
+// This draws the SAME two hosts, with the same rules, over the page itself: the notice column in the corner, the pop-up,
+// the frame while it is on, Yes / No / Done / End / OK. Nothing new is decided here; it is the kiosk's wiring, page-sized.
+//
+// WHOSE: the signed-in login's own person ("you": the first of the account's people, db.py `_PEOPLE_ORDER`), NOT whoever
+// the sidebar's "For" names. Argued: "For" says whose SETTINGS the page edits; somebody editing another person's settings
+// is still themselves, and must not be asked that person's questions or have that person's messages marked seen. AGAINST:
+// a login several people share (a family tablet) shows the first person's; the screen's own person is the way to give
+// that tablet to somebody else, as it is today. Signed out, or nobody on the account: nothing is drawn.
+//
+// NOT SAID OUT LOUD: a page has no output bus (the screen's voice, its speakers, quiet hours). The notices show and are
+// answerable; speaking them on a page is a later step if it is wanted.
+import { createDndHost } from './dnd_host.js';
+import { createNotifyHost } from './notify_host.js';
+import { askList, ASK_EVERYBODY } from './dnd.js';
+import { reachable } from './notify.js';
+
+/**
+ * user        the signed-in login (no user: nothing is mounted, null is returned)
+ * profiles    createProfilesClient's handle: people(), personStateURL(pid, key), personEventsURL(pid, stream), notifyGroupsURL()
+ * createState, createEvents   the site's state.js / events.js makers (passed in, so a suite can hand fakes)
+ * push        optional: the page's push socket, for rows that change elsewhere
+ * doc         the page's document
+ * Returns { ready, personId, dnd, notify, destroy } or null.
+ */
+export function mountPageNotices({ user, profiles, createState, createEvents = null, push = undefined, doc = typeof document !== 'undefined' ? document : null } = {}) {
+  if (!user || !doc || !profiles || typeof profiles.people !== 'function' || typeof profiles.personStateURL !== 'function'
+    || typeof createState !== 'function') return null;
+  const host = doc.createElement('div');
+  host.className = 'page-notices';
+  host.dataset.pageNotices = '';
+  doc.body.append(host);
+  let dnd = null, notify = null, torn = false, personId = '';
+  const makeState = (pid, key) => createState({ url: profiles.personStateURL(pid, key), user, cacheKey: `person:${user}:${pid}:${key}`, ...(push ? { push } : {}) });
+  const ready = (async () => {
+    let people = [];
+    try { people = (await profiles.people()) || []; } catch (err) { console.error('page notices: the people', err); people = []; }
+    if (torn || !people.length || !people[0]?.id) return;
+    personId = people[0].id;
+    try {
+      dnd = createDndHost({
+        host,
+        people: async () => ((await profiles.people()) || []).map((x) => ({ id: x.id, name: x.name })),
+        selfId: () => personId,
+        makePersonState: makeState,
+        onChange: () => { try { notify?.paint?.(); } catch { /* not built */ } },
+        askFor: async (pid, row) => {
+          const list = reachable((await profiles.people()) || []);
+          let groups = {};
+          if (row?.askTo && row.askTo !== ASK_EVERYBODY && typeof profiles.notifyGroupsURL === 'function') {
+            const g = createState({ url: profiles.notifyGroupsURL(), user });
+            try { await g.load(); for (const x of (g.get()?.groups || [])) groups[x.id] = Array.isArray(x.people) ? x.people : []; }
+            catch (err) { console.error('page notices: the groups', err); groups = {}; }
+            finally { try { g.destroy?.(); } catch { /* gone */ } }
+          }
+          return askList(row?.askTo, { owner: pid, people: list, groups });
+        },
+      });
+    } catch (err) { console.error('page notices: do not disturb', err); dnd = null; }
+    if (torn) return;
+    if (typeof createEvents === 'function' && typeof profiles.personEventsURL === 'function') {
+      try {
+        notify = createNotifyHost({
+          host,
+          selfId: () => personId,
+          selfName: () => people[0]?.name || '',
+          makePersonEvents: (pid, stream) => createEvents({ url: profiles.personEventsURL(pid, stream), user, ...(push ? { push } : {}) }),
+          makePersonState: makeState,
+          dndPhase: () => { try { return (dnd?.status() || []).find((s) => s.id === personId)?.phase || 'off'; } catch { return 'off'; } },
+          dndSince: () => { try { return Number((dnd?.status() || []).find((s) => s.id === personId)?.since); } catch { return NaN; } },
+          popup: true,
+        });
+      } catch (err) { console.error('page notices: notifications', err); notify = null; }
+    }
+    try { await dnd?.ready; } catch { /* shown when it loads */ }
+  })();
+  return {
+    ready,
+    get personId() { return personId; },
+    get dnd() { return dnd; },
+    get notify() { return notify; },
+    destroy() {
+      torn = true;
+      try { dnd?.destroy(); } catch { /* gone */ }
+      try { notify?.destroy?.(); } catch { /* gone */ }
+      dnd = null; notify = null;
+      host.remove();
+    },
+  };
+}

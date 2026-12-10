@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>page notices — Do not disturb and notifications on the site's own pages — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;--letterbox:#111;--on-dark:#fff}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>page notices (note IB 1, row 2.481)</h1>
+<p>Mike: "Notifications aren't any good if they don't work on every screen." Home, the Modules page and the module library
+draw the same Do not disturb and notifications a screen does, for the signed-in person.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { mountPageNotices } from '../page_notices.js';
+import { DND_KEY } from '../dnd.js';
+import { NOTIFY_STREAM } from '../notify.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = JSON.stringify;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 4000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(30); } return false; };
+
+// One shared row per url (the server's), handles with the site's shapes.
+const rows = new Map(), subs = new Map();
+function createState({ url }) {
+  const tell = () => { for (const f of (subs.get(url) || [])) f(rows.get(url) || {}); };
+  return { load: async () => rows.get(url) || {}, get: () => rows.get(url) || {},
+    set(v) { rows.set(url, { ...(rows.get(url) || {}), ...v }); tell(); }, flush: async () => {},
+    subscribe(f) { if (!subs.has(url)) subs.set(url, new Set()); subs.get(url).add(f); return () => subs.get(url).delete(f); },
+    startPolling() {}, destroy() {} };
+}
+const boxes = new Map();
+function createEvents({ url }) {
+  if (!boxes.has(url)) {
+    let events = []; const s = new Set();
+    boxes.set(url, { load: async () => ({ events }), get: () => ({ events }), subscribe(f) { s.add(f); return () => s.delete(f); },
+      startPolling() {}, destroy() {}, append: async () => {}, push(e) { events = [...events, e]; for (const f of s) f({ events }); } });
+  }
+  return boxes.get(url);
+}
+const PEOPLE = [{ id: 'sam', name: 'Sam' }, { id: 'robin', name: 'Robin' }];
+const profiles = { people: async () => PEOPLE, personStateURL: (pid, key) => `/p/${pid}/state/${key}`,
+  personEventsURL: (pid, stream) => `/p/${pid}/events/${stream}`, notifyGroupsURL: () => '/groups' };
+
+(async () => {
+  try {
+    check('signed out: nothing is mounted', mountPageNotices({ user: null, profiles, createState, createEvents }) === null
+      && !document.querySelector('[data-page-notices]'));
+
+    const P = mountPageNotices({ user: 'u1', profiles, createState, createEvents });
+    await P.ready;
+    check('signed in: a layer on the page itself', !!P && document.querySelector('body > [data-page-notices]') !== null);
+    check('*** WHOSE: the login\'s own person (the first of the account\'s people), not the sidebar\'s "For" ***', P.personId === 'sam');
+
+    // Robin asks about Do not disturb, asking Sam: the question shows on the page, with Yes / No.
+    const robinRow = `/p/robin/state/${DND_KEY}`;
+    createState({ url: robinRow }).set({ phase: 'asking', setAt: Date.now(), ask: ['sam'], question: 'unused' });
+    createState({ url: `/p/sam/state/${DND_KEY}` }).set({ question: 'Do you need to leave the room for anything?' });
+    P.dnd.paint();
+    const note = () => document.querySelector('[data-page-notices] .dnd-live[data-dnd-person="robin"]');
+    await until(() => note());
+    check('*** Robin\'s Do not disturb question shows on this page, in Sam\'s own words, with Yes / No ***',
+      /Robin would like Do not disturb\. Do you need to leave the room for anything\?/.test(note()?.textContent || '')
+      && !!note()?.querySelector('[data-dnd-act="yes"]') && !!note()?.querySelector('[data-dnd-act="no"]'), note()?.textContent);
+    note().querySelector('[data-dnd-act="no"]').click();
+    await until(() => (rows.get(robinRow) || {}).phase === 'on');
+    check('*** "No" pressed on the page: Robin\'s Do not disturb is on ***', (rows.get(robinRow) || {}).phase === 'on', J(rows.get(robinRow)));
+    await until(() => document.querySelector('[data-page-notices] .dnd-frame'));
+    check('the frame round the page while it is on', !!document.querySelector('[data-page-notices] .dnd-frame'));
+
+    // A notification in Sam's mailbox shows on the page.
+    createEvents({ url: `/p/sam/events/${NOTIFY_STREAM}` }).push({ id: 30, kind: 'come-here', data: { from: 'robin', fromName: 'Robin' }, created_at: new Date().toISOString() });
+    await until(() => document.querySelector('[data-page-notices] .notify-live'));
+    check('*** a notification for Sam shows on this page, with OK ***', /Robin/.test(document.querySelector('[data-page-notices] .notify-live')?.textContent || '')
+      && !!document.querySelector('[data-page-notices] .notify-live button'), document.querySelector('[data-page-notices]')?.textContent);
+
+    P.destroy();
+    check('destroyed: the layer is gone', !document.querySelector('[data-page-notices]'));
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>

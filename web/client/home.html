@@ -334,6 +334,13 @@ applyTheme(document.documentElement, DEFAULT_THEME);
         : null,
     });
 
+    // (note IB 1, row 2.481) Do not disturb and notifications on this page too, for the signed-in person (page_notices.js).
+    if (signedIn) {
+      import('./page_notices.js').then(({ mountPageNotices }) => {
+        mountPageNotices({ user: me.user, profiles, createState, createEvents, push });
+      }).catch((e) => console.error('page notices', e));
+    }
+
     // THE GUIDED TOUR, if one is in progress in this browser. Unconditional on purpose:
     // `mountTour` returns null unless somebody pressed "Take the guided tour" on the landing
     // page AND the walk is currently on this page, so there is nothing here to guard. Mounted
