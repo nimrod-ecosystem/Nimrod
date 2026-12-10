@@ -67,6 +67,8 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   // (2026-12-02, row 2.388, Design 89.2; notify_art.js) the screen's look: `{ theme, still }` - the painted theme's
   // messenger flies in on the pop-up, and `still` (the screen's movement turned right down) stops every movement here.
   look = () => null,
+  // (note IB 2) told once per new item; return true to mark it seen (acted on). See paint().
+  onNew = null,
   now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t) } = {}) {
   if (!host) throw new Error('createNotifyHost: a host element is required');
   const doc = host.ownerDocument;
@@ -146,6 +148,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   };
   const shown = new Map();         // id -> element
   const spoken = new Set();        // ids already said on this screen
+  const told = new Set();          // (IB 2) ids `onNew` was told about
   let box = null, seen = null, offBox = null, offSeen = null, ticker = null, torn = false, pid = '';
   let heldSince = null;            // while Do not disturb holds: when it began
   let missed = null;               // { ids, el } the summary shown since it ended
@@ -246,6 +249,18 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     }
     if (!heldBy(phase)) paintMissed();
     else if (missed?.el) { missed.el.remove(); missed.el = null; }   // held again: shown again when it ends
+    // (note IB 2, 2026-12-10) the screen is told ONCE about each new item (`onNew`): a Yes to its intercom ask opens the
+    // intercom (intercom_ask.js). `onNew` returning true means "acted on": it is marked seen at once, so a reload never
+    // acts on it again and it does not also wait as a notice.
+    if (typeof onNew === 'function') {
+      for (const n of current()) {
+        if (told.has(n.id)) continue;
+        told.add(n.id);
+        let acted = false;
+        try { acted = onNew(n) === true; } catch (err) { console.error('notify: a new one', err); }
+        if (acted) ok(n.id);   // the seen row is written at once (before ok's first await), so it is not drawn below
+      }
+    }
     // (step 5) Held one by one: a kind that comes through Do not disturb (emergency, by default) shows while it is on.
     const s0 = seenNow();
     const list = current().filter((n) => !heldNow(n, phase, s0));

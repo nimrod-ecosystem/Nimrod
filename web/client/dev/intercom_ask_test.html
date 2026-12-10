@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>intercom ask — screen to screen, asked first — test</title>
+<link rel="stylesheet" href="../live_notices.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>intercom ask (note IB 2, rows 2.482 / 2.487)</h1>
+<p>"Computer please request intercoms with &lt;name&gt;." Their screen asks; a yes opens a sound-only intercom from the
+screen that asked. "End intercom" and End on both.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { intercomAskFor, personByName, isIntercomYes, createIntercomCaller, YES_FRESH_MS, INTERCOM_ASK_KIND, INTERCOM_ASK_TOPIC,
+  INTERCOM_CALLER_END_TOPIC } from '../intercom_ask.js';
+import { NOTIFY_KINDS, notifyLetter, replyLetter, waiting } from '../notify.js';
+import { createNotifyHost } from '../notify_host.js';
+import { attachSpeech } from '../input_speech.js';
+import { createBus } from '../bus.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const J = JSON.stringify;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const T = Date.parse('2026-12-10T18:00:00Z');
+const iso = (t) => new Date(t).toISOString();
+
+(async () => {
+  try {
+    // ---- the sentences ------------------------------------------------------------------------------------------------
+    const asks = [['request intercoms with lee', 'lee'], ['request an intercom with lee', 'lee'], ['request intercom with robin smith', 'robin smith'],
+      ['intercom with lee', 'lee'], ['intercom lee', 'lee'], ['open the intercom to lee', 'lee'], ['ask lee for the intercom', 'lee']];
+    const badA = asks.filter(([s, n]) => J(intercomAskFor(s)) !== J({ act: 'ask', name: n })).map(([s]) => `${s} -> ${J(intercomAskFor(s))}`);
+    check('*** Mike\'s sentence and its other forms ask for the intercom with a name ***', !badA.length, badA.join(' | '));
+    check('"end intercom", "stop the intercom", "hang up the intercom", "intercom off" end it',
+      ['end intercom', 'stop the intercom', 'hang up the intercom', 'intercom off', 'end the intercoms'].every((s) => intercomAskFor(s)?.act === 'end'));
+    check('anything else is not this command: no guessing', ['pause', 'request intercom', 'intercom', 'do not disturb', 'request intercom with the intercom'].every((s) => intercomAskFor(s) === null),
+      J(['request intercom', 'intercom'].map(intercomAskFor)));
+    const ppl = [{ id: 'l', name: 'Lee' }, { id: 'r', name: 'Robin Smith' }, { id: 'r2', name: 'Robin Jones' }];
+    check('a spoken name finds its person: whole name, then a first name that only one person has', personByName('lee', ppl)?.id === 'l'
+      && personByName('Robin Smith', ppl)?.id === 'r' && personByName('robin', ppl) === null && personByName('sam', ppl) === null);
+
+    // ---- the ask, the yes --------------------------------------------------------------------------------------------
+    const kind = NOTIFY_KINDS.find((k) => k.id === INTERCOM_ASK_KIND);
+    check('*** the ask is a notification kind: Yes / Not now, through Do not disturb (IC 1), not urgent ***', kind
+      && J(kind.answers) === J(['Yes', 'Not now']) && kind.through === true && !kind.urgent);
+    const ask = notifyLetter(INTERCOM_ASK_KIND, { fromId: 'sam', fromName: 'Sam', toId: 'l', toName: 'Lee' });
+    const yesL = replyLetter({ id: 7, kind: INTERCOM_ASK_KIND, from: 'sam' }, 'Yes', { fromId: 'l', fromName: 'Lee' });
+    const [yesN] = waiting([{ id: 8, kind: yesL.kind, data: yesL.data, created_at: iso(T) }], {}, T);
+    check('Lee\'s Yes comes back to Sam as a reply that names the ask', ask && yesN && yesN.reKind === INTERCOM_ASK_KIND && yesN.words === 'Yes' && yesN.from === 'l');
+    check('*** a Yes opens only while FRESH (2 minutes): a stale one opens no microphone ***', isIntercomYes(yesN, T + 60000)
+      && !isIntercomYes(yesN, T + YES_FRESH_MS + 1000) && YES_FRESH_MS === 120000);
+    const [notNow] = waiting([{ id: 9, kind: 'reply', data: { ...yesL.data, answer: 'Not now' }, created_at: iso(T) }], {}, T);
+    check('"Not now" opens nothing', !isIntercomYes(notNow, T));
+
+    // ---- the caller ----------------------------------------------------------------------------------------------------
+    const host = document.getElementById('host');
+    const links = [], senders = [];
+    let released = 0, holds = [], ends = [];
+    const fakeConnect = (o) => { const l = { o, closed: false, state: () => 'connected', close() { this.closed = true; } }; links.push(l); return l; };
+    const fakeSender = (o) => {
+      let st = 'idle';
+      const s = { o, state: () => st, started: 0, start() { this.started++; st = 'opening'; o.onState?.(st); return Promise.resolve(true); },
+        reconnect() {}, stop(r) { st = 'ended'; o.onState?.('ended', r); }, go(x, why) { st = x; o.onState?.(x, why); } };
+      senders.push(s); return s;
+    };
+    const C = createIntercomCaller({ host, connect: fakeConnect, makeSender: fakeSender, user: 'u', selfId: () => 'sam', selfName: () => 'Sam',
+      makeAudio: () => ({ play() { return Promise.resolve(); }, pause() {} }), hold: (on) => holds.push(on), onEnd: (t) => ends.push(t),
+      releaseMic: () => { released++; } });
+    check('*** start: a link to LEE\'s screens, "as" Sam, not pressing anything ***', C.start('l', 'Lee') === true && links[0].o.personId === 'l'
+      && links[0].o.callAs === 'sam' && links[0].o.idle === true && links[0].o.role === 'driver' && senders[0].started === 1, J(links[0]?.o));
+    const note = () => host.querySelector('.intercom-caller');
+    check('*** this screen SAYS its microphone is opening, with End ***', /Intercom with Lee: opening/.test(note()?.textContent || '')
+      && !!note()?.querySelector('[data-intercom-caller-end]'));
+    check('a second start while one is open does nothing', C.start('r', 'Robin') === false && links.length === 1);
+    senders[0].go('open'); senders[0].o.onRemote?.({ fake: 'stream' });
+    check('open: says so, and the other room\'s sound is on the call tier', /^Intercom with Lee: open$/.test(note()?.querySelector('.ml-word')?.textContent || '') && holds.includes(true));
+    note().querySelector('[data-intercom-caller-end]').click();
+    check('*** End: closed here, the link closed, the microphone let go, the notice gone ***', !C.busy() && links[0].closed && released >= 1 && !note()
+      && holds[holds.length - 1] === false);
+    C.start('l', 'Lee'); senders[1].go('ended', 'room-ended');
+    check('ended from the other room: closed here, and why is said', !C.busy() && !note() && /ended the intercom/.test(ends[ends.length - 1] || ''), J(ends));
+    C.destroy();
+
+    // ---- the notify hook: a Yes acted on once, and marked seen ----------------------------------------------------------
+    {
+      const h2 = document.createElement('div'); document.body.append(h2);
+      let events = [], subs = new Set();
+      const box = { load: async () => ({ events }), get: () => ({ events }), subscribe(f) { subs.add(f); return () => subs.delete(f); }, startPolling() {}, destroy() {},
+        push(e) { events = [...events, e]; for (const f of subs) f({ events }); } };
+      let seenRow = {}; const seen = { load: async () => seenRow, get: () => seenRow, set(v) { seenRow = { ...seenRow, ...v }; }, flush: async () => {}, subscribe() { return () => {}; }, startPolling() {}, destroy() {} };
+      const told = [];
+      const H = createNotifyHost({ host: h2, selfId: () => 'sam', makePersonEvents: () => box, makePersonState: () => seen,
+        now: () => T, setInterval: () => 1, clearInterval: () => {}, onNew: (n) => { told.push(n.id); return isIntercomYes(n, T); } });
+      await H.ready;
+      box.push({ id: 8, kind: yesL.kind, data: yesL.data, created_at: iso(T) });
+      await sleep(0);
+      check('*** Lee\'s Yes: the screen is told once, acts, and it is marked seen (a reload does not open it again) ***',
+        J(told) === J([8]) && !h2.querySelector('.notify-live') && !document.querySelector('.notify-pop:not([hidden]) .notify-live'), `${J(told)} ${J(seenRow)}`);
+      box.push({ id: 10, kind: 'reply', data: { ...yesL.data, answer: 'Not now' }, created_at: iso(T) });
+      await sleep(0);
+      check('"Not now": told, not acted on, so it shows as an ordinary answer', J(told) === J([8, 10]));
+      H.destroy?.(); h2.remove();
+    }
+
+    // ---- by voice ------------------------------------------------------------------------------------------------------
+    const bus = createBus();
+    const got = [];
+    bus.subscribe(INTERCOM_ASK_TOPIC, (m) => got.push(['ask', m.name]));
+    bus.subscribe(INTERCOM_CALLER_END_TOPIC, () => got.push(['end']));
+    let feed = null;
+    const rec = { start(cb) { feed = cb; this.running = true; }, stop() { this.running = false; }, running: false };
+    const speech = attachSpeech({ down: () => {}, up: () => {} }, { recognizer: rec, bus, confirm: 'off' });
+    speech.start();
+    feed('computer please request intercoms with lee');
+    feed('request intercom with lee');
+    feed('computer please end intercom');
+    check('*** "computer please request intercoms with lee" and "computer please end intercom" reach the screen; not without the wake phrase ***',
+      J(got) === J([['ask', 'lee'], ['end']]), J(got));
+    speech.stop();
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>

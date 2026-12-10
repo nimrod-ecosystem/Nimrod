@@ -400,6 +400,8 @@ export const SUITES = [
   'screen_sent',
   // 2026-12-10 (note IB 1, row 2.481): Do not disturb and notifications on Home, the Modules page and the library.
   'page_notices',
+  // 2026-12-10 (note IB 2, rows 2.482 / 2.487): asking for the intercom, screen to screen.
+  'intercom_ask',
   // This list's own check, as a suite - so `run_suite.py` and CI catch drift too.
   'suite_list',
 ];

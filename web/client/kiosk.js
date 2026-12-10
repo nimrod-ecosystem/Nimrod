@@ -179,7 +179,11 @@ import { VOICE_MODEL_FIELDS } from './voice_model.js';
 import { VOICE_ID_FIELDS, voiceIdOptionsFrom, createEnrolment, mountEnrolment } from './voice_id.js';
 import {
   createIntercomReceiver, mountIntercomNotice, intercomOptionsFrom, normalizeAllowed, INTERCOM_ACTIONS, INTERCOM_FIELDS,
+  createIntercomSender, INTERCOM_END_TOPIC,
 } from './intercom.js';
+// (note IB 2) asking for the intercom, screen to screen
+import { createIntercomCaller, isIntercomYes, personByName, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC, INTERCOM_ASK_KIND } from './intercom_ask.js';
+import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
 // The silent check-in (2026-10-14): a one-way look and/or listen; the room hears nothing; the screen says who it is.
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
@@ -190,7 +194,7 @@ import { createVoiceLock } from './voice_lock.js';
 import { dndPicture } from './dnd_art.js';
 import { createNotifyHost } from './notify_host.js';
 import { createNotifyStop, NOTIFY_STOP_ID } from './notify_stop.js';
-import { reachable } from './notify.js';
+import { reachable, notifyLetter, NOTIFY_STREAM as NOTIFY_STREAM_IC } from './notify.js';
 // Status icons (2026-10-14): one small strip saying what sees, hears, sends or controls, the whole time it does.
 import { createStatusIcons, mountStatusStrip, STATUS_ICON_FIELDS, STATUS_ICONS_NOTE, MUSIC_NOW_TOPIC } from './status_icons.js';
 import { aiActivity, onAIActivity } from './ai_activity.js';
@@ -1221,6 +1225,7 @@ export async function mountKiosk(root, {
   let voiceRec = null;           // the recorder: follows the person's row and the running recogniser
   let recPill = null;            // "Recording voice for training"
   let intercomRx = null;         // the room's half of the intercom, once the drive socket exists
+  let intercomCaller = null;     // (note IB 2) this screen asking another person for the intercom, once its person is known
   let intercomNote = null;       // "Intercom opening / open: <name>", with End
   let checkInRx = null;          // the room's half of the silent check-in (checkin.js), once the drive socket exists
   let connCheck = null;          // the screen's half of "Check it works" (call_check.js, row 2.167), the same way
@@ -9149,9 +9154,43 @@ export async function mountKiosk(root, {
                 onPainted: () => { try { notifyStop?.sync(); } catch (err) { console.error('kiosk: notices stop', err); } },
                 // (2026-12-02, Design 89.2) the painted theme's messenger, and no movement when the screen's is "still".
                 look: () => ({ theme: artThemeId || 'default', still: sceneMotion() === 'still' }),
+                // (note IB 2) a fresh Yes to this person's intercom ask opens the intercom to whoever said it (intercom_ask.js).
+                onNew: (n) => {
+                  if (!intercomCaller || !isIntercomYes(n, Date.now()) || intercomCaller.busy()) return false;
+                  return intercomCaller.start(n.from, n.fromName) === true;
+                },
               });
             }
           } catch (err) { console.error('kiosk: notifications', err); }
+          // ASKING FOR THE INTERCOM (note IB 2, intercom_ask.js argues it): this screen's half, as its person. Its own
+          // link to the other person, its microphone through the screen's arbiter (a clone handed to the sender, the
+          // arbiter released when it closes), the other room's sound on the call tier. "Intercom with <name>: open" with
+          // End shows the whole time; no setting hides it.
+          try {
+            const viewer = p.person_id || '';
+            if (viewer && user && !intercomCaller) {
+              const IC_MIC = 'intercom-caller', IC_AUDIO = 'intercom-caller';
+              intercomCaller = createIntercomCaller({
+                host: kioskEl, connect: connectDrive, makeSender: createIntercomSender, user,
+                selfId: () => viewer,
+                selfName: () => { try { return (whoState && whoState.name) || ''; } catch { return ''; } },
+                config: (settings.get() || {}).call || {},
+                getUserMedia: micOwner && typeof micOwner.acquire === 'function'
+                  ? async () => { const s = await micOwner.acquire(IC_MIC, MIC_PROFILES_IC.call);
+                    return new MediaStream((s?.getAudioTracks?.() || []).map((t) => t.clone())); }
+                  : null,
+                releaseMic: () => { try { micOwner?.release?.(IC_MIC); } catch { /* not held */ } },
+                hold: (on) => {
+                  try {
+                    if (on) { audio?.register?.(IC_AUDIO, { tier: 'call' }); audio?.setActive?.(IC_AUDIO, true); }
+                    else audio?.setActive?.(IC_AUDIO, false);
+                  } catch (err) { console.error('kiosk: intercom sound', err); }
+                  try { voiceRec?.hold('intercom-caller', !!on); } catch { /* none */ }
+                },
+                onEnd: (text) => { try { output?.say?.(text, { source: 'intercom' }); } catch { /* none */ } },
+              });
+            }
+          } catch (err) { console.error('kiosk: asking for the intercom', err); }
           // WHO MAY SEE (Mike, 2026-10-12): the server's "may <name> see this screen?" - a corner card, never a dialog,
           // gone by itself; nobody answering means nothing is shared (see_ask.js).
           try { seeAskNote = mountSeeAsk(kioskEl, { link: drive, zIndex: LAYERS.menus + 40 }); }
@@ -10239,6 +10278,34 @@ export async function mountKiosk(root, {
     offsShell.push(bus.subscribe(DND_COMMAND_TOPIC, (m) => { if (m && m.act) dndAct(m.act, { minutes: m.minutes }); }));
     for (const a of DND_ACTIONS) offsShell.push(bus.subscribe(a.topic, () => dndAct(a.act)));
     offsShell.push(bus.subscribe(DND_ASK_TOPIC, () => { try { dndHost?.tell(); } catch { /* not load-bearing */ } }));
+    // (note IB 2) "request intercom with <name>": the ask goes to that person's own mailbox (notify.js kind 'intercom'),
+    // where every screen of theirs shows it with Yes / Not now. Said back here: who was asked, or why nobody was.
+    // "end intercom": this screen's own intercom ends, whichever half it is (the caller's here, the room's via its topic).
+    const icSay = (t) => { try { output?.say?.(t, { source: 'intercom' }); } catch { /* none */ } };
+    offsShell.push(bus.subscribe(INTERCOM_ASK_TOPIC, async (m) => {
+      const me = personId || '';
+      if (!me || !user || !profiles.personEventsURL) { icSay('This screen is nobody’s, so it cannot ask for the intercom.'); return; }
+      let ppl = [];
+      try { ppl = reachable((await profiles.people(me)) || []).filter((x) => x.id !== me); } catch { ppl = []; }
+      const to = personByName(m?.name || '', ppl);
+      if (!to) { icSay(`I did not find ${m?.name || 'that person'} to ask.`); return; }
+      if (intercomCaller?.busy()) { icSay('The intercom is already open from here.'); return; }
+      const myName = (whoState && whoState.name) || '';
+      const letter = notifyLetter(INTERCOM_ASK_KIND, { fromId: me, fromName: myName, toId: to.id, toName: to.name });
+      const box = letter ? createEvents({ url: profiles.personEventsURL(to.id, NOTIFY_STREAM_IC), user, push }) : null;
+      try {
+        if (!box) throw new Error('no mailbox');
+        await box.append(letter.kind, letter.data);
+        icSay(`Asking ${to.name || 'them'} for the intercom.`);
+      } catch (err) {
+        console.error('kiosk: asking for the intercom', err);
+        icSay(`That did not reach ${to.name || 'them'}. Check the connection.`);
+      } finally { try { box?.destroy?.(); } catch { /* gone */ } }
+    }));
+    offsShell.push(bus.subscribe(INTERCOM_CALLER_END_TOPIC, () => {
+      try { intercomCaller?.end('stopped'); } catch (err) { console.error('kiosk: ending the intercom', err); }
+      try { bus.publish(INTERCOM_END_TOPIC, { source: 'spoken' }); } catch { /* none */ }
+    }));
   } catch (err) { console.error('kiosk: do not disturb', err); }
   if (useDashboard) {
     controlsEl.classList.add('k-plain');
@@ -11353,6 +11420,7 @@ export async function mountKiosk(root, {
       try { micPill?.destroy(); } catch { /* already gone */ } micPill = null;
       // An open intercom is ended and its phone told (before the socket closes), and its notice goes.
       try { intercomRx?.destroy(); } catch { /* already gone */ } intercomRx = null;
+      try { intercomCaller?.destroy(); } catch { /* already gone */ } intercomCaller = null;
       try { intercomNote?.destroy(); } catch { /* already gone */ } intercomNote = null;
       // A quiet check-in: the room's microphone and camera let go and the checker told (before the socket closes).
       try { checkInRx?.destroy(); } catch { /* already gone */ } checkInRx = null;

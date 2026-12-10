@@ -90,8 +90,9 @@ function rig() {
     check('*** “computer please go to my room”: the room ***', J(r.pressed()) === J([phraseControl('dashboard-room')]), J(r.pressed()));
     r.reset();
     r.say(`${W} do not disturb`);
-    check('*** “computer please do not disturb”: Do not disturb, with its warning ***', r.seen[DND_COMMAND_TOPIC].length === 1
-      && r.seen[DND_COMMAND_TOPIC][0].act === 'warn', J(r.seen[DND_COMMAND_TOPIC]));
+    // (note IA 2, Mike rows 2.479-2.480) the person's own way: asking and waiting by default, the timed warning if chosen.
+    check('*** “computer please do not disturb”: Do not disturb, the person’s own way (asking, by default) ***', r.seen[DND_COMMAND_TOPIC].length === 1
+      && r.seen[DND_COMMAND_TOPIC][0].act === 'start', J(r.seen[DND_COMMAND_TOPIC]));
     r.reset();
     r.say(`${W} give two minute warning for do not disturb`);
     check('...Mike’s eight words, in one breath', r.seen[DND_COMMAND_TOPIC][0]?.minutes === 2, J(r.seen[DND_COMMAND_TOPIC]));

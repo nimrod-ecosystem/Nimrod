@@ -32,7 +32,8 @@ const MESSENGER = {
 };
 
 /** Each notification kind's symbol, by aac_symbols.js name (notify.js kinds). A kind not here has none (the dot). */
-export const KIND_GLYPH = Object.freeze({ 'come-here': 'come', hungry: 'hungry', emergency: 'help' });
+// (note IB 2, 2026-12-10) the intercom ask uses "hi": Nimrod has no talk or speaker symbol yet (a request for Design).
+export const KIND_GLYPH = Object.freeze({ 'come-here': 'come', hungry: 'hungry', emergency: 'help', intercom: 'hi' });
 
 /** The theme's messenger as a small <svg> (Design draws it about 90 across, centred on 0 0). Decorative. */
 export function messengerSvg(theme) {

@@ -69,6 +69,7 @@ import { verbTopic } from './actions.js';
 import { createSoundChannel } from './output_channels.js';
 import { heardOverScreen } from './screen_speech.js';
 import { dndFor, DND_COMMAND_TOPIC } from './dnd.js';
+import { intercomAskFor, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC } from './intercom_ask.js';
 
 export const SPEECH_DEVICE = 'speech';
 
@@ -2452,6 +2453,16 @@ export function attachSpeech(input, {
         report({ text, verb: null, woke: w.woke, dnd: { ...dn } });
         confirmed('dnd');
         publish(DND_COMMAND_TOPIC, { ...dn, text, ...(detail && detail.speaker ? { speaker: detail.speaker } : {}) });
+        return;
+      }
+      // THE INTERCOM (note IB 2, intercom_ask.js `intercomAskFor`): "request intercom with <name>", "end intercom". A
+      // sentence with a name in it, so read like DND's -- and only when said to the screen.
+      const ic = toScreen ? intercomAskFor(rawRest(text, w)) : null;
+      if (ic) {
+        closeWindow('command');   // one wake, one command
+        report({ text, verb: null, woke: w.woke, intercom: { ...ic } });
+        confirmed('intercom');
+        publish(ic.act === 'end' ? INTERCOM_CALLER_END_TOPIC : INTERCOM_ASK_TOPIC, { ...ic, text });
         return;
       }
       // "play <game> as <person>" (row 2.80): once no command and no ask prefix matched. Exact and fully known, it is a

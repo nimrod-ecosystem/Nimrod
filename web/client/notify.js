@@ -44,6 +44,11 @@ export const NOTIFY_KINDS = Object.freeze([
     answers: Object.freeze(['Yes', 'No', 'Later']), through: false }),
   Object.freeze({ id: 'emergency', label: 'Emergency: come now', words: 'emergency: come now',
     answers: Object.freeze(['On my way', 'I can’t come']), through: true, urgent: true }),
+  // (note IB 2, rows 2.482 / 2.487) "request intercom with <name>": a Yes opens a sound-only intercom from the screen that
+  // asked (intercom_ask.js). Comes through Do not disturb by default (IC 1: "during DND it rings as an audio call"), a
+  // setting per kind like the others. Not urgent: it is a question, not an alarm.
+  Object.freeze({ id: 'intercom', label: 'Intercom: may we talk?', words: 'may we talk on the intercom?',
+    answers: Object.freeze(['Yes', 'Not now']), through: true }),
 ]);
 /** aac_design.md section 8's own sentences, unchanged: said beside the emergency kind wherever it is chosen. */
 export const EMERGENCY_BOUNDARY = 'It does not summon help. The facility’s call system, or a telephone, is what calls for help.';
