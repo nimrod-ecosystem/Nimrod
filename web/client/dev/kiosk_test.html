@@ -565,8 +565,11 @@ const toTab = (m, id) => {
       // off by default. One more of the old rows (73); the panel's lap is unchanged.)
       // (row 2.388, 2026-12-02, DELIBERATELY: "Do not disturb: the theme's picture beside the words", at "The usual", on by
       // default. One more of the old rows (74); the panel's lap is unchanged.)
-      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 16 stops (was every row: 74) ***',
-        lapStops.length === 16 && oldStops.length === 74 && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
+      // (row 2.456, 2026-12-09, DELIBERATELY: "Do not disturb: calls" (Sound only, Mike's ruling) and "how a call rings"
+      // (Quietly, chat's), both at "The usual". Two more of the old rows (76); the panel's lap is unchanged.)
+      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 16 stops (was every row: 76) ***',
+        lapStops.length === 16 && oldStops.length === 76 && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
+        && oldStops.some((i) => i.id === 'set:dndCalls') && oldStops.some((i) => i.id === 'set:dndRing')
         && oldStops.some((i) => i.id === 'set:dndPicture') /* the Do not disturb picture */
         && oldStops.some((i) => i.id === 'set:nightTheme') /* after dark, another theme */
         && oldStops.some((i) => i.id === 'set:barPerson') /* the person button */

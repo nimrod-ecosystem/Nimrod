@@ -114,6 +114,20 @@ function fakeStore() {
       && clockLeft(3_723_000) === '1:02:03' && clockLeft(-5) === '0:00');
     check('the switch\'s actions: start, yes, no, done, end', DND_ACTIONS.map((a) => a.act).join() === 'warn,yes,no,done,off');
     check('the frame is a setting on the screen\'s row, on by default', DND_FIELDS[0].key === DND_FRAME_KEY && DND_FIELDS[0].default === true);
+    {
+      // (row 2.456, Mike 2026-12-08) calls during Do not disturb: sound only by default; the ring quiet by default (chat's).
+      const { dndCallPlan, DND_CALLS_KEY, DND_RING_KEY } = await import('../dnd.js');
+      const fc = DND_FIELDS.find((f) => f.key === DND_CALLS_KEY), fr = DND_FIELDS.find((f) => f.key === DND_RING_KEY);
+      check('*** row 2.456: "Do not disturb: calls" is a screen setting, Sound only by default, As usual the other choice ***',
+        fc?.default === 'audio' && fc.options.map((o) => o.value).join() === 'audio,usual');
+      check('...and "how a call rings": Quietly by default, As usual the other choice', fr?.default === 'quiet' && fr.options.map((o) => o.value).join() === 'quiet,usual');
+      const on = dndCallPlan({}, 'on');
+      check('*** while it is ON, with the defaults: sound only and quiet ***', on.soundOnly === true && on.quiet === true, JSON.stringify(on));
+      check('...a warning or a pause is not Do not disturb yet: a call as usual',
+        ['off', 'warning', 'paused'].every((p) => { const x = dndCallPlan({}, p); return !x.soundOnly && !x.quiet; }));
+      const usual = dndCallPlan({ [DND_CALLS_KEY]: 'usual', [DND_RING_KEY]: 'usual' }, 'on');
+      check('..."As usual" on both: the camera and the ring as any call', !usual.soundOnly && !usual.quiet, JSON.stringify(usual));
+    }
 
     // ---- on a screen -------------------------------------------------------------------------------------------------
     const host = document.getElementById('host');

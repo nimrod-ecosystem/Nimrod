@@ -184,7 +184,7 @@ import {
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
-import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, ASK_EVERYBODY, dndEndingMs } from './dnd.js';
+import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, ASK_EVERYBODY, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { dndPicture } from './dnd_art.js';
 import { createNotifyHost } from './notify_host.js';
@@ -1215,6 +1215,7 @@ export async function mountKiosk(root, {
   let checkInRx = null;          // the room's half of the silent check-in (checkin.js), once the drive socket exists
   let connCheck = null;          // the screen's half of "Check it works" (call_check.js, row 2.167), the same way
   let dndHost = null;            // Do not disturb on this screen (dnd_host.js, note HI 2), once the screen's person is known
+  let dndViewer = '';            // ...and that person (row 2.456: a call during their Do not disturb is sound only)
   let notifyHost = null;         // what waits in this screen's person's mailbox (notify_host.js, notifications step 1)
   let notifyStop = null;         // ...its pop-up and corner notices as a stop in the switch lap (notify_stop.js, 2026-12-02)
   let notifyCameFrom = null;     // the stop before the notices, where focus goes back to when they go
@@ -2253,7 +2254,10 @@ export async function mountKiosk(root, {
     // (quiet hours, 2026-11-07) a drop-in at night rings and waits unless the screen's row says "as by day".
     mayDropIn: (from) => mayDropInNow(from) && quietDropInAnswers(quiet?.state?.()),
     // (quiet hours) the Call panel's spoken ring, left out at night for a caller the "calls ring for" row leaves out.
-    ringSilent: (from) => !quietRingAllows(quiet?.state?.(), mayDropInNow(from)),
+    // (row 2.456) ...and while this screen's person has Do not disturb on, unless the screen's "how a call rings" says As usual.
+    ringSilent: (from) => !quietRingAllows(quiet?.state?.(), mayDropInNow(from)) || dndCallNow().quiet,
+    // (row 2.456, Mike 2026-12-08: "they should only be audio calls") during Do not disturb, a call answered here is sound only.
+    dndSoundOnly: () => dndCallNow().soundOnly,
     // WHAT THE SCREEN LENDS THE CALLER DURING A CALL (2026-10-12; "see" or "drive", and how long, 2026-10-14): until the
     // call ends by default, a set time that still ends with it, or "always" for a caller with the guardian set. The
     // server checks this screen answered that call and lends it to that call's own caller (screen_access.py).
@@ -7253,7 +7257,7 @@ export async function mountKiosk(root, {
         dropIn: (from) => (mayDropInNow(from) && quietDropInAnswers(quiet?.state?.())
           ? dropInSecondsOf(personRow || {}) : null),
         // (quiet hours) The one alert a call makes, left out when the night's "calls ring for" row says so. The card still shows.
-        silent: (from) => !quietRingAllows(quiet?.state?.(), mayDropInNow(from)),
+        silent: (from) => !quietRingAllows(quiet?.state?.(), mayDropInNow(from)) || dndCallNow().quiet,   // (row 2.456) and DND
         onShow: () => { try { quiet?.refresh(); } catch { /* none */ } },   // a ring lifts quiet hours at once
         // row 2.167: the caller's picture, from the card the server named (the same faces "Who this screen is for" draws).
         avatars: () => whoAvatars(),
@@ -8987,6 +8991,7 @@ export async function mountKiosk(root, {
           // rows are their own person state, so every screen of the account sees the same one. Needs no socket.
           try {
             const viewer = p.person_id || '';
+            dndViewer = viewer;
             dndHost = createDndHost({
               host: kioskEl,
               people: async () => ((await profiles.people(viewer || undefined)) || []).map((x) => ({ id: x.id, name: x.name })),
@@ -9824,6 +9829,12 @@ export async function mountKiosk(root, {
   function mayDropInNow(from) {
     return !(from && from.byScreen === true)
       && dropInFor(personRow || {}, from && from.by, from && from.byOwner === true ? from.by : null);
+  }
+  /** (row 2.456) What this screen's person's Do not disturb does to a call now: { soundOnly, quiet } (dnd.js dndCallPlan). */
+  function dndCallNow() {
+    let phase = 'off';
+    try { phase = (dndHost?.status() || []).find((s) => s.id === dndViewer)?.phase || 'off'; } catch { phase = 'off'; }
+    try { return dndCallPlan(settings.get() || {}, phase); } catch { return { soundOnly: false, quiet: false }; }
   }
   const quietHeld = () => {
     try { if (callTransport?.isLive?.() || callView || callNotice?.showing?.()) return true; } catch { return true; }

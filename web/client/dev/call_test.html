@@ -165,6 +165,26 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
         r.camLog.some((c) => c[0] === 'release'), JSON.stringify(r.camLog));
     }
 
+    section('*** row 2.456: during Do not disturb a call is sound only (Mike: "they should only be audio calls") ***');
+    {
+      const r = rig({ declineSeconds: 0 }, { extraCtx: { dndSoundOnly: () => true } });
+      await r.impl.__incoming({ name: 'Mike', video: true });
+      await sleep(20);
+      check('*** it answers without opening this room\'s camera ***', !r.camLog.some((c) => c[0] === 'acquireTrack'), JSON.stringify(r.camLog));
+      check('...the microphone still goes to the call (a call with no sound is not a call)', r.micLog.some((c) => c[0] === 'acquire'), JSON.stringify(r.micLog));
+      check('...and their picture starts hidden behind their name card (shown by hand from the bar)',
+        r.host.querySelector('.call-their-hidden, [data-their-card]') != null || r.host.classList?.contains('call-their-hidden')
+          || !!r.host.querySelector('[data-their-card]'), r.host.innerHTML.slice(0, 200));
+      r.impl.__end();
+      await sleep(10);
+      const u = rig({ declineSeconds: 0 }, { extraCtx: { dndSoundOnly: () => false } });
+      await u.impl.__incoming({ name: 'Mike', video: true });
+      await sleep(20);
+      check('with it off (or "As usual"), the camera opens as before', u.camLog.some((c) => c[0] === 'acquireTrack'), JSON.stringify(u.camLog));
+      u.impl.__end();
+      await sleep(10);
+    }
+
     section('*** a call pauses the media rather than ducking it ***');
     {
       const r = rig({ declineSeconds: 0 });

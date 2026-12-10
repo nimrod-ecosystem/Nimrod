@@ -66,7 +66,34 @@ export const DND_FIELDS = Object.freeze([
   { key: 'dndEndingMs', label: 'Do not disturb: how long “Do not disturb is over” stays', kind: 'number',
     default: 6000, level: 'advanced', min: 3000, max: 60000, step: 1000, displayScale: 1000, unit: 'seconds', unitOne: 'second',
     note: 'Only with the picture shown. It goes by itself; nothing waits on it.' },
+  // *** CALLS DURING DO NOT DISTURB (row 2.456, Mike 2026-12-08: "Calls can ring on DND and I can answer, but they
+  // should only be audio calls."). *** A call already came through Do not disturb (notify.js: everything but emergency
+  // and calls holds); now, while this screen's person has it ON, a call answered here opens no camera, and their picture
+  // starts hidden. Mike's words are the default; a setting, not an absolute (Rule 1, "Design absolutes"): the person who
+  // wants the opposite is somebody whose Do not disturb means "no notices" and who still wants to see who rang (a parent
+  // working from home whose children video-call). Their picture can be shown by hand from the call's bar, as on any call
+  // with it hidden; this room's camera is not opened for the call at all (the same as "Calls open as: Audio only").
+  { key: 'dndCalls', label: 'Do not disturb: calls', kind: 'choice', default: 'audio', level: 'standard',
+    options: [{ value: 'audio', label: 'Sound only' }, { value: 'usual', label: 'As usual' }],
+    note: 'While Do not disturb is on, a call still rings and can be answered. Sound only: this screen’s camera stays off, and their picture is hidden until shown from the call’s bar.' },
+  // THE RING (chat's suggestion with the same ruling, 2026-12-08; a default for Mike to change): quiet, the same quiet a
+  // night ring has (kiosk.js `ringSilent`, quiet hours): the card shows and rings for its time, Answer works, and nothing
+  // is said out loud. AGAINST: somebody across the room misses it. That is what "As usual" is for.
+  { key: 'dndRing', label: 'Do not disturb: how a call rings', kind: 'choice', default: 'quiet', level: 'standard',
+    options: [{ value: 'quiet', label: 'Quietly (shown, not said)' }, { value: 'usual', label: 'As usual' }],
+    note: 'Quietly: the call shows on the screen and can be answered; nothing is said out loud.' },
 ]);
+export const DND_CALLS_KEY = 'dndCalls';
+export const DND_RING_KEY = 'dndRing';
+/**
+ * What Do not disturb does to a call on this screen now: `{ soundOnly, quiet }`, both false unless `phase` is 'on' (a
+ * warning or a pause is not Do not disturb yet). `row`: the screen's settings row. PURE.
+ */
+export function dndCallPlan(row, phase) {
+  if (phase !== 'on') return { soundOnly: false, quiet: false };
+  const r = row && typeof row === 'object' ? row : {};
+  return { soundOnly: r[DND_CALLS_KEY] !== 'usual', quiet: r[DND_RING_KEY] !== 'usual' };
+}
 export const DND_PICTURE_KEY = 'dndPicture';
 export const DND_ENDING_KEY = 'dndEndingMs';
 /** The screen's "is over" time from its settings row: the number if it is one in range, else the default. */

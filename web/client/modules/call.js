@@ -1181,6 +1181,7 @@ registerModule(
       who = from || {};
       phase = 'ringing';
       // quiet hours (2026-11-07): the host says whether this caller's ring is heard tonight (kiosk.js `ringSilent`).
+      // (row 2.456) ...and while Do not disturb is on, by default (the host's `ringSilent` answers for both).
       try { ringHushed = typeof ctx.ringSilent === 'function' && ctx.ringSilent(who) === true; } catch { ringHushed = false; }
       ringSeq += 1;
       ringingAt = now();
@@ -1254,8 +1255,13 @@ registerModule(
       // call loadouts (2026-10-09): EXCEPT what the screen's own "Calls open as" chose for a call it hosts
       // (`takeCall`'s `camera` / `theirVideo`, call_loadouts.js) - a choice made for every call on this screen,
       // not a mute left over from the last one. "Audio only" never opens the camera at all.
-      const want = answerWith || { camera: true, theirVideo: true };
+      let want = answerWith || { camera: true, theirVideo: true };
       answerWith = null;
+      // DO NOT DISTURB (row 2.456, Mike 2026-12-08: "they should only be audio calls"): while this screen's person has it
+      // on, sound only, whatever the loadout chose (the host decides, dnd.js `dndCallPlan`; its setting can say "As usual").
+      let soundOnly = false;
+      try { soundOnly = typeof ctx.dndSoundOnly === 'function' && ctx.dndSoundOnly() === true; } catch { soundOnly = false; }
+      if (soundOnly) want = { camera: false, theirVideo: false };
       ctl = { mic: true, speaker: true, theirVideo: want.theirVideo !== false, myVideo: want.camera !== false };
       takeSpeaker(true);
       // BOTH, and in parallel: two sequential permission-gated opens is two round trips
