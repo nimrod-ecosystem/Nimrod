@@ -41,6 +41,9 @@ export const MINUTE = 60 * 1000;
 // The actions a switch, a key or the Dial can be bound to (kiosk.js registers them and answers their topics). Each is one
 // act on this screen's own person, except End, which ends every Do not disturb this screen shows.
 export const DND_ACTIONS = Object.freeze([
+  // (IA 2 / ID 2, 2026-12-10) one press asks the people, the way "ask about do not disturb" does: for the Dial's menu and
+  // the dual buttons, for when voice is not wanted or fails. 'start' follows the person's own way (asking by default).
+  { id: 'dnd/ask', act: 'start', topic: 'dnd/ask-start', group: 'System', label: 'Do not disturb: ask about it (starts when everybody says no)' },
   { id: 'dnd/warn', act: 'warn', topic: 'dnd/warn', group: 'System', label: 'Do not disturb: start, with its warning first' },
   { id: 'dnd/yes', act: 'yes', topic: 'dnd/yes', group: 'System', label: 'Do not disturb: yes, I need to step out first' },
   { id: 'dnd/no', act: 'no', topic: 'dnd/no', group: 'System', label: 'Do not disturb: no, start it now' },
@@ -102,8 +105,30 @@ export function dndEndingMs(row) {
   return num(row?.[DND_ENDING_KEY], f.min, f.max, f.default);
 }
 
+// *** ASK, AND WAIT FOR THE ANSWER (Mike, 2026-12-09, rows 2.479-2.480 and 2.483; notes IA 2, IB 3). *** "I don't think I
+// want to do the timed warning. I'd rather make sure he acknowledges it." So the default start is a question with NO
+// countdown (phase 'asking'): it starts when everybody asked has said no; a yes from anyone waits until Done; nobody
+// answering keeps asking and never starts by itself. After `nudgeMin` the asker's screen OFFERS "Start anyway" (and
+// Cancel is always there) -- offered, never done by itself. The timed warning stays, as the person's choice (`timed: true`
+// on their row) and whenever a sentence says the minutes ("give two minute warning for do not disturb").
+// THE QUESTION is the ASKED person's own setting (`question` on their row; Mike's for Lee: "Do you need to leave your
+// office for anything?"), so each person is asked in the words that fit them. Absent: DND_QUESTION.
+// WHAT IF NOBODY ANSWERS (the CLAUDE.md test): nothing happens -- inaction, the asker's screen keeps saying it is asking,
+// and nobody's screen is blocked (the question is a notice in a corner, not a gate).
+//   NUDGE_MIN 5   chat's suggestion, accepted by Mike (IB 3): long enough that a person who stepped away from their
+//                 screen for a minute is not talked over, short enough that the asker is not left wondering. A setting.
+export const DND_QUESTION = 'Do you need to step out first?';
+export const NUDGE_MIN = 5;
+export const QUESTION_MAX = 120;
+export const nudgeMinOf = (row) => num(row?.nudgeMin, 1, 120, NUDGE_MIN);
+/** The words an asked person sees: their own row's `question`, else DND_QUESTION. PURE. */
+export function questionOf(ownRow) {
+  const q = typeof ownRow?.question === 'string' ? ownRow.question.replace(/\s+/g, ' ').trim().slice(0, QUESTION_MAX) : '';
+  return q || DND_QUESTION;
+}
+
 // The phases. `off` is also what a missing or unreadable row is.
-export const PHASES = Object.freeze(['off', 'warning', 'paused', 'on']);
+export const PHASES = Object.freeze(['off', 'asking', 'warning', 'paused', 'on']);
 
 const num = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
 export const warnMinOf = (row) => num(row?.warnMin, 1, WARN_MAX, DND_DEFAULTS.warnMin);
@@ -119,6 +144,11 @@ export function dndNow(row, now) {
   const r = row && typeof row === 'object' ? row : {};
   const t = Number(now);
   if (r.phase === 'on') return { phase: 'on', since: Number(r.since) || Number(r.startsAt) || t };
+  // Asking: no clock. `nudge`: the asker's screen may offer Start anyway (nobody has answered for nudgeMin).
+  if (r.phase === 'asking') {
+    const since = Number(r.setAt) || t;
+    return { phase: 'asking', since, nudge: t - since >= nudgeMinOf(r) * MINUTE, nudgeAt: since + nudgeMinOf(r) * MINUTE };
+  }
   if (r.phase === 'warning' && Number.isFinite(Number(r.startsAt))) {
     const at = Number(r.startsAt);
     return t < at ? { phase: 'warning', startsAt: at } : { phase: 'on', since: at };
@@ -140,6 +170,10 @@ const keep = (row) => {
   if (row && row.warnMin != null) out.warnMin = row.warnMin;
   if (row && row.pauseMin != null) out.pauseMin = row.pauseMin;
   if (row && typeof row.askTo === 'string') out.askTo = row.askTo;   // (row 2.386) whom the warning asks: a setting
+  // (IA 2, 2026-12-09) the person's way of starting, their own question, and when Start anyway is offered: settings.
+  if (row && row.timed === true) out.timed = true;
+  if (row && typeof row.question === 'string') out.question = row.question;
+  if (row && row.nudgeMin != null) out.nudgeMin = row.nudgeMin;
   return out;
 };
 const ids = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && x).slice(0, 200) : []);
@@ -148,6 +182,10 @@ const stamp = (by, now) => ({ by: typeof by === 'string' ? by.slice(0, 80) : '',
 export const warnRow = (row, now, { minutes, by, ask } = {}) => ({
   ...keep(row), phase: 'warning', startsAt: Number(now) + num(minutes, 1, WARN_MAX, warnMinOf(row)) * MINUTE, ...stamp(by, now),
   ...(ids(ask).length ? { ask: ids(ask) } : {}),
+});
+/** "Ask about do not disturb": asking, no countdown (IA 2). `ask`: who is asked. */
+export const askRow = (row, now, { by, ask } = {}) => ({
+  ...keep(row), phase: 'asking', ...stamp(by, now), ...(ids(ask).length ? { ask: ids(ask) } : {}),
 });
 /** "No, start now", or "do not disturb now". */
 export const onRow = (row, now, { by } = {}) => ({ ...keep(row), phase: 'on', since: Number(now), ...stamp(by, now) });
@@ -194,18 +232,23 @@ export function askList(askTo, { owner = '', people = [], groups = {} } = {}) {
 }
 
 /**
- * What a press or a sentence does, given the phase now. `act`: 'warn' | 'now' | 'yes' | 'no' | 'done' | 'off'.
- * `opts.who`: the person answering (their screen's person), for 'yes' and 'no'. `opts.ask`: for 'warn', who is asked.
+ * What a press or a sentence does, given the phase now. `act`: 'start' | 'ask' | 'warn' | 'now' | 'yes' | 'no' |
+ * 'done' | 'off'. 'start' is the person's own way (asking, or the timed warning with `timed` on their row); 'ask' always
+ * asks; 'warn' always counts down. `opts.who`: the person answering (their screen's person), for 'yes' and 'no'.
+ * `opts.ask`: for 'start', 'ask' and 'warn', who is asked.
  * Returns the row to save, or null when the act means nothing in this phase (a "yes" with no question up).
  */
 export function dndApply(row, act, now, opts = {}) {
   const p = dndNow(row, now).phase;
+  const question = p === 'warning' || p === 'asking';
   switch (act) {
+    case 'start': return row && row.timed === true ? warnRow(row, now, opts) : askRow(row, now, opts);
+    case 'ask': return askRow(row, now, opts);
     case 'warn': return warnRow(row, now, opts);
     case 'now': return onRow(row, now, opts);
-    case 'no': return p === 'warning' ? noRow(row, now, opts) : null;
-    case 'yes': return p === 'warning' ? pauseRow(row, now, opts) : null;
-    case 'done': return p === 'paused' || p === 'warning' ? onRow(row, now, opts) : null;
+    case 'no': return question ? noRow(row, now, opts) : null;
+    case 'yes': return question ? pauseRow(row, now, opts) : null;
+    case 'done': return p === 'paused' || question ? onRow(row, now, opts) : null;
     case 'off': return p === 'off' ? null : offRow(row, now, opts);
     default: return null;
   }
@@ -243,13 +286,24 @@ function minutesFrom(words) {
   return Object.prototype.hasOwnProperty.call(WORDS, w) ? WORDS[w] : null;
 }
 
+// (IA 2, 2026-12-09) Mike's new sentences: "ask about do not disturb" starts the person's own way (asking, by default),
+// and the asked person answers "respond no" / "respond yes" (and "respond done" after stepping out). "respond" is the
+// word that makes a bare yes or no an answer to THIS question: a bare "no" said to the screen is too easily something
+// else. A respond with no Do not disturb question up does nothing (dnd_host finds none to answer).
+//   start "ask about do not disturb"  "ask (everybody|them) about do not disturb"  "do not disturb" alone
+//   no    "respond no"  "answer no"  "respond no thanks"      yes  "respond yes"  "answer yes"
+//   done  "respond done"  "I am done"  (only with respond/answer)
 export function dndFor(raw) {
   const t = clean(raw).replace(/^please /, '').replace(/ please$/, '');
+  let r = t.match(/^(?:respond|answer|reply)(?: with)? (yes|yeah|yep|no|nope|no thanks|no thank you|done|i am done|i m done)$/);
+  if (r) return { act: /^(yes|yeah|yep)$/.test(r[1]) ? 'yes' : /done/.test(r[1]) ? 'done' : 'no' };
   if (!t.includes(DND)) return null;
+  if (/^(ask|asking) (?:(?:everybody|everyone|them|people) )?(about|for) (the )?do not disturb$/.test(t)) return { act: 'start' };
   if (/^(end|stop|cancel|turn off|switch off|no more) (the )?do not disturb$/.test(t) || /^do not disturb off$/.test(t)) return { act: 'off' };
   if (/^(resume (the )?do not disturb|do not disturb back on|back to do not disturb)$/.test(t)) return { act: 'done' };
   if (/^(start |turn on |begin )?(the )?do not disturb (now|right now|straight away)$/.test(t)) return { act: 'now' };
-  if (/^(start |turn on |begin )?(the )?do not disturb( on)?$/.test(t)) return { act: 'warn' };
+  // "do not disturb" alone: the person's own way (asking, unless they chose the timed warning). Was 'warn' before IA 2.
+  if (/^(start |turn on |begin )?(the )?do not disturb( on)?$/.test(t)) return { act: 'start' };
   let m = t.match(/^(?:start |begin )?(?:the )?do not disturb in (.+?) minutes?$/);
   if (m) { const n = minutesFrom(m[1]); return n ? { act: 'warn', minutes: n } : null; }
   m = t.match(/^(?:give |start |set )?(?:me |us )?(?:a |an )?(.*?)\s*(?:minute|minutes|min) warning (?:for |before |of |to |on )?(?:the )?do not disturb$/);

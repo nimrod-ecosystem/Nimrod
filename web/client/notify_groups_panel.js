@@ -14,7 +14,7 @@
 
 import { reachable, groupsOf, addGroup, renameGroup, removeGroup, setMember, GROUPS_MAX, GROUP_NAME_MAX,
   NOTIFY_KINDS, comesThrough, throughRow, EMERGENCY_BOUNDARY, NOTIFY_SHOW, showOf } from './notify.js';
-import { ASK_EVERYBODY } from './dnd.js';
+import { ASK_EVERYBODY, DND_QUESTION, QUESTION_MAX, nudgeMinOf } from './dnd.js';
 import { confirmInPlace, promptInPlace } from './ask_in_place.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -172,7 +172,14 @@ export function mountNotifyThrough(host, { state = null, dnd = null, people = as
     <p class="h-hint" data-nt-show-hint hidden>An emergency always shows in the corner, ahead of everything else. Nobody pressing OK, each goes by itself after a while.</p>
     <div data-nt-ask hidden><label class="ng-person">Their Do not disturb warning asks
       <select data-nt-ask-to></select></label>
-      <p class="h-hint">The people it asks get “Do you need to step out first?” on their screens; a yes from anyone waits until Done.</p></div>
+      <p class="h-hint">The people it asks get the question on their screens; a yes from anyone waits until Done.</p>
+      <label class="ng-person">Their Do not disturb starts by
+        <select data-nt-way><option value="ask">Asking, and waiting for the answers</option><option value="timed">A timed warning, then starting</option></select></label>
+      <label class="ng-person">If nobody answers, offer “Start anyway” after
+        <input type="number" min="1" max="120" step="1" data-nt-nudge> minutes</label>
+      <p class="h-hint">Nobody answering never starts it by itself; it keeps asking.</p>
+      <label class="ng-person">When somebody else asks for Do not disturb, this person is asked
+        <input type="text" maxlength="${QUESTION_MAX}" data-nt-question placeholder="${esc(DND_QUESTION)}"></label></div>
     <p class="h-hint" data-nt-bound>“Emergency: come now” reaches people on this account. ${esc(EMERGENCY_BOUNDARY)}</p>
     <p class="h-hint" data-nt-said role="status" aria-live="polite"></p>`;
   host.append(card);
@@ -180,6 +187,9 @@ export function mountNotifyThrough(host, { state = null, dnd = null, people = as
   const said = card.querySelector('[data-nt-said]');
   const askBox = card.querySelector('[data-nt-ask]');
   const askSel = card.querySelector('[data-nt-ask-to]');
+  const waySel = card.querySelector('[data-nt-way]');
+  const nudgeIn = card.querySelector('[data-nt-nudge]');
+  const questionIn = card.querySelector('[data-nt-question]');
   const showRow = card.querySelector('[data-nt-show-row]');
   const showHint = card.querySelector('[data-nt-show-hint]');
   const showSel = card.querySelector('[data-nt-show]');
@@ -190,6 +200,11 @@ export function mountNotifyThrough(host, { state = null, dnd = null, people = as
   function drawAsk() {
     if (!dnd) { askBox.hidden = true; return; }
     askBox.hidden = false;
+    // (IA 2) their way of starting, the nudge, their own question: never changed under a hand that is in the field.
+    const dr = dndRow();
+    if (doc.activeElement !== waySel) waySel.value = dr.timed === true ? 'timed' : 'ask';
+    if (doc.activeElement !== nudgeIn) nudgeIn.value = String(nudgeMinOf(dr));
+    if (doc.activeElement !== questionIn) questionIn.value = typeof dr.question === 'string' ? dr.question : '';
     let gs = [];
     try { gs = groupsOf(groups?.get?.() || null, who); } catch { gs = []; }
     const others = who.filter((p) => p.id !== selfId);
@@ -223,6 +238,22 @@ export function mountNotifyThrough(host, { state = null, dnd = null, people = as
         console.error('notify: how it shows', err);
         if (!torn) said.textContent = 'That change did not save. Check the connection and try again.';
       }
+      return;
+    }
+    const dndField = e.target === waySel ? { timed: waySel.value === 'timed' }
+      : e.target === nudgeIn ? { nudgeMin: nudgeMinOf({ nudgeMin: nudgeIn.value }) }
+      : e.target === questionIn ? { question: questionIn.value.replace(/\s+/g, ' ').trim().slice(0, QUESTION_MAX) }
+      : null;
+    if (dndField && dnd) {
+      try {
+        dnd.set(dndField);
+        await dnd.flush?.();
+        if (!torn) said.textContent = 'Saved.';
+      } catch (err) {
+        console.error('dnd: their settings', err);
+        if (!torn) said.textContent = 'That change did not save. Check the connection and try again.';
+      }
+      drawAsk();
       return;
     }
     if (e.target === askSel && dnd) {

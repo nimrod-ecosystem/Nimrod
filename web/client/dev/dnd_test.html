@@ -65,8 +65,8 @@ function fakeStore() {
       ['give to minute warning for do not disturb', { act: 'warn', minutes: 2 }],
       ['do not disturb in fifteen minutes', { act: 'warn', minutes: 15 }],
       ['do not disturb in 3 minutes', { act: 'warn', minutes: 3 }],
-      ['do not disturb', { act: 'warn' }],
-      ['start do not disturb', { act: 'warn' }],
+      ['do not disturb', { act: 'start' }],   // (IA 2) the person's own way: asking by default
+      ['start do not disturb', { act: 'start' }],
       ['warning for do not disturb', { act: 'warn' }],
       ['do not disturb now', { act: 'now' }],
       ['end do not disturb', { act: 'off' }],
@@ -112,7 +112,7 @@ function fakeStore() {
     check('a missing or odd row is off', dndNow(null, T).phase === 'off' && dndNow({ phase: 'warning' }, T).phase === 'off');
     check('the countdown reads as a clock, rounded up', clockLeft(105_000) === '1:45' && clockLeft(1) === '0:01'
       && clockLeft(3_723_000) === '1:02:03' && clockLeft(-5) === '0:00');
-    check('the switch\'s actions: start, yes, no, done, end', DND_ACTIONS.map((a) => a.act).join() === 'warn,yes,no,done,off');
+    check('the switch\'s actions: ask, warn, yes, no, done, end', DND_ACTIONS.map((a) => a.act).join() === 'start,warn,yes,no,done,off');
     check('the frame is a setting on the screen\'s row, on by default', DND_FIELDS[0].key === DND_FRAME_KEY && DND_FIELDS[0].default === true);
     {
       // (row 2.456, Mike 2026-12-08) calls during Do not disturb: sound only by default; the ring quiet by default (chat's).
@@ -376,6 +376,79 @@ function fakeStore() {
       SP.destroy(); AS.destroy(); host2.remove(); host3.remove();
     }
 
+    // ---- ASK AND WAIT (Mike, rows 2.479-2.480, note IA 2: "I'd rather make sure he acknowledges it.") ------------------
+    {
+      const { askRow, questionOf, DND_QUESTION, NUDGE_MIN, nudgeMinOf } = await import('../dnd.js');
+      check('*** "ask about do not disturb", and "do not disturb" alone, start the person\'s OWN way ***',
+        dndFor('ask about do not disturb')?.act === 'start' && dndFor('ask everybody about do not disturb')?.act === 'start'
+        && dndFor('do not disturb')?.act === 'start', J([dndFor('ask about do not disturb'), dndFor('do not disturb')]));
+      check('...minutes said out loud still give the timed warning', dndFor('give two minute warning for do not disturb')?.act === 'warn'
+        && dndFor('do not disturb in five minutes')?.minutes === 5);
+      check('*** "respond no" / "respond yes" / "respond done" answer; a bare "no" is not a Do not disturb answer ***',
+        dndFor('respond no')?.act === 'no' && dndFor('respond yes')?.act === 'yes' && dndFor('answer no thanks')?.act === 'no'
+        && dndFor('respond done')?.act === 'done' && dndFor('no') === null && dndFor('yes') === null && dndFor('respond maybe') === null);
+      check('the start act: asking by default, the timed warning when the person chose it', dndApply({}, 'start', T).phase === 'asking'
+        && dndApply({ timed: true }, 'start', T).phase === 'warning');
+      const a = askRow({ question: 'Leave?', nudgeMin: 3, timed: false }, T, { ask: ['robin'] });
+      check('*** ASKING HAS NO CLOCK: an hour later it is still asking, never started by itself ***',
+        dndNow(a, T + 60 * MINUTE).phase === 'asking' && dndNow(a, T + 24 * 60 * MINUTE).phase === 'asking');
+      check('...Start anyway is offered after the nudge time (a setting, default 5), not before',
+        !dndNow(a, T + 2 * MINUTE).nudge && dndNow(a, T + 3 * MINUTE).nudge && NUDGE_MIN === 5 && nudgeMinOf({}) === 5 && nudgeMinOf({ nudgeMin: 999 }) === 5);
+      check('the person\'s own settings survive every write', dndApply(a, 'off', T + 1).question === 'Leave?' && dndApply(a, 'off', T + 1).nudgeMin === 3);
+      check('the question: the asked person\'s own words, else the default', questionOf({ question: '  Do you need to leave your office for anything? ' })
+        === 'Do you need to leave your office for anything?' && questionOf({}) === DND_QUESTION && questionOf({ question: '   ' }) === DND_QUESTION);
+      check('a yes while asking waits until Done; a no from everybody asked starts it',
+        dndApply(a, 'yes', T + 1, { who: 'robin' }).phase === 'paused' && dndApply(a, 'no', T + 1, { who: 'robin' }).phase === 'on');
+
+      let clock = T;
+      const hA = document.createElement('div'); document.body.append(hA);
+      const hB = document.createElement('div'); document.body.append(hB);
+      const st3 = fakeStore();
+      const ppl = [{ id: 'mike', name: 'Mike' }, { id: 'lee', name: 'Lee' }];
+      st3.make('lee', DND_KEY).set({ question: 'Do you need to leave your office for anything?' });
+      const saidA = [], saidB = [];
+      const MK = createDndHost({ host: hA, people: async () => ppl, selfId: () => 'mike', makePersonState: st3.make, say: (t) => saidA.push(t),
+        now: () => clock, setInterval: () => 1, clearInterval: () => {}, askFor: async () => ['lee'] });
+      const OS = createDndHost({ host: hB, people: async () => ppl, selfId: () => 'lee', makePersonState: st3.make, say: (t) => saidB.push(t),
+        now: () => clock, setInterval: () => 1, clearInterval: () => {} });
+      await Promise.all([MK.ready, OS.ready]);
+      const nn = (h, pid) => h.querySelector(`.dnd-live[data-dnd-person="${pid}"]`);
+      const bb = (h, pid) => [...(nn(h, pid)?.querySelectorAll('[data-dnd-act]') || [])].map((b) => `${b.dataset.dndAct}:${b.textContent}`).join();
+      await MK.command('start');
+      await sleep(0); OS.paint();
+      check('*** Mike\'s screen: "Do not disturb: asking Lee…", Cancel only, no countdown; said "Asking Lee." ***',
+        st3.row('mike').phase === 'asking' && /^Do not disturb: asking Lee…$/.test(nn(hA, 'mike')?.querySelector('.ml-word')?.textContent || '')
+        && bb(hA, 'mike') === 'off:Cancel' && saidA[0] === 'Asking Lee.', `${nn(hA, 'mike')?.textContent} [${bb(hA, 'mike')}] ${J(saidA)}`);
+      check('*** Lee\'s screen: HIS question, Mike\'s words, with Yes / No; said there ***',
+        /^Mike would like Do not disturb\. Do you need to leave your office for anything\?$/.test(nn(hB, 'mike')?.querySelector('.ml-word')?.textContent || '')
+        && bb(hB, 'mike') === 'yes:Yes,no:No,off:End' && /Do you need to leave your office for anything\?/.test(saidB[0] || ''),
+        `${nn(hB, 'mike')?.textContent} [${bb(hB, 'mike')}] ${J(saidB)}`);
+      clock = T + 5 * MINUTE; MK.paint();
+      check('*** nobody answering for 5 minutes: "Start anyway" OFFERED on Mike\'s screen, still asking ***',
+        st3.row('mike').phase === 'asking' && bb(hA, 'mike') === 'now:Start anyway,off:Cancel', bb(hA, 'mike'));
+      await OS.command('no');   // "computer please respond no" reaches the screen as this
+      await sleep(0); MK.paint();
+      check('*** Lee\'s "no" (voice or button): Do not disturb is on ***', st3.row('mike').phase === 'on' && nn(hA, 'mike')?.classList.contains('dnd-big'));
+      await MK.command('off');
+      await MK.command('start');
+      await sleep(0); OS.paint();
+      nn(hB, 'mike').querySelector('[data-dnd-act="yes"]').click();
+      await sleep(0); MK.paint();
+      check('Lee\'s "yes": it waits, Done on both, "Lee is stepping out"', st3.row('mike').phase === 'paused'
+        && /Lee is stepping out/.test(nn(hA, 'mike')?.textContent || '') && /^done:/.test(bb(hA, 'mike')) && /^done:/.test(bb(hB, 'mike')));
+      // (IA 1) a screen set to nobody: shows Mike's, says why it is not asked, has no Yes / No
+      const hC = document.createElement('div'); document.body.append(hC);
+      const NB = createDndHost({ host: hC, people: async () => ppl, selfId: () => '', makePersonState: st3.make, noPerson: true,
+        now: () => clock, setInterval: () => 1, clearInterval: () => {} });
+      await NB.ready;
+      await MK.command('off'); await MK.command('start'); await sleep(0); NB.paint();
+      check('*** (IA 1) a screen set to nobody SHOWS Mike\'s asking, says why it is not asked, and offers only End ***',
+        /Mike: Do not disturb: asking Lee….*nobody’s, so nobody is asked here/.test(nn(hC, 'mike')?.textContent || '') && bb(hC, 'mike') === 'off:End',
+        `${nn(hC, 'mike')?.textContent} [${bb(hC, 'mike')}]`);
+      NB.destroy(); hC.remove();
+      MK.destroy(); OS.destroy(); hA.remove(); hB.remove();
+    }
+
     // ---- by voice ---------------------------------------------------------------------------------------------------
     const bus = createBus();
     const got = [];
@@ -392,6 +465,10 @@ function fakeStore() {
     check('...but not without the wake phrase: talk in the room is not a command', got.length === 1, J(got));
     feed('computer please end do not disturb');
     check('"computer please end do not disturb" ends it', got.length === 2 && got[1].act === 'off', J(got));
+    feed('computer please ask about do not disturb');
+    feed('computer please respond no');
+    check('*** "computer please ask about do not disturb" and "computer please respond no" reach the screen ***',
+      got.length === 4 && got[2].act === 'start' && got[3].act === 'no', J(got));
     speech.stop();
   } catch (err) {
     check('the suite ran to the end', false, String(err && err.stack || err));

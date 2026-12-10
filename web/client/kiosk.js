@@ -8886,6 +8886,55 @@ export async function mountKiosk(root, {
   // `makeState` means a local backend (the dev test): there is no /api/people behind it,
   // so the defaults simply stand rather than the runtime chasing an endpoint that is not
   // there.
+  // DO NOT DISTURB (note HI 2, 2026-11-30; dnd.js argues the rules, dnd_host.js the drawing). Every person on this
+  // account whose Do not disturb is not off is shown here by name, in the notice column, with a frame round the
+  // screen while it is on (Mike: "so nobody forgets it is on"). This screen's own person gets the question. Their
+  // rows are their own person state, so every screen of the account sees the same one. Needs no socket.
+  // *** EVERY SCREEN OF THE ACCOUNT, A PERSON OR NOT (note IA 1, 2026-12-10). *** Mike: "It only shows up on my desktop.
+  // Not on the other screens." It was built only once the screen's person was known, so a screen set to nobody showed
+  // nobody's Do not disturb and was never asked. Now a screen with no person still shows everybody's, and says on it
+  // why it is not asked (dnd_host.js `noPerson`): whose screen it is decides who answers there.
+  let dndStarted = false;
+  function startDnd(viewer) {
+    if (dndStarted || torn || makeState || embedded || !profiles.personStateURL) return;
+    dndStarted = true;
+    try {
+      dndViewer = viewer;
+      dndHost = createDndHost({
+        noPerson: !viewer,
+        host: kioskEl,
+        people: async () => ((await profiles.people(viewer || undefined)) || []).map((x) => ({ id: x.id, name: x.name })),
+        selfId: () => viewer,
+        makePersonState: (pid, key) => createState({ url: profiles.personStateURL(pid, key), user,
+          cacheKey: `person:${user}:${pid}:${key}`, push }),
+        say: (text) => output?.say?.(text, { source: 'dnd' }),
+        frame: () => (settings.get() || {})[DND_FRAME_KEY] !== false,
+        // (2026-12-02, row 2.388) the theme's picture beside the words: the setting, the painted theme, and still when
+        // the screen's movement is turned right down (dnd_art.js argues the rest).
+        artKey: () => ((settings.get() || {})[DND_PICTURE_KEY] === false ? '' : `${artThemeId || 'default'}|${sceneMotion() === 'still' ? 'still' : 'moving'}`),
+        picture: (phase) => dndPicture({ theme: artThemeId || 'default', phase, still: sceneMotion() === 'still' }),
+        endingMs: () => dndEndingMs(settings.get() || {}),   // (2026-12-02) "is over" stays this long, the screen's row
+        label: () => { try { return screenNames.get(bootProfileId) || ''; } catch { return ''; } },
+        // The Dial's Quiet entry reads "End do not disturb" while anybody's is on (Mike, 2026-11-30).
+        // A notification held while this person's is on shows the moment it ends (notify_host.js).
+        onChange: (st) => { try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } try { notifyHost?.paint(); } catch { /* not built */ } },
+        // WHOM THE WARNING ASKS (Mike, row 2.386; dnd.js askList): the speaker's own choice on their row (`askTo`),
+        // Everybody on the account but them by default; only people the account looks after (a card on another
+        // login is read there). Groups are the account's (notify_groups.py), read when a warning starts.
+        askFor: async (pid, row) => {
+          const list = reachable((await profiles.people(viewer || undefined)) || []);
+          let groups = {};
+          if (row?.askTo && row.askTo !== ASK_EVERYBODY && profiles.notifyGroupsURL) {
+            const g = createState({ url: profiles.notifyGroupsURL(), user });
+            try { await g.load(); for (const x of (g.get()?.groups || [])) groups[x.id] = Array.isArray(x.people) ? x.people : []; }
+            catch (err) { console.error('kiosk: the groups', err); groups = {}; }
+            finally { try { g.destroy?.(); } catch { /* gone */ } }
+          }
+          return askList(row?.askTo, { owner: pid, people: list, groups });
+        },
+      });
+    } catch (err) { console.error('kiosk: do not disturb', err); }
+  }
   let personOff = null;
   // `drive` and `callTransport` are declared UP TOP with the rest of the early state, and
   // the reason is a bug this file has now had twice — see there.
@@ -8899,6 +8948,7 @@ export async function mountKiosk(root, {
       // who row offers to fix it.
       if (!p?.person_id) {
         themeLayerIn('person');   // (row 2.164) nobody's screen: no person row will decide its theme
+        startDnd('');   // (IA 1) nobody's screen still shows everybody's Do not disturb, and says why it is not asked
         whoState = false; menu.refresh(); paintWhoBar(); if (!torn) personKnown.settle(null, 'none'); return;
       }
       personId = p.person_id;
@@ -9069,46 +9119,7 @@ export async function mountKiosk(root, {
           // shown nowhere, for nobody but somebody the server says may drive this screen. Closes by itself.
           try { connCheck = createCheckAnswerer({ link: drive, config: (settings.get() || {}).call || {} }); }
           catch (err) { console.error('kiosk: connection check', err); }
-          // DO NOT DISTURB (note HI 2, 2026-11-30; dnd.js argues the rules, dnd_host.js the drawing). Every person on this
-          // account whose Do not disturb is not off is shown here by name, in the notice column, with a frame round the
-          // screen while it is on (Mike: "so nobody forgets it is on"). This screen's own person gets the question. Their
-          // rows are their own person state, so every screen of the account sees the same one. Needs no socket.
-          try {
-            const viewer = p.person_id || '';
-            dndViewer = viewer;
-            dndHost = createDndHost({
-              host: kioskEl,
-              people: async () => ((await profiles.people(viewer || undefined)) || []).map((x) => ({ id: x.id, name: x.name })),
-              selfId: () => viewer,
-              makePersonState: (pid, key) => createState({ url: profiles.personStateURL(pid, key), user,
-                cacheKey: `person:${user}:${pid}:${key}`, push }),
-              say: (text) => output?.say?.(text, { source: 'dnd' }),
-              frame: () => (settings.get() || {})[DND_FRAME_KEY] !== false,
-              // (2026-12-02, row 2.388) the theme's picture beside the words: the setting, the painted theme, and still when
-              // the screen's movement is turned right down (dnd_art.js argues the rest).
-              artKey: () => ((settings.get() || {})[DND_PICTURE_KEY] === false ? '' : `${artThemeId || 'default'}|${sceneMotion() === 'still' ? 'still' : 'moving'}`),
-              picture: (phase) => dndPicture({ theme: artThemeId || 'default', phase, still: sceneMotion() === 'still' }),
-              endingMs: () => dndEndingMs(settings.get() || {}),   // (2026-12-02) "is over" stays this long, the screen's row
-              label: () => { try { return screenNames.get(bootProfileId) || ''; } catch { return ''; } },
-              // The Dial's Quiet entry reads "End do not disturb" while anybody's is on (Mike, 2026-11-30).
-              // A notification held while this person's is on shows the moment it ends (notify_host.js).
-              onChange: (st) => { try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } try { notifyHost?.paint(); } catch { /* not built */ } },
-              // WHOM THE WARNING ASKS (Mike, row 2.386; dnd.js askList): the speaker's own choice on their row (`askTo`),
-              // Everybody on the account but them by default; only people the account looks after (a card on another
-              // login is read there). Groups are the account's (notify_groups.py), read when a warning starts.
-              askFor: async (pid, row) => {
-                const list = reachable((await profiles.people(viewer || undefined)) || []);
-                let groups = {};
-                if (row?.askTo && row.askTo !== ASK_EVERYBODY && profiles.notifyGroupsURL) {
-                  const g = createState({ url: profiles.notifyGroupsURL(), user });
-                  try { await g.load(); for (const x of (g.get()?.groups || [])) groups[x.id] = Array.isArray(x.people) ? x.people : []; }
-                  catch (err) { console.error('kiosk: the groups', err); groups = {}; }
-                  finally { try { g.destroy?.(); } catch { /* gone */ } }
-                }
-                return askList(row?.askTo, { owner: pid, people: list, groups });
-              },
-            });
-          } catch (err) { console.error('kiosk: do not disturb', err); }
+          startDnd(p.person_id || '');
           // NOTIFICATIONS, STEP 1 (note HI 3): what waits in this screen's person's own mailbox ("come here when you have a
           // minute", sent from another screen's Ask someone to come), in the notice column with OK, said once, held while
           // their Do not disturb is on. Never a modal; nobody pressing OK, it goes when it is too old (notify.js).
