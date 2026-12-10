@@ -72,7 +72,14 @@ def text_of(page_html: str) -> str:
 
 
 def sentences(text: str) -> list[str]:
-    return [x.strip() for x in re.split(r'(?<=[.!?])\s+(?=[A-Z0-9"])', text or '') if len(x.strip()) > 20]
+    return [x.strip() for x in re.split(r'(?<=[.!?])\s+(?=[A-Z0-9"])', text or '') if len(x.strip()) > 20
+            and not REFERENCE.search(x)]
+
+
+# (2026-12-09) A LINE OF THE ARTICLE'S REFERENCES IS NOT EVIDENCE. The rerun of the 287 items confirmed "the 1966 World
+# Cup trophy was stolen" from `Retrieved 26 January 2009 . ↑ "1966 FIFA World Cup England"`: a citation's title, not a
+# sentence saying anything. The reference list (its "↑" back-links and "Retrieved <date>") is left out of the sentences.
+REFERENCE = re.compile(r'↑|\bRetrieved\b|\bArchived from the original\b|\bISBN\b')
 
 
 def when_in(sentence: str) -> dict | None:

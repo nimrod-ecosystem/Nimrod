@@ -142,6 +142,13 @@ class DatesTest(unittest.TestCase):
         self.assertEqual(years_in('The day length of Venus is 243 Earth days.'), set())   # still a measurement
         self.assertEqual(years_in('There were 415 people there.'), set())                 # still no lead, no era
 
+    def test_a_reference_line_is_not_evidence(self):
+        # (2026-12-09, the rerun) a citation's title "confirmed" the 1966 World Cup theft.
+        t = 'The cup was won by England. Retrieved 26 January 2009 . ↑ "1966 FIFA World Cup England" was the final.'
+        self.assertFalse(any('1966' in s for s in sentences(t)))
+        self.assertIsNone(best_sentence('In 1966 the World Cup trophy was stolen in England.', t,
+                                        when_in('In 1966 the World Cup trophy was stolen in England.')))
+
     def test_small_words_do_not_count(self):
         self.assertEqual(words_of('The cat and the hat of it'), {'cat', 'hat'})
 
