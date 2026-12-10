@@ -27,6 +27,12 @@
 // key (app.py SCREEN_CHANGE_REFUSAL) and says so in `can_change`; this page then hides the buttons and says where
 // to do it instead, rather than offering buttons that will be refused.
 //
+// WHAT IT SHOWS (2026-12-09; Mike: "select which Nimrod module/dashboard shows on it from another device logged into
+// Nimrod"). A device that says what it can show (the Core Ink: its own Did you know and Brick breaker) gets a "Shows"
+// choice on its row: one of those, or "Its own choice" (whatever was picked on the device itself). The device asks the
+// site every so often and switches. A choice, not a button per module: one control, read as a sentence ("Shows: Brick
+// breaker"), the same size on a phone. A screen in a room sees the words but not the choice, as with Rename.
+//
 // HARD-CODED, argued (Rule 1):
 //   QUIET_AFTER_MS = 24 h   when "gone quiet" is added. A screen that is on checks in many times a minute, so any
 //                           real silence is long; a day is past a screen switched off overnight (about 12 h), which
@@ -124,7 +130,17 @@ const STYLE = `
   outline-offset:2px}
 .as-foot{margin:10px 0 0;font-size:.82rem;color:var(--text-muted,#5d7064);overflow-wrap:anywhere}
 .as-foot a{color:var(--link,#105666)}
+.as-shows{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:.9rem;color:var(--text-soft,#3c5346)}
+.as-shows select{min-height:44px;min-width:0;max-width:100%;padding:6px 10px;border:1px solid var(--border,#e4e0c2);
+  border-radius:10px;background:var(--surface,#fff);color:var(--text,#0A3323);font:inherit}
+.as select:focus-visible{outline:3px solid var(--focus,var(--accent,#839958));outline-offset:2px}
 `;
+
+/** The words for what a screen shows: the name of its pick, or "Its own choice". Pure. */
+export function showsWords(row) {
+  const pick = (row?.can_show || []).find((x) => x.id === row?.shows);
+  return pick ? pick.label : (row?.shows ? row.shows : 'Its own choice');
+}
 
 function ensureStyle(doc) {
   if (!doc || doc.getElementById(STYLE_ID)) return;
@@ -183,6 +199,15 @@ export function mountAccountScreens(root, {
   const body = el('[data-as-body]');
   const say = (text, bad = false) => { msgEl.textContent = text || ''; msgEl.classList.toggle('bad', !!bad); };
 
+  function showsHTML(r) {
+    const can = Array.isArray(r.can_show) ? r.can_show : [];
+    if (!can.length) return '';
+    if (!canChange) return `<span class="as-shows" data-as-shows-words>Shows: ${esc(showsWords(r))}</span>`;
+    const opts = [{ id: '', label: 'Its own choice' }, ...can]
+      .map((x) => `<option value="${esc(x.id)}"${x.id === (r.shows || '') ? ' selected' : ''}>${esc(x.label)}</option>`).join('');
+    return `<label class="as-shows">Shows <select data-as-shows="${esc(r.id)}">${opts}</select></label>`;
+  }
+
   function rowHTML(r) {
     const seen = seenWords(r.last_seen, r.created_at, now(), { quietAfterMs });
     const m = mode.get(r.id);
@@ -191,6 +216,7 @@ export function mountAccountScreens(root, {
         <div>${name}</div>
         <span class="as-seen${seen.quiet ? ' quiet' : ''}" data-as-seen>${esc(seen.text)}${seen.quiet ? ' — gone quiet' : ''}</span>
         <span class="as-added" data-as-added>${esc(addedWords(r.created_at))}</span>
+        ${showsHTML(r)}
       </div>`;
     let tail = '';
     if (canChange && m === 'renaming') {
@@ -320,6 +346,30 @@ export function mountAccountScreens(root, {
     if (d.asRemove) { say(''); mode.set(d.asRemove, 'asking'); render(sel('data-as-keep', d.asRemove)); return; }
     if (d.asKeep) { mode.delete(d.asKeep); render(sel('data-as-remove', d.asKeep)); return; }
     if (d.asYes) { remove(d.asYes); }
+  }, { signal: listeners.signal });
+
+  async function setShows(id, value) {
+    const r = rows.find((x) => x.id === id);
+    await guard(async () => {
+      let out;
+      try { out = await call('PUT', `/api/screens/${encodeURIComponent(id)}/shows`, { shows: value }); }
+      catch { failWith(null); render(sel('data-as-shows', id)); return; }
+      if (!out.res.ok) {
+        if (out.res.status === 400) say('That screen cannot show that. It may have changed since this list was loaded.', true);
+        else failWith(out.res, out.data);
+        await refresh();
+        return;
+      }
+      if (r) r.shows = value;
+      render(sel('data-as-shows', id));
+      say(`“${r ? r.label : 'The screen'}” will show ${value && r ? showsWords(r) : 'its own choice'} the next time it checks in.`);
+    });
+  }
+
+  root.addEventListener('change', (e) => {
+    const s = e.target.closest?.('[data-as-shows]');
+    if (!s || !root.contains(s)) return;
+    setShows(s.dataset.asShows, s.value);
   }, { signal: listeners.signal });
 
   root.addEventListener('submit', (e) => {

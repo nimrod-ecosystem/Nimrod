@@ -841,6 +841,78 @@ def rename_screen(key_id: str, body: ScreenRename, request: Request, user: str =
     return {"ok": True, "label": name}
 
 
+# ------------------------------------------------------------- what a device shows
+# Mike, 2026-12-09: "Could you make it so I could select which Nimrod module/dashboard shows on it from another device
+# logged into Nimrod. I think there should be a feature on dashboards/modules to show them on X device anyway."
+#
+# A DEVICE SAYS WHAT IT CAN SHOW; A PERSON PICKS ONE OF THOSE. The Core Ink cannot run the site's modules (no browser on
+# it), so it carries its own versions of a few, and only it knows which. It sends their ids and names with its own key;
+# the screens list offers exactly those. A browser screen says nothing (can_show empty) and is not offered one yet.
+# Choosing needs a person, as renaming does (SCREEN_CHANGE_REFUSAL): a screen in a room may not set what another shows.
+#
+# THE NUMBERS (Rule 1, argued): up to 24 things a device can show (the Core Ink has two; a list longer than a screen of
+# choices is a list nobody reads), ids as the site's module types (letters, digits, - and _, up to 40), names as a
+# screen's (NAME_RE, up to 40: a choice in a list, not a sentence).
+SHOW_ID_RE = re.compile(r"^[a-z][a-z0-9_-]{0,39}$")
+CAN_SHOW_MAX = 24
+SHOW_NAME_MAX = 40
+
+
+class DeviceCanShow(BaseModel):
+    can_show: list = []   # any list: _clean_can_show keeps the good items, so one bad one does not lose the rest
+
+
+class ScreenShows(BaseModel):
+    shows: str = ""
+
+
+def _clean_can_show(items: list) -> list[dict]:
+    out, seen = [], set()
+    for x in items or []:
+        if not isinstance(x, dict):
+            continue
+        sid, name = str(x.get("id") or ""), str(x.get("label") or "").strip()
+        if not SHOW_ID_RE.fullmatch(sid) or sid in seen:
+            continue
+        if not name or len(name) > SHOW_NAME_MAX or not NAME_RE.fullmatch(name):
+            name = sid
+        seen.add(sid)
+        out.append({"id": sid, "label": name})
+        if len(out) >= CAN_SHOW_MAX:
+            break
+    return out
+
+
+@app.post("/api/device/shows")
+def device_shows(body: DeviceCanShow, request: Request, user: str = Depends(current_user)):
+    """A DEVICE ASKS WHAT IT SHOULD SHOW, saying what it can. Only with its own key: a signed-in browser has no device
+    row to report for. Answers {"shows": id} ("" = its own choice)."""
+    key = request.headers.get("X-Device-Key") or ""
+    if not key or not via_device_key(request):
+        raise HTTPException(status_code=400, detail="this is for a device signed in with its own key")
+    got = store.device_report(key, _clean_can_show(body.can_show))
+    if got is None:
+        raise HTTPException(status_code=401, detail="unknown device")
+    return {"shows": got["shows"]}
+
+
+@app.put("/api/screens/{key_id}/shows")
+def set_screen_shows(key_id: str, body: ScreenShows, request: Request, user: str = Depends(current_user)):
+    """Choose what a screen on this account shows ("" = its own choice). A person only, as renaming."""
+    _check(key_id, ID_RE, "screen id")
+    shows = (body.shows or "").strip()
+    if shows and not SHOW_ID_RE.fullmatch(shows):
+        raise HTTPException(status_code=400, detail="invalid module")
+    if not _screen_may_change(request, user):
+        raise HTTPException(status_code=403, detail=SCREEN_CHANGE_REFUSAL)
+    state = store.set_device_shows(user, key_id, shows)
+    if state == "unknown":
+        raise HTTPException(status_code=404, detail="no such screen")
+    if state == "cannot":
+        raise HTTPException(status_code=400, detail="that screen cannot show that")
+    return {"ok": True, "shows": shows}
+
+
 @app.delete("/api/screens/{key_id}")
 def revoke_screen(key_id: str, request: Request, user: str = Depends(current_user)):
     """Unadopt a screen. Immediate - the next request it makes is a 401.

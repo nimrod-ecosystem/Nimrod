@@ -36,7 +36,7 @@ says "(this one)". A screen with no sign-in may look but not change. The last se
 <div id="phone"></div>
 
 <script type="module">
-import { mountAccountScreens, agoWords, seenWords, addedWords, removeQuestion, parseWhen, QUIET_AFTER_MS }
+import { mountAccountScreens, agoWords, seenWords, addedWords, removeQuestion, parseWhen, QUIET_AFTER_MS, showsWords }
   from '../account_screens.js';
 
 const out = document.getElementById('results');
@@ -65,9 +65,17 @@ function fakeServer({ rows, canChange = true, fail = null } = {}) {
       const method = opts.method || 'GET';
       seen.push({ method, url, body: opts.body ? JSON.parse(opts.body) : null, headers: opts.headers });
       if (fail && fail(method, url)) return fail(method, url);
-      const m = url.match(/\/api\/screens(?:\/([^/?]+))?$/);
+      const m = url.match(/\/api\/screens(?:\/([^/?]+))?(\/shows)?$/);
       if (!m) throw new Error('unexpected url ' + url);
       const id = m[1] && decodeURIComponent(m[1]);
+      if (m[2] && method === 'PUT') {   // what a device shows (2026-12-09)
+        if (!state.canChange) return res(403, { detail: 'no' });
+        const d = state.rows.find((x) => x.id === id);
+        if (!d) return res(404, { detail: 'no such screen' });
+        const v = JSON.parse(opts.body).shows;
+        if (v && !(d.can_show || []).some((x) => x.id === v)) return res(400, { detail: 'that screen cannot show that' });
+        d.shows = v; return res(200, { ok: true, shows: v });
+      }
       if (method === 'GET') return res(200, { screens: state.rows.map((r) => ({ ...r })), can_change: state.canChange });
       if (!state.canChange) return res(403, { detail: 'Rename or remove a screen from your own phone or computer, signed in - not from a screen in a room.' });
       const r = state.rows.find((x) => x.id === id);
@@ -317,9 +325,48 @@ section('a refusal is said in the server\'s words; a dead network blames the con
   m2.p.destroy(); m3.p.destroy();
 }
 
+section('*** what a device shows, chosen here (2026-12-09) ***');
+{
+  const CAN = [{ id: 'didyouknow', label: 'Did you know' }, { id: 'brickbreaker', label: 'Brick breaker' }];
+  check('showsWords: the pick by name, or "Its own choice"',
+    showsWords({ shows: 'brickbreaker', can_show: CAN }) === 'Brick breaker' && showsWords({ shows: '', can_show: CAN }) === 'Its own choice');
+  const INK = { id: 'eeee5555', label: 'Core Ink', created_at: iso(NOW - DAY), last_seen: iso(NOW - MIN), this: false, shows: '', can_show: CAN };
+  const srv = fakeServer({ rows: [...ROWS, INK] });
+  const { el, p } = mount(srv);
+  await p.refresh();
+  const pick = row(el, 'eeee5555').querySelector('[data-as-shows]');
+  check('*** a device that said what it can show gets a Shows choice: its own, then each ***',
+    pick && [...pick.options].map((o) => o.textContent).join('|') === 'Its own choice|Did you know|Brick breaker' && pick.value === '',
+    pick ? [...pick.options].map((o) => o.textContent).join('|') : 'none');
+  check('a screen that has not said gets none', !row(el, 'aaaa1111').querySelector('[data-as-shows]'));
+  pick.value = 'brickbreaker';
+  pick.dispatchEvent(new Event('change', { bubbles: true }));
+  await sleep(20);
+  const put = srv.seen.find((x) => x.method === 'PUT');
+  check('*** picking sends PUT /api/screens/<id>/shows ***', put && /\/api\/screens\/eeee5555\/shows$/.test(put.url) && put.body.shows === 'brickbreaker', JSON.stringify(put));
+  check('...and says when it takes effect', /Brick breaker the next time it checks in/.test(el.querySelector('[data-as-msg]').textContent), el.querySelector('[data-as-msg]').textContent);
+  check('...and the choice stays picked, focused', row(el, 'eeee5555').querySelector('[data-as-shows]').value === 'brickbreaker'
+    && document.activeElement === row(el, 'eeee5555').querySelector('[data-as-shows]'));
+  srv.state.rows.find((x) => x.id === 'eeee5555').can_show = [CAN[0]];   // the device changed its list meanwhile
+  const pick2 = row(el, 'eeee5555').querySelector('[data-as-shows]');
+  pick2.value = 'brickbreaker';
+  pick2.dispatchEvent(new Event('change', { bubbles: true }));
+  await sleep(20);
+  check('a pick it can no longer show: said, and the list reloaded', /cannot show that/.test(el.querySelector('[data-as-msg]').textContent)
+    && [...row(el, 'eeee5555').querySelectorAll('option')].length === 2);
+  p.destroy();
+  const ro = fakeServer({ rows: [{ ...INK, shows: 'brickbreaker' }], canChange: false });
+  const m2 = mount(ro);
+  await m2.p.refresh();
+  check('*** on a screen in a room: the words, not the choice ***',
+    !m2.el.querySelector('[data-as-shows]') && /Shows: Brick breaker/.test(m2.el.querySelector('[data-as-shows-words]')?.textContent || ''));
+  m2.p.destroy();
+}
+
 section('*** at phone width: no sideways scroll, 44px targets ***');
 {
-  const srv = fakeServer({ rows: [...ROWS, { id: 'dddd4444', label: 'A very long screen name that goes on and on and on for a while', created_at: iso(NOW - DAY), last_seen: null, this: false }] });
+  const srv = fakeServer({ rows: [...ROWS, { id: 'ffff6666', label: 'Core Ink', created_at: iso(NOW - DAY), last_seen: null, this: false, shows: '',
+    can_show: [{ id: 'didyouknow', label: 'Did you know' }, { id: 'brickbreaker', label: 'Brick breaker' }] },{ id: 'dddd4444', label: 'A very long screen name that goes on and on and on for a while', created_at: iso(NOW - DAY), last_seen: null, this: false }] });
   const phone = document.getElementById('phone');
   const { el, p } = mount(srv, {}, phone);
   await p.refresh();
@@ -328,8 +375,8 @@ section('*** at phone width: no sideways scroll, 44px targets ***');
   check('the section fits 320px', !wide(sec) && sec.getBoundingClientRect().width <= 320.5, `${sec.scrollWidth} > ${sec.clientWidth}`);
   const out = [...el.querySelectorAll('*')].filter((n) => n.getBoundingClientRect().right > phone.getBoundingClientRect().right + 0.5);
   check('nothing sticks out past the right edge', out.length === 0, out.map((n) => n.className || n.tagName).slice(0, 5).join(' ; '));
-  const small = [...el.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height < 43.5);
-  check('every button is at least 44px tall', small.length === 0, small.map((b) => `${b.textContent} ${b.getBoundingClientRect().height}`).join(' ; '));
+  const small = [...el.querySelectorAll('button, select')].filter((b) => b.getBoundingClientRect().height < 43.5);
+  check('every button and choice is at least 44px tall', small.length === 0, small.map((b) => `${b.textContent} ${b.getBoundingClientRect().height}`).join(' ; '));
   row(el, 'aaaa1111').querySelector('[data-as-remove]').click();
   await sleep(0);
   row(el, 'bbbb2222').querySelector('[data-as-rename]').click();
@@ -360,6 +407,18 @@ section('against the real server (dev mode): add, list, rename, remove');
   const onIt = await (await fetch('/api/screens', { headers: { 'X-Device-Key': KEY } })).json();
   check('*** opened on the screen itself: (this one), and look-only ***',
     onIt.screens.length === 1 && onIt.screens[0].this === true && onIt.can_change === false, JSON.stringify(onIt));
+  // What a device shows (2026-12-09): the screen says what it can show with its own key; the list offers it; a pick reaches the device.
+  const DK = { 'Content-Type': 'application/json', 'X-Device-Key': KEY };
+  const told = await (await fetch('/api/device/shows', { method: 'POST', headers: DK, body: JSON.stringify({ can_show: [{ id: 'didyouknow', label: 'Did you know' }] }) })).json();
+  check('the real device ask: its own choice to begin with', told.shows === '', JSON.stringify(told));
+  await p.refresh();
+  const realPick = el.querySelector('[data-as-shows]');
+  check('...and the real list offers what it said', realPick && [...realPick.options].some((o) => o.value === 'didyouknow'));
+  realPick.value = 'didyouknow';
+  realPick.dispatchEvent(new Event('change', { bubbles: true }));
+  await sleep(300);
+  const told2 = await (await fetch('/api/device/shows', { method: 'POST', headers: DK, body: JSON.stringify({ can_show: [{ id: 'didyouknow', label: 'Did you know' }] }) })).json();
+  check('*** a pick here reaches the device on its next ask ***', told2.shows === 'didyouknow', JSON.stringify(told2));
   el.querySelector('[data-as-rename]').click();
   await sleep(0);
   el.querySelector('[data-as-name]').value = 'Suite den';

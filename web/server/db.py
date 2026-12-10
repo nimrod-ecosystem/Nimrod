@@ -1436,10 +1436,12 @@ class _Store:
                             "until when.", True,
                             "when you let somebody control a screen"),
         # 2026-10-09: the list of screens on My dashboards -> Devices shows the name, when it was added
-        # and when it last checked in, so all three are said here.
+        # and when it last checked in, so all three are said here. 2026-12-09: and what it shows / can show.
         "device_keys":     ("A credential for each unattended screen you set up, the name "
                             "you gave it, when it was added, and when it last checked in (so the "
-                            "list of your screens can say which one has gone quiet). Only a scrambled "
+                            "list of your screens can say which one has gone quiet), what it is set to show "
+                            "and what it says it can show (a device such as the Core Ink: "
+                            "Did you know, Brick breaker). Only a scrambled "
                             "form of the credential is kept, which cannot be turned back into a "
                             "working one.", True,
                             "when you add a screen with a code"),
@@ -1754,15 +1756,60 @@ class _Store:
         handed to the page or compared in it."""
         with self._tx() as cur:
             cur.execute(self._q(
-                "SELECT key, label, created_at, last_seen FROM device_keys WHERE user_id=? "
+                "SELECT key, label, created_at, last_seen, shows, can_show FROM device_keys WHERE user_id=? "
                 "ORDER BY created_at"), (user_id,))
             rows = cur.fetchall()
         mine = set(self._key_forms(presented_key or ""))
         # An id a person can revoke by: the end of what is STORED, which is the fingerprint (an
         # unconverted old row's own key until `_hash_device_keys` has run; revoke matches the same).
+        # `shows` / `can_show` (2026-12-09): what it is set to show ("" = its own choice) and what it said it can.
         return [{"id": r[0][-8:], "label": r[1], "created_at": r[2], "last_seen": r[3],
-                 "this": str(r[0]) in mine}
+                 "this": str(r[0]) in mine, "shows": r[4] or "", "can_show": self._can_show_list(r[5])}
                 for r in rows]
+
+    @staticmethod
+    def _can_show_list(raw) -> list[dict]:
+        try:
+            got = json.loads(raw) if raw else []
+        except (TypeError, ValueError):
+            return []
+        return [x for x in got if isinstance(x, dict) and x.get("id")] if isinstance(got, list) else []
+
+    # ---- what a device shows (2026-12-09; Mike: "select which Nimrod module/dashboard shows on it from another
+    # device logged into Nimrod") ----
+    def device_report(self, key: str, can_show: list[dict]) -> dict | None:
+        """A device, by its own key, says what it can show; the answer is what it should show ("" = its own
+        choice). None when the key is not a device's. `can_show` is validated by the caller (app.py)."""
+        if not key:
+            return None
+        with self._tx() as cur:
+            for form in self._key_forms(key):
+                cur.execute(self._q("SELECT shows FROM device_keys WHERE key=?"), (form,))
+                r = cur.fetchone()
+                if r is None:
+                    continue
+                cur.execute(self._q("UPDATE device_keys SET can_show=?, last_seen=? WHERE key=?"),
+                            (json.dumps(can_show), _now(), form))
+                return {"shows": r[0] or ""}
+        return None
+
+    def set_device_shows(self, user_id: str, key_id: str, shows: str) -> str:
+        """Set what a screen on this account shows. 'ok', 'unknown' (no such screen on this account, the same for
+        another account's), or 'cannot' (the device said what it can show, and this is not one of them). A device
+        that has not said takes anything: a browser screen decides for itself what it can open."""
+        if not key_id:
+            return "unknown"
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT key, can_show FROM device_keys WHERE user_id=?"), (user_id,))
+            rows = cur.fetchall()
+            hit = next((r for r in rows if str(r[0])[-8:] == key_id), None)
+            if hit is None:
+                return "unknown"
+            if shows and hit[1] is not None and shows not in {x["id"] for x in self._can_show_list(hit[1])}:
+                return "cannot"
+            cur.execute(self._q("UPDATE device_keys SET shows=? WHERE key=? AND user_id=?"),
+                        (shows or None, hit[0], user_id))
+            return "ok" if cur.rowcount > 0 else "unknown"
 
     def rename_device_key(self, user_id: str, key_id: str, label: str) -> bool:
         """Give an adopted screen a new name. Owner-only by construction: the row must be this
@@ -2804,6 +2851,12 @@ class SQLiteStore(_Store):
             if "role" not in gcols:
                 self._conn.execute(
                     "ALTER TABLE drive_grants ADD COLUMN role TEXT NOT NULL DEFAULT 'moderator'")
+            # What a device shows (2026-12-09): nullable, undefaulted. NULL `shows` is the device's own choice, what
+            # every device did; NULL `can_show` is a device that has not said (every browser screen, for now).
+            dkcols = {r[1] for r in self._conn.execute("PRAGMA table_info(device_keys)")}
+            for col in ("shows", "can_show"):
+                if col not in dkcols:
+                    self._conn.execute(f"ALTER TABLE device_keys ADD COLUMN {col} TEXT")
             # Media sources predate the person layer entirely. NULLABLE with NO default, so
             # every existing row means "the account's" - which is exactly what they were.
             mcols = {r[1] for r in self._conn.execute("PRAGMA table_info(media_sources)")}
@@ -3031,6 +3084,9 @@ class PostgresStore(_Store):
             "CREATE TABLE IF NOT EXISTS device_keys (key TEXT PRIMARY KEY, user_id TEXT NOT NULL, "
             "label TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT)",
             "CREATE INDEX IF NOT EXISTS ix_device_keys_user ON device_keys(user_id)",
+            # What a device shows (2026-12-09): see the SQLite migration.
+            "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS shows TEXT",
+            "ALTER TABLE device_keys ADD COLUMN IF NOT EXISTS can_show TEXT",
 
             "CREATE TABLE IF NOT EXISTS media_sources (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, "
             "label TEXT NOT NULL, base_url TEXT NOT NULL, kind TEXT NOT NULL, created_at TEXT NOT NULL, "
