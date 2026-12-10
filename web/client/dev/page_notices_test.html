@@ -78,6 +78,9 @@ const profiles = { people: async () => PEOPLE, personStateURL: (pid, key) => `/p
     check('*** "No" pressed on the page: Robin\'s Do not disturb is on ***', (rows.get(robinRow) || {}).phase === 'on', J(rows.get(robinRow)));
     await until(() => document.querySelector('[data-page-notices] .dnd-frame'));
     check('the frame round the page while it is on', !!document.querySelector('[data-page-notices] .dnd-frame'));
+    const col = document.querySelector('[data-page-notices] > .live-notices');
+    check('*** on a page the notices sit bottom RIGHT (top left covered the sidebar, seen 2026-12-10) ***',
+      col && getComputedStyle(col).top === 'auto' && getComputedStyle(col).left === 'auto', col && `${getComputedStyle(col).top} ${getComputedStyle(col).left}`);
 
     // A notification in Sam's mailbox shows on the page.
     createEvents({ url: `/p/sam/events/${NOTIFY_STREAM}` }).push({ id: 30, kind: 'come-here', data: { from: 'robin', fromName: 'Robin' }, created_at: new Date().toISOString() });

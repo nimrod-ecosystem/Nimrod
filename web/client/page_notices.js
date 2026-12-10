@@ -31,6 +31,16 @@ import { reachable } from './notify.js';
 export function mountPageNotices({ user, profiles, createState, createEvents = null, push = undefined, doc = typeof document !== 'undefined' ? document : null } = {}) {
   if (!user || !doc || !profiles || typeof profiles.people !== 'function' || typeof profiles.personStateURL !== 'function'
     || typeof createState !== 'function') return null;
+  // WHERE ON A PAGE: the bottom right, not a screen's top left. Seen 2026-12-10 on Home: in the top left the large "Do not
+  // disturb" covered the sidebar's name and first links, for as long as it is on (hours). The bottom right of the site's
+  // pages is empty. A screen keeps its own corner (live_notices.css); only this layer moves.
+  if (!doc.querySelector('style[data-page-notices-css]')) {
+    const st = doc.createElement('style');
+    st.setAttribute('data-page-notices-css', '');
+    st.textContent = '[data-page-notices] > .live-notices{top:auto;left:auto;right:calc(env(safe-area-inset-right,0px) + 12px);'
+      + 'bottom:calc(env(safe-area-inset-bottom,0px) + 12px);align-items:flex-end;max-width:calc(100% - 24px)}';
+    doc.head.append(st);
+  }
   const host = doc.createElement('div');
   host.className = 'page-notices';
   host.dataset.pageNotices = '';
