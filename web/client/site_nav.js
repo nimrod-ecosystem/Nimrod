@@ -6,8 +6,12 @@
 // Home (/home) and Modules (/modules), had a strip of links along the top instead. Now this file draws the one
 // sidebar, and all three pages call it:
 //   My dashboards (home.html)    its tabs are BUTTONS that change the panel in place (home.js; unchanged behaviour)
-//   Home (/home), Modules        the same list as LINKS; since 2026-12-02 each opens Home showing that tab as a module
-//                                (/home?m=page_<...>, `moduleHref`); before, My dashboards on that tab (/home.html?tab=<id>)
+//   Home (/home), Modules        the same list as LINKS, each to My dashboards on that tab (/home.html?tab=<id>, `tabHref`).
+//                                From 2026-12-02 to 12-09 they opened Home showing the tab as a module (`moduleHref`);
+//                                put back (row 2.470, Mike 2026-12-09: "I didn't mean it should be changed. I want it like
+//                                it was. When I say it's a module, I mean you should be able to open it in dashboards or
+//                                anywhere else you can use modules."). The page is the page; the module is the same page
+//                                placed in a dashboard.
 // So there is one list of tabs (SITE_TABS, which home.js re-exports as TABS) and one look (site_nav.css).
 //
 // WHEN HOME AND MODULES SHOW IT: signed in. Argued:
@@ -45,7 +49,8 @@ const esc = (s) => String(s == null ? '' : s)
 // first-time visitor paid to read a tab about THEIR OWN chores while working out what the product is. A carer who
 // wants their own board makes a screen and puts a quest board on it.
 // `module` (2026-12-02, the pages plan step 3): the tab as a module (modules/settings_pages.js PAGES; the settings_pages
-// suite checks the two lists agree). From Home and Modules the sidebar opens Home showing it (`moduleHref`).
+// suite checks the two lists agree). The sidebar itself opens the page (`tabHref`, row 2.470); `moduleHref` is where the
+// tab opens as a module on Home, for anything that wants that.
 export const SITE_TABS = [
   // *** THE LABEL IS "Dashboards". THE ID STAYS `screens`. *** (PRIORITY.md #4.)
   //
@@ -98,8 +103,10 @@ export function withDevUser(href, search = (typeof location !== 'undefined' ? lo
 export const tabHref = (id) => `/home.html?tab=${encodeURIComponent(id)}`;
 
 /**
- * Where a tab opens from Home or Modules (2026-12-02, the pages plan step 3; Mike: "The pages are supposed to be
- * modules"): Home showing the tab's module, so the bar, the keys, the Dial and Switch module work there. ARGUED:
+ * Where a tab opens AS A MODULE on Home (/home?m=page_<...>). The sidebar used this from 2026-12-02 to 12-09 and no longer
+ * does (row 2.470: the sidebar opens the page, `tabHref`). Kept for a link that wants the module. The argument it was
+ * added with (2026-12-02, the pages plan step 3; Mike: "The pages are supposed to be modules"), which Mike's 12-09 ruling
+ * answered (a module means placeable, not a replacement for the page):
  *   FOR: one kind of place on the site; a person who drives it with a switch or the Dial reaches the settings at all
  *     (the old page answers neither).
  *   AGAINST: a long form is slow to walk. (Binding a control by pressing it worked only on the old page until
@@ -136,7 +143,7 @@ export function siteSideHTML({ here = 'dashboards', active = null, signedIn = fa
   }).join('');
   const tabs = VISIBLE_SITE_TABS.map((t) => (shell
     ? `<li><button class="s-navb${t.id === active ? ' on' : ''}" data-tab="${t.id}" title="${esc(t.hint)}">${esc(t.label)}</button></li>`
-    : `<li><a class="s-navb${t.module && t.module === onModule ? ' on' : ''}" href="${link(moduleHref(t.id))}" data-side-tab="${t.id}" title="${esc(t.hint)}"${
+    : `<li><a class="s-navb${t.module && t.module === onModule ? ' on' : ''}" href="${link(tabHref(t.id))}" data-side-tab="${t.id}" title="${esc(t.hint)}"${
       t.module && t.module === onModule ? ' aria-current="page"' : ''}>${esc(t.label)}</a></li>`)).join('');
   const foot = signedIn
     ? (email ? `<div class="s-email">${esc(email)}</div>` : '')

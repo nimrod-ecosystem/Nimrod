@@ -211,14 +211,40 @@ const host = document.getElementById('host');
       i.destroy();
     }
 
-    // ---- THE PAGES PLAN STEP 3 (2026-12-02): the sidebar opens Home showing these ------------------------------------
+    // ---- ROW 2.470 (Mike, 2026-12-09): a screen shown on Home withholds its list; the Dashboards page must not ----------
+    // Home's screen (home_embed.js) and a module tried on Modules (module_try.js) hand the screen a profiles client whose
+    // list() is empty, so the screen cannot hop. The page module made a dashboard there and then said "No screens yet".
     {
-      const { SITE_TABS, moduleHref } = await import('../site_nav.js');
+      const { createProfilesClient } = await import('../profile.js');
+      const USER = 'spg2470-' + Math.floor(Math.random() * 1e6);
+      const real = createProfilesClient({ user: USER });
+      let made = null;
+      try { made = await real.create('Kitchen 2470', ''); } catch (err) { made = null; check('(a server to make a dashboard on)', false, String(err)); }
+      if (made) {
+        const withheld = { ...real, list: async () => [] };
+        const b = createBus();
+        const i = mountModule('page_dashboards', { mount: host, bus: b, state: null, events: null, user: USER, profileId: made.id, personId: '',
+          instanceId: 'six-2470', profiles: withheld, makePersonState: backend.makePersonState, nestMakeState, nestMakeEvents });
+        await i.init();
+        const shown = await until(() => /Kitchen 2470/.test(root()?.textContent || ''));
+        check('*** row 2.470: on a screen whose list is withheld (Home, Modules), the Dashboards page still lists the account\'s dashboards ***',
+          shown && !/No screens yet/.test(root().textContent), (root()?.textContent || '').slice(0, 200));
+        i.destroy();
+      }
+    }
+
+    // ---- THE SIDEBAR OPENS THE PAGE (row 2.470, 2026-12-09; from 12-02 to 12-09 it opened Home showing the module) -----
+    {
+      const { SITE_TABS, moduleHref, tabHref, siteSideHTML } = await import('../site_nav.js');
       check('*** the sidebar\'s tabs and these modules agree: every tab names its module, and that module draws that tab ***',
         SITE_TABS.length === PAGES.length && SITE_TABS.every((t) => PAGES.find((p) => p.type === t.module)?.tab === t.id),
         SITE_TABS.map((t) => `${t.id}:${t.module}`).join(' '));
-      check('...each opens Home showing its module', SITE_TABS.every((t) => moduleHref(t.id) === `/home?m=${t.module}`));
-      check('...a tab with no module would fall back to the old page', moduleHref('nonsense') === '/home.html?tab=nonsense');
+      const side = document.createElement('div');
+      side.innerHTML = siteSideHTML({ here: 'home', signedIn: true, search: '' });
+      const hrefs = [...side.querySelectorAll('[data-side-tab]')].map((a) => [a.dataset.sideTab, a.getAttribute('href')]);
+      check('*** row 2.470: from Home and Modules the sidebar opens each settings page as it was (/home.html?tab=), not the module ***',
+        hrefs.length === SITE_TABS.length && hrefs.every(([id, h]) => h === tabHref(id) && h === `/home.html?tab=${id}`), JSON.stringify(hrefs));
+      check('...the module is still there to place, and to open on Home by its own address', SITE_TABS.every((t) => moduleHref(t.id) === `/home?m=${t.module}`));
       check('*** each is drawn live on the person\'s screen when opened on Home, never a sandbox (livePreview) ***',
         PAGES.every((p) => getManifest(p.type)?.livePreview === true));
       const home = await (await fetch('../modules.html', { cache: 'no-store' })).text();

@@ -131,12 +131,22 @@ for (const page of PAGES) {
           const makeUserEvents = pid && typeof ctx.makePersonEvents === 'function' ? (stream, opts) => ctx.makePersonEvents(pid, stream, opts) : null;
           let personName = '';
           try { personName = ctx.noteContext?.()?.person || ''; } catch { personName = ''; }
+          // *** THE ACCOUNT'S OWN LIST, NOT THE SCREEN'S (row 2.470, 2026-12-09). *** A screen shown on Home (home_embed.js)
+          // or tried on Modules (module_try.js) is handed a profiles client whose list() is empty on purpose, so that
+          // screen cannot hop to another. The Dashboards, Rules and Records pages ARE the list, so with that client the
+          // Dashboards page said "Created “Main”" and then "No screens yet" (Mike's screenshot). Scenes (its dashboards to
+          // pick from) and Devices (the screens on this login) read the same list. Signed in, every page reads the account
+          // the way the page does (its own client, as home.js makes it); otherwise the screen's.
+          let profiles = ctx.profiles || null;
+          if (ctx.user) {
+            try { profiles = (await import('../profile.js')).createProfilesClient({ user: ctx.user }); } catch { /* the screen's */ }
+          }
           const { mountHomeTab } = await import('../home.js');
           if (torn) return;
           root.innerHTML = '';
           try {
             tab = await mountHomeTab(page.tab, root, {
-              profiles: ctx.profiles || null, user: ctx.user || null, bus: ownBus,
+              profiles, user: ctx.user || null, bus: ownBus,
               makePersonState, makeUserState, makeUserEvents, personId: pid, personName,
               isSignedIn: !!ctx.user && !!ctx.profiles?.personStateURL,
               screenOwnsInput: true,   // the screen's keys drive this panel; the binder hears a press only while capturing
