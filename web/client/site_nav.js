@@ -33,6 +33,7 @@
 //                     pages turn into their phone shapes at the same width.
 
 import { CLAUDE_PAGE, REVIEWS_PAGE } from './page_links.js';
+import { writeLastPerson } from './people.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -184,4 +185,46 @@ export function mountSiteSide(el, opts = {}) {
   el.hidden = false;
   try { el.ownerDocument.body.classList.add('has-side'); } catch { /* no document */ }
   return el.querySelector('.s-side');
+}
+
+/**
+ * WHO THIS PAGE IS FOR (note HY 2, row 2.471, 2026-12-09; Mike: "We need a way to switch users from the home page").
+ * Home and the Modules page follow the person picked on My dashboards' people bar (people.js), and until now had no way
+ * to change it. This puts the same choice under the brand: "For" and a list of the account's people.
+ *   ONLY WITH TWO PEOPLE OR MORE, as the people bar (people.js: "nobody meets the concept until they need it"). With one
+ *     there is nothing to choose; Switch account (a different login) stays in the foot, where it was.
+ *   A NATIVE LIST (<select>): a keyboard, a screen reader and a phone each get their own way to choose, for nothing.
+ *     Against it: it does not look like the rest of the sidebar. For a choice made now and then, it is the right trade.
+ *   PICKING SOMEBODY saves the pick (writeLastPerson, what the people bar writes) and reloads the page as theirs, the
+ *     way a pick on the people bar already reloads Home (modules.html `followPicked` argues the reload over a swap).
+ *   `onPick(id)` may refuse (Home with unsaved changes): return false and the list goes back to who it was.
+ * Markup only in the DOM, after the brand; `siteSideHTML` is unchanged, so a page that never calls this is as it was.
+ * Returns the <select>, or null when there is nothing to choose.
+ */
+export function mountPersonSwitch(nav, { people = [], personId = '', onPick = null, write = null, reload = null } = {}) {
+  if (!nav) return null;
+  try { nav.querySelector('.s-person')?.remove(); } catch { /* none */ }
+  const list = (Array.isArray(people) ? people : []).filter((p) => p && p.id);
+  if (list.length < 2) return null;
+  const doc = nav.ownerDocument || document;
+  const wrap = doc.createElement('label');
+  wrap.className = 's-person';
+  const cur = list.some((p) => p.id === personId) ? personId : list[0].id;
+  wrap.innerHTML = '<span class="s-person-lab">For</span><select class="s-person-pick" aria-label="Who this page is for">'
+    + list.map((p) => `<option value="${esc(p.id)}"${p.id === cur ? ' selected' : ''}>${esc(p.name || p.profile_name || 'Somebody')}</option>`).join('')
+    + '</select>';
+  const sel = wrap.querySelector('select');
+  sel.addEventListener('change', () => {
+    const id = sel.value;
+    if (id === cur) return;
+    let ok = true;
+    try { ok = typeof onPick === 'function' ? onPick(id) !== false : true; } catch (err) { console.error('site nav: person', err); ok = false; }
+    if (!ok) { sel.value = cur; return; }
+    if (typeof write === 'function') write(id);
+    else writeLastPerson(id);
+    if (typeof reload === 'function') reload(id); else { try { location.reload(); } catch { /* no page */ } }
+  });
+  const brand = nav.querySelector('.s-brand');
+  if (brand) brand.after(wrap); else nav.prepend(wrap);
+  return sel;
 }

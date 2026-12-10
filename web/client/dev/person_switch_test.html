@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>who this page is for — the sidebar's person switch — test</title>
+<link rel="stylesheet" href="../site_nav.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  iframe{width:1100px;height:600px;border:1px solid #ccc;display:block;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>person switch (note HY 2, row 2.471, 2026-12-09)</h1>
+<p>Mike: "We need a way to switch users from the home page." Home and the Modules page say who they are for, and an
+account with two people or more can change it there.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="side"></div>
+<script type="module">
+import { siteSideHTML, mountPersonSwitch } from '../site_nav.js';
+import { createProfilesClient } from '../profile.js';
+import { LAST_PERSON_KEY } from '../people.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const settled = async (fn, ms = 9000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(50); } return false; };
+
+(async () => {
+  try {
+    // ---- 1. THE SWITCH ON ITS OWN ----------------------------------------------------------------------------------
+    const host = document.getElementById('side');
+    const fresh = () => { host.innerHTML = siteSideHTML({ here: 'home', signedIn: true }); return host.querySelector('.s-side'); };
+    let nav = fresh();
+    const before = nav.outerHTML;
+    check('*** one person: nothing to choose, nothing drawn (the sidebar is as it was) ***',
+      mountPersonSwitch(nav, { people: [{ id: 'a', name: 'Robin' }], personId: 'a' }) === null && nav.outerHTML === before);
+    check('no people at all: nothing drawn', mountPersonSwitch(nav, { people: [] }) === null && !nav.querySelector('.s-person'));
+    const picks = [], writes = [], reloads = [];
+    const two = [{ id: 'a', name: 'Robin' }, { id: 'b', name: 'Sam <3' }];
+    let sel = mountPersonSwitch(nav, { people: two, personId: 'b', write: (id) => writes.push(id), reload: (id) => reloads.push(id),
+      onPick: (id) => { picks.push(id); return true; } });
+    check('*** two people: "For" and a list, right under the brand ***', !!sel && nav.querySelector('.s-brand').nextElementSibling?.classList.contains('s-person')
+      && nav.querySelector('.s-person-lab')?.textContent === 'For');
+    check('...naming everybody on the account, the one the page is for chosen', sel.options.length === 2 && sel.value === 'b'
+      && sel.options[1].textContent === 'Sam <3', [...sel.options].map((o) => o.textContent).join());
+    check('...named for a screen reader', sel.getAttribute('aria-label') === 'Who this page is for');
+    check('...a 44px target', sel.getBoundingClientRect().height >= 44 || document.hidden, String(sel.getBoundingClientRect().height));
+    sel.value = 'a'; sel.dispatchEvent(new Event('change'));
+    check('*** picking somebody saves the pick and reloads the page as theirs ***',
+      picks.join() === 'a' && writes.join() === 'a' && reloads.join() === 'a', JSON.stringify({ picks, writes, reloads }));
+    // Refused (Home with unsaved changes): the list goes back, nothing saved, no reload.
+    nav = fresh();
+    writes.length = 0; reloads.length = 0;
+    sel = mountPersonSwitch(nav, { people: two, personId: 'a', write: (id) => writes.push(id), reload: (id) => reloads.push(id), onPick: () => false });
+    sel.value = 'b'; sel.dispatchEvent(new Event('change'));
+    check('*** refused (unsaved changes): the list goes back to who it was; nothing saved, nothing reloaded ***',
+      sel.value === 'a' && writes.length === 0 && reloads.length === 0);
+    check('a second call redraws, never two lists', (mountPersonSwitch(nav, { people: two, personId: 'a' }), nav.querySelectorAll('.s-person').length === 1));
+    check('a remembered person who is gone: the first person is shown',
+      mountPersonSwitch(nav, { people: two, personId: 'zzz' })?.value === 'a');
+    host.innerHTML = '';
+
+    // ---- 2. ON THE REAL PAGES, signed in (the dev `?user=`) ------------------------------------------------------------
+    const USER = 'pswitch-' + Math.floor(Math.random() * 1e6);
+    const profiles = createProfilesClient({ user: USER });
+    let people = await profiles.people();
+    check('(setup) the account has its first person', people.length === 1, JSON.stringify(people));
+    const frame = async (src) => {
+      const f = document.createElement('iframe'); f.src = src; document.body.append(f);
+      await new Promise((r) => f.addEventListener('load', r, { once: true }));
+      return f;
+    };
+    let f = await frame(`/modules?user=${encodeURIComponent(USER)}`);
+    await settled(() => !!f.contentDocument.querySelector('[data-site-side] .s-side'));
+    await sleep(800);
+    check('*** the Modules page, one person: no list ***', !!f.contentDocument.querySelector('.s-side') && !f.contentDocument.querySelector('.s-person'));
+    f.remove();
+    const made = await profiles.addPerson('TEST second');
+    people = await profiles.people();
+    check('(setup) a second person', people.length === 2, JSON.stringify(people.map((p) => p.name)));
+    const second = people.find((p) => p.id === made?.id) || people[1];
+    localStorage.setItem(LAST_PERSON_KEY, people[0].id);
+    for (const [label, src] of [['the Modules page', `/modules?user=${encodeURIComponent(USER)}`], ['Home', `/home?user=${encodeURIComponent(USER)}`]]) {
+      f = await frame(src);
+      const pick = () => f.contentDocument.querySelector('.s-person-pick');
+      check(`*** ${label}, two people: the list, with the remembered person chosen ***`,
+        await settled(() => pick()?.options.length === 2) && pick().value === people[0].id, pick()?.value || 'no list');
+      pick().value = second.id;
+      pick().dispatchEvent(new Event('change'));
+      // It reloads: wait for the new document, whose list now shows the second person.
+      check(`*** ${label}: picking the second person reloads the page as theirs ***`,
+        await settled(() => pick()?.value === second.id && localStorage.getItem(LAST_PERSON_KEY) === second.id), pick()?.value || 'no list');
+      localStorage.setItem(LAST_PERSON_KEY, people[0].id);
+      f.remove();
+    }
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>

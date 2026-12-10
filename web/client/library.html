@@ -313,7 +313,7 @@ import { createProfilesClient, ensureProfile } from './profile.js';
 import { createState } from './state.js';
 import { pickCurrent, readLastPerson } from './people.js';
 import { applyTheme, getStoredTheme, resolveThemeId, mountThemePicker, holdPageTheme } from './theme.js';
-import { mountSiteSide } from './site_nav.js';
+import { mountSiteSide, mountPersonSwitch } from './site_nav.js';
 // LIVE AND BETA (2026-10-14, beta.js): the person's "Beta things" (signed in), else this browser's.
 import { stageOf } from './modules_catalog.js';
 import { BETA_WORDS, createBetaChoice } from './beta.js';
@@ -341,10 +341,10 @@ const signedIn = (async () => {
 
 // The screen the module is looked up on: the person picked on My dashboards (people.js), their first screen.
 // Read only; nothing is made until somebody presses "Add it to my screen".
-const SCREEN = { profiles: null, person: null, id: null, types: new Set() };
+const SCREEN = { profiles: null, people: [], person: null, id: null, types: new Set() };
 async function readScreen() {
   SCREEN.profiles = createProfilesClient({ user });
-  try { SCREEN.person = pickCurrent(await SCREEN.profiles.people(), readLastPerson()); } catch { SCREEN.person = null; }
+  try { SCREEN.people = await SCREEN.profiles.people(); SCREEN.person = pickCurrent(SCREEN.people, readLastPerson()); } catch { SCREEN.people = []; SCREEN.person = null; }
   const list = await (SCREEN.person ? SCREEN.profiles.list(SCREEN.person.id) : SCREEN.profiles.list());
   SCREEN.id = list?.[0]?.id || null;
   SCREEN.types = new Set();
@@ -583,6 +583,8 @@ paintNav();
 if (user) {
   try {
     await readScreen();
+    // Who this page is for (note HY 2, site_nav.js `mountPersonSwitch`): the people bar's choice, here too.
+    mountPersonSwitch(document.querySelector('[data-site-side] .s-side'), { people: SCREEN.people, personId: SCREEN.person?.id || '' });
     if (SCREEN.id) {
       const s = createState({ url: SCREEN.profiles.stateURL(SCREEN.id, 'settings'), user });
       try { const theme = ((await s.load()) || {}).theme; if (theme) applyTheme(document.documentElement, theme); } finally { s.destroy(); }

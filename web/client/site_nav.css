@@ -23,6 +23,12 @@
 .s-brand{display:block;font-weight:800;font-size:1.25rem;letter-spacing:-.02em;padding:0 8px;
   color:var(--text,CanvasText);text-decoration:none}
 .s-brand span{color:var(--accent-warm-deep,CanvasText)}
+/* WHO THIS PAGE IS FOR (note HY 2, site_nav.js `mountPersonSwitch`): only on an account with two people or more. 44px, the
+   floor every control here keeps. */
+.s-person{display:flex;align-items:center;gap:8px;padding:0 8px;font-size:.85rem;color:var(--text-muted,GrayText)}
+.s-person-pick{flex:1;min-width:0;min-height:44px;padding:6px 8px;border-radius:9px;font:inherit;font-size:.93rem;font-weight:600;
+  color:var(--text,CanvasText);background:var(--surface,Canvas);border:1px solid var(--border,GrayText)}
+.s-person-pick:focus-visible{outline:3px solid var(--focus,var(--accent,Highlight));outline-offset:2px}
 .s-nav{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:3px}
 /* 44px: the touch-target floor every other control on these pages keeps (the old top bar's tabs had it). */
 .s-navb{display:flex;align-items:center;box-sizing:border-box;width:100%;min-height:44px;text-align:left;
@@ -56,4 +62,6 @@
   .s-out{margin:0;padding:0 6px 0 0;border-bottom:0;border-right:1px solid var(--border,GrayText)}
   .s-foot{margin-top:0;flex-direction:row;flex-wrap:wrap;gap:4px 12px;align-items:center;flex-basis:100%;padding:0}
   .s-email{display:none}
+  .s-person{padding:0}
+  .s-person-pick{flex:none;max-width:14em}
 }

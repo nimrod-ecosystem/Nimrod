@@ -207,11 +207,11 @@ try {
         pages.every((id) => !!$(`.s-side a[data-nav="${id}"]`)) && $('.s-side a[data-nav="home"]')?.getAttribute('aria-current') === 'page',
         pages.filter((id) => !$(`.s-side a[data-nav="${id}"]`)).join(', '));
       const tabs = VISIBLE_SITE_TABS.map((t) => t.id);
-      // (2026-12-02, the pages plan step 3) each opens Home showing that tab's module, not the old page.
-      const modOf = Object.fromEntries(VISIBLE_SITE_TABS.map((t) => [t.id, t.module]));
-      check(`*** every tab of My dashboards is a link in it (${tabs.join(', ')}), each to Home showing its module ***`,
+      // (2026-12-02, the pages plan step 3) each opened Home showing that tab's module. (2026-12-09, row 2.470, Mike: the
+      // sidebar opens the page as it was; the module is for placing in a dashboard.) Each now opens its page.
+      check(`*** every tab of My dashboards is a link in it (${tabs.join(', ')}), each to its page (row 2.470) ***`,
         tabs.every((id) => { const u = new URL($(`.s-side a[data-side-tab="${id}"]`)?.href || 'http://x/');
-          return u.pathname === '/home' && !!modOf[id] && u.searchParams.get('m') === modOf[id]; }),
+          return u.pathname === '/home.html' && u.searchParams.get('tab') === id; }),
         tabs.filter((id) => !$(`.s-side a[data-side-tab="${id}"]`)).join(', '));
       check('...and the way out (Sign out) is in its foot', !!$('.s-side a[href="/auth/logout"]'));
       // The dashboard is the rest of the window: from the sidebar's edge to the window's, top to bottom (above the info

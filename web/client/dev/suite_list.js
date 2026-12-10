@@ -394,6 +394,8 @@ export const SUITES = [
   'usb_setup',
   // 2026-12-09 (note HZ 1, row 2.476): voice on Home and the Modules page, one listening page per computer.
   'voice_lock',
+  // 2026-12-09 (note HY 2, row 2.471): who Home and the Modules page are for, chosen in the sidebar.
+  'person_switch',
   // This list's own check, as a suite - so `run_suite.py` and CI catch drift too.
   'suite_list',
 ];
