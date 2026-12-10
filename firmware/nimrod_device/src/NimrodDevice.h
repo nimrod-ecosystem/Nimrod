@@ -69,6 +69,10 @@ void forgetPairing();                 // forget the key and whose screens, and s
 bool canSpeak();
 bool say(const char *word, uint8_t volume);
 const String &personName();
+// (2026-12-09) Any other request to the site with the device's key (POST with a JSON body, or GET). The HTTP status, or
+// -2 with no key yet, -3 with no Wi-Fi, another negative number when nothing reached the site.
+int call(const char *method, const String &path, const String &json, String &answer, uint32_t waitMs = 8000);
+bool hasKey();                        // the site gave it a key (pairing's first half), whoever's screens it presses for
 // The face: a title and up to three lines, centred.
 void face(const String &title, const String &l1 = "", const String &l2 = "", const String &l3 = "");
 // A press, said back on the face: "Yes: sent", "No: no screen is on", "Not allowed: pair again".

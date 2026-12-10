@@ -38,8 +38,11 @@ static String base, ssid, pass, key, person, pname;
 void face(const String &title, const String &l1, const String &l2, const String &l3) {
   auto &d = M5.Display;
   const int w = d.width(), h = d.height(), cx = w / 2;
+  // One write for the whole face (2026-12-09): on an e-ink screen (the Core Ink) every drawing call outside a write is
+  // a refresh of its own, about a second each. On the Dial's and the Core2's screens it only groups the transfers.
+  d.startWrite();
   d.fillScreen(TFT_BLACK);
-  if (w == h) d.drawCircle(cx, h / 2, w / 2 - 3, 0x2E6A);   // a round screen gets its ring
+  if (w == h && !d.isEPD()) d.drawCircle(cx, h / 2, w / 2 - 3, 0x2E6A);   // a round screen gets its ring (the Core Ink is square)
   d.setTextDatum(middle_center);
   d.setTextColor(TFT_WHITE, TFT_BLACK);
   d.setFont(&fonts::FreeSansBold12pt7b);
@@ -48,11 +51,13 @@ void face(const String &title, const String &l1, const String &l2, const String 
   if (l1.length()) d.drawString(l1, cx, h * 112 / 240);
   if (l2.length()) d.drawString(l2, cx, h * 140 / 240);
   if (l3.length()) d.drawString(l3, cx, h * 168 / 240);
+  d.endWrite();
 }
 
 static void bigCode(const String &code) {
   auto &d = M5.Display;
   const int w = d.width(), h = d.height(), cx = w / 2;
+  d.startWrite();   // one refresh on e-ink, as face()
   d.fillScreen(TFT_BLACK);
   d.setTextDatum(middle_center);
   d.setTextColor(TFT_WHITE, TFT_BLACK);
@@ -63,6 +68,7 @@ static void bigCode(const String &code) {
   d.drawString(code.substring(0, 3) + " " + code.substring(3), cx, h * 132 / 240);
   d.setFont(&fonts::FreeSans9pt7b);
   d.drawString("signed in", cx, h * 182 / 240);
+  d.endWrite();
 }
 
 // ---- a little JSON, by hand: the answers are small and known, and a library is one more thing to carry ----------------
@@ -493,6 +499,14 @@ void forgetPairing() {
 }
 
 const String &personName() { return pname; }
+
+// (2026-12-09) Any other question for the site, with the device's key: the Core Ink asks what it should show.
+int call(const char *method, const String &path, const String &json, String &answer, uint32_t waitMs) {
+  if (!key.length()) return -2;
+  if (WiFi.status() != WL_CONNECTED) return -3;
+  return request(method, path, json, answer, true, waitMs);
+}
+bool hasKey() { return key.length() > 0; }
 
 void showSent(const String &said, const Sent &s) {
   String line;
