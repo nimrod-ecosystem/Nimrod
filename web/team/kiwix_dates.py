@@ -43,6 +43,7 @@ MIN_SHARED_ALONE = 4
 # three, and each one read is a request to a small Pi.
 READ_RESULTS = 3
 LICENCE = 'CC BY-SA 4.0'
+TITLE_REVIEW = "the article's title counted as one of the item's words (it is the item's own subject): for a person to review"
 
 STOP = set('''a an the and or but of in on at to for from by with as is are was were be been being it its this that these
 those there their they them he she his her we our you your i not no yes than then so such can could will would may might
@@ -153,14 +154,34 @@ def about_item(title: str, item_text: str) -> bool:
     return bool(words_of(title) & words_of(item_text))
 
 
-def best_sentence(item_text: str, article_text: str, claim: dict | None = None) -> tuple[str, dict] | None:
+def subject_of(title: str, item_text: str) -> bool:
+    """(2026-12-10, chat's suggestion in its Suda review, row 2.504) Is the article's title the item's OWN SUBJECT? The
+    title (less a trailing "(...)") is written in the item as a name, with its capital: "Hypatia" in Hypatia's item. An
+    item that says "alchemy" in passing is not about the article "Alchemy"."""
+    t = re.sub(r'\s*\([^)]*\)\s*$', '', title or '').strip()
+    if not t or not t[0].isupper() or not words_of(t):
+        return False
+    return re.search(r'(?<![A-Za-z])' + re.escape(t) + r'(?![a-z])', item_text or '') is not None
+
+
+def shared_words(item_text: str, sentence: str, title: str = '') -> int:
+    """How many of the item's words a sentence shares. The article's title counts as ONE more, only when it is the item's
+    own subject (subject_of) and the sentence does not name it already: in Hypatia's article "She was killed in 415" is
+    about her though it never says her name. One, not the title's every word: a long title must not carry a sentence."""
+    n = len(words_of(item_text) & words_of(sentence))
+    if title and subject_of(title, item_text) and not (words_of(title) & words_of(sentence)):
+        n += 1
+    return n
+
+
+def best_sentence(item_text: str, article_text: str, claim: dict | None = None, title: str = '') -> tuple[str, dict] | None:
     """The sentence of the article most about the item that holds a date: (sentence, when), or None. With `claim` (the
-    item's own date), only a sentence holding that same year counts, and the claim is the date returned."""
-    mine = words_of(item_text)
+    item's own date), only a sentence holding that same year counts, and the claim is the date returned. With `title`,
+    the article's title may count as one shared word (shared_words)."""
     need = MIN_SHARED if claim else MIN_SHARED_ALONE
     best = None
     for s in sentences(article_text):
-        shared = len(mine & words_of(s))
+        shared = shared_words(item_text, s, title)
         if shared < need:
             continue
         if claim:
@@ -249,10 +270,16 @@ def propose(item: dict, kiwix: Kiwix) -> dict:
         tried.append(title)
         if not about_item(title, text):
             continue
-        hit = best_sentence(text, kiwix.article(path), claim)
+        hit = best_sentence(text, kiwix.article(path), claim, title)
         if hit:
             sentence, when = hit
-            return {'when': when, 'basis': 'item' if claim else 'article', 'sources': [source_for(title, path, sentence)]}
+            src = source_for(title, path, sentence)
+            out = {'when': when, 'basis': 'item' if claim else 'article', 'sources': [src]}
+            # Found only because the title counted as a word: every such date waits for a person (chat, row 2.504).
+            if shared_words(text, sentence) < (MIN_SHARED if claim else MIN_SHARED_ALONE):
+                src['subject_title'] = True
+                out['review'] = TITLE_REVIEW
+            return out
     return {'when': None, 'nothing': True, 'reason': f'no sentence about it with {"its year" if claim else "a date"} in: '
                                                      f'{", ".join(tried) or "no articles found"}'}
 
@@ -262,7 +289,10 @@ def check_verdict(item: dict, proposal: dict, kiwix: Kiwix) -> dict:
     only in an article: a person or a model decides). Never a dispute for something it was not able to judge."""
     if (proposal or {}).get('when') and proposal.get('basis') == 'article':
         return {'held': True, 'reason': 'a date found only in the article, not in the item: for a person or a model'}
-    return {'agrees': check(item, proposal, kiwix)}
+    agrees = check(item, proposal, kiwix)
+    if agrees and ((proposal.get('sources') or [{}])[0]).get('subject_title'):
+        return {'agrees': True, 'review': TITLE_REVIEW}
+    return {'agrees': agrees}
 
 
 def check(item: dict, proposal: dict, kiwix: Kiwix) -> bool:
@@ -284,6 +314,6 @@ def check(item: dict, proposal: dict, kiwix: Kiwix) -> bool:
     passage = src['passage']
     if passage[:120] not in body:
         return False
-    if len(words_of(text) & words_of(passage)) < MIN_SHARED:
+    if shared_words(text, passage, src.get('title', '')) < MIN_SHARED:
         return False
     return w['from'] in years_in(passage)

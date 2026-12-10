@@ -4,8 +4,8 @@ Run from web/:  py -3.13 -m unittest team.test_kiwix_dates -v
 """
 import unittest
 
-from team.kiwix_dates import (Kiwix, best_sentence, check, check_verdict, propose, query_for, sentences, text_of, when_in,
-                              words_of, years_in)
+from team.kiwix_dates import (Kiwix, best_sentence, check, check_verdict, propose, query_for, sentences, shared_words,
+                              subject_of, text_of, when_in, words_of, years_in)
 
 ARTICLE = '''<html><head><style>.x{}</style><script>var a=1</script></head><body>
 <h1>Apollo 11</h1><p>Apollo 11 was a spaceflight. It landed the first two people on the Moon.</p>
@@ -148,6 +148,35 @@ class DatesTest(unittest.TestCase):
         self.assertFalse(any('1966' in s for s in sentences(t)))
         self.assertIsNone(best_sentence('In 1966 the World Cup trophy was stolen in England.', t,
                                         when_in('In 1966 the World Cup trophy was stolen in England.')))
+
+    def test_the_title_counts_once_when_it_is_the_items_subject(self):
+        # (2026-12-10, chat's review of the Suda drafts, row 2.504) In Hypatia's article the sentence with her year may
+        # not say her name: the title counts as one word, only when it is the item's own subject, and is held for review.
+        item = {'text': 'The Suda calls Hypatia, a teacher of Alexandria, the wife of a man born after she was killed in 415.'}
+        self.assertTrue(subject_of('Hypatia', item['text']))
+        self.assertTrue(subject_of('Hypatia (philosopher)', item['text']))
+        self.assertFalse(subject_of('Alchemy', 'Diocletian burned the books on alchemy in 297.'))   # in passing
+        self.assertFalse(subject_of('', item['text']))
+        s = 'A mob attacked the teacher in 415 C.E.'
+        self.assertEqual(shared_words(item['text'], s), 1)                          # "teacher"
+        self.assertEqual(shared_words(item['text'], s, 'Hypatia'), 2)
+        self.assertEqual(shared_words(item['text'], s, 'Library of Pergamon'), 1)   # not the item's subject: no extra
+        self.assertEqual(shared_words(item['text'], 'Hypatia taught in 415.', 'Hypatia'), 1)   # named already: no extra
+        rss = '<rss><item><title>Hypatia</title><link>/content/book/A/Hypatia</link></item></rss>'
+        k = Kiwix(get=fake({'/search?': rss, '/A/Hypatia': f'<p>She was a famous scholar of her day. {s}</p>'}))
+        p = propose(item, k)
+        self.assertEqual((p['when']['from'], p['basis']), ('0415', 'item'))
+        self.assertTrue(p['sources'][0].get('subject_title'))
+        self.assertIn('person', p['review'])
+        v = check_verdict(item, p, k)
+        self.assertTrue(v['agrees'])
+        self.assertIn('person', v['review'])
+        # A sentence that already shares two words needs no title, and is not flagged.
+        k2 = Kiwix(get=fake({'/search?': rss, '/A/Hypatia': '<p>Hypatia, a teacher, was killed in 415.</p>'}))
+        p2 = propose(item, k2)
+        self.assertEqual(p2['when']['from'], '0415')
+        self.assertNotIn('review', p2)
+        self.assertNotIn('review', check_verdict(item, p2, k2))
 
     def test_small_words_do_not_count(self):
         self.assertEqual(words_of('The cat and the hat of it'), {'cat', 'hat'})
