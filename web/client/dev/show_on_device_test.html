@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>show_on_device: a module sent to one of the account's devices, from the Modules page: test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .mp-btn{min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid #105666;background:#105666;color:#fff;font:inherit}
+  .mp-btn[aria-pressed="true"]{background:#fff;color:#105666;font-weight:700}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .mp-showon{display:contents}.mp-showon[hidden]{display:none}
+</style>
+</head>
+<body>
+<h1>show_on_device: "Show on &lt;device&gt;" on the Modules page</h1>
+<p>One button per device that said it can show the module on the stage; pressing sets that device's "Shows"; pressing
+again sends it back to its own choice. No buttons on a screen in a room, or when no device can show it. The last section
+runs against the real server (dev mode).</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div class="row" id="host"><span id="say" role="status"></span></div>
+
+<script type="module">
+import { mountShowOn, devicesFor } from '../show_on_device.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const CAN = [{ id: 'didyouknow', label: 'Did you know' }, { id: 'brickbreaker', label: 'Brick breaker' }];
+const ROWS = [
+  { id: 'aaaa1111', label: 'Kitchen screen', can_show: [], shows: '' },
+  { id: 'bbbb2222', label: 'Core Ink', can_show: CAN, shows: '' },
+];
+
+function fakeServer({ rows = ROWS, canChange = true } = {}) {
+  const seen = [];
+  const state = { rows: rows.map((r) => ({ ...r, can_show: [...r.can_show] })), canChange };
+  const res = (status, body) => ({ ok: status < 400, status, json: async () => body });
+  return {
+    seen, state,
+    fetch: async (url, opts = {}) => {
+      const method = opts.method || 'GET';
+      seen.push({ method, url, body: opts.body ? JSON.parse(opts.body) : null });
+      if (method === 'GET' && url === '/api/screens') return res(200, { screens: state.rows.map((r) => ({ ...r })), can_change: state.canChange });
+      const m = url.match(/^\/api\/screens\/([^/]+)\/shows$/);
+      if (method === 'PUT' && m) {
+        const d = state.rows.find((x) => x.id === decodeURIComponent(m[1]));
+        if (!d) return res(404, { detail: 'no such screen' });
+        const v = JSON.parse(opts.body).shows;
+        if (v && !d.can_show.some((x) => x.id === v)) return res(400, { detail: 'that screen cannot show that' });
+        d.shows = v; return res(200, { ok: true, shows: v });
+      }
+      throw new Error('unexpected ' + method + ' ' + url);
+    },
+  };
+}
+
+function mount(srv, extra = {}) {
+  const el = document.createElement('span');
+  el.className = 'mp-showon';
+  document.getElementById('host').append(el);
+  const said = [];
+  const p = mountShowOn(el, { fetchImpl: srv.fetch, headers: () => ({}), say: (t, bad) => said.push({ t, bad: !!bad }), ...extra });
+  return { el, p, said };
+}
+
+(async () => {
+try {
+section('devicesFor (pure)');
+check('only the devices that listed the type', devicesFor('brickbreaker', ROWS).map((d) => d.id).join() === 'bbbb2222');
+check('nothing for a type no device listed, or none given, or a bad list',
+  devicesFor('clock', ROWS).length === 0 && devicesFor('', ROWS).length === 0 && devicesFor('clock', null).length === 0);
+
+section('*** the buttons ***');
+{
+  const srv = fakeServer();
+  const { el, p, said } = mount(srv);
+  check('nothing drawn before it knows the devices', el.hidden && !el.innerHTML);
+  await p.refresh();
+  p.paint('brickbreaker');
+  const btns = [...el.querySelectorAll('[data-show-on]')];
+  check('*** one button, for the device that can show it, saying what it does ***',
+    btns.length === 1 && btns[0].textContent.trim() === 'Show on Core Ink' && btns[0].getAttribute('aria-pressed') === 'false' && !el.hidden,
+    el.innerHTML);
+  check('...at least 44px tall', btns[0].getBoundingClientRect().height >= 43.5);
+  p.paint('clock');
+  check('*** a module no device can show: no buttons, and hidden (not a disabled one) ***', el.hidden && !el.querySelector('button'));
+  p.paint('brickbreaker');
+  el.querySelector('[data-show-on]').click();
+  await sleep(20);
+  const put = srv.seen.find((x) => x.method === 'PUT');
+  check('*** pressing sets that device to show it ***', put && put.url === '/api/screens/bbbb2222/shows' && put.body.shows === 'brickbreaker', JSON.stringify(put));
+  const on = el.querySelector('[data-show-on]');
+  check('...the button now says so (pressed), and keeps the focus', on.textContent.trim() === 'Showing on Core Ink'
+    && on.getAttribute('aria-pressed') === 'true' && document.activeElement === on);
+  check('...and the page is told when it takes effect', /Core Ink will show Brick breaker the next time it checks in/.test(said.at(-1)?.t || ''), JSON.stringify(said));
+  p.paint('didyouknow');
+  check('another module on the stage: not pressed for that one', el.querySelector('[data-show-on]').getAttribute('aria-pressed') === 'false');
+  p.paint('brickbreaker');
+  el.querySelector('[data-show-on]').click();
+  await sleep(20);
+  check('*** pressed again: back to its own choice ***', srv.state.rows[1].shows === '' && /back to its own choice/.test(said.at(-1)?.t || '')
+    && el.querySelector('[data-show-on]').getAttribute('aria-pressed') === 'false');
+  srv.state.rows[1].can_show = [CAN[0]];   // the device changed its list meanwhile
+  el.querySelector('[data-show-on]').click();
+  await sleep(20);
+  check('a device that can no longer show it: said, and the button goes', said.at(-1)?.bad && /cannot show Brick breaker any more/.test(said.at(-1).t)
+    && !el.querySelector('[data-show-on]'));
+  p.destroy();
+}
+
+section('*** where it must not offer anything ***');
+{
+  const ro = mount(fakeServer({ canChange: false }));
+  await ro.p.refresh(); ro.p.paint('brickbreaker');
+  check('*** a screen in a room (can_change false): no buttons ***', ro.el.hidden && !ro.el.querySelector('button'));
+  ro.p.destroy();
+  const dead = mount({ fetch: async () => { throw new TypeError('Failed to fetch'); } });
+  await dead.p.refresh(); dead.p.paint('brickbreaker');
+  check('the devices could not be read: no buttons (rather than ones that fail)', dead.el.hidden && !dead.el.querySelector('button'));
+  dead.p.destroy();
+  const none = mount(fakeServer({ rows: [ROWS[0]] }));
+  await none.p.refresh(); none.p.paint('brickbreaker');
+  check('an account with no device that can show anything: no buttons', none.el.hidden);
+  none.p.destroy();
+}
+
+section('against the real server (dev mode)');
+{
+  const USER = `so-suite-${Date.now().toString(36)}`;
+  const H = { 'Content-Type': 'application/json', 'X-Dev-User': USER };
+  const req = await (await fetch('/api/screen-pair/request', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ label: 'Nimrod Core Ink' }) })).json();
+  await fetch('/api/screen-pair/claim', { method: 'POST', headers: H, body: JSON.stringify({ code: req.code }) });
+  const st = await (await fetch('/api/screen-pair/status', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ code: req.code, poll_token: req.poll_token }) })).json();
+  const DK = { 'Content-Type': 'application/json', 'X-Device-Key': st.device_key };
+  await fetch('/api/device/shows', { method: 'POST', headers: DK, body: JSON.stringify({ can_show: CAN }) });
+  const el = document.createElement('span');
+  document.getElementById('host').append(el);
+  const p = mountShowOn(el, { user: USER });
+  await p.refresh(); p.paint('didyouknow');
+  check('the real device is offered', el.querySelector('[data-show-on]')?.textContent.trim() === 'Show on Nimrod Core Ink', el.innerHTML);
+  el.querySelector('[data-show-on]').click();
+  await sleep(300);
+  const told = await (await fetch('/api/device/shows', { method: 'POST', headers: DK, body: JSON.stringify({ can_show: CAN }) })).json();
+  check('*** the press reaches the device on its next ask ***', told.shows === 'didyouknow', JSON.stringify(told));
+  const rows = (await (await fetch('/api/screens', { headers: H })).json()).screens;
+  for (const r of rows) await fetch(`/api/screens/${r.id}`, { method: 'DELETE', headers: H });
+  p.destroy();
+}
+
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+} catch (err) {
+  check('unexpected error', false, String((err && err.stack) || err));
+  const s = document.getElementById('summary');
+  s.textContent = `${failed} FAILED / ${passed} passed`;
+  s.className = 'fail'; s.dataset.done = 'true'; s.dataset.failed = String(failed);
+}
+})();
+</script>
+</body>
+</html>

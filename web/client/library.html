@@ -73,6 +73,10 @@
   .mp-btn{min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid var(--link);background:var(--link);
     color:var(--on-link);font:650 .92rem var(--font);cursor:pointer}
   .mp-btn[disabled]{opacity:.6;cursor:default}
+/* Show on <device> (show_on_device.js): its buttons sit in the same row; a device showing this one is marked. */
+.mp-showon{display:contents}
+.mp-showon[hidden]{display:none}
+.mp-btn[aria-pressed="true"]{background:var(--surface,#fff);color:var(--link);font-weight:700}
   .mp-set{display:flex;flex-direction:column}
   .mp-set h2{margin:0;padding:12px 14px 0;font-size:1.05rem}
   .mp-set > p{margin:2px 14px 8px;font-size:.85rem;color:var(--text-muted)}
@@ -184,6 +188,9 @@
              away and comes back on a press or a move near it (kiosk.css :fullscreen, transport_bar.js). Esc leaves. -->
         <button type="button" class="mp-btn" id="fs-btn">⛶ Full screen</button>
         <button type="button" class="mp-btn" id="add-btn" hidden>Add it to my screen</button>
+        <!-- 2026-12-10 (Mike: "a feature on dashboards/modules to show them on X device"): one button per device of the
+             account that can show this module (show_on_device.js); none when no device can. -->
+        <span id="showon" class="mp-showon" hidden></span>
       </div>
     </div>
     <aside class="mp-set" aria-labelledby="set-h">
@@ -309,6 +316,7 @@ import { mountEmbeddedKiosk, ensureModuleInstance } from './module_try.js';
 import { createBus } from './bus.js';
 import { createLocalBackend } from './local_store.js';
 import { authHeaders } from './auth.js';
+import { mountShowOn } from './show_on_device.js';
 import { createProfilesClient, ensureProfile } from './profile.js';
 import { createState } from './state.js';
 import { pickCurrent, readLastPerson } from './people.js';
@@ -404,6 +412,7 @@ function mountPanel(type, el, extra = {}) {
 const ITEMS = () => libraryItems();
 const itemFor = (type) => ITEMS().find((it) => it.kind === 'module' && it.type === type) || null;
 const recent = [];                 // what was tried here, newest first (the library's Recent row)
+let SHOWON = null;                 // "Show on <device>" (show_on_device.js), signed in only
 let shown = null;                  // { item, live }
 let embed = null;
 let boundKiosk = null;
@@ -426,6 +435,7 @@ function paintHead(item, live) {
   add.hidden = !user || live || SCREEN.types.has(item.type);
   add.disabled = false;
   add.textContent = 'Add it to my screen';
+  SHOWON?.paint(item.type);
 }
 
 // THE SETTINGS COLUMN: the Settings panel, handed the kiosk's own menu (kiosk.js `settingsMenu`). Mounted again
@@ -576,6 +586,7 @@ window.__modulesPage = {
   show: (type) => show(itemFor(type)),
   screen: () => ({ id: SCREEN.id, types: [...SCREEN.types] }),
   user: () => user,
+  showOn: () => SHOWON,
 };
 
 await signedIn;
@@ -590,6 +601,8 @@ if (user) {
       try { const theme = ((await s.load()) || {}).theme; if (theme) applyTheme(document.documentElement, theme); } finally { s.destroy(); }
     }
   } catch (err) { console.error('modules page: your screen could not be read; everything is a try', err); }
+  SHOWON = mountShowOn($('showon'), { user: devUser, say: (text) => { $('stagenote').textContent = text; } });
+  await SHOWON.refresh();
   // The person's own "Beta things" (the row their "How you choose things" is on), then the list drawn again.
   if (SCREEN.person && SCREEN.profiles?.personStateURL) {
     try {
