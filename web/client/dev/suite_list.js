@@ -387,6 +387,13 @@ export const SUITES = [
   'health_brief',
   // 2026-12-02 (row 2.304): the one-button game template a builder copies (templates/one_button_game.js).
   'one_button_template',
+  // 2026-12-04, added to this list 2026-12-09 (they were made without it): Scenes (row 2.421), the dual buttons in every
+  // module (note HU), and setting a device up over the USB cable (row 2.443).
+  'scenes',
+  'buttons_host',
+  'usb_setup',
+  // 2026-12-09 (note HZ 1, row 2.476): voice on Home and the Modules page, one listening page per computer.
+  'voice_lock',
   // This list's own check, as a suite - so `run_suite.py` and CI catch drift too.
   'suite_list',
 ];

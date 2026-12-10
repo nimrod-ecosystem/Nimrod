@@ -186,6 +186,7 @@ import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
 import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, ASK_EVERYBODY, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
+import { createVoiceLock } from './voice_lock.js';
 import { dndPicture } from './dnd_art.js';
 import { createNotifyHost } from './notify_host.js';
 import { createNotifyStop, NOTIFY_STOP_ID } from './notify_stop.js';
@@ -1186,7 +1187,10 @@ export async function mountKiosk(root, {
   let speechOffs = [];           // its status / caption subscriptions
   let onlineCap = null;          // subtitles' online route, only when a row chose it
   let speechSig = null;
-  let speechStatus = 'off';      // off | no-local | no-browser | no-mic | blocked | listening | subtitles-only
+  let speechStatus = 'off';      // off | no-local | no-browser | no-mic | blocked | listening | subtitles-only | elsewhere
+  let voiceLock = null;          // (note HZ 1) this computer's one listening page (voice_lock.js), made when speech is first wanted
+  let speechWantRow = null;      // the person's row speech was last asked to run with, started when the lock is granted
+  let offEmbedVoice = null;      // (note HZ 1) an embedded screen's watch on the person's row, for voice only
   let missStore = null;          // speech_misses.js, only while `speechMissLog` is on
   let offMissSchedule = null;
   let subtitles = null;          // subtitles.js: built once (the output bus taps it), a mode off by default
@@ -1418,7 +1422,35 @@ export async function mountKiosk(root, {
     speechSig = sig;
     stopSpeech();
     speechStatus = 'off';
-    if (torn || !want || !runtime) { onVoiceChange?.(); return; }
+    if (torn || !want || !runtime) { speechWantRow = null; try { voiceLock?.want(false); } catch { /* none */ } onVoiceChange?.(); return; }
+    // *** ONE NIMROD PAGE LISTENS ON A COMPUTER (note HZ 1, voice_lock.js). *** Home and the Modules page listen too now,
+    // so a kiosk tab and a Home tab would both act on one sentence. This page listens while it holds the computer's voice
+    // lock; a screen alone on its computer (a Pi) holds it at once and listens exactly as before.
+    speechWantRow = r;
+    if (!voiceLock) {
+      try {
+        voiceLock = createVoiceLock({
+          onGrant: () => { if (!torn && speechWantRow && !speech) startSpeechNow(speechWantRow); },
+          onLose: () => { stopSpeech(); speechStatus = 'elsewhere'; onVoiceChange?.(); },
+        });
+      } catch (err) { console.error('kiosk: voice lock', err); voiceLock = null; }
+    }
+    if (!voiceLock) { startSpeechNow(r); return; }
+    if (voiceLock.holding()) { startSpeechNow(r); return; }
+    voiceLock.want(true);
+    // Granted at once when no other page has it (the usual case). Still waiting a moment later: another page is listening.
+    setTimeout(() => {
+      if (torn || speechWantRow !== r || speech || voiceLock?.holding()) return;
+      speechStatus = 'elsewhere';
+      onVoiceChange?.();
+    }, 1000);
+    onVoiceChange?.();
+  }
+  function startSpeechNow(r) {
+    const sw = speechSwitchFrom(r);
+    const subsOn = r.subtitlesOn === true;
+    stopSpeech();
+    speechStatus = 'off';
     let rec = null;
     const routes = { ...ROUTES, ...musicRoutes, ...dashRoutes };
     try {
@@ -5661,6 +5693,9 @@ export async function mountKiosk(root, {
       return row('Not listening: no speech program is running on this computer', hints('the room’s sound is not sent anywhere', online));
     }
     if (speechStatus === 'no-browser') return row('Not listening: this browser cannot turn speech into words by itself');
+    // (note HZ 1, voice_lock.js) one Nimrod page listens on a computer: the one clicked into last.
+    if (speechStatus === 'elsewhere') return row('Not listening here: another Nimrod page on this computer is listening',
+      hints('click into this page to listen here instead', 'it listens again here by itself when the other page closes'));
     if (speechStatus === 'no-mic') return row('Not listening: the microphone could not be opened');
     if (speechStatus === 'blocked') return row('Not listening yet: the browser is holding sound until the screen is touched');
     // THE MICROPHONE CHECK (row 2.400, speech_engines.js `hearingFrom`): "Listening" while no sound reaches the page,
@@ -9078,6 +9113,21 @@ export async function mountKiosk(root, {
           catch (err) { console.error('kiosk: game asks', err); }
         }
       }
+      // *** VOICE ON HOME AND THE MODULES PAGE (note HZ 1, row 2.476; Mike: "I'd like to be able to use them anywhere"). ***
+      // A screen shown inside a page (embedded) never read the person's row, so it never listened. It now reads that row
+      // for VOICE ONLY (speech and subtitles, syncSpeech): not the person's bindings, subtitles' look, amplify or the rest,
+      // which stay the page's (the reason an embedded screen skips the row). The commands are the shipped spoken ones.
+      // Signed in only (a person's row); one page listens per computer (voice_lock.js).
+      if (embedded && user && profiles.personStateURL && p.person_id && !torn && !offEmbedVoice) {
+        try {
+          const voiceRow = createState({ url: profiles.personStateURL(p.person_id, INPUTS_KEY), user,
+            cacheKey: `person:${user}:${p.person_id}:${INPUTS_KEY}`, push });
+          const offSub = voiceRow.subscribe?.((s) => { if (!torn) syncSpeech(s || {}); }) || null;
+          offEmbedVoice = () => { try { offSub?.(); } catch { /* gone */ } try { voiceRow.destroy?.(); } catch { /* gone */ } };
+          await voiceRow.load?.().catch?.(() => {});
+          if (!torn) { voiceRow.startPolling?.(); if (!offSub) syncSpeech(voiceRow.get?.() || {}); }
+        } catch (err) { console.error('kiosk: voice on an embedded screen', err); }
+      }
       if (makeState || embedded || !profiles.personStateURL || torn) { themeLayerIn('person'); return; }   // (row 2.164)
       personInputs = createState({
         url: profiles.personStateURL(p.person_id, INPUTS_KEY),
@@ -11227,6 +11277,9 @@ export async function mountKiosk(root, {
       // The recogniser first: no microphone left open, no miss-log schedule left pruning.
       onVoiceChange = null;
       stopSpeech();
+      // (note HZ 1) ...and the computer's voice goes to the next page in line.
+      try { voiceLock?.destroy(); } catch { /* already gone */ } voiceLock = null; speechWantRow = null;
+      try { offEmbedVoice?.(); } catch { /* already gone */ } offEmbedVoice = null;
       try { enrolPanel?.close(); } catch { /* already gone */ } enrolPanel = null; enrolment = null;
       // A call hosted over the panels hangs up (its module tells the far end), and the notice goes.
       try { closeCallView('gone'); } catch { /* already gone */ }

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>voice lock — one Nimrod page listens on a computer — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>voice lock (note HZ 1, row 2.476, 2026-12-09)</h1>
+<p>Mike: "I'd like to be able to use them anywhere." Home and the Modules page listen too; one page listens on a
+computer at a time, the one clicked into last, so one sentence is acted on once.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createVoiceLock } from '../voice_lock.js';
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { mountKiosk } from '../kiosk.js';
+import { createState } from '../state.js';
+import { INPUTS_KEY } from '../input_runtime.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const settled = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Date.now() < end) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(25); } return false; };
+const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
+
+(async () => {
+  try {
+    // ---- 1. THE LOCK, ON THE BROWSER'S OWN LOCKS (one page here stands for two tabs: the lock is per site) ----------
+    check('(setup) this browser has Web Locks', !!navigator.locks && typeof navigator.locks.request === 'function');
+    const NAME = 'nimrod-voice-test-' + Math.floor(Math.random() * 1e6);
+    const winA = new EventTarget(), winB = new EventTarget();
+    const log = [];
+    const A = createVoiceLock({ name: NAME, win: winA, onGrant: () => log.push('A+'), onLose: () => log.push('A-') });
+    const B = createVoiceLock({ name: NAME, win: winB, onGrant: () => log.push('B+'), onLose: () => log.push('B-') });
+    A.want(true);
+    check('*** the first page to want it holds it ***', await settled(() => A.holding()) && log.join() === 'A+', log.join());
+    B.want(true);
+    await sleep(150);
+    check('*** a second page waits in line: it does not listen too ***', !B.holding() && A.holding() && log.join() === 'A+', log.join());
+    winB.dispatchEvent(new Event('focus'));
+    check('*** the page clicked into takes it; the other is told to stop ***',
+      await settled(() => B.holding() && !A.holding()) && log.includes('A-') && log.includes('B+'), log.join());
+    check('...and only one holds it at any moment', !(A.holding() && B.holding()));
+    log.length = 0;
+    B.want(false);
+    check('*** the page that stops wanting it lets it go, and the page in line listens again by itself ***',
+      await settled(() => A.holding()) && !B.holding() && log.join() === 'A+', log.join());
+    log.length = 0;
+    B.want(true);
+    await sleep(100);
+    A.destroy();
+    check('*** a page that closes hands it to the next in line ***', await settled(() => B.holding()) && log.join() === 'B+', log.join());
+    B.destroy();
+    check('...and gone, nobody holds it', !A.holding() && !B.holding());
+
+    // ---- 2. NO LOCKS IN THIS BROWSER: it listens, as before ----------------------------------------------------------
+    const got = [];
+    const C = createVoiceLock({ locks: null, win: null, onGrant: () => got.push('C+') });
+    C.want(true);
+    check('*** a browser without locks listens at once (the old behaviour) ***', C.holding() && got.join() === 'C+');
+    C.destroy();
+
+    // ---- 3. TWO SCREENS ON ONE COMPUTER, AND A SCREEN INSIDE A PAGE ---------------------------------------------------
+    const USER = 'vlock-' + Math.floor(Math.random() * 1e6);
+    const profiles = createProfilesClient({ user: USER });
+    const sp = await profiles.create('TEST-vlock');
+    await profiles.addModule(sp.id, 'clock');
+    const full = await profiles.get(sp.id);
+    check('(setup) the screen has a person', !!full.person_id);
+    const setRow = async (patch) => {
+      const s = createState({ url: profiles.personStateURL(full.person_id, INPUTS_KEY), user: USER });
+      await s.load().catch(() => {}); s.set(patch); await s.flush(); s.destroy();
+    };
+    await setRow({ speechOn: true, speechEngine: 'browser' });
+    const fakeRec = () => ({ starts: 0, stops: 0, running: false, onText: null,
+      start(cb) { this.onText = cb; this.starts += 1; this.running = true; }, stop() { this.stops += 1; this.running = false; this.onText = null; } });
+    const box = () => { const b = document.createElement('div'); b.style.cssText = 'position:relative;width:480px;height:300px;margin:8px 0'; document.body.append(b); return b; };
+    const recs1 = [], recs2 = [];
+    const k1 = await mountKiosk(box(), { user: USER, profileId: sp.id, profiles, bus: createBus(), storage: mem(), session: mem(),
+      navigate: () => {}, reloadPage: () => {}, makeRecognizer: () => { const r = fakeRec(); recs1.push(r); return r; } });
+    check('*** the first screen listens ***', await settled(() => k1.speechStatus() === 'listening', 9000), k1.speechStatus());
+    const k2 = await mountKiosk(box(), { user: USER, profileId: sp.id, profiles, bus: createBus(), storage: mem(), session: mem(),
+      navigate: () => {}, reloadPage: () => {}, makeRecognizer: () => { const r = fakeRec(); recs2.push(r); return r; } });
+    // Which one listens depends on which page has the focus (a page opened in front takes it); here both share one
+    // document, so either may: what must hold is that exactly one does, and the other says so.
+    const one = await settled(() => [k1, k2].filter((k) => k.speechStatus() === 'listening').length === 1
+      && [k1, k2].some((k) => k.speechStatus() === 'elsewhere'), 9000);
+    check('*** a second screen on the same computer: exactly one of the two listens; the other\'s menu says another page is ***',
+      one && recs1.concat(recs2).filter((r) => r.running).length === 1, `${k1.speechStatus()} / ${k2.speechStatus()}`);
+    const [holder, waiting, wRecs] = k1.speechStatus() === 'listening' ? [k1, k2, recs2] : [k2, k1, recs1];
+    holder.destroy();
+    check('*** the one listening closes: the other listens by itself ***', await settled(() => waiting.speechStatus() === 'listening', 9000)
+      && wRecs.some((r) => r.running), waiting.speechStatus());
+    waiting.destroy();
+
+    // A screen inside a page (Home, the Modules page): it never read the person's row, so it never listened.
+    const recs3 = [];
+    const k3 = await mountKiosk(box(), { user: USER, profileId: sp.id, profiles, bus: createBus(), storage: mem(), session: mem(),
+      navigate: () => {}, reloadPage: () => {}, embedded: true, dashboardModule: true,
+      makeRecognizer: () => { const r = fakeRec(); recs3.push(r); return r; } });
+    check('*** row 2.476: a screen inside a page listens, signed in, with the person\'s spoken commands on ***',
+      await settled(() => k3.speechStatus() === 'listening', 9000) && recs3.some((r) => r.running), k3.speechStatus());
+    await setRow({ speechOn: false });
+    check('...and stops when the person turns spoken commands off', await settled(() => k3.speechStatus() === 'off', 9000), k3.speechStatus());
+    k3.destroy();
+    const k4 = await mountKiosk(box(), { user: null, profileId: sp.id, profiles: { ...profiles, get: async () => ({ ...full }) }, bus: createBus(),
+      storage: mem(), session: mem(), navigate: () => {}, reloadPage: () => {}, embedded: true, dashboardModule: true,
+      makeRecognizer: () => { throw new Error('a signed-out page must not listen'); } }).catch(() => null);
+    await sleep(600);
+    check('...signed out (no person row to read), a screen inside a page does not listen', !k4 || k4.speechStatus() !== 'listening');
+    try { k4?.destroy(); } catch { /* gone */ }
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>
