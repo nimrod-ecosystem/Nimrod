@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>todo_md - a to-do list as an Obsidian markdown file - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>todo_md</h1>
+<p>Row 2.515: the to-do list is plain markdown that Obsidian opens as it is (the Tasks plugin's emoji format), with
+sub-tasks and steps indented under a task. Nothing Nimrod did not change is ever rewritten.</p>
+<div id="results"></div>
+<div id="summary">running...</div>
+
+<script type="module">
+import { parseTodo, readTaskLine, drawTaskLine, allTasks, findTask, updateTask, addTask, sortForShowing, newTaskId,
+  PRIORITY_SIGNS, TODO_PRIORITY_LEVELS } from '../todo_md.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const line = document.createElement('div');
+  if (cond) { passed += 1; line.className = 'pass'; line.textContent = `PASS  ${name}`; }
+  else { failed += 1; line.className = 'fail'; line.textContent = `FAIL  ${name}   ${detail}`; }
+  out.append(line);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+const seq = (...xs) => { let i = 0; return () => xs[i++ % xs.length]; };
+
+(async () => {
+try {
+  const FILE = [
+    '# To-do',
+    '',
+    'Some words about the list.',
+    '- [ ] Call the pharmacy about the refill #by/mike ⏫ 📅 2026-12-12 ^t7f3a',
+    '    - [ ] Find the prescription number',
+    '    - The number is on the label.',
+    '\t- [x] A tab-indented done one ✅ 2026-12-01',
+    '- [ ] Order filament 📅 2026-12-20',
+    '- [x] Send the sign-off #by/chat ✅ 2026-12-11 ^t91c2',
+    '- a plain bullet, not a task',
+    '',
+  ].join('\n');
+
+  section('reading');
+  const doc = parseTodo(FILE);
+  const all = allTasks(doc);
+  check('*** five tasks, three at the top, two under the first ***', all.length === 5 && doc.tasks.length === 3
+    && doc.tasks[0].children.length === 2, J(doc.tasks.map((t) => [t.text, t.children.length])));
+  const a = doc.tasks[0];
+  check('the words, without the signs', a.text === 'Call the pharmacy about the refill', J(a.text));
+  check('*** due, priority, who and id are read ***', a.due === '2026-12-12' && a.priority === 'high' && a.by === 'mike' && a.id === 't7f3a', J(a));
+  check('*** a step indented under it is the task’s own (IR 1: directions live inside the task) ***', J(a.notes) === J(['The number is on the label.']), J(a.notes));
+  check('a tab-indented sub-task is under the same task', a.children[1].text === 'A tab-indented done one' && a.children[1].done && a.children[1].doneOn === '2026-12-01');
+  check('a task with no signs: normal, no due, no id', doc.tasks[1].priority === 'normal' && doc.tasks[1].id === null && doc.tasks[1].due === '2026-12-20');
+  check('a plain bullet and a paragraph are not tasks', !all.some((t) => /plain bullet|Some words/.test(t.text)));
+  check('every Tasks priority sign reads', Object.entries(PRIORITY_SIGNS).every(([k, s]) => readTaskLine(`- [ ] x ${s}`).priority === k));
+  check('"*" and numbered lists are tasks too, and [X] is done', readTaskLine('* [ ] a').text === 'a' && readTaskLine('1. [X] b').done === true);
+  check('not a task: a heading, a bare checkbox word', readTaskLine('# [ ] no') === null && readTaskLine('[ ] no') === null);
+  check('a date in a form it does not read stays in the words', readTaskLine('- [ ] x 📅 12/12/2026').due === null && /12\/12\/2026/.test(readTaskLine('- [ ] x 📅 12/12/2026').text));
+  check('the three priorities are the default set; five and none are offered', J(TODO_PRIORITY_LEVELS.three) === J(['high', 'normal', 'low'])
+    && TODO_PRIORITY_LEVELS.five.length === 5 && J(TODO_PRIORITY_LEVELS.none) === J(['normal']));
+
+  section('nothing is lost');
+  const nowD = new Date(2026, 11, 10, 9, 0);
+  const tick = updateTask(FILE, 't7f3a', { done: true }, { now: nowD });
+  const before = FILE.split('\n'), after = tick.text.split('\n');
+  check('*** ticking one task changes that one line and no other ***', before.length === after.length
+    && before.every((l, i) => i === 3 || l === after[i]), J(after));
+  check('...which is drawn done, with the day, keeping its words, who, priority, due and id',
+    after[3] === '- [x] Call the pharmacy about the refill #by/mike ⏫ 📅 2026-12-12 ✅ 2026-12-10 ^t7f3a', after[3]);
+  const untick = updateTask(tick.text, 't7f3a', { done: false }, { now: nowD });
+  check('un-ticked: the done day goes', untick.text.split('\n')[3] === '- [ ] Call the pharmacy about the refill #by/mike ⏫ 📅 2026-12-12 ^t7f3a');
+  const crlf = FILE.replace(/\n/g, '\r\n');
+  const c2 = updateTask(crlf, 't91c2', { priority: 'low' }, { now: nowD });
+  check('*** a CRLF file stays CRLF, every line ***', c2.text.split('\r\n').length === crlf.split('\r\n').length && !/[^\r]\n/.test(c2.text));
+  check('nothing to change: a file with no tasks reads as none', parseTodo('# notes\n\nhello\n').tasks.length === 0);
+  check('an unknown id changes nothing (null)', updateTask(FILE, 'nope', { done: true }) === null);
+  const bareTick = updateTask(FILE, doc.tasks[1], { done: true }, { now: nowD, rand: seq(0.5) });
+  check('*** a task with no id is given one when Nimrod changes it, so it can be found again ***',
+    bareTick.id === 't8000' && bareTick.text.split('\n')[7] === '- [x] Order filament 📅 2026-12-20 ✅ 2026-12-10 ^t8000', bareTick.text.split('\n')[7]);
+  check('the new id is not one already in the file', newTaskId(doc, seq(0x7f3a / 0x10000, 0.25)) === 't4000');
+
+  section('adding');
+  const add1 = addTask(FILE, { text: 'Buy milk', priority: 'high', due: '2026-12-11', by: 'code' }, { rand: seq(0.25) });
+  const al = add1.text.split('\n');
+  check('*** added at the end, before the file’s last newline, drawn in the Tasks format ***',
+    al[al.length - 2] === '- [ ] Buy milk #by/code ⏫ 📅 2026-12-11 ^t4000' && al[al.length - 1] === '', J(al.slice(-3)));
+  const add2 = addTask(FILE, { text: 'Ask about the generic' }, { under: 't7f3a', rand: seq(0.75) });
+  const bl = add2.text.split('\n');
+  check('*** a sub-task goes after the task’s last line underneath it, indented one more ***',
+    bl[7] === '    - [ ] Ask about the generic ^tc000' && bl[8] === '- [ ] Order filament 📅 2026-12-20', J(bl.slice(3, 9)));
+  check('empty words add nothing', addTask(FILE, { text: '   ' }) === null);
+  check('an empty file gets its first task', addTask('', { text: 'One' }, { rand: seq(0.5) }).text === '- [ ] One ^t8000\n');
+  check('a name for "who" that is not a tag is left off', !/#by/.test(addTask('', { text: 'x', by: 'two words' }).text));
+  check('words with a newline stay one line', addTask('', { text: 'a\nb' }, { rand: seq(0.5) }).text === '- [ ] a b ^t8000\n');
+
+  section('order for showing');
+  const sorted = sortForShowing([
+    { text: 'done', done: true, priority: 'high' }, { text: 'later', done: false, due: '2026-12-30' },
+    { text: 'overdue', done: false, due: '2026-12-01' }, { text: 'nodate-high', done: false, priority: 'high' },
+    { text: 'nodate', done: false }, { text: 'soon', done: false, due: '2026-12-12' }], { now: nowD });
+  check('*** overdue first, then by due date, then priority, done last ***',
+    J(sorted.map((t) => t.text)) === J(['overdue', 'soon', 'later', 'nodate-high', 'nodate', 'done']), J(sorted.map((t) => t.text)));
+  check('drawTaskLine of what readTaskLine read gives the same line back (a clean line)',
+    drawTaskLine({ ...readTaskLine(FILE.split('\n')[8]) }) === FILE.split('\n')[8]);
+  check('findTask by id', findTask(doc, 't91c2')?.text === 'Send the sign-off');
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+const sum = document.getElementById('summary');
+sum.textContent = failed === 0 ? `ALL PASS - ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+sum.className = failed ? 'fail' : 'pass';
+sum.dataset.done = 'true'; sum.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>
