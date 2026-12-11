@@ -239,7 +239,9 @@
 .out-notify{border-left-color:var(--accent)}
 .out-status{border-left-color:var(--text-muted);opacity:.85}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-@media (max-width:760px){
+/* 1024, not 760 (2026-12-10, the tablet check of notes IS/IT): at 768 wide the sidebar leaves the card ~490px and the
+   four 5.5rem headers pushed the grid 30px past the screen. Below 1024 the headers may shrink; on a computer they don't. */
+@media (max-width:1024px){
   .o-tab thead th{min-width:0;font-size:.62rem}
   .o-tab tbody th{padding-right:6px}
   .o-cell{padding:3px}
@@ -283,7 +285,9 @@
 .ng-head{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .ng-head b{margin-right:auto;font-size:1.05em}
 .ng-people{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:8px}
-.ng-person{display:inline-flex;gap:6px;align-items:center;min-height:32px}
+.ng-person{display:inline-flex;gap:6px;align-items:center;min-height:32px;flex-wrap:wrap;max-width:100%}
+/* (2026-12-10, the tablet check) a choice's longest option set the select's width and pushed the page sideways at 768. */
+.ng-person select{min-width:0;max-width:100%}
 .ng-person input{width:20px;height:20px}
 
 /* Scenes (scenes_page.js, row 2.421): one row per thing in a scene, its spoken name first. */
