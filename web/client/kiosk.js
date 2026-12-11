@@ -168,7 +168,8 @@ import {
   createSubtitleLearning, idbLearnedStore, memoryLearnedStore, SUBTITLE_LEARNING_FIELDS, SUBTITLE_LEARNING_ACTIONS,
   dataFolder,
 } from './subtitle_learning.js';
-import { rankedRecognizer, enginePlanFrom, SPEECH_PASS_FIELDS, micStatusHint, skippedSays, cautionSays, fallbackSays } from './speech_engines.js';
+import { rankedRecognizer, enginePlanFrom, SPEECH_PASS_FIELDS, micStatusHint, skippedSays, cautionSays, fallbackSays,
+  withAccountChecker, checkerFrom } from './speech_engines.js';
 import { createAmplifier, AMPLIFY_FIELDS } from './amplify.js';
 import { createPhoneMicReceiver, mountMicLiveIndicator, PHONE_MIC_TOPIC } from './phone_mic.js';
 import {
@@ -1420,10 +1421,50 @@ export async function mountKiosk(root, {
     try { m = runtime?.router?.focused?.() || null; } catch { m = null; }
     return !!m && listensOpen(m.type);
   };
+  // *** THE ACCOUNT'S SPEECH CHECKER (Mike, 2026-12-10; speech_engines.js `withAccountChecker` has the rule). *** One
+  // computer, named once for the whole login, checks what every room's screen hears. The account's row (a state handle,
+  // kept current by the push) and which screen this is (GET /api/screens `this`: only a screen with its own key has
+  // one; a signed-in browser has none and keeps its person's own settings). Null on a local backend, an embed or a
+  // signed-out page: no account row there, and speech is exactly as before.
+  let speechChecker = null;
+  let offChecker = null;
+  let checkerScreens = { list: [], me: null, canChange: false, loaded: false };
+  const checkerRowNow = () => { try { return speechChecker?.get?.() || null; } catch { return null; } };
+  function openSpeechChecker() {
+    if (speechChecker || torn || makeState || embedded || !profiles?.speechCheckerURL) return;
+    try {
+      speechChecker = createState({ url: profiles.speechCheckerURL(), user, cacheKey: `account:${user}:speech-checker`, push });
+      offChecker = speechChecker.subscribe?.(() => {
+        if (torn) return;
+        if (personRow) syncSpeech(personRow);
+        try { menu.refresh(); } catch { /* no menu yet */ }
+      }) || null;
+      speechChecker.load?.().catch?.(() => {});
+      speechChecker.startPolling?.();
+    } catch (err) { console.error('kiosk: speech checker', err); speechChecker = null; }
+    refreshCheckerScreens();
+  }
+  // The account's screens for the checker's ticks: browser screens only (a device that carries its own few modules,
+  // the Core Ink, has no microphone and nothing to tick). `me` is found in the WHOLE list.
+  async function refreshCheckerScreens() {
+    if (!profiles?.screens || torn) return;
+    try {
+      const d = await profiles.screens();
+      const all = Array.isArray(d?.screens) ? d.screens.filter((s) => s && typeof s.id === 'string' && s.id) : [];
+      const list = all.filter((s) => s.any_module === true || !(Array.isArray(s.can_show) && s.can_show.length));
+      checkerScreens = { list, me: all.find((s) => s.this === true)?.id || null, canChange: d?.can_change !== false, loaded: true };
+    } catch { checkerScreens = { ...checkerScreens, loaded: true }; }
+    if (torn) return;
+    if (personRow) syncSpeech(personRow);
+    try { menu.refresh(); } catch { /* no menu yet */ }
+  }
+
   // (Re)attach speech from the person's row -- only when one of ITS settings changed, so a poll that
   // brings nothing new never restarts a recogniser under somebody who is mid-sentence.
+  // (2026-12-10) The row is the person's with the account's speech checker applied (above), so a checker set or a
+  // screen unticked is "one of its settings changed" too.
   function syncSpeech(row) {
-    const r = row || {};
+    const r = withAccountChecker(row || {}, checkerRowNow(), checkerScreens.me);
     const sw = speechSwitchFrom(r);
     const subsOn = r.subtitlesOn === true;
     const want = sw.on || subsOn;
@@ -4655,9 +4696,14 @@ export async function mountKiosk(root, {
   //   This page     a host page's own rows (Home's Save, Save as, History...): only on such a page.
   //   This screen   its name, the dashboard rows, Edit and the Map, when something stops working, and
   //                 where a cold boot lands.
-  // AGAINST more tabs (a Voice tab, a Room tab): each tab is a press on the tab row before its rows, and
+  // AGAINST more tabs (a Room tab): each tab is a press on the tab row before its rows, and
   // a tab of two rows costs more presses than it saves. AGAINST fewer: Sound and Display are where
   // somebody standing at the screen goes first; folding them into "This screen" was the old menu.
+  // VOICE HAS ITS OWN TAB (Mike, 2026-12-10: "Voice settings should probably have their own tab in the settings menu").
+  // This comment argued against one; Mike reversed it. It is not a two-row tab: spoken commands, what listens and what
+  // checks it, the account's speech checker, who is talking and the recording are a long section that made Devices the
+  // longest walk in the menu. Subtitles stay on Display and Amplify on Sound (words on the screen; sound through the
+  // speaker), where the 2026-10-02 split put them.
   // ABOVE THE TABS: "Settings for: <panel>" and "How much this menu shows" (Mike's "the choice for what to
   // show"). The SUBJECT is a panel on this screen - the one with focus when the menu opens, steppable to
   // any other. Not "this screen" or "a person": those are tabs already, and the same choice in two places
@@ -4667,6 +4713,7 @@ export async function mountKiosk(root, {
   const tagTab = (tab) => (rank = 0) => ({ tab, rank });
   const MENU_TAB = {
     module: tagTab('module'), audio: tagTab('audio'), display: tagTab('display'), devices: tagTab('devices'),
+    voice: tagTab('voice'),   // (2026-12-10) Mike: voice settings get their own tab
     people: tagTab('people'), page: tagTab('page'), screen: tagTab('screen'),
     theme: tagTab('theme'),   // themes (2026-10-06)
     players: tagTab('players'),   // players (2026-10-06)
@@ -4690,6 +4737,7 @@ export async function mountKiosk(root, {
     // along the tab row already reaches. At "Just the essentials" it is the Theme row alone (the others are standard).
     { id: 'theme', label: 'Theme' },
     { id: 'devices', label: 'Devices' },
+    { id: 'voice', label: 'Voice' },   // (2026-12-10) beside Devices, where its rows were
     { id: 'people', label: 'People' },
     // players (2026-10-06; Mike: "Players should be its own tab in settings"). Who is playing on this screen right now,
     // for every game that has players (a game can still pick its own, in its own "Players" row). Beside People: it is
@@ -5848,6 +5896,65 @@ export async function mountKiosk(root, {
         hint: 'kept on this screen; forget any of them', run: open(() => subLearn.openWords()) },
     ];
   }
+  // *** THE ACCOUNT'S SPEECH CHECKER, IN THE MENU (2026-12-10). *** Its own heading on the Voice tab: the address, the
+  // pass phrase and (at Everything) the name, then one row per screen on the account, "Uses it" or "Keeps its own".
+  // Set from ANY signed-in screen, once, for all of them (Mike: not "every device"). A screen in a room may read it but
+  // not change it (the server refuses, speech_checker.py): there it is one line saying what is set and where to change it.
+  // The per-screen rows only once there is an address (a tick for a checker that does not exist changes nothing).
+  const CHECKER_FIELDS = [
+    { key: 'ckUrl', label: 'Check what every screen hears with: its address', kind: 'text', default: '', level: 'standard',
+      note: 'One computer for the whole account, for example wss://your-desktop.your-tailnet.ts.net/speech. Every room’s screen sends what it hears there to be checked, unless it is set to keep its own below. Empty: none.' },
+    { key: 'ckKey', label: 'Its pass phrase', kind: 'text', default: '', level: 'standard', secret: true, showTail: false },
+    { key: 'ckName', label: 'Its name', kind: 'text', default: '', level: 'advanced', maxLength: 40,
+      placeholder: 'The desktop upstairs', note: 'What the screens call it. Empty: “the account’s speech checker”.' },
+  ];
+  function speechCheckerItems(r) {
+    if (!speechChecker) return [];
+    const c = checkerFrom(checkerRowNow());
+    const set = !!c.url;
+    const head = { kind: 'heading', id: 'speech-checker-head', label: 'Speech checker for every screen' };
+    const mine = ['speechPass2', 'speechPass3'].some((k) => r[k] !== undefined && r[k] !== null && r[k] !== '');
+    const ownNote = mine ? 'this person chose their own in “Then check what it heard with”, and theirs is used for them' : '';
+    if (!checkerScreens.canChange) {
+      if (!set) return [];
+      const here = checkerScreens.me && c.off.includes(checkerScreens.me) ? 'this screen keeps its own' : 'this screen uses it';
+      return [head, { kind: 'item', id: 'speech-checker-info', disabled: true, label: `${c.name}: ${here}`,
+        hint: ['change it from your own phone or computer, signed in', ownNote].filter(Boolean).join('; ') }];
+    }
+    const screens = set ? checkerScreens.list : [];
+    const fields = [...CHECKER_FIELDS.filter((f) => f.key === 'ckUrl' || set),
+      ...screens.map((s) => ({ key: `ckScreen_${s.id}`, label: `${s.label || 'A screen'}${s.this ? ' (this one)' : ''}`,
+        kind: 'toggle', default: true, level: 'standard', onLabel: 'Uses it', offLabel: 'Keeps its own' }))];
+    const values = () => {
+      const now = checkerFrom(checkerRowNow());
+      const v = { ckUrl: now.url, ckKey: (checkerRowNow() || {}).key || '', ckName: (checkerRowNow() || {}).name || '' };
+      for (const s of screens) v[`ckScreen_${s.id}`] = !now.off.includes(s.id);
+      return v;
+    };
+    const items = fieldItems(fields.map(normalizeField).filter(Boolean), {
+      values,
+      level: complexity(),
+      idPrefix: 'ck:',
+      onStep: (key, value) => {
+        const row = checkerRowNow() || {};
+        let patch = null;
+        if (key === 'ckUrl') patch = { url: String(value || '').trim() };
+        else if (key === 'ckKey') patch = { key: String(value ?? '') };
+        else if (key === 'ckName') patch = { name: String(value || '').trim() };
+        else if (key.startsWith('ckScreen_')) {
+          const id = key.slice('ckScreen_'.length);
+          const off = new Set(Array.isArray(row.off) ? row.off : []);
+          if (value === false) off.add(id); else off.delete(id);
+          patch = { off: [...off] };
+        }
+        if (!patch) return;
+        try { speechChecker?.set?.(patch); } catch (err) { console.error('kiosk: speech checker', err); }
+      },
+    });
+    if (!items.length) return [];
+    const status = set && ownNote ? [{ kind: 'item', id: 'speech-checker-own', disabled: true, label: 'For this person: their own choice', hint: ownNote }] : [];
+    return [head, ...items, ...status];
+  }
   function voiceItems() {
     if (!personInputs || !personRow || embedded) return [];
     const r = personInputs.get?.() || personRow || {};
@@ -5906,10 +6013,10 @@ export async function mountKiosk(root, {
     if (!items.length) return [];
     const status = voiceStatusItem();
     // *** THE TABS (2026-10-02): the voice section is four things, and each goes where somebody would
-    // look for it. *** Spoken commands, what they listen with and the voice recording are DEVICES (an
-    // input, like a switch); subtitles are DISPLAY (words on the screen); amplify is SOUND (a hearing aid
-    // through the speaker); the intercom is PEOPLE (who may talk in). Every row is in exactly one, under
-    // its own heading; the rules above for which rows show are unchanged.
+    // look for it. *** Spoken commands, what they listen with and the voice recording are VOICE (their own
+    // tab since 2026-12-10, Mike; they were on Devices, as an input like a switch); subtitles are DISPLAY (words
+    // on the screen); amplify is SOUND (a hearing aid through the speaker); the intercom is PEOPLE (who may talk
+    // in). Every row is in exactly one, under its own heading; the rules above for which rows show are unchanged.
     const keyOf = (it) => String(it.id || '').replace(/^set:/, '');
     const SUBS = new Set([...SUBTITLES_FIELDS, ...SUBTITLE_LEARNING_FIELDS, ...CALL_SUBS_PERSON_FIELDS].map((f) => f.key));   // + subtitle learning, + calls (row 2.144)
     const AMP = new Set(AMPLIFY_FIELDS.map((f) => f.key));
@@ -5922,11 +6029,13 @@ export async function mountKiosk(root, {
       && !OTH.has(keyOf(it)));
     const t = MENU_TAB;
     return [
-      ...(dev.length || status ? [{ kind: 'heading', id: 'voice-head', label: 'Voice', ...t.devices(0) },
-        ...(status ? [{ ...status, ...t.devices(0) }] : []),
-        ...noSpeechProgramItems().map((it) => ({ ...it, ...t.devices(0) })),
-        ...dev.map((it) => ({ ...it, ...t.devices(0) })),
-        ...((sw.on || subsOn) ? voiceIdItems(r).map((it) => ({ ...it, ...t.devices(0) })) : [])] : []),
+      ...(dev.length || status ? [{ kind: 'heading', id: 'voice-head', label: 'Voice', ...t.voice(0) },
+        ...(status ? [{ ...status, ...t.voice(0) }] : []),
+        ...noSpeechProgramItems().map((it) => ({ ...it, ...t.voice(0) })),
+        ...dev.map((it) => ({ ...it, ...t.voice(0) })),
+        ...((sw.on || subsOn) ? voiceIdItems(r).map((it) => ({ ...it, ...t.voice(0) })) : [])] : []),
+      // (2026-12-10) the account's speech checker, after this person's own rows (it is the account's, not theirs).
+      ...speechCheckerItems(r).map((it) => ({ ...it, ...t.voice(1) })),
       ...(subs.length ? [{ kind: 'heading', id: 'subtitles-head', label: 'Subtitles', ...t.display(4) },
         ...subs.map((it) => ({ ...it, ...t.display(4) })),
         ...callAskForgetItems().map((it) => ({ ...it, ...t.display(4) })),   // row 2.144 step 3
@@ -9249,6 +9358,7 @@ export async function mountKiosk(root, {
       // subtitles and amplify, each re-attached only when one of its own settings changed.
       offListenPerson = personInputs.subscribe?.((s) => applyPerson(s || {})) || null;
       if (!offListenPerson) applyPerson(personInputs.get?.() || {});
+      openSpeechChecker();   // (2026-12-10) the account's speech checker, applied to this person's row
       // (row 2.164) The theme gate's second answer: the person's row as the server has it (it too loads from this
       // device's last copy first). `applyPerson` has run with it by the time this resolves (state.js notifies first).
       try {
@@ -11446,6 +11556,8 @@ export async function mountKiosk(root, {
       // The screen's sound: the cue and its audio sources, the master's two verbs, the mixer, and the
       // effects chain (which closes the audio context it made). Before the audio bus they register on.
       try { offListenPerson?.(); } catch { /* already gone */ } offListenPerson = null;
+      try { offChecker?.(); } catch { /* already gone */ } offChecker = null;
+      try { speechChecker?.destroy?.(); } catch { /* already gone */ } speechChecker = null;
       try { listening?.destroy(); } catch { /* already gone */ } listening = null;
       try { wantsToSay?.destroy(); } catch { /* already gone */ } wantsToSay = null;
       try { master?.destroy(); } catch { /* already gone */ } master = null;

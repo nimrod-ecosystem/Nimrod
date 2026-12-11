@@ -528,7 +528,7 @@ try {
     const pages = pageItems();
     check('*** "Claude on this account" and "Wake phrases" are settings pages, not panels (said, not hidden) ***',
       pages.length === 2 && pages.every((p) => p.kind === 'page' && p.placeable === false && /settings page/i.test(p.whyNot) && p.cats.includes('ai')));
-    check('the Claude page is the one page_links knows; wake phrases are the menu\'s Devices tab', AI_PAGES[0].path === CLAUDE_PAGE && AI_PAGES[1].menuTab === 'devices');
+    check('the Claude page is the one page_links knows; wake phrases are the menu\'s Voice tab (2026-12-10)', AI_PAGES[0].path === CLAUDE_PAGE && AI_PAGES[1].menuTab === 'voice');
     check('search finds them', filterItems(pageItems(), { query: 'wake' }).length === 1 && filterItems(pageItems(), { query: 'claude key' }).length === 1);
     // (Its money-word half was retired 2026-10-13 with the banned-word lists.)
     check('no names', !/cici|her screen/i.test(J(pages)));
@@ -546,7 +546,7 @@ try {
     host.querySelector('[data-lib-act="close"]').click();
     host.querySelector('[data-lib-key="page:wake"]').click();
     host.querySelector('[data-lib-act="menu-tab"]').click();
-    check('*** wake phrases: opens the settings menu on its Devices tab ***', J(tabs) === J(['devices']));
+    check('*** wake phrases: opens the settings menu on its Voice tab ***', J(tabs) === J(['voice']));
     lib.destroy();
     lib = mountLibrary(host, { items: pageItems(), keys: false, isScreen: true });
     host.querySelector('[data-lib-key="page:claude"]').click();
@@ -554,7 +554,7 @@ try {
       && host.querySelector('[data-elsewhere]')?.dataset.elsewhere === CLAUDE_PAGE && /claude\.html/.test(host.querySelector('[data-elsewhere-address]')?.textContent || ''));
     host.querySelector('[data-lib-act="close"]').click();
     host.querySelector('[data-lib-key="page:wake"]').click();
-    check('wake phrases with no menu to open: it names the tab', /Devices tab/.test(host.querySelector('[data-lib-menu-where]')?.textContent || ''));
+    check('wake phrases with no menu to open: it names the tab', /Voice tab/.test(host.querySelector('[data-lib-menu-where]')?.textContent || ''));
     lib.destroy();
     host.remove();
   }

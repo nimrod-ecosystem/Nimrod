@@ -222,10 +222,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const box = document.createElement('div');
       box.innerHTML = siteSideHTML({ here: 'modules', signedIn: true, email: 'mike@example.com', search: '' });
       const here = [...box.querySelectorAll('[data-side-tab]')].map((a) => a.dataset.sideTab).join();
-      // (2026-12-02, the pages plan step 3) each a link to Home showing the tab's module, not to the old page.
-      const modOf = Object.fromEntries(SITE_TABS.map((t) => [t.id, t.module]));
-      check('*** on another page: the same tabs, as links to Home showing each as a module ***', here === VISIBLE_TABS.map((t) => t.id).join()
-        && [...box.querySelectorAll('[data-side-tab]')].every((a) => a.getAttribute('href') === `/home?m=${modOf[a.dataset.sideTab]}`),
+      // (2026-12-02, the pages plan step 3) each was a link to Home showing the tab's module; since 2026-12-09 (row 2.470,
+      // site_nav.js tabHref) the sidebar opens the page itself again: a module means placeable, not a replacement for the page.
+      check('*** on another page: the same tabs, as links to each settings page (row 2.470) ***', here === VISIBLE_TABS.map((t) => t.id).join()
+        && [...box.querySelectorAll('[data-side-tab]')].every((a) => a.getAttribute('href') === `/home.html?tab=${a.dataset.sideTab}`),
         [...box.querySelectorAll('[data-side-tab]')].map((a) => a.getAttribute('href')).join(' '));
       const onTab = document.createElement('div');
       onTab.innerHTML = siteSideHTML({ here: 'home', signedIn: true, search: '', onModule: 'page_devices' });

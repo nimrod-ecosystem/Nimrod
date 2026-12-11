@@ -29,6 +29,7 @@ import {
   MIC_CHOICES, findMic, micStatusHint,
   addressRefusal, addressHost, skippedSays, cautionSays, pageProtocol, fallbackSays,
   hearingFrom, HEARING_DEFAULTS, looksVirtual, micName,
+  withAccountChecker, checkerFrom, ACCOUNT_CHECKER_NAME,
 } from '../speech_engines.js';
 import { createDownsampler, CAPTURE_RATE, FRAME_MS } from '../speech_capture.js';
 import { attachSpeech, SPEECH_ON_FIELDS, speechSwitchFrom, phraseControl, meansSomething, LISTENING_TOPIC } from '../input_speech.js';
@@ -1183,6 +1184,32 @@ try {
     else check('*** a real microphone -> AudioWorklet -> 16 kHz frames reach the segmenter ***', ok, JSON.stringify({ st, stats: rec.stats() }));
     rec.stop();
     check('stopped: the capture is gone', !rec.stats().room);
+  }
+
+  // ======================================================================================
+  section('the account’s speech checker (2026-12-10): set once, used by every room’s screen');
+  {
+    const CK = { url: 'wss://desk.example.ts.net/speech', name: 'Desktop', key: 'pp', off: ['hall'] };
+    const got = withAccountChecker({}, CK, 'kitchen');
+    check('*** an untouched person on a room’s screen gets the account’s checker as the second pass ***',
+      got.speechPass2 === 'remote1' && got.speechRemote1Url === CK.url && got.speechRemote1Name === 'Desktop'
+      && got.speechRemote1Key === 'pp' && got.speechCheckerFromAccount === true, JSON.stringify(got));
+    const plan = enginePlanFrom(got, { pageProtocol: 'https:' });
+    check('...and the plan is this screen first, then the checker', plan.passes.map((p) => p.slot).join() === 'local,remote1'
+      && plan.passes[1].url === CK.url, JSON.stringify(plan.passes));
+    check('*** an unticked screen does not use it ***', withAccountChecker({}, CK, 'hall').speechPass2 === undefined);
+    check('*** a signed-in browser (no screen id) keeps its own settings ***', withAccountChecker({}, CK, null).speechPass2 === undefined);
+    check('*** a person who chose "Nothing more" keeps it ***', withAccountChecker({ speechPass2: 'none' }, CK, 'kitchen').speechPass2 === 'none');
+    check('a person who chose a computer of their own keeps it',
+      withAccountChecker({ speechPass2: 'remote2', speechRemote2Url: 'wss://other/speech' }, CK, 'kitchen').speechRemote1Url === undefined);
+    check('a person whose third pass is set keeps theirs', withAccountChecker({ speechPass3: 'remote1' }, CK, 'kitchen').speechPass2 === undefined);
+    check('a person listening with the browser’s own keeps it', withAccountChecker({ speechEngine: 'browser' }, CK, 'kitchen').speechPass2 === undefined);
+    check('a person whose first pass is already another computer keeps it', withAccountChecker({ speechEngine: 'remote1' }, CK, 'kitchen').speechPass2 === undefined);
+    check('no address: nothing changes', withAccountChecker({}, { url: '' }, 'kitchen').speechPass2 === undefined);
+    check('an address that is not ws(s):// is ignored', withAccountChecker({}, { url: 'https://desk/speech' }, 'kitchen').speechPass2 === undefined);
+    check('no checker row at all: nothing changes', withAccountChecker({ a: 1 }, null, 'kitchen').a === 1 && withAccountChecker({}, null, 'kitchen').speechPass2 === undefined);
+    check('an unnamed checker is called the account’s speech checker', checkerFrom({ url: CK.url }).name === ACCOUNT_CHECKER_NAME);
+    check('the person’s other settings ride along untouched', withAccountChecker({ speechSureAt: 0.7 }, CK, 'kitchen').speechSureAt === 0.7);
   }
 
   // ======================================================================================

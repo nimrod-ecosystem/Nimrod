@@ -403,6 +403,40 @@ export function cautionSays(e) {
  * page a ws:// address the browser would refuse is left out too, in `skipped` with why 'not secure'
  * (`addressRefusal`).
  */
+// ---------------------------------------------------------------------------------------
+// *** THE ACCOUNT'S SPEECH CHECKER (Mike, 2026-12-10). *** "I don't like the idea of having to go to every device to set
+// where it checks. Wouldn't it make more sense to set up my device as the checker for everything and then uncheck [one]."
+// One computer, named once on the account's own row (web/server/speech_checker.py), checks what every room's screen
+// hears. This is the rule for which screens use it; the kiosk applies it to the person's row BEFORE the plan is made, so
+// everything after (the plan, the status line, the stand-in) works exactly as if the person had typed it in.
+// A SCREEN USES IT WHEN ALL OF THESE HOLD:
+//   * the account has a checker with an address;
+//   * this is a screen with its own key (a room's screen): `screenId` is its id. A browser somebody signed into is that
+//     person's own computer and keeps its own settings - the checker's own computer would otherwise send every sentence
+//     to itself a second time, the same Whisper working it out twice;
+//   * the screen is not unticked (`off`);
+//   * the person has not chosen for themselves: any "Then check what it heard with" or "And then with" they have set
+//     (even "Nothing more") is theirs and wins, and so is a first pass that is already another computer or the
+//     browser's own. WHO WANTS THE OPPOSITE (the account's choice over the person's): a household where nobody set
+//     their own. That is exactly the case this covers: an untouched row has nothing set.
+export const ACCOUNT_CHECKER_NAME = 'The account’s speech checker';
+export function checkerFrom(row) {
+  const r = row && typeof row === 'object' ? row : {};
+  const t = (x) => (typeof x === 'string' ? x.trim() : '');
+  return { url: t(r.url), name: t(r.name) || ACCOUNT_CHECKER_NAME, key: typeof r.key === 'string' ? r.key : '',
+           off: Array.isArray(r.off) ? r.off.filter((x) => typeof x === 'string') : [] };
+}
+const chosen = (x) => x !== undefined && x !== null && x !== '';
+export function withAccountChecker(values, checkerRow, screenId) {
+  const v = values || {};
+  const c = checkerFrom(checkerRow);
+  if (!/^wss?:\/\//i.test(c.url) || !screenId || c.off.includes(String(screenId))) return v;
+  if (chosen(v.speechPass2) || chosen(v.speechPass3)) return v;
+  if (['browser', 'remote1', 'remote2'].includes(v.speechEngine)) return v;
+  return { ...v, speechPass2: 'remote1', speechRemote1Url: c.url, speechRemote1Name: c.name, speechRemote1Key: c.key,
+           speechCheckerFromAccount: true };
+}
+
 export function enginePlanFrom(values = {}, { pageProtocol: protocol = pageProtocol() } = {}) {
   const v = values || {};
   const num = (x, lo, hi, d) => {

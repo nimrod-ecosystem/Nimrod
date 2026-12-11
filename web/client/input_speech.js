@@ -324,6 +324,9 @@ export const ROUTES = {
     phrases: ['display settings', 'video settings', 'color settings', 'color settings'] },
   'menu-tab-devices': { action: 'menu/tab-devices', label: 'Settings menu: devices',
     phrases: ['device settings', 'devices settings', 'switch settings', 'input settings'] },
+  // (2026-12-10) the Voice tab, its own since Mike's ruling: spoken commands, what listens, the speech checker.
+  'menu-tab-voice': { action: 'menu/tab-voice', label: 'Settings menu: voice',
+    phrases: ['voice settings', 'speech settings', 'microphone settings'] },
   'menu-tab-people': { action: 'menu/tab-people', label: 'Settings menu: people',
     phrases: ['people settings', 'user settings', 'users settings', 'person settings'] },
   // players (2026-10-06): the Players tab, who is playing on this screen.

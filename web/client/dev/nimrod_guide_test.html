@@ -609,13 +609,13 @@ try {
       J(inst.impl.__probe().rows) === J(DEVICE_KINDS.map((d) => d.id))
       && DEVICE_KINDS.every((d) => mount.querySelector(`[data-dv="${d.id}"]`)?.dataset.help === d.say));
     mount.querySelector('[data-dv="voice"] [data-dv-tab]').click();
-    check('*** Settings opens the settings menu on its Devices tab, on this screen ***', got.at(-1)?.payload.tab === 'devices');
+    check('*** Settings opens the settings menu on its Voice tab (its own since 2026-12-10), on this screen ***', got.at(-1)?.payload.tab === 'voice');
     check('*** every page opens in a NEW tab (a screen nobody is at never navigates away) ***',
       [...mount.querySelectorAll('a')].every((a) => a.target === '_blank' && /noopener/.test(a.rel)) && mount.querySelectorAll('a').length === DEVICE_KINDS.length);
     bus.publish(DEVICES_VERB_TOPICS.next);
     check('a switch walks its buttons', !!mount.querySelector('.is-scan'));
     bus.publish(DEVICES_VERB_TOPICS.prev); bus.publish(DEVICES_VERB_TOPICS.select);
-    check('...and select presses the lit one (the first: Voice’s Settings)', got.length === 2 && got.at(-1).payload.tab === 'devices', J(got));
+    check('...and select presses the lit one (the first: Voice’s Settings)', got.length === 2 && got.at(-1).payload.tab === 'voice', J(got));
     inst.destroy(); mount.remove();
   }
 

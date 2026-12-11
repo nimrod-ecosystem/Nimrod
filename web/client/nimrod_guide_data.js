@@ -98,7 +98,7 @@ export const DEVICE_KINDS = Object.freeze([
     say: 'You can talk to the screen. Say “computer please”, then a command: “next”, “go home”, “play music”. '
       + 'Every command it knows is listed on the voice commands page. Listening is off until somebody turns it '
       + 'on in the settings menu, and the screen shows when it is listening.',
-    tab: 'devices', href: '/voice_commands.html', hrefLabel: 'Every voice command' }),
+    tab: 'voice', href: '/voice_commands.html', hrefLabel: 'Every voice command' }),
   Object.freeze({ id: 'tracking', label: 'Tracking', lead: 'Your head, your eyes, a face gesture or a marker, as a pointer.',
     say: 'Tracking lets a movement be the pointer: a head, a gaze, a face gesture, or a marker somebody wears. '
       + 'Each one is calibrated once, on the Devices tab of My dashboards, and then works on every screen.',

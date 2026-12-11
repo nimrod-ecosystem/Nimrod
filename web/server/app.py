@@ -50,6 +50,7 @@ import claude_ai
 import links
 import notes
 import notify_groups  # notifications step 3 (2026-11-30): named lists of the account's own people
+import speech_checker  # (2026-12-10) one computer checks what every screen on the login hears
 import pack_reviews
 import page_visits
 import recommend
@@ -2729,6 +2730,33 @@ def put_notify_groups(body: StatePut, request: Request, user: str = Depends(curr
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     status, result = store.put_state(user, ACCOUNT_SCOPE, notify_groups.GROUPS_ROW, row, body.base_version)
+    if status == "conflict":
+        return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
+    _push.publish(user, request.url.path)
+    return result
+
+
+# the account's speech checker (2026-12-10, Mike: one computer checks what every screen hears, set once): the account's
+# own row, read by every screen on the login, changed only by a person (a screen in a room may not change where a room's
+# sound is sent: _screen_may_change, the line renaming a screen already draws). The rules: speech_checker.py.
+SPEECH_CHECKER_REFUSAL = "Change the speech checker from your own phone or computer, signed in - not from a screen in a room."
+
+
+@app.get("/api/me/speech-checker")
+def get_speech_checker(user: str = Depends(current_user)):
+    got = store.get_state(user, ACCOUNT_SCOPE, speech_checker.CHECKER_ROW)
+    return {"data": speech_checker.checker_view(got.get("data")), "version": got.get("version", 0)}
+
+
+@app.put("/api/me/speech-checker")
+def put_speech_checker(body: StatePut, request: Request, user: str = Depends(current_user)):
+    if not _screen_may_change(request, user):
+        raise HTTPException(status_code=403, detail=SPEECH_CHECKER_REFUSAL)
+    try:
+        row = speech_checker.clean_checker(body.data)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    status, result = store.put_state(user, ACCOUNT_SCOPE, speech_checker.CHECKER_ROW, row, body.base_version)
     if status == "conflict":
         return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
     _push.publish(user, request.url.path)

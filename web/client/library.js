@@ -208,13 +208,13 @@ export function furnitureItems({ furniture = FURNITURE, groups = FURNITURE_GROUP
 //   AS LINKS, and it decides it: both are ACCOUNT or DEVICE settings, not something to look at. The Claude page
 //   is a form for a secret key that is typed on a keyboard, and page_links.js already rules that on a screen it
 //   shows its address and a code to scan, never opens; a panel would be that same address card taking a place on
-//   a dashboard for good. The wake phrases are rows in the settings menu (Devices), per person, beside the other
+//   a dashboard for good. The wake phrases are rows in the settings menu (Voice, its own tab since 2026-12-10), per person, beside the other
 //   speech rows - a second editor for them in a panel would be two things to keep in step (devices.js's rule).
 // So they are in the library, findable under AI and by search, as "settings pages": not for a panel's place
 // (like furniture, said rather than hidden), each with the one way in that fits where you are.
 // ---------------------------------------------------------------------------------------------------
 const MENU_TAB_WORDS = Object.freeze({ module: 'This panel', audio: 'Sound', display: 'Display', theme: 'Theme',
-  devices: 'Devices', people: 'People', screen: 'This screen' });
+  devices: 'Devices', voice: 'Voice', people: 'People', screen: 'This screen' });   // voice: its own tab, 2026-12-10
 export const menuTabWord = (tab) => MENU_TAB_WORDS[tab] || String(tab || '');
 const PAGE_WHY_NOT ='This is a settings page, not a panel. You open it. You do not put it on a dashboard.';
 export const AI_PAGES = Object.freeze([
@@ -223,7 +223,7 @@ export const AI_PAGES = Object.freeze([
     why: 'For an account whose owner chose to pay for Claude. The key is kept on the site\'s server for that account '
       + 'only, never in a screen’s browser. Everybody else keeps the free default: an AI on their own computer.',
     needs: 'A key from Anthropic (it is called an API key there), typed on a phone or computer.' }),
-  Object.freeze({ id: 'wake', title: 'Wake phrases', path: '', menuTab: 'devices',
+  Object.freeze({ id: 'wake', title: 'Wake phrases', path: '', menuTab: 'voice',
     lead: 'What you say first, so the screen knows a command is coming.',
     why: 'Each person’s own words for “computer please”. They sit beside the person’s other speech settings. You change '
       + 'them in the settings menu, so nothing else on a dashboard has to move.',

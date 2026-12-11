@@ -420,8 +420,9 @@ const toTab = (m, id) => {
       // show, moved there from Display. Mike: "its own themes module that is also a tab on the settings menu".)
       // (players, 2026-10-06, deliberately: a Players tab after People - who is playing on this screen, the shared player
       // picker. Mike: "Players should be its own tab in settings.")
-      check('tabs: this screen offers The panel, Sound, Display, Theme, Devices, People, Players and This screen (no host page here)',
-        tabsNow.map((t) => t.id).join() === 'module,audio,display,theme,devices,people,players,screen', JSON.stringify(tabsNow));
+      // (2026-12-10, deliberately: a Voice tab after Devices. Mike: "Voice settings should probably have their own tab".)
+      check('tabs: this screen offers The panel, Sound, Display, Theme, Devices, Voice, People, Players and This screen (no host page here)',
+        tabsNow.map((t) => t.id).join() === 'module,audio,display,theme,devices,voice,people,players,screen', JSON.stringify(tabsNow));
       {
         const pl = kiosk.menu.items().filter((i) => i.tab === 'players');
         const row = pl.find((i) => i.id === 'screen-players');
@@ -567,8 +568,10 @@ const toTab = (m, id) => {
       // default. One more of the old rows (74); the panel's lap is unchanged.)
       // (row 2.456, 2026-12-09, DELIBERATELY: "Do not disturb: calls" (Sound only, Mike's ruling) and "how a call rings"
       // (Quietly, chat's), both at "The usual". Two more of the old rows (76); the panel's lap is unchanged.)
-      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 16 stops (was every row: 76) ***',
-        lapStops.length === 16 && oldStops.length === 76 && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
+      // (2026-12-10, DELIBERATELY: "Speech checker for every screen", its address at "The usual" on the Voice tab, set once for
+      // every room's screen. One more of the old rows (77); the panel's lap is unchanged.)
+      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 16 stops (was every row: 77) ***',
+        lapStops.length === 16 && oldStops.length === 77 && oldStops.some((i) => i.id === 'ck:ckUrl') && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
         && oldStops.some((i) => i.id === 'set:dndCalls') && oldStops.some((i) => i.id === 'set:dndRing')
         && oldStops.some((i) => i.id === 'set:dndPicture') /* the Do not disturb picture */
         && oldStops.some((i) => i.id === 'set:nightTheme') /* after dark, another theme */
@@ -3491,6 +3494,17 @@ const toTab = (m, id) => {
       check('voice, default: no speech handle, and the screen says it is off', vk.speech() === null && vk.speechStatus() === 'off');
       check('*** voice, menu: at "The usual" the section is three switches -- Spoken commands, Subtitles, Amplify ***',
         !!item(vk, 'set:speechOn') && !!item(vk, 'set:subtitlesOn') && !!item(vk, 'set:amplifyOn') && !!item(vk, 'voice-head'));
+      // (2026-12-10, Mike: "Voice settings should probably have their own tab in the settings menu")
+      check('*** voice, menu: spoken commands are on their own Voice tab (Subtitles stay on Display, Amplify on Sound) ***',
+        item(vk, 'voice-head')?.tab === 'voice' && item(vk, 'set:speechOn')?.tab === 'voice'
+        && item(vk, 'set:subtitlesOn')?.tab === 'display' && item(vk, 'set:amplifyOn')?.tab === 'audio',
+        JSON.stringify(['voice-head', 'set:speechOn', 'set:subtitlesOn', 'set:amplifyOn'].map((id) => item(vk, id)?.tab)));
+      // (2026-12-10) The account's speech checker: set from any signed-in screen, once, for every room's screen.
+      check('*** voice, menu: "Speech checker for every screen" is on the Voice tab, its address a stop ***',
+        await settled(() => item(vk, 'speech-checker-head')?.tab === 'voice' && item(vk, 'ck:ckUrl')?.tab === 'voice', 5000),
+        JSON.stringify({ head: item(vk, 'speech-checker-head')?.tab, url: item(vk, 'ck:ckUrl')?.tab }));
+      check('voice, menu: with no checker set, no per-screen rows yet (a tick for nothing changes nothing)',
+        !vk.menu.items().some((r) => /^ck:ckScreen_/.test(r.id || '')) && !item(vk, 'ck:ckKey'));
       check('*** voice, menu: a mode’s own rows are not stops while it is off ***',
         !item(vk, 'set:speechEngine') && !item(vk, 'set:speechConfirm') && !item(vk, 'set:listenVisual')
         && !item(vk, 'set:subtitlesLines') && !item(vk, 'set:amplifyGain'),

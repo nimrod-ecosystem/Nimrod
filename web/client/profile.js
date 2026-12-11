@@ -261,5 +261,10 @@ export function createProfilesClient({ user, baseURL = '' }) {
     // The account's notification groups (2026-11-30, notifications step 3; notify_groups.py): one row for the whole
     // login, the { data, version } shape of a state row, so an ordinary state handle reads and writes it.
     notifyGroupsURL: () => `${baseURL}/api/me/notify-groups`,
+    // (2026-12-10) The account's speech checker (speech_checker.py): one row for the whole login, the same shape.
+    speechCheckerURL: () => `${baseURL}/api/me/speech-checker`,
+    // The account's screens (GET /api/screens): names and short ids, `this` on the one asking; never a secret.
+    // `can_change`: false from a screen in a room (it may read, not change).
+    screens: () => fetch(`${baseURL}/api/screens`, { headers: authHeaders(user) }).then(json),
   };
 }
