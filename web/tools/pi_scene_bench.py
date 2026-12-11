@@ -31,6 +31,7 @@ USAGE (from the desktop; PowerShell strips quotes in ssh command strings, so pas
     variant  full (default) | noglow (filter and box-shadow off) | nofilter | paused (all animation paused)
     pause=   pause only the matching elements;  keep=  pause everything EXCEPT the matching elements
     fps=N    step the scene N times a second instead of letting it run every frame (2026-12-10, note IG)
+    game=N   a stand-in game over the scene: a canvas, N balls redrawn every frame; its fps is the page's (2026-12-10)
     raf=1    keep a requestAnimationFrame loop running through the CPU window (see the page's comment:
              that loop is itself most of the main-thread cost; it models "something else draws every frame")
     `blank` is the control: the same window with no scene.
@@ -141,6 +142,33 @@ const fs = window.__fs = { frames: 0, last: performance.now(), over20: 0, over34
 const tick = (t) => { const g = t - fs.last; fs.last = t; fs.frames++; if (g > 20) fs.over20++; if (g > 34) fs.over34++;
   if (g > 50) fs.over50++; if (g > fs.maxGap) fs.maxGap = g; requestAnimationFrame(tick); };
 if (p.get('raf')) requestAnimationFrame(tick);
+// game=N (2026-12-10, Mike: "the Pi wasn't powerful enough ... especially with game modules"): a stand-in for a simple
+// game in front of the scene - a canvas over the middle 70% of the screen, N balls moved and drawn every frame, the
+// way a canvas game redraws. Its frame rate is the counter above, run throughout (the game IS "something drawing every
+// frame"). Not a real module: it measures the contention, not one game's own cost.
+const balls = Number(p.get('game'));
+if (balls > 0) {
+  const cv = document.createElement('canvas');
+  cv.width = Math.round(innerWidth * 0.7); cv.height = Math.round(innerHeight * 0.7);
+  cv.style.cssText = 'position:fixed;left:15vw;top:15vh;width:70vw;height:70vh;z-index:5;background:rgba(10,20,40,.85);border-radius:16px';
+  document.body.append(cv);
+  const g = cv.getContext('2d'), W = cv.width, H = cv.height;
+  const bs = Array.from({ length: balls }, (_, i) => ({ x: Math.random() * W, y: Math.random() * H,
+    vx: (Math.random() - 0.5) * 8, vy: (Math.random() - 0.5) * 8, r: 8 + (i % 5) * 4, c: `hsl(${(i * 47) % 360} 70% 60%)` }));
+  const draw = () => {
+    g.clearRect(0, 0, W, H);
+    for (const b of bs) {
+      b.x += b.vx; b.y += b.vy;
+      if (b.x < b.r || b.x > W - b.r) b.vx = -b.vx;
+      if (b.y < b.r || b.y > H - b.r) b.vy = -b.vy;
+      g.beginPath(); g.arc(b.x, b.y, b.r, 0, Math.PI * 2); g.fillStyle = b.c; g.fill();
+    }
+    requestAnimationFrame(draw);
+  };
+  requestAnimationFrame(draw);
+  if (!p.get('raf')) requestAnimationFrame(tick);
+  info.game = { balls, canvas: [W, H] };
+}
 window.__count = (ms) => new Promise((done) => requestAnimationFrame((t0) => {
   const s = { frames: 0, over20: 0, over34: 0, over50: 0, maxGap: 0 };
   let last = t0;
