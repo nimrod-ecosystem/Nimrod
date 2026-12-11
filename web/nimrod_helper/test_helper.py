@@ -1055,6 +1055,27 @@ def todo_tests(tmp: Path, client: Path):
     check('todo: another list is another file', not err and (root / 'To-do' / 'Shopping.md').exists())
     check('todo: no temporary file left behind', not any(p.name.endswith('.nimrod-tmp') for p in (root / 'To-do').iterdir()))
 
+    # `folder`: setting the Nimrod folder from a terminal, in a data folder of the test's own.
+    from nimrod_helper import __main__ as CLI
+    data = tmp / 'helper_data'
+    data.mkdir()
+    old = os.environ.get('NIMROD_HELPER_DATA')
+    os.environ['NIMROD_HELPER_DATA'] = str(data)
+    try:
+        bad = CLI.main(['folder', str(tmp / 'not-there'), '--quiet'])
+        check('folder: a folder that is not there is refused, nothing saved', bad == 2 and M.nimrod_folder() is None)
+        ok = CLI.main(['folder', str(root), '--quiet'])
+        check('folder: *** set from a terminal, and the to-do tools find it ***', ok == 0
+              and M.nimrod_folder() == root.resolve()
+              and 'Ring the bank' in M.Tools(lambda: None).call('list_todo', {})[0])
+        CLI.main(['folder', '--clear', '--quiet'])
+        check('folder: --clear forgets it', M.nimrod_folder() is None)
+    finally:
+        if old is None:
+            os.environ.pop('NIMROD_HELPER_DATA', None)
+        else:
+            os.environ['NIMROD_HELPER_DATA'] = old
+
 
 def main() -> int:
     with tempfile.TemporaryDirectory(prefix='nimrod_helper_test_', ignore_cleanup_errors=True) as d:

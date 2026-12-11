@@ -85,7 +85,9 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog='nimrod_helper', description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('command', choices=['run', 'status', 'install', 'uninstall', 'register', 'unregister', 'secret',
-                                        'connect', 'disconnect', 'mcp'])
+                                        'connect', 'disconnect', 'mcp', 'folder'])
+    ap.add_argument('path', nargs='?', default=None,
+                    help='folder: your Nimrod folder on this computer (the one the site uses); leave out to show it')
     ap.add_argument('--site', default=None,
                     help='connect: the Nimrod site to pair with (default: the settings file\'s `platform`)')
     ap.add_argument('--allow-host', action='append', default=None, metavar='NAME[,NAME...]',
@@ -143,6 +145,32 @@ def main(argv=None) -> int:
         where = S.write_secret(value)
         say([f'Saved the pass phrase in {where}.',
              'If the helper is running, it restarts the speech program with it within a few seconds.'], a.quiet)
+        return 0
+
+    # (row 2.515) WHERE THE NIMROD FOLDER IS on this computer: the speech model, pictures, history and the to-do list are
+    # found in it. One line here rather than editing settings.json by hand; --clear forgets it.
+    if a.command == 'folder':
+        path = S.settings_path()
+        st, _ = S.load(path)
+        if a.clear:
+            st['nimrodFolder'] = ''
+            S.save(path, st)
+            say(['The helper no longer has a Nimrod folder on this computer.'], a.quiet)
+            return 0
+        if not a.path:
+            now = str(st.get('nimrodFolder') or '').strip()
+            print(f'Nimrod folder: {now}' if now else 'No Nimrod folder is set. Set one: py -3.13 -m nimrod_helper folder "<path>"')
+            return 0
+        where = Path(a.path).expanduser()
+        if not where.is_dir():
+            print(f'There is no folder at {where}. Give the folder the site uses (the one with Pictures, To-do...).',
+                  file=sys.stderr)
+            return 2
+        st['nimrodFolder'] = str(where.resolve())
+        S.save(path, st)
+        say([f'Nimrod folder: {st["nimrodFolder"]}',
+             'If the helper is running, it picks this up within a few seconds; an AI\'s to-do tools use it at once.'],
+            a.quiet)
         return 0
 
     # (row 2.443, step 3) THE MCP SERVER: an AI app on this computer sets up the person's Nimrod buttons (nimrod_mcp.py).

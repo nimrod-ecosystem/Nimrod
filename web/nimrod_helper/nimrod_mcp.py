@@ -435,8 +435,8 @@ class Tools:
     def _todo_path(self, name) -> Path:
         root = self.folder_fn()
         if not root:
-            raise ValueError('No Nimrod folder is set for the helper on this computer. In the helper\'s settings, set '
-                             '"Your Nimrod folder" (nimrodFolder) to the folder the site uses, then ask again.')
+            raise ValueError('No Nimrod folder is set for the helper on this computer. The person sets it once, in a '
+                             'terminal: py -3.13 -m nimrod_helper folder "<the folder the site uses>" (nimrodFolder).')
         return Path(root) / TODO_FOLDER / list_file_name(name)
 
     @staticmethod
