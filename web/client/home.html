@@ -5,6 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Nimrod — your screens</title>
 <link rel="icon" type="image/svg+xml" href="/design-assets/nimrod-mark-favicon.svg">
+<!-- (notes IS, IT) Installable: a phone or tablet can add Nimrod to its Home Screen, which is also what lets an iPhone or
+     iPad take notices. manifest.json opens /home.html; the PNG is the icon iOS uses. -->
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/design-assets/nimrod-app-icon-180.png">
+<meta name="theme-color" content="#0A3323">
 <link rel="stylesheet" href="./layers.css">
 <!-- settings sidebar (2026-10-08): the sidebar's look, shared with Home and Modules (site_nav.js draws it). -->
 <link rel="stylesheet" href="./site_nav.css">

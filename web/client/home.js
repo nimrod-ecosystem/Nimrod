@@ -635,11 +635,16 @@ export async function mountHomeTab(id, host, {
     try { dndRow = typeof makeUserState === 'function' ? makeUserState(DND_KEY) : null; } catch { dndRow = null; }
     const th = mountNotifyThrough(body, { state: throughRow, dnd: dndRow, people: accountPeople, groups: groupsRow, selfId: personId });
     const g = mountNotifyGroups(body, { groups: groupsRow, people: accountPeople });
+    // (notes IS, IT; row 2.520) Notices on THIS device while Nimrod is not open in front: what this browser can do, and a
+    // press to turn them on (push_notices.js). The device's, not the person's, so it shows whoever the page is for.
+    let dn = null;
+    try { const { mountDeviceNotices } = await import('./push_notices.js'); dn = mountDeviceNotices(body); } catch (err) { console.error('home: device notices', err); }
     await Promise.all([g.ready, th.ready]);
     return {
       ...o,
-      async refresh() { await o.refresh?.(); await th.refresh(); await g.refresh(); },
+      async refresh() { await o.refresh?.(); await th.refresh(); await g.refresh(); await dn?.refresh(); },
       destroy() {
+        try { dn?.destroy(); } catch (e) { console.error(e); }
         try { th.destroy(); } catch (e) { console.error(e); }
         try { throughRow?.destroy?.(); } catch (e) { console.error(e); }
         try { dndRow?.destroy?.(); } catch (e) { console.error(e); }

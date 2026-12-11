@@ -33,6 +33,12 @@ Claude outputs/
 # not a recording of a person, so nothing here is personal media. Narrowed to this one folder on
 # purpose: `*.wav` above is a privacy safety net and must keep catching everything else.
 !web/client/aac/audio/*.wav
+# The app's Home Screen icons (2026-12-10, notes IS/IT): rendered from design-assets/nimrod-app-icon.svg (a letter N on
+# a square), not a photograph of anybody. Phones need them as PNG (an iPhone's Home Screen icon must be). Narrowed to
+# these exact names so `*.png` above keeps catching everything else.
+!web/client/design-assets/nimrod-app-icon-180.png
+!web/client/design-assets/nimrod-app-icon-192.png
+!web/client/design-assets/nimrod-app-icon-512.png
 
 # *** THE DEMO PHOTOS. Same shape as the audio above, and it needed the same narrow exception. ***
 #

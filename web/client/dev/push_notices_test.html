@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notices on this device - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>Notices on this device</h1>
+<p>Notes IS, IT (row 2.520), step 1: what this browser can do, said plainly, and turning notices on only from a press.
+Fake browsers stand in for each case; the manifest and the service worker are checked as files.</p>
+<div id="results"></div>
+<div id="summary">running...</div>
+
+<script type="module">
+import { noticeSupport, turnOnNotices, mountDeviceNotices, isAppleTouch, NOTICE_STATES as S } from '../push_notices.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const line = document.createElement('div');
+  if (cond) { passed += 1; line.className = 'pass'; line.textContent = `PASS  ${name}`; }
+  else { failed += 1; line.className = 'fail'; line.textContent = `FAIL  ${name}   ${detail}`; }
+  out.append(line);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+
+// A fake browser. `push: false` leaves out the three things notices need.
+function fakeWin({ ua = 'Mozilla/5.0 (Windows NT 10.0) Chrome/130', touch = 0, secure = true, push = true, perm = 'default',
+  answer = 'granted', standalone = false } = {}) {
+  const calls = { asked: 0, registered: [] };
+  const w = {
+    isSecureContext: secure,
+    navigator: { userAgent: ua, maxTouchPoints: touch, standalone },
+    matchMedia: (q) => ({ matches: standalone && q.includes('standalone') }),
+    _calls: calls,
+  };
+  if (push) {
+    w.navigator.serviceWorker = { register: async (url, o) => { calls.registered.push([url, o?.scope]); return {}; } };
+    w.PushManager = function PushManager() {};
+    w.Notification = { permission: perm, requestPermission: async () => { calls.asked += 1; w.Notification.permission = answer; return answer; } };
+  }
+  return w;
+}
+
+(async () => {
+try {
+  section('what this browser can do');
+  check('a computer’s Chrome: ready', noticeSupport(fakeWin()).state === S.ready);
+  check('already allowed: on', noticeSupport(fakeWin({ perm: 'granted' })).state === S.on);
+  check('blocked for the site: blocked', noticeSupport(fakeWin({ perm: 'denied' })).state === S.blocked);
+  check('*** not https (a Pi’s own http address): says so ***', noticeSupport(fakeWin({ secure: false })).state === S.insecure);
+  const iphone = fakeWin({ ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1', push: false });
+  check('*** an iPhone in a Safari tab: add to the Home Screen first ***', noticeSupport(iphone).state === S.homeScreen);
+  const ipad = fakeWin({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15', touch: 5, push: false });
+  check('*** an iPad (it says it is a Mac, with a touch screen): the same ***', isAppleTouch(ipad) && noticeSupport(ipad).state === S.homeScreen);
+  const mac = fakeWin({ ua: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15', touch: 0, push: false });
+  check('a real Mac with no push: unsupported, not "Home Screen"', noticeSupport(mac).state === S.unsupported);
+  const iphoneHome = fakeWin({ ua: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Safari/604.1', standalone: true });
+  check('an iPhone opened from the Home Screen: ready', noticeSupport(iphoneHome).state === S.ready);
+  const silk = fakeWin({ ua: 'Mozilla/5.0 (Linux; Android 11; KFTRWI) Silk/130.4 like Chrome/130', push: false });
+  const ss = noticeSupport(silk);
+  check('a browser with none of it (as Silk may be): unsupported, naming what is missing', ss.state === S.unsupported
+    && J(ss.missing) === J(['service workers', 'push', 'notifications']), J(ss));
+
+  section('turning it on: only from a press');
+  const w = fakeWin();
+  const host = document.createElement('div'); document.body.append(host);
+  const card = mountDeviceNotices(host, { win: w });
+  check('*** mounting asks nothing and registers nothing ***', w._calls.asked === 0 && w._calls.registered.length === 0 && card.state === S.ready);
+  check('the card offers one button', !!host.querySelector('[data-dn-on]'));
+  host.querySelector('[data-dn-on]').click();
+  await new Promise((r) => setTimeout(r, 30));
+  check('*** pressed: asked once, the worker registered at /sw.js for the whole site ***', w._calls.asked === 1
+    && J(w._calls.registered) === J([['/sw.js', '/']]) && card.state === S.on, J(w._calls));
+  check('...and the card says sending is not on yet (step 2), with no button', /not on yet/.test(host.textContent) && !host.querySelector('[data-dn-on]'));
+  card.destroy();
+  const no = fakeWin({ answer: 'denied' });
+  check('said no: blocked, and nothing registered', (await turnOnNotices(no)) === S.blocked && no._calls.registered.length === 0);
+  const later = fakeWin({ answer: 'default' });
+  check('closed the question: still ready, nothing registered', (await turnOnNotices(later)) === S.ready && later._calls.registered.length === 0);
+  const h2 = document.createElement('div'); document.body.append(h2);
+  const c2 = mountDeviceNotices(h2, { win: iphone });
+  check('*** the iPhone card carries its steps inside it, and no button ***', h2.querySelectorAll('[data-dn-steps] li').length === 3
+    && /Add to Home Screen/.test(h2.textContent) && !h2.querySelector('[data-dn-on]'));
+  c2.destroy();
+  const h3 = document.createElement('div'); document.body.append(h3);
+  const c3 = mountDeviceNotices(h3, { win: silk });
+  check('Silk is named when it is the one that cannot', /Silk/.test(h3.textContent) && /still show while Nimrod is open/.test(h3.textContent));
+  c3.destroy();
+
+  section('the files');
+  const man = await (await fetch('/manifest.json', { cache: 'no-store' })).json();
+  check('manifest: installable, opens Home, standalone', man.start_url === '/home.html' && man.display === 'standalone' && man.scope === '/');
+  const pngs = man.icons.filter((i) => i.type === 'image/png').map((i) => i.sizes);
+  check('manifest: PNG icons at 192 and 512, one maskable', pngs.includes('192x192') && pngs.includes('512x512')
+    && man.icons.some((i) => i.purpose === 'maskable'));
+  for (const i of man.icons) {
+    const r = await fetch(i.src, { cache: 'no-store' });
+    check(`icon served: ${i.src}`, r.ok, r.status);
+  }
+  const sw = await (await fetch('/sw.js', { cache: 'no-store' })).text();
+  check('*** the service worker has NO fetch handler (it can never serve a stale page) ***',
+    !/addEventListener\(\s*['"]fetch['"]/.test(sw) && /addEventListener\('push'/.test(sw) && /addEventListener\('notificationclick'/.test(sw));
+  const home = await (await fetch('/home.html', { cache: 'no-store' })).text();
+  check('Home links the manifest and the Home Screen icon', home.includes('<link rel="manifest" href="/manifest.json">')
+    && home.includes('apple-touch-icon'));
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+const sum = document.getElementById('summary');
+sum.textContent = failed === 0 ? `ALL PASS - ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+sum.className = failed ? 'fail' : 'pass';
+sum.dataset.done = 'true'; sum.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>
