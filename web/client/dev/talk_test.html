@@ -607,10 +607,16 @@ try {
     // holds it, so a regression still fails; every other pair of every theme still has to clear 4.5.
     const EXEMPT = { 'hanukkah: onAccent/accent (.close, .sw on, .seg on)': 4.2 };
     let exemptBad = '';
+    // (2026-12-11) "With the seasons" SHOWS Hanukkah's palette during Hanukkah, so on those days the same accent fails
+    // under the name "seasons" (found when the date reached Hanukkah). It shares Hanukkah's floor ONLY while its accent
+    // is Hanukkah's: any other day, or any other accent, it must clear 4.5 like every theme.
+    applyTheme(idoc.documentElement, 'hanukkah');
+    const hanukkahAccent = toHex(iwin.getComputedStyle(idoc.documentElement).getPropertyValue('--accent'));
     for (const { id } of listThemes()) {
       applyTheme(idoc.documentElement, id);
       const cs = iwin.getComputedStyle(idoc.documentElement);
       const get = (v) => toHex(cs.getPropertyValue(v));
+      if (id === 'seasons' && get('--accent') === hanukkahAccent) EXEMPT['seasons: onAccent/accent (.close, .sw on, .seg on)'] = EXEMPT['hanukkah: onAccent/accent (.close, .sw on, .seg on)'];
       const pairs = {
         'text/bg': [get('--text'), get('--bg')],
         'textSoft/bg (.keys, #fallback)': [get('--text-soft'), get('--bg')],
