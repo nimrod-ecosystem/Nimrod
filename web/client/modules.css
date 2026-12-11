@@ -273,6 +273,19 @@
 .youtube .yt-reach{position:absolute;left:8px;right:8px;bottom:8px;z-index:2;padding:8px 12px;border-radius:8px;
   color:var(--on-dark);background:rgba(10,51,35,.9);font-size:.95rem;line-height:1.35;text-align:center;pointer-events:none}
 .youtube .yt-reach[hidden]{display:none}
+/* (note IV 3, row 2.523) No playlist yet: the panel itself takes one, no trip to the settings menu. Over the empty stage. */
+.youtube .yt-empty{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:10px;padding:14px;color:var(--on-dark);background:rgba(10,51,35,.88);text-align:center;overflow:auto}
+.youtube .yt-empty[hidden]{display:none}
+.youtube .yt-empty h3{margin:0;font-size:1.15rem}
+.youtube .yt-empty p{margin:0;font-size:.95rem;max-width:34em}
+.youtube .yt-empty-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:100%;max-width:34em}
+.youtube .yt-empty input[type="text"]{flex:1 1 14em;min-width:0;min-height:44px;padding:6px 10px;border-radius:10px;
+  border:1px solid var(--border);font:inherit}
+.youtube .yt-empty button{min-height:44px;padding:8px 16px;border-radius:10px;border:0;font:inherit;cursor:pointer;
+  background:var(--accent);color:var(--on-accent, #fff)}
+.youtube .yt-empty label{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-size:.95rem}
+.youtube .yt-empty input[type="checkbox"]{width:20px;height:20px}
 /* *** YOUTUBE KEEPS ITS OWN CONTROLS. IT IS THE ONLY WAY TO CHOOSE A VIDEO. ***
  *
  * G13, Mike off the live site: *"YouTube's overlay covers everything on hover and there is no

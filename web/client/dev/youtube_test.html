@@ -1017,6 +1017,64 @@ const channelOf = Object.fromEntries(PLAYLIST.map((v) => [v.id, v.channel]));
         PLAYLIST.slice(0, 2).some((v) => v.id === dstub.current()) || ['presetV1', 'presetV2'].every((id) => id !== dstub.current()),
         String(dstub.current()));
       dinst.destroy(); dst.destroy(); dev.destroy(); dhost.remove();
+
+      // NOTE IV 3 (row 2.523, 2026-12-10): NO PLAYLIST YET - the panel itself takes one, no trip to the settings menu.
+      const mountEmpty = async (name, withPerson) => {
+        const ep = await profiles.create(name);
+        const em = await profiles.addModule(ep.id, 'youtube');
+        const est = createState({ url: profiles.stateURL(ep.id, em.id), user: USER });
+        const eev = createEvents({ url: profiles.eventsURL(ep.id, em.id), user: USER });
+        await est.load(); await eev.load();
+        const estub = makeStubPlayer();
+        const ehost = document.createElement('div');
+        document.body.append(ehost);
+        const einst = mountModule('youtube', { mount: ehost, bus: createBus(), state: est, events: eev, user: USER, profileId: ep.id,
+          playerFactory: estub.factory, ...(withPerson ? { personId: person.id, makePersonState } : {}) });
+        einst.init();
+        await sleep(120);
+        return { est, eev, estub, ehost, einst, done() { einst.destroy(); est.destroy(); eev.destroy(); ehost.remove(); } };
+      };
+      const e1 = await mountEmpty('TEST-youtube-empty', false);
+      const form1 = e1.ehost.querySelector('[data-yt-empty]');
+      check('*** an empty panel (nothing of its own, no default) shows "No playlist yet" with one box, on the panel ***',
+        form1 && !form1.hidden && /No playlist yet/.test(form1.textContent) && !!form1.querySelector('[data-yt-empty-url]'),
+        form1 && form1.outerHTML.slice(0, 200));
+      check('...with no "default" choice where the screen has no person (defaults are a person’s)',
+        form1.querySelector('[data-yt-empty-default-row]').hidden === true);
+      form1.querySelector('[data-yt-empty-url]').value = 'not a link';
+      form1.querySelector('[data-yt-empty-go]').click();
+      await sleep(60);
+      check('a wrong address says so, and the box stays', /not a YouTube/.test(form1.textContent) && !form1.hidden);
+      form1.querySelector('[data-yt-empty-url]').value = 'https://www.youtube.com/watch?v=abcdefghijk';
+      form1.querySelector('[data-yt-empty-go]').click();
+      await sleep(120);
+      check('*** a video address: this panel plays it, and the box goes ***', e1.estub.current() === 'abcdefghijk'
+        && form1.hidden === true && (e1.est.get().playlist || []).some((v) => v.id === 'abcdefghijk'), String(e1.estub.current()));
+      e1.done();
+
+      // With the person known and no default: "Make this the default" (ticked to start with) saves the person's default.
+      await lib.savePreset({ id: preset.id, type: 'youtube', name: 'Preset playlist', settings: preset.settings, isDefault: false });
+      await sleep(80);
+      const e2 = await mountEmpty('TEST-youtube-empty-default', true);
+      const form2 = e2.ehost.querySelector('[data-yt-empty]');
+      const defBox = form2.querySelector('[data-yt-empty-default]');
+      check('with a person and no default: the default choice shows, ticked to start with',
+        !form2.hidden && form2.querySelector('[data-yt-empty-default-row]').hidden === false && defBox.checked === true);
+      form2.querySelector('[data-yt-empty-url]').value = 'https://www.youtube.com/playlist?list=PLemptytest123';
+      form2.querySelector('[data-yt-empty-go]').click();
+      await sleep(300);
+      const check2 = createPresetLibrary({ makeState: (key, opts) => makePersonState(person.id, key, opts) });
+      await check2.load();
+      const made = check2.defaultFor('youtube');
+      check('*** a playlist address with the default ticked: saved as the person’s default YouTube preset ***',
+        made && made.settings?.playlistId === 'PLemptytest123' && made.id !== preset.id, JSON.stringify(made));
+      check('...the panel cues it, the box goes, and the panel keeps nothing of its own (the default fills it)',
+        e2.estub.cued.includes('PLemptytest123') && form2.hidden === true && !e2.est.get().playlistId, JSON.stringify(e2.estub.cued));
+      e2.done();
+      // Put things back as the sections after this found them: the original preset is the default again.
+      if (made) await check2.deletePreset?.(made.id);
+      check2.destroy?.();
+      await lib.savePreset({ id: preset.id, type: 'youtube', name: 'Preset playlist', settings: preset.settings, isDefault: true });
       await lib.savePreset({ id: preset.id, type: 'youtube', name: 'Preset playlist', settings: preset.settings, isDefault: false });
       lib.destroy();
     }

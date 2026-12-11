@@ -1229,6 +1229,45 @@ registerModule(
       el.hidden = false;
     }
 
+    // *** NO PLAYLIST YET: THE PANEL TAKES ONE ITSELF (note IV 3, row 2.523, 2026-12-10). *** Before this an empty
+    // panel said "No videos yet. Add one in settings." and the person went to the settings menu to find the row. Now the
+    // panel shows one box (a playlist's address or a video's) and Play, right there; everything else stays in the menu.
+    // "MAKE THIS THE DEFAULT", ticked to start with, argued: an empty panel here means the person has no default
+    // YouTube yet (a default would be playing), so the first one given is most likely the one they want everywhere; it
+    // saves a preset marked default (row 2.93), which every YouTube panel with nothing of its own already plays.
+    // Unticked: this panel's own playlist only. Shown only where the screen knows its person (presets are a person's).
+    // NOT A GATE: nothing waits on it; a panel nobody sets up just stays empty, as before.
+    function showEmpty(on) {
+      const f = mount.querySelector('[data-yt-empty]');
+      if (!f) return;
+      f.hidden = !on;
+      const row = f.querySelector('[data-yt-empty-default-row]');
+      if (row) row.hidden = !presetsLib;
+    }
+    async function takeFromEmpty(text, makeDefault) {
+      const say = mount.querySelector('[data-yt-empty-say]');
+      const listId = parsePlaylistId(text);
+      const videoId = listId ? null : parseVideoId(text);
+      if (!listId && !videoId) {
+        if (say) say.textContent = 'That is not a YouTube playlist or video address.';
+        return false;
+      }
+      const settings = listId ? { playlistId: listId } : { playlist: [{ id: videoId, title: videoId }] };
+      if (makeDefault && presetsLib) {
+        try {
+          await presetsLib.savePreset({ type: 'youtube', name: listId ? 'My YouTube playlist' : 'My YouTube', settings, isDefault: true });
+          if (say) say.textContent = '';
+          return true;
+        } catch (err) {
+          console.error('youtube: default preset', err);
+          // Could not save the default: this panel plays it anyway.
+        }
+      }
+      state.set(settings);
+      if (say) say.textContent = '';
+      return true;
+    }
+
     // ---- presets: which playlist/schedule/shuffle is actually IN FORCE -----------------
     //
     // Resolved fresh on every call rather than cached, so a preset renamed, edited or deleted
@@ -1715,8 +1754,11 @@ registerModule(
       if (sync) sync.checked = !!cfg.autoAdvance;
       const shuf = mount.querySelector('[data-opt="shuffle"]');
       if (shuf) { shuf.checked = effectiveShuffle(); shuf.disabled = !!preset; }
+      // (note IV 3, row 2.523) Nothing at all to play - no videos, no playlist, no preset or default: the panel itself
+      // takes one (showEmpty). A playlist still loading is not empty, it says so.
+      showEmpty(!ids.length && !activeList);
       if (!ids.length) {
-        setStatus(activeList ? loadingMessage() : 'No videos yet. Add one in settings.');
+        setStatus(activeList ? loadingMessage() : null);
         currentId = null; updateLabel(); return;
       }
       setStatus(null);
@@ -1736,6 +1778,16 @@ registerModule(
             <div class="held" data-held hidden>Paused</div>
             <div class="status" data-status hidden></div>
             <div class="yt-reach" data-yt-reach role="status" hidden></div>
+            <form class="yt-empty" data-yt-empty hidden>
+              <h3>No playlist yet</h3>
+              <p>Paste a YouTube playlist’s address, or one video’s.</p>
+              <div class="yt-empty-row">
+                <input type="text" data-yt-empty-url aria-label="A YouTube playlist or video address" placeholder="youtube.com/playlist?list=… or a video link">
+                <button type="submit" data-yt-empty-go>Play</button>
+              </div>
+              <label data-yt-empty-default-row hidden><input type="checkbox" data-yt-empty-default checked> Make this the default for every YouTube panel</label>
+              <p data-yt-empty-say role="status"></p>
+            </form>
             <div class="nav" data-nav hidden>
               <button class="ybtn" data-prev aria-label="previous video">‹</button>
               <span class="yt-label" data-label></span>
@@ -2048,6 +2100,13 @@ registerModule(
           if (e.key === 'Enter') runSearch();
         });
         mount.querySelector('[data-add]').addEventListener('click', () => addFromInput());
+        // (note IV 3) No playlist yet: the panel's own box.
+        mount.querySelector('[data-yt-empty]').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const box = mount.querySelector('[data-yt-empty-url]');
+          const def = mount.querySelector('[data-yt-empty-default]');
+          takeFromEmpty(box ? box.value : '', !!(def && def.checked && presetsLib)).then((ok) => { if (ok && box) box.value = ''; });
+        });
         mount.querySelector('[data-add-url]').addEventListener('keydown', (e) => { if (e.key === 'Enter') addFromInput(); });
         mount.querySelector('[data-opt="autoAdvance"]').addEventListener('change', (e) => {
           state.set({ autoAdvance: e.target.checked });
