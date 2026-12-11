@@ -238,7 +238,7 @@ export const VERDICT_WORDS = Object.freeze({ hit: '✓ On the beat!', early: '�
   wrong: '✗ That tile was not lit' });
 
 registerModule(
-  { type: GAME, title: 'Rhythm tiles', core: 'new', routesSound: true,
+  { type: GAME, title: 'Rhythm tiles', core: 'new', routesSound: true, everyFrame: true,   /* redraws every frame: the theme scene holds still behind it by default (scene_behind.js) */
     canFlash: true,   // row 2.124: up to five beats a second with no limit set (flash_warning.js shows a note, once)
     description: 'Tiles light up to a beat; press on the beat. One switch is all it takes. It '
       + 'is slow and forgiving by default. It keeps to the screen\'s flashing limit when one is set. It can also play a Beat Saber map from your own device.',

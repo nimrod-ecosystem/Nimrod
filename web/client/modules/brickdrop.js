@@ -224,7 +224,7 @@ function ensureStyle(doc) {
 }
 
 registerModule(
-  { type: GAME, title: TITLE, core: 'new', routesSound: true,
+  { type: GAME, title: TITLE, core: 'new', routesSound: true, everyFrame: true,   /* redraws every frame: the theme scene holds still behind it by default (scene_behind.js) */
     description: 'Stack Nimrod bricks into a wall. A full row is a row built. One switch can play. The brick '
       + 'glides by itself and a press drops it. The easy levels are slow, use small bricks and never end the game.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },

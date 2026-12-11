@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>scene_behind - the theme scene behind a module - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>scene_behind</h1>
+<p>Mike, 2026-12-10: whether the moving theme scene keeps moving behind a module, per module, with defaults by what the
+module needs. A module that redraws every frame holds the scene still by default; everything else keeps it moving.</p>
+<div id="results"></div>
+<div id="summary">running...</div>
+
+<script type="module">
+import { SCENE_BEHIND_KEY, SCENE_BEHIND, SCENE_BEHIND_FIELD, sceneBehindDefault, sceneBehindField, sceneBehindOf, anyHoldsStill }
+  from '../scene_behind.js';
+import { normalizeField } from '../settings_fields.js';
+import { getManifest } from '../module.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const line = document.createElement('div');
+  if (cond) { passed += 1; line.className = 'pass'; line.textContent = `PASS  ${name}`; }
+  else { failed += 1; line.className = 'fail'; line.textContent = `FAIL  ${name}   ${detail}`; }
+  out.append(line);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+
+(async () => {
+try {
+  section('the rule');
+  check('two choices: keeps moving, holds still', SCENE_BEHIND.join() === 'moving,still' && SCENE_BEHIND_KEY === 'sceneBehind');
+  check('*** a module that redraws every frame defaults to holding the scene still ***', sceneBehindDefault({ everyFrame: true }) === 'still');
+  check('*** every other module defaults to keeping it moving ***', sceneBehindDefault({}) === 'moving' && sceneBehindDefault(null) === 'moving');
+  check('the field carries the module’s own default', sceneBehindField({ everyFrame: true }).default === 'still'
+    && sceneBehindField({}).default === 'moving' && SCENE_BEHIND_FIELD.default === 'moving');
+  const nf = normalizeField(sceneBehindField({ everyFrame: true }));
+  check('it is an ordinary choice row the menu can walk', nf && nf.kind === 'choice' && nf.cycleable && nf.options.length === 2, JSON.stringify(nf));
+  check('the panel’s own choice wins', sceneBehindOf({ everyFrame: true }, { sceneBehind: 'moving' }, { sceneBehind: 'still' }) === 'moving');
+  check('...then the module’s default set on the screen', sceneBehindOf({}, {}, { sceneBehind: 'still' }) === 'still');
+  check('...then the manifest’s', sceneBehindOf({ everyFrame: true }, {}, {}) === 'still');
+  check('a value it does not know is ignored', sceneBehindOf({}, { sceneBehind: 'sideways' }, null) === 'moving');
+  check('*** any shown panel asking for still holds the scene ***',
+    anyHoldsStill([{ manifest: {} }, { manifest: { everyFrame: true } }]) === true);
+  check('none asking: the scene does what the screen says', anyHoldsStill([{ manifest: {} }, { manifest: {}, values: { sceneBehind: 'moving' } }]) === false);
+  check('a hidden panel asks for nothing', anyHoldsStill([{ manifest: { everyFrame: true }, shown: false }]) === false);
+  check('no panels, nothing held', anyHoldsStill([]) === false && anyHoldsStill(null) === false);
+
+  section('the defaults, by what each module actually does');
+  const FRAME = ['brickbreaker', 'brickdrop', 'comet', 'pressgame', 'rhythm', 'stackline'];
+  const CALM = ['photos', 'solitaire', 'trivia', 'clock'];
+  for (const f of [...FRAME, ...CALM]) { try { await import(`../modules/${f}.js`); } catch (e) { check(`(loads) ${f}`, false, String(e)); } }
+  const typeOf = (file) => ({ brickbreaker: 'brickbreaker', brickdrop: 'brickdrop', stackline: 'stackline', rhythm: 'rhythm' })[file] || file;
+  for (const f of FRAME) {
+    const m = getManifest(typeOf(f));
+    check(`*** ${f}: redraws every frame, so it holds the scene still by default ***`, !!m && sceneBehindDefault(m) === 'still', JSON.stringify(m && { type: m.type, everyFrame: m.everyFrame }));
+  }
+  for (const f of CALM) {
+    const m = getManifest(f);
+    check(`${f}: keeps the scene moving by default`, !m || sceneBehindDefault(m) === 'moving', JSON.stringify(m && m.type));
+  }
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+const sum = document.getElementById('summary');
+sum.textContent = failed === 0 ? `ALL PASS - ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+sum.className = failed ? 'fail' : 'pass';
+sum.dataset.done = 'true'; sum.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

@@ -206,7 +206,7 @@ function ensureStyle(doc) {
 }
 
 registerModule(
-  { type: GAME, title: TITLE, core: 'new', routesSound: true,
+  { type: GAME, title: TITLE, core: 'new', routesSound: true, everyFrame: true,   /* redraws every frame: the theme scene holds still behind it by default (scene_behind.js) */
     description: 'A brick slides along above a tower. One press drops it, and what hangs over the edge is '
       + 'cut off. Build up to the line. One switch can play. The easy levels are slow, and a miss costs nothing.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },

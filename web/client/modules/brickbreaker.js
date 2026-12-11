@@ -267,7 +267,7 @@ export function statusFor(g, { control = 'sweep', idle = false, autoLaunch = 3 }
 }
 
 registerModule(
-  { type: GAME, title: 'Brick breaker', core: 'new', routesSound: true,
+  { type: GAME, title: 'Brick breaker', core: 'new', routesSound: true, everyFrame: true,   /* redraws every frame: the theme scene holds still behind it by default (scene_behind.js) */
     description: 'Knock down a wall of bricks with a ball and a paddle. One switch can play. The paddle glides '
       + 'by itself and a press stops it. The ball is slow by default, and a missed ball just comes back.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },

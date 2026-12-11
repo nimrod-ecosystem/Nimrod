@@ -189,7 +189,7 @@ const SETTINGS = [
 ];
 
 registerModule(
-  { type: 'comet', title: 'Comet', routesSound: true,
+  { type: 'comet', title: 'Comet', routesSound: true, everyFrame: true,   /* redraws every frame: the theme scene holds still behind it by default (scene_behind.js) */
     description: 'A comet that follows your movement through a night sky, with hearts to catch',
     // dependsOn NONE — canvas and synthesised audio, no server, no files. That makes it a
     // genuinely good fallback when everything else is unreachable.

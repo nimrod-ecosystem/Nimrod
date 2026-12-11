@@ -168,6 +168,8 @@ import {
   createSubtitleLearning, idbLearnedStore, memoryLearnedStore, SUBTITLE_LEARNING_FIELDS, SUBTITLE_LEARNING_ACTIONS,
   dataFolder,
 } from './subtitle_learning.js';
+// (2026-12-10, Mike) whether the moving theme scene keeps moving behind a module, or holds still while it is on screen.
+import { SCENE_BEHIND_KEY, sceneBehindField, anyHoldsStill } from './scene_behind.js';
 import { rankedRecognizer, enginePlanFrom, SPEECH_PASS_FIELDS, micStatusHint, skippedSays, cautionSays, fallbackSays,
   withAccountChecker, checkerFrom } from './speech_engines.js';
 import { createAmplifier, AMPLIFY_FIELDS } from './amplify.js';
@@ -890,10 +892,43 @@ export async function mountKiosk(root, {
     let chosen = 'auto';
     try { const v = sceneSetting(SCENE_MOTION_KEY); if (SCENE_MOTIONS.includes(v)) chosen = v; } catch { chosen = 'auto'; }
     try { const a = avatarContextNow(); if (a && (a.reduceMotion || a.deviceReduced)) return 'still'; } catch { /* not resolved yet */ }
-    if (chosen !== 'auto') return chosen;
-    let slow = false;
-    try { slow = !!readDeviceSignals().cpu?.slow; } catch { slow = false; }
-    return slow ? 'still' : 'gentle';
+    let m = chosen;
+    if (chosen === 'auto') {
+      let slow = false;
+      try { slow = !!readDeviceSignals().cpu?.slow; } catch { slow = false; }
+      m = slow ? 'still' : 'gentle';
+    }
+    // (2026-12-10, Mike: per module) A panel on screen that asks the scene to hold still (scene_behind.js: by default a
+    // module that redraws every frame) holds it still while it is there. Only ever LESS movement than chosen above.
+    if (m !== 'still' && sceneHeldByPanel()) return 'still';
+    return m;
+  }
+  // The panels on screen now, read through the arrangement (the dashboard's, when one holds them), each with what it asks.
+  function scenePanels() {
+    let a = null;
+    try { a = arrNow(); } catch { return []; }
+    if (!a) return [];
+    const recs = [];
+    try { recs.push(a.stageRec?.(), ...(a.slotRecs || []), ...(a.placedRecs || [])); } catch { /* not laid out yet */ }
+    const seen = new Set();
+    return recs.filter((r) => r && r.id && !seen.has(r.id) && seen.add(r.id)).map((r) => ({
+      manifest: r.instance?.manifest || getManifest(r.type) || null,
+      values: (() => { try { return r.state?.get?.() || {}; } catch { return {}; } })(),
+      typeDefault: (() => { try { return typeDefaults(r.type) || {}; } catch { return {}; } })(),
+      // A panel tucked away (a hidden tab, a stage page not showing) asks for nothing.
+      shown: (() => { try { return !!r.el?.isConnected && !r.el.closest('[hidden]'); } catch { return true; } })(),
+    }));
+  }
+  function sceneHeldByPanel() {
+    try { return anyHoldsStill(scenePanels()); } catch { return false; }
+  }
+  // Called when what is on screen changes (renderMods) or a panel's choice does: repaint the scene only if the answer moved.
+  let lastSceneHeld = null;
+  function syncSceneBehind() {
+    const held = sceneHeldByPanel();
+    if (held === lastSceneHeld) return;
+    lastSceneHeld = held;
+    try { syncShownTheme(); } catch { /* before the theme exists */ }
   }
   // (2026-11-28) The time of day for the after-dark theme: the clock, with the Weather panel's place when there is one
   // (its real sunset), else seasons.js's fixed hours. Not the wallpaper's sky, which "Wallpaper follows the sky" may turn off.
@@ -3475,6 +3510,8 @@ export async function mountKiosk(root, {
     // The panel button lives or dies with the same facts the bar is drawn from, so it is
     // refreshed here rather than at each of the four call sites that redraw the bar.
     try { syncPanelBtn?.(); } catch { /* declared later; harmless before first render */ }
+    // (2026-12-10) A different set of panels can ask the moving theme scene to hold still, or let it move again.
+    try { syncSceneBehind(); } catch { /* before the theme exists */ }
     // A remount, a swap or a new arrangement can put a different panel under the small clock (2026-10-14).
     try { dodgeClock(); } catch { /* declared later; harmless before first render */ }
     // What the bar lists is the arrangement's (arrangement.js); the bar itself is the shell's. Read
@@ -4987,10 +5024,13 @@ export async function mountKiosk(root, {
       const name = panelName(rec);
       const sounds = makesSound({ instanceId: rec.id, audio, manifest: rec.instance.manifest });
       const fields = [...typeFields(rec),
-        ...(sounds ? [{ ...WHEN_HIDDEN_FIELD, default: whenHiddenDefault(rec.instance.manifest) }] : [])];
+        ...(sounds ? [{ ...WHEN_HIDDEN_FIELD, default: whenHiddenDefault(rec.instance.manifest) }] : []),
+        // (2026-12-10) the theme scene behind every panel of this module, while the theme on screen has one.
+        ...((() => { try { return paintedTheme(shownTheme())?.scene; } catch { return false; } })() ? [sceneBehindField(rec.instance.manifest)] : [])];
       const rows = levelFieldItems(fields, {
         level: 'module', order: ['module'], layers: () => ({ module: typeDefaults(rec.type) || {} }),
-        write: (k, v) => writeTypeDefault(rec.type, k, v), complexity: complexity(),
+        write: (k, v) => { writeTypeDefault(rec.type, k, v); if (k === SCENE_BEHIND_KEY) { try { syncSceneBehind(); } catch { /* no theme */ } } },
+        complexity: complexity(),
         labels: levelLabels(), idPrefix: 'level:module:', defaultLabel: `${name}’s own default`,
       });
       withReviewsLink(rows);
@@ -8139,6 +8179,7 @@ export async function mountKiosk(root, {
           let taken = false;
           try { taken = (rec.instance?.impl || rec.instance)?.settingsWrite?.(key, value) === true; } catch (err) { console.error('kiosk: settingsWrite', err); }
           if (!taken) rec.state.set({ [key]: value });
+          if (key === SCENE_BEHIND_KEY) { try { syncSceneBehind(); } catch { /* no theme yet */ } }
         },
       };
       // (row 2.189, 2026-11-26) Where this panel's settings are kept, said FIRST: shared with every panel of this module
@@ -8286,6 +8327,17 @@ export async function mountKiosk(root, {
         items.push(...tagged([{ kind: 'heading', id: 'panel-sound-head', label: `${rec.title || rec.type}: its sound` },
           ...soundRows, ...nestedSoundRows(rec)], 'audio', 0));
       }
+      // *** THE THEME SCENE BEHIND THIS PANEL (2026-12-10, Mike; scene_behind.js argues it and the defaults). *** On the
+      // Display tab, beside the screen's own "Moving theme scene", and only while the theme on screen has a scene to move.
+      try {
+        if (paintedTheme(shownTheme())?.scene) {
+          const behindRows = fieldItems([normalizeField(sceneBehindField(rec.instance?.manifest))].filter(Boolean), fieldsOpts);
+          if (behindRows.length) {
+            items.push(...tagged([{ kind: 'heading', id: 'panel-scene-head', label: `${rec.title || rec.type}: the theme scene behind it` },
+              ...behindRows], 'display', 0));
+          }
+        }
+      } catch (err) { console.error('kiosk: scene behind', err); }
       // *** "MAKE YOUR OWN PACK WITH THE AI OF YOUR CHOICE" NEEDED A WAY BACK IN. ***
       // `games.html`'s course page already has the prompt; without this, the file it produces
       // had nowhere to go. A plain item with `page:` here, a matching entry in `pages` below —
