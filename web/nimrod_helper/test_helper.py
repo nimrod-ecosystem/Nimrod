@@ -27,6 +27,7 @@ from nimrod_helper import supervisor as SV  # noqa: E402
 from nimrod_helper import install_windows as W  # noqa: E402
 from nimrod_helper import build_windows as B  # noqa: E402
 from nimrod_helper import nimrod_mcp as M  # noqa: E402
+from nimrod_helper import todo_md as T  # noqa: E402
 
 passed = 0
 failed = 0
@@ -866,7 +867,11 @@ def mcp_tests(tmp: Path):
     listed = M.handle({'jsonrpc': '2.0', 'id': 3, 'method': 'tools/list'}, t)['result']['tools']
     names = {x['name'] for x in listed}
     check('mcp: the tools listed', names == {'list_people', 'list_screens', 'list_module_kinds', 'list_actions',
-                                            'list_bindings', 'bind_button', 'remove_binding', 'open_add_device_page'}, names)
+                                            'list_bindings', 'bind_button', 'remove_binding', 'open_add_device_page',
+                                            'list_todo', 'add_todo', 'change_todo'}, names)
+    add_schema = next(x for x in listed if x['name'] == 'add_todo')['inputSchema']
+    check('mcp: add_todo needs only the words; nothing "optional" leaks into the schema',
+          add_schema['required'] == ['text'] and 'optional' not in json.dumps(add_schema), add_schema)
     bind = next(x for x in listed if x['name'] == 'bind_button')['inputSchema']
     check('mcp: bind_button offers only the button words and the mirrored actions; where is optional',
           bind['properties']['word']['enum'] == list(M.BUTTON_WORDS) and 'where' not in bind['required']
@@ -965,6 +970,8 @@ def mcp_tests(tmp: Path):
     check('mcp: the key file round-trips', M.read_key(tmp) == {'site': 'https://example.test', 'key': 'secret-key'})
     check('mcp: and disconnect removes it', M.clear_key(tmp) and M.read_key(tmp) is None and not M.clear_key(tmp))
 
+    todo_tests(tmp, client)
+
     # What connect hands an AI app, run the way an app runs it: from some other folder, with only that entry.
     entry = M.mcp_entry(sys.executable, WEB)
     env = {**os.environ, **entry['env']}
@@ -972,6 +979,81 @@ def mcp_tests(tmp: Path):
                        timeout=30, input=json.dumps({'jsonrpc': '2.0', 'id': 1, 'method': 'ping'}) + '\n')
     check('mcp: the entry connect prints starts the server from any folder', r.returncode == 0
           and json.loads(r.stdout.splitlines()[0]) == {'jsonrpc': '2.0', 'id': 1, 'result': {}}, (r.stdout, r.stderr[-300:]))
+
+
+def todo_tests(tmp: Path, client: Path):
+    """The to-do list (row 2.515): the helper's port of todo_md.js, and the three MCP tools on a real file."""
+    from datetime import date
+    md_js = (client / 'todo_md.js').read_text(encoding='utf-8')
+    folder_js = (client / 'todo_folder.js').read_text(encoding='utf-8')
+    check('todo: the signs are the site\'s (todo_md.js)',
+          all(f"{k}: '{v}'" in md_js for k, v in T.PRIORITY_SIGNS.items())
+          and f"DUE_SIGN = '{T.DUE_SIGN}'" in md_js and f"DONE_SIGN = '{T.DONE_SIGN}'" in md_js)
+    check('todo: the folder, the default list and the bound are the site\'s (todo_folder.js)',
+          f"TODO_FOLDER = '{M.TODO_FOLDER}'" in folder_js and f"TODO_DEFAULT_LIST = '{M.TODO_DEFAULT_LIST}'" in folder_js
+          and 'TODO_FILE_MAX = 1024 * 1024' in folder_js and M.TODO_FILE_MAX == 1024 * 1024)
+    check('todo: list file names as the site makes them',
+          [M.list_file_name(x) for x in ('Shopping', '', 'a/b:c', '..x')] == ['Shopping.md', 'To-do.md', 'abc.md', 'x.md'])
+
+    # The format: the same cases as dev/todo_md_test.html.
+    t = T.read_task_line('- [ ] Call the pharmacy #by/mike ⏫ 📅 2026-12-12 ^t7f3a')
+    check('todo: a task line reads', t and t['text'] == 'Call the pharmacy' and t['by'] == 'mike' and t['priority'] == 'high'
+          and t['due'] == '2026-12-12' and t['id'] == 't7f3a' and not t['done'], t)
+    check('todo: ...and draws back the same', T.draw_task_line(t) == '- [ ] Call the pharmacy #by/mike ⏫ 📅 2026-12-12 ^t7f3a')
+    src = '# Mine\r\n- [ ] One ^ta001\r\n    - [ ] Sub\r\n    - A step\r\nA paragraph\r\n- [x] Two ✅ 2026-12-01\r\n'
+    doc = T.parse_todo(src)
+    one = doc['tasks'][0]
+    check('todo: the tree: a sub-task and a step under their task; the paragraph ends it',
+          [x['text'] for x in doc['tasks']] == ['One', 'Two'] and [c['text'] for c in one['children']] == ['Sub']
+          and one['notes'] == ['A step'], doc['tasks'])
+    up = T.update_task(src, 'ta001', {'done': True}, now=date(2026, 12, 10))
+    check('todo: *** ticking one task changes that one line; CRLF and everything else kept ***',
+          up['text'] == src.replace('- [ ] One ^ta001', '- [x] One ✅ 2026-12-10 ^ta001'), up)
+    up2 = T.update_task(src, 5, {'done': False}, now=date(2026, 12, 10), rand=lambda: 0.5)
+    check('todo: a task with no id, by its line: changed and given an id', up2
+          and '- [ ] Two ^t8000' in up2['text'] and up2['id'] == 't8000', up2)
+    add = T.add_task(src, {'text': 'Under one', 'by': 'chat'}, under='ta001', rand=lambda: 0.25)
+    check('todo: a sub-task goes after its parent\'s last line, indented one more',
+          add['text'].split('\r\n')[4] == '        - [ ] Under one #by/chat ^t4000'
+          or add['text'].split('\r\n')[4] == '    - [ ] Under one #by/chat ^t4000', add['text'].split('\r\n'))
+    end = T.add_task('- [ ] A\n', {'text': 'B'}, rand=lambda: 0.0)
+    check('todo: added at the end, the file keeps its last newline', end['text'] == '- [ ] A\n- [ ] B ^t0000\n', end)
+
+    # The tools, on a real folder.
+    root = tmp / 'nimrod_folder'
+    today = date(2026, 12, 10)
+    tt = M.Tools(lambda: None, folder_fn=lambda: root, today_fn=lambda: today)
+    none = M.Tools(lambda: None, folder_fn=lambda: None)
+    txt, err = none.call('list_todo', {})
+    check('todo: no Nimrod folder set: says where to set it', err and 'nimrodFolder' in txt, txt)
+    txt, err = tt.call('list_todo', {})
+    check('todo: no list yet: says so, makes nothing', not err and 'No tasks yet' in txt and not (root / 'To-do').exists(), txt)
+    txt, err = tt.call('add_todo', {'text': 'Ring the bank', 'due': '2026-12-01', 'priority': 'high'})
+    path = root / 'To-do' / 'To-do.md'
+    check('todo: *** add_todo makes To-do/To-do.md in the Obsidian format ***', not err and path.exists()
+          and path.read_text(encoding='utf-8').startswith('- [ ] Ring the bank #by/ai ⏫ 📅 2026-12-01 ^t'), (txt, err))
+    with open(path, 'a', encoding='utf-8', newline='') as f:
+        f.write('- [ ] Typed in Obsidian\n')
+    txt, err = tt.call('list_todo', {})
+    check('todo: list_todo shows both, overdue marked, the one without an id said so',
+          not err and 'OVERDUE 2026-12-01' in txt and 'Typed in Obsidian (no id yet)' in txt and '2 not done of 2' in txt, txt)
+    txt, err = tt.call('change_todo', {'task': 'typed in obsidian', 'done': True})
+    body = path.read_text(encoding='utf-8')
+    check('todo: change_todo by its words ticks it, gives it an id, keeps the other line',
+          not err and '- [x] Typed in Obsidian ✅ 2026-12-10 ^t' in body and 'Ring the bank #by/ai' in body, (txt, body))
+    rid = T.parse_todo(body)['tasks'][0]['id']
+    txt, err = tt.call('add_todo', {'text': 'Find the account number', 'under': rid, 'by': 'chat'})
+    check('todo: a sub-task under a task', not err and T.parse_todo(path.read_text(encoding='utf-8'))['tasks'][0]['children'][0]['text']
+          == 'Find the account number', txt)
+    txt, err = tt.call('add_todo', {'text': 'x', 'under': 'tzzzz'})
+    check('todo: under a task that is not there: an error, nothing written', err and 'tzzzz' in txt)
+    txt, err = tt.call('change_todo', {'task': rid, 'due': ''})
+    check('todo: a due date cleared', not err and '📅' not in path.read_text(encoding='utf-8').splitlines()[0], txt)
+    txt, err = tt.call('add_todo', {'text': 'x', 'due': 'tomorrow'})
+    check('todo: a due date that is not YYYY-MM-DD is refused', err and 'YYYY-MM-DD' in txt)
+    txt, err = tt.call('add_todo', {'text': 'Milk', 'list': 'Shopping'})
+    check('todo: another list is another file', not err and (root / 'To-do' / 'Shopping.md').exists())
+    check('todo: no temporary file left behind', not any(p.name.endswith('.nimrod-tmp') for p in (root / 'To-do').iterdir()))
 
 
 def main() -> int:

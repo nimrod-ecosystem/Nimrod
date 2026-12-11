@@ -20,22 +20,26 @@ bindings, as any screen saving its settings does.
 
 WHAT THE AI MAY DO (the tools below): read the account's people, screens and a person's bindings; bind a Nimrod button's
 word (Yes, No, Other) to an action, everywhere or in one kind of module; remove a binding; open the page that installs
-and sets up a new button over USB. Nothing else: no photos, no calls, no messages. The list of actions is mirrored from
+and sets up a new button over USB; read and change the to-do list in the Nimrod folder on this computer (row 2.515: the
+markdown file the To-do module and Obsidian keep; todo_md.py). Nothing else: no photos, no calls, no messages. The list of actions is mirrored from
 the site's actions.js (test_helper.py keeps them equal), the same discipline as drive.py's verbs: a fixed list.
 """
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import time
 import urllib.error
 import urllib.request
 import webbrowser
+from datetime import date
 from pathlib import Path
 
 from . import VERSION
 from . import settings as S
+from . import todo_md as T
 
 KEY_FILE = 'nimrod_key.json'
 PROTOCOLS = ('2025-06-18', '2025-03-26', '2024-11-05')   # newest first; the client's own is echoed when known
@@ -60,6 +64,29 @@ ACTIONS = {
     'track-prev': 'Previous track', 'track-next': 'Next track',
 }
 MODULE_RE = re.compile(r'^[a-z][a-z0-9_-]{0,39}$')
+
+# Mirrored from web/client/todo_folder.js (test_helper.py keeps them equal): where the to-do list lives in the Nimrod
+# folder, the default list's name, and the bound on what is read.
+TODO_FOLDER = 'To-do'
+TODO_DEFAULT_LIST = 'To-do'
+TODO_FILE_MAX = 1024 * 1024
+
+
+def list_file_name(name) -> str:
+    """A list's file name: todo_folder.js listFileName, the same characters taken out."""
+    clean = re.sub(r'[\\/:*?"<>|\x00-\x1f]', '', str(name or ''))
+    clean = re.sub(r'^\.+', '', re.sub(r'\s+', ' ', clean).strip())
+    return f'{clean or TODO_DEFAULT_LIST}.md'
+
+
+def nimrod_folder(d: Path | None = None) -> Path | None:
+    """The person's Nimrod folder on this computer, from the helper's settings (nimrodFolder), or None."""
+    try:
+        settings, _ = S.load(S.settings_path(d))
+    except Exception:
+        return None
+    root = str(settings.get('nimrodFolder') or '').strip()
+    return Path(root) if root else None
 ID_RE = re.compile(r'^[A-Za-z0-9_-]{1,64}$')
 
 
@@ -213,14 +240,18 @@ def with_button(rec: dict, word: str, action: str, module: str, new_id: str) -> 
 
 
 class Tools:
-    def __init__(self, site_fn, open_page=webbrowser.open, make_id=None):
+    def __init__(self, site_fn, open_page=webbrowser.open, make_id=None, folder_fn=None, today_fn=None):
         self.site_fn = site_fn          # () -> Site, raising NotConnected
         self.open_page = open_page
         self.make_id = make_id or (lambda word, module: f'ai-{word}-{module or "all"}-{int(time.time() * 1000) % 1679616:x}')
+        self.folder_fn = folder_fn or nimrod_folder   # () -> Path of the Nimrod folder, or None
+        self.today_fn = today_fn or date.today
 
     # Each tool: (description, input schema, method). The descriptions are what the AI reads.
     def specs(self):
         person = {'type': 'string', 'description': 'A person\'s id, from list_people.'}
+        todo_list = {'type': 'string', 'optional': True,
+                     'description': 'Which list: a file name in the To-do folder without ".md". Leave out for "To-do".'}
         return {
             'list_people': ('The people on this Nimrod account: whose screens and settings these are. Bindings '
                             'belong to a person.', {}, self.list_people),
@@ -244,14 +275,39 @@ class Tools:
             'open_add_device_page': ('Open the page that installs Nimrod on a new button or controller and sets up '
                                      'its Wi-Fi over its USB cable (Chrome or Edge on this computer). The person '
                                      'types the Wi-Fi password there, not here.', {}, self.open_add_device),
+            # The to-do list (row 2.515): the markdown file in the Nimrod folder on THIS computer, the one the To-do
+            # module and Obsidian keep. Read and changed here, on this computer; nothing goes to the site.
+            'list_todo': ('The to-do list: each task with its id, done or not, due date, priority, who added it, and its '
+                          'sub-tasks indented under it. Read it before changing it.', {'list': todo_list}, self.list_todo),
+            'add_todo': ('Add a task to the to-do list, at the end or as a sub-task of another (under: its id). Steps '
+                         'for a task belong inside it as sub-tasks, not in another file.',
+                         {'text': {'type': 'string', 'description': 'The task, in plain words.'},
+                          'due': {'type': 'string', 'description': 'YYYY-MM-DD, or leave out.', 'optional': True},
+                          'priority': {'type': 'string', 'enum': ['highest', 'high', 'medium', 'normal', 'low', 'lowest'],
+                                       'optional': True},
+                          'under': {'type': 'string', 'description': 'A task id from list_todo, to add a sub-task.',
+                                    'optional': True},
+                          'by': {'type': 'string', 'description': 'Who is adding it, one word (default "ai").',
+                                 'optional': True},
+                          'list': todo_list}, self.add_todo),
+            'change_todo': ('Change one task: tick it done or not, or change its words, due date or priority. task: its '
+                            'id from list_todo, or its exact words when it has no id yet.',
+                            {'task': {'type': 'string'},
+                             'done': {'type': 'boolean', 'optional': True},
+                             'text': {'type': 'string', 'optional': True},
+                             'due': {'type': 'string', 'description': 'YYYY-MM-DD, or "" to clear it.', 'optional': True},
+                             'priority': {'type': 'string', 'enum': ['highest', 'high', 'medium', 'normal', 'low',
+                                                                     'lowest'], 'optional': True},
+                             'list': todo_list}, self.change_todo),
         }
 
     def list_tools(self):
         out = []
         for name, (desc, props, _fn) in self.specs().items():
-            required = [k for k in props if k != 'where']
+            required = [k for k, v in props.items() if k != 'where' and not v.get('optional')]
+            clean = {k: {a: b for a, b in v.items() if a != 'optional'} for k, v in props.items()}
             out.append({'name': name, 'description': desc,
-                        'inputSchema': {'type': 'object', 'properties': props, 'required': required,
+                        'inputSchema': {'type': 'object', 'properties': clean, 'required': required,
                                         'additionalProperties': False}})
         return out
 
@@ -374,12 +430,96 @@ class Tools:
             return f'Could not open a browser here. The page is {url}'
         return f'Opened {url}. Plug the device in by USB, then follow the page (Chrome or Edge).'
 
+    # ---- the to-do list ----
+
+    def _todo_path(self, name) -> Path:
+        root = self.folder_fn()
+        if not root:
+            raise ValueError('No Nimrod folder is set for the helper on this computer. In the helper\'s settings, set '
+                             '"Your Nimrod folder" (nimrodFolder) to the folder the site uses, then ask again.')
+        return Path(root) / TODO_FOLDER / list_file_name(name)
+
+    @staticmethod
+    def _read(path: Path) -> str:
+        if not path.exists():
+            return ''
+        if path.stat().st_size > TODO_FILE_MAX:
+            raise ValueError(f'{path.name} is over a megabyte; it was not read.')
+        with open(path, encoding='utf-8', newline='') as f:   # newline='': CRLF stays CRLF
+            return f.read()
+
+    @staticmethod
+    def _write(path: Path, text: str) -> None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + '.nimrod-tmp')
+        with open(tmp, 'w', encoding='utf-8', newline='') as f:
+            f.write(text)
+        os.replace(tmp, path)   # one step: Obsidian or the site never reads half a file
+
+    def list_todo(self, list=''):  # noqa: A002 - the tool's own argument name
+        path = self._todo_path(list)
+        text = self._read(path)
+        doc = T.parse_todo(text)
+        tasks = T.all_tasks(doc)
+        if not tasks:
+            return f'No tasks yet in {path}.'
+        today = T._today(self.today_fn())
+        left = sum(1 for t in tasks if not t['done'])
+        return (f'{path} - {left} not done of {len(tasks)}.\n'
+                + '\n'.join(T.describe(t, today) for t in tasks))
+
+    def add_todo(self, text, due='', priority='', under='', by='ai', list=''):  # noqa: A002
+        if due and not T.ISO_DAY.match(str(due)):
+            raise ValueError('due: YYYY-MM-DD.')
+        path = self._todo_path(list)
+        now = self._read(path)
+        if under and not T.find_task(T.parse_todo(now), str(under)):
+            raise ValueError(f'under: no task with the id {under} (list_todo shows the ids).')
+        got = T.add_task(now, {'text': text, 'due': due or None, 'priority': priority or 'normal', 'by': by or None},
+                         under=str(under) if under else None)
+        if not got:
+            raise ValueError('text: say what the task is.')
+        self._write(path, got['text'])
+        return f'Added "{" ".join(str(text).split())}" (id {got["id"]}) to {path.name}.'
+
+    def change_todo(self, task, done=None, text=None, due=None, priority=None, list=''):  # noqa: A002
+        if due and not T.ISO_DAY.match(str(due)):
+            raise ValueError('due: YYYY-MM-DD, or "" to clear it.')
+        path = self._todo_path(list)
+        now = self._read(path)
+        doc = T.parse_todo(now)
+        ref = str(task or '').strip()
+        hit = T.find_task(doc, ref)
+        if not hit:
+            same = [t for t in T.all_tasks(doc) if t['text'].casefold() == ref.casefold()]
+            if len(same) > 1:
+                raise ValueError(f'{len(same)} tasks say "{ref}"; use the id from list_todo.')
+            hit = same[0] if same else None
+        if not hit:
+            raise ValueError(f'No task "{ref}" (list_todo shows the ids and words).')
+        patch = {}
+        if done is not None:
+            patch['done'] = bool(done)
+        if text:
+            patch['text'] = str(text)
+        if due is not None:
+            patch['due'] = due or None
+        if priority:
+            patch['priority'] = priority
+        if not patch:
+            return 'Nothing to change: give done, text, due or priority.'
+        got = T.update_task(now, hit['id'] or hit['line'], patch, now=self.today_fn())
+        self._write(path, got['text'])
+        after = T.find_task(T.parse_todo(got['text']), got['id'])
+        return f'Changed: {T.describe(after, T._today(self.today_fn()))}'
+
 
 # ---- the protocol ---------------------------------------------------------------------------------------------
 
 INSTRUCTIONS = ('Nimrod is a website of screens for a person (photos, games, a communication board) driven by '
-                'switches and buttons. These tools set up a person\'s Nimrod buttons (Yes, No, Other). Ask which '
-                'person when there is more than one, and say what you changed.')
+                'switches and buttons. These tools set up a person\'s Nimrod buttons (Yes, No, Other), and read and '
+                'change the to-do list kept in the Nimrod folder on this computer. Ask which person when there is more '
+                'than one, and say what you changed.')
 
 
 def handle(msg: dict, tools: Tools) -> dict | None:
