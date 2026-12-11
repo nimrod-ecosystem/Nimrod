@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>To-do - the module and its file - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .host{width:520px;height:420px;border:1px solid #ccc;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>To-do</h1>
+<p>Row 2.515: the To-do module and its file (todo_folder.js) against a fake Nimrod folder. A press ticks one task and
+changes that one line; an edit made elsewhere is never overwritten; no folder is a line on the panel, not a gate.</p>
+<div id="results"></div>
+<div id="summary">running...</div>
+
+<script type="module">
+import { readList, changeList, listFileName, TODO_FOLDER } from '../todo_folder.js';
+import { addTask, updateTask, parseTodo } from '../todo_md.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import '../modules/todo.js';
+import { TODO_VERB_TOPICS } from '../modules/todo.js';
+import { CATALOG } from '../modules_catalog.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const line = document.createElement('div');
+  if (cond) { passed += 1; line.className = 'pass'; line.textContent = `PASS  ${name}`; }
+  else { failed += 1; line.className = 'fail'; line.textContent = `FAIL  ${name}   ${detail}`; }
+  out.append(line);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 3000) => { const t0 = performance.now(); while (performance.now() - t0 < ms) { try { if (fn()) return true; } catch { /* not yet */ } await sleep(20); } return false; };
+
+// ---- a fake folder (the File System Access shape the site uses) ----
+function fakeFile(name, initial = '') {
+  let text = initial;
+  return {
+    kind: 'file', name,
+    async getFile() { const t = text; return { size: new TextEncoder().encode(t).length, text: async () => t }; },
+    async createWritable() { let buf = ''; return { async write(s) { buf += s; }, async close() { text = buf; } }; },
+    _text: () => text, _set: (t) => { text = t; },
+  };
+}
+function fakeDir(name, { permission = 'granted' } = {}) {
+  const kids = new Map();
+  const d = {
+    kind: 'directory', name, perm: permission, asked: 0,
+    async getDirectoryHandle(n, o) { if (!kids.has(n)) { if (!o?.create) throw new DOMException('no', 'NotFoundError'); kids.set(n, fakeDir(n)); } return kids.get(n); },
+    async getFileHandle(n, o) { if (!kids.has(n)) { if (!o?.create) throw new DOMException('no', 'NotFoundError'); kids.set(n, fakeFile(n)); } return kids.get(n); },
+    async *entries() { for (const [k, v] of kids) yield [k, v]; },
+    async *values() { for (const v of kids.values()) yield v; },
+    async queryPermission() { return d.perm; },
+    async requestPermission() { d.asked += 1; d.perm = 'granted'; return 'granted'; },
+    _kids: kids,
+  };
+  return d;
+}
+const mapStore = (entries = {}) => { const m = new Map(Object.entries(entries)); return { get: async (k) => m.get(k) || null, put: async (k, h) => { m.set(k, h); return true; }, del: async (k) => m.delete(k) }; };
+
+(async () => {
+try {
+  section('the file');
+  check('a list’s file name: its name and .md; nothing a file name cannot hold', listFileName('Shopping') === 'Shopping.md'
+    && listFileName('') === 'To-do.md' && listFileName('a/b:c') === 'abc.md' && listFileName('..x') === 'x.md');
+  check('*** no Nimrod folder on this device: "none", nothing made ***', (await readList('To-do', { store: mapStore() })).state === 'none');
+  const asking = fakeDir('Nimrod', { permission: 'prompt' });
+  check('a folder the browser wants allowed again: "ask"', (await readList('To-do', { store: mapStore({ root: asking }) })).state === 'ask');
+  const root = fakeDir('Nimrod');
+  const store = mapStore({ root });
+  check('*** allowed, no list yet: "empty", and reading made no To-do folder ***',
+    (await readList('To-do', { store })).state === 'empty' && !root._kids.has(TODO_FOLDER));
+  const w1 = await changeList('To-do', (t) => addTask(t, { text: 'Buy milk', by: 'mike' }), { store });
+  check('*** the first task makes To-do/To-do.md ***', w1.ok && root._kids.get(TODO_FOLDER)?._kids.get('To-do.md')?._text().startsWith('- [ ] Buy milk #by/mike ^t'),
+    J(w1));
+  const file = root._kids.get(TODO_FOLDER)._kids.get('To-do.md');
+  // Obsidian, meanwhile: a heading and a task of its own.
+  file._set(`# Mine\n${file._text()}- [ ] Written in Obsidian\n`);
+  const id = w1.result.id;
+  const w2 = await changeList('To-do', (t) => updateTask(t, id, { done: true }, { now: new Date(2026, 11, 10) }), { store });
+  check('*** a change is applied to the file as it is NOW: the edit made elsewhere is kept ***', w2.ok
+    && file._text() === `# Mine\n- [x] Buy milk #by/mike ✅ 2026-12-10 ^${id}\n- [ ] Written in Obsidian\n`, J(file._text()));
+  check('nothing to change writes nothing', (await changeList('To-do', () => null, { store })).state === 'unchanged');
+
+  section('the module');
+  const m = getManifest('todo');
+  check('registered as "todo", on the new core, with its settings', m?.title === 'To-do' && m.core === 'new'
+    && m.settings.map((s) => s.key).join() === 'list,showDone,priorities,checkEverySec');
+  check('*** in the catalog (beta, touch) ***', CATALOG.some((c) => c.type === 'todo' && c.stage === 'beta' && c.use === 'touch'));
+  file._set(['- [ ] Later one 📅 2026-12-30 ^ta001', '- [ ] Call the pharmacy ⏫ 📅 2026-12-01 ^ta002', '    - [ ] Find the number',
+    '    - It is on the label.', '- [x] Done already ✅ 2026-12-02 ^ta003', ''].join('\n'));
+  const host = document.createElement('div'); host.className = 'host'; document.body.append(host);
+  const bus = createBus();
+  const inst = mountModule('todo', { mount: host, bus, state: null, events: null, user: null, profileId: 'p', personId: null,
+    instanceId: 'td1', folderStore: store, now: () => new Date(2026, 11, 10, 9) });
+  await inst.init();
+  const probe = () => inst.impl.__probe();
+  check('(setup) it read the list', await until(() => probe().state === 'ok'), J(probe().state));
+  check('*** overdue first, then by date; done last ***', J(probe().tasks.filter((t) => !/Find/.test(t.words)).map((t) => t.words))
+    === J(['Call the pharmacy', 'Later one', 'Done already']), J(probe().tasks));
+  const fold = host.querySelector('[data-td-fold]');
+  check('*** a task with a sub-task and a step is a CLOSED fold ***', !!fold && !fold.open && /1 more, a step/.test(fold.querySelector('summary').textContent),
+    fold?.querySelector('summary')?.textContent);
+  check('overdue says so', /Overdue: 2026-12-01/.test(host.textContent));
+  const stops = () => probe().walk.stops();
+  check('*** a switch’s walk: the box, Add, each task, and the fold’s summary - not what is inside it ***',
+    !stops().some((s) => /Find the number/.test(s.textContent)) && stops().some((s) => s.tagName === 'SUMMARY'), stops().map((s) => s.tagName + ':' + s.textContent.trim().slice(0, 20)).join(' | '));
+  fold.open = true; fold.dispatchEvent(new Event('toggle'));
+  await sleep(30);
+  check('opened, the sub-task is a stop too', stops().some((s) => /Find the number/.test(s.textContent)));
+  host.querySelector('[data-td-tick="ta002"]').click();
+  check('*** a press ticks it: that one line changes in the file ***', await until(() => /- \[x\] Call the pharmacy ⏫ 📅 2026-12-01 ✅ 2026-12-10 \^ta002/.test(file._text())), file._text());
+  check('...and the panel shows it done', await until(() => probe().tasks.find((t) => t.key === 'ta002')?.done === true));
+  check('the fold somebody opened stays open across the redraw', host.querySelector('[data-td-fold="ta002"]')?.open === true);
+  const input = host.querySelector('[data-td-add] input');
+  input.value = 'Ring the bank';
+  host.querySelector('[data-td-add] button').click();
+  check('*** typed and added: the file has it, and the panel ***', await until(() => /- \[ \] Ring the bank \^t[0-9a-f]{4}/.test(file._text())
+    && probe().tasks.some((t) => t.words === 'Ring the bank')), file._text());
+  file._set(`${file._text()}- [ ] From Obsidian ^ta009\n`);
+  await probe().refresh();
+  check('*** a task written elsewhere shows when the file is read again ***', probe().tasks.some((t) => t.words === 'From Obsidian'));
+  bus.publish(TODO_VERB_TOPICS.next);
+  check('a switch walks it', !!host.querySelector('.is-scan') || !!probe().walk.current());
+  inst.destroy(); host.remove();
+
+  section('nothing waits on anybody');
+  const host2 = document.createElement('div'); host2.className = 'host'; document.body.append(host2);
+  const inst2 = mountModule('todo', { mount: host2, bus: createBus(), state: null, events: null, user: null, profileId: 'p', personId: null,
+    instanceId: 'td2', folderStore: mapStore(), canPickFolder: true });
+  await inst2.init();
+  check('*** no folder: a line saying where to choose one, no box, no gate ***', inst2.impl.__probe().say === 'none'
+    && !host2.querySelector('[data-td-add]') && /Your own folders/.test(host2.textContent));
+  inst2.destroy(); host2.remove();
+  const host4 = document.createElement('div'); host4.className = 'host'; document.body.append(host4);
+  const inst4 = mountModule('todo', { mount: host4, bus: createBus(), state: null, events: null, user: null, profileId: 'p', personId: null,
+    instanceId: 'td4', folderStore: mapStore(), canPickFolder: false });
+  await inst4.init();
+  check('*** a phone browser (no folders at all): says so, never "choose one" ***', inst4.impl.__probe().say === 'no-folders'
+    && !/Your own folders/.test(host4.textContent) && /computer/.test(host4.textContent), host4.textContent);
+  inst4.destroy(); host4.remove();
+  const askRoot = fakeDir('Nimrod', { permission: 'prompt' });
+  const host3 = document.createElement('div'); host3.className = 'host'; document.body.append(host3);
+  const inst3 = mountModule('todo', { mount: host3, bus: createBus(), state: null, events: null, user: null, profileId: 'p', personId: null,
+    instanceId: 'td3', folderStore: mapStore({ root: askRoot }) });
+  await inst3.init();
+  check('a folder to allow again: one button that does it', inst3.impl.__probe().say === 'ask' && !!host3.querySelector('[data-td-allow]'));
+  host3.querySelector('[data-td-allow]').click();
+  check('...pressed, it asks the browser and reads the list', await until(() => askRoot.asked === 1 && inst3.impl.__probe().say === 'ok'), J(inst3.impl.__probe().say));
+  inst3.destroy(); host3.remove();
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+const sum = document.getElementById('summary');
+sum.textContent = failed === 0 ? `ALL PASS - ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+sum.className = failed ? 'fail' : 'pass';
+sum.dataset.done = 'true'; sum.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

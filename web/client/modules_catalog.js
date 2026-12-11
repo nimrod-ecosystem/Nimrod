@@ -797,6 +797,18 @@ export const CATALOG = [
     needs: 'Nothing.',
     why: 'Voice, tracking (a movement used as the pointer), keys and switches, phones and other screens, in one list. Each is one press from where it is set up.',
   },
+  // (row 2.515, 2026-12-10) To-do: a list kept as a markdown file in the person's Nimrod folder, the one Obsidian opens.
+  // `touch`: ticking a task is a press; left alone it is a list to read. 'practice' with the other things a person does.
+  {
+    type: 'todo',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'A to-do list, kept as a file in your Nimrod folder.',
+    needs: 'A Nimrod folder chosen on this device (the settings menu, This screen, “Your own folders”).',
+    why: 'The same file Obsidian opens, so the list is yours wherever you keep working. Due dates, priorities, and '
+      + 'sub-lists that open with a press; a tick made in either place shows in the other.',
+  },
   // 2026-11-30 (the pages plan step 2; Mike: "The pages are supposed to be modules"): the settings page's Devices tab,
   // whole, in a panel. `touch`: left alone it is a page to read; nothing waits on anybody.
   {
