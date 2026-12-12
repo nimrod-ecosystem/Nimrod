@@ -1221,8 +1221,9 @@ registerModule(
         const mine = (sources || []).filter((x) => mayShowSource(x, personOf(ctx)));
         if (mine.length) {
           const names = mine.map((x) => x.label || x.base_url || x.id).join(', ');
-          setStatus(`The chosen photo source is gone (${escapeHtml(names)} connected). `
-            + 'Pick one for this panel in Screens — this panel’s “Photos from” setting.', true);
+          const gone = `The chosen photo source is gone (${escapeHtml(names)} connected).`;
+          if (await phoneOffer(gone)) return;
+          setStatus(`${gone} Pick one for this panel in Screens — this panel’s “Photos from” setting.`, true);
           return;
         }
         return showNoSource();
@@ -1233,7 +1234,24 @@ registerModule(
       // half is only the wiring. See §E-fail for what they used to be.
       const f = listingFailure(err, source, cfg.album);
       if (f.action === 'Allow') setStatus(f.text, false, allowAction(source));
+      else if (await phoneOffer(f.text)) return;
       else setStatus(f.text, f.retry);
+    }
+
+    // (Mike, 2026-12-11: "People might even want to use the photos that are already on their phone.") A browser that
+    // cannot open folders (every phone's) cannot show a computer's folder, so whatever went wrong, the panel also offers
+    // that device's own pictures, from the press (kept in this browser only: device_pictures.js). -> whether it did.
+    async function phoneOffer(text) {
+      try {
+        const { isFolderPickerSupported } = await import('../folder_source.js');
+        const canPick = typeof ctx.canPickFolder === 'function' ? ctx.canPickFolder : isFolderPickerSupported;
+        if (canPick()) return false;
+      } catch { return false; }
+      setStatus(`${text} This device cannot open a computer’s folders; its own pictures can show here instead.`, false, {
+        label: 'Add pictures from this device',
+        run: () => pickDevicePictures(),
+      });
+      return true;
     }
 
     async function showNoSource() {

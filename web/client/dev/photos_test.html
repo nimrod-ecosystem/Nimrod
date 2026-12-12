@@ -1606,6 +1606,32 @@ const OKPIC = (tag) => 'data:image/svg+xml,' + encodeURIComponent(
     inst.destroy();
     host.remove();
   }
+  // (Mike, 2026-12-11) A PHONE WHOSE PANEL IS SET TO A COMPUTER'S SOURCE: whatever the failure, it is offered its own pictures.
+  {
+    const host = document.createElement('div');
+    document.body.append(host);
+    let cfg = { sourceId: 'desk' };
+    const state = { get: () => cfg, set: (p) => { cfg = { ...cfg, ...p }; },
+                    subscribe: (f) => { f(cfg); return () => {}; }, flush() {} };
+    const gone = Object.assign(new Error('gone'), { code: 'missing' });
+    const inst = mountModule('photos', {
+      mount: host, bus: createBus(), state,
+      events: { append: () => Promise.resolve(), subscribe() {}, load: () => Promise.resolve() },
+      user: USER, profileId: 'p', canPickFolder: () => false,
+      sources: { list: async () => [{ id: 'desk', label: 'Desk pictures', kind: 'folder', local: true }],
+                 listing: async () => { throw gone; }, add: async () => { throw new Error('no add in test'); }, remove: async () => {} },
+      listSource: async () => { throw gone; },
+    });
+    inst.init();
+    await sleep(400);
+    const status = host.querySelector('[data-status]');
+    const btn = host.querySelector('[data-status] [data-action]');
+    check('*** a phone whose panel is set to a computer\'s folder: offered its own pictures, not a dead end ***',
+      !!btn && /add pictures from this device/i.test(btn.textContent) && /cannot open a computer/i.test(status?.textContent || ''),
+      status?.innerHTML);
+    inst.destroy();
+    host.remove();
+  }
 
   // The RECOVERY control - the one somebody reaches for when something is already wrong.
   await pressRetry('photos', check);
