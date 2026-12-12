@@ -406,5 +406,27 @@ for i in range(30):
 check("targeted sessions cannot grow without bound", len(small_st._target) <= 5)
 check("the list is asked over plain HTTP, not the socket: a socket 'screens' message is dropped", parse_message({"type": "screens"}) is None)
 
+section("which screens a Wi-Fi device drives (Mike, 2026-12-11)")
+clock = [100.0]
+dt = ScreenTargets(now=lambda: clock[0])
+TV, TAB, TAB2, PHONE = object(), object(), object(), object()
+dt.named(TV, "living-tv", "Living room"); dt.named(TAB, "tablet-01", "Tablet"); dt.named(TAB2, "tablet-01", "Tablet")
+dt.named(PHONE, "phone-001", "Phone")
+ALL = [TV, TAB, TAB2, PHONE]
+check("a screen saying a person used it: only that, nothing else read", parse_message({"type": "active", "x": 1}) == {"type": "active"})
+check("*** nobody has used any screen yet: every one hears it (today's behaviour, nothing goes quiet) ***", dt.for_device(ALL, None) == ALL)
+dt.touched(TV); clock[0] = 105.0; dt.touched(TAB)
+check("*** the default: the screen used last ***", dt.for_device(ALL, None) == [TAB, TAB2], "two tabs of the tablet are one screen")
+clock[0] = 110.0; dt.touched(TV)
+check("...and it follows the person to the next screen they use", dt.for_device(ALL, {"mode": "recent"}) == [TV])
+check("all: every screen", dt.for_device(ALL, {"mode": "all"}) == ALL)
+check("*** chosen: only the ones named (one, or some) ***", dt.for_device(ALL, {"mode": "chosen", "screens": ["phone-001"]}) == [PHONE]
+      and dt.for_device(ALL, {"mode": "chosen", "screens": ["phone-001", "living-tv"]}) == [TV, PHONE])
+check("chosen, none of them open: none (the device is told 0)", dt.for_device([TAB], {"mode": "chosen", "screens": ["living-tv"]}) == [])
+check("a choice that does not read is the default", dt.for_device(ALL, {"mode": "nonsense"}) == [TV] and dt.for_device(ALL, "x") == [TV])
+check("chosen with rubbish ids keeps only real ones", dt.for_device(ALL, {"mode": "chosen", "screens": ["no", 5, None, "tablet-01"]}) == [TAB, TAB2])
+dt.left(TV)
+check("the screen used last went away: the next most recent", dt.for_device([TAB, TAB2, PHONE], None) == [TAB, TAB2])
+
 print(f"\n{passed} passed, {failed} failed")
 sys.exit(1 if failed else 0)

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Which screen a Wi-Fi device drives - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>Which screen a Wi-Fi device drives</h1>
+<p>Mike, 2026-12-11: the screen used last by default, and a choice of one, some or all. The server picks the screens
+(drive.py, test_drive.py); this checks the card that saves the choice and the screen saying a person used it.</p>
+<div id="results"></div>
+<div id="summary">running...</div>
+
+<script type="module">
+import { mountDeviceTargets, targetOf, withTarget, TARGET_MODES } from '../device_targets.js';
+import { connectDrive, attachDriveToBus, ACTIVE_EVERY_MS } from '../drive.js';
+import { createBus } from '../bus.js';
+import { ACTIVATION_TOPIC } from '../input.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const line = document.createElement('div');
+  if (cond) { passed += 1; line.className = 'pass'; line.textContent = `PASS  ${name}`; }
+  else { failed += 1; line.className = 'fail'; line.textContent = `FAIL  ${name}   ${detail}`; }
+  out.append(line);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+const tick = (ms = 20) => new Promise((r) => setTimeout(r, ms));
+
+function fakeState(start = {}) {
+  let v = start;
+  return { sets: 0, load: async () => v, get: () => v, set(n) { v = n; this.sets += 1; } };
+}
+
+(async () => {
+try {
+  section('the choice');
+  check('nothing saved: the screen used last', J(targetOf({}, 'dial')) === J({ mode: 'recent', screens: [] }));
+  check('a choice that does not read is the default', targetOf({ dial: { mode: 'x', screens: 'y' } }, 'dial').mode === 'recent');
+  const r = withTarget({ buttons: { mode: 'all', screens: [] } }, 'dial', { mode: 'chosen', screens: ['a', 'a', 'b'] });
+  check('one device changed, the other kept, no screen twice', J(r) === J({ buttons: { mode: 'all', screens: [] }, dial: { mode: 'chosen', screens: ['a', 'b'] } }), J(r));
+  check('three choices, the recommended one first', TARGET_MODES[0].value === 'recent' && TARGET_MODES.length === 3);
+
+  section('the card');
+  const st = fakeState({ dial: { mode: 'chosen', screens: ['old-screen'] } });
+  const host = document.createElement('div'); document.body.append(host);
+  const card = mountDeviceTargets(host, { state: st, listScreens: async () => [{ id: 'living-tv', name: 'Living room' }, { id: 'tablet-01', name: 'Tablet' }] });
+  await card.ready;
+  const dial = host.querySelector('[data-dt-device="dial"]');
+  const buttons = host.querySelector('[data-dt-device="buttons"]');
+  check('one row per kind of Wi-Fi device (the Dial, the buttons)', !!dial && !!buttons);
+  check('the buttons: the screen used last, by default', buttons.querySelector('[data-dt-mode]').value === 'recent' && !buttons.querySelector('[data-dt-screens]'));
+  const boxes = [...dial.querySelectorAll('[data-dt-screen]')];
+  check('*** chosen: the screens on now to tick, and one ticked earlier and off now kept, saying so ***',
+    boxes.length === 3 && boxes.find((b) => b.dataset.dtScreen === 'old-screen').checked && /off now/.test(dial.textContent)
+    && /Living room/.test(dial.textContent), dial.textContent);
+  const tv = dial.querySelector('[data-dt-screen="living-tv"]');
+  tv.checked = true; tv.dispatchEvent(new Event('change', { bubbles: true }));
+  check('ticking a screen saves it with the others', J([...st.get().dial.screens].sort()) === J(['living-tv', 'old-screen']), J(st.get()));
+  const bm = host.querySelector('[data-dt-device="buttons"] [data-dt-mode]');
+  bm.value = 'all'; bm.dispatchEvent(new Event('change', { bubbles: true }));
+  check('choosing "every screen" for the buttons saves it, the Dial untouched', st.get().buttons.mode === 'all' && st.get().dial.mode === 'chosen');
+  card.destroy();
+  const h2 = document.createElement('div'); document.body.append(h2);
+  const c2 = mountDeviceTargets(h2, { state: fakeState({ dial: { mode: 'chosen', screens: [] } }), listScreens: async () => [] });
+  await c2.ready;
+  check('chosen with no screen on: says how to get one listed', !!h2.querySelector('[data-dt-none]'));
+  c2.destroy();
+
+  section('a screen says a person used it');
+  // A fake socket, so the screen side can be watched without a server.
+  const sent = [];
+  const sockets = [];
+  class FakeWS {
+    constructor() { sockets.push(this); this.onopen = this.onmessage = this.onclose = this.onerror = null; }
+    send(m) { sent.push(JSON.parse(m)); }
+    close() { this.onclose?.(); }
+  }
+  const fakeFetch = async () => ({ ok: true, json: async () => ({ ticket: 'T', expires_in: 30 }) });
+  let clock = 1000;
+  const bus = createBus();
+  const target = new EventTarget();
+  const link = attachDriveToBus(bus, { personId: 'p1', fetchImpl: fakeFetch, SocketImpl: FakeWS, now: () => clock,
+    gate: () => 'local', win: target });
+  await tick(20);
+  sockets[sockets.length - 1]?.onopen?.();
+  const actives = () => sent.filter((m) => m.type === 'active').length;
+  if (link.state() !== 'connected') {
+    check('the fake socket connects (the test itself)', false, link.state());
+  } else {
+    target.dispatchEvent(new Event('pointerdown'));
+    check('*** a touch on the screen: it says so once ***', actives() === 1, J(sent));
+    target.dispatchEvent(new Event('keydown'));
+    check(`a second within ${ACTIVE_EVERY_MS / 1000} s: not said again`, actives() === 1);
+    clock += ACTIVE_EVERY_MS + 1;
+    bus.publish(ACTIVATION_TOPIC, { device: 'keyboard', accepted: true });
+    check('a switch or key press the screen took, later: said', actives() === 2);
+    clock += ACTIVE_EVERY_MS + 1;
+    bus.publish(ACTIVATION_TOPIC, { device: 'remote', deviceClass: 'remote', accepted: true });
+    check('a remote helper\'s press is not somebody at this screen: not said', actives() === 2);
+    link.close();
+    clock += ACTIVE_EVERY_MS + 1;
+    target.dispatchEvent(new Event('pointerdown'));
+    check('closed: its listeners are gone', actives() === 2);
+  }
+  const driver = connectDrive({ personId: 'p1', role: 'driver', fetchImpl: fakeFetch, SocketImpl: FakeWS });
+  await tick(20);
+  sockets[sockets.length - 1]?.onopen?.();
+  check('a driver never says it (only a screen can be used here)', driver.sendActive() === false);
+  driver.close();
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+const sum = document.getElementById('summary');
+sum.textContent = failed === 0 ? `ALL PASS - ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+sum.className = failed ? 'fail' : 'pass';
+sum.dataset.done = 'true'; sum.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

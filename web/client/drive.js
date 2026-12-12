@@ -35,6 +35,9 @@ import { gatePermits, senderMeta, DEFAULT_REMOTE_ROLE } from './sender.js';
 
 // Mirrored from actions.js, and mirrored again on the server. Duplicated on purpose: this
 // is a boundary, and a boundary that widens because another file grew an entry is not one.
+/** (2026-12-11) A screen says "a person used me" at most this often (sendActive, argued there). */
+export const ACTIVE_EVERY_MS = 10000;
+
 export const DRIVE_VERBS = [
   'select', 'back', 'next', 'prev', 'up', 'down', 'left', 'right', 'menu',
   'focus-next', 'focus-prev',
@@ -415,10 +418,27 @@ export function connectDrive({
     });
   }
 
+  // *** WHICH SCREEN A WI-FI DEVICE DRIVES (Mike, 2026-12-11: "recommended", and a setting for one, some or all). *** A
+  // SCREEN tells the server a person just used it (a touch, a key, a switch on it): by default the Dial's and the
+  // buttons' presses go to the screen used last (drive.py ScreenTargets.for_device). Nothing else is said: no what, no
+  // where. AT MOST ONE EVERY ACTIVE_EVERY_MS, argued: "used last" only has to tell screens apart at a person's pace
+  // (walking from one to another takes longer), and a screen being pressed all day sends six small messages a minute,
+  // not one per press.
+  let lastActive = -Infinity;
+  function sendActive() {
+    if (role !== 'screen') return false;
+    if (!sock || state !== 'connected') return false;
+    const t = now();
+    if (t - lastActive < ACTIVE_EVERY_MS) return true;
+    lastActive = t;
+    try { sock.send(JSON.stringify({ type: 'active' })); return true; } catch { return false; }
+  }
+
   open();
 
   return {
     send,
+    sendActive,
     setDriving,
     driving: () => driving,
     sendSignal,
@@ -571,6 +591,30 @@ export function attachDriveToBus(bus, opts = {}) {
       opts.onDevice?.(device, word);
     },
   });
+  // (2026-12-11) A PERSON USING THIS SCREEN: a touch or a key anywhere on it, or a switch / controller press the screen's
+  // own input took (not a remote's, not a Wi-Fi device's word: those are not somebody at this screen). `win: null` = none.
+  const win = opts.win !== undefined ? opts.win : (typeof window !== 'undefined' ? window : null);
+  const markUsed = () => { try { link.sendActive(); } catch { /* the socket is down: the next press says it */ } };
+  const USED_EVENTS = ['pointerdown', 'keydown'];
+  const usedOff = typeof AbortController === 'function' ? new AbortController() : null;
+  if (win && typeof win.addEventListener === 'function') {
+    for (const e of USED_EVENTS) win.addEventListener(e, markUsed, { capture: true, passive: true, signal: usedOff?.signal });
+  }
+  let offUsed = null;
+  try {
+    offUsed = bus.subscribe?.(ACTIVATION_TOPIC, (a) => {
+      if (a && a.accepted !== false && a.device !== 'remote' && a.deviceClass !== 'remote') markUsed();
+    }) || null;
+  } catch { offUsed = null; }
+  const rawClose = link.close;
+  link.close = () => {
+    usedOff?.abort();
+    if (win && typeof win.removeEventListener === 'function') {
+      for (const e of USED_EVENTS) win.removeEventListener(e, markUsed, true);
+    }
+    try { offUsed?.(); } catch { /* gone */ }
+    return rawClose();
+  };
   // "PLAY THIS GAME TOGETHER", asked from a call (2026-10-12): opening a game on this screen is a press on it, so it
   // meets the SAME gate a remote press does - the person's own (gate, role) - and a refused one is reported the same
   // way, in the same list ("why nothing happened"). Only what passes reaches the screen's listeners.

@@ -19,7 +19,7 @@ Fake browsers stand in for each case; the manifest and the service worker are ch
 <div id="summary">running...</div>
 
 <script type="module">
-import { noticeSupport, turnOnNotices, mountDeviceNotices, isAppleTouch, NOTICE_STATES as S } from '../push_notices.js';
+import { noticeSupport, turnOnNotices, mountDeviceNotices, isAppleTouch, deviceLabel, NOTICE_STATES as S } from '../push_notices.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -95,6 +95,74 @@ try {
   const c3 = mountDeviceNotices(h3, { win: silk });
   check('Silk is named when it is the one that cannot', /Silk/.test(h3.textContent) && /still show while Nimrod is open/.test(h3.textContent));
   c3.destroy();
+
+  section('step 2: the site sends (2026-12-11, Mike: "yes to pywebpush")');
+  // A fake browser with a push manager, and a fake site (the page's signed-in fetch).
+  function pushWin(opts = {}) {
+    const fw = fakeWin(opts);
+    let sub = null;
+    const pm = {
+      getSubscription: async () => sub,
+      subscribe: async (o) => { fw._calls.subscribed = o; sub = { endpoint: 'https://fcm.googleapis.com/fcm/send/dev1',
+        toJSON: () => ({ endpoint: 'https://fcm.googleapis.com/fcm/send/dev1', keys: { p256dh: 'k', auth: 'a' } }),
+        unsubscribe: async () => { sub = null; fw._calls.letGo = true; return true; } }; return sub; },
+    };
+    const reg = { pushManager: pm };
+    fw.navigator.serviceWorker.register = async (url, o) => { fw._calls.registered.push([url, o?.scope]); return reg; };
+    fw.navigator.serviceWorker.ready = Promise.resolve(reg);
+    fw.navigator.serviceWorker.getRegistration = async () => reg;
+    return fw;
+  }
+  function fakeSite(key = 'BNcRdreALRFXTkOOUHK1EtK2wtaz5Ry4YfYCA_0QTpQtUbVlUls0VJXg7A8u-Ts1XbjhazAkj7I99e8QcYP7DkM') {
+    const s = { sent: [], devices: [] };
+    s.api = async (path, body) => {
+      s.sent.push([path, body]);
+      if (path.startsWith('/api/me/webpush/subscribe')) { s.devices = [{ label: body.label, person: body.personId, words: false, mine: true }]; return { ok: true, devices: s.devices }; }
+      if (path.startsWith('/api/me/webpush/unsubscribe')) { s.devices = []; return { ok: true, devices: [] }; }
+      if (path.startsWith('/api/me/webpush/test')) return { ok: true, result: 'ok' };
+      if (path.startsWith('/api/me/webpush/words')) { s.devices[0].words = body.words; return { ok: true }; }
+      if (path.startsWith('/api/me/webpush')) return { key, devices: path.includes('endpoint=') ? s.devices : s.devices.map((d) => ({ ...d, mine: false })) };
+      return null;
+    };
+    return s;
+  }
+  const pw = pushWin({ ua: 'Mozilla/5.0 (Linux; Android 15; SM-F966U) Chrome/131 Mobile' });
+  const site = fakeSite();
+  const h4 = document.createElement('div'); document.body.append(h4);
+  const c4 = mountDeviceNotices(h4, { win: pw, api: site.api, personId: 'p1', personName: 'Mike' });
+  await c4.ready;
+  check('*** still nothing asked or subscribed on mounting ***', pw._calls.asked === 0 && !pw._calls.subscribed);
+  h4.querySelector('[data-dn-on]').click();
+  await new Promise((r) => setTimeout(r, 60));
+  const subPost = site.sent.find(([p]) => p === '/api/me/webpush/subscribe');
+  check('*** pressed: asked, subscribed with the site\'s key, and the address given to the site for the person ***',
+    pw._calls.asked === 1 && pw._calls.subscribed?.userVisibleOnly === true && pw._calls.subscribed.applicationServerKey instanceof Uint8Array
+    && pw._calls.subscribed.applicationServerKey.length === 65 && subPost && subPost[1].personId === 'p1' && subPost[1].label === 'Android phone', J(site.sent));
+  check('the card says whose notices come here, with the test, the words choice (off) and stop',
+    /Mike’s notices come to this device/.test(h4.textContent) && !!h4.querySelector('[data-dn-test]') && !!h4.querySelector('[data-dn-stop]')
+    && h4.querySelector('[data-dn-words]') && !h4.querySelector('[data-dn-words]').checked, h4.textContent);
+  h4.querySelector('[data-dn-test]').click();
+  await new Promise((r) => setTimeout(r, 30));
+  check('Send a test: asks the site for this device, and says it is on its way', site.sent.some(([p, b]) => p === '/api/me/webpush/test'
+    && b.endpoint === 'https://fcm.googleapis.com/fcm/send/dev1') && /Sent/.test(h4.textContent));
+  const wbox = h4.querySelector('[data-dn-words]'); wbox.checked = true; wbox.dispatchEvent(new Event('change', { bubbles: true }));
+  await new Promise((r) => setTimeout(r, 30));
+  check('the words choice is saved for this device', site.sent.some(([p, b]) => p === '/api/me/webpush/words' && b.words === true));
+  h4.querySelector('[data-dn-stop]').click();
+  await new Promise((r) => setTimeout(r, 60));
+  check('Stop notices here: the site forgets it and the browser lets the address go', site.devices.length === 0 && pw._calls.letGo
+    && /Stopped/.test(h4.textContent), h4.textContent);
+  c4.destroy();
+  const pw2 = pushWin({ perm: 'granted' });
+  const h5 = document.createElement('div'); document.body.append(h5);
+  const c5 = mountDeviceNotices(h5, { win: pw2, api: fakeSite(null).api, personId: 'p1' });
+  await c5.ready;
+  check('a site with no keys yet: allowed, sending not on, nothing subscribed', /not on yet/.test(h5.textContent) && !pw2._calls.subscribed);
+  c5.destroy();
+  check('a device gets a plain name, never anything identifying', deviceLabel(silk) === 'Fire tablet' && deviceLabel(iphone) === 'iPhone'
+    && deviceLabel(fakeWin()) === 'Computer');
+  check('the blocked words name both icons (Mike: "the lock icon"; Chrome on Android shows two sliders)',
+    (() => { const h = document.createElement('div'); const c = mountDeviceNotices(h, { win: fakeWin({ perm: 'denied' }) }); const t = h.textContent; c.destroy(); return /the lock, or the two sliders/.test(t); })());
 
   section('the files');
   const man = await (await fetch('/manifest.json', { cache: 'no-store' })).json();

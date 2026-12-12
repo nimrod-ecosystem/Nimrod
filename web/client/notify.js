@@ -84,8 +84,10 @@ export const showOf = (seen) => (seen?.show === 'corner' || seen?.show === 'spac
 export function notifyLetter(kind, { fromId = '', fromName = '', toId = '', toName = '' } = {}) {
   const k = kindOf(kind);
   if (!k || k === REPLY_KIND || !toId) return null;
+  // `words` (push step 2, 2026-12-11): the kind's words travel in the letter, so the server's push to a phone (webpush.py)
+  // says them without a second copy of NOTIFY_KINDS. Shown on a lock screen only where that device chose it.
   return { kind: k.id, data: { from: String(fromId || ''), fromName: String(fromName || '').slice(0, 80), to: String(toId),
-    toName: String(toName || '').slice(0, 80) } };
+    toName: String(toName || '').slice(0, 80), words: k.words } };
 }
 
 /**

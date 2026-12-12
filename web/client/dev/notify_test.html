@@ -71,6 +71,8 @@ function fakeState() {
     check('a reply is not a kind anybody sends directly', notifyLetter('reply', { toId: 'b' }) === null);
     const L = notifyLetter('come-here', { fromId: 'a', fromName: 'Sam', toId: 'b', toName: 'Robin' });
     check('the letter: its kind, from whom, to whom', L.kind === 'come-here' && L.data.from === 'a' && L.data.fromName === 'Sam' && L.data.to === 'b');
+    check('the letter carries its kind’s words (a phone’s notice says them without a second copy, push step 2)',
+      L.data.words === 'come here when you have a minute', L.data.words);
     check('no letter for a kind that does not exist, or to nobody', notifyLetter('teapot', { toId: 'b' }) === null && notifyLetter('come-here', {}) === null);
     const ev = (id, mins, kind = 'come-here', fromName = 'Sam') => ({ id, kind, data: { from: 'a', fromName }, created_at: iso(T - mins * MIN) });
     const W = waiting([ev(1, 5), ev(2, 40), ev(3, 1, 'teapot'), ev(4, 2)], {}, T);

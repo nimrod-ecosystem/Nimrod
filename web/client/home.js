@@ -567,6 +567,27 @@ export async function mountHomeTab(id, host, {
     }
     await i.refresh();
 
+    // (Mike, 2026-12-11) WHICH SCREEN THE WI-FI DEVICES DRIVE: the screen used last, all, or the ones ticked; the person's
+    // own row, read by the server on every press (device_targets.js). On an account only: a Dial reaches screens through it.
+    let targets = null;
+    if (isSignedIn && personId && typeof makeUserState === 'function') {
+      const tHost = document.createElement('div');
+      host.append(tHost);
+      try {
+        const [{ mountDeviceTargets, DEVICE_TARGETS_KEY }, { authHeaders }] = await Promise.all([import('./device_targets.js'), import('./auth.js')]);
+        targets = mountDeviceTargets(tHost, {
+          state: makeUserState(DEVICE_TARGETS_KEY),
+          listScreens: async () => {
+            const r = await fetch(`/api/drive/screens/${encodeURIComponent(personId)}`, { headers: authHeaders(user), credentials: 'same-origin' });
+            return r.ok ? ((await r.json()).screens || []) : [];
+          },
+        });
+      } catch (err) {
+        console.error('home: device targets', err);
+        tHost.remove();
+      }
+    }
+
     // WHICH MICROPHONE, and what to fall back to. Above the marker panel because it needs no
     // camera and no calibration — somebody can set it in ten seconds and leave.
     const micHost = document.createElement('div');
@@ -597,9 +618,11 @@ export async function mountHomeTab(id, host, {
         await storage?.refresh?.();
         await mics?.refresh?.();
         await marker?.refresh?.();
+        await targets?.refresh?.();
         return this;
       },
       destroy() {
+        try { targets?.destroy?.(); } catch (e) { console.error(e); }
         try { marker?.destroy?.(); } catch (e) { console.error(e); }
         try { mics?.destroy?.(); } catch (e) { console.error(e); }
         try { screens?.destroy?.(); } catch (e) { console.error(e); }
@@ -638,7 +661,22 @@ export async function mountHomeTab(id, host, {
     // (notes IS, IT; row 2.520) Notices on THIS device while Nimrod is not open in front: what this browser can do, and a
     // press to turn them on (push_notices.js). The device's, not the person's, so it shows whoever the page is for.
     let dn = null;
-    try { const { mountDeviceNotices } = await import('./push_notices.js'); dn = mountDeviceNotices(body); } catch (err) { console.error('home: device notices', err); }
+    // (push step 2, 2026-12-11) With the page's signed-in fetch, the card gives the site this device's push address for
+    // the person the page is for (webpush.py); signed out, the site says no and the card stays at step 1's words.
+    try {
+      const { mountDeviceNotices } = await import('./push_notices.js');
+      const { authHeaders } = await import('./auth.js');
+      const api = async (path, data) => {
+        const init = data === undefined ? { headers: authHeaders(user), credentials: 'same-origin' }
+          : { method: 'POST', headers: { ...authHeaders(user), 'Content-Type': 'application/json' }, credentials: 'same-origin', body: JSON.stringify(data) };
+        const r = await fetch(path, init);
+        const j = await r.json().catch(() => null);
+        return r.ok ? j : { ok: false, key: null, detail: (j && j.detail) || `HTTP ${r.status}` };
+      };
+      let pname = '';
+      try { pname = typeof personName === 'function' ? personName() : (personName || ''); } catch { pname = ''; }
+      dn = mountDeviceNotices(body, { api, personId, personName: pname });
+    } catch (err) { console.error('home: device notices', err); }
     await Promise.all([g.ready, th.ready]);
     return {
       ...o,

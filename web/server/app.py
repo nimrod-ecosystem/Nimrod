@@ -22,7 +22,7 @@ from urllib.parse import urlparse
 import asyncio
 
 from authlib.integrations.starlette_client import OAuth
-from fastapi import Body, Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
+from fastapi import BackgroundTasks, Body, Depends, FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -50,6 +50,7 @@ import claude_ai
 import links
 import notes
 import notify_groups  # notifications step 3 (2026-11-30): named lists of the account's own people
+import webpush  # push step 2 (2026-12-11): notices to a phone or tablet while Nimrod is not open
 import speech_checker  # (2026-12-10) one computer checks what every screen on the login hears
 import pack_reviews
 import page_visits
@@ -1362,7 +1363,7 @@ def person_events_rollup(person_id: str, stream: str, before: int, user: str = D
 
 
 @app.post("/api/people/{person_id}/events/{stream}")
-def append_person_event(person_id: str, stream: str, body: EventPost, request: Request,
+def append_person_event(person_id: str, stream: str, body: EventPost, request: Request, background: BackgroundTasks,
                         user: str = Depends(current_user)):
     _check(person_id, ID_RE, "person id")
     _check(stream, ID_RE, "event stream")
@@ -1376,6 +1377,9 @@ def append_person_event(person_id: str, stream: str, body: EventPost, request: R
     # request.url.path is exactly the GET this same data lives at — self-referential on
     # purpose, so this can never drift out of sync with the URL a poller actually uses.
     _push.publish(user, request.url.path)
+    # (push step 2, 2026-12-11) A letter in the mailbox goes on to the person's phones and tablets, after the answer.
+    if stream == "notify":
+        background.add_task(_webpush_letter, user, person_id, body.kind, body.data)
     return result
 
 
@@ -1824,6 +1828,11 @@ class DevicePress(BaseModel):
     word: str
 
 
+# (2026-12-11) The person's row saying which screens each kind of Wi-Fi device drives: { dial: { mode, screens }, ... }.
+# The rules: drive.py ScreenTargets.for_device. Written by the person's settings (an ordinary per-person state row).
+DEVICE_TARGETS_KEY = "device-targets"
+
+
 _press_rate = PressRate()
 
 
@@ -1851,7 +1860,10 @@ async def device_press(person_id: str, body: DevicePress, user: str = Depends(cu
     if not _press_rate.allow((user, person_id)):
         raise HTTPException(status_code=429, detail="too many presses")
     room = _rooms.get(owner, person_id)
-    screens = list(room.screens) if room else []
+    # (2026-12-11) Which of them, by the person's own choice for this kind of device (drive.py ScreenTargets.for_device).
+    choice = (store.get_state(owner, person_scope(person_id), DEVICE_TARGETS_KEY).get("data") or {})
+    target = choice.get(msg.get("device")) if isinstance(choice, dict) else None
+    screens = _screen_targets.for_device(room.screens if room else [], target)
     if screens:
         await _tell(screens, msg)
     return {"ok": True, "screens": len(screens)}
@@ -2332,6 +2344,11 @@ async def drive_socket(ws: WebSocket, person_id: str, t: str = "", role: str = "
             msg = parse_message(raw)
             if msg is None:
                 continue                       # unknown verb or shape: dropped, not relayed
+            if msg["type"] == "active":
+                # (2026-12-11) A SCREEN a person just used: the one their Wi-Fi devices drive by default.
+                if role == "screen":
+                    _screen_targets.touched(ws)
+                continue
             if msg["type"] == "pong":
                 # `t`: this server's clock, in ms (row 2.79). A page times the round trip and works out how far its
                 # own clock is from this one (play_sync.js), so "at this second" means the same moment everywhere.
@@ -2734,6 +2751,94 @@ def put_notify_groups(body: StatePut, request: Request, user: str = Depends(curr
         return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
     _push.publish(user, request.url.path)
     return result
+
+
+# notices to a phone or tablet while Nimrod is not open (push step 2, 2026-12-11; Mike: "yes to pywebpush"). The device's
+# push address lives in the account's row; a letter in a person's `notify` mailbox is sent on to the devices that asked
+# for that person (append_person_event). Every rule and argument: webpush.py.
+class WebPushSub(BaseModel):
+    subscription: dict
+    personId: str
+    label: str = ""
+
+
+class WebPushEndpoint(BaseModel):
+    endpoint: str
+    words: bool | None = None
+
+
+def _webpush_change(user: str, change) -> dict:
+    """Read the account's row, apply `change`, write it; one retry on a write that raced another. -> the new row."""
+    for _ in range(2):
+        cur = store.get_state(user, ACCOUNT_SCOPE, webpush.SUBS_ROW)
+        row = change(cur.get("data"))
+        status, _result = store.put_state(user, ACCOUNT_SCOPE, webpush.SUBS_ROW, row, cur.get("version", 0))
+        if status != "conflict":
+            return row
+    raise HTTPException(status_code=409, detail="changed at the same moment somewhere else; try again")
+
+
+@app.get("/api/me/webpush")
+def get_webpush(endpoint: str = "", user: str = Depends(current_user)):
+    """The site's public key (null: sending is not on here) and the account's devices, with `mine` for this one."""
+    k = webpush.keys()
+    on = bool(k) and webpush.library()
+    got = store.get_state(user, ACCOUNT_SCOPE, webpush.SUBS_ROW)
+    return {"key": k[0] if on else None, "devices": webpush.view(got.get("data"), endpoint or None)}
+
+
+@app.post("/api/me/webpush/subscribe")
+def webpush_subscribe(body: WebPushSub, user: str = Depends(current_user)):
+    try:
+        sub = webpush.clean_subscription(body.subscription)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    _check(body.personId, ID_RE, "person id")
+    owned_person(user, body.personId)
+    try:
+        row = _webpush_change(user, lambda d: webpush.add(d, sub, body.personId, body.label))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"ok": True, "devices": webpush.view(row, sub["endpoint"])}
+
+
+@app.post("/api/me/webpush/unsubscribe")
+def webpush_unsubscribe(body: WebPushEndpoint, user: str = Depends(current_user)):
+    row = _webpush_change(user, lambda d: webpush.remove(d, body.endpoint))
+    return {"ok": True, "devices": webpush.view(row)}
+
+
+@app.post("/api/me/webpush/words")
+def webpush_words(body: WebPushEndpoint, user: str = Depends(current_user)):
+    """This device shows a notice's words on the lock screen (True) or only that one came (False, the default)."""
+    row = _webpush_change(user, lambda d: webpush.set_words(d, body.endpoint, bool(body.words)))
+    return {"ok": True, "devices": webpush.view(row, body.endpoint)}
+
+
+@app.post("/api/me/webpush/test")
+def webpush_test(body: WebPushEndpoint, user: str = Depends(current_user)):
+    got = store.get_state(user, ACCOUNT_SCOPE, webpush.SUBS_ROW)
+    mine = [r for r in webpush.rows_of(got.get("data")) if r["endpoint"] == body.endpoint]
+    if not mine:
+        raise HTTPException(status_code=404, detail="this device is not getting notices")
+    r = webpush.send(mine[0], webpush.test_payload())
+    if r == "gone":
+        _webpush_change(user, lambda d: webpush.remove(d, body.endpoint))
+    return {"ok": r == "ok", "result": r}
+
+
+def _webpush_letter(user: str, person_id: str, kind: str, data) -> None:
+    """After a letter lands in a person's mailbox: on to each device that asked for their notices. Never raises."""
+    try:
+        got = store.get_state(user, ACCOUNT_SCOPE, webpush.SUBS_ROW)
+        gone = []
+        for sub in webpush.for_person(got.get("data"), person_id):
+            if webpush.send(sub, webpush.payload_for(kind, data, bool(sub.get("words")))) == "gone":
+                gone.append(sub["endpoint"])
+        for ep in gone:   # the device let it go (410): forgotten, as the standard asks
+            _webpush_change(user, lambda d, ep=ep: webpush.remove(d, ep))
+    except Exception as e:
+        log.warning("webpush: after a letter: %s", type(e).__name__)
 
 
 # the account's speech checker (2026-12-10, Mike: one computer checks what every screen hears, set once): the account's

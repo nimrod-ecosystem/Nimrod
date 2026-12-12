@@ -21,3 +21,7 @@ anthropic>=1.11,<2
 # Fernet, for that account's key at rest. Already installed as Authlib's dependency; named here
 # because claude_ai.py imports it directly.
 cryptography>=42
+
+# Notices to a phone or tablet while Nimrod is not open (webpush.py, push step 2; Mike, 2026-12-11: "yes to
+# pywebpush"). The standard open-source Web Push sender. OPTIONAL at runtime: without it the card says sending is not on.
+pywebpush>=2,<3

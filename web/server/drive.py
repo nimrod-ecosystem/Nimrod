@@ -269,6 +269,9 @@ def parse_message(raw: dict) -> dict | None:
     if kind == "device":
         # row 2.420: a device's word, from a driver socket (the HTTP press in app.py checks the same way).
         return parse_device(raw)
+    if kind == "active":
+        # (2026-12-11) a SCREEN saying a person just used it (app.py accepts it from a screen only). Nothing else is read.
+        return {"type": "active"}
     if kind == "signal":
         sig = raw.get("signal")
         if not isinstance(sig, dict):
@@ -702,13 +705,53 @@ def clean_device_name(v) -> str:
     return " ".join(s.split())[:MAX_DEVICE_NAME]
 
 
+# *** WHICH SCREENS A WI-FI DEVICE'S PRESS GOES TO (Mike, 2026-12-11). *** Before, every screen of the person that was
+# open, all at once. Mike: "recommended", then: "We may want to make this a setting, so you can also select to just have
+# it working on one, some, or all devices." The person's row (app.py DEVICE_TARGETS_KEY) says, per device kind:
+#   recent  (the default) the screen a person used last (`touched`, sent by the screen: drive.js sendActive). No screen
+#           has been used since it connected: all of them, today's behaviour, so nothing goes quiet by surprise.
+#   all     every screen that is open, as before.
+#   chosen  only the screens named (one or some). None of them open: no screen hears it, and the device is told 0.
+DEVICE_TARGET_MODES = ("recent", "all", "chosen")
+DEVICE_TARGET_DEFAULT = "recent"
+
+
 class ScreenTargets:
     """Which device each screen connection is, and which device a targeted call rings. No I/O (app.py sends)."""
 
-    def __init__(self, max_targeted: int = MAX_TARGETED):
+    def __init__(self, max_targeted: int = MAX_TARGETED, now=time.monotonic):
         self._who: dict[int, tuple[str, str]] = {}          # id(conn) -> (device id, name)
         self._target: dict[tuple, str] = {}                  # (room, session) -> device id
         self._max = max_targeted
+        self._used: dict[int, float] = {}                    # id(conn) -> when a person last used it (monotonic s)
+        self._now = now
+
+    def touched(self, conn) -> None:
+        """A person just used this screen."""
+        self._used[id(conn)] = self._now()
+
+    def for_device(self, screens, target) -> list:
+        """The screens a Wi-Fi device's press goes to, by the person's choice for that device (see above)."""
+        screens = list(screens or ())
+        mode = target.get("mode") if isinstance(target, dict) else None
+        if mode not in DEVICE_TARGET_MODES:
+            mode = DEVICE_TARGET_DEFAULT
+        if mode == "all":
+            return screens
+        if mode == "chosen":
+            raw = target.get("screens") if isinstance(target.get("screens"), list) else []
+            ids = {clean_device_id(x) for x in raw} - {""}
+            return [c for c in screens if self._who.get(id(c), ("",))[0] in ids]
+        best, at = None, None
+        for c in screens:
+            t = self._used.get(id(c))
+            if t is not None and (at is None or t > at):
+                best, at = c, t
+        if best is None:
+            return screens
+        dev = self._who.get(id(best), ("",))[0]
+        # Two tabs of one device are one screen: both hear it.
+        return [c for c in screens if dev and self._who.get(id(c), ("",))[0] == dev] or [best]
 
     def named(self, conn, device, name) -> bool:
         d = clean_device_id(device)
@@ -719,6 +762,7 @@ class ScreenTargets:
 
     def left(self, conn) -> None:
         self._who.pop(id(conn), None)
+        self._used.pop(id(conn), None)
 
     def listing(self, screens) -> list[dict]:
         """The named screens online, one row per device (two tabs of one device are one screen), by name."""
