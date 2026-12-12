@@ -68,6 +68,25 @@ those apart. `DECISIONS.md` holds the project's core concepts, ranked; the full 
 
 ---
 
+## Before you build anything: search the register
+
+One version of each feature. Full screen once had seven, in seven files, and fixing it meant finding all seven. So
+before writing a function, a module or a new bus word, look for the one that already does the job:
+
+    py -3.13 web/server/register.py --find full screen      (from the repository; any words)
+    /register.html  or  /api/register                       (on the site; the same list, as a page and as JSON)
+
+The register is read from the code itself every time (`web/server/register.py`): every exported function with the
+comment above it and the files that use it, every module, every bus word, every server route, the research packs and
+the firmware. Nobody keeps it by hand, so it is never out of date; write a clear first comment line above an export,
+because that line is what the register shows.
+
+If a job already has a home, call it. `one_home` lists the jobs that must have exactly one, and
+`web/server/test_one_version.py` fails when a second copy appears. A new job others will want gets its own file and a
+row in `ONE_HOME` (in `register.py`).
+
+---
+
 ## Running it
 
     # server + site  →  http://localhost:8000

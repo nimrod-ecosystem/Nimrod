@@ -6,7 +6,7 @@ only have to do it once, or you'll lose track of all the places things need to b
 
 A rule in a document that nothing checks is a suggestion (CLAUDE.md), so this is the check. Each row of ONE_HOME names a
 raw call and the one client file allowed to make it; any other file under web/client making it fails here, with the file
-and line. To add a feature: give it its home first, move the callers to it, then add its row. dev/ (the suites, which
+and line. To add a feature: give it its home first, move the callers to it, then add its row (in register.py). dev/ (the suites, which
 stand in for the browser) is not scanned, nor are comment lines.
 
 Run: py -3.13 web/server/test_one_version.py
@@ -17,12 +17,10 @@ import unittest
 from pathlib import Path
 
 CLIENT = Path(__file__).resolve().parent.parent / 'client'
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-# raw call (a regex) -> (its one home, relative to web/client, and what the feature is)
-ONE_HOME = {
-    r'\.(?:webkit)?[Rr]equestFullscreen\b': ('fullscreen.js', 'entering full screen'),
-    r'\.(?:webkit)?[Ee]xitFullscreen\b': ('fullscreen.js', 'leaving full screen'),
-}
+# The table lives in the register (register.py ONE_HOME), so the register people read and this check read one copy.
+from register import ONE_HOME  # noqa: E402
 
 COMMENT = re.compile(r'^\s*(//|\*|/\*)')
 

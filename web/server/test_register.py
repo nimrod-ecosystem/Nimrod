@@ -1,0 +1,76 @@
+"""The register (register.py; Mike, 2026-12-11: "register yes"): read from the code, so these check it reads the code right.
+
+Run: py -3.13 web/server/test_register.py
+"""
+import gzip
+import json
+import sys
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import register  # noqa: E402
+
+
+class Register(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.reg = register.build()
+
+    def named(self, kind, key, value):
+        return [r for r in self.reg[kind] if r.get(key) == value]
+
+    def test_every_kind_is_there(self):
+        for kind in ('functions', 'routes', 'modules', 'bus_words', 'research', 'firmware', 'one_home'):
+            self.assertTrue(self.reg[kind], f'{kind} is empty')
+        self.assertEqual(self.reg['schema'], 'nimrod.register.v1')
+
+    def test_a_function_has_its_home_its_words_and_its_users(self):
+        [t] = self.named('functions', 'name', 'toggleFullscreen')
+        self.assertEqual(t['file'], 'fullscreen.js')
+        self.assertEqual(t['kind'], 'function')
+        self.assertTrue(t['about'].startswith('One press.'), t['about'])
+        self.assertIn('settings.js', t['used_by'])
+
+    def test_nothing_from_the_suites_or_vendored_code(self):
+        files = {f['file'] for f in self.reg['functions']}
+        self.assertFalse([f for f in files if f.startswith('dev/') or 'vendor/' in f])
+
+    def test_one_home_is_the_same_table_the_check_uses(self):
+        import test_one_version
+        self.assertIs(test_one_version.ONE_HOME, register.ONE_HOME)
+        self.assertIn({'job': 'leaving full screen', 'home': 'fullscreen.js', 'call': r'\.(?:webkit)?[Ee]xitFullscreen\b'},
+                      self.reg['one_home'])
+
+    def test_a_module_carries_its_registration_and_the_catalogs_stage(self):
+        [c] = self.named('modules', 'type', 'clock')
+        self.assertEqual(c['title'], 'Clock')
+        self.assertIn(c['stage'], ('beta', 'live'))
+        self.assertTrue(c['about'])
+
+    def test_bus_words_and_routes(self):
+        self.assertTrue(any(w['name'] == 'ACTIVATION_TOPIC' for w in self.reg['bus_words']))
+        [r] = [r for r in self.reg['routes'] if r['path'] == '/api/register']
+        self.assertEqual((r['method'], r['handler']), ('GET', 'get_register'))
+
+    def test_find(self):
+        kinds = {k for k, _ in register.find(self.reg, ['fullscreen'])}
+        self.assertTrue({'functions', 'one_home'} <= kinds)
+
+    def test_served_compressed_to_a_browser_that_takes_it(self):
+        from fastapi.testclient import TestClient
+        import app as server
+        c = TestClient(server.app)
+        r = c.get('/api/register', headers={'Accept-Encoding': 'gzip'})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()['schema'], 'nimrod.register.v1')     # the client undoes the gzip itself
+        raw = c.get('/api/register', headers={'Accept-Encoding': 'identity'})
+        self.assertNotIn('content-encoding', {k.lower() for k in raw.headers})
+        self.assertEqual(json.loads(raw.content)['schema'], 'nimrod.register.v1')
+
+
+if __name__ == '__main__':
+    r = unittest.main(exit=False, verbosity=0).result
+    bad = len(r.failures) + len(r.errors)
+    print(f'{"ALL PASS" if not bad else "FAILED"}: {r.testsRun - bad} passed, {bad} failed')
+    sys.exit(1 if bad else 0)

@@ -51,6 +51,7 @@ import links
 import notes
 import notify_groups  # notifications step 3 (2026-11-30): named lists of the account's own people
 import webpush  # push step 2 (2026-12-11): notices to a phone or tablet while Nimrod is not open
+import register  # (Mike, 2026-12-11: "register yes") every function, route, module and bus word, read from the code
 import speech_checker  # (2026-12-10) one computer checks what every screen on the login hears
 import pack_reviews
 import page_visits
@@ -386,6 +387,25 @@ def owned_profile(user: str, pid: str) -> dict:
     if profile is None:
         raise HTTPException(status_code=404, detail="no such profile")
     return profile
+
+
+_REGISTER_BYTES = {}
+
+
+@app.get("/api/register")
+def get_register(request: Request):
+    """The register (register.py): what Nimrod is built from, for people and their AIs to search before building anything.
+
+    Public, like the code it is read from. Built once per server start and sent compressed when the browser takes it
+    (about 1.3 MB as it is, under 300 KB compressed)."""
+    import gzip
+    if not _REGISTER_BYTES:
+        raw = json.dumps(register.cached(), ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        _REGISTER_BYTES["raw"], _REGISTER_BYTES["gz"] = raw, gzip.compress(raw, 6)
+    headers = {"Cache-Control": "public, max-age=600", "Vary": "Accept-Encoding"}
+    if "gzip" in (request.headers.get("accept-encoding") or "").lower():
+        return Response(_REGISTER_BYTES["gz"], media_type="application/json", headers={**headers, "Content-Encoding": "gzip"})
+    return Response(_REGISTER_BYTES["raw"], media_type="application/json", headers=headers)
 
 
 @app.get("/api/healthz")

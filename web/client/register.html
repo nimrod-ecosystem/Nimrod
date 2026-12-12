@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimrod — What it is built from</title>
+<link rel="icon" type="image/svg+xml" href="/design-assets/nimrod-mark-favicon.svg">
+<meta name="description" content="Every function, module, word and research pack Nimrod is built from, read from its own code. Search here before making something new.">
+<style>
+  /* Fallbacks only: theme.js writes the real values on <html> before anything is drawn. */
+  :root{
+    --link:#105666; --on-link:#fff; --bg:#F7F4D5; --surface:#FFFFFF; --surface-alt:#FBF9E9;
+    --text:#0A3323; --text-soft:#3c5346; --text-muted:#5d7064; --border:#e4e0c2;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:17px/1.55 var(--font)}
+  a{color:var(--link)}
+  main{max-width:1100px;margin:0 auto;padding:20px 18px 60px}
+  h1{font-size:1.6rem;margin:.2em 0 .3em}
+  .lead{color:var(--text-soft);max-width:60ch}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:18px 0 8px}
+  .bar input[type=search]{flex:1 1 260px;min-height:48px;font:inherit;padding:8px 12px;border-radius:10px;
+    border:1px solid var(--border);background:var(--surface);color:var(--text)}
+  .bar select{min-height:48px;font:inherit;padding:6px 10px;border-radius:10px;border:1px solid var(--border);
+    background:var(--surface);color:var(--text)}
+  .count{color:var(--text-muted);margin:6px 0 12px}
+  ol{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+  li{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px 14px}
+  .name{font-weight:700;overflow-wrap:anywhere}
+  .kind{display:inline-block;font-size:.8rem;color:var(--text-muted);margin-left:8px}
+  .where{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;color:var(--text-soft);overflow-wrap:anywhere}
+  .about{margin:.2em 0 0}
+  .used{font-size:.85rem;color:var(--text-muted)}
+  details{margin-top:18px;background:var(--surface-alt);border:1px solid var(--border);border-radius:12px;padding:10px 14px}
+  summary{cursor:pointer;font-weight:650;min-height:32px}
+</style>
+<!-- (row 2.164) the look this browser last settled on, painted before it is drawn (theme_boot.js) -->
+<script src="theme_boot.js" data-theme-page="stored"></script>
+</head>
+<body>
+<main>
+  <h1>What Nimrod is built from</h1>
+  <p class="lead">Every function, module, word and research pack Nimrod is made of, read from its own code. Search here
+  before you make something new: if a job already has a home, use that one. You can hand this page's list to your own AI
+  too: it is at <a href="/api/register"><code>/api/register</code></a>.</p>
+
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search, for example: full screen" aria-label="Search the register" autocomplete="off">
+    <select id="kind" aria-label="Which kind">
+      <option value="">Everything</option>
+      <option value="one_home">Jobs with one home</option>
+      <option value="modules">Modules</option>
+      <option value="functions">Functions</option>
+      <option value="bus_words">Words modules send</option>
+      <option value="routes">Site addresses</option>
+      <option value="research">Research packs</option>
+      <option value="firmware">Device firmware</option>
+    </select>
+  </div>
+  <p class="count" id="count" role="status">Reading the list…</p>
+  <ol id="list"></ol>
+
+  <details>
+    <summary>For an AI building something for Nimrod</summary>
+    <p>Fetch <code>/api/register</code>. Search it for the job before writing code. If <code>one_home</code> names a home
+    for the job, call that file and nothing else. If a function already does it, import it from the file named. A new
+    job that others will want gets its own file, and a row in <code>one_home</code> (<code>web/server/register.py</code>).
+    How a module is put together is in <code>AGENTS.md</code> at the top of the code.</p>
+  </details>
+</main>
+<script type="module">
+import { applyTheme, getStoredTheme, resolveThemeId } from './theme.js';
+applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
+
+const KIND_NAMES = { one_home: 'one home', modules: 'module', functions: 'function', bus_words: 'word',
+  routes: 'address', research: 'research', firmware: 'firmware' };
+const ORDER = ['one_home', 'modules', 'bus_words', 'functions', 'routes', 'research', 'firmware'];
+const SHOW_MAX = 200;   // drawn at once; the rest are a narrower search away (thousands of rows is a wall, not an answer)
+const q = document.getElementById('q');
+const kindSel = document.getElementById('kind');
+const list = document.getElementById('list');
+const count = document.getElementById('count');
+let rows = [];
+
+function titleOf(kind, r) {
+  return r.job || r.title || r.name || r.pack || r.label || (r.method ? `${r.method} ${r.path}` : '') || r.type || r.id || '';
+}
+function whereOf(r) {
+  const f = r.home || r.file || '';
+  return f ? `${f}${r.line ? ':' + r.line : ''}` : '';
+}
+function item(kind, r) {
+  const li = document.createElement('li');
+  const head = document.createElement('div');
+  const name = document.createElement('span'); name.className = 'name'; name.textContent = titleOf(kind, r);
+  const k = document.createElement('span'); k.className = 'kind';
+  k.textContent = (kind === 'functions' && r.kind ? r.kind : KIND_NAMES[kind]) +(r.stage ? `, ${r.stage}` : '') + (r.word ? `: ${r.word}` : '');
+  head.append(name, k); li.append(head);
+  const where = whereOf(r);
+  if (where) { const w = document.createElement('div'); w.className = 'where'; w.textContent = where; li.append(w); }
+  const about = r.about || r.lead || (kind === 'one_home' ? `Only ${r.home} may do this.` : '');
+  if (about) { const p = document.createElement('p'); p.className = 'about'; p.textContent = about; li.append(p); }
+  if (r.used_by && r.used_by.length) {
+    const u = document.createElement('div'); u.className = 'used';
+    u.textContent = `Used by ${r.used_by.length}: ${r.used_by.slice(0, 6).join(', ')}${r.used_by.length > 6 ? ', …' : ''}`;
+    li.append(u);
+  }
+  return li;
+}
+function draw() {
+  const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const want = kindSel.value;
+  const hits = rows.filter(([kind, , blob]) => (!want || kind === want) && words.every((w) => blob.includes(w)));
+  list.replaceChildren(...hits.slice(0, SHOW_MAX).map(([kind, r]) => item(kind, r)));
+  count.textContent = hits.length > SHOW_MAX
+    ? `${hits.length} found; the first ${SHOW_MAX} are shown. Add a word to narrow it.`
+    : `${hits.length} found.`;
+}
+try {
+  const r = await fetch('/api/register', { credentials: 'omit' });
+  if (!r.ok) throw new Error(String(r.status));
+  const reg = await r.json();
+  for (const kind of ORDER) {
+    for (const row of reg[kind] || []) {
+      // A search for "full screen" should find "fullscreen" too: the blob has the words both joined and apart.
+      const text = Object.values(row).flat().join(' ');
+      const split = text.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_./-]+/g, ' ');
+      rows.push([kind, row, `${text} ${split} ${split.replace(/\s+/g, '')}`.toLowerCase()]);
+    }
+  }
+  q.addEventListener('input', draw);
+  kindSel.addEventListener('change', draw);
+  const start = new URLSearchParams(location.search).get('q');
+  if (start) q.value = start;
+  draw();
+} catch (err) {
+  count.textContent = 'The list could not be read just now. Try again in a minute.';
+  console.error('register', err);
+}
+</script>
+</body>
+</html>
