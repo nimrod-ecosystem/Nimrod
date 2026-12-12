@@ -97,6 +97,7 @@
 // dev/screen_lock_test.html drives it a step at a time; kiosk.js wires it to the screen ("LOCK THIS SCREEN").
 
 import { LAYERS } from './layers.js';
+import { isPageFullscreen } from './fullscreen.js';   // the one reading (2026-12-11)
 
 export const SCREEN_LOCK_ACTION = 'system/screen-lock';   // = actions.js SYSTEM_ACTIONS (the suite checks they agree)
 export const SCREEN_LOCK_TOPIC = 'system/screen-lock';
@@ -472,7 +473,7 @@ export function attachLockGuards({
   scope = null,
   isLocked = () => false,
   onBlocked = () => {},
-  isFullscreen = () => !!(doc && doc.fullscreenElement),
+  isFullscreen = () => isPageFullscreen({ doc }),
 } = {}) {
   if (!win || !doc) return { sync() {}, destroy() {}, wrapped: () => false };
   const inScope = (t) => !scope || (t instanceof win.Node && scope.contains(t));

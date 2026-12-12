@@ -222,6 +222,7 @@
 import { mountVersionChip } from './version_watch.js';
 mountVersionChip();
 import { listManifests, mountModule } from './module.js';
+import { enterFullscreen } from './fullscreen.js';   // the one way in and out (2026-12-11)
 import { GROUPS, USE, groupItems, reconcile } from './modules_catalog.js';
 // THE MODULES THIS PAGE OFFERS: the same imports Home (modules.html) makes, so the two describe the same build.
 // dev/library_page_test.html compares the two lists and fails when they drift.
@@ -504,7 +505,7 @@ async function show(item) {
 // dashboard's (kiosk.css `:fullscreen`, transport_bar.js); Esc, or ⛶ on the bar, leaves.
 $('fs-btn').addEventListener('click', () => {
   const st = $('stage');
-  try { st.requestFullscreen?.()?.catch?.(() => {}); } catch { /* the browser said no: the page stays as it is */ }
+  enterFullscreen(st);   // fullscreen.js (2026-12-11); the browser saying no leaves the page as it is
   try { $('fs-btn').blur(); } catch { /* gone */ }
 });
 document.addEventListener('fullscreenchange', () => { $('fs-btn').hidden = !!document.fullscreenElement; });

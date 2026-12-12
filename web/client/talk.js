@@ -60,6 +60,7 @@ import { mountThemePicker } from './theme.js';
 import { createMixerFx } from './mixer_fx.js';
 import { MIXER_DEFAULTS } from './mixer.js';
 import { clipSlug, clipUrl } from './aac_clips.js';   // call loadouts: the clip rule's one home
+import { toggleFullscreen as fsToggle, LEAVE_KEY_LINE } from './fullscreen.js';   // the one way in and out (2026-12-11)
 
 const STORE_KEY = 'nimrod.talk.v1';
 const LOG_KEY = 'nimrod.talk.log.v1';
@@ -562,11 +563,11 @@ export function startTalk({
   }
 
   // ---- full screen and staying awake --------------------------------------------------
+  // (2026-12-11) fullscreen.js, the one way in and out. Talk's button means the whole screen (`whole`).
   async function toggleFullscreen() {
-    try {
-      if (doc.fullscreenElement) await doc.exitFullscreen();
-      else await doc.documentElement.requestFullscreen?.();
-    } catch { toast('This browser would not go full screen'); }
+    const r = await fsToggle(doc.documentElement, { doc, whole: true });
+    if (r.reason === 'key') toast(LEAVE_KEY_LINE);
+    else if (!r.ok && r.reason !== 'none') toast('This browser would not go full screen');
   }
   // A tablet that sleeps in the middle of a conversation is a tablet that stopped being a
   // talking aid. Requested on the first real interaction because every browser requires a

@@ -102,6 +102,8 @@ import {
   LOCK_KEY_BINDINGS, missingLockBindings, lockControlOf, chordWords, lockedLine, SCREEN_LOCK_TOPIC, LOCK_STATE_TOPIC,
   RELOCK_CHOICES, lockHelperFrom, createLockReporter, ensureLockCss, desktopHelperUrl, createDesktopExit,
 } from './screen_lock.js';
+// (Mike, 2026-12-11) The one way into and out of full screen: the bar's button, the menu's row, Bigger and Smaller.
+import { fullscreenKind, enterFullscreen, leaveFullscreen, fullscreenHelperUrl, createFullscreenHelper, LEAVE_KEY_LINE } from './fullscreen.js';
 // Row 2.34: the ready-made dashboards (data + the maker + their spoken routes) and the picker's tray.
 import {
   createDashboardMaker, PREBUILT_DASHBOARDS, DASHBOARD_GO_TOPIC, DASHBOARD_OFFERS_FIELD, offersOn,
@@ -3949,11 +3951,24 @@ export async function mountKiosk(root, {
     try { arr.cameraRec().instance.onResize?.(); } catch { /* noop */ }
     try { syncPlayPause(); } catch { /* not drawn yet */ }
   }
+  // THE SCREEN'S ONE FULL-SCREEN TOGGLE (fullscreen.js): the bar's button, the menu's row, F and the bus's verb all call
+  // this. (Mike, 2026-12-11, at a Pi the launcher had started full screen: the button "should do it". It could not: the
+  // browser's own full screen is not a page's to leave, so it asked again for the page's, and nothing visible changed.)
+  function fsOpts() {
+    let el = null;
+    try { el = fullscreenElement(); } catch { el = null; }
+    return { element: el, browserFull: fsBrowserFull };
+  }
   function toggleFs() {
-    if (!document.fullscreenElement) root.requestFullscreen?.().catch(() => {});
+    if (fullscreenKind(fsOpts()) === 'none') { enterFullscreen(root); return; }
     // (2026-10-05, screen_lock.js: locked, full screen is entered but not left from here -- leaving it shows the browser.)
-    else if (lockRefuses('leaving full screen')) return;
-    else document.exitFullscreen?.().catch(() => {});
+    if (lockRefuses('leaving full screen')) return;
+    leaveFullscreen({ ...fsOpts(), helper: fsHelper }).then((r) => {
+      if (torn) return;
+      // The browser's own full screen with no helper on this computer: the person is told the key.
+      if (r && r.reason === 'key') { try { sayNote(LEAVE_KEY_LINE); } catch { /* a courtesy */ } }
+      try { menu.refresh(); } catch { /* not up */ }
+    });
   }
 
   // A way OUT. The browser back button was the only route home, which is fine for a
@@ -7064,11 +7079,8 @@ export async function mountKiosk(root, {
     // At the top of its dashboard already (or a one-at-a-time stage, or a room's module): the screen.
     promotedScreen = rec.id;
     if (!fullscreenElement()) {
-      try {
-        const p = root.requestFullscreen?.();
-        fsByPromote = true;
-        p?.catch?.(() => { fsByPromote = false; });
-      } catch { fsByPromote = false; }
+      fsByPromote = true;
+      enterFullscreen(root).then((r) => { if (!r.ok) fsByPromote = false; });
     }
     syncPromote();
     return 'screen';
@@ -7086,7 +7098,8 @@ export async function mountKiosk(root, {
     if (promotedScreen) {
       promotedScreen = null;
       // (2026-10-05, screen_lock.js: locked, the screen stays in full screen; the panel still goes back down.)
-      if (fsByPromote && fullscreenElement() && !screenLocked()) { try { document.exitFullscreen?.()?.catch?.(() => {}); } catch { /* not ours */ } }
+      // Only the page's own full screen that Bigger made: going back down never restarts a browser (pageOnly).
+      if (fsByPromote && fullscreenElement() && !screenLocked()) leaveFullscreen({ element: fullscreenElement(), pageOnly: true });
       fsByPromote = false;
       syncPromote();
       return 'screen';
@@ -8131,6 +8144,9 @@ export async function mountKiosk(root, {
     // A different subject closes the Layout list.
     onSubject: () => { layoutOpen = false; },
     fullscreenTarget: root,
+    // (2026-12-11) The menu's row is the bar's button: one toggle, one reading (fullscreen.js).
+    fullscreenToggle: () => toggleFs(),
+    fullscreenState: () => fullscreenKind(fsOpts()) !== 'none',
     // The who page's avatar subscription lets go with the menu (see the page). The menu gives the router
     // back as it closes (settings.js); with the Modules library standing in a panel's place, the library
     // still holds the scan, so it is taken again here (this hook runs after that).
@@ -8673,6 +8689,8 @@ export async function mountKiosk(root, {
     return pinStrip;
   }
   let desktopExit = null, desktopReady = false;   // "Go to the desktop" (2026-11-10): only where the helper says it can
+  // (2026-12-11) The computer's helper for leaving a full screen the launcher started; `fsBrowserFull` = it says one is on.
+  let fsHelper = null, fsBrowserFull = false;
   async function goToDesktop() {
     if (!desktopExit || lockRefuses('leaving it')) return;
     try { menu.close(); } catch { /* already closed */ }
@@ -9142,7 +9160,10 @@ export async function mountKiosk(root, {
       // own room. CONFIRMED BY MIKE 2026-08-26 as a SAFETY/CONSENT INVARIANT, which is the
       // only category of rule allowed to be absolute here. It is not a setting, it is not
       // hideable at any complexity level, and it does not bend for a nicer-looking screen.
-      if (!makeState && !embedded && profiles.personStateURL) {
+      // `!torn` (2026-12-11): this runs after an await (the people list), so a screen taken down meanwhile must not open a
+      // socket nothing will ever close. Found by the soak once the drive link grew window listeners; before, it was a
+      // silent stray WebSocket per such teardown.
+      if (!torn && !makeState && !embedded && profiles.personStateURL) {
         // WHICH DEVICE (2026-10-25, device_id.js): so a caller can ring this screen alone (drive.py ScreenTargets).
         const thisDevice = deviceId({ storage });
         drive = attachDriveToBus(bus, {
@@ -10802,6 +10823,12 @@ export async function mountKiosk(root, {
       if (deskUrl) {
         desktopExit = createDesktopExit({ url: deskUrl });
         desktopExit.can().then((ok) => { if (torn) return; desktopReady = ok; try { menu.refresh(); } catch { /* not up yet */ } });
+      }
+      const fsUrl = fullscreenHelperUrl(helperUrl);
+      if (fsUrl) {
+        fsHelper = createFullscreenHelper({ url: fsUrl });
+        // An older helper says 404: `way` is null, and the browser's own full screen is left by F11, as before.
+        fsHelper.way().then((w) => { if (torn) return; fsBrowserFull = !!w; try { menu.refresh(); } catch { /* not up yet */ } });
       }
     }
     // A password box somebody is in when it locks is put down (the guards refuse it from then on).

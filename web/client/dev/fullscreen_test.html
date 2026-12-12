@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Full screen, one way in and out - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>Full screen: one way in and out</h1>
+<p>Mike, 2026-12-11: the bar's button and the menu's should leave full screen, whatever started it. fullscreen.js is the
+one place that enters and leaves it (web/server/test_one_version.py checks nothing else does). Fake documents, windows and
+helpers stand in: a real full screen needs a person's press.</p>
+<div id="results"></div>
+<div id="summary">running...</div>
+
+<script type="module">
+import { fullscreenKind, isFullscreen, enterFullscreen, leaveFullscreen, toggleFullscreen, fullscreenHelperUrl,
+  createFullscreenHelper, LEAVE_KEY_LINE } from '../fullscreen.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const line = document.createElement('div');
+  if (cond) { passed += 1; line.className = 'pass'; line.textContent = `PASS  ${name}`; }
+  else { failed += 1; line.className = 'fail'; line.textContent = `FAIL  ${name}   ${detail}`; }
+  out.append(line);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+
+// A fake document whose page full screen can be entered and left; a fake window whose display-mode can say full screen.
+function fakeDoc(start = null) {
+  const d = { fullscreenElement: start, exits: 0, exitFullscreen() { d.exits += 1; d.fullscreenElement = null; return Promise.resolve(); } };
+  return d;
+}
+function fakeEl(d, { refuse = false } = {}) {
+  const el = { asked: 0, requestFullscreen() { el.asked += 1; if (refuse) return Promise.reject(new Error('no')); d.fullscreenElement = el; return Promise.resolve(); } };
+  return el;
+}
+const fakeWin = (displayFull = false) => ({ matchMedia: (q) => ({ matches: displayFull && /display-mode:\s*fullscreen/.test(q) }) });
+function fakeHelper(answer) {
+  const h = { leaves: 0, async leave() { h.leaves += 1; return answer; } };
+  return h;
+}
+
+(async () => {
+try {
+  section('Which full screen');
+  const d0 = fakeDoc();
+  check('nothing full screen: none', fullscreenKind({ doc: d0, win: fakeWin() }) === 'none' && !isFullscreen({ doc: d0, win: fakeWin() }));
+  check("the page's own: page", fullscreenKind({ doc: fakeDoc({}), win: fakeWin() }) === 'page');
+  check("the browser's own, by display-mode (F11, --kiosk): browser", fullscreenKind({ doc: d0, win: fakeWin(true) }) === 'browser');
+  check("the browser's own, by the computer's helper saying the launcher started it: browser",
+    fullscreenKind({ doc: d0, win: fakeWin(), browserFull: true }) === 'browser');
+  check("the page's inside the browser's: page (the page's is left first)", fullscreenKind({ doc: fakeDoc({}), win: fakeWin(true) }) === 'page');
+  check('the element seam wins (suites cannot make a real one)', fullscreenKind({ doc: d0, win: fakeWin(), element: {} }) === 'page'
+    && fullscreenKind({ doc: fakeDoc({}), win: fakeWin(), element: null }) === 'none');
+  check('this headless browser, untouched, is not in full screen (no size guess)', fullscreenKind() === 'none', fullscreenKind());
+
+  section('In and out of the page\'s own');
+  const d1 = fakeDoc(); const el1 = fakeEl(d1);
+  let r = await enterFullscreen(el1);
+  check('entering asks the element once and says ok', r.ok && el1.asked === 1 && d1.fullscreenElement === el1, J(r));
+  r = await enterFullscreen(fakeEl(fakeDoc(), { refuse: true }));
+  check('a browser that refuses: not ok, no throw', !r.ok && r.reason === 'refused', J(r));
+  check('no element: unsupported, no throw', (await enterFullscreen(null)).reason === 'unsupported');
+  r = await leaveFullscreen({ doc: d1, win: fakeWin() });
+  check("leaving the page's own: the document leaves it", r.ok && r.way === 'page' && d1.exits === 1 && !d1.fullscreenElement, J(r));
+  r = await leaveFullscreen({ doc: fakeDoc(), win: fakeWin() });
+  check('nothing to leave: says none', !r.ok && r.reason === 'none', J(r));
+  r = await leaveFullscreen({ doc: fakeDoc({}), win: fakeWin(), canLeave: () => false });
+  check('a locked screen (canLeave false): refused, said as locked', !r.ok && r.reason === 'locked', J(r));
+
+  section("*** Out of the browser's own (what failed Mike at the Pi) ***");
+  const h1 = fakeHelper({ ok: true, way: 'window' });
+  r = await leaveFullscreen({ doc: fakeDoc(), win: fakeWin(), browserFull: true, helper: h1 });
+  check("*** the browser's own full screen is left through the computer's helper ***", r.ok && r.way === 'window' && h1.leaves === 1, J(r));
+  r = await leaveFullscreen({ doc: fakeDoc(), win: fakeWin(true) });
+  check('no helper here: the person is told the key', !r.ok && r.reason === 'key' && /F11/.test(LEAVE_KEY_LINE), J(r));
+  r = await leaveFullscreen({ doc: fakeDoc(), win: fakeWin(true), helper: fakeHelper({ ok: false, reason: 'nothing' }) });
+  check('a helper that cannot: still the key, never stuck', r.reason === 'key', J(r));
+  r = await leaveFullscreen({ doc: fakeDoc(), win: fakeWin(true), helper: fakeHelper({ ok: false, reason: 'locked' }) });
+  check('the helper saying locked is passed on', r.reason === 'locked', J(r));
+  const h2 = fakeHelper({ ok: true, way: 'window' });
+  r = await leaveFullscreen({ doc: fakeDoc(), win: fakeWin(true), helper: h2, pageOnly: true });
+  check('pageOnly (Bigger going back down) never restarts a browser', !r.ok && h2.leaves === 0, J(r));
+
+  section('One press');
+  const d2 = fakeDoc(); const el2 = fakeEl(d2); const h3 = fakeHelper({ ok: true, way: 'window' });
+  r = await toggleFullscreen(el2, { doc: d2, win: fakeWin(), whole: true, helper: h3 });
+  check('not full screen: the press enters', r.entered && d2.fullscreenElement === el2, J(r));
+  r = await toggleFullscreen(el2, { doc: d2, win: fakeWin(), whole: true, helper: h3 });
+  check("in the page's own: the press leaves it", !r.entered && r.ok && r.way === 'page' && !d2.fullscreenElement, J(r));
+  r = await toggleFullscreen(el2, { doc: d2, win: fakeWin(), browserFull: true, whole: true, helper: h3 });
+  check("*** in the browser's own, a whole-screen press (the bar's, the menu's) leaves it ***", !r.entered && r.ok && h3.leaves === 1, J(r));
+  const d3 = fakeDoc(); const el3 = fakeEl(d3); const h4 = fakeHelper({ ok: true, way: 'window' });
+  r = await toggleFullscreen(el3, { doc: d3, win: fakeWin(), browserFull: true, helper: h4 });
+  check("in the browser's own, an element's press (the room's) puts the element over the page instead", r.entered && h4.leaves === 0, J(r));
+
+  section("The computer's helper");
+  check('the address is the lock helper\'s, on /fullscreen', fullscreenHelperUrl('http://127.0.0.1:8765/screen-lock') === 'http://127.0.0.1:8765/fullscreen');
+  check('never another computer', fullscreenHelperUrl('https://example.com/screen-lock') === null && fullscreenHelperUrl('nonsense') === null);
+  const sent = [];
+  const fh = createFullscreenHelper({ url: 'http://127.0.0.1:8765/fullscreen', fetchImpl: async (u, o) => {
+    sent.push([u, o && o.method, o && o.body]);
+    return { ok: true, json: async () => (o && o.method === 'POST' ? { ok: true, way: 'window' } : { ok: true, way: 'window' }) };
+  } });
+  check('way() reads GET', (await fh.way()) === 'window');
+  r = await fh.leave();
+  check('leave() POSTs {leave:true} and passes the way back', r.ok && r.way === 'window' && sent[1][1] === 'POST' && sent[1][2] === J({ leave: true }), J(sent));
+  const off = createFullscreenHelper({ url: 'http://127.0.0.1:8765/fullscreen', fetchImpl: async () => { throw new Error('down'); } });
+  check('a helper that is down: null and not ok, no throw', (await off.way()) === null && (await off.leave()).ok === false);
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+const sum = document.getElementById('summary');
+sum.textContent = failed === 0 ? `ALL PASS - ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+sum.className = failed ? 'fail' : 'pass';
+sum.dataset.done = 'true'; sum.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

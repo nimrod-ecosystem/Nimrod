@@ -80,6 +80,7 @@ import { mountCatHelp } from '../cat_help.js';
 import { readRules, objectsIn, cueFor, playSound } from '../room_notify.js';
 import { mountNotifyEditor } from '../room_notify_editor.js';
 import { flashLimit } from '../flash_limit.js';
+import { toggleFullscreen } from '../fullscreen.js';   // the one way in and out (2026-12-11)
 import { LOOKS, LOOK_DEFAULT, normalizeLooks, LOOK_FIELD, builtActions } from '../brick_builds.js';
 
 // Every default argued (Rule 1), and every one of them a setting:
@@ -401,11 +402,11 @@ registerModule(
       const { api } = info || {};
       if (torn) return;
       if (action === 'fullscreen.toggle') {
-        const doc = mount.ownerDocument;
-        try {
-          if (doc.fullscreenElement) doc.exitFullscreen?.()?.catch?.(() => {});
-          else mount.requestFullscreen?.()?.catch?.(() => api?.toast('Full screen is not available here.'));
-        } catch { api?.toast('Full screen is not available here.'); }
+        // (2026-12-11) fullscreen.js, the one way in and out. The room's button means "the room fills the screen", so in
+        // the browser's own full screen it still puts the room over the page (not `whole`).
+        toggleFullscreen(mount, { doc: mount.ownerDocument }).then((r) => {
+          if (r && r.entered === false && !r.ok && r.reason !== 'none') api?.toast('Full screen is not available here.');
+        });
         return;
       }
       if (action === 'settings.open') { api?.toast('On a screen, this door opens Settings.'); return; }

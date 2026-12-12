@@ -203,6 +203,53 @@ class LockHelperTest(unittest.TestCase):
         self.assertEqual(self.audio('POST', '/desktop', [])[0], 400)
         self.assertEqual(runs, [])
 
+    # ---- "Leave full screen" (Mike, 2026-12-11) ----
+    def fake_window(self, mode='fullscreen', kiosk=False):
+        _, runs = self.fake_pause(kiosk=kiosk)
+        was = H.browser_mode
+        H.browser_mode = lambda: mode
+        self.addCleanup(lambda: setattr(H, 'browser_mode', was))
+        return runs
+
+    def test_a_window_started_full_screen_is_started_again_as_a_window(self):
+        runs = self.fake_window()
+        code, h, j = self.audio('GET', '/fullscreen')
+        self.assertEqual((code, j), (200, {'ok': True, 'way': 'window'}))
+        self.assertEqual(h.get('Access-Control-Allow-Origin'), SITE)
+        self.assertEqual(self.audio('OPTIONS', '/fullscreen')[0], 204)
+        code, _, j = self.audio('POST', '/fullscreen', {'leave': True})
+        self.assertEqual((code, j['ok'], j['way']), (200, True, 'window'))
+        self.assertTrue(os.path.exists(H.windowed_flag()))
+        self.assertEqual(runs, [(['systemctl', '--user', 'restart', H.BROWSER_UNIT], None)])
+        # Now a window: nothing more to leave, so the page stops offering it.
+        self.assertEqual(self.audio('GET', '/fullscreen')[2], {'ok': True, 'way': None})
+
+    def test_the_kiosk_leaves_full_screen_by_the_desktop_door(self):
+        runs = self.fake_window(mode=None, kiosk=True)
+        self.assertEqual(self.audio('GET', '/fullscreen')[2]['way'], 'desktop')
+        code, _, j = self.audio('POST', '/fullscreen', {'leave': True})
+        self.assertEqual((code, j['way']), (200, 'desktop'))
+        self.assertEqual(len(runs), 1)
+        self.assertEqual(runs[0][1], '0')          # the pause script, with no terminal
+
+    def test_an_ordinary_window_has_nothing_to_leave(self):
+        runs = self.fake_window(mode='window')
+        self.assertEqual(self.audio('GET', '/fullscreen')[2]['way'], None)
+        code, _, j = self.audio('POST', '/fullscreen', {'leave': True})
+        self.assertEqual((code, j['reason']), (503, 'nothing'))
+        self.assertEqual(runs, [])
+
+    def test_leaving_full_screen_is_refused_while_locked_and_only_for_the_site(self):
+        runs = self.fake_window()
+        self.assertEqual(self.req('POST', {'locked': True})[0], 200)
+        code, _, j = self.audio('POST', '/fullscreen', {'leave': True})
+        self.assertEqual((code, j['reason']), (409, 'locked'))
+        self.assertEqual(self.audio('GET', '/fullscreen', origin='https://evil.example')[0], 403)
+        self.assertEqual(self.audio('POST', '/fullscreen', {'leave': True}, origin='https://evil.example')[0], 403)
+        self.assertEqual(self.audio('POST', '/fullscreen', {'leave': 1})[0], 400)
+        self.assertEqual(runs, [])
+        self.assertFalse(os.path.exists(H.windowed_flag()))
+
     def test_no_pause_script_no_button(self):
         _, runs = self.fake_pause(present=False)
         self.assertEqual(self.audio('GET', '/desktop')[2], {'ok': False})

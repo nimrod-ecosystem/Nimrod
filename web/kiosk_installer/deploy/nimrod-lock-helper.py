@@ -217,7 +217,7 @@ def swap_rc(locked, log=print):
 AUDIO_PATH = '/audio'
 AUDIO_DEFAULT_PATH = '/audio/default'
 DESKTOP_PATH = '/desktop'
-PATHS = (PATH, AUDIO_PATH, AUDIO_DEFAULT_PATH, DESKTOP_PATH)
+PATHS = (PATH, AUDIO_PATH, AUDIO_DEFAULT_PATH, DESKTOP_PATH, '/fullscreen')   # the last: FULLSCREEN_PATH, below
 
 
 def run_tool(args, timeout=5):
@@ -316,6 +316,66 @@ def go_to_desktop():
     except OSError:
         return False, 'spawn'
     return True, None
+
+
+# ---- "LEAVE FULL SCREEN" (Mike, 2026-12-11: "The button on the transport bar & option in the settings menu to exit
+# fullscreen should do it.") ------------------------------------------------------------------------------------------------
+# A full screen the LAUNCHER started (kiosk-launch.sh: --kiosk, or --start-fullscreen in the "fullscreen" login mode) is the
+# browser's own, and no page may leave it; the site's fullscreen.js asks here. Two ways, by what this computer is running:
+#   'desktop'  the kiosk: the same door as "Go to the desktop" (its pause script; the kiosk has no window to shrink to).
+#   'window'   an ordinary window started full screen: a flag in the runtime directory, then the window's service is
+#              started again, and kiosk-launch.sh leaves --start-fullscreen out while the flag is there. The runtime
+#              directory is emptied at logout, so the next login is full screen again, as the login mode says.
+# ARGUED, restarting the browser. FOR: it needs nothing installed and no sudo (no tool on Raspberry Pi OS can un-full-screen
+# another program's window under labwc: wtype, wlrctl and ydotool are all absent). AGAINST: the page reloads (a second or
+# two) and any other tab in that window is closed. In this mode the window holds Nimrod's page for a screen nobody at it
+# uses a mouse on, so that is the right trade; somebody who keeps other tabs uses the "window" mode, where F11 is theirs.
+# Refused while locked, like the chord. GET says which way (null: nothing here to leave), so the page knows it is in one.
+FULLSCREEN_PATH = '/fullscreen'
+BROWSER_UNIT = os.environ.get('NIMROD_BROWSER_UNIT', 'nimrod-browser.service')
+
+
+def windowed_flag():
+    base = os.environ.get('XDG_RUNTIME_DIR') or f'/run/user/{os.getuid()}'
+    return os.path.join(base, 'nimrod', 'windowed')
+
+
+def browser_mode():
+    """The ordinary window's launch mode ('window' / 'fullscreen'), or None when its service is not running. A seam."""
+    code, _ = run_tool(['systemctl', '--user', 'is-active', '--quiet', BROWSER_UNIT])
+    if code != 0:
+        return None
+    code, out = run_tool(['systemctl', '--user', 'show', '-p', 'Environment', '--value', BROWSER_UNIT])
+    for word in (out or '').replace('"', ' ').split():
+        if word.startswith('NIMROD_LAUNCH_MODE='):
+            return word.split('=', 1)[1] or None
+    return None
+
+
+def full_screen_way():
+    if can_leave():
+        return 'desktop'
+    if browser_mode() == 'fullscreen' and not os.path.exists(windowed_flag()):
+        return 'window'
+    return None
+
+
+def leave_full_screen():
+    """-> (ok, reason, way)."""
+    if check('locked'):
+        return False, 'locked', None
+    way = full_screen_way()
+    if way == 'desktop':
+        ok, reason = go_to_desktop()
+        return ok, reason, way
+    if way != 'window':
+        return False, 'nothing', None
+    try:
+        write_atomic(windowed_flag(), '1')
+        spawn(['systemctl', '--user', 'restart', BROWSER_UNIT], dict(os.environ))
+    except OSError:
+        return False, 'spawn', way
+    return True, None, way
 
 
 # ---- THE PAGE CRASHED: "AW, SNAP" (2026-11-13) --------------------------------------------------------------------------------
@@ -499,6 +559,11 @@ class Handler(BaseHTTPRequestHandler):
             if not origin:
                 return self._reply(403, {'ok': False, 'reason': 'origin'})
             return self._reply(200, {'ok': can_leave()}, origin)
+        if path == FULLSCREEN_PATH:     # which way this computer leaves the launcher's full screen; null = none here
+            origin = self._origin_ok()
+            if not origin:
+                return self._reply(403, {'ok': False, 'reason': 'origin'})
+            return self._reply(200, {'ok': True, 'way': full_screen_way()}, origin)
         if path != PATH:
             return self._reply(404, {'ok': False})
         s = read_state()
@@ -506,7 +571,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in (PATH, AUDIO_DEFAULT_PATH, DESKTOP_PATH):
+        if path not in (PATH, AUDIO_DEFAULT_PATH, DESKTOP_PATH, FULLSCREEN_PATH):
             return self._reply(404, {'ok': False})
         origin = self._origin_ok()
         if not origin:
@@ -521,6 +586,12 @@ class Handler(BaseHTTPRequestHandler):
             body = json.loads(self.rfile.read(n).decode('utf-8'))
         except (ValueError, UnicodeDecodeError):
             return self._reply(400, {'ok': False, 'reason': 'json'}, origin)
+        if path == FULLSCREEN_PATH:
+            if not isinstance(body, dict) or body.get('leave') is not True:
+                return self._reply(400, {'ok': False, 'reason': 'shape'}, origin)
+            ok, reason, way = leave_full_screen()
+            code = 200 if ok else (409 if reason == 'locked' else 503)
+            return self._reply(code, {'ok': ok, 'reason': reason, 'way': way}, origin)
         if path == DESKTOP_PATH:
             if not isinstance(body, dict) or body.get('go') is not True:
                 return self._reply(400, {'ok': False, 'reason': 'shape'}, origin)

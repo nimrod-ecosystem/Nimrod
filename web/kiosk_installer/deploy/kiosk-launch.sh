@@ -232,7 +232,10 @@ SITE_POLICY="${NIMROD_SITE_POLICY_FILE:-/etc/chromium/policies/managed/nimrod-si
 if [ "$MODE" != "kiosk" ]; then
   WIN_FLAGS=(--ozone-platform=wayland --no-first-run --no-default-browser-check --noerrdialogs --start-maximized
              --password-store=basic --disable-session-crashed-bubble)
-  [ "$MODE" = "fullscreen" ] && WIN_FLAGS+=(--start-fullscreen)
+  # (2026-12-11) "Leave full screen" on the site's bar or menu: the lock helper set this flag and started the window
+  # again, so this session it opens as a window. The runtime directory empties at logout: next login, full screen again.
+  WINDOWED_FLAG="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/nimrod/windowed"
+  if [ "$MODE" = "fullscreen" ] && [ ! -e "$WINDOWED_FLAG" ]; then WIN_FLAGS+=(--start-fullscreen); fi
   if [ ! -f "$SITE_POLICY" ]; then
     echo "nimrod-browser: no $SITE_POLICY; sound may play before a press on any site (install-linux.sh NIMROD_SITE_POLICY=1 narrows it to this one)."
     WIN_FLAGS+=(--autoplay-policy=no-user-gesture-required)

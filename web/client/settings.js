@@ -55,6 +55,7 @@ import { mountPicturePicker } from './picture_picker.js';
 import { mountChoicePicker } from './choice_picker.js';
 import { mountPlayerPicker } from './player_picker.js';   // players (2026-10-06)
 import { normalizeField, fieldItems, fieldValue, displayValue, opensPicker, chooseModeOf, PICKER_OVER, showsAtLevel, pointerControl, stepValue } from './settings_fields.js';
+import { isFullscreen as fullscreenNow, toggleFullscreen } from './fullscreen.js';   // the one way in and out (2026-12-11)
 
 // SEARCH's words (row 2.94; `tabbed`). Site copy: plain, no names.
 export const SEARCH_WORDS = Object.freeze({
@@ -471,6 +472,11 @@ export function mountSettings(root, {
   // (2026-10-05, screen_lock.js) Read at every paint: false while in full screen means no "Leave full screen"
   // row (a locked screen does not leave it from here; entering stays offered). Absent: always true.
   canLeaveFullscreen = null,
+  // (Mike, 2026-12-11: "The button on the transport bar & option in the settings menu to exit fullscreen should do it.")
+  // The HOST'S OWN full-screen toggle and reading (kiosk.js `toggleFs`, the same one the bar's button calls), so this
+  // menu never has a second copy. Without them: fullscreen.js's, on `fullscreenTarget`.
+  fullscreenToggle = null,
+  fullscreenState = null,
   // *** WHERE THE MENU IS ALLOWED TO REACH. ***
   //
   // The default is the whole viewport, which is right for the SHELL's menu — it is the one a
@@ -586,7 +592,7 @@ export function mountSettings(root, {
     try { const a = doc?.activeElement; if (a && a !== doc.body && root.contains(a)) panel.focus?.(); } catch { /* no document */ }
   };
 
-  const isFullscreen = () => !!(doc && doc.fullscreenElement);
+  const isFullscreen = () => (typeof fullscreenState === 'function' ? !!safeCall(fullscreenState, false) : fullscreenNow({ doc }));
 
   // ---------------------------------------------------------------------------------
   // TABS (2026-10-02). Mike: "The settings menu needs to be broken up into tabs. The choice for
@@ -1261,8 +1267,8 @@ export function mountSettings(root, {
     }
     if (item.id === 'fullscreen') {
       try {
-        if (isFullscreen()) { if (safeCall(canLeaveFullscreen, true)) doc.exitFullscreen?.(); }
-        else fullscreenTarget?.requestFullscreen?.();
+        if (typeof fullscreenToggle === 'function') fullscreenToggle();
+        else toggleFullscreen(fullscreenTarget, { doc, whole: true, canLeave: () => safeCall(canLeaveFullscreen, true) }).then(() => setTimeout(render, 0));
       } catch { /* a browser that refuses is not an error worth showing here */ }
       // The fullscreen change is async; repaint when it lands so the label is truthful.
       setTimeout(render, 0);

@@ -898,6 +898,7 @@ import { slowNote, deviceCapability } from './room_lod.js';
 // ADDING a locked module. Nothing already on the Home is ever touched by it (unlocks.js decision 3).
 import { createUnlockGate, itemForAddKey, lockWords, poolLabel } from './unlocks.js';
 import { createEvents } from './events.js';
+import { leaveFullscreen } from './fullscreen.js';   // the one way in and out (2026-12-11)
 import { PREBUILT_DASHBOARDS, exampleCards, prebuiltRecord, layoutFor as exampleLayout,
   createDashboardMaker, LOCKED_KEY, LANDING_KEY, START_KEY, LANDING_KEYS, recordSettings, remapSettingsIds } from './dashboards.js';
 // 2026-10-02: edit any panel in place (edit_mode.js) -- Home's "Edit the chosen panel" says it on the bus.
@@ -1921,7 +1922,7 @@ function homePress(act, p = null) {
 }
 
 function leaveFullScreen() {
-  try { if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); } catch { /* not in it */ }
+  leaveFullscreen({ pageOnly: true });   // fullscreen.js (2026-12-11): only the page's own; nothing to leave is fine
 }
 // The picker is on the page, above the stage; in full screen only the stage is painted, so Modules leaves
 // full screen first rather than opening something nobody can see.
