@@ -2,7 +2,8 @@
 // Nimrod module/dashboard shows on it from another device ... Then I would like to be able to control the core ink with the
 // joystick module, so I can play brickbreaker, did you know, etc.").
 //
-// WHAT IT DOES: a menu (Did you know, Brick breaker, Wi-Fi and Nimrod); each is played here with the Joystick 2 unit or
+// WHAT IT DOES: a menu (Did you know, Brick breaker, Wi-Fi and Nimrod, and since 2026-12-11 a Bluetooth mouse, off until
+// chosen: ble_mouse.h); each is played here with the Joystick 2 unit or
 // the Core Ink's own wheel. Once it is paired (the menu's "Wi-Fi and Nimrod", or the site's "Add a device" page over the
 // cable), the site's list of screens (My dashboards -> Devices) has a "Shows" choice on its row: pick Did you know or Brick
 // breaker there, from any device signed in, and it switches within SHOWS_EVERY_MS (app.py /api/device/shows).
@@ -42,6 +43,7 @@
 #include <HTTPClient.h>
 #include <Preferences.h>
 #include <vector>
+#include "ble_mouse.h"
 
 extern const uint8_t x509_crt_bundle_start[] asm("_binary_x509_crt_bundle_start");
 extern const uint8_t x509_crt_bundle_end[] asm("_binary_x509_crt_bundle_end");
@@ -455,8 +457,64 @@ int chooseByWords(const String *names, int n) {
 }
 bool backPressed() { return nextWord() == W_BACK; }
 
-const char *APPS[] = { "Did you know", "Brick breaker", "Wi-Fi and Nimrod" };
-const int NAPPS = 3;
+const char *APPS[] = { "Did you know", "Brick breaker", "Wi-Fi and Nimrod", "Bluetooth mouse" };
+const int NAPPS = 4;
+const int APP_MOUSE = 3;
+
+// ---- Bluetooth mouse (Mike, 2026-12-11; ble_mouse.h argues off-until-chosen) -----------------------------------------
+// The Joystick 2 moves the pointer and its press is the left button; the Core Ink's wheel scrolls and its press clicks;
+// Back (the top button) goes to the menu. THE NUMBERS (Rule 1, argued; the same as joystick_mouse.ino's, so the stick
+// feels the same on an AtomS3R and here): MOUSE_DEAD 10 of 128 (a stick at rest is never quite centred; a pointer that
+// creeps is worse than a small dead middle), MOUSE_SPEED 6 pixels a step at full tilt, a step every MOUSE_STEP_MS 10 ms
+// (a full push crosses a 1080-pixel screen in about 1.8 s), squared (MOUSE_CURVE 2: a little push is fine movement).
+// FOR faster: big screens. FOR slower: a hand that is not steady. Settings once the device reads them from the site.
+const int MOUSE_DEAD = 10;
+const float MOUSE_SPEED = 6.0f, MOUSE_CURVE = 2.0f;
+const uint32_t MOUSE_STEP_MS = 10;
+
+int mouseAxis(int d) {
+  if (abs(d) <= MOUSE_DEAD) return 0;
+  float n = (float)(abs(d) - MOUSE_DEAD) / (float)(128 - MOUSE_DEAD);
+  if (n > 1) n = 1;
+  int v = (int)(powf(n, MOUSE_CURVE) * MOUSE_SPEED + 0.5f);
+  if (v == 0) v = 1;
+  return d < 0 ? -v : v;
+}
+
+void mouseCard(bool linked) {
+  card("Bluetooth mouse", linked ? "Connected." : "Not connected.",
+       linked ? (hasJoy ? "Stick: move. Press: click." : "Wheel: scroll. Press: click.")
+              : "Pair \"Nimrod Core Ink\" in the computer's Bluetooth settings.",
+       "Back: the menu");
+}
+
+void bluetoothMouse() {
+  // A START THAT CRASHES MUST NOT LOOP: the Core Ink comes back as a mouse after a restart (setup), so a Bluetooth start
+  // that fails would restart it into the same failure for ever. "starting" is set until the start returns; found set at
+  // boot, it goes to the menu instead (2026-12-11: it did loop, once, on Mike's).
+  prefs.putBool("bleStarting", true);
+  blemouse::begin("Nimrod Core Ink");
+  prefs.putBool("bleStarting", false);
+  bool shown = blemouse::connected();
+  mouseCard(shown);
+  uint32_t last = 0;
+  while (true) {
+    M5.update();
+    if (M5.BtnEXT.wasPressed() || M5.BtnPWR.wasClicked()) { blemouse::press(false); return; }
+    if (M5.BtnA.wasPressed()) blemouse::scroll(1);    // the wheel turned up
+    if (M5.BtnC.wasPressed()) blemouse::scroll(-1);   // the wheel turned down
+    if (M5.BtnB.wasPressed()) { blemouse::press(true); blemouse::press(false); }
+    if (Serial.available() && Serial.peek() == 'b') { Serial.read(); return; }
+    if (blemouse::connected() != shown) { shown = blemouse::connected(); mouseCard(shown); }
+    if (hasJoy && millis() - last >= MOUSE_STEP_MS) {
+      last = millis();
+      const int x = unitByte(JOY_REG_X), y = unitByte(JOY_REG_Y), b = unitByte(JOY_REG_BTN);
+      if (x >= 0 && y >= 0) blemouse::move(mouseAxis(x - joyRestX), -mouseAxis(y - joyRestY));   // stick up = pointer up
+      if (b >= 0) blemouse::press(b != joyBtnRest);
+    }
+    delay(2);
+  }
+}
 
 void drawMenu(int at) {
   fullScreen();
@@ -466,7 +524,7 @@ void drawMenu(int at) {
   M5.Display.setFont(&fonts::FreeSans9pt7b);
   M5.Display.setTextDatum(middle_left);
   for (int i = 0; i < NAPPS; i++) {
-    const int y = 62 + i * 40;
+    const int y = 52 + i * 34;   // four items above the Wi-Fi line
     if (i == at) { M5.Display.fillRoundRect(6, y - 16, W - 12, 32, 6, TFT_BLACK); M5.Display.setTextColor(TFT_WHITE, TFT_BLACK); }
     else M5.Display.setTextColor(TFT_BLACK, TFT_WHITE);
     M5.Display.drawString(APPS[i], 16, y);
@@ -482,6 +540,7 @@ void run(int app) {
   prefs.putInt("app", app);
   if (app == 0) didYouKnow();
   else if (app == 1) brickBreaker();
+  else if (app == APP_MOUSE) { bluetoothMouse(); prefs.putInt("app", -1); }   // left by Back: the menu next time
   else {
     if (nimrod::connect(chooseByWords, backPressed)) card("Nimrod", "Paired.", nimrod::personName(), "Back: the menu");
     else card("Nimrod", WiFi.status() == WL_CONNECTED ? "On Wi-Fi, not paired." : "Not set up.", "", "Back: the menu");
@@ -502,7 +561,9 @@ void setup() {
   if (nimrod::resumeSetup()) { nimrod::connect(chooseByWords, backPressed); }
   const int app = constrain(prefs.getInt("app", -1), -1, NAPPS - 1);
   Serial.printf("Nimrod Core Ink: started, last module %d, joystick %d\n", app, hasJoy);
-  if (app >= 0 && app < 2) run(app);   // back where it was
+  const bool bleFailed = prefs.getBool("bleStarting", false);
+  if (bleFailed) { prefs.putBool("bleStarting", false); prefs.putInt("app", -1); Serial.println("Nimrod Core Ink: Bluetooth failed to start last time; the menu"); }
+  else if ((app >= 0 && app < 2) || app == APP_MOUSE) run(app);   // back where it was (a mouse comes back a mouse)
 }
 
 int menuAt = 0;

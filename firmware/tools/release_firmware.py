@@ -45,9 +45,11 @@ TARGETS = [
      'wifi': False, 'after': 'Installed. Unplug it and plug it in again, with the joystick on its port: it then '
      'works as a mouse on this computer.'},
     # The Core Ink (2026-12-10): a small e-ink screen that asks the site what to show (Did you know, Brick breaker).
-    # Minimal SPIFFS: its program is about 1.4 MB, over the default layout's 1.2 MB (firmware/core_ink's notes).
-    {'id': 'coreink', 'label': 'Core Ink: Did you know and Brick breaker', 'chip': 'ESP32',
-     'fqbn': 'm5stack:esp32:m5stack_coreink', 'options': 'PartitionScheme=min_spiffs', 'sketch': 'core_ink'},
+    # (2026-12-11) Huge APP (3 MB, no over-the-air slot): with the Bluetooth mouse its program is about 2.1 MB, over Minimal
+    # SPIFFS's 1.9 MB. Nothing here updates over the air (the site's installer writes it over the cable), and the saved
+    # settings (nvs, 0x9000) sit in the same place in both layouts, so Wi-Fi and pairing survive the change.
+    {'id': 'coreink', 'label': 'Core Ink: Did you know, Brick breaker and a Bluetooth mouse', 'chip': 'ESP32',
+     'fqbn': 'm5stack:esp32:m5stack_coreink', 'options': 'PartitionScheme=huge_app', 'sketch': 'core_ink'},
 ]
 # Not on the page: firmware/nano_link (an Arduino Nano, not an ESP; the page's installer, esptool-js, writes ESPs only).
 
