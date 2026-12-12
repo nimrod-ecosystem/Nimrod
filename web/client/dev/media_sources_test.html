@@ -430,11 +430,16 @@ async function loadsAsImage(url) {
     const tag = Math.random().toString(36).slice(2, 8);
     const dbName = `nimrod-pictures-photostest-${tag}`;
     const png = await (await fetch('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==')).blob();
+    let persistAsked = 0;
+    const storage = { persist: async () => { persistAsked += 1; return true; } };
     const { added, skipped: skippedFiles } = await DP.addDevicePictures([
       new File([png], 'a.png', { type: 'image/png' }), new File(['x'], 'notes.txt', { type: 'text/plain' }),
-      new File([png], 'b.png', { type: 'image/png' })], { dbName, now: () => 1000 });
+      new File([png], 'b.png', { type: 'image/png' })], { dbName, now: () => 1000, storage });
     check('addDevicePictures keeps the pictures and skips what is not one', added.length === 2 && skippedFiles === 1,
       JSON.stringify({ added: added.length, skippedFiles }));
+    check('(note JA 8) pictures kept: the browser is asked once to keep this site\'s storage when space runs low', persistAsked === 1);
+    await DP.addDevicePictures([new File(['x'], 'only.txt', { type: 'text/plain' })], { dbName, storage });
+    check('...and not asked when nothing was kept', persistAsked === 1);
     check('...two pictures added in the same moment get different paths', added[0].path !== added[1].path);
     const listing = await DP.resolveDeviceListing(DP.DEVICE_SOURCE, '', { dbName });
     check('*** a listing in the shape every source gives: items with a url, the source id, kind image ***',

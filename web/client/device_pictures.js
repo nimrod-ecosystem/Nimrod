@@ -169,6 +169,15 @@ export async function addDevicePictures(files, opts = {}) {
     // one stamp per file: two pictures added in the same millisecond must not share a path.
     added.push(await addDevicePicture(f, { ...opts, now: () => Number(base()) + k }));
   }
+  // (2026-12-11, note JA 8) KEEP THEM WHEN THE DEVICE RUNS LOW. A browser's storage is "best effort" by default: when a
+  // phone runs short of space the browser may empty a site's storage, and these pictures exist nowhere else. Asking for
+  // persistent storage tells it not to. Chrome answers by itself (yes for an installed or often-used site); Firefox may
+  // ask the person once, right after they chose pictures, and a "no" changes nothing here. Asked only when something was
+  // kept, never on a screen by itself. `opts.storage` is a seam for the suites.
+  if (added.length) {
+    const st = opts.storage !== undefined ? opts.storage : (typeof navigator !== 'undefined' ? navigator.storage : null);
+    try { if (st && typeof st.persist === 'function') await st.persist(); } catch { /* best effort stays best effort */ }
+  }
   return { added, skipped };
 }
 
