@@ -353,10 +353,16 @@ def browser_mode():
 
 
 def full_screen_way():
+    # THE LOGIN MODE FIRST (found on the bench 2026-12-11): an installer started in "window" mode points this helper's
+    # kiosk unit at the browser's own service (NIMROD_KIOSK_UNIT=nimrod-browser.service), so `can_leave` is true there too,
+    # and the desktop door was chosen: its pause script stops a kiosk that is not running, and the full screen stayed.
+    mode = browser_mode()
+    if mode == 'fullscreen':
+        return None if os.path.exists(windowed_flag()) else 'window'
+    if mode == 'window':
+        return None          # an ordinary window: only the page's own full screen, which the page leaves itself
     if can_leave():
         return 'desktop'
-    if browser_mode() == 'fullscreen' and not os.path.exists(windowed_flag()):
-        return 'window'
     return None
 
 

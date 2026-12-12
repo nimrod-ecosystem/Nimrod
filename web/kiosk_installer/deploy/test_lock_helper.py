@@ -224,6 +224,19 @@ class LockHelperTest(unittest.TestCase):
         # Now a window: nothing more to leave, so the page stops offering it.
         self.assertEqual(self.audio('GET', '/fullscreen')[2], {'ok': True, 'way': None})
 
+    def test_a_window_whose_unit_is_watched_as_the_kiosk_still_leaves_as_a_window(self):
+        # The bench, 2026-12-11: NIMROD_KIOSK_UNIT is the browser's service, so `kiosk_running` is true in this mode too.
+        runs = self.fake_window(mode='fullscreen', kiosk=True)
+        self.assertEqual(self.audio('GET', '/fullscreen')[2]['way'], 'window')
+        code, _, j = self.audio('POST', '/fullscreen', {'leave': True})
+        self.assertEqual((code, j['way']), (200, 'window'))
+        self.assertEqual(runs, [(['systemctl', '--user', 'restart', H.BROWSER_UNIT], None)])
+
+    def test_an_ordinary_window_watched_as_the_kiosk_has_nothing_to_leave(self):
+        runs = self.fake_window(mode='window', kiosk=True)
+        self.assertEqual(self.audio('GET', '/fullscreen')[2]['way'], None)
+        self.assertEqual(runs, [])
+
     def test_the_kiosk_leaves_full_screen_by_the_desktop_door(self):
         runs = self.fake_window(mode=None, kiosk=True)
         self.assertEqual(self.audio('GET', '/fullscreen')[2]['way'], 'desktop')
