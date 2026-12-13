@@ -557,7 +557,7 @@
   {
    "say": {
     "who": "B",
-    "text": "In 1598 Abbas made Isfahan his main capital. It became an important political and trading centre. The Safavid dynasty ruled until 1736."
+    "text": "In 1598 Abbas made Isfahan his main capital. It became an important political and trading center. The Safavid dynasty ruled until 1736."
    },
    "show": {
     "kind": "big_number",
@@ -661,11 +661,11 @@
   {
    "say": {
     "who": "A",
-    "text": "The Qing grew huge. The Kangxi emperor ruled from 1661 to 1722. Under the later Qianlong emperor the empire covered about 13 million square kilometres. That included Manchuria, Mongolia, Xinjiang and Tibet. It also cost a lot of money."
+    "text": "The Qing grew huge. The Kangxi emperor ruled from 1661 to 1722. Under the later Qianlong emperor the empire covered about 13 million square kilometers. That included Manchuria, Mongolia, Xinjiang and Tibet. It also cost a lot of money."
    },
    "show": {
     "kind": "big_number",
-    "text": "About 13 million square kilometres"
+    "text": "About 13 million square kilometers"
    },
    "cite": [
     "s16",
@@ -674,13 +674,13 @@
    "move": "count-in",
    "ask": {
     "q": "About how big was the Qing empire at its height?",
-    "right": "About 13 million square kilometres",
+    "right": "About 13 million square kilometers",
     "wrong": [
-     "About 1 million square kilometres",
-     "About 3 million square kilometres",
-     "About 30 million square kilometres"
+     "About 1 million square kilometers",
+     "About 3 million square kilometers",
+     "About 30 million square kilometers"
     ],
-    "why": "The source gives about 13 million square kilometres under the Qianlong emperor."
+    "why": "The source gives about 13 million square kilometers under the Qianlong emperor."
    }
   },
   {
@@ -756,7 +756,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Now the policy called sakoku, or closed country. In 1635 Japanese people were forbidden to travel abroad. In 1636 the Portuguese were confined to Dejima, a small artificial island in Nagasaki harbour; the Dutch were moved there from Hirado in 1641. A Catholic uprising at Shimabara in 1637 and 1638 hardened the government's fear of foreign influence."
+    "text": "Now the policy called sakoku, or closed country. In 1635 Japanese people were forbidden to travel abroad. In 1636 the Portuguese were confined to Dejima, a small artificial island in Nagasaki harbor; the Dutch were moved there from Hirado in 1641. A Catholic uprising at Shimabara in 1637 and 1638 hardened the government's fear of foreign influence."
    },
    "show": {
     "kind": "list",
@@ -770,7 +770,7 @@
    "move": "light-in-turn",
    "ask": {
     "q": "What was Dejima?",
-    "right": "A small artificial island in Nagasaki harbour where Dutch trade was confined",
+    "right": "A small artificial island in Nagasaki harbor where Dutch trade was confined",
     "wrong": [
      "The shogun's castle in Edo",
      "A Portuguese colony",

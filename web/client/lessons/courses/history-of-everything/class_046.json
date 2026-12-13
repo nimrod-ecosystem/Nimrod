@@ -658,11 +658,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Quick recap. Machines moved cloth-making into factories. Watt's engine used far less coal. Steam spread through the mills. Cities swelled. Parliament began to limit child labour."
+    "text": "Quick recap. Machines moved cloth-making into factories. Watt's engine used far less coal. Steam spread through the mills. Cities swelled. Parliament began to limit child labor."
    },
    "show": {
     "kind": "list",
-    "text": "Machines and factories | Newcomen to Watt: less coal | Steam in the mills | Crowded new cities | First limits on child labour"
+    "text": "Machines and factories | Newcomen to Watt: less coal | Steam in the mills | Crowded new cities | First limits on child labor"
    },
    "cite": [],
    "move": "light-in-turn"
@@ -699,7 +699,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Idea 1, from economist Robert Allen. In Britain, workers were paid well, and coal was cheap. So a machine that saved labour but burned coal paid for itself there. Newcastle had some of the cheapest energy in the world."
+    "text": "Idea 1, from economist Robert Allen. In Britain, workers were paid well, and coal was cheap. So a machine that saved labor but burned coal paid for itself there. Newcastle had some of the cheapest energy in the world."
    },
    "show": {
     "kind": "two_columns",
@@ -718,7 +718,7 @@
      "High wages and expensive energy",
      "Many colonies and few schools"
     ],
-    "why": "Allen argues that high British wages and cheap coal made labour-saving, coal-using machines worth building."
+    "why": "Allen argues that high British wages and cheap coal made labor-saving, coal-using machines worth building."
    }
   },
   {
@@ -742,7 +742,7 @@
      "Canals and roads",
      "Gold and silver mines"
     ],
-    "why": "Pomeranz argues that coal, which substituted for timber, and the New World together let Europe grow along resource-intensive, labour-saving paths."
+    "why": "Pomeranz argues that coal, which substituted for timber, and the New World together let Europe grow along resource-intensive, labor-saving paths."
    }
   },
   {
@@ -760,7 +760,7 @@
    ],
    "move": "slide-in-left",
    "ask": {
-    "q": "Which idea puts knowledge, culture and skilled craftsmen at the centre?",
+    "q": "Which idea puts knowledge, culture and skilled craftsmen at the center?",
     "right": "Mokyr's idea",
     "wrong": [
      "Allen's idea about wages and coal",
@@ -833,7 +833,7 @@
      "How many people lived in cities",
      "What the weather will be next week"
     ],
-    "why": "Air bubbles trapped in the ice can be analysed to reconstruct the atmosphere at the time the ice formed."
+    "why": "Air bubbles trapped in the ice can be analyzed to reconstruct the atmosphere at the time the ice formed."
    }
   },
   {
@@ -1017,7 +1017,7 @@
    ]
   },
   {
-   "topic": "Child labour and factory reform",
+   "topic": "Child labor and factory reform",
    "links": [
     "[[Nations, Reform and Civil War in the 1800s]]"
    ]
@@ -1124,7 +1124,7 @@
   },
   {
    "claim": "Human-driven carbon dioxide change began with the Industrial Revolution.",
-   "other_view": "Babbage noticed coal's carbon dioxide in 1835, and later scientists developed the greenhouse idea. Some researchers have suggested that a dip in the Law Dome ice core around 1610 marks an earlier human influence, linked to events after New World contact. A 2024 paper re-examines whether that dip is a land-abandonment signal or an artefact of ice-core data.",
+   "other_view": "Babbage noticed coal's carbon dioxide in 1835, and later scientists developed the greenhouse idea. Some researchers have suggested that a dip in the Law Dome ice core around 1610 marks an earlier human influence, linked to events after New World contact. A 2024 paper re-examines whether that dip is a land-abandonment signal or an artifact of ice-core data.",
    "cite": [
     "s18",
     "s21"

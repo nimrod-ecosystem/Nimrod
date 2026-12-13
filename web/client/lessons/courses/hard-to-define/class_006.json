@@ -434,7 +434,7 @@
   {
    "say": {
     "who": "B",
-    "text": "In a Finnish study, nearly all people recalled dreaming while they were unresponsive under anaesthesia. Words played to them were processed, even though they could not recall them later."
+    "text": "In a Finnish study, nearly all people recalled dreaming while they were unresponsive under anesthesia. Words played to them were processed, even though they could not recall them later."
    },
    "show": {
     "kind": "picture",
@@ -445,14 +445,14 @@
    ],
    "move": "fade",
    "ask": {
-    "q": "In that anaesthesia study, what did people's later reports show?",
+    "q": "In that anesthesia study, what did people's later reports show?",
     "right": "Nearly all recalled dreaming while they were unresponsive",
     "wrong": [
      "No one had any experience at all",
      "They remembered every word that was played",
      "Reports were always wrong"
     ],
-    "why": "Being unresponsive did not always mean having no experience. That is why researchers do not rely on behaviour alone."
+    "why": "Being unresponsive did not always mean having no experience. That is why researchers do not rely on behavior alone."
    }
   },
   {
@@ -472,11 +472,11 @@
   {
    "say": {
     "who": "B",
-    "text": "The third tool is anaesthesia. People lose consciousness and then recover, so researchers can compare brain networks before, during and after."
+    "text": "The third tool is anesthesia. People lose consciousness and then recover, so researchers can compare brain networks before, during and after."
    },
    "show": {
     "kind": "key_word",
-    "text": "Tool 3: anaesthesia"
+    "text": "Tool 3: anesthesia"
    },
    "cite": [
     "s16"
@@ -490,7 +490,7 @@
    },
    "show": {
     "kind": "two_columns",
-    "text": "Known: networks change under anaesthesia | Unknown: which change causes the loss"
+    "text": "Known: networks change under anesthesia | Unknown: which change causes the loss"
    },
    "cite": [
     "s15",
@@ -501,7 +501,7 @@
   {
    "say": {
     "who": "B",
-    "text": "One research team even writes that there is no 'consciousness meter' or gold standard for judging consciousness under anaesthesia."
+    "text": "One research team even writes that there is no 'consciousness meter' or gold standard for judging consciousness under anesthesia."
    },
    "show": {
     "kind": "key_word",
@@ -512,10 +512,10 @@
    ],
    "move": "fade",
    "ask": {
-    "q": "What is still unknown about anaesthesia and consciousness?",
+    "q": "What is still unknown about anesthesia and consciousness?",
     "right": "Which brain changes actually cause the loss of consciousness",
     "wrong": [
-     "Whether anaesthesia affects brain networks at all",
+     "Whether anesthesia affects brain networks at all",
      "Whether a perfect consciousness meter already exists",
      "Whether people ever recover from it"
     ],
@@ -852,7 +852,7 @@
    },
    "show": {
     "kind": "key_word",
-    "text": "Locked-in: paralysed, not unconscious"
+    "text": "Locked-in: paralyzed, not unconscious"
    },
    "cite": [
     "s19"
@@ -862,11 +862,11 @@
   {
    "say": {
     "who": "B",
-    "text": "The last tricky case is AI. A system can write fluent text, but behaviour alone does not show experience. Nagel noted that robots could act like people while experiencing nothing."
+    "text": "The last tricky case is AI. A system can write fluent text, but behavior alone does not show experience. Nagel noted that robots could act like people while experiencing nothing."
    },
    "show": {
     "kind": "key_word",
-    "text": "Behaviour is not proof"
+    "text": "Behavior is not proof"
    },
    "cite": [
     "s4"
@@ -961,7 +961,7 @@
     "right": "Which of the three meanings of 'conscious' someone intends",
     "wrong": [
      "Whether a newborn's brain shows markers of awareness",
-     "Which brain networks change under anaesthesia",
+     "Which brain networks change under anesthesia",
      "Whether a patient who cannot respond is aware"
     ],
     "why": "The first is about meaning. The other three ask what is true of the world, which tests and measurements may eventually answer."
@@ -1148,7 +1148,7 @@
   },
   {
    "claim": "Indicator-based checks can help us judge whether AI systems might be conscious.",
-   "other_view": "The authors say the method reduces uncertainty but does not settle it. Whether AI consciousness is possible at all is an open argument. Nagel's older point is that robots could behave like people while experiencing nothing, so behaviour alone cannot settle it.",
+   "other_view": "The authors say the method reduces uncertainty but does not settle it. Whether AI consciousness is possible at all is an open argument. Nagel's older point is that robots could behave like people while experiencing nothing, so behavior alone cannot settle it.",
    "cite": [
     "s14",
     "s4"

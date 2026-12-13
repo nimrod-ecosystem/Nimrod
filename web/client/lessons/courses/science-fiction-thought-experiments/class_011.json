@@ -294,7 +294,7 @@
    "cite": [],
    "move": "fade",
    "ask": {
-    "q": "Why is the thicker air on Lantern Rock labelled Invented?",
+    "q": "Why is the thicker air on Lantern Rock labeled Invented?",
     "right": "I chose it for my story",
     "wrong": [
      "A textbook says Mars has thick air",
@@ -403,11 +403,11 @@
   {
    "say": {
     "who": "A",
-    "text": "The ledger goes with every format. Written: a list. Spoken: say each label aloud. Drawn: colour-code the parts. Game: put the labels on cards."
+    "text": "The ledger goes with every format. Written: a list. Spoken: say each label aloud. Drawn: color-code the parts. Game: put the labels on cards."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Written or spoken: a list or spoken labels. | Drawn or game: colours or label cards."
+    "text": "Written or spoken: a list or spoken labels. | Drawn or game: colors or label cards."
    },
    "cite": [],
    "move": "slide-in-left"
@@ -453,7 +453,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "One subject. Original setting. No borrowed characters. Every Real claim has a source. Invented parts are labelled. At least one Unknown is named. A stranger could tell the three apart."
+    "text": "One subject. Original setting. No borrowed characters. Every Real claim has a source. Invented parts are labeled. At least one Unknown is named. A stranger could tell the three apart."
    },
    "cite": [],
    "move": "light-in-turn",

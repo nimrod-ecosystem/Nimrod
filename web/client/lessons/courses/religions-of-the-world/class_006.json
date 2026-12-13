@@ -369,7 +369,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Now some history. In Jerusalem stood a Temple, the most important Jewish religious centre. There was a First Temple and a Second Temple."
+    "text": "Now some history. In Jerusalem stood a Temple, the most important Jewish religious center. There was a First Temple and a Second Temple."
    },
    "show": {
     "kind": "timeline",
@@ -479,7 +479,7 @@
      "A prayer said at Passover.",
      "A calendar of festival dates."
     ],
-    "why": "The Mishnah is a compact collection of law and teaching. It was first memorised and later written down."
+    "why": "The Mishnah is a compact collection of law and teaching. It was first memorized and later written down."
    }
   },
   {
@@ -552,7 +552,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Jewish practice centres on mitzvot, the commandments. A synagogue is a place for worship, gathering and study."
+    "text": "Jewish practice centers on mitzvot, the commandments. A synagogue is a place for worship, gathering and study."
    },
    "show": {
     "kind": "key_word",
@@ -645,7 +645,7 @@
   {
    "say": {
     "who": "B",
-    "text": "On Shabbat, work stops. In Jewish tradition, work means creative acts like cooking or writing, not only hard labour. The day is for rest, prayer, study and family."
+    "text": "On Shabbat, work stops. In Jewish tradition, work means creative acts like cooking or writing, not only hard labor. The day is for rest, prayer, study and family."
    },
    "show": {
     "kind": "list",
@@ -658,7 +658,7 @@
    "move": "light-in-turn",
    "ask": {
     "q": "In Jewish tradition, what does ‘work’ on Shabbat include?",
-    "right": "Creative acts such as cooking and writing, not only hard physical labour.",
+    "right": "Creative acts such as cooking and writing, not only hard physical labor.",
     "wrong": [
      "Only heavy lifting.",
      "Only paid jobs.",
@@ -888,7 +888,7 @@
     "right": "How binding the Torah and Jewish law are, and how to apply them.",
     "wrong": [
      "Which country each movement began in.",
-     "What colour clothing members wear.",
+     "What color clothing members wear.",
      "How many children members have."
     ],
     "why": "The movements mainly differ in the authority and application of Torah and halakhah, Jewish law."
@@ -897,7 +897,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Orthodox Judaism holds Jewish law as binding and keeps traditional practice. It is not one organisation. It includes Modern Orthodox, Haredi and Hasidic communities. About one in ten American Jews is Orthodox."
+    "text": "Orthodox Judaism holds Jewish law as binding and keeps traditional practice. It is not one organization. It includes Modern Orthodox, Haredi and Hasidic communities. About one in ten American Jews is Orthodox."
    },
    "show": {
     "kind": "list",
@@ -951,14 +951,14 @@
    ],
    "move": "fade",
    "ask": {
-    "q": "Which movement most emphasises personal choice in ritual observance?",
+    "q": "Which movement most emphasizes personal choice in ritual observance?",
     "right": "Reform Judaism.",
     "wrong": [
      "Orthodox Judaism.",
      "Conservative Judaism.",
      "None of the movements."
     ],
-    "why": "Reform Judaism emphasises personal choice in ritual. Orthodox and Conservative Judaism treat Jewish law as binding."
+    "why": "Reform Judaism emphasizes personal choice in ritual. Orthodox and Conservative Judaism treat Jewish law as binding."
    }
   },
   {
@@ -1162,7 +1162,7 @@
    ]
   },
   {
-   "claim": "Rabbinic Judaism carries on what Jews had always practised, including an oral tradition handed down over the generations.",
+   "claim": "Rabbinic Judaism carries on what Jews had always practiced, including an oral tradition handed down over the generations.",
    "other_view": "Many historians see the shift from Second Temple Judaism to rabbinic Judaism as more than a change of dates. Shaye Cohen, quoted on one scholar’s site, calls it “a substantive change.” They describe rabbis, who grew out of the Pharisees, as becoming the leading group after 70 CE.",
    "cite": [
     "s1",

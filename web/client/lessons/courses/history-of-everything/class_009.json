@@ -674,7 +674,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The impact site was found too. It is Chicxulub, in the Gulf of Mexico off the Yucatán Peninsula. The crater is about 180 to 200 kilometres wide, and the asteroid was roughly 10 kilometres across."
+    "text": "The impact site was found too. It is Chicxulub, in the Gulf of Mexico off the Yucatán Peninsula. The crater is about 180 to 200 kilometers wide, and the asteroid was roughly 10 kilometers across."
    },
    "show": {
     "kind": "map",
@@ -757,7 +757,7 @@
   {
    "say": {
     "who": "B",
-    "text": "The case for the asteroid: one 2020 study modelled the climate. Only the asteroid made every dinosaur habitat unlivable. Volcanoes alone left some safe places near the equator."
+    "text": "The case for the asteroid: one 2020 study modeled the climate. Only the asteroid made every dinosaur habitat unlivable. Volcanoes alone left some safe places near the equator."
    },
    "show": {
     "kind": "quote",

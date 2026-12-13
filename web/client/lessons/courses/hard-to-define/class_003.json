@@ -544,10 +544,10 @@
     "right": "A well-formed, true report that the shop opens at nine.",
     "wrong": [
      "A burst of random noise.",
-     "A false rumour that the shop is closed forever.",
+     "A false rumor that the shop is closed forever.",
      "A blank page."
     ],
-    "why": "His definition needs data that is well-formed, meaningful and truthful. Noise has no meaning, a false rumour fails on truth, and a blank page says nothing."
+    "why": "His definition needs data that is well-formed, meaningful and truthful. Noise has no meaning, a false rumor fails on truth, and a blank page says nothing."
    }
   },
   {

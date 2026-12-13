@@ -339,7 +339,7 @@
     "wrong": [
      "One 86,400th of a day, as measured by the Earth's spin.",
      "One beat of an average human heart.",
-     "One swing of a one-metre pendulum."
+     "One swing of a one-meter pendulum."
     ],
     "why": "The Earth's spin was the old basis. The modern second counts the atom's radiation."
    }
@@ -484,7 +484,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Net result: the satellite clocks run about 38 millionths of a second per day fast. Without correction, GPS positions would drift by about 10 kilometres."
+    "text": "Net result: the satellite clocks run about 38 millionths of a second per day fast. Without correction, GPS positions would drift by about 10 kilometers."
    },
    "show": {
     "kind": "big_number",
@@ -820,7 +820,7 @@
   {
    "say": {
     "who": "B",
-    "text": "A kind note. Time sense can change after a stroke or brain injury. This is recognised, and still not well understood. A visible clock or timer can be a simple help."
+    "text": "A kind note. Time sense can change after a stroke or brain injury. This is recognized, and still not well understood. A visible clock or timer can be a simple help."
    },
    "show": {
     "kind": "key_word",

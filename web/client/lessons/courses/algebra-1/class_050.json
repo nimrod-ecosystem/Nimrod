@@ -131,11 +131,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Here is a made-up example. Sam practises free throws. Each week Sam shoots 20 and counts how many go in. The table shows five weeks."
+    "text": "Here is a made-up example. Sam practices free throws. Each week Sam shoots 20 and counts how many go in. The table shows five weeks."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Hours practised that week: 1 | 2 | 3 | 4 | 5\nShots made out of 20: 9 | 13 | 13 | 17 | 19"
+    "text": "Hours practiced that week: 1 | 2 | 3 | 4 | 5\nShots made out of 20: 9 | 13 | 13 | 17 | 19"
    },
    "cite": [],
    "move": "slide-in-left"
@@ -173,7 +173,7 @@
     "right": "On average, each extra hour of practice goes with about 2.4 more shots made.",
     "wrong": [
      "Sam makes exactly 2.4 shots every hour.",
-     "Sam practises 2.4 hours each week.",
+     "Sam practices 2.4 hours each week.",
      "Sam always makes 2.4 more shots than the week before."
     ],
     "why": "The slope is how much the predicted y changes for one more unit of x, on average. Here that is about 2.4 more shots per extra hour."
@@ -415,7 +415,7 @@
      "The plot decides what the value of r is.",
      "Outliers never change r."
     ],
-    "why": "r is one number summarising a straight-line pattern. A plot shows curves and outliers that the number hides."
+    "why": "r is one number summarizing a straight-line pattern. A plot shows curves and outliers that the number hides."
    }
   },
   {
@@ -617,7 +617,7 @@
   {
    "id": "c1",
    "kind": "bar",
-   "title": "Residuals (actual − predicted shots) for Sam's line, by hours practised",
+   "title": "Residuals (actual − predicted shots) for Sam's line, by hours practiced",
    "rows": [
     {
      "label": "1 hour",

@@ -295,7 +295,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Real castles were fortifications, built for defence. So a dragon who wants peace would really change how a castle is used. That is a REAL fact helping us think."
+    "text": "Real castles were fortifications, built for defense. So a dragon who wants peace would really change how a castle is used. That is a REAL fact helping us think."
    },
    "show": {
     "kind": "key_word",
@@ -391,7 +391,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "1. My question. | 2. My assumptions, each labelled REAL, LEGEND or INVENTED. | 3. What likely follows. | 4. What I am unsure of."
+    "text": "1. My question. | 2. My assumptions, each labeled REAL, LEGEND or INVENTED. | 3. What likely follows. | 4. What I am unsure of."
    },
    "cite": [],
    "move": "light-in-turn",
@@ -730,7 +730,7 @@
  "other_side": [
   {
    "claim": "Thought experiments can teach us something about nature or ideas without a lab.",
-   "other_view": "Thought experiments can be wrong, and like arguments they can be criticised, so some claims need real experiments to confirm them.",
+   "other_view": "Thought experiments can be wrong, and like arguments they can be criticized, so some claims need real experiments to confirm them.",
    "cite": [
     "s1"
    ]

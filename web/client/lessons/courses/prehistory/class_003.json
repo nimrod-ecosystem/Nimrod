@@ -390,7 +390,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A museum tray of grey stone flakes and cores, sorted and labelled, on a white background."
+    "text": "A museum tray of gray stone flakes and cores, sorted and labeled, on a white background."
    },
    "cite": [
     "s4"
@@ -471,7 +471,7 @@
     "wrong": [
      "It has a sharp edge.",
      "It was found near a river.",
-     "It is grey."
+     "It is gray."
     ],
     "why": "A sharp edge or a shape is not the smoking gun. The pattern left by conchoidal fracture is."
    }
@@ -497,7 +497,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The oldest widely accepted tool tradition built on that recipe is the Oldowan. It is named for Olduvai Gorge in Tanzania, where it was first recognised."
+    "text": "The oldest widely accepted tool tradition built on that recipe is the Oldowan. It is named for Olduvai Gorge in Tanzania, where it was first recognized."
    },
    "show": {
     "kind": "heading",
@@ -876,7 +876,7 @@
   {
    "say": {
     "who": "B",
-    "text": "At Gona, stone tools lay together with broken bones. At Bouri, about 90 kilometres south, bones carry cut marks. Together they suggest the earliest widely accepted stone tools were used to process carcasses for meat and marrow."
+    "text": "At Gona, stone tools lay together with broken bones. At Bouri, about 90 kilometers south, bones carry cut marks. Together they suggest the earliest widely accepted stone tools were used to process carcasses for meat and marrow."
    },
    "show": {
     "kind": "picture",

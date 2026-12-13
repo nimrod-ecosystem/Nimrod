@@ -390,7 +390,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Life in Mecca became so hard for the new community that leaving was their only hope. In 622 they went to Medina, where they were promised freedom to practise their religion. That journey is called the hijra."
+    "text": "Life in Mecca became so hard for the new community that leaving was their only hope. In 622 they went to Medina, where they were promised freedom to practice their religion. That journey is called the hijra."
    },
    "show": {
     "kind": "key_word",
@@ -486,7 +486,7 @@
   {
    "say": {
     "who": "B",
-    "text": "It has 114 chapters, called surahs, and over six thousand verses. Muslims learn to recite it in Arabic, and many memorise all of it."
+    "text": "It has 114 chapters, called surahs, and over six thousand verses. Muslims learn to recite it in Arabic, and many memorize all of it."
    },
    "show": {
     "kind": "big_number",
@@ -790,7 +790,7 @@
   {
    "say": {
     "who": "B",
-    "text": "The name probably comes from the Arabic word for wool, after the woollen clothes of early mystics. Sufi orders, called tariqas, exist from Marrakech to Manila, among both Sunnis and Shias."
+    "text": "The name probably comes from the Arabic word for wool, after the woolen clothes of early mystics. Sufi orders, called tariqas, exist from Marrakech to Manila, among both Sunnis and Shias."
    },
    "show": {
     "kind": "list",
@@ -918,11 +918,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Families who can afford it sacrifice an animal and share the meat with relatives, neighbours and the poor. As with Eid al-Fitr, the day begins with prayer at daybreak."
+    "text": "Families who can afford it sacrifice an animal and share the meat with relatives, neighbors and the poor. As with Eid al-Fitr, the day begins with prayer at daybreak."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Eid al-Fitr: ends Ramadan, prayer, visits, gifts, zakat al-fitr | Eid al-Adha: ends the hajj, prayer, animal shared with family, neighbours and the poor"
+    "text": "Eid al-Fitr: ends Ramadan, prayer, visits, gifts, zakat al-fitr | Eid al-Adha: ends the hajj, prayer, animal shared with family, neighbors and the poor"
    },
    "cite": [
     "s14",
@@ -1207,7 +1207,7 @@
   },
   {
    "claim": "Sufism is an accepted, integral part of Islam.",
-   "other_view": "Sufis see themselves as following a spiritual path rooted in the Quran. Some Muslims have criticised Sufi practices, although Sufism is widely accepted in the Muslim community.",
+   "other_view": "Sufis see themselves as following a spiritual path rooted in the Quran. Some Muslims have criticized Sufi practices, although Sufism is widely accepted in the Muslim community.",
    "cite": [
     "s32",
     "s21"

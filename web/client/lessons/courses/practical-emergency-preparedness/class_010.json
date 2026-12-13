@@ -172,7 +172,7 @@
   {
    "say": {
     "who": "B",
-    "text": "This is planning help, not medical advice. Your own doctors and device supplier decide what is right for your person. Rules and programmes vary, so check with your local electric company and local 911 center."
+    "text": "This is planning help, not medical advice. Your own doctors and device supplier decide what is right for your person. Rules and programs vary, so check with your local electric company and local 911 center."
    },
    "show": {
     "kind": "key_word",
@@ -306,11 +306,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Now to the electric company. Some have a medical or life-support programme for customers who use powered equipment. The name and the rules vary by place."
+    "text": "Now to the electric company. Some have a medical or life-support program for customers who use powered equipment. The name and the rules vary by place."
    },
    "show": {
     "kind": "key_word",
-    "text": "Medical or life-support programme"
+    "text": "Medical or life-support program"
    },
    "cite": [
     "s12",
@@ -321,7 +321,7 @@
   {
    "say": {
     "who": "A",
-    "text": "For example, one utility's programme asks a qualified medical professional to complete a certificate. Others let you self-identify. Call the number on your bill and ask what your company offers."
+    "text": "For example, one utility's program asks a qualified medical professional to complete a certificate. Others let you self-identify. Call the number on your bill and ask what your company offers."
    },
    "show": {
     "kind": "two_columns",
@@ -604,7 +604,7 @@
     "wrong": [
      "Guess and use it anyway.",
      "Put it in the freezer to be safe.",
-     "Ask a neighbour what they would do."
+     "Ask a neighbor what they would do."
     ],
     "why": "FDA says to check the instructions or contact a pharmacist, provider or manufacturer to find out if it can still be used."
    }
@@ -685,7 +685,7 @@
    ]
   },
   {
-   "topic": "Utility medical programmes",
+   "topic": "Utility medical programs",
    "links": [
     "[[Family contact plans: who calls whom]]",
     "[[Winter storms]]",
@@ -719,7 +719,7 @@
   },
   {
    "claim": "Register with your electric company if you use powered medical equipment.",
-   "other_view": "Registering is widely advised, but the utilities themselves say it does not guarantee that power stays on or comes back first. Programme names and rules vary by place, so use registration as one layer and keep your own backup plan.",
+   "other_view": "Registering is widely advised, but the utilities themselves say it does not guarantee that power stays on or comes back first. Program names and rules vary by place, so use registration as one layer and keep your own backup plan.",
    "cite": [
     "s11",
     "s12"

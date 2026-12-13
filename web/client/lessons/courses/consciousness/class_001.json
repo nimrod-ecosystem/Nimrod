@@ -424,11 +424,11 @@
   {
    "say": {
     "who": "B",
-    "text": "So how can we tell if someone else is conscious? Scientists and doctors use three tools: reports, behaviour, and brain signs."
+    "text": "So how can we tell if someone else is conscious? Scientists and doctors use three tools: reports, behavior, and brain signs."
    },
    "show": {
     "kind": "list",
-    "text": "Tool 1: reports; Tool 2: behaviour; Tool 3: brain signs"
+    "text": "Tool 1: reports; Tool 2: behavior; Tool 3: brain signs"
    },
    "cite": [],
    "move": "light-in-turn"
@@ -450,11 +450,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Tool two: behaviour. Doctors watch for clear signs of awareness, such as following a request. It can take repeated, careful observation."
+    "text": "Tool two: behavior. Doctors watch for clear signs of awareness, such as following a request. It can take repeated, careful observation."
    },
    "show": {
     "kind": "key_word",
-    "text": "Behaviour: watch what the person does"
+    "text": "Behavior: watch what the person does"
    },
    "cite": [
     "s15"
@@ -464,7 +464,7 @@
   {
    "say": {
     "who": "A",
-    "text": "But behaviour can miss things. In locked-in syndrome the body is paralysed, so the person may seem unable to react. It is not a disorder of consciousness."
+    "text": "But behavior can miss things. In locked-in syndrome the body is paralyzed, so the person may seem unable to react. It is not a disorder of consciousness."
    },
    "show": {
     "kind": "picture",
@@ -478,11 +478,11 @@
     "q": "What does locked-in syndrome teach us about testing for consciousness?",
     "right": "Someone can be conscious even when their body shows almost no response.",
     "wrong": [
-     "Paralysed people are never aware.",
-     "Behaviour is always a perfect guide.",
+     "Paralyzed people are never aware.",
+     "Behavior is always a perfect guide.",
      "Consciousness lives in the muscles."
     ],
-    "why": "Locked-in syndrome is not a disorder of consciousness, yet the person can appear unable to react. Behaviour alone can miss awareness."
+    "why": "Locked-in syndrome is not a disorder of consciousness, yet the person can appear unable to react. Behavior alone can miss awareness."
    }
   },
   {
@@ -580,7 +580,7 @@
   {
    "say": {
     "who": "A",
-    "text": "None of the three tools is perfect. When behaviour is unclear, doctors add brain-based tests. Think of them as clues, not proof."
+    "text": "None of the three tools is perfect. When behavior is unclear, doctors add brain-based tests. Think of them as clues, not proof."
    },
    "show": {
     "kind": "key_word",
@@ -631,7 +631,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Second case: anaesthesia. It changes consciousness reversibly without shutting down the whole brain. Depending on drug and dose, there are three possibilities."
+    "text": "Second case: anesthesia. It changes consciousness reversibly without shutting down the whole brain. Depending on drug and dose, there are three possibilities."
    },
    "show": {
     "kind": "list",
@@ -642,7 +642,7 @@
    ],
    "move": "light-in-turn",
    "ask": {
-    "q": "Under anaesthesia, what is 'disconnected consciousness'?",
+    "q": "Under anesthesia, what is 'disconnected consciousness'?",
     "right": "Having an experience, like a dream, cut off from the surroundings.",
     "wrong": [
      "Being fully aware of the operating room.",
@@ -806,7 +806,7 @@
    ]
   },
   {
-   "topic": "Sleep, dreams and anaesthesia",
+   "topic": "Sleep, dreams and anesthesia",
    "links": [
     "[[Disorders of consciousness]]",
     "[[Integrated information theory]]"
@@ -832,8 +832,8 @@
    ]
   },
   {
-   "claim": "Anaesthesia simply switches consciousness off.",
-   "other_view": "Researchers say anaesthesia can produce different states depending on drug and dose. These include no experience at all, dream-like experience cut off from the room, and awareness of the surroundings.",
+   "claim": "Anesthesia simply switches consciousness off.",
+   "other_view": "Researchers say anesthesia can produce different states depending on drug and dose. These include no experience at all, dream-like experience cut off from the room, and awareness of the surroundings.",
    "cite": [
     "s17"
    ]
@@ -848,7 +848,7 @@
   },
   {
    "claim": "A rich brain echo after a magnetic tap shows hidden consciousness.",
-   "other_view": "The authors of the small study say it might suggest a covert capacity for consciousness. They recommend brain-based tests as a complement when bedside behaviour is ambiguous, not as a replacement.",
+   "other_view": "The authors of the small study say it might suggest a covert capacity for consciousness. They recommend brain-based tests as a complement when bedside behavior is ambiguous, not as a replacement.",
    "cite": [
     "s14"
    ]

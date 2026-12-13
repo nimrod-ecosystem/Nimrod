@@ -326,7 +326,7 @@
      "The eyes cannot see shapes at all",
      "The mask is lit from behind"
     ],
-    "why": "The illusion is described as a knowledge-based, top-down effect that favours the familiar convex face over the true hollow shape."
+    "why": "The illusion is described as a knowledge-based, top-down effect that favors the familiar convex face over the true hollow shape."
    }
   },
   {
@@ -553,7 +553,7 @@
      "The real hand is shown and the rubber hand is hidden",
      "Nothing is touched at all"
     ],
-    "why": "The synchronised stroking is what makes the fake hand feel like part of the body."
+    "why": "The synchronized stroking is what makes the fake hand feel like part of the body."
    }
   },
   {
@@ -590,7 +590,7 @@
   {
    "say": {
     "who": "A",
-    "text": "One version of the worry is that for any behaviour you can find some set of priors that fits. Defenders reply that some results would count against it."
+    "text": "One version of the worry is that for any behavior you can find some set of priors that fits. Defenders reply that some results would count against it."
    },
    "show": {
     "kind": "two_columns",

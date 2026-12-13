@@ -437,11 +437,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Wonderwerk is a tube-shaped cave about 140 metres long, in the Kuruman Hills. Its two dates are very far apart."
+    "text": "Wonderwerk is a tube-shaped cave about 140 meters long, in the Kuruman Hills. Its two dates are very far apart."
    },
    "show": {
     "kind": "timeline",
-    "text": "Fire burned in the cave: about 1.79 to 1.07 million years ago | Found: 1940s, diggers taking cave dung for fertiliser expose old tools | 1970s-1990s: Peter Beaumont excavates | 2012: fire traces published | June 2026: older fire traces reported"
+    "text": "Fire burned in the cave: about 1.79 to 1.07 million years ago | Found: 1940s, diggers taking cave dung for fertilizer expose old tools | 1970s-1990s: Peter Beaumont excavates | 2012: fire traces published | June 2026: older fire traces reported"
    },
    "cite": [
     "s1",
@@ -468,11 +468,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Notice the odd part. Beaumont had dug up this material long before. It took microscopes to recognise it as fire, so it was found twice. The team saw no sign of wind, water or wildfire."
+    "text": "Notice the odd part. Beaumont had dug up this material long before. It took microscopes to recognize it as fire, so it was found twice. The team saw no sign of wind, water or wildfire."
    },
    "show": {
     "kind": "key_word",
-    "text": "Dug up once, recognised as fire decades later"
+    "text": "Dug up once, recognized as fire decades later"
    },
    "cite": [
     "s3",
@@ -708,7 +708,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Fire gave comfort in the cold and safety from predators. At night it gave light. People could gather round it to socialise and share food and news."
+    "text": "Fire gave comfort in the cold and safety from predators. At night it gave light. People could gather round it to socialize and share food and news."
    },
    "show": {
     "kind": "picture",
@@ -818,7 +818,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Where does fire fit? Richard Wrangham argues cooking was the real breakthrough, fuelling the brain. His timeline puts it around when Homo erectus appeared. That is where the argument starts."
+    "text": "Where does fire fit? Richard Wrangham argues cooking was the real breakthrough, fueling the brain. His timeline puts it around when Homo erectus appeared. That is where the argument starts."
    },
    "show": {
     "kind": "key_word",
@@ -944,7 +944,7 @@
   {
    "id": "c1",
    "kind": "bar",
-   "title": "Average braincase size (cubic centimetres)",
+   "title": "Average braincase size (cubic centimeters)",
    "rows": [
     {
      "label": "Homo habilis",

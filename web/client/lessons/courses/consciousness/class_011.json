@@ -253,7 +253,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A judge at a screen with two chat windows labelled X and Y. One has a person behind it and one has a machine. The judge is unsure which is which."
+    "text": "A judge at a screen with two chat windows labeled X and Y. One has a person behind it and one has a machine. The judge is unsure which is which."
    },
    "cite": [
     "s7"
@@ -267,7 +267,7 @@
      "Whether the machine feels pain.",
      "Whether the machine can lift heavy things."
     ],
-    "why": "The test only compares behaviour in conversation. It does not look inside the machine."
+    "why": "The test only compares behavior in conversation. It does not look inside the machine."
    }
   },
   {
@@ -287,7 +287,7 @@
   {
    "say": {
     "who": "B",
-    "text": "This leads to a bigger idea: acting conscious versus being conscious. An actor can cry on stage without feeling sad. Convincing behaviour might be a performance."
+    "text": "This leads to a bigger idea: acting conscious versus being conscious. An actor can cry on stage without feeling sad. Convincing behavior might be a performance."
    },
    "show": {
     "kind": "key_word",
@@ -697,11 +697,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Let's put it together. Tests of behaviour are weak. Theories disagree about what matters. Checklists give a rough guide. So the honest position is careful uncertainty."
+    "text": "Let's put it together. Tests of behavior are weak. Theories disagree about what matters. Checklists give a rough guide. So the honest position is careful uncertainty."
    },
    "show": {
     "kind": "list",
-    "text": "Behaviour alone is weak evidence\nTheories disagree: computation or biology?\nChecklists give a rough guide\nHonest position: careful uncertainty"
+    "text": "Behavior alone is weak evidence\nTheories disagree: computation or biology?\nChecklists give a rough guide\nHonest position: careful uncertainty"
    },
    "cite": [],
    "move": "slide-in-left",
@@ -713,7 +713,7 @@
      "Machines can never be conscious, so there is nothing to think about.",
      "The Turing test has settled the question."
     ],
-    "why": "Behaviour is weak evidence, the theories disagree, and the checklist is only a rough guide. That leaves careful uncertainty."
+    "why": "Behavior is weak evidence, the theories disagree, and the checklist is only a rough guide. That leaves careful uncertainty."
    }
   },
   {

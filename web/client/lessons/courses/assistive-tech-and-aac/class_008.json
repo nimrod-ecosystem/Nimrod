@@ -307,7 +307,7 @@
   {
    "say": {
     "who": "B",
-    "text": "First, who are you in all this? You are a communication partner: anyone who talks with a person who uses AAC. Family, carers, friends, neighbours. Anyone can be one."
+    "text": "First, who are you in all this? You are a communication partner: anyone who talks with a person who uses AAC. Family, carers, friends, neighbors. Anyone can be one."
    },
    "show": {
     "kind": "key_word",
@@ -335,7 +335,7 @@
   {
    "say": {
     "who": "B",
-    "text": "This is also a right. The NJC is a committee of eight organisations, including ASHA. Its Communication Bill of Rights, third edition from 2024, says it plainly."
+    "text": "This is also a right. The NJC is a committee of eight organizations, including ASHA. Its Communication Bill of Rights, third edition from 2024, says it plainly."
    },
    "show": {
     "kind": "quote",
@@ -364,22 +364,22 @@
   {
    "say": {
     "who": "B",
-    "text": "Here is an example. A neighbour asks you, 'Does Sam want tea?' Sam is sitting right there, with his device. What do you do?"
+    "text": "Here is an example. A neighbor asks you, 'Does Sam want tea?' Sam is sitting right there, with his device. What do you do?"
    },
    "show": {
     "kind": "picture",
-    "text": "A neighbour at the door looks at Sam's carer. Sam sits in an armchair with his communication device on his lap."
+    "text": "A neighbor at the door looks at Sam's carer. Sam sits in an armchair with his communication device on his lap."
    },
    "cite": [
     "s1"
    ],
    "move": "fade",
    "ask": {
-    "q": "A neighbour asks, 'Does Sam want tea?' Sam is right there. What is the best response?",
+    "q": "A neighbor asks, 'Does Sam want tea?' Sam is right there. What is the best response?",
     "right": "Turn to Sam, ask him, and give him time to answer.",
     "wrong": [
      "Answer for Sam, because you know him best.",
-     "Tell the neighbour to ask again later, when Sam is not around.",
+     "Tell the neighbor to ask again later, when Sam is not around.",
      "Say nothing and make the tea anyway."
     ],
     "why": "The Bill of Rights says people have the right to be addressed directly, and not spoken for or talked about as if they are not there."
@@ -460,7 +460,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Habit 3 has a long name: aided language input, also called modelling. You speak as usual, and you also touch the symbols or words on the person's device or board."
+    "text": "Habit 3 has a long name: aided language input, also called modeling. You speak as usual, and you also touch the symbols or words on the person's device or board."
    },
    "show": {
     "kind": "picture",
@@ -575,10 +575,10 @@
     "right": "Keep the device within reach and use calming strategies the person prefers.",
     "wrong": [
      "Take it away for an hour, then give it back.",
-     "Take it away and return it as a reward for good behaviour.",
+     "Take it away and return it as a reward for good behavior.",
      "Hide it so it cannot be thrown."
     ],
-    "why": "The NJC guidance says to avoid removing AAC as punishment or behaviour management. AbleNet also says never take the device away, and suggests preferred calming strategies."
+    "why": "The NJC guidance says to avoid removing AAC as punishment or behavior management. AbleNet also says never take the device away, and suggests preferred calming strategies."
    }
   },
   {
@@ -653,7 +653,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Habit 6: offer real choices. Right 10 is the right to make choices from meaningful options. A real choice is one you can honour straight away."
+    "text": "Habit 6: offer real choices. Right 10 is the right to make choices from meaningful options. A real choice is one you can honor straight away."
    },
    "show": {
     "kind": "two_columns",
@@ -697,7 +697,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Partners can help. Always acknowledge a request, and honour a refusal whenever possible. Pictalk suggests keeping NO, STOP, ALL DONE and HELP one touch away on every page."
+    "text": "Partners can help. Always acknowledge a request, and honor a refusal whenever possible. Pictalk suggests keeping NO, STOP, ALL DONE and HELP one touch away on every page."
    },
    "show": {
     "kind": "list",
@@ -722,7 +722,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Honouring 'no' does not always mean getting your way. A child might say 'no school' and still go. The difference is hearing someone versus granting everything. When you can't say yes, offer control inside the limit, like which drink goes with the medicine."
+    "text": "Honoring 'no' does not always mean getting your way. A child might say 'no school' and still go. The difference is hearing someone versus granting everything. When you can't say yes, offer control inside the limit, like which drink goes with the medicine."
    },
    "show": {
     "kind": "key_word",
@@ -772,7 +772,7 @@
      "So only one person ever has to learn the system.",
      "So nobody needs to wait for a message."
     ],
-    "why": "Consistency means using the person's system regularly and reliably. Modelling also helps partners learn the vocabulary."
+    "why": "Consistency means using the person's system regularly and reliably. Modeling also helps partners learn the vocabulary."
    }
   },
   {
@@ -793,11 +793,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Keep a backup. Print screenshots of key pages and laminate them, or keep them in a binder. Practise with it so it isn't new on a bad day. In an emergency bag, add extra boards, and spare batteries if the device uses them. Keep the digital device charged too."
+    "text": "Keep a backup. Print screenshots of key pages and laminate them, or keep them in a binder. Practice with it so it isn't new on a bad day. In an emergency bag, add extra boards, and spare batteries if the device uses them. Keep the digital device charged too."
    },
    "show": {
     "kind": "list",
-    "text": "Printed copy of key pages\nPractise with it\nExtra boards in the emergency bag\nSpare batteries, if the device uses them\nKeep the device charged"
+    "text": "Printed copy of key pages\nPractice with it\nExtra boards in the emergency bag\nSpare batteries, if the device uses them\nKeep the device charged"
    },
    "cite": [
     "s12",
@@ -862,11 +862,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Isolation is a strong predictor of burnout. So reach out to friends, a support group or a counsellor. Ask someone to stay with your loved one so you can attend your own appointments. Caring for yourself is not selfish."
+    "text": "Isolation is a strong predictor of burnout. So reach out to friends, a support group or a counselor. Ask someone to stay with your loved one so you can attend your own appointments. Caring for yourself is not selfish."
    },
    "show": {
     "kind": "list",
-    "text": "Friends\nSupport group\nCounsellor\nRespite: someone to stay while you rest or attend appointments"
+    "text": "Friends\nSupport group\nCounselor\nRespite: someone to stay while you rest or attend appointments"
    },
    "cite": [
     "s19",
@@ -875,7 +875,7 @@
    "move": "light-in-turn",
    "ask": {
     "q": "A carer has not seen friends for months and sleeps badly. What does the guidance suggest?",
-    "right": "Ask for help early, reconnect with people, and consider a support group, counsellor or respite.",
+    "right": "Ask for help early, reconnect with people, and consider a support group, counselor or respite.",
     "wrong": [
      "Push on, because asking for help is selfish.",
      "Wait until you cannot cope any more.",
@@ -887,7 +887,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now let's practise with four scenarios. Think first, then check. Scenario one: mealtimes. Everyone talks across the table. Dee pushes her plate away."
+    "text": "Now let's practice with four scenarios. Think first, then check. Scenario one: mealtimes. Everyone talks across the table. Dee pushes her plate away."
    },
    "show": {
     "kind": "heading",
@@ -1010,7 +1010,7 @@
      "Touching symbols on the board as you speak.",
      "Responding to a look or a gesture."
     ],
-    "why": "The NJC guidance says to avoid removing AAC as punishment or behaviour management. The other three are good habits."
+    "why": "The NJC guidance says to avoid removing AAC as punishment or behavior management. The other three are good habits."
    }
   },
   {
@@ -1102,7 +1102,7 @@
    ]
   },
   {
-   "claim": "Honour every 'no'.",
+   "claim": "Honor every 'no'.",
    "other_view": "Writers on AAC separate hearing a person from always granting the request. Sometimes a refusal cannot be accepted, such as medicine or school. The advice is to acknowledge it and offer control inside the limit.",
    "cite": [
     "s25",
@@ -1111,7 +1111,7 @@
   },
   {
    "claim": "Model without expecting a reply.",
-   "other_view": "Some SLPs stress that modelling is input, not testing, and should place no demand on the person. Other guides list prompting among the skills partners should learn, along with modelling, waiting and responding. Which mix fits one person is a question for their SLP.",
+   "other_view": "Some SLPs stress that modeling is input, not testing, and should place no demand on the person. Other guides list prompting among the skills partners should learn, along with modeling, waiting and responding. Which mix fits one person is a question for their SLP.",
    "cite": [
     "s22",
     "s11"

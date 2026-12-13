@@ -319,7 +319,7 @@
   {
    "say": {
     "who": "B",
-    "text": "He stood about 1.6 metres tall and had long legs. Those long legs helped Homo erectus walk, and perhaps run, long distances."
+    "text": "He stood about 1.6 meters tall and had long legs. Those long legs helped Homo erectus walk, and perhaps run, long distances."
    },
    "show": {
     "kind": "key_word",
@@ -628,11 +628,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Homo floresiensis, nicknamed the hobbit, stood about 1 metre tall and had a small brain. It is known only from the island of Flores."
+    "text": "Homo floresiensis, nicknamed the hobbit, stood about 1 meter tall and had a small brain. It is known only from the island of Flores."
    },
    "show": {
     "kind": "key_word",
-    "text": "Homo floresiensis: about 1 metre tall"
+    "text": "Homo floresiensis: about 1 meter tall"
    },
    "cite": [
     "s27",
@@ -643,7 +643,7 @@
   {
    "say": {
     "who": "A",
-    "text": "A joint Indonesian-Australian team found it at Liang Bua cave in September 2003. The skeleton lay about six metres down."
+    "text": "A joint Indonesian-Australian team found it at Liang Bua cave in September 2003. The skeleton lay about six meters down."
    },
    "show": {
     "kind": "key_word",
@@ -735,7 +735,7 @@
      "It was an ape, not a human relative",
      "It was a child of Neanderthals"
     ],
-    "why": "Most scientists now recognise it as a valid species, even though some once suggested a modern human with a disease or growth disorder."
+    "why": "Most scientists now recognize it as a valid species, even though some once suggested a modern human with a disease or growth disorder."
    }
   },
   {
@@ -808,7 +808,7 @@
   {
    "say": {
     "who": "B",
-    "text": "A later claim is still debated. The discovery team said Homo naledi buried its dead. Four reviewers were doubtful, and in 2025 one changed their mind but another stayed sceptical."
+    "text": "A later claim is still debated. The discovery team said Homo naledi buried its dead. Four reviewers were doubtful, and in 2025 one changed their mind but another stayed skeptical."
    },
    "show": {
     "kind": "key_word",
@@ -826,7 +826,7 @@
      "It has been completely disproved",
      "Nobody has ever studied it"
     ],
-    "why": "Reviewers were sceptical at first. After an updated version, one reviewer was persuaded and another stayed sceptical."
+    "why": "Reviewers were skeptical at first. After an updated version, one reviewer was persuaded and another stayed skeptical."
    }
   },
   {
@@ -995,7 +995,7 @@
   {
    "say": {
     "who": "B",
-    "text": "To recap: Homo erectus was the first big traveller, and its sites are Dmanisi, Shangchen, Java and Atapuerca. The hobbit and Homo naledi show a bushy family tree."
+    "text": "To recap: Homo erectus was the first big traveler, and its sites are Dmanisi, Shangchen, Java and Atapuerca. The hobbit and Homo naledi show a bushy family tree."
    },
    "show": {
     "kind": "list",
@@ -1178,7 +1178,7 @@
   },
   {
    "claim": "Homo naledi deliberately buried its dead.",
-   "other_view": "The eLife reviewers of the burial paper were sceptical at first. After an updated version in 2025, one reviewer was persuaded and another stayed sceptical.",
+   "other_view": "The eLife reviewers of the burial paper were skeptical at first. After an updated version in 2025, one reviewer was persuaded and another stayed skeptical.",
    "cite": [
     "s19"
    ]

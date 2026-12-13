@@ -321,7 +321,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A rectangle labelled 'area = 12x² + 8x' with sides 4x and (3x + 2)"
+    "text": "A rectangle labeled 'area = 12x² + 8x' with sides 4x and (3x + 2)"
    },
    "cite": [],
    "move": "slide-in-left"

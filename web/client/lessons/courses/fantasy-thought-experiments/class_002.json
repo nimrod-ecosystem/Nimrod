@@ -300,7 +300,7 @@
      "A market for buying magic goods",
      "A type of grain"
     ],
-    "why": "The manor was the centre of work and life. The lord controlled it and the peasants farmed it."
+    "why": "The manor was the center of work and life. The lord controlled it and the peasants farmed it."
    }
   },
   {
@@ -360,7 +360,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A big open field divided into long narrow strips, with each family's strips scattered among their neighbours' strips"
+    "text": "A big open field divided into long narrow strips, with each family's strips scattered among their neighbors' strips"
    },
    "cite": [
     "s4",
@@ -381,11 +381,11 @@
   {
    "say": {
     "who": "A",
-    "text": "So the farming year was a loop. Fields were ploughed three times. There were sowings in autumn and in spring. Animals grazed the common land. At harvest, workers were fed bread and some cheese."
+    "text": "So the farming year was a loop. Fields were plowed three times. There were sowings in autumn and in spring. Animals grazed the common land. At harvest, workers were fed bread and some cheese."
    },
    "show": {
     "kind": "timeline",
-    "text": "REAL farming year: plough three times | sow in autumn and spring | graze animals on common land | harvest | store the grain"
+    "text": "REAL farming year: plow three times | sow in autumn and spring | graze animals on common land | harvest | store the grain"
    },
    "cite": [
     "s4",
@@ -511,7 +511,7 @@
   {
    "say": {
     "who": "A",
-    "text": "It worked like a trade. Peasants gave labour, rent and a share of what they grew. The lord gave protection, justice and land to farm."
+    "text": "It worked like a trade. Peasants gave labor, rent and a share of what they grew. The lord gave protection, justice and land to farm."
    },
    "show": {
     "kind": "two_columns",
@@ -646,11 +646,11 @@
   {
    "say": {
     "who": "A",
-    "text": "INVENTED: Jack is a village farmer. He works strips in all three fields. At dawn he eats bread, ploughs his strips, and some days works the lord's land. At night it is pottage by the fire."
+    "text": "INVENTED: Jack is a village farmer. He works strips in all three fields. At dawn he eats bread, plows his strips, and some days works the lord's land. At night it is pottage by the fire."
    },
    "show": {
     "kind": "list",
-    "text": "INVENTED day for Jack: dawn: bread and ale | morning: plough his strips | some days: work on the lord's land | afternoon: animals on the common land | evening: pottage by the fire"
+    "text": "INVENTED day for Jack: dawn: bread and ale | morning: plow his strips | some days: work on the lord's land | afternoon: animals on the common land | evening: pottage by the fire"
    },
    "cite": [
     "s4",
@@ -671,11 +671,11 @@
   {
    "say": {
     "who": "B",
-    "text": "INVENTED: Dame Gladys is the village alewife. Ale spoils in a few days, so she brews small batches often. She sells to neighbours and hears all the news."
+    "text": "INVENTED: Dame Gladys is the village alewife. Ale spoils in a few days, so she brews small batches often. She sells to neighbors and hears all the news."
    },
    "show": {
     "kind": "list",
-    "text": "INVENTED day for Dame Gladys: brew a small batch | sell to neighbours | trade news | save barley for the next brew. REAL link: alewives, and ale that spoiled within days"
+    "text": "INVENTED day for Dame Gladys: brew a small batch | sell to neighbors | trade news | save barley for the next brew. REAL link: alewives, and ale that spoiled within days"
    },
    "cite": [
     "s15"
@@ -699,7 +699,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "INVENTED day for Robin: tell jokes at the alehouse | perform at feasts | carry news | speak truth through humour. REAL link: court fools were entertainers and sometimes clever advisers"
+    "text": "INVENTED day for Robin: tell jokes at the alehouse | perform at feasts | carry news | speak truth through humor. REAL link: court fools were entertainers and sometimes clever advisers"
    },
    "cite": [
     "s20"
@@ -707,13 +707,13 @@
    "move": "light-in-turn",
    "ask": {
     "q": "Besides making people laugh, what could real court jesters sometimes do?",
-    "right": "Advise rulers and criticise them under the cover of humour",
+    "right": "Advise rulers and criticize them under the cover of humor",
     "wrong": [
      "Collect the rent for the lord",
      "Forge horseshoes",
      "Train dragons"
     ],
-    "why": "Many jesters were intelligent and trusted advisers. Humour let them comment on the nobles' behaviour."
+    "why": "Many jesters were intelligent and trusted advisers. Humor let them comment on the nobles' behavior."
    }
   },
   {
@@ -746,7 +746,7 @@
     "q": "Why could a slightly poor harvest around 1315 cause hunger?",
     "right": "There were so many people that there was little spare food",
     "wrong": [
-     "Fields were too small to plough",
+     "Fields were too small to plow",
      "Nobody knew how to bake bread",
      "All the farmers had left for the cities"
     ],
@@ -781,7 +781,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now the chain reaction in Nimrod. All of this is INVENTED, based on real patterns. Jack must choose between eating his grain and saving seed. Gladys has less grain for ale. Robin's neighbours have little to spare. King Kenny gets less, and hungry people grow angry."
+    "text": "Now the chain reaction in Nimrod. All of this is INVENTED, based on real patterns. Jack must choose between eating his grain and saving seed. Gladys has less grain for ale. Robin's neighbors have little to spare. King Kenny gets less, and hungry people grow angry."
    },
    "show": {
     "kind": "list",
@@ -966,7 +966,7 @@
  "frame_of_reference": [
   {
    "when": "1315 to 1317: the Great Famine in northern Europe",
-   "elsewhere": "In 1324 Mansa Musa, ruler of Mali, set out on a pilgrimage to Mecca. In 1325 the Moroccan traveller Ibn Battuta set out on his own journey east. In the same year the Mexica founded Tenochtitlan.",
+   "elsewhere": "In 1324 Mansa Musa, ruler of Mali, set out on a pilgrimage to Mecca. In 1325 the Moroccan traveler Ibn Battuta set out on his own journey east. In the same year the Mexica founded Tenochtitlan.",
    "cite": [
     "s21",
     "s22"

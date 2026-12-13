@@ -217,10 +217,10 @@
     "right": "Passing on why a step matters, including steps you can't see the point of",
     "wrong": [
      "Making a stone harder to break",
-     "Replacing the need to practise",
+     "Replacing the need to practice",
      "Fixing the exact date of every event"
     ],
-    "why": "Researchers say language supports teaching and helps pass on 'opaque' traits faithfully. You still have to practise."
+    "why": "Researchers say language supports teaching and helps pass on 'opaque' traits faithfully. You still have to practice."
    }
   },
   {
@@ -343,7 +343,7 @@
   {
    "say": {
     "who": "A",
-    "text": "One researcher describes songlines as oral maps. The knowledge for finding your way is memorised in song, in a culture with no written language."
+    "text": "One researcher describes songlines as oral maps. The knowledge for finding your way is memorized in song, in a culture with no written language."
    },
    "show": {
     "kind": "picture",
@@ -761,7 +761,7 @@
  "other_side": [
   {
    "claim": "The capacity for language existed at least 135,000 years ago, and was perhaps in social use around 100,000 years ago.",
-   "other_view": "Others argue there is no unequivocal evidence of modern human behaviour before about 50,000 years ago. Another scientist notes that only one species has language, so it is hard to know what language is necessary for. The date of the start of language is still unsettled.",
+   "other_view": "Others argue there is no unequivocal evidence of modern human behavior before about 50,000 years ago. Another scientist notes that only one species has language, so it is hard to know what language is necessary for. The date of the start of language is still unsettled.",
    "cite": [
     "s1",
     "s2"

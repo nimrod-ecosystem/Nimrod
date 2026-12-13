@@ -416,7 +416,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Let's be careful about what it shows. It shows early people could organise, build and carve on a grand scale. It does not show a hidden advanced civilization."
+    "text": "Let's be careful about what it shows. It shows early people could organize, build and carve on a grand scale. It does not show a hidden advanced civilization."
    },
    "show": {
     "kind": "two_columns",
@@ -485,7 +485,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now the sea, which is why some people suspect a lost world. At the coldest point of the Ice Age, sea level was about 120 metres lower than today."
+    "text": "Now the sea, which is why some people suspect a lost world. At the coldest point of the Ice Age, sea level was about 120 meters lower than today."
    },
    "show": {
     "kind": "map",
@@ -500,11 +500,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Then the ice melted. Over about 20,000 years the sea climbed some 120 metres, around 400 feet. Land people once walked on is now under water."
+    "text": "Then the ice melted. Over about 20,000 years the sea climbed some 120 meters, around 400 feet. Land people once walked on is now under water."
    },
    "show": {
     "kind": "big_number",
-    "text": "About 120 metres (400 feet)"
+    "text": "About 120 meters (400 feet)"
    },
    "cite": [
     "s5"
@@ -512,13 +512,13 @@
    "move": "count-in",
    "ask": {
     "q": "About how far did sea level rise over the past 20,000 years?",
-    "right": "About 120 metres (400 feet)",
+    "right": "About 120 meters (400 feet)",
     "wrong": [
-     "About 12 metres",
-     "About 2 metres",
+     "About 12 meters",
+     "About 2 meters",
      "It has not changed"
     ],
-    "why": "The Smithsonian says sea level has climbed some 120 metres over the past 20,000 years or so."
+    "why": "The Smithsonian says sea level has climbed some 120 meters over the past 20,000 years or so."
    }
   },
   {
@@ -528,7 +528,7 @@
    },
    "show": {
     "kind": "map",
-    "text": "The North Sea with a shaded land area between England and Denmark, labelled Doggerland"
+    "text": "The North Sea with a shaded land area between England and Denmark, labeled Doggerland"
    },
    "cite": [
     "s8",
@@ -539,11 +539,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Researchers rebuilt about 46,620 square kilometres of it from oil-company survey data. One report says buildings could potentially lie there as well as tools. So 'what is underwater?' is a fair question."
+    "text": "Researchers rebuilt about 46,620 square kilometers of it from oil-company survey data. One report says buildings could potentially lie there as well as tools. So 'what is underwater?' is a fair question."
    },
    "show": {
     "kind": "big_number",
-    "text": "About 46,620 square kilometres rebuilt"
+    "text": "About 46,620 square kilometers rebuilt"
    },
    "cite": [
     "s7",
@@ -713,7 +713,7 @@
   {
    "say": {
     "who": "A",
-    "text": "There's also a human side. Experts criticised one popular series for undervaluing the achievements of Indigenous peoples. The Society for American Archaeology said it aligned with racist ideologies."
+    "text": "There's also a human side. Experts criticized one popular series for undervaluing the achievements of Indigenous peoples. The Society for American Archaeology said it aligned with racist ideologies."
    },
    "show": {
     "kind": "key_word",
@@ -757,7 +757,7 @@
   {
    "say": {
     "who": "B",
-    "text": "To recap: cities came after farming, and Göbekli Tepe shows early monument-building before it. Seas rose about 120 metres, and surveys so far find Stone Age sites. A lost civilization needs dated, repeatable, widespread evidence."
+    "text": "To recap: cities came after farming, and Göbekli Tepe shows early monument-building before it. Seas rose about 120 meters, and surveys so far find Stone Age sites. A lost civilization needs dated, repeatable, widespread evidence."
    },
    "show": {
     "kind": "list",
@@ -865,7 +865,7 @@
   },
   {
    "when": "About 20,000 years ago",
-   "elsewhere": "The Ice Age was at its coldest, and sea level was about 120 metres lower than today.",
+   "elsewhere": "The Ice Age was at its coldest, and sea level was about 120 meters lower than today.",
    "cite": [
     "s6",
     "s5"
@@ -941,7 +941,7 @@
   },
   {
    "claim": "Archaeologists dismiss the idea mainly out of professional territory.",
-   "other_view": "Hancock says the dismissal is partly territorial. The Society for American Archaeology says that the show disparages archaeologists and misrepresents archaeology. One Alberta archaeologist says labelling the series fiction is not the best answer. He would rather give people the tools to judge claims for themselves.",
+   "other_view": "Hancock says the dismissal is partly territorial. The Society for American Archaeology says that the show disparages archaeologists and misrepresents archaeology. One Alberta archaeologist says labeling the series fiction is not the best answer. He would rather give people the tools to judge claims for themselves.",
    "cite": [
     "s19",
     "s11",

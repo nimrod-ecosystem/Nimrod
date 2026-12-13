@@ -380,7 +380,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Let's start with Zoroastrianism. It is centred on the teachings of a prophet called Zarathustra. The Greeks called him Zoroaster."
+    "text": "Let's start with Zoroastrianism. It is centered on the teachings of a prophet called Zarathustra. The Greeks called him Zoroaster."
    },
    "show": {
     "kind": "key_word",
@@ -624,7 +624,7 @@
   {
    "say": {
     "who": "B",
-    "text": "At navjote the child is given a white vest, the sudreh, and a woollen cord, the kusti. Of 72 threads, in fact. The kusti prayers are said each morning and each night."
+    "text": "At navjote the child is given a white vest, the sudreh, and a woolen cord, the kusti. Of 72 threads, in fact. The kusti prayers are said each morning and each night."
    },
    "show": {
     "kind": "two_columns",
@@ -638,7 +638,7 @@
    "move": "fade",
    "ask": {
     "q": "At a navjote, what does the child receive?",
-    "right": "A white vest (sudreh) and a woollen cord (kusti).",
+    "right": "A white vest (sudreh) and a woolen cord (kusti).",
     "wrong": [
      "A fire to carry home.",
      "A copy of the whole Avesta.",
@@ -792,7 +792,7 @@
   {
    "say": {
     "who": "B",
-    "text": "A 2012 survey counted between about 111,700 and 122,000 Zoroastrians worldwide. Low birth rates, ageing and emigration have shrunk established communities."
+    "text": "A 2012 survey counted between about 111,700 and 122,000 Zoroastrians worldwide. Low birth rates, aging and emigration have shrunk established communities."
    },
    "show": {
     "kind": "big_number",
@@ -884,7 +884,7 @@
      "The son of Baháʼu'lláh.",
      "A king of Persia."
     ],
-    "why": "Baháʼís honour the Báb as a forerunner and a messenger in his own right. His title means Gateway."
+    "why": "Baháʼís honor the Báb as a forerunner and a messenger in his own right. His title means Gateway."
    }
   },
   {
@@ -962,7 +962,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Oneness of religion means Baháʼís see the world's religions as teaching one truth. They honour messengers like Abraham, Moses, Buddha, Jesus and Muhammad."
+    "text": "Oneness of religion means Baháʼís see the world's religions as teaching one truth. They honor messengers like Abraham, Moses, Buddha, Jesus and Muhammad."
    },
    "show": {
     "kind": "key_word",
@@ -1058,7 +1058,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Baháʼís also avoid alcohol and other mind-altering substances, practise monogamy, and seek parents' consent for marriage."
+    "text": "Baháʼís also avoid alcohol and other mind-altering substances, practice monogamy, and seek parents' consent for marriage."
    },
    "show": {
     "kind": "list",
@@ -1087,7 +1087,7 @@
   {
    "say": {
     "who": "B",
-    "text": "The Nineteen Day Feast is held on the first day of each Baháʼí month. It brings prayer and readings, community business, and time to socialise."
+    "text": "The Nineteen Day Feast is held on the first day of each Baháʼí month. It brings prayer and readings, community business, and time to socialize."
    },
    "show": {
     "kind": "list",
@@ -1340,7 +1340,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The Baháʼí world centre is in Haifa and western Galilee. UNESCO named the Shrine of Baháʼu'lláh and the surrounding sites as World Heritage in 2008."
+    "text": "The Baháʼí world center is in Haifa and western Galilee. UNESCO named the Shrine of Baháʼu'lláh and the surrounding sites as World Heritage in 2008."
    },
    "show": {
     "kind": "map",

@@ -198,7 +198,7 @@
    },
    "show": {
     "kind": "two_columns",
-    "text": "Alex: Pat, then Jo | Jo: Alex, then Pat | Mo (neighbour): Jo, then Pat"
+    "text": "Alex: Pat, then Jo | Jo: Alex, then Pat | Mo (neighbor): Jo, then Pat"
    },
    "cite": [
     "s3"
@@ -307,7 +307,7 @@
     "object": "house",
     "count": 2,
     "layout": "row",
-    "text": "Two meeting places: one right outside home, one outside the neighbourhood"
+    "text": "Two meeting places: one right outside home, one outside the neighborhood"
    },
    "cite": [
     "s3"
@@ -317,11 +317,11 @@
   {
    "say": {
     "who": "B",
-    "text": "The second place is outside your neighbourhood, in case you cannot return home or are asked to evacuate. Ready.gov says to pick somewhere familiar and easy to find. A library, community center or place of worship can work. Share both places with your support network."
+    "text": "The second place is outside your neighborhood, in case you cannot return home or are asked to evacuate. Ready.gov says to pick somewhere familiar and easy to find. A library, community center or place of worship can work. Share both places with your support network."
    },
    "show": {
     "kind": "list",
-    "text": "1. Right outside home. 2. Outside the neighbourhood, e.g. a library or community center."
+    "text": "1. Right outside home. 2. Outside the neighborhood, e.g. a library or community center."
    },
    "cite": [
     "s2",
@@ -351,7 +351,7 @@
      "One is for weekdays and one is for weekends.",
      "The second is only needed if the phones stop working."
     ],
-    "why": "The Red Cross describes one place right outside the home and one outside the neighbourhood, for different situations."
+    "why": "The Red Cross describes one place right outside the home and one outside the neighborhood, for different situations."
    }
   },
   {
@@ -426,11 +426,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Piece seven is to practise. Once everyone has a copy, each person sends a practice text to the out-of-town contact. Gather everyone at the meeting places. Afterwards, talk about how it went."
+    "text": "Piece seven is to practice. Once everyone has a copy, each person sends a practice text to the out-of-town contact. Gather everyone at the meeting places. Afterwards, talk about how it went."
    },
    "show": {
     "kind": "list",
-    "text": "Practise texting and calling. Visit the meeting places. Talk it over."
+    "text": "Practice texting and calling. Visit the meeting places. Talk it over."
    },
    "cite": [
     "s1"
@@ -524,7 +524,7 @@
    ]
   },
   {
-   "topic": "Practise and update",
+   "topic": "Practice and update",
    "links": [
     "[[Putting it together: home plan checklist]]"
    ]
@@ -541,7 +541,7 @@
    ]
   },
   {
-   "claim": "Review and practise the communication plan at least once a year.",
+   "claim": "Review and practice the communication plan at least once a year.",
    "other_view": "Ready.gov sets once a year, or when information changes, as the minimum. The Red Cross family plan template suggests meeting every 6 months or as needs change. A household with many changes, such as new carers or equipment, may want the more frequent schedule.",
    "cite": [
     "s1",

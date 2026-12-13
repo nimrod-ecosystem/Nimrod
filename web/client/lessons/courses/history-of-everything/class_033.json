@@ -348,7 +348,7 @@
    },
    "show": {
     "kind": "two_columns",
-    "text": "A knight's bond with a lord | A peasant's rent and labour on the manor"
+    "text": "A knight's bond with a lord | A peasant's rent and labor on the manor"
    },
    "cite": [
     "s2"
@@ -444,7 +444,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "Gave: labour, part of the harvest\nGot: land, protection\nNeeded permission: to move, to marry"
+    "text": "Gave: labor, part of the harvest\nGot: land, protection\nNeeded permission: to move, to marry"
    },
    "cite": [
     "s22",
@@ -455,11 +455,11 @@
     "q": "What did a villein owe the lord of the manor?",
     "right": "Work on the lord's land and part of what he grew",
     "wrong": [
-     "A suit of armour",
+     "A suit of armor",
      "A trip to Jerusalem each year",
      "Nothing, because villeins were free"
     ],
-    "why": "Villeins supplied labour services or part of their output in return for land and protection."
+    "why": "Villeins supplied labor services or part of their output in return for land and protection."
    }
   },
   {
@@ -469,7 +469,7 @@
    },
    "show": {
     "kind": "two_columns",
-    "text": "Villein: labour and a share of the crop | Free peasant: rent, more rights"
+    "text": "Villein: labor and a share of the crop | Free peasant: rent, more rights"
    },
    "cite": [
     "s22",
@@ -1027,11 +1027,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Still, it touched ordinary life. It said London and other towns should keep their liberties. It also said villeins should be fined in proportion to their offence."
+    "text": "Still, it touched ordinary life. It said London and other towns should keep their liberties. It also said villeins should be fined in proportion to their offense."
    },
    "show": {
     "kind": "list",
-    "text": "Towns keep their liberties\nFines fit the offence, for villeins too"
+    "text": "Towns keep their liberties\nFines fit the offense, for villeins too"
    },
    "cite": [
     "s21"
@@ -1282,7 +1282,7 @@
   },
   {
    "claim": "Magna Carta was the foundation of modern democratic liberty.",
-   "other_view": "It is widely honoured as a symbol of liberty. But it began as a settlement between King John and rebellious barons, and its protections named free men, not everyone. The 1215 version was an unsuccessful peace attempt and was soon repealed.",
+   "other_view": "It is widely honored as a symbol of liberty. But it began as a settlement between King John and rebellious barons, and its protections named free men, not everyone. The 1215 version was an unsuccessful peace attempt and was soon repealed.",
    "cite": [
     "s20",
     "s19"

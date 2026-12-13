@@ -330,7 +330,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Ideas travelled with traders. In 635 a Christian named Alopun reached Chang'an. Emperor Taizong approved his preaching and ordered a church built there."
+    "text": "Ideas traveled with traders. In 635 a Christian named Alopun reached Chang'an. Emperor Taizong approved his preaching and ordered a church built there."
    },
    "show": {
     "kind": "picture",
@@ -1157,7 +1157,7 @@
   },
   {
    "claim": "Chinese inventions reached the West through Arab traders.",
-   "other_view": "One account says Arab traders carried them to Europe. Another says they travelled through Mongol trade networks into the Islamic world and Europe.",
+   "other_view": "One account says Arab traders carried them to Europe. Another says they traveled through Mongol trade networks into the Islamic world and Europe.",
    "cite": [
     "s11",
     "s12"

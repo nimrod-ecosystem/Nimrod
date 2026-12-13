@@ -440,7 +440,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Most historians say the plague began in Central Asia and travelled west along trade routes. By the mid-1340s it had reached the Black Sea region."
+    "text": "Most historians say the plague began in Central Asia and traveled west along trade routes. By the mid-1340s it had reached the Black Sea region."
    },
    "show": {
     "kind": "key_word",
@@ -459,7 +459,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A walled port town on the Black Sea, with merchant ships in the harbour."
+    "text": "A walled port town on the Black Sea, with merchant ships in the harbor."
    },
    "cite": [
     "s18"
@@ -528,7 +528,7 @@
     "q": "Why did fleeing from plague often make it spread further?",
     "right": "Fleeing people carried the disease to new places",
     "wrong": [
-     "Travelling made the bacterium stronger",
+     "Traveling made the bacterium stronger",
      "Roads were full of infected rats only",
      "Fleeing people ate infected food"
     ],
@@ -610,7 +610,7 @@
   {
    "say": {
     "who": "A",
-    "text": "A common estimate for Europe is about one person in three. Imagine three neighbours. About one of them would not survive."
+    "text": "A common estimate for Europe is about one person in three. Imagine three neighbors. About one of them would not survive."
    },
    "show": {
     "kind": "objects",
@@ -947,7 +947,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A farmer in a flooded field looking at rotting grain under grey skies."
+    "text": "A farmer in a flooded field looking at rotting grain under gray skies."
    },
    "cite": [
     "s13"
@@ -1265,7 +1265,7 @@
   },
   {
    "when": "1368",
-   "elsewhere": "The Ming dynasty begins in China. The traveller Ibn Battuta (born 1304) died in 1368 or 1377; the sources are unclear.",
+   "elsewhere": "The Ming dynasty begins in China. The traveler Ibn Battuta (born 1304) died in 1368 or 1377; the sources are unclear.",
    "cite": [
     "s15",
     "s16"
@@ -1306,7 +1306,7 @@
   },
   {
    "claim": "The plague began in Central Asia and reached Europe in 1347 along trade routes.",
-   "other_view": "This is the traditional story. Historian Monica Green argues the Black Death was one of four explosive spreads of the bacterium and that plague was moving in Asia earlier, in the 1200s. OpenStax presents her view alongside the older one. Green and Fancy also criticise a 'complete' history that places the origin in reservoirs in the Caucasus. Britannica notes that modern research suggests plague entered Europe several times.",
+   "other_view": "This is the traditional story. Historian Monica Green argues the Black Death was one of four explosive spreads of the bacterium and that plague was moving in Asia earlier, in the 1200s. OpenStax presents her view alongside the older one. Green and Fancy also criticize a 'complete' history that places the origin in reservoirs in the Caucasus. Britannica notes that modern research suggests plague entered Europe several times.",
    "cite": [
     "s2",
     "s8",
@@ -1332,7 +1332,7 @@
   },
   {
    "claim": "The Black Death transformed European society by raising wages and ending serfdom.",
-   "other_view": "Many historians agree that scarce labour raised wages and weakened serfdom in Western Europe. Others add caveats. Historians Ada Palmer and Eleanor Janega argue that workers' gains did not survive the following centuries. EH.Net says climate, imperfect institutions, money problems and overpopulation reduce the plague's role as a transformative event.",
+   "other_view": "Many historians agree that scarce labor raised wages and weakened serfdom in Western Europe. Others add caveats. Historians Ada Palmer and Eleanor Janega argue that workers' gains did not survive the following centuries. EH.Net says climate, imperfect institutions, money problems and overpopulation reduce the plague's role as a transformative event.",
    "cite": [
     "s25",
     "s9",

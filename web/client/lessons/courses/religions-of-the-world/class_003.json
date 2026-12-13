@@ -293,7 +293,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Jains honour 24 great teachers called Tirthankaras, also known as Jinas. These are people who reached enlightenment and were freed from the cycle of rebirth."
+    "text": "Jains honor 24 great teachers called Tirthankaras, also known as Jinas. These are people who reached enlightenment and were freed from the cycle of rebirth."
    },
    "show": {
     "kind": "picture",
@@ -346,7 +346,7 @@
   {
    "say": {
     "who": "A",
-    "text": "He meditated and practised severe self-discipline for twelve and a half years. Then he reached Kevala Jnana, complete knowledge. He taught for about thirty years."
+    "text": "He meditated and practiced severe self-discipline for twelve and a half years. Then he reached Kevala Jnana, complete knowledge. He taught for about thirty years."
    },
    "show": {
     "kind": "timeline",
@@ -357,14 +357,14 @@
    ],
    "move": "light-in-turn",
    "ask": {
-    "q": "About how long did Mahavira practise meditation and austerities before reaching complete knowledge?",
+    "q": "About how long did Mahavira practice meditation and austerities before reaching complete knowledge?",
     "right": "About twelve and a half years",
     "wrong": [
      "About three days",
      "About five years",
      "About forty years"
     ],
-    "why": "The account says he practised for twelve and a half years before attaining Kevala Jnana, then taught for about 30 years."
+    "why": "The account says he practiced for twelve and a half years before attaining Kevala Jnana, then taught for about 30 years."
    }
   },
   {
@@ -569,7 +569,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A glowing soul slowly covered with grey dust until it looks heavy and dim"
+    "text": "A glowing soul slowly covered with gray dust until it looks heavy and dim"
    },
    "cite": [
     "s4",
@@ -674,8 +674,8 @@
     "right": "They share core teachings but differ in details such as monastic dress and temple images",
     "wrong": [
      "They follow two entirely different religions",
-     "Only one of them practises ahimsa",
-     "Only one of them honours Mahavira"
+     "Only one of them practices ahimsa",
+     "Only one of them honors Mahavira"
     ],
     "why": "Sources describe no fundamental difference in doctrine, with differences in details such as dress and images."
    }
@@ -763,7 +763,7 @@
   {
    "say": {
     "who": "B",
-    "text": "It is linked to the monsoon, when travelling monks settle in one place. People go to temples, listen to readings from the Kalpa Sutra, do the reflective practice called pratikraman, and many fast."
+    "text": "It is linked to the monsoon, when traveling monks settle in one place. People go to temples, listen to readings from the Kalpa Sutra, do the reflective practice called pratikraman, and many fast."
    },
    "show": {
     "kind": "list",
@@ -885,7 +885,7 @@
    },
    "show": {
     "kind": "map",
-    "text": "World map with India in the centre, and marked communities in North America, East Africa, the United Kingdom, Belgium and Australia"
+    "text": "World map with India in the center, and marked communities in North America, East Africa, the United Kingdom, Belgium and Australia"
    },
    "cite": [
     "s11"

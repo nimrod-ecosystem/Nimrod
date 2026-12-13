@@ -421,7 +421,7 @@
   {
    "say": {
     "who": "B",
-    "text": "People once assumed big brains came first. The evidence says walking came first. Lucy's species had a brain of about 400 cubic centimetres, which is roughly a chimpanzee's. Walking upright came millions of years before tools or fire."
+    "text": "People once assumed big brains came first. The evidence says walking came first. Lucy's species had a brain of about 400 cubic centimeters, which is roughly a chimpanzee's. Walking upright came millions of years before tools or fire."
    },
    "show": {
     "kind": "big_number",
@@ -607,7 +607,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Lucy stood about 1.1 metres tall. She had a humanlike pelvis, but powerful arms and long, curved toes. So she walked upright and could still climb trees. Fun fact: her name came from a Beatles song played at the camp."
+    "text": "Lucy stood about 1.1 meters tall. She had a humanlike pelvis, but powerful arms and long, curved toes. So she walked upright and could still climb trees. Fun fact: her name came from a Beatles song played at the camp."
    },
    "show": {
     "kind": "picture",
@@ -816,7 +816,7 @@
   },
   {
    "claim": "Sahelanthropus was a bipedal hominin, the earliest known.",
-   "other_view": "A 2020 analysis of its thigh bone found no evidence of walking and raised doubts that it was a hominin. Other researchers read the same neck-muscle area as ape-like. Even a study that favours bipedalism allows that it could have been a separate ape lineage that evolved walking independently.",
+   "other_view": "A 2020 analysis of its thigh bone found no evidence of walking and raised doubts that it was a hominin. Other researchers read the same neck-muscle area as ape-like. Even a study that favors bipedalism allows that it could have been a separate ape lineage that evolved walking independently.",
    "cite": [
     "s9",
     "s10",

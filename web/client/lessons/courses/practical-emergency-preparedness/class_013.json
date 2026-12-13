@@ -312,7 +312,7 @@
   {
    "say": {
     "who": "B",
-    "text": "If Sam cannot tell you how they feel, use your eyes and hands. Look at skin colour and feel, sweating, vomiting, confusion, and fainting. Those can be seen without being told."
+    "text": "If Sam cannot tell you how they feel, use your eyes and hands. Look at skin color and feel, sweating, vomiting, confusion, and fainting. Those can be seen without being told."
    },
    "show": {
     "kind": "list",
@@ -340,7 +340,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "Shades on the windows | oven off or used less | cool shower or bath | loose, light-coloured clothes"
+    "text": "Shades on the windows | oven off or used less | cool shower or bath | loose, light-colored clothes"
    },
    "cite": [
     "s4"
@@ -375,11 +375,11 @@
   {
    "say": {
     "who": "A",
-    "text": "If your home has no air conditioning, Ready.gov says to find a cooling centre. Libraries and malls can work too. Your local health department can tell you the cooling options near you."
+    "text": "If your home has no air conditioning, Ready.gov says to find a cooling center. Libraries and malls can work too. Your local health department can tell you the cooling options near you."
    },
    "show": {
     "kind": "map",
-    "text": "A simple local map: home in the middle, with a library, a mall, a cooling centre, and a friend's air-conditioned home nearby"
+    "text": "A simple local map: home in the middle, with a library, a mall, a cooling center, and a friend's air-conditioned home nearby"
    },
    "cite": [
     "s4",
@@ -390,7 +390,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Getting there can be hard. Many disabled people cannot easily reach cooling centres. Before you travel, call to ask about accommodations for limited mobility, and plan the ride in advance."
+    "text": "Getting there can be hard. Many disabled people cannot easily reach cooling centers. Before you travel, call to ask about accommodations for limited mobility, and plan the ride in advance."
    },
    "show": {
     "kind": "key_word",
@@ -402,10 +402,10 @@
    ],
    "move": "fade",
    "ask": {
-    "q": "What is a good step before taking someone with limited mobility to a cooling centre?",
+    "q": "What is a good step before taking someone with limited mobility to a cooling center?",
     "right": "Call ahead to check it has accommodations for limited mobility.",
     "wrong": [
-     "Just go, because every centre is set up the same way.",
+     "Just go, because every center is set up the same way.",
      "Leave the medicines at home to save space.",
      "Wait until heat stroke starts, then decide."
     ],
@@ -473,7 +473,7 @@
     "wrong": [
      "Wait an hour to see if it passes.",
      "Give Sam a hot drink.",
-     "Text a neighbour and wait for a reply."
+     "Text a neighbor and wait for a reply."
     ],
     "why": "The CDC says to call 911 right away for heat stroke. Ready.gov says to move the person somewhere cool and shaded if possible, and to follow the call-taker."
    }
@@ -500,7 +500,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "1 Ask doctors and pharmacist about medicines and heat | 2 Know your local alerts | 3 Know a cool place and how to get there | 4 Power cut plan | 5 Neighbour or friend who will check in"
+    "text": "1 Ask doctors and pharmacist about medicines and heat | 2 Know your local alerts | 3 Know a cool place and how to get there | 4 Power cut plan | 5 Neighbor or friend who will check in"
    },
    "cite": [
     "s6",
@@ -547,7 +547,7 @@
    ]
   },
   {
-   "topic": "cooling centres and getting there",
+   "topic": "cooling centers and getting there",
    "links": [
     "[[fire and evacuation plans]]",
     "[[family contact plans]]"
@@ -566,8 +566,8 @@
    ]
   },
   {
-   "claim": "If the home is too hot, go to a cooling centre.",
-   "other_view": "Cooling centres are widely recommended, but disability advocates note many disabled people cannot physically get to them, for example if they cannot use public transit. This is why the class says to call ahead about accessibility and to plan transport, or a friend's cooled home, in advance.",
+   "claim": "If the home is too hot, go to a cooling center.",
+   "other_view": "Cooling centers are widely recommended, but disability advocates note many disabled people cannot physically get to them, for example if they cannot use public transit. This is why the class says to call ahead about accessibility and to plan transport, or a friend's cooled home, in advance.",
    "cite": [
     "s4",
     "s15",

@@ -129,7 +129,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Here are apples. 4 red apples on the left and 4 green apples on the right. The colours are different. Does that change how many?"
+    "text": "Here are apples. 4 red apples on the left and 4 green apples on the right. The colors are different. Does that change how many?"
    },
    "show": {
     "kind": "picture",
@@ -144,7 +144,7 @@
      "Left has more",
      "Right has more"
     ],
-    "why": "Every red apple has a green partner and nothing is left over. Colour does not change how many."
+    "why": "Every red apple has a green partner and nothing is left over. Color does not change how many."
    }
   },
   {
@@ -232,7 +232,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "Left purse: open and empty, labelled 0. Right purse: open with 2 coins, labelled 2. Three big buttons: LEFT, RIGHT, THE SAME."
+    "text": "Left purse: open and empty, labeled 0. Right purse: open with 2 coins, labeled 2. Three big buttons: LEFT, RIGHT, THE SAME."
    },
    "cite": [],
    "move": "count-in",

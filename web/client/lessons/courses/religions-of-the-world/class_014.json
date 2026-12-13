@@ -594,11 +594,11 @@
   {
    "say": {
     "who": "B",
-    "text": "The Sun Dance is held in summer. A sacred tree stands at the centre of the dance area, and it symbolizes Wakan Tanka, the centre of the universe."
+    "text": "The Sun Dance is held in summer. A sacred tree stands at the center of the dance area, and it symbolizes Wakan Tanka, the center of the universe."
    },
    "show": {
     "kind": "key_word",
-    "text": "Sun Dance: the sacred tree at the centre"
+    "text": "Sun Dance: the sacred tree at the center"
    },
    "cite": [
     "s17"
@@ -688,7 +688,7 @@
   {
    "say": {
     "who": "B",
-    "text": "The healer and spiritual figure is called an angakkuq. Among Central Inuit, an angakkuq joined an annual ceremony for Sedna. In spirit they travelled to her home and smoothed her hair, because she has no fingers."
+    "text": "The healer and spiritual figure is called an angakkuq. Among Central Inuit, an angakkuq joined an annual ceremony for Sedna. In spirit they traveled to her home and smoothed her hair, because she has no fingers."
    },
    "show": {
     "kind": "picture",
@@ -895,7 +895,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Yet the ban did not end the potlatch. It went underground and was held in secret. In 1953, Chief Mungo Martin of the Kwakwaka’wakw hosted the first public potlatch, in Victoria. Many seized treasures are now at the U'mista Cultural Centre."
+    "text": "Yet the ban did not end the potlatch. It went underground and was held in secret. In 1953, Chief Mungo Martin of the Kwakwaka’wakw hosted the first public potlatch, in Victoria. Many seized treasures are now at the U'mista Cultural Center."
    },
    "show": {
     "kind": "key_word",
@@ -961,7 +961,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Where are these traditions practised today? Places we have met include the Black Hills, the Navajo Nation in Arizona, Alert Bay in British Columbia, Nunavut communities, and Sápmi. Many Indigenous communities in Canada have revived or continue traditional spirituality."
+    "text": "Where are these traditions practiced today? Places we have met include the Black Hills, the Navajo Nation in Arizona, Alert Bay in British Columbia, Nunavut communities, and Sápmi. Many Indigenous communities in Canada have revived or continue traditional spirituality."
    },
    "show": {
     "kind": "map",
@@ -1066,7 +1066,7 @@
    ]
   },
   {
-   "topic": "Where these traditions are practised today",
+   "topic": "Where these traditions are practiced today",
    "links": [
     "[[Putting It Together: Calendars, Sacred Places and Living Side by Side]]"
    ]

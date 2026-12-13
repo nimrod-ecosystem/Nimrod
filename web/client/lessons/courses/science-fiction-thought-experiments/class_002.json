@@ -181,25 +181,25 @@
   {
    "say": {
     "who": "A",
-    "text": "Larger droplets fall within a metre or two. Smaller particles can hang in the air and travel farther, especially indoors. Scientists now treat this as a range, not a sharp one-metre line."
+    "text": "Larger droplets fall within a meter or two. Smaller particles can hang in the air and travel farther, especially indoors. Scientists now treat this as a range, not a sharp one-meter line."
    },
    "show": {
     "kind": "picture",
-    "text": "A person coughs. Small droplets spread a short way in front of them. A ruler line marks one metre."
+    "text": "A person coughs. Small droplets spread a short way in front of them. A ruler line marks one meter."
    },
    "cite": [
     "s1"
    ],
    "move": "fade",
    "ask": {
-    "q": "A cough sprays droplets onto someone half a metre away. Which route is that?",
+    "q": "A cough sprays droplets onto someone half a meter away. Which route is that?",
     "right": "Droplet transmission",
     "wrong": [
      "Vector transmission, an animal carrying the germ",
      "Airborne transmission, by tiny particles that hang in the air",
      "It cannot spread this way"
     ],
-    "why": "Larger droplets land within a metre or two, so half a metre is droplet range. Airborne spread is by tiny particles that hang in the air and travel farther. A vector is an animal carrier."
+    "why": "Larger droplets land within a meter or two, so half a meter is droplet range. Airborne spread is by tiny particles that hang in the air and travel farther. A vector is an animal carrier."
    }
   },
   {

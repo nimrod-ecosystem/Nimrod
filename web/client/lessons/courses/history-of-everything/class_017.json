@@ -449,7 +449,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Egypt also wrote to its neighbours. At Amarna, archaeologists found an archive of clay-tablet letters between the royal court and foreign rulers."
+    "text": "Egypt also wrote to its neighbors. At Amarna, archaeologists found an archive of clay-tablet letters between the royal court and foreign rulers."
    },
    "show": {
     "kind": "picture",
@@ -589,11 +589,11 @@
   {
    "say": {
     "who": "B",
-    "text": "For centuries farmers dug up the bones and sold them to be ground into medicine. In 1899 people realised the scratches were writing."
+    "text": "For centuries farmers dug up the bones and sold them to be ground into medicine. In 1899 people realized the scratches were writing."
    },
    "show": {
     "kind": "key_word",
-    "text": "1899: oracle bones recognised as writing"
+    "text": "1899: oracle bones recognized as writing"
    },
    "cite": [
     "s13"
@@ -716,7 +716,7 @@
    },
    "show": {
     "kind": "map",
-    "text": "Tin travelling from Central Asia west to the Mediterranean coast"
+    "text": "Tin traveling from Central Asia west to the Mediterranean coast"
    },
    "cite": [
     "s16"

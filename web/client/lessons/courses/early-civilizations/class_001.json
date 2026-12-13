@@ -369,7 +369,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A person pushing a survey instrument across flat desert ground, with a coloured map of buried walls appearing on a laptop."
+    "text": "A person pushing a survey instrument across flat desert ground, with a colored map of buried walls appearing on a laptop."
    },
    "cite": [
     "s5"
@@ -397,7 +397,7 @@
    },
    "show": {
     "kind": "map",
-    "text": "Map of southwest Asia. The Tigris and Euphrates are marked as two lines running from the north-west down to the Persian Gulf. The region between them is shaded and labelled Mesopotamia."
+    "text": "Map of southwest Asia. The Tigris and Euphrates are marked as two lines running from the north-west down to the Persian Gulf. The region between them is shaded and labeled Mesopotamia."
    },
    "cite": [
     "s11"
@@ -411,7 +411,7 @@
    },
    "show": {
     "kind": "map",
-    "text": "Same map. The south, near the Persian Gulf, is shaded darker and labelled Sumer. The mountains are marked in the north."
+    "text": "Same map. The south, near the Persian Gulf, is shaded darker and labeled Sumer. The mountains are marked in the north."
    },
    "cite": [
     "s9",
@@ -472,11 +472,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Big water projects need many people working together. Someone must organise them. In Sumerian cities, the ruler, usually a king, directed projects like canals and walls."
+    "text": "Big water projects need many people working together. Someone must organize them. In Sumerian cities, the ruler, usually a king, directed projects like canals and walls."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Left: Water projects (canals, walls)\nRight: Organisers (the ruler, usually a king)"
+    "text": "Left: Water projects (canals, walls)\nRight: Organizers (the ruler, usually a king)"
    },
    "cite": [
     "s1",
@@ -500,7 +500,7 @@
    "move": "light-in-turn",
    "ask": {
     "q": "Why did irrigation push people toward cities?",
-    "right": "Big water projects needed many people working together under organisers.",
+    "right": "Big water projects needed many people working together under organizers.",
     "wrong": [
      "The rivers were too small to use",
      "Kings banned farming in the countryside",
@@ -567,7 +567,7 @@
   {
    "say": {
     "who": "A",
-    "text": "A wall once circled the city, about nine kilometres long. One scholar estimates tens of thousands of people lived there."
+    "text": "A wall once circled the city, about nine kilometers long. One scholar estimates tens of thousands of people lived there."
    },
    "show": {
     "kind": "big_number",
@@ -665,11 +665,11 @@
   {
    "say": {
     "who": "B",
-    "text": "In Uruk's centre was the Eanna, the main religious complex. The goddess Inanna was worshipped there from the earliest Uruk period."
+    "text": "In Uruk's center was the Eanna, the main religious complex. The goddess Inanna was worshipped there from the earliest Uruk period."
    },
    "show": {
     "kind": "key_word",
-    "text": "Eanna: the temple complex at the centre of Uruk"
+    "text": "Eanna: the temple complex at the center of Uruk"
    },
    "cite": [
     "s5",
@@ -698,7 +698,7 @@
    },
    "show": {
     "kind": "two_columns",
-    "text": "Centre: Eanna temple complex\nAround it: courtyard houses, grouped by trade"
+    "text": "Center: Eanna temple complex\nAround it: courtyard houses, grouped by trade"
    },
    "cite": [
     "s17",
@@ -707,13 +707,13 @@
    "move": "light-in-turn",
    "ask": {
     "q": "Where was Uruk's main religious complex?",
-    "right": "At the centre of the city (the Eanna)",
+    "right": "At the center of the city (the Eanna)",
     "wrong": [
      "Far outside the walls",
      "On a boat in the river",
      "There was none"
     ],
-    "why": "The Eanna was the main religious complex in the centre, with houses in districts around it."
+    "why": "The Eanna was the main religious complex in the center, with houses in districts around it."
    }
   },
   {

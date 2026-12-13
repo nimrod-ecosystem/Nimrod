@@ -353,11 +353,11 @@
   {
    "say": {
     "who": "A",
-    "text": "That sunken rust piled up in layers of red and grey rock. We call it banded iron formation. It is found on every continent."
+    "text": "That sunken rust piled up in layers of red and gray rock. We call it banded iron formation. It is found on every continent."
    },
    "show": {
     "kind": "picture",
-    "text": "A boulder with wavy stripes of dark grey and red rock, like the 2.5-billion-year-old, 2.5-tonne banded iron rock in London's Natural History Museum"
+    "text": "A boulder with wavy stripes of dark gray and red rock, like the 2.5-billion-year-old, 2.5-tonne banded iron rock in London's Natural History Museum"
    },
    "cite": [
     "s1",
@@ -431,11 +431,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Oxygen also changed the weather. It reacted with methane, a strong heat-trapping gas. That made carbon dioxide and water vapour, which trap less heat."
+    "text": "Oxygen also changed the weather. It reacted with methane, a strong heat-trapping gas. That made carbon dioxide and water vapor, which trap less heat."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Before: methane traps lots of heat, so the air stays warm.  |  After oxygen met it: carbon dioxide and water vapour trap less heat."
+    "text": "Before: methane traps lots of heat, so the air stays warm.  |  After oxygen met it: carbon dioxide and water vapor trap less heat."
    },
    "cite": [
     "s7"
@@ -467,7 +467,7 @@
      "It had no effect on it.",
      "It carried it up into space."
     ],
-    "why": "Methane is a strong heat-trapper. Oxygen turned it into carbon dioxide and water vapour, a weaker greenhouse, which may have led to ice."
+    "why": "Methane is a strong heat-trapper. Oxygen turned it into carbon dioxide and water vapor, a weaker greenhouse, which may have led to ice."
    }
   },
   {
@@ -698,7 +698,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The slushball side has two arguments. Climate models struggle to freeze the whole planet. And the same eukaryote lines appear before and after, so life may not have crashed. NASA's summary favours slushball but cannot rule out a hard snowball."
+    "text": "The slushball side has two arguments. Climate models struggle to freeze the whole planet. And the same eukaryote lines appear before and after, so life may not have crashed. NASA's summary favors slushball but cannot rule out a hard snowball."
    },
    "show": {
     "kind": "list",
@@ -975,7 +975,7 @@
   },
   {
    "claim": "Earth froze completely in the 'hard snowball' glaciations of about 710 and 640 million years ago.",
-   "other_view": "Many geologists agree there were massive glaciations, but some favour a 'slushball' Earth. In that picture, ice sheets were huge but the equator kept open water or thin ice. Climate models and fossil evidence from before and after the freezes support this view. Snowball supporters point to glacial deposits on all continents and to extremely cold brine pools in iron formations. NASA's summary notes that a hard snowball may still have happened.",
+   "other_view": "Many geologists agree there were massive glaciations, but some favor a 'slushball' Earth. In that picture, ice sheets were huge but the equator kept open water or thin ice. Climate models and fossil evidence from before and after the freezes support this view. Snowball supporters point to glacial deposits on all continents and to extremely cold brine pools in iron formations. NASA's summary notes that a hard snowball may still have happened.",
    "cite": [
     "s16",
     "s17",

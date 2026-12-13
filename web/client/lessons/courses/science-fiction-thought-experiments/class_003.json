@@ -378,7 +378,7 @@
    ],
    "move": "slide-in-left",
    "ask": {
-    "q": "Ruth feels fine, but she shared a room with a sick neighbour all day. Which applies to Ruth?",
+    "q": "Ruth feels fine, but she shared a room with a sick neighbor all day. Which applies to Ruth?",
     "right": "Quarantine",
     "wrong": [
      "Isolation",
@@ -395,7 +395,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A sick person, Tam, at the centre. Lines run out to five neighbours Tam met. The nurse phones each one."
+    "text": "A sick person, Tam, at the center. Lines run out to five neighbors Tam met. The nurse phones each one."
    },
    "cite": [
     "s2"
@@ -433,7 +433,7 @@
      "Tracing makes the sickness stronger",
      "Tracers are not allowed to phone anyone"
     ],
-    "why": "Tracing is labour-intensive, and a rapid increase in cases can overwhelm a community's ability to do it in time."
+    "why": "Tracing is labor-intensive, and a rapid increase in cases can overwhelm a community's ability to do it in time."
    }
   },
   {
@@ -772,11 +772,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Known: 400 people, 9 sick, 14 contacts named, one nurse, 10 quick tests that can miss early cases, no vaccine, no treatment. Not known: spread before symptoms, how deadly it is, how many cases are unseen, and whether neighbours trust the council."
+    "text": "Known: 400 people, 9 sick, 14 contacts named, one nurse, 10 quick tests that can miss early cases, no vaccine, no treatment. Not known: spread before symptoms, how deadly it is, how many cases are unseen, and whether neighbors trust the council."
    },
    "show": {
     "kind": "two_columns",
-    "text": "KNOWN: 400 people; 9 sick; 14 contacts; 1 nurse; 10 quick tests that can miss early cases; no vaccine; no treatment. || NOT KNOWN: spread before symptoms; how deadly; how many unseen cases; whether neighbours will cooperate."
+    "text": "KNOWN: 400 people; 9 sick; 14 contacts; 1 nurse; 10 quick tests that can miss early cases; no vaccine; no treatment. || NOT KNOWN: spread before symptoms; how deadly; how many unseen cases; whether neighbors will cooperate."
    },
    "cite": [],
    "move": "slide-in-left"

@@ -192,11 +192,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Job one was defence. In England, early castles were mostly forts. They helped the Normans guard land they had just conquered."
+    "text": "Job one was defense. In England, early castles were mostly forts. They helped the Normans guard land they had just conquered."
    },
    "show": {
     "kind": "key_word",
-    "text": "Job 1: defence"
+    "text": "Job 1: defense"
    },
    "cite": [
     "s2"
@@ -206,7 +206,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Here is a word you will need. A siege is when an army surrounds a place and tries to break in. Defence mostly means surviving a siege."
+    "text": "Here is a word you will need. A siege is when an army surrounds a place and tries to break in. Defense mostly means surviving a siege."
    },
    "show": {
     "kind": "key_word",
@@ -218,7 +218,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Job two was running things. Once the Normans were settled, a castle could be a centre for local government, administration and justice."
+    "text": "Job two was running things. Once the Normans were settled, a castle could be a center for local government, administration and justice."
    },
    "show": {
     "kind": "key_word",
@@ -243,20 +243,20 @@
    ],
    "move": "light-in-turn",
    "ask": {
-    "q": "Besides defence, which job could a medieval castle do?",
-    "right": "Act as a centre for local government, administration and justice.",
+    "q": "Besides defense, which job could a medieval castle do?",
+    "right": "Act as a center for local government, administration and justice.",
     "wrong": [
      "Print books for the whole kingdom.",
      "Grow all the food for every village.",
      "Run a ferry across the sea."
     ],
-    "why": "The National Archives says castles could serve as centres of local government, administration and justice. The Portchester record shows homes and offices being built inside."
+    "why": "The National Archives says castles could serve as centers of local government, administration and justice. The Portchester record shows homes and offices being built inside."
    }
   },
   {
    "say": {
     "who": "B",
-    "text": "Now the defences. Picture layers, like an onion: moat, wall, gate, keep. We take them one at a time, from the outside in."
+    "text": "Now the defenses. Picture layers, like an onion: moat, wall, gate, keep. We take them one at a time, from the outside in."
    },
    "show": {
     "kind": "list",
@@ -400,7 +400,7 @@
    ],
    "move": "fade",
    "ask": {
-    "q": "Why did builders put so many defences at the gate?",
+    "q": "Why did builders put so many defenses at the gate?",
     "right": "The entrance was the most vulnerable point, so they made it strong.",
     "wrong": [
      "Gates were the only part made of stone.",
@@ -413,7 +413,7 @@
   {
    "say": {
     "who": "A",
-    "text": "At the centre was the keep. It was the strongest part of the castle, the place of last resort if the rest fell. It could be a single tower or a larger fortified enclosure."
+    "text": "At the center was the keep. It was the strongest part of the castle, the place of last resort if the rest fell. It could be a single tower or a larger fortified enclosure."
    },
    "show": {
     "kind": "key_word",
@@ -481,7 +481,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Often the wooden defences were later replaced in stone. At Totnes Castle, for example, stone took the place of wood."
+    "text": "Often the wooden defenses were later replaced in stone. At Totnes Castle, for example, stone took the place of wood."
    },
    "show": {
     "kind": "key_word",
@@ -495,7 +495,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Then came concentric castles. They had two rings of towered walls, one inside the other. Attackers had to take them section by section, and then face a second set of defences."
+    "text": "Then came concentric castles. They had two rings of towered walls, one inside the other. Attackers had to take them section by section, and then face a second set of defenses."
    },
    "show": {
     "kind": "picture",
@@ -557,7 +557,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now the knight. A king could also grant land to knights in exchange for military service. Many knights were professional warriors in a lord's army. In return the lord gave them lodging, food, armour, weapons, horses and money."
+    "text": "Now the knight. A king could also grant land to knights in exchange for military service. Many knights were professional warriors in a lord's army. In return the lord gave them lodging, food, armor, weapons, horses and money."
    },
    "show": {
     "kind": "key_word",
@@ -824,7 +824,7 @@
  "other_side": [
   {
    "claim": "Castles were built mainly to defend against attack.",
-   "other_view": "Some historians since the 1990s argue that late medieval castles were built mainly to show status. At Bodiam Castle (1385) they point to features such as an easy-to-drain moat, thin walls and badly placed gunports. Others say Bodiam had a real military purpose. Some scholars now say the 'defence versus status' argument is too simple, and that Bodiam changed across several periods.",
+   "other_view": "Some historians since the 1990s argue that late medieval castles were built mainly to show status. At Bodiam Castle (1385) they point to features such as an easy-to-drain moat, thin walls and badly placed gunports. Others say Bodiam had a real military purpose. Some scholars now say the 'defense versus status' argument is too simple, and that Bodiam changed across several periods.",
    "cite": [
     "s13",
     "s14"

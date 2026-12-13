@@ -411,7 +411,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A plain room where everything is black, white or grey. A scientist sits at a screen showing only greyscale pictures."
+    "text": "A plain room where everything is black, white or gray. A scientist sits at a screen showing only grayscale pictures."
    },
    "cite": [
     "s6"
@@ -421,11 +421,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Mary is a brilliant colour scientist. She has spent her life in a black-and-white room, and she knows every physical fact about colour vision."
+    "text": "Mary is a brilliant color scientist. She has spent her life in a black-and-white room, and she knows every physical fact about color vision."
    },
    "show": {
     "kind": "list",
-    "text": "Mary lives in a black-and-white room. She knows all the physical facts about how humans see colour. She has never seen colour herself."
+    "text": "Mary lives in a black-and-white room. She knows all the physical facts about how humans see color. She has never seen color herself."
    },
    "cite": [
     "s6",
@@ -450,7 +450,7 @@
     "q": "What question does Mary's room ask?",
     "right": "When Mary sees red for the first time, does she learn something new?",
     "wrong": [
-     "Whether colours exist at all",
+     "Whether colors exist at all",
      "Whether scientists can work in black-and-white rooms",
      "Whether Mary's eyes work properly"
     ],
@@ -464,7 +464,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "1. Mary knows all the physical facts about colour vision. 2. On seeing red she learns something new. 3. So not everything about experience is in the physical facts."
+    "text": "1. Mary knows all the physical facts about color vision. 2. On seeing red she learns something new. 3. So not everything about experience is in the physical facts."
    },
    "cite": [
     "s8",
@@ -477,7 +477,7 @@
     "right": "The physical facts alone did not cover everything about experience",
     "wrong": [
      "Physicalism is proven true",
-     "Colour is not real",
+     "Color is not real",
      "Mary's brain must be damaged"
     ],
     "why": "If what-it-is-like were just a physical fact, Mary would already have known it in her room. Learning something new suggests the physical facts left something out."
@@ -486,7 +486,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Here is the main reply from physicalists. Mary gains a new way of thinking about something she already knew. She gets new concepts for colour experience, not a new fact."
+    "text": "Here is the main reply from physicalists. Mary gains a new way of thinking about something she already knew. She gets new concepts for color experience, not a new fact."
    },
    "show": {
     "kind": "key_word",
@@ -504,7 +504,7 @@
      "Tomatoes are not really red",
      "Mary forgot what she learned in the room"
     ],
-    "why": "The reply grants that her knowledge grows in an everyday sense, but says it comes from new ways of thinking about colour experiences, not from facts beyond the physical."
+    "why": "The reply grants that her knowledge grows in an everyday sense, but says it comes from new ways of thinking about color experiences, not from facts beyond the physical."
    }
   },
   {
@@ -529,7 +529,7 @@
    },
    "show": {
     "kind": "key_word",
-    "text": "Same body, same behaviour, no inner feeling"
+    "text": "Same body, same behavior, no inner feeling"
    },
    "cite": [
     "s11"
@@ -543,7 +543,7 @@
      "A person who has lost their memory",
      "A robot that looks quite different from humans"
     ],
-    "why": "The zombie is a tool for thought. It matches us physically and in behaviour, but nothing is felt on the inside."
+    "why": "The zombie is a tool for thought. It matches us physically and in behavior, but nothing is felt on the inside."
    }
   },
   {
@@ -628,11 +628,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Once we learn water is H2O, we feel no leftover question. Now try 'pain is the firing of certain nerve fibres'. We still ask why it feels like that."
+    "text": "Once we learn water is H2O, we feel no leftover question. Now try 'pain is the firing of certain nerve fibers'. We still ask why it feels like that."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Water = H2O: nothing left to ask. Pain = nerve-fibre firing: why does it feel that way?"
+    "text": "Water = H2O: nothing left to ask. Pain = nerve-fiber firing: why does it feel that way?"
    },
    "cite": [
     "s12",
@@ -680,7 +680,7 @@
   {
    "say": {
     "who": "B",
-    "text": "One more point in its favour. Even finding where and how brain activity matches experience might leave 'why do they match?' unanswered."
+    "text": "One more point in its favor. Even finding where and how brain activity matches experience might leave 'why do they match?' unanswered."
    },
    "show": {
     "kind": "key_word",

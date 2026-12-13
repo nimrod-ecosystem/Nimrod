@@ -547,7 +547,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Several groups analyse the temperature separately: NASA, NOAA, Berkeley Earth, the UK Met Office and Copernicus in Europe. Their methods differ, but they show the same ongoing warming trend."
+    "text": "Several groups analyze the temperature separately: NASA, NOAA, Berkeley Earth, the UK Met Office and Copernicus in Europe. Their methods differ, but they show the same ongoing warming trend."
    },
    "show": {
     "kind": "list",
@@ -558,7 +558,7 @@
    ],
    "move": "light-in-turn",
    "ask": {
-    "q": "NASA, NOAA and other groups analyse temperature separately. What do they find?",
+    "q": "NASA, NOAA and other groups analyze temperature separately. What do they find?",
     "right": "Different methods, but the same ongoing warming trend",
     "wrong": [
      "Each finds a different trend, so nobody can tell",

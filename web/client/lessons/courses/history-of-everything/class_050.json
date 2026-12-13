@@ -470,7 +470,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A huge grey steam-turbine battleship with big guns on its deck, at sea"
+    "text": "A huge gray steam-turbine battleship with big guns on its deck, at sea"
    },
    "cite": [
     "s2",
@@ -579,7 +579,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A patchwork map of Austria-Hungary, with several peoples shown in different colours"
+    "text": "A patchwork map of Austria-Hungary, with several peoples shown in different colors"
    },
    "cite": [
     "s27",
@@ -588,13 +588,13 @@
    "move": "fade",
    "ask": {
     "q": "Why did nationalism threaten Austria-Hungary?",
-    "right": "Many peoples inside the empire might want their own states or to join neighbours",
+    "right": "Many peoples inside the empire might want their own states or to join neighbors",
     "wrong": [
      "It had no people living in it",
      "It wanted to give up its army",
-     "Its neighbours were all peaceful"
+     "Its neighbors were all peaceful"
     ],
-    "why": "An empire of many peoples could be pulled apart if those peoples wanted independence or union with neighbours."
+    "why": "An empire of many peoples could be pulled apart if those peoples wanted independence or union with neighbors."
    }
   },
   {
@@ -604,7 +604,7 @@
    },
    "show": {
     "kind": "map",
-    "text": "Africa in 1914, almost entirely coloured by Britain, France, Germany, Belgium, Portugal, Italy and Spain; Ethiopia and Liberia left uncoloured"
+    "text": "Africa in 1914, almost entirely colored by Britain, France, Germany, Belgium, Portugal, Italy and Spain; Ethiopia and Liberia left uncoloured"
    },
    "cite": [
     "s21",
@@ -874,11 +874,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Step three: Russia backed Serbia. To mobilise means to call up soldiers and get an army ready for war. Russia began preparing for war on 26 July and ordered partial mobilisation on 29 July. On 30 July the Tsar ordered general mobilisation."
+    "text": "Step three: Russia backed Serbia. To mobilize means to call up soldiers and get an army ready for war. Russia began preparing for war on 26 July and ordered partial mobilization on 29 July. On 30 July the Tsar ordered general mobilization."
    },
    "show": {
     "kind": "key_word",
-    "text": "Mobilise = call up soldiers and get the army ready"
+    "text": "Mobilize = call up soldiers and get the army ready"
    },
    "cite": [
     "s7",
@@ -887,14 +887,14 @@
    ],
    "move": "fade",
    "ask": {
-    "q": "What does 'mobilise' mean?",
+    "q": "What does 'mobilize' mean?",
     "right": "To call up soldiers and get an army ready for war",
     "wrong": [
      "To sign a peace treaty",
      "To move a capital city",
      "To count the votes in a parliament"
     ],
-    "why": "Mobilising means getting an army ready. It was a big step because other powers saw it as a threat."
+    "why": "Mobilizing means getting an army ready. It was a big step because other powers saw it as a threat."
    }
   },
   {
@@ -904,7 +904,7 @@
    },
    "show": {
     "kind": "timeline",
-    "text": "30 July: Russia mobilises | 1 Aug: Germany declares war on Russia | 3 Aug: Germany declares war on France | 4 Aug: Germany invades Belgium"
+    "text": "30 July: Russia mobilizes | 1 Aug: Germany declares war on Russia | 3 Aug: Germany declares war on France | 4 Aug: Germany invades Belgium"
    },
    "cite": [
     "s7",
@@ -1031,7 +1031,7 @@
     "wrong": [
      "Austria-Hungary declared war on Serbia",
      "Britain declared war on Germany",
-     "Russia ordered general mobilisation"
+     "Russia ordered general mobilization"
     ],
     "why": "The blank cheque came on 5 and 6 July, before the ultimatum of 23 July and the declaration of war on 28 July."
    }
@@ -1213,7 +1213,7 @@
   },
   {
    "claim": "The alliance system dragged every country into war automatically.",
-   "other_view": "The Triple Entente was not a mutual-defence alliance, unlike the Triple Alliance or the Franco-Russian alliance. Britain's entry into the war came after Germany invaded Belgium, which Britain had guaranteed under the 1839 treaty. So choices and plans mattered, not only treaties.",
+   "other_view": "The Triple Entente was not a mutual-defense alliance, unlike the Triple Alliance or the Franco-Russian alliance. Britain's entry into the war came after Germany invaded Belgium, which Britain had guaranteed under the 1839 treaty. So choices and plans mattered, not only treaties.",
    "cite": [
     "s12",
     "s14",

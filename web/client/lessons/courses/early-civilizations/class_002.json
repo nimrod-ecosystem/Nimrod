@@ -448,7 +448,7 @@
   {
    "say": {
     "who": "B",
-    "text": "In class, the teacher wrote on one side of a tablet and the student copied on the other. Beginners practised on small lentil-shaped tablets."
+    "text": "In class, the teacher wrote on one side of a tablet and the student copied on the other. Beginners practiced on small lentil-shaped tablets."
    },
    "show": {
     "kind": "picture",
@@ -856,7 +856,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Now when it was found. A traveller named William Loftus first noticed the ruin in 1850. Leonard Woolley dug it out between 1922 and 1934. The upper stages were gone, so Woolley rebuilt them on paper from ancient descriptions. Iraqi antiquities staff later restored the lower stages."
+    "text": "Now when it was found. A traveler named William Loftus first noticed the ruin in 1850. Leonard Woolley dug it out between 1922 and 1934. The upper stages were gone, so Woolley rebuilt them on paper from ancient descriptions. Iraqi antiquities staff later restored the lower stages."
    },
    "show": {
     "kind": "two_columns",
@@ -939,7 +939,7 @@
    },
    "show": {
     "kind": "two_columns",
-    "text": "Dug up: mid-1800s CE, Nineveh | Read and recognised: November 1872"
+    "text": "Dug up: mid-1800s CE, Nineveh | Read and recognized: November 1872"
    },
    "cite": [
     "s20",
@@ -948,7 +948,7 @@
    ],
    "move": "slide-in-left",
    "ask": {
-    "q": "Who recognised the flood tablet in 1872?",
+    "q": "Who recognized the flood tablet in 1872?",
     "right": "George Smith, an assistant at the British Museum",
     "wrong": [
      "Leonard Woolley, at Ur",

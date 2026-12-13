@@ -334,7 +334,7 @@
    },
    "show": {
     "kind": "key_word",
-    "text": "Loess: yellow wind-blown silt that colours the river"
+    "text": "Loess: yellow wind-blown silt that colors the river"
    },
    "cite": [
     "s8"
@@ -493,7 +493,7 @@
     "wrong": [
      "Mud bricks baked in a kiln.",
      "Stone blocks pulled up ramps.",
-     "Wet clay poured into moulds."
+     "Wet clay poured into molds."
     ],
     "why": "Archaeologists call these pounded-earth (hangtu) foundations."
    }
@@ -804,11 +804,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Now back to Yinxu, the second time. The oracle bones were forgotten in pits for thousands of years. In 1899 scholar Wang Yirong saw carved marks on 'dragon bones' sold as medicine. He recognised early writing."
+    "text": "Now back to Yinxu, the second time. The oracle bones were forgotten in pits for thousands of years. In 1899 scholar Wang Yirong saw carved marks on 'dragon bones' sold as medicine. He recognized early writing."
    },
    "show": {
     "kind": "key_word",
-    "text": "1899: bones recognised as writing"
+    "text": "1899: bones recognized as writing"
    },
    "cite": [
     "s25",
@@ -823,7 +823,7 @@
    },
    "show": {
     "kind": "timeline",
-    "text": "c. 1300 BCE: Yin settled as capital | 1046 BCE: Zhou take Yin | 1899: bones recognised as writing | 1928: scientific excavation begins | 1976: Fu Hao's tomb found | 1999: walled city of Huanbei found across the river"
+    "text": "c. 1300 BCE: Yin settled as capital | 1046 BCE: Zhou take Yin | 1899: bones recognized as writing | 1928: scientific excavation begins | 1976: Fu Hao's tomb found | 1999: walled city of Huanbei found across the river"
    },
    "cite": [
     "s33",
@@ -844,7 +844,7 @@
      "Aerial photographs showed the city.",
      "The Shang left a map."
     ],
-    "why": "The bones, first recognised in 1899, were traced to Xiaotun near Anyang. Excavations began there in 1928."
+    "why": "The bones, first recognized in 1899, were traced to Xiaotun near Anyang. Excavations began there in 1928."
    }
   },
   {
@@ -866,7 +866,7 @@
   {
    "say": {
     "who": "B",
-    "text": "She was buried at Yinxu around 1200 BCE with great wealth. Her tomb held hundreds of bronzes and jades, over 500 bone artefacts, mostly hairpins, and more than 7,000 seashells. It also held 16 human sacrifices."
+    "text": "She was buried at Yinxu around 1200 BCE with great wealth. Her tomb held hundreds of bronzes and jades, over 500 bone artifacts, mostly hairpins, and more than 7,000 seashells. It also held 16 human sacrifices."
    },
    "show": {
     "kind": "chart",
@@ -910,7 +910,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Last topic: bronze, a hard metal made by mixing metals. The earliest bronze vessels in this region come from Erlitou. Casting means pouring melted metal into a mould, rather than hammering it."
+    "text": "Last topic: bronze, a hard metal made by mixing metals. The earliest bronze vessels in this region come from Erlitou. Casting means pouring melted metal into a mold, rather than hammering it."
    },
    "show": {
     "kind": "key_word",
@@ -926,11 +926,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Shang workers did not use the lost-wax method once assumed. They made clay moulds in sections. The sections fitted together to form the outer shape and an inner core, and the metal was poured in."
+    "text": "Shang workers did not use the lost-wax method once assumed. They made clay molds in sections. The sections fitted together to form the outer shape and an inner core, and the metal was poured in."
    },
    "show": {
     "kind": "picture",
-    "text": "Clay mould sections fitted around a core, with a gap between them for the molten metal."
+    "text": "Clay mold sections fitted around a core, with a gap between them for the molten metal."
    },
    "cite": [
     "s4",
@@ -939,13 +939,13 @@
    "move": "fade",
    "ask": {
     "q": "How were Shang bronze vessels cast?",
-    "right": "In clay moulds built in sections (piece moulds).",
+    "right": "In clay molds built in sections (piece molds).",
     "wrong": [
      "By the lost-wax method.",
      "By hammering sheets of metal.",
      "By carving blocks of stone."
     ],
-    "why": "Bronze vessels were cast in sectional moulds. Many have been found at Shang sites."
+    "why": "Bronze vessels were cast in sectional molds. Many have been found at Shang sites."
    }
   },
   {
@@ -968,7 +968,7 @@
     "q": "What were most surviving Shang bronzes used for?",
     "right": "Ritual vessels, for rituals such as offerings to gods and ancestors.",
     "wrong": [
-     "Farm ploughs",
+     "Farm plows",
      "Coins",
      "Roof tiles"
     ],
@@ -1003,7 +1003,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Around 1046 BCE the Zhou king Wu defeated the Shang at Muye, and the Zhou claimed the Mandate of Heaven. The Zhou let Shang descendants keep honouring their ancestors in the state of Song."
+    "text": "Around 1046 BCE the Zhou king Wu defeated the Shang at Muye, and the Zhou claimed the Mandate of Heaven. The Zhou let Shang descendants keep honoring their ancestors in the state of Song."
    },
    "show": {
     "kind": "key_word",
@@ -1045,7 +1045,7 @@
      "source": "s36"
     },
     {
-     "label": "Bone artefacts",
+     "label": "Bone artifacts",
      "value": 564,
      "source": "s35"
     }
@@ -1179,7 +1179,7 @@
   },
   {
    "claim": "The Yellow River alone was the cradle of Chinese civilization.",
-   "other_view": "It was long assumed that Chinese civilization began along the Yellow River. But the lower Yangtze is recognised as an independent centre of rice domestication, so the story has more than one starting place.",
+   "other_view": "It was long assumed that Chinese civilization began along the Yellow River. But the lower Yangtze is recognized as an independent center of rice domestication, so the story has more than one starting place.",
    "cite": [
     "s6",
     "s9"
@@ -1195,7 +1195,7 @@
    ]
   },
   {
-   "claim": "The story of how oracle bones were first recognised is settled.",
+   "claim": "The story of how oracle bones were first recognized is settled.",
    "other_view": "Accounts differ. One says Wang Yirong, ill with malaria, found the marks on 'dragon bones' bought at a pharmacy. Another says he bought inscribed bones from an antiques dealer. Details of who traced the bones to Xiaotun also vary between accounts.",
    "cite": [
     "s25",

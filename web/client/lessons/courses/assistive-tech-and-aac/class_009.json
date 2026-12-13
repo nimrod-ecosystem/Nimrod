@@ -301,7 +301,7 @@
   {
    "say": {
     "who": "B",
-    "text": "A third group is assistive technology specialists. In North America, one credential is the Assistive Technology Professional, or ATP, from RESNA. It recognises skill in analysing needs, helping select technology and training people to use it."
+    "text": "A third group is assistive technology specialists. In North America, one credential is the Assistive Technology Professional, or ATP, from RESNA. It recognizes skill in analyzing needs, helping select technology and training people to use it."
    },
    "show": {
     "kind": "key_word",
@@ -530,11 +530,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Example two is England. NHS England's guidance estimates that around 90% of people who use AAC need local services and about 10% need specialised ones."
+    "text": "Example two is England. NHS England's guidance estimates that around 90% of people who use AAC need local services and about 10% need specialized ones."
    },
    "show": {
     "kind": "chart",
-    "text": "Local and specialised AAC need, England (NHS estimate)",
+    "text": "Local and specialized AAC need, England (NHS estimate)",
     "chart": "c1"
    },
    "cite": [
@@ -545,11 +545,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Specialised services in England are few. AAC WEST says it is one of 15. At AAC WEST, speech and language therapists complete the full referral form, and the service checks whether the person meets the criteria."
+    "text": "Specialized services in England are few. AAC WEST says it is one of 15. At AAC WEST, speech and language therapists complete the full referral form, and the service checks whether the person meets the criteria."
    },
    "show": {
     "kind": "big_number",
-    "text": "15 specialised AAC services in England"
+    "text": "15 specialized AAC services in England"
    },
    "cite": [
     "s10"
@@ -563,7 +563,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "Not specialised? Local services may fund. Provision can vary by area."
+    "text": "Not specialized? Local services may fund. Provision can vary by area."
    },
    "cite": [
     "s10",
@@ -615,7 +615,7 @@
    },
    "show": {
     "kind": "heading",
-    "text": "AAC user communities and trusted organisations"
+    "text": "AAC user communities and trusted organizations"
    },
    "cite": [],
    "move": "title-rise"
@@ -693,7 +693,7 @@
      "A stranger in an online forum",
      "Whichever app has the most downloads"
     ],
-    "why": "ASHA says it is essential to consult an SLP to find the system that works best, and that SLPs provide personalised assessments, training and guidance."
+    "why": "ASHA says it is essential to consult an SLP to find the system that works best, and that SLPs provide personalized assessments, training and guidance."
    }
   },
   {
@@ -785,7 +785,7 @@
      "source": "s9"
     },
     {
-     "label": "Specialised AAC services",
+     "label": "Specialized AAC services",
      "value": 10,
      "source": "s9"
     }
@@ -835,7 +835,7 @@
   },
   {
    "claim": "Give people robust, comprehensive AAC as soon as a communication need is identified.",
-   "other_view": "AssistiveWare argues for this and warns against starting with minimal \"beginning\" systems. Some referral guidance takes a different approach. A 2015 draft of NHS England referral criteria said a referral to specialised services should show that low-tech AAC was considered, or explain why not. This is a draft from 2015, so check current criteria with your local service.",
+   "other_view": "AssistiveWare argues for this and warns against starting with minimal \"beginning\" systems. Some referral guidance takes a different approach. A 2015 draft of NHS England referral criteria said a referral to specialized services should show that low-tech AAC was considered, or explain why not. This is a draft from 2015, so check current criteria with your local service.",
    "cite": [
     "s18",
     "s19"

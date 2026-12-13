@@ -8,7 +8,7 @@
    "adult"
   ],
   "minutes": 30,
-  "length_note": "About 30 minutes. This class covers four traditions (Shinto, Tenrikyo, Korean shamanic practice and Cao Dai) plus where each is practised today. Shinto gets the most time because it has several parts: kami, shrines, purification, festivals and New Year visits. Each of the other three gets about five minutes. You can pause after any tradition and pick up later."
+  "length_note": "About 30 minutes. This class covers four traditions (Shinto, Tenrikyo, Korean shamanic practice and Cao Dai) plus where each is practiced today. Shinto gets the most time because it has several parts: kami, shrines, purification, festivals and New Year visits. Each of the other three gets about five minutes. You can pause after any tradition and pick up later."
  },
  "sources": [
   {
@@ -292,7 +292,7 @@
   {
    "say": {
     "who": "B",
-    "text": "By the end, you can describe Shinto and three more traditions, name key practices and festivals, and say where each is practised today."
+    "text": "By the end, you can describe Shinto and three more traditions, name key practices and festivals, and say where each is practiced today."
    },
    "show": {
     "kind": "list",
@@ -360,13 +360,13 @@
      "A holy book",
      "A kind of shrine gate"
     ],
-    "why": "Kami are the spirits or sacred presences that Shinto honours. They are not priests, books or gates."
+    "why": "Kami are the spirits or sacred presences that Shinto honors. They are not priests, books or gates."
    }
   },
   {
    "say": {
     "who": "A",
-    "text": "Kami are honoured at shrines, called jinja. A shrine is a place where a kami is enshrined or summoned."
+    "text": "Kami are honored at shrines, called jinja. A shrine is a place where a kami is enshrined or summoned."
    },
    "show": {
     "kind": "key_word",
@@ -651,7 +651,7 @@
   {
    "say": {
     "who": "B",
-    "text": "How many shrines are there? Around 80,000 are registered as religious corporations in Japan, and many other shrines are honoured too."
+    "text": "How many shrines are there? Around 80,000 are registered as religious corporations in Japan, and many other shrines are honored too."
    },
    "show": {
     "kind": "big_number",
@@ -754,7 +754,7 @@
      "At Yasaka Shrine in Kyoto",
      "At a mountain in Korea"
     ],
-    "why": "Tenrikyo teaches that creation happened at the Jiba, which sits at the centre of its headquarters in Tenri."
+    "why": "Tenrikyo teaches that creation happened at the Jiba, which sits at the center of its headquarters in Tenri."
    }
   },
   {
@@ -818,7 +818,7 @@
   {
    "say": {
     "who": "A",
-    "text": "There are more than twenty centres abroad, mostly in Southeast Asia and the Americas."
+    "text": "There are more than twenty centers abroad, mostly in Southeast Asia and the Americas."
    },
    "show": {
     "kind": "map",
@@ -939,7 +939,7 @@
   {
    "say": {
     "who": "B",
-    "text": "One ritual is recognised by UNESCO. It is Jeju Chilmeoridang Yeongdeunggut, inscribed in 2009. It is held in the second lunar month to pray for calm seas and a good harvest and catch."
+    "text": "One ritual is recognized by UNESCO. It is Jeju Chilmeoridang Yeongdeunggut, inscribed in 2009. It is held in the second lunar month to pray for calm seas and a good harvest and catch."
    },
    "show": {
     "kind": "picture",
@@ -963,7 +963,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Nobody agrees on how many people practise. Estimates run from about 10,500 registered workers to 300,000 people."
+    "text": "Nobody agrees on how many people practice. Estimates run from about 10,500 registered workers to 300,000 people."
    },
    "show": {
     "kind": "key_word",
@@ -1070,7 +1070,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Worshippers hold daily ceremonies at home and in temples. Priests' robe colours show their branch: red for Confucianism, blue for Taoism, yellow for Buddhism."
+    "text": "Worshippers hold daily ceremonies at home and in temples. Priests' robe colors show their branch: red for Confucianism, blue for Taoism, yellow for Buddhism."
    },
    "show": {
     "kind": "list",
@@ -1085,7 +1085,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The Holy See is in Tay Ninh, about 83 kilometres northwest of Ho Chi Minh City. A festival for the Supreme Being there gathers thousands of believers."
+    "text": "The Holy See is in Tay Ninh, about 83 kilometers northwest of Ho Chi Minh City. A festival for the Supreme Being there gathers thousands of believers."
    },
    "show": {
     "kind": "map",
@@ -1116,7 +1116,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Cao Dai is the third largest religion in Vietnam. Estimates of followers there run from about 2 to 6 million. Centres also exist in Vietnamese communities abroad."
+    "text": "Cao Dai is the third largest religion in Vietnam. Estimates of followers there run from about 2 to 6 million. Centers also exist in Vietnamese communities abroad."
    },
    "show": {
     "kind": "big_number",
@@ -1141,7 +1141,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Now we gather up where each tradition is practised today."
+    "text": "Now we gather up where each tradition is practiced today."
    },
    "show": {
     "kind": "map",
@@ -1194,7 +1194,7 @@
    },
    "show": {
     "kind": "timeline",
-    "text": "1838: Tenrikyo teachings begin | 1908: Tenrikyo classed as a Shinto sect | 1926: Cao Dai formally established | 1997: Cao Dai legally recognised | 2009: Jeju Yeongdeunggut on the UNESCO list"
+    "text": "1838: Tenrikyo teachings begin | 1908: Tenrikyo classed as a Shinto sect | 1926: Cao Dai formally established | 1997: Cao Dai legally recognized | 2009: Jeju Yeongdeunggut on the UNESCO list"
    },
    "cite": [
     "s16",
@@ -1208,7 +1208,7 @@
   {
    "say": {
     "who": "B",
-    "text": "To recap: Shinto honours kami at shrines, with purification, matsuri and hatsumode. Tenrikyo gathers at the Jiba in Tenri. Korean shamans lead gut rituals. Cao Dai worships at Tay Ninh."
+    "text": "To recap: Shinto honors kami at shrines, with purification, matsuri and hatsumode. Tenrikyo gathers at the Jiba in Tenri. Korean shamans lead gut rituals. Cao Dai worships at Tay Ninh."
    },
    "show": {
     "kind": "list",
@@ -1330,7 +1330,7 @@
  "frame_of_reference": [],
  "other_side": [
   {
-   "claim": "Shinto is a religion with no single sacred text and no central doctrine, centred on practice.",
+   "claim": "Shinto is a religion with no single sacred text and no central doctrine, centered on practice.",
    "other_view": "Some writers point out that Japan's state treated shrine Shinto as 'not a religion' to give it special standing, until postwar legal changes ended that. So what counts as 'religion' or 'Shinto' has been argued over in Japan.",
    "cite": [
     "s3",
@@ -1355,7 +1355,7 @@
   },
   {
    "claim": "Cao Dai was founded in 1926 by Ngo Van Chieu and his associates.",
-   "other_view": "Followers say the High God himself founded Cao Dai. They honour Ngo Van Chieu but credit God with the founding.",
+   "other_view": "Followers say the High God himself founded Cao Dai. They honor Ngo Van Chieu but credit God with the founding.",
    "cite": [
     "s25",
     "s28"

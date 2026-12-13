@@ -416,7 +416,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A family tree. One old ancestor at the bottom splits into two branches, one labelled 'human line', one labelled 'chimpanzee line'."
+    "text": "A family tree. One old ancestor at the bottom splits into two branches, one labeled 'human line', one labeled 'chimpanzee line'."
    },
    "cite": [],
    "move": "fade",
@@ -672,7 +672,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A trail of footprints pressed into grey volcanic ash, with a small human foot beside it for scale."
+    "text": "A trail of footprints pressed into gray volcanic ash, with a small human foot beside it for scale."
    },
    "cite": [
     "s22",
@@ -728,7 +728,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "The Lucy skeleton laid out, with the recovered bones lighter in colour. About 40 percent of the skeleton was found."
+    "text": "The Lucy skeleton laid out, with the recovered bones lighter in color. About 40 percent of the skeleton was found."
    },
    "cite": [
     "s2",
@@ -1015,7 +1015,7 @@
   {
    "say": {
     "who": "A",
-    "text": "And the finding of Lucy in 1974 has its own date neighbour. In August of that year Richard Nixon announced his resignation, and Gerald Ford became President."
+    "text": "And the finding of Lucy in 1974 has its own date neighbor. In August of that year Richard Nixon announced his resignation, and Gerald Ford became President."
    },
    "show": {
     "kind": "timeline",
@@ -1200,7 +1200,7 @@
   },
   {
    "claim": "Ardi shows the common ancestor of humans and chimpanzees did not look like a chimpanzee.",
-   "other_view": "Ardi's discoverers argue that chimpanzees have changed so much that they are poor models for the common ancestor. Other scientists disagree about where Ardi's mix of features places her. Was she an ape with a few humanlike features kept from an ancestor near the split, or something else? The Smithsonian also notes it is still unclear what her stiff foot with a divergent big toe means for her bipedal behaviour.",
+   "other_view": "Ardi's discoverers argue that chimpanzees have changed so much that they are poor models for the common ancestor. Other scientists disagree about where Ardi's mix of features places her. Was she an ape with a few humanlike features kept from an ancestor near the split, or something else? The Smithsonian also notes it is still unclear what her stiff foot with a divergent big toe means for her bipedal behavior.",
    "cite": [
     "s19",
     "s20",

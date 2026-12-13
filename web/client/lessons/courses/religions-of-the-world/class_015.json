@@ -381,11 +381,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Places are tied to events in the Dreaming, so many are sacred sites. Connection to Country also brings responsibilities, set out in Aboriginal law and honoured through ceremony."
+    "text": "Places are tied to events in the Dreaming, so many are sacred sites. Connection to Country also brings responsibilities, set out in Aboriginal law and honored through ceremony."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Connection | Responsibility\nSacred sites tied to the Dreaming | Roles under Aboriginal law, honoured in ceremony"
+    "text": "Connection | Responsibility\nSacred sites tied to the Dreaming | Roles under Aboriginal law, honored in ceremony"
    },
    "cite": [
     "s2",
@@ -434,7 +434,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Stories also work like maps. A songline, or Dreaming track, follows the route of ancestral beings as they travelled and created the land and its people."
+    "text": "Stories also work like maps. A songline, or Dreaming track, follows the route of ancestral beings as they traveled and created the land and its people."
    },
    "show": {
     "kind": "map",
@@ -606,7 +606,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now we cross the sea to Aotearoa New Zealand and the Māori. At the centre of traditional Māori religion were the atua, often called gods."
+    "text": "Now we cross the sea to Aotearoa New Zealand and the Māori. At the center of traditional Māori religion were the atua, often called gods."
    },
    "show": {
     "kind": "key_word",
@@ -768,7 +768,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Hawaiian practice did not stop in 1819. Fishermen still observe a kapu on spawning fish. 'Aumakua, guardian ancestors who can appear as a shark, an owl or even a rock, are still honoured by some Hawaiians today."
+    "text": "Hawaiian practice did not stop in 1819. Fishermen still observe a kapu on spawning fish. 'Aumakua, guardian ancestors who can appear as a shark, an owl or even a rock, are still honored by some Hawaiians today."
    },
    "show": {
     "kind": "picture",
@@ -815,7 +815,7 @@
      "A tax collected by the government.",
      "A single holy book."
     ],
-    "why": "The ethnotheology profile explains that kastom covers indigenous knowledge, practice, belief, social organisation and spiritual relationship. It predates Christianity and persists alongside it."
+    "why": "The ethnotheology profile explains that kastom covers indigenous knowledge, practice, belief, social organization and spiritual relationship. It predates Christianity and persists alongside it."
    }
   },
   {
@@ -892,7 +892,7 @@
   {
    "say": {
     "who": "A",
-    "text": "In Aotearoa, colonialism led many Māori to become Christian. It also gave rise to new Māori-centred faiths: Pai Mārire, Ringatū and later Rātana."
+    "text": "In Aotearoa, colonialism led many Māori to become Christian. It also gave rise to new Māori-centered faiths: Pai Mārire, Ringatū and later Rātana."
    },
    "show": {
     "kind": "list",
@@ -1019,7 +1019,7 @@
   {
    "say": {
     "who": "A",
-    "text": "So where are these traditions practised? In Aboriginal communities across Australia and in the Torres Strait Islands. They are also practised in Aotearoa, Hawaiʻi and Vanuatu, often alongside Christianity."
+    "text": "So where are these traditions practiced? In Aboriginal communities across Australia and in the Torres Strait Islands. They are also practiced in Aotearoa, Hawaiʻi and Vanuatu, often alongside Christianity."
    },
    "show": {
     "kind": "map",
@@ -1056,7 +1056,7 @@
      "Land has no connection to ancestors or stories.",
      "Land only matters in the distant past."
     ],
-    "why": "Study Australia says Country includes land, water, animals, plants and people. It adds that connection to land brings responsibilities in Aboriginal law, honoured through ceremony."
+    "why": "Study Australia says Country includes land, water, animals, plants and people. It adds that connection to land brings responsibilities in Aboriginal law, honored through ceremony."
    }
   },
   {

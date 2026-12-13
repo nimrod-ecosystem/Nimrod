@@ -611,11 +611,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Calvin's ideas travelled. They shaped the Dutch Reformed Church in the Netherlands, the Presbyterian Church in Scotland, and the Huguenots in France."
+    "text": "Calvin's ideas traveled. They shaped the Dutch Reformed Church in the Netherlands, the Presbyterian Church in Scotland, and the Huguenots in France."
    },
    "show": {
     "kind": "map",
-    "text": "A map of Western Europe with three places marked: the Netherlands, Scotland and France, each labelled with its Calvinist church."
+    "text": "A map of Western Europe with three places marked: the Netherlands, Scotland and France, each labeled with its Calvinist church."
    },
    "cite": [
     "s10"
@@ -842,7 +842,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Nobody was seriously hurt, but it signalled a revolt against the Habsburg emperor. That revolt grew into a war across Europe."
+    "text": "Nobody was seriously hurt, but it signaled a revolt against the Habsburg emperor. That revolt grew into a war across Europe."
    },
    "show": {
     "kind": "timeline",
@@ -980,7 +980,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Religious change was happening far beyond Europe too. In 1501 Ismail founded the Safavid Empire on the eastern edge of Ottoman lands. He claimed descent from Ali, whom Shi'a Muslims honour."
+    "text": "Religious change was happening far beyond Europe too. In 1501 Ismail founded the Safavid Empire on the eastern edge of Ottoman lands. He claimed descent from Ali, whom Shi'a Muslims honor."
    },
    "show": {
     "kind": "map",

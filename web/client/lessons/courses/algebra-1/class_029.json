@@ -335,7 +335,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A square game sprite with area 48 square pixels; one side labelled 4√3, about 6.9 pixels"
+    "text": "A square game sprite with area 48 square pixels; one side labeled 4√3, about 6.9 pixels"
    },
    "cite": [],
    "move": "fade"

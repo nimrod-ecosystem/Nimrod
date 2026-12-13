@@ -343,7 +343,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A rectangle on a game map. One side is labelled (x + 2). The other side is labelled with a question mark. The area inside reads x² + 5x + 6."
+    "text": "A rectangle on a game map. One side is labeled (x + 2). The other side is labeled with a question mark. The area inside reads x² + 5x + 6."
    },
    "cite": [],
    "move": "fade",

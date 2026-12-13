@@ -415,11 +415,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Two words need explaining. 'Systematic' means planned and organised, not random. 'State-sponsored' means a government was behind it, using its laws, offices and police."
+    "text": "Two words need explaining. 'Systematic' means planned and organized, not random. 'State-sponsored' means a government was behind it, using its laws, offices and police."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Systematic = planned and organised | State-sponsored = carried out by a government"
+    "text": "Systematic = planned and organized | State-sponsored = carried out by a government"
    },
    "cite": [],
    "move": "slide-in-left"
@@ -654,7 +654,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Many people took part. Nazi leaders relied on German institutions. One office directed the deportations, the transport ministry organised train schedules, and the foreign office pressed German-allied states to hand over their Jews."
+    "text": "Many people took part. Nazi leaders relied on German institutions. One office directed the deportations, the transport ministry organized train schedules, and the foreign office pressed German-allied states to hand over their Jews."
    },
    "show": {
     "kind": "list",
@@ -767,7 +767,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Some Germans protested these murders, including a Catholic bishop who preached against them. The program was formally halted. But the killing and sterilisation went on in secret, and T4 staff later helped run death camps."
+    "text": "Some Germans protested these murders, including a Catholic bishop who preached against them. The program was formally halted. But the killing and sterilization went on in secret, and T4 staff later helped run death camps."
    },
    "show": {
     "kind": "list",
@@ -791,7 +791,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Roma and Sinti were also targeted as 'racially inferior'. Nazi authorities interned, sterilised, deported and killed them. At least 250,000 European Roma were killed. Britannica says they were the only other group systematically gassed alongside Jews."
+    "text": "Roma and Sinti were also targeted as 'racially inferior'. Nazi authorities interned, sterilized, deported and killed them. At least 250,000 European Roma were killed. Britannica says they were the only other group systematically gassed alongside Jews."
    },
    "show": {
     "kind": "key_word",
@@ -810,7 +810,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "Wooden barracks at Auschwitz-Birkenau in grey light, with the doors closed"
+    "text": "Wooden barracks at Auschwitz-Birkenau in gray light, with the doors closed"
    },
    "cite": [
     "s11",
@@ -964,7 +964,7 @@
     "wrong": [
      "The Allied landing in Poland",
      "A trial of Nazi leaders",
-     "The name of a rescue organisation"
+     "The name of a rescue organization"
     ],
     "why": "The museum describes it as the largest Jewish uprising of the war, begun on April 19, 1943."
    }

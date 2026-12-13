@@ -592,7 +592,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The radius is the easy place to slip, so let's practise it."
+    "text": "The radius is the easy place to slip, so let's practice it."
    },
    "show": {
     "kind": "key_word",
@@ -610,7 +610,7 @@
      "9 cm, the height",
      "16 cm, double the diameter"
     ],
-    "why": "The volume formulas use the radius, the distance from the centre to the edge. That is half of the diameter, so 8 ÷ 2 = 4."
+    "why": "The volume formulas use the radius, the distance from the center to the edge. That is half of the diameter, so 8 ÷ 2 = 4."
    }
   },
   {

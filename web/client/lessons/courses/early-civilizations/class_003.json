@@ -423,7 +423,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The evening meal might be vegetable stew or fish soup, with roast mutton or lamb on special days. Beer was the favourite drink, even for rich people who could afford wine."
+    "text": "The evening meal might be vegetable stew or fish soup, with roast mutton or lamb on special days. Beer was the favorite drink, even for rich people who could afford wine."
    },
    "show": {
     "kind": "picture",
@@ -609,7 +609,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now trade. The river valley gave good farmland. But metals and fine stones came from far away, even from lands thousands of kilometres off."
+    "text": "Now trade. The river valley gave good farmland. But metals and fine stones came from far away, even from lands thousands of kilometers off."
    },
    "show": {
     "kind": "heading",
@@ -623,7 +623,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Take lapis lazuli, a deep blue stone prized for beads and seals. As far as anyone can tell, it all came from mines in Badakhshan, in modern Afghanistan. That is about 2,400 kilometres, or 1,500 miles, east."
+    "text": "Take lapis lazuli, a deep blue stone prized for beads and seals. As far as anyone can tell, it all came from mines in Badakhshan, in modern Afghanistan. That is about 2,400 kilometers, or 1,500 miles, east."
    },
    "show": {
     "kind": "big_number",
@@ -701,11 +701,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Meluhha sent timber, ivory, lapis lazuli, gold and carnelian. In return, Mesopotamia sent things like silver, tin and woollen textiles. Scholars are less sure of the full list."
+    "text": "Meluhha sent timber, ivory, lapis lazuli, gold and carnelian. In return, Mesopotamia sent things like silver, tin and woolen textiles. Scholars are less sure of the full list."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Came to Mesopotamia: timber, ivory, lapis lazuli, gold, carnelian, pearls || Went out: silver, tin, woollen textiles, perhaps oil and grain"
+    "text": "Came to Mesopotamia: timber, ivory, lapis lazuli, gold, carnelian, pearls || Went out: silver, tin, woolen textiles, perhaps oil and grain"
    },
    "cite": [
     "s7"
@@ -713,13 +713,13 @@
    "move": "slide-in-left",
    "ask": {
     "q": "Which of these did Mesopotamia send out in trade?",
-    "right": "Woollen textiles",
+    "right": "Woolen textiles",
     "wrong": [
      "Ivory",
      "Carnelian beads",
      "Lapis lazuli"
     ],
-    "why": "Ivory, carnelian and lapis lazuli came in. Woollen textiles, silver and tin went out."
+    "why": "Ivory, carnelian and lapis lazuli came in. Woolen textiles, silver and tin went out."
    }
   },
   {
@@ -1086,7 +1086,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "Conquest\nGovernors from the centre\nOne official language\nMore trade\nThen: revolt or outside conquest"
+    "text": "Conquest\nGovernors from the center\nOne official language\nMore trade\nThen: revolt or outside conquest"
    },
    "cite": [
     "s12",
@@ -1155,7 +1155,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "Photo-style image: a broken clay tablet, about 13 by 9 centimetres, with columns of wedge-shaped numbers."
+    "text": "Photo-style image: a broken clay tablet, about 13 by 9 centimeters, with columns of wedge-shaped numbers."
    },
    "cite": [
     "s27",
@@ -1236,7 +1236,7 @@
     "q": "Why did Mesopotamians add an extra month every few years?",
     "right": "To keep the calendar in step with the seasons",
     "wrong": [
-     "To honour the king's birthday",
+     "To honor the king's birthday",
      "To make the months equal in length",
      "To fit in more festivals"
     ],

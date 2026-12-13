@@ -7,7 +7,7 @@
    "adult"
   ],
   "minutes": 35,
-  "length_note": "About 35 minutes. There are three case studies (Moon landings, the Kennedy assassination, Roswell), each with its own tier, one idea per beat, and a check question after each idea. If you are short on time, you can skip the Roswell case study (beats 25 to 29) and still meet the goal. If you want longer, pause at the thought experiment and work through it on paper. The third case is Roswell because it targets no group, carries no health risk, and has a real secret at its centre."
+  "length_note": "About 35 minutes. There are three case studies (Moon landings, the Kennedy assassination, Roswell), each with its own tier, one idea per beat, and a check question after each idea. If you are short on time, you can skip the Roswell case study (beats 25 to 29) and still meet the goal. If you want longer, pause at the thought experiment and work through it on paper. The third case is Roswell because it targets no group, carries no health risk, and has a real secret at its center."
  },
  "sources": [
   {
@@ -378,7 +378,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Yes. Apollo 11, 14 and 15 astronauts left mirror arrays on the Moon. Observatories in New Mexico, France, Italy and Germany fire lasers at them and time the bounce, to within a few millimetres."
+    "text": "Yes. Apollo 11, 14 and 15 astronauts left mirror arrays on the Moon. Observatories in New Mexico, France, Italy and Germany fire lasers at them and time the bounce, to within a few millimeters."
    },
    "show": {
     "kind": "picture",
@@ -660,7 +660,7 @@
   {
    "say": {
     "who": "B",
-    "text": "A tier is a judgement, not a verdict on anyone. If strong new evidence appears, the tier can move."
+    "text": "A tier is a judgment, not a verdict on anyone. If strong new evidence appears, the tier can move."
    },
    "show": {
     "kind": "key_word",
@@ -682,7 +682,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Case three: Roswell, New Mexico, July 1947. I chose it because it targets no group and carries no health risk. It also has a real secret at its centre."
+    "text": "Case three: Roswell, New Mexico, July 1947. I chose it because it targets no group and carries no health risk. It also has a real secret at its center."
    },
    "show": {
     "kind": "heading",
@@ -903,7 +903,7 @@
   },
   {
    "when": "1969 to 1972",
-   "elsewhere": "While Apollo landed crews on the Moon, the Soviet Union ran a robotic Luna programme that returned small samples in the 1970s.",
+   "elsewhere": "While Apollo landed crews on the Moon, the Soviet Union ran a robotic Luna program that returned small samples in the 1970s.",
    "cite": [
     "s8",
     "s7"

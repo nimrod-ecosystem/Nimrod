@@ -410,7 +410,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "Armoured samurai on horseback beside flooded rice fields in eastern Japan."
+    "text": "Armored samurai on horseback beside flooded rice fields in eastern Japan."
    },
    "cite": [
     "s1"
@@ -473,7 +473,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Historians do not agree on the exact start. Some count 1185. Others count 1192, when Yoritomo was formally recognised as shogun. Japanese textbooks of 2016 give no single year."
+    "text": "Historians do not agree on the exact start. Some count 1185. Others count 1192, when Yoritomo was formally recognized as shogun. Japanese textbooks of 2016 give no single year."
    },
    "show": {
     "kind": "key_word",
@@ -488,7 +488,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Now a threat from overseas. In 1274 and 1281 Kublai Khan sent huge fleets from Korea and China to conquer Japan. The young regent Hōjō Tokimune led the defence."
+    "text": "Now a threat from overseas. In 1274 and 1281 Kublai Khan sent huge fleets from Korea and China to conquer Japan. The young regent Hōjō Tokimune led the defense."
    },
    "show": {
     "kind": "timeline",
@@ -507,7 +507,7 @@
    },
    "show": {
     "kind": "two_columns",
-    "text": "The storm view: typhoons saved Japan | The fuller view: samurai defence set the trap, and the typhoon finished it"
+    "text": "The storm view: typhoons saved Japan | The fuller view: samurai defense set the trap, and the typhoon finished it"
    },
    "cite": [
     "s9",
@@ -655,11 +655,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Its great capital area was Angkor, which served the Khmer from the 9th to the 15th century. Today the Angkor Archaeological Park covers about 400 square kilometres."
+    "text": "Its great capital area was Angkor, which served the Khmer from the 9th to the 15th century. Today the Angkor Archaeological Park covers about 400 square kilometers."
    },
    "show": {
     "kind": "big_number",
-    "text": "about 400 square kilometres of temples and ruins"
+    "text": "about 400 square kilometers of temples and ruins"
    },
    "cite": [
     "s14",
@@ -724,7 +724,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Later, Angkor stopped being the centre of power. Why is still debated. Some theories point to defeats in war and a shift from Hinduism to Theravada Buddhism. Another source stresses a 1431 sack by Ayutthaya, yet says Angkor was still used as a royal centre into the 1500s."
+    "text": "Later, Angkor stopped being the center of power. Why is still debated. Some theories point to defeats in war and a shift from Hinduism to Theravada Buddhism. Another source stresses a 1431 sack by Ayutthaya, yet says Angkor was still used as a royal center into the 1500s."
    },
    "show": {
     "kind": "two_columns",
@@ -767,7 +767,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Srivijaya was also a centre of Buddhism, shaped by Indian Buddhist schools. It later became almost forgotten. Much of what we know comes from stone inscriptions such as the Kedukan Bukit inscription."
+    "text": "Srivijaya was also a center of Buddhism, shaped by Indian Buddhist schools. It later became almost forgotten. Much of what we know comes from stone inscriptions such as the Kedukan Bukit inscription."
    },
    "show": {
     "kind": "picture",
@@ -1099,7 +1099,7 @@
   {
    "say": {
     "who": "A",
-    "text": "In 1292 the Italian traveller Marco Polo reached Sumatra, where the old Srivijayan lands no longer had a single ruler. A century later, Goryeo fell in 1392, and six years after that Timur sacked Delhi in 1398."
+    "text": "In 1292 the Italian traveler Marco Polo reached Sumatra, where the old Srivijayan lands no longer had a single ruler. A century later, Goryeo fell in 1392, and six years after that Timur sacked Delhi in 1398."
    },
    "show": {
     "kind": "timeline",
@@ -1287,7 +1287,7 @@
  "other_side": [
   {
    "claim": "The Kamakura shogunate began in 1185.",
-   "other_view": "Some sources date it to 1192, when Yoritomo was formally recognised as shogun. Wikipedia reports that Japanese history textbooks as of 2016 give no single starting year.",
+   "other_view": "Some sources date it to 1192, when Yoritomo was formally recognized as shogun. Wikipedia reports that Japanese history textbooks as of 2016 give no single starting year.",
    "cite": [
     "s3",
     "s2",
@@ -1328,7 +1328,7 @@
   },
   {
    "claim": "Angkor was abandoned because of war and religious change.",
-   "other_view": "National Geographic lists defeats in battle and a shift from Hinduism to Theravada Buddhism as theories, and calls the question an old puzzle. Another source stresses the 1431 Ayutthaya sack, yet says Angkor was still restored and used as a royal centre into the 1500s.",
+   "other_view": "National Geographic lists defeats in battle and a shift from Hinduism to Theravada Buddhism as theories, and calls the question an old puzzle. Another source stresses the 1431 Ayutthaya sack, yet says Angkor was still restored and used as a royal center into the 1500s.",
    "cite": [
     "s20",
     "s21"

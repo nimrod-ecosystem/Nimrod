@@ -318,7 +318,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Sikh sources say that at about age thirty, Guru Nanak had a profound mystical revelation. Sikhs honour him as the founder of their faith."
+    "text": "Sikh sources say that at about age thirty, Guru Nanak had a profound mystical revelation. Sikhs honor him as the founder of their faith."
    },
    "show": {
     "kind": "key_word",
@@ -385,7 +385,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Here they are in order. You do not need to memorise them. Just notice the first, Nanak, and the last, Gobind Singh."
+    "text": "Here they are in order. You do not need to memorize them. Just notice the first, Nanak, and the last, Gobind Singh."
    },
    "show": {
     "kind": "list",
@@ -662,7 +662,7 @@
   {
    "say": {
     "who": "B",
-    "text": "That brings us to the gurdwara, the Sikh place of learning and worship. The Guru Granth Sahib sits at its centre."
+    "text": "That brings us to the gurdwara, the Sikh place of learning and worship. The Guru Granth Sahib sits at its center."
    },
    "show": {
     "kind": "key_word",
@@ -1153,7 +1153,7 @@
   },
   {
    "claim": "About 90 percent of the world's Sikhs live in India, and there are about 25-30 million Sikhs.",
-   "other_view": "Counts differ. One estimate gives India 89.75% of Sikhs, while another gives 83-84%. For the United States, Pew estimated about 200,000 Sikhs in 2012, while Sikh organisations cite figures up to 1,000,000 without sources. Many national censuses do not ask about religion.",
+   "other_view": "Counts differ. One estimate gives India 89.75% of Sikhs, while another gives 83-84%. For the United States, Pew estimated about 200,000 Sikhs in 2012, while Sikh organizations cite figures up to 1,000,000 without sources. Many national censuses do not ask about religion.",
    "cite": [
     "s10",
     "s19",

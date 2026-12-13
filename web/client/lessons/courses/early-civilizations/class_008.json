@@ -522,7 +522,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Yet the cities were not random. Layouts matched across hundreds of miles, and weights and seals were standardised. That took coordination."
+    "text": "Yet the cities were not random. Layouts matched across hundreds of miles, and weights and seals were standardized. That took coordination."
    },
    "show": {
     "kind": "key_word",
@@ -651,7 +651,7 @@
    },
    "show": {
     "kind": "map",
-    "text": "A map with the Indus valley in the east and Mesopotamia in the west. An arrow between them is labelled 'Meluhha'."
+    "text": "A map with the Indus valley in the east and Mesopotamia in the west. An arrow between them is labeled 'Meluhha'."
    },
    "cite": [
     "s12",

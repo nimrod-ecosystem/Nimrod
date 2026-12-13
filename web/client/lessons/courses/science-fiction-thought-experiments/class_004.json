@@ -234,12 +234,12 @@
    },
    "show": {
     "kind": "big_number",
-    "text": "Days of supply = stock ÷ use per day. Example: 300 litres ÷ 100 litres a day = 3 days."
+    "text": "Days of supply = stock ÷ use per day. Example: 300 liters ÷ 100 liters a day = 3 days."
    },
    "cite": [],
    "move": "count-in",
    "ask": {
-    "q": "A store holds 600 litres. The group uses 100 litres a day. How many days of supply is that?",
+    "q": "A store holds 600 liters. The group uses 100 liters a day. How many days of supply is that?",
     "right": "6 days",
     "wrong": [
      "60 days",
@@ -302,7 +302,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Now the five needs, starting with water. Real guidance says some water uses matter more than others. A few litres to drink beat water for laundry."
+    "text": "Now the five needs, starting with water. Real guidance says some water uses matter more than others. A few liters to drink beat water for laundry."
    },
    "show": {
     "kind": "list",
@@ -316,11 +316,11 @@
   {
    "say": {
     "who": "A",
-    "text": "So how much? Humanitarian practice sets a minimum of 15 litres per person per day, for drinking, cooking and basic hygiene. Real number."
+    "text": "So how much? Humanitarian practice sets a minimum of 15 liters per person per day, for drinking, cooking and basic hygiene. Real number."
    },
    "show": {
     "kind": "big_number",
-    "text": "15 litres per person per day"
+    "text": "15 liters per person per day"
    },
    "cite": [
     "s1"
@@ -330,11 +330,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Guidance varies. A short-term US emergency kit uses one gallon, about 3.8 litres. A WHO note says 20 litres. And 15 is a floor, not a goal."
+    "text": "Guidance varies. A short-term US emergency kit uses one gallon, about 3.8 liters. A WHO note says 20 liters. And 15 is a floor, not a goal."
    },
    "show": {
     "kind": "chart",
-    "text": "Water per person per day, from different guidance (litres)",
+    "text": "Water per person per day, from different guidance (liters)",
     "chart": "c1"
    },
    "cite": [
@@ -345,36 +345,36 @@
    ],
    "move": "bars-grow",
    "ask": {
-    "q": "In Sphere guidance, what does 15 litres per person per day mean?",
+    "q": "In Sphere guidance, what does 15 liters per person per day mean?",
     "right": "A minimum. It is never a maximum.",
     "wrong": [
      "The most a person should ever use.",
      "What a typical city household uses.",
      "The amount needed for drinking alone."
     ],
-    "why": "Sphere calls 15 litres established practice and says it is never a maximum. It covers drinking, cooking and hygiene, not just drinking."
+    "why": "Sphere calls 15 liters established practice and says it is never a maximum. It covers drinking, cooking and hygiene, not just drinking."
    }
   },
   {
    "say": {
     "who": "A",
-    "text": "Let's use it. Kestrel Ridge has 24 people. At 15 litres each, that is 24 × 15 = 360 litres every day."
+    "text": "Let's use it. Kestrel Ridge has 24 people. At 15 liters each, that is 24 × 15 = 360 liters every day."
    },
    "show": {
     "kind": "picture",
-    "text": "Illustration: 24 people, 15 litres each = 360 litres a day"
+    "text": "Illustration: 24 people, 15 liters each = 360 liters a day"
    },
    "cite": [
     "s1"
    ],
    "move": "count-in",
    "ask": {
-    "q": "At 20 litres per person per day, how much water do 24 people need each day?",
-    "right": "480 litres",
+    "q": "At 20 liters per person per day, how much water do 24 people need each day?",
+    "right": "480 liters",
     "wrong": [
-     "360 litres",
-     "44 litres",
-     "4,800 litres"
+     "360 liters",
+     "44 liters",
+     "4,800 liters"
     ],
     "why": "24 × 20 = 480. Same method, different rate."
    }
@@ -382,11 +382,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Story time. If the pump fails, we have only a 2,000-litre tank (invented). That lasts about 5.6 days at 15 litres, or 11 days at 7.5."
+    "text": "Story time. If the pump fails, we have only a 2,000-liter tank (invented). That lasts about 5.6 days at 15 liters, or 11 days at 7.5."
    },
    "show": {
     "kind": "chart",
-    "text": "Days the 2,000-litre tank lasts for 24 people (our calculation)",
+    "text": "Days the 2,000-liter tank lasts for 24 people (our calculation)",
     "chart": "c2"
    },
    "cite": [
@@ -399,11 +399,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Why not just use 7.5 litres? Real guidance says 7.5 may fit only a short time, such as the acute phase of a drought. It is the bottom of the basic range."
+    "text": "Why not just use 7.5 liters? Real guidance says 7.5 may fit only a short time, such as the acute phase of a drought. It is the bottom of the basic range."
    },
    "show": {
     "kind": "two_columns",
-    "text": "7.5 litres: tank lasts about 11 days, but only suits a short time | 15 litres: tank lasts about 5.6 days, but covers drinking, cooking and hygiene"
+    "text": "7.5 liters: tank lasts about 11 days, but only suits a short time | 15 liters: tank lasts about 5.6 days, but covers drinking, cooking and hygiene"
    },
    "cite": [
     "s1",
@@ -411,24 +411,24 @@
    ],
    "move": "slide-in-left",
    "ask": {
-    "q": "What is the trade-off of cutting water from 15 to 7.5 litres per person per day?",
-    "right": "The water lasts about twice as long, but 7.5 litres only suits a short time and leaves little for hygiene.",
+    "q": "What is the trade-off of cutting water from 15 to 7.5 liters per person per day?",
+    "right": "The water lasts about twice as long, but 7.5 liters only suits a short time and leaves little for hygiene.",
     "wrong": [
      "There is no trade-off, because people need less in a drought.",
      "The water lasts half as long.",
      "The pump gets repaired faster."
     ],
-    "why": "Halving the daily amount doubles the days, but guidance says 7.5 litres suits only a short time. The basic range of 7.5 to 15 covers drinking, cooking and hygiene together."
+    "why": "Halving the daily amount doubles the days, but guidance says 7.5 liters suits only a short time. The basic range of 7.5 to 15 covers drinking, cooking and hygiene together."
    }
   },
   {
    "say": {
     "who": "B",
-    "text": "Water also needs safe toilets. Sphere's medium-term guide is one toilet per 20 people, no more than 50 metres from homes. Real."
+    "text": "Water also needs safe toilets. Sphere's medium-term guide is one toilet per 20 people, no more than 50 meters from homes. Real."
    },
    "show": {
     "kind": "big_number",
-    "text": "1 toilet per 20 people, within 50 metres"
+    "text": "1 toilet per 20 people, within 50 meters"
    },
    "cite": [
     "s11"
@@ -607,7 +607,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Shelter. In warm climates, guidance gives at least 3.5 square metres of covered living space per person. Cold climates need 4.5 to 5.5. Real."
+    "text": "Shelter. In warm climates, guidance gives at least 3.5 square meters of covered living space per person. Cold climates need 4.5 to 5.5. Real."
    },
    "show": {
     "kind": "two_columns",
@@ -713,7 +713,7 @@
    ],
    "move": "light-in-turn",
    "ask": {
-    "q": "In START, which colour means the person needs help right away and can be helped by it?",
+    "q": "In START, which color means the person needs help right away and can be helped by it?",
     "right": "Red (Immediate)",
     "wrong": [
      "Green (Minor)",
@@ -730,7 +730,7 @@
    },
    "show": {
     "kind": "key_word",
-    "text": "Triage and prioritisation: rank by what cannot wait. Not a substitute for a real first aid course."
+    "text": "Triage and prioritization: rank by what cannot wait. Not a substitute for a real first aid course."
    },
    "cite": [
     "s13"
@@ -783,7 +783,7 @@
     "q": "After a surprise hits, what should you check first?",
     "right": "Which stock will run out first, and how many days of supply are left.",
     "wrong": [
-     "Which neighbour caused the problem.",
+     "Which neighbor caused the problem.",
      "Whether the original plan looked tidy.",
      "Nothing, because a good plan never needs changing."
     ],
@@ -844,7 +844,7 @@
   {
    "id": "c1",
    "kind": "bar",
-   "title": "Water per person per day in different guidance (litres)",
+   "title": "Water per person per day in different guidance (liters)",
    "rows": [
     {
      "label": "US 3-day emergency kit (1 US gallon, about 3.8 L)",
@@ -876,7 +876,7 @@
   {
    "id": "c2",
    "kind": "bar",
-   "title": "Days a 2,000-litre tank lasts for 24 people (our calculation, invented tank)",
+   "title": "Days a 2,000-liter tank lasts for 24 people (our calculation, invented tank)",
    "rows": [
     {
      "label": "At 20 L per person per day (480 L a day)",
@@ -913,7 +913,7 @@
    ]
   },
   {
-   "topic": "Triage and prioritisation",
+   "topic": "Triage and prioritization",
    "links": [
     "[[Outbreak, Part 2: Slowing It Down]]",
     "[[Single point of failure]]"
@@ -929,8 +929,8 @@
  "frame_of_reference": [],
  "other_side": [
   {
-   "claim": "15 litres per person per day is the minimum water to plan for.",
-   "other_view": "Sphere itself calls 15 litres a floor that may not suit every phase. For example, it is not right where people are displaced for years. A WHO note says 20 litres is the minimum for essential health and hygiene. A WHO review says the level of service seems more closely tied to health than the exact quantity. So the right number depends on the setting.",
+   "claim": "15 liters per person per day is the minimum water to plan for.",
+   "other_view": "Sphere itself calls 15 liters a floor that may not suit every phase. For example, it is not right where people are displaced for years. A WHO note says 20 liters is the minimum for essential health and hygiene. A WHO review says the level of service seems more closely tied to health than the exact quantity. So the right number depends on the setting.",
    "cite": [
     "s2",
     "s3",

@@ -378,7 +378,7 @@
     "wrong": [
      "A theory that blames a certain group of people for a world event",
      "A claim that a common medicine is secretly harmful, so people should stop taking it",
-     "A story written to make people dislike their neighbours"
+     "A story written to make people dislike their neighbors"
     ],
     "why": "Questions about the cosmos or the distant past harm no one. Ideas that target people, or could lead someone to harm their health, are left out of this course."
    }
@@ -596,7 +596,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Let's practise on a friend's idea."
+    "text": "Let's practice on a friend's idea."
    },
    "show": {
     "kind": "key_word",
@@ -735,7 +735,7 @@
    ],
    "move": "fade",
    "ask": {
-    "q": "A trusted new study contradicts your favourite idea. What is the best response?",
+    "q": "A trusted new study contradicts your favorite idea. What is the best response?",
     "right": "Update my card, tier included, and thank the evidence.",
     "wrong": [
      "Hunt for reasons to ignore it.",
@@ -790,7 +790,7 @@
  "other_side": [
   {
    "claim": "Asking 'what would change my mind?' is a simple, reliable test of an idea.",
-   "other_view": "Popper's own view was that in practice one clash with the evidence is never enough to settle a theory. Theories are often kept despite anomalies, so weighing evidence takes judgement as well as a checklist.",
+   "other_view": "Popper's own view was that in practice one clash with the evidence is never enough to settle a theory. Theories are often kept despite anomalies, so weighing evidence takes judgment as well as a checklist.",
    "cite": [
     "s1"
    ]

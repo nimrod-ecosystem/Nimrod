@@ -281,7 +281,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "Big square. Four triangles in the corners. The empty space in the middle is a tilted square, side c, labelled c²."
+    "text": "Big square. Four triangles in the corners. The empty space in the middle is a tilted square, side c, labeled c²."
    },
    "cite": [
     "s3",
@@ -296,7 +296,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "The same big square. The four triangles are pushed into two corners. Two empty squares remain, one labelled a² and one labelled b²."
+    "text": "The same big square. The four triangles are pushed into two corners. Two empty squares remain, one labeled a² and one labeled b²."
    },
    "cite": [
     "s3"

@@ -782,7 +782,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Diseases may have travelled the other way too. According to one theory, Columbus's crew brought syphilis from Hispaniola to Europe. It is only one theory."
+    "text": "Diseases may have traveled the other way too. According to one theory, Columbus's crew brought syphilis from Hispaniola to Europe. It is only one theory."
    },
    "show": {
     "kind": "key_word",
@@ -874,7 +874,7 @@
   {
    "say": {
     "who": "A",
-    "text": "These crops travelled far: maize to China, white potatoes to Ireland. Today hundreds of millions of people in Europe, Africa and Asia rely on them."
+    "text": "These crops traveled far: maize to China, white potatoes to Ireland. Today hundreds of millions of people in Europe, Africa and Asia rely on them."
    },
    "show": {
     "kind": "map",
@@ -888,7 +888,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Now sugar. Columbus brought sugar cane to Hispaniola in 1493. In the early 1500s the Spanish were building sugar mills, and Caribbean islands became sugar centres."
+    "text": "Now sugar. Columbus brought sugar cane to Hispaniola in 1493. In the early 1500s the Spanish were building sugar mills, and Caribbean islands became sugar centers."
    },
    "show": {
     "kind": "timeline",

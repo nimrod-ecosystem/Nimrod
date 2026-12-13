@@ -298,7 +298,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "1. The Mandate of Heaven; 2. Ritual and law; 3. Farming, silk, village life; 4. Trade and neighbours; 5. The world outside China"
+    "text": "1. The Mandate of Heaven; 2. Ritual and law; 3. Farming, silk, village life; 4. Trade and neighbors; 5. The world outside China"
    },
    "cite": [],
    "move": "fade"
@@ -350,11 +350,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Now an example. The Zhou said the Shang had fallen into moral decline and had lost the Mandate. So, they said, Heaven's favour had moved to the Zhou."
+    "text": "Now an example. The Zhou said the Shang had fallen into moral decline and had lost the Mandate. So, they said, Heaven's favor had moved to the Zhou."
    },
    "show": {
     "kind": "picture",
-    "text": "A king on a throne, with a bright shape above him labelled 'Heaven' and an arrow pointing from the old king to a new one"
+    "text": "A king on a throne, with a bright shape above him labeled 'Heaven' and an arrow pointing from the old king to a new one"
    },
    "cite": [
     "s2"
@@ -380,10 +380,10 @@
     "right": "Ruling badly in the eyes of Heaven",
     "wrong": [
      "Being born in the wrong city",
-     "Owning fewer bronze vessels than his neighbours",
+     "Owning fewer bronze vessels than his neighbors",
      "Having a capital in the west"
     ],
-    "why": "The Zhou said the Shang lost the Mandate through moral decline. The idea was that a ruler keeps Heaven's favour only by ruling well."
+    "why": "The Zhou said the Shang lost the Mandate through moral decline. The idea was that a ruler keeps Heaven's favor only by ruling well."
    }
   },
   {
@@ -435,7 +435,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Land gifts were not enough to hold lords together. The Zhou also used ritual: set ceremonies that honoured Heaven and the family ancestors."
+    "text": "Land gifts were not enough to hold lords together. The Zhou also used ritual: set ceremonies that honored Heaven and the family ancestors."
    },
    "show": {
     "kind": "key_word",
@@ -550,7 +550,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Now the same site a second time, this time for when it was found. Soldiers levelling a hill for a factory came across it by accident in 1977. Archaeologists began excavating in May 1978, and the bells were played again that August."
+    "text": "Now the same site a second time, this time for when it was found. Soldiers leveling a hill for a factory came across it by accident in 1977. Archaeologists began excavating in May 1978, and the bells were played again that August."
    },
    "show": {
     "kind": "timeline",
@@ -769,11 +769,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Iron helped. Iron farming tools only appeared in the late Western Zhou. By the Spring and Autumn period iron was used for ploughs and axes."
+    "text": "Iron helped. Iron farming tools only appeared in the late Western Zhou. By the Spring and Autumn period iron was used for plows and axes."
    },
    "show": {
     "kind": "timeline",
-    "text": "Late Western Zhou: iron working appears | Spring and Autumn period: iron ploughs and axes"
+    "text": "Late Western Zhou: iron working appears | Spring and Autumn period: iron plows and axes"
    },
    "cite": [
     "s9",
@@ -866,7 +866,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now trade. Trade between regions grew in Zhou China. Great commercial centres arose, and the new cities wanted luxuries made of bronze, gold, lacquer and silk."
+    "text": "Now trade. Trade between regions grew in Zhou China. Great commercial centers arose, and the new cities wanted luxuries made of bronze, gold, lacquer and silk."
    },
    "show": {
     "kind": "list",
@@ -894,11 +894,11 @@
   {
    "say": {
     "who": "A",
-    "text": "What about neighbours? The Zhou had contact with peoples of the northern steppe. Scholars say bronze, iron and horse-drawn chariots in China grew out of relations like these."
+    "text": "What about neighbors? The Zhou had contact with peoples of the northern steppe. Scholars say bronze, iron and horse-drawn chariots in China grew out of relations like these."
    },
    "show": {
     "kind": "map",
-    "text": "North China with the Zhou lands in the centre and the steppe to the north and west, with arrows for exchange of horses and bronze"
+    "text": "North China with the Zhou lands in the center and the steppe to the north and west, with arrows for exchange of horses and bronze"
    },
    "cite": [
     "s16"
@@ -920,7 +920,7 @@
    ],
    "move": "fade",
    "ask": {
-    "q": "Which of these did the Zhou world seek from its northern and western neighbours?",
+    "q": "Which of these did the Zhou world seek from its northern and western neighbors?",
     "right": "Horses",
     "wrong": [
      "Spade-shaped coins",
@@ -976,7 +976,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "Mandate of Heaven; ritual, rank and law; farming and silk; trade with neighbours; the wider world"
+    "text": "Mandate of Heaven; ritual, rank and law; farming and silk; trade with neighbors; the wider world"
    },
    "cite": [
     "s3",
@@ -1146,7 +1146,7 @@
   },
   {
    "when": "About 900 BCE",
-   "elsewhere": "San Lorenzo, the first major Olmec centre, declined sharply, and the Olmec site of La Venta rose to prominence.",
+   "elsewhere": "San Lorenzo, the first major Olmec center, declined sharply, and the Olmec site of La Venta rose to prominence.",
    "cite": [
     "s19"
    ]
@@ -1170,7 +1170,7 @@
    ]
   },
   {
-   "claim": "The well-field system was how Zhou farmland was organised.",
+   "claim": "The well-field system was how Zhou farmland was organized.",
    "other_view": "The well-field system is described in later texts. Some historians doubt it was ever a strict, widespread system and treat it as an ideal. The land was owned by nobles, and farmers were not simply free communities.",
    "cite": [
     "s9",

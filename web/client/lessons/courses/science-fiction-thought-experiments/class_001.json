@@ -162,7 +162,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "Two stones side by side: a large one labelled fast, and a small one labelled slower. Plain background."
+    "text": "Two stones side by side: a large one labeled fast, and a small one labeled slower. Plain background."
    },
    "cite": [
     "s4"
@@ -291,7 +291,7 @@
    },
    "show": {
     "kind": "map",
-    "text": "A simple hand-drawn map: a curving river through a green valley, with a small cluster of buildings on the east bank and low hills on both sides. Labelled 'Wren Landing (invented)'."
+    "text": "A simple hand-drawn map: a curving river through a green valley, with a small cluster of buildings on the east bank and low hills on both sides. Labeled 'Wren Landing (invented)'."
    },
    "cite": [],
    "move": "fade"
@@ -315,7 +315,7 @@
    },
    "show": {
     "kind": "map",
-    "text": "The same valley map with four labels: Well House near the centre, Long Barn beside it, Ferry Dock at the river's edge, Radio Hut on the western hill."
+    "text": "The same valley map with four labels: Well House near the center, Long Barn beside it, Ferry Dock at the river's edge, Radio Hut on the western hill."
    },
    "cite": [],
    "move": "light-in-turn"

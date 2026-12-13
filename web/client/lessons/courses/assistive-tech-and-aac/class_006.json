@@ -313,7 +313,7 @@
   {
    "say": {
     "who": "B",
-    "text": "The light makes a tiny reflection on the cornea. The camera compares that spot with the centre of the pupil to work out where the eye is pointing."
+    "text": "The light makes a tiny reflection on the cornea. The camera compares that spot with the center of the pupil to work out where the eye is pointing."
    },
    "show": {
     "kind": "picture",
@@ -340,13 +340,13 @@
    "move": "slide-in-left",
    "ask": {
     "q": "Which two things does the camera compare to work out where someone is looking?",
-    "right": "The centre of the pupil and the small infrared reflection on the cornea",
+    "right": "The center of the pupil and the small infrared reflection on the cornea",
     "wrong": [
-     "The colour of the iris and how often the person blinks",
+     "The color of the iris and how often the person blinks",
      "The person's voice and the brightness of the screen",
      "The size of the person's glasses and the temperature of the room"
     ],
-    "why": "The common method compares the pupil centre with the corneal reflection of the infrared light."
+    "why": "The common method compares the pupil center with the corneal reflection of the infrared light."
    }
   },
   {
@@ -571,11 +571,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Room light and age can affect how well the pupil is tracked. One method is said to be harder for people with darker-coloured eyes."
+    "text": "Room light and age can affect how well the pupil is tracked. One method is said to be harder for people with darker-colored eyes."
    },
    "show": {
     "kind": "key_word",
-    "text": "Lighting and eye colour"
+    "text": "Lighting and eye color"
    },
    "cite": [
     "s7"
@@ -825,7 +825,7 @@
      "It cannot be used by anyone with a disability",
      "It only works for people who use eye gaze"
     ],
-    "why": "Standard recognisers do well on typical speech, and they often struggle with moderate or severe dysarthria."
+    "why": "Standard recognizers do well on typical speech, and they often struggle with moderate or severe dysarthria."
    }
   },
   {
@@ -1080,7 +1080,7 @@
   },
   {
    "claim": "Voice control is a convenient hands-free option for people with motor difficulties.",
-   "other_view": "For many people with motor impairments it may be the most viable or only way in. A scoping review found that voice assistants recognise dysarthric speech poorly and inconsistently, and that it is often unclear whether the technology or the speech is the limit. Specialised apps such as Voiceitt are built to address this, so a trial is the fair test.",
+   "other_view": "For many people with motor impairments it may be the most viable or only way in. A scoping review found that voice assistants recognize dysarthric speech poorly and inconsistently, and that it is often unclear whether the technology or the speech is the limit. Specialized apps such as Voiceitt are built to address this, so a trial is the fair test.",
    "cite": [
     "s19",
     "s18",

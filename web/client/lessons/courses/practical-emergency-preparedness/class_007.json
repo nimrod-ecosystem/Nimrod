@@ -243,7 +243,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Caregiver note. Some people cannot clutch their throat or call out. Courses teach you to watch the face, the breathing and the skin colour. Ask your instructor how that looks for the person you care for."
+    "text": "Caregiver note. Some people cannot clutch their throat or call out. Courses teach you to watch the face, the breathing and the skin color. Ask your instructor how that looks for the person you care for."
    },
    "show": {
     "kind": "picture",
@@ -385,7 +385,7 @@
   {
    "say": {
     "who": "A",
-    "text": "What if the person uses a wheelchair? A Red Cross resource for healthcare providers says you may need to kneel. A hands-on class is where you practise adapting."
+    "text": "What if the person uses a wheelchair? A Red Cross resource for healthcare providers says you may need to kneel. A hands-on class is where you practice adapting."
    },
    "show": {
     "kind": "picture",
@@ -511,7 +511,7 @@
    },
    "show": {
     "kind": "key_word",
-    "text": "Practise with an instructor"
+    "text": "Practice with an instructor"
    },
    "cite": [
     "s12",
@@ -538,7 +538,7 @@
     "right": "Book a hands-on class, and ask the person's doctors about their swallowing plan.",
     "wrong": [
      "Decide you are now fully trained",
-     "Practise abdominal thrusts on a friend for fun",
+     "Practice abdominal thrusts on a friend for fun",
      "Wait for an emergency to look for a class"
     ],
     "why": "This class is a summary of what courses teach. Hands-on practice with an instructor is what builds the skill."

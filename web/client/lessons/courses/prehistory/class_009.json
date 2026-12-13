@@ -303,7 +303,7 @@
   {
    "say": {
     "who": "B",
-    "text": "At that peak, ice covered about 8 percent of Earth's surface. So much water was locked up as ice that sea level sat about 125 metres, or 410 feet, lower."
+    "text": "At that peak, ice covered about 8 percent of Earth's surface. So much water was locked up as ice that sea level sat about 125 meters, or 410 feet, lower."
    },
    "show": {
     "kind": "big_number",
@@ -874,7 +874,7 @@
   },
   {
    "when": "About 18,000 years ago (Mezhyrich built)",
-   "elsewhere": "Ice sheets still covered large areas of North America, and average global sea level was about 130 metres lower than today.",
+   "elsewhere": "Ice sheets still covered large areas of North America, and average global sea level was about 130 meters lower than today.",
    "cite": [
     "s3"
    ]

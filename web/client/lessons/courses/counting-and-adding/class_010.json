@@ -73,7 +73,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now find today's date. Take your time. Look for today's number in the grid. Many calendars mark today with a circle or a different colour. Put your finger on it."
+    "text": "Now find today's date. Take your time. Look for today's number in the grid. Many calendars mark today with a circle or a different color. Put your finger on it."
    },
    "show": {
     "kind": "key_word",
@@ -197,7 +197,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Well done, {name}. You can find today, count the days to an event, and add days to a date. This is how we plan a week. If you want to practise, each morning find today's date and count the days to something you are looking forward to. That was the last class of the course. Thank you for working so carefully."
+    "text": "Well done, {name}. You can find today, count the days to an event, and add days to a date. This is how we plan a week. If you want to practice, each morning find today's date and count the days to something you are looking forward to. That was the last class of the course. Thank you for working so carefully."
    },
    "show": {
     "kind": "list",

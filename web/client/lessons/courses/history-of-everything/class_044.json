@@ -562,7 +562,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Slavery existed in all thirteen colonies. At least a third of the delegates owned enslaved people themselves. So 'all men are created equal' was declared in a society that practised slavery."
+    "text": "Slavery existed in all thirteen colonies. At least a third of the delegates owned enslaved people themselves. So 'all men are created equal' was declared in a society that practiced slavery."
    },
    "show": {
     "kind": "big_number",
@@ -624,7 +624,7 @@
   {
    "say": {
     "who": "A",
-    "text": "They argued over how to vote: by head, or by estate? Voting by head favoured the Third Estate. On June 17 the Third Estate declared itself the National Assembly."
+    "text": "They argued over how to vote: by head, or by estate? Voting by head favored the Third Estate. On June 17 the Third Estate declared itself the National Assembly."
    },
    "show": {
     "kind": "key_word",
@@ -803,7 +803,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Part four: how ideas travelled. Saint-Domingue was a French colony built on slave labour. News of the French Revolution hit hard there. The white minority split, and mixed-race people campaigned for civil rights."
+    "text": "Part four: how ideas traveled. Saint-Domingue was a French colony built on slave labor. News of the French Revolution hit hard there. The white minority split, and mixed-race people campaigned for civil rights."
    },
    "show": {
     "kind": "heading",
@@ -822,7 +822,7 @@
    },
    "show": {
     "kind": "timeline",
-    "text": "May 1791 Rights for some free men of colour | August 1791 Uprising | January 1, 1804 Haiti independent"
+    "text": "May 1791 Rights for some free men of color | August 1791 Uprising | January 1, 1804 Haiti independent"
    },
    "cite": [
     "s30",
@@ -843,7 +843,7 @@
   {
    "say": {
     "who": "A",
-    "text": "In France too, people used the new language of rights. In 1791 Olympe de Gouges wrote a Declaration of the Rights of Woman, modelled on the 1789 text. She argued women deserve the same citizenship rights."
+    "text": "In France too, people used the new language of rights. In 1791 Olympe de Gouges wrote a Declaration of the Rights of Woman, modeled on the 1789 text. She argued women deserve the same citizenship rights."
    },
    "show": {
     "kind": "picture",
@@ -875,7 +875,7 @@
      "To plan the storming of the Bastille.",
      "To end the monarchy."
     ],
-    "why": "She modelled her text on the 1789 declaration to claim for women the rights it gave to men."
+    "why": "She modeled her text on the 1789 declaration to claim for women the rights it gave to men."
    }
   },
   {
@@ -899,7 +899,7 @@
    },
    "show": {
     "kind": "two_columns",
-    "text": "Radical: Wood says it outran its makers; French text challenged the old order; Haiti was the first successful large-scale revolt by enslaved people | Limited: white men gained most; French political rights went to propertied citizens; the US did not recognise Haiti until 1862"
+    "text": "Radical: Wood says it outran its makers; French text challenged the old order; Haiti was the first successful large-scale revolt by enslaved people | Limited: white men gained most; French political rights went to propertied citizens; the US did not recognize Haiti until 1862"
    },
    "cite": [
     "s32",
@@ -1154,7 +1154,7 @@
   },
   {
    "claim": "'All men are created equal' was meant to include everyone, as Jefferson's deleted anti-slavery passage shows.",
-   "other_view": "Others stress that at least a third of the delegates owned enslaved people and that Congress cut the passage. They conclude the words were announced in a society that practised slavery.",
+   "other_view": "Others stress that at least a third of the delegates owned enslaved people and that Congress cut the passage. They conclude the words were announced in a society that practiced slavery.",
    "cite": [
     "s13",
     "s12"

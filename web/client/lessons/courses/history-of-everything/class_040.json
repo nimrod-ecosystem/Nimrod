@@ -307,35 +307,35 @@
   {
    "say": {
     "who": "A",
-    "text": "First, the old picture. Ptolemy's model said Earth sits still at the centre of the heavens."
+    "text": "First, the old picture. Ptolemy's model said Earth sits still at the center of the heavens."
    },
    "show": {
     "kind": "key_word",
-    "text": "Ptolemy's model: Earth stands still at the centre"
+    "text": "Ptolemy's model: Earth stands still at the center"
    },
    "cite": [
     "s22"
    ],
    "move": "slide-in-left",
    "ask": {
-    "q": "In the old Ptolemy picture, what sits still at the centre?",
+    "q": "In the old Ptolemy picture, what sits still at the center?",
     "right": "Earth",
     "wrong": [
      "The Sun",
      "The Moon",
      "Jupiter"
     ],
-    "why": "Ptolemy's model described the cosmos with Earth stationary at the centre."
+    "why": "Ptolemy's model described the cosmos with Earth stationary at the center."
    }
   },
   {
    "say": {
     "who": "B",
-    "text": "Then Nicolaus Copernicus argued the opposite. Earth is a planet, and the planets circle the Sun. This is called heliocentric, or Sun-centred."
+    "text": "Then Nicolaus Copernicus argued the opposite. Earth is a planet, and the planets circle the Sun. This is called heliocentric, or Sun-centered."
    },
    "show": {
     "kind": "picture",
-    "text": "A simple diagram: the Sun in the middle, with Earth and the other planets travelling around it."
+    "text": "A simple diagram: the Sun in the middle, with Earth and the other planets traveling around it."
    },
    "cite": [
     "s1",
@@ -374,7 +374,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A circle stretched into an oval, with the Sun placed off-centre at one of two special points inside it."
+    "text": "A circle stretched into an oval, with the Sun placed off-center at one of two special points inside it."
    },
    "cite": [
     "s5"
@@ -512,7 +512,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Soon scientists organised around this habit. In 1660 the Royal Society began in London. Its motto means 'take nobody's word for it'."
+    "text": "Soon scientists organized around this habit. In 1660 the Royal Society began in London. Its motto means 'take nobody's word for it'."
    },
    "show": {
     "kind": "quote",
@@ -736,11 +736,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Some of Copernicus's maths was nearly identical to the Tusi couple. But the Maragha scholars had no Sun-centred model."
+    "text": "Some of Copernicus's maths was nearly identical to the Tusi couple. But the Maragha scholars had no Sun-centered model."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Maragha: new maths for the planets, Earth still at the centre | Copernicus: used similar maths, put the Sun at the centre"
+    "text": "Maragha: new maths for the planets, Earth still at the center | Copernicus: used similar maths, put the Sun at the center"
    },
    "cite": [
     "s16"
@@ -748,7 +748,7 @@
    "move": "slide-in-left",
    "ask": {
     "q": "What did the Maragha scholars not have?",
-    "right": "A Sun-centred (heliocentric) model",
+    "right": "A Sun-centered (heliocentric) model",
     "wrong": [
      "Any mathematics at all",
      "An observatory",
@@ -800,7 +800,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The story is not simply science against religion. In 1616, much of the scientific evidence did not yet clearly favour a moving Earth. The trial turned on whether he broke the Church's order."
+    "text": "The story is not simply science against religion. In 1616, much of the scientific evidence did not yet clearly favor a moving Earth. The trial turned on whether he broke the Church's order."
    },
    "show": {
     "kind": "two_columns",
@@ -899,7 +899,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "Copernicus: Sun-centred idea | Kepler: elliptical orbits | Galileo: telescope and experiments | Newton: one set of laws | Many cultures contributed"
+    "text": "Copernicus: Sun-centered idea | Kepler: elliptical orbits | Galileo: telescope and experiments | Newton: one set of laws | Many cultures contributed"
    },
    "cite": [
     "s1",
@@ -1081,7 +1081,7 @@
   },
   {
    "claim": "Copernicus's mathematics owed a great deal to the astronomers of Maragha.",
-   "other_view": "Some scholars say Copernicus could not have reached his model without them, because his diagrams and maths closely match Tusi's. Others find no evidence the Maragha scholars influenced his Sun-centred system. They note that he never mentioned al-Tusi or Ibn al-Shatir, and that these scholars had no Sun-centred model.",
+   "other_view": "Some scholars say Copernicus could not have reached his model without them, because his diagrams and maths closely match Tusi's. Others find no evidence the Maragha scholars influenced his Sun-centered system. They note that he never mentioned al-Tusi or Ibn al-Shatir, and that these scholars had no Sun-centered model.",
    "cite": [
     "s16",
     "s17"

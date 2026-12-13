@@ -530,7 +530,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Rome's big neighbour to the east was Parthia. It was an Iranian empire that lasted from about 247 BCE to 224 CE."
+    "text": "Rome's big neighbor to the east was Parthia. It was an Iranian empire that lasted from about 247 BCE to 224 CE."
    },
    "show": {
     "kind": "key_word",
@@ -558,7 +558,7 @@
   {
    "say": {
     "who": "B",
-    "text": "At Carrhae, Parthian horse archers and armoured cavalry beat the Roman general Crassus. About 20,000 Romans died and 10,000 were captured, out of 43,000."
+    "text": "At Carrhae, Parthian horse archers and armored cavalry beat the Roman general Crassus. About 20,000 Romans died and 10,000 were captured, out of 43,000."
    },
    "show": {
     "kind": "list",
@@ -639,7 +639,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Almost nobody travelled the whole way. Goods passed from trader to trader like a relay, with middlemen such as Parthians and northern Indians."
+    "text": "Almost nobody traveled the whole way. Goods passed from trader to trader like a relay, with middlemen such as Parthians and northern Indians."
    },
    "show": {
     "kind": "map",
@@ -655,7 +655,7 @@
   {
    "say": {
     "who": "B",
-    "text": "What moved along it? Silk travelled west. Horses, wool, silver and gold travelled to China."
+    "text": "What moved along it? Silk traveled west. Horses, wool, silver and gold traveled to China."
    },
    "show": {
     "kind": "two_columns",
@@ -683,11 +683,11 @@
     "q": "Who usually carried goods along the whole Silk Road?",
     "right": "Nobody. Goods were passed along by many middlemen.",
     "wrong": [
-     "One Chinese merchant travelled all the way to Rome.",
+     "One Chinese merchant traveled all the way to Rome.",
      "The Roman army carried them.",
      "The Han emperor's own messengers."
     ],
-    "why": "People rarely travelled the whole distance. Trade was usually conducted by middlemen, including Parthians and northern Indians."
+    "why": "People rarely traveled the whole distance. Trade was usually conducted by middlemen, including Parthians and northern Indians."
    }
   },
   {
@@ -890,7 +890,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Buddhism travelled the Silk Road too. Mahayana Buddhism reached Han China from the 1st or 2nd century CE. Its first translators included Parthians and Kushans."
+    "text": "Buddhism traveled the Silk Road too. Mahayana Buddhism reached Han China from the 1st or 2nd century CE. Its first translators included Parthians and Kushans."
    },
    "show": {
     "kind": "key_word",
@@ -908,7 +908,7 @@
      "It was a Roman province in Egypt.",
      "It cut off all trade between Asia and Rome."
     ],
-    "why": "The Kushans sat at the centre of Silk Road trade. They had contacts with Rome, Parthia and China, and Buddhism spread under their patronage."
+    "why": "The Kushans sat at the center of Silk Road trade. They had contacts with Rome, Parthia and China, and Buddhism spread under their patronage."
    }
   },
   {
@@ -971,11 +971,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Paul of Tarsus was a well-educated Jew at home in the Roman world. He travelled the empire and wrote letters that were widely copied and read."
+    "text": "Paul of Tarsus was a well-educated Jew at home in the Roman world. He traveled the empire and wrote letters that were widely copied and read."
    },
    "show": {
     "kind": "key_word",
-    "text": "Paul of Tarsus: traveller and letter-writer"
+    "text": "Paul of Tarsus: traveler and letter-writer"
    },
    "cite": [
     "s26"

@@ -1259,7 +1259,7 @@ export const COURSES = [
    },
    {
     "n": 6,
-    "title": "Egypt III: Trade, Everyday Life and Neighbours",
+    "title": "Egypt III: Trade, Everyday Life and Neighbors",
     "file": "class_006.json"
    },
    {

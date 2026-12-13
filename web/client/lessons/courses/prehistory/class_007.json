@@ -454,7 +454,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Reaching Sahul still took several sea crossings through the islands of Wallacea. At least one crossing was close to 100 kilometres."
+    "text": "Reaching Sahul still took several sea crossings through the islands of Wallacea. At least one crossing was close to 100 kilometers."
    },
    "show": {
     "kind": "map",
@@ -472,7 +472,7 @@
      "It was reached through the ice-free corridor",
      "It needed no boats at all"
     ],
-    "why": "The Wallacean islands were not joined by land, so people had to cross water, at least once about 100 kilometres."
+    "why": "The Wallacean islands were not joined by land, so people had to cross water, at least once about 100 kilometers."
    }
   },
   {
@@ -507,7 +507,7 @@
     "right": "Choosing when to leave and making a little headway toward land",
     "wrong": [
      "Waiting for a land bridge to appear",
-     "Travelling only in large ships with sails",
+     "Traveling only in large ships with sails",
      "Following the coast of Europe"
     ],
     "why": "The model found that picking a departure time and steering a little greatly increased the chance of arriving."
@@ -516,7 +516,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Now a site. Madjedbebe is a rock shelter in Mirarr Country, about 300 kilometres east of Darwin, at the foot of the Arnhem Land escarpment."
+    "text": "Now a site. Madjedbebe is a rock shelter in Mirarr Country, about 300 kilometers east of Darwin, at the foot of the Arnhem Land escarpment."
    },
    "show": {
     "kind": "picture",
@@ -865,7 +865,7 @@
      "A path along an inland river",
      "Another name for the ice-free corridor"
     ],
-    "why": "The kelp highway is the idea that people travelled the Pacific coast, where kelp forests supported food from the sea."
+    "why": "The kelp highway is the idea that people traveled the Pacific coast, where kelp forests supported food from the sea."
    }
   },
   {
@@ -885,7 +885,7 @@
   {
    "say": {
     "who": "A",
-    "text": "It lies more than 500 kilometres inland, so those people may have followed rivers inland from a coastal route. Not everyone agrees the tools prove a coastal link."
+    "text": "It lies more than 500 kilometers inland, so those people may have followed rivers inland from a coastal route. Not everyone agrees the tools prove a coastal link."
    },
    "show": {
     "kind": "map",
@@ -983,7 +983,7 @@
   {
    "say": {
     "who": "A",
-    "text": "One more site: Monte Verde in southern Chile, found in late 1975 about 800 kilometres south of Santiago. A peat bog kept wood, leather, rope and the remains of wooden huts."
+    "text": "One more site: Monte Verde in southern Chile, found in late 1975 about 800 kilometers south of Santiago. A peat bog kept wood, leather, rope and the remains of wooden huts."
    },
    "show": {
     "kind": "picture",
@@ -1240,7 +1240,7 @@
   },
   {
    "when": "About 14,500 years ago",
-   "elsewhere": "The last ice age was starting to fade, and Monte Verde sat in a cool, wet temperate rain forest about 60 kilometres from the Pacific Ocean.",
+   "elsewhere": "The last ice age was starting to fade, and Monte Verde sat in a cool, wet temperate rain forest about 60 kilometers from the Pacific Ocean.",
    "cite": [
     "s28"
    ]
@@ -1249,7 +1249,7 @@
  "other_side": [
   {
    "claim": "People reached Australia about 65,000 years ago, based on Madjedbebe.",
-   "other_view": "Archaeologists Jim Allen and James O'Connell argue the sand at Madjedbebe was disturbed and that younger artefacts could have moved into older sand. They say the other oldest Sahul sites cluster between about 43,000 and 54,000 years ago, so the date of arrival is about 50,000 years ago. The excavation team reports only small-scale disturbance and no extensive termite reworking.",
+   "other_view": "Archaeologists Jim Allen and James O'Connell argue the sand at Madjedbebe was disturbed and that younger artifacts could have moved into older sand. They say the other oldest Sahul sites cluster between about 43,000 and 54,000 years ago, so the date of arrival is about 50,000 years ago. The excavation team reports only small-scale disturbance and no extensive termite reworking.",
    "cite": [
     "s1",
     "s5",
@@ -1299,7 +1299,7 @@
   },
   {
    "claim": "Monte Verde II is about 14,500 years old.",
-   "other_view": "A recent Science study says the site may be only about 8,000 years old, and some experts criticise its geology. Dillehay's team replied that geological and archaeological evidence supports 14,500 years.",
+   "other_view": "A recent Science study says the site may be only about 8,000 years old, and some experts criticize its geology. Dillehay's team replied that geological and archaeological evidence supports 14,500 years.",
    "cite": [
     "s25",
     "s26",

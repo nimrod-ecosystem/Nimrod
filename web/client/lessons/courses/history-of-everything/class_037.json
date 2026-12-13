@@ -445,7 +445,7 @@
   {
    "say": {
     "who": "B",
-    "text": "The human cost was heavy. Many people were killed, and by one account tens of thousands were enslaved. Later Mehmed resettled the city with Christians and Muslims and protected Christian neighbourhoods."
+    "text": "The human cost was heavy. Many people were killed, and by one account tens of thousands were enslaved. Later Mehmed resettled the city with Christians and Muslims and protected Christian neighborhoods."
    },
    "show": {
     "kind": "key_word",
@@ -549,7 +549,7 @@
      "The Americas",
      "Northern Europe"
     ],
-    "why": "In the last three voyages the fleet travelled up to the Arabian Peninsula and East Africa."
+    "why": "In the last three voyages the fleet traveled up to the Arabian Peninsula and East Africa."
    }
   },
   {
@@ -569,12 +569,12 @@
   {
    "say": {
     "who": "A",
-    "text": "How big were the biggest ships? Historians disagree. Old written records give 117 to 149 metres. Many modern researchers think 60 to 76 metres. Columbus's Santa Maria was only a little over 20."
+    "text": "How big were the biggest ships? Historians disagree. Old written records give 117 to 149 meters. Many modern researchers think 60 to 76 meters. Columbus's Santa Maria was only a little over 20."
    },
    "show": {
     "kind": "chart",
     "chart": "c1",
-    "text": "Length of the biggest treasure ships, in metres"
+    "text": "Length of the biggest treasure ships, in meters"
    },
    "cite": [
     "s16",
@@ -585,8 +585,8 @@
     "q": "Do historians agree on how long Zheng He's biggest ships were?",
     "right": "No. Old records give far larger figures than many modern researchers do.",
     "wrong": [
-     "Yes, everyone agrees they were about 137 metres long",
-     "Yes, everyone agrees they were about 20 metres long",
+     "Yes, everyone agrees they were about 137 meters long",
+     "Yes, everyone agrees they were about 20 meters long",
      "Nobody thinks they were bigger than European ships"
     ],
     "why": "The size of the treasure ships has been a subject of much controversy. Even the smaller modern estimates make them far larger than the Santa Maria."
@@ -708,7 +708,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Reason two: court politics. Eunuchs ran the voyages and depended on the emperor's favour. Civil officials were their rivals and opposed the voyages. The finance minister Xia Yuanji was one loud critic."
+    "text": "Reason two: court politics. Eunuchs ran the voyages and depended on the emperor's favor. Civil officials were their rivals and opposed the voyages. The finance minister Xia Yuanji was one loud critic."
    },
    "show": {
     "kind": "two_columns",
@@ -788,7 +788,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Portugal's voyages began in 1419, before Constantinople fell. Prince Henry, called 'the Navigator', sponsored expeditions down the coast of West Africa. To sponsor means to pay for and organise."
+    "text": "Portugal's voyages began in 1419, before Constantinople fell. Prince Henry, called 'the Navigator', sponsored expeditions down the coast of West Africa. To sponsor means to pay for and organize."
    },
    "show": {
     "kind": "heading",
@@ -1136,7 +1136,7 @@
   {
    "id": "c1",
    "kind": "bar",
-   "title": "Length of the biggest Chinese treasure ships, in metres",
+   "title": "Length of the biggest Chinese treasure ships, in meters",
    "rows": [
     {
      "label": "Old written records: low figure",
@@ -1278,8 +1278,8 @@
    ]
   },
   {
-   "claim": "Zheng He's biggest treasure ships were about 117 to 149 metres long, as written records say.",
-   "other_view": "Many modern researchers argue wooden ships that long were not feasible. One study judges their real length at about 60 to 76 metres, based on evidence from the Nanjing shipyard. Others estimate about 70 metres. Even these smaller figures are far larger than a ship like the Santa Maria.",
+   "claim": "Zheng He's biggest treasure ships were about 117 to 149 meters long, as written records say.",
+   "other_view": "Many modern researchers argue wooden ships that long were not feasible. One study judges their real length at about 60 to 76 meters, based on evidence from the Nanjing shipyard. Others estimate about 70 meters. Even these smaller figures are far larger than a ship like the Santa Maria.",
    "cite": [
     "s16",
     "s15",

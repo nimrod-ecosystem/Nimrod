@@ -203,18 +203,18 @@
   {
    "say": {
     "who": "B",
-    "text": "Bernard Baars pictured this as a theatre. What is conscious is what is lit up on the stage. Attention is the spotlight."
+    "text": "Bernard Baars pictured this as a theater. What is conscious is what is lit up on the stage. Attention is the spotlight."
    },
    "show": {
     "kind": "picture",
-    "text": "A dark theatre. One bright circle of light on the stage. Rows of people sitting in the dark."
+    "text": "A dark theater. One bright circle of light on the stage. Rows of people sitting in the dark."
    },
    "cite": [
     "s1"
    ],
    "move": "light-in-turn",
    "ask": {
-    "q": "In Baars's theatre picture, what does the spotlight stand for?",
+    "q": "In Baars's theater picture, what does the spotlight stand for?",
     "right": "Attention",
     "wrong": [
      "Memory",
@@ -266,11 +266,11 @@
   {
    "say": {
     "who": "A",
-    "text": "A warning: this is a picture, not a map. One reading of Baars's picture is that the whole system acts as the theatre, with no tiny viewer and no special seat."
+    "text": "A warning: this is a picture, not a map. One reading of Baars's picture is that the whole system acts as the theater, with no tiny viewer and no special seat."
    },
    "show": {
     "kind": "quote",
-    "text": "The theatre is a way of thinking. It is not a room inside the head."
+    "text": "The theater is a way of thinking. It is not a room inside the head."
    },
    "cite": [
     "s16"
@@ -280,11 +280,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Baars first set out the theory in 1988 and wrote his theatre book in 1997. Stanislas Dehaene and Jean-Pierre Changeux then built a brain version, called the global neuronal workspace."
+    "text": "Baars first set out the theory in 1988 and wrote his theater book in 1997. Stanislas Dehaene and Jean-Pierre Changeux then built a brain version, called the global neuronal workspace."
    },
    "show": {
     "kind": "timeline",
-    "text": "1988: Baars sets out global workspace theory | 1997: Baars's theatre book | 1998: Dehaene and Changeux's neuronal workspace"
+    "text": "1988: Baars sets out global workspace theory | 1997: Baars's theater book | 1998: Dehaene and Changeux's neuronal workspace"
    },
    "cite": [
     "s2",
@@ -498,7 +498,7 @@
     "q": "Which of these describes access consciousness?",
     "right": "Information that is available for reasoning, report and control of action.",
     "wrong": [
-     "The raw feel of a colour or a taste.",
+     "The raw feel of a color or a taste.",
      "A person being awake rather than asleep.",
      "Knowing your own name."
     ],
@@ -547,7 +547,7 @@
    ],
    "move": "slide-in-left",
    "ask": {
-    "q": "Which region does the neuronal version emphasise, without making it the only one?",
+    "q": "Which region does the neuronal version emphasize, without making it the only one?",
     "right": "The prefrontal cortex, along with parietal areas.",
     "wrong": [
      "The cerebellum",

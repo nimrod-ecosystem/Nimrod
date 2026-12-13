@@ -457,11 +457,11 @@
   {
    "say": {
     "who": "B",
-    "text": "At the coldest time, about 26,000 to 20,000 years ago, the sea was roughly 120 to 130 metres lower than today. Shallow seafloors became dry land, and land bridges appeared."
+    "text": "At the coldest time, about 26,000 to 20,000 years ago, the sea was roughly 120 to 130 meters lower than today. Shallow seafloors became dry land, and land bridges appeared."
    },
    "show": {
     "kind": "big_number",
-    "text": "120 to 130 metres lower"
+    "text": "120 to 130 meters lower"
    },
    "cite": [
     "s8"
@@ -588,7 +588,7 @@
   {
    "say": {
     "who": "A",
-    "text": "These travellers made art. In Indonesia, a cave painting of human-like figures and a pig is at least 51,200 years old. It is the oldest known picture story."
+    "text": "These travelers made art. In Indonesia, a cave painting of human-like figures and a pig is at least 51,200 years old. It is the oldest known picture story."
    },
    "show": {
     "kind": "picture",
@@ -1121,7 +1121,7 @@
   },
   {
    "claim": "The first Americans went along the Pacific coast, not through the ice-free corridor.",
-   "other_view": "The coastal route is now widely favoured, but it is hard to prove because rising seas flooded the old coast. The corridor was long the standard story, and some think later groups could have used it.",
+   "other_view": "The coastal route is now widely favored, but it is hard to prove because rising seas flooded the old coast. The corridor was long the standard story, and some think later groups could have used it.",
    "cite": [
     "s21",
     "s19",

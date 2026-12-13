@@ -609,7 +609,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Let us pause on one word: stalemate. A stalemate is when neither side can win. In the trenches, defence was strong and attacking was deadly."
+    "text": "Let us pause on one word: stalemate. A stalemate is when neither side can win. In the trenches, defense was strong and attacking was deadly."
    },
    "show": {
     "kind": "key_word",
@@ -627,7 +627,7 @@
    },
    "show": {
     "kind": "key_word",
-    "text": "Machine gun: strong defence, deadly attacks"
+    "text": "Machine gun: strong defense, deadly attacks"
    },
    "cite": [
     "s24"
@@ -811,7 +811,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Soldiers also came from the empires' colonies. Over 3 million soldiers and labourers from across the British Empire served alongside the British Army."
+    "text": "Soldiers also came from the empires' colonies. Over 3 million soldiers and laborers from across the British Empire served alongside the British Army."
    },
    "show": {
     "kind": "big_number",
@@ -825,11 +825,11 @@
   {
    "say": {
     "who": "B",
-    "text": "From India, 140,000 men fought on the Western Front. In total 1.27 million Indians served as fighters and labourers."
+    "text": "From India, 140,000 men fought on the Western Front. In total 1.27 million Indians served as fighters and laborers."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Western Front: 140,000 Indian soldiers | All theatres: 1.27 million Indians"
+    "text": "Western Front: 140,000 Indian soldiers | All theaters: 1.27 million Indians"
    },
    "cite": [
     "s11"
@@ -839,11 +839,11 @@
   {
    "say": {
     "who": "A",
-    "text": "France recruited nearly 500,000 colonial troops. Over 2 million Africans served as soldiers or labourers, and about 10 percent of them died."
+    "text": "France recruited nearly 500,000 colonial troops. Over 2 million Africans served as soldiers or laborers, and about 10 percent of them died."
    },
    "show": {
     "kind": "two_columns",
-    "text": "France: nearly 500,000 colonial troops | Africa: over 2 million soldiers and labourers"
+    "text": "France: nearly 500,000 colonial troops | Africa: over 2 million soldiers and laborers"
    },
    "cite": [
     "s16"
@@ -851,19 +851,19 @@
    "move": "fade",
    "ask": {
     "q": "Many Africans served in the war as what?",
-    "right": "Soldiers and labourers or carriers",
+    "right": "Soldiers and laborers or carriers",
     "wrong": [
      "Only as generals",
      "Only as pilots",
      "They did not take part"
     ],
-    "why": "Most Africans served as labourers or carriers in Africa, alongside the soldiers."
+    "why": "Most Africans served as laborers or carriers in Africa, alongside the soldiers."
    }
   },
   {
    "say": {
     "who": "B",
-    "text": "Scholars say this changed the relationship between colonies and their European rulers. The brutal war shook the claim that Europe was more civilised than the rest."
+    "text": "Scholars say this changed the relationship between colonies and their European rulers. The brutal war shook the claim that Europe was more civilized than the rest."
    },
    "show": {
     "kind": "key_word",
@@ -1237,7 +1237,7 @@
   },
   {
    "claim": "How many Indian soldiers served the British Empire.",
-   "other_view": "The National Army Museum says 1.27 million Indians served voluntarily as fighters and labourers. Another source says about 1.5 million were recruited up to December 1919. The sources count different groups over different periods.",
+   "other_view": "The National Army Museum says 1.27 million Indians served voluntarily as fighters and laborers. Another source says about 1.5 million were recruited up to December 1919. The sources count different groups over different periods.",
    "cite": [
     "s11",
     "s16"

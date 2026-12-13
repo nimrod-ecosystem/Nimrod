@@ -116,7 +116,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Our example is made up, so we can practise. Sam tries 20 free throws each week. He tracks hours practised per week (x) and shots made (y)."
+    "text": "Our example is made up, so we can practice. Sam tries 20 free throws each week. He tracks hours practiced per week (x) and shots made (y)."
    },
    "show": {
     "kind": "list",
@@ -128,11 +128,11 @@
     "q": "Look at the dot (4, 12). What does it tell us about Sam?",
     "right": "In a week with 4 hours of practice, he made 12 shots.",
     "wrong": [
-     "He practised 12 hours and made 4 shots.",
-     "He practised for 4 weeks and made 12 shots in total.",
+     "He practiced 12 hours and made 4 shots.",
+     "He practiced for 4 weeks and made 12 shots in total.",
      "He made 16 shots, because 4 + 12 = 16."
     ],
-    "why": "The first number is x (hours practised). The second number is y (shots made)."
+    "why": "The first number is x (hours practiced). The second number is y (shots made)."
    }
   },
   {
@@ -142,7 +142,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A scatter plot. Horizontal axis: hours practised, 0 to 8. Vertical axis: shots made, 0 to 20. Seven dots rise steadily from (1, 7) to (7, 18), with small wobbles."
+    "text": "A scatter plot. Horizontal axis: hours practiced, 0 to 8. Vertical axis: shots made, 0 to 20. Seven dots rise steadily from (1, 7) to (7, 18), with small wobbles."
    },
    "cite": [],
    "move": "fade"
@@ -380,7 +380,7 @@
     "right": "Each extra hour of practice goes with about 1.8 more shots made.",
     "wrong": [
      "Sam makes 1.8 shots every game.",
-     "Sam practises 1.8 hours.",
+     "Sam practices 1.8 hours.",
      "Sam makes 1.8 shots with no practice."
     ],
     "why": "Slope is the change in y for each 1-unit change in x. Here y is shots made and x is hours."
@@ -518,7 +518,7 @@
   },
   {
    "claim": "A line of best fit drawn by eye is good enough.",
-   "other_view": "Sketching a line is a recognised way to approximate the model, and it builds understanding. But there is only one least-squares regression line for a data set, and calculators or software can find it. Two careful people drawing by eye can get slightly different lines.",
+   "other_view": "Sketching a line is a recognized way to approximate the model, and it builds understanding. But there is only one least-squares regression line for a data set, and calculators or software can find it. Two careful people drawing by eye can get slightly different lines.",
    "cite": [
     "s1",
     "s8"

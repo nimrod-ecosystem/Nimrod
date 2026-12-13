@@ -416,7 +416,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A long line of camels walking over golden sand dunes, each loaded with two grey slabs of rock salt."
+    "text": "A long line of camels walking over golden sand dunes, each loaded with two gray slabs of rock salt."
    },
    "cite": [
     "s3",
@@ -507,7 +507,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Ghana's kings did not just watch caravans pass. They taxed them. About 1076 the traveller al-Bakri wrote that salt paid one gold dinar coming in and two going out, per donkey-load."
+    "text": "Ghana's kings did not just watch caravans pass. They taxed them. About 1076 the traveler al-Bakri wrote that salt paid one gold dinar coming in and two going out, per donkey-load."
    },
    "show": {
     "kind": "chart",
@@ -591,7 +591,7 @@
   {
    "say": {
     "who": "A",
-    "text": "In 1324 Musa went on the hajj, the pilgrimage to Mecca that Muslims are expected to make once if they can. He travelled with a huge entourage and a vast supply of gold."
+    "text": "In 1324 Musa went on the hajj, the pilgrimage to Mecca that Muslims are expected to make once if they can. He traveled with a huge entourage and a vast supply of gold."
    },
    "show": {
     "kind": "big_number",
@@ -610,7 +610,7 @@
    },
    "show": {
     "kind": "chart",
-    "text": "Estimates of Mansa Musa's travelling party",
+    "text": "Estimates of Mansa Musa's traveling party",
     "chart": "c2"
    },
    "cite": [
@@ -676,11 +676,11 @@
   {
    "say": {
     "who": "B",
-    "text": "A few decades later, the traveller Ibn Battuta visited Mali in 1352. He praised how safe it was. He found Timbuktu small, though it would grow in later centuries."
+    "text": "A few decades later, the traveler Ibn Battuta visited Mali in 1352. He praised how safe it was. He found Timbuktu small, though it would grow in later centuries."
    },
    "show": {
     "kind": "picture",
-    "text": "A traveller on camelback entering a small walled town beside a river, with mud-brick houses."
+    "text": "A traveler on camelback entering a small walled town beside a river, with mud-brick houses."
    },
    "cite": [
     "s12",
@@ -756,11 +756,11 @@
   {
    "say": {
     "who": "B",
-    "text": "The walls are huge. Some stand as tall as 11 metres, and they were built from granite blocks fitted together without mortar."
+    "text": "The walls are huge. Some stand as tall as 11 meters, and they were built from granite blocks fitted together without mortar."
    },
    "show": {
     "kind": "big_number",
-    "text": "11 metres high"
+    "text": "11 meters high"
    },
    "cite": [
     "s15",
@@ -830,7 +830,7 @@
    },
    "show": {
     "kind": "timeline",
-    "text": "1905-1906: Randall-MacIver finds African artefacts | 1929: Caton-Thompson confirms African builders"
+    "text": "1905-1906: Randall-MacIver finds African artifacts | 1929: Caton-Thompson confirms African builders"
    },
    "cite": [
     "s17",
@@ -845,7 +845,7 @@
      "It was built by the Queen of Sheba",
      "No one can say anything about its builders"
     ],
-    "why": "Both excavations found African artefacts and building traditions, and pointed to African builders."
+    "why": "Both excavations found African artifacts and building traditions, and pointed to African builders."
    }
   },
   {
@@ -950,7 +950,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Kilwa built in stone. Its Great Mosque is made of coral rock blocks, and the Husuni Kubwa palace dates to the 1320s and 1330s. Ibn Battuta called Kilwa amongst the most beautiful of cities."
+    "text": "Kilwa built in stone. Its Great Mosque is made of coral rock blocks, and the Husuni Kubwa palace dates to the 1320s and 1330s. Ibn Battuta called Kilwa among the most beautiful of cities."
    },
    "show": {
     "kind": "picture",
@@ -1095,7 +1095,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "Oral tradition: stories told by trained speakers, such as griots\nWritten sources: travellers' and scholars' texts\nArchaeology: buildings, pottery, coins"
+    "text": "Oral tradition: stories told by trained speakers, such as griots\nWritten sources: travelers' and scholars' texts\nArchaeology: buildings, pottery, coins"
    },
    "cite": [],
    "move": "light-in-turn"
@@ -1216,7 +1216,7 @@
   {
    "id": "c2",
    "kind": "bar",
-   "title": "Two estimates of the size of Mansa Musa's travelling party (people)",
+   "title": "Two estimates of the size of Mansa Musa's traveling party (people)",
    "rows": [
     {
      "label": "Estimate in Arab America",
@@ -1348,7 +1348,7 @@
  "other_side": [
   {
    "claim": "Great Zimbabwe was built by the ancestors of the Shona and nearby African peoples in the Middle Ages.",
-   "other_view": "For about a century many European settlers and officials held the opposite. They said Phoenicians, Arabs, or the Queen of Sheba built it, and the Rhodesian government censored contrary books from 1965 to 1980. Excavation evidence (African artefacts, local building traditions, trade goods) has overturned this view. Even the archaeologist who confirmed African origins in 1929, Gertrude Caton-Thompson, held views influenced by the racism of her time.",
+   "other_view": "For about a century many European settlers and officials held the opposite. They said Phoenicians, Arabs, or the Queen of Sheba built it, and the Rhodesian government censored contrary books from 1965 to 1980. Excavation evidence (African artifacts, local building traditions, trade goods) has overturned this view. Even the archaeologist who confirmed African origins in 1929, Gertrude Caton-Thompson, held views influenced by the racism of her time.",
    "cite": [
     "s19",
     "s17",

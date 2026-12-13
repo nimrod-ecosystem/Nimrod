@@ -299,7 +299,7 @@
   {
    "say": {
     "who": "B",
-    "text": "This is a favourite tool because the pictures never change. Only your experience flips. So changes in the brain are not just changes in the input."
+    "text": "This is a favorite tool because the pictures never change. Only your experience flips. So changes in the brain are not just changes in the input."
    },
    "show": {
     "kind": "key_word",
@@ -489,7 +489,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Anaesthesia is a clue too. A rich, long-lasting echo shows up when people are conscious. That includes REM sleep and ketamine anesthesia, when dreams or hallucinations occur."
+    "text": "Anesthesia is a clue too. A rich, long-lasting echo shows up when people are conscious. That includes REM sleep and ketamine anesthesia, when dreams or hallucinations occur."
    },
    "show": {
     "kind": "key_word",
@@ -661,7 +661,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "Correlates = activity that goes with experience | Contrast: seen vs unseen, rivalry | Report vs no-report | Injury, anaesthesia, cerebellum"
+    "text": "Correlates = activity that goes with experience | Contrast: seen vs unseen, rivalry | Report vs no-report | Injury, anesthesia, cerebellum"
    },
    "cite": [],
    "move": "light-in-turn"
@@ -722,7 +722,7 @@
    ]
   },
   {
-   "topic": "Perturbational complexity index and anaesthesia",
+   "topic": "Perturbational complexity index and anesthesia",
    "links": [
     "[[Integrated information theory]]",
     "[[Machine minds]]"

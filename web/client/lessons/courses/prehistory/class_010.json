@@ -620,11 +620,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Its T-shaped pillars are over five metres tall and weigh up to ten tonnes. They date to the Pre-Pottery Neolithic A, before pottery."
+    "text": "Its T-shaped pillars are over five meters tall and weigh up to ten tonnes. They date to the Pre-Pottery Neolithic A, before pottery."
    },
    "show": {
     "kind": "picture",
-    "text": "A ring of tall, T-shaped limestone pillars on a hilltop, with a pair of larger pillars at the centre."
+    "text": "A ring of tall, T-shaped limestone pillars on a hilltop, with a pair of larger pillars at the center."
    },
    "cite": [
     "s11"
@@ -638,7 +638,7 @@
    },
    "show": {
     "kind": "timeline",
-    "text": "About 9500 BCE: built | 1994 CE: recognised by Klaus Schmidt"
+    "text": "About 9500 BCE: built | 1994 CE: recognized by Klaus Schmidt"
    },
    "cite": [
     "s10",
@@ -646,14 +646,14 @@
    ],
    "move": "slide-in-left",
    "ask": {
-    "q": "Göbekli Tepe: when was it built, and when did Klaus Schmidt recognise what it was?",
-    "right": "Built about 9500 BCE; recognised in 1994.",
+    "q": "Göbekli Tepe: when was it built, and when did Klaus Schmidt recognize what it was?",
+    "right": "Built about 9500 BCE; recognized in 1994.",
     "wrong": [
-     "Built in 1994; recognised about 9500 BCE.",
-     "Built about 3000 BCE; recognised in 1958.",
-     "Built about 7000 BCE; recognised in 1850."
+     "Built in 1994; recognized about 9500 BCE.",
+     "Built about 3000 BCE; recognized in 1958.",
+     "Built about 7000 BCE; recognized in 1850."
     ],
-    "why": "The builders raised it about 11,500 years ago. Schmidt recognised what the buried stones were in 1994."
+    "why": "The builders raised it about 11,500 years ago. Schmidt recognized what the buried stones were in 1994."
    }
   },
   {
@@ -876,11 +876,11 @@
   {
    "say": {
     "who": "B",
-    "text": "The tower was built around 8000 BCE; radiocarbon suggests about 8300. It stood 8.5 metres tall against a stone wall, with an inside staircase of 22 steps."
+    "text": "The tower was built around 8000 BCE; radiocarbon suggests about 8300. It stood 8.5 meters tall against a stone wall, with an inside staircase of 22 steps."
    },
    "show": {
     "kind": "big_number",
-    "text": "8.5 metres tall"
+    "text": "8.5 meters tall"
    },
    "cite": [
     "s13",
@@ -911,17 +911,17 @@
      "John Garstang, in 1930 to 1936.",
      "Kathleen Kenyon, in 1994."
     ],
-    "why": "Garstang dug earlier but did not recognise how old the settlement was. Kenyon found the tower in the 1950s."
+    "why": "Garstang dug earlier but did not recognize how old the settlement was. Kenyon found the tower in the 1950s."
    }
   },
   {
    "say": {
     "who": "B",
-    "text": "What was the tower for? Kenyon first read it as defence. Other writers say its purpose is unknown: watchtower, store marker, or ritual place. Either way, a settled community organised big building work."
+    "text": "What was the tower for? Kenyon first read it as defense. Other writers say its purpose is unknown: watchtower, store marker, or ritual place. Either way, a settled community organized big building work."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Defence (Kenyon's first view) | Purpose unknown: watchtower, store marker, ritual place"
+    "text": "Defense (Kenyon's first view) | Purpose unknown: watchtower, store marker, ritual place"
    },
    "cite": [
     "s16",
@@ -989,7 +989,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Çatalhöyük was made of homes, with no obvious public buildings. The houses look much alike, each a centre of daily work and ritual life."
+    "text": "Çatalhöyük was made of homes, with no obvious public buildings. The houses look much alike, each a center of daily work and ritual life."
    },
    "show": {
     "kind": "picture",
@@ -1072,7 +1072,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Many early farmers were also shorter. This chart shows estimates from earlier studies. A newer study that corrected for genes found a smaller gap, a few centimetres."
+    "text": "Many early farmers were also shorter. This chart shows estimates from earlier studies. A newer study that corrected for genes found a smaller gap, a few centimeters."
    },
    "show": {
     "kind": "chart",
@@ -1113,7 +1113,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now a second argument. Farming began in the Middle East. How did it reach Europe? One view: farmers moved. Another: local foragers learned from neighbours."
+    "text": "Now a second argument. Farming began in the Middle East. How did it reach Europe? One view: farmers moved. Another: local foragers learned from neighbors."
    },
    "show": {
     "kind": "two_columns",
@@ -1142,7 +1142,7 @@
   {
    "say": {
     "who": "A",
-    "text": "A 2025 study of 618 ancient Europeans used computer models. It found migration drove the spread, and learning from neighbours added little speed. About one in 1,000 farmers a year converted a forager."
+    "text": "A 2025 study of 618 ancient Europeans used computer models. It found migration drove the spread, and learning from neighbors added little speed. About one in 1,000 farmers a year converted a forager."
    },
    "show": {
     "kind": "big_number",
@@ -1405,7 +1405,7 @@
  "other_side": [
   {
    "claim": "Climate change and population pressure explain why farming began.",
-   "other_view": "One study says these familiar explanations get little support from recent evidence, and notes that some of the earliest farming took place where food was plentiful and crowding was limited. Others stress feasting, ritual and status. Klaus Schmidt suggested Göbekli Tepe's temple may have driven farming. Many scholars favour a mix of causes that differed by place.",
+   "other_view": "One study says these familiar explanations get little support from recent evidence, and notes that some of the earliest farming took place where food was plentiful and crowding was limited. Others stress feasting, ritual and status. Klaus Schmidt suggested Göbekli Tepe's temple may have driven farming. Many scholars favor a mix of causes that differed by place.",
    "cite": [
     "s33",
     "s34",
@@ -1454,7 +1454,7 @@
   },
   {
    "claim": "Çatalhöyük had an elite who lived in richly painted 'shrine' houses.",
-   "other_view": "Mellaart thought some decorated houses were shrines for a religious elite. Later work describes houses that appear to be equal, each a centre of both daily and ritual life, with no obvious public buildings.",
+   "other_view": "Mellaart thought some decorated houses were shrines for a religious elite. Later work describes houses that appear to be equal, each a center of both daily and ritual life, with no obvious public buildings.",
    "cite": [
     "s17",
     "s18",

@@ -395,7 +395,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Maize then travelled south. It reached Panama about 7,800 years ago, and Peru about 6,700 years ago."
+    "text": "Maize then traveled south. It reached Panama about 7,800 years ago, and Peru about 6,700 years ago."
    },
    "show": {
     "kind": "timeline",
@@ -598,11 +598,11 @@
   {
    "say": {
     "who": "B",
-    "text": "The tallest temple is about 28 metres high. Plazas and ordinary houses stand around it."
+    "text": "The tallest temple is about 28 meters high. Plazas and ordinary houses stand around it."
    },
    "show": {
     "kind": "big_number",
-    "text": "28 metres: the tallest temple at Caral"
+    "text": "28 meters: the tallest temple at Caral"
    },
    "cite": [
     "s4"
@@ -612,7 +612,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Many Norte Chico sites have a sunken circular plaza: a round open space dug below ground, about 20 to 40 metres across."
+    "text": "Many Norte Chico sites have a sunken circular plaza: a round open space dug below ground, about 20 to 40 meters across."
    },
    "show": {
     "kind": "key_word",
@@ -630,7 +630,7 @@
      "A storage jar for cotton",
      "A knotted record cord"
     ],
-    "why": "Sunken means dug below the ground. These plazas were about 20 to 40 metres across."
+    "why": "Sunken means dug below the ground. These plazas were about 20 to 40 meters across."
    }
   },
   {
@@ -825,7 +825,7 @@
   {
    "say": {
     "who": "A",
-    "text": "San Lorenzo is the oldest known Olmec centre. It dates to about the 12th century BCE."
+    "text": "San Lorenzo is the oldest known Olmec center. It dates to about the 12th century BCE."
    },
    "show": {
     "kind": "big_number",
@@ -853,7 +853,7 @@
   {
    "say": {
     "who": "A",
-    "text": "San Lorenzo is famous for colossal heads: stone portraits up to about 9 feet, or 2.7 metres, tall."
+    "text": "San Lorenzo is famous for colossal heads: stone portraits up to about 9 feet, or 2.7 meters, tall."
    },
    "show": {
     "kind": "picture",
@@ -868,11 +868,11 @@
   {
    "say": {
     "who": "B",
-    "text": "A head weighs around 20 tons. The basalt came from mountains tens of kilometres away, perhaps moved by raft."
+    "text": "A head weighs around 20 tons. The basalt came from mountains tens of kilometers away, perhaps moved by raft."
    },
    "show": {
     "kind": "big_number",
-    "text": "About 20 tons per head; stone carried tens of kilometres"
+    "text": "About 20 tons per head; stone carried tens of kilometers"
    },
    "cite": [
     "s17",
@@ -912,25 +912,25 @@
   {
    "say": {
     "who": "A",
-    "text": "La Venta's Great Pyramid is built almost entirely of clay and stands about 34 metres high. It is one of the earliest pyramids in Mesoamerica."
+    "text": "La Venta's Great Pyramid is built almost entirely of clay and stands about 34 meters high. It is one of the earliest pyramids in Mesoamerica."
    },
    "show": {
     "kind": "big_number",
-    "text": "34 metres: La Venta's clay Great Pyramid"
+    "text": "34 meters: La Venta's clay Great Pyramid"
    },
    "cite": [
     "s19"
    ],
    "move": "count-in",
    "ask": {
-    "q": "Which Olmec centre came first?",
+    "q": "Which Olmec center came first?",
     "right": "San Lorenzo",
     "wrong": [
      "La Venta",
      "They began in the same year",
      "Caral"
     ],
-    "why": "San Lorenzo is the oldest known Olmec centre. La Venta rose after it declined."
+    "why": "San Lorenzo is the oldest known Olmec center. La Venta rose after it declined."
    }
   },
   {
@@ -1339,7 +1339,7 @@
  "other_side": [
   {
    "claim": "Caral is the oldest city in the Americas.",
-   "other_view": "UNESCO calls the Supe Valley the earliest known manifestation of civilisation in the Americas, but the claim has been challenged. A plaza at nearby Sechin Bajo is dated to about 3500 BCE, and other ancient sites near Caral have been found.",
+   "other_view": "UNESCO calls the Supe Valley the earliest known manifestation of civilization in the Americas, but the claim has been challenged. A plaza at nearby Sechin Bajo is dated to about 3500 BCE, and other ancient sites near Caral have been found.",
    "cite": [
     "s1",
     "s5",

@@ -418,7 +418,7 @@
   {
    "say": {
     "who": "B",
-    "text": "A famous skeleton, the Turkana Boy, lived about 1.6 million years ago in Kenya. Tooth growth says he was eight or nine. He stood about 1.6 metres tall, and his long legs may have helped him walk and even run far."
+    "text": "A famous skeleton, the Turkana Boy, lived about 1.6 million years ago in Kenya. Tooth growth says he was eight or nine. He stood about 1.6 meters tall, and his long legs may have helped him walk and even run far."
    },
    "show": {
     "kind": "picture",
@@ -1092,7 +1092,7 @@
   },
   {
    "claim": "Out of Africa is the best account of where modern humans came from.",
-   "other_view": "Most evidence, especially genetics, favours it. But multiregional supporters say their model has been misrepresented: it does not require modern humans to arise several separate times. Intermediate models also allow Africa to be the main source with some local mixing, which fits the DNA evidence for mixing.",
+   "other_view": "Most evidence, especially genetics, favors it. But multiregional supporters say their model has been misrepresented: it does not require modern humans to arise several separate times. Intermediate models also allow Africa to be the main source with some local mixing, which fits the DNA evidence for mixing.",
    "cite": [
     "s14",
     "s15",

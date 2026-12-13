@@ -223,11 +223,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Think of names of family, friends and pets. Think of places, favourite foods and favourite shows. Some specific verbs and adjectives count too, like 'leap' or 'delicious'."
+    "text": "Think of names of family, friends and pets. Think of places, favorite foods and favorite shows. Some specific verbs and adjectives count too, like 'leap' or 'delicious'."
    },
    "show": {
     "kind": "list",
-    "text": "names of family, friends, pets; places; favourite foods, characters, topics; specific words like 'leap', 'delicious'"
+    "text": "names of family, friends, pets; places; favorite foods, characters, topics; specific words like 'leap', 'delicious'"
    },
    "cite": [
     "s2",
@@ -353,7 +353,7 @@
   {
    "say": {
     "who": "B",
-    "text": "The reverse also fails. With core words but no names or favourites, a person cannot talk about their own life. Most people do best with mostly core, some fringe, and a few stored phrases."
+    "text": "The reverse also fails. With core words but no names or favorites, a person cannot talk about their own life. Most people do best with mostly core, some fringe, and a few stored phrases."
    },
    "show": {
     "kind": "list",
@@ -436,7 +436,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "1 Are there core words like stop, more, help, go, it? 2 Is there more than nouns and requests? 3 Are this person's own people, places and favourites there? 4 Are words in the same place each time? 5 Can it change as life changes? 6 Did the person have a say?"
+    "text": "1 Are there core words like stop, more, help, go, it? 2 Is there more than nouns and requests? 3 Are this person's own people, places and favorites there? 4 Are words in the same place each time? 5 Can it change as life changes? 6 Did the person have a say?"
    },
    "cite": [
     "s1",
@@ -463,7 +463,7 @@
     "q": "What is the best first question to ask about this board?",
     "right": "Where are words like stop, more and help that work everywhere?",
     "wrong": [
-     "How colourful are the pictures?",
+     "How colorful are the pictures?",
      "How many pictures could fit on one page?",
      "What did the board cost?"
     ],
@@ -554,7 +554,7 @@
  "other_side": [
   {
    "claim": "Core words should be the heart of an AAC vocabulary.",
-   "other_view": "Most experts agree. Some warn against forcing core words when there are urgent needs that fringe words could meet right away. Motivating, personal words can build engagement, and core words can then be modelled around them. Others say the core/fringe split can miss useful words, such as relational words, so lists alone are not enough.",
+   "other_view": "Most experts agree. Some warn against forcing core words when there are urgent needs that fringe words could meet right away. Motivating, personal words can build engagement, and core words can then be modeled around them. Others say the core/fringe split can miss useful words, such as relational words, so lists alone are not enough.",
    "cite": [
     "s9",
     "s8"

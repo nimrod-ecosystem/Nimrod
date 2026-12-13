@@ -190,7 +190,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Notice that C and c look almost the same, only the size changes. A and B look different from their small partners. That is why we practise them in pairs."
+    "text": "Notice that C and c look almost the same, only the size changes. A and B look different from their small partners. That is why we practice them in pairs."
    },
    "show": {
     "kind": "two_columns",
@@ -224,7 +224,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Next class we meet D, E and F. You can come back to this class any time to practise."
+    "text": "Next class we meet D, E and F. You can come back to this class any time to practice."
    },
    "show": {
     "kind": "heading",

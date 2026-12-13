@@ -223,7 +223,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A tablet showing a page of colourful symbol buttons, with a question mark floating where a finger would normally touch."
+    "text": "A tablet showing a page of colorful symbol buttons, with a question mark floating where a finger would normally touch."
    },
    "cite": [],
    "move": "fade"
@@ -566,7 +566,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "Two switches side by side: one labelled 'next', one labelled 'choose'."
+    "text": "Two switches side by side: one labeled 'next', one labeled 'choose'."
    },
    "cite": [
     "s2",
@@ -899,7 +899,7 @@
     "wrong": [
      "Buy the biggest switch available.",
      "Speed the scan up as far as it will go.",
-     "Choose a switch from a catalogue by price."
+     "Choose a switch from a catalog by price."
     ],
     "why": "The guide says to begin by checking seating and positioning, because a switch only works if the person can reach and activate it reliably."
    }
@@ -1124,7 +1124,7 @@
   },
   {
    "claim": "A device is always better than a partner reading the options aloud.",
-   "other_view": "A device can scan without a partner. But partner-assisted scanning lets the partner speed up or slow down on a tired day, which a computer program cannot do. AssistiveWare suggests every AAC user practise it as a back-up for moments when their usual access does not work. Its limit is that the person depends on a partner being there and skilled at it.",
+   "other_view": "A device can scan without a partner. But partner-assisted scanning lets the partner speed up or slow down on a tired day, which a computer program cannot do. AssistiveWare suggests every AAC user practice it as a back-up for moments when their usual access does not work. Its limit is that the person depends on a partner being there and skilled at it.",
    "cite": [
     "s16",
     "s22",

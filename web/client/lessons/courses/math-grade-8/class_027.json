@@ -249,7 +249,7 @@
    },
    "show": {
     "kind": "heading",
-    "text": "Check: exterior plus its neighbour"
+    "text": "Check: exterior plus its neighbor"
    },
    "cite": [],
    "move": "fade",
@@ -400,7 +400,7 @@
      "25°",
      "245°"
     ],
-    "why": "Angles 2 and 3 are vertical angles, and vertical angles are equal. The answer 65° is what you get for a neighbour on a straight line (180 − 115). That is a different relationship from the one in this question."
+    "why": "Angles 2 and 3 are vertical angles, and vertical angles are equal. The answer 65° is what you get for a neighbor on a straight line (180 − 115). That is a different relationship from the one in this question."
    }
   },
   {
@@ -436,7 +436,7 @@
      "20°",
      "290°"
     ],
-    "why": "Angles 1 and 5 are both in the upper-left spot at their crossings. They are corresponding angles, and corresponding angles are equal when the lines are parallel. The answer 110° would be right for a neighbour on a straight line, but angle 5 is not a neighbour of angle 1."
+    "why": "Angles 1 and 5 are both in the upper-left spot at their crossings. They are corresponding angles, and corresponding angles are equal when the lines are parallel. The answer 110° would be right for a neighbor on a straight line, but angle 5 is not a neighbor of angle 1."
    }
   },
   {
@@ -668,7 +668,7 @@
      "110°, because angles 4 and 8 are same-side interior angles",
      "70°, because angles 4 and 8 are vertical angles"
     ],
-    "why": "Angle 4 is in the lower-right spot at the top crossing, and angle 8 is in the lower-right spot at the bottom crossing. That is a corresponding pair, so they are equal. The answers with 70° mix this up with a straight-line neighbour. Angles 4 and 8 are also not same-side interior angles, because angle 8 is not between the lines."
+    "why": "Angle 4 is in the lower-right spot at the top crossing, and angle 8 is in the lower-right spot at the bottom crossing. That is a corresponding pair, so they are equal. The answers with 70° mix this up with a straight-line neighbor. Angles 4 and 8 are also not same-side interior angles, because angle 8 is not between the lines."
    }
   },
   {

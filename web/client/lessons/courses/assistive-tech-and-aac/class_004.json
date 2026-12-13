@@ -7,7 +7,7 @@
    "adult"
   ],
   "minutes": 25,
-  "length_note": "About 25 minutes fits the plan. The class teaches one idea per step: kinds of symbols, then how guessable they are, then the main sets, then page layouts, then motor planning, then spelling, then personalising. There are 11 short checks, so there is time to stop and think. It is general information, not clinical advice. A speech-language pathologist (SLP) can advise on one person."
+  "length_note": "About 25 minutes fits the plan. The class teaches one idea per step: kinds of symbols, then how guessable they are, then the main sets, then page layouts, then motor planning, then spelling, then personalizing. There are 11 short checks, so there is time to stop and think. It is general information, not clinical advice. A speech-language pathologist (SLP) can advise on one person."
  },
  "sources": [
   {
@@ -239,7 +239,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "Kinds of symbol | How easy a symbol is to guess | Well-known symbol sets | Grids and visual scenes | Motor planning | Spelling and word prediction | Personalising"
+    "text": "Kinds of symbol | How easy a symbol is to guess | Well-known symbol sets | Grids and visual scenes | Motor planning | Spelling and word prediction | Personalizing"
    },
    "cite": [],
    "move": "slide-in-left"
@@ -313,7 +313,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A clear colour photograph of a brown dog sitting on grass, labelled 'transparent'."
+    "text": "A clear color photograph of a brown dog sitting on grass, labeled 'transparent'."
    },
    "cite": [
     "s2",
@@ -325,7 +325,7 @@
     "right": "A clear photo of a dog",
     "wrong": [
      "A tiny abstract squiggle",
-     "A plain grey square",
+     "A plain gray square",
      "The letters D-O-G, for a person who cannot read"
     ],
     "why": "Transparent symbols look like their referent, so almost anyone can guess them. A photo of a dog is the example given."
@@ -338,7 +338,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A simple black outline of a dog made of a few lines, labelled 'translucent'."
+    "text": "A simple black outline of a dog made of a few lines, labeled 'translucent'."
    },
    "cite": [
     "s2",
@@ -411,7 +411,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Symbols are gathered into sets, and sets differ in style, size, cost and licence. Let's meet a few. The Picture Communication Symbols, or PCS, are colour and black-and-white drawings."
+    "text": "Symbols are gathered into sets, and sets differ in style, size, cost and license. Let's meet a few. The Picture Communication Symbols, or PCS, are color and black-and-white drawings."
    },
    "show": {
     "kind": "key_word",
@@ -454,11 +454,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Cost and licence matter here. Widgit is protected by copyright. One UK page listed Widgit Online for home users at £6 a month or £60 a year. Prices change, so always check."
+    "text": "Cost and license matter here. Widgit is protected by copyright. One UK page listed Widgit Online for home users at £6 a month or £60 a year. Prices change, so always check."
    },
    "show": {
     "kind": "list",
-    "text": "Widgit: copyright protected, paid subscription or licence | Prices change: check the seller"
+    "text": "Widgit: copyright protected, paid subscription or license | Prices change: check the seller"
    },
    "cite": [
     "s8",
@@ -469,7 +469,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Some sets are free. ARASAAC is made by the Government of Aragon in Spain, drawn by Sergio Palao. It is under a Creative Commons licence called BY-NC-SA."
+    "text": "Some sets are free. ARASAAC is made by the Government of Aragon in Spain, drawn by Sergio Palao. It is under a Creative Commons license called BY-NC-SA."
    },
    "show": {
     "kind": "key_word",
@@ -483,11 +483,11 @@
   {
    "say": {
     "who": "B",
-    "text": "In plain words, that licence means you give credit and you share your changes under the same licence. You do not use the symbols commercially. Open Symbols lists over 12,900 ARASAAC symbols."
+    "text": "In plain words, that license means you give credit and you share your changes under the same license. You do not use the symbols commercially. Open Symbols lists over 12,900 ARASAAC symbols."
    },
    "show": {
     "kind": "list",
-    "text": "BY: give credit | NC: no commercial use | SA: share changes under the same licence"
+    "text": "BY: give credit | NC: no commercial use | SA: share changes under the same license"
    },
    "cite": [
     "s23",
@@ -502,7 +502,7 @@
      "It has no conditions at all",
      "It can only be used in Spain"
     ],
-    "why": "Its BY-NC-SA licence requires credit and share-alike, and it forbids commercial use. It does not require payment."
+    "why": "Its BY-NC-SA license requires credit and share-alike, and it forbids commercial use. It does not require payment."
    }
   },
   {
@@ -566,7 +566,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A photo of a child on a swing at a park. A glowing circle on the swing is labelled 'hotspot: I want to swing'."
+    "text": "A photo of a child on a swing at a park. A glowing circle on the swing is labeled 'hotspot: I want to swing'."
    },
    "cite": [
     "s1",
@@ -663,7 +663,7 @@
     "wrong": [
      "Shuffle every button to keep things fresh",
      "Shrink all the buttons to squeeze more in",
-     "Move the favourite words to a new page each month"
+     "Move the favorite words to a new page each month"
     ],
     "why": "Consistent placement lets movements become automatic. Many SLPs add new words around a stable core rather than rearranging it."
    }
@@ -725,7 +725,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Last idea: personalising. Layout, symbol type, symbol size and how many symbols fit are all matched to the person. Their eyesight, understanding, senses and movement all matter."
+    "text": "Last idea: personalizing. Layout, symbol type, symbol size and how many symbols fit are all matched to the person. Their eyesight, understanding, senses and movement all matter."
    },
    "show": {
     "kind": "list",
@@ -739,7 +739,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Personalised photos of meaningful activities can work well on scenes. For someone with low vision, black-and-white, line-drawn or high-contrast symbols may be easier to see."
+    "text": "Personalized photos of meaningful activities can work well on scenes. For someone with low vision, black-and-white, line-drawn or high-contrast symbols may be easier to see."
    },
    "show": {
     "kind": "two_columns",
@@ -755,10 +755,10 @@
     "right": "Black-and-white, line-drawn or high-contrast symbols",
     "wrong": [
      "Very small, pale pastel symbols",
-     "Symbols that all look the same colour",
+     "Symbols that all look the same color",
      "Hiding the symbols and using only a grid line"
     ],
-    "why": "People with visual impairments may find black and white, line drawings or high-contrast colours easier."
+    "why": "People with visual impairments may find black and white, line drawings or high-contrast colors easier."
    }
   },
   {
@@ -778,11 +778,11 @@
   {
    "say": {
     "who": "B",
-    "text": "To recap: symbols run from transparent to opaque. Sets differ in style and licence. Grids and scenes each help in different ways. A word that stays in place helps motor planning. Spelling can unlock any word. This class is general learning, not clinical advice. Next time we look at switches and scanning."
+    "text": "To recap: symbols run from transparent to opaque. Sets differ in style and license. Grids and scenes each help in different ways. A word that stays in place helps motor planning. Spelling can unlock any word. This class is general learning, not clinical advice. Next time we look at switches and scanning."
    },
    "show": {
     "kind": "list",
-    "text": "Transparent to opaque | Sets differ in style and licence | Grids and scenes | Steady word positions | Spelling and prediction | Personalise"
+    "text": "Transparent to opaque | Sets differ in style and license | Grids and scenes | Steady word positions | Spelling and prediction | Personalize"
    },
    "cite": [],
    "move": "light-in-turn"

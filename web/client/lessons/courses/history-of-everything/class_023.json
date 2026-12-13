@@ -432,7 +432,7 @@
   {
    "say": {
     "who": "B",
-    "text": "One more word to remember: dictator. In the Republic, a dictator was a magistrate given absolute power for a national emergency. The Senate first authorised one around 501 BCE."
+    "text": "One more word to remember: dictator. In the Republic, a dictator was a magistrate given absolute power for a national emergency. The Senate first authorized one around 501 BCE."
    },
    "show": {
     "kind": "key_word",
@@ -554,7 +554,7 @@
   {
    "say": {
     "who": "A",
-    "text": "While it argued at home, Rome kept winning wars. In 338 BCE it defeated the Latin League, its neighbours."
+    "text": "While it argued at home, Rome kept winning wars. In 338 BCE it defeated the Latin League, its neighbors."
    },
    "show": {
     "kind": "map",
@@ -1436,7 +1436,7 @@
   },
   {
    "claim": "Wealth from empire was the ultimate cause of the Republic's fall.",
-   "other_view": "Sallust and one modern study stress wealth and its effect on Rome's institutions and generals. Other accounts stress other causes: land and inequality, armies loyal to generals, normalised violence, or one man's ambition. Many scholars see several causes working together.",
+   "other_view": "Sallust and one modern study stress wealth and its effect on Rome's institutions and generals. Other accounts stress other causes: land and inequality, armies loyal to generals, normalized violence, or one man's ambition. Many scholars see several causes working together.",
    "cite": [
     "s14",
     "s13",

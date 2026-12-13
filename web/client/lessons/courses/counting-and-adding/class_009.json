@@ -37,7 +37,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Step one: telling coins apart. Pick up a coin and look at it. Look at its colour, its size and its edge. Then turn it over and find the number or word written on it. That writing tells you what the coin is worth."
+    "text": "Step one: telling coins apart. Pick up a coin and look at it. Look at its color, its size and its edge. Then turn it over and find the number or word written on it. That writing tells you what the coin is worth."
    },
    "show": {
     "kind": "picture",
@@ -52,7 +52,7 @@
      "Pick the shinier one.",
      "Guess and hope."
     ],
-    "why": "Size and colour can fool us. A bigger coin is not always worth more. The writing on the coin tells its value."
+    "why": "Size and color can fool us. A bigger coin is not always worth more. The writing on the coin tells its value."
    }
   },
   {

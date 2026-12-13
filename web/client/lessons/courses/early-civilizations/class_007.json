@@ -383,7 +383,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Yet the ruins were in plain sight. A traveller named Charles Masson saw Harappa's big brick mounds in 1826. Alexander Cunningham visited in 1853 and again in 1856."
+    "text": "Yet the ruins were in plain sight. A traveler named Charles Masson saw Harappa's big brick mounds in 1826. Alexander Cunningham visited in 1853 and again in 1856."
    },
    "show": {
     "kind": "timeline",
@@ -422,7 +422,7 @@
   {
    "say": {
     "who": "B",
-    "text": "The turning point came in the 1920s. Daya Ram Sahni began digging at Harappa in 1921. R. D. Banerji began digging at Mohenjo-daro in 1922. The two sites are about 590 kilometres apart."
+    "text": "The turning point came in the 1920s. Daya Ram Sahni began digging at Harappa in 1921. R. D. Banerji began digging at Mohenjo-daro in 1922. The two sites are about 590 kilometers apart."
    },
    "show": {
     "kind": "timeline",
@@ -455,7 +455,7 @@
      "It showed that Alexander had built the cities",
      "It showed the sites were only a few years old"
     ],
-    "why": "Similar artefacts at Harappa and Mohenjo-daro showed they belonged to a much earlier civilization than was then known."
+    "why": "Similar artifacts at Harappa and Mohenjo-daro showed they belonged to a much earlier civilization than was then known."
    }
   },
   {
@@ -480,7 +480,7 @@
    },
    "show": {
     "kind": "two_columns",
-    "text": "BUILT: city phase from c. 2800-2600 BCE | FOUND: noticed 1826; recognised from 1921"
+    "text": "BUILT: city phase from c. 2800-2600 BCE | FOUND: noticed 1826; recognized from 1921"
    },
    "cite": [
     "s30",
@@ -506,7 +506,7 @@
   {
    "say": {
     "who": "A",
-    "text": "In the lower town, streets ran north-south and east-west and met at right angles. The main street was about ten metres wide. Narrow lanes led off into quieter neighbourhoods."
+    "text": "In the lower town, streets ran north-south and east-west and met at right angles. The main street was about ten meters wide. Narrow lanes led off into quieter neighborhoods."
    },
    "show": {
     "kind": "picture",
@@ -534,7 +534,7 @@
    "move": "fade",
    "ask": {
     "q": "What does 'planned city' mean here?",
-    "right": "Streets and buildings laid out in an organised pattern",
+    "right": "Streets and buildings laid out in an organized pattern",
     "wrong": [
      "A city that grew at random with no pattern",
      "A city with no houses, only temples",
@@ -575,7 +575,7 @@
   {
    "say": {
     "who": "A",
-    "text": "For example, one brick measured 7 by 14 by 28 centimetres. Each side is double the one before it."
+    "text": "For example, one brick measured 7 by 14 by 28 centimeters. Each side is double the one before it."
    },
    "show": {
     "kind": "list",
@@ -758,7 +758,7 @@
    "move": "fade",
    "ask": {
     "q": "What do Indus seals and beads found in Western Asia suggest?",
-    "right": "Goods travelled between the Indus region and Western Asia",
+    "right": "Goods traveled between the Indus region and Western Asia",
     "wrong": [
      "Western Asia ruled the Indus cities",
      "The Indus people never left their cities",
@@ -840,13 +840,13 @@
    "move": "light-in-turn",
    "ask": {
     "q": "What does the layout of Indus cities best tell us?",
-    "right": "The building, water supply and drains were organised to shared standards",
+    "right": "The building, water supply and drains were organized to shared standards",
     "wrong": [
      "Each family built wherever it liked",
      "Kings built them as pyramid tombs",
      "They were built by Egypt"
     ],
-    "why": "Grid streets, standard bricks and weights, and drains point to planning and shared standards. The evidence does not say who organised it."
+    "why": "Grid streets, standard bricks and weights, and drains point to planning and shared standards. The evidence does not say who organized it."
    }
   }
  ],
@@ -900,7 +900,7 @@
    ]
   },
   {
-   "topic": "Harappa (site: city phase from c. 2800-2600 BCE; recognised from 1921)",
+   "topic": "Harappa (site: city phase from c. 2800-2600 BCE; recognized from 1921)",
    "links": [
     "[[The Indus Valley II: Script, Beliefs, Trade and Change]]"
    ]
@@ -954,7 +954,7 @@
  "other_side": [
   {
    "claim": "The Indus civilization probably had no kings or ruling class.",
-   "other_view": "Archaeologist Adam Green argues that a century of digging without finding palaces or royal tombs counts as real evidence that there were none. Massimo Vidale of the University of Padua thinks outer suburbs of Indus cities are still deeply buried, which could change the picture. The authors of the 2020 paper also allow that palaces and tombs may exist but be undiscovered, or look too much like other buildings to recognise.",
+   "other_view": "Archaeologist Adam Green argues that a century of digging without finding palaces or royal tombs counts as real evidence that there were none. Massimo Vidale of the University of Padua thinks outer suburbs of Indus cities are still deeply buried, which could change the picture. The authors of the 2020 paper also allow that palaces and tombs may exist but be undiscovered, or look too much like other buildings to recognize.",
    "cite": [
     "s11",
     "s10"
@@ -980,7 +980,7 @@
   },
   {
    "claim": "All Indus bricks followed the 1:2:4 ratio.",
-   "other_view": "The ratio was typical, and moulds helped keep to it. But some cities, such as Kalibangan, also used other ratios like 3:2:1. In the late phase, brick sizes drifted away from the standard.",
+   "other_view": "The ratio was typical, and molds helped keep to it. But some cities, such as Kalibangan, also used other ratios like 3:2:1. In the late phase, brick sizes drifted away from the standard.",
    "cite": [
     "s19"
    ]

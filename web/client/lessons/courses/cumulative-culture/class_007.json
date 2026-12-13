@@ -602,7 +602,7 @@
     "wrong": [
      "Count how many times the article was shared",
      "Trust it because it sounds scientific",
-     "Check the colour and design of the website"
+     "Check the color and design of the website"
     ],
     "why": "Following a claim back to its original source helps you spot facts or context that were left out."
    }
@@ -1127,7 +1127,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Now disability. The web's stewards put access at the centre of the design."
+    "text": "Now disability. The web's stewards put access at the center of the design."
    },
    "show": {
     "kind": "quote",

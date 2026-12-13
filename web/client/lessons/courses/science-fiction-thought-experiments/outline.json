@@ -5,7 +5,7 @@
   "high school",
   "adult"
  ],
- "length_note": "Eleven classes. Four real subjects need different amounts of room. Epidemiology needs two classes, one on how an outbreak spreads and one on how it is slowed, and logistics needs one more on top of that. Diplomacy and economics each get one class because they use different tools. Linguistics needs two: first what language is, then how people build shared meaning without one. Planetary science needs two: first what makes a world livable, then how and whether to change one. A short opener teaches the method and the 'real vs invented' labelling. A short closing class lets learners apply it. Most classes run 40 minutes, with two shorter ones for the opener and capstone. Each class can be split into two sittings of about 20 minutes, which suits learners who tire easily, such as adults relearning after a brain injury. Every class uses one original invented setting, with no borrowed characters or worlds. Every class ends with a 'Real / Invented / Unknown' ledger, so learners always know which parts are established science and which are story. All sources for facts are to be gathered in the research step, so classes that teach real facts are marked needs_research.",
+ "length_note": "Eleven classes. Four real subjects need different amounts of room. Epidemiology needs two classes, one on how an outbreak spreads and one on how it is slowed, and logistics needs one more on top of that. Diplomacy and economics each get one class because they use different tools. Linguistics needs two: first what language is, then how people build shared meaning without one. Planetary science needs two: first what makes a world livable, then how and whether to change one. A short opener teaches the method and the 'real vs invented' labeling. A short closing class lets learners apply it. Most classes run 40 minutes, with two shorter ones for the opener and capstone. Each class can be split into two sittings of about 20 minutes, which suits learners who tire easily, such as adults relearning after a brain injury. Every class uses one original invented setting, with no borrowed characters or worlds. Every class ends with a 'Real / Invented / Unknown' ledger, so learners always know which parts are established science and which are story. All sources for facts are to be gathered in the research step, so classes that teach real facts are marked needs_research.",
  "classes": [
   {
    "n": 1,
@@ -56,7 +56,7 @@
    "topics": [
     "Real: the basics of supply chains, stock levels, and single points of failure",
     "Real: water, food, energy and sanitation needs per person, from established humanitarian and emergency-planning guidance",
-    "Real: triage and prioritisation as used in emergencies",
+    "Real: triage and prioritization as used in emergencies",
     "Invented: the community's map, stores and constraints",
     "Learner activity: build a one-page supply plan and test it against a surprise"
    ],
@@ -79,7 +79,7 @@
   {
    "n": 6,
    "title": "Economics: Scarcity, Trade and Fair Shares",
-   "goal": "Use scarcity, trade and incentives to explain why the Concord's worlds might cooperate or compete, and recognise what a simple model leaves out.",
+   "goal": "Use scarcity, trade and incentives to explain why the Concord's worlds might cooperate or compete, and recognize what a simple model leaves out.",
    "minutes": 40,
    "topics": [
     "Real: scarcity, opportunity cost, comparative advantage and gains from trade",
@@ -127,7 +127,7 @@
     "Real: atmosphere, temperature, liquid water, radiation and magnetic fields",
     "Real: the greenhouse effect and how planets hold or lose heat and air",
     "Real: how Earth, Mars and Venus differ, using measured data",
-    "Invented: the story's target world, which is original and not modelled on any existing fictional planet",
+    "Invented: the story's target world, which is original and not modeled on any existing fictional planet",
     "Learner activity: score the invented world on a habitability checklist"
    ],
    "needs_research": true

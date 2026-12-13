@@ -346,7 +346,7 @@
   {
    "say": {
     "who": "A",
-    "text": "For a long time this problem was settled the harsh way. Descartes' machine-like view of the body explained animal behaviour as reflex, as if animals were clockwork."
+    "text": "For a long time this problem was settled the harsh way. Descartes' machine-like view of the body explained animal behavior as reflex, as if animals were clockwork."
    },
    "show": {
     "kind": "key_word",
@@ -384,11 +384,11 @@
   {
    "say": {
     "who": "A",
-    "text": "So scientists act like careful detectives. They look for three kinds of clue: behaviour, brain structure, and pain responses."
+    "text": "So scientists act like careful detectives. They look for three kinds of clue: behavior, brain structure, and pain responses."
    },
    "show": {
     "kind": "list",
-    "text": "Behaviour | Brain structure | Pain responses"
+    "text": "Behavior | Brain structure | Pain responses"
    },
    "cite": [
     "s12"
@@ -398,7 +398,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Here is one worked-out set of clues. A London School of Economics team used eight tests to judge octopuses, crabs and lobsters. Four ask whether the nervous system could support feeling. Four look at behaviour."
+    "text": "Here is one worked-out set of clues. A London School of Economics team used eight tests to judge octopuses, crabs and lobsters. Four ask whether the nervous system could support feeling. Four look at behavior."
    },
    "show": {
     "kind": "objects",
@@ -430,7 +430,7 @@
   {
    "say": {
     "who": "B",
-    "text": "The behaviour tests ask: does the animal weigh risk against reward? Does it tend its own wound? Does it learn to avoid what hurt it? Does it value painkillers when injured?"
+    "text": "The behavior tests ask: does the animal weigh risk against reward? Does it tend its own wound? Does it learn to avoid what hurt it? Does it value painkillers when injured?"
    },
    "show": {
     "kind": "list",
@@ -444,7 +444,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Why those? A reflex, like jerking your hand off a hot pan, is rigid. Flexible, learned behaviour is what scientists take as evidence of pain."
+    "text": "Why those? A reflex, like jerking your hand off a hot pan, is rigid. Flexible, learned behavior is what scientists take as evidence of pain."
    },
    "show": {
     "kind": "two_columns",
@@ -507,11 +507,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Birds are interesting because their brains are built differently. The Cambridge Declaration called them a striking case of parallel evolution of consciousness. It singled out African grey parrots, and noted sleep patterns like those of mammals."
+    "text": "Birds are interesting because their brains are built differently. The Cambridge Declaration called them a striking case of parallel evolution of consciousness. It singled out African gray parrots, and noted sleep patterns like those of mammals."
    },
    "show": {
     "kind": "picture",
-    "text": "An African grey parrot looking calmly at the viewer"
+    "text": "An African gray parrot looking calmly at the viewer"
    },
    "cite": [
     "s4",
@@ -522,7 +522,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Fish are where the argument gets hot. The sceptics' case is nicknamed 'no cortex, no cry'. It runs: feeling pain needs a neocortex, fish lack one, so fish don't feel pain."
+    "text": "Fish are where the argument gets hot. The skeptics' case is nicknamed 'no cortex, no cry'. It runs: feeling pain needs a neocortex, fish lack one, so fish don't feel pain."
    },
    "show": {
     "kind": "key_word",
@@ -540,7 +540,7 @@
    },
    "show": {
     "kind": "two_columns",
-    "text": "Sceptic: no mammal-style cortex, no pain | Critic: other brain machinery could do the job"
+    "text": "Skeptic: no mammal-style cortex, no pain | Critic: other brain machinery could do the job"
    },
    "cite": [
     "s19",
@@ -576,7 +576,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Now octopuses. They are molluscs, not vertebrates, yet the pain evidence is strong. In one study they were given three chambers. After an injection in their favourite chamber, they avoided it from then on."
+    "text": "Now octopuses. They are molluscs, not vertebrates, yet the pain evidence is strong. In one study they were given three chambers. After an injection in their favorite chamber, they avoided it from then on."
    },
    "show": {
     "kind": "picture",
@@ -591,7 +591,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Then injured octopuses learned to prefer a chamber with local anaesthetic. The anaesthetic quieted nerve signals from the injury to the brain. Similar results in mammals are taken as signs of felt pain."
+    "text": "Then injured octopuses learned to prefer a chamber with local anesthetic. The anesthetic quieted nerve signals from the injury to the brain. Similar results in mammals are taken as signs of felt pain."
    },
    "show": {
     "kind": "key_word",
@@ -619,11 +619,11 @@
     "q": "In the three-chamber test, which result points toward felt pain?",
     "right": "The octopuses learned to avoid the injury chamber and to prefer the chamber with painkiller.",
     "wrong": [
-     "They changed colour once.",
+     "They changed color once.",
      "They stopped moving for a minute.",
      "They ate more food."
     ],
-    "why": "Learning to avoid the place of injury and to seek relief is flexible behaviour. In mammals, it is taken as a sign of experienced pain."
+    "why": "Learning to avoid the place of injury and to seek relief is flexible behavior. In mammals, it is taken as a sign of experienced pain."
    }
   },
   {
@@ -678,7 +678,7 @@
      "Because it proves bees are conscious.",
      "Because bees need balls to eat."
     ],
-    "why": "It is a clue, not a proof. The behaviour looks rewarding in itself, as play does, and some scientists still doubt it is play."
+    "why": "It is a clue, not a proof. The behavior looks rewarding in itself, as play does, and some scientists still doubt it is play."
    }
   },
   {
@@ -905,7 +905,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Let's gather it up. We can't ask animals, so we read clues: behaviour, brain structure and pain responses."
+    "text": "Let's gather it up. We can't ask animals, so we read clues: behavior, brain structure and pain responses."
    },
    "show": {
     "kind": "list",
@@ -991,7 +991,7 @@
   },
   {
    "claim": "Cleaner wrasse passing the mirror test suggests fish self-recognition.",
-   "other_view": "The researchers themselves noted that passing the test does not necessarily mean the fish is self-aware. Other scientists argued that the fish's behaviour was ambiguous and that the marks may have been irritating, so the results fall short of self-recognition.",
+   "other_view": "The researchers themselves noted that passing the test does not necessarily mean the fish is self-aware. Other scientists argued that the fish's behavior was ambiguous and that the marks may have been irritating, so the results fall short of self-recognition.",
    "cite": [
     "s24",
     "s25"
@@ -999,7 +999,7 @@
   },
   {
    "claim": "Bumble bees roll balls for fun, which suggests positive feelings.",
-   "other_view": "Not everyone is convinced the behaviour is truly play.",
+   "other_view": "Not everyone is convinced the behavior is truly play.",
    "cite": [
     "s16",
     "s15"

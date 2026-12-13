@@ -27,11 +27,11 @@
   {
    "say": {
     "who": "B",
-    "text": "You need about ten small things that are the same. Buttons, coins, spoons or bits of paper all work. If you can, use two colours, five of one colour and five of another. If not, use two small piles."
+    "text": "You need about ten small things that are the same. Buttons, coins, spoons or bits of paper all work. If you can, use two colors, five of one color and five of another. If not, use two small piles."
    },
    "show": {
     "kind": "list",
-    "text": "Ten small things|Two colours if you have them (for example, 5 red and 5 blue)|A flat table|Somewhere calm to sit"
+    "text": "Ten small things|Two colors if you have them (for example, 5 red and 5 blue)|A flat table|Somewhere calm to sit"
    },
    "cite": [],
    "move": "slide-in-left"
@@ -119,11 +119,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Two colours help you see the parts. Put 5 red and 2 blue in a row. You can see two parts, and together they make seven. The colours show what you put together, and the total shows what you got."
+    "text": "Two colors help you see the parts. Put 5 red and 2 blue in a row. You can see two parts, and together they make seven. The colors show what you put together, and the total shows what you got."
    },
    "show": {
     "kind": "picture",
-    "text": "A row of 7 counters: 5 red then 2 blue, with a thin line between the colours. Below: 5 + 2 = 7."
+    "text": "A row of 7 counters: 5 red then 2 blue, with a thin line between the colors. Below: 5 + 2 = 7."
    },
    "cite": [],
    "move": "fade"

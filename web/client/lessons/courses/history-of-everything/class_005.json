@@ -524,7 +524,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Why do scientists favour this idea? The Moon has a low density and little iron. Its rock is also chemically close to Earth's mantle."
+    "text": "Why do scientists favor this idea? The Moon has a low density and little iron. Its rock is also chemically close to Earth's mantle."
    },
    "show": {
     "kind": "list",
@@ -671,11 +671,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Several fixes have been proposed. One: after the crash, hot vapour mixed everything together and erased the differences between Earth and Theia."
+    "text": "Several fixes have been proposed. One: after the crash, hot vapor mixed everything together and erased the differences between Earth and Theia."
    },
    "show": {
     "kind": "key_word",
-    "text": "Fix 1: mixing in hot vapour"
+    "text": "Fix 1: mixing in hot vapor"
    },
    "cite": [
     "s3",
@@ -701,7 +701,7 @@
   {
    "say": {
     "who": "A",
-    "text": "So the single giant impact is currently favoured, but there are plenty of alternate scenarios and uncertainties. The broad story is strong; the details are still argued over."
+    "text": "So the single giant impact is currently favored, but there are plenty of alternate scenarios and uncertainties. The broad story is strong; the details are still argued over."
    },
    "show": {
     "kind": "key_word",
@@ -725,7 +725,7 @@
   {
    "say": {
     "who": "B",
-    "text": "The Moon is still on the move. It drifts away from Earth about 3.8 centimetres a year, roughly how fast fingernails grow."
+    "text": "The Moon is still on the move. It drifts away from Earth about 3.8 centimeters a year, roughly how fast fingernails grow."
    },
    "show": {
     "kind": "big_number",
@@ -743,7 +743,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A laser beam travelling from a telescope to a small mirror panel on the grey Moon and back."
+    "text": "A laser beam traveling from a telescope to a small mirror panel on the gray Moon and back."
    },
    "cite": [
     "s27"
@@ -753,7 +753,7 @@
   {
    "say": {
     "who": "B",
-    "text": "So the Moon was closer long ago. Rock layers suggest it was about 60,000 kilometres closer 2.46 billion years ago, and a day lasted about 17 hours."
+    "text": "So the Moon was closer long ago. Rock layers suggest it was about 60,000 kilometers closer 2.46 billion years ago, and a day lasted about 17 hours."
    },
    "show": {
     "kind": "big_number",
@@ -810,7 +810,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A magnified, false-colour zircon crystal next to a human hair of similar width."
+    "text": "A magnified, false-color zircon crystal next to a human hair of similar width."
    },
    "cite": [
     "s15"
@@ -835,7 +835,7 @@
     "q": "What do scientists measure in a zircon to find its age?",
     "right": "The lead that has formed from uranium.",
     "wrong": [
-     "Its colour.",
+     "Its color.",
      "Its weight on a kitchen scale.",
      "How shiny it is."
     ],
@@ -1244,7 +1244,7 @@
      "Everyone agrees it began 1 billion years ago.",
      "Plate tectonics never happened."
     ],
-    "why": "The sources show a real disagreement: most favour the Archean, some say earlier or later, and one paper says it is unknown."
+    "why": "The sources show a real disagreement: most favor the Archean, some say earlier or later, and one paper says it is unknown."
    }
   },
   {
@@ -1472,7 +1472,7 @@
  "other_side": [
   {
    "claim": "The Moon formed from one giant impact with a Mars-sized body, Theia.",
-   "other_view": "This is the leading model, but it has an unsolved puzzle: Moon rocks match Earth's oxygen isotopes, though simulations suggest much of the Moon should come from Theia. Some propose mixing in hot vapour or a more energetic impact. Others propose a synestia (a spinning doughnut of vaporised rock) or many smaller impacts. Older ideas (fission, capture, co-formation) are mostly judged to fall short.",
+   "other_view": "This is the leading model, but it has an unsolved puzzle: Moon rocks match Earth's oxygen isotopes, though simulations suggest much of the Moon should come from Theia. Some propose mixing in hot vapor or a more energetic impact. Others propose a synestia (a spinning doughnut of vaporised rock) or many smaller impacts. Older ideas (fission, capture, co-formation) are mostly judged to fall short.",
    "cite": [
     "s1",
     "s2",
@@ -1495,7 +1495,7 @@
   },
   {
    "claim": "Plate tectonics began in the Archean, about 3 billion years ago.",
-   "other_view": "At one conference about a third of scientists argued for an earlier start (as early as 4.2 billion years ago) or a later one (about 1 billion). One participant at another conference favoured about 1 billion years ago, and one recent paper argues we do not know. Others say modern-style plate tectonics grew out of an earlier 'proto' form.",
+   "other_view": "At one conference about a third of scientists argued for an earlier start (as early as 4.2 billion years ago) or a later one (about 1 billion). One participant at another conference favored about 1 billion years ago, and one recent paper argues we do not know. Others say modern-style plate tectonics grew out of an earlier 'proto' form.",
    "cite": [
     "s22",
     "s21",

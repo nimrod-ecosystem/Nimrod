@@ -479,7 +479,7 @@
   {
    "say": {
     "who": "B",
-    "text": "In the end the Reds won. Their army, led by Leon Trotsky, was better organised and held Russia's heartland. Decisive battles came in 1919, and by 1921 the Bolsheviks were in control."
+    "text": "In the end the Reds won. Their army, led by Leon Trotsky, was better organized and held Russia's heartland. Decisive battles came in 1919, and by 1921 the Bolsheviks were in control."
    },
    "show": {
     "kind": "timeline",
@@ -879,7 +879,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Harlem, in New York, became a centre of Black art, writing and music. This was the Harlem Renaissance. Duke Ellington's orchestra was heard live on radio from the Cotton Club. In 1927 alone, 100 million phonograph records were sold."
+    "text": "Harlem, in New York, became a center of Black art, writing and music. This was the Harlem Renaissance. Duke Ellington's orchestra was heard live on radio from the Cotton Club. In 1927 alone, 100 million phonograph records were sold."
    },
    "show": {
     "kind": "picture",
@@ -892,7 +892,7 @@
    "move": "fade",
    "ask": {
     "q": "What was the Harlem Renaissance?",
-    "right": "A flowering of African American art, writing and music centred in Harlem, New York.",
+    "right": "A flowering of African American art, writing and music centered in Harlem, New York.",
     "wrong": [
      "A new government set up in Harlem.",
      "A company that sold radios.",

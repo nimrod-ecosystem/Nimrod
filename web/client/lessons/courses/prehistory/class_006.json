@@ -465,7 +465,7 @@
     "wrong": [
      "Its shape",
      "The tools lying next to it",
-     "Its colour"
+     "Its color"
     ],
     "why": "The DNA sequences showed the bone came from a previously unknown group of extinct humans."
    }
@@ -591,7 +591,7 @@
     "wrong": [
      "Archaeologists on a planned dig",
      "A team studying Neanderthals",
-     "Farmers ploughing a field"
+     "Farmers plowing a field"
     ],
     "why": "Miners searching for barite stumbled on the skull in 1961."
    }
@@ -661,7 +661,7 @@
   {
    "say": {
     "who": "B",
-    "text": "First, an older debate. Did we begin in Africa and spread, or evolve from local ancestors around the world? DNA studies generally favoured Africa."
+    "text": "First, an older debate. Did we begin in Africa and spread, or evolve from local ancestors around the world? DNA studies generally favored Africa."
    },
    "show": {
     "kind": "two_columns",
@@ -839,7 +839,7 @@
   {
    "say": {
     "who": "B",
-    "text": "A palaeoanthropologist at London's Natural History Museum put it neatly."
+    "text": "A paleoanthropologist at London's Natural History Museum put it neatly."
    },
    "show": {
     "kind": "quote",
@@ -1104,7 +1104,7 @@
   },
   {
    "claim": "Neanderthals buried their dead.",
-   "other_view": "The Smithsonian notes that the Shanidar 3 skeleton may have been buried by his group, or may have been covered by a rock fall from the cave roof. Britannica says evidence suggests burial and symbolic behaviour in Neanderthals more generally.",
+   "other_view": "The Smithsonian notes that the Shanidar 3 skeleton may have been buried by his group, or may have been covered by a rock fall from the cave roof. Britannica says evidence suggests burial and symbolic behavior in Neanderthals more generally.",
    "cite": [
     "s9",
     "s23"

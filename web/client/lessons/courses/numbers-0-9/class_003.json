@@ -56,7 +56,7 @@
    },
    "show": {
     "kind": "two_columns",
-    "text": "Left: an open hand with nothing in it, labelled 'keys: zero'. Right: an empty bowl, labelled 'apples: zero'."
+    "text": "Left: an open hand with nothing in it, labeled 'keys: zero'. Right: an empty bowl, labeled 'apples: zero'."
    },
    "cite": [],
    "move": "slide-in-left"

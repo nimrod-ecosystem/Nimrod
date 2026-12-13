@@ -655,7 +655,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Roads held it together. The Qhapaq Ñan covered more than 30,000 kilometres, with four main routes starting from Cusco's central square."
+    "text": "Roads held it together. The Qhapaq Ñan covered more than 30,000 kilometers, with four main routes starting from Cusco's central square."
    },
    "show": {
     "kind": "big_number",
@@ -750,7 +750,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Its centrepiece is Monks Mound, about 30 metres tall. It is the largest prehistoric earthwork in the Americas. It is named after Trappist monks who farmed there in the early 1800s, long after it was built."
+    "text": "Its centerpiece is Monks Mound, about 30 meters tall. It is the largest prehistoric earthwork in the Americas. It is named after Trappist monks who farmed there in the early 1800s, long after it was built."
    },
    "show": {
     "kind": "picture",

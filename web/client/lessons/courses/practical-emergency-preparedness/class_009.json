@@ -276,7 +276,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A grid page with rooms, doors and windows, and two coloured arrows leaving each room"
+    "text": "A grid page with rooms, doors and windows, and two colored arrows leaving each room"
    },
    "cite": [
     "s1"
@@ -316,7 +316,7 @@
     "right": "The first helper might not be home when the fire starts",
     "wrong": [
      "Because one helper is never enough for any plan",
-     "So nobody has to practise",
+     "So nobody has to practice",
      "So the plan can skip the meeting spot"
     ],
     "why": "The fire department and NFPA both suggest a backup in case the first person is away."
@@ -325,7 +325,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Pick a meeting spot at a safe distance, such as a neighbour's home or a specific tree. Once everyone is out, call 911. Never go back inside for people, pets or things."
+    "text": "Pick a meeting spot at a safe distance, such as a neighbor's home or a specific tree. Once everyone is out, call 911. Never go back inside for people, pets or things."
    },
    "show": {
     "kind": "list",
@@ -379,7 +379,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Then call the fire department, even if someone has already reported the fire. Say exactly where you are trapped. If you can, wave a flashlight or light-coloured cloth at the window."
+    "text": "Then call the fire department, even if someone has already reported the fire. Say exactly where you are trapped. If you can, wave a flashlight or light-colored cloth at the window."
    },
    "show": {
     "kind": "list",
@@ -448,7 +448,7 @@
     "q": "No one in the home is trained to carry Sam down stairs. What is the safest plan?",
     "right": "Talk with the fire department or an occupational therapist before a fire",
     "wrong": [
-     "Practise a carry on your own at night",
+     "Practice a carry on your own at night",
      "Decide on the day of the fire",
      "Never tell anyone about the plan"
     ],
@@ -474,7 +474,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Last step: practise. NFPA says to practise twice a year and make the drill as realistic as possible. Practise at different times of day. Time it, to learn what to improve. Do not treat the time as a pass or fail."
+    "text": "Last step: practice. NFPA says to practice twice a year and make the drill as realistic as possible. Practice at different times of day. Time it, to learn what to improve. Do not treat the time as a pass or fail."
    },
    "show": {
     "kind": "big_number",
@@ -490,25 +490,25 @@
   {
    "say": {
     "who": "B",
-    "text": "Practise again whenever the plan changes. A new chair, a new bedroom or a new helper all count. FEMA and the Red Cross say to practise as often as you update your plan."
+    "text": "Practice again whenever the plan changes. A new chair, a new bedroom or a new helper all count. FEMA and the Red Cross say to practice as often as you update your plan."
    },
    "show": {
     "kind": "timeline",
-    "text": "Draw the plan, practise, change something, update the plan, practise again"
+    "text": "Draw the plan, practice, change something, update the plan, practice again"
    },
    "cite": [
     "s9"
    ],
    "move": "light-in-turn",
    "ask": {
-    "q": "Besides twice a year, when should you practise again?",
+    "q": "Besides twice a year, when should you practice again?",
     "right": "Whenever you update the plan, for example after a change in equipment or helpers",
     "wrong": [
      "Only if a fire happens",
      "Never, once the map is drawn",
      "Only when the fire department visits"
     ],
-    "why": "FEMA and the Red Cross say to practise as often as you update your escape plan."
+    "why": "FEMA and the Red Cross say to practice as often as you update your escape plan."
    }
   },
   {
@@ -518,7 +518,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "Two ways out | Ground floor | Clear exits | Helper and backup | Meeting spot | Phone and flashlight | No untrained carries | Tell the fire department | Practise twice a year"
+    "text": "Two ways out | Ground floor | Clear exits | Helper and backup | Meeting spot | Phone and flashlight | No untrained carries | Tell the fire department | Practice twice a year"
    },
    "cite": [
     "s1",

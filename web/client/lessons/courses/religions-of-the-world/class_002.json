@@ -668,7 +668,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The Gita has 700 verses in 18 chapters. So it is short enough to be read, memorised and discussed widely."
+    "text": "The Gita has 700 verses in 18 chapters. So it is short enough to be read, memorized and discussed widely."
    },
    "show": {
     "kind": "big_number",
@@ -748,7 +748,7 @@
   {
    "say": {
     "who": "B",
-    "text": "So Hindus hold several views. Some honour many gods and goddesses. Some speak of a trinity. Others say all the gods are forms of one."
+    "text": "So Hindus hold several views. Some honor many gods and goddesses. Some speak of a trinity. Others say all the gods are forms of one."
    },
    "show": {
     "kind": "list",
@@ -780,7 +780,7 @@
      "All Hindus agree on one fixed list of gods",
      "Hinduism says there is nothing divine"
     ],
-    "why": "Patheos notes that Hindus recognise many gods, a trinity, or one God in many forms, depending on the tradition."
+    "why": "Patheos notes that Hindus recognize many gods, a trinity, or one God in many forms, depending on the tradition."
    }
   },
   {
@@ -929,7 +929,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Worship often centres on a murti, an image of a deity. The aim is darshan: seeing and being seen by the deity."
+    "text": "Worship often centers on a murti, an image of a deity. The aim is darshan: seeing and being seen by the deity."
    },
    "show": {
     "kind": "key_word",
@@ -1141,7 +1141,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Why the lamps? Stories vary by region. In north India it is Rama's return to Ayodhya. In south India, Krishna's victory over Narakasura. Many also honour Lakshmi, goddess of good fortune."
+    "text": "Why the lamps? Stories vary by region. In north India it is Rama's return to Ayodhya. In south India, Krishna's victory over Narakasura. Many also honor Lakshmi, goddess of good fortune."
    },
    "show": {
     "kind": "list",
@@ -1441,7 +1441,7 @@
  "other_side": [
   {
    "claim": "The Vedic tradition came to the subcontinent with Indo-Aryan speakers who arrived from Central Asia in the second millennium BCE.",
-   "other_view": "The mainstream scholarly view, based on linguistics, archaeology and ancient DNA, favours migration from Central Asia. A minority view, held by some Indian scholars and many traditionalist writers, says Vedic religion began inside the subcontinent. The Hindu American Foundation describes the origins as unclear and contested, with several theories.",
+   "other_view": "The mainstream scholarly view, based on linguistics, archaeology and ancient DNA, favors migration from Central Asia. A minority view, held by some Indian scholars and many traditionalist writers, says Vedic religion began inside the subcontinent. The Hindu American Foundation describes the origins as unclear and contested, with several theories.",
    "cite": [
     "s30",
     "s29"

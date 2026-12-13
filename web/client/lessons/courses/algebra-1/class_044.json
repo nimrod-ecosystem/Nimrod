@@ -471,7 +471,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "Three parabolas drawn over one x-axis. Left: a U-shape that crosses the axis in two places, labelled 2 solutions. Middle: a U-shape whose bottom point just touches the axis, labelled 1 solution. Right: a U-shape that floats completely above the axis, labelled 0 solutions."
+    "text": "Three parabolas drawn over one x-axis. Left: a U-shape that crosses the axis in two places, labeled 2 solutions. Middle: a U-shape whose bottom point just touches the axis, labeled 1 solution. Right: a U-shape that floats completely above the axis, labeled 0 solutions."
    },
    "cite": [
     "s5",

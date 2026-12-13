@@ -481,7 +481,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Next, medicine. An antibiotic is a medicine that fights bacteria. The first widely used one was penicillin, which comes from a mould."
+    "text": "Next, medicine. An antibiotic is a medicine that fights bacteria. The first widely used one was penicillin, which comes from a mold."
    },
    "show": {
     "kind": "key_word",
@@ -495,11 +495,11 @@
   {
    "say": {
     "who": "A",
-    "text": "In September 1928 Alexander Fleming came back from holiday. He found that bacteria had failed to grow around a mould that had landed on one of his dishes."
+    "text": "In September 1928 Alexander Fleming came back from holiday. He found that bacteria had failed to grow around a mold that had landed on one of his dishes."
    },
    "show": {
     "kind": "picture",
-    "text": "A round dish of bacteria with a clear ring around a patch of green mould."
+    "text": "A round dish of bacteria with a clear ring around a patch of green mold."
    },
    "cite": [
     "s7",
@@ -514,7 +514,7 @@
    },
    "show": {
     "kind": "timeline",
-    "text": "1928: Fleming sees the mould\n1940: Florey and Chain show it works\n1941: injectable form\n1945: Nobel Prize for all three"
+    "text": "1928: Fleming sees the mold\n1940: Florey and Chain show it works\n1941: injectable form\n1945: Nobel Prize for all three"
    },
    "cite": [
     "s8",
@@ -525,11 +525,11 @@
     "q": "Who showed that penicillin could work as a medicine?",
     "right": "Florey and Chain, in 1940.",
     "wrong": [
-     "Fleming alone, on the day he saw the mould.",
+     "Fleming alone, on the day he saw the mold.",
      "Nobody. It was never used as a medicine.",
      "The astronomers of the 1919 eclipse."
     ],
-    "why": "Fleming noticed the mould in 1928, but Florey and Chain showed in 1940 that penicillin could treat many bacterial diseases."
+    "why": "Fleming noticed the mold in 1928, but Florey and Chain showed in 1940 that penicillin could treat many bacterial diseases."
    }
   },
   {
@@ -553,7 +553,7 @@
    },
    "show": {
     "kind": "key_word",
-    "text": "Vaccine: practice for the body's defences"
+    "text": "Vaccine: practice for the body's defenses"
    },
    "cite": [
     "s10"
@@ -644,7 +644,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "Only infected humans\nEasy to recognise\nCheap, effective vaccine"
+    "text": "Only infected humans\nEasy to recognize\nCheap, effective vaccine"
    },
    "cite": [
     "s10"
@@ -686,7 +686,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A grey X-ray image with a dark X shape of spots, known as Photograph 51."
+    "text": "A gray X-ray image with a dark X shape of spots, known as Photograph 51."
    },
    "cite": [
     "s14"
@@ -915,7 +915,7 @@
   {
    "say": {
     "who": "B",
-    "text": "He crossed his wheat with a Japanese dwarf wheat. The result was shorter, so it would not tip over under heavy grain, and it responded well to fertiliser."
+    "text": "He crossed his wheat with a Japanese dwarf wheat. The result was shorter, so it would not tip over under heavy grain, and it responded well to fertilizer."
    },
    "show": {
     "kind": "key_word",
@@ -933,7 +933,7 @@
      "It could grow in the dark.",
      "It was bred to feed insects."
     ],
-    "why": "Shorter plants did not tip over under the extra grain at the top, and the new wheat was disease-resistant and responded well to fertiliser."
+    "why": "Shorter plants did not tip over under the extra grain at the top, and the new wheat was disease-resistant and responded well to fertilizer."
    }
   },
   {
@@ -1320,7 +1320,7 @@
   },
   {
    "claim": "The Green Revolution was an unqualified success.",
-   "other_view": "Yields in India and Pakistan rose sharply. Some analysts, including a University of Michigan case study, point to costs: reduced crop diversity, more vulnerability to pests and disease, and the loss of local knowledge. Higher yields also depended on fertiliser.",
+   "other_view": "Yields in India and Pakistan rose sharply. Some analysts, including a University of Michigan case study, point to costs: reduced crop diversity, more vulnerability to pests and disease, and the loss of local knowledge. Higher yields also depended on fertilizer.",
    "cite": [
     "s22",
     "s23",

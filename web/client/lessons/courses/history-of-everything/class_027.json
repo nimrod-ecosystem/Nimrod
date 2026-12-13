@@ -413,11 +413,11 @@
   {
    "say": {
     "who": "A",
-    "text": "In 622, Muhammad and his followers left Mecca for Medina, about 320 kilometres, or 200 miles, north. This move is called the hijra, which means migration or flight."
+    "text": "In 622, Muhammad and his followers left Mecca for Medina, about 320 kilometers, or 200 miles, north. This move is called the hijra, which means migration or flight."
    },
    "show": {
     "kind": "map",
-    "text": "Arrow from Mecca north to Medina, labelled 'Hijra, 622, about 320 km (200 miles)'."
+    "text": "Arrow from Mecca north to Medina, labeled 'Hijra, 622, about 320 km (200 miles)'."
    },
    "cite": [
     "s30",
@@ -570,7 +570,7 @@
    },
    "show": {
     "kind": "map",
-    "text": "Map: Arabia at the centre, with arrows to Mesopotamia (Iraq), the Levant (Syria and Palestine), parts of Anatolia, and Persia."
+    "text": "Map: Arabia at the center, with arrows to Mesopotamia (Iraq), the Levant (Syria and Palestine), parts of Anatolia, and Persia."
    },
    "cite": [
     "s8",
@@ -599,7 +599,7 @@
      "A port in Spain",
      "A palace in Damascus"
     ],
-    "why": "Armies were settled in separate new towns like Basra, Kufa and Fustat, which became administrative centres."
+    "why": "Armies were settled in separate new towns like Basra, Kufa and Fustat, which became administrative centers."
    }
   },
   {
@@ -891,11 +891,11 @@
   {
    "say": {
     "who": "B",
-    "text": "He built it as a circle about one kilometre in radius, called the Round City. Its official name was the City of Peace. It was built between 762 and 766."
+    "text": "He built it as a circle about one kilometer in radius, called the Round City. Its official name was the City of Peace. It was built between 762 and 766."
    },
    "show": {
     "kind": "picture",
-    "text": "A plan of a perfectly round walled city beside the Tigris River, with a palace at its centre."
+    "text": "A plan of a perfectly round walled city beside the Tigris River, with a palace at its center."
    },
    "cite": [
     "s22"
@@ -905,7 +905,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Baghdad drew people of many ethnicities and religions, and became famous as a centre of learning. It was home to the House of Wisdom."
+    "text": "Baghdad drew people of many ethnicities and religions, and became famous as a center of learning. It was home to the House of Wisdom."
    },
    "show": {
     "kind": "key_word",
@@ -1163,7 +1163,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The Chinese monk Xuanzang lived from 602 to 664, across the whole Rashidun era. He travelled to India, and Emperor Taizong welcomed him home."
+    "text": "The Chinese monk Xuanzang lived from 602 to 664, across the whole Rashidun era. He traveled to India, and Emperor Taizong welcomed him home."
    },
    "show": {
     "kind": "timeline",
@@ -1293,7 +1293,7 @@
   },
   {
    "when": "602–664",
-   "elsewhere": "The Chinese monk Xuanzang lived through the whole Rashidun era. He travelled to India and was welcomed home by Emperor Taizong.",
+   "elsewhere": "The Chinese monk Xuanzang lived through the whole Rashidun era. He traveled to India and was welcomed home by Emperor Taizong.",
    "cite": [
     "s28"
    ]
@@ -1351,8 +1351,8 @@
    ]
   },
   {
-   "claim": "The House of Wisdom in Baghdad was the one centre of the Abbasid translation movement.",
-   "other_view": "It is unlikely that it was the only centre of this work. Major translation efforts arose in Cairo and Damascus even earlier than the proposed founding of the House of Wisdom.",
+   "claim": "The House of Wisdom in Baghdad was the one center of the Abbasid translation movement.",
+   "other_view": "It is unlikely that it was the only center of this work. Major translation efforts arose in Cairo and Damascus even earlier than the proposed founding of the House of Wisdom.",
    "cite": [
     "s23"
    ]

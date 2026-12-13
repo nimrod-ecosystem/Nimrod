@@ -180,11 +180,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Here is our path. First Confucius, then Daoism, then folk religion. After that, festivals, why people mix traditions, and where they are practised today."
+    "text": "Here is our path. First Confucius, then Daoism, then folk religion. After that, festivals, why people mix traditions, and where they are practiced today."
    },
    "show": {
     "kind": "list",
-    "text": "1. Confucius and family ethics\n2. Daoism\n3. Folk religion\n4. Festivals\n5. Why people mix them\n6. Where they are practised today"
+    "text": "1. Confucius and family ethics\n2. Daoism\n3. Folk religion\n4. Festivals\n5. Why people mix them\n6. Where they are practiced today"
    },
    "cite": [],
    "move": "light-in-turn"
@@ -303,7 +303,7 @@
      "Avoiding all contact with relatives",
      "Choosing a new family every year"
     ],
-    "why": "The source lists supporting parents, sharing their care, proper burial, and ancestral rites as the proper behaviours of filial piety."
+    "why": "The source lists supporting parents, sharing their care, proper burial, and ancestral rites as the proper behaviors of filial piety."
    }
   },
   {
@@ -521,7 +521,7 @@
   {
    "say": {
     "who": "A",
-    "text": "In Beijing, the White Cloud Temple is the base of the organisation that coordinates Daoist practice in China."
+    "text": "In Beijing, the White Cloud Temple is the base of the organization that coordinates Daoist practice in China."
    },
    "show": {
     "kind": "map",
@@ -597,7 +597,7 @@
      "Reading a newspaper at breakfast",
      "Walking to work"
     ],
-    "why": "Ancestor veneration means honouring family members who have died, for example with offerings of food and incense at graves or home shrines."
+    "why": "Ancestor veneration means honoring family members who have died, for example with offerings of food and incense at graves or home shrines."
    }
   },
   {
@@ -617,11 +617,11 @@
   {
    "say": {
     "who": "A",
-    "text": "A 2014 survey found local temples or shrines in about one in five neighbourhood committees in China. Pew notes that folk religious sites may be undercounted."
+    "text": "A 2014 survey found local temples or shrines in about one in five neighborhood committees in China. Pew notes that folk religious sites may be undercounted."
    },
    "show": {
     "kind": "big_number",
-    "text": "19% of neighbourhood committees (2014 survey)"
+    "text": "19% of neighborhood committees (2014 survey)"
    },
    "cite": [
     "s9",
@@ -708,7 +708,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Second, Qingming, which means 'pure brightness'. It falls on April 4 or 5. Its main purpose is to honour ancestors, often by cleaning their graves."
+    "text": "Second, Qingming, which means 'pure brightness'. It falls on April 4 or 5. Its main purpose is to honor ancestors, often by cleaning their graves."
    },
    "show": {
     "kind": "big_number",
@@ -734,13 +734,13 @@
    "move": "fade",
    "ask": {
     "q": "What is the main purpose of Qingming?",
-    "right": "To honour ancestors, often by cleaning graves, and to welcome spring",
+    "right": "To honor ancestors, often by cleaning graves, and to welcome spring",
     "wrong": [
      "To start the lunar new year",
      "To send the Kitchen God to heaven",
      "To read the Dao De Jing aloud"
     ],
-    "why": "The source says Qingming's main purpose is to honour the memory of ancestors. It is also a celebration of spring."
+    "why": "The source says Qingming's main purpose is to honor the memory of ancestors. It is also a celebration of spring."
    }
   },
   {
@@ -778,7 +778,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A mooncake cut into wedges, showing a round yolk at the centre."
+    "text": "A mooncake cut into wedges, showing a round yolk at the center."
    },
    "cite": [
     "s17"
@@ -836,11 +836,11 @@
   {
    "say": {
     "who": "A",
-    "text": "A second reason is the word 'religion'. In China and parts of East Asia, it is understood mainly to mean formal, organised religions."
+    "text": "A second reason is the word 'religion'. In China and parts of East Asia, it is understood mainly to mean formal, organized religions."
    },
    "show": {
     "kind": "key_word",
-    "text": "zongjiao (宗教) = 'religion', usually formal and organised"
+    "text": "zongjiao (宗教) = 'religion', usually formal and organized"
    },
    "cite": [
     "s11",
@@ -851,7 +851,7 @@
   {
    "say": {
     "who": "B",
-    "text": "So someone may honour ancestors and visit temples without saying 'my religion'. Pew notes that some who worship deities do not think of themselves as religious in the formal sense."
+    "text": "So someone may honor ancestors and visit temples without saying 'my religion'. Pew notes that some who worship deities do not think of themselves as religious in the formal sense."
    },
    "show": {
     "kind": "quote",
@@ -875,7 +875,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Where are they practised today? In mainland China, Pew's analysis of a 2018 survey found only about 3 percent of adults identify as followers of folk religion."
+    "text": "Where are they practiced today? In mainland China, Pew's analysis of a 2018 survey found only about 3 percent of adults identify as followers of folk religion."
    },
    "show": {
     "kind": "big_number",
@@ -907,7 +907,7 @@
      "Because the survey counted only Daoist priests",
      "Because folk religion is banned in every country"
     ],
-    "why": "Pew says unaffiliated people may still hold religious beliefs and do religious activities. The Chinese word for 'religion' mainly means formal, organised religion."
+    "why": "Pew says unaffiliated people may still hold religious beliefs and do religious activities. The Chinese word for 'religion' mainly means formal, organized religion."
    }
   },
   {
@@ -966,7 +966,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Let us recap. Confucius taught kindness, starting with family. Daoism follows the Way. Folk religion honours ancestors and local gods. Festivals bring them together, and many people mix them."
+    "text": "Let us recap. Confucius taught kindness, starting with family. Daoism follows the Way. Folk religion honors ancestors and local gods. Festivals bring them together, and many people mix them."
    },
    "show": {
     "kind": "list",
@@ -1060,7 +1060,7 @@
   },
   {
    "claim": "Daoism is a philosophy.",
-   "other_view": "The Internet Encyclopedia of Philosophy says Daoism covers thought and practice that are sometimes viewed as philosophical, sometimes as religious, and sometimes as a mix of both. Temple rites, chanting, incense and prayers to gods are part of Daoism as practised.",
+   "other_view": "The Internet Encyclopedia of Philosophy says Daoism covers thought and practice that are sometimes viewed as philosophical, sometimes as religious, and sometimes as a mix of both. Temple rites, chanting, incense and prayers to gods are part of Daoism as practiced.",
    "cite": [
     "s7",
     "s5"

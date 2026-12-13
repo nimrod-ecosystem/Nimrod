@@ -337,7 +337,7 @@
    "show": {
     "kind": "chart",
     "chart": "c1",
-    "text": "Together, with and without specialising (invented numbers)"
+    "text": "Together, with and without specializing (invented numbers)"
    },
    "cite": [
     "s3",
@@ -352,7 +352,7 @@
      "The totals stay exactly the same.",
      "Grain goes up but metal goes down."
     ],
-    "why": "Tamsin makes 24 grain and Kerrow makes 16 metal. That beats the 16 grain and 14 metal from before. Textbooks make this same point: specialising on comparative advantage raises total output."
+    "why": "Tamsin makes 24 grain and Kerrow makes 16 metal. That beats the 16 grain and 14 metal from before. Textbooks make this same point: specializing on comparative advantage raises total output."
    }
   },
   {
@@ -448,7 +448,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "The simple model assumes: 2 countries, 2 goods, 1 input (labour), free shipping. The Concord has long trips of 3, 5 and 9 lamp-days, and trips cost time and cargo."
+    "text": "The simple model assumes: 2 countries, 2 goods, 1 input (labor), free shipping. The Concord has long trips of 3, 5 and 9 lamp-days, and trips cost time and cargo."
    },
    "cite": [
     "s18"
@@ -601,7 +601,7 @@
      "Make the target richer.",
      "Get both worlds to trade more."
     ],
-    "why": "Sanctions aim to lower the target's economic welfare by reducing trade. The hope is that the pain will change its behaviour."
+    "why": "Sanctions aim to lower the target's economic welfare by reducing trade. The hope is that the pain will change its behavior."
    }
   },
   {
@@ -761,7 +761,7 @@
      "value": 16
     },
     {
-     "label": "Grain, both specialise",
+     "label": "Grain, both specialize",
      "value": 24
     },
     {
@@ -769,7 +769,7 @@
      "value": 14
     },
     {
-     "label": "Metal, both specialise",
+     "label": "Metal, both specialize",
      "value": 16
     }
    ]
@@ -885,7 +885,7 @@
    ]
   },
   {
-   "claim": "Sanctions are a reliable way to change another world's behaviour.",
+   "claim": "Sanctions are a reliable way to change another world's behavior.",
    "other_view": "Reviews of the research find mixed results, and measuring success is itself contested. Sanctions can cut trade, but the costs can also fall on ordinary people and fields like research.",
    "cite": [
     "s11",

@@ -531,7 +531,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The vote was 48 in favour and none against. Eight members abstained, including the Soviet Union and South Africa. Two were absent."
+    "text": "The vote was 48 in favor and none against. Eight members abstained, including the Soviet Union and South Africa. Two were absent."
    },
    "show": {
     "kind": "chart",
@@ -1158,7 +1158,7 @@
    "title": "How UN members voted on the Universal Declaration of Human Rights, 10 December 1948",
    "rows": [
     {
-     "label": "In favour",
+     "label": "In favor",
      "value": 48,
      "source": "s8"
     },
@@ -1279,7 +1279,7 @@
  "other_side": [
   {
    "claim": "The Soviet Union was mainly responsible for the Cold War (orthodox view).",
-   "other_view": "Revisionist historians put more responsibility on the United States, arguing that its policy was needlessly belligerent and aimed at an Europe open to American trade. Post-revisionists say neither side alone was to blame. Later archival work led some historians, such as Gaddis, to focus more on Stalin, and newer historians question whether the story should centre on Washington and Moscow at all.",
+   "other_view": "Revisionist historians put more responsibility on the United States, arguing that its policy was needlessly belligerent and aimed at an Europe open to American trade. Post-revisionists say neither side alone was to blame. Later archival work led some historians, such as Gaddis, to focus more on Stalin, and newer historians question whether the story should center on Washington and Moscow at all.",
    "cite": [
     "s27",
     "s28",
@@ -1297,7 +1297,7 @@
   },
   {
    "claim": "The Partition death toll was about a million.",
-   "other_view": "Estimates are disputed. Britannica gives 200,000 to 2 million deaths and about 15 million displaced. Another source estimates up to about 3 million deaths from violence, hunger, suicide and disease, and 14 million uprooted. Historians also disagree about the number displaced and about whether Partition could have been avoided, since some prominent figures opposed it while others favoured separation.",
+   "other_view": "Estimates are disputed. Britannica gives 200,000 to 2 million deaths and about 15 million displaced. Another source estimates up to about 3 million deaths from violence, hunger, suicide and disease, and 14 million uprooted. Historians also disagree about the number displaced and about whether Partition could have been avoided, since some prominent figures opposed it while others favored separation.",
    "cite": [
     "s14",
     "s16",

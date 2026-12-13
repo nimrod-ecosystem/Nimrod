@@ -260,7 +260,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "STORY: A rust-coloured world called Tern, seen from orbit. A single cluster of lit domes sits on a pale plain, and a thin haze hangs over the horizon."
+    "text": "STORY: A rust-colored world called Tern, seen from orbit. A single cluster of lit domes sits on a pale plain, and a thin haze hangs over the horizon."
    },
    "cite": [],
    "move": "fade"
@@ -374,7 +374,7 @@
   {
    "say": {
     "who": "B",
-    "text": "In lab tests and computer models, a layer only two to three centimetres thick could keep the ground under it warm enough for liquid water. The authors say this regional approach is much more achievable than changing a whole planet's air."
+    "text": "In lab tests and computer models, a layer only two to three centimeters thick could keep the ground under it warm enough for liquid water. The authors say this regional approach is much more achievable than changing a whole planet's air."
    },
    "show": {
     "kind": "key_word",
@@ -398,11 +398,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Method three: release tiny engineered particles into the sky that bounce heat back down. One modelling study found Mars could warm by about 30 degrees or more within months, with about five thousand times less material than other gas schemes."
+    "text": "Method three: release tiny engineered particles into the sky that bounce heat back down. One modeling study found Mars could warm by about 30 degrees or more within months, with about five thousand times less material than other gas schemes."
    },
    "show": {
     "kind": "key_word",
-    "text": "Method 3: tiny particles in the air. 'Modelled' = a computer simulation. SPECULATIVE."
+    "text": "Method 3: tiny particles in the air. 'Modeled' = a computer simulation. SPECULATIVE."
    },
    "cite": [
     "s5",
@@ -410,7 +410,7 @@
    ],
    "move": "slide-in-left",
    "ask": {
-    "q": "A study 'modelled' this particle warming. What does that mean?",
+    "q": "A study 'modeled' this particle warming. What does that mean?",
     "right": "It was a computer simulation, and it has not been tried on Mars",
     "wrong": [
      "It was proven by a real test on Mars",
@@ -452,7 +452,7 @@
   {
    "say": {
     "who": "B",
-    "text": "That plan claimed it could take about 200 years, mostly waiting for the air to freeze. Another idea is to skip the ground and live in floating habitats about 50 kilometres up, where temperature and pressure are Earth-like. Both are SPECULATIVE and neither has been built."
+    "text": "That plan claimed it could take about 200 years, mostly waiting for the air to freeze. Another idea is to skip the ground and live in floating habitats about 50 kilometers up, where temperature and pressure are Earth-like. Both are SPECULATIVE and neither has been built."
    },
    "show": {
     "kind": "two_columns",

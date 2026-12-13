@@ -338,11 +338,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Common slips are worth knowing, because they happen to everyone. One is doing a step to only one side. Another is cancelling things that are joined by addition. Both break the balance. If you keep both sides in step and check at the end, you will catch these."
+    "text": "Common slips are worth knowing, because they happen to everyone. One is doing a step to only one side. Another is canceling things that are joined by addition. Both break the balance. If you keep both sides in step and check at the end, you will catch these."
    },
    "show": {
     "kind": "list",
-    "text": "Slip 1: changing only one side | Slip 2: cancelling terms joined by addition | Fix: do it to both sides, then check",
+    "text": "Slip 1: changing only one side | Slip 2: canceling terms joined by addition | Fix: do it to both sides, then check",
     "chart": ""
    },
    "cite": [

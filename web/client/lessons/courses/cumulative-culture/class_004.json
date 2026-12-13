@@ -547,7 +547,7 @@
   {
    "say": {
     "who": "B",
-    "text": "About 1750 BCE, Hammurabi, king of Babylon, had 282 legal judgments carved on a black stone slab over two metres tall. It now stands in the Louvre."
+    "text": "About 1750 BCE, Hammurabi, king of Babylon, had 282 legal judgments carved on a black stone slab over two meters tall. It now stands in the Louvre."
    },
    "show": {
     "kind": "picture",
@@ -701,7 +701,7 @@
   {
    "say": {
     "who": "A",
-    "text": "So how many people could read? We do not know well. In Egypt, reading centred on scribes, but scholars warn that older estimates may be too low."
+    "text": "So how many people could read? We do not know well. In Egypt, reading centered on scribes, but scholars warn that older estimates may be too low."
    },
    "show": {
     "kind": "key_word",
@@ -714,7 +714,7 @@
    "move": "fade",
    "ask": {
     "q": "What is the fair thing to say about ancient literacy?",
-    "right": "Reading was centred on trained scribes and elites, but exact numbers are uncertain",
+    "right": "Reading was centered on trained scribes and elites, but exact numbers are uncertain",
     "wrong": [
      "Almost everybody could read",
      "Only kings could read, and that is certain",
@@ -832,7 +832,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Here is the balance. Writing made it easier to keep and send knowledge across distance and time. It also changed how much we practise remembering, and it left out people who could not read."
+    "text": "Here is the balance. Writing made it easier to keep and send knowledge across distance and time. It also changed how much we practice remembering, and it left out people who could not read."
    },
    "show": {
     "kind": "two_columns",
@@ -989,7 +989,7 @@
   },
   {
    "when": "c. 1554–1045 BCE",
-   "elsewhere": "In China, the Shang dynasty practises oracle-bone divination, leaving China's earliest written records.",
+   "elsewhere": "In China, the Shang dynasty practices oracle-bone divination, leaving China's earliest written records.",
    "cite": [
     "s10"
    ]
@@ -1038,7 +1038,7 @@
   },
   {
    "claim": "Only a small elite could read and write in the ancient world.",
-   "other_view": "Reading and writing were centred on trained scribes. But some women could read and write, and scholars warn that low estimates of literacy in ancient towns may be too low.",
+   "other_view": "Reading and writing were centered on trained scribes. But some women could read and write, and scholars warn that low estimates of literacy in ancient towns may be too low.",
    "cite": [
     "s18",
     "s17"

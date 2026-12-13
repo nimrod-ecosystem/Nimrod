@@ -308,9 +308,9 @@
     "q": "Which of these is a sign of a complex society?",
     "right": "Large public buildings made by many people working together",
     "wrong": [
-     "One family farm with no neighbours",
+     "One family farm with no neighbors",
      "A single campfire shared by a small group",
-     "A lone traveller with no home"
+     "A lone traveler with no home"
     ],
     "why": "Big shared projects need leaders, planning and many workers. That is what we look for."
    }
@@ -693,7 +693,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The sites sat beside short irrigation canals that watered large fields. Archaeologists call that a sign of organised work."
+    "text": "The sites sat beside short irrigation canals that watered large fields. Archaeologists call that a sign of organized work."
    },
    "show": {
     "kind": "picture",
@@ -722,7 +722,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Stop four is Mexico's Gulf coast, home of the Olmec. Their main centres were San Lorenzo, La Venta and Tres Zapotes."
+    "text": "Stop four is Mexico's Gulf coast, home of the Olmec. Their main centers were San Lorenzo, La Venta and Tres Zapotes."
    },
    "show": {
     "kind": "heading",
@@ -736,7 +736,7 @@
   {
    "say": {
     "who": "B",
-    "text": "San Lorenzo was the top Olmec centre by 1200 BCE. La Venta peaked after 900 BCE, and was almost empty by the early 4th century BCE."
+    "text": "San Lorenzo was the top Olmec center by 1200 BCE. La Venta peaked after 900 BCE, and was almost empty by the early 4th century BCE."
    },
    "show": {
     "kind": "timeline",

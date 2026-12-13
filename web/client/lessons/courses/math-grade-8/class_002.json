@@ -272,7 +272,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A number line from 6 to 7. Dots at 6 and 7 are labelled √36 and √49. A dot in between is labelled √44, with the note 'not a whole number'."
+    "text": "A number line from 6 to 7. Dots at 6 and 7 are labeled √36 and √49. A dot in between is labeled √44, with the note 'not a whole number'."
    },
    "cite": [
     "s3",
@@ -326,7 +326,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A right triangle with both short sides labelled 1. The long slanted side is labelled √2."
+    "text": "A right triangle with both short sides labeled 1. The long slanted side is labeled √2."
    },
    "cite": [
     "s14"

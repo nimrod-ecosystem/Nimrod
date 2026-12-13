@@ -299,7 +299,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Here are three examples. The Yoruba of West Africa. The Zulu of South Africa, whose tradition includes a creator and honouring ancestors. And the Baga of Guinea, who speak of water spirits."
+    "text": "Here are three examples. The Yoruba of West Africa. The Zulu of South Africa, whose tradition includes a creator and honoring ancestors. And the Baga of Guinea, who speak of water spirits."
    },
    "show": {
     "kind": "list",
@@ -371,7 +371,7 @@
     "wrong": [
      "Through many statues and paintings of the creator.",
      "These traditions have no idea of a creator.",
-     "Only by travelling to one holy city."
+     "Only by traveling to one holy city."
     ],
     "why": "The creator is rarely shown in art or approached directly. People petition through intermediaries such as lesser spirits."
    },
@@ -425,7 +425,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Theme three: ancestors. Many traditions honour family members who have died. They are seen as guides who can speak up for the living."
+    "text": "Theme three: ancestors. Many traditions honor family members who have died. They are seen as guides who can speak up for the living."
    },
    "show": {
     "kind": "key_word",
@@ -440,7 +440,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Here is an example. Among the Yoruba, egungun is a masquerade danced to honour the ancestral dead. The name means power concealed."
+    "text": "Here is an example. Among the Yoruba, egungun is a masquerade danced to honor the ancestral dead. The name means power concealed."
    },
    "show": {
     "kind": "picture",
@@ -483,7 +483,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Egungun shows our next theme: ritual, music and dance. Masked performances are used to speak with spirits, honour ancestors, heal sickness and uphold community standards."
+    "text": "Egungun shows our next theme: ritual, music and dance. Masked performances are used to speak with spirits, honor ancestors, heal sickness and uphold community standards."
    },
    "show": {
     "kind": "key_word",
@@ -657,7 +657,7 @@
     "right": "Because devotees linked the Yoruba orishas with the saints of Roman Catholicism.",
     "wrong": [
      "Because it was founded by a saint in Cuba.",
-     "Because it honours only people who have died.",
+     "Because it honors only people who have died.",
      "Because it is written in a book of saints' lives."
     ],
     "why": "The name comes from the links some devotees made between orishas and Catholic saints."
@@ -756,7 +756,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Community matters in Candomblé. Each terreiro holds yearly celebrations for its patron orixás, and elders are respected. In Bahia, many gather on February 2 to honour Yemanjá."
+    "text": "Community matters in Candomblé. Each terreiro holds yearly celebrations for its patron orixás, and elders are respected. In Bahia, many gather on February 2 to honor Yemanjá."
    },
    "show": {
     "kind": "big_number",
@@ -768,14 +768,14 @@
    ],
    "move": "count-in",
    "ask": {
-    "q": "Which orixá is honoured at the big Bahia celebration on February 2?",
+    "q": "Which orixá is honored at the big Bahia celebration on February 2?",
     "right": "Yemanjá, goddess of the sea.",
     "wrong": [
      "Oxóssi, spirit of the forest.",
      "Yansã, spirit of wind and storms.",
      "Oxum, spirit of fresh water."
     ],
-    "why": "The February 2 festival in Bahia honours Yemanjá. Offerings are made on the beach."
+    "why": "The February 2 festival in Bahia honors Yemanjá. Offerings are made on the beach."
    },
    "ask_cite": [
     "s20",
@@ -844,11 +844,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Many Vodouists took part in the Haitian Revolution of 1791 to 1804, which ended slavery and won Haiti's independence. Most Haitians practise both Vodou and Catholicism. Vodou is often misunderstood outside Haiti."
+    "text": "Many Vodouists took part in the Haitian Revolution of 1791 to 1804, which ended slavery and won Haiti's independence. Most Haitians practice both Vodou and Catholicism. Vodou is often misunderstood outside Haiti."
    },
    "show": {
     "kind": "timeline",
-    "text": "1791–1804: Haitian Revolution | Later: Vodou becomes widely practised in Haiti, often alongside Catholicism"
+    "text": "1791–1804: Haitian Revolution | Later: Vodou becomes widely practiced in Haiti, often alongside Catholicism"
    },
    "cite": [
     "s25"
@@ -856,13 +856,13 @@
    "move": "light-in-turn",
    "ask": {
     "q": "Which statement fits Vodou and Catholicism in Haiti?",
-    "right": "Many Haitians practise both and see no contradiction.",
+    "right": "Many Haitians practice both and see no contradiction.",
     "wrong": [
      "People must give up one before taking up the other.",
      "Vodou is a branch of the Catholic Church.",
      "The two have never had any connection."
     ],
-    "why": "Most Haitians practise both Vodou and Catholicism and do not see a contradiction between them."
+    "why": "Most Haitians practice both Vodou and Catholicism and do not see a contradiction between them."
    },
    "ask_cite": [
     "s25"
@@ -871,7 +871,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Back in West Africa, Vodun is practised mainly in Benin and Togo, with followers also in parts of Ghana and Nigeria. It has been described as a way of life. Haitian Vodou formed in Haiti, rooted in West African practices."
+    "text": "Back in West Africa, Vodun is practiced mainly in Benin and Togo, with followers also in parts of Ghana and Nigeria. It has been described as a way of life. Haitian Vodou formed in Haiti, rooted in West African practices."
    },
    "show": {
     "kind": "map",
@@ -914,7 +914,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Where are these traditions practised today? Yoruba religion in Nigeria, Benin and Togo, and Ifá among Yoruba communities worldwide. Santería in Cuba and beyond. Candomblé mainly in Brazil. Vodou in Haiti and Haitian communities abroad."
+    "text": "Where are these traditions practiced today? Yoruba religion in Nigeria, Benin and Togo, and Ifá among Yoruba communities worldwide. Santería in Cuba and beyond. Candomblé mainly in Brazil. Vodou in Haiti and Haitian communities abroad."
    },
    "show": {
     "kind": "map",
@@ -990,11 +990,11 @@
     "q": "Why might this chart miss part of the picture in Benin?",
     "right": "Many people combine traditional practice with Christianity or Islam.",
     "wrong": [
-     "Nobody in Benin practises a traditional religion.",
+     "Nobody in Benin practices a traditional religion.",
      "Pie charts cannot show percentages.",
      "Benin has only one religion."
     ],
-    "why": "It is not unusual for members of one family in Benin to practise Christianity, Islam, a traditional religion, or a mix of them."
+    "why": "It is not unusual for members of one family in Benin to practice Christianity, Islam, a traditional religion, or a mix of them."
    },
    "ask_cite": [
     "s29"
@@ -1216,7 +1216,7 @@
   },
   {
    "claim": "The number of Vodun followers in Benin is well known.",
-   "other_view": "Estimates vary widely. EBSCO says roughly 40 percent of Benin's population adheres to Vodun. A Pew estimate summarised for 2020 puts other religions, including traditional faiths, at 11 percent. Many people also combine traditional practice with Christianity or Islam, so counts depend on how the question is asked.",
+   "other_view": "Estimates vary widely. EBSCO says roughly 40 percent of Benin's population adheres to Vodun. A Pew estimate summarized for 2020 puts other religions, including traditional faiths, at 11 percent. Many people also combine traditional practice with Christianity or Islam, so counts depend on how the question is asked.",
    "cite": [
     "s26",
     "s29"

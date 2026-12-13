@@ -660,7 +660,7 @@
     "q": "What does 'right mindfulness' mean?",
     "right": "Awareness of body, feelings, thoughts and what is happening",
     "wrong": [
-     "Memorising scriptures",
+     "Memorizing scriptures",
      "Avoiding harmful jobs",
      "Fasting for a day"
     ],
@@ -821,7 +821,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Real life is less tidy than the three boxes. Censuses rarely record which branch a person follows. In India, the three were often practised side by side."
+    "text": "Real life is less tidy than the three boxes. Censuses rarely record which branch a person follows. In India, the three were often practiced side by side."
    },
    "show": {
     "kind": "quote",
@@ -938,7 +938,7 @@
     "right": "Calm and steady the mind through concentration",
     "wrong": [
      "Build a temple",
-     "Memorise the Eightfold Path",
+     "Memorize the Eightfold Path",
      "Count the number of Buddhists"
     ],
     "why": "Samatha is concentration meditation for calm and tranquility. Vipassana is insight."
@@ -947,7 +947,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Traditions emphasise different methods. Zazen, seated meditation, is at the core of Zen, a Mahayana school. Mahayana generally stresses uniting calm and insight. Vipassana comes mainly from Theravada."
+    "text": "Traditions emphasize different methods. Zazen, seated meditation, is at the core of Zen, a Mahayana school. Mahayana generally stresses uniting calm and insight. Vipassana comes mainly from Theravada."
    },
    "show": {
     "kind": "list",

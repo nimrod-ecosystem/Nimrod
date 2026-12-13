@@ -109,7 +109,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Here is another way to practise: finish the sentence. One word is missing. Read the words you can see, then choose the word that fits. I, blank, the cat."
+    "text": "Here is another way to practice: finish the sentence. One word is missing. Read the words you can see, then choose the word that fits. I, blank, the cat."
    },
    "show": {
     "kind": "key_word",
@@ -187,7 +187,7 @@
   {
    "say": {
     "who": "B",
-    "text": "What to practise next. Pick two or three sentences a day and read them aloud with your finger underneath. Read the same ones again the next day. Look for short words on signs, packets and the TV. And rest when you are tired. A little, often, is better than a lot, once."
+    "text": "What to practice next. Pick two or three sentences a day and read them aloud with your finger underneath. Read the same ones again the next day. Look for short words on signs, packets and the TV. And rest when you are tired. A little, often, is better than a lot, once."
    },
    "show": {
     "kind": "list",
@@ -240,7 +240,7 @@
    ]
   },
   {
-   "topic": "What to practise next",
+   "topic": "What to practice next",
    "links": [
     "[[Three important words: yes, no, help]]",
     "[[Spelling by choosing letters: everyday words]]"

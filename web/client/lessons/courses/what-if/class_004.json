@@ -482,11 +482,11 @@
   {
    "say": {
     "who": "B",
-    "text": "But if galaxies drift apart, matter thins out. To keep the same look, new matter must appear. That is continuous creation: mostly hydrogen, in amounts too small to detect. One historian's figure is about three atoms per cubic metre per million years."
+    "text": "But if galaxies drift apart, matter thins out. To keep the same look, new matter must appear. That is continuous creation: mostly hydrogen, in amounts too small to detect. One historian's figure is about three atoms per cubic meter per million years."
    },
    "show": {
     "kind": "big_number",
-    "text": "About 3 atoms per cubic metre per million years (one account's figure)"
+    "text": "About 3 atoms per cubic meter per million years (one account's figure)"
    },
    "cite": [
     "s2",

@@ -325,7 +325,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A square game map with each side labelled x + 2 tiles."
+    "text": "A square game map with each side labeled x + 2 tiles."
    },
    "cite": [],
    "move": "fade"

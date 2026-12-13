@@ -512,11 +512,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Here is brain size over time, in cubic centimetres. Scientists measure the space inside ancient skulls, because we have no ancient brains to weigh."
+    "text": "Here is brain size over time, in cubic centimeters. Scientists measure the space inside ancient skulls, because we have no ancient brains to weigh."
    },
    "show": {
     "kind": "chart",
-    "text": "Brain size of some human ancestors (cubic centimetres)",
+    "text": "Brain size of some human ancestors (cubic centimeters)",
     "chart": "c1"
    },
    "cite": [
@@ -599,7 +599,7 @@
     "wrong": [
      "Gene changes caused people to start farming yams.",
      "Farming had no effect on disease.",
-     "Any gene a culture favours is always harmless."
+     "Any gene a culture favors is always harmless."
     ],
     "why": "Farming changed the environment. That raised the benefit of a gene that protects against malaria, even though two copies cause illness."
    }
@@ -705,7 +705,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Two ways to copy. Emulation means aiming for the same result by your own method. Imitation means copying the method itself. Chimpanzees favour emulation when they can see how the thing works."
+    "text": "Two ways to copy. Emulation means aiming for the same result by your own method. Imitation means copying the method itself. Chimpanzees favor emulation when they can see how the thing works."
    },
    "show": {
     "kind": "two_columns",
@@ -814,7 +814,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Teaching helps too. One definition: behaviour that evolved to help others learn."
+    "text": "Teaching helps too. One definition: behavior that evolved to help others learn."
    },
    "show": {
     "kind": "key_word",
@@ -872,7 +872,7 @@
     "right": "Dairying and lactase persistence; yam farming and the sickle cell gene.",
     "wrong": [
      "Learning to swim and then having children who are born able to swim.",
-     "Memorising a poem and passing the memory on through DNA.",
+     "Memorizing a poem and passing the memory on through DNA.",
      "Wearing glasses and having children with sharper eyes."
     ],
     "why": "The first pair is the one backed by evidence. A cultural practice changed which gene versions helped, so those versions became more common. Skills a person learns are not passed on through DNA."
@@ -895,7 +895,7 @@
   {
    "id": "c1",
    "kind": "bar",
-   "title": "Brain size of some human ancestors (cubic centimetres)",
+   "title": "Brain size of some human ancestors (cubic centimeters)",
    "rows": [
     {
      "label": "Australopithecus afarensis (about 3 million years ago)",
@@ -1063,7 +1063,7 @@
   },
   {
    "claim": "Over-imitation shows humans copy far more faithfully than chimpanzees.",
-   "other_view": "The results are strong, but the over-imitation studies have often used preschoolers from WEIRD (Western, educated, industrialised, rich, democratic) contexts. Another review argues that child and chimpanzee imitation may not be very different.",
+   "other_view": "The results are strong, but the over-imitation studies have often used preschoolers from WEIRD (Western, educated, industrialized, rich, democratic) contexts. Another review argues that child and chimpanzee imitation may not be very different.",
    "cite": [
     "s21",
     "s30"

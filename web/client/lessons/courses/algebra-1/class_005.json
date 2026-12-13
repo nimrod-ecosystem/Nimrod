@@ -310,7 +310,7 @@
      "x = 5",
      "Every number is a solution"
     ],
-    "why": "4 = 9 is false for every value of x, so the equation is a contradiction. The cancelling x does not mean x = 0."
+    "why": "4 = 9 is false for every value of x, so the equation is a contradiction. The canceling x does not mean x = 0."
    }
   },
   {

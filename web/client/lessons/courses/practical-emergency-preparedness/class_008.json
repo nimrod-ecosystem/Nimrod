@@ -759,11 +759,11 @@
   {
    "say": {
     "who": "A",
-    "text": "So other people must hear it. Interconnect alarms so the whole home hears. A strobe outside can catch neighbours' attention, and emergency call systems exist too."
+    "text": "So other people must hear it. Interconnect alarms so the whole home hears. A strobe outside can catch neighbors' attention, and emergency call systems exist too."
    },
    "show": {
     "kind": "list",
-    "text": "Interconnected alarms\nStrobe light outside for neighbours\nEmergency call systems"
+    "text": "Interconnected alarms\nStrobe light outside for neighbors\nEmergency call systems"
    },
    "cite": [
     "s7",
@@ -830,7 +830,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Rules vary by place. Check with your local fire department or 911 center about local alarm rules, including CO, and any free alarm programmes. Use the non-emergency number, not 911."
+    "text": "Rules vary by place. Check with your local fire department or 911 center about local alarm rules, including CO, and any free alarm programs. Use the non-emergency number, not 911."
    },
    "show": {
     "kind": "quote",

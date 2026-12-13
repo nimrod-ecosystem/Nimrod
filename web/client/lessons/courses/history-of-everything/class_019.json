@@ -405,7 +405,7 @@
   {
    "say": {
     "who": "A",
-    "text": "And it travelled far. Iron furnaces turn up in Nigeria by about 750 BCE. By about 500 BCE, smiths in China's state of Wu were making cast iron."
+    "text": "And it traveled far. Iron furnaces turn up in Nigeria by about 750 BCE. By about 500 BCE, smiths in China's state of Wu were making cast iron."
    },
    "show": {
     "kind": "map",
@@ -546,7 +546,7 @@
     "wrong": [
      "It was a reward for the most loyal towns.",
      "It was mainly a way to find new iron mines.",
-     "It was a favour to the families who were moved."
+     "It was a favor to the families who were moved."
     ],
     "why": "Deportation was a tool of control. It broke up communities and tied provinces into one system."
    }
@@ -771,7 +771,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Royal inspectors, the King's Eyes and Ears, also travelled the empire, checking on loyalty and efficiency."
+    "text": "Royal inspectors, the King's Eyes and Ears, also traveled the empire, checking on loyalty and efficiency."
    },
    "show": {
     "kind": "key_word",
@@ -813,7 +813,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Persia did not run everything from the centre. Local temples and villages helped with administration and tax collection. Practices differed from place to place."
+    "text": "Persia did not run everything from the center. Local temples and villages helped with administration and tax collection. Practices differed from place to place."
    },
    "show": {
     "kind": "key_word",
@@ -960,7 +960,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Next door lived the early Hebrew societies, the kingdoms of Israel and Judah. Both kingdoms are well attested in archaeology and in texts from their neighbours."
+    "text": "Next door lived the early Hebrew societies, the kingdoms of Israel and Judah. Both kingdoms are well attested in archaeology and in texts from their neighbors."
    },
    "show": {
     "kind": "map",

@@ -702,11 +702,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Another study analysed over 1,100 codas from whales off Dominica. It found two vowel-like patterns, a little like our 'a' and 'i'."
+    "text": "Another study analyzed over 1,100 codas from whales off Dominica. It found two vowel-like patterns, a little like our 'a' and 'i'."
    },
    "show": {
     "kind": "big_number",
-    "text": "1,100+ codas analysed"
+    "text": "1,100+ codas analyzed"
    },
    "cite": [
     "s15",

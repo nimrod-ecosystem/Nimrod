@@ -426,7 +426,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Now a surprise. Quetzalcoatlus was a real flying reptile, not a dinosaur. Estimates give it a wingspan of 10 to 12 metres and a weight of 75 to 544 kilograms."
+    "text": "Now a surprise. Quetzalcoatlus was a real flying reptile, not a dinosaur. Estimates give it a wingspan of 10 to 12 meters and a weight of 75 to 544 kilograms."
    },
    "show": {
     "kind": "chart",
@@ -468,7 +468,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Notice the numbers are wide. Wingspan estimates have ranged from about 5 to nearly 26 metres, because the fossils are partial. We give the other side of the debate at the end."
+    "text": "Notice the numbers are wide. Wingspan estimates have ranged from about 5 to nearly 26 meters, because the fossils are partial. We give the other side of the debate at the end."
    },
    "show": {
     "kind": "key_word",
@@ -498,7 +498,7 @@
     "wrong": [
      "Tiny wings and thick, heavy bones.",
      "Small wings that flap very fast on a very heavy body.",
-     "A heavy armour shell over the whole body."
+     "A heavy armor shell over the whole body."
     ],
     "why": "Large wings and a light body lower the wing loading. Soaring saves muscle power."
    }
@@ -545,7 +545,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Real animals do make chemical defences. The bombardier beetle keeps two chemicals, hydrogen peroxide and hydroquinone, in a storage bladder, where they just sit. A separate chamber holds enzymes."
+    "text": "Real animals do make chemical defenses. The bombardier beetle keeps two chemicals, hydrogen peroxide and hydroquinone, in a storage bladder, where they just sit. A separate chamber holds enzymes."
    },
    "show": {
     "kind": "picture",
@@ -598,7 +598,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Another real example: spitting cobras. They squeeze muscles around their venom glands and spray venom from the fangs, as far as about 3 metres. They aim for the eyes."
+    "text": "Another real example: spitting cobras. They squeeze muscles around their venom glands and spray venom from the fangs, as far as about 3 meters. They aim for the eyes."
    },
    "show": {
     "kind": "picture",
@@ -613,7 +613,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Spitting is for defence. It evolved three separate times in cobras, so nature does invent 'spray it at an attacker' more than once. Neither animal makes flame."
+    "text": "Spitting is for defense. It evolved three separate times in cobras, so nature does invent 'spray it at an attacker' more than once. Neither animal makes flame."
    },
    "show": {
     "kind": "key_word",
@@ -630,7 +630,7 @@
     "right": "Real animals can store a harmful chemical safely and spray it at attackers, but neither makes flame.",
     "wrong": [
      "Real animals can breathe flame if they are big enough.",
-     "Chemical defences only work on very large animals.",
+     "Chemical defenses only work on very large animals.",
      "Real animals never store chemicals in their bodies."
     ],
     "why": "The beetle and the cobra both keep a harmful liquid safely inside and fire it out. Neither one burns."
@@ -760,7 +760,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A grey-green dragon with long thin wings spread on a sunny castle wall. Merlin stands below with a quill and scroll. Nimrod the cat sits nearby, bored."
+    "text": "A gray-green dragon with long thin wings spread on a sunny castle wall. Merlin stands below with a quill and scroll. Nimrod the cat sits nearby, bored."
    },
    "cite": [],
    "move": "fade"
@@ -841,7 +841,7 @@
   {
    "say": {
     "who": "B",
-    "text": "So King Kenny has choices: share the flock, hunt wild deer, or find the dragon a home further away. Dame Gladys would want the sheep counted. A flying giant is a very hungry neighbour."
+    "text": "So King Kenny has choices: share the flock, hunt wild deer, or find the dragon a home further away. Dame Gladys would want the sheep counted. A flying giant is a very hungry neighbor."
    },
    "show": {
     "kind": "key_word",
@@ -971,7 +971,7 @@
    ]
   },
   {
-   "topic": "Fire triangle and chemical defences",
+   "topic": "Fire triangle and chemical defenses",
    "links": [
     "[[Science of a Wizard: Energy, Chemistry and Evidence]]"
    ]
@@ -1023,7 +1023,7 @@
   },
   {
    "claim": "A cold-blooded dragon would be the cheapest to feed.",
-   "other_view": "The trade-off is real. A cold-blooded animal works poorly when cool and cannot move fast. The same source notes that some large living reptiles lean towards warm-blooded behaviour, so a flyer might be a middle case that eats more than our estimate.",
+   "other_view": "The trade-off is real. A cold-blooded animal works poorly when cool and cannot move fast. The same source notes that some large living reptiles lean towards warm-blooded behavior, so a flyer might be a middle case that eats more than our estimate.",
    "cite": [
     "s21"
    ]

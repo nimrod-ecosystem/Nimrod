@@ -487,7 +487,7 @@
      "Because Yazidis do not believe in God",
      "Because they say the label is too kind"
     ],
-    "why": "Yazidis believe in one God and honour the Peacock Angel. They say outsiders made a mistaken link with Satan."
+    "why": "Yazidis believe in one God and honor the Peacock Angel. They say outsiders made a mistaken link with Satan."
    }
   },
   {
@@ -522,7 +522,7 @@
   {
    "say": {
     "who": "A",
-    "text": "At Lalish lies the tomb of Sheikh Adi, a 12th-century figure the Yazidis honour. It sits beneath the highest of six cone-shaped domes."
+    "text": "At Lalish lies the tomb of Sheikh Adi, a 12th-century figure the Yazidis honor. It sits beneath the highest of six cone-shaped domes."
    },
    "show": {
     "kind": "picture",
@@ -541,7 +541,7 @@
      "A large church in Europe",
      "A mountain-top cave"
     ],
-    "why": "Lalish is the Yazidi religious centre. The tomb of Sheikh Adi is there."
+    "why": "Lalish is the Yazidi religious center. The tomb of Sheikh Adi is there."
    }
   },
   {
@@ -561,11 +561,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Now festivals. The New Year is called Red Wednesday, in April. Yazidis count each day from sunset. So on Tuesday evening they boil and colour eggs, bake festive bread and visit graves."
+    "text": "Now festivals. The New Year is called Red Wednesday, in April. Yazidis count each day from sunset. So on Tuesday evening they boil and color eggs, bake festive bread and visit graves."
    },
    "show": {
     "kind": "picture",
-    "text": "Hard-boiled eggs dyed in bright spring colours."
+    "text": "Hard-boiled eggs dyed in bright spring colors."
    },
    "cite": [
     "s3"
@@ -573,7 +573,7 @@
    "move": "fade",
    "ask": {
     "q": "On the evening before Red Wednesday, what do Yazidis do?",
-    "right": "They boil and colour eggs, bake festive bread and visit graves",
+    "right": "They boil and color eggs, bake festive bread and visit graves",
     "wrong": [
      "They sail down a river in white robes",
      "They walk to a mountain tomb in Galilee",
@@ -585,7 +585,7 @@
   {
    "say": {
     "who": "B",
-    "text": "On Red Wednesday many visit temples, especially Lalish. On the hills nearby they tie colourful ribbons to wishing trees. At Lalish, the religious leaders also light 365 lamps, one for each day of the year."
+    "text": "On Red Wednesday many visit temples, especially Lalish. On the hills nearby they tie colorful ribbons to wishing trees. At Lalish, the religious leaders also light 365 lamps, one for each day of the year."
    },
    "show": {
     "kind": "list",
@@ -796,7 +796,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now the Mandaeans. They honour John the Baptist and practise frequent baptism. They use an ancient language, Mandaic, in worship."
+    "text": "Now the Mandaeans. They honor John the Baptist and practice frequent baptism. They use an ancient language, Mandaic, in worship."
    },
    "show": {
     "kind": "key_word",
@@ -878,7 +878,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Mandaeans honour John the Baptist, called Yahya, as a teacher, healer and messenger of Light and Truth."
+    "text": "Mandaeans honor John the Baptist, called Yahya, as a teacher, healer and messenger of Light and Truth."
    },
    "show": {
     "kind": "key_word",
@@ -911,7 +911,7 @@
      "Yes, once on a deathbed",
      "Yes, once a year at New Year"
     ],
-    "why": "Mandaeans practise frequent baptism as ritual purification, not as initiation."
+    "why": "Mandaeans practice frequent baptism as ritual purification, not as initiation."
    }
   },
   {
@@ -1046,7 +1046,7 @@
    ],
    "move": "fade",
    "ask": {
-    "q": "Which mountain is the centre of Samaritan religion?",
+    "q": "Which mountain is the center of Samaritan religion?",
     "right": "Mount Gerizim",
     "wrong": [
      "Mount Lalish",
@@ -1116,7 +1116,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Samaritans also keep the Sabbath, Sukkot and Shavuot, and follow purity and food laws. They do not keep Purim or Hanukkah. Their religion centres on a hereditary high priesthood."
+    "text": "Samaritans also keep the Sabbath, Sukkot and Shavuot, and follow purity and food laws. They do not keep Purim or Hanukkah. Their religion centers on a hereditary high priesthood."
    },
    "show": {
     "kind": "list",
@@ -1173,11 +1173,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Yazidis have faced persecution, partly because their beliefs were misunderstood. In August 2014 the group called IS attacked Sinjar, and over 350,000 Yazidis fled their homes. Germany formally recognised a genocide in January 2023."
+    "text": "Yazidis have faced persecution, partly because their beliefs were misunderstood. In August 2014 the group called IS attacked Sinjar, and over 350,000 Yazidis fled their homes. Germany formally recognized a genocide in January 2023."
    },
    "show": {
     "kind": "timeline",
-    "text": "August 2014: attack on Sinjar • January 2023: German parliament recognises genocide"
+    "text": "August 2014: attack on Sinjar • January 2023: German parliament recognizes genocide"
    },
    "cite": [
     "s1",
@@ -1192,7 +1192,7 @@
    },
    "show": {
     "kind": "key_word",
-    "text": "Closed, but part of the neighbourhood"
+    "text": "Closed, but part of the neighborhood"
    },
    "cite": [
     "s11"
@@ -1337,7 +1337,7 @@
      "The Druze",
      "The Samaritans"
     ],
-    "why": "Mandaeans practise frequent baptism (masbuta) in flowing water as purification."
+    "why": "Mandaeans practice frequent baptism (masbuta) in flowing water as purification."
    }
   },
   {
@@ -1481,7 +1481,7 @@
   },
   {
    "when": "1021 to 1043 CE",
-   "elsewhere": "The Druze say al-Hakim went into hiding in 1021, and that the door to joining the faith closed by about 1043. Sheikh Adi, honoured by Yazidis, was born a few decades later, in the 1070s.",
+   "elsewhere": "The Druze say al-Hakim went into hiding in 1021, and that the door to joining the faith closed by about 1043. Sheikh Adi, honored by Yazidis, was born a few decades later, in the 1070s.",
    "cite": [
     "s17",
     "s11",

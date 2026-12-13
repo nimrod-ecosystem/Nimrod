@@ -540,7 +540,7 @@
   {
    "say": {
     "who": "B",
-    "text": "It was later shown to belong to a woolly rhinoceros, an extinct animal. A museum's example of such a skull is about 50,000 years old. The palaeontologist Franz Unger identified the Klagenfurt skull in 1840."
+    "text": "It was later shown to belong to a woolly rhinoceros, an extinct animal. A museum's example of such a skull is about 50,000 years old. The paleontologist Franz Unger identified the Klagenfurt skull in 1840."
    },
    "show": {
     "kind": "key_word",
@@ -595,7 +595,7 @@
   {
    "say": {
     "who": "A",
-    "text": "In 2024 two palaeontologists at the University of Portsmouth tested her griffin idea and found it unconvincing. Their view of dragons and dinosaurs is that there is no evidence, only speculation."
+    "text": "In 2024 two paleontologists at the University of Portsmouth tested her griffin idea and found it unconvincing. Their view of dragons and dinosaurs is that there is no evidence, only speculation."
    },
    "show": {
     "kind": "quote",
@@ -792,7 +792,7 @@
  "other_side": [
   {
    "claim": "Fossils inspired some dragon and monster legends.",
-   "other_view": "Adrienne Mayor argues that some fantastic monsters were based on real fossils. Palaeontologists Mark Witton and Richard Hing tested her griffin example in 2024 and found it unconvincing. Witton says the dragons-and-dinosaurs link has no evidential basis and is speculation. The Portsmouth team agrees that fossils have inspired folklore in other cases, so the real question is which cases have evidence.",
+   "other_view": "Adrienne Mayor argues that some fantastic monsters were based on real fossils. Paleontologists Mark Witton and Richard Hing tested her griffin example in 2024 and found it unconvincing. Witton says the dragons-and-dinosaurs link has no evidential basis and is speculation. The Portsmouth team agrees that fossils have inspired folklore in other cases, so the real question is which cases have evidence.",
    "cite": [
     "s16",
     "s15",
@@ -800,7 +800,7 @@
    ]
   },
   {
-   "claim": "The Klagenfurt dragon fountain was modelled on the woolly rhinoceros skull.",
+   "claim": "The Klagenfurt dragon fountain was modeled on the woolly rhinoceros skull.",
    "other_view": "This is often repeated, and it goes back to Franz Unger in 1840. Witton is more cautious. He notes the dragon's head and the skull are not very similar, and says the fossil may have inspired ideas more than exact anatomy.",
    "cite": [
     "s12"

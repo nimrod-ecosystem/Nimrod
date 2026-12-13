@@ -1914,7 +1914,7 @@ export const RIGHT_TO_REPAIR = {
    "right_answer": "Software ties each part to its device, so a swapped part may not fully work.",
    "wrong_answers": [
     "Selling two spare parts for the price of one.",
-    "Putting parts in matching colours.",
+    "Putting parts in matching colors.",
     "A rule that two people must repair together."
    ],
    "why": "The device 'recognizes' each part, and an unrecognized part can cause limits or warnings.",

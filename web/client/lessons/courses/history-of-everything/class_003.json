@@ -274,11 +274,11 @@
   {
    "say": {
     "who": "B",
-    "text": "How does a star get born? Gas gathers into a cloud. The cloud cools, and that lets it collapse under its own gravity. As it squeezes down, its centre gets hotter and the pressure climbs. At last the centre is hot enough for hydrogen atoms to fuse together and release energy as light. That moment is a star switching on. Dark matter, which we meet later, helped gather the gas together."
+    "text": "How does a star get born? Gas gathers into a cloud. The cloud cools, and that lets it collapse under its own gravity. As it squeezes down, its center gets hotter and the pressure climbs. At last the center is hot enough for hydrogen atoms to fuse together and release energy as light. That moment is a star switching on. Dark matter, which we meet later, helped gather the gas together."
    },
    "show": {
     "kind": "picture",
-    "text": "A cloud of gas squeezing into a glowing ball. Light begins at its centre."
+    "text": "A cloud of gas squeezing into a glowing ball. Light begins at its center."
    },
    "cite": [
     "s2",
@@ -403,7 +403,7 @@
    ],
    "move": "fade",
    "ask": {
-    "q": "MoM-z14's light has travelled about 13.5 billion years to reach us. What are we seeing?",
+    "q": "MoM-z14's light has traveled about 13.5 billion years to reach us. What are we seeing?",
     "right": "The galaxy as it was about 280 million years after the Big Bang.",
     "wrong": [
      "The galaxy as it looks today.",
@@ -416,7 +416,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Now back to the puzzle. Stars are element factories. In their hot centres, fusion builds heavier atoms from lighter ones. The well-established range runs from helium all the way up to iron. Big stars burn faster, build heavier atoms, and die more dramatically than small ones."
+    "text": "Now back to the puzzle. Stars are element factories. In their hot centers, fusion builds heavier atoms from lighter ones. The well-established range runs from helium all the way up to iron. Big stars burn faster, build heavier atoms, and die more dramatically than small ones."
    },
    "show": {
     "kind": "list",
@@ -546,7 +546,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Dark matter first. It has gravity, but it does not reflect, absorb or give off light, at least not enough for us to detect. Fritz Zwicky suggested something like it in 1933. The convincing evidence came in the 1970s from Vera Rubin and Kent Ford. They found that stars in the outer parts of galaxies orbit about as fast as stars near the centre. Visible matter alone cannot explain that, so galaxies must hold extra mass we cannot see."
+    "text": "Dark matter first. It has gravity, but it does not reflect, absorb or give off light, at least not enough for us to detect. Fritz Zwicky suggested something like it in 1933. The convincing evidence came in the 1970s from Vera Rubin and Kent Ford. They found that stars in the outer parts of galaxies orbit about as fast as stars near the center. Visible matter alone cannot explain that, so galaxies must hold extra mass we cannot see."
    },
    "show": {
     "kind": "picture",
@@ -573,13 +573,13 @@
    "move": "fade",
    "ask": {
     "q": "What did Vera Rubin's measurements of galaxies show?",
-    "right": "Stars far from a galaxy's centre orbit about as fast as stars near it, which suggests extra unseen mass.",
+    "right": "Stars far from a galaxy's center orbit about as fast as stars near it, which suggests extra unseen mass.",
     "wrong": [
      "Galaxies do not spin at all.",
      "Stars in galaxies are all the same age.",
      "Galaxies are made only of hydrogen."
     ],
-    "why": "The speeds stay high far from the centre, so more mass than we can see must be pulling on those stars."
+    "why": "The speeds stay high far from the center, so more mass than we can see must be pulling on those stars."
    }
   },
   {
@@ -674,11 +674,11 @@
   {
    "say": {
     "who": "A",
-    "text": "The Hubble Deep Field is a favourite story. After a repair mission in 1993, Hubble could take much sharper pictures of faraway galaxies. In December 1995 astronomers pointed it at a patch of sky that looked empty, and they kept it there for ten days over Christmas. The result was 342 exposures, and about 3,000 galaxies. Here is a fun coincidence. Webb launched on Christmas Day in 2021."
+    "text": "The Hubble Deep Field is a favorite story. After a repair mission in 1993, Hubble could take much sharper pictures of faraway galaxies. In December 1995 astronomers pointed it at a patch of sky that looked empty, and they kept it there for ten days over Christmas. The result was 342 exposures, and about 3,000 galaxies. Here is a fun coincidence. Webb launched on Christmas Day in 2021."
    },
    "show": {
     "kind": "picture",
-    "text": "A black square of sky packed with thousands of tiny galaxies of different shapes and colours."
+    "text": "A black square of sky packed with thousands of tiny galaxies of different shapes and colors."
    },
    "cite": [
     "s13",
@@ -896,7 +896,7 @@
   },
   {
    "claim": "Neutron-star mergers are the main source of the heaviest elements such as gold.",
-   "other_view": "After the 2017 merger, many scientists favoured mergers. Others now ask whether a rare kind of supernova may also contribute. One analysis says that if supernovae make these elements, only a small share, under 1 percent, do. The question is not settled.",
+   "other_view": "After the 2017 merger, many scientists favored mergers. Others now ask whether a rare kind of supernova may also contribute. One analysis says that if supernovae make these elements, only a small share, under 1 percent, do. The question is not settled.",
    "cite": [
     "s4",
     "s6"
@@ -904,7 +904,7 @@
   },
   {
    "claim": "Dark matter is real and is the best explanation for galaxy motions.",
-   "other_view": "A minority of scientists favour modified gravity (MOND) instead. They say it predicts galaxy rotation from visible matter alone. Most of the scientific community regards MOND as not viable, since dark matter explains more things across more scales.",
+   "other_view": "A minority of scientists favor modified gravity (MOND) instead. They say it predicts galaxy rotation from visible matter alone. Most of the scientific community regards MOND as not viable, since dark matter explains more things across more scales.",
    "cite": [
     "s9",
     "s10"

@@ -441,11 +441,11 @@
   {
    "say": {
     "who": "A",
-    "text": "One famous example is Dickinsonia. It was segmented and pancake-shaped, and it could reach a metre long. These creatures lived stuck to mats of microbes on shallow sea floors."
+    "text": "One famous example is Dickinsonia. It was segmented and pancake-shaped, and it could reach a meter long. These creatures lived stuck to mats of microbes on shallow sea floors."
    },
    "show": {
     "kind": "picture",
-    "text": "A flat, ribbed, pancake-shaped Dickinsonia, up to one metre long, lying on a slimy microbial mat"
+    "text": "A flat, ribbed, pancake-shaped Dickinsonia, up to one meter long, lying on a slimy microbial mat"
    },
    "cite": [
     "s6",
@@ -593,11 +593,11 @@
   {
    "say": {
     "who": "B",
-    "text": "The star of the Cambrian was the trilobite. It was an armoured animal with a hard skeleton. Trilobites first appear about 521 million years ago and ranged from the size of a coin to the size of a tyre."
+    "text": "The star of the Cambrian was the trilobite. It was an armored animal with a hard skeleton. Trilobites first appear about 521 million years ago and ranged from the size of a coin to the size of a tyre."
    },
    "show": {
     "kind": "picture",
-    "text": "A trilobite: an oval, three-lobed armoured animal with segments, walking on the sea floor"
+    "text": "A trilobite: an oval, three-lobed armored animal with segments, walking on the sea floor"
    },
    "cite": [
     "s8",
@@ -690,7 +690,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Stop three: fish. The first fish had no jaws. Armoured, jawless fish ruled the early oceans. Jawed fish came later and spread widely."
+    "text": "Stop three: fish. The first fish had no jaws. Armored, jawless fish ruled the early oceans. Jawed fish came later and spread widely."
    },
    "show": {
     "kind": "key_word",
@@ -720,7 +720,7 @@
   {
    "say": {
     "who": "B",
-    "text": "A giant of that age was Dunkleosteus, an armoured fish with bony blades for biting. It may have been the first vertebrate top predator. Its size is an informed guess, because mostly the head survives. A 2022 analysis suggests under five metres."
+    "text": "A giant of that age was Dunkleosteus, an armored fish with bony blades for biting. It may have been the first vertebrate top predator. Its size is an informed guess, because mostly the head survives. A 2022 analysis suggests under five meters."
    },
    "show": {
     "kind": "picture",
@@ -864,7 +864,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now fungi, the group with mushrooms and moulds. They are not plants or animals. Plants may have teamed up with fungi to cope with life on land. By genetic estimates fungi are far older, but their early fossils are scarce."
+    "text": "Now fungi, the group with mushrooms and molds. They are not plants or animals. Plants may have teamed up with fungi to cope with life on land. By genetic estimates fungi are far older, but their early fossils are scarce."
    },
    "show": {
     "kind": "key_word",
@@ -893,7 +893,7 @@
     "q": "What is the earliest evidence of land plants?",
     "right": "Tiny fossil spores about 475 million years old.",
     "wrong": [
-     "Giant forests with trees 30 metres tall.",
+     "Giant forests with trees 30 meters tall.",
      "Flowers with petals.",
      "Footprints in mud."
     ],
@@ -903,7 +903,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Plants then grew taller. By the Late Devonian, trees like Archaeopteris stood 20 metres tall or more. It is not the bird Archaeopteryx, just a confusingly similar name. Together with other early trees, it formed the first forests."
+    "text": "Plants then grew taller. By the Late Devonian, trees like Archaeopteris stood 20 meters tall or more. It is not the bird Archaeopteryx, just a confusingly similar name. Together with other early trees, it formed the first forests."
    },
    "show": {
     "kind": "picture",
@@ -1353,7 +1353,7 @@
   },
   {
    "when": "About 390 to 380 million years ago",
-   "elsewhere": "Tetrapod-line fish evolved from lobe-finned fish while giant armoured fish like Dunkleosteus hunted in the seas.",
+   "elsewhere": "Tetrapod-line fish evolved from lobe-finned fish while giant armored fish like Dunkleosteus hunted in the seas.",
    "cite": [
     "s27",
     "s22"

@@ -5,12 +5,12 @@
   "high school",
   "adult"
  ],
- "length_note": "17 classes, about 8 hours in total. Class 1 sets the ground rules. Classes 2 to 5 cover the traditions that began in South Asia. Classes 6 to 10 cover the Abrahamic traditions and their neighbours in West Asia. Classes 11 and 12 cover East Asia. Classes 13 to 15 cover Indigenous and traditional religions, which get three classes so they are not squeezed into an afterthought. Class 16 covers newer movements and non-religious worldviews. Class 17 pulls the course together. Each class is 20 to 35 minutes, so a learner can finish it in one sitting, or in short pieces with breaks, without getting tired. The largest and most varied traditions (Christianity, Hinduism, Buddhism, Islam, Judaism) get the longest classes. Smaller traditions are grouped only where they share a region or history, so each one still gets real attention. Every class describes each tradition as its own followers and scholars do, covering beliefs, practices, history, holidays and where it is practised today. No class ranks religions or says which is true. Every class needs sourced research, including numbers and dates, before the lesson is written.",
+ "length_note": "17 classes, about 8 hours in total. Class 1 sets the ground rules. Classes 2 to 5 cover the traditions that began in South Asia. Classes 6 to 10 cover the Abrahamic traditions and their neighbors in West Asia. Classes 11 and 12 cover East Asia. Classes 13 to 15 cover Indigenous and traditional religions, which get three classes so they are not squeezed into an afterthought. Class 16 covers newer movements and non-religious worldviews. Class 17 pulls the course together. Each class is 20 to 35 minutes, so a learner can finish it in one sitting, or in short pieces with breaks, without getting tired. The largest and most varied traditions (Christianity, Hinduism, Buddhism, Islam, Judaism) get the longest classes. Smaller traditions are grouped only where they share a region or history, so each one still gets real attention. Every class describes each tradition as its own followers and scholars do, covering beliefs, practices, history, holidays and where it is practiced today. No class ranks religions or says which is true. Every class needs sourced research, including numbers and dates, before the lesson is written.",
  "classes": [
   {
    "n": 1,
    "title": "How to Learn About Religions Respectfully",
-   "goal": "Explain the difference between describing a belief and endorsing it. Use the course's basic vocabulary. Know the five questions asked about every tradition: beliefs, practices, history, holidays, where practised today.",
+   "goal": "Explain the difference between describing a belief and endorsing it. Use the course's basic vocabulary. Know the five questions asked about every tradition: beliefs, practices, history, holidays, where practiced today.",
    "minutes": 20,
    "topics": [
     "Describing, not judging: how this course works",
@@ -25,7 +25,7 @@
   {
    "n": 2,
    "title": "Hinduism",
-   "goal": "Describe the main ideas, texts, practices and festivals of Hinduism. Explain why Hindus themselves describe it as diverse, and say where it is practised today.",
+   "goal": "Describe the main ideas, texts, practices and festivals of Hinduism. Explain why Hindus themselves describe it as diverse, and say where it is practiced today.",
    "minutes": 30,
    "topics": [
     "Origins and history as Hindus and scholars describe them",
@@ -56,7 +56,7 @@
   {
    "n": 4,
    "title": "Buddhism",
-   "goal": "Describe the Buddha's life as Buddhists tell it and the core teachings. Tell apart the main Buddhist traditions and say where each is practised.",
+   "goal": "Describe the Buddha's life as Buddhists tell it and the core teachings. Tell apart the main Buddhist traditions and say where each is practiced.",
    "minutes": 30,
    "topics": [
     "The life of the Buddha",
@@ -162,7 +162,7 @@
   {
    "n": 11,
    "title": "Chinese Traditions: Confucianism, Daoism and Folk Religion",
-   "goal": "Describe the main ideas and practices of Confucian, Daoist and Chinese folk traditions. Explain how people often combine them, and say where they are practised today.",
+   "goal": "Describe the main ideas and practices of Confucian, Daoist and Chinese folk traditions. Explain how people often combine them, and say where they are practiced today.",
    "minutes": 30,
    "topics": [
     "Confucius and the emphasis on family and ethics",
@@ -170,14 +170,14 @@
     "Chinese folk religion: ancestors, local deities, festivals",
     "Festivals such as Lunar New Year, Qingming and Mid-Autumn",
     "Why many people do not see these as separate religions",
-    "Where these traditions are practised today"
+    "Where these traditions are practiced today"
    ],
    "needs_research": true
   },
   {
    "n": 12,
    "title": "Shinto and Other Religions of Japan, Korea and Vietnam",
-   "goal": "Describe Shinto and at least three other religions of this region. Name key practices and festivals and say where they are practised today.",
+   "goal": "Describe Shinto and at least three other religions of this region. Name key practices and festivals and say where they are practiced today.",
    "minutes": 30,
    "topics": [
     "Shinto: kami, shrines and purification",
@@ -185,7 +185,7 @@
     "Tenrikyo, a religion that began in Japan",
     "Korean shamanic practice (Muism)",
     "Cao Dai in Vietnam",
-    "Where these traditions are practised today"
+    "Where these traditions are practiced today"
    ],
    "needs_research": true
   },
@@ -200,7 +200,7 @@
     "Ritual, music, dance and divination",
     "Diaspora traditions: Santería, Candomblé, Vodou",
     "Festivals and community life",
-    "Where these traditions are practised today"
+    "Where these traditions are practiced today"
    ],
    "needs_research": true
   },
@@ -215,7 +215,7 @@
     "Examples of specific nations' traditions, as described by those nations",
     "Inuit and Sámi spiritual traditions",
     "History of restrictions on practice, and revival",
-    "Where these traditions are practised today"
+    "Where these traditions are practiced today"
    ],
    "needs_research": true
   },
@@ -230,7 +230,7 @@
     "Māori beliefs and practices",
     "Other Polynesian, Melanesian and Micronesian traditions",
     "Interaction with Christianity and continuing practice",
-    "Where these traditions are practised today"
+    "Where these traditions are practiced today"
    ],
    "needs_research": true
   },

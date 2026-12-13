@@ -520,7 +520,7 @@
    ],
    "move": "fade",
    "ask": {
-    "q": "A neighbour says, 'Your fence must come down.' Which is the interest behind that?",
+    "q": "A neighbor says, 'Your fence must come down.' Which is the interest behind that?",
     "right": "They want more sunlight in their garden.",
     "wrong": [
      "The fence must come down.",
@@ -629,7 +629,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now the story. From here on, everything is INVENTED. Five worlds belong to the Concord of Worlds, a council formed after a long age of quarrelling over supplies."
+    "text": "Now the story. From here on, everything is INVENTED. Five worlds belong to the Concord of Worlds, a council formed after a long age of quarreling over supplies."
    },
    "show": {
     "kind": "objects",
@@ -692,7 +692,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Vael Commons is a league of small farm worlds. It fears being overruled by bigger neighbours."
+    "text": "Vael Commons is a league of small farm worlds. It fears being overruled by bigger neighbors."
    },
    "show": {
     "kind": "list",

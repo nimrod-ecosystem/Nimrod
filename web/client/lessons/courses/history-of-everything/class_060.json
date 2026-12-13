@@ -664,7 +664,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Poland came first. An independent trade union called Solidarity had forced the communist government to recognise it back in 1980, through waves of strikes."
+    "text": "Poland came first. An independent trade union called Solidarity had forced the communist government to recognize it back in 1980, through waves of strikes."
    },
    "show": {
     "kind": "key_word",
@@ -722,7 +722,7 @@
     "q": "Why did Hungary's open border matter to East Germany?",
     "right": "East Germans could travel to Hungary and slip across into Austria and the West.",
     "wrong": [
-     "It stopped East Germans from travelling at all.",
+     "It stopped East Germans from traveling at all.",
      "It closed the Berlin Wall.",
      "It made Hungary part of East Germany."
     ],
@@ -775,7 +775,7 @@
   {
    "say": {
     "who": "A",
-    "text": "It stood for 28 years and was over 155 kilometres long. By 1989 it had 302 watchtowers, and more than 100 people died trying to cross it."
+    "text": "It stood for 28 years and was over 155 kilometers long. By 1989 it had 302 watchtowers, and more than 100 people died trying to cross it."
    },
    "show": {
     "kind": "big_number",
@@ -1097,7 +1097,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Where does the debate stand now? One review says most professional historians reject 'Reagan won' as too simple. It favours a mix of Soviet weaknesses, Western pressure, Gorbachev's decisions and pressure from below."
+    "text": "Where does the debate stand now? One review says most professional historians reject 'Reagan won' as too simple. It favors a mix of Soviet weaknesses, Western pressure, Gorbachev's decisions and pressure from below."
    },
    "show": {
     "kind": "list",
@@ -1532,7 +1532,7 @@
   },
   {
    "claim": "Gorbachev is mainly a hero for ending the Cold War peacefully.",
-   "other_view": "The Nobel Committee honoured him for it. Many in Russia blamed him for the collapse of the USSR, and he won under 1% of the vote in 1996.",
+   "other_view": "The Nobel Committee honored him for it. Many in Russia blamed him for the collapse of the USSR, and he won under 1% of the vote in 1996.",
    "cite": [
     "s2",
     "s29"

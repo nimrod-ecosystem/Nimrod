@@ -249,7 +249,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Last step: mark how you did. Put the letters that felt easy in one list, and the letters that need another go in a second list. That is how you learn what to practise."
+    "text": "Last step: mark how you did. Put the letters that felt easy in one list, and the letters that need another go in a second list. That is how you learn what to practice."
    },
    "show": {
     "kind": "two_columns",
@@ -265,7 +265,7 @@
      "Only if you got it wrong three times.",
      "No, it means you cannot learn it."
     ],
-    "why": "Everyone has letters that need more time. The list simply shows where to practise next."
+    "why": "Everyone has letters that need more time. The list simply shows where to practice next."
    }
   },
   {

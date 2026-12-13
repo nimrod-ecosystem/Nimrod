@@ -563,11 +563,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Common threads are ritual, nature, honouring gods, and seasonal celebrations. Followers use these to connect with nature, the divine, their community, and themselves."
+    "text": "Common threads are ritual, nature, honoring gods, and seasonal celebrations. Followers use these to connect with nature, the divine, their community, and themselves."
    },
    "show": {
     "kind": "list",
-    "text": "Ritual; Nature; Honouring gods; Seasonal celebrations; Community"
+    "text": "Ritual; Nature; Honoring gods; Seasonal celebrations; Community"
    },
    "cite": [
     "s14"
@@ -591,7 +591,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Gardnerian Wicca honours a Horned God and a Mother Goddess. It keeps eight seasonal festivals, and holds rituals in small groups called covens."
+    "text": "Gardnerian Wicca honors a Horned God and a Mother Goddess. It keeps eight seasonal festivals, and holds rituals in small groups called covens."
    },
    "show": {
     "kind": "list",
@@ -674,7 +674,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Followers usually call themselves Heathens. “Ásatrú” is modern Icelandic for “Æsir faith”, meaning loyalty to the major tribe of Norse gods. Many Heathens practise alone."
+    "text": "Followers usually call themselves Heathens. “Ásatrú” is modern Icelandic for “Æsir faith”, meaning loyalty to the major tribe of Norse gods. Many Heathens practice alone."
    },
    "show": {
     "kind": "key_word",
@@ -689,7 +689,7 @@
   {
    "say": {
     "who": "A",
-    "text": "In Iceland, a group founded the Ásatrúarfélagið in 1972, and the state recognised it in 1973. Its members held the first public blót, a Heathen ritual, in Iceland in almost a thousand years."
+    "text": "In Iceland, a group founded the Ásatrúarfélagið in 1972, and the state recognized it in 1973. Its members held the first public blót, a Heathen ritual, in Iceland in almost a thousand years."
    },
    "show": {
     "kind": "picture",
@@ -709,7 +709,7 @@
      "Germany",
      "Canada"
     ],
-    "why": "The Ásatrúarfélagið is an Icelandic organisation, founded in 1972 and recognised in 1973."
+    "why": "The Ásatrúarfélagið is an Icelandic organization, founded in 1972 and recognized in 1973."
    }
   },
   {
@@ -800,7 +800,7 @@
    ],
    "move": "slide-in-left",
    "ask": {
-    "q": "What do Universalists emphasise?",
+    "q": "What do Universalists emphasize?",
     "right": "That God’s love and salvation extend to everyone",
     "wrong": [
      "That God is one, not a Trinity",
@@ -813,7 +813,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Today there is no binding creed. For decades congregations shared seven guiding principles, guiding but not binding. In 2024 the national association replaced them with shared values centred on love. The first of the old principles was the inherent worth and dignity of every person."
+    "text": "Today there is no binding creed. For decades congregations shared seven guiding principles, guiding but not binding. In 2024 the national association replaced them with shared values centered on love. The first of the old principles was the inherent worth and dignity of every person."
    },
    "show": {
     "kind": "key_word",
@@ -1126,7 +1126,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Pew says much of the growth came from people raised in a religion, mostly Christianity, who later said they had none. Pew noted that since 2020 this decline appears to have levelled off."
+    "text": "Pew says much of the growth came from people raised in a religion, mostly Christianity, who later said they had none. Pew noted that since 2020 this decline appears to have leveled off."
    },
    "show": {
     "kind": "key_word",
@@ -1141,7 +1141,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Let’s place today’s groups on the map. Rastafari began in Jamaica. Wicca grew in England. The Ásatrúarfélagið is in Iceland. Unitarian Universalism is centred in the US and Canada. Humanists International began in Amsterdam."
+    "text": "Let’s place today’s groups on the map. Rastafari began in Jamaica. Wicca grew in England. The Ásatrúarfélagið is in Iceland. Unitarian Universalism is centered in the US and Canada. Humanists International began in Amsterdam."
    },
    "show": {
     "kind": "map",
@@ -1357,7 +1357,7 @@
   },
   {
    "when": "1970s",
-   "elsewhere": "Second-wave feminism shaped Dianic Wicca and a push by the UU Women’s Federation for less male-centred wording. Reykjavik’s hippie scene was part of the setting for the Ásatrúarfélagið.",
+   "elsewhere": "Second-wave feminism shaped Dianic Wicca and a push by the UU Women’s Federation for less male-centered wording. Reykjavik’s hippie scene was part of the setting for the Ásatrúarfélagið.",
    "cite": [
     "s9",
     "s25",

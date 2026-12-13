@@ -291,7 +291,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "Face: ____\nSounds: ____\nBody: ____\nBehaviour: ____\nExample: Sam grips the chair arm and goes quiet."
+    "text": "Face: ____\nSounds: ____\nBody: ____\nBehavior: ____\nExample: Sam grips the chair arm and goes quiet."
    },
    "cite": [
     "s6",
@@ -480,7 +480,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Part five: what is normal. Doctors call this baseline. It is the person's usual abilities, behaviour and signs."
+    "text": "Part five: what is normal. Doctors call this baseline. It is the person's usual abilities, behavior and signs."
    },
    "show": {
     "kind": "key_word",
@@ -519,7 +519,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Add what calms the person, what upsets them, and how they like to be addressed. A familiar voice or a favourite blanket can matter."
+    "text": "Add what calms the person, what upsets them, and how they like to be addressed. A familiar voice or a favorite blanket can matter."
    },
    "show": {
     "kind": "list",
@@ -589,7 +589,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "MEDICINES: name | strength | how much | when | what for | how given\nCONDITIONS and DEVICES: ___\nDOCTORS and PHARMACY: ___\nWHAT IS NORMAL: abilities, behaviour, usual signs, what calms\nCONTACTS (two) and WHO DECIDES: ___ paperwork at ___"
+    "text": "MEDICINES: name | strength | how much | when | what for | how given\nCONDITIONS and DEVICES: ___\nDOCTORS and PHARMACY: ___\nWHAT IS NORMAL: abilities, behavior, usual signs, what calms\nCONTACTS (two) and WHO DECIDES: ___ paperwork at ___"
    },
    "cite": [],
    "move": "light-in-turn"

@@ -10,7 +10,7 @@
   {
    "n": 1,
    "title": "Three important words: yes, no, help",
-   "goal": "Recognise and say yes, no and help when seen on their own, and pick each one from a small choice of words.",
+   "goal": "Recognize and say yes, no and help when seen on their own, and pick each one from a small choice of words.",
    "minutes": 8,
    "topics": [
     "Why whole words matter in daily life",
@@ -23,7 +23,7 @@
   {
    "n": 2,
    "title": "Home words: water, home, TV",
-   "goal": "Recognise and say water, home and TV, and pick each one from a small choice of words.",
+   "goal": "Recognize and say water, home and TV, and pick each one from a small choice of words.",
    "minutes": 8,
    "topics": [
     "Reading water and home as whole words",
@@ -114,7 +114,7 @@
   {
    "n": 9,
    "title": "Common sight words, set one",
-   "goal": "Recognise and read a first set of very common words at a glance, such as the, a, I, to, and, is.",
+   "goal": "Recognize and read a first set of very common words at a glance, such as the, a, I, to, and, is.",
    "minutes": 10,
    "topics": [
     "What sight words are and why they are worth knowing by sight",
@@ -127,7 +127,7 @@
   {
    "n": 10,
    "title": "Common sight words, set two",
-   "goal": "Recognise and read a second set of common words at a glance, such as you, it, we, my, in, he and she.",
+   "goal": "Recognize and read a second set of common words at a glance, such as you, it, we, my, in, he and she.",
    "minutes": 10,
    "topics": [
     "Reading you, it, we, my, in, he, she",
@@ -147,7 +147,7 @@
     "Using sight words and sounding out together",
     "Reading everyday sentences with yes, no, help, water, home",
     "Choosing the missing word to finish a sentence",
-    "What to practise next"
+    "What to practice next"
    ],
    "needs_research": false
   }

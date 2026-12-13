@@ -492,7 +492,7 @@
    "move": "fade",
    "ask": {
     "q": "What is an 'unequal treaty'?",
-    "right": "A treaty forced on a weaker country that favours the stronger one",
+    "right": "A treaty forced on a weaker country that favors the stronger one",
     "wrong": [
      "A treaty between two equal empires",
      "A trade deal where both sides gain equally",
@@ -599,7 +599,7 @@
   {
    "say": {
     "who": "A",
-    "text": "One claim was personal. King Leopold II of Belgium ran the Congo Free State as his own project. Berlin's powers recognised it."
+    "text": "One claim was personal. King Leopold II of Belgium ran the Congo Free State as his own project. Berlin's powers recognized it."
    },
    "show": {
     "kind": "key_word",
@@ -613,7 +613,7 @@
   {
    "say": {
     "who": "B",
-    "text": "First ivory, then rubber, taken by forced labour. Estimates of the population loss vary, from 1 to 15 million. Reformers exposed it, and Belgium took over in 1908."
+    "text": "First ivory, then rubber, taken by forced labor. Estimates of the population loss vary, from 1 to 15 million. Reformers exposed it, and Belgium took over in 1908."
    },
    "show": {
     "kind": "big_number",
@@ -694,13 +694,13 @@
    "move": "count-in",
    "ask": {
     "q": "Why did the Maji Maji revolt begin?",
-    "right": "Forced cotton growing, forced labour and taxes",
+    "right": "Forced cotton growing, forced labor and taxes",
     "wrong": [
      "Italy invaded the region",
      "A new treaty port opened",
      "A ban on using water in rituals"
     ],
-    "why": "The revolt was against forced labour and tax policies tied to Germany's cotton scheme."
+    "why": "The revolt was against forced labor and tax policies tied to Germany's cotton scheme."
    }
   },
   {
@@ -777,7 +777,7 @@
    "move": "light-in-turn",
    "ask": {
     "q": "What was a main aim of Meiji Japan's reforms?",
-    "right": "To modernise fast and become strong",
+    "right": "To modernize fast and become strong",
     "wrong": [
      "To close Japan off from the world again",
      "To hand power back to the shogun",
@@ -900,7 +900,7 @@
   {
    "say": {
     "who": "A",
-    "text": "To recap: India went from Company to Crown in 1858. China was forced open in 1842. Africa was claimed from the 1880s. Japan modernised and became an empire. People resisted everywhere. Next: science and ideas of the 1800s."
+    "text": "To recap: India went from Company to Crown in 1858. China was forced open in 1842. Africa was claimed from the 1880s. Japan modernized and became an empire. People resisted everywhere. Next: science and ideas of the 1800s."
    },
    "show": {
     "kind": "timeline",
@@ -1028,7 +1028,7 @@
  "other_side": [
   {
    "claim": "The 1857 uprising was a 'mutiny' of soldiers.",
-   "other_view": "Others call it a rebellion, or a first war of independence, because many civilians, princes and landowners joined in. The role of religion is also debated. Early British sources stressed religious offence, while later accounts stress taxes, land and loss of rank.",
+   "other_view": "Others call it a rebellion, or a first war of independence, because many civilians, princes and landowners joined in. The role of religion is also debated. Early British sources stressed religious offense, while later accounts stress taxes, land and loss of rank.",
    "cite": [
     "s4",
     "s5",
@@ -1071,7 +1071,7 @@
    ]
   },
   {
-   "claim": "Meiji reforms were mainly defensive, to avoid being colonised.",
+   "claim": "Meiji reforms were mainly defensive, to avoid being colonized.",
    "other_view": "Japan's leaders did fear Western firepower, and they sought a 'rich country with a strong military'. Britannica also notes that Japan's own empire-building, including the annexation of Korea, began after the Meiji Restoration.",
    "cite": [
     "s22",

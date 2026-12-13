@@ -132,7 +132,7 @@
     "wrong": [
      "Yes. Every boundary line is always part of the solution.",
      "Only the point (0, 1) on the line counts.",
-     "It depends on what colour you shade with."
+     "It depends on what color you shade with."
     ],
     "why": "The sign < means strictly less than. Points on the line make y equal to x + 1, so they don't satisfy it."
    }

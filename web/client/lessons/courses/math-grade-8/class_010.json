@@ -119,7 +119,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A line rising to the right across a grid. A right triangle sits under it: a vertical side 4 units tall labelled rise, a horizontal side 5 units long labelled run, and the line as the slanted side. Label: slope = 4/5."
+    "text": "A line rising to the right across a grid. A right triangle sits under it: a vertical side 4 units tall labeled rise, a horizontal side 5 units long labeled run, and the line as the slanted side. Label: slope = 4/5."
    },
    "cite": [
     "s2"
@@ -157,7 +157,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A line falling from upper left to lower right. A right triangle: a horizontal side 3 units long labelled run = 3, and a vertical side going down 2 units labelled rise = -2. Label: slope = -2/3."
+    "text": "A line falling from upper left to lower right. A right triangle: a horizontal side 3 units long labeled run = 3, and a vertical side going down 2 units labeled rise = -2. Label: slope = -2/3."
    },
    "cite": [
     "s2",
@@ -197,7 +197,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A perfectly flat horizontal line at height 4 on a grid. Two dots at (0, 4) and (3, 4). A bracket under it labelled run = 3 and a note: rise = 0, so slope = 0."
+    "text": "A perfectly flat horizontal line at height 4 on a grid. Two dots at (0, 4) and (3, 4). A bracket under it labeled run = 3 and a note: rise = 0, so slope = 0."
    },
    "cite": [
     "s3"
@@ -336,7 +336,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "One straight line rising from the origin. A small right triangle under it with legs 4 across and 3 up. A larger right triangle under the same line with legs 12 across and 9 up. Both are labelled slope = 3/4."
+    "text": "One straight line rising from the origin. A small right triangle under it with legs 4 across and 3 up. A larger right triangle under the same line with legs 12 across and 9 up. Both are labeled slope = 3/4."
    },
    "cite": [
     "s7",
@@ -391,7 +391,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "The side view of a house roof: a right triangle with a horizontal base labelled run and a vertical side labelled rise, and the roof line as the slanted side."
+    "text": "The side view of a house roof: a right triangle with a horizontal base labeled run and a vertical side labeled rise, and the roof line as the slanted side."
    },
    "cite": [
     "s7",

@@ -626,7 +626,7 @@
   {
    "say": {
     "who": "A",
-    "text": "He announced his decipherment on 27 September 1822. He recognised that the signs were sometimes ideas and sometimes sounds."
+    "text": "He announced his decipherment on 27 September 1822. He recognized that the signs were sometimes ideas and sometimes sounds."
    },
    "show": {
     "kind": "big_number",
@@ -869,7 +869,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The embalmers left the heart in the body. Egyptians saw the heart, not the brain, as the centre of wisdom, feeling and memory."
+    "text": "The embalmers left the heart in the body. Egyptians saw the heart, not the brain, as the center of wisdom, feeling and memory."
    },
    "show": {
     "kind": "key_word",
@@ -897,13 +897,13 @@
    "move": "slide-in-left",
    "ask": {
     "q": "Which organ was left in the body, and why?",
-    "right": "The heart, because it was thought to be the centre of thought and character",
+    "right": "The heart, because it was thought to be the center of thought and character",
     "wrong": [
      "The brain, because it held memory",
      "The liver, because it was the lightest organ",
      "None; all organs were removed"
     ],
-    "why": "Egyptians believed the heart, not the brain, was the source of wisdom and memory. It had to stay for the judgement."
+    "why": "Egyptians believed the heart, not the brain, was the source of wisdom and memory. It had to stay for the judgment."
    }
   },
   {
@@ -923,7 +923,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Then came the judgement. The dead person's heart was weighed on a scale against the feather of Ma'at. Anubis watched over it."
+    "text": "Then came the judgment. The dead person's heart was weighed on a scale against the feather of Ma'at. Anubis watched over it."
    },
    "show": {
     "kind": "picture",
@@ -1010,7 +1010,7 @@
      "A kind of script",
      "A river festival"
     ],
-    "why": "Ma'at personified order, truth and what is right. Her feather was used in the judgement of the dead."
+    "why": "Ma'at personified order, truth and what is right. Her feather was used in the judgment of the dead."
    }
   },
   {
@@ -1074,7 +1074,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Archaeology points elsewhere. The builders were more likely skilled, well-compensated craftsmen plus manual labourers. All were well fed."
+    "text": "Archaeology points elsewhere. The builders were more likely skilled, well-compensated craftsmen plus manual laborers. All were well fed."
    },
    "show": {
     "kind": "chart",
@@ -1088,7 +1088,7 @@
    "move": "bars-grow",
    "ask": {
     "q": "What does the evidence say about who built the Giza pyramids?",
-    "right": "Egyptian workers, skilled craftsmen and labourers who were well fed",
+    "right": "Egyptian workers, skilled craftsmen and laborers who were well fed",
     "wrong": [
      "Mostly slaves brought from abroad",
      "Priests only",
@@ -1128,13 +1128,13 @@
    "move": "light-in-turn",
    "ask": {
     "q": "What did the bakeries and the town tell archaeologists?",
-    "right": "The pyramid builders lived in an organised town and were fed",
+    "right": "The pyramid builders lived in an organized town and were fed",
     "wrong": [
      "The pyramids were built by robots",
      "The builders had no homes",
      "The pyramids were never finished"
     ],
-    "why": "Bakeries, a town and a cemetery show an organised, well-fed workforce, not an army of starving slaves."
+    "why": "Bakeries, a town and a cemetery show an organized, well-fed workforce, not an army of starving slaves."
    }
   },
   {
@@ -1416,11 +1416,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Well done. Next class: Egypt III, with trade, everyday life and Egypt's neighbours."
+    "text": "Well done. Next class: Egypt III, with trade, everyday life and Egypt's neighbors."
    },
    "show": {
     "kind": "heading",
-    "text": "Next: Egypt III: Trade, Everyday Life and Neighbours"
+    "text": "Next: Egypt III: Trade, Everyday Life and Neighbors"
    },
    "cite": [],
    "move": "title-rise"
@@ -1533,7 +1533,7 @@
  "other_side": [
   {
    "claim": "The Giza pyramids were built by paid, well-fed Egyptian workers, not slaves.",
-   "other_view": "The 'slave' idea comes from the Greek writer Herodotus, who wrote about 2,000 years later of gangs of 100,000 forced workers, which later retellings turned into slaves. Modern archaeology has not confirmed that picture. Estimates of the workforce also vary: 20,000 to 30,000 workers by one Egyptologists' count, and 'a few thousand' skilled craftsmen plus manual labourers by another description. Experts agree the builders were Egyptians but not on the exact numbers.",
+   "other_view": "The 'slave' idea comes from the Greek writer Herodotus, who wrote about 2,000 years later of gangs of 100,000 forced workers, which later retellings turned into slaves. Modern archaeology has not confirmed that picture. Estimates of the workforce also vary: 20,000 to 30,000 workers by one Egyptologists' count, and 'a few thousand' skilled craftsmen plus manual laborers by another description. Experts agree the builders were Egyptians but not on the exact numbers.",
    "cite": [
     "s15",
     "s16",

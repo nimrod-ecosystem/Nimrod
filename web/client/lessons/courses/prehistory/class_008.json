@@ -8,7 +8,7 @@
    "adult"
   ],
   "minutes": 35,
-  "length_note": "About 35 minutes, a little over the 30-minute aim. The class covers five forms of early symbolic behaviour, dating problems and two live debates. Each idea gets its own short step and check question, so the pace stays gentle. Pause as long as you like at the questions."
+  "length_note": "About 35 minutes, a little over the 30-minute aim. The class covers five forms of early symbolic behavior, dating problems and two live debates. Each idea gets its own short step and check question, so the pace stays gentle. Pause as long as you like at the questions."
  },
  "sources": [
   {
@@ -308,7 +308,7 @@
   {
    "say": {
     "who": "B",
-    "text": "By the end, you will be able to name the main forms of early symbolic behaviour, and weigh the debate about when it began and who began it."
+    "text": "By the end, you will be able to name the main forms of early symbolic behavior, and weigh the debate about when it began and who began it."
    },
    "show": {
     "kind": "list",
@@ -358,7 +358,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Early symbolic behaviour shows up in five main forms. Pigments, ornaments, carved figures, music, and pictures on walls. We will take them one at a time."
+    "text": "Early symbolic behavior shows up in five main forms. Pigments, ornaments, carved figures, music, and pictures on walls. We will take them one at a time."
    },
    "show": {
     "kind": "list",
@@ -425,7 +425,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now carved figures. At Hohle Fels cave in Germany, someone carved a woman's figure from mammoth ivory about 40,000 years ago. It is only six centimetres tall."
+    "text": "Now carved figures. At Hohle Fels cave in Germany, someone carved a woman's figure from mammoth ivory about 40,000 years ago. It is only six centimeters tall."
    },
    "show": {
     "kind": "picture",
@@ -471,7 +471,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Now music. Less than a metre from the Venus, archaeologists found a flute made from a vulture bone, with finger holes. Flutes of bird bone and ivory from this region are about 40,000 years old."
+    "text": "Now music. Less than a meter from the Venus, archaeologists found a flute made from a vulture bone, with finger holes. Flutes of bird bone and ivory from this region are about 40,000 years old."
    },
    "show": {
     "kind": "picture",
@@ -790,7 +790,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Critics pushed back. Many dating experts were sceptical. Some argue uranium can leach out of calcite, which makes dates look too old. A 2026 critique pointed to Nerja Cave, where one crust gave nearly 119,000 years by uranium-thorium but about 14,000 by radiocarbon."
+    "text": "Critics pushed back. Many dating experts were skeptical. Some argue uranium can leach out of calcite, which makes dates look too old. A 2026 critique pointed to Nerja Cave, where one crust gave nearly 119,000 years by uranium-thorium but about 14,000 by radiocarbon."
    },
    "show": {
     "kind": "two_columns",
@@ -831,7 +831,7 @@
   {
    "say": {
     "who": "B",
-    "text": "The second debate: sudden or slow? One view, the 'human revolution', says modern behaviour such as art appeared suddenly, around 40,000 to 50,000 years ago."
+    "text": "The second debate: sudden or slow? One view, the 'human revolution', says modern behavior such as art appeared suddenly, around 40,000 to 50,000 years ago."
    },
    "show": {
     "kind": "key_word",
@@ -844,7 +844,7 @@
    "move": "fade",
    "ask": {
     "q": "What does the 'human revolution' idea claim?",
-    "right": "Modern behaviours like art appeared suddenly, about 40,000 to 50,000 years ago",
+    "right": "Modern behaviors like art appeared suddenly, about 40,000 to 50,000 years ago",
     "wrong": [
      "Art appeared slowly over millions of years",
      "Only Neanderthals made art",
@@ -856,7 +856,7 @@
   {
    "say": {
     "who": "A",
-    "text": "The other view says it was gradual. McBrearty and Brooks argued that many of these behaviours appear in Africa tens of thousands of years earlier, assembled bit by bit. A 2023 review found the pattern messier than steady growth, but still no sudden revolution."
+    "text": "The other view says it was gradual. McBrearty and Brooks argued that many of these behaviors appear in Africa tens of thousands of years earlier, assembled bit by bit. A 2023 review found the pattern messier than steady growth, but still no sudden revolution."
    },
    "show": {
     "kind": "two_columns",
@@ -1005,7 +1005,7 @@
  ],
  "notes": [
   {
-   "topic": "symbolic behaviour",
+   "topic": "symbolic behavior",
    "links": [
     "[[Our species, our cousins: Homo sapiens, Neanderthals and Denisovans]]",
     "[[How we know: reading the deep past without writing]]"
@@ -1085,14 +1085,14 @@
   },
   {
    "claim": "Neanderthals may have had art and adornment, and symbolic thinking, much as early modern humans did.",
-   "other_view": "João Zilhão argues Neandertals were mental equals. Harold Dibble, who has long challenged claims of sophisticated Neandertal behaviour, asks how good the dating is. A 2018 report also said Neanderthal adornment evidence was controversial.",
+   "other_view": "João Zilhão argues Neandertals were mental equals. Harold Dibble, who has long challenged claims of sophisticated Neandertal behavior, asks how good the dating is. A 2018 report also said Neanderthal adornment evidence was controversial.",
    "cite": [
     "s5",
     "s28"
    ]
   },
   {
-   "claim": "Modern behaviour such as art appeared suddenly, about 40,000 to 50,000 years ago.",
+   "claim": "Modern behavior such as art appeared suddenly, about 40,000 to 50,000 years ago.",
    "other_view": "McBrearty and Brooks argued many components appear in Africa tens of thousands of years earlier and were assembled gradually. A 2023 review says the African pattern is more complicated than simple steady accumulation, but finds no sudden revolution.",
    "cite": [
     "s31",

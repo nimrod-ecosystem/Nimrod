@@ -322,7 +322,7 @@
    },
    "show": {
     "kind": "map",
-    "text": "A map of the Greek world around 500 BCE, with many small dots for city-states. Athens, Sparta, Corinth and Thebes are labelled."
+    "text": "A map of the Greek world around 500 BCE, with many small dots for city-states. Athens, Sparta, Corinth and Thebes are labeled."
    },
    "cite": [
     "s2"
@@ -332,7 +332,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Think of neighbours who share a language and gods but have separate governments. They often fought each other. But they could join forces against a common enemy, as we will see."
+    "text": "Think of neighbors who share a language and gods but have separate governments. They often fought each other. But they could join forces against a common enemy, as we will see."
    },
    "show": {
     "kind": "key_word",
@@ -412,7 +412,7 @@
   {
    "say": {
     "who": "B",
-    "text": "The helots were fellow Greeks whom Sparta had conquered. They did the farming and the daily work. Their lives were forced labour, and that is the hard truth under Sparta's famous image."
+    "text": "The helots were fellow Greeks whom Sparta had conquered. They did the farming and the daily work. Their lives were forced labor, and that is the hard truth under Sparta's famous image."
    },
    "show": {
     "kind": "key_word",
@@ -452,7 +452,7 @@
    ],
    "move": "fade",
    "ask": {
-    "q": "In Sparta, who did most of the farming and daily labour?",
+    "q": "In Sparta, who did most of the farming and daily labor?",
     "right": "The helots, who were conquered and enslaved",
     "wrong": [
      "The Spartan kings",
@@ -820,7 +820,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Fifth idea: theater. Greek plays began inside religious festivals honouring Dionysus, the god of wine. Plays were performed in big open-air theaters."
+    "text": "Fifth idea: theater. Greek plays began inside religious festivals honoring Dionysus, the god of wine. Plays were performed in big open-air theaters."
    },
    "show": {
     "kind": "heading",
@@ -889,7 +889,7 @@
    "move": "fade",
    "ask": {
     "q": "Where did Greek drama come from?",
-    "right": "Religious festivals honouring the god Dionysus",
+    "right": "Religious festivals honoring the god Dionysus",
     "wrong": [
      "Royal courts of Sparta",
      "Military training camps",

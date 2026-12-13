@@ -511,7 +511,7 @@
   {
    "say": {
     "who": "A",
-    "text": "For centuries nobody could read it. In the 1500s, Bishop Diego de Landa tried to match Maya signs to Spanish letters. He did not realise the script was not alphabetic."
+    "text": "For centuries nobody could read it. In the 1500s, Bishop Diego de Landa tried to match Maya signs to Spanish letters. He did not realize the script was not alphabetic."
    },
    "show": {
     "kind": "picture",
@@ -538,7 +538,7 @@
    ],
    "move": "light-in-turn",
    "ask": {
-    "q": "What did Knorozov realise about de Landa's signs?",
+    "q": "What did Knorozov realize about de Landa's signs?",
     "right": "They stood for syllables, not letters",
     "wrong": [
      "They were numbers",
@@ -974,11 +974,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Chavín de Huántar lies in the Peruvian highlands, about 3,200 metres up. It was a major religious and pilgrimage centre. UNESCO made it a World Heritage Site in 1985."
+    "text": "Chavín de Huántar lies in the Peruvian highlands, about 3,200 meters up. It was a major religious and pilgrimage center. UNESCO made it a World Heritage Site in 1985."
    },
    "show": {
     "kind": "big_number",
-    "text": "3,200 metres above sea level"
+    "text": "3,200 meters above sea level"
    },
    "cite": [
     "s36"
@@ -988,11 +988,11 @@
   {
    "say": {
     "who": "B",
-    "text": "When was it built? From about 900 to 200 BCE it was an important religious and economic centre. Some sources start the building earlier, so dates differ a little."
+    "text": "When was it built? From about 900 to 200 BCE it was an important religious and economic center. Some sources start the building earlier, so dates differ a little."
    },
    "show": {
     "kind": "timeline",
-    "text": "c. 900 BCE-200 BCE: important religious and economic centre"
+    "text": "c. 900 BCE-200 BCE: important religious and economic center"
    },
    "cite": [
     "s32"
@@ -1086,11 +1086,11 @@
   {
    "say": {
     "who": "B",
-    "text": "How is a khipu built? A main cord has many pendant cords hanging from it. The cords carry knots. Colour, fibre and twist direction all vary. A typical khipu averages about 60 pendant cords."
+    "text": "How is a khipu built? A main cord has many pendant cords hanging from it. The cords carry knots. Color, fiber and twist direction all vary. A typical khipu averages about 60 pendant cords."
    },
    "show": {
     "kind": "picture",
-    "text": "A khipu: one thick cord across the top with many thinner coloured cords hanging down, each tied with knots."
+    "text": "A khipu: one thick cord across the top with many thinner colored cords hanging down, each tied with knots."
    },
    "cite": [
     "s28",

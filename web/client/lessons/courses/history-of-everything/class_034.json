@@ -549,7 +549,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now the size. At its peak the empire covered about 9 million square miles, which is 23 million square kilometres. It stretched from the Pacific Ocean to the Danube River."
+    "text": "Now the size. At its peak the empire covered about 9 million square miles, which is 23 million square kilometers. It stretched from the Pacific Ocean to the Danube River."
    },
    "show": {
     "kind": "big_number",
@@ -804,7 +804,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Horses, porcelain, jewels, silk, paper and gunpowder all travelled these roads. The Mongol relay post system also improved communication."
+    "text": "Horses, porcelain, jewels, silk, paper and gunpowder all traveled these roads. The Mongol relay post system also improved communication."
    },
    "show": {
     "kind": "list",
@@ -898,7 +898,7 @@
    "move": "count-in",
    "ask": {
     "q": "Why did the safe trade roads also help the plague spread?",
-    "right": "People and goods travelled long distances quickly, and carried the disease with them",
+    "right": "People and goods traveled long distances quickly, and carried the disease with them",
     "wrong": [
      "The Mongols spread the plague on purpose",
      "The roads were too dangerous to use",

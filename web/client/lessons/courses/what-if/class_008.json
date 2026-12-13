@@ -405,7 +405,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "Papyrus scrolls tied with string, found wedged in a rock tunnel beside an ancient harbour"
+    "text": "Papyrus scrolls tied with string, found wedged in a rock tunnel beside an ancient harbor"
    },
    "cite": [
     "s24",
@@ -433,7 +433,7 @@
     "right": "His crew's boat trips carrying limestone for the Great Pyramid",
     "wrong": [
      "A message from visitors from space",
-     "A list of the pharaoh's favourite foods",
+     "A list of the pharaoh's favorite foods",
      "A map of the stars"
     ],
     "why": "It is a practical work diary. It shows Egyptian crews moving stone by boat to the pyramid."
@@ -442,7 +442,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Boats need water. In 2024 researchers reported a long-lost branch of the Nile, about 64 kilometres long, buried near 31 pyramids. They suggest it carried workers and stone."
+    "text": "Boats need water. In 2024 researchers reported a long-lost branch of the Nile, about 64 kilometers long, buried near 31 pyramids. They suggest it carried workers and stone."
    },
    "show": {
     "kind": "picture",
@@ -484,7 +484,7 @@
    "move": "fade",
    "ask": {
     "q": "What did the builders' cemetery at Giza show?",
-    "right": "The builders were organised crews, buried in tombs of their own near the pyramids",
+    "right": "The builders were organized crews, buried in tombs of their own near the pyramids",
     "wrong": [
      "The builders were slaves with no graves",
      "The builders were visitors from space",
@@ -580,7 +580,7 @@
   {
    "say": {
     "who": "B",
-    "text": "The finding: researchers Carl Lipo and Terry Hunt studied 962 moai. They tested rocking a statue upright with ropes, so it 'walks'. Just 18 people moved a 4.35-tonne replica 100 metres in about 40 minutes."
+    "text": "The finding: researchers Carl Lipo and Terry Hunt studied 962 moai. They tested rocking a statue upright with ropes, so it 'walks'. Just 18 people moved a 4.35-tonne replica 100 meters in about 40 minutes."
    },
    "show": {
     "kind": "objects",
@@ -700,7 +700,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Arthur C. Clarke's 1953 story became the basis for the start of 2001. Later, a TV series, Ancient Aliens, presented these claims in a documentary style. Historians and archaeologists criticise it for treating them as fact."
+    "text": "Arthur C. Clarke's 1953 story became the basis for the start of 2001. Later, a TV series, Ancient Aliens, presented these claims in a documentary style. Historians and archaeologists criticize it for treating them as fact."
    },
    "show": {
     "kind": "two_columns",

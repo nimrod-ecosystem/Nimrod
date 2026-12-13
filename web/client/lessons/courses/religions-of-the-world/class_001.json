@@ -372,7 +372,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A pair of glasses with two different lenses, one labelled 'inside' and one labelled 'outside'"
+    "text": "A pair of glasses with two different lenses, one labeled 'inside' and one labeled 'outside'"
    },
    "cite": [
     "s15"
@@ -444,7 +444,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Word two: practice. Practice is what people do as part of their faith. Word three: ritual, a behaviour that members of a group are expected to do."
+    "text": "Word two: practice. Practice is what people do as part of their faith. Word three: ritual, a behavior that members of a group are expected to do."
    },
    "show": {
     "kind": "two_columns",
@@ -552,7 +552,7 @@
    },
    "show": {
     "kind": "picture",
-    "text": "A large tree with one trunk labelled 'religion' and several branches labelled 'denominations'"
+    "text": "A large tree with one trunk labeled 'religion' and several branches labeled 'denominations'"
    },
    "cite": [
     "s9"
@@ -576,7 +576,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "1. Beliefs  2. Practices  3. History  4. Holidays  5. Where it is practised today"
+    "text": "1. Beliefs  2. Practices  3. History  4. Holidays  5. Where it is practiced today"
    },
    "cite": [],
    "move": "light-in-turn"
@@ -598,9 +598,9 @@
     "wrong": [
      "What do followers believe?",
      "What are the holidays?",
-     "Where is it practised today?"
+     "Where is it practiced today?"
     ],
-    "why": "We describe beliefs, practices, history, holidays and where a tradition is practised today. We do not rank traditions or rule on truth."
+    "why": "We describe beliefs, practices, history, holidays and where a tradition is practiced today. We do not rank traditions or rule on truth."
    }
   },
   {
@@ -687,7 +687,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Size also connects to our fifth question: where a tradition is practised today. Some traditions are spread out and others are concentrated."
+    "text": "Size also connects to our fifth question: where a tradition is practiced today. Some traditions are spread out and others are concentrated."
    },
    "show": {
     "kind": "map",

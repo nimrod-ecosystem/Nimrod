@@ -290,7 +290,7 @@
     "wrong": [
      "Linear",
      "Quadratic",
-     "Cannot be modelled"
+     "Cannot be modeled"
     ],
     "why": "Twice as many each day is multiplying by 2 each step, which is exponential."
    }

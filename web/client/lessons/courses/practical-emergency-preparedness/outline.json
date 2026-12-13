@@ -66,7 +66,7 @@
     "Allergies",
     "Medications and doses, kept current",
     "Conditions, and the names of the person's own doctors",
-    "What is normal for this person (baseline abilities, behaviour, usual signs)",
+    "What is normal for this person (baseline abilities, behavior, usual signs)",
     "Emergency contacts and the person who makes decisions",
     "Where to keep copies (fridge, go-bag, phone) and when to update",
     "Uses a neutral example (Sam), with a fill-in template",
@@ -111,7 +111,7 @@
    "minutes": 8,
    "topics": [
     "Framed as 'what first-aid courses teach', not as medical advice",
-    "Recognising choking versus coughing, as courses teach it",
+    "Recognizing choking versus coughing, as courses teach it",
     "Call 911 and follow the call-taker's instructions",
     "Overview of the steps taught by the Red Cross and American Heart Association, and how they differ for adults, children, and infants",
     "Caregiver note: if the person has swallowing difficulty or uses a feeding tube, ask their doctors for their own plan",
@@ -131,14 +131,14 @@
     "Carbon monoxide: why it matters, sources at home, and what to do when the alarm sounds",
     "Alarms for people who are deaf or hard of hearing (strobe, bed-shaker, and similar), and what to ask the fire department",
     "Alarms for someone who cannot get out of bed or cannot call for help",
-    "Check with your local fire department about local rules and any free alarm programmes"
+    "Check with your local fire department about local rules and any free alarm programs"
    ],
    "needs_research": true
   },
   {
    "n": 9,
    "title": "Fire and Evacuation Plans for Someone Who Uses a Wheelchair or Cannot Walk",
-   "goal": "Draw a home fire escape plan that works for a person who uses a wheelchair or cannot walk, and know when to practise it.",
+   "goal": "Draw a home fire escape plan that works for a person who uses a wheelchair or cannot walk, and know when to practice it.",
    "minutes": 14,
    "topics": [
     "Two ways out of each room where possible (NFPA)",
@@ -159,7 +159,7 @@
    "minutes": 12,
    "topics": [
     "List devices that need power, and how long each battery lasts",
-    "Register with the electric company if it has a medical or life-support programme (varies by place)",
+    "Register with the electric company if it has a medical or life-support program (varies by place)",
     "Backup options: batteries, generators, and the safety rules for each (generator carbon monoxide risk)",
     "Ask the device supplier and the person's doctors for a plan: what to do if power is out for hours or days",
     "When to call 911 versus the electric company",
@@ -209,7 +209,7 @@
     "National Weather Service heat alerts",
     "CDC guidance on heat-related illness and the warning signs",
     "Who is at higher risk, including people who cannot speak, move easily, or take certain medications (ask the person's doctors or pharmacist)",
-    "Staying cool at home, and cooling centres where offered",
+    "Staying cool at home, and cooling centers where offered",
     "Fans and air conditioning if the power fails",
     "When to call 911 and follow the call-taker's instructions",
     "Check with your local health department"
@@ -225,10 +225,10 @@
     "Choose an out-of-area contact (ready.gov)",
     "Who calls whom, in what order, and a backup for each person",
     "Texting may work when calls do not, and why",
-    "Meeting places near home and outside the neighbourhood",
+    "Meeting places near home and outside the neighborhood",
     "Who is responsible for the person who needs extra help, and a backup carer",
     "Share the plan, the 911 card, and the medical sheet",
-    "Practise, and update at least once a year"
+    "Practice, and update at least once a year"
    ],
    "needs_research": true
   },

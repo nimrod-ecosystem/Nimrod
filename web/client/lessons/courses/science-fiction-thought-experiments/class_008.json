@@ -561,7 +561,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Ventris tried that idea on place names. Out came Knossos and its harbour, Amnisos, and the language turned out to be Greek."
+    "text": "Ventris tried that idea on place names. Out came Knossos and its harbor, Amnisos, and the language turned out to be Greek."
    },
    "show": {
     "kind": "list",
@@ -579,7 +579,7 @@
      "A message beamed from space.",
      "An alphabet Ventris invented."
     ],
-    "why": "Ventris applied Kober's inflection idea to place names, and recognisable forms of Knossos and Amnisos emerged."
+    "why": "Ventris applied Kober's inflection idea to place names, and recognizable forms of Knossos and Amnisos emerged."
    }
   },
   {
@@ -720,7 +720,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Let's gather the risks we have met. Each one comes from a step we just practised."
+    "text": "Let's gather the risks we have met. Each one comes from a step we just practiced."
    },
    "show": {
     "kind": "list",
@@ -749,7 +749,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Time to practise. Everything here is invented: the visitors, their words, their signals. The method is real: match signals to what you can see."
+    "text": "Time to practice. Everything here is invented: the visitors, their words, their signals. The method is real: match signals to what you can see."
    },
    "show": {
     "kind": "heading",
@@ -934,7 +934,7 @@
   },
   {
    "claim": "Pointing and naming is a safe first step because pointing is universal.",
-   "other_view": "Pointing forms differ between peoples, including lip and nose pointing, and a misread point can cause offence. Quine argued a single point leaves the meaning of a word unsettled. Some philosophers have criticised his rabbit example, but Quine did not accept those criticisms.",
+   "other_view": "Pointing forms differ between peoples, including lip and nose pointing, and a misread point can cause offense. Quine argued a single point leaves the meaning of a word unsettled. Some philosophers have criticized his rabbit example, but Quine did not accept those criticisms.",
    "cite": [
     "s9",
     "s10",

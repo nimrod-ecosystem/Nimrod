@@ -474,7 +474,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Here is a tiny real thing. A micrometre is 10^(−6) of a metre. A red blood cell is about 7 to 8 micrometres wide. At 7 micrometres, that is 7 × 10^(−6) metres."
+    "text": "Here is a tiny real thing. A micrometer is 10^(−6) of a meter. A red blood cell is about 7 to 8 micrometers wide. At 7 micrometers, that is 7 × 10^(−6) meters."
    },
    "show": {
     "kind": "big_number",
