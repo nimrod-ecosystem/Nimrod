@@ -663,6 +663,13 @@ try {
     check('Cancel stops it, and says so', aborted && /Stopped/.test(s.q('[data-lm-status]').textContent));
     s.done();
   }
+  {
+    const { endWords } = await import('../modules/lesson_player.js');
+    check('the closing line: one stop after a title, none added after a ? (seen in the first lesson video, 2026-12-13)',
+      endWords({ about: { title: 'Counting' } }) === 'That is the end of Counting.'
+      && endWords({ about: { title: "What do we mean by 'consciousness'?" } }, { n: 2, title: 'The hard problem' })
+        === "That is the end of What do we mean by 'consciousness'? Next is class 2: The hard problem.");
+  }
   check('names nobody', !/cici|her screen/i.test(document.getElementById('host').textContent));
 } catch (err) {
   check('the suite ran to the end', false, String(err && err.stack || err));

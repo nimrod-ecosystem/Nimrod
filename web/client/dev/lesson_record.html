@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>lesson record - one class in Watch, for web/tools/record_lesson.py</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg, #F7F4D5);color:var(--text);font-family:var(--font)}
+  #stage{position:fixed;inset:0;padding:0;box-sizing:border-box}
+  #stage > div{width:100%;height:100%}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script type="module">
+// A PAGE FOR A TOOL, NOT A PERSON (web/tools/record_lesson.py, chat's note JD 7: a sample lesson video). It plays one class
+// of a course that comes with the site, in Watch, so a headless browser can film it. NO ACCOUNT AND NO PERSON: the panel's
+// rows are kept in memory here, and the class is one of the site's own. THE VOICE IS A STAND-IN: each line takes exactly
+// as long as its recording (the tool hands the lengths in, `window.lineMs`), reports "finished" the way the screen's speech
+// channel does, and is written down with the moment it began (`window.saidLog`), so the tool can lay the recordings under
+// the film at those moments and write the captions from the same list.
+import '../modules/lesson_player.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+
+window.saidLog = [];
+window.lineMs = window.lineMs || {};
+function row(initial = {}) {
+  let v = { ...initial };
+  const subs = new Set();
+  return { get: () => v, set(p) { v = { ...v, ...p }; [...subs].forEach((f) => f(v)); }, subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
+    load: async () => v, flush: async () => {}, startPolling() {}, destroy() {} };
+}
+let n = 0;
+const output = {
+  reports: true,
+  getRouting: () => ({ say: ['speech'] }),
+  say(text, opts = {}) {
+    const id = `s${++n}`;
+    const voice = opts?.data?.clipVoice === 'b' ? 'b' : 'a';
+    const ms = Number(window.lineMs[`${voice}\n${text}`]) || Math.max(1200, String(text).split(/\s+/).length * 400);
+    const entry = { id, at: Date.now() / 1000, text, voice, ms, cut: null };
+    window.saidLog.push(entry);
+    entry.timer = setTimeout(() => { entry.timer = null; opts.onReport?.({ channel: 'speech', reason: 'done', id }); }, ms);
+    return id;
+  },
+  cancel(id) {
+    const e = window.saidLog.find((x) => x.id === id);
+    if (e && e.timer) { clearTimeout(e.timer); e.timer = null; e.cut = Date.now() / 1000; }
+  },
+};
+
+window.startLesson = (cfg = {}) => {
+  applyTheme(document.documentElement, cfg.theme || 'default');
+  const box = document.createElement('div');
+  document.getElementById('stage').append(box);
+  const state = row({ form: 'watch', autostart: 'on', speak: true, lessonId: `course:${cfg.course}`, classN: cfg.classN || 1,
+    at: 0, ...(cfg.holdMs ? { holdMs: cfg.holdMs } : {}), ...(cfg.askWait ? { askWait: cfg.askWait } : {}) });
+  const inst = mountModule('lessons', { mount: box, bus: createBus(), state, user: null, instanceId: 'record', personId: null, output });
+  inst.init();
+  window.lessonProbe = () => { const p = inst.impl.__probe(); return { at: p.at, total: p.total, title: p.title, begun: p.begun, said: p.said }; };
+  return true;
+};
+window.recordReady = true;
+</script>
+</body>
+</html>

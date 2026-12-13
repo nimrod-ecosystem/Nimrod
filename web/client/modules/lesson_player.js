@@ -149,8 +149,11 @@ export function verdictWords(b, how) {
   return `${verdict}${a.why ? ` ${a.why}` : ''}`;
 }
 /** The line at the end of a class, naming the next one when there is one ({ n, title }). */
+// (2026-12-13, seen in the first lesson video's captions: "...by 'consciousness'?." ) A title that already ends in . ? or !
+// gets no second stop.
+const stopped = (s) => (/[.?!]["'’”)]*$/.test(String(s)) ? String(s) : `${s}.`);
 export const endWords = (lesson, next = null) =>
-  `That is the end of ${lesson?.about?.title || 'the lesson'}.${next ? ` Next is class ${next.n}: ${next.title}.` : ''}`;
+  `That is the end of ${stopped(lesson?.about?.title || 'the lesson')}${next ? ` Next is class ${next.n}: ${stopped(next.title)}` : ''}`;
 /**
  * Every line a class can say, in order: `[{ text, who, kind }]` (kind 'beat' | 'right' | 'wrong' | 'shown' | 'end'; who is
  * the line's voice, 'a'/'b' as the lesson names them, or null for the learner's own). The same steps as the panel's own
