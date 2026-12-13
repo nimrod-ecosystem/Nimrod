@@ -39,11 +39,11 @@ import {
   finishMoves, isSafeHome, nextAutoMove, settle, isStuck, encodeMove, decodeMove, encodeTurn, replay,
   solve, cardName, cardShort, homeCount, legalMoves,
 } from '../klondike.js';
-import { GAME, DEFAULTS, whereKey, placeWords, cardWords, cheerLine, suitsFinished, CHEER_MODES } from '../modules/solitaire.js';
+import { GAME, DEFAULTS, whereKey, placeWords, cardWords, cheerLine, suitsFinished, CHEER_MODES, tableShape, SIDES_AT } from '../modules/solitaire.js';
 import { minFlashPeriodMs } from '../flash_limit.js';
 import { musicRowChecks, musicPlayChecks } from './game_music_checks.js';
 import { THEMES, applyTheme, worstContrast, contrast as hexContrast } from '../theme.js';
-import { cardArt, deckFor, cardSettingsFields } from '../card_deck.js';
+import { cardArt, deckFor, cardSettingsFields, cardOptions, wideIndexSvg } from '../card_deck.js';
 import { cardThemes } from '../playing_cards.js';
 
 const out = document.getElementById('results');
@@ -424,11 +424,11 @@ try {
   {
     const rows = getManifest(GAME).settings;
     // 2026-10-12 (Design's characters handoff): the pips are Design's new default, and the scenery is a third row.
-    check('all three are settings, with the defaults card_deck.js argues: suit marks, red and black, scenery where it measured readable',
-      DEFAULTS.cardLayout === 'pips' && DEFAULTS.suitColours === 'two' && DEFAULTS.cardScenery === 'auto'
+    check('all four are settings, with the defaults card_deck.js argues: suit marks, red and black, scenery where it measured readable, the number and suit bigger on small cards',
+      DEFAULTS.cardLayout === 'pips' && DEFAULTS.suitColours === 'two' && DEFAULTS.cardScenery === 'auto' && DEFAULTS.cardIndex === 'auto'
       && rows.find((r) => r.key === 'cardLayout')?.default === 'pips' && rows.find((r) => r.key === 'suitColours')?.default === 'two'
-      && rows.find((r) => r.key === 'cardScenery')?.default === 'auto'
-      && JSON.stringify(cardSettingsFields().map((f) => f.key)) === JSON.stringify(['cardLayout', 'suitColours', 'cardScenery']));
+      && rows.find((r) => r.key === 'cardScenery')?.default === 'auto' && rows.find((r) => r.key === 'cardIndex')?.default === 'auto'
+      && JSON.stringify(cardSettingsFields().map((f) => f.key)) === JSON.stringify(['cardLayout', 'suitColours', 'cardScenery', 'cardIndex']));
     const t = mount({ host: scratch(960, 540), saved: { autoMove: 'off' } });
     t.bus.publish(`${GAME}/deal`, { seed: KNOWN_SEED, draw: 'one' });
     const pipsOn = (el) => el.querySelector('svg').querySelectorAll('path').length;
@@ -1033,6 +1033,56 @@ try {
     const won = mount({ saved: { autoMove: 'off', game: { ...nearly, turns: (solution || []).map((m) => encodeTurn([m])), won: true } } });
     check('a reloaded won game has had its celebration', isWon(won.probe().game) && !won.probe().winCheer && won.probe().celebrated);
     won.inst.destroy();
+  }
+
+  section('*** phones (Mike, 2026-12-12): a bigger number and suit on small cards, the piles at the sides when wide and short ***');
+  {
+    check('where the piles go: at the sides from twice as wide as tall, else on top; a choice beats the size',
+      tableShape('auto', 800, 340) === 'sides' && tableShape('auto', 680, 340) === 'sides' && tableShape('auto', 960, 540) === 'top'
+      && tableShape('auto', 390, 640) === 'top' && tableShape('top', 800, 340) === 'top' && tableShape('sides', 960, 540) === 'sides'
+      && tableShape('auto', 0, 0) === 'top' && SIDES_AT === 2);
+    const nine = cardArt({ s: 'S', r: 9, up: true }, 'default', { cardIndex: 'wide' });
+    const plain = cardArt({ s: 'S', r: 9, up: true }, 'default', {});
+    check('a wide number and suit: one big rank, a big suit and a small one, no index at the foot',
+      nine.includes('data-index="wide"') && /font-size="100"[^>]*>9<\/text>/.test(nine) && (nine.match(/scale\(0\.8\)/g) || []).length === 1
+      && (nine.match(/scale\(0\.4\)/g) || []).length === 1 && !nine.includes('rotate(180 125 175)') && plain.includes('rotate(180 125 175)'));
+    check('...the 10 and the Joker fit too, and a face-down card is the back as ever',
+      /font-size="84"[^>]*>10<\/text>/.test(cardArt({ s: 'H', r: 10, up: true }, 'default', { cardIndex: 'wide' }))
+      && cardArt({ s: 'H', r: 3, up: false }, 'default', { cardIndex: 'wide' }) === cardArt({ s: 'H', r: 3, up: false }, 'default', {}));
+    check('a drawing that does not end with Design\'s two corners is left as it was', wideIndexSvg('<svg><rect/></svg>') === '<svg><rect/></svg>');
+    check('\'auto\' is wide only where the game says its cards are small', cardOptions({}, { narrow: true }).index === 'wide'
+      && cardOptions({}, {}).index === undefined && cardOptions({ cardIndex: 'corner' }, { narrow: true }).index === undefined);
+
+    const until = async (fn, ms = 4000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(30); } return !!fn(); };
+    const up = mount({ host: scratch(390, 640) });
+    check('*** a phone held upright: cards under 90px wide get the wide number and suit ***',
+      await until(() => up.probe().narrow && !!up.host.querySelector('.sol-col svg[data-index="wide"]')),
+      `${up.host.querySelector('.sol-col')?.offsetWidth}px, narrow ${up.probe().narrow}`);
+    check('...and the piles stay on top', up.probe().shape === 'top' && up.host.querySelector('.sol')?.dataset.shape === 'top');
+    up.inst.destroy(); up.host.remove();
+
+    const side = mount({ host: scratch(800, 340) });
+    await until(() => side.probe().narrow);
+    const R = (el) => el.getBoundingClientRect();
+    const cols = [...side.host.querySelectorAll('.sol-col')].map(R);
+    const stock = R(side.host.querySelector('.sol-stock'));
+    const homes = [...side.host.querySelectorAll('[data-pile^="f"]')].map(R);
+    const bar = R(side.host.querySelector('.sol-bar'));
+    check('*** a phone held sideways: the draw pile left of every column, the four home piles right of them ***',
+      side.probe().shape === 'sides' && cols.every((c) => stock.right <= c.left + 0.5) && homes.length === 4
+      && homes.every((h) => cols.every((c) => h.left >= c.right - 0.5)), JSON.stringify({ stock: stock.right, col0: cols[0].left, home: homes.map((h) => Math.round(h.left)) }));
+    check('...the columns start at the top, so they get the height the home piles used to take',
+      cols.every((c) => Math.abs(c.top - stock.top) < 1) && cols[0].bottom <= bar.top + 0.5, JSON.stringify({ col: cols[0].top, stock: stock.top }));
+    check('...and nothing leaves the panel', [...side.host.querySelectorAll('.sol-card, .sol-slot, .sol-btn')].every((x) => {
+      const r = R(x); const p = R(side.host); return r.right <= p.right + 0.5 && r.bottom <= p.bottom + 0.5 && r.left >= p.left - 0.5;
+    }));
+    side.inst.destroy(); side.host.remove();
+
+    const kiosk = mount({ host: scratch(960, 540) });
+    await until(() => kiosk.host.querySelector('.sol-col')?.offsetWidth > 100);
+    check('a quarter of a 1080p screen is as it was: piles on top, the corner index',
+      kiosk.probe().shape === 'top' && !kiosk.probe().narrow && !kiosk.host.querySelector('svg[data-index="wide"]'));
+    kiosk.inst.destroy(); kiosk.host.remove();
   }
 
   section('settings: every one has a label, and a switch can walk every choice');

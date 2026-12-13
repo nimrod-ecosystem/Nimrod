@@ -73,7 +73,15 @@ export const CARD_SCENERY = Object.freeze(['auto', 'on', 'off']);
 //                      in 13 of the 21 decks (the Nimrod deck among them: so the default theme's cards start PLAIN).
 //                      'on' and 'off' are each one setting away and apply to every deck. On Mike's list: whether
 //                      a mixed default (pictures in some themes, not others) is what he wants, or one answer for all.
-export const CARD_DEFAULTS = Object.freeze({ cardLayout: 'pips', suitColours: 'two', cardScenery: 'auto' });
+export const CARD_DEFAULTS = Object.freeze({ cardLayout: 'pips', suitColours: 'two', cardScenery: 'auto', cardIndex: 'auto' });
+// *** THE CORNER, ON SMALL CARDS (Mike, 2026-12-12: Solitaire on a phone, "everything is really small with the phone
+// vertical"). *** cardIndex 'auto' | 'corner' | 'wide'. 'wide' (playing_cards.js) is a rank and suit about twice the
+// corner's size across the card's top. DEFAULT 'auto', argued: FOR always 'corner': it is what a real card looks like,
+// and the same table looks the same on every screen. AGAINST, and it decides it: seven columns across a phone held
+// upright make cards about 50px wide, where the corner's rank is 7px tall, too small to read; the wide one is 14px.
+// 'auto' means wide only where a game says its cards are drawn narrow (`narrow`, below): a game that does not say,
+// keeps the corner. Somebody who sees poorly can choose 'wide' everywhere.
+export const CARD_INDEXES = Object.freeze(['auto', 'corner', 'wide']);
 
 // DECKS WHOSE SCENERY STARTS OFF: the corner index or the pips measured under 3:1 at their edge over the scene, on
 // the deck's worst card, at the kiosk's smallest card (110px; dev/playing_cards_test.html says how, and holds this
@@ -118,6 +126,13 @@ export function cardSettingsFields({ level = 'standard' } = {}) {
         { value: 'off', label: 'Off: plain cards, the easiest to read' },
       ],
       note: 'Over a picture, the numbers and suit marks keep a thin outline in the card\'s own color.' },
+    { key: 'cardIndex', label: 'Number and suit at the top of each card', kind: 'choice', default: CARD_DEFAULTS.cardIndex, level,
+      options: [
+        { value: 'auto', label: 'Bigger when the cards are small, as on a phone' },
+        { value: 'corner', label: 'Always in the corner, as on most decks' },
+        { value: 'wide', label: 'Always big, across the top of the card' },
+      ],
+      note: 'In a column of cards, the top of each card is the part you see.' },
   ];
 }
 
@@ -126,8 +141,10 @@ export function cardSettingsFields({ level = 'standard' } = {}) {
  *   deck   the Design deck being drawn (for SCENERY_DEFAULT_OFF); omitted, the deck's own default is not asked
  *   town   a person's edited town places for this theme ({ placeId: recipe }). Passed on ONLY when it has at
  *          least one place in it: no edits, no `town` option, and Design's default places draw.
+ *   narrow the game draws its cards small just now (solitaire measures its own); with cardIndex 'auto' that means
+ *          the wide index. `index` is in the result only when it is 'wide', so every other drawing is unchanged.
  */
-export function cardOptions(cfg = {}, { deck = null, town = null } = {}) {
+export function cardOptions(cfg = {}, { deck = null, town = null, narrow = false } = {}) {
   const layout = LEGACY_LAYOUT[cfg.cardLayout] || cfg.cardLayout;
   const choice = CARD_SCENERY.includes(cfg.cardScenery) ? cfg.cardScenery : CARD_DEFAULTS.cardScenery;
   const scenery = choice === 'auto' ? !(deck && SCENERY_DEFAULT_OFF.includes(deck)) : choice === 'on';
@@ -136,6 +153,8 @@ export function cardOptions(cfg = {}, { deck = null, town = null } = {}) {
     fourColour: (SUIT_COLOURS.includes(cfg.suitColours) ? cfg.suitColours : CARD_DEFAULTS.suitColours) === 'four',
     scenery,
   };
+  const ix = CARD_INDEXES.includes(cfg.cardIndex) ? cfg.cardIndex : CARD_DEFAULTS.cardIndex;
+  if (ix === 'wide' || (ix === 'auto' && narrow)) out.index = 'wide';
   if (scenery && town && typeof town === 'object' && Object.keys(town).length) {
     const clean = cleanTown(town);
     if (Object.keys(clean).length) out.town = clean;
@@ -202,6 +221,43 @@ export function designCard(c) {
 
 const ART_ATTRS = ' aria-hidden="true" focusable="false" data-card-art=""';
 
+// *** THE WIDE NUMBER AND SUIT (cardIndex 'wide'), MADE FROM DESIGN'S OWN CARD (2026-12-12). *** playing_cards.js stays
+// Design's file byte for byte (its suite hashes it); the site's changes go here. Design's face ends with its two corner
+// indexes, `<g><text ..>R</text><path ../></g>` and the same turned over, `<g transform="rotate(180 125 175)">..</g>`.
+// Both come off. What was between the frame and them (the town behind, the pips, the court character) is drawn at .68
+// in the space under the strip and right of the small suit (x 70-240, y 104-342). Then the strip goes on, made of the
+// corner's own rank and suit shape with their own colour and outline, at new places and sizes: the rank 100 tall from
+// the left, the suit 80 across on the right, both ending by 94/350 (.27 of the card); a small suit under the rank, so a
+// fan that shows only a card's left edge still shows its suit as a shape. A drawing that does not end the way described
+// is returned as Design drew it.
+const FLIP_G = '<g transform="rotate(180 125 175)">';
+const FRAME_END = 'stroke-width="4"/>';
+export function wideIndexSvg(svg) {
+  const flip = svg.lastIndexOf(FLIP_G);
+  if (flip < 0 || !svg.endsWith('</g></svg>')) return svg;
+  const top = svg.lastIndexOf('<g>', flip - 1);
+  const frameEnd = svg.indexOf(FRAME_END);
+  if (top < 0 || frameEnd < 0 || frameEnd > top || svg.slice(flip - 4, flip) !== '</g>') return svg;
+  const head = svg.slice(0, frameEnd + FRAME_END.length);
+  const middle = svg.slice(head.length, top);
+  const corner = svg.slice(top + 3, flip - 4);
+  const text = corner.match(/^<text([^>]*)>([^<]*)<\/text>/);
+  if (!text) return svg;
+  const shape = corner.match(/<path([^>]*)\/>$/);   // the suit shape; the Joker has none
+  const set = (attrs, k, v) => attrs.replace(new RegExp(`\\s${k}="[^"]*"`), ` ${k}="${v}"`);
+  const rank = text[2];
+  const joker = !shape;
+  const ten = rank === '10';
+  let ta = set(set(set(text[1], 'x', ten ? 8 : 16), 'y', joker ? 74 : 92), 'font-size', joker ? 46 : ten ? 84 : 100);
+  ta = set(ta, 'letter-spacing', joker ? 1 : ten ? -8 : 0);
+  let strip = `<text${ta}>${rank}</text>`;
+  if (shape) {
+    const at = (cx, cy, size) => set(shape[1], 'transform', `translate(${cx - size / 2} ${cy - size / 2}) scale(${size / 100})`);
+    strip += `<path${at(192, 54, 80)}/><path${at(40, 134, 40)}/>`;
+  }
+  return `${head.replace('<svg ', '<svg data-index="wide" ')}<g transform="translate(70 104) scale(.68)">${middle}</g>${strip}</svg>`;
+}
+
 // FNV-1a, as a short base-36 tag: the same drawing gives the same tag on every device.
 function tagOf(s) {
   let h = 0x811c9dc5;
@@ -248,14 +304,15 @@ const artCache = new Map();
  * unique to this table (see the header). Face down when `c.up === false`.
  *   town   a person's edited town places for this theme; see `cardOptions`
  */
-export function cardArt(c, themeId, cfg = {}, { idSuffix = '', town = null } = {}) {
+export function cardArt(c, themeId, cfg = {}, { idSuffix = '', town = null, narrow = false } = {}) {
   const deck = deckFor(themeId);
   const card = designCard(c);
-  const opts = cardOptions(cfg, { deck, town });
-  const key = JSON.stringify([deck, card, opts.layout, opts.fourColour, opts.scenery, idSuffix, opts.town ? tagOf(JSON.stringify(opts.town)) : 0]);
+  const opts = cardOptions(cfg, { deck, town, narrow });
+  const key = JSON.stringify([deck, card, opts.layout, opts.fourColour, opts.scenery, idSuffix, opts.town ? tagOf(JSON.stringify(opts.town)) : 0, opts.index || '']);
   const hit = artCache.get(key);
   if (hit) return hit;
   let svg = cardSvg(card, deck, opts);
+  if (opts.index === 'wide' && !card.faceDown) svg = wideIndexSvg(svg);
   svg = svg.replace(/ role="img" aria-label="[^"]*"/, ART_ATTRS);
   if (idSuffix) {
     const id = `nc-${deck}`;

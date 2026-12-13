@@ -37,7 +37,7 @@ import { cardSvg, cardThemes, courtLook, SUITS as DSUITS, RANKS } from '../playi
 import { courtOutfit, DEFAULT_CHARACTERS, OUTFIT_THEMES } from '../character_kit.js';
 import { placeForCard, placeRecipe } from '../town.js';
 import {
-  CARD_DEFAULTS, CARD_LAYOUTS, SUIT_COLOURS, CARD_SCENERY, SCENERY_DEFAULT_OFF, cardSettingsFields, cardOptions, deckFor,
+  CARD_DEFAULTS, CARD_LAYOUTS, SUIT_COLOURS, CARD_SCENERY, CARD_INDEXES, SCENERY_DEFAULT_OFF, cardSettingsFields, cardOptions, deckFor,
   hasOwnDeck, designCard, cardArt, cardVars, themeIdAt, watchTheme, stableIds,
 } from '../card_deck.js';
 import { THEMES, applyTheme, contrast } from '../theme.js';
@@ -437,11 +437,12 @@ try {
       kMine !== kStock && kMine.includes('#3355aa') && !kStock.includes('#3355aa'));
     check('...and the Queen\'s card does not', cardArt({ s: 'H', r: 12, up: true }, 'fall', ON, { town }) === cardArt({ s: 'H', r: 12, up: true }, 'fall', ON));
     const rows = cardSettingsFields();
-    check('three rows, each a choice whose options are exactly the values card_deck reads',
-      rows.length === 3 && rows.map((r) => r.key).join() === 'cardLayout,suitColours,cardScenery'
+    check('four rows, each a choice whose options are exactly the values card_deck reads',
+      rows.length === 4 && rows.map((r) => r.key).join() === 'cardLayout,suitColours,cardScenery,cardIndex'
       && JSON.stringify(rows[0].options.map((o) => o.value)) === JSON.stringify(CARD_LAYOUTS)
       && JSON.stringify(rows[1].options.map((o) => o.value)) === JSON.stringify(SUIT_COLOURS)
-      && JSON.stringify(rows[2].options.map((o) => o.value)) === JSON.stringify(CARD_SCENERY));
+      && JSON.stringify(rows[2].options.map((o) => o.value)) === JSON.stringify(CARD_SCENERY)
+      && JSON.stringify(rows[3].options.map((o) => o.value)) === JSON.stringify(CARD_INDEXES));
     // `no-essential` is about a whole panel's menu, and these rows are never a panel's whole menu: each game that
     // spreads them in has essential rows of its own (its own suite audits the whole list).
     const errs = auditFields(rows.map(normalizeField).filter(Boolean), { type: 'cards' })

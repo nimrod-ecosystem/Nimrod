@@ -81,6 +81,17 @@ export const DEFAULTS = Object.freeze({
   cardLayout: CARD_DEFAULTS.cardLayout,
   suitColours: CARD_DEFAULTS.suitColours,
   cardScenery: CARD_DEFAULTS.cardScenery,
+  cardIndex: CARD_DEFAULTS.cardIndex,
+  // *** WHERE THE PILES GO (Mike, 2026-12-12: on a phone held sideways "it collapses larger columns of cards and you can
+  // only really see the bottom card"). *** 'auto' | 'top' | 'sides'. With the draw pile and the four home piles in a
+  // row on top, a short wide panel has a card's height less for the columns, and a long column is squeezed until each
+  // card shows a sliver. 'sides' puts the draw pile on the left and the home piles on the right, as most solitaire apps
+  // do in landscape, so the columns get the whole height. DEFAULT 'auto' = sides when the panel is at least twice as
+  // wide as it is tall (SIDES_AT), argued (Rule 1): a phone held sideways is 2 to 2.3 times as wide once the browser's
+  // own bar is off it; a whole screen or a quarter of one is 1.78, and stays as it was (the kiosk's 110px cards, the
+  // suite's 960 x 540). FOR a lower ratio (1.78, every screen): the columns never squeeze. AGAINST: the cards get a
+  // third smaller there, on the screens that were already fine. The ratio is one constant; each table can choose.
+  tableLayout: 'auto',
   // THE COURT CHEERS (below). 'on' | 'quiet' | 'off', and how many seconds the King stays.
   courtCheer: 'on',
   cheerSeconds: 4,
@@ -124,6 +135,19 @@ export const DEFAULTS = Object.freeze({
 //       cheerSeconds 4. Long enough to see who it is at a glance from across a room, short enough not to linger;
 //         2 to 10 in the setting, and never under the flash limit's floor.
 export const CHEER_MODES = Object.freeze(['on', 'quiet', 'off']);
+export const TABLE_LAYOUTS = Object.freeze(['auto', 'top', 'sides']);
+/** 'auto' puts the piles at the sides when the panel is at least this many times as wide as it is tall (DEFAULTS). */
+export const SIDES_AT = 2;
+/** Cards narrower than this many CSS pixels count as small, for the 'auto' number-and-suit (card_deck.js cardIndex).
+ *  Argued: the corner's rank is .15 of the card's width tall, so 90px gives a 13px rank, about the smallest that reads
+ *  at arm's length; the kiosk's cards (110px and up) keep the corner, a phone's (about 50px upright) get the wide one. */
+export const NARROW_CARD_PX = 90;
+/** Where the piles go for a panel this size under this setting: 'sides' or 'top'. Exported for the suite. */
+export function tableShape(layout, w, h) {
+  if (layout === 'sides') return 'sides';
+  if (layout === 'top') return 'top';
+  return w > 0 && h > 0 && w >= SIDES_AT * h ? 'sides' : 'top';
+}
 
 const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : '');
 /** What the court says when these suits ('H', 'S' ...) are finished: "The King of Hearts cheers!" */
@@ -146,6 +170,12 @@ const SETTINGS = [
   { key: 'draw', label: 'Draw', kind: 'choice', default: 'one', level: 'essential',
     options: [{ value: 'one', label: 'One card at a time' }, { value: 'three', label: 'Three cards at a time (harder)' }],
     note: 'Starts with the next new game.' },
+  { key: 'tableLayout', label: 'Where the draw pile and home piles go', kind: 'choice', default: 'auto', level: 'standard',
+    options: [
+      { value: 'auto', label: 'At the sides when the screen is wide and short, as on a phone held sideways' },
+      { value: 'top', label: 'Always in a row along the top' },
+      { value: 'sides', label: 'Always at the sides, so the columns have the whole height' },
+    ] },
   { key: 'autoMove', label: 'Put cards home by themselves', kind: 'choice', default: 'safe', level: 'standard',
     options: [
       { value: 'safe', label: 'Only when no column could still want them' },
@@ -257,6 +287,8 @@ registerModule(
     let ticker = null;
     let dead = false;
     let rootEl = null;
+    let shape = 'top';         // where the piles are drawn just now: 'top' | 'sides' (tableShape, from the panel's size)
+    let narrow = false;        // were the cards last drawn narrower than NARROW_CARD_PX (measured after each draw)
     let stuckFor = null;       // the position `stuckVal` was worked out for (checked once per position)
     let stuckVal = false;
     // BEING PLAYED (2026-10-07, game_start.js createPlayWatch): no Start button, so from a press on it (a switch's
@@ -572,8 +604,18 @@ registerModule(
     // town (2026-10-12): with the person's rearranged town places, so an edited King's hall is behind the King.
     const art = (c) => {
       const theme = themeWatch ? themeWatch.id() : 'default';
-      return cardArt(c, theme, cfg, { idSuffix: artId, town: townWatch ? townWatch.forTheme(theme) : null });
+      return cardArt(c, theme, cfg, { idSuffix: artId, town: townWatch ? townWatch.forTheme(theme) : null, narrow });
     };
+    // THE TABLE'S SHAPE (2026-12-12, phones). Where the piles go comes from the panel's own size, read before drawing;
+    // whether the cards are small comes from a card as drawn (one source for the size: solitaire.css), read after it.
+    // The panel is `mount` (the table's own wrapper takes its size only once solitaire.css has loaded).
+    const shapeNow = () => tableShape(cfg.tableLayout, mount.clientWidth || 0, mount.clientHeight || 0);
+    const narrowNow = () => {
+      const slot = rootEl?.querySelector('.sol-col');
+      const w = slot ? slot.offsetWidth : 0;
+      return w > 0 && w < NARROW_CARD_PX;
+    };
+    const wideIndex = () => cardOptions(cfg, { narrow }).index === 'wide';
     function cardHtml(c, { key = null, style = '', picked: isPicked = false, on = false } = {}) {
       if (!c.up) return `<div class="sol-card" data-up="0" style="${style}" role="img" aria-label="face down">${art(c)}</div>`;
       const tag = key ? 'button' : 'div';
@@ -601,6 +643,7 @@ registerModule(
 
     function render() {
       if (dead || !rootEl) return;
+      shape = shapeNow();
       const g = game();
       const items = walk();
       if (lit >= items.length) lit = items.length - 1;
@@ -679,7 +722,7 @@ registerModule(
         .join('');
 
       rootEl.innerHTML = `
-        <div class="sol" data-sol data-motion="${reducedMotion() ? 'reduce' : 'full'}" data-phase="${picked ? 'place' : 'pick'}"${won ? ' data-won' : ''}${won ? winCheerAttrs() : ''}>
+        <div class="sol" data-sol data-shape="${shape}"${wideIndex() ? ' data-index="wide"' : ''} data-motion="${reducedMotion() ? 'reduce' : 'full'}" data-phase="${picked ? 'place' : 'pick'}"${won ? ' data-won' : ''}${won ? winCheerAttrs() : ''}>
           <div class="sol-top">${stock}${waste}${cheerCell}${founds}</div>
           <div class="sol-cols">${cols}</div>
           <div class="sol-bar">
@@ -692,6 +735,10 @@ registerModule(
       try {
         score?.set(homeCount(g), { target: 52, detail: `Games won: ${Number(stats.won) || 0}` });
       } catch (err) { console.error('solitaire: score', err); }
+      // The cards' size is known only now. If they crossed NARROW_CARD_PX, draw once more with the other number and
+      // suit; the card's size does not depend on its drawing, so the second draw measures the same and stops.
+      const n = narrowNow();
+      if (n !== narrow) { narrow = n; render(); }
     }
 
     // ---- pointer: click a card, then a place ----------------------------------------------------
@@ -713,7 +760,7 @@ registerModule(
         const items = walk();
         return { game: game(), rec: { ...rec, turns: [...rec.turns] }, picked, lit, confirmNew,
           items: items.map((i) => i.key), litKey: lit >= 0 ? items[lit]?.key : null, stats: { ...stats }, cfg: { ...cfg },
-          theme: themeWatch ? themeWatch.id() : null,
+          theme: themeWatch ? themeWatch.id() : null, shape, narrow,
           cheer: cheer ? { suits: [...cheer.suits], started: cheer.started, until: cheer.until } : null,
           cheered: [...cheered], ticking: ticker != null,
           winCheer: winCheer ? { started: winCheer.started, until: winCheer.until } : null, celebrated };
@@ -723,6 +770,10 @@ registerModule(
         try { cssHref = new URL('../solitaire.css', import.meta.url).href; } catch { /* unstyled, still works */ }
         mount.innerHTML = `${cssHref ? `<link rel="stylesheet" data-sol-css href="${esc(cssHref)}">` : ''}<div class="sol-wrap" data-sol-root></div>`;
         rootEl = mount.querySelector('[data-sol-root]');
+        // The first draw happens before the sheet has loaded, when no card has its size yet: measure again once it has.
+        mount.querySelector('[data-sol-css]')?.addEventListener('load', () => {
+          if (!dead && rootEl && (shapeNow() !== shape || narrowNow() !== narrow)) render();
+        }, { once: true });
         mount.addEventListener('click', onClick);
         themeWatch = watchTheme(mount, () => render());
         townWatch = watchTownEdits(ctx, () => render());   // town (2026-10-12)
@@ -744,6 +795,7 @@ registerModule(
           for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
           if (!AUTO_MODES.includes(next.autoMove)) next.autoMove = DEFAULTS.autoMove;
           if (!CHEER_MODES.includes(next.courtCheer)) next.courtCheer = DEFAULTS.courtCheer;
+          if (!TABLE_LAYOUTS.includes(next.tableLayout)) next.tableLayout = DEFAULTS.tableLayout;
           if (next.courtCheer === 'off') { endCheer(); endWinCheer(); }   // turned off while a King is out: he goes now
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
           cfg = next;
@@ -773,7 +825,12 @@ registerModule(
 
         render();             // starts the stats tick, if the stats line is on (syncTicker)
       },
-      onResize() {},
+      // A phone turned, a panel dragged bigger: drawn again only when the piles move or the cards cross the size where
+      // the number and suit change. Never resizes itself, so it cannot loop (module.js).
+      onResize() {
+        if (dead || !rootEl) return;
+        if (shapeNow() !== shape || narrowNow() !== narrow) render();
+      },
       onHide() { plays?.rest(); musicHost?.follow(false); try { state?.flush?.(); } catch { /* nothing to do */ } },
       // Row 2.107: the live "Music from", "Music folder" and "Which favorite" choices (game_music_host.js).
       settingsChoices: () => musicHost?.settingsChoices?.() || {},
