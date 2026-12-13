@@ -94,7 +94,7 @@ try {
   section('the module');
   const m = getManifest('todo');
   check('registered as "todo", on the new core, with its settings', m?.title === 'To-do' && m.core === 'new'
-    && m.settings.map((s) => s.key).join() === 'list,showDone,priorities,checkEverySec');
+    && m.settings.map((s) => s.key).join() === 'list,showDone,priorities,checkEverySec,who,recordsFolder,lateAfterMin,earlyMin,lookBackDays,idleMin');
   check('*** in the catalog (beta, touch) ***', CATALOG.some((c) => c.type === 'todo' && c.stage === 'beta' && c.use === 'touch'));
   file._set(['- [ ] Later one 📅 2026-12-30 ^ta001', '- [ ] Call the pharmacy ⏫ 📅 2026-12-01 ^ta002', '    - [ ] Find the number',
     '    - It is on the label.', '- [x] Done already ✅ 2026-12-02 ^ta003', ''].join('\n'));
@@ -132,6 +132,81 @@ try {
   bus.publish(TODO_VERB_TOPICS.next);
   check('a switch walks it', !!host.querySelector('.is-scan') || !!probe().walk.current());
   inst.destroy(); host.remove();
+
+  section('a routine: steps walked, every run recorded (row 2.559)');
+  {
+    const rroot = fakeDir('Nimrod');
+    const rstore = mapStore({ root: rroot });
+    await changeList('To-do', () => ({ text: ['- [ ] Water the plants 🕒 08:00 18:00 🔁 every day #by/mike ^tr001',
+      '    - [ ] Fill the can', '    - Use the rain barrel when it has water.', '    - [ ] The two by the window',
+      '    - [ ] The fern, a little only', '- [ ] An ordinary task ^tr002', ''].join('\n') }), { store: rstore });
+    const listFile = rroot._kids.get(TODO_FOLDER)._kids.get('To-do.md');
+    const before = listFile._text();
+    let clock = new Date(2026, 11, 13, 8, 30);
+    const hostR = document.createElement('div'); hostR.className = 'host'; document.body.append(hostR);
+    const instR = mountModule('todo', { mount: hostR, bus: createBus(), state: null, events: null, user: 'mike', profileId: 'p', personId: null,
+      instanceId: 'tdr', folderStore: rstore, now: () => clock });
+    await instR.init();
+    const pr = () => instR.impl.__probe();
+    check('(setup) read', await until(() => pr().state === 'ok'));
+    const row = hostR.querySelector('[data-td-routine]');
+    check('*** a task with 🔁 is a routine: its title without the signs, its schedule, a Start button, no tick ***', !!row
+      && row.querySelector('.td-words').textContent === 'Water the plants' && /Every day at 08:00 and 18:00/.test(row.textContent)
+      && !!row.querySelector('[data-td-run]') && !row.querySelector('[data-td-tick]'), row?.textContent);
+    check('*** 08:30, no run yet: 08:00 is due (within the hour), 18:00 later ***',
+      J([...row.querySelectorAll('[data-td-slot]')].map((s) => s.dataset.tdSlot)) === J(['due', 'later']), row.innerHTML);
+    check('its written steps show as words in a closed fold, not as ticks', /3 steps/.test(row.querySelector('summary')?.textContent || '')
+      && !row.querySelector('details').open);
+    check('the ordinary task beside it is still a tick', !!hostR.querySelector('[data-td-tick="tr002"]'));
+    row.querySelector('[data-td-run]').click();
+    check('*** Start: step 1 of 3, the note before it, for 08:00 ***', await until(() => pr().run?.at === 0)
+      && /Step 1 of 3/.test(hostR.textContent) && hostR.querySelector('[data-td-steptext]').textContent === 'Fill the can'
+      && pr().run.forTime === '08:00', hostR.textContent);
+    check('the note written under step 1 shows with it', /rain barrel/.test(hostR.textContent));
+    hostR.querySelector('[data-td-step="done"]').click();
+    clock = new Date(2026, 11, 13, 8, 33);
+    hostR.querySelector('[data-td-step="skip"]').click();
+    clock = new Date(2026, 11, 13, 8, 35);
+    hostR.querySelector('[data-td-step="done"]').click();
+    const rec = () => rroot._kids.get(TODO_FOLDER)?._kids.get('Records')?._kids.get('Water the plants.md')?._text() || '';
+    check('*** the last step: the run is recorded, each step timestamped, in To-do/Records/Water the plants.md ***',
+      await until(() => rec().length > 0) && rec() === ['# Water the plants - runs', '', '## 2026-12-13 08:30 · for 08:00 · by mike · finished',
+        '- [x] 08:30 Fill the can', '- [-] 08:33 The two by the window (skipped)', '- [x] 08:35 The fern, a little only', ''].join('\n'), J(rec()));
+    check('*** the list file is not touched by a run ***', listFile._text() === before);
+    check('...back on the list: 08:00 done at 08:30, and it says it was recorded', await until(() => {
+      const r2 = hostR.querySelector('[data-td-routine]');
+      return r2 && r2.querySelector('[data-td-slot="done"]') && /08:00: done 08:30/.test(r2.textContent) && /recorded at 08:35/.test(hostR.textContent);
+    }), hostR.textContent);
+    clock = new Date(2026, 11, 13, 19, 30);
+    await pr().refresh();
+    check('*** 19:30 and no evening run: 18:00 is missed ***', !!hostR.querySelector('[data-td-routine] [data-td-slot="missed"]'), hostR.innerHTML);
+    hostR.querySelector('[data-td-run]').click();
+    await until(() => pr().run);
+    check('a run now is for the slot it missed (recorded late, not as an extra)', pr().run?.forTime === '18:00');
+    hostR.querySelector('[data-td-step="stop"]').click();
+    check('*** Stop for now: recorded as stopped at step 1 of 3 ***', await until(() => /## 2026-12-13 19:30 · for 18:00 · by mike · stopped at step 1 of 3\n- \[ \] Fill the can \(not reached\)/.test(rec())), J(rec()));
+    clock = new Date(2026, 11, 15, 12, 0);
+    await pr().refresh();
+    check('*** two days on: the missed days are counted and named ***', await until(() => /Missed 2 times in the last 7 days/.test(hostR.textContent)), hostR.textContent);
+    instR.destroy(); hostR.remove();
+
+    // Nobody answers: a run left open goes back to the list by itself, saved as left unfinished.
+    const hostI = document.createElement('div'); hostI.className = 'host'; document.body.append(hostI);
+    const stI = { v: { idleMin: 1 }, get() { return this.v; }, subscribe() { return () => {}; } };
+    const instI = mountModule('todo', { mount: hostI, bus: createBus(), state: stI, events: null, user: 'mike', profileId: 'p', personId: null,
+      instanceId: 'tdi', folderStore: rstore, now: () => new Date(2026, 11, 16, 8, 5) });
+    const realST = window.setTimeout;
+    window.setTimeout = (fn, ms, ...a) => realST(fn, ms >= 60000 ? 30 : ms, ...a);   // a minute, made 30 ms for the suite
+    try {
+      await instI.init();
+      await until(() => instI.impl.__probe().state === 'ok');
+      hostI.querySelector('[data-td-run]').click();
+      check('*** nobody presses anything: saved as left unfinished, and the panel is the list again ***',
+        await until(() => /## 2026-12-16 08:05 · for 08:00 · by mike · left unfinished/.test(rec()) && !instI.impl.__probe().run
+          && !!hostI.querySelector('[data-td-routine]')), J(rec().slice(-200)));
+    } finally { window.setTimeout = realST; }
+    instI.destroy(); hostI.remove();
+  }
 
   section('nothing waits on anybody');
   const host2 = document.createElement('div'); host2.className = 'host'; document.body.append(host2);

@@ -8,6 +8,10 @@
 // sortForShowing); done ones after, or hidden (a setting). A task with sub-tasks or steps is a fold, CLOSED: one stop on a
 // switch's walk, and a press opens it (IR: "expand or click into them"). A press on a task ticks it, or un-ticks it;
 // the file changes that one line. A box adds a task (typed; voice is the next step).
+// A ROUTINE (a task with 🔁 in its words; routine.js, row 2.559) shows its schedule, today's slots (done, due, missed)
+// and the missed runs of the last week, and a Start button that walks its steps one at a time: Done, Skip, Stop for now.
+// Every run is appended to the routine's record in the Nimrod folder, each step timestamped. The list file is not
+// changed by a run.
 // It READS THE FILE AGAIN every so often (a setting), so a tick made in Obsidian shows here, and draws again only when
 // the file's text changed, so a switch's place is not lost to a read that brought nothing new.
 // NOTHING HERE WAITS ON ANYBODY: no folder, a folder the browser wants allowed again, or a file it cannot read is a line
@@ -16,7 +20,8 @@
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
 import { parseTodo, sortForShowing, addTask, updateTask, TODO_PRIORITY_LEVELS } from '../todo_md.js';
-import { readList, changeList, allow, TODO_DEFAULT_LIST, listFileName } from '../todo_folder.js';
+import { readList, changeList, allow, TODO_DEFAULT_LIST, listFileName, readRecord, changeRecord } from '../todo_folder.js';
+import { parseRoutine, routineStatus, slotForRun, appendRun, parseRecords, recordFileName, describe, dayOf, timeOf } from '../routine.js';
 
 export const TODO_TYPE = 'todo';
 export const TODO_VERB_TOPICS = walkVerbs(TODO_TYPE);
@@ -24,7 +29,18 @@ export const TODO_VERB_TOPICS = walkVerbs(TODO_TYPE);
 // Each number argued (Rule 1), each a setting:
 //   checkEverySec 30: a tick made in Obsidian shows here within half a minute, and reading one small file twice a minute
 //                     is nothing. 5 at the least (no faster than a person would notice), 600 at the most.
-export const TODO_DEFAULTS = Object.freeze({ list: TODO_DEFAULT_LIST, showDone: true, priorities: 'three', checkEverySec: 30 });
+// ROUTINES (routine.js; row 2.559):
+//   lateAfterMin 60: a run not started an hour after its time is flagged missed. FOR shorter: a reminder that matters
+//                    shows sooner. AGAINST: "08:00" written for a morning routine is rarely run at 08:00 sharp, and a
+//                    flag that is usually wrong teaches people to ignore it. 5 to 720.
+//   earlyMin 60:     from an hour before its time a slot says "due". 0 to 720.
+//   lookBackDays 7:  missed runs counted over the last week, enough for "twice this week" to show. 0 to 90.
+//   idleMin 30:      a run nobody has pressed anything in for half an hour is saved as "left unfinished" and the panel
+//                    goes back to the list, so a run walked away from never holds the panel (nobody needs to answer
+//                    it). FOR shorter: the list comes back sooner. AGAINST: a step can honestly take a while (wait ten
+//                    minutes, then ...). 1 to 720.
+export const TODO_DEFAULTS = Object.freeze({ list: TODO_DEFAULT_LIST, showDone: true, priorities: 'three', checkEverySec: 30,
+  who: '', recordsFolder: 'Records', lateAfterMin: 60, earlyMin: 60, lookBackDays: 7, idleMin: 30 });
 const SETTINGS = [
   { key: 'list', label: 'Which list', kind: 'text', default: TODO_DEFAULTS.list, level: 'standard', maxLength: 60,
     note: 'The file’s name in the To-do folder of your Nimrod folder, without “.md”. Another name is another list.' },
@@ -34,7 +50,22 @@ const SETTINGS = [
     options: [{ value: 'three', label: 'Three: high, normal, low' }, { value: 'five', label: 'Five' }, { value: 'none', label: 'None' }] },
   { key: 'checkEverySec', label: 'Look for changes made elsewhere every', kind: 'number', default: TODO_DEFAULTS.checkEverySec,
     min: 5, max: 600, step: 5, unit: 's', level: 'advanced' },
+  { key: 'who', label: 'Runs are recorded as done by', kind: 'text', default: TODO_DEFAULTS.who, level: 'standard', maxLength: 60,
+    note: 'For routines (a task with 🔁 in it). Empty: the account this screen is signed in as.' },
+  { key: 'recordsFolder', label: 'Keep routine records in', kind: 'text', default: TODO_DEFAULTS.recordsFolder, level: 'advanced',
+    maxLength: 60, note: 'A folder inside the To-do folder of your Nimrod folder. One file per routine.' },
+  { key: 'lateAfterMin', label: 'A routine is missed when not started after', kind: 'number', default: TODO_DEFAULTS.lateAfterMin,
+    min: 5, max: 720, step: 5, unit: 'min', level: 'advanced' },
+  { key: 'earlyMin', label: 'A routine shows as due from this long before its time', kind: 'number', default: TODO_DEFAULTS.earlyMin,
+    min: 0, max: 720, step: 5, unit: 'min', level: 'advanced' },
+  { key: 'lookBackDays', label: 'Count missed routines over the last', kind: 'number', default: TODO_DEFAULTS.lookBackDays,
+    min: 0, max: 90, step: 1, unit: 'days', level: 'advanced' },
+  { key: 'idleMin', label: 'A run with no press for this long is saved as unfinished', kind: 'number', default: TODO_DEFAULTS.idleMin,
+    min: 1, max: 720, step: 1, unit: 'min', level: 'advanced' },
 ];
+const clampNum = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d; };
+const shortDay = (day) => { const [y, m, d] = day.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+const SLOT_WORD = { done: 'done', partial: 'started, not finished', missed: 'missed', due: 'due', later: 'later' };
 
 const PRIORITY_WORD = { highest: 'Highest', high: 'High', medium: 'Medium', low: 'Low', lowest: 'Lowest' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -60,6 +91,14 @@ const STYLE = `
 .td-root summary::-webkit-details-marker{display:none}
 .td-note{margin:4px 0 0 1.4em;color:var(--text)}
 .td-root .is-scan,.td-root :focus-visible{outline:3px solid var(--scan-ring, var(--highlight));outline-offset:2px}
+.td-routine{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--border);border-radius:10px}
+.td-routine .td-words{font-weight:700}
+.td-slots{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--text-muted);font-size:.9em}
+.td-slots .is-missed{color:var(--danger, var(--text));font-weight:700}
+.td-run{display:flex;flex-direction:column;gap:10px}
+.td-step{font-size:1.4rem;line-height:1.3;margin:0}
+.td-run-btns{display:flex;flex-wrap:wrap;gap:8px}
+.td-run-btns .td-btn{min-width:7em;text-align:center}
 `;
 
 function today(now = new Date()) {
@@ -76,17 +115,75 @@ registerModule(
     const store = ctx.folderStore || undefined;          // a suite hands in a fake folder store
     let root = null, walk = null, timer = null, dead = false;
     let cfg = { ...TODO_DEFAULTS };
-    let lastText = null, lastState = null, where = '';
+    let lastText = null, lastState = null, where = '', lastLines = [];
     const open = new Set();                               // the folds somebody opened (by task id or line)
     const offs = [];
     const now = () => (typeof ctx.now === 'function' ? ctx.now() : new Date());
+
+    // Routines: each one's record, read with the list ({ text, runs } by record file name); the run being walked, if any.
+    const records = new Map();
+    let recordsKey = '';
+    let run = null, idleTimer = null, said = '', unsaved = null;
+    const who = () => {
+      const set = String(cfg.who || '').trim();
+      if (set) return set;
+      const u = ctx.userName || ctx.user;
+      return typeof u === 'string' ? u : '';
+    };
+    const statusOpts = () => ({ lateAfterMin: clampNum(cfg.lateAfterMin, 5, 720, 60), earlyMin: clampNum(cfg.earlyMin, 0, 720, 60),
+      lookBackDays: clampNum(cfg.lookBackDays, 0, 90, 7) });
 
     const listName = () => String(cfg.list || TODO_DEFAULT_LIST);
     const canPickFolder = () => (typeof ctx.canPickFolder === 'boolean' ? ctx.canPickFolder
       : typeof mount.ownerDocument?.defaultView?.showDirectoryPicker === 'function');
     const levels = () => TODO_PRIORITY_LEVELS[cfg.priorities] || TODO_PRIORITY_LEVELS.three;
 
+    function routineHTML(t, r) {
+      const key = t.id || `L${t.line}`;
+      const runs = records.get(recordFileName(r.title))?.runs || [];
+      const st = routineStatus(r, runs, now(), statusOpts());
+      const slots = st.today.map((s) => `<span class="${s.state === 'missed' ? 'is-missed' : ''}" data-td-slot="${esc(s.state)}">${s.time ? esc(s.time) : 'Today'}: ${esc(SLOT_WORD[s.state])}${s.run ? ` ${esc(s.run.start)}` : ''}</span>`);
+      const earlier = st.missed.filter((s) => s.day !== dayOf(now()));
+      if (earlier.length) {
+        const list = earlier.slice(-3).map((s) => `${shortDay(s.day)}${s.time ? ` ${s.time}` : ''}`).join(', ');
+        slots.push(`<span class="is-missed" data-td-missed="${earlier.length}">Missed ${earlier.length === 1 ? 'once' : `${earlier.length} times`} in the last ${statusOpts().lookBackDays} days: ${esc(list)}${earlier.length > 3 ? ' ...' : ''}</span>`);
+      }
+      if (!r.rule.tracked) slots.push(`<span>Not tracked here${r.rule.why ? `: ${esc(r.rule.why)}` : ''}</span>`);
+      const steps = r.steps.length ? `<details data-td-fold="${esc(key)}"${open.has(key) ? ' open' : ''}>
+          <summary data-walk-stop>${r.steps.length === 1 ? 'One step' : `${r.steps.length} steps`}</summary>
+          ${r.intro.map((n) => `<p class="td-note">${esc(n)}</p>`).join('')}
+          <ol class="td-sub">${r.steps.map((s) => `<li>${esc(s.text)}${s.notes.map((n) => `<p class="td-note">${esc(n)}</p>`).join('')}</li>`).join('')}</ol>
+        </details>` : '';
+      return `<li data-td-task="${esc(key)}" data-td-routine>
+        <div class="td-routine">
+          <span class="td-words">${esc(r.title)}</span>
+          <span class="td-meta">${esc(describe(r))}</span>
+          ${slots.length ? `<span class="td-slots">${slots.join('')}</span>` : ''}
+          <button type="button" class="td-btn" data-td-run="${esc(key)}">Start${r.steps.length ? '' : ' and record it'}</button>
+          ${steps}
+        </div></li>`;
+    }
+
+    function runHTML() {
+      const n = run.steps.length;
+      const s = run.steps[run.at];
+      const intro = run.at === 0 && run.intro.length ? run.intro.map((x) => `<p class="td-note">${esc(x)}</p>`).join('') : '';
+      return `<div class="td-run" data-td-runview>
+        <h3>${esc(run.title)}</h3>
+        <p class="td-say" data-td-say="run">${n ? `Step ${run.at + 1} of ${n}` : 'No steps written'} · started ${esc(run.start)}${run.forTime ? ` for ${esc(run.forTime)}` : ''}</p>
+        ${intro}
+        ${s ? `<p class="td-step" data-td-steptext>${esc(s.text)}</p>${s.notes.map((x) => `<p class="td-note">${esc(x)}</p>`).join('')}` : ''}
+        <div class="td-run-btns">
+          ${s ? `<button type="button" class="td-btn" data-td-step="done">Done</button>
+          <button type="button" class="td-btn" data-td-step="skip">Skip</button>
+          <button type="button" class="td-btn" data-td-step="stop">Stop for now</button>`
+    : '<button type="button" class="td-btn" data-td-step="finish">Record it as done</button>'}
+        </div></div>`;
+    }
+
     function taskHTML(t) {
+      const r = parseRoutine(t, lastLines);
+      if (r) return routineHTML(t, r);
       const key = t.id || `L${t.line}`;
       const late = !t.done && t.due && t.due < today(now());
       const meta = [
@@ -113,6 +210,13 @@ registerModule(
       const addRow = `<form class="td-add" data-td-add><input type="text" name="words" maxlength="300"
           aria-label="A new task" placeholder="A new task"><button type="submit" class="td-btn">Add</button></form>`;
       let body = '';
+      if (run) {
+        root.innerHTML = runHTML();
+        return;
+      }
+      const note = unsaved ? `<p class="td-say is-late" data-td-say="unsaved">The run of ${esc(unsaved.title)} could not be saved.
+          <button type="button" class="td-btn" data-td-retry>Try saving it again</button></p>`
+        : said ? `<p class="td-say" data-td-say="saved">${esc(said)}</p>` : '';
       if (read.state === 'none' && !canPickFolder()) {
         // Phones (Android and iPhone browsers) cannot open a folder at all: saying "choose one" there would send somebody
         // looking for a setting that cannot work (found at phone width, 2026-12-10; note IS).
@@ -128,9 +232,10 @@ registerModule(
         body = `<p class="td-say" data-td-say="${esc(read.state)}">The list ${esc(listFileName(listName()))} could not be read${read.state === 'too-big' ? ': it is over a megabyte' : ''}.</p>`;
       } else {
         const doc = parseTodo(read.text);
+        lastLines = doc.lines;
         const shown = sortForShowing(doc.tasks.filter((t) => cfg.showDone || !t.done), { now: now() });
         const left = doc.tasks.filter((t) => !t.done).length;
-        body = `${addRow}<p class="td-say" data-td-say="ok">${left ? `${left} to do` : 'Nothing to do'}${where ? ` · ${esc(where)}/${esc(listFileName(listName()))}` : ''}</p>
+        body = `${addRow}${note}<p class="td-say" data-td-say="ok">${left ? `${left} to do` : 'Nothing to do'}${where ? ` · ${esc(where)}/${esc(listFileName(listName()))}` : ''}</p>
           <ul class="td-list">${shown.map(taskHTML).join('')}</ul>`;
       }
       // Keep what somebody was typing across a redraw.
@@ -146,9 +251,90 @@ registerModule(
       try { read = await readList(listName(), { store }); } catch { read = { state: 'error', text: '' }; }
       if (dead) return;
       where = read.where || '';
-      if (!force && read.state === lastState && read.text === lastText) return;
-      lastState = read.state; lastText = read.text;
+      // Each routine's record, so today's state and the missed runs show. Read every time: a run recorded on another
+      // device (or a minute passing a slot's time) changes what this panel says without the list changing.
+      const key = await readRecords(read);
+      if (dead) return;
+      if (!force && read.state === lastState && read.text === lastText && key === recordsKey) return;
+      lastState = read.state; lastText = read.text; recordsKey = key;
+      if (run && !force) return;                   // a run's view is drawn by its own presses only
       paint(read);
+    }
+
+    async function readRecords(read) {
+      if (read.state !== 'ok') { records.clear(); return ''; }
+      const doc = parseTodo(read.text);
+      const all = []; const w = (ts) => { for (const x of ts) { all.push(x); w(x.children); } }; w(doc.tasks);
+      const routines = all.map((t) => parseRoutine(t, doc.lines)).filter(Boolean);
+      const names = [...new Set(routines.map((r) => recordFileName(r.title)))];
+      for (const k of [...records.keys()]) if (!names.includes(k)) records.delete(k);
+      for (const name of names) {
+        let got;
+        try { got = await readRecord(cfg.recordsFolder, name, { store }); } catch { got = { state: 'error', text: '' }; }
+        const prev = records.get(name);
+        if (!prev || prev.text !== got.text) records.set(name, { text: got.text, runs: parseRecords(got.text) });
+      }
+      // The slots' states are part of the key: a slot turning from "due" to "missed" is worth drawing; a minute passing
+      // with nothing changing is not (a redraw would lose a switch's place).
+      const states = routines.map((r) => routineStatus(r, records.get(recordFileName(r.title))?.runs || [], now(), statusOpts())
+        .slots.map((s) => s.state[0]).join('')).join('/');
+      return `${dayOf(now())}|${states}|${names.map((n) => `${n}:${records.get(n)?.text}`).join('|')}`;
+    }
+
+    // ---- a run ----
+    function startRun(task) {
+      const r = parseRoutine(task, lastLines);
+      if (!r) return;
+      const t = now();
+      const runs = records.get(recordFileName(r.title))?.runs || [];
+      const slot = slotForRun(r, runs, t);
+      run = { title: r.title, day: dayOf(t), start: timeOf(t), forTime: slot.time, extra: slot.extra, who: who(), intro: r.intro,
+        steps: r.steps.map((s) => ({ text: s.text, notes: s.notes, state: 'todo', time: null })), at: 0 };
+      said = ''; unsaved = null;
+      touch();
+      paint({ state: 'ok', text: lastText });
+    }
+
+    function touch() {
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => { if (run) endRun('unfinished'); }, clampNum(cfg.idleMin, 1, 720, 30) * 60000);
+    }
+
+    function stepPress(what) {
+      if (!run) return;
+      const s = run.steps[run.at];
+      if (what === 'stop') { endRun('stopped'); return; }
+      if (what === 'finish' || !s) { endRun('finished'); return; }
+      s.state = what === 'skip' ? 'skipped' : 'done';
+      s.time = timeOf(now());
+      run.at += 1;
+      if (run.at >= run.steps.length) { endRun('finished'); return; }
+      touch();
+      paint({ state: 'ok', text: lastText });
+    }
+
+    async function endRun(outcome) {
+      if (!run) return;
+      if (idleTimer) clearTimeout(idleTimer);
+      idleTimer = null;
+      const done = { ...run, outcome, at: Math.min(run.at, Math.max(0, run.steps.length - 1)) };
+      run = null;
+      await saveRun(done);
+    }
+
+    async function saveRun(done) {
+      let r;
+      try { r = await changeRecord(cfg.recordsFolder, recordFileName(done.title), (text) => ({ text: appendRun(text, done.title, done) }), { store }); } catch { r = { ok: false }; }
+      if (dead) return;
+      if (r?.ok) {
+        unsaved = null;
+        const words = done.outcome === 'finished' ? 'recorded' : done.outcome === 'stopped' ? 'recorded as stopped' : 'recorded as left unfinished';
+        said = `${done.title}: ${words} at ${timeOf(now())}.`;
+      } else {
+        unsaved = done;          // kept here, and a press tries again; the panel is the list meanwhile
+        said = '';
+      }
+      await refresh({ force: true });
     }
 
     async function change(op) {
@@ -166,6 +352,17 @@ registerModule(
     const onClick = (e) => {
       const t = e.target instanceof Element ? e.target : null;
       if (!t || !root?.contains(t)) return;
+      const step = t.closest('[data-td-step]');
+      if (step) { stepPress(step.dataset.tdStep); return; }
+      const start = t.closest('[data-td-run]');
+      if (start) {
+        const doc = parseTodo(lastText || '');
+        const all = []; const w = (ts) => { for (const x of ts) { all.push(x); w(x.children); } }; w(doc.tasks);
+        const task = all.find((x) => (x.id || `L${x.line}`) === start.dataset.tdRun);
+        if (task) startRun(task);
+        return;
+      }
+      if (t.closest('[data-td-retry]') && unsaved) { const u = unsaved; unsaved = null; saveRun(u); return; }
       const tick = t.closest('[data-td-tick]');
       if (tick) {
         const key = tick.dataset.tdTick;
@@ -201,7 +398,7 @@ registerModule(
       const next = { ...TODO_DEFAULTS, ...(s || {}) };
       const listChanged = next.list !== cfg.list;
       const everyChanged = next.checkEverySec !== cfg.checkEverySec;
-      const viewChanged = next.showDone !== cfg.showDone || next.priorities !== cfg.priorities;
+      const viewChanged = ['showDone', 'priorities', 'recordsFolder', 'lateAfterMin', 'earlyMin', 'lookBackDays'].some((k) => next[k] !== cfg[k]);
       cfg = next;
       if (everyChanged) schedule();
       if (listChanged) { lastText = null; lastState = null; refresh({ force: true }); }
@@ -229,9 +426,14 @@ registerModule(
       onResize() {},
       onHide() {},
       destroy() {
+        // A run open when the panel goes away is not lost: saved as left unfinished (the write finishes on its own).
+        if (run) { const done = { ...run, outcome: 'unfinished', at: Math.min(run.at, Math.max(0, run.steps.length - 1)) }; run = null;
+          changeRecord(cfg.recordsFolder, recordFileName(done.title), (text) => ({ text: appendRun(text, done.title, done) }), { store }).catch(() => {}); }
         dead = true;
         if (timer) clearInterval(timer);
         timer = null;
+        if (idleTimer) clearTimeout(idleTimer);
+        idleTimer = null;
         for (const off of offs.splice(0)) { try { off(); } catch { /* gone */ } }
         walk?.destroy(); walk = null;
         root?.removeEventListener('click', onClick);
@@ -244,6 +446,8 @@ registerModule(
         state: lastState, text: lastText,
         tasks: root ? [...root.querySelectorAll('[data-td-tick]')].map((b) => ({ key: b.dataset.tdTick, done: b.getAttribute('aria-pressed') === 'true', words: b.querySelector('.td-words')?.textContent || '' })) : [],
         say: root?.querySelector('[data-td-say]')?.dataset.tdSay || null,
+        run: run ? { title: run.title, at: run.at, n: run.steps.length, forTime: run.forTime } : null,
+        records: Object.fromEntries([...records].map(([k, v]) => [k, v.text])),
         refresh: () => refresh({ force: true }),
         walk,
       }),

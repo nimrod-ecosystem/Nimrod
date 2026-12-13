@@ -73,6 +73,36 @@ export async function allow({ store = handleStore(), find = kindFolder } = {}) {
  * Re-reads first, applies `op` to what is there now, writes. Returns `{ ok, state, result }`.
  */
 export async function changeList(name, op, { store = handleStore(), find = kindFolder } = {}) {
+  return changeAt([], listFileName(name), op, { store, find });
+}
+
+// ---- a routine's record (routine.js): <To-do folder>/<sub>/<file>, the same re-read-then-write ----
+
+/** A folder name inside the To-do folder: one level, nothing a folder name cannot hold. Empty: "Records". */
+export function recordsFolderName(name) {
+  const clean = String(name ?? '').replace(/[\\/:*?"<>|\x00-\x1f]/g, '').replace(/\s+/g, ' ').trim().replace(/^\.+/, '');
+  return clean || 'Records';
+}
+
+/** Read a routine's record: `{ state, text }`, the states readList gives ('empty' when there is none yet). */
+export async function readRecord(sub, fileName, { store = handleStore(), find = kindFolder } = {}) {
+  const f = await find(TODO_KIND, { store, names: NAMES });
+  if (!f || f.source === 'none') return { state: 'none', text: '' };
+  if (f.permission !== 'granted') return { state: 'ask', text: '' };
+  if (!f.dir) return { state: 'empty', text: '' };
+  let dir;
+  try { dir = await f.dir.getDirectoryHandle(recordsFolderName(sub)); } catch (err) {
+    return err && err.name === 'NotFoundError' ? { state: 'empty', text: '' } : { state: 'error', text: '' };
+  }
+  return readFile(dir, fileName);
+}
+
+/** Change a routine's record (`op(text)` as changeList's). The records folder is made on the first write. */
+export async function changeRecord(sub, fileName, op, { store = handleStore(), find = kindFolder } = {}) {
+  return changeAt([recordsFolderName(sub)], fileName, op, { store, find });
+}
+
+async function changeAt(subs, fileName, op, { store, find }) {
   const f = await find(TODO_KIND, { store, names: NAMES });
   if (!f || f.source === 'none') return { ok: false, state: 'none' };
   if (f.permission !== 'granted') return { ok: false, state: 'ask' };
@@ -82,7 +112,9 @@ export async function changeList(name, op, { store = handleStore(), find = kindF
     if (f.source !== 'root' || !f.holder?.getDirectoryHandle) return { ok: false, state: 'error' };
     try { dir = await f.holder.getDirectoryHandle(TODO_FOLDER, { create: true }); } catch { return { ok: false, state: 'error' }; }
   }
-  const fileName = listFileName(name);
+  for (const sub of subs) {
+    try { dir = await dir.getDirectoryHandle(sub, { create: true }); } catch { return { ok: false, state: 'error' }; }
+  }
   const now = await readFile(dir, fileName);
   if (now.state !== 'ok' && now.state !== 'empty') return { ok: false, state: now.state };
   let result = null;

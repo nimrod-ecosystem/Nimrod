@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Routines - schedule, slots and records - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>Routines</h1>
+<p>Row 2.559 (note JE 1): routine.js, pure. A task with Obsidian Tasks' 🔁 is a routine; its steps are its indented
+lines in file order; each run is a markdown entry in the routine's record; a slot with no run is missed after a while.
+The fixtures are made up.</p>
+<div id="results"></div>
+<div id="summary">running...</div>
+
+<script type="module">
+import { parseRule, occursOn, parseRoutine, routineTitle, describe, slotsOn, slotForRun, routineStatus, recordEntry,
+  appendRun, parseRecords, recordFileName, isRoutine } from '../routine.js';
+import { parseTodo, updateTask } from '../todo_md.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const line = document.createElement('div');
+  if (cond) { passed += 1; line.className = 'pass'; line.textContent = `PASS  ${name}`; }
+  else { failed += 1; line.className = 'fail'; line.textContent = `FAIL  ${name}   ${detail}`; }
+  out.append(line);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+
+try {
+  section('the rule (Obsidian Tasks wording)');
+  check('every day', J(parseRule('every day')) === J({ kind: 'days', n: 1, raw: 'every day', tracked: true }));
+  check('every 2 days needs a date to count from', parseRule('every 2 days').needsAnchor === true
+    && occursOn(parseRule('every 2 days'), '2026-12-15', '2026-12-13') && !occursOn(parseRule('every 2 days'), '2026-12-14', '2026-12-13')
+    && !occursOn(parseRule('every 2 days'), '2026-12-15', null));
+  check('every weekday: Monday to Friday', J(parseRule('every weekday').days) === J([1, 2, 3, 4, 5])
+    && occursOn(parseRule('every weekday'), '2026-12-14') && !occursOn(parseRule('every weekday'), '2026-12-13'));
+  check('every week on Monday, Thursday (and "every tuesday and friday")', J(parseRule('every week on Monday, Thursday').days) === J([1, 4])
+    && J(parseRule('Every Tuesday and Friday').days) === J([2, 5]));
+  check('"when done" is read past', parseRule('every day when done').kind === 'days');
+  check('every month on the 31st falls on a short month’s last day', occursOn(parseRule('every month on the 31st'), '2027-02-28')
+    && !occursOn(parseRule('every month on the 31st'), '2027-02-27'));
+  check('*** wording not read here: kept, shown, NOT tracked (never guessed) ***', parseRule('every 3 weeks on the last Sunday').tracked === false
+    && parseRule('every week').tracked === false && !occursOn(parseRule('whenever'), '2026-12-13'));
+
+  section('the routine in the list');
+  const file = ['# Home', '- [ ] Water the plants 🕒 18:00 8:00 🔁 every day #by/mike ^tr001', '    Before any step.',
+    '    - [ ] Fill the can', '    - Use the rain barrel when it has water.', '    - [x] The two by the window ^ts1',
+    '        - Not the cactus.', '    - [ ] The fern', '- [ ] Not a routine', '- [ ] Bins out 🔁 every week on Monday ➕ 2026-12-01', ''].join('\n');
+  const doc = parseTodo(file);
+  const [plants, plain, bins] = doc.tasks;
+  check('only a task with 🔁 is a routine', isRoutine(plants) && !isRoutine(plain) && isRoutine(bins) && parseRoutine(plain, doc.lines) === null);
+  const r = parseRoutine(plants, doc.lines);
+  check('*** the title has no signs; times sorted, 8:00 read as 08:00 ***', r.title === 'Water the plants' && J(r.times) === J(['08:00', '18:00']), J(r));
+  check('*** the steps in file order; a plain line is the note of the step before it, or the intro ***',
+    J(r.steps) === J([{ text: 'Fill the can', notes: ['Use the rain barrel when it has water.'] },
+      { text: 'The two by the window', notes: ['Not the cactus.'] }, { text: 'The fern', notes: [] }]) && J(r.intro) === J(['Before any step.']), J(r));
+  check('a step ticked in the file is still a step (the file is the written routine, not a run)', r.steps[1].text === 'The two by the window');
+  check('the schedule, said', describe(r) === 'Every day at 08:00 and 18:00' && describe(parseRoutine(bins, doc.lines)) === 'Every week on Monday');
+  check('➕ created is read and not shown', parseRoutine(bins, doc.lines).created === '2026-12-01' && routineTitle(bins.text) === 'Bins out');
+  check('the times may come after the rule too', J(parseRoutine({ text: 'X 🔁 every day 🕒 07:30', line: 0 }, ['x']).times) === J(['07:30']));
+  check('*** a change to the task by the list (a tick, a due date) keeps the schedule in its words ***',
+    /- \[x\] Water the plants 🕒 18:00 8:00 🔁 every day #by\/mike ✅ 2026-12-13 \^tr001/.test(updateTask(file, 'tr001', { done: true }, { now: new Date(2026, 11, 13) }).text));
+
+  section('slots and missed runs');
+  const at = (d, h, m = 0) => new Date(2026, 11, d, h, m);
+  check('a day it falls on: one slot per time; untimed: one for the day', J(slotsOn(r, '2026-12-13')) === J([{ day: '2026-12-13', time: '08:00' }, { day: '2026-12-13', time: '18:00' }])
+    && J(slotsOn(parseRoutine(bins, doc.lines), '2026-12-14')) === J([{ day: '2026-12-14', time: null }]) && slotsOn(parseRoutine(bins, doc.lines), '2026-12-13').length === 0);
+  check('*** a run is for the nearest slot with no run yet ***', slotForRun(r, [], at(13, 9, 30)).time === '08:00'
+    && slotForRun(r, [], at(13, 15)).time === '18:00'
+    && slotForRun(r, [{ day: '2026-12-13', forTime: '08:00' }], at(13, 9, 30)).time === '18:00');
+  check('both done today: an extra run', J(slotForRun(r, [{ day: '2026-12-13', forTime: '08:00' }, { day: '2026-12-13', forTime: '18:00' }], at(13, 20)))
+    === J({ day: '2026-12-13', time: null, extra: true }));
+  const s1 = routineStatus(r, [], at(13, 8, 30));
+  check('*** 08:30, nothing run, first day: 08:00 due, 18:00 later; nothing missed before today ***',
+    J(s1.today.map((s) => s.state)) === J(['due', 'later']) && s1.missed.length === 0 && s1.slots.length === 2, J(s1.slots));
+  check('09:01 is still due (an hour late is the default); 09:01 with 30 minutes late: missed',
+    routineStatus(r, [], at(13, 9, 0)).today[0].state === 'due' && routineStatus(r, [], at(13, 9, 1), { lateAfterMin: 30 }).today[0].state === 'missed');
+  check('06:59 is later; 07:00 due (an hour early)', routineStatus(r, [], at(13, 6, 59)).today[0].state === 'later' && routineStatus(r, [], at(13, 7, 0)).today[0].state === 'due');
+  const runs = [{ day: '2026-12-11', forTime: '08:00', outcome: 'finished', start: '08:10' }, { day: '2026-12-12', forTime: '18:00', outcome: 'stopped', start: '18:20' }];
+  const s2 = routineStatus(r, runs, at(13, 12));
+  check('*** counted from the first run: 12-11 18:00, 12-12 08:00 and today 08:00 missed; a stopped run is "partial", not missed ***',
+    J(s2.missed.map((s) => `${s.day} ${s.time}`)) === J(['2026-12-11 18:00', '2026-12-12 08:00', '2026-12-13 08:00'])
+    && s2.slots.find((s) => s.day === '2026-12-12' && s.time === '18:00').state === 'partial' && s2.slots[0].day === '2026-12-11', J(s2.slots));
+  check('lookBackDays bounds it', routineStatus(r, runs, at(13, 12), { lookBackDays: 1 }).missed.length === 2);
+  const b = parseRoutine(bins, doc.lines);
+  check('➕ created counts days from then: Monday 12-07 missed with no run at all, untimed missed when the day is over',
+    J(routineStatus(b, [], at(13, 12)).missed.map((s) => s.day)) === J(['2026-12-07']), J(routineStatus(b, [], at(13, 12)).slots));
+  check('a rule not tracked: no slots, nothing missed', routineStatus(parseRoutine({ text: 'Y 🔁 every 3 weeks', line: 0 }, ['y']), [], at(13, 12)).slots.length === 0);
+
+  section('the record');
+  const run = { day: '2026-12-13', start: '08:04', forTime: '08:00', who: 'mike', outcome: 'finished', at: 2,
+    steps: [{ text: 'Fill the can', state: 'done', time: '08:04' }, { text: 'The two by the window', state: 'skipped', time: '08:06' },
+      { text: 'The fern', state: 'done', time: '08:07' }] };
+  check('*** a run, as markdown ***', recordEntry(run) === ['## 2026-12-13 08:04 · for 08:00 · by mike · finished', '- [x] 08:04 Fill the can',
+    '- [-] 08:06 The two by the window (skipped)', '- [x] 08:07 The fern'].join('\n'), recordEntry(run));
+  const stopped = { ...run, start: '18:30', forTime: '18:00', outcome: 'stopped', at: 1,
+    steps: [{ text: 'Fill the can', state: 'done', time: '18:30' }, { text: 'The two', state: 'todo' }, { text: 'The fern', state: 'todo' }] };
+  check('stopped: where, and the steps not reached', recordEntry(stopped).startsWith('## 2026-12-13 18:30 · for 18:00 · by mike · stopped at step 2 of 3')
+    && /- \[ \] The two \(not reached\)/.test(recordEntry(stopped)));
+  check('extra and once-a-day runs, and no one named', recordEntry({ ...run, forTime: null, extra: true, who: '' }).startsWith('## 2026-12-13 08:04 · extra · finished')
+    && recordEntry({ ...run, forTime: null, who: '' }).startsWith('## 2026-12-13 08:04 · finished'));
+  check('a name that would break the line is left out, never written raw', !/evil/.test(recordEntry({ ...run, who: 'x · evil' }).split('\n')[0]));
+  const f1 = appendRun('', 'Water the plants', run);
+  const f2 = appendRun(f1, 'Water the plants', stopped);
+  check('*** the first run makes the title; the next is appended after a blank line ***', f1.startsWith('# Water the plants - runs\n\n## 2026-12-13 08:04')
+    && f2 === `${f1}\n${recordEntry(stopped)}\n`, J(f2));
+  check('a file kept with CRLF stays CRLF', !/[^\r]\n/.test(appendRun(f1.replace(/\n/g, '\r\n'), 'x', stopped)));
+  const back = parseRecords(`${f2}\nSomebody's own note in Obsidian.\n\n## Not a run heading\n- [x] 01:00 not part of any run\n`);
+  check('*** read back: both runs, with their slots, people, outcomes and steps; anything else is ignored ***', back.length === 2
+    && J(back.map((x) => [x.day, x.start, x.forTime, x.who, x.outcome, x.steps.length])) === J([['2026-12-13', '08:04', '08:00', 'mike', 'finished', 3],
+      ['2026-12-13', '18:30', '18:00', 'mike', 'stopped', 3]]) && J(back[0].steps[1]) === J({ state: 'skipped', time: '08:06', text: 'The two by the window' }), J(back));
+  check('the record file’s name: the title, nothing a file name cannot hold', recordFileName('Water: the plants?') === 'Water the plants.md' && recordFileName('') === 'Routine.md');
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+const sum = document.getElementById('summary');
+sum.textContent = failed === 0 ? `ALL PASS - ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+sum.className = failed ? 'fail' : 'pass';
+sum.dataset.done = 'true'; sum.dataset.failed = String(failed);
+</script>
+</body>
+</html>
