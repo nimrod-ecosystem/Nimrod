@@ -185,6 +185,69 @@ function rig(saved = {}, { withCamera = true, withAudio = true, withMic = true,
       await sleep(10);
     }
 
+    section('*** row 2.563: Do not disturb starting DURING a video call: camera off at once, then a question ***');
+    {
+      let dnd = false;
+      const r = rig({ declineSeconds: 0 }, { extraCtx: { dndSoundOnly: () => dnd } });
+      await r.impl.__incoming({ name: 'Mike', video: true });
+      await sleep(20);
+      const bar = () => r.host.querySelector('[data-dnd-ask]');
+      check('(setup) a video call, this camera sending', r.camLog.some((c) => c[0] === 'acquireTrack') && r.track.enabled !== false && bar()?.hidden === true);
+      r.bus.publish('dnd/state', { active: false, people: [] });
+      check('a dnd/state that changes nothing for this person asks nothing', bar().hidden === true);
+      dnd = true;
+      r.bus.publish('dnd/state', { active: true, people: [] });
+      check('*** it starts: this camera is off AT ONCE, before anybody answers (a line left open) ***', r.track.enabled === false);
+      check('*** ...and the question shows in the call, with both ways and what happens if nobody chooses ***', bar().hidden === false
+        && !!bar().querySelector('[data-dnd-video="end"]') && !!bar().querySelector('[data-dnd-video="keep"]')
+        && /If nobody chooses, the video ends in about 60 seconds/.test(bar().textContent), bar().innerHTML);
+      check('it is said out loud too', r.said.some((t) => /Do not disturb has started/.test(t)), JSON.stringify(r.said));
+      check('the call itself goes on (never cut by it)', r.host.querySelector('.call-remote') != null && !r.published.some(([t]) => t === CALL_ENDED));
+      bar().querySelector('[data-dnd-video="keep"]').click();
+      check('*** Keep the video: this camera as it was, the question gone ***', r.track.enabled === true && bar().hidden === true);
+      r.bus.publish('dnd/state', {});
+      check('still on: not asked again', bar().hidden === true);
+      dnd = false; r.bus.publish('dnd/state', {});
+      dnd = true; r.bus.publish('dnd/state', {});
+      bar().querySelector('[data-dnd-video="end"]').click();
+      check('*** End the video: no video either way, the call goes on with sound ***', r.track.enabled === false
+        && r.host.querySelector('.call-their-hidden, [data-their-card]') != null && bar().hidden === true, r.host.innerHTML.slice(0, 300));
+      r.impl.__end();
+      await sleep(10);
+
+      dnd = false;
+      const n = rig({ declineSeconds: 0 }, { extraCtx: { dndSoundOnly: () => dnd } });
+      await n.impl.__incoming({ name: 'Mike', video: true });
+      await sleep(20);
+      dnd = true; n.bus.publish('dnd/state', {});
+      check('(setup) asked', n.host.querySelector('[data-dnd-ask]').hidden === false);
+      n.clock.fireTimers();
+      check('*** NOBODY ANSWERS: after its time the video ends and the call stays, with sound ***', n.track.enabled === false
+        && n.host.querySelector('[data-their-card]') != null && n.host.querySelector('[data-dnd-ask]').hidden === true
+        && !n.published.some(([t]) => t === CALL_ENDED));
+      n.impl.__end();
+      await sleep(10);
+
+      dnd = false;
+      const p = rig({ declineSeconds: 0, dndVideoAskSec: 20 }, { extraCtx: { dndSoundOnly: () => dnd } });
+      await p.impl.__incoming({ name: 'Mike', video: true });
+      await sleep(20);
+      dnd = true; p.bus.publish('dnd/state', {});
+      check('the wait is a setting (20 seconds said)', /about 20 seconds/.test(p.host.querySelector('[data-dnd-ask]').textContent));
+      p.bus.publish('call/control', { myVideo: 'on' });
+      check('*** a camera pressed on the bar while asked IS the answer: the question goes ***', p.track.enabled === true
+        && p.host.querySelector('[data-dnd-ask]').hidden === true);
+      p.clock.fireTimers();
+      check('...and its time running out does not undo what was pressed', p.track.enabled === true);
+      dnd = false; p.bus.publish('dnd/state', {});
+      dnd = true; p.bus.publish('dnd/state', {});
+      dnd = false; p.bus.publish('dnd/state', {});
+      check('Do not disturb over before anybody chose: the question goes, nothing switched back by itself',
+        p.host.querySelector('[data-dnd-ask]').hidden === true && p.track.enabled === false);
+      p.impl.__end();
+      await sleep(10);
+    }
+
     section('*** a call pauses the media rather than ducking it ***');
     {
       const r = rig({ declineSeconds: 0 });

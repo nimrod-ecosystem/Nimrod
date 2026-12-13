@@ -107,6 +107,7 @@ import { CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC } from '../actions.js';
 import { PANEL_VOLUME_FIELD, PANEL_VOLUME_KEY, panelVolumeFrom } from '../panel_sound.js';
 import { permsFor, lendLengthOf, lengthWords, LENGTH_CHOICES } from '../screen_permissions.js';
 import { speakerIdFor, PANEL_SPEAKER_KEY, watchOutputs } from '../speakers.js';
+import { DND_STATE_TOPIC } from '../dnd.js';
 import { micIdFor, watchDeadMic, DEAD_MIC_TEXT } from '../mic_choice.js';   // 2026-10-26: the screen's chosen microphone; one sending nothing
 
 // ---------------------------------------------------------------------------------------
@@ -259,6 +260,19 @@ const SETTINGS = [
       { value: 'video', label: 'Video calls' },
       { value: 'audio', label: 'Audio calls' },
     ] },
+  // DO NOT DISTURB STARTING DURING A VIDEO CALL (row 2.563, Mike 2026-12-12, note JF 1): this screen's camera goes off at
+  // once (his reason: a line left open), and a notice asks whether to end the video. NOBODY ANSWERS: after this long the
+  // video ends and the call carries on with sound (chat's suggestion, taken as the default: it is what Do not disturb
+  // asks for, and the call itself is never cut). 60 s, argued: long enough to look up and reach the screen; shorter and
+  // somebody mid-sentence loses the picture before they could choose. Either choice can be undone from the call's bar.
+  { key: 'dndVideoAskSec', label: 'When Do not disturb starts during a video call, wait for an answer', kind: 'choice',
+    default: 60, level: 'advanced',
+    options: [
+      { value: 20, label: 'Twenty seconds' },
+      { value: 60, label: 'A minute' },
+      { value: 180, label: 'Three minutes' },
+    ],
+    note: 'This screen’s camera turns off as soon as Do not disturb starts. If nobody chooses, the video ends and the call carries on with sound.' },
   { key: 'showSelf', label: 'Show a second view of this camera', default: false,
     level: 'advanced',
     note: 'Off, because the picture-in-picture already shows it. Only useful on a screen '
@@ -521,6 +535,7 @@ registerModule(
       root.dataset.phase = phase;
       paintTiles();                 // group calls: everybody else in the call, beside whoever rang
       renderLend();
+      renderDndAsk();
       attachOut();                  // a call this panel placed: the far end into the element just drawn
       paintLit();
     }
@@ -613,7 +628,9 @@ registerModule(
       if (lastEndTimer != null) { clearTimer(lastEndTimer); lastEndTimer = null; }
       lastEndReason = null;
       const my = ++outSeq;
-      const video = cfg.dialMode !== 'audio';
+      // (row 2.563) a call placed during Do not disturb is sound only too, as one answered then (the host's setting can
+      // say "As usual"); the bar's "Show my video" still opens the camera by hand.
+      const video = cfg.dialMode !== 'audio' && !dndSoundOnlyNow();
       who = { name: contact.name, personId: contact.id, video, outgoing: true };
       phase = 'dialing';
       outNote = 'Connecting…';
@@ -969,9 +986,58 @@ registerModule(
       try { state?.set?.({ [PANEL_VOLUME_KEY]: next }); } catch (err) { console.error('call: volume', err); }
       return next;
     }
+    // ---- DO NOT DISTURB STARTING MID-CALL (row 2.563; the setting `dndVideoAskSec` above) ----
+    // The host says whether this screen's person's Do not disturb makes calls sound only NOW (ctx.dndSoundOnly, kiosk.js);
+    // dnd/state on the bus says when it may have changed. Only the change from off to on asks anything: a call answered
+    // while it was already on is sound only from the start (answer() below), so there is nothing to ask.
+    const dndSoundOnlyNow = () => { try { return typeof ctx.dndSoundOnly === 'function' && ctx.dndSoundOnly() === true; } catch { return false; } };
+    let dndOn = false, dndAsk = null;     // dndAsk: { myVideo (what it was), timer, until } while the notice is up
+    function onDndState() {
+      const on = dndSoundOnlyNow();
+      const was = dndOn;
+      dndOn = on;
+      if (!on) { if (dndAsk) dndChoose(null); return; }    // over before anybody chose: the notice goes, nothing else moves
+      if (was || dndAsk || phase !== 'connected') return;
+      if (!(who?.video || outgoing) || (!ctl.myVideo && !ctl.theirVideo)) return;
+      const sec = [20, 60, 180].includes(Number(cfg.dndVideoAskSec)) ? Number(cfg.dndVideoAskSec) : 60;
+      dndAsk = { myVideo: ctl.myVideo, until: now() + sec * 1000, timer: setTimer(() => dndChoose('end'), sec * 1000) };
+      ctl = { ...ctl, myVideo: false };              // at once: a line left open is the reason (Mike)
+      applyControls();
+      publishControls();
+      renderDndAsk();
+      announce('Do not disturb has started. This camera is off. End the video, or keep it?');
+    }
+    /** 'end': no video either way, the call goes on with sound. 'keep': this camera as it was. null: just close it. */
+    function dndChoose(choice) {
+      if (!dndAsk) return;
+      try { clearTimer(dndAsk.timer); } catch { /* gone */ }
+      const prev = dndAsk.myVideo;
+      dndAsk = null;
+      if (phase === 'connected' && choice === 'keep') ctl = { ...ctl, myVideo: prev };
+      else if (phase === 'connected' && choice === 'end') ctl = { ...ctl, myVideo: false, theirVideo: false };
+      applyControls();
+      publishControls();
+      renderDndAsk();
+    }
+    function renderDndAsk() {
+      const bar = root?.querySelector('[data-dnd-ask]');
+      if (!bar) return;
+      if (dndAsk && phase !== 'connected') { try { clearTimer(dndAsk.timer); } catch { /* gone */ } dndAsk = null; }
+      if (!dndAsk) { bar.hidden = true; bar.innerHTML = ''; return; }
+      const sec = Math.max(0, Math.round((dndAsk.until - now()) / 1000));
+      bar.hidden = false;
+      bar.innerHTML = '<span>Do not disturb has started, so this camera is off.</span>'
+        + '<button type="button" class="call-btn" data-dnd-video="end">End the video, keep talking</button>'
+        + '<button type="button" class="call-btn" data-dnd-video="keep">Keep the video</button>'
+        + `<span class="call-dnd-note">If nobody chooses, the video ends in about ${sec >= 90 ? `${Math.round(sec / 60)} minutes` : `${sec} seconds`}.</span>`;
+    }
+
     /** Answer a control. `p`: { mic|speaker|theirVideo|myVideo: 'on'|'off'|'toggle'|true|false } or { volume: ±1 }. */
     function onControl(p) {
       if (phase !== 'connected' || !p || typeof p !== 'object') return false;
+      // A camera or picture pressed on the bar while the Do not disturb notice is up IS the answer: the notice goes, and
+      // its own time running out does not undo what was pressed.
+      if (dndAsk && ('myVideo' in p || 'theirVideo' in p)) dndChoose(null);
       let changed = false;
       for (const k of CALL_CONTROL_KEYS) {
         if (!(k in p)) continue;
@@ -1519,6 +1585,8 @@ registerModule(
           + 'padding:1cqmin 2cqmin;border-radius:2cqmin;background:rgba(0,0,0,.65);color:#fff3d9;'
           + 'font:600 max(13px,2.2cqmin)/1.3 system-ui,sans-serif}'
           + '.m-call .call-lend[hidden]{display:none}'
+          + '.m-call .call-dndask{bottom:auto;top:2cqmin;z-index:3}'
+          + '.m-call .call-dnd-note{font-weight:400;opacity:.85;flex-basis:100%;text-align:center}'
           // Distinct from `.call-idle` on purpose -- higher opacity, its own line -- because
           // this is information ("no answer", "could not connect"), not the ambient dimness of
           // nothing happening. Same warm tone as the demo tag rather than an alarm red; a failed
@@ -1573,12 +1641,22 @@ registerModule(
         lendBar.dataset.lend = '';
         lendBar.hidden = true;
         root.appendChild(lendBar);
+        // (row 2.563) Do not disturb started mid-call: its question, outside the stage for the same reason.
+        const dndBar = document.createElement('div');
+        dndBar.className = 'call-lend call-dndask';
+        dndBar.dataset.dndAsk = '';
+        dndBar.setAttribute('role', 'status');
+        dndBar.hidden = true;
+        root.appendChild(dndBar);
+        dndOn = dndSoundOnlyNow();    // already on when this panel came: nothing changed, nothing to ask
         mount.appendChild(root);
         render();
 
         // Delegated, because `render` replaces the stage's markup on every frame.
         root.addEventListener('click', (e) => {
           if (e.target.closest('[data-demo]')) { startDemo(); return; }
+          const dv = e.target.closest('[data-dnd-video]');
+          if (dv) { dndChoose(dv.dataset.dndVideo === 'keep' ? 'keep' : 'end'); return; }
           if (e.target.closest('[data-demo-stop]')) { stopDemo(); return; }
           // The ringing card's own buttons (2026-10-12): Decline, and Answer.
           if (e.target.closest('[data-call-decline]')) { decline(); return; }
@@ -1651,6 +1729,7 @@ registerModule(
         loadContacts().catch((err) => console.error('call: contacts', err));
         // A live call's controls (the bar, the menu, a switch, a spoken "mute my mic").
         offs.push(bus.subscribe(CALL_CONTROL_TOPIC, (p) => { onControl(p); }));
+        offs.push(bus.subscribe(DND_STATE_TOPIC, () => { onDndState(); }));
         // The panel's volume changed (the bar's Call − / +, the menu, another device): the bars show it.
         offs.push(state?.subscribe?.(() => { if (phase === 'connected') publishControls(); }) || (() => {}));
         bindTransport();
