@@ -146,7 +146,7 @@ registerModule(
       const earlier = st.missed.filter((s) => s.day !== dayOf(now()));
       if (earlier.length) {
         const list = earlier.slice(-3).map((s) => `${shortDay(s.day)}${s.time ? ` ${s.time}` : ''}`).join(', ');
-        slots.push(`<span class="is-missed" data-td-missed="${earlier.length}">Missed ${earlier.length === 1 ? 'once' : `${earlier.length} times`} in the last ${statusOpts().lookBackDays} days: ${esc(list)}${earlier.length > 3 ? ' ...' : ''}</span>`);
+        slots.push(`<span class="is-missed" data-td-missed="${earlier.length}">Missed ${earlier.length === 1 ? 'once' : `${earlier.length} times`} in the last ${statusOpts().lookBackDays} days${earlier.length > 3 ? ', latest' : ''}: ${esc(list)}</span>`);
       }
       if (!r.rule.tracked) slots.push(`<span>Not tracked here${r.rule.why ? `: ${esc(r.rule.why)}` : ''}</span>`);
       const steps = r.steps.length ? `<details data-td-fold="${esc(key)}"${open.has(key) ? ' open' : ''}>
