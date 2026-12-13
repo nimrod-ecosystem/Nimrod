@@ -48,6 +48,8 @@ const ICON = {
   // (Code, row 2.422) Home, the top menu: a house, drawn in the same strokes as the rest.
   home: '<path d="M-20 0L0 -18L20 0M-14 -5V18H14V-5M-5 18V6H5V18" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
   quiet: '<path d="M8 -18a20 20 0 1 0 12 30a16 16 0 0 1 -12 -30Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>',
+  // (Code, row 2.568) Notifications: a bell, in the same strokes.
+  notify: '<path d="M-14 10V-2a14 14 0 0 1 28 0V10l5 6H-19ZM-5 20a5 5 0 0 0 10 0" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 export const DIAL_ICONS = Object.freeze(Object.keys(ICON));
 const wrap = (inner, s, label) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" role="img" aria-label="${esc(label)}"><title>${esc(label)}</title><circle cx="120" cy="120" r="120" fill="${s.ground}"/>${inner}</svg>`;

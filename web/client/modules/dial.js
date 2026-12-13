@@ -11,7 +11,8 @@
 import { registerModule } from '../module.js';
 import { DIAL_MENU, menuScreen, clockScreen, noteScreen } from '../dial_screens.js';
 import { dialMenu, dialMenuShown, dialStep, boardRing, DIAL_START, DIAL_WAITING, DIAL_QUIET, DIAL_BOARD, MUSIC_RING,
-  scenesRing, sceneRing, modsRing, moduleRing, DIAL_PLAYLIST_WAITING, playlistRing, DIAL_FACE_TOPIC, DIAL_ASK_TOPIC, DIAL_CONFIG_TOPIC } from '../dial_menu.js';
+  scenesRing, sceneRing, modsRing, moduleRing, DIAL_PLAYLIST_WAITING, playlistRing, DIAL_FACE_TOPIC, DIAL_ASK_TOPIC, DIAL_CONFIG_TOPIC,
+  DIAL_NOTIFY, notifyRing, notifySendRing } from '../dial_menu.js';
 import { MODULE_VERBS } from '../actions.js';
 import { DND_STATE_TOPIC, DND_ASK_TOPIC } from '../dnd.js';
 import { BUILTIN_BOARDS } from '../aac_vocab.js';
@@ -42,7 +43,7 @@ export function dialConfig(s = {}) {
 /** "Thermostat, lights" as menu ids (Quiet and Board too). PURE. */
 export function hiddenIds(text) {
   const names = String(text || '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
-  return [...DIAL_MENU, DIAL_QUIET, DIAL_BOARD].filter((m) => names.includes(m.label.toLowerCase()) || names.includes(m.id)).map((m) => m.id);
+  return [...DIAL_MENU, DIAL_QUIET, DIAL_NOTIFY, DIAL_BOARD].filter((m) => names.includes(m.label.toLowerCase()) || names.includes(m.id)).map((m) => m.id);
 }
 
 /** The board cards named in the settings, found on the built-in boards by their id or word: [{ id, label }]. A name no
@@ -120,6 +121,8 @@ export function screenFor(state, cfg, menu, now = new Date(), team = null, cards
       footer: 'Turn to go back' });
   }
   if (state.at === 'board') return menuScreen(state.sub, { menu: boardRing(cards), name: 'Board' });
+  if (state.at === 'notify') return menuScreen(state.sub, { menu: notifyRing(), name: 'Notifications' });
+  if (state.at === 'notify-send') return menuScreen(state.sub, { menu: notifySendRing(), name: 'Send' });
   if (state.at === 'ai') return noteScreen({ title: 'AI', icon: 'ai', lines: teamLines(team) });
   const m = DIAL_MENU.find((x) => x.id === state.at);
   return noteScreen({ title: m?.label || '', icon: state.at, lines: DIAL_WAITING[state.at] || [] });

@@ -161,6 +161,21 @@ export const BOARD_PICK = 'board/pick';        // actions.js BOARD_PICK_TOPIC
 export const DND_END_TOPIC = 'dnd/end';
 export const DND_END_LABEL = 'End do not disturb';
 
+/**
+ * (Mike, 2026-12-12, row 2.568: "Maybe have it as a sub menu under: Notifications - send.") NOTIFICATIONS, after Quiet:
+ * Send, and under Send "Ask about do not disturb" (`dnd/ask-start`, dnd.js DND_ACTIONS, written out so this file stays
+ * pure): the screen asks the person's people, as the spoken "ask about do not disturb" does. Two presses below the
+ * menu, so a stray turn and press never asks anybody. Send is a level of its own so more kinds of sending (a message
+ * to a group) have a place to go without moving this one.
+ * AGAINST: a ninth entry on a knob Mike set to eight. FOR: he asked for it there; it can be hidden like any entry
+ * ("Notifications" in the panel's hide list).
+ */
+export const DIAL_NOTIFY = Object.freeze({ id: 'notify', label: 'Notifications', icon: 'notify' });
+export const DND_ASK_START_TOPIC = 'dnd/ask-start';
+export const DND_ASK_LABEL = 'Ask about do not disturb';
+export const notifyRing = () => [{ id: 'send', label: 'Send', icon: 'notify' }, ...ENDS];
+export const notifySendRing = () => [{ id: 'dnd-ask', label: DND_ASK_LABEL, icon: 'quiet' }, ...ENDS];
+
 /** What waits behind each entry that is not built: its title and the lines it shows. */
 export const DIAL_WAITING = Object.freeze({
   thermostat: ['Needs Home Assistant', 'set up for this home'],
@@ -175,8 +190,9 @@ export const DIAL_WAITING = Object.freeze({
 // several; `mod`: the selected module { id, type, name }; `modPlaying`: what its Play or pause last asked for.
 export const DIAL_START = Object.freeze({ at: 'menu', index: 0, sub: 0, inner: null, playing: false, quiet: false, dnd: false,
   scene: null, item: null, mods: null, mod: null, modPlaying: true, psub: 0 });
-/** The levels under Scenes: not entries of the top menu. */
+/** The levels under Scenes (and Notifications' Send): not entries of the top menu. */
 const SCENE_LEVELS = new Set(['scene', 'mods', 'module']);
+const NOTIFY_LEVELS = new Set(['notify-send']);
 
 /** The menu as the knob shows it: Quiet named "End do not disturb" while one is on. PURE. */
 export function dialMenuShown(menu = DIAL_MENU, state = null) {
@@ -188,11 +204,11 @@ export function boardRing(cards = []) {
   return [...cards.map((c) => ({ id: `card:${c.id}`, card: c.id, label: c.label, icon: 'suggest' })), ...ENDS];
 }
 
-/** The menu a screen shows: Mike's eight without the entries `hide` names, then Quiet, then Board when it has cards. Never
- *  empty: hiding everything shows the clock. PURE. */
+/** The menu a screen shows: Mike's eight without the entries `hide` names, then Quiet, Notifications, then Board when it
+ *  has cards. Never empty: hiding everything shows the clock. PURE. */
 export function dialMenu(hide = [], { boardCards = [] } = {}) {
   const off = new Set((Array.isArray(hide) ? hide : []).map(String));
-  const left = [...DIAL_MENU, DIAL_QUIET, ...(boardCards.length ? [DIAL_BOARD] : [])].filter((m) => !off.has(m.id));
+  const left = [...DIAL_MENU, DIAL_QUIET, DIAL_NOTIFY, ...(boardCards.length ? [DIAL_BOARD] : [])].filter((m) => !off.has(m.id));
   return left.length ? left : DIAL_MENU.filter((m) => m.id === 'clock');
 }
 
@@ -200,7 +216,7 @@ export function dialMenu(hide = [], { boardCards = [] } = {}) {
 export function dialState(s, menu = DIAL_MENU) {
   const n = menu.length;
   const index = Number.isInteger(s?.index) ? ((s.index % n) + n) % n : 0;
-  const at = s?.at === 'menu' || menu.some((m) => m.id === s?.at) || SCENE_LEVELS.has(s?.at) ? s.at : 'menu';
+  const at = s?.at === 'menu' || menu.some((m) => m.id === s?.at) || SCENE_LEVELS.has(s?.at) || NOTIFY_LEVELS.has(s?.at) ? s.at : 'menu';
   const int = (v) => (Number.isInteger(v) && v >= 0 ? v : null);
   const mod = s?.mod && typeof s.mod === 'object' && typeof s.mod.id === 'string' && typeof s.mod.type === 'string'
     ? { id: s.mod.id, type: s.mod.type, name: String(s.mod.name || s.mod.type) } : null;
@@ -336,6 +352,17 @@ export function dialStep(state, word, { menu = DIAL_MENU, cards = [], scenes = [
     // While a Do not disturb is on, the press ends it instead (above); the screen's `dnd/state` confirms it.
     if (word === 'select' && s.dnd) { actions.push(say(DND_END_TOPIC)); s.dnd = false; }
     else if (word === 'select') { actions.push(say(HUSH_TOPIC)); s.quiet = !s.quiet; } else leave();
+    return { state: s, actions };
+  }
+  // (row 2.568) Notifications: Send; under it, Ask about do not disturb.
+  if (s.at === 'notify' || s.at === 'notify-send') {
+    const ring = s.at === 'notify' ? notifyRing() : notifySendRing();
+    if (word === 'next' || word === 'prev') { spin(ring.length); return { state: s, actions }; }
+    const it = ring[s.sub % ring.length];
+    if (it.id === 'home' || (word === 'back' && s.at === 'notify') || (it.id === 'up' && s.at === 'notify')) { leave(); return { state: s, actions }; }
+    if (word === 'back' || it.id === 'up') { s.at = 'notify'; s.sub = 0; return { state: s, actions }; }
+    if (it.id === 'send') { s.at = 'notify-send'; s.sub = 0; return { state: s, actions }; }
+    if (it.id === 'dnd-ask') { actions.push(say(DND_ASK_START_TOPIC)); actions.push({ say: 'Asking about do not disturb' }); }
     return { state: s, actions };
   }
   if (s.at === 'board') {

@@ -26,7 +26,8 @@ import { mountDial, hiddenIds, clockWords, screenFor, dialConfig, teamLines, boa
 import { getManifest } from '../module.js';
 import { verbsFor, verbTarget } from '../actions.js';
 import { CATALOG } from '../modules_catalog.js';
-import { scenesRing, sceneRing, modsRing, moduleRing, playlistRing, DIAL_FACE_TOPIC, DIAL_ASK_TOPIC, DIAL_CONFIG_TOPIC } from '../dial_menu.js';
+import { scenesRing, sceneRing, modsRing, moduleRing, playlistRing, DIAL_FACE_TOPIC, DIAL_ASK_TOPIC, DIAL_CONFIG_TOPIC,
+  DIAL_NOTIFY, DND_ASK_START_TOPIC, DND_ASK_LABEL } from '../dial_menu.js';
 import { musicHere } from '../modules/dial.js';
 import { createDialHost, resolveScenes, DIAL_TOPICS } from '../dial_host.js';
 import { createBus } from '../bus.js';
@@ -51,11 +52,11 @@ try {
   check('*** clock, thermostat, lights, music, computers, AI, Scenes, give me suggestions ***',
     J(DIAL_MENU.map((m) => m.id)) === J(['clock', 'thermostat', 'lights', 'music', 'computers', 'ai', 'scenes', 'suggest']));
   const FULL = dialMenu();
-  check('*** quiet mode in, after his eight; no "who’s home"; no Board without cards ***', J(FULL.map((m) => m.id)) === J([...DIAL_MENU.map((m) => m.id), 'quiet'])
+  check('*** quiet mode in, after his eight, then Notifications (row 2.568); no "who’s home"; no Board without cards ***', J(FULL.map((m) => m.id)) === J([...DIAL_MENU.map((m) => m.id), 'quiet', 'notify'])
     && !FULL.some((m) => /home|board|volume/.test(m.id)));
   check('leaving some out; leaving everything out still leaves the clock', J(dialMenu(['thermostat', 'lights']).map((m) => m.id))
-    === J(['clock', 'music', 'computers', 'ai', 'scenes', 'suggest', 'quiet']) && J(dialMenu([...DIAL_MENU.map((m) => m.id), 'quiet']).map((m) => m.id)) === J(['clock']));
-  check('names typed in the settings, any case; unknown names ignored', J(hiddenIds(' Thermostat, LIGHTS ,teapot, quiet')) === J(['thermostat', 'lights', 'quiet']));
+    === J(['clock', 'music', 'computers', 'ai', 'scenes', 'suggest', 'quiet', 'notify']) && J(dialMenu([...DIAL_MENU.map((m) => m.id), 'quiet', 'notify']).map((m) => m.id)) === J(['clock']));
+  check('names typed in the settings, any case; unknown names ignored', J(hiddenIds(' Thermostat, LIGHTS ,teapot, quiet, notifications')) === J(['thermostat', 'lights', 'quiet', 'notify']));
   check('every entry not built says what it waits for', DIAL_MENU.filter((m) => !['clock', 'music'].includes(m.id)).every((m) => (DIAL_WAITING[m.id] || []).length >= 1));
 
   section('the steps (dialStep)');
@@ -89,8 +90,28 @@ try {
     const one = walk([...Array(8).fill('next'), 'select'], on, FULL);
     check('...one press only opens it: nothing ends by a stray press', one.actions.length === 0 && one.state.at === 'quiet');
     check('the screens say so: the menu names it, the entry says how to end it',
-      /Menu: End do not disturb, 9 of 9/.test(screenFor({ ...on, index: 8 }, dialConfig({}), FULL))
+      /Menu: End do not disturb, 9 of 10/.test(screenFor({ ...on, index: 8 }, dialConfig({}), FULL))
       && /Do not disturb is on\. Press to end it/.test(screenFor({ ...on, at: 'quiet' }, dialConfig({}), FULL)));
+  }
+  {
+    // (Mike, 2026-12-12, row 2.568: "Maybe have it as a sub menu under: Notifications - send.")
+    const toNotify = [...Array(9).fill('next'), 'select'];
+    check('Notifications opens on Send', walk(toNotify, DIAL_START, FULL).state.at === 'notify'
+      && /Send/.test(screenFor(walk(toNotify, DIAL_START, FULL).state, dialConfig({}), FULL)));
+    const one = walk([...toNotify, 'select'], DIAL_START, FULL);
+    check('*** Send opens its own level, Ask about do not disturb first; nothing sent yet ***', one.state.at === 'notify-send' && one.actions.length === 0
+      && /Ask about do not disturb/.test(screenFor(one.state, dialConfig({}), FULL)), J(one));
+    const asked = walk([...toNotify, 'select', 'select'], DIAL_START, FULL);
+    check('*** a press there asks the person’s people (dnd/ask-start, the same act as the spoken "ask about do not disturb") ***',
+      J(asked.actions.filter((a) => a.topic).map((a) => a.topic)) === J([DND_ASK_START_TOPIC])
+      && DND_ASK_START_TOPIC === DND_ACTIONS.find((a) => a.id === 'dnd/ask').topic && asked.actions.some((a) => a.say === 'Asking about do not disturb')
+      && asked.actions.find((a) => a.topic).payload.source === 'dial', J(asked.actions));
+    check('Back from Send goes to Notifications; Back there (or Home anywhere) goes to the menu',
+      walk([...toNotify, 'select', 'back'], DIAL_START, FULL).state.at === 'notify' && walk([...toNotify, 'back'], DIAL_START, FULL).state.at === 'menu'
+      && walk([...toNotify, 'select', 'next', 'next', 'select'], DIAL_START, FULL).state.at === 'menu'
+      && walk([...toNotify, 'select', 'next', 'select'], DIAL_START, FULL).state.at === 'notify');
+    check('a stray turn and press on the menu never asks anybody (two presses below the menu)', walk([...toNotify], DIAL_START, FULL).actions.length === 0
+      && DIAL_NOTIFY.label === 'Notifications' && DND_ASK_LABEL === 'Ask about do not disturb');
   }
   check('*** never a dead end: every other entry returns to the menu on a press or back ***', DIAL_MENU.filter((x) => x.id !== 'music').every((x) => {
     const s = { at: x.id, index: 0 };
@@ -109,7 +130,7 @@ try {
     check('*** named by word or id, found on the boards; a name no board has is left out, and none twice ***', J(cards.map((c) => c.label)) === J(['Help', 'Stop']));
     check('off by default: no Board entry without cards', dialConfig({}).boardCards === '' && !dialMenu().some((x) => x.id === 'board'));
     const menu = dialMenu([], { boardCards: cards });
-    const b = walk([...Array(9).fill('next'), 'select', 'select', 'next', 'select', 'next', 'select'], DIAL_START, menu, cards);
+    const b = walk([...Array(10).fill('next'), 'select', 'select', 'next', 'select', 'next', 'select'], DIAL_START, menu, cards);
     check('*** a press says the card as touching it does (board/pick by its id); Back leaves ***', menu.at(-1).id === 'board'
       && J(b.actions.map((a) => [a.topic, a.payload.id])) === J([['board/pick', cards[0].id], ['board/pick', cards[1].id]]) && b.state.at === 'menu', J(b.actions));
   }
@@ -139,13 +160,13 @@ try {
     const p = mountDial(stage, { state: { get: () => row }, publish: (t, x) => sent.push(t), now: () => new Date(2026, 10, 28, 15, 5, 30),
       setTimer: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimer: () => {} });
     const face = () => stage.querySelector('[data-dl-face] svg')?.getAttribute('aria-label') || '';
-    check('*** it opens on the menu, at the clock; Back is off there ***', face() === 'Menu: Clock, 1 of 9' && stage.querySelector('[data-dl-word="back"]').disabled);
+    check('*** it opens on the menu, at the clock; Back is off there ***', face() === 'Menu: Clock, 1 of 10' && stage.querySelector('[data-dl-word="back"]').disabled);
     stage.querySelector('[data-dl-word="next"]').click();
-    check('Turn right moves the ring', face() === 'Menu: Thermostat, 2 of 9');
+    check('Turn right moves the ring', face() === 'Menu: Thermostat, 2 of 10');
     stage.querySelector('[data-dl-word="prev"]').click(); stage.querySelector('[data-dl-word="select"]').click();
     check('*** the clock: its time, and one redraw at the next minute, only while it shows ***', /^Clock: /.test(face()) && timers.length === 1 && timers[0].ms > 29000 && timers[0].ms < 31000, `${face()} ${J(timers.map((t) => t.ms))}`);
     stage.querySelector('[data-dl-word="back"]').click();
-    check('back to the menu, and no more redraws armed', face() === 'Menu: Clock, 1 of 9' && timers.length === 1);
+    check('back to the menu, and no more redraws armed', face() === 'Menu: Clock, 1 of 10' && timers.length === 1);
     for (let i = 0; i < 3; i++) p.word('next');
     p.word('select'); p.word('select'); p.word('next'); p.word('select');
     check('*** music from the panel sends the music panel’s verbs ***', J(sent) === J(['music/resume', 'music/track-next']) && /^Music: Next song/.test(face()), `${J(sent)} ${face()}`);
@@ -161,9 +182,9 @@ try {
     p.word('back');
     for (let i = 0; i < 5; i++) p.word('prev');
     row = { hide: 'Thermostat, Lights' }; p.refresh();
-    check('*** a hidden entry leaves the ring, and the ring stays on what was chosen ***', face() === 'Menu: Music, 2 of 7', face());
+    check('*** a hidden entry leaves the ring, and the ring stays on what was chosen ***', face() === 'Menu: Music, 2 of 8', face());
     row = { hide: 'Music' }; p.refresh();
-    check('hiding the chosen one: the ring moves to a neighbour, never off the end', /^Menu: \w+, \d of 8$/.test(face()), face());
+    check('hiding the chosen one: the ring moves to a neighbour, never off the end', /^Menu: \w+, \d of 9$/.test(face()), face());
     p.destroy(); stage.innerHTML = '';
   }
 
@@ -311,7 +332,7 @@ try {
     bus.publish('dial/prev');
     for (let n = 0; n < 20 && !/^Words: Home/.test(lbl()); n++) bus.publish('dial/next');
     bus.publish('dial/select');
-    check('*** the panel told the brain its settings: Thermostat hidden in the menu ***', /^Menu: Scenes, 6 of 8$/.test(lbl()), lbl());
+    check('*** the panel told the brain its settings: Thermostat hidden in the menu ***', /^Menu: Scenes, 6 of 9$/.test(lbl()), lbl());
     // The menu is still on Scenes: back into Words, on Next one.
     for (const wd of ['select', 'select', 'select', 'next']) bus.publish(`dial/${wd}`);
     inst.destroy(); stage.innerHTML = '';
