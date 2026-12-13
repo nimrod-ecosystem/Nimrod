@@ -79,6 +79,7 @@ export const STAGES = Object.freeze(['live', 'beta']);
 // moving one to live is two words, and one of them is his.
 export const SIGNED_OFF = Object.freeze({
   // type: 'YYYY-MM-DD',
+  brickbreaker: '2026-12-12',   // Mike: "Sign off on brick breaker." The first module signed off.
 });
 
 export const GROUPS = [
@@ -1087,7 +1088,7 @@ export const CATALOG = [
   // Row 2.37 item 10: games on the room's bricks and floor tiles, standalone first.
   {
     type: 'brickbreaker',
-    stage: 'beta',
+    stage: 'live',
     group: 'practice',
     use: 'answer',
     lead: 'Knock down a wall of Nimrod bricks with a ball and a paddle.',
