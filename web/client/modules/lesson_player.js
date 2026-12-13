@@ -38,6 +38,8 @@ import { TRIVIA_LESSON_QUESTIONS, WORDFORGE_LESSON_QUESTIONS, createLessons, rou
 import { TRANSCRIPT_STREAM } from '../transcript_quiz.js';
 import { LESSON_PARTS, CLASS_MINUTES, draftLessonPrompt, lessonFromReply, madeLessonId, TOPIC_MAX, LEARNER_MAX } from '../lesson_prompt.js';
 import { createAI } from '../ai.js';
+import { deviceAI, readAIBackend } from '../nimrod_ai.js';
+import { TUTOR_SETTINGS, tutorOffered, createTutor, BEYOND_LABEL, QUESTION_MAX } from '../lesson_tutor.js';
 import { readLessonFolder, isFileLessonId } from '../lessons_folder.js';
 import { COURSES } from '../lessons/courses_index.js';      // the courses that come with Nimrod (CK 3)
 import { closingBeats } from '../lesson_file.js';
@@ -244,6 +246,8 @@ const SETTINGS = [
     appliesWhen: (v) => (v?.form || DEFAULT_LESSON_FORM) !== 'read',
     options: [{ value: 'auto', label: 'Until it is answered in Slides; 30 seconds in Watch' }, { value: 'answer', label: 'Until it is answered' },
       { value: 15000, label: '15 seconds' }, { value: 30000, label: '30 seconds' }, { value: 60000, label: '1 minute' }, { value: 120000, label: '2 minutes' }] },
+  // LIVE LESSONS (row 2.561, notes IZ 3 and JE 3): "Ask", this device's AI answering from the class (lesson_tutor.js).
+  ...TUTOR_SETTINGS,
   // Carried from the old Lessons (same key, so a screen that chose already keeps its choice); "both" by default, as
   // Mike ruled for it on 2026-09-23. Quiz mix plays what Trivia gets.
   { key: 'questionsTo', label: 'The lessons\u2019 questions also play in', kind: 'choice', default: 'both', level: 'advanced',
@@ -718,7 +722,7 @@ function lessonsModule(ctx) {
     // A beat arrives (or is repeated, or played again after a pause): said; in Watch, on once it has been said; a question
     // asked, then it waits for its answer ("A question waits"), then the answer is said, then on.
     function enter() {
-      if (dead || maker || form() === 'read' || !lesson || paused || !begun) return;
+      if (dead || maker || tutorUI || form() === 'read' || !lesson || paused || !begun) return;
       stopTimer();
       const b = beats[at]?.beat;
       if (!b) {
@@ -823,6 +827,7 @@ function lessonsModule(ctx) {
     function render() {
       if (dead || !rootEl) return;
       if (maker) { renderMaker(); return; }
+      if (tutorUI) { renderTutor(); return; }
       if (!lesson && waitingForFolder()) { rootEl.innerHTML = '<div class="lp"><div class="lp-stage"><p>Opening the lesson from your Lessons folder…</p></div></div>'; return; }
       if (!lesson && waitingClass) {
         rootEl.innerHTML = `<div class="lp" data-lp-opening><div class="lp-stage"><p>Opening class ${waitingClass.n} of ${esc(waitingClass.course.title)}…</p></div></div>`;
@@ -850,6 +855,7 @@ function lessonsModule(ctx) {
       const nav = `<div class="lp-nav"><button type="button" data-lp-act="back"${at === 0 ? ' disabled' : ''}>Back</button>`
         + `<button type="button" data-lp-act="repeat"${end ? ' disabled' : ''}>Repeat</button>`
         + (nc ? `<button type="button" data-lp-act="nextclass">Next class</button>` : '')
+        + (tutorOn() ? `<button type="button" data-lp-act="ask">Ask</button>` : '')
         + `<button type="button" data-lp-act="${end ? 'again' : 'next'}">${end ? 'Start again' : 'Next'}</button></div>`;
       rootEl.innerHTML = `<div class="lp" data-lp-form="${form()}"${paused ? ' data-lp-paused' : ''}><div class="lp-top"><span>${esc(top)}</span>`
         + `${paused ? '<span class="lp-paused">Paused</span>' : ''}<span>${esc(count)}</span></div>${stageHTML()}${nav}</div>`;
@@ -870,10 +876,14 @@ function lessonsModule(ctx) {
       else if (name === 'again') go(0);
       else if (name === 'repeat') { hush(); enter(); }
       else if (name === 'nextclass') nextClass();
+      else if (name === 'ask') openTutor();
     }
     function onClick(e) {
       const m = e.target instanceof Element ? e.target.closest('[data-lm-act]') : null;
       if (m && mount.contains(m) && !m.disabled) { makerAct(m.dataset.lmAct); return; }
+      const tu = e.target instanceof Element ? e.target.closest('[data-lt-act]') : null;
+      if (tu && mount.contains(tu) && !tu.disabled) { tutorAct(tu.dataset.ltAct); return; }
+      if (tutorUI) return;
       if (mount.contains(e.target) && gateInput()) return;
       const t = e.target instanceof Element ? e.target.closest('[data-lp-answer],[data-lp-act]') : null;
       if (!t || !mount.contains(t) || t.disabled) return;
@@ -890,6 +900,105 @@ function lessonsModule(ctx) {
       });
     }
     function selectLit() { const b = walk()[lit]; if (b) b.click(); else act(at >= beats.length ? 'again' : 'next'); }
+
+    // =================================================================================================================
+    // *** ASK: LIVE LESSONS (2026-12-13, row 2.561, notes IZ 3 and JE 3; lesson_tutor.js argues the pieces). *** "Ask" on
+    // the lesson's own buttons pauses it and opens a box over it: type a question, this device's AI answers from the class
+    // (said aloud, as the lesson is), a tangent may go on, and "Back to the lesson" carries on from the same part, playing
+    // if it was playing. What the AI adds from outside the class is marked. Nothing waits on anybody: "Back to the lesson"
+    // is on screen at every step, and a question being answered has Cancel.
+    // OFFERED (setting "Ask the AI during a lesson", automatic by default) when this device's AI is the account's Claude,
+    // or a local model whose chosen name says it is big enough. Judged WITHOUT reaching for any address: a panel opening
+    // never asks an AI anything (a screen with no AI must not try one at every lesson).
+    // =================================================================================================================
+    let tutorUI = null;          // { question, status, working, wasPaused } while Ask is open
+    let tutor = null;
+    let tutorAI = null;
+    const tutorClient = () => tutorAI || (tutorAI = deviceAI(ctx));
+    function tutorOn() {
+      const mode = setting('tutor', 'auto');
+      if (mode === 'off') return false;
+      if (mode === 'on') return true;
+      if (ctx.ai) return tutorOffered({ mode, backend: ctx.ai.backend || 'local', model: ctx.ai.settings?.()?.model || '', minB: setting('tutorMinB') });
+      let storage = ctx.aiStorage || null;
+      if (!storage) { try { storage = globalThis.localStorage || null; } catch { storage = null; } }
+      const backend = readAIBackend(storage);
+      if (backend === 'claude') return true;
+      let model = '';
+      try { model = createAI(ctx.aiStorage ? { storage: ctx.aiStorage } : {}).settings?.()?.model || ''; } catch { model = ''; }
+      return tutorOffered({ mode, backend, model, minB: setting('tutorMinB') });
+    }
+    function openTutor() {
+      if (!lesson || maker || tutorUI) return;
+      const wasPaused = paused;
+      if (begun && !paused) pauseLesson();
+      tutor = tutor || createTutor({ ai: tutorClient(), lesson: () => lesson, beats: () => beats, at: () => Math.min(at, beats.length - 1),
+        name: () => setting('learnerName', '') });
+      tutorUI = { question: '', status: '', working: false, wasPaused };
+      render();
+      mount.querySelector('[data-lt-field="question"]')?.focus?.({ preventScroll: true });
+    }
+    let tutorSpeech = null;
+    function hushTutor() {
+      if (tutorSpeech == null) return;
+      try { ctx.output?.cancel?.(tutorSpeech); } catch { /* already said */ }
+      tutorSpeech = null;
+    }
+    function closeTutor() {
+      if (!tutorUI) return;
+      tutor?.cancel();
+      hushTutor();
+      const resume = !tutorUI.wasPaused;
+      tutorUI = null;
+      if (resume) playLesson(); else render();
+    }
+    async function askTutor() {
+      if (!tutorUI || tutorUI.working) return;
+      const q = String(mount.querySelector('[data-lt-field="question"]')?.value ?? tutorUI.question).trim();
+      tutorUI.question = q;
+      if (!q) { tutorUI.status = 'Type a question first.'; render(); return; }
+      hushTutor();
+      // A model on this computer loads on its first question: 68 to 168 s measured on a desktop without a graphics card.
+      const first = !(tutor?.history() || []).length && tutorClient().backend !== 'claude';
+      tutorUI.working = true; tutorUI.status = first ? 'Asking… The first answer can take a few minutes while the AI on this computer starts.' : 'Asking…';
+      render();
+      const r = await tutor.ask(q);
+      if (dead || !tutorUI) return;
+      tutorUI.working = false;
+      if (!r.ok) { tutorUI.status = r.cancelled ? 'Canceled.' : r.reason; render(); return; }
+      tutorUI.question = ''; tutorUI.status = '';
+      render();
+      mount.querySelector('[data-lt-field="question"]')?.focus?.({ preventScroll: true });
+      if (cfg.speak !== false) {
+        try { tutorSpeech = speech.say(r.text, { source: 'lesson' }).id; } catch (e) { console.error('lesson: say the answer', e); }
+      }
+    }
+    function tutorAct(name) {
+      if (name === 'close') closeTutor();
+      else if (name === 'ask') askTutor();
+      else if (name === 'cancel') { tutor?.cancel(); }
+    }
+    function renderTutor() {
+      const u = tutorUI;
+      const cur = beats[Math.min(at, beats.length - 1)];
+      const said = (tutor?.history() || []).slice(-4);
+      rootEl.innerHTML = `<div class="lp lp-make" data-lp-tutor><div class="lp-make-in">
+        <h3>Ask about this class</h3>
+        <p class="lp-cite">${esc(lesson.about.title)}${cur?.beat?.say?.text ? `, at: “${esc(String(cur.beat.say.text).slice(0, 140))}${String(cur.beat.say.text).length > 140 ? '…' : ''}”` : ''}</p>
+        ${said.map((h) => `<div class="lp-tutor-turn"><p><b>${esc(h.q)}</b></p><p data-lt-answer${h.beyond ? ' data-lt-beyond' : ''}>${esc(h.a)}</p>
+          ${h.beyond ? `<p class="lp-cite" data-lt-mark>${esc(BEYOND_LABEL)}</p>` : ''}</div>`).join('')}
+        <form class="lp-make-row" data-lt-form><input type="text" data-lt-field="question" maxlength="${QUESTION_MAX}" value="${esc(u.question)}"
+          placeholder="Ask anything about it" aria-label="Your question"${u.working ? ' disabled' : ''}>
+          <button type="submit"${u.working ? ' disabled' : ''}>Ask</button>
+          ${u.working ? '<button type="button" data-lt-act="cancel">Cancel</button>' : ''}</form>
+        <p class="lp-cite" data-lt-status role="status">${esc(u.status)}</p>
+        <div class="lp-make-row"><button type="button" data-lt-act="close">Back to the lesson</button></div></div></div>`;
+    }
+    function onTutorSubmit(e) {
+      if (!tutorUI || !(e.target instanceof Element) || !e.target.matches('[data-lt-form]')) return;
+      e.preventDefault();
+      askTutor();
+    }
 
     // =================================================================================================================
     // *** MAKE A NEW LESSON (2026-10-17, row 2.92; lesson_prompt.js). *** Opened from the settings menu ("Make a new
@@ -1084,12 +1193,15 @@ function lessonsModule(ctx) {
       if (Number(was.classN || 1) !== Number(cfg.classN || 1)) { load(); if (maker) return; go(0); return; }
       // The other side on or off, or the learner's name: the class's beats change; it carries on where it is.
       if ((was.otherSide || 'auto') !== (cfg.otherSide || 'auto') || (was.learnerName || '') !== (cfg.learnerName || '')) { const keep = at; load(); at = Math.min(keep, beats.length); stopTimer(); render(); enter(); return; }
-      if (was.form !== cfg.form || was.look !== cfg.look) { stopTimer(); render(); enter(); }
+      if (was.form !== cfg.form || was.look !== cfg.look) { stopTimer(); render(); enter(); return; }
+      // Ask turned on or off, or its size line moved: the buttons change; nothing said again.
+      if ((was.tutor || 'auto') !== (cfg.tutor || 'auto') || was.tutorMinB !== cfg.tutorMinB) render();
     }
 
     return {
       __probe: () => ({ at, total: beats.length, form: form(), look: look(), picked, said: lastSaid, paused, begun, waiting: after.pending(), problems: problems.slice(), title: lesson?.about.title || '',
-        unchecked, made: made.map((x) => x.id), files: fileLessons.map((x) => x.id), maker: maker ? (maker.kept ? 'kept' : maker.mode) : null }),
+        unchecked, made: made.map((x) => x.id), files: fileLessons.map((x) => x.id), maker: maker ? (maker.kept ? 'kept' : maker.mode) : null,
+        tutor: tutorUI ? { working: tutorUI.working, status: tutorUI.status, turns: tutor?.history() || [] } : null, askOffered: tutorOn() }),
       init() {
         ensureCss(mount.ownerDocument || document);
         ensureQuizStyle(mount.ownerDocument || document);   // the after-answer screen's own look (an ask, above)
@@ -1099,6 +1211,7 @@ function lessonsModule(ctx) {
         mount.addEventListener('click', onClick);
         mount.addEventListener('input', onMakerInput);
         mount.addEventListener('change', onMakerInput);
+        mount.addEventListener('submit', onTutorSubmit);
         cfg = { ...(state?.get?.() || {}) };
         if (typeof ctx.makeState === 'function') {
           // The person's own voice (the profile's settings row, as sprint.js reads it), for the second voice.
@@ -1176,6 +1289,9 @@ function lessonsModule(ctx) {
         mount.removeEventListener('click', onClick);
         mount.removeEventListener('input', onMakerInput);
         mount.removeEventListener('change', onMakerInput);
+        mount.removeEventListener('submit', onTutorSubmit);
+        tutor?.cancel();
+        hushTutor();
         if (maker?.controller) { try { maker.controller.abort(); } catch { /* gone */ } }
         try { madeRow?.destroy?.(); } catch { /* gone */ }
         try { prefRow?.destroy?.(); } catch { /* gone */ }

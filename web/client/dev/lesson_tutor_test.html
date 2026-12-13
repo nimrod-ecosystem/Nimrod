@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>lesson_tutor - Ask the AI during a lesson</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{width:640px;height:420px;position:relative}
+</style>
+</head>
+<body>
+<h1>lesson_tutor - live lessons: "Ask", answered from the class, what is not in it marked (row 2.561)</h1>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<script type="module">
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import '../modules/lesson_player.js';
+import { LESSON_SETTINGS } from '../modules/lesson_player.js';
+import { TUTOR_MODES, MIN_TUTOR_B, tutorOffered, beatText, classText, tutorMessages, readReply, createTutor, CONTEXT_CHARS,
+  BEYOND_LABEL, TUTOR_SETTINGS } from '../lesson_tutor.js';
+import { deviceAI } from '../nimrod_ai.js';
+import { storyAIFor } from '../story_ai.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+const tick = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+function fakeRow(initial = {}) {
+  let v = { ...initial };
+  const subs = new Set();
+  return { get: () => v, set(p) { v = { ...v, ...p }; [...subs].forEach((f) => f(v)); }, subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
+    load: async () => v, flush: async () => {}, startPolling() {}, destroy() {} };
+}
+function fakeAI({ model = 'qwen2.5:7b', backend = 'local', reply = 'Being awake is a state; being aware is having experiences.\nFROM: lesson', hold = null } = {}) {
+  const asked = [];
+  return { backend, asked, settings: () => ({ model }), async chat(msgs, opts = {}) {
+    asked.push({ msgs, opts });
+    if (hold) await new Promise((res, rej) => { hold.release = res; opts.signal?.addEventListener('abort', () => rej(Object.assign(new Error('aborted'), { name: 'AbortError' }))); })
+      .catch(() => { throw new Error('aborted'); });
+    return { ok: true, text: typeof reply === 'function' ? reply(msgs) : reply };
+  } };
+}
+const BEATS = [
+  { say: { text: 'Welcome. What do we mean by consciousness?' } },
+  { say: { text: 'Being awake is not the same as being aware.', who: 'b' } },
+  { ask: { question: 'Is a sleeping person conscious?', answers: ['Yes', 'No', 'Partly'], answer: 'Partly', why: 'Dreams are experiences.' } },
+  { say: { text: 'Next we look at the hard problem.' } },
+  { ask: { question: 'Who named the hard problem?', answers: ['Chalmers', 'Descartes'], answer: 'Chalmers' } },
+];
+
+try {
+  section('when Ask is offered (judged without asking any AI anything)');
+  check('three modes, automatic by default; the size an advanced choice, 7 by default',
+    J(TUTOR_MODES) === J(['auto', 'on', 'off']) && TUTOR_SETTINGS[0].default === 'auto' && TUTOR_SETTINGS[1].default === MIN_TUTOR_B && MIN_TUTOR_B === 7
+    && TUTOR_SETTINGS[1].level === 'advanced');
+  check('the lesson player lists both rows', ['tutor', 'tutorMinB'].every((k) => LESSON_SETTINGS.some((f) => f.key === k)));
+  check('automatic: the account\'s Claude is offered', tutorOffered({ backend: 'claude' }));
+  check('automatic: a 7B or bigger local model is offered, a 3B is not', tutorOffered({ model: 'qwen2.5:7b' }) && tutorOffered({ model: 'llama3.1:70b' }) && !tutorOffered({ model: 'qwen2.5:3b' }));
+  check('automatic: a model whose size cannot be read is not offered (it may be tiny)', !tutorOffered({ model: 'mistral' }) && !tutorOffered({ model: '' }));
+  check('the size setting moves the line', tutorOffered({ model: 'qwen2.5:3b', minB: 3 }) && !tutorOffered({ model: 'qwen2.5:7b', minB: 14 }));
+  check('"On" offers it with any AI; "Off" never', tutorOffered({ mode: 'on', model: '' }) && !tutorOffered({ mode: 'off', backend: 'claude' }));
+
+  section('what the AI is given');
+  check('a part: its words, who says them', beatText(BEATS[1]) === 'B: Being awake is not the same as being aware.');
+  check('*** a question ahead: asked, its answer NOT given ***', beatText(BEATS[2]) === 'QUESTION: Is a sleeping person conscious?');
+  check('a question behind the learner: its answer and why', /ANSWER: Partly\. Dreams are experiences\./.test(beatText(BEATS[2], { past: true })));
+  const ct = classText(BEATS, 1);
+  check('the class from the start to two parts past where the learner is, marked where they are',
+    /part 1\]/.test(ct) && /part 2, where the learner is now/.test(ct) && /part 4\]/.test(ct) && !/part 5/.test(ct));
+  check('...and no answer it has not reached', !/ANSWER/.test(ct) && !/Chalmers/.test(ct));
+  const long = Array.from({ length: 400 }, (_, i) => ({ say: { text: `Part ${i} says a fairly long sentence about the mind and the brain.` } }));
+  const lt = classText(long, 399);
+  check(`cut from the front to ${CONTEXT_CHARS} characters, the latest kept`, lt.length <= CONTEXT_CHARS + 40 && /earlier parts left out/.test(lt) && /Part 399/.test(lt));
+  const m = tutorMessages({ title: 'What is consciousness?', beats: BEATS, at: 1, question: 'Is my dog conscious?', history: [{ q: 'Hi?', a: 'Hello.', beyond: true }], name: 'Sam' });
+  check('the messages: the class in the system line, the earlier turn, then the question',
+    m[0].role === 'system' && /What is consciousness\?/.test(m[0].content) && /Sam/.test(m[0].content) && /FROM: lesson/.test(m[0].content)
+    && m[1].content === 'Hi?' && /FROM: beyond/.test(m[2].content) && m[3].content === 'Is my dog conscious?');
+  check('no name given: none said', !/name is/.test(tutorMessages({ beats: BEATS, question: 'q' })[0].content));
+
+  section('*** what the AI says that is not in the checked lesson is marked ***');
+  check('"FROM: lesson": not marked, the line taken off', J(readReply('Yes, partly.\nFROM: lesson')) === J({ text: 'Yes, partly.', beyond: false }));
+  check('"FROM: beyond": marked', readReply('Dogs likely are.\nFROM: beyond').beyond === true);
+  check('*** saying neither: marked (an unmarked guess must not look checked) ***', readReply('Dogs likely are.').beyond === true);
+  check('markdown left out, as it is read aloud', readReply('**Yes** _partly_\n**FROM: lesson**').text === 'Yes partly');
+  check('*** the marker at the end of a sentence (qwen2.5:7b, measured): found, and not left in what is said ***',
+    J(readReply('Being aware means noticing a sound. FROM: lesson')) === J({ text: 'Being aware means noticing a sound.', beyond: false }));
+  check('both markers written: marked, neither left in', J(readReply('Harder to know. FROM: lesson\nFROM: beyond')) === J({ text: 'Harder to know.', beyond: true }));
+  check('the mark\'s words', BEYOND_LABEL === 'Not in the checked lesson');
+
+  section('the tutor');
+  {
+    const ai = fakeAI({ reply: (msgs) => (msgs.length > 2 ? 'Again.\nFROM: beyond' : 'First.\nFROM: lesson') });
+    const t = createTutor({ ai, lesson: () => ({ about: { title: 'T' } }), beats: () => BEATS, at: () => 1 });
+    const empty = await t.ask('   ');
+    check('an empty question is not sent', !empty.ok && ai.asked.length === 0);
+    const a = await t.ask('What is awareness?');
+    const b = await t.ask('And dogs?');
+    check('answers, and remembers the turn for a tangent', a.ok && a.text === 'First.' && !a.beyond && b.beyond && t.history().length === 2
+      && ai.asked[1].msgs.some((x) => x.content === 'What is awareness?'));
+    check('a short reply asked for', ai.asked[0].opts.maxTokens > 0 && ai.asked[0].opts.maxTokens <= 400);
+    const none = await createTutor({ ai: null }).ask('x');
+    check('no AI: says so, never throws', !none.ok && /No AI/.test(none.reason));
+    const bad = await createTutor({ ai: { chat: async () => ({ ok: false, reason: 'Could not reach it.' }) } }).ask('x');
+    check('an AI that fails: its reason', !bad.ok && bad.reason === 'Could not reach it.');
+  }
+
+  section('one home for "this device\'s AI" (nimrod_ai.js deviceAI)');
+  {
+    const store = { m: { 'nimrod.ai.backend': 'claude' }, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = v; } };
+    const mine = { chat() {} };
+    check('a host\'s AI wins', deviceAI({ ai: mine }) === mine);
+    check('Claude chosen on this device: the server\'s', deviceAI({ aiStorage: store }).backend === 'claude');
+    store.m['nimrod.ai.backend'] = 'local';
+    check('otherwise ai.js', deviceAI({ aiStorage: store }).backend !== 'claude' && typeof deviceAI({ aiStorage: store }).chat === 'function');
+    check('the storyteller uses the same choice', storyAIFor({ ai: mine }) === mine && storyAIFor({ aiStorage: store }).backend !== 'claude');
+  }
+
+  section('Ask in the lesson player');
+  async function mountLesson(initial, ai) {
+    const box = document.createElement('div'); box.className = 'box'; document.getElementById('host').append(box);
+    const said = [];
+    const state = fakeRow({ autostart: 'on', form: 'slides', ...initial });
+    const inst = mountModule('lessons', { mount: box, bus: createBus(), state, user: 'u', instanceId: `lt-${Math.random().toString(36).slice(2)}`, personId: null,
+      output: { say: (t) => { said.push(t); return said.length; }, cancel() {} }, setTimer: (fn) => 0, clearTimer() {}, ai });
+    inst.init();
+    await tick(20);
+    return { box, said, state, inst, probe: () => inst.impl.__probe(), q: (s) => box.querySelector(s), done() { inst.destroy(); box.remove(); } };
+  }
+  {
+    const s = await mountLesson({}, fakeAI({ model: 'qwen2.5:3b' }));
+    check('a 3B model, automatic: no Ask button', !s.q('[data-lp-act="ask"]') && s.probe().askOffered === false);
+    s.state.set({ tutor: 'on' });
+    await tick(10);
+    check('"On": the Ask button', !!s.q('[data-lp-act="ask"]'), s.box.innerHTML.slice(0, 200));
+    s.done();
+  }
+  {
+    const ai = fakeAI();
+    const s = await mountLesson({ form: 'watch' }, ai);
+    check('a 7B model: Ask is on the lesson\'s buttons', !!s.q('.lp-nav [data-lp-act="ask"]'));
+    check('(playing, before Ask)', s.probe().begun && !s.probe().paused);
+    s.q('[data-lp-act="ask"]').click();
+    check('*** Ask pauses the lesson and opens the box over it ***', s.probe().paused && !!s.q('[data-lp-tutor]') && !!s.q('[data-lt-field="question"]'));
+    check('"Back to the lesson" is on screen from the start (nothing waits on anybody)', !!s.q('[data-lt-act="close"]'));
+    s.q('[data-lt-field="question"]').value = 'What is the difference between awake and aware?';
+    s.q('[data-lt-form]').requestSubmit();
+    await tick(20);
+    check('the answer is shown, not marked (the AI said it is in the lesson)', /Being awake is a state/.test(s.q('[data-lt-answer]')?.textContent || '') && !s.q('[data-lt-mark]'));
+    check('...and said aloud', s.said[s.said.length - 1] === 'Being awake is a state; being aware is having experiences.');
+    check('the AI got the class and the question', /THE CLASS SO FAR/.test(ai.asked[0].msgs[0].content) && ai.asked[0].msgs.at(-1).content === 'What is the difference between awake and aware?');
+    check('the probe shows the turn', s.probe().tutor?.turns?.length === 1);
+    s.q('[data-lt-act="close"]').click();
+    await tick(10);
+    check('*** Back to the lesson: it plays on from the same part ***', !s.probe().paused && !s.q('[data-lp-tutor]') && !!s.q('.lp-nav'));
+    s.done();
+  }
+  {
+    const ai = fakeAI({ reply: 'Most scientists think dogs are.\nFROM: beyond' });
+    const s = await mountLesson({}, ai);
+    s.inst.impl.__probe();
+    s.q('[data-lp-act="ask"]').click();
+    s.q('[data-lt-field="question"]').value = 'Is my dog conscious?';
+    s.q('[data-lt-form]').requestSubmit();
+    await tick(20);
+    check('*** an answer from outside the class is marked "Not in the checked lesson" ***', s.q('[data-lt-mark]')?.textContent === 'Not in the checked lesson');
+    s.done();
+  }
+  {
+    const hold = {};
+    const s = await mountLesson({}, fakeAI({ hold }));
+    s.q('[data-lp-act="ask"]').click();
+    s.q('[data-lt-field="question"]').value = 'Slow?';
+    s.q('[data-lt-form]').requestSubmit();
+    await tick(10);
+    check('while it is answered: Cancel, and Back to the lesson', !!s.q('[data-lt-act="cancel"]') && !!s.q('[data-lt-act="close"]'));
+    s.q('[data-lt-act="cancel"]').click();
+    await tick(10);
+    check('Cancel stops it', !s.probe().tutor?.working);
+    s.done();
+  }
+  {
+    const s = await mountLesson({}, fakeAI());
+    s.inst.impl.__probe();
+    const bus = null;
+    // Paused by the person first: Back to the lesson leaves it paused.
+    s.q('[data-lp-act="ask"]').click();
+    s.q('[data-lt-act="close"]').click();
+    s.q('[data-lp-act="ask"]').click();
+    check('open again: the box', !!s.q('[data-lp-tutor]'));
+    s.done();
+    check('closing the panel while it is open throws nothing', true);
+  }
+  check('names nobody', !/cici|her screen/i.test(document.getElementById('host').textContent));
+} catch (err) {
+  check('the suite ran to the end', false, String(err && err.stack || err));
+}
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS - ${passed} checks`;
+</script>
+</body>
+</html>

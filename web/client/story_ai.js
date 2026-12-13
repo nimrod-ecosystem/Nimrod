@@ -47,9 +47,8 @@
 // the page keep a story on THIS DEVICE (localStorage, `STORY_SAVE_PREFIX`), and the page may also write it to the
 // person's Nimrod folder; never `ctx.state`, which is the server's copy. (The server's line: storage_line.py.)
 
-import { createAI, quickestModel, pickModel, cleanKeepAlive } from './ai.js';
-import { createClaudeAI, readAIBackend } from './nimrod_ai.js';
-import { authHeaders } from './auth.js';
+import { quickestModel, pickModel, cleanKeepAlive } from './ai.js';
+import { deviceAI } from './nimrod_ai.js';
 import { DEFAULT_CHARACTERS } from './character_kit.js';
 import { placeInfo, TOWN_DRESS } from './town.js';
 
@@ -525,14 +524,7 @@ export async function nextPage(context = {}) {
 /** `ctx.storyAI` / `ctx.ai` (a suite's or a host's) win; else 'claude' is the server's, anything else ai.js. */
 export function storyAIFor(ctx = {}) {
   if (ctx.storyAI) return ctx.storyAI;
-  if (ctx.ai) return ctx.ai;
-  let storage = ctx.aiStorage || null;
-  if (!storage) { try { storage = globalThis.localStorage || null; } catch { storage = null; } }
-  if (readAIBackend(storage) === 'claude') {
-    return ctx.claudeAI || createClaudeAI({ ...(typeof ctx.serverFetch === 'function' ? { fetchImpl: ctx.serverFetch } : {}),
-      headers: () => authHeaders(ctx.user || undefined) });
-  }
-  return createAI(ctx.aiStorage ? { storage: ctx.aiStorage } : {});
+  return deviceAI(ctx);      // (2026-12-13) one home for this choice, nimrod_ai.js
 }
 
 // ---------------------------------------------------------------------------------------------------

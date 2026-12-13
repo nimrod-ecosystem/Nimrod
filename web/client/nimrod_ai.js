@@ -41,7 +41,8 @@
 // costs nothing but the action.
 
 import { MENU_TAB_IDS } from './actions.js';
-import { isChatModel, DEFAULT_BASE_URL } from './ai.js';
+import { isChatModel, DEFAULT_BASE_URL, createAI } from './ai.js';
+import { authHeaders } from './auth.js';
 import { beginAI } from './ai_activity.js';   // status icons (2026-10-14)
 import { mergeNotesDoc } from './nimrod_notes.js';   // notes on a phone (2026-10-14)
 import { GUIDE_NODES, GUIDE_TOPICS, SETTINGS_PAGES, GUIDE_ROOT, introFor } from './nimrod_guide_data.js';
@@ -283,6 +284,22 @@ export function createClaudeAI({ fetchImpl = (...a) => fetch(...a), headers = ()
     resolveModel,
     chat,
   };
+}
+
+// ---------------------------------------------------------------------------------------------------
+// THIS DEVICE'S AI, FOR ANY MODULE (2026-12-13, live lessons): `ctx.ai` (a suite's or a host's) wins; else this device's
+// choice: 'claude' is the account's, through the server; anything else is ai.js at this device's address. ONE HOME: the
+// storyteller (story_ai.js storyAIFor) and the lesson tutor both come here.
+// ---------------------------------------------------------------------------------------------------
+export function deviceAI(ctx = {}) {
+  if (ctx.ai) return ctx.ai;
+  let storage = ctx.aiStorage || null;
+  if (!storage) { try { storage = globalThis.localStorage || null; } catch { storage = null; } }
+  if (readAIBackend(storage) === 'claude') {
+    return ctx.claudeAI || createClaudeAI({ ...(typeof ctx.serverFetch === 'function' ? { fetchImpl: ctx.serverFetch } : {}),
+      headers: () => authHeaders(ctx.user || undefined) });
+  }
+  return createAI(ctx.aiStorage ? { storage: ctx.aiStorage } : {});
 }
 
 // ---------------------------------------------------------------------------------------------------
