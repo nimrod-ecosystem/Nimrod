@@ -154,16 +154,45 @@ export function verdictWords(b, how) {
 const stopped = (s) => (/[.?!]["'’”)]*$/.test(String(s)) ? String(s) : `${s}.`);
 export const endWords = (lesson, next = null) =>
   `That is the end of ${stopped(lesson?.about?.title || 'the lesson')}${next ? ` Next is class ${next.n}: ${stopped(next.title)}` : ''}`;
+// *** WHEN THE QUESTIONS COME (Mike, 2026-12-13, on the first lesson video: "that should be an option during lesson
+// (default), after lesson, no questions"). *** A setting, `questions`:
+//   during  where the lesson puts them (the default, as before)
+//   after   the lesson plays through without them, then "Now, the questions." and every one in the order it came
+//   none    the lesson only
+// Whether they ALSO play in Trivia and Word Forge (and so Quiz mix) is the separate setting it always was (`questionsTo`).
+export const QUESTION_TIMES = Object.freeze(['during', 'after', 'none']);
+export const QUESTIONS_INTRO = 'Now, the questions.';
+/** The beats, with the questions where `when` puts them (QUESTION_TIMES; anything else is 'during'). PURE. */
+export function placeQuestions(list, when = 'during') {
+  if (!Array.isArray(list)) return [];
+  if (when !== 'after' && when !== 'none') return list;
+  const out = [], asks = [];
+  for (const x of list) {
+    const b = x?.beat;
+    if (!b?.ask) { out.push(x); continue; }
+    asks.push(x);
+    const { ask, ...rest } = b;
+    if (rest.say || rest.show) out.push({ ...x, beat: rest });   // its narration stays; a beat that was only a question goes
+  }
+  if (when === 'after' && asks.length) {
+    const klass = { title: 'Questions' };
+    out.push({ ci: -1, bi: 0, beat: { say: { text: QUESTIONS_INTRO } }, klass });
+    asks.forEach((x, i) => out.push({ ci: -1, bi: i + 1, klass,
+      beat: { ask: x.beat.ask, ...(x.beat.cite ? { cite: x.beat.cite } : {}) } }));
+  }
+  return out;
+}
 /**
  * Every line a class can say, in order: `[{ text, who, kind }]` (kind 'beat' | 'right' | 'wrong' | 'shown' | 'end'; who is
  * the line's voice, 'a'/'b' as the lesson names them, or null for the learner's own). The same steps as the panel's own
- * load: the lesson read (lesson_file.js checkLesson), the learner's name filled in, the closing beats added. PURE.
+ * load: the lesson read (lesson_file.js checkLesson), the learner's name filled in, the closing beats added, the questions
+ * placed (`questions`, QUESTION_TIMES). PURE.
  */
-export function spokenLines(raw, { name = '', otherSide = true, next = null } = {}) {
+export function spokenLines(raw, { name = '', otherSide = true, next = null, questions = 'during' } = {}) {
   const r = checkLesson(raw);
   if (!r.lesson) return [];
   const lesson = namedDeep(r.lesson, name);
-  const all = [...beatsOf(lesson), ...closingBeats(lesson, { otherSide })];
+  const all = placeQuestions([...beatsOf(lesson), ...closingBeats(lesson, { otherSide })], questions);
   const out = [];
   for (const x of all) {
     const b = x?.beat;
@@ -249,11 +278,27 @@ const SETTINGS = [
     appliesWhen: (v) => (v?.form || DEFAULT_LESSON_FORM) !== 'read',
     options: [{ value: 'auto', label: 'Until it is answered in Slides; 30 seconds in Watch' }, { value: 'answer', label: 'Until it is answered' },
       { value: 15000, label: '15 seconds' }, { value: 30000, label: '30 seconds' }, { value: 60000, label: '1 minute' }, { value: 120000, label: '2 minutes' }] },
+  // (Mike, 2026-12-13) when the questions come: QUESTION_TIMES, argued there.
+  { key: 'questions', label: 'The questions', kind: 'choice', default: 'during', level: 'standard',
+    appliesWhen: (v) => (v?.form || DEFAULT_LESSON_FORM) !== 'read',
+    options: [{ value: 'during', label: 'During the lesson, where they come' }, { value: 'after', label: 'All at the end of the lesson' },
+      { value: 'none', label: 'No questions' }],
+    note: 'Whether they also play in Trivia, Word Forge and Quiz mix is its own setting.' },
+  // (Mike, 2026-12-13, on the lesson video: "It also shouldn't have the forward back or any buttons that you can't actually
+  // click.") NOTHING ON IT CAN BE PRESSED: for a recording (web/tools/record_lesson.py sets it) or a screen shown to a room
+  // with no way to press. Back, Repeat, Next, Next class and Ask are not drawn, and a question's choices are a list to
+  // read, not buttons. Watch only: Slides is pressing Next. Off by default, argued: on a screen somebody uses, Back and
+  // Repeat are how a lesson is followed at their own speed (row 2.113).
+  { key: 'pressable', label: 'Buttons on the lesson', kind: 'choice', default: 'yes', level: 'advanced',
+    appliesWhen: (v) => (v?.form || DEFAULT_LESSON_FORM) === 'watch',
+    options: [{ value: 'yes', label: 'Shown' }, { value: 'no', label: 'None: nothing on it can be pressed (a recording)' }],
+    note: 'With none, a question\u2019s choices are shown to read, and its answer comes after the wait.' },
   // LIVE LESSONS (row 2.561, notes IZ 3 and JE 3): "Ask", this device's AI answering from the class (lesson_tutor.js).
   ...TUTOR_SETTINGS,
   // Carried from the old Lessons (same key, so a screen that chose already keeps its choice); "both" by default, as
-  // Mike ruled for it on 2026-09-23. Quiz mix plays what Trivia gets.
-  { key: 'questionsTo', label: 'The lessons\u2019 questions also play in', kind: 'choice', default: 'both', level: 'advanced',
+  // Mike ruled for it on 2026-09-23. Quiz mix plays what Trivia gets. (2026-12-13) Standard, not advanced: Mike asked for
+  // it as an option of its own, beside when the questions come.
+  { key: 'questionsTo', label: 'The lessons\u2019 questions also play in', kind: 'choice', default: 'both', level: 'standard',
     options: [{ value: 'both', label: 'Trivia and Word Forge' }, { value: 'trivia', label: 'Trivia only' },
       { value: 'wordforge', label: 'Word Forge only' }, { value: 'none', label: 'Neither' }] },
 ];
@@ -356,6 +401,9 @@ const CSS = `
 .lp-say[data-who="b"]{font-style:italic}
 .lp-paused{font-weight:700;border:1px solid currentColor;border-radius:8px;padding:0 8px}
 .lp-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 12px;padding:8px}
+.lp-choices{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;counter-reset:lpc}
+.lp-choices li{counter-increment:lpc;padding:8px 18px;border-radius:12px;border:2px dashed var(--border,currentColor);font-size:clamp(1.1rem,4cqw,1.8rem)}
+.lp-choices li::before{content:counter(lpc, upper-alpha) ". ";font-weight:800}
 .lp-nav button{font-size:1rem;min-height:48px;min-width:72px}
 .lp-read{overflow:auto;padding:14px 20px;max-width:46rem;margin:0 auto;line-height:1.5}
 .lp-read h2{margin:.2em 0}.lp-read h3{margin:1em 0 .2em}
@@ -539,6 +587,8 @@ function lessonsModule(ctx) {
       return name ? `<b class="lp-who" data-lp-who="${r}">${esc(name)}:</b> ` : '';
     };
     const form = () => (LESSON_FORMS.includes(cfg.form) ? cfg.form : DEFAULT_LESSON_FORM);
+    // (2026-12-13) Whether anything on it can be pressed: always, except Watch with "Buttons on the lesson: None".
+    const pressableNow = () => !(form() === 'watch' && cfg.pressable === 'no');
     const look = () => (LOOKS.includes(cfg.look) ? cfg.look : 'child');
 
     // The courses (CK 3): one entry per course; its classes are fetched as they are played, and kept while the panel is up.
@@ -593,7 +643,8 @@ function lessonsModule(ctx) {
       const r = checkLesson(raw);
       lesson = r.lesson ? namedDeep(r.lesson, setting('learnerName', '')) : null; problems = r.problems;
       // A class closes with "At the same time" and, when it is on, "The other side" (lesson_file.js closingBeats).
-      beats = lesson ? [...beatsOf(lesson), ...closingBeats(lesson, { otherSide: otherSideOn() })] : [];
+      // (2026-12-13) the questions where the setting puts them (placeQuestions).
+      beats = lesson ? placeQuestions([...beatsOf(lesson), ...closingBeats(lesson, { otherSide: otherSideOn() })], setting('questions', 'during')) : [];
       at = Math.max(0, Math.min(beats.length, Number(state?.get?.()?.at) || 0));
     }
     /** On to the course's next class, from its start. */
@@ -668,6 +719,8 @@ function lessonsModule(ctx) {
     /** How long a question waits for its answer, or null: until it is answered. */
     function askWaitMs() {
       const v = setting('askWait', 'auto');
+      // (2026-12-13) Nothing can be pressed: "until it is answered" would never end, so the usual wait.
+      if (!pressableNow() && (v === 'answer' || !(Number(v) > 0))) return ASK_WAIT_MS;
       if (v === 'answer') return null;
       if (v === 'auto') return form() === 'watch' ? ASK_WAIT_MS : null;
       return Number(v) > 0 ? Number(v) : null;
@@ -799,7 +852,11 @@ function lessonsModule(ctx) {
       const cite = b.cite ? `${unchecked ? 'Source, as the AI gave it (not checked)' : 'Source'}: ${esc(citeWords(lesson, b.cite))}` : '';
       if (b.ask) {
         const answers = answersOf(b.ask);
-        if (picked == null) {
+        if (picked == null && !pressableNow()) {
+          // (2026-12-13) Nothing can be pressed (a recording): the choices to read, then the answer after the wait.
+          ask = `<p class="lp-say"><b>${esc(b.ask.question)}</b></p><ol class="lp-choices" aria-label="${esc(b.ask.question)}">${answers.map((a) =>
+            `<li>${esc(a)}</li>`).join('')}</ol>`;
+        } else if (picked == null) {
           // Pressable in both forms (row 2.113: a question waits for its answer in Watch too, "A question waits").
           ask = `<p class="lp-say"><b>${esc(b.ask.question)}</b></p><div class="lp-ask wg-btns" role="group" aria-label="${esc(b.ask.question)}">${answers.map((a, i) =>
             `<button type="button" class="wg-btn" data-lp-answer="${esc(a)}"${i === lit ? ' data-lit' : ''}>${esc(a)}</button>`).join('')}</div>`;
@@ -855,7 +912,8 @@ function lessonsModule(ctx) {
       // Back, Repeat and Next in both forms, always (row 2.113). Watch moves on by itself; these are there as well.
       const end = at >= beats.length;
       const nc = end ? classNow()?.next : null;     // a course's next class, offered at the end of this one (CK 3)
-      const nav = `<div class="lp-nav"><button type="button" data-lp-act="back"${at === 0 ? ' disabled' : ''}>Back</button>`
+      // (2026-12-13) None, when nothing on it can be pressed (`pressable`, a recording).
+      const nav = !pressableNow() ? '' : `<div class="lp-nav"><button type="button" data-lp-act="back"${at === 0 ? ' disabled' : ''}>Back</button>`
         + `<button type="button" data-lp-act="repeat"${end ? ' disabled' : ''}>Repeat</button>`
         + (nc ? `<button type="button" data-lp-act="nextclass">Next class</button>` : '')
         + (tutorOn() ? `<button type="button" data-lp-act="ask">Ask</button>` : '')
@@ -1196,7 +1254,10 @@ function lessonsModule(ctx) {
       if (Number(was.classN || 1) !== Number(cfg.classN || 1)) { load(); if (maker) return; go(0); return; }
       // The other side on or off, or the learner's name: the class's beats change; it carries on where it is.
       if ((was.otherSide || 'auto') !== (cfg.otherSide || 'auto') || (was.learnerName || '') !== (cfg.learnerName || '')) { const keep = at; load(); at = Math.min(keep, beats.length); stopTimer(); render(); enter(); return; }
-      if (was.form !== cfg.form || was.look !== cfg.look) { stopTimer(); render(); enter(); return; }
+      // (2026-12-13) When the questions come: the beats change, so the class starts again (a place in the old order means
+      // nothing in the new one).
+      if ((was.questions || 'during') !== (cfg.questions || 'during')) { load(); if (maker) return; go(0); return; }
+      if (was.form !== cfg.form || was.look !== cfg.look || (was.pressable || 'yes') !== (cfg.pressable || 'yes')) { stopTimer(); render(); enter(); return; }
       // Ask turned on or off, or its size line moved: the buttons change; nothing said again.
       if ((was.tutor || 'auto') !== (cfg.tutor || 'auto') || was.tutorMinB !== cfg.tutorMinB) render();
     }

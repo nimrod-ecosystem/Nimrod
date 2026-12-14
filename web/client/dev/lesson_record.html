@@ -55,8 +55,11 @@ window.startLesson = (cfg = {}) => {
   applyTheme(document.documentElement, cfg.theme || 'default');
   const box = document.createElement('div');
   document.getElementById('stage').append(box);
+  // A film cannot be pressed (Mike, 2026-12-13): no Back / Repeat / Next, the choices as a list. The questions where the
+  // tool says (`questions`: during, after, none).
   const state = row({ form: 'watch', autostart: 'on', speak: true, lessonId: `course:${cfg.course}`, classN: cfg.classN || 1,
-    at: 0, ...(cfg.holdMs ? { holdMs: cfg.holdMs } : {}), ...(cfg.askWait ? { askWait: cfg.askWait } : {}) });
+    at: 0, pressable: 'no', questions: cfg.questions || 'during',
+    ...(cfg.holdMs ? { holdMs: cfg.holdMs } : {}), ...(cfg.askWait ? { askWait: cfg.askWait } : {}) });
   const inst = mountModule('lessons', { mount: box, bus: createBus(), state, user: null, instanceId: 'record', personId: null, output });
   inst.init();
   window.lessonProbe = () => { const p = inst.impl.__probe(); return { at: p.at, total: p.total, title: p.title, begun: p.begun, said: p.said }; };

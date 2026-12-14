@@ -24,13 +24,13 @@ import { COURSES } from '../lessons/courses_index.js';
 import { spokenLines } from '../modules/lesson_player.js';
 
 /** Every class's lines: [{ course, n, lines: [{ text, who, kind }] }]. `who` is 'a' or 'b' (lower case) or null. */
-window.lessonLines = async (name = '') => {
+window.lessonLines = async (name = '', { questions = 'during' } = {}) => {
   const out = [];
   for (const course of COURSES) {
     for (const k of course.classes) {
       const raw = await (await fetch(`../lessons/courses/${course.id}/${k.file}`)).json();
       const next = course.classes.find((x) => x.n === k.n + 1) || null;
-      const lines = spokenLines(raw, { name, otherSide: course.otherSide, next: next && { n: next.n, title: next.title } })
+      const lines = spokenLines(raw, { name, otherSide: course.otherSide, next: next && { n: next.n, title: next.title }, questions })
         .map((l) => ({ ...l, who: l.who ? String(l.who).toLowerCase() : null }));
       out.push({ course: course.id, n: k.n, lines });
     }

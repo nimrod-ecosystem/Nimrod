@@ -670,6 +670,57 @@ try {
       && endWords({ about: { title: "What do we mean by 'consciousness'?" } }, { n: 2, title: 'The hard problem' })
         === "That is the end of What do we mean by 'consciousness'? Next is class 2: The hard problem.");
   }
+
+  section('*** WHEN THE QUESTIONS COME, AND A LESSON NOTHING CAN BE PRESSED ON (Mike, 2026-12-13, on the lesson video) ***');
+  {
+    const { placeQuestions, QUESTION_TIMES, QUESTIONS_INTRO, spokenLines } = await import('../modules/lesson_player.js');
+    const { BUILTIN_LESSONS } = await import('../lessons_builtin.js');
+    const raw = BUILTIN_LESSONS[0].lesson;
+    const L = checkLesson(raw).lesson;
+    const all = beatsOf(L);
+    const asksIn = (list) => list.filter((x) => x.beat?.ask).length;
+    const nAsk = asksIn(all);
+    const F = Object.fromEntries(LESSON_SETTINGS.map((f) => [f.key, f]));
+    check('*** "The questions": during the lesson by default, all at the end, or none; "also play in" its own setting beside it ***',
+      J(QUESTION_TIMES) === J(['during', 'after', 'none']) && F.questions?.default === 'during' && F.questions.level === 'standard'
+      && F.questionsTo?.level === 'standard' && nAsk > 0);
+    check('during: the lesson as written', placeQuestions(all, 'during') === all && placeQuestions(all, 'x') === all);
+    const none = placeQuestions(all, 'none');
+    check('*** none: no question left, and every part that says or shows something kept ***', asksIn(none) === 0
+      && none.length === all.filter((x) => !x.beat.ask || x.beat.say || x.beat.show).length);
+    const aft = placeQuestions(all, 'after');
+    const firstQ = aft.findIndex((x) => x.beat?.ask);
+    check('*** after: the lesson without them, then "Now, the questions." and every one, in the order they came ***',
+      asksIn(aft) === nAsk && aft[firstQ - 1]?.beat?.say?.text === QUESTIONS_INTRO && aft.slice(firstQ).every((x) => x.beat.ask)
+      && J(aft.slice(firstQ).map((x) => x.beat.ask.question)) === J(all.filter((x) => x.beat.ask).map((x) => x.beat.ask.question)));
+    const linesA = spokenLines(raw, { questions: 'after' }), linesN = spokenLines(raw, { questions: 'none' });
+    check('*** the lines a recording is made for follow it: the intro line when they come at the end, no answer lines with none ***',
+      linesA.some((l) => l.text === QUESTIONS_INTRO) && !linesN.some((l) => l.kind === 'right') && !spokenLines(raw).some((l) => l.text === QUESTIONS_INTRO));
+    check('*** "Buttons on the lesson": shown by default; None is for Watch (a recording) ***', F.pressable?.default === 'yes'
+      && F.pressable.appliesWhen({ form: 'watch' }) === true && F.pressable.appliesWhen({ form: 'slides' }) === false);
+    // A recording: Watch, nothing pressable, the questions at the end, and "until it is answered" asked for.
+    const st = fakeRow({ form: 'watch', pressable: 'no', questions: 'after', askWait: 'answer' });
+    const w = mountLesson(st);
+    check('*** nothing to press: no Back, Repeat or Next on the lesson ***', !w.q('.lp-nav') && !w.q('[data-lp-act]'));
+    let guard = 0;
+    while (!beatsOfNow(w) && guard++ < 400) w.timers.fire();
+    function beatsOfNow(x) { return !!x.q('.lp-choices'); }
+    check('*** its questions come at the end, after "Now, the questions." ***', w.said.includes(QUESTIONS_INTRO)
+      && w.said.indexOf(QUESTIONS_INTRO) < w.said.length - 1 && w.probe().at >= w.probe().total - nAsk, `${w.probe().at}/${w.probe().total}`);
+    check('*** a question: its choices to read, not buttons ***', !!w.q('.lp-choices li') && !w.q('[data-lp-answer]'));
+    const waits = w.timers.pending();
+    let g2 = 0;
+    while (!w.q('[data-lp-result]') && g2++ < 5) w.timers.fire();
+    check('*** "until it is answered" cannot hold a film for ever: it waits, then shows the answer by itself ***', waits >= 1
+      && !!w.q('[data-lp-result="shown"]'), `${waits} ${g2}`);
+    w.done();
+    // On a screen somebody uses: the buttons are there, and with no questions it never asks.
+    const w2 = mountLesson(fakeRow({ form: 'watch', questions: 'none' }));
+    let asked = false, g3 = 0;
+    while (w2.probe().at < w2.probe().total && g3++ < 400) { if (w2.q('[data-lp-answer]')) asked = true; w2.timers.fire(); }
+    check('a lesson with buttons (the default) has them, and with no questions it never asks one', !!w2.q('[data-lp-act]') && !asked && g3 < 400, `${g3}`);
+    w2.done();
+  }
   check('names nobody', !/cici|her screen/i.test(document.getElementById('host').textContent));
 } catch (err) {
   check('the suite ran to the end', false, String(err && err.stack || err));

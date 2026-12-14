@@ -3,6 +3,7 @@
     py -3.13 web/tools/record_lesson.py --course consciousness --class 1 --out E:\\nimrod_videos
     options: --base http://127.0.0.1:8000  --voice-a <model.onnx>  --voice-b <model.onnx>  --width 1280 --height 720
              --hold 2000 (ms after each part)  --ask-wait 15000 (ms a question waits)  --theme default
+             --questions during|after|none (when the questions come; the film shows no buttons either way)
 
 HOW. A headless Chrome opens dev/lesson_record.html, which plays the class with the Lessons panel's own code in Watch,
 on no account and with nobody's data (the class is one of the site's own). Its voice is a stand-in that takes exactly as
@@ -133,7 +134,8 @@ async def film(a, line_ms, framedir):
             await live.js(f'window.lineMs = {json.dumps(line_ms)}; true')
             await live.send('Page.startScreencast', format='jpeg', quality=85, maxWidth=a.width, maxHeight=a.height)
             await asyncio.sleep(1.0)
-            cfg = {'course': a.course, 'classN': a.klass, 'holdMs': a.hold, 'askWait': a.ask_wait, 'theme': a.theme}
+            cfg = {'course': a.course, 'classN': a.klass, 'holdMs': a.hold, 'askWait': a.ask_wait, 'theme': a.theme,
+                   'questions': a.questions}
             await live.js(f'window.startLesson({json.dumps(cfg)})')
             # THE END: the last part reached, its line said, and nothing new said for the hold and a little more.
             quiet_for = (a.hold + 2500) / 1000
@@ -243,6 +245,9 @@ def main():
     ap.add_argument('--hold', type=int, default=2000)
     ap.add_argument('--ask-wait', type=int, default=15000)
     ap.add_argument('--theme', default='default')
+    # (Mike, 2026-12-13) when the questions come in the film: during the lesson (the default), all at the end, or none.
+    # The film never shows a button: nothing in a video can be pressed (dev/lesson_record.html sets the panel so).
+    ap.add_argument('--questions', choices=('during', 'after', 'none'), default='during')
     ap.add_argument('--max-minutes', type=float, default=60)
     a = ap.parse_args()
     for tool in ('ffmpeg',):
@@ -251,7 +256,7 @@ def main():
     os.makedirs(a.out, exist_ok=True)
 
     from make_lesson_clips import read_lines
-    classes = asyncio.run(read_lines(a.base, '', [a.course]))
+    classes = asyncio.run(read_lines(a.base, '', [a.course], questions=a.questions))
     mine = next((c for c in classes if c['n'] == a.klass), None)
     if not mine:
         raise SystemExit(f'no class {a.klass} in {a.course}')

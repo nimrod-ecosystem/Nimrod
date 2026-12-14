@@ -102,10 +102,12 @@ async def read_page(base, page, ready, expr):
     return json.loads(out)
 
 
-async def read_lines(base, name, courses=None, limit=None):
-    """Every class's lines, from the panel's own code, through headless Chrome."""
+async def read_lines(base, name, courses=None, limit=None, questions='during'):
+    """Every class's lines, from the panel's own code, through headless Chrome. `questions`: when the questions come
+    (lesson_player.js QUESTION_TIMES), so a film with them at the end gets its "Now, the questions." line too."""
+    opts = json.dumps({'questions': questions})
     classes = await read_page(base, 'dev/lesson_lines.html', "!!(window.lessonLines && document.getElementById('summary')?.dataset.done)",
-                              f'window.lessonLines({json.dumps(name)}).then((x) => JSON.stringify(x))')
+                              f'window.lessonLines({json.dumps(name)}, {opts}).then((x) => JSON.stringify(x))')
     if courses:
         classes = [c for c in classes if c['course'] in courses]
     if limit:
