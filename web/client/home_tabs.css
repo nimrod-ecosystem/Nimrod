@@ -288,7 +288,11 @@
 .ng-person{display:inline-flex;gap:6px;align-items:center;min-height:32px;flex-wrap:wrap;max-width:100%}
 /* (2026-12-10, the tablet check) a choice's longest option set the select's width and pushed the page sideways at 768. */
 .ng-person select{min-width:0;max-width:100%}
-.ng-person input{width:20px;height:20px}
+/* Ticks only (2026-12-13, note JJ 3): this rule used to size EVERY input here, so the Do not disturb card's minutes box and
+   its question box were 20px wide and looked empty. */
+.ng-person input[type="checkbox"]{width:20px;height:20px}
+.ng-person input[type="number"]{width:5em;min-height:32px}
+.ng-person input[type="text"]{flex:1 1 18em;min-width:0;max-width:100%;min-height:32px}
 
 /* Scenes (scenes_page.js, row 2.421): one row per thing in a scene, its spoken name first. */
 .sc-items{list-style:none;margin:8px 0 12px;padding:0}

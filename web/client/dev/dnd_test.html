@@ -21,7 +21,7 @@ in the time, it starts; "No", it starts now; "Yes", it waits. Shown on every scr
 <div id="summary">running…</div>
 <script type="module">
 import { dndFor, dndNow, dndApply, warnRow, clockLeft, DND_DEFAULTS, MINUTE, DND_ACTIONS, DND_COMMAND_TOPIC, DND_KEY,
-  DND_FIELDS, DND_FRAME_KEY, askList, askedOf, ASK_EVERYBODY } from '../dnd.js';
+  DND_FIELDS, DND_FRAME_KEY, askList, askedOf, ASK_EVERYBODY, ASK_ALL, askablePeople, askLookOf, DND_ASK_LOOK_KEY } from '../dnd.js';
 import { createDndHost } from '../dnd_host.js';
 import { attachSpeech } from '../input_speech.js';
 import { createBus } from '../bus.js';
@@ -374,6 +374,73 @@ function fakeStore() {
       await sleep(0); SP.paint();
       check('the only one asked says no: it starts now', st2.row('sam').phase === 'on');
       SP.destroy(); AS.destroy(); host2.remove(); host3.remove();
+    }
+
+    // ---- EVERYBODY MEANS THE PEOPLE WHO CAN ANSWER (Mike, 2026-12-13, notes JI 3 and JJ 5) -----------------------------
+    {
+      // Mike's desktop asked every looked-after card; the family member who signs in themselves was not asked.
+      const acct = [{ id: 'me', kind: 'you' }, { id: 'osc', kind: 'joined', home: false }, { id: 'cared', kind: 'mine' },
+        { id: 'test', kind: 'mine' }, { id: 'gen', kind: 'mine' }, { id: 'friend', kind: 'connected', home: false }];
+      const reach = askablePeople(acct).map((p) => p.id);
+      check('*** a question can reach this account’s own cards and the ones taken over with a login; not another login’s people ***',
+        J(reach) === J(['me', 'osc', 'cared', 'test', 'gen']), J(reach));
+      check('*** by default (and "the usual"): only the people who sign in themselves; never a looked-after card ***',
+        J(askList(undefined, { owner: 'me', people: askablePeople(acct) })) === J(['osc'])
+        && J(askList(ASK_EVERYBODY, { owner: 'osc', people: askablePeople(acct) })) === J(['me']));
+      check('...a looked-after card only when chosen: Everybody (ASK_ALL), its name, or a group with it',
+        J(askList(ASK_ALL, { owner: 'me', people: askablePeople(acct) })) === J(['osc', 'cared', 'test', 'gen'])
+        && J(askList('test', { owner: 'me', people: askablePeople(acct) })) === J(['test'])
+        && J(askList('g', { owner: 'me', people: askablePeople(acct), groups: { g: ['gen', 'friend'] } })) === J(['gen']));
+      check('...nobody else who signs in: the speaker, as before (never a looked-after card in their place)',
+        J(askList(undefined, { owner: 'me', people: [{ id: 'me', kind: 'you' }, { id: 'cared', kind: 'mine' }] })) === J(['me']));
+      check('...a card with no kind (a caller from before) still counts as able to answer',
+        J(askList(undefined, { owner: 'sam', people: [{ id: 'sam' }, { id: 'robin' }] })) === J(['robin']));
+
+      // How the question shows: large where the notifications show, by default; Later puts it in the corner.
+      const fLook = DND_FIELDS.find((f) => f.key === DND_ASK_LOOK_KEY);
+      check('*** "when this screen’s person is asked": a screen setting, large where their notifications show by default ***',
+        fLook?.default === 'follow' && fLook.kind === 'choice' && askLookOf({}, 'popup') === 'large' && askLookOf({}, 'space') === 'large'
+        && askLookOf({}, 'corner') === 'corner' && askLookOf({ [DND_ASK_LOOK_KEY]: 'large' }, 'corner') === 'large'
+        && askLookOf({ [DND_ASK_LOOK_KEY]: 'corner' }, 'popup') === 'corner' && askLookOf({ [DND_ASK_LOOK_KEY]: 'x' }, 'popup') === 'large');
+      const hA = document.createElement('div'); document.body.append(hA);
+      const hB = document.createElement('div'); document.body.append(hB);
+      const spaceBox = document.createElement('div'); hB.append(spaceBox);
+      const stL = fakeStore();
+      const pplL = [{ id: 'mo', name: 'Mo' }, { id: 'kit', name: 'Kit' }];
+      let lookB = 'large', boxB = null, tL = T;
+      const SA = createDndHost({ host: hA, people: async () => pplL, selfId: () => 'mo', makePersonState: stL.make,
+        now: () => tL, setInterval: () => 1, clearInterval: () => {}, askFor: async () => ['kit'], askLook: () => 'large' });
+      const SB = createDndHost({ host: hB, people: async () => pplL, selfId: () => 'kit', makePersonState: stL.make,
+        now: () => tL, setInterval: () => 1, clearInterval: () => {}, askLook: () => lookB, askBox: () => boxB });
+      await Promise.all([SA.ready, SB.ready]);
+      await SA.command('ask');
+      await sleep(0); SB.paint();
+      const qB = () => hB.querySelector('.dnd-live[data-dnd-person="mo"]');
+      const btnsB = () => [...(qB()?.querySelectorAll('[data-dnd-act]') || [])].map((b) => b.dataset.dndAct).join();
+      check('*** the asked screen: the question LARGE, over the screen (out of the corner column), with Yes, No, End and Later ***',
+        !!qB() && qB().classList.contains('dnd-ask-big') && qB().parentElement === hB && !qB().closest('.live-notices')
+        && btnsB() === 'yes,no,off,later' && qB().getAttribute('role') === 'group', `${qB()?.className} [${btnsB()}]`);
+      const qA = hA.querySelector('.dnd-live[data-dnd-person="mo"]');
+      check('...the asker’s own screen is not asked: its notice stays small in the corner', !!qA && !qA.classList.contains('dnd-ask-big') && !!qA.closest('.live-notices'));
+      qB().querySelector('[data-dnd-act="later"]').click();
+      check('*** Later: in the corner, nothing written, Yes / No still there ***', !qB().classList.contains('dnd-ask-big') && !!qB().closest('.live-notices')
+        && btnsB() === 'yes,no,off' && stL.row('mo').phase === 'asking' && !(stL.row('mo').noFrom || []).length);
+      await SA.command('off');
+      boxB = spaceBox; tL = T + 60000;
+      await SA.command('ask');
+      await sleep(0); SB.paint();
+      check('*** a new ask, the person’s notifications in a space: large inside that space ***', qB()?.parentElement === spaceBox
+        && qB().classList.contains('dnd-ask-in-space'));
+      qB().querySelector('[data-dnd-act="no"]').click();
+      await sleep(0); SB.paint(); SA.paint();
+      check('...answered (No): it starts, and the notice is back in the corner, small', stL.row('mo').phase === 'on'
+        && !qB().classList.contains('dnd-ask-big') && !!qB().closest('.live-notices'));
+      await SA.command('off');
+      lookB = 'corner'; boxB = null; tL = T + 120000;
+      await SA.command('ask');
+      await sleep(0); SB.paint();
+      check('..."Small, in the corner": the question as it always was', !qB().classList.contains('dnd-ask-big') && btnsB() === 'yes,no,off');
+      SA.destroy(); SB.destroy(); hA.remove(); hB.remove();
     }
 
     // ---- ASK AND WAIT (Mike, rows 2.479-2.480, note IA 2: "I'd rather make sure he acknowledges it.") ------------------

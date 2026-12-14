@@ -62,11 +62,16 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
   artKey = () => '', picture = null,
   // (2026-12-02) how long "Do not disturb is over" stays, in ms (the screen's setting, dnd.js `dndEndingMs`).
   endingMs = () => DND_ENDING_MS,
+  // (2026-12-13, notes JI 3 and JJ 5; dnd.js askLookOf) how a question to THIS screen's person shows: 'large' or 'corner'
+  // (the default here, so a caller from before draws what it always did), and `askBox()`, the element a large question
+  // goes in (the person's notifications space on the dashboard), or null: over the whole screen.
+  askLook = () => 'corner', askBox = () => null,
   setTimeout: setT = (f, ms) => setTimeout(f, ms), clearTimeout: clearT = (t) => clearTimeout(t) } = {}) {
   if (!host) throw new Error('createDndHost: a host element is required');
   const doc = host.ownerDocument;
   const rows = new Map();          // pid -> { name, st, off, el }
   const spoken = new Set();        // `${pid}:${setAt}` warnings already said
+  const later = new Set();         // `${pid}:${setAt}` large questions put off to the corner ("Later") on this screen
   let frameEl = null;
   let lastSig = null;              // whose phase onChange last told
   let ticker = null;
@@ -128,7 +133,10 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
       r.el.dataset.dndPerson = pid;
       r.el.addEventListener('click', (e) => {
         const b = e.target instanceof Element ? e.target.closest('[data-dnd-act]') : null;
-        if (b) write(pid, b.dataset.dndAct);
+        if (!b) return;
+        // Later: this screen only, nothing written; the question goes to the corner and stays there for this ask.
+        if (b.dataset.dndAct === 'later') { later.add(`${pid}:${rowOf(pid).setAt}`); paint(); return; }
+        write(pid, b.dataset.dndAct);
       });
       noticeStack(host).append(r.el);
     }
@@ -169,6 +177,22 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     if (noPerson && (ph.phase === 'asking' || ph.phase === 'warning')) words += ' (This screen is nobody’s, so nobody is asked here. Choose whose screen it is with the person button.)';
     // While asking, the asker's End is "Cancel" (nothing has started to end); the act is the same.
     btns.push(['off', cancel ? 'Cancel' : 'End']);
+    // (2026-12-13, notes JI 3 and JJ 5) A QUESTION TO THIS SCREEN'S PERSON, LARGE: over the screen, or in their notifications
+    // space, with Later to put it in the corner. Only while it is a question for them; answered, it is the notice again.
+    const questionHere = asked && !saidNo && (ph.phase === 'asking' || ph.phase === 'warning');
+    let look = 'corner';
+    try { look = askLook() === 'large' ? 'large' : 'corner'; } catch { look = 'corner'; }
+    const big = questionHere && look === 'large' && !later.has(`${pid}:${row0.setAt}`);
+    if (big) btns.push(['later', 'Later']);
+    let into = null;
+    if (big) { try { into = askBox() || null; } catch { into = null; } }
+    const parent = big ? (into || host) : noticeStack(host);
+    if (r.el.parentElement !== parent) parent.append(r.el);
+    r.el.classList.toggle('dnd-ask-big', big);
+    r.el.classList.toggle('dnd-ask-in-space', big && !!into);
+    // A named group, not a dialog: nothing behind it is made inert, and it takes no focus (as the notifications pop-up).
+    if (big) { r.el.setAttribute('role', 'group'); r.el.setAttribute('aria-label', 'Do not disturb question'); }
+    else { r.el.removeAttribute('role'); r.el.removeAttribute('aria-label'); }
     r.el.dataset.phase = ph.phase;
     r.el.classList.toggle('dnd-big', ph.phase === 'on');
     // The buttons are drawn again only when WHICH buttons changes, never on the second's tick: a button replaced between

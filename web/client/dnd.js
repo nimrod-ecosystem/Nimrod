@@ -66,6 +66,13 @@ export const DND_FIELDS = Object.freeze([
   // (2026-12-02, Rule 1: the 6 s that was a fixed number in dnd_host.js) how long "Do not disturb is over" stays. The
   // default is the old number, argued there: the picture opens over 2.2 s, four more read four words. The floor, 3 s, is
   // the opening plus a moment (shorter cuts it off); 60 s at most, since it covers a corner and goes by itself either way.
+  // (2026-12-13, notes JI 3 and JJ 5) how somebody else's question shows on this screen: `askLookOf` below argues it.
+  { key: 'dndAskLook', label: 'Do not disturb: when this screen’s person is asked', kind: 'choice', default: 'follow',
+    level: 'standard', options: [
+      { value: 'follow', label: 'Large, where their notifications show (the corner if they chose the corner)' },
+      { value: 'large', label: 'Large, over the screen' },
+      { value: 'corner', label: 'Small, in the corner' }],
+    note: 'The large question has Later, which moves it to the corner. Nobody answering never starts it.' },
   { key: 'dndEndingMs', label: 'Do not disturb: how long “Do not disturb is over” stays', kind: 'number',
     default: 6000, level: 'advanced', min: 3000, max: 60000, step: 1000, displayScale: 1000, unit: 'seconds', unitOne: 'second',
     note: 'Only with the picture shown. It goes by itself; nothing waits on it.' },
@@ -215,20 +222,63 @@ function noRow(row, now, opts = {}) {
 
 /** EVERYBODY: the default for whom the warning asks (Mike's "default notification group including everyone"). */
 export const ASK_EVERYBODY = '*everybody';
+// *** EVERYBODY MEANS THE PEOPLE WHO CAN ANSWER (Mike, 2026-12-13, row 2.583, note JJ 5). *** His desktop showed the
+// default asking every card on the account: a person who cannot press anything, a test card and a screen's card among
+// them. And the family member who should have been asked was left out (note JI 3): that card is one they took over with
+// their own login, and the list came from notify.js `reachable`, which drops such cards because a LETTER to them is read
+// on their own login. A Do not disturb row is not a mailbox: their screen on this account shows the question from the
+// card's id. So:
+//   * The default (ASK_EVERYBODY, and no choice at all) is THE PEOPLE WHO SIGN IN THEMSELVES: the account's own person
+//     ('you') and every card somebody took over with their own login ('joined'). A card this account looks after
+//     ('mine': somebody without a login, a test card, a screen's card) is asked only when chosen.
+//   * ASK_ALL is the old meaning, chosen on purpose: every card on the account, the looked-after ones too. ARGUED: FOR
+//     keeping it, a household whose children have screens but no logins and can press Yes. AGAINST making it the
+//     default: the default reached a person who cannot answer, and a question nobody can answer is noise on that screen.
+//   * A card with no `kind` (a caller from before kinds were passed) counts as able to answer, as it always did.
+export const ASK_ALL = '*all';
+/** The account's people a Do not disturb question can reach: its own and the cards it holds, not another login's
+ *  people ('connected', 'shared': their screens are on their own login). PURE. */
+export const askablePeople = (people) => (Array.isArray(people) ? people : [])
+  .filter((p) => p && p.id && !['connected', 'shared'].includes(p.kind));
+/** Whether a card is somebody who signs in themselves (so asked by default). PURE. */
+export const signsInThemselves = (p) => !!p && (p.kind == null || p.kind === 'you' || p.kind === 'joined');
 /**
- * Whom a warning asks, worked out when it starts. `askTo`: ASK_EVERYBODY (the default), a group id, or a person id.
- * `people`: the account's people the question can reach ([{ id }]); `groups`: { id -> [person ids] }. The speaker
- * (`owner`) is never asked about their own Do not disturb, unless there is nobody else: then they are. PURE.
+ * Whom a warning asks, worked out when it starts. `askTo`: ASK_EVERYBODY (the default: the people who sign in
+ * themselves), ASK_ALL (every card), a group id, or a person id. `people`: the account's people the question can reach
+ * ([{ id, kind? }], `askablePeople`); `groups`: { id -> [person ids] }. The speaker (`owner`) is never asked about their
+ * own Do not disturb, unless there is nobody else: then they are. PURE.
  */
 export function askList(askTo, { owner = '', people = [], groups = {} } = {}) {
-  const known = new Set((people || []).map((p) => p && p.id).filter(Boolean));
+  const ppl = (people || []).filter((p) => p && p.id);
+  const known = new Set(ppl.map((p) => p.id));
+  const answerers = ppl.filter(signsInThemselves).map((p) => p.id);
   const to = typeof askTo === 'string' && askTo ? askTo : ASK_EVERYBODY;
   let list;
-  if (to === ASK_EVERYBODY) list = [...known];
+  if (to === ASK_EVERYBODY) list = answerers;
+  else if (to === ASK_ALL) list = [...known];
   else if (groups && Array.isArray(groups[to])) list = groups[to].filter((id) => known.has(id));
-  else list = known.has(to) ? [to] : [...known];   // a person, or (gone since) everybody
+  else list = known.has(to) ? [to] : answerers;   // a person, or (gone since) the default
   list = list.filter((id) => id !== owner);
   return list.length ? list : (owner ? [owner] : []);
+}
+
+// *** HOW THE QUESTION SHOWS (Mike, 2026-12-13, rows 2.576 and 2.583; notes JI 3, JJ 5). *** Mike wants the request large,
+// so the person asked cannot miss it, and he expects it to follow his notifications choice (a pop-up, a space on the dashboard, or
+// the corner). A screen setting, `dndAskLook`:
+//   follow  (the default) where this person's notifications show: their pop-up (the notifications default) or their space
+//           on the dashboard, LARGE; the corner when they chose the corner.
+//   large   always large, over the dashboard.
+//   corner  always the small notice in the corner, as before.
+// NOT A GATE (the CLAUDE.md test, "what if nobody answers"): the large question has Later, which puts it back in the corner,
+// and nobody answering changes nothing (asking never starts by itself). It covers what is behind it until answered or put
+// off, which is the point Mike asked for; a screen whose person cannot answer is never asked by default (above).
+export const DND_ASK_LOOK_KEY = 'dndAskLook';
+export const DND_ASK_LOOKS = Object.freeze(['follow', 'large', 'corner']);
+/** The question's look on this screen: 'large' | 'corner', from the screen's row and the person's notifications choice. PURE. */
+export function askLookOf(row, notifyHow = 'popup') {
+  const v = DND_ASK_LOOKS.includes(row?.[DND_ASK_LOOK_KEY]) ? row[DND_ASK_LOOK_KEY] : 'follow';
+  if (v !== 'follow') return v;
+  return notifyHow === 'corner' ? 'corner' : 'large';
 }
 
 /**

@@ -67,6 +67,33 @@
 .live-notices .dnd-live.dnd-big .dnd-art svg { height: clamp(96px, 24vmin, 300px); }
 .live-notices .dnd-live .dnd-who { flex-basis: 100%; font-size: .9em; }
 .live-notices .dnd-live .dnd-who[hidden] { display: none; }
+/* (2026-12-13, notes JI 3 and JJ 5) A QUESTION TO THIS SCREEN'S PERSON, LARGE (dnd.js askLookOf argues it): out of the
+   column, over most of the screen (or filling the person's notifications space, `.dnd-ask-in-space`), the words large and
+   Yes / No large under them, Later beside them. The caption pair again, so it chooses no colour of its own; still. Not a
+   dialog: nothing behind it is made inert, and Later puts it in the corner. */
+.dnd-live.dnd-ask-big {
+  position: fixed; inset: 8vmin 6vmin auto; z-index: calc(var(--z-floating, 900) + 1);
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2.4vmin;
+  max-height: calc(100% - 16vmin); overflow: auto; box-sizing: border-box;
+  padding: 4vmin 5vmin; border-radius: 2.4vmin;
+  background: var(--letterbox, #111); color: var(--on-dark, #fff);
+  box-shadow: 0 0 0 .5vmin var(--on-dark, #fff);
+  font: 800 clamp(24px, 6.4vmin, 84px)/1.15 var(--font, system-ui, sans-serif);
+  text-align: center; pointer-events: auto;
+}
+.dnd-live.dnd-ask-big.dnd-ask-in-space { position: absolute; inset: 0; max-height: none; border-radius: inherit; }
+/* A grid cell is not positioned of its own; a placed panel already is (and must stay as it is). */
+.k-cell:has(> .dnd-ask-in-space) { position: relative; }
+.dnd-live.dnd-ask-big .ml-dot, .dnd-live.dnd-ask-big .dnd-art, .dnd-live.dnd-ask-big .dnd-who { display: none; }
+.dnd-live.dnd-ask-big .ml-word { flex-basis: 100%; }
+.dnd-live.dnd-ask-big .dnd-btn {
+  cursor: pointer; min-height: max(64px, 12vmin); min-width: max(120px, 22vmin); padding: 0 1em; border-radius: 1em;
+  border: .5vmin solid currentColor; background: transparent; color: inherit; font: inherit; font-size: .8em;
+}
+.dnd-live.dnd-ask-big .dnd-btn[data-dnd-act="later"], .dnd-live.dnd-ask-big .dnd-btn[data-dnd-act="off"] {
+  font-size: .5em; min-height: max(48px, 8vmin); min-width: max(88px, 14vmin); border-width: .3vmin;
+}
+.dnd-live.dnd-ask-big .dnd-btn:focus-visible { outline: .6vmin solid var(--on-dark, #fff); outline-offset: .4vmin; }
 /* The frame round the whole screen while it is on: the theme's caption pair, so it chooses no colour of its own, and
    still, so the flash and motion settings have nothing to stop. Never in the way of a press. */
 .dnd-frame {

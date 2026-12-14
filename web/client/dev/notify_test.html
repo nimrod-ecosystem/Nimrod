@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <title>notify — notifications step 1 — test</title>
 <link rel="stylesheet" href="../live_notices.css">
+<link rel="stylesheet" href="../home_tabs.css">
 <style>
   body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
   .pass{color:green}.fail{color:firebrick;font-weight:700}
@@ -309,11 +310,17 @@ function fakeState() {
       const dndSt = fakeState(), grp = fakeState();
       grp.put({ groups: [{ id: 'up', name: 'Upstairs', people: ['b'] }] });
       const TA = mountNotifyThrough(panel5, { state: fakeState(), dnd: dndSt, groups: grp, selfId: 'a',
-        people: async () => [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin' }, { id: 'x', name: 'Pat', home: false }] });
+        people: async () => [{ id: 'a', name: 'Sam', kind: 'you' }, { id: 'b', name: 'Robin', kind: 'mine' },
+          { id: 'j', name: 'Jo', home: false, kind: 'joined' }, { id: 'x', name: 'Pat', home: false, kind: 'connected' }] });
       await TA.ready;
       const sel = TA.card.querySelector('[data-nt-ask-to]');
-      check('*** the warning asks: Everybody by default, then the groups, then each other person (not a card, not themselves) ***',
-        !!sel && sel.value === '*everybody' && J([...sel.options].map((o) => o.value)) === J(['*everybody', 'up', 'b']), J([...(sel?.options || [])].map((o) => o.textContent)));
+      // (2026-12-13, notes JI 3 and JJ 5) a card taken over with its own login (Jo) IS offered; another login's person is not.
+      check('*** the warning asks: the usual by default, Everybody too, the groups, then each other person this account holds (a joined card too; not another login’s person, not themselves) ***',
+        !!sel && sel.value === '*everybody' && J([...sel.options].map((o) => o.value)) === J(['*everybody', '*all', 'up', 'b', 'j']), J([...(sel?.options || [])].map((o) => o.textContent)));
+      check('...and the minutes box and the question box are sized to be read, not as ticks (note JJ 3)',
+        getComputedStyle(TA.card.querySelector('[data-nt-nudge]')).width !== '20px' && getComputedStyle(TA.card.querySelector('[data-nt-question]')).width !== '20px'
+          && TA.card.querySelector('[data-nt-nudge]').value === '5',
+        `${getComputedStyle(TA.card.querySelector('[data-nt-nudge]')).width} / ${getComputedStyle(TA.card.querySelector('[data-nt-question]')).width}`);
       sel.value = 'up'; sel.dispatchEvent(new Event('change', { bubbles: true }));
       await until(() => dndSt.get().askTo === 'up');
       check('...a choice saves on their own Do not disturb row', dndSt.get().askTo === 'up');

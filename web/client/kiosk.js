@@ -193,7 +193,7 @@ import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
-import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, ASK_EVERYBODY, dndEndingMs, dndCallPlan } from './dnd.js';
+import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, ASK_EVERYBODY, ASK_ALL, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createVoiceLock } from './voice_lock.js';
 import { dndPicture } from './dnd_art.js';
@@ -9099,17 +9099,28 @@ export async function mountKiosk(root, {
         artKey: () => ((settings.get() || {})[DND_PICTURE_KEY] === false ? '' : `${artThemeId || 'default'}|${sceneMotion() === 'still' ? 'still' : 'moving'}`),
         picture: (phase) => dndPicture({ theme: artThemeId || 'default', phase, still: sceneMotion() === 'still' }),
         endingMs: () => dndEndingMs(settings.get() || {}),   // (2026-12-02) "is over" stays this long, the screen's row
+        // (2026-12-13, notes JI 3 and JJ 5) somebody else's question to this screen's person: large, where their notifications
+        // show (dnd.js askLookOf); in their space on this dashboard when they chose one and it is picked here.
+        askLook: () => askLookOf(settings.get() || {}, notifyHost?.how?.() || 'popup'),
+        askBox: () => {
+          let how = 'popup';
+          try { how = notifyHost?.how?.() || 'popup'; } catch { how = 'popup'; }
+          const id = how === 'space' ? notifySpaceId() : '';
+          if (!id) return null;
+          try { return arr.recFor(id)?.el?.closest?.('.k-cell, .k-pcell') || null; } catch { return null; }
+        },
         label: () => { try { return screenNames.get(bootProfileId) || ''; } catch { return ''; } },
         // The Dial's Quiet entry reads "End do not disturb" while anybody's is on (Mike, 2026-11-30).
         // A notification held while this person's is on shows the moment it ends (notify_host.js).
         onChange: (st) => { try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } try { notifyHost?.paint(); } catch { /* not built */ } },
         // WHOM THE WARNING ASKS (Mike, row 2.386; dnd.js askList): the speaker's own choice on their row (`askTo`),
-        // Everybody on the account but them by default; only people the account looks after (a card on another
-        // login is read there). Groups are the account's (notify_groups.py), read when a warning starts.
+        // by default the people who sign in themselves (2026-12-13, note JJ 5: never a card this account looks after
+        // unless chosen), joined cards included (note JI 3: `reachable` had left a joined card out). Groups are the account's
+        // (notify_groups.py), read when a warning starts.
         askFor: async (pid, row) => {
-          const list = reachable((await profiles.people(viewer || undefined)) || []);
+          const list = askablePeople((await profiles.people(viewer || undefined)) || []);
           let groups = {};
-          if (row?.askTo && row.askTo !== ASK_EVERYBODY && profiles.notifyGroupsURL) {
+          if (row?.askTo && row.askTo !== ASK_EVERYBODY && row.askTo !== ASK_ALL && profiles.notifyGroupsURL) {
             const g = createState({ url: profiles.notifyGroupsURL(), user });
             try { await g.load(); for (const x of (g.get()?.groups || [])) groups[x.id] = Array.isArray(x.people) ? x.people : []; }
             catch (err) { console.error('kiosk: the groups', err); groups = {}; }

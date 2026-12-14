@@ -345,6 +345,8 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
 
   return {
     ready,
+    /** (2026-12-13) The person's "how it shows": 'popup' | 'corner' | 'space' (notify.js showOf), for Do not disturb's question. */
+    how,
     /** What shows now, for the suites: [{ id, kind, fromName, ... }] (empty while held). */
     status: () => { let p = 'off'; try { p = dndPhase() || 'off'; } catch { /* off */ } const s = seenNow(); return current().filter((n) => !heldNow(n, p, s)); },
     /** OK on one (the notice's own button does this). */
