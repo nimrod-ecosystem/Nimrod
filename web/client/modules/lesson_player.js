@@ -43,6 +43,8 @@ import { TUTOR_SETTINGS, tutorOffered, createTutor, BEYOND_LABEL, QUESTION_MAX }
 import { readLessonFolder, isFileLessonId } from '../lessons_folder.js';
 import { COURSES } from '../lessons/courses_index.js';      // the courses that come with Nimrod (CK 3)
 import { closingBeats } from '../lesson_file.js';
+import { resolvePlayers, MAX_PLAYERS } from '../adaptive_play.js';            // who is taking it (2026-12-13)
+import { createLessonRecord, lessonsTaken } from '../lesson_record.js';        // ...and what each of them answered
 import { OBJECTS as COUNT_OBJECTS, objectSvg } from '../count_objects.js';   // Design's counting pictures (item 43)
 export const COURSE_PREFIX = 'course:';
 /** A course's class file, fetched when it is played (lessons/courses/<id>/class_NNN.json). */
@@ -159,12 +161,22 @@ export const endWords = (lesson, next = null) =>
 //   during  where the lesson puts them (the default, as before)
 //   after   the lesson plays through without them, then "Now, the questions." and every one in the order it came
 //   none    the lesson only
+//   only    the questions only, for a lesson already watched ("You could just have an option to look at the questions
+//           later"): a lesson watched as a video, where nothing could be pressed, is answered this way afterwards, and
+//           the answers go to whoever is taking it (lesson_record.js).
 // Whether they ALSO play in Trivia and Word Forge (and so Quiz mix) is the separate setting it always was (`questionsTo`).
-export const QUESTION_TIMES = Object.freeze(['during', 'after', 'none']);
+export const QUESTION_TIMES = Object.freeze(['during', 'after', 'none', 'only']);
 export const QUESTIONS_INTRO = 'Now, the questions.';
 /** The beats, with the questions where `when` puts them (QUESTION_TIMES; anything else is 'during'). PURE. */
 export function placeQuestions(list, when = 'during') {
   if (!Array.isArray(list)) return [];
+  if (when === 'only') {
+    const klass = { title: 'Questions' };
+    const asks = list.filter((x) => x?.beat?.ask);
+    if (!asks.length) return list;   // a lesson with no questions plays as it is, rather than as nothing
+    return [{ ci: -1, bi: 0, beat: { say: { text: QUESTIONS_INTRO } }, klass },
+      ...asks.map((x, i) => ({ ci: -1, bi: i + 1, klass, beat: { ask: x.beat.ask, ...(x.beat.cite ? { cite: x.beat.cite } : {}) } }))];
+  }
   if (when !== 'after' && when !== 'none') return list;
   const out = [], asks = [];
   for (const x of list) {
@@ -282,8 +294,19 @@ const SETTINGS = [
   { key: 'questions', label: 'The questions', kind: 'choice', default: 'during', level: 'standard',
     appliesWhen: (v) => (v?.form || DEFAULT_LESSON_FORM) !== 'read',
     options: [{ value: 'during', label: 'During the lesson, where they come' }, { value: 'after', label: 'All at the end of the lesson' },
-      { value: 'none', label: 'No questions' }],
+      { value: 'none', label: 'No questions' }, { value: 'only', label: 'Only the questions (a lesson already watched)' }],
     note: 'Whether they also play in Trivia, Word Forge and Quiz mix is its own setting.' },
+  // WHO IS TAKING IT (Mike, 2026-12-13: "set up multiple users on a lesson like you can with multiplayer games"). The
+  // games' own player picker and its value (adaptive_play.js resolvePlayers): '' is the screen's players. With more than
+  // one, the questions take turns, and each answer is kept for the one whose turn it was (lesson_record.js).
+  { key: 'players', label: 'Who is taking it', kind: 'players', default: '', level: 'standard', max: MAX_PLAYERS,
+    note: 'With more than one, the questions take turns. Each person’s answers and lessons are kept for them.' },
+  // KEEPING THE RECORD (Mike: "You should be able to have it track/graph the lessons you take if you want"). ON by
+  // default, argued: FOR, it is the person's own row, it is what lets "the questions later" and "Lessons taken" know
+  // anything, and nothing is shown until somebody asks for it. AGAINST: "if you want" can be read as off until chosen;
+  // a person who does not want their answers kept turns it off here, and nothing is written for them from then on.
+  { key: 'keepRecord', label: 'Keep each person’s lessons and answers', kind: 'choice', default: 'yes', level: 'standard',
+    options: [{ value: 'yes', label: 'Yes (seen under “Lessons taken”)' }, { value: 'no', label: 'No' }] },
   // (Mike, 2026-12-13, on the lesson video: "It also shouldn't have the forward back or any buttons that you can't actually
   // click.") NOTHING ON IT CAN BE PRESSED: for a recording (web/tools/record_lesson.py sets it) or a screen shown to a room
   // with no way to press. Back, Repeat, Next, Next class and Ask are not drawn, and a question's choices are a list to
@@ -401,6 +424,17 @@ const CSS = `
 .lp-say[data-who="b"]{font-style:italic}
 .lp-paused{font-weight:700;border:1px solid currentColor;border-radius:8px;padding:0 8px}
 .lp-nav{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 12px;padding:8px}
+.lp-turn{margin:0;font-weight:800;opacity:.85}
+.lp-scores{list-style:none;margin:.4em 0 0;padding:0;font-size:clamp(1rem,3.4cqw,1.5rem)}
+.lp-record .lp-stage{justify-content:flex-start;overflow:auto}
+.lp-rec{border-collapse:collapse;width:100%;max-width:60em;font-size:clamp(.95rem,2.6cqw,1.2rem)}
+.lp-rec caption{text-align:left;font-weight:700;padding:0 0 .4em}
+.lp-rec th,.lp-rec td{padding:.35em .6em;text-align:left;border-bottom:1px solid color-mix(in srgb,currentColor 18%,transparent)}
+.lp-rec th[scope=row]{font-weight:600}
+.lp-bar{display:inline-block;vertical-align:middle;width:6em;height:.7em;border-radius:4px;background:color-mix(in srgb,currentColor 14%,transparent);overflow:hidden}
+.lp-bar i{display:block;height:100%;border-radius:4px;background:var(--accent,#2f6fd6)}
+.lp-rec-who{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 .6em}
+.lp-rec-who button[aria-pressed="true"]{outline:3px solid currentColor;outline-offset:2px}
 .lp-choices{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:10px 14px;counter-reset:lpc}
 .lp-choices li{counter-increment:lpc;padding:8px 18px;border-radius:12px;border:2px dashed var(--border,currentColor);font-size:clamp(1.1rem,4cqw,1.8rem)}
 .lp-choices li::before{content:counter(lpc, upper-alpha) ". ";font-weight:800}
@@ -576,6 +610,8 @@ function lessonsModule(ctx) {
     let fileLessons = [];       // the person's own lesson files on this device (lessons_folder.js; row 2.111)
     let folderRead = false;     // ...once looked for (a lesson chosen from the folder waits for it, not Numbers 0 to 9)
     let prefRow = null;         // the profile's settings row: the person's own voice, for the second voice (row 2.111)
+    let record = null;          // lesson_record.js: each person's lessons and answers, made when first needed
+    let recordView = null;      // "Lessons taken" while it is open: { pid } (whose list shows); null otherwise
 
     const setting = (k, d) => (cfg[k] === undefined ? d : cfg[k]);
     // (row 2.228) A debate line's caption says who is speaking ("Jack: ..."): two unfamiliar voices are hard to tell apart
@@ -590,6 +626,28 @@ function lessonsModule(ctx) {
     // (2026-12-13) Whether anything on it can be pressed: always, except Watch with "Buttons on the lesson: None".
     const pressableNow = () => !(form() === 'watch' && cfg.pressable === 'no');
     const look = () => (LOOKS.includes(cfg.look) ? cfg.look : 'child');
+    // WHO IS TAKING IT (2026-12-13): the games' players, in turn order ([{ id, name, index }]); one unnamed player is the
+    // screen's own person, as in every game.
+    const players = () => {
+      let ps = [];
+      try { ps = resolvePlayers(cfg.players, { personId: ctx.personId || null, host: ctx.screenPlayers || null }); } catch { ps = []; }
+      return ps.length ? ps : [{ id: ctx.personId ? `person:${ctx.personId}` : 'player', name: '', index: 0 }];
+    };
+    const keeping = () => setting('keepRecord', 'yes') !== 'no';
+    const recordNow = () => (keeping() ? (record || (record = createLessonRecord(ctx))) : null);
+    /** The question showing is whose: the asks take turns, the first ask the first player's. */
+    function turnAt(i = at) {
+      const ps = players();
+      let n = 0;
+      for (let k = 0; k < Math.min(i, beats.length); k++) if (beats[k]?.beat?.ask) n++;
+      return ps[n % ps.length];
+    }
+    /** What this lesson is called in the logs: a course's class `<course>#<n>`, else the lesson's id. */
+    function lessonKeyNow() {
+      const c = classNow();
+      return c ? `${c.course.id}#${c.n}` : setting('lessonId', BUILTIN_LESSONS[0].id);
+    }
+    const lessonTitleNow = () => { const c = classNow(); return c ? `${c.course.title}: ${c.cls.title}` : (lesson?.about?.title || ''); };
 
     // The courses (CK 3): one entry per course; its classes are fetched as they are played, and kept while the panel is up.
     const courseEntries = (ctx.courses || COURSES).filter((c) => c && c.id && Array.isArray(c.classes) && c.classes.length)
@@ -744,7 +802,13 @@ function lessonsModule(ctx) {
     }
     // The end reached: "watched", in the log Trivia and Word Forge read (quest mode opens its questions then).
     function markFinished() {
-      if (finished || !lesson || typeof ctx.makeEvents !== 'function') return;
+      if (finished || !lesson) return;
+      // (2026-12-13) Taken, for everybody taking it; "only the questions" is answering, not taking it again.
+      if (setting('questions', 'during') !== 'only') {
+        try { recordNow()?.finished(players().map((p) => p.id), lessonKeyNow(), { title: lessonTitleNow() }); }
+        catch (e) { console.error('lessons: could not keep the lesson taken', e); }
+      }
+      if (typeof ctx.makeEvents !== 'function') { finished = true; return; }
       finished = true;
       try {
         unlocks = unlocks || createLessons({ makeEvents: ctx.makeEvents, bus: bus || null });
@@ -801,7 +865,11 @@ function lessonsModule(ctx) {
     }
     /** The answer to the question showing, said (with why), then in Watch on to the next. */
     function sayResult(b) {
-      const words = verdictWords(b, picked === 'shown' ? 'shown' : picked === b.ask.answer ? 'right' : 'wrong');
+      const how = picked === 'shown' ? 'shown' : picked === b.ask.answer ? 'right' : 'wrong';
+      // (2026-12-13) Kept for the one whose turn it was (lesson_record.js).
+      try { recordNow()?.answer(turnAt().id, lessonKeyNow(), { title: lessonTitleNow(), question: b.ask.question, result: how }); }
+      catch (e) { console.error('lessons: could not keep the answer', e); }
+      const words = verdictWords(b, how);
       thenNext(words, say(words));
     }
     // Start: from the lesson's name to its part, said. False when it had already started.
@@ -832,11 +900,49 @@ function lessonsModule(ctx) {
     // A press while it waits is Start, and nothing else.
     const gateInput = () => (!begun && !maker ? (begin(), true) : false);
 
+    // (2026-12-13) At the end, each person's score in this lesson: "Sam: 4 of 5 right". Nothing when nobody answered.
+    function scoresHTML() {
+      const rec = keeping() ? record : null;
+      if (!rec) return '';
+      const key = lessonKeyNow();
+      const ps = players();
+      const lines = ps.map((p) => {
+        const l = lessonsTaken(rec.doc(p.id), p.id).find((x) => x.key === key);
+        if (!l || !(l.right + l.wrong)) return '';
+        const name = p.name || (ps.length === 1 ? 'Your answers' : 'Player');
+        return `<li data-lp-score="${esc(p.id)}">${esc(name)}: ${l.right} of ${l.right + l.wrong} right</li>`;
+      }).filter(Boolean);
+      return lines.length ? `<ul class="lp-scores">${lines.join('')}</ul>` : '';
+    }
+    // *** LESSONS TAKEN (Mike: "track/graph the lessons you take if you want. Also scores and progress on their
+    // questions"). *** Opened from the end of a lesson; a table, one row a lesson, newest first, with a bar for the share
+    // got right (by each question's last answer). A table so the numbers are there to read with or without the bars, one
+    // colour because there is one measure, and the words beside every bar so the colour carries nothing alone. Close is on
+    // it always; nothing plays while it is open.
+    function recordHTML() {
+      const ps = players();
+      const pid = ps.some((p) => p.id === recordView.pid) ? recordView.pid : ps[0].id;
+      const rec = recordNow();
+      const rows = rec ? lessonsTaken(rec.doc(pid), pid) : [];
+      const tabs = ps.length > 1 ? `<div class="lp-rec-who" role="group" aria-label="Whose lessons">${ps.map((p) =>
+        `<button type="button" data-lp-act="rec:${esc(p.id)}"${p.id === pid ? ' aria-pressed="true"' : ' aria-pressed="false"'}>${esc(p.name || 'Player')}</button>`).join('')}</div>` : '';
+      const body = rows.length ? `<table class="lp-rec"><caption>Lessons taken, the newest first</caption>
+        <thead><tr><th scope="col">Lesson</th><th scope="col">Taken</th><th scope="col">Right</th><th scope="col">Not answered</th></tr></thead><tbody>${rows.map((r) => {
+          const pct = r.score == null ? null : Math.round(r.score * 100);
+          const right = r.right + r.wrong ? `${r.right} of ${r.right + r.wrong}` : 'none answered';
+          return `<tr data-lp-rec="${esc(r.key)}"><th scope="row">${esc(r.title)}</th><td>${r.finished ? `${r.finished}×` : 'not finished'}</td>`
+            + `<td><span class="lp-bar" aria-hidden="true"><i style="width:${pct == null ? 0 : pct}%"></i></span> ${esc(right)}</td><td>${r.unanswered || ''}</td></tr>`;
+        }).join('')}</tbody></table>` : '<p class="lp-say">No lessons kept yet. A lesson is kept here when it is finished or a question is answered.</p>';
+      const off = keeping() ? '' : '<p class="lp-cite">Keeping lessons and answers is off for this panel.</p>';
+      return `<div class="lp lp-record" data-lp-record><div class="lp-top"><span>Lessons taken</span></div><div class="lp-stage">${tabs}${off}${body}</div>`
+        + `<div class="lp-nav"><button type="button" data-lp-act="recclose">Close</button></div></div>`;
+    }
+
     function stageHTML() {
       if (at >= beats.length) {
         const nc = classNow()?.next;
         return `<div class="lp-stage lp-m-title-rise"><div class="lp-show"><div class="lp-heading">The end</div></div>`
-          + `<div class="lp-say">${esc(lesson.about.title)}</div>${nc ? `<p class="lp-cite" data-lp-nextclass>Next: class ${nc.n}, ${esc(nc.title)}</p>` : ''}</div>`;
+          + `<div class="lp-say">${esc(lesson.about.title)}</div>${scoresHTML()}${nc ? `<p class="lp-cite" data-lp-nextclass>Next: class ${nc.n}, ${esc(nc.title)}</p>` : ''}</div>`;
       }
       const { beat: b, klass } = beats[at];
       const show = showFor(b.show, look());
@@ -849,9 +955,13 @@ function lessonsModule(ctx) {
       // the flow stays the lesson's. A beat's source, on a question, shows only after the answer, as a quiz's does
       // (2026-10-07: a source can give the answer away).
       let ask = '';
+      let turnTag = '';
       const cite = b.cite ? `${unchecked ? 'Source, as the AI gave it (not checked)' : 'Source'}: ${esc(citeWords(lesson, b.cite))}` : '';
       if (b.ask) {
         const answers = answersOf(b.ask);
+        // (2026-12-13) Taking turns: whose question it is, when more than one is taking the lesson.
+        const who = players().length > 1 ? turnAt() : null;
+        turnTag = who?.name ? `<p class="lp-turn" data-lp-turn="${esc(who.id)}">${esc(who.name)}’s question</p>` : '';
         if (picked == null && !pressableNow()) {
           // (2026-12-13) Nothing can be pressed (a recording): the choices to read, then the answer after the wait.
           ask = `<p class="lp-say"><b>${esc(b.ask.question)}</b></p><ol class="lp-choices" aria-label="${esc(b.ask.question)}">${answers.map((a) =>
@@ -880,7 +990,7 @@ function lessonsModule(ctx) {
       return `<div class="lp-stage${b.move && !answered ? ` lp-m-${b.move}` : ''}" data-lp-beat="${at}">
           ${show && !hideShow ? `<div class="lp-show" role="img" aria-label="${esc(showWords(show, lesson))}">${showHTML(show, lesson)}</div>` : ''}
           ${b.say && !answered ? `<p class="lp-say"${voiceSlot(b.say.who) === 'b' ? ' data-who="b"' : ''}>${speakerTag(b.say.who)}${esc(b.say.text)}</p>` : ''}
-          ${ask}${citeLine}
+          ${turnTag}${ask}${citeLine}
         </div><span hidden>${esc(klass.title)}</span>`;
     }
 
@@ -888,6 +998,7 @@ function lessonsModule(ctx) {
       if (dead || !rootEl) return;
       if (maker) { renderMaker(); return; }
       if (tutorUI) { renderTutor(); return; }
+      if (recordView) { rootEl.innerHTML = recordHTML(); return; }
       if (!lesson && waitingForFolder()) { rootEl.innerHTML = '<div class="lp"><div class="lp-stage"><p>Opening the lesson from your Lessons folder…</p></div></div>'; return; }
       if (!lesson && waitingClass) {
         rootEl.innerHTML = `<div class="lp" data-lp-opening><div class="lp-stage"><p>Opening class ${waitingClass.n} of ${esc(waitingClass.course.title)}…</p></div></div>`;
@@ -917,6 +1028,7 @@ function lessonsModule(ctx) {
         + `<button type="button" data-lp-act="repeat"${end ? ' disabled' : ''}>Repeat</button>`
         + (nc ? `<button type="button" data-lp-act="nextclass">Next class</button>` : '')
         + (tutorOn() ? `<button type="button" data-lp-act="ask">Ask</button>` : '')
+        + (end && keeping() ? `<button type="button" data-lp-act="record">Lessons taken</button>` : '')
         + `<button type="button" data-lp-act="${end ? 'again' : 'next'}">${end ? 'Start again' : 'Next'}</button></div>`;
       rootEl.innerHTML = `<div class="lp" data-lp-form="${form()}"${paused ? ' data-lp-paused' : ''}><div class="lp-top"><span>${esc(top)}</span>`
         + `${paused ? '<span class="lp-paused">Paused</span>' : ''}<span>${esc(count)}</span></div>${stageHTML()}${nav}</div>`;
@@ -938,6 +1050,9 @@ function lessonsModule(ctx) {
       else if (name === 'repeat') { hush(); enter(); }
       else if (name === 'nextclass') nextClass();
       else if (name === 'ask') openTutor();
+      else if (name === 'record') { recordView = { pid: players()[0].id }; render(); recordNow()?.ready(recordView.pid).then(() => { if (recordView && !dead) render(); }); }
+      else if (name === 'recclose') { recordView = null; render(); }
+      else if (name.startsWith('rec:')) { const pid = name.slice(4); recordView = { pid }; render(); recordNow()?.ready(pid).then(() => { if (recordView && !dead) render(); }); }
     }
     function onClick(e) {
       const m = e.target instanceof Element ? e.target.closest('[data-lm-act]') : null;
@@ -952,7 +1067,7 @@ function lessonsModule(ctx) {
       else act(t.dataset.lpAct);
     }
     // A switch: next/prev walk the buttons showing (answers, then Back and Next); select presses the lit one.
-    const walk = () => [...mount.querySelectorAll('.lp-ask button:not([disabled]), .lp-nav button:not([disabled])')];
+    const walk = () => [...mount.querySelectorAll('.lp-ask button:not([disabled]), .lp-rec-who button, .lp-nav button:not([disabled])')];
     function moveLit(d) { const n = walk().length; if (!n) return; lit = lit < 0 ? (d > 0 ? 0 : n - 1) : ((lit + d) % n + n) % n; paintLit(); }
     function paintLit() {
       walk().forEach((b, i) => {
@@ -1260,6 +1375,11 @@ function lessonsModule(ctx) {
       if (was.form !== cfg.form || was.look !== cfg.look || (was.pressable || 'yes') !== (cfg.pressable || 'yes')) { stopTimer(); render(); enter(); return; }
       // Ask turned on or off, or its size line moved: the buttons change; nothing said again.
       if ((was.tutor || 'auto') !== (cfg.tutor || 'auto') || was.tutorMinB !== cfg.tutorMinB) render();
+      // (2026-12-13) Who is taking it, or keeping the record: whose turn and the buttons change; each new player's record loads.
+      if (JSON.stringify(was.players ?? '') !== JSON.stringify(cfg.players ?? '') || (was.keepRecord || 'yes') !== (cfg.keepRecord || 'yes')) {
+        if (keeping()) for (const p of players()) { try { recordNow()?.ready(p.id); } catch { /* panel only */ } }
+        render();
+      }
     }
 
     return {
@@ -1314,6 +1434,8 @@ function lessonsModule(ctx) {
         render();
         enter();
         if (at >= beats.length) finished = true;   // it opened at the end: told already, when it got there
+        // (2026-12-13) Each player's record loads now, so an answer is added to what is kept, not to an empty copy.
+        if (keeping()) for (const p of players()) { try { recordNow()?.ready(p.id); } catch { /* kept for the panel only */ } }
         // The transcript quiz's approved questions ride along (lessons.js routedLessonQuestions): read its review log,
         // route once it is in, and again whenever its approved pool changes.
         if (typeof ctx.makeEvents === 'function') {
@@ -1365,6 +1487,7 @@ function lessonsModule(ctx) {
         for (const r of rows) { try { r.destroy?.(); } catch { /* gone */ } }
         try { unlocks?.destroy?.(); } catch { /* gone */ }
         try { tlog?.destroy?.(); } catch { /* gone */ }
+        try { record?.destroy?.(); } catch { /* gone */ }
         report(false);
       },
     };

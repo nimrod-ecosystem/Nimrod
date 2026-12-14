@@ -682,7 +682,7 @@ try {
     const nAsk = asksIn(all);
     const F = Object.fromEntries(LESSON_SETTINGS.map((f) => [f.key, f]));
     check('*** "The questions": during the lesson by default, all at the end, or none; "also play in" its own setting beside it ***',
-      J(QUESTION_TIMES) === J(['during', 'after', 'none']) && F.questions?.default === 'during' && F.questions.level === 'standard'
+      J(QUESTION_TIMES) === J(['during', 'after', 'none', 'only']) && F.questions?.default === 'during' && F.questions.level === 'standard'
       && F.questionsTo?.level === 'standard' && nAsk > 0);
     check('during: the lesson as written', placeQuestions(all, 'during') === all && placeQuestions(all, 'x') === all);
     const none = placeQuestions(all, 'none');
@@ -720,6 +720,80 @@ try {
     while (w2.probe().at < w2.probe().total && g3++ < 400) { if (w2.q('[data-lp-answer]')) asked = true; w2.timers.fire(); }
     check('a lesson with buttons (the default) has them, and with no questions it never asks one', !!w2.q('[data-lp-act]') && !asked && g3 < 400, `${g3}`);
     w2.done();
+  }
+  section('*** WHO TOOK IT, AND HOW THEY ANSWERED (Mike, 2026-12-13: "by user ... multiple users on a lesson like ... multiplayer games") ***');
+  {
+    const R = await import('../lesson_record.js');
+    const { placeQuestions, QUESTIONS_INTRO } = await import('../modules/lesson_player.js');
+    const { BUILTIN_LESSONS } = await import('../lessons_builtin.js');
+    let d = R.withAnswer({}, 'person:a', 'k1', { title: 'One', question: 'How many?', result: 'wrong', at: 1 });
+    d = R.withAnswer(d, 'person:a', 'k1', { title: 'One', question: 'How many?', result: 'right', at: 2 });
+    d = R.withAnswer(d, 'person:a', 'k1', { question: 'Which one?', result: 'shown', at: 3 });
+    d = R.withFinished(d, ['person:a', 'name:bo'], 'k1', { title: 'One', at: 4 });
+    const a = R.lessonsTaken(d, 'person:a')[0];
+    check('*** one question answered twice counts once, by its last answer; nobody answering is "not answered", not wrong ***',
+      a.asked === 2 && a.right === 1 && a.wrong === 0 && a.unanswered === 1 && a.score === 1 && a.finished === 1, J(a));
+    check('a finish is kept for each person taking it', R.lessonsTaken(d, 'name:bo')[0]?.finished === 1 && R.lessonsTaken(d, 'name:bo')[0]?.asked === 0);
+    check('the questions still to get: the ones not answered right', J(R.stillToGet(d, 'person:a', 'k1')) === J(['Which one?']));
+    check('the answer and the choices are not kept, only the words and the counts', !/"answer"|"wrong":\[/.test(J(d)) && d.players['person:a'].k1.q[Object.keys(d.players['person:a'].k1.q)[0]].x === 1);
+    const other = R.withAnswer({}, 'person:a', 'k2', { title: 'Two', question: 'Q', result: 'right', at: 9 });
+    const m = R.recordMerge({}, d, other).data;
+    check('*** two screens of one person: a refused save keeps both copies ***', R.lessonsTaken(m, 'person:a').length === 2 && R.lessonsTaken(m, 'person:a')[0].key === 'k2');
+    check('a person of this login on their own row; a guest on the screen’s', R.recordRowFor('person:x') === 'p:x' && R.recordRowFor('name:bo') === 's' && R.recordRowFor('player') === 's');
+    const F = Object.fromEntries(LESSON_SETTINGS.map((f) => [f.key, f]));
+    check('*** "Who is taking it" is the games’ player picker; keeping the record is on by default and a choice ***',
+      F.players?.kind === 'players' && F.players.default === '' && F.keepRecord?.default === 'yes' && F.questions.options.some((o) => o.value === 'only'));
+
+    // Two taking it: Ann (a person of this login) and Bo (a guest), the questions only.
+    const L = checkLesson(BUILTIN_LESSONS[0].lesson).lesson;
+    const asks = beatsOf(L).filter((x) => x.beat.ask).map((x) => x.beat.ask);
+    check('"only the questions": the intro, then every question and nothing else', J(placeQuestions(beatsOf(L), 'only').map((x) => x.beat.ask ? 'q' : x.beat.say?.text))
+      === J([QUESTIONS_INTRO, ...asks.map(() => 'q')]));
+    const rowsMade = new Map();
+    const rowOf = (k) => rowsMade.get(k) || (rowsMade.set(k, fakeRow({})), rowsMade.get(k));
+    const ctxRows = { makeState: (k) => rowOf(`s/${k}`), makePersonState: (pid, k) => rowOf(`p/${pid}/${k}`), personId: 'me' };
+    const st = fakeRow({ form: 'slides', questions: 'only', players: [{ kind: 'person', id: 'ann', name: 'Ann' }, { kind: 'guest', name: 'Bo' }] });
+    const w = mountLesson(st, ctxRows);
+    await new Promise((r) => setTimeout(r, 0));
+    w.q('[data-lp-act="next"]').click();
+    check('*** the first question is the first player’s, and says so ***', /Ann’s question/.test(w.q('.lp-turn')?.textContent || ''), w.q('.lp-stage')?.textContent);
+    w.q(`[data-lp-answer="${asks[0].answer}"]`).click();
+    const annRow = () => rowsMade.get('p/ann/lesson-record')?.get() || {};
+    check('*** Ann’s answer is kept on Ann’s own row, as right ***', R.lessonsTaken(annRow(), 'person:ann')[0]?.right === 1, J(annRow()));
+    w.q('[data-lp-act="next"]').click();
+    check('the next question is the next player’s', /Bo’s question/.test(w.q('.lp-turn')?.textContent || ''));
+    const wrongOne = [...w.box.querySelectorAll('[data-lp-answer]')].map((b) => b.dataset.lpAnswer).find((x) => x !== asks[1].answer);
+    w.q(`[data-lp-answer="${wrongOne}"]`).click();
+    const screenRow = () => rowsMade.get('s/lesson-record')?.get() || {};
+    check('*** Bo, a guest, is kept on the screen’s row, as wrong; nothing of Bo’s on Ann’s ***', R.lessonsTaken(screenRow(), 'name:bo')[0]?.wrong === 1
+      && !annRow().players?.['name:bo'], J(screenRow()));
+    let g = 0;
+    while (w.probe().at < w.probe().total && g++ < 60) {
+      const ans = w.box.querySelector('[data-lp-answer]');
+      if (ans) ans.click(); else w.q('[data-lp-act="next"]').click();
+    }
+    check('*** at the end: each person’s score in this lesson ***', !!w.q('[data-lp-score="person:ann"]') && !!w.q('[data-lp-score="name:bo"]'), w.q('.lp-stage')?.textContent);
+    check('"only the questions" is answering, not taking it: no finish noted', !R.lessonsTaken(annRow(), 'person:ann')[0]?.finished);
+    w.q('[data-lp-act="record"]').click();
+    check('*** "Lessons taken": a table, a row for the lesson, its share right as words beside the bar ***', !!w.q('table.lp-rec')
+      && w.box.querySelectorAll('tr[data-lp-rec]').length === 1 && / of /.test(w.q('tr[data-lp-rec]').textContent) && !!w.q('.lp-bar i'));
+    w.q('[data-lp-act="rec:name:bo"]').click();
+    check('...with a button for each person taking it, showing theirs', w.q('[data-lp-act="rec:name:bo"]')?.getAttribute('aria-pressed') === 'true');
+    w.q('[data-lp-act="recclose"]').click();
+    check('Close goes back to the end of the lesson', !w.q('[data-lp-record]') && !!w.q('[data-lp-act="again"]'));
+    w.done();
+    // Taken through to the end, the lesson is noted for each person; with keeping off, nothing is written.
+    rowsMade.clear();
+    const w3 = mountLesson(fakeRow({ form: 'slides', questions: 'none', players: [{ kind: 'person', id: 'ann', name: 'Ann' }, { kind: 'guest', name: 'Bo' }] }), ctxRows);
+    let g3 = 0; while (w3.probe().at < w3.probe().total && g3++ < 400) w3.q('[data-lp-act="next"]').click();
+    check('*** finished: noted for each person taking it ***', R.lessonsTaken(annRow(), 'person:ann')[0]?.finished === 1 && R.lessonsTaken(screenRow(), 'name:bo')[0]?.finished === 1);
+    w3.done();
+    rowsMade.clear();
+    const w4 = mountLesson(fakeRow({ form: 'slides', questions: 'only', keepRecord: 'no' }), ctxRows);
+    let g4 = 0;
+    while (w4.probe().at < w4.probe().total && g4++ < 60) { const ans = w4.box.querySelector('[data-lp-answer]'); if (ans) ans.click(); else w4.q('[data-lp-act="next"]').click(); }
+    check('*** keeping off: no record row is even opened, and no "Lessons taken" ***', ![...rowsMade.keys()].some((k) => /lesson-record/.test(k)) && !w4.q('[data-lp-act="record"]'), J([...rowsMade.keys()]));
+    w4.done();
   }
   check('names nobody', !/cici|her screen/i.test(document.getElementById('host').textContent));
 } catch (err) {
