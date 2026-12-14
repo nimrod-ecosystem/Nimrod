@@ -104,6 +104,8 @@ import {
 } from './screen_lock.js';
 // (Mike, 2026-12-11) The one way into and out of full screen: the bar's button, the menu's row, Bigger and Smaller.
 import { fullscreenKind, enterFullscreen, leaveFullscreen, fullscreenHelperUrl, createFullscreenHelper, LEAVE_KEY_LINE } from './fullscreen.js';
+// (2026-12-13) the account's dashboards kept together, or per person.
+import { openDashboardsScope } from './dashboards_scope.js';
 // Row 2.34: the ready-made dashboards (data + the maker + their spoken routes) and the picker's tray.
 import {
   createDashboardMaker, PREBUILT_DASHBOARDS, DASHBOARD_GO_TOPIC, DASHBOARD_OFFERS_FIELD, offersOn,
@@ -2194,6 +2196,21 @@ export async function mountKiosk(root, {
     },
   });
 
+  // (Mike, 2026-12-13; dashboards_scope.js) the account's choice: its dashboards kept together (the usual) or per person.
+  // Read once, lazily: the ready-made offers and the Dial's list follow it. 'account' until it has loaded, and on a
+  // backend with no people's rows (the suites' local one, signed out).
+  let dashScopeK = null;
+  function dashBy() {
+    if (!dashScopeK) {
+      try {
+        dashScopeK = openDashboardsScope({ people: () => profiles.people(),
+          rowFor: (pid, key) => (pid && profiles.personStateURL && !makeState
+            ? createState({ url: profiles.personStateURL(pid, key), user }) : null) });
+      } catch { dashScopeK = { get: () => 'account', ready: Promise.resolve(), destroy() {} }; }
+    }
+    return dashScopeK.get();
+  }
+
   // *** WHERE THE PERSON'S HISTORY IS KEPT (row 2.58, 2026-10-07; history_place.js). *** One host per screen: it
   // reads the person's own `history-place` row (lazily - the person is resolved in the background), copies what
   // played to their Nimrod folder or, opted in, to us, and routes game results and board words when the person has
@@ -2241,7 +2258,10 @@ export async function mountKiosk(root, {
       return st.get?.() || null;
     },
     dashboards: async () => {
-      const pid = screenPersonNow();
+      // (2026-12-13) The account's, unless it keeps them per person (dashboards_scope.js).
+      dashBy();
+      try { await dashScopeK?.ready; } catch { /* the usual */ }
+      const pid = dashBy() === 'person' ? screenPersonNow() : '';
       return ((await profiles.list(pid || undefined)) || []).map((p) => ({ id: p.id, name: p.name }));
     },
     modulesOf: async (id) => ((await profiles.get(id))?.modules || []),
@@ -4032,6 +4052,7 @@ export async function mountKiosk(root, {
       // Whose: the person this screen is for (resolved after boot), else the screen record's own.
       personId: () => personId || arr.profile()?.person_id || '',
       personName: () => (whoState && whoState.name) || '',
+      dashboardsBy: () => dashBy(),
     });
     return makerInst;
   }
@@ -5691,7 +5712,8 @@ export async function mountKiosk(root, {
     const next = was === rec.id ? '' : rec.id;
     if (notifySwapped && notifySwapped !== next) await notifySpaceShow(0);   // the old space goes back first
     try { layoutDoc().set?.({ [NOTIFY_SPACE_KEY]: next }); } catch (err) { console.error('kiosk: notifications space', err); return false; }
-    try { sayNote(next ? `Notifications will show in ${rec.title || rec.type} when they come.` : `${rec.title || rec.type} is no longer where notifications show.`); }
+    // (row 2.590) The PANEL, not the module in it: the module can change, the place does not.
+    try { sayNote(next ? `Notifications will show in this panel (now ${rec.title || rec.type}) when they come.` : `This panel (now ${rec.title || rec.type}) is no longer where notifications show.`); }
     catch { /* said nothing */ }
     try { paintNotifySpace(); notifyHost?.paint(); } catch { /* not drawn yet */ }
     return true;
@@ -5720,9 +5742,9 @@ export async function mountKiosk(root, {
     const on = !!rec && (rec.id === sid || (!!sid && rec.id === notifySwapped));
     const usual = !sid && !!rec && rec.id === notifySpaceUsual();
     return { can: !!rec, on, title: !rec ? 'no panel is picked'
-      : on ? `notifications show in ${rec.title || rec.type}; press to stop`
-        : usual ? `notifications show in ${rec.title || rec.type} (the usual place: the top-left panel); press to keep them here`
-        : `show notifications in ${rec.title || rec.type} (for people who chose “In a space on the dashboard”)` };
+      : on ? `notifications show in this panel (now ${rec.title || rec.type}); press to stop`
+        : usual ? `notifications show in this panel (now ${rec.title || rec.type}; the usual place: the top-left panel); press to keep them here`
+        : `show notifications in this panel (now ${rec.title || rec.type}), for people who chose “In a space on the dashboard”` };
   }
   function paintNotifySpace() {
     const s = notifySpaceState();
@@ -11707,6 +11729,7 @@ export async function mountKiosk(root, {
       try { deviceState?.destroy?.(); } catch { /* already gone */ }
       driveNotesGone = true; try { driveNotes?.stop(); } catch { /* already gone */ } driveNotes = null;   // drive status
       try { historyHost.destroy(); } catch { /* already gone */ }
+      try { dashScopeK?.destroy?.(); } catch { /* already gone */ }
   try { dialHost.destroy(); } catch { /* already gone */ }   // (row 2.422) the Dial's brain
   try { buttonsHost.destroy(); } catch { /* already gone */ }   // (row 2.424) the Yes / No / Other buttons
   for (const st of dialScenesRows.values()) { try { st.destroy?.(); } catch { /* gone */ } }

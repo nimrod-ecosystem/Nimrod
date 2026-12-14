@@ -35,12 +35,47 @@ export function queryWords(query) {
   return String(query || '').toLowerCase().split(/\s+/).filter(Boolean);
 }
 
-/** Does `text` hold every word of `query` (a string, or words from queryWords)? Any order, any case. */
+// *** IT FORGIVES (rows 2.594 / 2.598, Mike 2026-12-13: "to do" did not find "To-do" on the Modules page, whose own
+// box asked for the whole typed text in one piece). *** Each word typed must still be in a thing's words, any order, any
+// case, as before, and now also counts when:
+//   - it is there once spaces, hyphens, dots and apostrophes are taken out of both ("todo" finds "To-do", "to do" does,
+//     and "wifi" finds "Wi-Fi"); the whole query is tried that way too, so "to do" finds a "todo";
+//   - it is one letter off a word of the thing's (one added, dropped, changed or two swapped), for a word of FIVE
+//     letters or more ("calculater", "photso"). Argued (Rule 1): shorter words one letter off are too many other words
+//     ("cat" is one off "car", "hat", "act"); five is where a slip is far likelier than a different word.
+// Other names a thing goes by (todo, tasks, checklist) are the HOST's to add to its words (a manifest's `aliases`).
+const SQUASH = /[\s\-‐‑‒–—_.'’]/g;
+const squash = (s) => String(s || '').toLowerCase().replace(SQUASH, '');
+export const TYPO_MIN_LETTERS = 5;
+function oneOff(a, b) {
+  if (a === b) return true;
+  const la = a.length, lb = b.length;
+  if (Math.abs(la - lb) > 1) return false;
+  let i = 0;
+  while (i < la && i < lb && a[i] === b[i]) i += 1;
+  if (la === lb) {
+    if (a.slice(i + 1) === b.slice(i + 1)) return true;                                     // one changed
+    return a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2);   // two swapped
+  }
+  return la > lb ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);         // one added or dropped
+}
+/** Does `text` hold every word of `query` (a string, or words from queryWords)? Any order, any case, forgiving (above). */
 export function matchesQuery(text, query) {
   const words = Array.isArray(query) ? query : queryWords(query);
   if (!words.length) return true;
   const h = String(text || '').toLowerCase();
-  return words.every((w) => h.includes(w));
+  const flat = squash(h);
+  if (words.length > 1 && flat.includes(squash(words.join('')))) return true;
+  let tokens = null;
+  return words.every((w) => {
+    if (h.includes(w)) return true;
+    const sw = squash(w);
+    if (sw && flat.includes(sw)) return true;
+    if (sw.length < TYPO_MIN_LETTERS) return false;
+    tokens = tokens || h.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    // One letter off a word of the thing's, or off the start of one as long as what was typed (a word half typed).
+    return tokens.some((t) => oneOff(sw, t) || (t.length > sw.length && oneOff(sw, t.slice(0, sw.length))));
+  });
 }
 
 const narrows = (f, v) => !(v === undefined || v === null || v === '' || v === f.any);

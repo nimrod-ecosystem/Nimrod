@@ -731,7 +731,7 @@ export function recordProblems(rec, { knownTypes = null } = {}) {
  * Returns { made(list), offered(list), ensure(key), stampOf(pid) }.
  */
 export function createDashboardMaker({ profiles, makeSettings, makeInstanceState,
-                                       personId = () => '', personName = () => '' } = {}) {
+                                       personId = () => '', personName = () => '', dashboardsBy = () => 'person' } = {}) {
   if (!profiles || typeof makeSettings !== 'function' || typeof makeInstanceState !== 'function') {
     throw new Error('createDashboardMaker: profiles, makeSettings and makeInstanceState are required');
   }
@@ -760,8 +760,10 @@ export function createDashboardMaker({ profiles, makeSettings, makeInstanceState
     stamps.set(pid, st);
     return st;
   }
-  // This person's screens only: a room made for somebody else on the account is not this person's room.
-  const mine = (s) => !read(personId) || !s.person_id || s.person_id === read(personId);
+  // This person's screens only: a room made for somebody else on the account is not this person's room. (2026-12-13,
+  // dashboards_scope.js) Unless the account keeps its dashboards together: then anybody's Room is the account's Room,
+  // and "+ Room" is not offered a second time.
+  const mine = (s) => read(dashboardsBy) === 'account' || !read(personId) || !s.person_id || s.person_id === read(personId);
 
   /** key -> { id, name, done } for each ready-made one this person already has (the first, if two). */
   async function made(list) {

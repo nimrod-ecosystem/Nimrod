@@ -94,7 +94,8 @@ try {
   section('the module');
   const m = getManifest('todo');
   check('registered as "todo", on the new core, with its settings', m?.title === 'To-do' && m.core === 'new'
-    && m.settings.map((s) => s.key).join() === 'list,showDone,priorities,checkEverySec,who,recordsFolder,lateAfterMin,earlyMin,lookBackDays,idleMin');
+    && m.settings.map((s) => s.key).join() === 'list,showDone,folds,priorities,checkEverySec,who,recordsFolder,lateAfterMin,earlyMin,lookBackDays,idleMin');
+  check('found by its other names (row 2.594)', ['todo', 'tasks', 'checklist'].every((w) => (m.alsoKnownAs || []).includes(w)));
   check('*** in the catalog (beta, touch) ***', CATALOG.some((c) => c.type === 'todo' && c.stage === 'beta' && c.use === 'touch'));
   file._set(['- [ ] Later one 📅 2026-12-30 ^ta001', '- [ ] Call the pharmacy ⏫ 📅 2026-12-01 ^ta002', '    - [ ] Find the number',
     '    - It is on the label.', '- [x] Done already ✅ 2026-12-02 ^ta003', ''].join('\n'));
@@ -108,19 +109,24 @@ try {
   check('*** overdue first, then by date; done last ***', J(probe().tasks.filter((t) => !/Find/.test(t.words)).map((t) => t.words))
     === J(['Call the pharmacy', 'Later one', 'Done already']), J(probe().tasks));
   const fold = host.querySelector('[data-td-fold]');
-  check('*** a task with a sub-task and a step is a CLOSED fold ***', !!fold && !fold.open && /1 more, a step/.test(fold.querySelector('summary').textContent),
-    fold?.querySelector('summary')?.textContent);
+  // (row 2.594, Mike 2026-12-13: he did not find the steps behind "1 more, a step") Shown by default, the fold saying
+  // plainly what it holds; the task's own line says it has a step.
+  const shownWords = (d) => [...d.querySelectorAll('summary > span')].find((s) => getComputedStyle(s).display !== 'none')?.textContent || '';
+  check('*** a task with a sub-task and a step shows them, and its fold says "Hide the sub-task and the step" ***',
+    !!fold && fold.open && shownWords(fold) === 'Hide the sub-task and the step', fold && shownWords(fold));
+  check('...and its own line says it has a step', /one step/.test(host.querySelector('[data-td-task="ta002"] .td-meta')?.textContent || ''));
   check('overdue says so', /Overdue: 2026-12-01/.test(host.textContent));
   const stops = () => probe().walk.stops();
-  check('*** a switch’s walk: the box, Add, each task, and the fold’s summary - not what is inside it ***',
-    !stops().some((s) => /Find the number/.test(s.textContent)) && stops().some((s) => s.tagName === 'SUMMARY'), stops().map((s) => s.tagName + ':' + s.textContent.trim().slice(0, 20)).join(' | '));
-  fold.open = true; fold.dispatchEvent(new Event('toggle'));
+  check('shown, the sub-task is a stop on a switch’s walk', stops().some((s) => /Find the number/.test(s.textContent)));
+  fold.open = false; fold.dispatchEvent(new Event('toggle'));
   await sleep(30);
-  check('opened, the sub-task is a stop too', stops().some((s) => /Find the number/.test(s.textContent)));
+  check('*** folded by a press: "Show the sub-task and the step", and the walk is the box, Add, each task and the fold - not what is inside ***',
+    shownWords(fold) === 'Show the sub-task and the step' && !stops().some((s) => /Find the number/.test(s.textContent)) && stops().some((s) => s.tagName === 'SUMMARY'),
+    stops().map((s) => s.tagName + ':' + s.textContent.trim().slice(0, 20)).join(' | '));
   host.querySelector('[data-td-tick="ta002"]').click();
   check('*** a press ticks it: that one line changes in the file ***', await until(() => /- \[x\] Call the pharmacy ⏫ 📅 2026-12-01 ✅ 2026-12-10 \^ta002/.test(file._text())), file._text());
   check('...and the panel shows it done', await until(() => probe().tasks.find((t) => t.key === 'ta002')?.done === true));
-  check('the fold somebody opened stays open across the redraw', host.querySelector('[data-td-fold="ta002"]')?.open === true);
+  check('the fold somebody folded stays folded across the redraw', host.querySelector('[data-td-fold="ta002"]')?.open === false);
   const input = host.querySelector('[data-td-add] input');
   input.value = 'Ring the bank';
   host.querySelector('[data-td-add] button').click();
@@ -132,6 +138,18 @@ try {
   bus.publish(TODO_VERB_TOPICS.next);
   check('a switch walks it', !!host.querySelector('.is-scan') || !!probe().walk.current());
   inst.destroy(); host.remove();
+  {
+    // "Folded away, shown with a press": the other choice.
+    const hostF = document.createElement('div'); hostF.className = 'host'; document.body.append(hostF);
+    const stF = { get: () => ({ folds: 'closed' }), subscribe: () => () => {} };
+    const instF = mountModule('todo', { mount: hostF, bus: createBus(), state: stF, events: null, user: null, profileId: 'p', personId: null,
+      instanceId: 'tdf', folderStore: store, now: () => new Date(2026, 11, 10, 9) });
+    await instF.init();
+    await until(() => instF.impl.__probe().state === 'ok');
+    const f = hostF.querySelector('[data-td-fold]');
+    check('*** "Folded away": the fold starts closed and says "Show ..." ***', !!f && !f.open && /^Show /.test(shownWords(f)), f && shownWords(f));
+    instF.destroy(); hostF.remove();
+  }
 
   section('a routine: steps walked, every run recorded (row 2.559)');
   {
@@ -155,8 +173,8 @@ try {
       && !!row.querySelector('[data-td-run]') && !row.querySelector('[data-td-tick]'), row?.textContent);
     check('*** 08:30, no run yet: 08:00 is due (within the hour), 18:00 later ***',
       J([...row.querySelectorAll('[data-td-slot]')].map((s) => s.dataset.tdSlot)) === J(['due', 'later']), row.innerHTML);
-    check('its written steps show as words in a closed fold, not as ticks', /3 steps/.test(row.querySelector('summary')?.textContent || '')
-      && !row.querySelector('details').open);
+    check('its written steps show as words, shown, not as ticks', /Hide the 3 steps/.test(row.querySelector('summary')?.textContent || '')
+      && row.querySelector('details').open && !row.querySelector('details [data-td-tick]'));
     check('the ordinary task beside it is still a tick', !!hostR.querySelector('[data-td-tick="tr002"]'));
     row.querySelector('[data-td-run]').click();
     check('*** Start: step 1 of 3, the note before it, for 08:00 ***', await until(() => pr().run?.at === 0)

@@ -27,7 +27,9 @@ Against the server, with a fresh account per run.</p>
 
 <script type="module">
 import { createBus } from '../bus.js';
-import { createProfilesClient } from '../profile.js';
+import { createProfilesClient, ensureProfile } from '../profile.js';
+import { openDashboardsScope, homeDashboardFor, dashboardsByOf, dashboardShown, accountPerson, DASHBOARDS_BY_DEFAULT } from '../dashboards_scope.js';
+import { mountScreens } from '../home.js';
 import { createState } from '../state.js';
 import { mountKiosk, DASHBOARD_MODULE_KEY } from '../kiosk.js';
 import { listManifests } from '../module.js';
@@ -701,6 +703,75 @@ function backend(user) {
       check('*** on the dashboard path the locks hold as well ***',
         J(k3.lockedIds()) === J([NIM, SET]) && (await k3.switchPanel(NIM, 'clock')) === false, J(k3.lockedIds()));
       k3.destroy(); box3.remove();
+    }
+
+    // =================================================================================================
+    section('12. kept for the whole account (the usual) or for each person (Mike, 2026-12-13)');
+    {
+      check('the pure rules: the usual is the account; a bad value is the usual',
+        dashboardsByOf({}) === 'account' && dashboardsByOf({ dashboardsBy: 'person' }) === 'person' && dashboardsByOf({ dashboardsBy: 'x' }) === 'account'
+        && DASHBOARDS_BY_DEFAULT === 'account');
+      check('...the whole account lists everybody’s; each person lists their own (and the person-less ones)',
+        dashboardShown({ person_id: 'B' }, { by: 'account', personId: 'A' }) && !dashboardShown({ person_id: 'B' }, { by: 'person', personId: 'A' })
+        && dashboardShown({ person_id: 'A' }, { by: 'person', personId: 'A' }) && dashboardShown({ person_id: null }, { by: 'person', personId: 'A' }));
+
+      const B = backend(`dash-scope-${STAMP}`);
+      const S0 = await B.profiles.create('Home screen');
+      await B.profiles.addModule(S0.id, 'photos');
+      const youId = (await B.profiles.get(S0.id)).person_id;
+      const other = await B.profiles.addPerson('Ada');
+      const people0 = await B.profiles.people();
+      check('(setup) the account’s own person, and a second one', accountPerson(people0)?.id === youId && people0.some((p) => p.id === other.id), J(people0));
+      const rowFor = (pid, key) => createState({ url: B.profiles.personStateURL(pid, key), user: `dash-scope-${STAMP}` });
+      const scope = openDashboardsScope({ people: () => B.profiles.people(), rowFor });
+      await scope.ready;
+      check('*** with nothing chosen: the whole account ***', scope.get() === 'account');
+
+      // Which dashboard Home opens for the second person, who has none.
+      const listFor = (pid) => B.profiles.list(pid);
+      const ensure = (pid) => ensureProfile(B.profiles, `dash-scope-${STAMP}-x${pid || 'acct'}`, null, pid ? { personId: pid } : {});
+      const n0 = (await B.profiles.list()).length;
+      const h1 = await homeDashboardFor({ by: 'account', personId: other.id, listFor, ensure });
+      check('*** the whole account: a person with none opens the account’s dashboard, and NO starter is made for them ***',
+        h1 === S0.id && (await B.profiles.list()).length === n0, `${h1} vs ${S0.id}, ${n0} -> ${(await B.profiles.list()).length}`);
+      const mine = await B.profiles.create('Ada’s', other.id);
+      const h2 = await homeDashboardFor({ by: 'account', personId: other.id, listFor, ensure });
+      check('...and one with their own opens their own', h2 === mine.id);
+      await B.profiles.remove?.(mine.id);
+
+      // The ready-made offers: "+ Room" made by one person is the account's under the usual, not under "each person".
+      const makerYou = createDashboardMaker({ profiles: B.profiles, makeSettings: B.makeSettings, makeInstanceState: B.makeInstanceState,
+        personId: () => youId, personName: () => 'You', dashboardsBy: () => 'account' });
+      await makerYou.ensure('room');
+      let by = 'account';
+      const makerAda = createDashboardMaker({ profiles: B.profiles, makeSettings: B.makeSettings, makeInstanceState: B.makeInstanceState,
+        personId: () => other.id, personName: () => 'Ada', dashboardsBy: () => by });
+      check('*** the whole account: the room somebody made is not offered to the next person ***',
+        !(await makerAda.offered(await B.profiles.list())).includes('room'));
+      by = 'person';
+      check('...each person’s own: it is offered to them again', (await makerAda.offered(await B.profiles.list())).includes('room'));
+
+      // The choice is kept on the account's own person, and read again by a fresh page.
+      check('*** choosing "each person’s own" is kept ***', scope.set('person') === true && scope.get() === 'person');
+      await sleep(400);
+      const again = openDashboardsScope({ people: () => B.profiles.people(), rowFor });
+      await again.ready;
+      check('...a fresh page reads it from the account’s own person', again.get() === 'person');
+      again.destroy();
+
+      // The Dashboards tab: its choice, and the list it draws.
+      const box = mkBox();
+      const tab = await mountScreens(box, { profiles: B.profiles, personId: other.id, makePersonState: rowFor });
+      const btns = () => [...box.querySelectorAll('[data-scope-by]')];
+      check('*** the tab shows the choice, "each person’s own" pressed ***',
+        btns().length === 2 && box.querySelector('[data-scope-by="person"]')?.getAttribute('aria-pressed') === 'true', box.querySelector('[data-scope]')?.innerHTML);
+      check('...and lists only this person’s (none of the account holder’s)', !tab.profiles().some((p) => p.person_id === youId), J(tab.profiles().map((p) => p.person_id)));
+      box.querySelector('[data-scope-by="account"]').click();
+      check('*** pressing "Every dashboard on this account" lists everybody’s ***',
+        await settled(() => tab.profiles().some((p) => p.id === S0.id), 6000), J(tab.profiles().map((p) => p.name)));
+      check('...and says whom a dashboard was made for', !!box.querySelector(`[data-for="${youId}"]`));
+      box.remove();
+      scope.destroy();
     }
 
     document.getElementById('summary').textContent =

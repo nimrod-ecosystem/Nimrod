@@ -40,12 +40,19 @@ export const TODO_VERB_TOPICS = walkVerbs(TODO_TYPE);
 //                    it). FOR shorter: the list comes back sooner. AGAINST: a step can honestly take a while (wait ten
 //                    minutes, then ...). 1 to 720.
 export const TODO_DEFAULTS = Object.freeze({ list: TODO_DEFAULT_LIST, showDone: true, priorities: 'three', checkEverySec: 30,
-  who: '', recordsFolder: 'Records', lateAfterMin: 60, earlyMin: 60, lookBackDays: 7, idleMin: 30 });
+  who: '', recordsFolder: 'Records', lateAfterMin: 60, earlyMin: 60, lookBackDays: 7, idleMin: 30, folds: 'open' });
+// *** STEPS SHOWN (row 2.594, Mike 2026-12-13, from a screenshot: every task said "2 more, a step" and he did not find
+// the steps). *** `folds` 'open' (the usual): a task's sub-tasks and steps are shown under it, and its fold says "Hide
+// the 2 sub-tasks and the step"; folded, it says "Show ...". Argued (Rule 2): FOR open, the steps are what somebody
+// opens a task list to read, and a closed fold read as a label, not a button. AGAINST: a long list, and a switch's walk
+// with more stops; for that, "Folded away" is one press in the settings. A press on a fold still flips that one.
 const SETTINGS = [
   { key: 'list', label: 'Which list', kind: 'text', default: TODO_DEFAULTS.list, level: 'standard', maxLength: 60,
     note: 'The file’s name in the To-do folder of your Nimrod folder, without “.md”. Another name is another list.' },
   { key: 'showDone', label: 'Done tasks', kind: 'toggle', default: TODO_DEFAULTS.showDone, level: 'standard',
     onLabel: 'Shown at the end', offLabel: 'Hidden' },
+  { key: 'folds', label: 'Sub-tasks and steps', kind: 'choice', default: TODO_DEFAULTS.folds, level: 'standard',
+    options: [{ value: 'open', label: 'Shown under their task' }, { value: 'closed', label: 'Folded away, shown with a press' }] },
   { key: 'priorities', label: 'Priority levels', kind: 'choice', default: TODO_DEFAULTS.priorities, level: 'advanced',
     options: [{ value: 'three', label: 'Three: high, normal, low' }, { value: 'five', label: 'Five' }, { value: 'none', label: 'None' }] },
   { key: 'checkEverySec', label: 'Look for changes made elsewhere every', kind: 'number', default: TODO_DEFAULTS.checkEverySec,
@@ -89,6 +96,8 @@ const STYLE = `
 .td-root summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;padding:4px 8px;
   border-radius:10px;color:var(--text-muted)}
 .td-root summary::-webkit-details-marker{display:none}
+.td-root summary{color:var(--link, var(--text));text-decoration:underline;text-underline-offset:3px}
+.td-root details[open]>summary .td-show,.td-root details:not([open])>summary .td-hide{display:none}
 .td-note{margin:4px 0 0 1.4em;color:var(--text)}
 .td-root .is-scan,.td-root :focus-visible{outline:3px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 .td-routine{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--border);border-radius:10px}
@@ -107,6 +116,8 @@ function today(now = new Date()) {
 
 registerModule(
   { type: TODO_TYPE, title: 'To-do', core: 'new', dependsOn: 'local', importance: 'optional',
+    // (row 2.594) The other names somebody searches for it by (sort_filter.js: the hosts add these to its words).
+    alsoKnownAs: ['todo', 'tasks', 'task list', 'checklist', 'list', 'reminders', 'chores'],
     description: 'A to-do list kept as a file in your Nimrod folder, the same file Obsidian opens. Due dates, priorities, '
       + 'and sub-lists that open with a press.',
     settings: SETTINGS },
@@ -116,7 +127,16 @@ registerModule(
     let root = null, walk = null, timer = null, dead = false;
     let cfg = { ...TODO_DEFAULTS };
     let lastText = null, lastState = null, where = '', lastLines = [];
-    const open = new Set();                               // the folds somebody opened (by task id or line)
+    // The folds somebody flipped from the usual (by task id or line): opened when folded away, closed when shown.
+    const flipped = new Set();
+    const foldsOpen = () => cfg.folds !== 'closed';
+    const isOpen = (key) => foldsOpen() !== flipped.has(key);
+    // "Show the 2 sub-tasks and the 3 steps" / "Hide ..." (the CSS shows the one that fits the fold's state).
+    const foldWords = (subs, steps) => {
+      const parts = [subs ? (subs === 1 ? 'the sub-task' : `the ${subs} sub-tasks`) : '', steps ? (steps === 1 ? 'the step' : `the ${steps} steps`) : ''].filter(Boolean);
+      const what = parts.join(' and ');
+      return `<span class="td-show">Show ${what}</span><span class="td-hide">Hide ${what}</span>`;
+    };
     const offs = [];
     const now = () => (typeof ctx.now === 'function' ? ctx.now() : new Date());
 
@@ -149,8 +169,8 @@ registerModule(
         slots.push(`<span class="is-missed" data-td-missed="${earlier.length}">Missed ${earlier.length === 1 ? 'once' : `${earlier.length} times`} in the last ${statusOpts().lookBackDays} days${earlier.length > 3 ? ', latest' : ''}: ${esc(list)}</span>`);
       }
       if (!r.rule.tracked) slots.push(`<span>Not tracked here${r.rule.why ? `: ${esc(r.rule.why)}` : ''}</span>`);
-      const steps = r.steps.length ? `<details data-td-fold="${esc(key)}"${open.has(key) ? ' open' : ''}>
-          <summary data-walk-stop>${r.steps.length === 1 ? 'One step' : `${r.steps.length} steps`}</summary>
+      const steps = r.steps.length ? `<details data-td-fold="${esc(key)}"${isOpen(key) ? ' open' : ''}>
+          <summary data-walk-stop>${foldWords(0, r.steps.length)}</summary>
           ${r.intro.map((n) => `<p class="td-note">${esc(n)}</p>`).join('')}
           <ol class="td-sub">${r.steps.map((s) => `<li>${esc(s.text)}${s.notes.map((n) => `<p class="td-note">${esc(n)}</p>`).join('')}</li>`).join('')}</ol>
         </details>` : '';
@@ -189,11 +209,13 @@ registerModule(
       const meta = [
         t.due ? `<span class="${late ? 'is-late' : ''}">${late ? 'Overdue: ' : 'Due '}${esc(t.due)}</span>` : '',
         t.priority && t.priority !== 'normal' && levels().length > 1 ? esc(PRIORITY_WORD[t.priority] || '') : '',
+        // A task with steps says so in its own line (row 2.594).
+        t.notes.length ? (t.notes.length === 1 ? 'one step' : `${t.notes.length} steps`) : '',
       ].filter(Boolean).join(' · ');
       const kids = t.children.filter((c) => cfg.showDone || !c.done);
       const more = kids.length + t.notes.length;
-      const inner = more ? `<details data-td-fold="${esc(key)}"${open.has(key) ? ' open' : ''}>
-          <summary data-walk-stop>${kids.length ? `${kids.length} more` : ''}${kids.length && t.notes.length ? ', ' : ''}${t.notes.length ? `${t.notes.length === 1 ? 'a step' : `${t.notes.length} steps`}` : ''}</summary>
+      const inner = more ? `<details data-td-fold="${esc(key)}"${isOpen(key) ? ' open' : ''}>
+          <summary data-walk-stop>${foldWords(kids.length, t.notes.length)}</summary>
           ${t.notes.map((n) => `<p class="td-note">${esc(n)}</p>`).join('')}
           ${kids.length ? `<ul class="td-sub">${kids.map(taskHTML).join('')}</ul>` : ''}
         </details>` : '';
@@ -381,7 +403,9 @@ registerModule(
     const onToggle = (e) => {
       const d = e.target instanceof Element ? e.target.closest('[data-td-fold]') : null;
       if (!d) return;
-      if (d.open) open.add(d.dataset.tdFold); else open.delete(d.dataset.tdFold);
+      // `toggle` only fires on a real change; closest() keeps a sub-task's fold from flipping its parent's.
+      if (e.target !== d) return;
+      if (d.open === foldsOpen()) flipped.delete(d.dataset.tdFold); else flipped.add(d.dataset.tdFold);
     };
     const onSubmit = (e) => {
       const f = e.target instanceof Element ? e.target.closest('[data-td-add]') : null;
@@ -398,7 +422,8 @@ registerModule(
       const next = { ...TODO_DEFAULTS, ...(s || {}) };
       const listChanged = next.list !== cfg.list;
       const everyChanged = next.checkEverySec !== cfg.checkEverySec;
-      const viewChanged = ['showDone', 'priorities', 'recordsFolder', 'lateAfterMin', 'earlyMin', 'lookBackDays'].some((k) => next[k] !== cfg[k]);
+      const viewChanged = ['showDone', 'priorities', 'recordsFolder', 'lateAfterMin', 'earlyMin', 'lookBackDays', 'folds'].some((k) => next[k] !== cfg[k]);
+      if (next.folds !== cfg.folds) flipped.clear();   // a new usual: every fold follows it again
       cfg = next;
       if (everyChanged) schedule();
       if (listChanged) { lastText = null; lastState = null; refresh({ force: true }); }

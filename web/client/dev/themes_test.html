@@ -135,6 +135,13 @@ try {
     const sorts = [{ id: 'name', compare: byText((i) => i.t) }];
     check('an order sorts a copy; an unknown order is the first one', J(sortWith(items, 'nope', sorts).map((i) => i.t)) === J(['a', 'B', 'C', 'pin']) && items[0].t === 'B');
     check('sortFilter is the two together', J(sortFilter(items, { text: (i) => i.t, facets, picked: { k: 'x' }, sort: 'name', sorts }).map((i) => i.t)) === J(['B', 'C']));
+    // (rows 2.594 / 2.598, 2026-12-13) It forgives.
+    check('*** "to do", "todo" and "to-do" all find To-do; "wifi" finds Wi-Fi ***',
+      ['to do', 'todo', 'to-do', 'TODO'].every((q) => matchesQuery('To-do (lists)', q)) && matchesQuery('Wi-Fi setup', 'wifi') && matchesQuery('A todo list', 'to do'));
+    check('*** one letter off, in a word of five letters or more: "calculater", "photso", "calcu" half typed ***',
+      matchesQuery('Calculator', 'calculater') && matchesQuery('Photos', 'photso') && matchesQuery('Calculator', 'calcu') && matchesQuery('Calculator', 'calcylator'));
+    check('...but not in a shorter word, and not two letters off', !matchesQuery('Clock', 'clck') &&!matchesQuery('car', 'cat') && !matchesQuery('Calculator', 'calkulater')
+      && !matchesQuery('Photos', 'potatoes'));
   }
 
   // ======================================================================================
@@ -170,7 +177,9 @@ try {
         for (const query of ['', 'game', 'look at', 'zzz', 'Photos PEOPLE']) {
           const a = oldFilter(items, { category, use, query }).map((i) => i.key);
           const b = filterItems(items, { category, use, query }).map((i) => i.key);
-          if (J(a) !== J(b)) bad.push(`filter ${category}/${use}/${query}`);
+          // (2026-12-13) The search forgives now (sort_filter.js matchesQuery): everything found before is still found,
+          // in the same order; anything more is a near spelling ("photos" finding a "photo").
+          if (J(b.filter((k) => a.includes(k))) !== J(a)) bad.push(`filter ${category}/${use}/${query}`);
         }
       }
     }
@@ -179,7 +188,7 @@ try {
         if (J(oldSort(items, s, u).map((i) => i.key)) !== J(sortItems(items, s, u).map((i) => i.key))) bad.push(`sort ${s}/${J(u)}`);
       }
     }
-    check(`*** filterItems and sortItems give exactly what they gave before, over ${items.length} items and every filter and order ***`, !bad.length, bad.slice(0, 6).join('; '));
+    check(`*** filterItems keeps everything it found before, and sortItems gives exactly what it gave, over ${items.length} items and every filter and order ***`, !bad.length, bad.slice(0, 6).join('; '));
   }
 
   // ======================================================================================

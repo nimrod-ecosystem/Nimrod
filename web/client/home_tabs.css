@@ -63,6 +63,11 @@
 .h-intro h1{font-size:1.8rem;margin:0 0 .3em;letter-spacing:-.01em}
 .h-intro p{margin:0;color:var(--text-soft);max-width:60ch}
 
+/* (2026-12-13) "Dashboards are kept:" the whole account / each person (dashboards_scope.js). The pressed one reads as
+   chosen by more than its colour: a heavier border and weight. */
+.h-scope{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.h-scope:empty{display:none}
+.h-scope [aria-pressed="true"]{border:2px solid var(--accent, currentColor);font-weight:700}
 .h-new{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .h-new input{flex:1 1 260px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;
   background:var(--surface);color:var(--text);font:inherit;font-size:.95rem}

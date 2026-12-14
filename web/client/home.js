@@ -23,6 +23,7 @@
 // Changing person remounts the active panel; see `show()`.
 
 import { mountPeople } from './people.js';
+import { openDashboardsScope, accountPerson, dashboardShown, DASHBOARDS_BY, DASHBOARDS_BY_LABELS } from './dashboards_scope.js';
 import { createAvatarCache } from './avatar_display.js';
 import { createBus } from './bus.js';
 import { mountPackLoader } from './pack_loader.js';
@@ -724,7 +725,7 @@ export async function mountHomeTab(id, host, {
     await r.refresh();
     return r;
   }
-  return mountScreens(host, { profiles, manifests, onOpen, makeSettings, personId });
+  return mountScreens(host, { profiles, manifests, onOpen, makeSettings, personId, makePersonState });
 }
 
 // The SCREENS tab: create a screen, fill it with modules, open it.
@@ -732,9 +733,16 @@ export async function mountHomeTab(id, host, {
 // test — and, later, a moderator view showing two people side by side — can mount two of
 // these at once without them fighting over a shared "current".
 export async function mountScreens(root, {
-  profiles, manifests = [], onOpen = null, makeSettings = null, personId = '',
+  profiles, manifests = [], onOpen = null, makeSettings = null, personId = '', makePersonState = null,
 } = {}) {
   const catalog = moduleCatalog(manifests);
+  // (Mike, 2026-12-13) Kept for the whole account (the usual) or for each person: dashboards_scope.js argues it.
+  let people = [];
+  const scope = openDashboardsScope({
+    people: async () => { try { people = (await profiles.people?.()) || []; } catch { people = []; } return people; },
+    rowFor: typeof makePersonState === 'function' ? (pid, key) => makePersonState(pid, key) : null,
+  });
+  const nameOf = (pid) => (people.find((x) => x.id === pid) || {}).name || '';
   // The server stores module instances as {id, type} — no human title. Look the title up
   // from the registry so a chip reads "Quests", not "quests"; fall back to the type for a
   // module this build no longer registers, so an old profile still renders.
@@ -761,6 +769,8 @@ export async function mountScreens(root, {
         <p>A <b>dashboard</b> is a set of modules that you open on the full screen. The modules can
           be photos, a clock, games or the lineup. Make one dashboard for each person or place.</p>
       </div>
+
+      <div class="h-scope" data-scope role="group" aria-label="Which dashboards are listed"></div>
 
       <form class="h-new" data-new>
         <input type="text" data-name placeholder="Name a new dashboard (for example Bedside or Living room)"
@@ -792,6 +802,7 @@ export async function mountScreens(root, {
       <section class="h-card">
         <div class="h-card-head">
           <h2 data-title>${esc(p.name)}</h2>
+          ${p.person_id && p.person_id !== personId && nameOf(p.person_id) ? `<span class="h-hint" data-for="${esc(p.person_id)}">made for ${esc(nameOf(p.person_id))}</span>` : ''}
           <div class="h-actions">
             <button class="h-btn h-quiet" data-rename="${esc(p.id)}">Rename</button>
             <button class="h-btn h-quiet h-danger" data-delete="${esc(p.id)}">Delete</button>
@@ -1085,8 +1096,23 @@ export async function mountScreens(root, {
     finally { busy = false; }
   }
 
+  function paintScope() {
+    const box = el('[data-scope]');
+    if (!box) return;
+    const by = scope.get();
+    const you = accountPerson(people);
+    box.innerHTML = you ? `<span>Dashboards are kept:</span> ${DASHBOARDS_BY.map((v) =>
+      `<button type="button" class="h-btn h-quiet" data-scope-by="${v}" aria-pressed="${v === by}">${esc(DASHBOARDS_BY_LABELS[v])}</button>`).join(' ')}` : '';
+    for (const b of box.querySelectorAll('[data-scope-by]')) {
+      b.addEventListener('click', () => { if (scope.set(b.dataset.scopeBy)) { paintScope(); refresh().catch((e) => console.error('home: dashboards', e)); } });
+    }
+  }
   async function refresh() {
-    const raw = await profiles.list(personId);
+    await scope.ready;
+    const by = scope.get();
+    // The whole account's (the usual), or this person's own (dashboards_scope.js).
+    const raw = (await profiles.list(by === 'account' ? undefined : personId)).filter((d) => dashboardShown(d, { by, personId }));
+    paintScope();
     // The list endpoint returns profiles without their modules; fetch each so the cards
     // can show what's actually in them.
     list = await Promise.all(raw.map((p) => profiles.get(p.id).catch(() => ({ ...p, modules: [] }))));

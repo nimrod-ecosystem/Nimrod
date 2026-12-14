@@ -303,7 +303,10 @@ export const USE_FILTERS = Object.freeze([
 ]);
 const catLabel = (id) => (CATEGORIES.find((c) => c.id === id) || {}).label || id;
 export function haystack(it) {
-  return [it.title, it.lead, it.why, it.needs, it.note, it.type, it.id, kindLabel(it.kind), ...(it.cats || []).map(catLabel)]
+  // (2026-12-13) And the other names it goes by, from its manifest (`alsoKnownAs`: To-do is "tasks", "checklist").
+  let aka = [];
+  try { aka = getManifest(it.type)?.alsoKnownAs || []; } catch { aka = []; }
+  return [it.title, it.lead, it.why, it.needs, it.note, it.type, it.id, kindLabel(it.kind), ...(it.cats || []).map(catLabel), ...aka]
     .filter(Boolean).join(' ').toLowerCase();
 }
 // The two facets, as sort_filter.js takes them: a category is a TAG (decision 3), "asks of them" is the catalog's `use`.

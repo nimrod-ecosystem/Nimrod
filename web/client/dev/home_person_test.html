@@ -101,7 +101,9 @@ try {
   const screenA = await ensureProfile(api, OWNER, null, { personId: A });
   await writeScreen(screenA, 'settings', { theme: THEME_A });
   const homeA = (await api.create('My home', A)).id;   // a dashboard of A's, made A's Home below
-  await writePerson(A, HOME_STATE_KEY, { homeId: homeA, welcomeDone: true });
+  // (2026-12-13, dashboards_scope.js) The sections below prove "each person's own"; the account's usual is the whole
+  // account's, proved in the last section. The choice is kept on the account's own person (A).
+  await writePerson(A, HOME_STATE_KEY, { homeId: homeA, welcomeDone: true, dashboardsBy: 'person' });
   const makerA = createDashboardMaker({ profiles: api, makeSettings: (pid) => screenState(pid, 'settings'),
     makeInstanceState: (pid, id) => screenState(pid, id), personId: () => A, personName: () => 'Me' });
   const landingA = (await makerA.ensure(LANDING_KEY)).id;
@@ -185,6 +187,22 @@ try {
   check('opening it made nothing for anybody', J(await screensOf(A)) === aScreens && (await api.list(B)).length === 2);
   try { k.destroy?.(); } catch { /* gone */ }
   root.remove();
+
+  // ============================================================================================
+  section('*** kept for the whole account (the usual, Mike 2026-12-13): a person with none opens the account’s, and nothing is made ***');
+  const C = (await api.addPerson('Sam')).id;
+  await writePerson(A, HOME_STATE_KEY, { dashboardsBy: 'account' });
+  localStorage.setItem(LAST_PERSON_KEY, C);
+  await openHome();
+  check('*** Home is C’s ***', await until(() => who()?.personId === C), why());
+  const firstOfAccount = (await api.list())[0]?.id;
+  check('*** its default is the account’s first dashboard ***', await until(() => who()?.defaultId === firstOfAccount), `${who()?.defaultId} vs ${firstOfAccount} ${why()}`);
+  check('*** no starter was made for C ***', (await api.list(C)).length === 0, J(await api.list(C)));
+  check('...and B, who has their own, still opens their own', await (async () => {
+    localStorage.setItem(LAST_PERSON_KEY, B);
+    await openHome();
+    return until(() => who()?.personId === B && who()?.defaultId === madeB);
+  })(), why());
 } catch (e) {
   check('the suite ran to completion', false, String(e && (e.stack || e.message)));
   console.error(e);

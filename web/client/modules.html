@@ -771,6 +771,7 @@
 import { mountVersionChip } from './version_watch.js';
 mountVersionChip();
 import { listManifests, getManifest } from './module.js';
+import { matchesQuery } from './sort_filter.js';
 import { GROUPS, USE, groupItems, reconcile, titleFor, stageOf } from './modules_catalog.js';
 // LIVE AND BETA (2026-10-14, beta.js): live first in every list here, beta in its own group, hideable per person.
 import { BETA_WORDS, FEEDBACK_HREF, createBetaChoice, hiddenWords, splitStages } from './beta.js';
@@ -899,6 +900,8 @@ import { slowNote, deviceCapability } from './room_lod.js';
 import { createUnlockGate, itemForAddKey, lockWords, poolLabel } from './unlocks.js';
 import { createEvents } from './events.js';
 import { leaveFullscreen } from './fullscreen.js';   // the one way in and out (2026-12-11)
+// (Mike, 2026-12-13) dashboards kept for the whole account (the usual) or each person: which one Home opens.
+import { openDashboardsScope, homeDashboardFor } from './dashboards_scope.js';
 import { PREBUILT_DASHBOARDS, exampleCards, prebuiltRecord, layoutFor as exampleLayout,
   createDashboardMaker, LOCKED_KEY, LANDING_KEY, START_KEY, LANDING_KEYS, recordSettings, remapSettingsIds } from './dashboards.js';
 // 2026-10-02: edit any panel in place (edit_mode.js) -- Home's "Edit the chosen panel" says it on the bus.
@@ -1006,6 +1009,20 @@ function pickedPerson(profiles) {
   return pickedPersonP;
 }
 let defaultScreenFor = '';       // whose screen `defaultScreenP` resolves: that person's id, '' the account's
+// (2026-12-13) Read once a load: kept for the whole account or for each person (dashboards_scope.js).
+let dashScopeP = null;
+function dashScope(profiles) {
+  if (!dashScopeP) {
+    const s = openDashboardsScope({ people: () => profiles.people(),
+      rowFor: (pid, key) => createState({ url: profiles.personStateURL(pid, key), user: currentUser }) });
+    dashScopeP = s.ready.then(() => (dashByNow = s.get()), () => 'account');
+  }
+  return dashScopeP;
+}
+let dashByNow = 'account';
+const homeScreenOf = async (profiles, user, personId) => homeDashboardFor({ by: await dashScope(profiles), personId,
+  listFor: (pid) => profiles.list(pid),
+  ensure: (pid) => ensureProfile(profiles, user, null, pid ? { personId: pid } : {}) });
 function defaultScreen(profiles) {
   if (!defaultScreenP) {
     defaultScreenP = (async () => {
@@ -1013,7 +1030,7 @@ function defaultScreen(profiles) {
       try { person = await pickedPerson(profiles); } catch { person = null; }
       // Nobody can be read (offline): the account's, as before; `bootHome` corrects it once the person is known.
       defaultScreenFor = person?.id || '';
-      return ensureProfile(profiles, currentUser, null, person ? { personId: person.id } : {});
+      return homeScreenOf(profiles, currentUser, person?.id || '');
     })();
     defaultScreenP.catch(() => { defaultScreenP = null; });   // a failure (offline) may be retried
   }
@@ -1153,18 +1170,20 @@ function setLandKey(key) {
  *  decides the page. */
 function haystack(m) {
   return [m.type, titleFor(m, manifests), m.lead, m.why, m.needs, m.note,
-          USE[m.use].label, USE[m.use].hint, m.group.title].join(' ').toLowerCase();
+          USE[m.use].label, USE[m.use].hint, m.group.title, ...(getManifest(m.type)?.alsoKnownAs || [])].join(' ').toLowerCase();
 }
 
 function renderList() {
   const q = (qEl.value || '').trim().toLowerCase();
-  const hits = q ? ITEMS.filter((m) => haystack(m).includes(q)) : ITEMS;
+  // (rows 2.594 / 2.598, 2026-12-13) The one search's rule (sort_filter.js matchesQuery): every word, any order, and
+  // forgiving. This box used to want the whole typed text in one piece, so "to do" never found "To-do".
+  const hits = q ? ITEMS.filter((m) => matchesQuery(haystack(m), q)) : ITEMS;
   // HOME: the person's own profile comes first, and says it is optional (Design: "Your room is first
   // and marked Optional"; Mike: "It should be clear that you don't need to setup your profile").
   // 2026-10-02: the landing dashboard ("Start here") and your own Home are two rows: either is one press.
   const onProfile = selected === HD.PROFILE_SUBJECT;
   const showingLanding = onProfile && !!HOME.target?.landing;
-  const yours = HOME.on && HOME.maker && (!q || 'your people start here landing your home profile optional room scene example dashboard'.includes(q))
+  const yours = HOME.on && HOME.maker && (!q || matchesQuery('your people start here landing your home profile optional room scene example dashboard', q))
     ? `<div class="pickgroup"><h3>Yours</h3>
         <button type="button" class="pickrow" data-pick="${HD.PROFILE_SUBJECT}" data-place="landing" aria-current="${showingLanding}">
           <span class="nm">${esc(landTitle())}</span></button>
@@ -3542,7 +3561,7 @@ async function bootHome(wanted) {
   // if they have none. Only with nobody known (offline) the account's, as before.
   const screenFor = person ? person.id : '';
   if (!defaultId || screenFor !== defaultScreenFor) {
-    defaultId = await ensureProfile(profiles, user, null, screenFor ? { personId: screenFor } : {});
+    defaultId = await homeScreenOf(profiles, user, screenFor);
   }
   HOME.trial = trial;
   let settingsRow = null;
@@ -3579,7 +3598,7 @@ async function bootHome(wanted) {
     personId: person.id, personName: person.name,
   }) : null;
   const maker = person ? createDashboardMaker({ profiles, makeSettings, makeInstanceState,
-    personId: () => person.id, personName: () => person.name }) : null;
+    personId: () => person.id, personName: () => person.name, dashboardsBy: () => dashByNow }) : null;
   Object.assign(HOME, { on: true, user, profiles, defaultId, person, settings, settingsRow, defaultSurface, game, maker });
   HOME.home = maker ? await resolveHome() : null;
   HOME.profileMade = !!HOME.home;
