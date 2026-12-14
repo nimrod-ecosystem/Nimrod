@@ -278,6 +278,31 @@ if (!motionOn) {
   }
 }
 
+// (2026-12-13) While something is full screen, the scenes outside it are not drawn (Solitaire on an unfolded phone:
+// the page ran out of drawing memory). A real full screen needs a press, so the rule itself is checked: present, and a
+// selector this browser reads, with the same rule on a class in place of :fullscreen doing what it should.
+{
+  const sel = ':root:has(:fullscreen) .ls:not(:fullscreen .ls)';
+  const s = mountScene(box, { scene: 'fall', overlays: [] });
+  const css = [...document.querySelectorAll('style')].map((x) => x.textContent).join('\n');
+  check('*** a scene outside the full-screen element is not drawn: the rule is in the scene’s styles ***',
+    css.includes(`${sel}{display:none}`) && CSS.supports(`selector(${sel})`));
+  const st = document.createElement('style');
+  st.textContent = ':root:has(.fakefs) .ls:not(.fakefs .ls){display:none}';
+  document.head.append(st);
+  const fs = document.createElement('div'); fs.className = 'fakefs';
+  const inner = document.createElement('div'); inner.style.cssText = 'position:relative;width:200px;height:100px';
+  fs.append(inner); document.body.append(fs);
+  const s2 = mountScene(inner, { scene: 'fall', overlays: [] });
+  await nextFrame();
+  const outside = box.querySelector('.ls'), inside = inner.querySelector('.ls');
+  check('...the scene outside goes; the one inside the full-screen element stays',
+    !!outside && !!inside && getComputedStyle(outside).display === 'none' && getComputedStyle(inside).display !== 'none');
+  fs.classList.remove('fakefs');
+  check('...and comes back when full screen ends', getComputedStyle(outside).display !== 'none');
+  s.destroy(); s2.destroy(); fs.remove(); st.remove();
+}
+
 // Overlays are opt-in and listed for completeness: the rare crossings (one element each) still
 // animate left/top. Reported, not failed.
 {

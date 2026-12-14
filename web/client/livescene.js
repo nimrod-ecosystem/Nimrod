@@ -3404,7 +3404,16 @@ const MOTION_CSS = `
 .ls .ls-ghost{position:absolute;inset:0;pointer-events:none}
 @media (prefers-reduced-motion: no-preference){.ls .ls-ghost{transition:opacity var(--ls-fade,3000ms) ease-in-out}}
 .ls .ls-ghost.ls-gone{opacity:0}
+:root:has(:fullscreen) .ls:not(:fullscreen .ls){display:none}
 `;
+// (2026-12-13, Mike: "Solitaire glitches out when I play fullscreen with my phone unfolded ... Most or all of the screen
+// goes to the background ... When there is some left it's at the top", and on other modules too.) Not reproduced here
+// (a browser at the unfolded phone's sizes, full screen faked: Solitaire drew whole). It is how Chrome on a phone looks
+// when it has run out of memory for drawing the page: the tiles at the top are drawn, the rest show the background.
+// The theme's scene is the heaviest thing on a page (dozens of large blurred layers, moving), and a page draws two of
+// them, behind the page and in the dashboard. While something is full screen, every scene outside it cannot be seen,
+// so it is not drawn at all (the line above). A scene INSIDE the full-screen element (a whole dashboard full screen)
+// still shows. `:has` is Baseline widely available; a browser without it simply draws the scene as before.
 
 /* *** A SCHEDULED CHANGE OF SCENE FADES (seasons, 2026-10-05). *** Design's decision 3: when the date changes
    the look (midnight, a holiday starting), it changes slowly, not in one cut. The old world is copied, laid
