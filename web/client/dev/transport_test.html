@@ -676,6 +676,16 @@ function unreachableChips() {
       bus2.publish(NOTIFY_SPACE_TOPIC, {});
       await sleep(80);
       check('*** a bound switch (shell/notify-space) on the same panel clears it ***', kiosk.notifySpace().id === '' && nb.getAttribute('aria-pressed') === 'false');
+      // (Mike, 2026-12-13: "Maybe just make it the first square from the top left.")
+      const ns = kiosk.notifySpace();
+      const grid = kiosk.panels().map((p) => ({ id: p.id, b: kiosk.panelBox(p.id) })).filter((x) => x.b && (x.b.w || x.b.h));
+      const tl = grid.slice().sort((a, b) => (Math.abs(a.b.top - b.b.top) > 8 ? a.b.top - b.b.top : a.b.left - b.b.left))[0];
+      check('*** none picked: notifications use the usual place, the panel nearest the top-left ***', grid.length >= 2 && ns.usual === tl?.id && ns.used === tl?.id,
+        JSON.stringify({ ns, grid }));
+      chips().find((c) => c.dataset.id === photosId)?.click(); await sleep(60);
+      nb.click(); await sleep(80);
+      check('...picked by hand, the picked one wins', kiosk.notifySpace().used === photosId && kiosk.notifySpace().id === photosId);
+      bus2.publish(NOTIFY_SPACE_TOPIC, {}); await sleep(80);
       check('the action is offered for binding', MA.some((a) => a.id === 'menu/notify-space' && a.topic === NOTIFY_SPACE_TOPIC));
     }
     bus2.publish(SWITCH_MODULE_TOPIC, { type: 'trivia' });

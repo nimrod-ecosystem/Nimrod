@@ -5661,13 +5661,33 @@ export async function mountKiosk(root, {
   // stall switch's own transient swap (never saved), and goes back by itself when nothing does. Pressed on the panel that
   // already is the space, it stops being it. A dashboard with none picked: the pop-up (notify_host.js).
   const NOTIFY_SPACE_KEY = 'notifySpace';
-  const notifySpaceId = () => { try { const v = (layoutDoc().get?.() || {})[NOTIFY_SPACE_KEY]; return typeof v === 'string' && v && arr.recFor?.(v) ? v : ''; } catch { return ''; } };
+  const notifySpaceChosen = () => { try { const v = (layoutDoc().get?.() || {})[NOTIFY_SPACE_KEY]; return typeof v === 'string' && v && arr.recFor?.(v) ? v : ''; } catch { return ''; } };
+  // *** THE USUAL SPACE (Mike, 2026-12-13: "There should be somewhere notifications default to on every dashboard. In case
+  // you want them set in dashboard, but forget to set up where on a dashboard. Maybe just make it the first square from
+  // the top left."). *** A dashboard with no space picked uses the grid panel nearest the top-left corner: the highest,
+  // then the leftest (panels whose tops are within NOTIFY_ROW_PX count as one row). Overlays (the corner clock) and
+  // panels placed in a room are never it: only the grid's. ONE PANEL ON THE DASHBOARD: no usual space, the pop-up as
+  // before. Argued: FOR the panel, the rule is the same everywhere. AGAINST, and it decides it: the only panel is the
+  // whole screen (a video, the photos), and swapping it out for a notice is heavier than a pop-up over it; a person who
+  // wants that picks it with Set notifications. Picked by hand, a space always wins.
+  const NOTIFY_ROW_PX = 8;
+  function notifySpaceUsual() {
+    let recs = [];
+    try { recs = (arr.slotRecs || []).filter((r) => r && r.id && arr.recFor?.(r.id)); } catch { recs = []; }
+    if (recs.length < 2) return '';
+    const where = (r) => { try { const b = r.el?.getBoundingClientRect?.(); return b && (b.width || b.height) ? b : null; } catch { return null; } };
+    const measured = recs.map((r) => ({ r, b: where(r) })).filter((x) => x.b);
+    if (measured.length < recs.length) return recs[0].id;   // not laid out yet: the grid's first panel
+    measured.sort((a, b) => (Math.abs(a.b.top - b.b.top) > NOTIFY_ROW_PX ? a.b.top - b.b.top : a.b.left - b.b.left));
+    return measured[0].r.id;
+  }
+  const notifySpaceId = () => notifySpaceChosen() || notifySpaceUsual();
   let notifySwapped = '';          // the panel the Notifications module is standing in for right now
   async function setNotifySpace(id = null) {
     let rec = null;
     try { rec = id ? (menuPanelRecs().find((r) => r.id === id) || null) : focusedRec(); } catch { rec = null; }
     if (!rec) { try { sayNote('Pick a panel first, then press Set notifications.'); } catch { /* said nothing */ } return false; }
-    const was = notifySpaceId();
+    const was = notifySpaceChosen();
     const next = was === rec.id ? '' : rec.id;
     if (notifySwapped && notifySwapped !== next) await notifySpaceShow(0);   // the old space goes back first
     try { layoutDoc().set?.({ [NOTIFY_SPACE_KEY]: next }); } catch (err) { console.error('kiosk: notifications space', err); return false; }
@@ -5696,10 +5716,12 @@ export async function mountKiosk(root, {
   function notifySpaceState() {
     let rec = null;
     try { rec = focusedRec(); } catch { rec = null; }
-    const sid = notifySpaceId();
-    const on = !!rec && (rec.id === sid || rec.id === notifySwapped);
+    const sid = notifySpaceChosen();
+    const on = !!rec && (rec.id === sid || (!!sid && rec.id === notifySwapped));
+    const usual = !sid && !!rec && rec.id === notifySpaceUsual();
     return { can: !!rec, on, title: !rec ? 'no panel is picked'
       : on ? `notifications show in ${rec.title || rec.type}; press to stop`
+        : usual ? `notifications show in ${rec.title || rec.type} (the usual place: the top-left panel); press to keep them here`
         : `show notifications in ${rec.title || rec.type} (for people who chose “In a space on the dashboard”)` };
   }
   function paintNotifySpace() {
@@ -11419,7 +11441,9 @@ export async function mountKiosk(root, {
     quickSwap: (id) => quickSwap(id || null),
     // (HK 2 c) the notifications space: set (or clear) it on a panel; which one it is; which one is swapped now.
     setNotifySpace: (id) => setNotifySpace(id || null),
-    notifySpace: () => ({ id: notifySpaceId(), swapped: notifySwapped }),
+    notifySpace: () => ({ id: notifySpaceChosen(), usual: notifySpaceUsual(), used: notifySpaceId(), swapped: notifySwapped }),
+    // (2026-12-13) for the suites: a panel's box on screen, to check which one is nearest the top-left.
+    panelBox: (id) => { try { const b = arr.recFor(id)?.el?.getBoundingClientRect?.(); return b ? { top: b.top, left: b.left, w: b.width, h: b.height } : null; } catch { return null; } },
     setQuickSwap: (id, type) => setQuickSwap(id, type),
     quickSwapFor: (id) => quickSwapFor(id),
     openLibrary: (id, opts = {}) => openLibraryAt(id, opts || {}),

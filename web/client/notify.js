@@ -71,11 +71,12 @@ export const keepMinOf = (seen) => num(seen?.keepMin, 1, KEEP_MAX, NOTIFY_DEFAUL
 //   space   (step c; Mike: "when you get a notification, it replaces whatever is in that space") the panel the dashboard's
 //           "Set notifications" picked becomes the Notifications module while something waits, and goes back by itself
 //           when nothing does (kiosk.js, the stall switch's own swap). Never saved into the dashboard. A dashboard with no
-//           space picked shows the pop-up instead, so a notification is never shown nowhere.
+//           space picked uses the panel nearest the top-left (Mike, 2026-12-13; kiosk.js notifySpaceUsual); one with a
+//           single panel shows the pop-up instead, so a notification is never shown nowhere.
 export const NOTIFY_SHOW = Object.freeze([
   Object.freeze({ value: 'popup', label: 'A pop-up over the dashboard' }),
   Object.freeze({ value: 'corner', label: 'A notice in the corner' }),
-  Object.freeze({ value: 'space', label: 'In a space on the dashboard (pick it with “Set notifications” on the bar)' }),
+  Object.freeze({ value: 'space', label: 'In a space on the dashboard (the top-left panel, or the one picked with “Set notifications” on the bar)' }),
 ]);
 /** How the person's notifications show: 'popup' (the default) unless their row says 'corner' or 'space'. */
 export const showOf = (seen) => (seen?.show === 'corner' || seen?.show === 'space' ? seen.show : 'popup');

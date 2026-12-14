@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Full screen check</title>
+<link rel="stylesheet" href="../solitaire.css">
+<style>
+  html,body{margin:0;font:16px/1.4 system-ui,sans-serif;background:#f4efe1;color:#1d2b20}
+  .page{padding:16px;max-width:60em}
+  h1{font-size:1.4rem;margin:.2em 0}
+  button{font:inherit;font-size:1.1rem;padding:12px 18px;border-radius:10px;border:2px solid #1d2b20;background:#fff;margin:4px 6px 4px 0}
+  #stage{position:relative;height:60vh;border:3px solid #1d2b20;background:#d9e7d0;overflow:hidden;container-type:size}
+  #stage:fullscreen{width:100%;height:100%;border:0}
+  .q{position:absolute;width:50%;height:50%;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:6cqmin}
+  .q1{left:0;top:0;background:#e9b44c}.q2{right:0;top:0;background:#5aa9e6}
+  .q3{left:0;bottom:0;background:#7fc8a9}.q4{right:0;bottom:0;background:#e07a8f}
+  #read{position:absolute;left:2cqw;top:2cqh;z-index:5;background:rgba(255,255,255,.92);border:2px solid #1d2b20;border-radius:10px;
+        padding:8px 12px;font:600 clamp(13px,3.2cqmin,30px)/1.35 ui-monospace,monospace;white-space:pre;max-width:94cqw;overflow:auto}
+  #ctl{position:absolute;right:2cqw;bottom:2cqh;z-index:6;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+  #sol{position:absolute;inset:0;z-index:2;display:none}
+  #stage[data-sol] #sol{display:block}
+  #log{font:13px/1.35 ui-monospace,monospace;white-space:pre-wrap;background:#fff;border:1px solid #999;padding:8px;max-height:30vh;overflow:auto}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>Full screen check</h1>
+  <p>For the phone where a module goes blank in full screen. Press <b>Full screen</b>. You should see four coloured
+    corners filling the whole screen, and a box of numbers. Take a screenshot either way and send it. Then try
+    <b>Solitaire inside</b> and do the same.</p>
+  <p>Nothing here is saved or sent anywhere.</p>
+  <div id="stage">
+    <div class="q q1">top left</div><div class="q q2">top right</div><div class="q q3">bottom left</div><div class="q q4">bottom right</div>
+    <div id="sol"></div>
+    <div id="read">…</div>
+    <div id="ctl">
+      <button type="button" id="fs">Full screen</button>
+      <button type="button" id="solbtn">Solitaire inside</button>
+    </div>
+  </div>
+  <p>The numbers over time (newest last):</p>
+  <div id="log"></div>
+</div>
+<script type="module">
+// (2026-12-13) Mike: Solitaire, and the Clock, go mostly to the background in full screen on a folding phone opened up,
+// with at most a strip left at the top. Not reproduced in a desktop browser at its sizes. Two readings, and this page
+// tells them apart: (1) the page is not told its new size in full screen (then "full screen box" stays the old size and
+// the corners do not reach the bottom); (2) the phone runs out of drawing memory (then the numbers are right but the
+// picture is not drawn). It reads the sizes the browser reports, and logs them for five seconds after every change.
+import '../modules/solitaire.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+
+const stage = document.getElementById('stage');
+const read = document.getElementById('read');
+const logEl = document.getElementById('log');
+const r = (n) => Math.round(n);
+function sizes() {
+  const fe = document.fullscreenElement;
+  const b = stage.getBoundingClientRect();
+  const vv = window.visualViewport;
+  return {
+    'full screen': fe ? (fe === stage ? 'yes (this box)' : 'yes (another element)') : 'no',
+    'window inner': `${r(innerWidth)} x ${r(innerHeight)}`,
+    'visual viewport': vv ? `${r(vv.width)} x ${r(vv.height)} (scale ${vv.scale.toFixed(2)})` : 'none',
+    'screen': `${screen.width} x ${screen.height}`,
+    'full screen box': `${r(b.width)} x ${r(b.height)} at ${r(b.left)},${r(b.top)}`,
+    'pixel ratio': devicePixelRatio.toFixed(2),
+    'orientation': screen.orientation?.type || '?',
+  };
+}
+function show(why = '') {
+  const s = sizes();
+  read.textContent = Object.entries(s).map(([k, v]) => `${k.padEnd(16)} ${v}`).join('\n');
+  if (why) {
+    const t = new Date();
+    logEl.textContent += `${t.toTimeString().slice(0, 8)}.${String(t.getMilliseconds()).padStart(3, '0')} ${why.padEnd(12)} `
+      + `inner ${s['window inner']} | box ${s['full screen box']} | fs ${s['full screen']}\n`;
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+}
+let burst = null;
+function watch(why) {
+  show(why);
+  clearInterval(burst);
+  let n = 0;
+  burst = setInterval(() => { show(`+${(++n) * 250}ms`); if (n >= 20) clearInterval(burst); }, 250);
+}
+document.getElementById('fs').addEventListener('click', async () => {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await stage.requestFullscreen({ navigationUI: 'hide' });
+  } catch (e) { show(`refused: ${e && e.message}`); }
+});
+let sol = null;
+document.getElementById('solbtn').addEventListener('click', () => {
+  if (sol) { sol.destroy(); sol = null; delete stage.dataset.sol; show('solitaire off'); return; }
+  stage.dataset.sol = '';
+  const st = (() => { let v = {}; return { get: () => v, set(p) { v = { ...v, ...p }; }, subscribe: () => () => {}, load: async () => v, flush: async () => {}, startPolling() {}, destroy() {} }; })();
+  sol = mountModule('solitaire', { mount: document.getElementById('sol'), bus: createBus(), state: st, user: 'check', instanceId: 'fs-check', personId: null });
+  sol.init();
+  show('solitaire on');
+});
+document.addEventListener('fullscreenchange', () => watch(document.fullscreenElement ? 'entered' : 'left'));
+addEventListener('resize', () => show('resize'));
+window.visualViewport?.addEventListener('resize', () => show('vv resize'));
+screen.orientation?.addEventListener?.('change', () => watch('turned'));
+show('opened');
+</script>
+</body>
+</html>
