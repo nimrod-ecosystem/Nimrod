@@ -49,6 +49,7 @@ import { registerModule } from '../module.js';
 import { createPointsLedger } from '../points.js';
 import { createTelemetry } from '../telemetry.js';
 import { worth as mcqWorth } from '../mcq_scoring.js';
+import { createAdaptiveSession, adaptiveSettings, openPersonLadder } from '../adaptive_play.js';
 import { createLessons, gate, lockedTopics, DEFAULT_TOPICS, LESSON_TOPIC,
          WORDFORGE_LESSON_QUESTIONS, createQuestMode, ALL_UNLOCKED } from '../lessons.js';
 import { parseBank as sharedBank } from '../bank.js';
@@ -231,7 +232,15 @@ export const DEFAULT_PAIRS = [
 // `tryPoints` still prices a wrong-guess-then-shown answer in 'reveal' mode, AND still prices
 // "I don't know" in either mode — giving up honestly is not a guess to iterate on, so it is
 // never routed through the ladder.
+// (2026-12-13) The ladder's rows Word Forge offers (adaptive_play.js adaptiveSettings argues each default; levelOfGrade
+// below says what a level is here). Not "Players", "Show each player's level", "Right answers earn points for" or "Whose
+// turn": one person plays a round here, and the round shows nobody's turn.
+export const LADDER_KEYS = Object.freeze(['gameStart', 'adapt', 'startLevel', 'moveUpAbove', 'moveDownBelow',
+  'upEasy', 'upHard', 'downEasy', 'downHard', 'judgeOver', 'levelsAtOnce', 'review']);
+const LADDER_ROWS = adaptiveSettings({ ai: false, startLevels: 5 }).filter((r) => LADDER_KEYS.includes(r.key));
 export const DEFAULTS = {
+  // The ladder's, each its row's own default (so the menu and the module cannot disagree).
+  ...Object.fromEntries(LADDER_ROWS.map((r) => [r.key, r.default])),
   // *** MUSIC (row 2.107, 2026-10-31). *** Mike: "What happened to adding music to the games?" The same rows as every
   // game with music (game_music_host.js), played only while somebody is playing (the play watch: from a press until
   // nobody has pressed for the idle time, or the panel hides). DEFAULT 'mine' (your Music folder, else a quiet hum),
@@ -298,6 +307,34 @@ export function buildDeck(words, pairs, { given = [], roundLength = DEFAULTS.rou
   return shuffle(items, rand).slice(0, roundLength);
 }
 
+// *** HARDER AS YOU GO: THE SHARED LADDER (Mike, 2026-12-13). *** "Word Forge should get harder as well." Every round
+// used to be a shuffle of the whole bank, the same mix at the first round as at the hundredth. Now each word and
+// sentence slot in a round is dealt by the ladder Trivia, Quiz mix and Word builder use (adaptive_play.js, rating.js):
+// a player's level moves up when most of their recent answers are right and down when most are wrong, kept with the
+// person. A word's level is its grade band (below). The round itself is unchanged: its length, the lesson questions in
+// it (`given`, which are about the lesson watched, so they are not levelled), the guessing and the points.
+// THE LEVEL OF A GRADE: grade 4 (very easy) is level 1, 6 is 2, 8 is 3, 10 is 4, a step a level, as the pack
+// difficulties are two grades apart (DIFFICULTY_GRADE). Unknown is medium, as a pack word with no difficulty is.
+export function levelOfGrade(grade) {
+  const n = Number(grade);
+  if (!Number.isFinite(n) || n <= 0) return levelOfGrade(DIFFICULTY_GRADE.medium);
+  return Math.max(1, Math.round((n - 2) / 2));
+}
+// The ladder's questions for a round: one per word (asked as either kind) and one per sentence pair, keyed by
+// `itemKey`, so a contest and a rating are about the same row of the bank.
+export function ladderBank(words, pairs) {
+  const seen = new Set();
+  const out = [];
+  const add = (id, level, src) => { if (id && !seen.has(id)) { seen.add(id); out.push({ id, level, src }); } };
+  for (const w of words || []) add(itemKey({ kind: 'define', word: w }), levelOfGrade(w.grade), { kind: 'word', word: w });
+  for (const p of pairs || []) add(itemKey({ kind: 'better', pair: p }), levelOfGrade(p.grade), { kind: 'better', pair: p });
+  return out;
+}
+// A round's slots: the same mix and length `buildDeck` gives, with every word and sentence slot left for the ladder
+// to fill when it is reached (`{ kind: 'ladder' }`), so the level used is the one the last answer left.
+export function planRound(words, pairs, opts = {}) {
+  return buildDeck(words, pairs, opts).map((it) => (it.kind === 'given' ? it : { kind: 'ladder' }));
+}
 // Turn one deck item into a question: prompt, options, which is right, what concept it
 // exercises, and the explanation shown when it is missed.
 export function makeQuestion(item, words, rand = Math.random) {
@@ -612,6 +649,8 @@ const SETTINGS = [
   ownScoreField({ level: 'standard',
     note: 'Points this round and the streak. A Scoreboard on the same screen can show them instead.' }),
   ...gameMusicFields(),   // row 2.107: the same music rows every game has (DEFAULTS argues the default)
+  // (2026-12-13) Harder as you go: the shared ladder's rows (LADDER_KEYS above).
+  ...LADDER_ROWS,
 ];
 const MUSIC_KEYS = ['music', 'musicSourceId', 'musicAlbum', 'musicFavourite', 'musicVolume'];
 
@@ -652,6 +691,23 @@ registerModule(
     let words = DEFAULT_WORDS;
     let pairs = DEFAULT_PAIRS;
     let cfg = { ...DEFAULTS };
+
+    // (2026-12-13) THE LADDER: this round's questions for it, and the ones already asked in this round. The screen's
+    // person's level is kept with them (openPersonLadder); one player (playersHost null: a round shows no turns).
+    let roundBank = [];
+    let roundAsked = new Set();
+    const ladderRows = openPersonLadder(ctx, { gameKey: GAME });
+    const ladder = createAdaptiveSession({
+      cfg: () => cfg,
+      bankFor: () => { const out = heldSet(); return roundBank.filter((b) => !roundAsked.has(b.id) && !out.has(b.id)); },
+      store: ladderRows.store,
+      rand,
+      now: typeof ctx.now === 'function' ? ctx.now : () => Date.now(),
+      personId: () => ctx.personId || null,
+      startFor: ladderRows.startFor, startMark: ladderRows.startMark,
+      playersHost: null,
+    });
+    ladderRows.attach(ladder);
 
     let deck = [];
     let at = 0;
@@ -716,8 +772,11 @@ registerModule(
       const givenAll = givenItems().filter(keep('given', 'question'));
       const openGiven = gate(givenAll, unlocked).open;
       held = lockedTopics([...playWords, ...givenAll], unlocked, topics);
-      deck = buildDeck(openWords.length >= 4 ? openWords : playWords, playPairs,
-        { given: openGiven, roundLength: cfg.roundLength, rand });
+      const roundWords = openWords.length >= 4 ? openWords : playWords;
+      // The slots, as before; the word and sentence ones are filled by the ladder as each is reached (planRound).
+      deck = planRound(roundWords, playPairs, { given: openGiven, roundLength: cfg.roundLength, rand });
+      roundBank = ladderBank(roundWords, playPairs);
+      roundAsked = new Set();
       at = 0; streak = 0; earned = 0;
       next();
     }
@@ -733,6 +792,16 @@ registerModule(
       const out = heldSet();
       while (out.size && at < deck.length && out.has(itemKey(deck[at]))) at += 1;
       if (at >= deck.length) { q = null; render(); return; }
+      if (deck[at].kind === 'ladder') {
+        // The next word or sentence at this player's level (the shared ladder); none left in the round: it ends here.
+        let it = null;
+        try { it = ladder.deal(GAME); } catch (err) { console.error('wordforge: ladder', err); it = null; }
+        const src = it?.src || roundBank.find((b) => !roundAsked.has(b.id) && !out.has(b.id))?.src || null;
+        if (!src) { deck = deck.slice(0, at); q = null; render(); return; }
+        const item = src.kind === 'word' ? { kind: rand() < 0.5 ? 'define' : 'blank', word: src.word } : { kind: 'better', pair: src.pair };
+        roundAsked.add(itemKey(item));
+        deck[at] = { ...item, ladderId: it ? it.id : null };
+      }
       q = makeQuestion(deck[at], words, rand);
       askedAt = Date.now();
       render();
@@ -787,6 +856,9 @@ registerModule(
       if (correct) { if (!misses.length) streak += 1; } else { streak = 0; }
       const award = scoreFor({ correct, streak, spent: misses.length, cfg });
       answered = { picked: chosen, correct, declared, award };
+      // The ladder hears the question once, when it is settled: right first time, right after a miss, or not.
+      const lid = deck[at]?.ladderId;
+      if (lid) { try { ladder.record({ item: { id: lid }, right: correct, misses: misses.length }); } catch (err) { console.error('wordforge: ladder', err); } }
       render();
 
       // The ECONOMY: a right answer pays now. A wrong one pays on "Got it" instead —
@@ -823,9 +895,13 @@ registerModule(
 
     async function acknowledge() {
       if (!answered || answered.correct) return;
+      const mine = answered;
       const { award } = answered;
       answered.banked = true;
       await bank(award, q.concept, 'learned from a miss');
+      // (2026-12-13) A second press while the points were saving has already moved on (advance: banked): moving on
+      // again here skipped a question. Only the question this press was for is left.
+      if (dead || answered !== mine) return;
       at += 1;
       next();
     }
@@ -1209,10 +1285,13 @@ registerModule(
             dailyCap: Number(snap.dailyCap) >= 0 ? Number(snap.dailyCap) : DEFAULTS.dailyCap,
             subject: typeof snap.subject === 'string' && snap.subject ? snap.subject : DEFAULTS.subject,
             ownScore: ownScoreMode(snap),
+            // (2026-12-13) The ladder's rows, as saved (the session reads anything missing as ADAPTIVE_DEFAULTS).
+            ...Object.fromEntries(LADDER_KEYS.map((k) => [k, snap[k] !== undefined ? snap[k] : DEFAULTS[k]])),
             // Row 2.107: the music rows, as saved (game_music_host.js reads anything it does not know as the default).
             ...Object.fromEntries(MUSIC_KEYS.map((k) => [k, snap[k] !== undefined ? snap[k] : DEFAULTS[k]])),
           };
           try { musicHost?.apply(cfg, wasCfg); } catch { /* quiet */ }
+          try { ladderRows.onConfig(cfg); } catch { /* quiet */ }
           // The score row is live, not only on the next answer. Only with a question up: before the
           // first round is dealt, render() would draw the end-of-round screen.
           if (q) render();
@@ -1242,6 +1321,8 @@ registerModule(
         // THE TWO THAT LEAKED (see `dead`): rows this module opened itself, polling until now.
         if (sharedRow) { sharedRow.destroy?.(); sharedRow = null; }
         if (lessonQ) { lessonQ.destroy?.(); lessonQ = null; }
+        try { ladder.destroy?.(); } catch { /* gone */ }
+        try { ladderRows.destroy(); } catch { /* gone */ }
       },
     };
   },

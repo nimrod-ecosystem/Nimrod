@@ -41,6 +41,7 @@ import {
   GAME, DEFAULTS, DEFAULT_WORDS, DEFAULT_PAIRS, CONCEPT_PAIRS,
   shuffle, buildDeck, makeQuestion, scoreFor, parseWords, parsePairs, bandOf, packToWordBank,
   BETTER_PROMPT, BETTER_KEY_TEXT, itemKey, meaningLine, othersSaid,
+  levelOfGrade, ladderBank, planRound, LADDER_KEYS,
 } from '../modules/wordforge.js';
 import { contestKey } from '../contests.js';
 import { musicRowChecks, musicPlayChecks } from './game_music_checks.js';
@@ -59,6 +60,7 @@ function check(name, cond, detail = '') {
 }
 function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const J = (v) => JSON.stringify(v);
 // A SEEDED pseudo-random: reproducible run to run, but with real variety. A constant
 // rand (e.g. always 0) is deterministic yet degenerate — it pins the correct option to
 // the same slot every time, so "always click the first option" would never once be right
@@ -1058,7 +1060,9 @@ lexeme | a unit of vocabulary | A lexeme covers all forms of one word. | 10 | ro
       async function nextOf(kinds) {
         for (let n = 0; n < 40; n++) {
           const qq = probe().question;
-          if (!qq) return null;
+          // (2026-12-13) Each word is asked one way or the other when the ladder deals it, so a round may run out of
+          // the kind wanted: the next round, as somebody would press Play again.
+          if (!qq) { const again = rhost.querySelector('[data-again]'); if (!again) return null; again.click(); await sleep(300); continue; }
           if (kinds.includes(qq.kind)) return qq;
           rb.publish('wordforge/answer', 'idk'); await sleep(60);
           rb.publish('wordforge/select'); await sleep(350);
@@ -1172,6 +1176,69 @@ lexeme | a unit of vocabulary | A lexeme covers all forms of one word. | 10 | ro
         return { press: () => bus.publish('wordforge/next'), hide: () => inst.impl.onHide(), set: (p) => st.set(p),
           destroy: () => { inst.destroy(); host.remove(); } };
       } });
+    }
+
+    section('*** harder as you go: the shared ladder deals the words (Mike, 2026-12-13) ***');
+    {
+      check('a grade is a level: 4 -> 1, 6 -> 2, 8 -> 3, 10 -> 4; none is medium',
+        [4, 6, 8, 10].map(levelOfGrade).join() === '1,2,3,4' && levelOfGrade(undefined) === 3 && levelOfGrade('x') === 3);
+      const W = (word, grade) => ({ word, meaning: `the meaning of ${word}`, sentence: `A ${grade < 7 ? 'simple' : 'tricky'} line with ${word} in it.`, grade });
+      const easy = ['cat', 'dog', 'sun', 'hat'].map((w) => W(w, 4));
+      const hard = ['ubiquitous', 'ephemeral', 'laconic', 'obdurate'].map((w) => W(w, 10));
+      const bank = ladderBank([...easy, ...hard], DEFAULT_PAIRS);
+      check('the ladder’s bank: one per word and one per pair, keyed as a contest is',
+        bank.length === 8 + DEFAULT_PAIRS.length && bank[0].id === itemKey({ kind: 'define', word: easy[0] })
+        && bank.find((b) => b.src.word?.word === 'laconic').level === 4, J(bank.slice(0, 2)));
+      const plan = planRound([...easy, ...hard], DEFAULT_PAIRS, { given: [{ question: 'Q?', answer: 'A', wrong: ['B'] }], roundLength: 6, rand: fixedRand });
+      check('a round’s slots: the same length, lesson questions kept, the rest left for the ladder',
+        plan.length === 6 && plan.every((s) => s.kind === 'ladder' || s.kind === 'given'), J(plan));
+      check('the ladder’s rows are offered, with the module’s own defaults',
+        LADDER_KEYS.every((k) => (getManifest('wordforge').settings || []).some((f) => f.key === k) && k in DEFAULTS)
+        && !(getManifest('wordforge').settings || []).some((f) => f.key === 'players'));
+
+      const row = (init = {}) => { let v = { ...init }; const subs = new Set();
+        return { get: () => v, set(p) { v = { ...v, ...p }; for (const f of [...subs]) f(v); },
+          subscribe(f) { subs.add(f); f(v); return () => subs.delete(f); }, load: async () => v, flush: async () => {},
+          startPolling() {}, destroy() {} }; };
+      const stream = () => ({ append: async () => {}, load: async () => {}, flush: async () => {}, get: () => ({ events: [] }),
+        subscribe: () => () => {}, startPolling() {}, destroy() {} });
+      async function play(startLevel, n) {
+        const host = document.createElement('div'); document.body.append(host);
+        const rows = new Map();
+        const makeState = (key) => { if (!rows.has(key)) rows.set(key, row()); return rows.get(key); };
+        const st = row({ contentSource: 'bank', guessMode: 'multi', words: [...easy, ...hard], roundLength: 10,
+          startLevel, levelsAtOnce: 1, adapt: false });
+        const inst = mountModule('wordforge', { mount: host, bus: createBus(), state: st, events: stream(), user: USER, profileId: null,
+          makeState, makeEvents: () => stream(), rand: fixedRand });
+        inst.init();
+        await sleep(200);
+        const prompts = [];
+        for (let i = 0; i < n; i++) {
+          const p = host.querySelector('.wf-prompt')?.textContent || '';
+          if (!p) break;
+          prompts.push(p);
+          // Guess until it is settled (multi mode), then on to the next.
+          for (const b of [...host.querySelectorAll('[data-opt]')]) {
+            if (host.querySelector('[data-next]')) break;
+            if (!b.disabled) { b.click(); await sleep(40); }
+          }
+          host.querySelector('[data-next]')?.click();
+          await sleep(60);
+        }
+        const ladderRow = rows.get('ratings')?.get?.()?.ladder || null;
+        inst.destroy(); host.remove();
+        return { prompts, ladderRow };
+      }
+      const isWordOf = (list) => (p) => p === BETTER_PROMPT || list.some((w) => p.includes(w.word) || p.includes(w.sentence.replace(w.word, '_____')));
+      const top = await play(4, 4);
+      check('*** a player at level 4 gets the hard words (and any sentence pairs at that level) ***',
+        top.prompts.length === 4 && top.prompts.filter((p) => p !== BETTER_PROMPT).every(isWordOf(hard)), J(top.prompts));
+      const low = await play(1, 4);
+      check('*** a player at level 1 gets the easy ones ***',
+        low.prompts.length === 4 && low.prompts.filter((p) => p !== BETTER_PROMPT).every(isWordOf(easy)), J(low.prompts));
+      const games = Object.values(low.ladderRow?.players || {}).map((p) => p.games?.wordforge).filter(Boolean);
+      check('*** each settled question is recorded on the ladder’s row, under this game ***',
+        games.length === 1 && games[0].n === 4, J(low.ladderRow));
     }
 
     document.getElementById('summary').textContent =
