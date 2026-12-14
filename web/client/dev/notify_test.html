@@ -315,8 +315,10 @@ function fakeState() {
       await TA.ready;
       const sel = TA.card.querySelector('[data-nt-ask-to]');
       // (2026-12-13, notes JI 3 and JJ 5) a card taken over with its own login (Jo) IS offered; another login's person is not.
-      check('*** the warning asks: the usual by default, Everybody too, the groups, then each other person this account holds (a joined card too; not another login’s person, not themselves) ***',
-        !!sel && sel.value === '*everybody' && J([...sel.options].map((o) => o.value)) === J(['*everybody', '*all', 'up', 'b', 'j']), J([...(sel?.options || [])].map((o) => o.textContent)));
+      // (2026-12-14, row 2.589) the usual is everybody on this account again; "only the people who sign in" is a choice.
+      check('*** the warning asks: everybody on this account by default, only those who sign in as a choice, the groups, then each other person this account holds (a joined card too; not another login’s person, not themselves) ***',
+        !!sel && sel.value === '*everybody' && J([...sel.options].map((o) => o.value)) === J(['*everybody', '*signin', 'up', 'b', 'j'])
+          && /Everybody on this account/.test(sel.options[0].textContent), J([...(sel?.options || [])].map((o) => o.textContent)));
       check('...and the minutes box and the question box are sized to be read, not as ticks (note JJ 3)',
         getComputedStyle(TA.card.querySelector('[data-nt-nudge]')).width !== '20px' && getComputedStyle(TA.card.querySelector('[data-nt-question]')).width !== '20px'
           && TA.card.querySelector('[data-nt-nudge]').value === '5',

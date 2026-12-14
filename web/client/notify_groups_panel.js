@@ -14,7 +14,7 @@
 
 import { reachable, groupsOf, addGroup, renameGroup, removeGroup, setMember, GROUPS_MAX, GROUP_NAME_MAX,
   NOTIFY_KINDS, comesThrough, throughRow, EMERGENCY_BOUNDARY, NOTIFY_SHOW, showOf } from './notify.js';
-import { ASK_EVERYBODY, ASK_ALL, askablePeople, DND_QUESTION, QUESTION_MAX, nudgeMinOf } from './dnd.js';
+import { ASK_EVERYBODY, ASK_ALL, ASK_SIGNIN, askablePeople, DND_QUESTION, QUESTION_MAX, nudgeMinOf } from './dnd.js';
 import { confirmInPlace, promptInPlace } from './ask_in_place.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -213,10 +213,11 @@ export function mountNotifyThrough(host, { state = null, dnd = null, people = as
     try { gs = groupsOf(groups?.get?.() || null, who); } catch { gs = []; }
     // (2026-12-13, notes JI 3 and JJ 5) the people a question can reach, cards taken over with their own login included.
     const others = askWho.filter((p) => p.id !== selfId);
-    const opts = [[ASK_EVERYBODY, 'Everybody who signs in themselves (the usual)'],
-      [ASK_ALL, 'Everybody, the people this account looks after too'],
+    // (2026-12-14, row 2.589) Everybody on the account is the usual again; ASK_ALL, saved yesterday, reads as it.
+    const opts = [[ASK_EVERYBODY, 'Everybody on this account (the usual)'],
+      [ASK_SIGNIN, 'Only the people who sign in themselves'],
       ...gs.map((g) => [g.id, `The group ${g.name}`]), ...others.map((p) => [p.id, p.name || 'Somebody'])];
-    const cur = dndRow().askTo || ASK_EVERYBODY;
+    const cur = dndRow().askTo === ASK_ALL ? ASK_EVERYBODY : (dndRow().askTo || ASK_EVERYBODY);
     const sig = JSON.stringify([opts, cur]);
     if (askSel.dataset.sig === sig) return;   // never redrawn under a hand that is choosing
     askSel.dataset.sig = sig;

@@ -21,7 +21,7 @@ in the time, it starts; "No", it starts now; "Yes", it waits. Shown on every scr
 <div id="summary">running…</div>
 <script type="module">
 import { dndFor, dndNow, dndApply, warnRow, clockLeft, DND_DEFAULTS, MINUTE, DND_ACTIONS, DND_COMMAND_TOPIC, DND_KEY,
-  DND_FIELDS, DND_FRAME_KEY, askList, askedOf, ASK_EVERYBODY, ASK_ALL, askablePeople, askLookOf, DND_ASK_LOOK_KEY } from '../dnd.js';
+  DND_FIELDS, DND_FRAME_KEY, askList, askedOf, ASK_EVERYBODY, ASK_ALL, ASK_SIGNIN, askablePeople, askLookOf, DND_ASK_LOOK_KEY } from '../dnd.js';
 import { createDndHost } from '../dnd_host.js';
 import { attachSpeech } from '../input_speech.js';
 import { createBus } from '../bus.js';
@@ -376,25 +376,24 @@ function fakeStore() {
       SP.destroy(); AS.destroy(); host2.remove(); host3.remove();
     }
 
-    // ---- EVERYBODY MEANS THE PEOPLE WHO CAN ANSWER (Mike, 2026-12-13, notes JI 3 and JJ 5) -----------------------------
+    // ---- WHO IS ASKED BY DEFAULT: EVERYBODY ON THE ACCOUNT (corrected 2026-12-14, row 2.589, note JK 5) -------------
     {
-      // Mike's desktop asked every looked-after card; the family member who signs in themselves was not asked.
-      const acct = [{ id: 'me', kind: 'you' }, { id: 'osc', kind: 'joined', home: false }, { id: 'cared', kind: 'mine' },
-        { id: 'test', kind: 'mine' }, { id: 'gen', kind: 'mine' }, { id: 'friend', kind: 'connected', home: false }];
+      // The family member who was not asked has no login of his own: a looked-after card ('mine') on this account, whose
+      // Pi shows this account with his card picked. The 2026-12-13 default (only people who sign in) left him out again.
+      const acct = [{ id: 'me', kind: 'you' }, { id: 'osc', kind: 'mine' }, { id: 'joiner', kind: 'joined', home: false },
+        { id: 'cared', kind: 'mine' }, { id: 'friend', kind: 'connected', home: false }];
       const reach = askablePeople(acct).map((p) => p.id);
       check('*** a question can reach this account’s own cards and the ones taken over with a login; not another login’s people ***',
-        J(reach) === J(['me', 'osc', 'cared', 'test', 'gen']), J(reach));
-      check('*** by default (and "the usual"): only the people who sign in themselves; never a looked-after card ***',
-        J(askList(undefined, { owner: 'me', people: askablePeople(acct) })) === J(['osc'])
-        && J(askList(ASK_EVERYBODY, { owner: 'osc', people: askablePeople(acct) })) === J(['me']));
-      check('...a looked-after card only when chosen: Everybody (ASK_ALL), its name, or a group with it',
-        J(askList(ASK_ALL, { owner: 'me', people: askablePeople(acct) })) === J(['osc', 'cared', 'test', 'gen'])
-        && J(askList('test', { owner: 'me', people: askablePeople(acct) })) === J(['test'])
-        && J(askList('g', { owner: 'me', people: askablePeople(acct), groups: { g: ['gen', 'friend'] } })) === J(['gen']));
-      check('...nobody else who signs in: the speaker, as before (never a looked-after card in their place)',
-        J(askList(undefined, { owner: 'me', people: [{ id: 'me', kind: 'you' }, { id: 'cared', kind: 'mine' }] })) === J(['me']));
-      check('...a card with no kind (a caller from before) still counts as able to answer',
-        J(askList(undefined, { owner: 'sam', people: [{ id: 'sam' }, { id: 'robin' }] })) === J(['robin']));
+        J(reach) === J(['me', 'osc', 'joiner', 'cared']), J(reach));
+      check('*** by default: everybody on this account, the looked-after cards included (he is asked) ***',
+        J(askList(undefined, { owner: 'me', people: askablePeople(acct) })) === J(['osc', 'joiner', 'cared'])
+        && J(askList(ASK_EVERYBODY, { owner: 'osc', people: askablePeople(acct) })) === J(['me', 'joiner', 'cared']));
+      check('...ASK_ALL, saved by anybody who picked it yesterday, means the same',
+        J(askList(ASK_ALL, { owner: 'me', people: askablePeople(acct) })) === J(['osc', 'joiner', 'cared']));
+      check('...the choice "Only the people who sign in themselves"', J(askList(ASK_SIGNIN, { owner: 'me', people: askablePeople(acct) })) === J(['joiner']));
+      check('...one person, or a group (only its people this account reaches)', J(askList('osc', { owner: 'me', people: askablePeople(acct) })) === J(['osc'])
+        && J(askList('g', { owner: 'me', people: askablePeople(acct), groups: { g: ['cared', 'friend'] } })) === J(['cared']));
+      check('...nobody else at all: the speaker, as before', J(askList(undefined, { owner: 'me', people: [{ id: 'me', kind: 'you' }] })) === J(['me']));
 
       // How the question shows: large where the notifications show, by default; Later puts it in the corner.
       const fLook = DND_FIELDS.find((f) => f.key === DND_ASK_LOOK_KEY);

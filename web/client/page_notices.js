@@ -17,8 +17,7 @@
 // answerable; speaking them on a page is a later step if it is wanted.
 import { createDndHost } from './dnd_host.js';
 import { createNotifyHost } from './notify_host.js';
-import { askList, ASK_EVERYBODY } from './dnd.js';
-import { reachable } from './notify.js';
+import { askList, isAskWord, askablePeople } from './dnd.js';
 
 /**
  * user        the signed-in login (no user: nothing is mounted, null is returned)
@@ -60,9 +59,10 @@ export function mountPageNotices({ user, profiles, createState, createEvents = n
         makePersonState: makeState,
         onChange: () => { try { notify?.paint?.(); } catch { /* not built */ } },
         askFor: async (pid, row) => {
-          const list = reachable((await profiles.people()) || []);
+          // (2026-12-14) The same people the screens ask (dnd.js askablePeople), not notify.js's letter list.
+          const list = askablePeople((await profiles.people()) || []);
           let groups = {};
-          if (row?.askTo && row.askTo !== ASK_EVERYBODY && typeof profiles.notifyGroupsURL === 'function') {
+          if (row?.askTo && !isAskWord(row.askTo) && typeof profiles.notifyGroupsURL === 'function') {
             const g = createState({ url: profiles.notifyGroupsURL(), user });
             try { await g.load(); for (const x of (g.get()?.groups || [])) groups[x.id] = Array.isArray(x.people) ? x.people : []; }
             catch (err) { console.error('page notices: the groups', err); groups = {}; }

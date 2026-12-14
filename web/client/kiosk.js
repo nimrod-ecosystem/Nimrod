@@ -195,7 +195,7 @@ import { PROFILES as MIC_PROFILES_IC } from './mic_owner.js';
 import { createCheckInReceiver, mountCheckInNotice, checkInOptionsFrom, CHECKIN_ACTIONS, CHECKIN_FIELDS } from './checkin.js';
 import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
-import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, ASK_EVERYBODY, ASK_ALL, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
+import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
 import { createVoiceLock } from './voice_lock.js';
 import { dndPicture } from './dnd_art.js';
@@ -9164,7 +9164,7 @@ export async function mountKiosk(root, {
         askFor: async (pid, row) => {
           const list = askablePeople((await profiles.people(viewer || undefined)) || []);
           let groups = {};
-          if (row?.askTo && row.askTo !== ASK_EVERYBODY && row.askTo !== ASK_ALL && profiles.notifyGroupsURL) {
+          if (row?.askTo && !isAskWord(row.askTo) && profiles.notifyGroupsURL) {
             const g = createState({ url: profiles.notifyGroupsURL(), user });
             try { await g.load(); for (const x of (g.get()?.groups || [])) groups[x.id] = Array.isArray(x.people) ? x.people : []; }
             catch (err) { console.error('kiosk: the groups', err); groups = {}; }

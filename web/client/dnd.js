@@ -236,6 +236,16 @@ export const ASK_EVERYBODY = '*everybody';
 //     default: the default reached a person who cannot answer, and a question nobody can answer is noise on that screen.
 //   * A card with no `kind` (a caller from before kinds were passed) counts as able to answer, as it always did.
 export const ASK_ALL = '*all';
+// *** CORRECTED 2026-12-14 (row 2.589, note JK 5; Mike's screenshot of the People page). *** The family member who
+// was not asked has NO login of his own: his card says "Added by you", and his Pi shows this account with his card
+// picked. So he is a looked-after card, and the default above left him out, which is the very miss it was meant to fix.
+// Row 2.589 (chat, from Mike): the default stays EVERYONE, the person who cannot press anything included, because
+// somebody may be signed in as her, with her. So ASK_EVERYBODY (the default) is every card on this account again, and
+// ASK_ALL, saved by anybody who picked it in the last day, means the same. "Only the people who sign in themselves" is
+// ASK_SIGNIN, a choice.
+export const ASK_SIGNIN = '*signin';
+/** Values of askTo that are not a group or a person (a host fetches groups only for the others). PURE. */
+export const isAskWord = (v) => v === ASK_EVERYBODY || v === ASK_ALL || v === ASK_SIGNIN;
 /** The account's people a Do not disturb question can reach: its own and the cards it holds, not another login's
  *  people ('connected', 'shared': their screens are on their own login). PURE. */
 export const askablePeople = (people) => (Array.isArray(people) ? people : [])
@@ -243,8 +253,8 @@ export const askablePeople = (people) => (Array.isArray(people) ? people : [])
 /** Whether a card is somebody who signs in themselves (so asked by default). PURE. */
 export const signsInThemselves = (p) => !!p && (p.kind == null || p.kind === 'you' || p.kind === 'joined');
 /**
- * Whom a warning asks, worked out when it starts. `askTo`: ASK_EVERYBODY (the default: the people who sign in
- * themselves), ASK_ALL (every card), a group id, or a person id. `people`: the account's people the question can reach
+ * Whom a warning asks, worked out when it starts. `askTo`: ASK_EVERYBODY (the default: every card on the account;
+ * ASK_ALL the same), ASK_SIGNIN (the people who sign in themselves), a group id, or a person id. `people`: the account's people the question can reach
  * ([{ id, kind? }], `askablePeople`); `groups`: { id -> [person ids] }. The speaker (`owner`) is never asked about their
  * own Do not disturb, unless there is nobody else: then they are. PURE.
  */
@@ -254,10 +264,10 @@ export function askList(askTo, { owner = '', people = [], groups = {} } = {}) {
   const answerers = ppl.filter(signsInThemselves).map((p) => p.id);
   const to = typeof askTo === 'string' && askTo ? askTo : ASK_EVERYBODY;
   let list;
-  if (to === ASK_EVERYBODY) list = answerers;
-  else if (to === ASK_ALL) list = [...known];
+  if (to === ASK_SIGNIN) list = answerers;
+  else if (to === ASK_EVERYBODY || to === ASK_ALL) list = [...known];
   else if (groups && Array.isArray(groups[to])) list = groups[to].filter((id) => known.has(id));
-  else list = known.has(to) ? [to] : answerers;   // a person, or (gone since) the default
+  else list = known.has(to) ? [to] : [...known];   // a person, or (gone since) the default
   list = list.filter((id) => id !== owner);
   return list.length ? list : (owner ? [owner] : []);
 }
