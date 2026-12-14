@@ -158,7 +158,14 @@ export const DEFAULTS = Object.freeze({
   // ON by default, argued: it changes what the wall looks like and how many bricks it has, never how hard a brick is to
   // reach (breakout.js WALL_SHAPES), and the first wall is still the full one. Faster with each wall: OFF by default,
   // Comet's call (row 2.165): a game that speeds up under somebody who responds slowly is a setback nobody asked for.
-  levels: 'shapes',
+  // 2026-12-14 (Mike: "procedurally generated levels that get harder as you go", "yes build the brick breaker walls"):
+  // 'made', a wall made fresh each time and a little fuller each wall (breakout.js madeWall), is the default now. FOR:
+  // it is what Mike asked for, a game that is not the same seven walls round again, and like a shape it never puts a
+  // brick out of reach. AGAINST: somebody who likes to know what comes next; 'shapes' (the seven, in order) and 'same'
+  // stay one setting away. A screen that saved 'shapes' keeps it.
+  levels: 'made',
+  // Made walls: some bricks take two hits, from the third wall (breakout.js TOUGH_*). Off, as `harder` is.
+  tough: false,
   harder: false,
   harderTop: 2,
   // brick games (2026-10-09). 'nimrod': each brick drawn as a Nimrod brick, one keyed socket per 40 mm cell, a theme
@@ -221,9 +228,13 @@ const SETTINGS = [
     options: [2, 3, 4, 5, 6].map((v) => ({ value: v, label: String(v) })), note: 'Starts with the next wall.' },
   { key: 'cols', label: 'Bricks across', kind: 'choice', default: 8, level: 'advanced',
     options: [5, 6, 8, 10].map((v) => ({ value: v, label: String(v) })), note: 'Starts with the next wall.' },
-  { key: 'levels', label: 'Each new wall', kind: 'choice', default: 'shapes', level: 'standard',
-    options: [{ value: 'shapes', label: 'A new shape: stripes, a pyramid, a doorway and more' }, { value: 'same', label: 'The same whole wall' }],
-    note: 'The first wall of a game is always the whole wall. A shape never makes a brick harder to reach.' },
+  { key: 'levels', label: 'Each new wall', kind: 'choice', default: 'made', level: 'standard',
+    options: [{ value: 'made', label: 'Made fresh, never the same twice, a little fuller each wall' },
+      { value: 'shapes', label: 'A shape, in turn: stripes, a pyramid, a doorway and more' }, { value: 'same', label: 'The same whole wall' }],
+    note: 'The first wall of a game is the whole wall. A new wall never puts a brick harder to reach than in the whole wall.' },
+  { key: 'tough', label: 'Some bricks take two hits', default: false, level: 'standard', onLabel: 'Yes, from the third wall', offLabel: 'No',
+    note: 'Only on walls made fresh. A brick that takes two hits has a thick ring inside it, and the ring goes at the first hit. A few more each wall, never most of them.',
+    appliesWhen: (v) => !v || v.levels === undefined || v.levels === 'made' },
   { key: 'harder', label: 'The ball gets faster with each wall knocked down', default: false, level: 'standard',
     onLabel: 'Yes', offLabel: 'No, one speed',
     note: 'Only as walls come down, so it never speeds up for somebody who is not knocking them down. A new game starts at the ball speed above. Not while the screen asks for less motion.' },
@@ -241,7 +252,7 @@ const SETTINGS = [
 
 // Sounds: a pitch per event, low enough to sit under a voice. Argued constants, not settings - the
 // setting is whether there are sounds at all.
-const TONES = { paddle: [330, 70, 'triangle'], wall: [262, 40, 'sine'], brick: [523, 60, 'square'],
+const TONES = { paddle: [330, 70, 'triangle'], wall: [262, 40, 'sine'], brick: [523, 60, 'square'], crack: [392, 50, 'square'],
   miss: [165, 220, 'sine'], cleared: [659, 260, 'triangle'] };
 
 const esc = (s) => String(s == null ? '' : s)
@@ -249,12 +260,19 @@ const esc = (s) => String(s == null ? '' : s)
 const pct = (v, of) => `${((v / of) * 100).toFixed(3)}%`;
 const pick = (v, table, dflt) => (Object.prototype.hasOwnProperty.call(table, v) ? table[v] : table[dflt]);
 
+/** What the game needs from the settings about its walls (breakout.js newGame). PURE. */
+export const wallOpts = (cfg) => {
+  const levels = ['made', 'shapes', 'same'].includes(cfg?.levels) ? cfg.levels : DEFAULTS.levels;
+  return { shapes: levels === 'shapes', made: levels === 'made', tough: levels === 'made' && cfg?.tough === true };
+};
+
 /** The one line under the field, for a phase. Exported so the suite reads it without a DOM. */
 export function statusFor(g, { control = 'sweep', idle = false, autoLaunch = 3 } = {}) {
   switch (g.phase) {
     case 'paused': return 'Paused. Press to go on.';
-    case 'cleared': return g.shapes ? `Wall down! Next: ${WALL_SHAPE_NAMES[WALL_SHAPES[g.walls % WALL_SHAPES.length]]}.`
-      : 'Wall down! A new wall is going up.';
+    case 'cleared': if (g.made) return 'Wall down! A new wall is being made.';
+      return g.shapes ? `Wall down! Next: ${WALL_SHAPE_NAMES[WALL_SHAPES[g.walls % WALL_SHAPES.length]]}.`
+        : 'Wall down! A new wall is going up.';
     case 'again': return 'Again! A new game is starting.';
     case 'ready':
       if (idle) return 'Press to play.';
@@ -473,7 +491,7 @@ registerModule(
       clearRest();
       stopLoop();
       started = false;
-      g = newGame({ rows: cfg.rows, cols: cfg.cols, paddle: cfg.paddleWidth, lives: 0, shapes: cfg.levels !== 'same' });
+      g = newGame({ rows: cfg.rows, cols: cfg.cols, paddle: cfg.paddleWidth, lives: 0, ...wallOpts(cfg), rand });
       idle = true; missesSinceInput = 0;
       demo = demoWanted();
       demoMs = 0; demoRested = false; demoMemory = {}; readyMs = 0;
@@ -653,6 +671,7 @@ registerModule(
       // brick games (2026-10-09): each brick is a Nimrod brick (brick_face.js), one socket per 40 mm cell - a whole
       // brick of the running bond comes out three cells long, a half brick at a row's end two.
       const bricks = g.bricks.map((b) => `<div class="bb-brick nb-face" data-id="${esc(b.id)}" data-row="${b.row % 4}"`
+        + (b.hits > 1 ? ` data-hits="${b.hits}"` : '')
         + ` data-cells="${cellsAlong(b.w, b.h)}" style="left:${pct(b.x, FIELD_W)};top:${pct(b.y, FIELD_H)};width:${pct(b.w, FIELD_W)};`
         + `height:${pct(b.h, FIELD_H)};--nb-cells:${cellsAlong(b.w, b.h)}"></div>`).join('');
       fieldEl.innerHTML = `${bricks}<div class="bb-paddle" data-paddle><span class="bb-aim" data-aim aria-hidden="true"></span></div>`
@@ -688,6 +707,7 @@ registerModule(
       for (const b of g.bricks) {
         const el = brickEls.get(b.id);
         if (el && el.hidden === b.alive) el.hidden = !b.alive;
+        if (el && el.dataset.hits && !(b.hits > 1)) delete el.dataset.hits;   // a two-hit brick's first hit: the ring goes
       }
       const p = g.paddle;
       if (paddleEl) {
@@ -729,7 +749,7 @@ registerModule(
     }
 
     function fresh() {
-      g = newGame({ rows: cfg.rows, cols: cfg.cols, paddle: cfg.paddleWidth, lives: cfg.lives, shapes: cfg.levels !== 'same' });
+      g = newGame({ rows: cfg.rows, cols: cfg.cols, paddle: cfg.paddleWidth, lives: cfg.lives, ...wallOpts(cfg), rand });
       idle = true; missesSinceInput = 0;
     }
 
@@ -779,7 +799,7 @@ registerModule(
           cfg = next;
           if (s.stats && typeof s.stats === 'object') stats = { ...stats, ...s.stats };
           if (g && next.paddleWidth !== was.paddleWidth) { g.paddle.w = pick(next.paddleWidth, PADDLE_WIDTHS, 'wide'); setPaddleX(g, g.paddle.x); }
-          if (g) { g.rows = next.rows; g.cols = next.cols; g.shapes = next.levels !== 'same'; }   // (row 2.178: from the next wall)
+          if (g) { g.rows = next.rows; g.cols = next.cols; Object.assign(g, wallOpts(next)); }   // (row 2.178: from the next wall)
           if (g && next.lives !== was.lives) {
             const n = Number(next.lives) > 0 ? Math.round(Number(next.lives)) : null;
             g.startLives = n; g.livesLeft = n;

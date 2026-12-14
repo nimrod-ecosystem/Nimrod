@@ -100,6 +100,58 @@ export function makeWall({ rows = 4, cols = 8, shape = 'full' } = {}) {
   return kept.length >= MIN_SHAPE_BRICKS ? kept : all;
 }
 
+// *** A WALL MADE FRESH EACH TIME (Mike, 2026-12-13: "procedurally generated levels that get harder as you go through.
+// That way you're not always playing the same levels"; the go 2026-12-14). *** The seven shapes above come round again
+// every seven walls; a made wall is never the same one twice. Like a shape, it keeps only bricks of the full wall, so no
+// brick is ever harder to reach than in the full wall. What grows as walls come down is HOW FULL it is: MADE_FILL_START
+// of the bricks at the first made wall, MADE_FILL_STEP more each wall after, up to the whole wall. Mirrored left to right,
+// because a lopsided scatter reads as broken, not as a level. [Fixed numbers, argued: half full is plainly a different
+// wall from the full one and still plainly a wall; a tenth more a wall means a full wall again after five or six, about
+// as long as the seven shapes take. On Mike's list, Rule 1; they are not settings because no player's play turns on
+// them, only how quickly the walls fill up.]
+// COST: a few dozen random numbers per wall, nothing next to drawing one frame, so it is the same on a Pi as on a desktop.
+// The shapes stay as a choice for somebody who would rather know what comes next.
+export const MADE_FILL_START = 0.5;
+export const MADE_FILL_STEP = 0.1;
+// *** BRICKS THAT TAKE TWO HITS (an option, off by default). *** From the third wall of a game, a share of a made wall's
+// bricks take two hits: TOUGH_STEP of them more each wall, up to TOUGH_MOST. Shown by a thick ring inside the brick,
+// not by colour alone, and the ring goes at the first hit. OFF by default for the reason "faster" is (row 2.165): harder
+// play under somebody who is already finding it hard is a setback. [Fixed numbers, argued: a tenth more a wall is felt
+// without being a jump; at most four in ten keeps the wall mostly one-hit bricks. On Mike's list.]
+export const TOUGH_FROM_WALL = 2;
+export const TOUGH_STEP = 0.1;
+export const TOUGH_MOST = 0.4;
+/** How full a made wall is after `walls` cleared this game. PURE. */
+export const madeFill = (walls) => Math.min(1, MADE_FILL_START + MADE_FILL_STEP * Math.max(0, Math.floor(Number(walls) || 0) - 1));
+/** The share of a made wall's bricks that take two hits after `walls` cleared (0 before TOUGH_FROM_WALL). PURE. */
+export const toughShare = (walls) => {
+  const n = Math.floor(Number(walls) || 0);
+  return n < TOUGH_FROM_WALL ? 0 : Math.min(TOUGH_MOST, TOUGH_STEP * (n - TOUGH_FROM_WALL + 1));
+};
+/**
+ * A wall made fresh: `walls` cleared so far this game sets how full it is. `rand` () -> [0, 1) (Math.random; a suite
+ * passes its own). `tough`: some bricks take two hits (`hits: 2`). Never fewer than MIN_SHAPE_BRICKS. PURE but for rand.
+ */
+export function madeWall({ rows = 4, cols = 8, walls = 1, rand = Math.random, tough = false } = {}) {
+  const all = makeFullWall({ rows, cols });
+  const fill = madeFill(walls);
+  const perRow = new Map();
+  for (const b of all) perRow.set(b.row, (perRow.get(b.row) || 0) + 1);
+  // One draw per mirrored pair: brick col and brick (n - 1 - col) of a row stay or go together.
+  const keep = new Map();
+  for (const b of all) {
+    const n = perRow.get(b.row);
+    const twin = Math.min(b.col, n - 1 - b.col);
+    const k = `${b.row}.${twin}`;
+    if (!keep.has(k)) keep.set(k, rand() < fill);
+  }
+  let kept = fill >= 1 ? all : all.filter((b) => keep.get(`${b.row}.${Math.min(b.col, perRow.get(b.row) - 1 - b.col)}`));
+  if (kept.length < MIN_SHAPE_BRICKS) kept = all;
+  const share = tough ? toughShare(walls) : 0;
+  if (share > 0) for (const b of kept) if (rand() < share) b.hits = 2;
+  return kept;
+}
+
 function makeFullWall({ rows = 4, cols = 8 } = {}) {
   const r = clamp(Math.round(Number(rows) || 4), 1, 8);
   const c = clamp(Math.round(Number(cols) || 8), 2, 12);
@@ -126,12 +178,16 @@ function makeFullWall({ rows = 4, cols = 8 } = {}) {
 export const aliveCount = (g) => g.bricks.reduce((n, b) => n + (b.alive ? 1 : 0), 0);
 
 /** A new game: a full wall, the ball resting on a still paddle, nothing moving until somebody presses. */
-export function newGame({ rows = 4, cols = 8, paddle = 'wide', lives = 0, shapes = false } = {}) {
+export function newGame({ rows = 4, cols = 8, paddle = 'wide', lives = 0, shapes = false, made = false, tough = false,
+  rand = Math.random } = {}) {
   const w = PADDLE_WIDTHS[paddle] || PADDLE_WIDTHS.wide;
   const g = {
     bricks: makeWall({ rows, cols }),
     rows, cols,
-    shapes: !!shapes,        // a new shape each wall (WALL_SHAPES); the first is always the full wall
+    shapes: !!shapes && !made,   // a new shape each wall (WALL_SHAPES); the first is always the full wall
+    made: !!made,                // a wall made fresh each time (madeWall); the first is still the full wall
+    tough: !!tough,              // made walls: some bricks take two hits, from the third wall
+    rand,
     shape: 'full',
     paddle: { x: FIELD_W / 2, w, dir: 1, moving: false },
     ball: { x: FIELD_W / 2, y: PADDLE_Y - BALL_R, vx: 0, vy: 0, r: BALL_R },
@@ -269,14 +325,16 @@ function moveBall(g, dt, speed, events) {
       const cx = clamp(b.x, k.x, k.x + k.w), cy = clamp(b.y, k.y, k.y + k.h);
       const dx = b.x - cx, dy = b.y - cy;
       if (dx * dx + dy * dy > BALL_R * BALL_R) continue;
-      k.alive = false;
-      g.broken++;
+      // A brick that takes two hits (madeWall `tough`) loses its ring at the first and goes at the second.
+      const cracked = (k.hits || 1) > 1;
+      if (cracked) k.hits -= 1;
+      else { k.alive = false; g.broken++; }
       const penX = Math.min(b.x + BALL_R - k.x, k.x + k.w - (b.x - BALL_R));
       const penY = Math.min(b.y + BALL_R - k.y, k.y + k.h - (b.y - BALL_R));
       if (penX < penY) b.vx = b.x < k.x + k.w / 2 ? -Math.abs(b.vx) : Math.abs(b.vx);
       else b.vy = b.y < k.y + k.h / 2 ? -Math.abs(b.vy) : Math.abs(b.vy);
       normalizeBall(g, speed);
-      events.push('brick');
+      events.push(cracked ? 'crack' : 'brick');
       break;
     }
     if (!aliveCount(g)) {
@@ -362,8 +420,13 @@ export function nextWall(g) {
     g.livesLeft = g.startLives != null ? g.startLives : g.livesLeft;
   }
   // The next shape in the list by walls cleared this game (a game starting again starts at the full wall).
-  g.shape = g.shapes ? WALL_SHAPES[g.walls % WALL_SHAPES.length] : 'full';
-  g.bricks = makeWall({ rows: g.rows, cols: g.cols, shape: g.shape });
+  if (g.made && g.walls > 0) {
+    g.shape = 'made';
+    g.bricks = madeWall({ rows: g.rows, cols: g.cols, walls: g.walls, rand: g.rand || Math.random, tough: g.tough });
+  } else {
+    g.shape = g.shapes ? WALL_SHAPES[g.walls % WALL_SHAPES.length] : 'full';
+    g.bricks = makeWall({ rows: g.rows, cols: g.cols, shape: g.shape });
+  }
   g.phase = 'ready'; g.wait = 0;
   restOnPaddle(g);
   return [again ? 'restart' : 'wall'];

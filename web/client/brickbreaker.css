@@ -55,6 +55,9 @@
 .bb-brick[data-row="3"]{--nb-c:color-mix(in srgb, var(--wall-brick, var(--nb-4)) 82%, black)}
 .bb[data-look="plain"] .bb-brick{background-image:none;border:none;border-radius:2px;
   box-shadow:inset 0 -3px 0 color-mix(in srgb, var(--nb-c) 70%, black)}
+/* A brick that takes two hits (2026-12-14, the `tough` setting): a thick ring inside it, in the page's strong text
+   colour so it reads on any theme and is not colour alone. It goes at the first hit (the module drops data-hits). */
+.bb-brick[data-hits="2"]{outline:max(3px, .5cqh) solid var(--text-strong, #fff);outline-offset:calc(-1 * max(5px, .8cqh))}
 
 .bb-paddle{position:absolute;background:var(--bb-paddle);border:2px solid var(--bb-paddle-edge);border-radius:999px;
   display:grid;place-items:center}

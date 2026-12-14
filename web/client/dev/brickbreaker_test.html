@@ -39,9 +39,9 @@ import { expectFor, HEALTH_EXPECT } from '../health.js';
 import {
   FIELD_W, FIELD_H, BALL_R, PADDLE_Y, BALL_SPEEDS, PADDLE_WIDTHS, MIN_VX_FRAC, MIN_VY_FRAC,
   makeWall, newGame, launch, step, setPaddleX, landingX, togglePause, aliveCount,
-  nextWall, WALL_SHAPES, harderSpeed,
+  nextWall, WALL_SHAPES, harderSpeed, madeWall, madeFill, toughShare,
 } from '../breakout.js';
-import { GAME, DEFAULTS, REST_MS, IDLE_BALLS, AIM, statusFor } from '../modules/brickbreaker.js';
+import { GAME, DEFAULTS, REST_MS, IDLE_BALLS, AIM, statusFor, wallOpts } from '../modules/brickbreaker.js';
 import { SYSTEM_TOPICS } from '../actions.js';
 import { SHELL_STATE } from '../shell_verbs.js';
 import { moduleVoiceTable } from '../input_speech.js';
@@ -173,12 +173,79 @@ try {
     check('*** faster by walls cleared: their speed at first, a fifth more a wall, capped (twice by default) ***',
       harderSpeed(0) === 1 && Math.abs(harderSpeed(1) - 1.2) < 1e-9 && harderSpeed(5) === 2 && harderSpeed(50) === 2
       && harderSpeed(50, 1.5) === 1.5 && harderSpeed(50, 3) === 3 && harderSpeed(50, 'junk') === 2);
-    check('defaults: shapes on, faster off (Comet\'s call), up to twice', DEFAULTS.levels === 'shapes' && DEFAULTS.harder === false && DEFAULTS.harderTop === 2);
+    check('defaults: walls made fresh (2026-12-14), two-hit bricks off, faster off (Comet\'s call), up to twice',
+      DEFAULTS.levels === 'made' && DEFAULTS.tough === false && DEFAULTS.harder === false && DEFAULTS.harderTop === 2);
     const rows = getManifest(GAME).settings;
     check('the rows are offered; "Fastest the ball gets" only with faster on',
       !!rows.find((f) => f.key === 'levels') && !!rows.find((f) => f.key === 'harder')
       && rows.find((f) => f.key === 'harderTop').appliesWhen({ harder: false }) === false
       && rows.find((f) => f.key === 'harderTop').appliesWhen({ harder: true }) === true);
+  }
+
+  // =====================================================================
+  section('*** walls made fresh (Mike, 2026-12-13/14): never the same twice, fuller each wall; two-hit bricks when asked ***');
+  {
+    const full = makeWall({ rows: 4, cols: 8 });
+    const byId = new Map(full.map((b) => [b.id, b]));
+    const seeded = (seed) => { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; };
+    check('how full: half at the first made wall, a tenth more each, the whole wall by the sixth',
+      madeFill(1) === 0.5 && Math.abs(madeFill(3) - 0.7) < 1e-9 && madeFill(6) === 1 && madeFill(40) === 1);
+    let subset = true, mirrored = true;
+    const sizes = [];
+    for (let seed = 1; seed <= 30; seed++) {
+      const w = madeWall({ rows: 4, cols: 8, walls: 1, rand: seeded(seed) });
+      sizes.push(w.length);
+      if (!w.every((b) => byId.has(b.id) && byId.get(b.id).x === b.x)) subset = false;
+      const ids = new Set(w.map((b) => b.id));
+      for (const b of w) {
+        const n = full.filter((f) => f.row === b.row).length;
+        if (!ids.has(`${b.row}.${n - 1 - b.col}`)) mirrored = false;
+      }
+    }
+    check('*** a made wall keeps only the whole wall\'s bricks, in their places (no brick harder to reach) ***', subset);
+    check('...mirrored left to right', mirrored);
+    check('...never fewer than 4 bricks', sizes.every((n) => n >= 4), sizes.join(','));
+    const a = madeWall({ rows: 4, cols: 8, walls: 1, rand: seeded(7) }).map((b) => b.id).join();
+    const b2 = madeWall({ rows: 4, cols: 8, walls: 1, rand: seeded(8) }).map((b) => b.id).join();
+    check('*** two made walls differ (not the same seven round again) ***', a !== b2);
+    const avg = (walls) => { let t = 0; for (let s = 1; s <= 40; s++) t += madeWall({ rows: 4, cols: 8, walls, rand: seeded(s) }).length; return t / 40; };
+    check('*** later walls are fuller ***', avg(1) < avg(3) && avg(3) < avg(6) && avg(6) === full.length,
+      `${avg(1)} ${avg(3)} ${avg(6)} of ${full.length}`);
+    check('two-hit bricks: none before the third wall, then a tenth more a wall, never more than four in ten',
+      toughShare(1) === 0 && Math.abs(toughShare(2) - 0.1) < 1e-9 && Math.abs(toughShare(4) - 0.3) < 1e-9 && toughShare(30) === 0.4);
+    check('...only when asked', madeWall({ rows: 4, cols: 8, walls: 9, rand: seeded(3) }).every((b) => !b.hits)
+      && madeWall({ rows: 4, cols: 8, walls: 9, rand: seeded(3), tough: true }).some((b) => b.hits === 2));
+
+    const g = newGame({ made: true, rand: seeded(11) });
+    check('a game with made walls starts at the whole wall', g.shape === 'full' && g.bricks.length === full.length && g.made && !g.shapes);
+    g.phase = 'cleared'; g.walls = 1; nextWall(g);
+    check('...then a made wall', g.shape === 'made' && g.bricks.length < full.length && g.phase === 'ready');
+    check('the status line says a new wall is being made', /being made/.test(statusFor({ ...g, phase: 'cleared' })));
+    g.phase = 'again'; nextWall(g);
+    check('a game starting again starts at the whole wall', g.shape === 'full' && g.walls === 0);
+
+    // A two-hit brick: the first hit leaves it ('crack'), the second breaks it ('brick'); only the second scores.
+    const t = newGame({ made: true, tough: true });
+    t.bricks = [{ id: '0.0', row: 0, col: 0, x: 40, y: 20, w: 12, h: 3.4, alive: true, hits: 2 },
+      { id: '9.9', row: 3, col: 0, x: 2, y: 2, w: 2, h: 1, alive: true }];
+    t.phase = 'play';
+    const hit = () => { t.ball.x = 46; t.ball.y = 23.4 + BALL_R + 0.1; t.ball.vx = 0.001; t.ball.vy = -BALL_SPEEDS.slow; return step(t, 16, O()); };
+    const e1 = hit();
+    check('*** the first hit on a two-hit brick: it stays, its ring goes, nothing scored ***', e1.includes('crack') && t.bricks[0].alive && t.bricks[0].hits === 1 && t.broken === 0, JSON.stringify(e1));
+    const e2 = hit();
+    check('...the second breaks it and scores', e2.includes('brick') && !t.bricks[0].alive && t.broken === 1, JSON.stringify(e2));
+
+    check('wallOpts: made by default; the shapes; the same wall; two-hit bricks only with made walls',
+      JSON.stringify(wallOpts({})) === JSON.stringify({ shapes: false, made: true, tough: false })
+      && wallOpts({ levels: 'shapes', tough: true }).shapes === true && wallOpts({ levels: 'shapes', tough: true }).tough === false
+      && wallOpts({ levels: 'same' }).made === false && wallOpts({ levels: 'made', tough: true }).tough === true
+      && wallOpts({ levels: 'junk' }).made === true);
+    const rows = getManifest(GAME).settings;
+    const lv = rows.find((f) => f.key === 'levels');
+    check('the rows: made fresh first among the choices; "Some bricks take two hits" only with made walls',
+      lv.options[0].value === 'made' && lv.options.map((o) => o.value).join() === 'made,shapes,same'
+      && rows.find((f) => f.key === 'tough').appliesWhen({ levels: 'shapes' }) === false
+      && rows.find((f) => f.key === 'tough').appliesWhen({ levels: 'made' }) === true);
   }
 
   section('a new game is at rest');
