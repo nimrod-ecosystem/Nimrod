@@ -2514,6 +2514,43 @@ class _Store:
                             (kind, pid))
             return int(cur.fetchone()[0])
 
+    def site_accounts(self) -> list[dict]:
+        """Every account on the site, for its owners (2026-12-14, Mike: "Can you see how many accounts there are on
+        Nimrod?"). An account is any login with a person, a dashboard or a screen key. Per account: `id` (the caller
+        decides what to show of it), `sign_in` (what comes before ':' in the id, 'google' for a Google sign-in), `name`
+        (its first person's own name, the "you" card), `since` (its earliest row), `people`, `dashboards`, `screens`
+        (device keys) and `last_seen` (the latest any of its screens was seen). Nothing else: no email is kept here."""
+        acc: dict[str, dict] = {}
+
+        def row(a):
+            return acc.setdefault(a, {"id": a, "sign_in": a.split(":", 1)[0] if ":" in a else "", "name": "",
+                                      "since": "", "people": 0, "dashboards": 0, "screens": 0, "last_seen": ""})
+
+        def earlier(r, at):
+            if at and (not r["since"] or str(at) < r["since"]):
+                r["since"] = str(at)
+
+        with self._tx() as cur:
+            cur.execute(self._q(f"SELECT p.account_id, p.name, p.created_at FROM people p ORDER BY p.account_id, {self._PEOPLE_ORDER}"))
+            for a, name, at in cur.fetchall():
+                r = row(a)
+                if not r["people"]:
+                    r["name"] = name or ""
+                r["people"] += 1
+                earlier(r, at)
+            cur.execute(self._q("SELECT user_id, COUNT(*), MIN(created_at) FROM profiles GROUP BY user_id"))
+            for a, n, at in cur.fetchall():
+                r = row(a)
+                r["dashboards"] = int(n)
+                earlier(r, at)
+            cur.execute(self._q("SELECT user_id, COUNT(*), MIN(created_at), MAX(last_seen) FROM device_keys GROUP BY user_id"))
+            for a, n, at, seen in cur.fetchall():
+                r = row(a)
+                r["screens"] = int(n)
+                earlier(r, at)
+                r["last_seen"] = str(seen or "")
+        return sorted(acc.values(), key=lambda r: r["since"] or "~")
+
     def site_default_withdraw(self, sid: str) -> bool:
         """Take one waiting entry out of the outbox. False when there is none by that id."""
         with self._tx() as cur:

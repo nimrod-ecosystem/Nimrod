@@ -522,6 +522,22 @@ def list_site_defaults(request: Request, user: str = Depends(current_user)):
     }
 
 
+@app.get("/api/site/accounts")
+def site_accounts(request: Request, user: str = Depends(current_user)):
+    """The site's accounts, for its owners only (2026-12-14, Mike: "Can you see how many accounts there are on
+    Nimrod? I may have asked him to make an account and forgot about it."). Each: its first person's own name, how it
+    signs in, since when, its people, dashboards and screens, when a screen was last seen, and whether it is the owner's
+    own. The account id itself is never sent, only its last four characters, so two accounts with one name can be told
+    apart. Shown on /site_accounts.html."""
+    _site_owner_only(request, user)
+    me = site_owner.owner_status(request, user)[0] or user
+    rows = store.site_accounts()
+    return {"count": len(rows), "accounts": [
+        {"mine": r["id"] == me, "tail": r["id"][-4:], "sign_in": r["sign_in"], "name": r["name"], "since": r["since"],
+         "people": r["people"], "dashboards": r["dashboards"], "screens": r["screens"], "last_seen": r["last_seen"]}
+        for r in rows]}
+
+
 @app.post("/api/site-defaults/{sid}/withdraw")
 def withdraw_site_default(sid: str, request: Request, user: str = Depends(current_user)):
     """Take one waiting entry out (it is in the site now, or it was not wanted)."""

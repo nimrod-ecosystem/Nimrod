@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimrod — Accounts on this site</title>
+<link rel="icon" type="image/svg+xml" href="/design-assets/nimrod-mark-favicon.svg">
+<link rel="stylesheet" href="./layers.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    padding:24px 16px}
+  main{max-width:56rem;margin:0 auto}
+  h1{font-size:1.6rem;margin:0 0 .3rem;color:var(--text-strong)}
+  .sa-say{margin:0 0 1rem;color:var(--text-muted)}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--border, color-mix(in srgb, var(--text) 20%, transparent))}
+  th{font-weight:600;color:var(--text-muted);font-size:.9rem}
+  td.n{text-align:right;font-variant-numeric:tabular-nums}
+  tr[data-mine] td:first-child{font-weight:700}
+  .sa-mine{font-size:.85rem;color:var(--text-muted);font-weight:400}
+  .sa-foot{margin-top:16px;font-size:.9rem;color:var(--text-muted)}
+  .sa-foot a{color:var(--link)}
+</style>
+<script src="theme_boot.js" data-theme-page="profile"></script>
+</head>
+<body>
+<!--
+  THE SITE'S ACCOUNTS, for its owners only (2026-12-14, Mike: "Can you see how many accounts there are on Nimrod?").
+  The server (app.py /api/site/accounts) answers only a site owner (NIMROD_SITE_OWNERS) signed in as a person, and
+  never sends an account's id or an email, only each account's first person's own name and the last four characters
+  of its id. Colours come only from the theme.
+-->
+<main>
+  <h1>Accounts on this site</h1>
+  <p class="sa-say" data-say>Looking…</p>
+  <div data-list></div>
+  <p class="sa-foot"><a href="/home.html">Your dashboards</a></p>
+</main>
+<script src="load_watch.js"></script>
+<script type="module">
+  import { authHeaders } from './auth.js';
+  import { applyTheme, DEFAULT_THEME } from './theme.js';
+  applyTheme(document.documentElement, DEFAULT_THEME);
+  const say = document.querySelector('[data-say]');
+  const list = document.querySelector('[data-list]');
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const day = (iso) => { if (!iso) return ''; const d = new Date(iso); return Number.isNaN(+d) ? '' : d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }); };
+  const HOW = { google: 'Google', dev: 'A test sign-in', device: 'A screen key' };
+  (async () => {
+    let r;
+    try { r = await fetch('/api/site/accounts', { headers: authHeaders() }); } catch { r = null; }
+    if (!r) { say.textContent = 'The site could not be reached.'; return; }
+    if (r.status === 401 || r.status === 403) { say.textContent = 'Only the site’s owners can see this, signed in as themselves.'; return; }
+    if (!r.ok) { say.textContent = `The site said no (${r.status}).`; return; }
+    const { count, accounts } = await r.json();
+    say.textContent = count === 1 ? 'One account.' : `${count} accounts, oldest first.`;
+    list.innerHTML = `<table><thead><tr><th>First person</th><th>Signs in with</th><th>Since</th><th class="n">People</th>`
+      + `<th class="n">Dashboards</th><th class="n">Screens</th><th>A screen last seen</th><th>Ends in</th></tr></thead><tbody>`
+      + accounts.map((a) => `<tr${a.mine ? ' data-mine' : ''}><td>${esc(a.name || '(nobody yet)')}${a.mine ? ' <span class="sa-mine">(yours)</span>' : ''}</td>`
+        + `<td>${esc(HOW[a.sign_in] || a.sign_in || 'Unknown')}</td><td>${esc(day(a.since))}</td><td class="n">${a.people}</td>`
+        + `<td class="n">${a.dashboards}</td><td class="n">${a.screens}</td><td>${esc(day(a.last_seen))}</td><td>${esc(a.tail)}</td></tr>`).join('')
+      + '</tbody></table>';
+  })();
+</script>
+</body>
+</html>
