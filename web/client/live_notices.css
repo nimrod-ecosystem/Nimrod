@@ -83,7 +83,25 @@
 }
 .dnd-live.dnd-ask-big.dnd-ask-in-space { position: absolute; inset: 0; max-height: none; border-radius: inherit; }
 /* A grid cell is not positioned of its own; a placed panel already is (and must stay as it is). */
-.k-cell:has(> .dnd-ask-in-space) { position: relative; }
+.k-cell:has(> .dnd-ask-in-space), .k-cell:has(> .dnd-on-in-space) { position: relative; }
+/* (Mike, 2026-12-14) ON, in the person's notifications space: the space is the sign. The words as large as the space
+   allows and the theme's picture above them; End small under them. The caption pair, as the question. */
+.dnd-live.dnd-on-in-space {
+  position: absolute; inset: 0; z-index: 2; box-sizing: border-box;
+  display: flex; flex-direction: column; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 2cqmin;
+  container-type: size; padding: 4%; border-radius: inherit; overflow: hidden;
+  background: var(--letterbox, #111); color: var(--on-dark, #fff); text-align: center; pointer-events: auto;
+  font: 800 1rem/1.05 var(--font, system-ui, sans-serif);
+}
+.dnd-live.dnd-on-in-space .ml-dot { display: none; }
+.dnd-live.dnd-on-in-space .ml-word { font-size: clamp(28px, 14cqmin, 160px); }
+.dnd-live.dnd-on-in-space .dnd-art svg { height: clamp(80px, 40cqmin, 420px); width: auto; }
+.dnd-live.dnd-on-in-space .dnd-who { font-size: clamp(16px, 5cqmin, 48px); font-weight: 600; }
+.dnd-live.dnd-on-in-space .dnd-btn {
+  cursor: pointer; min-height: 44px; min-width: 88px; padding: 0 1em; border-radius: 999px;
+  border: 2px solid currentColor; background: transparent; color: inherit;
+  font-family: inherit; font-weight: 600; font-size: clamp(16px, 4cqmin, 32px); line-height: 1;
+}
 .dnd-live.dnd-ask-big .ml-dot, .dnd-live.dnd-ask-big .dnd-art, .dnd-live.dnd-ask-big .dnd-who { display: none; }
 .dnd-live.dnd-ask-big .ml-word { flex-basis: 100%; }
 .dnd-live.dnd-ask-big .dnd-btn {

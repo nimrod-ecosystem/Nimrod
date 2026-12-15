@@ -27,7 +27,7 @@
 // ASKING (Mike, rows 2.479-2.480, note IA 2): no countdown. The asked see their OWN question (dnd.js questionOf, a setting
 // on their row: "Do you need to leave your office for anything?") with Yes / No; the asker sees "Asking Lee..." with
 // Cancel, and, once nobody has answered for the nudge time, "Start anyway" -- offered, never done by itself.
-import { DND_KEY, dndNow, dndApply, clockLeft, askedOf, questionOf } from './dnd.js';
+import { DND_KEY, dndNow, dndApply, dndPatch, clockLeft, askedOf, questionOf } from './dnd.js';
 import { noticeStack } from './live_notices.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -88,9 +88,11 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     }
     let who = '';
     try { who = selfId() || ''; } catch { who = ''; }
-    const next = dndApply(rowOf(pid), act, now(), { by: label() || '', who, ...opts, ...(ask ? { ask } : {}) });
+    const prev = rowOf(pid);
+    const next = dndApply(prev, act, now(), { by: label() || '', who, ...opts, ...(ask ? { ask } : {}) });
     if (!next) return false;
-    try { r.st.set(next); await r.st.flush?.(); } catch (err) { console.error('dnd: saving', err); return false; }
+    // dndPatch: the save merges, so an old field (a "no" from the last ask) is cleared by name (dnd.js argues it).
+    try { r.st.set(dndPatch(prev, next)); await r.st.flush?.(); } catch (err) { console.error('dnd: saving', err); return false; }
     paint();
     return true;
   }
@@ -184,12 +186,17 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     try { look = askLook() === 'large' ? 'large' : 'corner'; } catch { look = 'corner'; }
     const big = questionHere && look === 'large' && !later.has(`${pid}:${row0.setAt}`);
     if (big) btns.push(['later', 'Later']);
+    // (Mike, 2026-12-14) ON, and this screen has a notifications space on the dashboard: "Do not disturb" and the theme's
+    // picture fill that space ("any panels set for notifications show whatever sort of graphic/animation we have"), as the
+    // question did. No space: the large notice in the column, as before.
+    const onHere = ph.phase === 'on';
     let into = null;
-    if (big) { try { into = askBox() || null; } catch { into = null; } }
-    const parent = big ? (into || host) : noticeStack(host);
+    if (big || onHere) { try { into = askBox() || null; } catch { into = null; } }
+    const parent = big ? (into || host) : (onHere && into ? into : noticeStack(host));
     if (r.el.parentElement !== parent) parent.append(r.el);
     r.el.classList.toggle('dnd-ask-big', big);
     r.el.classList.toggle('dnd-ask-in-space', big && !!into);
+    r.el.classList.toggle('dnd-on-in-space', !big && onHere && !!into);
     // A named group, not a dialog: nothing behind it is made inert, and it takes no focus (as the notifications pop-up).
     if (big) { r.el.setAttribute('role', 'group'); r.el.setAttribute('aria-label', 'Do not disturb question'); }
     else { r.el.removeAttribute('role'); r.el.removeAttribute('aria-label'); }

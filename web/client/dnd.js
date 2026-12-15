@@ -183,6 +183,20 @@ const keep = (row) => {
   if (row && row.nudgeMin != null) out.nudgeMin = row.nudgeMin;
   return out;
 };
+
+// *** A SAVE MERGES, SO A FIELD LEFT OUT IS NOT A FIELD REMOVED (found 2026-12-14, live, Mike's own row). *** state.js
+// `set(patch)` lays the patch over what is there, so the "whole row" each write above returns never removed anything: an
+// old `noFrom` lived on into the next ask. Mike's row read { phase: 'off', ask: [...4 people], noFrom: [the family
+// member] } — a "no" from an earlier ask, carried into every new one, so that person counted as having answered already
+// and their screen was never asked (only the pill with End showed). The fields a write decides are listed here; one a
+// write leaves out is saved as null, which every reader above already takes as absent.
+export const DND_STATE_FIELDS = Object.freeze(['phase', 'startsAt', 'since', 'pausedUntil', 'ask', 'noFrom', 'pausedBy', 'by', 'setAt']);
+/** The patch that makes a merging save leave exactly `next`'s state fields (the rest of the row untouched). PURE. */
+export function dndPatch(prev, next) {
+  const out = {};
+  for (const k of DND_STATE_FIELDS) if (prev && prev[k] != null && !(next && k in next)) out[k] = null;
+  return { ...out, ...(next || {}) };
+}
 const ids = (a) => (Array.isArray(a) ? a.filter((x) => typeof x === 'string' && x).slice(0, 200) : []);
 const stamp = (by, now) => ({ by: typeof by === 'string' ? by.slice(0, 80) : '', setAt: Number(now) });
 /** "Give N minute warning": counting down from now. `minutes` absent: the row's own warning time. `ask`: who is asked. */

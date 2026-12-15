@@ -432,9 +432,49 @@ function fakeStore() {
         && qB().classList.contains('dnd-ask-in-space'));
       qB().querySelector('[data-dnd-act="no"]').click();
       await sleep(0); SB.paint(); SA.paint();
-      check('...answered (No): it starts, and the notice is back in the corner, small', stL.row('mo').phase === 'on'
-        && !qB().classList.contains('dnd-ask-big') && !!qB().closest('.live-notices'));
+      // (Mike, 2026-12-14) "any panels set for notifications show whatever sort of graphic/animation we have for dnd".
+      check('*** answered (No): it starts, and "Do not disturb" FILLS the notifications space (not the corner) ***',
+        stL.row('mo').phase === 'on' && !qB().classList.contains('dnd-ask-big') && qB().parentElement === spaceBox
+        && qB().classList.contains('dnd-on-in-space') && !qB().closest('.live-notices')
+        && qB().querySelector('.ml-word')?.textContent === 'Do not disturb', `${qB()?.className} in ${qB()?.parentElement?.className}`);
+      const qAon = hA.querySelector('.dnd-live[data-dnd-person="mo"]');
+      check('...a screen with no notifications space: the large notice in the corner column, as before',
+        !!qAon && qAon.classList.contains('dnd-big') && !qAon.classList.contains('dnd-on-in-space') && !!qAon.closest('.live-notices'));
       await SA.command('off');
+      await sleep(0); SB.paint();
+      check('...ended: out of the space', !spaceBox.querySelector('.dnd-on-in-space'));
+      // *** A "NO" FROM THE LAST ASK DOES NOT CARRY INTO THE NEXT (found 2026-12-14 live: the save merges). *** Two asked;
+      // kit says no; it is ended before the other answers; asked again, kit must be asked again.
+      {
+        const stM = fakeStore();
+        const hM = document.createElement('div'); document.body.append(hM);
+        const hK = document.createElement('div'); document.body.append(hK);
+        const pplM = [{ id: 'mo', name: 'Mo' }, { id: 'kit', name: 'Kit' }, { id: 'zed', name: 'Zed' }];
+        const MA = createDndHost({ host: hM, people: async () => pplM, selfId: () => 'mo', makePersonState: stM.make,
+          now: () => tL, setInterval: () => 1, clearInterval: () => {}, askFor: async () => ['kit', 'zed'] });
+        const MB = createDndHost({ host: hK, people: async () => pplM, selfId: () => 'kit', makePersonState: stM.make,
+          now: () => tL, setInterval: () => 1, clearInterval: () => {} });
+        await Promise.all([MA.ready, MB.ready]);
+        await MA.command('ask');
+        await MB.command('no');
+        check('two asked, one said no: still asking, the no recorded', stM.row('mo').phase === 'asking'
+          && J(stM.row('mo').noFrom) === '["kit"]');
+        await MA.command('off');
+        check('*** ended: the saved row keeps no "no" and no ask (cleared by name, though the save merges) ***',
+          stM.row('mo').phase === 'off' && stM.row('mo').noFrom == null && stM.row('mo').ask == null, J(stM.row('mo')));
+        tL += 60000;
+        await MA.command('ask');
+        await sleep(0); MB.paint();
+        const kq = hK.querySelector('.dnd-live[data-dnd-person="mo"]');
+        const kb = [...(kq?.querySelectorAll('[data-dnd-act]') || [])].map((b) => b.dataset.dndAct).join();
+        check('*** asked again: kit is asked again (Yes / No), not counted as having answered ***',
+          stM.row('mo').noFrom == null && kb.startsWith('yes,no'), `${J(stM.row('mo'))} [${kb}]`);
+        const { dndPatch } = await import('../dnd.js');
+        check('dndPatch: a state field the new row leaves out is saved as null; settings and the new fields are kept',
+          J(dndPatch({ phase: 'asking', noFrom: ['k'], ask: ['k'], question: 'Q' }, { phase: 'off', question: 'Q' }))
+            === J({ ask: null, noFrom: null, phase: 'off', question: 'Q' }));
+        MA.destroy(); MB.destroy(); hM.remove(); hK.remove();
+      }
       lookB = 'corner'; boxB = null; tL = T + 120000;
       await SA.command('ask');
       await sleep(0); SB.paint();
