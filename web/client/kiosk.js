@@ -9387,6 +9387,8 @@ export async function mountKiosk(root, {
                 popup: true,
                 // (HK 2 c) "in a space": the dashboard's picked panel, swapped in while something waits.
                 space: () => !!notifySpaceId(),
+                // (2026-12-14, notify.js showHere) a panel picked here by hand: where they go for a person who never chose.
+                spacePicked: () => !!notifySpaceChosen(),
                 onSpace: (n) => { notifySpaceShow(n).catch?.((err) => console.error('kiosk: notifications space', err)); },
                 // (2026-12-02) the switch lap's notices stop follows what is up (notify_stop.js).
                 onPainted: () => { try { notifyStop?.sync(); } catch (err) { console.error('kiosk: notices stop', err); } },

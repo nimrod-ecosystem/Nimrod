@@ -201,3 +201,29 @@
 .live-notices .notify-live[data-urgent][data-scan-stop]:not([data-motion="still"]) { box-shadow: 0 0 0 3px var(--letterbox), 0 0 0 7px var(--scan-ring, var(--focus)); animation: none; }
 .notify-pop .notify-btn.is-scan { outline: 4px solid var(--scan-ring, var(--focus)); outline-offset: 2px; }
 .live-notices .notify-btn.is-scan { outline: 4px solid var(--scan-ring, var(--focus)); outline-offset: 2px; box-shadow: 0 0 0 2px var(--letterbox); }
+/* (Mike, 2026-12-14: "It should be a module that takes over the panel how I have it set. Popups can be an option. Even
+   for people using the popup, all my settings have see through backgrounds, so popups should be see through too.")
+   IN THE SPACE, IT TAKES THE PANEL OVER: what the panel was showing is hidden (it keeps its place, so nothing reflows and
+   it comes back as it was), and the question or the sign wears the panel's OWN background (solid, see-through or clear,
+   the screen's setting or this panel's) with the theme's words, as any module there would. Clear gets the theme's halo. */
+.k-cell:has(> .dnd-ask-in-space) > .k-mod > *, .k-cell:has(> .dnd-on-in-space) > .k-mod > *,
+.k-pcell:has(> .dnd-ask-in-space) > .k-mod > *, .k-pcell:has(> .dnd-on-in-space) > .k-mod > * { visibility: hidden; }
+.dnd-live.dnd-ask-big.dnd-ask-in-space, .dnd-live.dnd-on-in-space { background: transparent; color: var(--text); box-shadow: none; }
+.dnd-live.dnd-ask-big.dnd-ask-in-space .dnd-btn:focus-visible { outline-color: currentColor; }
+.kiosk[data-panel-surface="clear"] .dnd-ask-in-space, .kiosk[data-panel-surface="clear"] .dnd-on-in-space,
+:is(.k-cell, .k-pcell):has(> .k-mod[data-panel-surface="clear"]) > .dnd-ask-in-space, :is(.k-cell, .k-pcell):has(> .k-mod[data-panel-surface="clear"]) > .dnd-on-in-space {
+  text-shadow: var(--panel-halo, var(--board-halo, 0 1px 2px rgba(0,0,0,.85), 0 0 6px rgba(0,0,0,.6)));
+}
+:is(.k-cell, .k-pcell):has(> .k-mod[data-panel-surface="solid"]) > .dnd-ask-in-space, :is(.k-cell, .k-pcell):has(> .k-mod[data-panel-surface="solid"]) > .dnd-on-in-space { text-shadow: none; }
+/* AS A POP-UP, SEE-THROUGH WHEN THE SCREEN'S PANELS ARE: the theme's veil (the one Design calibrated for see-through panels)
+   and the theme's words, on a screen whose panels are see-through or clear. Clear panels get the veil, not nothing, argued:
+   FOR nothing, it is what clear means. AGAINST, and it decides it: a pop-up sits over another panel's words, and two sets
+   of words on top of each other cannot be read; the veil still shows the dashboard through it. Solid screens keep the
+   solid look. An emergency keeps its own red (notify_art.js argues it). */
+.kiosk[data-panel-surface="veil"] .dnd-live.dnd-ask-big:not(.dnd-ask-in-space),
+.kiosk[data-panel-surface="clear"] .dnd-live.dnd-ask-big:not(.dnd-ask-in-space) {
+  background: var(--board-veil, rgba(27,36,41,.72)); color: var(--text); box-shadow: 0 0 0 .5vmin currentColor;
+}
+.kiosk[data-panel-surface="veil"] .notify-pop, .kiosk[data-panel-surface="clear"] .notify-pop { background: var(--board-veil, rgba(27,36,41,.72)); }
+.kiosk[data-panel-surface="veil"] .live-notices .live-note:not([data-urgent]),
+.kiosk[data-panel-surface="clear"] .live-notices .live-note:not([data-urgent]) { background: var(--board-veil, rgba(27,36,41,.72)); color: var(--text); }

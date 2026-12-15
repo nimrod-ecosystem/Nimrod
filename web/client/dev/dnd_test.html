@@ -403,7 +403,10 @@ function fakeStore() {
         && askLookOf({ [DND_ASK_LOOK_KEY]: 'corner' }, 'popup') === 'corner' && askLookOf({ [DND_ASK_LOOK_KEY]: 'x' }, 'popup') === 'large');
       const hA = document.createElement('div'); document.body.append(hA);
       const hB = document.createElement('div'); document.body.append(hB);
-      const spaceBox = document.createElement('div'); hB.append(spaceBox);
+      const spaceBox = document.createElement('div'); spaceBox.className = 'k-cell'; hB.append(spaceBox);
+      // (2026-12-14) the panel's own module in the space, so the suite sees it hidden while the question or the sign is there.
+      const spaceMod = document.createElement('div'); spaceMod.className = 'k-mod'; spaceMod.innerHTML = '<p data-under>a word of the day</p>'; spaceBox.append(spaceMod);
+      const underVis = () => getComputedStyle(spaceMod.querySelector('[data-under]')).visibility;
       const stL = fakeStore();
       const pplL = [{ id: 'mo', name: 'Mo' }, { id: 'kit', name: 'Kit' }];
       let lookB = 'large', boxB = null, tL = T;
@@ -430,6 +433,8 @@ function fakeStore() {
       await sleep(0); SB.paint();
       check('*** a new ask, the person’s notifications in a space: large inside that space ***', qB()?.parentElement === spaceBox
         && qB().classList.contains('dnd-ask-in-space'));
+      check('*** ...and it TAKES THE PANEL OVER: what the panel showed is hidden under it, and its background is the panel’s (see-through) ***',
+        underVis() === 'hidden' && getComputedStyle(qB()).backgroundColor === 'rgba(0, 0, 0, 0)', `${underVis()} ${getComputedStyle(qB()).backgroundColor}`);
       qB().querySelector('[data-dnd-act="no"]').click();
       await sleep(0); SB.paint(); SA.paint();
       // (Mike, 2026-12-14) "any panels set for notifications show whatever sort of graphic/animation we have for dnd".
@@ -437,12 +442,13 @@ function fakeStore() {
         stL.row('mo').phase === 'on' && !qB().classList.contains('dnd-ask-big') && qB().parentElement === spaceBox
         && qB().classList.contains('dnd-on-in-space') && !qB().closest('.live-notices')
         && qB().querySelector('.ml-word')?.textContent === 'Do not disturb', `${qB()?.className} in ${qB()?.parentElement?.className}`);
+      check('...the panel’s own module still hidden under the sign', underVis() === 'hidden', underVis());
       const qAon = hA.querySelector('.dnd-live[data-dnd-person="mo"]');
       check('...a screen with no notifications space: the large notice in the corner column, as before',
         !!qAon && qAon.classList.contains('dnd-big') && !qAon.classList.contains('dnd-on-in-space') && !!qAon.closest('.live-notices'));
       await SA.command('off');
       await sleep(0); SB.paint();
-      check('...ended: out of the space', !spaceBox.querySelector('.dnd-on-in-space'));
+      check('...ended: out of the space, and the panel’s own module shows again', !spaceBox.querySelector('.dnd-on-in-space') && underVis() === 'visible', underVis());
       // *** A "NO" FROM THE LAST ASK DOES NOT CARRY INTO THE NEXT (found 2026-12-14 live: the save merges). *** Two asked;
       // kit says no; it is ended before the other answers; asked again, kit must be asked again.
       {

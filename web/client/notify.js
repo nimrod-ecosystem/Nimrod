@@ -80,6 +80,14 @@ export const NOTIFY_SHOW = Object.freeze([
 ]);
 /** How the person's notifications show: 'popup' (the default) unless their row says 'corner' or 'space'. */
 export const showOf = (seen) => (seen?.show === 'corner' || seen?.show === 'space' ? seen.show : 'popup');
+/**
+ * (Mike, 2026-12-14: "It should be a module that takes over the panel how I have it set. Popups can be an option.") How
+ * they show on THIS dashboard: the person's own choice when they made one; else, a panel picked here with "Set
+ * notifications" means there (`picked`), and the pop-up otherwise. Argued: FOR the pop-up whatever was picked, the choice
+ * lives in one place. AGAINST, and it decides it: picking a panel for notifications IS saying where they go, and a person
+ * who never opened the setting should not have to say it twice. Choosing "A pop-up" on the Notifications page still wins.
+ */
+export const showHere = (seen, picked = false) => (['popup', 'corner', 'space'].includes(seen?.show) ? seen.show : (picked ? 'space' : 'popup'));
 
 /** The letter to append to the recipient's mailbox: `{ kind, data }`. Null for a kind that does not exist. PURE. */
 export function notifyLetter(kind, { fromId = '', fromName = '', toId = '', toName = '' } = {}) {

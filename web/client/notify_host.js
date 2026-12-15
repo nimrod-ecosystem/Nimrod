@@ -30,7 +30,7 @@
 // NOT A MODAL: no backdrop, no focus taken, only its own box covers the screen, and every notice in it goes by itself when
 // it is too old. An urgent kind goes to the corner whatever the choice. A choice changed elsewhere moves what is up.
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, waiting, seenRow, noticeWords, spokenWords, heldBy, replyLetter,
-  missedWhile, missedLines, missedSpoken, heldNow, isUrgent, showOf } from './notify.js';
+  missedWhile, missedLines, missedSpoken, heldNow, isUrgent, showHere } from './notify.js';
 import { noticeStack, ensureNoticeStyles } from './live_notices.js';
 import { symbolSvg } from './aac_symbols.js';
 import { KIND_GLYPH, messengerSvg } from './notify_art.js';
@@ -62,6 +62,9 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   // is told how many wait for it after every paint, so the screen swaps the space in and out. Still SAID here, once.
   // No space picked: the pop-up.
   space = () => false, onSpace = null,
+  // (2026-12-14, notify.js `showHere`) true while a panel on this dashboard was picked by hand with "Set notifications":
+  // a person who never chose how theirs show gets that panel rather than the pop-up.
+  spacePicked = () => false,
   // (2026-12-02) told after every paint, so the switch lap's notices stop (notify_stop.js) follows what is up.
   onPainted = null,
   // (2026-12-02, row 2.388, Design 89.2; notify_art.js) the screen's look: `{ theme, still }` - the painted theme's
@@ -113,7 +116,8 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   // The movement setting on what this host draws (live_notices.css reads it): 'still' stops the messenger's flight and
   // the emergency's slow edge; otherwise they move only where the device allows it.
   const motionOf = () => (lookNow().still ? 'still' : 'full');
-  const how = () => { try { return showOf(seen?.get?.() || {}); } catch { return 'popup'; } };
+  const picked = () => { try { return !!spacePicked(); } catch { return false; } };
+  const how = () => { try { return showHere(seen?.get?.() || {}, picked()); } catch { return 'popup'; } };
   const inSpace = () => { try { return popup && how() === 'space' && !!space(); } catch { return false; } };
   // Where a notice goes: the panel's own list; else the pop-up, unless the person chose the corner or it is urgent.
   // `null`: nowhere here - the space's own module draws it (a notice, not the summary, and never an urgent one).

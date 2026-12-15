@@ -651,7 +651,24 @@ function fakeState() {
       boxS.push(ev(72, 0, 'hungry', 'Sam'));
       check('*** "in a space" with no space picked on this dashboard: the pop-up instead ***',
         HS.popup()?.shown === true && hostP.querySelector('.notify-pop .notify-live'), hostP.innerHTML.slice(0, 200));
-      HS.destroy(); hostP.remove();
+      HS.destroy();
+      // (2026-12-14, Mike) a panel picked by hand with "Set notifications" is where they go for a person who never chose.
+      const { showHere } = await import('../notify.js');
+      check('*** showHere: no choice + a panel picked here = the space; no choice, none picked = the pop-up ***',
+        showHere({}, true) === 'space' && showHere({}, false) === 'popup' && showHere({ show: 'teapot' }, true) === 'space');
+      check('*** ...and the person’s own choice wins, the pop-up included ***',
+        showHere({ show: 'popup' }, true) === 'popup' && showHere({ show: 'corner' }, true) === 'corner' && showHere({ show: 'space' }, false) === 'space');
+      const boxK = fakeEvents(); const seenK = fakeState(); const toldK = []; let pickedK = true;
+      const HK = createNotifyHost({ host: hostP, selfId: () => 'b', makePersonEvents: () => boxK, makePersonState: () => seenK,
+        popup: true, space: () => true, spacePicked: () => pickedK, onSpace: (n) => toldK.push(n),
+        now: () => T, setInterval: () => 1, clearInterval: () => {} });
+      await HK.ready;
+      boxK.push(ev(80, 0, 'come-here', 'Sam'));
+      check('*** never chose, a panel picked: it goes to the space, not a pop-up ***',
+        HK.how() === 'space' && J(toldK) === J([1]) && !(HK.popup()?.shown), J(toldK));
+      seenK.set({ show: 'popup' });
+      check('*** chose the pop-up: the pop-up, picked panel or not ***', HK.how() === 'popup' && HK.popup()?.shown === true);
+      HK.destroy(); hostP.remove();
     }
     // ---- 2026-12-02: the pop-up and the corner notices in the switch lap (notify_stop.js) ----------------------------------
     {
