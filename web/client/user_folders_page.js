@@ -749,6 +749,7 @@ export function userFoldersHtml(s) {
     parts.push(say([s.health.words, s.health.kind === 'own' ? permissionWords(s.health.permission) : ''].filter(Boolean).join(' '), 'data-uf-where="health"'));
     parts.push(say('The patient brief and test results are files in it. Nothing is copied or sent: choose a records folder you already keep, '
       + 'and Nimrod reads and writes it where it is. The Patient brief panel shows them.', 'data-uf-health-note'));
+    parts.push('<p class="st-hint" style="display:block;margin:0 0 8px"><a href="/brief.html" target="_blank" rel="noopener" data-uf-brief-page>Open the patient brief on a page of its own</a> (to print the Go doc).</p>');
     if (s.available) parts.push(button('pick-health', 'Choose your health folder…', 'a folder you already keep, or a new one'));
     if (s.health.kind === 'own') {
       if (s.health.permission !== 'granted') parts.push(button('allow-health', 'Allow it again', 'the browser asks'));

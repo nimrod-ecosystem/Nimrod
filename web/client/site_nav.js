@@ -130,7 +130,10 @@ export function moduleHref(id) {
  *   search      for the dev `?user=` (a suite's seam)
  */
 export function siteSideHTML({ here = 'dashboards', active = null, signedIn = false, email = '',
-  signInHref = '/auth/login', footExtra = '', search = undefined, onModule = null } = {}) {
+  signInHref = '/auth/login', footExtra = '', search = undefined, onModule = null,
+  // (2026-12-14, Mike: "I have no idea where to get to ... without typing in the address") one of the site's owners
+  // (/api/me `site_owner`): the accounts page is linked here, for them only. The page's route asks again (site_owner.py).
+  owner = false } = {}) {
   const link = (h) => esc(withDevUser(h, search));
   const shell = here === 'dashboards';
   // `onModule` (2026-12-02): the module Home is showing (`?m=`). When it is a tab's, that TAB is the one marked, not Home.
@@ -155,6 +158,7 @@ export function siteSideHTML({ here = 'dashboards', active = null, signedIn = fa
       // THE ACCOUNT'S OWN PAGES (2026-10-04, page_links.js): here because this is where the account's things live.
       + `<a class="s-signout s-acct" data-acct="claude" href="${esc(CLAUDE_PAGE)}">Claude on this account</a>`
       + `<a class="s-signout s-acct" data-acct="reviews" href="${esc(REVIEWS_PAGE)}">Review questions</a>`
+      + (owner ? '<a class="s-signout s-acct" data-acct="accounts" href="/site_accounts.html">Accounts on this site</a>' : '')
       + footExtra
       // TRY AS A GUEST: ?demo=1 boots the kiosk on a local throwaway backend that touches no account.
       + '<a class="s-signout" href="/kiosk.html?demo=1">Try as a guest</a>'

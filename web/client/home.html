@@ -304,6 +304,7 @@ applyTheme(document.documentElement, DEFAULT_THEME);
     await mountHome(root, {
       email: signedIn ? (me.email || '') : '',
       signedIn,
+      siteOwner: signedIn && me.site_owner === true,   // (2026-12-14) the accounts page, linked for the site's owners
       // settings sidebar (2026-10-08): a sidebar tab on Home or Modules opens this page on that tab (site_nav.js).
       startTab: new URLSearchParams(location.search).get('tab'),
       profiles,

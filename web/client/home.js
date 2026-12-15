@@ -70,7 +70,7 @@ export async function mountHome(root, { email = '', profiles, manifests = [], on
                                        makeSettings = null, makeState = null, makeEvents = null,
                                        user = null, bus = null, mountTab = null,
                                        makePersonState = null, makePersonEvents = null,
-                                       signedIn = null, storage = undefined,
+                                       signedIn = null, storage = undefined, siteOwner = false,
                                        // settings sidebar (2026-10-08): the tab to open on, so a sidebar tab on
                                        // Home or Modules (/home.html?tab=inputs) lands on that tab. Unknown: Dashboards.
                                        startTab = null,
@@ -96,7 +96,7 @@ export async function mountHome(root, { email = '', profiles, manifests = [], on
   root.innerHTML = `
     <div class="shell">
       ${siteSideHTML({
-        here: 'dashboards', signedIn: isSignedIn, email,
+        here: 'dashboards', signedIn: isSignedIn, email, owner: siteOwner === true,
         // TRY IT AS SOMEONE NEW (try_new.js): the site as a brand-new person meets it, on a test person, nothing of
         // yours touched. While one is being tried, the strip above the people bar has its actions.
         footExtra: canTry

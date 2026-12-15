@@ -227,6 +227,9 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       check('*** on another page: the same tabs, as links to each settings page (row 2.470) ***', here === VISIBLE_TABS.map((t) => t.id).join()
         && [...box.querySelectorAll('[data-side-tab]')].every((a) => a.getAttribute('href') === `/home.html?tab=${a.dataset.sideTab}`),
         [...box.querySelectorAll('[data-side-tab]')].map((a) => a.getAttribute('href')).join(' '));
+      check('*** (2026-12-14) the accounts page: linked for the site\'s owners only ***', !box.querySelector('[data-acct="accounts"]')
+        && (() => { const o = document.createElement('div'); o.innerHTML = siteSideHTML({ here: 'modules', signedIn: true, search: '', owner: true });
+          return o.querySelector('[data-acct="accounts"]')?.getAttribute('href') === '/site_accounts.html'; })());
       const onTab = document.createElement('div');
       onTab.innerHTML = siteSideHTML({ here: 'home', signedIn: true, search: '', onModule: 'page_devices' });
       check('...Home showing the Devices module: Devices is marked, Home is not (it is a link back to the landing)',

@@ -342,11 +342,12 @@ const manifests = listManifests();
 // them, exactly like the screen). A module that is not on your screen is a try, and "Add it to my screen" puts it
 // there: nothing is added just by looking (Home's rule since 2026-09-30). Signed out, everything is a try.
 let user = null;
-let userEmail = '';   // settings sidebar: shown in the sidebar's foot, as My dashboards does
+let userEmail = '';
+let siteOwner = false;   // (2026-12-14) /api/me `site_owner`: the accounts page is linked for the site's owners   // settings sidebar: shown in the sidebar's foot, as My dashboards does
 const signedIn = (async () => {
   try {
     const r = await fetch('/api/me', { headers: authHeaders(devUser) });
-    if (r.ok) { const me = await r.json(); user = me.user || null; userEmail = me.email || ''; }
+    if (r.ok) { const me = await r.json(); user = me.user || null; userEmail = me.email || ''; siteOwner = me.site_owner === true; }
   } catch { /* offline: the signed-out page is still a working page */ }
 })();
 
@@ -384,7 +385,7 @@ function paintNav() {
   themePick.style.display = 'none';
   // settings sidebar (2026-10-08): signed in, the site's sidebar, the same one My dashboards has (site_nav.js argues
   // why signed in only). The strip above stays in the page, put away by the CSS while the sidebar shows.
-  mountSiteSide(document.querySelector('[data-site-side]'), { here: 'modules', signedIn: true, email: userEmail });
+  mountSiteSide(document.querySelector('[data-site-side]'), { here: 'modules', signedIn: true, email: userEmail, owner: siteOwner });
 }
 
 // ---- the legend: what each one asks of the person using it -------------------------------------------
