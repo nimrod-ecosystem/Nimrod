@@ -17,6 +17,7 @@ not edited. Every name and detail here is made up.</p>
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 import { SECTIONS, parseBrief, serializeBrief, itemsOf, itemView, sortItems, shortView, setItem, addItem, blankBrief, goDocRows,
   otherSections, questionsOf, sectionKey, hashText, saveDecision, conflictName, isConflictFile, BRIEF_PATH, GO_DOC_STEMS,
   SHORT_DEFAULT, BRIEF_CREDIT } from '../health_brief.js';
@@ -387,6 +388,44 @@ const J = JSON.stringify;
     check('*** the page and its file send nothing: no fetch, no storage of the brief, no socket ***',
       [psrc, hsrc].every((s) => !/\bfetch\s*\(|localStorage|sessionStorage|WebSocket|XMLHttpRequest|sendBeacon/.test(s))
       && !/indexedDB/.test(psrc));
+
+    // ---- (2026-12-14, Mike: "These need to be in modules") THE PANEL AND THE PAGE SHARE ONE OPENER (brief_open.js) ----
+    {
+      const { mountBriefWithFolder } = await import('../brief_open.js');
+      const kept = new Map(); const store = { get: async (k) => kept.get(k) || null, put: async (k, h) => { kept.set(k, h); }, del: async (k) => { kept.delete(k); } };
+      const recs = memDir('Records'); recs.queryPermission = async () => 'granted';
+      const opened = [];
+      const fakeBrief = async (into, o) => { opened.push(o.root); into.innerHTML = '<p data-fake-brief>brief</p>'; return { destroy() { into.innerHTML = ''; }, state: () => ({ found: true }) }; };
+      const view = { showDirectoryPicker: async () => recs };
+      const box = document.createElement('div'); document.body.append(box);
+      let B = mountBriefWithFolder(box, { store, view, mountBrief: fakeBrief }); await B.ready;
+      check('*** nothing chosen: the panel asks, with both choices, and no brief is opened ***', B.state().stage === 'asking'
+        && !!box.querySelector('[data-bf-root]') && !!box.querySelector('[data-bf-pick-health]') && opened.length === 0 && box.querySelector('[data-bf-where]').hidden);
+      box.querySelector('[data-bf-pick-health]').click(); await sleep(0); await sleep(0);
+      check('*** "Choose a health folder": remembered, and the brief opens IN it ***', B.state().stage === 'open' && opened.at(-1)?.health === recs
+        && !!box.querySelector('[data-fake-brief]') && kept.get('folder:health') === recs, JSON.stringify(B.state()));
+      check('...the line above says which folder', /Records/.test(box.querySelector('[data-bf-where]').textContent) && !box.querySelector('[data-bf-where]').hidden);
+      B.destroy();
+      B = mountBriefWithFolder(box, { store, view, mountBrief: fakeBrief }); await B.ready;
+      check('*** opened again (allowed): straight into the brief, no question ***', B.state().stage === 'open' && opened.at(-1)?.health === recs);
+      B.destroy();
+      recs.queryPermission = async () => 'prompt';
+      B = mountBriefWithFolder(box, { store, view, mountBrief: fakeBrief }); await B.ready;
+      check('*** the browser wants it allowed again: one button, a line in the panel, never a gate ***', B.state().stage === 'asking'
+        && !!box.querySelector('[data-bf-open]') && !box.querySelector('dialog'));
+      B.destroy();
+      const B2 = mountBriefWithFolder(box, { store, view: {}, mountBrief: fakeBrief }); await B2.ready;
+      check('*** a browser that cannot open folders (a phone): it says so, and offers nothing it cannot do ***',
+        /cannot open a folder/.test(box.textContent) && !box.querySelector('button'));
+      B2.destroy(); box.remove();
+      const { getManifest } = await import('../module.js');
+      await import('../modules/brief.js');
+      const C = await import('../modules_catalog.js');
+      check('*** the Patient brief is a module, in the library\'s catalog ***', getManifest('brief')?.title === 'Patient brief'
+        && C.CATALOG.some((e) => e.type === 'brief' && e.title === 'Patient brief'));
+      const osrc = await (await fetch('../brief_open.js', { cache: 'no-store' })).text();
+      check('...the opener sends nothing either', !/\bfetch\s*\(|localStorage|sessionStorage|WebSocket|XMLHttpRequest|sendBeacon/.test(osrc));
+    }
   } catch (err) {
     check('the suite ran to the end', false, String(err && err.stack || err));
   }

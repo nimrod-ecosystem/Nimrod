@@ -810,6 +810,18 @@ export const CATALOG = [
     why: 'The same file Obsidian opens, so the list is yours wherever you keep working. Due dates, priorities, and '
       + 'sub-lists that open with a press; a tick made in either place shows in the other.',
   },
+  // (2026-12-14, Mike: "These need to be in modules if they aren't already.") The patient brief and its health folder.
+  // 'record' with the things that keep track; `touch`: left alone it is a page to read.
+  {
+    type: 'brief',
+    stage: 'beta',
+    title: 'Patient brief',
+    group: 'record',
+    use: 'touch',
+    lead: 'A health brief and test results, kept as files on this computer.',
+    needs: 'A health folder on this computer, chosen in the panel: the one in your Nimrod folder, or one you already keep. Chrome or Edge.',
+    why: 'What a doctor or a new carer needs to know, in one place you keep yourself. Nothing of it is sent to the site.',
+  },
   // 2026-11-30 (the pages plan step 2; Mike: "The pages are supposed to be modules"): the settings page's Devices tab,
   // whole, in a panel. `touch`: left alone it is a page to read; nothing waits on anybody.
   {

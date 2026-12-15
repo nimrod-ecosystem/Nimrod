@@ -70,6 +70,8 @@ import {
 } from './user_folders.js';
 import { kindOf, addFolderSource, findFolderSource } from './folder_source.js';
 import { checkModelFiles } from './voice_model.js';
+// (2026-12-14) the health folder: chosen on its own, or Data/Health in the Nimrod folder (health_folder.js argues it).
+import { HEALTH_FOLDER_KEY, HEALTH_MODE, healthWhere, pickHealthFolder, forgetHealthFolder } from './health_folder.js';
 import { FONT_EXTS, faceFromName, chosenUserFont, chooseUserFont, userFontOptions, loadDeviceFonts } from './user_fonts.js';
 // CHOOSING (2026-10-02): the device's font and its colour look, on this page, through the menu's own
 // field machinery and choice picker - one engine for every choice in the product.
@@ -556,7 +558,11 @@ export async function readUserFolders({ view = (typeof window !== 'undefined' ? 
   const luts = kinds.find((k) => k.kind === 'luts');
   const choices = deviceChoices({ storage, fontSet, fontsFailed,
     lutFiles: luts && luts.found ? luts.found.items.map((it) => it.name) : null });
-  return { available: available(view), root, kinds, choices, rootPath: readRootPath(storage) };
+  let own = null;
+  try { own = await store.get(HEALTH_FOLDER_KEY); } catch { own = null; }
+  const where = healthWhere({ own, root: rootHandle });
+  const health = { kind: where.kind, words: where.words, permission: own ? await permissionOf(own, HEALTH_MODE) : root.permission, handle: own };
+  return { available: available(view), root, kinds, choices, rootPath: readRootPath(storage), health };
 }
 
 const esc = (s) => String(s == null ? '' : s)
@@ -736,6 +742,19 @@ export function userFoldersHtml(s) {
       parts.push(button('use-root', 'Use the one in your Nimrod folder', s.root.chosen ? '' : 'none chosen yet', k.kind));
     }
   }
+  // --- the health folder (2026-12-14, Mike: "I have no idea where to get to ... the folder picker"). Not one of the tree's
+  // kinds (it lives in Data, and it is read and WRITTEN: the brief is saved into it), so its own few lines here. ---
+  if (s.health) {
+    parts.push('<div class="st-head" data-uf-section="health">Health</div>');
+    parts.push(say([s.health.words, s.health.kind === 'own' ? permissionWords(s.health.permission) : ''].filter(Boolean).join(' '), 'data-uf-where="health"'));
+    parts.push(say('The patient brief and test results are files in it. Nothing is copied or sent: choose a records folder you already keep, '
+      + 'and Nimrod reads and writes it where it is. The Patient brief panel shows them.', 'data-uf-health-note'));
+    if (s.available) parts.push(button('pick-health', 'Choose your health folder…', 'a folder you already keep, or a new one'));
+    if (s.health.kind === 'own') {
+      if (s.health.permission !== 'granted') parts.push(button('allow-health', 'Allow it again', 'the browser asks'));
+      parts.push(button('tree-health', 'Use the one in your Nimrod folder', s.root.chosen ? '' : 'none chosen yet'));
+    }
+  }
   parts.push('<p class="st-hint" style="display:block;margin:8px 0 0" role="status" data-uf-msg></p>');
   return parts.join('\n');
 }
@@ -871,6 +890,16 @@ export function renderUserFolders(el, { view = (typeof window !== 'undefined' ? 
       return;
     }
     if (name === 'clear-check') { artCheck = null; await draw({ load: false }); return; }
+    if (name === 'pick-health' || name === 'allow-health' || name === 'tree-health') {
+      try {
+        if (name === 'pick-health') { const h = await pickHealthFolder({ view, store }); tell(`Health folder: “${h.name}”.`); }
+        else if (name === 'allow-health') { const r = await allowAgain(last?.health?.handle, HEALTH_MODE); tell(r === 'granted' ? 'Allowed.' : 'The browser did not allow it.'); }
+        else { await forgetHealthFolder({ store }); tell('Using the Health folder in your Nimrod folder.'); }
+        tellHost(name, 'health');
+      } catch (err) { tell(err?.name === 'AbortError' ? 'No folder was chosen.' : String(err?.message || err)); }
+      await draw({ load: false });
+      return;
+    }
     if (name === 'download-tree') {
       // A file the person asked for, from this press (row 2.49): the tree as a zip, made in the page.
       try {
