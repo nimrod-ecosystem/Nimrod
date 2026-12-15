@@ -181,6 +181,29 @@ const J = JSON.stringify;
     check('...and reading lists it, so the page can say there are two versions', JSON.stringify(r3.conflicts) === JSON.stringify(['brief.conflict-20261202-100000.md']));
     check('no folder chosen: it says so, and nothing is written', (await saveBriefFile(null, 'x', '')).ok === false
       && (await readBriefFile(null)).found === false);
+    // (2026-12-14, note JR item 1) A HEALTH FOLDER CHOSEN ON ITS OWN: the files sit directly in it, and the Nimrod folder is untouched.
+    {
+      const own = memDir('Records'); const tree = memDir('Nimrod');
+      const H = await import('../health_folder.js');
+      const arg = H.healthArg({ own, root: tree });
+      check('*** healthArg: a health folder chosen on its own wins; else the Nimrod folder; else nothing ***',
+        arg?.health === own && H.healthArg({ root: tree }) === tree && H.healthArg({}) === null);
+      const st = await startBriefFile(arg);
+      check('*** the brief starts DIRECTLY in the chosen health folder (no Data/Health made there), the Nimrod folder untouched ***',
+        st.ok && own.kids.get('brief.md')?.text === blankBrief() && !own.kids.has('Data') && tree.kids.size === 0, JSON.stringify(st));
+      const rr = await readBriefFile(arg);
+      check('...and is read back from there', rr.found && rr.text === blankBrief());
+      const { startResultsFile, readResultsFile } = await import('../health_brief_file.js');
+      await startResultsFile(arg);
+      check('...results.csv beside it', (await readResultsFile(arg)).found && own.kids.has('results.csv'));
+      check('healthWhere says which is in use', H.healthWhere({ own, root: tree }).kind === 'own' && /Records/.test(H.healthWhere({ own }).words)
+        && H.healthWhere({ root: tree }).kind === 'tree' && H.healthWhere({}).kind === 'none');
+      const kept = new Map(); const store = { get: async (k) => kept.get(k) || null, put: async (k, h) => { kept.set(k, h); }, del: async (k) => { kept.delete(k); } };
+      const picked = await H.pickHealthFolder({ view: { showDirectoryPicker: async (o) => (o.mode === 'readwrite' ? own : null) }, store });
+      const back = await H.rememberedHealth({ store });
+      check('*** chosen once, remembered on this device; forgetting goes back to the Nimrod folder ***', picked === own && back.own === own
+        && (await H.forgetHealthFolder({ store }), (await H.rememberedHealth({ store })).own === null));
+    }
     const fsrc = await (await fetch('../health_brief_file.js', { cache: 'no-store' })).text();
     check('*** health_brief_file.js reaches only the folder: no fetch, no storage, no socket ***',
       !/\bfetch\s*\(|localStorage|sessionStorage|indexedDB|WebSocket|XMLHttpRequest|sendBeacon/.test(fsrc)

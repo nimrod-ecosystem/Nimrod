@@ -31,6 +31,19 @@ async function writeText(folder, name, text) {
   const w = await fh.createWritable();
   try { await w.write(text); } finally { await w.close(); }
 }
+// (2026-12-14, note JR item 1) THE HEALTH FOLDER MAY BE CHOSEN ON ITS OWN. Every function here takes either the person's
+// Nimrod folder (the files live in its Data/Health) or `{ health: <folder> }`, a health folder chosen by itself, where the
+// files sit directly (health_folder.js remembers it). Mike: "There should already be settings to pick folders individually
+// wherever needed. The Nimrod folder tree is just a nice prebuilt setup."
+const usable = (root) => !!(root?.health?.getDirectoryHandle || root?.getDirectoryHandle);
+async function healthDir(root, create) {
+  if (root?.health?.getDirectoryHandle) return root.health;
+  if (!root?.getDirectoryHandle) return null;
+  const data = await dir(root, DATA, create);
+  return data ? dir(data, HEALTH, create) : null;
+}
+const NO_FOLDER = 'No Nimrod folder or health folder is chosen on this device.';
+const NOT_MADE = 'The Health folder could not be made in your Nimrod folder.';
 async function namesIn(folder) {
   const out = [];
   try { for await (const [name, h] of folder.entries()) if (h.kind === 'file') out.push(name); } catch { /* not listable */ }
@@ -43,9 +56,8 @@ async function namesIn(folder) {
  */
 export async function readBriefFile(root) {
   const none = { found: false, text: '', hash: hashText(''), conflicts: [] };
-  if (!root?.getDirectoryHandle) return none;
-  const data = await dir(root, DATA, false);
-  const health = data && await dir(data, HEALTH, false);
+  if (!usable(root)) return none;
+  const health = await healthDir(root, false);
   if (!health) return none;
   const text = await textOf(health, FILE);
   const conflicts = (await namesIn(health)).filter(isConflictFile);
@@ -59,10 +71,9 @@ export async function readBriefFile(root) {
  * beside the file, and nothing was overwritten.
  */
 export async function saveBriefFile(root, text, readHash, { now = () => new Date() } = {}) {
-  if (!root?.getDirectoryHandle) return { ok: false, wrote: '', conflict: false, reason: 'No Nimrod folder is chosen on this device.' };
-  const data = await dir(root, DATA, true);
-  const health = data && await dir(data, HEALTH, true);
-  if (!health) return { ok: false, wrote: '', conflict: false, reason: 'The Health folder could not be made in your Nimrod folder.' };
+  if (!usable(root)) return { ok: false, wrote: '', conflict: false, reason: NO_FOLDER };
+  const health = await healthDir(root, true);
+  if (!health) return { ok: false, wrote: '', conflict: false, reason: NOT_MADE };
   const disk = await textOf(health, FILE);
   const decision = saveDecision(readHash, disk);
   const name = decision === 'write' ? FILE : conflictName(now());
@@ -74,39 +85,35 @@ export async function saveBriefFile(root, text, readHash, { now = () => new Date
 
 /** The test results beside the brief (health_results.js, `Data/Health/results.csv`). Never creates. -> { found, text }. */
 export async function readResultsFile(root) {
-  if (!root?.getDirectoryHandle) return { found: false, text: '' };
-  const data = await dir(root, DATA, false);
-  const health = data && await dir(data, HEALTH, false);
+  if (!usable(root)) return { found: false, text: '' };
+  const health = await healthDir(root, false);
   const text = health ? await textOf(health, RESULTS_FILE) : null;
   return text == null ? { found: false, text: '' } : { found: true, text };
 }
 /** Start a results file with only its header line, when there is none. Never replaces one. */
 export async function startResultsFile(root) {
-  if (!root?.getDirectoryHandle) return { ok: false, reason: 'No Nimrod folder is chosen on this device.' };
+  if (!usable(root)) return { ok: false, reason: NO_FOLDER };
   if ((await readResultsFile(root)).found) return { ok: true, existed: true };
-  const data = await dir(root, DATA, true);
-  const health = data && await dir(data, HEALTH, true);
-  if (!health) return { ok: false, reason: 'The Health folder could not be made in your Nimrod folder.' };
+  const health = await healthDir(root, true);
+  if (!health) return { ok: false, reason: NOT_MADE };
   try { await writeText(health, RESULTS_FILE, `${RESULTS_HEADER}\n`); } catch (err) { return { ok: false, reason: String(err?.message || err) }; }
   return { ok: true, existed: false };
 }
 
 /** Save the phone copy (health_phone.js) beside the brief, replacing the last one: it is a view, made again each time. */
 export async function savePhoneFile(root, html) {
-  if (!root?.getDirectoryHandle) return { ok: false, reason: 'No Nimrod folder is chosen on this device.' };
-  const data = await dir(root, DATA, true);
-  const health = data && await dir(data, HEALTH, true);
-  if (!health) return { ok: false, reason: 'The Health folder could not be made in your Nimrod folder.' };
+  if (!usable(root)) return { ok: false, reason: NO_FOLDER };
+  const health = await healthDir(root, true);
+  if (!health) return { ok: false, reason: NOT_MADE };
   try { await writeText(health, PHONE_FILE, String(html ?? '')); } catch (err) { return { ok: false, reason: String(err?.message || err) }; }
   return { ok: true, wrote: PHONE_FILE };
 }
 
 /** Save the phone copy as a PDF beside it (health_pdf.js), replacing the last one. `pdf`: ASCII text, one character per byte. */
 export async function savePhonePDF(root, pdf) {
-  if (!root?.getDirectoryHandle) return { ok: false, reason: 'No Nimrod folder is chosen on this device.' };
-  const data = await dir(root, DATA, true);
-  const health = data && await dir(data, HEALTH, true);
-  if (!health) return { ok: false, reason: 'The Health folder could not be made in your Nimrod folder.' };
+  if (!usable(root)) return { ok: false, reason: NO_FOLDER };
+  const health = await healthDir(root, true);
+  if (!health) return { ok: false, reason: NOT_MADE };
   try { await writeText(health, PHONE_PDF, String(pdf ?? '')); } catch (err) { return { ok: false, reason: String(err?.message || err) }; }
   return { ok: true, wrote: PHONE_PDF };
 }
