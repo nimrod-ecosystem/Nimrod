@@ -124,3 +124,28 @@ export async function startBriefFile(root, opts = {}) {
   if (cur.found) return { ok: true, wrote: '', conflict: false, reason: 'There is already a brief.', existed: true };
   return { ...(await saveBriefFile(root, blankBrief(opts), hashText(''), opts)), existed: false };
 }
+
+// (2026-12-15, note JR item 2) ANY OTHER FILE OF THE HEALTH FOLDER, by name, for what reads a portal download into it
+// (health_import.js: results.csv merged, timeline.csv made) and the timeline that reads it back. The same folder, the same
+// rule: nothing but the folder. A name is one file in the health folder itself, never a path.
+const plainName = (name) => typeof name === 'string' && /^[\w .()-]+$/.test(name) && !name.startsWith('.');
+/** -> { found, text }. Never creates. */
+export async function readHealthText(root, name) {
+  if (!usable(root) || !plainName(name)) return { found: false, text: '' };
+  const health = await healthDir(root, false);
+  const text = health ? await textOf(health, name) : null;
+  return text == null ? { found: false, text: '' } : { found: true, text };
+}
+/** Write (replace) one file in the health folder, made when missing. -> { ok, reason }. */
+export async function writeHealthText(root, name, text) {
+  if (!usable(root)) return { ok: false, reason: NO_FOLDER };
+  if (!plainName(name)) return { ok: false, reason: 'Not a plain file name.' };
+  const health = await healthDir(root, true);
+  if (!health) return { ok: false, reason: NOT_MADE };
+  try { await writeText(health, name, String(text ?? '')); } catch (err) { return { ok: false, reason: String(err?.message || err) }; }
+  return { ok: true, reason: '' };
+}
+/** The health folder's own handle (for finding a download kept inside it), or null. Never creates. */
+export async function healthFolderOf(root) {
+  return usable(root) ? healthDir(root, false) : null;
+}

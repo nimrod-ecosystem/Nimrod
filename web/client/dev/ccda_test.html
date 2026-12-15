@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ccda — a patient-portal download read into the health folder — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>ccda (2026-12-15, note JR items 2 and 3)</h1>
+<p>A portal download (C-CDA documents in an IHE XDM folder) read into results.csv and timeline.csv, and shown on the
+Patient brief. Every name, date and value here is made up.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? `   ${detail}` : ''}`;
+  document.getElementById('results').append(d);
+}
+const J = JSON.stringify;
+const parse = (t) => new DOMParser().parseFromString(t, 'application/xml');
+
+// A made-up visit summary: two results in one panel (one with a range, one high), a text result, a vital sign, a visit,
+// a problem and a medicine. Shaped as a portal writes them (the HL7 namespace, xsi:type on values).
+const DOC = (day, { extraResult = '' } = {}) => `<?xml version="1.0"?>
+<ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+ <code code="34133-9" codeSystem="2.16.840.1.113883.6.1" displayName="Summarization of Episode Note"/>
+ <title>Visit summary</title><effectiveTime value="${day}120000-0500"/>
+ <component><structuredBody>
+  <component><section><code code="30954-2" codeSystem="2.16.840.1.113883.6.1"/><title>Results</title>
+   <entry><organizer classCode="BATTERY" moodCode="EVN"><code code="24320-4" codeSystem="2.16.840.1.113883.6.1"><originalText>Basic panel<reference value="#x"/></originalText></code>
+    <effectiveTime><low value="${day}080000+0000"/></effectiveTime>
+    <component><observation classCode="OBS" moodCode="EVN"><code code="2951-2" codeSystem="2.16.840.1.113883.6.1"><originalText>Sodium<reference value="#a"/></originalText></code>
+     <effectiveTime value="${day}080000+0000"/><value xsi:type="PQ" value="131" unit="mmol/L"/>
+     <interpretationCode code="L" codeSystem="2.16.840.1.113883.5.83"/>
+     <referenceRange><observationRange><text>135 - 145</text><value xsi:type="IVL_PQ"><low value="135" unit="mmol/L"/><high value="145" unit="mmol/L"/></value></observationRange></referenceRange></observation></component>
+    <component><observation classCode="OBS" moodCode="EVN"><code code="2823-3" codeSystem="2.16.840.1.113883.6.1" displayName="Potassium"/>
+     <value xsi:type="REAL" value="4.1"/><referenceRange><observationRange><text>3.5 - 5.0</text></observationRange></referenceRange></observation></component>
+    <component><observation classCode="OBS" moodCode="EVN"><code code="5778-6" codeSystem="2.16.840.1.113883.6.1"><originalText>Urine color</originalText></code>
+     <value xsi:type="ST">Yellow</value></observation></component>
+    ${extraResult}
+   </organizer></entry></section></component>
+  <component><section><code code="8716-3" codeSystem="2.16.840.1.113883.6.1"/><title>Vital signs</title>
+   <entry><organizer classCode="CLUSTER" moodCode="EVN"><effectiveTime value="${day}0900"/>
+    <component><observation><code code="8867-4" codeSystem="2.16.840.1.113883.6.1" displayName="Heart rate"/><value xsi:type="PQ" value="72" unit="/min"/></observation></component>
+   </organizer></entry></section></component>
+  <component><section><code code="46240-8" codeSystem="2.16.840.1.113883.6.1"/><title>Encounters</title>
+   <entry><encounter classCode="ENC" moodCode="EVN"><code code="99213"><originalText>Office visit</originalText></code><effectiveTime><low value="${day}1000"/></effectiveTime>
+    <participant><participantRole><playingEntity><name>Example Clinic</name></playingEntity></participantRole></participant>
+    <entryRelationship><observation><value xsi:type="CD" displayName="Check-up"/></observation></entryRelationship></encounter></entry></section></component>
+  <component><section><code code="11450-4" codeSystem="2.16.840.1.113883.6.1"/><title>Problems</title>
+   <entry><act><entryRelationship><observation><code code="55607006"/><effectiveTime><low value="20250102"/></effectiveTime>
+    <value xsi:type="CD" displayName="Example condition"/>
+    <entryRelationship><observation><code code="33999-4"/><value xsi:type="CD" displayName="Active"/></observation></entryRelationship></observation></entryRelationship></act></entry></section></component>
+  <component><section><code code="10160-0" codeSystem="2.16.840.1.113883.6.1"/><title>Medications</title>
+   <entry><substanceAdministration><effectiveTime xsi:type="IVL_TS"><low value="20250201"/><high value="20250301"/></effectiveTime>
+    <consumable><manufacturedProduct><manufacturedMaterial><code><originalText>Example medicine 10 mg tablet</originalText></code></manufacturedMaterial></manufacturedProduct></consumable>
+   </substanceAdministration></entry></section></component>
+ </structuredBody></component>
+</ClinicalDocument>`;
+
+function memDir(name) {
+  const kids = new Map();
+  const d = { kind: 'directory', name, kids,
+    async getDirectoryHandle(n, o) { if (kids.has(n) && kids.get(n).kind === 'directory') return kids.get(n); if (!o?.create) throw new DOMException('no', 'NotFoundError'); const k = memDir(n); kids.set(n, k); return k; },
+    async getFileHandle(n, o) {
+      if (kids.has(n) && kids.get(n).kind === 'file') return kids.get(n);
+      if (!o?.create) throw new DOMException('no', 'NotFoundError');
+      const f = memFile(n, ''); kids.set(n, f); return f;
+    },
+    async *entries() { for (const e of kids) yield e; } };
+  return d;
+}
+function memFile(name, text) {
+  const f = { kind: 'file', name, text,
+    async getFile() { return { text: async () => f.text }; },
+    async createWritable() { let buf = ''; return { async write(t) { buf += t; }, async close() { f.text = buf; } }; } };
+  return f;
+}
+
+(async () => {
+  try {
+    const C = await import('../ccda.js');
+    const d = C.readCcda(DOC('20260301'), { parse });
+    check('*** a visit summary: read, with its title and date ***', d.ok && d.title === 'Visit summary' && d.date === '2026-03-01', J([d.ok, d.title, d.date, d.why]));
+    const na = d.results.find((r) => r.test === 'Sodium');
+    check('*** a result: its own words (not the reference inside), its number, unit, range, flag, LOINC and panel ***',
+      na && na.value === 131 && na.unit === 'mmol/L' && na.low === 135 && na.high === 145 && na.flag === 'L' && na.loinc === '2951-2'
+      && na.panel === 'Basic panel' && na.date === '2026-03-01', J(na));
+    const k = d.results.find((r) => r.test === 'Potassium');
+    check('...a result with only a displayName, no date of its own (the panel\'s), and its range only in words', k && k.value === 4.1
+      && k.date === '2026-03-01' && k.low === 3.5 && k.high === 5, J(k));
+    const u = d.results.find((r) => r.test === 'Urine color');
+    check('...a result in words: kept as words, no number', u && u.value === null && u.text === 'Yellow', J(u));
+    check('*** a vital sign, a visit (with where and why), a problem (not its status) and a medicine (from and until) ***',
+      d.vitals[0]?.test === 'Heart rate' && d.vitals[0].value === 72
+      && d.encounters[0]?.title === 'Office visit' && d.encounters[0].where === 'Example Clinic' && d.encounters[0].detail === 'Check-up'
+      && J(d.problems.map((p) => p.title)) === J(['Example condition']) && d.problems[0].date === '2025-01-02'
+      && d.meds[0]?.title === 'Example medicine 10 mg tablet' && d.meds[0].date === '2025-02-01' && d.meds[0].until === '2025-03-01',
+      J([d.vitals, d.encounters, d.problems, d.meds]));
+    check('*** not a C-CDA document (the folder\'s METADATA.XML, a style sheet, broken XML): ok false, nothing thrown ***',
+      C.readCcda('<?xml version="1.0"?><Metadata/>', { parse }).ok === false && C.readCcda('<<not xml', { parse }).ok === false
+      && C.readCcda('', { parse }).ok === false);
+    check('dayOf', C.dayOf('20260717161115+0000') === '2026-07-17' && C.dayOf('2026') === '' && C.dayOf(null) === '');
+
+    // ---- THE FOLDER: read every document, keep each result once ----
+    const I = await import('../health_import.js');
+    const xdm = memDir('IHE_XDM'); const sub = memDir('Someone1'); xdm.kids.set('Someone1', sub);
+    sub.kids.set('DOC0001.XML', memFile('DOC0001.XML', DOC('20260301')));
+    // The next visit's summary repeats the last results (as portals do) and adds a new one.
+    sub.kids.set('DOC0002.XML', memFile('DOC0002.XML', DOC('20260301', { extraResult: '<component><observation><code displayName="Glucose"/><effectiveTime value="20260305"/><value xsi:type="PQ" value="99" unit="mg/dL"/></observation></component>' })));
+    sub.kids.set('METADATA.XML', memFile('METADATA.XML', '<Metadata/>'));
+    sub.kids.set('STYLE.XSL', memFile('STYLE.XSL', '<xsl/>'));
+    const prog = [];
+    const got = await I.readDownload(xdm, { parse, onProgress: (n, t) => prog.push(`${n}/${t}`) });
+    check('*** the folder: two documents read, the other XML skipped, the style sheet not even opened ***', got.docs === 2 && got.skipped === 1 && got.files === 3
+      && prog.at(-1) === '3/3', J([got.docs, got.skipped, got.files, prog]));
+    check('*** each numeric result ONCE, though both summaries repeat it; words-only results left out of the numbers ***',
+      J(got.results.map((r) => `${r.date} ${r.test} ${r.value}`)) === J(['2026-03-01 Heart rate 72', '2026-03-01 Potassium 4.1', '2026-03-01 Sodium 131', '2026-03-05 Glucose 99']),
+      J(got.results.map((r) => `${r.date} ${r.test} ${r.value}`)));
+    check('*** the timeline: the visit once, the problem from when it was first noted, the medicine from when it started; oldest first ***',
+      J(got.timeline.map((e) => `${e.date} ${e.kind} ${e.title}`)) === J(['2025-01-02 problem Example condition', '2025-02-01 medicine Example medicine 10 mg tablet', '2026-03-01 visit Office visit']),
+      J(got.timeline));
+
+    // ---- results.csv: a person's own lines kept, the import's replaced ----
+    const mine = 'date,test,value,unit,low,high,note,source\n2026-02-01,Weight,61,kg,,,,home scale\n';
+    const m1 = I.mergeResults(mine, got.results);
+    const { parseResults } = await import('../health_results.js');
+    const p1 = parseResults(m1);
+    check('*** merged: the person\'s own line kept as it was, the download\'s added, every line readable ***', p1.rows.length === 5 && !p1.problems.length
+      && m1.includes('2026-02-01,Weight,61,kg,,,,home scale') && p1.rows.filter((r) => r.source === I.IMPORT_SOURCE).length === 4, m1);
+    const sod = p1.rows.find((r) => r.test === 'Sodium');
+    check('...a result keeps its range (low/high read by the brief) and its panel and flag as the note', sod.low === 135 && sod.high === 145
+      && sod.note === 'Basic panel; flag L', J(sod));
+    const m2 = I.mergeResults(m1, got.results.slice(0, 2));
+    check('*** read again: the import\'s old lines REPLACED, not doubled; the person\'s line still there ***',
+      parseResults(m2).rows.length === 3 && m2.includes('home scale'), m2);
+    check('...no results file yet: made with the header', I.mergeResults('', got.results).startsWith('date,test,value,unit,low,high,note,source\n'));
+    check('...a value with a comma or a quote is quoted, as a spreadsheet reads it', I.mergeResults('', [{ date: '2026-01-01', test: 'A, "b"', value: 1, text: '1', unit: '' }]).includes('"A, ""b"""'));
+
+    // ---- importDownload into a health folder chosen on its own, with the download kept inside it ----
+    const health = memDir('Records'); health.kids.set('IHE_XDM', xdm);
+    health.kids.set('results.csv', memFile('results.csv', mine));
+    const root = { health };
+    check('*** the download kept in the health folder is found by itself ***', (await I.downloadIn(root)) === xdm);
+    const r = await I.importDownload(root, xdm, { parse });
+    check('*** imported: results.csv merged and timeline.csv written in the health folder; the download untouched ***', r.ok && r.docs === 2
+      && r.results === 4 && r.events === 3 && health.kids.get('results.csv').text.includes('home scale')
+      && health.kids.get('timeline.csv')?.text.startsWith(I.TIMELINE_HEADER) && sub.kids.size === 4 && sub.kids.get('DOC0001.XML').text === DOC('20260301'), J(r));
+    const empty = memDir('Empty');
+    const r0 = await I.importDownload(root, empty, { parse });
+    check('...a folder with no documents: says so, writes nothing', !r0.ok && /no XML files/.test(r0.reason) && health.kids.get('timeline.csv').text.includes('Office visit'));
+
+    // ---- the Patient brief shows it: results, the timeline, and the button; no brief needed first ----
+    const { mountBriefPage, parseTimeline, monthWords } = await import('../brief_page.js');
+    check('parseTimeline and monthWords', J(parseTimeline(health.kids.get('timeline.csv').text).map((e) => e.kind)) === J(['problem', 'medicine', 'visit'])
+      && monthWords('2026-03') === 'March 2026');
+    const el = document.createElement('div'); document.body.append(el);
+    const pg = await mountBriefPage(el, { root });
+    check('*** no brief yet, but results and a timeline: both show, under "Start a brief" ***', !!el.querySelector('[data-act="start"]')
+      && !!el.querySelector('[data-sec="results"] [data-result="Sodium"]') && el.querySelectorAll('[data-sec="timeline"] [data-tl-kind]').length === 3
+      && /March 2026/.test(el.querySelector('[data-sec="timeline"]').textContent), el.textContent.slice(0, 300));
+    check('*** the words say where the files are: the health folder, not Data/Health ***', /brief\.md in your health folder/.test(el.textContent)
+      && !/Data\/Health/.test(el.textContent));
+    check('*** the download in the folder offers itself: one press reads it ***', !!el.querySelector('[data-sec="import"] [data-act="import"]'));
+    health.kids.delete('timeline.csv');
+    el.querySelector('[data-act="import"]').click();
+    for (let i = 0; i < 50 && !health.kids.has('timeline.csv'); i++) await sleep(20);
+    await sleep(20);
+    check('*** pressed: read, written, and the page says how much ***', health.kids.has('timeline.csv')
+      && /Read 2 documents from the download: 4 test results and 3 timeline entries/.test(el.textContent), el.textContent.slice(0, 400));
+    pg.destroy(); el.remove();
+
+    for (const f of ['../ccda.js', '../health_import.js']) {
+      const src = await (await fetch(f, { cache: 'no-store' })).text();
+      check(`*** ${f.slice(3)} sends nothing: no fetch, no storage, no socket ***`, !/\bfetch\s*\(|localStorage|sessionStorage|indexedDB|WebSocket|XMLHttpRequest|sendBeacon/.test(src));
+    }
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,165 @@
+// ccda.js -- READING A PATIENT-PORTAL DOWNLOAD: C-CDA documents, as in an IHE XDM folder (2026-12-15; note JR item 2).
+//
+// What a person gets when they press "Download" in a patient portal: a folder (IHE_XDM/<name>/) of
+// XML files, DOC0001.XML and so on, each one HL7 C-CDA document, usually a "Summarization of Episode Note" per visit. The
+// sections inside are coded the same everywhere (LOINC): Results 30954-2, Vital signs 8716-3, Encounters 46240-8,
+// Problems 11450-4, Medications 10160-0. This file turns ONE document's text into one plain shape. PURE: it is handed a
+// DOMParser (the browser's), reads no file, keeps nothing and sends nothing; health_import.js reads the folder.
+//
+// WHAT IT KEEPS, argued: what the health folder already shows (numbers over time: health_results.js) and what a timeline
+// needs (a date and a few words: visits, problems, medicines). The rest (insurance, care team, notes' full text) is left
+// in the download, where it stays readable; a second copy of everything would be a second thing to keep in step.
+
+export const HL7 = 'urn:hl7-org:v3';
+const XSI = 'http://www.w3.org/2001/XMLSchema-instance';
+const LOINC = '2.16.840.1.113883.6.1';
+export const SECTION = Object.freeze({ results: '30954-2', vitals: '8716-3', encounters: '46240-8', problems: '11450-4', meds: '10160-0' });
+// Kinds of value read as a number (the results file needs one); the rest are kept as words on the timeline.
+const NUMERIC = new Set(['PQ', 'REAL', 'INT']);
+
+const kids = (el, name) => (el ? [...el.children].filter((c) => c.localName === name) : []);
+const kid = (el, name) => kids(el, name)[0] || null;
+const path = (el, ...names) => names.reduce((e, n) => kid(e, n), el);
+const all = (el, name) => (el ? [...el.getElementsByTagNameNS(HL7, name)] : []);
+const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
+
+/** "20260717161115+0000" -> "2026-07-17"; anything shorter than a day -> ''. PURE. */
+export function dayOf(v) {
+  const m = /^(\d{4})(\d{2})(\d{2})/.exec(String(v || ''));
+  return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+}
+/** The date an element carries: effectiveTime's value, else its low, else its high. */
+function whenOf(el) {
+  const t = kid(el, 'effectiveTime');
+  if (!t) return '';
+  return dayOf(t.getAttribute('value')) || dayOf(kid(t, 'low')?.getAttribute('value')) || dayOf(kid(t, 'high')?.getAttribute('value'));
+}
+/** A code's words: its own text (without the reference inside), else displayName, else a translation's. */
+function nameOf(code) {
+  if (!code) return '';
+  const ot = kid(code, 'originalText');
+  if (ot) {
+    const words = clean([...ot.childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join(' '));
+    if (words) return words;
+  }
+  return clean(code.getAttribute('displayName')) || clean(kids(code, 'translation').map((t) => t.getAttribute('displayName')).find(Boolean));
+}
+const loincOf = (code) => (code && code.getAttribute('codeSystem') === LOINC ? code.getAttribute('code') || '' : '');
+const typeOf = (v) => String(v?.getAttributeNS(XSI, 'type') || v?.getAttribute('xsi:type') || '').replace(/^.*:/, '');
+const num = (s) => { const n = Number(String(s ?? '').trim()); return s != null && String(s).trim() !== '' && Number.isFinite(n) ? n : null; };
+
+/** One observation's value: { value (number or null), text, unit, type }. */
+function valueOf(obs) {
+  const v = kid(obs, 'value');
+  if (!v) return null;
+  const type = typeOf(v);
+  if (NUMERIC.has(type)) return { type, value: num(v.getAttribute('value')), text: clean(v.getAttribute('value')), unit: clean(v.getAttribute('unit')) };
+  if (type === 'IVL_PQ' || type === 'IVL_REAL') {
+    const lo = kid(v, 'low')?.getAttribute('value'); const hi = kid(v, 'high')?.getAttribute('value');
+    return { type, value: null, text: [lo, hi].filter(Boolean).join(' - '), unit: clean(kid(v, 'low')?.getAttribute('unit') || kid(v, 'high')?.getAttribute('unit')) };
+  }
+  if (type === 'CD' || type === 'CE' || type === 'CO') return { type, value: null, text: nameOf(v) || clean(v.getAttribute('code')), unit: '' };
+  if (type === 'ST') return { type, value: null, text: clean(v.textContent), unit: '' };
+  return { type, value: null, text: '', unit: '' };   // ED (a report) and the rest: in the download, not here
+}
+/** The normal range: { low, high } as numbers where given (an IVL_PQ, else "30 - 100" in its text). */
+function rangeOf(obs) {
+  const r = path(obs, 'referenceRange', 'observationRange');
+  if (!r) return { low: null, high: null };
+  const v = kid(r, 'value');
+  let low = num(kid(v, 'low')?.getAttribute('value')), high = num(kid(v, 'high')?.getAttribute('value'));
+  if (low == null && high == null) {
+    const m = /(-?\d+(?:\.\d+)?)\s*-\s*(-?\d+(?:\.\d+)?)/.exec(clean(kid(r, 'text')?.textContent));
+    if (m) { low = num(m[1]); high = num(m[2]); }
+  }
+  return { low, high };
+}
+const flagOf = (obs) => clean(kid(obs, 'interpretationCode')?.getAttribute('code'));
+
+function sectionsOf(doc) {
+  const out = {};
+  for (const sec of all(doc, 'section')) {
+    const code = kid(sec, 'code')?.getAttribute('code');
+    for (const [k, c] of Object.entries(SECTION)) if (code === c) (out[k] ||= []).push(sec);
+  }
+  return out;
+}
+
+/** Results and vital signs: each observation with a value, its panel's name and date where it has none of its own. */
+function measuresIn(sections) {
+  const out = [];
+  for (const sec of sections || []) {
+    for (const obs of all(sec, 'observation')) {
+      const v = valueOf(obs);
+      if (!v || (v.value == null && !v.text)) continue;
+      const org = obs.parentElement?.parentElement?.localName === 'organizer' ? obs.parentElement.parentElement : null;
+      const code = kid(obs, 'code');
+      const date = whenOf(obs) || whenOf(org);
+      if (!date) continue;
+      out.push({ date, test: nameOf(code), loinc: loincOf(code), panel: org ? nameOf(kid(org, 'code')) : '', ...v, ...rangeOf(obs), flag: flagOf(obs) });
+    }
+  }
+  return out.filter((r) => r.test);
+}
+
+function encountersIn(sections) {
+  const out = [];
+  for (const sec of sections || []) {
+    for (const enc of all(sec, 'encounter')) {
+      const date = whenOf(enc);
+      if (!date) continue;
+      const where = clean(all(enc, 'playingEntity').map((p) => kid(p, 'name')?.textContent).find((x) => clean(x)) || '');
+      const reasons = all(enc, 'observation').map((o) => nameOf(kid(o, 'value'))).filter(Boolean);
+      out.push({ date, title: nameOf(kid(enc, 'code')) || 'Visit', where, detail: [...new Set(reasons)].slice(0, 3).join('; ') });
+    }
+  }
+  return out;
+}
+
+function problemsIn(sections) {
+  const out = [];
+  for (const sec of sections || []) {
+    for (const obs of all(sec, 'observation')) {
+      if (kid(obs, 'code')?.getAttribute('code') === '33999-4') continue;   // the status observation inside a problem
+      const name = nameOf(kid(obs, 'value'));
+      if (!name) continue;
+      out.push({ date: whenOf(obs) || whenOf(obs.parentElement?.parentElement), title: name });
+    }
+  }
+  return out;
+}
+
+function medsIn(sections) {
+  const out = [];
+  for (const sec of sections || []) {
+    for (const sa of all(sec, 'substanceAdministration')) {
+      const name = nameOf(path(sa, 'consumable', 'manufacturedProduct', 'manufacturedMaterial', 'code'))
+        || clean(path(sa, 'consumable', 'manufacturedProduct', 'manufacturedMaterial', 'name')?.textContent);
+      if (!name) continue;
+      const t = kids(sa, 'effectiveTime').find((e) => kid(e, 'low') || kid(e, 'high'));
+      out.push({ date: dayOf(kid(t, 'low')?.getAttribute('value')), until: dayOf(kid(t, 'high')?.getAttribute('value')), title: name });
+    }
+  }
+  return out;
+}
+
+/**
+ * One C-CDA document's text -> { ok, title, date, results, vitals, encounters, problems, meds, why }.
+ * `parse(text)` -> a Document (the browser's `new DOMParser().parseFromString(text, 'application/xml')`).
+ * Not a C-CDA document (another XML file, a style sheet): ok false with the reason, nothing thrown.
+ */
+export function readCcda(text, { parse }) {
+  const none = { ok: false, title: '', date: '', results: [], vitals: [], encounters: [], problems: [], meds: [] };
+  let doc;
+  try { doc = parse(String(text ?? '')); } catch (err) { return { ...none, why: `not readable: ${String(err?.message || err)}` }; }
+  const root = doc?.documentElement;
+  if (!root || root.localName !== 'ClinicalDocument' || root.namespaceURI !== HL7) return { ...none, why: 'not a C-CDA document' };
+  const s = sectionsOf(root);
+  return {
+    ok: true,
+    title: clean(kid(root, 'title')?.textContent) || nameOf(kid(root, 'code')),
+    date: whenOf(root) || dayOf(kid(root, 'effectiveTime')?.getAttribute('value')),
+    results: measuresIn(s.results), vitals: measuresIn(s.vitals), encounters: encountersIn(s.encounters),
+    problems: problemsIn(s.problems), meds: medsIn(s.meds), why: '',
+  };
+}
