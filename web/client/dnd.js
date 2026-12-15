@@ -190,7 +190,7 @@ const keep = (row) => {
 // member] } — a "no" from an earlier ask, carried into every new one, so that person counted as having answered already
 // and their screen was never asked (only the pill with End showed). The fields a write decides are listed here; one a
 // write leaves out is saved as null, which every reader above already takes as absent.
-export const DND_STATE_FIELDS = Object.freeze(['phase', 'startsAt', 'since', 'pausedUntil', 'ask', 'noFrom', 'pausedBy', 'by', 'setAt']);
+export const DND_STATE_FIELDS = Object.freeze(['phase', 'startsAt', 'since', 'pausedUntil', 'ask', 'noFrom', 'noAt', 'pausedBy', 'by', 'setAt']);
 /** The patch that makes a merging save leave exactly `next`'s state fields (the rest of the row untouched). PURE. */
 export function dndPatch(prev, next) {
   const out = {};
@@ -229,9 +229,21 @@ function noRow(row, now, opts = {}) {
   const asked = ids(row?.ask);
   const who = typeof opts.who === 'string' ? opts.who : '';
   if (!asked.length || !who || !asked.includes(who)) return onRow(row, now, opts);
-  const noFrom = [...new Set([...ids(row?.noFrom), who])];
+  const noFrom = [...new Set([...noesOf(row), who])];
   if (asked.every((p) => noFrom.includes(p))) return onRow(row, now, opts);
-  return { ...row, noFrom };
+  return { ...row, noFrom, noAt: row?.setAt ?? null };
+}
+
+/**
+ * The "no"s that belong to THIS ask: `noFrom` counts only when stamped with the ask's own `setAt` (`noAt`). (2026-12-14,
+ * live, twice.) A screen still on old code saves a new ask over the row without clearing the last ask's `noFrom`
+ * (the save merges, see dndPatch), and the person asked then counted as having answered: no question on their screen.
+ * Stamping makes a leftover harmless whoever wrote it. A "no" from a screen on old code carries no stamp, so it is not
+ * shown as answered elsewhere; it still starts Do not disturb when it is the last one, because that happens in the write
+ * itself. PURE.
+ */
+export function noesOf(row) {
+  return row && row.noAt != null && row.noAt === row.setAt ? ids(row.noFrom) : [];
 }
 
 /** EVERYBODY: the default for whom the warning asks (Mike's "default notification group including everyone"). */

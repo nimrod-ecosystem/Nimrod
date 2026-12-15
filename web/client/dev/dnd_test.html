@@ -473,6 +473,15 @@ function fakeStore() {
         check('dndPatch: a state field the new row leaves out is saved as null; settings and the new fields are kept',
           J(dndPatch({ phase: 'asking', noFrom: ['k'], ask: ['k'], question: 'Q' }, { phase: 'off', question: 'Q' }))
             === J({ ask: null, noFrom: null, phase: 'off', question: 'Q' }));
+        // *** A SCREEN ON OLD CODE writes a new ask over a leftover "no" (live, 2026-12-14, Mike's row after the deploy). ***
+        stM.make('mo', DND_KEY).set({ phase: 'asking', setAt: tL + 5, ask: ['kit'], noFrom: ['kit'] });
+        await sleep(0); MB.paint();
+        const kq2 = hK.querySelector('.dnd-live[data-dnd-person="mo"]');
+        const kb2 = [...(kq2?.querySelectorAll('[data-dnd-act]') || [])].map((b) => b.dataset.dndAct).join();
+        check('*** a leftover "no" not stamped for this ask is ignored: kit is still asked ***', kb2.startsWith('yes,no'), `[${kb2}]`);
+        const { noesOf } = await import('../dnd.js');
+        check('noesOf: only a no stamped with this ask counts', J(noesOf({ setAt: 5, noAt: 5, noFrom: ['a'] })) === '["a"]'
+          && J(noesOf({ setAt: 6, noAt: 5, noFrom: ['a'] })) === '[]' && J(noesOf({ setAt: 6, noFrom: ['a'] })) === '[]');
         MA.destroy(); MB.destroy(); hM.remove(); hK.remove();
       }
       lookB = 'corner'; boxB = null; tL = T + 120000;

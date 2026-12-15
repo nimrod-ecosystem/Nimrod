@@ -27,7 +27,7 @@
 // ASKING (Mike, rows 2.479-2.480, note IA 2): no countdown. The asked see their OWN question (dnd.js questionOf, a setting
 // on their row: "Do you need to leave your office for anything?") with Yes / No; the asker sees "Asking Lee..." with
 // Cancel, and, once nobody has answered for the nudge time, "Start anyway" -- offered, never done by itself.
-import { DND_KEY, dndNow, dndApply, dndPatch, clockLeft, askedOf, questionOf } from './dnd.js';
+import { DND_KEY, dndNow, dndApply, dndPatch, noesOf, clockLeft, askedOf, questionOf } from './dnd.js';
 import { noticeStack } from './live_notices.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -146,9 +146,9 @@ export function createDndHost({ host, people, selfId = () => '', makePersonState
     const row0 = rowOf(pid);
     const self = (() => { try { return selfId() || ''; } catch { return ''; } })();
     const asked = !!self && askedOf(row0, pid).includes(self);
-    const saidNo = asked && Array.isArray(row0.noFrom) && row0.noFrom.includes(self);
+    const saidNo = asked && noesOf(row0).includes(self);   // only this ask's no's (dnd.js noesOf)
     let words = '', btns = [];
-    const waitingOn = () => askedOf(row0, pid).filter((id) => id !== pid && !(Array.isArray(row0.noFrom) && row0.noFrom.includes(id)))
+    const waitingOn = () => askedOf(row0, pid).filter((id) => id !== pid && !noesOf(row0).includes(id))
       .map((id) => rows.get(id)?.name || '').filter(Boolean);
     let cancel = false;
     if (ph.phase === 'asking') {
