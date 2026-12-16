@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory() as root:
     check('plan: a PDF with a text file of its name anywhere is left alone; a name filed twice is done once; a sync '
           "program's folder is left out", names == ['blank scan.pdf', 'note one.pdf'], names)
     check('...copies go to <folder>/.text_copies/<name>.txt', all(t.startswith(out) and t.endswith('.txt') for _, t in todo))
-    check('tidy: page breaks and runs of blank lines folded', T.tidy('a  \n\n\n\nb\fc') == 'a\n\nb\n\nc\n', repr(T.tidy('a  \n\n\n\nb\fc')))
+    check('tidy: runs of blank lines folded; page breaks kept, one per page, none at the end', T.tidy('a  \n\n\n\nb\fc\f') == 'a\n\nb\n\f\nc\n', repr(T.tidy('a  \n\n\n\nb\fc\f')))
 
     pop = tool_dir('NIMROD_POPPLER', 'pdftotext')
     if pop is False:

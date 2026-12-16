@@ -86,22 +86,30 @@ function readCcdaText(text, parse) {
 
 const HEADING_CAPS = /^[A-Z][A-Z0-9 /&,()'.-]{2,60}:?$/;
 const HEADING_COLON = /^[A-Z][A-Za-z0-9 /&,()'-]{2,50}:$/;
+// A page break (a form feed, as pdftotext and web/tools/pdf_text_copies.py write them) moves to the next page; each part
+// says the page it starts on, so the original PDF can be opened there. Text with no page breaks has no pages.
 function textParts(text) {
-  const lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+  const all = String(text || '').replace(/\r\n?/g, '\n');
+  const paged = all.includes('\f');
+  const lines = all.split('\n');
   const md = lines.some((l) => /^#{1,6}\s+\S/.test(l));
   const parts = [];
-  let cur = { title: 'The start', text: [] };
-  for (const l of lines) {
+  let page = 1;
+  let cur = { title: 'The start', text: [], page };
+  for (const raw of lines) {
+    const breaks = raw.split('\f').length - 1;
+    const l = breaks ? raw.replace(/\f/g, '') : raw;
+    if (breaks) { page += breaks; if (!cur.text.join('').trim()) cur.page = page; if (!l.trim()) continue; }
     const s = l.trim();
     const mdHead = md && /^#{1,6}\s+(\S.*)$/.exec(s);
     const isHead = mdHead || (!md && s.length >= 3 && (HEADING_CAPS.test(s) && /[A-Z]{3}/.test(s) || HEADING_COLON.test(s)));
     if (isHead) {
       if (cur.text.join('').trim()) parts.push(cur);
-      cur = { title: clean(mdHead ? mdHead[1] : s.replace(/:$/, '')), text: [] };
+      cur = { title: clean(mdHead ? mdHead[1] : s.replace(/:$/, '')), text: [], page };
     } else cur.text.push(l);
   }
   if (cur.text.join('').trim()) parts.push(cur);
-  return parts.map((p) => ({ title: p.title, text: clean(p.text.join('\n')), depth: 0 }));
+  return parts.map((p) => ({ title: p.title, text: clean(p.text.join('\n')), depth: 0, ...(paged ? { page: p.page } : {}) }));
 }
 
 function htmlParts(text, parse) {

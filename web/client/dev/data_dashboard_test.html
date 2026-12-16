@@ -101,7 +101,7 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     const H = await import('../data_hub.js');
     const health = memDir('Records', { 'results.csv': RESULTS, 'brief.md': '# x', Tables: memDir('Tables', { 'meds.tsv': MEDS, 'contacts.csv': NODATE, Deep: memDir('Deep', { A: memDir('A', { B: memDir('B', { 'deep.csv': RESULTS }) }) }) }),
       IHE_XDM: memDir('IHE_XDM', { 'x.csv': RESULTS, Doe: memDir('Doe', { 'DOC0001.XML': CCDA, 'METADATA.XML': '<x/>' }) }),
-      Sorted: memDir('Sorted', { '2026-04-20 neuro note.txt': NOTE, 'scan.pdf': '%PDF', 'report.pdf': '%PDF', '.ocr_cache': memDir('.ocr_cache', { 'report.txt': 'Chest X-ray: clear.' }) }),
+      Sorted: memDir('Sorted', { '2026-04-20 neuro note.txt': NOTE, 'scan.pdf': '%PDF', 'report.pdf': '%PDF', '.ocr_cache': memDir('.ocr_cache', { 'report.txt': 'CHEST X-RAY\nClear.\n\f\nFINDINGS\nNo pneumonia seen.\n' }) }),
       '.stfolder': memDir('.stfolder', { 'sync.txt': 'seizure' }) });
     const listed = await H.listTables(health);
     check('*** tables found a few folders deep, the portal download and anything deeper left out ***',
@@ -217,6 +217,26 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     infoBox.querySelector('[data-di-term="Sodium"]').click();
     check('*** a thing\'s name pressed in the summary: it is looked for in the documents ***', infoBox.querySelector('[data-di-found]')?.dataset.diFound === '1'
       && infoBox.querySelector('[data-di-q]').value === 'Sodium');
+    infoBox.querySelector('[data-di-act="clear"]').click();
+    const rep = hub.get().docs.find((d) => /report/.test(d.path));
+    check('*** a text copy with page breaks: each part knows its page; the PDF it came from is kept to show ***',
+      rep?.sections.map((x) => `${x.title}:${x.page}`).join(',') === 'CHEST X-RAY:1,FINDINGS:2' && rep.pdf?.path === 'Sorted/report.pdf', J(rep?.sections));
+    check('...a document with no page breaks has no pages', hub.get().docs.every((d) => d === rep || d.sections.every((x) => x.page == null)));
+    info.find('pneumonia');
+    infoBox.querySelector('[data-di-open]').click();
+    const showBtn = infoBox.querySelector('[data-di-act="original"]');
+    const otherOpen = () => { info.find('seizure'); infoBox.querySelector('[data-di-open]').click(); return !infoBox.querySelector('[data-di-act="original"]'); };
+    showBtn?.click();
+    for (let i = 0; i < 50 && !infoBox.querySelector('[data-di-orig],[data-di-orig-none]'); i++) await sleep(20);
+    const frame = infoBox.querySelector('[data-di-orig]');
+    check('*** Show the original: the PDF in this panel, at the page of the place shown (page 2), or in words why not ***',
+      !!showBtn && /page 2/.test(infoBox.querySelector('[data-di-orig-at]')?.textContent || '')
+      && (frame ? /^blob:.*#page=2$/.test(frame.getAttribute('src')) : /cannot show PDFs. The original is Sorted\/report\.pdf/.test(infoBox.textContent)),
+      infoBox.textContent.slice(0, 200));
+    infoBox.querySelector('[data-di-act="text"]').click();
+    check('...Back to the text: the text copy again, at the word', !!infoBox.querySelector('[data-di-doc]') && !infoBox.querySelector('[data-di-orig]')
+      && /in FINDINGS/.test(infoBox.querySelector('[data-di-at]')?.textContent || ''), infoBox.querySelector('[data-di-at]')?.textContent);
+    check('...a document that is not a PDF\'s copy has no Show the original', otherOpen());
     infoBox.querySelector('[data-di-act="clear"]').click();
 
     // Charts, set to the chosen data, on the same hub.

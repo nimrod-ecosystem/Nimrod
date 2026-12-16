@@ -68,6 +68,10 @@ export function mountDataInfo(el, { hub = dataHub(), say = () => {} } = {}) {
   // opened in this panel at the word ("ctrl F-ed to the term"), with Next and Previous between its places.
   let query = '';          // the phrase searched for ('' = no search: the summary)
   let typed = '';          // what is in the box (searched on Find or Enter, not on every key: a few hundred documents)
+  // THE ORIGINAL (Mike, 2026-12-16: "Would it be better to just add a PDF viewer?"): the text copy is what is searched;
+  // the PDF it came from is shown in this panel by the browser's own PDF viewer, at the page of the place shown. No
+  // library to download. Shown in the panel, not a new window, so nothing is left open over the screen.
+  let orig = null;         // { url, page } while the original is shown
   let open = null;         // { id, part } the document shown, or null
   let hit = 0;             // which place in the open document is current
   const found = () => searchDocs(hub.get().docs || [], query, hub.view().choice || {});
@@ -96,11 +100,40 @@ export function mountDataInfo(el, { hub = dataHub(), say = () => {} } = {}) {
     if (!doc) { open = null; return resultsHTML(); }
     return `<div class="di-row"><button type="button" class="di-btn" data-di-act="back">Back to the list</button>
         <button type="button" class="di-btn" data-di-act="prev">Previous</button><button type="button" class="di-btn" data-di-act="next">Next</button>
+        ${doc.pdf ? '<button type="button" class="di-btn" data-di-act="original">Show the original</button>' : ''}
         <span class="di-hint" data-di-at role="status"></span></div>
       <h2 data-di-doc="${esc(doc.id)}">${esc(doc.title)}</h2><p class="di-hint">${esc([doc.when, doc.where, doc.path].filter(Boolean).join(' · '))}</p>
       ${doc.sections.map((s, i) => `<section class="di-part" data-di-sec="${i}" data-di-title="${esc(s.title)}"><h3>${esc(s.title)}${BACKGROUND_WORDS.test(s.title) ? ' <span class="di-tag">history</span>' : ''}</h3>
         <div class="di-text">${markedHTML(s.text, query)}</div></section>`).join('')}`;
   }
+  function origHTML() {
+    const doc = (hub.get().docs || []).find((d) => d.id === open?.id);
+    const nav = el.ownerDocument?.defaultView?.navigator;
+    const can = nav?.pdfViewerEnabled !== false;
+    return `<div class="di-row"><button type="button" class="di-btn" data-di-act="text">Back to the text</button>
+        <span class="di-hint" data-di-orig-at>${esc(`The original${orig.page ? `, page ${orig.page}` : ''}`)}</span></div>
+      ${can ? `<iframe data-di-orig title="${esc(doc?.title || 'The original')}" src="${esc(orig.url)}${orig.page ? `#page=${orig.page}` : ''}" style="width:100%;height:calc(100% - 3.5em);min-height:420px;border:0"></iframe>`
+        : `<p class="di-hint" data-di-orig-none>${esc(`This browser cannot show PDFs. The original is ${doc?.pdf?.path || 'in the folder'}.`)}</p>`}`;
+  }
+  /** The page of the place shown now: its part's page, else the page the document's open part starts on. */
+  function pageNow(doc) {
+    const marks = [...el.querySelectorAll('mark[data-hit]')];
+    const sec = Number(marks[hit]?.closest('[data-di-sec]')?.dataset.diSec ?? open?.part ?? 0);
+    return doc.sections[sec]?.page || doc.sections[open?.part || 0]?.page || null;
+  }
+  async function showOriginal() {
+    const doc = (hub.get().docs || []).find((d) => d.id === open?.id);
+    if (!doc?.pdf) return;
+    const page = pageNow(doc);
+    try {
+      const file = await doc.pdf.handle.getFile();
+      const URLs = el.ownerDocument?.defaultView?.URL || URL;
+      dropOriginal();
+      orig = { url: URLs.createObjectURL(file.type ? file : new Blob([file], { type: 'application/pdf' })), page };
+    } catch (e) { console.error('datainfo: the original', e); const at = el.querySelector('[data-di-at]'); if (at) at.textContent = 'The original could not be opened.'; return; }
+    paint();
+  }
+  function dropOriginal() { if (orig?.url) { try { (el.ownerDocument?.defaultView?.URL || URL).revokeObjectURL(orig.url); } catch { /* gone */ } } orig = null; }
   function goHit(i) {
     const marks = [...el.querySelectorAll('mark[data-hit]')];
     const at = el.querySelector('[data-di-at]');
@@ -129,6 +162,7 @@ export function mountDataInfo(el, { hub = dataHub(), say = () => {} } = {}) {
     if (torn) return;
     const focused = el.ownerDocument?.activeElement?.matches?.('[data-di-q]');
     if (query) {
+      if (open && orig) { el.innerHTML = `<div class="di" data-di style="height:100%">${origHTML()}</div>`; return; }
       el.innerHTML = `<div class="di" data-di>${searchHTML()}${open ? docHTML() : resultsHTML()}</div>`;
       if (open) firstHitIn(open.part);
       if (focused) el.querySelector('[data-di-q]')?.focus();
@@ -149,7 +183,7 @@ export function mountDataInfo(el, { hub = dataHub(), say = () => {} } = {}) {
   const sayNow = () => {
     try { say(query ? foundWords(query, found(), hub.get().pdfs || 0) : infoWords(infoModel(hub.view()))); } catch (e) { console.error('datainfo: say', e); }
   };
-  const find = (q) => { query = String(q || '').trim(); typed = query; open = null; hit = 0; paint(); };
+  const find = (q) => { query = String(q || '').trim(); typed = query; open = null; hit = 0; dropOriginal(); paint(); };
   const onClick = (e) => {
     const t = e.target.closest?.('[data-di-act],[data-di-open],[data-di-term]');
     if (!t || !el.contains(t)) return;
@@ -158,7 +192,9 @@ export function mountDataInfo(el, { hub = dataHub(), say = () => {} } = {}) {
     const act = t.dataset.diAct;
     if (act === 'say') sayNow();
     else if (act === 'clear') find('');
-    else if (act === 'back') { open = null; paint(); }
+    else if (act === 'back') { open = null; dropOriginal(); paint(); }
+    else if (act === 'original') showOriginal();
+    else if (act === 'text') { const keep = hit; dropOriginal(); paint(); goHit(keep); }
     else if (act === 'next') goHit(hit + 1);
     else if (act === 'prev') goHit(hit - 1);
   };
@@ -172,7 +208,8 @@ export function mountDataInfo(el, { hub = dataHub(), say = () => {} } = {}) {
   const off = hub.subscribe((st) => { if (open && st.docs === lastDocs) return; lastDocs = st.docs; paint(); });
   paint();
   return { say: sayNow, refresh: paint, find, openDoc: (id, part = 0) => { open = { id, part }; paint(); }, next: () => goHit(hit + 1),
-    destroy() { torn = true; off(); el.removeEventListener('click', onClick); el.removeEventListener('submit', onSubmit); el.removeEventListener('input', onInput); el.innerHTML = ''; } };
+    original: showOriginal,
+    destroy() { torn = true; dropOriginal(); off(); el.removeEventListener('click', onClick); el.removeEventListener('submit', onSubmit); el.removeEventListener('input', onInput); el.innerHTML = ''; } };
 }
 
 registerModule(

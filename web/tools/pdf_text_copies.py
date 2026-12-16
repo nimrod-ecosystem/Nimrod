@@ -93,17 +93,26 @@ def ocr(pdftoppm: str, tesseract: str, pdf: str, dpi: int = OCR_DPI) -> str:
         for n in sorted(os.listdir(tmp)):
             r = subprocess.run([tesseract, os.path.join(tmp, n), 'stdout'], capture_output=True, timeout=600)
             pages.append(r.stdout.decode('utf-8', 'replace').strip())
-        return '\n\n'.join(pages)
+        return PAGE_BREAK.join(pages)
+
+
+# Pages are kept apart by a form feed (pdftotext's own page break), so a place in the copy can name its page and the
+# original can be opened there.
+PAGE_BREAK = '\f'
 
 
 def tidy(text: str) -> str:
-    lines = [ln.rstrip() for ln in text.replace('\f', '\n\n').splitlines()]
-    out, blank = [], 0
-    for ln in lines:
-        blank = blank + 1 if not ln else 0
-        if blank <= 1:
-            out.append(ln)
-    return '\n'.join(out).strip() + '\n'
+    def page(t):
+        out, blank = [], 0
+        for ln in (x.rstrip() for x in t.splitlines()):
+            blank = blank + 1 if not ln else 0
+            if blank <= 1:
+                out.append(ln)
+        return '\n'.join(out).strip()
+    pages = text.split(PAGE_BREAK)
+    while len(pages) > 1 and not pages[-1].strip():   # pdftotext ends with a break
+        pages.pop()
+    return ('\n' + PAGE_BREAK + '\n').join(page(t) for t in pages) + '\n'
 
 
 def write_atomic(path: str, text: str) -> None:

@@ -120,6 +120,7 @@ const stemOf = (name) => String(name).replace(/\.[^.]+$/, '').toLowerCase();
 export async function listDocs(dir, { depth = DATA_DEPTH, max = DOC_MAX_FILES } = {}) {
   const files = [];
   const pdfStems = new Map();   // stem -> how many PDFs
+  const pdfFiles = new Map();   // stem -> the first PDF of that name { path, handle }, to show the original
   let more = 0;
   async function walk(d, at, prefix) {
     let entries = [];
@@ -127,7 +128,7 @@ export async function listDocs(dir, { depth = DATA_DEPTH, max = DOC_MAX_FILES } 
     entries.sort((a, b) => (a[0] < b[0] ? -1 : 1));
     for (const [name, h] of entries) {
       if (h.kind !== 'file') continue;
-      if (PDF_EXT.test(name)) pdfStems.set(stemOf(name), (pdfStems.get(stemOf(name)) || 0) + 1);
+      if (PDF_EXT.test(name)) { pdfStems.set(stemOf(name), (pdfStems.get(stemOf(name)) || 0) + 1); if (!pdfFiles.has(stemOf(name))) pdfFiles.set(stemOf(name), { path: prefix + name, handle: h }); }
       else if (DOC_EXT.test(name) && !/^metadata\.xml$/i.test(name)) { if (files.length < max) files.push({ path: prefix + name, handle: h }); else more += 1; }
     }
     if (at >= depth) return;
@@ -138,7 +139,7 @@ export async function listDocs(dir, { depth = DATA_DEPTH, max = DOC_MAX_FILES } 
   const texts = new Set(files.map((f) => stemOf(f.path.split('/').pop())));
   let pdfs = 0;
   for (const [stem, n] of pdfStems) if (!texts.has(stem)) pdfs += n;
-  return { files, pdfs, pdfStems: new Set(pdfStems.keys()), more };
+  return { files, pdfs, pdfStems: new Set(pdfStems.keys()), pdfFiles, more };
 }
 
 /** Read every source's documents into parts: { docs: [{ id, source, path, kind, title, when, where, sections }], pdfs, more }.
@@ -159,7 +160,8 @@ export async function readDocs(sources, { parse = null, onProgress = null } = {}
         if (file.size > DOC_MAX_BYTES) continue;
         const d = readDocText(f.path, await file.text(), { parse });
         const ofPdf = d.ok && d.kind === 'text' && got.pdfStems.has(stemOf(f.path.split('/').pop()));
-        if (d.ok) docs.push({ id: `${s.id}:${f.path}`, source: s.id, path: f.path, kind: ofPdf ? 'text of a PDF' : d.kind, title: d.title, when: d.when, where: d.where, sections: d.sections });
+        const pdf = ofPdf ? got.pdfFiles?.get(stemOf(f.path.split('/').pop())) || null : null;
+        if (d.ok) docs.push({ id: `${s.id}:${f.path}`, source: s.id, path: f.path, kind: ofPdf ? 'text of a PDF' : d.kind, title: d.title, when: d.when, where: d.where, sections: d.sections, ...(pdf ? { pdf } : {}) });
       } catch { /* unreadable: left out */ }
     }
   }
