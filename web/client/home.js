@@ -33,6 +33,7 @@ import { confirmInPlace, promptInPlace } from './ask_in_place.js';
 // "Try it as someone new" (2026-10-04): a test person, and the strip that says so (try_new.js argues it).
 import { readTrialRecord, startTrial, startOver, backToMe, removeTrial, syncTrial, mountTrialBar } from './try_new.js';
 import { localScopeRows, clearLocalScope } from './local_store.js';
+import { exampleCards } from './dashboards.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -728,6 +729,17 @@ export async function mountHomeTab(id, host, {
   return mountScreens(host, { profiles, manifests, onOpen, makeSettings, personId, makePersonState });
 }
 
+// THE READY-MADE DASHBOARDS, ON THE DASHBOARDS PAGE TOO (2026-12-15). Mike looked for "Your data" here ("I would expect it
+// to be on the dashboards page") and it was only among the Modules page's starting points. Each is a link to that page's
+// own "try it, then keep it" (`?example=<key>`), so there is one way a ready-made is made, not two. The landing one
+// ('start') is left out: it is what Home already is.
+export function readyMadeHTML(cards = exampleCards()) {
+  const list = cards.filter((c) => c.key !== 'start');
+  if (!list.length) return '';
+  return `<div class="h-ready" data-ready><span>Or start from a ready-made one:</span> ${list.map((c) =>
+    `<a class="h-btn h-quiet" data-ready-key="${esc(c.key)}" href="/modules?example=${encodeURIComponent(c.key)}" title="${esc(c.blurb || '')}">${esc(c.title)}</a>`).join(' ')}</div>`;
+}
+
 // The SCREENS tab: create a screen, fill it with modules, open it.
 // Scoped to ONE person. `personId` is passed rather than read from anywhere global so a
 // test — and, later, a moderator view showing two people side by side — can mount two of
@@ -777,6 +789,7 @@ export async function mountScreens(root, {
         aria-label="new dashboard name" required>
         <button type="submit" class="h-btn h-primary">Create</button>
       </form>
+      ${readyMadeHTML()}
 
       <div class="h-msg" data-msg></div>
       <div class="h-list" data-list><p class="h-loading">Loading…</p></div>

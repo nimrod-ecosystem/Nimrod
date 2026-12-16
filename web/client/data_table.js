@@ -174,12 +174,20 @@ export function seriesOf(rows) {
     return s;
   }).sort((a, b) => a.what.localeCompare(b.what, undefined, { sensitivity: 'base' }) || cmp(a.table, b.table));
 }
-/** A series' key: its table and its name, so "Sodium" in two tables is two series until somebody joins them. PURE. */
-export const seriesKey = (r) => `${r.table}\u0000${String(r.what || '').toLowerCase()}`;
+/** A series' key: its table and its name, so "Sodium" in two tables is two series until somebody joins them. PURE.
+ * *** THE JOIN IS A PRINTABLE CHARACTER (2026-12-15) ***: the key travels through an HTML attribute (the Data manager's
+ * tick boxes), and the HTML parser turns a NUL into U+FFFD, so with '\u0000' here no tick ever matched a series -- the
+ * suite set the choice in code and never round-tripped it through the page. '␟' (the "unit separator" picture)
+ * survives HTML and never appears in a file path or a test name. KEY_OLD_JOINS: the joins saved ticks may still hold. */
+export const KEY_JOIN = '␟';
+export const KEY_OLD_JOINS = Object.freeze(['\u0000', '�']);
+export const seriesKey = (r) => `${r.table}${KEY_JOIN}${String(r.what || '').toLowerCase()}`;
+/** A saved key in the join in force (ticks saved before 2026-12-15 used NUL, which pages turned into U+FFFD). PURE. */
+export const fixKey = (k) => KEY_OLD_JOINS.reduce((s, j) => s.split(j).join(KEY_JOIN), String(k));
 
 /** The rows a choice keeps: `{ tables, series, from, to, q }` (an empty list or '' keeps everything). PURE. */
 export function chooseRows(rows, { tables = [], series = [], from = '', to = '', q = '' } = {}) {
-  const t = new Set(tables || []), s = new Set(series || []);
+  const t = new Set(tables || []), s = new Set((series || []).map(fixKey));
   const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
   return (rows || []).filter((r) => (!t.size || t.has(r.table)) && (!s.size || s.has(seriesKey(r)))
     && (!from || (r.until || r.when) >= from) && (!to || r.when <= to)

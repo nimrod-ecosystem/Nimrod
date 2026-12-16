@@ -84,7 +84,7 @@ export const LABEL_MAX = 42;
 
 // Where the plays come from (row 2.91, above). Kept beside the chart's own settings, not in them: it changes what is
 // read, not how it is counted.
-export const FROM_CHOICES = Object.freeze(['screen', 'folder', 'data']);
+export const FROM_CHOICES = Object.freeze(['auto', 'screen', 'folder', 'data']);
 // How chosen data is shown, and how many of its charts at once (a panel is small; Next shows the next ones).
 export const DATA_SHOWS = Object.freeze(['lines', 'latest']);
 export const DATA_MANY = Object.freeze([2, 4, 6, 9, 12]);
@@ -109,10 +109,11 @@ const SETTINGS = [
     options: [3, 5, 10, 20].map((n) => ({ value: n, label: String(n) })) },
   { key: 'sayTop', label: 'How many it says aloud', kind: 'choice', default: CHART_DEFAULTS.sayTop, level: 'advanced',
     options: [1, 3, 5].map((n) => ({ value: n, label: String(n) })) },
-  { key: 'from', label: 'What it charts', kind: 'choice', default: 'screen', level: 'standard',
+  { key: 'from', label: 'What it charts', kind: 'choice', default: 'auto', level: 'standard',
     note: 'The Nimrod folder holds the plays of every device that copies its plays there (People: where history is kept). '
       + 'Another computer’s plays show here once its folder and this one are the same, for example through Google Drive.',
-    options: [{ value: 'screen', label: 'This dashboard, on this device' },
+    options: [{ value: 'auto', label: 'The chosen data if a Data manager panel is here, else this dashboard’s plays' },
+      { value: 'screen', label: 'This dashboard, on this device' },
       { value: 'folder', label: 'Everything in the Nimrod folder: every device, every dashboard' },
       { value: 'data', label: 'The data chosen in a Data manager panel' }] },
   { key: 'dataShow', label: 'Chosen data shown as', kind: 'choice', default: 'lines', level: 'standard',
@@ -267,7 +268,7 @@ registerModule(
     let lastSaid = '';
     let colours = 3;
     let again = null;
-    let from = 'screen';               // row 2.91: 'screen' | 'folder'
+    let from = 'auto';                 // row 2.91: 'screen' | 'folder' | 'data' | 'auto' (data when a Data manager is on the page)
     let folderRows = null;             // the folder's plays, last read (null: not read, or not choosing it)
     let folderNote = '';               // why the folder could not be read, in words
     let folderAsk = 0;                 // which read is the newest
@@ -277,6 +278,9 @@ registerModule(
 
     const ownEvents = () => (plays ? plays.get().events || [] : examplePlays(now()));
     const fromFolder = () => from === 'folder' && !!plays && Array.isArray(folderRows);
+    // 'auto' (the default since 2026-12-15): the chosen data when a Data manager panel is on this page, else this dashboard's
+    // plays. Mike built his own data dashboard from the modules and his Charts panel kept showing plays.
+    const showsData = () => from === 'data' || (from === 'auto' && hub.get().status !== 'none');
     const events = () => (fromFolder() ? mergePlays(ownEvents(), folderRows) : ownEvents());
     // From the folder: every dashboard's (no screen filter), since that is what was chosen.
     const model = (over = {}) => chartModel(events(), { ...cfg, ...over }, { screen: fromFolder() ? null : screen, now: now(), labels });
@@ -416,7 +420,7 @@ registerModule(
 
     function render() {
       if (dead || !rootEl) return;
-      if (from === 'data') { renderData(); return; }
+      if (showsData()) { renderData(); return; }
       paintColours();
       const m = model();
       const listShown = m.kind === 'list' || (asList && m.kind !== 'number');
@@ -458,7 +462,7 @@ registerModule(
       paintLit();
     }
     function selectLit() {
-      if (lit < 0) { if (from === 'data') say(dataSpoken(dataModel())); else sayChart(); render(); return; }
+      if (lit < 0) { if (showsData()) say(dataSpoken(dataModel())); else sayChart(); render(); return; }
       act(walk()[lit]);
     }
 
@@ -470,7 +474,7 @@ registerModule(
     function act(b) {
       if (!b || dead) return;
       const a = b.dataset.act;
-      if (a === 'say') { if (from === 'data') say(dataSpoken(dataModel())); else sayChart(); render(); return; }
+      if (a === 'say') { if (showsData()) say(dataSpoken(dataModel())); else sayChart(); render(); return; }
       if (a === 'dnext' || a === 'dprev') { dataPage = Math.max(0, dataPage + (a === 'dnext' ? 1 : -1)); render(); return; }
       if (a === 'aslist') { asList = !asList; try { state?.set?.({ asList }); } catch { /* memory only */ } render(); return; }
       if (a === 'view') { const v = nextView(cfg); setCfg({ show: v.show, count: v.count, win: v.win }); }
@@ -485,7 +489,7 @@ registerModule(
       cfg = normalizeChart({ ...CHART_DEFAULTS, ...Object.fromEntries(SETTINGS.map((d) => [d.key, snap[d.key]]).filter(([, v]) => v !== undefined)) });
       asList = snap.asList === true;
       const was = from;
-      from = FROM_CHOICES.includes(snap.from) ? snap.from : 'screen';
+      from = FROM_CHOICES.includes(snap.from) ? snap.from : 'auto';
       dataShow = DATA_SHOWS.includes(snap.dataShow) ? snap.dataShow : 'lines';
       dataMany = DATA_MANY.includes(Number(snap.dataMany)) ? Number(snap.dataMany) : 6;
       if (from !== was) { folderRows = null; folderNote = ''; if (from === 'folder') readFolder().then(() => { if (!dead) render(); }); }
@@ -521,7 +525,7 @@ registerModule(
           render();
         });
         if (plays && typeof plays.subscribe === 'function') off = plays.subscribe(() => render());
-        offHub = hub.subscribe(() => { if (from === 'data') render(); });
+        offHub = hub.subscribe(() => { if (from === 'data' || from === 'auto') render(); });
         render();
         reload();
         timer = setInterval(reload, REFRESH_MS);

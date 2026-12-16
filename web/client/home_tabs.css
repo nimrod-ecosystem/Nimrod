@@ -69,6 +69,7 @@
 .h-scope:empty{display:none}
 .h-scope [aria-pressed="true"]{border:2px solid var(--accent, currentColor);font-weight:700}
 .h-new{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.h-ready{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:-4px 0 12px}.h-ready a{text-decoration:none}
 .h-new input{flex:1 1 260px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;
   background:var(--surface);color:var(--text);font:inherit;font-size:.95rem}
 .h-btn{padding:9px 15px;border:1px solid var(--border);border-radius:10px;background:var(--surface);

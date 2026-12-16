@@ -17,7 +17,7 @@
 import { registerModule } from '../module.js';
 import { dataHub, rememberedSources, readSources, pickDataFolder, forgetDataFolder, readPermission, tableWords, seriesLabel,
   DATA_MAX_FILES } from '../data_hub.js';
-import { seriesOf, seriesKey, seriesStats, numWords } from '../data_table.js';
+import { seriesOf, seriesStats, numWords, fixKey } from '../data_table.js';
 import { pickHealthFolder } from '../health_folder.js';
 
 export const DM_TYPE = 'datamanager';
@@ -35,7 +35,7 @@ const dayIso = (d) => d.toISOString().slice(0, 10);
 export function dmConfig(s = {}) {
   const c = { ...DM_DEFAULTS, ...(s && typeof s === 'object' ? s : {}) };
   c.tables = Array.isArray(c.tables) ? c.tables.filter((x) => typeof x === 'string') : [];
-  c.series = Array.isArray(c.series) ? c.series.filter((x) => typeof x === 'string') : [];
+  c.series = Array.isArray(c.series) ? [...new Set(c.series.filter((x) => typeof x === 'string').map(fixKey))] : [];
   if (!DM_RANGES.some((r) => r.id === c.range) && c.range !== 'custom') c.range = 'all';
   c.from = /^\d{4}-\d{2}-\d{2}$/.test(c.from) ? c.from : '';
   c.to = /^\d{4}-\d{2}-\d{2}$/.test(c.to) ? c.to : '';

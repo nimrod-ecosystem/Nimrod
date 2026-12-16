@@ -48,13 +48,14 @@ export const TL_LANES = 5;
 const BAR_MIN = 0.012;
 const DOT_ROOM = 0.03;
 
-export const TL_SOURCES = Object.freeze(['research', 'data', 'both']);
+export const TL_SOURCES = Object.freeze(['auto', 'research', 'data', 'both']);
 export const TL_DEFAULTS = Object.freeze({ show: 'all', timeline: '', topics: '', scale: 'auto', onlyChecked: true,
-  readAloud: false, showSource: true, source: 'research' });
+  readAloud: false, showSource: true, source: 'auto' });
 
 export const TL_SETTINGS = [
-  { key: 'source', label: 'What it shows', kind: 'choice', default: 'research', level: 'essential',
-    options: [{ value: 'research', label: 'Facts, quotes and words through history' },
+  { key: 'source', label: 'What it shows', kind: 'choice', default: 'auto', level: 'essential',
+    options: [{ value: 'auto', label: 'The chosen data if a Data manager panel is here, else facts, quotes and words' },
+      { value: 'research', label: 'Facts, quotes and words through history' },
       { value: 'data', label: 'The data chosen in a Data manager panel' }, { value: 'both', label: 'Both, on one line' }] },
   { key: 'show', label: 'Show only these', kind: 'choice', default: 'all', level: 'essential',
     options: [{ value: 'all', label: 'Facts, quotes and words' }, { value: 'fact', label: 'Facts' },
@@ -86,7 +87,7 @@ export function tlConfig(s = {}) {
   const c = { ...TL_DEFAULTS, ...(s && typeof s === 'object' ? s : {}) };
   if (!TL_SHOW.includes(c.show)) c.show = 'all';
   if (!TL_SCALES.includes(c.scale)) c.scale = 'auto';
-  if (!TL_SOURCES.includes(c.source)) c.source = 'research';
+  if (!TL_SOURCES.includes(c.source)) c.source = 'auto';
   c.timeline = typeof c.timeline === 'string' ? c.timeline.trim().toLowerCase() : '';
   c.topics = typeof c.topics === 'string' ? c.topics : '';
   c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false;
@@ -309,11 +310,14 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   const cfg = () => tlConfig(state?.get?.() || {});
   const nowYear = () => { const d = now(); return d.getFullYear() + d.getMonth() / 12; };
   const row = () => state?.get?.() || {};
+  // 'auto' (the default since 2026-12-15): the chosen data when a Data manager panel is on this page, else history's facts.
+  const srcNow = () => { const s = cfg().source; if (s !== 'auto') return s; let v = null; try { v = getData(); } catch { v = null; }
+    return v && v.status && v.status !== 'none' ? 'data' : 'research'; };
 
   function recompute() {
     let allowed = null;
     try { allowed = wordsAllowed(); } catch { allowed = null; }
-    const src = cfg().source;
+    const src = srcNow();
     const research = src !== 'data' && index ? datedItems(index, cfg(), { wordsAllowed: allowed }) : [];
     let data = [];
     if (src !== 'research') { try { data = dataItems(getData()?.rows || []); } catch { data = []; } }
@@ -337,7 +341,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     if (torn || !mount) return;
     const c = cfg();
     const i = selIndex();
-    if (!entries.length && c.source === 'data') {
+    if (!entries.length && srcNow() === 'data') {
       let v = null; try { v = getData(); } catch { v = null; }
       mount.innerHTML = `<div class="tl" data-tl><p class="tl-empty" data-tl-empty>${esc(v ? emptyWords(v) || 'Nothing dated is chosen.' : 'Nothing dated is chosen.')}</p></div>`;
       return;
