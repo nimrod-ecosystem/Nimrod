@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>shader — a shader in a panel, under the flash and motion settings — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}.skip{color:#8a6d00}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .stage{width:320px;height:180px;margin:4px 0}
+</style>
+</head>
+<body>
+<h1>shader (2026-12-15, the shader plan step 1)</h1>
+<p>shader_view.js: Shadertoy and GLSL Sandbox text wrapped to compile; the flash counter (WCAG's general flash) on made-up
+readings; and, where this browser draws WebGL, real shaders: a calm one runs, one flashing 8 times a second is slowed under
+a limit of 3, one flashing every frame is stopped on a still picture, and nothing moves when the screen says so.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { mountModule } from '../module.js';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let passed = 0, failed = 0, skipped = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? `   ${detail}` : ''}`;
+  document.getElementById('results').append(d);
+}
+function skip(name, why) { skipped++; const d = document.createElement('div'); d.className = 'skip'; d.textContent = `SKIP  ${name} (${why})`; document.getElementById('results').append(d); }
+const J = JSON.stringify;
+function fakeRow(initial = {}) {
+  let v = { ...initial }; const subs = new Set();
+  return { get: () => v, set: (p) => { v = { ...v, ...p }; subs.forEach((f) => f(v)); }, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
+    flush: async () => {}, load: async () => v, startPolling() {}, destroy() {} };
+}
+const until = async (fn, ms = 6000) => { const end = Date.now() + ms; while (Date.now() < end) { if (fn()) return true; await sleep(30); } return fn(); };
+
+(async () => {
+  try {
+    const S = await import('../shader_view.js');
+    // ---- the text ----
+    const toy = 'void mainImage(out vec4 o, in vec2 f) { o = vec4(f / iResolution.xy, 0.5, 1.0); }';
+    const box = 'precision mediump float;\nuniform float time;\nuniform vec2 resolution;\nvoid main(void) { gl_FragColor = vec4(gl_FragCoord.xy / resolution, sin(time), 1.0); }';
+    check('*** which kind: Shadertoy (mainImage), GLSL Sandbox (main), or neither ***', S.shaderKind(toy) === 'shadertoy' && S.shaderKind(box) === 'sandbox' && S.shaderKind('float x;') === null);
+    check('...what cannot run is said in words: none, neither kind, pictures or sound (iChannel), its own last frame',
+      S.shaderProblem(toy) === '' && /no shader/.test(S.shaderProblem(' ')) && /mainImage/.test(S.shaderProblem('float x;'))
+      && /iChannel/.test(S.shaderProblem(toy.replace('0.5', 'texture(iChannel0, f).r'))) && /backbuffer/.test(S.shaderProblem(box + '\nuniform sampler2D backbuffer;')));
+    const w = S.wrapShader(toy);
+    check('*** Shadertoy: its uniforms given, a main that calls mainImage, ES 3.00 for WebGL2 and 1.00 for WebGL1 ***',
+      w.gl2.startsWith('#version 300 es') && /uniform vec3 iResolution;/.test(w.gl2) && /mainImage\(c, gl_FragCoord\.xy\)/.test(w.gl2) && /nimrodOut/.test(w.gl2)
+      && !/#version/.test(w.gl1) && /gl_FragColor/.test(w.gl1));
+    const wb = S.wrapShader(box);
+    check('...GLSL Sandbox: kept as written, its own uniforms declared once', (wb.gl1.match(/uniform float time;/g) || []).length === 1
+      && (wb.gl1.match(/uniform vec2 resolution;/g) || []).length === 1 && /uniform vec2 mouse;/.test(wb.gl1));
+    // ---- the light, and the flash counter ----
+    check('light: black 0, white 1, green brighter than red brighter than blue', S.lightOf(0, 0, 0) === 0 && Math.abs(S.lightOf(255, 255, 255) - 1) < 1e-9
+      && S.lightOf(0, 255, 0) > S.lightOf(255, 0, 0) && S.lightOf(255, 0, 0) > S.lightOf(0, 0, 255));
+    const px = new Uint8Array(16 * 16 * 4); for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) { const i = (y * 16 + x) * 4; const v = x < 4 && y < 4 ? 255 : 0; px[i] = px[i + 1] = px[i + 2] = v; px[i + 3] = 255; }
+    const pl = S.partsLight(px);
+    check('...a picture\'s light in 16 parts (only the lit corner part is lit)', pl.length === 16 && Math.abs(pl[0] - 1) < 1e-9 && pl.slice(1).every((v) => v === 0));
+    const flashAt = (hz, seconds = 2, every = 1000 / 15, level = 1) => {
+      const c = S.flashCounter(); let worst = 0;
+      for (let ms = 0; ms <= seconds * 1000; ms += every) { const on = Math.floor(ms / (500 / hz)) % 2 === 1; worst = Math.max(worst, c.push(ms, [on ? level : 0])); }
+      return worst;
+    };
+    check('*** the flash counter: 5 on-offs a second counts about 5; 2 counts about 2; steady counts 0 ***', flashAt(5) >= 4 && flashAt(5) <= 5 && flashAt(2) >= 1 && flashAt(2) <= 2
+      && flashAt(0.0001) === 0, `${flashAt(5)} ${flashAt(2)}`);
+    check('...a change under a tenth of the light is not a flash; nor between two bright states (both over 0.8)',
+      flashAt(5, 2, 1000 / 15, 0.05) === 0 && (() => { const c = S.flashCounter(); let worst = 0; for (let ms = 0; ms < 2000; ms += 33) worst = Math.max(worst, c.push(ms, [Math.floor(ms / 100) % 2 ? 0.95 : 0.85])); return worst; })() === 0);
+    check('...a slow fade up and down is not a flash', (() => { const c = S.flashCounter(); let worst = 0; for (let ms = 0; ms < 6000; ms += 33) worst = Math.max(worst, c.push(ms, [0.5 + 0.5 * Math.sin(ms / 1000)])); return worst; })() === 0);
+    check('the built-in looks are each Shadertoy text with nothing that cannot run', Object.values(S.SHADER_PRESETS).every((p) => p.label && S.shaderProblem(p.source) === ''));
+
+    // ---- the module, drawing for real where WebGL exists ----
+    const M = await import('../modules/shader.js');
+    check('settings checked: an unknown look is the default; pasted text kept and cut to its limit; only offered numbers',
+      M.shaderConfig({ look: 'nope' }).look === S.DEFAULT_PRESET && M.shaderConfig({ code: 'x'.repeat(30000) }).code.length === M.SHADER_CODE_MAX
+      && M.shaderConfig({ fps: 7, speed: 3, scale: 2 }).fps === 30 && M.sourceOf(M.shaderConfig({ look: 'own', code: '' })) === S.SHADER_PRESETS[S.DEFAULT_PRESET].source);
+    const gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
+    const mk = (state, extra = {}) => {
+      const m = document.createElement('div'); m.className = 'stage'; document.body.append(m);
+      const inst = mountModule('shader', { mount: m, bus: createBus(), state: fakeRow(state), instanceId: 's' + Math.random(), personId: null, profileId: 'p', ...extra });
+      inst.init(); return { m, inst };
+    };
+    if (!gl) {
+      skip('a calm shader runs; a flashing one is slowed, then stopped; nothing moves when the screen says so', 'this browser has no WebGL');
+      const a = mk({});
+      check('...with no WebGL the panel says so in words', /cannot draw shaders/.test(a.m.textContent));
+      a.inst.destroy();
+    } else {
+      const calm = mk({}, { flashLimitPerSecond: 3 });
+      await until(() => (calm.inst.impl.__probe().view?.frame || 0) > 20);
+      const cp = calm.inst.impl.__probe().view;
+      check('*** a built-in look runs, measured, and never trips the limit ***', cp.state === 'running' && cp.frame > 20 && cp.slow === 1 && cp.flashes === 0, J(cp));
+      calm.inst.destroy();
+      const fast = mk({ look: 'own', code: 'void mainImage(out vec4 o, in vec2 f) { o = vec4(vec3(step(0.5, fract(iTime * 8.0))), 1.0); }', fps: 60 }, { flashLimitPerSecond: 3 });
+      await until(() => fast.inst.impl.__probe().view?.slow <= 0.25 && (fast.inst.impl.__probe().view?.frame || 0) > 200, 9000);
+      const fp = fast.inst.impl.__probe().view;
+      check('*** a shader flashing 8 times a second, limit 3: slowed (to a quarter, 2 a second), still running, and it says why ***',
+        fp.state === 'slowed' && fp.slow === 0.25 && /flashed faster than this screen allows/.test(fast.m.textContent), J(fp));
+      fast.inst.destroy();
+      const strobe = mk({ look: 'own', code: 'void mainImage(out vec4 o, in vec2 f) { o = vec4(vec3(mod(float(iFrame), 2.0)), 1.0); }' }, { flashLimitPerSecond: 3 });
+      await until(() => strobe.inst.impl.__probe().view?.state === 'still', 9000);
+      check('*** one flashing every frame (slowing cannot help): stopped on a still picture, said ***', strobe.inst.impl.__probe().view.state === 'still'
+        && /shown still/.test(strobe.m.textContent), J(strobe.inst.impl.__probe().view));
+      strobe.inst.destroy();
+      const nolimit = mk({ look: 'own', code: 'void mainImage(out vec4 o, in vec2 f) { o = vec4(vec3(step(0.5, fract(iTime * 8.0))), 1.0); }' });
+      await until(() => (nolimit.inst.impl.__probe().view?.frame || 0) > 60);
+      check('...a screen with no flash limit (nobody set one): it runs as written', nolimit.inst.impl.__probe().view.state === 'running' && nolimit.inst.impl.__probe().view.slow === 1);
+      nolimit.inst.destroy();
+      const still = mk({}, { avatarContext: () => ({ reduceMotion: true }) });
+      await sleep(200);
+      check('*** nothing moves on this screen: one still picture, no frames after it, said ***', still.inst.impl.__probe().view.state === 'still' && still.inst.impl.__probe().view.frame === 0
+        && /Nothing moves/.test(still.m.textContent));
+      still.inst.destroy();
+      const bad = mk({ look: 'own', code: 'void mainImage(out vec4 o, in vec2 f) { o = nope; }' });
+      check('*** a shader that does not compile: the reason in words, no picture ***', bad.inst.impl.__probe().view.state === 'error' && /could not be drawn/.test(bad.m.textContent), bad.m.textContent.slice(0, 200));
+      bad.inst.destroy();
+      const sb = mk({ look: 'own', code: box });
+      await until(() => (sb.inst.impl.__probe().view?.frame || 0) > 10);
+      check('...a GLSL Sandbox shader runs too', sb.inst.impl.__probe().view.state === 'running' && sb.inst.impl.__probe().view.kind === 'sandbox', J(sb.inst.impl.__probe().view));
+      sb.inst.destroy();
+    }
+    const src = await (await fetch('../shader_view.js', { cache: 'no-store' })).text();
+    check('shader_view.js sends nothing and keeps nothing', !/\bfetch\s*\(|localStorage|sessionStorage|WebSocket|XMLHttpRequest|sendBeacon/.test(src));
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks${skipped ? `, ${skipped} skipped` : ''}` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>

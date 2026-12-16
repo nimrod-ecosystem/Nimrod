@@ -386,6 +386,7 @@ import './modules/devices.js';         // registers 'devices'
 import './modules/todo.js';            // registers 'todo' (row 2.515)
 import './modules/brief.js';
 import './modules/data_manager.js';   // registers 'datamanager' (2026-12-15: the data dashboard's chooser)
+import './modules/shader.js';         // registers 'shader' (2026-12-15: a shader in a panel, under the flash limit)
 import './modules/data_info.js';      // registers 'datainfo' (2026-12-15: what the chosen data says)           // registers 'brief' (2026-12-14: the patient brief and its health folder)
 import './modules/settings_pages.js';  // registers 'page_devices' (2026-11-30: a settings page's tab as a module)
 import './modules/come_here.js';       // registers 'come_here' (2026-11-30: notifications step 1, sending)

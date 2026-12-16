@@ -846,6 +846,18 @@ export const CATALOG = [
     why: 'Out of range at the latest comes first, said in words. Then every thing chosen, with its lowest, highest and '
       + 'average, and each table it came from. Say it reads the summary aloud.',
   },
+  {
+    // 2026-12-15, the shader plan step 1 (Mike: "Go with your shader plan"): a shader in a panel.
+    type: 'shader',
+    stage: 'beta',
+    title: 'Shader',
+    group: 'comfort',
+    use: 'watch',
+    lead: 'A moving picture drawn by the graphics card: a built-in look, or a shader pasted from Shadertoy or GLSL Sandbox.',
+    needs: 'A browser that can draw WebGL (Chrome, Edge, Firefox, Safari; a Raspberry Pi can, at a lower sharpness).',
+    why: 'Soft moving colours behind everything, or anybody’s own shader. It measures its own flashing: one that '
+      + 'flashes faster than this screen allows is slowed, then shown still. Still when nothing on the screen should move.',
+  },
   // 2026-11-30 (the pages plan step 2; Mike: "The pages are supposed to be modules"): the settings page's Devices tab,
   // whole, in a panel. `touch`: left alone it is a page to read; nothing waits on anybody.
   {
