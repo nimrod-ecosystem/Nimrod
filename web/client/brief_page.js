@@ -14,13 +14,12 @@
 
 import { SECTIONS, parseBrief, serializeBrief, itemsOf, itemView, sortItems, shortView, setItem, addItem, goDocRows,
   otherSections, IMPORTANCE, STATUS, SHORT_DEFAULT, BRIEF_CREDIT } from './health_brief.js';
-import { readBriefFile, saveBriefFile, startBriefFile, readResultsFile, startResultsFile, savePhoneFile, savePhonePDF, readHealthText } from './health_brief_file.js';
+import { readBriefFile, saveBriefFile, startBriefFile, readResultsFile, startResultsFile, savePhoneFile, savePhonePDF } from './health_brief_file.js';
 // (2026-12-15, note JR items 2 and 3) a patient-portal download read into the folder, and the timeline it makes.
-import { importDownload, downloadIn, TIMELINE_FILE, DOWNLOAD_FOLDER } from './health_import.js';
-import { csvFields } from './health_results.js';
+import { importDownload, downloadIn, DOWNLOAD_FOLDER } from './health_import.js';
 import { phoneFileHTML, PHONE_FILE } from './health_phone.js';
 import { phoneFilePDF, PHONE_PDF, PDF_PAGES } from './health_pdf.js';
-import { parseResults, byTest, latestResults, rangeWord, resultSVG, RESULTS_HEADER } from './health_results.js';
+import { parseResults, latestResults, rangeWord, RESULTS_HEADER } from './health_results.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const SECTION_HINT = Object.freeze({
@@ -48,10 +47,8 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
   let torn = false;
 
   let results = null;      // { found, parsed }
-  let timeline = null;     // [{ date, kind, title, detail }] from timeline.csv, or null when there is none
   let download = null;     // a portal download kept in the health folder (IHE_XDM), or null
   let busy = '';           // the import's progress line while it runs
-  let tlAll = false;
   // Where the files are, in words: the health folder chosen on its own, or Data/Health in the Nimrod folder.
   const place = (name) => (root?.health ? `${name} in your health folder` : `Data/Health/${name}`);
   async function load() {
@@ -59,8 +56,6 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
     doc = read.found ? parseBrief(read.text) : null;
     const rf = await readResultsFile(root);
     results = { found: rf.found, parsed: parseResults(rf.text) };
-    const tf = await readHealthText(root, TIMELINE_FILE);
-    timeline = tf.found ? parseTimeline(tf.text) : null;
     try { download = await downloadIn(root); } catch { download = null; }
     paint();
   }
@@ -72,33 +67,13 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
     const pick = canPick() ? '<button type="button" class="bf-btn" data-act="import-pick">Choose a downloaded folder…</button>' : '';
     return `<section class="bf-sec" data-sec="import"><h2>From a patient portal</h2>
       <p class="bf-hint">Most patient portals let you download your records as a folder of files (often named ${esc(DOWNLOAD_FOLDER)}).
-      Nimrod reads it here, on this computer, into the test results and the timeline below. Nothing is sent anywhere, and the
+      Nimrod reads it here, on this computer, into results.csv and timeline.csv in this folder: the results below, and everything on the Your data dashboard. Nothing is sent anywhere, and the
       download is not changed.</p>${kept}${pick}${busy ? `<p class="bf-line" role="status" data-import-busy>${esc(busy)}</p>` : ''}</section>`;
   }
   const canPick = () => typeof doc0.defaultView?.showDirectoryPicker === 'function';
 
-  // (2026-12-15, note JR item 3) THE TIMELINE, from timeline.csv: newest first, a heading per month, the last 40 unless
-  // "Show all". Words for each kind, never a colour alone.
-  const KIND_WORDS = { visit: 'Visit', problem: 'First noted', medicine: 'Medicine started' };
-  const TIMELINE_SHORT = 40;
-  function timelineHTML() {
-    if (!timeline) return '';
-    const head = '<section class="bf-sec" data-sec="timeline"><h2>Timeline</h2>';
-    if (!timeline.length) return `${head}<p class="bf-hint">${esc(place(TIMELINE_FILE))} has nothing in it yet.</p></section>`;
-    const newest = [...timeline].reverse();
-    const shown = tlAll ? newest : newest.slice(0, TIMELINE_SHORT);
-    let month = '';
-    const items = shown.map((e) => {
-      const m = e.date.slice(0, 7);
-      const h = m !== month ? `</ul><h3 class="bf-month">${esc(monthWords(m))}</h3><ul class="bf-list">` : '';
-      month = m;
-      return `${h}<li class="bf-item" data-tl-kind="${esc(e.kind)}"><span class="bf-tag">${esc(KIND_WORDS[e.kind] || e.kind)}</span>
-        <strong>${esc(e.title)}</strong> <span class="bf-hint">${esc(e.date)}${e.detail ? ` · ${esc(e.detail)}` : ''}</span></li>`;
-    }).join('');
-    const more = newest.length > TIMELINE_SHORT ? `<button type="button" class="bf-btn bf-small" data-act="tl-all">${tlAll ? 'Show the newest only' : `Show all ${newest.length}`}</button>` : '';
-    return `${head}<p class="bf-hint">From ${esc(place(TIMELINE_FILE))}: visits, problems from when each was first noted, and medicines from when each started. Newest first.</p>
-      <ul class="bf-list">${items}</ul>${more}</section>`;
-  }
+  // (2026-12-15, rows 2.612-2.617) The brief draws no timeline and no charts of its own: the Timeline and Charts modules
+  // show any table, these included, through a Data manager ("Your data" on Home). One of each, not a second for health.
 
   // (2026-12-02, GA 2) TEST RESULTS, from Data/Health/results.csv: the latest of each test in words (out of range first, said
   // as "high" or "low", not by colour alone), and a chart per test with its values as a table. Read only here: the file is
@@ -120,12 +95,9 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
       return `<li class="bf-item${w === 'high' || w === 'low' ? ' is-out' : ''}" data-result="${esc(r.test)}"><strong>${esc(r.test)}:</strong> ${esc(r.value)}${r.unit ? ` ${esc(r.unit)}` : ''}
         <span class="bf-tag${w === 'high' || w === 'low' ? ' bf-high' : ''}">${esc(w)}</span> <span class="bf-hint">${esc(r.date)}</span></li>`;
     }).join('');
-    const charts = byTest(p.rows).map((g) => `<details class="bf-result"><summary>${esc(g.test)}: ${g.rows.length} result${g.rows.length === 1 ? '' : 's'}</summary>
-      <div class="bf-chart">${resultSVG(g)}</div>
-      <table class="bf-table"><tr><th>Date</th><th>Value</th><th>Range</th><th>Note</th></tr>${[...g.rows].reverse().map((r) => `<tr><td>${esc(r.date)}</td>
-        <td>${esc(r.value)}${r.unit ? ` ${esc(r.unit)}` : ''}</td><td>${esc(rangeWord(r))}</td><td>${esc(r.note)}</td></tr>`).join('')}</table></details>`).join('');
     return `${head}<p class="bf-hint">The newest of each, from <code>${esc(place('results.csv'))}</code>. Out of range first.</p>
-      <ul class="bf-list">${list}</ul>${charts}${problems}</section>`;
+      <ul class="bf-list">${list}</ul>
+      <p class="bf-hint" data-bf-to-data>Each over time, beside anything else you keep: the <strong>Your data</strong> dashboard on Home (a Data manager with Charts, a Timeline and Data info).</p>${problems}</section>`;
   }
 
   async function save(how) {
@@ -210,7 +182,7 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
         also open and edit yourself. It stays on this computer; nothing in it goes to the Nimrod site.</p>
         <button type="button" class="bf-btn bf-primary" data-act="start">Start a brief</button>
         ${line ? `<p class="bf-line" role="status">${esc(line)}</p>` : ''}
-        ${resultsHTML()}${timelineHTML()}${importHTML()}</div>`;
+        ${resultsHTML()}${importHTML()}</div>`;
       return;
     }
     const others = otherSections(doc);
@@ -223,7 +195,7 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
         <label class="bf-check"><input type="checkbox" data-act="ids"${ids ? ' checked' : ''}> Include insurance and ID numbers</label>
         <label class="bf-check">PDF page <select data-act="pdfpage">${Object.entries(PDF_PAGES).map(([k, p]) =>
           `<option value="${k}"${k === page ? ' selected' : ''}>${esc(p.label)}</option>`).join('')}</select></label></div>
-      ${SECTIONS.map((s) => sectionHTML(s) + (s.key === 'know' ? resultsHTML() + timelineHTML() : '')).join('')}
+      ${SECTIONS.map((s) => sectionHTML(s) + (s.key === 'know' ? resultsHTML() : '')).join('')}
       ${importHTML()}
       ${others.length ? `<p class="bf-hint">Also in the file, kept as written: ${others.map(esc).join(', ')}.</p>` : ''}
       <p class="bf-credit">${esc(BRIEF_CREDIT.text)}: <a href="${esc(BRIEF_CREDIT.href)}" target="_blank" rel="noopener">the skill</a>.</p>
@@ -277,7 +249,6 @@ export async function mountBriefPage(el, { root, short = SHORT_DEFAULT, now = ()
         + 'Read it again after a new download; nothing is added twice.' : r.reason;
       await load(); return;
     }
-    if (act === 'tl-all') { tlAll = !tlAll; paint(); return; }
     if (act === 'pdfpage') { page = PDF_PAGES[b.value] ? b.value : 'phone'; return; }
     if (act === 'print') { try { doc0.defaultView?.print?.(); } catch { /* no printer here */ } return; }
     if (act === 'ids') { ids = !!b.checked; paint(); return; }
@@ -344,7 +315,6 @@ export const BRIEF_CSS = `
 .bf-table{border-collapse:collapse;font-size:.92rem;margin:6px 0}
 .bf-table th,.bf-table td{border-bottom:1px solid var(--border);padding:4px 10px 4px 0;text-align:left}
 .bf-item.is-out strong{text-decoration:underline}
-.bf-month{margin:12px 0 4px;font-size:1rem}
 .bf-godoc{display:none}
 @media print{
   body{background:#fff;color:#000}
@@ -359,16 +329,3 @@ export const BRIEF_CSS = `
 }
 `;
 
-/** timeline.csv's text -> [{ date, kind, title, detail }], oldest first; lines without a date or a title are left out. PURE. */
-export function parseTimeline(text) {
-  const lines = String(text ?? '').replace(/^\uFEFF/, '').split(/\r\n|\n|\r/).filter((l) => l.trim());
-  if (!lines.length) return [];
-  const cols = csvFields(lines[0]).map((c) => c.toLowerCase());
-  const at = (f, n) => { const i = cols.indexOf(n); return i < 0 ? '' : (f[i] ?? ''); };
-  return lines.slice(1).map((l) => { const f = csvFields(l); return { date: at(f, 'date'), kind: at(f, 'kind'), title: at(f, 'title'), detail: at(f, 'detail') }; })
-    .filter((e) => /^\d{4}-\d{2}-\d{2}$/.test(e.date) && e.title)
-    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-}
-const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-/** "2026-07" -> "July 2026". PURE. */
-export const monthWords = (ym) => { const [y, m] = String(ym).split('-'); return MONTHS[Number(m) - 1] ? `${MONTHS[Number(m) - 1]} ${y}` : String(ym); };

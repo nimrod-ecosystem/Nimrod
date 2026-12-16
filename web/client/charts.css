@@ -61,3 +61,11 @@
 .pc-btn[data-on="1"]::before{content:"\25B8\00a0"}
 .pc-said{margin:0;font-size:clamp(12px, 3cqw, 18px);color:var(--text-muted)}
 .pc-said:empty{display:none}
+
+/* (2026-12-15) THE DATA CHOSEN IN A DATA MANAGER: small multiples, one line over time per thing chosen, each with its own
+   scale (never two scales on one chart). As many columns as fit at about 260px each. */
+.pc-multi{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px;overflow:auto;min-height:0}
+.pc-fig{margin:0;padding:6px;border:1px solid var(--border);border-radius:8px;color:var(--text)}
+.pc-fig figcaption{font-size:clamp(12px, 2.6cqw, 16px);margin-bottom:2px}
+.pc-flag{font-size:.85em;font-weight:700;padding:0 6px;border:1px solid currentColor;border-radius:6px}
+.pc[data-kind="data"]{overflow:auto}

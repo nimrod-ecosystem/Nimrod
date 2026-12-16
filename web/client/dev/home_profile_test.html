@@ -48,6 +48,11 @@ import '../modules/nimrod.js';
 import '../modules/devices.js';
 // 2026-10-02 evening: the landing's top left is the profile now (Mike: "Profile ... Changing it.").
 import '../modules/profile.js';
+// 2026-12-15: Your data (the four data panels).
+import '../modules/charts.js';
+import '../modules/timeline.js';
+import '../modules/data_manager.js';
+import '../modules/data_info.js';
 import { isLocked, unlockIn, LOCKED_HINT } from '../home_profile.js';
 
 const out = document.getElementById('results');
@@ -73,7 +78,8 @@ try {
       EXAMPLE_ORDER[0] === 'start'
       // (2026-10-03: "Photos with a clock" is a third still one, after Plain Nimrod -- Mike: "full screen photos
       // with a small clock overlay". overlay_test checks the record.)
-      && J(EXAMPLE_ORDER.map((k) => PREBUILT_DASHBOARDS[k].kind)) === J(['static', 'static', 'static', 'live', 'room', 'room', 'room', 'room3d']), J(EXAMPLE_ORDER));
+      // (2026-12-15: "Your data", the four data panels, is a fourth still one, after Photos with a clock.)
+      && J(EXAMPLE_ORDER.map((k) => PREBUILT_DASHBOARDS[k].kind)) === J(['static', 'static', 'static', 'static', 'live', 'room', 'room', 'room', 'room3d']), J(EXAMPLE_ORDER));
     check('...the tutorial is not a card (Nimrod, the ⚙ menu, the bar’s tray and "tutorial" reach it)', !EXAMPLE_ORDER.includes('tutorial'));
     {
       // 2026-10-02 (Mike: "3d if possible"): the CSS-3D room, appended after the rooms.

@@ -51,6 +51,12 @@ import {
   WINDOWS, WINDOW_WORDS, SHOW_AS, SHOW_WORDS, WHAT_CHOICES, sourceWord, PLAY_LABELS_TOPIC, PLAY_KIND,
 } from '../play_charts.js';
 import { CHARTS_SAY_TOPIC } from '../actions.js';
+// (2026-12-15, Mike's data dashboard; rows 2.612-2.617) OR THE DATA CHOSEN IN A DATA MANAGER PANEL: any table with dates
+// and numbers (health results, a weather log, a spreadsheet), a line over time for each thing chosen, with its normal
+// range where the table gives one. One Charts module for plays and for data, not a second charts module for data.
+import { dataHub, emptyWords, seriesLabel } from '../data_hub.js';
+import { seriesStats, numWords } from '../data_table.js';
+import { resultSVG } from '../health_results.js';
 
 // The ready-made views "Next view" walks, in order. The first is what a new panel shows (row 2.53: most people never
 // configure anything, so the default has to be the useful one). Each sets how it is shown, what is counted and over
@@ -78,7 +84,10 @@ export const LABEL_MAX = 42;
 
 // Where the plays come from (row 2.91, above). Kept beside the chart's own settings, not in them: it changes what is
 // read, not how it is counted.
-export const FROM_CHOICES = Object.freeze(['screen', 'folder']);
+export const FROM_CHOICES = Object.freeze(['screen', 'folder', 'data']);
+// How chosen data is shown, and how many of its charts at once (a panel is small; Next shows the next ones).
+export const DATA_SHOWS = Object.freeze(['lines', 'latest']);
+export const DATA_MANY = Object.freeze([2, 4, 6, 9, 12]);
 // How far back the folder is read, at most (a year and a month: the longest window short of "all time"). [Plumbing.]
 export const FOLDER_SPAN_MS = 396 * 24 * 3600 * 1000;
 /** This device's plays and the folder's, each play once (one copied to the folder from here is the same play). Pure. */
@@ -100,11 +109,18 @@ const SETTINGS = [
     options: [3, 5, 10, 20].map((n) => ({ value: n, label: String(n) })) },
   { key: 'sayTop', label: 'How many it says aloud', kind: 'choice', default: CHART_DEFAULTS.sayTop, level: 'advanced',
     options: [1, 3, 5].map((n) => ({ value: n, label: String(n) })) },
-  { key: 'from', label: 'Plays from', kind: 'choice', default: 'screen', level: 'standard',
+  { key: 'from', label: 'What it charts', kind: 'choice', default: 'screen', level: 'standard',
     note: 'The Nimrod folder holds the plays of every device that copies its plays there (People: where history is kept). '
       + 'Another computer’s plays show here once its folder and this one are the same, for example through Google Drive.',
     options: [{ value: 'screen', label: 'This dashboard, on this device' },
-      { value: 'folder', label: 'Everything in the Nimrod folder: every device, every dashboard' }] },
+      { value: 'folder', label: 'Everything in the Nimrod folder: every device, every dashboard' },
+      { value: 'data', label: 'The data chosen in a Data manager panel' }] },
+  { key: 'dataShow', label: 'Chosen data shown as', kind: 'choice', default: 'lines', level: 'standard',
+    note: 'Only when it charts the data chosen in a Data manager panel.',
+    options: [{ value: 'lines', label: 'A line over time for each' }, { value: 'latest', label: 'The latest of each, as a list' }] },
+  { key: 'dataMany', label: 'How many charts at once', kind: 'choice', default: 6, level: 'standard',
+    note: 'Only for chosen data. Next shows the next ones.',
+    options: DATA_MANY.map((n) => ({ value: n, label: String(n) })) },
 ];
 export const CHART_SETTINGS = SETTINGS;
 
@@ -229,7 +245,7 @@ const live = [];
 
 registerModule(
   { type: 'charts', title: 'Charts', core: 'new',
-    description: 'What played on this screen, as bars, a line over time, a pie, one number or a list. It is read aloud when asked.',
+    description: 'What played on this screen, as bars, a line over time, a pie, one number or a list; or the data chosen in a Data manager panel, a line over time for each. It is read aloud when asked.',
     // `local`: it reads this device's own record and needs no server at all.
     dependsOn: 'local', importance: 'optional', settings: SETTINGS },
   (ctx) => {
@@ -255,6 +271,9 @@ registerModule(
     let folderRows = null;             // the folder's plays, last read (null: not read, or not choosing it)
     let folderNote = '';               // why the folder could not be read, in words
     let folderAsk = 0;                 // which read is the newest
+    const hub = ctx.dataHub || dataHub();
+    let dataShow = 'lines', dataMany = 6, dataPage = 0;
+    let offHub = null;
 
     const ownEvents = () => (plays ? plays.get().events || [] : examplePlays(now()));
     const fromFolder = () => from === 'folder' && !!plays && Array.isArray(folderRows);
@@ -350,8 +369,54 @@ registerModule(
       return barSvg(m.rows);
     }
 
+    // ---- the data chosen in a Data manager panel (2026-12-15) ----
+    function dataModel() {
+      const v = hub.view();
+      const numeric = v.series.filter((s) => s.numeric);
+      const words = v.series.filter((s) => !s.numeric);
+      const pages = Math.max(1, Math.ceil(numeric.length / dataMany));
+      if (dataPage >= pages) dataPage = pages - 1;
+      const shown = numeric.slice(dataPage * dataMany, dataPage * dataMany + dataMany);
+      return { v, empty: emptyWords(v), numeric, words, pages, shown };
+    }
+    function dataSpoken(d) {
+      if (d.empty) return d.empty;
+      const each = d.shown.map((s) => { const st = seriesStats(s); return `${seriesLabel(s, d.v.series)} ${numWords(st.latest?.value)}${s.unit ? ` ${s.unit}` : ''} on ${st.last}${st.latestWord === 'high' || st.latestWord === 'low' ? `, ${st.latestWord}` : ''}`; });
+      return `The latest: ${each.join('; ')}.`;
+    }
+    function renderData() {
+      const d = dataModel();
+      const btn = (a, label, extra = '') => `<button type="button" class="pc-btn" data-walk data-act="${a}"${extra}>${esc(label)}</button>`;
+      if (d.empty) {
+        rootEl.innerHTML = `<div class="pc" data-charts data-kind="data"><p class="pc-title" data-title>Chosen data</p><p class="pc-empty" data-empty>${esc(d.empty)}</p></div>`;
+        return;
+      }
+      const row = (s) => { const st = seriesStats(s); return { s, st, label: seriesLabel(s, d.v.series), latest: `${numWords(st.latest?.value)}${s.unit ? ` ${s.unit}` : ''}` }; };
+      const list = (dataShow === 'latest' || asList ? d.numeric : d.shown).map(row);
+      const table = `<table class="pc-table${dataShow === 'latest' || asList ? '' : ' pc-sr'}" data-reading><caption>The latest of each chosen</caption>`
+        + '<thead><tr><th scope="col">What</th><th scope="col">Latest</th><th scope="col">Range</th><th scope="col">On</th></tr></thead><tbody>'
+        + list.map((x) => `<tr data-series="${esc(x.s.key)}"><th scope="row">${esc(x.label)}</th><td>${esc(x.latest)}</td><td>${esc(x.st.latestWord)}</td><td>${esc(x.st.last)}</td></tr>`).join('')
+        + '</tbody></table>';
+      const charts = dataShow === 'latest' || asList ? '' : `<div class="pc-multi" data-body>${d.shown.map((s) => {
+        const x = row(s);
+        const svg = resultSVG({ test: x.label, rows: s.rows.filter((r) => r.value != null).map((r) => ({ ...r, date: r.when, test: x.label })) });
+        const out = x.st.latestWord === 'high' || x.st.latestWord === 'low';
+        return `<figure class="pc-fig" data-series="${esc(s.key)}"><figcaption><strong>${esc(x.label)}</strong> ${esc(x.latest)}${out ? ` <span class="pc-flag">${esc(x.st.latestWord)}</span>` : ''} <span class="pc-note">${esc(x.st.last)}</span></figcaption>${svg}</figure>`;
+      }).join('')}</div>`;
+      const paging = dataShow === 'latest' || asList || d.pages < 2 ? ''
+        : `${btn('dprev', 'Earlier ones', dataPage > 0 ? '' : ' disabled')}${btn('dnext', `Next ${dataMany}`, dataPage < d.pages - 1 ? '' : ' disabled')}<span class="pc-note" data-page>${dataPage + 1} of ${d.pages}</span>`;
+      const wordsOnly = d.words.length ? `<p class="pc-note" data-words-only>${d.words.length} chosen thing${d.words.length === 1 ? ' is' : 's are'} in words, not numbers (the Timeline and Data info show ${d.words.length === 1 ? 'it' : 'them'}).</p>` : '';
+      rootEl.innerHTML = `<div class="pc" data-charts data-kind="data" data-list="${dataShow === 'latest' || asList ? '1' : '0'}">
+          <p class="pc-title" data-title>Chosen data: ${d.numeric.length} with numbers</p>
+          ${charts}${table}${wordsOnly}
+          <div class="pc-btns">${btn('say', 'Say it')}${dataShow === 'latest' ? '' : btn('aslist', asList ? 'Show the charts' : 'Show as a list', ` aria-pressed="${asList ? 'true' : 'false'}"`)}${paging}</div>
+          <p class="pc-said" role="status" aria-live="polite" data-said>${esc(lastSaid)}</p></div>`;
+      paintLit();
+    }
+
     function render() {
       if (dead || !rootEl) return;
+      if (from === 'data') { renderData(); return; }
       paintColours();
       const m = model();
       const listShown = m.kind === 'list' || (asList && m.kind !== 'number');
@@ -393,7 +458,7 @@ registerModule(
       paintLit();
     }
     function selectLit() {
-      if (lit < 0) { sayChart(); render(); return; }
+      if (lit < 0) { if (from === 'data') say(dataSpoken(dataModel())); else sayChart(); render(); return; }
       act(walk()[lit]);
     }
 
@@ -405,7 +470,8 @@ registerModule(
     function act(b) {
       if (!b || dead) return;
       const a = b.dataset.act;
-      if (a === 'say') { sayChart(); render(); return; }
+      if (a === 'say') { if (from === 'data') say(dataSpoken(dataModel())); else sayChart(); render(); return; }
+      if (a === 'dnext' || a === 'dprev') { dataPage = Math.max(0, dataPage + (a === 'dnext' ? 1 : -1)); render(); return; }
       if (a === 'aslist') { asList = !asList; try { state?.set?.({ asList }); } catch { /* memory only */ } render(); return; }
       if (a === 'view') { const v = nextView(cfg); setCfg({ show: v.show, count: v.count, win: v.win }); }
     }
@@ -420,6 +486,8 @@ registerModule(
       asList = snap.asList === true;
       const was = from;
       from = FROM_CHOICES.includes(snap.from) ? snap.from : 'screen';
+      dataShow = DATA_SHOWS.includes(snap.dataShow) ? snap.dataShow : 'lines';
+      dataMany = DATA_MANY.includes(Number(snap.dataMany)) ? Number(snap.dataMany) : 6;
       if (from !== was) { folderRows = null; folderNote = ''; if (from === 'folder') readFolder().then(() => { if (!dead) render(); }); }
     }
 
@@ -429,7 +497,7 @@ registerModule(
     }
 
     return {
-      __probe: () => ({ cfg: { ...cfg }, asList, lit, screen, example: !plays, from, fromFolder: fromFolder(), folderNote, labels: Object.fromEntries(labels),
+      __probe: () => ({ cfg: { ...cfg }, asList, lit, screen, example: !plays, from, dataShow, dataMany, dataPage, fromFolder: fromFolder(), folderNote, labels: Object.fromEntries(labels),
         said: lastSaid, colours, first: live[0] === me, model: model() }),
       init() {
         let cssHref = '';
@@ -453,6 +521,7 @@ registerModule(
           render();
         });
         if (plays && typeof plays.subscribe === 'function') off = plays.subscribe(() => render());
+        offHub = hub.subscribe(() => { if (from === 'data') render(); });
         render();
         reload();
         timer = setInterval(reload, REFRESH_MS);
@@ -467,6 +536,7 @@ registerModule(
         if (timer != null) { clearInterval(timer); timer = null; }
         if (again != null) { clearTimeout(again); again = null; }
         try { typeof off === 'function' && off(); } catch { /* gone */ }
+        try { offHub?.(); } catch { /* gone */ }
         mount.removeEventListener('click', onClick);
         try { if (lastSpeech && ctx.output?.cancel) ctx.output.cancel(lastSpeech); } catch { /* gone */ }
       },

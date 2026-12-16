@@ -444,8 +444,8 @@ function mountChart(extra = {}) {
     // =================================================================================================
     section('*** plays from the Nimrod folder: every device, every dashboard, chosen (row 2.91, Mike via chat CF 4, option (a)) ***');
     {
-      check('"Plays from" is a setting, this dashboard on this device by default',
-        CHART_SETTINGS.some((f) => f.key === 'from' && f.default === 'screen' && f.options.map((o) => o.value).join() === 'screen,folder'));
+      check('"What it charts" is a setting, this dashboard on this device by default (the folder, or the data chosen in a Data manager, by choice)',
+        CHART_SETTINGS.some((f) => f.key === 'from' && f.default === 'screen' && f.options.map((o) => o.value).join() === 'screen,folder,data'));
       const plays = await fixturePlays();
       const own = plays.get().events;
       const copied = own[own.length - 1];                       // a play from here, already copied to the folder

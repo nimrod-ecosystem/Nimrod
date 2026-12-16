@@ -505,7 +505,7 @@ export const CATALOG = [
     title: 'Timeline',
     group: 'practice',
     use: 'watch',
-    lead: 'Every dated fact, quote and word on one line, from the beginning of the universe to now.',
+    lead: 'Every dated fact, quote and word on one line, from the beginning of the universe to now; or your own data, chosen in a Data manager.',
     needs: 'Nothing. It fills as facts get their dates.',
     why: 'History is easier to hold when you can see what came before what. Step through the dates with Earlier and '
       + 'Later, or zoom in on one part. Each has its card, with where it came from.',
@@ -821,6 +821,30 @@ export const CATALOG = [
     lead: 'A health brief and test results, kept as files on this computer.',
     needs: 'A health folder on this computer, chosen in the panel: the one in your Nimrod folder, or one you already keep. Chrome or Edge.',
     why: 'What a doctor or a new carer needs to know, in one place you keep yourself. Nothing of it is sent to the site.',
+  },
+  {
+    // 2026-12-15, Mike's data dashboard (top right): choose the data the Charts, Timeline and Data info panels show.
+    type: 'datamanager',
+    stage: 'beta',
+    title: 'Data manager',
+    group: 'record',
+    use: 'touch',
+    lead: 'Choose which of your tables, and which things in them, the data panels show, over what dates.',
+    needs: 'A folder of tables (CSV files) on this computer, chosen in the panel, or your health folder. Chrome or Edge.',
+    why: 'Any table with dates in it: test results, medicines, a weather log, a spreadsheet of anything, side by side, '
+      + 'so anything can be compared with anything. Nothing is sent to the site.',
+  },
+  {
+    // 2026-12-15, Mike's data dashboard (bottom right): what the chosen data says.
+    type: 'datainfo',
+    stage: 'beta',
+    title: 'Data info',
+    group: 'record',
+    use: 'watch',
+    lead: 'What the data chosen in the Data manager says: the latest of each, what is out of range, and where it came from.',
+    needs: 'A Data manager panel on the same dashboard.',
+    why: 'Out of range at the latest comes first, said in words. Then every thing chosen, with its lowest, highest and '
+      + 'average, and each table it came from. Say it reads the summary aloud.',
   },
   // 2026-11-30 (the pages plan step 2; Mike: "The pages are supposed to be modules"): the settings page's Devices tab,
   // whole, in a panel. `touch`: left alone it is a page to read; nothing waits on anybody.
@@ -1292,7 +1316,7 @@ export const CATALOG = [
     title: 'Charts',
     group: 'record',
     use: 'watch',
-    lead: 'What played on this screen, as a chart or graph: bars, a line over time, a pie, one number or a list.',
+    lead: 'What played on this screen, or your own data chosen in a Data manager, as a chart or graph: bars, a line over time, a pie, one number or a list.',
     needs: 'Nothing to set up. It counts what YouTube, photos, personal videos and music from folders play here.',
     why: 'It starts as “Top played this week”, and “Next view” shows the same plays other ways: each day this '
       + 'month, today in one number, by kind, of all time. Every chart can be read as a plain list and said '

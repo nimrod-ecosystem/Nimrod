@@ -160,14 +160,13 @@ function memFile(name, text) {
     check('...a folder with no documents: says so, writes nothing', !r0.ok && /no XML files/.test(r0.reason) && health.kids.get('timeline.csv').text.includes('Office visit'));
 
     // ---- the Patient brief shows it: results, the timeline, and the button; no brief needed first ----
-    const { mountBriefPage, parseTimeline, monthWords } = await import('../brief_page.js');
-    check('parseTimeline and monthWords', J(parseTimeline(health.kids.get('timeline.csv').text).map((e) => e.kind)) === J(['problem', 'medicine', 'visit'])
-      && monthWords('2026-03') === 'March 2026');
+    const { mountBriefPage } = await import('../brief_page.js');
     const el = document.createElement('div'); document.body.append(el);
     const pg = await mountBriefPage(el, { root });
-    check('*** no brief yet, but results and a timeline: both show, under "Start a brief" ***', !!el.querySelector('[data-act="start"]')
-      && !!el.querySelector('[data-sec="results"] [data-result="Sodium"]') && el.querySelectorAll('[data-sec="timeline"] [data-tl-kind]').length === 3
-      && /March 2026/.test(el.querySelector('[data-sec="timeline"]').textContent), el.textContent.slice(0, 300));
+    check('*** no brief yet, but results: they show, under "Start a brief", with the way to the Your data dashboard ***', !!el.querySelector('[data-act="start"]')
+      && !!el.querySelector('[data-sec="results"] [data-result="Sodium"]') && !!el.querySelector('[data-bf-to-data]'), el.textContent.slice(0, 300));
+    check('*** the brief draws no timeline and no charts of its own (the Timeline and Charts modules do, rows 2.612-2.617) ***',
+      !el.querySelector('[data-sec="timeline"]') && !el.querySelector('svg') && !el.querySelector('details.bf-result'));
     check('*** the words say where the files are: the health folder, not Data/Health ***', /brief\.md in your health folder/.test(el.textContent)
       && !/Data\/Health/.test(el.textContent));
     check('*** the download in the folder offers itself: one press reads it ***', !!el.querySelector('[data-sec="import"] [data-act="import"]'));

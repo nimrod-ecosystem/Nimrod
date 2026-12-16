@@ -384,7 +384,9 @@ import './modules/themes.js';          // themes (2026-10-06): the theme gallery
 import './modules/nimrod.js';          // registers 'nimrod' (the guide, 2026-10-02)
 import './modules/devices.js';         // registers 'devices'
 import './modules/todo.js';            // registers 'todo' (row 2.515)
-import './modules/brief.js';           // registers 'brief' (2026-12-14: the patient brief and its health folder)
+import './modules/brief.js';
+import './modules/data_manager.js';   // registers 'datamanager' (2026-12-15: the data dashboard's chooser)
+import './modules/data_info.js';      // registers 'datainfo' (2026-12-15: what the chosen data says)           // registers 'brief' (2026-12-14: the patient brief and its health folder)
 import './modules/settings_pages.js';  // registers 'page_devices' (2026-11-30: a settings page's tab as a module)
 import './modules/come_here.js';       // registers 'come_here' (2026-11-30: notifications step 1, sending)
 import './modules/notifications.js';   // registers 'notifications' (2026-12-01: the waiting list as a panel, row 2.387)

@@ -173,6 +173,8 @@ export const HEALTH_EXPECT = {
   notifications: { idle: true },   // (2026-12-01) the waiting list: empty and still is normal
   todo:          { idle: true },   // (2026-12-10) the To-do list: a list to read and tick; quiet is normal
   brief:         { idle: true },   // (2026-12-14) the Patient brief: a page to read; quiet is normal
+  datamanager:   { idle: true },   // (2026-12-15) the Data manager: ticks; quiet is normal
+  datainfo:      { idle: true },   // (2026-12-15) Data info: a summary to read; quiet is normal
   page_dashboards: { idle: true },   // (2026-11-30) a settings page's tab: quiet is normal
   page_scenes: { idle: true },   // (2026-12-04, row 2.421) the Scenes tab: quiet is normal
   page_media: { idle: true },   // (2026-11-30) a settings page's tab: quiet is normal

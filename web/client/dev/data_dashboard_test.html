@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>data dashboard — any table, chosen once, shown four ways — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>data dashboard (2026-12-15, Mike's four panels)</h1>
+<p>Any table with dates read as rows (data_table.js); the folders and the one choice the panels share (data_hub.js); the
+Data manager, Data info, and Charts and Timeline set to the chosen data; the ready-made "Your data". Every name, date and
+value here is made up.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { mountModule } from '../module.js';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? `   ${detail}` : ''}`;
+  document.getElementById('results').append(d);
+}
+const J = JSON.stringify;
+function fakeRow(initial = {}) {
+  let v = { ...initial }; const subs = new Set();
+  return { get: () => v, set: (p) => { v = { ...v, ...p }; }, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
+    push: (p) => { v = { ...v, ...p }; subs.forEach((f) => f(v)); }, flush: async () => {}, load: async () => v, startPolling() {}, destroy() {} };
+}
+function memFile(name, text) {
+  const f = { kind: 'file', name, text, async getFile() { return { size: f.text.length, text: async () => f.text }; } };
+  return f;
+}
+function memDir(name, files = {}, perm = 'granted') {
+  const kids = new Map();
+  for (const [k, v] of Object.entries(files)) kids.set(k, typeof v === 'string' ? memFile(k, v) : v);
+  return { kind: 'directory', name, kids, perm,
+    async queryPermission() { return this.perm; }, async requestPermission() { this.perm = 'granted'; return 'granted'; },
+    async getDirectoryHandle(n) { if (kids.get(n)?.kind === 'directory') return kids.get(n); throw new DOMException('no', 'NotFoundError'); },
+    async *entries() { for (const e of kids) yield e; } };
+}
+function memStore(map = {}) { const m = new Map(Object.entries(map)); return { get: async (k) => m.get(k) ?? null, put: async (k, v) => { m.set(k, v); }, del: async (k) => { m.delete(k); }, m }; }
+
+const RESULTS = 'date,test,value,unit,low,high,note,source\n2026-03-01,Sodium,131,mmol/L,135,145,,lab\n2026-04-01,Sodium,138,mmol/L,135,145,,lab\n'
+  + '2026-04-01,Potassium,4.1,mmol/L,3.5,5.0,,lab\n2026-04-01,Urine color,Yellow,,,,,lab\n';
+const WIDE = 'Day,Weight (kg),Heart rate\n3/2/2026,61,72\n3/9/2026,60.5,\n';
+const MEDS = 'medication\tstart\tend\nExample medicine\t2026-02-01\t2026-03-15\n';
+const NODATE = 'name,phone\nA clinic,555\n';
+
+(async () => {
+  try {
+    const T = await import('../data_table.js');
+    // ---- reading any table ----
+    const r = T.readTable(RESULTS, { name: 'health:results.csv' });
+    check('*** a results table: the date, the name, the number, the unit and the range found by their headers ***',
+      r.dated && J(r.roles) === J({ when: 'date', what: 'test', value: 'value', unit: 'unit', low: 'low', high: 'high', note: 'note', source: 'source' })
+      && r.rows.length === 4 && r.rows[0].value === 131 && r.rows[0].low === 135 && r.rows[0].table === 'health:results.csv', J([r.roles, r.rows[0]]));
+    check('...a result in words keeps its words, no number', r.rows[3].value === null && r.rows[3].text === 'Yellow');
+    const w = T.readTable(WIDE, { name: 'data:home.csv' });
+    check('*** a WIDE table (a date, a column per measure, US dates): one series per numeric column, empty cells skipped ***',
+      J(w.wide) === J(['Weight (kg)', 'Heart rate']) && J(w.rows.map((x) => `${x.when} ${x.what} ${x.value}`)) === J(['2026-03-02 Weight (kg) 61', '2026-03-02 Heart rate 72', '2026-03-09 Weight (kg) 60.5']), J(w.rows));
+    const m = T.readTable(MEDS, { name: 'data:meds.tsv' });
+    check('*** tab-separated, with a start and an end: a span ***', m.rows.length === 1 && m.rows[0].what === 'Example medicine'
+      && m.rows[0].when === '2026-02-01' && m.rows[0].until === '2026-03-15', J(m.rows));
+    const n = T.readTable(NODATE, { name: 'x' });
+    check('...a table with no dates: not dated, no rows (it cannot be charted over time)', !n.dated && !n.rows.length);
+    const guess = T.readTable('a,b,c\n2026-01-05,x,3\n2026-01-06,y,4\n', { name: 'g' });
+    check('...no familiar headers: the values decide (a column of dates, a column of numbers)', guess.dated && guess.rows[1].value === 4 && guess.rows[1].when === '2026-01-06', J(guess));
+    check('dayOfCell and numberOfCell', T.dayOfCell('20260717161115+0000') === '2026-07-17' && T.dayOfCell('2026/7/1') === '2026-07-01'
+      && T.dayOfCell('13/40/2026') === '' && T.numberOfCell('1,234') === 1234 && T.numberOfCell('< 5') === 5 && T.numberOfCell('5.2 H') === 5.2 && T.numberOfCell('Yellow') === null);
+    const all = [...r.rows, ...w.rows, ...m.rows];
+    const ser = T.seriesOf(all);
+    check('*** series: one per table and name, numeric or words, oldest first, latest kept ***', ser.length === 6
+      && ser.find((s) => s.what === 'Sodium').latest.value === 138 && ser.find((s) => s.what === 'Urine color').numeric === false, J(ser.map((s) => s.what)));
+    const st = T.seriesStats(ser.find((s) => s.what === 'Sodium'));
+    check('...stats: count, dates, min/max/mean, out of range', st.count === 2 && st.first === '2026-03-01' && st.min === 131 && st.max === 138
+      && st.mean === 134.5 && st.outOfRange === 1 && st.latestWord === 'in range', J(st));
+    check('*** choosing: by table, by series, by dates (a span counts while it lasts) ***',
+      T.chooseRows(all, { tables: ['data:home.csv'] }).length === 3
+      && T.chooseRows(all, { series: [T.seriesKey(r.rows[0])] }).length === 2
+      && T.chooseRows(all, { from: '2026-03-10' }).map((x) => x.what).includes('Example medicine')
+      && T.chooseRows(all, { to: '2026-03-01' }).length === 2);
+
+    // ---- the folders ----
+    const H = await import('../data_hub.js');
+    const health = memDir('Records', { 'results.csv': RESULTS, 'brief.md': '# x', Tables: memDir('Tables', { 'meds.tsv': MEDS, 'contacts.csv': NODATE, Deep: memDir('Deep', { A: memDir('A', { B: memDir('B', { 'deep.csv': RESULTS }) }) }) }),
+      IHE_XDM: memDir('IHE_XDM', { 'x.csv': RESULTS }) });
+    const listed = await H.listTables(health);
+    check('*** tables found a few folders deep, the portal download and anything deeper left out ***',
+      J(listed.files.map((f) => f.path)) === J(['results.csv', 'Tables/contacts.csv', 'Tables/meds.tsv']), J(listed.files.map((f) => f.path)));
+    const datadir = memDir('Home data', { 'home.csv': WIDE }, 'prompt');
+    const store = memStore({ 'folder:health': health, 'folder:data': datadir });
+    const srcs = await H.rememberedSources({ store });
+    check('the sources remembered: the health folder and a data folder', J(srcs.map((s) => s.id)) === J(['health', 'data']));
+    const read = await H.readSources(srcs);
+    check('*** a folder needing "Allow" is left out and said; the rest is read ***', read.notes.some((x) => x.source === 'data' && x.need === 'permission')
+      && read.tables.filter((t) => t.dated).map((t) => t.id).join() === 'health:results.csv,health:Tables/meds.tsv', J(read));
+
+    // ---- the Data manager, Data info, Charts and Timeline on one page ----
+    const { mountDataManager, choiceOf, dmConfig } = await import('../modules/data_manager.js');
+    const { mountDataInfo, infoWords, infoModel } = await import('../modules/data_info.js');
+    await import('../modules/charts.js');
+    await import('../modules/timeline.js');
+    const hub = H.dataHub('suite');
+    const shownEmpty = H.emptyWords(hub.view());
+    check('before a Data manager: the showing panels say to add one', /Add a Data manager panel/.test(shownEmpty));
+    const box = document.createElement('div'); document.body.append(box);
+    const dmState = fakeRow();
+    const dm = mountDataManager(box, { state: dmState, hub, store, view: { showDirectoryPicker: async () => datadir } });
+    await dm.ready;
+    check('*** the manager lists the dated tables, and the folder that needs Allow has its button ***', box.querySelectorAll('[data-dm-table]').length === 2
+      && !!box.querySelector('[data-dm-act="allow"][data-src="data"]') && hub.view().rows.length === 5, `${box.querySelectorAll('[data-dm-table]').length} ${hub.view().rows.length}`);
+    box.querySelector('[data-dm-act="allow"]').click();
+    for (let i = 0; i < 50 && box.querySelectorAll('[data-dm-table]').length < 3; i++) await sleep(20);
+    check('*** pressed Allow: the data folder is read too ***', box.querySelectorAll('[data-dm-table]').length === 3 && hub.view().rows.length === 8);
+    const infoBox = document.createElement('div'); document.body.append(infoBox);
+    const said = [];
+    const info = mountDataInfo(infoBox, { hub, say: (t) => said.push(t) });
+    const im = infoModel(hub.view());
+    check('*** Data info: out of range at the latest first, in words; every series listed; each table said ***',
+      !!infoBox.querySelector('[data-di-none]') === (im.outNow.length === 0) && infoBox.querySelectorAll('[data-di-all] li').length === hub.view().series.length
+      && infoBox.querySelectorAll('[data-di-tables] li').length === 3, infoBox.textContent.slice(0, 300));
+    // Tick one table: every showing panel follows.
+    const cb = box.querySelector('[data-dm-table="health:results.csv"]');
+    cb.checked = true; cb.dispatchEvent(new Event('change', { bubbles: true }));
+    check('*** ticked one table: the choice is saved and the others show only it ***', J(dmState.get().tables) === J(['health:results.csv'])
+      && hub.view().rows.length === 4 && infoBox.querySelectorAll('[data-di-tables] li').length === 1);
+    box.querySelector('[data-dm-range="month"]').click();
+    check('a quick date range: saved by name, turned into a start day', dmState.get().range === 'month' && /^\d{4}-\d{2}-\d{2}$/.test(choiceOf(dmConfig(dmState.get())).from));
+    box.querySelector('[data-dm-range="all"]').click();
+    infoBox.querySelector('[data-di-act="say"]').click();
+    check('Say it reads the summary', said.length === 1 && /thing/.test(said[0]) && said[0] === infoWords(infoModel(hub.view())), said[0]);
+
+    // Charts, set to the chosen data, on the same hub.
+    const ch = document.createElement('div'); document.body.append(ch);
+    const chState = fakeRow({ from: 'data', dataMany: 2 });
+    const cInst = mountModule('charts', { mount: ch, bus: createBus(), state: chState, instanceId: 'c1', personId: null, profileId: 'p', dataHub: hub,
+      output: { say() { return 'u'; }, cancel() {} } });
+    cInst.init();
+    await sleep(30);
+    check('*** Charts set to the chosen data: a line over time for each numeric thing (two at a time), the words-only one said ***',
+      ch.querySelectorAll('.pc-fig').length === 2 && !!ch.querySelector('[data-words-only]') && /2 with numbers/.test(ch.querySelector('[data-title]').textContent)
+      && ch.querySelectorAll('.pc-fig svg').length === 2, ch.textContent.slice(0, 200));
+    check('...each chart is also a row in a table a screen reader reads', ch.querySelectorAll('table[data-reading] tbody tr').length === 2);
+    const cb2 = box.querySelector('[data-dm-table="health:results.csv"]');   // the panel redraws: find it again
+    cb2.checked = false; cb2.dispatchEvent(new Event('change', { bubbles: true }));
+    await sleep(10);
+    check('*** untick: the Charts panel follows the manager (more things, a Next button) ***', /4 with numbers/.test(ch.querySelector('[data-title]').textContent)
+      && !!ch.querySelector('[data-act="dnext"]'), ch.querySelector('[data-title]')?.textContent);
+    ch.querySelector('[data-act="dnext"]').click();
+    check('...Next shows the next ones', /2 of 2/.test(ch.querySelector('[data-page]')?.textContent || ''));
+    cInst.destroy();
+
+    // Timeline, set to the chosen data.
+    const { mountTimeline, dataItems } = await import('../modules/timeline.js');
+    const items = dataItems(hub.view().rows);
+    check('*** the Timeline: a day of one table is one mark, a medicine with an end date is a bar ***',
+      items.some((e) => e.item.line === 'Example medicine, 2026-02-01 to 2026-03-15') && items.some((e) => /^3 from results\.csv/.test(e.item.line)), J(items.map((e) => e.item.line)));
+    const tl = document.createElement('div'); document.body.append(tl);
+    const tlState = fakeRow({ source: 'data' });
+    const tsaid = [];
+    const tp = mountTimeline(tl, { getIndex: async () => ({ items: [] }), state: tlState, say: (t) => tsaid.push(t), getData: () => hub.view() });
+    await sleep(20);
+    check('...drawn: marks, and the chosen day\'s card lists its lines', tl.querySelectorAll('[data-tl-id]').length === items.length && !!tl.querySelector('[data-tl-data]'), tl.textContent.slice(0, 200));
+    tp.say();
+    check('...Read it says the day\'s lines', tsaid.length === 1 && /:/.test(tsaid[0]), tsaid[0]);
+    tp.destroy();
+
+    // ---- the ready-made dashboard ----
+    const D = await import('../dashboards.js');
+    const rec = D.PREBUILT_DASHBOARDS.data;
+    check('*** "Your data": clockwise from the top left Charts, Data manager, Data info, Timeline ***', rec && rec.layout.preset === 'quad'
+      && J(rec.layout.slots) === J(['charts', 'manager', 'timeline', 'info'])
+      && rec.modules.find((x) => x.ref === 'charts').state.from === 'data' && rec.modules.find((x) => x.ref === 'timeline').state.source === 'data'
+      && D.EXAMPLE_ORDER.includes('data'));
+    if (D.recordProblems) check('...a sound record', !D.recordProblems(rec).length, J(D.recordProblems(rec)));
+    dm.destroy(); info.destroy();
+
+    for (const f of ['../data_table.js', '../data_hub.js', '../modules/data_manager.js', '../modules/data_info.js']) {
+      const src = await (await fetch(f, { cache: 'no-store' })).text();
+      check(`*** ${f.replace(/^\.\.\//, '')} sends nothing: no fetch, no storage of its own, no socket ***`, !/\bfetch\s*\(|localStorage|sessionStorage|WebSocket|XMLHttpRequest|sendBeacon/.test(src));
+    }
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>

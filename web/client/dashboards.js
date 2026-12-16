@@ -246,6 +246,26 @@ export const PREBUILT_DASHBOARDS = Object.freeze({
     locked: ['nimrod', 'settings'],
     settings: { theme: DEVICE_THEME, panelSurface: 'clear' },   // the default look (see `people` above)
   }),
+  // *** YOUR DATA (Mike, 2026-12-15). *** "An interactive dashboard. Four panels clockwise from top left: Data viz
+  // (charts/graphs/etc.), Data manager (sort and filter your data to choose what's being viewed.), Data info (pertinent
+  // information about/from the data), Timeline (visual timeline of selected data)." A quad's slots are TL, TR, BL, BR,
+  // so clockwise from the top left (TL charts, TR manager, BR info, BL timeline) is slots [charts, manager, timeline,
+  // info]. The Charts and Timeline here start on "the data chosen in a Data manager panel" (data_hub.js); each is the
+  // ordinary module, so either can be switched back to plays or history in its settings. Any kind of data, not health
+  // only: "You never know what you might want to cross reference."
+  data: Object.freeze({
+    key: 'data', label: 'Your data', name: 'Your data', kind: 'static', title: 'Your data',
+    blurb: 'Charts, a chooser, a summary and a timeline of your own tables: test results, medicines, anything with dates. '
+      + 'Read from folders on your computer, never sent to the site.',
+    modules: [
+      { ref: 'charts', type: 'charts', state: { from: 'data' } },
+      { ref: 'manager', type: 'datamanager' },
+      { ref: 'timeline', type: 'timeline', state: { source: 'data' } },
+      { ref: 'info', type: 'datainfo' },
+    ],
+    layout: { preset: 'quad', slots: ['charts', 'manager', 'timeline', 'info'] },
+    settings: { theme: DEVICE_THEME, panelSurface: 'clear' },   // the default look (see `people` above)
+  }),
   room: Object.freeze({
     key: 'room', label: 'Room', name: 'My room', kind: 'room', title: 'The room',
     blurb: 'A room to furnish. Your picture and your name sign hang on its wall.',
@@ -406,7 +426,8 @@ export const PREBUILT_ORDER = Object.freeze(['basic', 'classic', 'room', 'tutori
 // `inKindOrder` in the suites so a new card cannot quietly land out of place.
 // 2026-10-03: Photos with a clock joins the Still group, after Plain Nimrod (Mike: "full screen photos with a
 // small clock overlay"). Not in PREBUILT_ORDER: the bar's tray stays three stops plus the tutorial (see above).
-export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'classic', 'room', 'study', 'fireside', 'room3d']);
+// 2026-12-15: Your data (the four data panels) joins the Still group, after Photos with a clock.
+export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'data', 'classic', 'room', 'study', 'fireside', 'room3d']);
 
 /** Home's cards: one per starting point, in EXAMPLE_ORDER, in words (`kindLabel`). */
 export function exampleCards(order = EXAMPLE_ORDER) {

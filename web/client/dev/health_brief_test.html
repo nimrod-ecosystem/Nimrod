@@ -320,8 +320,10 @@ const J = JSON.stringify;
     const { phoneFileHTML } = await import('../health_phone.js');
     check('...ID and insurance numbers only when ticked, as on the printed page',
       !/ABC-123/.test(phoneFileHTML(doc, [], { now: new Date('2026-12-02') })) && /ABC-123/.test(phoneFileHTML(doc, [], { now: new Date('2026-12-02'), withIds: true })));
-    check('...a chart and a table per test; the unreadable lines named', res.querySelectorAll('svg.hr-chart').length === 3
-      && res.querySelectorAll('.bf-table').length === 3 && /2 lines of results\.csv could not be read: line 5/.test(res.textContent));
+    // (2026-12-15, rows 2.612-2.617) The page draws no charts of its own now (the Charts module does, through a Data
+    // manager); the phone copy above keeps its own, being a file with nothing to load.
+    check('...no chart of its own on the page, the way to the Your data dashboard instead; the unreadable lines named', res.querySelectorAll('svg.hr-chart').length === 0
+      && !!res.querySelector('[data-bf-to-data]') && /2 lines of results\.csv could not be read: line 5/.test(res.textContent));
 
     // (2026-12-02) THE PDF BESIDE IT (health_pdf.js): Drive shows a PDF as a page on a phone; an .html file it may show as code.
     const pdfText = () => at(pr, 'Data', 'Health', 'Brief for phone.pdf')?.text || '';

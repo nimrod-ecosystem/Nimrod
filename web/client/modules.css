@@ -1949,6 +1949,8 @@ html[data-live-scene] body{background:transparent}
 .tl-card{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:center}
 .tl-card .dyk-text{font-size:clamp(15px,5cqmin,48px)}
 .tl-card .dyk-word{font-size:clamp(20px,8cqmin,80px)}
+/* (2026-12-15) A day of chosen data on the Timeline: its lines, out of range first. */
+.tl-data-when{margin:0 0 4px}.tl-data-rows{margin:0;padding-left:1.2em}.tl-data-note{color:var(--text-muted)}
 .tl-empty{margin:auto 0;font-size:clamp(14px,5cqmin,40px);opacity:.8;text-align:center}
 .tl-buttons{display:flex;gap:10px;flex-wrap:wrap}
 .tl-buttons button{flex:1 1 0;min-height:max(48px,10cqmin);padding:0 2cqmin;border-radius:max(10px,2.2cqmin);
