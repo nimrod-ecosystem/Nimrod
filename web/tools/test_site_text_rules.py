@@ -3,7 +3,7 @@
 
 *** THE "NOT A NURSE CALL" LINE (Mike, 2026-10-13, DECISIONS.md "Mike's site-text answers"). *** One sentence,
 "Nimrod is not a nurse call or an emergency system.", in exactly three places: the Call page (call_page.js), the
-AAC board's settings on the talk page (talk.js) and the "What Nimrod is" page (landing.html). Mike: "This isn't meant
+AAC board's settings (modules/board.js; on the talk page until it was retired, 2026-12-15) and the "What Nimrod is" page (landing.html). Mike: "This isn't meant
 to be nursing home software ... I feel like this is really being overemphasized." So the check is both ways: the line
 is in each of the three, once, word for word, and no other page or script of the site says "nurse call" at all.
 
@@ -28,7 +28,7 @@ for _stream in (sys.stdout, sys.stderr):
 CLIENT = Path(__file__).resolve().parents[1] / 'client'
 SKIP = {'dev', 'vendor', 'node_modules', 'learn'}
 LINE = 'Nimrod is not a nurse call or an emergency system.'
-PLACES = ('call_page.js', 'talk.js', 'landing.html')
+PLACES = ('call_page.js', 'modules/board.js', 'landing.html')
 
 passed = failed = 0
 

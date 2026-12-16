@@ -32,7 +32,6 @@
 
 <script type="module">
 import { clipSlug, clipUrl, DEFAULT_CLIP_BASE } from '../aac_clips.js';
-import * as talk from '../talk.js';
 import { createClipMixer, CLIP_WAIT_MS, CLIP_TAIL_MS, CLIP_MAX_MS, MIC_DURING_CLIP } from '../call_mix.js';
 import { createCallTransport, parseWords } from '../call_transport.js';
 import { mountCallPage } from '../call_page.js';
@@ -153,11 +152,10 @@ function linkPair() {
 (async () => {
 try {
   // =====================================================================================
-  section('the clip rule has one home (aac_clips.js), and talk.html still uses it');
+  section('the clip rule has one home (aac_clips.js)');
   check('a word to its file: lower case, anything else one underscore', clipSlug('Thank you') === 'thank_you' && clipSlug(' Change  me! ') === 'change_me');
   check('the URL, or null when clips are off', clipUrl('Yes', './aac/audio/') === './aac/audio/yes.wav' && clipUrl('Yes', '') === null && clipUrl('', './a') === null);
-  check('talk.js re-exports the same two (nothing that used them changes)', talk.clipSlug === clipSlug && talk.clipUrl === clipUrl);
-  check('talk.html\'s default folder is still ./aac/audio', DEFAULT_CLIP_BASE === './aac/audio' && talk.DEFAULTS.clipBase === './aac/audio');
+  check('the default folder is still ./aac/audio', DEFAULT_CLIP_BASE === './aac/audio');
   check('the numbers are sane', CLIP_WAIT_MS >= 500 && CLIP_WAIT_MS <= 5000 && CLIP_TAIL_MS >= 0 && CLIP_TAIL_MS <= 1000 && CLIP_MAX_MS >= 2000 && CLIP_MAX_MS <= 15000 && MIC_DURING_CLIP.join() === 'hold,keep');
   check('a word message keeps `audio: true` and nothing else new', JSON.stringify(parseWords(JSON.stringify({ type: 'say', text: 'yes', source: 'board', audio: true }))) === '{"text":"yes","source":"board","audio":true}'
     && !('audio' in parseWords(JSON.stringify({ type: 'say', text: 'yes', audio: 'yes' }))));

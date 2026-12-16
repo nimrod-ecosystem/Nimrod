@@ -427,6 +427,8 @@ function designedSymbolHTML(setId, name) {
 
 export const SETTINGS = [
   { key: 'boardId', label: 'Which board', kind: 'choice', default: 'yesno', level: 'standard',
+    // (2026-12-15) The ruled line (Mike, 2026-10-13) moved here from talk.html's settings when that page was retired.
+    note: 'Nimrod is not a nurse call or an emergency system.',
     // LIVE OPTIONS extend this at runtime: a board somebody built is offered here too. See
     // `settingsChoices` at the bottom of the factory.
 

@@ -19,7 +19,6 @@ NO_LINK_NEEDED = {
     'register.html': 'the register of what the site is built from, opened by the register tool and from the repository, '
                      'not by people using the site',
     # Found by this check on its first run (2026-12-14), and not Code's to settle: on Mike's list to link or retire.
-    'talk.html': 'the first talking board page, from before the Board module; the Board module is the way in now',
     'wallpapers.html': 'a guide to finding calm things to watch; nothing links to it yet (on Mike\'s list, 2026-12-14)',
 }
 
