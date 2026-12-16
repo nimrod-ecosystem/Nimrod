@@ -53,6 +53,15 @@ const RESULTS = 'date,test,value,unit,low,high,note,source\n2026-03-01,Sodium,13
 const WIDE = 'Day,Weight (kg),Heart rate\n3/2/2026,61,72\n3/9/2026,60.5,\n';
 const MEDS = 'medication\tstart\tend\nExample medicine\t2026-02-01\t2026-03-15\n';
 const NODATE = 'name,phone\nA clinic,555\n';
+// Made-up documents: a portal C-CDA (two parts, one of them history) and a clinic note copied out as text.
+const CCDA = `<ClinicalDocument xmlns="urn:hl7-org:v3"><title>Visit summary</title><effectiveTime value="20260410"/>
+<componentOf><encompassingEncounter><effectiveTime><low value="20260409"/></effectiveTime></encompassingEncounter></componentOf>
+<component><structuredBody>
+<component><section><title>Past medical history</title><text><paragraph>Seizure in 2019.</paragraph></text></section></component>
+<component><section><title>Assessment and plan</title><text><paragraph>No seizure since March. Continue the example medicine.</paragraph>
+<table><tbody><tr><td>Sodium</td><td>131</td></tr></tbody></table></text></section></component>
+</structuredBody></component></ClinicalDocument>`;
+const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizure last week.\nPLAN:\nFollow up in a month.\n';
 
 (async () => {
   try {
@@ -91,10 +100,37 @@ const NODATE = 'name,phone\nA clinic,555\n';
     // ---- the folders ----
     const H = await import('../data_hub.js');
     const health = memDir('Records', { 'results.csv': RESULTS, 'brief.md': '# x', Tables: memDir('Tables', { 'meds.tsv': MEDS, 'contacts.csv': NODATE, Deep: memDir('Deep', { A: memDir('A', { B: memDir('B', { 'deep.csv': RESULTS }) }) }) }),
-      IHE_XDM: memDir('IHE_XDM', { 'x.csv': RESULTS }) });
+      IHE_XDM: memDir('IHE_XDM', { 'x.csv': RESULTS, Doe: memDir('Doe', { 'DOC0001.XML': CCDA, 'METADATA.XML': '<x/>' }) }),
+      Sorted: memDir('Sorted', { '2026-04-20 neuro note.txt': NOTE, 'scan.pdf': '%PDF', 'report.pdf': '%PDF', '.ocr_cache': memDir('.ocr_cache', { 'report.txt': 'Chest X-ray: clear.' }) }),
+      '.stfolder': memDir('.stfolder', { 'sync.txt': 'seizure' }) });
     const listed = await H.listTables(health);
     check('*** tables found a few folders deep, the portal download and anything deeper left out ***',
       J(listed.files.map((f) => f.path)) === J(['results.csv', 'Tables/contacts.csv', 'Tables/meds.tsv']), J(listed.files.map((f) => f.path)));
+    // ---- documents: read into their parts, and a word found in them (Mike: which part says background or now) ----
+    const DT = await import('../doc_text.js');
+    const dp = new DOMParser();
+    const parse = (t, type) => dp.parseFromString(t, type);
+    const cd = DT.readDocText('IHE_XDM/Doe/DOC0001.XML', CCDA, { parse });
+    check('*** a portal document: its title, its visit day, each part with its own heading, a table\'s cells kept apart ***',
+      cd.ok && cd.title === 'Visit summary' && cd.when === '2026-04-09' && J(cd.sections.map((s) => s.title)) === J(['Past medical history', 'Assessment and plan'])
+      && /Sodium \| 131/.test(cd.sections[1].text), J(cd));
+    const nt = DT.readDocText('Sorted/2026-04-20 neuro note.txt', NOTE, { parse });
+    check('*** a note copied out as text: parts by its heading lines, the day from its name ***',
+      nt.ok && nt.when === '2026-04-20' && J(nt.sections.map((s) => s.title)) === J(['NEUROLOGY NOTE', 'HISTORY OF PRESENT ILLNESS', 'PLAN']), J(nt.sections.map((s) => s.title)));
+    const docs = [{ id: 'h:a', ...cd }, { id: 'h:b', ...nt }];
+    const sf = DT.searchDocs(docs, 'SEIZURE');
+    check('*** found: each document it is in, newest first, each part named and history marked as background ***',
+      sf.length === 2 && sf[0].doc.id === 'h:b' && J(sf[1].parts.map((p) => [p.title, p.background])) === J([['Past medical history', true], ['Assessment and plan', false]])
+      && sf[0].parts[0].title === 'HISTORY OF PRESENT ILLNESS' && sf[0].parts[0].background === false, J(sf.map((x) => x.parts)));
+    check('...the Data manager\'s dates keep the documents inside them; any capitals; a phrase is one phrase',
+      DT.searchDocs(docs, 'seizure', { from: '2026-04-15' }).length === 1 && DT.searchDocs(docs, 'no seizure').length === 1 && !DT.searchDocs(docs, 'seizure march').length);
+    check('...marked for the page, escaped', DT.markedHTML('a <b> Seizure', 'seizure') === 'a &lt;b&gt; <mark data-hit>Seizure</mark>');
+    const ld = await H.listDocs(health);
+    check('*** documents are looked for in the portal download too; its index file left out; PDFs counted, not read ***',
+      ld.files.map((f) => f.path).includes('IHE_XDM/Doe/DOC0001.XML') && !ld.files.some((f) => /METADATA/.test(f.path)) && ld.pdfs === 1, J(ld.files.map((f) => f.path)));
+    check('...a PDF with its text in a hidden text folder is searched through that text, not counted; a sync program\'s folder is left out',
+      ld.files.some((f) => f.path === 'Sorted/.ocr_cache/report.txt') && !ld.files.some((f) => /stfolder/.test(f.path)), J(ld.files.map((f) => f.path)));
+
     const datadir = memDir('Home data', { 'home.csv': WIDE }, 'prompt');
     const store = memStore({ 'folder:health': health, 'folder:data': datadir });
     const srcs = await H.rememberedSources({ store });
@@ -155,6 +191,33 @@ const NODATE = 'name,phone\nA clinic,555\n';
       && T.chooseRows(all, { series: [T.seriesKey(r.rows[0]).replace(T.KEY_JOIN, '\u0000')] }).length === 2);
     box.querySelector('[data-dm-act="clear"]').click();
     check('...Untick all: everything again', hub.view().series.length === allSeries && !dmState.get().series.length);
+
+    // *** THE SEARCH IN DATA INFO (Mike: "click on the doc and it takes over the info tab ctrl F-ed to the term") ***
+    for (let i = 0; i < 100 && hub.get().docsStatus !== 'ready'; i++) await sleep(20);
+    check('the manager read the documents and says what it could not', hub.get().docsStatus === 'ready' && hub.get().docs.length === 3
+      && /3 documents can be searched/.test(box.textContent) && /1 PDF with no text copy cannot/.test(box.textContent)
+      && hub.get().docs.find((d) => /report/.test(d.path))?.kind === 'text of a PDF', `${hub.get().docsStatus} ${hub.get().docs.length}`);
+    infoBox.querySelector('[data-di-q]').value = 'seizure';
+    infoBox.querySelector('[data-di-q]').dispatchEvent(new Event('input', { bubbles: true }));
+    infoBox.querySelector('[data-di-find]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    check('*** Find: the documents it is in, each part a button, history marked ***', infoBox.querySelector('[data-di-found]')?.dataset.diFound === '2'
+      && infoBox.querySelectorAll('[data-di-open]').length === 3 && /history/.test(infoBox.querySelector('[data-di-results]').textContent), infoBox.textContent.slice(0, 300));
+    [...infoBox.querySelectorAll('[data-di-open]')].find((b) => /Assessment/.test(b.textContent)).click();
+    check('*** a part pressed: the document fills the panel, at the word, saying which part it is in ***',
+      !!infoBox.querySelector('[data-di-doc="health:IHE_XDM/Doe/DOC0001.XML"]') && infoBox.querySelectorAll('mark[data-hit]').length === 2
+      && /2 of 2, in Assessment and plan/.test(infoBox.querySelector('[data-di-at]').textContent), infoBox.querySelector('[data-di-at]')?.textContent);
+    infoBox.querySelector('[data-di-act="next"]').click();
+    check('...Next goes round to the first place, in the history part', /1 of 2, in Past medical history/.test(infoBox.querySelector('[data-di-at]').textContent));
+    hub.set({ choice: { ...hub.get().choice } });
+    check('...a change in the Data manager leaves the document open', !!infoBox.querySelector('[data-di-doc]'));
+    said.length = 0; infoBox.querySelector('[data-di-act="back"]').click(); infoBox.querySelector('[data-di-act="say"]').click();
+    check('...Back to the list; Say it says what was found', !!infoBox.querySelector('[data-di-results]') && /“seizure” is in 2 documents/.test(said[0] || '') && /PDF/.test(said[0] || ''), said[0]);
+    infoBox.querySelector('[data-di-act="clear"]').click();
+    check('...Back to the summary', !!infoBox.querySelector('[data-di-head]') && !infoBox.querySelector('[data-di-results]'));
+    infoBox.querySelector('[data-di-term="Sodium"]').click();
+    check('*** a thing\'s name pressed in the summary: it is looked for in the documents ***', infoBox.querySelector('[data-di-found]')?.dataset.diFound === '1'
+      && infoBox.querySelector('[data-di-q]').value === 'Sodium');
+    infoBox.querySelector('[data-di-act="clear"]').click();
 
     // Charts, set to the chosen data, on the same hub.
     const ch = document.createElement('div'); document.body.append(ch);
@@ -227,7 +290,7 @@ const NODATE = 'name,phone\nA clinic,555\n';
       && rm.querySelectorAll('[data-ready-key]').length === D.EXAMPLE_ORDER.length - 1, rm.innerHTML.slice(0, 200));
     dm.destroy(); info.destroy();
 
-    for (const f of ['../data_table.js', '../data_hub.js', '../modules/data_manager.js', '../modules/data_info.js']) {
+    for (const f of ['../data_table.js', '../data_hub.js', '../doc_text.js', '../modules/data_manager.js', '../modules/data_info.js']) {
       const src = await (await fetch(f, { cache: 'no-store' })).text();
       check(`*** ${f.replace(/^\.\.\//, '')} sends nothing: no fetch, no storage of its own, no socket ***`, !/\bfetch\s*\(|localStorage|sessionStorage|WebSocket|XMLHttpRequest|sendBeacon/.test(src));
     }

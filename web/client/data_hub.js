@@ -18,6 +18,7 @@
 import { handleStore, ROOT_KEY } from './user_folders.js';
 import { HEALTH_FOLDER_KEY } from './health_folder.js';
 import { readTable, seriesOf, chooseRows } from './data_table.js';
+import { readDocText, DOC_EXT, PDF_EXT } from './doc_text.js';
 
 export const DATA_FOLDER_KEY = 'folder:data';
 // How deep a folder is looked into for tables: the folder, and three below it (a records folder's Sorted/CSVs/2026 is
@@ -104,19 +105,84 @@ export async function readSources(sources, { onProgress = null } = {}) {
   return { tables, notes };
 }
 
+// ---- documents, for finding a word in them (doc_text.js; Mike, 2026-12-15) ---------------------------------------------
+// The most documents read from one folder, and the largest one read (bytes). A portal download is a few hundred files of
+// under a megabyte each; these stop a whole drive chosen by mistake from filling the page. [Plumbing, said on screen.]
+export const DOC_MAX_FILES = 3000;
+export const DOC_MAX_BYTES = 20 * 1024 * 1024;
+// Unlike tables, documents are looked for INSIDE the portal download too (that is where most of them are), and inside a
+// hidden folder of text taken out of PDFs (the health folder's Sorted/.ocr_cache holds the text of most of its PDFs).
+// Left out: a sync program's own folders and version control. [The names seen on this desktop and the usual ones.]
+const SKIP_DOC_DIR = (name) => /^\.(stfolder|stversions|git|trash|Trash)/.test(name) || name === 'node_modules';
+const stemOf = (name) => String(name).replace(/\.[^.]+$/, '').toLowerCase();
+
+/** The documents under a folder: { files: [{ path, handle }], pdfs (PDFs with no text copy found), pdfStems, more }. */
+export async function listDocs(dir, { depth = DATA_DEPTH, max = DOC_MAX_FILES } = {}) {
+  const files = [];
+  const pdfStems = new Map();   // stem -> how many PDFs
+  let more = 0;
+  async function walk(d, at, prefix) {
+    let entries = [];
+    try { for await (const e of d.entries()) entries.push(e); } catch { return; }
+    entries.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    for (const [name, h] of entries) {
+      if (h.kind !== 'file') continue;
+      if (PDF_EXT.test(name)) pdfStems.set(stemOf(name), (pdfStems.get(stemOf(name)) || 0) + 1);
+      else if (DOC_EXT.test(name) && !/^metadata\.xml$/i.test(name)) { if (files.length < max) files.push({ path: prefix + name, handle: h }); else more += 1; }
+    }
+    if (at >= depth) return;
+    for (const [name, h] of entries) if (h.kind === 'directory' && !SKIP_DOC_DIR(name)) await walk(h, at + 1, `${prefix}${name}/`);
+  }
+  await walk(dir, 0, '');
+  // A PDF whose name matches a text file's is searched through that text; the rest are counted as not searchable.
+  const texts = new Set(files.map((f) => stemOf(f.path.split('/').pop())));
+  let pdfs = 0;
+  for (const [stem, n] of pdfStems) if (!texts.has(stem)) pdfs += n;
+  return { files, pdfs, pdfStems: new Set(pdfStems.keys()), more };
+}
+
+/** Read every source's documents into parts: { docs: [{ id, source, path, kind, title, when, where, sections }], pdfs, more }.
+ *  `parse(text, type)` is a DOMParser's. Sources not allowed are skipped (readSources says so). */
+export async function readDocs(sources, { parse = null, onProgress = null } = {}) {
+  const docs = [];
+  let pdfs = 0, more = 0;
+  for (const s of sources) {
+    if (await readPermission(s.handle) !== 'granted') continue;
+    const got = await listDocs(s.handle);
+    pdfs += got.pdfs; more += got.more;
+    let n = 0;
+    for (const f of got.files) {
+      n += 1;
+      if (n % 10 === 0) { try { onProgress?.(s.label, n, got.files.length); } catch { /* the caller's */ } await new Promise((r) => setTimeout(r, 0)); }
+      try {
+        const file = await f.handle.getFile();
+        if (file.size > DOC_MAX_BYTES) continue;
+        const d = readDocText(f.path, await file.text(), { parse });
+        const ofPdf = d.ok && d.kind === 'text' && got.pdfStems.has(stemOf(f.path.split('/').pop()));
+        if (d.ok) docs.push({ id: `${s.id}:${f.path}`, source: s.id, path: f.path, kind: ofPdf ? 'text of a PDF' : d.kind, title: d.title, when: d.when, where: d.where, sections: d.sections });
+      } catch { /* unreadable: left out */ }
+    }
+  }
+  return { docs, pdfs, more };
+}
+
 // ---- the hub ---------------------------------------------------------------------------------------------------------
 const hubs = new Map();
 /** The page's hub: `{ get(), set(patch), subscribe(fn) -> off, view() }`. `view()` is what the showing panels read. */
 export function dataHub(name = 'main') {
   if (hubs.has(name)) return hubs.get(name);
-  let st = { tables: [], choice: { tables: [], series: [], from: '', to: '', q: '' }, status: 'none', words: '', at: 0 };
+  // docs: the documents read for finding a word (docsStatus 'none' | 'reading' | 'ready'; docsWords the progress; pdfs
+  // the PDFs left out).
+  let st = { tables: [], choice: { tables: [], series: [], from: '', to: '', q: '' }, status: 'none', words: '', at: 0,
+    docs: [], docsStatus: 'none', docsWords: '', pdfs: 0 };
   let cache = null;
   const subs = new Set();
   const hub = {
     get: () => st,
     set(patch) {
+      const tablesChanged = ['tables', 'choice', 'status', 'words'].some((k) => k in patch);
       st = { ...st, ...patch, at: Date.now() };
-      cache = null;
+      if (tablesChanged) cache = null;
       for (const fn of [...subs]) { try { fn(st); } catch (e) { console.error('data hub', e); } }
     },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },

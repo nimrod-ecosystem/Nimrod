@@ -15,7 +15,7 @@
 // "Allow" is a button beside the rest, which keeps working.
 
 import { registerModule } from '../module.js';
-import { dataHub, rememberedSources, readSources, pickDataFolder, forgetDataFolder, readPermission, tableWords, seriesLabel,
+import { dataHub, rememberedSources, readSources, readDocs, pickDataFolder, forgetDataFolder, readPermission, tableWords, seriesLabel,
   DATA_MAX_FILES } from '../data_hub.js';
 import { seriesOf, seriesStats, numWords, fixKey } from '../data_table.js';
 import { pickHealthFolder } from '../health_folder.js';
@@ -87,7 +87,31 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
     notes = got.notes;
     hub.set({ tables: got.tables.filter((t) => t.dated && t.rows.length), allTables: got.tables, status: 'ready', words: '', choice: choiceOf(cfg(), now()) });
     paint();
+    await loadDocs();
   }
+
+  // The documents, read after the tables so the charts are not kept waiting (a portal download is a few hundred files).
+  let docsAsk = 0;
+  async function loadDocs() {
+    const ask = ++docsAsk;
+    const Parser = view?.DOMParser || (typeof DOMParser !== 'undefined' ? DOMParser : null);
+    const parser = Parser ? new Parser() : null;
+    hub.set({ docsStatus: 'reading', docsWords: 'Reading the documents for searching…' });
+    paintDocs();
+    const got = await readDocs(sources, { parse: parser ? (t, type) => parser.parseFromString(t, type) : null,
+      onProgress: (label, n, total) => { if (ask === docsAsk) { hub.set({ docsWords: `Reading documents in ${label} for searching: ${n} of ${total}…` }); paintDocs(); } } });
+    if (torn || ask !== docsAsk) return;
+    hub.set({ docs: got.docs, pdfs: got.pdfs, docsStatus: 'ready', docsWords: '' });
+    paintDocs();
+  }
+  function docsHTML() {
+    const h = hub.get();
+    if (h.docsStatus === 'reading') return `<p class="dm-hint" role="status">${esc(h.docsWords)}</p>`;
+    if (h.docsStatus !== 'ready') return '';
+    return `<p class="dm-hint">${h.docs.length} document${h.docs.length === 1 ? '' : 's'} can be searched in Data info.${h.pdfs
+      ? ` ${h.pdfs} PDF${h.pdfs === 1 ? '' : 's'} with no text copy cannot be searched yet.` : ''}</p>`;
+  }
+  function paintDocs() { const d = el.querySelector('[data-dm-docs]'); if (d) d.innerHTML = docsHTML(); }
 
   function sourcesHTML() {
     const need = notes.filter((n) => n.need === 'permission');
@@ -100,7 +124,7 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
         : '<button type="button" class="dm-btn" data-dm-act="pick-data">Choose a data folder…</button>'}
         ${sources.some((s) => s.id === 'health') ? '' : '<button type="button" class="dm-btn" data-dm-act="pick-health">Choose a health folder…</button>'}
         <button type="button" class="dm-btn" data-dm-act="reload">Read the folders again</button></div>`;
-    return `<h2>Where the data is</h2>${list}${pick}${more.map((n) => `<p class="dm-hint">${esc(n.label)} has more than ${DATA_MAX_FILES} tables; the first ${DATA_MAX_FILES} are listed.</p>`).join('')}`;
+    return `<h2>Where the data is</h2>${list}${pick}<div data-dm-docs>${docsHTML()}</div>${more.map((n) => `<p class="dm-hint">${esc(n.label)} has more than ${DATA_MAX_FILES} tables; the first ${DATA_MAX_FILES} are listed.</p>`).join('')}`;
   }
 
   function tablesHTML(all, c) {
