@@ -153,6 +153,20 @@ def plan_tests(tmp: Path):
                  '--platform', 'https://nimrodecosystem.com',
                  '--origin', 'https://nimrodecosystem.com,https://nimrod.onrender.com', '--name', 'Den'], a6)
     check('plan: nothing on -> nothing runs', SV.plan(S.merged(S.DEFAULTS, {'speech': {'on': False}}), app, 'PY', data) == [])
+    # note JZ 1: somebody's records for their other screens (a records agent).
+    check('*** records are off by default, with no folder and nobody allowed ***',
+          S.DEFAULTS['records']['on'] is False and S.DEFAULTS['records']['folder'] == '' and S.DEFAULTS['records']['allowLogins'] == [])
+    off = {'speech': {'on': False}}
+    pr1 = SV.plan(S.merged(S.DEFAULTS, {**off, 'records': {'on': True, 'folder': 'E:/Rec'}}), app, 'PY', data)
+    check('*** records on with nobody allowed: listed, not started, and says why ***',
+          len(pr1) == 1 and pr1[0]['argv'] is None and 'nobody' in pr1[0]['why'])
+    pr2 = SV.plan(S.merged(S.DEFAULTS, {**off, 'records': {'on': True, 'allowLogins': ['me@example.com']}}), app, 'PY', data)
+    check('records on with no folder: not started', pr2[0]['argv'] is None and 'no folder' in pr2[0]['why'])
+    pr3 = SV.plan(S.merged(S.DEFAULTS, {**off, 'records': {'on': True, 'folder': 'E:/Rec', 'allowLogins': ['me@example.com']}}),
+                  app, 'PY', data)[0]['argv']
+    check('records with a folder and a login: a records agent on 8771, that login only',
+          pr3[:7] == ['PY', str(app / 'media_agent' / 'agent.py'), '--root', 'E:/Rec', '--port', '8771', '--records']
+          and pr3[pr3.index('--allow-login') + 1] == 'me@example.com' and '--lan' not in pr3, pr3)
     # row 2.49 (the folder tree, step 4): the person's Nimrod folder, when the settings name one.
     check('the Nimrod folder is empty by default: nothing changes for anybody who never sets it',
           S.DEFAULTS['nimrodFolder'] == '' and '--root' not in SV.plan(S.DEFAULTS, app, 'PY', data)[0]['argv'])

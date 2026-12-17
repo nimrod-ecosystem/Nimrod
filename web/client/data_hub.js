@@ -19,6 +19,7 @@ import { handleStore, ROOT_KEY } from './user_folders.js';
 import { HEALTH_FOLDER_KEY } from './health_folder.js';
 import { readTable, seriesOf, chooseRows } from './data_table.js';
 import { readDocText, DOC_EXT, PDF_EXT } from './doc_text.js';
+import { remoteFolder, remoteBase, remoteName } from './records_remote.js';
 
 export const DATA_FOLDER_KEY = 'folder:data';
 // How deep a folder is looked into for tables: the folder, and three below it (a records folder's Sorted/CSVs/2026 is
@@ -31,8 +32,13 @@ export const DATA_MAX_BYTES = 30 * 1024 * 1024;
 // Folders never looked into: a portal download is XML (it is read by its own importer), hidden folders are a program's.
 const SKIP_DIR = (name) => name.startsWith('.') || name === 'node_modules' || name === 'IHE_XDM';
 
-/** The sources this device remembers: [{ id, label, handle }]. Never prompts, never throws. */
-export async function rememberedSources({ store = handleStore() } = {}) {
+/**
+ * The sources this device remembers: [{ id, label, handle }]. Never prompts, never throws.
+ * `remote`: the address of a records agent on another computer (records_remote.js), from the Data manager's setting.
+ * On a screen with no health folder of its own (a phone) it IS the health folder ('health'), so the tables have the
+ * same names as on the computer and the ticks made there hold here; beside a health folder of its own it is 'remote'.
+ */
+export async function rememberedSources({ store = handleStore(), remote = '', fetchImpl } = {}) {
   const out = [];
   const get = async (k) => { try { return await store.get(k); } catch { return null; } };
   const health = await get(HEALTH_FOLDER_KEY);
@@ -45,6 +51,12 @@ export async function rememberedSources({ store = handleStore() } = {}) {
   }
   const data = await get(DATA_FOLDER_KEY);
   if (data) out.push({ id: 'data', label: `Data folder (${data.name || 'chosen'})`, handle: data });
+  const base = remoteBase(remote);
+  if (base) {
+    const handle = remoteFolder(base, fetchImpl ? { fetchImpl } : {});
+    const mine = out.some((s) => s.id === 'health');
+    out.push({ id: mine ? 'remote' : 'health', label: `Records on ${remoteName(base)} (read where they are)`, handle, remote: true });
+  }
   return out;
 }
 
@@ -203,7 +215,7 @@ export function dataHub(name = 'main') {
 }
 
 /** A table's id in words: its file, and which folder. PURE. */
-export const tableWords = (id) => { const i = String(id).indexOf(':'); const src = String(id).slice(0, i); return `${String(id).slice(i + 1)} (${src === 'health' ? 'health folder' : src === 'data' ? 'data folder' : src})`; };
+export const tableWords = (id) => { const i = String(id).indexOf(':'); const src = String(id).slice(0, i); return `${String(id).slice(i + 1)} (${src === 'health' ? 'health folder' : src === 'data' ? 'data folder' : src === 'remote' ? 'records on another computer' : src})`; };
 /** A series' name with its table when two tables have the same name in them. PURE. */
 export const seriesLabel = (s, all = []) => (all.filter((x) => x.what.toLowerCase() === s.what.toLowerCase()).length > 1 ? `${s.what} (${tableWords(s.table).replace(/ \(.*$/, '')})` : s.what);
 

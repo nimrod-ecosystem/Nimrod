@@ -53,6 +53,7 @@ optionally an album (a subfolder name). Ctrl+C to stop.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import posixpath
@@ -102,6 +103,35 @@ ROOT: Path = Path(".")
 SITES: tuple = ()          # the sites whose pages may use the agent (--origin); see "WHICH WEB PAGES" below
 CHECK_HOST: bool = True    # listening only on this computer: the Host header must name it too
 DATA_DIR = None            # agent history: the Data folder history is appended to (--data-dir); None = off
+RECORDS = False            # --records: the folder is somebody's records, served by the rule below (RECORDS MODE)
+ALLOW_LOGINS: tuple = ()   # --allow-login: the tailnet people (their Tailscale login) records are shown to
+
+
+# ------------------------------------------------------------------ RECORDS MODE (2026-12-16; note JZ 1, row 2.628)
+# Mike: her records in Nimrod on his phone, "processed on the computer", with nothing copied. A second agent is started
+# with --records on the records folder; a screen on the tailnet reads it through `tailscale serve`.
+# *** THE RECORDS INVARIANT (security): a records agent answers ONLY a request that reached it on this computer's own
+# loopback (nothing on the home network, whatever --host says: --lan is refused with --records), and, when the request
+# names any host but this computer's own (it came through `tailscale serve`), only when the Tailscale-User-Login that
+# serve attached is one of --allow-login. *** Why that header can be trusted: `tailscale serve` removes any copy a caller
+# sends and sets it from the tailnet's own identity of the device's user (Tailscale's Serve docs, read 2026-12-16); it
+# is absent for a tagged device and for Funnel, which are then refused. A program already running on this computer
+# could send the header itself, but such a program can open the folder directly anyway, so it gains nothing.
+# Otherwise it is the media agent: the same path-safety invariant for /files, every file type listed (a records folder
+# is tables, text, PDFs), no pairing, no history, no removals, and nothing ever written into the folder.
+RECORD_SKIP_DIRS = (".stfolder", ".stversions", ".git", ".trash", ".Trash", ".nimrod-removed", "node_modules")
+
+
+def records_refusal(peer, host, login, allow) -> str:
+    """'' when a records request may go on, else why not (RECORDS MODE, above). PURE."""
+    if not from_this_computer(peer):
+        return "records are not served to the network"
+    if not host or LOCAL_HOST.match(str(host).strip()):
+        return ""                       # asked for on this computer itself
+    who = str(login or "").strip().lower()
+    if who and who in {str(a).strip().lower() for a in (allow or ()) if str(a).strip()}:
+        return ""
+    return "this folder is not shared with you"
 
 
 # ------------------------------------------------------------------ which web pages may use it
@@ -342,9 +372,12 @@ def clean_rel(p) -> str:
 
 
 def list_deep(album: str, skip=(), max_items: int = DEEP_MAX_ITEMS, max_folders: int = DEEP_MAX_FOLDERS,
-              max_depth: int = DEEP_MAX_DEPTH, max_seconds: float = DEEP_MAX_SECONDS, clock=time.monotonic) -> dict:
+              max_depth: int = DEEP_MAX_DEPTH, max_seconds: float = DEEP_MAX_SECONDS, clock=time.monotonic,
+              everything: bool = False) -> dict:
     """GET /list?deep=1: the media in `album` and in every folder inside it (EVERY FOLDER INSIDE, above).
-    Breadth first, each folder's entries in name order, so a walk cut short has listed the shallow folders whole."""
+    Breadth first, each folder's entries in name order, so a walk cut short has listed the shallow folders whole.
+    `everything` (RECORDS MODE): every file, kind 'file' when it is not media, and the hidden folders a records folder
+    keeps its text in (.text_copies, .ocr_cache), all but RECORD_SKIP_DIRS; hidden FILES stay out either way."""
     root = ROOT.resolve()
     target = (root / album).resolve() if album else root
     if not _within(target, root) and target != root:
@@ -377,11 +410,13 @@ def list_deep(album: str, skip=(), max_items: int = DEEP_MAX_ITEMS, max_folders:
             continue    # a folder that cannot be read is passed over; the rest still lists
         for entry in entries:
             name = entry.name
-            if name.startswith("."):
+            if name.startswith(".") and not everything:
                 continue
             try:
                 is_dir = entry.is_dir()
             except OSError:
+                continue
+            if name.startswith(".") and (not is_dir or name in RECORD_SKIP_DIRS):
                 continue
             rel = os.path.relpath(entry.path, root).replace(os.sep, "/")
             if is_dir:
@@ -409,7 +444,7 @@ def list_deep(album: str, skip=(), max_items: int = DEEP_MAX_ITEMS, max_folders:
                     albums.append(rel)
                 queue.append((entry.path, depth + 1))
                 continue
-            k = kind_of(name)
+            k = kind_of(name) or ("file" if everything else None)
             if not k:
                 continue
             if len(items) >= max_items:
@@ -907,12 +942,19 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", allow)
         self.send_header("Vary", "Origin")
         self.send_header("Cross-Origin-Resource-Policy", "cross-origin")
+        if RECORDS:
+            self.send_header("Cache-Control", "no-store")   # records are never kept in a browser's or a proxy's cache
         super().end_headers()
 
     def _refused(self) -> bool:
-        """Checks the page (WHICH WEB PAGES, above). Refused: answers 403 itself and returns True."""
+        """Checks the page (WHICH WEB PAGES, above), and in RECORDS MODE who is asking. Refused: answers 403 itself and
+        returns True."""
         origin = self.headers.get("Origin")
-        why = refusal(origin, self.headers.get("Host"), SITES, CHECK_HOST)
+        if RECORDS:
+            why = ("" if origin_allowed(origin, SITES) else f"origin {str(origin)[:200]} is not allowed") or records_refusal(
+                self.client_address[0], self.headers.get("Host"), self.headers.get("Tailscale-User-Login"), ALLOW_LOGINS)
+        else:
+            why = refusal(origin, self.headers.get("Host"), SITES, CHECK_HOST)
         if why:
             self._allow = ""
             self._json({"ok": False, "error": why}, HTTPStatus.FORBIDDEN)
@@ -961,7 +1003,9 @@ class Handler(SimpleHTTPRequestHandler):
             qs = parse_qs(urlparse(self.path).query)
             album = (qs.get("album", [""])[0] or "").strip("/")
             # every folder inside (row 2.78): ?deep=1, with &skip=<folder> for each folder left out
-            if (qs.get("deep", [""])[0] or "").lower() in ("1", "true", "yes"):
+            if RECORDS:
+                result = list_deep(album, qs.get("skip", [])[:SKIP_MAX], everything=True)
+            elif (qs.get("deep", [""])[0] or "").lower() in ("1", "true", "yes"):
                 result = list_deep(album, qs.get("skip", [])[:SKIP_MAX])
             else:
                 result = list_album(album)
@@ -1418,7 +1462,7 @@ def pair(platform: str, label: str, aid: str, urls: list, poll_seconds: float = 
 
 
 def main(argv=None):
-    global ROOT, SITES, CHECK_HOST, AGENT_ID, DATA_DIR, REMOVALS
+    global ROOT, SITES, CHECK_HOST, AGENT_ID, DATA_DIR, REMOVALS, RECORDS, ALLOW_LOGINS
     ap = argparse.ArgumentParser(description="Nimrod local media agent (BYO storage).")
     # CLI args take precedence; each falls back to an env var so the agent can run as
     # an always-on service (systemd / Windows task) configured from an env file.
@@ -1468,6 +1512,14 @@ def main(argv=None):
                     help="let a Nimrod page on this computer MOVE a removed picture into .nimrod-removed/<date>/ inside "
                          "the folder (and back again), for a source set to \"remove it here too\" (or "
                          "NIMROD_MEDIA_REMOVALS=1). Nothing is ever deleted by the agent. Off when not given.")
+    # RECORDS MODE (above): off unless given.
+    ap.add_argument("--records", action="store_true",
+                    help="serve --root as somebody's records: every file type, read only, only on this computer and, "
+                         "through `tailscale serve`, to the tailnet people named with --allow-login. Not with --lan, "
+                         "--pair, --data-dir or --removals.")
+    ap.add_argument("--allow-login", action="append", default=None, metavar="LOGIN[,LOGIN...]",
+                    help="with --records: a Tailscale login (as `tailscale status` shows it) whose devices may read "
+                         "the records through `tailscale serve`. None given: only this computer may.")
     args = ap.parse_args(argv)
 
     if not args.root:
@@ -1475,11 +1527,18 @@ def main(argv=None):
     root = Path(args.root).expanduser()
     if not root.is_dir():
         ap.error(f"--root is not a folder: {root}")
+    if args.records and (args.lan or args.pair or args.data_dir or args.removals or args.host not in LOOPBACK):
+        ap.error("--records is served on this computer only (through `tailscale serve` for the tailnet): "
+                 "not with --lan, --host, --pair, --data-dir or --removals")
     ROOT = root
+    RECORDS = bool(args.records)
+    ALLOW_LOGINS = site_list(args.allow_login) if RECORDS else ()
     DATA_DIR = Path(args.data_dir).expanduser().absolute() if args.data_dir else None   # agent history
     REMOVALS = bool(args.removals)   # remove this picture
     SITES = sites_for(args.origin, args.platform, os.environ.get("NIMROD_MEDIA_ORIGIN", ""))
-    AGENT_ID = agent_id(root)
+    # A records agent writes nothing into the folder, not even its id file: the id is the folder's real path, hashed.
+    AGENT_ID = (hashlib.sha256(str(root.resolve()).lower().encode("utf-8")).hexdigest()[:32] if RECORDS
+                else agent_id(root))
     host = "0.0.0.0" if args.lan else args.host
     CHECK_HOST = host in LOOPBACK
 
@@ -1515,6 +1574,9 @@ def main(argv=None):
               "above is readable by them.")
     if "*" in SITES:
         print("  NOTE: open to any website (--origin '*'): any page you visit can list and read this folder.")
+    if RECORDS:
+        print("  records:      every file in the folder, read only; this computer, and through `tailscale serve` "
+              + (f"the devices of {', '.join(ALLOW_LOGINS)}" if ALLOW_LOGINS else "nobody else (no --allow-login)"))
     if DATA_DIR is not None:    # agent history
         print(f"  history:      appended to {DATA_DIR / HISTORY_FOLDER} (from pages on this computer only)")
         if not DATA_DIR.is_dir():

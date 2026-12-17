@@ -13,12 +13,16 @@
 // NOTHING LEAVES THE COMPUTER: it reads folders this browser was given and writes nothing but its own ticks. On a
 // screen that cannot open folders (a phone, Firefox) it says so. Nothing waits on an answer: a folder that needs
 // "Allow" is a button beside the rest, which keeps working.
+// RECORDS ON ANOTHER COMPUTER (note JZ 1): a phone can read the records where they are, through the records agent on
+// the computer that holds them (records_remote.js). Only reads, from the one address the person typed; nothing is
+// sent to the site and nothing is kept on the phone.
 
 import { registerModule } from '../module.js';
 import { dataHub, rememberedSources, readSources, readDocs, pickDataFolder, forgetDataFolder, readPermission, tableWords, seriesLabel,
   DATA_MAX_FILES } from '../data_hub.js';
 import { seriesOf, seriesStats, numWords, fixKey } from '../data_table.js';
 import { pickHealthFolder } from '../health_folder.js';
+import { remoteBase } from '../records_remote.js';
 
 export const DM_TYPE = 'datamanager';
 // The quick date ranges, in days back from today ('all': no start). [Each a choice the person presses; none is forced.]
@@ -26,7 +30,9 @@ export const DM_RANGES = Object.freeze([
   { id: 'all', label: 'All dates', days: 0 }, { id: 'year', label: 'Last year', days: 365 },
   { id: 'q', label: 'Last 3 months', days: 91 }, { id: 'month', label: 'Last month', days: 31 },
 ]);
-export const DM_DEFAULTS = Object.freeze({ tables: [], series: [], range: 'all', from: '', to: '' });
+// remote: the address of a records agent on another computer (records_remote.js), '' for none. No address is built in:
+// it is the person's own computer's tailnet name, typed or pasted once.
+export const DM_DEFAULTS = Object.freeze({ tables: [], series: [], range: 'all', from: '', to: '', remote: '' });
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const dayIso = (d) => d.toISOString().slice(0, 10);
@@ -39,6 +45,7 @@ export function dmConfig(s = {}) {
   if (!DM_RANGES.some((r) => r.id === c.range) && c.range !== 'custom') c.range = 'all';
   c.from = /^\d{4}-\d{2}-\d{2}$/.test(c.from) ? c.from : '';
   c.to = /^\d{4}-\d{2}-\d{2}$/.test(c.to) ? c.to : '';
+  c.remote = remoteBase(c.remote);
   return c;
 }
 /** The hub's choice from the settings, with a quick range turned into a start day. PURE. */
@@ -64,7 +71,7 @@ export const DM_CSS = `.dm{height:100%;overflow:auto;box-sizing:border-box;paddi
  * The panel apart from the runtime (the suites drive this). `state` is `{ get, set }`; `hub` the page's (data_hub.js);
  * `store`/`view` the folder store and window (the suites pass fakes). -> { ready, reload(), destroy(), size() }.
  */
-export function mountDataManager(el, { state, hub = dataHub(), store, view = el.ownerDocument.defaultView, now = () => new Date() } = {}) {
+export function mountDataManager(el, { state, hub = dataHub(), store, view = el.ownerDocument.defaultView, now = () => new Date(), fetchImpl } = {}) {
   let sources = [];
   let notes = [];
   let query = '';
@@ -78,7 +85,7 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
   async function load() {
     hub.set({ status: 'reading', words: 'Looking for tables in your folders…' });
     paint();
-    sources = await rememberedSources(store ? { store } : {});
+    sources = await rememberedSources({ ...(store ? { store } : {}), remote: cfg().remote, ...(fetchImpl ? { fetchImpl } : {}) });
     const got = await readSources(sources, { onProgress: (label, n, total) => {
       hub.set({ status: 'reading', words: `Reading ${label}: ${n} of ${total} tables…` });
       const p = el.querySelector('[data-dm-busy]'); if (p) p.textContent = hub.get().words;
@@ -117,14 +124,21 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
     const need = notes.filter((n) => n.need === 'permission');
     const more = notes.filter((n) => n.need === 'more');
     const list = sources.length ? `<ul class="dm-list">${sources.map((s) => `<li>${esc(s.label)}${need.some((n) => n.source === s.id)
-      ? ` <button type="button" class="dm-btn" data-dm-act="allow" data-src="${esc(s.id)}">Allow reading it</button>` : ''}</li>`).join('')}</ul>`
+      ? (s.remote ? ` <span class="dm-hint" data-dm-remote-problem>${esc(s.handle?.problem || 'It could not be read.')}</span>`
+        : ` <button type="button" class="dm-btn" data-dm-act="allow" data-src="${esc(s.id)}">Allow reading it</button>`) : ''}</li>`).join('')}</ul>`
       : '<p class="dm-hint" data-dm-nofolder>No folder with tables is chosen on this computer yet.</p>';
+    // Records on another computer (records_remote.js): its address, typed once. Offered on every screen: on a phone it
+    // is the only way to the records; on a computer it can sit beside a folder of its own.
+    const r = cfg().remote;
+    const remoteRow = `<div class="dm-row" data-dm-remote-row><label>Records on another computer:
+      <input type="url" data-dm-remote placeholder="https://your-computer.your-tailnet.ts.net:8444" value="${esc(r)}" aria-label="The address of records on another computer"></label>
+      <button type="button" class="dm-btn" data-dm-act="remote-use">Use it</button>${r ? '<button type="button" class="dm-btn" data-dm-act="remote-forget">Stop using it</button>' : ''}</div>`;
     const pick = !canPick() ? '<p class="dm-hint">This browser cannot open folders on this computer. Chrome or Edge on a computer can.</p>'
       : `<div class="dm-row">${sources.some((s) => s.id === 'data') ? '<button type="button" class="dm-btn" data-dm-act="forget-data">Stop using the data folder</button>'
         : '<button type="button" class="dm-btn" data-dm-act="pick-data">Choose a data folder…</button>'}
         ${sources.some((s) => s.id === 'health') ? '' : '<button type="button" class="dm-btn" data-dm-act="pick-health">Choose a health folder…</button>'}
         <button type="button" class="dm-btn" data-dm-act="reload">Read the folders again</button></div>`;
-    return `<h2>Where the data is</h2>${list}${pick}<div data-dm-docs>${docsHTML()}</div>${more.map((n) => `<p class="dm-hint">${esc(n.label)} has more than ${DATA_MAX_FILES} tables; the first ${DATA_MAX_FILES} are listed.</p>`).join('')}`;
+    return `<h2>Where the data is</h2>${list}${pick}${remoteRow}<div data-dm-docs>${docsHTML()}</div>${more.map((n) => `<p class="dm-hint">${esc(n.label)} has more than ${DATA_MAX_FILES} tables; the first ${DATA_MAX_FILES} are listed.</p>`).join('')}`;
   }
 
   function tablesHTML(all, c) {
@@ -188,6 +202,13 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
       if (act === 'pick-data') { await pickDataFolder({ view, ...(store ? { store } : {}) }); line = ''; await load(); return; }
       if (act === 'forget-data') { await forgetDataFolder(store ? { store } : {}); line = 'The data folder is no longer used here. The folder itself is untouched.'; await load(); return; }
       if (act === 'pick-health') { await pickHealthFolder({ view, ...(store ? { store } : {}) }); line = ''; await load(); return; }
+      if (act === 'remote-use') {
+        const typed = el.querySelector('[data-dm-remote]')?.value || '';
+        const base = remoteBase(typed);
+        if (!base) { line = 'That is not an address. It starts with https:// and is the other computer’s name on the tailnet.'; paint(); return; }
+        state?.set?.({ remote: base }); line = ''; await load(); return;
+      }
+      if (act === 'remote-forget') { state?.set?.({ remote: '' }); line = 'The records on the other computer are no longer read here. Nothing was ever copied.'; await load(); return; }
       if (act === 'allow') {
         const s = sources.find((x) => x.id === b.dataset.src);
         if (s?.handle?.requestPermission) await s.handle.requestPermission({ mode: 'read' });

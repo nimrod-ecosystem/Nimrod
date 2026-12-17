@@ -310,6 +310,57 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       && rm.querySelectorAll('[data-ready-key]').length === D.EXAMPLE_ORDER.length - 1, rm.innerHTML.slice(0, 200));
     dm.destroy(); info.destroy();
 
+    // ---- RECORDS ON ANOTHER COMPUTER, READ WHERE THEY ARE (note JZ 1; records_remote.js, the agent's RECORDS MODE) ----
+    const RR = await import('../records_remote.js');
+    check('an address: the agent\'s base, or nothing', RR.remoteBase('https://desk.tail.ts.net:8444/') === 'https://desk.tail.ts.net:8444'
+      && RR.remoteBase('desk') === '' && RR.remoteBase('javascript:alert(1)') === '' && RR.remoteBase('https://u:p@desk.ts.net') === '');
+    const REMOTE = { 'results.csv': RESULTS, 'Sorted/.ocr_cache/report.txt': 'CHEST X-RAY\nClear.\n', 'Sorted/scan.pdf': '%PDF-1.4' };
+    const asked = [];
+    let refuse = false;
+    const fakeFetch = async (url, opts) => {
+      asked.push([url, opts && opts.credentials]);
+      if (refuse) return new Response('no', { status: 403 });
+      const u = new URL(url);
+      if (u.pathname === '/list') return Response.json({ items: Object.entries(REMOTE).map(([path, t]) => ({ path, size: t.length, mtime: 1765000000 })), truncated: '' });
+      const rel = decodeURIComponent(u.pathname.replace(/^\/files\//, ''));
+      return rel in REMOTE ? new Response(REMOTE[rel]) : new Response('', { status: 404 });
+    };
+    const phoneStore = memStore({});
+    const rs = await H.rememberedSources({ store: phoneStore, remote: 'https://desk.tail.ts.net:8444', fetchImpl: fakeFetch });
+    check('*** a screen with no health folder of its own: the other computer\'s records ARE its health folder (the same table names) ***',
+      J(rs.map((s) => s.id)) === J(['health']) && /desk/.test(rs[0].label), J(rs.map((s) => [s.id, s.label])));
+    const rr = await H.readSources(rs);
+    check('*** its tables are read through the agent, as a folder here would be ***',
+      rr.tables.filter((t) => t.dated).map((t) => t.id).join() === 'health:results.csv' && !rr.notes.length, J(rr.notes));
+    const rd = await H.readDocs(rs, { parse });
+    check('...its documents too, the text of a PDF from its hidden text folder; nothing asked with the browser\'s sign-ins',
+      rd.docs.some((d) => d.path === 'Sorted/.ocr_cache/report.txt') && asked.every(([, c]) => c === 'omit'), J(rd.docs.map((d) => d.path)));
+    const pdfFile = await (await (await rs[0].handle.getDirectoryHandle('Sorted')).getFileHandle('scan.pdf')).getFile();
+    check('...a PDF fetched only when it is shown, as a PDF', pdfFile.type === 'application/pdf' && pdfFile.size === 8, `${pdfFile.type} ${pdfFile.size}`);
+    const both = await H.rememberedSources({ store, remote: 'https://desk.tail.ts.net:8444', fetchImpl: fakeFetch });
+    check('beside a health folder of its own it is a second source, not a replacement', J(both.map((s) => s.id)) === J(['health', 'data', 'remote']));
+    refuse = true;
+    const rbox = document.createElement('div'); document.body.append(rbox);
+    const rState = fakeRow({ remote: 'https://desk.tail.ts.net:8444' });
+    const rdm = mountDataManager(rbox, { state: rState, hub: H.dataHub('suite-remote'), store: phoneStore, view: {}, fetchImpl: fakeFetch });
+    await rdm.ready;
+    check('*** not shared with this screen: said in words, no Allow button (there is nothing to allow here), the panel goes on ***',
+      /does not share its records with this screen/.test(rbox.querySelector('[data-dm-remote-problem]')?.textContent || '') && !rbox.querySelector('[data-dm-act="allow"]')
+      && !!rbox.querySelector('[data-dm-remote]'), rbox.textContent.slice(0, 300));
+    refuse = false;
+    rbox.querySelector('[data-dm-remote]').value = 'not an address';
+    rbox.querySelector('[data-dm-act="remote-use"]').click();
+    for (let i = 0; i < 20 && !/not an address/.test(rbox.textContent); i++) await sleep(10);
+    check('a typed address that is not one: said, and the one in use is kept', /That is not an address/.test(rbox.textContent) && rState.get().remote === 'https://desk.tail.ts.net:8444');
+    rbox.querySelector('[data-dm-act="remote-forget"]').click();
+    for (let i = 0; i < 50 && rbox.querySelector('[data-dm-act="remote-forget"]'); i++) await sleep(10);
+    check('Stop using it: forgotten, and the panel says nothing was copied', rState.get().remote === '' && /Nothing was ever copied/.test(rbox.textContent));
+    rdm.destroy();
+    const rsrc = await (await fetch('../records_remote.js', { cache: 'no-store' })).text();
+    check('*** records_remote.js keeps nothing: no storage, no socket, and every fetch without the browser\'s sign-ins ***',
+      !/localStorage|sessionStorage|indexedDB|caches\.|WebSocket|sendBeacon/.test(rsrc) && (rsrc.match(/fetchImpl\(/g) || []).length === 2
+      && (rsrc.match(/credentials: 'omit', cache: 'no-store'/g) || []).length === 2);
+
     for (const f of ['../data_table.js', '../data_hub.js', '../doc_text.js', '../modules/data_manager.js', '../modules/data_info.js']) {
       const src = await (await fetch(f, { cache: 'no-store' })).text();
       check(`*** ${f.replace(/^\.\.\//, '')} sends nothing: no fetch, no storage of its own, no socket ***`, !/\bfetch\s*\(|localStorage|sessionStorage|WebSocket|XMLHttpRequest|sendBeacon/.test(src));

@@ -64,6 +64,20 @@ DEFAULTS = {
         'port': 8770,
         'name': 'This computer',
     },
+    # SOMEBODY'S RECORDS, READ FROM ANOTHER SCREEN WITH NOTHING COPIED (note JZ 1, row 2.628): a second media agent, in
+    # RECORDS MODE (media_agent/agent.py: read only, every file type, this computer only), which `tailscale serve` puts on
+    # the tailnet so the Data manager on a phone reads the folder where it is. OFF, and it starts only with a folder AND at
+    # least one login: who may read somebody's records is a choice made by name, never a default. 8771: the next of the
+    # media agents' ports (8770-8773, above). `allowLogins`: Tailscale logins (as `tailscale status` shows them).
+    # Then, once, on this computer: `tailscale serve --bg --https=<servePort> http://127.0.0.1:<port>`.
+    # servePort 8444: beside 8443, which the AI relay's own instructions use; any free one will do.
+    'records': {
+        'on': False,
+        'folder': '',
+        'port': 8771,
+        'allowLogins': [],
+        'servePort': 8444,
+    },
     # THE AI RELAY (row 2.231, note FF; web/speech_service/DESKTOP_AI_MODEL.md): tools/ollama_tailnet_proxy.py, so a
     # screen with no AI of its own (a Pi) can use this computer's Ollama through `tailscale serve`, and it starts with
     # the helper instead of in a window somebody has to keep open. OFF: sharing this computer's AI with other devices

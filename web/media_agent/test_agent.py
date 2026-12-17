@@ -938,6 +938,98 @@ def page_tests(base: str, origin: str):
     check("HEAD from another site -> 403 too", s == 403, detail=f"status={s}")
 
 
+def check_records_pure():
+    """PURE: RECORDS MODE's rule (agent.py). Who may read a records folder."""
+    sys.path.insert(0, str(HERE))
+    import agent  # noqa: E402
+    R = agent.records_refusal
+    me = ("mike@example.com",)
+    check("records: asked for on this computer itself (no tailnet name): served",
+          R("127.0.0.1", "127.0.0.1:8771", None, ()) == "" and R("::1", "localhost:8771", None, me) == "")
+    check("*** records: never to the network, whoever it says it is ***",
+          R("192.168.1.20", "127.0.0.1:8771", "mike@example.com", me) != ""
+          and R("100.101.102.103", "desktop.tailnet.ts.net", "mike@example.com", me) != "")
+    check("*** records: through `tailscale serve` only for a login on the list (any case) ***",
+          R("127.0.0.1", "desktop.tailnet.ts.net", "Mike@Example.com", me) == ""
+          and R("127.0.0.1", "desktop.tailnet.ts.net", "someone@else.com", me) != ""
+          and R("127.0.0.1", "desktop.tailnet.ts.net", None, me) != ""
+          and R("127.0.0.1", "desktop.tailnet.ts.net", "mike@example.com", ()) != "")
+
+
+def records_http_tests(tmp: Path):
+    """A real records agent on a made-up records folder (RECORDS MODE)."""
+    rec = tmp / "records"
+    (rec / ".text_copies").mkdir(parents=True)
+    (rec / ".stversions").mkdir()
+    (rec / "Sorted").mkdir()
+    (rec / "results.csv").write_text("date,test,value\n2026-01-01,Weight,60\n", encoding="utf-8")
+    (rec / ".text_copies" / "report.txt").write_text("CHEST X-RAY\nClear.\n", encoding="utf-8")
+    (rec / ".stversions" / "old.csv").write_text("old", encoding="utf-8")
+    (rec / "Sorted" / "report.pdf").write_bytes(b"%PDF-1.4 made up")
+    (rec / ".stignore").write_text("x", encoding="utf-8")
+    secret = tmp / "outside.txt"
+    secret.write_text("not in the folder", encoding="utf-8")
+    port = free_port()
+    base = f"http://127.0.0.1:{port}"
+    code, out = run_agent_args(["--root", str(rec), "--records", "--lan", "--port", str(free_port())], timeout=10)
+    check("*** --records with --lan is refused at the start ***", code not in (None, 0) and "--records" in out, detail=out[-200:])
+    p = subprocess.Popen([sys.executable, str(AGENT), "--root", str(rec), "--records", "--port", str(port),
+                          "--allow-login", "mike@example.com"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        for _ in range(50):
+            try:
+                if get(f"{base}/health")[0] == 200:
+                    break
+            except OSError:
+                time.sleep(0.1)
+        s, h, j = get_json(f"{base}/list")
+        paths = sorted(i["path"] for i in j.get("items", []))
+        check("records: every file type is listed, the text folder too, Syncthing's and hidden files not",
+              s == 200 and paths == [".text_copies/report.txt", "Sorted/report.pdf", "results.csv"], detail=str(paths))
+        check("records: answers are never cached", (h.get("Cache-Control") or "") == "no-store")
+        s, h, body = get(f"{base}/files/results.csv")
+        check("records: a table is served whole", s == 200 and body.startswith(b"date,test,value"))
+        s, _, _ = get(f"{base}/files/..%2Foutside.txt")
+        check("records: nothing outside the folder (the path-safety invariant holds)", s == 404, detail=f"{s}")
+        via = {"Host": "desktop.tailnet.ts.net"}
+        s, _, _ = get(f"{base}/list", via)
+        check("*** records: through the tailnet name with no login: 403 ***", s == 403, detail=f"{s}")
+        s, _, _ = get(f"{base}/list", {**via, "Tailscale-User-Login": "someone@else.com"})
+        check("*** records: a login not on the list: 403 ***", s == 403, detail=f"{s}")
+        s, _, j = get_json(f"{base}/list", {**via, "Tailscale-User-Login": "mike@example.com",
+                                            "Origin": agent_default_origin()})
+        check("records: the allowed login, from the site: listed", s == 200 and j.get("count") == 3, detail=f"{s}")
+        s, _, _ = get(f"{base}/list", {"Origin": EVIL})
+        check("records: a page from another site: 403", s == 403)
+        names = list(rec.iterdir())
+        check("*** records: nothing is written into the folder (no id file) ***", not (rec / ".nimrod-agent-id").exists(),
+              detail=str(names))
+    finally:
+        p.terminate()
+        try:
+            p.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            p.kill()
+
+
+def run_agent_args(args, timeout: float = 20):
+    """Start the agent with these arguments and wait for it to end: (exit code, output); None when it kept running."""
+    p = subprocess.Popen([sys.executable, str(AGENT), *args], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    try:
+        out, _ = p.communicate(timeout=timeout)
+        return p.returncode, out
+    except subprocess.TimeoutExpired:
+        p.kill()
+        out, _ = p.communicate()
+        return None, out
+
+
+def agent_default_origin() -> str:
+    sys.path.insert(0, str(HERE))
+    import agent  # noqa: E402
+    return agent.DEFAULT_ORIGIN.rstrip("/")
+
+
 def main():
     check_kinds_agree()
     check_origin_rules()
@@ -1163,6 +1255,8 @@ def main():
         check("...and its preflight offers no POST", s == 204 and "POST" not in (h.get("Access-Control-Allow-Methods") or ""))
         double_start_tests(root, tmp, port, base, origin)
         removal_http_tests(tmp)
+        check_records_pure()
+        records_http_tests(tmp)
 
     finally:
         proc.terminate()

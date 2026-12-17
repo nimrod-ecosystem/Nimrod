@@ -147,6 +147,18 @@ def plan(settings: dict, app_dir, python: str, data: Path, models: Path | None =
                 argv += ['--data-dir', str(Path(root) / 'Data')]
             out.append({'name': 'media', 'label': 'Media agent', 'argv': argv, 'cwd': str(app), 'port': port,
                         'env': {'PYTHONUNBUFFERED': '1'}, 'why': ''})
+    # (note JZ 1) somebody's records, for another screen of theirs through `tailscale serve` (settings.py 'records').
+    rc = settings.get('records') or {}
+    if rc.get('on'):
+        port = int(rc.get('port') or 8771)
+        folder = str(rc.get('folder') or '').strip()
+        logins = [str(x).strip() for x in (rc.get('allowLogins') or []) if str(x).strip()]
+        why = 'no folder chosen yet' if not folder else 'nobody to share it with yet (allowLogins)' if not logins else ''
+        argv = None if why else [python, str(app / 'media_agent' / 'agent.py'), '--root', folder, '--port', str(port),
+                                 '--records', '--platform', str(settings.get('platform') or S.DEFAULTS['platform']),
+                                 '--origin', ','.join(allowed_sites(settings)), '--allow-login', ','.join(logins)]
+        out.append({'name': 'records', 'label': 'Records for other screens', 'argv': argv, 'cwd': str(app), 'port': port,
+                    'env': {'PYTHONUNBUFFERED': '1'}, 'why': why})
     # (row 2.231) the AI relay: this computer's Ollama for the house's other screens, through `tailscale serve`.
     ai = settings.get('ai') or {}
     if ai.get('on'):
