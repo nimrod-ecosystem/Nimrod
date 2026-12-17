@@ -17,7 +17,8 @@ all from another site, which a browser will not even send - the preflight fails)
     POST /ha/forget                     forgets the address, the token and the ticks
     GET  /ha/entities                   the things Home Assistant has that this screen could control (by domain, below)
     POST /ha/choose   {entity_id, on, label?}   tick (with the person's own name for it) or untick a thing
-    POST /ha/settings {allowDoors, climateMin, climateMax, climateStep}   "Allow doors and locks" (off); the thermostat's
+    POST /ha/settings {allowDoors, allowSirens, climateMin, climateMax, climateStep}   "Allow doors and locks" (off),
+                                        "Allow sirens" (off; SIRENS below); the thermostat's
                                         range and step on this screen (null: the thermostat's own; see THERMOSTATS)
     GET  /ha/states                     the ticked things, as they are now
     POST /ha/call     {entity_id, action}       one of that thing's actions (ACTIONS); ticked things only
@@ -85,6 +86,21 @@ ACTIONS = {
     'climate': {'warmer': ('set_temperature', {'step': 1}), 'cooler': ('set_temperature', {'step': -1})},
 }
 CLIMATE_STEP_IF_NONE = 1
+# SIRENS (2026-12-17, notes KD and KE, Mike's rulings rows 2.640 and 2.642: no siren or loud alarm by default, above all
+# when somebody in the house cannot get away from the noise). A siren is not a domain this bridge controls at all; but a
+# camera's "Siren on event" is an ordinary switch, and switching it on makes the camera sound its siren at every
+# detection. So any thing whose id has "siren" in it is treated like a door: it can be ticked and called only with
+# "Allow sirens" on (allowSirens, off). Who wants it: a household using its cameras as a burglar alarm. Why only
+# "siren" and not "alarm": "alarm" is also a lamp called "alarm clock"; a siren is never anything else.
+LOUD_WORDS = ('siren',)
+
+
+def loud(eid):
+    """True for a thing that makes a camera's or an alarm's siren sound (by its id). PURE."""
+    obj = str(eid or '').split('.', 1)[-1].lower()
+    return any(w in obj for w in LOUD_WORDS)
+
+
 DOORS = {
     'lock': {'lock': ('lock', {}), 'unlock': ('unlock', {})},
     'cover': {'open': ('open_cover', {}), 'close': ('close_cover', {}), 'stop': ('stop_cover', {})},
@@ -186,7 +202,7 @@ def climate_setting(v):
 
 def kept_settings(cfg):
     """The screen's own settings, carried over when it connects again (the address and token are replaced, these are not)."""
-    return {'allowDoors': bool(cfg.get('allowDoors')),
+    return {'allowDoors': bool(cfg.get('allowDoors')), 'allowSirens': bool(cfg.get('allowSirens')),
             **{k: climate_setting(cfg.get(k)) for k in ('climateMin', 'climateMax', 'climateStep')}}
 
 
@@ -260,6 +276,8 @@ def entity_row(s, cfg):
     chosen = (cfg.get('chosen') or {}).get(eid)
     attrs = s.get('attributes') or {}
     acts = actions_for(domain, cfg.get('allowDoors'))
+    if acts and loud(eid) and not cfg.get('allowSirens'):
+        acts = None                     # (SIRENS) not offered, and not callable, until "Allow sirens" is on
     row = {'entity_id': eid, 'domain': domain, 'name': attrs.get('friendly_name') or eid, 'state': s.get('state'),
            'ticked': bool(chosen), 'label': (chosen or {}).get('label') or '', 'actions': sorted(acts) if acts else []}
     if 'brightness' in attrs:
@@ -341,7 +359,7 @@ class Handler(BaseHTTPRequestHandler):
             if path == '/ha/status':
                 return self._reply(200, {'ok': True, 'connected': bool(cfg.get('url') and cfg.get('token')),
                                          'url': cfg.get('url') or '', 'token': token_hint(cfg.get('token')),
-                                         'allowDoors': bool(cfg.get('allowDoors')),
+                                         'allowDoors': bool(cfg.get('allowDoors')), 'allowSirens': bool(cfg.get('allowSirens')),
                                          'chosen': {k: v.get('label', '') for k, v in (cfg.get('chosen') or {}).items()}}, origin)
             if not (cfg.get('url') and cfg.get('token')):
                 return self._reply(409, {'ok': False, 'reason': 'not connected'}, origin)
@@ -390,14 +408,17 @@ class Handler(BaseHTTPRequestHandler):
                     if 'allowDoors' in b:
                         # Turned off, a door ticked before stays named but cannot be called (/ha/call checks it).
                         cfg['allowDoors'] = b.get('allowDoors') is True
+                    if 'allowSirens' in b:
+                        cfg['allowSirens'] = b.get('allowSirens') is True   # (SIRENS) on only for a real true
                     for k in ('climateMin', 'climateMax', 'climateStep'):
                         if k in b:
                             cfg[k] = climate_setting(b.get(k))
                             if k == 'climateStep' and cfg[k] is not None and cfg[k] <= 0:
                                 cfg[k] = None
-                    if any(k in b for k in ('allowDoors', 'climateMin', 'climateMax', 'climateStep')):
+                    if any(k in b for k in ('allowDoors', 'allowSirens', 'climateMin', 'climateMax', 'climateStep')):
                         write_config(cfg)
                     return self._reply(200, {'ok': True, 'allowDoors': bool(cfg.get('allowDoors')),
+                                             'allowSirens': bool(cfg.get('allowSirens')),
                                              **{k: cfg.get(k) for k in ('climateMin', 'climateMax', 'climateStep')}}, origin)
                 if not (cfg.get('url') and cfg.get('token')):
                     return self._reply(409, {'ok': False, 'reason': 'not connected'}, origin)
@@ -406,6 +427,8 @@ class Handler(BaseHTTPRequestHandler):
                     domain = eid.split('.', 1)[0]
                     if '.' not in eid or not actions_for(domain, True):
                         return self._reply(400, {'ok': False, 'reason': 'not a thing this screen can control'}, origin)
+                    if loud(eid) and b.get('on') is not False and not cfg.get('allowSirens'):
+                        return self._reply(403, {'ok': False, 'reason': 'sirens are off on this screen'}, origin)
                     chosen = dict(cfg.get('chosen') or {})
                     if b.get('on') is False:
                         chosen.pop(eid, None)
@@ -422,6 +445,9 @@ class Handler(BaseHTTPRequestHandler):
                     acts = actions_for(domain, cfg.get('allowDoors'))
                     if not acts:
                         return self._reply(403, {'ok': False, 'reason': 'doors and locks are off on this screen'}, origin)
+                    if loud(eid) and not cfg.get('allowSirens'):
+                        # Ticked before the setting was turned off: still named, never called (like a door).
+                        return self._reply(403, {'ok': False, 'reason': 'sirens are off on this screen'}, origin)
                     if action not in acts:
                         return self._reply(400, {'ok': False, 'reason': f'{domain} cannot "{action}"'}, origin)
                     service, extra = acts[action]
@@ -455,6 +481,7 @@ nimrod-ha-bridge.py --list               the things there are to control, ticked
 nimrod-ha-bridge.py --tick ENTITY [NAME...]   let this screen control it, under that name
 nimrod-ha-bridge.py --untick ENTITY
 nimrod-ha-bridge.py --allow-doors on|off "Allow doors and locks" (off)
+nimrod-ha-bridge.py --allow-sirens on|off "Allow sirens" (off): a camera's siren switch, ticked and called only with it on
 nimrod-ha-bridge.py --thermostat LOW HIGH [STEP]   the lowest and highest a thermostat may be set from this screen, and
                                          the step; "-" for the thermostat's own (the starting value of all three)
 nimrod-ha-bridge.py --forget             forget the address, the token and the ticks"""
@@ -498,6 +525,11 @@ def cli(argv, out=print, read_token=None):
             write_config(cfg)
             out(f'doors and locks: {"on" if cfg["allowDoors"] else "off"}')
             return 0
+        if cmd == '--allow-sirens':
+            cfg['allowSirens'] = (args[:1] == ['on'])
+            write_config(cfg)
+            out(f'sirens: {"on" if cfg["allowSirens"] else "off"}')
+            return 0
         if cmd == '--thermostat':
             if len(args) not in (2, 3):
                 out('--thermostat LOW HIGH [STEP], each a number or "-" for the thermostat\'s own')
@@ -523,13 +555,17 @@ def cli(argv, out=print, read_token=None):
             for s in ha(cfg['url'], cfg['token'], 'GET', '/api/states') or []:
                 r = entity_row(s, cfg) if isinstance(s, dict) else None
                 if r and actions_for(r['domain'], True):
+                    need = '   (needs --allow-sirens on)' if loud(r['entity_id']) and not cfg.get('allowSirens') else '   (needs --allow-doors on)'
                     out(f'{"*" if r["ticked"] else " "} {r["entity_id"]:<34} {r["name"]:<24} {r["state"]}'
-                        + ('' if r['actions'] else '   (needs --allow-doors on)'))
+                        + ('' if r['actions'] else need))
             return 0
         if cmd in ('--tick', '--untick'):
             eid = args[0] if args else ''
             if '.' not in eid or not actions_for(eid.split('.', 1)[0], True):
                 out('not a thing this screen can control (see --list)')
+                return 2
+            if cmd == '--tick' and loud(eid) and not cfg.get('allowSirens'):
+                out('a siren: --allow-sirens on first (it is off, so nothing sounds one by accident)')
                 return 2
             chosen = dict(cfg.get('chosen') or {})
             if cmd == '--untick':

@@ -144,6 +144,30 @@ try:
     code, s, _ = ask('GET', '/ha/status')
     check('the setting is on only for a real true (anything else turns it off)', s['allowDoors'] is False)
 
+    # ---- (2026-12-17, notes KD/KE) a camera's siren switch: off unless "Allow sirens" is on
+    code, s, _ = ask('GET', '/ha/entities')
+    check('*** a siren switch is not offered to tick while "Allow sirens" is off ***',
+          code == 200 and not any(e['entity_id'] == 'switch.camera_siren_on_event' for e in s['entities'])
+          and any(e['entity_id'] == 'light.lamp' for e in s['entities']), [e['entity_id'] for e in s.get('entities', [])])
+    n = len(pretend.calls)
+    code, s, _ = ask('POST', '/ha/choose', {'entity_id': 'switch.camera_siren_on_event', 'label': 'siren'})
+    check('...and ticking it is refused, in words', code == 403 and 'sirens' in s['reason'], (code, s))
+    ask('POST', '/ha/settings', {'allowSirens': True})
+    code, s, _ = ask('POST', '/ha/choose', {'entity_id': 'switch.camera_siren_on_event', 'label': 'siren'})
+    code2, s2, _ = ask('POST', '/ha/call', {'entity_id': 'switch.camera_siren_on_event', 'action': 'on'})
+    check('...turned on by the person: it can be ticked and called', code == 200 and code2 == 200
+          and pretend.devices['switch.camera_siren_on_event']['state'] == 'on', (code, s, code2, s2))
+    ask('POST', '/ha/call', {'entity_id': 'switch.camera_siren_on_event', 'action': 'off'})
+    ask('POST', '/ha/settings', {'allowSirens': False})
+    n = len(pretend.calls)
+    code, s, _ = ask('POST', '/ha/call', {'entity_id': 'switch.camera_siren_on_event', 'action': 'on'})
+    check('*** turned off again: the one still ticked is refused and Home Assistant is never asked ***',
+          code == 403 and 'sirens' in s['reason'] and len(pretend.calls) == n
+          and pretend.devices['switch.camera_siren_on_event']['state'] == 'off', (code, s))
+    code, s, _ = ask('GET', '/ha/status')
+    check('the status says the setting', s.get('allowSirens') is False, s)
+    ask('POST', '/ha/choose', {'entity_id': 'switch.camera_siren_on_event', 'on': False})
+
     # ---- (2026-11-29, note HH) thermostats: warmer and cooler, one step, inside the range
     hall = pretend.devices['climate.hall']['attributes']
     ask('POST', '/ha/choose', {'entity_id': 'climate.hall', 'label': 'the heating'})

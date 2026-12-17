@@ -28,6 +28,8 @@ DEVICES = {
     'media_player.tv': {'state': 'off', 'attributes': {'friendly_name': 'TV', 'volume_level': 0.3}},
     'scene.evening': {'state': 'scening', 'attributes': {'friendly_name': 'Evening'}},
     'lock.front_door': {'state': 'locked', 'attributes': {'friendly_name': 'Front door'}},
+    # (2026-12-17, note KD) a camera's "siren on every detection" switch, as the Reolink integration names it.
+    'switch.camera_siren_on_event': {'state': 'off', 'attributes': {'friendly_name': 'Camera Siren on event'}},
     'sensor.temperature': {'state': '21', 'attributes': {'friendly_name': 'Temperature', 'unit_of_measurement': '°C'}},
     # (2026-11-29) A thermostat, in the attribute names of Home Assistant's climate page: one target in heat mode.
     'climate.hall': {'state': 'heat', 'attributes': {'friendly_name': 'Hall thermostat', 'hvac_modes': ['off', 'heat', 'cool', 'heat_cool'],
