@@ -20,7 +20,7 @@ sub-tasks and steps indented under a task. Nothing Nimrod did not change is ever
 
 <script type="module">
 import { parseTodo, readTaskLine, drawTaskLine, allTasks, findTask, updateTask, addTask, sortForShowing, newTaskId,
-  PRIORITY_SIGNS, TODO_PRIORITY_LEVELS } from '../todo_md.js';
+  PRIORITY_SIGNS, TODO_PRIORITY_LEVELS, needsCheck, tickPatch } from '../todo_md.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -113,6 +113,34 @@ try {
   check('drawTaskLine of what readTaskLine read gives the same line back (a clean line)',
     drawTaskLine({ ...readTaskLine(FILE.split('\n')[8]) }) === FILE.split('\n')[8]);
   check('findTask by id', findTask(doc, 't91c2')?.text === 'Send the sign-off');
+
+  section('who does it, how far it is, who checks it (note JX 1)');
+  const OWN = '- [ ] Port the clock #by/mike #owner/code #kind/code #check/chat ^t3b0e';
+  const o = readTaskLine(OWN);
+  check('*** owner, kind, checker read as their own; the words left clean; to do ***', o.owner === 'code' && o.kind === 'code' && o.checker === 'chat'
+    && o.text === 'Port the clock' && o.status === 'todo' && !o.done, J(o));
+  check('...and drawn back the same line', drawTaskLine(o) === OWN, drawTaskLine(o));
+  check('*** [/] (the Tasks plugin\'s in progress) is doing, not done; #status/doing too; #status/check is waiting for a check ***',
+    readTaskLine('- [/] a').status === 'doing' && readTaskLine('- [/] a').done === false && readTaskLine('- [ ] a #status/doing').status === 'doing'
+    && readTaskLine('- [ ] a #status/check').status === 'check' && readTaskLine('- [x] a').status === 'done');
+  check('a [/] line changed in some other way stays [/]', updateTask('- [/] a ^t1', 't1', { priority: 'high' }).text === '- [/] a ⏫ ^t1');
+  check('a #status/ this file does not know stays in the line', /#status\/blocked/.test(drawTaskLine(readTaskLine('- [ ] a #status/blocked'))));
+  check('*** needsCheck: a kind on the list, or anybody named to check it; a typo, no ***',
+    needsCheck(o, []) && needsCheck({ kind: 'Research' }, ['code', 'research']) && !needsCheck({ kind: 'typo' }, ['code']) && !needsCheck({}, ['code']));
+  const p1 = tickPatch(o, ['code']);
+  const s1 = updateTask(OWN, 't3b0e', p1, { now: nowD }).text;
+  check('*** pressed by the one doing it: waiting for a check, not done ***', J(p1) === J({ status: 'check' })
+    && s1 === '- [ ] Port the clock #by/mike #owner/code #kind/code #check/chat #status/check ^t3b0e', s1);
+  const s2 = updateTask(s1, 't3b0e', { done: true }, { now: nowD }).text;
+  check('checked: done, the status tag gone, the day written', s2 === '- [x] Port the clock #by/mike #owner/code #kind/code #check/chat ✅ 2026-12-10 ^t3b0e', s2);
+  const s3 = updateTask(s1, 't3b0e', { status: 'todo', note: 'Sent back by the check, 2026-12-10: the clock is an hour off' }, { now: nowD }).text;
+  check('*** sent back: to do again, with the reason as a step under it ***',
+    s3 === '- [ ] Port the clock #by/mike #owner/code #kind/code #check/chat ^t3b0e\n    - Sent back by the check, 2026-12-10: the clock is an hour off', J(s3));
+  check('...and read back, the reason is the task\'s own step', J(parseTodo(s3).tasks[0].notes) === J(['Sent back by the check, 2026-12-10: the clock is an hour off']));
+  check('a task with no check: one press is done; a done one, back to to do', J(tickPatch({ kind: 'typo' }, ['code'])) === J({ done: true })
+    && J(tickPatch({ done: true }, [])) === J({ done: false, status: 'todo' }));
+  check('added with an owner, a kind and a checker', addTask('', { text: 'x', owner: 'chat', kind: 'research', checker: 'code' }, { rand: seq(0.5) }).text
+    === '- [ ] x #owner/chat #kind/research #check/code ^t8000\n');
 } catch (e) {
   check('unexpected error', false, String((e && e.stack) || e));
 }

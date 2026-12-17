@@ -27,6 +27,17 @@
 // unchanged. ARGUED against rewriting the whole file in one tidy shape on save: tidier, and it would reorder or reformat
 // a list Mike also edits by hand in Obsidian - the one thing a shared file must never do.
 //
+// WHO DOES IT, HOW FAR IT IS, WHO CHECKS IT (note JX 1, row 2.622: "each item needs an owner, a status (to do, doing,
+// waiting for a check, done) and who checks it"). Three more Obsidian tags, the same plain kind as #by:
+//     - [ ] Port the clock #by/mike #owner/code #kind/code #check/chat #status/check ^t3b0e
+//   * #owner/<who>: who does it (#by stays who added it; on a person's own list the two are often the same).
+//   * #kind/<what>: what sort of task (code, research, data, typo, move ...), so a list can say which kinds get a check.
+//   * #check/<who>: who checks it. Named: it gets a check whatever its kind.
+//   * status: done is the box ([x]); doing is #status/doing, or the Tasks plugin's own [/]; waiting for a check is
+//     #status/check; anything else is to do. ARGUED, tags and not more box letters: Obsidian without the plugin draws
+//     every letter but a space as TICKED, so "waiting for a check" as [?] would look done to anybody reading the file
+//     there. A tag reads as itself everywhere. [/] is still read as doing (and kept), because the plugin's users write it.
+//
 // PRIORITY: the format has five; the module offers THREE by default (high, normal = none, low), a setting
 // (TODO_PRIORITY_LEVELS). Rule 1: the three is a default, not a limit; a list with 🔺 or ⏬ in it reads and keeps them.
 
@@ -41,7 +52,7 @@ export const TODO_PRIORITY_LEVELS = Object.freeze({
 export const DUE_SIGN = '📅';
 export const DONE_SIGN = '✅';
 
-const TASK_RE = /^([ \t]*)([-*+]|\d+[.)])[ \t]+\[([ xX])\][ \t]?(.*)$/;
+const TASK_RE = /^([ \t]*)([-*+]|\d+[.)])[ \t]+\[([ xX/])\][ \t]?(.*)$/;
 const LIST_RE = /^([ \t]*)([-*+]|\d+[.)])[ \t]+(.*)$/;
 const ID_RE = /[ \t]+\^([A-Za-z0-9-]+)[ \t]*$/;
 const DATE = '(\\d{4}-\\d{2}-\\d{2})';
@@ -49,6 +60,13 @@ const DUE_RE = new RegExp(`[ \\t]*${DUE_SIGN}\\uFE0F?[ \\t]*${DATE}`);
 const DONE_RE = new RegExp(`[ \\t]*${DONE_SIGN}\\uFE0F?[ \\t]*${DATE}`);
 const PRIO_RE = /[ \t]*(🔺|⏫|🔼|🔽|⏬)️?/;
 const BY_RE = /(?:^|[ \t])#by\/([A-Za-z0-9_-]+)/;
+const tagRe = (name) => new RegExp(`(?:^|[ \\t])#${name}\\/([A-Za-z0-9_-]+)`);
+const OWNER_RE = tagRe('owner');
+const KIND_RE = tagRe('kind');
+const CHECK_RE = tagRe('check');
+const STATUS_RE = tagRe('status');
+export const TASK_STATUSES = Object.freeze(['todo', 'doing', 'check', 'done']);
+const NAME_OK = /^[A-Za-z0-9_-]+$/;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Width of a line's indent: a tab is four, as Obsidian draws it. */
@@ -63,7 +81,9 @@ export function readTaskLine(line) {
   const m = TASK_RE.exec(line);
   if (!m) return null;
   let rest = m[4];
-  const out = { indent: m[1], bullet: m[2], done: m[3] !== ' ', id: null, due: null, doneOn: null, priority: 'normal', by: null };
+  // [/] is the Tasks plugin's "in progress", not done (WHO DOES IT, above); every other letter is done, as before.
+  const out = { indent: m[1], bullet: m[2], box: m[3], done: m[3] !== ' ' && m[3] !== '/', id: null, due: null, doneOn: null,
+    priority: 'normal', by: null, owner: null, kind: null, checker: null, status: 'todo' };
   const id = ID_RE.exec(rest);
   if (id) { out.id = id[1]; rest = rest.slice(0, id.index); }
   const due = DUE_RE.exec(rest);
@@ -74,6 +94,14 @@ export function readTaskLine(line) {
   if (pr) { out.priority = SIGN_TO_PRIORITY[pr[1]] || 'normal'; rest = rest.slice(0, pr.index) + rest.slice(pr.index + pr[0].length); }
   const by = BY_RE.exec(rest);
   if (by) { out.by = by[1]; rest = (rest.slice(0, by.index) + rest.slice(by.index + by[0].length)); }
+  const take = (re) => { const x = re.exec(rest); if (!x) return null; rest = rest.slice(0, x.index) + rest.slice(x.index + x[0].length); return x[1]; };
+  out.owner = take(OWNER_RE);
+  out.kind = take(KIND_RE);
+  out.checker = take(CHECK_RE);
+  const st = take(STATUS_RE);
+  out.status = out.done ? 'done' : st === 'doing' || st === 'check' ? st : m[3] === '/' ? 'doing' : 'todo';
+  // A #status/ this file does not know (somebody's own) stays in the words, so it is written back as it was.
+  if (st && st !== 'doing' && st !== 'check' && !out.done) rest = `${rest} #status/${st}`;
   out.text = rest.replace(/[ \t]+/g, ' ').trim();
   return out;
 }
@@ -82,11 +110,40 @@ export function readTaskLine(line) {
 export function drawTaskLine(t) {
   const parts = [String(t.text || '').replace(/[\r\n]+/g, ' ').trim()];
   if (t.by) parts.push(`#by/${t.by}`);
+  if (t.owner) parts.push(`#owner/${t.owner}`);
+  if (t.kind) parts.push(`#kind/${t.kind}`);
+  if (t.checker) parts.push(`#check/${t.checker}`);
+  // Doing on a [/] line stays [/] (the plugin's own way); doing anywhere else, and waiting for a check, are tags.
+  const status = t.done ? 'done' : t.status || 'todo';
+  if (status === 'check' || (status === 'doing' && t.box !== '/')) parts.push(`#status/${status}`);
   if (t.priority && t.priority !== 'normal' && PRIORITY_SIGNS[t.priority]) parts.push(PRIORITY_SIGNS[t.priority]);
   if (t.due && ISO_DAY.test(t.due)) parts.push(`${DUE_SIGN} ${t.due}`);
   if (t.done && t.doneOn && ISO_DAY.test(t.doneOn)) parts.push(`${DONE_SIGN} ${t.doneOn}`);
   if (t.id) parts.push(`^${t.id}`);
-  return `${t.indent || ''}${t.bullet || '-'} [${t.done ? 'x' : ' '}] ${parts.filter(Boolean).join(' ')}`;
+  const box = t.done ? (t.box && t.box !== ' ' && t.box !== '/' ? t.box : 'x') : status === 'doing' && t.box === '/' ? '/' : ' ';
+  return `${t.indent || ''}${t.bullet || '-'} [${box}] ${parts.filter(Boolean).join(' ')}`;
+}
+
+/**
+ * Does this task get a check before it is done? Yes when somebody is named to check it, or its kind is one of
+ * `checkKinds` (the list's setting, e.g. ['code', 'research', 'data']). PURE.
+ */
+export function needsCheck(t, checkKinds = []) {
+  if (!t) return false;
+  if (t.checker) return true;
+  const kinds = new Set((checkKinds || []).map((k) => String(k).trim().toLowerCase()).filter(Boolean));
+  return !!(t.kind && kinds.has(String(t.kind).toLowerCase()));
+}
+
+/**
+ * What a press on a task's box does (the To-do module's tick): a done task goes back to to do; one that needs a check
+ * goes to "waiting for a check" instead of done; anything else is done. -> the patch for updateTask. PURE.
+ */
+export function tickPatch(t, checkKinds = []) {
+  if (!t) return null;
+  if (t.done) return { done: false, status: 'todo' };
+  if (t.status !== 'check' && needsCheck(t, checkKinds)) return { status: 'check' };
+  return { done: true };
 }
 
 /**
@@ -160,8 +217,9 @@ function lineIndex(doc, ref) {
 }
 
 /**
- * Change one task: { done, text, due, priority, by } (any of them). Only that line changes. A task with no id is given
- * one now (Nimrod changed it, so it can be found again). Returns { text, id } or null when there is no such task.
+ * Change one task: { done, status, text, due, priority, by, owner, kind, checker, note } (any of them). Only that line
+ * changes, plus `note` added as a step under it. A task with no id is given one now (Nimrod changed it, so it can be
+ * found again). Returns { text, id } or null when there is no such task.
  */
 export function updateTask(fileText, ref, patch = {}, { now = new Date(), rand = Math.random } = {}) {
   const doc = parseTodo(fileText);
@@ -173,19 +231,34 @@ export function updateTask(fileText, ref, patch = {}, { now = new Date(), rand =
   if (typeof patch.text === 'string' && patch.text.trim()) next.text = patch.text.trim();
   if ('due' in patch) next.due = patch.due && ISO_DAY.test(patch.due) ? patch.due : null;
   if ('priority' in patch) next.priority = PRIORITY_SIGNS[patch.priority] ? patch.priority : 'normal';
-  if ('by' in patch) next.by = typeof patch.by === 'string' && /^[A-Za-z0-9_-]+$/.test(patch.by) ? patch.by : null;
-  if ('done' in patch) {
-    next.done = !!patch.done;
+  if ('by' in patch) next.by = typeof patch.by === 'string' && NAME_OK.test(patch.by) ? patch.by : null;
+  for (const k of ['owner', 'kind', 'checker']) if (k in patch) next[k] = typeof patch[k] === 'string' && NAME_OK.test(patch[k]) ? patch[k] : null;
+  // Status and done are one fact: done is the status 'done'. A status other than done unticks the box.
+  const want = 'status' in patch && TASK_STATUSES.includes(patch.status) ? patch.status : null;
+  const doneNow = want ? want === 'done' : 'done' in patch ? !!patch.done : null;
+  if (doneNow !== null) {
+    next.done = doneNow;
     next.doneOn = next.done ? (t.done && t.doneOn ? t.doneOn : today(now)) : null;
+    next.status = next.done ? 'done' : want || (t.done ? 'todo' : t.status === 'done' ? 'todo' : t.status);
+    if (!next.done && next.status !== 'doing' && next.box === '/') next.box = ' ';
   }
   if (!next.id) next.id = newTaskId(doc, rand);
   const lines = doc.lines.slice();
   lines[i] = drawTaskLine(next);
+  // A note under it (a check's "fix this"): an indented plain line after the task's last line, as Obsidian keeps steps.
+  const note = typeof patch.note === 'string' ? patch.note.replace(/[\r\n]+/g, ' ').trim() : '';
+  if (note) {
+    const ws = /^[ \t]*/.exec(lines[i])[0];
+    const pw = indentWidth(ws);
+    let at = i + 1;
+    while (at < lines.length && lines[at].trim() && indentWidth(/^[ \t]*/.exec(lines[at])[0]) > pw) at += 1;
+    lines.splice(at, 0, `${ws.includes('\t') ? `${ws}\t` : `${ws}    `}- ${note}`);
+  }
   return { text: lines.join(doc.eol), id: next.id };
 }
 
 /**
- * Add a task: { text, due, priority, by } at the end of the list, or as the last sub-task of `under` (an id). Returns
+ * Add a task: { text, due, priority, by, owner, kind, checker } at the end of the list, or as the last sub-task of `under` (an id). Returns
  * { text, id }. Empty words add nothing (null).
  */
 export function addTask(fileText, task = {}, { under = null, now = new Date(), rand = Math.random } = {}) {
@@ -196,7 +269,10 @@ export function addTask(fileText, task = {}, { under = null, now = new Date(), r
   const line = { text: words, done: false, id,
     due: task.due && ISO_DAY.test(task.due) ? task.due : null,
     priority: PRIORITY_SIGNS[task.priority] ? task.priority : 'normal',
-    by: typeof task.by === 'string' && /^[A-Za-z0-9_-]+$/.test(task.by) ? task.by : null };
+    by: typeof task.by === 'string' && NAME_OK.test(task.by) ? task.by : null,
+    owner: typeof task.owner === 'string' && NAME_OK.test(task.owner) ? task.owner : null,
+    kind: typeof task.kind === 'string' && NAME_OK.test(task.kind) ? task.kind : null,
+    checker: typeof task.checker === 'string' && NAME_OK.test(task.checker) ? task.checker : null, status: 'todo' };
   const lines = doc.lines.slice();
   // A file that ends with a newline splits into a last empty line: insert before it, so the file keeps its ending.
   const endsBlank = lines.length > 0 && lines[lines.length - 1] === '';

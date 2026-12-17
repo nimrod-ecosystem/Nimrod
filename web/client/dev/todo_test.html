@@ -94,7 +94,7 @@ try {
   section('the module');
   const m = getManifest('todo');
   check('registered as "todo", on the new core, with its settings', m?.title === 'To-do' && m.core === 'new'
-    && m.settings.map((s) => s.key).join() === 'list,showDone,folds,priorities,checkEverySec,who,recordsFolder,lateAfterMin,earlyMin,lookBackDays,idleMin');
+    && m.settings.map((s) => s.key).join() === 'list,showDone,folds,priorities,checkKinds,checkEverySec,who,recordsFolder,lateAfterMin,earlyMin,lookBackDays,idleMin');
   check('found by its other names (row 2.594)', ['todo', 'tasks', 'checklist'].every((w) => (m.alsoKnownAs || []).includes(w)));
   check('*** in the catalog (beta, touch) ***', CATALOG.some((c) => c.type === 'todo' && c.stage === 'beta' && c.use === 'touch'));
   file._set(['- [ ] Later one 📅 2026-12-30 ^ta001', '- [ ] Call the pharmacy ⏫ 📅 2026-12-01 ^ta002', '    - [ ] Find the number',
@@ -149,6 +149,39 @@ try {
     const f = hostF.querySelector('[data-td-fold]');
     check('*** "Folded away": the fold starts closed and says "Show ..." ***', !!f && !f.open && /^Show /.test(shownWords(f)), f && shownWords(f));
     instF.destroy(); hostF.remove();
+  }
+
+  section('who does it, how far it is, who checks it (note JX 1)');
+  {
+    file._set(['- [ ] Port the clock #owner/code #kind/code ^tk001', '- [ ] Fix a typo #owner/code #kind/typo ^tk002',
+      '- [ ] Read the study #owner/chat #check/code #status/doing ^tk003', ''].join('\n'));
+    const hostC = document.createElement('div'); hostC.className = 'host'; document.body.append(hostC);
+    const instC = mountModule('todo', { mount: hostC, bus: createBus(), state: null, events: null, user: null, profileId: 'p', personId: null,
+      instanceId: 'tdc', folderStore: store, now: () => new Date(2026, 11, 10, 9) });
+    await instC.init();
+    await until(() => instC.impl.__probe().state === 'ok');
+    const metaOf = (k) => hostC.querySelector(`[data-td-task="${k}"] .td-meta`)?.textContent || '';
+    check('*** each row says who it is for and how far it is ***', /For Code/.test(metaOf('tk001')) && /For Chat/.test(metaOf('tk003'))
+      && /Doing/.test(metaOf('tk003')) && /Checked by Code/.test(metaOf('tk003')), `${metaOf('tk001')} | ${metaOf('tk003')}`);
+    hostC.querySelector('[data-td-tick="tk001"]').click();
+    check('*** code (a kind that gets a check by default): pressed, it waits for a check, not done ***',
+      await until(() => /- \[ \] Port the clock #owner\/code #kind\/code #status\/check \^tk001/.test(file._text())), file._text());
+    check('...the panel says so and offers the two answers', await until(() => /Waiting for a check/.test(metaOf('tk001'))
+      && !!hostC.querySelector('[data-td-checked="tk001"]') && !!hostC.querySelector('[data-td-sendback="tk001"]')));
+    hostC.querySelector('[data-td-tick="tk002"]').click();
+    check('a typo: one press is done', await until(() => /- \[x\] Fix a typo #owner\/code #kind\/typo ✅ 2026-12-10 \^tk002/.test(file._text())), file._text());
+    hostC.querySelector('[data-td-why="tk001"]').value = 'the hour is off';
+    hostC.querySelector('[data-td-sendback="tk001"]').click();
+    check('*** Send back: to do again, the reason written under it in the file ***',
+      await until(() => /- \[ \] Port the clock #owner\/code #kind\/code \^tk001\n    - Sent back by the check, 2026-12-10: the hour is off/.test(file._text())), J(file._text()));
+    hostC.querySelector('[data-td-tick="tk001"]').click();
+    await until(() => !!hostC.querySelector('[data-td-checked="tk001"]'));
+    hostC.querySelector('[data-td-checked="tk001"]').click();
+    check('Checked: done', await until(() => /- \[x\] Port the clock #owner\/code #kind\/code ✅ 2026-12-10 \^tk001/.test(file._text())), file._text());
+    instC.destroy(); hostC.remove();
+    const { checkKindsOf } = await import('../modules/todo.js');
+    check('the setting\'s words: kinds, any spacing or commas; nothing that is not a tag', J(checkKindsOf('Code, research  data,, ')) === J(['code', 'research', 'data'])
+      && J(checkKindsOf('')) === J([]) && J(checkKindsOf('a b/c')) === J(['a']));
   }
 
   section('a routine: steps walked, every run recorded (row 2.559)');

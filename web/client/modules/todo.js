@@ -19,7 +19,7 @@
 
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
-import { parseTodo, sortForShowing, addTask, updateTask, TODO_PRIORITY_LEVELS } from '../todo_md.js';
+import { parseTodo, sortForShowing, addTask, updateTask, tickPatch, TODO_PRIORITY_LEVELS } from '../todo_md.js';
 import { readList, changeList, allow, TODO_DEFAULT_LIST, listFileName, readRecord, changeRecord } from '../todo_folder.js';
 import { parseRoutine, routineStatus, slotForRun, appendRun, parseRecords, recordFileName, describe, dayOf, timeOf } from '../routine.js';
 
@@ -39,8 +39,18 @@ export const TODO_VERB_TOPICS = walkVerbs(TODO_TYPE);
 //                    goes back to the list, so a run walked away from never holds the panel (nobody needs to answer
 //                    it). FOR shorter: the list comes back sooner. AGAINST: a step can honestly take a while (wait ten
 //                    minutes, then ...). 1 to 720.
+// CHECKS (note JX 1, row 2.622): checkKinds 'code, research, data' - a task of these kinds (#kind/...) waits for a check
+// when its box is pressed, instead of being done; a task with somebody named to check it (#check/...) always does. Chat's
+// suggestion: "a check for code, research and anything about" the person whose records these are; "none for a typo or a
+// move". Argued (Rule 2): FOR those three, a mistake in them is costly and hard to see; a typo is not. AGAINST: a
+// household list with no kinds on it is unchanged either way, and somebody who wants no checks at all empties the field.
 export const TODO_DEFAULTS = Object.freeze({ list: TODO_DEFAULT_LIST, showDone: true, priorities: 'three', checkEverySec: 30,
-  who: '', recordsFolder: 'Records', lateAfterMin: 60, earlyMin: 60, lookBackDays: 7, idleMin: 30, folds: 'open' });
+  who: '', recordsFolder: 'Records', lateAfterMin: 60, earlyMin: 60, lookBackDays: 7, idleMin: 30, folds: 'open',
+  checkKinds: 'code, research, data' });
+/** The kinds that get a check, from the setting's words. PURE. */
+export const checkKindsOf = (s) => String(s ?? '').split(/[,\s]+/).map((k) => k.trim().toLowerCase()).filter((k) => /^[a-z0-9_-]+$/.test(k));
+const STATUS_WORD = { doing: 'Doing', check: 'Waiting for a check' };
+const nameWord = (n) => String(n || '').replace(/^./, (c) => c.toUpperCase());
 // *** STEPS SHOWN (row 2.594, Mike 2026-12-13, from a screenshot: every task said "2 more, a step" and he did not find
 // the steps). *** `folds` 'open' (the usual): a task's sub-tasks and steps are shown under it, and its fold says "Hide
 // the 2 sub-tasks and the step"; folded, it says "Show ...". Argued (Rule 2): FOR open, the steps are what somebody
@@ -55,6 +65,9 @@ const SETTINGS = [
     options: [{ value: 'open', label: 'Shown under their task' }, { value: 'closed', label: 'Folded away, shown with a press' }] },
   { key: 'priorities', label: 'Priority levels', kind: 'choice', default: TODO_DEFAULTS.priorities, level: 'advanced',
     options: [{ value: 'three', label: 'Three: high, normal, low' }, { value: 'five', label: 'Five' }, { value: 'none', label: 'None' }] },
+  { key: 'checkKinds', label: 'Kinds of task that get a check before they are done', kind: 'text', default: TODO_DEFAULTS.checkKinds,
+    level: 'advanced', maxLength: 200,
+    note: 'Written on a task as #kind/code (or research, data, typo...). A task with #check/<who> on it always gets one. Empty: none by kind.' },
   { key: 'checkEverySec', label: 'Look for changes made elsewhere every', kind: 'number', default: TODO_DEFAULTS.checkEverySec,
     min: 5, max: 600, step: 5, unit: 's', level: 'advanced' },
   { key: 'who', label: 'Runs are recorded as done by', kind: 'text', default: TODO_DEFAULTS.who, level: 'standard', maxLength: 60,
@@ -99,6 +112,9 @@ const STYLE = `
 .td-root summary{color:var(--link, var(--text));text-decoration:underline;text-underline-offset:3px}
 .td-root details[open]>summary .td-show,.td-root details:not([open])>summary .td-hide{display:none}
 .td-note{margin:4px 0 0 1.4em;color:var(--text)}
+.td-check{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 0 1.4em}
+.td-check input{flex:1;min-width:8em;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);font:inherit}
 .td-root .is-scan,.td-root :focus-visible{outline:3px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 .td-routine{display:flex;flex-direction:column;gap:4px;padding:8px 10px;border:1px solid var(--border);border-radius:10px}
 .td-routine .td-words{font-weight:700}
@@ -211,7 +227,16 @@ registerModule(
         t.priority && t.priority !== 'normal' && levels().length > 1 ? esc(PRIORITY_WORD[t.priority] || '') : '',
         // A task with steps says so in its own line (row 2.594).
         t.notes.length ? (t.notes.length === 1 ? 'one step' : `${t.notes.length} steps`) : '',
+        // (note JX 1) who does it, how far it is, who checks it.
+        t.owner ? `For ${esc(nameWord(t.owner))}` : '',
+        !t.done && STATUS_WORD[t.status] ? `<span data-td-status="${esc(t.status)}">${STATUS_WORD[t.status]}${t.status === 'check' && t.checker ? ` by ${esc(nameWord(t.checker))}` : ''}</span>` : '',
+        t.checker && !(t.status === 'check' && !t.done) ? `Checked by ${esc(nameWord(t.checker))}` : '',
       ].filter(Boolean).join(' · ');
+      // Waiting for a check: the checker's two answers, beside the task (the box itself still unticks nothing here).
+      const checkRow = !t.done && t.status === 'check' ? `<div class="td-check" data-td-checkrow="${esc(key)}">
+          <button type="button" class="td-btn" data-td-checked="${esc(key)}">Checked: it is done</button>
+          <input type="text" maxlength="300" data-td-why="${esc(key)}" aria-label="What to fix" placeholder="What to fix">
+          <button type="button" class="td-btn" data-td-sendback="${esc(key)}">Send back</button></div>` : '';
       const kids = t.children.filter((c) => cfg.showDone || !c.done);
       const more = kids.length + t.notes.length;
       const inner = more ? `<details data-td-fold="${esc(key)}"${isOpen(key) ? ' open' : ''}>
@@ -223,7 +248,7 @@ registerModule(
         <button type="button" class="td-btn td-task" data-td-tick="${esc(key)}" aria-pressed="${t.done}">
           <span class="td-box" aria-hidden="true">${t.done ? '☑' : '☐'}</span>
           <span><span class="td-words">${esc(t.text)}</span>${meta ? `<span class="td-meta">${meta}</span>` : ''}</span>
-        </button>${inner}</li>`;
+        </button>${checkRow}${inner}</li>`;
     }
 
     function paint(read) {
@@ -262,9 +287,13 @@ registerModule(
       }
       // Keep what somebody was typing across a redraw.
       const typing = root.querySelector('[data-td-add] input')?.value || '';
+      const whys = [...root.querySelectorAll('[data-td-why]')].filter((x) => x.value).map((x) => [x.dataset.tdWhy, x.value]);
+      const focused = root.ownerDocument.activeElement?.dataset?.tdWhy;
       root.innerHTML = head + body;
       const box = root.querySelector('[data-td-add] input');
       if (box && typing) box.value = typing;
+      for (const [k, v] of whys) { const x = root.querySelector(`[data-td-why="${CSS.escape(k)}"]`); if (x) x.value = v; }
+      if (focused) root.querySelector(`[data-td-why="${CSS.escape(focused)}"]`)?.focus();
     }
 
     async function refresh({ force = false } = {}) {
@@ -393,7 +422,22 @@ registerModule(
         const task = all.find((x) => (x.id || `L${x.line}`) === key);
         if (!task) return;
         // By its id; a task with none yet, by its line in the file as it is NOW (it is given an id by this change).
-        change((text) => updateTask(text, task.id || allAt(text, task.line), { done: !task.done }, { now: now() }));
+        // A task that gets a check goes to "waiting for a check" instead of done (todo_md.js tickPatch).
+        const patch = tickPatch(task, checkKindsOf(cfg.checkKinds));
+        change((text) => updateTask(text, task.id || allAt(text, task.line), patch, { now: now() }));
+        return;
+      }
+      const ans = t.closest('[data-td-checked],[data-td-sendback]');
+      if (ans) {
+        const key = ans.dataset.tdChecked || ans.dataset.tdSendback;
+        const doc = parseTodo(lastText || '');
+        const all = []; const walkT = (ts) => { for (const x of ts) { all.push(x); walkT(x.children); } }; walkT(doc.tasks);
+        const task = all.find((x) => (x.id || `L${x.line}`) === key);
+        if (!task) return;
+        const why = String(root.querySelector(`[data-td-why="${CSS.escape(key)}"]`)?.value || '').trim();
+        const patch = ans.dataset.tdChecked ? { done: true }
+          : { status: 'todo', note: `Sent back by the check, ${today(now())}${why ? `: ${why}` : ''}` };
+        change((text) => updateTask(text, task.id || allAt(text, task.line), patch, { now: now() }));
         return;
       }
       if (t.closest('[data-td-allow]')) { allow({ store }).then(() => refresh({ force: true })); }
