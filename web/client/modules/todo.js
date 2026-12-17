@@ -19,7 +19,7 @@
 
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
-import { parseTodo, sortForShowing, addTask, updateTask, tickPatch, TODO_PRIORITY_LEVELS } from '../todo_md.js';
+import { parseTodo, sortForShowing, addTask, updateTask, tickPatch, fitsIn, TODO_PRIORITY_LEVELS } from '../todo_md.js';
 import { readList, changeList, allow, TODO_DEFAULT_LIST, listFileName, readRecord, changeRecord } from '../todo_folder.js';
 import { parseRoutine, routineStatus, slotForRun, appendRun, parseRecords, recordFileName, describe, dayOf, timeOf } from '../routine.js';
 
@@ -51,6 +51,11 @@ export const TODO_DEFAULTS = Object.freeze({ list: TODO_DEFAULT_LIST, showDone: 
 export const checkKindsOf = (s) => String(s ?? '').split(/[,\s]+/).map((k) => k.trim().toLowerCase()).filter((k) => /^[a-z0-9_-]+$/.test(k));
 const STATUS_WORD = { doing: 'Doing', check: 'Waiting for a check' };
 const nameWord = (n) => String(n || '').replace(/^./, (c) => c.toUpperCase());
+// "I have N minutes" lists this many of what fits, nearest first: enough to choose from, short enough to read at a glance.
+// [A display bound, not a rule on lists: the rest still fit, and a longer time shows a different three.]
+const FIT_SHOWN = 3;
+/** 90 -> '1 hour 30 min', 15 -> '15 min'. PURE. */
+export const minWords = (n) => { const h = Math.floor(n / 60), m = n % 60; return [h ? `${h} hour${h === 1 ? '' : 's'}` : '', m ? `${m} min` : ''].filter(Boolean).join(' '); };
 // *** STEPS SHOWN (row 2.594, Mike 2026-12-13, from a screenshot: every task said "2 more, a step" and he did not find
 // the steps). *** `folds` 'open' (the usual): a task's sub-tasks and steps are shown under it, and its fold says "Hide
 // the 2 sub-tasks and the step"; folded, it says "Show ...". Argued (Rule 2): FOR open, the steps are what somebody
@@ -160,6 +165,9 @@ registerModule(
     const records = new Map();
     let recordsKey = '';
     let run = null, idleTimer = null, said = '', unsaved = null;
+    // (note JZ 4 c) the minutes somebody said they have; 0: not asked. Kept on this panel only, never saved.
+    let fitMin = 0;
+    const instanceId = String(ctx.instanceId || 'todo').replace(/[^A-Za-z0-9_-]/g, '');
     const who = () => {
       const set = String(cfg.who || '').trim();
       if (set) return set;
@@ -229,6 +237,8 @@ registerModule(
         t.notes.length ? (t.notes.length === 1 ? 'one step' : `${t.notes.length} steps`) : '',
         // (note JX 1) who does it, how far it is, who checks it.
         t.owner ? `For ${esc(nameWord(t.owner))}` : '',
+        // (note JZ 4 c) how long it takes; a guess says so.
+        Number.isFinite(t.estimate) ? `About ${esc(minWords(t.estimate))}${t.estimateGuess ? ' (a guess)' : ''}` : '',
         !t.done && STATUS_WORD[t.status] ? `<span data-td-status="${esc(t.status)}">${STATUS_WORD[t.status]}${t.status === 'check' && t.checker ? ` by ${esc(nameWord(t.checker))}` : ''}</span>` : '',
         t.checker && !(t.status === 'check' && !t.done) ? `Checked by ${esc(nameWord(t.checker))}` : '',
       ].filter(Boolean).join(' · ');
@@ -282,7 +292,16 @@ registerModule(
         lastLines = doc.lines;
         const shown = sortForShowing(doc.tasks.filter((t) => cfg.showDone || !t.done), { now: now() });
         const left = doc.tasks.filter((t) => !t.done).length;
-        body = `${addRow}${note}<p class="td-say" data-td-say="ok">${left ? `${left} to do` : 'Nothing to do'}${where ? ` · ${esc(where)}/${esc(listFileName(listName()))}` : ''}</p>
+        // (note JZ 4 c) "I have 30 minutes": shown when any task has an estimate; the answer lists what fits.
+        const all = []; const walkA = (ts) => { for (const x of ts) { all.push(x); walkA(x.children); } }; walkA(doc.tasks);
+        const timed = all.some((t) => Number.isFinite(t.estimate));
+        const fits = fitMin ? fitsIn(all, fitMin) : [];
+        const fitRow = timed ? `<form class="td-add" data-td-fit><label class="td-say" style="margin:0;align-self:center" for="td-fit-${esc(instanceId)}">I have</label>
+            <input type="number" min="1" max="1440" step="1" id="td-fit-${esc(instanceId)}" name="min" value="${fitMin || ''}" aria-label="Minutes I have" style="max-width:6em">
+            <button type="submit" class="td-btn">minutes: what fits?</button></form>
+          ${fitMin ? `<p class="td-say" data-td-fits="${fits.length}">${fits.length ? `Fits in ${fitMin} minutes: ${fits.slice(0, FIT_SHOWN).map((t) => `${esc(t.text)} (about ${esc(minWords(t.estimate))}${t.estimateGuess ? ', a guess' : ''})`).join('; ')}`
+            : `Nothing with an estimate fits in ${fitMin} minutes.`}</p>` : ''}` : '';
+        body = `${addRow}${fitRow}${note}<p class="td-say" data-td-say="ok">${left ? `${left} to do` : 'Nothing to do'}${where ? ` · ${esc(where)}/${esc(listFileName(listName()))}` : ''}</p>
           <ul class="td-list">${shown.map(taskHTML).join('')}</ul>`;
       }
       // Keep what somebody was typing across a redraw.
@@ -452,6 +471,14 @@ registerModule(
       if (d.open === foldsOpen()) flipped.delete(d.dataset.tdFold); else flipped.add(d.dataset.tdFold);
     };
     const onSubmit = (e) => {
+      const fit = e.target instanceof Element ? e.target.closest('[data-td-fit]') : null;
+      if (fit) {
+        e.preventDefault();
+        const n = Math.round(Number(fit.querySelector('input')?.value));
+        fitMin = Number.isFinite(n) && n > 0 ? Math.min(1440, n) : 0;
+        if (lastState === 'ok' && !run) paint({ state: 'ok', text: lastText, where });
+        return;
+      }
       const f = e.target instanceof Element ? e.target.closest('[data-td-add]') : null;
       if (!f) return;
       e.preventDefault();

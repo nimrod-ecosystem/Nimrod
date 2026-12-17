@@ -20,7 +20,7 @@ sub-tasks and steps indented under a task. Nothing Nimrod did not change is ever
 
 <script type="module">
 import { parseTodo, readTaskLine, drawTaskLine, allTasks, findTask, updateTask, addTask, sortForShowing, newTaskId,
-  PRIORITY_SIGNS, TODO_PRIORITY_LEVELS, needsCheck, tickPatch } from '../todo_md.js';
+  PRIORITY_SIGNS, TODO_PRIORITY_LEVELS, needsCheck, tickPatch, fitsIn } from '../todo_md.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -141,6 +141,19 @@ try {
     && J(tickPatch({ done: true }, [])) === J({ done: false, status: 'todo' }));
   check('added with an owner, a kind and a checker', addTask('', { text: 'x', owner: 'chat', kind: 'research', checker: 'code' }, { rand: seq(0.5) }).text
     === '- [ ] x #owner/chat #kind/research #check/code ^t8000\n');
+
+  section('how long it takes (note JZ 4 c)');
+  const e1 = readTaskLine('- [ ] Buy milk ~15m ^t1'), e2 = readTaskLine('- [ ] Paint ~1h30m? ⏫ ^t2'), e3 = readTaskLine('- [ ] About ~ five things ~2h ^t3');
+  check('*** ~15m is 15 minutes, ~1h30m? 90 minutes and a guess; the words left clean ***', e1.estimate === 15 && !e1.estimateGuess && e1.text === 'Buy milk'
+    && e2.estimate === 90 && e2.estimateGuess && e2.text === 'Paint' && e3.estimate === 120 && e3.text === 'About ~ five things', J([e1, e2, e3].map((x) => [x.estimate, x.text])));
+  check('...drawn back the same', drawTaskLine(e1) === '- [ ] Buy milk ~15m ^t1' && drawTaskLine(e2) === '- [ ] Paint ~1h30m? ⏫ ^t2');
+  check('a tilde that is not an estimate stays in the words', readTaskLine('- [ ] ~home folder').estimate === null && readTaskLine('- [ ] ~5 apples').text === '~5 apples');
+  check('set by a change, a guess marked; cleared by none', updateTask('- [ ] a ^t1', 't1', { estimate: 25, estimateGuess: true }).text === '- [ ] a ~25m? ^t1'
+    && updateTask('- [ ] a ~25m? ^t1', 't1', { estimate: null }).text === '- [ ] a ^t1');
+  const pool = [{ text: 'a', estimate: 10 }, { text: 'b', estimate: 25, priority: 'high' }, { text: 'c', estimate: 25 }, { text: 'd', estimate: 45 },
+    { text: 'e' }, { text: 'f', estimate: 20, done: true }, { text: 'g', estimate: 5, status: 'check' }];
+  check('*** "I have 30 minutes": what fits, the nearest first, then priority; done, waiting and unknown left out ***',
+    J(fitsIn(pool, 30).map((t) => t.text)) === J(['b', 'c', 'a']) && !fitsIn(pool, 0).length && !fitsIn(pool, 'x').length, J(fitsIn(pool, 30).map((t) => t.text)));
 } catch (e) {
   check('unexpected error', false, String((e && e.stack) || e));
 }

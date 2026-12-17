@@ -38,6 +38,10 @@
 //     every letter but a space as TICKED, so "waiting for a check" as [?] would look done to anybody reading the file
 //     there. A tag reads as itself everywhere. [/] is still read as doing (and kept), because the plugin's users write it.
 //
+// HOW LONG IT TAKES (note JZ 4 c, row 2.631): ~15m, ~1h, ~1h30m on the line; a "?" after it (~15m?) marks a guess, the
+// kind an AI fills in, so a person can tell a guess from their own number. Read as minutes (`estimate`, `estimateGuess`).
+// Not a Tasks plugin field; it reads as plain words there, which is what it is.
+//
 // PRIORITY: the format has five; the module offers THREE by default (high, normal = none, low), a setting
 // (TODO_PRIORITY_LEVELS). Rule 1: the three is a default, not a limit; a list with 🔺 or ⏬ in it reads and keeps them.
 
@@ -66,6 +70,14 @@ const KIND_RE = tagRe('kind');
 const CHECK_RE = tagRe('check');
 const STATUS_RE = tagRe('status');
 export const TASK_STATUSES = Object.freeze(['todo', 'doing', 'check', 'done']);
+const EST_RE = /(?:^|[ \t])~(?:(\d{1,3})h(?:(\d{1,4})m)?|(\d{1,4})m)(\?)?(?=[ \t]|$)/;
+/** Minutes as the line writes them: 15 -> '15m', 90 -> '1h30m', 60 -> '1h'. PURE. */
+export function estimateWords(min) {
+  const n = Math.round(Number(min));
+  if (!Number.isFinite(n) || n <= 0) return '';
+  const h = Math.floor(n / 60), m = n % 60;
+  return `${h ? `${h}h` : ''}${m ? `${m}m` : ''}`;
+}
 const NAME_OK = /^[A-Za-z0-9_-]+$/;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -83,7 +95,7 @@ export function readTaskLine(line) {
   let rest = m[4];
   // [/] is the Tasks plugin's "in progress", not done (WHO DOES IT, above); every other letter is done, as before.
   const out = { indent: m[1], bullet: m[2], box: m[3], done: m[3] !== ' ' && m[3] !== '/', id: null, due: null, doneOn: null,
-    priority: 'normal', by: null, owner: null, kind: null, checker: null, status: 'todo' };
+    priority: 'normal', by: null, owner: null, kind: null, checker: null, status: 'todo', estimate: null, estimateGuess: false };
   const id = ID_RE.exec(rest);
   if (id) { out.id = id[1]; rest = rest.slice(0, id.index); }
   const due = DUE_RE.exec(rest);
@@ -98,6 +110,11 @@ export function readTaskLine(line) {
   out.owner = take(OWNER_RE);
   out.kind = take(KIND_RE);
   out.checker = take(CHECK_RE);
+  const est = EST_RE.exec(rest);
+  if (est) {
+    const mins = Number(est[1] || 0) * 60 + Number(est[2] || est[3] || 0);
+    if (mins > 0) { out.estimate = mins; out.estimateGuess = !!est[4]; rest = rest.slice(0, est.index) + rest.slice(est.index + est[0].length); }
+  }
   const st = take(STATUS_RE);
   out.status = out.done ? 'done' : st === 'doing' || st === 'check' ? st : m[3] === '/' ? 'doing' : 'todo';
   // A #status/ this file does not know (somebody's own) stays in the words, so it is written back as it was.
@@ -113,6 +130,7 @@ export function drawTaskLine(t) {
   if (t.owner) parts.push(`#owner/${t.owner}`);
   if (t.kind) parts.push(`#kind/${t.kind}`);
   if (t.checker) parts.push(`#check/${t.checker}`);
+  if (estimateWords(t.estimate)) parts.push(`~${estimateWords(t.estimate)}${t.estimateGuess ? '?' : ''}`);
   // Doing on a [/] line stays [/] (the plugin's own way); doing anywhere else, and waiting for a check, are tags.
   const status = t.done ? 'done' : t.status || 'todo';
   if (status === 'check' || (status === 'doing' && t.box !== '/')) parts.push(`#status/${status}`);
@@ -217,7 +235,7 @@ function lineIndex(doc, ref) {
 }
 
 /**
- * Change one task: { done, status, text, due, priority, by, owner, kind, checker, note } (any of them). Only that line
+ * Change one task: { done, status, text, due, priority, by, owner, kind, checker, estimate, estimateGuess, note } (any). Only that line
  * changes, plus `note` added as a step under it. A task with no id is given one now (Nimrod changed it, so it can be
  * found again). Returns { text, id } or null when there is no such task.
  */
@@ -233,6 +251,11 @@ export function updateTask(fileText, ref, patch = {}, { now = new Date(), rand =
   if ('priority' in patch) next.priority = PRIORITY_SIGNS[patch.priority] ? patch.priority : 'normal';
   if ('by' in patch) next.by = typeof patch.by === 'string' && NAME_OK.test(patch.by) ? patch.by : null;
   for (const k of ['owner', 'kind', 'checker']) if (k in patch) next[k] = typeof patch[k] === 'string' && NAME_OK.test(patch[k]) ? patch[k] : null;
+  if ('estimate' in patch) {
+    const n = Math.round(Number(patch.estimate));
+    next.estimate = Number.isFinite(n) && n > 0 ? n : null;
+    next.estimateGuess = next.estimate != null && !!patch.estimateGuess;
+  }
   // Status and done are one fact: done is the status 'done'. A status other than done unticks the box.
   const want = 'status' in patch && TASK_STATUSES.includes(patch.status) ? patch.status : null;
   const doneNow = want ? want === 'done' : 'done' in patch ? !!patch.done : null;
@@ -294,6 +317,19 @@ export function addTask(fileText, task = {}, { under = null, now = new Date(), r
   }
   void now;
   return { text: lines.join(doc.eol), id };
+}
+
+/**
+ * "I have 30 minutes" (note JZ 4 c): the open tasks with an estimate that fits, the nearest to the time first (so the
+ * time is used), then by priority. A task waiting for a check is not the doer's to pick up; done ones are left out.
+ * Tasks with no estimate are not guessed at. PURE.
+ */
+export function fitsIn(tasks, minutes) {
+  const n = Number(minutes);
+  if (!Number.isFinite(n) || n <= 0) return [];
+  const rank = (t) => PRIORITY_ORDER.indexOf(t.priority || 'normal');
+  return (tasks || []).filter((t) => !t.done && t.status !== 'check' && Number.isFinite(t.estimate) && t.estimate > 0 && t.estimate <= n)
+    .sort((a, b) => (b.estimate - a.estimate) || (rank(a) - rank(b)));
 }
 
 /** Which tasks to show first: not done, then overdue, then by due date, then priority, then file order. Pure. */

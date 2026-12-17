@@ -20,6 +20,8 @@ import { HEALTH_FOLDER_KEY } from './health_folder.js';
 import { readTable, seriesOf, chooseRows } from './data_table.js';
 import { readDocText, DOC_EXT, PDF_EXT } from './doc_text.js';
 import { remoteFolder, remoteBase, remoteName } from './records_remote.js';
+import { todoTable } from './todo_table.js';
+import { TODO_FOLDER } from './todo_folder.js';
 
 export const DATA_FOLDER_KEY = 'folder:data';
 // How deep a folder is looked into for tables: the folder, and three below it (a records folder's Sorted/CSVs/2026 is
@@ -51,6 +53,13 @@ export async function rememberedSources({ store = handleStore(), remote = '', fe
   }
   const data = await get(DATA_FOLDER_KEY);
   if (data) out.push({ id: 'data', label: `Data folder (${data.name || 'chosen'})`, handle: data });
+  // (note JZ 4 b) The To-do lists in the Nimrod folder, as tables: one line per task (todo_md.js todoTable), so the Data
+  // manager can choose them and Charts, Timeline and Data info show them beside everything else.
+  if (root) {
+    let td = null;
+    try { td = await root.getDirectoryHandle(TODO_FOLDER); } catch { td = null; }
+    if (td) out.push({ id: 'todo', label: 'To-do lists (To-do in your Nimrod folder)', handle: td, via: root, todo: true });
+  }
   const base = remoteBase(remote);
   if (base) {
     const handle = remoteFolder(base, fetchImpl ? { fetchImpl } : {});
@@ -92,14 +101,29 @@ export async function listTables(dir, { depth = DATA_DEPTH, max = DATA_MAX_FILES
   return { files: out, more };
 }
 
+/** The lists in a To-do folder: its own .md files (one list each; routines' records are in folders below, not read). */
+export async function listTodoLists(dir, { max = DATA_MAX_FILES } = {}) {
+  const out = [];
+  let more = 0;
+  try {
+    const entries = [];
+    for await (const e of dir.entries()) entries.push(e);
+    entries.sort((a, b) => (a[0] < b[0] ? -1 : 1));
+    for (const [name, h] of entries) {
+      if (h.kind === 'file' && /\.md$/i.test(name) && !name.startsWith('.')) { if (out.length < max) out.push({ path: name, handle: h }); else more += 1; }
+    }
+  } catch { /* an unreadable folder lists nothing */ }
+  return { files: out, more };
+}
+
 /** Read the tables of every source: [{ id: 'health:Sorted/labs.csv', source, path, rows, dated, problems, roles, skipped }]. */
-export async function readSources(sources, { onProgress = null } = {}) {
+export async function readSources(sources, { onProgress = null, now = () => new Date() } = {}) {
   const tables = [];
   const notes = [];
   for (const s of sources) {
     const perm = await readPermission(s.handle);
     if (perm !== 'granted') { notes.push({ source: s.id, need: 'permission', label: s.label }); continue; }
-    const { files, more } = await listTables(s.handle);
+    const { files, more } = s.todo ? await listTodoLists(s.handle) : await listTables(s.handle);
     if (more) notes.push({ source: s.id, need: 'more', label: s.label, more });
     let n = 0;
     for (const f of files) {
@@ -109,7 +133,7 @@ export async function readSources(sources, { onProgress = null } = {}) {
       try {
         const file = await f.handle.getFile();
         if (file.size > DATA_MAX_BYTES) { tables.push({ id, source: s.id, path: f.path, rows: [], dated: false, skipped: 'too big' }); continue; }
-        const t = readTable(await file.text(), { name: id });
+        const t = s.todo ? todoTable(await file.text(), { name: id, now: now() }) : readTable(await file.text(), { name: id });
         tables.push({ id, source: s.id, path: f.path, rows: t.rows, dated: t.dated, problems: t.problems, roles: t.roles, wide: t.wide });
       } catch { tables.push({ id, source: s.id, path: f.path, rows: [], dated: false, skipped: 'could not be read' }); }
     }
@@ -215,7 +239,7 @@ export function dataHub(name = 'main') {
 }
 
 /** A table's id in words: its file, and which folder. PURE. */
-export const tableWords = (id) => { const i = String(id).indexOf(':'); const src = String(id).slice(0, i); return `${String(id).slice(i + 1)} (${src === 'health' ? 'health folder' : src === 'data' ? 'data folder' : src === 'remote' ? 'records on another computer' : src})`; };
+export const tableWords = (id) => { const i = String(id).indexOf(':'); const src = String(id).slice(0, i); return `${String(id).slice(i + 1)} (${src === 'health' ? 'health folder' : src === 'data' ? 'data folder' : src === 'remote' ? 'records on another computer' : src === 'todo' ? 'to-do list' : src})`; };
 /** A series' name with its table when two tables have the same name in them. PURE. */
 export const seriesLabel = (s, all = []) => (all.filter((x) => x.what.toLowerCase() === s.what.toLowerCase()).length > 1 ? `${s.what} (${tableWords(s.table).replace(/ \(.*$/, '')})` : s.what);
 

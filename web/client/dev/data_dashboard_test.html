@@ -361,7 +361,27 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       !/localStorage|sessionStorage|indexedDB|caches\.|WebSocket|sendBeacon/.test(rsrc) && (rsrc.match(/fetchImpl\(/g) || []).length === 2
       && (rsrc.match(/credentials: 'omit', cache: 'no-store'/g) || []).length === 2);
 
-    for (const f of ['../data_table.js', '../data_hub.js', '../doc_text.js', '../modules/data_manager.js', '../modules/data_info.js']) {
+    // ---- THE TO-DO LISTS AS A TABLE (note JZ 4 b; todo_table.js) ----
+    const TT = await import('../todo_table.js');
+    const LIST = ['# To-do', '- [ ] Port the clock #owner/code #kind/code ~45m 📅 2026-12-20 ^tk1', '- [ ] Buy milk ~10m ^tk2',
+      '    - [ ] Check the date', '- [ ] Read the study #owner/chat #check/code #status/check ~30m? ^tk3', '- [x] Fix a typo ✅ 2026-12-09 ^tk4', ''].join('\r\n');
+    const tt = TT.todoTable(LIST, { name: 'todo:To-do.md', now: new Date(2026, 11, 10, 9) });
+    const byId = (id) => tt.rows.find((r) => r.extra.task === id);
+    check('*** a list as rows: one per task, sub-tasks too; the status is the series; the estimate the number ***',
+      tt.dated && tt.rows.length === 5 && byId('tk1').what === 'To do' && byId('tk1').value === 45 && byId('tk1').unit === 'min'
+      && byId('tk1').when === '2026-12-20' && byId('tk1').source === 'code' && byId('tk1').kind === 'code' && byId('tk3').what === 'Waiting for a check',
+      J(tt.rows.map((r) => [r.text, r.what, r.when, r.value])));
+    check('...an open task with no date is today; a done one is its done day; a guessed estimate is said', byId('tk2').when === '2026-12-10'
+      && byId('tk4').when === '2026-12-09' && byId('tk4').what === 'Done' && byId('tk3').extra.estimate === 'a guess' && byId('tk1').extra.estimate === undefined);
+    const tdRoot = memDir('Nimrod', { 'To-do': memDir('To-do', { 'To-do.md': LIST, 'Shopping.md': '- [ ] Eggs\n', 'notes.txt': 'x', Records: memDir('Records', { 'r.md': '- [ ] not a list' }) }) });
+    const tdSrc = await H.rememberedSources({ store: memStore({ root: tdRoot }) });
+    check('*** the Nimrod folder\'s To-do folder is a source ***', tdSrc.some((s) => s.id === 'todo' && s.todo), J(tdSrc.map((s) => s.id)));
+    const tdRead = await H.readSources(tdSrc.filter((s) => s.id === 'todo'), { now: () => new Date(2026, 11, 10, 9) });
+    check('...each list in it is a table (its own .md files, not a routine\'s records below it)',
+      J(tdRead.tables.map((t) => t.id)) === J(['todo:Shopping.md', 'todo:To-do.md']) && tdRead.tables[1].rows.length === 5, J(tdRead.tables.map((t) => [t.id, t.rows.length])));
+    check('...and is named as a to-do list', /to-do list/.test(H.tableWords('todo:To-do.md')));
+
+    for (const f of ['../data_table.js', '../todo_table.js', '../data_hub.js', '../doc_text.js', '../modules/data_manager.js', '../modules/data_info.js']) {
       const src = await (await fetch(f, { cache: 'no-store' })).text();
       check(`*** ${f.replace(/^\.\.\//, '')} sends nothing: no fetch, no storage of its own, no socket ***`, !/\bfetch\s*\(|localStorage|sessionStorage|WebSocket|XMLHttpRequest|sendBeacon/.test(src));
     }

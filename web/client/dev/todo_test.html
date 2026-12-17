@@ -179,6 +179,24 @@ try {
     hostC.querySelector('[data-td-checked="tk001"]').click();
     check('Checked: done', await until(() => /- \[x\] Port the clock #owner\/code #kind\/code ✅ 2026-12-10 \^tk001/.test(file._text())), file._text());
     instC.destroy(); hostC.remove();
+    // (note JZ 4 c) estimates and "I have N minutes".
+    file._set(['- [ ] Buy milk ~10m ^te1', '- [ ] Paint the door ~1h30m? ^te2', '- [ ] Ring the bank ~25m ^te3', '- [ ] No estimate ^te4', ''].join('\n'));
+    const hostE = document.createElement('div'); hostE.className = 'host'; document.body.append(hostE);
+    const instE = mountModule('todo', { mount: hostE, bus: createBus(), state: null, events: null, user: null, profileId: 'p', personId: null,
+      instanceId: 'tde', folderStore: store, now: () => new Date(2026, 11, 10, 9) });
+    await instE.init();
+    await until(() => instE.impl.__probe().state === 'ok');
+    const metaE = (k) => hostE.querySelector(`[data-td-task="${k}"] .td-meta`)?.textContent || '';
+    check('*** each row says how long, a guess said as one ***', /About 10 min/.test(metaE('te1')) && /About 1 hour 30 min \(a guess\)/.test(metaE('te2')) && !/About/.test(metaE('te4')),
+      `${metaE('te1')} | ${metaE('te2')}`);
+    const fitForm = hostE.querySelector('[data-td-fit]');
+    fitForm.querySelector('input').value = '30';
+    fitForm.querySelector('button').click();
+    check('*** "I have 30 minutes": what fits, nearest first ***', await until(() => hostE.querySelector('[data-td-fits]')?.dataset.tdFits === '2')
+      && /Fits in 30 minutes: Ring the bank \(about 25 min\); Buy milk \(about 10 min\)/.test(hostE.querySelector('[data-td-fits]').textContent),
+      hostE.querySelector('[data-td-fits]')?.textContent);
+    check('...the minutes stay in the box across a redraw', (await instE.impl.__probe().refresh?.(), hostE.querySelector('[data-td-fit] input')?.value === '30'));
+    instE.destroy(); hostE.remove();
     const { checkKindsOf } = await import('../modules/todo.js');
     check('the setting\'s words: kinds, any spacing or commas; nothing that is not a tag', J(checkKindsOf('Code, research  data,, ')) === J(['code', 'research', 'data'])
       && J(checkKindsOf('')) === J([]) && J(checkKindsOf('a b/c')) === J(['a']));
