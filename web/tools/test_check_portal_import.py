@@ -1,0 +1,120 @@
+"""Tests for check_portal_import.py: a made-up portal download and tables, right and wrong. No real records.
+Run: py -3.13 web/tools/test_check_portal_import.py"""
+import io
+import os
+import sys
+import tempfile
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import check_portal_import as C  # noqa: E402
+
+# An evening reading: 03:59 UTC on 12 November is the evening of the 11th in the Americas. The expectation is worked out
+# on this computer's clock, as the checker and the site do, so the test holds in any zone.
+STAMP = '20261112035900+0000'
+LOCAL = datetime(2026, 11, 12, 3, 59, tzinfo=timezone.utc).astimezone()
+DAY, SHOWN = LOCAL.strftime('%Y-%m-%d'), LOCAL.strftime('%m/%d/%Y')
+
+DOC = f'''<?xml version="1.0"?>
+<ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+ <title>Summary</title>
+ <component><structuredBody>
+  <component><section><code code="8716-3" codeSystem="2.16.840.1.113883.6.1"/>
+   <text><table><tr ID="w1"><td>Weight 63.96 kg {SHOWN} 10:59 PM</td></tr><tr ID="t1"><td>Temperature 37.1 C</td></tr></table></text>
+   <entry><organizer><effectiveTime value="{STAMP}"/>
+    <component><observation><code code="29463-7" codeSystem="2.16.840.1.113883.6.1" displayName="Body weight"/>
+     <text><reference value="#w1"/></text><effectiveTime value="{STAMP}"/><value xsi:type="PQ" value="63.957" unit="kg"/></observation></component>
+    <component><observation><code code="8310-5" codeSystem="2.16.840.1.113883.6.1"><originalText>Body temperature<reference value="#x"/></originalText></code>
+     <text><reference value="#t1"/></text><effectiveTime value="20260301"/><value xsi:type="PQ" value="37.11" unit="Cel"/>
+     <referenceRange><observationRange><value xsi:type="IVL_PQ"><low value="36" unit="Cel"/><high value="38" unit="Cel"/></value></observationRange></referenceRange>
+    </observation></component>
+   </organizer></entry>
+  </section></component>
+  <component><section><code code="46240-8" codeSystem="2.16.840.1.113883.6.1"/>
+   <entry><encounter><code displayName="Office Visit"/><effectiveTime><low value="20260301"/></effectiveTime>
+    <participant><participantRole><playingEntity><name>Clinic A</name></playingEntity></participantRole></participant></encounter></entry>
+  </section></component>
+  <component><section><code code="11450-4" codeSystem="2.16.840.1.113883.6.1"/>
+   <entry><act><entryRelationship><observation><code code="55607006"/><effectiveTime><low value="20200105"/></effectiveTime>
+    <value xsi:type="CD" displayName="Seasonal allergies"/></observation></entryRelationship></act></entry>
+  </section></component>
+  <component><section><code code="10160-0" codeSystem="2.16.840.1.113883.6.1"/>
+   <entry><substanceAdministration><effectiveTime xsi:type="IVL_TS"><low value="20260101"/><high value="20260201"/></effectiveTime>
+    <consumable><manufacturedProduct><manufacturedMaterial><code displayName="Vitamin D 1000 unit tablet"/></manufacturedMaterial></manufacturedProduct></consumable>
+   </substanceAdministration></entry>
+  </section></component>
+ </structuredBody></component>
+</ClinicalDocument>'''
+
+HEAD_R = 'date,test,value,unit,low,high,note,source\n'
+GOOD_R = [f'{DAY},Body weight,63.957,kg,,,Vital signs,portal download', '2026-03-01,Body temperature,37.11,Cel,36,38,Vital signs,portal download']
+GOOD_T = ['date,kind,title,detail,source', '2020-01-05,problem,Seasonal allergies,,portal download',
+          '2026-01-01,medicine,Vitamin D 1000 unit tablet,until 2026-02-01,portal download',
+          '2026-03-01,visit,Office Visit,Clinic A,portal download']
+
+
+def run(results, timeline=GOOD_T, doc=DOC):
+    d = tempfile.mkdtemp()
+    x = os.path.join(d, 'IHE_XDM', 'P')
+    os.makedirs(x)
+    with io.open(os.path.join(x, 'DOC0001.XML'), 'w', encoding='utf-8') as f:
+        f.write(doc)
+    with io.open(os.path.join(x, 'METADATA.XML'), 'w', encoding='utf-8') as f:
+        f.write('<?xml version="1.0"?><Metadata/>')
+    with io.open(os.path.join(d, 'results.csv'), 'w', encoding='utf-8') as f:
+        f.write(HEAD_R + '\n'.join(results) + '\n')
+    with io.open(os.path.join(d, 'timeline.csv'), 'w', encoding='utf-8') as f:
+        f.write('\n'.join(timeline) + '\n')
+    return C.check(d)
+
+
+fails = 0
+
+
+def check(name, cond):
+    global fails
+    print(('PASS ' if cond else 'FAIL ') + name)
+    fails += not cond
+
+
+ok, rep, counts = run(GOOD_R)
+check('right tables pass every part', ok is True and counts['results'] == 2 and counts['docs'] == 1)
+check('the rounded display (37.1 for 37.11) is noted, not failed', any('shown rounded' in l for l in rep))
+check('an HL7 stamp is the day on this clock', C.day(STAMP) == DAY and C.day('20260301') == '2026-03-01' and C.day('2026') == '')
+
+utc = STAMP[:4] + '-' + STAMP[4:6] + '-' + STAMP[6:8]
+ok, rep, _ = run([GOOD_R[0].replace(DAY, utc), GOOD_R[1]])
+check('*** an evening reading dated by its UTC day fails (when the two days differ here) ***', ok is (utc == DAY))
+
+ok, rep, _ = run([GOOD_R[0].replace('63.957', '63.95'), GOOD_R[1]])
+check('a changed value fails parts 1 and 2', ok is False and any('## 1.' in l and 'FAIL' in l for l in rep) and any('## 2.' in l and 'FAIL' in l for l in rep))
+
+ok, rep, _ = run([GOOD_R[0], GOOD_R[1].replace(',36,38,', ',35,38,')])
+check('a wrong normal range fails', ok is False and any('range differs' in l for l in rep))
+
+ok, rep, _ = run([GOOD_R[0]])
+check('a missing row fails part 2', ok is False and any('not in the file' in l for l in rep))
+
+ok, rep, _ = run(GOOD_R + [GOOD_R[0]])
+check('a row twice fails part 2', ok is False and any('twice' in l for l in rep))
+
+ok, rep, _ = run(GOOD_R, doc=DOC.replace('Weight 63.96 kg', 'Weight 71 kg'))
+check('a coded value that is not the shown one fails part 3', ok is False and any('## 3.' in l and 'FAIL' in l for l in rep))
+
+ok, rep, _ = run(GOOD_R, timeline=[GOOD_T[0], GOOD_T[1].replace('2020-01-05', '2021-01-05'), GOOD_T[2], GOOD_T[3]])
+check('a problem at the wrong date fails', ok is False and any('earliest in the documents' in l for l in rep))
+
+ok, rep, _ = run(GOOD_R, timeline=[GOOD_T[0], GOOD_T[1], GOOD_T[2].replace('until 2026-02-01', ''), GOOD_T[3]])
+check('a medicine with no end fails', ok is False and any('## 6.' in l and 'FAIL' in l for l in rep))
+
+ok, rep, _ = run(GOOD_R, timeline=GOOD_T[:3])
+check('a visit left off the timeline fails part 7', ok is False and any('encounter not on the timeline' in l for l in rep))
+
+ok, rep, _ = run(GOOD_R + ['2026-03-02,Steps,5000,,,,typed in,me'])
+check('rows from another source are left alone, and counted', ok is True and any('1 result rows from other sources' in l for l in rep))
+
+d = tempfile.mkdtemp()
+check('no files: not run, exit 2', C.check(d)[0] is None and C.main([d]) == 2)
+
+print(f'{"all passed" if not fails else f"{fails} failed"}')
+sys.exit(1 if fails else 0)

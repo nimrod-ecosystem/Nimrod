@@ -17,6 +17,7 @@
 // PURE: text in, rows out. Nothing here reads a file, fetches or stores (the suite reads this file to keep it so).
 
 import { csvFields, rangeWord } from './health_results.js';
+import { dayOf as hl7Day } from './ccda.js';
 
 export { rangeWord };
 
@@ -50,7 +51,8 @@ export function dayOfCell(v) {
   const s = String(v ?? '').trim();
   if (!s) return '';
   let m = /^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})(?:$|[T\s])/.exec(s);
-  if (!m) m = /^(\d{4})(\d{2})(\d{2})(?:\d{0,6})?(?:[+-]\d{4})?$/.exec(s);
+  // An HL7 stamp (20261112035900+0000): its day on the reader's clock, the one way ccda.js reads it.
+  if (!m && /^\d{8}(?:\d{0,6})?(?:[+-]\d{4})?$/.test(s)) m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(hl7Day(s));
   let y, mo, d;
   if (m) { [, y, mo, d] = m; } else {
     const u = /^(\d{1,2})\/(\d{1,2})\/(\d{4})(?:$|\s)/.exec(s);   // the US way a spreadsheet writes it: month first

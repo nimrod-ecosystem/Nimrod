@@ -23,10 +23,25 @@ const path = (el, ...names) => names.reduce((e, n) => kid(e, n), el);
 const all = (el, name) => (el ? [...el.getElementsByTagNameNS(HL7, name)] : []);
 const clean = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
-/** "20260717161115+0000" -> "2026-07-17"; anything shorter than a day -> ''. PURE. */
+/**
+ * An HL7 timestamp's day, as the clock of the person reading it shows it: "20261112035900+0000" (UTC) is 11 November
+ * for somebody in New York, because it was 10:59 PM there. A stamp with no time, or a time with no zone, is the day it
+ * says. Anything shorter than a day -> ''.
+ * WHY THE READER'S CLOCK (2026-12-16; the exact check of the portal import found it): portals write every time in UTC and
+ * show it in local time, so taking the first eight digits put every evening reading on the next day. The portal's own
+ * zone is not in the entries; the reader's clock is the same as the portal's for anybody living where the hospital is,
+ * which is nearly everybody. Not a setting yet: no household has asked to read another zone's records in that zone.
+ */
 export function dayOf(v) {
-  const m = /^(\d{4})(\d{2})(\d{2})/.exec(String(v || ''));
-  return m ? `${m[1]}-${m[2]}-${m[3]}` : '';
+  const m = /^(\d{4})(\d{2})(\d{2})(?:(\d{2})(\d{2})?(\d{2})?(?:\.\d+)?)?(?:([+-])(\d{2})(\d{2})?)?/.exec(String(v || ''));
+  if (!m) return '';
+  const [, y, mo, d, h, mi, s, sign, oh, om] = m;
+  if (h == null || !sign) return `${y}-${mo}-${d}`;
+  const off = (sign === '-' ? -1 : 1) * (Number(oh) * 60 + Number(om || 0));
+  const t = new Date(Date.UTC(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi || 0), Number(s || 0)) - off * 60000);
+  if (Number.isNaN(t.getTime())) return `${y}-${mo}-${d}`;
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
 }
 /** The date an element carries: effectiveTime's value, else its low, else its high. */
 function whenOf(el) {

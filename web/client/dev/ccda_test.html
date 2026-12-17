@@ -109,7 +109,16 @@ function memFile(name, text) {
     check('*** not a C-CDA document (the folder\'s METADATA.XML, a style sheet, broken XML): ok false, nothing thrown ***',
       C.readCcda('<?xml version="1.0"?><Metadata/>', { parse }).ok === false && C.readCcda('<<not xml', { parse }).ok === false
       && C.readCcda('', { parse }).ok === false);
-    check('dayOf', C.dayOf('20260717161115+0000') === '2026-07-17' && C.dayOf('2026') === '' && C.dayOf(null) === '');
+    check('dayOf', C.dayOf('20260717') === '2026-07-17' && C.dayOf('2026') === '' && C.dayOf(null) === '');
+    {
+      // *** A UTC stamp is the day on the reader's clock (the exact check of 2026-12-16 found a 10:59 PM weight dated the
+      // next day). The expectation is worked out on this browser's own clock, so the check holds in any zone. ***
+      const localDay = (ms) => { const t = new Date(ms); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; };
+      check('*** dayOf: an HL7 stamp with a zone is the reader\'s day; one without a time or a zone is the day it says ***',
+        C.dayOf('20261112035900+0000') === localDay(Date.UTC(2026, 10, 12, 3, 59))
+        && C.dayOf('20261112035900-0500') === localDay(Date.UTC(2026, 10, 12, 8, 59))
+        && C.dayOf('202611120359') === '2026-11-12' && C.dayOf('20261112') === '2026-11-12');
+    }
 
     // ---- THE FOLDER: read every document, keep each result once ----
     const I = await import('../health_import.js');
