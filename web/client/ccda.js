@@ -13,7 +13,9 @@
 export const HL7 = 'urn:hl7-org:v3';
 const XSI = 'http://www.w3.org/2001/XMLSchema-instance';
 const LOINC = '2.16.840.1.113883.6.1';
-export const SECTION = Object.freeze({ results: '30954-2', vitals: '8716-3', encounters: '46240-8', problems: '11450-4', meds: '10160-0' });
+// Medicines are in two sections: Medications 10160-0 and Hospital discharge medications 10183-2 (row 2.637: the import
+// read only the first). Medications administered (29549-3, doses given during a visit) are not spans and are left out.
+export const SECTION = Object.freeze({ results: '30954-2', vitals: '8716-3', encounters: '46240-8', problems: '11450-4', meds: '10160-0', dischargeMeds: '10183-2' });
 // Kinds of value read as a number (the results file needs one); the rest are kept as words on the timeline.
 const NUMERIC = new Set(['PQ', 'REAL', 'INT']);
 
@@ -49,15 +51,39 @@ function whenOf(el) {
   if (!t) return '';
   return dayOf(t.getAttribute('value')) || dayOf(kid(t, 'low')?.getAttribute('value')) || dayOf(kid(t, 'high')?.getAttribute('value'));
 }
-/** A code's words: its own text (without the reference inside), else displayName, else a translation's. */
-function nameOf(code) {
+/**
+ * A code's words: its own text (without the reference inside), else displayName, else a translation's, else (given the
+ * document's `ids`) the words of the table cell its reference points to.
+ * WHY THE LAST ONE (row 2.637, 2026-12-17): a portal writes most medicines as a code with no name at all, only
+ * <originalText><reference value="#med12"/></originalText>, the name being in the section's displayed table. Skipping
+ * those dropped nearly every medicine in a real download. It comes last so that no name the reader already gave
+ * anything changes.
+ */
+function nameOf(code, ids = null) {
   if (!code) return '';
   const ot = kid(code, 'originalText');
   if (ot) {
     const words = clean([...ot.childNodes].filter((n) => n.nodeType === 3).map((n) => n.nodeValue).join(' '));
     if (words) return words;
   }
-  return clean(code.getAttribute('displayName')) || clean(kids(code, 'translation').map((t) => t.getAttribute('displayName')).find(Boolean));
+  const named = clean(code.getAttribute('displayName')) || clean(kids(code, 'translation').map((t) => t.getAttribute('displayName')).find(Boolean));
+  if (named || !ids || !ot) return named;
+  const ref = String(kid(ot, 'reference')?.getAttribute('value') || '');
+  return ref.startsWith('#') ? wordsIn(ids.get(ref.slice(1))) : '';
+}
+/** An element's words, a space between its pieces (<content>Name</content><content>5 mg</content> -> "Name 5 mg"). */
+function wordsIn(el) {
+  if (!el) return '';
+  const parts = [];
+  const walk = (n) => { for (const c of n.childNodes) { if (c.nodeType === 3) parts.push(c.nodeValue); else if (c.nodeType === 1) walk(c); } };
+  walk(el);
+  return clean(parts.join(' '));
+}
+/** The document's displayed elements by their ID (what a reference's "#id" names). */
+function idsOf(root) {
+  const out = new Map();
+  for (const el of root.getElementsByTagName('*')) { const id = el.getAttribute('ID'); if (id && !out.has(id)) out.set(id, el); }
+  return out;
 }
 const loincOf = (code) => (code && code.getAttribute('codeSystem') === LOINC ? code.getAttribute('code') || '' : '');
 const typeOf = (v) => String(v?.getAttributeNS(XSI, 'type') || v?.getAttribute('xsi:type') || '').replace(/^.*:/, '');
@@ -144,11 +170,11 @@ function problemsIn(sections) {
   return out;
 }
 
-function medsIn(sections) {
+function medsIn(sections, ids) {
   const out = [];
   for (const sec of sections || []) {
     for (const sa of all(sec, 'substanceAdministration')) {
-      const name = nameOf(path(sa, 'consumable', 'manufacturedProduct', 'manufacturedMaterial', 'code'))
+      const name = nameOf(path(sa, 'consumable', 'manufacturedProduct', 'manufacturedMaterial', 'code'), ids)
         || clean(path(sa, 'consumable', 'manufacturedProduct', 'manufacturedMaterial', 'name')?.textContent);
       if (!name) continue;
       const t = kids(sa, 'effectiveTime').find((e) => kid(e, 'low') || kid(e, 'high'));
@@ -175,6 +201,6 @@ export function readCcda(text, { parse }) {
     title: clean(kid(root, 'title')?.textContent) || nameOf(kid(root, 'code')),
     date: whenOf(root) || dayOf(kid(root, 'effectiveTime')?.getAttribute('value')),
     results: measuresIn(s.results), vitals: measuresIn(s.vitals), encounters: encountersIn(s.encounters),
-    problems: problemsIn(s.problems), meds: medsIn(s.meds), why: '',
+    problems: problemsIn(s.problems), meds: medsIn([...(s.meds || []), ...(s.dischargeMeds || [])], idsOf(root)), why: '',
   };
 }

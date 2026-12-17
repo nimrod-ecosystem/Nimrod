@@ -53,7 +53,12 @@ export async function rememberedSources({ store = handleStore(), remote = '', fe
     if (h) out.push({ id: 'health', label: 'Health folder (Data/Health in your Nimrod folder)', handle: h, via: root });
   }
   const data = await get(DATA_FOLDER_KEY);
-  if (data) out.push({ id: 'data', label: `Data folder (${data.name || 'chosen'})`, handle: data });
+  // ONE FOLDER, READ ONCE (row 2.637, note KC 2): somebody may choose the same folder as the health folder and the data
+  // folder; read twice, every table was in What to show twice. It is listed once, as the health folder (its tables keep
+  // their health: names, which the import's check and the ticks already made use), and the label says both roles.
+  const healthEntry = out.find((s) => s.id === 'health');
+  if (data && healthEntry && await sameEntry(healthEntry.handle, data)) healthEntry.label += ', also the data folder';
+  else if (data) out.push({ id: 'data', label: `Data folder (${data.name || 'chosen'})`, handle: data });
   // (note JZ 4 b) The To-do lists in the Nimrod folder, as tables: one line per task (todo_md.js todoTable), so the Data
   // manager can choose them and Charts, Timeline and Data info show them beside everything else.
   if (root) {
@@ -68,6 +73,13 @@ export async function rememberedSources({ store = handleStore(), remote = '', fe
     out.push({ id: mine ? 'remote' : 'health', label: `Records on ${remoteName(base)} (read where they are)`, handle, remote: true });
   }
   return out;
+}
+
+/** Whether two folder handles are the same folder on disk (FileSystemHandle.isSameEntry; false where it cannot tell). */
+async function sameEntry(a, b) {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  try { return typeof a.isSameEntry === 'function' ? await a.isSameEntry(b) : false; } catch { return false; }
 }
 
 /** Choose a data folder (a real prompt: only from a press), read-only, and remember it. -> the handle. */

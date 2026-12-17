@@ -135,6 +135,21 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     const store = memStore({ 'folder:health': health, 'folder:data': datadir });
     const srcs = await H.rememberedSources({ store });
     check('the sources remembered: the health folder and a data folder', J(srcs.map((s) => s.id)) === J(['health', 'data']));
+    {
+      // *** KC 2 (row 2.637): the same folder chosen as the health folder AND the data folder is read once. Two pickers give
+      // two handle objects for one folder; isSameEntry says they are one. ***
+      const disk = memDir('Records', { 'labs.csv': RESULTS });
+      const asHealth = { ...disk, isSameEntry: async (o) => o === asData || o === asHealth };
+      const asData = { ...disk, isSameEntry: async (o) => o === asHealth || o === asData };
+      const one = await H.rememberedSources({ store: memStore({ 'folder:health': asHealth, 'folder:data': asData }) });
+      check('*** one folder chosen for both roles: listed ONCE (as the health folder), the label saying both ***',
+        J(one.map((s) => s.id)) === J(['health']) && /also the data folder/.test(one[0].label), J(one.map((s) => [s.id, s.label])));
+      const readOne = await H.readSources(one);
+      check('...so each of its tables is in the list once', readOne.tables.filter((t) => t.path === 'labs.csv').length === 1, J(readOne.tables.map((t) => t.id)));
+      const other = { ...memDir('Other', { 'x.csv': RESULTS }), isSameEntry: async () => false };
+      const two = await H.rememberedSources({ store: memStore({ 'folder:health': asHealth, 'folder:data': other }) });
+      check('...two different folders are still two sources', J(two.map((s) => s.id)) === J(['health', 'data']), J(two.map((s) => s.id)));
+    }
     const read = await H.readSources(srcs);
     check('*** a folder needing "Allow" is left out and said; the rest is read ***', read.notes.some((x) => x.source === 'data' && x.need === 'permission')
       && read.tables.filter((t) => t.dated).map((t) => t.id).join() === 'health:results.csv,health:Tables/meds.tsv', J(read));

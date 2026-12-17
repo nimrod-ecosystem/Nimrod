@@ -6,7 +6,7 @@
 //   results.csv   every numeric result and vital sign (health_results.js's format), so the Patient brief draws them as
 //                 charts. Rows this import wrote before are REPLACED (they carry IMPORT_SOURCE); every other row, a line
 //                 somebody typed or another program wrote, is kept as it was. Running it again is safe.
-//   timeline.csv  date,kind,title,detail,source: the visits, the problems (from the first time each appears) and the
+//   timeline.csv  date,kind,title,detail,source,until: the visits, the problems (from the first time each appears) and the
 //                 medicines (from when each started). Made new each time: it is a view of the download.
 // The download itself is never changed.
 //
@@ -19,7 +19,10 @@ import { readHealthText, writeHealthText, healthFolderOf } from './health_brief_
 
 export const IMPORT_SOURCE = 'portal download';
 export const TIMELINE_FILE = 'timeline.csv';
-export const TIMELINE_HEADER = 'date,kind,title,detail,source';
+// `until` (row 2.637 / MD 1, 2026-12-17): a medicine's last day, in its own column so the timeline draws it as a bar from
+// its start to its stop (data_table.js reads a column named until as the end). It was the words "until 2026-02-01" in
+// detail, which no reader took as a date, so every medicine was a dot. Last, so a reader by column name is not moved.
+export const TIMELINE_HEADER = 'date,kind,title,detail,source,until';
 // Where a portal's download is usually kept: a folder of this name in the health folder (any capitals).
 export const DOWNLOAD_FOLDER = 'IHE_XDM';
 // How deep to look for the documents under the folder chosen (IHE_XDM/<name>/DOC0001.XML is two down). Argued: deep
@@ -89,7 +92,7 @@ export async function readDownload(dir, { parse, onProgress = null, depth = DOWN
   const timeline = [
     ...[...visits.values()].map((v) => ({ date: v.date, kind: 'visit', title: v.title, detail: [v.where, v.detail].filter(Boolean).join(' - ') })),
     ...[...problems.values()].filter((p) => p.date).map((p) => ({ date: p.date, kind: 'problem', title: p.title, detail: '' })),
-    ...[...meds.values()].filter((m) => m.date).map((m) => ({ date: m.date, kind: 'medicine', title: m.title, detail: m.until ? `until ${m.until}` : '' })),
+    ...[...meds.values()].filter((m) => m.date).map((m) => ({ date: m.date, kind: 'medicine', title: m.title, detail: '', until: m.until || '' })),
   ].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.kind.localeCompare(b.kind)));
   const rows = [...results.values()].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.test.localeCompare(b.test)));
   return { docs, skipped, files: files.length, results: rows, timeline };
@@ -122,7 +125,7 @@ export function mergeResults(existing, rows) {
 
 /** timeline.csv's text. PURE. */
 export function timelineText(events) {
-  return `${[TIMELINE_HEADER, ...events.map((e) => line([e.date, e.kind, e.title, e.detail, IMPORT_SOURCE]))].join('\n')}\n`;
+  return `${[TIMELINE_HEADER, ...events.map((e) => line([e.date, e.kind, e.title, e.detail, IMPORT_SOURCE, e.until || '']))].join('\n')}\n`;
 }
 
 /**

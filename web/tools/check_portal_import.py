@@ -43,7 +43,10 @@ from datetime import datetime, timedelta, timezone
 
 H = '{urn:hl7-org:v3}'
 XSI_TYPE = '{http://www.w3.org/2001/XMLSchema-instance}type'
-LOINC_RESULTS, LOINC_VITALS, LOINC_ENC, LOINC_PROB, LOINC_MEDS = '30954-2', '8716-3', '46240-8', '11450-4', '10160-0'
+LOINC_RESULTS, LOINC_VITALS, LOINC_ENC, LOINC_PROB = '30954-2', '8716-3', '46240-8', '11450-4'
+# Medications, and Hospital discharge medications (row 2.637: the reader and this check both read only the first, and
+# both skipped a medicine named only in the displayed table, so the check passed while nearly every medicine was gone).
+LOINC_MEDS = ('10160-0', '10183-2')
 SOURCE = 'portal download'
 NUMERIC = {'PQ', 'REAL', 'INT'}
 STATUS_CODE = '33999-4'   # the status observation inside a problem entry
@@ -70,7 +73,8 @@ def day(v):
     return t.astimezone().strftime('%Y-%m-%d')
 
 
-def name_of(code):
+def name_of(code, ids=None):
+    """Own words, else displayName, else a translation's; last (given `ids`), the displayed element its reference names."""
     if code is None:
         return ''
     ot = code.find(H + 'originalText')
@@ -84,6 +88,11 @@ def name_of(code):
     for t in code.findall(H + 'translation'):
         if clean(t.get('displayName')):
             return clean(t.get('displayName'))
+    if ids is not None and ot is not None:
+        ref = ot.find(H + 'reference')
+        v = (ref.get('value') or '') if ref is not None else ''
+        if v.startswith('#') and ids.get(v[1:]) is not None:
+            return clean(' '.join(ids[v[1:]].itertext()))
     return ''
 
 
@@ -118,12 +127,16 @@ class Doc:
         self.path = path
         self.root = ET.parse(path).getroot()
         self.parent = {c: p for p in self.root.iter() for c in p}
-        self.ids = {e.get('ID'): e for e in self.root.iter() if e.get('ID')}
+        self.ids = {}
+        for e in self.root.iter():
+            if e.get('ID') and e.get('ID') not in self.ids:
+                self.ids[e.get('ID')] = e
 
     def sections(self, loinc):
+        want = (loinc,) if isinstance(loinc, str) else tuple(loinc)
         for sec in self.root.iter(H + 'section'):
             c = sec.find(H + 'code')
-            if c is not None and c.get('code') == loinc:
+            if c is not None and c.get('code') in want:
                 yield sec
 
     def up(self, el, n):
@@ -202,16 +215,20 @@ def problems(doc):
     return out
 
 
-def medicines(doc):
+def medicines(doc, lost=None):
+    """Every medicine entry with a name. `lost` (a dict), if given, counts entries that hold a medicine but no name any
+    reader could give it ('unnamed'), so a silent drop like row 2.637's shows in the report."""
     out = []
     mm = H + 'consumable/' + H + 'manufacturedProduct/' + H + 'manufacturedMaterial'
     for sec in doc.sections(LOINC_MEDS):
         for sa in sec.iter(H + 'substanceAdministration'):
             mat = sa.find(mm)
-            n = name_of(mat.find(H + 'code')) if mat is not None else ''
+            n = name_of(mat.find(H + 'code'), doc.ids) if mat is not None else ''
             if not n and mat is not None and mat.find(H + 'name') is not None:
                 n = clean(''.join(mat.find(H + 'name').itertext()))
             if not n:
+                if mat is not None and lost is not None:
+                    lost['unnamed'] = lost.get('unnamed', 0) + 1
                 continue
             lo = hi = ''
             for t in sa.findall(H + 'effectiveTime'):
@@ -362,12 +379,13 @@ def check(folder, download=None):
     enc = {}
     prob = defaultdict(set)
     meds = defaultdict(lambda: {'date': set(), 'until': set()})
+    lost = {}
     for d in docs:
         for e in encounters(d):
             enc[(e['date'], e['title'], e['where'])] = e
         for p in problems(d):
             prob[p['title'].lower()].add(p['date'])
-        for m in medicines(d):
+        for m in medicines(d, lost):
             meds[m['title'].lower()]['date'].add(m['date'])
             meds[m['title'].lower()]['until'].add(m['until'])
 
@@ -401,9 +419,10 @@ def check(folder, download=None):
             continue
         first = min((x for x in m['date'] if x), default='')
         last = max((x for x in m['until'] if x), default='')
-        want = f'until {last}' if last else ''
-        if r['date'] != first or (r['detail'] or '') != want:
-            bad.append(f'{r["title"]}: file {r["date"]} {r["detail"]}, documents {first} {want}')
+        # The end is the `until` column (row 2.637: a span on the timeline); a table from before it has none, and fails.
+        got = (r.get('until') or '').strip()
+        if r['date'] != first or got != last:
+            bad.append(f'{r["title"]}: file {r["date"]} to {got or "(no end)"}, documents {first} to {last or "(no end)"}')
         got_meds.add(r['title'].lower())
     section('6. Every medicine runs from its earliest start to its latest end', bad, len(mlist))
 
@@ -412,6 +431,22 @@ def check(folder, download=None):
     miss += [f'medicine not on the timeline: {t}' for t, m in sorted(meds.items()) if any(m['date']) and t not in got_meds]
     total7 = len(enc) + sum(1 for ds in prob.values() if any(ds)) + sum(1 for m in meds.values() if any(m['date']))
     section('7. Every dated encounter, problem and medicine is on the timeline', miss, total7)
+
+    # 8 (row 2.637): what checks 6 and 7 cannot see, because neither reader could read it. An entry holding a medicine
+    # with no name anywhere is a FAIL: it is data the import drops, and a drop like that once passed every check.
+    # A medicine with no start date in any document cannot be placed on a timeline; it is listed, not failed.
+    medicine_entries = sum(1 for d in docs for _ in medicines(d))
+    unnamed = lost.get('unnamed', 0)
+    fails += unnamed
+    rep.append('')
+    rep.append(f'## 8. Every medicine entry in the documents has a name a reader can give it: '
+               f'{"PASS" if not unnamed else "FAIL"} ({medicine_entries} of {medicine_entries + unnamed})')
+    if unnamed:
+        rep.append(f'- {unnamed} medicine entries have no name, no displayed text and no translation')
+    undated = sorted(t for t, m in meds.items() if not any(m['date']))
+    if undated:
+        rep.append(f'- ({len(undated)} medicines have no start date in any document, so they are not on the timeline; '
+                   f'they are in the download)')
 
     others = [r for r in read_csv(res_p) if (r.get('source') or '') != SOURCE]
     rep.append('')

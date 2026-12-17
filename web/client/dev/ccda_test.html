@@ -120,6 +120,35 @@ function memFile(name, text) {
         && C.dayOf('202611120359') === '2026-11-12' && C.dayOf('20261112') === '2026-11-12');
     }
 
+    {
+      // *** ROW 2.637: medicines named only by a reference to the displayed table, and the discharge section. A portal's
+      // download lost nearly every medicine because neither was read. Made-up names. ***
+      const MED = (code, ref, extra = '') => `<entry><substanceAdministration moodCode="INT"><effectiveTime xsi:type="IVL_TS"><low value="20250401"/>${extra}</effectiveTime>
+        <consumable><manufacturedProduct><manufacturedMaterial>${code(ref)}</manufacturedMaterial></manufacturedProduct></consumable>
+        <entryRelationship><substanceAdministration><consumable><manufacturedProduct><manufacturedMaterial nullFlavor="NA"/></manufacturedProduct></consumable></substanceAdministration></entryRelationship>
+        </substanceAdministration></entry>`;
+      const refOnly = (r) => `<code code="12345" codeSystem="2.16.840.1.113883.6.88"><originalText><reference value="#${r}"/></originalText></code>`;
+      const named = (r) => `<code code="777" codeSystem="2.16.840.1.113883.6.88" displayName="Coded name"><originalText><reference value="#${r}"/></originalText></code>`;
+      const doc = `<?xml version="1.0"?><ClinicalDocument xmlns="urn:hl7-org:v3" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><title>T</title>
+        <component><structuredBody>
+        <component><section><code code="10160-0" codeSystem="2.16.840.1.113883.6.1"/>
+          <text><table><tbody><tr><td><content ID="m1">Madeup tablet</content> <content ID="m1b">5 mg</content></td></tr>
+            <tr><td ID="m2"><content>Pretend</content><content>drops</content></td></tr><tr><td ID="m3">Shown name</td></tr></tbody></table></text>
+          ${MED(refOnly, 'm1')}${MED(refOnly, 'm2', '<high value="20250501"/>')}${MED(named, 'm3')}${MED(refOnly, 'missing')}</section></component>
+        <component><section><code code="10183-2" codeSystem="2.16.840.1.113883.6.1"/><text><content ID="d1">Discharge example</content></text>
+          ${MED(refOnly, 'd1')}</section></component>
+        </structuredBody></component></ClinicalDocument>`;
+      const m = C.readCcda(doc, { parse }).meds;
+      check('*** row 2.637: a medicine named only by a reference gets the displayed cell\'s words, pieces spaced ***',
+        m.some((x) => x.title === 'Madeup tablet' && x.date === '2025-04-01') && m.some((x) => x.title === 'Pretend drops' && x.until === '2025-05-01'),
+        J(m));
+      check('...a code that has its own name keeps it (the reference is the last resort, so no name the reader gave changes)',
+        m.some((x) => x.title === 'Coded name') && !m.some((x) => x.title === 'Shown name'), J(m));
+      check('*** ...the hospital discharge medications section (10183-2) is read too ***', m.some((x) => x.title === 'Discharge example'), J(m));
+      check('...a reference to nothing, and the inner entry with no medicine, are skipped, not invented',
+        m.length === 4 && !m.some((x) => !x.title), J(m.map((x) => x.title)));
+    }
+
     // ---- THE FOLDER: read every document, keep each result once ----
     const I = await import('../health_import.js');
     const xdm = memDir('IHE_XDM'); const sub = memDir('Someone1'); xdm.kids.set('Someone1', sub);
@@ -138,6 +167,15 @@ function memFile(name, text) {
     check('*** the timeline: the visit once, the problem from when it was first noted, the medicine from when it started; oldest first ***',
       J(got.timeline.map((e) => `${e.date} ${e.kind} ${e.title}`)) === J(['2025-01-02 problem Example condition', '2025-02-01 medicine Example medicine 10 mg tablet', '2026-03-01 visit Office visit']),
       J(got.timeline));
+    {
+      // *** MD 1 / row 2.637: a medicine's stop day is its own column, so the timeline draws a bar, not a dot ***
+      const tt = I.timelineText(got.timeline);
+      const { readTable } = await import('../data_table.js');
+      const med = readTable(tt, { name: 'timeline.csv' }).rows.find((r) => r.kind === 'medicine');
+      check('*** timeline.csv: a medicine carries its stop day in the until column, and the table reader takes it as a span ***',
+        tt.startsWith('date,kind,title,detail,source,until\n') && tt.includes('2025-02-01,medicine,Example medicine 10 mg tablet,,portal download,2025-03-01')
+        && med?.when === '2025-02-01' && med.until === '2025-03-01' && med.what === 'Example medicine 10 mg tablet', J([tt, med]));
+    }
 
     // ---- results.csv: a person's own lines kept, the import's replaced ----
     const mine = 'date,test,value,unit,low,high,note,source\n2026-02-01,Weight,61,kg,,,,home scale\n';
