@@ -190,10 +190,23 @@ def app_files(web_dir: Path) -> list[tuple[Path, str]]:
     return out
 
 
+def clear_dir(folder: Path, wait: float = 10.0) -> None:
+    """Delete a program folder, retrying while a just-stopped helper still holds it (its working folder, an open
+    file). Windows refuses the delete until the process has fully gone; a stop takes a moment to land."""
+    folder = Path(folder)
+    end = time.monotonic() + wait
+    while folder.exists():
+        try:
+            shutil.rmtree(folder)
+        except OSError:
+            if time.monotonic() >= end:
+                raise
+            time.sleep(0.5)
+
+
 def copy_app(web_dir: Path, app_dir: Path) -> list[str]:
     app = Path(app_dir)
-    if app.exists():
-        shutil.rmtree(app)            # a new version replaces the old program; the data folder is untouched
+    clear_dir(app)                    # a new version replaces the old program; the data folder is untouched
     written = []
     for src, rel in app_files(web_dir):
         dst = app / rel
@@ -339,19 +352,24 @@ def unregister(lay: Layout, reg, menu: Path | None = None, keep_data: bool = Fal
 # INSTALL / UNINSTALL: the whole thing, without a setup.exe (the payload folder, or a development checkout)
 # ---------------------------------------------------------------------------------------------
 def install(lay: Layout, reg, web_dir: Path | None = None, payload: Path | None = None, menu: Path | None = None,
-            settings_over: dict | None = None, start: bool = True, spawn=spawn_detached) -> list[str]:
+            settings_over: dict | None = None, start: bool = True, spawn=spawn_detached,
+            stop=stop_running) -> list[str]:
     """Copy the program (from a built `payload` folder: its python/ and app/; or from `web_dir`, using the
-    Python in `lay`), record it in the Apps list, then `register`."""
+    Python in `lay`), record it in the Apps list, then `register`. A helper already running is stopped first,
+    the way `unregister` does (only the ids it wrote, only if still Python): Windows will not delete a folder a
+    running program is using, and installing over a running helper failed that way (row 2.636's install)."""
     done = []
     mark(lay.home)
+    gone = stop(lay.data)
+    if gone:
+        done.append('stopped ' + ', '.join(gone))
     if payload is not None:
         p = Path(payload)
         for part in ('python', 'app', 'models'):
             if part == 'models' and not (p / part).is_dir():
                 continue                # the model is only in a package built --with-model
             dst = lay.home / part
-            if dst.exists():
-                shutil.rmtree(dst)
+            clear_dir(dst)
             shutil.copytree(p / part, dst)
         done.append(f'copied {p} -> {lay.home}')
     else:

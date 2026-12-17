@@ -728,6 +728,46 @@ def install_tests(tmp: Path):
     r = subprocess.run([sys.executable, str(lay.launcher), '--help'], capture_output=True, text=True, cwd=str(tmp), timeout=30)
     check('install: the copied launcher runs the copied helper', r.returncode == 0 and 'nimrod_helper' in r.stdout, r.stderr[-300:])
 
+    # ---- installing again over a helper that is running (row 2.636: Windows would not delete its folder) ----
+    order = []
+    real_copy = W.copy_app
+    W.copy_app = lambda web, app: (order.append('copy'), real_copy(web, app))[1]
+    try:
+        again = W.install(lay, reg, web_dir=WEB, menu=menu, spawn=lambda argv, cwd=None: order.append('start'),
+                          stop=lambda d: (order.append('stop'), ['helper (16836)', 'speech (9388)'])[1])
+    finally:
+        W.copy_app = real_copy
+    check('*** install over a running helper: it is stopped BEFORE its folder is replaced, then started again ***',
+          order == ['stop', 'copy', 'start'], order)
+    check('install over a running helper: the stop is listed in what it did',
+          again and again[0] == 'stopped helper (16836), speech (9388)', again[:2])
+    held = tmp / 'held'
+    (held / 'x').mkdir(parents=True)
+    tries = []
+    real_rm = W.shutil.rmtree
+    def flaky(p, *a, **k):
+        tries.append(1)
+        if len(tries) < 3:
+            raise PermissionError(32, 'being used by another process')
+        return real_rm(p, *a, **k)
+    W.shutil.rmtree = flaky
+    try:
+        W.clear_dir(held, wait=5)
+        waited = not held.exists() and len(tries) == 3
+        (held / 'x').mkdir(parents=True)
+        tries.clear()
+        W.shutil.rmtree = lambda p, *a, **k: (_ for _ in ()).throw(PermissionError(32, 'held'))
+        try:
+            W.clear_dir(held, wait=0.6)
+            gave_up = False
+        except PermissionError:
+            gave_up = True
+    finally:
+        W.shutil.rmtree = real_rm
+    check('install: a folder still held for a moment after the stop is retried until it lets go', waited, len(tries))
+    check('install: ...and a folder that stays held still fails loudly, not silently half-installed', gave_up)
+    real_rm(held, ignore_errors=True)
+
     # ---- uninstall ----
     (tmp / 'hfcache').mkdir(exist_ok=True)
     (tmp / 'hfcache' / 'keep.txt').write_text('a model cache somebody already had')
