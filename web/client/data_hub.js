@@ -22,6 +22,7 @@ import { readDocText, DOC_EXT, PDF_EXT } from './doc_text.js';
 import { remoteFolder, remoteBase, remoteName } from './records_remote.js';
 import { todoTable } from './todo_table.js';
 import { TODO_FOLDER } from './todo_folder.js';
+import { IMPORT_SOURCE, TIMELINE_FILE } from './health_import.js';
 
 export const DATA_FOLDER_KEY = 'folder:data';
 // How deep a folder is looked into for tables: the folder, and three below it (a records folder's Sorted/CSVs/2026 is
@@ -86,19 +87,20 @@ export async function readPermission(handle) {
 /** The CSV files under a folder: [{ path, handle }], path from the folder ('Sorted/CSVs/labs.csv'). */
 export async function listTables(dir, { depth = DATA_DEPTH, max = DATA_MAX_FILES } = {}) {
   const out = [];
-  let more = 0;
+  let more = 0, stamp = null;
   async function walk(d, at, prefix) {
     let entries = [];
     try { for await (const e of d.entries()) entries.push(e); } catch { return; }
     entries.sort((a, b) => (a[0] < b[0] ? -1 : 1));
     for (const [name, h] of entries) {
       if (h.kind === 'file' && /\.(csv|tsv)$/i.test(name)) { if (out.length < max) out.push({ path: prefix + name, handle: h }); else more += 1; }
+      if (at === 0 && h.kind === 'file' && name === IMPORT_CHECK_FILE) stamp = h;   // the import's check, beside its tables
     }
     if (at >= depth) return;
     for (const [name, h] of entries) if (h.kind === 'directory' && !SKIP_DIR(name)) await walk(h, at + 1, `${prefix}${name}/`);
   }
   await walk(dir, 0, '');
-  return { files: out, more };
+  return { files: out, more, stamp };
 }
 
 /** The lists in a To-do folder: its own .md files (one list each; routines' records are in folders below, not read). */
@@ -123,8 +125,10 @@ export async function readSources(sources, { onProgress = null, now = () => new 
   for (const s of sources) {
     const perm = await readPermission(s.handle);
     if (perm !== 'granted') { notes.push({ source: s.id, need: 'permission', label: s.label }); continue; }
-    const { files, more } = s.todo ? await listTodoLists(s.handle) : await listTables(s.handle);
+    const { files, more, stamp: stampHandle } = s.todo ? await listTodoLists(s.handle) : await listTables(s.handle);
     if (more) notes.push({ source: s.id, need: 'more', label: s.label, more });
+    let stamp = null;
+    if (stampHandle) { try { stamp = JSON.parse(await (await stampHandle.getFile()).text()); } catch { stamp = null; } }
     let n = 0;
     for (const f of files) {
       n += 1;
@@ -133,8 +137,13 @@ export async function readSources(sources, { onProgress = null, now = () => new 
       try {
         const file = await f.handle.getFile();
         if (file.size > DATA_MAX_BYTES) { tables.push({ id, source: s.id, path: f.path, rows: [], dated: false, skipped: 'too big' }); continue; }
-        const t = s.todo ? todoTable(await file.text(), { name: id, now: now() }) : readTable(await file.text(), { name: id });
-        tables.push({ id, source: s.id, path: f.path, rows: t.rows, dated: t.dated, problems: t.problems, roles: t.roles, wide: t.wide });
+        // The bytes, for the import check's hash; a file without arrayBuffer (a stand-in) is hashed from its text.
+        const buf = typeof file.arrayBuffer === 'function' ? await file.arrayBuffer() : new TextEncoder().encode(await file.text());
+        const text = new TextDecoder().decode(buf);
+        const t = s.todo ? todoTable(text, { name: id, now: now() }) : readTable(text, { name: id });
+        const check = s.todo ? null : importCheck(f.path, text, CHECKED_TABLES.includes(f.path) ? await sha256Hex(buf) : '', stamp);
+        tables.push({ id, source: s.id, path: f.path, rows: t.rows, dated: t.dated, problems: t.problems, roles: t.roles, wide: t.wide,
+          ...(check ? { check } : {}) });
       } catch { tables.push({ id, source: s.id, path: f.path, rows: [], dated: false, skipped: 'could not be read' }); }
     }
   }
@@ -242,6 +251,47 @@ export function dataHub(name = 'main') {
 export const tableWords = (id) => { const i = String(id).indexOf(':'); const src = String(id).slice(0, i); return `${String(id).slice(i + 1)} (${src === 'health' ? 'health folder' : src === 'data' ? 'data folder' : src === 'remote' ? 'records on another computer' : src === 'todo' ? 'to-do list' : src})`; };
 /** A series' name with its table when two tables have the same name in them. PURE. */
 export const seriesLabel = (s, all = []) => (all.filter((x) => x.what.toLowerCase() === s.what.toLowerCase()).length > 1 ? `${s.what} (${tableWords(s.table).replace(/ \(.*$/, '')})` : s.what);
+
+// ---- the import's check (inbox JY 3, 2026-12-16): "until a rebuild passes, it is marked unchecked where it is shown" ----
+// The tables the portal import writes (health_import.js) are checked against the download by web/tools/
+// check_portal_import.py; with --stamp it leaves IMPORT_CHECK_FILE beside them: { ok, checked, tables: { name: sha256 } }.
+// A table is CHECKED only while its bytes still hash as they did when the check passed. A rebuild, or a row added by
+// hand, makes it "changed since its check" (results.csv keeps hand rows: honest, if cautious). Only the import's own
+// tables are marked: a table somebody keeps themselves was never rebuilt by Nimrod, so there is nothing to check.
+export const IMPORT_CHECK_FILE = 'import_check.json';
+export const CHECKED_TABLES = Object.freeze(['results.csv', TIMELINE_FILE]);
+
+/** A file's SHA-256 in hex, or '' where the browser gives no hashing (a page that is not https or localhost). */
+export async function sha256Hex(buf) {
+  try {
+    const d = await globalThis.crypto.subtle.digest('SHA-256', buf);
+    return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, '0')).join('');
+  } catch { return ''; }
+}
+
+/** -> null (not an import table) | { state: 'none' | 'changed' | 'failed' | 'ok', on? }. PURE. */
+export function importCheck(path, text, hash, stamp) {
+  if (!CHECKED_TABLES.includes(path) || !String(text).includes(IMPORT_SOURCE)) return null;
+  const want = stamp && typeof stamp === 'object' && stamp.tables && typeof stamp.tables === 'object' ? stamp.tables[path] : '';
+  if (!want) return { state: 'none' };
+  if (!hash || hash !== want) return { state: 'changed' };
+  if (stamp.ok !== true) return { state: 'failed' };
+  return { state: 'ok', on: /^\d{4}-\d{2}-\d{2}/.test(String(stamp.checked)) ? String(stamp.checked).slice(0, 10) : '' };
+}
+
+const CHECK_WORDS = { none: 'not checked yet', changed: 'changed since its check, so not checked', failed: 'its check found a problem' };
+/** A table's check in words, for where it is listed. '' for a table that needs none. PURE. */
+export function checkWords(check) {
+  if (!check) return '';
+  if (check.state === 'ok') return check.on ? `checked against the download on ${check.on}` : 'checked against the download';
+  return CHECK_WORDS[check.state] || CHECK_WORDS.none;
+}
+/** What a showing panel says under what it shows, when a table it draws from is not checked: '' when all are. PURE. */
+export function uncheckedWords(v) {
+  const bad = (v?.tables || []).filter((t) => t.check && t.check.state !== 'ok');
+  if (!bad.length) return '';
+  return `Not checked: ${bad.map((t) => `${tableWords(t.id)}, ${checkWords(t.check)}`).join('; ')}.`;
+}
 
 /** What the showing panels say when there is nothing to show yet. PURE. */
 export function emptyWords(v) {

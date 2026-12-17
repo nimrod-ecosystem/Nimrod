@@ -381,6 +381,33 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       J(tdRead.tables.map((t) => t.id)) === J(['todo:Shopping.md', 'todo:To-do.md']) && tdRead.tables[1].rows.length === 5, J(tdRead.tables.map((t) => [t.id, t.rows.length])));
     check('...and is named as a to-do list', /to-do list/.test(H.tableWords('todo:To-do.md')));
 
+    // ---- (JY 3) the import's check: "until a rebuild passes, it is marked unchecked where it is shown" ----
+    const IMP = 'date,test,value,unit,low,high,note,source\n2026-03-01,Sodium,131,mmol/L,135,145,,portal download\n';
+    const hashOf = (t) => H.sha256Hex(new TextEncoder().encode(t));
+    const impHash = await hashOf(IMP);
+    check('the hash is SHA-256 in hex (the checker\'s own)', impHash === await H.sha256Hex(new TextEncoder().encode(IMP)) && /^[0-9a-f]{64}$/.test(impHash)
+      && (await hashOf('abc')) === 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+    const good = { ok: true, checked: '2026-12-16T20:05:00Z', tables: { 'results.csv': impHash } };
+    check('a table the import wrote, with no stamp: not checked yet', J(H.importCheck('results.csv', IMP, impHash, null)) === J({ state: 'none' }));
+    check('*** stamped and the same bytes: checked, with its day ***', J(H.importCheck('results.csv', IMP, impHash, good)) === J({ state: 'ok', on: '2026-12-16' }));
+    check('*** rebuilt since (another hash): changed, so not checked ***', H.importCheck('results.csv', IMP + '2026-03-02,Steps,1,,,,,me\n', 'x', good).state === 'changed');
+    check('a failed check says so', H.importCheck('results.csv', IMP, impHash, { ...good, ok: false }).state === 'failed');
+    check('a table somebody keeps themselves needs no check', H.importCheck('results.csv', RESULTS, 'y', good) === null && H.importCheck('labs.csv', IMP, impHash, good) === null);
+    check('the words', /^checked against the download on 2026-12-16$/.test(H.checkWords({ state: 'ok', on: '2026-12-16' })) && /not checked yet/.test(H.checkWords({ state: 'none' }))
+      && H.checkWords(null) === '');
+    const chkRoot = memDir('Health', { 'results.csv': IMP, 'timeline.csv': 'date,kind,title,detail,source\n2026-03-01,visit,Office Visit,Clinic A,portal download\n',
+      'import_check.json': J(good), 'labs.csv': RESULTS });
+    const chk = await H.readSources([{ id: 'health', label: 'Health', handle: chkRoot }]);
+    const by = (p) => chk.tables.find((t) => t.path === p);
+    check('*** read from the folder: results checked, the timeline not in the stamp so not checked, labs needs none ***',
+      by('results.csv')?.check?.state === 'ok' && by('timeline.csv')?.check?.state === 'none' && !('check' in (by('labs.csv') || {})), J(chk.tables.map((t) => [t.path, t.check])));
+    check('the stamp is not read as a table', !by('import_check.json'));
+    const vU = { tables: chk.tables };
+    check('*** a panel says which tables are not checked, and is quiet when all are ***', /^Not checked: timeline\.csv \(health folder\), not checked yet\.$/.test(H.uncheckedWords(vU))
+      && H.uncheckedWords({ tables: [by('results.csv')] }) === '', H.uncheckedWords(vU));
+    const brokenStamp = await H.readSources([{ id: 'health', label: 'Health', handle: memDir('Health', { 'results.csv': IMP, 'import_check.json': '{not json' }) }]);
+    check('a stamp that is not JSON is no stamp', brokenStamp.tables[0]?.check?.state === 'none');
+
     for (const f of ['../data_table.js', '../todo_table.js', '../data_hub.js', '../doc_text.js', '../modules/data_manager.js', '../modules/data_info.js']) {
       const src = await (await fetch(f, { cache: 'no-store' })).text();
       check(`*** ${f.replace(/^\.\.\//, '')} sends nothing: no fetch, no storage of its own, no socket ***`, !/\bfetch\s*\(|localStorage|sessionStorage|WebSocket|XMLHttpRequest|sendBeacon/.test(src));

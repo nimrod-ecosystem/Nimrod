@@ -19,7 +19,7 @@
 
 import { registerModule } from '../module.js';
 import { dataHub, rememberedSources, readSources, readDocs, pickDataFolder, forgetDataFolder, readPermission, tableWords, seriesLabel,
-  DATA_MAX_FILES } from '../data_hub.js';
+  DATA_MAX_FILES, checkWords } from '../data_hub.js';
 import { seriesOf, seriesStats, numWords, fixKey } from '../data_table.js';
 import { pickHealthFolder } from '../health_folder.js';
 import { remoteBase } from '../records_remote.js';
@@ -59,7 +59,7 @@ export const DM_CSS = `.dm{height:100%;overflow:auto;box-sizing:border-box;paddi
 .dm h2{font-size:1.05rem;margin:12px 0 6px}.dm h2:first-child{margin-top:0}
 .dm-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}
 .dm-btn{font:inherit;padding:6px 10px;border-radius:8px;border:1px solid var(--border,currentColor);background:var(--surface-alt,transparent);color:inherit;cursor:pointer}
-.dm-btn[aria-pressed="true"]{outline:2px solid var(--accent,currentColor);outline-offset:1px}
+.dm-btn[aria-pressed="true"]{outline:2px solid var(--text,currentColor);outline-offset:1px}
 .dm-hint{color:var(--text-muted,inherit);font-size:.9rem;margin:4px 0}
 .dm-list{list-style:none;margin:0;padding:0}.dm-list li{margin:2px 0}
 .dm-list label{display:flex;gap:8px;align-items:baseline;cursor:pointer}
@@ -147,7 +147,8 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
     const picked = new Set(c.tables);
     return `<h2>Tables</h2><p class="dm-hint">${picked.size ? 'Only the ticked ones are shown.' : 'None ticked: all of them are shown.'}</p>
       <ul class="dm-list" data-dm-tables>${all.map((t) => `<li><label><input type="checkbox" data-dm-table="${esc(t.id)}"${picked.has(t.id) ? ' checked' : ''}>
-        <span>${esc(tableWords(t.id))}</span> <span class="dm-hint">${t.rows.length} line${t.rows.length === 1 ? '' : 's'}</span></label></li>`).join('')}</ul>
+        <span>${esc(tableWords(t.id))}</span> <span class="dm-hint">${t.rows.length} line${t.rows.length === 1 ? '' : 's'}${t.check
+          ? `, <span data-dm-check="${esc(t.check.state)}">${esc(checkWords(t.check))}</span>` : ''}</span></label></li>`).join('')}</ul>
       ${undated.length ? `<p class="dm-hint">${undated.length} other table${undated.length === 1 ? '' : 's'} with no dates in ${undated.length === 1 ? 'it' : 'them'} ${undated.length === 1 ? 'is' : 'are'} left out.</p>` : ''}`;
   }
 

@@ -36,7 +36,7 @@ import { cardHtml, cardWords } from './didyouknow.js';
 // one line (her medicines beside the moon landing, if somebody wants that): one Timeline for everything, not a second
 // timeline for data. A day's lines from one table are one mark (twelve results from one blood test are one visit to the
 // lab, not twelve dots); a line with an end date (a medicine taken from one day to another) is a bar.
-import { dataHub, emptyWords, tableWords } from '../data_hub.js';
+import { dataHub, emptyWords, tableWords, uncheckedWords } from '../data_hub.js';
 import { numWords, rangeWord } from '../data_table.js';
 
 export const TL_TYPE = 'timeline';
@@ -364,8 +364,12 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       return `<button type="button" class="${cls}" style="${style}" data-tl-id="${esc(e.item.id)}" aria-pressed="${m.i === i}" aria-label="${esc(label)}"></button>`;
     }).join('');
     const zoom = Number(row().zoom) || 0;
+    // (JY 3) a table the import rebuilt and no check has passed since, said under the line when the line shows data
+    let unchecked = '';
+    if (srcNow() === 'data') { try { unchecked = uncheckedWords(getData()); } catch { unchecked = ''; } }
     mount.innerHTML = `<div class="tl" data-tl data-tl-scale="${scale.kind}">
       <div class="tl-line" data-tl-line style="--lanes:${lanes}"><div class="tl-axis"></div>${dots}<div class="tl-rule">${rule}</div></div>
+      ${unchecked ? `<p class="tl-unit" data-tl-unchecked>${esc(unchecked)}</p>` : ''}
       ${scale.kind === 'recent' ? '<p class="tl-unit" data-tl-unit>Years ago</p>' : ''}
       <div class="tl-card" aria-live="polite" data-tl-card>${i < 0 ? '' : entries[i].item.kind === 'data' ? dataCardHtml(entries[i].item) : cardHtml(entries[i].item, { showSource: c.showSource })}</div>
       <div class="tl-buttons">

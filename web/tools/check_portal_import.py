@@ -24,12 +24,16 @@ Usage:  py -3.13 web/tools/check_portal_import.py <health folder> [--download DI
   <health folder>  the folder holding results.csv and timeline.csv
   --download DIR   the download (default: the first IHE_XDM folder under the health folder)
   --report FILE    also write the report there (Markdown)
+  --stamp          write import_check.json beside the tables: pass or fail, when, and each table's SHA-256, so the
+                   site can say whether what it shows is the checked version (see STAMP_FILE below)
 Exit 0 when every check passes, 1 when one fails, 2 when the files are not there.
-Nothing is changed and nothing is sent anywhere.
+Nothing is sent anywhere, and without --stamp nothing is changed.
 """
 import argparse
 import csv
+import hashlib
 import io
+import json
 import os
 import re
 import sys
@@ -417,13 +421,54 @@ def check(folder, download=None):
     return fails == 0, rep, counts
 
 
+# THE STAMP (inbox JY 3: "until a rebuild passes, it is marked unchecked where it is shown"). With --stamp, the check
+# writes STAMP_FILE beside the tables: the result, when, and each table's SHA-256 as it was checked. The site
+# (data_hub.js importCheck) shows a table as checked only when its bytes still hash the same; a rebuild, or a row added by
+# hand, makes it "changed since its check" until the next run. The hashes are taken before and after the check, so a file
+# rewritten while the check read it is not stamped. Off unless asked: without --stamp nothing is written beside the tables.
+STAMP_FILE = 'import_check.json'
+STAMP_TABLES = ('results.csv', 'timeline.csv')
+
+
+def table_hashes(folder):
+    out = {}
+    for name in STAMP_TABLES:
+        p = os.path.join(folder, name)
+        if os.path.isfile(p):
+            with open(p, 'rb') as f:
+                out[name] = hashlib.sha256(f.read()).hexdigest()
+    return out
+
+
+def stamp_record(ok, hashes, when=None):
+    """The stamp's contents. PURE."""
+    when = when or datetime.now(timezone.utc)
+    return {'by': 'check_portal_import.py', 'checked': when.strftime('%Y-%m-%dT%H:%M:%SZ'), 'ok': bool(ok), 'tables': dict(hashes)}
+
+
+def write_stamp(folder, rec):
+    p = os.path.join(folder, STAMP_FILE)
+    tmp = p + '.part'
+    with io.open(tmp, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(json.dumps(rec, indent=2) + '\n')
+    os.replace(tmp, p)
+    return p
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('folder')
     ap.add_argument('--download')
     ap.add_argument('--report')
+    ap.add_argument('--stamp', action='store_true', help=f'write {STAMP_FILE} beside the tables (the site shows it)')
     a = ap.parse_args(argv)
+    before = table_hashes(a.folder)
     ok, rep, counts = check(a.folder, a.download)
+    if a.stamp and ok is not None:
+        if table_hashes(a.folder) == before:
+            rep.append(f'Stamp: {write_stamp(a.folder, stamp_record(ok, before))}')
+        else:
+            rep.append('Stamp: not written, because a table changed while it was being checked; run it again.')
     head = ('# Check of the portal import: ' + ('PASS' if ok else 'FAIL' if ok is not None else 'NOT RUN'))
     text = '\n'.join([head, ''] + rep) + '\n'
     sys.stdout.write(text)

@@ -54,6 +54,10 @@ GOOD_T = ['date,kind,title,detail,source', '2020-01-05,problem,Seasonal allergie
 
 
 def run(results, timeline=GOOD_T, doc=DOC):
+    return C.check(make(results, timeline, doc))
+
+
+def make(results, timeline=GOOD_T, doc=DOC):
     d = tempfile.mkdtemp()
     x = os.path.join(d, 'IHE_XDM', 'P')
     os.makedirs(x)
@@ -65,7 +69,7 @@ def run(results, timeline=GOOD_T, doc=DOC):
         f.write(HEAD_R + '\n'.join(results) + '\n')
     with io.open(os.path.join(d, 'timeline.csv'), 'w', encoding='utf-8') as f:
         f.write('\n'.join(timeline) + '\n')
-    return C.check(d)
+    return d
 
 
 fails = 0
@@ -115,6 +119,39 @@ check('rows from another source are left alone, and counted', ok is True and any
 
 d = tempfile.mkdtemp()
 check('no files: not run, exit 2', C.check(d)[0] is None and C.main([d]) == 2)
+check('no files, --stamp: no stamp written', C.main([d, '--stamp']) == 2 and not os.path.exists(os.path.join(d, C.STAMP_FILE)))
+
+# ---- the stamp (inbox JY 3: marked unchecked where it is shown until a rebuild passes) ----
+import hashlib, json
+import contextlib
+g = make(GOOD_R)
+with contextlib.redirect_stdout(io.StringIO()):
+    code = C.main([g])
+check('without --stamp nothing is written beside the tables', code == 0 and not os.path.exists(os.path.join(g, C.STAMP_FILE)))
+with contextlib.redirect_stdout(io.StringIO()):
+    code = C.main([g, '--stamp'])
+st = json.load(open(os.path.join(g, C.STAMP_FILE), encoding='utf-8'))
+sha = lambda n: hashlib.sha256(open(os.path.join(g, n), 'rb').read()).hexdigest()
+check('*** --stamp writes pass, when, and each table\'s SHA-256 as it was checked ***', code == 0 and st['ok'] is True
+      and st['tables'] == {'results.csv': sha('results.csv'), 'timeline.csv': sha('timeline.csv')} and st['checked'].endswith('Z'))
+b = make([GOOD_R[0]])
+with contextlib.redirect_stdout(io.StringIO()):
+    code = C.main([b, '--stamp'])
+check('a failed check is stamped as failed (the site says so)', code == 1 and json.load(open(os.path.join(b, C.STAMP_FILE), encoding='utf-8'))['ok'] is False)
+check('the stamp\'s shape', C.stamp_record(True, {'results.csv': 'ab'}, when=datetime(2026, 12, 16, 20, 5, tzinfo=timezone.utc))
+      == {'by': 'check_portal_import.py', 'checked': '2026-12-16T20:05:00Z', 'ok': True, 'tables': {'results.csv': 'ab'}})
+real_check = C.check
+def touching(folder, download=None):
+    out = real_check(folder, download)
+    with io.open(os.path.join(folder, 'results.csv'), 'a', encoding='utf-8') as f:
+        f.write('2026-03-03,Steps,1,,,,typed in,me\n')
+    return out
+C.check = touching
+r = make(GOOD_R)
+with contextlib.redirect_stdout(io.StringIO()) as out:
+    C.main([r, '--stamp'])
+C.check = real_check
+check('a table rewritten while it was being checked is not stamped', not os.path.exists(os.path.join(r, C.STAMP_FILE)) and 'not written' in out.getvalue())
 
 print(f'{"all passed" if not fails else f"{fails} failed"}')
 sys.exit(1 if fails else 0)

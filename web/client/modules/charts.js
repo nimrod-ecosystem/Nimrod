@@ -54,7 +54,7 @@ import { CHARTS_SAY_TOPIC } from '../actions.js';
 // (2026-12-15, Mike's data dashboard; rows 2.612-2.617) OR THE DATA CHOSEN IN A DATA MANAGER PANEL: any table with dates
 // and numbers (health results, a weather log, a spreadsheet), a line over time for each thing chosen, with its normal
 // range where the table gives one. One Charts module for plays and for data, not a second charts module for data.
-import { dataHub, emptyWords, seriesLabel } from '../data_hub.js';
+import { dataHub, emptyWords, seriesLabel, uncheckedWords } from '../data_hub.js';
 import { seriesStats, numWords } from '../data_table.js';
 import { resultSVG } from '../health_results.js';
 
@@ -410,8 +410,10 @@ registerModule(
       const paging = dataShow === 'latest' || asList || d.pages < 2 ? ''
         : `${btn('dprev', 'Earlier ones', dataPage > 0 ? '' : ' disabled')}${btn('dnext', `Next ${dataMany}`, dataPage < d.pages - 1 ? '' : ' disabled')}<span class="pc-note" data-page>${dataPage + 1} of ${d.pages}</span>`;
       const wordsOnly = d.words.length ? `<p class="pc-note" data-words-only>${d.words.length} chosen thing${d.words.length === 1 ? ' is' : 's are'} in words, not numbers (the Timeline and Data info show ${d.words.length === 1 ? 'it' : 'them'}).</p>` : '';
+      const unchecked = uncheckedWords(d.v);   // (JY 3) a table the import rebuilt and no check has passed since
       rootEl.innerHTML = `<div class="pc" data-charts data-kind="data" data-list="${dataShow === 'latest' || asList ? '1' : '0'}">
           <p class="pc-title" data-title>Chosen data: ${d.numeric.length} with numbers</p>
+          ${unchecked ? `<p class="pc-note" data-unchecked>${esc(unchecked)}</p>` : ''}
           ${charts}${table}${wordsOnly}
           <div class="pc-btns">${btn('say', 'Say it')}${dataShow === 'latest' ? '' : btn('aslist', asList ? 'Show the charts' : 'Show as a list', ` aria-pressed="${asList ? 'true' : 'false'}"`)}${paging}</div>
           <p class="pc-said" role="status" aria-live="polite" data-said>${esc(lastSaid)}</p></div>`;

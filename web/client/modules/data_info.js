@@ -10,7 +10,7 @@
 // is listed under it; nothing is hidden. Nothing here reads a file or sends anything: it reads the page's hub.
 
 import { registerModule } from '../module.js';
-import { dataHub, tableWords, seriesLabel, emptyWords } from '../data_hub.js';
+import { dataHub, tableWords, seriesLabel, emptyWords, uncheckedWords } from '../data_hub.js';
 import { seriesStats, numWords } from '../data_table.js';
 import { searchDocs, markedHTML, BACKGROUND_WORDS } from '../doc_text.js';
 
@@ -28,7 +28,7 @@ export const DI_CSS = `.di{height:100%;overflow:auto;box-sizing:border-box;paddi
 .di-parts{margin-left:14px}.di-docs>li{margin:8px 0}
 .di-part h3{font-size:1rem;margin:12px 0 4px}.di-text{white-space:pre-wrap;line-height:1.45}
 .di mark{background:var(--highlight,#ffe066);color:var(--highlight-text,#111);border-radius:2px}
-.di mark.di-now{outline:3px solid var(--accent,currentColor);outline-offset:1px}`;
+.di mark.di-now{outline:3px solid var(--text,currentColor);outline-offset:1px}`;
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const withUnit = (n, u) => (n == null ? '' : `${numWords(n)}${u ? ` ${u}` : ''}`);
@@ -172,8 +172,10 @@ export function mountDataInfo(el, { hub = dataHub(), say = () => {} } = {}) {
     const empty = emptyWords(v);
     if (empty) { el.innerHTML = `<div class="di" data-di>${searchHTML()}<p class="di-hint" data-di-empty>${esc(empty)}</p></div>`; if (focused) el.querySelector('[data-di-q]')?.focus(); return; }
     const m = infoModel(v);
+    const unchecked = uncheckedWords(v);   // (JY 3) a table the import rebuilt and no check has passed since
     el.innerHTML = `<div class="di" data-di>${searchHTML()}
       <p data-di-head>${esc(`${m.series.length} thing${m.series.length === 1 ? '' : 's'}, ${m.count} line${m.count === 1 ? '' : 's'}, ${m.first} to ${m.last}.`)}</p>
+      ${unchecked ? `<p class="di-hint" data-di-unchecked>${esc(unchecked)}</p>` : ''}
       <button type="button" class="di-btn" data-di-act="say">Say it</button>
       <h2>Out of range at the latest</h2>${m.outNow.length ? `<ul class="di-list" data-di-out>${m.outNow.map(line).join('')}</ul>` : '<p class="di-hint" data-di-none>None.</p>'}
       <h2>Everything chosen</h2><ul class="di-list" data-di-all>${m.series.map(line).join('')}</ul>
