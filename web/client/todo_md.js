@@ -54,6 +54,9 @@ export const TODO_PRIORITY_LEVELS = Object.freeze({
   none: Object.freeze(['normal']),
 });
 export const DUE_SIGN = '📅';
+// The day it was made (the Tasks plugin's ➕), read and kept: the office's "waiting a while" cue (task_cues.js) and the
+// "oldest" sort need it. Nimrod does not add it to a task by itself (a list somebody keeps by hand is theirs).
+export const CREATED_SIGN = '➕';
 export const DONE_SIGN = '✅';
 
 const TASK_RE = /^([ \t]*)([-*+]|\d+[.)])[ \t]+\[([ xX/])\][ \t]?(.*)$/;
@@ -62,6 +65,7 @@ const ID_RE = /[ \t]+\^([A-Za-z0-9-]+)[ \t]*$/;
 const DATE = '(\\d{4}-\\d{2}-\\d{2})';
 const DUE_RE = new RegExp(`[ \\t]*${DUE_SIGN}\\uFE0F?[ \\t]*${DATE}`);
 const DONE_RE = new RegExp(`[ \\t]*${DONE_SIGN}\\uFE0F?[ \\t]*${DATE}`);
+const CREATED_RE = new RegExp(`[ \\t]*${CREATED_SIGN}\\uFE0F?[ \\t]*${DATE}`);
 const PRIO_RE = /[ \t]*(🔺|⏫|🔼|🔽|⏬)️?/;
 const BY_RE = /(?:^|[ \t])#by\/([A-Za-z0-9_-]+)/;
 const tagRe = (name) => new RegExp(`(?:^|[ \\t])#${name}\\/([A-Za-z0-9_-]+)`);
@@ -95,11 +99,13 @@ export function readTaskLine(line) {
   let rest = m[4];
   // [/] is the Tasks plugin's "in progress", not done (WHO DOES IT, above); every other letter is done, as before.
   const out = { indent: m[1], bullet: m[2], box: m[3], done: m[3] !== ' ' && m[3] !== '/', id: null, due: null, doneOn: null,
-    priority: 'normal', by: null, owner: null, kind: null, checker: null, status: 'todo', estimate: null, estimateGuess: false };
+    priority: 'normal', by: null, owner: null, kind: null, checker: null, status: 'todo', estimate: null, estimateGuess: false, created: null };
   const id = ID_RE.exec(rest);
   if (id) { out.id = id[1]; rest = rest.slice(0, id.index); }
   const due = DUE_RE.exec(rest);
   if (due) { out.due = due[1]; rest = rest.slice(0, due.index) + rest.slice(due.index + due[0].length); }
+  const cr = CREATED_RE.exec(rest);
+  if (cr) { out.created = cr[1]; rest = rest.slice(0, cr.index) + rest.slice(cr.index + cr[0].length); }
   const dn = DONE_RE.exec(rest);
   if (dn) { out.doneOn = dn[1]; rest = rest.slice(0, dn.index) + rest.slice(dn.index + dn[0].length); }
   const pr = PRIO_RE.exec(rest);
@@ -135,6 +141,7 @@ export function drawTaskLine(t) {
   const status = t.done ? 'done' : t.status || 'todo';
   if (status === 'check' || (status === 'doing' && t.box !== '/')) parts.push(`#status/${status}`);
   if (t.priority && t.priority !== 'normal' && PRIORITY_SIGNS[t.priority]) parts.push(PRIORITY_SIGNS[t.priority]);
+  if (t.created && ISO_DAY.test(t.created)) parts.push(`${CREATED_SIGN} ${t.created}`);
   if (t.due && ISO_DAY.test(t.due)) parts.push(`${DUE_SIGN} ${t.due}`);
   if (t.done && t.doneOn && ISO_DAY.test(t.doneOn)) parts.push(`${DONE_SIGN} ${t.doneOn}`);
   if (t.id) parts.push(`^${t.id}`);

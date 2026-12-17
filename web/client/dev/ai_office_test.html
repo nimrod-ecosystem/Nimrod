@@ -22,6 +22,9 @@
 import { officeSvg, OFFICE_THEMES, PROGRESS, SHARED_DEFAULTS } from '../ai_office.js';
 import { aoConfig, batonStation, officeArgs, officeWords, teamWords, mountOffice, AO_TYPE, AO_SETTINGS, AO_PORTS, AO_STATIONS, AO_REDRAW_MS } from '../modules/ai_office.js';
 import { teamFrom, readOffice, createTeamFeed } from '../team_office.js';
+import { cuesFor, cueLabel, cueLayer, cueCardSvg, cueTask } from '../task_cues.js';
+import { ownerStation } from '../modules/ai_office.js';
+import { parseTodo, allTasks, drawTaskLine } from '../todo_md.js';
 import { getManifest } from '../module.js';
 import { CAST_IDS } from '../cast.js';
 import { createPorts } from '../ports.js';
@@ -200,6 +203,76 @@ try {
     && portsFor({ ports: AO_PORTS }).length === AO_PORTS.length);
   check('in the catalog', CATALOG.some((x) => x.type === AO_TYPE));
   check('no words in its settings say "her screen"', !/her screen|cici/i.test(J(AO_SETTINGS)));
+
+  // ---- (JZ 4 a; Design note 94) tasks you can see, in the office and the village ----
+  const today = new Date(2026, 11, 16);
+  const tk = (o) => ({ id: 'x', title: 'Call the pharmacy', due: '', created: '', priority: 'normal', by: '', steps: [], done: false, ...o });
+  const late = cuesFor(tk({ due: '2026-12-13' }), { today });
+  check('a task three days late is overdue, at three sevenths of full', late.length === 1 && late[0].kind === 'overdue' && late[0].days === 3
+    && Math.abs(late[0].level - 3 / 7) < 1e-9, J(late));
+  check('due today is not late, and a done task shows nothing', cuesFor(tk({ due: '2026-12-16' }), { today }).length === 0
+    && cuesFor(tk({ due: '2026-12-01', done: true }), { today }).length === 0);
+  check('high is important at half, highest at full; medium only when the setting says any', J(cuesFor(tk({ priority: 'high' }), { today })) === J([{ kind: 'important', level: 0.5 }])
+    && cuesFor(tk({ priority: 'highest' }), { today })[0].level === 1 && cuesFor(tk({ priority: 'medium' }), { today }).length === 0
+    && cuesFor(tk({ priority: 'medium' }), { today, settings: { importantFrom: 'any' } }).length === 1);
+  const sat = cuesFor(tk({ created: '2026-11-25' }), { today });
+  check('a task made 21 days ago is piled as high as it gets; 4 days ago, not yet', sat.length === 1 && sat[0].kind === 'waiting' && sat[0].level === 1
+    && cuesFor(tk({ created: '2026-12-12' }), { today }).length === 0, J(sat));
+  check('the waiting thresholds are the person’s', cuesFor(tk({ created: '2026-12-12' }), { today, settings: { waitFromDays: 2 } }).length === 1);
+  check('a date is read as local midnight, not a day off', cuesFor(tk({ due: '2026-12-15' }), { today: new Date(2026, 11, 16, 0, 30) })[0]?.days === 1);
+  check('the cue in words, for its button', cueLabel(tk({ by: 'mike' }), { kind: 'overdue', days: 1 }) === 'Overdue 1 day: Call the pharmacy, for Mike');
+
+  const mdTask = parseTodo('- [ ] Fix the drift check #owner/research ➕ 2026-11-01 📅 2026-12-10 ^tk7\n    - look at cici2\n');
+  const ct = cueTask(allTasks(mdTask)[0]);
+  check('a To-do line becomes a cue task: its id, owner, made-on and due days, and its step', ct.id === 'tk7' && ct.by === 'research' && ct.created === '2026-11-01'
+    && ct.due === '2026-12-10' && ct.steps.length === 1, J(ct));
+  check('the made-on day (➕) is read and written back in place', /➕ 2026-11-01 📅 2026-12-10/.test(drawTaskLine(allTasks(mdTask)[0])));
+
+  const stationOf = (o) => ownerStation(o, aoConfig({ name_checking: 'Chat' }));
+  check('an owner finds its station by id or by its new name; a person finds none', stationOf('research') === 'research' && stationOf('chat') === 'checking'
+    && stationOf('mike') === null);
+  const lay = cueLayer({ theme: 'office', today, stationOf, tasks: [tk({ id: 'a', by: 'research', due: '2026-12-01', priority: 'high', created: '2026-11-01' }), tk({ id: 'b', by: 'mike', due: '2026-12-15' })] });
+  check('two cues at most at a station, then a person’s by the break table', lay.count === 3 && (lay.svg.match(/data-task="a"/g) || []).length === 2
+    && /data-task="b" data-cue="overdue"/.test(lay.svg), lay.count);
+  check('each cue is a button with its words', /role="button" tabindex="0" aria-label="Overdue 15 days: Call the pharmacy, for Research"/.test(lay.svg));
+  check('the steam moves only when the device does not ask for less motion', /prefers-reduced-motion: no-preference/.test(lay.svg));
+  check('the village has its own cues; the farm has none yet', /c98a2a/.test(cueLayer({ theme: 'village', today, tasks: [tk({ due: '2026-12-01' })] }).svg)
+    && cueLayer({ theme: 'farm', today, tasks: [tk({ due: '2026-12-01' })] }).count === 0);
+  check('no list, no cues', cueLayer({ today }).svg === '');
+  check('a title is escaped in the picture', !/<b>/.test(cueLayer({ today, tasks: [tk({ title: '<b>x</b>', due: '2026-12-01' })] }).svg));
+  const cardSvg = cueCardSvg({ task: tk({ by: 'mike', due: '2026-12-01', priority: 'high', steps: ['one'] }), cue: { kind: 'overdue', days: 15 }, today });
+  check('the card says the cue, who it is for, its other cues and its steps', /Overdue 15 days/.test(cardSvg) && /For Mike/.test(cardSvg) && /Also: Important/.test(cardSvg)
+    && /1 step inside/.test(cardSvg));
+
+  const cfgT = aoConfig({ lateFullDays: 0, waitFromDays: 30, waitFullDays: 10, cardSec: 999, tasks: '  Home  ' });
+  check('the cue settings are kept in range, and full waiting is after it starts', cfgT.cueSettings.fullLateDays === 1 && cfgT.cueSettings.fullWaitDays === 31
+    && cfgT.cardSec === 120 && cfgT.tasks === 'Home' && aoConfig({}).tasks === 'To-do');
+  {
+    const tmr = [];
+    const st = document.createElement('div'); document.body.appendChild(st);
+    const p = mountOffice(st, { state: { get: () => ({}) }, now: () => today, setTimer: (f, ms) => { tmr.push({ f, ms }); return tmr.length; }, clearTimer: () => {} });
+    p.tasks('- [ ] Call the pharmacy #owner/mike 📅 2026-12-15 ^tk3\n');
+    tmr.shift()?.f();
+    const q = st.querySelector('.tq');
+    check('the panel draws the list’s cue in the picture', !!q && st.querySelector('[data-ao]')?.getAttribute('data-ao-cues') === '1');
+    q?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    check('a press on a cue shows its card', p.card === 'tk3' && /Overdue 1 day/.test(st.querySelector('[data-ao-card]')?.innerHTML || ''));
+    const closer = tmr.find((t) => t.ms === 12000);
+    check('the card closes by itself after twelve seconds: nobody has to press it away', !!closer);
+    closer?.f();
+    check('...and is gone then', p.card === null && !st.querySelector('[data-ao-card]'));
+    st.querySelector('.tq')?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    check('Enter on a cue shows it too', p.card === 'tk3');
+    st.querySelector('[data-ao-card]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    check('a press on the card closes it', p.card === null);
+    const before = p.draws, nT = tmr.length;
+    p.tasks('- [ ] Call the pharmacy #owner/mike 📅 2026-12-15 ^tk3\n');
+    check('the same list again draws nothing new', tmr.length === nT && p.draws === before);
+    p.tasks('');
+    tmr.shift()?.f();
+    check('no list: no cues', !st.querySelector('.tq'));
+    p.destroy(); st.remove();
+  }
 } catch (err) {
   check('suite ran without throwing', false, String(err && err.stack || err));
 }

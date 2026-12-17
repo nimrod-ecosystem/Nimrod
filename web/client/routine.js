@@ -126,7 +126,9 @@ export function parseRoutine(task, lines = []) {
   const tm = TIMES_RE.exec(task.text);
   const times = tm ? [...new Set(tm[1].split(/[ \t,]+/).filter((t) => minutes(t) !== null && minutes(t) < 1440)
     .map((t) => { const x = minutes(t); return `${pad(Math.floor(x / 60))}:${pad(x % 60)}`; }))].sort() : [];
-  const created = CREATED_RE.exec(task.text);
+  // todo_md.js lifts ➕ off the line into task.created (2026-12-16, for the office's waiting cue); a task read some
+  // other way may still carry it in its words.
+  const created = task.created ? [null, task.created] : CREATED_RE.exec(task.text);
   const out = { title: routineTitle(task.text), rule: parseRule(rm ? rm[1] : ''), times, anchor: task.due || null,
     created: created ? created[1] : null, steps: [], intro: [], id: task.id || null };
   if (out.rule.needsAnchor && !out.anchor) out.rule = { ...out.rule, tracked: false, why: 'needs a 📅 date to count from' };

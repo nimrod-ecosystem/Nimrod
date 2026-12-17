@@ -1932,6 +1932,10 @@ html[data-live-scene] body{background:transparent}
 .ao-scene{flex:1;min-height:0;display:flex;justify-content:center;align-items:center}
 .ao-scene svg{max-width:100%;max-height:100%;aspect-ratio:16/9;display:block;border-radius:max(6px,1.2cqmin)}
 .ao-says{margin:0;text-align:center;font-size:clamp(12px,3.4cqmin,28px)}
+.ao{position:relative}
+.ao-card{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,80%);cursor:pointer;
+  filter:drop-shadow(0 4px 14px rgb(0 0 0/.35))}
+.ao-card svg{display:block;width:100%;height:auto}
 /* (notes GY, HB 1, 2026-11-28) The Dial on the screen: Design's round face as large as the panel allows, the four buttons
    under it. The face keeps its own near-black ground in every theme, as the real Dial's screen does. */
 .dl{display:flex;flex-direction:column;align-items:center;height:100%;padding:clamp(8px,3cqmin,24px);gap:clamp(8px,2cqmin,14px);box-sizing:border-box;container-type:size}

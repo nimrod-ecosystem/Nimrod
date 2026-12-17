@@ -21,6 +21,7 @@ import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
 import { parseTodo, sortForShowing, addTask, updateTask, tickPatch, fitsIn, TODO_PRIORITY_LEVELS } from '../todo_md.js';
 import { readList, changeList, allow, TODO_DEFAULT_LIST, listFileName, readRecord, changeRecord } from '../todo_folder.js';
+import { boardColumns, BOARD_COLUMNS, cueIcon, cuesFor, cueTask, cueLabel } from '../task_cues.js';
 import { parseRoutine, routineStatus, slotForRun, appendRun, parseRecords, recordFileName, describe, dayOf, timeOf } from '../routine.js';
 
 export const TODO_TYPE = 'todo';
@@ -44,9 +45,14 @@ export const TODO_VERB_TOPICS = walkVerbs(TODO_TYPE);
 // suggestion: "a check for code, research and anything about" the person whose records these are; "none for a typo or a
 // move". Argued (Rule 2): FOR those three, a mistake in them is costly and hard to see; a typo is not. AGAINST: a
 // household list with no kinds on it is unchanged either way, and somebody who wants no checks at all empties the field.
+// THE BOARD (Design note 94, inbox JZ 4): look 'list' (the usual) or 'board', the same tasks in columns (task_cues.js
+// boardColumns): columns 'when' (Overdue, Today, This week, Later, Done), 'cue' (Overdue, Important, Waiting a while,
+// the rest) or 'who'. Argued (Rule 2): FOR the list as the default, it is what every list here has looked like, it reads
+// on a phone, and a switch walks it top to bottom. AGAINST: the board shows at a glance what is late and whose it is,
+// which is what Mike asked the active view for. It is one press away in the settings either way.
 export const TODO_DEFAULTS = Object.freeze({ list: TODO_DEFAULT_LIST, showDone: true, priorities: 'three', checkEverySec: 30,
   who: '', recordsFolder: 'Records', lateAfterMin: 60, earlyMin: 60, lookBackDays: 7, idleMin: 30, folds: 'open',
-  checkKinds: 'code, research, data' });
+  checkKinds: 'code, research, data', look: 'list', columns: 'when' });
 /** The kinds that get a check, from the setting's words. PURE. */
 export const checkKindsOf = (s) => String(s ?? '').split(/[,\s]+/).map((k) => k.trim().toLowerCase()).filter((k) => /^[a-z0-9_-]+$/.test(k));
 const STATUS_WORD = { doing: 'Doing', check: 'Waiting for a check' };
@@ -66,6 +72,11 @@ const SETTINGS = [
     note: 'The file’s name in the To-do folder of your Nimrod folder, without “.md”. Another name is another list.' },
   { key: 'showDone', label: 'Done tasks', kind: 'toggle', default: TODO_DEFAULTS.showDone, level: 'standard',
     onLabel: 'Shown at the end', offLabel: 'Hidden' },
+  { key: 'look', label: 'How it looks', kind: 'choice', default: TODO_DEFAULTS.look, level: 'standard',
+    options: [{ value: 'list', label: 'A list' }, { value: 'board', label: 'A board, in columns' }] },
+  { key: 'columns', label: 'The board’s columns', kind: 'choice', default: TODO_DEFAULTS.columns, level: 'standard',
+    options: [{ value: 'when', label: 'By when: overdue, today, this week, later' }, { value: 'cue', label: 'By need: overdue, important, waiting a while' },
+      { value: 'who', label: 'By who does it' }] },
   { key: 'folds', label: 'Sub-tasks and steps', kind: 'choice', default: TODO_DEFAULTS.folds, level: 'standard',
     options: [{ value: 'open', label: 'Shown under their task' }, { value: 'closed', label: 'Folded away, shown with a press' }] },
   { key: 'priorities', label: 'Priority levels', kind: 'choice', default: TODO_DEFAULTS.priorities, level: 'advanced',
@@ -103,6 +114,14 @@ const STYLE = `
 .td-add input{flex:1;min-width:0;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);
   background:var(--surface);color:var(--text);font:inherit}
 .td-list,.td-sub{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.td-root{container-type:inline-size}
+.td-board{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(220px,1fr);gap:12px;overflow-x:auto;padding:0 0 8px}
+.td-col{min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:10px}
+.td-col h4{margin:0 0 8px;display:flex;gap:8px;align-items:center;font-size:1rem}
+.td-n{font-size:.85em;font-weight:800;background:var(--surface-alt);border:1px solid var(--border);border-radius:999px;padding:0 8px}
+.td-ics{display:flex;gap:4px;flex:none;margin-left:auto}
+.td-ics svg{width:1.6em;height:1.6em;display:block}
+@container (max-width:560px){.td-board{grid-auto-flow:row;grid-auto-columns:auto;overflow:visible}}
 .td-sub{margin:6px 0 0 1.4em}
 .td-btn{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);
   color:var(--text);font:inherit;cursor:pointer;text-align:left}
@@ -167,6 +186,7 @@ registerModule(
     let run = null, idleTimer = null, said = '', unsaved = null;
     // (note JZ 4 c) the minutes somebody said they have; 0: not asked. Kept on this panel only, never saved.
     let fitMin = 0;
+    let boardNow = false;      // true only while the board is being drawn: its cards carry the cue pictures
     const instanceId = String(ctx.instanceId || 'todo').replace(/[^A-Za-z0-9_-]/g, '');
     const who = () => {
       const set = String(cfg.who || '').trim();
@@ -254,10 +274,13 @@ registerModule(
           ${t.notes.map((n) => `<p class="td-note">${esc(n)}</p>`).join('')}
           ${kids.length ? `<ul class="td-sub">${kids.map(taskHTML).join('')}</ul>` : ''}
         </details>` : '';
+      // (Design note 94) on the board, the same small pot, notes and pile as the office, with their words as a title.
+      const cues = boardNow ? cuesFor(cueTask(t), { today: now() }) : [];
+      const ics = cues.length ? `<span class="td-ics" data-td-cues="${cues.map((c) => c.kind).join(' ')}">${cues.map((c) => `<span title="${esc(cueLabel(cueTask(t), c))}">${cueIcon(c.kind)}</span>`).join('')}</span>` : '';
       return `<li data-td-task="${esc(key)}">
         <button type="button" class="td-btn td-task" data-td-tick="${esc(key)}" aria-pressed="${t.done}">
           <span class="td-box" aria-hidden="true">${t.done ? '☑' : '☐'}</span>
-          <span><span class="td-words">${esc(t.text)}</span>${meta ? `<span class="td-meta">${meta}</span>` : ''}</span>
+          <span><span class="td-words">${esc(t.text)}</span>${meta ? `<span class="td-meta">${meta}</span>` : ''}</span>${ics}
         </button>${checkRow}${inner}</li>`;
     }
 
@@ -301,8 +324,15 @@ registerModule(
             <button type="submit" class="td-btn">minutes: what fits?</button></form>
           ${fitMin ? `<p class="td-say" data-td-fits="${fits.length}">${fits.length ? `Fits in ${fitMin} minutes: ${fits.slice(0, FIT_SHOWN).map((t) => `${esc(t.text)} (about ${esc(minWords(t.estimate))}${t.estimateGuess ? ', a guess' : ''})`).join('; ')}`
             : `Nothing with an estimate fits in ${fitMin} minutes.`}</p>` : ''}` : '';
+        boardNow = cfg.look === 'board';
+        const tasksHTML = boardNow
+          ? `<div class="td-board" data-td-board="${esc(BOARD_COLUMNS.includes(cfg.columns) ? cfg.columns : 'when')}">${boardColumns(shown, { by: cfg.columns, today: now() }).map((c) => `<section class="td-col" data-td-col="${esc(c.key)}" aria-label="${esc(c.label)}">
+              <h4>${esc(c.label)} <span class="td-n">${c.tasks.length}</span></h4>
+              <ul class="td-list">${c.tasks.map((x) => taskHTML(x)).join('') || '<li class="td-say">Nothing here</li>'}</ul></section>`).join('')}</div>`
+          : `<ul class="td-list">${shown.map((x) => taskHTML(x)).join('')}</ul>`;
+        boardNow = false;
         body = `${addRow}${fitRow}${note}<p class="td-say" data-td-say="ok">${left ? `${left} to do` : 'Nothing to do'}${where ? ` · ${esc(where)}/${esc(listFileName(listName()))}` : ''}</p>
-          <ul class="td-list">${shown.map(taskHTML).join('')}</ul>`;
+          ${tasksHTML}`;
       }
       // Keep what somebody was typing across a redraw.
       const typing = root.querySelector('[data-td-add] input')?.value || '';
@@ -493,7 +523,8 @@ registerModule(
       const next = { ...TODO_DEFAULTS, ...(s || {}) };
       const listChanged = next.list !== cfg.list;
       const everyChanged = next.checkEverySec !== cfg.checkEverySec;
-      const viewChanged = ['showDone', 'priorities', 'recordsFolder', 'lateAfterMin', 'earlyMin', 'lookBackDays', 'folds'].some((k) => next[k] !== cfg[k]);
+      const viewChanged = ['showDone', 'priorities', 'recordsFolder', 'lateAfterMin', 'earlyMin', 'lookBackDays', 'folds', 'look', 'columns', 'checkKinds']
+        .some((k) => next[k] !== cfg[k]);
       if (next.folds !== cfg.folds) flipped.clear();   // a new usual: every fold follows it again
       cfg = next;
       if (everyChanged) schedule();

@@ -94,7 +94,7 @@ try {
   section('the module');
   const m = getManifest('todo');
   check('registered as "todo", on the new core, with its settings', m?.title === 'To-do' && m.core === 'new'
-    && m.settings.map((s) => s.key).join() === 'list,showDone,folds,priorities,checkKinds,checkEverySec,who,recordsFolder,lateAfterMin,earlyMin,lookBackDays,idleMin');
+    && m.settings.map((s) => s.key).join() === 'list,showDone,look,columns,folds,priorities,checkKinds,checkEverySec,who,recordsFolder,lateAfterMin,earlyMin,lookBackDays,idleMin');
   check('found by its other names (row 2.594)', ['todo', 'tasks', 'checklist'].every((w) => (m.alsoKnownAs || []).includes(w)));
   check('*** in the catalog (beta, touch) ***', CATALOG.some((c) => c.type === 'todo' && c.stage === 'beta' && c.use === 'touch'));
   file._set(['- [ ] Later one 📅 2026-12-30 ^ta001', '- [ ] Call the pharmacy ⏫ 📅 2026-12-01 ^ta002', '    - [ ] Find the number',
@@ -197,6 +197,37 @@ try {
       hostE.querySelector('[data-td-fits]')?.textContent);
     check('...the minutes stay in the box across a redraw', (await instE.impl.__probe().refresh?.(), hostE.querySelector('[data-td-fit] input')?.value === '30'));
     instE.destroy(); hostE.remove();
+    // (Design note 94) the board: the same list in columns, each card still the task's own row.
+    file._set(['- [ ] Ring the bank 📅 2026-12-08 ^tb1', '- [ ] Buy milk 📅 2026-12-10 ^tb2', '- [ ] Paint the door ⏫ 📅 2026-12-14 ^tb3',
+      '- [ ] Some day ^tb4', '- [x] Old one ✅ 2026-12-01 ^tb5', ''].join('\n'));
+    const hostB = document.createElement('div'); hostB.className = 'host'; document.body.append(hostB);
+    let rowB = { look: 'board' };
+    const subsB = new Set();
+    const stB = { get: () => rowB, subscribe: (fn) => { subsB.add(fn); return () => subsB.delete(fn); } };
+    const setB = (r) => { rowB = r; for (const fn of subsB) fn(rowB); };
+    const instB = mountModule('todo', { mount: hostB, bus: createBus(), state: stB, events: null, user: null, profileId: 'p', personId: null,
+      instanceId: 'tdb', folderStore: store, now: () => new Date(2026, 11, 10, 9) });
+    await instB.init();
+    await until(() => !!hostB.querySelector('[data-td-board]'));
+    const colOf = (k) => [...hostB.querySelectorAll('[data-td-col]')].find((c) => c.querySelector(`[data-td-task="${k}"]`))?.dataset.tdCol;
+    check('*** the board, by when: overdue, today, this week, later, done ***', colOf('tb1') === 'overdue' && colOf('tb2') === 'today' && colOf('tb3') === 'week'
+      && colOf('tb4') === 'later' && colOf('tb5') === 'done', J(['tb1', 'tb2', 'tb3', 'tb4', 'tb5'].map(colOf)));
+    check('each column says how many', hostB.querySelector('[data-td-col="overdue"] .td-n')?.textContent === '1');
+    check('a card carries the office\'s cue pictures, with their words', hostB.querySelector('[data-td-task="tb1"] [data-td-cues]')?.dataset.tdCues === 'overdue'
+      && /Overdue 2 days: Ring the bank/.test(hostB.querySelector('[data-td-task="tb1"] [data-td-cues] span')?.title || ''));
+    hostB.querySelector('[data-td-tick="tb2"]').click();
+    check('*** a card ticks as the list does ***', await until(() => /- \[x\] Buy milk 📅 2026-12-10 ✅ 2026-12-10 \^tb2/.test(file._text())), file._text());
+    setB({ look: 'board', columns: 'cue' });
+    await until(() => hostB.querySelector('[data-td-board]')?.dataset.tdBoard === 'cue');
+    check('by need: the overdue one, the important one, the rest', colOf('tb1') === 'overdue' && colOf('tb3') === 'important' && colOf('tb4') === 'rest',
+      J(['tb1', 'tb3', 'tb4'].map(colOf)));
+    setB({ look: 'list' });
+    check('the list look has no board and no cue pictures', await until(() => !hostB.querySelector('[data-td-board]')) && !hostB.querySelector('[data-td-cues]'));
+    instB.destroy(); hostB.remove();
+    const { boardColumns } = await import('../task_cues.js');
+    const bc = boardColumns([{ text: 'a', owner: 'chat', due: '', done: false }, { text: 'b', owner: '', due: '', done: false }], { by: 'who' });
+    check('by who: one column per owner, "Anyone" for none; no Done column without done tasks', J(bc.map((c) => [c.label, c.tasks.length])) === J([['Chat', 1], ['Anyone', 1]])
+      && !boardColumns([{ text: 'a', due: '', done: false }]).some((c) => c.key === 'done'));
     const { checkKindsOf } = await import('../modules/todo.js');
     check('the setting\'s words: kinds, any spacing or commas; nothing that is not a tag', J(checkKindsOf('Code, research  data,, ')) === J(['code', 'research', 'data'])
       && J(checkKindsOf('')) === J([]) && J(checkKindsOf('a b/c')) === J(['a']));

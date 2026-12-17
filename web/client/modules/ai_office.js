@@ -13,11 +13,25 @@
 // It draws only when a number changes, at most four times a second (a link can send many numbers a second, and a 1600 by
 // 900 drawing redrawn each time would be work for nothing; a quarter of a second is quicker than anyone reads a percentage).
 // The workers stand still for now: the site's character kit has not got Design's newer motions yet.
+//
+// TASKS YOU CAN SEE (note JZ 4 a; Design note 94; task_cues.js): the To-do list the `tasks` setting names is read each
+// minute, and its overdue, important and long-waiting tasks show as things in the picture (a coffee pot running over, a
+// board of sticky notes, an in-tray piling up). A press on one shows its card, which closes by itself after `cardSec`.
 
 import { registerModule } from '../module.js';
 import { createPorts } from '../ports.js';
 import { officeSvg, OFFICE_THEMES, PROGRESS, PROGRESS_LABELS, SHARED, SHARED_LABELS } from '../ai_office.js';
 import { teamFrom, createTeamFeed, TEAM_EVERY_MS } from '../team_office.js';
+import { cueLayer, cueCardSvg, cueTask, cuesFor, TASK_CUE_DEFAULTS } from '../task_cues.js';
+import { readList, TODO_DEFAULT_LIST } from '../todo_folder.js';
+import { parseTodo, allTasks } from '../todo_md.js';
+
+// TASKS YOU CAN SEE (note JZ 4 a; task_cues.js). Each number argued (Rule 1), each a setting:
+//   tasksEverySec 60: the list is read again each minute; a cue that grows by the day needs no faster, and a task ticked
+//                     in Obsidian shows within the minute. 10 to 3600.
+//   cardSec 12:       the card a press shows closes by itself after twelve seconds (long enough to read its three lines),
+//                     so nobody has to press it away (the picture must never wait on a press). 3 to 120.
+export const AO_TASK_DEFAULTS = Object.freeze({ tasks: TODO_DEFAULT_LIST, tasksEverySec: 60, cardSec: 12 });
 
 export const AO_TYPE = 'ai_office';
 export const AO_STATIONS = Object.freeze(['research', 'drawing', 'music', 'checking']);
@@ -46,6 +60,19 @@ export const AO_SETTINGS = [
   { key: 'every', label: 'Ask the device team every', kind: 'choice', default: TEAM_EVERY_MS, level: 'advanced',
     options: [3000, 5000, 10000, 30000].map((ms) => ({ value: ms, label: `${ms / 1000} seconds` })),
     note: 'Only where this screen was told where the team is. Takes effect when the panel next opens.' },
+  { key: 'tasks', label: 'Tasks shown in the picture: which To-do list', kind: 'text', default: AO_TASK_DEFAULTS.tasks, level: 'standard',
+    maxLength: 60, note: 'Overdue, important and long-waiting tasks show as things in the picture; press one to see which. '
+      + 'A task stands at the station whose name is its owner (#owner/), anybody else’s by the break table. Empty: none.' },
+  { key: 'lateFullDays', label: 'Days late at which an overdue task looks as late as it gets', kind: 'number',
+    default: TASK_CUE_DEFAULTS.fullLateDays, min: 1, max: 90, step: 1, unit: 'days', level: 'advanced' },
+  { key: 'waitFromDays', label: 'A task starts to pile up after', kind: 'number', default: TASK_CUE_DEFAULTS.waitFromDays,
+    min: 1, max: 90, step: 1, unit: 'days', level: 'advanced', note: 'Counted from the day it was made (➕ on its line).' },
+  { key: 'waitFullDays', label: '...and is piled as high as it gets after', kind: 'number', default: TASK_CUE_DEFAULTS.fullWaitDays,
+    min: 2, max: 365, step: 1, unit: 'days', level: 'advanced' },
+  { key: 'cardSec', label: 'A task’s card closes by itself after', kind: 'number', default: AO_TASK_DEFAULTS.cardSec,
+    min: 3, max: 120, step: 1, unit: 's', level: 'advanced' },
+  { key: 'tasksEverySec', label: 'Read the To-do list again every', kind: 'number', default: AO_TASK_DEFAULTS.tasksEverySec,
+    min: 10, max: 3600, step: 1, unit: 's', level: 'advanced' },
   ...AO_STATIONS.map((id) => ({ key: `name_${id}`, label: `${STATION_LABEL[id]} station: its name`, kind: 'text', default: '',
     level: 'advanced', maxLength: 16, placeholder: STATION_LABEL[id] })),
   ...AO_STATIONS.map((id) => ({ key: `shows_${id}`, label: `${STATION_LABEL[id]} station: what shows its progress`, kind: 'choice',
@@ -72,7 +99,21 @@ export function aoConfig(s = {}) {
     if (n) c.names[id] = n;
     if (PROGRESS[r[`shows_${id}`]]) c.kinds[id] = r[`shows_${id}`];
   }
+  const num = (v, lo, hi, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(hi, Math.max(lo, Math.round(n))) : d; };
+  c.tasks = typeof r.tasks === 'string' ? r.tasks.trim().slice(0, 60) : AO_TASK_DEFAULTS.tasks;
+  c.cueSettings = { fullLateDays: num(r.lateFullDays, 1, 90, TASK_CUE_DEFAULTS.fullLateDays),
+    waitFromDays: num(r.waitFromDays, 1, 90, TASK_CUE_DEFAULTS.waitFromDays) };
+  c.cueSettings.fullWaitDays = Math.max(c.cueSettings.waitFromDays + 1, num(r.waitFullDays, 2, 365, TASK_CUE_DEFAULTS.fullWaitDays));
+  c.cardSec = num(r.cardSec, 3, 120, AO_TASK_DEFAULTS.cardSec);
+  c.tasksEverySec = num(r.tasksEverySec, 10, 3600, AO_TASK_DEFAULTS.tasksEverySec);
   return c;
+}
+
+/** Which station a task's owner names: the station's id, or its name as renamed, any case; otherwise none. PURE. */
+export function ownerStation(owner, cfg) {
+  const t = String(owner ?? '').trim().toLowerCase();
+  if (!t) return null;
+  return AO_STATIONS.find((id) => id === t || (cfg.names[id] || '').toLowerCase() === t) || null;
 }
 
 /** Which station a baton value names: its id, its name (as renamed), any case; otherwise none. PURE. */
@@ -123,8 +164,11 @@ export function teamWords(team, anyLinked) {
  * the device team's feed calls (team_office.js), `team(null)` when it does not answer. A LINK WINS: a station or the baton
  * a link has set keeps the link's value, and the team fills the rest.
  */
-export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h),
+  now = () => new Date() } = {}) {
   const linked = {};
+  let tasks = [];           // (JZ 4 a) the list's tasks, in the cues' shape (task_cues.js cueTask)
+  let card = null, cardTimer = null;
   let linkedBaton;          // undefined: no link has set it
   let fromTeam = { stations: {}, baton: null, waiting: [] };
   let teamState = team;     // 'none' (not set up here), 'ok', 'quiet' (not answering)
@@ -144,9 +188,47 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
     const w = (fromTeam.waiting || []).filter((id) => !(id in linked));
     draws++;
     const extra = teamWords(teamState, Object.keys(linked).length > 0 || linkedBaton !== undefined);
-    mount.innerHTML = `<div class="ao" data-ao data-ao-team="${teamState}"><div class="ao-scene" data-ao-scene>${officeSvg(officeArgs(c, p, b, w))}</div>`
-      + `<p class="ao-says" data-ao-says aria-live="polite">${esc(officeWords(c, p, b, w))}${extra ? ` <span data-ao-team-words>${esc(extra)}</span>` : ''}</p></div>`;
+    const cues = cueLayer({ theme: c.theme, tasks, today: now(), settings: c.cueSettings, stationOf: (o) => ownerStation(o, c) });
+    const scene = officeSvg(officeArgs(c, p, b, w)).replace(/<\/svg>\s*$/, `${cues.svg}</svg>`);
+    const shown = card ? tasks.find((t) => t.id === card.id) : null;
+    if (card && !shown) closeCard(false);
+    mount.innerHTML = `<div class="ao" data-ao data-ao-team="${teamState}" data-ao-cues="${cues.count}"><div class="ao-scene" data-ao-scene>${scene}</div>`
+      + `<p class="ao-says" data-ao-says aria-live="polite">${esc(officeWords(c, p, b, w))}${extra ? ` <span data-ao-team-words>${esc(extra)}</span>` : ''}</p>`
+      + (card && shown ? `<div class="ao-card" data-ao-card="${esc(shown.id)}" role="status">${cueCardSvg({ task: shown, cue: card.cue, today: now(), settings: c.cueSettings })}</div>` : '')
+      + '</div>';
   }
+  // A press (or Enter / Space) on a cue shows its card; a press on the card, or the time running out, closes it.
+  function openCard(id, kind) {
+    const t = tasks.find((x) => x.id === id);
+    if (!t) return;
+    const c = cfg();
+    const cue = cuesFor(t, { today: now(), settings: c.cueSettings }).find((x) => x.kind === kind) || null;
+    card = { id, cue };
+    if (cardTimer != null) clearTimer(cardTimer);
+    cardTimer = setTimer(() => { cardTimer = null; closeCard(true); }, c.cardSec * 1000);
+    draw();
+  }
+  function closeCard(redraw) {
+    card = null;
+    if (cardTimer != null) { clearTimer(cardTimer); cardTimer = null; }
+    if (redraw) draw();
+  }
+  const onPress = (e) => {
+    const el = e.target instanceof Element ? e.target : null;
+    if (!el || !mount.contains(el)) return;
+    if (el.closest('[data-ao-card]')) { closeCard(true); return; }
+    const q = el.closest('.tq');
+    if (q) openCard(q.getAttribute('data-task'), q.getAttribute('data-cue'));
+  };
+  const onKey = (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const q = e.target instanceof Element ? e.target.closest('.tq') : null;
+    if (!q || !mount.contains(q)) return;
+    e.preventDefault();
+    openCard(q.getAttribute('data-task'), q.getAttribute('data-cue'));
+  };
+  mount.addEventListener?.('click', onPress);
+  mount.addEventListener?.('keydown', onKey);
   const soon = () => { if (!torn && timer == null) timer = setTimer(draw, AO_REDRAW_MS); };
   draw();
   return {
@@ -158,9 +240,21 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
       if (next === teamState && JSON.stringify(v) === JSON.stringify(fromTeam)) return;
       teamState = next; fromTeam = v; soon();
     },
+    // (JZ 4 a) The list's text; '' (none, not allowed, not read) shows no cues. Redrawn only when the tasks changed.
+    tasks(text) {
+      let next = [];
+      try { next = text ? allTasks(parseTodo(text)).map(cueTask) : []; } catch { next = []; }
+      if (JSON.stringify(next) === JSON.stringify(tasks)) return;
+      tasks = next; soon();
+    },
     refresh: soon, now: draw,
     get draws() { return draws; }, get baton() { return batonNow(); }, get teamState() { return teamState; },
-    destroy() { torn = true; if (timer != null) clearTimer(timer); timer = null; },
+    get card() { return card ? card.id : null; },
+    destroy() {
+      torn = true; if (timer != null) clearTimer(timer); timer = null;
+      if (cardTimer != null) clearTimer(cardTimer); cardTimer = null;
+      mount.removeEventListener?.('click', onPress); mount.removeEventListener?.('keydown', onKey);
+    },
   };
 }
 
@@ -173,6 +267,20 @@ registerModule(
     let panel = null;
     let ports = null;
     let feed = null;
+    let listTimer = null, listTorn = false;
+    // (JZ 4 a) Read the To-do list the setting names, now and each minute. Reading never asks the browser for anything:
+    // a folder not allowed on this screen gives no cues, and the To-do panel is where a person allows it.
+    const readTasks = async () => {
+      listTimer = null;
+      const name = aoConfig(state.get?.() || {}).tasks;
+      let text = '';
+      if (name) {
+        try { const r = await readList(name, { store: ctx.folderStore || undefined }); text = r.state === 'ok' ? r.text : ''; } catch { text = ''; }
+      }
+      if (listTorn) return;
+      panel?.tasks(text);
+      listTimer = setTimeout(readTasks, aoConfig(state.get?.() || {}).tasksEverySec * 1000);
+    };
     return {
       init() {
         // (HD 2) The device team on this computer, only where the page was told where it is (team_office.js says why).
@@ -185,14 +293,16 @@ registerModule(
         feed = createTeamFeed({ address, stations: AO_STATIONS, every, onView: (v) => panel?.team(v) });
         feed.start();
         state.subscribe?.(() => panel?.refresh());
+        readTasks();
       },
       onResize() {},
       onHide() { state.flush?.(); },
       destroy() {
+        listTorn = true; if (listTimer != null) clearTimeout(listTimer); listTimer = null;
         try { feed?.stop(); } catch { /* gone */ } feed = null;
         try { ports?.dispose(); } catch { /* gone */ } ports = null; try { panel?.destroy(); } catch { /* gone */ } panel = null;
       },
-      __probe: () => ({ baton: panel?.baton ?? null, draws: panel?.draws ?? 0 }),
+      __probe: () => ({ baton: panel?.baton ?? null, draws: panel?.draws ?? 0, card: panel?.card ?? null }),
     };
   },
 );
