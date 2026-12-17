@@ -3909,7 +3909,10 @@ def auth_logout(request: Request):
 # addresses, so the .html names are what an old link or bookmark reaches, and each of those still works.
 # `/` still sends a signed-in visitor to Home, now by its plain address; signed out it is the landing, as before.
 HOME_PAGE = "/home"
-PAGE_ALIASES = {"/home": "modules.html", "/modules": "library.html"}
+# 2026-12-16 (inbox KB): /pair too. The helper's `connect` (nimrod_mcp.py), a device set up over USB (usb_setup.js) and
+# a screen's QR code all send a person to <site>/pair?code=... (or ?c=); only /pair.html was served, so the link a
+# person was handed answered "Not Found" and the code ran out while they looked. pair.js reads either name.
+PAGE_ALIASES = {"/home": "modules.html", "/modules": "library.html", "/pair": "pair.html"}
 
 
 @app.get("/")
@@ -3927,6 +3930,11 @@ def home_page():
 @app.get("/modules")
 def modules_page():
     return FileResponse(CLIENT_DIR / PAGE_ALIASES["/modules"])
+
+
+@app.get("/pair")
+def pair_page():
+    return FileResponse(CLIENT_DIR / PAGE_ALIASES["/pair"])
 
 
 # Make the browser REVALIDATE code and pages instead of guessing.
