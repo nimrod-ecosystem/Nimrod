@@ -72,7 +72,7 @@ const DEFAULTS = {
   // 2026-11-30: "The alarm should just default to off until someone sets it"), in the settings or with a press on the
   // panel; it rings only in this kind. A minute of ringing: long enough to be heard from across a room, short enough
   // that nobody being there to stop it costs a minute, not a morning.
-  alarmAt: 7 * 60, alarmOn: false, alarmDays: 'daily', alarmRingMs: 60 * 1000,
+  alarmAt: 7 * 60, alarmOn: false, alarmDays: 'daily', alarmRingMs: 60 * 1000, alarmSound: 'soft',
   // WORLD CLOCK (2026-11-29). Three places a long way apart, so the three rows say three different things: a guess,
   // and each is a setting (and "None" leaves a row out).
   world1: 'America/Los_Angeles', world2: 'Europe/London', world3: 'Asia/Tokyo',
@@ -99,6 +99,18 @@ export function nextMode(mode, dir = 1) {
 // How often a ringing alarm beeps. A cadence, not a preference: one beep every two seconds is an alarm, faster is
 // a siren, slower sounds like a timer that finished. The ring's LENGTH is the setting (`alarmRingMs`).
 export const ALARM_BEEP_EVERY_MS = 2000;
+// WHAT IT SOUNDS LIKE (note KE 3 d, 2026-12-17; Mike, row 2.642: "no notification or alarm should be jarring"). It was an
+// 880 Hz tone at 0.2 every two seconds, the harshest sound on the site. Now a setting (`alarmSound`):
+//   soft  (the usual) the soft chime's two low triangle notes (room_notify.js 'chime-soft', 523 and 659 Hz), quieter
+//         (0.12), coming up to that level over the first three rings (a third, two thirds, then all of it), never above.
+//   beep  the old tone, for somebody who sleeps through a soft one. Argued: FOR keeping the beep as the usual, an alarm
+//         has to wake people; AGAINST, and it decides it, the ruling, and a screen in a shared room.
+export const ALARM_SOUNDS = Object.freeze([
+  Object.freeze({ value: 'soft', label: 'A soft chime that starts quietly (the usual)' }),
+  Object.freeze({ value: 'beep', label: 'A beep' }),
+]);
+const SOFT_NOTES = [[523.25, 0, 0.5], [659.25, 0.16, 0.55]];
+export const ALARM_FADE_RINGS = 3;
 
 /** "7:30 AM (07:30)": minutes after midnight, in both ways of writing it, so the menu reads for either habit. */
 export function alarmLabel(min) {
@@ -297,6 +309,8 @@ const SETTINGS = [
     appliesWhen: (v) => (v?.mode || 'clock') === 'alarm' },
   { key: 'alarmDays', label: 'Alarm days', kind: 'choice', default: 'daily', level: 'advanced',
     appliesWhen: (v) => (v?.mode || 'clock') === 'alarm', options: ALARM_DAYS.map((d) => ({ ...d })) },
+  { key: 'alarmSound', label: 'Alarm sound', kind: 'choice', default: DEFAULTS.alarmSound, level: 'advanced',
+    appliesWhen: (v) => (v?.mode || 'clock') === 'alarm', options: ALARM_SOUNDS.map((o) => ({ ...o })) },
   { key: 'alarmRingMs', label: 'Alarm rings for', kind: 'choice', default: DEFAULTS.alarmRingMs, level: 'advanced',
     appliesWhen: (v) => (v?.mode || 'clock') === 'alarm',
     options: [
@@ -555,24 +569,33 @@ registerModule(
     }
     // One short beep. `level` is the audio bus's say for this panel (1 with no bus): 0 is silent - a call, Hush, a
     // muted panel - and the visual alert carries on regardless.
-    function beep(freq, level = 1) {
-      const peak = 0.2 * Math.max(0, Math.min(1, Number(level)));
+    // (KE 3 d) `ring` is which ring of this alarm it is (0 first): the soft sound comes up over ALARM_FADE_RINGS.
+    function beep(freq, level = 1, ring = ALARM_FADE_RINGS) {
+      const soft = (cfg.alarmSound || DEFAULTS.alarmSound) !== 'beep';
+      const fade = soft ? Math.min(1, (Math.max(0, ring) + 1) / ALARM_FADE_RINGS) : 1;
+      const peak = (soft ? 0.12 : 0.2) * fade * Math.max(0, Math.min(1, Number(level)));
       if (!(peak > 0.0002)) return;
-      if (io.beep) { io.beep(freq, peak); return; }   // the test seam: a suite counts beeps instead of hearing them
+      const notes = soft ? SOFT_NOTES : [[freq, 0, 0.6]];
+      if (io.beep) { io.beep(notes[0][0], peak); return; }   // the test seam: a suite counts beeps instead of hearing them
       try {
         const Ctx = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
         if (Ctx) {
           const actx = new Ctx();
-          const osc = actx.createOscillator();
-          const gain = actx.createGain();
-          osc.frequency.value = freq;
-          osc.connect(gain); gain.connect(actx.destination);
-          gain.gain.setValueAtTime(0.0001, actx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(peak, actx.currentTime + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + 0.6);
-          osc.start();
-          osc.stop(actx.currentTime + 0.65);
-          osc.onended = () => { try { actx.close(); } catch { /* already gone */ } };
+          let left = notes.length;
+          for (const [f, at, len] of notes) {
+            const osc = actx.createOscillator();
+            const gain = actx.createGain();
+            osc.type = soft ? 'triangle' : 'sine';
+            osc.frequency.value = f;
+            osc.connect(gain); gain.connect(actx.destination);
+            const t = actx.currentTime + at;
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(peak, t + (soft ? 0.06 : 0.02));   // a rounder start when soft
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + len);
+            osc.start(t);
+            osc.stop(t + len + 0.05);
+            osc.onended = () => { left -= 1; if (!left) { try { actx.close(); } catch { /* already gone */ } } };
+          }
         }
       } catch { /* best effort — the visual alert is the one that always works */ }
     }
@@ -594,12 +617,14 @@ registerModule(
     // ---------------------------------------------------------------------------------
     let ringUntil = 0;
     let lastBeep = 0;
+    let rings = 0;
     const ringing = () => ringUntil > 0 && now() < ringUntil;
     function startRing(nowMs) {
       ringUntil = nowMs + (Number(cfg.alarmRingMs) || DEFAULTS.alarmRingMs);
       lastBeep = nowMs;
+      rings = 0;
       try { audio?.setActive?.(AUDIO_ID, true); } catch { /* advice only */ }
-      beep(880, soundGain);
+      beep(880, soundGain, rings++);
     }
     function stopRing() {
       ringUntil = 0;
@@ -608,7 +633,7 @@ registerModule(
     function alarmTick(nowMs) {
       if (ringUntil > 0) {
         if (nowMs < ringUntil) {
-          if (nowMs - lastBeep >= ALARM_BEEP_EVERY_MS) { lastBeep = nowMs; beep(880, soundGain); }
+          if (nowMs - lastBeep >= ALARM_BEEP_EVERY_MS) { lastBeep = nowMs; beep(880, soundGain, rings++); }
           return;
         }
         stopRing();                      // it ran its length: stopped by itself, nobody needed
@@ -961,7 +986,7 @@ registerModule(
             help: 'What this panel counts: a timer, a stopwatch or a Pomodoro, and for how long.' });
         }
         if (shown(q('[data-alarm]'))) {
-          out.push({ id: 'alarm', label: 'The alarm', el: q('[data-alarm]'), keys: ['mode', 'alarmAt', 'alarmOn', 'alarmDays', 'alarmRingMs', 'tz'],
+          out.push({ id: 'alarm', label: 'The alarm', el: q('[data-alarm]'), keys: ['mode', 'alarmAt', 'alarmOn', 'alarmDays', 'alarmSound', 'alarmRingMs', 'tz'],
             help: 'When the alarm rings, on which days, and for how long.' });
         }
         if (shown(q('[data-world]'))) {

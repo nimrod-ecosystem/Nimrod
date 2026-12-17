@@ -469,6 +469,26 @@ function rig({ routing = DEFAULT_ROUTING, channels = null, ...rest } = {}) {
         pl.pitch === 1 && pl.rate === 1 && pl.volume === 0.8 && ha.pitch > 1 && ha.rate > 1 && sa.pitch < 1 && sa.rate < 1
         && Math.abs(wh.volume - 0.6) < 1e-9 && od.pitch === 1 && od.rate === 1 && od.volume === 0.8,
         JSON.stringify([pl, ha, sa, wh, od].map((u) => [u.pitch, u.rate, u.volume])));
+      {
+        // (note KE 3 d; Mike, row 2.642) the alert earcon: two soft rising notes, no longer a lone 880 Hz tone; done once.
+        const made = [];
+        const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
+        const fakeCtx = { state: 'running', currentTime: 0, destination: {},
+          createOscillator() { const o = { type: '', frequency: param(), connect: (n) => n, start() {}, stop() {}, onended: null }; made.push(o); return o; },
+          createGain() { return { gain: param(), connect: (n) => n }; } };
+        const snd = createSoundChannel({ context: fakeCtx });
+        let dones = 0;
+        snd.present({ verb: 'alert' }, { done() { dones += 1; } });
+        const { earconOf } = await import('../output_channels.js');
+        check('*** the alert earcon is soft: two rising triangle notes (523 then 659 Hz), nothing at 880 ***',
+          made.length === 2 && made.every((o) => o.type === 'triangle') && made[0].frequency.value === 523.25
+          && made[1].frequency.value === 659.25 && !earconOf('alert')[0].some((n) => n[0] >= 880), JSON.stringify(made.map((o) => [o.type, o.frequency.value])));
+        made.forEach((o) => o.onended?.());
+        check('...and the channel is told it is done once, when the last note ends', dones === 1, String(dones));
+        made.length = 0;
+        snd.present({ verb: 'notify' }, { done() {} });
+        check('...the others unchanged: notify is one 660 Hz sine', made.length === 1 && made[0].type === 'sine' && made[0].frequency.value === 660);
+      }
       const { withTone, TONES } = await import('../tone.js');
       check('the five tones, no "sarcastic"; speed and pitch stay within what a voice takes',
         TONES.join() === 'plain,happy,sad,urgent,whisper' && withTone({ rate: 1.95 }, undefined, 'urgent').pref.rate === 2

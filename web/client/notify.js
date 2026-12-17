@@ -60,6 +60,28 @@ export const ANSWER_MAX = 80;
 const num = (v, lo, hi, d) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, Number(v))) : d);
 export const keepMinOf = (seen) => num(seen?.keepMin, 1, KEEP_MAX, NOTIFY_DEFAULTS.keepMin);
 
+// THE EMERGENCY'S CHIME (note KE 3 b; Mike, row 2.642: no notification or alarm jarring, the emergency included, "a calm
+// screen with a sound going with it"). While an urgent notice is up and nobody has pressed OK or an answer, the screen
+// plays a soft chime (room_notify.js 'chime-soft', two low triangle notes) every URGENT_REPEAT_SEC: persistence, not
+// volume. It never gets louder or faster, and it stops by itself when the notice goes (keepMin), so nobody answering
+// never means a chime for ever. The words are said once, as before; the repeat is the chime alone.
+//   30 s, argued: FOR shorter, somebody in headphones or another room hears it sooner; AGAINST, and it decides it: a
+//   chime every few seconds is the alarm row 2.642 rules out. FOR longer: a quiet house. A setting on the person's row
+//   (`urgentRepeatSec`, the Notifications card): 15 s to 10 minutes, or 0 for once with no repeat.
+export const URGENT_REPEAT_SEC = 30;
+export const URGENT_REPEAT_MIN = 15;
+export const URGENT_REPEAT_MAX = 600;
+export const URGENT_REPEATS = Object.freeze([
+  Object.freeze({ value: 15, label: 'every 15 seconds' }),
+  Object.freeze({ value: 30, label: 'every 30 seconds (the usual)' }),
+  Object.freeze({ value: 60, label: 'every minute' }),
+  Object.freeze({ value: 120, label: 'every 2 minutes' }),
+  Object.freeze({ value: 0, label: 'once, no repeat' }),
+]);
+/** Seconds between an emergency's chimes for this person (0: once, no repeat). PURE. */
+export const urgentRepeatSecOf = (seen) => (seen?.urgentRepeatSec === 0 || seen?.urgentRepeatSec === '0'
+  ? 0 : num(seen?.urgentRepeatSec, URGENT_REPEAT_MIN, URGENT_REPEAT_MAX, URGENT_REPEAT_SEC));
+
 // HOW IT SHOWS ON THE PERSON'S SCREENS (chat note HK 2 b, 2026-12-01; Mike, row 2.387: "pop up over the dashboard" by
 // default). A choice of the person's, on their notifications row (`show`), read by every screen of theirs:
 //   popup   a panel floating over the dashboard, outside the saved layout, while something waits, gone when nothing

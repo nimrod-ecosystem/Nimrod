@@ -25,7 +25,7 @@ person's screens, said once, held while their Do not disturb is on, and the modu
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, NOTIFY_KINDS, notifyLetter, replyLetter, waiting, seenRow, keepMinOf, noticeWords, spokenWords, heldBy } from '../notify.js';
 import { createNotifyHost } from '../notify_host.js';
 import { mountComeHere, COME_HERE_TYPE, COME_HERE_SETTINGS, EVERYBODY_ID } from '../modules/come_here.js';
-import { EMERGENCY_BOUNDARY, comesThrough, heldNow, throughRow, isUrgent } from '../notify.js';
+import { EMERGENCY_BOUNDARY, comesThrough, heldNow, throughRow, isUrgent, urgentRepeatSecOf } from '../notify.js';
 import { mountNotifyThrough } from '../notify_groups_panel.js';
 import { mountNotifications, NOTIFICATIONS_TYPE } from '../modules/notifications.js';
 import { missedWhile, missedLines, missedSpoken, reachable, groupName, groupsOf, addGroup, renameGroup, removeGroup, setMember, GROUPS_MAX, GROUP_NAME_MAX } from '../notify.js';
@@ -280,6 +280,40 @@ function fakeState() {
       phase6 = 'off'; seen6.put({}); H6.paint();
       check('Do not disturb off: both, the emergency first', J(shownIds()) === J(['61', '60']), J(shownIds()));
       H6.destroy();
+
+      {
+        // *** NOTE KE 3 b (Mike, row 2.642): a soft chime repeats while an emergency waits, never louder or faster, and
+        // stops by itself: on OK, on an answer, when it goes too old, or never starts with the person's 0. ***
+        const box7 = fakeEvents(), seen7 = fakeState();
+        const timers = new Map(); let tid = 0, chimes = 0;
+        const fire = () => { for (const t of [...timers.values()]) t.f(); };
+        const H7 = createNotifyHost({ host, selfId: () => 'b', makePersonEvents: () => box7, makePersonState: () => seen7,
+          alert: () => {}, chime: () => { chimes += 1; }, now: () => T,
+          setInterval: (f, ms) => { tid += 1; timers.set(tid, { f, ms }); return tid; }, clearInterval: (id) => { timers.delete(id); } });
+        await H7.ready;
+        box7.push(ev(70, 0, 'come-here', 'Robin'));
+        check('...a "come here" alone: no chime', H7.chiming() === 0 && chimes === 0);
+        box7.push(ev(71, 0, 'emergency', 'Sam'));
+        check('*** an emergency up: the chime repeats every 30 seconds (the usual), the first one interval after it is said ***',
+          H7.chiming() === 30 && chimes === 0 && [...timers.values()].some((t) => t.ms === 30000), J([H7.chiming(), [...timers.values()].map((t) => t.ms)]));
+        fire(); fire();
+        check('...one soft chime per interval, the same each time', chimes === 2, chimes);
+        seen7.put({ urgentRepeatSec: 60 });
+        check('...the person\'s own interval (every minute): restarted at it', H7.chiming() === 60 && [...timers.values()].some((t) => t.ms === 60000));
+        seen7.put({ urgentRepeatSec: 0 });
+        check('*** "once, no repeat": no chime at all ***', H7.chiming() === 0);
+        seen7.put({});
+        check('...back to the usual', H7.chiming() === 30);
+        await H7.ok(71);
+        const before = chimes; fire();
+        check('*** OK pressed: the chime stops (the "come here" still up does not keep it going) ***', H7.chiming() === 0 && chimes === before
+          && !!host.querySelector('[data-notify-id="70"]'), J([H7.chiming(), chimes, before]));
+        H7.destroy();
+        check('...and nothing is left running when the screen goes', timers.size === 0, timers.size);
+        check('the interval read from a person\'s row: 30 by default, 0 kept, others kept inside 15 s to 10 minutes',
+          urgentRepeatSecOf({}) === 30 && urgentRepeatSecOf({ urgentRepeatSec: 0 }) === 0 && urgentRepeatSecOf({ urgentRepeatSec: 5 }) === 15
+          && urgentRepeatSecOf({ urgentRepeatSec: 9999 }) === 600 && urgentRepeatSecOf({ urgentRepeatSec: 'x' }) === 30);
+      }
 
       // The sending panel says the boundary while it sends the emergency kind.
       const PE = mountComeHere(panel5, { people: async () => [{ id: 'a', name: 'Sam' }, { id: 'b', name: 'Robin' }], self: () => ({ id: 'a', name: 'Sam' }),
@@ -786,6 +820,13 @@ function fakeState() {
       sel.value = 'corner'; sel.dispatchEvent(new Event('change', { bubbles: true }));
       await sleep(0);
       check('*** chosen: saved on the person’s own notifications row ***', st.get().show === 'corner', J(st.get()));
+      // (note KE 3 b) the emergency chime's interval, on the same card
+      const rep = hostT.querySelector('[data-nt-repeat]');
+      check('*** the card offers the emergency\'s soft chime: every 30 seconds by default, or once with no repeat ***',
+        rep && !hostT.querySelector('[data-nt-repeat-row]').hidden && rep.value === '30' && [...rep.options].some((o) => o.value === '0'), rep?.outerHTML);
+      rep.value = '0'; rep.dispatchEvent(new Event('change', { bubbles: true }));
+      await sleep(0);
+      check('...chosen: saved on the person\'s row (0, once)', st.get().urgentRepeatSec === 0 && st.get().show === 'corner', J(st.get()));
       T2.destroy();
       const T3 = mountNotifyThrough(hostT, { state: null });
       await T3.ready;

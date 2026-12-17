@@ -200,6 +200,7 @@ import { createDndHost } from './dnd_host.js';
 import { createVoiceLock } from './voice_lock.js';
 import { dndPicture } from './dnd_art.js';
 import { createNotifyHost } from './notify_host.js';
+import { playSound } from './room_notify.js';
 import { createNotifyStop, NOTIFY_STOP_ID } from './notify_stop.js';
 import { reachable, notifyLetter, NOTIFY_STREAM as NOTIFY_STREAM_IC } from './notify.js';
 // Status icons (2026-10-14): one small strip saying what sees, hears, sends or controls, the whole time it does.
@@ -9384,6 +9385,9 @@ export async function mountKiosk(root, {
                 say: (text) => output?.say?.(text, { source: 'notify' }),
                 // (step 5) an urgent kind (emergency): the person's own "Urgent" route, not the ordinary one
                 alert: (text) => output?.alert?.(text, { source: 'notify' }),
+                // (note KE 3 b) an emergency's repeat: the soft chime, at the screen's master volume (the room panel's way).
+                // Hush silences it like every other sound here; the notice itself stays, and their phone still gets it.
+                chime: () => { if (audio?.isHushed?.()) return; const l = Number(audio?.master?.()); playSound('chime-soft', { level: Number.isFinite(l) ? l : 1 }); },
                 dndPhase: () => { try { return (dndHost?.status() || []).find((s) => s.id === viewer)?.phase || 'off'; } catch { return 'off'; } },
                 // (step 4) when it began, from the row, so a summary covers the whole time even on a screen opened during it
                 dndSince: () => { try { return Number((dndHost?.status() || []).find((s) => s.id === viewer)?.since); } catch { return NaN; } },

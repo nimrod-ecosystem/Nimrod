@@ -13,7 +13,7 @@
 // under the person answering it): then once it is answered.
 
 import { reachable, groupsOf, addGroup, renameGroup, removeGroup, setMember, GROUPS_MAX, GROUP_NAME_MAX,
-  NOTIFY_KINDS, comesThrough, throughRow, EMERGENCY_BOUNDARY, NOTIFY_SHOW, showOf } from './notify.js';
+  NOTIFY_KINDS, comesThrough, throughRow, EMERGENCY_BOUNDARY, NOTIFY_SHOW, showOf, URGENT_REPEATS, urgentRepeatSecOf } from './notify.js';
 import { ASK_EVERYBODY, ASK_ALL, ASK_SIGNIN, askablePeople, DND_QUESTION, QUESTION_MAX, nudgeMinOf } from './dnd.js';
 import { confirmInPlace, promptInPlace } from './ask_in_place.js';
 
@@ -170,6 +170,8 @@ export function mountNotifyThrough(host, { state = null, dnd = null, people = as
     <label class="ng-person" data-nt-show-row hidden>On their screens, a notification shows as
       <select data-nt-show>${NOTIFY_SHOW.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select></label>
     <p class="h-hint" data-nt-show-hint hidden>An emergency always shows in the corner, ahead of everything else. Nobody pressing OK, each goes by itself after a while.</p>
+    <label class="ng-person" data-nt-repeat-row hidden>While an emergency waits for an answer, a soft chime plays
+      <select data-nt-repeat>${URGENT_REPEATS.map((o) => `<option value="${o.value}">${esc(o.label)}</option>`).join('')}</select></label>
     <div data-nt-ask hidden><label class="ng-person">When this person wants Do not disturb, it asks
       <select data-nt-ask-to></select></label>
       <p class="h-hint">The people it asks get the question on their screens; a yes from anyone waits until Done. People
@@ -197,6 +199,8 @@ export function mountNotifyThrough(host, { state = null, dnd = null, people = as
   const showRow = card.querySelector('[data-nt-show-row]');
   const showHint = card.querySelector('[data-nt-show-hint]');
   const showSel = card.querySelector('[data-nt-show]');
+  const repeatRow = card.querySelector('[data-nt-repeat-row]');
+  const repeatSel = card.querySelector('[data-nt-repeat]');
   let torn = false, off = null, offDnd = null, offGroups = null, who = [], askWho = [];
   const row = () => { try { return state?.get?.() || {}; } catch { return {}; } };
   const dndRow = () => { try { return dnd?.get?.() || {}; } catch { return {}; } };
@@ -228,14 +232,31 @@ export function mountNotifyThrough(host, { state = null, dnd = null, people = as
   function draw() {
     if (torn) return;
     drawAsk();
-    showRow.hidden = showHint.hidden = !state;
+    showRow.hidden = showHint.hidden = repeatRow.hidden = !state;
     if (!state) { list.innerHTML = '<p class="h-hint">Choose who this is for, above, and their choices show here.</p>'; return; }
     const r = row();
     if (doc.activeElement !== showSel) showSel.value = showOf(r);   // never changed under a hand that is choosing
+    if (doc.activeElement !== repeatSel) {
+      // A saved interval that is not one of the choices (a row written elsewhere) shows as itself, not as another.
+      const v = urgentRepeatSecOf(r);
+      if (![...repeatSel.options].some((o) => Number(o.value) === v)) repeatSel.insertAdjacentHTML('beforeend', `<option value="${v}">every ${v} seconds</option>`);
+      repeatSel.value = String(v);
+    }
     list.innerHTML = `<div class="ng-people">${NOTIFY_KINDS.map((k) => `<label class="ng-person"><input type="checkbox" data-nt-kind="${esc(k.id)}"${comesThrough(k.id, r) ? ' checked' : ''}>
       ${esc(k.label)}</label>`).join('')}</div>`;
   }
   async function onChange(e) {
+    if (e.target === repeatSel && state) {
+      try {
+        state.set({ urgentRepeatSec: urgentRepeatSecOf({ urgentRepeatSec: Number(repeatSel.value) }) });
+        await state.flush?.();
+        if (!torn) said.textContent = 'Saved.';
+      } catch (err) {
+        console.error('notify: the emergency chime', err);
+        if (!torn) said.textContent = 'That change did not save. Check the connection and try again.';
+      }
+      return;
+    }
     if (e.target === showSel && state) {
       try {
         state.set({ show: showOf({ show: showSel.value }) });

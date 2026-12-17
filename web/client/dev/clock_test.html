@@ -459,15 +459,32 @@ try {
     function rig(saved, start) {
       const clock = fakeClock(start);
       let beeps = 0;
+      const heard = [];
       const host = document.getElementById('host');
       const state = fakeState(saved);
       const bus = createBus();
       const inst = mountModule('clock', { mount: host, bus, state, events: clockEvents(),
-        clockIO: { ...clock.io, beep: () => { beeps += 1; } } });
+        clockIO: { ...clock.io, beep: (f, peak) => { beeps += 1; heard.push([f, peak]); } } });
       inst.init();
-      return { clock, host, state, bus, inst, beeps: () => beeps, root: () => host.querySelector('.clock') };
+      return { clock, host, state, bus, inst, beeps: () => beeps, heard, root: () => host.querySelector('.clock') };
     }
     const BEFORE = Date.UTC(2026, 10, 30, 6, 59, 50);
+    {
+      // (note KE 3 d; Mike, row 2.642: no alarm jarring) the soft chime is the usual, coming up over three rings;
+      // the old beep is a choice.
+      const r = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420, alarmOn: true }, BEFORE);
+      for (let k = 0; k < 17; k++) r.clock.advance(1000);
+      const p = r.heard.map((h) => h[1]);
+      check('*** the usual alarm sound is the soft chime (523 Hz), quieter than the old beep and coming up over three rings ***',
+        r.heard.length >= 4 && r.heard.every((h) => h[0] === 523.25) && p[0] < p[1] && p[1] < p[2] && p[2] === p[3]
+        && Math.abs(p[3] - 0.12) < 1e-9, JSON.stringify(r.heard));
+      r.inst.destroy();
+      const b = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420, alarmOn: true, alarmSound: 'beep' }, BEFORE);
+      for (let k = 0; k < 11; k++) b.clock.advance(1000);
+      check('..."A beep" chosen: the old 880 Hz tone at its old level, from the first ring',
+        b.heard.length === 1 && b.heard[0][0] === 880 && Math.abs(b.heard[0][1] - 0.2) < 1e-9, JSON.stringify(b.heard));
+      b.inst.destroy();
+    }
     {
       const r = rig({ mode: 'alarm', tz: 'UTC', alarmAt: 420, alarmOn: true }, BEFORE);
       r.clock.advance(1000);

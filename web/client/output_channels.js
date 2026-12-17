@@ -299,12 +299,20 @@ export function createScreenChannel({
 // Synthesised rather than sampled on purpose: no asset to ship, no fetch to fail, and
 // nothing to go missing when the drive is not mounted. Pitch carries the urgency, which
 // is a thing people read without being taught.
+// (note KE 3 d, 2026-12-17; Mike, row 2.642: no alarm jarring, the emergency's included) the ALERT was a lone 880 Hz
+// sine, the highest and longest tone here. It now stands apart by its SHAPE, two rising notes (the soft chime's 523
+// then 659 Hz, triangle, a slower 40 ms start), not by being the shrillest: still unlike every other earcon, and the
+// words that follow it carry what it is. Argued: FOR the high tone, it cuts through a noisy room; AGAINST, and it
+// decides it, the ruling, and that it is the one sound somebody worried hears first.
+// Each tone: [[frequency, start in s, length in s], ...], wave type, attack in s.
 const TONES = {
-  status: [440, 0.06],
-  say: [520, 0.07],
-  notify: [660, 0.12],
-  alert: [880, 0.22],
+  status: [[[440, 0, 0.06]], 'sine', 0.01],
+  say: [[[520, 0, 0.07]], 'sine', 0.01],
+  notify: [[[660, 0, 0.12]], 'sine', 0.01],
+  alert: [[[523.25, 0, 0.32], [659.25, 0.15, 0.4]], 'triangle', 0.04],
 };
+/** (KE 3 d) For the suites: the notes a verb's earcon plays. */
+export const earconOf = (verb) => (TONES[verb] || TONES.notify);
 
 export function createSoundChannel({ context = null, gain = 0.12 } = {}) {
   let ctx = context;
@@ -327,20 +335,26 @@ export function createSoundChannel({ context = null, gain = 0.12 } = {}) {
       // cheap and a no-op when it is already running.
       if (audio.state === 'suspended') audio.resume?.().catch(() => {});
 
-      const [freq, dur] = TONES[item.verb] || TONES.notify;
-      const osc = audio.createOscillator();
-      const vol = audio.createGain();
-      osc.type = 'sine';
-      osc.frequency.value = freq;
-      vol.gain.setValueAtTime(0, audio.currentTime);
-      vol.gain.linearRampToValueAtTime(gain, audio.currentTime + 0.01);
-      vol.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + dur);
-      osc.connect(vol).connect(audio.destination);
-      osc.onended = () => done();
-      osc.start();
-      osc.stop(audio.currentTime + dur);
+      const [notes, type, attack] = earconOf(item.verb);
+      const oscs = [];
+      let left = notes.length;
+      for (const [freq, at, dur] of notes) {
+        const osc = audio.createOscillator();
+        const vol = audio.createGain();
+        const t = audio.currentTime + at;
+        osc.type = type;
+        osc.frequency.value = freq;
+        vol.gain.setValueAtTime(0, t);
+        vol.gain.linearRampToValueAtTime(gain, t + attack);
+        vol.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(vol).connect(audio.destination);
+        osc.onended = () => { left -= 1; if (!left) done(); };   // done once, when the last note ends
+        osc.start(t);
+        osc.stop(t + dur);
+        oscs.push(osc);
+      }
 
-      return () => { try { osc.stop(); } catch { /* already stopped */ } };
+      return () => { for (const osc of oscs) { try { osc.stop(); } catch { /* already stopped */ } } };
     },
   };
 }

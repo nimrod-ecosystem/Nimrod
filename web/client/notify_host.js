@@ -30,7 +30,7 @@
 // NOT A MODAL: no backdrop, no focus taken, only its own box covers the screen, and every notice in it goes by itself when
 // it is too old. An urgent kind goes to the corner whatever the choice. A choice changed elsewhere moves what is up.
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, waiting, seenRow, noticeWords, spokenWords, heldBy, replyLetter,
-  missedWhile, missedLines, missedSpoken, heldNow, isUrgent, showHere } from './notify.js';
+  missedWhile, missedLines, missedSpoken, heldNow, isUrgent, showHere, urgentRepeatSecOf } from './notify.js';
 import { noticeStack, ensureNoticeStyles } from './live_notices.js';
 import { symbolSvg } from './aac_symbols.js';
 import { KIND_GLYPH, messengerSvg } from './notify_art.js';
@@ -45,11 +45,13 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
  * makePersonState   (pid, key) -> a state handle or null
  * say(text)         optional: speak on this screen
  * alert(text)       optional: say an URGENT kind through the screen's urgent route (else `say`)
+ * chime()           optional (note KE 3 b): one soft chime. While an urgent notice is up and unanswered, it is played
+ *                   every `urgentRepeatSec` of the person's (notify.js; 30 s, or never with 0). None given: no repeat.
  * dndPhase()        optional: this person's Do not disturb phase ('off' | 'warning' | 'paused' | 'on')
  * dndSince()        optional: while it is on, when it began (ms); NaN when not known (then: when this screen saw it on)
  * now, setInterval, clearInterval: seams for the suites. timeAt(ms): how a time reads in the summary.
  */
-export function createNotifyHost({ host, selfId = () => '', selfName = () => '', makePersonEvents, makePersonState, say = null, alert = null, dndPhase = () => 'off',
+export function createNotifyHost({ host, selfId = () => '', selfName = () => '', makePersonEvents, makePersonState, say = null, alert = null, chime = null, dndPhase = () => 'off',
   dndSince = () => NaN, timeAt = undefined,
   // (2026-12-01) where the notices go: the screen's notice column by default; the Notifications MODULE (modules/notifications.js)
   // gives its own panel's list, so the same drawing and the same rules show in a panel.
@@ -312,6 +314,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     // A slow tick only while something waits, so a notice nobody answered goes when it is too old.
     if (list.length && ticker == null) ticker = setI(() => paint(), 30 * 1000);
     else if (!list.length && ticker != null) { clearI(ticker); ticker = null; }
+    syncChime(list.some((n) => isUrgent(n.kind)));
     syncPop();
     if (typeof onSpace === 'function' && (forSpace || spaceTold)) {
       spaceTold = forSpace > 0;
@@ -320,6 +323,19 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     if (typeof onPainted === 'function') { try { onPainted(); } catch (err) { console.error('notify: after drawing', err); } }
   }
   let spaceTold = false;           // the space was last told something waits (so "none now" is told once)
+  // (note KE 3 b) THE EMERGENCY'S CHIME: running exactly while an urgent notice is up (OK or an answer clears it, and it
+  // goes by itself when too old), at the person's own interval; a changed interval restarts it. The first sound is the
+  // urgent route's own (sayOnce), so the first chime comes one interval later.
+  let chimer = null, chimeEvery = 0;
+  function syncChime(up) {
+    const every = typeof chime === 'function' ? urgentRepeatSecOf(seenNow()) : 0;
+    if (up && every > 0) {
+      if (chimer != null && chimeEvery === every) return;
+      if (chimer != null) clearI(chimer);
+      chimeEvery = every;
+      chimer = setI(() => { if (torn) return; try { chime(); } catch (err) { console.error('notify: the chime', err); } }, every * 1000);
+    } else if (chimer != null) { clearI(chimer); chimer = null; chimeEvery = 0; }
+  }
   // Said once: an urgent kind through the screen's urgent route (`alert`: the person's own "Urgent" row), else `say`.
   function sayOnce(n) {
     const speak = isUrgent(n.kind) && typeof alert === 'function' ? alert : say;
@@ -355,6 +371,8 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     status: () => { let p = 'off'; try { p = dndPhase() || 'off'; } catch { /* off */ } const s = seenNow(); return current().filter((n) => !heldNow(n, p, s)); },
     /** OK on one (the notice's own button does this). */
     ok,
+    /** (KE 3 b) For the suites: seconds between the emergency's chimes while one is running, else 0. */
+    chiming: () => (chimer != null ? chimeEvery : 0),
     answer,
     /** The summary shown since Do not disturb ended, for the suites: [id] (empty: none). */
     missed: () => (missed ? [...missed.ids] : []),
@@ -364,6 +382,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     destroy() {
       torn = true;
       if (ticker != null) { clearI(ticker); ticker = null; }
+      if (chimer != null) { clearI(chimer); chimer = null; }
       try { offBox?.(); } catch { /* gone */ }
       try { offSeen?.(); } catch { /* gone */ }
       try { box?.destroy?.(); } catch { /* gone */ }
