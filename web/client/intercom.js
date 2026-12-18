@@ -781,22 +781,25 @@ export function createIntercomReceiver({
   };
 }
 
-// A short two-note chime (room_notify.js's bright chime), synthesised: nothing continuous, so nothing
-// to register with the speaker arbiter.
+// A short two-note chime, synthesised: nothing continuous, so nothing to register with the speaker arbiter.
+// (note KE 3 d and 5, 2026-12-17; Mike, row 2.642) it was room_notify.js's BRIGHT chime (880 and 1318 Hz sine). It is
+// the sound a room hears before somebody's microphone opens there, so it is now the SOFT one (523 and 659 Hz, triangle,
+// a 40 ms start, a little quieter). Argued: FOR bright, it is what tells a busy room; AGAINST, and it decides it, the
+// ruling, and the room is somebody's bedroom. The spoken name after it still says who.
 let actx = null;
 function defaultChime() {
   const AC = typeof window !== 'undefined' && (window.AudioContext || window.webkitAudioContext);
   if (!AC) return;
   actx = actx || new AC();
   if (actx.state === 'suspended') actx.resume?.()?.catch?.(() => {});
-  for (const [freq, at, len] of [[880, 0, 0.45], [1318.5, 0.14, 0.5]]) {
+  for (const [freq, at, len] of [[523.25, 0, 0.5], [659.25, 0.16, 0.55]]) {
     const o = actx.createOscillator();
     const v = actx.createGain();
-    o.type = 'sine';
+    o.type = 'triangle';
     o.frequency.value = freq;
     const t = actx.currentTime + at;
     v.gain.setValueAtTime(0, t);
-    v.gain.linearRampToValueAtTime(0.12, t + 0.02);
+    v.gain.linearRampToValueAtTime(0.1, t + 0.04);
     v.gain.exponentialRampToValueAtTime(0.0001, t + len);
     o.connect(v).connect(actx.destination);
     o.start(t); o.stop(t + len + 0.02);
