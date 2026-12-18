@@ -244,6 +244,71 @@ try:
     check('cli: --thermostat warm cold is refused', B.cli(['--thermostat', 'warm', 'cold'], out) == 2)
     check('cli: an unknown command prints the help', B.cli(['--what'], out) == 2 and '--connect URL' in said[-1])
 
+    # ---- THE STATUS LIGHT (2026-12-17)
+    code, s, _ = ask('POST', '/ha/show', {'status': 'dnd'}, origin='https://evil.example')
+    check('*** another site cannot set the status light ***', code == 403, code)
+    pretend.calls.clear()
+    code, s, _ = ask('POST', '/ha/show', {'status': 'dnd'})
+    check('*** no status light picked: nothing is called, and it says so ***', code == 200 and s.get('shown') is None
+          and 'no status light' in s.get('why', '') and not pretend.calls, (code, s, pretend.calls))
+    check('--status-light needs a light', B.cli(['--status-light', 'fan.ceiling_fan'], out) == 2)
+    check('--status-light light.colour_bulb (60 % unless said)', B.cli(['--status-light', 'light.colour_bulb'], out) == 0
+          and 'light.colour_bulb at 60%' in said[-1], said[-1])
+    code, s, _ = ask('GET', '/ha/status')
+    check('status names the status light', s.get('statusLight') == 'light.colour_bulb', s)
+    code, s, _ = ask('POST', '/ha/show', {'status': 'dnd'})
+    bulb = pretend.devices['light.colour_bulb']['attributes']
+    check('*** Do not disturb: the light kept first (scene.create with the light), then amber at 60 % ***',
+          code == 200 and s['shown'] == 'dnd'
+          and pretend.calls[0] == ('scene', 'create', {'scene_id': 'nimrod_status_colour_bulb', 'snapshot_entities': ['light.colour_bulb']})
+          and pretend.calls[-1] == ('light', 'turn_on', {'entity_id': 'light.colour_bulb', 'brightness_pct': 60, 'rgb_color': [255, 150, 0]})
+          and bulb['rgb_color'] == [255, 150, 0], (code, s, pretend.calls))
+    n = len(pretend.calls)
+    code, s, _ = ask('POST', '/ha/show', {'status': 'dnd'})
+    check('the same status again: nothing sent (the page may repeat itself)', s.get('unchanged') is True and len(pretend.calls) == n, pretend.calls[n:])
+    code, s, _ = ask('POST', '/ha/show', {'status': 'emergency'})
+    check('*** an emergency over it: red, and the light is NOT kept again (that would keep the amber) ***',
+          s['shown'] == 'emergency' and bulb['rgb_color'] == [255, 0, 0] and not any(c[:2] == ('scene', 'create') for c in pretend.calls[n:]),
+          pretend.calls[n:])
+    check('which status shows is kept, so a restarted bridge still puts the light back', B.read_config().get('statusShowing') == 'emergency')
+    code, s, _ = ask('POST', '/ha/show', {'status': None})
+    bulb = pretend.devices['light.colour_bulb']['attributes']
+    check('*** nothing: the light goes back exactly as it was (its colour and brightness) ***', code == 200 and s['shown'] is None
+          and pretend.calls[-1] == ('scene', 'turn_on', {'entity_id': 'scene.nimrod_status_colour_bulb'})
+          and bulb['rgb_color'] == [255, 200, 150] and bulb['brightness'] == 128 and not B.read_config().get('statusShowing'),
+          (pretend.calls[-1], bulb))
+    code, s, _ = ask('POST', '/ha/show', {'status': 'party'})
+    check('a status it does not know is refused', code == 400, (code, s))
+    check('--status-colour dnd 10 20 30', B.cli(['--status-colour', 'dnd', '10', '20', '30'], out) == 0 and said[-1] == 'dnd: 10 20 30', said[-1])
+    ask('POST', '/ha/show', {'status': 'dnd'})
+    check('*** the person\'s own colour is the one shown ***', pretend.devices['light.colour_bulb']['attributes']['rgb_color'] == [10, 20, 30])
+    check('--status-colour dnd 300 0 0 is refused', B.cli(['--status-colour', 'dnd', '300', '0', '0'], out) == 2)
+    check('--status-colour dnd default: amber again', B.cli(['--status-colour', 'dnd', 'default'], out) == 0 and said[-1] == 'dnd: 255 150 0', said[-1])
+    pretend.calls.clear()
+    check('*** picking another light while one shows: the old one goes back first ***',
+          B.cli(['--status-light', 'light.lamp', '40'], out) == 0 and ('scene', 'turn_on', {'entity_id': 'scene.nimrod_status_colour_bulb'}) in pretend.calls
+          and pretend.devices['light.colour_bulb']['attributes']['rgb_color'] == [255, 200, 150], pretend.calls)
+    code, s, _ = ask('POST', '/ha/show', {'status': 'call'})
+    check('*** a light with no colour just comes on, at its brightness (no colour sent) ***',
+          pretend.calls[-1] == ('light', 'turn_on', {'entity_id': 'light.lamp', 'brightness_pct': 40}), pretend.calls[-1])
+    ask('POST', '/ha/show', {'status': None})
+    real = pretend.service
+    pretend.service = lambda d, sv, data: False if (d, sv) == ('scene', 'create') else real(d, sv, data)
+    try:
+        code, s, _ = ask('POST', '/ha/show', {'status': 'emergency'})
+        check('*** the light could not be kept: the status still shows (an emergency matters more) ***', code == 200 and s['shown'] == 'emergency', (code, s))
+        code, s, _ = ask('POST', '/ha/show', {'status': None})
+        check('...and "nothing" then turns it off', pretend.calls[-1] == ('light', 'turn_off', {'entity_id': 'light.lamp'}), pretend.calls[-1])
+    finally:
+        pretend.service = real
+    os.environ['NIMROD_HA_TOKEN'] = 'pretend-token-123456'
+    B.cli(['--connect', hub_url], out)
+    del os.environ['NIMROD_HA_TOKEN']
+    check('connecting again keeps the status light', (B.read_config().get('statusLight') or {}).get('entity_id') == 'light.lamp', B.read_config())
+    check('--show by hand, and off', B.cli(['--show', 'dnd'], out) == 0 and 'showing: dnd' in said[-1]
+          and B.cli(['--show', 'off'], out) == 0 and 'back as it was' in said[-1], said[-2:])
+    check('--status-light off: none', B.cli(['--status-light', 'off'], out) == 0 and said[-1] == 'status light: none', said[-1])
+
     # ---- the hub going away, and forgetting
     hub.shutdown()
     hub.server_close()

@@ -24,7 +24,10 @@ from urllib.parse import urlsplit
 DEVICES = {
     'light.lamp': {'state': 'off', 'attributes': {'friendly_name': 'Lamp', 'brightness': 0}},
     'light.big_light': {'state': 'on', 'attributes': {'friendly_name': 'Big light', 'brightness': 255}},
-    'fan.ceiling_fan': {'state': 'off', 'attributes': {'friendly_name': 'Ceiling fan'}},
+    # (2026-12-17, the status light) a colour bulb, as a WiZ one reports itself.
+    'light.colour_bulb': {'state': 'on', 'attributes': {'friendly_name': 'Colour bulb', 'brightness': 128, 'rgb_color': [255, 200, 150],
+                                                        'supported_color_modes': ['color_temp', 'rgbw']}},
+    'fan.ceiling_fan':{'state': 'off', 'attributes': {'friendly_name': 'Ceiling fan'}},
     'media_player.tv': {'state': 'off', 'attributes': {'friendly_name': 'TV', 'volume_level': 0.3}},
     'scene.evening': {'state': 'scening', 'attributes': {'friendly_name': 'Evening'}},
     'lock.front_door': {'state': 'locked', 'attributes': {'friendly_name': 'Front door'}},
@@ -51,6 +54,7 @@ class Pretend:
         self.token = token
         self.devices = copy.deepcopy(DEVICES)
         self.calls = []
+        self.snapshots = {}
         self.lock = threading.Lock()
 
     def state(self, eid):
@@ -59,6 +63,19 @@ class Pretend:
                 'last_reported': now(), 'last_updated': now(), 'context': {'id': 'x', 'parent_id': None, 'user_id': None}}
 
     def service(self, domain, service, data):
+        # (2026-12-17, the status light) scene.create with snapshot_entities keeps those things as they are now, as
+        # scene.<scene_id>; turning that scene on puts them back (Home Assistant's scene page).
+        if domain == 'scene' and service == 'create':
+            sid = str(data.get('scene_id') or '')
+            if not sid or not isinstance(data.get('snapshot_entities'), list):
+                return False
+            self.snapshots[sid] = {e: copy.deepcopy(self.devices[e]) for e in data['snapshot_entities'] if e in self.devices}
+            self.devices[f'scene.{sid}'] = {'state': 'scening', 'attributes': {'friendly_name': sid}}
+            return []
+        if domain == 'scene' and service == 'turn_on' and str(data.get('entity_id', '')).split('.', 1)[-1] in self.snapshots:
+            for e, d in self.snapshots[data['entity_id'].split('.', 1)[1]].items():
+                self.devices[e] = copy.deepcopy(d)
+            return []
         eid = data.get('entity_id')
         if eid not in self.devices or not eid.startswith(domain + '.'):
             return None
@@ -69,6 +86,10 @@ class Pretend:
             if domain == 'light':
                 step = data.get('brightness_step_pct')
                 a['brightness'] = max(0, min(255, (a.get('brightness') or 0) + round(255 * step / 100))) if step else 255
+                if 'brightness_pct' in data:
+                    a['brightness'] = round(255 * data['brightness_pct'] / 100)
+                if 'rgb_color' in data:
+                    a['rgb_color'] = list(data['rgb_color'])
                 if a['brightness'] == 0:
                     d['state'] = 'off'
         elif service == 'turn_off':

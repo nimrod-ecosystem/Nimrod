@@ -286,9 +286,10 @@ function fakeState() {
         // stops by itself: on OK, on an answer, when it goes too old, or never starts with the person's 0. ***
         const box7 = fakeEvents(), seen7 = fakeState();
         const timers = new Map(); let tid = 0, chimes = 0;
+        const urgentTold = [];      // (2026-12-17, status_light.js) onUrgent, told only on a change
         const fire = () => { for (const t of [...timers.values()]) t.f(); };
         const H7 = createNotifyHost({ host, selfId: () => 'b', makePersonEvents: () => box7, makePersonState: () => seen7,
-          alert: () => {}, chime: () => { chimes += 1; }, now: () => T,
+          alert: () => {}, chime: () => { chimes += 1; }, now: () => T, onUrgent: (up) => urgentTold.push(up),
           setInterval: (f, ms) => { tid += 1; timers.set(tid, { f, ms }); return tid; }, clearInterval: (id) => { timers.delete(id); } });
         await H7.ready;
         box7.push(ev(70, 0, 'come-here', 'Robin'));
@@ -308,6 +309,8 @@ function fakeState() {
         const before = chimes; fire();
         check('*** OK pressed: the chime stops (the "come here" still up does not keep it going) ***', H7.chiming() === 0 && chimes === before
           && !!host.querySelector('[data-notify-id="70"]'), J([H7.chiming(), chimes, before]));
+        check('*** the status light is told: the emergency up once, gone once (not on every repaint, not for "come here") ***',
+          J(urgentTold) === J([true, false]), J(urgentTold));
         H7.destroy();
         check('...and nothing is left running when the screen goes', timers.size === 0, timers.size);
         check('the interval read from a person\'s row: 30 by default, 0 kept, others kept inside 15 s to 10 minutes',

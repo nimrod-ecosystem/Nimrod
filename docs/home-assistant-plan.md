@@ -186,4 +186,18 @@ Home controls panel; the "Allow doors and locks" setting is in the bridge).
 - a thermostat's lowest and highest setting from this screen, and its step (the thermostat's own; a step of 1 degree
   when it gives none);
 - "Another device may control these" (off, a grant);
-- the polling interval when the WebSocket is unavailable (a few seconds, argued when built).
+- the polling interval when the WebSocket is unavailable (a few seconds, argued when built);
+- the status light (2026-12-17, below): which light (none), its brightness (60 %), and a colour for each status.
+
+## The status light (built 2026-12-17)
+
+One light beside a screen shows what the screen's person is in, in a steady colour: an emergency waiting for an answer
+(red), a call (blue), their own Do not disturb (amber). One at a time, in that order. When nothing is on, the light goes
+back exactly as it was: the bridge keeps its state as a Home Assistant scene before the first colour (`scene.create`
+with `snapshot_entities`) and turns that scene on again. A light with no colour just comes on. Never blinking.
+
+- The page: `web/client/status_light.js` picks the status and sends `POST /ha/show {status}` when it changes; the kiosk
+  feeds it from the notifications host (`onUrgent`), the call going live, and Do not disturb.
+- The bridge: `nimrod-ha-bridge.py`, THE STATUS LIGHT. Set up on the screen's computer:
+  `--status-light light.office 60`, `--status-colour dnd 255 150 0` (or `default`), `--show dnd` / `--show off` to try it.
+- Off until a light is picked. Tested by `test_ha_bridge.py` and `web/client/dev/status_light_test.html`.

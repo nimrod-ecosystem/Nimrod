@@ -103,5 +103,7 @@ export function createHaClient({ base = null, fetchImpl = (...a) => globalThis.f
     status: () => ask('GET', '/ha/status'),
     states: () => ask('GET', '/ha/states'),
     call: (entityId, action) => ask('POST', '/ha/call', { entity_id: entityId, action }),
+    // (2026-12-17, status_light.js) the status light: 'emergency' | 'call' | 'dnd' | null.
+    show: (status) => ask('POST', '/ha/show', { status: status ?? null }),
   };
 }

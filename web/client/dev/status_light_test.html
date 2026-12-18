@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>status_light — the light beside the screen shows an emergency, a call, Do not disturb — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:green}.fail{color:firebrick;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>status_light (2026-12-17, Mike: "build the status light")</h1>
+<p>status_light.js picks one status (emergency, then a call, then Do not disturb) and tells the bridge through the Home Assistant
+client's <code>show</code>; the bridge's own half is tested by kiosk_installer/deploy/test_ha_bridge.py. Also: the client sends
+POST /ha/show, and the notifications host says when an emergency is up and when it is gone. No server state needed.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { statusLightOf, createStatusLight, STATUS_LIGHT_ORDER } from '../status_light.js';
+import { createHaClient } from '../home_assistant.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const tick = () => new Promise((r) => setTimeout(r, 0));
+function fakeClient({ fail = false } = {}) {
+  const c = { usable: true, sent: [], fail, async show(s) { c.sent.push(s); return c.fail ? { ok: false, reason: 'no' } : { ok: true, shown: s }; } };
+  return c;
+}
+function fakeTimers() {
+  const t = { list: [], set: (f, ms) => { t.list.push({ f, ms }); return t.list.length; }, clear: (id) => { if (t.list[id - 1]) t.list[id - 1].f = null; },
+    run() { const l = t.list.splice(0); for (const x of l) x.f?.(); } };
+  return t;
+}
+(async () => {
+  try {
+    check('the order: emergency, call, dnd', STATUS_LIGHT_ORDER.join() === 'emergency,call,dnd');
+    check('*** nothing on: nothing shown ***', statusLightOf({}) === null);
+    check('*** an emergency outranks a call and Do not disturb ***', statusLightOf({ dnd: true, call: true, emergency: true }) === 'emergency');
+    check('a call outranks Do not disturb', statusLightOf({ dnd: true, call: true }) === 'call');
+    check('Do not disturb alone', statusLightOf({ dnd: true }) === 'dnd');
+
+    let c = fakeClient(), t = fakeTimers();
+    let L = createStatusLight({ client: c, setTimeout: t.set, clearTimeout: t.clear });
+    L.set('dnd', true); await tick();
+    check('*** Do not disturb on: the light is told "dnd" ***', c.sent.join() === 'dnd' && L.showing() === 'dnd', c.sent);
+    L.set('dnd', true); await tick();
+    check('the same again: nothing sent', c.sent.length === 1, c.sent);
+    L.set('call', true); await tick();
+    check('a call comes: "call"', c.sent.at(-1) === 'call', c.sent);
+    L.set('emergency', true); await tick();
+    check('*** an emergency over the call: "emergency" ***', c.sent.at(-1) === 'emergency', c.sent);
+    L.set('emergency', false); await tick();
+    check('the emergency answered, the call still on: back to "call"', c.sent.at(-1) === 'call', c.sent);
+    L.set('call', false); L.set('dnd', false); await tick(); await tick();
+    check('*** all over: null, so the bridge puts the light back ***', c.sent.at(-1) === null && L.showing() === null, c.sent);
+
+    c = fakeClient({ fail: true }); t = fakeTimers();
+    L = createStatusLight({ client: c, retryMs: 30000, setTimeout: t.set, clearTimeout: t.clear });
+    L.set('emergency', true); await tick();
+    check('*** a send that fails is tried again later, not at once ***', c.sent.length === 1 && t.list.length === 1 && t.list[0].ms === 30000, JSON.stringify(t.list.map((x) => x.ms)));
+    c.fail = false; t.run(); await tick();
+    check('...and goes through then', c.sent.length === 2 && L.showing() === 'emergency', c.sent);
+    L.destroy(); await tick();
+    check('*** the screen going away puts the light back ***', c.sent.at(-1) === null, c.sent);
+
+    c = fakeClient(); L = createStatusLight({ client: c }); L.set('dnd', true);
+    const slow = { usable: true, sent: [], resolve: null, show(s) { slow.sent.push(s); return new Promise((r) => { slow.resolve = () => r({ ok: true }); }); } };
+    L = createStatusLight({ client: slow });
+    L.set('dnd', true); L.set('call', true);
+    check('while a send is on its way, a second is not started', slow.sent.join() === 'dnd', slow.sent);
+    slow.resolve(); await tick(); await tick();
+    check('*** ...and the newer status follows when it lands ***', slow.sent.join() === 'dnd,call', slow.sent);
+
+    L = createStatusLight({ client: null }); L.set('dnd', true); await tick();
+    check('*** no bridge on this computer: nothing is ever sent, nothing breaks ***', L.showing() === null);
+    L = createStatusLight({ client: createHaClient({ base: null }) }); L.set('dnd', true); await tick();
+    check('an unusable client the same', L.showing() === null);
+
+    const asked = [];
+    const hc = createHaClient({ base: 'http://127.0.0.1:8766', fetchImpl: async (url, opt) => { asked.push([url, opt.method, opt.body]); return { ok: true, status: 200, json: async () => ({ ok: true }) }; } });
+    await hc.show('dnd'); await hc.show(null);
+    check('*** the client sends POST /ha/show {status} ***', asked[0][0] === 'http://127.0.0.1:8766/ha/show' && asked[0][1] === 'POST'
+      && asked[0][2] === '{"status":"dnd"}' && asked[1][2] === '{"status":null}', JSON.stringify(asked));
+
+    // The notifications host tells an emergency coming up and going, once each (onUrgent).
+    const src = await (await fetch('../notify_host.js', { cache: 'no-store' })).text();
+    check('notify_host.js has onUrgent, told only on a change', /onUrgent = null/.test(src) && /urgentUp !== urgentTold/.test(src));
+    const k = await (await fetch('../kiosk.js', { cache: 'no-store' })).text();
+    check('*** the kiosk wires all three: the emergency, a call going live, its person\'s own Do not disturb ***',
+      /onUrgent: \(up\) => \{ try \{ statusLight\?\.set\('emergency', up\)/.test(k) && /statusLight\?\.set\('call', !!on\)/.test(k)
+      && /statusLight\?\.set\('dnd'/.test(k) && /statusLight\?\.destroy\(\)/.test(k));
+  } catch (err) {
+    check('the suite ran to the end', false, String(err && err.stack || err));
+  }
+  document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+})();
+</script>
+</body>
+</html>

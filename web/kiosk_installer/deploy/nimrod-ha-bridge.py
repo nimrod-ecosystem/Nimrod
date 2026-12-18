@@ -22,6 +22,7 @@ all from another site, which a browser will not even send - the preflight fails)
                                         range and step on this screen (null: the thermostat's own; see THERMOSTATS)
     GET  /ha/states                     the ticked things, as they are now
     POST /ha/call     {entity_id, action}       one of that thing's actions (ACTIONS); ticked things only
+    POST /ha/show     {status}                  the status light: 'emergency' | 'call' | 'dnd' | null (THE STATUS LIGHT)
 
 HOME ASSISTANT'S REST API (checked against its documentation, 2026-10-25): `Authorization: Bearer <token>`;
 `GET /api/` -> {"message": "API running."}; `GET /api/states` -> [{entity_id, state, attributes, ...}];
@@ -105,6 +106,87 @@ DOORS = {
     'lock': {'lock': ('lock', {}), 'unlock': ('unlock', {})},
     'cover': {'open': ('open_cover', {}), 'close': ('close_cover', {}), 'stop': ('stop_cover', {})},
 }
+
+# THE STATUS LIGHT (2026-12-17; Mike: "I could use one of those to show statuses ... as well as his screen", then "build the
+# status light"; it supersedes note KE 3's emergency light). One Home Assistant light beside this screen shows what the
+# screen's person is in, in a steady colour, so it reads from across the room without the screen:
+#   POST /ha/show {status}   'emergency' | 'call' | 'dnd' | null (nothing). The page sends it when its state changes.
+# OFF UNTIL SOMEBODY PICKS THE LIGHT (`--status-light`), because a light that changes colour by itself, unexplained, startles
+# and puzzles; the person or the household who picks it knows what the colours mean.
+# BACK AS IT WAS: before the first colour, the light's own state is kept as a Home Assistant scene (scene.create with
+# snapshot_entities, checked against Home Assistant's scene page 2026-12-17), and "nothing" turns that scene on again.
+# If the snapshot fails, the colour is still shown (an emergency matters more than the lamp's old colour) and "nothing"
+# turns the light off. Which status is showing is kept in the config file, so a restarted bridge still puts it back.
+# STEADY, NEVER BLINKING: the flash settings protect people a flashing light can hurt; a blink is not offered here.
+# THE NUMBERS, each a setting with its reason:
+#   order         emergency, then a call, then Do not disturb: the light can show one, so the one that needs somebody most.
+#   colours       red for an emergency (what every alarm uses), blue for a call (the colour most phones give a call), amber
+#                 for Do not disturb (a "wait" that is not an alarm). `--status-colour` changes each.
+#   brightness    60 %: the colour reads across a room by day, without lighting a dark bedroom like a floodlight.
+STATUSES = ('emergency', 'call', 'dnd')
+STATUS_COLOURS = {'emergency': [255, 0, 0], 'call': [0, 90, 255], 'dnd': [255, 150, 0]}
+STATUS_BRIGHTNESS = 60
+COLOUR_MODES = {'hs', 'rgb', 'rgbw', 'rgbww', 'xy'}
+
+
+def clean_rgb(v):
+    """[r, g, b] with each 0-255, or None. PURE."""
+    if isinstance(v, (list, tuple)) and len(v) == 3 and all(isinstance(x, int) and not isinstance(x, bool) and 0 <= x <= 255 for x in v):
+        return [int(x) for x in v]
+    return None
+
+
+def status_light(cfg):
+    """This screen's status light as used: {entity_id, brightness, colours}, or None when none is picked. PURE."""
+    sl = cfg.get('statusLight') if isinstance(cfg.get('statusLight'), dict) else None
+    eid = str((sl or {}).get('entity_id') or '')
+    if not eid.startswith('light.'):
+        return None
+    b = sl.get('brightness')
+    b = int(b) if isinstance(b, (int, float)) and not isinstance(b, bool) and 1 <= b <= 100 else STATUS_BRIGHTNESS
+    mine = sl.get('colours') if isinstance(sl.get('colours'), dict) else {}
+    return {'entity_id': eid, 'brightness': b,
+            'colours': {k: clean_rgb(mine.get(k)) or list(STATUS_COLOURS[k]) for k in STATUSES}}
+
+
+def status_scene(eid):
+    """The scene the light's own state is kept in: scene.nimrod_status_<the light's name>. PURE."""
+    obj = ''.join(c if c.isascii() and (c.isalnum() or c == '_') else '_' for c in eid.split('.', 1)[-1].lower())
+    return 'nimrod_status_' + obj
+
+
+def show_status(cfg, status):
+    """Show `status` on the status light (or put it back for None). Changes and writes cfg. Returns the reply. Raises HAError."""
+    sl = status_light(cfg)
+    if not sl:
+        return {'ok': True, 'shown': None, 'why': 'no status light on this screen'}
+    showing = cfg.get('statusShowing') if cfg.get('statusShowing') in STATUSES else None
+    if status == showing:
+        return {'ok': True, 'shown': status, 'unchanged': True}
+    eid, sid = sl['entity_id'], status_scene(sl['entity_id'])
+    if status is None:
+        if cfg.get('statusSnapped'):
+            ha(cfg['url'], cfg['token'], 'POST', '/api/services/scene/turn_on', {'entity_id': f'scene.{sid}'})
+        else:
+            ha(cfg['url'], cfg['token'], 'POST', '/api/services/light/turn_off', {'entity_id': eid})
+        cfg['statusShowing'], cfg['statusSnapped'] = None, False
+        write_config(cfg)
+        return {'ok': True, 'shown': None}
+    if showing is None:
+        try:
+            ha(cfg['url'], cfg['token'], 'POST', '/api/services/scene/create', {'scene_id': sid, 'snapshot_entities': [eid]})
+            cfg['statusSnapped'] = True
+        except HAError:
+            cfg['statusSnapped'] = False
+    now = ha(cfg['url'], cfg['token'], 'GET', f'/api/states/{eid}') or {}
+    modes = set(((now.get('attributes') or {}) if isinstance(now, dict) else {}).get('supported_color_modes') or [])
+    data = {'entity_id': eid, 'brightness_pct': sl['brightness']}
+    if modes & COLOUR_MODES:
+        data['rgb_color'] = sl['colours'][status]     # a light with no colour just comes on: "something is going on"
+    ha(cfg['url'], cfg['token'], 'POST', '/api/services/light/turn_on', data)
+    cfg['statusShowing'] = status
+    write_config(cfg)
+    return {'ok': True, 'shown': status}
 
 
 def config_path():
@@ -202,8 +284,12 @@ def climate_setting(v):
 
 def kept_settings(cfg):
     """The screen's own settings, carried over when it connects again (the address and token are replaced, these are not)."""
-    return {'allowDoors': bool(cfg.get('allowDoors')), 'allowSirens': bool(cfg.get('allowSirens')),
+    kept = {'allowDoors': bool(cfg.get('allowDoors')), 'allowSirens': bool(cfg.get('allowSirens')),
             **{k: climate_setting(cfg.get(k)) for k in ('climateMin', 'climateMax', 'climateStep')}}
+    for k in ('statusLight', 'statusShowing', 'statusSnapped'):      # (THE STATUS LIGHT) kept, so it still goes back
+        if k in cfg:
+            kept[k] = cfg[k]
+    return kept
 
 
 def climate_target(attrs, direction, cfg):
@@ -360,7 +446,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._reply(200, {'ok': True, 'connected': bool(cfg.get('url') and cfg.get('token')),
                                          'url': cfg.get('url') or '', 'token': token_hint(cfg.get('token')),
                                          'allowDoors': bool(cfg.get('allowDoors')), 'allowSirens': bool(cfg.get('allowSirens')),
-                                         'chosen': {k: v.get('label', '') for k, v in (cfg.get('chosen') or {}).items()}}, origin)
+                                         'statusLight': (status_light(cfg) or {}).get('entity_id') or '',
+                                         'chosen':{k: v.get('label', '') for k, v in (cfg.get('chosen') or {}).items()}}, origin)
             if not (cfg.get('url') and cfg.get('token')):
                 return self._reply(409, {'ok': False, 'reason': 'not connected'}, origin)
             if path == '/ha/entities':
@@ -437,6 +524,11 @@ class Handler(BaseHTTPRequestHandler):
                     cfg['chosen'] = chosen
                     write_config(cfg)
                     return self._reply(200, {'ok': True, 'chosen': {k: v.get('label', '') for k, v in chosen.items()}}, origin)
+                if path == '/ha/show':
+                    status = b.get('status')
+                    if status is not None and status not in STATUSES:
+                        return self._reply(400, {'ok': False, 'reason': f'not a status: {status!s:.20}'}, origin)
+                    return self._reply(200, show_status(cfg, status), origin)
                 if path == '/ha/call':
                     eid, action = str(b.get('entity_id') or ''), str(b.get('action') or '')
                     if eid not in (cfg.get('chosen') or {}):
@@ -484,6 +576,10 @@ nimrod-ha-bridge.py --allow-doors on|off "Allow doors and locks" (off)
 nimrod-ha-bridge.py --allow-sirens on|off "Allow sirens" (off): a camera's siren switch, ticked and called only with it on
 nimrod-ha-bridge.py --thermostat LOW HIGH [STEP]   the lowest and highest a thermostat may be set from this screen, and
                                          the step; "-" for the thermostat's own (the starting value of all three)
+nimrod-ha-bridge.py --status-light ENTITY [BRIGHTNESS]   the light that shows this screen's person's status, at that
+                                         brightness in % (60); "off" for none (the starting value)
+nimrod-ha-bridge.py --status-colour emergency|call|dnd R G B   that status's colour, 0-255 each; "default" for the usual
+nimrod-ha-bridge.py --show emergency|call|dnd|off   show one by hand, to see the light works (off puts it back)
 nimrod-ha-bridge.py --forget             forget the address, the token and the ticks"""
 
 
@@ -512,6 +608,9 @@ def cli(argv, out=print, read_token=None):
                 f'token: {token_hint(cfg.get("token")) or "-"}  doors and locks: {"on" if cfg.get("allowDoors") else "off"}')
             for eid, v in (cfg.get('chosen') or {}).items():
                 out(f'  * {eid}  "{v.get("label", "")}"')
+            sl = status_light(cfg)
+            out(f'status light: {sl["entity_id"]} at {sl["brightness"]}%, showing {cfg.get("statusShowing") or "nothing"}'
+                if sl else 'status light: none')
             return 0
         if cmd == '--forget':
             try:
@@ -548,9 +647,59 @@ def cli(argv, out=print, read_token=None):
             out('thermostat: ' + '  '.join(f'{n} {v:g}' if v is not None else f'{n}: the thermostat\'s own'
                                            for n, v in zip(('low', 'high', 'step'), vals)))
             return 0
+        if cmd == '--status-colour':
+            kind = args[0] if args else ''
+            if kind not in STATUSES or not (args[1:] == ['default'] or len(args) == 4):
+                out('--status-colour emergency|call|dnd R G B (0-255 each), or "default"')
+                return 2
+            rgb = None if args[1:] == ['default'] else clean_rgb([int(x) if x.isdigit() else -1 for x in args[1:]])
+            if args[1:] != ['default'] and rgb is None:
+                out('each of R G B is a whole number from 0 to 255')
+                return 2
+            sl = dict(cfg.get('statusLight') or {})
+            colours = dict(sl.get('colours') or {})
+            if rgb is None:
+                colours.pop(kind, None)
+            else:
+                colours[kind] = rgb
+            sl['colours'] = colours
+            cfg['statusLight'] = sl
+            write_config(cfg)
+            out(f'{kind}: {" ".join(map(str, status_light({"statusLight": {**sl, "entity_id": "light.x"}})["colours"][kind]))}')
+            return 0
         if not (cfg.get('url') and cfg.get('token')):
             out('not connected: --connect URL first')
             return 1
+        if cmd == '--status-light':
+            eid = args[0] if args else ''
+            if eid != 'off' and not eid.startswith('light.'):
+                out('--status-light light.SOMETHING [BRIGHTNESS], or off (see --list for the lights)')
+                return 2
+            if cfg.get('statusShowing'):
+                show_status(cfg, None)         # the old light goes back as it was before another is picked
+            sl = dict(cfg.get('statusLight') or {})
+            if eid == 'off':
+                sl.pop('entity_id', None)
+            else:
+                sl['entity_id'] = eid
+                if len(args) > 1:
+                    if not (args[1].isdigit() and 1 <= int(args[1]) <= 100):
+                        out('the brightness is a whole number from 1 to 100 (%)')
+                        return 2
+                    sl['brightness'] = int(args[1])
+            cfg['statusLight'] = sl
+            write_config(cfg)
+            now = status_light(cfg)
+            out(f'status light: {now["entity_id"]} at {now["brightness"]}%' if now else 'status light: none')
+            return 0
+        if cmd == '--show':
+            kind = args[0] if args else ''
+            if kind not in STATUSES + ('off',):
+                out('--show emergency|call|dnd|off')
+                return 2
+            r = show_status(cfg, None if kind == 'off' else kind)
+            out(r.get('why') or f'showing: {r.get("shown") or "nothing (back as it was)"}')
+            return 0
         if cmd == '--list':
             for s in ha(cfg['url'], cfg['token'], 'GET', '/api/states') or []:
                 r = entity_row(s, cfg) if isinstance(s, dict) else None

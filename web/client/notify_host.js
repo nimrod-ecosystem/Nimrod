@@ -74,6 +74,8 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   look = () => null,
   // (note IB 2) told once per new item; return true to mark it seen (acted on). See paint().
   onNew = null,
+  // (2026-12-17, status_light.js) told true when an urgent notice comes up unanswered, false when none is left; only on a change.
+  onUrgent = null,
   now = () => Date.now(), setInterval: setI = (f, ms) => setInterval(f, ms), clearInterval: clearI = (t) => clearInterval(t) } = {}) {
   if (!host) throw new Error('createNotifyHost: a host element is required');
   const doc = host.ownerDocument;
@@ -314,7 +316,12 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
     // A slow tick only while something waits, so a notice nobody answered goes when it is too old.
     if (list.length && ticker == null) ticker = setI(() => paint(), 30 * 1000);
     else if (!list.length && ticker != null) { clearI(ticker); ticker = null; }
-    syncChime(list.some((n) => isUrgent(n.kind)));
+    const urgentUp = list.some((n) => isUrgent(n.kind));
+    syncChime(urgentUp);
+    if (typeof onUrgent === 'function' && urgentUp !== urgentTold) {
+      urgentTold = urgentUp;
+      try { onUrgent(urgentUp); } catch (err) { console.error('notify: telling the urgent state', err); }
+    }
     syncPop();
     if (typeof onSpace === 'function' && (forSpace || spaceTold)) {
       spaceTold = forSpace > 0;
@@ -327,6 +334,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   // goes by itself when too old), at the person's own interval; a changed interval restarts it. The first sound is the
   // urgent route's own (sayOnce), so the first chime comes one interval later.
   let chimer = null, chimeEvery = 0;
+  let urgentTold = false;          // what onUrgent was last told
   function syncChime(up) {
     const every = typeof chime === 'function' ? urgentRepeatSecOf(seenNow()) : 0;
     if (up && every > 0) {

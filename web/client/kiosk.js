@@ -197,6 +197,8 @@ import { createCheckAnswerer } from './call_check.js';
 // Do not disturb with a warning first (note HI 2, 2026-11-30).
 import { DND_COMMAND_TOPIC, DND_ACTIONS, DND_FRAME_KEY, DND_PICTURE_KEY, DND_FIELDS, DND_STATE_TOPIC, DND_ASK_TOPIC, askList, isAskWord, askablePeople, askLookOf, dndEndingMs, dndCallPlan } from './dnd.js';
 import { createDndHost } from './dnd_host.js';
+import { createStatusLight } from './status_light.js';
+import { haBridgeFrom, createHaClient } from './home_assistant.js';
 import { createVoiceLock } from './voice_lock.js';
 import { dndPicture } from './dnd_art.js';
 import { createNotifyHost } from './notify_host.js';
@@ -1277,6 +1279,10 @@ export async function mountKiosk(root, {
   let connCheck = null;          // the screen's half of "Check it works" (call_check.js, row 2.167), the same way
   let dndHost = null;            // Do not disturb on this screen (dnd_host.js, note HI 2), once the screen's person is known
   let dndViewer = '';            // ...and that person (row 2.456: a call during their Do not disturb is sound only)
+  // (2026-12-17, status_light.js) the light beside this screen that shows its person's emergency, call or Do not disturb,
+  // through the Home Assistant bridge on this computer. Made with Do not disturb (startDnd), once the person is known;
+  // with no bridge here it never sends anything.
+  let statusLight = null;
   let notifyHost = null;         // what waits in this screen's person's mailbox (notify_host.js, notifications step 1)
   let notifyStop = null;         // ...its pop-up and corner notices as a stop in the switch lap (notify_stop.js, 2026-12-02)
   let notifyCameFrom = null;     // the stop before the notices, where focus goes back to when they go
@@ -1304,6 +1310,7 @@ export async function mountKiosk(root, {
     // Status icons: what was lent on a call ends with it (an "always" is a real grant from then on, not a lend).
     if (!on) lentNow.clear();
     try { statusIcons?.poke(); } catch { /* not built yet */ }
+    try { statusLight?.set('call', !!on); } catch (err) { console.error('kiosk: status light', err); }
   }
   // *** THE CALL TRANSPORT — the reason the Call panel could never ring. ***
   //
@@ -9132,6 +9139,12 @@ export async function mountKiosk(root, {
   function startDnd(viewer) {
     if (dndStarted || torn || makeState || embedded || !profiles.personStateURL) return;
     dndStarted = true;
+    if (viewer && !statusLight) {
+      try {
+        const base = haBridgeFrom();
+        statusLight = createStatusLight({ client: base ? createHaClient({ base }) : null });
+      } catch (err) { console.error('kiosk: status light', err); statusLight = null; }
+    }
     try {
       dndViewer = viewer;
       dndHost = createDndHost({
@@ -9161,7 +9174,9 @@ export async function mountKiosk(root, {
         label: () => { try { return screenNames.get(bootProfileId) || ''; } catch { return ''; } },
         // The Dial's Quiet entry reads "End do not disturb" while anybody's is on (Mike, 2026-11-30).
         // A notification held while this person's is on shows the moment it ends (notify_host.js).
-        onChange: (st) => { try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } try { notifyHost?.paint(); } catch { /* not built */ } },
+        onChange: (st) => { try { bus.publish(DND_STATE_TOPIC, st); } catch { /* not load-bearing */ } try { notifyHost?.paint(); } catch { /* not built */ }
+          // (status_light.js) amber only while THIS screen's person's own is on (not its warning, not paused).
+          try { statusLight?.set('dnd', (st?.people || []).some((p) => p.id === viewer && p.phase === 'on')); } catch { /* not load-bearing */ } },
         // WHOM THE WARNING ASKS (Mike, row 2.386; dnd.js askList): the speaker's own choice on their row (`askTo`),
         // by default the people who sign in themselves (2026-12-13, note JJ 5: never a card this account looks after
         // unless chosen), joined cards included (note JI 3: `reachable` had left a joined card out). Groups are the account's
@@ -9388,6 +9403,8 @@ export async function mountKiosk(root, {
                 // (note KE 3 b) an emergency's repeat: the soft chime, at the screen's master volume (the room panel's way).
                 // Hush silences it like every other sound here; the notice itself stays, and their phone still gets it.
                 chime: () => { if (audio?.isHushed?.()) return; const l = Number(audio?.master?.()); playSound('chime-soft', { level: Number.isFinite(l) ? l : 1 }); },
+                // (status_light.js) the status light shows the emergency while it waits for an answer.
+                onUrgent: (up) => { try { statusLight?.set('emergency', up); } catch { /* not load-bearing */ } },
                 dndPhase: () => { try { return (dndHost?.status() || []).find((s) => s.id === viewer)?.phase || 'off'; } catch { return 'off'; } },
                 // (step 4) when it began, from the row, so a summary covers the whole time even on a screen opened during it
                 dndSince: () => { try { return Number((dndHost?.status() || []).find((s) => s.id === viewer)?.since); } catch { return NaN; } },
@@ -11684,6 +11701,7 @@ export async function mountKiosk(root, {
     try { connCheck?.destroy(); } catch { /* already gone */ } connCheck = null;
       try { dndHost?.destroy(); } catch { /* already gone */ } dndHost = null;
       try { notifyHost?.destroy(); } catch { /* already gone */ } notifyHost = null;
+    try { statusLight?.destroy(); } catch { /* already gone */ } statusLight = null;
       try { notifyStop?.destroy(); } catch { /* already gone */ } notifyStop = null;
       try { checkInNote?.destroy(); } catch { /* already gone */ } checkInNote = null;
       try { statusStrip?.destroy(); } catch { /* already gone */ } statusStrip = null;
