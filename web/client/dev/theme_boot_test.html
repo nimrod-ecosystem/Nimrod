@@ -87,7 +87,8 @@ try {
     check('theme_boot.js is a classic script (no import/export: it must run before the body is drawn)', !/^\s*(import|export)\s/m.test(src));
     check('the hold has a wait, so a release that never comes cannot keep a theme off for ever', Number.isFinite(PAGE_THEME_WAIT_MS) && PAGE_THEME_WAIT_MS > 0, PAGE_THEME_WAIT_MS);
     // Every page that paints its own <html> from a stored or signed-in theme carries the early script.
-    const PAGES = ['landing', 'wallpapers', 'bricks', 'talk', 'call', 'checkin', 'intercom', 'join', 'notes', 'phone_mic', 'play',
+    // ('talk' left the list when talk.html was retired for the Board module, 98ae1486, 2026-12-15.)
+    const PAGES = ['landing', 'wallpapers', 'bricks', 'call', 'checkin', 'intercom', 'join', 'notes', 'phone_mic', 'play',
       'claude', 'helper', 'private-network', 'search_keys', 'pair', 'reviews', 'home', 'library', 'modules', 'kiosk'];
     const missing = [];
     for (const p of PAGES) {

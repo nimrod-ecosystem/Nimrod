@@ -72,6 +72,9 @@ const TYPES_IN_FILE = Object.freeze({
   settings_pages: ['page_devices', 'page_dashboards', 'page_media', 'page_notifications', 'page_remote', 'page_records', 'page_rules', 'page_scenes'],
   page_parts: ['page_you', 'page_messages', 'page_recommended', 'page_people', 'page_connect'],
   lesson_player: ['lessons', 'lesson_player'],
+  // (fa817728, 2026-12-15) the Data manager and Data info: files named with the underscore, types without.
+  data_manager: ['datamanager'],
+  data_info: ['datainfo'],
 });
 const FILE_FOR_TYPE = Object.freeze(Object.fromEntries(
   Object.entries(TYPES_IN_FILE).flatMap(([f, ts]) => ts.map((t) => [t, f]))));
