@@ -26,7 +26,7 @@ import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
 import '../modules/todo.js';
 import { TODO_VERB_TOPICS, TODO_SORTS, TODO_VIEW_KEY, todoView, todoFacets, narrowTasks, todoShown } from '../modules/todo.js';
-import { sortForShowing } from '../todo_md.js';
+import { sortForShowing, subtaskProgress } from '../todo_md.js';
 import { CATALOG } from '../modules_catalog.js';
 
 const out = document.getElementById('results');
@@ -402,6 +402,36 @@ try {
     off.h.querySelector('[data-td-add]').requestSubmit();
     check('"Write the day a task is added" off: no ➕', await until(() => /- \[ \] Unstamped one \^t[0-9a-f]{4}/.test(file._text())), file._text());
     for (const x of [a, b, c, nb, off]) { x.i.destroy(); x.h.remove(); }
+  }
+
+  section('the count, and how far each task is (row 2.681)');
+  {
+    const CT = ['- [ ] Clean the garage ^tc1', '    - [x] Sweep ^tc2', '    - [ ] Shelves ^tc3', '        - [x] Buy brackets ^tc4',
+      '        - [ ] Put them up ^tc5', '    - The broom is in the shed.', '- [x] Sort the post ^tc6', '    - [ ] Pay the gas bill ^tc7',
+      '- [x] Water the plants ^tc8', '- [ ] Ring the bank ^tc9', ''].join('\n');
+    const dd = parseTodo(CT);
+    check('*** sub-tasks counted at every depth; a plain step is not a sub-task ***', J(subtaskProgress(dd.tasks[0])) === J({ done: 2, total: 4, open: 2 })
+      && J(subtaskProgress(dd.tasks[3])) === J({ done: 0, total: 0, open: 0 }));
+    file._set(CT);
+    const hc = document.createElement('div'); hc.className = 'host'; hc.style.height = '700px'; document.body.append(hc);
+    const ic = mountModule('todo', { mount: hc, bus: createBus(), state: null, events: null, user: null, profileId: 'p', personId: null,
+      instanceId: 'tdc1', folderStore: store, now: () => new Date(2026, 11, 10, 9) });
+    await ic.init();
+    await until(() => ic.impl.__probe().state === 'ok');
+    check('*** the count is of TOP-LEVEL open tasks: 2 to do (not the 4 open sub-tasks) ***', hc.querySelector('[data-td-count]')?.textContent === '2 to do',
+      hc.querySelector('[data-td-say="ok"]')?.textContent);
+    check('...and it says a ticked task still has sub-tasks left', hc.querySelector('[data-td-count-ticked]')?.dataset.tdCountTicked === '1'
+      && /one ticked task has sub-tasks left/.test(hc.querySelector('[data-td-say="ok"]').textContent));
+    const pr = (k) => hc.querySelector(`[data-td-task="${k}"] > button [data-td-progress]`);
+    check('*** "2 of 4 done" inside the task ***', pr('tc1')?.textContent === '2 of 4 done', pr('tc1')?.textContent);
+    check('a sub-task with sub-tasks has its own: "1 of 2 done"', pr('tc3')?.textContent === '1 of 2 done');
+    check('a task with no sub-tasks says nothing of the kind', !pr('tc9') && !pr('tc8'));
+    const flag = hc.querySelector('[data-td-task="tc6"] > button [data-td-tickedopen]');
+    check('*** a ticked task with a sub-task not done says so ***', flag?.textContent === 'Ticked, but a sub-task is not done', flag?.textContent);
+    check('a ticked task with nothing left does not', !hc.querySelector('[data-td-task="tc8"] [data-td-tickedopen]'));
+    const qc = hc.querySelector('[data-td-q]'); qc.value = 'brackets'; qc.dispatchEvent(new Event('input', { bubbles: true }));
+    check('*** searched, the count on a task is still of all its sub-tasks, not only the ones shown ***', pr('tc1')?.textContent === '2 of 4 done', pr('tc1')?.textContent);
+    ic.destroy(); hc.remove();
   }
 
   section('nothing waits on anybody');

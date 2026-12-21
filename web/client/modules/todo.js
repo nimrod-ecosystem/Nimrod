@@ -19,7 +19,7 @@
 
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
-import { parseTodo, addTask, updateTask, tickPatch, fitsIn, TODO_PRIORITY_LEVELS, PRIORITY_ORDER } from '../todo_md.js';
+import { parseTodo, addTask, updateTask, tickPatch, fitsIn, TODO_PRIORITY_LEVELS, PRIORITY_ORDER, subtaskProgress } from '../todo_md.js';
 import { matchesQuery, queryWords, sortWith, searchBoxHTML, selectHTML, labelledSelectHTML, filtersButtonHTML, ensureSortFilterCss } from '../sort_filter.js';
 import { readList, changeList, allow, TODO_DEFAULT_LIST, listFileName, readRecord, changeRecord } from '../todo_folder.js';
 import { boardColumns, BOARD_COLUMNS, cueIcon, cuesFor, cueTask, cueLabel } from '../task_cues.js';
@@ -264,7 +264,7 @@ const STYLE = `
 .td-task[aria-pressed="true"] .td-words{text-decoration:line-through;color:var(--text-muted)}
 .td-box{flex:none;font-size:1.2em;line-height:1.1}
 .td-meta{display:block;color:var(--text-muted);font-size:.9em}
-.td-meta .is-late{color:var(--danger, var(--text));font-weight:700}
+.td-meta .is-late,.td-say .is-late{color:var(--danger, var(--text));font-weight:700}
 .td-root summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;padding:4px 8px;
   border-radius:10px;color:var(--text-muted)}
 .td-root summary::-webkit-details-marker{display:none}
@@ -331,6 +331,8 @@ registerModule(
     // searched for"); `memPicked` is what was picked here, for a screen with nowhere to keep it; `view` is what is drawn.
     let query = '', memPicked = null, view = todoView(TODO_DEFAULTS), moreOpen = false, toolsSig = '', qAdopted = false;
     let pRow = null, pRowPid = '';
+    // (row 2.681) Each task's sub-tasks, counted from the FILE's tree (not the searched or filtered one): by task key.
+    let progress = new Map();
     const instanceId = String(ctx.instanceId || 'todo').replace(/[^A-Za-z0-9_-]/g, '');
     const who = () => {
       const set = String(cfg.who || '').trim();
@@ -444,7 +446,14 @@ registerModule(
       if (r) return routineHTML(t, r);
       const key = t.id || `L${t.line}`;
       const late = !t.done && t.due && t.due < today(now());
+      // (row 2.681) "3 of 5 done", from the whole task (a search or filter may be showing only some of its sub-tasks), and
+      // a ticked task with sub-tasks still open says so: ticking the task does not tick them, and a list that looked done
+      // with work left inside it is the thing this line is for.
+      const prog = progress.get(key) || subtaskProgress(t);
+      const tickedOpen = t.done && prog.open > 0;
       const meta = [
+        tickedOpen ? `<span class="is-late" data-td-tickedopen="${prog.open}">Ticked, but ${prog.open === 1 ? 'a sub-task is' : `${prog.open} sub-tasks are`} not done</span>` : '',
+        prog.total ? `<span data-td-progress="${prog.done}/${prog.total}">${prog.done} of ${prog.total} done</span>` : '',
         t.due ? `<span class="${late ? 'is-late' : ''}">${late ? 'Overdue: ' : 'Due '}${esc(t.due)}</span>` : '',
         t.priority && t.priority !== 'normal' && levels().length > 1 ? esc(PRIORITY_WORD[t.priority] || '') : '',
         // A task with steps says so in its own line (row 2.594).
@@ -535,6 +544,11 @@ registerModule(
       } else {
         doc = parseTodo(read.text);
         lastLines = doc.lines;
+        progress = new Map();
+        { const w = (ts) => { for (const x of ts) { progress.set(x.id || `L${x.line}`, subtaskProgress(x)); w(x.children); } }; w(doc.tasks); }
+        // (row 2.681) The count is of TOP-LEVEL tasks (a sub-task is a step of its task, shown as "3 of 5" on it), plus the
+        // ticked ones that still have sub-tasks open, so those are not lost from the count.
+        const tickedOpen = doc.tasks.filter((t) => t.done && subtaskProgress(t).open > 0).length;
         // (row 2.679) The view's search, filters and order; with nothing chosen, the order the list always had.
         const shown = todoShown(doc.tasks, view, { levels: levels() });
         const base = todoView(cfg);
@@ -559,7 +573,8 @@ registerModule(
               <ul class="td-list">${c.tasks.map((x) => taskHTML(x)).join('') || '<li class="td-say">Nothing here</li>'}</ul></section>`).join('')}</div>`
           : `<ul class="td-list">${shown.map((x) => taskHTML(x)).join('')}</ul>`;
         boardNow = false;
-        body = `${addRow}${fitRow}${note}<p class="td-say" data-td-say="ok">${left ? `${left} to do` : 'Nothing to do'}${where ? ` · ${esc(where)}/${esc(listFileName(listName()))}` : ''}</p>
+        body = `${addRow}${fitRow}${note}<p class="td-say" data-td-say="ok"><span data-td-count="${left}">${left ? `${left} to do` : 'Nothing to do'}</span>${tickedOpen
+          ? ` · <span class="is-late" data-td-count-ticked="${tickedOpen}">${tickedOpen === 1 ? 'one ticked task has' : `${tickedOpen} ticked tasks have`} sub-tasks left</span>` : ''}${where ? ` · ${esc(where)}/${esc(listFileName(listName()))}` : ''}</p>
           ${narrowRow}${tasksHTML}`;
       }
       // Keep what somebody was typing across a redraw.

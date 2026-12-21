@@ -215,6 +215,21 @@ export function allTasks(doc) {
   return out;
 }
 
+/**
+ * HOW FAR A TASK'S SUB-TASKS ARE (row 2.681, Mike 2026-12-21: "each task's sub-steps as '3 of 5' inside it"):
+ * { done, total, open } over every sub-task under it, at any depth. A plain indented line (a step or a note) has no box
+ * to tick, so it is not counted. Argued (Rule 2), any depth: FOR, a sub-sub-task is still something left to do under this
+ * task, and "3 of 5" that hides two open ones a level down says the task is nearer done than it is. AGAINST: a deep list
+ * gives a big number the eye cannot match to the rows under it; each sub-task with its own sub-tasks shows its own count,
+ * so the rows can still be checked one level at a time. PURE.
+ */
+export function subtaskProgress(t) {
+  let done = 0, total = 0;
+  const walk = (ts) => { for (const c of ts || []) { total += 1; if (c.done) done += 1; walk(c.children); } };
+  walk(t?.children);
+  return { done, total, open: total - done };
+}
+
 export function findTask(doc, id) {
   return allTasks(doc).find((t) => t.id === id) || null;
 }
