@@ -61,6 +61,28 @@ jobs:
             - name: M5GFX
           enable-deltas-report: false
 
+  puzzle_board:
+    # The AtomS3R driving a row of Puzzle units (firmware/puzzle_board): FastLED for the LEDs, M5Unified for the button,
+    # tilt and its own screen. FastLED pinned to the version it was compiled with on the desktop.
+    name: Puzzle board (AtomS3R)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: m5stack:esp32:m5stack_atoms3r:FlashSize=8M,PartitionScheme=default_8MB
+          platforms: |
+            - name: m5stack:esp32
+              source-url: https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          sketch-paths: |
+            - firmware/puzzle_board
+          libraries: |
+            - name: M5Unified
+            - name: M5GFX
+            - name: FastLED
+              version: 3.10.3
+          enable-deltas-report: false
+
   protocol:
     # The wire format is the thing both ends copy from, so it is checked on every push
     # regardless of which board changed. No dependencies, no board, about a second.
