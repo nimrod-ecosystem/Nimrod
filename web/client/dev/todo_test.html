@@ -25,7 +25,8 @@ import { addTask, updateTask, parseTodo } from '../todo_md.js';
 import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
 import '../modules/todo.js';
-import { TODO_VERB_TOPICS } from '../modules/todo.js';
+import { TODO_VERB_TOPICS, TODO_SORTS, TODO_VIEW_KEY, todoView, todoFacets, narrowTasks, todoShown } from '../modules/todo.js';
+import { sortForShowing } from '../todo_md.js';
 import { CATALOG } from '../modules_catalog.js';
 
 const out = document.getElementById('results');
@@ -94,7 +95,7 @@ try {
   section('the module');
   const m = getManifest('todo');
   check('registered as "todo", on the new core, with its settings', m?.title === 'To-do' && m.core === 'new'
-    && m.settings.map((s) => s.key).join() === 'list,showDone,look,columns,folds,priorities,checkKinds,checkEverySec,who,recordsFolder,lateAfterMin,earlyMin,lookBackDays,idleMin');
+    && m.settings.map((s) => s.key).join() === 'list,showDone,look,columns,folds,sort,onlyFor,onlyBy,onlyPriority,remember,keepSearch,stampAdded,priorities,checkKinds,checkEverySec,who,recordsFolder,lateAfterMin,earlyMin,lookBackDays,idleMin');
   check('found by its other names (row 2.594)', ['todo', 'tasks', 'checklist'].every((w) => (m.alsoKnownAs || []).includes(w)));
   check('*** in the catalog (beta, touch) ***', CATALOG.some((c) => c.type === 'todo' && c.stage === 'beta' && c.use === 'touch'));
   file._set(['- [ ] Later one 📅 2026-12-30 ^ta001', '- [ ] Call the pharmacy ⏫ 📅 2026-12-01 ^ta002', '    - [ ] Find the number',
@@ -130,7 +131,7 @@ try {
   const input = host.querySelector('[data-td-add] input');
   input.value = 'Ring the bank';
   host.querySelector('[data-td-add] button').click();
-  check('*** typed and added: the file has it, and the panel ***', await until(() => /- \[ \] Ring the bank \^t[0-9a-f]{4}/.test(file._text())
+  check('*** typed and added: the file has it, and the panel ***', await until(() => /- \[ \] Ring the bank ➕ 2026-12-10 \^t[0-9a-f]{4}/.test(file._text())
     && probe().tasks.some((t) => t.words === 'Ring the bank')), file._text());
   file._set(`${file._text()}- [ ] From Obsidian ^ta009\n`);
   await probe().refresh();
@@ -308,6 +309,101 @@ try {
     instI.destroy(); hostI.remove();
   }
 
+  section('search, sort and filter (row 2.679, on sort_filter.js)');
+  {
+    const SF = ['- [ ] Call the pharmacy #by/mike #owner/mike ⏫ 📅 2026-12-01 ➕ 2026-11-20 ^tf1',
+      '    - [ ] Find the prescription number #owner/code ^tf2',
+      '- [ ] Paint the door #by/chat #owner/code 🔽 ➕ 2026-12-05 ^tf3',
+      '- [ ] Buy milk #by/mike 📅 2026-12-09 ^tf4',
+      '- [x] Send the sign-off #by/chat ✅ 2026-12-02 ^tf5', ''].join('\n');
+    const d = parseTodo(SF);
+    const words = (ts) => ts.map((t) => t.text.split(' ')[0]);
+    const order = (sort, extra = {}) => J(words(todoShown(d.tasks, { ...todoView({}), sort, ...extra })));
+    check('the orders: due, priority, newest, oldest, who it is for', TODO_SORTS.map((x) => x.id).join() === 'due,priority,newest,oldest,owner');
+    check('*** the usual order ("by due date") is the order the list always had (sortForShowing) ***',
+      order('due') === J(words(sortForShowing(d.tasks, { now: new Date(2026, 11, 10) })))
+      && order('due') === J(['Call', 'Buy', 'Paint', 'Send']), order('due'));
+    check('by priority: high, normal, low, done last', order('priority') === J(['Call', 'Buy', 'Paint', 'Send']) && order('priority', { done: 'open' }) === J(['Call', 'Buy', 'Paint']), order('priority'));
+    check('*** newest added first: by the ➕ day; a task with none is older, done last ***', order('newest') === J(['Paint', 'Call', 'Buy', 'Send']), order('newest'));
+    check('oldest added first: the reverse, done still last', order('oldest') === J(['Buy', 'Call', 'Paint', 'Send']), order('oldest'));
+    check('by who it is for (#owner): by name, no one named after, done last', order('owner') === J(['Paint', 'Call', 'Buy', 'Send']), order('owner'));
+    const nar = (q, picked = {}) => narrowTasks(d.tasks, { query: q, facets: todoFacets(d.tasks), picked });
+    const hit = nar('prescription');
+    check('*** search finds a sub-task’s words: its task shows, with only that sub-task, its fold held open ***',
+      hit.length === 1 && hit[0].id === 'tf1' && hit[0].viaChild === true && hit[0].children.length === 1, J(hit.map((t) => t.id)));
+    check('search on a task’s own words shows it whole', J(nar('pharmacy').map((t) => [t.id, t.children.length, !!t.viaChild])) === J([['tf1', 1, false]]));
+    check('the search forgives as everywhere (sort_filter.js): "pharmcy", any order, any case', nar('pharmcy').length === 1 && nar('DOOR paint').length === 1);
+    check('the names on a task are searched too ("chat")', J(nar('chat').map((t) => t.id)) === J(['tf3', 'tf5']));
+    check('*** for (#owner/code): the task for code, and the task whose sub-task is ***', J(nar('', { owner: 'code' }).map((t) => t.id)) === J(['tf1', 'tf3']));
+    check('added by (#by/chat)', J(nar('', { by: 'chat' }).map((t) => t.id)) === J(['tf3', 'tf5']));
+    check('for no one named', J(nar('', { owner: 'none' }).map((t) => t.id)) === J(['tf4', 'tf5']));
+    check('done or not: done ones; not done ones', J(nar('', { done: 'done' }).map((t) => t.id)) === J(['tf5'])
+      && J(nar('', { done: 'open' }).map((t) => t.id)) === J(['tf1', 'tf3', 'tf4']));
+    check('priority: low', J(nar('', { priority: 'low' }).map((t) => t.id)) === J(['tf3']));
+    check('filters and the search together', J(nar('door', { by: 'chat' }).map((t) => t.id)) === J(['tf3']) && nar('milk', { by: 'chat' }).length === 0);
+    const fac = todoFacets(d.tasks);
+    check('the filter choices come from the list: its people, every level', J(fac.find((f) => f.id === 'owner').options.map((o) => o.id)) === J(['any', 'code', 'mike', 'none'])
+      && J(fac.find((f) => f.id === 'by').options.map((o) => o.id)) === J(['any', 'chat', 'mike', 'none']));
+    const v = todoView({ showDone: false, sort: 'nope' }, { sort: 'oldest', owner: 'Bad name!', done: 'maybe', priority: 'high' });
+    check('*** a view: the panel’s settings, then what was picked; a stored value that is no choice is dropped ***',
+      v.sort === 'oldest' && v.owner === 'any' && v.done === 'open' && v.priority === 'high', J(v));
+
+    // The panel: the shared controls, remembered on the PERSON's row.
+    file._set(SF);
+    const rows = new Map();
+    const fakeRow = () => { let dd = {}; const subs = new Set(); return { sets: [], load: async () => {}, get: () => dd,
+      set(pt) { dd = { ...dd, ...pt }; this.sets.push(pt); for (const f of subs) f(dd); }, subscribe(f) { subs.add(f); return () => subs.delete(f); }, destroy() {} }; };
+    const makePersonState = (pid, key) => { const k = `${pid}:${key}`; if (!rows.has(k)) rows.set(k, fakeRow()); return rows.get(k); };
+    const mk = async (id, extra = {}) => {
+      const h = document.createElement('div'); h.className = 'host'; document.body.append(h);
+      const i = mountModule('todo', { mount: h, bus: createBus(), state: null, events: null, user: null, profileId: 'p', personId: 'p1', makePersonState,
+        instanceId: id, folderStore: store, now: () => new Date(2026, 11, 10, 9), ...extra });
+      await i.init();
+      await until(() => i.impl.__probe().state === 'ok');
+      return { h, i };
+    };
+    const top = (h) => [...h.querySelectorAll('.td-list > li > [data-td-tick] .td-words')].map((x) => x.textContent.split(' ')[0]);
+    const a = await mk('tdsf1');
+    const qBox = a.h.querySelector('[data-td-q]');
+    check('*** the shared controls: sort_filter.js’s search box, Order and Filters…, with its look ***', !!qBox && qBox.classList.contains('sf-search')
+      && !!a.h.querySelector('select.sf-select[data-td-sort]') && !!a.h.querySelector('button.sf-btn[data-td-morebtn]') && !!document.getElementById('sort-filter-css'));
+    check('the search box is not a stop on a switch’s walk; Order is', !a.i.impl.__probe().walk.stops().includes(qBox)
+      && a.i.impl.__probe().walk.stops().includes(a.h.querySelector('[data-td-sort]')));
+    qBox.value = 'prescription'; qBox.dispatchEvent(new Event('input', { bubbles: true }));
+    check('*** typed: only the task whose sub-task matched, its fold open, and a line that says so ***', J(top(a.h)) === J(['Call'])
+      && a.h.querySelector('[data-td-fold]')?.open && /Showing 1 of 4 for “prescription”/.test(a.h.querySelector('[data-td-narrowed]')?.textContent || ''),
+      J(top(a.h)));
+    check('the search box is the same element after the redraw (typing is never interrupted)', a.h.querySelector('[data-td-q]') === qBox);
+    check('a search is not remembered (keepSearch off)', !rows.get(`p1:${TODO_VIEW_KEY}`)?.sets.length);
+    a.h.querySelector('[data-td-clear]').click();
+    check('Back to the usual: the search is empty and everything shows', qBox.value === '' && J(top(a.h)) === J(['Call', 'Buy', 'Paint', 'Send']), J(top(a.h)));
+    const sel = a.h.querySelector('[data-td-sort]'); sel.value = 'newest'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+    check('Order: newest added first', J(top(a.h)) === J(['Paint', 'Call', 'Buy', 'Send']), J(top(a.h)));
+    a.h.querySelector('[data-td-morebtn]').click();
+    check('Filters… opens the filters: for, added by, done, priority', !a.h.querySelector('[data-td-more]').hidden
+      && J([...a.h.querySelectorAll('[data-td-facet]')].map((x) => x.dataset.tdFacet)) === J(['owner', 'by', 'done', 'priority']));
+    const own = a.h.querySelector('[data-td-facet="owner"]'); own.value = 'code'; own.dispatchEvent(new Event('change', { bubbles: true }));
+    check('*** for code: two shown, and the button says a filter is on ***', J(top(a.h)) === J(['Paint', 'Call'])
+      && /1 on/.test(a.h.querySelector('[data-td-morebtn]').textContent), J(top(a.h)));
+    const row = rows.get(`p1:${TODO_VIEW_KEY}`);
+    check('*** remembered on the person’s own row, by list ***', J(row?.get()?.['to-do']) === J({ sort: 'newest', done: 'any', priority: 'any', owner: 'code', by: 'any' }), J(row?.get()));
+    const b = await mk('tdsf2');
+    check('*** another panel for the same person starts where they left it ***', J(top(b.h)) === J(['Paint', 'Call']) && b.i.impl.__probe().view.sort === 'newest', J(top(b.h)));
+    const c = await mk('tdsf3', { personId: 'p2' });
+    check('another person starts from the panel’s settings', J(top(c.h)) === J(['Call', 'Buy', 'Paint', 'Send']), J(top(c.h)));
+    const nb = await mk('tdsf4', { state: { get: () => ({ remember: 'no', sort: 'priority' }), subscribe: () => () => {} } });
+    check('"Remember": No - the panel’s own settings, whatever the person picked elsewhere', J(top(nb.h)) === J(['Call', 'Buy', 'Paint', 'Send'])
+      && nb.i.impl.__probe().view.sort === 'priority');
+    const before = row.sets.length;
+    const s4 = nb.h.querySelector('[data-td-sort]'); s4.value = 'oldest'; s4.dispatchEvent(new Event('change', { bubbles: true }));
+    check('...and what is picked there is kept for that panel’s life only', row.sets.length === before && J(top(nb.h)) === J(['Buy', 'Call', 'Paint', 'Send']));
+    const off = await mk('tdsf5', { state: { get: () => ({ stampAdded: false }), subscribe: () => () => {} } });
+    const inp = off.h.querySelector('[data-td-add] input'); inp.value = 'Unstamped one';
+    off.h.querySelector('[data-td-add]').requestSubmit();
+    check('"Write the day a task is added" off: no ➕', await until(() => /- \[ \] Unstamped one \^t[0-9a-f]{4}/.test(file._text())), file._text());
+    for (const x of [a, b, c, nb, off]) { x.i.destroy(); x.h.remove(); }
+  }
+
   section('nothing waits on anybody');
   const host2 = document.createElement('div'); host2.className = 'host'; document.body.append(host2);
   const inst2 = mountModule('todo', { mount: host2, bus: createBus(), state: null, events: null, user: null, profileId: 'p', personId: null,
@@ -315,6 +411,7 @@ try {
   await inst2.init();
   check('*** no folder: a line saying where to choose one, no box, no gate ***', inst2.impl.__probe().say === 'none'
     && !host2.querySelector('[data-td-add]') && /Your own folders/.test(host2.textContent));
+  check('...and no search or filters drawn (hidden wins over .sf-tools’ display:flex)', getComputedStyle(host2.querySelector('[data-td-tools]')).display === 'none');
   inst2.destroy(); host2.remove();
   const host4 = document.createElement('div'); host4.className = 'host'; document.body.append(host4);
   const inst4 = mountModule('todo', { mount: host4, bus: createBus(), state: null, events: null, user: null, profileId: 'p', personId: null,

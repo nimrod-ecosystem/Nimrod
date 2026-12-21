@@ -19,13 +19,17 @@
 
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
-import { parseTodo, sortForShowing, addTask, updateTask, tickPatch, fitsIn, TODO_PRIORITY_LEVELS } from '../todo_md.js';
+import { parseTodo, addTask, updateTask, tickPatch, fitsIn, TODO_PRIORITY_LEVELS, PRIORITY_ORDER } from '../todo_md.js';
+import { matchesQuery, queryWords, sortWith, searchBoxHTML, selectHTML, labelledSelectHTML, filtersButtonHTML, ensureSortFilterCss } from '../sort_filter.js';
 import { readList, changeList, allow, TODO_DEFAULT_LIST, listFileName, readRecord, changeRecord } from '../todo_folder.js';
 import { boardColumns, BOARD_COLUMNS, cueIcon, cuesFor, cueTask, cueLabel } from '../task_cues.js';
 import { parseRoutine, routineStatus, slotForRun, appendRun, parseRecords, recordFileName, describe, dayOf, timeOf } from '../routine.js';
 
 export const TODO_TYPE = 'todo';
 export const TODO_VERB_TOPICS = walkVerbs(TODO_TYPE);
+// The person's own row that keeps what they picked on a To-do panel, by list: { [list name, lower case]: { sort, done,
+// priority, owner, by, q? } | null }. null: back to the panel's settings.
+export const TODO_VIEW_KEY = 'todo-view';
 
 // Each number argued (Rule 1), each a setting:
 //   checkEverySec 30: a tick made in Obsidian shows here within half a minute, and reading one small file twice a minute
@@ -50,9 +54,23 @@ export const TODO_VERB_TOPICS = walkVerbs(TODO_TYPE);
 // the rest) or 'who'. Argued (Rule 2): FOR the list as the default, it is what every list here has looked like, it reads
 // on a phone, and a switch walks it top to bottom. AGAINST: the board shows at a glance what is late and whose it is,
 // which is what Mike asked the active view for. It is one press away in the settings either way.
+// SEARCH, SORT AND FILTER (row 2.679, Mike 2026-12-21: "using the site's one shared search (sort_filter.js), not a new
+// one"). The panel's own settings are where a view STARTS: sort 'due', every priority, anyone's, anyone added, done tasks
+// as "Done tasks" says. What somebody then picks on the panel is remembered (remember 'person'): on their own row, so it
+// follows them to their other screens. Argued (Rule 2): FOR per person, Mike asked for it, and two people looking at one
+// family list want different things (mine, everybody's). AGAINST: one person with two panels of the same list gets the
+// same view in both; 'panel' keeps it on the panel instead, 'no' starts from the settings every time.
+//   sort 'due': the order this list always had (overdue, then soonest, then priority; todo_md.js sortForShowing), so
+//     nobody's list changes order under them.
+//   keepSearch false: a search remembered overnight is a list that looks half empty the next morning with nothing on
+//     screen to say why. AGAINST: somebody who always looks for one word; for them it is one press.
+//   stampAdded true: a task added here gets the Tasks plugin's ➕ day (the plugin's own "set created date" does the same),
+//     so "date added" has something to sort by. A task with no ➕ counts as older than any that has one, in file order.
+//     AGAINST: one more mark on the line in Obsidian; off writes none.
 export const TODO_DEFAULTS = Object.freeze({ list: TODO_DEFAULT_LIST, showDone: true, priorities: 'three', checkEverySec: 30,
   who: '', recordsFolder: 'Records', lateAfterMin: 60, earlyMin: 60, lookBackDays: 7, idleMin: 30, folds: 'open',
-  checkKinds: 'code, research, data', look: 'list', columns: 'when' });
+  checkKinds: 'code, research, data', look: 'list', columns: 'when',
+  sort: 'due', onlyPriority: 'any', onlyFor: '', onlyBy: '', remember: 'person', keepSearch: false, stampAdded: true });
 /** The kinds that get a check, from the setting's words. PURE. */
 export const checkKindsOf = (s) => String(s ?? '').split(/[,\s]+/).map((k) => k.trim().toLowerCase()).filter((k) => /^[a-z0-9_-]+$/.test(k));
 const STATUS_WORD = { doing: 'Doing', check: 'Waiting for a check' };
@@ -62,6 +80,107 @@ const nameWord = (n) => String(n || '').replace(/^./, (c) => c.toUpperCase());
 const FIT_SHOWN = 3;
 /** 90 -> '1 hour 30 min', 15 -> '15 min'. PURE. */
 export const minWords = (n) => { const h = Math.floor(n / 60), m = n % 60; return [h ? `${h} hour${h === 1 ? '' : 's'}` : '', m ? `${m} min` : ''].filter(Boolean).join(' '); };
+// ---------------------------------------------------------------------------------------------------
+// SEARCH, SORT AND FILTER, PURE (row 2.679). The rules are sort_filter.js's; these are only the To-do's facets and orders.
+// ---------------------------------------------------------------------------------------------------
+const NAME_RE = /^[A-Za-z0-9_-]+$/;
+const prioRank = (t) => { const i = PRIORITY_ORDER.indexOf(t.priority || 'normal'); return i < 0 ? PRIORITY_ORDER.indexOf('normal') : i; };
+const doneLast = (a, b) => (a.done === b.done ? 0 : a.done ? 1 : -1);
+const byDue = (a, b) => ((a.due || '') === (b.due || '') ? 0 : !a.due ? 1 : !b.due ? -1 : a.due < b.due ? -1 : 1);
+const byPrio = (a, b) => prioRank(a) - prioRank(b);
+// Added: the ➕ day; a task without one is older than any with one, and among those the later line is the newer.
+const addedCmp = (a, b) => ((a.created || '') === (b.created || '') ? (a.line ?? 0) - (b.line ?? 0) : (a.created || '') < (b.created || '') ? -1 : 1);
+const ownerOf = (t) => String(t.owner || '').toLowerCase();
+const byOwner = (a, b) => { const x = ownerOf(a), y = ownerOf(b); return x === y ? 0 : !x ? 1 : !y ? -1 : x.localeCompare(y); };
+// DONE ONES STAY LAST IN EVERY ORDER (when they are shown at all): the list is for what is left to do. Ties keep file order.
+export const TODO_SORTS = Object.freeze([
+  Object.freeze({ id: 'due', label: 'By due date, overdue first', compare: (a, b) => doneLast(a, b) || byDue(a, b) || byPrio(a, b) }),
+  Object.freeze({ id: 'priority', label: 'By priority', compare: (a, b) => doneLast(a, b) || byPrio(a, b) || byDue(a, b) }),
+  Object.freeze({ id: 'newest', label: 'Newest added first', compare: (a, b) => doneLast(a, b) || addedCmp(b, a) }),
+  Object.freeze({ id: 'oldest', label: 'Oldest added first', compare: (a, b) => doneLast(a, b) || addedCmp(a, b) }),
+  Object.freeze({ id: 'owner', label: 'By who it is for', compare: (a, b) => doneLast(a, b) || byOwner(a, b) || byDue(a, b) || byPrio(a, b) }),
+]);
+export const TODO_DONE_OPTIONS = Object.freeze([{ id: 'any', label: 'Done or not' }, { id: 'open', label: 'Not done' }, { id: 'done', label: 'Done' }]);
+const DONE_IDS = TODO_DONE_OPTIONS.map((o) => o.id);
+const nameOk = (v) => v === 'any' || v === 'none' || NAME_RE.test(String(v || ''));
+
+/** The words a task is found by: its own words, its steps, and the names and dates on it. Its sub-tasks are searched on their own. PURE. */
+export function taskWords(t) {
+  return [t.text, ...(t.notes || []), t.owner, t.by, t.kind, t.checker, t.due].filter(Boolean).join(' ');
+}
+
+/**
+ * The view a panel starts from, then what somebody picked (validated: a stored value that is no choice is dropped).
+ * { sort, done, priority, owner, by, q }. `owner` / `by`: 'any', 'none' (no one named) or a name, lower case. PURE.
+ */
+export function todoView(cfg = {}, picked = null) {
+  const c = { ...TODO_DEFAULTS, ...(cfg || {}) };
+  const nm = (v) => { const x = String(v || '').trim().toLowerCase(); return x && NAME_RE.test(x) ? x : 'any'; };
+  const base = { sort: TODO_SORTS.some((s) => s.id === c.sort) ? c.sort : 'due', done: c.showDone === false ? 'open' : 'any',
+    priority: PRIORITY_ORDER.includes(c.onlyPriority) ? c.onlyPriority : 'any', owner: nm(c.onlyFor), by: nm(c.onlyBy), q: '' };
+  const p = picked && typeof picked === 'object' ? picked : {};
+  const out = { ...base };
+  if (TODO_SORTS.some((s) => s.id === p.sort)) out.sort = p.sort;
+  if (DONE_IDS.includes(p.done)) out.done = p.done;
+  if (p.priority === 'any' || PRIORITY_ORDER.includes(p.priority)) out.priority = p.priority;
+  for (const k of ['owner', 'by']) if (typeof p[k] === 'string' && nameOk(p[k])) out[k] = p[k].toLowerCase();
+  if (typeof p.q === 'string') out.q = p.q.slice(0, 200);
+  return out;
+}
+
+/**
+ * The facets, as sort_filter.js takes them, with their options from the list itself: the names on its tasks (every
+ * level, sub-tasks too), the priority levels the list offers plus any it holds, and the chosen value even when no task
+ * has it now (so the dropdown can show what is chosen). PURE.
+ */
+export function todoFacets(tasks = [], { levels = TODO_PRIORITY_LEVELS.three, view = {} } = {}) {
+  const all = []; const w = (ts) => { for (const t of ts || []) { all.push(t); w(t.children); } }; w(tasks);
+  const names = (key) => {
+    const got = [...new Set(all.map((t) => String(t[key] || '').toLowerCase()).filter(Boolean))];
+    if (view[key] && !['any', 'none'].includes(view[key]) && !got.includes(view[key])) got.push(view[key]);
+    return got.sort((a, b) => a.localeCompare(b));
+  };
+  const word = (n) => n.replace(/^./, (x) => x.toUpperCase());
+  const people = (key) => [{ id: 'any', label: 'Anyone' }, ...names(key).map((n) => ({ id: n, label: word(n) })), { id: 'none', label: 'No one named' }];
+  const prios = PRIORITY_ORDER.filter((p) => (levels || []).includes(p) || all.some((t) => (t.priority || 'normal') === p) || view.priority === p);
+  const PW = { highest: 'Highest', high: 'High', medium: 'Medium', normal: 'Normal', low: 'Low', lowest: 'Lowest' };
+  const whose = (key) => (t, v) => (v === 'none' ? !t[key] : String(t[key] || '').toLowerCase() === v);
+  return [
+    { id: 'owner', label: 'For', any: 'any', options: people('owner'), test: whose('owner') },
+    { id: 'by', label: 'Added by', any: 'any', options: people('by'), test: whose('by') },
+    { id: 'done', label: 'Done', any: 'any', options: TODO_DONE_OPTIONS, test: (t, v) => (v === 'done' ? !!t.done : !t.done) },
+    { id: 'priority', label: 'Priority', any: 'any', options: [{ id: 'any', label: 'Any' }, ...prios.map((p) => ({ id: p, label: PW[p] }))],
+      test: (t, v) => (t.priority || 'normal') === v },
+  ];
+}
+
+/**
+ * THE SEARCH AND THE FILTERS OVER A TREE (Mike: "search the words in tasks and sub-tasks"). A task stays when it passes
+ * every chosen facet and holds every word typed (sort_filter.js matchesQuery, forgiving as everywhere on the site), and
+ * then all of it shows. A task that does not pass itself still shows when one of its sub-tasks does, with only the ones
+ * that do, marked `viaChild` (the panel opens its fold, so what was found is in sight). The done filter is also applied
+ * to sub-tasks as they are drawn, as "Done tasks" always was. Returns new task objects; the file's are not touched. PURE.
+ */
+export function narrowTasks(tasks = [], { query = '', facets = [], picked = {} } = {}) {
+  const words = queryWords(query);
+  const active = facets.filter((f) => !(picked[f.id] === undefined || picked[f.id] === null || picked[f.id] === '' || picked[f.id] === f.any));
+  if (!words.length && !active.length) return [...tasks];
+  const self = (t) => active.every((f) => { try { return !!f.test(t, picked[f.id]); } catch { return false; } }) && matchesQuery(taskWords(t), words);
+  const keep = (t) => {
+    if (self(t)) return t;
+    const kids = (t.children || []).map(keep).filter(Boolean);
+    return kids.length ? { ...t, children: kids, viaChild: true } : null;
+  };
+  return tasks.map(keep).filter(Boolean);
+}
+
+/** The top-level tasks to draw, narrowed and in the view's order. PURE. */
+export function todoShown(tasks = [], view = todoView(), { levels } = {}) {
+  const facets = todoFacets(tasks, { levels, view });
+  const picked = { owner: view.owner, by: view.by, done: view.done, priority: view.priority };
+  return sortWith(narrowTasks(tasks, { query: view.q, facets, picked }), view.sort, TODO_SORTS);
+}
+
 // *** STEPS SHOWN (row 2.594, Mike 2026-12-13, from a screenshot: every task said "2 more, a step" and he did not find
 // the steps). *** `folds` 'open' (the usual): a task's sub-tasks and steps are shown under it, and its fold says "Hide
 // the 2 sub-tasks and the step"; folded, it says "Show ...". Argued (Rule 2): FOR open, the steps are what somebody
@@ -79,6 +198,22 @@ const SETTINGS = [
       { value: 'who', label: 'By who does it' }] },
   { key: 'folds', label: 'Sub-tasks and steps', kind: 'choice', default: TODO_DEFAULTS.folds, level: 'standard',
     options: [{ value: 'open', label: 'Shown under their task' }, { value: 'closed', label: 'Folded away, shown with a press' }] },
+  // (row 2.679) Where the panel's view starts; what is picked on the panel itself is remembered as "Remember" says.
+  { key: 'sort', label: 'Order, to start with', kind: 'choice', default: TODO_DEFAULTS.sort, level: 'standard',
+    options: TODO_SORTS.map((x) => ({ value: x.id, label: x.label })) },
+  { key: 'onlyFor', label: 'Show only tasks for', kind: 'text', default: TODO_DEFAULTS.onlyFor, level: 'standard', maxLength: 60,
+    note: 'A name as the list writes it in #owner/<name>. Empty: anyone’s.' },
+  { key: 'onlyBy', label: 'Show only tasks added by', kind: 'text', default: TODO_DEFAULTS.onlyBy, level: 'advanced', maxLength: 60,
+    note: 'A name as the list writes it in #by/<name>. Empty: added by anyone.' },
+  { key: 'onlyPriority', label: 'Show only one priority', kind: 'choice', default: TODO_DEFAULTS.onlyPriority, level: 'advanced',
+    options: [{ value: 'any', label: 'Every priority' }, ...PRIORITY_ORDER.map((x) => ({ value: x, label: x.replace(/^./, (c) => c.toUpperCase()) }))] },
+  { key: 'remember', label: 'Remember the order and filters picked on the panel', kind: 'choice', default: TODO_DEFAULTS.remember, level: 'standard',
+    options: [{ value: 'person', label: 'For each person, on all their screens' }, { value: 'panel', label: 'On this panel' },
+      { value: 'no', label: 'No: start from these settings each time' }] },
+  { key: 'keepSearch', label: 'Remember what was searched for', kind: 'toggle', default: TODO_DEFAULTS.keepSearch, level: 'advanced',
+    onLabel: 'Yes', offLabel: 'No, the search starts empty' },
+  { key: 'stampAdded', label: 'Write the day a task is added', kind: 'toggle', default: TODO_DEFAULTS.stampAdded, level: 'advanced',
+    onLabel: 'Yes (➕ and the date, as the Tasks plugin does)', offLabel: 'No' },
   { key: 'priorities', label: 'Priority levels', kind: 'choice', default: TODO_DEFAULTS.priorities, level: 'advanced',
     options: [{ value: 'three', label: 'Three: high, normal, low' }, { value: 'five', label: 'Five' }, { value: 'none', label: 'None' }] },
   { key: 'checkKinds', label: 'Kinds of task that get a check before they are done', kind: 'text', default: TODO_DEFAULTS.checkKinds,
@@ -148,6 +283,11 @@ const STYLE = `
 .td-step{font-size:1.4rem;line-height:1.3;margin:0}
 .td-run-btns{display:flex;flex-wrap:wrap;gap:8px}
 .td-run-btns .td-btn{min-width:7em;text-align:center}
+.td-tools{margin:0 0 10px}
+.td-tools[hidden]{display:none}  /* .sf-tools sets display:flex, which would beat the hidden attribute */
+.td-tools .sf-select{min-height:44px}
+.td-tools .sf-more{flex-basis:100%}
+.td-narrowed{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 `;
 
 function today(now = new Date()) {
@@ -187,6 +327,10 @@ registerModule(
     // (note JZ 4 c) the minutes somebody said they have; 0: not asked. Kept on this panel only, never saved.
     let fitMin = 0;
     let boardNow = false;      // true only while the board is being drawn: its cards carry the cue pictures
+    // (row 2.679) SEARCH, SORT AND FILTER. `query` lives as long as the panel (kept past it only with "Remember what was
+    // searched for"); `memPicked` is what was picked here, for a screen with nowhere to keep it; `view` is what is drawn.
+    let query = '', memPicked = null, view = todoView(TODO_DEFAULTS), moreOpen = false, toolsSig = '', qAdopted = false;
+    let pRow = null, pRowPid = '';
     const instanceId = String(ctx.instanceId || 'todo').replace(/[^A-Za-z0-9_-]/g, '');
     const who = () => {
       const set = String(cfg.who || '').trim();
@@ -201,6 +345,56 @@ registerModule(
     const canPickFolder = () => (typeof ctx.canPickFolder === 'boolean' ? ctx.canPickFolder
       : typeof mount.ownerDocument?.defaultView?.showDirectoryPicker === 'function');
     const levels = () => TODO_PRIORITY_LEVELS[cfg.priorities] || TODO_PRIORITY_LEVELS.three;
+
+    // ---- where the picked view is kept (row 2.679) ----
+    const listKey = () => listName().trim().toLowerCase();
+    const pidNow = () => { try { const p = typeof ctx.personId === 'function' ? ctx.personId() : ctx.personId; return typeof p === 'string' ? p : ''; } catch { return ''; } };
+    // The person's own row (`makePersonState`, the shape every per-person record here uses), opened once per person.
+    // None (signed out, a local backend, a person not resolved yet): the panel remembers for its own life only.
+    function personRow() {
+      const pid = pidNow();
+      if (!pid || typeof ctx.makePersonState !== 'function') return null;
+      if (pRowPid === pid) return pRow;
+      try { pRow?.destroy?.(); } catch { /* gone */ }
+      pRowPid = pid; pRow = null;
+      let h = null;
+      try { h = ctx.makePersonState(pid, TODO_VIEW_KEY) || null; } catch { h = null; }
+      if (!h) return null;
+      pRow = h;
+      Promise.resolve().then(() => h.load?.()).catch(() => {}).then(() => { if (!dead && pRow === h) { adoptSaved(); paintNow(); } });
+      try { const off = h.subscribe?.(() => { if (!dead && pRow === h) { adoptSaved(); paintNow(); } }); if (typeof off === 'function') offs.push(off); } catch { /* none */ }
+      return h;
+    }
+    function stored() {
+      if (cfg.remember === 'no') return { has: false };
+      if (cfg.remember === 'panel') { const v = cfg.view && typeof cfg.view === 'object' ? cfg.view[listKey()] : undefined; return { has: v !== undefined, v }; }
+      const h = personRow();
+      if (!h) return { has: false };
+      let d = {};
+      try { d = h.get?.() || {}; } catch { d = {}; }
+      return { has: Object.prototype.hasOwnProperty.call(d, listKey()), v: d[listKey()] };
+    }
+    function adoptSaved() {
+      const st = stored();
+      const picked = st.has ? st.v : memPicked;
+      if (cfg.keepSearch && !qAdopted && st.has && typeof st.v?.q === 'string') {
+        qAdopted = true; query = st.v.q;
+        const box = root?.querySelector('[data-td-q]'); if (box && box.value !== query) box.value = query;
+      }
+      view = { ...todoView(cfg, picked), q: query };
+    }
+    function keep(picked) {
+      memPicked = picked;
+      if (cfg.remember === 'no') return;
+      if (cfg.remember === 'panel') {
+        try { ctx.state?.set?.({ view: { ...((ctx.state?.get?.() || {}).view || {}), [listKey()]: picked } }); } catch (err) { console.error('todo: save view', err); }
+        return;
+      }
+      const h = personRow();
+      try { h?.set?.({ [listKey()]: picked }); } catch (err) { console.error('todo: save view', err); }
+    }
+    const pickedNow = () => ({ sort: view.sort, done: view.done, priority: view.priority, owner: view.owner, by: view.by, ...(cfg.keepSearch ? { q: query } : {}) });
+    const paintNow = () => { if (root && !run && lastState) paint({ state: lastState, text: lastText }); };
 
     function routineHTML(t, r) {
       const key = t.id || `L${t.line}`;
@@ -267,9 +461,11 @@ registerModule(
           <button type="button" class="td-btn" data-td-checked="${esc(key)}">Checked: it is done</button>
           <input type="text" maxlength="300" data-td-why="${esc(key)}" aria-label="What to fix" placeholder="What to fix">
           <button type="button" class="td-btn" data-td-sendback="${esc(key)}">Send back</button></div>` : '';
-      const kids = t.children.filter((c) => cfg.showDone || !c.done);
+      // The done filter reaches sub-tasks too (as "Done tasks" always did); a task shown for a sub-task that matched has its
+      // fold open, so what was found is in sight.
+      const kids = t.children.filter((c) => view.done !== 'open' || !c.done);
       const more = kids.length + t.notes.length;
-      const inner = more ? `<details data-td-fold="${esc(key)}"${isOpen(key) ? ' open' : ''}>
+      const inner = more ? `<details data-td-fold="${esc(key)}"${t.viaChild ? ' data-td-via' : ''}${t.viaChild || isOpen(key) ? ' open' : ''}>
           <summary data-walk-stop>${foldWords(kids.length, t.notes.length)}</summary>
           ${t.notes.map((n) => `<p class="td-note">${esc(n)}</p>`).join('')}
           ${kids.length ? `<ul class="td-sub">${kids.map(taskHTML).join('')}</ul>` : ''}
@@ -284,16 +480,42 @@ registerModule(
         </button>${checkRow}${inner}</li>`;
     }
 
+    // THE TOOLS: the shared search box, "Order" and "Filters…" (sort_filter.js's controls and look). Drawn again only when
+    // what they offer changed, so a dropdown somebody is in is not pulled out from under them; the search box is never
+    // drawn again at all, so typing is never interrupted.
+    function paintTools(doc) {
+      const tools = root.querySelector('[data-td-tools]');
+      if (!tools) return;
+      tools.hidden = !doc || !doc.tasks.length;
+      if (tools.hidden) return;
+      const facets = todoFacets(doc.tasks, { levels: levels(), view });
+      const on = facets.filter((f) => view[f.id] !== f.any).length;
+      const sig = JSON.stringify([facets.map((f) => f.options.map((o) => [o.id, o.label])), view.sort, view.owner, view.by, view.done, view.priority, moreOpen, on]);
+      if (sig === toolsSig) return;
+      toolsSig = sig;
+      tools.querySelector('[data-td-toolrow]').innerHTML = selectHTML({ attr: 'data-td-sort', label: 'Order', options: TODO_SORTS, value: view.sort })
+        + filtersButtonHTML({ attr: 'data-td-morebtn', open: moreOpen, label: on ? `Filters… (${on} on)` : 'Filters…' });
+      const more = tools.querySelector('[data-td-more]');
+      more.innerHTML = facets.map((f) => labelledSelectHTML({ text: f.label, attr: `data-td-facet="${esc(f.id)}"`, options: f.options, value: view[f.id] })).join('');
+      more.hidden = !moreOpen;
+    }
+
     function paint(read) {
       if (!root) return;
-      const head = `<h3>${esc(listName())}</h3>`;
+      const headEl = root.querySelector('[data-td-head]');
+      const toolsEl = root.querySelector('[data-td-tools]');
+      const bodyEl = root.querySelector('[data-td-body]');
+      if (run) {
+        headEl.hidden = true; toolsEl.hidden = true;
+        bodyEl.innerHTML = runHTML();
+        return;
+      }
+      headEl.hidden = false;
+      headEl.textContent = listName();
       const addRow = `<form class="td-add" data-td-add><input type="text" name="words" maxlength="300"
           aria-label="A new task" placeholder="A new task"><button type="submit" class="td-btn">Add</button></form>`;
       let body = '';
-      if (run) {
-        root.innerHTML = runHTML();
-        return;
-      }
+      let doc = null;
       const note = unsaved ? `<p class="td-say is-late" data-td-say="unsaved">The run of ${esc(unsaved.title)} could not be saved.
           <button type="button" class="td-btn" data-td-retry>Try saving it again</button></p>`
         : said ? `<p class="td-say" data-td-say="saved">${esc(said)}</p>` : '';
@@ -311,9 +533,15 @@ registerModule(
       } else if (read.state === 'too-big' || read.state === 'error') {
         body = `<p class="td-say" data-td-say="${esc(read.state)}">The list ${esc(listFileName(listName()))} could not be read${read.state === 'too-big' ? ': it is over a megabyte' : ''}.</p>`;
       } else {
-        const doc = parseTodo(read.text);
+        doc = parseTodo(read.text);
         lastLines = doc.lines;
-        const shown = sortForShowing(doc.tasks.filter((t) => cfg.showDone || !t.done), { now: now() });
+        // (row 2.679) The view's search, filters and order; with nothing chosen, the order the list always had.
+        const shown = todoShown(doc.tasks, view, { levels: levels() });
+        const base = todoView(cfg);
+        const narrowed = !!queryWords(view.q).length || ['owner', 'by', 'done', 'priority'].some((k) => view[k] !== base[k]);
+        const narrowRow = narrowed && doc.tasks.length ? `<p class="td-say td-narrowed" data-td-narrowed="${shown.length}">${shown.length
+          ? `Showing ${shown.length} of ${doc.tasks.length}` : 'Nothing matches'}${queryWords(view.q).length ? ` for “${esc(view.q.trim())}”` : ''}
+          <button type="button" class="td-btn" data-td-clear>Back to the usual</button></p>` : '';
         const left = doc.tasks.filter((t) => !t.done).length;
         // (note JZ 4 c) "I have 30 minutes": shown when any task has an estimate; the answer lists what fits.
         const all = []; const walkA = (ts) => { for (const x of ts) { all.push(x); walkA(x.children); } }; walkA(doc.tasks);
@@ -332,13 +560,14 @@ registerModule(
           : `<ul class="td-list">${shown.map((x) => taskHTML(x)).join('')}</ul>`;
         boardNow = false;
         body = `${addRow}${fitRow}${note}<p class="td-say" data-td-say="ok">${left ? `${left} to do` : 'Nothing to do'}${where ? ` · ${esc(where)}/${esc(listFileName(listName()))}` : ''}</p>
-          ${tasksHTML}`;
+          ${narrowRow}${tasksHTML}`;
       }
       // Keep what somebody was typing across a redraw.
       const typing = root.querySelector('[data-td-add] input')?.value || '';
       const whys = [...root.querySelectorAll('[data-td-why]')].filter((x) => x.value).map((x) => [x.dataset.tdWhy, x.value]);
       const focused = root.ownerDocument.activeElement?.dataset?.tdWhy;
-      root.innerHTML = head + body;
+      paintTools(doc);
+      bodyEl.innerHTML = body;
       const box = root.querySelector('[data-td-add] input');
       if (box && typing) box.value = typing;
       for (const [k, v] of whys) { const x = root.querySelector(`[data-td-why="${CSS.escape(k)}"]`); if (x) x.value = v; }
@@ -358,6 +587,7 @@ registerModule(
       if (!force && read.state === lastState && read.text === lastText && key === recordsKey) return;
       lastState = read.state; lastText = read.text; recordsKey = key;
       if (run && !force) return;                   // a run's view is drawn by its own presses only
+      adoptSaved();                                // the screen's person may have been found since the last read
       paint(read);
     }
 
@@ -452,6 +682,21 @@ registerModule(
     const onClick = (e) => {
       const t = e.target instanceof Element ? e.target : null;
       if (!t || !root?.contains(t)) return;
+      if (t.closest('[data-td-morebtn]')) {
+        moreOpen = !moreOpen;
+        toolsSig = '';
+        paintTools(parseTodo(lastText || ''));
+        return;
+      }
+      if (t.closest('[data-td-clear]')) {
+        query = '';
+        const box = root.querySelector('[data-td-q]'); if (box) box.value = '';
+        memPicked = null;
+        keep(null);
+        adoptSaved();
+        paintNow();
+        return;
+      }
       const step = t.closest('[data-td-step]');
       if (step) { stepPress(step.dataset.tdStep); return; }
       const start = t.closest('[data-td-run]');
@@ -493,9 +738,31 @@ registerModule(
     };
     // A task with no id is found again by its line, in the text as it is now (it gets an id when it is changed).
     const allAt = (text, line) => { const d = parseTodo(text); const out = []; const w = (ts) => { for (const x of ts) { out.push(x); w(x.children); } }; w(d.tasks); return out.find((x) => x.line === line) || null; };
+    // (row 2.679) The search box, "Order" and the filters.
+    const onInput = (e) => {
+      const q = e.target instanceof Element ? e.target.closest('[data-td-q]') : null;
+      if (!q) return;
+      query = String(q.value || '').slice(0, 200);
+      view = { ...view, q: query };
+      if (cfg.keepSearch) keep(pickedNow());
+      paintNow();
+    };
+    const onChange = (e) => {
+      const el = e.target instanceof Element ? e.target : null;
+      if (!el) return;
+      const sort = el.closest('[data-td-sort]');
+      const facet = el.closest('[data-td-facet]');
+      if (!sort && !facet) return;
+      if (sort) view = { ...view, sort: el.value };
+      else view = { ...view, [facet.dataset.tdFacet]: el.value };
+      view = { ...todoView(cfg, pickedNow()), q: query };
+      keep(pickedNow());
+      paintNow();
+    };
     const onToggle = (e) => {
       const d = e.target instanceof Element ? e.target.closest('[data-td-fold]') : null;
       if (!d) return;
+      if (d.hasAttribute('data-td-via')) return;   // held open by a search or filter, not somebody's own flip
       // `toggle` only fires on a real change; closest() keeps a sub-task's fold from flipping its parent's.
       if (e.target !== d) return;
       if (d.open === foldsOpen()) flipped.delete(d.dataset.tdFold); else flipped.add(d.dataset.tdFold);
@@ -516,17 +783,20 @@ registerModule(
       const words = String(input?.value || '').trim();
       if (!words) return;
       if (input) input.value = '';
-      change((text) => addTask(text, { text: words }));
+      change((text) => addTask(text, { text: words, created: cfg.stampAdded !== false ? today(now()) : null }));
     };
 
     function applyCfg(s) {
       const next = { ...TODO_DEFAULTS, ...(s || {}) };
       const listChanged = next.list !== cfg.list;
       const everyChanged = next.checkEverySec !== cfg.checkEverySec;
-      const viewChanged = ['showDone', 'priorities', 'recordsFolder', 'lateAfterMin', 'earlyMin', 'lookBackDays', 'folds', 'look', 'columns', 'checkKinds']
+      const viewChanged = ['showDone', 'priorities', 'recordsFolder', 'lateAfterMin', 'earlyMin', 'lookBackDays', 'folds', 'look', 'columns', 'checkKinds',
+        'sort', 'onlyFor', 'onlyBy', 'onlyPriority', 'remember', 'keepSearch', 'view']
         .some((k) => next[k] !== cfg[k]);
       if (next.folds !== cfg.folds) flipped.clear();   // a new usual: every fold follows it again
       cfg = next;
+      adoptSaved();
+      toolsSig = '';
       if (everyChanged) schedule();
       if (listChanged) { lastText = null; lastState = null; refresh({ force: true }); }
       else if (viewChanged) refresh({ force: true });
@@ -537,15 +807,23 @@ registerModule(
         const doc = mount.ownerDocument;
         root = doc.createElement('div');
         root.className = 'td-root';
+        // The heading, the tools (the search box is drawn once, never again: see paintTools) and the list.
+        root.innerHTML = `<h3 data-td-head></h3><div class="sf-tools td-tools" data-td-tools hidden>
+            ${searchBoxHTML({ attr: 'data-td-q data-walk-skip', label: 'Search the tasks and their sub-tasks', placeholder: 'Search' })}
+            <span class="sf-tools" data-td-toolrow></span><div class="sf-more" data-td-more hidden></div></div><div data-td-body></div>`;
+        ensureSortFilterCss(doc);
         const style = doc.createElement('style');
         style.textContent = STYLE;
         mount.append(style, root);
         root.addEventListener('click', onClick);
+        root.addEventListener('input', onInput);
+        root.addEventListener('change', onChange);
         root.addEventListener('toggle', onToggle, true);
         root.addEventListener('submit', onSubmit);
         walk = createControlWalk(root);
         offs.push(bindWalk(ctx.bus, TODO_TYPE, walk));
         try { cfg = { ...TODO_DEFAULTS, ...(state?.get?.() || {}) }; } catch { cfg = { ...TODO_DEFAULTS }; }
+        adoptSaved();
         try { const off = state?.subscribe?.((s) => applyCfg(s)); if (typeof off === 'function') offs.push(off); } catch { /* no state */ }
         schedule();
         await refresh({ force: true });
@@ -564,6 +842,10 @@ registerModule(
         for (const off of offs.splice(0)) { try { off(); } catch { /* gone */ } }
         walk?.destroy(); walk = null;
         root?.removeEventListener('click', onClick);
+        root?.removeEventListener('input', onInput);
+        root?.removeEventListener('change', onChange);
+        try { pRow?.destroy?.(); } catch { /* gone */ }
+        pRow = null;
         root?.removeEventListener('toggle', onToggle, true);
         root?.removeEventListener('submit', onSubmit);
         mount.innerHTML = '';
@@ -573,6 +855,7 @@ registerModule(
         state: lastState, text: lastText,
         tasks: root ? [...root.querySelectorAll('[data-td-tick]')].map((b) => ({ key: b.dataset.tdTick, done: b.getAttribute('aria-pressed') === 'true', words: b.querySelector('.td-words')?.textContent || '' })) : [],
         say: root?.querySelector('[data-td-say]')?.dataset.tdSay || null,
+        view: { ...view },
         run: run ? { title: run.title, at: run.at, n: run.steps.length, forTime: run.forTime } : null,
         records: Object.fromEntries([...records].map(([k, v]) => [k, v.text])),
         refresh: () => refresh({ force: true }),

@@ -288,8 +288,9 @@ export function updateTask(fileText, ref, patch = {}, { now = new Date(), rand =
 }
 
 /**
- * Add a task: { text, due, priority, by, owner, kind, checker } at the end of the list, or as the last sub-task of `under` (an id). Returns
- * { text, id }. Empty words add nothing (null).
+ * Add a task: { text, due, created, priority, by, owner, kind, checker } at the end of the list, or as the last sub-task of `under` (an
+ * id). Returns { text, id }. Empty words add nothing (null). `created` (YYYY-MM-DD) writes the Tasks plugin's ➕ day added; the
+ * To-do module passes today when its "Write the day a task is added" is on (row 2.679), so "date added" can sort it.
  */
 export function addTask(fileText, task = {}, { under = null, now = new Date(), rand = Math.random } = {}) {
   const words = String(task.text || '').replace(/[\r\n]+/g, ' ').trim();
@@ -298,6 +299,7 @@ export function addTask(fileText, task = {}, { under = null, now = new Date(), r
   const id = newTaskId(doc, rand);
   const line = { text: words, done: false, id,
     due: task.due && ISO_DAY.test(task.due) ? task.due : null,
+    created: task.created && ISO_DAY.test(task.created) ? task.created : null,
     priority: PRIORITY_SIGNS[task.priority] ? task.priority : 'normal',
     by: typeof task.by === 'string' && NAME_OK.test(task.by) ? task.by : null,
     owner: typeof task.owner === 'string' && NAME_OK.test(task.owner) ? task.owner : null,
