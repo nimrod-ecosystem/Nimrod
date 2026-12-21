@@ -64,13 +64,22 @@ jobs:
   puzzle_board:
     # The AtomS3R driving a row of Puzzle units (firmware/puzzle_board): FastLED for the LEDs, M5Unified for the button,
     # tilt and its own screen. FastLED pinned to the version it was compiled with on the desktop.
-    name: Puzzle board (AtomS3R)
+    # The same sketch on the Dial (knob, buzzer, clock, both ports): the M5Dial library is only included there.
+    name: Puzzle board (${{ matrix.host }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - host: AtomS3R
+            board: m5stack_atoms3r
+          - host: Dial
+            board: m5stack_dial
     steps:
       - uses: actions/checkout@v4
       - uses: arduino/compile-sketches@v1
         with:
-          fqbn: m5stack:esp32:m5stack_atoms3r:FlashSize=8M,PartitionScheme=default_8MB
+          fqbn: m5stack:esp32:${{ matrix.board }}:FlashSize=8M,PartitionScheme=default_8MB
           platforms: |
             - name: m5stack:esp32
               source-url: https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
@@ -79,6 +88,7 @@ jobs:
           libraries: |
             - name: M5Unified
             - name: M5GFX
+            - name: M5Dial
             - name: FastLED
               version: 3.10.3
           enable-deltas-report: false
