@@ -10,7 +10,7 @@ import json
 import os
 import tempfile
 
-from drive import DEVICE_WORDS, PressRate, parse_device, parse_message
+from drive import DEVICE_TARGET_FOLLOWS, DEVICE_WORDS, PressRate, parse_device, parse_message
 
 passed = failed = 0
 
@@ -30,8 +30,22 @@ def section(t):
 
 
 section("the words (pure)")
-check("*** the Dial's four and the buttons' three, nothing else ***",
-      DEVICE_WORDS == {"dial": {"next", "prev", "select", "back"}, "buttons": {"yes", "no", "other", "problem"}})
+check("*** the Dial's four and the buttons' four, as before ***",
+      DEVICE_WORDS["dial"] == {"next", "prev", "select", "back"} and DEVICE_WORDS["buttons"] == {"yes", "no", "other", "problem"})
+check("*** five devices, nothing else (2026-12-21: the units on a Dial) ***",
+      set(DEVICE_WORDS) == {"dial", "buttons", "keyboard", "joystick", "bytebutton"}, str(set(DEVICE_WORDS)))
+check("the keyboard: every printable key as k and its hex, and the named keys",
+      "k41" in DEVICE_WORDS["keyboard"] and "k20" in DEVICE_WORDS["keyboard"] and "k7e" in DEVICE_WORDS["keyboard"]
+      and "k7f" not in DEVICE_WORDS["keyboard"] and "k1f" not in DEVICE_WORDS["keyboard"]
+      and {"enter", "backspace", "escape", "tab"} <= DEVICE_WORDS["keyboard"] and len(DEVICE_WORDS["keyboard"]) == 95 + 9)
+check("*** no keyboard word is a bare character (a topic would hold '/' or a quote) ***",
+      all(len(w) > 1 and w.isascii() and all(ch.isalnum() or ch == "_" for ch in w) for w in DEVICE_WORDS["keyboard"]))
+check("the joystick: a speed each way from -4 to 4, and press and release",
+      {"move_0_0", "move_-4_4", "move_4_-4", "press", "release"} <= DEVICE_WORDS["joystick"]
+      and "move_5_0" not in DEVICE_WORDS["joystick"] and len(DEVICE_WORDS["joystick"]) == 81 + 2)
+check("the Byte Button: b1 to b8", DEVICE_WORDS["bytebutton"] == {f"b{n}" for n in range(1, 9)})
+check("*** the units follow the Dial's choice of screens, nothing else does ***",
+      DEVICE_TARGET_FOLLOWS == {"keyboard": "dial", "joystick": "dial", "bytebutton": "dial"})
 check("a word on the list: just the three fields",
       parse_device({"device": "dial", "word": "next", "topic": "shell/menu"}) == {"type": "device", "device": "dial", "word": "next"})
 check("*** a word from another device's list, an unknown device, or a topic: dropped ***",
@@ -100,6 +114,27 @@ with c.websocket_connect(f"/api/drive/{robin}?t={t}&role=screen") as S:
     check("*** an unknown word is refused (400), never relayed ***", r2.status_code == 400, r2.text)
     r3 = c.post(f"/api/device/press/{robin}", json={"device": "dial", "word": "next"}, headers=H_("mike"))
     check("*** a grantee's device may not press here (403): the screen would not show who is pressing ***", r3.status_code == 403, r3.text)
+    rj = c.post(f"/api/device/press/{robin}", json={"device": "joystick", "word": "move_-2_3"}, headers=H_("pat"))
+    seen = None
+    for _ in range(50):
+        m = S.receive_json()
+        if m.get("type") == "device":
+            seen = m
+            break
+    check("*** a joystick's move reaches the screen as its word ***", rj.status_code == 200 and rj.json()["screens"] == 1
+          and seen == {"type": "device", "device": "joystick", "word": "move_-2_3"}, f"{rj.text} {seen}")
+    # The Dial sent only to a screen that is not this one: the units plugged into it follow.
+    pr = c.put(f"/api/people/{robin}/state/device-targets", json={"data": {"dial": {"mode": "chosen", "screens": ["elsewhere"]}}},
+               headers=H_("pat"))
+    rk = c.post(f"/api/device/press/{robin}", json={"device": "keyboard", "word": "k41"}, headers=H_("pat"))
+    check("*** the Dial's choice of screens carries the keyboard with it (none chosen here: none heard it) ***",
+          pr.status_code == 200 and rk.status_code == 200 and rk.json()["screens"] == 0, f"{pr.text} {rk.text}")
+    c.put(f"/api/people/{robin}/state/device-targets", json={"data": {"dial": {"mode": "chosen", "screens": ["elsewhere"]},
+          "keyboard": {"mode": "all"}}, "base_version": pr.json().get("version", 0)}, headers=H_("pat"))
+    rk2 = c.post(f"/api/device/press/{robin}", json={"device": "keyboard", "word": "k41"}, headers=H_("pat"))
+    check("...but a choice of the keyboard's own comes first", rk2.status_code == 200 and rk2.json()["screens"] == 1, rk2.text)
+    rb = c.post(f"/api/device/press/{robin}", json={"device": "buttons", "word": "yes"}, headers=H_("pat"))
+    check("the Yes / No buttons do not follow the Dial", rb.status_code == 200 and rb.json()["screens"] == 1, rb.text)
     r4 = c.post(f"/api/device/press/{robin}", json={"device": "dial", "word": "next"}, headers=H_("eve"))
     r5 = c.post("/api/device/press/nosuchperson0", json={"device": "dial", "word": "next"}, headers=H_("eve"))
     check("a stranger, and a person that does not exist: the same 403", r4.status_code == 403 and r5.status_code == 403

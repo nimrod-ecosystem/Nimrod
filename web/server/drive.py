@@ -67,10 +67,30 @@ ROLES = frozenset({"screen", "driver"})
 # word is dropped. The Dial's words reach the screen's Dial brain (dial_host.js); the buttons'
 # reach whatever the screen has selected (row 2.424). "problem" (2026-12-04, Mike: the joystick's "left for other and
 # right for problem") is the fourth, sent only by a joystick on the buttons firmware.
+#
+# (2026-12-21) THE UNITS ON A DIAL (firmware/dial_wifi; Mike: "Switch whatever it's connected to in Nimrod and you have
+# a keyboard, joystick, and byte button", and "I'd prefer the joystick to work like a mouse"). Still fixed lists, only
+# longer, and built here rather than typed so the two sides cannot drift by a typo:
+#   keyboard    a key: "k" and its ASCII in hex (k20 space .. k7e ~), so no word is punctuation in a topic; and the
+#               named keys. The screen types it or treats it as its own keyboard (client/unit_host.js).
+#   joystick    a mouse: "move_X_Y" (X, Y from -4 to 4: how fast each way; 0_0 stops), "press" and "release".
+#   bytebutton  its eight: b1 .. b8.
+KEY_WORDS = frozenset({f"k{c:02x}" for c in range(0x20, 0x7F)}
+                      | {"enter", "backspace", "escape", "tab", "delete", "up", "down", "left", "right"})
+JOY_LEVELS = range(-4, 5)
+JOY_WORDS = frozenset({f"move_{x}_{y}" for x in JOY_LEVELS for y in JOY_LEVELS} | {"press", "release"})
 DEVICE_WORDS = {
     "dial": frozenset({"next", "prev", "select", "back"}),
     "buttons": frozenset({"yes", "no", "other", "problem"}),
+    "keyboard": KEY_WORDS,
+    "joystick": JOY_WORDS,
+    "bytebutton": frozenset({f"b{n}" for n in range(1, 9)}),
 }
+# Which screens a unit's press goes to, when the person has not chosen for that unit by itself: the Dial's choice. ARGUED:
+# FOR a choice of its own on the Devices tab, somebody may want the keyboard on one screen and the knob on another.
+# AGAINST, and it wins for now: they are plugged into ONE Dial, and Mike's words are "switch whatever it's connected to",
+# one switch. A unit's own choice, written to the same row, is still honoured first (app.py device_press).
+DEVICE_TARGET_FOLLOWS = {"keyboard": "dial", "joystick": "dial", "bytebutton": "dial"}
 
 
 def parse_device(raw) -> dict | None:

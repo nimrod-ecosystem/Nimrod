@@ -30,7 +30,7 @@ from starlette.middleware.sessions import SessionMiddleware
 
 from db import PAIR_CODE_LEN, PostgresStore, SQLiteStore, normalize_code, person_scope
 from db import SOURCE_ON_REMOVE  # remove this picture (2026-10-10): a source's 'keep' / 'remove'
-from drive import ROLES, Answerers, CallGroups, Rooms, ScreenTargets, Tickets, ask_key, parse_message, stamp_signal, parse_device, PressRate
+from drive import ROLES, Answerers, CallGroups, Rooms, ScreenTargets, Tickets, ask_key, parse_message, stamp_signal, parse_device, PressRate, DEVICE_TARGET_FOLLOWS
 from play_relay import PlayRelay  # watching along (row 2.79): a screen's `play` to its following drivers, kept nowhere
 # who may see a screen, ask first, a temporary permission on a call (Mike, 2026-10-12): rules pure in screen_access.py
 from screen_access import SeeAccess, ask_seconds, lend_minutes, name_for, see_decision
@@ -1899,6 +1899,9 @@ async def device_press(person_id: str, body: DevicePress, user: str = Depends(cu
     # (2026-12-11) Which of them, by the person's own choice for this kind of device (drive.py ScreenTargets.for_device).
     choice = (store.get_state(owner, person_scope(person_id), DEVICE_TARGETS_KEY).get("data") or {})
     target = choice.get(msg.get("device")) if isinstance(choice, dict) else None
+    # (2026-12-21) A unit plugged into the Dial goes where the Dial goes, unless it has a choice of its own.
+    if target is None and isinstance(choice, dict) and msg.get("device") in DEVICE_TARGET_FOLLOWS:
+        target = choice.get(DEVICE_TARGET_FOLLOWS[msg["device"]])
     screens = _screen_targets.for_device(room.screens if room else [], target)
     if screens:
         await _tell(screens, msg)

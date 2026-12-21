@@ -36,7 +36,23 @@ export const CURSOR_DEVICE = 'command';
 //                  steps (about twelve) to cross half the screen by voice.
 //   stepLarge 20   a fifth of the screen: three or four commands corner to corner.
 //   scrollPercent 60  most of a screen, keeping some of what was just read in view.
-export const CURSOR_DRIVE_DEFAULTS = Object.freeze({ stepSmall: 4, stepLarge: 20, scrollPercent: 60 });
+//   glideSpeed 60  (2026-12-21) a joystick pushed all the way: 60% of the shorter side a second, so a 1080-high screen
+//                  is crossed top to bottom in under two seconds and side to side in about three. A half push goes a
+//                  quarter as fast (the speed rises with the square of the push), which is what makes a small target
+//                  reachable: the same curve a mouse's acceleration gives, the other way up.
+//
+// THE JOYSTICK AS A MOUSE (2026-12-21; Mike: "I'd prefer the joystick to work like a mouse"). A Joystick 2 on a Dial
+// (firmware/dial_wifi) sends how far it is pushed each way, -4..4, when that changes and again while it is held;
+// `glide` keeps the cursor moving at that speed between them, so the cursor moves smoothly although each word is one
+// request over the internet. `down` and `up` are the stick's press: a click when it lets go on the same thing, a drag
+// when the cursor moved in between (pointermove is sent while it is held). Two numbers, not settings (Rule 1, argued):
+//   GLIDE_STALE_MS 1000  nothing heard for a second stops the cursor. The Dial repeats a held push every 0.4 s, so this
+//                  is two lost requests and a half; any longer and a dropped Wi-Fi leaves the cursor sailing to the edge.
+//   GLIDE_TICK_MS 16     a step about once a frame. A slower tick looks like stutter; a faster one draws nothing more.
+export const CURSOR_DRIVE_DEFAULTS = Object.freeze({ stepSmall: 4, stepLarge: 20, scrollPercent: 60, glideSpeed: 60 });
+export const GLIDE_STALE_MS = 1000;
+export const GLIDE_TICK_MS = 16;
+export const GLIDE_LEVELS = 4;
 export const CURSOR_DRIVE_FIELDS = [
   { key: 'stepSmall', label: 'How far "cursor left" (a bit) moves it', kind: 'number', default: 4,
     level: 'advanced', min: 1, max: 15, step: 1, unit: '% of the screen' },
@@ -44,6 +60,8 @@ export const CURSOR_DRIVE_FIELDS = [
     level: 'advanced', min: 5, max: 50, step: 5, unit: '% of the screen' },
   { key: 'scrollPercent', label: 'How far "scroll down" goes', kind: 'number', default: 60,
     level: 'advanced', min: 10, max: 100, step: 10, unit: '% of what scrolls' },
+  { key: 'glideSpeed', label: 'How fast a joystick pushed all the way moves it', kind: 'number', default: 60,
+    level: 'advanced', min: 10, max: 300, step: 10, unit: '% of the screen a second' },
 ];
 
 const DIRS = Object.freeze({ left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] });
@@ -66,6 +84,10 @@ export function attachCursorDrive({
   settings = () => ({}),
   documentRef = (typeof document !== 'undefined' ? document : null),
   view = (typeof window !== 'undefined' ? window : null),
+  // The glide's clock and ticker, injectable so the suite runs it without waiting.
+  now = () => Date.now(),
+  every = (fn, ms) => setInterval(fn, ms),
+  stopEvery = (h) => clearInterval(h),
 } = {}) {
   if (!bus) throw new Error('attachCursorDrive: a bus is required');
   if (!aim || typeof aim.report !== 'function') throw new Error('attachCursorDrive: an aim is required');
@@ -99,29 +121,93 @@ export function attachCursorDrive({
     return el ? { el, px, py } : null;
   }
 
-  function click() {
+  // One pointer or mouse event at the cursor. `buttons` 1 while it is held (a press, a drag).
+  function fire(t, type, pointer, buttons) {
+    const base = { bubbles: true, cancelable: true, composed: true, clientX: t.px, clientY: t.py, button: 0, view };
+    let ev;
+    try {
+      ev = pointer && typeof PointerEvent === 'function'
+        ? new PointerEvent(type, { ...base, pointerType: 'mouse', isPrimary: true, buttons })
+        : new MouseEvent(type, { ...base, buttons });
+    } catch { ev = new MouseEvent(type, base); }
+    ev.nimrodCursor = true;   // input_pointer.js skips it: see the header
+    t.el.dispatchEvent(ev);
+  }
+
+  let held = null;   // what a press went down on, until it lets go
+
+  /** Press where the cursor is, and hold (the joystick's press; `click` is this and `up` at once). */
+  function down() {
     const t = underCursor();
     if (!t) return null;
-    const base = { bubbles: true, cancelable: true, composed: true, clientX: t.px, clientY: t.py, button: 0, view };
-    const fire = (type, pointer) => {
-      let ev;
-      try {
-        ev = pointer && typeof PointerEvent === 'function'
-          ? new PointerEvent(type, { ...base, pointerType: 'mouse', isPrimary: true, buttons: type.endsWith('down') ? 1 : 0 })
-          : new MouseEvent(type, { ...base, buttons: type.endsWith('down') ? 1 : 0 });
-      } catch { ev = new MouseEvent(type, base); }
-      ev.nimrodCursor = true;   // input_pointer.js skips it: see the header
-      t.el.dispatchEvent(ev);
-    };
-    fire('pointerdown', true);
-    fire('mousedown', false);
+    if (held) up({ click: false });
+    fire(t, 'pointerdown', true, 1);
+    fire(t, 'mousedown', false, 1);
     // Something that takes typing or a key (a text box, a button) gets keyboard focus, as a real click gives it.
     const focusable = t.el.closest?.('input, textarea, select, button, a[href], [tabindex]');
     try { focusable?.focus?.({ preventScroll: true }); } catch { /* not focusable */ }
-    fire('pointerup', true);
-    fire('mouseup', false);
-    fire('click', false);
+    held = t;
     return t.el;
+  }
+
+  /** Let go where the cursor is now: a click when that is what it went down on (or inside it), as a mouse does.
+   *  `{ click: false }` lets go without one (a press that never heard its release). */
+  function up({ click: clicks = true } = {}) {
+    if (!held) return null;
+    const from = held;
+    held = null;
+    const t = underCursor() || from;
+    fire(t, 'pointerup', true, 0);
+    fire(t, 'mouseup', false, 0);
+    const same = t.el === from.el || from.el.contains?.(t.el);
+    if (clicks && same) fire(t, 'click', false, 0);
+    return same ? t.el : null;
+  }
+
+  function click() {
+    const el = down();
+    if (!el) return null;
+    up();
+    return el;
+  }
+
+  // ---- the glide (the joystick as a mouse; see the header) ----
+  let glideV = { x: 0, y: 0 };
+  let heardAt = 0;
+  let steppedAt = 0;
+  let ticker = null;
+  const level = (v) => clamp(Math.round(Number(v) || 0), -GLIDE_LEVELS, GLIDE_LEVELS);
+  const speedOf = (l) => Math.sign(l) * (Math.abs(l) / GLIDE_LEVELS) ** 2;
+  function stopGlide() {
+    glideV = { x: 0, y: 0 };
+    if (ticker != null) { try { stopEvery(ticker); } catch { /* gone */ } ticker = null; }
+  }
+  function step() {
+    const t = now();
+    if (t - heardAt > GLIDE_STALE_MS) { stopGlide(); return null; }
+    // A tab that was asleep must not jump the cursor across the screen: at most a tenth of a second at a time.
+    const dt = clamp((t - steppedAt) / 1000, 0, 0.1);
+    steppedAt = t;
+    const { w, h } = size();
+    if (!w || !h) return null;
+    const px = Math.min(w, h) * (clamp(num(cfg().glideSpeed, CURSOR_DRIVE_DEFAULTS.glideSpeed), 1, 1000) / 100) * dt;
+    const at = here();
+    const a = aim.report(CURSOR_DEVICE, clamp(at.x + (speedOf(glideV.x) * px) / w, 0, 1),
+      clamp(at.y + (speedOf(glideV.y) * px) / h, 0, 1));
+    if (held) {   // a drag: what is under the cursor hears it move
+      const u = underCursor();
+      if (u) { fire(u, 'pointermove', true, 1); fire(u, 'mousemove', false, 1); }
+    }
+    return a;
+  }
+  /** Move at this speed until told otherwise, or until nothing is heard for GLIDE_STALE_MS. { x, y }: -4..4 each;
+   *  + is right and down. 0, 0 stops. */
+  function glide(p) {
+    glideV = { x: level(p?.x), y: level(p?.y) };
+    heardAt = now();
+    if (!glideV.x && !glideV.y) { stopGlide(); return null; }
+    if (ticker == null) { steppedAt = heardAt; ticker = every(step, GLIDE_TICK_MS); }
+    return { ...glideV };
   }
 
   function scroll(p) {
@@ -147,7 +233,13 @@ export function attachCursorDrive({
   ];
 
   return {
-    move, click, scroll, here,
-    destroy() { for (const off of offs) { try { off(); } catch { /* gone */ } } offs.length = 0; },
+    move, click, scroll, here, down, up, glide, step,
+    get gliding() { return ticker != null; },
+    get holding() { return held != null; },
+    destroy() {
+      stopGlide();
+      for (const off of offs) { try { off(); } catch { /* gone */ } }
+      offs.length = 0;
+    },
   };
 }

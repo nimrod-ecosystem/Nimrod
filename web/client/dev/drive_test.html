@@ -73,8 +73,16 @@ const failingFetch = async () => ({ ok: false, status: 401, json: async () => ({
 section('a device’s words (row 2.420): the Dial and the buttons, from a fixed list');
 {
   sockets.length = 0;
-  check('*** the same lists as the server’s: the Dial’s four, the buttons’ three ***',
-    JSON.stringify(DEVICE_WORDS) === JSON.stringify({ dial: ['next', 'prev', 'select', 'back'], buttons: ['yes', 'no', 'other', 'problem'] }));
+  check('*** the same lists as the server’s: the Dial’s four, the buttons’ four ***',
+    JSON.stringify(DEVICE_WORDS.dial) === JSON.stringify(['next', 'prev', 'select', 'back'])
+    && JSON.stringify(DEVICE_WORDS.buttons) === JSON.stringify(['yes', 'no', 'other', 'problem']));
+  // (2026-12-21) The units on a Dial: the same counts and edges as test_device_press.py checks on drive.py's.
+  check('*** five devices; the keyboard 95 keys and 9 named, the joystick 81 speeds and press / release, the Byte Button 8 ***',
+    JSON.stringify(Object.keys(DEVICE_WORDS)) === JSON.stringify(['dial', 'buttons', 'keyboard', 'joystick', 'bytebutton'])
+    && DEVICE_WORDS.keyboard.length === 104 && DEVICE_WORDS.keyboard.includes('k20') && DEVICE_WORDS.keyboard.includes('k7e')
+    && !DEVICE_WORDS.keyboard.includes('k7f') && DEVICE_WORDS.keyboard.includes('enter')
+    && DEVICE_WORDS.joystick.length === 83 && DEVICE_WORDS.joystick.includes('move_-4_4') && DEVICE_WORDS.joystick.includes('release')
+    && JSON.stringify(DEVICE_WORDS.bytebutton) === JSON.stringify(['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8']));
   const bus = createBus();
   const got = [];
   for (const t of ['dial/next', 'dial/select', 'buttons/yes', 'buttons/other', 'dial/yes', 'shell/menu']) bus.subscribe(t, (p, meta) => got.push([t, p, senderOf(meta).kind]));

@@ -66,6 +66,8 @@ import { speak } from './voice.js';
 import { confirmInPlace } from './ask_in_place.js';
 import { getManifest } from './module.js';
 import { BUTTON_WORDS } from './buttons_host.js';
+// (2026-12-21) The Byte Button on a Dial (unit_host.js): eight more words a screen hears over the network, picked the same way.
+import { BYTE_WORDS, BYTE_BUTTON_DEVICE, byteLabel } from './unit_host.js';
 
 // (row 2.443, 2026-12-04) THE ACCOUNT'S NIMROD BUTTONS (a Core2, an AtomS3R, a Dial running firmware/dual_buttons) as a
 // device on this page. Their words reach a SCREEN over the network (drive.js onDevice), not this page, so a press here
@@ -396,6 +398,7 @@ export function mountInputs(root, {
     // product would be a guess this file has no way to back up.
     if (device === TOUCH_DEVICE) return 'Touch';
     if (device === NIMROD_BUTTONS_DEVICE) return 'Nimrod buttons';
+    if (device === BYTE_BUTTON_DEVICE) return 'Byte Button';
     const pad = (pads?.list() || []).find((s) => s.device === device);
     return pad ? (pad.id.split('(')[0].trim() || pad.device) : device;
   }
@@ -404,6 +407,7 @@ export function mountInputs(root, {
     if (device === KEYBOARD_DEVICE) return control.replace(/^key:/, '').toUpperCase();
     if (device === POINTER_DEVICE || device === TOUCH_DEVICE) return pointerLabel(control);
     if (device === NIMROD_BUTTONS_DEVICE) return BUTTON_WORD_LABEL[control] || control;
+    if (device === BYTE_BUTTON_DEVICE) return `Button ${String(control).replace(/^b/, '')}`;
     const pad = (pads?.list() || []).find((s) => s.device === device);
     return controlLabel(control, { mapping: pad?.mapping || '' });
   }
@@ -655,9 +659,9 @@ export function mountInputs(root, {
           return `
           <tr data-bid="${esc(b.id)}"${i === highlight ? ' class="i-highlight"' : ''}>
             <td><select data-f="actionId">${verbOptions(b.actionId)}</select></td>
-            <td>${b.device === NIMROD_BUTTONS_DEVICE
-              ? `<label class="i-word">${esc(deviceName(b.device))}: <select data-f="control">${BUTTON_WORDS.map((w) =>
-                  `<option value="${w}"${w === b.control ? ' selected' : ''}>${esc(BUTTON_WORD_LABEL[w])}</option>`).join('')}</select></label>`
+            <td>${b.device === NIMROD_BUTTONS_DEVICE || b.device === BYTE_BUTTON_DEVICE
+              ? `<label class="i-word">${esc(deviceName(b.device))}: <select data-f="control">${(b.device === BYTE_BUTTON_DEVICE ? BYTE_WORDS : BUTTON_WORDS).map((w) =>
+                  `<option value="${w}"${w === b.control ? ' selected' : ''}>${esc(controlName(b.device, w))}</option>`).join('')}</select></label>`
               : `<button class="h-btn i-ctl" data-repress title="Press a different control">
                   ${esc(deviceName(b.device))}: ${esc(controlName(b.device, b.control))}</button>`}</td>
             <td><select data-f="module">${whereOptions(b.module || '')}</select></td>
@@ -736,8 +740,10 @@ export function mountInputs(root, {
         </div>
         <!-- (row 2.443) A Nimrod button's press goes to a screen, not to this page, so it is picked, not pressed. -->
         <div class="i-add i-add-word">
-          <label>or a Nimrod button: <select data-new-word>${BUTTON_WORDS.map((w) =>
-            `<option value="${w}">${esc(BUTTON_WORD_LABEL[w])}</option>`).join('')}</select></label>
+          <label>or a Nimrod button: <select data-new-word><optgroup label="Nimrod buttons">${BUTTON_WORDS.map((w) =>
+            `<option value="${w}">${esc(BUTTON_WORD_LABEL[w])}</option>`).join('')}</optgroup>
+            <optgroup label="Byte Button (on a Dial)">${BYTE_WORDS.map((w) =>
+            `<option value="${BYTE_BUTTON_DEVICE}:${w}">${esc(byteLabel(w))}</option>`).join('')}</optgroup></select></label>
           <button class="h-btn" data-add-word>Bind this button</button>
           <a class="h-hint" href="/add_device.html">Add a Nimrod button</a>
         </div>
@@ -1140,9 +1146,11 @@ export function mountInputs(root, {
 
     if (e.target.closest('[data-add-word]')) {
       const actionId = el('[data-new-action]').value;
-      const control = el('[data-new-word]')?.value;
-      if (!BUTTON_WORDS.includes(control)) return;
-      const device = NIMROD_BUTTONS_DEVICE;
+      const picked = String(el('[data-new-word]')?.value || '');
+      // A Byte Button's value is "bytebutton:b3"; a Nimrod button's is the bare word, as it always was.
+      const device = picked.startsWith(`${BYTE_BUTTON_DEVICE}:`) ? BYTE_BUTTON_DEVICE : NIMROD_BUTTONS_DEVICE;
+      const control = device === BYTE_BUTTON_DEVICE ? picked.slice(BYTE_BUTTON_DEVICE.length + 1) : picked;
+      if (!(device === BYTE_BUTTON_DEVICE ? BYTE_WORDS : BUTTON_WORDS).includes(control)) return;
       const id = `b${record.bindings.length + 1}-${device}-${control}-${Date.now().toString(36).slice(-4)}`;
       record.bindings.push(normalizeBinding({ id, actionId, device, control }));
       push(); save();

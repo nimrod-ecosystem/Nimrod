@@ -281,6 +281,7 @@ import { listManifests } from './module.js';
 // (row 2.422) The screen's Dial brain, and the person's scenes it walks.
 import { createDialHost } from './dial_host.js';
 import { createButtonsHost } from './buttons_host.js';   // (rows 2.413, 2.424) Yes / No / Other
+import { createUnitHost, BYTE_BUTTON_DEVICE } from './unit_host.js';   // (2026-12-21) the keyboard, joystick, Byte Button on a Dial
 import { SCENES_KEY } from './scenes.js';
 import { teamFrom } from './team_office.js';
 import { mountInputRuntime, INPUTS_KEY, RECORD_VERSION } from './input_runtime.js';
@@ -2300,6 +2301,22 @@ export async function mountKiosk(root, {
       inp.up('buttons', word);
       return true;
     },
+  });
+  // (2026-12-21; unit_host.js argues it) THE UNITS PLUGGED INTO A DIAL: its keyboard types here or is this screen's
+  // keyboard, its joystick is a mouse for this screen's cursor (cursor_drive.js, up a little later, hence the getter),
+  // and its Byte Button does what the Devices page binds (else 1 to 4 are Yes, No, Other, Problem).
+  const unitHost = createUnitHost({
+    bus,
+    cursor: () => cursorDrive,
+    buttons: buttonsHost,
+    route: (word) => {
+      const inp = runtime?.input;
+      if (!inp?.activeAt?.(BYTE_BUTTON_DEVICE, word)?.length) return false;
+      inp.down(BYTE_BUTTON_DEVICE, word);
+      inp.up(BYTE_BUTTON_DEVICE, word);
+      return true;
+    },
+    show: (text) => { try { output?.status?.(text, { source: 'bytebutton' }); } catch { /* not shown */ } },
   });
   // DRIVE STATUS TO THE NIMROD FOLDER (2026-10-10, Mike: "Let it be saved wherever the user wants"; storage_view.js
   // startDriveNotes argues it): this screen notes how its picture drives are doing - times, counts, free space, never
@@ -11760,6 +11777,7 @@ export async function mountKiosk(root, {
       try { dashScopeK?.destroy?.(); } catch { /* already gone */ }
   try { dialHost.destroy(); } catch { /* already gone */ }   // (row 2.422) the Dial's brain
   try { buttonsHost.destroy(); } catch { /* already gone */ }   // (row 2.424) the Yes / No / Other buttons
+  try { unitHost.destroy(); } catch { /* already gone */ }   // (2026-12-21) the units on a Dial
   for (const st of dialScenesRows.values()) { try { st.destroy?.(); } catch { /* gone */ } }
       try { push?.destroy(); } catch { /* already gone */ }
       runtime.destroy();

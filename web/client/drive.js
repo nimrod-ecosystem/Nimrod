@@ -46,9 +46,24 @@ export const DRIVE_VERBS = [
 // (row 2.420) A DEVICE'S WORDS: the account's own controllers (the M5Stack Dial, buttons on a Core2), mirrored from drive.py
 // DEVICE_WORDS for the same reason as the verbs. A screen publishes each as that device's own topic (dial/next,
 // buttons/yes): the Dial's reach the screen's Dial brain (dial_host.js), the buttons' what the screen has selected.
+// (2026-12-21) And the units plugged into a Dial (drive.py's paragraph argues the shapes; unit_host.js hears them): a
+// keyboard key as "k" and its ASCII in hex or a named key, the joystick as a mouse ("move_X_Y", X and Y -4..4; press and
+// release), the Byte Button's b1..b8. Built from the same rules as drive.py's, so a typo cannot make the two differ.
+const hex2 = (c) => c.toString(16).padStart(2, '0');
+export const KEY_WORDS = Object.freeze([
+  ...Array.from({ length: 0x7f - 0x20 }, (_, i) => `k${hex2(0x20 + i)}`),
+  'enter', 'backspace', 'escape', 'tab', 'delete', 'up', 'down', 'left', 'right',
+]);
+export const JOY_LEVELS = Object.freeze([-4, -3, -2, -1, 0, 1, 2, 3, 4]);
+export const JOY_WORDS = Object.freeze([
+  ...JOY_LEVELS.flatMap((x) => JOY_LEVELS.map((y) => `move_${x}_${y}`)), 'press', 'release',
+]);
 export const DEVICE_WORDS = Object.freeze({
   dial: Object.freeze(['next', 'prev', 'select', 'back']),
   buttons: Object.freeze(['yes', 'no', 'other', 'problem']),   // 'problem': the joystick's fourth (2026-12-04)
+  keyboard: KEY_WORDS,
+  joystick: JOY_WORDS,
+  bytebutton: Object.freeze(['b1', 'b2', 'b3', 'b4', 'b5', 'b6', 'b7', 'b8']),
 });
 export const deviceTopic = (device, word) => `${device}/${word}`;
 
@@ -594,7 +609,11 @@ export function attachDriveToBus(bus, opts = {}) {
   // (2026-12-11) A PERSON USING THIS SCREEN: a touch or a key anywhere on it, or a switch / controller press the screen's
   // own input took (not a remote's, not a Wi-Fi device's word: those are not somebody at this screen). `win: null` = none.
   const win = opts.win !== undefined ? opts.win : (typeof window !== 'undefined' ? window : null);
-  const markUsed = () => { try { link.sendActive(); } catch { /* the socket is down: the next press says it */ } };
+  // A key or a click a Wi-Fi device made on this screen (unit_host.js, marked `nimrodRemote`) is not somebody here.
+  const markUsed = (e) => {
+    if (e && e.nimrodRemote) return;
+    try { link.sendActive(); } catch { /* the socket is down: the next press says it */ }
+  };
   const USED_EVENTS = ['pointerdown', 'keydown'];
   const usedOff = typeof AbortController === 'function' ? new AbortController() : null;
   if (win && typeof win.addEventListener === 'function') {

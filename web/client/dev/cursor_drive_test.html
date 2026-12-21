@@ -28,7 +28,7 @@ import { createAim } from '../aim.js';
 import { createInputBus } from '../input.js';
 import { attachPointer } from '../input_pointer.js';
 import { createDefaultRegistry, CURSOR_ACTIONS, CURSOR_TOPICS, verbTopic } from '../actions.js';
-import { attachCursorDrive, CURSOR_DEVICE, CURSOR_DRIVE_DEFAULTS, CURSOR_DRIVE_FIELDS, scrollableFrom } from '../cursor_drive.js';
+import { attachCursorDrive, CURSOR_DEVICE, CURSOR_DRIVE_DEFAULTS, CURSOR_DRIVE_FIELDS, scrollableFrom, GLIDE_STALE_MS } from '../cursor_drive.js';
 import { SYSTEM_DRAWN } from '../cursor.js';
 import { normalizeField } from '../settings_fields.js';
 import { auditFields } from '../settings_audit.js';
@@ -160,6 +160,63 @@ try {
     const bad = auditFields(CURSOR_DRIVE_FIELDS.map(normalizeField).filter(Boolean), { type: 'cursor' }).filter((f) => f.severity === 'error');
     check('the how-far settings pass the settings audit', bad.length === 0, JSON.stringify(bad));
     check('...and their defaults are the module\'s defaults', CURSOR_DRIVE_FIELDS.every((f) => CURSOR_DRIVE_DEFAULTS[f.key] === f.default));
+  }
+
+  section('(2026-12-21) the joystick as a mouse: the glide, the press and the release');
+  {
+    const bus = createBus();
+    const aim = createAim({ bus });
+    let t = 1000;
+    const ticks = [];
+    const d = attachCursorDrive({ bus, aim, now: () => t,
+      every: (fn) => { ticks.push(fn); return ticks.length; }, stopEvery: (h) => { ticks[h - 1] = null; } });
+    aim.report('pointer:mouse', 0.5, 0.5);
+    check('a push starts the glide (one ticker)', d.glide({ x: 4, y: 0 }) && d.gliding && ticks.filter(Boolean).length === 1);
+    t += 100; d.step();
+    const full = (S * CURSOR_DRIVE_DEFAULTS.glideSpeed / 100) * 0.1;
+    check('*** pushed all the way: glideSpeed% of the shorter side a second (a tenth of one here) ***',
+      near(aim.latest().x, 0.5 + full / W, 1e-4) && near(aim.latest().y, 0.5, 1e-9), `${aim.latest().x}`);
+    check('...as the command cursor, so the big cursor draws it', aim.latest().device === CURSOR_DEVICE);
+    let x1 = aim.latest().x;
+    d.glide({ x: 2, y: 0 }); t += 100; d.step();
+    check('*** half a push goes a quarter as fast (the speed is the square of the push) ***', near(aim.latest().x - x1, full / 4 / W, 1e-4));
+    const y0 = aim.latest().y;
+    d.glide({ x: 0, y: -4 }); t += 100; d.step();
+    check('-y is up the screen, +y down', aim.latest().y < y0);
+    check('a push past 4 is 4', d.glide({ x: 9, y: -9 }).x === 4 && d.glide({ x: 9, y: -9 }).y === -4);
+    x1 = aim.latest().x;
+    d.glide({ x: 4, y: 0 }); t += 900; d.step();
+    check('*** a tab that slept moves at most a tenth of a second of glide ***', aim.latest().x - x1 <= full / W + 1e-6);
+    x1 = aim.latest().x;
+    t += GLIDE_STALE_MS + 1; d.step();
+    check('*** nothing heard for GLIDE_STALE_MS: it stops by itself, where it is ***', !d.gliding && aim.latest().x === x1);
+    d.glide({ x: 3, y: 3 }); d.glide({ x: 0, y: 0 });
+    check('0, 0 stops it', !d.gliding);
+    const b = document.createElement('button');
+    b.textContent = 'target';
+    b.style.cssText = 'position:fixed;inset:0;z-index:99999';
+    stage.append(b);
+    const evs = [];
+    for (const ty of ['pointerdown', 'pointerup', 'click', 'pointermove']) b.addEventListener(ty, (e) => evs.push(ty + (e.nimrodCursor ? '' : '?')));
+    aim.report('pointer:mouse', 0.5, 0.5);
+    d.down();
+    check('a press: pointerdown, and held', evs.join() === 'pointerdown' && d.holding, evs.join());
+    check('...and the thing pressed gets the focus', document.activeElement === b);
+    d.glide({ x: 1, y: 0 }); t += 50; d.step();
+    check('moving while held: a pointermove (a drag)', evs.includes('pointermove'), evs.join());
+    d.up();
+    check('*** let go on the same thing: pointerup, then a click ***', evs.slice(-2).join() === 'pointerup,click' && !d.holding, evs.join());
+    evs.length = 0;
+    d.down(); d.up({ click: false });
+    check('let go without a click (a press whose release was lost)', evs.join() === 'pointerdown,pointerup', evs.join());
+    evs.length = 0;
+    d.click();
+    check('"click" is still a press and a release at once', evs.join() === 'pointerdown,pointerup,click', evs.join());
+    check('a release with nothing held does nothing', d.up() === null);
+    d.glide({ x: 2, y: 2 });
+    d.destroy();
+    check('destroy stops a glide', !d.gliding);
+    b.remove();
   }
 } catch (err) {
   check(`the suite ran to the end (${err && err.message})`, false, String(err && err.stack));

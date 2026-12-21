@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>unit host: the keyboard, joystick and Byte Button on a Dial: test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>unit host (2026-12-21)</h1>
+<p>Mike: <i>"Switch whatever it's connected to in Nimrod and you have a keyboard, joystick, and byte button."</i> and
+<i>"I'd prefer the joystick to work like a mouse."</i> The words a Dial sends for the units plugged into it, as a
+screen hears them: keys typed into what has the focus (or this screen's own keyboard), the joystick driving the cursor,
+the Byte Button doing what it is bound to.</p>
+<div id="results"></div>
+<div id="summary">running...</div>
+<div id="stage"><input id="one" maxlength="5"><textarea id="big"></textarea>
+  <form id="f"><input id="sendme"><button>Send</button></form><button id="after">after</button></div>
+
+<script type="module">
+import { createBus } from '../bus.js';
+import { createInputBus } from '../input.js';
+import { attachKeyboard } from '../input_keyboard.js';
+import { createDefaultRegistry, CURSOR_TOPICS } from '../actions.js';
+import { DEVICE_WORDS, deviceTopic } from '../drive.js';
+import { createUnitHost, typeKey, keyOfWord, joyOfWord, byteLabel, UNIT_DEVICES, BYTE_DEFAULTS, BYTE_WORDS,
+  JOY_PRESS_MAX_MS } from '../unit_host.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const $ = (id) => document.getElementById(id);
+const J = JSON.stringify;
+
+try {
+  section('the words (pure)');
+  check('k41 is A (with shift, as a real keyboard sends it), k20 a space, k7e a tilde',
+    J(keyOfWord('k41')) === J({ key: 'A', text: 'A', shift: true }) && keyOfWord('k20').key === ' ' && keyOfWord('k7e').key === '~'
+    && keyOfWord('k61').shift === false);
+  check('the named keys: Enter types a new line, the arrows are arrows',
+    keyOfWord('enter').key === 'Enter' && keyOfWord('enter').text === '\n' && keyOfWord('up').key === 'ArrowUp' && keyOfWord('tab').text === '');
+  check('*** not a key: dropped (k7f, k1f, a bare letter, a topic) ***',
+    keyOfWord('k7f') === null && keyOfWord('k1f') === null && keyOfWord('a') === null && keyOfWord('keyboard/k41') === null);
+  check('*** every keyboard word the site sends is a key here ***', DEVICE_WORDS.keyboard.every((w) => keyOfWord(w)));
+  check('a joystick word is a speed each way', J(joyOfWord('move_-2_3')) === J({ x: -2, y: 3 }) && joyOfWord('move_5_0') === null
+    && joyOfWord('press') === null);
+  check('*** every move the site sends is a speed here ***', DEVICE_WORDS.joystick.filter((w) => w.startsWith('move_')).every((w) => joyOfWord(w)));
+  check('three units; the Byte Button\'s words are the site\'s', J(UNIT_DEVICES) === J(['keyboard', 'joystick', 'bytebutton'])
+    && J(BYTE_WORDS) === J(DEVICE_WORDS.bytebutton) && byteLabel('b3') === 'Byte Button 3');
+  check('unbound, 1 to 4 are Yes, No, Other, Problem', J(BYTE_DEFAULTS) === J({ b1: 'yes', b2: 'no', b3: 'other', b4: 'problem' }));
+
+  section('typing into a text box');
+  {
+    const one = $('one');
+    one.focus();
+    const seen = [];
+    one.addEventListener('keydown', (e) => seen.push(`down:${e.key}:${e.nimrodRemote === true}`));
+    one.addEventListener('input', () => seen.push('input'));
+    typeKey('k68'); typeKey('k69');
+    check('*** two keys type two letters ***', one.value === 'hi', one.value);
+    check('...each a keydown marked as from a device, then an input event', seen.join() === 'down:h:true,input,down:i:true,input', seen.join());
+    typeKey('backspace');
+    check('Backspace deletes one', one.value === 'h');
+    one.setSelectionRange(0, 0); typeKey('delete');
+    check('Delete deletes the one after', one.value === '');
+    for (const w of ['k31', 'k32', 'k33', 'k34', 'k35', 'k36']) typeKey(w);
+    check('a box\'s length limit holds, as typing would', one.value === '12345', one.value);
+    one.value = 'abc'; one.setSelectionRange(1, 2); typeKey('k58');
+    check('a key replaces what is selected', one.value === 'aXc', one.value);
+    const big = $('big');
+    big.focus(); typeKey('k61'); typeKey('enter'); typeKey('k62');
+    check('Enter in a big box is a new line', big.value === 'a\nb', J(big.value));
+    let sent = 0;
+    $('f').addEventListener('submit', (e) => { e.preventDefault(); sent++; });
+    $('sendme').focus(); typeKey('enter');
+    check('*** Enter in a small box sends its form when it has a send button ***', sent === 1);
+    $('sendme').focus(); typeKey('tab');
+    check('Tab moves the focus on', document.activeElement !== $('sendme'), document.activeElement && document.activeElement.id);
+  }
+
+  section('anywhere else: this screen\'s own keyboard');
+  {
+    document.activeElement && document.activeElement.blur();
+    const bus = createBus();
+    const reg = createDefaultRegistry();
+    const input = createInputBus({ bus, actions: reg });
+    input.addBinding({ id: 'k', actionId: 'cursor/left-far', device: 'keyboard', control: 'key:arrowdown', edge: 'press', role: 'universal' });
+    const kb = attachKeyboard(input);
+    const moves = [];
+    bus.subscribe(CURSOR_TOPICS.move, (p) => moves.push(p));
+    const keys = [];
+    const onKey = (e) => keys.push(e.key);
+    window.addEventListener('keydown', onKey);
+    const r = typeKey('down');
+    check('*** a key with nothing focused goes to the page, and a binding on this screen\'s keyboard fires ***',
+      r && r.typed === false && moves.length === 1 && keys.join() === 'ArrowDown', `${moves.length} ${keys.join()}`);
+    $('one').focus(); $('one').value = '';
+    typeKey('down');
+    check('...but not while the focus is in a text box (typing is not input)', moves.length === 1);
+    window.removeEventListener('keydown', onKey);
+    kb?.destroy?.(); input.destroy?.();
+    $('one').blur();
+  }
+
+  section('the host: the bus, the joystick, the Byte Button');
+  {
+    const bus = createBus();
+    const calls = [];
+    const fakeCursor = {
+      glide: (v) => { calls.push(`glide:${v.x},${v.y}`); return v; },
+      down: () => { calls.push('down'); return 'el'; },
+      up: (o) => { calls.push(o && o.click === false ? 'up-noclick' : 'up'); return 'el'; },
+    };
+    const timers = [];
+    const pressed = [];
+    const shown = [];
+    const routed = [];
+    const host = createUnitHost({
+      bus, cursor: () => fakeCursor, buttons: { press: (w) => pressed.push(w) },
+      route: (w) => { if (w === 'b5') { routed.push(w); return true; } return false; },
+      show: (t) => shown.push(t),
+      later: (fn, ms) => { timers.push({ fn, ms, live: true }); return timers.length; },
+      cancel: (h) => { if (timers[h - 1]) timers[h - 1].live = false; },
+    });
+    $('one').focus(); $('one').value = '';
+    bus.publish(deviceTopic('keyboard', 'k4e'), {});
+    check('*** a keyboard word on the bus types ***', $('one').value === 'N', $('one').value);
+    $('one').blur();
+    bus.publish(deviceTopic('joystick', 'move_2_-1'), {});
+    check('*** a joystick push glides the cursor ***', calls.join() === 'glide:2,-1', calls.join());
+    bus.publish(deviceTopic('joystick', 'press'), {});
+    check('its press holds the cursor down, with a safety release armed', calls.at(-1) === 'down' && timers.length === 1
+      && timers[0].ms === JOY_PRESS_MAX_MS && timers[0].live);
+    bus.publish(deviceTopic('joystick', 'release'), {});
+    check('*** its release lets go (a click), and disarms the safety ***', calls.at(-1) === 'up' && !timers[0].live);
+    bus.publish(deviceTopic('joystick', 'press'), {});
+    timers.at(-1).fn();
+    check('*** a press whose release never came lets go by itself, without a click ***', calls.at(-1) === 'up-noclick');
+    bus.publish(deviceTopic('bytebutton', 'b1'), {});
+    bus.publish(deviceTopic('bytebutton', 'b4'), {});
+    check('*** unbound, Byte Button 1 is Yes and 4 is Problem, through the Nimrod buttons ***', J(pressed) === J(['yes', 'problem']));
+    bus.publish(deviceTopic('bytebutton', 'b5'), {});
+    check('a bound one goes where it was bound, not to the defaults', J(routed) === J(['b5']) && pressed.length === 2);
+    bus.publish(deviceTopic('bytebutton', 'b7'), {});
+    check('an unbound 7 says so on the screen', shown.length === 1 && /Byte Button 7 is not set up/.test(shown[0]), shown.join());
+    check('a word not its own does nothing', host.byteButton('b9') === null && host.joystick('wiggle') === null);
+    const none = createUnitHost({ bus: createBus(), cursor: () => null });
+    check('with no cursor up yet, a joystick word is dropped quietly', none.joystick('move_1_1') === null);
+    none.destroy();
+    host.destroy();
+    calls.length = 0;
+    bus.publish(deviceTopic('joystick', 'move_1_0'), {});
+    check('destroy stops it hearing', calls.length === 0);
+  }
+} catch (err) {
+  check(`the suite ran to the end (${err && err.message})`, false, String(err && err.stack));
+}
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS: ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>
