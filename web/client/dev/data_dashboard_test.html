@@ -388,6 +388,31 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
       J(tt.rows.map((r) => [r.text, r.what, r.when, r.value])));
     check('...an open task with no date is today; a done one is its done day; a guessed estimate is said', byId('tk2').when === '2026-12-10'
       && byId('tk4').when === '2026-12-09' && byId('tk4').what === 'Done' && byId('tk3').extra.estimate === 'a guess' && byId('tk1').extra.estimate === undefined);
+    // (row 2.683) The Timeline's card says what a task's day is, and who it is for.
+    check('*** each line says what its day is: due, done that day, or no date (shown on today); and who it is for ***',
+      byId('tk1').note === 'for Code · due' && byId('tk2').note === 'no date, shown on today' && byId('tk4').note === 'done that day', J(tt.rows.map((r) => r.note)));
+    // (row 2.683) Charts: open tasks by person, from the to-do table, with its open statuses ticked.
+    const CC = await import('../modules/charts.js');
+    const tdHub = H.dataHub('suite-todo');
+    tdHub.set({ tables: [{ id: 'todo:To-do.md', rows: tt.rows }], status: 'ready',
+      choice: { tables: [], series: ['To do', 'Doing', 'Waiting for a check'].map((w) => `todo:To-do.md${T.KEY_JOIN}${w.toLowerCase()}`), from: '', to: '', q: '' } });
+    check('*** how many, by who: the chosen lines counted by #owner, most first, "No one named" for none ***',
+      J(CC.countBySource(tdHub.view().series).map((x) => [x.label, x.value])) === J([['No one named', 2], ['Chat', 1], ['Code', 1]]),
+      J(CC.countBySource(tdHub.view().series)));
+    const chT = document.createElement('div'); document.body.append(chT);
+    const cT = mountModule('charts', { mount: chT, bus: createBus(), state: fakeRow({ from: 'data', dataShow: 'count' }), instanceId: 'ct', personId: null, profileId: 'p',
+      dataHub: tdHub, output: { say() { return 'u'; }, cancel() {} } });
+    cT.init(); await sleep(30);
+    check('*** Charts, "How many, by who": open tasks by person, as bars and a table read aloud ***', chT.querySelector('[data-kind="data-count"]')
+      && chT.querySelectorAll('.pc-bar').length === 3 && J([...chT.querySelectorAll('tr[data-who]')].map((r) => r.textContent)) === J(['No one named2', 'Chat1', 'Code1'])
+      && /4 lines, by who/.test(chT.querySelector('[data-title]').textContent), chT.textContent.slice(0, 200));
+    cT.destroy(); chT.remove();
+    // (row 2.683) The Timeline: a month of due dates fills the line (day marks only: a margin of days, not five years).
+    const TL = await import('../modules/timeline.js');
+    const tdItems = TL.dataItems(tt.rows);
+    const fv = TL.fullView(tdItems, TL.scaleOf('even', 2026));
+    check('*** due dates on the timeline: one mark per due day, and the view spans weeks, not a decade ***',
+      tdItems.some((e) => e.item.when.from === '2026-12-20') && fv.hi - fv.lo < 0.2, J([fv.lo, fv.hi]));
     const tdRoot = memDir('Nimrod', { 'To-do': memDir('To-do', { 'To-do.md': LIST, 'Shopping.md': '- [ ] Eggs\n', 'notes.txt': 'x', Records: memDir('Records', { 'r.md': '- [ ] not a list' }) }) });
     const tdSrc = await H.rememberedSources({ store: memStore({ root: tdRoot }) });
     check('*** the Nimrod folder\'s To-do folder is a source ***', tdSrc.some((s) => s.id === 'todo' && s.todo), J(tdSrc.map((s) => s.id)));

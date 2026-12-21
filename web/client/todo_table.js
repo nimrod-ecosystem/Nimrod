@@ -13,7 +13,10 @@
 //   what   its status in words (To do, Doing, Waiting for a check, Done): one series per status, so ticking "Waiting
 //          for a check" in the Data manager shows exactly those.
 //   value  its estimate in minutes (~15m on the line), or none; unit 'min'.
-//   text   its words. source: who does it (#owner). kind: its kind (#kind). note: its priority when not normal.
+//   text   its words. source: who does it (#owner). kind: its kind (#kind).
+//   note   (row 2.683) what the Timeline's card and the Data manager show beside it: its priority when not normal, who it
+//          is for, and what its day is - "due", "done that day" or "no date, shown on today" - so a mark on the timeline
+//          says whether it is a due date (Mike: "due dates on the timeline") and an undated task is never read as due today.
 //   extra  { task id, list, due, done, checker, by, estimate is a guess }.
 // The sorts Mike named that this can serve today: quick wins (value, smallest first), the most urgent (when, priority).
 // "The oldest" needs the day a task was made (the Tasks plugin's ➕), and "blocks the most" its dependencies (⛔/🆔);
@@ -43,7 +46,9 @@ export function todoTable(text, { name = 'todo', now = new Date() } = {}) {
     return {
       when: t.due || t.doneOn || today, until: '', what: TODO_STATUS_WORDS[status] || TODO_STATUS_WORDS.todo,
       value: est, text: t.text, unit: est != null ? 'min' : '', low: null, high: null,
-      note: PRIORITY_WORDS[t.priority] || '', source: t.owner || '', kind: t.kind || '', table: name, extra,
+      note: [PRIORITY_WORDS[t.priority] || '', t.owner ? `for ${t.owner.replace(/^./, (c) => c.toUpperCase())}` : '',
+        t.due ? 'due' : t.doneOn ? 'done that day' : 'no date, shown on today'].filter(Boolean).join(' · '),
+      source: t.owner || '', kind: t.kind || '', table: name, extra,
     };
   });
   return { name, head: [], roles: { when: 'due', what: 'status', value: 'estimate' }, wide: [], rows, problems: 0, dated: rows.length > 0 };

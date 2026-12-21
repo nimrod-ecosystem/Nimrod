@@ -86,7 +86,17 @@ export const LABEL_MAX = 42;
 // read, not how it is counted.
 export const FROM_CHOICES = Object.freeze(['auto', 'screen', 'folder', 'data']);
 // How chosen data is shown, and how many of its charts at once (a panel is small; Next shows the next ones).
-export const DATA_SHOWS = Object.freeze(['lines', 'latest']);
+export const DATA_SHOWS = Object.freeze(['lines', 'latest', 'count']);
+// (row 2.683, Mike: "open tasks by person") HOW MANY OF THE CHOSEN LINES, BY WHO: one bar per value of a line's `source`
+// (in a to-do list, #owner; in a health table, where it came from), for any table, numbers or words. A line with none is
+// "No one named". With the To-do list's "To do", "Doing" and "Waiting for a check" ticked in the Data manager, it is the
+// open tasks by person. Sub-tasks count too (todo_table.js gives each task a line). PURE.
+export function countBySource(series = []) {
+  const by = new Map();
+  for (const s of series || []) for (const r of s.rows || []) { const k = String(r.source || ''); by.set(k, (by.get(k) || 0) + 1); }
+  return [...by].map(([k, value]) => ({ key: k, label: k ? k.replace(/^./, (c) => c.toUpperCase()) : 'No one named', value }))
+    .sort((a, b) => b.value - a.value || (!a.key) - (!b.key) || a.label.localeCompare(b.label));
+}
 export const DATA_MANY = Object.freeze([2, 4, 6, 9, 12]);
 // How far back the folder is read, at most (a year and a month: the longest window short of "all time"). [Plumbing.]
 export const FOLDER_SPAN_MS = 396 * 24 * 3600 * 1000;
@@ -118,7 +128,8 @@ const SETTINGS = [
       { value: 'data', label: 'The data chosen in a Data manager panel' }] },
   { key: 'dataShow', label: 'Chosen data shown as', kind: 'choice', default: 'lines', level: 'standard',
     note: 'Only when it charts the data chosen in a Data manager panel.',
-    options: [{ value: 'lines', label: 'A line over time for each' }, { value: 'latest', label: 'The latest of each, as a list' }] },
+    options: [{ value: 'lines', label: 'A line over time for each' }, { value: 'latest', label: 'The latest of each, as a list' },
+      { value: 'count', label: 'How many, by who (for a to-do list: open tasks by person)' }] },
   { key: 'dataMany', label: 'How many charts at once', kind: 'choice', default: 6, level: 'standard',
     note: 'Only for chosen data. Next shows the next ones.',
     options: DATA_MANY.map((n) => ({ value: n, label: String(n) })) },
@@ -385,6 +396,7 @@ registerModule(
     }
     function dataSpoken(d) {
       if (d.empty) return d.empty;
+      if (dataShow === 'count') { const c = countBySource(d.v.series); return c.length ? `By who: ${c.map((x) => `${x.label} ${x.value}`).join(', ')}.` : 'Nothing chosen to count.'; }
       const each = d.shown.map((s) => { const st = seriesStats(s); return `${seriesLabel(s, d.v.series)} ${numWords(st.latest?.value)}${s.unit ? ` ${s.unit}` : ''} on ${st.last}${st.latestWord === 'high' || st.latestWord === 'low' ? `, ${st.latestWord}` : ''}`; });
       return `The latest: ${each.join('; ')}.`;
     }
@@ -393,6 +405,20 @@ registerModule(
       const btn = (a, label, extra = '') => `<button type="button" class="pc-btn" data-walk data-act="${a}"${extra}>${esc(label)}</button>`;
       if (d.empty) {
         rootEl.innerHTML = `<div class="pc" data-charts data-kind="data"><p class="pc-title" data-title>Chosen data</p><p class="pc-empty" data-empty>${esc(d.empty)}</p></div>`;
+        return;
+      }
+      if (dataShow === 'count') {
+        const c = countBySource(d.v.series);
+        const total = c.reduce((n, x) => n + x.value, 0);
+        const tableC = `<table class="pc-table${asList ? '' : ' pc-sr'}" data-reading><caption>How many, by who</caption>`
+          + '<thead><tr><th scope="col">Who</th><th scope="col">How many</th></tr></thead><tbody>'
+          + c.map((x) => `<tr data-who="${esc(x.key)}"><th scope="row">${esc(x.label)}</th><td>${x.value}</td></tr>`).join('') + '</tbody></table>';
+        rootEl.innerHTML = `<div class="pc" data-charts data-kind="data-count" data-list="${asList ? '1' : '0'}">
+            <p class="pc-title" data-title>Chosen data: ${total} line${total === 1 ? '' : 's'}, by who</p>
+            ${asList ? '' : `<div class="pc-body" data-body>${barSvg(c)}</div>`}${tableC}
+            <div class="pc-btns">${btn('say', 'Say it')}${btn('aslist', asList ? 'Show the chart' : 'Show as a list', ` aria-pressed="${asList ? 'true' : 'false'}"`)}</div>
+            <p class="pc-said" role="status" aria-live="polite" data-said>${esc(lastSaid)}</p></div>`;
+        paintLit();
         return;
       }
       const row = (s) => { const st = seriesStats(s); return { s, st, label: seriesLabel(s, d.v.series), latest: `${numWords(st.latest?.value)}${s.unit ? ` ${s.unit}` : ''}` }; };

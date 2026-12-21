@@ -193,7 +193,12 @@ export function fullView(entries, scale) {
   // "More room for recent times" counts years back from now, so its line runs to now: the right-hand end is the reader's
   // own day, and "100 years ago" means what it says.
   const hi = Math.max(...entries.map((e) => scale.t(e.b)), scale.kind === 'recent' ? 0 : -Infinity);
-  const pad = Math.max((hi - lo) * 0.05, scale.kind === 'recent' ? 0.05 : 5);
+  // (row 2.683) The margin at least: five years on the even scale, for history; but when every mark is a day (the chosen
+  // data alone, a to-do list's due dates), three days, so a month of dates is spread across the line instead of standing
+  // in one column a decade wide. Three, argued: enough that the first and last marks clear the edge, small enough that a
+  // week of dates still fills the line.
+  const days = entries.every((e) => e.item?.when?.precision === 'day');
+  const pad = Math.max((hi - lo) * 0.05, scale.kind === 'recent' ? 0.05 : days ? 3 / 365.25 : 5);
   return { lo: lo - pad, hi: hi + pad };
 }
 
