@@ -91,6 +91,30 @@ jobs:
             - name: M5Dial
             - name: FastLED
               version: 3.10.3
+            - source-path: ./firmware/nimrod_units
+          enable-deltas-report: false
+
+  dial_wifi:
+    # (2026-12-21) The Dial on Wi-Fi (firmware/dial_wifi): its knob and the units plugged into it, sent to a person's
+    # screens. The two shared libraries come from this repo. 8 MB layout: the default 4 MB is too small for HTTPS.
+    name: Dial on Wi-Fi
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: m5stack:esp32:m5stack_dial:FlashSize=8M,PartitionScheme=default_8MB
+          platforms: |
+            - name: m5stack:esp32
+              source-url: https://static-cdn.m5stack.com/resource/arduino/package_m5stack_index.json
+          sketch-paths: |
+            - firmware/dial_wifi
+          libraries: |
+            - name: M5Dial
+            - name: M5Unified
+            - name: M5GFX
+            - source-path: ./firmware/nimrod_device
+            - source-path: ./firmware/nimrod_units
           enable-deltas-report: false
 
   protocol:

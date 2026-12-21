@@ -18,15 +18,37 @@
 //   Hold the knob in for FORGET_MS: it forgets the key and whose screens (pairs again). Hold it in while it starts up:
 //   it forgets the Wi-Fi too.
 //
-// NOT YET: the site's own faces on this screen (dial_screens.js draws them; sending them here is the next step).
+//   5. THE MULTI-CONTROLLER (2026-12-21; Mike: "the dial can keep it's original functions and act as a multicontroller.
+//      Switch whatever it's connected to in Nimrod and you have a keyboard, joystick, and byte button." and "I'd prefer the
+//      joystick to work like a mouse."). Whatever is plugged into Port A (a Grove hub joins them), read with
+//      firmware/nimrod_units, is sent to the same screens as the knob (the site's device words, drive.py DEVICE_WORDS):
+//        CardKB2      "keyboard": each key typed, as "k" and its ASCII in hex, or enter, backspace, escape, tab. On the
+//                     screen it types into what is selected, or acts as that screen's own keyboard (arrows aside).
+//        Joystick 2   "joystick": a mouse. Its push as "move_X_Y", X and Y from -4 to 4 (how far, each way), sent when it
+//                     changes and again every JOY_AGAIN_MS while held; the screen glides the cursor at that speed. Its
+//                     press is "press" and "release": a click where the cursor is, or a drag.
+//        Byte Button  "bytebutton": b1 to b8. On the screen: whatever the Devices page binds; unbound, 1 to 4 are Yes, No,
+//                     Other and Problem, as the Nimrod buttons.
+//      Unplugged and plugged in again: found within a few seconds. The face only speaks up when a press did not arrive.
+//
+// NOT YET: the site's own faces on this screen (dial_screens.js draws them; sending them here is the next step); the
+// Puzzle board (firmware/puzzle_board) as a mode of this firmware.
 //
 // THE NUMBERS HERE (Rule 1, argued; each belongs in a setting once the Dial reads its settings from the site):
 //   HOLD_MS 600     a press that long is Back, as dial_keyboard's HOLD_MS (its argument stands).
 //   FORGET_MS 8000  long enough that nobody does it by leaning on the knob, short enough that somebody told to does not
 //                   give up first.
+//   JOY_GAP_MS 120  the least time between two joystick sends: about 8 a second, inside the site's 20 a second for one
+//                   person's screens (drive.py PressRate) with room left for the knob and the keys. Each send is one
+//                   HTTPS request, so a faster stick would only queue.
+//   JOY_AGAIN_MS 400  a held push is sent again this often, because the screen stops the cursor when it hears nothing
+//                   for a second (cursor_drive.js GLIDE_STALE_MS): a lost request, or the Wi-Fi gone, must not leave
+//                   the cursor sailing on by itself.
+//   JOY_LEVELS 4    speeds each way: few enough that a small wobble does not send, enough for a slow aim and a fast sweep.
 
 #include <M5Dial.h>
 #include <NimrodDevice.h>
+#include <NimrodUnits.h>
 
 const uint32_t HOLD_MS = 600;
 const uint32_t FORGET_MS = 8000;
@@ -52,9 +74,90 @@ int chooseByKnob(const String *names, int n) {
   }
 }
 
-void ready() { nimrod::face(nimrod::personName().length() ? nimrod::personName() : String("Ready"), "Turn or press", "", "Hold 8 s to pair again"); }
+const uint32_t JOY_GAP_MS = 120;
+const uint32_t JOY_AGAIN_MS = 400;
+const int JOY_LEVELS = 4;
+
+bool unitsHere = false;
+bool lastJoy = false, lastKb = false, lastBb = false;   // what the face last said was plugged in
+
+String pluggedIn() {
+  String s;
+  if (units::now.kb) s += "keys ";
+  if (units::now.joy) s += "stick ";
+  if (units::now.bb) s += "buttons";
+  s.trim();
+  return s.length() ? s : String("");
+}
+
+void ready() {
+  nimrod::face(nimrod::personName().length() ? nimrod::personName() : String("Ready"), "Turn or press", pluggedIn(),
+               "Hold 8 s to pair again");
+  lastJoy = units::now.joy; lastKb = units::now.kb; lastBb = units::now.bb;
+}
 
 void send(const char *word) { nimrod::showSent(String(word), nimrod::press("dial", word)); }
+
+// A unit's press: said on the face only when it did not arrive (a joystick would otherwise redraw it eight times a second).
+void sendUnit(const char *device, const char *word, const String &said) {
+  nimrod::Sent s = nimrod::press(device, word, 3000);
+  if (s.http != 200 || s.screens == 0) nimrod::showSent(said, s);
+}
+
+// ---- the keyboard ----
+void keyboard() {
+  char c = units::now.key;
+  if (!c) return;
+  char w[8];
+  if (c == 0x0A) strcpy(w, "enter");
+  else if (c == 0x08) strcpy(w, "backspace");
+  else if (c == 0x1B) strcpy(w, "escape");
+  else if (c == 0x09) strcpy(w, "tab");
+  else snprintf(w, sizeof w, "k%02x", (unsigned)(uint8_t)c);
+  sendUnit("keyboard", w, c >= 0x20 && c <= 0x7E ? String("Key ") + c : String(w));
+}
+
+// ---- the joystick, as a mouse ----
+int sentX = 0, sentY = 0;
+uint32_t joySentAt = 0;
+int joyLevel(float v) {
+  if (v == 0) return 0;
+  int n = (int)ceilf(fabsf(v) * JOY_LEVELS);
+  if (n > JOY_LEVELS) n = JOY_LEVELS;
+  return v < 0 ? -n : n;
+}
+void joystick() {
+  if (units::joyPressed()) sendUnit("joystick", "press", "Click");
+  if (units::joyReleased()) sendUnit("joystick", "release", "Click");
+  int x = joyLevel(units::now.jx), y = joyLevel(units::now.jy);   // y: + toward you = down the screen
+  uint32_t t = millis();
+  bool changed = x != sentX || y != sentY;
+  if ((changed && t - joySentAt >= JOY_GAP_MS) || ((x || y) && t - joySentAt >= JOY_AGAIN_MS)) {
+    char w[16];
+    snprintf(w, sizeof w, "move_%d_%d", x, y);
+    sentX = x; sentY = y; joySentAt = t;
+    sendUnit("joystick", w, "Stick");
+  }
+}
+
+// ---- the Byte Button ----
+uint32_t bbLitFor = 0;
+void byteButton() {
+  if (!units::now.bb) return;
+  if (bbLitFor != units::bbSetups) {   // just found: every light a dim blue, so it is plain that it is working
+    bbLitFor = units::bbSetups;
+    for (int i = 0; i < 8; i++) units::bbColour(i, 0, 0, 40);
+  }
+  for (int i = 0; i < 8; i++) {
+    if (units::bbPressed(i)) {
+      units::bbColour(i, 120, 120, 120);
+      char w[4];
+      snprintf(w, sizeof w, "b%d", i + 1);
+      sendUnit("bytebutton", w, String("Button ") + (i + 1));
+    }
+    if (units::bbReleased(i)) units::bbColour(i, 0, 0, 40);
+  }
+}
 
 void setup() {
   auto cfg = M5.config();
@@ -62,6 +165,10 @@ void setup() {
   M5Dial.update();
   nimrod::begin({ "Nimrod Dial", "Nimrod Dial setup", "https://nimrodecosystem.com", M5Dial.BtnA.isPressed() });
   nimrod::ensureReady(chooseByKnob);
+  // Port A (M5Unified's "external" I2C). Left alone if this board has none.
+  const int sda = M5.getPin(m5::pin_name_t::ex_i2c_sda), scl = M5.getPin(m5::pin_name_t::ex_i2c_scl);
+  unitsHere = sda >= 0 && scl >= 0 && M5.Ex_I2C.begin();
+  units::begin(unitsHere);
   lastCount = M5Dial.Encoder.read();
   ready();
 }
@@ -69,6 +176,11 @@ void setup() {
 void loop() {
   M5Dial.update();
   if (!nimrod::online()) { nimrod::rejoin(); ready(); }
+  units::poll();
+  if (units::now.joy != lastJoy || units::now.kb != lastKb || units::now.bb != lastBb) ready();   // plugged in or out
+  keyboard();
+  joystick();
+  byteButton();
   int32_t clicks = (M5Dial.Encoder.read() - lastCount) / STEPS_PER_CLICK;
   if (clicks != 0) {
     lastCount += clicks * STEPS_PER_CLICK;

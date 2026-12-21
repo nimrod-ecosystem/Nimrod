@@ -5,8 +5,8 @@
 // tilt controls and the button." "If I hold it vertically, the side the AtomS3R and byte buttons are plugged into should
 // be the bottom. If it's horizontal, that side is the left. For notifications it will be vertical. I want it to read like
 // one long scrolling sign."
-// NEXT, NOT HERE: the Dial as Nimrod's multi-controller (its knob as today's Dial, the keyboard, joystick and buttons sent
-// to whichever screen it drives, the sign showing the site's statuses). That joins this with firmware/dial_wifi.
+// THE DIAL AS NIMROD'S MULTI-CONTROLLER is firmware/dial_wifi (2026-12-21): the same units, sent to a person's screens.
+// Both read them with firmware/nimrod_units. Joining this board into it (the sign showing the site's statuses) is next.
 //
 // TWO VIEWS OF THE SAME 32x8 LEDS:
 //   THE SIGN (Idle): stood up with the host's side at the bottom, letters upright, scrolling right to left, and the clock
@@ -33,15 +33,9 @@
 //   * The AtomS3R: ONE Grove plug (G2 yellow, G1 white) and a BMI270 tilt sensor. The units' I2C data is the yellow wire,
 //     the same wire the Puzzles take their LED data on, so on the AtomS3R the LEDs are either on the Grove (and the units
 //     are left alone) or moved to a bottom pin (G5-G8, G38, G39): the LED wire setting, which restarts the board.
-//   * The units, all on one I2C port (a Grove hub joins them), at 100 kHz (the joystick's driver found 400 kHz timing out):
-//       Joystick 2  0x63: 0x10 X and 0x11 Y one byte each (about 128 at rest), 0x20 its button (0 = pressed). Which way
-//                   is up depends on how it sits: the "Joystick turn" setting. (As firmware/dual_buttons and joystick_mouse.)
-//       CardKB2     0x5F: read one byte, no register: the ASCII of a key just pressed, 0 for none; Enter 0x0A or 0x0D,
-//                   Backspace 0x08, Esc (Fn+1) 0x1B. It repeats a held key. Its arrows send nothing in this mode.
-//       Byte Button 0x47: 0x00 the 8 switches one bit each (the level at start is taken as "up"); 0x10+n brightness of
-//                   LED n; 0x19 LED mode (0 = set by us); 0x20+4n LED n colour, blue, green, red, 0.
-//     A register is read as dual_buttons does: the register written, a STOP, then the read (some of these units do not
-//     answer a repeated start), falling back to the repeated start. Plugged in later: looked for every few seconds.
+//   * The units (Joystick 2, CardKB2, Byte Button), all on one I2C port joined by a Grove hub: read by
+//     firmware/nimrod_units, whose header has their registers. Which way is up on the stick depends on how it sits: the
+//     "Joystick turn" setting. The CardKB2 repeats a held key; its arrows send nothing in I2C mode.
 //   * M5Stack advises about 10% brightness for long use (heat). Brightness is a setting (5, 10, 20, 30%), default 10%.
 //
 // NUMBERS FIXED HERE, ARGUED (Rule 1):
@@ -51,8 +45,8 @@
 //   * UNITS 4 in one row (Mike's build). Game speeds and the Beat Line tempo are first guesses, to be tuned by playing.
 //
 // COMPILED (M5Stack board package 3.3.10, M5Unified 0.3.1, M5Dial 1.0.3, FastLED 3.10.3). From the public repo's root:
-//   AtomS3R: arduino-cli compile -b m5stack:esp32:m5stack_atoms3r --board-options FlashSize=8M,PartitionScheme=default_8MB firmware/puzzle_board
-//   Dial:    arduino-cli compile -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB firmware/puzzle_board
+//   AtomS3R: arduino-cli compile -b m5stack:esp32:m5stack_atoms3r --board-options FlashSize=8M,PartitionScheme=default_8MB --library firmware/nimrod_units firmware/puzzle_board
+//   Dial:    arduino-cli compile -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB --library firmware/nimrod_units firmware/puzzle_board
 // and `upload -p COMn` with the same board and options. If the port is gone: the AtomS3R's reset button held about 2 s
 // (green light); a charge-only USB cable shows nothing at all on the computer.
 #if defined(ARDUINO_M5STACK_DIAL)
@@ -63,6 +57,7 @@
 #define HAS_KNOB 0
 #endif
 #include <FastLED.h>
+#include <NimrodUnits.h>   // firmware/nimrod_units (compile with --library firmware/nimrod_units)
 #include <Preferences.h>
 
 static const int UNITS = 4;
@@ -83,8 +78,6 @@ static const char *LED_PIN_NAMES[] = {"Grove (G2)", "Bottom G5", "Bottom G6", "B
 static const int WIRE_COUNT = sizeof(LED_PINS);
 static const uint32_t HOLD_MS = 700;
 static const uint32_t SETTINGS_IDLE_MS = 30000;
-static const uint32_t UNIT_HZ = 100000;
-static const uint8_t JOY_ADDR = 0x63, KB_ADDR = 0x5F, BB_ADDR = 0x47;
 static const int STEPS_PER_CLICK = 4;   // the Dial's knob: 64 pulses, 16 clicks a turn (as dial_wifi)
 static const char *DEFAULT_MESSAGE = "NIMROD";
 
@@ -192,86 +185,35 @@ void readTilt() {
   tt = 0.7f * tt + 0.3f * rb;
 }
 
-// ---------- the units on the I2C port ----------
-bool unitRead(uint8_t addr, uint8_t reg, uint8_t *out, size_t n) {
-  auto &b = M5.Ex_I2C;
-  if (b.start(addr, false, UNIT_HZ) && b.write(reg) && b.stop()) {
-    delayMicroseconds(200);
-    if (b.start(addr, true, UNIT_HZ) && b.read(out, n, true) && b.stop()) return true;
-  }
-  b.stop();
-  return b.readRegister(addr, reg, out, n, UNIT_HZ);
-}
-bool unitWrite(uint8_t addr, uint8_t reg, const uint8_t *d, size_t n) { return M5.Ex_I2C.writeRegister(addr, reg, d, n, UNIT_HZ); }
-bool unitRaw(uint8_t addr, uint8_t *out) {   // one byte, no register (the CardKB2)
-  auto &b = M5.Ex_I2C;
-  bool ok = b.start(addr, true, UNIT_HZ) && b.read(out, 1, true);
-  b.stop();
-  return ok;
-}
-
-bool hasJoy = false, hasKb = false, hasBb = false;
-int joyRestX = 128, joyRestY = 128;
-float jx = 0, jy = 0;               // the stick, -1..1, after its turn: jx across (+ right), jy along (+ toward you)
-bool joyDown = false, joyPrevDown = false;
+// ---------- the units on the I2C port (firmware/nimrod_units: the driver shared with the Dial on Wi-Fi) ----------
+bool &hasJoy = units::now.joy, &hasKb = units::now.kb, &hasBb = units::now.bb;
+float &jx = units::now.jx, &jy = units::now.jy;   // the stick, -1..1, after its turn: jx across (+ right), jy (+ toward you)
+bool &joyDown = units::now.joyDown;
 int joyDir = 0, joyPrevDir = 0;     // 0 none, 1 away, 2 toward, 3 left, 4 right
-uint8_t bbUp = 0, bbState = 0, bbPrev = 0;   // bit n set = button n is down
+uint8_t &bbState = units::now.bbDown, &bbPrev = units::before.bbDown;   // bit n set = button n is down
+char &keyNow = units::now.key;      // the key pressed this frame
 CRGB bbShown[9];
-char keyNow = 0;                    // the key pressed this frame
-uint32_t unitsLookedAt = 0;
+uint32_t bbShownFor = 0;            // which finding of the Byte Button bbShown describes (units::bbSetups)
 
-void bbSetup() {
-  uint8_t mode = 0; unitWrite(BB_ADDR, 0x19, &mode, 1);
-  for (uint8_t i = 0; i < 9; i++) { uint8_t br = 120; unitWrite(BB_ADDR, 0x10 + i, &br, 1); bbShown[i] = CRGB(1, 2, 3); }
-  unitRead(BB_ADDR, 0x00, &bbUp, 1);
-}
-void lookForUnits() {
-  if (!unitsAllowed) return;
-  unitsLookedAt = millis();
-  if (!hasJoy && M5.Ex_I2C.scanID(JOY_ADDR, UNIT_HZ)) {
-    uint8_t x = 128, y = 128;
-    if (unitRead(JOY_ADDR, 0x10, &x, 1) && unitRead(JOY_ADDR, 0x11, &y, 1)) { hasJoy = true; joyRestX = x; joyRestY = y; }
-  }
-  if (!hasKb && M5.Ex_I2C.scanID(KB_ADDR, UNIT_HZ)) { hasKb = true; uint8_t c; for (int i = 0; i < 8 && unitRaw(KB_ADDR, &c) && c; i++) {} }
-  if (!hasBb && M5.Ex_I2C.scanID(BB_ADDR, UNIT_HZ)) { hasBb = true; bbSetup(); }
-}
+void lookForUnits() { units::begin(unitsAllowed); }
 void pollUnits() {
-  keyNow = 0;
-  joyPrevDown = joyDown; joyPrevDir = joyDir; bbPrev = bbState;
-  if (!unitsAllowed) return;
-  if (hasJoy) {
-    uint8_t x, y, btn;
-    if (unitRead(JOY_ADDR, 0x10, &x, 1) && unitRead(JOY_ADDR, 0x11, &y, 1) && unitRead(JOY_ADDR, 0x20, &btn, 1)) {
-      int dx = (int)x - joyRestX, dy = (int)y - joyRestY;
-      for (int k = 0; k < joyTurn; k++) { int t = dx; dx = -dy; dy = t; }
-      auto norm = [](int d) { if (abs(d) <= 12) return 0.0f; float v = (abs(d) - 12) / 110.0f; if (v > 1) v = 1; return d < 0 ? -v : v; };
-      jx = norm(dx); jy = norm(dy);
-      joyDown = btn == 0;
-      joyDir = 0;
-      if (fabsf(jx) > 0.5f || fabsf(jy) > 0.5f) joyDir = fabsf(jx) >= fabsf(jy) ? (jx > 0 ? 4 : 3) : (jy > 0 ? 2 : 1);
-    } else { hasJoy = false; jx = jy = 0; joyDown = false; joyDir = 0; }
-  }
-  if (hasKb) {
-    uint8_t c = 0;
-    if (unitRaw(KB_ADDR, &c)) { if (c == 0x0D) c = 0x0A; if (c == 0x08 || c == 0x0A || c == 0x1B || (c >= 0x20 && c <= 0x7E)) keyNow = (char)c; }
-    else hasKb = false;
-  }
-  if (hasBb) {
-    uint8_t v;
-    if (unitRead(BB_ADDR, 0x00, &v, 1)) bbState = v ^ bbUp; else { hasBb = false; bbState = 0; }
-  }
-  if (millis() - unitsLookedAt > 4000 && !(hasJoy && hasKb && hasBb)) lookForUnits();
+  joyPrevDir = joyDir;
+  units::turn = joyTurn;
+  units::poll();
+  joyDir = 0;
+  if (fabsf(jx) > 0.5f || fabsf(jy) > 0.5f) joyDir = fabsf(jx) >= fabsf(jy) ? (jx > 0 ? 4 : 3) : (jy > 0 ? 2 : 1);
 }
-bool joyPressed() { return joyDown && !joyPrevDown; }
+bool joyPressed() { return units::joyPressed(); }
 int joyPushed() { return joyDir != joyPrevDir ? joyDir : 0; }
 bool bbDown(int i) { return bbState & (1 << i); }
-bool bbPressed(int i) { return (bbState & (1 << i)) && !(bbPrev & (1 << i)); }
+bool bbPressed(int i) { return units::bbPressed(i); }
 bool bbAnyPressed() { return bbState & ~bbPrev; }
 void bbColour(int i, CRGB c) {
-  if (!hasBb || bbShown[i] == c) return;
+  if (!hasBb) return;
+  if (bbShownFor != units::bbSetups) { bbShownFor = units::bbSetups; for (auto &v : bbShown) v = CRGB(1, 2, 3); }
+  if (bbShown[i] == c) return;
   bbShown[i] = c;
-  uint8_t d[4] = {c.b, c.g, c.r, 0};
-  unitWrite(BB_ADDR, 0x20 + 4 * i, d, 4);
+  units::bbColour(i, c.r, c.g, c.b);
 }
 void bbAll(CRGB c) { for (int i = 0; i < 8; i++) bbColour(i, c); }
 bool keyIs(const char *set) { return keyNow && strchr(set, keyNow); }
@@ -381,7 +323,7 @@ void idleUpdate(float dt, bool pressed) {
       if (keyNow == 0x0A) { message = typed.length() ? typed : String(DEFAULT_MESSAGE); prefs.putString("message", message); typing = false; scrollPos = SW; beep(1500, 40); }
       else if (keyNow == 0x1B) typing = false;
       else if (keyNow == 0x08) { if (typed.length()) typed.remove(typed.length() - 1); }
-      else if (typed.length() < 60) typed += keyNow;
+      else if (keyNow >= 0x20 && typed.length() < 60) typed += keyNow;   // a Tab types nothing on the sign
     }
   }
   if (typing) {
