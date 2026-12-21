@@ -95,7 +95,7 @@ try {
   section('the module');
   const m = getManifest('todo');
   check('registered as "todo", on the new core, with its settings', m?.title === 'To-do' && m.core === 'new'
-    && m.settings.map((s) => s.key).join() === 'list,showDone,look,columns,folds,sort,onlyFor,onlyBy,onlyPriority,remember,keepSearch,stampAdded,priorities,checkKinds,checkEverySec,who,recordsFolder,lateAfterMin,earlyMin,lookBackDays,idleMin');
+    && m.settings.map((s) => s.key).join() === 'list,showDone,look,columns,boardPanels,folds,sort,onlyFor,onlyBy,onlyPriority,remember,keepSearch,stampAdded,priorities,checkKinds,checkEverySec,who,recordsFolder,lateAfterMin,earlyMin,lookBackDays,idleMin');
   check('found by its other names (row 2.594)', ['todo', 'tasks', 'checklist'].every((w) => (m.alsoKnownAs || []).includes(w)));
   check('*** in the catalog (beta, touch) ***', CATALOG.some((c) => c.type === 'todo' && c.stage === 'beta' && c.use === 'touch'));
   file._set(['- [ ] Later one 📅 2026-12-30 ^ta001', '- [ ] Call the pharmacy ⏫ 📅 2026-12-01 ^ta002', '    - [ ] Find the number',
@@ -222,12 +222,30 @@ try {
     await until(() => hostB.querySelector('[data-td-board]')?.dataset.tdBoard === 'cue');
     check('by need: the overdue one, the important one, the rest', colOf('tb1') === 'overdue' && colOf('tb3') === 'important' && colOf('tb4') === 'rest',
       J(['tb1', 'tb3', 'tb4'].map(colOf)));
+    check('*** on the board an overdue card says how late, as Design drew it; ***', /2 days late/.test(hostB.querySelector('[data-td-task="tb1"] .td-meta')?.textContent || ''),
+      hostB.querySelector('[data-td-task="tb1"] .td-meta')?.textContent);
+    // (row 2.682) The panels: following this panel's background, or the board's own.
+    check('no panel round it: solid', hostB.querySelector('[data-td-board]')?.dataset.tdSurface === 'solid');
+    hostB.dataset.panelSurface = 'veil';
+    hostB.style.setProperty('--surface-alt', '#ffffff'); hostB.style.setProperty('--surface', '#f0f0f0');   // the theme's, on the site
+    check('*** a see-through panel: the board follows, without a redraw ***', await until(() => hostB.querySelector('[data-td-board]')?.dataset.tdSurface === 'veil'));
+    const cardBg = getComputedStyle(hostB.querySelector('[data-td-col] .td-btn')).backgroundColor;
+    check('...and its cards are see-through', /rgba\(.*, 0\.7\d*\)|color\(srgb .* \/ 0\.7/.test(cardBg), cardBg);
+    setB({ look: 'board', columns: 'cue', boardPanels: 'solid' });
+    check('its own setting wins: solid on a see-through panel', await until(() => hostB.querySelector('[data-td-board]')?.dataset.tdSurface === 'solid'));
+    setB({ look: 'board', columns: 'cue', boardPanels: 'clear' });
+    check('fully clear', await until(() => hostB.querySelector('[data-td-board]')?.dataset.tdSurface === 'clear')
+      && getComputedStyle(hostB.querySelector('[data-td-col]')).backgroundColor === 'rgba(0, 0, 0, 0)');
+    delete hostB.dataset.panelSurface;
     setB({ look: 'list' });
+    check('...and the list keeps its date', await until(() => /Overdue: 2026-12-08/.test(hostB.querySelector('[data-td-task="tb1"] .td-meta')?.textContent || '')));
     check('the list look has no board and no cue pictures', await until(() => !hostB.querySelector('[data-td-board]')) && !hostB.querySelector('[data-td-cues]'));
     instB.destroy(); hostB.remove();
     const { boardColumns } = await import('../task_cues.js');
-    const bc = boardColumns([{ text: 'a', owner: 'chat', due: '', done: false }, { text: 'b', owner: '', due: '', done: false }], { by: 'who' });
-    check('by who: one column per owner, "Anyone" for none; no Done column without done tasks', J(bc.map((c) => [c.label, c.tasks.length])) === J([['Chat', 1], ['Anyone', 1]])
+    const bc = boardColumns([{ text: 'a', owner: 'mike', due: '', done: false }, { text: 'b', owner: '', by: 'mike', due: '', done: false },
+      { text: 'c', owner: 'chat', due: '', done: false }], { by: 'who' });
+    check('*** by who (row 2.682): #owner only, A to Z, "No one named" last (a task Mike only added is not his); no Done column without done tasks ***',
+      J(bc.map((c) => [c.label, c.tasks.length])) === J([['Chat', 1], ['Mike', 1], ['No one named', 1]])
       && !boardColumns([{ text: 'a', due: '', done: false }]).some((c) => c.key === 'done'));
     const { checkKindsOf } = await import('../modules/todo.js');
     check('the setting\'s words: kinds, any spacing or commas; nothing that is not a tag', J(checkKindsOf('Code, research  data,, ')) === J(['code', 'research', 'data'])

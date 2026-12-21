@@ -70,7 +70,17 @@ export const TODO_VIEW_KEY = 'todo-view';
 export const TODO_DEFAULTS = Object.freeze({ list: TODO_DEFAULT_LIST, showDone: true, priorities: 'three', checkEverySec: 30,
   who: '', recordsFolder: 'Records', lateAfterMin: 60, earlyMin: 60, lookBackDays: 7, idleMin: 30, folds: 'open',
   checkKinds: 'code, research, data', look: 'list', columns: 'when',
-  sort: 'due', onlyPriority: 'any', onlyFor: '', onlyBy: '', remember: 'person', keepSearch: false, stampAdded: true });
+  sort: 'due', onlyPriority: 'any', onlyFor: '', onlyBy: '', remember: 'person', keepSearch: false, stampAdded: true,
+  boardPanels: 'panel' });
+// THE BOARD'S PANELS (row 2.682, Design note 94's "Panels: See-through, Solid, Fully clear", which Design ties to the
+// person's own background setting). boardPanels 'panel' follows this panel's "Panel backgrounds" (the nearest
+// data-panel-surface up the page, as the AAC board does, row 2.105); 'solid', 'veil' (see-through) or 'clear' keeps that.
+// Argued (Rule 2): FOR following the panel, somebody who made their panels see-through gets a board that matches without
+// a second setting. AGAINST: see-through cards over a busy scene are harder to read; 'solid' is one press. No panel round
+// it (a page of its own): solid.
+// SEE-THROUGH IS 78% (Design's seeThroughOpacity) for a card and 55% of that for a column, as drawn: a look, not a rule.
+const BOARD_VEIL = 0.78;
+export const BOARD_PANELS = Object.freeze(['panel', 'solid', 'veil', 'clear']);
 /** The kinds that get a check, from the setting's words. PURE. */
 export const checkKindsOf = (s) => String(s ?? '').split(/[,\s]+/).map((k) => k.trim().toLowerCase()).filter((k) => /^[a-z0-9_-]+$/.test(k));
 const STATUS_WORD = { doing: 'Doing', check: 'Waiting for a check' };
@@ -196,6 +206,9 @@ const SETTINGS = [
   { key: 'columns', label: 'The board’s columns', kind: 'choice', default: TODO_DEFAULTS.columns, level: 'standard',
     options: [{ value: 'when', label: 'By when: overdue, today, this week, later' }, { value: 'cue', label: 'By need: overdue, important, waiting a while' },
       { value: 'who', label: 'By who does it' }] },
+  { key: 'boardPanels', label: 'The board’s cards and columns', kind: 'choice', default: TODO_DEFAULTS.boardPanels, level: 'standard',
+    options: [{ value: 'panel', label: 'Follow this panel’s background' }, { value: 'solid', label: 'Solid' },
+      { value: 'veil', label: 'See-through' }, { value: 'clear', label: 'Fully clear' }] },
   { key: 'folds', label: 'Sub-tasks and steps', kind: 'choice', default: TODO_DEFAULTS.folds, level: 'standard',
     options: [{ value: 'open', label: 'Shown under their task' }, { value: 'closed', label: 'Folded away, shown with a press' }] },
   // (row 2.679) Where the panel's view starts; what is picked on the panel itself is remembered as "Remember" says.
@@ -257,6 +270,10 @@ const STYLE = `
 .td-ics{display:flex;gap:4px;flex:none;margin-left:auto}
 .td-ics svg{width:1.6em;height:1.6em;display:block}
 @container (max-width:560px){.td-board{grid-auto-flow:row;grid-auto-columns:auto;overflow:visible}}
+.td-board[data-td-surface="veil"] .td-col{background:color-mix(in srgb,var(--surface) ${Math.round(BOARD_VEIL * 55)}%,transparent)}
+.td-board[data-td-surface="veil"] .td-col .td-btn{background:color-mix(in srgb,var(--surface-alt) ${Math.round(BOARD_VEIL * 100)}%,transparent);backdrop-filter:blur(8px)}
+.td-board[data-td-surface="clear"] .td-col{background:transparent}
+.td-board[data-td-surface="clear"] .td-col .td-btn{background:transparent}
 .td-sub{margin:6px 0 0 1.4em}
 .td-btn{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);
   color:var(--text);font:inherit;cursor:pointer;text-align:left}
@@ -289,6 +306,13 @@ const STYLE = `
 .td-tools .sf-more{flex-basis:100%}
 .td-narrowed{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 `;
+
+// "3 days late", from the due day and today (local days, so a clock change does not make it 2.96). PURE.
+function lateWords(due, now = new Date()) {
+  const [y, m, d] = String(due).split('-').map(Number);
+  const n = Math.round((new Date(now.getFullYear(), now.getMonth(), now.getDate()) - new Date(y, m - 1, d)) / 86400000);
+  return n === 1 ? '1 day late' : `${n} days late`;
+}
 
 function today(now = new Date()) {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -350,6 +374,13 @@ registerModule(
 
     // ---- where the picked view is kept (row 2.679) ----
     const listKey = () => listName().trim().toLowerCase();
+    // (row 2.682) What the board's cards sit on: its own setting, or the panel's background.
+    function boardSurface() {
+      if (['solid', 'veil', 'clear'].includes(cfg.boardPanels)) return cfg.boardPanels;
+      const p = mount.closest?.('[data-panel-surface]')?.dataset.panelSurface;
+      return p === 'veil' || p === 'clear' ? p : 'solid';
+    }
+    let surfaceWatch = null;
     const pidNow = () => { try { const p = typeof ctx.personId === 'function' ? ctx.personId() : ctx.personId; return typeof p === 'string' ? p : ''; } catch { return ''; } };
     // The person's own row (`makePersonState`, the shape every per-person record here uses), opened once per person.
     // None (signed out, a local backend, a person not resolved yet): the panel remembers for its own life only.
@@ -454,7 +485,8 @@ registerModule(
       const meta = [
         tickedOpen ? `<span class="is-late" data-td-tickedopen="${prog.open}">Ticked, but ${prog.open === 1 ? 'a sub-task is' : `${prog.open} sub-tasks are`} not done</span>` : '',
         prog.total ? `<span data-td-progress="${prog.done}/${prog.total}">${prog.done} of ${prog.total} done</span>` : '',
-        t.due ? `<span class="${late ? 'is-late' : ''}">${late ? 'Overdue: ' : 'Due '}${esc(t.due)}</span>` : '',
+        // On the board an overdue card says how late, as Design drew it ("3 days late"); the list keeps its date.
+        t.due ? `<span class="${late ? 'is-late' : ''}">${late && boardNow ? lateWords(t.due, now()) : `${late ? 'Overdue: ' : 'Due '}${esc(t.due)}`}</span>` : '',
         t.priority && t.priority !== 'normal' && levels().length > 1 ? esc(PRIORITY_WORD[t.priority] || '') : '',
         // A task with steps says so in its own line (row 2.594).
         t.notes.length ? (t.notes.length === 1 ? 'one step' : `${t.notes.length} steps`) : '',
@@ -568,7 +600,7 @@ registerModule(
             : `Nothing with an estimate fits in ${fitMin} minutes.`}</p>` : ''}` : '';
         boardNow = cfg.look === 'board';
         const tasksHTML = boardNow
-          ? `<div class="td-board" data-td-board="${esc(BOARD_COLUMNS.includes(cfg.columns) ? cfg.columns : 'when')}">${boardColumns(shown, { by: cfg.columns, today: now() }).map((c) => `<section class="td-col" data-td-col="${esc(c.key)}" aria-label="${esc(c.label)}">
+          ? `<div class="td-board" data-td-board="${esc(BOARD_COLUMNS.includes(cfg.columns) ? cfg.columns : 'when')}" data-td-surface="${esc(boardSurface())}">${boardColumns(shown, { by: cfg.columns, today: now() }).map((c) => `<section class="td-col" data-td-col="${esc(c.key)}" aria-label="${esc(c.label)}">
               <h4>${esc(c.label)} <span class="td-n">${c.tasks.length}</span></h4>
               <ul class="td-list">${c.tasks.map((x) => taskHTML(x)).join('') || '<li class="td-say">Nothing here</li>'}</ul></section>`).join('')}</div>`
           : `<ul class="td-list">${shown.map((x) => taskHTML(x)).join('')}</ul>`;
@@ -806,7 +838,7 @@ registerModule(
       const listChanged = next.list !== cfg.list;
       const everyChanged = next.checkEverySec !== cfg.checkEverySec;
       const viewChanged = ['showDone', 'priorities', 'recordsFolder', 'lateAfterMin', 'earlyMin', 'lookBackDays', 'folds', 'look', 'columns', 'checkKinds',
-        'sort', 'onlyFor', 'onlyBy', 'onlyPriority', 'remember', 'keepSearch', 'view']
+        'sort', 'onlyFor', 'onlyBy', 'onlyPriority', 'remember', 'keepSearch', 'view', 'boardPanels']
         .some((k) => next[k] !== cfg[k]);
       if (next.folds !== cfg.folds) flipped.clear();   // a new usual: every fold follows it again
       cfg = next;
@@ -841,6 +873,11 @@ registerModule(
         adoptSaved();
         try { const off = state?.subscribe?.((s) => applyCfg(s)); if (typeof off === 'function') offs.push(off); } catch { /* no state */ }
         schedule();
+        // (row 2.682) The panel's background changed (its menu, the screen's): the board follows without a redraw.
+        if (typeof MutationObserver !== 'undefined') {
+          surfaceWatch = new MutationObserver(() => { const b = root?.querySelector('.td-board'); if (b) b.dataset.tdSurface = boardSurface(); });
+          surfaceWatch.observe(doc.documentElement, { attributes: true, subtree: true, attributeFilter: ['data-panel-surface'] });
+        }
         await refresh({ force: true });
       },
       onResize() {},
@@ -861,6 +898,7 @@ registerModule(
         root?.removeEventListener('change', onChange);
         try { pRow?.destroy?.(); } catch { /* gone */ }
         pRow = null;
+        surfaceWatch?.disconnect(); surfaceWatch = null;
         root?.removeEventListener('toggle', onToggle, true);
         root?.removeEventListener('submit', onSubmit);
         mount.innerHTML = '';

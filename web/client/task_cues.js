@@ -203,10 +203,18 @@ export function boardColumns(tasks, { by = 'when', today = new Date(), settings 
     return d < 0 ? 'overdue' : d === 0 ? 'today' : d <= WEEK_DAYS ? 'week' : 'later';
   };
   const firstCue = (t) => cuesFor(cueTask(t), { today, settings })[0]?.kind || 'rest';
-  const who = (t) => String(t.owner || t.by || '');
+  // BY WHO IT IS FOR (row 2.682): #owner only, the same as the To-do panel's "For" filter and "By who it is for" order,
+  // so one task is under one name everywhere on the panel. A task with no #owner goes in "No one named", last. Argued
+  // (Rule 2): FOR #owner || #by (what this did before, and what the room's stations still do), a task somebody added for
+  // themselves lands under their name. AGAINST, and it decides it here: the column would say a task is Mike's when the
+  // filter beside it says it is nobody's, and "No one named" is exactly the column that shows what still needs an owner.
+  // Names in order (A to Z), so the columns stay put as tasks come and go.
+  const who = (t) => String(t.owner || '').toLowerCase();
   let cols;
   if (by === 'who') {
-    cols = [...new Set(tasks.map(who))].map((n) => ({ key: n || 'anyone', label: n ? n.replace(/^./, (c) => c.toUpperCase()) : 'Anyone', test: (t) => who(t) === n }));
+    const names = [...new Set(tasks.map(who).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    cols = [...names, ...(tasks.some((t) => !who(t)) ? [''] : [])]
+      .map((n) => ({ key: n || 'none', label: n ? n.replace(/^./, (c) => c.toUpperCase()) : 'No one named', test: (t) => who(t) === n }));
   } else if (by === 'cue') {
     cols = [['overdue', 'Overdue'], ['important', 'Important'], ['waiting', 'Waiting a while'], ['rest', 'The rest']]
       .map(([key, label]) => ({ key, label, test: (t) => firstCue(t) === key }));
