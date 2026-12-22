@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>fill_plate — a plate to cover, and its word games: the rules, the panel, one switch — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .live{border:1px solid #e4e0c2;margin-top:12px;background:var(--surface-alt,#fff)}
+</style>
+</head>
+<body>
+<h1>fill_plate — rows 2.699 and 2.713</h1>
+<p>The rules on their own (<code>fill_plate.js</code>): every plate has an answer, and in the word games its lines are common
+words. Then the panel (<code>modules/fill_plate.js</code>), by touch and with nothing but <code>next</code> and <code>select</code>.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="live"></div>
+
+<script type="module">
+import '../modules/fill_plate.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { CATALOG } from '../modules_catalog.js';
+import { verbsFor } from '../actions.js';
+import { expectFor } from '../health.js';
+import { mulberry32 } from '../rng.js';
+import { heldBack } from '../word_filter.js';
+import { LEFT_OUT, TIER } from '../word_builder_words.js';
+import { auditFields } from '../settings_audit.js';
+import { normalizeField } from '../settings_fields.js';
+import * as F from '../fill_plate.js';
+import { GAME, DEFAULTS, ROWS_OVER, pieceWords } from '../modules/fill_plate.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const note = (t) => { const p = document.createElement('div'); p.textContent = t; out.append(p); };
+const J = JSON.stringify;
+
+function fakeState(initial = {}) {
+  let v = { ...initial };
+  const subs = new Set();
+  return { get: () => v, set(p) { v = { ...v, ...p }; for (const fn of [...subs]) fn(v); },
+    subscribe(fn) { subs.add(fn); fn(v); return () => subs.delete(fn); }, flush() {}, load: async () => {}, startPolling() {}, destroy() {} };
+}
+let n = 0;
+const open = [];
+function mount({ host = null, saved = {}, seed = 3, state = fakeState(saved), size = [960, 540] } = {}) {
+  if (!host) {
+    host = document.createElement('div');
+    host.style.cssText = `position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:${size[0]}px;height:${size[1]}px`;
+    document.body.append(host);
+  }
+  const said = [];
+  const bus = createBus();
+  const inst = mountModule(GAME, { mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null, instanceId: `fp${++n}`,
+    output: { say: (t) => { said.push(t); return `u${said.length}`; }, cancel() {} }, rand: mulberry32(seed) });
+  inst.init();
+  open.push(inst);
+  const probe = () => inst.impl.__probe();
+  const pub = (v) => bus.publish(`${GAME}/${v}`);
+  return { inst, host, bus, state, said, probe, pub, line: () => host.querySelector('.fp-say').textContent,
+    press: (k) => host.querySelector(`[data-key="${k}"]`)?.click(),
+    piece: (id) => host.querySelector(`[data-piece="${id}"]`)?.click(),
+    cell: (r, c) => host.querySelector(`[data-cell="${r}.${c}"]`)?.click(),
+    presses: 0,
+    // Only next and select: walk to `key`, then take it.
+    go(key) {
+      if (!probe().litKey) { pub('next'); this.presses++; }
+      for (let i = 0; i < 60 && probe().litKey !== key; i++) { pub('next'); this.presses++; }
+      if (probe().litKey !== key) return false;
+      pub('select'); this.presses++;
+      return true;
+    } };
+}
+/** Lay the answer out, one piece at a time, the way "Show me" says. */
+function solve(g) { for (let i = 0; i < 60 && !g.won && F.hintFor(g); i++) F.follow(g, F.hintFor(g)); return g; }
+// A 3 by 3 plate small enough to play by hand: CAT / ARE / TEN reads the same across and down.
+const HAND = (play, goals = []) => ({ v: 1, play, plate: 's', R: 3, C: 3, used: [], goals, par: 9, placed: [], hist: [], won: false,
+  sol: [{ t: 'i3', shape: [[0, 0, 'c'], [0, 1, 'a'], [0, 2, 't']], at: [0, 0] }, { t: 'i2', shape: [[0, 0, 'a'], [0, 1, 'r']], at: [1, 0] },
+    { t: 'L', shape: [[0, 0, 't'], [0, 1, 'e']], at: [2, 0] }, { t: 'i2', shape: [[0, 0, 'e'], [1, 0, 'n']], at: [1, 2] }].map((s) => (s.t === 'L' ? { ...s, t: 'i2' } : s)),
+  tray: [{ id: 0, t: 'i3', shape: [[0, 0, 'c'], [0, 1, 'a'], [0, 2, 't']] }, { id: 1, t: 'i2', shape: [[0, 0, 'a'], [0, 1, 'r']] },
+    { id: 2, t: 'i2', shape: [[0, 0, 't'], [0, 1, 'e']] }, { id: 3, t: 'i2', shape: [[0, 0, 'e'], [1, 0, 'n']] }] });
+
+(async () => {
+try {
+  section('the pieces');
+  {
+    const L = [[0, 0, 'c'], [1, 0, 'a'], [1, 1, 't']];
+    const q = F.turned(L);
+    check('a quarter turn carries the letters round with the squares', J(q) === J([[0, 0, 'a'], [0, 1, 'c'], [1, 0, 't']]), J(q));
+    let s = L; for (let i = 0; i < 4; i++) s = F.turned(s);
+    check('four turns are none', J(s) === J(F.norm(L)));
+    check('a turn that looks the same is skipped: a plain bar has two, a plain square none', J(F.turned(F.turned(F.PIECES.i3.cells))) === J(F.norm(F.PIECES.i3.cells))
+      && !F.canTurn(F.PIECES.sq.cells) && !F.canTurn(F.PIECES.b11.cells));
+    check('...but with letters a bar has four, and a square four', F.canTurn([[0, 0, 'a'], [0, 1, 'b'], [1, 0, 'c'], [1, 1, 'd']]));
+  }
+
+  section('the words');
+  {
+    const g = HAND('words');
+    solve(g);
+    const words = F.wordsNow(g).map((w) => w.word);
+    check('CAT, ARE, TEN across and down: each counts once', words.join() === 'are,cat,ten' && F.pointsOf(F.wordsNow(g)) === 9, words.join());
+    const inside = F.wordsIn([{ word: 'carts', cells: ['a', 'b', 'c', 'd', 'e'] }]).map((w) => w.word);
+    check('a word inside a longer one counts too', ['carts', 'cart', 'car', 'art', 'arts'].every((w) => inside.includes(w)), inside.join());
+    check('the longest is first, and its squares come with it', inside[0] === 'carts' && F.wordsIn([{ word: 'xcat', cells: ['a', 'b', 'c', 'd'] }])[0].cells.join() === 'b,c,d');
+    check('two letters, and a held-back word, do not count', !F.isWord('ox') && F.isWord('damn') && !F.isWord('damn', 'everyone') && !F.isWord('constructor'));
+    const lines = F.linesOf(2, 3, (r, c) => ['ab', 'cde'][r][c]);
+    check('a used or empty socket ends a line', lines.map((l) => l.word).join() === 'ab,cde,ac,bd,e', lines.map((l) => l.word).join());
+  }
+
+  section('*** every plate has an answer, and "Show me" reaches it ***');
+  {
+    const rand = mulberry32(5);
+    for (const play of F.PLAYS) {
+      for (const plate of Object.keys(F.PLATES)) {
+        const times = [], pars = [], wordsGot = [], bad = [];
+        for (let i = 0; i < 12; i++) {
+          const t0 = performance.now();
+          const g = F.newGame({ play, plate, rand, tier: 1 + (i % 3) });
+          times.push(performance.now() - t0);
+          if (!g) { bad.push('none'); continue; }
+          const at = g.sol.flatMap((s) => F.cellsAt(s.shape, s.at).map(([r, c]) => `${r}.${c}`));
+          if (new Set([...at, ...g.used]).size !== g.R * g.C || at.length + g.used.length !== g.R * g.C) bad.push('not covered once each');
+          if (g.tray.length < 3) bad.push('too few pieces');
+          if (play !== 'plain' && !g.sol.every((s) => s.shape.every((x) => /^[a-z]$/.test(x[2])))) bad.push('a square with no letter');
+          const again = F.readSaved(JSON.parse(J(g)));
+          if (J(again) !== J(g)) bad.push('does not save');
+          if (play === 'find' && (g.goals.length !== F.PLATES[plate].goals || F.isDone(g))) bad.push(`goals ${g.goals}`);
+          // All the way to the end, past where "find" would stop.
+          for (let k = 0; k < 60 && F.hintFor(g); k++) { g.won = false; F.follow(g, F.hintFor(g)); }
+          if (!F.isFull(g) || g.tray.length) bad.push('not filled');
+          if (play !== 'words' && !g.won) bad.push('filled, and not done');
+          const got = F.wordsNow(g).map((w) => w.word);
+          if (play === 'words' && F.pointsOf(F.wordsNow(g)) !== g.par) bad.push('par');
+          if (play !== 'plain') {
+            wordsGot.push(got.length); pars.push(F.pointsOf(F.wordsNow(g)));
+            const runs = F.boardLines(g).map((l) => l.word);
+            const held = runs.some((w) => LEFT_OUT.some((x) => w.includes(x)) || [...Array(w.length)].some((_, a) => [...Array(w.length)].some((__, b) => b >= a + 2 && heldBack(w.slice(a, b + 1)))));
+            if (held) bad.push(`held back: ${runs}`);
+          }
+        }
+        times.sort((a, b) => a - b);
+        check(`${play}, ${F.PLATES[plate].label}: twelve plates, each right`, !bad.length, [...new Set(bad)].join(' | '));
+        note(`      ${play === 'plain' ? '' : `${wordsGot.join(' ')} words, ${pars.join(' ')} points, `}${times[6].toFixed(1)} ms, at most ${times.at(-1).toFixed(0)} ms`);
+        // 400 ms here is about two seconds on a Raspberry Pi 4: a new plate may take a moment, not longer.
+        check('...and made quickly enough', times.at(-1) < 400, `${times.at(-1)}`);
+      }
+    }
+    for (const tier of [1, 2, 3]) {
+      const list = F.commonWords(tier);
+      const got = Array.from({ length: 60 }, () => F.wordSquare(4, list, rand)).filter(Boolean);
+      note(`      4 by 4 squares, words up to ${tier}: ${got.length} of 60, ${new Set(got.map((x) => x.join())).size} different, e.g. ${got.slice(0, 3).map((x) => x.join('/')).join('  ')}`);
+      if (tier > 1) check('...enough of them that they do not soon repeat', got.length === 60 && new Set(got.map((x) => x.join())).size >= 25, `${new Set(got.map((x) => x.join())).size}`);
+      check(`word squares (${tier}) are words both ways`, got.every((rows) => [0, 1, 2, 3].every((c) => TIER[rows.map((w) => w[c]).join('')] <= tier && TIER[rows[c]] <= tier)));
+    }
+    check('the screen’s word filter reaches the plates', !F.commonWords(3, 'children').some((w) => heldBack(w, 'children')));
+  }
+
+  section('playing, without a page');
+  {
+    const g = HAND('find', ['cat', 'ten']);
+    check('a piece goes where it fits, and not over another', F.put(g, 0, [0, 0]) && !F.put(g, 1, [0, 0]) && !F.put(g, 1, [2, 2]) && g.placed.length === 1);
+    check('the places for a piece are only where it fits', J(F.placesFor(g, g.tray[0])) === J([[1, 0], [1, 1], [2, 0], [2, 1]]));
+    check('a touch on any socket finds a way for the piece to cover it', J(F.placeFrom(g, g.tray[0], 1, 2)) === J([1, 1]) && F.placeFrom(g, g.tray[0], 0, 0) === null);
+    F.lift(g, 0); F.put(g, 0, [2, 0]);
+    check('"Show me" asks for a misplaced piece first', J(F.hintFor(g)) === J({ kind: 'lift', id: 0 }));
+    F.undo(g); F.undo(g);
+    check('undo goes back a step at a time', g.placed.length === 1 && J(g.placed[0].at) === '[0,0]');
+    check('CAT alone is not both words', !g.won);
+    F.put(g, 3, [1, 2]);
+    check('*** the listed words are on the plate: done, though it is not full (TEN reads down) ***', g.won && !F.isFull(g), J(F.wordsNow(g).map((w) => w.word)));
+    check('a finished plate is left alone', !F.lift(g, 0) && !F.put(g, 1, [1, 0]));
+    const s = HAND('square');
+    solve(s);
+    check('every line a word: done', s.won && F.linesDone(s) === 6);
+    const w = HAND('square');
+    F.put(w, 0, [1, 0]);
+    check('one line of six', F.linesDone(w) === 1 && !w.won);
+    check('the parts of a layout', J(F.partsList(s)) === J([{ name: 'Plate 80 x 40', n: 3 }, { name: 'Plate 120 x 40', n: 1 }]));
+    check('a damaged saved plate is not taken up', [null, {}, { ...HAND('words'), R: 99 }, { ...HAND('words'), tray: [{ t: 'zz' }] }, { ...HAND('words'), tray: [] }].every((x) => F.readSaved(x) === null));
+  }
+
+  section('the panel: registered, and everything a switch needs');
+  {
+    const m = getManifest(GAME);
+    check('it is in the catalog, idle is normal, and its verbs reach it', CATALOG.some((c) => c.type === GAME) && expectFor(GAME)?.idle === true
+      && ['next', 'prev', 'select', 'back'].every((v) => J(verbsFor(GAME)).includes(v)));
+    check('every setting has the default the game uses', m.settings.filter((f) => f.key in DEFAULTS).every((f) => f.default === DEFAULTS[f.key])
+      && Object.keys(DEFAULTS).every((k) => m.settings.some((f) => f.key === k)));
+    const errs = auditFields(m.settings.map(normalizeField).filter(Boolean), { type: GAME }).filter((x) => x.severity !== 'info');
+    check('the settings audit finds nothing to warn about', !errs.length, J(errs));
+  }
+  {
+    const t = mount();
+    check('it opens on the four games, silent', t.probe().items.join() === 'play:plain,play:words,play:find,play:square,plate' && !t.said.length);
+    t.pub('select');
+    check('the first select only shows where it is', t.probe().litKey === 'play:plain' && !t.probe().g);
+    t.go('plate');
+    check('the plate button goes round the plates and keeps the light', t.probe().cfg.plate === 'w' && t.probe().litKey === 'plate' && t.state.get().plate === 'w');
+    t.go('plate'); t.go('plate');
+    check('...to the smallest', t.probe().cfg.plate === 's');
+  }
+
+  section('*** one switch: a whole plate, without "Show me" ***');
+  {
+    for (const [play, seed] of [['plain', 4], ['words', 5], ['square', 6]]) {
+      const t = mount({ saved: { turn: 'none', hints: false, plate: play === 'plain' ? 'l' : 'm' }, seed });
+      t.go(`play:${play}`);
+      const g0 = t.probe().g;
+      let rows = 0;
+      for (const s of g0.sol) {
+        const p = t.probe().g.tray.find((x) => x.t === s.t && J(x.shape) === J(s.shape));
+        t.go(`p:${p.id}`);
+        if (t.probe().phase === 'row') { rows++; t.go(`r:${s.at[0]}`); }
+        t.go(`a:${s.at.join('.')}`);
+      }
+      const p = t.probe();
+      check(`${play}: ${t.presses} presses for ${g0.sol.length} pieces`, F.isFull(p.g) && (play === 'words' ? p.phase === 'pick' : p.phase === 'won') && p.stats.done === 1, `${p.phase} ${t.line()}`);
+      if (play === 'plain') check(`...more than ${ROWS_OVER} places: the row is asked for first`, rows > 0);
+      if (play === 'words') check('...a full plate says its points, and can still be changed', new RegExp(`${g0.par} points`).test(t.line()) && p.items.includes('lift'), t.line());
+      if (play !== 'words') check('...then a new plate or another game', p.items.join() === 'new,menu');
+    }
+    const t = mount({ seed: 9 });
+    t.go('play:plain');
+    t.go(t.probe().items[0]);
+    check('a picked piece lists only places, a turn and the way back', t.probe().items.every((k) => /^(r:|a:|turn$|back$|hint$)/.test(k)), t.probe().items.join());
+    t.pub('back');
+    check('back puts it down again', t.probe().phase === 'pick');
+    for (let i = 0; i < 40 && t.probe().phase !== 'won'; i++) { t.go('hint'); t.go('do'); }
+    check('*** "Show me", then "Put it there": to the end ***', t.probe().phase === 'won' && /Every socket is covered/.test(t.line()), t.line());
+    check('...with the parts it used', /Parts for this layout: .*\(\d\)/.test(t.host.querySelector('.fp-parts').textContent));
+    t.go('new');
+    check('a new plate is the same game', t.probe().g.play === 'plain' && !t.probe().g.placed.length);
+  }
+
+  section('by touch, in the word games');
+  {
+    const t = mount({ saved: { game: HAND('words'), sayAloud: true } });
+    check('a saved plate is there when it opens', t.probe().g.tray.length === 4 && /made with 9 points/.test(t.line()), t.line());
+    t.cell(0, 0);
+    check('a socket with nothing picked says what to do', /Pick a piece first/.test(t.line()));
+    t.piece(0); t.cell(0, 1);
+    check('*** CAT goes down, and is said, listed and marked on the plate ***', /CAT!/.test(t.line()) && t.said.at(-1).includes('CAT') && t.host.querySelectorAll('[data-word]').length === 3
+      && t.host.querySelector('.fp-words').textContent === 'CAT' && /3 points, 1 word/.test(t.host.querySelector('[data-score]').textContent), t.line());
+    t.piece(3); t.piece(3);
+    check('touching a picked piece turns it', J(t.probe().g.tray.find((p) => p.id === 3).shape) === J([[0, 0, 'n'], [0, 1, 'e']]), J(t.probe().g.tray));
+    t.cell(0, 0);
+    check('touching a piece on the plate picks it up', t.probe().sel === 0 && t.probe().g.placed.length === 0);
+    t.cell(2, 2);
+    check('and it goes somewhere else', J(t.probe().g.placed[0].at) === '[2,0]');
+    t.press('hint');
+    check('"Show me" says a piece is elsewhere in the answer, kindly', /somewhere else/.test(t.line()) && t.host.querySelectorAll('[data-ghost]').length === 3, t.line());
+    t.press('do');
+    t.press('hint');
+    check('...then shows where one goes, letters and all', t.host.querySelectorAll('[data-ghost]').length >= 2 && /goes here/.test(t.line()), t.line());
+    t.host.querySelector('[data-ghost]').click();
+    check('touching the shown place puts it there', t.probe().g.placed.length === 1);
+    for (let i = 0; i < 5 && t.probe().g.tray.length; i++) { t.press('hint'); t.press('do'); }
+    check('*** the plate is full: 3 words, 9 points, and it can go on ***', /The plate is full: 3 words, 9 points/.test(t.line()), t.line());
+    t.press('menu');
+    check('a full plate can be left at one press', t.probe().phase === 'menu');
+  }
+  {
+    const t = mount({ saved: { game: HAND('find', ['cat', 'ten']) } });
+    check('the words to find are listed', t.host.querySelectorAll('[data-goal]').length === 2 && /CAT and TEN/.test(t.line()));
+    t.piece(0); t.cell(0, 0);
+    check('...and ticked as they are made', t.host.querySelectorAll('[data-goal][data-got]').length === 1 && t.host.querySelector('[data-got]').textContent.includes('✓'));
+    t.press('new');
+    check('New plate asks once more when there is something on it', /Press again/.test(t.host.querySelector('[data-key="new"]').textContent) && t.probe().g.placed.length === 1);
+    t.piece(3); t.cell(1, 2);
+    check('*** the last word: finished ***', t.probe().phase === 'won' && /Every word is on the plate/.test(t.line()), t.line());
+    const state = fakeState({});
+    const late = mount({ state });
+    state.set({ game: HAND('square') });
+    check('a saved plate that arrives late is taken up', late.probe().g?.play === 'square');
+    late.piece(0); late.cell(1, 0);
+    state.set({ game: HAND('words') });
+    check('...but not over one that has been played', late.probe().g.play === 'square' && late.probe().g.placed.length === 1);
+    const fixed = mount({ saved: { play: 'words', plate: 's' } });
+    check('set to one game, it opens on it', fixed.probe().g.play === 'words' && fixed.probe().g.R === 3);
+    const n0 = fixed.said.length;
+    fixed.inst.destroy(); fixed.pub('next');
+    check('a closed panel answers nothing, and nothing was said aloud unasked', fixed.said.length === n0 && n0 === 0);
+  }
+
+  section('it fits, and a letter can be read');
+  {
+    for (const size of [[960, 540], [390, 760], [360, 640], [1280, 720]]) {
+      for (const plate of ['m', 'w', 'l']) {
+        for (const play of ['words', 'find']) {
+          const t = mount({ size, saved: { play, plate }, seed: 12 });
+          await new Promise((r) => { const l = t.host.querySelector('link'); if (l.sheet) r(); else l.addEventListener('load', r); });
+          t.inst.impl.onResize();
+          const box = t.host.getBoundingClientRect();
+          const all = [...t.host.querySelectorAll('.fp-board, .fp-piece, .fp-btn, .fp-say')];
+          const outside = all.filter((el) => { const r = el.getBoundingClientRect(); return r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1; });
+          const cell = t.host.querySelector('.fp-c').offsetWidth;
+          const small = [...t.host.querySelectorAll('.fp-piece')].filter((el) => el.offsetWidth < 44 || el.offsetHeight < 44).length;
+          check(`${size.join(' x ')}, ${F.PLATES[plate].label}, ${play}: all on the panel; squares ${cell} px, pieces' squares ${t.probe().mini} px`,
+            // 18 px (a letter of 13): the largest plate on the smallest phone, the worst of these.
+            !outside.length && !small && t.probe().mini >= 18, `${outside.length} outside: ${outside.slice(0, 2).map((e) => e.className).join()}, ${small} small`);
+          t.inst.destroy();
+          t.host.remove();
+        }
+      }
+    }
+  }
+  check('a piece in words', pieceWords(HAND('words').tray[0]) === 'Plate 120 x 40 with C, A, T');
+} catch (err) {
+  check('the suite ran to the end without throwing', false, String(err && err.stack || err));
+}
+for (const i of open) { try { i.destroy(); } catch { /* gone */ } }
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

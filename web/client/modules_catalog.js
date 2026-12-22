@@ -1208,6 +1208,19 @@ export const CATALOG = [
       + 'the row at once, or finishes the picture, and on a finished one it starts the next. It can also be set to '
       + 'build only when pressed.',
   },
+  // Rows 2.699 and 2.713 (2026-12-22): a plate to cover with bricks, and the same with letters on them.
+  {
+    type: 'fill_plate',
+    stage: 'beta',
+    title: 'Fill the plate',
+    group: 'practice',
+    use: 'answer',
+    lead: 'Cover a plate with brick pieces, or make words with the letters on them.',
+    needs: 'Nothing. The plates, the pieces and the words are built in.',
+    why: 'Every plate has an answer, and “Show me” shows the next piece of it. In the word games each square has a letter: '
+      + 'make as many words as you can, find the listed words, or, hardest, make every row and column a word. There is no '
+      + 'timer. One switch can play, and so can a touch. The parts are the printed Nimrod sizes, so a finished plate can be built.',
+  },
   // sortbricks (2026-10-10, row 2.76): a shape sorter, then sorting by colour and by size.
   {
     type: 'sortbricks',

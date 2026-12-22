@@ -1,0 +1,60 @@
+/* fill_plate.css — the look of `modules/fill_plate.js`. Loaded by the module itself, from a <link> inside its own mount.
+   Only the theme's own variables; the pieces are the theme's five brick colours (brick_face.js). */
+.fp-wrap{width:100%;height:100%;min-height:0;container-type:size;color:var(--text);font-family:var(--font)}
+.fp-wrap *{box-sizing:border-box}
+.fp{
+  --fp-gap:clamp(4px,1.2cqmin,14px);
+  /* A wide panel has the plate on the left; a tall one has it on top. */
+  --fp-cell:min(calc((52cqw - 4 * var(--fp-gap)) / var(--fp-c)),calc((100cqh - 6 * var(--fp-gap)) / var(--fp-r)));
+  height:100%;display:grid;grid-template-columns:auto minmax(0,1fr);gap:calc(var(--fp-gap) * 2);padding:var(--fp-gap);align-items:center;
+}
+@container (max-aspect-ratio: 1/1){
+  .fp{--fp-cell:min(calc((100cqw - 5 * var(--fp-gap)) / var(--fp-c)),calc(39cqh / var(--fp-r)));grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);justify-items:center}
+  .fp-side{width:100%}
+}
+.fp[data-phase="menu"]{display:flex;flex-direction:column;justify-content:center;text-align:center}
+.fp-title{margin:0;font-size:clamp(28px,11cqmin,88px);line-height:1.1;color:var(--text-strong)}
+.fp-board{display:grid;grid-template-columns:repeat(var(--fp-c),var(--fp-cell));padding:var(--fp-gap);border:2px solid var(--border);
+  border-radius:calc(var(--fp-gap) * 1.5);background:var(--surface-alt,var(--surface))}
+/* A square: a piece's has its colour, and a dark edge only where the piece ends, so one piece reads as one block. */
+.fp-c{position:relative;width:var(--fp-cell);height:var(--fp-cell);padding:0;border:0;background:none;color:var(--text);font:inherit;display:grid;place-items:center}
+button.fp-c{cursor:pointer}
+.fp-c[data-in]{--fp-edge:color-mix(in srgb,var(--nb-c) 45%,black);--fp-lit:color-mix(in srgb,var(--nb-c) 60%,white);background:var(--nb-c);
+  border:max(2px,calc(var(--fp-cell) * .05)) solid transparent;background-clip:border-box}
+.fp-c[data-in*="t"]{border-top-color:var(--fp-edge)}
+.fp-c[data-in*="r"]{border-right-color:var(--fp-edge)}
+.fp-c[data-in*="b"]{border-bottom-color:var(--fp-edge)}
+.fp-c[data-in*="l"]{border-left-color:var(--fp-edge)}
+.fp-c>i{display:grid;place-items:center;width:34%;height:34%;border-radius:50%;font-style:normal;
+  background:color-mix(in srgb,var(--text) 22%,var(--surface));box-shadow:inset 0 2px 3px color-mix(in srgb,var(--text) 45%,transparent)}
+.fp-c[data-in]>i{background:var(--fp-edge);box-shadow:none}
+.fp-c[data-used]{cursor:default}
+.fp-c[data-used]>i{width:72%;height:72%;border-radius:14%;background:repeating-linear-gradient(45deg,var(--border) 0 4px,var(--surface) 4px 8px);border:2px solid var(--border);box-shadow:none}
+/* A letter is on a disc of the page's own surface, so it reads the same on every brick colour. */
+.fp-c>b{display:grid;place-items:center;width:80%;height:80%;border-radius:50%;background:var(--surface);color:var(--text-strong,var(--text));
+  font-weight:800;line-height:1;font-size:calc(var(--fp-cell) * .56)}
+/* Part of a word: a second ring, as well as the list beside it. */
+.fp-c[data-word]>b{box-shadow:0 0 0 max(2px,calc(var(--fp-cell) * .045)) var(--text-strong,var(--text))}
+/* Where the piece would go. Dashes and not only a colour. */
+.fp-c[data-ghost]::after{content:"";position:absolute;inset:3px;border:4px dashed var(--scan-ring,var(--focus,var(--link)));border-radius:8px}
+.fp-c[data-ghost][data-lit]::after{border-style:solid}
+.fp-side{height:100%;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--fp-gap) * 1.2)}
+.fp-tray{display:flex;flex-wrap:wrap;gap:var(--fp-gap);align-items:center;justify-content:center}
+.fp-piece{--fp-cell:var(--fp-mini,30px);display:grid;place-content:center;min-width:44px;min-height:44px;padding:5px;border:2px solid transparent;border-radius:10px;background:none;
+  color:inherit;font:inherit;cursor:pointer}
+/* The pieces are drawn smaller than the plate, so their letters take more of the square. */
+.fp-piece .fp-c>b{width:92%;height:92%;font-size:calc(var(--fp-cell) * .72)}
+.fp-piece[aria-pressed="true"]{border:3px dashed var(--text-strong,var(--text))}
+.fp-say{margin:0;font-size:clamp(15px,3.4cqmin,30px);line-height:1.25;font-weight:700;color:var(--text-strong)}
+.fp-score{margin:0;font-size:clamp(14px,3cqmin,26px)}
+.fp-words{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 14px;font-size:clamp(14px,3.2cqmin,30px);font-weight:700}
+.fp-words li[data-goal]{padding:2px 10px;border:2px solid var(--border);border-radius:10px}
+.fp-words li[data-got]{border-color:var(--text);text-decoration:underline}
+.fp-parts{margin:0;font-size:clamp(13px,2.8cqmin,24px);color:var(--text-soft)}
+.fp-btns{display:flex;flex-wrap:wrap;gap:var(--fp-gap)}
+.fp[data-phase="menu"] .fp-btns{flex-direction:column;align-items:center}
+.fp-btn{min-height:44px;padding:0 clamp(10px,1.6cqw,22px);border:2px solid var(--border);border-radius:12px;background:var(--surface);
+  color:var(--text);font:inherit;font-weight:700;font-size:clamp(14px,2.9cqmin,28px);cursor:pointer}
+/* The switch cursor: a thick ring and a marker, so the lit thing reads without colour (as solitaire.css). */
+.fp [data-on="1"]{outline:4px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px;z-index:1}
+.fp-btn[data-on="1"]::before{content:"\25B8\00a0"}

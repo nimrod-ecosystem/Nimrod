@@ -826,6 +826,8 @@ export const MODULE_VERBS = {
                    launch: 'stackline/drop', back: 'stackline/back', pause: 'stackline/pause', play: 'stackline/resume' },
   brickmosaic:   { select: 'brickmosaic/press', launch: 'brickmosaic/press', down: 'brickmosaic/press',
                    next: 'brickmosaic/next', play: 'brickmosaic/resume' },
+  // Rows 2.699, 2.713. Fill the plate: next / prev walk what can be done now, select does it, back steps back.
+  fill_plate:    { next: 'fill_plate/next', prev: 'fill_plate/prev', select: 'fill_plate/select', back: 'fill_plate/back' },
   // sortbricks (2026-10-10, row 2.76): Sort the bricks. select (and down, launch) puts the brick in the lit place; next / prev
   // (and right / left) move the light; at one slot every one of them puts the brick in. back and pause pause, play starts.
   sortbricks:    { select: 'sortbricks/select', next: 'sortbricks/next', prev: 'sortbricks/prev', back: 'sortbricks/back',
