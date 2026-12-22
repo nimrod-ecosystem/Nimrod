@@ -63,14 +63,20 @@ def sdk():
 #   is the whole job - a wrong "correct" answer is worse than no question - and nobody is waiting.
 #   DEFAULT claude-opus-5-5. Sonnet and Haiku are offered for somebody who wants it cheaper.
 # IDs exactly as the claude-api skill's model table spells them (no date suffixes).
-CHAT_MODELS = ("claude-haiku-4-5", "claude-sonnet-5-5")
-QUIZ_MODELS = ("claude-opus-5-5", "claude-sonnet-5-5", "claude-haiku-4-5")
+# The 5.6 pair (Anthropic's launch page, read by chat 2026-12-21: same prices as 5.5, thinking always
+# on - nothing here turns it off) is OFFERED, not the default. Argued: FOR moving the defaults, same
+# price and newer; AGAINST, nothing on this site has run on them yet and Sonnet 5.6 was reported to use
+# about 10% more tokens at default settings - so 5.5 stays the default until Mike picks, one setting.
+CHAT_MODELS = ("claude-haiku-4-5", "claude-sonnet-5-5", "claude-sonnet-5-6")
+QUIZ_MODELS = ("claude-opus-5-5", "claude-opus-5-6", "claude-sonnet-5-5", "claude-sonnet-5-6", "claude-haiku-4-5")
 DEFAULT_CHAT_MODEL = "claude-haiku-4-5"
 DEFAULT_QUIZ_MODEL = "claude-opus-5-5"
 MODEL_LABELS = {
     "claude-haiku-4-5": "Claude Haiku 4.5 (fast, cheapest)",
     "claude-sonnet-5-5": "Claude Sonnet 5.5 (more capable, about twice the price)",
+    "claude-sonnet-5-6": "Claude Sonnet 5.6 (newer, same price as 5.5)",
     "claude-opus-5-5": "Claude Opus 5.5 (most careful, for writing questions)",
+    "claude-opus-5-6": "Claude Opus 5.6 (newer, same price as 5.5)",
 }
 
 # Dollars per MILLION tokens: (input, output, cache read). A 5-minute cache write is 1.25 x input.
@@ -81,6 +87,8 @@ PRICES = {
     "claude-haiku-4-5": (1.00, 5.00, 0.10),
     "claude-sonnet-5-5": (2.00, 10.00, 0.20),
     "claude-opus-5-5": (4.00, 20.00, 0.20),
+    "claude-sonnet-5-6": (2.00, 10.00, 0.20),   # chat's KV, 2026-12-21: same as 5.5 (cache read assumed
+    "claude-opus-5-6": (4.00, 20.00, 0.20),     # the same too; the page gave input and output only)
     "claude-sonnet-5": (2.00, 10.00, 0.20),
     "claude-opus-5": (5.00, 25.00, 0.50),
     "claude-opus-4-8": (5.00, 25.00, 0.50),
@@ -91,7 +99,8 @@ BATCH_FACTOR = 0.5
 
 # Models where the claude-api skill says to opt into server-side refusal fallbacks by default
 # ("default" routing, beta header below). Haiku 4.5 is not one of them.
-FALLBACK_MODELS = ("claude-sonnet-5-5", "claude-opus-5-5")
+# The 5.6 pair is included: if the beta is refused for them (a 400), _create re-runs the plain call.
+FALLBACK_MODELS = ("claude-sonnet-5-5", "claude-opus-5-5", "claude-sonnet-5-6", "claude-opus-5-6")
 FALLBACK_BETA = "server-side-fallback-2026-07-01"
 
 

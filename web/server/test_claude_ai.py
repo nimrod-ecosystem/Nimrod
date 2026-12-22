@@ -158,8 +158,13 @@ def factory(api_key):
 # ============================================================================== the rules
 section("the models: IDs exactly as the skill's table spells them, and the argued defaults")
 check("talking: Haiku 4.5 by default, Sonnet 5.5 the more capable choice",
-      C.CHAT_MODELS == ("claude-haiku-4-5", "claude-sonnet-5-5") and C.DEFAULT_CHAT_MODEL == "claude-haiku-4-5")
+      C.CHAT_MODELS == ("claude-haiku-4-5", "claude-sonnet-5-5", "claude-sonnet-5-6") and C.DEFAULT_CHAT_MODEL == "claude-haiku-4-5")
 check("writing questions: Opus 5.5 by default", C.DEFAULT_QUIZ_MODEL == "claude-opus-5-5" and "claude-opus-5-5" in C.QUIZ_MODELS)
+check("the 5.6 pair is offered, priced as 5.5, with the refusal fallback, and not a default",
+      "claude-opus-5-6" in C.QUIZ_MODELS and "claude-sonnet-5-6" in C.CHAT_MODELS
+      and C.PRICES["claude-opus-5-6"] == C.PRICES["claude-opus-5-5"] and C.PRICES["claude-sonnet-5-6"] == C.PRICES["claude-sonnet-5-5"]
+      and {"claude-opus-5-6", "claude-sonnet-5-6"} <= set(C.FALLBACK_MODELS)
+      and "5-6" not in C.DEFAULT_CHAT_MODEL + C.DEFAULT_QUIZ_MODEL)
 check("no date-suffixed IDs anywhere", not any(__import__("re").search(r"-\d{8}$", m) for m in C.CHAT_MODELS + C.QUIZ_MODELS))
 check("every offered model has a price and a label", all(m in C.PRICES and m in C.MODEL_LABELS for m in C.CHAT_MODELS + C.QUIZ_MODELS))
 
