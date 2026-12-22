@@ -124,6 +124,12 @@ static Cancel cancelled = nullptr;
 static bool resumeFlag = false;   // (row 2.443) the setup page saved a network just before this start
 static bool wantsOut() { return cancelled && cancelled(); }
 
+// (below, in 4) the USB page during the phone setup: 0 nothing came, USB_JOINED it joined a network the page sent,
+// USB_OTHER the page asked something else (or the join failed).
+static const int USB_JOINED = 1, USB_OTHER = 2;
+static int usbInPortal();
+static void waitUsbClaim();
+
 static void setupPortal() {
   WiFi.mode(WIFI_AP);
   WiFi.softAP(conf.setupSsid);
@@ -155,12 +161,28 @@ static void setupPortal() {
     saved = true;
   });
   web.begin();
-  face("Set up Wi-Fi", "On a phone, join", String("\"") + conf.setupSsid + "\"", cancelled ? "Hold to stop" : "then follow the page");
+  auto showPortal = [&]() {
+    face("Set up Wi-Fi", "On a phone, join", String("\"") + conf.setupSsid + "\"", cancelled ? "Hold to stop" : "or Add a device, by USB");
+  };
+  showPortal();
   uint32_t t0 = millis();
   bool out = false;
   while (!saved && millis() - t0 < SETUP_MS) {
     dns.processNextRequest(); web.handleClient(); delay(5);
     if (wantsOut()) { out = true; break; }
+    // (2026-12-21) The site's "Add a device" page over the USB cable works here too, not only from a phone: before this,
+    // a device with no Wi-Fi yet sat in this loop and never answered the page ("The device did not answer").
+    const int usb = usbInPortal();
+    if (usb) {
+      if (usb == USB_JOINED) {   // joined (saved) and the page has its claim link
+        web.stop(); dns.stop(); WiFi.softAPdisconnect(true);
+        waitUsbClaim();
+        return;   // on to pairing (if the claim did not happen) and whose screens, without a restart
+      }
+      if (!(WiFi.getMode() & WIFI_AP)) { WiFi.mode(WIFI_AP); WiFi.softAP(conf.setupSsid); }   // a failed join took it down
+      showPortal();
+      t0 = millis();   // somebody is setting it up: the wait starts again
+    }
   }
   if (out) {   // back to what it was doing, its own network gone
     web.stop(); dns.stop(); WiFi.softAPdisconnect(true);
@@ -377,6 +399,19 @@ static bool impRead(bool quiet) {
 
 static void serveUsbQuietly() { impRead(true); }
 
+static int usbInPortal() {
+  if (!impRead(false)) return 0;
+  return istate == ST_PROVISIONED ? USB_JOINED : USB_OTHER;
+}
+
+// The page has the claim link: show the code it carries and wait for the claim (the key is saved when it comes).
+static void waitUsbClaim() {
+  if (!usbCode.length() || paired()) return;
+  String code = usbCode, poll = usbPoll;
+  usbCode = ""; usbPoll = "";
+  waitClaimed(code, poll);
+}
+
 bool serveUsb(Chooser choose, Cancel cancel) {
   usbChoose = choose;
   if (!impRead(false)) return false;
@@ -393,6 +428,10 @@ bool serveUsb(Chooser choose, Cancel cancel) {
 // ---- the sketch's calls -------------------------------------------------------------------------------------------------
 void begin(const Config &cfg) {
   conf = cfg;
+  // (2026-12-21) The USB setup (Improv, section 4) needs the serial port open, and M5Unified opens it only when the
+  // sketch sets cfg.serial_baudrate (its default is 0). dial_wifi did not, so the Dial never read the cable and the
+  // "Add a device" page said it did not answer. Opened here, so no sketch can forget it; opening it again is harmless.
+  Serial.begin(115200);
   prefs.begin("nimrod", false);
   if (cfg.forgetWifi) { prefs.clear(); face("Forgotten", "Wi-Fi and pairing", "are cleared"); delay(1500); }
   ssid = prefs.getString("ssid", "");

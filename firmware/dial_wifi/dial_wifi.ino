@@ -1,15 +1,17 @@
 // dial_wifi.ino - THE M5STACK DIAL ON WI-FI: turn, press and hold, sent to a person's screens (rows 2.420, 2.422;
 // chat's note HR 1). Step 2 of the Dial. Step 1 (firmware/dial_keyboard) is a USB keyboard and stays as it is.
 //
-// COMPILED, NOT YET RUN ON THE DIAL (2026-12-04; M5Stack board package 3.3.10, M5Dial 1.0.3). Nobody has flashed it. The
+// RUNS ON THE DIAL (flashed 2026-12-21; it answers the "Add a device" page over USB; M5Stack board package 3.3.10,
+// M5Dial 1.0.3). First compiled 2026-12-04. The
 // default 4 MB layout is too small for HTTPS, and the Dial's StampS3 has 8 MB (from memory of M5Stack's spec), so the
 // 8 MB layout. From the public repo's root:
-//   arduino-cli compile -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB --library firmware/nimrod_device firmware/dial_wifi
+//   arduino-cli compile -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB --library firmware/nimrod_device --library firmware/nimrod_units firmware/dial_wifi
 //   arduino-cli upload  -p COMn -b m5stack:esp32:m5stack_dial --board-options FlashSize=8M,PartitionScheme=default_8MB firmware/dial_wifi
 // (Over the keyboard firmware's own port the first upload may need UploadMode=cdc, as dial_keyboard's notes say.)
 //
 // WHAT IT DOES, in the order somebody meets it (the shared steps are NimrodDevice's, firmware/nimrod_device):
 //   1. NO WI-FI YET: its own network, "Nimrod Dial setup"; join it on a phone and type the home Wi-Fi's name and password.
+//      Or, plugged into a computer, the site's "Add a device" page (Chrome or Edge) sets the Wi-Fi and pairs it at once.
 //   2. NO KEY YET: a six-character code on its screen, typed by a signed-in person at nimrodecosystem.com/pair.
 //   3. WHOSE SCREENS: turn to a person, press. With one person, that one.
 //   4. READY: a turn sends next or prev, a press select, a hold back (drive.py DEVICE_WORDS). The person's screens' Dial
@@ -175,6 +177,9 @@ void setup() {
 
 void loop() {
   M5Dial.update();
+  // The site's "Add a device" page, over the USB cable: another network, or pairing again (2026-12-21; before this
+  // only the phone setup network could set it up).
+  if (nimrod::serveUsb(chooseByKnob, nullptr)) { ready(); return; }
   if (!nimrod::online()) { nimrod::rejoin(); ready(); }
   units::poll();
   if (units::now.joy != lastJoy || units::now.kb != lastKb || units::now.bb != lastBb) ready();   // plugged in or out
