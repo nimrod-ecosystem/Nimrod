@@ -1133,6 +1133,19 @@ export const CATALOG = [
       + 'can play a whole game. So can a touch or a mouse. Nothing needs dragging. There is no '
       + 'timer and no losing screen. When no move helps, it offers Undo or a new game.',
   },
+  // Row 2.711: a card game of words, on your own or against the computer.
+  {
+    type: 'word_hands',
+    stage: 'beta',
+    title: 'Word Hands',
+    group: 'practice',
+    use: 'answer',
+    lead: 'A card game of words: use every card in your hand to go out.',
+    needs: 'Nothing. The cards and the words are built in.',
+    why: 'The hands grow from three cards to ten. Play on your own, and it tells you when you could have gone out. Or '
+      + 'play against one, two or three computer players, at easy, medium or hard. “Show me a word” helps when '
+      + 'you are stuck. There is no timer. One switch can play, and so can a touch.',
+  },
   // Row 2.37 item 10: games on the room's bricks and floor tiles, standalone first.
   {
     type: 'brickbreaker',

@@ -343,6 +343,7 @@ import './modules/quiz_mix.js';        // registers 'quiz_mix' (2026-10-06: ever
 import './modules/name_that.js';       // registers 'name_that' (animal / state / person)
 import './modules/karaoke.js';         // registers 'karaoke'
 import './modules/solitaire.js';       // registers 'solitaire' (row 2.37, Klondike)
+import './modules/word_hands.js';      // registers 'word_hands' (row 2.711, a card game of words)
 import './modules/note.js';            // registers 'note' (row 2.37, a note from someone)
 import './modules/weather.js';         // registers 'weather' (row 2.37, the weather behind the window)
 import './modules/music.js';           // registers 'music' (row 2.32, favourites by name)

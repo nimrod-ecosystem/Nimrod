@@ -166,7 +166,7 @@ export const SUITES = [
   // Row 2.69: livecams, live nature cams from explore.org through the YouTube player, with the player and lookup stubbed.
   'livecams',
   // Row 2.37: Klondike on one switch, and a note from someone.
-  'solitaire', 'note', 'note_visit', 'weather', 'brickbreaker', 'rhythm', 'avatar', 'avatar_display', 'svg_sanitize',
+  'solitaire', 'word_hands', 'note', 'note_visit', 'weather', 'brickbreaker', 'rhythm', 'avatar', 'avatar_display', 'svg_sanitize',
   // 2026-10-02 late: games wait for Start (autostart a setting), the computer's demo and its players, card sort.
   'game_start', 'card_sort',
   // 2026-10-10: Design's playing cards for every theme (playing_cards.js, card_deck.js), and Design's theme checklist:

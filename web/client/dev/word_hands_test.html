@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>word_hands — a card game of words: the rules, on your own, against the computer, one switch — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .live{border:1px solid #e4e0c2;margin-top:12px;background:var(--surface-alt,#fff)}
+</style>
+</head>
+<body>
+<h1>word_hands — row 2.711</h1>
+<p>The rules on their own (<code>word_hands.js</code>): the best way to lay a hand, checked against a second, plain search
+that tries every split; the round on your own that ends when you could have gone out; the computers. Then the panel
+(<code>modules/word_hands.js</code>), played with nothing but <code>next</code> and <code>select</code>.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="a" class="live" style="width:960px;height:540px"></div>
+<div id="b" class="live" style="width:360px;height:640px"></div>
+<div id="c" class="live" style="width:960px;height:540px"></div>
+
+<script type="module">
+import '../modules/word_hands.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { CATALOG } from '../modules_catalog.js';
+import { verbsFor } from '../actions.js';
+import { expectFor } from '../health.js';
+import { mulberry32 } from '../rng.js';
+import * as R from '../word_hands.js';
+import { GAME, DEFAULTS, wayWords, turnWords } from '../modules/word_hands.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+const PTS = R.parsePoints('');
+const common = R.vocabulary({ tier: 2 });
+const vocabs = {};
+const vocabFor = (l) => (vocabs[l] ||= R.vocabulary({ tier: R.LEVELS[l].tier, longest: R.LEVELS[l].longest }));
+const everyday = R.vocabulary({ tier: 1 });
+const env = (o = {}) => ({ pts: PTS, common, everyday, vocabFor, rand: mulberry32(7), ...o });
+const faces = (w) => R.facesOf(w);
+const sum = (fs) => fs.reduce((n, f) => n + PTS[f], 0);
+/** Put these letters in the person's hand. */
+const give = (g, letters) => { R.me(g).hand = [...letters].map((f, i) => ({ id: 1000 + i, f })); };
+const idOf = (g, f) => R.loose(R.me(g)).find((c) => c.f === f && !g.spelling.includes(c.id)).id;
+const lay = (g, w) => { for (const f of faces(w)) R.addLetter(g, idOf(g, f)); return R.setDown(g); };
+
+function fakeState(initial = {}) {
+  let v = { ...initial };
+  const subs = new Set();
+  return { get: () => v, set(p) { v = { ...v, ...p }; for (const fn of [...subs]) fn(v); },
+    subscribe(fn) { subs.add(fn); fn(v); return () => subs.delete(fn); }, flush() {}, load: async () => {}, startPolling() {}, destroy() {} };
+}
+let n = 0;
+function mount({ host = null, saved = {}, seed = 3, state = fakeState(saved) } = {}) {
+  if (!host) {
+    host = document.createElement('div');
+    host.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:960px;height:540px';
+    document.body.append(host);
+  }
+  const said = [];
+  const bus = createBus();
+  const inst = mountModule(GAME, { mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null, instanceId: `wh${++n}`,
+    output: { say: (t) => { said.push(t); return `u${said.length}`; }, cancel() {} }, rand: mulberry32(seed) });
+  inst.init();
+  const probe = () => inst.impl.__probe();
+  const pub = (v) => bus.publish(`${GAME}/${v}`);
+  return { inst, host, bus, state, said, probe, pub, line: () => host.querySelector('.wh-say').textContent,
+    // Only next and select: walk to `key`, then take it.
+    go(key) {
+      if (!probe().litKey) pub('next');
+      for (let i = 0; i < 40 && probe().litKey !== key; i++) pub('next');
+      if (probe().litKey !== key) return false;
+      pub('select');
+      return true;
+    } };
+}
+
+(async () => {
+try {
+  section('the cards and the scores');
+  {
+    const all = Object.values(R.DECK).reduce((a, b) => a + b, 0);
+    check('26 kinds of card, 104 in all', Object.keys(R.DECK).length === 26 && all === 104, String(all));
+    check('enough for four hands of ten, the pile and a draw', all > 4 * 11 + 1);
+    check('the usual letter scores: E 1, K 5, Q 10, Z 10', PTS.e === 1 && PTS.k === 5 && PTS.q === 10 && PTS.z === 10 && Object.keys(PTS).length === 26);
+    const mine = R.parsePoints('E3, k:7 rubbish!! Z');
+    check('a changed table changes those letters and no others', mine.e === 3 && mine.k === 7 && mine.z === 10 && mine.a === 1, J(mine));
+    check('Q is the Qu card: QUIT is three cards, and spells back', faces('quit').join() === 'q,i,t' && R.spell(faces('quit')) === 'quit' && R.faceLabel('q') === 'Qu');
+    check('a word with a q and no u cannot be made', R.facesOf('qat') === null);
+  }
+
+  section('which words count');
+  {
+    check('everyday, long and plural words count', ['cat', 'cats', 'kitchen', 'quit'].every((w) => R.isWord(w)));
+    check('a string that is no word does not', !R.isWord('xzt') && !R.isWord('constructor') && !R.isWord('a'));
+    check('two-letter words count, and can be turned off', R.isWord('ox') && !R.isWord('ox', { two: false }) && !R.isWord('zz'));
+    check('a word the screen holds back does not count', R.isWord('damn') && !R.isWord('damn', { wordLevel: 'everyone' }));
+    check('every word the computers use is one a person may play', R.vocabulary({ tier: 3 }).every((v) => R.isWord(v.word)),
+      R.vocabulary({ tier: 3 }).filter((v) => !R.isWord(v.word)).map((v) => v.word).join());
+    check('easy knows short, common words only', vocabFor('easy').every((v) => v.word.length <= 4) && vocabFor('easy').length < vocabFor('hard').length);
+  }
+
+  section('*** the best way to lay a hand, against a second search that tries every split ***');
+  {
+    // The oracle: no memory, no letter order. Try each word that fits, or stop; keep the best that leaves what is asked.
+    const minus = (fs, w) => { const r = fs.slice(); for (const f of faces(w)) { const i = r.indexOf(f); if (i < 0) return null; r.splice(i, 1); } return r; };
+    const plain = (fs, words, leave) => {
+      let best = leave == null || fs.length === leave ? 0 : -1;
+      for (const w of words) { const r = minus(fs, w); if (r) { const v = plain(r, words, leave); if (v >= 0) best = Math.max(best, v + sum(faces(w))); } }
+      return best;
+    };
+    const rand = mulberry32(11);
+    const bag = Object.entries(R.DECK).flatMap(([f, k]) => Array(k).fill(f));
+    let bad = [], outs = 0;
+    for (let i = 0; i < 150; i++) {
+      const hand = Array.from({ length: 4 + (i % 4) }, () => bag[Math.floor(rand() * bag.length)]);
+      const words = common.map((v) => v.word).filter((w) => minus(hand, w));
+      for (const leave of [null, 1]) {
+        const got = R.bestWords(hand, common, PTS, { leave });
+        const want = plain(hand, words, leave);
+        if (leave === 1 && want >= 0) outs++;
+        if ((got ? got.value : -1) !== want) bad.push(`${hand.join('')}/${leave}: ${J(got)} want ${want}`);
+        if (got && [...got.words.flatMap(faces), ...got.left].sort().join() !== hand.slice().sort().join()) bad.push(`cards: ${hand.join('')} ${J(got)}`);
+        if (got && leave === 1 && got.left.length !== 1) bad.push(`left ${J(got)}`);
+      }
+    }
+    check(`150 hands agree, both ways (${outs} could go out)`, !bad.length && outs > 20 && outs < 150, bad.slice(0, 3).join(' | '));
+    const t0 = performance.now();
+    for (let i = 0; i < 20; i++) R.bestWords(Array.from({ length: 11 }, () => bag[Math.floor(rand() * bag.length)]), R.vocabulary({ tier: 3 }), PTS);
+    const ms = (performance.now() - t0) / 20;
+    // 100 ms here is about half a second on a Raspberry Pi 4, the longest a press should wait.
+    check(`the biggest hand is worked out fast enough (${ms.toFixed(1)} ms)`, ms < 100);
+  }
+
+  section('a turn');
+  {
+    const g = R.newGame({ rand: mulberry32(1) });
+    check('eight rounds, three cards first, ten last', g.sizes.join() === '3,4,5,6,7,8,9,10' && R.me(g).hand.length === 3 && g.phase === 'take');
+    check('a short game stops at five', R.newGame({ lastHand: 5 }).sizes.join() === '3,4,5');
+    check('nothing can be thrown before a card is taken', !R.throwAway(g, R.me(g).hand[0].id, env()));
+    const top = R.topOf(g).f;
+    check('the thrown card can be taken', R.take(g, 'pile') && R.me(g).hand.at(-1).f === top && g.pile.length === 0 && g.phase === 'play');
+    check('only one card a turn', !R.take(g, 'deck'));
+    give(g, 'catx');
+    R.addLetter(g, idOf(g, 'c')); R.addLetter(g, idOf(g, 'x'));
+    check('CX is not set down', !R.setDown(g) && R.me(g).words.length === 0 && g.spelling.length === 2);
+    R.pickUp(g); R.pickUp(g);
+    check('letters go back one at a time', g.spelling.length === 0);
+    check('CAT is set down, and now going out is offered', lay(g, 'cat') && R.canGoOut(g));
+    check('a word can be picked up again', R.pickUp(g) && !R.canGoOut(g) && R.loose(R.me(g)).length === 4);
+    lay(g, 'cat');
+    check('going out scores the whole hand: C3 A1 T1', R.throwAway(g, idOf(g, 'x'), env()) && g.phase === 'counted' && g.out === 0 && g.results[0].points === 5 && R.me(g).total === 5, J(g.results));
+    check('the next hand has four cards', R.nextRound(g) && R.me(g).hand.length === 4 && R.me(g).words.length === 0 && g.phase === 'take');
+  }
+  {
+    const g = R.newGame({ rand: mulberry32(1) });
+    g.pile = [...g.pile, ...g.deck.splice(0)];
+    const before = g.pile.length, top = R.topOf(g).id;
+    check('*** an empty deck is made again from the thrown cards, the top one left ***', R.take(g, 'deck') && g.pile.length === 1 && R.topOf(g).id === top && g.deck.length === before - 2);
+  }
+
+  section('*** on your own: "you could have gone out" (Mike, 2026-12-22) ***');
+  {
+    const play = (o) => { const g = R.newGame({ rand: mulberry32(1) }); R.take(g, 'deck'); give(g, 'catx'); R.throwAway(g, idOf(g, 'c'), env(o)); return g; };
+    const g = play();
+    check('throwing the C from C A T X ends the round, and says how', g.phase === 'counted' && g.called && g.called.left.length === 1 && g.out === null, J(g.called));
+    check('...and the way it says uses the four cards in the hand', [...g.called.words.flatMap(faces), ...g.called.left].sort().join('') === 'actx', J(g.called));
+    // A T X left: AT is 2 or AX is 9. AX, less the T left over, is 8.
+    check('...and the hand is counted as it stands: AX 9, less T 1', g.results[0].points === 8, J(g.results));
+    check('turned off, play goes on', play({ soloCalls: false }).phase === 'take');
+    const h = R.newGame({ rand: mulberry32(1) });
+    R.take(h, 'deck'); give(h, 'vzjk'); R.throwAway(h, idOf(h, 'z'), env());
+    check('a hand that could not go out just plays on', h.phase === 'take' && !h.called);
+    check('"stop here" counts it; a bad hand is nothing, never less', R.stopRound(h, env()) && h.phase === 'counted' && h.results[0].points === 0 && R.me(h).total === 0);
+    const own = R.newGame({ rand: mulberry32(1) });
+    R.take(own, 'deck'); give(own, 'dogcatzv'); lay(own, 'dog'); own.phase = 'take'; R.stopRound(own, env({ countForMe: false }));
+    check('counting only what was set down: DOG 5, less C A T Z V', own.results[0].words.join() === 'dog' && own.results[0].points === 0);
+    check('the words for it', wayWords({ words: ['cat', 'dog'], left: ['q'] }) === 'CAT and DOG, throwing away Qu');
+  }
+
+  section('*** against the computer ***');
+  {
+    const g = R.newGame({ computers: 2, level: 'hard', rand: mulberry32(1) });
+    check('two computers, named', g.players.map((p) => p.name).join() === 'You,Computer 1,Computer 2' && g.mode === 'computer');
+    R.take(g, 'deck'); give(g, 'vzjk');
+    g.players[1].hand = [...'cat'].map((f, i) => ({ id: 2000 + i, f }));
+    g.players[2].hand = [...'vvj'].map((f, i) => ({ id: 3000 + i, f }));
+    R.throwAway(g, idOf(g, 'z'), env());
+    check('*** a computer that can go out does, the next has its last turn, and so do you ***', g.out === 1 && g.phase === 'take' && g.last.length === 2 && g.last[0].out && g.players[2].turns === 1, J(g.last));
+    R.take(g, 'deck'); R.throwAway(g, R.me(g).hand[0].id, env());
+    check('...then the round is counted, and nobody has two last turns', g.phase === 'counted' && g.players[1].turns === 1 && g.players[2].turns === 1);
+    check('...the one who went out has no cards left over', g.results[1].left.length === 0 && g.results[1].points > 0, J(g.results));
+    check('"you could have gone out" is not said here', g.called === null);
+    const mine = R.newGame({ computers: 1, rand: mulberry32(1) });
+    R.take(mine, 'deck'); give(mine, 'catx'); lay(mine, 'cat'); R.throwAway(mine, idOf(mine, 'x'), env());
+    check('when you go out, the computer gets one more turn and the round is counted', mine.phase === 'counted' && mine.out === 0 && mine.players[1].turns === 1);
+    check('what it did, in words', turnWords({ name: 'The computer', took: null, threw: 't', out: false }) === 'The computer took a new card and threw away T.');
+  }
+  {
+    // Every level plays whole games by itself: no card is lost or made, every word is real, and the levels are in order.
+    const total = { easy: 0, medium: 0, hard: 0 }, turns = { easy: 0, medium: 0, hard: 0 }, bad = [];
+    let early = 0;
+    for (const level of Object.keys(total)) {
+      for (let s = 1; s <= 12; s++) {
+        const rand = mulberry32(s);
+        const g = R.newGame({ computers: 2, level, rand });
+        const e = env({ rand });
+        for (let guard = 0; g.phase !== 'over' && guard < 3000; guard++) {
+          if (g.phase === 'counted') {
+            if (g.players.slice(1).some((p, i) => g.results[i + 1].words.some((w) => !R.isWord(w)))) bad.push('word');
+            if (level === 'easy' && g.out > 0 && g.players[g.out].turns < 4) early++;
+            for (const p of g.players.slice(1)) turns[level] += p.turns;
+            R.nextRound(g, rand); continue;
+          }
+          R.take(g, 'deck', rand);
+          // The person here only ever throws the newest card, so the computers decide when a round ends.
+          R.throwAway(g, R.me(g).hand.at(-1).id, e);
+          const cards = [...g.deck, ...g.pile, ...g.players.flatMap((p) => p.hand)].map((c) => c.id);
+          if (cards.length !== 104 || new Set(cards).size !== 104) { bad.push(`cards ${cards.length}`); break; }
+        }
+        if (g.phase !== 'over') bad.push(`${level} ${s} did not end: round ${g.round}`);
+        total[level] += g.players[1].total + g.players[2].total;
+      }
+    }
+    check('*** 36 whole games end by themselves, with every card accounted for and every word real ***', !bad.length, bad.slice(0, 4).join(' | '));
+    check('easy never goes out before its fourth turn', early === 0, String(early));
+    check(`*** the levels are in order: easy takes the most turns, hard the fewest (${J(turns)}) ***`, turns.easy > turns.medium && turns.medium > turns.hard);
+    console.log('points a game', J(Object.fromEntries(Object.entries(total).map(([k, v]) => [k, Math.round(v / 24)]))), 'turns a round', J(Object.fromEntries(Object.entries(turns).map(([k, v]) => [k, (v / 192).toFixed(1)]))));
+  }
+
+  section('the panel: registered, and everything a switch needs');
+  {
+    const m = getManifest(GAME);
+    check('it is in the catalog, idle is normal, and its verbs reach it', CATALOG.some((c) => c.type === GAME) && expectFor(GAME)?.idle === true
+      && ['next', 'prev', 'select', 'back'].every((v) => JSON.stringify(verbsFor(GAME)).includes(v)), J(verbsFor(GAME)));
+    check('every setting has the default the game uses', m.settings.filter((f) => f.key in DEFAULTS).every((f) => f.default === DEFAULTS[f.key])
+      && Object.keys(DEFAULTS).every((k) => m.settings.some((f) => f.key === k)));
+  }
+  {
+    const t = mount();
+    check('it opens on a choice, silent', t.probe().items.join() === 'solo,computer' && !t.said.length);
+    t.pub('select');
+    check('the first select only shows where it is', t.probe().litKey === 'solo' && !t.probe().g);
+    t.pub('prev');
+    check('the walk wraps', t.probe().litKey === 'computer');
+    check('*** on your own, with next and select only: take a card ***', t.go('solo') && t.go('deck') && t.probe().g.phase === 'play');
+    give(t.probe().g, 'catx');
+    t.pub('next');
+    check('...spell CAT, set it down, go out', ['c:1000', 'c:1001', 'c:1002', 'word', 'out'].every((k) => t.go(k)) && t.probe().g.phase === 'counted' && /You went out! 5 points/.test(t.line()), t.line());
+    check('...and on to the next hand', t.go('go') && t.probe().g.round === 1 && t.probe().items.includes('deck'));
+    t.go('deck'); give(t.probe().g, 'boatx'); t.pub('next');
+    t.go('throw');
+    check('throwing lists the cards, and a way back', t.probe().items.filter((k) => k.startsWith('t:')).length === 5 && t.probe().items.includes('cancel'));
+    t.pub('back');
+    check('back is that way back', !t.probe().throwing);
+    t.go('hint');
+    // B O A T X: BOAT is one way out (6 points), AT and OX a better one (11).
+    check('"Show me a word" gives the best way out', /You can go out: (AT and OX|OX and AT), throwing away B/.test(t.line()), t.line());
+    t.go('throw'); t.go('t:1000');
+    check('*** throw the B: it says you could have gone out, and how ***', /You could have gone out: (AT and OX|OX and AT), throwing away B/.test(t.line()), t.line());
+    t.state.set({ showWay: false });
+    check('...and not how, when that is off', /You could have gone out\. /.test(t.line()), t.line());
+    const saved = JSON.parse(J(t.state.get()));
+    const again = mount({ saved });
+    check('*** a reload carries on the same game ***', J(again.probe().g) === J(t.probe().g));
+    check('a damaged saved game opens on the choice', mount({ saved: { game: { phase: 'take', players: [{}] } } }).probe().g === null);
+    t.go('new');
+    check('New game asks once more', t.probe().g !== null && /Press again/.test(t.host.querySelector('[data-key="new"]').textContent));
+    t.go('new');
+    check('...then goes back to the choice', t.probe().g === null);
+    check('nothing was said aloud: that is a setting', !t.said.length);
+  }
+  {
+    const t = mount({ saved: { lastHand: 5, computers: 3, sayAloud: true } });
+    const press = (k) => t.host.querySelector(`[data-key="${k}"]`)?.click();
+    press('computer');
+    check('three computers, by touch', t.probe().g.players.length === 4);
+    for (let i = 0; i < 600 && t.probe().g.phase !== 'over'; i++) {
+      const p = t.probe();
+      if (p.g.phase === 'take') press('deck');
+      else if (p.g.phase === 'counted') press('go');
+      else if (!p.throwing) press('throw');
+      else press(p.items.find((k) => k.startsWith('t:')));
+    }
+    check('*** a whole game against three, by touch, to the end ***', t.probe().g.phase === 'over' && /That is the whole game/.test(t.line()), t.line());
+    check('...said aloud, when that is on', t.said.some((s) => /took .* and threw away/.test(s)) && /whole game/.test(t.said.at(-1)), t.said.slice(-2).join(' | '));
+    const last = t.line();
+    t.inst.destroy();
+    const n0 = t.said.length;
+    t.pub('next');
+    check('a closed panel answers nothing', t.said.length === n0 && !!last);
+  }
+
+  section('how it looks: the live panels below');
+  {
+    const midway = (id, size, words, letters, saved = {}) => {
+      const t = mount({ host: document.getElementById(id), saved, seed: 5 });
+      t.pub('next'); t.go('computer');
+      const g = t.probe().g;
+      g.round = size - 3;
+      t.go('deck'); give(g, letters);
+      for (const w of words) lay(g, w);
+      t.pub('next'); t.pub('next');
+      return t;
+    };
+    const big = midway('a', 10, ['garden', 'ox'], 'gardenoxtzq', { computers: 3 });
+    const small = midway('b', 10, ['garden'], 'gardenoxtzq');
+    const end = mount({ host: document.getElementById('c'), seed: 5 });
+    end.pub('next'); end.go('computer'); end.go('deck'); give(end.probe().g, 'catx');
+    ['c', 'a', 't'].forEach((f) => R.addLetter(end.probe().g, idOf(end.probe().g, f))); R.setDown(end.probe().g);
+    end.pub('next'); end.go('out');
+    await new Promise((r) => setTimeout(r, 400));
+    for (const [name, t] of [['960 x 540', big], ['a phone, 360 x 640', small]]) {
+      const box = t.host.getBoundingClientRect();
+      const inside = [...t.host.querySelectorAll('.wh-card, .wh-btn')].every((el) => { const r = el.getBoundingClientRect(); return r.left >= box.left - 1 && r.right <= box.right + 1 && r.bottom <= box.bottom + 1; });
+      const hand = [...t.host.querySelectorAll('.wh-hand .wh-card')].map((el) => el.getBoundingClientRect());
+      check(`${name}: everything fits, and a card is a fingertip wide (${Math.round(Math.min(...hand.map((r) => r.width)))} px)`, inside && hand.every((r) => r.width >= 43));
+    }
+    const wrap = end.host.querySelector('.wh');
+    check('the count fits its panel', wrap.scrollHeight <= wrap.clientHeight + 1 && end.probe().g.phase === 'counted');
+  }
+} catch (err) {
+  check('the suite ran to the end without throwing', false, String(err && err.stack || err));
+}
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

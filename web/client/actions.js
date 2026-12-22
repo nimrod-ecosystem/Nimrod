@@ -797,6 +797,8 @@ export const MODULE_VERBS = {
   // ROW 2.37. Solitaire: next / prev walk the list (cards that can move + Draw / Undo / New game, or a picked
   // card's legal places + Put it back), select takes the lit one, back puts a picked card back.
   solitaire:     { next: 'solitaire/next', prev: 'solitaire/prev', select: 'solitaire/select', back: 'solitaire/back' },
+  // Row 2.711. Word Hands: next / prev walk what can be done now, select does it, back picks the last letter or word up.
+  word_hands:    { next: 'word_hands/next', prev: 'word_hands/prev', select: 'word_hands/select', back: 'word_hands/back' },
   // The note: next / prev walk its buttons, select presses the lit one, back closes the change form or the history.
   note:          { next: 'note/next', prev: 'note/prev', select: 'note/select', back: 'note/back' },
   // ROW 2.37 item 10. Brick breaker: next / prev move the paddle a step (follow mode: aim right / left), select launches,

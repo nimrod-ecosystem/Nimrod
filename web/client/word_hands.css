@@ -1,0 +1,46 @@
+/* word_hands.css — the look of `modules/word_hands.js`. Loaded by the module itself, from a <link> inside its own mount,
+   the way solitaire.css is. Only the theme's own variables; the background is the panel's own (solid, veil or clear). */
+.wh-wrap{width:100%;height:100%;min-height:0;container-type:size;color:var(--text);font-family:var(--font)}
+.wh-wrap *{box-sizing:border-box}
+.wh{
+  --wh-gap:clamp(4px,1cqw,14px);
+  /* As wide as the row allows, and short enough that the hand, the words above it and the piles fit the height. */
+  --wh-cw:clamp(30px,min(calc((100cqw - (var(--wh-cols) + 1) * var(--wh-gap)) / var(--wh-cols)),calc(46cqh / (var(--wh-rows) + 1.5))),150px);
+  height:100%;display:flex;flex-direction:column;gap:var(--wh-gap);padding:var(--wh-gap);overflow:auto;
+}
+.wh-title{margin:auto 0 0;text-align:center;font-size:clamp(28px,12cqmin,96px);line-height:1.1;color:var(--text-strong)}
+.wh[data-phase="start"] .wh-bar{margin-bottom:auto;justify-content:center;text-align:center}
+.wh-card{display:inline-grid;place-items:center;position:relative;flex:none;width:var(--wh-cw);height:calc(var(--wh-cw) * 1.25);padding:0;
+  border:2px solid var(--border);border-radius:calc(var(--wh-cw) * .12);background:var(--surface);color:var(--text);font:inherit}
+.wh-card b{font-size:calc(var(--wh-cw) * .56);line-height:1;font-weight:800}
+.wh-card i{position:absolute;right:8%;bottom:5%;font-style:normal;font-weight:700;font-size:max(11px,calc(var(--wh-cw) * .2))}
+button.wh-card,.wh-spot,button.wh-word{cursor:pointer}
+.wh-card[data-state="used"]{border-style:dashed;color:var(--text-soft)}
+.wh-card[data-state="back"]{background:repeating-linear-gradient(45deg,var(--surface) 0 6px,var(--border) 6px 9px)}
+.wh-top{display:flex;gap:calc(var(--wh-gap) * 2);align-items:flex-start}
+.wh-pile{display:grid;justify-items:center;gap:2px}
+.wh-pile small{font-size:clamp(12px,2.4cqmin,22px);color:var(--text-soft)}
+.wh-spot{padding:0;border:0;background:none;color:inherit;font:inherit;min-width:var(--wh-cw);min-height:calc(var(--wh-cw) * 1.25);border-radius:calc(var(--wh-cw) * .12)}
+.wh-spot:disabled{cursor:default}
+.wh-others{margin-left:auto;text-align:right}
+.wh-other{margin:0;font-size:clamp(13px,2.8cqmin,28px)}
+.wh-laid{display:flex;flex-wrap:wrap;gap:calc(var(--wh-gap) * 1.5);flex:1 0 calc(var(--wh-cw) * .95);align-items:center;justify-content:center}
+.wh-word{--wh-small:calc(var(--wh-cw) * .7);display:inline-flex;gap:2px;padding:3px;border:2px solid var(--border);border-radius:10px;background:none;color:inherit;font:inherit}
+.wh-word .wh-card{--wh-cw:var(--wh-small)}
+.wh-word[data-spelling]{border-style:dashed;border-color:var(--text)}
+.wh-hand{display:flex;flex-wrap:wrap;gap:var(--wh-gap);justify-content:center}
+/* The switch cursor: a thick ring and a marker, so the lit thing reads without colour (as solitaire.css). */
+.wh [data-on="1"]{outline:4px solid var(--scan-ring, var(--focus, var(--link)));outline-offset:2px;box-shadow:0 0 0 2px var(--surface);z-index:1}
+.wh-btn[data-on="1"]::before{content:"\25B8\00a0"}
+.wh-card[data-on="1"]::after{content:"\25B8";position:absolute;left:6%;top:4%;font-size:max(11px,calc(var(--wh-cw) * .2))}
+.wh-table{margin:auto;border-collapse:collapse;font-size:clamp(14px,3.4cqmin,34px)}
+.wh-table th,.wh-table td{padding:.3em .7em;text-align:left;border-bottom:1px solid var(--border)}
+.wh-table [data-round],.wh-table [data-total]{text-align:right;font-weight:800}
+.wh-table [data-me] th{color:var(--text-strong);text-decoration:underline}
+.wh-left{display:block;color:var(--text-soft);font-size:.8em}
+.wh-bar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--wh-gap)}
+.wh-say{margin:0;flex:1 1 100%;font-size:clamp(15px,3.2cqmin,32px);font-weight:700;color:var(--text-strong)}
+.wh-score{margin:0;font-size:clamp(13px,2.8cqmin,28px)}
+.wh-btns{display:flex;flex-wrap:wrap;gap:var(--wh-gap)}
+.wh-btn{min-height:44px;padding:0 clamp(10px,1.6cqw,22px);border:2px solid var(--border);border-radius:12px;background:var(--surface);
+  color:var(--text);font:inherit;font-weight:700;font-size:clamp(14px,2.8cqmin,28px);cursor:pointer}
