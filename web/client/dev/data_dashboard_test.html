@@ -420,6 +420,15 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     check('...each list in it is a table (its own .md files, not a routine\'s records below it)',
       J(tdRead.tables.map((t) => t.id)) === J(['todo:Shopping.md', 'todo:To-do.md']) && tdRead.tables[1].rows.length === 5, J(tdRead.tables.map((t) => [t.id, t.rows.length])));
     check('...and is named as a to-do list', /to-do list/.test(H.tableWords('todo:To-do.md')));
+    // (KZ / medical MO 4) a timeline row of kind "planned" is booked, not done; identical rows on one day are all kept.
+    const plan = T.readTable('date,end,kind,title,detail,source\n2026-12-30,,planned,Scan,,records\n2026-12-14,,procedure,Line placed,,records\n', { name: 'healthex_timeline.csv' });
+    const planItems = TL.dataItems(plan.rows);
+    check('*** a "planned" row says "planned, not done yet"; a done one does not ***',
+      planItems.some((e) => /^Scan, planned, not done yet$/.test(e.item.line)) && planItems.some((e) => e.item.line === 'Line placed'),
+      J(planItems.map((e) => e.item.line)));
+    const vit = T.readTable('date,test,value,unit\n2026-12-14,Pulse,88,bpm\n2026-12-14,Pulse,88,bpm\n', { name: 'healthex_results.csv' });
+    check('...and two identical readings on one day stay two rows (separate readings, medical MQ 2)', vit.rows.length === 2
+      && TL.dataItems(vit.rows)[0].item.rows.length === 2, J(vit.rows.length));
 
     // ---- (JY 3) the import's check: "until a rebuild passes, it is marked unchecked where it is shown" ----
     const IMP = 'date,test,value,unit,low,high,note,source\n2026-03-01,Sodium,131,mmol/L,135,145,,portal download\n';

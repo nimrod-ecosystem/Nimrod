@@ -152,11 +152,15 @@ export function dataItems(rows) {
   return out.map((item) => ({ item, ...extentOf(item.when) }))
     .sort((x, y) => x.a - y.a || (x.item.id < y.item.id ? -1 : x.item.id > y.item.id ? 1 : 0));
 }
-/** One data line in words: "Sodium 131 mmol/L, low" or "Office visit". PURE. */
+/** A row whose kind is "planned" is something booked, not something that happened (medical's MO 4, 2026-12-19: the
+ *  health timeline table writes a planned procedure with kind "planned"). PURE. */
+export const isPlanned = (r) => /^planned$/i.test(String((r && r.kind) || '').trim());
+/** One data line in words: "Sodium 131 mmol/L, low", "Office visit", or "Biopsy, planned, not done yet". PURE. */
 export function rowWords(r) {
-  if (r.value == null) return `${r.what}${r.text && r.text !== r.what ? `: ${r.text}` : ''}`;
+  const tail = isPlanned(r) ? ', planned, not done yet' : '';
+  if (r.value == null) return `${r.what}${r.text && r.text !== r.what ? `: ${r.text}` : ''}${tail}`;
   const w = rangeWord(r);
-  return `${r.what} ${numWords(r.value)}${r.unit ? ` ${r.unit}` : ''}${w === 'high' || w === 'low' ? `, ${w}` : ''}`;
+  return `${r.what} ${numWords(r.value)}${r.unit ? ` ${r.unit}` : ''}${w === 'high' || w === 'low' ? `, ${w}` : ''}${tail}`;
 }
 const escD = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 /** A data item's card: the day (or the span), and each line of it, out of range first. PURE. */
