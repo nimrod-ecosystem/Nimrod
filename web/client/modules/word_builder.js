@@ -28,6 +28,13 @@
 // words anyway. So: one big list, found words written out, the ones still to find shown as blanks
 // with their length (a setting), which keeps the "how long is it" clue the grid gave.
 //
+// THE JUMBLE (2026-12-22, row 2.712; Mike: "Oh, word jumbles also."). "What to play" has a second way: ONE word, its letters
+// mixed, and every letter used (../jumble.js; only words with one right order). The letters, the switch, the voice and the
+// ladder are this game's; the jumble keeps a level of its own. What differs: it is checked when the last letter goes in; a
+// wrong order is a miss, with the shared hints, because "not on this list" would leave somebody guessing; and the word's
+// meaning, with the word blanked out, is up as a clue. "A final answer" (off by default) is the newspaper's bonus: one
+// letter of each of four words is circled, and the four make one more word. (The crossword is modules/crossword.js.)
+//
 // DIFFICULTY: the shared ladder (`adaptive_play.js`, `rating.js`). A letter set is the "question";
 // every word found (or not) is one answer against it, so the set's own rating learns how hard it is,
 // and a player who finds more than 80% of words cleanly moves up a level (more letters, rarer words).
@@ -50,6 +57,8 @@ import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonL
 import { createTogether, scoreWords, REMOTE_TURN_MS } from '../game_together.js';
 import { PUZZLES, HAND_PUZZLES, TIER, canMake, acceptedFrom, addWords, LONGEST, TOP_LEVEL } from '../word_builder_words.js';
 import { whenSharedWords, meaningOf, tierOfLevel } from '../shared_words.js';
+import { buildJumbles, newFinal, FINAL_LETTERS, JUMBLE_MIN } from '../jumble.js';
+import { clueFromMeaning, spokenClue } from '../clues.js';
 import { DEFAULT_WORD_LEVEL, allowedWords, createWordLevel } from '../word_filter.js';
 // 2026-10-02 late: opens waiting for Start, silent until then (quiz_view.js start gate, game_start.js).
 // No demo yet, so no "While nobody is playing" row.
@@ -58,6 +67,8 @@ import { autostartFields, START_VOICE } from '../game_start.js';
 export const GAME = 'word_builder';
 /** One game; listed so a spoken route's `{ game }` can be checked against it like the others. */
 export const GAMES = Object.freeze([GAME]);
+/** The jumble's name on the ladder: unscrambling a word and finding many are different skills, so each has its own level. */
+export const JUMBLE = 'jumble';
 // THE SHORTEST WORD, ARGUED (not a setting): two-letter words are nearly all small joining words
 // (at, to, of, an), which are poor finds and would crowd every set with near-free answers. Three is
 // also where the hand-written list starts, so a setting below it would have nothing behind it.
@@ -87,6 +98,17 @@ export const LINES = Object.freeze({
   roundLine: 'Round {round} of {rounds}.',
   roundLineNoEnd: 'Round {round}.',
   endLine: 'That is the end of the game. {scores}.',
+  // The jumble (2026-12-22).
+  askJumble: 'Unscramble {letters}.',
+  askFinal: 'Now the circled letters. Unscramble {letters}.',
+  jumbleClue: 'The clue is: {clue}',
+  jumbleHint: 'it starts {letters}',
+  jumbleWrongLine: 'That is not the word. Try another order.',
+  jumbleHeardLine: 'It sounded like you said {heard}. That is not the word.',
+  jumbleShortLine: 'The word uses every letter.',
+  explainJumble: '{word}.',
+  explainCircled: '{word}. The circled letter is {letter}.',
+  explainFinal: '{word}. That is the final answer!',
 });
 const LINE_LABELS = {
   askLetters: 'Question: the letters', askMore: 'Question: after a word is found', hintFirst: 'Hint: the first letter',
@@ -95,9 +117,15 @@ const LINE_LABELS = {
   shortLine: 'Too short to be a word here', noMoreHintsLine: 'No more hints for this word',
   roundLine: 'Playing together: a new round', roundLineNoEnd: 'Playing together: a new round (no end set)',
   endLine: 'Playing together: the end of the game',
+  askJumble: 'Jumble: the letters', askFinal: 'Jumble: the final answer', jumbleClue: 'Jumble: the clue', jumbleHint: 'Jumble: a hint',
+  jumbleWrongLine: 'Jumble: a wrong order', jumbleHeardLine: 'Jumble: a wrong word said aloud', jumbleShortLine: 'Jumble: a word that is too short',
+  explainJumble: 'Jumble: the word found', explainCircled: 'Jumble: the word found, with a circled letter', explainFinal: 'Jumble: the final answer found',
 };
 
 export const DEFAULTS = Object.freeze({
+  play: 'words',
+  jumbleClues: true,
+  finalAnswer: false,
   maxLetters: 5,
   wordsPerSet: 5,
   showBlanks: true,
@@ -116,6 +144,11 @@ export const DEFAULTS = Object.freeze({
 });
 
 // EACH SETTING'S DEFAULT, ARGUED:
+//   play words     (2026-12-22) this game as it was: a panel already out keeps playing what it played.
+//   jumbleClues on  the word's meaning beside the mixed letters is a second way in, for somebody the letters alone do not help.
+//                  AGAINST: the newspaper's has none, and it makes an easy word easier. Off is the plain jumble.
+//   finalAnswer off  the circled letters are the classic, but they ask somebody to hold a second puzzle in mind over four
+//                  words. One press for somebody who knows it from the paper.
 //   maxLetters 5   the ruling's "fewer letters": the ladder starts at three and climbs to five. Six
 //                  and more is a visual search again, the thing that made the original too hard.
 //                  Any (2026-11-22, Mike) lifts the limit for a player who wants longer words; the
@@ -149,6 +182,12 @@ const SETTINGS = [
     options: Array.from({ length: LONGEST - 2 }, (_, i) => i + 3).map((v) => ({ value: v, label: `${v} letters` }))
       .concat([{ value: 0, label: 'Any' }]),
     note: 'It starts with 3 letters. It adds more as the words come easily. Any: no limit.' },
+  { key: 'play', label: 'What to play', kind: 'choice', default: 'words', level: 'essential',
+    options: [{ value: 'words', label: 'Find the words the letters make' }, { value: 'jumble', label: 'Jumble: unscramble one word' }] },
+  { key: 'jumbleClues', label: 'Jumble: show a clue', default: true, level: 'standard',
+    onLabel: 'Yes, what the word means', offLabel: 'No, only the letters', appliesWhen: (v) => v.play === 'jumble' },
+  { key: 'finalAnswer', label: 'Jumble: a final answer from circled letters', default: false, level: 'standard',
+    onLabel: 'Yes, after every four words', offLabel: 'No', appliesWhen: (v) => v.play === 'jumble' },
   { key: 'wordsPerSet', label: 'Words to find in each set of letters', kind: 'choice', default: 5, level: 'standard',
     options: [3, 5, 8].map((v) => ({ value: v, label: String(v) })),
     note: 'Any other word the letters make still counts, as a bonus.' },
@@ -209,10 +248,17 @@ export const toFind = (st) => st.required.filter((w) => !st.found.includes(w));
 /** The word hints are about: the first one still to find. */
 export const target = (st) => toFind(st)[0] || st.required[0] || '';
 
+/** A jumble as it is played: one word to find. `circle`: which of its letters is circled (or null). `final`: the last answer. */
+export function newJumble({ id, root, letters, level = 1 }, { clue = '', circle = null, final = false } = {}) {
+  return { id, kind: JUMBLE, level, letters: [...letters], required: [root], bonus: [], found: [], bonusFound: [], revealed: [], done: false,
+    clue, circle, final };
+}
+
 /** true (a word to find, or a bonus), false (these letters cannot make it), null (cannot say). */
 export function judgeWord(st, value) {
   const w = lettersOnly(value);
   if (!w || w.length < MIN_WORD) return null;
+  if (st.kind === JUMBLE && w !== st.required[0]) return w.length < st.letters.length && canMake(w, st.letters) ? null : false;
   if (!canMake(w, st.letters)) return false;
   if (st.found.includes(w) || st.bonusFound.includes(w)) return null;
   if (st.required.includes(w) || st.bonus.includes(w)) return true;
@@ -223,6 +269,7 @@ export function judgeWord(st, value) {
 export function hintText(st, n, c = DEFAULTS) {
   const w = target(st);
   if (!w || n < 1) return '';
+  if (st.kind === JUMBLE) return fill(c.jumbleHint, { letters: spaced(w.slice(0, Math.min(n, w.length - 1)).split('')) });
   if (n === 1) return fill(c.hintFirst, { letter: w[0].toUpperCase() });
   const k = Math.min(n, w.length - 1);
   return fill(c.hintMore, { letters: spaced(w.slice(0, k).split('')), more: w.length - k });
@@ -230,7 +277,7 @@ export function hintText(st, n, c = DEFAULTS) {
 
 // Whole utterances that are commands, not words. Checked first, and only as the whole thing said.
 const COMMANDS = {
-  hint: 'hint', clue: 'hint', help: 'hint', 'give me a hint': 'hint', 'a hint': 'hint',
+  hint: 'hint', clue: 'hint', help: 'hint', 'show me a letter': 'hint', 'give me a hint': 'hint', 'a hint': 'hint',
   'new letters': 'new', 'different letters': 'new', 'next letters': 'new',
   check: 'check', enter: 'check', done: 'check',
   undo: 'erase', back: 'erase', delete: 'erase',
@@ -243,6 +290,8 @@ const LETTER_SET = new Set(LETTER_WORDS);
 export function readVoice(st, text) {
   const t = normalize(text);
   if (!t) return null;
+  // A jumble whose one word is also a command (HELP, BACK, CLEAR): said aloud, it is the answer.
+  if (st.kind === JUMBLE && t === st.required[0]) return { value: t };
   if (COMMANDS[t]) return { command: COMMANDS[t] };
   const toks = t.split(' ');
   const known = (w) => !!TIER[w] || st.required.includes(w) || st.bonus.includes(w);
@@ -272,6 +321,12 @@ const CSS = `
 .wb-word[data-blank]{color:var(--text-soft);letter-spacing:.3em}
 .wb-word[data-revealed]{color:var(--text-soft)}
 .wb-bonus{margin:0;font-size:clamp(12px,3.4cqmin,40px);color:var(--text-soft)}
+.wb-clue{margin:0;max-width:44ch;text-align:center;font:600 clamp(16px,4.6cqmin,56px)/1.25 var(--font);color:var(--text)}
+.wb-boxes{display:flex;flex-wrap:wrap;gap:1.2cqmin;justify-content:center;margin:0;padding:0;list-style:none}
+.wb-box{display:grid;place-items:center;width:max(1.5em,9cqmin);aspect-ratio:1;border-bottom:max(3px,.6cqmin) solid var(--text);
+  font:800 clamp(20px,7cqmin,84px)/1 var(--font);color:var(--text)}
+.wb-box[data-circle]{border:max(3px,.6cqmin) solid var(--text);border-radius:50%}
+.wb-box[data-hinted]{color:var(--text-soft)}
 .wb-meaning{margin:0;max-width:60ch;text-align:center;font-size:clamp(12px,3.2cqmin,36px);color:var(--text-soft)}
 `;
 function ensureStyle(doc) {
@@ -287,7 +342,7 @@ function ensureStyle(doc) {
 // ---------------------------------------------------------------------------------------
 registerModule(
   { type: GAME, title: 'Word builder', core: 'new',
-    description: 'A few big letters: find the words they make. The letters are read aloud. Answer by voice, with '
+    description: 'A few big letters: find the words they make, or unscramble one word. The letters are read aloud. Answer by voice, with '
       + 'a switch, or by touch. Each player gets more letters and harder words as the words come easily.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: START_VOICE },
   (ctx) => {
@@ -300,6 +355,59 @@ registerModule(
     let unsubBack = null;
     let unsubPlay = null;
     const sets = new Map();      // player id -> their set
+    // ---- THE JUMBLE (2026-12-22; the header) ----
+    const finals = new Map();    // player id -> their round toward a final answer: { word, letters, at }
+    let jumbles = { of: null, list: [] };
+    const jumbling = () => cfgNow.play === JUMBLE;
+    const clueOf = (w) => clueFromMeaning(w, meaningOf(w));
+    // This panel's jumbles, made again only when the word list has grown. A word the screen holds back is not one of them.
+    function jumbleBank() {
+      const tier = cfgNow.sharedWords === false ? HAND_TIER : TIER;
+      const level = wordLevel.get();
+      if (jumbles.of !== tier || jumbles.level !== level) {
+        const list = buildJumbles(tier);
+        const ok = new Set(allowedWords(list.map((j) => j.root), level));
+        jumbles = { of: tier, level, list: list.filter((j) => ok.has(j.root)) };
+      }
+      // "Letters, at most" holds here too, but never under the shortest jumble, or there would be none.
+      const cap = Math.max(JUMBLE_MIN, maxLetters());
+      return jumbles.list.filter((j) => j.letters.length <= cap);
+    }
+    let need = null;             // while a circled letter is being dealt: the letter the next word must have
+    function dealJumble(p) {
+      const st = sets.get(p.id);
+      if (st && !st.done) { keyHints = 0; engineHints = 0; current = st; return st; }
+      const clue = (w) => (cfgNow.jumbleClues === false ? '' : clueOf(w));
+      let round = null;
+      if (cfgNow.finalAnswer === true) {
+        round = finals.get(p.id) || newFinal(jumbleBank().filter((j) => j.tier === 1), { rand, clueOf });
+        if (round) finals.set(p.id, round);
+      }
+      let next = null;
+      if (round && round.at >= FINAL_LETTERS) {
+        next = newJumble({ id: `jb-final-${round.word}`, root: round.word, letters: round.letters }, { clue: clue(round.word), final: true });
+      } else {
+        need = round ? { letter: round.letters[round.at], not: round.word } : null;
+        const q = session.deal(JUMBLE, { player: p });
+        need = null;
+        if (q) next = newJumble(q, { clue: clue(q.root), circle: round ? q.root.indexOf(round.letters[round.at]) : null });
+      }
+      if (!next) { current = null; return null; }
+      sets.set(p.id, next);
+      keyHints = 0;
+      engineHints = 0;
+      current = next;
+      return next;
+    }
+    // One jumble is over, found or shown: the round moves to its next circle, or starts again after the final answer.
+    function jumbleOver(st) {
+      st.done = true;
+      const pid = [...sets].find(([, s]) => s === st)?.[0];
+      const round = finals.get(pid);
+      if (!round) return;
+      if (st.final) finals.delete(pid);
+      else if (st.circle != null) round.at += 1;
+    }
 
     // ---- PLAYING TOGETHER (2026-10-12; the header): rounds of one word each, over a game room ----
     let round = 0;               // this game together's round, from 1 (0: none yet)
@@ -373,7 +481,9 @@ registerModule(
     const session = createAdaptiveSession({
       cfg: () => cfgNow,
       // (2026-11-23) The live list (the shared words joined), or this game's own when the panel says so.
-      bankFor: () => (cfgNow.sharedWords === false ? HAND_PUZZLES : PUZZLES).filter((p) => p.letters.length <= maxLetters()),
+      bankFor: (game) => (game === JUMBLE
+        ? jumbleBank().filter((j) => !need || (j.root !== need.not && j.root.includes(need.letter)))
+        : (cfgNow.sharedWords === false ? HAND_PUZZLES : PUZZLES).filter((p) => p.letters.length <= maxLetters())),
       store,
       rand,
       now: typeof ctx.now === 'function' ? ctx.now : () => Date.now(),
@@ -406,6 +516,7 @@ registerModule(
     // screen's players - their ladder id finds them in the session's own list, so a seat's room index never reaches
     // the ladder.) Call flushPending() first.
     function dealFor(p) {
+      if (jumbling()) return dealJumble(p);
       let st = sets.get(p.id);
       const q = st && !st.done ? session.deal(GAME, { again: st.id, player: p }) : session.deal(GAME, { player: p });
       if (!q) { current = null; return null; }
@@ -564,7 +675,7 @@ registerModule(
       return `<span class="qz-turn" data-turn="${esc(p.id)}"><span class="qz-token" data-p="${p.index % MAX_PLAYERS}" aria-hidden="true">${initial}</span>${esc(p.name)}</span>`;
     }
     function turnHtml(s) {
-      if (!inRoom()) return session.turnHtml(s, GAME);
+      if (!inRoom()) return session.turnHtml(s, jumbling() ? JUMBLE : GAME);
       if (s.phase === 'done') return '';
       const st = isGuest() ? R().state() : null;
       const rn = roundNow();
@@ -590,6 +701,8 @@ registerModule(
     function newLetters() {
       if (!current) return;
       current.done = true;
+      // A final answer left alone: the next round has other circles.
+      if (current.final) finals.delete([...sets].find(([, s]) => s === current)?.[0]);
       api?.engine.skip();
     }
 
@@ -606,6 +719,11 @@ registerModule(
       entry: () => 'letters',
       ask(st, c) {
         const letters = spaced(st.letters);
+        if (st.kind === JUMBLE) {
+          const lines = [fill(st.final ? c.askFinal : c.askJumble, { letters }), st.clue ? fill(c.jumbleClue, { clue: spokenClue(st.clue) }) : '',
+            keyHints > 0 ? fill(c.hintLine, { hint: hintText(st, totalHints(), c) }) : ''];
+          return prefixFor(st) + lines.filter(Boolean).join(' ');
+        }
         const left = toFind(st).length;
         const begun = st.found.length + st.bonusFound.length > 0;
         let line = begun ? fill(c.askMore, { letters, left: plural(left, 'word', 'words') }) : fill(c.askLetters, { letters });
@@ -622,6 +740,10 @@ registerModule(
         const w = lettersOnly(answer);
         const word = up(w);
         st.lastWord = w;
+        if (st.kind === JUMBLE) {
+          return st.final ? fill(c.explainFinal, { word })
+            : st.circle != null ? fill(c.explainCircled, { word, letter: up(st.required[0][st.circle]) }) : fill(c.explainJumble, { word });
+        }
         // (2026-11-23) its meaning, from the shared words, after the line when "Say what a found word means" is on
         const means = c.sayMeaning ? meaningOf(w) : '';
         const tail = means ? ` ${means}` : '';
@@ -643,6 +765,7 @@ registerModule(
         const st = current;
         // Whatever was typed is taken away, so the next try starts from all the letters.
         Promise.resolve().then(() => api?.engine.clearEntry());
+        if (st?.kind === JUMBLE) return c.jumbleShortLine;
         if (!w || w.length < MIN_WORD) return c.shortLine;
         if (st && (st.found.includes(w) || st.bonusFound.includes(w))) return fill(c.alreadyLine, { heard: up(w) });
         return fill(c.notListedLine, { heard: up(w) });
@@ -654,6 +777,12 @@ registerModule(
     const keyBoard = (s) => {
       const st = s.item;
       const letters = remaining(st.letters, s.entry).map((l) => ({ key: l, label: l.toUpperCase() }));
+      if (st.kind === JUMBLE) {
+        // No Check: the last letter checks it. (A line of eight letters is two rows, so the keys stay big.)
+        const per = letters.length > 5 ? Math.ceil(letters.length / 2) : letters.length || 1;
+        return [letters.slice(0, per), letters.slice(per), [{ cmd: 'erase', label: 'Undo' }, { view: 'hint', label: 'Show me a letter' },
+          { cmd: 'repeat', label: 'Hear it' }, { view: 'new', label: 'New letters' }]].filter((r) => r.length);
+      }
       const stops = [{ cmd: 'check', label: 'Check' }, { cmd: 'erase', label: 'Undo' }, { view: 'hint', label: 'Hint' },
         { cmd: 'repeat', label: 'Hear it' }, { view: 'new', label: 'New letters' }];
       return letters.length ? [letters, stops] : [stops];
@@ -662,12 +791,20 @@ registerModule(
     const view = {
       askHtml(s) {
         const st = s.item;
+        if (st.kind === JUMBLE) return st.final ? 'The final answer: unscramble the circled letters' : 'Unscramble the word';
         const left = toFind(st).length;
         const begun = st.found.length + st.bonusFound.length > 0;
         return `${esc(begun ? 'Make another word' : 'Make a word')} <span class="qz-note" data-left>${esc(plural(left, 'word', 'words'))} to find</span>`;
       },
       left(s, c) {
         const st = s.item;
+        if (st.kind === JUMBLE) {
+          const clue = st.clue ? `<li class="wb-clue" data-clue>${esc(st.clue)}</li>` : '';
+          const round = st.circle != null ? [...finals.values()].find((f) => f.letters[f.at] === st.required[0][st.circle]) : null;
+          const got = round ? `<li><ul class="wb-boxes" data-circles aria-label="circled letters">${round.letters.map((l, i) => (
+            `<li class="wb-box" data-circle>${i < round.at ? esc(up(l)) : '&nbsp;'}</li>`)).join('')}</ul></li>` : '';
+          return clue || got ? `<ul class="wb-found">${clue}${got}</ul>` : '';
+        }
         const rows = st.required.map((w) => {
           if (st.found.includes(w)) {
             return `<li class="wb-word" data-word="${esc(w)}"${st.revealed.includes(w) ? ' data-revealed' : ''}>${esc(up(w))}</li>`;
@@ -681,6 +818,15 @@ registerModule(
         return `<ul class="wb-found" data-found>${rows}${bonus}${meaning}</ul>`;
       },
       entryHtml(s, c) {
+        if (s.item.kind === JUMBLE) {
+          // One box for each letter: what was typed, else a letter that was shown.
+          const w = target(s.item);
+          const shown = keyHints > 0 ? Math.min(totalHints(), w.length - 1) : 0;
+          return `<ul class="wb-boxes" data-entry aria-label="typed so far">${[...w].map((ch, i) => {
+            const t = s.entry[i] || (i < shown ? ch : '');
+            return `<li class="wb-box"${i === s.item.circle ? ' data-circle' : ''}${t && !s.entry[i] ? ' data-hinted' : ''}>${esc(up(t)) || '&nbsp;'}</li>`;
+          }).join('')}</ul>`;
+        }
         const typed = up(s.entry).split('');
         const cells = typed.map((l) => `<span>${esc(l)}</span>`).join(' ') || '<span class="qz-blank">…</span>';
         const hint = keyHints > 0 ? `<p class="wg-hint" data-key-hint>${esc(hintText(s.item, totalHints(), c))}</p>` : '';
@@ -702,7 +848,7 @@ registerModule(
             if (!st.found.includes(w)) st.found.push(w);
             if (r.revealed && !st.revealed.includes(w)) st.revealed.push(w);
           }
-          if (!toFind(st).length) st.done = true;
+          if (st.kind === JUMBLE) { if (r.right || r.revealed) jumbleOver(st); } else if (!toFind(st).length) st.done = true;
         }
         session.record({ ...r, hintsGiven: (r.hintsGiven || 0) + keyHints });
         keyHints = 0;
@@ -732,7 +878,20 @@ registerModule(
       onClick: (e) => together.onClick(e),
       onMove: (m) => together.onMove(m),
       pointNote: (game, item, answer) => `word builder: ${lettersOnly(answer)}`,
-      onConfig: (c) => { cfgNow = c; ladderRows.onConfig(c); },
+      onConfig(c, prev) {
+        cfgNow = c;
+        // A jumble is one word of a known length, so the last letter checks it, and a miss is a wrong order (the header).
+        if (c.play === JUMBLE) Object.assign(c, { checkWhenFull: true, switchWrongLine: c.jumbleWrongLine, wrongLine: c.jumbleHeardLine });
+        ladderRows.onConfig(c);
+        // "What to play" (or the circles) changed with letters on screen: put back, and dealt the new way.
+        if (prev && (prev.play !== c.play || prev.finalAnswer !== c.finalAnswer)) {
+          sets.clear();
+          finals.clear();
+          current = null;
+          keyHints = 0;
+          if (api?.begun() && !together.roomBusy()) api.engine.skip();
+        }
+      },
       init(a) {
         api = a;
         ensureStyle(ctx.mount?.ownerDocument || (typeof document !== 'undefined' ? document : null));
