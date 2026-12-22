@@ -93,6 +93,7 @@ import {
 import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
+import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask for more" (row 2.710)
 // *** THE PURE HELPERS LIVE IN quiz_flow.js NOW (row 2.45), and are re-exported below. *** Three
 // more answer games arrived with "the same miss flow as row 2.31", so the wording, `reasonFor`
 // (Y only ever a true signal), the chime and the stars have one home instead of four. Moved, not
@@ -221,6 +222,7 @@ const SETTINGS = [
     note: 'Opposites at the easy levels. Above them, word puzzles such as "hot is to cold as up is to what?".' },
   answerByField({ on: 'choices', example: 'Is it COLD?',
     appliesWhen: (v) => ((v && v.game) || DEFAULTS.game) !== 'yesno' }),
+  ASK_FIELD,
   { key: 'showScore', label: 'Score', default: true, level: 'standard',
     onLabel: 'Show how many are right so far', offLabel: 'No score on screen' },
   { key: 'speak', label: 'Say the questions aloud', default: true, level: 'standard',
@@ -1040,6 +1042,7 @@ registerModule(
     const { mount, bus, state } = ctx;
     const rand = ctx.rand || Math.random;
     let cfg = { ...DEFAULTS };
+    let offAsk = () => {};
     // START AND PAUSE, the way quiz_view.js does them for every other answer game: waiting, nothing is said and the
     // grammar is closed; any press, a tap, "start" said aloud or the bar's Play starts it. Paused, "Go on".
     let begun = false;
@@ -1276,7 +1279,7 @@ registerModule(
         mid = `<div class="wg-st wg-right" aria-live="polite" data-another>${shown}${btns(stops, s.highlight)}${score}</div>`;
       } else if (s.phase === 'done') {
         ask = esc(cfg.doneLine);
-        mid = `<div class="wg-st wg-right" aria-live="polite">${score}${btns(stops, s.highlight)}</div>`;
+        mid = `<div class="wg-st wg-right" aria-live="polite">${score}${btns(stops, s.highlight)}${askButton(ctx, cfg)}</div>`;
       }
       // Paused: the question stays where it was, with "Go on" over it.
       const goOn = paused ? `<div data-start-host>${startOverlayHtml({ label: 'Go on', text: 'Paused.' })}</div>` : '';
@@ -1334,6 +1337,7 @@ registerModule(
           if (engine.setGame(g)) state?.set?.({ game: g });
         });
         bus.subscribe(ANSWER_TOPIC, (r) => { if (begun && !paused) engine.hear(r); });
+        offAsk = listenForAsk(mount, ctx, 'word_games');
         mount.addEventListener('click', (e) => {
           // Waiting or paused: a press anywhere on it (Start, Go on) starts or goes on.
           if ((!begun || paused) && mount.contains(e.target)) { gateInput(); return; }
@@ -1381,6 +1385,7 @@ registerModule(
         try { musicHost?.destroy(); } catch { /* gone */ } musicHost = null;
         reannounce();
         engine.destroy();
+        offAsk();
         speech.destroy();
         try { session.destroy(); } catch { /* gone */ }
         try { ladderRows.destroy(); } catch { /* gone */ }

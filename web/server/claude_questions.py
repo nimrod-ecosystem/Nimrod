@@ -112,8 +112,8 @@ def slug_of(topic: str) -> str:
     return (s or "topic")[:40]
 
 
-def build_batch_requests(topic: str, count: int, model: str) -> list[dict]:
-    """The batch: one request per PER_REQUEST questions. custom_id carries the slug and the part, so
+def build_batch_requests(topic: str, count: int, model: str, *, extra: str = "") -> list[dict]:
+    """The batch: one request per PER_REQUEST questions. `extra`: a further instruction for this topic (ask_more.py: a book). custom_id carries the slug and the part, so
     results (which arrive in any order) are keyed by it, never by position."""
     topic = re.sub(r"\s+", " ", str(topic or "")).strip()
     if not topic or len(topic) > 200:
@@ -135,7 +135,8 @@ def build_batch_requests(topic: str, count: int, model: str) -> list[dict]:
             "messages": [{"role": "user", "content":
                           f"Topic: {topic}\nWrite {k} questions on this topic. This is part {i + 1} of {len(parts)}; "
                           f"other parts are written separately, so pick a varied spread across the topic rather "
-                          f"than its most famous facts. Aim for a mix: a few very easy, then about a third each easy, medium and hard."}],
+                          f"than its most famous facts. Aim for a mix: a few very easy, then about a third each easy, medium and hard."
+                          + (f"\n{extra}" if extra else "")}],
             "output_config": {"format": {"type": "json_schema", "schema": ITEM_SCHEMA}},
         }
         if model != "claude-haiku-4-5":

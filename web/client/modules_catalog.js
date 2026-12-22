@@ -638,6 +638,18 @@ export const CATALOG = [
     why: 'Something new to read or hear every minute, and each fact and quote has been checked against a source. '
       + 'A new card comes by itself, or only when Next is pressed, so it suits a corner of the screen or a switch.',
   },
+  // Row 2.715 (2026-12-22): a club's books, and which earlier one had the same topic.
+  {
+    type: 'book_club',
+    stage: 'beta',
+    title: 'Book club',
+    group: 'practice',
+    use: 'answer',
+    lead: 'The books a club has read, what each is about, and what was said.',
+    needs: 'The name of a book.',
+    why: 'When a topic comes up again it says which earlier book had it, with the notes the club wrote about that one. Topics come '
+      + 'from a checked list where there is one, and from whatever you add. You can ask for questions about a book from here too.',
+  },
   {
     type: 'bank',
     stage: 'beta',

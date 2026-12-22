@@ -57,6 +57,7 @@ import '../modules/sprint.js';
 import '../modules/trivia.js';
 import '../modules/bank.js';      // registers 'bank' (the shared questions + words)
 import '../modules/didyouknow.js';   // registers 'didyouknow' (row 2.223)
+import '../modules/book_club.js';    // row 2.715: Book club (new core)
 import '../modules/ask_ball.js';     // registers 'ask_ball' (row 2.344)
 import '../modules/songofday.js';    // registers 'songofday' (row 2.309)
 import '../modules/timeline.js';     // registers 'timeline' (rows 2.117, 2.338)
@@ -225,7 +226,7 @@ section('*** coreReport — which core every module runs on, Task 4 of the conso
   // 2026-10-10: `archive` (row 2.69: the Internet Archive) is built on the new core.
   // 2026-10-10: brick games -- `sortbricks` (Sort the bricks) is built on the new core.
   // 2026-10-10: `livecams` (row 2.69: live nature cams) is built on the new core.
-  const PORTED = ['adventure', 'ai_office', 'archive', 'ask_ball', 'avatar', 'brain_games', 'brickbreaker', 'brickbuilder', 'brickdrop', 'brickmosaic', 'bricks', 'brief', 'buildit', 'button', 'calculator', 'card_sort', 'charts', 'come_here', 'datainfo', 'datamanager', 'devices', 'dial', 'didyouknow', 'dressup', 'helper', 'home_controls', 'karaoke', 'lesson_player', 'lessons', 'library', 'livecams', 'name_that', 'nimrod', 'note', 'notifications',
+  const PORTED = ['adventure', 'ai_office', 'archive', 'ask_ball', 'avatar', 'book_club', 'brain_games', 'brickbreaker', 'brickbuilder', 'brickdrop', 'brickmosaic', 'bricks', 'brief', 'buildit', 'button', 'calculator', 'card_sort', 'charts', 'come_here', 'datainfo', 'datamanager', 'devices', 'dial', 'didyouknow', 'dressup', 'helper', 'home_controls', 'karaoke', 'lesson_player', 'lessons', 'library', 'livecams', 'name_that', 'nimrod', 'note', 'notifications',
     'options', 'overlays', 'page_connect', 'page_dashboards', 'page_devices', 'page_media', 'page_messages', 'page_notifications', 'page_people', 'page_recommended', 'page_records', 'page_remote', 'page_rules', 'page_scenes', 'page_you', 'people', 'play_objects', 'profile', 'quiz_mix', 'rhythm', 'room', 'scoreboard', 'shader', 'simple_math', 'solitaire', 'songofday', 'sortbricks', 'spelling', 'stackline', 'story', 'themes', 'think_games', 'timeline', 'todo', 'town', 'village', 'voice_model', 'voice_review', 'weather', 'whats_new',
     'whoswho', 'word_builder', 'word_games'];
   // 2026-12-14: `brief` (the Patient brief and its health folder) is built on the new core.
@@ -234,6 +235,7 @@ section('*** coreReport — which core every module runs on, Task 4 of the conso
   // 2026-11-28: `dial` (the Dial's round menu on the screen, notes GY, HB 1) is built on the new core.
   // 2026-11-28: `timeline` (the timeline of everything, rows 2.117, 2.338) is built on the new core.
   // 2026-11-28: `songofday` (Song of the day, row 2.309) is built on the new core.
+  // 2026-12-22: `book_club` (Book club, row 2.715) is built on the new core.
   // 2026-11-28: `ask_ball` (Ask the ball, row 2.344) is built on the new core.
   // 2026-11-06: `didyouknow` (Did you know, row 2.223) is built on the new core.
   // 2026-10-25: `village` (Design's castle and village, item 45) and `home_controls` (Home Assistant) are built on the new core.
@@ -257,7 +259,7 @@ section('*** coreReport — which core every module runs on, Task 4 of the conso
   // 2026-09-30: row 2.44's `voice_review` (the voice recordings kept on this screen) is built on the new core.
   // 2026-10-17: row 2.102's page parts (`page_you`, `page_messages`, `page_recommended`, `page_people`, `page_connect`) are built on the new core.
   // 2026-10-17: row 2.92's `lesson_player` ("A lesson") is built on the new core.
-  check('exactly seventy-eight modules in today’s real registry are on the new core: adventure, ai_office, archive, ask_ball, avatar,brain_games, brickbreaker, brickbuilder, brickdrop, brickmosaic, bricks, brief (the Patient brief, 2026-12-14), buildit, button, calculator, card_sort, charts, come_here (Ask someone to come, 2026-11-30), datainfo and datamanager (the data dashboard, 2026-12-15), devices, dial, didyouknow, dressup, helper, home_controls, karaoke, lesson_player, lessons, library, livecams, name_that, nimrod, note, notifications (2026-12-01), options, overlays, the five page parts, the eight settings pages (page_devices, page_dashboards, page_media, page_notifications, page_remote, page_records, page_rules, 2026-11-30; page_scenes, 2026-12-04), people, play_objects, profile, quiz_mix, rhythm, room, scoreboard, shader (2026-12-15), simple_math, solitaire, songofday, sortbricks, spelling, stackline, story, themes, think_games, timeline, todo (the To-do list, 2026-12-10), town, village, voice_model, voice_review, weather, whats_new, whoswho, word_builder and word_games',
+  check('exactly seventy-nine modules in today’s real registry are on the new core: adventure, ai_office, archive, ask_ball, avatar, book_club (Book club, 2026-12-22),brain_games, brickbreaker, brickbuilder, brickdrop, brickmosaic, bricks, brief (the Patient brief, 2026-12-14), buildit, button, calculator, card_sort, charts, come_here (Ask someone to come, 2026-11-30), datainfo and datamanager (the data dashboard, 2026-12-15), devices, dial, didyouknow, dressup, helper, home_controls, karaoke, lesson_player, lessons, library, livecams, name_that, nimrod, note, notifications (2026-12-01), options, overlays, the five page parts, the eight settings pages (page_devices, page_dashboards, page_media, page_notifications, page_remote, page_records, page_rules, 2026-11-30; page_scenes, 2026-12-04), people, play_objects, profile, quiz_mix, rhythm, room, scoreboard, shader (2026-12-15), simple_math, solitaire, songofday, sortbricks, spelling, stackline, story, themes, think_games, timeline, todo (the To-do list, 2026-12-10), town, village, voice_model, voice_review, weather, whats_new, whoswho, word_builder and word_games',
     r.new.join(',') === PORTED.join(',') && r.legacy.length === manifests.length - PORTED.length,
     `legacy=${r.legacy.length} new=${r.new.join(',')} total=${manifests.length}`);
   check('counts match the arrays, not just each other', r.counts.legacy === r.legacy.length

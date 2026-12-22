@@ -47,6 +47,7 @@ from identity import (current_user, optional_user, set_device_key_lookup, set_de
 import call_relay  # group calls (2026-10-09): the relay-for-bigger-calls setting (off; connects to nothing)
 import claims
 import claude_ai
+import ask_more
 import links
 import notes
 import notify_groups  # notifications step 3 (2026-11-30): named lists of the account's own people
@@ -3562,7 +3563,78 @@ REVIEWS_MAX_LIMIT = 5000      # a few rows per question, 200-question packs: roo
 
 @app.get("/api/packs/unreviewed")
 def packs_unreviewed(user: str = Depends(current_user)):
-    return {"packs": pack_reviews.list_unreviewed(REVIEW_FOLDERS)}
+    # (row 2.710) This login's own asked-for packs first (ask_more.py): somebody is waiting for those.
+    return {"packs": _asks.listing(user) + pack_reviews.list_unreviewed(REVIEW_FOLDERS)}
+
+
+# ------------------------------------------------------------ "Ask for more" (ask_more.py, row 2.710)
+# Anybody on the login may ASK, from a screen too. Only a signed-in phone or computer may say yes, or change what may be
+# spent (`_not_a_screen`), for the same reason as the Claude settings: it is the account owner's money.
+_asks = ask_more.AskMore(store, _claude)
+_asks_limit = notes.RateLimit(limit=10, window=60.0)   # a stuck button; nobody asks for ten things in a minute
+
+
+class AskSettingsPut(BaseModel):
+    approve: bool | None = None
+    making: bool | None = None
+    monthly_cap_usd: float | None = None
+
+
+def _asks_do(fn):
+    try:
+        return _claude_do(fn)
+    except ask_more.Bad as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except KeyError:
+        raise HTTPException(status_code=404, detail="That request is not here any more.")
+
+
+@app.get("/api/account/asks")
+def asks_list(request: Request, user: str = Depends(current_user)):
+    return {**_asks.status(user), "can_answer": not via_device_key(request)}
+
+
+@app.post("/api/account/asks")
+def asks_add(request: Request, body: dict = Body(...), user: str = Depends(current_user)):
+    if not _asks_limit.hit(user):
+        raise HTTPException(status_code=429, detail="That is a lot of requests in a minute. Wait a moment.")
+    _storage_line_content("ask", body)
+    by = "a screen" if via_device_key(request) else (_display_name(user) or "the account owner")
+    if body.get("person"):
+        who = store.get_person(user, str(body["person"]))
+        by = ((who or {}).get("name") or "").strip() or by      # the server's name for them, never the browser's
+    _room_for(user, 1000, "ask")           # a request is under 500 bytes; twice that, so the check errs high
+    return _asks_do(lambda: _asks.add(user, body, by=by))
+
+
+@app.put("/api/account/asks/settings")
+def asks_settings(body: AskSettingsPut, request: Request, user: str = Depends(current_user)):
+    _not_a_screen(request)
+    return _asks_do(lambda: _asks.set_settings(user, body.model_dump()))
+
+
+@app.post("/api/account/asks/refresh")
+def asks_refresh(request: Request, user: str = Depends(current_user)):
+    """Bring in what is finished and send what was waiting for room."""
+    _not_a_screen(request)
+    _asks_do(lambda: _asks.refresh(user))
+    return {**_asks.status(user), "can_answer": True}
+
+
+@app.post("/api/account/asks/{ask_id}/{what}")
+def asks_answer(ask_id: str, what: str, request: Request, user: str = Depends(current_user)):
+    _not_a_screen(request)
+    if what not in ("yes", "no", "done"):
+        raise HTTPException(status_code=404, detail="no such answer")
+    return _asks_do(lambda: _asks.answer(user, ask_id, what))
+
+
+@app.get("/api/account/asks/{ask_id}/pack")
+def asks_pack(ask_id: str, user: str = Depends(current_user)):
+    got = _asks.pack(user, ask_id)
+    if not got:
+        raise HTTPException(status_code=404, detail="no such pack")
+    return got
 
 
 @app.get(REVIEWS_PATH)

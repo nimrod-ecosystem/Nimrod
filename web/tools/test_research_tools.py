@@ -71,6 +71,17 @@ class Check(unittest.TestCase):
         self.assertIn('q9: a quote with nobody who said it', errs)
         self.assertTrue(any('nowhere' in n for n in r['b.json']['notes']))
 
+    def test_verses_and_books_say_what_they_must(self):
+        src = [{'url': 'https://example.org/x'}]
+        pack = {'schema': 'nimrod.research.v1', 'items': [
+            {'id': 'v1', 'kind': 'verse', 'text': 't', 'reference': 'Book 1:1', 'translation': 'A Bible', 'sources': src},
+            {'id': 'b1', 'kind': 'book', 'text': 't', 'title': 'A Tale', 'topics': [{'topic': 'home'}], 'sources': src},
+            {'id': 'v2', 'kind': 'verse', 'text': 't', 'reference': 'Book 1:2', 'sources': src},
+            {'id': 'b2', 'kind': 'book', 'text': 't', 'title': 'Another', 'topics': [{'topic': 'home'}]}]}
+        with tempfile.TemporaryDirectory() as d:
+            errs = C.check_packs([write_pack(d, 'a.json', pack)])['a.json']['errors']
+        self.assertEqual(errs, ['v2: a verse with no translation', 'b2: a book with no sources'])
+
     def test_the_schema_names_the_columns_chat_fills(self):
         props = C.load_schema()['$defs']['item']['properties']
         for col in ('level', 'content', 'related', 'true_as_of', 'symbol', 'language', 'from'):

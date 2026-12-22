@@ -373,8 +373,11 @@ export async function listUnreviewedPacks({ fetchImpl = (...a) => fetch(...a), u
 }
 
 /** Fetch and validate one listed pack (packs.js `parsePack`: a pack that fails validation never loads). */
-export async function loadReviewPack(entry, { fetchImpl = (...a) => fetch(...a), signal } = {}) {
-  const res = await fetchImpl(entry.url, signal ? { signal } : undefined);
+export async function loadReviewPack(entry, { fetchImpl = (...a) => fetch(...a), signal, user } = {}) {
+  // (row 2.710) An asked-for pack is this login's own, kept on the server, so it is asked for as somebody signed in; the
+  // others are plain files.
+  const own = String(entry.url).startsWith('/api/');
+  const res = await fetchImpl(entry.url, signal || own ? { ...(signal ? { signal } : {}), ...(own ? { headers: authHeaders(user) } : {}) } : undefined);
   if (!res.ok) throw new Error(`pack "${entry.url}" -> ${res.status}`);
   return parsePack(await res.text());
 }
@@ -412,14 +415,16 @@ const pageGone = () => {
  * may never have reviewed a question, and the ones still in flight when a panel or page closed were the errors
  * above. `want` re-reads the log each time, so a question passed on another device has its pack fetched for the
  * next round. Each pack is fetched once per handle (a failed one is not retried by asking again).
+ * `only` (row 2.710): only the packs whose id starts with this (Did you know reads the asked-for ones, not fifty others).
+ * `relist()`: ask the server again what is waiting (the review page, when something asked for has just been written).
  */
 export function createPackReviews({ events = null, user, push = null, bus = null, pollMs = 30000,
-                                   listPacks = null, loadPack = null, fetchImpl = null, lazy = false } = {}) {
+                                   listPacks = null, loadPack = null, fetchImpl = null, lazy = false, only = '' } = {}) {
   const log = events || createEvents({ url: REVIEWS_URL, user, push, pollMs, limit: 5000 });
   const f = fetchImpl || ((...a) => fetch(...a));
   const gone = typeof AbortController === 'function' ? new AbortController() : null;
   const lister = listPacks || (() => listUnreviewedPacks({ fetchImpl: f, user }));
-  const loader = loadPack || ((entry) => loadReviewPack(entry, { fetchImpl: f, signal: gone?.signal }));
+  const loader = loadPack || ((entry) => loadReviewPack(entry, { fetchImpl: f, signal: gone?.signal, user }));
   let listing = [];
   const packs = new Map();
   const loads = new Map();   // pack id -> its one load (settled, whatever happened)
@@ -431,7 +436,7 @@ export function createPackReviews({ events = null, user, push = null, bus = null
 
   let listed = null;
   const listOnce = () => {
-    if (!listed) listed = Promise.resolve().then(() => lister()).then((l) => { listing = l || []; }).catch(() => {});
+    if (!listed) listed = Promise.resolve().then(() => lister()).then((l) => { listing = (l || []).filter((e) => !only || String(e?.id || '').startsWith(only)); }).catch(() => {});
     return listed;
   };
   const logLoaded = Promise.resolve().then(() => (log.load ? log.load() : null)).catch(() => {});
@@ -580,6 +585,7 @@ export function createPackReviews({ events = null, user, push = null, bus = null
       return points;
     },
     points: () => points,
+    relist: async () => { listed = null; await want({ includeUnreviewed: true }); if (!dead) notify(); },
     reload: () => Promise.resolve(log.load ? log.load() : null).catch(() => {}),
     startPolling: () => log.startPolling?.(),
     subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
