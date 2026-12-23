@@ -224,9 +224,10 @@ function mockHTML(v, overScene) {
 
 /**
  * Draw the still of theme `id` into `box` (a positioned element the picker sizes). Returns { destroy, stage, scene }.
- * The stage is STILL_STAGE in size, scaled to the box's width (re-scaled if the box is resized).
+ * The stage is STILL_STAGE in size, scaled to the box's width (re-scaled if the box is resized). `card: false` leaves out
+ * the sample panel: the world alone (their_theme.js).
  */
-export function mountThemeStill(box, id, { now = Date.now() } = {}) {
+export function mountThemeStill(box, id, { now = Date.now(), card = true } = {}) {
   if (!box) return null;
   const doc = box.ownerDocument || document;
   const t = isFollowTheme(id) ? paintedTheme(id, { now }) : THEMES[id];
@@ -245,7 +246,7 @@ export function mountThemeStill(box, id, { now = Date.now() } = {}) {
         date: stillDate(isFollowTheme(id) ? t.id : id, now) });
     } catch (err) { console.error('theme gallery: a still', err); scene = null; }
   }
-  stage.insertAdjacentHTML('beforeend', mockHTML(v, !!t.scene));
+  if (card) stage.insertAdjacentHTML('beforeend', mockHTML(v, !!t.scene));
   box.append(stage);
   fitStill(box, stage);
   return { stage, scene: t.scene || null, handle: scene, destroy() { try { scene?.destroy(); } catch { /* gone */ } stage.remove(); } };

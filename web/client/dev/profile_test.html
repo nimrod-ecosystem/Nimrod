@@ -173,6 +173,23 @@ try {
       && !!o.q('[data-avatar-shown="drawn"] svg'));
     check('*** Talk is dimmed and says why: another AI would be using its name ***', o.doBtn('talk').disabled && /another AI using its name/.test(o.doBtn('talk').title));
     o.done();
+    const q = await mountCard({ subject: { kind: 'ai', id: 'quill' }, wrap: 'k-embed' });
+    const worn = () => q.q('[data-profile-card]').dataset.pageColours || '';
+    check('*** a character with a theme: its card and its conversation wear it ***', worn() === 'cozy' && !!q.doBtn('look'), worn());
+    const room = () => q.mount.querySelectorAll('[data-their-room]');
+    check('*** its place is pictured across the top, once, and nothing in it moves ***', room().length === 1 && !!room()[0].querySelector('.tg-stage')
+      && room()[0].getAnimations({ subtree: true }).filter((a) => a.playState === 'running').length === 0);
+    q.doBtn('talk').click(); await settle();
+    check('...while you talk', worn() === 'cozy' && room().length === 1);
+    q.doBtn('look').click(); await settle();
+    check('*** one press puts your own theme back ***', worn() === '' && !!q.doBtn('look'));
+    q.doBtn('look').click(); await settle();
+    q.doBtn('back-card').click(); q.doBtn('pick').click(); await settle();
+    check('choosing somebody else: your own look', worn() === '' && room().length === 0);
+    q.done();
+    const scr = await mountCard({ subject: { kind: 'ai', id: 'quill' }, isScreen: true });
+    check('*** on a screen in a room the screen keeps its look ***', !scr.q('[data-profile-card]').dataset.pageColours && !scr.doBtn('look'));
+    scr.done();
     const kept = await mountCard({ owner: true, subject: { kind: 'ai', id: 'team-relay' } });
     check('a panel left on it opens on it', kept.q('[data-pf-name]')?.textContent === 'Relay');
     kept.done();

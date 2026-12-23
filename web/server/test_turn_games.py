@@ -264,6 +264,18 @@ req("PUT", PAT, f"/api/people/{me[PAT]}/chats/{me[SAM]}/seen", {"id": last})
 req("PUT", PAT, f"/api/people/{me[PAT]}/chats/{me[SAM]}/seen", {"id": 1})
 check("read: none new, and it never goes back", lst(PAT)["chats"][0]["new"] == 0)
 check("*** no login's name in any of it ***", not any(x in json.dumps([lst(PAT), lst(SAM), read(SAM, me[PAT])]) for x in (PAT, SAM)))
+def page(u, **doc):
+    v = appmod.store.get_state(u, appmod.person_scope(me[u]), "page").get("version", 0)
+    return appmod.store.put_state(u, appmod.person_scope(me[u]), "page", doc, v)
+
+
+page(SAM, theme="cozy", visitors="me")
+check("*** Sam's page is closed: Pat is not told its theme ***", read(PAT, me[SAM])["theme"] == "")
+page(SAM, theme="cozy", visitors="connections")
+check("*** open to Pat: the conversation has its theme, and Pat's own is not Sam's to see ***", read(PAT, me[SAM])["theme"] == "cozy" and read(SAM, me[PAT])["theme"] == "")
+page(SAM, theme="x\"><b>", visitors="connections")
+check("a theme that is not a theme's name is nothing", read(PAT, me[SAM])["theme"] == "")
+page(SAM, theme="cozy", visitors="connections")
 check("an empty message, and one too long: refused in words", write(PAT, me[SAM], "  ").status_code == 400 and write(PAT, me[SAM], "x" * 281).status_code == 400)
 check("*** a stranger cannot write to Pat, nor Sam to Robin (one 404) ***", write(STR, me[PAT], "hi").status_code == 404 and write(SAM, robin, "hi").status_code == 404)
 check("*** nor read what others wrote ***", req("GET", STR, f"/api/people/{me[PAT]}/chats/{me[SAM]}").status_code == 404
@@ -295,6 +307,7 @@ req("DELETE", PAT, f"/api/people/{card['Sam']}/link")
 check("*** stop sharing: no more messages, no more moves, not in the list ***", write(SAM, me[PAT], "x").status_code == 404
       and move(SAM, g3, do="take", source="deck").status_code == 409 and games(SAM)["games"] == []
       and req("DELETE", SAM, f"/api/people/{me[SAM]}/turn-games/{v3['id']}").status_code == 409)
+check("*** ...and the theme went with the connection ***", read(PAT, me[SAM])["theme"] == "")
 check("*** ...and both can still read what was said, until its time is up ***", len(read(SAM, me[PAT])["messages"]) == 3 and lst(SAM)["chats"][0]["name"] == "Pat"
       and lst(SAM)["chats"][0]["may"] is False)
 

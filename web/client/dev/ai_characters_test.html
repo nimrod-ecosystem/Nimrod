@@ -215,6 +215,11 @@ try {
     check('*** the AIs that build the site: only when asked for, whole, and naming nobody (row 2.731) ***', team.length >= 1
       && !allCharacters(row).some((c) => c.team) && team.every((c) => characterProblems(c).length === 0 && (c.id === 'team-footnote' || avatarWarnings(c.avatar.drawn).length === 0)
         && c.talk === false && /^[a-z]+\/[a-z]+$/.test(c.pronouns) && !/\bmike\b/i.test(J(c))), J(team.map((c) => [characterProblems(c), avatarWarnings(c.avatar.drawn)])));
+    const quill = SEED_CHARACTERS.find((c) => c.id === 'quill');
+    const mine = createCharacter({ name: 'Moss', theme: 'fall' });
+    check('*** a theme of its own: kept, copied, changed, taken off, and its room wears it ***', mine.theme === 'fall' && copyCharacter(quill).theme === 'cozy'
+      && roomRecord(mine).settings.theme === 'fall' && roomRecord(quill, 'stories').settings.theme === 'cozy'
+      && !('theme' in editCharacter(mine, { theme: '' }).rec) && !('theme' in createCharacter({ name: 'A', theme: '"><b>' })), J([mine.theme, roomRecord(mine).settings]));
     check('...and their ids are not read as one\'s own', readCharacterRow({ characters: [{ id: team[0].id, name: 'Fake' }] }).characters.length === 0);
     const renamed = findCharacter(row, 'nimrod', { aiRow: { name: 'Ada', persona: 'Brisk and kind.' } });
     check('*** "your AI": the Nimrod card takes the name and persona the person gave their AI ***', renamed.name === 'Ada' && renamed.persona === 'Brisk and kind.');

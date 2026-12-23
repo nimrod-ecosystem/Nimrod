@@ -45,6 +45,7 @@
 // can produce must not be filled in by hand and then trusted).
 // =====================================================================================================
 
+import { themeOf } from './page_sections.js';
 import { normalizeRecord, PARTS, surprise, readAvatar } from './avatar.js';
 import { DEFAULT_PERSONA, NAME_MAX, PERSONA_MAX, AI_STATE_KEY, aiPrefs } from './nimrod_ai.js';
 import { CATALOG } from './modules_catalog.js';
@@ -248,7 +249,7 @@ export const SEED_CHARACTERS = Object.freeze([
     goodAt: 'Short stories, reading together, and stories about your pictures.',
     avatar: { use: 'drawn', drawn: { face: 'oval', skin: 's6', hair: 'wavy', hairColor: 'auburn', eyes: 'lashes', brows: 'arched',
       mouth: 'small', glasses: 'none', facial: 'none', extra: 'flower', top: 'purple', bg: 'sky' } },
-    voice: 'deep', rooms: [roomFromTemplate('stories')],
+    voice: 'deep', theme: 'cozy', rooms: [roomFromTemplate('stories')],   // a window seat and books: the example of a character with its own look
   }),
   seed({
     id: 'buzzer', name: 'Buzzer',
@@ -394,6 +395,7 @@ export function normalizeCharacter(raw, { owner = null } = {}) {
     ...(PORTRAITS[r.portrait] ? { portrait: r.portrait } : {}),
     voice: VOICE_CHOICES.some((v) => v.id === r.voice) ? r.voice : DEFAULT_VOICE,
     voiceModel: null,
+    ...(themeOf(r) ? { theme: themeOf(r) } : {}),     // its own look (their_theme.js); none: the look around it
     rooms,
     seed: r.seed === true,
     owner: r.seed === true ? null : (typeof r.owner === 'string' && r.owner ? r.owner : owner),
@@ -411,10 +413,10 @@ export function newCharacterId(now = Date.now(), rand = Math.random) {
 }
 
 /** A NEW character of the person's own. `room` is a template key. */
-export function createCharacter({ name = '', persona = '', goodAt = '', drawn = null, voice = DEFAULT_VOICE, room = 'plain' } = {},
+export function createCharacter({ name = '', persona = '', goodAt = '', drawn = null, voice = DEFAULT_VOICE, theme = '', room = 'plain' } = {},
                                 { owner = null, id = newCharacterId(), now = Date.now() } = {}) {
   return normalizeCharacter({
-    id, name, persona, goodAt, voice, owner, seed: false, at: now,
+    id, name, persona, goodAt, voice, theme, owner, seed: false, at: now,
     avatar: { use: 'drawn', drawn: drawn || surprise(id) },
     rooms: [roomFromTemplate(ROOM_TEMPLATES[room] ? room : 'plain')],
   }, { owner });
@@ -422,7 +424,7 @@ export function createCharacter({ name = '', persona = '', goodAt = '', drawn = 
 
 // THE FIELDS EDIT MAY CHANGE. Not the id (a made room is found by it), not owner/seed/copiedFrom (who
 // made it), not sharedWith (sharing is its own step).
-export const EDITABLE = Object.freeze(['name', 'persona', 'goodAt', 'drawn', 'voice', 'room']);
+export const EDITABLE = Object.freeze(['name', 'persona', 'goodAt', 'drawn', 'voice', 'theme', 'room']);
 export const SEED_EDIT_REASON = 'A ready-made character cannot be changed. Copy it, and change the copy.';
 
 /** One character, changed. `{ ok, rec }` or `{ ok: false, reason }` (a seed is never changed in place). */
@@ -430,7 +432,7 @@ export function editCharacter(rec, patch = {}, { now = Date.now() } = {}) {
   if (!rec || rec.seed) return { ok: false, reason: SEED_EDIT_REASON };
   const p = patch && typeof patch === 'object' ? patch : {};
   const next = clone(rec);
-  for (const k of ['name', 'persona', 'goodAt', 'voice']) if (k in p) next[k] = p[k];
+  for (const k of ['name', 'persona', 'goodAt', 'voice', 'theme']) if (k in p) next[k] = p[k];
   // A face chosen for it replaces a site portrait too (a copy of Nimrod given a face is no longer the cat).
   if (p.drawn) { next.avatar = { use: 'drawn', drawn: p.drawn }; delete next.portrait; }
   // A room picked from the templates REPLACES the first room, keeping its id (so the dashboard made for it
@@ -600,7 +602,7 @@ export function roomRecord(char, roomId) {
     key: roomKey(char.id, room.id), name: roomDashboardName(char, room),
     modules: room.modules.map((m) => ({ ref: m.ref, type: m.type,
       ...(m.self ? { state: { ...(m.state || {}), subject: { kind: 'ai', id: char.id } } } : (m.state ? { state: clone(m.state) } : {})) })),
-    layout: clone(room.layout), settings: clone(room.settings),
+    layout: clone(room.layout), settings: { ...clone(room.settings), ...(char.theme ? { theme: char.theme } : {}) },
   };
 }
 

@@ -52,6 +52,8 @@ import { surprise, AVATAR_KEY } from '../avatar.js';
 import { catImageURL } from '../cat_guide.js';
 import { ownerFrom } from '../site_defaults.js';
 import { sendToSite } from '../site_feed.js';
+import { theirTheme, theirThemeOn, setTheirTheme, THEIR_WORDS } from '../their_theme.js';
+import { listThemes } from '../theme.js';
 import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
 import { HOME_STATE_KEY, readHomeSettings } from '../home_dashboard.js';
 import {
@@ -160,7 +162,7 @@ a.pf-btn{display:inline-flex;align-items:center;box-sizing:border-box;text-decor
 .pf-note,.pf-status{margin:0;color:var(--text-muted)}
 .pf-help,.pf-box{padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface)}
 .pf-box label{display:block;margin:6px 0 2px;color:var(--text-muted)}
-.pf-box input,.pf-box textarea,.pf-row input{box-sizing:border-box;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;
+.pf-box input,.pf-box textarea,.pf-box select,.pf-row input{box-sizing:border-box;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;
   border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit}
 .pf-box textarea{min-height:6em}
 .pf-row{display:flex;gap:8px;align-items:stretch}
@@ -178,6 +180,7 @@ registerModule(
   (ctx) => {
     const { mount } = ctx;
     let root = null;
+    let look = null;              // this panel in the theme of the character shown (their_theme.js)
     let torn = false;
     let prefs = profilePrefs({});
     let subject = { ...DEFAULT_SUBJECT };
@@ -323,6 +326,9 @@ registerModule(
       `<button type="button" class="pf-btn${warn ? ' is-warn' : ''}" data-pf-stop data-pf-do="${doWhat}"${id != null ? ` data-pf-id="${esc(id)}"` : ''}
         ${disabled ? 'disabled' : ''} ${help ? `title="${esc(help)}" data-help="${esc(help)}"` : ''} ${extra}>${label}</button>`;
 
+    const lookBtn = (c) => (look?.offered() ? btn('look', esc(theirThemeOn() ? THEIR_WORDS.off : THEIR_WORDS.on(c.name)),
+      { help: 'The colors of this card and its conversation. Your own High contrast and size of words stay as they are.' }) : '');
+
     function roomsMakeable() {
       const p = ctx.profiles;
       return !!(p && typeof p.create === 'function' && typeof p.addModule === 'function' && typeof ctx.nestMakeState === 'function');
@@ -349,6 +355,7 @@ registerModule(
           <div class="pf-btns">
             ${btn('talk', `Talk to ${esc(c.name)}`, c.talk === false ? { disabled: true, help: TEAM_NO_TALK(c.name) } : { help: `A conversation with ${c.name}, through the AI connected to this device.` })}
             ${rooms}
+            ${lookBtn(c)}
           </div>
           <div class="pf-btns">
             ${mine ? btn('edit', 'Change', { help: `Change ${c.name}’s name, way of talking, face, voice or room.` }) : ''}
@@ -406,6 +413,8 @@ registerModule(
           <label for="pf-f-persona">How it talks, in your words</label>
           <textarea id="pf-f-persona" data-pf-field="persona" maxlength="${PERSONA_MAX}">${esc(d.persona)}</textarea>
           <label for="pf-f-good">What it is good at (one line)</label><input id="pf-f-good" data-pf-field="goodAt" maxlength="${GOOD_AT_MAX}" value="${esc(d.goodAt)}">
+          <label for="pf-f-theme">Its theme: how it looks when you talk to it, and its room</label>
+          <select id="pf-f-theme" data-pf-field="theme"><option value="">None: the look around it</option>${listThemes().map((t) => `<option value="${esc(t.id)}"${t.id === d.theme ? ' selected' : ''}>${esc(t.label)}</option>`).join('')}</select>
         </div>
         <div class="pf-btns">
           ${btn('voice', `Voice: ${esc(voiceChoice(d.voice).label)}`, { help: 'How its replies sound, when this screen speaks. A voice trained on recordings is not built.' })}
@@ -435,7 +444,7 @@ registerModule(
       try { s = ai().settings(); keySaved = !!ai().hasKey?.(); } catch { /* defaults */ }
       return `
         <div class="pf-card"><div class="pf-face">${faceOf({ kind: 'ai', id: c.id }, CHAT_FACE_SIZE)}</div><b class="pf-name">${esc(n)}</b></div>
-        <div class="pf-btns">${btn('back-card', '‹ Back', { help: 'Back to the card. The conversation is kept while this panel is open.' })}</div>
+        <div class="pf-btns">${btn('back-card', '‹ Back', { help: 'Back to the card. The conversation is kept while this panel is open.' })}${lookBtn(c)}</div>
         <p class="pf-status" data-pf-status role="status">${esc(statusText(n))}</p>
         ${noAI ? `<p class="pf-help" data-pf-help>${esc(connectHelpFor(n))}</p>` : ''}
         <div class="pf-log" data-pf-log aria-live="polite">${log}${thinking ? `<p class="pf-msg"><b>${esc(n)}:</b>…</p>` : ''}</div>
@@ -470,12 +479,14 @@ registerModule(
       const focusField = hadFocus ? active.dataset?.pfField || null : null;
       const kept = {};
       for (const el of root.querySelectorAll('[data-pf-field]')) kept[el.dataset.pfField] = el.value;
-      if (draft) for (const k of ['name', 'persona', 'goodAt']) if (k in kept) draft[k] = kept[k];
+      if (draft) for (const k of ['name', 'persona', 'goodAt', 'theme']) if (k in kept) draft[k] = kept[k];
+      look?.set(view === 'card' || view === 'talk' ? currentChar()?.theme : '');
       const html = view === 'pick' ? pickHTML() : view === 'edit' && draft ? editHTML() : view === 'talk' ? talkHTML() : cardHTML();
       root.innerHTML = `${html}${notice && view !== 'talk' ? `<p class="pf-note" data-pf-notice role="status">${esc(notice)}</p>` : ''}`;
+      look?.place();
       for (const el of root.querySelectorAll('[data-pf-field]')) {
         const k = el.dataset.pfField;
-        if (k in kept && !['name', 'persona', 'goodAt'].includes(k)) el.value = kept[k];
+        if (k in kept && !['name', 'persona', 'goodAt', 'theme'].includes(k)) el.value = kept[k];
       }
       paintCursor();
       if (hadFocus) {
@@ -576,8 +587,8 @@ registerModule(
     }
     async function startEdit(c) {
       draft = c
-        ? { mode: 'edit', id: c.id, name: c.name, persona: c.persona, goodAt: c.goodAt, drawn: c.avatar.drawn, faceN: 0, voice: c.voice, room: c.rooms[0]?.template || 'plain', faceChanged: false }
-        : { mode: 'new', name: '', persona: '', goodAt: '', drawn: surprise(`new:${Date.now()}`), faceN: 0, voice: DEFAULT_VOICE, room: 'plain', faceChanged: true };
+        ? { mode: 'edit', id: c.id, name: c.name, persona: c.persona, goodAt: c.goodAt, drawn: c.avatar.drawn, faceN: 0, voice: c.voice, theme: c.theme || '', room: c.rooms[0]?.template || 'plain', faceChanged: false }
+        : { mode: 'new', name: '', persona: '', goodAt: '', drawn: surprise(`new:${Date.now()}`), faceN: 0, voice: DEFAULT_VOICE, theme: '', room: 'plain', faceChanged: true };
       view = 'edit'; cursor = 0;
       // "An avatar that looks like me": the viewer's own drawing, if they made one (a record read).
       ownFace = null;
@@ -596,10 +607,10 @@ registerModule(
       const cur = store.get() || row;
       let rec;
       if (d.mode === 'new') {
-        rec = createCharacter({ name: d.name, persona: d.persona, goodAt: d.goodAt, drawn: d.drawn, voice: d.voice, room: d.room }, { owner: viewerId() });
+        rec = createCharacter({ name: d.name, persona: d.persona, goodAt: d.goodAt, drawn: d.drawn, voice: d.voice, theme: d.theme, room: d.room }, { owner: viewerId() });
       } else {
         const was = readCharacterRow(cur).characters.find((c) => c.id === d.id);
-        const r = editCharacter(was, { name: d.name, persona: d.persona, goodAt: d.goodAt, voice: d.voice, room: d.room, ...(d.faceChanged ? { drawn: d.drawn } : {}) });
+        const r = editCharacter(was, { name: d.name, persona: d.persona, goodAt: d.goodAt, voice: d.voice, theme: d.theme, room: d.room, ...(d.faceChanged ? { drawn: d.drawn } : {}) });
         if (!r.ok) { notice = r.reason; view = 'card'; render(); return; }
         rec = r.rec;
       }
@@ -699,6 +710,7 @@ registerModule(
           view = 'card'; cursor = 0; render(); return;
         }
         case 'talk': view = 'talk'; cursor = 0; render(); if (status.state === 'unchecked') checkStatus(); return;
+        case 'look': setTheirTheme(!theirThemeOn()); return;
         case 'back-card': view = 'card'; cursor = 0; render(); return;
         case 'send': {
           const el = root?.querySelector('[data-pf-field="say"]');
@@ -751,6 +763,8 @@ registerModule(
         const style = mount.ownerDocument.createElement('style');
         style.textContent = STYLE;
         mount.append(style, root);
+        look = theirTheme(root, { onChange: () => render(),
+          isScreen: () => (typeof ctx?.isScreen === 'boolean' ? ctx.isScreen : onScreen(mount)) });
         root.addEventListener('click', onClick);
         root.addEventListener('keydown', onKey);
         try { await ctx.state?.load?.(); } catch { /* a preview, or offline: the defaults stand */ }
@@ -793,6 +807,7 @@ registerModule(
         try { avatars?.destroy(); } catch { /* gone */ }
         if (saidId != null) { try { ctx.output?.cancel?.(saidId); } catch { /* said */ } }
         try { store?.destroy(); } catch { /* gone */ }
+        look?.destroy(); look = null;
         root?.removeEventListener('click', onClick);
         root?.removeEventListener('keydown', onKey);
         mount.innerHTML = '';

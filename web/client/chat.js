@@ -12,6 +12,7 @@
 import { createSiteFeed, sendToSite } from './site_feed.js';
 import { whenOf, whenWords } from './modules/note.js';
 import { watchShownOn, tellShownOn } from './shown_elsewhere.js';
+import { theirTheme, theirThemeOn, setTheirTheme, THEIR_WORDS } from './their_theme.js';
 
 export const CHAT_MAX = 280;      // = chats.py MAX_TEXT
 // READY-MADE REPLIES, ARGUED: four, because each is one more stop for one switch. Everyday ones here; a game gives its own.
@@ -63,6 +64,10 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
       placeholder="${CHAT_WORDS.type}"></textarea><button type="submit" class="cv-btn is-go" data-pp-stop data-pp-act="chat" data-cv-act="send">${CHAT_WORDS.send}</button></form></div>`;
   const $ = (k) => host.querySelector(`[data-cv-${k}]`);
   const text = $('text'), form = $('form');
+  // Their page's theme, when their page is open to this person (server/app.py read_chat). A kiosk that is not a page's own
+  // small one is a screen in a room, and keeps its look.
+  const look = theirTheme(host.querySelector('[data-cv]'), { onChange: () => draw(),
+    isScreen: () => !!host.closest('.kiosk') && !host.closest('.k-embed') });
   form.remove();
   const btn = (act, inner, id = '', cls = '') => `<button type="button" class="cv-btn ${cls}" data-pp-stop data-pp-act="chat" data-cv-act="${act}" data-id="${esc(id)}">${inner}</button>`;
   const nameOf = (id) => (list?.chats.find((c) => c.id === id) || list?.people.find((p) => p.id === id))?.name || '';
@@ -74,7 +79,8 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     const chats = list?.chats || [];
     let top = '', log = '';
     if (open) {
-      top = `${close ? btn('close', `‹ ${esc(close.label)}`) : ''}${only ? '' : btn('list', `‹ ${CHAT_WORDS.back}`)}<b class="cv-name">${esc(nameOf(open))}</b>`;
+      top = `${close ? btn('close', `‹ ${esc(close.label)}`) : ''}${only ? '' : btn('list', `‹ ${CHAT_WORDS.back}`)}<b class="cv-name">${esc(nameOf(open))}</b>`
+        + (look.offered() ? btn('look', esc(theirThemeOn() ? THEIR_WORDS.off : THEIR_WORDS.on(nameOf(open)))) : '');
       log = `${more ? btn('earlier', CHAT_WORDS.earlier) : ''}${rows.length ? rows.map((m) => `<p class="cv-msg${m.mine ? ' is-mine' : ''}"><span class="cv-who">${m.mine ? 'You' : esc(nameOf(open) || 'They')}</span>`
         + `<span class="cv-words">${esc(m.text)}</span><small>${esc(whenWords(whenOf({ created_at: m.at })))}</small></p>`).join('') : `<p class="cv-note">${CHAT_WORDS.none}</p>`}`;
     } else {
@@ -117,6 +123,7 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     rows = gap ? r.body.messages : [...kept, ...r.body.messages].sort((a, b) => a.id - b.id);
     if (before || gap || !kept.length) more = !!r.body.more;
     may = !!r.body.may;
+    look.set(r.body.theme);
     if (said === CHAT_WORDS.lost) said = '';
     draw();
     seen();
@@ -134,6 +141,7 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     onFail: (status) => { if (list) return; if (!only && [401, 403, 404].includes(status)) { host.hidden = true; return; } said = CHAT_WORDS.lost; draw(); } });
 
   function show(id) {
+    look.set('');
     open = id; rows = []; more = false; may = true; said = ''; picking = false; seenSent = 0; text.value = '';
     draw();
     return readOpen();
@@ -160,6 +168,7 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     if (what === 'open') show(b.dataset.id);
     else if (what === 'list') show('');
     else if (what === 'close') close?.press();
+    else if (what === 'look') setTheirTheme(!theirThemeOn());
     else if (what === 'pick') { picking = true; draw(); }
     else if (what === 'earlier') readOpen({ before: rows[0]?.id });
     else if (what === 'quick') send(quick[Number(b.dataset.id)]);
@@ -178,6 +187,6 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     ready, send, open: show, look: () => { draw(); $('log').scrollTop = $('log').scrollHeight; seen(); }, focus: () => text.focus({ preventScroll: true }),
     quick: () => (may && list ? quick.slice() : []), unread: fresh,
     __probe: () => ({ open, rows: rows.slice(), list, may, more, said }),
-    destroy() { dead = true; ac.abort(); feed.destroy(); host.innerHTML = ''; },
+    destroy() { dead = true; ac.abort(); feed.destroy(); look.destroy(); host.innerHTML = ''; },
   };
 }

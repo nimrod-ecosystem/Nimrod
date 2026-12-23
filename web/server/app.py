@@ -3281,6 +3281,20 @@ def list_chats(person_id: str, user: str = Depends(current_user)):
             "people": [{"id": k, "name": p["name"], "may": _reaches(user, p["account"], p["link"])} for k, p in partners.items()]}
 
 
+def _their_theme(user: str, p: dict | None, other: str) -> str:
+    """The theme of the page of somebody `user` is in a conversation with, or ''. Only when that page is open to them: the
+    same answer "See their page" gives (`_visit_check`), so a conversation shows nothing the page would not."""
+    if not p:
+        return ""
+    owner = p["account"]
+    doc = store.get_state(owner, person_scope(other), page_visits.PAGE_KEY).get("data") or {}
+    if owner == user:
+        return page_visits.visitor_theme(doc)
+    rows = set(store.rows_through(owner, user)) if page_visits.who_of(doc) == "picked" else set()
+    shut = page_visits.page_refusal(doc, linked=links.linked(store.get_link(user, owner), user, owner), visitor_rows=rows)
+    return "" if shut else page_visits.visitor_theme(doc)
+
+
 @app.get("/api/people/{person_id}/chats/{other}")
 def read_chat(person_id: str, other: str, before: int | None = None, limit: int = chats.PAGE, user: str = Depends(current_user)):
     """One conversation, oldest first within the page. `more`: ask again with `before` set to the first one's id."""
@@ -3291,7 +3305,7 @@ def read_chat(person_id: str, other: str, before: int | None = None, limit: int 
     rows = store.chat_rows(chats.conversation(person_id, other), _waits_since(), before=before, limit=want + 1)
     p = _partners(user, person_id).get(other)
     return {"messages": [chats.seen_view(r, person_id) for r in rows[:want]][::-1], "more": len(rows) > want,
-            "may": bool(p) and _reaches(user, p["account"], p["link"])}
+            "may": bool(p) and _reaches(user, p["account"], p["link"]), "theme": _their_theme(user, p, other)}
 
 
 @app.post("/api/people/{person_id}/chats/{other}")

@@ -1,6 +1,8 @@
 /* chat.css — the look of a conversation (chat.js). Only the theme's own variables. */
 .cv{display:flex;flex-direction:column;gap:8px;min-height:0;height:100%;color:var(--text);font-family:var(--font);font-size:1rem}
 .cv *{box-sizing:border-box}
+/* Wearing the theme of whoever it is with (their_theme.js): its own ground, so its own edge. */
+.cv[data-page-colours]{padding:10px;border-radius:12px;box-sizing:border-box}
 .cv-top{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .cv-name{color:var(--text-strong);font-size:1.1em;overflow-wrap:anywhere}
 .cv-log{flex:1 1 auto;min-height:3.5em;overflow:auto;display:flex;flex-direction:column;gap:8px}
