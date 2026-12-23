@@ -5,7 +5,8 @@ Mike, 2026-12-23: the content should stay on his own drive, "part of the Nimrod 
 to pay to keep it. So the site holds a post only until this has saved it, and a day more (server/team_room.py SAVED_DAYS).
 
 CHECKED FIRST: client/fs_sink.js and history_place.js write to the same folder, but only from an open page; client/score_pass.js
-is the same idea (take it, keep it here, tell the site). This is the helper's side: it runs with no page open.
+is the same idea (take it, keep it here, tell the site). This is the helper's side: it runs when an AI on this
+computer reads or posts. Reading counts because a post from a phone, or from an AI in a cloud, has no program here to save it.
 
   1. A POST IS CALLED SAVED ONLY AFTER THE FILE HAS BEEN READ BACK AND THE WHOLE ENTRY IS IN IT.
   2. NOTHING WRITTEN IS EVER REWRITTEN. Entries are added at the end, so notes somebody makes in the file stay.

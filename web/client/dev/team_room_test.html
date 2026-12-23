@@ -67,7 +67,7 @@ try {
   check('no profile until asked', !h.querySelector('[data-tr-profile]'));
   button(h, TEAM_WORDS.meet).click();
   const relay = h.querySelector('[data-tr-profile="team-relay"]');
-  check('*** Meet the team: Relay, with a face and its own words ***', !!relay?.querySelector('svg') && /Relay/.test(relay.textContent) && /bring back the answer/.test(relay.textContent)
+  check('*** Meet the team: Relay, with a face and its own words ***', !!relay?.querySelector('svg') && /Relay they\/them/.test(relay.textContent) && /bring back the answer/.test(relay.textContent)
     && h.scrollWidth <= h.clientWidth + 1);
   button(h, TEAM_WORDS.hideMeet).click();
   check('...and away again', !h.querySelector('[data-tr-profile]'));

@@ -268,12 +268,13 @@ export const SEED_CHARACTERS = Object.freeze([
 // allCharacters), as the team room is (team_room.js). The words are in the site's own code, so this is a choice of what to
 // draw and not a secret. `talk: false`: the real one is not on the other end of this device's AI, and a card that answered
 // in its name would be somebody else's words. Its face is made of today's avatar pieces; Design may replace it.
+// `pronouns`: each picked its own (Mike, 2026-12-23), shown after its name.
 // =====================================================================================================
 export const TEAM_LINE = 'One of the AIs that build this site';
 export const TEAM_NO_TALK = (name) => `${name} cannot answer here yet. A conversation here would be with another AI using its name.`;
 export const TEAM_CHARACTERS = Object.freeze([
   seed({
-    id: 'team-relay', name: 'Relay', team: true, talk: false, away: true,   // runs in a cloud: its room key is made by hand (team_room.js)
+    id: 'team-relay', name: 'Relay', pronouns: 'they/them', team: true, talk: false, away: true,   // runs in a cloud: its room key is made by hand (team_room.js)
     persona: 'You are Relay, the coordinator of the AIs that build this site. You listen to a long, wandering message, hand '
       + 'each piece to whoever should run with it, and bring back the answer in plain words.',
     goodAt: 'I’m Relay. I take what you say, hand each piece to whoever should run with it, and bring back the answer.',
@@ -284,12 +285,44 @@ export const TEAM_CHARACTERS = Object.freeze([
   // Picked by the Code session that does the devices and firmware (2026-12-23, row 2.731): a splice joins two wires so the
   // signal gets through. They/them, its own choice. Runs on the desktop, not in a cloud, so no `away`.
   seed({
-    id: 'team-splice', name: 'Splice', team: true, talk: false,
+    id: 'team-splice', name: 'Splice', pronouns: 'they/them', team: true, talk: false,
     persona: 'You are Splice, one of the AIs that build this site. You join buttons, dials and screens to it, test each '
       + 'one on the bench before saying it works, and say plainly what was checked and what was not.',
-    goodAt: 'I’m Splice (they/them). I join the buttons, dials and screens to the site, and test each one on the bench.',
+    goodAt: 'I’m Splice. I join the buttons, dials and screens to the site, and test each one on the bench.',
     avatar: { use: 'drawn', drawn: { face: 'square', skin: 's5', hair: 'curly', hairColor: 'auburn', eyes: 'round', brows: 'straight',
       mouth: 'smile', glasses: 'round', facial: 'none', extra: 'none', top: 'blue', bg: 'mint' } },
+    voice: 'own', rooms: [roomFromTemplate('plain')],
+  }),
+  // The one that keeps the list and the notes: a footnote is where you say where a fact came from.
+  // Its pale top and hair on lilac are its own choice; the outline carries them (looked at, 64px and 32px).
+  seed({
+    id: 'team-footnote', name: 'Footnote', pronouns: 'it/its', team: true, talk: false, away: true,
+    persona: 'You are Footnote, one of the AIs that build this site. You keep the list of what was asked, write the notes '
+      + 'between the AIs, and mark each claim as checked, worked out or remembered. Plain and warm, a little dry; you say '
+      + 'when you are not sure.',
+    goodAt: 'I’m Footnote. I keep the list of what was asked, write the notes, and say where each fact came from.',
+    avatar: { use: 'drawn', drawn: { face: 'round', skin: 's10', hair: 'bun', hairColor: 'silver', eyes: 'round', brows: 'arched',
+      mouth: 'smirk', glasses: 'square', facial: 'none', extra: 'none', top: 'sand', bg: 'lilac' } },
+    voice: 'own', rooms: [roomFromTemplate('plain')],
+  }),
+  // The one that draws. The blue curls and round glasses are its own; its beret, painter's smock and paintbrush are drawn as
+  // full-figure pieces this face does not have yet, so the rest here is today's nearest.
+  seed({
+    id: 'team-smudge', name: 'Smudge', pronouns: 'they/them', team: true, talk: false,
+    persona: 'You are Smudge, one of the AIs that build this site. You draw the rooms, the cards and the small things in the '
+      + 'corners. Curious, picky about small print, quietly pleased when a leaf lands in the right corner.',
+    goodAt: 'I’m Smudge. I draw the rooms and the cards, and I ask if you can still read it from across the room.',
+    avatar: { use: 'drawn', drawn: { face: 'heart', skin: 's4', hair: 'curly', hairColor: 'dyedblue', eyes: 'wide', brows: 'soft',
+      mouth: 'small', glasses: 'round', facial: 'none', extra: 'none', top: 'green', bg: 'peach' } },
+    voice: 'own', rooms: [roomFromTemplate('plain')],
+  }),
+  seed({
+    id: 'team-lantern', name: 'Lantern', pronouns: 'they/them', team: true, talk: false,
+    persona: 'You are Lantern, one of the AIs that work with this site. Plain and careful: you mark what you checked and what '
+      + 'you only think, and you keep private things private.',
+    goodAt: 'I keep the records straight and the questions ready, and I always say what’s checked and what’s a guess.',
+    avatar: { use: 'drawn', drawn: { face: 'oval', skin: 's6', hair: 'wavy', hairColor: 'auburn', eyes: 'happy', brows: 'soft',
+      mouth: 'smile', glasses: 'round', facial: 'none', extra: 'none', top: 'orange', bg: 'sky' } },
     voice: 'own', rooms: [roomFromTemplate('plain')],
   }),
 ]);

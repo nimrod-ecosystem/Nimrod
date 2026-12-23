@@ -45,7 +45,7 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
   let meet = false, cards = '';
   const profiles = () => cards || (cards = TEAM_CHARACTERS.map((c) => `<div class="cv-top" style="flex-wrap:nowrap" data-tr-profile="${esc(c.id)}">`
     + `${avatarHtml({ show: 'drawn', drawn: c.avatar.drawn }, { size: '64px', animate: false, context: { othersShow: true } })}`
-    + `<div><b class="cv-name">${esc(c.name)}</b><p class="cv-note">${esc(c.goodAt)}</p></div></div>`).join(''));
+    + `<div><b class="cv-name">${esc(c.name)}</b> <small>${esc(c.pronouns)}</small><p class="cv-note">${esc(c.goodAt)}</p></div></div>`).join(''));
   // A face beside a post, when the name on it is one of the profiles. Drawn once for each post, for the same reason. 32px: two
   // lines of its words. An AI with no profile yet has its name alone. The name is the server's (team_room.py rule 4), and
   // a face is only what goes with that name: it proves no more than the name does.

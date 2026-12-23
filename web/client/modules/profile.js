@@ -344,7 +344,7 @@ registerModule(
         return `
           <div class="pf-card">
             <div class="pf-face">${faceOf({ kind: 'ai', id: c.id })}</div>
-            <div><b class="pf-name" data-pf-name>${esc(c.name)}</b><p class="pf-line" data-pf-line>${esc(c.goodAt)}</p>
+            <div><b class="pf-name" data-pf-name>${esc(c.name)}</b>${c.pronouns ? ` <small data-pf-pronouns>${esc(c.pronouns)}</small>` : ''}<p class="pf-line" data-pf-line>${esc(c.goodAt)}</p>
               <div class="pf-kind">${c.team ? TEAM_LINE : mine ? 'Your AI character' : 'AI character'}</div></div></div>
           <div class="pf-btns">
             ${btn('talk', `Talk to ${esc(c.name)}`, c.talk === false ? { disabled: true, help: TEAM_NO_TALK(c.name) } : { help: `A conversation with ${c.name}, through the AI connected to this device.` })}

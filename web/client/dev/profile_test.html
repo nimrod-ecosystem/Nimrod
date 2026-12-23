@@ -168,6 +168,7 @@ try {
     const relay = o.q('[data-pf-id="ai:team-relay"]');
     check('*** the owner: in the list under Who… ***', !!relay);
     relay.click(); await settle();
+    check('its pronouns, beside its name', o.q('[data-pf-pronouns]')?.textContent === 'they/them');
     check('its name, its face, its own words', o.q('[data-pf-name]').textContent === 'Relay' && /^I’m Relay\./.test(o.q('[data-pf-line]').textContent)
       && !!o.q('[data-avatar-shown="drawn"] svg'));
     check('*** Talk is dimmed and says why: another AI would be using its name ***', o.doBtn('talk').disabled && /another AI using its name/.test(o.doBtn('talk').title));
