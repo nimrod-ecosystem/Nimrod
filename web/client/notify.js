@@ -54,11 +54,23 @@ export const NOTIFY_KINDS = Object.freeze([
 export const EMERGENCY_BOUNDARY = 'It does not summon help. The facility’s call system, or a telephone, is what calls for help.';
 /** A reply: what a press on an answer sends back. Not a kind anybody picks; it shows as "Robin: On my way". */
 export const REPLY_KIND = Object.freeze({ id: 'reply', label: 'An answer', words: '', answers: Object.freeze([]) });
-export const kindOf = (id) => NOTIFY_KINDS.find((k) => k.id === id) || (id === REPLY_KIND.id ? REPLY_KIND : null);
+/**
+ * "It is your turn in Word Hands" (row 2.717): written by the site when the other person has thrown their card
+ * (web/server/app.py `_turn_told`), so not a kind anybody picks. QUIET: it goes to the corner, not the pop-up, and is not
+ * said out loud: a game is not worth stopping somebody's film for. One for each game, the newest.
+ *   keepMin 12 hours, not the 30 minutes of "come here": it is as true after a night's sleep, and playing takes it away
+ *   (the site marks it seen). AGAINST longer: somebody who is not going to play should not have it in the corner for days.
+ */
+export const TURN_KIND = Object.freeze({ id: 'your-turn', label: 'Your turn in a game', words: '', answers: Object.freeze([]), quiet: true, keepMin: 12 * 60 });
+export const kindOf = (id) => NOTIFY_KINDS.find((k) => k.id === id) || [REPLY_KIND, TURN_KIND].find((k) => k.id === id) || null;
+/** Is it shown quietly: in the corner, and never said? PURE. */
+export const isQuiet = (id) => !!kindOf(id)?.quiet;
+const wordsOf = (k, d) => (k === REPLY_KIND ? String(d?.answer || '') : k === TURN_KIND ? String(d?.words || '') : k.words).slice(0, ANSWER_MAX);
 export const ANSWER_MAX = 80;
 
 const num = (v, lo, hi, d) => (Number.isFinite(Number(v)) && v !== null && v !== '' ? Math.min(hi, Math.max(lo, Number(v))) : d);
 export const keepMinOf = (seen) => num(seen?.keepMin, 1, KEEP_MAX, NOTIFY_DEFAULTS.keepMin);
+const keepMsOf = (k, seen) => (k?.keepMin || keepMinOf(seen)) * 60 * 1000;
 
 // THE EMERGENCY'S CHIME (note KE 3 b; Mike, row 2.642: no notification or alarm jarring, the emergency included, "a calm
 // screen with a sound going with it"). While an urgent notice is up and nobody has pressed OK or an answer, the screen
@@ -114,7 +126,7 @@ export const showHere = (seen, picked = false) => (['popup', 'corner', 'space'].
 /** The letter to append to the recipient's mailbox: `{ kind, data }`. Null for a kind that does not exist. PURE. */
 export function notifyLetter(kind, { fromId = '', fromName = '', toId = '', toName = '' } = {}) {
   const k = kindOf(kind);
-  if (!k || k === REPLY_KIND || !toId) return null;
+  if (!k || k === REPLY_KIND || k === TURN_KIND || !toId) return null;
   // `words` (push step 2, 2026-12-11): the kind's words travel in the letter, so the server's push to a phone (webpush.py)
   // says them without a second copy of NOTIFY_KINDS. Shown on a lock screen only where that device chose it.
   return { kind: k.id, data: { from: String(fromId || ''), fromName: String(fromName || '').slice(0, 80), to: String(toId),
@@ -140,23 +152,24 @@ const when = (e) => { const t = Date.parse(e?.created_at || ''); return Number.i
  */
 export function waiting(events, seen, now) {
   const upTo = Number(seen?.upTo) || 0;
-  const keep = keepMinOf(seen) * 60 * 1000;
   const done = seenIds(seen);
   const out = [];
   for (const e of Array.isArray(events) ? events : []) {
     const k = kindOf(e?.kind);
     if (!k) continue;
+    const keep = keepMsOf(k, seen);
     const id = Number(e.id);
     if (!Number.isFinite(id) || id <= upTo || done.has(id)) continue;
     const t = when(e);
     if (!Number.isFinite(t) || now - t > keep || t - now > keep) continue;
     const isReply = k === REPLY_KIND;
-    const answer = isReply ? String(e.data?.answer || '').slice(0, ANSWER_MAX) : '';
-    if (isReply && !answer) continue;
+    const words = wordsOf(k, e.data);
+    if (!words) continue;
     out.push({ id, kind: k.id, from: String(e.data?.from || ''), fromName: String(e.data?.fromName || ''), sentAt: t,
-      words: isReply ? answer : k.words, answers: isReply ? [] : [...k.answers], ...(isReply ? { re: Number(e.data?.re) || 0, reKind: String(e.data?.reKind || '') } : {}) });
+      words, answers: [...k.answers], ...(k === TURN_KIND ? { gid: String(e.data?.gid || '') } : {}), ...(isReply ? { re: Number(e.data?.re) || 0, reKind: String(e.data?.reKind || '') } : {}) });
   }
-  return out.sort((a, b) => a.id - b.id);
+  const newest = new Map(out.filter((n) => n.gid).sort((a, b) => a.id - b.id).map((n) => [n.gid, n.id]));
+  return out.filter((n) => !n.gid || newest.get(n.gid) === n.id).sort((a, b) => a.id - b.id);
 }
 
 /**
@@ -173,12 +186,14 @@ export function seenRow(seen, id, events = [], now = NaN) {
   const ids = new Set((Array.isArray(seen?.ids) ? seen.ids : []).map(Number).filter((n) => Number.isFinite(n) && n > upTo));
   const n = Number(id) || 0;
   if (n > upTo) ids.add(n);
-  const keep = keepMinOf(seen) * 60 * 1000;
   const rows = (Array.isArray(events) ? events : []).filter((e) => Number(e?.id) > upTo).sort((a, b) => Number(a.id) - Number(b.id));
+  // OK on "your turn" is OK on the older ones about the same game, which are not shown.
+  const gid = rows.find((e) => Number(e.id) === n && e.kind === TURN_KIND.id)?.data?.gid;
+  if (gid) rows.filter((e) => e.kind === TURN_KIND.id && e.data?.gid === gid && Number(e.id) < n).forEach((e) => ids.add(Number(e.id)));
   for (const e of rows) {
     const eid = Number(e.id);
     const t = when(e);
-    const gone = !kindOf(e?.kind) || ids.has(eid) || (Number.isFinite(now) && Number.isFinite(t) && now - t > keep);
+    const gone = !kindOf(e?.kind) || ids.has(eid) || (Number.isFinite(now) && Number.isFinite(t) && now - t > keepMsOf(kindOf(e.kind), seen));
     if (!gone) break;
     upTo = eid;
   }
@@ -210,7 +225,7 @@ export const heldBy = (dndPhase) => dndPhase === 'on';
  */
 export function comesThrough(id, seen, reKind = '') {
   const k = kindOf(id === REPLY_KIND.id ? reKind : id);
-  if (!k || k === REPLY_KIND) return false;
+  if (!k || k === REPLY_KIND || k === TURN_KIND) return false;
   const own = seen?.through?.[k.id];
   return typeof own === 'boolean' ? own : !!k.through;
 }
@@ -235,16 +250,14 @@ export function missedWhile(events, seen, since, now) {
   if (!Number.isFinite(from)) return [];
   const upTo = Number(seen?.upTo) || 0;
   const done = seenIds(seen);
-  const keep = keepMinOf(seen) * 60 * 1000;
   const out = [];
   for (const e of Array.isArray(events) ? events : []) {
     const k = kindOf(e?.kind);
     const id = Number(e?.id);
     const t = when(e);
     if (!k || !Number.isFinite(id) || id <= upTo || done.has(id) || !Number.isFinite(t)) continue;
-    if (t < from || now - t <= keep) continue;   // before it began, or still fresh enough to show by itself
-    const isReply = k === REPLY_KIND;
-    const words = isReply ? String(e.data?.answer || '').slice(0, ANSWER_MAX) : k.words;
+    if (t < from || now - t <= keepMsOf(k, seen)) continue;   // before it began, or still fresh enough to show by itself
+    const words = wordsOf(k, e.data);
     if (!words) continue;
     out.push({ id, kind: k.id, fromName: String(e.data?.fromName || ''), sentAt: t, words });
   }

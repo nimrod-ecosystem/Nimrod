@@ -1,0 +1,183 @@
+// chat.js — A CONVERSATION WITH SOMEBODY ON YOUR PAGE, wherever it is shown (row 2.717): in "Messages for you", and beside
+// a game. One view for both, so they are the same conversation and look the same. The rules are web/server/chats.py.
+//
+// CHECKED FIRST: "Messages for you" (modules/people.js) shows notes left on a screen, one way, with nothing to answer to;
+// note_visit.js writes those. No panel held a conversation. This adds the answer, and that panel shows it.
+//
+// MESSAGES ARE ALWAYS TEXT, never HTML: everything somebody wrote goes through `esc`.
+//
+// ONE SWITCH can open a conversation, read it and send a ready-made reply: every button here is a stop in whichever
+// panel's walk holds it (`data-pp-stop`, the people page's). Typing your own words needs a keyboard, on the screen or not.
+
+import { createSiteFeed, sendToSite } from './site_feed.js';
+import { whenOf, whenWords } from './modules/note.js';
+import { watchShownOn, tellShownOn } from './shown_elsewhere.js';
+
+export const CHAT_MAX = 280;      // = chats.py MAX_TEXT
+// READY-MADE REPLIES, ARGUED: four, because each is one more stop for one switch. Everyday ones here; a game gives its own.
+export const QUICK = Object.freeze(['Hello!', 'Good one!', 'Thank you', 'Talk soon']);
+export const CHAT_WORDS = Object.freeze({
+  title: 'Conversations', none: 'Nothing said yet.', nobody: 'When you connect with somebody, you can write to each other here.',
+  writeTo: 'Write to', back: 'All conversations', earlier: 'Show earlier messages', send: 'Send', type: 'Write a message',
+  off: 'You cannot write to them now. They have messages turned off, or you are no longer connected.',
+  failed: 'That message did not go. Your words are still here: try again.', lost: 'Messages could not be read just now.',
+});
+
+// ---- "show it here, unless another panel does" (shown_elsewhere.js) ---------------------------------------------------
+const TOPICS = Object.freeze({ shown: 'chat/shown', ask: 'chat/ask', source: 'conversations' });
+export const watchChatShown = (bus, onChange) => watchShownOn(bus, TOPICS, onChange);
+export const tellChatShown = (bus, by) => tellShownOn(bus, TOPICS, by);
+export const OWN_CHAT_KEY = 'ownChat';
+/** The settings row of a module that can show a conversation beside itself: the same three ways as its score. */
+export const ownChatField = ({ label = 'Messages beside the game', level = 'essential', note = null } = {}) => ({
+  key: OWN_CHAT_KEY, label, kind: 'choice', default: 'auto', level,
+  options: [{ value: 'auto', label: 'On this panel, unless “Messages for you” is on the screen' },
+    { value: 'always', label: 'On this panel, always' }, { value: 'off', label: 'Not on this panel' }],
+  note: note || 'When you play with somebody. It is the same conversation as in “Messages for you”.',
+});
+
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const base = (pid) => `/api/people/${encodeURIComponent(pid)}/chats`;
+
+/**
+ * Show this person's conversations in `host`, or only the one with `withId`.
+ * `personId()` whose; `news` the site's live line (site_feed.js); `quick` the ready-made replies;
+ * `close` { label, press() }: a way back to what the conversation covers;
+ * `onNew(n)` told how many messages have not been read (while hidden, nothing counts as read).
+ */
+export function mountChat(host, { personId, user = null, news = null, withId = '', quick = QUICK, close = null, onNew = null, onDrawn = null, fetchImpl } = {}) {
+  const only = !!withId;
+  const pid = () => { try { return (typeof personId === 'function' ? personId() : personId) || ''; } catch { return ''; } };
+  const opts = { user, ...(fetchImpl ? { fetchImpl } : {}) };
+  const ac = new AbortController();
+  let list = null;                 // { chats, people, why }
+  let open = withId;               // the other person's id
+  let rows = [];                   // the open conversation, oldest first
+  let more = false, may = true, dead = false, said = '', sending = false, picking = false, drawn = '', told = -1, seenSent = 0;
+
+  const href = new URL('./chat.css', import.meta.url).href;
+  host.innerHTML = `<link rel="stylesheet" href="${esc(href)}"><div class="cv" data-cv data-pp-card="chat">
+    <div class="cv-top" data-cv-top></div><div class="cv-log" data-cv-log role="log" aria-live="polite" tabindex="0"></div>
+    <p class="cv-said" data-cv-said role="status"></p><div class="cv-quick" data-cv-quick></div>
+    <form class="cv-form" data-cv-form><textarea class="cv-text" data-cv-text rows="2" maxlength="${CHAT_MAX}" aria-label="${CHAT_WORDS.type}"
+      placeholder="${CHAT_WORDS.type}"></textarea><button type="submit" class="cv-btn is-go" data-pp-stop data-pp-act="chat" data-cv-act="send">${CHAT_WORDS.send}</button></form></div>`;
+  const $ = (k) => host.querySelector(`[data-cv-${k}]`);
+  const text = $('text'), form = $('form');
+  form.remove();
+  const btn = (act, inner, id = '', cls = '') => `<button type="button" class="cv-btn ${cls}" data-pp-stop data-pp-act="chat" data-cv-act="${act}" data-id="${esc(id)}">${inner}</button>`;
+  const nameOf = (id) => (list?.chats.find((c) => c.id === id) || list?.people.find((p) => p.id === id))?.name || '';
+  const visible = () => host.ownerDocument.visibilityState === 'visible' && host.getClientRects().length > 0;
+  const fresh = () => (list?.chats || []).filter((c) => !only || c.id === open).reduce((n, c) => n + c.new, 0);
+
+  function draw() {
+    if (dead) return;
+    const chats = list?.chats || [];
+    let top = '', log = '';
+    if (open) {
+      top = `${close ? btn('close', `‹ ${esc(close.label)}`) : ''}${only ? '' : btn('list', `‹ ${CHAT_WORDS.back}`)}<b class="cv-name">${esc(nameOf(open))}</b>`;
+      log = `${more ? btn('earlier', CHAT_WORDS.earlier) : ''}${rows.length ? rows.map((m) => `<p class="cv-msg${m.mine ? ' is-mine' : ''}"><span class="cv-who">${m.mine ? 'You' : esc(nameOf(open) || 'They')}</span>`
+        + `<span class="cv-words">${esc(m.text)}</span><small>${esc(whenWords(whenOf({ created_at: m.at })))}</small></p>`).join('') : `<p class="cv-note">${CHAT_WORDS.none}</p>`}`;
+    } else {
+      const rest = (list?.people || []).filter((p) => p.may && !chats.some((c) => c.id === p.id));
+      top = `<b class="cv-name">${CHAT_WORDS.title}</b>`;
+      log = chats.map((c) => btn('open', `<b>${esc(c.name || 'Somebody')}</b>${c.new ? ` <span class="cv-new">${c.new} new</span>` : ''}<small>${c.last.mine ? 'You: ' : ''}${esc(c.last.text)}</small>`, c.id, 'cv-row')).join('')
+        + (rest.length ? (picking || rest.length === 1 ? rest.map((p) => btn('open', `${CHAT_WORDS.writeTo} ${esc(p.name)}`, p.id)).join('') : btn('pick', `${CHAT_WORDS.writeTo} somebody`)) : '')
+        || (list ? `<p class="cv-note">${esc(list.why || CHAT_WORDS.nobody)}</p>` : '');
+    }
+    const quickHtml = open && may ? quick.map((q, i) => btn('quick', esc(q), i, 'cv-q')).join('') : '';
+    const now = JSON.stringify([top, log, quickHtml]);
+    if (now !== drawn) {
+      drawn = now;
+      const box = $('log');
+      const atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;     // about a line: reading the newest
+      const held = host.contains(host.ownerDocument.activeElement) ? host.ownerDocument.activeElement?.dataset : null;
+      const from = held?.cvAct ? { act: held.cvAct, id: held.id || '' } : null;
+      $('top').innerHTML = top; box.innerHTML = log; $('quick').innerHTML = quickHtml;
+      if (atEnd || !rows.length) box.scrollTop = box.scrollHeight;
+      if (from) [...host.querySelectorAll('[data-cv-act]')].find((b) => b.dataset.cvAct === from.act && (b.dataset.id || '') === from.id)?.focus({ preventScroll: true });
+      onDrawn?.();
+    }
+    // Taken out, not hidden, when there is nobody to write to: a button nobody sees is not a stop. What was typed stays in it.
+    if (!open || !may) form.remove(); else if (!form.isConnected) host.querySelector('[data-cv]').append(form);
+    $('said').textContent = said || (open && !may && list ? CHAT_WORDS.off : '');
+    const n = fresh();
+    if (n !== told) { told = n; onNew?.(n); }
+  }
+
+  async function readOpen({ before = null } = {}) {
+    const id = open;
+    if (!id || !pid()) return;
+    const r = await sendToSite('GET', `${base(pid())}/${encodeURIComponent(id)}${before ? `?before=${before}` : ''}`, undefined, opts);
+    if (dead || id !== open) return;
+    if (!r.ok || !Array.isArray(r.body?.messages)) { said = CHAT_WORDS.lost; draw(); return; }
+    const known = new Set(r.body.messages.map((m) => m.id));
+    // A page of the newest joins what is already up; the messages in between are never skipped, because "earlier" brings them.
+    const kept = rows.filter((m) => !known.has(m.id));
+    const gap = !before && kept.length && r.body.messages.length && kept.at(-1).id < r.body.messages[0].id && r.body.more;
+    rows = gap ? r.body.messages : [...kept, ...r.body.messages].sort((a, b) => a.id - b.id);
+    if (before || gap || !kept.length) more = !!r.body.more;
+    may = !!r.body.may;
+    if (said === CHAT_WORDS.lost) said = '';
+    draw();
+    seen();
+  }
+  /** What is on the screen has been read. Not while the panel or the page is hidden. */
+  function seen() {
+    const last = rows.filter((m) => !m.mine).at(-1)?.id || 0;
+    if (!open || !last || last <= seenSent || !visible() || !fresh()) return;
+    seenSent = last;
+    sendToSite('PUT', `${base(pid())}/${encodeURIComponent(open)}/seen`, { id: last }, opts).then((r) => { if (!r.ok) seenSent = 0; else feed.read(); });
+  }
+  const feed = createSiteFeed({ ...opts, news, path: () => (pid() ? base(pid()) : ''), url: () => (pid() ? base(pid()) : ''),
+    onData: (d) => { if (!only) host.hidden = false; list = { chats: d.chats || [], people: d.people || [], why: d.why || '' }; draw(); if (open) readOpen(); },
+    // Not signed in here, or a site without conversations: nothing is shown, rather than a box that says it is broken.
+    onFail: (status) => { if (list) return; if (!only && [401, 403, 404].includes(status)) { host.hidden = true; return; } said = CHAT_WORDS.lost; draw(); } });
+
+  function show(id) {
+    open = id; rows = []; more = false; may = true; said = ''; picking = false; seenSent = 0; text.value = '';
+    draw();
+    return readOpen();
+  }
+  async function send(words) {
+    const t = String(words || '').trim();
+    if (!t || sending || !open) return false;
+    sending = true; said = '';
+    const id = open;
+    const r = await sendToSite('POST', `${base(pid())}/${encodeURIComponent(id)}`, { text: t }, opts);
+    sending = false;
+    if (dead) return r.ok;
+    if (r.ok) { if (id === open) { rows = [...rows.filter((m) => m.id !== r.body.id), r.body]; if (text.value.trim() === t) text.value = ''; } }
+    else said = r.said || CHAT_WORDS.failed;
+    draw();
+    if (r.ok) { $('log').scrollTop = $('log').scrollHeight; feed.read(); }
+    return r.ok;
+  }
+  host.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('[data-cv-act]') : null;
+    if (!b || !host.contains(b)) return;
+    e.preventDefault(); e.stopPropagation();        // the page around it does not also act on the press
+    const what = b.dataset.cvAct;
+    if (what === 'open') show(b.dataset.id);
+    else if (what === 'list') show('');
+    else if (what === 'close') close?.press();
+    else if (what === 'pick') { picking = true; draw(); }
+    else if (what === 'earlier') readOpen({ before: rows[0]?.id });
+    else if (what === 'quick') send(quick[Number(b.dataset.id)]);
+    else if (what === 'send') send(text.value);
+  }, { signal: ac.signal });
+  form.addEventListener('submit', (e) => { e.preventDefault(); send(text.value); }, { signal: ac.signal });
+  // Enter sends, Shift and Enter is a new line; and a key typed here is not the screen's.
+  text.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(text.value); }
+  }, { signal: ac.signal });
+  host.ownerDocument.addEventListener('visibilitychange', () => { if (visible()) feed.read(); }, { signal: ac.signal });
+  draw();
+  const ready = feed.read();
+  return {
+    ready, send, open: show, look: () => { draw(); $('log').scrollTop = $('log').scrollHeight; seen(); }, focus: () => text.focus({ preventScroll: true }),
+    quick: () => (may && list ? quick.slice() : []), unread: fresh,
+    __probe: () => ({ open, rows: rows.slice(), list, may, more, said }),
+    destroy() { dead = true; ac.abort(); feed.destroy(); host.innerHTML = ''; },
+  };
+}

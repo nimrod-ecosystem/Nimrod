@@ -68,6 +68,8 @@
 // NOTHING HERE TOUCHES POINTS. What a score IS (earned, caught, right) is still decided by each
 // module and paid by `points.js` exactly as before; this file only carries the number.
 
+import { watchShownOn } from './shown_elsewhere.js';
+
 export const SCORE_TOPIC = 'score/update';
 export const SCORE_ASK_TOPIC = 'score/ask';
 export const SCORE_SHOWN_TOPIC = 'score/shown';
@@ -109,23 +111,7 @@ export function normalizeScore(p) {
  * scoreboard's 'points:today').
  */
 export function watchShown(bus, source, onChange = null) {
-  const by = new Set();
-  let live = true;
-  const off = bus.subscribe(SCORE_SHOWN_TOPIC, (p) => {
-    if (!live || !p || p.source !== source || !p.by) return;
-    const before = by.size > 0;
-    if (p.on === false) by.delete(String(p.by)); else by.add(String(p.by));
-    const after = by.size > 0;
-    if (before !== after && typeof onChange === 'function') {
-      try { onChange(after); } catch (err) { console.error('score_source: onChange', err); }
-    }
-  });
-  // Ask once, so a scoreboard that was already on the screen says what it is showing.
-  bus.publish(SCORE_ASK_TOPIC, {});
-  return {
-    shown: () => by.size > 0,
-    destroy() { if (!live) return; live = false; off(); by.clear(); },
-  };
+  return watchShownOn(bus, { shown: SCORE_SHOWN_TOPIC, ask: SCORE_ASK_TOPIC, source }, onChange);
 }
 
 /**

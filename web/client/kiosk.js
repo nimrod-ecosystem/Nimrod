@@ -2369,6 +2369,9 @@ export async function mountKiosk(root, {
     // that must not use a person before the screen knows (a media list) waits on it; one that draws
     // first follows it. Hosts without it (home.js, the suites' own ctx) are treated as already settled.
     personKnown,
+    // THE SITE SAYING "THAT CHANGED" (push.js), for something that is neither a setting nor an event log: `on(path, fn)`
+    // returns its own off, `up()` is whether the line is open now (site_feed.js reads less often while it is).
+    siteNews: push ? { on: (path, fn) => push.subscribe(path, fn), up: () => push.isConnected() } : null,
     rootBus: bus, instanceId: mod.id,
     // What a note made in Nimrod's notes says about where it was made (modules/nimrod.js noteContext).
     // `person` (2026-10-07, row 2.54): who this screen is for, when it knows (the people bar's name).

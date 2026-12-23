@@ -105,6 +105,7 @@ import {
 import { createClaimsClient, mountInviteSheet, mountCallName, mountHolders, removeWhy, twoPress, kindSub, CLAIM_WORDS, STOP_CONFIRM_MS } from '../claim.js';
 import { mountAiShare, AI_SHARE_WORDS } from '../ai_share.js';
 import { mountScoreShare, SCORE_SHARE_WORDS } from '../score_share.js';
+import { mountChat, tellChatShown } from '../chat.js';
 import { mountNoteVisit, screensURL, noteURL } from '../note_visit.js';
 import { currentNote, whenOf, whenWords } from './note.js';
 import { mayCall, callURL } from './profile.js';
@@ -824,8 +825,28 @@ registerModule(
       const mine = all.filter((s) => s.kind === pagePart);
       return mine.length ? mine.slice(0, 1) : [{ kind: pagePart, id: pagePart, options: {}, known: true, entry: libraryEntry(pagePart) }];
     }
+    // THE CONVERSATIONS (row 2.717, chat.js): under the messages left on a screen, in an element of its own, so a message half
+    // written stays while the page redraws around it. A game's own copy of it steps aside while this is on the screen.
+    let talk = null;               // { el, view, told }
+    function showChat(w) {
+      if (!selfId() || talk?.el.parentNode === w) return;
+      dropChat();
+      const el = root.ownerDocument.createElement('div');
+      el.className = 'pp-card pp-chat';
+      el.dataset.ppChat = '';
+      w.append(el);
+      talk = { el, view: mountChat(el, { personId: selfId, user: account(), news: ctx.siteNews || null, fetchImpl: ctx.fetchImpl, onDrawn: () => paintCursor() }),
+        told: ctx.bus ? tellChatShown(ctx.bus, ctx.instanceId || 'people') : null };
+    }
+    function dropChat() {
+      if (!talk) return;
+      const t = talk; talk = null;
+      try { t.view.destroy(); t.told?.destroy(); } catch (err) { console.error('people: conversation', err); }
+      t.el.remove();
+    }
     function render() {
       if (!root || torn) return;
+      if (talk && !root.contains(talk.el)) dropChat();
       const keepFocus = root.ownerDocument.activeElement;
       const focusAct = keepFocus && root.contains(keepFocus) ? `${keepFocus.dataset?.ppCardKey || ''}|${keepFocus.dataset?.ppAct || ''}` : null;
       const list = root.querySelector('[data-pp-list]');
@@ -871,6 +892,7 @@ registerModule(
         const html = sectionHTML(s);
         const bodyEl = w.querySelector('[data-pp-sec-body]');
         if (bodyEl.dataset.html !== html) { bodyEl.innerHTML = html; bodyEl.dataset.html = html; }
+        if (s.kind === 'messages') showChat(w);
       }
       paintCursor();
       if (focusAct) {
@@ -1185,6 +1207,7 @@ registerModule(
         case 'pick': if (el?.dataset.ppPick) writeWho({ [PICKED_KEY]: togglePicked(pageDoc, el.dataset.ppPick) }); return;
         case 'nimrod': openNimrod(); return;
         case 'more': more(); return;
+        case 'chat': el?.click(); return;        // chat.js answers its own presses
         default: render();
       }
     }
@@ -1624,6 +1647,7 @@ registerModule(
         clearTimeout(aboutTimer);
         try { flushAbout(); } catch { /* nothing to save */ }
         torn = true;
+        dropChat();
         clearTimeout(closeTimer); clearInterval(refreshTimer); clearTimeout(armTimer);
         try { sheet?.child?.destroy?.(); } catch { /* gone */ }
         sheet = null;

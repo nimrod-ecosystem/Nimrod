@@ -30,7 +30,7 @@
 // NOT A MODAL: no backdrop, no focus taken, only its own box covers the screen, and every notice in it goes by itself when
 // it is too old. An urgent kind goes to the corner whatever the choice. A choice changed elsewhere moves what is up.
 import { NOTIFY_STREAM, NOTIFY_SEEN_KEY, waiting, seenRow, noticeWords, spokenWords, heldBy, replyLetter,
-  missedWhile, missedLines, missedSpoken, heldNow, isUrgent, showHere, urgentRepeatSecOf } from './notify.js';
+  missedWhile, missedLines, missedSpoken, heldNow, isUrgent, isQuiet, showHere, urgentRepeatSecOf } from './notify.js';
 import { noticeStack, ensureNoticeStyles } from './live_notices.js';
 import { symbolSvg } from './aac_symbols.js';
 import { KIND_GLYPH, messengerSvg } from './notify_art.js';
@@ -127,7 +127,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   // `null`: nowhere here - the space's own module draws it (a notice, not the summary, and never an urgent one).
   const place = (n = null) => {
     if (typeof stack === 'function') return stack();
-    const urgent = !!(n && isUrgent(n.kind));
+    const urgent = !!(n && (isUrgent(n.kind) || isQuiet(n.kind)));      // a quiet one goes to the corner too (notify.js TURN_KIND)
     if (n && !urgent && inSpace()) return null;
     if (popup && !urgent && (how() === 'popup' || how() === 'space')) return popList();
     return noticeStack(host);
@@ -347,7 +347,7 @@ export function createNotifyHost({ host, selfId = () => '', selfName = () => '',
   // Said once: an urgent kind through the screen's urgent route (`alert`: the person's own "Urgent" row), else `say`.
   function sayOnce(n) {
     const speak = isUrgent(n.kind) && typeof alert === 'function' ? alert : say;
-    if (spoken.has(n.id) || typeof speak !== 'function') return;
+    if (spoken.has(n.id) || isQuiet(n.kind) || typeof speak !== 'function') return;
     spoken.add(n.id);
     try { speak(spokenWords(n)); } catch (err) { console.error('notify: saying it', err); }
   }
