@@ -606,6 +606,8 @@ export const MODULE_VERBS = {
   // the bar's one Pause / Play, Space and a switch reach it as they reach a video.
   photos:        { next: 'photos/next', prev: 'photos/prev', play: 'photos/play', pause: 'photos/pause' },
   // (row 2.223) Did you know: the next card, the one before, and `select` reads the card aloud.
+  // Row 2.715. Book club: next / prev walk what can be pressed, select presses it, back goes to all the books.
+  book_club:     { next: 'book_club/next', prev: 'book_club/prev', select: 'book_club/select', back: 'book_club/back' },
   didyouknow:    { next: 'didyouknow/next', prev: 'didyouknow/prev', select: 'didyouknow/select' },
   // (row 2.344) Ask the ball: `select` asks it, with no words needed.
   ask_ball:      { select: 'ask_ball/select' },

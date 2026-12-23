@@ -272,6 +272,7 @@ import { WORD_LEVEL_FIELD } from './word_filter.js';
 import { mountChoicePicker } from './choice_picker.js';
 import { controlPages, CONTROL_ITEMS } from './controls_view.js';
 import { connectionsPage, CONNECTION_ITEMS } from './connections.js';
+import { openAskMore, ASK_LABEL, ASK_MENU_TYPES } from './ask_more.js';
 import { pageRow, elsewhereMenuPage, ELSEWHERE_PAGES, ELSEWHERE_PAGE_PREFIX } from './page_links.js';
 import { browserVoiceMaker, browserHasVoiceTyping, browserVoiceLabel } from './nimrod_helper.js';
 import { createHealthWatch } from './health.js';
@@ -372,6 +373,7 @@ import './modules/voice_model.js';     // registers 'voice_model' (2026-10-04: t
 import './modules/adventure.js';       // registers 'adventure' (2026-10-12: talk with the town, or a free-form story)
 import './modules/bank.js';      // registers 'bank' (the shared questions + words)
 import './modules/didyouknow.js';   // registers 'didyouknow' (facts, quotes and words, row 2.223)
+import './modules/book_club.js';    // registers 'book_club' (books, topics and the club's notes, row 2.715)
 import './modules/ask_ball.js';     // registers 'ask_ball' (Ask the ball, row 2.344)
 import './modules/songofday.js';    // registers 'songofday' (Song of the day, row 2.309)
 import './modules/timeline.js';     // registers 'timeline' (the timeline of everything, rows 2.117, 2.338)
@@ -2075,6 +2077,11 @@ export async function mountKiosk(root, {
   // `screenPlayers`; adaptive_play.js resolvePlayers). Read lazily: `settings` and the people are declared below.
   let playerPeople = null;                 // the people as the Players picker last listed them (names)
   const screenPersonNow = () => { try { return personKnown.get().personId || personId || null; } catch { return null; } };
+  // (row 2.710) "Ask for more": the form over the whole screen, asking for the person the screen is for.
+  function askMore(opts = {}) {
+    try { return openAskMore({ ...opts, host: root.querySelector('.kiosk') || root, person: screenPersonNow(), user, bus }); }
+    catch (err) { console.error('kiosk: ask for more', err); return null; }
+  }
   const screenPlayersHost = {
     seats() {
       let raw = null;
@@ -2494,10 +2501,14 @@ export async function mountKiosk(root, {
     // person's: a question passed on a phone counts on every screen of the account - plus the packs waiting
     // for review. A local backend (the suites, signed out) keeps the log in its own store under `_account`.
     // `lazy`: a pack is fetched when something here plays from it, not every pack for every panel (pack_reviews.js).
-    makePackReviews: () => createPackReviews({
+    makePackReviews: (opts = {}) => createPackReviews({
+      ...opts,
       events: makeEvents ? makeEvents('question-reviews', { pollMs: 30000 }, '_account') : null,
       user, push, bus, pollMs: 30000, lazy: true,
     }),
+    // "ASK FOR MORE" (row 2.710, ask_more.js): the form, over this screen. Not on a local backend (the suites, signed
+    // out): there is no list to put a request on, and the panels then show no button.
+    ...(makeState ? {} : { askMore }),
     // *** THE MODULES LIBRARY AS A PANEL OF ITS OWN (2026-10-02, modules/library.js). *** A function of the
     // instance id, not a value bound to `mod`: a dashboard module hands its children THIS ctx (extended), so a
     // library inside it asks with its own id. Picking there turns that panel into the pick, in its place.
@@ -5072,6 +5083,13 @@ export async function mountKiosk(root, {
   // declares the same review setting gets the same link. Off a screen it opens /reviews.html in a new tab; on a
   // screen it shows the address and a code (the menu page). Not at "Just the essentials". In place, on `rows`.
   const REVIEW_SETTING_KEY = 'includeUnreviewed';
+  // "ASK FOR MORE…" (row 2.710): on every game that uses words or questions, whatever it is showing now (ask_more.js).
+  function withAskRow(rows, rec) {
+    if (makeState || !ASK_MENU_TYPES.includes(rec?.type)) return rows;
+    rows.push({ kind: 'item', id: 'ask-more', label: `${ASK_LABEL}…`, hint: 'a book, a topic or a lesson', ...MENU_TAB.module(0),
+      closesMenu: true, ...closingRun({ closesMenu: true, run: () => askMore({ from: rec.type }) }) });
+    return rows;
+  }
   function withReviewsLink(rows) {
     if (complexity() === 'essential') return rows;
     const at = rows.findIndex((it) => it && it.kind === 'item'
@@ -8352,6 +8370,7 @@ export async function mountKiosk(root, {
       }
       // "See reviews…" under "Include unreviewed questions" (Trivia's), 2026-10-04 (`withReviewsLink`).
       withReviewsLink(items);
+      withAskRow(items, rec);
       // hide picture (2026-10-09): A PANEL'S OWN ROWS (`menuItems()` on the panel; photos.js "Hide this picture" and the
       // hidden pictures to bring back). Plain items with `run`, and headings, on this panel's tab; none from a panel
       // without it, and a panel that throws adds nothing rather than taking the menu with it.

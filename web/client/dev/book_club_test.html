@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>book_club — books, their topics, and the earlier book that had them — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .stage{width:480px;height:400px}
+</style>
+</head>
+<body>
+<h1>Book club — what a book is about, and where else it came up</h1>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { mountModule, getManifest } from '../module.js';
+import { readPack, buildIndex, RESEARCH_SCHEMA } from '../research_index.js';
+import { topicKey, titleKey, cleanBooks, addBook, packFor, topicsFor, linksFor, BOOKS_MAX, NOTES_MAX } from '../book_club.js';
+import { verbsFor } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import '../modules/book_club.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+const settle = async (n = 10) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 5)); };
+const stage = document.getElementById('stage');
+function memState(init = {}) {
+  let v = { ...init }; const subs = new Set();
+  return { load: async () => v, get: () => v, set: (p) => { v = { ...v, ...p }; for (const f of [...subs]) f(v); },
+    subscribe: (f) => { subs.add(f); f(v); return () => subs.delete(f); }, flush() {}, destroy() {} };
+}
+try {
+  section('the same topic, the same book');
+  check('capitals, "the" and an s do not matter', topicKey('The Secrets') === topicKey('secret') && topicKey('Families') === topicKey('family'));
+  check('*** different words are different topics: nothing is guessed ***', topicKey('grief') !== topicKey('loss') && topicKey('class') === 'class' && topicKey('focus') === 'focus');
+  check('a title without its "The" or its subtitle is the same book', titleKey('The Long Road: A Novel') === titleKey('long road'));
+  const src = [{ url: 'https://example.org/r', publisher: 'A review' }];
+  const pack = (id, title, author, topics, status = 'verified') => ({ id, kind: 'book', title, author, text: `About ${title}.`, topics, status, sources: src });
+  const ix = buildIndex([readPack({ schema: RESEARCH_SCHEMA, items: [pack('b1', 'The Long Road', 'Ann Lee', [{ topic: 'Home', about: 'Leaving it.' }, 'Secrets']),
+    pack('b2', 'Unchecked', 'X Y', ['Secrets'], 'unverified')] })]);
+  check('*** topics come from a checked list; an unchecked one is never used ***', packFor(ix, { title: 'long road', author: 'Lee' })?.id === 'b1' && !packFor(ix, { title: 'Unchecked' }));
+  check('the same title by somebody else is another book', !packFor(ix, { title: 'The Long Road', author: 'Bo Diaz' }));
+
+  section('books');
+  const r = addBook([], { title: ' The Long Road ', author: 'Ann Lee' }, 'a');
+  let list = r.books;
+  const again = addBook(list, { title: 'the long road' }, 'z');
+  check('a book is added once', r.book.title === 'The Long Road' && again.books === list && /already/.test(again.problem));
+  check('nothing typed is said, not added', /first/.test(addBook(list, { title: '  ' }, 'z').problem));
+  const full = Array.from({ length: BOOKS_MAX }, (_, i) => ({ id: `x${i}`, title: `T${i}`, topics: [], notes: '' }));
+  check('full: it says so, and loses none', addBook(full, { title: 'New' }, 'z').books === full);
+  list = cleanBooks({ books: [{ ...list[0], notes: 'We argued about the ending.' }, { id: 'b', title: 'Small Boats', topics: ['secret', 'Secrets', 'sea'] },
+    { id: 'c', title: 'Third', topics: ['Sea', 'Home'] }, { id: 'c', title: 'Twice' }, { title: '' }] });
+  check('a damaged row reads as what is good in it', J(list.map((b) => b.id)) === J(['a', 'b', 'c']) && J(list[1].topics) === J(['secret', 'sea']));
+  check('checked topics first, then the ones typed', J(topicsFor(ix, { ...list[0], topics: ['home', 'Weather'] }).map((t) => t.topic)) === J(['Home', 'Secrets', 'Weather']));
+  const l2 = linksFor(ix, list, 'b');
+  check('*** a topic that came up before names the earlier book ***', J(l2.map((t) => [t.topic, t.before.map((b) => b.title)])) === J([['secret', ['The Long Road']], ['sea', []]]), J(l2));
+  check('only EARLIER books: the first one links to nothing', linksFor(ix, list, 'a').every((t) => !t.before.length));
+
+  section('the panel');
+  const bus = createBus();
+  const rows = {}; const asks = [];
+  const mk = (pid, key) => (rows[`${pid}/${key}`] ||= memState({ books: list.slice(0, 1) }));
+  const el = document.createElement('div'); el.className = 'stage'; stage.append(el);
+  const st = memState();
+  const p = mountModule('book_club', { mount: el, bus, instanceId: 'bc', state: st, personId: 'p1', makePersonState: mk, askMore: (o) => asks.push(o) });
+  p.init();
+  await settle();
+  const $ = (s) => el.querySelector(s);
+  const row = () => rows['p1/book-club'];
+  check('the books are the person’s own', /The Long Road/.test(el.textContent) && !$('[data-bc-here]') && !!row());
+  $('[data-bc-title]').value = 'Small Boats'; $('[data-bc-author]').value = 'C <b>D'; $('[data-bc-add]').click();
+  check('adding one opens it, and what was typed is text, never markup', /Small Boats/.test($('h2').textContent) && /by C <b>D/.test(el.textContent) && row().get().books.length === 2);
+  check('no checked list for it: it says so', !!$('[data-bc-notopics]'));
+  row().set({ books: row().get().books.map((b, i) => (i ? b : { ...b, topics: ['Secrets'] })) });
+  $('[data-bc-topic-in]').value = 'secret'; $('[data-bc-topic-add]').click();
+  check('*** "This also came up in", with the club’s notes on that one ***', /This also came up in The Long Road/.test(el.textContent) && /We argued about the ending/.test(el.textContent), el.textContent);
+  $('[data-bc-topic-in]').blur();
+  st.set({ showNotes: false });
+  check('the notes can be left out', /This also came up in/.test(el.textContent) && !/We argued/.test(el.textContent));
+  $('[data-bc-topic-in]').value = 'The Secrets'; $('[data-bc-topic-add]').click();
+  check('the same topic is not added twice', /there already/.test($('[data-bc-said]').textContent));
+  const ta = $('[data-bc-notes]'); ta.value = 'Everybody liked the boat.'; ta.dispatchEvent(new Event('input', { bubbles: true }));
+  ta.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+  check('notes are kept', row().get().books[1].notes === 'Everybody liked the boat.' && ta.maxLength === NOTES_MAX);
+  $('[data-ask-more]').click();
+  check('*** asking for questions carries the book’s name with it ***', J(asks) === J([{ from: 'book_club', kind: 'book', text: 'Small Boats', author: 'C <b>D' }]), J(asks));
+  $('[data-bc-remove]').click();
+  check('removing asks once more', row().get().books.length === 2 && !!$('[data-bc-keep]'));
+  $('[data-bc-remove]').click();
+  check('then it is gone', row().get().books.length === 1 && !/Small Boats/.test(el.textContent));
+  bus.publish('book_club/next'); bus.publish('book_club/select');
+  check('one switch opens a book', /What it is about/.test(el.textContent) && !!$('[data-lit]'));
+  bus.publish('book_club/back');
+  check('and goes back', !!$('[data-bc-add]'));
+  p.destroy?.(); el.innerHTML = '';
+  const own = memState();
+  const q = mountModule('book_club', { mount: el, bus, instanceId: 'bd', state: own, personId: null }); q.init(); await settle();
+  $('[data-bc-title]').value = 'Alone'; $('[data-bc-add]').click(); $('[data-bc-back]').click();
+  check('nobody known: kept on the panel, and it says so; and no button that goes nowhere', own.get().books?.length === 1 && !!$('[data-bc-here]') && !$('[data-ask-more]'));
+  q.destroy?.(); el.remove();
+  check('in the catalog, with its verbs', CATALOG.some((c) => c.type === 'book_club') && J([...verbsFor('book_club')].sort()) === J(['back', 'next', 'prev', 'select']) && getManifest('book_club').settings.length === 2);
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>

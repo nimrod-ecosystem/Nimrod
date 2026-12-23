@@ -50,6 +50,7 @@ export const COURSE_PREFIX = 'course:';
 /** A course's class file, fetched when it is played (lessons/courses/<id>/class_NNN.json). */
 export const classURL = (courseId, file) => new URL(`../lessons/courses/${encodeURIComponent(courseId)}/${encodeURIComponent(file)}`, import.meta.url).href;
 import { afterAnswerHtml, ensureQuizStyle } from '../quiz_view.js';
+import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask for more" (row 2.710)
 import { createSpeechWatch, createAfterWait } from '../quiz_flow.js';   // the pace (row 2.113): said to the end, then on
 import { autostartFields, shouldAutostart, panelAlone, START_VOICE, ensureStartStyle, startOverlayHtml, createPlayReporter }
   from '../game_start.js';   // WHEN IT OPENS (Mike, 2026-11-28): the Start button the answer games have
@@ -318,6 +319,7 @@ const SETTINGS = [
     note: 'With none, a question\u2019s choices are shown to read, and its answer comes after the wait.' },
   // LIVE LESSONS (row 2.561, notes IZ 3 and JE 3): "Ask", this device's AI answering from the class (lesson_tutor.js).
   ...TUTOR_SETTINGS,
+  ASK_FIELD,
   // Carried from the old Lessons (same key, so a screen that chose already keeps its choice); "both" by default, as
   // Mike ruled for it on 2026-09-23. Quiz mix plays what Trivia gets. (2026-12-13) Standard, not advanced: Mike asked for
   // it as an option of its own, beside when the questions come.
@@ -604,6 +606,7 @@ function lessonsModule(ctx) {
     let madeRow = null;         // the account's own lessons (lessons.js MADE_LESSONS_KEY)
     let made = [];              // ...read from it
     let unchecked = false;      // the lesson playing is a made one: its sources are as its AI gave them
+    let offAsk = () => {};
     let maker = null;           // "Make a new lesson..." while it is open (below); null otherwise
     let aiClient = null;
     let routedPool = null;      // the pool last routed, to route again only when it changes
@@ -1029,6 +1032,7 @@ function lessonsModule(ctx) {
         + (nc ? `<button type="button" data-lp-act="nextclass">Next class</button>` : '')
         + (tutorOn() ? `<button type="button" data-lp-act="ask">Ask</button>` : '')
         + (end && keeping() ? `<button type="button" data-lp-act="record">Lessons taken</button>` : '')
+        + (end ? askButton(ctx, { showAsk: setting('showAsk', true) }) : '')
         + `<button type="button" data-lp-act="${end ? 'again' : 'next'}">${end ? 'Start again' : 'Next'}</button></div>`;
       rootEl.innerHTML = `<div class="lp" data-lp-form="${form()}"${paused ? ' data-lp-paused' : ''}><div class="lp-top"><span>${esc(top)}</span>`
         + `${paused ? '<span class="lp-paused">Paused</span>' : ''}<span>${esc(count)}</span></div>${stageHTML()}${nav}</div>`;
@@ -1393,6 +1397,7 @@ function lessonsModule(ctx) {
         mount.innerHTML = '<div class="lp-root mod-box" style="height:100%" data-lesson-player></div>';
         rootEl = mount.querySelector('[data-lesson-player]');
         mount.addEventListener('click', onClick);
+        offAsk = listenForAsk(mount, ctx, 'lesson_player');
         mount.addEventListener('input', onMakerInput);
         mount.addEventListener('change', onMakerInput);
         mount.addEventListener('submit', onTutorSubmit);
@@ -1473,6 +1478,7 @@ function lessonsModule(ctx) {
         stopTimer();
         try { speech.destroy(); } catch { /* gone */ }
         mount.removeEventListener('click', onClick);
+        offAsk();
         mount.removeEventListener('input', onMakerInput);
         mount.removeEventListener('change', onMakerInput);
         mount.removeEventListener('submit', onTutorSubmit);

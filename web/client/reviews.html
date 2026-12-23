@@ -24,12 +24,14 @@
   wait for review, how far each has got, and every question marked wrong, with its note and "Export flagged".
   Its own page, like claude.html. Colours come only from the theme (theme.js applyTheme), never from this file.
 -->
+<div id="asked"></div>
 <main id="root"></main>
 <p class="rv-foot"><a href="/home.html">Your dashboards</a></p>
 <script src="load_watch.js"></script>
 <script type="module">
   import { mountReviewPage, REVIEW_PAGE_STYLE } from './review_page.js';
   import { createPackReviews } from './pack_reviews.js';
+  import { mountAskQueue } from './ask_queue.js';
   import { createProfilesClient, resolveTheme } from './profile.js';
   import { applyTheme, DEFAULT_THEME, holdPageTheme } from './theme.js';
   import { authHeaders } from './auth.js';
@@ -45,6 +47,8 @@
   const reviews = createPackReviews({});
   reviews.startPolling();
   const page = mountReviewPage(document.getElementById('root'), { reviews });
+  // WHAT PEOPLE ASKED FOR (ask_queue.js, row 2.710): above the questions, because saying yes comes first.
+  mountAskQueue(document.getElementById('asked'), { onMade: () => reviews.relist() });
   (async () => {
     let me = null;
     try { me = await fetch('/api/me', { headers: authHeaders() }).then((r) => (r.ok ? r.json() : null)); } catch { me = null; }

@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ask_more — asking for a book, a topic or a lesson, and answering it — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .stage{width:480px;height:300px}
+</style>
+</head>
+<body>
+<h1>Ask for more — the button, the form, the owner's list, and what comes back into Did you know</h1>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { mountModule } from '../module.js';
+import { askButton, openAskMore, sentWords, factsFromAsked, ASKS_URL, ASK_MENU_TYPES, ASKED_PACK_PREFIX } from '../ask_more.js';
+import { mountAskQueue, askState, costLine } from '../ask_queue.js';
+import { createPackReviews, loadReviewPack, reviewKey } from '../pack_reviews.js';
+import { SPEECH_TOPICS } from '../nimrod_ai.js';
+import '../modules/trivia.js';
+import '../modules/didyouknow.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+const settle = async (n = 8) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 5)); };
+const stage = document.getElementById('stage');
+const box = () => { const e = document.createElement('div'); e.className = 'stage'; stage.append(e); return e; };
+const press = (el, s) => el.querySelector(s).click();
+function state(init = {}) {
+  let v = { ...init }; const subs = new Set();
+  return { load: async () => v, get: () => v, set: (p) => { v = { ...v, ...p }; for (const f of [...subs]) f(v); }, own: () => v,
+    subscribe: (f) => { subs.add(f); f(v); return () => subs.delete(f); }, flush() {}, startPolling() {}, destroy() {} };
+}
+
+try {
+  section('the form');
+  const calls = [];
+  let answer = (b) => ({ ok: true, json: async () => ({ ...b, id: 'abc', status: 'waiting' }) });
+  const fetchImpl = async (u, o) => { const b = JSON.parse(o.body); calls.push([u, o.method, b]); return answer(b); };
+  const bus = createBus();
+  let f = openAskMore({ host: stage, from: 'trivia', person: 'p1', bus, fetchImpl });
+  check('it opens over the screen, asking for a book first', f.el.open && f.el.querySelector('[data-ask-kind="book"]').getAttribute('aria-pressed') === 'true');
+  press(f.el, '[data-ask-send]'); await settle();
+  check('nothing typed: it says so, and sends nothing', calls.length === 0 && /first/.test(f.el.querySelector('[role=status]').textContent));
+  f.el.querySelector('[data-ask-text]').value = 'A Tale'; f.el.querySelector('[data-ask-author]').value = 'Somebody';
+  press(f.el, '[data-ask-send]'); await settle();
+  check('*** a book and who wrote it go to the login’s list, with where and who asked ***', J(calls[0]) === J([ASKS_URL, 'POST',
+    { kind: 'book', text: 'A Tale', author: 'Somebody', from: 'trivia', person: 'p1' }]), J(calls[0]));
+  check('it says a yes comes first, and is empty for the next one', /Somebody says yes first/.test(f.el.querySelector('[role=status]').textContent)
+    && f.el.querySelector('[data-ask-text]').value === '');
+  press(f.el, '[data-ask-kind="topic"]');
+  check('a topic has no author box', f.el.querySelector('[data-ask-author-row]').hidden);
+  answer = () => ({ ok: false, json: async () => ({ detail: 'There are a lot of requests waiting already.' }) });
+  f.el.querySelector('[data-ask-text]').value = 'Trains'; press(f.el, '[data-ask-send]'); await settle();
+  check('refused: the server’s own words, and what was typed is kept', /a lot of requests/.test(f.el.querySelector('[role=status]').textContent)
+    && f.el.querySelector('[data-ask-text]').value === 'Trains');
+  let leaked = 0; const onKey = () => { leaked += 1; }; document.addEventListener('keydown', onKey);
+  f.el.querySelector('[data-ask-text]').dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }));
+  document.removeEventListener('keydown', onKey);
+  check('typing in it never reaches the screen’s own keys', leaked === 0);
+
+  section('saying it');
+  const n = calls.length;
+  const grams = []; bus.subscribe(SPEECH_TOPICS.grammar, (p) => grams.push(p));
+  press(f.el, '[data-ask-say]');
+  check('it opens the speech layer’s dictation window', grams.at(-1)?.open === true && grams.at(-1).dictation === true && grams.at(-1).instanceId === 'ask-more', J(grams.at(-1)));
+  bus.publish(bus.instanceTopic('ask-more', SPEECH_TOPICS.answer), { text: 'old lighthouses', dictation: true });
+  check('*** what was heard is in the box to read, and is NOT sent by voice alone ***', f.el.querySelector('[data-ask-text]').value === 'old lighthouses'
+    && calls.length === n && grams.at(-1).open === false);
+  press(f.el, '[data-ask-say]'); f.close(); await settle();
+  check('closing it shuts the window and takes the form away', grams.at(-1).open === false && !document.querySelector('.ask-dlg'));
+
+  section('the button');
+  check('no button where the host cannot take a request, or the row says no', askButton({}, {}) === '' && askButton({ askMore() {} }, { showAsk: false }) === ''
+    && /Ask for more/.test(askButton({ askMore() {} }, {})));
+  check('the menu row covers the word and question games', ['trivia', 'word_builder', 'crossword', 'didyouknow', 'lesson_player'].every((t) => ASK_MENU_TYPES.includes(t)));
+  const from = [];
+  const passedRows = [];
+  const mkReviews = (packs, only) => createPackReviews({ only, listPacks: async () => packs.map((p) => p.entry), loadPack: async (e) => packs.find((p) => p.entry.id === e.id).pack,
+    events: { load: async () => {}, get: () => ({ events: passedRows }), append: async () => {}, subscribe: () => () => {} }, lazy: true });
+  const Qs = [{ question: 'Where is it set?', answers: ['Leeds', 'Rome', 'Oslo'], correct: 'Leeds', explain: 'A Tale is set in Leeds.', source: { ref: 'A reference work' } },
+    { question: 'Who wrote it?', answers: ['Somebody', 'Nobody', 'Anybody'], correct: 'Somebody', explain: 'A Tale was written by Somebody.', source: { url: 'https://example.org/t', title: 'A page' } }];
+  const askedPack = { entry: { id: `${ASKED_PACK_PREFIX}abc`, url: '/api/account/asks/abc/pack', kind: 'trivia', name: 'A Tale' },
+    pack: { schema: 'nimrod.pack.v1', kind: 'trivia', name: 'A Tale', asked: { text: 'A Tale' }, items: Qs } };
+  const otherPack = { entry: { id: 'review:birds', url: '/packs_review/birds.json', kind: 'trivia', name: 'Birds' }, pack: { ...askedPack.pack, name: 'Birds' } };
+  passedRows.push({ id: 1, kind: 'pass', data: { key: reviewKey('Who wrote it?', 'Somebody'), pack: `${ASKED_PACK_PREFIX}abc`, question: 'Who wrote it?', answer: 'Somebody' } });
+  const onlyOnes = [];
+  const m1 = box();
+  const dyk = mountModule('didyouknow', { mount: m1, bus, instanceId: 'd1', personId: 'p1', state: state({ show: 'fact', topics: 'a tale' }), makeState: () => state(),
+    askMore: (o) => from.push(o.from), makePackReviews: (o) => { onlyOnes.push(o?.only); return mkReviews([askedPack, otherPack], o?.only); } });
+  dyk.init();
+  await settle(60);
+  check('Did you know has the button beside Next, and a press asks from there', !!m1.querySelector('.dyk-bar [data-ask-more]') && (press(m1, '[data-ask-more]'), J(from) === J(['didyouknow'])), J(from));
+  check('*** a question somebody PASSED shows its sentence as a fact; the one nobody has checked does not ***',
+    /A Tale was written by Somebody\./.test(m1.textContent) && !/Leeds/.test(m1.textContent) && /A page/.test(m1.textContent), m1.textContent);
+  check('it reads only the asked-for packs, not every pack waiting', J(onlyOnes) === J([ASKED_PACK_PREFIX]));
+  dyk.destroy?.();
+  const m2 = box();
+  const tv = mountModule('trivia', { mount: m2, bus, instanceId: 't1', personId: 'p1', state: state({ contentSource: 'bank', bankText: 'Two and two? | four | five | six' }), makeState: () => state(),
+    makeEvents: () => ({ load: async () => {}, get: () => ({ events: [] }), append: async () => {}, subscribe: () => () => {}, startPolling() {}, destroy() {} }), askMore: (o) => from.push(o.from) });
+  tv.init();
+  await settle(20);
+  check('Trivia: not in the middle of a question', !!m2.querySelector('[data-opt]') && !m2.querySelector('[data-ask-more]'), m2.innerHTML.slice(0, 300));
+  [...m2.querySelectorAll('[data-opt]')].find((b) => /four/.test(b.textContent)).click(); await settle();
+  check('...but after an answer', !!m2.querySelector('.tv-after [data-ask-more]'));
+  tv.destroy?.();
+
+  section('the facts');
+  check('another pack’s explanations are never taken: they were not written to stand alone', factsFromAsked(new Map([['review:birds', otherPack.pack]]), () => 'passed').length === 0);
+  const got = [];
+  await loadReviewPack(askedPack.entry, { user: 'u1', fetchImpl: async (u, o) => { got.push([u, o?.headers]); return { ok: true, text: async () => J({ ...askedPack.pack, source: { name: 'x' }, items: Qs }) }; } }).catch(() => {});
+  check('an asked-for pack is fetched as somebody signed in', got[0]?.[1] && Object.keys(got[0][1]).length === 1, J(got));
+
+  section('the owner’s list');
+  let d = { asks: [{ id: 'a1', kind: 'book', text: 'A <Tale>', author: 'Somebody', by: 'Robin', at: '2026-12-22T01:00:00Z', status: 'waiting' },
+    { id: 'a2', kind: 'lesson', text: 'Bread', by: 'Robin', at: '2026-12-22T01:00:00Z', status: 'byhand' },
+    { id: 'a3', kind: 'topic', text: 'Old one', by: 'Robin', at: '2026-12-21T01:00:00Z', status: 'no' }],
+  settings: { approve: true, making: false, monthly_cap_usd: 2 }, spent_month_usd: 0.05, held_usd: 0, worst_usd: 0.33, questions: 20, daily_cap_usd: 1,
+  key_set: true, model: 'A model', can_answer: true };
+  const did = [];
+  const qf = async (u, o = {}) => {
+    const path = u.slice(ASKS_URL.length);
+    if (o.method !== 'GET') {
+      did.push([o.method, path, o.body ? JSON.parse(o.body) : null]);
+      if (path === '/a1/yes') d = { ...d, asks: d.asks.map((a) => (a.id === 'a1' ? { ...a, status: 'approved' } : a)) };
+      if (path === '/settings') d = { ...d, settings: { ...d.settings, ...JSON.parse(o.body) } };
+      if (path === '/refresh' && d.settings.making) d = { ...d, asks: d.asks.map((a) => (a.id === 'a1' ? { ...a, status: 'made', count: 20, usd: 0.12 } : a)) };
+    }
+    return { ok: true, json: async () => d };
+  };
+  let made = 0; const copied = [];
+  const q = box();
+  const aq = mountAskQueue(q, { fetchImpl: qf, onMade: () => { made += 1; }, copy: async (t) => copied.push(t) });
+  await aq.ready;
+  check('who asked for what, and that it waits; what was typed is text, never markup', /Book: A <Tale> by Somebody/.test(q.textContent) && /Asked by Robin/.test(q.textContent) && /Waiting for a yes/.test(q.textContent));
+  check('the most one can cost, this month so far, and the daily limit it counts toward', /\$0\.33/.test(q.textContent) && /\$0\.05 of \$2\.00/.test(q.textContent) && /daily limit/.test(q.textContent));
+  check('finished ones are folded away', !/Old one/.test(q.textContent) && (press(q, '[data-aq-older]'), /Old one/.test(q.textContent)));
+  press(q, '[data-aq="a1"] [data-aq-do="yes"]'); await settle();
+  check('yes, with writing off: it says it waits until writing is turned on', J(did[0]) === J(['POST', '/a1/yes', null]) && /waits until writing is turned on/.test(q.textContent), J(did));
+  press(q, '[data-aq-set="making"]'); await settle();
+  check('*** turning writing on asks once more, saying what it may spend, and does nothing yet ***', /up to \$2\.00 a month/.test(q.textContent) && !did.some((x) => x[1] === '/settings'));
+  press(q, '[data-aq-sure-yes]'); await settle(12);
+  check('then it is on, what was waiting is written, and the page is told to load it', d.settings.making && made === 1 && /Written: 20 questions, for \$0\.12|Show the 2 finished|Hide the 2 finished/.test(q.textContent), `${made} ${q.textContent}`);
+  press(q, '[data-aq-copy]'); await settle();
+  check('a lesson hands over the site’s own lesson prompt', /Topic: Bread/.test(copied[0] || ''));
+  d = { ...d, can_answer: false }; await aq.load();
+  check('*** on a screen there is nothing to press: it says where to answer ***', !!q.querySelector('[data-aq-screen]') && !q.querySelector('[data-aq-do]') && !q.querySelector('[data-aq-set]') && !q.querySelector('[data-aq-cap]'), q.innerHTML);
+  aq.destroy();
+  check('every state says something', ['waiting', 'approved', 'byhand', 'making', 'made', 'failed', 'done', 'no'].every((s) => askState({ status: s, count: 1 }).length > 3)
+    && /already/.test(sentWords({ already: true, text: 'x' })) && costLine(d).length > 20);
+  stage.innerHTML = '';
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>

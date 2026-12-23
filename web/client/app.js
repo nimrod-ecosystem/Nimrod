@@ -30,6 +30,7 @@ import './modules/wordforge.js';  // registers 'wordforge' (a game -> BOTH strea
 import './modules/trivia.js';    // registers 'trivia'
 import './modules/bank.js';      // registers 'bank' (the shared questions + words)
 import './modules/didyouknow.js';   // registers 'didyouknow' (facts, quotes and words, row 2.223)
+import './modules/book_club.js';    // registers 'book_club' (books, topics and the club's notes, row 2.715)
 import './modules/ask_ball.js';     // registers 'ask_ball' (Ask the ball, row 2.344)
 import './modules/songofday.js';    // registers 'songofday' (Song of the day, row 2.309)
 import './modules/timeline.js';     // registers 'timeline' (the timeline of everything, rows 2.117, 2.338)

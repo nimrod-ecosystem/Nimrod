@@ -20,7 +20,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import { mountDidYouKnow, dykConfig, dykQuery, seedOf, cardHtml, cardWords, loadResearch, DYK_SETTINGS, DYK_TYPE } from '../modules/didyouknow.js';
-import { readPack, buildIndex, RESEARCH_SCHEMA } from '../research_index.js';
+import { readPack, buildIndex, find, RESEARCH_SCHEMA } from '../research_index.js';
 import { getManifest } from '../module.js';
 import { verbsFor, verbTarget } from '../actions.js';
 import { presetItems } from '../library.js';
@@ -59,7 +59,7 @@ function fakeTimers() {
 try {
   section('settings');
   check('defaults: everything, a new one every minute, read aloud only on request, sources shown',
-    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'all', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false }));
+    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'all', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'any' }));
   check('a value not offered falls back', dykConfig({ show: 'poem', everyMs: 5, wordLevel: 9 }).show === 'all'
     && dykConfig({ everyMs: 5 }).everyMs === 60000 && dykConfig({ wordLevel: 9 }).wordLevel === 'all');
   check('the rows are data, "Show only these" first and essential', DYK_SETTINGS[0].key === 'show' && DYK_SETTINGS[0].level === 'essential'
@@ -207,6 +207,37 @@ check('a word: "First recorded"; a quote with its year: no second date',
     /No facts to show here yet: only checked ones are shown/.test(e1.textContent) && e1.querySelector('[data-dyk-act="next"]').disabled, e1.textContent);
   pe.destroy();
 
+  section('the verse of the day (row 2.714)');
+  const vv = (n, more = {}) => ({ id: `v${n}`, kind: 'verse', text: `Made-up words ${n}.`, reference: `Book ${n}:1`, translation: 'King James Version', status: 'verified', ...more });
+  const vix = buildIndex([readPack({ schema: RESEARCH_SCHEMA, items: [vv(1), vv(2), vv(3, { translation: 'Douay-Rheims' }), vv(4, { status: 'unverified' }),
+    { id: 'f', kind: 'fact', text: 'A fact.', status: 'verified' }] })]);
+  check('*** a verse is never in "Facts, quotes and words" ***', J(find(vix, dykQuery(dykConfig({}), 1)).map((x) => x.id)) === J(['f']) && find(vix, {}).length === 1);
+  check('a verse nobody has checked is never shown, even with "Only checked" off', J(find(vix, dykQuery(dykConfig({ show: 'verse', onlyChecked: false }), 1)).map((x) => x.id).sort()) === J(['v1', 'v2', 'v3']));
+  check('a verse with no Bible named is refused, and said', readPack({ schema: RESEARCH_SCHEMA, items: [vv(5, { translation: '' })] }).problems.some((m) => /no translation/.test(m)));
+  let today = new Date(2026, 11, 22, 9, 0);
+  const vt = []; const spoken = [];
+  const ve = document.createElement('div'); document.body.append(ve);
+  const vs = memState({ show: 'verse', readAloud: true });
+  const vp = mountDidYouKnow(ve, { getIndex: async () => vix, state: vs, now: () => today, say: (t) => spoken.push(t),
+    setTimer: (f, ms) => { vt.push([f, ms]); return vt.length; }, clearTimer: () => {} });
+  await settle();
+  const day1 = vp.current().id;
+  check('it names its place and its Bible, and there is no Next to press', /Bible verse of the day/.test(ve.textContent) && /Book \d:1 \((King James Version|Douay-Rheims)\)/.test(ve.textContent)
+    && !ve.querySelector('[data-dyk-act="next"]') && !!ve.querySelector('[data-dyk-act="say"]'), ve.textContent);
+  check('*** it stays all day: the timer is for midnight, not a minute ***', vt.at(-1)[1] === 15 * 3600000 + 1000, String(vt.at(-1)[1]));
+  vp.next();
+  check('a switch pressing next leaves the day’s verse', vp.current().id === day1);
+  const before = spoken.length;
+  today = new Date(2026, 11, 23, 0, 0, 1); vt.at(-1)[0]();
+  check('*** the next day has the next one, and it is not read out at midnight ***', vp.current().id !== day1 && spoken.length === before);
+  vs.set({ bible: 'Douay-Rheims' }); vp.refresh();
+  check('which Bible: only that one', vp.current().id === 'v3');
+  vp.destroy();
+  const vn = mountDidYouKnow(ve, { getIndex: async () => buildIndex([]), state: memState({ show: 'verse' }) });
+  await settle();
+  check('none checked yet: it says so', /No Bible verses to show yet/.test(ve.textContent), ve.textContent);
+  vn.destroy(); ve.remove();
+
   section('the packs, from the site\'s research folder');
   const files = { 'x/index.json': { packs: ['facts__a.json', '../evil.json', 'gone.json'] },
     'x/facts__a.json': { schema: RESEARCH_SCHEMA, items: [{ kind: 'fact', id: 'a1', text: 'A.', status: 'verified' }] } };
@@ -228,8 +259,8 @@ check('a word: "First recorded"; a quote with its year: no second date',
     && verbTarget(DYK_TYPE, 'select')?.topic === 'didyouknow/select');
   check('in the catalog', CATALOG.some((c) => c.type === DYK_TYPE));
   const pre = presetItems().filter((x) => x.type === DYK_TYPE);
-  check('*** Facts, Quotes and Words in the library: this module with "Show only these" set ***',
-    J(pre.map((x) => [x.title, x.settings.show])) === J([['Facts', 'fact'], ['Quotes', 'quote'], ['Words', 'word']]), J(pre.map((x) => x.title)));
+  check('*** Facts, Quotes, Words and the verse of the day in the library: this module with "Show only these" set ***',
+    J(pre.map((x) => [x.title, x.settings.show])) === J([['Facts', 'fact'], ['Quotes', 'quote'], ['Words', 'word'], ['Bible verse of the day', 'verse']]), J(pre.map((x) => x.title)));
 } catch (e) {
   check('unexpected error', false, String((e && e.stack) || e));
 }

@@ -7,7 +7,7 @@
   "required": ["schema", "items"],
   "properties": {
     "schema": { "const": "nimrod.research.v1" },
-    "kind": { "type": "string", "description": "What the pack mostly holds: fact, quote or word." },
+    "kind": { "type": "string", "description": "What the pack mostly holds: fact, quote, word, verse or book." },
     "name": { "type": "string", "maxLength": 120 },
     "language": { "$ref": "#/$defs/language", "description": "(GN) The pack's language; an item may say its own. \"en\" when neither says." },
     "items": { "type": "array", "maxItems": 2000, "items": { "$ref": "#/$defs/item" } }
@@ -29,7 +29,7 @@
       "required": ["id", "kind", "text"],
       "properties": {
         "id": { "type": "string", "minLength": 1, "maxLength": 120 },
-        "kind": { "enum": ["fact", "quote", "word"] },
+        "kind": { "enum": ["fact", "quote", "word", "verse", "book"] },
         "text": { "type": "string", "minLength": 1, "maxLength": 1000 },
         "status": { "enum": ["unverified", "verified", "flagged", "disputed"] },
         "tags": { "type": "array", "items": { "type": "string" } },
@@ -47,6 +47,17 @@
         "definition": { "type": "string", "description": "word" },
         "example": { "type": "string", "description": "word" },
         "aac_core": { "type": "boolean", "description": "word" },
+        "reference": { "type": "string", "minLength": 1, "maxLength": 80, "description": "verse: required (John 3:16)" },
+        "translation": { "type": "string", "minLength": 1, "maxLength": 80, "description": "verse: required, the Bible's name (Douay-Rheims, King James Version)" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200, "description": "book: required" },
+        "author": { "type": "string", "maxLength": 200, "description": "book" },
+        "topics": {
+          "type": "array", "maxItems": 12,
+          "description": "book: what it is about, a short list from published summaries and reviews, never the book's own text",
+          "items": { "type": "object", "required": ["topic"], "properties": {
+            "topic": { "type": "string", "minLength": 1, "maxLength": 60 },
+            "about": { "type": "string", "maxLength": 300, "description": "one sentence, in our own words" } } }
+        },
         "check": { "type": "object", "description": "the second pass's finding" },
         "from": {
           "type": "object",

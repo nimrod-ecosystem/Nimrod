@@ -96,6 +96,7 @@ import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { createAskedMemory, ASKED_CAP_DEFAULT } from '../asked_memory.js';
+import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask for more" (row 2.710)
 
 export const GAME = 'trivia';
 
@@ -780,6 +781,7 @@ const SETTINGS = [
   //
   // *** 2026-09-30, row 2.40: `showScore` (on/off) became `ownScore` (auto/always/off). *** See
   // DEFAULTS. Same label, same level, so the row is where it always was.
+  ASK_FIELD,
   ownScoreField({ note: 'How many trivia questions were answered right on the first try — never anything about how somebody '
     + 'spoke. A Scoreboard on the same screen can show it instead.' }),
   { key: 'correctPoints', label: 'Points for a first-guess answer', kind: 'number', default: 1,
@@ -803,6 +805,7 @@ registerModule(
     const now = ctx.now || (() => Date.now());
 
     let cfg = { ...DEFAULTS };
+    let offAsk = () => {};
     let bank = [];
     let deck = [];
     let at = 0;
@@ -1144,6 +1147,7 @@ registerModule(
                 screen and write some. Anything you write there shows up here.</p>
               <p class="tv-fmt">One per line:
                 <code>question | answer | wrong | wrong | wrong</code></p>
+              ${askButton(ctx, cfg)}
             </div></div>`;
         return;
       }
@@ -1181,6 +1185,7 @@ registerModule(
                <div class="tv-after">
                  <button type="button" class="tv-next" data-next${after === 0 ? ' data-on="1"' : ''}>Next question</button>
                  ${contested ? '' : `<button type="button" class="tv-contest" data-contest${after === 1 ? ' data-on="1"' : ''}>I think this question is wrong</button>`}
+                 ${askButton(ctx, cfg)}
                </div>
                ${contested ? `<p class="tv-contested" role="status" data-contested>${contestFailed
                  ? 'Thanks. It could not be saved just now, so it may come up again.'
@@ -1948,6 +1953,7 @@ registerModule(
           return undefined;
         };
         mount.addEventListener('click', onClick);
+        offAsk = listenForAsk(mount, ctx, 'trivia');
         // BEING PLAYED (2026-10-07): Trivia has no Start button, so it says it is being played from a press on it (a
         // tap, a switch's next / select / skip) until nobody has pressed for GAME_IDLE_MS. Never merely for being open:
         // a Trivia panel left open must not keep the bar away, or hold a new version, for ever.
@@ -2058,6 +2064,7 @@ registerModule(
         try { if (lastSpeech && typeof ctx.output?.cancel === 'function') ctx.output.cancel(lastSpeech); } catch { /* gone */ }
         lastSpeech = null;
         if (onClick) { mount.removeEventListener('click', onClick); onClick = null; }
+        offAsk();
         if (score) { score.destroy(); score = null; }
         if (contests) { contests.destroy(); contests = null; }
         if (reviews) { reviews.destroy?.(); reviews = null; }

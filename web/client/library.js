@@ -106,7 +106,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   board: ['people', 'tools'], overlays: ['visual', 'scenes'], room: ['visual', 'scenes'],
   note: ['people', 'visual'], avatar: ['people', 'visual'], weather: ['visual'], pond: ['visual', 'games'],
   call: ['people'], pressgame: ['games'], comet: ['games'], comet_ambient: ['visual', 'games'],
-  button: ['visual', 'people'], bank: ['learning', 'tools'], didyouknow: ['learning'], ask_ball: ['games', 'people'], songofday: ['people'], timeline: ['learning'], dial: ['tools'], ai_office: ['ai', 'visual'],
+  button: ['visual', 'people'], bank: ['learning', 'tools'], didyouknow: ['learning'], book_club: ['learning', 'people'], ask_ball: ['games', 'people'], songofday: ['people'], timeline: ['learning'], dial: ['tools'], ai_office: ['ai', 'visual'],
   trivia: ['games', 'learning'], wordforge: ['games', 'learning'], lessons: ['learning'], algebra: ['learning'],
   word_games: ['games', 'learning'], spelling: ['learning', 'games'], think_games: ['learning', 'games'], quiz_mix: ['games', 'learning'],
   crossword: ['games', 'learning'], word_builder: ['games', 'learning'], brain_games: ['games', 'learning'], name_that: ['games', 'learning', 'people'],
@@ -287,6 +287,7 @@ export const RESEARCH_PRESETS = Object.freeze([
   Object.freeze({ show: 'fact', title: 'Facts', lead: 'A fact at a time, each checked against a source.' }),
   Object.freeze({ show: 'quote', title: 'Quotes', lead: 'Things people said or wrote, with who and where.' }),
   Object.freeze({ show: 'word', title: 'Words', lead: 'A word at a time: what it means, and an example.' }),
+  Object.freeze({ show: 'verse', title: 'Bible verse of the day', lead: 'One verse a day, each checked against its Bible.' }),
 ]);
 
 // ---------------------------------------------------------------------------------------------------

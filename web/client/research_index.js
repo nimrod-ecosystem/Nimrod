@@ -45,6 +45,15 @@ export const DEFAULT_LANGUAGE = 'en';
 const LANGUAGE_RE = /^[a-z]{2,3}(-[a-z0-9]{2,8})*$/;
 const AS_OF_RE = /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/;
 export const RESEARCH_KINDS = Object.freeze(['fact', 'quote', 'word']);
+// KINDS THAT ARE ONLY SHOWN WHERE THEY ARE ASKED FOR BY NAME (row 2.714, 2.715; 2026-12-22). `RESEARCH_KINDS` is what "all of
+// them" means to a panel, so a verse never turns up on a screen that did not choose verses, and a book is not a card at all:
+//   verse   a Bible verse: `text`, `reference` ("John 3:16"), `translation` (named, because the words differ between them).
+//   book    a book somebody may read with a club: `title`, `author`, `topics` [{ topic, about }], and `text`, what it is about
+//           in one or two sentences of our own. From published summaries and reviews, never the book's own words.
+// Both only once a second pass has VERIFIED them, whatever "Only checked ones" says: scripture that is nearly right is worse
+// than none, and a topic a book does not have would be read out to a club.
+export const NAMED_KINDS = Object.freeze(['verse', 'book']);
+export const BOOK_TOPICS_MAX = 12;      // a short list, as asked for; more than a dozen is a page to read, not a list
 /** The kinds the second pass checks against a source: "Only checked ones" applies to these. */
 export const CHECKED_KINDS = Object.freeze(['fact', 'quote']);
 export const NEVER_SHOWN = Object.freeze(['flagged', 'disputed']);
@@ -83,7 +92,7 @@ export function languageOf(v) {
 export function cleanItem(raw, { language = DEFAULT_LANGUAGE } = {}) {
   if (!raw || typeof raw !== 'object') return { item: null, problem: 'not an object' };
   const kind = str(raw.kind, 20);
-  if (!RESEARCH_KINDS.includes(kind)) return { item: null, problem: `kind "${kind}" is not one of ${RESEARCH_KINDS.join(', ')}` };
+  if (!RESEARCH_KINDS.includes(kind) && !NAMED_KINDS.includes(kind)) return { item: null, problem: `kind "${kind}" is not one of ${[...RESEARCH_KINDS, ...NAMED_KINDS].join(', ')}` };
   const id = str(raw.id, 120);
   if (!id) return { item: null, problem: 'no id' };
   const text = str(raw.text);
@@ -99,6 +108,16 @@ export function cleanItem(raw, { language = DEFAULT_LANGUAGE } = {}) {
     item.speaker = str(raw.speaker, 200);
     if (!item.speaker) return { item: null, problem: `${id}: a quote with nobody who said it` };
     item.work = str(raw.work, 300); item.year = str(raw.year, 20); item.context = str(raw.context);
+  }
+  if (kind === 'verse') {
+    item.reference = str(raw.reference, 80); item.translation = str(raw.translation, 80);
+    if (!item.reference || !item.translation) return { item: null, problem: `${id}: a verse with no ${item.reference ? 'translation' : 'reference'}` };
+  }
+  if (kind === 'book') {
+    item.title = str(raw.title, 200); item.author = str(raw.author, 200);
+    if (!item.title) return { item: null, problem: `${id}: a book with no title` };
+    item.topics = (Array.isArray(raw.topics) ? raw.topics : []).map((t) => (typeof t === 'string' ? { topic: str(t, 60), about: '' }
+      : { topic: str(t?.topic, 60), about: str(t?.about, 300) })).filter((t) => t.topic).slice(0, BOOK_TOPICS_MAX);
   }
   if (kind === 'word') {
     item.word = str(raw.word, 80) || text;
@@ -253,13 +272,14 @@ export function buildIndex(packs) {
 /** May this item be shown? `onlyChecked` (default true) is the modules' "Only checked ones". PURE. */
 export function mayShow(item, { onlyChecked = true } = {}) {
   if (!item || NEVER_SHOWN.includes(item.status)) return false;
+  if (NAMED_KINDS.includes(item.kind)) return item.status === 'verified';
   if (onlyChecked && CHECKED_KINDS.includes(item.kind)) return item.status === 'verified';
   return true;
 }
 
 /**
  * The one question: `find(index, { kind, tags, topic, level, difficulty, onlyChecked, exclude, limit, seed })`.
- *   kind        one kind or a list ('fact', ['fact','quote'])
+ *   kind        one kind or a list ('fact', ['fact','quote']); none: facts, quotes and words, never a verse or a book
  *   tags        a list: an item matches when it has ANY of them (a fact's topic counts as a tag)
  *   level       a level 1-6 (any kind), a number or a list
  *   wordsAllowed the screen's "Words the games may use" ('adults' | 'everyone' | 'children'): an item whose `content` that
@@ -277,7 +297,7 @@ export function find(index, q = {}) {
   const onlyChecked = q.onlyChecked !== false;
   let out = (index?.items || []).filter((it) => {
     if (skip.has(it.id) || !mayShow(it, { onlyChecked })) return false;
-    if (kinds && !kinds.includes(it.kind)) return false;
+    if (kinds ? !kinds.includes(it.kind) : NAMED_KINDS.includes(it.kind)) return false;
     if (q.topic && it.topic !== String(q.topic).toLowerCase()) return false;
     if (q.difficulty && it.difficulty !== q.difficulty) return false;
     if (levels && !levels.includes(it.level)) return false;
@@ -295,6 +315,8 @@ export function find(index, q = {}) {
 export function itemLine(item) {
   if (!item) return '';
   if (item.kind === 'quote') return `“${item.text}” (${item.speaker}${item.work ? `, ${item.work}` : ''})`;
+  if (item.kind === 'verse') return `“${item.text}” (${item.reference}, ${item.translation})`;
+  if (item.kind === 'book') return `${item.title}${item.author ? ` by ${item.author}` : ''}`;
   if (item.kind === 'word') return item.definition ? `${item.word}: ${item.definition}` : item.word;
   return item.text;
 }
@@ -303,7 +325,7 @@ export function itemLine(item) {
 export function topicsOf(index, { kind = null, onlyChecked = true } = {}) {
   const n = new Map();
   for (const it of index?.items || []) {
-    if ((kind && it.kind !== kind) || !mayShow(it, { onlyChecked }) || (it.content && contentHeld(it.content))) continue;
+    if ((kind ? it.kind !== kind : NAMED_KINDS.includes(it.kind)) || !mayShow(it, { onlyChecked }) || (it.content && contentHeld(it.content))) continue;
     for (const t of new Set([it.topic, ...it.tags].filter(Boolean))) n.set(t, (n.get(t) || 0) + 1);
   }
   return [...n].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || (a.tag < b.tag ? -1 : 1));

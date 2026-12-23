@@ -98,7 +98,7 @@ def item_note(it, pack_name, stem_of, pack_lang):
         level = LEVEL_FROM_DIFFICULTY.get(it.get('difficulty'))
     if isinstance(level, int):
         fm.append(f'level: {level}')
-    for key in ('difficulty', 'topic', 'true_as_of', 'symbol', 'speaker', 'work', 'year', 'part_of_speech'):
+    for key in ('difficulty', 'topic', 'true_as_of', 'symbol', 'speaker', 'work', 'year', 'part_of_speech', 'reference', 'translation', 'title', 'author'):
         if it.get(key) not in (None, '', []):
             fm.append(f'{key}: {yaml_value(it[key])}')
     lang = it.get('language') or pack_lang
