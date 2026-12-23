@@ -447,6 +447,38 @@ try {
   inst.destroy(); box6.remove();
 
   // ============================================================================================
+  section('*** HANDING OVER: what goes is said before the link is made (beta, handover.py) ***');
+  {
+    const kid = await call('POST', '/api/people', A, { name: 'Casey' });
+    const dash = await call('POST', '/api/profiles', A, { name: 'Casey games', person_id: kid.id });
+    for (const type of ['pond', 'note', 'brief']) await call('POST', `/api/profiles/${dash.id}/modules`, A, { type });
+    const other = await call('POST', '/api/profiles', A, { name: 'Casey records', person_id: kid.id });
+    await call('POST', `/api/profiles/${other.id}/modules`, A, { type: 'brief' });
+    const hb = themed(document.createElement('div')); document.body.append(hb);
+    const sh = mountInviteSheet(hb, { kind: 'claim', person: { id: kid.id, name: 'Casey' }, people: [], client: createClaimsClient({ user: A }) });
+    await sh.ready;
+    const box = (id) => hb.querySelector(`[data-cl-go="${id}"]`);
+    check('*** each dashboard by name, what starts fresh and what is left out, before any link ***', sh.__probe().phase === 'choose' && box(dash.id)?.checked
+      && /Casey games: \S/.test(hb.textContent) && /Starts fresh/.test(hb.textContent) && /Left out/.test(hb.textContent), hb.textContent);
+    check('one that is all records cannot be ticked', box(other.id)?.disabled && !box(other.id).checked);
+    check('what stays is said', /health/.test(hb.querySelector('[data-cl-never]')?.textContent || ''));
+    hb.querySelector('[data-cl-act="make"]').click();
+    await until(() => sh.__probe().phase === 'made', 8000);
+    const jb = themed(document.createElement('div')); document.body.append(jb);
+    const jp = mountJoinPage(jb, { search: `?invite=${sh.__probe().made.token}`, loc: null, store: null, user: M });
+    await jp.ready;
+    check('the join page says what they get', /Casey games/.test(jb.querySelector('[data-jp-goes]')?.textContent || '') && !/Casey records/.test(jb.textContent), jb.textContent);
+    sh.destroy(); hb.remove(); jb.remove();
+    const none = await call('POST', '/api/people', A, { name: 'Alex' });
+    const nb = themed(document.createElement('div')); document.body.append(nb);
+    const sn = mountInviteSheet(nb, { kind: 'claim', person: { id: none.id, name: 'Alex' }, people: [], client: createClaimsClient({ user: A }) });
+    await sn.ready;
+    check('none of theirs: it says how to make one theirs', /No dashboard here is Alex’s/.test(nb.textContent), nb.textContent);
+    sn.destroy(); nb.remove();
+    for (const p of [kid.id, none.id]) await call('DELETE', `/api/people/${p}`, A).catch(() => {});
+  }
+
+  // ============================================================================================
   section('*** LET THEM USE MY AI (beta): off, a window with two switches, saved only on Save ***');
   {
     const bA = pageBox(1500);

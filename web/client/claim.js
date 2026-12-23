@@ -44,7 +44,16 @@ export const CLAIM_WORDS = Object.freeze({
   inviteTitle: (name) => `Invite ${name || 'them'}`,
   inviteLead: (name) => `${name || 'They'} can use this with their own login. It becomes ${poss(name)} own: `
     + 'they can change the name, the picture and the page. You keep calling them what you call them. '
-    + 'Everything you set up for them stays as it is.',
+    + 'Everything you set up for them stays as it is, on your login.',
+  // what goes with them (handover.py, beta): copies, chosen before the link is made
+  goLead: (name) => `Copies that go with ${name || 'them'} (beta):`,
+  goLook: 'Their look: theme, moving pictures, subtitles and how long to hold a press',
+  goThemes: (what) => `Their own colors: ${what}`,
+  goNone: (name) => `No dashboard here is ${poss(name)}. To make one theirs, open it, press the name on the bar and pick ${name || 'them'}.`,
+  goFresh: (what) => `Starts fresh, with nothing you typed or chose: ${what}.`,
+  goLeft: (what) => `Left out: ${what}.`,
+  goNever: 'What stays with you: health panels and records, picture folders, devices, buttons, saved keys, messages, points and levels. '
+    + 'In a copy, words you typed and addresses are left blank. They get no say over your login, and you get none over theirs.',
   // connecting like friends
   connect: 'Connect with someone',
   connectShort: 'Send them a link',
@@ -215,8 +224,9 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
   const withDays = (o, days) => (days ? { ...o, days } : o);
   return {
     invites: (personId) => call('GET', `/api/people/${pid(personId)}/invites`),
-    invite: (personId, { shares = null, days = null } = {}) =>
-      call('POST', `/api/people/${pid(personId)}/invites`, withDays(shares ? { shares } : {}, days)),
+    handover: (personId) => call('GET', `/api/people/${pid(personId)}/handover`),
+    invite: (personId, { shares = null, dashboards = null, settings = false, days = null } = {}) =>
+      call('POST', `/api/people/${pid(personId)}/invites`, withDays({ ...(shares ? { shares } : {}), ...(dashboards ? { dashboards, settings: !!settings } : {}) }, days)),
     cancel: (personId, inviteId) => call('DELETE', `/api/people/${pid(personId)}/invites/${pid(inviteId)}`),
     connect: ({ shares = null, days = null } = {}) => call('POST', '/api/connect/invites', withDays(shares ? { shares } : {}, days)),
     connectInvites: () => call('GET', '/api/connect/invites'),
@@ -279,6 +289,10 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
   // GUESS (claims.py DEFAULT_SHARES): just you, ticked; messages ticked under each person that is ticked.
   const picked = new Set(options.filter((o) => o.you).map((o) => o.id));
   const msgs = new Set(options.map((o) => o.id));
+  let goes = null;                // what would go with them (handover.py): { dashboards, settings, themes }
+  const goPicked = new Set();
+  let goLook = false;
+  let titleOf = (t) => t;
   let phase = isClaim ? 'loading' : 'choose';     // loading | choose | made | error
   let waiting = null;             // a live claim invite already waiting ({ id, expires_at })
   let made = null;                // { token, invite }
@@ -303,6 +317,24 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
     }).join('')}`;
   }
 
+  // WHAT GOES, SAID BEFORE THE LINK IS MADE. Ticked to start: Mike's "here, you can take over this" is what this is for,
+  // and each one is named with what is in it.
+  function goesHTML() {
+    const W = CLAIM_WORDS;
+    if (!isClaim || !goes) return '';
+    const names = (types) => [...new Set(types.map(titleOf))];
+    const rows = goes.dashboards.map((d) => {
+      const can = d.goes.length + d.fresh.length > 0;
+      const why = [d.fresh.length ? W.goFresh(names(d.fresh).join(', ')) : '', d.left.length ? W.goLeft(names(d.left).join(', ')) : ''].filter(Boolean).join(' ');
+      return `<div class="cl-share"><label class="cl-opt${can ? '' : ' is-off'}"><input type="checkbox" data-cl-go="${esc(d.id)}" ${goPicked.has(d.id) ? 'checked' : ''} ${can ? '' : 'disabled'}> ${esc(d.name)}${d.goes.length ? `: ${esc(names(d.goes).join(', '))}` : ''}</label>
+        ${why ? `<p class="cl-lead" data-cl-go-why>${esc(why)}</p>` : ''}</div>`;
+    }).join('');
+    const look = goes.settings || goes.themes.length
+      ? `<div class="cl-share"><label class="cl-opt"><input type="checkbox" data-cl-look ${goLook ? 'checked' : ''}> ${esc([goes.settings ? W.goLook : '', goes.themes.length ? W.goThemes(goes.themes.join(', ')) : ''].filter(Boolean).join('. '))}</label></div>` : '';
+    return `<div data-cl-goes><p class="cl-h">${esc(W.goLead(name))}</p>${rows || `<p class="cl-lead">${esc(W.goNone(name))}</p>`}${look}
+      <p class="cl-lead" data-cl-never>${esc(W.goNever)}</p></div>`;
+  }
+
   function render() {
     if (torn) return;
     const W = CLAIM_WORDS;
@@ -314,7 +346,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
         h += `<p data-cl-waiting>${esc(W.waiting(name, whenText(waiting.expires_at)))}</p>
           <button type="button" class="cl-btn" data-cl-act="cancel">${esc(W.takeBack)}</button>`;
       }
-      h += `${sharesHTML()}<button type="button" class="cl-btn is-go" data-cl-act="make">${esc(waiting ? W.makeAgain : W.make)}</button>`;
+      h += `${goesHTML()}${sharesHTML()}<button type="button" class="cl-btn is-go" data-cl-act="make">${esc(waiting ? W.makeAgain : W.make)}</button>`;
     }
     if (phase === 'made' && made) {
       const url = joinURL(made.token, loc);
@@ -341,6 +373,15 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
       if (torn) return;
       if (r.status !== 200) { phase = 'error'; render(); return; }
       waiting = (r.body?.invites || [])[0] || null;
+      const g = await client.handover?.(person.id);
+      if (torn) return;
+      if (g?.status === 200) {
+        try { const m = await import('./modules_catalog.js'); titleOf = (t) => m.CATALOG.find((x) => x.type === t)?.title || t.replace(/_/g, ' '); } catch { /* the types' own names */ }
+        goes = { dashboards: g.body?.dashboards || [], settings: !!g.body?.settings, themes: g.body?.themes || [] };
+        for (const d of goes.dashboards) if (d.goes.length + d.fresh.length) goPicked.add(d.id);
+        goLook = goes.settings || goes.themes.length > 0;
+      }
+      if (torn) return;
       phase = 'choose';
     } catch { phase = 'error'; }
     render();
@@ -350,7 +391,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
     said = '';
     const shares = sharesFrom(options.filter((o) => picked.has(o.id)).map((o) => o.id), msgs);
     try {
-      const r = isClaim ? await client.invite(person.id, { shares }) : await client.connect({ shares });
+      const r = isClaim ? await client.invite(person.id, { shares, ...(goes ? { dashboards: [...goPicked], settings: goLook } : {}) }) : await client.connect({ shares });
       if (torn) return;
       if (r.status !== 200 || !r.body?.token) { said = r.body?.text || r.body?.detail || CLAIM_WORDS.failed; render(); return; }
       made = { token: r.body.token, invite: r.body.invite };
@@ -394,7 +435,10 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
   }
   function onInput(e) {
     const t = e.target;
-    if (t?.matches?.('[data-cl-share]')) {
+    if (t?.matches?.('[data-cl-go]')) {
+      if (t.checked) goPicked.add(t.dataset.clGo); else goPicked.delete(t.dataset.clGo);
+    } else if (t?.matches?.('[data-cl-look]')) goLook = t.checked;
+    else if (t?.matches?.('[data-cl-share]')) {
       if (t.checked) picked.add(t.dataset.clShare); else picked.delete(t.dataset.clShare);
       render();
     } else if (t?.matches?.('[data-cl-msg]')) {
