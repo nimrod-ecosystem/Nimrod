@@ -415,7 +415,7 @@ export const CATALOG = [
       + 'to the same account.',
     why: 'Words from a person who was here, in their own name, where they will be seen. It can look like '
       + 'a sticky note, or sit on the fridge or a desk. It can be read aloud. Change it by typing or, with no '
-      + 'keyboard, by picking a ready-made note. Every earlier note is kept and can be put back.',
+      + 'keyboard, by picking a ready-made note. Earlier notes can be put back for 30 days.',
   },
   // Row 2.37 item 5: an optional drawn avatar for a person ("kind of like Miis"), or a picture instead.
   {

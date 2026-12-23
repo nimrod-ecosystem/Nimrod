@@ -67,13 +67,13 @@ export const VISIT_WORDS = Object.freeze({
 
 export const OLDER_WORDS = Object.freeze({
   see: 'See older messages',
-  seeShort: 'Every message left for you',
+  seeShort: 'Messages left for you',
   title: 'Older messages',
-  lead: 'Every message left for you, newest first.',
+  lead: 'Messages left for you, newest first. One that is not showing any more leaves this site after 30 days, or sooner if it is saved in your Nimrod folder.',
   none: 'No messages yet. When someone leaves you one, it shows here.',
   more: 'Show more',
   moreShort: 'Older ones',
-  end: 'That is every message left for you.',
+  end: 'That is every message still here.',
   loading: 'Loading…',
   failed: 'Your messages could not be read just now. Try again in a little while.',
   on: (screen) => (screen ? `, on ${screen}` : ''),

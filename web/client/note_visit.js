@@ -198,7 +198,7 @@ export function mountNoteVisit(root, {
       <div class="nv">
         ${head}
         <p class="h-hint">Leave the note on ${esc(who)}’s screen. It shows on the screen with your name and the time,
-          and every earlier note is kept.</p>
+          and stays until it is changed. An earlier note leaves this site after 30 days.</p>
         ${screens.length > 1 ? `<div class="r-chips" data-nv-screens>${screens.map((s) => `
           <button class="r-chip${s.id === cur.id ? ' on' : ''}" data-nv-screen="${esc(s.id)}" aria-pressed="${s.id === cur.id}">${esc(s.name)}</button>`).join('')}</div>` : ''}
         ${cur.has_note ? '' : `<p class="h-hint" data-nv-nopanel>${esc(cur.name)} does not show notes yet. A note you leave is kept, and shows as soon as it does.</p>`}

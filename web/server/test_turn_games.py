@@ -316,6 +316,85 @@ notes_kept = appmod.store.STORAGE_NOTES
 check("*** the public list of what is kept has both, and says the same number of days ***",
       all(f"{T.KEEP_DAYS} days" in notes_kept[t][0] for t in ("turn_games", "chat_messages")))
 check("...and the log's own entry says a turn notice stays in it", "your turn" in notes_kept["events"][0].replace('"', "") and "Nothing is removed" in notes_kept["events"][0])
+
+section("*** a message leaves a day after both have it saved (row 2.736) ***")
+import team_room  # noqa: E402
+import notes  # noqa: E402
+
+
+def keep(u, person=None, **said):
+    path = f"/api/people/{person or me[u]}/keep"
+    return req("POST", u, path, said).json() if said else req("GET", u, path).json()
+
+
+def rewind(**cols):      # as if it had happened two days ago
+    with appmod.store._tx() as cur:
+        for col, table in cols.items():
+            cur.execute(f"UPDATE {table} SET {col}='2026-01-01T00:00:00+00:00' WHERE {col} IS NOT NULL")
+    appmod._tidied[0] = float("-inf")
+
+
+here = lambda: [m["text"] for m in read(PAT, me[SAM])["messages"]]  # noqa: E731
+check("one day, the same as the team room's, which the one tidy uses for both", chats.SAVED_DAYS == team_room.SAVED_DAYS == 1)
+check("...and the public list says it", "a day after both of you have it saved" in notes_kept["chat_messages"][0])
+mine = keep(SAM)
+theirs = {m["text"]: m for m in mine["messages"]}
+check("*** Sam is offered what Sam wrote; not what Pat wrote and Sam has not read ***", "slowpoke" in str(theirs) and "busy today" in theirs and "Nice word!" not in theirs, str(list(theirs)))
+check("...with who it was with, and when it leaves", theirs["busy today"]["name"] == "Pat" and theirs["busy today"]["mine"] and theirs["busy today"]["goes"] > theirs["busy today"]["at"])
+nice = next(m for m in read(SAM, me[PAT])["messages"] if m["text"] == "Nice word!")
+check("...and saying an unread one is saved does nothing", keep(SAM, messages=[nice["id"]])["messages"] == 0)
+req("PUT", SAM, f"/api/people/{me[SAM]}/chats/{me[PAT]}/seen", {"id": nice["id"]})
+check("read: now it is offered", "Nice word!" in [m["text"] for m in keep(SAM)["messages"]])
+check("*** somebody else's, a stranger's or a made up number: nothing ***", keep(STR, messages=[nice["id"]])["messages"] == 0
+      and req("GET", STR, f"/api/people/{me[PAT]}/keep").status_code == 404 and req("POST", STR, f"/api/people/{me[PAT]}/keep", {"messages": [nice["id"]]}).status_code == 404)
+check("Sam has it saved, and is not offered it again", keep(SAM, messages=[nice["id"]])["messages"] == 1 and "Nice word!" not in [m["text"] for m in keep(SAM)["messages"]])
+rewind(to_saved="chat_messages")
+check("*** Sam saved it days ago and Pat has not: it is still here ***", "Nice word!" in here())
+check("Pat saves it: it says it leaves tomorrow, and is here until then", keep(PAT, messages=[nice["id"]])["messages"] == 1 and "Nice word!" in here()
+      and next(m for m in read(PAT, me[SAM])["messages"] if m["id"] == nice["id"])["goes"] < theirs["busy today"]["goes"])
+rewind(from_saved="chat_messages")
+check("*** a day after both: gone, and nothing else is ***", "Nice word!" not in here() and "busy today" in here(), str(here()))
+with appmod.store._tx() as cur:
+    cur.execute("UPDATE chat_messages SET passes=NULL, from_saved='2026-01-01T00:00:00+00:00', to_saved='2026-01-01T00:00:00+00:00' WHERE text='busy today'")
+appmod._tidied[0] = float("-inf")
+check("*** one from before this was built keeps the time it was given ***", "busy today" in here() and "busy today" not in [m["text"] for m in keep(PAT)["messages"]])
+
+section("*** the site keeps only the note that is showing ***")
+scr = req("POST", PAT, "/api/profiles", {"name": "Kitchen", "person_id": me[PAT]}).json()["id"]
+note = lambda words, **d: req("POST", PAT, f"/api/profiles/{scr}/events/note", {"kind": "note", "data": {"text": words, "author": "Jo", **d}})  # noqa: E731
+shown = lambda: [e["data"]["text"] for e in req("GET", PAT, f"/api/profiles/{scr}/events/note").json()["events"]]  # noqa: E731
+with appmod.store._tx() as cur:         # one left before this was built
+    cur.execute("INSERT INTO events(user_id, profile_id, stream, kind, data, created_at) VALUES(?,?,?,?,?,?)",
+                (PAT, scr, "note", "note", json.dumps({"text": "from before", "author": "Jo"}), "2026-01-01T00:00:00+00:00"))
+for words in ("one", "two", "three"):
+    assert note(words).status_code == 200
+check("the screen is sent them oldest first, the older log's before the rest", shown() == ["from before", "one", "two", "three"], str(shown()))
+check("a short read is the newest", [e["data"]["text"] for e in req("GET", PAT, f"/api/profiles/{scr}/events/note?limit=2").json()["events"]] == ["two", "three"])
+hist = req("GET", PAT, f"/api/people/{me[PAT]}/notes/history?limit=2").json()
+rest = req("GET", PAT, f"/api/people/{me[PAT]}/notes/history?limit=2&before={hist['next']}").json()
+check("*** older messages: a page at a time, across both ***", [m["text"] for m in hist["messages"] + rest["messages"]] == ["three", "two", "one", "from before"], str([hist, rest]))
+check("*** none of it is in the log nothing is removed from ***", appmod.store._rows_before("events", PAT, [scr], ["note"], "note", None, 50)[0]["data"]["text"] == "from before")
+off = keep(PAT)["notes"]
+check("*** offered for saving: the ones not showing ***", [(n["text"], n["screen"], n["author"]) for n in off] == [("one", "Kitchen", "Jo"), ("two", "Kitchen", "Jo")], str(off))
+top = req("GET", PAT, f"/api/profiles/{scr}/events/note").json()["events"][-1]["id"]
+check("the one showing cannot be called saved", keep(PAT, notes=[off[0]["id"], top])["notes"] == 1)
+rewind(saved_at="screen_notes")
+check("*** saved, a day later: gone; the others are not ***", shown() == ["from before", "two", "three"], str(shown()))
+rewind(created_at="screen_notes")
+check("*** nobody saved it: 30 days after it was replaced; the one showing stays, however old ***", shown() == ["from before", "three"], str(shown()))
+note("", via=notes.TAKEN_DOWN)
+rewind(created_at="screen_notes")
+last = req("GET", PAT, f"/api/profiles/{scr}/events/note").json()["events"][-1]
+check("*** taken down: the words go in time, and an older note does not come back in their place ***",
+      last["data"].get("via") == notes.TAKEN_DOWN and "three" not in shown(), str(shown()))
+check("a screen taken away takes its notes", req("DELETE", PAT, f"/api/profiles/{scr}").status_code == 200 and appmod.store.list_events(PAT, scr, "note", 9)["total"] == 1)
+
+section("nothing one person sends another is kept with no end to it")
+with appmod.store._tx() as cur:
+    cur.execute("SELECT DISTINCT stream FROM events WHERE data LIKE '%Nice word%' OR data LIKE '%busy today%' OR data LIKE '%three%'")
+    check("*** no words of a message or a note are in the log ***", cur.fetchall() == [])
+
+section("*** the days themselves ***")
 with appmod.store._tx() as cur:
     cur.execute("UPDATE turn_games SET updated_at='2026-01-01T00:00:00+00:00'")
     cur.execute("UPDATE chat_messages SET created_at='2026-01-01T00:00:00+00:00' WHERE conv=?", (chats.conversation(me[PAT], me[SAM]),))

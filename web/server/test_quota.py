@@ -275,7 +275,7 @@ r = c.post(note_url, json={"kind": "note", "data": {"text": "Thinking of you tod
 check("setup: the visitor leaves a note", r.status_code == 200, r.text)
 own1, vis1 = store.account_usage(OWN), store.account_usage(VIS)
 check("*** the note counts against the visitor who left it ... ***",
-      vis1["bytes"] > vis0["bytes"] and vis1["tables"]["events"]["rows"] == vis0["tables"].get("events", {}).get("rows", 0) + 1,
+      vis1["bytes"] > vis0["bytes"] and vis1["tables"]["screen_notes"]["rows"] == vis0["tables"].get("screen_notes", {}).get("rows", 0) + 1,
       (vis0, vis1))
 check("*** ... and not against the person it was left for ***", own1["bytes"] == own0["bytes"], (own0, own1))
 setlimit(own1["bytes"] - 1)                    # the RECIPIENT is over the limit; the visitor is far under it

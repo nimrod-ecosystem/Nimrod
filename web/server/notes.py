@@ -30,6 +30,11 @@ WHO WROTE IT IS THE SERVER'S ANSWER. The row's `author` is the writing account's
 (or "Someone" if it has none, or if the writer asked to be "Someone"), whatever the body said,
 and the account itself is stamped in the row's `principal_id` column - which the owner reads
 and a visitor never does. "Someone" hides the writer from the room, never from the owner.
+
+WHERE A NOTE IS KEPT, AND FOR HOW LONG (row 2.736; Mike, 2026-12-23, yes to "the site keeps only the note that's showing on a
+screen right now"). In its own table (db.py `screen_notes`), not in the append-only log. The one showing stays until it is
+changed or taken down. After that it waits as a message does: a day after the person's Nimrod folder has it, or 30 days with
+no folder (chats.SAVED_DAYS, turn_games.KEEP_DAYS). Notes from before that day are still in the log, and still listed.
 """
 
 from __future__ import annotations
@@ -52,6 +57,9 @@ NOTE_STREAMS = ("note", "note2", "note3")
 # `from` = the row it took down. The history is never shortened - "nothing showing" is just the
 # newest entry - and it needs no permission of its own: whoever may leave a note may take one down.
 TAKEN_DOWN = "taken down"
+# The new table's numbers start here, above any the log has given out, so a note is newer than every older one by its number
+# too: "See older messages" pages by it, and the panel sorts by it when two notes have one time. A billion: see recommend.py.
+NOTES_FROM = 1_000_000_000
 VIA = ("changed", "put back", TAKEN_DOWN)
 
 # WHERE THE TICK LIVES: the person's own row (person state, key `input-bindings` - the client's
@@ -63,6 +71,10 @@ WRITERS_FIELD = "noteWriters"
 
 # A display name: the same characters a person or screen name allows (app.NAME_RE), shorter.
 DISPLAY_NAME_RE = re.compile(r"^[\w .,'’\-]{1,%d}$" % MAX_NAME)
+
+
+def is_note(stream: str, kind: str) -> bool:
+    return kind == NOTE_KIND and stream in NOTE_STREAMS
 
 
 def writers_from(row: dict | None) -> set[str]:
@@ -147,9 +159,8 @@ def visible_row(e: dict) -> dict:
 # Mike, 2026-10-04 (DECISIONS.md "People across accounts", item 9): "you can scroll back through your old notes".
 # The person's own history across all their screens and all three note streams, newest first, a page at a time.
 #
-# HOW FAR BACK IT GOES: to the first note ever left. Notes are rows in the append-only `events` table, which a
-# trigger keeps from being changed or deleted (the note's history is the note - see the header), so nothing here
-# prunes, and this changes no retention: it reads what was already kept.
+# HOW FAR BACK IT GOES: to what the site still has. A note that has left (see the header) is in the person's Nimrod folder,
+# if they have one. The notes from before 2026-12-23 are in the append-only log, so they are all still listed.
 #
 # WHAT IS LEFT OUT: a take-down (it has no words) and a "put back" (the same note shown again, already in the list
 # once). WHAT A ROW SAYS: the words, who signed it, when, and which screen - never which login wrote it (the owner's

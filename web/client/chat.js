@@ -8,11 +8,16 @@
 //
 // ONE SWITCH can open a conversation, read it and send a ready-made reply: every button here is a stop in whichever
 // panel's walk holds it (`data-pp-stop`, the people page's). Typing your own words needs a keyboard, on the screen or not.
+//
+// THE SITE PASSES A MESSAGE ALONG AND DOES NOT KEEP IT (row 2.736, 2026-12-23; chats.py). So each one says the day it leaves,
+// what has been read is saved in this person's Nimrod folder if this device has one (message_keep.js), and a phone or computer
+// has "Save a copy". Not on a screen in a room, where a saved file has nowhere to go and the button would be one more stop.
 
 import { createSiteFeed, sendToSite } from './site_feed.js';
 import { whenOf, whenWords } from './modules/note.js';
 import { watchShownOn, tellShownOn } from './shown_elsewhere.js';
 import { theirTheme, theirThemeOn, setTheirTheme, THEIR_WORDS } from './their_theme.js';
+import { keepMessages, allowKeep, copyText, fileWord } from './message_keep.js';
 
 export const CHAT_MAX = 280;      // = chats.py MAX_TEXT
 // READY-MADE REPLIES, ARGUED: four, because each is one more stop for one switch. Everyday ones here; a game gives its own.
@@ -22,7 +27,16 @@ export const CHAT_WORDS = Object.freeze({
   writeTo: 'Write to', back: 'All conversations', earlier: 'Show earlier messages', send: 'Send', type: 'Write a message',
   off: 'You cannot write to them now. They have messages turned off, or you are no longer connected.',
   failed: 'That message did not go. Your words are still here: try again.', lost: 'Messages could not be read just now.',
+  beta: 'Beta', leaves: (day) => `Leaves this site ${day}`, copy: 'Save a copy', copyFailed: 'That could not be saved just now. Try again in a little while.',
+  recommended: 'Recommended:', recommends: (title) => `Recommended ${title || 'a song or video'}`, allow: 'Save messages in my Nimrod folder',
+  // What this device can do with them (message_keep.js keepState).
+  kept: { ready: 'Messages you have read are saved in your Nimrod folder. One leaves this site a day after both of you have it saved, or after 30 days.',
+    ask: 'A message leaves this site after 30 days, or a day after both of you have it saved. Your browser wants a press before it can save them.',
+    none: 'A message leaves this site after 30 days.', noneCopy: 'A message leaves this site after 30 days. To save a copy, open the conversation.',
+    error: 'Your messages could not be saved in your Nimrod folder just now. They stay here, up to 30 days, and it will try again.' },
 });
+/** "Jan 22": the day a message leaves, on this device's clock. PURE. */
+export const dayWords = (at) => { const d = new Date(at); return Number.isFinite(+d) ? new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(d) : ''; };
 
 // ---- "show it here, unless another panel does" (shown_elsewhere.js) ---------------------------------------------------
 const TOPICS = Object.freeze({ shown: 'chat/shown', ask: 'chat/ask', source: 'conversations' });
@@ -44,9 +58,12 @@ const base = (pid) => `/api/people/${encodeURIComponent(pid)}/chats`;
  * Show this person's conversations in `host`, or only the one with `withId`.
  * `personId()` whose; `news` the site's live line (site_feed.js); `quick` the ready-made replies;
  * `close` { label, press() }: a way back to what the conversation covers;
- * `onNew(n)` told how many messages have not been read (while hidden, nothing counts as read).
+ * `onNew(n)` told how many messages have not been read (while hidden, nothing counts as read);
+ * `saveCopy` this is somebody's own phone or computer: "Save a copy", and a recommended song or video is a link;
+ * `keep` a test's own { store, find } for the Nimrod folder.
  */
-export function mountChat(host, { personId, user = null, news = null, withId = '', quick = QUICK, close = null, onNew = null, onDrawn = null, fetchImpl } = {}) {
+export function mountChat(host, { personId, user = null, news = null, withId = '', quick = QUICK, close = null, onNew = null, onDrawn = null, saveCopy = false,
+  keep = {}, fetchImpl } = {}) {
   const only = !!withId;
   const pid = () => { try { return (typeof personId === 'function' ? personId() : personId) || ''; } catch { return ''; } };
   const opts = { user, ...(fetchImpl ? { fetchImpl } : {}) };
@@ -55,6 +72,7 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
   let open = withId;               // the other person's id
   let rows = [];                   // the open conversation, oldest first
   let more = false, may = true, dead = false, said = '', sending = false, picking = false, drawn = '', told = -1, seenSent = 0;
+  let kept = '';                   // message_keep.js: 'ready' | 'ask' | 'none' | 'error', '' until it has looked
 
   const href = new URL('./chat.css', import.meta.url).href;
   host.innerHTML = `<link rel="stylesheet" href="${esc(href)}"><div class="cv" data-cv data-pp-card="chat">
@@ -74,21 +92,37 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
   const visible = () => host.ownerDocument.visibilityState === 'visible' && host.getClientRects().length > 0;
   const fresh = () => (list?.chats || []).filter((c) => !only || c.id === open).reduce((n, c) => n + c.new, 0);
 
+  /** Save what is waiting in this person's own folder. Never asks for anything; what it finds is said under the list. */
+  async function save(force = false) {
+    const r = await keepMessages({ personId: pid(), user, fetchImpl, force, ...keep });
+    if (dead) return;
+    if (r.state !== kept) { kept = r.state; draw(); }
+  }
+  const small = (m) => [whenWords(whenOf({ created_at: m.at })), m.goes ? CHAT_WORDS.leaves(dayWords(m.goes)) : ''].filter(Boolean).join(' · ');
+  function recHtml(r) {
+    if (!r) return '';
+    const title = esc(r.title || 'a song or video');
+    return `<span class="cv-rec">${CHAT_WORDS.recommended} ${saveCopy && /^https:\/\//.test(r.url || '') ? `<a href="${esc(r.url)}" target="_blank" rel="noopener noreferrer">${title}</a>` : `<b>${title}</b>`}</span>`;
+  }
+  const lastWords = (m) => m.text || (m.rec ? CHAT_WORDS.recommends(m.rec.title) : '');
+
   function draw() {
     if (dead) return;
     const chats = list?.chats || [];
     let top = '', log = '';
     if (open) {
       top = `${close ? btn('close', `‹ ${esc(close.label)}`) : ''}${only ? '' : btn('list', `‹ ${CHAT_WORDS.back}`)}<b class="cv-name">${esc(nameOf(open))}</b>`
-        + (look.offered() ? btn('look', esc(theirThemeOn() ? THEIR_WORDS.off : THEIR_WORDS.on(nameOf(open)))) : '');
+        + (look.offered() ? btn('look', esc(theirThemeOn() ? THEIR_WORDS.off : THEIR_WORDS.on(nameOf(open)))) : '')
+        + (saveCopy && rows.length ? btn('copy', CHAT_WORDS.copy) : '');
       log = `${more ? btn('earlier', CHAT_WORDS.earlier) : ''}${rows.length ? rows.map((m) => `<p class="cv-msg${m.mine ? ' is-mine' : ''}"><span class="cv-who">${m.mine ? 'You' : esc(nameOf(open) || 'They')}</span>`
-        + `<span class="cv-words">${esc(m.text)}</span><small>${esc(whenWords(whenOf({ created_at: m.at })))}</small></p>`).join('') : `<p class="cv-note">${CHAT_WORDS.none}</p>`}`;
+        + `${recHtml(m.rec)}<span class="cv-words">${esc(m.text)}</span><small>${esc(small(m))}</small></p>`).join('') : `<p class="cv-note">${CHAT_WORDS.none}</p>`}`;
     } else {
       const rest = (list?.people || []).filter((p) => p.may && !chats.some((c) => c.id === p.id));
       top = `<b class="cv-name">${CHAT_WORDS.title}</b>`;
-      log = chats.map((c) => btn('open', `<b>${esc(c.name || 'Somebody')}</b>${c.new ? ` <span class="cv-new">${c.new} new</span>` : ''}<small>${c.last.mine ? 'You: ' : ''}${esc(c.last.text)}</small>`, c.id, 'cv-row')).join('')
+      log = chats.map((c) => btn('open', `<b>${esc(c.name || 'Somebody')}</b>${c.new ? ` <span class="cv-new">${c.new} new</span>` : ''}<small>${c.last.mine ? 'You: ' : ''}${esc(lastWords(c.last))}</small>`, c.id, 'cv-row')).join('')
         + (rest.length ? (picking || rest.length === 1 ? rest.map((p) => btn('open', `${CHAT_WORDS.writeTo} ${esc(p.name)}`, p.id)).join('') : btn('pick', `${CHAT_WORDS.writeTo} somebody`)) : '')
         || (list ? `<p class="cv-note">${esc(list.why || CHAT_WORDS.nobody)}</p>` : '');
+      if (kept && chats.length) log += `<p class="cv-note cv-kept"><span class="cv-new">${CHAT_WORDS.beta}</span> ${esc(CHAT_WORDS.kept[kept === 'none' && saveCopy ? 'noneCopy' : kept])}</p>${kept === 'ask' ? btn('allow', CHAT_WORDS.allow) : ''}`;
     }
     const quickHtml = open && may ? quick.map((q, i) => btn('quick', esc(q), i, 'cv-q')).join('') : '';
     const now = JSON.stringify([top, log, quickHtml]);
@@ -133,10 +167,10 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     const last = rows.filter((m) => !m.mine).at(-1)?.id || 0;
     if (!open || !last || last <= seenSent || !visible() || !fresh()) return;
     seenSent = last;
-    sendToSite('PUT', `${base(pid())}/${encodeURIComponent(open)}/seen`, { id: last }, opts).then((r) => { if (!r.ok) seenSent = 0; else feed.read(); });
+    sendToSite('PUT', `${base(pid())}/${encodeURIComponent(open)}/seen`, { id: last }, opts).then((r) => { if (!r.ok) seenSent = 0; else { feed.read(); save(true); } });
   }
   const feed = createSiteFeed({ ...opts, news, path: () => (pid() ? base(pid()) : ''), url: () => (pid() ? base(pid()) : ''),
-    onData: (d) => { if (!only) host.hidden = false; list = { chats: d.chats || [], people: d.people || [], why: d.why || '' }; draw(); if (open) readOpen(); },
+    onData: (d) => { if (!only) host.hidden = false; list = { chats: d.chats || [], people: d.people || [], why: d.why || '' }; draw(); if (open) readOpen(); if (list.chats.length || !kept) save(); },
     // Not signed in here, or a site without conversations: nothing is shown, rather than a box that says it is broken.
     onFail: (status) => { if (list) return; if (!only && [401, 403, 404].includes(status)) { host.hidden = true; return; } said = CHAT_WORDS.lost; draw(); } });
 
@@ -157,8 +191,25 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     if (r.ok) { if (id === open) { rows = [...rows.filter((m) => m.id !== r.body.id), r.body]; if (text.value.trim() === t) text.value = ''; } }
     else said = r.said || CHAT_WORDS.failed;
     draw();
-    if (r.ok) { $('log').scrollTop = $('log').scrollHeight; feed.read(); }
+    if (r.ok) { $('log').scrollTop = $('log').scrollHeight; feed.read(); save(true); }
     return r.ok;
+  }
+  /** The whole conversation that is still here, as one file. */
+  async function copy() {
+    const id = open;
+    let all = rows.slice(), left = more;
+    while (left && all.length) {
+      const r = await sendToSite('GET', `${base(pid())}/${encodeURIComponent(id)}?before=${all[0].id}`, undefined, opts);
+      if (dead || id !== open) return false;
+      if (!r.ok || !Array.isArray(r.body?.messages)) { said = CHAT_WORDS.copyFailed; draw(); return false; }
+      all = [...r.body.messages, ...all]; left = !!r.body.more && r.body.messages.length > 0;
+    }
+    const doc = host.ownerDocument, a = doc.createElement('a');
+    a.href = URL.createObjectURL(new Blob([copyText(nameOf(id), all)], { type: 'text/markdown' }));
+    a.download = `Messages with ${fileWord(nameOf(id))}.md`;
+    doc.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);       // long enough for a slow phone to have begun
+    return true;
   }
   host.addEventListener('click', (e) => {
     const b = e.target instanceof Element ? e.target.closest('[data-cv-act]') : null;
@@ -173,6 +224,8 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     else if (what === 'earlier') readOpen({ before: rows[0]?.id });
     else if (what === 'quick') send(quick[Number(b.dataset.id)]);
     else if (what === 'send') send(text.value);
+    else if (what === 'copy') copy();
+    else if (what === 'allow') allowKeep(keep).then(() => save(true));
   }, { signal: ac.signal });
   form.addEventListener('submit', (e) => { e.preventDefault(); send(text.value); }, { signal: ac.signal });
   // Enter sends, Shift and Enter is a new line; and a key typed here is not the screen's.
@@ -186,7 +239,7 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
   return {
     ready, send, open: show, look: () => { draw(); $('log').scrollTop = $('log').scrollHeight; seen(); }, focus: () => text.focus({ preventScroll: true }),
     quick: () => (may && list ? quick.slice() : []), unread: fresh,
-    __probe: () => ({ open, rows: rows.slice(), list, may, more, said }),
+    __probe: () => ({ open, rows: rows.slice(), list, may, more, said, kept }),
     destroy() { dead = true; ac.abort(); feed.destroy(); look.destroy(); host.innerHTML = ''; },
   };
 }

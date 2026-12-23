@@ -204,7 +204,7 @@ export function spoken(e, { readAuthor = true } = {}) {
 registerModule(
   { type: 'note', title: 'Note from someone', core: 'new',
     description: 'A short note somebody leaves, with who wrote it and when. It can be read aloud. It can '
-      + 'be changed from the screen or from another one. Every earlier note is kept.',
+      + 'be changed from the screen or from another one. Earlier notes stay for a while and can be put back.',
     // `local`: it shows and keeps a note with no server (kept only on this panel then). Sharing it
     // across panels and screens needs the platform's events stream.
     dependsOn: 'local', importance: 'optional', settings: SETTINGS },

@@ -32,7 +32,11 @@ This file is the rules, pure and tested alone (test_recommend.py), the same shap
                The picture is kept only if it is https on the provider's own image hosts (THUMB_HOSTS),
                re-checked when it is read back, because the page draws it.
 
-  fold         WHAT THE RECIPIENT SEES, from an append-only stream on the person (like the note: nothing is
+  WHERE IT IS KEPT (row 2.736; Mike, 2026-12-23: "recommendations should just go like a message"): in the message it
+               was sent with (chats.py), and it goes when that message goes. The ones sent before that are still in
+               the append-only stream below, and both are shown together.
+
+  fold         THE OLDER ONES, from an append-only stream on the person (like the old notes: nothing is
                ever deleted). `recommend` rows are the recommendations; `seen` and `dismissed` rows point at
                one by id. The newest first, dismissed ones left out, every row re-checked on the way out
                (the owner can write any row to their own person's stream through the generic event route,
@@ -61,6 +65,16 @@ REC_KIND = "recommend"
 SEEN_KIND = "seen"
 DISMISSED_KIND = "dismissed"
 MARKS = {"seen": SEEN_KIND, "dismissed": DISMISSED_KIND}
+
+# A recommendation that is a message is known to a page by its message's number above this one, so it is never mistaken
+# for an older one in the log, whose numbers are small. A billion: far past any log this site will hold, and a number a
+# browser still holds exactly.
+MESSAGE_BASE = 1_000_000_000
+
+
+def message_id(chat_id: int) -> int:
+    return MESSAGE_BASE + int(chat_id)
+
 
 # The note's own limit (notes.MAX_TEXT), on purpose: a message with a song is the same kind of line as a note,
 # and nobody should have to learn two limits for "a few words to somebody". Refused rather than cut, same reason.

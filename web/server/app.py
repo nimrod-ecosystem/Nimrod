@@ -1574,6 +1574,8 @@ def list_events(pid: str, stream: str, limit: int = 50, user: str = Depends(curr
     _check(pid, ID_RE, "profile id")
     _check(stream, ID_RE, "event stream")
     owned_profile(user, pid)
+    if stream in notes.NOTE_STREAMS:
+        _waits_since()              # a note that is no longer showing goes when its time is up
     return store.list_events(user, pid, stream, max(1, min(limit, 500)))
 
 
@@ -3019,7 +3021,7 @@ def _waits_since() -> str:
     since = _iso_in_days(-turn_games.KEEP_DAYS)
     if time.monotonic() - _tidied[0] >= TIDY_S:
         _tidied[0] = time.monotonic()
-        store.drop_waited(since, _iso_in_days(-team_room.SAVED_DAYS))
+        store.drop_waited(since, _iso_in_days(-chats.SAVED_DAYS))      # = team_room.SAVED_DAYS (test_turn_games.py)
     return since
 
 
@@ -3353,6 +3355,50 @@ def seen_chat(person_id: str, other: str, body: ChatSeen, user: str = Depends(cu
     return {"ok": True}
 
 
+# ---- KEPT IN THE PERSON'S OWN FOLDER (chats.py "SOONER, ONCE BOTH HAVE IT"; client/message_keep.js does the writing)
+class KeptIds(BaseModel):
+    messages: list[int] = []
+    notes: list[int] = []
+
+
+def _screen_names(user: str, person_id: str) -> dict[str, str]:
+    return {s["id"]: s["name"] for s in store.list_profiles(user, person_id)}
+
+
+@app.get("/api/people/{person_id}/keep")
+def to_keep(person_id: str, user: str = Depends(current_user)):
+    """What this person's own folder does not have yet: their messages, once read, and the notes no longer showing on their
+    screens. The person's own login only. `more`: there is another page once these are said to be saved."""
+    _check(person_id, ID_RE, "person id")
+    owned_person(user, person_id)
+    seen, _ = _chat_seen(user, person_id)
+    partners = _partners(user, person_id)
+    rows = [r for r in store.chat_unsaved(person_id, _waits_since()) if chats.saveable(r, person_id, seen)]
+    out = []
+    for r in rows[:chats.WAITING_MAX]:
+        wrote = r["from_person"] == person_id
+        other = r["to_person"] if wrote else r["from_person"]
+        name = (partners.get(other) or {}).get("name") or (r["to_name"] if wrote else r["from_name"])
+        out.append({**chats.seen_view(r, person_id), "with": other, "name": name})
+    screens = _screen_names(user, person_id)
+    waiting = store.notes_waiting(user, list(screens), chats.WAITING_MAX)
+    return {"name": (store.get_person(user, person_id) or {}).get("name") or "", "messages": out, "more": len(rows) > chats.WAITING_MAX or len(waiting) == chats.WAITING_MAX,
+            "notes": [{"id": n["id"], "screen": screens[n["profile_id"]], "at": n["created_at"],
+                       **{k: n["data"].get(k) or "" for k in ("text", "author", "via")}} for n in waiting]}
+
+
+@app.post("/api/people/{person_id}/keep")
+def kept(person_id: str, body: KeptIds, user: str = Depends(current_user)):
+    """These are in a file in the person's own folder, and were read back from it."""
+    _check(person_id, ID_RE, "person id")
+    owned_person(user, person_id)
+    seen, _ = _chat_seen(user, person_id)
+    may = {r["id"] for r in store.chat_unsaved(person_id, _waits_since()) if chats.saveable(r, person_id, seen)}
+    ids = [i for i in body.messages[:chats.WAITING_MAX] if i in may]
+    return {"messages": store.chat_saved(person_id, ids),
+            "notes": store.notes_saved(user, list(_screen_names(user, person_id)), body.notes[:chats.WAITING_MAX])}
+
+
 # ------------------------------------------------------------ THE TEAM ROOM (team_room.py, row 2.731)
 # Short posts between the site's owner and the AIs working on the site. Who may do what is team_room.py's four rules.
 TEAM_PATH = "/api/team"
@@ -3567,33 +3613,48 @@ def send_recommendation(person_id: str, body: RecommendPost, user: str = Depends
         raise HTTPException(status_code=429, detail="That is a lot of recommendations - try again in a few minutes.")
     _, about = _rec_about(body.link)
     data = recommend.build_row(ref, about, message=message, from_name=from_name, from_person=from_person)
-    # quota.py rule 2: counted against the SENDER (as a note is).
-    adding = _event_size(owner, person_scope(person_id), recommend.STREAM, recommend.REC_KIND, data, user, "human")
+    # IT IS A MESSAGE (chats.py): one copy, in the conversation, gone when the message goes. The names are what each calls
+    # the other. Counted against the SENDER (quota.py rule 2), as a message is.
+    sender = from_person or store.ensure_default_person(user)     # a message is from a person, so it can be answered
+    known_as = (_partners(owner, person_id).get(sender) or {}).get("name") or data["from_name"]
+    theirs = (_partners(user, sender).get(person_id) or {}).get("name") or (store.person_row(person_id) or {}).get("name") or notes.SOMEONE
+    adding = _event_size(user, person_scope(sender), "chat", "chat", {"rec": data, "text": message, "names": [known_as, theirs]}, user, "human")
     _room_for(user, adding, "recommendation")
-    row = store.append_event(owner, person_scope(person_id), recommend.STREAM, recommend.REC_KIND, data,
-                             principal_id=user, principal_type="human")
+    row = store.chat_add(chats.conversation(sender, person_id), (user, sender, known_as), (owner, person_id, theirs), message, rec=data)
     _usage.added(user, adding)
     _push.publish(owner, f"/api/people/{person_id}/recommendations")
-    return recommend.visible(row.get("id"), row.get("created_at"), row.get("data") or data)
+    _push.publish(owner, _chats_path(person_id))
+    _push.publish(user, _chats_path(sender))
+    return chats.rec_of(row)
 
 
 @app.get("/api/people/{person_id}/recommendations")
 def list_recommendations(person_id: str, limit: int = 20, user: str = Depends(current_user)):
-    """The person's own: newest first, dismissed ones left out, each with `seen`. Owner only."""
+    """The person's own: newest first, dismissed ones left out, each with `seen`. Owner only. The ones that are messages,
+    and the older ones from the log."""
     _check(person_id, ID_RE, "person id")
     owned_person(user, person_id)
+    want = max(1, min(limit, 50))
+    out = [r for r in map(chats.rec_of, store.chat_recs(person_id, _waits_since(), want)) if r]
     got = store.list_events(user, person_scope(person_id), recommend.STREAM, 500)
-    return {"recommendations": recommend.fold(got["events"], max(1, min(limit, 50)))}
+    out += recommend.fold(got["events"], want)
+    return {"recommendations": sorted(out, key=lambda r: r["at"], reverse=True)[:want]}
 
 
 @app.post("/api/people/{person_id}/recommendations/{rid}/{mark}")
 def mark_recommendation(person_id: str, rid: int, mark: str, user: str = Depends(current_user)):
-    """`seen` (it was played or opened) or `dismissed` (take it off the page). Appended, never deleted. Owner only."""
+    """`seen` (it was played or opened) or `dismissed` (take it off the page). Owner only. The message itself stays in the
+    conversation until its time is up; an older one's mark is appended to the log it is in."""
     _check(person_id, ID_RE, "person id")
     owned_person(user, person_id)
     kind = recommend.MARKS.get(mark)
     if not kind:
         raise HTTPException(status_code=400, detail="only seen or dismissed")
+    if rid > recommend.MESSAGE_BASE:
+        if not store.chat_rec_mark(person_id, rid - recommend.MESSAGE_BASE, mark):
+            raise HTTPException(status_code=404, detail="no such recommendation")
+        _push.publish(user, f"/api/people/{person_id}/recommendations")
+        return {"ok": True, "of": rid, "mark": mark}
     got = store.list_events(user, person_scope(person_id), recommend.STREAM, 500)
     if not any(e.get("id") == rid and e.get("kind") == recommend.REC_KIND for e in got["events"]):
         raise HTTPException(status_code=404, detail="no such recommendation")

@@ -40,6 +40,7 @@ import uuid
 import claims as claim_rules
 import grants
 import links
+import notes as note_rules  # which rows are notes, and where their numbers start
 import provenance
 import score_pass
 import team_room
@@ -47,6 +48,12 @@ import storage_line  # only the history cap, so the privacy page states the numb
 
 log = logging.getLogger("nimrod")
 from datetime import datetime, timedelta, timezone
+
+# What chat_messages gained when a message began to leave once both had saved it, and to carry a recommendation (chats.py).
+CHAT_ADDED = (("passes", "INTEGER"), ("from_saved", "TEXT"), ("to_saved", "TEXT"), ("rec", "TEXT"), ("rec_seen", "INTEGER"),
+              ("rec_gone", "INTEGER"))
+SCREEN_NOTE_COLS = ("user_id TEXT NOT NULL, profile_id TEXT NOT NULL, stream TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, "
+                    "created_at TEXT NOT NULL, principal_id TEXT, principal_type TEXT, saved_at TEXT")
 
 
 def _now() -> str:
@@ -1285,6 +1292,8 @@ class _Store:
         with self._tx() as cur:
             cur.execute(self._q("DELETE FROM profile_modules WHERE profile_id=?"), (pid,))
             cur.execute(self._q("DELETE FROM state WHERE user_id=? AND profile_id=?"), (user_id, pid))
+            # Notes left on it since 2026-12-23 are not the log: they go with the screen (notes.py).
+            cur.execute(self._q("DELETE FROM screen_notes WHERE user_id=? AND profile_id=?"), (user_id, pid))
             cur.execute(self._q("DELETE FROM profiles WHERE id=? AND user_id=?"), (pid, user_id))
 
     def add_module(self, pid: str, type_: str) -> dict:
@@ -1483,6 +1492,8 @@ class _Store:
                             "when, and the name of the person on your login they chose as who "
                             "was reviewing - and the points it earned, on that person's screen. And each \"it is your "
                             "turn\" notice from a game with somebody: who, and which game, not the cards or the words. "
+                            "Notes left on a screen, and songs or videos recommended to you, are here only if they were sent "
+                            "before 23 December 2026. "
                             "Nothing is removed from this log.", True,
                             "when a module you added writes one, or somebody takes their turn in a game with you"),
         # The 30 days are turn_games.KEEP_DAYS; test_turn_games.py fails if the two differ.
@@ -1491,7 +1502,13 @@ class _Store:
                             "A game nobody has touched for 30 days is removed, and so is a finished one after 30 days.", True,
                             "when you or somebody you are connected with starts a game with the other"),
         "chat_messages":   ("The messages you and somebody you are connected with write to each other: the words, who wrote "
-                            "them and when. Each is removed after 30 days.", True, "when one of you writes a message"),
+                            "them and when, and a song or video one of you recommended. Each is removed after 30 days, or "
+                            "a day after both of you have it saved in your own Nimrod folders.", True,
+                            "when one of you writes a message, or recommends a song or video"),
+        "screen_notes":    ("The note showing on a screen: the words, who signed it, when, and which login wrote it. The "
+                            "one showing stays until it is changed or taken down. An earlier one is removed 30 days after "
+                            "that, or a day after it is saved in your own Nimrod folder.", True,
+                            "when somebody leaves a note on one of your screens"),
         "team_keys":       ("Only for the person who runs this site: the name of each AI helper that asked to join their team "
                             "room, when it asked, whether it was let in and when it was last there, and a scrambled copy of "
                             "its key. The key opens that room and nothing else.", False,
@@ -1677,15 +1694,15 @@ class _Store:
                 if table not in present:
                     continue
                 size = " + ".join(self._octets(c) for c in cache[table]) or "0"
-                if table == "events":
+                if table in ("events", "screen_notes"):
                     # Rule 2: this login's own rows (written by it, or by nobody in particular) ...
                     cur.execute(self._q(
-                        f"SELECT COUNT(*), COALESCE(SUM({size}), 0) FROM events t WHERE t.user_id=? "
+                        f"SELECT COUNT(*), COALESCE(SUM({size}), 0) FROM {table} t WHERE t.user_id=? "
                         f"AND (t.principal_id IS NULL OR t.principal_id=t.user_id)"), (account,))
                     n1, b1 = cur.fetchone()
                     # ... and the rows it left in other logins' logs.
                     cur.execute(self._q(
-                        f"SELECT COUNT(*), COALESCE(SUM({size}), 0) FROM events t WHERE t.principal_id=? "
+                        f"SELECT COUNT(*), COALESCE(SUM({size}), 0) FROM {table} t WHERE t.principal_id=? "
                         f"AND t.user_id<>?"), (account, account))
                     n2, b2 = cur.fetchone()
                     n, b = int(n1 or 0) + int(n2 or 0), int(b1 or 0) + int(b2 or 0)
@@ -2182,6 +2199,12 @@ class _Store:
         """
         payload, ts = json.dumps(data), _now()
         ptype = provenance.normalize_principal_type(principal_type)
+        if note_rules.is_note(stream, kind):     # a note waits on the site; it is not the record (notes.py)
+            with self._tx() as cur:
+                nid = self._returning_id(cur, self._q(
+                    "INSERT INTO screen_notes(user_id, profile_id, stream, kind, data, created_at, principal_id, principal_type) "
+                    "VALUES(?,?,?,?,?,?,?,?)"), (user_id, pid, stream, kind, payload, ts, principal_id, ptype))
+            return self._note_event((nid, kind, payload, ts, principal_id, ptype))
         with self._tx() as cur:
             eid = self._returning_id(cur, self._q(
                 "INSERT INTO events(user_id, profile_id, stream, kind, data, created_at, "
@@ -2193,6 +2216,39 @@ class _Store:
                 "session_id": session_id, "principal_id": principal_id,
                 "principal_type": ptype, "attested_by": attested_by,
                 "attested_at": attested_at, "producer_version": producer_version}
+
+    # ---- NOTES ON SCREENS (notes.py, "WHERE A NOTE IS KEPT"): read and written through the event routes, as they were
+    @staticmethod
+    def _note_event(r) -> dict:
+        """(id, kind, data, created_at, principal_id, principal_type) as `list_events` gives a row."""
+        return {"id": r[0], "kind": r[1], "data": json.loads(r[2]), "created_at": r[3], "session_id": None,
+                "principal_id": r[4], "principal_type": r[5], "attested_by": None, "attested_at": None, "producer_version": None}
+
+    # Left open: the caller adds what else the newer note must be, and closes it.
+    _REPLACED = ("EXISTS (SELECT 1 FROM screen_notes n WHERE n.user_id=screen_notes.user_id AND n.profile_id=screen_notes.profile_id "
+                 "AND n.stream=screen_notes.stream AND n.id>screen_notes.id")
+
+    def notes_waiting(self, user_id: str, profile_ids: list[str], limit: int) -> list[dict]:
+        """The notes on these screens that are not showing any more and nobody has saved, oldest first."""
+        if not profile_ids:
+            return []
+        pin = ",".join("?" for _ in profile_ids)
+        with self._tx() as cur:
+            cur.execute(self._q(f"SELECT id, profile_id, data, created_at FROM screen_notes WHERE user_id=? AND profile_id IN ({pin}) "
+                                f"AND saved_at IS NULL AND {self._REPLACED}) ORDER BY id LIMIT ?"), (user_id, *profile_ids, int(limit)))
+            return [{"id": r[0], "profile_id": r[1], "data": json.loads(r[2]), "created_at": r[3]} for r in cur.fetchall()]
+
+    def notes_saved(self, user_id: str, profile_ids: list[str], ids: list[int]) -> int:
+        """These are in the person's own folder. Only ones not showing: the one that shows is needed here."""
+        if not profile_ids:
+            return 0
+        pin, n = ",".join("?" for _ in profile_ids), 0
+        with self._tx() as cur:
+            for i in ids:
+                cur.execute(self._q(f"UPDATE screen_notes SET saved_at=? WHERE id=? AND user_id=? AND profile_id IN ({pin}) "
+                                    f"AND saved_at IS NULL AND {self._REPLACED})"), (_now(), int(i), user_id, *profile_ids))
+                n += cur.rowcount
+        return n
 
     # ---- SESSIONS AND THE ROSTER (for_code.md 9g) -------------------------
     # Read provenance.py first: the rules live there, pure and tested on their own.
@@ -2377,6 +2433,16 @@ class _Store:
             cur.execute(self._q("SELECT COUNT(*) FROM events WHERE user_id=? AND profile_id=? AND stream=?"),
                         (user_id, pid, stream))
             total = cur.fetchone()[0]
+            newer = []
+            if stream in note_rules.NOTE_STREAMS:        # the notes since 2026-12-23; every one is newer than the log's
+                cur.execute(self._q("SELECT id, kind, data, created_at, principal_id, principal_type FROM screen_notes "
+                                    "WHERE user_id=? AND profile_id=? AND stream=? ORDER BY id DESC LIMIT ?"),
+                            (user_id, pid, stream, limit))
+                newer = [self._note_event(r) for r in cur.fetchall()][::-1]
+                cur.execute(self._q("SELECT COUNT(*) FROM screen_notes WHERE user_id=? AND profile_id=? AND stream=?"),
+                            (user_id, pid, stream))
+                total += cur.fetchone()[0]
+                rows = rows[:max(0, limit - len(newer))]
         # THE PROVENANCE COLUMNS COME BACK OUT. They were selected here and then dropped on the
         # floor by the row builder, which made them WRITE-ONLY: a value could be stored and
         # never read through the normal path. On an append-only clinical log that is worse than
@@ -2387,20 +2453,23 @@ class _Store:
              "session_id": r[4], "principal_id": r[5], "principal_type": r[6],
              "attested_by": r[7], "attested_at": r[8], "producer_version": r[9]} for r in rows
         ][::-1]  # chronological (oldest first) for display
-        return {"events": events, "total": total}
+        return {"events": events + newer, "total": total}
 
     # -------------------------------------------- conversations (chats.py): one copy, and not for ever
-    _CHAT_COLS = "id, conv, from_person, from_name, to_person, to_name, text, created_at"
+    _CHAT_COLS = ("id, conv, from_person, from_name, to_person, to_name, text, created_at, passes, from_saved, to_saved, "
+                  "rec, rec_seen, rec_gone")
 
     @classmethod
     def _chat_row(cls, r) -> dict:
         return dict(zip(cls._CHAT_COLS.split(", "), r))
 
-    def chat_add(self, conv: str, frm: tuple[str, str, str], to: tuple[str, str, str], text: str) -> dict:
-        """One message. `frm` and `to` are (account, person, the name the OTHER one knows them by)."""
+    def chat_add(self, conv: str, frm: tuple[str, str, str], to: tuple[str, str, str], text: str, rec: dict | None = None) -> dict:
+        """One message. `frm` and `to` are (account, person, the name the OTHER one knows them by). `rec`: the song or
+        video it recommends (recommend.build_row)."""
         with self._tx() as cur:
             cur.execute(self._q("INSERT INTO chat_messages(conv, from_account, from_person, from_name, to_account, to_person, "
-                                "to_name, text, created_at) VALUES(?,?,?,?,?,?,?,?,?)"), (conv, *frm, *to, text, _now()))
+                                "to_name, text, created_at, passes, rec) VALUES(?,?,?,?,?,?,?,?,?,1,?)"),
+                        (conv, *frm, *to, text, _now(), json.dumps(rec) if rec else None))
             # The two can write at the same moment, but only this person writes as `frm`, so their newest is this one.
             cur.execute(self._q(f"SELECT {self._CHAT_COLS} FROM chat_messages WHERE conv=? AND from_person=? "
                                 "ORDER BY id DESC LIMIT 1"), (conv, frm[1]))
@@ -2410,7 +2479,8 @@ class _Store:
         """The newest message of every conversation this person is in, the newest conversation first."""
         with self._tx() as cur:
             cur.execute(self._q(f"SELECT {self._CHAT_COLS} FROM chat_messages WHERE id IN (SELECT MAX(id) FROM chat_messages "
-                                "WHERE (from_person=? OR to_person=?) AND created_at>=? GROUP BY conv) ORDER BY id DESC"),
+                                "WHERE (from_person=? OR to_person=?) AND from_person<>to_person AND created_at>=? "
+                                "GROUP BY conv) ORDER BY id DESC"),
                         (person_id, person_id, since))
             return [self._chat_row(r) for r in cur.fetchall()]
 
@@ -2432,13 +2502,53 @@ class _Store:
                         (conv, person_id, int(after), since))
             return int(cur.fetchone()[0])
 
+    def chat_unsaved(self, person_id: str, since: str) -> list[dict]:
+        """Every message to or from this person that their side has not saved, oldest first (chats.saveable says which now)."""
+        with self._tx() as cur:
+            cur.execute(self._q(f"SELECT {self._CHAT_COLS} FROM chat_messages WHERE passes=1 AND created_at>=? AND "
+                                "((from_person=? AND from_saved IS NULL) OR (to_person=? AND to_saved IS NULL)) ORDER BY id"),
+                        (since, person_id, person_id))
+            return [self._chat_row(r) for r in cur.fetchall()]
+
+    def chat_saved(self, person_id: str, ids: list[int]) -> int:
+        """This person's side has these in their own folder. The first time counts."""
+        n, ts = 0, _now()
+        with self._tx() as cur:
+            for i in ids:
+                got = 0
+                for side in ("from", "to"):
+                    cur.execute(self._q(f"UPDATE chat_messages SET {side}_saved=? WHERE id=? AND {side}_person=? AND {side}_saved IS NULL"),
+                                (ts, int(i), person_id))
+                    got += cur.rowcount
+                n += bool(got)
+        return n
+
+    def chat_recs(self, person_id: str, since: str, limit: int) -> list[dict]:
+        """The messages that recommend something to this person and were not taken off their page, newest first."""
+        with self._tx() as cur:
+            cur.execute(self._q(f"SELECT {self._CHAT_COLS} FROM chat_messages WHERE to_person=? AND created_at>=? AND rec IS NOT NULL "
+                                "AND rec_gone IS NULL ORDER BY id DESC LIMIT ?"), (person_id, since, int(limit)))
+            return [self._chat_row(r) for r in cur.fetchall()]
+
+    def chat_rec_mark(self, person_id: str, chat_id: int, mark: str) -> bool:
+        col = {"seen": "rec_seen", "dismissed": "rec_gone"}[mark]
+        with self._tx() as cur:
+            cur.execute(self._q(f"UPDATE chat_messages SET {col}=1 WHERE id=? AND to_person=? AND rec IS NOT NULL"), (int(chat_id), person_id))
+            return cur.rowcount > 0
+
     def drop_waited(self, since: str, saved_before: str) -> int:
-        """Remove the games nobody has touched, and the messages written, since before `since` (turn_games.KEEP_DAYS), and
-        the team room's posts their owner's computer saved before `saved_before` (team_room.SAVED_DAYS)."""
+        """Remove the games nobody has touched, and the messages written, since before `since` (turn_games.KEEP_DAYS); the
+        messages both people had saved before `saved_before`; the notes replaced or taken down before `since`, or saved
+        before `saved_before`; and the team room's posts their owner's computer saved before it (team_room.SAVED_DAYS)."""
         with self._tx() as cur:
             cur.execute(self._q("DELETE FROM turn_games WHERE updated_at<?"), (since,))
             n = cur.rowcount
-            cur.execute(self._q("DELETE FROM chat_messages WHERE created_at<?"), (since,))
+            cur.execute(self._q("DELETE FROM chat_messages WHERE created_at<? OR (passes=1 AND from_saved<? AND to_saved<?)"),
+                        (since, saved_before, saved_before))
+            n += cur.rowcount
+            # The newest row of a screen is what it shows, so it is never one of these, however old.
+            cur.execute(self._q(f"DELETE FROM screen_notes WHERE {self._REPLACED} AND n.created_at<?) OR "
+                                f"(saved_at<? AND {self._REPLACED}))"), (since, saved_before))
             n += cur.rowcount
             cur.execute(self._q("DELETE FROM team_posts WHERE created_at<? OR saved_at<?"), (since, saved_before))
             return n + cur.rowcount
@@ -2641,12 +2751,21 @@ class _Store:
         """One account's events of one kind across several screens and streams, NEWEST FIRST, with ids below
         `before` (None: from the newest). For "See older messages" (notes.py): a page at a time, by id, so a note
         arriving while somebody reads does not shift what "Show more" brings. Ids only ever grow, on both engines.
-        No provenance columns: the caller lists words, not who wrote the row."""
+        No provenance columns: the caller lists words, not who wrote the row. The notes since 2026-12-23 are in their own
+        table, numbered from notes.NOTES_FROM, so they are read first and the log's after them, in one run of ids."""
         if not profile_ids or not streams:
             return []
+        rows = []
+        if kind == note_rules.NOTE_KIND and set(streams) <= set(note_rules.NOTE_STREAMS):
+            rows = self._rows_before("screen_notes", user_id, profile_ids, streams, kind, before, limit)
+        if len(rows) < limit:
+            rows += self._rows_before("events", user_id, profile_ids, streams, kind, before, limit - len(rows))
+        return rows
+
+    def _rows_before(self, table: str, user_id: str, profile_ids, streams, kind: str, before, limit: int) -> list[dict]:
         pin = ",".join("?" for _ in profile_ids)
         sin = ",".join("?" for _ in streams)
-        sql = (f"SELECT id, profile_id, stream, kind, data, created_at FROM events WHERE user_id=? "
+        sql = (f"SELECT id, profile_id, stream, kind, data, created_at FROM {table} WHERE user_id=? "
                f"AND profile_id IN ({pin}) AND stream IN ({sin}) AND kind=?")
         params: list = [user_id, *profile_ids, *streams, kind]
         if before is not None:
@@ -3254,6 +3373,16 @@ class SQLiteStore(_Store):
             # quota.py rule 2: what a login left in other logins' logs is found by who wrote it.
             self._conn.execute(
                 "CREATE INDEX IF NOT EXISTS ix_events_principal_id ON events(principal_id)")
+            have = {r[1] for r in self._conn.execute("PRAGMA table_info(chat_messages)")}
+            for col, typ in CHAT_ADDED:
+                if col not in have:
+                    self._conn.execute(f"ALTER TABLE chat_messages ADD COLUMN {col} {typ}")
+            # Notes left on screens since 2026-12-23 (notes.py): the one showing, and the ones before it for a while.
+            self._conn.execute(f"CREATE TABLE IF NOT EXISTS screen_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, {SCREEN_NOTE_COLS})")
+            self._conn.execute("CREATE INDEX IF NOT EXISTS ix_screen_notes ON screen_notes(user_id, profile_id, stream, id)")
+            self._conn.execute("CREATE INDEX IF NOT EXISTS ix_screen_notes_by ON screen_notes(principal_id)")
+            self._conn.execute("INSERT INTO sqlite_sequence(name, seq) SELECT 'screen_notes', ? "
+                               "WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name='screen_notes')", (note_rules.NOTES_FROM,))
             if "saved_at" not in {r[1] for r in self._conn.execute("PRAGMA table_info(team_posts)")}:
                 self._conn.execute("ALTER TABLE team_posts ADD COLUMN saved_at TEXT")
             cols = {r[1] for r in self._conn.execute("PRAGMA table_info(profiles)")}
@@ -3570,6 +3699,11 @@ class PostgresStore(_Store):
             "CREATE INDEX IF NOT EXISTS ix_turn_games_b ON turn_games(b_person)",
             "CREATE TABLE IF NOT EXISTS chat_messages (id BIGSERIAL PRIMARY KEY, conv TEXT NOT NULL, from_account TEXT NOT NULL, from_person TEXT NOT NULL, from_name TEXT NOT NULL, "
             "to_account TEXT NOT NULL, to_person TEXT NOT NULL, to_name TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)",
+            *(f"ALTER TABLE chat_messages ADD COLUMN IF NOT EXISTS {col} {typ}" for col, typ in CHAT_ADDED),
+            f"CREATE TABLE IF NOT EXISTS screen_notes (id BIGINT GENERATED BY DEFAULT AS IDENTITY (START WITH {note_rules.NOTES_FROM + 1}) "
+            f"PRIMARY KEY, {SCREEN_NOTE_COLS})",
+            "CREATE INDEX IF NOT EXISTS ix_screen_notes ON screen_notes(user_id, profile_id, stream, id)",
+            "CREATE INDEX IF NOT EXISTS ix_screen_notes_by ON screen_notes(principal_id)",
             "CREATE INDEX IF NOT EXISTS ix_chat_conv ON chat_messages(conv, id)",
             "CREATE INDEX IF NOT EXISTS ix_chat_from ON chat_messages(from_person)",
             "CREATE INDEX IF NOT EXISTS ix_chat_to ON chat_messages(to_person)",

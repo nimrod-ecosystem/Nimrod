@@ -12,6 +12,9 @@
 .cv-who{display:block;font-weight:700;font-size:.8em;color:var(--text-strong)}
 .cv-face{display:inline-block;vertical-align:middle;margin-right:7px}
 .cv-words{white-space:pre-wrap}
+.cv-rec{display:block}
+.cv-rec a{color:var(--link,var(--text-strong));font-weight:700}
+.cv-kept{font-size:.85em}
 .cv-msg small,.cv-row small{display:block;color:var(--text-muted,var(--text-soft));font-size:.78em}
 .cv-row small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
 .cv-new{border:1px solid currentColor;border-radius:.7em;padding:0 .45em;font-size:.8em}

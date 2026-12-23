@@ -95,6 +95,7 @@ USAGE_TABLES = {
     "claim_invites": "owner_id",
     "device_keys": "user_id",
     "chat_messages": "from_account",          # rule 2: whoever wrote it
+    "screen_notes": "user_id",                # rule 2 as for `events`: a visitor's note is the visitor's
     "team_keys": "account_id",
     "team_posts": "account_id",
     "sessions": "user_id",
@@ -135,6 +136,7 @@ WORDS = {
     "claim_invites": "invitations",
     "device_keys": "screens' sign-ins",
     "chat_messages": "messages people wrote to each other",
+    "screen_notes": "notes left on screens",
     "team_keys": "AI helpers' keys",
     "team_posts": "team room posts",
     "sessions": "sessions",

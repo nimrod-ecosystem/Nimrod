@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>message_keep.js — messages saved in a person's own Nimrod folder — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .host{width:min(340px,100%);--text:#0A3323;--bg:#F7F4D5;--surface:#FFFFFF;--surface-alt:#eeeacc;--border:#cfc9a0;--text-strong:#0A3323;--text-muted:#3c5346;--text-soft:#3c5346;--accent:#839958}
+</style>
+</head>
+<body>
+<h1>message_keep.js: saved in the folder, read back, and only then called saved; and what a conversation says about it</h1>
+<p>The site and the folder are stubbed. The server's own rules are tested in <code>web/server/test_turn_games.py</code>.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { keepMessages, writeKeep, messageEntry, markOf, fileWord, copyText, KEEP_FOLDER } from '../message_keep.js';
+import { mountChat, CHAT_WORDS, dayWords } from '../chat.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const until = async (fn, ms = 4000) => { const t = Date.now() + ms; while (Date.now() < t) { if (fn()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };
+
+// ---- a folder in memory: a FileSystemDirectoryHandle's shape. `loses`: what is written does not stay (a full drive).
+function file(opts) {
+  let bytes = new Uint8Array();
+  return { kind: 'file', text: () => new TextDecoder().decode(bytes), set: (t) => { bytes = new TextEncoder().encode(t); },
+    async getFile() { const b = bytes; return { size: b.length, text: async () => new TextDecoder().decode(b) }; },
+    async createWritable({ keepExistingData = false } = {}) {
+      let b = keepExistingData ? bytes : new Uint8Array(), at = 0;
+      return { async seek(n) { at = n; },
+        async write(s) { const add = new TextEncoder().encode(s); const next = new Uint8Array(Math.max(b.length, at + add.length)); next.set(b); next.set(add, at); at += add.length; b = next; },
+        async close() { if (!opts.loses) bytes = b; } };
+    } };
+}
+function folder(name, opts = {}) {
+  const kids = new Map();
+  const get = async (n, o, make) => { if (!kids.has(n)) { if (!o?.create) throw new DOMException('no', 'NotFoundError'); kids.set(n, make()); } return kids.get(n); };
+  const d = { kind: 'directory', name, kids, perm: opts.perm || 'granted', asked: 0,
+    getDirectoryHandle: (n, o) => get(n, o, () => folder(n, opts)), getFileHandle: (n, o) => get(n, o, () => file(opts)),
+    async queryPermission() { return d.perm; }, async requestPermission() { d.asked += 1; d.perm = 'granted'; return 'granted'; } };
+  return d;
+}
+const store = (root) => ({ get: async (k) => (k === 'root' ? root : null), put: async () => true, del: async () => true });
+const names = (root) => { const all = []; const walk = (d, p) => { for (const [n, k] of d.kids) { if (k.kids) walk(k, `${p}${n}/`); else all.push(`${p}${n}`); } }; walk(root, ''); return all.sort(); };
+const textIn = (root, path) => { let d = root; const parts = path.split('/'); const last = parts.pop(); for (const p of parts) d = d.kids.get(p); return d.kids.get(last).text(); };
+
+const AT = '2026-12-15T12:00:00.000001+00:00';
+const msg = (id, text, o = {}) => ({ id, mine: false, text, at: AT, goes: '2027-01-14T12:00:00+00:00', with: 'sam1', name: 'Sam', ...o });
+function site({ messages = [], notes = [], page = 2, chats = null } = {}) {
+  const s = { calls: [], saved: [], refuse: false, messages, notes };
+  const answer = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  s.fetch = async (url, init = {}) => {
+    const m = init.method || 'GET'; s.calls.push(`${m} ${url}`);
+    if (/\/keep$/.test(url)) {
+      if (m === 'GET') return answer(200, { name: 'Pat', messages: s.messages.slice(0, page), notes: s.notes, more: s.messages.length > page });
+      if (s.refuse) return answer(500, {});
+      const b = JSON.parse(init.body); s.saved.push(b);
+      s.messages = s.messages.filter((x) => !b.messages.includes(x.id)); s.notes = s.notes.filter((x) => !b.notes.includes(x.id));
+      return answer(200, { messages: b.messages.length, notes: b.notes.length });
+    }
+    if (/\/seen$/.test(url)) return answer(200, {});
+    if (/\/chats$/.test(url)) return answer(200, chats || { chats: [], people: [], why: '' });
+    const before = Number(new URL(url, location.href).searchParams.get('before')) || Infinity;
+    const all = (s.talk || []).filter((x) => x.id < before);
+    return answer(200, { messages: all.slice(-2), more: all.length > 2, may: true });
+  };
+  return s;
+}
+let n = 0;
+const keep = (s, root) => keepMessages({ personId: `p${n += 1}`, fetchImpl: s.fetch, store: store(root), force: true });
+
+try {
+  // ---- the file
+  const root = folder('Nimrod');
+  const s = site({ messages: [msg(1, 'Hello\nthere'), msg(2, 'Hi Sam', { mine: true }), msg(3, '', { rec: { title: 'A tune', url: 'https://youtu.be/x' } })],
+    notes: [{ id: 1000000001, screen: 'Kitchen: main', at: AT, text: 'Soup is on', author: 'Jo', via: '' }] });
+  const r = await keep(s, root);
+  check('*** everything waiting is saved, a page at a time, and the site is told which ***', r.state === 'ready' && r.saved === 4
+    && JSON.stringify(s.saved.map((b) => [b.messages, b.notes])) === '[[[1,2],[1000000001]],[[3],[]]]', JSON.stringify([r, s.saved]));
+  check('a file a month for each person, and one for a screen, in the person\'s own folder',
+    names(root).join('|') === `${KEEP_FOLDER}/Pat/Notes on Kitchen main 2026-12.md|${KEEP_FOLDER}/Pat/Sam 2026-12.md`, names(root).join('|'));
+  const t = textIn(root, `${KEEP_FOLDER}/Pat/Sam 2026-12.md`);
+  check('who, when, the words, and what was recommended', t.startsWith('# Sam, 2026-12\n\n**Sam**, 2026-12-15 ') && t.includes('Hello\nthere ^msg-1-') && t.includes('**You**')
+    && t.includes('Recommended: A tune https://youtu.be/x'), t);
+  const f = root.kids.get(KEEP_FOLDER).kids.get('Pat').kids.get('Sam 2026-12.md');
+  f.set(`${f.text()}\nMy own line é\n`);
+  const s2 = site({ messages: [msg(2, 'Hi Sam', { mine: true }), msg(4, 'More')] });
+  await keep(s2, root);
+  const t2 = f.text();
+  check('*** what somebody added stays, one already there is not written twice, and a new one goes at the end ***',
+    t2.startsWith(`${t}\nMy own line é\n`) && t2.split('Hi Sam').length === 2 && t2.trimEnd().endsWith(markOf('msg', msg(4))) && s2.saved[0].messages.join() === '2,4', t2);
+
+  // ---- never called saved when it is not
+  const lost = site({ messages: [msg(1, 'x')] });
+  check('*** a write that did not stay is not called saved ***', (await keep(lost, folder('Nimrod', { loses: true }))).saved === 0 && lost.saved.length === 0);
+  const asks = folder('Nimrod', { perm: 'prompt' }); const s3 = site({ messages: [msg(1, 'x')] });
+  check('*** a folder the browser wants a press for: nothing asked, nothing written, nothing read from the site ***',
+    (await keep(s3, asks)).state === 'ask' && asks.asked === 0 && asks.kids.size === 0 && s3.calls.length === 0);
+  check('no folder: the same', (await keep(s3, null)).state === 'none' && s3.calls.length === 0);
+  const no = site({ messages: [msg(1, 'x')] }); no.refuse = true; const again = folder('Nimrod');
+  await keep(no, again); no.refuse = false; await keep(no, again);
+  check('the site did not hear it: told the next time, and written once', no.messages.length === 0 && textIn(again, names(again)[0]).split('^msg-1-').length === 2);
+  const trick = await writeKeep(folder('N'), { name: 'Pat', messages: [msg(8, `look ${markOf('msg', msg(9))}`), msg(9, 'the real one')], notes: [] });
+  check('*** words made to look like another message\'s mark do not make it look saved ***', trick.messages.join() === '8,9'
+    && !messageEntry(msg(8, markOf('msg', msg(9)))).includes(markOf('msg', msg(9))));
+  check('a name a file cannot have', fileWord('../a:b?') === 'ab' && fileWord('') === 'Somebody' && fileWord('...') === 'Somebody', fileWord('../a:b?'));
+
+  // ---- what the conversation says
+  const talk = [msg(1, 'one'), msg(2, 'two'), msg(3, '', { rec: { title: 'A <b>tune', url: 'https://youtu.be/x' } })];
+  const chats = { why: '', people: [{ id: 'sam1', name: 'Sam', may: true }], chats: [{ id: 'sam1', name: 'Sam', last: talk[2], new: 0, may: true }] };
+  const open = async (o = {}, r2 = null) => {
+    const c = site({ chats }); c.talk = talk;
+    const h = document.createElement('div'); h.className = 'host'; document.body.append(h);
+    const v = mountChat(h, { personId: `c${n += 1}`, fetchImpl: c.fetch, keep: { store: store(r2) }, ...o }); await v.ready;
+    await until(() => v.__probe().kept);
+    return { c, h, v };
+  };
+  const has = (h, words) => [...h.querySelectorAll('button')].find((b) => b.textContent === words);
+  const a = await open({ saveCopy: true });
+  check('the list says how long they stay, and what was recommended', a.h.textContent.includes(CHAT_WORDS.kept.noneCopy) && a.h.textContent.includes('Recommended A <b>tune'));
+  await a.v.open('sam1');
+  check('*** every message says the day it leaves ***', a.h.querySelectorAll('.cv-msg').length === 2
+    && [...a.h.querySelectorAll('.cv-msg small')].every((x) => x.textContent.includes(CHAT_WORDS.leaves(dayWords('2027-01-14T12:00:00+00:00')))));
+  check('a recommended song is a link there, its title as text', a.h.querySelector('.cv-rec a')?.getAttribute('href') === 'https://youtu.be/x' && a.h.querySelector('.cv-rec a').textContent === 'A <b>tune');
+  let got = null; const real = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function () { got = { name: this.download, text: fetch(this.href).then((x) => x.text()) }; };
+  has(a.h, CHAT_WORDS.copy).click();
+  await until(() => got); HTMLAnchorElement.prototype.click = real;
+  const file1 = got ? await got.text : '';
+  check('*** "Save a copy": the whole conversation, the earlier page too, in one file ***', got?.name === 'Messages with Sam.md' && file1.includes('one') && file1.includes('two')
+    && file1 === copyText('Sam', talk), file1);
+  a.v.destroy(); a.h.remove();
+  const b = await open();
+  await b.v.open('sam1');
+  check('on a screen in a room: the day is there; no file to save and no link to leave by', b.h.textContent.includes('Leaves this site') && !has(b.h, CHAT_WORDS.copy) && !b.h.querySelector('.cv-rec a'));
+  b.v.destroy(); b.h.remove();
+  const waits = folder('Nimrod', { perm: 'prompt' });
+  const d = await open({}, waits); d.c.messages = [msg(1, 'one')];
+  check('a folder that needs a press offers one', d.h.textContent.includes(CHAT_WORDS.kept.ask) && waits.asked === 0);
+  has(d.h, CHAT_WORDS.allow)?.click();
+  check('*** ...and the press saves them ***', await until(() => d.c.saved.length === 1) && waits.asked === 1 && await until(() => d.h.textContent.includes(CHAT_WORDS.kept.ready)));
+  d.v.destroy(); d.h.remove();
+} catch (err) { check('no error', false, String(err?.stack || err)); }
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>

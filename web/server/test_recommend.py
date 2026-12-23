@@ -285,9 +285,20 @@ check("none seen yet", not any(x["seen"] for x in lst))
 check("the list has no account ids", VIS not in repr(lst) and OWN not in repr(lst))
 check("*** a sender cannot read the recipient's list ***", c.get(url, headers=H(VIS)).status_code == 404)
 check("a stranger cannot either", c.get(url, headers=H(STR)).status_code == 404)
-own_log = c.get(f"/api/people/{person}/events/recommended", headers=H(OWN)).json()["events"]
-check("*** the owner's log knows which account sent each one ***",
-      [e["principal_id"] for e in own_log if e["kind"] == "recommend"] == [VIS, VIS, OWN], str([e["principal_id"] for e in own_log]))
+with appmod.store._tx() as cur:
+    cur.execute("SELECT from_account, text FROM chat_messages ORDER BY id")
+    kept = [tuple(r) for r in cur.fetchall()]
+check("*** each one is a message, which knows which account sent it ***", kept == [(VIS, "This one made me think of you"), (VIS, ""), (OWN, "dance")], str(kept))
+check("*** and nothing of it is in the log nothing is removed from ***",
+      c.get(f"/api/people/{person}/events/recommended", headers=H(OWN)).json()["events"] == [])
+# One sent before 2026-12-23 is in that log: still on the page, after the newer ones, and still marked there.
+import json  # noqa: E402
+import recommend as R  # noqa: E402
+with appmod.store._tx() as cur:
+    cur.execute("INSERT INTO events(user_id, profile_id, stream, kind, data, created_at, principal_id) VALUES(?,?,?,?,?,?,?)",
+                (OWN, appmod.person_scope(person), R.STREAM, R.REC_KIND, json.dumps(R.build_row(R.parse_link(link), {"title": "An old one"}, message="",
+                 from_name="Jo", from_person=None)), "2026-11-01T00:00:00+00:00", VIS))
+    old = {"id": cur.lastrowid}
 
 section("seen and dismiss")
 first = lst[-1]["id"]
@@ -295,9 +306,11 @@ r = c.post(f"{url}/{first}/seen", headers=H(OWN))
 check("mark seen", r.status_code == 200 and next(x for x in c.get(url, headers=H(OWN)).json()["recommendations"] if x["id"] == first)["seen"])
 r = c.post(f"{url}/{first}/dismissed", headers=H(OWN))
 after = c.get(url, headers=H(OWN)).json()["recommendations"]
-check("*** dismissed: gone from the list ***", r.status_code == 200 and first not in [x["id"] for x in after] and len(after) == 2, str(after))
-check("*** nothing deleted: the stream only grew ***",
-      len(c.get(f"/api/people/{person}/events/recommended", headers=H(OWN)).json()["events"]) == len(own_log) + 2)
+check("*** dismissed: gone from the list ***", r.status_code == 200 and first not in [x["id"] for x in after] and len(after) == 3, str(after))
+check("one from before is still listed, last", after[-1]["id"] == old["id"] and after[-1]["title"] == "An old one")
+check("*** ...and can be taken off, by a mark in the log it is in ***", c.post(f"{url}/{old['id']}/dismissed", headers=H(OWN)).status_code == 200
+      and [x["title"] for x in c.get(url, headers=H(OWN)).json()["recommendations"]].count("An old one") == 0
+      and len(c.get(f"/api/people/{person}/events/recommended", headers=H(OWN)).json()["events"]) == 2)
 check("*** a sender cannot dismiss ***", c.post(f"{url}/{after[0]['id']}/dismissed", headers=H(VIS)).status_code == 404)
 check("another mark is refused", c.post(f"{url}/{after[0]['id']}/deleted", headers=H(OWN)).status_code == 400)
 check("a row that is not a recommendation cannot be marked", c.post(f"{url}/999999/seen", headers=H(OWN)).status_code == 404)
