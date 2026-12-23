@@ -117,7 +117,7 @@ you work with people who can't use ordinary interfaces.
 - **Questions, bugs, and ideas:** open an [issue](../../issues) or start a thread in
   [Discussions](../../discussions). Use these rather than email — they're public, so an answer helps
   the next person, and they don't get lost.
-- **Guided setup:** [`assistant-setup/`](assistant-setup/) is a context pack you can load into any AI
+- **Guided setup:** [`claude-setup/`](claude-setup/) is a context pack you can load into any AI
   assistant so it can walk you through setting the system up and answer questions about it in plain
   language. It's plain markdown and isn't tied to any one product. That is deliberately the main path
   for help here — it works at any hour and doesn't depend on one person being available.
