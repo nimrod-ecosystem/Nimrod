@@ -4,11 +4,15 @@
 // could show definition ... that could be the info box that we already have ... Just have it be exactly what that word would be
 // when it shows up in the Did You Know module."
 //
-// THREE SOURCES, IN THIS ORDER, each shown as Did you know's own card (modules/didyouknow.js `cardHtml`):
+// FOUR SOURCES, IN THIS ORDER, each shown as Did you know's own card (modules/didyouknow.js `cardHtml`):
 //   1. the researched words (research/words__*.json): plain wording and an example sentence. The very same card.
 //   2. Open English WordNet (meanings/<letter>.json, web/tools/word_meanings.py), up to SENSES_MAX meanings. More than one because
 //      its order is not by how often each is meant (docs/lookup-panel.md): "swallow" is a bird there too.
-//   3. what Nimrod said when somebody asked (word_contest.js `askMeaning`). Kept by the game, and marked as his own words.
+//   3. Wiktionary (meanings_wiktionary/<letter>.json, web/tools/word_meanings_wiktionary.py), for the words WordNet does not have
+//      (Mike, 2026-12-23: "go ahead about Wiktionary, fill it missing meaning"). *** ITS OWN FOLDER, AND ONLY EVER A CARD. *** Its
+//      licence (CC BY-SA) has anything adapted from it shared the same way, so its text is not copied into a question, a clue or
+//      our own meanings, and is not given to anything that writes them. The card names the page it is from.
+//   4. what Nimrod said when somebody asked (word_contest.js `askMeaning`). Kept by the game, and marked as his own words.
 // None of them: null, and the box says so.
 //
 // SHOWN IN ONE PLACE. A game shows the card itself unless a Data info panel says it is showing word meanings
@@ -30,37 +34,48 @@ export const tellMeaningShown = (bus, by) => tellShownOn(bus, TOPICS, by);
 
 // Four: what the files hold for one word, or room for the other word it is a form of ("left": leave, and the side).
 export const SENSES_MAX = 4;
-const KIND = { n: 'noun', v: 'verb', a: 'adjective', r: 'adverb' };
+const KIND = { n: 'noun', v: 'verb', a: 'adjective', r: 'adverb', i: 'interjection', p: 'pronoun', e: 'preposition', c: 'conjunction', m: 'number', d: 'determiner' };
 const OEWN = Object.freeze({ title: 'Open English WordNet 2025', url: 'https://en-word.net/', licence: 'CC BY 4.0' });
+const wiktionary = (word) => ({ title: 'Wiktionary', url: `https://en.wiktionary.org/wiki/${word}`, address: `en.wiktionary.org/wiki/${word}`, licence: 'CC BY-SA 4.0' });
 
 const files = new Map();
-async function readFile(letter) {
-  const r = await fetch(new URL(`./meanings/${letter}.json`, import.meta.url).href);
-  if (!r.ok) throw new Error(`meanings ${letter}: ${r.status}`);
+async function readJson(path) {
+  const r = await fetch(new URL(path, import.meta.url).href);
+  if (!r.ok) throw new Error(`${path}: ${r.status}`);
   return r.json();
 }
-/** One letter's meanings, read once a page. A read that failed is tried again at the next press. */
-function letterFile(letter, read = readFile) {
-  if (read !== readFile) return read(letter);
-  if (!files.has(letter)) files.set(letter, read(letter).catch((err) => { files.delete(letter); throw err; }));
-  return files.get(letter);
+/** Read once a page. A read that failed is tried again at the next press. */
+function once(path) {
+  if (!files.has(path)) files.set(path, readJson(path).catch((err) => { files.delete(path); throw err; }));
+  return files.get(path);
 }
+/** One letter's meanings, from WordNet and from Wiktionary. */
+const readFile = (letter) => once(`./meanings/${letter}.json`);
+const readMore = (letter) => once(`./meanings_wiktionary/${letter}.json`);
+const letterFile = (letter, read = readFile) => read(letter);
 
-/** The senses to show for `word`: [{ of, partOfSpeech, definition, example }], `of` = the word it is a form of. PURE given `at`. */
-export async function sensesOf(word, at) {
-  const file = await at(word[0]);
-  const own = (file.w[word] || []).map((s) => ({ of: '', s }));
+/**
+ * The senses to show for `word`: [{ of, partOfSpeech, definition, example, page? }], `of` = the word it is a form of, `page` = the
+ * Wiktionary page a sense is from (none: WordNet's). `more`: Wiktionary's files, for a word `at` does not have. PURE given both.
+ */
+export async function sensesOf(word, at, more = null) {
+  let file = await at(word[0]);
+  const wikt = !!more && !file.w[word] && !file.f[word];
+  if (wikt) file = await more(word[0]);
+  const own = (file.w[word] || []).map((s) => ({ of: '', s, ...(wikt ? { page: word } : {}) }));
   const lists = [];
   for (const [base, kind] of file.f[word] || []) {
-    const b = await at(base[0]);
-    lists.push((b.w[base] || []).filter((s) => s[0] === kind).map((s) => ({ of: base, s })));
+    const of = (f) => (f.w[base] || []).filter((s) => s[0] === kind);
+    let list = of(await at(base[0])).map((s) => ({ of: base, s }));
+    if (wikt && !list.length) list = of(await more(base[0])).map((s) => ({ of: base, s, page: base }));
+    lists.push(list);
   }
   if (own.length) lists.push(own);
   // The first of each, then the seconds: no list pushes another off.
   const picked = [];
   for (let i = 0; picked.length < SENSES_MAX && lists.some((l) => l[i]); i += 1) for (const l of lists) if (l[i] && picked.length < SENSES_MAX) picked.push(l[i]);
   return lists.flat().filter((x) => picked.includes(x))
-    .map(({ of, s: [k, definition, example] }) => ({ of, partOfSpeech: KIND[k] || '', definition, example: example || '' }));
+    .map(({ of, page, s: [k, definition, example] }) => ({ of, partOfSpeech: KIND[k] || '', definition, example: example || '', ...(page ? { page } : {}) }));
 }
 
 /** Every kind of word `word` can be ("noun", "verb"), its own or as a form of another. [] when the dictionary has none. */
@@ -75,7 +90,7 @@ export async function kindsOfWord(word, read) {
  * The card for a word, as Did you know's own item, or null when there is none. `level`: the screen's "Words the games may use";
  * a meaning that uses a word held back there is left out. Rejects only when the files could not be read.
  */
-export async function lookUp(word, { level, getIndex = sharedResearch, read } = {}) {
+export async function lookUp(word, { level, getIndex = sharedResearch, read, more = read ? null : readMore } = {}) {
   const w = String(word || '').toLowerCase();
   if (!/^[a-z]+$/.test(w) || heldBack(w, level)) return null;
   const at = (l) => letterFile(l, read);
@@ -85,13 +100,21 @@ export async function lookUp(word, { level, getIndex = sharedResearch, read } = 
     && String(it.word || it.text || '').trim().toLowerCase() === x && !(it.content || []).includes('slur')) || null;
   const mine = researched(w);
   if (mine) return mine;
-  const file = await at(w[0]);
+  let file = await at(w[0]);
+  const wikt = !!more && !file.w[w] && !file.f[w];
+  if (wikt) file = await more(w[0]);
   if (!file.w[w]) {
     for (const [base] of file.f[w] || []) { const it = researched(base); if (it) return { ...it, formOf: base, word: w }; }
   }
-  const clean = (s) => !`${s.definition} ${s.example}`.split(/[^A-Za-z]+/).some((x) => heldBack(x, level));
-  const senses = (await sensesOf(w, at)).filter(clean);
-  return senses.length ? { id: `oewn:${w}`, kind: 'word', word: w, senses, sources: [OEWN], asWritten: true } : null;
+  // Wiktionary's own "vulgar" label counts as swearing here, for a word our list does not have.
+  const rude = (s) => (level === 'everyone' || level === 'children') && /^\([^)]*\bvulgar\b/.test(s.definition);
+  const clean = (s) => !rude(s) && !`${s.definition} ${s.example}`.split(/[^A-Za-z]+/).some((x) => heldBack(x, level));
+  const senses = (await sensesOf(w, at, more)).filter(clean);
+  if (!senses.length) return null;
+  // Each dictionary a sense is from. A form's meaning may be WordNet's, but that it is a form is Wiktionary's to say.
+  const pages = [...new Set(senses.map((s) => s.page).filter(Boolean))];
+  const sources = [...(senses.some((s) => !s.page) ? [OEWN] : []), ...(wikt && !pages.length ? [w] : pages).map(wiktionary)];
+  return { id: `${wikt ? 'wiktionary' : 'oewn'}:${w}`, kind: 'word', word: w, senses, sources, asWritten: true };
 }
 
 /** What Nimrod said, as the same card. */

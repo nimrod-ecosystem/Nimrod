@@ -500,8 +500,16 @@ try {
     check('a form is found by its base word: RAN is run, CATS is cat', ran?.senses.every((s) => s.of === 'run') && cats?.senses.some((s) => s.of === 'cat' && s.partOfSpeech === 'noun'), J([ran, cats]));
     check('more than one meaning when there is more than one, and never a page of them', swallow.senses.length > 1 && swallow.senses.length <= M.SENSES_MAX && swallow.senses.some((s) => s.example));
     check('the dictionary is credited with its licence', /Open English WordNet 2025 \(CC BY 4\.0\)/.test(dykCard(swallow)));
-    check('a word with none is null; one a screen holds back is not explained there', await M.lookUp('outbuy', noPacks) === null && await M.lookUp('damn', { ...noPacks, level: 'everyone' }) === null);
+    check('a word with none is null; one a screen holds back is not explained there', await M.lookUp('zorbleflap', noPacks) === null && await M.lookUp('damn', { ...noPacks, level: 'everyone' }) === null);
     check('a kind of word that comes last is not lost: CLEANS is the verb', (await M.lookUp('cleans', noPacks))?.senses.some((s) => s.partOfSpeech === 'verb'));
+    const foss = await M.lookUp('foss', noPacks), outbought = await M.lookUp('outbought', noPacks), one = await M.lookUp('cat', noPacks);
+    check('*** a word WordNet does not have is explained from Wiktionary, and the card names the page and its licence ***', foss?.senses.length && /Wiktionary, en\.wiktionary\.org\/wiki\/foss \(CC BY-SA 4\.0\)/.test(dykCard(foss)), J(foss));
+    check('...and a form of one, by the page of the word it is a form of', outbought?.senses.every((s) => s.of === 'outbuy') && /wiki\/outbuy /.test(dykCard(outbought)), J(outbought));
+    check('a meaning Wiktionary calls vulgar is not shown where swearing is held back', (await M.lookUp('smartass', { ...noPacks, level: 'adults' }))?.senses.length && await M.lookUp('smartass', { ...noPacks, level: 'children' }) === null);
+    check('*** a word WordNet has never mentions Wiktionary ***', !/Wiktionary/.test(dykCard(one)) && one.senses.every((s) => !s.page));
+    const wn = { a: { w: { aaa: [['n', 'a first thing']] }, f: {} } }, wk = { a: { w: {}, f: { aaas: [['aaa', 'n']] } } };
+    const both = await M.lookUp('aaas', { ...noPacks, read: async (l) => wn[l], more: async (l) => wk[l] });
+    check('a form only Wiktionary knows, of a word WordNet explains, credits both', both?.senses[0].definition === 'a first thing' && both.sources.map((s) => s.title).join() === 'Open English WordNet 2025,Wiktionary', J(both));
     let threw = false; try { await M.lookUp('cat', { ...noPacks, read: async () => { throw new Error('off'); } }); } catch { threw = true; }
     check('files that cannot be read are not called "no meaning"', threw);
 
@@ -528,14 +536,14 @@ try {
     check('that panel goes: the game shows it itself again', !!t.host.querySelector('.wh-mean'));
 
     const calls = [];
-    const helper = { backend: 'ollama', settings: () => ({ baseUrl: 'http://localhost:11434' }), chat: async (m) => { calls.push(m); return { ok: true, text: '{"means":"to buy more than somebody else","example":"They outbuy us every year."}' }; } };
-    const a = mount({ extra: { ai: helper } }); await until(() => R.isWord('outbuy')); table(a, 'outbuy', 'xz');
+    const helper = { backend: 'ollama', settings: () => ({ baseUrl: 'http://localhost:11434' }), chat: async (m) => { calls.push(m); return { ok: true, text: '{"means":"to buy more than somebody else","example":"They argled us every year."}' }; } };
+    const a = mount({ extra: { ai: helper } }); await until(() => R.isWord('argled')); table(a, 'argled', 'xz');
     a.host.querySelector('.wh-what').click(); await until(() => a.probe().meaning?.state === 'none');
-    check('a word with no meaning says so plainly, and nobody has been asked', /no meaning for OUTBUY here yet/.test(a.host.querySelector('.wh-mean').textContent) && !calls.length);
+    check('a word with no meaning says so plainly, and nobody has been asked', /no meaning for ARGLED here yet/.test(a.host.querySelector('.wh-mean').textContent) && !calls.length);
     a.go('asknow'); await until(() => a.probe().meaning?.state === 'found');
     check('*** Nimrod is asked, once, and it is marked as his own words ***', calls.length === 1 && /buy more than/.test(a.host.querySelector('.wh-mean').textContent) && /not checked in a dictionary/.test(a.host.querySelector('.wh-mean').textContent));
     a.go('read'); a.host.querySelector('.wh-what').click(); await until(() => a.probe().meaning?.state === 'found');
-    check('it is kept: the second press asks nobody', calls.length === 1 && a.state.get().stats.asked[0].w === 'outbuy');
+    check('it is kept: the second press asks nobody', calls.length === 1 && a.state.get().stats.asked[0].w === 'argled');
     const off = mount({ saved: { meanings: false } }); table(off, 'cat', 'xz');
     check('it can be turned off', !off.host.querySelector('.wh-what') && !off.probe().items.includes('read'));
 

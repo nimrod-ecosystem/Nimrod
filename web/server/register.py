@@ -41,6 +41,7 @@ ONE_HOME = {
     r'\.(?:webkit)?[Rr]equestFullscreen\b': ('fullscreen.js', 'entering full screen'),
     r'\.(?:webkit)?[Ee]xitFullscreen\b': ('fullscreen.js', 'leaving full screen'),
     r'[/\'"`]meanings/': ('word_meaning.js', 'reading what a word means'),
+    r'[/\'"`]meanings_wiktionary/': ('word_meaning.js', 'reading what a word means from Wiktionary (share-alike: shown as a card, copied nowhere)'),
 }
 
 EXPORT = re.compile(r'^export\s+(?:default\s+)?(?:(async\s+)?function\*?\s+(\w+)|(?:const|let|var)\s+(\w+)|class\s+(\w+))')

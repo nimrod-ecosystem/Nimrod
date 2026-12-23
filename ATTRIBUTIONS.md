@@ -168,6 +168,20 @@ credit.
 
 ---
 
+## Word meanings the dictionary above does not have - Word Hands and Data info
+
+`web/client/meanings_wiktionary/*.json`
+
+| | |
+|---|---|
+| **What** | A few meanings each for 45,844 more of the words Word Hands takes |
+| **Source** | [Wiktionary](https://en.wiktionary.org/), by its contributors (each word's page has a History tab that names them), read from [kaikki.org](https://kaikki.org/dictionary/English/)'s copy, dump of 2026-10-01 |
+| **Licence** | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Its own `LICENSE.txt` is in the folder. **Share-alike:** the text of these files, changed or not, is shared under the same licence; it is not copied anywhere else in the site. **Changed:** some meanings left out, long ones shortened at a semicolon, labels such as "archaic" put in front, quotations and hateful meanings left out |
+| **Credit shown** | Under each meaning, with the address of the word's page |
+| **Made by** | `web/tools/word_meanings_wiktionary.py` |
+
+---
+
 ## Putting firmware on a controller - esptool-js
 
 `web/client/vendor/esptool-js/esptool.js` (with its `LICENSE` and `README.txt`)

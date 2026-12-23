@@ -23,6 +23,7 @@ import { find, itemLine, RESEARCH_KINDS, whenWords } from '../research_index.js'
 // (2026-11-23) The loader moved to research_load.js, shared with the word games; re-exported for the suites.
 import { loadResearch, sharedResearch, forgetResearchForTest } from '../research_load.js';
 import { createWordLevel } from '../word_filter.js';
+import { creditWords } from '../definition_credit.js';
 import { spellAloud } from '../spell_aloud.js';
 import { askButton, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PACK_PREFIX } from '../ask_more.js';   // "Ask for more" (row 2.710)
 export { loadResearch, forgetResearchForTest };
@@ -150,7 +151,8 @@ export function cardHtml(item, { showSource = true } = {}) {
   // quote that already shows its year shows no second date; a word's date is when it was first recorded.
   const ww = item.when && !(item.kind === 'quote' && item.year) ? whenWords(item.when) : '';
   const when = ww ? `<p class="dyk-when" data-dyk-when>${item.kind === 'word' ? 'First recorded' : 'When'}: ${esc(ww)}</p>` : '';
-  const src = showSource && (item.sources?.length || item.byNimrod) ? `<p class="dyk-source" data-dyk-source>${esc(sourceWords(item))}</p>` : '';
+  const credit = showSource ? creditWords(item) : '';
+  const src = credit ? `<p class="dyk-source" data-dyk-source>${esc(credit)}</p>` : '';
   return `<p class="dyk-head">${KIND_HEAD[item.kind] || ''}</p>${body}${when}${src}`;
 }
 
@@ -158,15 +160,7 @@ export function cardHtml(item, { showSource = true } = {}) {
 // the source's title and licence: Open English WordNet is CC BY 4.0, which asks for the credit, the licence and a note that it
 // was changed. A fact's source is what it was checked against, so it says "From". With "Say where it came from" off, the
 // module's own credits still name it (`DYK_CREDITS`, the row's note and ATTRIBUTIONS.md).
-function sourceWords(item) {
-  if (item.byNimrod) return 'Nimrod’s own words, not checked in a dictionary';
-  const s = item.sources[0];
-  if (item.asWritten) return `From ${s.title} (${s.licence}), some meanings left out or shortened`;
-  if (item.kind === 'word') {
-    return `Meaning based on ${s.title || s.publisher || 'a source'}${s.licence ? ` (${s.licence})` : ''}, reworded`;
-  }
-  return `From ${s.publisher || s.title || 'a source'}${s.licence ? ` (${s.licence})` : ''}`;
-}
+// The words are definition_credit.js's, which every game that shows a meaning uses.
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 /** "2024", "2024-03" or "2024-03-09" as words: "2024", "March 2024", "9 March 2024". PURE. */
@@ -311,7 +305,7 @@ registerModule(
     const { mount, bus, state } = ctx;
     let panel = null;
     // (note GN) The screen's "Words the games may use" row: a fact or quote marked `content` is held back as a word is.
-    const words = createWordLevel({ makeState: ctx.makeState });
+    const words = createWordLevel({ makeState: ctx.makeState, who: ctx });
     let offWords = () => {};
     let offAsk = () => {};
     let asked = null;      // the reviews of the asked-for packs only (pack_reviews.js `only`)
