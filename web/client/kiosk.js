@@ -269,7 +269,7 @@ import { mountPackLoader } from './pack_loader.js';
 import { gameSettingsPage, GAME_SETTINGS_PAGE, createUnlockGate, moduleItem } from './unlocks.js';
 // "Lesson topics" (quest / sandbox): a ⚙ menu page since 2026-10-03, moved from the Settings panel's own list.
 import { MODE_KEY, MODES, modeFrom } from './lessons.js';
-import { WORD_LEVEL_FIELD } from './word_filter.js';
+import { WORD_LEVEL_FIELD, PERSON_WORD_FIELDS } from './word_filter.js';
 import { mountChoicePicker } from './choice_picker.js';
 import { controlPages, CONTROL_ITEMS } from './controls_view.js';
 import { connectionsPage, CONNECTION_ITEMS } from './connections.js';
@@ -6211,6 +6211,14 @@ export async function mountKiosk(root, {
   // the global one: the person's, on their own `ratings` row, for every game with no start of its own for them. On
   // the People tab, under its own heading. Opened the first time the menu is built for this person.
   let usualStart = null;
+  // "This is a kid", and the words the games may use for them (word_filter.js "AND PER PERSON"): on the person's own row.
+  const wordPersonRows = () => (!personInputs?.set || embedded ? [] : fieldItems(PERSON_WORD_FIELDS.map(normalizeField).filter(Boolean), {
+    values: () => personInputs?.get?.() || {},
+    level: complexity(),
+    onStep: (key, value) => { try { personInputs?.set?.({ [key]: value || null }); } catch (err) { console.error('kiosk: words for a person', err); } },
+  }));
+  const underGames = (rows) => (rows.length ? [{ kind: 'heading', id: 'games-start-head', label: 'Games', ...MENU_TAB.people(3) },
+    ...rows.map((it) => ({ ...it, id: `person:${String(it.id || '').replace(/^set:/, '')}`, ...MENU_TAB.people(3) }))] : []);
   function usualStartItems() {
     if (!personId || embedded || torn) return [];
     if (usualStart?.personId !== personId) {
@@ -6220,14 +6228,13 @@ export async function mountKiosk(root, {
           onChange: () => { if (!torn) menu.refresh(); } });
       } catch (err) { console.error('kiosk: usual starting level', err); usualStart = null; }
     }
-    if (!usualStart) return [];
+    if (!usualStart) return underGames(wordPersonRows());
     const rows = fieldItems([normalizeField(usualStart.field)], {
       values: () => usualStart?.values() || {},
       level: complexity(),
       onStep: (key, value) => { try { usualStart?.set(value); } catch (err) { console.error('kiosk: usual starting level', err); } },
     });
-    return rows.length ? [{ kind: 'heading', id: 'games-start-head', label: 'Games', ...MENU_TAB.people(3) },
-      ...rows.map((it) => ({ ...it, id: `person:${String(it.id || '').replace(/^set:/, '')}`, ...MENU_TAB.people(3) }))] : [];
+    return underGames([...rows, ...wordPersonRows()]);
   }
 
   // ---- players (2026-10-06): THE PLAYERS TAB (MENU_TAB_DEFS argues the tab; player_picker.js the picker) ----------

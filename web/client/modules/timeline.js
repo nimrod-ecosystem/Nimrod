@@ -450,7 +450,7 @@ registerModule(
     const { mount, bus, state } = ctx;
     let panel = null;
     let ports = null;
-    const words = createWordLevel({ makeState: ctx.makeState });
+    const words = createWordLevel({ makeState: ctx.makeState, who: ctx });
     let offWords = () => {};
     let offHub = () => {};
     return {

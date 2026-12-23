@@ -474,8 +474,10 @@ const toTab = (m, id) => {
           'claude-page', 'reviews-page', 'screen-lock', 'screen-lock-pin', 'set:barQuietMs', 'set:barShowsItself',
           'set:barWhilePlaying',   // bar while playing (comment below)
           'set:statusIconOffline', 'set:statusIconMusicAway',   // status icons (comment below)
-          'person:start', 'screen-players', 'history-place'].includes(i.id)
+          'person:start', 'screen-players', 'history-place', 'person:kid', 'person:wordLevel'].includes(i.id)
         && !/^set:playAs/.test(String(i.id)));   // play as (row 2.80): the Players tab's rows, outside the lap like 'screen-players'
+      // ('person:kid' and 'person:wordLevel', 2026-12-23, word_filter.js "AND PER PERSON": under "Games" on the People tab, beside
+      // 'person:start' and left out for the same reason. Checked on their own below.)
       // ('set:statusIconOffline' and 'set:statusIconMusicAway', 2026-10-14, status_icons.js: "Status icons" on the Display
       // tab, the two status-only icons on by default (the other three are "Everything" rows). Outside the panel's lap; left
       // out here DELIBERATELY so the old rows stay 47. The wiring section below checks they are in the menu.)
@@ -608,6 +610,9 @@ const toTab = (m, id) => {
         check('the person\'s "Usual starting level for games" is on the People tab, under "Games" (2026-10-06)',
           us.length === 2 && us.every((i) => i.tab === 'people') && /Usual starting level for games/.test(us[1]?.label || ''),
           JSON.stringify(us.map((i) => [i.id, i.tab, i.label])));
+        const kid = kiosk.menu.items().filter((i) => i.id === 'person:kid' || i.id === 'person:wordLevel');
+        check('"This is a kid" and "Words the games may use for them" are there too (2026-12-23)', kid.length === 2 && kid.every((i) => i.tab === 'people')
+          && /This is a kid/.test(kid[0].label), JSON.stringify(kid.map((i) => [i.id, i.tab, i.label])));
       }
       // (2026-10-02, deliberately UNCHANGED: "Font on this device" / "Colour look" are rows of "Settings for:
       // This device" (kiosk.js `deviceLookRows`), not of this panel's tab or any tab of the panel's menu, so the

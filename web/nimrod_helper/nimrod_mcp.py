@@ -311,7 +311,12 @@ class Tools:
             # The to-do list (row 2.515): the markdown file in the Nimrod folder on THIS computer, the one the To-do
             # module and Obsidian keep. Read and changed here, on this computer; nothing goes to the site.
             'list_todo': ('The to-do list: each task with its id, done or not, due date, priority, who added it, and its '
-                          'sub-tasks indented under it. Read it before changing it.', {'list': todo_list}, self.list_todo),
+                          'sub-tasks indented under it. Read it before changing it. who: only what concerns one name, from '
+                          'every list: what is theirs to do, what waits for their check, and what they asked for that was '
+                          'done in the last week. An AI starting work reads its own name.',
+                          {'list': todo_list, 'who': {'type': 'string', 'optional': True,
+                                                      'description': 'A name as the list writes it, one word.'}},
+                          self.list_todo),
             'add_todo': ('Add a task to the to-do list, at the end or as a sub-task of another (under: its id). Steps '
                          'for a task belong inside it as sub-tasks, not in another file.',
                          {'text': {'type': 'string', 'description': 'The task, in plain words.'},
@@ -322,15 +327,30 @@ class Tools:
                                     'optional': True},
                           'by': {'type': 'string', 'description': 'Who is adding it, one word (default "ai").',
                                  'optional': True},
+                          'owner': {'type': 'string', 'optional': True,
+                                    'description': 'Who is to do it, one word. Work handed to somebody: leave health details out.'},
+                          'check': {'type': 'string', 'optional': True,
+                                    'description': 'Who checks it before it counts as done.'},
+                          'tell': {'type': 'string', 'optional': True,
+                                   'description': 'Who to tell when it is done. Leave out when that is whoever adds it (by).'},
                           'list': todo_list}, self.add_todo),
-            'change_todo': ('Change one task: tick it done or not, or change its words, due date or priority. task: its '
-                            'id from list_todo, or its exact words when it has no id yet.',
+            'change_todo': ('Change one task: tick it done or not, or change its words, due date, priority, who does '
+                            'it, who checks it or who to tell. Ticking a task somebody checks sends it to them first; the '
+                            'checker ticks it again to finish it. task: its id from list_todo, or its exact words when it '
+                            'has no id yet.',
                             {'task': {'type': 'string'},
                              'done': {'type': 'boolean', 'optional': True},
                              'text': {'type': 'string', 'optional': True},
                              'due': {'type': 'string', 'description': 'YYYY-MM-DD, or "" to clear it.', 'optional': True},
                              'priority': {'type': 'string', 'enum': ['highest', 'high', 'medium', 'normal', 'low',
                                                                      'lowest'], 'optional': True},
+                             'status': {'type': 'string', 'enum': ['todo', 'doing', 'check'], 'optional': True},
+                             'owner': {'type': 'string', 'description': 'Who is to do it; "" for nobody.', 'optional': True},
+                             'check': {'type': 'string', 'description': 'Who checks it; "" for nobody.', 'optional': True},
+                             'tell': {'type': 'string', 'optional': True,
+                                      'description': 'Who to tell when it is done; "" for whoever added it.'},
+                             'note': {'type': 'string', 'description': 'A line to write under it, such as what to fix.',
+                                      'optional': True},
                              'list': todo_list}, self.change_todo),
             # The team room (row 2.731): the site's owner and the AIs working on the site.
             'team_join': ('Ask to join the team room on the Nimrod site, where the site\'s owner and the AIs working on it '
@@ -502,7 +522,47 @@ class Tools:
             f.write(text)
         os.replace(tmp, path)   # one step: Obsidian or the site never reads half a file
 
-    def list_todo(self, list=''):  # noqa: A002 - the tool's own argument name
+    def _names(self, **who):
+        """{field: a name, or None for ''}, for the ones given. A name the list cannot write is an error, not dropped."""
+        for k, v in who.items():
+            if v and not T.WHO_RE.match(str(v)):
+                raise ValueError(f'{k}: one word (letters, digits, - and _).')
+        return {('checker' if k == 'check' else k): (str(v) or None) for k, v in who.items() if v is not None}
+
+    # How far back "done, that you asked for" goes. A week, argued (Rule 1): an AI that is only opened now and then still
+    # sees what was finished for it; everything ever finished would bury what is waiting. The list itself keeps the rest.
+    DONE_DAYS = 7
+
+    def _todo_for(self, who):
+        name = str(self._names(who=who)['who']).casefold()
+        now, folder = self.today_fn(), self._todo_path('').parent
+
+        def same(v):
+            return str(v or '').casefold() == name
+        todo, checks, done = [], [], []
+        for path in sorted(folder.glob('*.md')) if folder.is_dir() else []:
+            for t in T.all_tasks(T.parse_todo(self._read(path))):
+                line = f"{T.describe({**t, 'depth': 0}, T._today(now))} list={path.stem}"
+                if t['status'] == 'check':
+                    if same(t['checker']):
+                        checks.append(line)
+                elif not t['done']:
+                    if same(t['owner']):
+                        todo.append(line)
+                elif same(T.tell_who(t)) and t['doneOn']:
+                    try:
+                        ago = (now - date.fromisoformat(t['doneOn'])).days
+                    except ValueError:   # 2026-02-31, typed by hand
+                        continue
+                    if ago <= self.DONE_DAYS:
+                        done.append(line)
+        heads = (('To do', todo), ('Waiting for your check', checks),
+                 (f'Done in the last {self.DONE_DAYS} days, that you asked for', done))
+        return '\n'.join(f'{h}:\n' + '\n'.join(rows) for h, rows in heads if rows) or f'Nothing on the lists for {who}.'
+
+    def list_todo(self, list='', who=''):  # noqa: A002 - the tool's own argument name
+        if who:
+            return self._todo_for(who)
         path = self._todo_path(list)
         text = self._read(path)
         doc = T.parse_todo(text)
@@ -514,21 +574,27 @@ class Tools:
         return (f'{path} - {left} not done of {len(tasks)}.\n'
                 + '\n'.join(T.describe(t, today) for t in tasks))
 
-    def add_todo(self, text, due='', priority='', under='', by='ai', list=''):  # noqa: A002
+    def add_todo(self, text, due='', priority='', under='', by='ai', owner='', check='', tell='', list=''):  # noqa: A002
+        who = self._names(owner=owner, check=check, tell=tell)
         if due and not T.ISO_DAY.match(str(due)):
             raise ValueError('due: YYYY-MM-DD.')
         path = self._todo_path(list)
         now = self._read(path)
         if under and not T.find_task(T.parse_todo(now), str(under)):
             raise ValueError(f'under: no task with the id {under} (list_todo shows the ids).')
-        got = T.add_task(now, {'text': text, 'due': due or None, 'priority': priority or 'normal', 'by': by or None},
+        got = T.add_task(now, {'text': text, 'due': due or None, 'priority': priority or 'normal', 'by': by or None, **who,
+                               # Work handed over carries the day it was, so "waiting a while" (task_cues.js) can show it.
+                               'created': T._today(self.today_fn()) if owner else None},
                          under=str(under) if under else None)
         if not got:
             raise ValueError('text: say what the task is.')
         self._write(path, got['text'])
-        return f'Added "{" ".join(str(text).split())}" (id {got["id"]}) to {path.name}.'
+        return f'Added "{" ".join(str(text).split())}" (id {got["id"]}) to {path.name}.' + (
+            f' Now tell {owner} it is there: the list tells nobody by itself.'
+            if owner and owner.casefold() != str(by).casefold() else '')
 
-    def change_todo(self, task, done=None, text=None, due=None, priority=None, list=''):  # noqa: A002
+    def change_todo(self, task, done=None, text=None, due=None, priority=None, status=None, owner=None, check=None,
+                    tell=None, note=None, list=''):  # noqa: A002
         if due and not T.ISO_DAY.match(str(due)):
             raise ValueError('due: YYYY-MM-DD, or "" to clear it.')
         path = self._todo_path(list)
@@ -543,9 +609,15 @@ class Tools:
             hit = same[0] if same else None
         if not hit:
             raise ValueError(f'No task "{ref}" (list_todo shows the ids and words).')
-        patch = {}
-        if done is not None:
+        patch = self._names(owner=owner, check=check, tell=tell)
+        if done and not hit['done'] and hit['status'] != 'check' and patch.get('checker', hit['checker']):
+            patch['status'] = 'check'      # todo_md.js tickPatch: the checker's own tick finishes it
+        elif done is not None:
             patch['done'] = bool(done)
+        elif status in ('todo', 'doing', 'check'):
+            patch['status'] = status
+        if note:
+            patch['note'] = str(note)
         if text:
             patch['text'] = str(text)
         if due is not None:
@@ -553,11 +625,19 @@ class Tools:
         if priority:
             patch['priority'] = priority
         if not patch:
-            return 'Nothing to change: give done, text, due or priority.'
+            return 'Nothing to change: give done, status, text, due, priority, owner, check, tell or note.'
         got = T.update_task(now, hit['id'] or hit['line'], patch, now=self.today_fn())
         self._write(path, got['text'])
         after = T.find_task(T.parse_todo(got['text']), got['id'])
-        return f'Changed: {T.describe(after, T._today(self.today_fn()))}'
+        said = f'Changed: {T.describe(after, T._today(self.today_fn()))}'
+        who, what = None, ''
+        if after['status'] == 'check' and hit['status'] != 'check':
+            who, what = after['checker'], 'it is ready to check'
+        elif after['done'] and not hit['done']:
+            who, what = T.tell_who(after), 'it is done'
+        elif after['owner'] != hit['owner'] or (hit['status'] == 'check' and after['status'] == 'todo'):
+            who, what = after['owner'], 'it is there'
+        return said + (f'\nNow tell {who} {what}: the list tells nobody by itself.' if who else '')
 
     # ---- the team room (team_talk.py) ----
 

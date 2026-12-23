@@ -96,7 +96,7 @@ registerModule(
     let fitFor = '';           // which plate and panel size the tray was last sized for
     let mini = 0;
 
-    const wordLevel = createWordLevel({ makeState: ctx.makeState });
+    const wordLevel = createWordLevel({ makeState: ctx.makeState, who: ctx });
     wordLevel.load();
     const stopShared = whenSharedWords((m) => addWords([...m.values()].map((e) => ({ word: e.word, tier: tierOfLevel(e.level) }))));
     const level = () => wordLevel.get();

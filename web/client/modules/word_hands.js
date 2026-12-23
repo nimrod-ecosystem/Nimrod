@@ -194,7 +194,7 @@ registerModule(
     const backArt = () => (deck() ? cardArt({ up: false }, deck(), {}, { idSuffix: artId }) : '');
     const deckStyle = () => (deck() ? Object.entries(cardVars(deck())).filter(([k]) => /face|edge|spades/.test(k)).map(([k, v]) => `;${k}:${v}`).join('') : '');
 
-    const wordLevel = createWordLevel({ makeState: ctx.makeState });
+    const wordLevel = createWordLevel({ makeState: ctx.makeState, who: ctx });
     wordLevel.load();
     // The researched words join the common ones when they arrive, as in Word builder; the kept lists are then made again.
     let vocabs = new Map();

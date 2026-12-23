@@ -51,7 +51,7 @@ DASHBOARD_KEYS = frozenset({
 })
 # On the person's own `input-bindings` row, which also holds their buttons, helpers' addresses and who may do what: by name.
 PERSON_ROW = "input-bindings"
-PERSON_KEYS = frozenset({"theme", "sceneMotion", "reduceMotion", "flashLimitPerSecond", "subtitlesOn", "listenVisual", "holdMs", "showBeta"})
+PERSON_KEYS = frozenset({"theme", "sceneMotion", "reduceMotion", "flashLimitPerSecond", "subtitlesOn", "listenVisual", "holdMs", "showBeta", "kid", "wordLevel"})
 THEMES_ROW = "my-themes"
 # Bounds on one request, not on a person: nobody hands over fifty dashboards.
 MAX_DASHBOARDS = 50

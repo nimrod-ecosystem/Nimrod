@@ -28,6 +28,14 @@
 // THE SETTING lives on the screen's own settings (the same document as "Lesson topics", lessons.js
 // PROFILE_SETTINGS_KEY), on the This screen tab, because a word a game says aloud is heard by whoever is in the room,
 // not only by whoever's profile is on the screen.
+//
+// AND PER PERSON (2026-12-23). Mike: "I would think the default would be per user, not per screen ... you would put this is a
+// kid on that user." So a person can have a choice of their own, on their own row (`input-bindings`, the person level of every
+// screen's settings): "This is a kid" (`kid`), which is "children", or a level picked for them (`wordLevel`, which wins over it:
+// a teenager may be "everyone"). `personWordLevel` reads them. A person with neither follows the screen, as before.
+// WITH MORE THAN ONE PERSON PLAYING HERE (the screen's person and the Players tab's), the strictest counts: a kid picked to play
+// on a grown-up's screen brings their own choice with them.
+// WHAT IT IS NOT: a lock. Somebody who can open the menu can change it.
 
 export const WORD_LEVEL_KEY = 'wordLevel';
 export const WORD_LEVELS = Object.freeze(['adults', 'everyone', 'children']);
@@ -125,6 +133,19 @@ export function wordLevelFrom(values) {
   return WORD_LEVELS.includes(raw) ? raw : DEFAULT_WORD_LEVEL;
 }
 
+/** Marks somebody as a kid, on their own row. */
+export const KID_KEY = 'kid';
+/** One person's own choice from their row, or null: they have none, and follow the screen. PURE. */
+export function personWordLevel(row) {
+  const raw = row && row[WORD_LEVEL_KEY];
+  return WORD_LEVELS.includes(raw) ? raw : row && row[KID_KEY] === true ? 'children' : null;
+}
+/** What the games may use for the people playing: each one's own choice, or the screen's; the strictest of them. PURE. */
+export function wordLevelFor(screen, rows = []) {
+  const all = rows.length ? rows.map((r) => personWordLevel(r) || screen) : [screen];
+  return all.reduce((a, b) => (WORD_LEVELS.indexOf(b) > WORD_LEVELS.indexOf(a) ? b : a));
+}
+
 /** true when a game on a screen at `level` must not use `word` (ask for it, accept it, or say it). PURE. */
 export function heldBack(word, level = DEFAULT_WORD_LEVEL) {
   const k = kindOf(word);
@@ -147,25 +168,76 @@ export const WORD_LEVEL_FIELD = Object.freeze({
     { value: 'children', label: 'Also none about drugs, weapons or violence (children)' },
   ],
   note: 'Slurs are never used. Words about illness, the body and death are ordinary words and always count. '
-    + 'The word games and Did you know read this.',
+    + 'The word games and Did you know read this. A person can have their own choice, on the People tab.',
 });
+
+/** The same for one person, on their own row (the People tab; a person's card on Your people has the kid row). */
+export const PERSON_WORD_FIELDS = Object.freeze([
+  Object.freeze({ key: KID_KEY, label: 'This is a kid', kind: 'toggle', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No',
+    note: 'Yes: the games leave out swearing, sexual words, and words about drugs, weapons or violence for them, on every screen of theirs.' }),
+  Object.freeze({ key: WORD_LEVEL_KEY, label: 'Words the games may use for them', kind: 'choice', default: '', level: 'standard',
+    options: [{ value: '', label: 'The usual: this screen’s choice, or the children’s one for a kid' }, ...WORD_LEVEL_FIELD.options],
+    note: 'When several people play here, the strictest choice counts.' }),
+]);
 
 /**
  * The live handle a game holds: `{ load, get, subscribe, destroy }`, over the screen's settings document (the shape
  * lessons.js `createQuestMode` has). Without `makeState` (a page with no screen behind it) it is the default, fixed.
+ * `who`: the panel's ctx, for the choices of the people playing (`personId`, `personKnown`, `screenPlayers`, `makePersonState`).
  */
-export function createWordLevel({ makeState, key = 'settings' } = {}) {
+export function createWordLevel({ makeState, key = 'settings', who = null } = {}) {
   let state = null;
   try { state = typeof makeState === 'function' ? makeState(key) : null; } catch { state = null; }
+  const people = new Map();      // person id -> their row's handle, or null
+  const told = new Set();
+  const offs = [];
+  let dead = false;
+  const tell = () => { if (!dead) for (const fn of [...told]) { try { fn(); } catch (err) { console.error('word level: listener', err); } } };
+  function open(id) {
+    if (people.has(id)) return;
+    let h = null;
+    try { h = who.makePersonState(id, 'input-bindings') || null; } catch { h = null; }
+    people.set(id, h);
+    if (!h) return;
+    try { offs.push(h.subscribe?.(tell)); } catch { /* read once is still right */ }
+    Promise.resolve().then(() => h.load?.()).then(() => { if (dead) return; h.startPolling?.(); tell(); }).catch(() => { /* the screen's choice stands */ });
+  }
+  // Who is playing now. The screen may not know its person yet, and the players can change, so it is asked each time.
+  function rows() {
+    if (dead || typeof who?.makePersonState !== 'function') return [];
+    const ids = new Set();
+    try { if (who.personId) ids.add(who.personId); } catch { /* not known yet */ }
+    try { for (const s of who.screenPlayers?.seats?.() || []) if (s?.kind === 'person' && s.id) ids.add(s.id); } catch { /* none picked */ }
+    for (const id of ids) open(id);
+    return [...ids].map((id) => { try { return people.get(id)?.get?.() || null; } catch { return null; } });
+  }
+  if (who) {
+    try { offs.push(who.personKnown?.subscribe?.(() => { rows(); tell(); })); } catch { /* asked at the next get */ }
+    try { offs.push(who.screenPlayers?.subscribe?.(() => { rows(); tell(); })); } catch { /* the same */ }
+  }
   return {
     // Loaded once, then kept current the way Lesson topics is (lessons.js createQuestMode's startPolling), so a change in
     // the menu reaches a game already open at its next set.
     load: async () => {
       try { await state?.load?.(); } catch { /* the default stands */ }
       try { state?.startPolling?.(); } catch { /* read once is still right */ }
+      rows();
     },
-    get: () => { try { return wordLevelFrom(state?.get?.() || {}); } catch { return DEFAULT_WORD_LEVEL; } },
-    subscribe: (fn) => { try { return state?.subscribe?.(fn) || (() => {}); } catch { return () => {}; } },
-    destroy: () => { try { state?.destroy?.(); } catch { /* gone */ } },
+    get: () => {
+      let screen = DEFAULT_WORD_LEVEL;
+      try { screen = wordLevelFrom(state?.get?.() || {}); } catch { /* the default */ }
+      return wordLevelFor(screen, rows());
+    },
+    subscribe: (fn) => {
+      told.add(fn);
+      let off = null;
+      try { off = state?.subscribe?.(fn); } catch { off = null; }
+      return () => { told.delete(fn); try { off?.(); } catch { /* gone */ } };
+    },
+    destroy: () => {
+      dead = true;
+      told.clear();
+      for (const f of [() => state?.destroy?.(), ...offs, ...[...people.values()].map((h) => () => h?.destroy?.())]) { try { f?.(); } catch { /* gone */ } }
+    },
   };
 }

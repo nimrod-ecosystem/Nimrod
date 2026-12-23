@@ -92,7 +92,7 @@ put("owner", D, "settings", {
         "scene": {"kind": "room", "preset": "cozy", "recipe": {"items": [
             {"kind": "couch", "x": 4, "color": "#112233", "opens": mine["id"], "picture": "SECRET"}, {"kind": "sign", "words": "SECRET words here"}]}}}}})
 P = person_scope(jamie)
-put("owner", P, "input-bindings", {"theme": "winter", "holdMs": 700, "subtitlesOn": True, "speechRemote1Url": "http://192.168.0.9/SECRET",
+put("owner", P, "input-bindings", {"theme": "winter", "holdMs": 700, "subtitlesOn": True, "kid": True, "wordLevel": "everyone", "speechRemote1Url": "http://192.168.0.9/SECRET",
                                    "screenPeople": [{"person": me, "guardian": True}], "input-bindings": [{"device": "SECRET"}]})
 put("owner", P, "my-themes", {"v": 1, "themes": [{"id": "my-blue", "label": "Blue", "from": "ocean", "colours": {"--bg": "#001122", "--x": "SECRET"}, "extra": "SECRET"}],
                               "past": [[{"id": "SECRET"}]]})
@@ -142,7 +142,7 @@ check("the arrangement went, in its own ids, with a gap where the health panel w
       and L["placed"] == [{"id": t["youtube"], "place": "screen", "x": 20}] and s["locked"] == [t["trivia"]] and s["theme"] == "ocean" and s["masterVolume"] == 60, s)
 check("the room went, without its doors, pictures and signs' words", L["scene"]["recipe"]["items"][0] == {"kind": "couch", "x": 4, "color": "#112233"}, L["scene"])
 row = get("guest", GP, "input-bindings")
-check("their look went, and never over a choice they had made", row == {"theme": "night", "holdMs": 700, "subtitlesOn": True}, row)
+check("their look went, and never over a choice they had made", row == {"theme": "night", "holdMs": 700, "subtitlesOn": True, "kid": True, "wordLevel": "everyone"}, row)
 check("their colors went", get("guest", GP, "my-themes")["themes"] == [{"id": "my-blue", "label": "Blue", "from": "ocean", "colours": {"--bg": "#001122"}}], get("guest", GP, "my-themes"))
 all_ = everything("guest")
 old_ids = [x for x in [me, jamie, mine["id"], health["id"], wid, *m.values()] if x in all_]

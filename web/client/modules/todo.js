@@ -116,7 +116,7 @@ const nameOk = (v) => v === 'any' || v === 'none' || NAME_RE.test(String(v || ''
 
 /** The words a task is found by: its own words, its steps, and the names and dates on it. Its sub-tasks are searched on their own. PURE. */
 export function taskWords(t) {
-  return [t.text, ...(t.notes || []), t.owner, t.by, t.kind, t.checker, t.due].filter(Boolean).join(' ');
+  return [t.text, ...(t.notes || []), t.owner, t.by, t.kind, t.checker, t.tell, t.due].filter(Boolean).join(' ');
 }
 
 /**
@@ -496,6 +496,8 @@ registerModule(
         Number.isFinite(t.estimate) ? `About ${esc(minWords(t.estimate))}${t.estimateGuess ? ' (a guess)' : ''}` : '',
         !t.done && STATUS_WORD[t.status] ? `<span data-td-status="${esc(t.status)}">${STATUS_WORD[t.status]}${t.status === 'check' && t.checker ? ` by ${esc(nameWord(t.checker))}` : ''}</span>` : '',
         t.checker && !(t.status === 'check' && !t.done) ? `Checked by ${esc(nameWord(t.checker))}` : '',
+        // (row 2.739) who hears about it when it is done: only when the task names them. Whoever added it is the default.
+        t.tell ? `Tell ${esc(nameWord(t.tell))} when done` : '',
       ].filter(Boolean).join(' · ');
       // Waiting for a check: the checker's two answers, beside the task (the box itself still unticks nothing here).
       const checkRow = !t.done && t.status === 'check' ? `<div class="td-check" data-td-checkrow="${esc(key)}">

@@ -34,7 +34,7 @@ import { PUZZLES, WORDS, TIER, LEFT_OUT, canMake, wordsFrom, acceptedFrom, HAND_
 import { wordsFromIndex, tierOfLevel, meaningOf, loadSharedWords, sharedWordsNow, forgetSharedWordsForTest } from '../shared_words.js';
 import { ACCEPT } from '../word_builder_accept.js';
 import { buildJumbles, newFinal, JUMBLE_MIN, FINAL_LETTERS } from '../jumble.js';
-import { kindOf, heldBack, wordLevelFrom, allowedWords, createWordLevel, WORD_LEVEL_FIELD, DEFAULT_WORD_LEVEL, noteContent,
+import { kindOf, heldBack, wordLevelFrom, wordLevelFor, personWordLevel, PERSON_WORD_FIELDS, allowedWords, createWordLevel, WORD_LEVEL_FIELD, DEFAULT_WORD_LEVEL, noteContent,
   forgetNotedContentForTest, contentHeld } from '../word_filter.js';
 import { UNKNOWN, FLOW_LINES } from '../quiz_flow.js';
 import { emptyLadder, LADDER_KEY, createAdaptiveSession } from '../adaptive_play.js';
@@ -142,6 +142,34 @@ try {
     await h.load();
     check('the handle reads the screen\'s settings document', h.get() === 'children');
     check('with no screen behind it, the default', createWordLevel({}).get() === 'adults');
+    // (2026-12-23) Per person: Mike, "you would put this is a kid on that user".
+    check('*** a person marked a kid is "children"; a level picked for them wins; neither follows the screen ***', personWordLevel({ kid: true }) === 'children'
+      && personWordLevel({ kid: true, wordLevel: 'everyone' }) === 'everyone' && personWordLevel({ wordLevel: 'adults' }) === 'adults'
+      && personWordLevel({}) === null && personWordLevel(null) === null && personWordLevel({ kid: 'yes', wordLevel: 'x' }) === null);
+    check('with several playing, the strictest; nobody with a choice, the screen\'s, as before', wordLevelFor('adults', []) === 'adults' && wordLevelFor('everyone', [{}, null]) === 'everyone'
+      && wordLevelFor('adults', [{}, { kid: true }]) === 'children' && wordLevelFor('children', [{ wordLevel: 'adults' }]) === 'adults' && wordLevelFor('everyone', [{ wordLevel: 'adults' }, {}]) === 'everyone');
+    {
+      const rowsOf = { p1: {}, p2: { kid: true } }, subs = {}, seatFns = [];
+      let seats = [], asked = [];
+      const who = { personId: null, screenPlayers: { seats: () => seats, subscribe: (fn) => { seatFns.push(fn); return () => {}; } },
+        makePersonState: (id, key) => { asked.push(`${id}:${key}`); return { load: async () => {}, get: () => rowsOf[id], subscribe: (fn) => { subs[id] = fn; return () => {}; }, destroy() { asked.push(`-${id}`); } }; } };
+      const w = createWordLevel({ makeState: () => ({ load: async () => {}, get: () => ({}), subscribe: () => () => {}, destroy() {} }), who });
+      let told = 0; w.subscribe(() => { told += 1; });
+      await w.load();
+      check('before the screen knows its person, its own choice', w.get() === 'adults' && !asked.length);
+      who.personId = 'p1';
+      check('a person with no choice changes nothing', w.get() === 'adults' && asked.join() === 'p1:input-bindings', asked.join());
+      seats = [{ kind: 'self' }, { kind: 'person', id: 'p2' }, { kind: 'guest', name: 'x' }]; seatFns[0]();
+      check('*** a kid picked to play here brings their choice, and an open game is told ***', w.get() === 'children' && told > 0);
+      seats = [];
+      check('...and it goes when they leave', w.get() === 'adults');
+      rowsOf.p1 = { kid: true }; told = 0; subs.p1();
+      check('a change on the person\'s row reaches an open game', told === 1 && w.get() === 'children');
+      w.destroy();
+      check('destroyed: their rows are let go', asked.includes('-p1') && asked.includes('-p2'));
+    }
+    check('the person\'s rows are plain settings', auditFields(PERSON_WORD_FIELDS.map(normalizeField)).filter((x) => x.severity !== 'info' && x.code !== 'no-essential').length === 0,
+      JSON.stringify(auditFields(PERSON_WORD_FIELDS.map(normalizeField))));
     // (2026-11-24, note GN) A words pack can mark a word (`content`) and every game holds it back as a listed one.
     noteContent('zorbleflap', 'swear');
     check('*** a word a pack marked is held back as a listed word is ***', kindOf('zorbleflap') === 'swear'
@@ -168,7 +196,8 @@ try {
       { kind: 'fact', id: 'f1', text: 'A fact.', status: 'verified', tags: [] },
     ] };
     const m = wordsFromIndex(fake);
-    check('the packs as words: plain a-z words only, never a flagged one, never a fact', m.size === 1 && m.get('kitchen').definition === 'the room where food is cooked',
+    check('the packs as words: plain a-z words only, never a flagged one, never a fact', m.size === 1 && m.get('kitchen').definition === 'the room where food is cooked'
+      && m.get('kitchen').credit === 'Meaning written for this site',
       JSON.stringify([...m.keys()]));
     check('a pack level is a tier: 1-2 easy, 3-4 middle, 5-6 hard', [1, 2, 3, 4, 5, 6].map(tierOfLevel).join() === '1,1,2,2,3,3' && tierOfLevel(0) === null);
     forgetAddedWordsForTest();

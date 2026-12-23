@@ -113,6 +113,7 @@ const STYLE_ID = 'crossword-style';
 const CSS = `
 .wg[data-quiz="crossword"] .wg-ask{font-size:clamp(17px,5.2cqmin,64px);text-wrap:balance}
 .cw-name{display:block;font-size:.72em;color:var(--text-soft)}
+.cw-credit{display:block;font-size:max(11px,.4em);font-weight:400;color:var(--text-soft)}
 .wg[data-quiz="crossword"] .qz-key[data-letter]{min-width:max(44px,11cqmin);min-height:max(44px,11cqmin);font-size:clamp(20px,6.5cqmin,84px)}
 /* A to Z is four rows of letters (six rows with the buttons): smaller keys, so they all fit. */
 .wg[data-quiz="crossword"] .qz-board:has([data-row="5"]) .qz-key[data-letter]{min-width:max(36px,7.5cqmin);min-height:max(36px,7.5cqmin);font-size:clamp(16px,4.6cqmin,56px)}
@@ -167,7 +168,7 @@ registerModule(
     let dead = false;
     let unsubBack = null;
 
-    const wordLevel = createWordLevel({ makeState: ctx.makeState });
+    const wordLevel = createWordLevel({ makeState: ctx.makeState, who: ctx });
     wordLevel.load();
 
     function save() {
@@ -327,7 +328,7 @@ registerModule(
     }
 
     const view = {
-      askHtml: (s) => `<span class="cw-name">${esc(nameOf(s.item))}, ${s.item.word.length} letters</span>${esc(s.item.clue)}`,
+      askHtml: (s) => `<span class="cw-name">${esc(nameOf(s.item))}, ${s.item.word.length} letters</span>${esc(s.item.clue)}${s.item.credit ? `<small class="cw-credit" data-credit>${esc(s.item.credit)}</small>` : ''}`,
       left: (s) => (puzzle ? gridHtml(s) : ''),
       // The word by itself in big letters, where the grid is above the keys and small (a phone held upright).
       entryHtml(s) {

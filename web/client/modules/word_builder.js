@@ -56,7 +56,7 @@ import { quizModule, up } from '../quiz_view.js';
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder, MAX_PLAYERS } from '../adaptive_play.js';
 import { createTogether, scoreWords, REMOTE_TURN_MS } from '../game_together.js';
 import { PUZZLES, HAND_PUZZLES, TIER, canMake, acceptedFrom, addWords, LONGEST, TOP_LEVEL } from '../word_builder_words.js';
-import { whenSharedWords, meaningOf, tierOfLevel } from '../shared_words.js';
+import { whenSharedWords, meaningOf, creditOf, tierOfLevel } from '../shared_words.js';
 import { buildJumbles, newFinal, FINAL_LETTERS, JUMBLE_MIN } from '../jumble.js';
 import { clueFromMeaning, spokenClue } from '../clues.js';
 import { DEFAULT_WORD_LEVEL, allowedWords, createWordLevel } from '../word_filter.js';
@@ -328,6 +328,7 @@ const CSS = `
 .wb-box[data-circle]{border:max(3px,.6cqmin) solid var(--text);border-radius:50%}
 .wb-box[data-hinted]{color:var(--text-soft)}
 .wb-meaning{margin:0;max-width:60ch;text-align:center;font-size:clamp(12px,3.2cqmin,36px);color:var(--text-soft)}
+.wb-meaning small{display:block;font-size:max(11px,.6em);opacity:.85}
 `;
 function ensureStyle(doc) {
   if (!doc || doc.getElementById(STYLE_ID)) return;
@@ -467,7 +468,7 @@ registerModule(
     // entry (adaptive_play.js openPersonLadder).
     const ladderRows = openPersonLadder(ctx, { gameKey: GAME, onChange: () => api?.render() });
     // (2026-11-23) The screen's "Words the games may use" (word_filter.js), read at each set dealt.
-    const wordLevel = createWordLevel({ makeState: ctx.makeState });
+    const wordLevel = createWordLevel({ makeState: ctx.makeState, who: ctx });
     wordLevel.load();
     // (2026-11-23, note GM 3) The researched words join the list when they arrive (shared_words.js): a board is never
     // empty waiting for them. Once per page; a set already dealt keeps its words.
@@ -814,7 +815,7 @@ registerModule(
         const bonus = st.bonusFound.length ? `<li class="wb-bonus" data-bonus>Bonus: ${esc(st.bonusFound.map(up).join(', '))}</li>` : '';
         // (2026-11-23) The last word found and what it means (shared_words.js), when the panel shows meanings.
         const means = c.showMeaning !== false && st.lastWord ? meaningOf(st.lastWord) : '';
-        const meaning = means ? `<li class="wb-meaning" data-meaning><b>${esc(up(st.lastWord))}</b>: ${esc(means)}</li>` : '';
+        const meaning = means ? `<li class="wb-meaning" data-meaning><b>${esc(up(st.lastWord))}</b>: ${esc(means)}<small data-credit>${esc(creditOf(st.lastWord))}</small></li>` : '';
         return `<ul class="wb-found" data-found>${rows}${bonus}${meaning}</ul>`;
       },
       entryHtml(s, c) {

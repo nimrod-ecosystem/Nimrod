@@ -1110,6 +1110,52 @@ def todo_tests(tmp: Path, client: Path):
     check('todo: another list is another file', not err and (root / 'To-do' / 'Shopping.md').exists())
     check('todo: no temporary file left behind', not any(p.name.endswith('.nimrod-tmp') for p in (root / 'To-do').iterdir()))
 
+    # Work handed from one to another (row 2.739): who does it, who checks it, who to tell.
+    own = '- [ ] Port the clock ~15m #by/mike #owner/code #kind/code #check/chat #tell/relay #status/check ⏫ ➕ 2026-12-01 ^t3b0e'
+    o = T.read_task_line(own)
+    check('todo: *** owner, kind, checker, who to tell, status and the day made: read, and drawn back the same ***',
+          (o['owner'], o['kind'], o['checker'], o['tell'], o['status'], o['created'])
+          == ('code', 'code', 'chat', 'relay', 'check', '2026-12-01')
+          and o['text'] == 'Port the clock ~15m' and T.draw_task_line(o) == own, T.draw_task_line(o))
+    check('todo: the tags are the site\'s (todo_md.js)', all(f"tagRe('{tag}')" in md_js for _f, tag in T.TAGS))
+    check('todo: [/] is a task being done, and stays [/]', T.read_task_line('- [/] A')['status'] == 'doing'
+          and T.draw_task_line(T.read_task_line('- [/] A')) == '- [/] A')
+    check('todo: a status this file does not know stays in the words',
+          T.read_task_line('- [ ] A #status/later')['text'] == 'A #status/later')
+    check('todo: who to tell: #tell, else who added it, nobody when that is the doer',
+          [T.tell_who(x) for x in ({'tell': 'mike', 'by': 'relay'}, {'by': 'relay', 'owner': 'smudge'},
+                                   {'by': 'Mike', 'owner': 'mike'}, {})] == ['mike', 'relay', None, None])
+    txt, err = tt.call('add_todo', {'text': 'Draw a track', 'by': 'relay', 'owner': 'smudge', 'check': 'splice', 'list': 'Team'})
+    team = root / 'To-do' / 'Team.md'
+    line = team.read_text(encoding='utf-8')
+    tid = T.parse_todo(line)['tasks'][0]['id']
+    check('todo: *** handed over: its owner, checker and day are written, and the asker is told to tell them ***', not err
+          and line.strip() == f'- [ ] Draw a track #by/relay #owner/smudge #check/splice ➕ 2026-12-10 ^{tid}'
+          and 'tell smudge it is there' in txt, (txt, line))
+    txt, _ = tt.call('list_todo', {'who': 'Smudge'})
+    check('todo: who: their own work, from every list, and nobody else\'s',
+          'To do:' in txt and 'Draw a track' in txt and 'list=Team' in txt and 'Ring the bank' not in txt, txt)
+    txt, _ = tt.call('change_todo', {'task': tid, 'done': True, 'list': 'Team'})
+    now = team.read_text(encoding='utf-8')
+    check('todo: *** ticked by the doer: it waits for its check, and says who to tell ***',
+          '- [ ] Draw a track' in now and '#status/check' in now and 'tell splice it is ready to check' in txt, (txt, now))
+    check('todo: who: the checker sees it, the doer does not',
+          'Waiting for your check' in tt.call('list_todo', {'who': 'splice'})[0]
+          and 'Nothing on the lists' in tt.call('list_todo', {'who': 'smudge'})[0])
+    txt, _ = tt.call('change_todo', {'task': tid, 'status': 'todo', 'note': 'the lanes are missing', 'list': 'Team'})
+    now = team.read_text(encoding='utf-8')
+    check('todo: sent back with a note under it, and the doer is to be told',
+          '#status' not in now and '\n    - the lanes are missing' in now and 'tell smudge' in txt, (txt, now))
+    tt.call('change_todo', {'task': tid, 'done': True, 'list': 'Team'})
+    txt, _ = tt.call('change_todo', {'task': tid, 'done': True, 'list': 'Team'})
+    check('todo: *** the checker ticks it: done, and says to tell whoever asked ***',
+          '- [x] Draw a track' in team.read_text(encoding='utf-8') and 'tell relay it is done' in txt, txt)
+    check('todo: who: the asker sees what was done for them', 'that you asked for' in tt.call('list_todo', {'who': 'relay'})[0])
+    later = M.Tools(lambda: None, folder_fn=lambda: root, today_fn=lambda: date(2026, 12, 18))
+    check('todo: who: ...for a week', 'Nothing on the lists' in later.call('list_todo', {'who': 'relay'})[0])
+    txt, err = tt.call('add_todo', {'text': 'x', 'owner': 'two words'})
+    check('todo: an owner the list cannot write is refused', err and 'owner' in txt, txt)
+
     # `folder`: setting the Nimrod folder from a terminal, in a data folder of the test's own.
     from nimrod_helper import __main__ as CLI
     data = tmp / 'helper_data'

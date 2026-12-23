@@ -216,6 +216,14 @@ try {
     btnOf('Robin', 'recommend').getAttribute('aria-disabled') !== 'true' && btnOf('Sam', 'recommend').getAttribute('aria-disabled') !== 'true'
     && btnOf('Lee', 'recommend').getAttribute('aria-disabled') === 'true' && /recommendations/.test(btnOf('Lee', 'recommend').dataset.ppWhy));
   check('*** Recommended for you: the heading, and "nothing yet" in plain words ***', /Recommended for you/.test(box.textContent) && !!q('[data-pp-rec-none]'));
+  // (2026-12-23) "This is a kid", on the cards of your own people only: word_filter.js "AND PER PERSON".
+  const kidOf = async () => (await (await fetch(profilesA.personStateURL(a2.id, 'input-bindings'), { headers: { 'X-Dev-User': A } })).json()).data?.kid;
+  check('*** "This is a kid" is on Robin’s card (yours), starts as No, and not on a card shared with you ***', await until(() => /This is a kid: No/.test(btnOf('Robin', 'kid')?.textContent || ''), 6000)
+    && !btnOf('Sam', 'kid') && !btnOf('Lee', 'kid') && !q('[data-pp-card="self"] [data-pp-act="kid"]'), cardOf('Robin').textContent.slice(-200));
+  btnOf('Robin', 'kid').click();
+  check('*** one press says Yes, and it is kept on their row ***', await until(() => /This is a kid: Yes/.test(btnOf('Robin', 'kid')?.textContent || ''), 3000) && await until(async () => (await kidOf()) === true, 5000), J(await kidOf()));
+  btnOf('Robin', 'kid').click();
+  check('...and again says No', await until(async () => /This is a kid: No/.test(btnOf('Robin', 'kid')?.textContent || '') && !(await kidOf()), 5000), J(await kidOf()));
   btnOf('Lee', 'picture').click();
   check('a dimmed button, pressed, says why on its card (a phone has no hover)', await until(() => /no way yet to send a picture/.test(cardOf('Lee').querySelector('.pp-why')?.textContent || ''), 3000));
   check('*** messages for you: the note on your screen, with who left it ***', /Sam: Hello from the garden/.test(q('[data-pp-incoming]')?.textContent || ''));

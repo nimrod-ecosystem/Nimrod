@@ -131,6 +131,14 @@ import { listThemes } from '../theme.js';
 // does not load the whole input stack for one word (page_sections_test checks the two agree).
 export const PERSON_ROW_KEY = 'input-bindings';
 const INPUTS_KEY = PERSON_ROW_KEY;
+// "This is a kid" on each of your people's cards (2026-12-23, Mike: "you would put this is a kid on that user"): what it does
+// is word_filter.js's "AND PER PERSON". On their own row, as you hold it, so it counts on the screens of this login.
+import { KID_KEY } from '../word_filter.js';
+export const KID_WORDS = Object.freeze({
+  on: 'This is a kid: Yes', off: 'This is a kid: No', failed: 'That could not be saved just now.',
+  short: 'Yes: the games leave out swearing, sexual words, drugs, weapons and violence for them',
+  shortLinked: 'On your screens. On their own login it is set there',
+});
 // "Theme for my page" (2026-10-07): the same theme gallery as the Theme tab and the Themes panel.
 import { mountChoicePicker, previewOf } from '../choice_picker.js';
 
@@ -253,6 +261,7 @@ registerModule(
     let saving = Promise.resolve();
     let aboutTimer = null;
     const wrappers = new Map();   // section id -> its element in the list (kept across redraws)
+    const kidRows = new Map();    // person id -> their row's handle, once it has been read (no button until then)
     const boxes = new Map();      // section id -> { inst, st, kind, seen } - a thing mounted in a page box
 
     const isScreen = () => (typeof ctx.isScreen === 'boolean' ? ctx.isScreen : false);
@@ -288,6 +297,7 @@ registerModule(
       if (typeof ctx.profiles?.sharedWithMe === 'function') {
         try { const r = await ctx.profiles.sharedWithMe(); shared = Array.isArray(r) ? r : []; } catch { shared = []; }
       } else { shared = []; }
+      readKids();
     }
     const claimsClient = () => createClaimsClient({ user: account() });
     const selfRow = () => (Array.isArray(own) ? own.find((p) => p.id === selfId()) : null) || { id: selfId(), name: '' };
@@ -530,7 +540,31 @@ registerModule(
             reason: can ? '' : removeWhy(p.remove, { name: p.name, from: p.from }) }, key));
         }
       }
+      if (kidRows.has(p.id)) {
+        const yes = kidRows.get(p.id).get?.()?.[KID_KEY] === true;
+        btns.push(button({ act: 'kid', label: yes ? KID_WORDS.on : KID_WORDS.off, short: p.home ? KID_WORDS.short : KID_WORDS.shortLinked, enabled: true }, key));
+      }
       return `<div class="pp-btns" data-pp-claim="${esc(p.id)}">${btns.join('')}</div>`;
+    }
+    async function readKids() {
+      if (isScreen()) return;
+      const want = people().filter((p) => p.via === 'account' && p.kind !== 'you' && !kidRows.has(p.id));
+      const got = await Promise.all(want.map(async (p) => {
+        let h = null;
+        try { h = makePS(p.id, INPUTS_KEY); await h?.load?.(); } catch { h = null; }
+        return h?.set ? [p.id, h] : null;
+      }));
+      for (const g of got) if (g) { if (torn || kidRows.has(g[0])) { try { g[1].destroy?.(); } catch { /* gone */ } } else kidRows.set(...g); }
+      if (!torn && got.some(Boolean)) render();
+    }
+    async function toggleKid(pid) {
+      const h = kidRows.get(pid);
+      if (!h) return;
+      const was = h.get?.()?.[KID_KEY] === true;
+      why.delete(`p:${pid}`);
+      h.set({ [KID_KEY]: was ? null : true });
+      render();
+      try { await h.flush?.(); } catch { why = new Map([[`p:${pid}`, KID_WORDS.failed]]); render(); }
     }
 
     function screenFaces() {
@@ -1210,6 +1244,7 @@ registerModule(
         case 'holders': openHolders(key === 'self' ? selfId() : pid); return;
         case 'remove-card': removeCard(pid, `${key}|remove-card`); return;
         case 'visit': openVisit(pid); return;
+        case 'kid': toggleKid(pid); return;
         case 'older': openOlder(); return;
         case 'pick': if (el?.dataset.ppPick) writeWho({ [PICKED_KEY]: togglePicked(pageDoc, el.dataset.ppPick) }); return;
         case 'nimrod': openNimrod(); return;
@@ -1654,6 +1689,7 @@ registerModule(
         clearTimeout(aboutTimer);
         try { flushAbout(); } catch { /* nothing to save */ }
         torn = true;
+        for (const h of kidRows.values()) { try { h.destroy?.(); } catch { /* gone */ } }
         dropChat();
         clearTimeout(closeTimer); clearInterval(refreshTimer); clearTimeout(armTimer);
         try { sheet?.child?.destroy?.(); } catch { /* gone */ }
