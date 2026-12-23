@@ -403,8 +403,8 @@ try {
     t.doBtn('visit').click();
     await until(() => t.goes.length > 0);
     const s = [...t.screens.screens.values()][0];
-    check('*** one dashboard made, "Tally: Math room", with the calculator in it ***',
-      t.screens.calls.create.length === 1 && s.name === 'Tally: Math room' /* site text second pass 2026-10-13 */ && J(s.modules.map((m) => m.type)) === J(['profile', 'calculator', 'algebra', 'scoreboard']));
+    check('*** one dashboard made, "Tally’s math room", with the calculator in it ***',
+      t.screens.calls.create.length === 1 && s.name === 'Tally’s math room' /* site text second pass 2026-10-13 */ && J(s.modules.map((m) => m.type)) === J(['profile', 'calculator', 'algebra', 'scoreboard']));
     check('*** and opened (dashboard/go with its id) ***', t.goes[0].id === s.id && t.goes[0].source === 'profile');
     check('made for this person, finished', t.screens.calls.create[0].personId === 'p1' && t.states.made[`${s.id}/settings`].data()[AI_ROOM_DONE_KEY] === true);
     const card = s.modules.find((m) => m.type === 'profile');

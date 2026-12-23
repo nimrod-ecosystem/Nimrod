@@ -159,7 +159,7 @@ try {
     const rec = roomRecord(seedById('tally'), 'maths');
     const me = rec.modules.find((m) => m.type === PROFILE_TYPE);
     check('*** a room record points its own card at the character ***', J(me.state.subject) === J({ kind: 'ai', id: 'tally' }), J(me));
-    check('...is named for the character and the room', rec.name === 'Tally: Math room' /* site text second pass 2026-10-13: American spelling */ && rec.key === roomKey('tally', 'maths'));
+    check('...is named for the character and the room', rec.name === 'Tally’s math room' /* site text second pass 2026-10-13: American spelling */ && rec.key === roomKey('tally', 'maths'));
   }
 
   // ============================================================================================
@@ -215,6 +215,13 @@ try {
     check('*** the AIs that build the site: only when asked for, whole, and naming nobody (row 2.731) ***', team.length >= 1
       && !allCharacters(row).some((c) => c.team) && team.every((c) => characterProblems(c).length === 0 && (c.id === 'team-footnote' || avatarWarnings(c.avatar.drawn).length === 0)
         && c.talk === false && /^[a-z]+\/[a-z]+$/.test(c.pronouns) && !/\bmike\b/i.test(J(c))), J(team.map((c) => [characterProblems(c), avatarWarnings(c.avatar.drawn)])));
+    const relayRoom = roomRecord(team.find((c) => c.id === 'team-relay'));
+    check('*** a team AI can have a room of its own: Relay’s has the to-do list, the messages and what changed, in its theme ***',
+      ['todo', 'page_messages', 'whats_new'].every((t) => relayRoom.modules.some((m) => m.type === t)) && relayRoom.settings.theme === 'summer' && relayRoom.settings.panelSurface === 'veil', J(relayRoom));
+    const names = [...team, ...SEED_CHARACTERS, createCharacter({ name: 'Zoë & <Co>: "x"!' + 'y'.repeat(80) })].map((c) => roomRecord(c).name);
+    const made = await Promise.all(names.map((name) => fetch('/api/profiles', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-User': 'suite-room-names' },
+      body: JSON.stringify({ name }) }).then((r) => r.status)));
+    check('*** every room’s name is one the site itself takes ***', made.every((s) => s === 200), J([names, made]));
     const quill = SEED_CHARACTERS.find((c) => c.id === 'quill');
     const mine = createCharacter({ name: 'Moss', theme: 'fall' });
     check('*** a theme of its own: kept, copied, changed, taken off, and its room wears it ***', mine.theme === 'fall' && copyCharacter(quill).theme === 'cozy'
@@ -269,7 +276,7 @@ try {
     const got = await maker.ensure(tally, 'maths');
     const scr = screens.screens.get(got.id);
     check('*** made: one dashboard, for the person, named for the room ***', got.created && screens.calls.create.length === 1
-      && screens.calls.create[0].name === 'Tally: Math room' /* site text second pass 2026-10-13 */ && screens.calls.create[0].personId === 'p1');
+      && screens.calls.create[0].name === 'Tally’s math room' /* site text second pass 2026-10-13 */ && screens.calls.create[0].personId === 'p1');
     check('*** with exactly the room\'s modules ***', J(scr.modules.map((m) => m.type)) === J(['profile', 'calculator', 'algebra', 'scoreboard']));
     const doc = bank.made[`${got.id}/settings`].data();
     check('arranged four up, in the room\'s order', doc.kiosk.layout.preset === 'quad' && J(doc.kiosk.layout.slots) === J(scr.modules.map((m) => m.id)), J(doc.kiosk));

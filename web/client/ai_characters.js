@@ -281,7 +281,11 @@ export const TEAM_CHARACTERS = Object.freeze([
     goodAt: 'I’m Relay. I take what you say, hand each piece to whoever should run with it, and bring back the answer.',
     avatar: { use: 'drawn', drawn: { face: 'oval', skin: 's7', hair: 'ponytail', hairColor: 'dyedblue', eyes: 'happy', brows: 'soft',
       mouth: 'grin', glasses: 'none', facial: 'none', extra: 'headband', top: 'orange', bg: 'sky' } },
-    voice: 'own', rooms: [roomFromTemplate('plain')],
+    // Asked for: an early-morning running track, clear and open. Summer is the nearest drawn; the track replaces it when there
+    // is one. In the room: the to-do list, the messages (the team room is in them, for the site's owner) and what changed.
+    voice: 'own', theme: 'summer', rooms: [{ id: 'track', template: null, name: 'Room', modules: [
+      { ref: 'me', type: PROFILE_TYPE, self: true }, { ref: 'todo', type: 'todo' }, { ref: 'team', type: 'page_messages' }, { ref: 'news', type: 'whats_new' },
+    ], layout: { preset: 'quad', slots: ['me', 'todo', 'team', 'news'] }, settings: SOLID }],
   }),
   // Picked by the Code session that does the devices and firmware (2026-12-23, row 2.731): a splice joins two wires so the
   // signal gets through. They/them, its own choice. Runs on the desktop, not in a cloud, so no `away`.
@@ -592,7 +596,10 @@ export const AI_ROOM_KEY = 'aiRoom';
 export const AI_ROOM_REFS_KEY = 'aiRoomRefs';
 export const AI_ROOM_DONE_KEY = 'aiRoomDone';
 export const roomKey = (charId, roomId) => `${charId}/${roomId}`;
-export const roomDashboardName = (char, room) => `${char.name}: ${room.name}`.slice(0, 80);
+// ONLY WHAT THE SITE TAKES IN A NAME (server/app.py NAME_RE: letters, numbers, spaces, . , ' ’ - and 64 of them). It was "Quill: Story
+// room", and the colon was refused, so no room was ever made (found 2026-12-23 by making one on a real server).
+export const roomDashboardName = (char, room) => `${char.name}’s ${room.name.charAt(0).toLowerCase()}${room.name.slice(1)}`
+  .replace(/[^\p{L}\p{N}_ .,'’-]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 64).trim();
 
 /** The room as dashboards.js's record shape, its own card pointed at the character. */
 export function roomRecord(char, roomId) {
@@ -602,7 +609,9 @@ export function roomRecord(char, roomId) {
     key: roomKey(char.id, room.id), name: roomDashboardName(char, room),
     modules: room.modules.map((m) => ({ ref: m.ref, type: m.type,
       ...(m.self ? { state: { ...(m.state || {}), subject: { kind: 'ai', id: char.id } } } : (m.state ? { state: clone(m.state) } : {})) })),
-    layout: clone(room.layout), settings: { ...clone(room.settings), ...(char.theme ? { theme: char.theme } : {}) },
+    layout: clone(room.layout), settings: { ...clone(room.settings), ...(char.theme ? { theme: char.theme } : {}),
+      // A theme with a world in it: panels you can see it through. Solid ones cover all of it.
+      ...(THEMES[char.theme]?.scene ? { panelSurface: 'veil' } : {}) },
   };
 }
 
