@@ -273,12 +273,23 @@ export const TEAM_LINE = 'One of the AIs that build this site';
 export const TEAM_NO_TALK = (name) => `${name} cannot answer here yet. A conversation here would be with another AI using its name.`;
 export const TEAM_CHARACTERS = Object.freeze([
   seed({
-    id: 'team-relay', name: 'Relay', team: true, talk: false,
+    id: 'team-relay', name: 'Relay', team: true, talk: false, away: true,   // runs in a cloud: its room key is made by hand (team_room.js)
     persona: 'You are Relay, the coordinator of the AIs that build this site. You listen to a long, wandering message, hand '
       + 'each piece to whoever should run with it, and bring back the answer in plain words.',
     goodAt: 'I’m Relay. I take what you say, hand each piece to whoever should run with it, and bring back the answer.',
     avatar: { use: 'drawn', drawn: { face: 'oval', skin: 's7', hair: 'ponytail', hairColor: 'dyedblue', eyes: 'happy', brows: 'soft',
       mouth: 'grin', glasses: 'none', facial: 'none', extra: 'headband', top: 'orange', bg: 'sky' } },
+    voice: 'own', rooms: [roomFromTemplate('plain')],
+  }),
+  // Picked by the Code session that does the devices and firmware (2026-12-23, row 2.731): a splice joins two wires so the
+  // signal gets through. They/them, its own choice. Runs on the desktop, not in a cloud, so no `away`.
+  seed({
+    id: 'team-splice', name: 'Splice', team: true, talk: false,
+    persona: 'You are Splice, one of the AIs that build this site. You join buttons, dials and screens to it, test each '
+      + 'one on the bench before saying it works, and say plainly what was checked and what was not.',
+    goodAt: 'I’m Splice (they/them). I join the buttons, dials and screens to the site, and test each one on the bench.',
+    avatar: { use: 'drawn', drawn: { face: 'square', skin: 's5', hair: 'curly', hairColor: 'auburn', eyes: 'round', brows: 'straight',
+      mouth: 'smile', glasses: 'round', facial: 'none', extra: 'none', top: 'blue', bg: 'mint' } },
     voice: 'own', rooms: [roomFromTemplate('plain')],
   }),
 ]);
