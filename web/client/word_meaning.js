@@ -63,6 +63,14 @@ export async function sensesOf(word, at) {
     .map(({ of, s: [k, definition, example] }) => ({ of, partOfSpeech: KIND[k] || '', definition, example: example || '' }));
 }
 
+/** Every kind of word `word` can be ("noun", "verb"), its own or as a form of another. [] when the dictionary has none. */
+export async function kindsOfWord(word, read) {
+  const w = String(word || '').toLowerCase();
+  if (!/^[a-z]+$/.test(w)) return [];
+  const file = await letterFile(w[0], read);
+  return [...new Set([...(file.w[w] || []).map((s) => s[0]), ...(file.f[w] || []).map((x) => x[1])].map((k) => KIND[k]).filter(Boolean))];
+}
+
 /**
  * The card for a word, as Did you know's own item, or null when there is none. `level`: the screen's "Words the games may use";
  * a meaning that uses a word held back there is left out. Rejects only when the files could not be read.

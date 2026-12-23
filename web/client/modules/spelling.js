@@ -17,6 +17,9 @@
 // The letter board is a new thing: nothing in the client was one (`keyboard.js` is a viewer of key
 // bindings, not something to type with). It is scanned by `createScanBoard` in quiz_flow.js, rows
 // first by default (the usual AAC shape) or one key at a time — a setting.
+//
+// PLAY WITH A WORD (2026-12-23, row 2.735) is a second way to play: after the spelling, what kind of word it is, what it
+// means and a sentence, in the person's own words, each beside the AI's (../word_play.js, which wraps what is below).
 
 import { registerModule } from '../module.js';
 import { symbolSvg } from '../aac_symbols.js';
@@ -27,6 +30,7 @@ import { quizModule, up } from '../quiz_view.js';
 import { autostartFields, START_VOICE } from '../game_start.js';
 import { loadSharedWords, sharedWordsNow } from '../shared_words.js';
 import { allowedWords } from '../word_filter.js';
+import { createWordPlay, PLAY_FIELDS, PLAY_DEFAULTS, PLAY_LINES, PLAY_LINE_LABELS } from '../word_play.js';
 
 export const GAME = 'spelling';
 
@@ -87,17 +91,20 @@ export const DEFAULTS = Object.freeze({
   // game_start.js argues them. No demo row: there is no demo word yet, and a setting that does nothing is a lie.
   autostart: false,
   autostartAlone: 'same',
+  ...PLAY_DEFAULTS,
   ...LINES,
 });
 
 const SETTINGS = [
   ...autostartFields({ on: false }),
   ownScoreField({ level: 'essential', note: 'How many are right. A Scoreboard on the same screen can show it instead.' }),
-  { key: 'wordLength', label: 'Words', kind: 'choice', default: 'short', level: 'essential',
+  ...PLAY_FIELDS,
+  { key: 'wordLength', label: 'Words', kind: 'choice', default: 'short', level: 'essential', appliesWhen: (v) => v.play !== 'word',
     options: [{ value: 'short', label: 'Short (up to four letters)' }, { value: 'longer', label: 'Up to six letters' }] },
   { key: 'sharedWords', label: 'Words from the shared word list', default: true, level: 'standard',
     onLabel: 'Yes: the everyday ones too', offLabel: 'No: only this game’s own words',
-    note: 'The site’s researched everyday words, after this game’s own, the same length as above.' },
+    note: 'The site’s researched everyday words, after this game’s own, the same length as above.',
+    appliesWhen: (v) => v.play !== 'word' },
   { key: 'showWord', label: 'Show the word on screen', default: false, level: 'standard',
     onLabel: 'Yes: copy it', offLabel: 'No: spell it from hearing it',
     note: 'With speech off, the word is always shown.' },
@@ -105,7 +112,7 @@ const SETTINGS = [
     onLabel: 'As soon as it has enough letters', offLabel: 'Only when Check is pressed' },
   { key: 'boardScan', label: 'Letter board with a switch', kind: 'choice', default: 'rows', level: 'standard',
     options: [{ value: 'rows', label: 'A row, then a letter' }, { value: 'keys', label: 'One key at a time' }] },
-  ...flowSettings({ lines: LINES, labels: LINE_LABELS, sayChoice: false }),
+  ...flowSettings({ lines: { ...LINES, ...PLAY_LINES }, labels: { ...LINE_LABELS, ...PLAY_LINE_LABELS }, sayChoice: false }),
 ];
 
 /** The letter board: A to Z in rows of six, then Delete, Check and Hear it. */
@@ -188,9 +195,14 @@ export { adapter as SPELLING_ADAPTER, view as SPELLING_VIEW };
 registerModule(
   { type: GAME, title: 'Spelling', core: 'new',
     description: 'A word is said out loud, with its picture where there is one. The player spells it on a letter board '
-      + 'with one switch, by touch, or by saying the letters.',
+      + 'with one switch, by touch, or by saying the letters. It can also ask what kind of word it is, what it means, and for a sentence.',
     // `local`: the words, pictures and rules are all in this build; nothing is fetched.
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: START_VOICE },
-  quizModule({ type: GAME, title: 'Spelling', scoreLabel: 'Spelling: right answers',
-    games: { spelling: adapter }, defaults: DEFAULTS, view, startGate: true, autostart: DEFAULTS.autostart }),
+  (ctx) => {
+    const play = createWordPlay({ adapter, view, ctx, ...(ctx.kindsOf ? { kindsOf: ctx.kindsOf } : {}) });
+    const inner = quizModule({ type: GAME, title: 'Spelling', scoreLabel: 'Spelling: right answers',
+      games: { spelling: play.adapter }, defaults: DEFAULTS, view: play.view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
+    inner.__play = play.probe;
+    return inner;
+  },
 );

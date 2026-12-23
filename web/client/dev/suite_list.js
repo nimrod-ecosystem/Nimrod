@@ -163,7 +163,7 @@ export const SUITES = [
   // Home's Add, each with its reading; and a room's own furniture driven by an automation rule, never written. No server.
   'play_objects',
   // Row 2.45: the shared miss-flow engine and the games on it, and the sing-along frame.
-  'quiz_flow', 'rating', 'think_games', 'word_builder', 'crossword', 'brain_games', 'spelling', 'simple_math', 'name_that', 'karaoke',
+  'quiz_flow', 'rating', 'think_games', 'word_builder', 'crossword', 'brain_games', 'spelling', 'word_play', 'simple_math', 'name_that', 'karaoke',
   // Row 2.69: the Internet Archive panel and the archive.org reader (archive_org.js), with the metadata fetch stubbed.
   'archive',
   // Row 2.69: livecams, live nature cams from explore.org through the YouTube player, with the player and lookup stubbed.

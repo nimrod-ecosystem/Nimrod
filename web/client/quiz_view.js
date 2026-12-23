@@ -303,7 +303,11 @@ export function quizModule(spec) {
       // Closed before Start and while paused: a waiting game must not take the room's words as answers.
       const closed = hidden || dead || gated() || !begun || paused;
       try {
-        bus.publish(GRAMMAR_TOPIC, { source: type, instanceId: ctx.instanceId || null, ...g,
+        // An adapter's `dictation(item, cfg)` (Spelling's "Play with a word"): any words are the answer, so they are
+        // written down instead of matched to a list (input_speech.js `dictation`).
+        const s = engine.snapshot();
+        const dictation = s.phase === 'asking' && !!games[s.game]?.dictation?.(s.item, cfg);
+        bus.publish(GRAMMAR_TOPIC, { source: type, instanceId: ctx.instanceId || null, ...g, ...(dictation ? { dictation } : {}),
           ...(closed ? { open: false, words: [] } : {}) });
       } catch { /* nobody listening */ }
     }

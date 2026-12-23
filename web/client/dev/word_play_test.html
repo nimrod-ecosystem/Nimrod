@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>word_play — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:absolute;left:-9999px;width:800px;height:450px}
+</style>
+</head>
+<body>
+<h1>Play with a word (row 2.735)</h1>
+<p>Spelling's second way to play: spell it, its kind, what it means, a sentence, each beside the AI's. The real word packs.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<script type="module">
+import { harness, rig, sleep } from './quiz_test_rig.js';
+import '../modules/spelling.js';
+import { loadSharedWords } from '../shared_words.js';
+import { kindsOfWord } from '../word_meaning.js';
+import { playWords, kindChoices, KINDS, PLAY_LEVELS, PLAY_FIELDS } from '../word_play.js';
+import { auditFields } from '../settings_audit.js';
+import { getManifest } from '../module.js';
+
+const { check, section, finish } = harness();
+const R = (saved = {}, extra = {}) => rig('spelling', { saved: { autostart: true, play: 'word', ...saved }, extra: { kindsOf: async () => [], ...extra } });
+const spell = (r) => r.eng.type(r.probe().item.word, 'switch');
+const go = (r) => r.eng.press('continue');
+const step = (r) => r.probe().item?.step;
+const box = (r) => r.host.querySelector('[data-wp-text]');
+const key = (r, v) => [...r.host.querySelectorAll('[data-board] button')].find((b) => b.textContent.trim() === v);
+const heard = (r, text, confidence = 0.95) => r.eng.hear({ text, confidence, dictation: true });
+// To the meaning step, right all the way.
+const toMeaning = (r) => { spell(r); go(r); r.eng.answer(r.probe().item.e.partOfSpeech); go(r); };
+
+try {
+  section('the words, from the real packs');
+  const map = await loadSharedWords();
+  for (const [level, [lo, hi]] of Object.entries(PLAY_LEVELS)) {
+    const w = playWords(map, level);
+    check(`${level}: enough words, each with a kind, a meaning and a sentence`, w.length >= 60
+      && w.every((e) => e.level >= lo && e.level <= hi && KINDS[e.partOfSpeech] && e.definition && e.example), String(w.length));
+  }
+  check('the right kind is always among the choices', Object.keys(KINDS).every((k) => kindChoices(k).includes(k) && kindChoices(k).length === 4));
+  check('the dictionary knows a word can be two kinds', (await kindsOfWord('run')).includes('noun') && (await kindsOfWord('run')).includes('verb'));
+  check('the settings pass the audit', !auditFields(getManifest('spelling').settings, 'spelling').some((x) => x.severity !== 'info'));
+  check('off by default, and says beta', PLAY_FIELDS[0].default === 'spell' && /beta/.test(PLAY_FIELDS[0].options[1].label));
+
+  section('one word, all the way, by touch');
+  {
+    const r = R();
+    const w = r.probe().item.word;
+    const e = r.probe().item.e;
+    check('it starts by asking for the spelling, the word not shown', step(r) === 'spell' && r.last() === `Spell ${w}.`
+      && !r.host.textContent.toLowerCase().includes(w), r.last());
+    spell(r);
+    check('spelled right: celebrated, spelled out', r.phase() === 'celebrate' && r.last().includes(w.toUpperCase().split('').join(', ')), r.last());
+    r.timers.flush();
+    check('then what kind of word it is', step(r) === 'kind' && /What kind of word is/.test(r.last()) && r.eng.stops().length === 4, r.last());
+    const wrong = kindChoices(e.partOfSpeech).find((k) => k !== e.partOfSpeech);
+    r.eng.answer(wrong);
+    check('a wrong kind gets a hint in plain words', r.phase() === 'asking' && r.last().includes(KINDS[e.partOfSpeech]), r.last());
+    r.host.querySelector(`[data-pick="${e.partOfSpeech}"]`).click();
+    check('the right one is right', r.phase() === 'celebrate' && r.probe().rightCount === 2);
+    go(r);
+    check('then what it means: a box, and nothing given away', step(r) === 'meaning' && !!box(r) && !r.host.textContent.includes(e.definition));
+    check('the box did not take the keys by itself', document.activeElement !== box(r));
+    check('the microphone writes words down here', r.lastGrammar().dictation === true && r.lastGrammar().open === true);
+    key(r, 'Done').click();
+    check('nothing written: it says so and stays', step(r) === 'meaning' && /Type it or say it first/.test(r.last()), r.last());
+    const was = box(r);
+    was.value = '<b>something</b> I made up';
+    r.inst.impl.__api.render();
+    check('a redraw does not wipe what is being typed', box(r) === was);
+    key(r, 'Done').click();
+    check('mine and the AI’s, side by side and read aloud', step(r) === 'meaningVote' && r.host.querySelector('[data-who="mine"]').textContent.includes('<b>something</b> I made up')
+      && r.host.querySelector('[data-who="site"]').textContent.includes(e.definition) && /You said: .*The AI says: /.test(r.last()), r.last());
+    check('voting is not dictation', !r.lastGrammar().dictation);
+    key(r, 'Mine').click();
+    check('then a sentence', step(r) === 'sentence' && box(r).value === '');
+    let leaked = 0;
+    const spy = () => { leaked += 1; };
+    document.addEventListener('keydown', spy);
+    box(r).value = 'My sentence';
+    box(r).dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }));
+    box(r).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    document.removeEventListener('keydown', spy);
+    check('typing keeps its keys to itself, and Enter is Done', leaked === 0 && step(r) === 'sentenceVote', `${leaked} ${step(r)}`);
+    key(r, 'Both').click();
+    check('then a new word', step(r) === 'spell' && r.probe().item.word !== w);
+    check('only the spelling and the kind are scored', r.probe().rightCount === 2 && r.points().length === 2
+      && r.scores.filter((s) => s.source === 'spelling').pop().detail === '2 of 2', JSON.stringify(r.scores.pop()));
+    check('nothing written is saved', !/something|My sentence/.test(JSON.stringify(r.stored())) && !/something|My sentence/.test(JSON.stringify(r.store)));
+    heard(r, 'stop');
+    check('stopping lists what was made', r.phase() === 'done' && r.host.querySelectorAll('[data-wp-list] li').length === 2
+      && /My sentence/.test(r.host.textContent));
+    r.eng.press('restart');
+    check('Play again starts a new word and a new list', step(r) === 'spell' && r.inst.impl.__play().kept.length === 0);
+    r.inst.destroy();
+  }
+
+  section('by voice alone');
+  {
+    const r = R();
+    heard(r, r.probe().item.word.split('').join(' '));
+    go(r);
+    heard(r, `it's ${/^[aeiou]/.test(r.probe().item.e.partOfSpeech) ? 'an' : 'a'} ${r.probe().item.e.partOfSpeech}`);
+    check('the kind, said in a sentence', r.phase() === 'celebrate');
+    go(r);
+    heard(r, 'when you are not sure of something', 0.4);
+    check('a meaning is written down and read back, however sure the hearing', box(r).value === 'when you are not sure of something'
+      && r.last().startsWith('You said: when you are not sure of something.') && r.probe().misses === 0, r.last());
+    heard(r, 'a better one');
+    check('saying it again replaces it', box(r).value === 'a better one');
+    heard(r, 'done');
+    check('"done" keeps it', step(r) === 'meaningVote');
+    heard(r, 'the AI’s');
+    check('"the AI’s" picks it', step(r) === 'sentence' && r.inst.impl.__play().kept[0].vote === 'site');
+    heard(r, 'show me');
+    check('"show me": the AI’s alone, nothing to vote on', step(r) === 'sentenceVote' && !r.host.querySelector('[data-who="mine"]') && !!key(r, 'Go on'));
+    heard(r, 'next');
+    check('"next" goes on, and nothing is listed for it', step(r) === 'spell' && r.inst.impl.__play().kept.length === 1);
+    r.inst.destroy();
+  }
+
+  section('one switch, skipping, and another kind that is also right');
+  {
+    const r = R({}, { kindsOf: async () => ['noun', 'verb', 'adjective', 'adverb'] });
+    await sleep(0);
+    spell(r); go(r);
+    const e = r.probe().item.e;
+    const other = kindChoices(e.partOfSpeech).find((k) => k !== e.partOfSpeech && k !== 'pronoun');
+    r.eng.answer(other);
+    check('another kind the word really is counts as right, and says which one is meant', r.phase() === 'celebrate' && /The meaning coming next is for/.test(r.last()), r.last());
+    go(r);
+    r.publish('spelling/next'); r.publish('spelling/select');
+    check('one switch reaches “Show me the AI’s”', step(r) === 'meaningVote', step(r));
+    r.publish('spelling/select');
+    check('...and Go on', step(r) === 'sentence', step(r));
+    r.publish('spelling/skip');
+    check('skip goes to the next step', step(r) === 'sentenceVote');
+    r.publish('spelling/skip');
+    check('...and then a new word', step(r) === 'spell');
+    r.inst.destroy();
+  }
+
+  section('changing what to play');
+  {
+    const r = R();
+    toMeaning(r);
+    r.setCfg({ play: 'spell' });
+    await sleep(0);
+    check('back to plain spelling: its own words and board', !step(r) && !!r.host.querySelector('[data-letter]') && !box(r));
+    r.setCfg({ play: 'word' });
+    await sleep(0);
+    check('and to playing with a word again', step(r) === 'spell');
+    r.inst.destroy();
+    const v = rig('spelling', { saved: { autostart: true, twoSwitch: 'yesno', play: 'word' }, extra: { kindsOf: async () => [] } });
+    spell(v); go(v);
+    check('with two switches that are yes and no, it offers one kind at a time', /Is it an? \w+\?/.test(v.last()), v.last());
+    v.inst.destroy();
+  }
+  finish();
+} catch (err) { finish(err); }
+</script>
+</body>
+</html>

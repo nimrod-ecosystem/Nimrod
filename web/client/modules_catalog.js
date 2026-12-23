@@ -728,7 +728,8 @@ export const CATALOG = [
     needs: 'Nothing. The words and pictures are built in.',
     why: 'The letters are on a board. A switch can step through it: first a row, then a letter. The letters '
       + 'can be touched or said aloud too. A miss gets a hint: first the first letter, then how many '
-      + 'letters there are. There is never a buzzer.',
+      + 'letters there are. There is never a buzzer. Choose “Play with a word” in the settings to also say what the word means '
+      + 'and use it in a sentence, in your own words, and see the AI’s beside yours.',
   },
   // Row 2.45, corrected 2026-10-01: simple math is not its own game (it is Math's Beginner level);
   // these are the SLP's exercises, adaptive per player.
