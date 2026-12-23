@@ -92,7 +92,22 @@ check('a word: "First recorded"; a quote with its year: no second date',
       /Open English WordNet 2025.*CC BY 4\.0/.test(DYK_SETTINGS.find((f) => f.key === 'showSource').note) && !/WordNet/.test(cardHtml(wn.byId.get('w2'), { showSource: false })));
   }
   check('read aloud: a quote with who said it; a word, its meaning and example',
-    cardWords(ix.byId.get('q1')) === 'Be <yourself>. (Oscar Wilde)' && cardWords(ix.byId.get('w1')) === 'all. every one. I ate all my peas.', cardWords(ix.byId.get('q1')));
+    cardWords(ix.byId.get('q1')) === 'Be <yourself>. (Oscar Wilde)', cardWords(ix.byId.get('q1')));
+  // (2026-12-23, row 2.725) "when read by audio, it should be spelled".
+  check('*** read aloud: a word is said, spelled, then its kind, its meaning and a sentence ***',
+    cardWords(ix.byId.get('w1')) === 'all. A, L, L. determiner. every one. I ate all my peas.', cardWords(ix.byId.get('w1')));
+  check('several meanings: the kind of word is said once for each run of it',
+    cardWords({ kind: 'word', word: 'ox', senses: [{ partOfSpeech: 'noun', definition: 'one' }, { partOfSpeech: 'noun', definition: 'two' }, { partOfSpeech: 'verb', definition: 'three' }] })
+      === 'ox. O, X. noun. one. two. verb. three.');
+  {
+    const lv = buildIndex([pack('facts', [{ kind: 'fact', id: 'lf', text: 'A fact.', topic: 'space', status: 'verified', level: 1 }]),
+      pack('words', [{ kind: 'word', id: 'easy', text: 'eating', word: 'eating', level: 1, definition: 'x', status: 'unverified' },
+        { kind: 'word', id: 'hard', text: 'regional', word: 'regional', level: 5, definition: 'x', status: 'unverified' }])]);
+    const shown = (wordLevel, show) => { const st = memState({ wordLevel, show, everyMs: 0 }); const m = document.createElement('div');
+      const p = mountDidYouKnow(m, { getIndex: () => lv, state: st }); return settle().then(() => { const n = []; for (let i = 0; i < p.size(); i++) { n.push(p.current().id); p.next(); } p.destroy(); return n.sort().join(); }); };
+    check('*** the basic words can be left out of the mix, and the facts stay ***', await shown('4-6', 'all') === 'hard,lf' && await shown('1-3', 'all') === 'easy,lf');
+    check('...the same showing only words; "All levels" is unchanged', await shown('4-6', 'word') === 'hard' && await shown('all', 'all') === 'easy,hard,lf');
+  }
 
   // (2026-11-24, note GN) A fact that can change says when it was true; the screen's word row holds a marked fact back.
   section('the research columns on a card (note GN)');

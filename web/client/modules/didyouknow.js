@@ -23,6 +23,7 @@ import { find, itemLine, RESEARCH_KINDS, whenWords } from '../research_index.js'
 // (2026-11-23) The loader moved to research_load.js, shared with the word games; re-exported for the suites.
 import { loadResearch, sharedResearch, forgetResearchForTest } from '../research_load.js';
 import { createWordLevel } from '../word_filter.js';
+import { spellAloud } from '../spell_aloud.js';
 import { askButton, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PACK_PREFIX } from '../ask_more.js';   // "Ask for more" (row 2.710)
 export { loadResearch, forgetResearchForTest };
 
@@ -53,8 +54,10 @@ export const DYK_SETTINGS = [
   { key: 'topics', label: 'Which topics', kind: 'text', default: '', level: 'standard', maxLength: 200,
     placeholder: 'space, animals', note: 'Topics or tags, separated by commas. Empty: all of them.' },
   { key: 'wordLevel', label: 'Words: which level', kind: 'choice', default: 'all', level: 'standard',
-    options: [{ value: 'all', label: 'All levels' }, ...[1, 2, 3, 4, 5, 6].map((n) => ({ value: n,
-      label: n === 1 ? '1 (first words)' : n === 6 ? '6 (rare words)' : String(n) }))] },
+    options: [{ value: 'all', label: 'All levels' }, { value: '4-6', label: '4 to 6 (leave out the basic words)' },
+      { value: '1-3', label: '1 to 3 (basic words only)' }, ...[1, 2, 3, 4, 5, 6].map((n) => ({ value: n,
+      label: n === 1 ? '1 (first words)' : n === 6 ? '6 (rare words)' : String(n) }))],
+    note: 'Also when words are mixed in with facts and quotes.' },
   { key: 'bible', label: 'Verse of the day: which Bible', kind: 'choice', default: 'Douay-Rheims', level: 'standard',
     options: DYK_BIBLES.map((b) => ({ value: b, label: b === 'any' ? 'Whichever has been checked' : b })) },
   { key: 'readAloud', label: 'Read each one aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
@@ -77,11 +80,20 @@ export function dykConfig(s = {}) {
   if (!DYK_BIBLES.includes(c.bible)) c.bible = 'any';
   c.everyMs = DYK_EVERY.includes(Number(c.everyMs)) ? Number(c.everyMs) : DYK_DEFAULTS.everyMs;
   const lv = Number(c.wordLevel);
-  c.wordLevel = Number.isInteger(lv) && lv >= 1 && lv <= 6 ? lv : 'all';
+  if (!WORD_RANGES[c.wordLevel]) c.wordLevel = Number.isInteger(lv) && lv >= 1 && lv <= 6 ? lv : 'all';
   c.topics = typeof c.topics === 'string' ? c.topics : '';
   c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false;
   c.sameOrder = c.sameOrder === true; c.showAsk = c.showAsk !== false;
   return c;
+}
+
+// (2026-12-23, row 2.725; Mike: a word like "eating" is for children or somebody relearning words, and other people would not want it
+// "mixed into their did you know".) Two ranges beside the single levels. 'All levels' stays the default: nobody's screen changes.
+const WORD_RANGES = Object.freeze({ '1-3': [1, 2, 3], '4-6': [4, 5, 6] });
+/** Whether a card may show at this word level: only words are held to it, so facts and quotes in the mix stay. PURE. */
+export function atWordLevel(item, wordLevel) {
+  if (item.kind !== 'word' || wordLevel === 'all') return true;
+  return (WORD_RANGES[wordLevel] || [wordLevel]).includes(item.level);
 }
 
 /** The question this panel asks of the index. `wordsAllowed`: the screen's "Words the games may use" (note GN). PURE. */
@@ -89,7 +101,7 @@ export function dykQuery(cfg, seed, { wordsAllowed } = {}) {
   const tags = cfg.topics.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
   return { kind: cfg.show === 'all' ? [...RESEARCH_KINDS] : cfg.show, onlyChecked: cfg.onlyChecked, seed,
     ...(wordsAllowed ? { wordsAllowed } : {}),
-    ...(tags.length ? { tags } : {}), ...(cfg.wordLevel !== 'all' && (cfg.show === 'word') ? { level: cfg.wordLevel } : {}) };
+    ...(tags.length ? { tags } : {}), ...(cfg.wordLevel !== 'all' && (cfg.show === 'word') ? { level: WORD_RANGES[cfg.wordLevel] || cfg.wordLevel } : {}) };
 }
 
 /** Which day it is where the screen is, as a count of days. From the calendar date, so it turns over at local midnight. PURE. */
@@ -165,10 +177,18 @@ export function asOfWords(v) {
   return d ? `${Number(d)} ${month} ${y}` : `${month} ${y}`;
 }
 
-/** What is read aloud for a card: a quote with who said it; a word, then what it means; a fact, with when it was true. PURE. */
+/** What is read aloud for a card: a quote with who said it; a word, spelled, then what it means; a fact, with when it was true. PURE. */
 export function cardWords(item) {
   if (!item) return '';
-  if (item.kind === 'word') return [item.word, ...(item.senses || []).map((s) => s.definition), item.definition, item.example].filter(Boolean).join('. ');
+  // (2026-12-23, row 2.725; Mike: "when read by audio, it should be spelled".) The word, its letters, what kind of word it is, then
+  // each meaning. The kind is said again only when it changes. The letters as spell_aloud.js says them.
+  if (item.kind === 'word') {
+    const senses = item.senses || [];
+    const kinds = senses.map((s, i) => (s.partOfSpeech && s.partOfSpeech !== senses[i - 1]?.partOfSpeech ? s.partOfSpeech : ''));
+    return [item.word, spellAloud(item.word),
+      ...senses.flatMap((s, i) => [kinds[i], s.definition]), item.partOfSpeech, item.definition, item.example]
+      .filter(Boolean).map((t) => String(t).replace(/\.\s*$/, '')).join('. ') + '.';
+  }
   if (item.kind === 'verse') return `${item.text} ${item.reference}.`;
   const line = itemLine(item).replace(/[“”]/g, '');
   return item.kind === 'fact' && item.trueAsOf ? `${line} As of ${asOfWords(item.trueAsOf)}.` : line;
@@ -209,7 +229,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     let allowed = null;
     try { allowed = wordsAllowed(); } catch { allowed = null; }
     if (cfg().show === 'verse') { list = index ? verseOfDay(index, cfg(), now()) : []; return; }
-    list = index ? find(index, dykQuery(cfg(), seedNow(), { wordsAllowed: allowed })) : [];
+    list = index ? find(index, dykQuery(cfg(), seedNow(), { wordsAllowed: allowed })).filter((it) => atWordLevel(it, cfg().wordLevel)) : [];
   }
   function current() { return list.length ? list[pos() % list.length] : null; }
   function arm() {
