@@ -158,6 +158,7 @@ export function siteSideHTML({ here = 'dashboards', active = null, signedIn = fa
       // THE ACCOUNT'S OWN PAGES (2026-10-04, page_links.js): here because this is where the account's things live.
       + `<a class="s-signout s-acct" data-acct="claude" href="${esc(CLAUDE_PAGE)}">Claude on this account</a>`
       + `<a class="s-signout s-acct" data-acct="reviews" href="${esc(REVIEWS_PAGE)}">Review questions</a>`
+      + '<a class="s-signout s-acct" data-acct="handoffs" href="/handoffs.html">Hand-over list</a>'
       + (owner ? '<a class="s-signout s-acct" data-acct="accounts" href="/site_accounts.html">Accounts on this site</a>' : '')
       + footExtra
       // TRY AS A GUEST: ?demo=1 boots the kiosk on a local throwaway backend that touches no account.

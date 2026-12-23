@@ -171,6 +171,8 @@ export const SUITES = [
   // Row 2.37: Klondike on one switch, and a note from someone.
   // Row 2.717 (two_houses): Word Hands between two connected logins, and the messages beside it. Needs the server.
   // Row 2.731 (team_room): the owner and the AIs' short posts, with the site stubbed.
+  // Row 2.743 (handoffs): the hand-over list's page, with the site stubbed.
+  'handoffs',
   // Row 2.736 (message_keep): messages saved in the Nimrod folder, and the day each leaves the site. The folder is a pretend one.
   'message_keep',
   'solitaire', 'word_hands', 'two_houses', 'team_room', 'note', 'note_visit', 'weather', 'brickbreaker', 'rhythm', 'avatar', 'avatar_display', 'svg_sanitize',

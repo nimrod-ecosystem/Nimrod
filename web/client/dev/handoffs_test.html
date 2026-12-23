@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>handoffs.js — the hand-over list's page — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>handoffs.js: the list, a key shown once and taken back, and a bell that is off</h1>
+<p>The site is stubbed. The server's own rules are tested in <code>web/server/test_handoffs.py</code>.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { mountHandoffs, HANDOFFS_PATH, HANDOFFS_WORDS as W } from '../handoffs.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const until = async (fn, ms = 4000) => { const t = Date.now() + ms; while (Date.now() < t) { if (fn()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };
+const item = (id, more = {}) => ({ id, text: `Task ${id}`, by: 'ann', owner: 'pip', checker: '', tell: '', status: 'todo', notes: [], created_at: '', done_at: null, ...more });
+const key = (id, name, bell = {}) => ({ id, name, made: '', last_seen: null, bell: { on: false, set: false, most: 4, ...bell } });
+function site({ items = [], keys = [], can_ring = true } = {}) {
+  const s = { items, keys, status: 200, sent: [] };
+  const answer = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  s.fetch = async (url, init = {}) => {
+    const m = init.method || 'GET', path = url.slice(HANDOFFS_PATH.length), b = init.body ? JSON.parse(init.body) : null;
+    if (s.status !== 200) return answer(s.status, { detail: 'The site said no.' });
+    if (m === 'GET') return answer(200, { items: s.items, keys: s.keys, choices: [1, 4, 12], can_ring });
+    s.sent.push([m, path, b]);
+    if (path === '/keys') { s.keys.push(key('k9', b.name)); return answer(200, { name: b.name, key: 'nh_shown-once' }); }
+    if (m === 'DELETE' && path.startsWith('/keys/')) s.keys = s.keys.filter((k) => `/keys/${k.id}` !== path);
+    else if (m === 'DELETE') s.items = s.items.filter((t) => `/${t.id}` !== path);
+    else if (m === 'PATCH') Object.assign(s.items.find((t) => `/${t.id}` === path), b);
+    else if (m === 'PUT') Object.assign(s.keys.find((k) => path.includes(k.id)).bell, { on: b.on, most: b.most, set: true });
+    else s.items.push(item('h9', { text: b.text, owner: b.owner, by: b.by }));
+    return answer(200, {});
+  };
+  return s;
+}
+const open = async (s) => { const h = document.createElement('div'); document.body.append(h); const v = mountHandoffs(h, { fetchImpl: s.fetch, origin: 'https://site.test', copy: async () => true }); await v.ready; return { h, v }; };
+const press = (h, what) => h.querySelector(`[data-do="${what}"]`).click();
+const fill = (f, v) => { for (const [k, x] of Object.entries(v)) f.elements[k].value = x; };
+try {
+  const s = site({ items: [item('h1', { status: 'check', checker: 'kit', tell: 'ann', notes: ['A <b>note</b>'] }), item('h2', { text: '<img src=x onerror="window.__bad=1">' })], keys: [key('k1', 'pip')] });
+  const { h, v } = await open(s);
+  check('*** it says what to leave out ***', h.querySelector('[data-private]').textContent === W.private && /health/.test(W.private));
+  check('an item: how far, who asked whom, who checks, who to tell, its notes', ['Waiting for a check', 'ann asked pip, kit checks, tell ann', 'A <b>note</b>'].every((x) => h.querySelector('[data-item="h1"]').textContent.includes(x)));
+  check('*** words are words, not markup ***', !h.querySelector('[data-list] img, [data-list] b') && !window.__bad);
+  check('your name is as you wrote it last time', h.querySelector('[name="by"]').value === 'ann');
+  const add = h.querySelector('[data-form="add"]');
+  fill(add, { text: 'half a sent' }); await v.read();
+  check('*** reading the list again leaves what is being typed ***', add.elements.text.value === 'half a sent');
+  fill(add, { text: 'Draw it', owner: 'pip', check: 'kit' }); add.requestSubmit();
+  check('handed over, and the form is ready for the next', await until(() => h.querySelector('[data-item="h9"]') && !add.elements.text.value) && s.sent[0][2].check === 'kit' && add.elements.by.value === 'ann');
+  press(h, 'done:h2');
+  check('marked done, and it can be opened again', await until(() => h.querySelector('[data-do="todo:h2"]')));
+  const n = s.sent.length; press(h, 'drop:h2');
+  check('removing asks once more first', h.querySelector('[data-do="drop:h2"]').textContent === W.removeSure && s.sent.length === n);
+  press(h, 'drop:h2');
+  check('then it goes', await until(() => !h.querySelector('[data-item="h2"]')));
+
+  const mk = h.querySelector('[data-form="key"]'); fill(mk, { name: 'dot' }); mk.requestSubmit();
+  check('a key is shown when it is made', await until(() => h.querySelector('[data-made]').textContent.includes('nh_shown-once')));
+  check('the steps name this site’s address', h.querySelector('details').textContent.includes('https://site.test/api/handoffs/mcp'));
+  const again = await open(s);
+  check('*** and never again ***', !again.h.textContent.includes('nh_shown-once') && again.h.querySelector('[data-key="k9"]')); again.v.destroy();
+
+  check('*** the bell says it is off ***', h.querySelector('[data-do="bell:k1"]').textContent === W.bellOff);
+  press(h, 'bell:k1');
+  const bell = () => h.querySelector('[data-form="bell"]');
+  check('*** what a ring costs is beside the switch ***', bell().querySelector('[data-cost]').textContent === W.cost(4) && /Claude plan/.test(W.cost(4)));
+  bell().elements.most.value = '1'; bell().elements.most.dispatchEvent(new Event('change', { bubbles: true }));
+  check('and follows the number chosen', bell().querySelector('[data-cost]').textContent === W.cost('1'));
+  check('the token is typed hidden', bell().elements.token.type === 'password');
+  fill(bell(), { url: 'https://a.test', token: 'tok' }); await v.read();
+  check('reading again leaves the bell’s form alone', bell().elements.token.value === 'tok');
+  bell().requestSubmit(bell().querySelector('[value="on"]'));
+  check('on, with the number', await until(() => h.querySelector('[data-do="bell:k1"]').textContent === W.bellOn(1)) && !bell());
+  press(h, 'bell:k1'); bell().requestSubmit(bell().querySelector('[value="off"]'));
+  check('off again, without typing the token', await until(() => h.querySelector('[data-do="bell:k1"]').textContent === W.bellOff) && !('token' in s.sent.at(-1)[2]));
+  press(h, 'take:k1'); press(h, 'take:k1');
+  check('a key taken back is gone', await until(() => !h.querySelector('[data-key="k1"]')) && s.sent.at(-1).join() === ['DELETE', '/keys/k1', undefined].join());
+  s.status = 500; fill(add, { text: 'Keep me', owner: 'pip' }); add.requestSubmit();
+  check('refused: the site’s own words, and yours are kept', await until(() => h.querySelector('[data-say]').textContent === 'The site said no.') && add.elements.text.value === 'Keep me');
+  v.destroy();
+  const o = site(); o.status = 401; const a = await open(o);
+  check('signed out: nothing but a word about signing in', a.h.querySelector('[data-in]').hidden && a.h.textContent.includes(W.signIn)); a.v.destroy();
+  const q = await open(site({ keys: [key('k1', 'pip')], can_ring: false })); press(q.h, 'bell:k1');
+  check('a site that cannot keep a token says so', q.h.textContent.includes(W.noRing) && !q.h.querySelector('[data-form="bell"]')); q.v.destroy();
+} catch (err) { check('no exception', false, String(err?.stack || err)); }
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>

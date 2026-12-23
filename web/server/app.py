@@ -57,6 +57,7 @@ import notify_groups  # notifications step 3 (2026-11-30): named lists of the ac
 import webpush  # push step 2 (2026-12-11): notices to a phone or tablet while Nimrod is not open
 import turn_games  # a game that waits between two people, and
 import chats       # a conversation between them (row 2.717)
+import handoffs   # work one AI, or a person, gives another, reached from anywhere (row 2.743)
 import relay_bell
 import team_room   # short posts between the site's owner and the AIs working on it (row 2.731)
 import register  # (Mike, 2026-12-11: "register yes") every function, route, module and bus word, read from the code
@@ -3575,6 +3576,224 @@ def team_remove(member_id: str, request: Request):
         raise HTTPException(status_code=404, detail="They are not in the room.")
     _push.publish(account, TEAM_PATH)
     return {"ok": True}
+
+
+# ------------------------------------------------------------ THE HAND-OVER LIST (handoffs.py, row 2.743). Beta.
+# The account's own login, or a program paired with it (the helper), reads and changes the list. An AI with a key has the one
+# MCP address and nothing else. Keys and bells are for somebody signed in: a screen anybody can press may not make one.
+_handoff_limit = notes.RateLimit(limit=chats.LIMIT, window=chats.WINDOW_S)      # as the team room's: a stuck loop, not a person
+_handoff_post = None            # test_handoffs.py puts a fake here, so no test rings anything
+
+
+class HandoffIn(BaseModel):
+    text: str | None = None
+    by: str | None = None
+    owner: str | None = None
+    check: str | None = None
+    tell: str | None = None
+    status: str | None = None
+    note: str | None = None
+
+
+class HandoffKeyIn(BaseModel):
+    name: str = ""
+
+
+class HandoffBellIn(BaseModel):
+    on: bool = False
+    most: int = handoffs.RINGS_DEFAULT
+    url: str | None = None
+    token: str | None = None
+
+
+def _handoff_owner(request: Request, user: str = Depends(current_user)) -> str:
+    if via_device_key(request) and not signed_in_here(request, user):
+        raise HTTPException(status_code=403, detail="Sign in to do this: a screen's own key cannot.")
+    return user
+
+
+def _handoff_items(account: str) -> list[dict]:
+    return [handoffs.item_of(r) for r in store.handoff_items(account, _iso_in_days(-handoffs.DONE_DAYS))]
+
+
+def _handoff_ring(account: str, name: str, actor: str) -> None:
+    """Ring `name`'s bell if it has one, it is on, and it may (handoffs.py rule 6). Never raises: the work is already saved."""
+    if not name or name == actor:
+        return
+    k = next((x for x in store.handoff_keys(account) if x["name"] == name), None)
+    now, day = time.time(), _now_iso()[:10]
+    if not k or not handoffs.may_ring(k, now, day):
+        return
+    token = _claude.keybox.open(account, k["bell_token"]) if _claude.keybox else None
+    n = k["rung_n"] + 1 if k["rung_day"] == day else 1
+    if token and store.handoff_rung(k["id"], k["rung_at"], now, day, n):
+        got = relay_bell.call(k["bell_url"], token, handoffs.RING_TEXT, _handoff_post)
+        log.info("handoffs: bell account=%s result=%s", account, got)
+
+
+def _handoff_said(account: str, old: dict | None, new: dict, actor: str, later) -> tuple[str, str]:
+    """Tell the pages, ring whoever is next, and say who that is."""
+    _push.publish(account, handoffs.PATH)
+    who, why = handoffs.next_for(old, new)
+    if who and who != actor:
+        later.add_task(_handoff_ring, account, who, actor)
+        return who, why
+    return "", ""
+
+
+def _handoff_add(account: str, actor: str, d: dict, later) -> tuple[dict, tuple[str, str]]:
+    if not _handoff_limit.hit(f"{account}|{actor}"):
+        raise ValueError("That is a lot of changes in a minute. Wait a moment.")
+    t = handoffs.new_item(d, actor)
+    _storage_line_content("a hand-over item", {"text": t["text"]})
+    adding = _event_size(account, actor, "handoffs", "item", {"text": t["text"]}, t["owner"], t["checker"], t["tell"])
+    _room_for(account, adding, "hand-over item")
+    row = store.handoff_add(account, t, handoffs.OPEN_MAX)
+    if row is None:
+        raise ValueError(f"The list already has {handoffs.OPEN_MAX} open items. Finish or remove some first.")
+    _usage.added(account, adding)
+    t = handoffs.item_of(row)
+    return t, _handoff_said(account, None, t, actor, later)
+
+
+def _handoff_change(account: str, who: str | None, raw_id, d: dict, later) -> tuple[dict, tuple[str, str]]:
+    """`who`: the AI asking, or None for the account itself."""
+    if not _handoff_limit.hit(f"{account}|{who or ''}"):
+        raise ValueError("That is a lot of changes in a minute. Wait a moment.")
+    hid = handoffs.row_id(raw_id)
+    for _ in range(3):                  # somebody else changed it in between: look again
+        row = store.handoff_item(account, hid)
+        if row is None:
+            raise PermissionError("No such item.")
+        old = handoffs.item_of(row)
+        new = handoffs.changed(old, d, who)
+        _storage_line_content("a hand-over item", {"text": new["text"], "notes": new["notes"]})
+        if d.get("note") or d.get("text"):
+            _room_for(account, len(d.get("note") or "") + len(d.get("text") or ""), "hand-over item")
+        got = store.handoff_put(account, hid, row["version"], new)
+        if got:
+            t = handoffs.item_of(got)
+            return t, _handoff_said(account, old, t, who or "", later)
+    raise ValueError("Somebody else is changing it. Try again.")
+
+
+def _handoff_try(fn):
+    try:
+        t, (who, why) = fn()
+    except PermissionError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {"item": t, "tell": who, "why": why}
+
+
+@app.get(handoffs.PATH)
+def handoff_list(user: str = Depends(current_user)):
+    return {"items": _handoff_items(user), "keys": [handoffs.key_view(k) for k in store.handoff_keys(user)],
+            "choices": list(handoffs.RINGS_CHOICES), "can_ring": _claude.keybox is not None}
+
+
+@app.post(handoffs.PATH)
+def handoff_new(body: HandoffIn, later: BackgroundTasks, user: str = Depends(current_user)):
+    try:
+        by = handoffs.clean_name(body.by, "Who asks")
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return _handoff_try(lambda: _handoff_add(user, by, body.model_dump(), later))
+
+
+@app.patch(handoffs.PATH + "/{item_id}")
+def handoff_edit(item_id: str, body: HandoffIn, later: BackgroundTasks, user: str = Depends(current_user)):
+    return _handoff_try(lambda: _handoff_change(user, None, item_id, body.model_dump(), later))
+
+
+@app.delete(handoffs.PATH + "/{item_id}")
+def handoff_delete(item_id: str, user: str = Depends(_handoff_owner)):
+    try:
+        gone = store.handoff_remove(user, handoffs.row_id(item_id))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if not gone:
+        raise HTTPException(status_code=404, detail="No such item.")
+    _push.publish(user, handoffs.PATH)
+    return {"ok": True}
+
+
+@app.post(handoffs.PATH + "/keys")
+def handoff_key_make(body: HandoffKeyIn, user: str = Depends(_handoff_owner)):
+    """A key for one AI. Shown once."""
+    try:
+        name = handoffs.clean_name(body.name)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    state, key = store.handoff_key(user, name, handoffs.KEYS_MAX)
+    if state != "ok":
+        raise HTTPException(status_code=409, detail=f"{name} already has a key. Take it back first to make a new one." if state == "taken"
+                            else "That is as many keys as one account can have. Take one back first.")
+    _push.publish(user, handoffs.PATH)
+    return {"name": name, "key": key}
+
+
+@app.delete(handoffs.PATH + "/keys/{key_id}")
+def handoff_key_take(key_id: str, user: str = Depends(_handoff_owner)):
+    """Take a key back: it stops at once, and its bell goes with it. What it wrote stays."""
+    _check(key_id, ID_RE, "id")
+    if not store.handoff_key_remove(user, key_id):
+        raise HTTPException(status_code=404, detail="No such key.")
+    _push.publish(user, handoffs.PATH)
+    return {"ok": True}
+
+
+@app.put(handoffs.PATH + "/keys/{key_id}/bell")
+def handoff_bell_set(key_id: str, body: HandoffBellIn, user: str = Depends(_handoff_owner)):
+    _check(key_id, ID_RE, "id")
+    k = next((x for x in store.handoff_keys(user) if x["id"] == key_id), None)
+    if not k:
+        raise HTTPException(status_code=404, detail="No such key.")
+    url, token = (body.url or "").strip(), (body.token or "").strip()
+    if bool(url) != bool(token):
+        raise HTTPException(status_code=400, detail="Give the address and its token together.")
+    if url and not relay_bell.URL_RE.fullmatch(url):
+        raise HTTPException(status_code=400, detail="That is not the address of a Claude task. It starts https://api.anthropic.com/ and ends /fire.")
+    if body.most not in handoffs.RINGS_CHOICES:
+        raise HTTPException(status_code=400, detail="Choose how often from the list.")
+    if token and _claude.keybox is None:
+        raise HTTPException(status_code=503, detail="This site cannot keep a token safely yet, so it did not keep this one.")
+    if body.on and not (url or (k["bell_url"] and k["bell_token"])):
+        raise HTTPException(status_code=400, detail="Give the task's address and token first.")
+    store.handoff_bell(user, key_id, body.on, body.most, url or None, _claude.keybox.seal(user, token) if token else None)
+    _push.publish(user, handoffs.PATH)
+    return {"ok": True}
+
+
+@app.get(handoffs.PATH + "/mcp")
+def handoff_mcp_quiet():
+    """A connector may ask to listen. There is nothing to hear: 405 is the protocol's way to say so (without this, the pages' 404)."""
+    raise HTTPException(status_code=405, detail="Send a POST.", headers={"Allow": "POST"})
+
+
+@app.post(handoffs.PATH + "/mcp")
+def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Body(None)):
+    """The address an AI's connector is given. The key is the only thing looked at: a sign-in that came along counts for nothing."""
+    scheme, _, key = (request.headers.get("Authorization") or "").partition(" ")
+    k = store.handoff_who(key.strip()) if scheme.lower() == "bearer" else None
+    if not k:
+        raise HTTPException(status_code=401, detail="This key does not open the hand-over list.")
+    account, me = k["account_id"], k["name"]
+
+    def call(tool: str, args: dict) -> str:
+        if tool == "list_todo":
+            return handoffs.listing(_handoff_items(account), me)
+        try:
+            t, (who, why) = _handoff_add(account, me, args, later) if tool == "add_todo" else \
+                _handoff_change(account, me, args.get("id"), {x: v for x, v in args.items() if x != "id"}, later)
+        except HTTPException as e:                      # no room left, or not what the site keeps: say so in words
+            raise ValueError(str(e.detail))
+        has = any(x["name"] == who and x["bell_on"] for x in store.handoff_keys(account))
+        return handoffs.line(t) + (f"\nNext: {who}, because {why}. " + ("Their bell is on, so they may be woken." if has
+                                                                       else "They see it when they next read the list.") if who else "")
+    got = handoffs.mcp(msg, me, call)
+    return Response(status_code=202) if got is None else JSONResponse(got)
 
 
 # ------------------------------------------------------------ RECOMMEND A SONG OR VIDEO (recommend.py)

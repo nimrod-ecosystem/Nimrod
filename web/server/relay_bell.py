@@ -53,8 +53,12 @@ def http_post(url: str, headers: dict, body: dict) -> int:
 def ring(post=None) -> str:
     """Wake the coordinator. Not tried again by itself: each call that works starts another run."""
     s = settings()
-    if s is None:
+    return OFF if s is None else call(*s, TEXT, post)
+
+
+def call(url: str, token: str, text: str, post=None) -> str:
+    """Start one Claude task by its address. Only that kind of address (rule 2). handoffs.py rings each AI's through here."""
+    if not URL_RE.fullmatch(url or ""):
         return OFF
-    url, token = s
-    status = (post or http_post)(url, {"Authorization": f"Bearer {token}", "anthropic-version": "2026-10-21"}, {"text": TEXT})
+    status = (post or http_post)(url, {"Authorization": f"Bearer {token}", "anthropic-version": "2026-10-21"}, {"text": text})
     return RUNG if status == 200 else BUSY if status == 429 else FAILED

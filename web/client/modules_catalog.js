@@ -1527,6 +1527,7 @@ export const PAGE_STAGES = Object.freeze({
   'helper.html': 'beta',        // the desktop helper download, which needs a computer that stays on
   'bricks.html': 'beta',        // the bricks page: the parts and their models are still changing
   'search_keys.html': 'beta',   // search by name with a key of your own
+  'handoffs.html': 'beta',      // the hand-over list between people and AIs (row 2.743)
   'claude.html': 'beta',        // Claude on an account: paid, one account so far
   'reviews.html': 'beta',       // questions waiting for review
   'game/index.html': 'beta',    // "Make your profile", the Nimrod game

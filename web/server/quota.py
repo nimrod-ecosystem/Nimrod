@@ -98,6 +98,8 @@ USAGE_TABLES = {
     "screen_notes": "user_id",                # rule 2 as for `events`: a visitor's note is the visitor's
     "team_keys": "account_id",
     "team_posts": "account_id",
+    "handoff_keys": "account_id",
+    "handoffs": "account_id",
     "sessions": "user_id",
     "session_roster": ("sessions", "session_id", "user_id"),
 }
@@ -139,6 +141,8 @@ WORDS = {
     "screen_notes": "notes left on screens",
     "team_keys": "AI helpers' keys",
     "team_posts": "team room posts",
+    "handoff_keys": "keys to the hand-over list",
+    "handoffs": "the hand-over list",
     "sessions": "sessions",
     "session_roster": "who was at each session",
 }

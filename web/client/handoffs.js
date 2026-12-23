@@ -1,0 +1,143 @@
+// handoffs.js — THE HAND-OVER LIST'S PAGE (/handoffs.html, row 2.743): work given to an AI, or by one, and the key each AI has
+// to it. The rules, and who may do what, are web/server/handoffs.py; this draws them and sends what is pressed.
+//
+// CHECKED FIRST: the To-do panel (modules/todo.js) shows files in a folder on one computer, and is where a person's own list
+// lives. This is only what passes between people and AIs, on the site, so an AI that cannot open that folder can do its part.
+// The team room (team_room.js) has keys too, for the site's owner only; the shapes here (shown once, press twice to take back)
+// are its. It reads and sends through the same site_feed.js. ITS OWN PAGE, as search_keys.js argues for itself.
+//
+// WHAT IS BEING TYPED IS NOT DRAWN OVER: the two forms are drawn once, and the keys wait while a bell is being set.
+
+import { createSiteFeed, sendToSite } from './site_feed.js';
+import { copyText } from './spotify_connect.js';
+
+export const HANDOFFS_PATH = '/api/handoffs';
+export const HANDOFFS_PAGE = '/handoffs.html';
+const TASKS_URL = 'https://claude.ai/code/routines';
+
+export const HANDOFFS_WORDS = Object.freeze({
+  title: 'Hand-over list',
+  intro: 'Work you give an AI, work your AIs give each other, and who hears when it is done. Any AI you give a key can read and add to it, wherever it runs.',
+  private: 'This list can be read away from your own computer. Leave out health and other private details.',
+  add: 'Hand something over', text: 'What needs doing', from: 'From (your name on the list)', owner: 'Who does it', check: 'Who checks it (if anybody)',
+  tell: 'Who to tell when it is done (if not you)', send: 'Hand it over', oneWord: 'Names are one word.',
+  list: 'On the list', none: 'Nothing on the list.',
+  status: { todo: 'To do', doing: 'Being done', check: 'Waiting for a check', done: 'Done' },
+  who: (t) => `${t.by} asked ${t.owner}${t.checker ? `, ${t.checker} checks` : ''}${t.tell ? `, tell ${t.tell}` : ''}`,
+  finish: 'Mark done', reopen: 'Open again', remove: 'Remove', removeSure: 'Press again to remove',
+  gone: 'A finished item leaves the list after 7 days.',
+  keys: 'Keys', noKeys: 'No AI has a key yet.',
+  keysSay: 'A key opens this list and nothing else on your account. An AI sees the items that name it.',
+  keyName: 'The AI’s name', make: 'Make a key', keyOnce: (n) => `${n}’s key. Copy it now: it is shown only this once.`, copy: 'Copy', copied: 'Copied',
+  seen: (d) => (d ? `last here ${d}` : 'not used yet'), takeBack: 'Take back', takeSure: 'Press again to take it back',
+  how: 'Give a key to Claude',
+  steps: (address) => [
+    'On claude.ai, open Settings, then Connectors. Press Add, then Add custom connector.',
+    `Paste this address and press Continue: ${address}`,
+    'Under Sign-in method choose API key. Paste the key, and send it as Authorization: Bearer. Press Add.',
+    'In a conversation, tell it: “Use list_todo when you start, and change_todo when you finish.”',
+  ],
+  other: 'Another AI that takes a web connector (MCP) needs the same address and key.',
+  bell: 'Bell', bellOff: 'Bell off', bellOn: (n) => `Bell on, up to ${n} a day`, close: 'Close',
+  bellSay: 'An AI reads this list when it is next opened. A bell can start it sooner. It rings when work is handed to it, when something is ready for it to check, and when something it asked for is done.',
+  cost: (n) => `Each ring starts a new Claude conversation, which uses your Claude plan. How much one uses depends on the work, and has not been measured yet. Up to ${n} a day, and at least 10 minutes apart.`,
+  bellSteps: 'In Claude, make a scheduled task with an API trigger. Give it this list’s connector, and tell it to read list_todo and do what is there for it. Paste the trigger’s address and token here.',
+  tasks: 'Open Claude’s scheduled tasks',
+  most: 'At most, each day', url: 'The trigger’s address', token: 'The trigger’s token', has: 'An address and a token are saved. Leave these empty to keep them.',
+  turnOn: 'Turn the bell on', turnOff: 'Turn the bell off', save: 'Save', noRing: 'This site cannot keep a token safely yet, so a bell cannot be set.',
+  signIn: 'Sign in to see your hand-over list.', lost: 'The list could not be read just now.', failed: 'That did not go. Try again.',
+});
+const W = HANDOFFS_WORDS;
+
+const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const day = (iso) => { const d = new Date(iso || ''); return Number.isNaN(+d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
+const field = (name, label, more = '') => `<label>${esc(label)}<input name="${name}" autocomplete="off" ${more}></label>`;
+
+/** Draw the page into `host`. */
+export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy = copyText } = {}) {
+  const opts = fetchImpl ? { fetchImpl } : {};
+  const ac = new AbortController();
+  let data = null, arm = '', open = '', made = null, drawnKeys = '', drawnList = '';
+  const one = 'maxlength="24" pattern="[A-Za-z][A-Za-z0-9_\\-]*" autocapitalize="none" spellcheck="false"';
+  host.innerHTML = `<h1>${esc(W.title)}</h1><p>${esc(W.intro)}</p><p class="ho-note" data-private>${esc(W.private)}</p>
+    <p role="status" data-say></p>
+    <div data-in hidden>
+      <section><h2>${esc(W.list)}</h2><div data-list></div><p class="ho-soft">${esc(W.gone)}</p></section>
+      <section><h2>${esc(W.add)}</h2><form data-form="add"><label>${esc(W.text)}<textarea name="text" rows="3" required></textarea></label>
+        <div class="ho-grid">${field('by', W.from, `required ${one}`)}${field('owner', W.owner, `required list="ho-names" ${one}`)}${field('check', W.check, `list="ho-names" ${one}`)}${field('tell', W.tell, `list="ho-names" ${one}`)}</div>
+        <datalist id="ho-names"></datalist><p class="ho-soft">${esc(W.oneWord)}</p><button class="ho-main">${esc(W.send)}</button></form></section>
+      <section><h2>${esc(W.keys)}</h2><p>${esc(W.keysSay)}</p><div data-keys></div>
+        <form data-form="key" class="ho-row">${field('name', W.keyName, `required ${one}`)}<button>${esc(W.make)}</button></form><div data-made aria-live="polite"></div>
+        <details><summary>${esc(W.how)}</summary><ol>${W.steps(`${origin}${HANDOFFS_PATH}/mcp`).map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p>${esc(W.other)}</p></details></section>
+    </div>`;
+  const $ = (s) => host.querySelector(s);
+  const say = (t) => { $('[data-say]').textContent = t; };
+  const press = (id, words, sure) => `<button type="button" data-do="${esc(id)}">${esc(arm === id ? sure : words)}</button>`;
+
+  function bellForm(k) {
+    if (!data.can_ring) return `<p class="ho-note">${esc(W.noRing)}</p>`;
+    const n = k.bell.most;
+    return `<form data-form="bell" data-id="${esc(k.id)}" class="ho-bell"><p>${esc(W.bellSay)}</p><p class="ho-soft">${esc(W.bellSteps)} <a href="${TASKS_URL}" target="_blank" rel="noopener">${esc(W.tasks)}</a></p>
+      ${k.bell.set ? `<p class="ho-soft">${esc(W.has)}</p>` : ''}${field('url', W.url, 'type="url"')}${field('token', W.token, 'type="password"')}
+      <label>${esc(W.most)}<select name="most">${data.choices.map((c) => `<option${c === n ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
+      <p class="ho-note" data-cost>${esc(W.cost(n))}</p>
+      <div class="ho-row"><button class="ho-main" value="on">${esc(k.bell.on ? W.save : W.turnOn)}</button>${k.bell.on ? `<button value="off">${esc(W.turnOff)}</button>` : ''}<button type="button" data-do="bell:">${esc(W.close)}</button></div></form>`;
+  }
+  function draw({ keys = false } = {}) {
+    if (!data) return;
+    const list = data.items.length ? [...data.items].sort((a, b) => (a.status === 'done') - (b.status === 'done')).map((t) => `<article class="ho-item" data-item="${esc(t.id)}">
+      <strong>${esc(W.status[t.status] || t.status)}</strong><p>${esc(t.text)}</p><p class="ho-soft">${esc(W.who(t))}</p>${t.notes.map((n) => `<p class="ho-said">${esc(n)}</p>`).join('')}
+      <div class="ho-row">${t.status === 'done' ? press(`todo:${t.id}`, W.reopen) : press(`done:${t.id}`, W.finish)}${press(`drop:${t.id}`, W.remove, W.removeSure)}</div></article>`).join('') : `<p>${esc(W.none)}</p>`;
+    if (list !== drawnList) { $('[data-list]').innerHTML = list; drawnList = list; }
+    if (open && !keys) return;                                    // a bell is being set
+    const rows = data.keys.length ? data.keys.map((k) => `<div class="ho-item" data-key="${esc(k.id)}"><strong>${esc(k.name)}</strong> <span class="ho-soft">${esc(W.seen(day(k.last_seen)))}</span>
+      <div class="ho-row"><button type="button" data-do="bell:${esc(k.id)}" aria-expanded="${open === k.id}">${esc(k.bell.on ? W.bellOn(k.bell.most) : W.bellOff)}</button>${press(`take:${k.id}`, W.takeBack, W.takeSure)}</div>
+      ${open === k.id ? bellForm(k) : ''}</div>`).join('') : `<p>${esc(W.noKeys)}</p>`;
+    if (rows !== drawnKeys) { $('[data-keys]').innerHTML = rows; drawnKeys = rows; }
+    const me = $('[name="by"]'), ais = data.keys.map((k) => k.name);
+    $('datalist').innerHTML = [...new Set([...ais, ...data.items.flatMap((t) => [t.by, t.owner])])].map((n) => `<option value="${esc(n)}">`).join('');
+    if (!me.value) me.value = [...data.items].reverse().find((t) => !ais.includes(t.by))?.by || '';      // as they wrote it last time
+  }
+  const feed = createSiteFeed({ ...opts, url: () => HANDOFFS_PATH, path: () => HANDOFFS_PATH,
+    onData: (d) => { data = d; $('[data-in]').hidden = false; if ([W.lost, W.signIn].includes($('[data-say]').textContent)) say(''); draw(); },
+    onFail: (s) => { if (s === 401) { data = null; $('[data-in]').hidden = true; } say(s === 401 ? W.signIn : W.lost); } });
+  async function send(method, path, body) {
+    const r = await sendToSite(method, HANDOFFS_PATH + path, body, opts);
+    say(r.ok ? '' : r.said || W.failed);
+    if (r.ok) await feed.read();
+    return r;
+  }
+
+  host.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-do]');
+    if (!b) return;
+    const [what, id] = b.dataset.do.split(':');
+    const again = ['drop', 'take'].includes(what) && arm !== b.dataset.do;
+    arm = again ? b.dataset.do : '';
+    if (what === 'copy') { say(await copy(made.key) ? W.copied : W.failed); return; }
+    if (what === 'bell') open = open === id ? '' : id;
+    else if (!again && what === 'drop') await send('DELETE', `/${id}`);
+    else if (!again && what === 'take') { if (open === id) open = ''; await send('DELETE', `/keys/${id}`); }
+    else if (!again) await send('PATCH', `/${id}`, { status: what });
+    draw({ keys: true });
+    host.querySelector(`[data-do="${CSS.escape(b.dataset.do)}"]`)?.focus();
+  }, { signal: ac.signal });
+  host.addEventListener('change', (e) => { if (e.target.name === 'most') $('[data-cost]').textContent = W.cost(e.target.value); }, { signal: ac.signal });
+  host.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = e.target, v = Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, x.trim()]));
+    if (f.dataset.form === 'add') {
+      if ((await send('POST', '', v)).ok) for (const n of ['text', 'check', 'tell']) f.elements[n].value = '';
+    } else if (f.dataset.form === 'key') {
+      const r = await send('POST', '/keys', v);
+      if (!r.ok) return;
+      f.reset(); made = r.body;
+      $('[data-made]').innerHTML = `<p>${esc(W.keyOnce(made.name))}</p><div class="ho-row"><code>${esc(made.key)}</code><button type="button" data-do="copy:">${esc(W.copy)}</button></div>`;
+    } else {
+      const r = await send('PUT', `/keys/${f.dataset.id}/bell`, { on: e.submitter?.value !== 'off', most: Number(v.most), ...(v.url || v.token ? { url: v.url, token: v.token } : {}) });
+      f.elements.token.value = '';
+      if (r.ok) { open = ''; draw({ keys: true }); }
+    }
+  }, { signal: ac.signal });
+  return { ready: feed.read(), read: feed.read, destroy() { ac.abort(); feed.destroy(); host.innerHTML = ''; } };
+}
