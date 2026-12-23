@@ -223,6 +223,8 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     cancelConnect: (inviteId) => call('DELETE', `/api/connect/invites/${pid(inviteId)}`),
     stop: (personId) => call('DELETE', `/api/people/${pid(personId)}/link`),
     setMessages: (personId, on) => call('PUT', `/api/people/${pid(personId)}/messages`, { on: !!on }),
+    aiShare: (personId) => call('GET', `/api/people/${pid(personId)}/ai`),                    // "Let them use my AI" (ai_share.js)
+    setAiShare: (personId, want) => call('PUT', `/api/people/${pid(personId)}/ai`, want),
     // `viewer`: a person on this login - the label is theirs alone (2026-10-05); left out, everyone on the login's.
     callName: (personId, name, { viewer = '' } = {}) => call('PUT', `/api/people/${pid(personId)}/call-name`,
       viewer ? { name: String(name || ''), viewer: String(viewer) } : { name: String(name || '') }),

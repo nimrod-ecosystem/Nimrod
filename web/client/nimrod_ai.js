@@ -196,6 +196,8 @@ const money = (n) => `$${(Number(n) || 0).toFixed(2)}`;
 /** One line for a status from GET /api/ai/claude: what answers, and today's spend against the limit. */
 export function claudeStatusLine(st) {
   if (!st || typeof st !== 'object') return 'Could not read the Claude settings.';
+  // Lent by a connected login (ai_share.js): whose, and nothing about their key or their limits.
+  if (!st.key_set && st.shared) return `${st.shared.by} shares Claude with you. It answers here, up to a daily limit they set.`;
   if (!st.key_set) return 'Claude is not set up on this account yet. The account owner saves a key on the Claude settings page.';
   const label = (st.chat_models || []).find((m) => m.id === st.chat_model)?.label || st.chat_model || 'Claude';
   return `Claude is set up (key ending ${st.key_last4 || '????'}), answering with ${label}. Today: ${money(st.today?.usd)} of ${money(st.daily_cap_usd)}.`;
@@ -245,6 +247,7 @@ export function createClaudeAI({ fetchImpl = (...a) => fetch(...a), headers = ()
   async function listModels({ signal } = {}) {
     const r = await status({ signal });
     if (!r.ok) return { ok: false, models: [], reason: r.reason, cancelled: r.cancelled };
+    if (!r.status?.key_set && r.status?.shared) return { ok: true, models: [r.status.shared.chat_model] };
     if (!r.status?.key_set) return { ok: false, models: [], reason: claudeStatusLine(r.status) };
     return { ok: true, models: [r.status.chat_model] };
   }

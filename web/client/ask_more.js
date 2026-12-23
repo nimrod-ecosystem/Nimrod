@@ -59,6 +59,7 @@ export function listenForAsk(mount, ctx, from) {
 
 /** What the person is told once it is on the list. PURE. */
 export function sentWords(row) {
+  if (row?.via_name && !row.already) return `“${row.text}” went to ${row.via_name}. ${row.via_name} says yes first, then it is written and checked.`;
   if (row?.already) return `“${row.text}” is on the list already.`;
   if (row?.status === 'waiting') return `“${row.text}” is on the list. Somebody says yes first, then it is written and checked.`;
   if (row?.status === 'byhand') return `“${row.text}” is on the list of lessons to make.`;

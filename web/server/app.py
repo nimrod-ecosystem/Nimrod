@@ -47,6 +47,7 @@ from identity import (current_user, optional_user, set_device_key_lookup, set_de
 import call_relay  # group calls (2026-10-09): the relay-for-bigger-calls setting (off; connects to nothing)
 import claims
 import claude_ai
+import ai_sharing
 import ask_more
 import links
 import notes
@@ -1153,7 +1154,9 @@ def _people_view(user: str, viewer: str | None = None) -> list[dict]:
                 if other not in names:
                     names[other] = _inviter_name(other)
                 v.update({"linked": True, "from": names[other],
-                          "messages_from_them": store.link_messages(link["id"], user, other)})
+                          "messages_from_them": store.link_messages(link["id"], user, other),
+                          # "Let them use my AI" (ai_sharing.py): on when either switch is.
+                          "ai_shared": bool(_shares.live(user, other, "asks") or _shares.live(user, other, "chat"))})
         if r["home_id"]:
             # "See their page": '' when it opens for you, else why not (page_visits.REFUSAL_TEXT's codes).
             v["page"] = _visit_check(user, r)[0]
@@ -3384,6 +3387,39 @@ def link_messages(person_id: str, body: MessagesPut, user: str = Depends(current
     return {"ok": True, "messages": store.link_messages(link["id"], user, other)}
 
 
+class AiSharePut(BaseModel):
+    asks: bool | None = None
+    chat: bool | None = None
+    asks_cap_usd: float | None = None
+    chat_cap_usd: float | None = None
+
+
+def _ai_share_view(user: str, other: str) -> dict:
+    asks = _asks.status(user)
+    return {**_shares.settings(user, other), "name": _inviter_name(other), "key_set": asks["key_set"],
+            "making": asks["settings"]["making"], "worst_usd": asks["worst_usd"],
+            "month_cap_usd": asks["settings"]["monthly_cap_usd"], "daily_cap_usd": asks["daily_cap_usd"]}
+
+
+@app.get("/api/people/{person_id}/ai")
+def ai_share(person_id: str, request: Request, user: str = Depends(current_user)):
+    """"Let them use my AI" for the login behind this card: the owner's window. Not for a screen: it is about their money."""
+    _not_a_screen(request)
+    _row, other, _link = _linked_row(user, person_id)
+    return _ai_share_view(user, other)
+
+
+@app.put("/api/people/{person_id}/ai")
+def set_ai_share(person_id: str, body: AiSharePut, request: Request, user: str = Depends(current_user)):
+    _not_a_screen(request)
+    _row, other, _link = _linked_row(user, person_id)
+    try:
+        _claude_do(lambda: _shares.set(user, other, body.model_dump()))
+    except ai_sharing.Bad as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return _ai_share_view(user, other)
+
+
 # ---- ONE CARD AT A TIME (claims.py, the section of that name) ---------------------------------------------------
 # "Shared with" (first built as "Who has this card") and "Stop sharing with Jamie" for the account that looks after a profile; "Remove just this
 # card" for an account holding one. Each refuses a screen in a room (they are a phone's or computer's), and each
@@ -3478,6 +3514,7 @@ def remove_card(person_id: str, request: Request, user: str = Depends(current_us
 # has its own (empty) rows and can never name this one's: nothing here takes an account id from a URL
 # or a body, so there is no id to guess.
 _claude = claude_ai.ClaudeAccounts(store, keybox=claude_ai.KeyBox.from_env())
+_shares = ai_sharing.AiShares(store)      # "Let them use my AI": one login's Claude, lent to a connected one
 # A STUCK LOOP MUST NOT SPEND THE DAY IN A MINUTE. Twenty messages a minute per account: a person
 # talking manages perhaps six; a retry loop or a screen answering itself would do hundreds. The daily
 # cap still bounds the money; this bounds the speed. In process, same honest limit as notes.RateLimit.
@@ -3513,7 +3550,13 @@ def _claude_do(fn):
 def claude_status(user: str = Depends(current_user)):
     """Set or not, the key's last four characters, the models, today's spend against the cap. NEVER
     the key itself - not here, not anywhere, once it is saved."""
-    return _claude_do(lambda: _claude.status(user))
+    st = _claude_do(lambda: _claude.status(user))
+    lender = None if st["key_set"] else _shares.grantor(user, "chat")
+    if lender:
+        # Whose, and which model answers. Nothing about their key, their limits or what they spend.
+        st["shared"] = {"by": _inviter_name(lender) or "somebody you are connected with",
+                        "chat_model": _claude.settings(lender)["chat_model"]}
+    return st
 
 
 @app.put("/api/ai/claude/key")
@@ -3547,7 +3590,30 @@ def claude_chat(body: dict = Body(...), user: str = Depends(current_user)):
     `[[name arg]]` lines and still only run on a press in the browser."""
     if not _claude_limit.hit(user):
         raise HTTPException(status_code=429, detail="That is a lot of messages in a minute - wait a moment.")
+    lender = None if _claude.has_key(user) else _shares.grantor(user, "chat")
+    if lender:
+        return _claude_do(lambda: _shared_chat(user, lender, body))
     return _claude_do(lambda: _claude.chat(user, body))
+
+
+def _shared_chat(user: str, lender: str, body: dict) -> dict:
+    """One reply through a connected login's Claude (ai_sharing.py). It counts toward their day and toward the limit they set
+    for this login; what is sent back, a refusal included, says nothing of theirs in dollars."""
+    share = _shares.settings(lender, user)
+    try:
+        out = _claude.chat(lender, body, room=(share["chat_today_usd"], share["chat_cap_usd"]))
+    except claude_ai.NotSetUp:
+        raise claude_ai.NotSetUp("The Claude shared with you is not set up any more.")
+    except claude_ai.Refused as e:
+        if e.status == 400:
+            raise                             # what was sent could not be read: this login's own to know
+        who = _inviter_name(lender) or "The person sharing it"
+        raise claude_ai.Refused(e.status, "The Claude shared with you is not answering just now, or has reached its limit for "
+                                          f"today. {who} can check it.")
+    _shares.add_chat(lender, user, out.get("usd") or 0.0)
+    out["spent_today_usd"] = round(share["chat_today_usd"] + float(out.get("usd") or 0.0), 4)
+    out["daily_cap_usd"] = share["chat_cap_usd"]
+    return out
 
 
 # ------------------------------------------------------------ review by playing (pack_reviews.py)
@@ -3570,7 +3636,7 @@ def packs_unreviewed(user: str = Depends(current_user)):
 # ------------------------------------------------------------ "Ask for more" (ask_more.py, row 2.710)
 # Anybody on the login may ASK, from a screen too. Only a signed-in phone or computer may say yes, or change what may be
 # spent (`_not_a_screen`), for the same reason as the Claude settings: it is the account owner's money.
-_asks = ask_more.AskMore(store, _claude)
+_asks = ask_more.AskMore(store, _claude, shares=_shares, name_of=lambda a: _inviter_name(a))
 _asks_limit = notes.RateLimit(limit=10, window=60.0)   # a stuck button; nobody asks for ten things in a minute
 
 
@@ -3637,6 +3703,25 @@ def asks_pack(ask_id: str, user: str = Depends(current_user)):
     return got
 
 
+def _review_for_guest(user: str, kind: str, data: dict) -> None:
+    """A pack made for a connected login (ai_sharing.py) can be checked by the login whose AI wrote it: the same verdict goes
+    on the other login's log, signed with this login's name. A question passed here is then ready there."""
+    pack = str(data.get("pack") or "")
+    guest = _asks.guest_of(user, pack.removeprefix("review:asked-")) if pack.startswith("review:asked-") else None
+    if not guest:
+        return
+    row = {**{k: v for k, v in data.items() if k not in ("person", "via")},
+           "by": _inviter_name(user) or "somebody you are connected with"}
+    try:
+        size = _event_size(guest, ACCOUNT_SCOPE, pack_reviews.REVIEW_STREAM, kind, row)
+        _room_for(guest, size, "review")
+    except HTTPException:                     # their room is full: this login's own review is saved all the same
+        return
+    store.append_event(guest, ACCOUNT_SCOPE, pack_reviews.REVIEW_STREAM, kind, row)
+    _usage.added(guest, size)
+    _push.publish(guest, REVIEWS_PATH)
+
+
 @app.get(REVIEWS_PATH)
 def list_reviews(limit: int = 1000, user: str = Depends(current_user)):
     return store.list_events(user, ACCOUNT_SCOPE, pack_reviews.REVIEW_STREAM,
@@ -3666,6 +3751,7 @@ def append_review(body: EventPost, request: Request, user: str = Depends(current
     result = store.append_event(user, ACCOUNT_SCOPE, pack_reviews.REVIEW_STREAM, body.kind, data)
     _usage.added(user, adding)
     _push.publish(user, REVIEWS_PATH)
+    _review_for_guest(user, body.kind, data)
     return result
 
 
