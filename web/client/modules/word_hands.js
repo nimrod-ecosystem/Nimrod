@@ -10,10 +10,16 @@
 // time on the quiz engine, and this has turns, a hand that stays, and other players.
 //
 // ONE SWITCH PLAYS ALL OF IT: `next` / `prev` walk what can be done now and wrap, `select` does the lit one, `back` picks
-// the last letter or word up again. A touch does the same things. Nothing is dragged and nothing is timed.
+// the last letter or word up again. A touch does the same things, and nothing is timed.
+// A CARD CAN BE SLID TOO (row 2.720, Mike 2026-12-22): along the hand, between piles, into or out of a word, or onto the thrown
+// cards. Sliding is a second way to do what presses do. The one thing only a slide does is change the order of the hand.
 // The computers play at once, with no "thinking" pause, and the scoreboard says what each one did: a turn is over the moment
 // its card is thrown, and the next player may start (row 2.721, Mike). Your own cards can be moved about before your turn's
 // card is taken, too (row 2.720).
+//
+// THE CARDS ARE THE THEME'S (row 2.726, Mike 2026-12-22: "the games will all need different versions for each theme"): the back
+// and the face's colors come from the deck Solitaire wears (card_deck.js), and change when the theme does. A theme with no deck
+// of its own (high contrast among them) keeps cards in its own colors.
 //
 // NO GATE: the game waits for a press because the press IS the game. Every step has a way on: "Stop here and count" on your
 // own, a card thrown away in either, and New game.
@@ -25,6 +31,7 @@ import { addWords } from '../word_builder_words.js';
 import { createWordLevel, heldBack } from '../word_filter.js';
 import { createPlayWatch } from '../game_start.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
+import { cardArt, cardVars, hasOwnDeck, watchTheme } from '../card_deck.js';
 import * as R from '../word_hands.js';
 import { roundRow, roundsOf, roundLines, playLine, ROUND_KIND } from '../word_hands_stats.js';
 import { GAMEPLAY_STREAM } from '../telemetry.js';
@@ -49,6 +56,7 @@ export const SCORE_LABEL = 'Word Hands: points';
 //   groups on       cards can be put together that are not a word yet (row 2.720, Mike: "that could maybe be an option. I don't
 //                   know if everyone would like that way"). FOR on: he asked for it, and it is one more button only while
 //                   letters are picked. AGAINST: one more stop for one switch, so it is a setting.
+//                   Each group is a pile; a pile that is a word can be submitted, and picked up again until the round ends.
 //   board on        a scoreboard while playing against others (row 2.721). It steps aside with the score (score_source.js).
 //   showStats both  how a round compares with your others, between rounds and in one line while you play (row 2.722).
 //   contestWho      who is asked about a word the list turns down (row 2.723; word_contest.js argues the default).
@@ -81,7 +89,7 @@ const SETTINGS = [
   { key: 'hints', label: 'A “Show me a word” button', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
   { key: 'two', label: 'Two-letter words', default: true, level: 'standard', onLabel: 'They count', offLabel: 'They do not count' },
   { key: 'groups', label: 'Putting cards together before they are a word', default: true, level: 'standard',
-    onLabel: 'Yes: “Keep these together”', offLabel: 'No' },
+    onLabel: 'Yes: several piles', offLabel: 'No: one word at a time' },
   { key: 'board', label: 'A scoreboard while playing against others', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No: only their points' },
   { key: 'showStats', label: 'How you are doing against your other games', kind: 'choice', default: 'both', level: 'standard',
     options: [{ value: 'both', label: 'Between rounds, and one line while you play' }, { value: 'between', label: 'Between rounds' },
@@ -141,6 +149,11 @@ registerModule(
     let rounds = [];           // the rounds in it
     let lines = null;          // what the round just counted compares with, made once
     let dead = false;
+    let themeWatch = null;
+    const artId = String(ctx.instanceId || `w${Math.floor(rand() * 1e9)}`).replace(/[^A-Za-z0-9_-]/g, '');
+    const deck = () => { const id = themeWatch?.id?.(); return hasOwnDeck(id || 'default') ? id || 'default' : null; };
+    const backArt = () => (deck() ? cardArt({ up: false }, deck(), {}, { idSuffix: artId }) : '');
+    const deckStyle = () => (deck() ? Object.entries(cardVars(deck())).filter(([k]) => /face|edge|spades/.test(k)).map(([k, v]) => `;${k}:${v}`).join('') : '');
 
     const wordLevel = createWordLevel({ makeState: ctx.makeState });
     wordLevel.load();
@@ -184,15 +197,16 @@ registerModule(
       const p = R.me(g);
       // Moving your own cards about, before and after this turn's card is taken.
       const mine = () => {
-        if (g.spelling.length > 1) add('word', `Set down ${up(R.wordOf(p, g.spelling))}`);
+        if (g.spelling.length > 1) add('word', `Submit ${up(R.wordOf(p, g.spelling))}`);
+        if ([g.spelling, ...(p.groups || [])].filter((ids) => ids.length > 1).length > 1) add('all', 'Submit all');
         if (contest?.state === 'offer') add('contest', contestAI(ctx, cfg.contestWho) ? `Ask Nimrod about ${up(contest.word)}` : `Count ${up(contest.word)} anyway`);
         if (contest?.state === 'told') add('contest', `Count ${up(contest.word)} anyway`);
         const put = new Set([...g.spelling, ...(p.groups || []).flat()]);
         R.loose(p).filter((c) => !put.has(c.id)).forEach((c) => add(`c:${c.id}`, R.faceLabel(c.f)));
         p.words.forEach((ids, i) => add(`w:${i}`, `Pick up ${up(R.wordOf(p, ids))}`));
         (p.groups || []).forEach((ids, i) => add(`g:${i}`, `Go on with ${R.cardsOf(p, ids).map((c) => R.faceLabel(c.f)).join(' ')}`));
-        if (g.spelling.length) add('back', 'Take the last letter back');
-        if (g.spelling.length && cfg.groups !== false) add('aside', 'Keep these together');
+        if (g.spelling.length) add('back', 'Take a letter back');
+        if (g.spelling.length && cfg.groups !== false) add('aside', 'New pile');
       };
       if (g.phase === 'take') {
         const top = R.topOf(g);
@@ -207,7 +221,7 @@ registerModule(
         const out = R.canGoOut(g);
         if (out) add('out', `Go out, throwing away ${R.faceLabel(R.loose(p)[0].f)}`);
         mine();
-        if (R.loose(p).length && !out) add('throw', 'Throw a card away');
+        if (R.loose(p).length && !out) add('throw', 'Throw away');
         if (cfg.hints !== false) add('hint', 'Show me a word');
       } else if (g.phase === 'counted') {
         add('go', g.round + 1 < g.sizes.length ? 'Next round' : 'See how it ended');
@@ -240,8 +254,16 @@ registerModule(
       stats = { ...stats, kept: [...(stats.kept || []).filter((k) => k.w !== word), { w: word, ...(means ? { means } : {}) }] };
       contest = null;
       note = '';
-      if (g && g.spelling.length && R.wordOf(R.me(g), g.spelling) === word) R.setDown(g, isWord);
+      if (!g || !spelledNow(word)) return;
+      const at = (R.me(g).groups || []).findIndex((ids) => R.wordOf(R.me(g), ids) === word);
+      if (R.wordOf(R.me(g), g.spelling) !== word) {      // it is in a waiting pile: that one goes down, the one being worked on stays
+        const [ids] = R.me(g).groups.splice(at, 1);
+        const was = g.spelling; g.spelling = ids; R.setDown(g, isWord); g.spelling = was;
+      } else R.setDown(g, isWord);
     }
+    /** Is this word lying in one of the piles? */
+    const spelledNow = (word) => !!g && ['take', 'play'].includes(g.phase)
+      && [g.spelling, ...(R.me(g).groups || [])].some((ids) => ids.length && R.wordOf(R.me(g), ids) === word);
     async function askNimrod(word) {
       contest = { word, state: 'asking' };
       const mine = contest;
@@ -293,6 +315,11 @@ registerModule(
           // A word this screen holds back is not one to argue about.
           contest = heldBack(w.toLowerCase(), wordLevel.get()) || (w.length === 2 && cfg.two === false) ? null : { word: w.toLowerCase(), state: 'offer' };
         }
+      } else if (key === 'all') {
+        const r = R.setDownAll(g, isWord);
+        said = note = [r.down.length ? `${r.down.map(up).join(' and ')} submitted.` : '',
+          r.not.length ? `${r.not.map(up).join(' and ')} ${r.not.length > 1 ? 'are' : 'is'} not on this game’s list.` : ''].filter(Boolean).join(' ');
+        if (r.not.length === 1 && !heldBack(r.not[0], wordLevel.get()) && !(r.not[0].length === 2 && cfg.two === false)) contest = { word: r.not[0], state: 'offer' };
       } else if (key === 'contest') {
         const word = contest.word;
         if (contest.state === 'offer' && contestAI(ctx, cfg.contestWho)) { askNimrod(word); note = `Asking Nimrod about ${up(word)}. You can go on playing.`; }
@@ -301,7 +328,7 @@ registerModule(
       } else if (key === 'back') R.pickUp(g);
       else if (key.startsWith('w:')) { said = item.label; R.pickUp(g, id); }
       else if (key.startsWith('g:')) { said = item.label; R.resume(g, id); }
-      else if (key === 'aside') { R.setAside(g); said = 'Kept together'; }
+      else if (key === 'aside') { R.setAside(g); said = 'New pile'; }
       else if (key === 'throw') { throwing = true; said = 'Which card?'; }
       else if (key === 'cancel') throwing = false;
       else if (key === 'out' || key.startsWith('t:')) {
@@ -311,7 +338,7 @@ registerModule(
       } else if (key === 'hint') said = note = hint();
       else if (key === 'go') { if (!R.nextRound(g, rand)) { endOfGame(); said = endWords(); } }
       else if (key === 'new') { throwing = false; g = null; }
-      if (contest?.state === 'offer' && !g?.spelling.length) contest = null;
+      if (contest?.state === 'offer' && !spelledNow(contest.word)) contest = null;
       keepRound();
       if (lit >= 0) lit = 0;
       save();
@@ -376,13 +403,13 @@ registerModule(
       // With the scoreboard up, what everybody did is on it.
       if (g.phase === 'take') return `${boardOn() ? (g.out != null ? 'This is your last turn.' : '') : afterTurn()} Take a card.`.trim();
       if (R.canGoOut(g)) return 'Every card but one is in a word. You can go out!';
-      return `Pick letters to spell a word, or throw a card away.${R.me(g).words.length ? ' Press a word to pick it up again.' : ''}`;
+      return R.me(g).words.length ? 'Press a word to pick it up again. Nothing is final until the round ends.' : 'Press or slide letters to spell a word, or throw a card away.';
     }
 
-    // The buttons that are not cards: under the cards, or on the bar.
+    // The buttons that are not on the table (the cards, the piles and the + are): under the cards, or on the bar.
     const buttonsNow = () => {
       const onKey = lit >= 0 ? walk()[lit]?.key : null;
-      return walk().filter((i) => !/^([ctwg]:|deck$|pile$)/.test(i.key)).map((i) => ({ ...i, on: i.key === onKey }));
+      return walk().filter((i) => !/^([ctwg]:|deck$|pile$|aside$)/.test(i.key)).map((i) => ({ ...i, on: i.key === onKey }));
     };
     function tellBar() {
       const now = cfg.onBar === false ? '' : JSON.stringify(buttonsNow());
@@ -399,8 +426,8 @@ registerModule(
       for (let rows = 1; rows < 3; rows++) if (w / Math.ceil(n / rows) >= 60) return Math.ceil(n / rows);
       return Math.ceil(n / 3);
     };
-    function cardHtml(f, pts, { key = '', on = false, used = false } = {}) {
-      const attrs = `class="wh-card"${used ? ' data-state="used"' : ''}${on ? ' data-on="1"' : ''} aria-label="${R.faceLabel(f)}, ${plural(pts[f], 'point')}"`;
+    function cardHtml(f, pts, { key = '', on = false, id = null } = {}) {
+      const attrs = `class="wh-card"${id == null ? '' : ` data-card="${id}"`}${on ? ' data-on="1"' : ''} aria-label="${R.faceLabel(f)}, ${plural(pts[f], 'point')}"`;
       const inner = `<b>${R.faceLabel(f)}</b><i>${pts[f]}</i>`;
       return key ? `<button type="button" ${attrs} data-key="${key}">${inner}</button>` : `<span ${attrs} role="img">${inner}</span>`;
     }
@@ -435,30 +462,35 @@ registerModule(
       const p = R.me(g);
       const top = R.topOf(g);
       const pile = (key, label, inner) => `<div class="wh-pile"><button type="button" class="wh-spot" ${keys.has(key) ? `data-key="${key}"` : 'disabled'}`
-        + `${onKey === key ? ' data-on="1"' : ''} aria-label="${label}">${inner}</button><small>${label}</small></div>`;
+        + `${onKey === key ? ' data-on="1"' : ''} ${key === 'pile' ? 'data-zone="pile" ' : ''}aria-label="${label}">${inner}</button><small>${label}</small></div>`;
       const others = g.players.slice(1).map((c) => `<p class="wh-other">${esc(c.name)}: ${plural(c.total, 'point')}</p>`).join('');
-      const cardsIn = (ids) => R.cardsOf(p, ids).map((c) => cardHtml(c.f, pts)).join('');
-      const lay = (key, ids, label, extra = '') => `<button type="button" class="wh-word"${extra} data-key="${key}"${onKey === key ? ' data-on="1"' : ''}`
+      const cardsIn = (ids) => R.cardsOf(p, ids).map((c) => cardHtml(c.f, pts, { id: c.id })).join('');
+      const lay = (key, ids, label, extra = '') => `<button type="button" class="wh-word"${extra} data-zone="${key}" data-key="${key}"${onKey === key ? ' data-on="1"' : ''}`
         + `${keys.has(key) ? '' : ' disabled'} aria-label="${esc(label)}">${cardsIn(ids)}${key[0] === 'w' ? '<i class="wh-up" aria-hidden="true">↩</i>' : ''}</button>`;
       const laid = p.words.map((ids, i) => lay(`w:${i}`, ids, `${up(R.wordOf(p, ids))}, pick it up again`)).join('')
-        + (p.groups || []).map((ids, i) => lay(`g:${i}`, ids, `Kept together: ${R.cardsOf(p, ids).map((c) => R.faceLabel(c.f)).join(' ')}. Go on with these`, ' data-group')).join('');
-      const spelt = g.spelling.length ? `<span class="wh-word" data-spelling>${R.cardsOf(p, g.spelling).map((c) => `<button type="button" class="wh-letter" data-letter="${c.id}"`
-        + ` aria-label="Take ${R.faceLabel(c.f)} back">${cardHtml(c.f, pts)}</button>`).join('')}</span>` : '';
+        + (p.groups || []).map((ids, i) => lay(`g:${i}`, ids, `A pile: ${R.cardsOf(p, ids).map((c) => R.faceLabel(c.f)).join(' ')}. Go on with these`, ' data-group')).join('');
+      const spelt = g.spelling.length ? `<span class="wh-word" data-spelling data-zone="s">${R.cardsOf(p, g.spelling).map((c) => `<button type="button" class="wh-letter" data-letter="${c.id}"`
+        + ` aria-label="Take ${R.faceLabel(c.f)} back">${cardHtml(c.f, pts, { id: c.id })}</button>`).join('')}</span>` : '';
+      // An empty place for the next pile: a press starts one, and a card can be dropped there.
+      const next = cfg.groups === false ? '' : `<button type="button" class="wh-word wh-next" data-zone="new" ${keys.has('aside') ? 'data-key="aside"' : 'disabled'}`
+        + `${onKey === 'aside' ? ' data-on="1"' : ''} aria-label="New pile">+</button>`;
       const put = new Set([...g.spelling, ...(p.groups || []).flat()]);
       const mini = cfg.showStats === 'both' ? playLine(rounds, { way: g.mode, round: g.round + 1 }) : '';
-      const hand = R.loose(p).map((c) => {
+      // A card in a pile has left the hand (Mike: "have it disappear from the pool"). Choosing one to throw shows them all.
+      const hand = R.loose(p).filter((c) => throwing || !put.has(c.id)).map((c) => {
         const k = `${throwing ? 't' : 'c'}:${c.id}`;
-        return cardHtml(c.f, pts, { key: keys.has(k) ? k : '', on: onKey === k, used: !throwing && put.has(c.id) });
+        return cardHtml(c.f, pts, { key: keys.has(k) ? k : '', on: onKey === k, id: c.id });
       }).join('');
-      return `<div class="wh-top">${pile('deck', 'New card', '<span class="wh-card" data-state="back" aria-hidden="true"></span>')}`
+      return `<div class="wh-top">${pile('deck', 'New card', '<span class="wh-card" data-state="back" aria-hidden="true">' + backArt() + '</span>')}`
         + `${pile('pile', 'Thrown away', top ? cardHtml(top.f, pts) : '')}`
         + `<div class="wh-others">${boardOn() ? boardHtml() : `<p class="wh-other">Round ${g.round + 1} of ${g.sizes.length}</p>${others}`}`
         + `${mini ? `<p class="wh-mini">${esc(mini)}</p>` : ''}</div></div>`
-        + `<div class="wh-laid">${laid}${spelt}</div><div class="wh-hand">${hand}</div>`;
+        + `<div class="wh-laid" data-zone="new">${throwing ? p.words.map((ids, i) => lay(`w:${i}`, ids, up(R.wordOf(p, ids)))).join('') : `${laid}${spelt}${next}`}</div><div class="wh-hand" data-zone="hand">${hand}</div>`;
     }
 
     function render() {
       if (dead || !rootEl) return;
+      if (drag?.ghost) { drag.ghost.remove(); drag = null; }      // redrawn under a held card: it goes back where it was
       const items = walk();
       if (lit >= items.length) lit = items.length - 1;
       const onKey = lit >= 0 ? items[lit].key : null;
@@ -470,7 +502,7 @@ registerModule(
       const own = g && scoreShown() && !(boardOn() && (g.phase === 'take' || g.phase === 'play'));
       const btns = carried ? '' : buttonsNow()
         .map((i) => `<button type="button" class="wh-btn" data-key="${i.key}"${i.on ? ' data-on="1"' : ''}>${esc(i.label)}</button>`).join('');
-      rootEl.innerHTML = `<div class="wh" data-phase="${g ? (throwing ? 'throw' : g.phase) : 'start'}" style="--wh-cols:${cols};--wh-rows:${Math.ceil(n / cols)}">${table}
+      rootEl.innerHTML = `<div class="wh" data-phase="${g ? (throwing ? 'throw' : g.phase) : 'start'}" style="--wh-cols:${cols};--wh-rows:${Math.ceil(n / cols)}${deckStyle()}">${table}
         <div class="wh-bar"><p class="wh-say" role="status" aria-live="polite">${esc(lineNow())}</p>
           ${own ? `<p class="wh-score" data-score>You: ${plural(R.me(g).total, 'point')}</p>` : ''}<div class="wh-btns">${btns}</div></div></div>`;
       tellBar();
@@ -478,7 +510,90 @@ registerModule(
       catch (err) { console.error('word_hands: score', err); }
     }
 
+    // ---- sliding a card -----------------------------------------------------------------------------
+    // From a press on a card to letting go. Under SLIDE_PX it is a press, and the click does what it says: 8 px is what a
+    // finger wobbles in a tap (the usual touch slop), and well under the 44 a card is wide.
+    const SLIDE_PX = 8;
+    let drag = null;         // { id, from: [x, y], pointer, ghost, dx, dy }
+    let swallow = false;     // the click a finished slide leaves behind
+    const canSlide = () => !!g && !throwing && (g.phase === 'take' || g.phase === 'play');
+    /** Where a card let go at (x, y) would land: { zone, i, before, el }, or null. */
+    function landing(x, y) {
+      const at = mount.ownerDocument.elementFromPoint(x, y);
+      let el = at?.closest?.('[data-zone]');
+      if (!el && at && mount.contains(at)) {      // the gap between the piles and the hand is the hand's
+        const [up1, hand] = ['new', 'hand'].map((z) => rootEl.querySelector(`div[data-zone="${z}"]`));
+        if (hand && y >= up1.getBoundingClientRect().bottom && y <= hand.getBoundingClientRect().bottom) el = hand;
+      }
+      if (!el || !mount.contains(el)) return null;
+      const [z, i] = el.dataset.zone.split(':');
+      if (z === 'pile') return g.phase === 'play' ? { zone: 'pile', el } : null;
+      let zone = { hand: 'hand', s: 'spelling', g: 'group', w: 'word', new: 'new' }[z];
+      if (zone === 'new' && cfg.groups === false && g.spelling.length) zone = 'spelling';     // one pile at a time
+      let before = null;
+      if (zone !== 'new') {
+        for (const c of el.querySelectorAll('[data-card]')) {
+          const r = c.getBoundingClientRect();
+          if (Number(c.dataset.card) !== drag.id && (y < r.top || (y <= r.bottom && x < r.left + r.width / 2))) { before = Number(c.dataset.card); break; }
+        }
+      }
+      return { zone, i: Number(i) || 0, before, el };
+    }
+    const unmark = () => rootEl?.querySelectorAll('[data-land]').forEach((e) => e.removeAttribute('data-land'));
+    function onDown(e) {
+      const c = e.isPrimary !== false && !e.button && canSlide() && e.target instanceof Element ? e.target.closest('[data-card]') : null;
+      swallow = false;
+      if (c && mount.contains(c)) drag = { id: Number(c.dataset.card), from: [e.clientX, e.clientY], pointer: e.pointerId, card: c };
+    }
+    function onMove(e) {
+      if (!drag || e.pointerId !== drag.pointer) return;
+      if (!drag.ghost) {
+        if (Math.hypot(e.clientX - drag.from[0], e.clientY - drag.from[1]) < SLIDE_PX) return;
+        const r = drag.card.getBoundingClientRect();
+        const ghost = drag.card.cloneNode(true);
+        for (const a of ['data-key', 'data-card', 'data-on']) ghost.removeAttribute(a);
+        ghost.classList.add('wh-ghost');
+        ghost.setAttribute('aria-hidden', 'true');
+        ghost.style.cssText = `--wh-cw:${drag.card.offsetWidth}px;width:${drag.card.offsetWidth}px;height:${drag.card.offsetHeight}px`;
+        const box = mount.getBoundingClientRect();
+        Object.assign(drag, { ghost, dx: drag.from[0] - r.left, dy: drag.from[1] - r.top, scale: box.width / (mount.offsetWidth || box.width) || 1 });
+        mount.append(ghost);
+        drag.card.dataset.lifted = '1';
+        try { mount.setPointerCapture?.(e.pointerId); } catch { /* it still follows while over the panel */ }
+      }
+      const box = (drag.ghost.offsetParent || mount).getBoundingClientRect();
+      drag.ghost.style.left = `${(e.clientX - drag.dx - box.left) / drag.scale}px`;
+      drag.ghost.style.top = `${(e.clientY - drag.dy - box.top) / drag.scale}px`;
+      unmark();
+      const to = landing(e.clientX, e.clientY);
+      const mark = to && (to.before != null ? rootEl.querySelector(`[data-card="${to.before}"]`) : to.el);
+      if (mark) mark.dataset.land = to.before != null ? 'before' : 'in';
+      e.preventDefault();
+    }
+    function onUp(e) {
+      if (!drag || e.pointerId !== drag.pointer) return;
+      const d = drag;
+      const to = d.ghost && e.type === 'pointerup' ? landing(e.clientX, e.clientY) : null;
+      drag = null;
+      if (!d.ghost) return;
+      d.ghost.remove();
+      swallow = true;
+      setTimeout(() => { swallow = false; }, 0);
+      if (to?.zone === 'pile') {
+        // Letting go over the thrown cards throws it: the same step as Throw away, then this card.
+        if (R.loose(R.me(g)).some((c) => c.id === d.id)) { activate({ key: `t:${d.id}`, label: '' }); return; }
+        note = 'That card is in a word. Take it out of the word first.';
+      } else if (to && R.moveCard(g, d.id, to)) {
+        note = '';
+        confirmNew = false;
+        if (contest && contest.state !== 'asking' && !spelledNow(contest.word)) contest = null;
+        save();
+      }
+      render();
+    }
+
     function onClick(e) {
+      if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); return; }
       const el = e.target instanceof Element ? e.target : null;
       if (!el || !mount.contains(el)) return;
       const keyed = el.closest('[data-key]');
@@ -498,7 +613,12 @@ registerModule(
         try { href = new URL('../word_hands.css', import.meta.url).href; } catch { /* unstyled, still works */ }
         mount.innerHTML = `${href ? `<link rel="stylesheet" href="${esc(href)}">` : ''}<div class="wh-wrap" data-wh-root></div>`;
         rootEl = mount.querySelector('[data-wh-root]');
+        themeWatch = watchTheme(mount, () => render());
         mount.addEventListener('click', onClick);
+        mount.addEventListener('pointerdown', onDown);
+        mount.addEventListener('pointermove', onMove);
+        mount.addEventListener('pointerup', onUp);
+        mount.addEventListener('pointercancel', onUp);
         score = createScoreSource(bus, { source: GAME, label: SCORE_LABEL, instance: ctx.instanceId || null, onShownChange: () => render() });
         const apply = (s) => {
           const next = { ...DEFAULTS };
@@ -534,7 +654,11 @@ registerModule(
       destroy() {
         dead = true;
         mount.removeEventListener('click', onClick);
+        for (const [t, f] of [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp]]) mount.removeEventListener(t, f);
+        drag?.ghost?.remove();
+        drag = null;
         stopShared();
+        themeWatch?.stop();
         try { results?.destroy?.(); } catch { /* gone */ }
         try { plays?.destroy(); } catch { /* gone */ }
         wordLevel.destroy();

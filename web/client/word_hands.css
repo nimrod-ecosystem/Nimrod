@@ -11,12 +11,13 @@
 .wh-title{margin:auto 0 0;text-align:center;font-size:clamp(28px,12cqmin,96px);line-height:1.1;color:var(--text-strong)}
 .wh[data-phase="start"] .wh-bar{margin-bottom:auto;justify-content:center;text-align:center}
 .wh-card{display:inline-grid;place-items:center;position:relative;flex:none;width:var(--wh-cw);height:calc(var(--wh-cw) * 1.25);padding:0;
-  border:2px solid var(--border);border-radius:calc(var(--wh-cw) * .12);background:var(--surface);color:var(--text);font:inherit}
+  border:2px solid var(--card-edge,var(--border));border-radius:calc(var(--wh-cw) * .12);background:var(--card-face,var(--surface));color:var(--suit-spades,var(--text));font:inherit;text-shadow:none}
 .wh-card b{font-size:calc(var(--wh-cw) * .56);line-height:1;font-weight:800}
 .wh-card i{position:absolute;right:8%;bottom:5%;font-style:normal;font-weight:700;font-size:max(11px,calc(var(--wh-cw) * .2))}
 button.wh-card,.wh-spot,button.wh-word{cursor:pointer}
-.wh-card[data-state="used"]{border-style:dashed;color:var(--text-soft)}
 .wh-card[data-state="back"]{background:repeating-linear-gradient(45deg,var(--surface) 0 6px,var(--border) 6px 9px)}
+.wh-card[data-state="back"]:has(>svg){background:none;border:0}
+.wh-card[data-state="back"]>svg{position:absolute;inset:0;width:100%;height:100%}
 .wh-top{display:flex;gap:calc(var(--wh-gap) * 2);align-items:flex-start}
 .wh-pile{display:grid;justify-items:center;gap:2px}
 .wh-pile small{font-size:clamp(12px,2.4cqmin,22px);color:var(--text-soft)}
@@ -28,6 +29,12 @@ button.wh-card,.wh-spot,button.wh-word{cursor:pointer}
 .wh-word{--wh-small:calc(var(--wh-cw) * .7);display:inline-flex;gap:2px;padding:3px;border:2px solid var(--border);border-radius:10px;background:none;color:inherit;font:inherit}
 .wh-word .wh-card{--wh-cw:var(--wh-small)}
 .wh-word[data-spelling]{border-style:dashed;border-color:var(--text)}
+[data-card]{touch-action:none;user-select:none;-webkit-user-select:none}
+.wh-ghost{position:absolute;box-sizing:border-box;font-family:var(--font);z-index:5;pointer-events:none;opacity:.92;transform:rotate(3deg)}
+[data-lifted]{opacity:.3}
+[data-land="in"]{outline:3px dashed var(--accent,currentColor);outline-offset:1px}
+[data-land="before"]{box-shadow:-5px 0 0 0 var(--accent,currentColor)}
+.wh-next{min-width:44px;min-height:44px;border-style:dotted;color:var(--text-soft);font-size:24px;line-height:1;justify-content:center;align-items:center}
 .wh-word{position:relative}
 .wh-word[data-group]{border-style:dotted;border-color:var(--text-soft)}
 .wh-up{position:absolute;right:-7px;top:-9px;min-width:20px;height:20px;border-radius:10px;border:1px solid var(--border);background:var(--surface);
@@ -45,7 +52,8 @@ button.wh-card,.wh-spot,button.wh-word{cursor:pointer}
 .wh-stats{margin:0 auto auto;padding:0;list-style:none;font-size:clamp(14px,3cqmin,28px);text-align:center}
 @container (max-width:480px){.wh-board .wh-did{display:block;padding-top:0;border-top:0;font-size:12px}.wh-board tr{display:grid;grid-template-columns:1fr auto;border-top:1px solid var(--border)}
   .wh-board th,.wh-board td{border-top:0}.wh-board .wh-did{grid-column:1 / -1}}
-.wh-hand{display:flex;flex-wrap:wrap;gap:var(--wh-gap);justify-content:center}
+/* A hand with every card in a pile keeps its room: cards are slid back into it. */
+.wh-hand{min-height:calc(var(--wh-cw) * 1.25);display:flex;flex-wrap:wrap;gap:var(--wh-gap);justify-content:center}
 /* The switch cursor: a thick ring and a marker, so the lit thing reads without colour (as solitaire.css). */
 .wh [data-on="1"]{outline:4px solid var(--scan-ring, var(--focus, var(--link)));outline-offset:2px;box-shadow:0 0 0 2px var(--surface);z-index:1}
 .wh-btn[data-on="1"]::before{content:"\25B8\00a0"}

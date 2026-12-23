@@ -231,6 +231,53 @@ export function takeLetter(g, id) {
   g.spelling = g.spelling.filter((x) => x !== id);
   return true;
 }
+/**
+ * MOVE ONE CARD (row 2.720, Mike 2026-12-22: "grab a card and slide it left or right between two other cards"). `to`:
+ * { zone: 'hand' | 'spelling' | 'group' | 'word' | 'new', i (which group or word), before (a card's id; none = the end) }.
+ * A submitted word that a card is put into or taken out of is a pile again: it has changed, so it is submitted again.
+ */
+export function moveCard(g, id, { zone, i = 0, before = null } = {}) {
+  const p = me(g);
+  const card = p.hand.find((c) => c.id === id);
+  if (!arranging(g) || !card || before === id) return false;
+  p.groups = p.groups || [];
+  // The word being changed, and the one the card leaves, become piles first, so every place below is a pile.
+  const open = (ids) => { p.words = p.words.filter((w) => w !== ids); p.groups.push(ids); return ids; };
+  let dest = null;
+  if (zone === 'group') dest = p.groups[i];
+  else if (zone === 'word' && p.words[i]) dest = open(p.words[i]);
+  else if (zone === 'spelling' || (zone === 'new' && !g.spelling.length)) dest = g.spelling;
+  else if (zone === 'new') { dest = []; p.groups.push(dest); }
+  if (!dest && zone !== 'hand') return false;
+  const from = p.words.find((w) => w.includes(id));
+  if (from) open(from);
+  for (const ids of [g.spelling, ...p.groups]) if (ids.includes(id)) ids.splice(ids.indexOf(id), 1);
+  if (dest) {
+    const at = dest.indexOf(before);
+    dest.splice(at < 0 ? dest.length : at, 0, id);
+  } else {
+    p.hand.splice(p.hand.indexOf(card), 1);
+    const at = p.hand.findIndex((c) => c.id === before);
+    p.hand.splice(at < 0 ? p.hand.length : at, 0, card);
+  }
+  p.groups = p.groups.filter((ids) => ids.length);
+  return true;
+}
+/** Set down every pile that is a word. What stays is what is not one: { down: [word], not: [word] }. */
+export function setDownAll(g, isWordNow = isWord) {
+  const out = { down: [], not: [] };
+  if (!arranging(g)) return out;
+  const p = me(g);
+  const test = (ids) => {
+    const w = wordOf(p, ids);
+    if (ids.length > 1 && isWordNow(w)) { p.words.push(ids); out.down.push(w); return true; }
+    if (ids.length > 1) out.not.push(w);
+    return false;
+  };
+  p.groups = (p.groups || []).filter((ids) => !test(ids));
+  if (g.spelling.length && test(g.spelling)) g.spelling = [];
+  return out;
+}
 const dropFromGroups = (p, id) => { p.groups = (p.groups || []).map((ids) => ids.filter((x) => x !== id)).filter((ids) => ids.length); };
 /** Put the cards being worked on to one side as a group that is not a word yet, and start fresh. */
 export function setAside(g) {

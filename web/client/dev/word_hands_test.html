@@ -40,6 +40,7 @@ import * as C from '../word_contest.js';
 import { gameTables, tableWords } from '../data_hub.js';
 import { seriesOf } from '../data_table.js';
 import { heldBack } from '../word_filter.js';
+import { cardVars, themeIdAt, hasOwnDeck } from '../card_deck.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -356,6 +357,82 @@ try {
     check('*** with one switch: keep together, then go on with it ***', t.go('aside') && t.go('g:0') && t.probe().g.spelling.length === 1);
     t.state.set({ groups: false });
     check('groups can be turned off', !t.probe().items.includes('aside'));
+  }
+
+  section('sliding cards, and submitting all (row 2.720)');
+  {
+    const g = R.newGame({ rand: mulberry32(1) }); g.round = 6; give(g, 'catdogxe');
+    const [c, a, t1, d, o, gg, x, e] = R.me(g).hand.map((k) => k.id);
+    const handNow = () => R.me(g).hand.map((k) => k.f).join('');
+    const piles = () => J([R.wordOf(R.me(g), g.spelling), ...R.me(g).groups.map((i) => R.wordOf(R.me(g), i)), '/', ...R.me(g).words.map((i) => R.wordOf(R.me(g), i))]);
+    check('*** a card slides between two others in the hand ***', R.moveCard(g, e, { zone: 'hand', before: a }) && handNow() === 'ceatdogx', handNow());
+    check('...and to the end', R.moveCard(g, c, { zone: 'hand' }) && handNow() === 'eatdogxc', handNow());
+    R.moveCard(g, a, { zone: 'new' }); R.moveCard(g, t1, { zone: 'spelling' }); R.moveCard(g, c, { zone: 'spelling', before: a });
+    check('*** into the word, before a letter already there ***', piles() === '["cat","/"]', piles());
+    R.moveCard(g, o, { zone: 'new' }); R.moveCard(g, d, { zone: 'group', i: 0, before: o });
+    check('*** a second pile, while the first is still being spelled ***', piles() === '["cat","do","/"]', piles());
+    R.moveCard(g, gg, { zone: 'group', i: 0 }); R.moveCard(g, x, { zone: 'new' }); R.moveCard(g, e, { zone: 'group', i: 1 });
+    const r = R.setDownAll(g);
+    check('*** submit all: the words go down, and what is not one stays and is named ***', piles() === '["","xe","/","dog","cat"]' && r.down.join() === 'dog,cat' && r.not.join() === 'xe', piles() + J(r));
+    check('*** a letter taken out of a submitted word opens it again ***', R.moveCard(g, gg, { zone: 'group', i: 0 }) && piles() === '["","xeg","do","/","cat"]', piles());
+    check('...and one put into it does too', R.moveCard(g, o, { zone: 'word', i: 0, before: t1 }) && piles() === '["","xeg","d","caot","/"]', piles());
+    check('...and back to the hand', R.moveCard(g, o, { zone: 'hand' }) && piles() === '["","xeg","d","cat","/"]' && handNow().endsWith('o'), piles());
+    const all = [...R.me(g).words, ...R.me(g).groups, g.spelling].flat();
+    check('no card is in two places, and none is lost', new Set(all).size === all.length && R.me(g).hand.length === 8);
+    check('a card that is not there, or a place that is not, changes nothing', !R.moveCard(g, 5, { zone: 'hand' }) && !R.moveCard(g, x, { zone: 'group', i: 9 }) && !R.moveCard(g, x, { zone: 'word', i: 9 }));
+  }
+  {
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;top:0;left:0;width:960px;height:540px;z-index:9;background:#fff';
+    document.body.append(host);
+    const t = mount({ host });
+    t.pub('next'); t.go('solo'); t.go('deck'); give(t.probe().g, 'catdog'); t.pub('next');
+    await new Promise((r) => setTimeout(r, 300));       // its stylesheet
+    const q = (s) => host.querySelector(s);
+    const card = (id) => q(`.wh-hand [data-card="${id}"]`) || q(`[data-card="${id}"]`);
+    const mid = (el, dx = 0) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2 + dx * r.width, r.top + r.height / 2]; };
+    const slide = (id, [x, y], stop = 'pointerup') => {
+      const el = card(id); const [x0, y0] = mid(el);
+      const fire = (type, on, cx, cy) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 1, button: 0, clientX: cx, clientY: cy }));
+      fire('pointerdown', el, x0, y0); fire('pointermove', host, (x0 + x) / 2, (y0 + y) / 2); fire('pointermove', host, x, y);
+      const held = !!q('.wh-ghost');
+      fire(stop, host, x, y); el.click();
+      return held;
+    };
+    const handNow = () => [...host.querySelectorAll('.wh-hand .wh-card b')].map((b) => b.textContent).join('');
+    check('*** a finger slides T to the front of the hand ***', slide(1002, mid(card(1000), -0.3)) && handNow() === 'TCADOG', handNow());
+    check('...and the slide is not also a press', !t.probe().g.spelling.length && !q('.wh-ghost'));
+    slide(1000, mid(q('.wh-next')));
+    check('*** onto the empty place: it starts a pile, and has left the hand ***', t.probe().g.spelling.join() === '1000' && handNow() === 'TADOG', handNow());
+    slide(1001, mid(q('[data-spelling]'), 0.4));
+    slide(1003, mid(q('.wh-next')));
+    check('*** and the empty place again: a second pile ***', t.probe().g.players[0].groups.length === 1 && t.probe().g.spelling.join() === '1000,1001' && handNow() === 'TOG', J(t.probe().g.players[0].groups) + handNow());
+    slide(1002, mid(q('[data-spelling]'), 0.45));
+    slide(1004, mid(q('[data-group]'), 0.4)); slide(1005, mid(q('[data-group]'), 0.4));
+    await new Promise((r) => setTimeout(r, 20));     // a slide swallows the click it leaves behind, for one tick
+    q('[data-key="all"]').click();
+    check('*** Submit all, by touch ***', t.probe().g.players[0].words.length === 2 && /CAT/.test(t.line()) && /DOG submitted|DOG and CAT submitted/.test(t.line()), t.line());
+    check('a slide that ends nowhere, or is called off, changes nothing', (() => { const was = J(t.probe().g); slide(1002, [955, 535]); slide(1002, mid(q('.wh-next')), 'pointercancel'); return J(t.probe().g) === was; })());
+    slide(1005, mid(q('.wh-hand')));
+    check('a letter slid out of a submitted word comes back to the hand', handNow() === 'G' && t.probe().g.players[0].words.length === 1, handNow());
+    slide(1005, mid(q('[data-zone="pile"]')));
+    check('*** onto the thrown cards: it is thrown, and that is the turn ***', t.probe().g.phase !== 'play' && !t.probe().g.players[0].hand.some((c) => c.id === 1005));
+    t.inst.destroy(); host.remove();
+  }
+
+  section('the theme’s own cards (row 2.726)');
+  {
+    const host = document.createElement('div');
+    host.style.cssText = 'position:fixed;top:0;left:0;width:960px;height:540px;opacity:0;pointer-events:none';
+    host.style.setProperty('--theme-id', 'christmas');
+    document.body.append(host);
+    const t = mount({ host });
+    t.pub('next'); t.go('solo');
+    const vars = () => host.querySelector('.wh').getAttribute('style');
+    check('a card has a drawn back, hidden from a screen reader', !!host.querySelector('[data-state="back"] svg[aria-hidden="true"]'));
+    check('*** the faces are the colors of the theme’s deck ***', vars().includes(`--card-face:${cardVars(themeIdAt(host))['--card-face']}`), vars());
+    check('a theme with no deck of its own keeps its plain cards', !hasOwnDeck('contrast') && hasOwnDeck('christmas') && hasOwnDeck('default'));
+    t.inst.destroy(); host.remove();
   }
 
   section('the scoreboard (row 2.721)');
