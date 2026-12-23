@@ -31,13 +31,14 @@ export const DYK_TYPE = 'didyouknow';
 // here, never mixed into "Facts, quotes and words": a screen that asked for facts did not ask for scripture. ONE A DAY, the same
 // on every screen, changing at midnight, so there is no Next: a verse of the day that moves on every minute is not one.
 export const DYK_SHOW = Object.freeze(['all', 'fact', 'quote', 'word', 'verse']);
-// Which Bible. "Any" is the default because whichever one has been checked is the one there is; the names are the packs' own.
+// Which Bible. Douay-Rheims is the default (Mike, 2026-12-22), and it is out of copyright: the 1899 American Edition of Challoner's
+// revision (John Murphy Company, Baltimore), as eBible.org gives it (engDRA). A pack's `translation` is one of these names exactly.
 export const DYK_BIBLES = Object.freeze(['any', 'Douay-Rheims', 'King James Version']);
 // Every minute, argued: a fact or a quote is read in well under a minute, and a screen people glance at changes often enough
 // to be worth a glance; slower for a panel that sits in a corner, never faster than 15 s (a card must be readable).
 export const DYK_EVERY = Object.freeze([0, 15000, 30000, 60000, 120000, 300000, 900000]);
 export const DYK_DEFAULTS = Object.freeze({ show: 'all', topics: '', wordLevel: 'all', onlyChecked: true, everyMs: 60000,
-  readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'any' });
+  readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims' });
 // The credit that stands whatever the row says (note FV): where the words' meanings come from.
 export const DYK_CREDITS = 'Word meanings are based on Open English WordNet 2025 (Global WordNet Association, CC BY 4.0), reworded.';
 
@@ -54,7 +55,7 @@ export const DYK_SETTINGS = [
   { key: 'wordLevel', label: 'Words: which level', kind: 'choice', default: 'all', level: 'standard',
     options: [{ value: 'all', label: 'All levels' }, ...[1, 2, 3, 4, 5, 6].map((n) => ({ value: n,
       label: n === 1 ? '1 (first words)' : n === 6 ? '6 (rare words)' : String(n) }))] },
-  { key: 'bible', label: 'Verse of the day: which Bible', kind: 'choice', default: 'any', level: 'standard',
+  { key: 'bible', label: 'Verse of the day: which Bible', kind: 'choice', default: 'Douay-Rheims', level: 'standard',
     options: DYK_BIBLES.map((b) => ({ value: b, label: b === 'any' ? 'Whichever has been checked' : b })) },
   { key: 'readAloud', label: 'Read each one aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
   { key: 'showSource', label: 'Say where it came from', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No',
