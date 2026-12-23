@@ -3035,6 +3035,10 @@ def _other_side(user: str, row: dict) -> tuple[str, str, dict | None] | None:
         link = store.get_link(user, source["account_id"])
         if not link or not links.link_is_active(link) or link["id"] != row.get("link_id"):
             return None
+        # Taken over since (claims.py): this card still points at the row they left behind, which nobody reads
+        # (`_moved_on` says so). Not passed along: they are not connected with this login, and that is theirs to choose.
+        if source.get("home_id"):
+            return None
         return source["account_id"], source["id"], link
     return None if row.get("home_id") else (user, row["id"], None)
 
@@ -3045,6 +3049,26 @@ def _two_people_me(user: str, person_id: str) -> str:
     owned_person(user, person_id)
     if (store.person_row(person_id) or {}).get("home_id"):
         return "They have their own login now. They play and write from there."
+    return ""
+
+
+def _own_side(user: str, person_id: str) -> None:
+    """The same answer as a refusal, for a route that only changes something."""
+    why = _two_people_me(user, person_id)
+    if why:
+        raise HTTPException(status_code=409, detail=why)
+
+
+def _moved_on(user: str, me: str, who: str) -> str:
+    """'' or why `who` (their id, or their card on this page) is not reached: they use their own login now."""
+    for r in store.people_rows(user):
+        if who not in (r["id"], r.get("source_id")):
+            continue
+        name = claims.seen_name(r, r["home_name"], viewer_id=me, own_label=store.person_labels(user, me).get(r["id"]))
+        if who == r["id"] and _other_side(user, r):       # one of ours who took over: their card reaches the new login
+            return f"{name} has their own login now. Start again with them from their card." if r.get("home_id") else ""
+        if (store.person_row(r.get("source_id") or "") or {}).get("home_id"):
+            return f"{name} has their own login now, and would not see this. Connect with them there first."
     return ""
 
 
@@ -3062,11 +3086,15 @@ def _partners(user: str, me: str) -> dict[str, dict]:
     return out
 
 
-def _pick_partner(partners: dict[str, dict], who: str) -> tuple[str, dict]:
-    """The partner named by their own id or by the card on your page; the one 404 for anybody else."""
+def _pick_partner(partners: dict[str, dict], who: str, *, user: str, me: str) -> tuple[str, dict]:
+    """The partner named by their own id or by the card on your page; why not, when they moved to their own login; the
+    one 404 for anybody else."""
     for person, p in partners.items():
         if who in (person, p["card"]):
             return person, p
+    why = _moved_on(user, me, who)
+    if why:
+        raise HTTPException(status_code=409, detail=why)
     raise HTTPException(status_code=404, detail="nobody here to play or write with")
 
 
@@ -3193,7 +3221,7 @@ def start_turn_game(person_id: str, body: TurnStart, background: BackgroundTasks
     if body.game not in turn_games.GAMES:
         raise HTTPException(status_code=400, detail="that game is not played in turns")
     partners = _partners(user, person_id)
-    other, p = _pick_partner(partners, body.with_id)
+    other, p = _pick_partner(partners, body.with_id, user=user, me=person_id)
     try:
         g = turn_games.new_game(points=body.points, last_hand=body.last_hand, rand=_TURN_RAND)
     except turn_games.Refused as e:
@@ -3207,8 +3235,11 @@ def start_turn_game(person_id: str, body: TurnStart, background: BackgroundTasks
 @app.post("/api/people/{person_id}/turn-games/{gid}/move")
 def move_turn_game(person_id: str, gid: str, body: TurnMove, background: BackgroundTasks, user: str = Depends(current_user)):
     """One move: take a card, or throw one (which ends the turn)."""
-    _two_people_me(user, person_id)
+    _own_side(user, person_id)
     row, side, account, link = _turn_mine(user, person_id, gid)
+    left = _moved_on(user, person_id, row["b_person"] if side == 0 else row["a_person"])
+    if left:
+        raise HTTPException(status_code=409, detail=left)
     g = row["data"]
     try:
         if row["ended_at"] or body.version != row["version"]:
@@ -3232,7 +3263,7 @@ def move_turn_game(person_id: str, gid: str, body: TurnMove, background: Backgro
 @app.delete("/api/people/{person_id}/turn-games/{gid}")
 def end_turn_game(person_id: str, gid: str, background: BackgroundTasks, user: str = Depends(current_user)):
     """End a game early. Either of the two may; the other sees who did."""
-    _two_people_me(user, person_id)
+    _own_side(user, person_id)
     row, side, account, link = _turn_mine(user, person_id, gid)
     for _ in range(3):                  # the other may be throwing a card at the same moment
         if row["ended_at"] or store.turn_game_save(gid, row["version"], row["data"], ended_by=person_id):
@@ -3278,7 +3309,8 @@ def list_chats(person_id: str, user: str = Depends(current_user)):
         out.append({"id": other, "name": p["name"] if p else (last["to_name"] if wrote else last["from_name"]),
                     "last": chats.seen_view(last, person_id),
                     "new": store.chat_new(last["conv"], person_id, seen.get(last["conv"], 0), since),
-                    "may": bool(p) and _reaches(user, p["account"], p["link"])})
+                    "may": bool(p) and _reaches(user, p["account"], p["link"]),
+                    "why": "" if p else _moved_on(user, person_id, other)})
     return {"chats": out, "why": "",
             "people": [{"id": k, "name": p["name"], "may": _reaches(user, p["account"], p["link"])} for k, p in partners.items()]}
 
@@ -3307,7 +3339,8 @@ def read_chat(person_id: str, other: str, before: int | None = None, limit: int 
     rows = store.chat_rows(chats.conversation(person_id, other), _waits_since(), before=before, limit=want + 1)
     p = _partners(user, person_id).get(other)
     return {"messages": [chats.seen_view(r, person_id) for r in rows[:want]][::-1], "more": len(rows) > want,
-            "may": bool(p) and _reaches(user, p["account"], p["link"]), "theme": _their_theme(user, p, other)}
+            "may": bool(p) and _reaches(user, p["account"], p["link"]), "theme": _their_theme(user, p, other),
+            "why": "" if p else _moved_on(user, person_id, other)}
 
 
 @app.post("/api/people/{person_id}/chats/{other}")
@@ -3316,7 +3349,7 @@ def write_chat(person_id: str, other: str, body: ChatPost, user: str = Depends(c
     why = _two_people_me(user, person_id)
     if why:
         raise HTTPException(status_code=409, detail=why)
-    other, p = _pick_partner(_partners(user, person_id), other)
+    other, p = _pick_partner(_partners(user, person_id), other, user=user, me=person_id)
     if not _reaches(user, p["account"], p["link"]):
         raise HTTPException(status_code=403, detail="They have messages from you turned off.")
     try:
@@ -3340,7 +3373,7 @@ def write_chat(person_id: str, other: str, body: ChatPost, user: str = Depends(c
 def seen_chat(person_id: str, other: str, body: ChatSeen, user: str = Depends(current_user)):
     """Everything up to this message has been read, on every screen of theirs. Never moves back. The writer is not told."""
     _check(other, ID_RE, "person id")
-    _two_people_me(user, person_id)
+    _own_side(user, person_id)
     c = chats.conversation(person_id, other)
     for _ in range(3):
         seen, version = _chat_seen(user, person_id)
@@ -3597,6 +3630,8 @@ def recommend_preview(body: RecommendPreview, user: str = Depends(current_user))
 def send_recommendation(person_id: str, body: RecommendPost, user: str = Depends(current_user)):
     """Recommend one song or video to this person. Who sent it is stamped HERE, from the signed-in account."""
     owner = _note_gate(user, person_id)
+    if (store.person_row(person_id) or {}).get("home_id"):      # it would be a message to the row they left
+        raise HTTPException(status_code=409, detail=_moved_on(user, "", person_id) or "They have their own login now, and would not see this.")
     try:
         ref = recommend.parse_link(body.link)
         message = recommend.clean_message(body.message)
@@ -3605,7 +3640,7 @@ def send_recommendation(person_id: str, body: RecommendPost, user: str = Depends
     from_name, from_person = "", None
     if body.from_person and ID_RE.match(body.from_person):
         me = store.get_person(user, body.from_person)     # one of the SENDER's own people, or ignored
-        if me:
+        if me and not (store.person_row(me["id"]) or {}).get("home_id"):
             from_person, from_name = me["id"], (me.get("name") or "").strip()
     if not from_name:
         from_name = _display_name(user)

@@ -406,6 +406,57 @@ with appmod.store._tx() as cur:
     cur.execute("SELECT COUNT(*) FROM turn_games"); left_games = cur.fetchone()[0]
     cur.execute("SELECT COUNT(*) FROM chat_messages WHERE conv=?", (chats.conversation(me[PAT], me[SAM]),)); left_chat = cur.fetchone()[0]
 check("*** and then it is really gone, and newer messages are not ***", (left_games, left_chat) == (0, 0) and len(read(PAT, robin)["messages"]) > 0)
+section("*** somebody who took over their own login: nobody plays, writes or reads as the row they left ***")
+# Casey is Pat's, and Sam has Casey's card through the connection. Kay takes Casey over. Kay and Sam are not connected.
+KAY = "acct-kay"
+casey = req("POST", PAT, "/api/people", {"name": "Casey"}).json()["id"]
+req("DELETE", PAT, f"/api/people/{card['Sam']}/link")
+tok = req("POST", PAT, "/api/connect/invites", {"shares": [{"person_id": me[PAT], "messages": True}, {"person_id": casey, "messages": True}]}).json()["token"]
+assert req("POST", SAM, "/api/invites/accept", {"token": tok}).status_code == 200
+sams = next(p["id"] for p in c.get("/api/people", headers=H(SAM)).json()["people"] if p["name"] == "Casey")
+mine = start(PAT, casey).json()                                     # Pat and Casey, on one login
+theirs = start(PAT, next(p["id"] for p in games(PAT, casey)["people"] if p["name"] == "Sam"), person=casey).json()   # Casey and Sam, Casey first
+sent = req("POST", SAM, f"/api/people/{me[SAM]}/chats/{sams}", {"text": "hello Casey"})
+check("before: Sam can write to Casey, and Casey has a game with each", sent.status_code == 200 and "id" in mine and "id" in theirs, sent.text)
+tok = req("POST", PAT, f"/api/people/{casey}/invites", {}).json()["token"]
+assert req("POST", KAY, "/api/invites/accept", {"token": tok}).status_code == 200
+
+
+def rows(table):
+    with appmod.store._tx() as cur:
+        cur.execute(f"SELECT COUNT(*) FROM {table}")
+        return cur.fetchone()[0]
+
+
+before = (rows("turn_games"), rows("chat_messages"), rows("events"))
+r = req("POST", SAM, f"/api/people/{me[SAM]}/chats/{sams}", {"text": "are you there"})
+check("*** a message to the old copy is refused, and says why ***", r.status_code == 409 and "Casey has their own login now" in r.text, r.text)
+check("...by their own id too", req("POST", SAM, f"/api/people/{me[SAM]}/chats/{casey}", {"text": "x"}).status_code == 409)
+r = start(SAM, sams)
+check("*** and so is a game ***", r.status_code == 409 and "own login" in r.text, r.text)
+check("they are not offered to start with", "Casey" not in [p["name"] for p in games(SAM)["people"]])
+ch = req("GET", SAM, f"/api/people/{me[SAM]}/chats").json()
+old = next(x for x in ch["chats"] if x["id"] == casey)
+check("what was said can still be read, with why nothing more can be", old["may"] is False and "own login" in old["why"]
+      and "Casey" not in [p["name"] for p in ch["people"]]
+      and "own login" in req("GET", SAM, f"/api/people/{me[SAM]}/chats/{casey}").json()["why"], old)
+r = move(PAT, theirs, person=casey, do="take", source="deck")
+check("*** the login that made them cannot move as them in a game already open ***", r.status_code == 409 and "own login" in r.text, r.text)
+check("*** ...nor end it, nor mark their messages as read ***", req("DELETE", PAT, f"/api/people/{casey}/turn-games/{theirs['id']}").status_code == 409
+      and req("PUT", PAT, f"/api/people/{casey}/chats/{me[SAM]}/seen", {"id": 1}).status_code == 409
+      and appmod.store.turn_game(theirs["id"])["ended_at"] is None and appmod.store.turn_game(theirs["id"])["version"] == theirs["version"])
+r = move(PAT, mine, do="take", source="deck")
+check("nor can anybody move against the row they left", r.status_code == 409 and "Casey" in r.text, r.text)
+r = req("POST", SAM, f"/api/people/{casey}/recommendations", {"link": "https://youtu.be/dQw4w9WgXcQ"})
+check("*** nor is a song or video sent to the old copy, which is a message too ***", r.status_code == 409 and "Casey has their own login now" in r.text, r.text)
+check("*** nothing of any of that was kept ***", (rows("turn_games"), rows("chat_messages"), rows("events")) == before)
+check("the other player may still end it", req("DELETE", SAM, f"/api/people/{me[SAM]}/turn-games/{theirs['id']}").json().get("ended") == "me")
+r = req("POST", PAT, f"/api/people/{me[PAT]}/chats/{casey}", {"text": "well done"})
+kay = c.get("/api/people", headers=H(KAY)).json()["people"][0]["id"]
+got = req("GET", KAY, f"/api/people/{kay}/chats").json()["chats"]
+check("*** Pat, who handed them over, reaches the new login from the same card ***", r.status_code == 200 and got and got[0]["last"]["text"] == "well done", r.text)
+check("a stranger asking about any of them is still told nothing", req("POST", STR, f"/api/people/{me[STR]}/chats/{casey}", {"text": "x"}).status_code == 404)
+
 req("DELETE", PAT, f"/api/people/{robin}")
 check("removing a person removes their games", appmod.store.turn_games_of(robin) == [] and all(x["id"] != r1["id"] for x in games(PAT)["games"]))
 

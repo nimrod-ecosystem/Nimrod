@@ -477,7 +477,7 @@ export function mountRecommend(root, {
       }
       status = r.status === 403 || r.status === 404 ? 'refused' : r.status === 400 ? 'bad' : 'error';
       say(status === 'refused' ? REC_WORDS.refused(who) : status === 'bad' ? ((r.body && r.body.detail) || REC_WORDS.notALink)
-        : (r.status === 429 && r.body?.detail) || REC_WORDS.failed);
+        : ([409, 429].includes(r.status) && r.body?.detail) || REC_WORDS.failed);
     } catch { status = 'error'; say(REC_WORDS.failed); }
     // A refusal for the LINK leaves the link there to fix; anything else, the same link can be sent again.
     if (status === 'error') status = 'ready';

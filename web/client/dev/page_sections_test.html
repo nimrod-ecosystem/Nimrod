@@ -192,6 +192,16 @@ try {
       await v.ready; await new Promise((r) => setTimeout(r, 120));
       return { v, cv: h.querySelector('[data-cv]'), btn: () => h.querySelector('[data-cv-act="look"]'), done: () => { v.destroy(); outer.remove(); } };
     };
+    {
+      const why = 'Casey has their own login now, and would not see this. Connect with them there first.';
+      const h = document.createElement('div'); h.style.cssText = 'width:360px;height:420px'; document.body.append(h);
+      const v = mountChat(h, { personId: 'pat', withId: 'casey', news: null, fetchImpl: async (url) => new Response(JSON.stringify(/chats\/casey/.test(url)
+        ? { messages: [{ id: 1, mine: true, text: 'Hello', at: '2026-12-23T10:00:00Z' }], more: false, may: false, why }
+        : { chats: [], people: [], why: '' }), { status: 200, headers: { 'Content-Type': 'application/json' } }) });
+      await v.ready; await new Promise((r) => setTimeout(r, 120));
+      check('*** somebody who moved to their own login: the conversation says why, and there is nowhere to write ***', h.textContent.includes(why) && !h.querySelector('[data-cv-form]'), h.textContent);
+      v.destroy(); h.remove();
+    }
     const bgOf = (el) => el.style.getPropertyValue('--bg').trim().toLowerCase();
     const dusk = THEMES.dusk.vars['--bg'].toLowerCase();
     const t = await talk();

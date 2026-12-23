@@ -71,7 +71,7 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
   let list = null;                 // { chats, people, why }
   let open = withId;               // the other person's id
   let rows = [];                   // the open conversation, oldest first
-  let more = false, may = true, dead = false, said = '', sending = false, picking = false, drawn = '', told = -1, seenSent = 0;
+  let more = false, may = true, why = '', dead = false, said = '', sending = false, picking = false, drawn = '', told = -1, seenSent = 0;
   let kept = '';                   // message_keep.js: 'ready' | 'ask' | 'none' | 'error', '' until it has looked
 
   const href = new URL('./chat.css', import.meta.url).href;
@@ -139,7 +139,7 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     }
     // Taken out, not hidden, when there is nobody to write to: a button nobody sees is not a stop. What was typed stays in it.
     if (!open || !may) form.remove(); else if (!form.isConnected) host.querySelector('[data-cv]').append(form);
-    $('said').textContent = said || (open && !may && list ? CHAT_WORDS.off : '');
+    $('said').textContent = said || (open && !may && list ? why || CHAT_WORDS.off : '');
     const n = fresh();
     if (n !== told) { told = n; onNew?.(n); }
   }
@@ -157,6 +157,7 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     rows = gap ? r.body.messages : [...kept, ...r.body.messages].sort((a, b) => a.id - b.id);
     if (before || gap || !kept.length) more = !!r.body.more;
     may = !!r.body.may;
+    why = String(r.body.why || '');
     look.set(r.body.theme);
     if (said === CHAT_WORDS.lost) said = '';
     draw();
@@ -176,7 +177,7 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
 
   function show(id) {
     look.set('');
-    open = id; rows = []; more = false; may = true; said = ''; picking = false; seenSent = 0; text.value = '';
+    open = id; rows = []; more = false; may = true; why = ''; said = ''; picking = false; seenSent = 0; text.value = '';
     draw();
     return readOpen();
   }
