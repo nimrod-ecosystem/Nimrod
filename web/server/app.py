@@ -48,6 +48,7 @@ import call_relay  # group calls (2026-10-09): the relay-for-bigger-calls settin
 import claims
 import claude_ai
 import ai_sharing
+import handover
 import ask_more
 import links
 import notes
@@ -3112,6 +3113,9 @@ app.include_router(recommend_search.make_router(store))
 _invite_limit = notes.RateLimit(limit=20, window=3600.0)
 
 
+_handover = handover.Handover(store, ACCOUNT_SCOPE, person_scope)
+
+
 class InviteCreate(BaseModel):
     days: int | None = None
     # [{person_id, messages}] or [person_id]: which of the people you look after the other side gets.
@@ -3120,6 +3124,11 @@ class InviteCreate(BaseModel):
     messages: bool = claims.DEFAULT_MESSAGES
     # 8908b2c's "see your other people": absent `shares`, True shares everybody you look after.
     see_people: bool | None = None
+
+
+    # Handing somebody over: which of their dashboards go, and whether their look settings do (handover.py). Absent: none.
+    dashboards: list | None = None
+    settings: bool = False
 
 
 class InviteToken(BaseModel):
@@ -3212,7 +3221,23 @@ def create_invite(person_id: str, body: InviteCreate, request: Request, user: st
         raise HTTPException(status_code=404, detail="no such person")
     if reason:
         return _refused(reason, 409)
-    return _make_invite(user, person_id, "claim", body, request, exclude=person_id)
+    known = {p["id"] for p in store.list_profiles(user, person_id)}
+    if any(not isinstance(d, str) or d not in known for d in body.dashboards or []):
+        raise HTTPException(status_code=400, detail="One of those dashboards is not theirs now. Open this again.")
+    made = _make_invite(user, person_id, "claim", body, request, exclude=person_id)
+    if body.dashboards or body.settings:
+        _handover.choose(user, person_id, made["invite"]["id"], body.dashboards, body.settings)
+    return made
+
+
+@app.get("/api/people/{person_id}/handover")
+def handover_preview(person_id: str, request: Request, user: str = Depends(current_user)):
+    """What would go across if this person were handed over now (handover.py): shown before the link is made."""
+    _check(person_id, ID_RE, "person id")
+    if via_device_key(request):
+        raise HTTPException(status_code=403, detail=claims.REFUSAL_TEXT["screen"])
+    owned_person(user, person_id)
+    return _handover.preview(user, person_id)
 
 
 @app.get("/api/people/{person_id}/invites")
@@ -3304,6 +3329,9 @@ def peek_invite(body: InviteToken, request: Request):
         out.update({"name": names.get(row["id"], "") if out["kind"] == "claim" else (sender or names.get(row["id"], "")),
                     "from": sender, "expires_at": inv["expires_at"], "shares": shares,
                     "is_inviter": viewer == owner, "claimed": why == "claimed"})
+        if out["kind"] == "claim":
+            goes = _handover.chosen(owner, inv["person_id"], inv["id"])
+            out.update({"dashboards": [d["name"] for d in goes["dashboards"]], "settings": goes["settings"]})
     return out
 
 
@@ -3331,6 +3359,7 @@ def accept_invite(body: InviteToken, request: Request, user: str = Depends(curre
     if status != "ok":
         return _refused("claimed" if status == "claimed" else "used", 409)
     sender = _inviter_name(owner)
+    carried = 0
     if made["kind"] == "claim":
         # MOST OF THE WORK ALREADY DONE. A login with no name of its own yet signs its notes with the name it
         # was invited as ("Mom"), rather than "Someone"; its own profile, still called "Me", takes that name
@@ -3350,7 +3379,18 @@ def accept_invite(body: InviteToken, request: Request, user: str = Depends(curre
             if nm and NAME_RE.match(nm):
                 store.rename_person(user, made["first"], nm)
         store.copy_profile_if_empty(owner, inv["person_id"], user, made["first"])
-    return {"ok": True, "kind": made["kind"], "name": claimed_name if made["kind"] == "claim" else sender,
+        # The dashboards and look settings the maker ticked (handover.py). Taking the profile over has already happened,
+        # so a copy that fails is logged and said, never a failed join.
+        try:
+            goes = _handover.chosen(owner, inv["person_id"], inv["id"])
+            if goes["dashboards"] or goes["settings"]:
+                _room_for(user, 0, "handover")
+                carried = _handover.carry(owner, inv["person_id"], goes, user, made["first"])
+        except Exception:                                   # noqa: BLE001
+            log.exception("handover: a copy failed")
+            carried = -1
+        _usage.forget(user)
+    return {"ok": True, "carried": carried, "kind": made["kind"], "name": claimed_name if made["kind"] == "claim" else sender,
             "from": sender}
 
 
