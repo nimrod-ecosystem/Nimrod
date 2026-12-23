@@ -1047,7 +1047,7 @@ class _Store:
             "SELECT 1 FROM link_permissions lp JOIN people reader ON reader.id = lp.person_id "
             "JOIN people sender ON sender.id = score_letters.from_person "
             "WHERE reader.account_id = score_letters.to_account AND lp.subject_kind='account' "
-            "AND lp.subject_id = sender.account_id AND lp.capability = ? || score_letters.game)"),
+            "AND lp.subject_id = sender.account_id AND lp.capability = CAST(? AS TEXT) || score_letters.game)"),
             (row[0], score_pass.CAP_PREFIX))
 
     def score_partners(self, account: str, person_id: str, game: str) -> list[dict]:

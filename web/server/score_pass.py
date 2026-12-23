@@ -10,7 +10,8 @@ summary (averages, bests, how many). It waits here only until a device of the ot
 side keeps the other's latest on its own device (client/score_pass.js).
   * At most one waits for each game, from one person to one login: a newer one takes its place.
   * One nobody collects is deleted after WAIT_DAYS.
-  * Ending the connection, or turning a game off, deletes what is waiting.
+  * Ending the connection, or either side turning a game off, deletes what is waiting, both ways. Nobody loses a score by
+    it: the sender's device still has the numbers, and sends them afresh when they next play.
 AGAINST deleting it on collection: a second device of the same person does not get that letter, and catches up the next time
 the friend plays. That is the price of not keeping it, and Mike chose not keeping it.
 
