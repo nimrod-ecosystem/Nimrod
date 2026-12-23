@@ -52,6 +52,9 @@ MODEL_REPOS = {'small.en': 'models--Systran--faster-whisper-small.en'}
 # program's own (speech_service/service.py, "WHICH WEB PAGES"), imported rather than copied: the helper always
 # ships beside it (install_windows.py APP_PARTS), and one copy cannot drift from the other.
 CREATE_NO_WINDOW = 0x08000000
+# How often the team room's posts are saved here (team_keep.py). Five minutes: a post stays on the site a day after it is
+# saved, so nobody waits on this; more often only asks the site more. With no AI joined from here it reads one small file.
+TEAM_KEEP_S = 300
 
 
 def port_open(port: int, host: str = '127.0.0.1', timeout: float = 0.3) -> bool:
@@ -609,6 +612,18 @@ def run(app_dir, data: Path | None = None, python: str | None = None) -> int:
             except (ValueError, OSError):
                 pass
     sup.start()
+
+    def keep_room():
+        from .nimrod_mcp import keep_team_room       # not needed until here, and it brings the whole connector with it
+        said = ''
+        while not stopping.is_set():
+            why = keep_team_room(sup.data)
+            if why and why != said:
+                log_line(sup.data, f'team room posts not saved: {why}')
+            said = why
+            stopping.wait(TEAM_KEEP_S)
+
+    threading.Thread(target=keep_room, daemon=True).start()
     try:
         while not stopping.wait(1.0):
             sup.poll()

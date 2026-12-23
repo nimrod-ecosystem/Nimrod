@@ -22,6 +22,7 @@
 .pp-chat .cv-log{max-height:24em}
 /* 44px: a fingertip. */
 .cv-btn{min-height:44px;padding:6px 12px;border:2px solid var(--border);border-radius:12px;background:var(--surface);color:var(--text);font:inherit;font-weight:600;cursor:pointer;text-align:left}
+a.cv-btn{display:inline-flex;align-items:center;text-decoration:none}
 .cv-btn.is-go{border-color:var(--accent,var(--text))}
 .cv-row{min-width:0}
 .cv-btn.is-scan,.cv-btn[data-on="1"],.cv-btn:focus-visible,.cv-text:focus-visible,.cv-log:focus-visible{outline:4px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}

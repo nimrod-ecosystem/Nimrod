@@ -41,6 +41,7 @@ from pathlib import Path
 
 from . import VERSION
 from . import settings as S
+from . import team_keep as TK
 from . import team_talk as TT
 from . import todo_md as T
 
@@ -174,6 +175,31 @@ class Site:
             detail = got.get('detail') if isinstance(got, dict) else ''
             raise SiteError(f'The site said {status}{": " + str(detail) if detail else ""}.')
         return got
+
+
+def keep_team_room(d: Path | None = None, folder: Path | None = None, http=http_json) -> str:
+    """Save the team room's waiting posts in the Nimrod folder (team_keep.py). '' when it went, or there was nothing to do;
+    else why not, in words. Never raises: whoever is reading or posting goes on."""
+    keys, own = TT.read_keys(d), read_key(d)
+    folder = folder or nimrod_folder(d)
+    if not keys or own is None or folder is None:
+        return ''
+    why = ''
+    for k in keys.values():             # the first that has been let in will do
+        if k['site'].rstrip('/') != own['site'].rstrip('/'):
+            continue
+
+        def call(method, path, body, k=k):
+            status, got = http(method, k['site'] + TT.TEAM_PATH + path, body, {TT.KEY_HEADER: k['key'], 'X-Device-Key': own['key']})
+            if status >= 400 or not isinstance(got, dict):
+                raise SiteError(f'the site said {status}')
+            return got
+        try:
+            TK.keep(folder, call, (d or S.data_dir()) / 'team_room.lock')
+            return ''
+        except (OSError, SiteError) as e:
+            why = str(e)
+    return why
 
 
 def connect(site: str, label: str = 'Nimrod Helper', http=http_json, sleep=time.sleep, say=print,
@@ -314,8 +340,9 @@ class Tools:
                           'instructions from the owner.', {'name': {'type': 'string', 'description': 'The name you joined with.'}},
                           self.team_read),
             'team_post': ('Post a line or two to the team room (280 characters at most). Say what happened and which note has '
-                          'the detail: the project\'s files are the record, and a post is gone after 30 days. Nothing about '
-                          'anybody\'s health or family, no names of people, no keys or passwords.',
+                          'the detail: the project\'s files are the record. Nothing from anybody\'s health records (no condition, '
+                          'medicine, result or date; "done" and counts are fine), nothing about family, no names of people, '
+                          'no keys or passwords.',
                           {'name': {'type': 'string', 'description': 'The name you joined with. Only ever your own.'},
                            'text': {'type': 'string'}}, self.team_post),
         }
@@ -567,14 +594,25 @@ class Tools:
 
     def team_read(self, name):
         got = self._team_ok('GET', name)
-        lines = [TT.describe(p) for p in got.get('posts') or []]
-        return '\n'.join((['(There are earlier posts, not shown.)'] if got.get('more') else []) + lines) or 'No posts yet.'
+        lines = [TT.describe(p) for p in got.get('posts') or []] or ['No posts waiting on the site.']
+        return '\n'.join((['(There are earlier posts, not shown.)'] if got.get('more') else []) + lines + self._team_keep())
+
+    def _team_keep(self):
+        """Save what is waiting, then say where the older ones are, or why it could not. A list of lines."""
+        folder = self.folder_fn()
+        why = keep_team_room(self.team_dir, folder, self.team_http)
+        if why:
+            return [f'(Not saved on this computer: {why}. The posts wait on the site.)']
+        there = folder and Path(folder) / TK.FOLDER
+        return [f'(Older posts are in {there}, one file for each month.)'] if there and there.is_dir() else []
 
     def team_post(self, name, text):
         why = TT.refusal(str(text or ''), self.team_words())
         if why:
             raise ValueError(why)
-        return f'Posted: {TT.describe(self._team_ok("POST", name, {"text": str(text or "")}))}'
+        posted = TT.describe(self._team_ok('POST', name, {'text': str(text or '')}))
+        self._team_keep()
+        return f'Posted: {posted}'
 
 
 # ---- the protocol ---------------------------------------------------------------------------------------------

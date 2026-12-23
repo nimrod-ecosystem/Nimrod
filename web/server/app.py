@@ -57,6 +57,7 @@ import notify_groups  # notifications step 3 (2026-11-30): named lists of the ac
 import webpush  # push step 2 (2026-12-11): notices to a phone or tablet while Nimrod is not open
 import turn_games  # a game that waits between two people, and
 import chats       # a conversation between them (row 2.717)
+import relay_bell
 import team_room   # short posts between the site's owner and the AIs working on it (row 2.731)
 import register  # (Mike, 2026-12-11: "register yes") every function, route, module and bus word, read from the code
 import speech_checker  # (2026-12-10) one computer checks what every screen on the login hears
@@ -3018,7 +3019,7 @@ def _waits_since() -> str:
     since = _iso_in_days(-turn_games.KEEP_DAYS)
     if time.monotonic() - _tidied[0] >= TIDY_S:
         _tidied[0] = time.monotonic()
-        store.drop_waited(since)
+        store.drop_waited(since, _iso_in_days(-team_room.SAVED_DAYS))
     return since
 
 
@@ -3348,6 +3349,13 @@ class TeamAsk(BaseModel):
     name: str = ""
 
 
+class TeamPost(ChatPost):
+    wake: bool = False      # the owner pressed "Send and wake Relay" (relay_bell.py)
+
+
+_bell_limit = notes.RateLimit(limit=relay_bell.LIMIT, window=relay_bell.WINDOW_S)
+
+
 def _team_owner(request: Request) -> str:
     """The owner's own account, or 404: anybody else, a screen's key alone included, is told there is no such thing."""
     who = site_owner.owner_status(request, optional_user(request))[0]
@@ -3380,11 +3388,12 @@ def team_read(request: Request, before: int | None = None, limit: int = team_roo
     out = {"posts": [team_room.post_view(r, me) for r in rows[:want]][::-1], "more": len(rows) > want}
     if kind == team_room.OWNER:
         out["members"] = [team_room.member_view(m) for m in store.team_members(account)]
+        out["bell"] = relay_bell.ready()
     return out
 
 
 @app.post(TEAM_PATH)
-def team_write(body: ChatPost, request: Request):
+def team_write(body: TeamPost, request: Request):
     account, me, kind, name = _team_who(request)
     try:
         text = team_room.clean_text(body.text)
@@ -3398,7 +3407,23 @@ def team_write(body: ChatPost, request: Request):
     row = store.team_post(account, me, kind, name, text)
     _usage.added(account, adding)
     _push.publish(account, TEAM_PATH)
-    return team_room.post_view(row, me)
+    out = team_room.post_view(row, me)
+    if body.wake and kind == team_room.OWNER:       # never for an AI's post (relay_bell.py rule 4)
+        out["bell"] = relay_bell.ring() if _bell_limit.hit(account) else relay_bell.BUSY
+    return out
+
+
+class TeamSaved(BaseModel):
+    ids: list[int] = []
+
+
+@app.post(TEAM_PATH + "/saved")
+def team_saved(body: TeamSaved, request: Request, user: str = Depends(current_user)):
+    """The helper on the owner's computer has these in a file there, read back (team_room.py rule 5: both keys)."""
+    account, _me, kind, _name = _team_who(request)
+    if kind != team_room.AI or not via_device_key(request) or user != account:
+        raise HTTPException(status_code=404, detail="Not Found")
+    return {"saved": store.team_saved(account, body.ids[:team_room.PAGE_MAX])}
 
 
 @app.post(TEAM_PATH + "/ask")
@@ -3416,6 +3441,25 @@ def team_ask(body: TeamAsk, request: Request, user: str = Depends(current_user))
         raise HTTPException(status_code=409, detail=f"Somebody called {name} is already in the room or asking." if state == "taken"
                             else "The team room is full. Take somebody out of it first.")
     _push.publish(user, TEAM_PATH)
+    return {"name": name, "key": key}
+
+
+@app.post(TEAM_PATH + "/keys")
+def team_key(body: TeamAsk, request: Request):
+    """A key the owner makes by hand, already let in, for an AI that runs where no program of ours can ask for it. Shown once."""
+    account = _team_owner(request)
+    try:
+        name = team_room.clean_name(body.name)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    state, key = store.team_ask(account, name, team_room.MEMBERS_MAX)
+    if state != "ok":
+        raise HTTPException(status_code=409, detail=f"Somebody called {name} is already in the room or asking." if state == "taken"
+                            else "The team room is full. Take somebody out of it first.")
+    for m in store.team_members(account):
+        if m["name"] == name:
+            store.team_let_in(account, m["id"])
+    _push.publish(account, TEAM_PATH)
     return {"name": name, "key": key}
 
 

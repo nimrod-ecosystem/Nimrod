@@ -28,20 +28,21 @@ function check(name, cond, detail = '') {
 }
 const until = async (fn, ms = 4000) => { const t = Date.now() + ms; while (Date.now() < t) { if (fn()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };
 function site({ owner = true, posts = [], members = [] } = {}) {
-  const s = { calls: [], posts, members, status: 200, next: 100 };
+  const s = { bell: false, rings: 'rung', sent: [], calls: [], posts, members, status: 200, next: 100 };
   const answer = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   s.fetch = async (url, init = {}) => {
     const m = init.method || 'GET'; s.calls.push(`${m} ${url}`);
     if (url === '/api/me') return answer(200, { user: 'x', site_owner: owner });
     if (s.status !== 200) return answer(s.status, { detail: 'The site said no.' });
-    if (m === 'POST' && url === TEAM_PATH) { const p = { id: s.next++, from: '', kind: 'owner', mine: true, text: JSON.parse(init.body).text, at: new Date().toISOString() }; s.posts.push(p); return answer(200, p); }
+    if (url === `${TEAM_PATH}/keys`) { const { name } = JSON.parse(init.body); s.members.push({ id: 'k1', name, in: true }); return answer(200, { name, key: 'nt_shown-once' }); }
+    if (m === 'POST' && url === TEAM_PATH) { const b = JSON.parse(init.body); s.sent.push(b); const p = { id: s.next++, from: '', kind: 'owner', mine: true, text: JSON.parse(init.body).text, at: new Date().toISOString() }; s.posts.push(p); return answer(200, b.wake ? { ...p, bell: s.rings } : p); }
     const id = url.match(/members\/([^/]+)/)?.[1];
     if (id && m === 'POST') s.members.find((x) => x.id === id).in = true;
     if (id && m === 'DELETE') s.members = s.members.filter((x) => x.id !== id);
     if (id) return answer(200, { ok: true });
     const before = Number(new URL(url, location.href).searchParams.get('before')) || Infinity;
     const all = s.posts.filter((p) => p.id < before);
-    return answer(200, { posts: all.slice(-3), more: all.length > 3, members: s.members });
+    return answer(200, { posts: all.slice(-3), more: all.length > 3, members: s.members, bell: s.bell });
   };
   return s;
 }
@@ -87,6 +88,23 @@ try {
   s.status = 500; text.value = 'Keep me'; await v.send(text.value);
   check('*** one that does not go says so and keeps the words ***', text.value === 'Keep me' && v.__probe().said === 'The site said no.');
   v.destroy();
+
+  // The bell (relay_bell.py), Relay's key, and the way to the AI office.
+  const s4 = site(); const e = await open(s4);
+  check('*** not set up: no wake button ***', !button(e.h, TEAM_WORDS.wake));
+  const way = [...e.h.querySelectorAll('a')].find((x) => x.textContent === TEAM_WORDS.office);
+  check('the way to the AI office', way?.getAttribute('href') === '/modules?m=ai_office' && way.getBoundingClientRect().height >= 43);
+  s4.bell = true; s4.posts.push(post(9, 'Pip', 'x')); await e.v.send('plain');
+  button(e.h, TEAM_WORDS.who).click(); button(e.h, TEAM_WORDS.makeKey('Relay')).click();
+  check('*** a key for Relay, shown, and named as shown once ***', await until(() => e.h.querySelector('input[readonly]')?.value === 'nt_shown-once' && !button(e.h, TEAM_WORDS.makeKey('Relay'))));
+  button(e.h, TEAM_WORDS.hideWho).click(); button(e.h, TEAM_WORDS.who).click();
+  check('...and gone once put away', !e.h.innerHTML.includes('nt_shown-once'));
+  check('set up: the button is there', !!button(e.h, TEAM_WORDS.wake) && e.h.scrollWidth <= e.h.clientWidth + 1);
+  e.h.querySelector('textarea').value = 'Hello Relay'; button(e.h, TEAM_WORDS.wake).click();
+  check('*** it sends once, asks for the bell, and says how it went ***', await until(() => e.v.__probe().said === TEAM_WORDS.rung) && s4.sent.at(-1).wake === true && s4.sent.at(-1).text === 'Hello Relay' && !('wake' in s4.sent[0]));
+  s4.rings = 'failed'; await e.v.send('again', true);
+  check('...and says when it did not wake', e.v.__probe().said === TEAM_WORDS.notRung);
+  e.v.destroy();
 
   const s2 = site(); const b = await open(s2);
   check('an empty room says an answer can take a while', b.h.textContent.includes(TEAM_WORDS.none));

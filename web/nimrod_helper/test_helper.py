@@ -1169,6 +1169,39 @@ def team_tests(tmp: Path):
     check('team: *** a word on the list is not sent, and is not repeated back ***', err and len(sent) == n and 'zebedee' not in said.lower(), said)
     t.team_words = lambda: None
     check('team: *** no list on this computer: not sent ***', t.call('team_post', {'name': 'Pip', 'text': 'Done.'})[1] and len(sent) == n)
+    # The posts are kept on this computer (team_keep.py).
+    from nimrod_helper import team_keep as TK
+    folder = tmp / 'Nimrod'
+    waiting = [{'id': i, 'from': 'Pip', 'kind': 'ai', 'text': f'post {i}', 'at': f'2026-{11 + (i > 2)}-05T10:0{i}:00+00:00'} for i in (1, 2, 3)]
+    marked, asked = [], []
+
+    def site(method, url, body=None, headers=None, timeout=20):
+        asked.append((url, headers))
+        if method == 'POST':
+            marked.extend(body['ids'])
+            return 200, {'saved': len(body['ids'])}
+        rows = [{**p, 'saved': p['id'] in marked} for p in waiting if 'before=' not in url or p['id'] < int(url.split('before=')[1])]
+        return 200, {'posts': rows[-2:], 'more': len(rows) > 2}
+    M.write_key('https://example.test', 'helper-key', tmp)
+    check('team: *** no such folder (a drive unplugged): nothing written, nothing called saved ***',
+          M.keep_team_room(tmp, folder, site) == '' and not marked and not folder.exists())
+    folder.mkdir()
+    check('team: *** every page is saved, then the site is told ***', M.keep_team_room(tmp, folder, site) == '' and sorted(marked) == [1, 2, 3], str(marked))
+    nov = folder / TK.FOLDER / '2026-11.md'
+    check('team: one Markdown file a month', 'post 2 ^post-2' in nov.read_text('utf-8') and 'post 3' in (folder / TK.FOLDER / '2026-12.md').read_text('utf-8'))
+    check('team: both keys go with it, and only to the site', all(u.startswith('https://example.test/') and h == {TT.KEY_HEADER: 'nt_one', 'X-Device-Key': 'helper-key'} for u, h in asked))
+    nov.write_text(nov.read_text('utf-8') + 'My own note.\n', 'utf-8')
+    marked.clear()
+    M.keep_team_room(tmp, folder, site)
+    check('team: again adds nothing twice, and leaves what somebody wrote', nov.read_text('utf-8').count('post 2') == 1 and 'My own note.' in nov.read_text('utf-8') and len(marked) == 3)
+    marked.clear()
+    real, TK._read = TK._read, lambda f: ''
+    M.keep_team_room(tmp, folder, site)
+    TK._read = real
+    check('team: *** not found when read back: never called saved ***', not marked)
+    check('team: a site that says no is said, not raised', 'said 500' in M.keep_team_room(tmp, folder, lambda *a, **k: (500, None)))
+    check('team: nothing is left locked', not (tmp / 'team_room.lock').exists())
+    M.clear_key(tmp)
     old = os.environ.pop('NIMROD_BLOCKED_NAMES', None)
     try:
         none = tmp / 'nowhere'

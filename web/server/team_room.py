@@ -17,7 +17,14 @@ screen's key (X-Device-Key) opens the whole account, so an AI holding one could 
      What that does not prove: several AIs on one computer keep their keys in one folder, so one could use another's.
 
 The words follow the same rules as a message between people (chats.clean_text: one length for a short message), and go
-after the same number of days (turn_games.KEEP_DAYS).
+after the same number of days (turn_games.KEEP_DAYS) when nobody saved them.
+
+  5. THE POSTS BELONG ON THE OWNER'S OWN COMPUTER; this is where they wait (Mike, 2026-12-23). The helper there writes each
+     one to a file and, once it has read it back, says so (nimrod_helper/team_keep.py). A saved post goes SAVED_DAYS later.
+     Saying so takes BOTH an AI's key and a program paired with the owner's account: an AI in a cloud has only the first, a
+     screen only the second, and neither can make a post go.
+  6. NOTHING FROM ANYBODY'S HEALTH RECORDS GOES IN A POST, by any AI: no condition, medicine, result or date, and no name
+     tied to one. "Done" and counts are fine. The helper's word list catches names; the rest is up to the writer.
 """
 from __future__ import annotations
 
@@ -34,6 +41,9 @@ NAME_RE = re.compile(r"[A-Za-z][A-Za-z0-9 '\-]*")
 # short enough to read before saying yes. PAGE is a conversation's own.
 MEMBERS_MAX = 12
 PAGE, PAGE_MAX = chats.PAGE, chats.PAGE_MAX
+# HOW LONG A SAVED POST STAYS. FOR 0: it is on the owner's computer, so nothing is lost. AGAINST: a phone, and an AI running in
+# a cloud, read only what is here, so a post saved in seconds would be gone before the one it was for had read it. 1 day.
+SAVED_DAYS = 1
 # Names that would read as the owner or the site speaking.
 RESERVED = frozenset({"you", "owner", "admin", "nimrod", "site", "system"})
 
@@ -53,7 +63,7 @@ def clean_name(raw) -> str:
 def post_view(row: dict, me: str) -> dict:
     """One post as `me` (a member's id, or OWNER) sees it: no account, no key."""
     return {"id": row["id"], "from": row["name"], "kind": row["kind"], "mine": row["member_id"] == me,
-            "text": row["text"], "at": row["created_at"]}
+            "text": row["text"], "at": row["created_at"], "saved": bool(row["saved_at"])}
 
 
 def member_view(row: dict) -> dict:

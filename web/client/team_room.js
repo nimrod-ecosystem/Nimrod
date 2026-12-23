@@ -18,13 +18,18 @@ import { CHAT_MAX } from './chat.js';
 import { whenOf, whenWords } from './modules/note.js';
 
 export const TEAM_PATH = '/api/team';
+export const TEAM_HASH = '#team-room';
 export const TEAM_WORDS = Object.freeze({
   title: 'Team room', beta: 'Beta', none: 'No posts yet. An AI reads this when it is working, so an answer can take a while.',
-  type: 'Write to the team', send: 'Send', earlier: 'Show earlier posts', you: 'You', gone: 'Posts are removed after 30 days.',
+  type: 'Write to the team', send: 'Send', earlier: 'Show earlier posts', you: 'You', gone: 'A post your computer has saved leaves the site a day later. One that is not saved goes after 30 days.',
   asks: (n) => `${n} asks to join the room.`, letIn: (n) => `Let ${n} in`, no: (n) => `Say no to ${n}`,
   meet: 'Meet the team', hideMeet: 'Hide the team',
   who: 'Who is in the room', hideWho: 'Hide who is in the room', nobody: 'No AI is in the room yet.',
   out: (n) => `Take ${n} out`, sure: (n) => `Press again to take ${n} out`,
+  office: 'Open the AI office',
+  wake: 'Send and wake Relay', rung: 'Sent, and Relay is awake. An answer can take a few minutes.',
+  notRung: 'Sent, but Relay could not be woken just now. If it cannot wait, write in the project instead.',
+  makeKey: (n) => `Make a room key for ${n}`, keyOnce: (n) => `${n}’s key. Copy it now: it is shown only this once. It opens this room and nothing else.`,
   failed: 'That did not go. Your words are still here: try again.', lost: 'The team room could not be read just now.',
 });
 
@@ -34,7 +39,7 @@ const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</
 export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, fetchImpl } = {}) {
   const opts = { user, ...(fetchImpl ? { fetchImpl } : {}) };
   const ac = new AbortController();
-  let rows = [], members = [], more = false, said = '', busy = false, dead = false, drawn = '', who = false, arm = '', feed = null;
+  let rows = [], members = [], more = false, said = '', busy = false, dead = false, drawn = '', who = false, arm = '', feed = null, bell = false, made = null, came = false;
   // THE TEAM'S PROFILES (ai_characters.js TEAM_CHARACTERS; the Profile panel shows the same ones). Drawn once: a face's
   // markup is new each time it is made, and the room is only redrawn when something changed. 64px: a face beside two lines.
   let meet = false, cards = '';
@@ -54,9 +59,14 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
     const log = (more ? btn('earlier', TEAM_WORDS.earlier) : '')
       + (rows.length ? rows.map((p) => `<p class="cv-msg${p.mine ? ' is-mine' : ''}"><span class="cv-who">${p.mine ? TEAM_WORDS.you : esc(p.from)}</span>`
         + `<span class="cv-words">${esc(p.text)}</span><small>${esc(whenWords(whenOf({ created_at: p.at })))}</small></p>`).join('') : `<p class="cv-note">${TEAM_WORDS.none}</p>`);
-    const foot = (meet ? profiles() : '') + btn('meet', meet ? TEAM_WORDS.hideMeet : TEAM_WORDS.meet) + btn('who', who ? TEAM_WORDS.hideWho : TEAM_WORDS.who)
+    // An AI that runs in a cloud has no program here to ask for it (ai_characters.js `away`): the owner makes its key.
+    const keyless = TEAM_CHARACTERS.filter((c) => c.away && !members.some((m) => m.name.toLowerCase() === c.name.toLowerCase()));
+    const foot = (bell ? btn('wake', TEAM_WORDS.wake, '', 'is-go') : '') + (meet ? profiles() : '') + btn('meet', meet ? TEAM_WORDS.hideMeet : TEAM_WORDS.meet) + btn('who', who ? TEAM_WORDS.hideWho : TEAM_WORDS.who)
       + (who ? (inside.length ? inside.map((m) => btn('out', arm === m.id ? TEAM_WORDS.sure(m.name) : TEAM_WORDS.out(m.name), m.id)).join('') : `<p class="cv-note">${TEAM_WORDS.nobody}</p>`)
-        + `<p class="cv-note">${TEAM_WORDS.gone}</p>` : '');
+        + (made ? `<label class="cv-note">${esc(TEAM_WORDS.keyOnce(made.name))}<input class="cv-text" style="width:100%" readonly value="${esc(made.key)}"></label>` : '')
+        + keyless.map((c) => btn('key', TEAM_WORDS.makeKey(c.name), c.name)).join('')
+        + `<p class="cv-note">${TEAM_WORDS.gone}</p>` : '')
+      + `<a class="cv-btn" data-pp-stop data-pp-act="chat" href="/modules?m=ai_office">${TEAM_WORDS.office}</a>`;
     const now = JSON.stringify([top, log, foot]);
     if (now !== drawn) {
       drawn = now;
@@ -78,7 +88,7 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
     const gap = !before && kept.length && fresh.length && kept.at(-1).id < fresh[0].id && body.more;
     rows = gap ? fresh : [...kept, ...fresh].sort((a, b) => a.id - b.id);
     if (before || gap || !kept.length) more = !!body?.more;
-    if (Array.isArray(body?.members)) members = body.members;
+    if (Array.isArray(body?.members)) { members = body.members; bell = body.bell === true; }
     if (said === TEAM_WORDS.lost) said = '';
     draw();
   }
@@ -89,25 +99,32 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
     draw();
     feed.read();
   }
-  async function send(words) {
+  async function send(words, wake = false) {
     const t = String(words || '').trim();
     if (!t || busy) return false;
     busy = true; said = '';
-    const r = await sendToSite('POST', TEAM_PATH, { text: t }, opts);
+    const r = await sendToSite('POST', TEAM_PATH, { text: t, ...(wake ? { wake } : {}) }, opts);
     busy = false;
     if (dead) return r.ok;
-    if (r.ok) { take({ posts: [r.body] }); if ($('text').value.trim() === t) $('text').value = ''; $('log').scrollTop = $('log').scrollHeight; }
+    if (r.ok) { if (wake) said = r.body?.bell === 'rung' ? TEAM_WORDS.rung : TEAM_WORDS.notRung; take({ posts: [r.body] }); if ($('text').value.trim() === t) $('text').value = ''; $('log').scrollTop = $('log').scrollHeight; }
     else { said = r.said || TEAM_WORDS.failed; draw(); }
     return r.ok;
   }
   async function press(b) {
     const { trAct: what, id } = b.dataset;
     const was = arm; arm = '';
-    if (what === 'send') return send($('text').value);
+    if (what === 'send' || what === 'wake') return send($('text').value, what === 'wake');
+    if (what === 'key') {
+      const r = await sendToSite('POST', `${TEAM_PATH}/keys`, { name: id }, opts);
+      if (dead) return undefined;
+      if (r.ok) made = r.body; else said = r.said || TEAM_WORDS.lost;
+      draw();
+      return feed.read();
+    }
     if (what === 'in') return act('POST', `${encodeURIComponent(id)}/let-in`);
     if (what === 'no' || (what === 'out' && was === id)) return act('DELETE', encodeURIComponent(id));
     if (what === 'out') arm = id;
-    if (what === 'who') who = !who;
+    if (what === 'who') { who = !who; made = null; }
     if (what === 'meet') meet = !meet;
     if (what === 'earlier' && rows.length) {
       const r = await sendToSite('GET', `${TEAM_PATH}?before=${rows[0].id}`, undefined, opts);
@@ -137,7 +154,11 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
     }, { signal: ac.signal });
     $('form').addEventListener('submit', (e) => { e.preventDefault(); send($('text').value); }, { signal: ac.signal });
     feed = createSiteFeed({ ...opts, news, url: () => TEAM_PATH, path: () => TEAM_PATH,
-      onData: (d) => { host.hidden = false; take(d); },
+      onData: (d) => {
+        host.hidden = false; take(d);
+        // The AI office's link lands here (modules/ai_office.js): the room is drawn after the page is, so it brings itself into view, once.
+        if (!came && globalThis.location?.hash === TEAM_HASH) { came = true; host.scrollIntoView({ block: 'center' }); }
+      },
       // No longer the owner here (signed out, or another login): the room goes, and nothing keeps asking.
       onFail: (status) => { if ([401, 403, 404].includes(status)) { host.hidden = true; feed?.destroy(); return; } said = TEAM_WORDS.lost; draw(); } });
     await feed.read();

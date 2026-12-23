@@ -25,6 +25,8 @@ import { teamFrom, createTeamFeed, TEAM_EVERY_MS } from '../team_office.js';
 import { cueLayer, cueCardSvg, cueTask, cuesFor, TASK_CUE_DEFAULTS } from '../task_cues.js';
 import { readList, TODO_DEFAULT_LIST } from '../todo_folder.js';
 import { parseTodo, allTasks } from '../todo_md.js';
+import { ownerFrom } from '../site_defaults.js';
+import { sendToSite } from '../site_feed.js';
 
 // TASKS YOU CAN SEE (note JZ 4 a; task_cues.js). Each number argued (Rule 1), each a setting:
 //   tasksEverySec 60: the list is read again each minute; a cue that grows by the day needs no faster, and a task ticked
@@ -171,6 +173,7 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
   let card = null, cardTimer = null;
   let linkedBaton;          // undefined: no link has set it
   let fromTeam = { stations: {}, baton: null, waiting: [] };
+  let room = '';            // the team room's address, for the site's owner only (row 2.731: two things, each opens the other)
   let teamState = team;     // 'none' (not set up here), 'ok', 'quiet' (not answering)
   let timer = null;
   let torn = false;
@@ -194,6 +197,7 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
     if (card && !shown) closeCard(false);
     mount.innerHTML = `<div class="ao" data-ao data-ao-team="${teamState}" data-ao-cues="${cues.count}"><div class="ao-scene" data-ao-scene>${scene}</div>`
       + `<p class="ao-says" data-ao-says aria-live="polite">${esc(officeWords(c, p, b, w))}${extra ? ` <span data-ao-team-words>${esc(extra)}</span>` : ''}</p>`
+      + (room ? `<a data-ao-room style="display:inline-flex;align-items:center;min-height:44px;color:inherit" href="${esc(room)}">Open the team room</a>` : '')
       + (card && shown ? `<div class="ao-card" data-ao-card="${esc(shown.id)}" role="status">${cueCardSvg({ task: shown, cue: card.cue, today: now(), settings: c.cueSettings })}</div>` : '')
       + '</div>';
   }
@@ -247,6 +251,7 @@ export function mountOffice(mount, { state, team = 'none', setTimer = (f, ms) =>
       if (JSON.stringify(next) === JSON.stringify(tasks)) return;
       tasks = next; soon();
     },
+    room(href) { room = href || ''; soon(); },
     refresh: soon, now: draw,
     get draws() { return draws; }, get baton() { return batonNow(); }, get teamState() { return teamState; },
     get card() { return card ? card.id : null; },
@@ -294,6 +299,9 @@ registerModule(
         feed.start();
         state.subscribe?.(() => panel?.refresh());
         readTasks();
+        // The way to the team room, for the site's owner signed in. A screen's own key is not the owner, so a TV shows none.
+        sendToSite('GET', '/api/me', undefined, { user: ctx.user || null, ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) })
+          .then((r) => { if (!listTorn && r.ok && ownerFrom(r.body)) panel?.room('/home#team-room'); });
       },
       onResize() {},
       onHide() { state.flush?.(); },

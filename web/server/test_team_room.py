@@ -75,7 +75,7 @@ check("nothing, too long, markup, a digit first, or not text: refused", all(bad(
 check("*** a name that reads as the owner or the site is refused ***", all(bad(x) for x in ("Owner", "you", "NIMROD", "Admin")))
 
 section("*** who sees the room ***")
-check("the owner, signed in", c.get(R, headers=OWNER).json() == {"posts": [], "more": False, "members": []})
+check("the owner, signed in", c.get(R, headers=OWNER).json() == {"posts": [], "more": False, "members": [], "bell": False})
 check("*** a screen on the owner's own account does not ***", c.get(R, headers=SCREEN).status_code == 404)
 check("...nor write in it", c.post(R, json={"text": "x"}, headers=SCREEN).status_code == 404)
 check("another login does not", c.get(R, headers=OTHER).status_code == 404 and c.post(R, json={"text": "x"}, headers=OTHER).status_code == 404)
@@ -127,13 +127,69 @@ check("another owner has a room of their own", c.get(R, headers={"X-Dev-User": "
 codes = [c.post(R, json={"text": f"n{i}"}, headers=ai(pip)).status_code for i in range(40)]
 check("a stuck loop is stopped, and the owner is not", codes[-1] == 429 and c.post(R, json={"text": "stop"}, headers=OWNER).status_code == 200)
 
+section("*** the bell that wakes the coordinator: off until set up, and only the owner's press rings it ***")
+import relay_bell  # noqa: E402
+rung = []
+relay_bell.http_post = lambda url, headers, body: rung.append((url, headers, body)) or 200
+appmod._team_limit._hits.clear()
+W = {"text": "Are you there?", "wake": True}
+GOOD = "https://api.anthropic.com/v1/claude_code/routines/trig_test/fire"
+check("not set up: the post is kept, nothing is called, the page is told", c.post(R, json=W, headers=OWNER).json()["bell"] == "off"
+      and rung == [] and c.get(R, headers=OWNER).json()["bell"] is False)
+os.environ[relay_bell.TOKEN_ENV] = "test-token"
+for wrong in ("https://example.com/v1/claude_code/routines/trig_test/fire", GOOD.replace("https", "http"), GOOD + "?x=1", GOOD.replace("anthropic.com", "anthropic.com.example.com")):
+    os.environ[relay_bell.URL_ENV] = wrong
+    relay_bell.ring()
+check("*** another address never gets the token ***", rung == [] and not relay_bell.ready())
+os.environ[relay_bell.URL_ENV] = GOOD
+check("set up: the owner is told there is a bell, an AI is not", c.get(R, headers=OWNER).json()["bell"] is True and "bell" not in c.get(R, headers=ai(pip)).json())
+check("an ordinary post does not ring", "bell" not in c.post(R, json={"text": "just a note"}, headers=OWNER).json() and rung == [])
+check("*** an AI's post never rings ***", "bell" not in c.post(R, json=W, headers=ai(pip)).json() and rung == [])
+check("the owner's press rings once", c.post(R, json=W, headers=OWNER).json()["bell"] == "rung" and len(rung) == 1 and rung[0][0] == GOOD)
+check("*** no words of the post, no name and no account are sent ***", rung[0][2] == {"text": relay_bell.TEXT} and "ownerone" not in str(rung[0]) and "Are you" not in str(rung[0]))
+relay_bell.http_post = lambda *a: 401
+check("it did not work: the post is kept, and the page is told", c.post(R, json=W, headers=OWNER).json()["bell"] == "failed")
+relay_bell.http_post = lambda *a: 429
+check("Claude's own limit is said as busy", c.post(R, json=W, headers=OWNER).json()["bell"] == "busy")
+calls = []
+relay_bell.http_post = lambda *a: calls.append(1) or 200
+for _ in range(relay_bell.LIMIT + 5):
+    appmod._team_limit._hits.clear()
+    last = c.post(R, json=W, headers=OWNER).json()["bell"]
+check("a stuck button stops", last == "busy" and len(calls) <= relay_bell.LIMIT)
+check("no token in anything the page is sent", "test-token" not in c.get(R, headers=OWNER).text)
+
+section("a key the owner makes by hand")
+check("*** nobody else makes one ***", all(c.post(R + "/keys", json={"name": "Runner"}, headers=h).status_code == 404 for h in (SCREEN, OTHER, ai(pip))))
+made = c.post(R + "/keys", json={"name": "Runner"}, headers=OWNER).json()
+check("it is in the room at once, under its name", c.post(R, json={"text": "here"}, headers=ai(made["key"])).json()["from"] == "Runner")
+check("shown once: not in what the page reads later", made["key"] not in c.get(R, headers=OWNER).text)
+check("a name in use, or not a name, is refused", c.post(R + "/keys", json={"name": "runner"}, headers=OWNER).status_code == 409
+      and c.post(R + "/keys", json={"name": "Owner"}, headers=OWNER).status_code == 400)
+c.delete(f"{R}/members/{members()['Runner']['id']}", headers=OWNER)
+
+section("*** a post the owner's computer saved leaves a day later (rule 5) ***")
+mine_, keep_, other_ = (c.post(R, json={"text": t}, headers=OWNER).json()["id"] for t in ("saved long ago", "saved just now", "not saved"))
+both = {**ai(pip), **SCREEN}
+S_ = {"ids": [mine_, keep_]}
+check("*** it takes both keys: not an AI's alone, not a screen's, not the page's, not a wrong one ***",
+      c.post(R + "/saved", json=S_, headers=SCREEN).status_code == 404 and c.post(R + "/saved", json=S_, headers=OWNER).status_code == 404
+      and c.post(R + "/saved", json=S_, headers=ai(pip)).status_code in (401, 404) and c.post(R + "/saved", json=S_, headers={**ai("nt_no"), **SCREEN}).status_code == 401)
+check("nothing was marked by those", not any(p["saved"] for p in c.get(R + "?limit=100", headers=OWNER).json()["posts"]))
+check("both keys: marked, once", c.post(R + "/saved", json=S_, headers=both).json() == {"saved": 2} and c.post(R + "/saved", json=S_, headers=both).json() == {"saved": 0})
+with appmod.store._tx() as cur:
+    cur.execute("UPDATE team_posts SET saved_at='2026-01-01T00:00:00+00:00' WHERE id=?", (mine_,))
+appmod._tidied[0] = float("-inf")
+left = {p["id"]: p["saved"] for p in c.get(R + "?limit=100", headers=OWNER).json()["posts"]}
+check("*** saved a while ago: gone. Saved just now: still here to read. Not saved: here ***", mine_ not in left and left[keep_] is True and left[other_] is False, left)
+
 section("taking it back")
 check("only the owner takes one out", c.delete(f"{R}/members/{pid}", headers=SCREEN).status_code == 404 and c.delete(f"{R}/members/{pid}", headers=ai(pip)).status_code == 404)
 os.environ["NIMROD_SITE_OWNERS"] = "ownertwo"
 check("*** somebody no longer an owner takes their AIs with them ***", c.get(R, headers=ai(pip)).status_code == 401)
 os.environ["NIMROD_SITE_OWNERS"] = "ownerone,ownertwo"
 check("*** taken out: the key stops at once ***", c.delete(f"{R}/members/{pid}", headers=OWNER).status_code == 200 and c.get(R, headers=ai(pip)).status_code == 401)
-check("...and what it wrote stays, under its name", any(p["from"] == "Pip" for p in c.get(R, headers=OWNER).json()["posts"]))
+check("...and what it wrote stays, under its name", any(p["from"] == "Pip" for p in c.get(R + "?limit=100", headers=OWNER).json()["posts"]))
 for i in range(team_room.MEMBERS_MAX):
     ask(f"Helper {i}")
 check("the room has a limit", ask("One more").status_code == 409 and len(members()) == team_room.MEMBERS_MAX)

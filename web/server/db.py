@@ -1497,7 +1497,8 @@ class _Store:
                             "its key. The key opens that room and nothing else.", False,
                             "when the person who runs the site connects an AI helper"),
         "team_posts":      ("Only for the person who runs this site: the short posts they and their AI helpers write to each "
-                            "other about the work: the words, who wrote them and when. Each is removed after 30 days.", True,
+                            "other about the work: the words, who wrote them and when. A post that person's own computer has "
+                            "saved is removed a day later; one that was not saved, after 30 days.", True,
                             "when the person who runs the site, or one of their AI helpers, writes a post"),
         # 2026-10-07 (later): history kept with us is an OPT-IN, per person and per kind (storage_line.py rule 4).
         "history":         ("Only if you choose \"With us\" in \"Where your history is kept\" for a person. "
@@ -2431,19 +2432,20 @@ class _Store:
                         (conv, person_id, int(after), since))
             return int(cur.fetchone()[0])
 
-    def drop_waited(self, since: str) -> int:
-        """Remove the games nobody has touched, and the messages written, since before `since` (turn_games.KEEP_DAYS)."""
+    def drop_waited(self, since: str, saved_before: str) -> int:
+        """Remove the games nobody has touched, and the messages written, since before `since` (turn_games.KEEP_DAYS), and
+        the team room's posts their owner's computer saved before `saved_before` (team_room.SAVED_DAYS)."""
         with self._tx() as cur:
             cur.execute(self._q("DELETE FROM turn_games WHERE updated_at<?"), (since,))
             n = cur.rowcount
             cur.execute(self._q("DELETE FROM chat_messages WHERE created_at<?"), (since,))
             n += cur.rowcount
-            cur.execute(self._q("DELETE FROM team_posts WHERE created_at<?"), (since,))
+            cur.execute(self._q("DELETE FROM team_posts WHERE created_at<? OR saved_at<?"), (since, saved_before))
             return n + cur.rowcount
 
     # -------------------------------------------- the team room (team_room.py): the owner and the AIs, short posts
     _TEAM_COLS = "id, account_id, name, let_in_at, created_at, last_seen"
-    _POST_COLS = "id, member_id, kind, name, text, created_at"
+    _POST_COLS = "id, member_id, kind, name, text, created_at, saved_at"
 
     def team_ask(self, account: str, name: str, most: int) -> tuple[str, str | None]:
         """An AI asks to be let in. ("ok", its key) - given out once, kept as a fingerprint, and good for nothing until
@@ -2500,6 +2502,16 @@ class _Store:
             cur.execute(self._q(f"SELECT {self._POST_COLS} FROM team_posts WHERE account_id=? AND member_id=? "
                                 "ORDER BY id DESC LIMIT 1"), (account, member_id))
             return dict(zip(self._POST_COLS.split(", "), cur.fetchone()))
+
+    def team_saved(self, account: str, ids: list[int]) -> int:
+        """These are on the owner's own computer now. The first time counts, so asking again does not hold them longer."""
+        n = 0
+        with self._tx() as cur:
+            for i in ids:
+                cur.execute(self._q("UPDATE team_posts SET saved_at=? WHERE id=? AND account_id=? AND saved_at IS NULL"),
+                            (_now(), i, account))
+                n += cur.rowcount
+        return n
 
     def team_posts(self, account: str, since: str, *, before: int | None = None, limit: int = 30) -> list[dict]:
         """The room, NEWEST FIRST, with ids below `before` (None: from the newest)."""
@@ -3060,7 +3072,7 @@ class SQLiteStore(_Store):
                 CREATE UNIQUE INDEX IF NOT EXISTS ux_team_keys_name ON team_keys(account_id, name);
                 CREATE TABLE IF NOT EXISTS team_posts (
                     id INTEGER PRIMARY KEY AUTOINCREMENT, account_id TEXT NOT NULL, member_id TEXT NOT NULL,
-                    kind TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL
+                    kind TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL, saved_at TEXT
                 );
                 CREATE INDEX IF NOT EXISTS ix_team_posts ON team_posts(account_id, id);
                 CREATE INDEX IF NOT EXISTS ix_claim_invites_person ON claim_invites(owner_id, person_id);
@@ -3242,6 +3254,8 @@ class SQLiteStore(_Store):
             # quota.py rule 2: what a login left in other logins' logs is found by who wrote it.
             self._conn.execute(
                 "CREATE INDEX IF NOT EXISTS ix_events_principal_id ON events(principal_id)")
+            if "saved_at" not in {r[1] for r in self._conn.execute("PRAGMA table_info(team_posts)")}:
+                self._conn.execute("ALTER TABLE team_posts ADD COLUMN saved_at TEXT")
             cols = {r[1] for r in self._conn.execute("PRAGMA table_info(profiles)")}
             if "person_id" not in cols:
                 self._conn.execute("ALTER TABLE profiles ADD COLUMN person_id TEXT NOT NULL DEFAULT ''")
@@ -3565,6 +3579,7 @@ class PostgresStore(_Store):
             "CREATE TABLE IF NOT EXISTS team_posts (id BIGSERIAL PRIMARY KEY, account_id TEXT NOT NULL, member_id TEXT NOT NULL, "
             "kind TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)",
             "CREATE INDEX IF NOT EXISTS ix_team_posts ON team_posts(account_id, id)",
+            "ALTER TABLE team_posts ADD COLUMN IF NOT EXISTS saved_at TEXT",
             # quota.py rule 2: what a login left in other logins' logs (notes, recommendations) is found by who wrote it.
             "CREATE INDEX IF NOT EXISTS ix_events_principal_id ON events(principal_id)",
 

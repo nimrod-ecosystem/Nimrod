@@ -120,8 +120,12 @@ try {
     check(`*** many numbers, one redraw, ${AO_REDRAW_MS} ms later ***`, p.draws === 1 && timers.length === 1 && timers[0].ms === AO_REDRAW_MS);
     timers[0].f();
     check('the redraw shows the latest', p.draws === 2 && /Research · 20%/.test(stage.innerHTML) && /Checking is using the big computer/.test(stage.querySelector('[data-ao-says]').textContent));
+    check('no way to the team room until this is known to be the owner', !stage.querySelector('[data-ao-room]'));
     p.set('research', 20); p.set('moon', 5); p.set('music', NaN);
     check('the same number, an unknown station, or not a number: nothing to redraw', timers.length === 1);
+    p.room('/home#team-room'); timers.at(-1).f();
+    const way = stage.querySelector('[data-ao-room]');
+    check('*** the owner’s way to the team room (row 2.731) ***', way?.getAttribute('href') === '/home#team-room' && way.getBoundingClientRect().height >= 43);
     p.destroy(); stage.innerHTML = '';
   }
 
