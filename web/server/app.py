@@ -1399,6 +1399,8 @@ def list_person_events(person_id: str, stream: str, limit: int = 50, user: str =
     _check(person_id, ID_RE, "person id")
     _check(stream, ID_RE, "event stream")
     owned_person(user, person_id)
+    if stream == "notify":
+        return _mailbox(user, person_id, max(1, min(limit, 500)))
     return store.list_events(user, person_scope(person_id), stream, max(1, min(limit, 500)))
 
 
@@ -3149,10 +3151,27 @@ def _turn_mine(user: str, me: str, gid: str) -> tuple[dict, int, str, dict | Non
     return row, side, other, link
 
 
+def _mailbox(user: str, person_id: str, limit: int) -> dict:
+    """The person's letters, oldest first, and "it is your turn" from each game that is waiting for them (db.py
+    `turn_notice`), in one run of numbers. A game that is over, or waiting for the other one, has nothing to say."""
+    got = store.list_events(user, person_scope(person_id), "notify", limit)
+    since, turns = _waits_since(), []
+    for g in store.turn_games_of(person_id):
+        n, side = g["notice"], 0 if g["a_person"] == person_id else 1
+        if (n and not g["ended_at"] and g["updated_at"] >= since and (g["a_account"], g["b_account"])[side] == user
+                and n["data"].get("to") == person_id and turn_games.whose(g["data"]) == side):
+            turns.append({"id": n["id"], "kind": "your-turn", "data": n["data"], "created_at": n["at"], "session_id": None,
+                          "principal_id": None, "principal_type": "human", "attested_by": None, "attested_at": None,
+                          "producer_version": None})
+    if not turns:
+        return got
+    return {"events": sorted(got["events"] + turns, key=lambda e: e["id"])[-limit:], "total": got["total"] + len(turns)}
+
+
 def _turn_notice_done(user: str, person_id: str, gid: str) -> None:
     """They are playing, so "it is your turn" is not news any more: seen, on every screen of theirs, as OK would do."""
     scope = person_scope(person_id)
-    ids = [e["id"] for e in store.list_events(user, scope, "notify", 50)["events"]
+    ids = [e["id"] for e in _mailbox(user, person_id, 50)["events"]
            if e["kind"] == "your-turn" and (e.get("data") or {}).get("gid") == gid]
     for _ in range(3):                  # another screen of theirs may be pressing OK at the same moment
         got = store.get_state(user, scope, "notifySeen")
@@ -3179,14 +3198,7 @@ def _turn_told(background: BackgroundTasks, user: str, me: str, row: dict, side:
     name = (_partners(account, other).get(me) or {}).get("name") or _inviter_name(user) or notes.SOMEONE
     data = {"from": "", "fromName": name, "to": other, "toName": "", "words": "it is your turn in " + turn_games.GAMES[row["game"]],
             "game": row["game"], "gid": row["id"]}
-    scope = person_scope(other)
-    adding = _event_size(account, scope, "notify", "your-turn", data, user, "human")
-    try:
-        _room_for(user, adding, "turn notice")
-    except HTTPException:
-        return                          # the move stands; only the notice is left out
-    store.append_event(account, scope, "notify", "your-turn", data, principal_id=user, principal_type="human")
-    _usage.added(user, adding)
+    store.turn_notice(row["id"], row["version"] + 1, data)        # `row` is the game before the move just kept
     _push.publish(account, f"/api/people/{other}/events/notify")
     background.add_task(_webpush_letter, account, other, "your-turn", data)
 
@@ -3253,7 +3265,7 @@ def move_turn_game(person_id: str, gid: str, body: TurnMove, background: Backgro
             raise turn_games.Refused("Take a card, or throw one.")
     except turn_games.Refused as e:
         raise HTTPException(status_code=e.status, detail=e.detail)
-    if not store.turn_game_save(gid, body.version, g, ended_by="" if g["phase"] == "over" else None):
+    if not store.turn_game_save(gid, body.version, g, ended_by="" if g["phase"] == "over" else None, passed=body.do == "throw"):
         raise HTTPException(status_code=409, detail="The game has moved on.")
     if body.do == "take":
         _turn_notice_done(user, person_id, gid)

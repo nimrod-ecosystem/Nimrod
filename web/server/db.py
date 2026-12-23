@@ -53,6 +53,8 @@ from datetime import datetime, timedelta, timezone
 # What chat_messages gained when a message began to leave once both had saved it, and to carry a recommendation (chats.py).
 CHAT_ADDED = (("passes", "INTEGER"), ("from_saved", "TEXT"), ("to_saved", "TEXT"), ("rec", "TEXT"), ("rec_seen", "INTEGER"),
               ("rec_gone", "INTEGER"))
+# ...and turn_games, when "it is your turn" moved out of the log and onto the game (`turn_notice`).
+TURN_ADDED = (("notice", "TEXT"),)
 SCREEN_NOTE_COLS = ("user_id TEXT NOT NULL, profile_id TEXT NOT NULL, stream TEXT NOT NULL, kind TEXT NOT NULL, data TEXT NOT NULL, "
                     "created_at TEXT NOT NULL, principal_id TEXT, principal_type TEXT, saved_at TEXT")
 
@@ -1493,13 +1495,13 @@ class _Store:
                             "when, and the name of the person on your login they chose as who "
                             "was reviewing - and the points it earned, on that person's screen. And each \"it is your "
                             "turn\" notice from a game with somebody: who, and which game, not the cards or the words. "
-                            "Notes left on a screen, and songs or videos recommended to you, are here only if they were sent "
+                            "Notes left on a screen, songs or videos recommended to you, and turn notices are here only if they were sent "
                             "before 23 December 2026. "
                             "Nothing is removed from this log.", True,
                             "when a module you added writes one, or somebody takes their turn in a game with you"),
         # The 30 days are turn_games.KEEP_DAYS; test_turn_games.py fails if the two differ.
         "turn_games":      ("A game you are playing with somebody in turns, while it waits for the next one: who the two of "
-                            "you are, the cards, whose turn it is, the points so far, and the words of the last round counted. "
+                            "you are, the cards, whose turn it is, the points so far, the words of the last round counted, and the notice that it is your turn, until it is not. "
                             "A game nobody has touched for 30 days is removed, and so is a finished one after 30 days.", True,
                             "when you or somebody you are connected with starts a game with the other"),
         "chat_messages":   ("The messages you and somebody you are connected with write to each other: the words, who wrote "
@@ -2753,7 +2755,7 @@ class _Store:
 
     # -------------------------------------------- a game that waits between two people (turn_games.py)
     _TURN_COLS = ("id, game, pair, a_account, a_person, b_account, b_person, data, version, created_at, updated_at, "
-                  "ended_at, ended_by")
+                  "ended_at, ended_by, notice")
 
     @staticmethod
     def turn_pair(a: str, b: str) -> str:
@@ -2763,7 +2765,28 @@ class _Store:
     def _turn_row(cls, r) -> dict:
         d = dict(zip([c.strip() for c in cls._TURN_COLS.split(",")], r))
         d["data"] = json.loads(d["data"])
+        d["notice"] = json.loads(d["notice"]) if d["notice"] else None
         return d
+
+    def turn_notice(self, gid: str, version: int, data: dict) -> None:
+        """"It is your turn", for the other of the two: kept on the game it is about, so it is one at a time, it goes when
+        the turn does (`turn_game_save`), and it goes with the game. Not in the append-only log (row 2.736).
+
+        ITS NUMBER IS THE LOG'S NEXT, used up there without a row. A screen remembers what was pressed OK as "everything up
+        to this number" (client/notify.js seenRow), across this and the letters in the log. A number above the log's would
+        make every later letter look already seen, an urgent one too."""
+        with self._tx() as cur:
+            if self._pg:
+                cur.execute("SELECT nextval(pg_get_serial_sequence('events', 'id'))")
+            else:
+                cur.execute("INSERT INTO sqlite_sequence(name, seq) SELECT 'events', 0 "
+                            "WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name='events')")
+                cur.execute("UPDATE sqlite_sequence SET seq=seq+1 WHERE name='events'")
+                cur.execute("SELECT seq FROM sqlite_sequence WHERE name='events'")
+            nid = cur.fetchone()[0]
+            # Only while the game is where it was: they may have moved already, and then it is not news.
+            cur.execute(self._q("UPDATE turn_games SET notice=? WHERE id=? AND version=? AND ended_at IS NULL"),
+                        (json.dumps({"id": nid, "at": _now(), "data": data}), gid, int(version)))
 
     def turn_game_start(self, game: str, a: tuple[str, str], b: tuple[str, str], data: dict) -> tuple[bool, dict]:
         """(made, row): a new game between `a` and `b` (each (account, person)), or the one already going.
@@ -2802,13 +2825,13 @@ class _Store:
                                 "ORDER BY updated_at DESC"), (person_id, person_id))
             return [self._turn_row(r) for r in cur.fetchall()]
 
-    def turn_game_save(self, gid: str, version: int, data: dict, *, ended_by: str | None = None) -> bool:
+    def turn_game_save(self, gid: str, version: int, data: dict, *, ended_by: str | None = None, passed: bool = False) -> bool:
         """Keep a move, if the game is still at `version` (else False: somebody moved first). `ended_by`: it is over -
-        '' when it was played to the end, else the person who ended it."""
+        '' when it was played to the end, else the person who ended it. `passed`: the turn did, so its notice goes."""
         ts = _now()
         with self._tx() as cur:
-            cur.execute(self._q("UPDATE turn_games SET data=?, version=version+1, updated_at=?, ended_at=?, ended_by=? "
-                                "WHERE id=? AND version=? AND ended_at IS NULL"),
+            cur.execute(self._q("UPDATE turn_games SET data=?, version=version+1, updated_at=?, ended_at=?, ended_by=?"
+                                + (", notice=NULL" if passed or ended_by is not None else "") + " WHERE id=? AND version=? AND ended_at IS NULL"),
                         (json.dumps(data), ts, None if ended_by is None else ts, ended_by, gid, int(version)))
             return cur.rowcount == 1
 
@@ -3504,6 +3527,10 @@ class SQLiteStore(_Store):
             for col, typ in CHAT_ADDED:
                 if col not in have:
                     self._conn.execute(f"ALTER TABLE chat_messages ADD COLUMN {col} {typ}")
+            have = {r[1] for r in self._conn.execute("PRAGMA table_info(turn_games)")}
+            for col, typ in TURN_ADDED:
+                if col not in have:
+                    self._conn.execute(f"ALTER TABLE turn_games ADD COLUMN {col} {typ}")
             # Notes left on screens since 2026-12-23 (notes.py): the one showing, and the ones before it for a while.
             self._conn.execute(f"CREATE TABLE IF NOT EXISTS screen_notes (id INTEGER PRIMARY KEY AUTOINCREMENT, {SCREEN_NOTE_COLS})")
             self._conn.execute("CREATE INDEX IF NOT EXISTS ix_screen_notes ON screen_notes(user_id, profile_id, stream, id)")
@@ -3822,6 +3849,7 @@ class PostgresStore(_Store):
             "data TEXT NOT NULL, version INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, "
             "ended_at TEXT, ended_by TEXT)",
             "CREATE UNIQUE INDEX IF NOT EXISTS ux_turn_games_open ON turn_games(pair, game) WHERE ended_at IS NULL",
+            *(f"ALTER TABLE turn_games ADD COLUMN IF NOT EXISTS {col} {typ}" for col, typ in TURN_ADDED),
             "CREATE INDEX IF NOT EXISTS ix_turn_games_a ON turn_games(a_person)",
             "CREATE INDEX IF NOT EXISTS ix_turn_games_b ON turn_games(b_person)",
             "CREATE TABLE IF NOT EXISTS chat_messages (id BIGSERIAL PRIMARY KEY, conv TEXT NOT NULL, from_account TEXT NOT NULL, from_person TEXT NOT NULL, from_name TEXT NOT NULL, "

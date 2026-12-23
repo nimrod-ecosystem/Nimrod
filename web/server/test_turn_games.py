@@ -201,24 +201,32 @@ check("Pat throws: Sam's turn", v["turn"] == 1 and games(SAM)["games"][0]["turn"
 n = letters(SAM)
 check("*** one quiet notice in Sam's mailbox, written by the server, naming Pat as Sam knows them ***",
       len(n) == 1 and n[0]["kind"] == "your-turn" and n[0]["data"]["fromName"] == "Pat" and n[0]["data"]["words"] == "it is your turn in Word Hands", str(n))
+logged = lambda u: appmod.store.list_events(u, appmod.person_scope(me[u]), "notify", 50)["events"]  # noqa: E731
+check("*** it is not in the log nothing is removed from (row 2.736) ***", logged(SAM) == [])
+check("a stranger cannot read it, and Pat has none", req("GET", STR, f"/api/people/{me[SAM]}/events/notify").status_code == 404 and letters(PAT) == [])
 check("...with nothing to press an answer to, and no login in it", n[0]["data"]["from"] == "" and PAT not in json.dumps(n[0]["data"]))
 s = games(SAM, watching=v["id"])["games"][0]
 s = move(SAM, s, do="take", source="pile").json()
 seen = req("GET", SAM, f"/api/people/{me[SAM]}/state/notifySeen").json()["data"]
 check("*** playing takes the notice away, on every screen of theirs ***", seen["ids"] == [n[0]["id"]], str(seen))
 s = move(SAM, s, do="throw", card=s["hand"][0]["id"], lay=[]).json()
-check("Sam's turn done: Pat is told", len(letters(PAT)) == 1)
+check("Sam's turn done: Pat is told, and Sam's notice is gone from the site", len(letters(PAT)) == 1 and letters(SAM) == [])
+# A letter sent after a notice has a higher number, so OK on the notice cannot make the letter look seen (notify.js seenRow).
+after = req("POST", PAT, f"/api/people/{me[PAT]}/events/notify", {"kind": "come", "data": {"words": "please come"}}).json()
+check("*** a letter after a notice comes after it, by number too ***", after["id"] == letters(PAT)[0]["id"] + 1 and [e["kind"] for e in letters(PAT)] == ["your-turn", "come"], str(letters(PAT)))
 v = games(PAT)["games"][0]
 v = move(PAT, v, do="take", source="deck").json()
 ids = [x["id"] for x in v["hand"]]
 v = move(PAT, v, do="throw", card=ids[0], lay=[ids[1:]]).json()
-check("*** no notice while Sam has the game open ***", len(letters(SAM)) == 1)
+check("*** no notice while Sam has the game open ***", letters(SAM) == [])
+check("Pat's notice went when Pat's turn did; the letter stays", [e["kind"] for e in letters(PAT)] == ["come"])
 check("Pat went out (this route does not judge words)", v["out"] == 0 and games(SAM)["games"][0]["out"] == 1)
 s = games(SAM)["games"][0]
 s = move(SAM, s, do="take", source="deck").json()
 s = move(SAM, s, do="throw", card=s["hand"][0]["id"], lay=[]).json()
 check("*** the game ends for both, with the round to read ***", s["ended"] == "played" and s["phase"] == "over" and len(s["rounds"]) == 1
       and games(PAT)["games"][0]["ended"] == "played" and s["rounds"][0]["hands"][1]["total"] == games(PAT)["games"][0]["rounds"][0]["hands"][0]["total"])
+check("a finished game has no notice", letters(SAM) == [] and [e["kind"] for e in letters(PAT)] == ["come"])
 check("nobody can move in it now", move(PAT, games(PAT)["games"][0], do="take", source="deck").status_code == 409)
 
 section("ending early, and what is kept")
@@ -315,7 +323,8 @@ section("*** nothing waits for ever (Mike, 2026-12-23) ***")
 notes_kept = appmod.store.STORAGE_NOTES
 check("*** the public list of what is kept has both, and says the same number of days ***",
       all(f"{T.KEEP_DAYS} days" in notes_kept[t][0] for t in ("turn_games", "chat_messages")))
-check("...and the log's own entry says a turn notice stays in it", "your turn" in notes_kept["events"][0].replace('"', "") and "Nothing is removed" in notes_kept["events"][0])
+check("...and a turn notice is said to go with the turn, and to be in the log only if it is an old one", "notice that it is your turn, until it is not" in notes_kept["turn_games"][0]
+      and "turn notices are here only if" in notes_kept["events"][0])
 
 section("*** a message leaves a day after both have it saved (row 2.736) ***")
 import team_room  # noqa: E402
@@ -393,6 +402,29 @@ section("nothing one person sends another is kept with no end to it")
 with appmod.store._tx() as cur:
     cur.execute("SELECT DISTINCT stream FROM events WHERE data LIKE '%Nice word%' OR data LIKE '%busy today%' OR data LIKE '%three%'")
     check("*** no words of a message or a note are in the log ***", cur.fetchall() == [])
+
+section("*** a notice lasts as long as the game waits for them (row 2.736) ***")
+appmod._turn_watch.clear()
+w = start(PAT, robin).json() if not games(PAT)["games"] else next(x for x in games(PAT)["games"] if x["id"] == r1["id"])
+w = move(PAT, w, do="take", source="deck").json(); w = move(PAT, w, do="throw", card=w["hand"][0]["id"], lay=[]).json()
+turn = lambda: [e for e in letters(PAT, robin) if e["kind"] == "your-turn"]  # noqa: E731
+check("Robin is told", len(turn()) == 1)
+with appmod.store._tx() as cur:
+    cur.execute("SELECT notice FROM turn_games WHERE id=?", (w["id"],)); n0 = json.loads(cur.fetchone()[0])
+    cur.execute("UPDATE turn_games SET updated_at=?, notice=? WHERE id=?", (appmod._iso_in_days(-T.KEEP_DAYS + 1), json.dumps({**n0, "at": appmod._iso_in_days(-T.KEEP_DAYS + 1)}), w["id"]))
+appmod._tidied[0] = float("-inf")
+check("*** weeks later, the game still waiting: still there ***", len(turn()) == 1)
+g = next(x for x in games(PAT, robin)["games"] if x["id"] == w["id"])
+g = move(PAT, g, person=robin, do="take", source="deck").json()
+check("Robin takes a card: still Robin's turn, still there, and marked seen", len(turn()) == 1
+      and turn()[0]["id"] in req("GET", PAT, f"/api/people/{robin}/state/notifySeen").json()["data"]["ids"])
+req("DELETE", PAT, f"/api/people/{robin}/turn-games/{w['id']}")
+gone = turn() == []
+with appmod.store._tx() as cur:
+    cur.execute("SELECT COUNT(*) FROM turn_games WHERE id=? AND notice IS NOT NULL", (w["id"],))
+    check("*** the game ended: the notice went with it ***", gone and cur.fetchone()[0] == 0)
+    cur.execute("SELECT COUNT(*) FROM events WHERE kind='your-turn'")
+    check("*** and none of them was ever in the log ***", cur.fetchone()[0] == 0)
 
 section("*** the days themselves ***")
 with appmod.store._tx() as cur:
