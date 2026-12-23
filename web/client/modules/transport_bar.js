@@ -49,6 +49,7 @@ import {
   SHELL_MIRROR, SHELL_STATE, SHELL_HELP, SHELL_HOST, FULLSCREEN_BAR_HIDE_DEFAULT_MS, SHELL_SWITCH_MODULE,
   SHELL_PLAY_PAUSE, SHELL_PROMOTE, SHELL_DEMOTE, SHELL_SAVE, SHELL_PAGE_NEXT, SHELL_PAGE_PREV,
   SHELL_MEDIA_STOP, SHELL_MEDIA_REWIND, SHELL_MEDIA_FORWARD, SHELL_MEDIA_TRACK_PREV, SHELL_MEDIA_TRACK_NEXT, SHELL_WHO,
+  SHELL_GAME_BAR_PRESS, SHELL_GAME_BAR_SHOWN,
 } from '../shell_verbs.js';
 import { CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC, CALL_HANGUP_TOPIC, QUICK_SWAP_TOPIC, EDIT_PANEL_TOPIC, NOTIFY_SPACE_TOPIC } from '../actions.js';
 import { EDGE_TOPIC } from '../input.js';
@@ -112,7 +113,7 @@ const BUTTONS = [
   { act: 'fs', verb: SHELL_FULLSCREEN, label: '⛶', title: 'full screen' },
   // ▾ Hide (row 2.171, Mike 2026-11-01: "a hide button/hotkey for when it get's in the way of other UI"): the same
   // press as the T key (bar_toggle.js), with its quiet period. A swipe up from the bottom brings the bar back at any time.
-  { act: 'hidebar', verb: BAR_TOGGLE_TOPIC, label: '▾ Hide', title: 'hide this bar (T). Swipe up from the bottom, or press T, to bring it back' },
+  { act: 'hidebar', verb: BAR_TOGGLE_TOPIC, label: '▾ Hide', title: 'hide this bar (T, or two fingers down). Swipe up from the bottom, or press T, to bring it back' },
 ];
 
 registerModule(
@@ -156,6 +157,18 @@ registerModule(
     // A live call's controls (actions.js CALL_CONTROLS_TOPIC), drawn while a call is live.
     let callState = (() => { try { const s = ctx.shell?.callControls?.(); return s && s.live ? { ...s } : null; } catch { return null; } })();
     let callEl = null;
+    // *** A GAME'S OWN BUTTONS (row 2.718; shell_verbs.js SHELL_GAME_BAR_*). *** The game that fills the screen lends its
+    // buttons, or null. Then this bar IS the game's bar: its buttons first, everything else behind "More ▸".
+    // WHILE IT IS, IT IS A ROW UNDER THE GAME AND DOES NOT TUCK, in full screen and floated by a host page too. ARGUED:
+    //   FOR: Mike's own words, "that way you don't have to choose between one or the other and fumble and have one
+    //     spawning on top of the other". A bar over a game covers the cards; one that tucks takes the game's buttons away.
+    //   AGAINST: a row of the screen the game does not get back. It is the row the game's own buttons were taking, and
+    //     with the rest folded it is one or two lines on a phone, where the whole bar was four.
+    let gameBar = (() => { try { return ctx.shell?.gameBar?.() || null; } catch { return null; } })();
+    let gameEl = null;
+    let moreOpen = false;
+    let shownFor = null;       // whose buttons this bar last said can be seen on it
+    const gameOn = () => !!(gameBar && gameBar.items && gameBar.items.length);
     const offs = [];
     const host = ctx.shell?.host || null;
     const doc = () => (typeof document !== 'undefined' ? document : null);
@@ -189,6 +202,7 @@ registerModule(
     // reflowing -- so it tucks itself away as it does in full screen, on the same delay.
     const overHost = () => { try { return typeof host?.barOver === 'function' && !!host.barOver(); } catch { return false; } };
     function inFull() {
+      if (gameOn()) return false;                 // a game's bar is a row, never over the game: it does not tuck
       if (root && overHost()) return true;
       const f = fullEl();
       return !!(f && root && (f === root || f.contains?.(root)));
@@ -205,6 +219,54 @@ registerModule(
       if (tucked) root.dataset.tucked = '1'; else delete root.dataset.tucked;
       // (row 2.191) Tucked away, nobody is looking at it: arrange folds.
       if (tucked && arrangeOpen) { arrangeOpen = false; draw(); }
+      syncGame();
+    }
+    /** Lay the bar's dock out as a row (or give the room back while it is put away), and say whose buttons can be seen. */
+    function syncGame() {
+      const dock = root?.closest?.('.v-dock-bottom');
+      if (dock) {
+        dock.classList.toggle('v-game', gameOn() && !tucked);
+        dock.classList.toggle('v-game-away', gameOn() && tucked);
+      }
+      const id = root && gameOn() && !tucked ? gameBar.id : null;
+      if (id === shownFor) return;
+      shownFor = id;
+      say?.publish?.(SHELL_GAME_BAR_SHOWN, { id });
+    }
+    function drawGame() {
+      if (!gameEl) return;
+      const on = gameOn();
+      if (!on) moreOpen = false;
+      const keep = doc()?.activeElement;
+      const keepKey = keep && gameEl.contains(keep) ? keep.dataset.game : null;
+      if (on && gameEl.parentNode !== root) root.prepend(gameEl);
+      else if (!on) gameEl.remove();
+      gameEl.innerHTML = '';
+      // A live call's controls are on the folded part, so a call opens it.
+      root.dataset.game = on ? (moreOpen || callState ? 'open' : 'folded') : '';
+      if (on) {
+        gameEl.setAttribute('aria-label', gameBar.name || 'this game');
+        const add = (key, label, lit, press) => {
+          const el = document.createElement('button');
+          el.type = 'button';
+          el.dataset.game = key;
+          el.textContent = label;
+          if (lit) el.dataset.lit = '1';
+          el.addEventListener('click', press);
+          gameEl.append(el);
+          return el;
+        };
+        for (const it of gameBar.items) {
+          add(it.key, it.label, it.on, () => say?.publish(SHELL_GAME_BAR_PRESS, { id: gameBar?.id, key: it.key, from: 'transport_bar' }));
+        }
+        if (!callState) {
+          const m = add('more', moreOpen ? '◂ Less' : 'More ▸', false, () => { moreOpen = !moreOpen; draw(); });
+          m.setAttribute('aria-expanded', String(moreOpen));
+          m.title = moreOpen ? 'only the game’s buttons' : 'the rest of the bar: Home, sound, settings, full screen, Hide';
+        }
+        if (keepKey) gameEl.querySelector(`[data-game="${keepKey}"]`)?.focus?.();
+      }
+      syncGame();
     }
     /** Show the bar, and (in full screen, unless held) tuck it away again after the delay. */
     function reveal() {
@@ -299,7 +361,7 @@ registerModule(
       if (!root || !host || typeof host.label !== 'function') return;
       const state = { menuOpen: menuOpen(), full: !!fullEl() };
       for (const act of ['settings', 'fs']) {
-        const el = root.querySelector(`.tb-actions:not(.tb-host) [data-act="${act}"]`);
+        const el = root.querySelector(`.tb-actions:not(.tb-host) [data-act="${act}"]`);   // (the game's have no data-act)
         if (!el) continue;
         let w = null;
         try { w = host.label(act, state); } catch { w = null; }
@@ -321,7 +383,7 @@ registerModule(
       // (2026-10-02: and dimmed, saying why, while a piece of the room is selected -- transport_bar.js
       // "A PIECE OF THE ROOM, SELECTED"; Back and Next dim with it, as on the plain bar.)
       const piece = pieceOf(a);
-      const shell = root.querySelector('.tb-actions:not(.tb-host)');
+      const shell = root.querySelector('.tb-actions:not(.tb-host):not(.tb-game)');
       try { paintPieceInert(shell, piece); } catch { /* not drawn */ }
       const sw = shell?.querySelector('[data-act="switch"]');
       if (sw) {
@@ -383,6 +445,7 @@ registerModule(
       wordShell();
       // (row 2.191) The groups, seen, and "Arrange ▸" folded or open. Last, so it reads what every rule above hid.
       paintBarGroups(shell, { open: arrangeOpen || arrangeAlways, waiting: arrangeWaiting(saveS, bigger) });
+      drawGame();
     }
 
     return {
@@ -429,6 +492,10 @@ registerModule(
         } else {
           root.append(modsEl, actions);
         }
+        // The game's buttons, before everything (row 2.718): in the bar only while there is a game's (drawGame).
+        gameEl = document.createElement('div');
+        gameEl.className = 'tb-actions tb-game';
+        gameEl.setAttribute('role', 'group');
         mount.append(root);
         const off = ctx.container?.onChange?.(() => draw());
         if (typeof off === 'function') offs.push(off);
@@ -446,6 +513,12 @@ registerModule(
           if ('who' in s) whoS = s.who || null;
           if ('mirror' in s) mirrorS = s.mirror || null;
           if ('editPanel' in s) editS = s.editPanel || null;
+          if ('gameBar' in s) {
+            const was = gameOn();
+            gameBar = s.gameBar || null;
+            if (was !== gameOn()) { draw(); if (!tucked) reveal(); }   // becoming a row, or going back to tucking
+            else if (gameOn()) drawGame();
+          }
           if ('arrangeAlways' in s) { arrangeAlways = !!s.arrangeAlways; draw(); }
           if ('arrangeFold' in s && arrangeOpen) { arrangeOpen = false; draw(); }   // the switch scan let go of the bar
           if ('hushed' in s || 'help' in s || 'menuOpen' in s || 'playPause' in s || 'bigger' in s || 'save' in s || 'swap' in s
@@ -528,8 +601,10 @@ registerModule(
       destroy() {
         clearTimeout(hideT); hideT = null;
         try { endWakePress(); } catch { /* none under way */ }
+        gameBar = null;
+        try { syncGame(); } catch { /* the shell is going too */ }   // the game draws its own buttons again
         offs.splice(0).forEach((off) => { try { off(); } catch { /* already gone */ } });
-        root?.remove(); root = null; modsEl = null; helpEl = null; hostEl = null; callEl = null;
+        root?.remove(); root = null; modsEl = null; helpEl = null; hostEl = null; callEl = null; gameEl = null;
       },
       // For a suite and a diagnostic page: is it tucked away right now.
       tucked: () => tucked,

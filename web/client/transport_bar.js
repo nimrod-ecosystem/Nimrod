@@ -703,7 +703,7 @@ const CHECK_MS = 1000;
 // The earlier argument against splitting (the halves were not side by side) is gone: the bar was reordered so they are.
 // A thin gap marks where a group starts (`data-group-start`), not a box: the bar gets no longer.
 export const BAR_GROUP_NAMES = Object.freeze({
-  page: 'this page', panels: 'the panels', call: 'this call', go: 'go somewhere', play: 'play and move',
+  game: 'this game', page: 'this page', panels: 'the panels', call: 'this call', go: 'go somewhere', play: 'play and move',
   arrange: 'arrange the panels', screen: 'sound, help, settings, full screen and hide',
 });
 export const BAR_ACT_GROUPS = Object.freeze({
@@ -719,6 +719,7 @@ export const BAR_ACT_GROUPS = Object.freeze({
 export function barGroupOf(el) {
   if (!el || typeof el.closest !== 'function') return 'play';
   if (el.closest('[data-call-controls]')) return 'call';
+  if (el.closest('.tb-game')) return 'game';
   if (el.closest('.tb-host')) return 'page';
   if (el.closest('[data-mods], .tb-mods')) return 'panels';
   return BAR_ACT_GROUPS[el.dataset?.act] || 'play';
@@ -811,6 +812,7 @@ function isStop(el) {
 function stopKey(el) {
   const d = el?.dataset || {};
   if (d.act) return `act:${d.act}`;
+  if (d.game) return `game:${d.game}`;
   if (d.host) return `host:${d.host}`;
   if (d.call) return `call:${d.call}`;
   if (d.piece) return `piece:${d.piece}`;

@@ -72,6 +72,8 @@ export const SUITES = [
   'transport',
   // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while. Mounts real kiosks.
   'bar_toggle',
+  // a game's own buttons on the bar (row 2.718): real screens at a phone's size. Needs the server.
+  'game_bar',
   'press_overlay', 'preview', 'progress', 'record_panel', 'recorder', 'qr', 'quests', 'recovery', 'resilience',
   'restart', 'rng', 'screen_pair', 'segment_heartbeat', 'sender', 'settings', 'settings_audit',
   // screens on the account (2026-10-09): My dashboards -> Devices lists the screens added with a code; rename, remove.

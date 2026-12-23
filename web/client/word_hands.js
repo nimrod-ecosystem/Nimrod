@@ -5,17 +5,20 @@
 // GOES OUT: everybody else has one more turn, and the hands are counted. A card in a word counts for you, a card left
 // over counts against you. The table is `modules/word_hands.js`.
 //
-// THE WORDS ARE THE SITE'S OWN (nothing new was brought in): what a PERSON may play is the word builder's accept list
-// (word_builder_accept.js, from SCOWL, whose notice travels in that file) and its asked-for list. What the COMPUTER plays,
+// THE WORDS: what a PERSON may play is the word builder's accept list (word_builder_accept.js, from SCOWL, whose notice
+// travels in that file), its asked-for list, the bigger list made for this game (word_hands_words.js, row 2.719: it arrives
+// after the panel opens, `addPlayable`), and the two short lists written here. What the COMPUTER plays,
 // and what a hint shows, is only the asked-for list (word_builder_words.js plus the researched words), whose tiers say how
 // common a word is: a computer that wins with a word nobody has met is no fun, and "you could have gone out" is only
 // fair about words a person knows.
 //
-// TWO-LETTER WORDS are the one list written here. The word builder leaves them out, rightly for a game of FINDING words;
+// TWO-LETTER WORDS are written here. The word builder leaves them out, rightly for a game of FINDING words;
 // a game that has to use up every card needs them (a hand of four or five is nearly always a two and a two, or a three).
 //
-// THE CARDS: one letter each, except that Q comes as "Qu", because a Q alone is nearly always a stuck card. Inside this
-// file a card's face is one small letter, and 'q' means Qu.
+// THE CARDS: one letter each, except that Q comes as "Qu", because a Q alone is nearly always a stuck card. IT CAN STAND FOR
+// A PLAIN Q TOO (row 2.719, Mike 2026-12-22: "I didn't try QI or like QAT"): with the card always "Qu" neither could be
+// spelled at all. `spell` reads it as Qu, and as Q where only that makes a word. AGAINST a second, plain Q card: it would
+// be the stuck card this one was made to avoid. Inside this file a card's face is one small letter, and 'q' means that card.
 
 import { ACCEPT } from './word_builder_accept.js';
 import { TIER } from './word_builder_words.js';
@@ -23,6 +26,26 @@ import { heldBack, DEFAULT_WORD_LEVEL } from './word_filter.js';
 
 export const TWO_LETTER = Object.freeze(('ah am an as at ax be by do go ha he hi if in is it me my no of oh on or ow ox '
   + 'pa so to up us we').split(' '));
+// MORE TWO-LETTER WORDS A PERSON MAY PLAY (row 2.719). Chosen here, one at a time, as words a general dictionary defines: the
+// notes of the scale and the names of letters, interjections, and the old and borrowed words tile-game players know. The
+// computer and the hints never use them: only the everyday ones above are fair to be beaten by.
+export const TWO_MORE = Object.freeze(('aa ab ad ae ag ai al ar aw ay ba bi bo da de ed ef eh el em en er es et ew ex fa fe gi hm id jo ka '
+  + 'ki la li lo ma mi mm mu na ne nu od oe oi ok om op os oy pe pi po qi re sh si ta te ti uh um un ut wo xi xu ya ye yo za')
+  .split(' '));
+// AND THE SHORT FAVOURITES THE LISTS LEAVE OUT (row 2.719, Mike: "all those like niche words that a lot of people play"): Q with no
+// U, and J, X, Z, V and W words, each one a general dictionary defines. Their plurals are written where they take an s.
+export const FAVOURITES = Object.freeze(('qat qats qis qaid qaids qadis qanat qanats talaq talaqs tranq tranqs umiaq umiaqs niqab niqabs burqa '
+  + 'burqas cinq cinqs suq suqs suk suks adz djin djinn djinns jeu jeux jiao jos jow jows jun hadj zas zax zaxes zek zeks zep zeps zin zins '
+  + 'zag zags zuz zzz cuz coz fez fiz rex rax sox vox gox dex lex kex xis vug vugs vum vaw vaws vig vigs vis wae waes wye wyes wyn '
+  + 'wynn wap waps wha koi kois kue kues khi khis kae kaes aal aals aas ait aits ani anis bam bams bro bros brrr bub cos del dels dev devs '
+  + 'dol dols dom doms dui dup dups eff effs eme emes ern erns ess eth eths fah fahs feh fehs fem fems fet fets foh foy foys fub fubs fud '
+  + 'fuds gae ged geds gen gens gip gor gul guls gur gurs hao heh hehs het hets hon hons hup hyp hyps ich ick iff jee jees jus kir kirs '
+  + 'kis lar lars lat lats lav lavs lum lums luv luvs mae maes mib mibs mol mols mon mor mors mos mus myc mycs nam nan nans nee neg negs '
+  + 'noh nos obe obes oca ocas oke okes ole oles ono onos ons oot oots ors ort orts ose oses oxo oxy ped peds peh pehs pfft pht pia pias '
+  + 'poh pst psst pur purs rad rads rai rais raj reb rebs rec recs ree rees reg regs rei reis rem rems res ret rets rif rifs rin rins sae '
+  + 'sau sei seis ser sers sha shh shhh soh sohs syn tae taj tajs tao taos tas tav tavs teg tegs tel tels tet tets tew tews tis tsk tsks '
+  + 'tup tups twa twas tye tyes uke ukes ulu ulus umm upo urb urbs urd urds uta utas var vars vas vat vats vau vaus vav vavs vee vees wab wabs wos '
+  + 'yag yags yar yay yays yeh yez yom zoons nogs').split(' '));
 
 // HOW MANY OF EACH CARD, ARGUED: 104 cards, about as often as the letters turn up in everyday words, with the hard ones
 // (J, Q, X, Z) once each so they are an event and not a burden. 104 is enough for four hands of ten and a pile to draw from.
@@ -46,8 +69,13 @@ export const MAX_COMPUTERS = 3;
 
 /** What a card shows: "Qu", or the capital letter. */
 export const faceLabel = (f) => (f === 'q' ? 'Qu' : String(f).toUpperCase());
-/** Card faces as the word they spell: ['q','i','t'] -> 'quit'. */
-export const spell = (faces) => faces.map((f) => (f === 'q' ? 'qu' : f)).join('');
+/** Card faces as the word they spell: ['q','i','t'] -> 'quit'; ['q','i'] -> 'qi', because "qui" is no word and "qi" is. */
+export function spell(faces) {
+  const qu = faces.map((f) => (f === 'q' ? 'qu' : f)).join('');
+  if (!faces.includes('q') || known(qu)) return qu;
+  const q = faces.join('');
+  return known(q) ? q : qu;
+}
 /** A word as card faces, or null when these cards cannot spell it (a q with no u after it). */
 export function facesOf(word) {
   const t = String(word).replace(/qu/g, '1');
@@ -57,12 +85,17 @@ const sum = (faces, pts) => faces.reduce((n, f) => n + (pts[f] || 0), 0);
 
 // ---- which words count --------------------------------------------------------------------
 const ACCEPT_SET = new Set(ACCEPT);
-const TWO_SET = new Set(TWO_LETTER);
+const TWO_SET = new Set([...TWO_LETTER, ...TWO_MORE]);
+const MORE_SET = new Set(FAVOURITES);
+/** More words a person may play: the big list when it arrives (word_hands_words.js), or a word somebody contested and kept. */
+export function addPlayable(words) { for (const w of words || []) MORE_SET.add(String(w).toLowerCase()); }
+/** Is it on any of the lists, whatever this screen holds back? */
+function known(w) { return TWO_SET.has(w) || ACCEPT_SET.has(w) || MORE_SET.has(w) || Object.hasOwn(TIER, w); }
 /** May a person play this word? */
 export function isWord(word, { two = true, wordLevel = DEFAULT_WORD_LEVEL } = {}) {
   const w = String(word).toLowerCase();
   if (heldBack(w, wordLevel)) return false;
-  return w.length === 2 ? two && TWO_SET.has(w) : (ACCEPT_SET.has(w) || Object.hasOwn(TIER, w));
+  return w.length === 2 ? two && (TWO_SET.has(w) || MORE_SET.has(w)) : known(w);
 }
 
 /** The common words up to a tier and a length, ready for `bestWords`. One word for each set of letters, the commonest. */
@@ -122,9 +155,14 @@ export function bestWords(faces, vocab, pts, { leave = null } = {}) {
 }
 
 // ---- the game: plain data, so it can be saved as it is ------------------------------------------
-// { mode, level, sizes, round, players: [{ name, computer, hand: [{ id, f }], words: [[id]], total, turns }],
+// { mode, level, sizes, round, players: [{ name, computer, hand: [{ id, f }], words: [[id]], groups: [[id]], total, turns, did }],
 //   deck, pile, turn, phase: 'take' | 'play' | 'counted' | 'over', spelling: [id], out, called, last, results }
 // Every move below changes the game it is given and says whether it did.
+//
+// THE PERSON'S CARDS CAN BE MOVED AT ANY TIME BEFORE THE COUNT (row 2.720, Mike 2026-12-22): `words` are set down, `groups` are cards
+// put together that are not a word yet ("these go with that"), `spelling` is the group being worked on now. All three stay
+// from one turn to the next, and can be changed before the turn's card is taken as well as after. Only the throw is a turn.
+const arranging = (g) => g.phase === 'take' || g.phase === 'play';
 export function newGame({ computers = 0, level = 'easy', lastHand = LAST_HAND, rand = Math.random } = {}) {
   const n = Math.max(0, Math.min(MAX_COMPUTERS, Math.floor(computers) || 0));
   const top = Math.max(FIRST_HAND, Math.min(LAST_HAND, Math.floor(lastHand) || LAST_HAND));
@@ -150,7 +188,7 @@ export function nextRound(g, rand = Math.random) {
   g.round += 1;
   let id = 0;
   g.deck = shuffle(Object.entries(DECK).flatMap(([f, n]) => Array.from({ length: n }, () => ({ id: id++, f }))), rand);
-  for (const p of g.players) { p.hand = g.deck.splice(0, g.sizes[g.round]); p.words = []; p.turns = 0; }
+  for (const p of g.players) { p.hand = g.deck.splice(0, g.sizes[g.round]); p.words = []; p.groups = []; p.turns = 0; p.did = null; }
   g.pile = [g.deck.pop()];
   Object.assign(g, { turn: 0, phase: 'take', spelling: [], out: null, called: null, last: [], results: null });
   return true;
@@ -174,19 +212,45 @@ function draw(g, p, from, rand) {
 
 /** Take a card: 'deck' or 'pile'. */
 export function take(g, from, rand = Math.random) {
+  const top = topOf(g);
   if (g.phase !== 'take' || !draw(g, me(g), from, rand)) return false;
+  me(g).did = { took: from === 'pile' ? top.f : null };
   g.phase = 'play';
   return true;
 }
-/** Add a card to the word being spelled. */
+/** Add a card to the word being spelled. A card in a waiting group leaves it. */
 export function addLetter(g, id) {
-  if (g.phase !== 'play' || g.spelling.includes(id) || !loose(me(g)).some((c) => c.id === id)) return false;
+  if (!arranging(g) || g.spelling.includes(id) || !loose(me(g)).some((c) => c.id === id)) return false;
+  dropFromGroups(me(g), id);
   g.spelling.push(id);
+  return true;
+}
+/** Take one letter out of the word being worked on, wherever it is in it. */
+export function takeLetter(g, id) {
+  if (!arranging(g) || !g.spelling.includes(id)) return false;
+  g.spelling = g.spelling.filter((x) => x !== id);
+  return true;
+}
+const dropFromGroups = (p, id) => { p.groups = (p.groups || []).map((ids) => ids.filter((x) => x !== id)).filter((ids) => ids.length); };
+/** Put the cards being worked on to one side as a group that is not a word yet, and start fresh. */
+export function setAside(g) {
+  if (!arranging(g) || !g.spelling.length) return false;
+  me(g).groups = [...(me(g).groups || []), g.spelling];
+  g.spelling = [];
+  return true;
+}
+/** Go on with the group numbered `i`. What was being worked on takes its place among the groups. */
+export function resume(g, i) {
+  const p = me(g);
+  const ids = p.groups?.[i];
+  if (!arranging(g) || !ids) return false;
+  if (g.spelling.length) p.groups[i] = g.spelling; else p.groups.splice(i, 1);
+  g.spelling = ids;
   return true;
 }
 /** Set the spelled word down. `ok(word)` says whether it is a word. */
 export function setDown(g, ok = isWord) {
-  if (g.phase !== 'play' || g.spelling.length < 2 || !ok(wordOf(me(g), g.spelling))) return false;
+  if (!arranging(g) || g.spelling.length < 2 || !ok(wordOf(me(g), g.spelling))) return false;
   me(g).words.push(g.spelling);
   g.spelling = [];
   return true;
@@ -194,13 +258,13 @@ export function setDown(g, ok = isWord) {
 /** Back one step: the last letter spelled, else the last word set down (or the word numbered `i`). */
 export function pickUp(g, i = null) {
   const p = me(g);
-  if (g.phase !== 'play') return false;
+  if (!arranging(g)) return false;
   if (i != null) return p.words.splice(i, 1).length > 0;
   if (g.spelling.length) { g.spelling.pop(); return true; }
   return !!p.words.pop();
 }
 /** Can the person go out now: every card in words but one? */
-export const canGoOut = (g) => g.phase === 'play' && !g.spelling.length && loose(me(g)).length === 1;
+export const canGoOut = (g) => g.phase === 'play' && loose(me(g)).length === 1;
 
 /**
  * THROW A CARD AWAY, which ends the person's turn. When it was the last loose card, that is going out. Then the computers
@@ -217,7 +281,9 @@ export function throwAway(g, id, env) {
   const out = canGoOut(g);
   let missed = null;
   if (!out && g.mode === 'solo' && env.soloCalls !== false) missed = bestWords(p.hand.map((c) => c.f), env.everyday, env.pts, { leave: 1 });
-  g.spelling = [];
+  g.spelling = g.spelling.filter((x) => x !== id);     // the rest of it stays where it was put
+  dropFromGroups(p, id);
+  p.did = { ...(p.did || { took: null }), threw: p.hand.find((c) => c.id === id).f, out };
   discard(g, p, id);
   g.last = [];
   if (g.mode === 'solo') {
@@ -292,7 +358,8 @@ export function computerTurn(g, at, env) {
     : faces().reduce((a, b) => (cost(b) < cost(a) ? b : a));
   discard(g, p, p.hand.find((c) => c.f === f).id);
   if (out && g.out == null) { g.out = at; p.laid = out.words; }
-  g.last.push({ name: p.name, took: from === 'pile' ? top.f : null, threw: f, out: g.out === at });
+  p.did = { took: from === 'pile' ? top.f : null, threw: f, out: g.out === at };
+  g.last.push({ name: p.name, ...p.did });
 }
 
 // ---- counting -----------------------------------------------------------------------------------

@@ -280,7 +280,7 @@ HISTORY_PLACE_US = "us"
 # history table is not a general store, and anything else sent to it is refused.
 HISTORY_STREAMS = {
     "plays": ("plays", frozenset({"play"})),
-    "gameplay": ("games", frozenset({"trial"})),
+    "gameplay": ("games", frozenset({"trial", "round"})),   # round: a finished round's points (row 2.722)
     "words": ("words", frozenset({"select"})),
 }
 HISTORY_ROW_MAX_BYTES = 1024

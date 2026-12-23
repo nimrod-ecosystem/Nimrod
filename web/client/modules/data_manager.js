@@ -18,10 +18,11 @@
 // sent to the site and nothing is kept on the phone.
 
 import { registerModule } from '../module.js';
-import { dataHub, rememberedSources, readSources, readDocs, pickDataFolder, forgetDataFolder, readPermission, tableWords, seriesLabel,
+import { dataHub, rememberedSources, readSources, readDocs, pickDataFolder, forgetDataFolder, readPermission, tableWords, seriesLabel, gameTables,
   DATA_MAX_FILES, checkWords } from '../data_hub.js';
 import { seriesOf, seriesStats, numWords, fixKey } from '../data_table.js';
 import { pickHealthFolder } from '../health_folder.js';
+import { GAMEPLAY_STREAM } from '../telemetry.js';
 import { remoteBase } from '../records_remote.js';
 
 export const DM_TYPE = 'datamanager';
@@ -69,9 +70,9 @@ export const DM_CSS = `.dm{height:100%;overflow:auto;box-sizing:border-box;paddi
 
 /**
  * The panel apart from the runtime (the suites drive this). `state` is `{ get, set }`; `hub` the page's (data_hub.js);
- * `store`/`view` the folder store and window (the suites pass fakes). -> { ready, reload(), destroy(), size() }.
+ * `store`/`view` the folder store and window (the suites pass fakes); `results` the person's game results. -> { ready, reload(), destroy(), size() }.
  */
-export function mountDataManager(el, { state, hub = dataHub(), store, view = el.ownerDocument.defaultView, now = () => new Date(), fetchImpl } = {}) {
+export function mountDataManager(el, { state, hub = dataHub(), store, view = el.ownerDocument.defaultView, now = () => new Date(), fetchImpl, results = null } = {}) {
   let sources = [];
   let notes = [];
   let query = '';
@@ -90,6 +91,7 @@ export function mountDataManager(el, { state, hub = dataHub(), store, view = el.
       hub.set({ status: 'reading', words: `Reading ${label}: ${n} of ${total} tables…` });
       const p = el.querySelector('[data-dm-busy]'); if (p) p.textContent = hub.get().words;
     } });
+    try { await results?.load?.(); got.tables.push(...gameTables(results?.get?.()?.events)); } catch (err) { console.error('data manager: game results', err); }
     if (torn) return;
     notes = got.notes;
     hub.set({ tables: got.tables.filter((t) => t.dated && t.rows.length), allTables: got.tables, status: 'ready', words: '', choice: choiceOf(cfg(), now()) });
@@ -268,6 +270,7 @@ registerModule(
   (ctx) => {
     const { mount } = ctx;
     let panel = null;
+    let results = null;
     return {
       async init() {
         const style = mount.ownerDocument.createElement('style');
@@ -275,12 +278,13 @@ registerModule(
         const box = mount.ownerDocument.createElement('div');
         box.style.height = '100%';
         mount.append(style, box);
-        panel = mountDataManager(box, { state: ctx.state, store: ctx.folderStore || undefined, view: ctx.folderView || undefined });
+        try { results = ctx.makeEvents?.(GAMEPLAY_STREAM, { limit: 1000 }) || null; } catch { results = null; }
+        panel = mountDataManager(box, { results, state: ctx.state, store: ctx.folderStore || undefined, view: ctx.folderView || undefined });
         await panel.ready;
       },
       onResize() {},
       onHide() { ctx.state?.flush?.(); },
-      destroy() { try { panel?.destroy(); } catch { /* gone */ } panel = null; mount.innerHTML = ''; },
+      destroy() { try { panel?.destroy(); results?.destroy?.(); } catch { /* gone */ } panel = null; results = null; mount.innerHTML = ''; },
       __probe: () => ({ tables: panel?.size?.() || 0, status: dataHub().get().status }),
     };
   },

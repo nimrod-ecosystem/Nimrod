@@ -357,6 +357,19 @@
   :fullscreen .view > .v-dock-bottom{position:absolute;left:0;right:0;bottom:0;grid-row:auto;pointer-events:none}
   :fullscreen .view > .v-dock-bottom > .v-chrome{pointer-events:none;height:auto}
   :fullscreen .view > .v-dock-bottom > .v-chrome > .tb-bar{pointer-events:auto}
+  /* A GAME'S BAR (row 2.718; modules/transport_bar.js argues it): while the bar carries the buttons of the game that fills
+     the screen it is a row under the game, in full screen and on a page that floats it too, so nothing of the game is
+     covered. Everything but the game's buttons is folded behind "More". Put away (the Hide button, T, two fingers down),
+     its row is given back to the game. `!important`: view.js docks a bar over a dashboard with inline styles. */
+  .view.v-docked > .v-dock-bottom.v-game{position:relative !important;grid-row:3;left:auto;right:auto;bottom:auto;pointer-events:auto !important}
+  .view.v-docked > .v-dock-bottom.v-game > .v-chrome{pointer-events:auto !important}
+  .view.v-docked > .v-dock-bottom.v-game-away{position:absolute;left:0;right:0;bottom:0;pointer-events:none}
+  .tb-bar[data-game="folded"] > :not(.tb-game){display:none}
+  .tb-bar[data-game="folded"],.tb-bar[data-game="open"]{padding:6px 8px}
+  /* 44px, a fingertip: these are the game's own buttons, pressed every turn, not a bar somebody visits now and then. */
+  .tb-actions.tb-game button{min-height:44px;font-size:.95rem;font-weight:700;border-color:rgba(255,255,255,.5);color:#f3f7f4}
+  .tb-actions.tb-game button[data-lit="1"]{outline:4px solid #f3f7f4;outline-offset:2px}
+  .tb-actions.tb-game button[data-lit="1"]::before{content:"\25B8\00a0"}
   .view > .v-dock-left,.view > .v-dock-right{position:absolute;top:0;bottom:0;width:min(420px,60%);
     z-index:var(--z-transport);pointer-events:none}
   .view > .v-dock-left{left:0}

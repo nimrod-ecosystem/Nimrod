@@ -60,7 +60,7 @@ import { createLongPress, clampHoldMs } from './input_longpress.js';
 // bar toggle (2026-10-06): T shows or hides the bar (H until row 2.72); hidden that way, it stays hidden a while (bar_toggle.js).
 import {
   BAR_TOGGLE_TOPIC, BAR_TOGGLE_KEY_BINDINGS, missingBarToggleBindings, isBarToggleControl, createBarQuiet,
-  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe,
+  BAR_QUIET_FIELD, BAR_SELF_FIELD, BAR_KEY_HIDDEN, BAR_HOLD_SLOP_PX, isBarSwipe, isBarSwipeAway,
   BAR_PLAY_FIELD, onModuleControl,   // bar while playing (row 2.65)
   moveOldBarToggleKey,   // T for the bar (row 2.72)
 } from './bar_toggle.js';
@@ -69,6 +69,7 @@ import {
   SHELL_STATE, SHELL_HELP, SHELL_HOST, PLAIN_BAR_SHOW, PLAIN_BAR_RING, PLAIN_BAR_RING_END, PLAIN_BAR_MOUNT_GRACE_MS,
   PLAIN_BAR_HOLD_DEFAULT_MS, SHELL_PLAY_PAUSE, SHELL_PROMOTE, SHELL_DEMOTE, SHELL_SAVE, SHELL_PAGE_NEXT, SHELL_PAGE_PREV,
   SHELL_MEDIA_STOP, SHELL_MEDIA_REWIND, SHELL_MEDIA_FORWARD, SHELL_MEDIA_TRACK_PREV, SHELL_MEDIA_TRACK_NEXT, SHELL_WHO,
+  SHELL_GAME_BAR_CHANGED, SHELL_GAME_BAR_PRESS, SHELL_GAME_BAR_SHOWN,
 } from './shell_verbs.js';
 import {
   SYSTEM_TOPICS, verbTopic, SWITCH_MODULE_TOPIC, QUICK_SWAP_TOPIC, NOTIFY_SPACE_TOPIC, verbsFor, verbTarget, CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC,
@@ -810,7 +811,7 @@ export async function mountKiosk(root, {
           <button data-act="settings" title="settings (Esc or M)">⚙</button>
           <button data-act="fs" title="full screen (F)">⛶</button>
           <!-- ROW 2.171: the T key as a button, with its quiet period (bar_toggle.js). -->
-          <button data-act="hidebar" title="hide this bar (T). Swipe up from the bottom, or press T, to bring it back">▾ Hide</button>
+          <button data-act="hidebar" title="hide this bar (T, or two fingers down). Swipe up from the bottom, or press T, to bring it back">▾ Hide</button>
         </div>
       </div>
       <!-- The screen picker. A STRIP above the transport bar, not a scrim over the screen:
@@ -7011,6 +7012,32 @@ export async function mountKiosk(root, {
     syncPlayPause();
     return verb;
   }
+  // *** A GAME'S OWN BUTTONS ON THE PLACED BAR (row 2.718; shell_verbs.js SHELL_GAME_BAR_* has the whole hand-over). ***
+  // ONLY A GAME THAT IS ALL THERE IS TO SEE (`panelFillsScreen`). With other panels beside it the bar is everybody's, and one
+  // that changed its buttons and its height each time a panel was picked would move under the person pressing it.
+  function gameBarState() {
+    let rec = null;
+    try { rec = voiceOpen.rec() ? null : panelSubject(); } catch { rec = null; }
+    if (!rec || !panelFillsScreen(rec.id)) return null;
+    let items = null;
+    try { items = rec.instance?.impl?.barButtons?.() || null; } catch { items = null; }
+    return Array.isArray(items) && items.length ? { id: rec.id, name: panelName(rec), items } : null;
+  }
+  const barPanelImpl = (id) => { try { return menuPanelRecs().find((r) => r.id === id)?.instance?.impl || null; } catch { return null; } };
+  function tellGameBar() {
+    if (!useDashboard || torn) return;
+    let gb = null;
+    try { gb = gameBarState(); } catch { gb = null; }
+    try { bus.publish(SHELL_STATE, { gameBar: gb }); } catch { /* not load-bearing */ }
+  }
+  let gameBarOn = null;            // the panel whose buttons the bar is showing now
+  function gameBarShown(id) {
+    if (id === gameBarOn) return;
+    const was = gameBarOn; gameBarOn = id || null;
+    for (const [who, on] of [[was, false], [gameBarOn, true]]) {
+      if (who) { try { barPanelImpl(who)?.barCarries?.(on); } catch (err) { console.error('kiosk: game bar', err); } }
+    }
+  }
   // *** PAGES (row 2.190). *** The picked panel's pages (its boards or views), from its own `pages()`: { count, at, label,
   // locked }, or null for a module with one face. The bars show Previous page / Next page only for count > 1 (so the bar
   // and a switch walk stay short everywhere else), dimmed while locked. A press goes to the panel as `page-next` /
@@ -7067,6 +7094,7 @@ export async function mountKiosk(root, {
     try { ep = editPanelState(); paintEditPanel(controlsEl.querySelector('[data-act="editpanel"]'), ep); } catch { ep = null; /* not built yet */ }
     if (useDashboard && ep) { try { bus.publish(SHELL_STATE, { editPanel: ep }); } catch { /* not load-bearing */ } }
     paintGroups();
+    tellGameBar();
     return s;
   }
   // (row 2.191) THE PLAIN BAR'S GROUPS, SEEN, AND "ARRANGE ▸" (transport_bar.js argues both). `arrangeOpen` is this bar's
@@ -10076,19 +10104,20 @@ export async function mountKiosk(root, {
   // bigger to fill its dashboard or the screen. In a room's scene, or beside other panels, it shares the screen.
   function gameFillsScreen() {
     if (!gamePlaying()) return false;
-    let lay = null;
-    try { lay = arr.layout(); } catch { return false; }
     let ids;
     try { ids = new Set(menuPanelRecs().map((r) => r.id)); } catch { return false; }
-    for (const id of barGames.keys()) {
-      if (!ids.has(id)) continue;
-      if (promotedScreen === id) return true;
-      try { if (arr.promotedId?.() === id) return true; } catch { /* no arrangement */ }
-      if (!lay) { try { if (arr.stageRec()?.id === id) return true; } catch { /* none */ } continue; }
-      const slots = (Array.isArray(lay.slots) ? lay.slots : []).filter(Boolean);
-      if (slots.length === 1 && slots[0] === id) return true;
-    }
+    for (const id of barGames.keys()) if (ids.has(id) && panelFillsScreen(id)) return true;
     return false;
+  }
+  /** Is this panel all there is to see (the reading above, for one panel; `gameBarState` asks it too, row 2.718)? */
+  function panelFillsScreen(id) {
+    let lay = null;
+    try { lay = arr.layout(); } catch { return false; }
+    if (promotedScreen === id) return true;
+    try { if (arr.promotedId?.() === id) return true; } catch { /* no arrangement */ }
+    if (!lay) { try { return arr.stageRec()?.id === id; } catch { return false; } }
+    const slots = (Array.isArray(lay.slots) ? lay.slots : []).filter(Boolean);
+    return slots.length === 1 && slots[0] === id;
   }
   const barQuiet = createBarQuiet({ settings: () => settings.get() || {}, playing: gamePlaying, fills: gameFillsScreen });
   const placedBarEl = () => (useDashboard && plainBarState === 'off' ? kioskEl.querySelector('.tb-bar') : null);
@@ -10182,11 +10211,26 @@ export async function mountKiosk(root, {
   // seen of this screen (the window's, or the kiosk's own when it sits higher up a page). One finger only.
   let swipeFrom = null;
   const swipeBottom = () => Math.min(root.getBoundingClientRect().bottom, window.innerHeight || Infinity);
+  // (row 2.718) Two fingers down puts the bar away (bar_toggle.js `isBarSwipeAway`): the fingers' starts, then their ends.
+  let twoFrom = null;
+  const twoTo = new Map();
   const onSwipeStart = (e) => {
+    if (e.touches?.length === 2) {
+      twoFrom = { at: Date.now(), f: [...e.touches].map((t) => ({ id: t.identifier, x: t.clientX, y: t.clientY })) };
+      twoTo.clear();
+    } else if (e.touches?.length > 2) twoFrom = null;
     const t = e.touches?.length === 1 ? e.touches[0] : null;
     swipeFrom = t ? { x: t.clientX, y: t.clientY, t: Date.now() } : null;
   };
   const onSwipeEnd = (e) => {
+    if (twoFrom) {
+      for (const t of e.changedTouches || []) twoTo.set(t.identifier, { x: t.clientX, y: t.clientY });
+      if (!e.touches?.length) {
+        const { at, f } = twoFrom; twoFrom = null;
+        const [a, b] = f.map((p) => ({ from: p, to: twoTo.get(p.id) }));
+        if (!torn && barShowing() && isBarSwipeAway(a, b, Date.now() - at)) { swipeFrom = null; endBarHold(); hideBarByKey(); return; }
+      }
+    }
     const from = swipeFrom; swipeFrom = null;
     const t = e.changedTouches?.[0];
     if (torn || !from || !t || e.touches?.length) return;
@@ -10737,6 +10781,13 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(SHELL_MEDIA_FORWARD, (p) => { claimed(p); mediaPress('forward'); }));
   offsScreen.push(bus.subscribe(SHELL_MEDIA_TRACK_PREV, (p) => { claimed(p); mediaPress('track-prev'); }));
   offsScreen.push(bus.subscribe(SHELL_MEDIA_TRACK_NEXT, (p) => { claimed(p); mediaPress('track-next'); }));
+  // A game's own buttons on the placed bar (row 2.718): they changed, one was pressed, the bar shows them or stopped.
+  offsScreen.push(bus.subscribe(SHELL_GAME_BAR_CHANGED, () => tellGameBar()));
+  offsScreen.push(bus.subscribe(SHELL_GAME_BAR_PRESS, (p) => {
+    claimed(p);
+    if (p?.id && p.key) { try { barPanelImpl(p.id)?.barPress?.(p.key); } catch (err) { console.error('kiosk: game bar press', err); } }
+  }));
+  offsScreen.push(bus.subscribe(SHELL_GAME_BAR_SHOWN, (p) => gameBarShown(p?.id || null)));
   for (const t of ['music/now', 'music/controls-changed']) {
     offsScreen.push(bus.subscribe(t, () => { try { syncPlayPause(); } catch { /* not drawn yet */ } }));
   }
@@ -11177,6 +11228,7 @@ export async function mountKiosk(root, {
           playPause: () => playPauseState(), callControls: () => callState,
           pages: () => pagesState(),   // row 2.190: Previous page / Next page at mount (then SHELL_STATE `pages`)
           media: () => mediaState(),   // 2026-11-08: Stop, Rewind and Fast forward at mount (then SHELL_STATE `media`)
+          gameBar: () => gameBarState(),   // row 2.718: the buttons of a game that fills the screen (then SHELL_STATE `gameBar`)
           who: () => whoBarState(),    // ruling 34: the person button at mount (then SHELL_STATE `who`)
     mirror: () => mirrorState(), // row 2.191: Mirror dimmed with no camera, at mount (then SHELL_STATE `mirror`)
           bigger: () => biggerState(),

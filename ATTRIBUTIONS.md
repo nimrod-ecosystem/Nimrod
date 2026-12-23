@@ -178,3 +178,16 @@ six Halloween words' drawings added to `aac_symbols.js` on 2026-10-31.)
 
 Anything else added from outside — a font, a library, an icon set, a sound — gets a row here in
 the same shape as the one above, **before** it is committed.
+
+---
+
+## Word lists for the word games
+
+`web/client/word_builder_accept.js`, `web/client/word_hands_words.js`
+
+| | |
+|---|---|
+| **What** | Which strings count as words in Word builder, the crossword, the jumble and Word Hands. Word Hands also takes the second, bigger list |
+| **Source** | [SCOWL](http://wordlist.aspell.net/) (Spell Checker Oriented Word Lists) 2020.12.07, Kevin Atkinson: sizes up to 50 for the first file, up to 70 for the second |
+| **Licence** | SCOWL's own permissive terms (use, copy, change, distribute and sell, with the notice kept). The whole Copyright file is in the head of each of the two files |
+| **Made by** | `web/tools/word_builder_lists.py` and `web/tools/word_hands_list.py`, which filter it (letters a to z, a length, slurs out) |

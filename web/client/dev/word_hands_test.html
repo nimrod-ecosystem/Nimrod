@@ -34,6 +34,12 @@ import { expectFor } from '../health.js';
 import { mulberry32 } from '../rng.js';
 import * as R from '../word_hands.js';
 import { GAME, DEFAULTS, wayWords, turnWords } from '../modules/word_hands.js';
+import { MORE } from '../word_hands_words.js';
+import * as S from '../word_hands_stats.js';
+import * as C from '../word_contest.js';
+import { gameTables, tableWords } from '../data_hub.js';
+import { seriesOf } from '../data_table.js';
+import { heldBack } from '../word_filter.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -66,7 +72,7 @@ function fakeState(initial = {}) {
     subscribe(fn) { subs.add(fn); fn(v); return () => subs.delete(fn); }, flush() {}, load: async () => {}, startPolling() {}, destroy() {} };
 }
 let n = 0;
-function mount({ host = null, saved = {}, seed = 3, state = fakeState(saved) } = {}) {
+function mount({ host = null, saved = {}, seed = 3, state = fakeState(saved), extra = {} } = {}) {
   if (!host) {
     host = document.createElement('div');
     host.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:960px;height:540px';
@@ -75,7 +81,7 @@ function mount({ host = null, saved = {}, seed = 3, state = fakeState(saved) } =
   const said = [];
   const bus = createBus();
   const inst = mountModule(GAME, { mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null, instanceId: `wh${++n}`,
-    output: { say: (t) => { said.push(t); return `u${said.length}`; }, cancel() {} }, rand: mulberry32(seed) });
+    output: { say: (t) => { said.push(t); return `u${said.length}`; }, cancel() {} }, rand: mulberry32(seed), aiStorage: { getItem: () => null, setItem() {}, removeItem() {} }, ...extra });
   inst.init();
   const probe = () => inst.impl.__probe();
   const pub = (v) => bus.publish(`${GAME}/${v}`);
@@ -304,6 +310,130 @@ try {
     const n0 = t.said.length;
     t.pub('next');
     check('a closed panel answers nothing', t.said.length === n0 && !!last);
+  }
+
+  section('more words (row 2.719)');
+  {
+    check('*** NOG, JO, QI and QAT count, and so do ZA, XU, SUQ and CWM ***', (R.addPlayable(MORE), ['nog', 'jo', 'qi', 'qat', 'za', 'xu', 'suq', 'cwm'].every((w) => R.isWord(w))));
+    check('the Qu card is a plain Q where only that makes a word', R.spell(['q', 'i']) === 'qi' && R.spell(['q', 'a', 't']) === 'qat' && R.spell(['q', 'i', 't']) === 'quit' && R.spell(['s', 'q', 'x']) === 'squx');
+    check('the big list: over 50,000, none twice, no slurs, and none the computer uses', MORE.length > 50000 && new Set(MORE).size === MORE.length
+      && !MORE.some((w) => heldBack(w, 'adults')) && !R.vocabulary({ tier: 3 }).some((v) => R.FAVOURITES.includes(v.word) || R.TWO_MORE.includes(v.word)), String(MORE.length));
+    check('two-letter words off turns the new ones off too', !R.isWord('qi', { two: false }));
+    const g = R.newGame({ rand: mulberry32(1) }); R.take(g, 'deck'); give(g, 'qatx');
+    check('QAT is set down and scored: Qu 10, A 1, T 1', [...'qat'].every((f) => R.addLetter(g, idOf(g, f))) && R.setDown(g) && R.throwAway(g, idOf(g, 'x'), env()) && g.results[0].points === 12, J(g.results));
+  }
+
+  section('moving cards about (row 2.720)');
+  {
+    const g = R.newGame({ rand: mulberry32(1) }); g.round = 4; give(g, 'catdogx');
+    check('*** a word can be set down before the turn’s card is taken ***', g.phase === 'take' && lay(g, 'cat') && lay(g, 'dog'));
+    check('*** and the first one picked up while another is being spelled ***', R.pickUp(g, 0) && R.me(g).words.length === 1 && R.wordOf(R.me(g), R.me(g).words[0]) === 'dog');
+    R.addLetter(g, idOf(g, 'c')); R.addLetter(g, idOf(g, 'x'));
+    check('cards kept together are a group, not a word', R.setAside(g) && R.me(g).groups.length === 1 && !g.spelling.length && R.me(g).words.length === 1);
+    R.addLetter(g, idOf(g, 'a'));
+    check('going on with the group keeps the cards being worked on, as a group', R.resume(g, 0) && R.wordOf(R.me(g), g.spelling) === 'cx' && R.me(g).groups.length === 1 && R.wordOf(R.me(g), R.me(g).groups[0]) === 'a');
+    R.setAside(g); R.take(g, 'deck');
+    const left = R.me(g).hand.at(-1).id;
+    check('*** throwing a card leaves the words and the groups for the next turn ***', R.throwAway(g, left, env({ soloCalls: false })) && g.phase === 'take'
+      && R.me(g).words.length === 1 && R.me(g).groups.length === 2, J([R.me(g).words, R.me(g).groups]));
+    R.take(g, 'deck');
+    const inGroup = R.me(g).groups[0][0];
+    R.throwAway(g, inGroup, env({ soloCalls: false }));
+    check('...and a thrown card leaves its group', !R.me(g).groups.flat().includes(inGroup) && !g.spelling.includes(inGroup));
+    check('a card is in one place only', new Set([...R.me(g).words, ...R.me(g).groups, g.spelling].flat()).size === [...R.me(g).words, ...R.me(g).groups, g.spelling].flat().length);
+    R.stopRound(g, env()); R.nextRound(g);
+    check('a new hand starts with none', !R.me(g).groups.length && !R.me(g).words.length);
+    const old = JSON.parse(J(g)); old.players.forEach((p) => delete p.groups);
+    check('a game saved before this still opens', R.addLetter(R.readSaved(old), R.me(g).hand[0].id));
+
+    const t = mount(); t.pub('next'); t.go('solo'); give(t.probe().g, 'catdog'); t.pub('next');
+    const press = (sel) => t.host.querySelector(sel)?.click();
+    for (const k of ['c:1000', 'c:1001', 'c:1002', 'word', 'c:1003', 'c:1004']) press(`[data-key="${k}"]`);
+    press('[data-key="w:0"]');
+    check('*** by touch: CAT comes back with DO still being spelled ***', !t.probe().g.players[0].words.length && t.probe().g.spelling.length === 2);
+    press('[data-letter="1003"]');
+    check('a letter in the middle comes back by itself', t.probe().g.spelling.join() === '1004');
+    check('*** with one switch: keep together, then go on with it ***', t.go('aside') && t.go('g:0') && t.probe().g.spelling.length === 1);
+    t.state.set({ groups: false });
+    check('groups can be turned off', !t.probe().items.includes('aside'));
+  }
+
+  section('the scoreboard (row 2.721)');
+  {
+    const t = mount({ saved: { computers: 2 } });
+    t.pub('next'); t.go('computer');
+    check('everybody’s points while you play', t.host.querySelectorAll('.wh-board tbody tr').length === 3 && /has not played yet/.test(t.host.querySelector('.wh-board').textContent));
+    t.go('deck'); t.go('throw'); t.go(t.probe().items.find((k) => k.startsWith('t:')));
+    const words = [...t.host.querySelectorAll('.wh-did')].map((e) => e.textContent);
+    check('*** the moment you have thrown, they have played and it is your turn ***', t.probe().g.phase === 'take' && words[0] === 'your turn' && words.slice(1).every((w) => /^(took|threw) |is out/.test(w)), words.join('|'));
+    t.state.set({ ownScore: 'off' });
+    check('it goes with the score', !t.host.querySelector('.wh-board'));
+    t.state.set({ ownScore: undefined, board: false });
+    check('...and has a setting of its own', !t.host.querySelector('.wh-board') && /point/.test(t.host.querySelector('.wh-others').textContent));
+  }
+
+  section('how a round compares, and the data panels (row 2.722)');
+  {
+    const day = 864e5, now = Date.parse('2026-12-22T12:00:00Z');
+    const ev = (ago, d) => ({ kind: 'round', created_at: new Date(now - ago * day).toISOString(), data: { game: 'word_hands', way: 'solo', rounds: 8, hand: 5, total: 40, gid: `a${ago}`, ...d } });
+    const events = [ev(20, { round: 3, points: 30 }), ev(3, { round: 3, points: 10 }), ev(2, { round: 3, points: 26 }), ev(1, { round: 3, points: 4, way: 'computer' }), ev(1, { round: 2, points: 99 }),
+      { kind: 'trial', created_at: new Date(now).toISOString(), data: { game: 'algebra' } }, { kind: 'round', data: null }];
+    const rows = S.roundsOf(events);
+    const me = { gid: 'z', round: 3, rounds: 8, points: 20, total: 47, way: 'solo' };
+    const l = S.roundLines(rows, me, now);
+    check('*** the average is over the same round, played the same way: 30, 10 and 26 make 22 ***', l[0] === 'Your average round 3 is 22 points.', l.join(' | '));
+    check('*** the place this week leaves out last month’s: 26 beats 20, 10 does not ***', l[1] === 'It is your 2nd best round 3 in the last 7 days, of 3.', l[1]);
+    check('the game so far', l[2] === 'You have 47 after round 3. Your average by then is 40.', l[2]);
+    check('a first round says nothing', !S.roundLines([], me, now).length && !S.roundLines([{ ...me, at: now }], me, now).length);
+    check('1st to 23rd', [1, 2, 3, 4, 11, 12, 13, 21, 22, 23].map(S.bestWords).join() === 'best,2nd best,3rd best,4th best,11th best,12th best,13th best,21st best,22nd best,23rd best');
+    const tb = gameTables(events)[0];
+    const series = seriesOf(tb.rows);
+    check('*** the Data manager and Charts read the rounds as a table ***', tb.rows.length === 5 && series.length === 2 && series.every((s) => s.numeric) && tableWords(tb.id) === 'Word Hands (game results)', J(series.map((s) => s.what)));
+    check('no rounds, no table', !gameTables([]).length);
+
+    const kept = [];
+    const makeEvents = (key) => ({ load: async () => {}, get: () => ({ events: [...events.slice(0, 0), ...kept] }), subscribe: () => () => {}, destroy() {},
+      append: async (kind, data) => { kept.push({ kind, data, created_at: new Date().toISOString(), key }); } });
+    const t = mount({ extra: { makeEvents } });
+    const round = () => { t.go('deck'); t.go('throw'); t.go(t.probe().items.find((k) => k.startsWith('t:'))); if (t.probe().g.phase !== 'counted') { t.go('stop'); } };
+    t.pub('next'); t.go('solo'); round();
+    check('*** a finished round is kept once, on the game results ***', kept.length === 1 && kept[0].key === 'gameplay' && kept[0].kind === 'round' && kept[0].data.round === 1 && Number.isFinite(kept[0].data.points), J(kept));
+    t.pub('next'); t.state.set({ showWay: false });
+    check('...and not again for a redraw', kept.length === 1);
+    const again = mount({ extra: { makeEvents } });
+    await new Promise((r) => setTimeout(r, 50));
+    again.pub('next'); again.go('solo');
+    check('one line while you play', /^Your round 1: average \d+, best \d+$/.test(again.host.querySelector('.wh-mini')?.textContent || ''), again.host.querySelector('.wh-mini')?.textContent);
+    again.state.set({ showStats: 'off' });
+    check('...and none when it is off', !again.host.querySelector('.wh-mini'));
+    let whole = null;
+    { const g = R.newGame({ lastHand: 3, rand: mulberry32(2) }); g.gid = 'w'; R.stopRound(g, env()); whole = S.roundRow(g); }
+    check('the last round is marked as the end of a game', whole.end === true && whole.round === 1 && whole.rounds === 1);
+  }
+
+  section('contesting a word (row 2.723)');
+  {
+    const asked = [];
+    let answer = '{"word": true, "means": "a made-up thing"}';
+    const ai = (o = {}) => ({ backend: 'local', settings: () => ({ baseUrl: 'http://127.0.0.1:11434/v1' }), chat: async (m) => { asked.push(m); return { ok: true, text: answer }; }, ...o });
+    const spelled = (extra) => { const t = mount({ extra }); t.pub('next'); t.go('solo'); t.go('deck'); give(t.probe().g, 'zvkx'); for (const k of ['c:1000', 'c:1001', 'c:1002', 'word']) t.go(k); return t; };
+    const t = spelled({ ai: ai() });
+    check('a word turned down can be asked about, and nobody has been yet', t.probe().contest?.state === 'offer' && /Ask Nimrod about ZVK/.test(t.host.querySelector('[data-key="contest"]').textContent) && !asked.length);
+    t.go('contest');
+    check('the game goes on while it is asked', t.probe().contest.state === 'asking' && t.probe().items.includes('throw'));
+    await new Promise((r) => setTimeout(r, 20));
+    check('*** a yes sets it down, says what it means, and counts from then on ***', asked.length === 1 && t.probe().g.players[0].words.length === 1 && /a made-up thing/.test(t.line()) && R.isWord('zvk')
+      && t.state.get().stats.kept[0].w === 'zvk', t.line());
+    check('only the word is sent', J(asked[0].at(-1)) === J({ role: 'user', content: 'Is "zvk" a word?' }));
+    answer = '{"word": false, "means": ""}';
+    const no = mount({ extra: { ai: ai() } }); no.pub('next'); no.go('solo'); no.go('deck'); give(no.probe().g, 'zvjx');
+    for (const k of ['c:1000', 'c:1001', 'c:1002', 'word', 'contest']) no.go(k);
+    await new Promise((r) => setTimeout(r, 20));
+    check('*** a no is not the end of it: you can still count it ***', /does not think ZVJ/.test(no.line()) && no.go('contest') && no.probe().g.players[0].words.length === 1);
+    check('a yes with no meaning is not a yes; nonsense is no answer', !C.readVerdict('{"word":true,"means":""}').word && !C.readVerdict('sure!').ok && C.readVerdict('Here: {"word":true,"means":"x"}').word);
+    check('*** a paid AI is not asked unless the setting says so ***', C.contestAI({ ai: ai({ backend: 'claude' }) }) === null && !!C.contestAI({ ai: ai({ backend: 'claude' }) }, 'any')
+      && C.contestAI({ ai: ai({ settings: () => ({ baseUrl: 'https://api.example.com/v1' }) }) }) === null && C.contestAI({ ai: ai() }, 'off') === null);
+    check('an AI that fails is no answer, not an error', (await C.askAboutWord({ chat: async () => { throw new Error('test'); } }, 'x')).ok === false);
   }
 
   section('how it looks: the live panels below');

@@ -22,6 +22,7 @@ import { readDocText, DOC_EXT, PDF_EXT } from './doc_text.js';
 import { remoteFolder, remoteBase, remoteName } from './records_remote.js';
 import { todoTable } from './todo_table.js';
 import { TODO_FOLDER } from './todo_folder.js';
+import { roundsTable } from './word_hands_stats.js';
 import { IMPORT_SOURCE, TIMELINE_FILE } from './health_import.js';
 
 export const DATA_FOLDER_KEY = 'folder:data';
@@ -128,6 +129,15 @@ export async function listTodoLists(dir, { max = DATA_MAX_FILES } = {}) {
     }
   } catch { /* an unreadable folder lists nothing */ }
   return { files: out, more };
+}
+
+/**
+ * GAME RESULTS AS TABLES (row 2.722): the one source here that is not a folder. `events`: the person's game results, as the
+ * runtime hands them to a panel (telemetry.js GAMEPLAY_STREAM). A game that keeps its rounds adds its own table here.
+ */
+export function gameTables(events) {
+  const t = roundsTable(events);
+  return t.rows.length ? [{ id: t.name, source: 'games', path: t.name.slice(t.name.indexOf(':') + 1), rows: t.rows, dated: true, problems: 0, roles: t.roles, wide: [] }] : [];
 }
 
 /** Read the tables of every source: [{ id: 'health:Sorted/labs.csv', source, path, rows, dated, problems, roles, skipped }]. */
@@ -260,7 +270,7 @@ export function dataHub(name = 'main') {
 }
 
 /** A table's id in words: its file, and which folder. PURE. */
-export const tableWords = (id) => { const i = String(id).indexOf(':'); const src = String(id).slice(0, i); return `${String(id).slice(i + 1)} (${src === 'health' ? 'health folder' : src === 'data' ? 'data folder' : src === 'remote' ? 'records on another computer' : src === 'todo' ? 'to-do list' : src})`; };
+export const tableWords = (id) => { const i = String(id).indexOf(':'); const src = String(id).slice(0, i); return `${String(id).slice(i + 1)} (${src === 'health' ? 'health folder' : src === 'data' ? 'data folder' : src === 'remote' ? 'records on another computer' : src === 'todo' ? 'to-do list' : src === 'games' ? 'game results' : src})`; };
 /** A series' name with its table when two tables have the same name in them. PURE. */
 export const seriesLabel = (s, all = []) => (all.filter((x) => x.what.toLowerCase() === s.what.toLowerCase()).length > 1 ? `${s.what} (${tableWords(s.table).replace(/ \(.*$/, '')})` : s.what);
 

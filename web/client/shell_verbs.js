@@ -31,6 +31,16 @@ export const SHELL_MEDIA_FORWARD = 'shell/media-forward';
 // Previous track and Next track (Mike, 2026-11-10): the same way, either side of them. kiosk.js mediaPress.
 export const SHELL_MEDIA_TRACK_PREV = 'shell/media-track-prev';
 export const SHELL_MEDIA_TRACK_NEXT = 'shell/media-track-next';
+// A GAME'S OWN BUTTONS ON THE BAR (row 2.718, Mike 2026-12-22: the bar "was covering up the buttons the whole time" on a
+// phone, and "Maybe we should just make the transport bar like a part of the game"). A panel whose module has
+// `barButtons()` ([{ key, label, on }], or null for none now) lends them to the placed bar while it is the only thing on
+// the screen. The panel says CHANGED `{ id }` when they change; SHELL_STATE carries `gameBar: { id, name, items } | null`; the
+// bar says PRESS `{ id, key }` and SHOWN `{ id | null }`: whose buttons can be seen on it now. kiosk.js tells the module
+// (`barPress(key)`, `barCarries(on)`), which draws its own buttons whenever the bar is not showing them. So a bar put
+// away, a bar that fails, or a screen with no such bar leaves the game exactly as it was before this.
+export const SHELL_GAME_BAR_CHANGED = 'shell/game-bar-changed';
+export const SHELL_GAME_BAR_PRESS = 'shell/game-bar-press';
+export const SHELL_GAME_BAR_SHOWN = 'shell/game-bar-shown';
 export const SHELL_MIRROR = 'shell/mirror';        // the camera full screen
 // Nimrod, the context help (row 2.37): the shell's one cat explains whatever is picked. One cat per
 // screen, whichever bar was pressed -- two bars each bringing their own would be two cats.

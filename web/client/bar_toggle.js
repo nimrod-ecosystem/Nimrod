@@ -95,6 +95,19 @@ export function isBarSwipe(start, end, bottom) {
   return start.y >= bottom - edge && rise >= BAR_SWIPE_RISE_PX && Math.abs(end.x - start.x) < rise
     && end.t - start.t <= BAR_SWIPE_MS;
 }
+// *** TWO FINGERS DOWN PUTS THE BAR AWAY (row 2.718, Mike 2026-12-22: "maybe like double finger swipe down or something to
+// hide transport bar if we don't already have that"). *** There was the bar's own "Hide" button and the T key, and no
+// gesture. It is the same press as those, with the same quiet period, and the swipe up from the bottom is the way back.
+// ANYWHERE on the screen, not only on the bar: two fingers down is nobody's tap, and the bar may be the small thing in
+// the way. Both fingers go down at least as far as the swipe up rises, more down than sideways, in the same time; and
+// they stay about as far apart as they were (within that same distance), so a pinch is not one.
+/** `a`, `b`: two fingers, each { from: { x, y }, to: { x, y } }; `ms`: how long it took. */
+export function isBarSwipeAway(a, b, ms) {
+  if (!a?.from || !a.to || !b?.from || !b.to || !(ms <= BAR_SWIPE_MS)) return false;
+  const down = (f) => f.to.y - f.from.y >= BAR_SWIPE_RISE_PX && Math.abs(f.to.x - f.from.x) < f.to.y - f.from.y;
+  const apart = (k) => Math.hypot(a[k].x - b[k].x, a[k].y - b[k].y);
+  return down(a) && down(b) && Math.abs(apart('to') - apart('from')) < BAR_SWIPE_RISE_PX;
+}
 
 export const BAR_TOGGLE_KEY_BINDINGS = Object.freeze([Object.freeze({
   id: 'default/bar-toggle', actionId: BAR_TOGGLE_ACTION, device: 'keyboard', control: BAR_TOGGLE_CONTROL,

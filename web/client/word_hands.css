@@ -28,6 +28,23 @@ button.wh-card,.wh-spot,button.wh-word{cursor:pointer}
 .wh-word{--wh-small:calc(var(--wh-cw) * .7);display:inline-flex;gap:2px;padding:3px;border:2px solid var(--border);border-radius:10px;background:none;color:inherit;font:inherit}
 .wh-word .wh-card{--wh-cw:var(--wh-small)}
 .wh-word[data-spelling]{border-style:dashed;border-color:var(--text)}
+.wh-word{position:relative}
+.wh-word[data-group]{border-style:dotted;border-color:var(--text-soft)}
+.wh-up{position:absolute;right:-7px;top:-9px;min-width:20px;height:20px;border-radius:10px;border:1px solid var(--border);background:var(--surface);
+  font-style:normal;font-size:13px;line-height:18px;text-align:center}
+.wh-word:disabled .wh-up{display:none}
+.wh-letter{padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}
+.wh-board{margin-left:auto;border-collapse:collapse;font-size:clamp(13px,2.6cqmin,26px)}
+.wh-board caption{text-align:right;color:var(--text-soft);padding:0 .3em .1em}
+.wh-board th,.wh-board td{padding:.1em .3em;text-align:left;border-top:1px solid var(--border);font-weight:600}
+.wh-board td[data-total]{text-align:right;font-weight:800}
+.wh-board [data-me] th{color:var(--text-strong);text-decoration:underline}
+.wh-did{color:var(--text-soft);font-weight:400}
+.wh-ahead{font-weight:400;font-size:.85em;color:var(--text-soft);border:1px solid var(--border);border-radius:.6em;padding:0 .35em}
+.wh-mini{margin:.2em 0 0;color:var(--text-soft);font-size:clamp(12px,2.4cqmin,22px)}
+.wh-stats{margin:0 auto auto;padding:0;list-style:none;font-size:clamp(14px,3cqmin,28px);text-align:center}
+@container (max-width:480px){.wh-board .wh-did{display:block;padding-top:0;border-top:0;font-size:12px}.wh-board tr{display:grid;grid-template-columns:1fr auto;border-top:1px solid var(--border)}
+  .wh-board th,.wh-board td{border-top:0}.wh-board .wh-did{grid-column:1 / -1}}
 .wh-hand{display:flex;flex-wrap:wrap;gap:var(--wh-gap);justify-content:center}
 /* The switch cursor: a thick ring and a marker, so the lit thing reads without colour (as solitaire.css). */
 .wh [data-on="1"]{outline:4px solid var(--scan-ring, var(--focus, var(--link)));outline-offset:2px;box-shadow:0 0 0 2px var(--surface);z-index:1}

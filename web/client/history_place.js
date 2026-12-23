@@ -81,8 +81,8 @@ export const HISTORY_FOLDER = 'History';             // inside the Data folder
 export const HISTORY_KINDS = Object.freeze({
   plays: Object.freeze({ stream: 'plays', kinds: Object.freeze(['play']), title: 'What played',
     what: 'which photo, video or song played, and when', def: 'device', places: Object.freeze(['device', 'folder', 'us']) }),
-  games: Object.freeze({ stream: 'gameplay', kinds: Object.freeze(['trial']), title: 'Game results',
-    what: 'each answer in a game: right or wrong, and how long it took', def: 'device',
+  games: Object.freeze({ stream: 'gameplay', kinds: Object.freeze(['trial', 'round']), title: 'Game results',   // round: row 2.722, word_hands_stats.js
+    what: 'each answer in a game: right or wrong, and how long it took; and each finished round’s points', def: 'device',
     places: Object.freeze(['device', 'folder', 'us', 'log']) }),
   words: Object.freeze({ stream: 'words', kinds: Object.freeze(['select']), title: 'AAC board words',
     what: 'each word chosen on the AAC board', def: 'device', places: Object.freeze(['device', 'folder', 'us', 'log']) }),
