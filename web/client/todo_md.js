@@ -33,6 +33,8 @@
 //   * #owner/<who>: who does it (#by stays who added it; on a person's own list the two are often the same).
 //   * #kind/<what>: what sort of task (code, research, data, typo, move ...), so a list can say which kinds get a check.
 //   * #check/<who>: who checks it. Named: it gets a check whatever its kind.
+//   * #tell/<who>: who to tell when it is done (row 2.741; Mike, 2026-12-23: "who do I report to when I'm done?"). Left out, it
+//     is whoever added it (tellWho), so most tasks never need the tag: it is for work asked for on somebody else's behalf.
 //   * status: done is the box ([x]); doing is #status/doing, or the Tasks plugin's own [/]; waiting for a check is
 //     #status/check; anything else is to do. ARGUED, tags and not more box letters: Obsidian without the plugin draws
 //     every letter but a space as TICKED, so "waiting for a check" as [?] would look done to anybody reading the file
@@ -72,6 +74,7 @@ const tagRe = (name) => new RegExp(`(?:^|[ \\t])#${name}\\/([A-Za-z0-9_-]+)`);
 const OWNER_RE = tagRe('owner');
 const KIND_RE = tagRe('kind');
 const CHECK_RE = tagRe('check');
+const TELL_RE = tagRe('tell');
 const STATUS_RE = tagRe('status');
 export const TASK_STATUSES = Object.freeze(['todo', 'doing', 'check', 'done']);
 const EST_RE = /(?:^|[ \t])~(?:(\d{1,3})h(?:(\d{1,4})m)?|(\d{1,4})m)(\?)?(?=[ \t]|$)/;
@@ -99,7 +102,7 @@ export function readTaskLine(line) {
   let rest = m[4];
   // [/] is the Tasks plugin's "in progress", not done (WHO DOES IT, above); every other letter is done, as before.
   const out = { indent: m[1], bullet: m[2], box: m[3], done: m[3] !== ' ' && m[3] !== '/', id: null, due: null, doneOn: null,
-    priority: 'normal', by: null, owner: null, kind: null, checker: null, status: 'todo', estimate: null, estimateGuess: false, created: null };
+    priority: 'normal', by: null, owner: null, kind: null, checker: null, tell: null, status: 'todo', estimate: null, estimateGuess: false, created: null };
   const id = ID_RE.exec(rest);
   if (id) { out.id = id[1]; rest = rest.slice(0, id.index); }
   const due = DUE_RE.exec(rest);
@@ -116,6 +119,7 @@ export function readTaskLine(line) {
   out.owner = take(OWNER_RE);
   out.kind = take(KIND_RE);
   out.checker = take(CHECK_RE);
+  out.tell = take(TELL_RE);
   const est = EST_RE.exec(rest);
   if (est) {
     const mins = Number(est[1] || 0) * 60 + Number(est[2] || est[3] || 0);
@@ -136,6 +140,7 @@ export function drawTaskLine(t) {
   if (t.owner) parts.push(`#owner/${t.owner}`);
   if (t.kind) parts.push(`#kind/${t.kind}`);
   if (t.checker) parts.push(`#check/${t.checker}`);
+  if (t.tell) parts.push(`#tell/${t.tell}`);
   if (estimateWords(t.estimate)) parts.push(`~${estimateWords(t.estimate)}${t.estimateGuess ? '?' : ''}`);
   // Doing on a [/] line stays [/] (the plugin's own way); doing anywhere else, and waiting for a check, are tags.
   const status = t.done ? 'done' : t.status || 'todo';
@@ -147,6 +152,12 @@ export function drawTaskLine(t) {
   if (t.id) parts.push(`^${t.id}`);
   const box = t.done ? (t.box && t.box !== ' ' && t.box !== '/' ? t.box : 'x') : status === 'doing' && t.box === '/' ? '/' : ' ';
   return `${t.indent || ''}${t.bullet || '-'} [${box}] ${parts.filter(Boolean).join(' ')}`;
+}
+
+/** Who to tell when a task is done: #tell, else whoever added it; null when that is the one doing it, or nobody is named. PURE. */
+export function tellWho(t) {
+  const who = t?.tell || t?.by || null;
+  return who && String(who).toLowerCase() !== String(t.owner || '').toLowerCase() ? who : null;
 }
 
 /**
@@ -257,7 +268,7 @@ function lineIndex(doc, ref) {
 }
 
 /**
- * Change one task: { done, status, text, due, priority, by, owner, kind, checker, estimate, estimateGuess, note } (any). Only that line
+ * Change one task: { done, status, text, due, priority, by, owner, kind, checker, tell, estimate, estimateGuess, note } (any). Only that line
  * changes, plus `note` added as a step under it. A task with no id is given one now (Nimrod changed it, so it can be
  * found again). Returns { text, id } or null when there is no such task.
  */
@@ -272,7 +283,7 @@ export function updateTask(fileText, ref, patch = {}, { now = new Date(), rand =
   if ('due' in patch) next.due = patch.due && ISO_DAY.test(patch.due) ? patch.due : null;
   if ('priority' in patch) next.priority = PRIORITY_SIGNS[patch.priority] ? patch.priority : 'normal';
   if ('by' in patch) next.by = typeof patch.by === 'string' && NAME_OK.test(patch.by) ? patch.by : null;
-  for (const k of ['owner', 'kind', 'checker']) if (k in patch) next[k] = typeof patch[k] === 'string' && NAME_OK.test(patch[k]) ? patch[k] : null;
+  for (const k of ['owner', 'kind', 'checker', 'tell']) if (k in patch) next[k] = typeof patch[k] === 'string' && NAME_OK.test(patch[k]) ? patch[k] : null;
   if ('estimate' in patch) {
     const n = Math.round(Number(patch.estimate));
     next.estimate = Number.isFinite(n) && n > 0 ? n : null;
@@ -303,7 +314,7 @@ export function updateTask(fileText, ref, patch = {}, { now = new Date(), rand =
 }
 
 /**
- * Add a task: { text, due, created, priority, by, owner, kind, checker } at the end of the list, or as the last sub-task of `under` (an
+ * Add a task: { text, due, created, priority, by, owner, kind, checker, tell } at the end of the list, or as the last sub-task of `under` (an
  * id). Returns { text, id }. Empty words add nothing (null). `created` (YYYY-MM-DD) writes the Tasks plugin's ➕ day added; the
  * To-do module passes today when its "Write the day a task is added" is on (row 2.679), so "date added" can sort it.
  */
@@ -319,7 +330,8 @@ export function addTask(fileText, task = {}, { under = null, now = new Date(), r
     by: typeof task.by === 'string' && NAME_OK.test(task.by) ? task.by : null,
     owner: typeof task.owner === 'string' && NAME_OK.test(task.owner) ? task.owner : null,
     kind: typeof task.kind === 'string' && NAME_OK.test(task.kind) ? task.kind : null,
-    checker: typeof task.checker === 'string' && NAME_OK.test(task.checker) ? task.checker : null, status: 'todo' };
+    checker: typeof task.checker === 'string' && NAME_OK.test(task.checker) ? task.checker : null,
+    tell: typeof task.tell === 'string' && NAME_OK.test(task.tell) ? task.tell : null, status: 'todo' };
   const lines = doc.lines.slice();
   // A file that ends with a newline splits into a last empty line: insert before it, so the file keeps its ending.
   const endsBlank = lines.length > 0 && lines[lines.length - 1] === '';
