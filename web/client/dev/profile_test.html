@@ -104,7 +104,7 @@ function box(wrap = '') {
 
 async function mountCard({ subject = null, ai = fakeAI(), person = 'p1', personRows = {}, people = [{ id: 'p1', name: 'Sam' }, { id: 'p2', name: 'Lee' }],
                            shared = [], screens = fakeScreens({ people, shared }), output = fakeOutput(), bus = createBus(), rooms = true, id = 'pf1', wrap = '',
-                           isScreen = undefined } = {}) {
+                           isScreen = undefined, owner = false } = {}) {
   const mount = box(wrap);
   // A followed link is recorded, never navigated: this page must stay where it is.
   const followed = [];
@@ -113,9 +113,10 @@ async function mountCard({ subject = null, ai = fakeAI(), person = 'p1', personR
   for (const [k, v] of Object.entries(personRows)) { const [pid, key] = k.split('/'); persons.make(pid, key, v); }
   const states = bank();
   const state = fakeState(subject ? { [SUBJECT_KEY]: subject } : {});
-  const goes = [];
+  const goes = [], asked = [];
+  const fetchImpl = async (url) => { asked.push(url); return new Response(JSON.stringify({ user: 'x', site_owner: owner }), { status: 200 }); };
   bus.subscribe(DASHBOARD_GO_TOPIC, (p) => { goes.push(p); p.claim?.(); });
-  const inst = mountModule('profile', { mount, bus, state, events: null, output, user: null, profileId: 'host', personId: person, instanceId: id, ai,
+  const inst = mountModule('profile', { mount, bus, state, events: null, output, user: null, profileId: 'host', personId: person, instanceId: id, ai, fetchImpl,
     profiles: screens, makePersonState: (pid, key) => persons.make(pid, key),
     ...(isScreen !== undefined ? { isScreen } : {}),
     ...(rooms ? { nestMakeState: (key, opts, pid) => states.make(pid, key) } : {}) });
@@ -124,7 +125,7 @@ async function mountCard({ subject = null, ai = fakeAI(), person = 'p1', personR
   const doBtn = (what, n = 0) => mount.querySelectorAll(`[data-pf-do="${what}"]`)[n];
   const probe = () => inst.impl.__probe();
   const type = async (text) => { q('[data-pf-field="say"]').value = text; doBtn('send').click(); await inst.impl.__settled(); };
-  return { mount, inst, q, doBtn, probe, type, bus, output, ai, screens, persons, states, state, goes, followed,
+  return { mount, inst, q, doBtn, probe, type, bus, output, ai, screens, persons, states, state, goes, followed, asked,
     done: () => { inst.destroy(); (wrap ? mount.parentElement : mount).remove(); } };
 }
 
@@ -148,6 +149,32 @@ try {
     const nobody = await mountCard({ person: null });
     check('*** no subject and nobody to show (signed out, a preview): Nimrod ***', nobody.q('[data-pf-name]')?.textContent === 'Nimrod');
     nobody.done();
+  }
+
+  // ============================================================================================
+  section('*** the AIs that build the site: for the site\'s owner only (row 2.731) ***');
+  {
+    const settle = () => new Promise((r) => setTimeout(r, 60));
+    const them = await mountCard({ owner: false });
+    check('looking at a card asks nothing', them.asked.length === 0);
+    them.doBtn('pick').click(); await settle();
+    check('*** anybody else: not in the list ***', them.asked.join() === '/api/me' && !/Relay/.test(them.mount.textContent) && /Tally/.test(them.mount.textContent));
+    them.done();
+    const left = await mountCard({ owner: false, subject: { kind: 'ai', id: 'team-relay' } });
+    check('...nor shown by a panel that names one', !/Relay/.test(left.mount.textContent) && !!left.doBtn('pick'));
+    left.done();
+    const o = await mountCard({ owner: true });
+    o.doBtn('pick').click(); await settle();
+    const relay = o.q('[data-pf-id="ai:team-relay"]');
+    check('*** the owner: in the list under Who… ***', !!relay);
+    relay.click(); await settle();
+    check('its name, its face, its own words', o.q('[data-pf-name]').textContent === 'Relay' && /^I’m Relay\./.test(o.q('[data-pf-line]').textContent)
+      && !!o.q('[data-avatar-shown="drawn"] svg'));
+    check('*** Talk is dimmed and says why: another AI would be using its name ***', o.doBtn('talk').disabled && /another AI using its name/.test(o.doBtn('talk').title));
+    o.done();
+    const kept = await mountCard({ owner: true, subject: { kind: 'ai', id: 'team-relay' } });
+    check('a panel left on it opens on it', kept.q('[data-pf-name]')?.textContent === 'Relay');
+    kept.done();
   }
 
   // ============================================================================================

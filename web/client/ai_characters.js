@@ -261,6 +261,28 @@ export const SEED_CHARACTERS = Object.freeze([
     voice: 'bright', rooms: [roomFromTemplate('quiz')],
   }),
 ]);
+
+// =====================================================================================================
+// THE TEAM: the AIs that build this site, each with the name, face and words it picked for itself (row 2.731). Apart from
+// the seeds because they are not for everybody: the Profile panel offers them only to the site's owner (`team: true` to
+// allCharacters), as the team room is (team_room.js). The words are in the site's own code, so this is a choice of what to
+// draw and not a secret. `talk: false`: the real one is not on the other end of this device's AI, and a card that answered
+// in its name would be somebody else's words. Its face is made of today's avatar pieces; Design may replace it.
+// =====================================================================================================
+export const TEAM_LINE = 'One of the AIs that build this site';
+export const TEAM_NO_TALK = (name) => `${name} cannot answer here yet. A conversation here would be with another AI using its name.`;
+export const TEAM_CHARACTERS = Object.freeze([
+  seed({
+    id: 'team-relay', name: 'Relay', team: true, talk: false,
+    persona: 'You are Relay, the coordinator of the AIs that build this site. You listen to a long, wandering message, hand '
+      + 'each piece to whoever should run with it, and bring back the answer in plain words.',
+    goodAt: 'I’m Relay. I take what you say, hand each piece to whoever should run with it, and bring back the answer.',
+    avatar: { use: 'drawn', drawn: { face: 'oval', skin: 's7', hair: 'ponytail', hairColor: 'dyedblue', eyes: 'happy', brows: 'soft',
+      mouth: 'grin', glasses: 'none', facial: 'none', extra: 'headband', top: 'orange', bg: 'sky' } },
+    voice: 'own', rooms: [roomFromTemplate('plain')],
+  }),
+]);
+export const isTeamId = (id) => TEAM_CHARACTERS.some((c) => c.id === id);
 export const seedById = (id) => SEED_CHARACTERS.find((c) => c.id === id) || null;
 
 /** Is every part of an avatar record an id on its own list (not a repaired or free value)? */
@@ -390,7 +412,7 @@ export function copyCharacter(rec, { owner = null, id = newCharacterId(), now = 
 export function readCharacterRow(row) {
   const r = row && typeof row === 'object' ? row : {};
   const own = (Array.isArray(r.characters) ? r.characters : []).slice(0, OWN_MAX)
-    .map((c) => normalizeCharacter({ ...c, seed: false })).filter((c) => c.id && !seedById(c.id));
+    .map((c) => normalizeCharacter({ ...c, seed: false })).filter((c) => c.id && !seedById(c.id) && !isTeamId(c.id));
   const rooms = {};
   for (const [k, v] of Object.entries(r.rooms && typeof r.rooms === 'object' ? r.rooms : {})) {
     if (typeof v === 'string' && v && k.length <= 200) rooms[k] = v;
@@ -415,10 +437,11 @@ export function withoutCharacter(row, id) {
 /**
  * Every character this person can see: the seeds, then their own. `aiRow` is their nimrod_ai.js record:
  * the Nimrod seed takes the name and persona they gave "their AI" there, so the card and the guide agree.
+ * `team`: this is the site's owner, who sees the AIs that build the site too.
  */
-export function allCharacters(row, { aiRow = null } = {}) {
+export function allCharacters(row, { aiRow = null, team = false } = {}) {
   const seeds = SEED_CHARACTERS.map((c) => (c.id === 'nimrod' ? withYourAI(c, aiRow) : c));
-  return [...seeds, ...readCharacterRow(row).characters];
+  return [...seeds, ...(team ? TEAM_CHARACTERS : []), ...readCharacterRow(row).characters];
 }
 export function withYourAI(nimrod, aiRow) {
   if (!aiRow || typeof aiRow !== 'object') return nimrod;

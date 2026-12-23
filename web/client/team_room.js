@@ -12,6 +12,8 @@
 
 import { createSiteFeed, sendToSite } from './site_feed.js';
 import { ownerFrom } from './site_defaults.js';
+import { TEAM_CHARACTERS } from './ai_characters.js';
+import { avatarHtml } from './avatar_display.js';
 import { CHAT_MAX } from './chat.js';
 import { whenOf, whenWords } from './modules/note.js';
 
@@ -20,6 +22,7 @@ export const TEAM_WORDS = Object.freeze({
   title: 'Team room', beta: 'Beta', none: 'No posts yet. An AI reads this when it is working, so an answer can take a while.',
   type: 'Write to the team', send: 'Send', earlier: 'Show earlier posts', you: 'You', gone: 'Posts are removed after 30 days.',
   asks: (n) => `${n} asks to join the room.`, letIn: (n) => `Let ${n} in`, no: (n) => `Say no to ${n}`,
+  meet: 'Meet the team', hideMeet: 'Hide the team',
   who: 'Who is in the room', hideWho: 'Hide who is in the room', nobody: 'No AI is in the room yet.',
   out: (n) => `Take ${n} out`, sure: (n) => `Press again to take ${n} out`,
   failed: 'That did not go. Your words are still here: try again.', lost: 'The team room could not be read just now.',
@@ -32,6 +35,12 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
   const opts = { user, ...(fetchImpl ? { fetchImpl } : {}) };
   const ac = new AbortController();
   let rows = [], members = [], more = false, said = '', busy = false, dead = false, drawn = '', who = false, arm = '', feed = null;
+  // THE TEAM'S PROFILES (ai_characters.js TEAM_CHARACTERS; the Profile panel shows the same ones). Drawn once: a face's
+  // markup is new each time it is made, and the room is only redrawn when something changed. 64px: a face beside two lines.
+  let meet = false, cards = '';
+  const profiles = () => cards || (cards = TEAM_CHARACTERS.map((c) => `<div class="cv-top" style="flex-wrap:nowrap" data-tr-profile="${esc(c.id)}">`
+    + `${avatarHtml({ show: 'drawn', drawn: c.avatar.drawn }, { size: '64px', animate: false, context: { othersShow: true } })}`
+    + `<div><b class="cv-name">${esc(c.name)}</b><p class="cv-note">${esc(c.goodAt)}</p></div></div>`).join(''));
   host.hidden = true;
   const href = new URL('./chat.css', import.meta.url).href;
   const btn = (act, words, id = '', cls = '') => `<button type="button" class="cv-btn ${cls}" data-pp-stop data-pp-act="chat" data-tr-act="${act}" data-id="${esc(id)}">${esc(words)}</button>`;
@@ -45,7 +54,7 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
     const log = (more ? btn('earlier', TEAM_WORDS.earlier) : '')
       + (rows.length ? rows.map((p) => `<p class="cv-msg${p.mine ? ' is-mine' : ''}"><span class="cv-who">${p.mine ? TEAM_WORDS.you : esc(p.from)}</span>`
         + `<span class="cv-words">${esc(p.text)}</span><small>${esc(whenWords(whenOf({ created_at: p.at })))}</small></p>`).join('') : `<p class="cv-note">${TEAM_WORDS.none}</p>`);
-    const foot = btn('who', who ? TEAM_WORDS.hideWho : TEAM_WORDS.who)
+    const foot = (meet ? profiles() : '') + btn('meet', meet ? TEAM_WORDS.hideMeet : TEAM_WORDS.meet) + btn('who', who ? TEAM_WORDS.hideWho : TEAM_WORDS.who)
       + (who ? (inside.length ? inside.map((m) => btn('out', arm === m.id ? TEAM_WORDS.sure(m.name) : TEAM_WORDS.out(m.name), m.id)).join('') : `<p class="cv-note">${TEAM_WORDS.nobody}</p>`)
         + `<p class="cv-note">${TEAM_WORDS.gone}</p>` : '');
     const now = JSON.stringify([top, log, foot]);
@@ -99,6 +108,7 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
     if (what === 'no' || (what === 'out' && was === id)) return act('DELETE', encodeURIComponent(id));
     if (what === 'out') arm = id;
     if (what === 'who') who = !who;
+    if (what === 'meet') meet = !meet;
     if (what === 'earlier' && rows.length) {
       const r = await sendToSite('GET', `${TEAM_PATH}?before=${rows[0].id}`, undefined, opts);
       if (dead) return undefined;

@@ -63,6 +63,14 @@ try {
   check('every button is a stop for a switch, and big enough', [...h.querySelectorAll('button')].every((b) => 'ppStop' in b.dataset && b.dataset.ppAct === 'chat' && b.getBoundingClientRect().height >= 43));
   check('it fits a phone', h.scrollWidth <= h.clientWidth + 1, `${h.scrollWidth} in ${h.clientWidth}`);
 
+  check('no profile until asked', !h.querySelector('[data-tr-profile]'));
+  button(h, TEAM_WORDS.meet).click();
+  const relay = h.querySelector('[data-tr-profile="team-relay"]');
+  check('*** Meet the team: Relay, with a face and its own words ***', !!relay?.querySelector('svg') && /Relay/.test(relay.textContent) && /bring back the answer/.test(relay.textContent)
+    && h.scrollWidth <= h.clientWidth + 1);
+  button(h, TEAM_WORDS.hideMeet).click();
+  check('...and away again', !h.querySelector('[data-tr-profile]'));
+
   button(h, TEAM_WORDS.letIn('Dot<b>')).click();
   check('*** letting one in ***', await until(() => v.__probe().members.every((m) => m.in)) && s.calls.includes('POST /api/team/members/m2/let-in') && !button(h, TEAM_WORDS.letIn('Dot<b>')));
   button(h, TEAM_WORDS.who).click();

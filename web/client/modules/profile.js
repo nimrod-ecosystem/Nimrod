@@ -50,13 +50,15 @@ import { createGuideChat, AI_SOURCE, isLocalAddress } from '../nimrod_ai.js';
 import { avatarHtml, createAvatarCache } from '../avatar_display.js';
 import { surprise, AVATAR_KEY } from '../avatar.js';
 import { catImageURL } from '../cat_guide.js';
+import { ownerFrom } from '../site_defaults.js';
+import { sendToSite } from '../site_feed.js';
 import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
 import { HOME_STATE_KEY, readHomeSettings } from '../home_dashboard.js';
 import {
   PROFILE_TYPE, SEED_CHARACTERS, ROOM_TEMPLATES, ROOM_TEMPLATE_ORDER, VOICE_CHOICES, DEFAULT_VOICE, PORTRAITS,
   AI_STATE_KEY, NAME_MAX, PERSONA_MAX, GOOD_AT_MAX, voiceChoice, voiceData, allCharacters, readCharacterRow,
   withCharacter, withoutCharacter, createCharacter, editCharacter, copyCharacter, profileEntries, readSubject,
-  openCharacterStore, ownDrawing, createRoomMaker, characterSystemPrompt,
+  openCharacterStore, ownDrawing, createRoomMaker, characterSystemPrompt, isTeamId, TEAM_LINE, TEAM_NO_TALK,
 } from '../ai_characters.js';
 
 export const SUBJECT_KEY = 'subject';
@@ -213,7 +215,16 @@ registerModule(
     const viewerId = () => { try { return ctx.personId || null; } catch { return null; } };
     function publish(topic, payload) { try { ctx.bus?.publish?.(topic, payload); } catch (err) { console.error('profile: publish', err); } }
 
-    const characters = () => allCharacters(row, { aiRow });
+    const characters = () => allCharacters(row, { aiRow, team: owner === true });
+    // THE AIS THAT BUILD THE SITE show to its owner only (ai_characters.js TEAM_CHARACTERS). Asked once, and only when it
+    // matters: on "Who…", or when this panel was left showing one of them.
+    let owner = null, ownerAsking = null;   // null = not known
+    function askOwner() {
+      if (owner !== null) return Promise.resolve();
+      ownerAsking = ownerAsking || sendToSite('GET', '/api/me', undefined, { user: ctx.user || null, ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) })
+        .then((r) => { if (r.ok) owner = ownerFrom(r.body); }, () => {}).then(() => { ownerAsking = null; if (!torn) render(); });
+      return ownerAsking;
+    }
     const currentChar = () => (subject.kind === 'ai' ? characters().find((c) => c.id === subject.id) || null : null);
     const currentPerson = () => (subject.kind === 'person' ? (people || []).find((p) => p.id === subject.id) || { id: subject.id, name: '' } : null);
 
@@ -334,9 +345,9 @@ registerModule(
           <div class="pf-card">
             <div class="pf-face">${faceOf({ kind: 'ai', id: c.id })}</div>
             <div><b class="pf-name" data-pf-name>${esc(c.name)}</b><p class="pf-line" data-pf-line>${esc(c.goodAt)}</p>
-              <div class="pf-kind">${mine ? 'Your AI character' : 'AI character'}</div></div></div>
+              <div class="pf-kind">${c.team ? TEAM_LINE : mine ? 'Your AI character' : 'AI character'}</div></div></div>
           <div class="pf-btns">
-            ${btn('talk', `Talk to ${esc(c.name)}`, { help: `A conversation with ${c.name}, through the AI connected to this device.` })}
+            ${btn('talk', `Talk to ${esc(c.name)}`, c.talk === false ? { disabled: true, help: TEAM_NO_TALK(c.name) } : { help: `A conversation with ${c.name}, through the AI connected to this device.` })}
             ${rooms}
           </div>
           <div class="pf-btns">
@@ -679,7 +690,7 @@ registerModule(
       if (what !== 'remove' && removeArmed) { removeArmed = null; clearTimeout(removeTimer); }
       if (what !== 'send') notice = '';
       switch (what) {
-        case 'pick': view = 'pick'; cursor = 0; render(); loadPeople().then(() => { if (!torn) render(); }); return;
+        case 'pick': view = 'pick'; cursor = 0; render(); askOwner(); loadPeople().then(() => { if (!torn) render(); }); return;
         case 'close': view = 'card'; cursor = 0; render(); return;
         case 'choose': {
           const [kind, ...rest] = String(id || '').split(':');
@@ -750,6 +761,8 @@ registerModule(
         subject = readSubject(s[SUBJECT_KEY]) || defaultSubject(viewerId());
         // RECORDS ONLY: the person's characters, their AI's name, and (for a person) whose Home. No AI call.
         await Promise.all([ensureStore().catch(() => {}), readAIRow()]);
+        if (torn) return;
+        if (subject.kind === 'ai' && isTeamId(subject.id)) await askOwner();
         if (torn) return;
         if (subject.kind === 'person') { await loadPeople(); homeOf(subject.id).then(() => { if (!torn) render(); }); }
         render();
