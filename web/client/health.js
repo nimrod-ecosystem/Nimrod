@@ -111,6 +111,7 @@ export const HEALTH_EXPECT = {
   // brick games (2026-10-10): Stack to the line comes to rest when nobody presses; a finished brick mosaic is a picture.
   stackline:   { idle: true },
   brickmosaic: { idle: true },
+  fill_plate:  { idle: true },   // row 2.699: a puzzle waits for as long as it takes
   sortbricks:  { idle: true },   // brick games (2026-10-10): Sort the bricks comes to rest when nobody presses
   town:        { idle: true },   // town (2026-10-12): left alone the town is a picture; it changes only when pressed
   home_controls: { idle: true }, // home_controls (2026-10-25): it waits for a press, and looks for changes every few seconds
