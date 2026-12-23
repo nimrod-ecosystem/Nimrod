@@ -21,6 +21,11 @@
 // and the face's colors come from the deck Solitaire wears (card_deck.js), and change when the theme does. A theme with no deck
 // of its own (high contrast among them) keeps cards in its own colors.
 //
+// WITH SOMEBODY IN ANOTHER HOUSE (row 2.717): anybody on your page - on your own login, or connected with you - from the
+// opening page. The site deals and keeps the game (web/server/turn_games.py), each of you plays when you like, and nobody
+// installs anything. The table is this same one (word_hands_friend.js). The conversation beside it is the one in "Messages
+// for you" (chat.js), and stays away from here while that panel is on the screen.
+//
 // NO GATE: the game waits for a press because the press IS the game. Every step has a way on: "Stop here and count" on your
 // own, a card thrown away in either, and New game.
 
@@ -37,10 +42,19 @@ import { roundRow, roundsOf, roundLines, roundBars, playLine, ROUND_KIND, SPANS,
 import { GAMEPLAY_STREAM } from '../telemetry.js';
 import { contestAI, askAboutWord } from '../word_contest.js';
 import { barSvg } from './charts.js';
+import { passScores, friendLines, FRIEND_SCORES_CHANGED } from '../score_pass.js';
+import { createTurnClient } from '../turn_client.js';
+import { friendGame, friendRound, layFor, layOf, gameWords } from '../word_hands_friend.js';
+import { mountChat, ownChatField, OWN_CHAT_KEY, watchChatShown } from '../chat.js';
 
 export const GAME = 'word_hands';
 export const TITLE = 'Word Hands';
 export const SCORE_LABEL = 'Word Hands: points';
+// READY-MADE MESSAGES, for one switch: what people say over a card game. Four, because each is one more stop.
+export const QUICK = Object.freeze(['Good one!', 'Your turn', 'Lucky!', 'Another game?']);
+// The messages sit beside the game from here up: they take 300, and the game keeps 600, which is ten cards at the 60 that
+// colsNow asks for one row. Narrower, a button opens them.
+const CHAT_BESIDE_PX = 900;
 
 // EACH DEFAULT, ARGUED (all on Mike's list):
 //   level easy      the first game should be one somebody can win. AGAINST: a strong player is bored by it; one row away.
@@ -69,11 +83,12 @@ export const SCORE_LABEL = 'Word Hands: points';
 //   sayAloud off    as Solitaire.
 export const DEFAULTS = Object.freeze({
   level: 'easy', computers: 1, lastHand: R.LAST_HAND, soloCalls: true, showWay: true, countForMe: true,
-  two: true, hints: true, onBar: true, groups: true, board: true, showStats: 'both', statsSpan: 'week', contestWho: 'local', sayAloud: false, letterPoints: R.LETTER_POINTS_TEXT,
+  two: true, hints: true, onBar: true, groups: true, board: true, showStats: 'both', statsSpan: 'week', contestWho: 'local', sayAloud: false, letterPoints: R.LETTER_POINTS_TEXT, [OWN_CHAT_KEY]: 'auto',
 });
 
 const SETTINGS = [
   ownScoreField({ level: 'essential', note: 'Your points so far. A Scoreboard on the same screen can show it instead.' }),
+  ownChatField(),
   { key: 'level', label: 'How well the computer plays', kind: 'choice', default: 'easy', level: 'essential',
     options: [{ value: 'easy', label: 'Easy: short, common words, and it takes its time' }, { value: 'medium', label: 'Medium' },
       { value: 'hard', label: 'Hard: less common words, and it picks up what you throw' }],
@@ -129,7 +144,7 @@ export function turnWords({ name, took, threw, out }) {
 registerModule(
   { type: GAME, title: TITLE, core: 'new',
     description: 'A card game of words. The hands grow from three cards to ten. Use every card in words to go out. '
-      + 'Play on your own or against the computer. One switch can play.',
+      + 'Play on your own, against the computer, or with somebody in another house. One switch can play.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS },
   (ctx) => {
     const { mount, bus, state } = ctx;
@@ -152,9 +167,13 @@ registerModule(
     let contest = null;        // a word turned down: { word, state: 'offer' | 'asking' | 'told' }
     let results = null;        // the person's game results (history_place.js), read back for the comparisons
     let rounds = [];           // the rounds in it
+    let friendScores = null;   // redraws when a friend's scores arrive
     let lines = null;          // what the round just counted compares with, made once
     let dead = false;
     let themeWatch = null;
+    // A game with somebody. `friends`: { <game id>: { seen (rounds looked at), kept (rounds in the results), end, lay } }.
+    let turns = null, games = [], partners = [], heard = '', friendId = '', friends = {}, choosing = false, sending = false, late = false;
+    let chat = null, chatWith = '', chatNew = 0, chatting = false, chatWatch = null, chatEl = null;
     const artId = String(ctx.instanceId || `w${Math.floor(rand() * 1e9)}`).replace(/[^A-Za-z0-9_-]/g, '');
     const deck = () => { const id = themeWatch?.id?.(); return hasOwnDeck(id || 'default') ? id || 'default' : null; };
     const backArt = () => (deck() ? cardArt({ up: false }, deck(), {}, { idSuffix: artId }) : '');
@@ -173,7 +192,11 @@ registerModule(
       if (!vocabs.has(k)) vocabs.set(k, R.vocabulary(o));
       return vocabs.get(k);
     }
-    const env = () => ({ rand, pts: R.parsePoints(cfg.letterPoints), soloCalls: cfg.soloCalls, countForMe: cfg.countForMe,
+    const friendly = () => g?.mode === 'friend';
+    const gameNow = () => games.find((v) => v.id === friendId) || null;
+    // Both of them count by the same points: the ones the game was started with.
+    const ptsNow = () => (friendly() && gameNow()?.points) || R.parsePoints(cfg.letterPoints);
+    const env = () => ({ rand, pts: ptsNow(), soloCalls: cfg.soloCalls, countForMe: cfg.countForMe,
       everyday: vocab(1, 8), common: vocab(2, 8), vocabFor: (l) => { const v = R.LEVELS[l] || R.LEVELS.easy; return vocab(v.tier, v.longest); } });
     const isWord = (w) => R.isWord(w, { two: cfg.two !== false, wordLevel: wordLevel.get() });
 
@@ -186,7 +209,8 @@ registerModule(
     }
     function save() {
       touched = true;
-      try { state?.set?.({ game: g, stats }); } catch (err) { console.error('word_hands: save', err); }
+      if (friendly() && R.me(g).hand.length && g.phase !== 'over') friends = { ...friends, [friendId]: { ...friends[friendId], lay: layOf(g) } };
+      try { state?.set?.({ game: friendly() ? null : g, stats, friends, friend: friendId }); } catch (err) { console.error('word_hands: save', err); }
     }
 
     // ---- what can be done now: the one list a switch walks and a touch presses ------------------------
@@ -197,6 +221,18 @@ registerModule(
         const n = Number(cfg.computers) || 1;
         add('solo', 'Play on my own');
         add('computer', n > 1 ? `Play against ${n} computers` : 'Play against the computer');
+        if (choosing) items.length = 0;
+        games.filter((v) => !choosing && (!v.ended || !friends[v.id]?.end)).forEach((v) => add(`v:${v.id}`, gameWords(v, friends[v.id]?.seen || 0)));
+        const free = partners.filter((p) => !games.some((v) => !v.ended && v.with.id === p.id));
+        // Two names are quicker than a list; more are behind one button, so one switch does not walk a whole family.
+        if (choosing || free.length <= 2) free.forEach((p) => add(`p:${p.id}`, `Play with ${p.name}`));
+        else add('who', 'Play with somebody');
+        if (choosing) add('cancel', 'Go back');
+        return items;
+      }
+      if (chatting) {
+        (chat?.quick() || []).forEach((q, i) => add(`say:${i}`, q));
+        add('chat', 'Back to the game');
         return items;
       }
       const p = R.me(g);
@@ -223,6 +259,8 @@ registerModule(
         if (top) add('pile', `Take the ${R.faceLabel(top.f)}`);
         if (g.mode === 'solo') add('stop', 'Stop here and count');
         mine();
+      } else if (g.phase === 'wait') {
+        mine();
       } else if (g.phase === 'play' && throwing) {
         R.loose(p).forEach((c) => add(`t:${c.id}`, `Throw away ${R.faceLabel(c.f)}`));
         add('cancel', 'Keep them all for now');
@@ -236,6 +274,13 @@ registerModule(
         add('go', g.round + 1 < g.sizes.length ? 'Next round' : 'See how it ended');
       }
       if (barsNow()?.ever) add('span', `Compare with ${nextSpan().label}`);
+      if (chat) add('chat', chatNew ? `Messages (${chatNew} new)` : 'Messages');
+      if (friendly()) {
+        // Leaving puts the game down; it is there again on the opening page, on any screen of theirs.
+        add('leave', 'Other games');
+        if (g.phase !== 'over' && g.phase !== 'counted') add('end', confirmNew ? 'Press again to end it for both of you' : 'End this game');
+        return items;
+      }
       add('new', confirmNew ? 'Press again to leave this game' : 'New game');
       return items;
     }
@@ -248,8 +293,11 @@ registerModule(
       g.kept = g.round;
       const row = roundRow(g);
       lines = roundLines(rounds, row, Date.now());
+      if (friendly() && rounds.some((r) => r.gid === row.gid && r.round === row.round)) return;      // another screen of theirs kept it
+      const all = [...rounds.filter((r) => r.gid !== row.gid || r.round !== row.round), { ...row, at: Date.now() }];
+      passScores({ personId: ctx.personId, game: GAME, rows: all, user: ctx.user, ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) });      // to whoever shares scores with them; quiet
       if (results) Promise.resolve(results.append(ROUND_KIND, row)).catch((err) => console.error('word_hands: result', err));
-      else rounds = [...rounds, { ...row, at: Date.now() }];      // nowhere to keep it: this visit's own
+      else rounds = all;      // nowhere to keep it: this visit's own
     }
     const linesNow = () => {
       if (cfg.showStats === 'off' || !g || (g.phase !== 'counted' && g.phase !== 'over')) return [];
@@ -258,7 +306,14 @@ registerModule(
     };
 
     const nextSpan = () => SPANS[(SPANS.indexOf(spanOf(cfg.statsSpan)) + 1) % SPANS.length];
-    const barsNow = () => (cfg.showStats !== 'off' && g?.results && (g.phase === 'counted' || g.phase === 'over') ? roundBars(rounds, roundRow(g), Date.now(), cfg.statsSpan) : null);
+    /** The round beside your others, and beside the average of each friend who shares their scores (score_pass.js). */
+    const barsNow = () => {
+      if (cfg.showStats === 'off' || !g?.results || (g.phase !== 'counted' && g.phase !== 'over')) return null;
+      const row = roundRow(g), b = roundBars(rounds, row, Date.now(), cfg.statsSpan);
+      const them = friendLines({ personId: ctx.personId, game: GAME, series: `${row.way}:${row.round}`, span: spanOf(cfg.statsSpan).value })
+        .map((f) => ({ label: `${f.name}, average${f.old ? ` (${f.when})` : ''}`, value: Math.round(f.avg) }));
+      return { ...b, ever: b.ever + them.length, points: [...b.points, ...them] };
+    };
 
     // ---- a word the list turned down (word_contest.js) ------------------------------------------------------------
     /** It counts from now on, here: kept with the panel, and set down if it is still spelled out. */
@@ -275,7 +330,7 @@ registerModule(
       } else R.setDown(g, isWord);
     }
     /** Is this word lying in one of the piles? */
-    const spelledNow = (word) => !!g && ['take', 'play'].includes(g.phase)
+    const spelledNow = (word) => !!g && ['take', 'play', 'wait'].includes(g.phase)
       && [g.spelling, ...(R.me(g).groups || [])].some((ids) => ids.length && R.wordOf(R.me(g), ids) === word);
     async function askNimrod(word) {
       contest = { word, state: 'asking' };
@@ -291,6 +346,123 @@ registerModule(
       render();
       say(note);
     }
+    // ---- a game with somebody (turn_client.js) --------------------------------------------------------------------
+    /** What the site says now, on the table: a round nobody has looked at yet first, else the game itself. */
+    function showFriend() {
+      const v = gameNow();
+      if (!v) return;
+      const f = { seen: 0, ...friends[friendId] };
+      const was = friendly() && g.gid === v.id ? g : null;
+      if (was && R.me(was).hand.length && was.phase !== 'over') f.lay = layOf(was);
+      while (f.seen < v.rounds.length && !v.rounds[f.seen]) f.seen += 1;       // counted long ago: the site keeps only the last round's words
+      g = f.seen < v.rounds.length ? friendRound(v, f.seen) : friendGame(v, f.lay);
+      if (g.phase === 'over') f.end = true;
+      const same = was && was.phase === g.phase && was.round === g.round;
+      if (!same) { throwing = false; confirmNew = false; lines = g.phase === 'over' && g.endedBy !== 'played' ? [] : null; }
+      if (g.phase === 'counted' && (f.kept || 0) <= f.seen) { f.kept = f.seen + 1; keepRound(); }
+      friends = { ...friends, [friendId]: f };
+      syncChat();
+    }
+    function onGames(d) {
+      if (dead) return;
+      const now = JSON.stringify([d.games, d.people]);
+      if (now === heard) return;            // nothing new: nothing is drawn again under anybody's finger
+      heard = now;
+      games = (d.games || []).filter((v) => v.game === GAME);
+      partners = d.people || [];
+      // What was kept for games the site no longer has goes with them.
+      friends = Object.fromEntries(Object.entries(friends).filter(([id]) => games.some((v) => v.id === id)));
+      if (friendId && !gameNow()) { friendId = ''; if (friendly()) g = null; note = 'That game is not here any more.'; syncChat(); }
+      if (sending) return;                  // what is being sent answers with the game itself
+      if (drag?.ghost) { late = true; return; }      // a card in the hand is not pulled away: onUp shows it
+      if (friendId && (!g || friendly())) {
+        const before = g?.phase;
+        showFriend();
+        if (before === 'wait' && g.phase !== 'wait') { note = ''; if (lit > 0 && !chatting) lit = 0; say(lineNow()); }
+      }
+      render();
+    }
+    /** Send one thing and show what came of it. A refusal is the site's own sentence, and the game is read again. */
+    async function send(what, then = null) {
+      if (sending) return;
+      sending = true; note = 'One moment.'; render();
+      const r = await what();
+      sending = false;
+      if (dead) return;
+      note = '';
+      if (r.ok && r.body?.id) {
+        friendId = r.body.id;
+        games = [r.body, ...games.filter((x) => x.id !== r.body.id)];
+        heard = '';
+        showFriend();
+        note = then?.(r.body) || '';
+      } else {
+        note = r.status === 409 && gameNow() ? '' : r.said || 'That did not reach the site. Nothing is lost: try again.';
+        heard = '';
+        turns.read();
+      }
+      if (lit >= 0) lit = 0;
+      save(); render(); say(note || lineNow());
+    }
+    function done() { confirmNew = false; if (lit >= 0) lit = 0; save(); render(); say(walk()[Math.max(0, lit)]?.label || ''); }
+    /** The presses that are a game with somebody's own. False: the press is the table's, as ever. */
+    function friendPress(key) {
+      if (key.startsWith('p:')) {
+        choosing = false;
+        send(() => turns.start(key.slice(2), { game: GAME, points: R.parsePoints(cfg.letterPoints), lastHand: Number(cfg.lastHand) }));
+      } else if (key.startsWith('v:')) { friendId = key.slice(2); showFriend(); turns.read(); done(); }
+      else if (key === 'who') { choosing = true; done(); }
+      else if (key === 'cancel' && !g) { choosing = false; done(); }
+      else if (key === 'chat') { chatting = !chatting; done(); }
+      else if (key.startsWith('say:')) { chat?.send(chat.quick()[Number(key.slice(4))]); chatting = false; done(); }
+      else if (!friendly()) return false;
+      else if (key === 'deck' || key === 'pile') {
+        const had = new Set(R.me(g).hand.map((c) => c.id));
+        send(() => turns.move(gameNow(), { do: 'take', source: key }), (v) => { const c = v.hand.find((x) => !had.has(x.id)); return c ? `You took ${R.faceLabel(c.f)}.` : ''; });
+      } else if (key === 'out' || key.startsWith('t:')) {
+        const id = key === 'out' ? R.loose(R.me(g))[0].id : Number(key.slice(2));
+        if (g.phase !== 'play' || !R.loose(R.me(g)).some((c) => c.id === id)) return true;
+        const lay = layFor(g, id, env());
+        throwing = false;
+        send(() => turns.move(gameNow(), { do: 'throw', card: id, lay }));
+      } else if (key === 'outtop' || key === 'outnew') {
+        // A take and a throw, as the site knows them, in one press. If the second does not arrive, the card is in the hand.
+        R.setDownAll(g, isWord);
+        const lay = layFor(g, null, env()), had = new Set(R.me(g).hand.map((c) => c.id)), v = gameNow();
+        send(async () => {
+          const r = await turns.move(v, { do: 'take', source: key === 'outtop' ? 'pile' : 'deck' });
+          const card = r.ok && r.body?.hand?.find((c) => !had.has(c.id));
+          return card ? turns.move(r.body, { do: 'throw', card: card.id, lay }) : r;
+        });
+      } else if (key === 'go') { friends = { ...friends, [friendId]: { ...friends[friendId], seen: g.round + 1 } }; showFriend(); done(); }
+      else if (key === 'leave') { save(); g = null; friendId = ''; syncChat(); done(); }
+      else if (key === 'end') {
+        if (confirmNew) { confirmNew = false; send(() => turns.end(friendId)); } else { confirmNew = true; render(); say('Press again to end it for both of you'); }
+      } else return false;
+      return true;
+    }
+
+    /** The conversation beside the game: there while a game with somebody is open, unless it is shown elsewhere. */
+    function syncChat() {
+      if (!chatEl) return;
+      const mode = cfg[OWN_CHAT_KEY];
+      const v = friendly() ? gameNow() : null;
+      const want = v && (mode === 'always' || (mode !== 'off' && !chatWatch?.shown())) ? v.with.id : '';
+      if (want !== chatWith) {
+        chat?.destroy(); chat = null; chatNew = 0; chatting = false; chatWith = want;
+        if (want) {
+          chat = mountChat(chatEl, { personId: () => ctx.personId, user: ctx.user, news: ctx.siteNews || null, withId: want, quick: QUICK, fetchImpl: ctx.fetchImpl,
+            close: { label: 'Back to the game', press: () => { chatting = false; done(); } },
+            onNew: (n) => { if (n !== chatNew) { chatNew = n; if (chat) render(); } } });
+        }
+      }
+      const beside = !!chat && (mount.clientWidth || 0) >= CHAT_BESIDE_PX;
+      const was = chatEl.hidden;
+      chatEl.hidden = !chat || !(beside || chatting);
+      chatEl.dataset.over = beside ? '' : '1';
+      if (was && !chatEl.hidden) chat.look();
+    }
+
     function endOfGame() {
       if (g.mode !== 'solo') return;
       // A best score belongs to one length of game: a short game cannot beat a whole one.
@@ -305,7 +477,9 @@ registerModule(
       const key = item.key;
       const id = Number(key.split(':')[1]);
       let said = '';
+      if (sending) return;
       note = '';
+      if (friendPress(key)) return;
       if (key === 'new' && g.phase !== 'over' && !confirmNew) {
         confirmNew = true;
         render();
@@ -410,6 +584,8 @@ registerModule(
     }
     function endWords() {
       const mine = R.me(g).total;
+      if (g.endedBy === 'me') return 'You ended this game.';
+      if (g.endedBy === 'them') return `${g.players[1].name} ended this game.`;
       if (g.mode === 'solo') return `That is the whole game. ${plural(mine, 'point')}${g.best ? ', your best yet!' : '.'}`;
       const top = Math.max(...g.players.map((p) => p.total));
       const who = g.players.filter((p) => p.total === top);
@@ -418,10 +594,13 @@ registerModule(
     }
     function lineNow() {
       if (note) return note;
+      if (!g && friendId) return 'Getting your game.';
+      if (!g && choosing) return 'Who will you play with? They can take their turns whenever they like.';
       if (!g) return 'Make words with all your cards to go out. The hands start at three cards and grow.';
       if (g.phase === 'over') return endWords();
       if (g.phase === 'counted') return countedWords();
       if (throwing) return 'Which card will you throw away?';
+      if (g.phase === 'wait') return `${g.out === 0 ? 'You are out. ' : ''}It is ${g.players[1].name}’s turn, whenever they like. You can move your cards about.`;
       // With the scoreboard up, what everybody did is on it.
       if (g.phase === 'take' && R.allLaid(g, isWord)) return 'Every card is in a word. You can go out without taking one.';
       if (g.phase === 'take') return `${boardOn() ? (g.out != null ? 'This is your last turn.' : '') : afterTurn()} Take a card.`.trim();
@@ -432,7 +611,7 @@ registerModule(
     // The buttons that are not on the table (the cards, the piles and the + are): under the cards, or on the bar.
     const buttonsNow = () => {
       const onKey = lit >= 0 ? walk()[lit]?.key : null;
-      return walk().filter((i) => !/^([ctwg]:|deck$|pile$|aside$)/.test(i.key)).map((i) => ({ ...i, on: i.key === onKey }));
+      return walk().filter((i) => !/^([ctwg]:|say:|deck$|pile$|aside$)/.test(i.key)).map((i) => ({ ...i, on: i.key === onKey }));
     };
     function tellBar() {
       const now = cfg.onBar === false ? '' : JSON.stringify(buttonsNow());
@@ -445,7 +624,7 @@ registerModule(
     // How many cards across: one row where each has at least 60 CSS pixels (a fingertip's 44, the gap, and a letter that
     // reads at arm's length), else two rows, or three on a very narrow panel.
     const colsNow = (n) => {
-      const w = mount.clientWidth || 960;
+      const w = rootEl?.clientWidth || mount.clientWidth || 960;
       for (let rows = 1; rows < 3; rows++) if (w / Math.ceil(n / rows) >= 60) return Math.ceil(n / rows);
       return Math.ceil(n / 3);
     };
@@ -481,6 +660,7 @@ registerModule(
     function didWords(p, i) {
       if (g.out === i) return 'is out';
       if (!i && g.phase === 'play') return 'your turn';
+      if (g.phase === 'wait') return i ? 'their turn' : p.did?.threw ? `threw ${R.faceLabel(p.did.threw)}` : '';
       if (!p.did?.threw) return i ? 'has not played yet' : 'your turn';
       const what = `${p.did.took ? `took ${R.faceLabel(p.did.took)}, ` : ''}threw ${R.faceLabel(p.did.threw)}`;
       return i ? what : 'your turn';
@@ -527,17 +707,21 @@ registerModule(
       const items = walk();
       if (lit >= items.length) lit = items.length - 1;
       const onKey = lit >= 0 ? items[lit].key : null;
-      const n = g ? R.me(g).hand.length : 1;
+      syncChat();
+      const n = g ? Math.max(1, R.me(g).hand.length) : 1;
       cols = colsNow(n);
       const table = !g ? `<h2 class="wh-title">${TITLE}</h2>`
         : g.phase === 'counted' || g.phase === 'over' ? countedHtml()
-          : tableHtml(new Set(items.map((i) => i.key)), onKey, R.parsePoints(cfg.letterPoints));
-      const own = g && scoreShown() && !(boardOn() && (g.phase === 'take' || g.phase === 'play'));
+          : tableHtml(new Set(items.map((i) => i.key)), onKey, ptsNow());
+      const own = g && scoreShown() && !(boardOn() && ['take', 'play', 'wait'].includes(g.phase));
       const btns = carried ? '' : buttonsNow()
         .map((i) => `<button type="button" class="wh-btn" data-key="${i.key}"${i.on ? ' data-on="1"' : ''}>${esc(i.label)}</button>`).join('');
       rootEl.innerHTML = `<div class="wh" data-phase="${g ? (throwing ? 'throw' : g.phase) : 'start'}" style="--wh-cols:${cols};--wh-rows:${Math.ceil(n / cols)}${deckStyle()}">${table}
         <div class="wh-bar"><p class="wh-say" role="status" aria-live="polite">${esc(lineNow())}</p>
           ${own ? `<p class="wh-score" data-score>You: ${plural(R.me(g).total, 'point')}</p>` : ''}<div class="wh-btns">${btns}</div></div></div>`;
+      chatEl?.querySelectorAll('[data-cv-act="quick"],[data-cv-act="close"]').forEach((b) => {
+        if (chatting && onKey === (b.dataset.cvAct === 'close' ? 'chat' : `say:${b.dataset.id}`)) b.dataset.on = '1'; else delete b.dataset.on;
+      });
       tellBar();
       try { score?.set(g ? R.me(g).total : 0, { detail: g ? `Round ${g.round + 1} of ${g.sizes.length}` : '' }); }
       catch (err) { console.error('word_hands: score', err); }
@@ -549,7 +733,7 @@ registerModule(
     const SLIDE_PX = 8;
     let drag = null;         // { id, from: [x, y], pointer, ghost, dx, dy }
     let swallow = false;     // the click a finished slide leaves behind
-    const canSlide = () => !!g && !throwing && (g.phase === 'take' || g.phase === 'play');
+    const canSlide = () => !!g && !throwing && !sending && ['take', 'play', 'wait'].includes(g.phase);
     /** Where a card let go at (x, y) would land: { zone, i, before, el }, or null. */
     function landing(x, y) {
       const at = mount.ownerDocument.elementFromPoint(x, y);
@@ -622,6 +806,7 @@ registerModule(
         if (contest && contest.state !== 'asking' && !spelledNow(contest.word)) contest = null;
         save();
       }
+      if (late) { late = false; if (friendly()) showFriend(); }
       render();
     }
 
@@ -636,7 +821,7 @@ registerModule(
     }
 
     return {
-      __probe: () => ({ g, items: walk().map((i) => i.key), litKey: lit >= 0 ? walk()[lit].key : null, throwing, stats: { ...stats }, cfg: { ...cfg }, cols, carried, contest: contest && { ...contest }, rounds: rounds.length, lines: linesNow() }),
+      __probe: () => ({ g, items: walk().map((i) => i.key), litKey: lit >= 0 ? walk()[lit].key : null, throwing, stats: { ...stats }, cfg: { ...cfg }, cols, carried, contest: contest && { ...contest }, rounds: rounds.length, lines: linesNow(), friendId, friends: { ...friends }, chat: chat?.__probe() || null, chatNew, chatting }),
       // The bar's side of it (kiosk.js gameBarState): what it may show, a press there, and whether it is showing them.
       barButtons: () => (dead || cfg.onBar === false ? null : buttonsNow()),
       barPress: (key) => activate(walk().find((i) => i.key === key)),
@@ -644,8 +829,9 @@ registerModule(
       init() {
         let href = '';
         try { href = new URL('../word_hands.css', import.meta.url).href; } catch { /* unstyled, still works */ }
-        mount.innerHTML = `${href ? `<link rel="stylesheet" href="${esc(href)}"><link rel="stylesheet" href="${esc(href.replace('word_hands.css', 'charts.css'))}">` : ''}<div class="wh-wrap" data-wh-root></div>`;
+        mount.innerHTML = `${href ? `<link rel="stylesheet" href="${esc(href)}"><link rel="stylesheet" href="${esc(href.replace('word_hands.css', 'charts.css'))}">` : ''}<div class="wh-side"><div class="wh-wrap" data-wh-root></div><aside class="wh-chat" data-wh-chat aria-label="Messages" hidden></aside></div>`;
         rootEl = mount.querySelector('[data-wh-root]');
+        chatEl = mount.querySelector('[data-wh-chat]');
         themeWatch = watchTheme(mount, () => render());
         mount.addEventListener('click', onClick);
         mount.addEventListener('pointerdown', onDown);
@@ -661,8 +847,17 @@ registerModule(
           if (s.stats && typeof s.stats === 'object') { stats = { ...stats, ...s.stats }; R.addPlayable((Array.isArray(stats.kept) ? stats.kept : []).map((k) => k?.w).filter(Boolean)); }
           // The saved game may arrive after the panel opens: taken up only if nobody has played here yet.
           if (!touched && s.game) g = R.readSaved(s.game);
+          if (!touched && s.friends && typeof s.friends === 'object') { friends = { ...s.friends }; friendId = !g && typeof s.friend === 'string' ? s.friend : ''; }
         };
+        friendScores = () => { if (!dead) render(); };
+        globalThis.addEventListener?.(FRIEND_SCORES_CHANGED, friendScores);
+        chatWatch = watchChatShown(bus, () => render());
         apply(state?.get?.() || {});
+        // Who there is to play with, and the games going. Signed out, or with nobody on the page: nothing is offered.
+        const looking = () => friendly() && mount.ownerDocument.visibilityState === 'visible' && mount.getClientRects().length > 0;
+        turns = createTurnClient({ personId: () => ctx.personId, user: ctx.user, news: ctx.siteNews || null, fetchImpl: ctx.fetchImpl,
+          watching: () => (looking() ? friendId : ''), onChange: onGames });
+        turns.read();
         // The big word list: half a megabyte, so it comes after the panel is up. Until it does, a rare word is turned down.
         import('../word_hands_words.js').then((m) => R.addPlayable(m.MORE)).catch((err) => console.error('word_hands: words', err));
         try { results = typeof ctx.makeEvents === 'function' ? ctx.makeEvents(GAMEPLAY_STREAM, { limit: 1000, pollMs: 60000 }) : null; } catch { results = null; }
@@ -682,10 +877,13 @@ registerModule(
         plays.watch({ topics: ['next', 'prev', 'select', 'back'].map((v) => `${GAME}/${v}`), mount, when: () => !dead && !!g && g.phase !== 'over' });
         render();
       },
-      onResize() { if (!dead && rootEl && g && colsNow(R.me(g).hand.length) !== cols) render(); },
+      onResize() { if (!dead && rootEl && g && (chat || colsNow(Math.max(1, R.me(g).hand.length)) !== cols)) render(); },
       onHide() { try { state?.flush?.(); } catch { /* nothing to do */ } },
       destroy() {
         dead = true;
+        globalThis.removeEventListener?.(FRIEND_SCORES_CHANGED, friendScores);
+        try { turns?.destroy(); chat?.destroy(); chatWatch?.destroy(); } catch { /* gone */ }
+        chat = null;
         mount.removeEventListener('click', onClick);
         for (const [t, f] of [['pointerdown', onDown], ['pointermove', onMove], ['pointerup', onUp], ['pointercancel', onUp]]) mount.removeEventListener(t, f);
         drag?.ghost?.remove();

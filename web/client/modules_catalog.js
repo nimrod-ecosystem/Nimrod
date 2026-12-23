@@ -1169,7 +1169,8 @@ export const CATALOG = [
     lead: 'A card game of words: use every card in your hand to go out.',
     needs: 'Nothing. The cards and the words are built in.',
     why: 'The hands grow from three cards to ten. Play on your own, and it tells you when you could have gone out. Or '
-      + 'play against one, two or three computer players, at easy, medium or hard. Press letters or slide them '
+      + 'play against one, two or three computer players, at easy, medium or hard. Or play with somebody you are connected '
+      + 'with, in another house: each of you takes your turn when you like, with messages beside the game. Press letters or slide them '
       + 'into piles, and change them until the round ends. “Show me a word” helps when you are stuck. There is no timer. One switch can play, and so can a touch.',
   },
   // Row 2.37 item 10: games on the room's bricks and floor tiles, standalone first.

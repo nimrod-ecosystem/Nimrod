@@ -162,7 +162,8 @@ export function bestWords(faces, vocab, pts, { leave = null } = {}) {
 // THE PERSON'S CARDS CAN BE MOVED AT ANY TIME BEFORE THE COUNT (row 2.720, Mike 2026-12-22): `words` are set down, `groups` are cards
 // put together that are not a word yet ("these go with that"), `spelling` is the group being worked on now. All three stay
 // from one turn to the next, and can be changed before the turn's card is taken as well as after. Only the throw is a turn.
-const arranging = (g) => g.phase === 'take' || g.phase === 'play';
+// 'wait' is the other person's turn in a game between two houses (word_hands_friend.js): your own cards can still be moved.
+const arranging = (g) => ['take', 'play', 'wait'].includes(g.phase);
 export function newGame({ computers = 0, level = 'easy', lastHand = LAST_HAND, rand = Math.random } = {}) {
   const n = Math.max(0, Math.min(MAX_COMPUTERS, Math.floor(computers) || 0));
   const top = Math.max(FIRST_HAND, Math.min(LAST_HAND, Math.floor(lastHand) || LAST_HAND));

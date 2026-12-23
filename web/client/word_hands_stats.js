@@ -10,7 +10,7 @@
 // below; the Data manager offers it as a table (`roundsTable`, in data_table.js's own shape), so Charts, Timeline and Data
 // info show it with nothing added to them.
 //
-// THE ROW: { game: 'word_hands', concept: 'round 3', gid, round: 3, rounds: 8, hand: 5, points, total, way: 'solo'|'computer',
+// THE ROW: { game: 'word_hands', concept: 'round 3', gid, round: 3, rounds: 8, hand: 5, points, total, way: 'solo'|'computer'|'friend',
 // level?, computers?, end?, won? }. `concept` is what the history's own totals count by when old rows are rolled up.
 
 export const ROUND_KIND = 'round';                 // = history_place.js HISTORY_KINDS.games.kinds, storage_line.py HISTORY_STREAMS
@@ -28,18 +28,22 @@ export function roundRow(g) {
   const best = Math.max(...g.players.map((p) => p.total));
   return { game: STATS_GAME, concept: `round ${r}`, gid: g.gid || '', round: r, rounds: g.sizes.length, hand: g.sizes[g.round],
     points: g.results[0].points, total: mine, way: g.mode,
-    ...(g.mode === 'solo' ? {} : { level: g.level, computers: g.players.length - 1 }),
+    ...(g.mode === 'computer' ? { level: g.level, computers: g.players.length - 1 } : {}),
     ...(last ? { end: true, ...(g.mode === 'solo' ? {} : { won: mine === best }) } : {}) };
 }
 
 /** The rounds in a stream of events, oldest first: [{ at (ms), ...row }]. Anything unreadable is left out. */
 export function roundsOf(events) {
   const out = [];
+  const had = new Set();       // a round played with somebody shows on every screen of yours, and two of them may keep it
   for (const e of events || []) {
     const d = e && e.kind === ROUND_KIND ? e.data : null;
     if (!d || d.game !== STATS_GAME || !Number.isFinite(d.points) || !Number.isFinite(d.round)) continue;
     const at = Date.parse(e.created_at);
-    if (Number.isFinite(at)) out.push({ ...d, at });
+    const once = d.gid ? `${d.gid}:${d.round}` : '';
+    if (!Number.isFinite(at) || had.has(once)) continue;
+    if (once) had.add(once);
+    out.push({ ...d, at });
   }
   return out.sort((a, b) => a.at - b.at);
 }
@@ -110,7 +114,7 @@ export function playLine(rows, { way, round }) {
   return `Your round ${round}: average ${Math.round(mean(before.map((r) => r.points)))}, best ${Math.max(...before.map((r) => r.points))}`;
 }
 
-const WAY = { solo: 'on your own', computer: 'against the computer' };
+const WAY = { solo: 'on your own', computer: 'against the computer', friend: 'with somebody' };
 const dayOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 /** The rounds as a table the data panels read (data_table.js's row). One series for each round number, and one for whole games. */
 export function roundsTable(events, { name = 'games:Word Hands' } = {}) {

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>two houses — Word Hands with somebody else, and the conversation beside it — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .live{border:1px solid #e4e0c2;margin-top:12px;background:var(--surface-alt,#fff)}
+</style>
+</head>
+<body>
+<h1>Two houses — row 2.717</h1>
+<p>Two logins that are connected with each other, each with their own Word Hands panel, on one page. Everything goes through
+the real server (<code>web/server/turn_games.py</code>, <code>chats.py</code>) and its live line, so <b>it needs the server
+running</b>. The server's own rules are tested in <code>test_turn_games.py</code>; this is what the two people see.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="a" class="live" style="width:1000px;height:560px"></div>
+<div id="b" class="live" style="width:360px;height:640px"></div>
+<div id="c" class="live" style="width:480px"></div>
+
+<script type="module">
+import '../modules/word_hands.js';
+import '../modules/people.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { createPush } from '../push.js';
+import * as R from '../word_hands.js';
+import { friendGame, friendRound, layFor, layOf, gameWords } from '../word_hands_friend.js';
+import { waiting, seenRow, isQuiet, NOTIFY_KINDS, notifyLetter } from '../notify.js';
+import { createNotifyHost } from '../notify_host.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function until(fn, ms = 6000) { const t = Date.now(); for (;;) { const v = fn(); if (v) return v; if (Date.now() - t > ms) return null; await wait(25); } }
+
+// ---- the rules that need no server --------------------------------------------------------------------------------
+section('the game as the site sends it, on the usual table');
+const view = (o = {}) => ({ id: 'g1', version: 3, ended: null, with: { id: 'p2', name: 'Sam' }, round: 0, sizes: [3, 4], points: {}, phase: 'take', turn: 0, out: null,
+  hand: [{ id: 1, f: 'c' }, { id: 2, f: 'a' }, { id: 3, f: 't' }], top: { id: 9, f: 'x' }, deck_left: 90,
+  players: [{ total: 4, turns: 0, did: null, cards: 3 }, { total: 7, turns: 1, did: { took: null, threw: 'x', out: false }, cards: 3 }], rounds: [], ...o });
+const g1 = friendGame(view());
+check('you are first, with your cards; they show only their points', g1.players[0].hand.length === 3 && g1.players[1].hand.length === 0 && g1.players[1].total === 7);
+g1.spelling = [3, 2]; g1.players[0].hand.reverse();
+const g2 = friendGame(view({ phase: 'play', hand: [...view().hand, { id: 4, f: 's' }] }), JSON.parse(J(layOf(g1))));
+check('*** your cards stay where you put them when the site answers, and the new one is at the end ***', J(g2.spelling) === '[3,2]' && g2.players[0].hand.map((c) => c.id).join() === '3,2,1,4', J(g2.players[0].hand));
+check('a new hand starts with none of the last one', friendGame(view({ round: 1 }), layOf(g1)).spelling.length === 0);
+const w1 = friendGame(view({ turn: 1 }));
+check('*** on their turn your own cards can still be moved, and no card taken ***', w1.phase === 'wait' && R.addLetter(w1, 1) && !R.take(w1, 'deck'));
+const pts = R.parsePoints(''), common = R.vocabulary({ tier: 2 });
+const lastTurn = friendGame(view({ phase: 'play', out: 1, hand: [...view().hand, { id: 4, f: 'z' }] }));
+check('*** on the last turn, a word you had and did not press is counted for you ***', layFor(lastTurn, 4, { common, pts }).flat().length === 3);
+check('...not when you chose to count only what you set down', layFor(lastTurn, 4, { common, pts, countForMe: false }).length === 0);
+check('*** before it, every card in a word is NOT found for you: that is going out ***', layFor({ ...lastTurn, out: null }, 4, { common, pts }).length === 0);
+const counted = view({ rounds: [{ out: 1, hands: [{ words: [['q', 'i', 't']], left: ['x'], points: 4, total: 4 }, { words: [['c', 'a', 't']], left: [], points: 5, total: 5 }], did: [null, null] }] });
+check('a counted round reads as words, a Q as Qu', friendRound(counted, 0).results[0].words[0] === 'quit' && friendRound(counted, 0).players[1].total === 5);
+check('ended before a round was counted: a page to read, not a fault', friendGame(view({ ended: 'them' })).results.length === 2);
+check('the opening page says whose turn it is', gameWords(view()) === 'Your game with Sam: your turn' && /waiting for them/.test(gameWords(view({ turn: 1 }))) && /counted/.test(gameWords(counted, 0)));
+
+section('"it is your turn": quiet');
+const now = Date.now();
+const ev = (id, gid, ago = 0, kind = 'your-turn') => ({ id, kind, created_at: new Date(now - ago).toISOString(), data: { from: '', fromName: 'Pat', to: 'me', words: 'it is your turn in Word Hands', gid } });
+check('one notice for each game, the newest', waiting([ev(1, 'a'), ev(2, 'b'), ev(3, 'a')], {}, now).map((n) => n.id).join() === '2,3');
+check('still there after a night; gone the day after', waiting([ev(1, 'a', 9 * 3600e3)], {}, now).length === 1 && waiting([ev(1, 'a', 13 * 3600e3)], {}, now).length === 0);
+check('OK on it is OK on the older ones about that game', waiting([ev(1, 'a'), ev(2, 'b'), ev(3, 'a')], seenRow({}, 3, [ev(1, 'a'), ev(2, 'b'), ev(3, 'a')], now), now).map((n) => n.id).join() === '2');
+check('nobody can pick it to send, and it has no answers', isQuiet('your-turn') && !NOTIFY_KINDS.some((k) => k.id === 'your-turn') && notifyLetter('your-turn', { toId: 'x' }) === null);
+{
+  const host = document.createElement('div'); document.body.append(host);
+  const said = [];
+  const row = (v) => ({ get: () => v, set(p) { Object.assign(v, p); }, load: async () => {}, flush: async () => {}, subscribe: () => () => {}, startPolling() {}, destroy() {} });
+  const nh = createNotifyHost({ host, selfId: () => 'me', popup: true, say: (t) => said.push(t), makePersonEvents: () => row({ events: [ev(1, 'a'), { ...ev(2, ''), kind: 'come-here', data: { from: 'x', fromName: 'Pat' } }] }), makePersonState: () => row({}) });
+  await nh.ready;
+  const el = host.querySelector('[data-notify-id="1"]');
+  check('*** it goes to the corner, not the pop-up, and is not said out loud ***', el && !el.closest('.notify-pop') && said.length === 1 && host.querySelector('[data-notify-id="2"]').closest('.notify-pop'), J(said));
+  check('...in words, with only OK', /Pat: it is your turn in Word Hands/.test(el.textContent) && el.querySelectorAll('button').length === 1);
+  nh.destroy(); host.remove();
+}
+
+// ---- two people ------------------------------------------------------------------------------------------------------
+const run = Math.random().toString(36).slice(2, 8);
+const PAT = `two-pat-${run}`, SAM = `two-sam-${run}`;
+const req = async (user, method, path, body) => (await fetch(path, { method, headers: { 'X-Dev-User': user, 'Content-Type': 'application/json' }, ...(body ? { body: J(body) } : {}) })).json();
+const me = {};
+for (const [u, name] of [[PAT, 'Pat'], [SAM, 'Sam']]) { me[u] = (await req(u, 'GET', '/api/people')).people[0].id; await req(u, 'PATCH', `/api/people/${me[u]}`, { name }); }
+await req(SAM, 'POST', '/api/invites/accept', { token: (await req(PAT, 'POST', '/api/connect/invites', {})).token });
+
+function fakeState(initial = {}) {
+  let v = { ...initial };
+  const subs = new Set();
+  return { get: () => v, set(p) { v = { ...v, ...JSON.parse(J(p)) }; for (const fn of [...subs]) fn(v); },
+    subscribe(fn) { subs.add(fn); fn(v); return () => subs.delete(fn); }, flush() {}, load: async () => {}, startPolling() {}, destroy() {} };
+}
+const lines = {};
+function news(user) { const p = lines[user] ||= createPush({ user }); return { on: (path, fn) => p.subscribe(path, fn), up: () => p.isConnected() }; }
+function mount(id, user, { state = fakeState({ lastHand: 5, letterPoints: '' }), bus = createBus(), type = 'word_hands', extra = {} } = {}) {
+  const el = document.getElementById(id); el.innerHTML = '';
+  const kept = [];
+  const inst = mountModule(type, { mount: el, bus, state, user, personId: me[user], siteNews: news(user), instanceId: `${id}1`, isScreen: false,
+    makeEvents: () => ({ append: async (kind, data) => { kept.push({ id: kept.length + 1, kind, data, created_at: new Date().toISOString() }); }, get: () => ({ events: kept }), subscribe: () => () => {}, load: async () => {}, destroy() {} }), ...extra });
+  const ready = inst.init();
+  const p = () => inst.impl.__probe();
+  const click = (key) => { const b = el.querySelector(`[data-key="${key}"]`); b?.click(); return !!b; };
+  return { el, inst, p, click, state, bus, kept, ready };
+}
+const text = (s) => s.el.querySelector('.wh-say')?.textContent || '';
+const quick = (s, i = 0) => s.el.querySelectorAll('[data-cv-act="quick"]')[i];
+
+section('*** starting a game with somebody in another house ***');
+let a = mount('a', PAT), b = mount('b', SAM);
+await until(() => a.p().items.length > 2 && b.p().items.length > 2);
+check('each opening page offers the other, by name', a.el.textContent.includes('Play with Sam') && b.el.textContent.includes('Play with Pat'), a.el.textContent);
+a.click(`p:${me[SAM]}`);
+await until(() => a.p().g);
+check('Pat starts, and plays first', a.p().g?.mode === 'friend' && a.p().g.phase === 'take' && a.p().g.players[1].name === 'Sam');
+const start = await until(() => b.p().items.find((k) => k.startsWith('v:')), 7000);
+check('*** Sam’s opening page shows it by itself ***', start && /Your game with Pat: waiting for them/.test(b.el.textContent), b.el.textContent);
+b.click(start);
+check('Sam opens it: Pat’s turn, and Sam’s cards can be moved', b.p().g.phase === 'wait' && /It is Pat’s turn/.test(text(b)) && b.p().items.some((k) => k.startsWith('c:')) && !b.p().items.includes('deck'));
+const own = b.p().g.players[0].hand.map((c) => c.id);
+b.click(`c:${own[2]}`); b.click(`c:${own[0]}`);
+check('...into a pile', J(b.p().g.spelling) === J([own[2], own[0]]));
+check('*** neither panel holds the other’s cards ***', b.p().g.players[1].hand.length === 0 && b.p().g.deck.length === 0 && a.p().g.players[1].hand.length === 0);
+
+section('*** taking turns ***');
+a.click('deck');
+await until(() => a.p().g.phase === 'play');
+check('Pat takes a card, and is told which', a.p().g.players[0].hand.length === 4 && /You took/.test(text(a)), text(a));
+a.click('throw');
+const thrown = a.p().items.find((k) => k.startsWith('t:'));
+a.click(thrown);
+const quickly = Date.now();
+await until(() => b.p().g.phase === 'take', 9000);
+check(`*** the moment Pat’s card is thrown, it is Sam’s turn, with nobody pressing anything (${Date.now() - quickly} ms) ***`, b.p().g.phase === 'take' && a.p().g.phase === 'wait');
+check('...Sam is told what Pat did', /threw/.test(b.el.querySelector('.wh-board')?.textContent || ''), b.el.textContent);
+check('*** ...and Sam’s pile is still as it was ***', J(b.p().g.spelling) === J([own[2], own[0]]));
+b.click('pile');
+await until(() => b.p().g.phase === 'play');
+check('Sam takes the thrown card', b.p().g.players[0].hand.length === 4);
+b.click('throw'); b.click(b.p().items.find((k) => k.startsWith('t:')));
+await until(() => a.p().g.phase === 'take', 9000);
+check('and it is Pat’s turn again', a.p().g.phase === 'take');
+
+section('*** the conversation beside it ***');
+await until(() => a.p().chat?.list && b.p().chat?.list);
+check('on a wide panel it is beside the game; on a phone it is behind a button', !a.el.querySelector('[data-wh-chat]').hidden && b.el.querySelector('[data-wh-chat]').hidden && /Messages/.test(b.el.textContent));
+const box = a.el.querySelector('[data-cv-text]');
+box.value = 'Hello <b>there</b>';
+a.el.querySelector('[data-cv-act="send"]').click();
+await until(() => b.p().chatNew === 1, 9000);
+check('*** Pat writes; Sam’s button says one is new ***', b.p().chatNew === 1 && /Messages \(1 new\)/.test(b.el.textContent), String(b.p().chatNew));
+check('what was typed is gone from the box once it is sent', box.value === '');
+b.click('chat');
+await until(() => b.p().chatNew === 0, 6000);
+check('Sam opens it: read, as words and never as HTML', b.p().chatNew === 0 && b.el.querySelector('.cv-words')?.textContent === 'Hello <b>there</b>' && !b.el.querySelector('.cv-words b'));
+quick(b).click();
+await until(() => a.p().chat.rows.length === 2, 9000);
+check('Sam answers with one press, and Pat has it', a.p().chat.rows[1]?.text === 'Good one!' && a.p().chat.rows[1].mine === false);
+b.el.querySelector('[data-cv-act="close"]').click();
+check('the way back to the game', b.el.querySelector('[data-wh-chat]').hidden && !b.p().chatting);
+// one switch
+const verb = (s, v) => s.bus.publish(`word_hands/${v}`, {});
+verb(b, 'next'); let guard = 0;
+while (b.p().litKey !== 'chat' && guard++ < 40) verb(b, 'next');
+verb(b, 'select');
+check('*** one switch opens the messages, and walks only those ***', b.p().chatting && b.p().items.join() === 'say:0,say:1,say:2,say:3,chat', b.p().items.join());
+verb(b, 'next');
+check('...the lit one shows which', b.el.querySelector('[data-cv-act="quick"][data-on="1"]')?.dataset.id === '1');
+verb(b, 'select');
+await until(() => a.p().chat.rows.length === 3, 9000);
+check('...and sends it, then is back in the game', a.p().chat.rows[2]?.text === 'Your turn' && !b.p().chatting);
+
+section('*** the same conversation in “Messages for you”, and only once on a screen ***');
+const page = mount('c', PAT, { type: 'people', bus: a.bus, state: fakeState({}), extra: { pagePart: 'messages', makePersonState: () => fakeState({}) } });
+await page.ready;
+await until(() => page.el.querySelector('.cv-row'), 8000);
+check('Pat’s Messages panel lists it, with the last words', /Sam/.test(page.el.querySelector('.cv-row')?.textContent) && /Your turn/.test(page.el.querySelector('.cv-row')?.textContent), page.el.textContent);
+check('*** the game’s own copy has stepped aside ***', a.p().chat === null && a.el.querySelector('[data-wh-chat]').hidden && !a.p().items.includes('chat'));
+page.el.querySelector('.cv-row').click();
+await until(() => page.el.querySelectorAll('.cv-msg').length === 3);
+const typed = page.el.querySelector('[data-cv-text]');
+typed.value = 'half a sen';
+page.inst.onResize?.(); page.bus.publish('people/next', {}); page.bus.publish('people/next', {});
+check('what is half written stays while the page redraws', page.el.querySelector('[data-cv-text]') === typed && typed.value === 'half a sen');
+check('one switch reaches its buttons', page.inst.impl.__probe().stops.some((t) => /Hello!/.test(t)), J(page.inst.impl.__probe().stops));
+typed.value = 'From the page'; page.el.querySelector('[data-cv-act="send"]').click();
+await until(() => b.p().chat?.rows.length === 4, 9000);
+check('written there, read beside Sam’s game', b.p().chat.rows[3]?.text === 'From the page');
+page.inst.destroy();
+check('*** the panel goes, and the game shows it again ***', await until(() => a.p().chat, 2000));
+a.state.set({ ownChat: 'off' });
+check('switched off: not shown, whatever is on the screen', a.p().chat === null);
+a.state.set({ ownChat: 'auto' });
+
+section('*** to the end ***');
+// Both play like somebody who only draws and throws, until one can go out: the hand is made of common words by the rules' own finder.
+let atOnce = 0;
+const play = async (s) => {
+  if (s.p().g.phase === 'counted') { s.click('go'); await wait(0); return; }
+  if (s.p().g.phase === 'take') {
+    // Every card in words already? Then out in one press, with no card taken first.
+    const mine = R.me(s.p().g).hand, all = R.bestWords(mine.map((c) => c.f), common, pts).words;
+    if (s.p().g.out == null && all.join('').length === mine.map((c) => c.f).join('').length) {
+      while (R.me(s.p().g).words.length || s.p().g.spelling.length) s.bus.publish('word_hands/back', {});
+      for (const w of all) {
+        for (const f of R.facesOf(w)) s.click(`c:${R.loose(R.me(s.p().g)).find((c) => c.f === f && !s.p().g.spelling.includes(c.id)).id}`);
+        s.click('word');
+      }
+      if (s.p().items[0] === 'outtop') {
+        s.click('outtop');
+        await until(() => !['take', 'play'].includes(s.p().g.phase));
+        if (s.p().g.phase === 'wait' && s.p().g.out === 0) atOnce += 1;
+        return;
+      }
+    }
+    s.click('deck'); await until(() => s.p().g.phase !== 'take'); }
+  if (s.p().g.phase !== 'play') return;
+  const hand = R.me(s.p().g).hand;
+  const best = R.bestWords(hand.map((c) => c.f), common, pts, { leave: 1 });
+  while (R.me(s.p().g).words.length || s.p().g.spelling.length) s.bus.publish('word_hands/back', {});
+  for (const w of best?.words || []) {
+    for (const f of R.facesOf(w)) s.click(`c:${R.loose(R.me(s.p().g)).find((c) => c.f === f && !s.p().g.spelling.includes(c.id)).id}`);
+    s.click('word');
+  }
+  if (s.p().items.includes('out')) s.click('out');
+  else { s.click('throw'); s.click(s.p().items.find((k) => k.startsWith('t:'))); }
+  await until(() => s.p().g.phase !== 'play');
+};
+let sawRound = 0, both = 0;
+for (let i = 0; i < 400 && !(a.p().g?.phase === 'over' && b.p().g?.phase === 'over'); i++) {
+  for (const s of [a, b]) {
+    if (s.p().g.phase === 'counted') {
+      sawRound += 1;
+      if (sawRound === 1) check('*** a counted round shows both hands, and the next is there when you press ***', /This round/.test(s.el.textContent) && s.p().items[0] === 'go' && s.el.querySelectorAll('.wh-table tbody tr').length === 2, s.el.textContent);
+    }
+    if (['take', 'play', 'counted'].includes(s.p().g.phase)) await play(s);
+  }
+  if (a.p().g.phase === 'wait' && b.p().g.phase === 'wait') { both += 1; await wait(100); }
+}
+check('three rounds, looked at by each', sawRound === 6, String(sawRound));
+check('*** the game ends for both, and the totals are the same two numbers ***', a.p().g.phase === 'over' && b.p().g.phase === 'over'
+  && a.p().g.players[0].total === b.p().g.players[1].total && a.p().g.players[1].total === b.p().g.players[0].total, J([a.p().g.phase, b.p().g.phase]));
+check('*** each round is in each person’s results once, as “with somebody” ***', a.kept.length === 3 && b.kept.length === 3 && a.kept.every((e) => e.data.way === 'friend') && a.kept[2].data.end === true, J(a.kept.map((e) => e.data)));
+check('it says who won', /won|tie/i.test(text(a)), text(a));
+
+
+section('*** out in one press, no card taken first ***');
+{
+  // The site's answers are played by hand here, so it does not wait for a lucky deal.
+  const sent = [], hand = [{ id: 1, f: 'c' }, { id: 2, f: 'a' }, { id: 3, f: 't' }];
+  const seat = (cards) => ({ total: 0, turns: 0, did: null, cards });
+  const game = (o) => ({ id: 'g1', game: 'word_hands', version: 1, ended: null, with: { id: 'x', name: 'Robin' }, round: 0, sizes: [3, 4], points: pts, phase: 'take', turn: 0,
+    out: null, hand, top: { id: 9, f: 'r' }, deck_left: 50, players: [seat(3), seat(3)], rounds: [], ...o });
+  let now = game();
+  const fetchImpl = async (url, o = {}) => {
+    if (o.method === 'POST' && /move$/.test(url)) {
+      const m = JSON.parse(o.body); sent.push(m);
+      now = m.do === 'take' ? game({ version: 2, phase: 'play', hand: [...hand, { id: 9, f: 'r' }], top: null }) : game({ version: 3, turn: 1, out: 0, top: { id: 9, f: 'r' } });
+      return { ok: true, status: 200, json: async () => now };
+    }
+    return { ok: true, status: 200, json: async () => ({ games: [now], people: [], chats: [], why: '' }) };
+  };
+  const box2 = document.createElement('div'); box2.id = 'one'; box2.style.cssText = 'width:900px;height:600px'; document.body.append(box2);
+  const s = mount('one', PAT, { state: fakeState({ friend: 'g1', friends: { g1: {} } }), extra: { fetchImpl, siteNews: null } });
+  await until(() => s.p().g?.phase === 'take');
+  for (const id of [1, 2, 3]) s.click(`c:${id}`);
+  check('*** “Throw away R” is first, in a pile not set down yet ***', s.p().items[0] === 'outtop' && /Throw away R/.test(s.el.querySelector('[data-key="outtop"]')?.textContent), s.p().items.join());
+  s.click('outtop');
+  await until(() => s.p().g.phase === 'wait');
+  check('*** one press: the shown card taken and thrown, with the word sent, and you are out ***', sent.length === 2 && sent[0].do === 'take' && sent[0].source === 'pile'
+    && sent[1].do === 'throw' && sent[1].card === 9 && J(sent[1].lay) === '[[1,2,3]]' && s.p().g.out === 0, J(sent));
+  s.inst.destroy(); box2.remove();
+}
+
+section('leaving, coming back, and ending early');
+a.click('leave');
+check('a finished game, looked at, is not offered again; a new one is', a.p().g === null && !a.p().items.some((k) => k.startsWith('v:')) && a.p().items.includes(`p:${me[SAM]}`), a.p().items.join());
+a.click(`p:${me[SAM]}`);
+await until(() => a.p().g?.phase === 'take');
+const saved = a.state.get();
+a.inst.destroy();
+a = mount('a', PAT, { state: fakeState(JSON.parse(J(saved))) });
+await until(() => a.p().g);
+check('*** closed and opened again, the panel is back at the table ***', a.p().g?.mode === 'friend' && a.p().g.phase === 'take');
+check('...and nothing of the hand is on this device but how it lies', !J(saved.friends).includes('"f"') && saved.game === null, J(saved.friends));
+a.click('end');
+check('ending asks once more', /Press again to end it for both/.test(a.el.textContent));
+a.click('end');
+await until(() => a.p().g.phase === 'over');
+check('then it is over, in words', text(a) === 'You ended this game.', text(a));
+b.click('leave');
+const ended = await until(() => b.p().items.find((k) => k.startsWith('v:')), 9000);
+check('Sam is told on the opening page, and can read it', /how your game with Pat ended/.test(b.el.textContent), b.el.textContent);
+b.click(ended);
+check('...who ended it', text(b) === 'Pat ended this game.', text(b));
+
+section('nobody to play with');
+const alone = mount('c', `two-alone-${run}`, { extra: { personId: null } });
+await wait(300);
+check('on your own and the computer, as ever', alone.p().items.join() === 'solo,computer');
+alone.click('solo');
+check('...and it plays', alone.p().g.mode === 'solo' && alone.p().chat === null && alone.p().items.includes('new'));
+alone.inst.destroy(); a.inst.destroy(); b.inst.destroy();
+Object.values(lines).forEach((p) => p.destroy());
+
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+document.getElementById('summary').className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>
