@@ -4570,9 +4570,10 @@ def claude_chat(body: dict = Body(...), user: str = Depends(current_user)):
 def _shared_chat(user: str, lender: str, body: dict) -> dict:
     """One reply through a connected login's Claude (ai_sharing.py). It counts toward their day and toward the limit they set
     for this login; what is sent back, a refusal included, says nothing of theirs in dollars."""
-    share = _shares.settings(lender, user)
+    cap = _shares.settings(lender, user)["chat_cap_usd"]
+    today = lambda: _shares.settings(lender, user)["chat_today_usd"]  # noqa: E731
     try:
-        out = _claude.chat(lender, body, room=(share["chat_today_usd"], share["chat_cap_usd"]))
+        out = _claude.chat(lender, body, room=((lender, user), today, cap, lambda usd: _shares.add_chat(lender, user, usd)))
     except claude_ai.NotSetUp:
         raise claude_ai.NotSetUp("The Claude shared with you is not set up any more.")
     except claude_ai.Refused as e:
@@ -4581,9 +4582,8 @@ def _shared_chat(user: str, lender: str, body: dict) -> dict:
         who = _inviter_name(lender) or "The person sharing it"
         raise claude_ai.Refused(e.status, "The Claude shared with you is not answering just now, or has reached its limit for "
                                           f"today. {who} can check it.")
-    _shares.add_chat(lender, user, out.get("usd") or 0.0)
-    out["spent_today_usd"] = round(share["chat_today_usd"] + float(out.get("usd") or 0.0), 4)
-    out["daily_cap_usd"] = share["chat_cap_usd"]
+    out["spent_today_usd"] = round(today(), 4)
+    out["daily_cap_usd"] = cap
     return out
 
 
@@ -4676,7 +4676,8 @@ def asks_pack(ask_id: str, user: str = Depends(current_user)):
 
 def _review_for_guest(user: str, kind: str, data: dict) -> None:
     """A pack made for a connected login (ai_sharing.py) can be checked by the login whose AI wrote it: the same verdict goes
-    on the other login's log, signed with this login's name. A question passed here is then ready there."""
+    on the other login's log, signed with this login's name. A question passed here is then ready there. It counts against
+    THIS login's room, the one that wrote it (quota.py rule 2), by the `principal_id` on the row."""
     pack = str(data.get("pack") or "")
     guest = _asks.guest_of(user, pack.removeprefix("review:asked-")) if pack.startswith("review:asked-") else None
     if not guest:
@@ -4684,19 +4685,23 @@ def _review_for_guest(user: str, kind: str, data: dict) -> None:
     row = {**{k: v for k, v in data.items() if k not in ("person", "via")},
            "by": _inviter_name(user) or "somebody you are connected with"}
     try:
-        size = _event_size(guest, ACCOUNT_SCOPE, pack_reviews.REVIEW_STREAM, kind, row)
-        _room_for(guest, size, "review")
-    except HTTPException:                     # their room is full: this login's own review is saved all the same
+        size = _event_size(guest, ACCOUNT_SCOPE, pack_reviews.REVIEW_STREAM, kind, row, user, "human")
+        _room_for(user, size, "review")
+    except HTTPException:                     # no room for a second copy: this login's own review is saved all the same
         return
-    store.append_event(guest, ACCOUNT_SCOPE, pack_reviews.REVIEW_STREAM, kind, row)
-    _usage.added(guest, size)
+    store.append_event(guest, ACCOUNT_SCOPE, pack_reviews.REVIEW_STREAM, kind, row, principal_id=user, principal_type="human")
+    _usage.added(user, size)
     _push.publish(guest, REVIEWS_PATH)
 
 
 @app.get(REVIEWS_PATH)
 def list_reviews(limit: int = 1000, user: str = Depends(current_user)):
-    return store.list_events(user, ACCOUNT_SCOPE, pack_reviews.REVIEW_STREAM,
-                             max(1, min(int(limit), REVIEWS_MAX_LIMIT)))
+    got = store.list_events(user, ACCOUNT_SCOPE, pack_reviews.REVIEW_STREAM,
+                            max(1, min(int(limit), REVIEWS_MAX_LIMIT)))
+    for e in got["events"]:                   # a login's id is never sent to another; `by` says who it was
+        if e.get("principal_id") != user:
+            e["principal_id"] = None
+    return got
 
 
 @app.post(REVIEWS_PATH)

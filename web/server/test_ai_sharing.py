@@ -23,6 +23,7 @@ os.environ["NIMROD_AI_KEY_SECRET"] = Fernet.generate_key().decode()
 from fastapi.testclient import TestClient  # noqa: E402
 import ai_sharing as S  # noqa: E402
 import app as appmod  # noqa: E402
+import claude_ai as CA  # noqa: E402
 
 passed = failed = 0
 
@@ -62,6 +63,8 @@ def results(_bid):
 
 def say(**kw):
     chats.append(kw)
+    if state.get("during"):
+        state["during"]()
     return NS(content=[NS(type="text", text="Hello there.")], stop_reason="end_turn", model="claude-haiku-4-5", usage=usage(1000, 200))
 
 
@@ -103,8 +106,11 @@ def ask(h, text, **kw):
     return c.post("/api/account/asks", json={"text": text, **kw}, headers=h)
 
 
+TALK = {"messages": [{"role": "system", "content": "s"}, {"role": "user", "content": "hello"}]}
+
+
 def talk(h):
-    return c.post("/api/ai/claude/chat", json={"messages": [{"role": "system", "content": "s"}, {"role": "user", "content": "hello"}]}, headers=h)
+    return c.post("/api/ai/claude/chat", json=TALK, headers=h)
 
 
 first(O, "Pat"), first(G, "Jamie")
@@ -167,10 +173,15 @@ low = json.dumps([asks(G), c.get("/api/ai/claude", headers=G).json()])
 check("nothing of the owner's key or account is in what the other login is sent", "1234" not in low and '"owner"' not in low and "msgbatch" not in low)
 
 section("a check by the owner counts on the other login")
+used = lambda who: appmod.store.account_usage(who)["tables"].get("events", {}).get("rows", 0)  # noqa: E731
+o_rows, g_rows = used("owner"), used("guest")
 rev = {"kind": "pass", "data": {"key": "c-abc123", "pack": f"review:asked-{i}", "question": "Q1?", "answer": "a"}}
 r = c.post("/api/account/reviews", json=rev, headers=O)
 got = json.dumps(c.get("/api/account/reviews", headers=G).json())
 check("a question passed by the owner is passed there too, with the owner's name", r.status_code == 200 and "c-abc123" in got and '"Pat"' in got, r.text[:200] + got[:300])
+check("*** both copies count against the login that wrote them, none against the other (quota.py rule 2) ***",
+      (used("owner") - o_rows, used("guest") - g_rows) == (2, 0), (used("owner") - o_rows, used("guest") - g_rows))
+check("...and the owner's account id is not sent with it", '"owner"' not in got, got[:400])
 c.post("/api/account/reviews", json={"kind": "pass", "data": {**rev["data"], "key": "c-def456", "pack": "review:other"}}, headers=O)
 check("any other review stays the owner's own", "c-def456" not in json.dumps(c.get("/api/account/reviews", headers=G).json()))
 
@@ -213,6 +224,48 @@ r = talk(G)
 check("*** past their limit it stops, before anything is sent, with no figures of the owner's ***", r.status_code == 429 and len(chats) == n
       and "$" not in r.text and "Pat" in r.text, r.text)
 c.put(AI, json={"chat_cap_usd": 0.25}, headers=O)
+
+
+def at_once(h):
+    """A message, and another sent while the first is still being answered. Both answers, the first one's first."""
+    got = []
+
+    def second():
+        state["during"] = None                # the second sets off no third
+        got.append(talk(h))
+    state["during"] = second
+    one_ = talk(h)
+    state["during"] = None
+    return one_, got[0]
+
+
+section("*** two at the same moment cannot together pass a limit ***")
+kw, _allowed, chars = CA.build_request(TALK, model="claude-haiku-4-5")
+ROOM = CA.worst_case_usd("claude-haiku-4-5", chars, kw["max_tokens"]) * 1.5            # for one message, not two
+a, b = at_once(G)
+check("both are answered when both fit", (a.status_code, b.status_code) == (200, 200), b.text)
+appmod._shares._change("owner", "guest", lambda e: e.update(day_usd=0.25 - ROOM))
+n = len(chats)
+a, b = at_once(G)
+check("*** the limit set for the other login: the second is not sent ***", (a.status_code, b.status_code, len(chats) - n) == (200, 429, 1), b.text)
+check("and what was spent is inside it", c.get(AI, headers=O).json()["chat_today_usd"] <= 0.25)
+appmod._shares._change("owner", "guest", lambda e: e.update(day_usd=0.0))
+cap = c.get("/api/ai/claude", headers=O).json()["daily_cap_usd"]
+appmod._claude._bump_usage("owner", lambda d: {**d, "usd": cap - ROOM})
+n = len(chats)
+a, b = at_once(O)
+check("*** the owner's own day: the same ***", (a.status_code, b.status_code, len(chats) - n) == (200, 429, 1), b.text)
+appmod._claude._bump_usage("owner", lambda d: {**d, "usd": cap - ROOM})
+a, b = at_once(G)
+check("...and when the other login's two would pass it", (a.status_code, b.status_code) == (200, 429) and "$" not in b.text, b.text)
+appmod._claude._bump_usage("owner", lambda d: {**d, "usd": 0.01})
+state["during"] = lambda: 1 / 0
+try:
+    talk(G)
+except ZeroDivisionError:
+    pass
+state["during"] = None
+check("nothing stays held after an answer, or after one that failed", appmod._claude._held == {} and talk(G).status_code == 200, appmod._claude._held)
 
 section("*** what ends it ***")
 c.put(AI, json={"asks": False}, headers=O)

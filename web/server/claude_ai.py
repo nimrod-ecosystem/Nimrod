@@ -34,6 +34,8 @@ import json
 import logging
 import os
 import re
+import threading
+from contextlib import contextmanager
 from datetime import datetime, timezone
 
 log = logging.getLogger("nimrod.claude")
@@ -532,6 +534,8 @@ class ClaudeAccounts:
         self._factory = client_factory
         self._now = now or (lambda: datetime.now(timezone.utc))
         self._sdk_present = sdk_present
+        self._held: dict = {}              # `_hold`: dollars a reply being written may still cost
+        self._held_lock = threading.Lock()
 
     # -- plumbing
     def _get(self, account: str, key: str) -> dict:
@@ -674,8 +678,36 @@ class ClaudeAccounts:
         return {"ok": True, "model": model}
 
     # -- the chat
+    @contextmanager
+    def _hold(self, limits: list, worst: float):
+        """MESSAGES SENT AT THE SAME MOMENT CANNOT TOGETHER PASS A LIMIT. What a reply cost is known only after it, so until
+        then its worst case is held against each of `limits`, (name, spent(), cap), and the next message must fit beside it.
+        The price: near a limit, two at once may be told no where one after the other would fit. In this process's memory:
+        the site runs one, and for the minute of a deploy when there are two, each counts its own."""
+        with self._held_lock:
+            for name, spent, cap in limits:
+                now, held = spent(), self._held.get(name, 0.0)
+                why = cap_refusal(now, cap, worst)
+                if not why and held and now + held + worst > cap:
+                    why = "Another message is still being answered, and both could go over today's limit. Try again in a moment."
+                if why:
+                    raise Refused(429, why)
+            for name, _spent, _cap in limits:
+                self._held[name] = self._held.get(name, 0.0) + worst
+        try:
+            yield
+        finally:
+            with self._held_lock:
+                for name, _spent, _cap in limits:
+                    left = self._held[name] - worst
+                    if left > 1e-9:            # a rounding crumb is not a message
+                        self._held[name] = left
+                    else:
+                        del self._held[name]
+
     def chat(self, account: str, body: dict, *, room=None) -> dict:
-        """`room`: a second limit this message must fit under too, (spent, cap): a login this one is lent to (ai_sharing.py)."""
+        """`room`: a second limit this message must fit under too, for a login this one is lent to (ai_sharing.py):
+        (name, spent(), cap, add(usd)). `add` counts the reply there before the next message is let past."""
         key = self._key(account)
         s = self.settings(account)
         model = s["chat_model"]
@@ -683,11 +715,17 @@ class ClaudeAccounts:
             kwargs, allowed, chars = build_request(body, model=model)
         except ValueError as e:
             raise Refused(400, str(e))
-        spent = self.spent_today(account)
         worst = worst_case_usd(model, chars, kwargs["max_tokens"])
-        why = cap_refusal(spent, s["daily_cap_usd"], worst) or (cap_refusal(room[0], room[1], worst) if room else None)
-        if why:
-            raise Refused(429, why)
+        limits = [(account, lambda: self.spent_today(account), s["daily_cap_usd"])] + ([room[:3]] if room else [])
+        with self._hold(limits, worst):
+            out = self._answer(account, key, kwargs, allowed, model)
+            if room:
+                room[3](out["usd"])
+        out["daily_cap_usd"] = s["daily_cap_usd"]
+        return out
+
+    def _answer(self, account: str, key: str, kwargs: dict, allowed: set[str], model: str) -> dict:
+        """Send it, count what it cost, and read the reply."""
         client = self.client_for(key)
         resp = self._create(client, kwargs)
         usage = getattr(resp, "usage", None)
@@ -701,8 +739,7 @@ class ClaudeAccounts:
                  getattr(usage, "output_tokens", None), getattr(usage, "cache_read_input_tokens", None),
                  getattr(usage, "cache_creation_input_tokens", None), usd)
         out["usd"] = round(usd, 6)
-        out["spent_today_usd"] = round(float(day.get("usd", spent + usd)), 4)
-        out["daily_cap_usd"] = s["daily_cap_usd"]
+        out["spent_today_usd"] = round(float(day["usd"]) if "usd" in day else self.spent_today(account) + usd, 4)
         return out
 
     def _create(self, client, kwargs: dict):
