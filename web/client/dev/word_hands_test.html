@@ -513,6 +513,51 @@ try {
     check('an AI that fails is no answer, not an error', (await C.askAboutWord({ chat: async () => { throw new Error('test'); } }, 'x')).ok === false);
   }
 
+  section('*** out without taking a card first (Mike, 2026-12-22) ***');
+  {
+    const all = (extra = {}) => { const t = mount(extra); t.pub('next'); t.go('computer'); give(t.probe().g, 'cat'); return t; };
+    const t = all();
+    const top = R.topOf(t.probe().g).f;
+    check('not offered while a card is in no word', !t.probe().items.includes('outtop'));
+    ['c:1000', 'c:1001', 'c:1002'].forEach((k) => t.go(k));
+    check('*** every card in a pile that is a word: “Throw away” names the shown card, and is the first thing lit ***',
+      t.probe().items[0] === 'outtop' && t.host.querySelector('[data-key="outtop"]').textContent === `Throw away ${R.faceLabel(top)}`, t.probe().items.join());
+    check('...a new card instead is the second choice, and taking one is still there', t.probe().items[1] === 'outnew' && t.probe().items.includes('deck'));
+    t.go('outtop');
+    const g = t.probe().g;
+    check('*** one press: the word is set down, the shown card thrown, and you are out ***', g.phase === 'counted' && g.out === 0 && g.results[0].points === 5 && g.players[0].did.took === top && g.players[0].did.threw === top && g.players[0].did.out === true, J(g.players[0].did));
+    const n = all();
+    ['c:1000', 'c:1001', 'c:1002', 'word'].forEach((k) => n.go(k));
+    const before = n.probe().g.deck.length;
+    n.go('outnew');
+    check('a new card: taken unseen and thrown', n.probe().g.out === 0 && n.probe().g.players[0].did.took === null && n.probe().g.deck.length < before);
+    const bad = all(); give(bad.probe().g, 'ctx'); ['c:1000', 'c:1001', 'c:1002'].forEach((k) => bad.go(k));
+    check('letters in a pile that is no word: not offered', !bad.probe().items.includes('outtop'));
+  }
+
+  section('*** the round as bars (Mike, 2026-12-22) ***');
+  {
+    const DAY = 24 * 3600e3, at = Date.now();
+    const r = (days, points, total, o = {}) => ({ way: 'solo', round: 2, gid: `x${days}`, points, total, at: at - days * DAY, ...o });
+    const rows = [r(1, 10, 20), r(3, 20, 40), r(20, 60, 70), r(200, 5, 9), r(2, 99, 99, { way: 'computer' })];
+    const me = { way: 'solo', round: 2, gid: 'now', points: 0, total: 12 };
+    const v = (b) => b.points.map((x) => x.value).join();
+    check('*** this round, the average and the best of the last 7 days; not another way of playing ***', v(S.roundBars(rows, me, at, 'week')) === '0,15,20', v(S.roundBars(rows, me, at, 'week')));
+    check('a month and a year reach further', v(S.roundBars(rows, me, at, 'month')) === '0,30,60' && v(S.roundBars(rows, me, at, 'year')) === '0,24,60');
+    check('the points so far are beside them', S.roundBars(rows, me, at, 'week').total.map((x) => x.value).join() === '12,30,40');
+    const ev = [10, 20].map((p, i) => ({ id: i + 1, kind: 'round', created_at: new Date(at - (i ? 40 : 1) * DAY).toISOString(), data: { game: 'word_hands', gid: `o${i}`, round: 1, rounds: 8, points: p, total: p, way: 'solo' } }));
+    const t = mount({ extra: { makeEvents: () => ({ append: async () => {}, get: () => ({ events: ev }), subscribe: () => () => {}, load: async () => {}, destroy() {} }) } });
+    await new Promise((res) => setTimeout(res, 20));
+    t.pub('next'); t.go('solo'); t.go('stop');
+    const bars = () => [...t.host.querySelectorAll('.wh-chart .pc-svg-value')].map((x) => x.textContent).join();
+    check('*** between rounds there is a chart, and a round of nothing still has its row ***', /^\d+,10,10$/.test(bars()), bars());
+    check('...and the same in words, for a screen reader', /Your average: 10/.test(t.host.querySelector('.wh-stats.pc-sr')?.textContent || ''));
+    t.go('span');
+    check('*** one press changes how far back; one switch stays on it ***', t.probe().cfg.statsSpan === 'month' && t.probe().litKey === 'span' && t.state.get().statsSpan === 'month');
+    t.pub('select');
+    check('...a year finds the older one', /^\d+,15,20$/.test(bars()), bars());
+  }
+
   section('how it looks: the live panels below');
   {
     const midway = (id, size, words, letters, saved = {}) => {

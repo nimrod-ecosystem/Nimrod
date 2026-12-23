@@ -147,17 +147,18 @@ const clip = (s, n = LABEL_MAX) => { const t = String(s || ''); return t.length 
 // ---------------------------------------------------------------------------------------------
 const pc = (i) => `var(--pc-${i + 1}, var(${SERIES_TOKENS[i % SERIES_TOKENS.length]}))`;
 
-export function barSvg(rows) {
-  const list = (rows || []).filter((r) => r && r.value > 0);
+/** Bars, longest is full width. `numbered: false`: a comparison, not a ranking - no numbers, a 0 has its row, and `on` marks one. */
+export function barSvg(rows, { numbered = true } = {}) {
+  const list = (rows || []).filter((r) => r && (r.value > 0 || !numbered));
   if (!list.length) return '';
   const W = 640, rowH = 68, pad = 6, valW = 64;
-  const max = Math.max(...list.map((r) => r.value));
+  const max = Math.max(1, ...list.map((r) => r.value));
   const H = list.length * rowH + pad;
   const body = list.map((r, i) => {
     const y = pad + i * rowH;
     const w = Math.max(4, ((W - valW - 4) * r.value) / max);
-    return `<text x="0" y="${y + 22}" class="pc-svg-label">${esc(clip(`${i + 1}. ${r.label}`))}</text>`
-      + `<rect x="0" y="${y + 32}" width="${w.toFixed(1)}" height="26" rx="4" fill="${pc(0)}" class="pc-bar"/>`
+    return `<text x="0" y="${y + 22}" class="pc-svg-label">${esc(clip(numbered ? `${i + 1}. ${r.label}` : r.label))}</text>`
+      + `<rect x="0" y="${y + 32}" width="${w.toFixed(1)}" height="26" rx="4" ${numbered || r.on ? `fill="${pc(0)}"` : `fill="none" stroke="${pc(0)}" stroke-width="3"`} class="pc-bar"/>`
       + `<text x="${(w + 8).toFixed(1)}" y="${y + 54}" class="pc-svg-value">${r.value}</text>`;
   }).join('');
   return `<svg class="pc-svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMinYMin meet" aria-hidden="true" focusable="false">${body}</svg>`;

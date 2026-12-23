@@ -314,6 +314,25 @@ export function pickUp(g, i = null) {
 export const canGoOut = (g) => g.phase === 'play' && loose(me(g)).length === 1;
 
 /**
+ * GO OUT WITHOUT PICKING A CARD UP FIRST (Mike, 2026-12-22: "end your turn without the extra moves"), when every card dealt
+ * lies in words before this turn's card is taken. `from`: 'pile' throws the shown card straight back, 'deck' a new one
+ * nobody has seen, "to be nice to the next player". It is a take and a throw, so the turn counts exactly as if both were done.
+ */
+export function outAtOnce(g, from, env, isWordNow = isWord) {
+  if (!allLaid(g, isWordNow)) return false;
+  setDownAll(g, isWordNow);
+  if (!take(g, from, env.rand)) return false;
+  return throwAway(g, me(g).hand.at(-1).id, env);
+}
+/** Is every card in a word, set down or lying in a pile that is one, with no card taken yet? */
+export function allLaid(g, isWordNow = isWord) {
+  const p = me(g);
+  const piles = [g.spelling, ...(p.groups || [])].filter((ids) => ids.length);
+  const n = [...p.words, ...piles].reduce((t, ids) => t + ids.length, 0);
+  return g.phase === 'take' && n > 0 && n === p.hand.length && piles.every((ids) => ids.length > 1 && isWordNow(wordOf(p, ids)));
+}
+
+/**
  * THROW A CARD AWAY, which ends the person's turn. When it was the last loose card, that is going out. Then the computers
  * play, up to the person's next turn or the end of the round. `env`: { everyday, common, pts, rand, soloCalls, countForMe,
  * vocabFor }: `everyday` the commonest words, `common` those and the next.

@@ -33,9 +33,10 @@ import { createPlayWatch } from '../game_start.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { cardArt, cardVars, hasOwnDeck, watchTheme } from '../card_deck.js';
 import * as R from '../word_hands.js';
-import { roundRow, roundsOf, roundLines, playLine, ROUND_KIND } from '../word_hands_stats.js';
+import { roundRow, roundsOf, roundLines, roundBars, playLine, ROUND_KIND, SPANS, spanOf } from '../word_hands_stats.js';
 import { GAMEPLAY_STREAM } from '../telemetry.js';
 import { contestAI, askAboutWord } from '../word_contest.js';
+import { barSvg } from './charts.js';
 
 export const GAME = 'word_hands';
 export const TITLE = 'Word Hands';
@@ -59,6 +60,8 @@ export const SCORE_LABEL = 'Word Hands: points';
 //                   Each group is a pile; a pile that is a word can be submitted, and picked up again until the round ends.
 //   board on        a scoreboard while playing against others (row 2.721). It steps aside with the score (score_source.js).
 //   showStats both  how a round compares with your others, between rounds and in one line while you play (row 2.722).
+//   statsSpan week  how far back that looks. The same choice is a button between rounds. A week, because it moves as you do; a
+//                   best from a year ago can sit there for good. AGAINST: somebody who plays once a month sees no bars but theirs.
 //   contestWho      who is asked about a word the list turns down (row 2.723; word_contest.js argues the default).
 //   onBar on        the game's buttons are on the bar at the bottom while the game is all there is to see (row 2.718, Mike,
 //                   2026-12-22: on a phone the bar "was covering up the buttons the whole time"; "Have that be the transport
@@ -66,7 +69,7 @@ export const SCORE_LABEL = 'Word Hands: points';
 //   sayAloud off    as Solitaire.
 export const DEFAULTS = Object.freeze({
   level: 'easy', computers: 1, lastHand: R.LAST_HAND, soloCalls: true, showWay: true, countForMe: true,
-  two: true, hints: true, onBar: true, groups: true, board: true, showStats: 'both', contestWho: 'local', sayAloud: false, letterPoints: R.LETTER_POINTS_TEXT,
+  two: true, hints: true, onBar: true, groups: true, board: true, showStats: 'both', statsSpan: 'week', contestWho: 'local', sayAloud: false, letterPoints: R.LETTER_POINTS_TEXT,
 });
 
 const SETTINGS = [
@@ -95,6 +98,8 @@ const SETTINGS = [
     options: [{ value: 'both', label: 'Between rounds, and one line while you play' }, { value: 'between', label: 'Between rounds' },
       { value: 'off', label: 'Not shown' }],
     note: 'Each round’s points are kept with your game results. The Data manager and Charts can show them too.' },
+  { key: 'statsSpan', label: 'Compare a round with', kind: 'choice', default: 'week', level: 'standard',
+    options: SPANS.map((s) => ({ value: s.value, label: `Your rounds in ${s.label}` })) },
   { key: 'contestWho', label: 'When a word is not on the list, ask', kind: 'choice', default: 'local', level: 'standard',
     options: [{ value: 'local', label: 'An AI on this computer or in the house (free), if there is one' },
       { value: 'any', label: 'Also Claude on this account (a paid call, under the account’s daily limit)' }, { value: 'off', label: 'Nobody: you decide' }] },
@@ -210,6 +215,10 @@ registerModule(
       };
       if (g.phase === 'take') {
         const top = R.topOf(g);
+        // Everything is in words already: one press ends the turn, on the shown card (Mike). A new card instead is the quieter one.
+        const laid = R.allLaid(g, isWord);
+        if (laid && top) add('outtop', `Throw away ${R.faceLabel(top.f)}`);
+        if (laid) add('outnew', 'Throw away a new card');
         add('deck', 'Take a new card');
         if (top) add('pile', `Take the ${R.faceLabel(top.f)}`);
         if (g.mode === 'solo') add('stop', 'Stop here and count');
@@ -226,6 +235,7 @@ registerModule(
       } else if (g.phase === 'counted') {
         add('go', g.round + 1 < g.sizes.length ? 'Next round' : 'See how it ended');
       }
+      if (barsNow()?.ever) add('span', `Compare with ${nextSpan().label}`);
       add('new', confirmNew ? 'Press again to leave this game' : 'New game');
       return items;
     }
@@ -246,6 +256,9 @@ registerModule(
       if (!lines) lines = g.results ? roundLines(rounds, roundRow(g), Date.now()) : [];
       return lines;
     };
+
+    const nextSpan = () => SPANS[(SPANS.indexOf(spanOf(cfg.statsSpan)) + 1) % SPANS.length];
+    const barsNow = () => (cfg.showStats !== 'off' && g?.results && (g.phase === 'counted' || g.phase === 'over') ? roundBars(rounds, roundRow(g), Date.now(), cfg.statsSpan) : null);
 
     // ---- a word the list turned down (word_contest.js) ------------------------------------------------------------
     /** It counts from now on, here: kept with the panel, and set down if it is still spelled out. */
@@ -305,6 +318,15 @@ registerModule(
       else if (key === 'deck' || key === 'pile') {
         if (R.take(g, key, rand)) { g.last = []; said = `You took ${R.faceLabel(R.me(g).hand.at(-1).f)}`; }
         else note = 'There are no new cards left.';
+      } else if (key === 'outtop' || key === 'outnew') {
+        if (R.outAtOnce(g, key === 'outtop' ? 'pile' : 'deck', env(), isWord)) said = afterTurn(); else note = 'There are no new cards left.';
+      } else if (key === 'span') {
+        // Shown again with the next stretch of time; where the switch is stays on this button.
+        cfg.statsSpan = nextSpan().value;
+        try { state?.set?.({ statsSpan: cfg.statsSpan }); } catch (err) { console.error('word_hands: save', err); }
+        render();
+        say(`Compared with ${spanOf(cfg.statsSpan).label}.`);
+        return;
       } else if (key === 'stop') { R.stopRound(g, env()); said = afterTurn(); }
       else if (key.startsWith('c:')) { if (R.addLetter(g, id)) said = item.label; }
       else if (key === 'word') {
@@ -401,6 +423,7 @@ registerModule(
       if (g.phase === 'counted') return countedWords();
       if (throwing) return 'Which card will you throw away?';
       // With the scoreboard up, what everybody did is on it.
+      if (g.phase === 'take' && R.allLaid(g, isWord)) return 'Every card is in a word. You can go out without taking one.';
       if (g.phase === 'take') return `${boardOn() ? (g.out != null ? 'This is your last turn.' : '') : afterTurn()} Take a card.`.trim();
       if (R.canGoOut(g)) return 'Every card but one is in a word. You can go out!';
       return R.me(g).words.length ? 'Press a word to pick it up again. Nothing is final until the round ends.' : 'Press or slide letters to spell a word, or throw a card away.';
@@ -439,8 +462,18 @@ registerModule(
         const round = over ? '' : `<td>${esc(r.words.map(up).join(' ')) || 'No words'}${left}</td><td data-round>${r.points}</td>`;
         return `<tr${i ? '' : ' data-me'}><th scope="row">${esc(p.name)}</th>${round}<td data-total>${p.total}</td></tr>`;
       }).join('');
-      return `<table class="wh-table"><thead><tr><th></th>${over ? '' : '<th>Words</th><th>This round</th>'}<th>Points</th></tr></thead><tbody>${rows}</tbody></table>`
-        + (linesNow().length ? `<ul class="wh-stats">${linesNow().map((l) => `<li>${esc(l)}</li>`).join('')}</ul>` : '');
+      return `<div class="wh-sheet"><table class="wh-table"><thead><tr><th></th>${over ? '' : '<th>Words</th><th>This round</th>'}<th>Points</th></tr></thead><tbody>${rows}</tbody></table>`
+        + chartHtml() + '</div>';
+    }
+    /** The round beside the others, as the Charts module's bars; the same in words for a screen reader. */
+    function chartHtml() {
+      const b = barsNow();
+      if (!b?.ever) return '';
+      const one = (rows) => (rows.length ? `<div class="wh-chart">${barSvg(rows, { numbered: false })}</div>` : '');
+      const say = [...b.points, ...b.total].map((r) => `${r.label}: ${r.value}`);
+      return `<div class="wh-charts" data-span="${cfg.statsSpan}">${one(b.points)}${one(b.total)}</div>`
+        + `<p class="wh-span">${b.n ? `Points, beside your other round ${g.round + 1}s in ${spanOf(cfg.statsSpan).label}` : `No other round ${g.round + 1} in ${spanOf(cfg.statsSpan).label}`}</p>`
+        + `<ul class="wh-stats pc-sr">${[...say, ...linesNow()].map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
     }
     const scoreShown = () => showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
     const boardOn = () => !!g && g.mode !== 'solo' && cfg.board !== false && scoreShown();
@@ -611,7 +644,7 @@ registerModule(
       init() {
         let href = '';
         try { href = new URL('../word_hands.css', import.meta.url).href; } catch { /* unstyled, still works */ }
-        mount.innerHTML = `${href ? `<link rel="stylesheet" href="${esc(href)}">` : ''}<div class="wh-wrap" data-wh-root></div>`;
+        mount.innerHTML = `${href ? `<link rel="stylesheet" href="${esc(href)}"><link rel="stylesheet" href="${esc(href.replace('word_hands.css', 'charts.css'))}">` : ''}<div class="wh-wrap" data-wh-root></div>`;
         rootEl = mount.querySelector('[data-wh-root]');
         themeWatch = watchTheme(mount, () => render());
         mount.addEventListener('click', onClick);

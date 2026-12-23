@@ -82,6 +82,27 @@ export function roundLines(rows, me, now) {
   return out;
 }
 
+// HOW FAR BACK A ROUND IS COMPARED (Mike, 2026-12-22: "what your average for the week is, what the best for the week is, average
+// for month, year, whatever ... you can even filter which ones you want"). The last 7, 30 and 365 days, for WEEK_DAYS' reason.
+export const SPANS = Object.freeze([
+  Object.freeze({ value: 'week', label: 'the last 7 days', days: 7 }), Object.freeze({ value: 'month', label: 'the last 30 days', days: 30 }),
+  Object.freeze({ value: 'year', label: 'the last year', days: 365 }), Object.freeze({ value: 'all', label: 'every game', days: Infinity }),
+]);
+export const spanOf = (v) => SPANS.find((s) => s.value === v) || SPANS[0];
+/**
+ * The round just counted beside your others, as rows for the Charts module's own bars (modules/charts.js `barSvg`):
+ * { n (how many it is compared with), points: [{ label, value, on }], total: the same for the points so far }. This round is
+ * in neither the average nor the best, so a bar longer than "Your best" is a new best.
+ */
+export function roundBars(rows, me, now, span) {
+  const before = like(others(rows, me), me);
+  const near = before.filter((r) => now - r.at < spanOf(span).days * DAY_MS);
+  const bars = (mine, label, of) => [{ label, value: mine, on: true },
+    ...(near.length ? [{ label: 'Your average', value: Math.round(mean(near.map(of))) }, { label: 'Your best', value: Math.max(...near.map(of)) }] : [])];
+  return { n: near.length, ever: before.length, points: bars(me.points, 'This round', (r) => r.points),
+    total: me.round > 1 ? bars(me.total, `After round ${me.round}`, (r) => r.total) : [] };
+}
+
 /** The one line while a round is being played: `{ way, round }`. '' with nothing to say. */
 export function playLine(rows, { way, round }) {
   const before = rows.filter((r) => r.way === way && r.round === round);
