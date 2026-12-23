@@ -250,6 +250,9 @@ export const ROUTES = {
   // so "what comes next?" said in passing does not start a game.
   'play-word-builder': { topic: 'word_builder/play', payload: { game: 'word_builder' }, label: 'Play Word builder',
     phrases: ['play word builder', 'word builder'] },
+  // 2026-12-22, row 2.712.
+  'play-crossword': { topic: 'crossword/play', payload: { game: 'crossword' }, label: 'Play Crossword',
+    phrases: ['play crossword', 'play the crossword', 'crossword'] },
   'play-brain': { topic: 'brain_games/play', payload: { game: 'mix' }, label: 'Play Brain games',
     phrases: ['play brain games', 'brain games'] },
   // 2026-10-06: Quiz mix, every kind of question in one game.

@@ -864,6 +864,9 @@ export const MODULE_VERBS = {
   // Row 2.45: word builder. next/prev walk the letters and stops, select adds a letter or presses a stop, back undoes a letter.
   word_builder:  { next: 'word_builder/next', prev: 'word_builder/prev', select: 'word_builder/select', back: 'word_builder/back',
                    play: 'word_builder/resume', pause: 'word_builder/pause' },
+  // Row 2.712: crossword. next/prev walk the letters and buttons, select presses one, back undoes a letter.
+  crossword:     { next: 'crossword/next', prev: 'crossword/prev', select: 'crossword/select', back: 'crossword/back',
+                   play: 'crossword/resume', pause: 'crossword/pause' },
   // Row 2.45: brain games. next/prev walk the offered answers (or things to pick), select answers, back skips.
   brain_games:   { next: 'brain_games/next', prev: 'brain_games/prev', select: 'brain_games/select', back: 'brain_games/skip',
                    play: 'brain_games/resume', pause: 'brain_games/pause' },

@@ -33,6 +33,7 @@ import { GAME, LINES, DEFAULTS, MIN_WORD, lettersCap, judgeWord, hintText, remai
 import { PUZZLES, WORDS, TIER, LEFT_OUT, canMake, wordsFrom, acceptedFrom, HAND_TIER, HAND_PUZZLES, addWords, forgetAddedWordsForTest } from '../word_builder_words.js';
 import { wordsFromIndex, tierOfLevel, meaningOf, loadSharedWords, sharedWordsNow, forgetSharedWordsForTest } from '../shared_words.js';
 import { ACCEPT } from '../word_builder_accept.js';
+import { buildJumbles, newFinal, JUMBLE_MIN, FINAL_LETTERS } from '../jumble.js';
 import { kindOf, heldBack, wordLevelFrom, allowedWords, createWordLevel, WORD_LEVEL_FIELD, DEFAULT_WORD_LEVEL, noteContent,
   forgetNotedContentForTest, contentHeld } from '../word_filter.js';
 import { UNKNOWN, FLOW_LINES } from '../quiz_flow.js';
@@ -243,6 +244,85 @@ try {
       .map((x) => [x.type, x.settings.map(normalizeField).filter(Boolean)]));
     const clash = auditAcross(byModule).filter((x) => x.severity === 'error');
     check('*** no key is declared as a different kind than another module declares it ***', clash.length === 0, JSON.stringify(clash));
+  }
+
+  section('the jumble (row 2.712): one word, every letter used');
+  {
+    const sorted = (w) => [...w].sort().join('');
+    const list = buildJumbles(HAND_TIER);
+    const keys = new Map();
+    for (const w of ACCEPT) keys.set(sorted(w), (keys.get(sorted(w)) || 0) + 1);
+    check('hundreds of jumbles from the words already here, four letters or more', list.length > 200 && list.every((j) => j.root.length >= JUMBLE_MIN), `${list.length}`);
+    check('*** every one has one right order: no other word, on either list, uses the same letters ***',
+      list.every((j) => (keys.get(sorted(j.root)) || 0) <= 1) && !list.some((j) => ['stone', 'least', 'east'].includes(j.root)));
+    check('the letters are mixed, and are the word\'s own', list.every((j) => j.letters.join('') !== j.root && sorted(j.letters.join('')) === sorted(j.root)));
+    const f = newFinal(list.filter((j) => j.tier === 1), { rand: () => 0.5, clueOf: () => 'a clue' });
+    check('a final answer: four letters, in an order that does not spell it', f.word.length === FINAL_LETTERS && f.letters.join('') !== f.word && f.at === 0, JSON.stringify(f));
+    check('no clue for any word: no final answer, rather than one with no way in', newFinal(list, {}) === null);
+
+    const r = R({ play: 'jumble', jumbleClues: false });
+    const st = r.set();
+    const w = st.required[0];
+    check('a jumble is dealt: one word, all its letters on keys, a box for each', st.kind === 'jumble' && r.host.querySelectorAll('.qz-key[data-letter]').length === w.length
+      && r.host.querySelectorAll('.wb-box').length === w.length);
+    check('said: "Unscramble ..."', r.said[0] === `Unscramble ${st.letters.map((l) => l.toUpperCase()).join(', ')}.`, r.said[0]);
+    check('no Check key: the last letter checks it', !key(r, 'Check') && !!key(r, 'Show me a letter'));
+    typeWord(r, st.letters.join(''));
+    check('*** a wrong order is a miss, said as one, with the first letter as the hint ***', r.probe().misses === 1 && /not the word/.test(r.last())
+      && r.last().includes(`it starts ${w[0].toUpperCase()}`) && r.probe().entry === '', r.last());
+    key(r, 'Show me a letter').click();
+    check('"Show me a letter" puts letters in the boxes', r.host.querySelectorAll('.wb-box[data-hinted]').length >= 1);
+    for (let i = 0; i < 20; i++) key(r, 'Show me a letter').click();
+    check('however often it is pressed, the last letter is left', r.host.querySelectorAll('.wb-box[data-hinted]').length === w.length - 1);
+    typeWord(r, w);
+    check('*** the word: right as the last letter goes in, and a point ***', r.phase() === 'celebrate' && r.points().length === 1, r.phase());
+    r.timers.flush();
+    check('then another word', r.phase() === 'asking' && r.set().required[0] !== w);
+    const lad = r.ladder.peek().ladder.players;
+    check('*** it keeps a level of its own, apart from finding words ***', Object.values(lad).every((p) => p.games.jumble && !p.games.word_builder), JSON.stringify(lad).slice(0, 200));
+    r.publish('speech/answer', { text: r.set().required[0], confidence: 0.95 });
+    check('the word said aloud is right too', r.phase() === 'celebrate', `${r.set().required[0]}: ${r.phase()} ${r.last()}`);
+    check('*** a word that is also a command is the answer when it is the answer ***', readVoice({ kind: 'jumble', required: ['help'], bonus: [] }, 'help').value === 'help'
+      && readVoice({ kind: 'jumble', required: ['tiger'], bonus: [] }, 'help').command === 'hint');
+    r.timers.flush();
+    const short = wordsFrom(r.set().letters).find((x) => x.length < r.set().letters.length);
+    if (short) {
+      const was = r.probe().misses;
+      r.publish('speech/answer', { text: short, confidence: 0.95 });
+      check('a shorter word these letters make is not a miss: "uses every letter"', r.probe().misses === was && /every letter/.test(r.last()), `${short}: ${r.last()}`);
+    }
+    r.setCfg({ play: 'words' });
+    check('changed back to finding words: this game as it was, with Check', r.set().kind === 'letters' && !!key(r, 'Check'));
+    r.inst.destroy();
+  }
+  {
+    await loadSharedWords();
+    const r = R({ play: 'jumble', finalAnswer: true, maxLetters: 3 });
+    check('"letters, at most" set to three still has jumbles (of four)', r.set()?.letters.length === 4, JSON.stringify(r.set()));
+    r.setCfg({ maxLetters: 8 });
+    const circled = [];
+    let guard = 0;
+    while (!r.set().final && guard < 12) {
+      guard += 1;
+      const st = r.set();
+      circled.push(st.required[0][st.circle]);
+      check(`word ${guard}: one box is circled, and the round shows ${guard - 1} letters so far`, r.host.querySelectorAll('[data-entry] [data-circle]').length === 1
+        && [...r.host.querySelectorAll('[data-circles] .wb-box')].filter((b) => b.textContent.trim()).length === guard - 1);
+      typeWord(r, st.required[0]);
+      check('the letter it gives is said', r.phase() === 'celebrate' && r.last().includes(`circled letter is ${circled.at(-1).toUpperCase()}`), r.last());
+      r.timers.flush();
+    }
+    const fin = r.set();
+    check('*** after four words the circled letters are the last jumble, in the order they came ***', guard === 4 && fin.final
+      && fin.letters.join('') === circled.join('') && fin.required[0] !== circled.join(''), `${circled.join('')} ${fin.required[0]}`);
+    check('the final answer has a clue', !!r.host.querySelector('[data-clue]')?.textContent.trim());
+    typeWord(r, fin.required[0]);
+    check('and it is said as the final answer', /final answer/.test(r.last()), r.last());
+    r.timers.flush();
+    check('then a new round', !r.set().final && r.set().circle != null);
+    r.inst.destroy();
+    forgetSharedWordsForTest();
+    forgetAddedWordsForTest();
   }
 
   section('touch: letters, Check, the list');

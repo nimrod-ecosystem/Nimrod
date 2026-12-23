@@ -89,6 +89,7 @@ export const HEALTH_EXPECT = {
   simple_math: { idle: true },
   think_games: { idle: true },
   word_builder: { idle: true },
+  crossword:   { idle: true },   // row 2.712: a clue waits for as long as it takes
   // 2026-10-12: a story nobody is answering sits on its page; that is not a stall.
   adventure: { idle: true },
   brain_games: { idle: true },

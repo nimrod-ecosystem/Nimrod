@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>crossword — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:absolute;left:-9999px;width:960px;height:540px}
+</style>
+</head>
+<body>
+<h1>crossword (row 2.712)</h1>
+<p>Small grids from the site's own word meanings and trivia questions; one clue at a time, by touch, one switch or voice.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+
+<script type="module">
+import { harness, rig, sleep } from './quiz_test_rig.js';
+import { getManifest, listManifests } from '../module.js';
+import '../modules/crossword.js';
+import '../modules/spelling.js';
+import '../modules/word_builder.js';
+import { GAME, LINES, DEFAULTS, LEVELS, lettersFor, EXTRA_LETTERS } from '../modules/crossword.js';
+import { SIZES, makePuzzle, squares, pattern, merged, fillIn, showSquare, isDone, nextOpen, cellsOf, readSaved } from '../crossword.js';
+import { BLANK, CLUE_MAX, blankOut, givesAway, clueFromMeaning, meaningClues, triviaClues, triviaTopics, loadTrivia, spokenClue } from '../clues.js';
+import { loadSharedWords } from '../shared_words.js';
+import { mulberry32 } from '../rng.js';
+import { FLOW_LINES } from '../quiz_flow.js';
+import { ROUTES, routeFor } from '../input_speech.js';
+import { auditFields, auditAcross } from '../settings_audit.js';
+import { normalizeField } from '../settings_fields.js';
+
+const { check, section, finish } = harness();
+const J = JSON.stringify;
+
+/** Every run of two or more letters on the grid, both ways: what a person would read off it. */
+function runs(p) {
+  const sq = squares(p);
+  const out = [];
+  for (const [dr, dc] of [[0, 1], [1, 0]]) {
+    for (let a = 0; a < p.size; a++) {
+      let w = '';
+      for (let b = 0; b <= p.size; b++) {
+        const ch = b < p.size ? sq.get(dr ? `${b}.${a}` : `${a}.${b}`)?.ch : null;
+        if (ch) w += ch; else { if (w.length > 1) out.push(w); w = ''; }
+      }
+    }
+  }
+  return out.sort();
+}
+/** Can every word be reached from the first through crossings? */
+function joined(p) {
+  const sets = p.entries.map((e) => new Set(cellsOf(e)));
+  const seen = new Set([0]);
+  for (let grew = true; grew;) {
+    grew = false;
+    sets.forEach((s, i) => { if (!seen.has(i) && [...seen].some((j) => [...s].some((k) => sets[j].has(k)))) { seen.add(i); grew = true; } });
+  }
+  return seen.size === p.entries.length;
+}
+const W = (word, clue = `clue for ${word}`) => ({ word, clue, level: 1, kind: 'meaning' });
+// Two words that cross at one letter, and a third: small enough to play through by hand.
+const HAND = { v: 1, size: 5, got: [], shown: [], entries: [
+  { n: 1, dir: 'a', r: 0, c: 0, word: 'tiger', clue: 'A big striped cat', kind: 'meaning' },
+  { n: 1, dir: 'd', r: 0, c: 0, word: 'tent', clue: 'What campers sleep in?', kind: 'trivia', from: 'A camping page' },
+  { n: 2, dir: 'd', r: 0, c: 4, word: 'rain', clue: `Water that falls from clouds is ${BLANK}`, kind: 'meaning' }] };
+const copy = (x) => JSON.parse(J(x));
+const R = (saved = {}, opts = {}) => {
+  const r = rig(GAME, { saved: { autostart: true, puzzle: copy(HAND), ...saved }, ...opts });
+  return Object.assign(r, { puzzle: () => r.inst.impl.__puzzle(), cur: () => r.inst.impl.__cur(), item: () => r.probe().item });
+};
+const key = (r, label) => [...r.host.querySelectorAll('.qz-key')].find((b) => b.textContent.trim() === label);
+const typeWord = (r, w) => { for (const ch of w) r.host.querySelector(`.qz-key[data-letter="${ch}"]`)?.click(); };
+const sq = (r, k) => r.host.querySelector(`[data-sq="${k}"]`);
+const letterAt = (r, k) => (sq(r, k)?.textContent || '').replace(/[0-9]/g, '');
+
+try {
+  section('clues from the pools: nothing written, nothing given away');
+  check('a word is blanked out of its own meaning', blankOut('A jacket goes over your other clothes.', 'jacket') === `A ${BLANK} goes over your other clothes.`);
+  check('and its everyday endings', blankOut('Arranging or arranged; puppies; stopped', 'arrange') === `${BLANK} or ${BLANK}; puppies; stopped`
+    && blankOut('puppies', 'puppy') === BLANK && blankOut('he stopped', 'stop') === `he ${BLANK}`);
+  check('and the odd ones: feet for foot', blankOut('You stand on your feet.', 'foot') === `You stand on your ${BLANK}.`);
+  check('but not a longer word it is inside', blankOut('the category of catalog', 'cat') === 'the category of catalog');
+  check('a meaning with nothing left to say is no clue', clueFromMeaning('red', 'Red is red.') === '');
+  check('the blank is said as "blank"', spokenClue(`A ${BLANK} goes`) === 'A blank goes');
+  const T = (question, correct, more = {}) => ({ question, correct, answers: [correct, 'x'], difficulty: 'easy', ...more });
+  check('a trivia question with a one-word answer is a clue', triviaClues([T('Which planet is red?', 'Mars')])[0]?.word === 'mars');
+  check('*** not one that needs its picture, its list of answers, or says the answer ***', triviaClues([
+    T('Which of these is a fruit?', 'Fig'), T('Who painted it?', 'Monet', { picture: { url: 'x' } }), T('Who was King Offa?', 'Offa'),
+    T('Which city?', 'New York'), T('How is it spelled?', 'rhythm', { spell: true })]).length === 0);
+
+  const words = meaningClues(await loadSharedWords());
+  const topics = triviaTopics();
+  const trivia = await loadTrivia(topics.map((t) => t.id));
+  const pool = [...words, ...trivia];
+  check('the site\'s own pools give hundreds of each', words.length > 400 && trivia.length > 300, `${words.length} meanings, ${trivia.length} questions, ${topics.length} topics`);
+  check('*** no clue says its own answer, and none is too long to print large ***', pool.every((p) => !givesAway(p.clue, p.word) && p.clue.length <= CLUE_MAX),
+    J(pool.find((p) => givesAway(p.clue, p.word) || p.clue.length > CLUE_MAX)));
+  check('a topic comes from the pack list, with a plain name', topics.some((t) => t.id === 'nature' && t.label === 'Nature') && topics.every((t) => t.label && !/trivia|\(/i.test(t.label)), J(topics));
+
+  section('laying out a grid');
+  {
+    const rand = mulberry32(7);
+    const notes = [];
+    for (const size of SIZES) {
+      for (const [level, lv] of Object.entries(LEVELS)) {
+        const use = pool.filter((p) => p.level >= lv[p.kind][0] && p.level <= lv[p.kind][1]);
+        const t0 = performance.now();
+        const made = Array.from({ length: 12 }, () => makePuzzle({ size, pool: use, rand }));
+        const ms = (performance.now() - t0) / made.length;
+        const counts = made.map((p) => p?.entries.length || 0);
+        const least = { 5: 4, 7: 6, 9: 9 }[size];
+        check(`${size} by ${size}, ${level}: at least ${least} words every time`, counts.every((n) => n >= least), counts.join(' '));
+        check('*** everything that can be read off the grid is one of its words, each once ***',
+          made.every((p) => J(runs(p)) === J(p.entries.map((e) => e.word).sort()) && new Set(p.entries.map((e) => e.word)).size === p.entries.length));
+        check('every word is joined to the rest, and inside the grid', made.every((p) => joined(p)
+          && p.entries.every((e) => cellsOf(e).every((k) => k.split('.').every((n) => +n >= 0 && +n < size)))));
+        notes.push(`${size} ${level}: ${use.length} clues, ${counts.join(' ')} words, ${ms.toFixed(0)} ms`);
+      }
+    }
+    const p = document.createElement('p'); p.textContent = notes.join('\n'); document.getElementById('results').append(p);
+    const one = makePuzzle({ size: 5, pool: pool.filter((x) => x.word.length <= 5), rand });
+    const nums = one.entries.filter((e) => e.dir === 'a').map((e) => e.n);
+    check('numbers run in reading order, across first', nums.every((n, i) => i === 0 || n > nums[i - 1]) && one.entries.every((e, i, a) => i === 0 || a[i - 1].dir <= e.dir));
+    check('no two words where one starts with the other', !makePuzzle({ size: 5, pool: ['tire', 'tired', 'red', 'ear', 'tea'].map((w) => W(w)), rand })
+      ?.entries.some((e, i, a) => a.some((x) => x !== e && x.word.startsWith(e.word))));
+    check('too few words is no puzzle, not a broken one', makePuzzle({ size: 5, pool: [W('cat')], rand }) === null && makePuzzle({ size: 5, pool: [W('cat'), W('dog'), W('sun')], rand }) === null);
+    const lately = one.entries.map((e) => e.word);
+    const next = makePuzzle({ size: 5, pool: pool.filter((x) => x.word.length <= 5), rand, avoid: lately });
+    check('words used lately are left out while there are others', !next.entries.some((e) => lately.includes(e.word)));
+  }
+
+  section('filling it in, pure');
+  {
+    const p = copy(HAND);
+    check('nothing is known at first', pattern(p, 0).every((x) => x === null) && nextOpen(p) === 0);
+    fillIn(p, 0);
+    check('a word gives its letters to the ones that cross it', pattern(p, 1).join() === 't,,,' && pattern(p, 2).join() === 'r,,,');
+    check('typed letters go in the empty squares', merged(pattern(p, 1), 'ent') === 'tent');
+    ['1.0', '2.0'].forEach((k) => showSquare(p, k));
+    check('two letters shown: still one to find', !p.got.includes(1));
+    showSquare(p, '3.0');
+    check('*** the last letter shown finishes the word ***', p.got.includes(1) && !isDone(p) && nextOpen(p, 0) === 2);
+    check('a saved puzzle reads back; anything else does not', J(readSaved(p)) === J(p) && readSaved({ v: 1 }) === null && readSaved({ ...p, size: 40 }) === null && readSaved(null) === null);
+    const few = lettersFor('tiger', ['t', null, null, null, 'r']);
+    check('letters to pick from: the missing ones and three that are not in the word, in ABC order', ['i', 'g', 'e'].every((c) => few.includes(c))
+      && few.length === 3 + EXTRA_LETTERS && few.join('') === [...few].sort().join('') && few.filter((c) => !'tiger'.includes(c)).length === 3, few.join(''));
+  }
+
+  section('the settings');
+  {
+    const m = getManifest(GAME);
+    const f = (k) => m.settings.find((s) => s.key === k);
+    check('on the new core, needs nothing, waits for Start', m.core === 'new' && m.dependsOn === 'local' && f('autostart').default === false);
+    check('every default is the one the game uses', ['size', 'level', 'clues', 'topic', 'letters', 'showMe'].every((k) => f(k).default === DEFAULTS[k]));
+    const all = { ...FLOW_LINES, ...LINES };
+    check('every spoken line is an editable setting', Object.keys(all).every((k) => f(k)?.kind === 'text' && f(k).default === all[k]));
+    const errs = auditFields(m.settings.map(normalizeField).filter(Boolean), { type: GAME }).filter((x) => x.severity !== 'info');
+    check('the settings audit finds nothing to warn about', errs.length === 0, J(errs));
+    const clash = auditAcross(Object.fromEntries(listManifests().filter((x) => Array.isArray(x.settings))
+      .map((x) => [x.type, x.settings.map(normalizeField).filter(Boolean)]))).filter((x) => x.severity === 'error');
+    check('no key is declared as a different kind elsewhere', clash.length === 0, J(clash));
+    check('"play crossword" is a spoken route to it', routeFor('play crossword') === 'play-crossword' && ROUTES['play-crossword'].topic === `${GAME}/play`);
+  }
+
+  section('it waits for Start, silently');
+  {
+    const r = R({ autostart: false });
+    check('nothing said, a Start button', r.said.length === 0 && !!r.host.querySelector('[data-start]'));
+    r.publish(`${GAME}/play`, { game: GAME });
+    check('asked for by name, it starts with the first clue', r.said[0] === '1 across, 5 letters. A big striped cat', r.said[0]);
+    r.inst.destroy();
+  }
+
+  section('touch: a whole puzzle');
+  {
+    const r = R();
+    check('the clue is up, its word lit, and nothing on the grid gives it away', r.host.querySelector('.wg-ask').textContent.includes('A big striped cat')
+      && r.host.querySelectorAll('[data-up]').length === 5 && letterAt(r, '0.0') === '' && !r.host.querySelector('[data-mid]').textContent.toLowerCase().includes('tiger'));
+    typeWord(r, 'ti');
+    check('a letter goes in its square as it is typed', letterAt(r, '0.0') === 'T' && letterAt(r, '0.1') === 'I' && r.phase() === 'asking');
+    r.publish(`${GAME}/back`);
+    check('Undo takes one back', letterAt(r, '0.1') === '');
+    typeWord(r, 'iger');
+    check('*** the last letter checks it: right, a point, the word shown ***', r.phase() === 'celebrate' && r.points().length === 1
+      && r.host.querySelector('[data-pair]')?.textContent === 'TIGER' && /2 more to go/.test(r.last()), r.last());
+    r.timers.flush();
+    check('the next clue, its first letter already there', r.item().word === 'tent' && letterAt(r, '0.0') === 'T' && letterAt(r, '1.0') === '');
+    typeWord(r, 'ent');
+    check('*** only the missing letters are typed, and the whole word is what is shown ***', r.phase() === 'celebrate' && r.host.querySelector('[data-pair]')?.textContent === 'TENT');
+    check('a trivia clue says where it comes from, after the answer', r.host.querySelector('[data-part="source"]')?.textContent === 'From: A camping page');
+    r.timers.flush();
+    check('a blank in a clue is said as "blank"', r.last() === '2 down, 4 letters. Water that falls from clouds is blank', r.last());
+    typeWord(r, 'ain');
+    check('*** the last word: said, and the whole grid shown ***', /whole puzzle/.test(r.last()) && !!r.host.querySelector('[data-whole]')
+      && r.host.querySelectorAll('[data-whole] button').length === 0);
+    check('the finished puzzle is saved', r.stored().puzzle.got.length === 3);
+    r.timers.flush();
+    await sleep(600);
+    check('then a new one, made from the pools', r.phase() === 'asking' && r.puzzle().entries.length >= 3 && !r.puzzle().got.length && r.puzzle().entries[0].word !== 'tiger', r.phase());
+    r.inst.destroy();
+  }
+
+  section('misses, "Show me a letter", another clue');
+  {
+    const r = R();
+    typeWord(r, 'tigre');
+    check('a wrong word is a miss with a letter as the hint, and the squares are cleared', r.probe().misses === 1 && /letter 1 is T/.test(r.last()) && letterAt(r, '0.0') === '', r.last());
+    typeWord(r, 'ti');
+    key(r, 'Show me a letter').click();
+    check('*** it shows the next letter, and keeps the right ones already typed ***', r.puzzle().shown.join() === '0.2' && letterAt(r, '0.2') === 'G' && r.probe().entry === 'ti');
+    typeWord(r, 'er');
+    check('and the rest finish it', r.phase() === 'celebrate');
+    r.timers.flush();
+    key(r, 'Another clue').click();
+    check('another clue: the next one still open, and nothing marked wrong', r.item().word === 'rain' && r.puzzle().got.length === 1);
+    key(r, 'Another clue').click();
+    check('and round again to the one passed over', r.item().word === 'tent');
+    for (let i = 0; i < 3; i++) key(r, 'Show me a letter').click();
+    check('*** shown to the end, the word is done and said, with no point for it ***', r.puzzle().got.includes(1) && r.points().length === 1
+      && r.said.some((s) => s.startsWith('That was TENT.')) && r.item().word === 'rain', r.last());
+    sq(r, '2.4').click();
+    check('touching the word that is up changes nothing', r.item().word === 'rain');
+    key(r, 'New puzzle').click();
+    check('New puzzle asks once more', !!key(r, 'Press again for a new puzzle') && r.puzzle().entries[0].word === 'tiger');
+    key(r, 'Undo').click();
+    r.inst.destroy();
+  }
+  {
+    const r = R();
+    sq(r, '2.4').click();
+    check('touching a square goes to its word', r.item().word === 'rain');
+    sq(r, '0.4').click();
+    check('touching where two cross goes to the other one', r.item().word === 'tiger');
+    typeWord(r, 'xxxxx'); typeWord(r, 'tigre'); typeWord(r, 'tigre');
+    check('after two misses it offers the answer', r.phase() === 'twoMiss');
+    r.host.querySelector('[data-act="reveal"]').click();
+    check('the answer shown fills the word in, and pays nothing', r.phase() === 'answer' && r.puzzle().got.includes(0) && r.points().length === 0
+      && r.host.querySelector('[data-pair]')?.textContent === 'TIGER');
+    r.inst.destroy();
+  }
+
+  section('voice');
+  {
+    const r = R();
+    const hear = (text) => r.publish('speech/answer', { text, confidence: 0.95 });
+    hear('show me a letter');
+    check('"show me a letter"', r.puzzle().shown.length === 1);
+    hear('tiger');
+    check('the whole word said, with some letters there already', r.phase() === 'celebrate');
+    r.timers.flush();
+    hear('E N T');
+    check('or the missing letters spelled', r.phase() === 'celebrate' && r.puzzle().got.includes(1), r.phase());
+    r.timers.flush();
+    hear('snow');
+    check('a wrong word is a miss', r.probe().misses === 1);
+    check('what it listens for has the other words in it, not the right one alone', ['tiger', 'tent', 'rain', '[unk]'].every((w) => r.lastGrammar().words.includes(w)));
+    r.inst.destroy();
+  }
+
+  section('*** one switch plays all of it ***');
+  {
+    const r = R();
+    let presses = 0;
+    const litText = () => r.host.querySelector('.qz-row[data-on="1"], .qz-key[data-on="1"]');
+    const press = (m) => { presses += 1; r.publish(`${GAME}/${m}`); };
+    const pick = (want) => {
+      for (let i = 0; i < 12 && ![...(litText()?.querySelectorAll?.('.qz-key') || [])].some((k) => k.textContent.trim() === want); i++) press('next');
+      const alone = litText().querySelectorAll('.qz-key').length === 1;
+      press('select');
+      if (alone) return;
+      for (let i = 0; i < 12 && litText()?.textContent.replace('▸', '').trim() !== want; i++) press('next');
+      press('select');
+    };
+    for (const w of ['TIGER', 'ENT', 'AIN']) {
+      for (const ch of w) pick(ch);
+      check(`${w} with one switch`, r.phase() === 'celebrate', r.phase());
+      if (w !== 'AIN') press('select');
+    }
+    check('the whole puzzle, one switch', isDone(r.puzzle()), `${presses} presses`);
+    r.inst.destroy();
+  }
+
+  section('kept, and not lost to a late load');
+  {
+    const half = copy(HAND); fillIn(half, 0);
+    const r = R({ puzzle: half });
+    check('opened again, it is where it was left', r.item().word === 'tent' && r.puzzle().got.length === 1);
+    r.inst.destroy();
+    const asked = [];
+    const mk = (saved) => rig(GAME, { saved: { autostart: true, ...saved }, extra: { gatherClues: async (o) => { asked.push(o); return pool.filter((p) => p.word.length <= 5); } } });
+    const late = mk({});
+    check('waiting for its clues, it says so', late.phase() === 'loading');
+    late.setCfg({ puzzle: copy(half) });
+    check('*** a saved puzzle that arrives late is taken up ***', late.inst.impl.__puzzle().entries[0].word === 'tiger' && late.phase() === 'asking');
+    await sleep(20);
+    check('and the clues arriving after it do not replace it', late.inst.impl.__puzzle().entries[0].word === 'tiger');
+    late.inst.destroy();
+    const fresh = mk({});
+    await sleep(20);
+    const first = fresh.probe().item.word;
+    fresh.host.querySelector('.qz-key[data-letter]').click();
+    key(fresh, 'Show me a letter').click();
+    fresh.setCfg({ puzzle: copy(half) });
+    check('*** but not over one somebody has started ***', fresh.probe().item.word === first);
+    fresh.inst.destroy();
+    check('a mix is two topics; the clue choice is passed on', asked.every((o) => o.topics.length === 2 && o.clues === 'both'), J(asked));
+    const none = rig(GAME, { saved: { autostart: true }, extra: { gatherClues: async () => [] } });
+    await sleep(20);
+    check('no clues to be had: it says so plainly', none.phase() === 'empty' && /not enough words/.test(none.host.textContent));
+    none.inst.destroy();
+  }
+
+  section('it fits: no word on the letters needs scrolling to');
+  {
+    const host = document.getElementById('host');
+    for (const [w, h] of [[960, 540], [390, 760], [1280, 720]]) {
+      for (const letters of ['few', 'all']) {
+        for (const size of [5, 9]) {
+          host.style.width = `${w}px`; host.style.height = `${h}px`;
+          const p = makePuzzle({ size, pool: pool.filter((x) => x.clue.length > 80), rand: mulberry32(3) });
+          const r = R({ letters, size, puzzle: p });
+          const box = host.getBoundingClientRect();
+          const out = [...host.querySelectorAll('.qz-key, .cw-sq, .wg-ask')].filter((el) => {
+            const b = el.getBoundingClientRect();
+            return b.width && (b.left < box.left - 1 || b.right > box.right + 1 || b.bottom > box.bottom + 1 || b.top < box.top - 1);
+          });
+          const grid = host.querySelector('[data-grid]').getBoundingClientRect();
+          const over = [...host.querySelectorAll('.qz-key')].some((el) => { const b = el.getBoundingClientRect(); return b.left < grid.right && b.right > grid.left && b.top < grid.bottom && b.bottom > grid.top; });
+          check(`${w}x${h}, ${size} by ${size}, ${letters}: everything on the panel, nothing on top of the grid`, !out.length && !over,
+            `${out.length} out (${out.slice(0, 2).map((e) => e.textContent.trim().slice(0, 20)).join(', ')}), over ${over}, square ${host.querySelector('.cw-sq').offsetWidth}`);
+          r.inst.destroy();
+        }
+      }
+    }
+  }
+  finish();
+} catch (err) { finish(err); }
+</script>
+</body>
+</html>

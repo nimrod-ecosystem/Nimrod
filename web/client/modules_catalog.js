@@ -737,10 +737,24 @@ export const CATALOG = [
     title: 'Word builder',
     group: 'practice',
     use: 'answer',
-    lead: 'A few big letters: find the words they make.',
+    lead: 'A few big letters: find the words they make, or unscramble one word, as a jumble does.',
     needs: 'Nothing. The words are built in.',
     why: 'It starts with 3 letters, and adds more as the words come easily, for each player. The letters are read aloud. '
-      + 'Say the word, build it with a switch, or touch the letters. A real word that is not on its list is not marked wrong.',
+      + 'Say the word, build it with a switch, or touch the letters. A real word that is not on its list is not marked wrong. '
+      + 'Choose Jumble to unscramble one word at a time, with its meaning as a clue. Circled letters can make a final answer.',
+  },
+  // Row 2.712: small crosswords from the site's own words and questions.
+  {
+    type: 'crossword',
+    stage: 'beta',
+    title: 'Crossword',
+    group: 'practice',
+    use: 'answer',
+    lead: 'A small crossword in large print, one clue at a time.',
+    needs: 'Nothing. The words and the clues are built in.',
+    why: 'The clues are what words mean, and trivia questions. The grid can be 5, 7 or 9 squares across. Touch the letters, '
+      + 'pick them with one switch, or say the word. “Show me a letter” helps when you are stuck. There is no timer, and '
+      + 'the puzzle is kept until it is finished.',
   },
   {
     type: 'brain_games',
