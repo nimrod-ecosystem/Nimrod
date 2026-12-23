@@ -229,7 +229,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Here are two frames. Only one has an empty box left over in the second frame. Look closely."
+    "text": "Here are two frames. Only one has just one empty box in the second frame. Look closely."
    },
    "show": {
     "kind": "picture",

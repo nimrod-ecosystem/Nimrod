@@ -258,16 +258,17 @@
       "answerKind": "person",
       "difficulty": "very easy",
       "category": "History",
-      "explain": "Washington's portrait has been in the center of the dollar since the 1869 design.",
+      "explain": "Washington first appeared on the one-dollar bill in 1869.",
       "source": {
-        "url": "https://en.wikipedia.org/wiki/United_States_one-dollar_bill",
-        "title": "Wikipedia: United States one-dollar bill",
-        "note": "Fetched 2026-10-06 by the writing pass; the page text contains: 'The portrait of George Washington is displayed in the center of the obverse of the one-dollar bill, as it has been since the 1869 design'."
+        "url": "https://www.bep.gov/currency/circulating-currency/1-note/",
+        "title": "Bureau of Engraving and Printing: $1 note",
+        "note": "Fetched 2026-12-23; the page says: 'The first use of George Washington's portrait on the $1 note was on Series 1869 United States Notes'."
       },
       "ai_written": true,
       "checked": {
-        "by": "Claude (fact-check pass)",
-        "at": "2026-10-06"
+        "by": "Claude (second check, with a web search)",
+        "at": "2026-12-23",
+        "fixed": "explanation"
       }
     },
     {

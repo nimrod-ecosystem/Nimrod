@@ -852,23 +852,23 @@
   {
    "say": {
     "who": "A",
-    "text": "Step six: the dragon's home. Call it Cold Crag, high in the northern hills, 8 cm north of the village."
+    "text": "Step six: the dragon's home. Call it Cold Crag, high in the northern hills, 5 cm north of the village."
    },
    "show": {
     "kind": "map",
-    "text": "Add a jagged crag symbol in the top-left hills, about 8 cm north of the village. Label it Cold Crag."
+    "text": "Add a jagged crag symbol in the top-left hills, about 5 cm north of the village. Label it Cold Crag."
    },
    "cite": [],
    "move": "fade",
    "ask": {
-    "q": "Our map shows Cold Crag 8 cm north of the village. The scale is 1 cm = 1 km. How far away is it?",
-    "right": "8 km",
+    "q": "Our map shows Cold Crag 5 cm north of the village. The scale is 1 cm = 1 km. How far away is it?",
+    "right": "5 km",
     "wrong": [
-     "8 cm",
-     "80 km",
+     "5 cm",
+     "50 km",
      "1 km"
     ],
-    "why": "Each centimeter stands for 1 kilometer, so 8 cm stands for 8 km."
+    "why": "Each centimeter stands for 1 kilometer, so 5 cm stands for 5 km."
    }
   },
   {

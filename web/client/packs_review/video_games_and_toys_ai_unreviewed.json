@@ -954,16 +954,17 @@
       "correct": "Navi",
       "difficulty": "hard",
       "category": "Video games & toys",
-      "explain": "The name grew out of a staff nickname, the Fairy Navigation System.",
+      "explain": "Her designer first called her the Fairy Navigation System; a colleague shortened it to Navi.",
       "source": {
-        "url": "https://en.wikipedia.org/wiki/The_Legend_of_Zelda:_Ocarina_of_Time",
-        "title": "Wikipedia: The Legend of Zelda: Ocarina of Time",
-        "note": "Fetched 2026-10-06 by the writing pass; the page text contains: 'the Great Deku Tree instructs the fairy Navi to be his guide' and 'The fairy gained the name of the \"Fairy Navigation System\" amongst staff'."
+        "url": "https://www.nintendo.com/en-gb/Iwata-Asks/Iwata-Asks-The-Legend-of-Zelda-Ocarina-of-Time-3D/Vol-2-Original-Development-Staff-Part-1/4-Where-the-Name-Navi-Came-From/4-Where-the-Name-Navi-Came-From-231748.html",
+        "title": "Nintendo: Iwata Asks, Where the Name Navi Came From",
+        "note": "Fetched 2026-12-23; the page says: 'I called it the Fairy Navigation System'."
       },
       "ai_written": true,
       "checked": {
-        "by": "Claude (fact-check pass)",
-        "at": "2026-10-06"
+        "by": "Claude (second check, with a web search)",
+        "at": "2026-12-23",
+        "fixed": "explanation"
       }
     },
     {

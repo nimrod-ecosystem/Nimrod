@@ -139,11 +139,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Now a short line. Read it one word at a time with your finger or your eyes. It is my home."
+    "text": "Now a short line. Read it one word at a time with your finger or your eyes. It is in my home."
    },
    "show": {
     "kind": "quote",
-    "text": "It is my home."
+    "text": "It is in my home."
    },
    "cite": [],
    "move": "fade",

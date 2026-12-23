@@ -97,7 +97,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Now some everyday sentences with words you know. Yes, I am home. No, I do not want water. Help me. Read each one with your finger, one word at a time. Take as long as you need."
+    "text": "Now some everyday sentences with words you know. Yes, I am home. No water. Help me. I see the TV. Read each one with your finger, one word at a time. Take as long as you need."
    },
    "show": {
     "kind": "list",

@@ -186,6 +186,14 @@
    "date": "Winter 2022",
    "link": "https://plato.stanford.edu/archives/win2022/entries/consciousness/",
    "read": "2026-11-03"
+  },
+  {
+   "id": "s23",
+   "title": "What we are is more than what we do (Albantakis and Tononi)",
+   "publisher": "arXiv",
+   "date": "2021-01-21",
+   "link": "https://arxiv.org/abs/2102.04219",
+   "read": "2026-12-23"
   }
  ],
  "beats": [
@@ -596,14 +604,14 @@
   {
    "say": {
     "who": "B",
-    "text": "Its best-known version says the material does not matter. The system need not be neural or biological. That is a bold claim, and a debated one."
+    "text": "Its authors say a conscious system need not be alive, but how it is physically built matters. So an ordinary computer would not be conscious, even one that acts just like us. That is a bold claim, and a debated one."
    },
    "show": {
     "kind": "key_word",
-    "text": "Substrate does not matter"
+    "text": "How it is built matters, not only what it does"
    },
    "cite": [
-    "s22"
+    "s23"
    ],
    "move": "fade"
   },

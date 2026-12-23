@@ -981,7 +981,7 @@
       "correct": "The spring equinox",
       "difficulty": "hard",
       "category": "World cultures & languages",
-      "explain": "A calendar reform by Omar Khayyam fixed the new year at the spring equinox.",
+      "explain": "Omar Khayyam was one of the astronomers whose calendar reform fixed the new year at the spring equinox.",
       "source": {
         "url": "https://en.wikipedia.org/wiki/Nowruz",
         "title": "Wikipedia: Nowruz",
@@ -989,8 +989,9 @@
       },
       "ai_written": true,
       "checked": {
-        "by": "Claude (fact-check pass)",
-        "at": "2026-10-06"
+        "by": "Claude (second check, with a web search)",
+        "at": "2026-12-23",
+        "fixed": "explanation"
       }
     },
     {
