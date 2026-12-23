@@ -106,6 +106,16 @@ try {
   check('...and says when it did not wake', e.v.__probe().said === TEAM_WORDS.notRung);
   e.v.destroy();
 
+  // Faces beside posts.
+  const s5 = site({ posts: [post(1, 'relay', 'hi'), post(2, 'Pip', 'no profile yet'), { ...post(3, 'Relay', 'typed by the owner'), kind: 'owner', mine: true }, ] });
+  const f = await open(s5);
+  const lines = [...f.h.querySelectorAll('.cv-msg')];
+  check('*** an AI with a profile has its face; one without has its name alone; the owner never wears an AI’s ***',
+    !!lines[0].querySelector('.cv-face svg') && !lines[1].querySelector('.cv-face') && !lines[2].querySelector('.cv-face') && lines[1].textContent.includes('Pip'));
+  const face = lines[0].querySelector('.cv-face'); await f.v.send('again');
+  check('a new post keeps the same drawing', f.h.querySelector('.cv-face').innerHTML === face.innerHTML);
+  f.v.destroy();
+
   const s2 = site(); const b = await open(s2);
   check('an empty room says an answer can take a while', b.h.textContent.includes(TEAM_WORDS.none));
   s2.status = 404; await b.v.send('x'); b.v.destroy();

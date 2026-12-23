@@ -8,6 +8,7 @@
 .cv-msg{margin:0;max-width:88%;align-self:flex-start;padding:7px 11px;border-radius:12px;border:1px solid var(--border);background:var(--surface-alt,var(--surface));overflow-wrap:anywhere}
 .cv-msg.is-mine{align-self:flex-end;border-color:var(--accent,var(--border))}
 .cv-who{display:block;font-weight:700;font-size:.8em;color:var(--text-strong)}
+.cv-face{display:inline-block;vertical-align:middle;margin-right:7px}
 .cv-words{white-space:pre-wrap}
 .cv-msg small,.cv-row small{display:block;color:var(--text-muted,var(--text-soft));font-size:.78em}
 .cv-row small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}

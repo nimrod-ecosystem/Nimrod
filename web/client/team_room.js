@@ -46,6 +46,19 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
   const profiles = () => cards || (cards = TEAM_CHARACTERS.map((c) => `<div class="cv-top" style="flex-wrap:nowrap" data-tr-profile="${esc(c.id)}">`
     + `${avatarHtml({ show: 'drawn', drawn: c.avatar.drawn }, { size: '64px', animate: false, context: { othersShow: true } })}`
     + `<div><b class="cv-name">${esc(c.name)}</b><p class="cv-note">${esc(c.goodAt)}</p></div></div>`).join(''));
+  // A face beside a post, when the name on it is one of the profiles. Drawn once for each post, for the same reason. 32px: two
+  // lines of its words. An AI with no profile yet has its name alone. The name is the server's (team_room.py rule 4), and
+  // a face is only what goes with that name: it proves no more than the name does.
+  const faces = new Map();
+  const faceOf = (p) => {
+    if (p.kind !== 'ai') return '';
+    if (!faces.has(p.id)) {
+      const c = TEAM_CHARACTERS.find((x) => x.name.toLowerCase() === String(p.from).toLowerCase());
+      if (!c) return '';
+      faces.set(p.id, `<span class="cv-face" aria-hidden="true">${avatarHtml({ show: 'drawn', drawn: c.avatar.drawn }, { size: '32px', animate: false, context: { othersShow: true } })}</span>`);
+    }
+    return faces.get(p.id);
+  };
   host.hidden = true;
   const href = new URL('./chat.css', import.meta.url).href;
   const btn = (act, words, id = '', cls = '') => `<button type="button" class="cv-btn ${cls}" data-pp-stop data-pp-act="chat" data-tr-act="${act}" data-id="${esc(id)}">${esc(words)}</button>`;
@@ -57,7 +70,7 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
     const top = `<b class="cv-name">${TEAM_WORDS.title}</b> <span class="cv-new">${TEAM_WORDS.beta}</span>`
       + asking.map((m) => `<div><p class="cv-note">${esc(TEAM_WORDS.asks(m.name))}</p>${btn('in', TEAM_WORDS.letIn(m.name), m.id, 'is-go')} ${btn('no', TEAM_WORDS.no(m.name), m.id)}</div>`).join('');
     const log = (more ? btn('earlier', TEAM_WORDS.earlier) : '')
-      + (rows.length ? rows.map((p) => `<p class="cv-msg${p.mine ? ' is-mine' : ''}"><span class="cv-who">${p.mine ? TEAM_WORDS.you : esc(p.from)}</span>`
+      + (rows.length ? rows.map((p) => `<p class="cv-msg${p.mine ? ' is-mine' : ''}"><span class="cv-who">${faceOf(p)}${p.mine ? TEAM_WORDS.you : esc(p.from)}</span>`
         + `<span class="cv-words">${esc(p.text)}</span><small>${esc(whenWords(whenOf({ created_at: p.at })))}</small></p>`).join('') : `<p class="cv-note">${TEAM_WORDS.none}</p>`);
     // An AI that runs in a cloud has no program here to ask for it (ai_characters.js `away`): the owner makes its key.
     const keyless = TEAM_CHARACTERS.filter((c) => c.away && !members.some((m) => m.name.toLowerCase() === c.name.toLowerCase()));
