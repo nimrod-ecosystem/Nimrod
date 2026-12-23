@@ -1240,7 +1240,7 @@ registerModule(
       let r;
       try { r = await ai().status?.(); } catch (err) { r = { ok: false, reason: String(err?.message || err) }; }
       if (torn) return;
-      claudeCheck = r?.ok ? { ok: !!r.status?.key_set, line: claudeStatusLine(r.status) } : { ok: false, line: r?.reason || 'Could not ask.' };
+      claudeCheck = r?.ok ? { ok: !!(r.status?.key_set || r.status?.shared), line: claudeStatusLine(r.status) } : { ok: false, line: r?.reason || 'Could not ask.' };
       render();
     }
     const fieldVal = (k) => root?.querySelector(`[data-ng-field="${k}"]`)?.value ?? null;

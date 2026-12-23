@@ -165,6 +165,10 @@ try {
   aq.destroy();
   check('every state says something', ['waiting', 'approved', 'byhand', 'making', 'made', 'failed', 'done', 'no'].every((s) => askState({ status: s, count: 1 }).length > 3)
     && /already/.test(sentWords({ already: true, text: 'x' })) && costLine(d).length > 20);
+  check('asked through somebody else’s AI: every state says whose it is or that it ended, and never a price',
+    ['waiting', 'approved', 'made', 'failed', 'no'].every((s) => /Pat/.test(askState({ via: true, via_name: 'Pat', status: s, count: 2 })) && !/\$/.test(askState({ via: true, via_name: 'Pat', status: s, count: 2 })))
+    && /not shared with you now/.test(askState({ via: true, status: 'ended' })) && /went to Pat/.test(sentWords({ text: 'x', via_name: 'Pat', status: 'waiting' })));
+  check('...and on the owner’s list, one whose sharing is off says so', /not shared with them now/.test(askState({ guest: true, guest_off: true, status: 'waiting' })));
   stage.innerHTML = '';
 } catch (e) {
   check('unexpected error', false, String((e && e.stack) || e));

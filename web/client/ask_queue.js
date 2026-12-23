@@ -16,6 +16,21 @@ const KIND = { book: 'Book', topic: 'Topic', lesson: 'Lesson' };
 
 /** Where one request is, in words. PURE. */
 export function askState(a, making = true) {
+  // Asked through somebody else's AI (ai_share.js): theirs to answer, and theirs to pay for.
+  if (a.via) {
+    const who = a.via_name || 'the person sharing their AI';
+    switch (a.status) {
+      case 'waiting': return `Waiting for a yes from ${who}.`;
+      case 'approved': return `${who} said yes. It is not being written yet.`;
+      case 'making': return 'Being written. Most are done within the hour.';
+      case 'made': return `Written: ${a.count} questions. They are below, waiting to be checked. ${who} can check them too.`;
+      case 'failed': return `That did not work. ${who} can try it again.`;
+      case 'no': return `${who} said no to this one.`;
+      case 'ended': return 'This was asked through an AI that is not shared with you now.';
+      default: return '';
+    }
+  }
+  if (a.guest && a.guest_off && ['waiting', 'approved', 'failed'].includes(a.status)) return 'Your AI is not shared with them now, so this is not made.';
   switch (a.status) {
     case 'waiting': return 'Waiting for a yes.';
     case 'approved': return a.why ? `Yes, but not sent yet. ${a.why}` : making ? 'Yes. It is sent when this page next looks.' : 'Yes. It waits until writing is turned on.';
@@ -72,12 +87,12 @@ export function mountAskQueue(el, { user, fetchImpl = (...a) => fetch(...a), cop
     await load();
   }
   function row(a) {
-    const can = d.can_answer;
-    const yes = can && ['waiting', 'no', 'failed'].includes(a.status);
+    const can = d.can_answer && !a.via;
+    const yes = can && !a.guest_off && ['waiting', 'no', 'failed'].includes(a.status);
     const no = can && ['waiting', 'approved', 'byhand', 'failed'].includes(a.status);
     return `<div class="rv-flag" data-aq="${esc(a.id)}" data-aq-status="${esc(a.status)}">
       <p class="rv-q">${esc(KIND[a.kind] || 'Topic')}: ${esc(a.text)}${a.author ? ` by ${esc(a.author)}` : ''}</p>
-      <p class="rv-muted">Asked by ${esc(a.by || 'somebody')} on ${esc(String(a.at || '').slice(0, 10))}</p>
+      <p class="rv-muted">Asked by ${esc(a.by || 'somebody')}${a.guest ? `, through your AI (${esc(a.guest_name || 'somebody you are connected with')})` : ''} on ${esc(String(a.at || '').slice(0, 10))}</p>
       <p>${esc(askState(a, d.settings.making))}</p>
       ${yes ? `<button type="button" class="rv-btn" data-aq-do="yes">${a.status === 'waiting' ? 'Yes, make it' : 'Yes after all'}</button>` : ''}
       ${a.status === 'byhand' ? '<button type="button" class="rv-btn" data-aq-copy>Copy the lesson prompt</button>' : ''}${can && a.status === 'byhand' ? '<button type="button" class="rv-btn" data-aq-do="done">It is made</button>' : ''}
@@ -92,11 +107,12 @@ export function mountAskQueue(el, { user, fetchImpl = (...a) => fetch(...a), cop
     if (!caps.includes(s.monthly_cap_usd)) caps.push(s.monthly_cap_usd);
     el.innerHTML = `<section class="rv-card" data-aq-card><h2>Asked for</h2>
       <p>What people asked for with “Ask for more” on the games, Did you know, Lessons and Book club.</p>
+      ${d.shared_by ? `<p data-aq-shared>${esc(d.shared_by)} shares an AI with you, so books and topics you ask for go to ${esc(d.shared_by)} for a yes. Lessons stay here.</p>` : ''}
       ${said ? `<p class="rv-said" role="status" data-aq-said>${esc(said)}</p>` : ''}
       ${live.length ? live.map(row).join('') : '<p class="rv-muted" data-aq-none>Nothing is waiting.</p>'}
       ${past.length ? `<p><button type="button" class="rv-btn" data-aq-older aria-expanded="${older}">${older ? 'Hide' : 'Show'} the ${past.length} finished</button></p>${older ? past.map(row).join('') : ''}` : ''}
       <h2>How it works here</h2>
-      <p data-aq-cost>${esc(costLine(d))}${d.key_set ? '' : ' <b>Claude is not set up on this login yet</b>, so nothing can be written: <a href="/claude.html">set it up</a>.'}</p>
+      <p data-aq-cost>${esc(costLine(d))}${d.key_set || d.shared_by ? '' : ' <b>Claude is not set up on this login yet</b>, so nothing can be written: <a href="/claude.html">set it up</a>.'}</p>
       ${d.can_answer ? `<p><button type="button" class="rv-btn" data-aq-set="making" aria-pressed="${s.making}">Writing is ${s.making ? 'on. Turn it off' : 'off. Turn it on'}</button>
         ${mode === 'making' ? `<span data-aq-sure>This lets the site spend up to ${money(s.monthly_cap_usd)} a month on your Claude key. <button type="button" class="rv-btn" data-aq-sure-yes>Yes, turn it on</button><button type="button" class="rv-btn" data-aq-sure-no>Leave it off</button></span>` : ''}</p>
       <p><button type="button" class="rv-btn" data-aq-set="approve" aria-pressed="${s.approve}">${s.approve ? 'Each one waits for a yes. Stop asking me' : 'Each one is made without asking. Ask me first'}</button></p>

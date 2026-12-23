@@ -891,6 +891,10 @@ try {
     srv.status = { ...STATUS, key_set: false, key_last4: null };
     const nm = await cl.listModels();
     check('no key on the account: not connected, saying where the owner saves one', nm.ok === false && /Claude settings page/.test(nm.reason));
+    srv.status = { ...STATUS, key_set: false, key_last4: null, shared: { by: 'Pat', chat_model: 'claude-haiku-4-5' } };
+    const sm = await cl.listModels();
+    check('*** ...unless a connected login shares theirs: it answers, and the line says whose, with no price ***', sm.ok && sm.models[0] === 'claude-haiku-4-5'
+      && /^Pat shares Claude/.test(claudeStatusLine(srv.status)) && !/\$|AB12/.test(claudeStatusLine(srv.status)), J(sm));
     srv.status = { ...STATUS };
     check('the status line: key ending, model, today against the limit', claudeStatusLine(STATUS)
       === 'Claude is set up (key ending AB12), answering with Claude Haiku 4.5 (fast, cheapest). Today: $0.01 of $1.00.');

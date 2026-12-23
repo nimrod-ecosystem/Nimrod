@@ -601,6 +601,10 @@ class ClaudeAccounts:
             raise NotSetUp("This account's saved Claude key can no longer be opened. Paste it again in the Claude settings.")
         return key
 
+    def has_key(self, account: str) -> bool:
+        """Has this account saved a key of its own? Set or not, nothing more."""
+        return bool((self._get(account, KEY_ROW).get("data") or {}).get("sealed"))
+
     # -- what the settings page sees. NEVER the key: set or not, and its last four characters.
     def status(self, account: str) -> dict:
         row = self._get(account, KEY_ROW).get("data") or {}
@@ -670,7 +674,8 @@ class ClaudeAccounts:
         return {"ok": True, "model": model}
 
     # -- the chat
-    def chat(self, account: str, body: dict) -> dict:
+    def chat(self, account: str, body: dict, *, room=None) -> dict:
+        """`room`: a second limit this message must fit under too, (spent, cap): a login this one is lent to (ai_sharing.py)."""
         key = self._key(account)
         s = self.settings(account)
         model = s["chat_model"]
@@ -679,7 +684,8 @@ class ClaudeAccounts:
         except ValueError as e:
             raise Refused(400, str(e))
         spent = self.spent_today(account)
-        why = cap_refusal(spent, s["daily_cap_usd"], worst_case_usd(model, chars, kwargs["max_tokens"]))
+        worst = worst_case_usd(model, chars, kwargs["max_tokens"])
+        why = cap_refusal(spent, s["daily_cap_usd"], worst) or (cap_refusal(room[0], room[1], worst) if room else None)
         if why:
             raise Refused(429, why)
         client = self.client_for(key)

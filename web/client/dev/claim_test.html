@@ -447,6 +447,36 @@ try {
   inst.destroy(); box6.remove();
 
   // ============================================================================================
+  section('*** LET THEM USE MY AI (beta): off, a window with two switches, saved only on Save ***');
+  {
+    const bA = pageBox(1500);
+    const iA = await mountPeople(A, pat.id, bA);
+    const qa = (s) => bA.querySelector(s);
+    const btn = () => cardIn(bA)('Jamie')?.querySelector('[data-pp-act="ai-share"]');
+    check('Jamie’s card says off, and that it is beta', await until(() => /Let them use my AI: off/.test(btn()?.textContent || '') && /Beta/.test(btn().textContent), 10000), btn()?.textContent);
+    check('nobody you made yourself has the button', !cardIn(bA)('Robin')?.querySelector('[data-pp-act="ai-share"]'));
+    btn().click();
+    const S = '[data-pp-sheet="aishare"] ';
+    await until(() => qa(`${S}[data-ai-save]`), 8000);
+    check('*** both switches are off, and the limits are shown ***', !!qa(`${S}[data-ai-on="asks"]`) && !qa(`${S}[data-ai-on="asks"]`).checked && !qa(`${S}[data-ai-on="chat"]`).checked
+      && qa(`${S}[data-ai-cap="asks"]`).value === '1' && qa(`${S}[data-ai-cap="chat"]`).value === '0.25', qa('[data-pp-sheet]')?.textContent);
+    check('it says no key is set up on this login', !!qa(`${S}[data-ai-nokey]`));
+    const jamieId = (await call('GET', '/api/people', A)).people.find((p) => p.name === 'Jamie').id;
+    qa(`${S}[data-ai-on="asks"]`).click();
+    check('*** a tick alone saves nothing ***', (await call('GET', `/api/people/${jamieId}/ai`, A)).asks === false);
+    qa(`${S}[data-ai-cap="asks"]`).value = '2';
+    qa(`${S}[data-ai-save]`).click();
+    check('Save does, with its limit, and only that switch', await until(() => /Saved/.test(qa(`${S}[data-ai-say]`)?.textContent || ''), 8000)
+      && await (async () => { const v = await call('GET', `/api/people/${jamieId}/ai`, A); return v.asks === true && v.asks_cap_usd === 2 && v.chat === false; })());
+    check('the card says on', await until(() => /Let them use my AI: on/.test(btn()?.textContent || ''), 8000), btn()?.textContent);
+    check('names nobody in the window', !/her screen|cici/i.test(qa('[data-pp-sheet]')?.textContent || ''));
+    qa(`${S}[data-ai-on="asks"]`).click();
+    qa(`${S}[data-ai-save]`).click();
+    check('and off again', await until(() => /Let them use my AI: off/.test(btn()?.textContent || ''), 8000), btn()?.textContent);
+    iA.destroy(); bA.remove();
+  }
+
+  // ============================================================================================
   section('*** ONE CARD AT A TIME: "Shared with", stop sharing with one login, remove just this card ***');
   check('the reasons, in words', /only card from Pat on your page/.test(removeWhy('last-here', { name: 'Pat', from: 'Pat' }))
     && /screen of its own/.test(removeWhy('screens')) && /took it over/.test(removeWhy('joined', { name: 'Mom' })) && removeWhy('') === ''

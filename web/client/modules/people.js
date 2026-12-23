@@ -103,6 +103,7 @@ import {
 } from '../recommend.js';
 // Connect with someone / Invite them to use this / I call them / Stop sharing (claim.js; the rules are claims.py).
 import { createClaimsClient, mountInviteSheet, mountCallName, mountHolders, removeWhy, twoPress, kindSub, CLAIM_WORDS, STOP_CONFIRM_MS } from '../claim.js';
+import { mountAiShare, AI_SHARE_WORDS } from '../ai_share.js';
 import { mountNoteVisit, screensURL, noteURL } from '../note_visit.js';
 import { currentNote, whenOf, whenWords } from './note.js';
 import { mayCall, callURL } from './profile.js';
@@ -303,7 +304,7 @@ registerModule(
         const r = p.via === 'account' ? rows.get(p.id) : null;
         if (!r) return { ...p, reach: p.id };
         return { ...p, reach: r.reach || p.id, kind: r.kind || 'mine', home: r.home !== false, from: r.from || '',
-          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, callName: r.call_name || '', profileName: r.profile_name || p.name,
+          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, aiShared: !!r.ai_shared, callName: r.call_name || '', profileName: r.profile_name || p.name,
           viewerCallName: r.viewer_call_name || '',
           visit: typeof r.page === 'string' ? r.page : null,
           holders: Number.isFinite(r.holders) ? r.holders : null, remove: typeof r.remove === 'string' ? r.remove : null };
@@ -511,6 +512,7 @@ registerModule(
         if (p.linked) {
           const again = stopLabel(`${key}|stop-share`);
           btns.push(button({ act: 'claim-msg', label: p.messagesFromThem ? CLAIM_WORDS.msgOn : CLAIM_WORDS.msgOff, short: CLAIM_WORDS.msgShort, enabled: true }, key),
+            button({ act: 'ai-share', label: AI_SHARE_WORDS.button(p.aiShared), short: AI_SHARE_WORDS.short, enabled: true }, key),
             button({ act: 'stop-share', label: again ? CLAIM_WORDS.stopAgain : CLAIM_WORDS.stop,
               short: p.kind === 'joined' ? CLAIM_WORDS.stopShort : CLAIM_WORDS.stopLinked(p.from), enabled: true }, key));
         }
@@ -1172,6 +1174,7 @@ registerModule(
         case 'call-name': openCallName(pid); return;
         case 'stop-share': stopSharing(pid, `${key}|stop-share`); return;
         case 'claim-msg': toggleClaimMessages(pid); return;
+        case 'ai-share': openAiShare(pid); return;
         case 'holders': openHolders(key === 'self' ? selfId() : pid); return;
         case 'remove-card': removeCard(pid, `${key}|remove-card`); return;
         case 'visit': openVisit(pid); return;
@@ -1471,6 +1474,18 @@ registerModule(
         sheet.personId = p.id;
         Promise.resolve(sheet.child.ready).then(() => paintCursor());
       } catch (err) { console.error('people: holders', err); host.textContent = CLAIM_WORDS.failed; }
+    }
+    // "Let them use my AI" (beta, ai_share.js): off until it is saved on here.
+    function openAiShare(pid) {
+      const p = people().find((x) => x.id === pid);
+      if (!p || !p.linked) return;
+      const host = openSheet('aishare', AI_SHARE_WORDS.title(p.name));
+      host.style.padding = '12px';
+      try {
+        sheet.child = mountAiShare(host, { person: { id: p.id, name: p.name }, client: claimsClient(), onChange: () => { afterClaimChange(); } });
+        sheet.personId = p.id;
+        Promise.resolve(sheet.child.ready).then(() => paintCursor());
+      } catch (err) { console.error('people: ai share', err); host.textContent = CLAIM_WORDS.failed; }
     }
     async function toggleClaimMessages(pid) {
       const p = people().find((x) => x.id === pid);
