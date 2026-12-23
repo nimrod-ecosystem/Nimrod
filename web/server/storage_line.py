@@ -89,6 +89,7 @@ check in front of them. These are the server's half of it - security invariants,
      conditional - kept only through a capped route, only when the person chose it in their own row - not
      loosened here. (The words do pass THROUGH this site when a person picks the 'claude' storyteller,
      nimrod_ai.js: that route answers and keeps nothing. This rule is about keeping, not about passing through.)
+     NOT what two PEOPLE write to each other: that is chats.py, in a table of its own, removed after 30 days.
  10. A PERSON'S OWN SOUND, OR OTHER MEDIA, IN THE SHAPES RULE 2 DOES NOT SEE, IS REFUSED, EVERYWHERE (Mike, 2026-10-13,
      DECISIONS.md: "We can't be letting people store their own audio files on the site. There should only be some
      default recordings we provide. If they want custom audio, they will have to store it themselves."). The site's own

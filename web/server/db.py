@@ -1179,6 +1179,8 @@ class _Store:
             cur.execute(self._q("DELETE FROM history_totals WHERE user_id=? AND person_id=?"), (account_id, person_id))
             if mine:
                 self._drop_person_labels(cur, person_id)
+                cur.execute(self._q("DELETE FROM turn_games WHERE a_person=? OR b_person=?"), (person_id, person_id))
+                cur.execute(self._q("DELETE FROM chat_messages WHERE from_person=? OR to_person=?"), (person_id, person_id))
             cur.execute(self._q("DELETE FROM people WHERE id=? AND account_id=?"), (person_id, account_id))
 
     def ensure_default_person(self, account_id: str, name: str = "Me") -> str:
@@ -1478,8 +1480,17 @@ class _Store:
                             "the AAC board. It GROWS over time. When somebody checks a question "
                             "waiting for review: what they said about it (right, wrong, a note), "
                             "when, and the name of the person on your login they chose as who "
-                            "was reviewing - and the points it earned, on that person's screen.", True,
-                            "when a module you added writes one"),
+                            "was reviewing - and the points it earned, on that person's screen. And each \"it is your "
+                            "turn\" notice from a game with somebody: who, and which game, not the cards or the words. "
+                            "Nothing is removed from this log.", True,
+                            "when a module you added writes one, or somebody takes their turn in a game with you"),
+        # The 30 days are turn_games.KEEP_DAYS; test_turn_games.py fails if the two differ.
+        "turn_games":      ("A game you are playing with somebody in turns, while it waits for the next one: who the two of "
+                            "you are, the cards, whose turn it is, the points so far, and the words of the last round counted. "
+                            "A game nobody has touched for 30 days is removed, and so is a finished one after 30 days.", True,
+                            "when you or somebody you are connected with starts a game with the other"),
+        "chat_messages":   ("The messages you and somebody you are connected with write to each other: the words, who wrote "
+                            "them and when. Each is removed after 30 days.", True, "when one of you writes a message"),
         # 2026-10-07 (later): history kept with us is an OPT-IN, per person and per kind (storage_line.py rule 4).
         "history":         ("Only if you choose \"With us\" in \"Where your history is kept\" for a person. "
                             "Then: what played on their screens (which photo, video or song, and when), their game "
@@ -2369,6 +2380,118 @@ class _Store:
         ][::-1]  # chronological (oldest first) for display
         return {"events": events, "total": total}
 
+    # -------------------------------------------- conversations (chats.py): one copy, and not for ever
+    _CHAT_COLS = "id, conv, from_person, from_name, to_person, to_name, text, created_at"
+
+    @classmethod
+    def _chat_row(cls, r) -> dict:
+        return dict(zip(cls._CHAT_COLS.split(", "), r))
+
+    def chat_add(self, conv: str, frm: tuple[str, str, str], to: tuple[str, str, str], text: str) -> dict:
+        """One message. `frm` and `to` are (account, person, the name the OTHER one knows them by)."""
+        with self._tx() as cur:
+            cur.execute(self._q("INSERT INTO chat_messages(conv, from_account, from_person, from_name, to_account, to_person, "
+                                "to_name, text, created_at) VALUES(?,?,?,?,?,?,?,?,?)"), (conv, *frm, *to, text, _now()))
+            # The two can write at the same moment, but only this person writes as `frm`, so their newest is this one.
+            cur.execute(self._q(f"SELECT {self._CHAT_COLS} FROM chat_messages WHERE conv=? AND from_person=? "
+                                "ORDER BY id DESC LIMIT 1"), (conv, frm[1]))
+            return self._chat_row(cur.fetchone())
+
+    def chat_heads(self, person_id: str, since: str) -> list[dict]:
+        """The newest message of every conversation this person is in, the newest conversation first."""
+        with self._tx() as cur:
+            cur.execute(self._q(f"SELECT {self._CHAT_COLS} FROM chat_messages WHERE id IN (SELECT MAX(id) FROM chat_messages "
+                                "WHERE (from_person=? OR to_person=?) AND created_at>=? GROUP BY conv) ORDER BY id DESC"),
+                        (person_id, person_id, since))
+            return [self._chat_row(r) for r in cur.fetchall()]
+
+    def chat_rows(self, conv: str, since: str, *, before: int | None = None, limit: int = 30) -> list[dict]:
+        """One conversation, NEWEST FIRST, with ids below `before` (None: from the newest)."""
+        sql = f"SELECT {self._CHAT_COLS} FROM chat_messages WHERE conv=? AND created_at>=?"
+        params: list = [conv, since]
+        if before is not None:
+            sql += " AND id < ?"
+            params.append(int(before))
+        with self._tx() as cur:
+            cur.execute(self._q(sql + " ORDER BY id DESC LIMIT ?"), (*params, int(limit)))
+            return [self._chat_row(r) for r in cur.fetchall()]
+
+    def chat_new(self, conv: str, person_id: str, after: int, since: str) -> int:
+        """How many messages to this person came after message `after`: what has not been read."""
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT COUNT(*) FROM chat_messages WHERE conv=? AND to_person=? AND id>? AND created_at>=?"),
+                        (conv, person_id, int(after), since))
+            return int(cur.fetchone()[0])
+
+    def drop_waited(self, since: str) -> int:
+        """Remove the games nobody has touched, and the messages written, since before `since` (turn_games.KEEP_DAYS)."""
+        with self._tx() as cur:
+            cur.execute(self._q("DELETE FROM turn_games WHERE updated_at<?"), (since,))
+            n = cur.rowcount
+            cur.execute(self._q("DELETE FROM chat_messages WHERE created_at<?"), (since,))
+            return n + cur.rowcount
+
+    # -------------------------------------------- a game that waits between two people (turn_games.py)
+    _TURN_COLS = ("id, game, pair, a_account, a_person, b_account, b_person, data, version, created_at, updated_at, "
+                  "ended_at, ended_by")
+
+    @staticmethod
+    def turn_pair(a: str, b: str) -> str:
+        return "|".join(sorted((a, b)))
+
+    @classmethod
+    def _turn_row(cls, r) -> dict:
+        d = dict(zip([c.strip() for c in cls._TURN_COLS.split(",")], r))
+        d["data"] = json.loads(d["data"])
+        return d
+
+    def turn_game_start(self, game: str, a: tuple[str, str], b: tuple[str, str], data: dict) -> tuple[bool, dict]:
+        """(made, row): a new game between `a` and `b` (each (account, person)), or the one already going.
+
+        Of the games these two have finished, the newest is kept, so whoever has not looked since can still see how it
+        ended; older ones are removed here. So two people never have more than two rows for one kind of game."""
+        pair, ts, gid = self.turn_pair(a[1], b[1]), _now(), _new_id()
+        with self._tx() as cur:
+            cur.execute(self._q(f"SELECT {self._TURN_COLS} FROM turn_games WHERE pair=? AND game=? AND ended_at IS NULL"),
+                        (pair, game))
+            r = cur.fetchone()
+            if r:
+                return False, self._turn_row(r)
+            cur.execute(self._q("SELECT id FROM turn_games WHERE pair=? AND game=? ORDER BY ended_at DESC"), (pair, game))
+            for old in cur.fetchall()[1:]:
+                cur.execute(self._q("DELETE FROM turn_games WHERE id=?"), (old[0],))
+            # Two people pressing Start on each other at once: the index lets one in, and the other gets that game.
+            cur.execute(self._q("INSERT INTO turn_games(id, game, pair, a_account, a_person, b_account, b_person, data, "
+                                "version, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?,1,?,?) ON CONFLICT DO NOTHING"),
+                        (gid, game, pair, *a, *b, json.dumps(data), ts, ts))
+            cur.execute(self._q(f"SELECT {self._TURN_COLS} FROM turn_games WHERE pair=? AND game=? AND ended_at IS NULL"),
+                        (pair, game))
+            row = self._turn_row(cur.fetchone())
+        return row["id"] == gid, row
+
+    def turn_game(self, gid: str) -> dict | None:
+        with self._tx() as cur:
+            cur.execute(self._q(f"SELECT {self._TURN_COLS} FROM turn_games WHERE id=?"), (gid,))
+            r = cur.fetchone()
+        return self._turn_row(r) if r else None
+
+    def turn_games_of(self, person_id: str) -> list[dict]:
+        """One person's games, whoever started them, the most recently played first."""
+        with self._tx() as cur:
+            cur.execute(self._q(f"SELECT {self._TURN_COLS} FROM turn_games WHERE a_person=? OR b_person=? "
+                                "ORDER BY updated_at DESC"), (person_id, person_id))
+            return [self._turn_row(r) for r in cur.fetchall()]
+
+    def turn_game_save(self, gid: str, version: int, data: dict, *, ended_by: str | None = None) -> bool:
+        """Keep a move, if the game is still at `version` (else False: somebody moved first). `ended_by`: it is over -
+        '' when it was played to the end, else the person who ended it."""
+        ts = _now()
+        with self._tx() as cur:
+            cur.execute(self._q("UPDATE turn_games SET data=?, version=version+1, updated_at=?, ended_at=?, ended_by=? "
+                                "WHERE id=? AND version=? AND ended_at IS NULL"),
+                        (json.dumps(data), ts, None if ended_by is None else ts, ended_by, gid, int(version)))
+            return cur.rowcount == 1
+
     # The fields a points event's worth depends on. Everything else (a note, tags, a game's own detail) is left behind.
     ROLLUP_FIELDS = ("type", "source", "currency", "from", "to", "rate", "mult", "subject")
 
@@ -2828,6 +2951,27 @@ class SQLiteStore(_Store):
                     kind TEXT NOT NULL DEFAULT 'claim', shares TEXT
                 );
                 CREATE UNIQUE INDEX IF NOT EXISTS ux_claim_invites_hash ON claim_invites(token_hash);
+                -- A game that waits between two people (turn_games.py). `pair` is their two person ids, sorted.
+                -- ux_turn_games_open: one game of each kind going at a time between the same two.
+                CREATE TABLE IF NOT EXISTS turn_games (
+                    id TEXT PRIMARY KEY, game TEXT NOT NULL, pair TEXT NOT NULL,
+                    a_account TEXT NOT NULL, a_person TEXT NOT NULL,
+                    b_account TEXT NOT NULL, b_person TEXT NOT NULL,
+                    data TEXT NOT NULL, version INTEGER NOT NULL,
+                    created_at TEXT NOT NULL, updated_at TEXT NOT NULL, ended_at TEXT, ended_by TEXT
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS ux_turn_games_open ON turn_games(pair, game) WHERE ended_at IS NULL;
+                CREATE INDEX IF NOT EXISTS ix_turn_games_a ON turn_games(a_person);
+                CREATE INDEX IF NOT EXISTS ix_turn_games_b ON turn_games(b_person);
+                -- What two people write to each other (chats.py): one copy, removed after turn_games.KEEP_DAYS.
+                CREATE TABLE IF NOT EXISTS chat_messages (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    conv TEXT NOT NULL, from_account TEXT NOT NULL, from_person TEXT NOT NULL, from_name TEXT NOT NULL,
+                    to_account TEXT NOT NULL, to_person TEXT NOT NULL, to_name TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS ix_chat_conv ON chat_messages(conv, id);
+                CREATE INDEX IF NOT EXISTS ix_chat_from ON chat_messages(from_person);
+                CREATE INDEX IF NOT EXISTS ix_chat_to ON chat_messages(to_person);
                 CREATE INDEX IF NOT EXISTS ix_claim_invites_person ON claim_invites(owner_id, person_id);
 
                 -- Game scores on their way to a connected person, deleted once collected (score_pass.py).
@@ -3311,6 +3455,19 @@ class PostgresStore(_Store):
             "ALTER TABLE events ADD COLUMN IF NOT EXISTS producer_version TEXT",
             "CREATE INDEX IF NOT EXISTS ix_events_session ON events(session_id)",
             "CREATE INDEX IF NOT EXISTS ix_events_principal ON events(principal_type)",
+            # A game that waits between two people (turn_games.py); the SQLite block above says what each part is.
+            "CREATE TABLE IF NOT EXISTS turn_games (id TEXT PRIMARY KEY, game TEXT NOT NULL, pair TEXT NOT NULL, "
+            "a_account TEXT NOT NULL, a_person TEXT NOT NULL, b_account TEXT NOT NULL, b_person TEXT NOT NULL, "
+            "data TEXT NOT NULL, version INTEGER NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL, "
+            "ended_at TEXT, ended_by TEXT)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS ux_turn_games_open ON turn_games(pair, game) WHERE ended_at IS NULL",
+            "CREATE INDEX IF NOT EXISTS ix_turn_games_a ON turn_games(a_person)",
+            "CREATE INDEX IF NOT EXISTS ix_turn_games_b ON turn_games(b_person)",
+            "CREATE TABLE IF NOT EXISTS chat_messages (id BIGSERIAL PRIMARY KEY, conv TEXT NOT NULL, from_account TEXT NOT NULL, from_person TEXT NOT NULL, from_name TEXT NOT NULL, "
+            "to_account TEXT NOT NULL, to_person TEXT NOT NULL, to_name TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS ix_chat_conv ON chat_messages(conv, id)",
+            "CREATE INDEX IF NOT EXISTS ix_chat_from ON chat_messages(from_person)",
+            "CREATE INDEX IF NOT EXISTS ix_chat_to ON chat_messages(to_person)",
             # quota.py rule 2: what a login left in other logins' logs (notes, recommendations) is found by who wrote it.
             "CREATE INDEX IF NOT EXISTS ix_events_principal_id ON events(principal_id)",
 

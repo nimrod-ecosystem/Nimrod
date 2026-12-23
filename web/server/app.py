@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import random
 import re
 import time
 from datetime import datetime, timedelta, timezone
@@ -54,6 +55,8 @@ import links
 import notes
 import notify_groups  # notifications step 3 (2026-11-30): named lists of the account's own people
 import webpush  # push step 2 (2026-12-11): notices to a phone or tablet while Nimrod is not open
+import turn_games  # a game that waits between two people, and
+import chats       # a conversation between them (row 2.717)
 import register  # (Mike, 2026-12-11: "register yes") every function, route, module and bus word, read from the code
 import speech_checker  # (2026-12-10) one computer checks what every screen on the login hears
 import pack_reviews
@@ -2990,6 +2993,348 @@ def leave_person_note(person_id: str, pid: str, stream: str, body: EventPost, re
     _push.publish(owner, f"/api/profiles/{pid}/events/{stream}")
     _push.publish(user, request.url.path)
     return notes.visible_row(row)
+
+
+# ------------------------------------------------------------ TWO PEOPLE: A GAME IN TURNS, AND A CONVERSATION (row 2.717)
+# Mike, 2026-12-22: Word Hands with somebody in another house, each taking their turn when they like, and little messages
+# beside it. The rules are turn_games.py and chats.py, tested alone; the storage is db.py. Both are between two PEOPLE:
+# `person_id` is always one of the caller's own (owned_person: the same 404 as no such person), and the other is
+# somebody on their page - on the same login, or through a live connection (links.py).
+_chat_limit = notes.RateLimit(limit=chats.LIMIT, window=chats.WINDOW_S)
+# A game being LOOKED AT on some screen: its owner needs no "your turn" notice. In memory, like the rate limits: after a
+# restart one notice too many is the worst of it. WATCH_S is three of the panel's slowest reads (turn_client.js POLL_SLOW_MS,
+# 60 s), so one lost request does not start the notices while somebody sits in front of the game.
+_turn_watch: dict[tuple[str, str], float] = {}
+TURN_WATCH_S = 180.0
+# Clearing out what has waited too long (turn_games.KEEP_DAYS) happens when somebody asks for a game or a conversation, at
+# most this often: an hour late is nothing beside 30 days, and the screens ask every few seconds. Nothing past its time is
+# SHOWN meanwhile (`_waits_since` is in the reads too).
+TIDY_S = 3600.0
+_tidied = [float("-inf")]
+
+
+def _waits_since() -> str:
+    since = _iso_in_days(-turn_games.KEEP_DAYS)
+    if time.monotonic() - _tidied[0] >= TIDY_S:
+        _tidied[0] = time.monotonic()
+        store.drop_waited(since)
+    return since
+
+
+def _other_side(user: str, row: dict) -> tuple[str, str, dict | None] | None:
+    """(account, person, connection) that a card on `user`'s page stands for: one of their own people (no connection),
+    or somebody through a live one. None for a card that reaches nobody now."""
+    if row.get("source_id"):
+        source = store.person_row(row["source_id"])
+        if not source or source["account_id"] == user:
+            return None
+        link = store.get_link(user, source["account_id"])
+        if not link or not links.link_is_active(link) or link["id"] != row.get("link_id"):
+            return None
+        return source["account_id"], source["id"], link
+    return None if row.get("home_id") else (user, row["id"], None)
+
+
+def _two_people_me(user: str, person_id: str) -> str:
+    """'' when `person_id` may play and write from this login, else why not. 404 when they are not the caller's."""
+    _check(person_id, ID_RE, "person id")
+    owned_person(user, person_id)
+    if (store.person_row(person_id) or {}).get("home_id"):
+        return "They have their own login now. They play and write from there."
+    return ""
+
+
+def _partners(user: str, me: str) -> dict[str, dict]:
+    """Everybody `me` can start a game or a conversation with, by the OTHER person's own id, named as `me` sees them."""
+    out: dict[str, dict] = {}
+    labels = store.person_labels(user, me)
+    for r in store.people_rows(user):
+        side = None if r["id"] == me else _other_side(user, r)
+        if not side or side[1] == me or side[1] in out:
+            continue
+        account, person, link = side
+        out[person] = {"card": r["id"], "account": account, "link": link,
+                       "name": claims.seen_name(r, r["home_name"], viewer_id=me, own_label=labels.get(r["id"]))}
+    return out
+
+
+def _pick_partner(partners: dict[str, dict], who: str) -> tuple[str, dict]:
+    """The partner named by their own id or by the card on your page; the one 404 for anybody else."""
+    for person, p in partners.items():
+        if who in (person, p["card"]):
+            return person, p
+    raise HTTPException(status_code=404, detail="nobody here to play or write with")
+
+
+def _reaches(user: str, account: str, link: dict | None) -> bool:
+    """May `user` put words in front of `account`'s people? Their switch on the connection ("Messages from them")."""
+    return account == user or bool(link and links.link_is_active(link) and store.link_messages(link["id"], account, user))
+
+
+class TurnStart(BaseModel):
+    with_id: str
+    game: str = "word_hands"
+    points: dict
+    last_hand: int = turn_games.LAST_HAND
+
+
+class TurnMove(BaseModel):
+    version: int
+    do: str
+    source: str = ""
+    card: int = -1
+    lay: list = []
+
+
+_TURN_RAND = random.SystemRandom()      # a hand nobody can work out from the one before
+
+
+def _turn_path(person_id: str) -> str:
+    return f"/api/people/{person_id}/turn-games"
+
+
+def _turn_view(row: dict, me: str, partners: dict[str, dict]) -> dict:
+    side = 0 if row["a_person"] == me else 1
+    other = row["b_person"] if side == 0 else row["a_person"]
+    over = None if row["ended_at"] is None else ("played" if row["ended_by"] == "" else ("me" if row["ended_by"] == me else "them"))
+    return {"id": row["id"], "game": row["game"], "version": row["version"], "ended": over, "updated_at": row["updated_at"],
+            "with": {"id": other, "name": (partners.get(other) or {}).get("name") or ""}, **turn_games.view(row["data"], side)}
+
+
+def _turn_mine(user: str, me: str, gid: str) -> tuple[dict, int, str, dict | None]:
+    """(the game, which side `me` is, the other's account, the connection), or a refusal."""
+    _check(gid, ID_RE, "game id")
+    row = store.turn_game(gid)
+    side = 0 if row and row["a_person"] == me and row["a_account"] == user else (
+        1 if row and row["b_person"] == me and row["b_account"] == user else None)
+    if side is None:
+        raise HTTPException(status_code=404, detail="no such game")
+    other = row["b_account"] if side == 0 else row["a_account"]
+    link = None if other == user else store.get_link(user, other)
+    if other != user and not (link and links.link_is_active(link)):
+        raise HTTPException(status_code=409, detail="You are not connected with them any more, so this game has stopped.")
+    return row, side, other, link
+
+
+def _turn_notice_done(user: str, person_id: str, gid: str) -> None:
+    """They are playing, so "it is your turn" is not news any more: seen, on every screen of theirs, as OK would do."""
+    scope = person_scope(person_id)
+    ids = [e["id"] for e in store.list_events(user, scope, "notify", 50)["events"]
+           if e["kind"] == "your-turn" and (e.get("data") or {}).get("gid") == gid]
+    for _ in range(3):                  # another screen of theirs may be pressing OK at the same moment
+        got = store.get_state(user, scope, "notifySeen")
+        row = got.get("data") if isinstance(got.get("data"), dict) else {}
+        had = row.get("ids") if isinstance(row.get("ids"), list) else []
+        new = [i for i in ids if i > (row.get("upTo") or 0) and i not in had]
+        if not new or store.put_state(user, scope, "notifySeen", {**row, "ids": sorted(had + new)}, got.get("version", 0))[0] == "ok":
+            if new:
+                _push.publish(user, f"/api/people/{person_id}/state/notifySeen")
+            return
+
+
+def _turn_told(background: BackgroundTasks, user: str, me: str, row: dict, side: int, account: str, link: dict | None,
+               *, letter: bool) -> None:
+    """After a move: both people's screens read the game again, and, with `letter`, the other is told it is their turn -
+    unless a screen of theirs is showing the game, or they have messages from this login turned off."""
+    other = row["b_person"] if side == 0 else row["a_person"]
+    _push.publish(user, _turn_path(me))
+    _push.publish(account, _turn_path(other))
+    seen = _turn_watch.get((row["id"], other), 0.0)
+    if not letter or (seen and time.monotonic() - seen < TURN_WATCH_S) or not _reaches(user, account, link):
+        return
+    # The recipient's own page says who this is; the words are notify.js TURN_KIND's.
+    name = (_partners(account, other).get(me) or {}).get("name") or _inviter_name(user) or notes.SOMEONE
+    data = {"from": "", "fromName": name, "to": other, "toName": "", "words": "it is your turn in " + turn_games.GAMES[row["game"]],
+            "game": row["game"], "gid": row["id"]}
+    scope = person_scope(other)
+    adding = _event_size(account, scope, "notify", "your-turn", data, user, "human")
+    try:
+        _room_for(user, adding, "turn notice")
+    except HTTPException:
+        return                          # the move stands; only the notice is left out
+    store.append_event(account, scope, "notify", "your-turn", data, principal_id=user, principal_type="human")
+    _usage.added(user, adding)
+    _push.publish(account, f"/api/people/{other}/events/notify")
+    background.add_task(_webpush_letter, account, other, "your-turn", data)
+
+
+@app.get("/api/people/{person_id}/turn-games")
+def list_turn_games(person_id: str, watching: str = "", user: str = Depends(current_user)):
+    """This person's games in turns (each as THEY may see it: only their own hand), and who they can start one with.
+    `watching`: the game open on the screen asking, so no "your turn" notice is sent about it."""
+    why = _two_people_me(user, person_id)
+    if why:
+        return {"games": [], "people": [], "why": why}
+    partners = _partners(user, person_id)
+    if watching:
+        _check(watching, ID_RE, "game id")
+        now = time.monotonic()
+        if len(_turn_watch) > 2000:     # screens that went away; bounds the memory, not the players
+            for k in [k for k, t in _turn_watch.items() if now - t > TURN_WATCH_S]:
+                _turn_watch.pop(k, None)
+        _turn_watch[(watching, person_id)] = now
+    since = _waits_since()
+    rows = [r for r in store.turn_games_of(person_id)
+            if r["updated_at"] >= since and (r["b_person"] if r["a_person"] == person_id else r["a_person"]) in partners]
+    return {"games": [_turn_view(r, person_id, partners) for r in rows],
+            "people": [{"id": k, "name": p["name"]} for k, p in partners.items()], "why": ""}
+
+
+@app.post("/api/people/{person_id}/turn-games")
+def start_turn_game(person_id: str, body: TurnStart, background: BackgroundTasks, user: str = Depends(current_user)):
+    """Start a game with somebody on this person's page - or open the one already going between the two."""
+    why = _two_people_me(user, person_id)
+    if why:
+        raise HTTPException(status_code=409, detail=why)
+    if body.game not in turn_games.GAMES:
+        raise HTTPException(status_code=400, detail="that game is not played in turns")
+    partners = _partners(user, person_id)
+    other, p = _pick_partner(partners, body.with_id)
+    try:
+        g = turn_games.new_game(points=body.points, last_hand=body.last_hand, rand=_TURN_RAND)
+    except turn_games.Refused as e:
+        raise HTTPException(status_code=e.status, detail=e.detail)
+    made, row = store.turn_game_start(body.game, (user, person_id), (p["account"], other), g)
+    if made:
+        _turn_told(background, user, person_id, row, 0, p["account"], p["link"], letter=False)
+    return _turn_view(row, person_id, partners)
+
+
+@app.post("/api/people/{person_id}/turn-games/{gid}/move")
+def move_turn_game(person_id: str, gid: str, body: TurnMove, background: BackgroundTasks, user: str = Depends(current_user)):
+    """One move: take a card, or throw one (which ends the turn)."""
+    _two_people_me(user, person_id)
+    row, side, account, link = _turn_mine(user, person_id, gid)
+    g = row["data"]
+    try:
+        if row["ended_at"] or body.version != row["version"]:
+            raise turn_games.Refused("The game has moved on.", 409)
+        if body.do == "take":
+            turn_games.take(g, side, body.source, _TURN_RAND)
+        elif body.do == "throw":
+            turn_games.throw(g, side, body.card, body.lay, _TURN_RAND)
+        else:
+            raise turn_games.Refused("Take a card, or throw one.")
+    except turn_games.Refused as e:
+        raise HTTPException(status_code=e.status, detail=e.detail)
+    if not store.turn_game_save(gid, body.version, g, ended_by="" if g["phase"] == "over" else None):
+        raise HTTPException(status_code=409, detail="The game has moved on.")
+    if body.do == "take":
+        _turn_notice_done(user, person_id, gid)
+    _turn_told(background, user, person_id, row, side, account, link, letter=turn_games.whose(g) == 1 - side and body.do == "throw")
+    return _turn_view(store.turn_game(gid), person_id, _partners(user, person_id))
+
+
+@app.delete("/api/people/{person_id}/turn-games/{gid}")
+def end_turn_game(person_id: str, gid: str, background: BackgroundTasks, user: str = Depends(current_user)):
+    """End a game early. Either of the two may; the other sees who did."""
+    _two_people_me(user, person_id)
+    row, side, account, link = _turn_mine(user, person_id, gid)
+    for _ in range(3):                  # the other may be throwing a card at the same moment
+        if row["ended_at"] or store.turn_game_save(gid, row["version"], row["data"], ended_by=person_id):
+            break
+        row = store.turn_game(gid)
+    _turn_told(background, user, person_id, row, side, account, link, letter=False)
+    return _turn_view(store.turn_game(gid), person_id, _partners(user, person_id))
+
+
+class ChatPost(BaseModel):
+    text: str = ""
+
+
+class ChatSeen(BaseModel):
+    id: int
+
+
+def _chat_seen(user: str, me: str) -> tuple[dict, int]:
+    got = store.get_state(user, person_scope(me), chats.SEEN_KEY)
+    d = got.get("data") if isinstance(got.get("data"), dict) else {}
+    return {k: v for k, v in d.items() if isinstance(v, int)}, got.get("version", 0)
+
+
+def _chats_path(person_id: str) -> str:
+    return f"/api/people/{person_id}/chats"
+
+
+@app.get("/api/people/{person_id}/chats")
+def list_chats(person_id: str, user: str = Depends(current_user)):
+    """This person's conversations, the newest first, with how many messages are new; and everybody they could write to.
+    A conversation stays in the list after a connection ends, until its messages' time is up (`may` is false)."""
+    why = _two_people_me(user, person_id)
+    if why:
+        return {"chats": [], "people": [], "why": why}
+    partners = _partners(user, person_id)
+    seen, _ = _chat_seen(user, person_id)
+    since = _waits_since()
+    out = []
+    for last in store.chat_heads(person_id, since):
+        wrote = last["from_person"] == person_id
+        other = last["to_person"] if wrote else last["from_person"]
+        p = partners.get(other)
+        out.append({"id": other, "name": p["name"] if p else (last["to_name"] if wrote else last["from_name"]),
+                    "last": chats.seen_view(last, person_id),
+                    "new": store.chat_new(last["conv"], person_id, seen.get(last["conv"], 0), since),
+                    "may": bool(p) and _reaches(user, p["account"], p["link"])})
+    return {"chats": out, "why": "",
+            "people": [{"id": k, "name": p["name"], "may": _reaches(user, p["account"], p["link"])} for k, p in partners.items()]}
+
+
+@app.get("/api/people/{person_id}/chats/{other}")
+def read_chat(person_id: str, other: str, before: int | None = None, limit: int = chats.PAGE, user: str = Depends(current_user)):
+    """One conversation, oldest first within the page. `more`: ask again with `before` set to the first one's id."""
+    _check(other, ID_RE, "person id")
+    if _two_people_me(user, person_id):
+        return {"messages": [], "more": False, "may": False}
+    want = max(1, min(int(limit), chats.PAGE_MAX))
+    rows = store.chat_rows(chats.conversation(person_id, other), _waits_since(), before=before, limit=want + 1)
+    p = _partners(user, person_id).get(other)
+    return {"messages": [chats.seen_view(r, person_id) for r in rows[:want]][::-1], "more": len(rows) > want,
+            "may": bool(p) and _reaches(user, p["account"], p["link"])}
+
+
+@app.post("/api/people/{person_id}/chats/{other}")
+def write_chat(person_id: str, other: str, body: ChatPost, user: str = Depends(current_user)):
+    """Send one message. Who wrote it is this login's word, never the page's."""
+    why = _two_people_me(user, person_id)
+    if why:
+        raise HTTPException(status_code=409, detail=why)
+    other, p = _pick_partner(_partners(user, person_id), other)
+    if not _reaches(user, p["account"], p["link"]):
+        raise HTTPException(status_code=403, detail="They have messages from you turned off.")
+    try:
+        text = chats.clean_text(body.text)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    _storage_line_content("a message", {"text": text})
+    if not _chat_limit.hit(f"{user}|{chats.conversation(person_id, other)}"):
+        raise HTTPException(status_code=429, detail="That is a lot of messages in a minute. Wait a moment.")
+    known_as = (_partners(p["account"], other).get(person_id) or {}).get("name") or _inviter_name(user) or notes.SOMEONE
+    adding = _event_size(user, person_scope(person_id), "chat", "chat", {"text": text, "names": [known_as, p["name"]]}, user, "human")
+    _room_for(user, adding, "message")
+    row = store.chat_add(chats.conversation(person_id, other), (user, person_id, known_as), (p["account"], other, p["name"]), text)
+    _usage.added(user, adding)
+    _push.publish(user, _chats_path(person_id))
+    _push.publish(p["account"], _chats_path(other))
+    return chats.seen_view(row, person_id)
+
+
+@app.put("/api/people/{person_id}/chats/{other}/seen")
+def seen_chat(person_id: str, other: str, body: ChatSeen, user: str = Depends(current_user)):
+    """Everything up to this message has been read, on every screen of theirs. Never moves back. The writer is not told."""
+    _check(other, ID_RE, "person id")
+    _two_people_me(user, person_id)
+    c = chats.conversation(person_id, other)
+    for _ in range(3):
+        seen, version = _chat_seen(user, person_id)
+        if seen.get(c, 0) >= body.id:
+            break
+        if not store.chat_rows(c, _waits_since(), limit=1):
+            raise HTTPException(status_code=404, detail="no such conversation")
+        status, _r = store.put_state(user, person_scope(person_id), chats.SEEN_KEY, {**seen, c: body.id}, version)
+        if status == "ok":
+            _push.publish(user, _chats_path(person_id))
+            break
+    return {"ok": True}
 
 
 # ------------------------------------------------------------ RECOMMEND A SONG OR VIDEO (recommend.py)

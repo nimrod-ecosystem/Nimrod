@@ -94,12 +94,15 @@ USAGE_TABLES = {
     "drive_grants": "owner_id",
     "claim_invites": "owner_id",
     "device_keys": "user_id",
+    "chat_messages": "from_account",          # rule 2: whoever wrote it
     "sessions": "user_id",
     "session_roster": ("sessions", "session_id", "user_id"),
 }
 
 # The tables that are NOT counted, and why. A table in neither list fails test_quota.py.
 NOT_COUNTED = {
+    "turn_games": "a game belongs to both people playing it, and two people never have more than two rows for one kind "
+                  "of game (db.py turn_game_start), each a few KB",
     "links": "one row for two logins (a connection): counting it against either one would be arbitrary, and a pair "
              "has exactly one",
     "link_permissions": "the switches on a connection, shared by both logins, and at most one of each switch a person",
@@ -129,6 +132,7 @@ WORDS = {
     "drive_grants": "who may control a screen",
     "claim_invites": "invitations",
     "device_keys": "screens' sign-ins",
+    "chat_messages": "messages people wrote to each other",
     "sessions": "sessions",
     "session_roster": "who was at each session",
 }
