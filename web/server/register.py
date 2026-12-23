@@ -12,7 +12,9 @@ What it reads (the public repo only; nothing private is ever under these folders
   functions   every `export` in web/client (not dev/, not vendor/), its file and line, the first line of the comment above
               it, and the files that import it by name.
   routes      every route in web/server/app.py, with its handler and the first line of its docstring.
-  modules     every registerModule(...) in web/client/modules, with the catalog's stage and one-line lead.
+  modules     every registerModule(...) in web/client/modules, with the catalog's stage and one-line lead. Its type and
+              title are followed to where they are written (a constant, an import, a shared manifest, a list in a loop);
+              one that cannot be read is listed by unread_modules(), and test_register.py fails on it.
   bus_words   every exported *_TOPIC constant: the words modules use to talk to each other.
   research    the packs in web/client/research/index.json.
   firmware    web/client/firmware/manifest.json's builds.
@@ -46,9 +48,9 @@ IMPORT_NAMED = re.compile(r'''import\s*\{([^}]*)\}\s*from\s*['"]([^'"]+)['"]''',
 IMPORT_DYNAMIC_NAMED = re.compile(r'''\{([^}=]*)\}\s*=\s*await\s+import\(\s*['"]([^'"]+)['"]\s*\)''', re.S)
 ROUTE = re.compile(r'''^@app\.(get|post|put|delete|patch|websocket)\(\s*["']([^"']+)["']''')
 DEF = re.compile(r'^(?:async\s+)?def\s+(\w+)\s*\(')
-REGISTER = re.compile(r'''registerModule\(\s*(?://[^\n]*\n\s*)*\{(.*?)\}\s*,''', re.S)
+REGISTER = re.compile(r'^[ \t]*registerModule\(', re.M)
 FIELD = lambda k: re.compile(k + r'''\s*:\s*(['"])((?:\\.|(?!\1).)*)\1''', re.S)
-F_TYPE, F_TITLE, F_DESC = FIELD('type'), FIELD('title'), FIELD('description')
+F_TYPE = FIELD('type')
 F_STAGE, F_LEAD = FIELD('stage'), FIELD('lead')
 COMMENT_LINE = re.compile(r'^\s*(?://+|/\*\*?|\*/?)\s?(.*?)\s*(?:\*/)?\s*$')
 
@@ -161,6 +163,109 @@ def _field(rx, text):
     return m.group(2).replace("\\'", "'") if m else ''
 
 
+# -- reading a registration. Not a JavaScript engine: strings joined with +, constants, imports, `...SHARED` and
+# `for (const x of LIST)`, which is every way a module in this folder names itself (2026-12-22).
+SKIP = re.compile(r'''//[^\n]*|/\*.*?\*/|'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`''', re.S)
+STRING = re.compile(r'''(['"`])(.*)\1\Z''', re.S)
+WANTED = ('type', 'title', 'description')    # the rest of a manifest (its settings above all) is long and not listed
+
+
+def _pieces(text, sep=',', start=0, first=False):
+    """`text` split on `sep` outside strings, comments and brackets, comments dropped; it ends at an unmatched bracket.
+    `first` stops at the first piece: without it, a whole module file is read to find its name."""
+    out, cur, depth, i = [], '', 0, start
+    while i < len(text):
+        m = SKIP.match(text, i)
+        if m:
+            cur += ' ' if m.group(0).startswith(('//', '/*')) else m.group(0)
+            i = m.end()
+            continue
+        c = text[i]
+        depth += (c in '([{') - (c in ')]}')
+        if depth < 0:
+            break
+        if c == sep and depth == 0:
+            out.append(cur.strip())
+            cur = ''
+            if first and out[0]:
+                break
+        else:
+            cur += c
+        i += 1
+    return [x for x in out + [cur.strip()] if x]
+
+
+def _const(rel, name, seen=()):
+    """(file, expression) a name stands for: a const in this file, or the one it imports. None when neither is found."""
+    if (rel, name) in seen:
+        return None
+    text = _read(CLIENT / rel)
+    m = re.search(r'^(?:export\s+)?(?:const|let)\s+' + re.escape(name) + r'\s*=\s*', text, re.M)
+    if m:
+        return rel, (_pieces(text, ';', m.end(), first=True) or [''])[0]
+    for m in IMPORT_NAMED.finditer(text):
+        for part in _pieces(m.group(1)):
+            theirs, _, ours = part.partition(' as ')
+            if (ours or theirs).strip() == name:
+                target = _resolve(rel, m.group(2))
+                return _const(target, theirs.strip(), (*seen, (rel, name))) if target else None
+    return None
+
+
+def _value(rel, expr, names):
+    """What an expression in a registration is: a string, a dict or a list; None for anything else (a function, a number)."""
+    expr = expr.strip()
+    parts = _pieces(expr, '+')
+    if len(parts) > 1:
+        got = [_value(rel, x, names) for x in parts]
+        return ''.join(got) if all(isinstance(x, str) for x in got) else None
+    m = STRING.match(expr)
+    if m:
+        return re.sub(r'\\(.)', r'\1', m.group(2))
+    m = re.match(r'Object\.freeze\(', expr)
+    if m:
+        return _value(rel, expr[m.end():-1], names)
+    if expr.startswith('['):
+        return [_value(rel, x, names) for x in _pieces(expr[1:])]
+    if expr.startswith('{'):
+        out = {}
+        for part in _pieces(expr[1:]):
+            if part.startswith('...'):
+                more = _value(rel, part[3:], names)
+                out.update(more if isinstance(more, dict) else {})
+                continue
+            m = re.match(r'''(['"]?)(\w+)\1\s*:\s*(.*)''', part, re.S)
+            if m and m.group(2) in WANTED:
+                out[m.group(2)] = _value(rel, m.group(3), names)
+        return {k: v for k, v in out.items() if v is not None}
+    m = re.match(r'(\w+)(?:\.(\w+))?\Z', expr)
+    if not m:
+        return None
+    if m.group(1) in names:
+        base = names[m.group(1)]
+    else:
+        home = _const(rel, m.group(1))
+        base = _value(home[0], home[1], {}) if home else None
+    return (base.get(m.group(2)) if isinstance(base, dict) else None) if m.group(2) else base
+
+
+def registrations():
+    """Every registerModule(...) in modules/: (file, line, [what it registers]). One in a loop registers several."""
+    for p in sorted((CLIENT / 'modules').glob('*.js')):
+        rel, text = p.relative_to(CLIENT).as_posix(), _read(p)
+        for m in REGISTER.finditer(text):
+            manifest = (_pieces(text, ',', m.end(), first=True) or [''])[0]
+            line = text.count('\n', 0, m.start()) + 1
+            rounds = [{}]
+            if m.group(0)[:1].isspace():          # indented: inside the loop right above it
+                loop = list(re.finditer(r'^for \(const (\w+) of (\w+)\) \{', text[:m.start()], re.M))
+                if loop:
+                    var, items = loop[-1].groups()
+                    rounds = [{var: x} for x in _value(rel, items, {}) or []]
+            rows = [_value(rel, manifest, names) for names in rounds]
+            yield rel, line, [r if isinstance(r, dict) else {} for r in rows]
+
+
 def modules():
     catalog = _read(CLIENT / 'modules_catalog.js')
     stage, lead = {}, {}
@@ -170,15 +275,19 @@ def modules():
             stage[t] = _field(F_STAGE, block)
             lead[t] = _field(F_LEAD, block)
     out = []
-    for p in sorted((CLIENT / 'modules').glob('*.js')):
-        rel = p.relative_to(CLIENT).as_posix()
-        for m in REGISTER.finditer(_read(p)):
-            t = _field(F_TYPE, m.group(1))
-            if not t:
-                continue
-            out.append({'type': t, 'title': _field(F_TITLE, m.group(1)), 'about': _field(F_DESC, m.group(1))[:240],
-                        'stage': stage.get(t) or 'beta', 'lead': lead.get(t, ''), 'file': rel})
+    for rel, line, rows in registrations():
+        for r in rows:
+            t = r.get('type')
+            if t:
+                out.append({'type': t, 'title': r.get('title', ''), 'about': r.get('description', '')[:240],
+                            'stage': stage.get(t) or 'beta', 'lead': lead.get(t, ''), 'file': rel, 'line': line})
     return out
+
+
+def unread_modules():
+    """Every registerModule(...) whose type or title could not be read, as file:line. The register would miss these."""
+    return [f'{rel}:{line}' for rel, line, rows in registrations()
+            if not rows or any(not r.get('type') or not r.get('title') for r in rows)]
 
 
 def research():
@@ -243,6 +352,8 @@ def find(reg, words):
 
 
 if __name__ == '__main__':
+    # Windows prints in the computer's old code page, which has no minus sign or tick: --find stopped on them.
+    sys.stdout.reconfigure(encoding='utf-8')
     reg = build()
     if len(sys.argv) > 2 and sys.argv[1] == '--find':
         for kind, r in find(reg, sys.argv[2:]):

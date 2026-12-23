@@ -4,6 +4,9 @@ Run: py -3.13 web/server/test_register.py
 """
 import gzip
 import json
+import os
+import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -47,6 +50,32 @@ class Register(unittest.TestCase):
         self.assertEqual(c['title'], 'Clock')
         self.assertIn(c['stage'], ('beta', 'live'))
         self.assertTrue(c['about'])
+
+    # Row 2.725's thread, 2026-12-22: 60 of the 105 module files were missing, because the reader wanted the type in quotes.
+    def test_no_module_is_missing(self):
+        self.assertEqual(register.unread_modules(), [], 'register.py cannot read these registrations, so --find misses them')
+        # Two checks that do not go through the register's own reading: every file that calls registerModule(, and every
+        # type in the hand-kept catalog.
+        files = {p.name for p in (register.CLIENT / 'modules').glob('*.js')
+                 if re.search(r'^\s*registerModule\(', p.read_text(encoding='utf-8'), re.M)}
+        listed = {m['file'].split('/')[-1] for m in self.reg['modules']}
+        self.assertEqual(files - listed, set())
+        catalog = (register.CLIENT / 'modules_catalog.js').read_text(encoding='utf-8')
+        types = set(re.findall(r"^\s*(?:\{\s*)?type:\s*'(\w+)'", catalog, re.M))
+        self.assertGreater(len(types), 50)
+        self.assertEqual(types - {m['type'] for m in self.reg['modules']}, set())
+
+    def test_a_module_named_by_a_constant_an_import_a_loop_or_a_shared_manifest(self):
+        for type_, title in (('solitaire', 'Solitaire'), ('people', 'Your people'), ('page_messages', 'Messages for you'),
+                             ('lesson_player', 'Lessons'), ('view', 'Dashboard (old name: view)')):
+            [m] = self.named('modules', 'type', type_)
+            self.assertEqual(m['title'], title)
+
+    def test_find_prints_on_a_windows_console(self):
+        r = subprocess.run([sys.executable, register.__file__, '--find', 'scoreboard'], capture_output=True,
+                           env={**os.environ, 'PYTHONIOENCODING': 'cp1252'})
+        self.assertEqual(r.returncode, 0, r.stderr.decode('utf-8', 'replace')[-300:])
+        self.assertIn('scoreboard', r.stdout.decode('utf-8'))
 
     def test_bus_words_and_routes(self):
         self.assertTrue(any(w['name'] == 'ACTIVATION_TOPIC' for w in self.reg['bus_words']))
