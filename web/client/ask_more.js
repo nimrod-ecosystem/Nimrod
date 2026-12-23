@@ -79,7 +79,7 @@ export const ASK_STYLE = `
   background:var(--bg);color:var(--text);font:inherit}
 .ask-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .ask-dlg button{min-height:52px;padding:8px 18px;border-radius:12px;border:2px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
-.ask-dlg button[aria-pressed="true"]{border-color:var(--accent);font-weight:700;box-shadow:inset 0 0 0 2px var(--accent)}
+.ask-dlg button[aria-pressed="true"]{border-color:var(--text);font-weight:700;box-shadow:inset 0 0 0 2px var(--text)}
 .ask-dlg button[data-ask-send]{border-color:var(--accent);font-weight:700}
 .ask-dlg button:disabled{opacity:.5;cursor:default}
 .ask-dlg button:focus-visible,.ask-dlg input:focus-visible{outline:3px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}

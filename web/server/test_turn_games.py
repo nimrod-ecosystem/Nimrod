@@ -311,6 +311,14 @@ before = len(letters(SAM))
 p3 = next(x for x in games(PAT)["games"] if x["id"] == v3["id"])
 p3 = move(PAT, p3, do="take", source="deck").json(); p3 = move(PAT, p3, do="throw", card=p3["hand"][0]["id"], lay=[]).json()
 check("*** the game goes on, with no notice from Pat ***", p3["turn"] == 1 and len(letters(SAM)) == before)
+check("*** the game already going still opens from Start ***", start(PAT, card["Sam"]).json().get("id") == v3["id"])
+req("DELETE", PAT, f"/api/people/{me[PAT]}/turn-games/{v3['id']}")
+no = start(PAT, card["Sam"])
+check("*** Pat cannot start a new one, and is told what a message would be told ***", no.status_code == 403
+      and no.json()["detail"] == write(PAT, me[SAM], "hello?").json()["detail"] and not any(not x["ended"] for x in games(SAM)["games"]), no.text)
+check("...Pat can still start one with somebody else", start(PAT, robin).status_code == 200)
+v3 = g3 = start(SAM, back["Pat"]).json()
+check("...and Sam can still start one with Pat", v3.get("turn") == 0, str(v3))
 req("DELETE", PAT, f"/api/people/{card['Sam']}/link")
 check("*** stop sharing: no more messages, no more moves, not in the list ***", write(SAM, me[PAT], "x").status_code == 404
       and move(SAM, g3, do="take", source="deck").status_code == 409 and games(SAM)["games"] == []

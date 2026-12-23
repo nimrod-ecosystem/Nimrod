@@ -38,7 +38,7 @@ button.wh-card,.wh-spot,button.wh-word{cursor:pointer}
 [data-card]{touch-action:none;user-select:none;-webkit-user-select:none}
 .wh-ghost{position:absolute;box-sizing:border-box;font-family:var(--font);z-index:5;pointer-events:none;opacity:.92;transform:rotate(3deg)}
 [data-lifted]{opacity:.3}
-[data-land="in"]{outline:3px dashed var(--accent,currentColor);outline-offset:1px}
+[data-land="in"]{outline:3px dashed var(--scan-ring,var(--focus,currentColor));outline-offset:1px}
 [data-land="before"]{box-shadow:-5px 0 0 0 var(--accent,currentColor)}
 .wh-next{min-width:44px;min-height:44px;border-style:dotted;color:var(--text-soft);font-size:24px;line-height:1;justify-content:center;align-items:center}
 .wh-word{position:relative}
