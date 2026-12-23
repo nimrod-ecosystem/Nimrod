@@ -62,6 +62,29 @@ const rect = (el) => el.getBoundingClientRect();
 
 try {
   // ==========================================================================================
+  section('testing beside the team room (row 2.734): the site’s owner only');
+  {
+    await open(`/modules?user=${USER}&m=clock&team=1`);
+    await until(() => doc.body.dataset.ready === 'true', 30000);
+    check('*** anybody else: no button and no room, even when the address asks ***',
+      $('#team-btn').hidden && $('#team').hidden && !$('#team').innerHTML && !$('#lib').hidden);
+    await open('/modules?user=ownerone&m=clock', { w: 1920, h: 1080 });
+    await until(() => doc.body.dataset.ready === 'true', 30000);
+    if ($('#team-btn').hidden) check('(skipped: this server was not started with NIMROD_SITE_OWNERS=ownerone)', true);
+    else {
+      $('#team-btn').click();
+      check('*** the owner: the room, the module and its settings, side by side ***', await until(() => !!$('#team .cv'))
+        && $('#lib').hidden && rect($('#team')).right <= rect($('.mp-try')).left && rect($('.mp-try')).right <= rect($('.mp-set')).left
+        && rect($('#team')).top < rect($('.mp-set')).bottom);
+      check('...and the address keeps it', win.location.search.includes('team=1'));
+      $('#team-btn').click();
+      check('back to the list, to change the module', !$('#lib').hidden && $('#team').hidden && win.location.search.includes('team=0'));
+      await P().show('trivia');
+      $('#team-btn').click();
+      check('another module, and the same room', P().shown().type === 'trivia' && $$('#team .cv').length === 1);
+    }
+  }
+
   section('the addresses: /home is Home, /modules is the Modules page, the old names still work');
   {
     const mod = await fetch(`/modules?user=${USER}`);

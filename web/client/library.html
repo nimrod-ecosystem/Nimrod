@@ -54,6 +54,7 @@
   .mp-lib,.mp-set{height:var(--mp-h);min-height:0;border:1px solid var(--border);border-radius:var(--radius);
     background:var(--surface);overflow:hidden;position:relative}
   .mp-lib > *{height:100%}
+  #team{padding:12px;overflow:auto}
   .mp-try{height:var(--mp-h);display:flex;flex-direction:column;gap:8px;min-width:0}
   .mp-head h2{margin:0;font-size:1.35rem;letter-spacing:-.01em;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
   .mp-head p{margin:2px 0 0;color:var(--text-soft)}
@@ -179,6 +180,9 @@
 
   <section class="mp" aria-label="Modules">
     <aside class="mp-lib" id="lib" aria-label="The modules library"></aside>
+    <!-- TESTING (beta, row 2.734), the site's owner only: the team room in the list's place, so what is said about a
+         module, the module and its settings are side by side. ?team=1 opens it so. Hidden and empty for anybody else. -->
+    <aside class="mp-lib" id="team" aria-label="The team room" hidden></aside>
     <div class="mp-try">
       <div class="mp-head" id="try-head"></div>
       <div class="mp-stage mod-box" id="stage"></div>
@@ -187,6 +191,7 @@
         <!-- 2026-10-14 (Mike: "you can't go fullscreen on it"): the module full screen, as a dashboard - the bar tucks
              away and comes back on a press or a move near it (kiosk.css :fullscreen, transport_bar.js). Esc leaves. -->
         <button type="button" class="mp-btn" id="fs-btn">⛶ Full screen</button>
+        <button type="button" class="mp-btn" id="team-btn" hidden>Talk to the team (beta)</button>
         <button type="button" class="mp-btn" id="add-btn" hidden>Add it to my screen</button>
         <!-- 2026-12-10 (Mike: "a feature on dashboards/modules to show them on X device"): one button per device of the
              account that can show this module (show_on_device.js); none when no device can. -->
@@ -600,8 +605,31 @@ window.__modulesPage = {
   showOn: () => SHOWON,
 };
 
+// The team room beside the module (row 2.734). The room's own file asks again whether this is the site's owner, and the
+// server decides on every request; `siteOwner` only draws the button. Loaded when it is first opened.
+let teamRoom = false;
+async function showTeam(on) {
+  $('team').hidden = !on;
+  $('lib').hidden = on;
+  $('team-btn').textContent = on ? 'Back to the list' : 'Talk to the team (beta)';
+  // The address says which, so a bookmark or a reload opens it the same way.
+  const u = new URL(location.href);
+  u.searchParams.set('team', on ? '1' : '0');
+  history.replaceState(history.state, '', u);
+  if (!on || teamRoom) return;
+  teamRoom = true;                                   // one room, however often the button is pressed
+  const host = document.createElement('div');
+  $('team').append(host);
+  (await import('./team_room.js')).mountTeamRoom(host, { user: devUser });
+}
+$('team-btn').addEventListener('click', () => showTeam($('team').hidden));
+
 await signedIn;
 paintNav();
+if (siteOwner) {
+  $('team-btn').hidden = false;
+  if (qs.get('team') === '1') showTeam(true);
+}
 if (user) {
   // (note IB 1, row 2.481) Do not disturb and notifications on this page too, for the signed-in person (page_notices.js).
   Promise.all([import('./page_notices.js'), import('./events.js')]).then(([{ mountPageNotices }, { createEvents }]) => {
