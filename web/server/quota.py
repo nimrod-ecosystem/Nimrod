@@ -106,6 +106,8 @@ NOT_COUNTED = {
     "pairings": "a code that lives for fifteen minutes while a folder is connected, belonging to no login until used",
     "screen_pairings": "a code that lives for ten minutes while a screen is set up, belonging to no login until used",
     "will": "legacy, unused",
+    "score_letters": "a game's scores on their way to somebody (score_pass.py): at most one for each game and connection, a "
+                     "few thousand characters, deleted once collected",
     # 2026-10-26 (chat's note CV): it was left out of both lists when it was added, and this file's own test said so.
     "call_outcomes": "two numbers a day for the whole site, with no login on any row",
     # Row 2.145 step 5c (2026-10-31): web/server/site_defaults.py.

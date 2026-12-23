@@ -59,6 +59,7 @@ import speech_checker  # (2026-12-10) one computer checks what every screen on t
 import pack_reviews
 import page_visits
 import recommend
+import score_pass  # game scores on their way between two connected people (row 2.727)
 import storage_line  # storage line (row 2.58): what the state and event routes refuse to keep
 import quota  # how much one login may keep (Mike, 2026-10-14: "some limit to keep the site free")
 import site_owner  # the one editor, step 5 (row 2.145): who may save the site's own defaults (NIMROD_SITE_OWNERS)
@@ -1156,6 +1157,7 @@ def _people_view(user: str, viewer: str | None = None) -> list[dict]:
                     names[other] = _inviter_name(other)
                 v.update({"linked": True, "from": names[other],
                           "messages_from_them": store.link_messages(link["id"], user, other),
+                          "scores_shared": store.score_games(link["id"], user, other),       # score_pass.py: the games
                           # "Let them use my AI" (ai_sharing.py): on when either switch is.
                           "ai_shared": bool(_shares.live(user, other, "asks") or _shares.live(user, other, "chat"))})
         if r["home_id"]:
@@ -3135,6 +3137,8 @@ class InviteToken(BaseModel):
     token: str = ""
     # The join page's own tick: may whoever sent the link leave messages for you (claims.MESSAGES_BACK).
     messages_back: bool = claims.MESSAGES_BACK
+    # ...and the games whose scores they share back (score_pass.py). None unless ticked.
+    scores_back: list | None = None
 
 
 class MessagesPut(BaseModel):
@@ -3323,7 +3327,7 @@ def peek_invite(body: InviteToken, request: Request):
         # Names as the person opening the link may see them: the names on the cards, never the inviter's labels.
         names = {p["id"]: p["name"] for p in store.list_people(owner, profile=True)}
         sender = _inviter_name(owner)
-        shares = [{"name": names.get(s["person_id"], ""), "messages": bool(s.get("messages")),
+        shares = [{"name": names.get(s["person_id"], ""), "messages": bool(s.get("messages")), "scores": s.get("scores") or [],
                    "sender": s["person_id"] == store.first_person_id(owner)}
                   for s in store.invite_shares(inv) if s.get("person_id") in names]
         out.update({"name": names.get(row["id"], "") if out["kind"] == "claim" else (sender or names.get(row["id"], "")),
@@ -3352,10 +3356,14 @@ def accept_invite(body: InviteToken, request: Request, user: str = Depends(curre
                                    via_screen=via_device_key(request)) or ("claimed" if why == "claimed" else "")
     if reason:
         return _refused(reason, {"unknown": 404, "screen": 403, "own": 403, "signed-out": 401}.get(reason, 409))
+    try:
+        scores_back = score_pass.clean_games(body.scores_back)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
     owner = inv["owner_id"]
     # The name on the card (not what the inviter calls them): it may become the claimer's own name just below.
     claimed_name = (store.get_person(owner, inv["person_id"], profile=True) or {}).get("name", "")
-    status, made = store.accept_invite(inv["id"], user, messages_back=bool(body.messages_back))
+    status, made = store.accept_invite(inv["id"], user, messages_back=bool(body.messages_back), scores_back=scores_back)
     if status != "ok":
         return _refused("claimed" if status == "claimed" else "used", 409)
     sender = _inviter_name(owner)
@@ -3425,6 +3433,89 @@ def link_messages(person_id: str, body: MessagesPut, user: str = Depends(current
     _row, other, link = _linked_row(user, person_id)
     store.set_link_messages(link["id"], user, other, bool(body.on))
     return {"ok": True, "messages": store.link_messages(link["id"], user, other)}
+
+
+# ---- GAME SCORES, PASSED WHEN YOU PLAY (score_pass.py, row 2.727, beta) -------------------------------------------
+# Two doors: the switches on a connected person's card, and the one a device knocks on when a round is finished.
+class ScoreGamesPut(BaseModel):
+    games: list = []
+    person: str | None = None        # which of your own people; yourself when left out
+
+
+class ScorePass(BaseModel):
+    game: str = ""
+    summary: dict | None = None      # None: nothing new of mine, only what is waiting
+    got: list[str] = []              # letters this device has now
+
+
+# SIXTY A MINUTE per login: a finished round is two requests, and several of one login's screens may play at once.
+_score_limit = notes.RateLimit(limit=60, window=60.0)
+
+
+def _score_person(user: str, person_id: str | None) -> dict:
+    """One of your own people whose profile lives here (theirs are the scores), or the 404 anybody else's gets."""
+    pid = person_id or store.first_person_id(user) or ""
+    _check(pid, ID_RE, "person id")
+    row = store.person_row(pid)
+    if not row or row["account_id"] != user or row.get("home_id"):
+        raise HTTPException(status_code=404, detail="no such person")
+    return row
+
+
+def _score_view(user: str, person_id: str, me: str | None) -> dict:
+    _row, other, link = _linked_row(user, person_id)
+    mine = store.score_games(link["id"], user, other, _score_person(user, me)["id"])
+    theirs = store.score_games(link["id"], other, user)
+    return {"games": [{"id": g, "title": t, "mine": g in mine, "theirs": g in theirs} for g, t in score_pass.GAMES.items()]}
+
+
+@app.get("/api/people/{person_id}/scores")
+def score_games(person_id: str, person: str | None = None, user: str = Depends(current_user)):
+    """The card's window: each game that can share scores, whether you share yours, and whether they share theirs."""
+    return _score_view(user, person_id, person)
+
+
+@app.put("/api/people/{person_id}/scores")
+def set_score_games(person_id: str, body: ScoreGamesPut, request: Request, user: str = Depends(current_user)):
+    if via_device_key(request):
+        return _refused("screen", 403)
+    _row, other, link = _linked_row(user, person_id)
+    me = _score_person(user, body.person)
+    try:
+        games = score_pass.clean_games(body.games)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    store.set_score_games(link["id"], me["id"], other, games)
+    return _score_view(user, person_id, me["id"])
+
+
+@app.post("/api/people/{person_id}/score-pass")
+def pass_scores(person_id: str, body: ScorePass, user: str = Depends(current_user)):
+    """A round is finished: leave my summary for everybody who shares this game with me and whom I share it with, and
+    hand over theirs. `with` is who that is now, so a device forgets the scores of anybody who stopped."""
+    me = _score_person(user, person_id)
+    if not _score_limit.hit(user):
+        raise HTTPException(status_code=429, detail="That is a lot of scores in a minute. Try again soon.")
+    now = datetime.now(timezone.utc)
+    try:
+        score_pass.capability(body.game)
+        summary = None if body.summary is None else score_pass.clean_summary(body.summary, today=now.date())
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    store.drop_scores(user, [i for i in body.got[:50] if ID_RE.match(i)], score_pass.waited_too_long(now))
+    partners = store.score_partners(user, me["id"], body.game)
+    if summary and partners:
+        store.leave_scores(me["id"], partners, body.game, summary)
+    cards = {r["home_id"]: r for r in store.people_rows(user) if r.get("home_id")} if partners else {}
+
+    def who(p: dict) -> dict:
+        card = cards.get(p["person"])
+        return {"id": card["id"], "name": claims.seen_name(card, card["home_name"])} if card else \
+            {"id": p["link_id"], "name": _inviter_name(p["account"]) or "Someone"}
+    people = {p["person"]: who(p) for p in partners}
+    waiting = store.waiting_scores(user, sorted({p["link_id"] for p in partners}), body.game)
+    return {"with": list(people.values()),
+            "scores": [{"id": w["id"], "from": people[w["from"]]["id"], **w["data"]} for w in waiting if w["from"] in people]}
 
 
 class AiSharePut(BaseModel):

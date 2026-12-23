@@ -63,6 +63,8 @@ FIVE RULES, each here because the alternative rots.
 
 from __future__ import annotations
 
+import score_pass   # pure: which games' scores can be shared, one capability each
+
 # ---------------------------------------------------------------------------
 # CAPABILITIES - the frozen set. Presented in the UI as settings on a friend,
 # in this order, which is roughly least to most invasive.
@@ -85,6 +87,8 @@ CAPABILITIES = (
     # --- how she appears to other people's networks -------------------------
     "mutual_visible", # may see her as a connection in common
     "send_request",   # may introduce her to somebody / send a request on her behalf
+    # --- one for each game that shares scores (score_pass.py, row 2.727). NOT `see_progress`: that covers therapy scores.
+    *score_pass.CAPABILITIES,
 )
 
 # *** `push_rotation` WAS CALLED `add_media`, AND THE RENAME IS THE POINT ***

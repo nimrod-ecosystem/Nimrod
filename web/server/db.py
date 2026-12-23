@@ -41,6 +41,7 @@ import claims as claim_rules
 import grants
 import links
 import provenance
+import score_pass
 import storage_line  # only the history cap, so the privacy page states the number the server enforces
 
 log = logging.getLogger("nimrod")
@@ -392,6 +393,7 @@ class _Store:
             if not row:
                 return 0
             cur.execute(self._q("DELETE FROM link_permissions WHERE link_id=?"), (row[0],))
+            cur.execute(self._q("DELETE FROM score_letters WHERE link_id=?"), (row[0],))
             cur.execute(self._q("UPDATE links SET broken_at=?, broken_by=? WHERE id=?"),
                         (ts, broken_by, row[0]))
             return 1
@@ -566,6 +568,7 @@ class _Store:
         cur.execute(self._q(
             "DELETE FROM link_permissions WHERE link_id=? AND person_id=? AND subject_kind='account' AND subject_id=?"),
             (r["link_id"], r["source_id"], r["account_id"]))
+        cur.execute(self._q("DELETE FROM score_letters WHERE from_person=? AND to_account=?"), (r["source_id"], r["account_id"]))
 
     def drop_held_row(self, row_id: str, *, keep_if_screens: bool = True) -> str:
         """Take ONE row whose profile lives elsewhere off its account's page, without ending the connection
@@ -796,7 +799,8 @@ class _Store:
             "expires_at, created_at) VALUES(?,?,?,'messages','account',?,NULL,?)"),
             (_new_id(), link_id, person_id, subject_id, ts))
 
-    def accept_invite(self, invite_id: str, account_id: str, *, messages_back: bool = True) -> tuple[str, dict | None]:
+    def accept_invite(self, invite_id: str, account_id: str, *, messages_back: bool = True,
+                      scores_back: list[str] | None = None) -> tuple[str, dict | None]:
         """("ok", {kind, link_id, joined, first}) | ("gone", None) | ("claimed", None).
 
         SINGLE USE BY CONSTRUCTION: the invite is marked used by an UPDATE that only matches an unused,
@@ -867,10 +871,16 @@ class _Store:
                     self._add_linked_row(cur, account_id, home_id=q, source_id=q, link_id=lid, ts=ts)
                     if s.get("messages"):
                         self._messages_upsert(cur, lid, q, account_id, ts)
+                    for g in s.get("scores") or []:
+                        if g in score_pass.GAMES:            # a game that stopped sharing since the link was made
+                            self._scores_upsert(cur, lid, q, account_id, g, ts)
                 if inv["kind"] == "connect":
                     self._add_linked_row(cur, owner, home_id=my_home, source_id=me["id"], link_id=lid, ts=ts)
                 if messages_back:
                     self._messages_upsert(cur, lid, me["id"], owner, ts)
+                if not me["home_id"]:
+                    for g in scores_back or []:
+                        self._scores_upsert(cur, lid, me["id"], owner, g, ts)
         except self._Refused as e:
             return (e.reason, None)
         except Exception as e:                              # noqa: BLE001 - narrowed just below
@@ -966,8 +976,91 @@ class _Store:
                 self._drop_person_labels(cur, r["id"])
                 cur.execute(self._q("DELETE FROM people WHERE id=? AND account_id=?"), (r["id"], r["account_id"]))
             cur.execute(self._q("DELETE FROM link_permissions WHERE link_id=?"), (lid,))
+            cur.execute(self._q("DELETE FROM score_letters WHERE link_id=?"), (lid,))
             cur.execute(self._q("UPDATE links SET broken_at=?, broken_by=? WHERE id=?"), (ts, broken_by, lid))
         return 1
+
+    # -- game scores on their way to a connected person (score_pass.py, row 2.727) -------------------------------
+
+    def _scores_upsert(self, cur, link_id: str, person_id: str, subject_id: str, game: str, ts: str) -> None:
+        """`subject_id` may have `person_id`'s scores for one game (idempotent)."""
+        cap = score_pass.capability(game)
+        cur.execute(self._q(
+            "SELECT id FROM link_permissions WHERE link_id=? AND person_id=? AND capability=? "
+            "AND subject_kind='account' AND subject_id=?"), (link_id, person_id, cap, subject_id))
+        if cur.fetchone():
+            return
+        cur.execute(self._q(
+            "INSERT INTO link_permissions(id, link_id, person_id, capability, subject_kind, subject_id, "
+            "expires_at, created_at) VALUES(?,?,?,?,'account',?,NULL,?)"),
+            (_new_id(), link_id, person_id, cap, subject_id, ts))
+
+    def score_games(self, link_id: str, owner: str, other: str, person_id: str | None = None) -> list[str]:
+        """The games `owner` shares with `other` on this connection: for one of their people, or for any of them."""
+        sql = ("SELECT DISTINCT lp.capability FROM link_permissions lp JOIN people p ON p.id = lp.person_id "
+               "WHERE lp.link_id=? AND lp.subject_kind='account' AND lp.subject_id=? AND p.account_id=?")
+        with self._tx() as cur:
+            cur.execute(self._q(sql + (" AND p.id=?" if person_id else "")),
+                        (link_id, other, owner) + ((person_id,) if person_id else ()))
+            caps = {r[0] for r in cur.fetchall()}
+        return [g for g in score_pass.GAMES if score_pass.capability(g) in caps]
+
+    def set_score_games(self, link_id: str, person_id: str, other: str, games: list[str]) -> None:
+        """Exactly these games, for one person. What was waiting to go for a game turned off is deleted."""
+        ts = _now()
+        with self._tx() as cur:
+            for g in score_pass.GAMES:
+                if g in games:
+                    self._scores_upsert(cur, link_id, person_id, other, g, ts)
+                    continue
+                cur.execute(self._q("DELETE FROM link_permissions WHERE link_id=? AND person_id=? AND capability=? AND "
+                                    "subject_kind='account' AND subject_id=?"), (link_id, person_id, score_pass.capability(g), other))
+                cur.execute(self._q("DELETE FROM score_letters WHERE from_person=? AND to_account=? AND game=?"),
+                            (person_id, other, g))
+
+    def score_partners(self, account: str, person_id: str, game: str) -> list[dict]:
+        """Who this person shares the game with AND who shares it back: [{link_id, account, person}]."""
+        cap = score_pass.capability(game)
+        with self._tx() as cur:
+            cur.execute(self._q(
+                "SELECT DISTINCT l.id, mine.subject_id, theirs.person_id FROM link_permissions mine "
+                "JOIN links l ON l.id = mine.link_id AND l.broken_at IS NULL "
+                "JOIN link_permissions theirs ON theirs.link_id = l.id AND theirs.capability = mine.capability "
+                "AND theirs.subject_kind='account' AND theirs.subject_id=? "
+                "JOIN people p ON p.id = theirs.person_id AND p.account_id = mine.subject_id "
+                "WHERE mine.person_id=? AND mine.capability=? AND mine.subject_kind='account'"), (account, person_id, cap))
+            return [{"link_id": r[0], "account": r[1], "person": r[2]} for r in cur.fetchall()]
+
+    def leave_scores(self, person_id: str, to: list[dict], game: str, data: dict) -> None:
+        """One letter to each connection, in place of any still waiting there. `to`: score_partners' answer."""
+        ts, text = _now(), json.dumps(data)
+        with self._tx() as cur:
+            for account, link_id in {t["account"]: t["link_id"] for t in to}.items():
+                # A new id each time: "I have it" about the last one cannot delete this one.
+                cur.execute(self._q(
+                    "INSERT INTO score_letters(id, link_id, from_person, to_account, game, data, created_at) VALUES(?,?,?,?,?,?,?) "
+                    "ON CONFLICT(from_person, to_account, game) DO UPDATE SET id=excluded.id, link_id=excluded.link_id, "
+                    "data=excluded.data, created_at=excluded.created_at"), (_new_id(), link_id, person_id, account, game, text, ts))
+
+    def waiting_scores(self, account: str, link_ids: list[str], game: str) -> list[dict]:
+        """What waits for this login from these connections, for one game. Still shared, by the row that says so."""
+        if not link_ids:
+            return []
+        marks = ",".join("?" for _ in link_ids)
+        with self._tx() as cur:
+            cur.execute(self._q(
+                f"SELECT s.id, s.from_person, s.data FROM score_letters s JOIN link_permissions lp ON lp.link_id = s.link_id "
+                f"AND lp.person_id = s.from_person AND lp.capability=? AND lp.subject_kind='account' AND lp.subject_id = s.to_account "
+                f"WHERE s.to_account=? AND s.game=? AND s.link_id IN ({marks})"),
+                (score_pass.capability(game), account, game, *link_ids))
+            return [{"id": r[0], "from": r[1], "data": json.loads(r[2])} for r in cur.fetchall()]
+
+    def drop_scores(self, account: str, ids: list[str], before: str) -> None:
+        """Letters this login says it has, and anybody's that waited since before `before`."""
+        with self._tx() as cur:
+            for i in ids:
+                cur.execute(self._q("DELETE FROM score_letters WHERE id=? AND to_account=?"), (i, account))
+            cur.execute(self._q("DELETE FROM score_letters WHERE created_at < ?"), (before,))
 
     # -- "may they leave messages for my people", per connection ---------------------------------------
 
@@ -1075,6 +1168,7 @@ class _Store:
                 self._make_plain(h, home_name=row["name"], cur=cur)
             if mine:
                 cur.execute(self._q("DELETE FROM link_permissions WHERE person_id=?"), (person_id,))
+                cur.execute(self._q("DELETE FROM score_letters WHERE from_person=?"), (person_id,))
                 # A row a connection put here takes the permissions that came with it (drop_held_row says which),
                 # so deleting your card for somebody does not leave you able to message them through it.
                 if row["home_id"]:
@@ -1449,6 +1543,12 @@ class _Store:
                             "It is a relationship, not a permission: it lasts until one of "
                             "you ends it.", True,
                             "when you connect to somebody"),
+        "score_letters":   ("Game scores on their way to somebody you are connected with, only for a game you have both "
+                            "chosen to share: your averages, your bests, how many rounds, and the last day you played. "
+                            "They wait here until the other person next plays, and are deleted once their device has them. "
+                            f"Nobody collects them: deleted after {score_pass.WAIT_DAYS} days. Turning sharing off, or ending "
+                            "the connection, deletes them at once. The scores themselves are kept on your own devices.", True,
+                            "when you finish a round of a game whose scores you share"),
         "link_permissions": ("What each connection is allowed to do - send messages, call, "
                             "watch a screen, add photos. Each one can be switched off on its "
                             "own, and ending the connection removes them all.", True,
@@ -2730,6 +2830,14 @@ class SQLiteStore(_Store):
                 CREATE UNIQUE INDEX IF NOT EXISTS ux_claim_invites_hash ON claim_invites(token_hash);
                 CREATE INDEX IF NOT EXISTS ix_claim_invites_person ON claim_invites(owner_id, person_id);
 
+                -- Game scores on their way to a connected person, deleted once collected (score_pass.py).
+                CREATE TABLE IF NOT EXISTS score_letters (
+                    id TEXT PRIMARY KEY, link_id TEXT NOT NULL, from_person TEXT NOT NULL,
+                    to_account TEXT NOT NULL, game TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS ux_score_letters ON score_letters(from_person, to_account, game);
+                CREATE INDEX IF NOT EXISTS ix_score_letters_to ON score_letters(to_account, game);
+
                 CREATE TABLE IF NOT EXISTS profiles (
                     id TEXT PRIMARY KEY, user_id TEXT NOT NULL, name TEXT NOT NULL,
                     created_at TEXT NOT NULL, person_id TEXT NOT NULL DEFAULT ''
@@ -3101,6 +3209,10 @@ class PostgresStore(_Store):
             "ALTER TABLE claim_invites ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'claim'",
             "ALTER TABLE claim_invites ADD COLUMN IF NOT EXISTS shares TEXT",
             "CREATE UNIQUE INDEX IF NOT EXISTS ux_claim_invites_hash ON claim_invites(token_hash)",
+            "CREATE TABLE IF NOT EXISTS score_letters (id TEXT PRIMARY KEY, link_id TEXT NOT NULL, from_person TEXT NOT NULL, "
+            "to_account TEXT NOT NULL, game TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS ux_score_letters ON score_letters(from_person, to_account, game)",
+            "CREATE INDEX IF NOT EXISTS ix_score_letters_to ON score_letters(to_account, game)",
             "CREATE INDEX IF NOT EXISTS ix_claim_invites_person ON claim_invites(owner_id, person_id)",
 
             "CREATE TABLE IF NOT EXISTS people (id TEXT PRIMARY KEY, account_id TEXT NOT NULL, "

@@ -77,6 +77,8 @@ import hashlib
 import hmac
 import secrets
 
+import score_pass
+
 # --------------------------------------------------------------------------- the invitation
 #
 # THE TOKEN. 32 random bytes (256 bits), URL-safe: unguessable by any amount of trying, so the rate
@@ -229,7 +231,8 @@ def clean_shares(raw, *, own_rows: list[dict], first_person_id: str | None, excl
     """The people an invite shares, checked: [{person_id, messages}], in the order asked. PURE.
 
     `raw` None -> the default (just you, messages DEFAULT_MESSAGES). Each entry may be a person id or
-    {person_id, messages}. Only people this account LOOKS AFTER (home rows on it) can be shared: a profile
+    {person_id, messages, scores}; `scores`, the games whose scores they share (score_pass.py), is none unless ticked, and
+    left out of the answer when it is none. Only people this account LOOKS AFTER (home rows on it) can be shared: a profile
     you only hold came from somebody else, and passing it on is theirs to do (a GUESS - Mike's list; the
     case for the opposite is a grandparent who would like their grandchild to pass their card along).
     `exclude` (the person being handed over) is left out. Raises ValueError naming the first problem."""
@@ -244,9 +247,10 @@ def clean_shares(raw, *, own_rows: list[dict], first_person_id: str | None, excl
     out, seen = [], set()
     for e in raw:
         if isinstance(e, str):
-            pid, msg = e, DEFAULT_MESSAGES
+            pid, msg, games = e, DEFAULT_MESSAGES, []
         elif isinstance(e, dict):
             pid, msg = e.get("person_id"), e.get("messages", DEFAULT_MESSAGES)
+            games = score_pass.clean_games(e.get("scores"))
         else:
             raise ValueError("each shared person is an id or {person_id, messages}")
         if not isinstance(pid, str) or pid not in homes:
@@ -254,7 +258,7 @@ def clean_shares(raw, *, own_rows: list[dict], first_person_id: str | None, excl
         if pid == exclude or pid in seen:
             continue
         seen.add(pid)
-        out.append({"person_id": pid, "messages": bool(msg)})
+        out.append({"person_id": pid, "messages": bool(msg), **({"scores": games} if games else {})})
     return out
 
 
