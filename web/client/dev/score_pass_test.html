@@ -148,10 +148,10 @@ try {
   {
     const played = (points, days) => [{ id: 1, kind: 'round', created_at: new Date(Date.now() - days * DAY).toISOString(),
       data: { game: 'word_hands', gid: 'old', round: 1, rounds: 8, hand: 3, points, total: points, way: 'solo' } }];
-    const play = async (user, personId, events) => {
+    const play = async (user, personId, events, opts = {}) => {
       const h = host(); h.style.cssText += ';position:relative;height:640px';
       const gb = createBus();
-      const row = { value: {} };
+      const row = { value: { ...opts } };
       const state = { get: () => row.value, set(v) { row.value = { ...row.value, ...v }; }, subscribe: () => () => {}, flush() {}, load: async () => {}, startPolling() {}, destroy() {} };
       const game = mountModule('word_hands', { mount: h, bus: gb, state, events: null, user, profileId: 'p', personId, instanceId: `wh-${user}`,
         output: { say: () => 'u', cancel() {} }, aiStorage: { getItem: () => null, setItem() {}, removeItem() {} },
@@ -174,6 +174,15 @@ try {
     const again = await play(B, jam.id, played(30, 1));
     check('*** Jamie’s next round has Pat’s new average ***', await until(() => seen(jam.id)[0]?.avg === (40 + patGame.got) / 2) && await until(() => /Pat, average/.test(again.h.textContent)), `${J(seen(jam.id))} ${again.h.textContent}`);
     again.end(); patGame.end();
+    // A whole game, played to its end (one round long), is what the Scoreboard lists.
+    const hs2 = host();
+    const sb = mountModule('scoreboard', { mount: hs2, bus: createBus(), instanceId: 'sb2', personId: pat.id });
+    await sb.init();
+    const j2 = await play(B, jam.id, [], { lastHand: 3 });
+    await sleep(400);
+    const p2 = await play(A, pat.id, [], { lastHand: 3 });
+    check('*** a finished game on each side fills in the open Scoreboard ***', await until(() => /1 rounds/.test(hs2.textContent) && /Jamie/.test(hs2.textContent) && !!hs2.querySelector('[data-you]')), hs2.textContent);
+    j2.end(); p2.end(); sb.destroy(); hs2.remove();
     for (const id of [pat.id, jam.id]) localStorage.removeItem(`nimrod.friendScores.${id}.word_hands`);
   }
 
