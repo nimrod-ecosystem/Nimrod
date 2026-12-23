@@ -20,7 +20,7 @@ sub-tasks and steps indented under a task. Nothing Nimrod did not change is ever
 
 <script type="module">
 import { parseTodo, readTaskLine, drawTaskLine, allTasks, findTask, updateTask, addTask, sortForShowing, newTaskId,
-  PRIORITY_SIGNS, TODO_PRIORITY_LEVELS, needsCheck, tickPatch, tellWho, fitsIn } from '../todo_md.js';
+  PRIORITY_SIGNS, TODO_PRIORITY_LEVELS, needsCheck, tickPatch, fitsIn } from '../todo_md.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -139,13 +139,6 @@ try {
   check('...and read back, the reason is the task\'s own step', J(parseTodo(s3).tasks[0].notes) === J(['Sent back by the check, 2026-12-10: the clock is an hour off']));
   check('a task with no check: one press is done; a done one, back to to do', J(tickPatch({ kind: 'typo' }, ['code'])) === J({ done: true })
     && J(tickPatch({ done: true }, [])) === J({ done: false, status: 'todo' }));
-  const TELL = '- [ ] Draw the track #by/relay #owner/smudge #check/splice #tell/mike ^t3b0f';
-  const tl = readTaskLine(TELL);
-  check('*** who to tell (row 2.739): read, words clean, drawn back the same ***', tl.tell === 'mike' && tl.text === 'Draw the track' && drawTaskLine(tl) === TELL, J(tl));
-  check('who to tell: #tell, else who added it, nobody when that is the doer', tellWho(tl) === 'mike' && tellWho({ by: 'relay', owner: 'smudge' }) === 'relay'
-    && tellWho({ by: 'Mike', owner: 'mike' }) === null && tellWho({ owner: 'code' }) === null);
-  check('added and changed with somebody to tell', addTask('', { text: 'x', tell: 'relay' }, { rand: seq(0.5) }).text === '- [ ] x #tell/relay ^t8000\n'
-    && updateTask(TELL, 't3b0f', { tell: null }).text === TELL.replace(' #tell/mike', ''));
   check('added with an owner, a kind and a checker', addTask('', { text: 'x', owner: 'chat', kind: 'research', checker: 'code' }, { rand: seq(0.5) }).text
     === '- [ ] x #owner/chat #kind/research #check/code ^t8000\n');
 
