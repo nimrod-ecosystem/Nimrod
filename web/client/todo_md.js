@@ -33,7 +33,7 @@
 //   * #owner/<who>: who does it (#by stays who added it; on a person's own list the two are often the same).
 //   * #kind/<what>: what sort of task (code, research, data, typo, move ...), so a list can say which kinds get a check.
 //   * #check/<who>: who checks it. Named: it gets a check whatever its kind.
-//   * #tell/<who>: who to tell when it is done (row 2.741; Mike, 2026-12-23: "who do I report to when I'm done?"). Left out, it
+//   * #tell/<who>: who to tell when it is done (row 2.743; Mike, 2026-12-23: "who do I report to when I'm done?"). Left out, it
 //     is whoever added it (tellWho), so most tasks never need the tag: it is for work asked for on somebody else's behalf.
 //   * status: done is the box ([x]); doing is #status/doing, or the Tasks plugin's own [/]; waiting for a check is
 //     #status/check; anything else is to do. ARGUED, tags and not more box letters: Obsidian without the plugin draws

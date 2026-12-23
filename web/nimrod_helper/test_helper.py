@@ -1110,7 +1110,7 @@ def todo_tests(tmp: Path, client: Path):
     check('todo: another list is another file', not err and (root / 'To-do' / 'Shopping.md').exists())
     check('todo: no temporary file left behind', not any(p.name.endswith('.nimrod-tmp') for p in (root / 'To-do').iterdir()))
 
-    # Work handed from one to another (row 2.741): who does it, who checks it, who to tell.
+    # Work handed from one to another (row 2.743): who does it, who checks it, who to tell.
     own = '- [ ] Port the clock ~15m #by/mike #owner/code #kind/code #check/chat #tell/relay #status/check ⏫ ➕ 2026-12-01 ^t3b0e'
     o = T.read_task_line(own)
     check('todo: *** owner, kind, checker, who to tell, status and the day made: read, and drawn back the same ***',

@@ -496,7 +496,7 @@ registerModule(
         Number.isFinite(t.estimate) ? `About ${esc(minWords(t.estimate))}${t.estimateGuess ? ' (a guess)' : ''}` : '',
         !t.done && STATUS_WORD[t.status] ? `<span data-td-status="${esc(t.status)}">${STATUS_WORD[t.status]}${t.status === 'check' && t.checker ? ` by ${esc(nameWord(t.checker))}` : ''}</span>` : '',
         t.checker && !(t.status === 'check' && !t.done) ? `Checked by ${esc(nameWord(t.checker))}` : '',
-        // (row 2.741) who hears about it when it is done: only when the task names them. Whoever added it is the default.
+        // (row 2.743) who hears about it when it is done: only when the task names them. Whoever added it is the default.
         t.tell ? `Tell ${esc(nameWord(t.tell))} when done` : '',
       ].filter(Boolean).join(' · ');
       // Waiting for a check: the checker's two answers, beside the task (the box itself still unticks nothing here).

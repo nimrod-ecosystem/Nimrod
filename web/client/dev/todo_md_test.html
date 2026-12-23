@@ -141,7 +141,7 @@ try {
     && J(tickPatch({ done: true }, [])) === J({ done: false, status: 'todo' }));
   const TELL = '- [ ] Draw the track #by/relay #owner/smudge #check/splice #tell/mike ^t3b0f';
   const tl = readTaskLine(TELL);
-  check('*** who to tell (row 2.741): read, words clean, drawn back the same ***', tl.tell === 'mike' && tl.text === 'Draw the track' && drawTaskLine(tl) === TELL, J(tl));
+  check('*** who to tell (row 2.743): read, words clean, drawn back the same ***', tl.tell === 'mike' && tl.text === 'Draw the track' && drawTaskLine(tl) === TELL, J(tl));
   check('who to tell: #tell, else who added it, nobody when that is the doer', tellWho(tl) === 'mike' && tellWho({ by: 'relay', owner: 'smudge' }) === 'relay'
     && tellWho({ by: 'Mike', owner: 'mike' }) === null && tellWho({ owner: 'code' }) === null);
   check('added and changed with somebody to tell', addTask('', { text: 'x', tell: 'relay' }, { rand: seq(0.5) }).text === '- [ ] x #tell/relay ^t8000\n'
