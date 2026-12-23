@@ -17,7 +17,7 @@ import word_hands_list as W  # noqa: E402
 
 with open(W.OUT, encoding='utf-8') as f:
     SRC = f.read()
-WORDS = SRC[SRC.index('`') + 1:SRC.rindex('`')].split()
+WORDS = SRC[SRC.index('const TEXT = `') + 14:SRC.rindex('`')].split()
 
 
 class ListTest(unittest.TestCase):
@@ -31,11 +31,14 @@ class ListTest(unittest.TestCase):
         self.assertFalse(set(WORDS) & W.accept_words())
 
     def test_the_words_asked_for(self):
-        for w in ('nog', 'cwm', 'eggnogs'):
+        for w in ('nog', 'cwm', 'eggnogs', 'aalii', 'outbuy'):
             self.assertIn(w, WORDS)
 
+    def test_a_slur_that_is_an_ordinary_word_with_a_capital(self):
+        self.assertFalse(W.SLUR_AS_PLAYED & set(WORDS))
+
     def test_the_notice_is_in_the_file(self):
-        for s in ('Copyright 2000-2018 by Kevin Atkinson', 'this permission notice appear in', 'ENABLE'):
+        for s in ('Copyright 2000-2018 by Kevin Atkinson', 'this permission notice appear in', 'formally released into the Public Domain'):
             self.assertIn(s, SRC)
 
 

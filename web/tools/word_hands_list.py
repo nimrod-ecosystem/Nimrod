@@ -1,6 +1,6 @@
 """word_hands_list.py - the bigger word list for Word Hands, from SCOWL (row 2.719).
 
-    py -3.13 web/tools/word_hands_list.py --scowl <scowl-2020.12.07 folder> [--check]
+    py -3.13 web/tools/word_hands_list.py --scowl <scowl-2020.12.07 folder> --enable <enable1.txt> [--check]
 
 Mike, 2026-12-22, after his first games: "You should get all those like niche words that a lot of people play". The game
 took the word builder's accept list (SCOWL at size 50 and below, 3 to 8 letters), which has no NOG and no JO, and stops at
@@ -13,7 +13,7 @@ would call strings "words" that nobody asked for, and every one of those pages w
 
 SIZE 70, NOT 80, ARGUED. FOR 80: it takes in the ENABLE word-game list whole. AGAINST, and it wins: 80 also takes in the UK
 Advanced Cryptics Dictionary, whose own terms ask for its notice to be shown prominently, and it nearly triples the file.
-ENABLE is public domain by itself: `--enable <file>` adds it, when there is a copy.
+ENABLE is public domain by itself, and is in since 2026-12-23 (Mike's yes): the words tile-game players know.
 
 The two-letter words and the short favourites that are above size 70 are written by hand in word_hands.js.
 """
@@ -29,6 +29,11 @@ import word_builder_lists as T  # noqa: E402
 OUT = os.path.join(HERE, '..', 'client', 'word_hands_words.js')
 SIZES = (10, 20, 35, 40, 50, 55, 60, 70)
 LONGEST = 10          # the biggest hand
+
+
+# Kept out here and not in word_filter.js: the noun is an ordinary word (a person, with a capital), and only the verb is a slur.
+# A game has no capitals, so only the verb could be meant.
+SLUR_AS_PLAYED = {'jew', 'jewed', 'jewing', 'jews'}
 
 
 def fits(w):
@@ -50,14 +55,15 @@ def make(scowl_folder, enable=None):
     words = set(T.read_scowl(scowl_folder, SIZES))
     if enable:
         words |= read_enable(enable)
-    words = sorted(w for w in words - accept_words() if fits(w) and not T.is_slur(w))
+    words = sorted(w for w in words - accept_words() if fits(w) and not T.is_slur(w) and w not in SLUR_AS_PLAYED)
     head = ('// word_hands_words.js - MORE WORDS FOR WORD HANDS (row 2.719). Data, no DOM. Generated.\n//\n'
             '// What a person may play is this list and word_builder_accept.js together. The game never plays or hints one of\n'
             '// these: they are here so a real word somebody knows is not turned down.\n//\n')
     note = T.notice(scowl_folder).replace('at size 50 and below, by web/tools/word_builder_lists.py',
                                           'at size 70 and below, by web/tools/word_hands_list.py').replace('3 to 8 letters', '3 to 10 letters')
     if enable:
-        note += ('//\n// AND FROM ENABLE (WORD.LST, M\\Cooper and Alan Beale), "herewith formally released into the Public Domain".\n'
+        note += ('//\n// AND FROM ENABLE (enable1.txt, 172,823 words, by Alan Beale and M. Cooper; the copy at github.com/dolph/dictionary),\n'
+                 '// "herewith formally released into the Public Domain".\n'
                  '// Credit is given here because its makers ask for it.\n')
     rows, row = [], ''
     for w in words:
@@ -73,7 +79,7 @@ def make(scowl_folder, enable=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--scowl', required=True)
-    ap.add_argument('--enable')
+    ap.add_argument('--enable', required=True)
     ap.add_argument('--check', action='store_true')
     a = ap.parse_args()
     words, js = make(a.scowl, a.enable)

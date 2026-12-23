@@ -47,10 +47,10 @@ const HELD = Object.freeze({
 // a name, a colon, a template string of words separated by spaces.
 const LISTS = {
   slur: `
-beaner* chink chinks coolie* coon coons cripple cripples dago dagoes dagos darkie* darky dyke dykes fag fags faggot*
-gook* gyp gyps gypped gypping homo homos honkie* honky jap japs jigaboo* kike* kraut* lesbo* midget* mongoloid*
-negro negroes negroid nigg* paki pakis pickaninn* poof* polack* raghead* redskin* retard retards retarded sambo* spaz*
-spic spics squaw squaws towelhead* trannie* tranny* wetback* wog wogs wop wops yid yids
+abo abos beaner* blackamoor* boche boches bohunk* chink chinks chinky coolie* cooly coon coons cripple cripples dago dagoes dagos darkey* darkie* darky dyke dykes fag fags faggot* faggy fagot*
+golliwog* gollywog* gook* greaseball* gyp gyps gypped gypping hebe hebes homo homos honkey* honkie* honky injun injuns jap japs jigaboo* kaffir* kafir* kike* kraut* lesbo* lezz* midget* mongolism* mongoloid* mulatto* nance nances
+negro negroes negroid negroids nigg* octoroon* paki pakis picaninn* piccaninn* pickaninn* poof* poove* polack* quadroon* raghead* redskin* retard retards retarded sambo* shegetz* sheenie sheenies sheeny shiksa* shikse* spaz*
+spic spick spicks spics spik spiks squaw squaws towelhead* trannie* tranny* wetback* wog wogs wop wops yid yids
 `,
   swear: `
 arse arses arsehole* ass asses asshole* bastard* bitch* bollock* bugger* bullshit* crap craps crapped crappy cunt*
