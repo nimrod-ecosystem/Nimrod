@@ -170,7 +170,8 @@ export const SUITES = [
   'livecams',
   // Row 2.37: Klondike on one switch, and a note from someone.
   // Row 2.717 (two_houses): Word Hands between two connected logins, and the messages beside it. Needs the server.
-  'solitaire', 'word_hands', 'two_houses', 'note', 'note_visit', 'weather', 'brickbreaker', 'rhythm', 'avatar', 'avatar_display', 'svg_sanitize',
+  // Row 2.731 (team_room): the owner and the AIs' short posts, with the site stubbed.
+  'solitaire', 'word_hands', 'two_houses', 'team_room', 'note', 'note_visit', 'weather', 'brickbreaker', 'rhythm', 'avatar', 'avatar_display', 'svg_sanitize',
   // 2026-10-02 late: games wait for Start (autostart a setting), the computer's demo and its players, card sort.
   'game_start', 'card_sort',
   // 2026-10-10: Design's playing cards for every theme (playing_cards.js, card_deck.js), and Design's theme checklist:

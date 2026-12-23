@@ -106,6 +106,7 @@ import { createClaimsClient, mountInviteSheet, mountCallName, mountHolders, remo
 import { mountAiShare, AI_SHARE_WORDS } from '../ai_share.js';
 import { mountScoreShare, SCORE_SHARE_WORDS } from '../score_share.js';
 import { mountChat, tellChatShown } from '../chat.js';
+import { mountTeamRoom } from '../team_room.js';
 import { mountNoteVisit, screensURL, noteURL } from '../note_visit.js';
 import { currentNote, whenOf, whenWords } from './note.js';
 import { mayCall, callURL } from './profile.js';
@@ -837,12 +838,18 @@ registerModule(
       w.append(el);
       talk = { el, view: mountChat(el, { personId: selfId, user: account(), news: ctx.siteNews || null, fetchImpl: ctx.fetchImpl, onDrawn: () => paintCursor() }),
         told: ctx.bus ? tellChatShown(ctx.bus, ctx.instanceId || 'people') : null };
+      // THE TEAM ROOM (row 2.731, team_room.js): hidden unless this is the site's owner, signed in.
+      const room = root.ownerDocument.createElement('div');
+      room.className = 'pp-card pp-chat';
+      room.dataset.ppTeam = '';
+      w.append(room);
+      talk.room = { el: room, view: mountTeamRoom(room, { user: account(), news: ctx.siteNews || null, fetchImpl: ctx.fetchImpl, onDrawn: () => paintCursor() }) };
     }
     function dropChat() {
       if (!talk) return;
       const t = talk; talk = null;
-      try { t.view.destroy(); t.told?.destroy(); } catch (err) { console.error('people: conversation', err); }
-      t.el.remove();
+      try { t.view.destroy(); t.told?.destroy(); t.room?.view.destroy(); } catch (err) { console.error('people: conversation', err); }
+      t.el.remove(); t.room?.el.remove();
     }
     function render() {
       if (!root || torn) return;

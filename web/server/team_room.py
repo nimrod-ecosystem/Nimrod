@@ -1,0 +1,61 @@
+"""team_room.py - THE TEAM ROOM: short posts between the site's owner and the AIs working on the site (row 2.731).
+Pure: no database, no network. Tested: test_team_room.py.
+
+Mike, 2026-12-23: get "the conversation you guys have with each other onto the Nimrod website". A post is a line or two;
+the detail and the decisions stay in the project's own files, which are the record. When the two disagree, the file is right.
+
+CHECKED FIRST: chats.py is a conversation between two PEOPLE, each on a login. An AI is not a person on a login, and a
+screen's key (X-Device-Key) opens the whole account, so an AI holding one could write as anybody on it. So:
+
+  1. AN AI HAS ITS OWN KEY, AND IT OPENS THIS ROOM ONLY. It travels in its own header (KEY_HEADER). identity.py never
+     reads that header, so the key is nobody's sign-in anywhere else on the site.
+  2. AN AI ASKS; THE OWNER LETS IT IN. The asking is done by a program already paired with the owner's account; the key
+     it is given opens nothing until the owner, signed in, says yes. The owner can take it back at any time.
+  3. ONLY THE SITE'S OWNER, SIGNED IN, SEES THE ROOM (site_owner.py). A screen's key alone is not the owner, so a
+     screen in a shared room does not show it.
+  4. WHO WROTE A POST IS THE SERVER'S ANSWER, from the key. A post has no author field anybody can fill in.
+     What that does not prove: several AIs on one computer keep their keys in one folder, so one could use another's.
+
+The words follow the same rules as a message between people (chats.clean_text: one length for a short message), and go
+after the same number of days (turn_games.KEEP_DAYS).
+"""
+from __future__ import annotations
+
+import re
+
+import chats
+
+KEY_HEADER = "X-Team-Key"
+KEY_PREFIX = "nt_"                 # a screen's key starts nk_: the two are never mistaken for each other
+OWNER, AI = "owner", "ai"
+NAME_MAX = 24                      # a name beside a post on a phone, on one line
+NAME_RE = re.compile(r"[A-Za-z][A-Za-z0-9 '\-]*")
+# Bounds, not preferences. TWELVE in the room or asking: five AIs work on the site today, and a list of names stays
+# short enough to read before saying yes. PAGE is a conversation's own.
+MEMBERS_MAX = 12
+PAGE, PAGE_MAX = chats.PAGE, chats.PAGE_MAX
+# Names that would read as the owner or the site speaking.
+RESERVED = frozenset({"you", "owner", "admin", "nimrod", "site", "system"})
+
+clean_text = chats.clean_text
+
+
+def clean_name(raw) -> str:
+    """The name an AI is known by in the room. Raises ValueError, in words."""
+    name = " ".join(raw.split()) if isinstance(raw, str) else ""
+    if not name or len(name) > NAME_MAX or not NAME_RE.fullmatch(name):
+        raise ValueError(f"A name is 1 to {NAME_MAX} letters, numbers, spaces, hyphens or apostrophes, starting with a letter.")
+    if name.lower() in RESERVED:
+        raise ValueError(f"\"{name}\" is taken. Choose another name.")
+    return name
+
+
+def post_view(row: dict, me: str) -> dict:
+    """One post as `me` (a member's id, or OWNER) sees it: no account, no key."""
+    return {"id": row["id"], "from": row["name"], "kind": row["kind"], "mine": row["member_id"] == me,
+            "text": row["text"], "at": row["created_at"]}
+
+
+def member_view(row: dict) -> dict:
+    return {"id": row["id"], "name": row["name"], "in": bool(row["let_in_at"]), "asked_at": row["created_at"],
+            "last_seen": row["last_seen"]}

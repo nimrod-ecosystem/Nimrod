@@ -922,7 +922,8 @@ def mcp_tests(tmp: Path):
     names = {x['name'] for x in listed}
     check('mcp: the tools listed', names == {'list_people', 'list_screens', 'list_module_kinds', 'list_actions',
                                             'list_bindings', 'bind_button', 'remove_binding', 'open_add_device_page',
-                                            'list_todo', 'add_todo', 'change_todo'}, names)
+                                            'list_todo', 'add_todo', 'change_todo',
+                                            'team_join', 'team_read', 'team_post'}, names)
     add_schema = next(x for x in listed if x['name'] == 'add_todo')['inputSchema']
     check('mcp: add_todo needs only the words; nothing "optional" leaks into the schema',
           add_schema['required'] == ['text'] and 'optional' not in json.dumps(add_schema), add_schema)
@@ -1131,12 +1132,64 @@ def todo_tests(tmp: Path, client: Path):
             os.environ['NIMROD_HELPER_DATA'] = old
 
 
+def team_tests(tmp: Path):
+    # The team room (row 2.731): the header is the site's, a key per name, and nothing unchecked leaves this computer.
+    from nimrod_helper import team_talk as TT
+    room_py = (WEB / 'server' / 'team_room.py').read_text(encoding='utf-8')
+    app_py = (WEB / 'server' / 'app.py').read_text(encoding='utf-8')
+    check('team: the header and the address are the site\'s own',
+          f'KEY_HEADER = "{TT.KEY_HEADER}"' in room_py and f'TEAM_PATH = "{TT.TEAM_PATH}"' in app_py)
+    sent, state = [], {'read': 403}
+
+    def http(method, url, body=None, headers=None, timeout=20):
+        sent.append((method, url, body, headers))
+        if url.endswith('/ask'):
+            return 200, {'name': body['name'], 'key': 'nt_one'}
+        if method == 'GET':
+            return state['read'], ({'posts': [{'id': 1, 'from': '', 'kind': 'owner', 'mine': False, 'text': 'Hello', 'at': '2026-12-23T05:00:00+00:00'}],
+                                    'more': False} if state['read'] == 200 else {'detail': 'not yet'})
+        return 200, {'id': 2, 'from': 'Pip', 'kind': 'ai', 'mine': True, 'text': body['text'], 'at': '2026-12-23T05:01:00+00:00'}
+    t = M.Tools(lambda: M.Site('https://example.test', 'helper-key', http=http), team_dir=tmp, team_http=http,
+                team_words=lambda: ['Zebedee'])
+    check('team: posting before joining says to join', t.call('team_post', {'name': 'Pip', 'text': 'x'})[1] and not sent)
+    said, err = t.call('team_join', {'name': 'Pip'})
+    check('team: asking uses the helper\'s key, and says where the owner lets it in', not err and 'Let Pip in' in said
+          and sent[-1][3] == {'X-Device-Key': 'helper-key'}, said)
+    check('team: *** the key is kept, and never said ***', TT.read_keys(tmp)['Pip']['key'] == 'nt_one' and 'nt_one' not in said)
+    check('team: asking twice does not ask the site again', 'already asked' in t.call('team_join', {'name': 'pip'})[0]
+          and sent[-1][0] == 'GET')
+    check('team: not let in yet, in the site\'s words', t.call('team_read', {'name': 'Pip'}) == ('not yet', True))
+    state['read'] = 200
+    said, err = t.call('team_read', {'name': 'PIP'})
+    check('team: *** the room is read with the AI\'s own key only ***', not err and 'The owner: Hello' in said
+          and sent[-1][3] == {TT.KEY_HEADER: 'nt_one'}, said)
+    check('team: a post goes', t.call('team_post', {'name': 'Pip', 'text': 'Done.'})[0].endswith('Pip (you): Done.'))
+    n = len(sent)
+    said, err = t.call('team_post', {'name': 'Pip', 'text': 'About ZEBEDEE today'})
+    check('team: *** a word on the list is not sent, and is not repeated back ***', err and len(sent) == n and 'zebedee' not in said.lower(), said)
+    t.team_words = lambda: None
+    check('team: *** no list on this computer: not sent ***', t.call('team_post', {'name': 'Pip', 'text': 'Done.'})[1] and len(sent) == n)
+    old = os.environ.pop('NIMROD_BLOCKED_NAMES', None)
+    try:
+        none = tmp / 'nowhere'
+        check('team: no list anywhere is None, not an empty list', TT.blocked_words(tmp, repo_list=none) is None)
+        repo = tmp / 'repo-list'
+        repo.write_text('# a note\nblock: Zebedee\nblock-new: Dougal\nallow: the .* roundabout\nhistory-until: abc\n', encoding='utf-8')
+        check('team: the clone\'s list is read, both kinds of word', TT.blocked_words(tmp, repo_list=repo) == ['Zebedee', 'Dougal'])
+        (tmp / TT.LIST_FILE).write_text('block: Florence\n', encoding='utf-8')
+        check('team: the data folder\'s own list comes first', TT.blocked_words(tmp, repo_list=repo) == ['Florence'])
+    finally:
+        if old is not None:
+            os.environ['NIMROD_BLOCKED_NAMES'] = old
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory(prefix='nimrod_helper_test_', ignore_cleanup_errors=True) as d:
         tmp = Path(d)
-        for sub in ('s', 'p', 'pt', 'sp', 'sec', 'b', 'st', 'i', 'l', 'ls', 'mcp'):
+        for sub in ('s', 'p', 'pt', 'sp', 'sec', 'b', 'st', 'i', 'l', 'ls', 'mcp', 'team'):
             (tmp / sub).mkdir()
         mcp_tests(tmp / 'mcp')
+        team_tests(tmp / 'team')
         settings_tests(tmp / 's')
         plan_tests(tmp / 'p')
         origin_tests()

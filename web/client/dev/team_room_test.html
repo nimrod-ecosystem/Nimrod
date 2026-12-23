@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>team_room.js — the owner and the AIs' short posts — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .host{width:min(340px,100%);--text:#0A3323;--bg:#F7F4D5;--surface:#FFFFFF;--surface-alt:#eeeacc;--border:#cfc9a0;--text-strong:#0A3323;--text-muted:#3c5346;--text-soft:#3c5346;--accent:#839958}
+</style>
+</head>
+<body>
+<h1>team_room.js: only the owner's page asks for it; posts, who is asking, and taking somebody out</h1>
+<p>The site is stubbed. The server's own rules are tested in <code>web/server/test_team_room.py</code>.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { mountTeamRoom, TEAM_PATH, TEAM_WORDS } from '../team_room.js';
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const until = async (fn, ms = 4000) => { const t = Date.now() + ms; while (Date.now() < t) { if (fn()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };
+function site({ owner = true, posts = [], members = [] } = {}) {
+  const s = { calls: [], posts, members, status: 200, next: 100 };
+  const answer = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  s.fetch = async (url, init = {}) => {
+    const m = init.method || 'GET'; s.calls.push(`${m} ${url}`);
+    if (url === '/api/me') return answer(200, { user: 'x', site_owner: owner });
+    if (s.status !== 200) return answer(s.status, { detail: 'The site said no.' });
+    if (m === 'POST' && url === TEAM_PATH) { const p = { id: s.next++, from: '', kind: 'owner', mine: true, text: JSON.parse(init.body).text, at: new Date().toISOString() }; s.posts.push(p); return answer(200, p); }
+    const id = url.match(/members\/([^/]+)/)?.[1];
+    if (id && m === 'POST') s.members.find((x) => x.id === id).in = true;
+    if (id && m === 'DELETE') s.members = s.members.filter((x) => x.id !== id);
+    if (id) return answer(200, { ok: true });
+    const before = Number(new URL(url, location.href).searchParams.get('before')) || Infinity;
+    const all = s.posts.filter((p) => p.id < before);
+    return answer(200, { posts: all.slice(-3), more: all.length > 3, members: s.members });
+  };
+  return s;
+}
+const post = (id, from, text) => ({ id, from, kind: 'ai', mine: false, text, at: new Date().toISOString() });
+const open = async (s) => { const h = document.createElement('div'); h.className = 'host'; document.body.append(h); const v = mountTeamRoom(h, { fetchImpl: s.fetch }); await v.ready; return { h, v }; };
+const button = (h, words) => [...h.querySelectorAll('button')].find((b) => b.textContent === words);
+try {
+  const no = site({ owner: false }); const a = await open(no);
+  check('*** anybody but the owner: hidden, empty, and the room is never asked for ***', a.h.hidden && a.h.innerHTML === '' && no.calls.join() === 'GET /api/me', no.calls.join());
+  a.v.destroy();
+
+  const s = site({ posts: [1, 2, 3, 4, 5].map((i) => post(i, 'Pip', `post ${i}`)), members: [{ id: 'm1', name: 'Pip', in: true }, { id: 'm2', name: 'Dot<b>', in: false }] });
+  s.posts.push(post(6, 'Pip', '<img src=x onerror="window.__bad=1">'));
+  const { h, v } = await open(s);
+  check('the owner sees it, marked beta', !h.hidden && h.textContent.includes(TEAM_WORDS.title) && h.textContent.includes(TEAM_WORDS.beta));
+  check('*** words and names are text, never markup ***', !h.querySelector('img') && !h.querySelector('.cv-top div b') && h.textContent.includes('onerror') && !window.__bad);
+  button(h, TEAM_WORDS.earlier).click();
+  check('earlier posts come in front, in order', await until(() => v.__probe().rows.map((r) => r.id).join() === '1,2,3,4,5,6' && !v.__probe().more));
+  check('every button is a stop for a switch, and big enough', [...h.querySelectorAll('button')].every((b) => 'ppStop' in b.dataset && b.dataset.ppAct === 'chat' && b.getBoundingClientRect().height >= 43));
+  check('it fits a phone', h.scrollWidth <= h.clientWidth + 1, `${h.scrollWidth} in ${h.clientWidth}`);
+
+  button(h, TEAM_WORDS.letIn('Dot<b>')).click();
+  check('*** letting one in ***', await until(() => v.__probe().members.every((m) => m.in)) && s.calls.includes('POST /api/team/members/m2/let-in') && !button(h, TEAM_WORDS.letIn('Dot<b>')));
+  button(h, TEAM_WORDS.who).click();
+  button(h, TEAM_WORDS.out('Pip')).click();
+  check('*** taking one out needs a second press ***', !s.calls.some((c) => c.startsWith('DELETE')) && button(h, TEAM_WORDS.sure('Pip')));
+  button(h, TEAM_WORDS.hideWho).click(); button(h, TEAM_WORDS.who).click();
+  check('...and pressing anything else forgets the first', !!button(h, TEAM_WORDS.out('Pip')));
+  button(h, TEAM_WORDS.out('Pip')).click(); button(h, TEAM_WORDS.sure('Pip')).click();
+  check('...then they are out', await until(() => v.__probe().members.length === 1) && s.calls.includes('DELETE /api/team/members/m1'));
+
+  const text = h.querySelector('textarea');
+  text.value = 'Good work'; button(h, TEAM_WORDS.send).click();
+  check('a post goes, once, and the box empties', await until(() => v.__probe().rows.at(-1).text === 'Good work') && text.value === '' && s.calls.filter((c) => c === 'POST /api/team').length === 1);
+  s.status = 500; text.value = 'Keep me'; await v.send(text.value);
+  check('*** one that does not go says so and keeps the words ***', text.value === 'Keep me' && v.__probe().said === 'The site said no.');
+  v.destroy();
+
+  const s2 = site(); const b = await open(s2);
+  check('an empty room says an answer can take a while', b.h.textContent.includes(TEAM_WORDS.none));
+  s2.status = 404; await b.v.send('x'); b.v.destroy();
+  const s3 = site(); s3.status = 404; const d = await open(s3);
+  check('*** the site says no after all: hidden, and it stops asking ***', d.h.hidden && s3.calls.length === 2);
+  d.v.destroy();
+} catch (err) { check('no exception', false, String(err?.stack || err)); }
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>

@@ -42,6 +42,7 @@ import grants
 import links
 import provenance
 import score_pass
+import team_room
 import storage_line  # only the history cap, so the privacy page states the number the server enforces
 
 log = logging.getLogger("nimrod")
@@ -1491,6 +1492,13 @@ class _Store:
                             "when you or somebody you are connected with starts a game with the other"),
         "chat_messages":   ("The messages you and somebody you are connected with write to each other: the words, who wrote "
                             "them and when. Each is removed after 30 days.", True, "when one of you writes a message"),
+        "team_keys":       ("Only for the person who runs this site: the name of each AI helper that asked to join their team "
+                            "room, when it asked, whether it was let in and when it was last there, and a scrambled copy of "
+                            "its key. The key opens that room and nothing else.", False,
+                            "when the person who runs the site connects an AI helper"),
+        "team_posts":      ("Only for the person who runs this site: the short posts they and their AI helpers write to each "
+                            "other about the work: the words, who wrote them and when. Each is removed after 30 days.", True,
+                            "when the person who runs the site, or one of their AI helpers, writes a post"),
         # 2026-10-07 (later): history kept with us is an OPT-IN, per person and per kind (storage_line.py rule 4).
         "history":         ("Only if you choose \"With us\" in \"Where your history is kept\" for a person. "
                             "Then: what played on their screens (which photo, video or song, and when), their game "
@@ -2429,7 +2437,79 @@ class _Store:
             cur.execute(self._q("DELETE FROM turn_games WHERE updated_at<?"), (since,))
             n = cur.rowcount
             cur.execute(self._q("DELETE FROM chat_messages WHERE created_at<?"), (since,))
+            n += cur.rowcount
+            cur.execute(self._q("DELETE FROM team_posts WHERE created_at<?"), (since,))
             return n + cur.rowcount
+
+    # -------------------------------------------- the team room (team_room.py): the owner and the AIs, short posts
+    _TEAM_COLS = "id, account_id, name, let_in_at, created_at, last_seen"
+    _POST_COLS = "id, member_id, kind, name, text, created_at"
+
+    def team_ask(self, account: str, name: str, most: int) -> tuple[str, str | None]:
+        """An AI asks to be let in. ("ok", its key) - given out once, kept as a fingerprint, and good for nothing until
+        `team_let_in` - or ("taken" | "full", None)."""
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT name FROM team_keys WHERE account_id=?"), (account,))
+            names = [str(r[0]).lower() for r in cur.fetchall()]
+            if name.lower() in names:
+                return "taken", None
+            if len(names) >= most:
+                return "full", None
+            key = team_room.KEY_PREFIX + secrets.token_urlsafe(32)
+            # ux_team_keys_name: two asking for one name at the same moment, only the first gets it.
+            cur.execute(self._q("INSERT INTO team_keys(id, key, account_id, name, created_at) VALUES(?,?,?,?,?) "
+                                "ON CONFLICT DO NOTHING"),
+                        (secrets.token_hex(8), self._key_fingerprint(key), account, name, _now()))
+            return ("ok", key) if cur.rowcount == 1 else ("taken", None)
+
+    def team_member(self, key: str) -> dict | None:
+        """The AI this key belongs to, let in or not, marked as seen now. None: no such key."""
+        if not key or not key.startswith(team_room.KEY_PREFIX):
+            return None
+        fp = self._key_fingerprint(key)
+        with self._tx() as cur:
+            cur.execute(self._q(f"SELECT {self._TEAM_COLS} FROM team_keys WHERE key=?"), (fp,))
+            r = cur.fetchone()
+            if r is None:
+                return None
+            cur.execute(self._q("UPDATE team_keys SET last_seen=? WHERE key=?"), (_now(), fp))
+            return dict(zip(self._TEAM_COLS.split(", "), r))
+
+    def team_members(self, account: str) -> list[dict]:
+        with self._tx() as cur:
+            cur.execute(self._q(f"SELECT {self._TEAM_COLS} FROM team_keys WHERE account_id=? ORDER BY created_at, id"), (account,))
+            return [dict(zip(self._TEAM_COLS.split(", "), r)) for r in cur.fetchall()]
+
+    def team_let_in(self, account: str, member_id: str) -> bool:
+        with self._tx() as cur:
+            cur.execute(self._q("UPDATE team_keys SET let_in_at=COALESCE(let_in_at, ?) WHERE id=? AND account_id=?"),
+                        (_now(), member_id, account))
+            return cur.rowcount == 1
+
+    def team_remove(self, account: str, member_id: str) -> bool:
+        """Take an AI's key away, at once. What it wrote stays until its time is up."""
+        with self._tx() as cur:
+            cur.execute(self._q("DELETE FROM team_keys WHERE id=? AND account_id=?"), (member_id, account))
+            return cur.rowcount == 1
+
+    def team_post(self, account: str, member_id: str, kind: str, name: str, text: str) -> dict:
+        with self._tx() as cur:
+            cur.execute(self._q("INSERT INTO team_posts(account_id, member_id, kind, name, text, created_at) VALUES(?,?,?,?,?,?)"),
+                        (account, member_id, kind, name, text, _now()))
+            # Only this member writes as `member_id`, so its newest is this one (as chat_add).
+            cur.execute(self._q(f"SELECT {self._POST_COLS} FROM team_posts WHERE account_id=? AND member_id=? "
+                                "ORDER BY id DESC LIMIT 1"), (account, member_id))
+            return dict(zip(self._POST_COLS.split(", "), cur.fetchone()))
+
+    def team_posts(self, account: str, since: str, *, before: int | None = None, limit: int = 30) -> list[dict]:
+        """The room, NEWEST FIRST, with ids below `before` (None: from the newest)."""
+        sql, params = f"SELECT {self._POST_COLS} FROM team_posts WHERE account_id=? AND created_at>=?", [account, since]
+        if before is not None:
+            sql += " AND id < ?"
+            params.append(int(before))
+        with self._tx() as cur:
+            cur.execute(self._q(sql + " ORDER BY id DESC LIMIT ?"), (*params, int(limit)))
+            return [dict(zip(self._POST_COLS.split(", "), r)) for r in cur.fetchall()]
 
     # -------------------------------------------- a game that waits between two people (turn_games.py)
     _TURN_COLS = ("id, game, pair, a_account, a_person, b_account, b_person, data, version, created_at, updated_at, "
@@ -2972,6 +3052,17 @@ class SQLiteStore(_Store):
                 CREATE INDEX IF NOT EXISTS ix_chat_conv ON chat_messages(conv, id);
                 CREATE INDEX IF NOT EXISTS ix_chat_from ON chat_messages(from_person);
                 CREATE INDEX IF NOT EXISTS ix_chat_to ON chat_messages(to_person);
+                -- The team room (team_room.py): the AIs the site's owner let in, and their short posts.
+                CREATE TABLE IF NOT EXISTS team_keys (
+                    id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, account_id TEXT NOT NULL, name TEXT NOT NULL,
+                    let_in_at TEXT, created_at TEXT NOT NULL, last_seen TEXT
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS ux_team_keys_name ON team_keys(account_id, name);
+                CREATE TABLE IF NOT EXISTS team_posts (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT, account_id TEXT NOT NULL, member_id TEXT NOT NULL,
+                    kind TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS ix_team_posts ON team_posts(account_id, id);
                 CREATE INDEX IF NOT EXISTS ix_claim_invites_person ON claim_invites(owner_id, person_id);
 
                 -- Game scores on their way to a connected person, deleted once collected (score_pass.py).
@@ -3468,6 +3559,12 @@ class PostgresStore(_Store):
             "CREATE INDEX IF NOT EXISTS ix_chat_conv ON chat_messages(conv, id)",
             "CREATE INDEX IF NOT EXISTS ix_chat_from ON chat_messages(from_person)",
             "CREATE INDEX IF NOT EXISTS ix_chat_to ON chat_messages(to_person)",
+            "CREATE TABLE IF NOT EXISTS team_keys (id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, account_id TEXT NOT NULL, "
+            "name TEXT NOT NULL, let_in_at TEXT, created_at TEXT NOT NULL, last_seen TEXT)",
+            "CREATE UNIQUE INDEX IF NOT EXISTS ux_team_keys_name ON team_keys(account_id, name)",
+            "CREATE TABLE IF NOT EXISTS team_posts (id BIGSERIAL PRIMARY KEY, account_id TEXT NOT NULL, member_id TEXT NOT NULL, "
+            "kind TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS ix_team_posts ON team_posts(account_id, id)",
             # quota.py rule 2: what a login left in other logins' logs (notes, recommendations) is found by who wrote it.
             "CREATE INDEX IF NOT EXISTS ix_events_principal_id ON events(principal_id)",
 

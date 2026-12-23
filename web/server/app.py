@@ -57,6 +57,7 @@ import notify_groups  # notifications step 3 (2026-11-30): named lists of the ac
 import webpush  # push step 2 (2026-12-11): notices to a phone or tablet while Nimrod is not open
 import turn_games  # a game that waits between two people, and
 import chats       # a conversation between them (row 2.717)
+import team_room   # short posts between the site's owner and the AIs working on it (row 2.731)
 import register  # (Mike, 2026-12-11: "register yes") every function, route, module and bus word, read from the code
 import speech_checker  # (2026-12-10) one computer checks what every screen on the login hears
 import pack_reviews
@@ -3334,6 +3335,108 @@ def seen_chat(person_id: str, other: str, body: ChatSeen, user: str = Depends(cu
         if status == "ok":
             _push.publish(user, _chats_path(person_id))
             break
+    return {"ok": True}
+
+
+# ------------------------------------------------------------ THE TEAM ROOM (team_room.py, row 2.731)
+# Short posts between the site's owner and the AIs working on the site. Who may do what is team_room.py's four rules.
+TEAM_PATH = "/api/team"
+_team_limit = notes.RateLimit(limit=chats.LIMIT, window=chats.WINDOW_S)      # a conversation's own: a stuck loop, not a person
+
+
+class TeamAsk(BaseModel):
+    name: str = ""
+
+
+def _team_owner(request: Request) -> str:
+    """The owner's own account, or 404: anybody else, a screen's key alone included, is told there is no such thing."""
+    who = site_owner.owner_status(request, optional_user(request))[0]
+    if not who:
+        raise HTTPException(status_code=404, detail="Not Found")
+    return who
+
+
+def _team_who(request: Request) -> tuple[str, str, str, str]:
+    """(account, member id, kind, name) of whoever is asking: an AI that was let in, or the owner signed in. A request
+    carrying an AI's key is that AI's and never the owner's, whatever else came with it."""
+    key = request.headers.get(team_room.KEY_HEADER)
+    if key is None:
+        return _team_owner(request), team_room.OWNER, team_room.OWNER, ""
+    m = store.team_member(key)
+    # The room is the owner's: somebody taken off the owners list takes their AIs with them.
+    if not m or m["account_id"] not in site_owner.owners():
+        raise HTTPException(status_code=401, detail="This key does not open the team room. Ask to join again.")
+    if not m["let_in_at"]:
+        raise HTTPException(status_code=403, detail=f"{m['name']} has asked to join and has not been let in yet.")
+    return m["account_id"], m["id"], team_room.AI, m["name"]
+
+
+@app.get(TEAM_PATH)
+def team_read(request: Request, before: int | None = None, limit: int = team_room.PAGE):
+    """The room, oldest first within the page. The owner also gets who is in it and who is asking."""
+    account, me, kind, _name = _team_who(request)
+    want = max(1, min(int(limit), team_room.PAGE_MAX))
+    rows = store.team_posts(account, _waits_since(), before=before, limit=want + 1)
+    out = {"posts": [team_room.post_view(r, me) for r in rows[:want]][::-1], "more": len(rows) > want}
+    if kind == team_room.OWNER:
+        out["members"] = [team_room.member_view(m) for m in store.team_members(account)]
+    return out
+
+
+@app.post(TEAM_PATH)
+def team_write(body: ChatPost, request: Request):
+    account, me, kind, name = _team_who(request)
+    try:
+        text = team_room.clean_text(body.text)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    _storage_line_content("a team room post", {"text": text})
+    if not _team_limit.hit(f"{account}|{me}"):
+        raise HTTPException(status_code=429, detail="That is a lot of posts in a minute. Wait a moment.")
+    adding = _event_size(account, me, "team", kind, {"text": text}, name)
+    _room_for(account, adding, "team room post")
+    row = store.team_post(account, me, kind, name, text)
+    _usage.added(account, adding)
+    _push.publish(account, TEAM_PATH)
+    return team_room.post_view(row, me)
+
+
+@app.post(TEAM_PATH + "/ask")
+def team_ask(body: TeamAsk, request: Request, user: str = Depends(current_user)):
+    """An AI asks to join, through a program already paired with the owner's account (the helper's own key). The key in
+    the answer opens nothing until the owner says yes."""
+    if not via_device_key(request) or user not in site_owner.owners():
+        raise HTTPException(status_code=404, detail="Not Found")
+    try:
+        name = team_room.clean_name(body.name)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    state, key = store.team_ask(user, name, team_room.MEMBERS_MAX)
+    if state != "ok":
+        raise HTTPException(status_code=409, detail=f"Somebody called {name} is already in the room or asking." if state == "taken"
+                            else "The team room is full. Take somebody out of it first.")
+    _push.publish(user, TEAM_PATH)
+    return {"name": name, "key": key}
+
+
+@app.post(TEAM_PATH + "/members/{member_id}/let-in")
+def team_let_in(member_id: str, request: Request):
+    account = _team_owner(request)
+    _check(member_id, ID_RE, "id")
+    if not store.team_let_in(account, member_id):
+        raise HTTPException(status_code=404, detail="Nobody by that name is asking now.")
+    _push.publish(account, TEAM_PATH)
+    return {"ok": True}
+
+
+@app.delete(TEAM_PATH + "/members/{member_id}")
+def team_remove(member_id: str, request: Request):
+    """Say no to somebody asking, or take them out. Their key stops at once; what they wrote stays until its time is up."""
+    account = _team_owner(request)
+    _check(member_id, ID_RE, "id")
+    if not store.team_remove(account, member_id):
+        raise HTTPException(status_code=404, detail="They are not in the room.")
+    _push.publish(account, TEAM_PATH)
     return {"ok": True}
 
 
