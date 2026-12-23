@@ -160,6 +160,24 @@ check("a stuck button stops", last == "busy" and len(calls) <= relay_bell.LIMIT)
 check("no token in anything the page is sent", "test-token" not in c.get(R, headers=OWNER).text)
 
 section("a key the owner makes by hand")
+squat = c.post(R + "/ask", json={"name": "relay"}, headers=SCREEN).json()["key"]
+own = c.post(R + "/keys", json={"name": "Relay"}, headers=OWNER)
+check("*** somebody asking under a name cannot keep the owner from making its key ***", own.status_code == 200, own.text)
+check("*** ...the one who asked is out, and the owner's key is in ***", c.get(R, headers=ai(squat)).status_code == 401
+      and c.get(R, headers=ai(own.json()["key"])).status_code == 200)
+relays = [m for m in c.get(R, headers=OWNER).json()["members"] if m["name"].lower() == "relay"]
+check("one Relay, let in", len(relays) == 1 and relays[0]["in"], str(relays))
+again = c.post(R + "/keys", json={"name": "Relay"}, headers=OWNER)
+check("*** one already IN the room keeps its name and its key ***", again.status_code == 409 and c.get(R, headers=ai(own.json()["key"])).status_code == 200)
+check("nor can anybody ask under it", c.post(R + "/ask", json={"name": "RELAY"}, headers=SCREEN).status_code == 409)
+asked = []
+while (r := c.post(R + "/ask", json={"name": f"Crowd {chr(97 + len(asked))}"}, headers=SCREEN)).status_code == 200:
+    asked.append(r)
+late = c.post(R + "/keys", json={"name": "Latecomer"}, headers=OWNER)
+check("*** a room full of requests is not full to the owner ***", len(asked) > 0 and late.status_code == 200, late.text)
+for m in c.get(R, headers=OWNER).json()["members"]:
+    if m["name"] in ("Relay", "Latecomer") or m["name"].startswith("Crowd"):
+        c.delete(f"{R}/members/{m['id']}", headers=OWNER)
 check("*** nobody else makes one ***", all(c.post(R + "/keys", json={"name": "Runner"}, headers=h).status_code == 404 for h in (SCREEN, OTHER, ai(pip))))
 made = c.post(R + "/keys", json={"name": "Runner"}, headers=OWNER).json()
 check("it is in the room at once, under its name", c.post(R, json={"text": "here"}, headers=ai(made["key"])).json()["from"] == "Runner")

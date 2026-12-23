@@ -3101,6 +3101,9 @@ def _pick_partner(partners: dict[str, dict], who: str, *, user: str, me: str) ->
     raise HTTPException(status_code=404, detail="nobody here to play or write with")
 
 
+MESSAGES_OFF = "They have messages from you turned off."
+
+
 def _reaches(user: str, account: str, link: dict | None) -> bool:
     """May `user` put words in front of `account`'s people? Their switch on the connection ("Messages from them")."""
     return account == user or bool(link and links.link_is_active(link) and store.link_messages(link["id"], account, user))
@@ -3227,7 +3230,10 @@ def list_turn_games(person_id: str, watching: str = "", user: str = Depends(curr
 
 @app.post("/api/people/{person_id}/turn-games")
 def start_turn_game(person_id: str, body: TurnStart, background: BackgroundTasks, user: str = Depends(current_user)):
-    """Start a game with somebody on this person's page - or open the one already going between the two."""
+    """Start a game with somebody on this person's page - or open the one already going between the two.
+
+    A new one is not started with somebody who has this login's messages turned off (2026-12-23): the game would put a notice
+    in front of them, as a message does. One already going opens and carries on."""
     why = _two_people_me(user, person_id)
     if why:
         raise HTTPException(status_code=409, detail=why)
@@ -3235,6 +3241,10 @@ def start_turn_game(person_id: str, body: TurnStart, background: BackgroundTasks
         raise HTTPException(status_code=400, detail="that game is not played in turns")
     partners = _partners(user, person_id)
     other, p = _pick_partner(partners, body.with_id, user=user, me=person_id)
+    going = any(r["game"] == body.game and not r["ended_at"] and other in (r["a_person"], r["b_person"])
+                for r in store.turn_games_of(person_id))
+    if not going and not _reaches(user, p["account"], p["link"]):
+        raise HTTPException(status_code=403, detail=MESSAGES_OFF)
     try:
         g = turn_games.new_game(points=body.points, last_hand=body.last_hand, rand=_TURN_RAND)
     except turn_games.Refused as e:
@@ -3364,7 +3374,7 @@ def write_chat(person_id: str, other: str, body: ChatPost, user: str = Depends(c
         raise HTTPException(status_code=409, detail=why)
     other, p = _pick_partner(_partners(user, person_id), other, user=user, me=person_id)
     if not _reaches(user, p["account"], p["link"]):
-        raise HTTPException(status_code=403, detail="They have messages from you turned off.")
+        raise HTTPException(status_code=403, detail=MESSAGES_OFF)
     try:
         text = chats.clean_text(body.text)
     except ValueError as e:
@@ -3558,13 +3568,10 @@ def team_key(body: TeamAsk, request: Request):
         name = team_room.clean_name(body.name)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    state, key = store.team_ask(account, name, team_room.MEMBERS_MAX)
+    state, key = store.team_ask(account, name, team_room.MEMBERS_MAX, by_owner=True)
     if state != "ok":
-        raise HTTPException(status_code=409, detail=f"Somebody called {name} is already in the room or asking." if state == "taken"
+        raise HTTPException(status_code=409, detail=f"{name} is already in the room. Take them out first." if state == "taken"
                             else "The team room is full. Take somebody out of it first.")
-    for m in store.team_members(account):
-        if m["name"] == name:
-            store.team_let_in(account, m["id"])
     _push.publish(account, TEAM_PATH)
     return {"name": name, "key": key}
 

@@ -580,6 +580,7 @@ class _Store:
             "DELETE FROM link_permissions WHERE link_id=? AND person_id=? AND subject_kind='account' AND subject_id=?"),
             (r["link_id"], r["source_id"], r["account_id"]))
         cur.execute(self._q("DELETE FROM score_letters WHERE from_person=? AND to_account=?"), (r["source_id"], r["account_id"]))
+        self._drop_unwanted_scores(cur, r["source_id"])
 
     def drop_held_row(self, row_id: str, *, keep_if_screens: bool = True) -> str:
         """Take ONE row whose profile lives elsewhere off its account's page, without ending the connection
@@ -1017,7 +1018,7 @@ class _Store:
         return [g for g in score_pass.GAMES if score_pass.capability(g) in caps]
 
     def set_score_games(self, link_id: str, person_id: str, other: str, games: list[str]) -> None:
-        """Exactly these games, for one person. What was waiting to go for a game turned off is deleted."""
+        """Exactly these games, for one person. A game turned off deletes what was waiting, both ways."""
         ts = _now()
         with self._tx() as cur:
             for g in score_pass.GAMES:
@@ -1028,6 +1029,26 @@ class _Store:
                                     "subject_kind='account' AND subject_id=?"), (link_id, person_id, score_pass.capability(g), other))
                 cur.execute(self._q("DELETE FROM score_letters WHERE from_person=? AND to_account=? AND game=?"),
                             (person_id, other, g))
+            self._drop_unwanted_scores(cur, person_id)
+
+    def _drop_unwanted_scores(self, cur, person_id: str) -> None:
+        """Letters waiting for this person's login that nobody on it can collect now: no one there still shares that game
+        with whoever sent them. Called after a switch goes off, before the person's own row does.
+
+        Another of the login's people still sharing it: the letter stays, it is for them too. FOR telling the sender, or
+        keeping it for a day: they may still share. AGAINST, and it decides it: they lose nothing. It is a copy of numbers
+        their own device keeps, and it is sent afresh when they next play, if the game is on again both ways."""
+        cur.execute(self._q("SELECT account_id FROM people WHERE id=?"), (person_id,))
+        row = cur.fetchone()
+        if not row:
+            return
+        cur.execute(self._q(
+            "DELETE FROM score_letters WHERE to_account=? AND NOT EXISTS ("
+            "SELECT 1 FROM link_permissions lp JOIN people reader ON reader.id = lp.person_id "
+            "JOIN people sender ON sender.id = score_letters.from_person "
+            "WHERE reader.account_id = score_letters.to_account AND lp.subject_kind='account' "
+            "AND lp.subject_id = sender.account_id AND lp.capability = ? || score_letters.game)"),
+            (row[0], score_pass.CAP_PREFIX))
 
     def score_partners(self, account: str, person_id: str, game: str) -> list[dict]:
         """Who this person shares the game with AND who shares it back: [{link_id, account, person}]."""
@@ -1180,6 +1201,7 @@ class _Store:
             if mine:
                 cur.execute(self._q("DELETE FROM link_permissions WHERE person_id=?"), (person_id,))
                 cur.execute(self._q("DELETE FROM score_letters WHERE from_person=?"), (person_id,))
+                self._drop_unwanted_scores(cur, person_id)
                 # A row a connection put here takes the permissions that came with it (drop_held_row says which),
                 # so deleting your card for somebody does not leave you able to message them through it.
                 if row["home_id"]:
@@ -1595,8 +1617,8 @@ class _Store:
         "score_letters":   ("Game scores on their way to somebody you are connected with, only for a game you have both "
                             "chosen to share: your averages, your bests, how many rounds, and the last day you played. "
                             "They wait here until the other person next plays, and are deleted once their device has them. "
-                            f"Nobody collects them: deleted after {score_pass.WAIT_DAYS} days. Turning sharing off, or ending "
-                            "the connection, deletes them at once. The scores themselves are kept on your own devices.", True,
+                            f"Nobody collects them: deleted after {score_pass.WAIT_DAYS} days. When either of you turns "
+                            "sharing off, or ends the connection, what is waiting is deleted at once, both ways. The scores themselves are kept on your own devices.", True,
                             "when you finish a round of a game whose scores you share"),
         "link_permissions": ("What each connection is allowed to do - send messages, call, "
                             "watch a screen, add photos. Each one can be switched off on its "
@@ -2569,11 +2591,17 @@ class _Store:
     _TEAM_COLS = "id, account_id, name, let_in_at, created_at, last_seen"
     _POST_COLS = "id, member_id, kind, name, text, created_at, saved_at"
 
-    def team_ask(self, account: str, name: str, most: int) -> tuple[str, str | None]:
+    def team_ask(self, account: str, name: str, most: int, *, by_owner: bool = False) -> tuple[str, str | None]:
         """An AI asks to be let in. ("ok", its key) - given out once, kept as a fingerprint, and good for nothing until
-        `team_let_in` - or ("taken" | "full", None)."""
+        `team_let_in` - or ("taken" | "full", None).
+
+        `by_owner`: the owner makes the key, so it is let in at once, and somebody only ASKING cannot stand in the way: a
+        request for the same name gives it up, and requests do not fill the room. Anything holding a screen's key can ask
+        under any name, so a request is not a claim to it."""
         with self._tx() as cur:
-            cur.execute(self._q("SELECT name FROM team_keys WHERE account_id=?"), (account,))
+            if by_owner:
+                cur.execute(self._q("DELETE FROM team_keys WHERE account_id=? AND LOWER(name)=? AND let_in_at IS NULL"), (account, name.lower()))
+            cur.execute(self._q("SELECT name FROM team_keys WHERE account_id=?" + (" AND let_in_at IS NOT NULL" if by_owner else "")), (account,))
             names = [str(r[0]).lower() for r in cur.fetchall()]
             if name.lower() in names:
                 return "taken", None
@@ -2581,9 +2609,9 @@ class _Store:
                 return "full", None
             key = team_room.KEY_PREFIX + secrets.token_urlsafe(32)
             # ux_team_keys_name: two asking for one name at the same moment, only the first gets it.
-            cur.execute(self._q("INSERT INTO team_keys(id, key, account_id, name, created_at) VALUES(?,?,?,?,?) "
+            cur.execute(self._q("INSERT INTO team_keys(id, key, account_id, name, created_at, let_in_at) VALUES(?,?,?,?,?,?) "
                                 "ON CONFLICT DO NOTHING"),
-                        (secrets.token_hex(8), self._key_fingerprint(key), account, name, _now()))
+                        (secrets.token_hex(8), self._key_fingerprint(key), account, name, _now(), _now() if by_owner else None))
             return ("ok", key) if cur.rowcount == 1 else ("taken", None)
 
     def team_member(self, key: str) -> dict | None:
