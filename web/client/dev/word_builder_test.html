@@ -113,6 +113,9 @@ try {
   {
     check('the default is "adults": every word but slurs (Mike, 2026-11-24)', DEFAULT_WORD_LEVEL === 'adults'
       && wordLevelFrom({}) === 'adults' && wordLevelFrom({ wordLevel: 'nonsense' }) === 'adults' && wordLevelFrom({ wordLevel: 'everyone' }) === 'everyone');
+    // (Mike, 2026-12-23: "for adults, I'm not opposed to foul language, just nothing hateful".) Ordinary words that only start like one play.
+    check('*** adults: swearing and mild insults play, and so do BEANERY and GOOKY; children: no swearing ***', ['idiot', 'damn', 'crap', 'moron', 'beanery', 'gooky'].every((w) => !heldBack(w, 'adults'))
+      && ['idiot', 'damn', 'crap', 'moron'].every((w) => heldBack(w, 'children') && heldBack(w, 'everyone')) && ['halfbreed', 'whitey'].every((w) => heldBack(w, 'adults')));
     check('*** a slur is held back at every setting, adults too ***', ['adults', 'everyone', 'children'].every((l) => heldBack('wetback', l)));
     check('swearing: allowed for adults, held back for everyone and children',
       !heldBack('fuck', 'adults') && heldBack('fuck', 'everyone') && heldBack('fuck', 'children'));

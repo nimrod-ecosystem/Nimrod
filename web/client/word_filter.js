@@ -47,10 +47,10 @@ const HELD = Object.freeze({
 // a name, a colon, a template string of words separated by spaces.
 const LISTS = {
   slur: `
-abo abos beaner* blackamoor* boche boches bohunk* chink chinks chinky coolie* cooly coon coons cripple cripples dago dagoes dagos darkey* darkie* darky dyke dykes fag fags faggot* faggy fagot*
-golliwog* gollywog* gook* greaseball* gyp gyps gypped gypping hebe hebes homo homos honkey* honkie* honky injun injuns jap japs jigaboo* kaffir* kafir* kike* kraut* lesbo* lezz* midget* mongolism* mongoloid* mulatto* nance nances
-negro negroes negroid negroids nigg* octoroon* paki pakis picaninn* piccaninn* pickaninn* poof* poove* polack* quadroon* raghead* redskin* retard retards retarded sambo* shegetz* sheenie sheenies sheeny shiksa* shikse* spaz*
-spic spick spicks spics spik spiks squaw squaws towelhead* trannie* tranny* wetback* wog wogs wop wops yid yids
+abo abos beaner beaners blackamoor* boche boches bohunk* chink chinks chinky coolie* cooly coon coons cripple cripples dago dagoes dagos darkey* darkie* darky dyke dykes dykey fag fags faggot* faggy fagot*
+golliwog* gollywog* gook gooks greaseball* gyp gypper* gypped gypping gyps gypster* halfbreed* hebe hebes homo homos honkey* honkie* honky injun injuns jap japs jigaboo* kaffir* kafir* kike* kraut* lesbo* lez lezz* mick micks midget* mongolism* mongoloid* mulatto* nance nances
+negro negroes negroid negroids nigg* octoroon* ofay* paki pakis peckerwood* picaninn* piccaninn* pickaninn* poof* poove* polack* quadroon* raghead* redskin* retard retards retarded sambo* shegetz* sheenie sheenies sheeny shiksa* shikse* spaz*
+spic spick spicks spics spik spiks squaw squaws towelhead* trannie* tranny* wetback* whitey* wog wogs wop wops yid yids
 `,
   swear: `
 arse arses arsehole* ass asses asshole* bastard* bitch* bollock* bugger* bullshit* crap craps crapped crappy cunt*
