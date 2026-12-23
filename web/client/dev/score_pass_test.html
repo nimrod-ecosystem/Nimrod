@@ -25,6 +25,7 @@ import { mountJoinPage } from '../join_page.js';
 import { mountModule } from '../module.js';
 import { createBus } from '../bus.js';
 import '../modules/scoreboard.js';
+import '../modules/word_hands.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -142,6 +143,39 @@ try {
   check('it fits a phone', wide, `${hb.scrollWidth}/${hb.clientWidth}`);
   inst.destroy();
   localStorage.removeItem('nimrod.friendScores.' + pat.id + '.word_hands'); hb.remove();
+
+  section('*** the whole road: two real Word Hands games, on two logins ***');
+  {
+    const played = (points, days) => [{ id: 1, kind: 'round', created_at: new Date(Date.now() - days * DAY).toISOString(),
+      data: { game: 'word_hands', gid: 'old', round: 1, rounds: 8, hand: 3, points, total: points, way: 'solo' } }];
+    const play = async (user, personId, events) => {
+      const h = host(); h.style.cssText += ';position:relative;height:640px';
+      const gb = createBus();
+      const row = { value: {} };
+      const state = { get: () => row.value, set(v) { row.value = { ...row.value, ...v }; }, subscribe: () => () => {}, flush() {}, load: async () => {}, startPolling() {}, destroy() {} };
+      const game = mountModule('word_hands', { mount: h, bus: gb, state, events: null, user, profileId: 'p', personId, instanceId: `wh-${user}`,
+        output: { say: () => 'u', cancel() {} }, aiStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+        makeEvents: () => ({ append: async () => {}, get: () => ({ events }), subscribe: () => () => {}, load: async () => {}, destroy() {} }) });
+      await game.init();
+      await sleep(100);
+      const go = (key) => { const at = () => game.impl.__probe().litKey; if (!at()) gb.publish('word_hands/next'); for (let i = 0; i < 40 && at() !== key; i++) gb.publish('word_hands/next'); gb.publish('word_hands/select'); };
+      gb.publish('word_hands/next'); go('solo'); go('stop');
+      const got = Number(h.querySelector('.wh-chart .pc-svg-value')?.textContent);      // the cards are dealt at random
+      return { h, game, got, end: () => { game.destroy(); h.remove(); } };
+    };
+    const seen = (person) => friendLines({ personId: person, game: 'word_hands', series: 'solo:1' });
+    const jamie = await play(B, jam.id, played(30, 1));
+    await until(() => seen(jam.id).length);          // what Pat left earlier is collected, so Jamie's own has gone too
+    await sleep(300);
+    const patGame = await play(A, pat.id, played(40, 1));
+    check('*** Pat finishes a round, and Jamie’s average is a bar in the chart ***', await until(() => /Jamie, average/.test(patGame.h.textContent)) && seen(pat.id)[0]?.avg === (30 + jamie.got) / 2 && seen(pat.id)[0].n === 2, `${J(seen(pat.id))} ${patGame.h.textContent}`);
+    await sleep(300);
+    jamie.end();
+    const again = await play(B, jam.id, played(30, 1));
+    check('*** Jamie’s next round has Pat’s new average ***', await until(() => seen(jam.id)[0]?.avg === (40 + patGame.got) / 2) && await until(() => /Pat, average/.test(again.h.textContent)), `${J(seen(jam.id))} ${again.h.textContent}`);
+    again.end(); patGame.end();
+    for (const id of [pat.id, jam.id]) localStorage.removeItem(`nimrod.friendScores.${id}.word_hands`);
+  }
 
   section('turning it off');
   box().click();
