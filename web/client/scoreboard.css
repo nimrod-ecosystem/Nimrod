@@ -42,6 +42,15 @@
 
 .sb-input{flex:1 1 12em;min-height:44px;padding:8px 10px;border:1px solid var(--border);border-radius:10px;
   background:var(--surface-alt);color:var(--text);font:inherit}
+.sb-friends{border:1px solid var(--border);border-radius:12px;background:var(--surface);padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+.sb-btn[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 -3px 0 var(--accent)}
+.sb-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.sb-table caption{text-align:left;color:var(--text-soft);padding:4px 0}
+.sb-table th,.sb-table td{padding:6px 4px;border-top:1px solid var(--border);text-align:right;color:var(--text)}
+.sb-table th:first-child{text-align:left;overflow-wrap:anywhere}
+.sb-table thead th{border-top:0;font-size:.8rem;color:var(--text-muted)}
+.sb-table [data-you] th,.sb-table [data-you] td{font-weight:700;color:var(--text-strong)}
+.sb-when{display:block;font-size:.8rem;font-weight:400;color:var(--text-muted)}
 .sb-follow-head{margin:6px 0 4px;font-size:.8rem;color:var(--text-muted)}
 
 /* OVERLAY: one counter, large, with no card around it. */

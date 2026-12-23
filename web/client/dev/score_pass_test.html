@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>game scores passed between two connected people — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .host{width:min(420px,100%);--text:#0A3323;--bg:#F7F4D5;--surface:#FFFFFF;--surface-alt:#eeeacc;--border:#cfc9a0;--text-strong:#0A3323;--text-muted:#3c5346;--text-soft:#3c5346;--accent:#839958}
+</style>
+</head>
+<body>
+<h1>score_pass.js, score_share.js, and the ticks when connecting</h1>
+<p>Off until both choose; what is sent; who keeps what; which week is shown. Needs the server (<code>SUITE_BASE</code>).</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { summaryOf, dayOf, whenWords, takeAnswer, keptScores, passScores, friendLines, boards } from '../score_pass.js';
+import { mountScoreShare, stateWords } from '../score_share.js';
+import { createClaimsClient, mountInviteSheet } from '../claim.js';
+import { mountJoinPage } from '../join_page.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import '../modules/scoreboard.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 8000) => { const t = Date.now() + ms; while (Date.now() < t) { try { if (await fn()) return true; } catch { /* not yet */ } await sleep(60); } return false; };
+const J = JSON.stringify;
+const memory = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), size: () => m.size }; };
+const host = () => { const h = document.createElement('div'); h.className = 'host'; document.body.append(h); return h; };
+const DAY = 86400000;
+try {
+  section('the summary');
+  const now = new Date(2026, 11, 22, 15).getTime();
+  const R = (ago, round, points, more = {}) => ({ at: now - ago * DAY, way: 'solo', round, rounds: 3, points, total: points, ...more });
+  check('nothing played, nothing to send', summaryOf([]) === null && summaryOf(null) === null);
+  const s = summaryOf([R(0, 1, 10), R(1, 1, 21), R(20, 1, 50), R(400, 1, 90), R(0, 3, 30, { end: true, total: 80 })]);
+  check('a round: week, month, every game', J(s.series['solo:1']) === J({ week: [15.5, 21, 2], month: [27, 50, 3], year: [27, 50, 3], all: [42.8, 90, 4] }), J(s.series));
+  check('a whole game, by its total', J(s.series['solo:game3'].week) === '[80,80,1]' && s.day === '2026-12-22');
+  const late = summaryOf([R(20, 1, 40), R(22, 1, 20), R(60, 1, 5)]);
+  check('*** a week ends on the last day they played, not today ***', late.day === dayOf(now - 20 * DAY) && J(late.series['solo:1'].week) === '[30,40,2]');
+  check('*** the words say which week ***', whenWords('2026-12-20', 'week', now) === 'last 7 days' && whenWords('2026-12-03', 'week', now) === 'most recent week, to Dec 3'
+    && whenWords('2026-12-03', 'month', now) === 'last 30 days' && whenWords('2024-01-01', 'all', now) === 'every game');
+  const kept = { mine: null, friends: { a: { name: 'A', day: '2026-12-01', series: {} }, b: { name: 'B', day: '2026-12-01', series: {} } } };
+  check('somebody who stopped sharing is forgotten; a new name is taken', J(Object.entries(takeAnswer(kept, { with: [{ id: 'a', name: 'Ann' }], scores: [] }).friends).map(([k, v]) => [k, v.name])) === '[["a","Ann"]]');
+  check('a site that cannot be reached changes nothing', await passScores({ personId: 'p', game: 'word_hands', rows: [], storage: memory(), fetchImpl: () => Promise.reject(new Error('off')) }) === false);
+
+  section('connecting: the ticks are off, and carry what is ticked');
+  const T = 'score-' + Math.floor(Math.random() * 1e9);
+  const A = `${T}-a`, B = `${T}-b`;
+  const call = async (method, path, user, body) => {
+    const r = await fetch(path, { method, headers: { 'X-Dev-User': user, 'Content-Type': 'application/json' }, body: body === undefined ? undefined : J(body) });
+    if (!r.ok) throw new Error(`${method} ${path} -> ${r.status}`);
+    return r.json();
+  };
+  // A login starts with one person, its own.
+  const own = async (u, name) => { const p = (await call('GET', '/api/people', u)).people[0]; await call('PATCH', `/api/people/${p.id}`, u, { name }); return p; };
+  const pat = await own(A, 'Pat');
+  await own(B, 'Jamie');
+  const hs = host();
+  const sheet = mountInviteSheet(hs, { kind: 'connect', people: [{ id: pat.id, name: 'Pat', isSelf: true }], me: { id: pat.id, name: 'Pat' }, client: createClaimsClient({ user: A }) });
+  await sheet.ready;
+  const tick = hs.querySelector('[data-cl-score]');
+  check('*** the tick is there, off, and named ***', tick && !tick.checked && /share your Word Hands scores/.test(tick.closest('label').textContent), hs.textContent);
+  tick.click();
+  hs.querySelector('[data-cl-act="make"]').click();
+  await until(() => sheet.__probe().phase === 'made');
+  const hj = host();
+  const jp = mountJoinPage(hj, { search: `?invite=${sheet.__probe().made.token}`, loc: null, store: null, user: B });
+  await jp.ready;
+  const back = hj.querySelector('[data-jp-score]');
+  check('*** the other side is told, and their tick is off too ***', /would like to share Word Hands scores/.test(hj.querySelector('[data-jp-scores]')?.textContent || '') && back && !back.checked, hj.textContent);
+  hj.querySelector('[data-jp-act="make"]').click();
+  check('joined without ticking', await until(() => jp.__probe().phase === 'done'));
+  sheet.destroy(); hs.remove(); hj.remove();
+  const cards = async (u) => (await call('GET', '/api/people', u)).people;
+  const jOnA = (await cards(A)).find((p) => p.name === 'Jamie');
+  const pOnB = (await cards(B)).find((p) => p.name === 'Pat');
+  const jam = (await cards(B)).find((p) => p.name === 'Jamie');
+
+  section('nothing passes until both share');
+  const sA = memory(), sB = memory();
+  const rowsA = [R(0, 1, 12), R(0, 2, 30, { rounds: 2, end: true, total: 42 })];
+  const rowsB = [R(12, 1, 20), R(12, 2, 30, { rounds: 2, end: true, total: 50 })];
+  const sent = [];
+  const watch = (url, o) => { sent.push(JSON.parse(o.body)); return fetch(url, o); };
+  const passA = (f = fetch.bind(window)) => passScores({ personId: pat.id, game: 'word_hands', rows: rowsA, user: A, storage: sA, fetchImpl: f });
+  const passB = () => passScores({ personId: jam.id, game: 'word_hands', rows: rowsB, user: B, storage: sB });
+  await passA(watch);
+  check('*** one side only: no scores are sent, nothing is kept ***', sent.length === 1 && !('summary' in sent[0]) && sA.size() === 0, J(sent));
+
+  section('the window on a card');
+  const hw = host();
+  let changed = 0;
+  const win = mountScoreShare(hw, { person: { id: pOnB.id, name: 'Pat' }, client: createClaimsClient({ user: B }), onChange: () => { changed++; } });
+  await win.ready;
+  const box = () => hw.querySelector('[data-score-game="word_hands"]');
+  check('*** off, saying Pat shared theirs ***', box() && !box().checked && /Pat shared theirs\. Turn this on/.test(hw.textContent), hw.textContent);
+  box().click();
+  check('a press saves it, and says you will see each other’s', await until(() => /shared theirs too/.test(hw.textContent)) && changed === 1 && box().checked);
+  check('the four states', stateWords({ mine: true, theirs: false }, 'Pat') === 'Waiting for Pat to turn it on too.' && /Neither/.test(stateWords({}, 'Pat')));
+  check('Pat’s card says on', (await cards(B)).find((p) => p.name === 'Pat').scores_shared?.length === 1);
+
+  section('*** they play: each keeps the other’s latest ***');
+  await passB();
+  await passA();
+  const F = (o = {}) => friendLines({ personId: pat.id, game: 'word_hands', series: 'solo:game2', now, storage: sA, ...o });
+  check('*** Pat sees Jamie’s average and best, and that it is their most recent week ***', F().length === 1 && F()[0].name === 'Jamie' && F()[0].avg === 50 && F()[0].old && /^most recent week, to Dec 10$/.test(F()[0].when), J(F()));
+  await passB();
+  check('Jamie sees Pat’s', friendLines({ personId: jam.id, game: 'word_hands', series: 'solo:1', now, storage: sB })[0]?.avg === 12);
+  sent.length = 0; await passA(watch); await passA();
+  check('and what was collected is not sent again', keptScores({ personId: pat.id, game: 'word_hands', storage: sA }).friends[jOnA.id].series['solo:game2'].week[0] === 50);
+  const bd = boards({ personId: pat.id, game: 'word_hands', now, storage: sA });
+  check('the board has you among them, best average first', J(bd.map((b) => [b.title, b.rows.map((r) => r.name)])) === J([['Word Hands, on your own, 2 rounds', ['Jamie', 'You']]]), J(bd));
+
+  section('the Scoreboard');
+  for (const k of ['nimrod.friendScores.' + pat.id + '.word_hands']) localStorage.setItem(k, sA.getItem(k));
+  const hb = host(), bus = createBus();
+  const inst = mountModule('scoreboard', { mount: hb, bus, instanceId: 'sb1', personId: pat.id });
+  await inst.init();
+  const table = () => hb.querySelector('[data-friends] table');
+  check('*** friends are on it ***', await until(() => /Jamie/.test(table()?.textContent || '')) && /most recent week, to/.test(table().textContent) && !!hb.querySelector('[data-you]'), hb.textContent);
+  check('nothing said about winning or being behind', !/behind|win|lose|beat|rank/i.test(hb.querySelector('[data-friends]').textContent));
+  const year = [...hb.querySelectorAll('[data-friends] [data-walk]')].find((b) => /Year/.test(b.textContent));
+  check('the time buttons are walked by a switch', year?.getAttribute('aria-pressed') === 'false');
+  year.click();
+  check('and change the time', hb.querySelector('[data-friends] [aria-pressed="true"]')?.textContent.trim() === 'Year');
+  const wide = hb.scrollWidth <= hb.clientWidth + 1;
+  check('it fits a phone', wide, `${hb.scrollWidth}/${hb.clientWidth}`);
+  inst.destroy();
+  localStorage.removeItem('nimrod.friendScores.' + pat.id + '.word_hands'); hb.remove();
+
+  section('turning it off');
+  box().click();
+  check('the window says so', await until(() => /Turn this on to see them/.test(hw.textContent)));
+  await passA();
+  check('*** Pat’s device forgets Jamie’s at the next game ***', F().length === 0 && sA.size() === 0);
+  win.destroy(); hw.remove();
+} catch (err) {
+  failed++;
+  out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err.message) }));
+}
+document.getElementById('summary').textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+document.getElementById('summary').className = failed === 0 ? 'pass' : 'fail';
+</script>
+</body>
+</html>

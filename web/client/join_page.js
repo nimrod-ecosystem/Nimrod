@@ -17,6 +17,7 @@
 // NOTHING IS ACCEPTED WITHOUT THE PRESS. Opening the page only reads who sent it.
 
 import { createClaimsClient, inviteFromQuery, JOIN_PAGE } from './claim.js';
+import { SCORE_GAMES } from './score_pass.js';
 
 const STASH = 'nimrod:joinInvite';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -38,6 +39,8 @@ export const JOIN_WORDS = Object.freeze({
   bodyConnect: (from) => `When you press Connect, you and ${from || 'they'} are on each other’s page.`,
   alsoLead: 'On your page you will see:',
   person: (name, msg) => (msg ? `${name}, and you can leave ${name} messages` : name),
+  scores: (name, games) => `${name} would like to share ${games} scores. They stay hidden until you share yours too.`,
+  scoresBack: (from, title) => `Share my ${title} scores with ${from || 'them'}, if they share theirs (beta)`,
   back: (from) => `Let ${from || 'them'} leave messages for you`,
   signInLead: 'Sign in first, with your own login. You come straight back here.',
   signIn: 'Sign in',
@@ -78,6 +81,7 @@ export function mountJoinPage(root, {
   let done = null;
   // GUESS (claims.py MESSAGES_BACK): ticked. Connecting "like friends" is two-way; untick to only receive.
   let messagesBack = true;
+  const scoresBack = new Set();        // the games ticked (score_pass.js). None until ticked.
   const W = JOIN_WORDS;
 
   root.innerHTML = '<main class="jp" data-jp></main>';
@@ -94,13 +98,15 @@ export function mountJoinPage(root, {
       h = `<h1 class="jp-title" data-jp-title>${esc(connect ? W.titleConnect(info.from) : W.title(info.from, info.name))}</h1>
         <p class="jp-body">${esc(connect ? W.bodyConnect(info.from) : W.body(info.from, info.name))}</p>
         ${info.goes ? `<p class="jp-body" data-jp-goes>${esc(info.goes)}</p>` : ''}
-        ${also.length ? `<p class="jp-note">${esc(W.alsoLead)}</p><ul class="jp-list" data-jp-also>${also.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}`;
+        ${also.length ? `<p class="jp-note">${esc(W.alsoLead)}</p><ul class="jp-list" data-jp-also>${also.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
+        ${info.shares.filter((s) => s.scores.length).map((s) => `<p class="jp-note" data-jp-scores>${esc(W.scores(s.name, s.scores.map((g) => SCORE_GAMES[g]).join(', ')))}</p>`).join('')}`;
       if (phase === 'signed-out') {
         h += `<p class="jp-note">${esc(W.signInLead)}</p><button type="button" class="jp-btn jp-go" data-jp-act="signin">${esc(W.signIn)}</button>`;
       } else if (phase === 'working') {
         h += `<p class="jp-note" role="status">${esc(W.working)}</p>`;
       } else {
         h += `<label class="jp-opt"><input type="checkbox" data-jp-back ${messagesBack ? 'checked' : ''}> ${esc(W.back(info.from))}</label>
+          ${connect ? Object.entries(SCORE_GAMES).map(([g, title]) => `<label class="jp-opt"><input type="checkbox" data-jp-score="${esc(g)}" ${scoresBack.has(g) ? 'checked' : ''}> ${esc(W.scoresBack(info.from, title))}</label>`).join('') : ''}
           <button type="button" class="jp-btn jp-go" data-jp-act="make">${esc(connect ? W.connect : W.make)}</button>
           <a class="jp-other" href="${esc(`${base}/auth/login?switch=1&next=${encodeURIComponent(backHere(token))}`)}" data-jp-other>${esc(W.other)}</a>`;
       }
@@ -120,7 +126,7 @@ export function mountJoinPage(root, {
       const b = r.body || {};
       if (r.status !== 200 || b.state !== 'live') { phase = 'refused'; text = b.text || W.noLink; render(); return; }
       info = { kind: b.kind === 'connect' ? 'connect' : 'claim', name: b.name || 'this person', from: b.from || '',
-        shares: (Array.isArray(b.shares) ? b.shares : []).filter((s) => s && s.name).map((s) => ({ name: String(s.name), messages: !!s.messages })) };
+        shares: (Array.isArray(b.shares) ? b.shares : []).filter((s) => s && s.name).map((s) => ({ name: String(s.name), messages: !!s.messages, scores: (Array.isArray(s.scores) ? s.scores : []).filter((g) => SCORE_GAMES[g]) })) };
       const gd = (Array.isArray(b.dashboards) ? b.dashboards : []).map(String);
       if (gd.length || b.settings === true) info.goes = W.goes([...gd.map((n) => `“${n}”`), ...(b.settings === true ? ['the look set up for you'] : [])].join(', '));
       if (b.screen) { phase = 'refused'; text = 'Open this on your own phone or computer, not on a screen in a room.'; }
@@ -139,7 +145,7 @@ export function mountJoinPage(root, {
   async function make() {
     phase = 'working'; text = ''; render();
     try {
-      const r = await client.accept(token, { messagesBack });
+      const r = await client.accept(token, { messagesBack, scoresBack: [...scoresBack] });
       if (r.status === 200 && r.body?.ok) {
         write(STASH, '');
         done = { kind: r.body.kind || info?.kind, name: r.body.name || info?.name || '', from: r.body.from || info?.from || '', missed: r.body.carried === -1 };
@@ -161,6 +167,7 @@ export function mountJoinPage(root, {
   });
   main.addEventListener('change', (e) => {
     if (e.target?.matches?.('[data-jp-back]')) messagesBack = !!e.target.checked;
+    if (e.target?.matches?.('[data-jp-score]')) { if (e.target.checked) scoresBack.add(e.target.dataset.jpScore); else scoresBack.delete(e.target.dataset.jpScore); }
   });
 
   render();

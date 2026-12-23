@@ -21,6 +21,7 @@
 
 import { authHeaders } from './auth.js';
 import { qrSVG } from './qr.js';
+import { SCORE_GAMES } from './score_pass.js';
 import { pageURL, themeQrColours } from './page_links.js';
 
 export const JOIN_PAGE = '/join.html';
@@ -67,6 +68,7 @@ export const CLAIM_WORDS = Object.freeze({
   sharesLead: 'Who they will see on their page:',
   shareYou: (name) => `${name || 'You'} (you)`,
   shareMsg: (name) => `…and may leave messages for ${name || 'them'}`,
+  shareScores: (name, title) => `…and share ${name === 'you' ? 'your' : `${name || 'their'}’s`} ${title} scores, if they share theirs (beta)`,
   noneToShare: 'Nobody else to share yet.',
   make: 'Make the link',
   makeAgain: 'Make a new link (the old one stops working)',
@@ -199,8 +201,8 @@ export function shareable(own, { exclude = '' } = {}) {
 }
 
 /** The shares the window sends, from its ticks. PURE. */
-export function sharesFrom(picked, msgs) {
-  return [...picked].map((id) => ({ person_id: id, messages: msgs.has(id) }));
+export function sharesFrom(picked, msgs, scores = null) {
+  return [...picked].map((id) => ({ person_id: id, messages: msgs.has(id), ...(scores?.get(id)?.size ? { scores: [...scores.get(id)] } : {}) }));
 }
 
 /** A two-press button's state: the first press arms, the second (within `ms`) fires. PURE over `now`. */
@@ -235,6 +237,8 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     setMessages: (personId, on) => call('PUT', `/api/people/${pid(personId)}/messages`, { on: !!on }),
     aiShare: (personId) => call('GET', `/api/people/${pid(personId)}/ai`),                    // "Let them use my AI" (ai_share.js)
     setAiShare: (personId, want) => call('PUT', `/api/people/${pid(personId)}/ai`, want),
+    scores: (personId, me = '') => call('GET', `/api/people/${pid(personId)}/scores${me ? `?person=${pid(me)}` : ''}`),   // score_share.js
+    setScores: (personId, games, me = '') => call('PUT', `/api/people/${pid(personId)}/scores`, { games, ...(me ? { person: me } : {}) }),
     // `viewer`: a person on this login - the label is theirs alone (2026-10-05); left out, everyone on the login's.
     callName: (personId, name, { viewer = '' } = {}) => call('PUT', `/api/people/${pid(personId)}/call-name`,
       viewer ? { name: String(name || ''), viewer: String(viewer) } : { name: String(name || '') }),
@@ -242,7 +246,8 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     unshare: (personId, holderId) => call('DELETE', `/api/people/${pid(personId)}/holders/${pid(holderId)}`),
     removeCard: (personId) => call('DELETE', `/api/people/${pid(personId)}/card`),
     peek: (token) => call('POST', '/api/invites/peek', { token }),
-    accept: (token, { messagesBack = true } = {}) => call('POST', '/api/invites/accept', { token, messages_back: !!messagesBack }),
+    accept: (token, { messagesBack = true, scoresBack = [] } = {}) => call('POST', '/api/invites/accept',
+      { token, messages_back: !!messagesBack, ...(scoresBack.length ? { scores_back: scoresBack } : {}) }),
   };
 }
 
@@ -289,6 +294,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
   // GUESS (claims.py DEFAULT_SHARES): just you, ticked; messages ticked under each person that is ticked.
   const picked = new Set(options.filter((o) => o.you).map((o) => o.id));
   const msgs = new Set(options.map((o) => o.id));
+  const scores = new Map();       // person -> the games ticked for them (score_pass.js). Off until ticked.
   let goes = null;                // what would go with them (handover.py): { dashboards, settings, themes }
   const goPicked = new Set();
   let goLook = false;
@@ -313,7 +319,8 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
       // DIMMED WITH WHY rather than hidden: messages for somebody not shared cannot be allowed, and the box says so.
       return `<div class="cl-share" data-cl-share-row="${esc(o.id)}">
         <label class="cl-opt"><input type="checkbox" data-cl-share="${esc(o.id)}" ${on ? 'checked' : ''}> ${esc(o.you ? W.shareYou(o.name) : o.name)}</label>
-        <label class="cl-opt is-sub${on ? '' : ' is-off'}"${on ? '' : ` title="${esc(`Tick ${o.name} first`)}"`}><input type="checkbox" data-cl-msg="${esc(o.id)}" ${on && msgs.has(o.id) ? 'checked' : ''} ${on ? '' : 'disabled'}> ${esc(W.shareMsg(o.you ? 'you' : o.name))}</label></div>`;
+        <label class="cl-opt is-sub${on ? '' : ' is-off'}"${on ? '' : ` title="${esc(`Tick ${o.name} first`)}"`}><input type="checkbox" data-cl-msg="${esc(o.id)}" ${on && msgs.has(o.id) ? 'checked' : ''} ${on ? '' : 'disabled'}> ${esc(W.shareMsg(o.you ? 'you' : o.name))}</label>${isClaim ? '' : Object.entries(SCORE_GAMES).map(([g, title]) => `
+        <label class="cl-opt is-sub${on ? '' : ' is-off'}"${on ? '' : ` title="${esc(`Tick ${o.name} first`)}"`}><input type="checkbox" data-cl-score="${esc(o.id)}" data-game="${esc(g)}" ${on && scores.get(o.id)?.has(g) ? 'checked' : ''} ${on ? '' : 'disabled'}> ${esc(W.shareScores(o.you ? 'you' : o.name, title))}</label>`).join('')}</div>`;
     }).join('')}`;
   }
 
@@ -389,7 +396,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
 
   async function make() {
     said = '';
-    const shares = sharesFrom(options.filter((o) => picked.has(o.id)).map((o) => o.id), msgs);
+    const shares = sharesFrom(options.filter((o) => picked.has(o.id)).map((o) => o.id), msgs, scores);
     try {
       const r = isClaim ? await client.invite(person.id, { shares, ...(goes ? { dashboards: [...goPicked], settings: goLook } : {}) }) : await client.connect({ shares });
       if (torn) return;
@@ -443,6 +450,10 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
       render();
     } else if (t?.matches?.('[data-cl-msg]')) {
       if (t.checked) msgs.add(t.dataset.clMsg); else msgs.delete(t.dataset.clMsg);
+    } else if (t?.matches?.('[data-cl-score]')) {
+      const had = scores.get(t.dataset.clScore) || new Set();
+      if (t.checked) had.add(t.dataset.game); else had.delete(t.dataset.game);
+      scores.set(t.dataset.clScore, had);
     }
   }
   box.addEventListener('click', onClick);
@@ -453,7 +464,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
     ready,
     destroy() { torn = true; box.removeEventListener('click', onClick); box.removeEventListener('change', onInput); style.remove(); box.remove(); },
     __probe: () => ({ kind: isClaim ? 'claim' : 'connect', phase, waiting, made: made ? { token: made.token, expires_at: made.invite?.expires_at } : null, said,
-      options: options.map((o) => ({ ...o })), shares: sharesFrom(options.filter((o) => picked.has(o.id)).map((o) => o.id), msgs) }),
+      options: options.map((o) => ({ ...o })), shares: sharesFrom(options.filter((o) => picked.has(o.id)).map((o) => o.id), msgs, scores) }),
   };
 }
 

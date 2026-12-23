@@ -61,10 +61,12 @@
 //     nothing happens — the confirm can never block the screen.
 
 import { registerModule } from '../module.js';
+import { boards, SCORE_GAMES, FRIEND_SCORES_CHANGED } from '../score_pass.js';
 import { SCORE_TOPIC, SCORE_ASK_TOPIC, SCORE_SHOWN_TOPIC, normalizeScore } from '../score_source.js';
 import { createPointsLedger, pointsEvents, pointsValue, dayKey, weekStart, fmtPoints,
          REWARD_TYPE, EXCHANGE_TYPE, POINTS_TOPIC } from '../points.js';
 
+const FRIEND_SPANS = { week: 'Week', month: 'Month', year: 'Year', all: 'Every game' };
 export const SCOREBOARD_STATE = 'scoreboard';
 export const PERIODS = ['none', 'day', 'week'];
 export const PERIOD_WORDS = { none: '', day: 'today', week: 'this week' };
@@ -219,6 +221,7 @@ registerModule(
     let ledger = null;
     let editing = null;           // the counter whose target row is open
     let confirmRemove = null;     // first press of Remove
+    let friendSpan = 'week';      // which time the friends' tables cover
     let lit = -1;                 // index into the walk, -1 = hidden until the first verb
     let claimed = new Set();      // sources this panel is SHOWING (score/shown)
     // Where the DASHBOARD says this panel is (`panel/placed`): null until told (a grid slot, or no dashboard).
@@ -361,6 +364,24 @@ registerModule(
       return taken;
     }
 
+    // FRIENDS (row 2.727, beta): whole games of a game you share scores for, you among them, best average first. Read from
+    // this device (score_pass.js); nothing is asked of the site here. No rank number and no "winning": the order says it.
+    function friendsHTML() {
+      const personId = ctx.personId || '';
+      if (!personId) return '';
+      const all = Object.keys(SCORE_GAMES).flatMap((game) => boards({ personId, game, span: friendSpan, now: now() }));
+      const any = all.length || Object.keys(SCORE_GAMES).some((game) => boards({ personId, game, span: 'all', now: now() }).length);
+      if (!any) return '';
+      return `<section class="sb-friends" data-friends aria-label="Friends’ scores">
+        <p class="sb-label">Friends’ scores (beta)</p>
+        <div class="sb-btns">${Object.entries(FRIEND_SPANS).map(([s, w]) => btn('fspan', null, w, ` data-span="${s}" aria-pressed="${s === friendSpan}"`)).join('')}</div>
+        ${all.map((b) => `<table class="sb-table"><caption>${esc(b.title)}</caption>
+          <thead><tr><th scope="col">Who</th><th scope="col">Average</th><th scope="col">Best</th><th scope="col">Games</th></tr></thead>
+          <tbody>${b.rows.map((r) => `<tr${r.id ? '' : ' data-you'}><th scope="row">${esc(r.name)}${r.when.startsWith('most recent') ? ` <span class="sb-when">${esc(r.when)}</span>` : ''}</th>
+            <td>${Math.round(r.avg)}</td><td>${Math.round(r.best)}</td><td>${r.n}</td></tr>`).join('')}</tbody></table>`).join('')
+          || '<p class="sb-note">No whole games in this time.</p>'}</section>`;
+    }
+
     function followHTML() {
       const followed = new Set(counters.map((c) => c.source).filter(Boolean));
       const games = [...sources.values()].filter((s) => !s.gone && !followed.has(s.source));
@@ -416,9 +437,9 @@ registerModule(
       if (ov) {
         listEl.innerHTML = overlayHTML(ov);
       } else if (!counters.length) {
-        listEl.innerHTML = '<p class="sb-empty">Nothing counted yet. Add a counter below, or follow a score.</p>';
+        listEl.innerHTML = friendsHTML() || '<p class="sb-empty">Nothing counted yet. Add a counter below, or follow a score.</p>';
       } else {
-        listEl.innerHTML = counters.map(cardHTML).join('');
+        listEl.innerHTML = counters.map(cardHTML).join('') + friendsHTML();
       }
       followEl.innerHTML = ov ? '' : followHTML();
       claim(new Set((ov ? [ov] : counters).map((c) => c.source).filter(Boolean)));
@@ -488,6 +509,7 @@ registerModule(
           lit = -1;
           if (!askHost({ place: 'slot' })) { host = { ...host, place: null }; return render(); }
           return undefined;
+        case 'fspan': friendSpan = b.dataset.span; return render();
         case 'scan': askHost({ scan: !host.scan }); return undefined;
         case 'remove':
           if (confirmRemove !== id) { confirmRemove = id; return render(); }
@@ -536,6 +558,7 @@ registerModule(
         // ONE delegated listener for every button: each one carries `data-act`, the same thing
         // `select` presses, so a click and a switch cannot drift apart.
         mount.addEventListener('click', onClick);
+        globalThis.addEventListener?.(FRIEND_SCORES_CHANGED, render);
         rootEl = mount.querySelector('[data-sb]');
         listEl = mount.querySelector('[data-list]');
         addEl = mount.querySelector('[data-add-area]');
@@ -607,6 +630,7 @@ registerModule(
       destroy() {
         torn = true;
         mount.removeEventListener('click', onClick);
+        globalThis.removeEventListener?.(FRIEND_SCORES_CHANGED, render);
         if (ticker != null) { clearInterval(ticker); ticker = null; }
         for (const s of claimed) bus.publish(SCORE_SHOWN_TOPIC, { source: s, by: me, on: false });
         claimed = new Set();
