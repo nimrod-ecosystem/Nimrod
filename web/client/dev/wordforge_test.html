@@ -315,6 +315,9 @@ a || b || c`);
         typeof mapped[1].sentence === 'string' && mapped[1].sentence.length > 0, JSON.stringify(mapped[1]));
       check('a missing difficulty defaults to medium (8), not undefined',
         mapped[1].grade === 8, String(mapped[1].grade));
+      const credited = packToWordBank({ source: { name: 'A word list.', licence: 'CC BY 4.0' }, items: ['a', 'b', 'c', 'd'].map((x) => ({ word: `${x}word`, definition: `the ${x} one`, example: `An ${x}word here.` })) });
+      check('*** a pack\'s source goes with its meanings, into every question made from them (2026-12-23) ***', credited[0].credit === 'Meanings from: A word list (CC BY 4.0)'
+        && ['blank', 'define'].every((kind) => makeQuestion({ kind, word: credited[0] }, credited).credit === credited[0].credit), JSON.stringify(credited[0]));
     }
 
     // ================= the module, server-backed =================

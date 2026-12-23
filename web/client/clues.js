@@ -50,12 +50,12 @@ export function clueFromMeaning(word, definition) {
   return text.length <= CLUE_MAX && left.length >= 3 ? text : '';
 }
 
-/** The meanings pool: `Map(word -> { definition, level })` from shared_words.js, as `[{ word, clue, level, kind }]`. */
+/** The meanings pool: `Map(word -> { definition, level })` from shared_words.js, as `[{ word, clue, level, kind, credit }]`. */
 export function meaningClues(map) {
   const out = [];
   for (const e of map.values()) {
     const clue = e.word.length >= WORD_MIN ? clueFromMeaning(e.word, e.definition) : '';
-    if (clue) out.push({ word: e.word, clue, level: e.level || 1, kind: 'meaning' });
+    if (clue) out.push({ word: e.word, clue, level: e.level || 1, kind: 'meaning', ...(e.credit ? { credit: e.credit } : {}) });
   }
   return out;
 }

@@ -934,6 +934,7 @@
 .wordforge .wf-contest{background:transparent;color:var(--text-soft)}
 .wordforge .wf-after [data-on="1"]{outline:3px solid var(--scan-ring, var(--focus, var(--link,#105666)));outline-offset:2px}
 .wordforge .wf-after [data-on="1"]::before{content:"\25B8\00a0"}
+.wordforge .wf-credit{margin:8px 0 0;font-size:max(12px,.75rem);color:var(--text-soft)}
 .wordforge .wf-contested{margin:8px 0 0;font-size:.9rem;color:var(--text-soft)}
 .wordforge .wf-btn{margin-top:10px;padding:10px 18px;border:1px solid var(--border);border-radius:10px;
   background:var(--surface);color:var(--text);font:inherit;font-weight:600;cursor:pointer}

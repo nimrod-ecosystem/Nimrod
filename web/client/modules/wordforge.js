@@ -59,6 +59,7 @@ import { packsFor, packById } from '../pack_library.js';
 import { createContests, contestKey, CONTEST_TOPIC } from '../contests.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { answerMarkHtml } from '../answer_mark.js';
+import { packCredit } from '../definition_credit.js';
 import { createPlayWatch } from '../game_start.js';
 import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
@@ -112,7 +113,7 @@ export const DEFAULT_WORDS = [
   ['concise', 'saying a lot in few words', 'Her concise answer made the point without wasting a sentence.', 9],
   ['deliberate', 'done on purpose, carefully considered', 'Planned obsolescence is a deliberate choice, not an accident.', 8],
   ['tedious', 'boring and slow because it takes a long time', 'Copying the numbers by hand was tedious, so he wrote a script.', 9],
-].map(([word, meaning, sentence, grade]) => ({ word, meaning, sentence, grade }));
+].map(([word, meaning, sentence, grade]) => ({ word, meaning, sentence, grade, credit: 'Meanings written for this site' }));
 
 // A grade number -> the label the dashboard groups by. One place, so it can't drift.
 export function bandOf(grade) {
@@ -143,8 +144,12 @@ export function bandOf(grade) {
 // 2026-10-06, "very easy" (packs.js DIFFICULTY_LEVELS): 4, the same two-grade step below easy as between
 // the others. A guess, as the three above were; any spelling packs.js reads as very easy counts.
 const DIFFICULTY_GRADE = { 'very easy': 4, easy: 6, medium: 8, hard: 10 };
+// `credit` (2026-12-23): where the pack's meanings came from, shown with them once a question is over (definition_credit.js). A row
+// from somebody's own word list has none: they wrote it.
 export function packToWordBank(pack) {
+  const credit = packCredit(pack);
   return (pack.items || []).map((it) => ({
+    ...(credit ? { credit } : {}),
     word: it.word,
     meaning: it.definition,
     sentence: it.example || `${it.word}.`,
@@ -390,12 +395,13 @@ export function makeQuestion(item, words, rand = Math.random) {
   const dealt = shuffle([w, ...others], rand);
   const meaningsOf = () => dealt.map((r) => ({ word: r.word, meaning: r.meaning }));
 
+  const credit = w.credit || '';
   if (item.kind === 'blank') {
     // Blank the word out of its own sentence; the options are words.
     const hole = w.sentence.replace(new RegExp(w.word, 'i'), '_____');
     const opts = dealt.map((r) => r.word);
     return {
-      kind: 'blank',
+      kind: 'blank', credit,
       prompt: hole,
       options: opts,
       answer: dealt.indexOf(w),
@@ -422,7 +428,7 @@ export function makeQuestion(item, words, rand = Math.random) {
 
   const opts = dealt.map((r) => r.meaning);
   return {
-    kind: 'define',
+    kind: 'define', credit,
     prompt: `What does “${w.word}” mean?`,
     options: opts,
     answer: dealt.indexOf(w),
@@ -1047,6 +1053,7 @@ registerModule(
              </div>
              ${afterStops('Got it')}`;
         }
+        if (q.credit) feedback += `<p class="wf-credit" data-credit>${esc(q.credit)}</p>`;
       }
 
       host.innerHTML = `

@@ -80,7 +80,7 @@ try {
     check('a redraw does not wipe what is being typed', box(r) === was);
     key(r, 'Done').click();
     check('mine and the AI’s, side by side and read aloud', step(r) === 'meaningVote' && r.host.querySelector('[data-who="mine"]').textContent.includes('<b>something</b> I made up')
-      && r.host.querySelector('[data-who="site"]').textContent.includes(e.definition) && /You said: .*The AI says: /.test(r.last()), r.last());
+      && r.host.querySelector('[data-who="site"]').textContent.includes(e.definition) && r.host.querySelector('[data-who="site"] [data-credit]')?.textContent === e.credit && /You said: .*The AI says: /.test(r.last()), r.last());
     check('voting is not dictation', !r.lastGrammar().dictation);
     key(r, 'Mine').click();
     check('then a sentence', step(r) === 'sentence' && box(r).value === '');

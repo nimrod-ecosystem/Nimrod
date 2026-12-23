@@ -2,7 +2,8 @@
 //
 // research/words__level*.json hold the site's researched words: each with a level (1 everyday to 6 hardest), a meaning and an
 // example. Until now only Did you know read them. This file turns the same index (research_load.js, one fetch per page) into
-// what a word game needs: `word -> { word, level, definition, example, partOfSpeech, id }`, plain a-z words only.
+// what a word game needs: `word -> { word, level, definition, example, partOfSpeech, id, credit }`, plain a-z words only.
+// `credit` is the line that goes with the meaning wherever it is shown (definition_credit.js).
 //
 // THE RULE FOR ADDING A WORD TO A GAME: research it once, into a words pack, and every game that reads this gets it (the word
 // builder asks for it by its level, Spelling asks the everyday ones, Did you know shows its meaning). A word a game must not use
@@ -15,6 +16,7 @@
 import { mayShow } from './research_index.js';
 import { sharedResearch } from './research_load.js';
 import { noteContent } from './word_filter.js';
+import { creditWords } from './definition_credit.js';
 
 /**
  * A research index's word items as `Map(word -> entry)`: shown ones only (never flagged), plain a-z. A word the pack marks a slur
@@ -27,7 +29,7 @@ export function wordsFromIndex(index) {
     const word = String(it.word || it.text || '').trim().toLowerCase();
     if (!/^[a-z]+$/.test(word) || out.has(word) || (it.content || []).includes('slur')) continue;
     out.set(word, Object.freeze({ word, level: it.level || null, definition: it.definition || '', example: it.example || '',
-      partOfSpeech: it.partOfSpeech || '', id: it.id, ...(it.content ? { content: it.content.slice() } : {}) }));
+      partOfSpeech: it.partOfSpeech || '', id: it.id, credit: it.definition ? creditWords(it) : '', ...(it.content ? { content: it.content.slice() } : {}) }));
   }
   return out;
 }
@@ -67,6 +69,9 @@ export function meaningOf(word, map = now) {
   const e = map.get(String(word || '').toLowerCase());
   return e ? e.definition : '';
 }
+
+/** The credit that goes with `meaningOf`, or ''. */
+export const creditOf = (word, map = now) => map.get(String(word || '').toLowerCase())?.credit || '';
 
 /** The word builder's tier for a pack level: 1-2 -> 1, 3-4 -> 2, 5-6 -> 3 (the GM 3 proposal). PURE. */
 export function tierOfLevel(level) {

@@ -499,7 +499,7 @@ export const wordsView = Object.freeze({
     const kind = it.wfKind || 'blank';
     const lines = (it.meanings || []).map((m, i) => (m ? `<span class="qm-mean" data-mean="${i}"><b>${esc(it.options[i])}</b>: ${
       esc(Forge.meaningLine(kind, m))}</span>` : '')).join('');
-    return lines ? `<span class="qm-means" data-means>${lines}</span>` : '';
+    return lines ? `<span class="qm-means" data-means>${lines}${it.credit ? `<small data-credit>${esc(it.credit)}</small>` : ''}</span>` : '';
   },
 });
 export function wordsSource(host) {
@@ -535,7 +535,7 @@ export function wordsSource(host) {
       const item = Object.freeze({ id: dealt.item.id, level: dealt.item.level, kind: 'mcq', prompt: q.prompt,
         options: q.options, answer: q.options[q.answer], explain: q.explain || '', source: 'wordforge',
         wfKind: q.kind, meanings: Object.freeze((q.optionMeanings || []).map((m) => (m ? Object.freeze({ ...m }) : null))),
-        others: Forge.othersSaid(q) });
+        others: Forge.othersSaid(q), credit: q.credit || '' });
       return { ...dealt, item };
     },
     record: (r) => session.record({ ...r, item: { id: r.item?.id } }),

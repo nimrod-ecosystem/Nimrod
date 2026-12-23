@@ -11,7 +11,7 @@
 // least one other, and no two letters touch unless they spell a word together.
 //
 // A PUZZLE is plain data, so it saves as it is:
-//   { v, size, entries: [{ n, dir: 'a'|'d', r, c, word, clue, kind, from? }], got: [entry index], shown: ['r.c'] }
+//   { v, size, entries: [{ n, dir: 'a'|'d', r, c, word, clue, kind, from?, credit? }], got: [entry index], shown: ['r.c'] }
 
 export const SIZES = Object.freeze([5, 7, 9]);
 // How many whole layouts are tried for one puzzle, keeping the fullest. Measured in the suite: more than this adds under half
@@ -115,7 +115,7 @@ export function makePuzzle({ size = SIZES[0], pool = [], rand = Math.random, avo
     if (!best || g.placed.length > best.placed.length || (g.placed.length === best.placed.length && g.letters < best.letters)) best = g;
   }
   if (best.placed.length < LEAST_WORDS) return null;
-  const entries = numbered(best.placed).map(({ n, dir, r, c, word, clue, kind, from }) => ({ n, dir, r, c, word, clue, kind, ...(from ? { from } : {}) }));
+  const entries = numbered(best.placed).map(({ n, dir, r, c, word, clue, kind, from, credit }) => ({ n, dir, r, c, word, clue, kind, ...(from ? { from } : {}), ...(credit ? { credit } : {}) }));
   return { v: 1, size, entries, got: [], shown: [] };
 }
 

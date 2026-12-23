@@ -113,6 +113,7 @@ const CSS = `
 .wp-card{box-sizing:border-box;padding:1.6cqmin 2.4cqmin;border:max(2px,.4cqmin) solid var(--border);border-radius:2cqmin;background:var(--surface);
   color:var(--text);text-align:start;font:600 clamp(15px,4cqmin,46px)/1.3 var(--font);overflow-wrap:anywhere}
 .wp-card b{display:block;font-size:.72em;color:var(--text-soft)}
+.wp-credit{display:block;margin-top:.4em;font-size:max(11px,.55em);color:var(--text-soft)}
 .wp-list{margin:0;padding:0;list-style:none;display:grid;gap:1.2cqmin;max-height:46cqh;overflow:auto;width:100%}
 `;
 
@@ -228,7 +229,8 @@ export function createWordPlay({ adapter: base, view: baseView, ctx = {}, kindsO
   };
 
   const viewOr = (name, mine) => (s, c) => (s.item?.step && s.item.step !== 'spell' ? mine(s.item, s, c) : baseView[name]?.(s, c) ?? '');
-  const card = (who, text) => `<div class="wp-card" data-who="${who}"><b>${who === 'mine' ? 'Mine' : 'The AI’s'}</b>${esc(text)}</div>`;
+  const card = (who, text, credit = '') => `<div class="wp-card" data-who="${who}"><b>${who === 'mine' ? 'Mine' : 'The AI’s'}</b>${esc(text)}${
+    credit ? `<small class="wp-credit" data-credit>${esc(credit)}</small>` : ''}</div>`;
   const view = {
     ...baseView,
     askHtml: viewOr('askHtml', (it, s, c) => (isVote(it)
@@ -237,7 +239,7 @@ export function createWordPlay({ adapter: base, view: baseView, ctx = {}, kindsO
     left: viewOr('left', (it) => (isText(it)
       ? `<textarea class="wp-own" data-wp-text="${it.step}" maxlength="${OWN_MAX}" aria-label="${it.step === 'meaning' ? 'What it means, in your own words' : 'Your sentence'}" `
         + 'placeholder="Type here, or say it if this screen is listening"></textarea>'
-      : isVote(it) ? `<div class="wp-two">${own(it) ? card('mine', own(it)) : ''}${card('site', theirs(it))}</div>` : '')),
+      : isVote(it) ? `<div class="wp-two">${own(it) ? card('mine', own(it)) : ''}${card('site', theirs(it), it.step === 'meaningVote' ? it.e.credit : '')}</div>` : '')),
     entryHtml: viewOr('entryHtml', () => ''),
     board: viewOr('board', (it) => {
       const hear = { cmd: 'repeat', label: 'Hear it' };
