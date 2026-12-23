@@ -37,6 +37,9 @@ import { GAME, DEFAULTS, wayWords, turnWords } from '../modules/word_hands.js';
 import { MORE } from '../word_hands_words.js';
 import * as S from '../word_hands_stats.js';
 import * as C from '../word_contest.js';
+import * as M from '../word_meaning.js';
+import { cardHtml as dykCard } from '../modules/didyouknow.js';
+import '../modules/data_info.js';
 import { gameTables, tableWords } from '../data_hub.js';
 import { seriesOf } from '../data_table.js';
 import { heldBack } from '../word_filter.js';
@@ -488,6 +491,61 @@ try {
     check('the last round is marked as the end of a game', whole.end === true && whole.round === 1 && whole.rounds === 1);
   }
 
+  section('what a word means (row 2.730)');
+  {
+    const real = await M.lookUp('kitchen');
+    check('*** a researched word is Did you know’s own card, with its sentence ***', real?.definition && real.example && real.sources.length && dykCard(real).includes(real.example.slice(0, 12).replace(/&/g, '&amp;')), J(real));
+    const noPacks = { getIndex: async () => ({ items: [] }) };
+    const ran = await M.lookUp('ran', noPacks), cats = await M.lookUp('cats', noPacks), swallow = await M.lookUp('swallow', noPacks);
+    check('a form is found by its base word: RAN is run, CATS is cat', ran?.senses.every((s) => s.of === 'run') && cats?.senses.some((s) => s.of === 'cat' && s.partOfSpeech === 'noun'), J([ran, cats]));
+    check('more than one meaning when there is more than one, and never a page of them', swallow.senses.length > 1 && swallow.senses.length <= M.SENSES_MAX && swallow.senses.some((s) => s.example));
+    check('the dictionary is credited with its licence', /Open English WordNet 2025 \(CC BY 4\.0\)/.test(dykCard(swallow)));
+    check('a word with none is null; one a screen holds back is not explained there', await M.lookUp('outbuy', noPacks) === null && await M.lookUp('damn', { ...noPacks, level: 'everyone' }) === null);
+    check('a kind of word that comes last is not lost: CLEANS is the verb', (await M.lookUp('cleans', noPacks))?.senses.some((s) => s.partOfSpeech === 'verb'));
+    let threw = false; try { await M.lookUp('cat', { ...noPacks, read: async () => { throw new Error('off'); } }); } catch { threw = true; }
+    check('files that cannot be read are not called "no meaning"', threw);
+
+    const until = async (f) => { for (let i = 0; i < 80 && !f(); i++) await new Promise((r) => setTimeout(r, 50)); return f(); };
+    const table = (t, w, extra) => { t.pub('next'); t.go('solo'); t.go('deck'); const g = t.probe().g; give(g, w + extra); for (const f of faces(w)) R.addLetter(g, idOf(g, f)); R.setDown(g); t.pub('next'); t.pub('prev'); return g; };
+    const t = mount({}); const g = table(t, 'cat', 'xz');
+    const mark = () => t.host.querySelector('.wh-what[data-mean="cat"]');
+    check('a word set down has a "?" beside it, and a press on the word still picks it up', !!mark() && t.host.querySelector('[data-key="w:0"]') && !mark().closest('[data-key]'));
+    mark().click();
+    check('*** the "?" shows the meaning, and the word stays down ***', await until(() => /dyk-(sense|text)/.test(t.host.querySelector('.wh-mean')?.innerHTML || '')) && g.players[0].words.length === 1, t.host.querySelector('.wh-mean')?.textContent);
+    t.host.querySelector('.wh-hand [data-key^="c:"]').click();
+    check('the table still takes a touch, and that puts the meaning away', !t.host.querySelector('.wh-mean') && g.spelling.length === 1);
+    R.takeLetter(g, g.spelling[0]); t.pub('next');
+    check('*** one switch: the button lists the words, a word shows, and there is a way back ***', t.go('read') && t.probe().litKey === 'm:cat' && (t.pub('select'), await until(() => t.probe().meaning?.state === 'found'))
+      && t.go('read') && !t.probe().meaning && !t.probe().reading && t.probe().litKey === 'read', J([t.probe().litKey, t.probe().items]));
+
+    const box = document.createElement('div'); box.style.cssText = 'position:fixed;top:0;left:0;opacity:0;width:500px;height:500px'; document.body.append(box);
+    const info = mountModule('datainfo', { mount: box, bus: t.bus, state: fakeState(), instanceId: 'di1', personId: null, user: 'u', output: { say() {} } }); info.init();
+    mark().click();
+    check('*** with Data info on the screen it shows there, and not in the game ***', await until(() => /dyk-(sense|text)/.test(box.querySelector('[data-di-word="cat"]')?.innerHTML || '')) && !t.host.querySelector('.wh-mean') && t.probe().items.includes('throw'));
+    box.querySelector('[data-di-wact="close"]').click();
+    check('its Close puts it away in both', !box.querySelector('[data-di-word]') && !t.probe().meaning);
+    mark().click(); await until(() => t.probe().meaning?.state === 'found'); info.destroy();
+    check('that panel goes: the game shows it itself again', !!t.host.querySelector('.wh-mean'));
+
+    const calls = [];
+    const helper = { backend: 'ollama', settings: () => ({ baseUrl: 'http://localhost:11434' }), chat: async (m) => { calls.push(m); return { ok: true, text: '{"means":"to buy more than somebody else","example":"They outbuy us every year."}' }; } };
+    const a = mount({ extra: { ai: helper } }); await until(() => R.isWord('outbuy')); table(a, 'outbuy', 'xz');
+    a.host.querySelector('.wh-what').click(); await until(() => a.probe().meaning?.state === 'none');
+    check('a word with no meaning says so plainly, and nobody has been asked', /no meaning for OUTBUY here yet/.test(a.host.querySelector('.wh-mean').textContent) && !calls.length);
+    a.go('asknow'); await until(() => a.probe().meaning?.state === 'found');
+    check('*** Nimrod is asked, once, and it is marked as his own words ***', calls.length === 1 && /buy more than/.test(a.host.querySelector('.wh-mean').textContent) && /not checked in a dictionary/.test(a.host.querySelector('.wh-mean').textContent));
+    a.go('read'); a.host.querySelector('.wh-what').click(); await until(() => a.probe().meaning?.state === 'found');
+    check('it is kept: the second press asks nobody', calls.length === 1 && a.state.get().stats.asked[0].w === 'outbuy');
+    const off = mount({ saved: { meanings: false } }); table(off, 'cat', 'xz');
+    check('it can be turned off', !off.host.querySelector('.wh-what') && !off.probe().items.includes('read'));
+
+    const c = mount({}); c.pub('next'); c.go('computer'); c.go('deck'); give(c.probe().g, 'catx'); lay(c.probe().g, 'cat'); c.pub('next'); c.go('out');
+    const theirs = c.probe().g.results[1].words[0] || 'cat';
+    check('*** between rounds every word can be pressed, theirs too ***', [...c.host.querySelectorAll('.wh-read')].map((b) => b.dataset.mean).join() === c.probe().g.results.flatMap((r) => r.words).join());
+    c.host.querySelector(`.wh-read[data-mean="${theirs}"]`).click();
+    check('and it opens', await until(() => c.probe().meaning?.word === theirs && c.probe().meaning.state === 'found') && !!c.host.querySelector('.wh-mean'));
+  }
+
   section('contesting a word (row 2.723)');
   {
     const asked = [];
@@ -570,6 +628,9 @@ try {
       t.pub('next'); t.pub('next');
       return t;
     };
+    const long = mount({ host: document.getElementById('b'), seed: 6 }); long.pub('next'); long.go('solo'); long.go('deck'); give(long.probe().g, 'swallowingx'); lay(long.probe().g, 'swallowing'); long.pub('next');
+    check('a ten-letter word and its "?" fit a phone', !!long.host.querySelector('.wh-what') && long.host.querySelector('.wh').scrollWidth <= long.host.querySelector('.wh').clientWidth + 1, `${long.host.querySelector('.wh').scrollWidth}`);
+    long.inst.destroy(); long.host.innerHTML = '';
     const big = midway('a', 10, ['garden', 'ox'], 'gardenoxtzq', { computers: 3 });
     const small = midway('b', 10, ['garden'], 'gardenoxtzq');
     const end = mount({ host: document.getElementById('c'), seed: 5 });

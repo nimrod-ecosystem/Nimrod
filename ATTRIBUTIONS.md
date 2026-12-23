@@ -154,6 +154,20 @@ credit.
 
 ---
 
+## Word meanings - Word Hands and Data info
+
+`web/client/meanings/*.json`
+
+| | |
+|---|---|
+| **What** | Up to four meanings, with an example sentence where there is one, for 81,381 of the words Word Hands takes |
+| **Source** | [Open English WordNet](https://en-word.net/) 2025, Global WordNet Association, itself from Princeton WordNet |
+| **Licence** | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Changed:** some meanings left out, long ones shortened at a semicolon, quotations left out |
+| **Credit shown** | Under each meaning |
+| **Made by** | `web/tools/word_meanings.py` |
+
+---
+
 ## Putting firmware on a controller - esptool-js
 
 `web/client/vendor/esptool-js/esptool.js` (with its `LICENSE` and `README.txt`)
@@ -188,6 +202,6 @@ the same shape as the one above, **before** it is committed.
 | | |
 |---|---|
 | **What** | Which strings count as words in Word builder, the crossword, the jumble and Word Hands. Word Hands also takes the second, bigger list |
-| **Source** | [SCOWL](http://wordlist.aspell.net/) (Spell Checker Oriented Word Lists) 2020.12.07, Kevin Atkinson: sizes up to 50 for the first file, up to 70 for the second |
-| **Licence** | SCOWL's own permissive terms (use, copy, change, distribute and sell, with the notice kept). The whole Copyright file is in the head of each of the two files |
+| **Source** | [SCOWL](http://wordlist.aspell.net/) (Spell Checker Oriented Word Lists) 2020.12.07, Kevin Atkinson: sizes up to 50 for the first file, up to 70 for the second. The second also has ENABLE (`enable1.txt`, 172,823 words, by Alan Beale and M. Cooper), from [dolph/dictionary](https://github.com/dolph/dictionary), fetched 2026-12-23 |
+| **Licence** | SCOWL's own permissive terms (use, copy, change, distribute and sell, with the notice kept). The whole Copyright file is in the head of each of the two files. ENABLE is public domain ("herewith formally released into the Public Domain"); its makers ask for credit, and the file's head gives it |
 | **Made by** | `web/tools/word_builder_lists.py` and `web/tools/word_hands_list.py`, which filter it (letters a to z, a length, slurs out) |

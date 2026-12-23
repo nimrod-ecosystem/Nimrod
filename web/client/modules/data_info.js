@@ -6,12 +6,17 @@
 // first, said in words ("high", "low"), never by a colour alone. Then where it came from: each table, its lines and
 // its dates. A switch press reads the summary aloud.
 //
+// A WORD'S MEANING SHOWS HERE TOO (row 2.730): a word pressed in a game on the same page, at the top, as Did you know shows
+// one. The game then does not show its own copy.
+//
 // "Pertinent" is the person's to decide, so it starts with what most often matters (out of range now) and every series
 // is listed under it; nothing is hidden. Nothing here reads a file or sends anything: it reads the page's hub.
 
 import { registerModule } from '../module.js';
 import { dataHub, tableWords, seriesLabel, emptyWords, uncheckedWords } from '../data_hub.js';
 import { seriesStats, numWords } from '../data_table.js';
+import { MEANING_TOPIC, MEANING_PRESS_TOPIC, MEANING_CSS, tellMeaningShown, noCardWords } from '../word_meaning.js';
+import { cardHtml, cardWords } from './didyouknow.js';
 import { searchDocs, markedHTML, BACKGROUND_WORDS } from '../doc_text.js';
 
 export const DI_TYPE = 'datainfo';
@@ -216,28 +221,51 @@ export function mountDataInfo(el, { hub = dataHub(), say = () => {} } = {}) {
 
 registerModule(
   { type: DI_TYPE, title: 'Data info', core: 'new', dependsOn: 'local', importance: 'optional',
-    alsoKnownAs: ['data', 'summary', 'statistics', 'stats', 'out of range', 'latest results'],
+    alsoKnownAs: ['info box', 'definitions', 'word meanings', 'data', 'summary', 'statistics', 'stats', 'out of range', 'latest results'],
     description: 'What the data chosen in the Data manager says: the latest of each, what is out of its range, the lowest, '
       + 'highest and average, and where it came from. Find a word in the documents: which ones mention it, in which part, '
-      + 'and each one opened at the word.',
+      + 'and each one opened at the word. A word pressed in a word game beside it shows its meaning here.',
     settings: [] },
   (ctx) => {
     const { mount, bus } = ctx;
     let panel = null;
+    let told = null, offWord = () => {}, word = null;      // the word a game is showing here, as it sent it
     return {
       init() {
         const style = mount.ownerDocument.createElement('style');
-        style.textContent = DI_CSS;
+        style.textContent = DI_CSS + MEANING_CSS;
         const box = mount.ownerDocument.createElement('div');
-        box.style.height = '100%';
-        mount.append(style, box);
+        box.style.cssText = 'flex:1 1 0;min-height:0';
+        const top = mount.ownerDocument.createElement('section');
+        top.className = 'wm';
+        top.style.cssText = 'flex:0 1 auto;max-height:60%;padding:10px 12px;border-bottom:1px solid var(--border,currentColor);color:var(--text)';
+        top.hidden = true;
+        const all = mount.ownerDocument.createElement('div');
+        all.style.cssText = 'display:flex;flex-direction:column;height:100%';
+        all.append(top, box);
+        mount.append(style, all);
+        if (bus) {
+          offWord = bus.subscribe(MEANING_TOPIC, (m) => {
+            if (!m || (!m.word && word && word.by !== m.by)) return;      // one game closing its word leaves another's up
+            word = m.word ? m : null;
+            top.hidden = !word;
+            top.style.display = word ? '' : 'none';
+            top.innerHTML = word ? `<div class="wm-card" aria-live="polite" data-di-word="${esc(m.word)}">${m.item ? cardHtml(m.item) : `<p>${esc(noCardWords(m))}</p>`}</div>
+              <div class="di-row">${m.canAsk ? '<button type="button" class="di-btn" data-di-wact="ask">Ask Nimrod what it means</button>' : ''}<button type="button" class="di-btn" data-di-wact="close">Close</button></div>` : '';
+          });
+          top.addEventListener('click', (e) => {
+            const act = e.target.closest?.('[data-di-wact]')?.dataset.diWact;
+            if (act && word) bus.publish(MEANING_PRESS_TOPIC, { by: word.by, act });
+          });
+          told = tellMeaningShown(bus, ctx.instanceId || DI_TYPE);
+        }
         panel = mountDataInfo(box, { say: (t) => { if (ctx.output?.say) ctx.output.say(t, { source: DI_TYPE }); } });
-        bus?.subscribe?.(`${DI_TYPE}/select`, () => panel?.say());
+        bus?.subscribe?.(`${DI_TYPE}/select`, () => { if (word?.item) ctx.output?.say?.(cardWords(word.item), { source: DI_TYPE }); else panel?.say(); });
       },
       onResize() {},
       onHide() {},
-      destroy() { try { panel?.destroy(); } catch { /* gone */ } panel = null; mount.innerHTML = ''; },
-      __probe: () => ({ shown: !!mount.querySelector('[data-di-head]') }),
+      destroy() { try { told?.destroy(); offWord(); } catch { /* gone */ } try { panel?.destroy(); } catch { /* gone */ } panel = null; mount.innerHTML = ''; },
+      __probe: () => ({ word: word?.word || '', shown: !!mount.querySelector('[data-di-head]') }),
     };
   },
 );

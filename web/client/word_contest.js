@@ -37,6 +37,24 @@ export const contestMessages = (word) => [
   { role: 'user', content: `Is "${String(word).toLowerCase()}" a word?` },
 ];
 
+// WHAT A WORD MEANS (row 2.730): the same AI, the same rules about who is asked, for a word no dictionary here has.
+export const meaningMessages = (word) => [
+  { role: 'system', content: 'You say what a word means, for somebody playing a word game. Use plain, everyday language. '
+    + 'Do not guess: if you do not know the word, leave both empty. '
+    + 'Answer with only this JSON: {"means": "its meaning in under twenty words", "example": "one short sentence that uses the word"}' },
+  { role: 'user', content: `What does "${String(word).toLowerCase()}" mean?` },
+];
+/** Ask what a word means. Resolves { ok, means, example }; never throws. ok with no `means`: it does not know. */
+export async function askMeaning(ai, word, { timeoutMs = CONTEST_TIMEOUT_MS, signal } = {}) {
+  try {
+    const r = await ai.chat(meaningMessages(word), { json: true, temperature: 0, maxTokens: ANSWER_TOKENS * 2, timeoutMs, signal });
+    const o = r && r.ok ? JSON.parse(/\{[\s\S]*\}/.exec(String(r.text || ''))?.[0] || 'null') : null;
+    if (!o) return { ok: false };
+    const text = (v) => (typeof v === 'string' ? v.trim().slice(0, 200) : '');
+    return { ok: true, means: text(o.means), example: text(o.means) ? text(o.example) : '' };
+  } catch (err) { console.error('word meaning', err); return { ok: false }; }
+}
+
 /** What it said: { ok, word, means }. A yes with no meaning is not a yes. */
 export function readVerdict(text) {
   const m = /\{[\s\S]*\}/.exec(String(text || ''));

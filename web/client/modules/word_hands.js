@@ -26,6 +26,10 @@
 // installs anything. The table is this same one (word_hands_friend.js). The conversation beside it is the one in "Messages
 // for you" (chat.js), and stays away from here while that panel is on the screen.
 //
+// WHAT A WORD MEANS (row 2.730, word_meaning.js): the "?" on a word, a word in the count between rounds (yours or theirs), or one
+// button that lists them all for a switch. The card is Did you know's. It shows over the top of the table, clear of your cards,
+// or in a Data info panel when one is on the screen.
+//
 // NO GATE: the game waits for a press because the press IS the game. Every step has a way on: "Stop here and count" on your
 // own, a card thrown away in either, and New game.
 
@@ -40,7 +44,9 @@ import { cardArt, cardVars, hasOwnDeck, watchTheme } from '../card_deck.js';
 import * as R from '../word_hands.js';
 import { roundRow, roundsOf, roundLines, roundBars, playLine, ROUND_KIND, SPANS, spanOf } from '../word_hands_stats.js';
 import { GAMEPLAY_STREAM } from '../telemetry.js';
-import { contestAI, askAboutWord } from '../word_contest.js';
+import { contestAI, askAboutWord, askMeaning } from '../word_contest.js';
+import { lookUp, askedItem, noCardWords, watchMeaningShown, MEANING_TOPIC, MEANING_PRESS_TOPIC, MEANING_CSS } from '../word_meaning.js';
+import { cardHtml as meaningHtml, cardWords as meaningWords } from './didyouknow.js';
 import { barSvg } from './charts.js';
 import { passScores, friendLines, FRIEND_SCORES_CHANGED } from '../score_pass.js';
 import { createTurnClient } from '../turn_client.js';
@@ -77,13 +83,15 @@ const CHAT_BESIDE_PX = 900;
 //   statsSpan week  how far back that looks. The same choice is a button between rounds. A week, because it moves as you do; a
 //                   best from a year ago can sit there for good. AGAINST: somebody who plays once a month sees no bars but theirs.
 //   contestWho      who is asked about a word the list turns down (row 2.723; word_contest.js argues the default).
+//   meanings on     words can be pressed for what they mean (row 2.730). AGAINST: one more stop for one switch, and one more thing
+//                   to press on each word, so it can be turned off.
 //   onBar on        the game's buttons are on the bar at the bottom while the game is all there is to see (row 2.718, Mike,
 //                   2026-12-22: on a phone the bar "was covering up the buttons the whole time"; "Have that be the transport
 //                   bar for this module"). AGAINST: the buttons look different there than beside another panel.
 //   sayAloud off    as Solitaire.
 export const DEFAULTS = Object.freeze({
   level: 'easy', computers: 1, lastHand: R.LAST_HAND, soloCalls: true, showWay: true, countForMe: true,
-  two: true, hints: true, onBar: true, groups: true, board: true, showStats: 'both', statsSpan: 'week', contestWho: 'local', sayAloud: false, letterPoints: R.LETTER_POINTS_TEXT, [OWN_CHAT_KEY]: 'auto',
+  two: true, hints: true, onBar: true, groups: true, board: true, showStats: 'both', statsSpan: 'week', contestWho: 'local', meanings: true, sayAloud: false, letterPoints: R.LETTER_POINTS_TEXT, [OWN_CHAT_KEY]: 'auto',
 });
 
 const SETTINGS = [
@@ -115,7 +123,9 @@ const SETTINGS = [
     note: 'Each round’s points are kept with your game results. The Data manager and Charts can show them too.' },
   { key: 'statsSpan', label: 'Compare a round with', kind: 'choice', default: 'week', level: 'standard',
     options: SPANS.map((s) => ({ value: s.value, label: `Your rounds in ${s.label}` })) },
-  { key: 'contestWho', label: 'When a word is not on the list, ask', kind: 'choice', default: 'local', level: 'standard',
+  { key: 'meanings', label: 'What words mean', default: true, level: 'standard', onLabel: 'Press a word’s “?” to see', offLabel: 'Not shown',
+    note: 'A Data info panel on the same screen shows it instead of the game.' },
+  { key: 'contestWho', label: 'When a word is not on the list, or has no meaning here, ask', kind: 'choice', default: 'local', level: 'standard',
     options: [{ value: 'local', label: 'An AI on this computer or in the house (free), if there is one' },
       { value: 'any', label: 'Also Claude on this account (a paid call, under the account’s daily limit)' }, { value: 'off', label: 'Nobody: you decide' }] },
   { key: 'onBar', label: 'The game’s buttons', default: true, level: 'standard',
@@ -129,6 +139,8 @@ const SETTINGS = [
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const plural = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 const up = (w) => String(w).toUpperCase();
+// Meanings Nimrod was asked for, kept with the panel. A hundred: about 20 KB of its saved row, and years of asking now and then.
+const ASKED_KEPT = 100;
 
 /** One way a hand could have gone out, in words: "CAT and DOG, throwing away X". */
 export function wayWords({ words, left }) {
@@ -170,6 +182,9 @@ registerModule(
     let friendScores = null;   // redraws when a friend's scores arrive
     let lines = null;          // what the round just counted compares with, made once
     let dead = false;
+    let reading = false;       // the list of words to read about is what a switch walks
+    let meaning = null;        // the word being read about: { word, item, state: 'looking' | 'found' | 'none' | 'failed' | 'asking' }
+    let meaningWatch = null, offMeaning = () => {};
     let themeWatch = null;
     // A game with somebody. `friends`: { <game id>: { seen (rounds looked at), kept (rounds in the results), end, lay } }.
     let turns = null, games = [], partners = [], heard = '', friendId = '', friends = {}, choosing = false, sending = false, late = false;
@@ -214,7 +229,15 @@ registerModule(
     }
 
     // ---- what can be done now: the one list a switch walks and a touch presses ------------------------
+    // While a word is being read about, a switch walks the words; the table under it still takes a touch.
     function walk() {
+      if (!g || chatting || throwing || !(reading || (meaning && !meaningWatch?.shown()))) return gameItems();
+      const items = canAskMeaning() ? [{ key: 'asknow', label: 'Ask Nimrod what it means' }] : [];
+      if (reading) wordsShown().forEach((w) => items.push({ key: `m:${w}`, label: up(w) }));
+      items.push({ key: 'read', label: 'Back to the game' });
+      return items;
+    }
+    function gameItems() {
       const items = [];
       const add = (key, label) => items.push({ key, label });
       if (!g) {
@@ -273,6 +296,7 @@ registerModule(
       } else if (g.phase === 'counted') {
         add('go', g.round + 1 < g.sizes.length ? 'Next round' : 'See how it ended');
       }
+      if (wordsShown().length) add('read', 'What words mean');
       if (barsNow()?.ever) add('span', `Compare with ${nextSpan().label}`);
       if (chat) add('chat', chatNew ? `Messages (${chatNew} new)` : 'Messages');
       if (friendly()) {
@@ -346,6 +370,48 @@ registerModule(
       render();
       say(note);
     }
+    // ---- what a word means (word_meaning.js) ----------------------------------------------------------------------
+    /** The words on the table: yours, and between rounds everybody's. */
+    function wordsShown() {
+      if (!g || cfg.meanings === false || throwing) return [];
+      const p = R.me(g);
+      const all = g.phase === 'counted' ? g.results.flatMap((r) => r.words)
+        : ['take', 'play', 'wait'].includes(g.phase) ? [...p.words, g.spelling, ...(p.groups || [])].filter((ids) => ids.length > 1).map((ids) => R.wordOf(p, ids)).filter(isWord) : [];
+      return [...new Set(all)].filter((w) => !heldBack(w, wordLevel.get()));
+    }
+    const canAskMeaning = () => !!meaning && meaning.state === 'none' && !!contestAI(ctx, cfg.contestWho);
+    const tellMeaning = () => {
+      try { bus.publish(MEANING_TOPIC, { by: ctx.instanceId || GAME, word: '', ...meaning, canAsk: canAskMeaning() }); } catch (err) { console.error('word_hands: meaning', err); }
+    };
+    function showMeaning(now) { meaning = now; tellMeaning(); render(); if (now && now.state !== 'looking') say(now.item ? meaningWords(now.item) : noCardWords(now)); }
+    async function readAbout(word) {
+      const mine = { word, item: null, state: 'looking' };
+      showMeaning(mine);
+      let next = null;
+      try {
+        const asked = (stats.asked || []).find((k) => k.w === word) || (stats.kept || []).find((k) => k.w === word && k.means);
+        const item = await lookUp(word, { level: wordLevel.get() }) || (asked ? askedItem(word, asked) : null);
+        next = { word, item, state: item ? 'found' : 'none' };
+      } catch (err) { console.error('word_hands: meaning', err); next = { word, item: null, state: 'failed' }; }
+      if (!dead && meaning === mine) showMeaning(next);
+    }
+    async function askWhatItMeans() {
+      const { word } = meaning, mine = { word, item: null, state: 'asking' }, ai = contestAI(ctx, cfg.contestWho);
+      showMeaning(mine);
+      const v = await askMeaning(ai, word);
+      if (dead) return;
+      const said = v.ok && v.means && !`${v.means} ${v.example}`.split(/[^A-Za-z]+/).some((x) => heldBack(x, wordLevel.get()));
+      if (said) { stats = { ...stats, asked: [...(stats.asked || []).filter((k) => k.w !== word), { w: word, means: v.means, example: v.example }].slice(-ASKED_KEPT) }; save(); }
+      if (meaning !== mine) return;
+      if (!said) note = v.ok ? `Nimrod does not know what ${up(word)} means.` : 'Nimrod did not answer.';
+      showMeaning({ word, item: said ? askedItem(word, v) : null, state: said ? 'found' : 'none' });
+    }
+    function stopReading() { reading = false; if (meaning) { meaning = null; tellMeaning(); } }
+    const meaningBox = () => (!meaning || meaningWatch?.shown() ? '' : `<section class="wh-mean wm" data-word="${esc(meaning.word)}"><div class="wm-card" aria-live="polite">`
+      + `${meaning.item ? meaningHtml(meaning.item) : `<p>${esc(noCardWords(meaning))}</p>`}</div></section>`);
+    /** The "?" beside a word that is one. */
+    const askMark = (word) => (wordsShown().includes(word) ? `<button type="button" class="wh-what" data-mean="${esc(word)}" aria-label="What does ${esc(up(word))} mean?">?</button>` : '');
+
     // ---- a game with somebody (turn_client.js) --------------------------------------------------------------------
     /** What the site says now, on the table: a round nobody has looked at yet first, else the game itself. */
     function showFriend() {
@@ -479,6 +545,18 @@ registerModule(
       let said = '';
       if (sending) return;
       note = '';
+      if (key === 'asknow') { askWhatItMeans(); return; }
+      if (key.startsWith('m:')) { readAbout(key.slice(2)); return; }
+      if (key === 'read') {
+        const was = reading || !!meaning;
+        if (was) stopReading(); else reading = true;
+        // Opened by a switch: the first word is lit. Closed: back on the button that opened it.
+        if (lit >= 0) lit = was ? Math.max(0, walk().findIndex((i) => i.key === 'read')) : 0;
+        render();
+        say(walk()[Math.max(0, lit)]?.label || '');
+        return;
+      }
+      stopReading();
       if (friendPress(key)) return;
       if (key === 'new' && g.phase !== 'over' && !confirmNew) {
         confirmNew = true;
@@ -638,7 +716,7 @@ registerModule(
       const rows = g.players.map((p, i) => {
         const r = g.results[i];
         const left = r.left.length ? ` <span class="wh-left">left over: ${r.left.map(R.faceLabel).join(' ')}</span>` : '';
-        const round = over ? '' : `<td>${esc(r.words.map(up).join(' ')) || 'No words'}${left}</td><td data-round>${r.points}</td>`;
+        const round = over ? '' : `<td>${r.words.map((w) => (wordsShown().includes(w) ? `<button type="button" class="wh-read" data-mean="${esc(w)}" aria-label="What does ${esc(up(w))} mean?">${esc(up(w))}</button>` : esc(up(w)))).join(' ') || 'No words'}${left}</td><td data-round>${r.points}</td>`;
         return `<tr${i ? '' : ' data-me'}><th scope="row">${esc(p.name)}</th>${round}<td data-total>${p.total}</td></tr>`;
       }).join('');
       return `<div class="wh-sheet"><table class="wh-table"><thead><tr><th></th>${over ? '' : '<th>Words</th><th>This round</th>'}<th>Points</th></tr></thead><tbody>${rows}</tbody></table>`
@@ -649,10 +727,10 @@ registerModule(
       const b = barsNow();
       if (!b?.ever) return '';
       const one = (rows) => (rows.length ? `<div class="wh-chart">${barSvg(rows, { numbered: false })}</div>` : '');
-      const say = [...b.points, ...b.total].map((r) => `${r.label}: ${r.value}`);
+      const heard = [...b.points, ...b.total].map((r) => `${r.label}: ${r.value}`);
       return `<div class="wh-charts" data-span="${cfg.statsSpan}">${one(b.points)}${one(b.total)}</div>`
         + `<p class="wh-span">${b.n ? `Points, beside your other round ${g.round + 1}s in ${spanOf(cfg.statsSpan).label}` : `No other round ${g.round + 1} in ${spanOf(cfg.statsSpan).label}`}</p>`
-        + `<ul class="wh-stats pc-sr">${[...say, ...linesNow()].map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
+        + `<ul class="wh-stats pc-sr">${[...heard, ...linesNow()].map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
     }
     const scoreShown = () => showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
     const boardOn = () => !!g && g.mode !== 'solo' && cfg.board !== false && scoreShown();
@@ -680,10 +758,11 @@ registerModule(
       const cardsIn = (ids) => R.cardsOf(p, ids).map((c) => cardHtml(c.f, pts, { id: c.id })).join('');
       const lay = (key, ids, label, extra = '') => `<button type="button" class="wh-word"${extra} data-zone="${key}" data-key="${key}"${onKey === key ? ' data-on="1"' : ''}`
         + `${keys.has(key) ? '' : ' disabled'} aria-label="${esc(label)}">${cardsIn(ids)}${key[0] === 'w' ? '<i class="wh-up" aria-hidden="true">↩</i>' : ''}</button>`;
-      const laid = p.words.map((ids, i) => lay(`w:${i}`, ids, `${up(R.wordOf(p, ids))}, pick it up again`)).join('')
-        + (p.groups || []).map((ids, i) => lay(`g:${i}`, ids, `A pile: ${R.cardsOf(p, ids).map((c) => R.faceLabel(c.f)).join(' ')}. Go on with these`, ' data-group')).join('');
-      const spelt = g.spelling.length ? `<span class="wh-word" data-spelling data-zone="s">${R.cardsOf(p, g.spelling).map((c) => `<button type="button" class="wh-letter" data-letter="${c.id}"`
-        + ` aria-label="Take ${R.faceLabel(c.f)} back">${cardHtml(c.f, pts, { id: c.id })}</button>`).join('')}</span>` : '';
+      const withMark = (ids, html) => { const mark = askMark(R.wordOf(p, ids)); return mark ? `<span class="wh-with">${html}${mark}</span>` : html; };
+      const laid = p.words.map((ids, i) => withMark(ids, lay(`w:${i}`, ids, `${up(R.wordOf(p, ids))}, pick it up again`))).join('')
+        + (p.groups || []).map((ids, i) => withMark(ids, lay(`g:${i}`, ids, `A pile: ${R.cardsOf(p, ids).map((c) => R.faceLabel(c.f)).join(' ')}. Go on with these`, ' data-group'))).join('');
+      const spelt = g.spelling.length ? withMark(g.spelling, `<span class="wh-word" data-spelling data-zone="s">${R.cardsOf(p, g.spelling).map((c) => `<button type="button" class="wh-letter" data-letter="${c.id}"`
+        + ` aria-label="Take ${R.faceLabel(c.f)} back">${cardHtml(c.f, pts, { id: c.id })}</button>`).join('')}</span>`) : '';
       // An empty place for the next pile: a press starts one, and a card can be dropped there.
       const next = cfg.groups === false ? '' : `<button type="button" class="wh-word wh-next" data-zone="new" ${keys.has('aside') ? 'data-key="aside"' : 'disabled'}`
         + `${onKey === 'aside' ? ' data-on="1"' : ''} aria-label="New pile">+</button>`;
@@ -712,11 +791,11 @@ registerModule(
       cols = colsNow(n);
       const table = !g ? `<h2 class="wh-title">${TITLE}</h2>`
         : g.phase === 'counted' || g.phase === 'over' ? countedHtml()
-          : tableHtml(new Set(items.map((i) => i.key)), onKey, ptsNow());
+          : tableHtml(new Set(gameItems().map((i) => i.key)), onKey, ptsNow());
       const own = g && scoreShown() && !(boardOn() && ['take', 'play', 'wait'].includes(g.phase));
       const btns = carried ? '' : buttonsNow()
         .map((i) => `<button type="button" class="wh-btn" data-key="${i.key}"${i.on ? ' data-on="1"' : ''}>${esc(i.label)}</button>`).join('');
-      rootEl.innerHTML = `<div class="wh" data-phase="${g ? (throwing ? 'throw' : g.phase) : 'start'}" style="--wh-cols:${cols};--wh-rows:${Math.ceil(n / cols)}${deckStyle()}">${table}
+      rootEl.innerHTML = `<div class="wh" data-phase="${g ? (throwing ? 'throw' : g.phase) : 'start'}" style="--wh-cols:${cols};--wh-rows:${Math.ceil(n / cols)}${deckStyle()}">${meaningBox()}${table}
         <div class="wh-bar"><p class="wh-say" role="status" aria-live="polite">${esc(lineNow())}</p>
           ${own ? `<p class="wh-score" data-score>You: ${plural(R.me(g).total, 'point')}</p>` : ''}<div class="wh-btns">${btns}</div></div></div>`;
       chatEl?.querySelectorAll('[data-cv-act="quick"],[data-cv-act="close"]').forEach((b) => {
@@ -814,14 +893,16 @@ registerModule(
       if (swallow) { swallow = false; e.preventDefault(); e.stopPropagation(); return; }
       const el = e.target instanceof Element ? e.target : null;
       if (!el || !mount.contains(el)) return;
+      const what = el.closest('[data-mean]');
+      if (what) { readAbout(what.dataset.mean); return; }
       const keyed = el.closest('[data-key]');
-      if (keyed) { activate(walk().find((i) => i.key === keyed.dataset.key)); return; }
+      if (keyed) { const is = (i) => i.key === keyed.dataset.key; activate(walk().find(is) || gameItems().find(is)); return; }
       const letter = el.closest('[data-letter]');
       if (letter && g && R.takeLetter(g, Number(letter.dataset.letter))) { note = ''; save(); render(); }
     }
 
     return {
-      __probe: () => ({ g, items: walk().map((i) => i.key), litKey: lit >= 0 ? walk()[lit].key : null, throwing, stats: { ...stats }, cfg: { ...cfg }, cols, carried, contest: contest && { ...contest }, rounds: rounds.length, lines: linesNow(), friendId, friends: { ...friends }, chat: chat?.__probe() || null, chatNew, chatting }),
+      __probe: () => ({ g, items: walk().map((i) => i.key), litKey: lit >= 0 ? walk()[lit].key : null, throwing, stats: { ...stats }, cfg: { ...cfg }, cols, carried, contest: contest && { ...contest }, reading, meaning: meaning && { ...meaning }, rounds: rounds.length, lines: linesNow(), friendId, friends: { ...friends }, chat: chat?.__probe() || null, chatNew, chatting }),
       // The bar's side of it (kiosk.js gameBarState): what it may show, a press there, and whether it is showing them.
       barButtons: () => (dead || cfg.onBar === false ? null : buttonsNow()),
       barPress: (key) => activate(walk().find((i) => i.key === key)),
@@ -832,6 +913,9 @@ registerModule(
         mount.innerHTML = `${href ? `<link rel="stylesheet" href="${esc(href)}"><link rel="stylesheet" href="${esc(href.replace('word_hands.css', 'charts.css'))}">` : ''}<div class="wh-side"><div class="wh-wrap" data-wh-root></div><aside class="wh-chat" data-wh-chat aria-label="Messages" hidden></aside></div>`;
         rootEl = mount.querySelector('[data-wh-root]');
         chatEl = mount.querySelector('[data-wh-chat]');
+        const look = mount.ownerDocument.createElement('style');
+        look.textContent = MEANING_CSS;
+        mount.append(look);
         themeWatch = watchTheme(mount, () => render());
         mount.addEventListener('click', onClick);
         mount.addEventListener('pointerdown', onDown);
@@ -852,13 +936,18 @@ registerModule(
         friendScores = () => { if (!dead) render(); };
         globalThis.addEventListener?.(FRIEND_SCORES_CHANGED, friendScores);
         chatWatch = watchChatShown(bus, () => render());
+        meaningWatch = watchMeaningShown(bus, () => { if (meaning) tellMeaning(); render(); });
+        offMeaning = bus.subscribe(MEANING_PRESS_TOPIC, (m) => {
+          if (dead || !m || m.by !== (ctx.instanceId || GAME) || !meaning) return;
+          if (m.act === 'ask' && canAskMeaning()) askWhatItMeans(); else if (m.act === 'close') { stopReading(); render(); }
+        });
         apply(state?.get?.() || {});
         // Who there is to play with, and the games going. Signed out, or with nobody on the page: nothing is offered.
         const looking = () => friendly() && mount.ownerDocument.visibilityState === 'visible' && mount.getClientRects().length > 0;
         turns = createTurnClient({ personId: () => ctx.personId, user: ctx.user, news: ctx.siteNews || null, fetchImpl: ctx.fetchImpl,
           watching: () => (looking() ? friendId : ''), onChange: onGames });
         turns.read();
-        // The big word list: half a megabyte, so it comes after the panel is up. Until it does, a rare word is turned down.
+        // The big word list: nine tenths of a megabyte, so it comes after the panel is up. Until it does, a rare word is turned down.
         import('../word_hands_words.js').then((m) => R.addPlayable(m.MORE)).catch((err) => console.error('word_hands: words', err));
         try { results = typeof ctx.makeEvents === 'function' ? ctx.makeEvents(GAMEPLAY_STREAM, { limit: 1000, pollMs: 60000 }) : null; } catch { results = null; }
         if (results) {
@@ -882,6 +971,7 @@ registerModule(
       destroy() {
         dead = true;
         globalThis.removeEventListener?.(FRIEND_SCORES_CHANGED, friendScores);
+        try { offMeaning(); meaningWatch?.destroy(); if (meaning) { meaning = null; tellMeaning(); } } catch { /* gone */ }
         try { turns?.destroy(); chat?.destroy(); chatWatch?.destroy(); } catch { /* gone */ }
         chat = null;
         mount.removeEventListener('click', onClick);

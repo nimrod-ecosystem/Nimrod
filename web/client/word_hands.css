@@ -85,3 +85,12 @@ button.wh-card,.wh-spot,button.wh-word{cursor:pointer}
 .wh-btns{display:flex;flex-wrap:wrap;gap:var(--wh-gap)}
 .wh-btn{min-height:44px;padding:0 clamp(10px,1.6cqw,22px);border:2px solid var(--border);border-radius:12px;background:var(--surface);
   color:var(--text);font:inherit;font-weight:700;font-size:clamp(14px,2.8cqmin,28px);cursor:pointer}
+/* What a word means: over the piles and the scoreboard, never over your own cards at the bottom. The "?" is a fingertip tall. */
+.wh{position:relative}
+.wh-mean{position:absolute;top:0;left:0;right:0;z-index:3;max-height:52%;padding:clamp(8px,2cqmin,18px);background:var(--surface);color:var(--text);border-bottom:3px solid var(--border);
+  border-radius:0 0 14px 14px;font-size:clamp(15px,3.2cqmin,26px);text-shadow:none}
+/* A long word on a phone: its cards, or the "?", go to a second line and not off the side. */
+.wh-with{display:inline-flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;max-width:100%}
+.wh-word{flex-wrap:wrap;max-width:100%}
+.wh-what{min-width:32px;min-height:44px;padding:0 6px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font:inherit;font-weight:800;font-size:18px;cursor:pointer}
+.wh-read{min-height:44px;padding:0 .3em;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}

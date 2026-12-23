@@ -123,6 +123,9 @@ export function cardHtml(item, { showSource = true } = {}) {
     body = `<blockquote class="dyk-text">${esc(item.text)}</blockquote><p class="dyk-who" data-dyk-ref>${esc(item.reference)} (${esc(item.translation)})</p>`;
   } else if (item.kind === 'word') {
     body = `<p class="dyk-word">${esc(item.word)}</p>`
+      + (item.formOf ? `<p class="dyk-pos">a form of “${esc(item.formOf)}”</p>` : '')
+      + (item.senses || []).map((s, i, all) => `${s.of && s.of !== all[i - 1]?.of ? `<p class="dyk-pos">a form of “${esc(s.of)}”</p>` : ''}`
+        + `<p class="dyk-sense">${s.partOfSpeech ? `<i>${esc(s.partOfSpeech)}</i>: ` : ''}${esc(s.definition)}</p>${s.example ? `<p class="dyk-example">“${esc(s.example)}”</p>` : ''}`).join('')
       + (item.partOfSpeech ? `<p class="dyk-pos">${esc(item.partOfSpeech)}</p>` : '')
       + (item.definition ? `<p class="dyk-text">${esc(item.definition)}</p>` : '')
       + (item.example ? `<p class="dyk-example">“${esc(item.example)}”</p>` : '');
@@ -135,7 +138,7 @@ export function cardHtml(item, { showSource = true } = {}) {
   // quote that already shows its year shows no second date; a word's date is when it was first recorded.
   const ww = item.when && !(item.kind === 'quote' && item.year) ? whenWords(item.when) : '';
   const when = ww ? `<p class="dyk-when" data-dyk-when>${item.kind === 'word' ? 'First recorded' : 'When'}: ${esc(ww)}</p>` : '';
-  const src = showSource && item.sources?.length ? `<p class="dyk-source" data-dyk-source>${esc(sourceWords(item))}</p>` : '';
+  const src = showSource && (item.sources?.length || item.byNimrod) ? `<p class="dyk-source" data-dyk-source>${esc(sourceWords(item))}</p>` : '';
   return `<p class="dyk-head">${KIND_HEAD[item.kind] || ''}</p>${body}${when}${src}`;
 }
 
@@ -144,7 +147,9 @@ export function cardHtml(item, { showSource = true } = {}) {
 // was changed. A fact's source is what it was checked against, so it says "From". With "Say where it came from" off, the
 // module's own credits still name it (`DYK_CREDITS`, the row's note and ATTRIBUTIONS.md).
 function sourceWords(item) {
+  if (item.byNimrod) return 'Nimrod’s own words, not checked in a dictionary';
   const s = item.sources[0];
+  if (item.asWritten) return `From ${s.title} (${s.licence}), some meanings left out or shortened`;
   if (item.kind === 'word') {
     return `Meaning based on ${s.title || s.publisher || 'a source'}${s.licence ? ` (${s.licence})` : ''}, reworded`;
   }
@@ -163,7 +168,7 @@ export function asOfWords(v) {
 /** What is read aloud for a card: a quote with who said it; a word, then what it means; a fact, with when it was true. PURE. */
 export function cardWords(item) {
   if (!item) return '';
-  if (item.kind === 'word') return [item.word, item.definition, item.example].filter(Boolean).join('. ');
+  if (item.kind === 'word') return [item.word, ...(item.senses || []).map((s) => s.definition), item.definition, item.example].filter(Boolean).join('. ');
   if (item.kind === 'verse') return `${item.text} ${item.reference}.`;
   const line = itemLine(item).replace(/[“”]/g, '');
   return item.kind === 'fact' && item.trueAsOf ? `${line} As of ${asOfWords(item.trueAsOf)}.` : line;
