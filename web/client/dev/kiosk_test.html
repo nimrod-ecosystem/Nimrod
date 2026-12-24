@@ -608,7 +608,7 @@ const toTab = (m, id) => {
       {
         const us = kiosk.menu.items().filter((i) => i.id === 'person:start' || i.id === 'games-start-head');
         check('the person\'s "Usual starting level for games" is on the People tab, under "Games" (2026-10-06)',
-          us.length === 2 && us.every((i) => i.tab === 'people') && /Usual starting level for games/.test(us[1]?.label || ''),
+          us.length === 2 && us.every((i) => i.tab === 'people') && /Usual starting level for games/.test(us[1]?.label || '') && /^Games: for /.test(us[0]?.label || ''),
           JSON.stringify(us.map((i) => [i.id, i.tab, i.label])));
         const kid = kiosk.menu.items().filter((i) => i.id === 'person:kid' || i.id === 'person:wordLevel');
         check('"This is a kid" and "Words the games may use for them" are there too (2026-12-23)', kid.length === 2 && kid.every((i) => i.tab === 'people')

@@ -6273,7 +6273,7 @@ export async function mountKiosk(root, {
     level: complexity(),
     onStep: (key, value) => { try { personInputs?.set?.({ [key]: value || null }); } catch (err) { console.error('kiosk: words for a person', err); } },
   }));
-  const underGames = (rows) => (rows.length ? [{ kind: 'heading', id: 'games-start-head', label: 'Games', ...MENU_TAB.people(3) },
+  const underGames = (rows) => (rows.length ? [{ kind: 'heading', id: 'games-start-head', label: whoState?.name ? `Games: for ${whoState.name} only` : 'Games: for the person this screen is for', ...MENU_TAB.people(3) },
     ...rows.map((it) => ({ ...it, id: `person:${String(it.id || '').replace(/^set:/, '')}`, ...MENU_TAB.people(3) }))] : []);
   function usualStartItems() {
     if (!personId || embedded || torn) return [];

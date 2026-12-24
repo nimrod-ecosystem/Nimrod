@@ -53,7 +53,7 @@ import { registerModule } from '../module.js';
 import { ownScoreField } from '../score_source.js';
 import { flowSettings, fill, esc, normalize, parseLetters, LETTER_WORDS } from '../quiz_flow.js';
 import { quizModule, up } from '../quiz_view.js';
-import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder, MAX_PLAYERS } from '../adaptive_play.js';
+import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder, startWordLevel, MAX_PLAYERS } from '../adaptive_play.js';
 import { createTogether, scoreWords, REMOTE_TURN_MS } from '../game_together.js';
 import { PUZZLES, HAND_PUZZLES, TIER, canMake, acceptedFrom, addWords, LONGEST, TOP_LEVEL } from '../word_builder_words.js';
 import { whenSharedWords, meaningOf, creditOf, tierOfLevel } from '../shared_words.js';
@@ -122,11 +122,12 @@ const LINE_LABELS = {
   explainJumble: 'Jumble: the word found', explainCircled: 'Jumble: the word found, with a circled letter', explainFinal: 'Jumble: the final answer found',
 };
 
+const AUTO_LETTERS = 5;   // argued at maxLetters, below
 export const DEFAULTS = Object.freeze({
   play: 'words',
   jumbleClues: true,
   finalAnswer: false,
-  maxLetters: 5,
+  maxLetters: 'auto',
   wordsPerSet: 5,
   showBlanks: true,
   boardScan: 'rows',
@@ -154,6 +155,10 @@ export const DEFAULTS = Object.freeze({
 //                  Any (2026-11-22, Mike) lifts the limit for a player who wants longer words; the
 //                  default stays 5 for the reason above. AGAINST keeping 5: somebody who is good at
 //                  this meets the top of the list sooner. That person is one setting away from Any.
+//                  AUTO SINCE 2026-12-24 (row 2.755; Mike, on medium: "maybe a little easy"). The limit was a second level
+//                  nobody was told about: a start of medium or hard still stopped at five letters. So it follows their start:
+//                  no limit for medium and hard, 5 for easy, very easy, and somebody whose start was not said. A number
+//                  picked here is kept.
 //   wordsPerSet 5  a five-letter set can make fifteen words; asking for all of them is a long sitting
 //                  on one set. Five is a few minutes; the rest still count, as bonus words.
 //   showBlanks on  the length of each word still to find is the clue a grid gives for free.
@@ -178,10 +183,10 @@ const SETTINGS = [
   ownScoreField({ level: 'essential', note: 'How many words are found (for each player, when there are several). A Scoreboard on the same screen can show it instead.' }),
   // (2026-11-22, row 2.279; Mike: "there should be an any option", then "8 letters") 3 to 8, and Any = no limit (0,
   // like togetherRounds' "No end"): every set on the list, however long (eight letters at most today).
-  { key: 'maxLetters', label: 'Letters, at most', kind: 'choice', default: 5, level: 'essential',
-    options: Array.from({ length: LONGEST - 2 }, (_, i) => i + 3).map((v) => ({ value: v, label: `${v} letters` }))
+  { key: 'maxLetters', label: 'Letters, at most', kind: 'choice', default: 'auto', level: 'essential',
+    options: [{ value: 'auto', label: 'By their starting level' }].concat(Array.from({ length: LONGEST - 2 }, (_, i) => i + 3).map((v) => ({ value: v, label: `${v} letters` })))
       .concat([{ value: 0, label: 'Any' }]),
-    note: 'It starts with 3 letters. It adds more as the words come easily. Any: no limit.' },
+    note: 'It adds letters as the words come easily. By their starting level: no limit for medium and hard, 5 for easy.' },
   { key: 'play', label: 'What to play', kind: 'choice', default: 'words', level: 'essential',
     options: [{ value: 'words', label: 'Find the words the letters make' }, { value: 'jumble', label: 'Jumble: unscramble one word' }] },
   { key: 'jumbleClues', label: 'Jumble: show a clue', default: true, level: 'standard',
@@ -212,10 +217,12 @@ const SETTINGS = [
 // ---------------------------------------------------------------------------------------
 // PURE PIECES — exported for the suite
 // ---------------------------------------------------------------------------------------
-/** The most letters a set may have: Any (0) is no limit; anything else is at least MIN_WORD, 5 when unreadable. */
-export function lettersCap(v) {
+/** The most letters a set may have: Any (0) is no limit; a number is at least MIN_WORD; auto (or unreadable) goes by where they
+ * start (`start`: a word, or a level somebody set for this game, read as medium from the middle up). */
+export function lettersCap(v, start = null) {
   if (v === 0 || v === '0' || String(v).toLowerCase() === 'any') return Infinity;
-  return Math.max(MIN_WORD, Math.floor(Number(v) || DEFAULTS.maxLetters));
+  if (Number(v)) return Math.max(MIN_WORD, Math.floor(Number(v)));
+  return start === 'medium' || start === 'hard' || Number(start) >= startWordLevel('medium', TOP_LEVEL) ? Infinity : AUTO_LETTERS;
 }
 export const lettersOnly = (v) => String(v == null ? '' : v).toLowerCase().replace(/[^a-z]/g, '');
 export const spaced = (letters) => letters.map((l) => l.toUpperCase()).join(', ');
@@ -478,7 +485,7 @@ registerModule(
     });
     const store = ladderRows.store;
     let ladderSeen = false;
-    const maxLetters = () => lettersCap(cfgNow.maxLetters);
+    const maxLetters = () => lettersCap(cfgNow.maxLetters, ladderRows.startFor(ctx.personId || null));
     const session = createAdaptiveSession({
       cfg: () => cfgNow,
       // (2026-11-23) The live list (the shared words joined), or this game's own when the panel says so.

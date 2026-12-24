@@ -256,12 +256,15 @@ try {
     const m = getManifest(GAME);
     check('built on the new core, needs nothing', m.core === 'new' && m.dependsOn === 'local');
     const f = (k) => m.settings.find((s) => s.key === k);
-    check('letters at most: 3 to 8 or Any, five by default', f('maxLetters').default === 5
-      && f('maxLetters').options.map((o) => o.value).join() === '3,4,5,6,7,8,0' && f('maxLetters').options[6].label === 'Any');
+    check('letters at most: by their starting level, or 3 to 8, or Any', f('maxLetters').default === 'auto'
+      && f('maxLetters').options.map((o) => o.value).join() === 'auto,3,4,5,6,7,8,0' && f('maxLetters').options[7].label === 'Any');
     check('a new player can start at any of the eight levels', f('startLevel').options.length === 8);
     check('*** Any is no limit; a number is that limit, never below three; nonsense is five ***',
       lettersCap(0) === Infinity && lettersCap('0') === Infinity && lettersCap('any') === Infinity
         && lettersCap(4) === 4 && lettersCap(7) === 7 && lettersCap(1) === 3 && lettersCap('x') === 5 && lettersCap(undefined) === 5);
+    check('*** by their start: no limit for medium and hard, 5 for the rest; a number picked is kept ***',
+      lettersCap('auto', 'medium') === Infinity && lettersCap('auto', 'hard') === Infinity && lettersCap('auto', 'easy') === 5
+        && lettersCap('auto', 'very easy') === 5 && lettersCap('auto', null) === 5 && lettersCap(4, 'hard') === 4 && lettersCap('auto', 6) === Infinity && lettersCap('auto', 2) === 5);
     check('words per set and the blanks are settings', f('wordsPerSet').default === 5 && f('showBlanks').default === true);
     check('the ladder\'s settings are here (players; harder by level, 90% right at the easiest)', f('players')
       && f('moveUpAbove').default === 'auto' && f('upEasy').default === 0.9);
