@@ -145,6 +145,12 @@
   .st-scrim:not(.st-inline) .st-panel[data-mode="point"] .st-item[data-id="tabs"] { display: none; }
   .st-scrim:not(.st-inline) .st-item[data-id="set:menuSearch"] .st-hint { display: none; }
 }
+/* The signed-out demo, on a phone: its strip lies over the top of the screen, and so over Close. It waits while the menu is open. "Leave the
+ * demo" stays above everything on purpose (demo_strip.js), so the bar's name moves right of it. */
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  body:has(.st-scrim:not(.st-inline):not([hidden])) #demo { display: none !important; }
+  body:has([data-way-out]) .st-top-title { padding-left: 150px; }   /* the link starts 12px in and is about 137px wide */
+}
 /* A phone, upright or on its side: the menu IS the screen, edge to edge. FOR leaving a rim of the page behind: it says something is under there. AGAINST: on a
  * folded phone the rim cost a sixth of the height. `dvh` is what is left between the browser's own bars. */
 @media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
