@@ -91,7 +91,8 @@ try {
 
   // The bell (relay_bell.py), Relay's key, and the way to the AI office.
   const s4 = site(); const e = await open(s4);
-  check('*** not set up: no wake button ***', !button(e.h, TEAM_WORDS.wake));
+  check('*** not set up: no wake button ***', !button(e.h, TEAM_WORDS.wake) && !e.h.querySelector('[data-tr-wake-note]'));
+  check('room for a spoken post', e.h.querySelector('textarea').maxLength === 2000);
   const way = [...e.h.querySelectorAll('a')].find((x) => x.textContent === TEAM_WORDS.office);
   check('the way to the AI office', way?.getAttribute('href') === '/modules?m=ai_office' && way.getBoundingClientRect().height >= 43);
   s4.bell = true; s4.posts.push(post(9, 'Pip', 'x')); await e.v.send('plain');
@@ -100,6 +101,7 @@ try {
   button(e.h, TEAM_WORDS.hideWho).click(); button(e.h, TEAM_WORDS.who).click();
   check('...and gone once put away', !e.h.innerHTML.includes('nt_shown-once'));
   check('set up: the button is there', !!button(e.h, TEAM_WORDS.wake) && e.h.scrollWidth <= e.h.clientWidth + 1);
+  check('*** ...and beside it: minutes, a separate run, and that it uses the plan ***', /minutes/.test(e.h.querySelector('[data-tr-wake-note]')?.textContent || '') && /separate run/.test(e.h.textContent) && /Claude plan/.test(e.h.textContent));
   e.h.querySelector('textarea').value = 'Hello Relay'; button(e.h, TEAM_WORDS.wake).click();
   check('*** it sends once, asks for the bell, and says how it went ***', await until(() => e.v.__probe().said === TEAM_WORDS.rung) && s4.sent.at(-1).wake === true && s4.sent.at(-1).text === 'Hello Relay' && !('wake' in s4.sent[0]));
   s4.rings = 'failed'; await e.v.send('again', true);

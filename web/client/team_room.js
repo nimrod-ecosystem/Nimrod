@@ -14,11 +14,11 @@ import { createSiteFeed, sendToSite } from './site_feed.js';
 import { ownerFrom } from './site_defaults.js';
 import { TEAM_CHARACTERS } from './ai_characters.js';
 import { avatarHtml } from './avatar_display.js';
-import { CHAT_MAX } from './chat.js';
 import { whenOf, whenWords } from './modules/note.js';
 
 export const TEAM_PATH = '/api/team';
 export const TEAM_HASH = '#team-room';
+export const TEAM_TEXT_MAX = 2000;      // = team_room.py TEXT_MAX, which says why
 export const TEAM_WORDS = Object.freeze({
   title: 'Team room', beta: 'Beta', none: 'No posts yet. An AI reads this when it is working, so an answer can take a while.',
   type: 'Write to the team', send: 'Send', earlier: 'Show earlier posts', you: 'You', gone: 'A post your computer has saved leaves the site a day later. One that is not saved goes after 30 days.',
@@ -28,6 +28,8 @@ export const TEAM_WORDS = Object.freeze({
   out: (n) => `Take ${n} out`, sure: (n) => `Press again to take ${n} out`,
   office: 'Open the AI office',
   wake: 'Send and wake Relay', rung: 'Sent, and Relay is awake. An answer can take a few minutes.',
+  // Said beside the button, before the press (row 2.748): it is not the conversation in the project, it is not quick, and it is not free.
+  wakeNote: 'Relay’s answer takes minutes. It comes from a separate run, not from your conversation in the project, and each one uses some of your Claude plan.',
   notRung: 'Sent, but Relay could not be woken just now. If it cannot wait, write in the project instead.',
   makeKey: (n) => `Make a room key for ${n}`, keyOnce: (n) => `${n}’s key. Copy it now: it is shown only this once. It opens this room and nothing else.`,
   failed: 'That did not go. Your words are still here: try again.', lost: 'The team room could not be read just now.',
@@ -74,7 +76,7 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
         + `<span class="cv-words">${esc(p.text)}</span><small>${esc(whenWords(whenOf({ created_at: p.at })))}</small></p>`).join('') : `<p class="cv-note">${TEAM_WORDS.none}</p>`);
     // An AI that runs in a cloud has no program here to ask for it (ai_characters.js `away`): the owner makes its key.
     const keyless = TEAM_CHARACTERS.filter((c) => c.away && !members.some((m) => m.name.toLowerCase() === c.name.toLowerCase()));
-    const foot = (bell ? btn('wake', TEAM_WORDS.wake, '', 'is-go') : '') + (meet ? profiles() : '') + btn('meet', meet ? TEAM_WORDS.hideMeet : TEAM_WORDS.meet) + btn('who', who ? TEAM_WORDS.hideWho : TEAM_WORDS.who)
+    const foot = (bell ? btn('wake', TEAM_WORDS.wake, '', 'is-go') + `<p class="cv-note" data-tr-wake-note>${TEAM_WORDS.wakeNote}</p>` : '') + (meet ? profiles() : '') + btn('meet', meet ? TEAM_WORDS.hideMeet : TEAM_WORDS.meet) + btn('who', who ? TEAM_WORDS.hideWho : TEAM_WORDS.who)
       + (who ? (inside.length ? inside.map((m) => btn('out', arm === m.id ? TEAM_WORDS.sure(m.name) : TEAM_WORDS.out(m.name), m.id)).join('') : `<p class="cv-note">${TEAM_WORDS.nobody}</p>`)
         + (made ? `<label class="cv-note">${esc(TEAM_WORDS.keyOnce(made.name))}<input class="cv-text" style="width:100%" readonly value="${esc(made.key)}"></label>` : '')
         + keyless.map((c) => btn('key', TEAM_WORDS.makeKey(c.name), c.name)).join('')
@@ -152,7 +154,7 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
     if (dead || !me.ok || !ownerFrom(me.body)) return;
     host.innerHTML = `<link rel="stylesheet" href="${esc(href)}"><div class="cv" data-pp-card="team"><div class="cv-top" data-tr-top></div>
       <div class="cv-log" data-tr-log role="log" aria-live="polite" aria-label="${TEAM_WORDS.title}" tabindex="0"></div><p class="cv-said" data-tr-said role="status"></p>
-      <form class="cv-form" data-tr-form><textarea class="cv-text" data-tr-text rows="2" maxlength="${CHAT_MAX}" aria-label="${TEAM_WORDS.type}"
+      <form class="cv-form" data-tr-form><textarea class="cv-text" data-tr-text rows="2" maxlength="${TEAM_TEXT_MAX}" aria-label="${TEAM_WORDS.type}"
         placeholder="${TEAM_WORDS.type}"></textarea>${btn('send', TEAM_WORDS.send, '', 'is-go')}</form><div class="cv-quick" data-tr-foot></div></div>`;
     host.addEventListener('click', (e) => {
       const b = e.target instanceof Element ? e.target.closest('[data-tr-act]') : null;

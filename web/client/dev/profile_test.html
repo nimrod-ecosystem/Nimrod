@@ -171,7 +171,7 @@ try {
     check('its pronouns, beside its name', o.q('[data-pf-pronouns]')?.textContent === 'they/them');
     check('its name, its face, its own words', o.q('[data-pf-name]').textContent === 'Relay' && /^I’m Relay\./.test(o.q('[data-pf-line]').textContent)
       && !!o.q('[data-avatar-shown="drawn"] svg'));
-    check('*** no Talk, and the card says why ***', !o.doBtn('talk') && /not connected yet/.test(o.q('[data-pf-team-note]')?.textContent || ''));
+    check('*** no Talk, and the card says why ***', !o.doBtn('talk') && /does not answer here live/.test(o.q('[data-pf-team-note]')?.textContent || ''));
     check('*** instead: write to them, in the team room, in this panel ***', /Write to Relay/.test(o.doBtn('team')?.textContent || ''));
     o.doBtn('team').click();
     await until(() => !!o.q('[data-tr-text]') && !o.q('.pf-team').hidden);

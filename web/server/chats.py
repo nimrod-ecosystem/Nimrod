@@ -60,13 +60,13 @@ def conversation(a: str, b: str) -> str:
     return hashlib.sha256(f"{lo}|{hi}".encode()).hexdigest()[:32]
 
 
-def clean_text(raw) -> str:
+def clean_text(raw, most: int = MAX_TEXT) -> str:
     """The words as they are kept. Raises ValueError, in words, on a message that is not one."""
     text = "" if not isinstance(raw, str) else raw.replace("\r\n", "\n").replace("\r", "\n").strip()
     if not text:
         raise ValueError("Write a message first.")
-    if len(text) > MAX_TEXT:
-        raise ValueError(f"A message is at most {MAX_TEXT} characters.")   # refused, not cut: notes.py says why
+    if len(text) > most:
+        raise ValueError(f"A message is at most {most} characters.")   # refused, not cut: notes.py says why
     return text
 
 

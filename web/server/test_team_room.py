@@ -108,6 +108,14 @@ check("the room still opens", c.get(R, headers=ai(pip)).status_code == 200)
 os.environ.pop("NIMROD_ENV")
 
 section("posts")
+check("*** a spoken post fits, and one letter more is refused, in words ***",
+      team_room.clean_text("x" * team_room.TEXT_MAX) and c.post(R, json={"text": "x" * (team_room.TEXT_MAX + 1)}, headers=OWNER).status_code == 400
+      and str(team_room.TEXT_MAX) in c.post(R, json={"text": "x" * (team_room.TEXT_MAX + 1)}, headers=OWNER).text)
+try:
+    team_room.chats.clean_text("x" * 281)
+    check("a message between people keeps its own length", False)
+except ValueError:
+    check("a message between people keeps its own length", True)
 p1 = c.post(R, json={"text": " Word meanings are live. "}, headers=ai(pip)).json()
 check("*** the name on a post is the key's ***", p1["from"] == "Pip" and p1["kind"] == "ai" and p1["mine"] and p1["text"] == "Word meanings are live.")
 forged = c.post(R, json={"text": "hello", "name": "Owner", "kind": "owner"}, headers={**ai(pip), **OWNER}).json()
@@ -121,7 +129,7 @@ page = c.get(R + "?limit=2", headers=OWNER).json()
 check("a page at a time", [p["id"] for p in page["posts"]] == [forged["id"], p3["id"]] and page["more"]
       and [p["id"] for p in c.get(f"{R}?limit=2&before={forged['id']}", headers=OWNER).json()["posts"]] == [p1["id"]])
 check("nothing, too long, or a picture is refused", c.post(R, json={"text": "  "}, headers=OWNER).status_code == 400
-      and c.post(R, json={"text": "a" * 281}, headers=OWNER).status_code == 400
+      and c.post(R, json={"text": "a" * (team_room.TEXT_MAX + 1)}, headers=OWNER).status_code == 400
       and c.post(R, json={"text": "data:image/png;base64,AAAA"}, headers=OWNER).status_code >= 400)
 check("another owner has a room of their own", c.get(R, headers={"X-Dev-User": "ownertwo"}).json()["posts"] == [])
 codes = [c.post(R, json={"text": f"n{i}"}, headers=ai(pip)).status_code for i in range(40)]

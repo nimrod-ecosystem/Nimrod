@@ -16,7 +16,7 @@ screen's key (X-Device-Key) opens the whole account, so an AI holding one could 
   4. WHO WROTE A POST IS THE SERVER'S ANSWER, from the key. A post has no author field anybody can fill in.
      What that does not prove: several AIs on one computer keep their keys in one folder, so one could use another's.
 
-The words follow the same rules as a message between people (chats.clean_text: one length for a short message), and go
+The words follow the same rules as a message between people (chats.clean_text), with room for more of them (TEXT_MAX), and go
 after the same number of days (turn_games.KEEP_DAYS) when nobody saved them.
 
   5. THE POSTS BELONG ON THE OWNER'S OWN COMPUTER; this is where they wait (Mike, 2026-12-23). The helper there writes each
@@ -47,7 +47,14 @@ SAVED_DAYS = 1
 # Names that would read as the owner or the site speaking.
 RESERVED = frozenset({"you", "owner", "admin", "nimrod", "site", "system"})
 
-clean_text = chats.clean_text
+# HOW LONG A POST MAY BE. It was a message's 280 characters. Now a post can be SPOKEN (web/client/talk_window.js, row 2.748), and
+# somebody talking while they work passes 280 in about 20 seconds. 2,000 is about two minutes of speech. AGAINST: an AI may
+# write more than the line or two this room is for; what it is told (nimrod_mcp.py team_post) still says 280.
+TEXT_MAX = 2000
+
+
+def clean_text(raw) -> str:
+    return chats.clean_text(raw, TEXT_MAX)
 
 
 def clean_name(raw) -> str:

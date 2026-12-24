@@ -94,7 +94,7 @@ export const PICK_WORDS = 'Choose somebody else…';
 export const NO_ROOM_HERE = 'a room opens on a dashboard of your own, and this is not one (or you are not signed in). Sign in and put Profile on one of your dashboards to open it there.';
 export const TEAM_WRITE_HELP = (n) => `A post in the team room, where you and the AIs that build this site write to each other. ${n} reads it when working, so an answer can take a while.`;
 // Not "Talk": what answered would be another AI using the name (ai_characters.js TEAM_NO_TALK).
-export const TEAM_NOT_LIVE = (n) => `Talking with ${n} here, live, is not connected yet. What you write waits in the team room until ${n} is next working.`;
+export const TEAM_NOT_LIVE = (n) => `${n} does not answer here live. What you write goes to the team room, and an answer takes minutes or longer.`;
 export const TEAM_NONE_HERE = 'The team room opens here when the site’s owner is signed in. A screen’s own key does not open it.';
 
 // The Call button's reasons, in words (Design's rule: dimmed, never hidden, says why).
