@@ -266,6 +266,21 @@ export const PREBUILT_DASHBOARDS = Object.freeze({
     layout: { preset: 'quad', slots: ['charts', 'manager', 'timeline', 'info'] },
     settings: { theme: DEVICE_THEME, panelSurface: 'clear' },   // the default look (see `people` above)
   }),
+  // *** WORD QUESTS (Mike, 2026-12-24). *** The Quests panel and the games it counts, on ONE dashboard, because points are kept with a
+  // dashboard: a game on another one would not move these quests. Clockwise from the top left: quests, Word Hands, Trivia, Did you
+  // know. Word Hands and not Word Forge in the second place because it is the one he asked for; the others are a Switch module away.
+  quests: Object.freeze({
+    key: 'quests', label: 'Word quests', name: 'Word quests', kind: 'static', title: 'Word quests',
+    blurb: 'A few word games to play each day, and points for playing them: Word Hands, Trivia and Did you know, with your quests beside them.',
+    modules: [
+      { ref: 'quests', type: 'quests' },
+      { ref: 'hands', type: 'word_hands' },
+      { ref: 'facts', type: 'didyouknow', state: { show: 'fact' } },   // facts: the mix would bring in first words (“yes”)
+      { ref: 'trivia', type: 'trivia' },
+    ],
+    layout: { preset: 'quad', slots: ['quests', 'hands', 'facts', 'trivia'] },
+    settings: { theme: DEVICE_THEME, panelSurface: 'clear' },   // the default look (see `people` above)
+  }),
   room: Object.freeze({
     key: 'room', label: 'Room', name: 'My room', kind: 'room', title: 'The room',
     blurb: 'A room to furnish. Your picture and your name sign hang on its wall.',
@@ -427,7 +442,8 @@ export const PREBUILT_ORDER = Object.freeze(['basic', 'classic', 'room', 'tutori
 // 2026-10-03: Photos with a clock joins the Still group, after Plain Nimrod (Mike: "full screen photos with a
 // small clock overlay"). Not in PREBUILT_ORDER: the bar's tray stays three stops plus the tutorial (see above).
 // 2026-12-15: Your data (the four data panels) joins the Still group, after Photos with a clock.
-export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'data', 'classic', 'room', 'study', 'fireside', 'room3d']);
+// 2026-12-24: Word quests joins the Still group, after Your data.
+export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'data', 'quests', 'classic', 'room', 'study', 'fireside', 'room3d']);
 
 /** Home's cards: one per starting point, in EXAMPLE_ORDER, in words (`kindLabel`). */
 export function exampleCards(order = EXAMPLE_ORDER) {

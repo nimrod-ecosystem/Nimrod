@@ -41,6 +41,8 @@ import { DEFAULT_CURRENCIES } from '../points.js';
 import { getManifest } from '../module.js';
 import { fieldsFor, fieldValue } from '../settings_fields.js';
 import '../modules/sprint.js';
+import { GOALS, goalConfig, goalsToday, questTag, GOAL_SETTINGS } from '../quest_goals.js';
+import { dayKey } from '../points.js';
 
 const params = new URLSearchParams(location.search);
 const USER = params.get('user') || ('quests-test-' + Math.floor(Math.random() * 1e6));
@@ -106,6 +108,20 @@ const MIN = 60000;
       Math.max(...DEFAULT_TASKS.filter((t) => /dish|garbage/i.test(t.task)).map((t) => t.base)) >
       Math.min(...DEFAULT_TASKS.filter((t) => t.type === 'Penalty').map((t) => t.base)));
 
+    section('today’s quests, counted from the points (pure)');
+    const T = new Date(2026, 11, 24, 12), day = dayKey(T.toISOString());
+    const ev = (source, data = {}, at = T) => ({ kind: 'points', created_at: at.toISOString(), data: { amount: 1, mult: 1, type: 'School', source, tags: [], ...data } });
+    const g0 = goalConfig({});
+    const one = (evs, id, cfg = g0) => goalsToday(evs, cfg, day).find((x) => x.id === id);
+    check('four quests to start with, none done', goalsToday([], g0, day).length === GOALS.length && goalsToday([], g0, day).every((x) => x.done === 0 && !x.finished));
+    check('*** a paid round of Word Hands counts one; three finish it ***', one([ev('word_hands')], 'word_hands').done === 1 && one([1, 2, 3].map(() => ev('word_hands')), 'word_hands').finished);
+    check('yesterday’s does not count today', one([ev('word_hands', {}, new Date(2026, 11, 23, 23, 59))], 'word_hands').done === 0);
+    check('any of the word games counts for the word quest; Trivia does not', one([ev('wordforge'), ev('crossword'), ev('trivia')], 'words').done === 2);
+    check('a penalty or a purchase does not count', one([ev('trivia', { amount: -1 }), ev('trivia', { type: 'Reward', amount: -5 })], 'trivia').done === 0);
+    check('collected is read from the points, for that day only', one([ev('quests', { tags: [questTag('facts', day)] })], 'facts').collected && !one([ev('quests', { tags: [questTag('facts', '2026-12-23')] })], 'facts').collected);
+    check('each can be left out, and a number not offered falls back', !one([], 'trivia', goalConfig({ questTrivia: 0 })) && goalConfig({ questHands: 77, questBonus: 'x' }).need.word_hands === 3 && goalConfig({ questBonus: 'x' }).bonus === 5);
+    check('every default is one of its row’s choices', GOAL_SETTINGS.every((f) => f.options.some((o) => o.value === f.default)));
+
     // ============ the module ============
     section('quest board module');
     const profiles = createProfilesClient({ user: USER });
@@ -133,6 +149,38 @@ const MIN = 60000;
     const buys = () => [...host.querySelectorAll('[data-buy]')];
 
     check('starts at zero', balance() === 0, txt('[data-balance]'));
+    check('*** it opens on today’s quests ***', host.querySelectorAll('[data-goal]').length === GOALS.length && tabBtn('today').classList.contains('on'));
+    check('nothing to collect before a quest is finished', !host.querySelector('[data-collect]'));
+    // A second profile of its own, so the sums below keep their numbers.
+    {
+      const p2 = await profiles.create('TEST-quests-goals');
+      const mk = (make, url) => (key, opts) => make({ url: url(p2.id, key), user: USER, ...opts });
+      const h2 = document.createElement('div'); document.body.append(h2);
+      const b2 = createBus();
+      const evs = mk(createEvents, profiles.eventsURL);
+      const st = createState({ url: profiles.stateURL(p2.id, 'q2'), user: USER });
+      await st.load();
+      const q2 = mountModule('quests', { mount: h2, bus: b2, state: st, events: evs('q2'), user: USER, profileId: p2.id, makeState: mk(createState, profiles.stateURL), makeEvents: evs });
+      q2.init();
+      const game = createPointsLedger({ makeEvents: evs, bus: b2 });
+      for (let i = 0; i < 3; i++) await game.award({ amount: 2, type: 'School', source: 'word_hands' });
+      await settled(() => h2.querySelector('[data-collect="word_hands"]'));
+      check('*** three rounds paid by the game: the quest is finished and can be collected ***', !!h2.querySelector('[data-collect="word_hands"]') && h2.querySelector('[data-goal="trivia"]').dataset.done === '0', h2.querySelector('[data-panel]').textContent.replace(/\s+/g, ' '));
+      const btn = h2.querySelector('[data-collect="word_hands"]');
+      btn.click(); btn.click();
+      await settled(() => Number(h2.querySelector('[data-balance]').textContent) === 11);
+      await sleep(400);
+      check('*** collecting pays the extra once, whatever is pressed twice ***', Number(h2.querySelector('[data-balance]').textContent) === 11 && !h2.querySelector('[data-collect]'), h2.querySelector('[data-balance]').textContent);
+      q2.destroy();
+      const again = document.createElement('div'); document.body.append(again);
+      const q3 = mountModule('quests', { mount: again, bus: b2, state: st, events: evs('q2'), user: USER, profileId: p2.id, makeState: mk(createState, profiles.stateURL), makeEvents: evs });
+      q3.init();
+      await settled(() => again.querySelector('[data-goal="word_hands"]')?.dataset.done === '1');
+      check('...and it is still collected when the panel is opened again', /Done/.test(again.querySelector('[data-goal="word_hands"]').textContent) && !again.querySelector('[data-collect]'));
+      q3.destroy(); game.destroy(); h2.remove(); again.remove();
+      await profiles.remove?.(p2.id).catch(() => {});
+    }
+    tabBtn('tasks').click();
     check('task catalog rendered from data', items().length === DEFAULT_TASKS.length, String(items().length));
     check('hours bar starts empty', txt('[data-hours]') === '0h / 25h', txt('[data-hours]'));
 
@@ -393,8 +441,9 @@ const MIN = 60000;
       rateF && rateF.options.length >= 3 && rateF.options.length <= 5 && rateF.options.some((o) => o.value === 1),
       rateF && J(rateF.options));
     // Row 2.40 added three (inflation, its rate, its period) - every other setting is still absent.
-    check('no other setting was invented: the rate, and inflation’s three',
-      J(qFields.map((f) => f.key)) === J(['exchangeRate', 'inflation', 'inflationRate', 'inflationPeriod']),
+    // 2026-12-24: today's quests have a row each and one for the extra.
+    check('no other setting was invented: today’s quests, the rate, and inflation’s three',
+      J(qFields.map((f) => f.key)) === J([...GOAL_SETTINGS.map((f) => f.key), 'exchangeRate', 'inflation', 'inflationRate', 'inflationPeriod']),
       qFields.map((f) => f.key).join());
     {
       const inf = qFields.find((f) => f.key === 'inflation');

@@ -20,6 +20,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import { mountDidYouKnow, dykConfig, dykQuery, seedOf, cardHtml, cardWords, loadResearch, DYK_SETTINGS, DYK_TYPE } from '../modules/didyouknow.js';
+import { createFactPoints, factTag, OPEN_MS } from '../fact_points.js';
 import { readPack, buildIndex, find, RESEARCH_SCHEMA } from '../research_index.js';
 import { getManifest } from '../module.js';
 import { verbsFor, verbTarget } from '../actions.js';
@@ -59,7 +60,7 @@ function fakeTimers() {
 try {
   section('settings');
   check('defaults: everything, a new one every minute, read aloud only on request, sources shown',
-    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'all', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims' }));
+    J(dykConfig({})) === J({ show: 'all', topics: '', wordLevel: 'all', onlyChecked: true, everyMs: 60000, readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', factPoints: 1 }));
   check('a value not offered falls back', dykConfig({ show: 'poem', everyMs: 5, wordLevel: 9 }).show === 'all'
     && dykConfig({ everyMs: 5 }).everyMs === 60000 && dykConfig({ wordLevel: 9 }).wordLevel === 'all');
   check('the rows are data, "Show only these" first and essential', DYK_SETTINGS[0].key === 'show' && DYK_SETTINGS[0].level === 'essential'
@@ -267,6 +268,40 @@ check('a word: "First recorded"; a quote with its year: no second date',
   check('*** the site\'s own packs load with no problems, and no flagged or disputed item is in them ***',
     site.items.length > 0 && site.problems.length === 0 && !site.items.some((i) => i.status === 'flagged' || i.status === 'disputed')
     && site.items.filter((i) => i.kind !== 'word').every((i) => i.status === 'verified'), J({ n: site.items.length, problems: site.problems.slice(0, 3) }));
+
+  section('*** a point for one opened by a press (Mike, 2026-12-24) ***');
+  {
+    const kept = [];
+    const makeEvents = () => ({ load: async () => {}, get: () => ({ events: kept }), subscribe: () => () => {}, startPolling() {}, destroy() {},
+      append: async (kind, data) => { kept.push({ id: kept.length + 1, kind, data, created_at: new Date().toISOString() }); } });
+    const wait = fakeTimers(), cards = fakeTimers();
+    let worth = 1;
+    const mk = () => createFactPoints({ makeEvents, points: () => worth, setTimer: wait.setTimer, clearTimer: wait.clearTimer });
+    const fp = mk();
+    const el = document.createElement('div');
+    const p = mountDidYouKnow(el, { getIndex: async () => ix, state: memState({ sameOrder: true }), facts: fp, setTimer: cards.setTimer, clearTimer: cards.clearTimer });
+    await settle();
+    check('showing up pays nothing', !wait.q.length && !kept.length);
+    cards.fire(); await settle();
+    check('*** a card that comes by itself pays nothing ***', !wait.q.length && !kept.length);
+    el.querySelector('[data-dyk-act="next"]').click();
+    const id = p.current().id;
+    check('a press waits before it pays', wait.q.length === 1 && wait.q[0].ms === OPEN_MS && !kept.length);
+    el.querySelector('[data-dyk-act="next"]').click(); el.querySelector('[data-dyk-act="prev"]').click();
+    check('flipping past keeps one wait, for the card that is up', wait.q.length === 1 && p.current().id === id);
+    wait.fire(); await settle();
+    check('*** left up, it pays one School point, marked with the fact ***', kept.length === 1 && kept[0].data.amount === 1 && kept[0].data.type === 'School' && kept[0].data.source === 'didyouknow' && kept[0].data.tags.includes(factTag(id)), J(kept));
+    el.querySelector('[data-dyk-act="say"]').click(); wait.fire(); await settle();
+    check('the same one is not paid twice', kept.length === 1);
+    const other = mk(); other.opened({ id, text: 'x' }); wait.fire(); await settle();
+    check('...nor from another panel, or after a reload', kept.length === 1);
+    el.querySelector('[data-dyk-act="next"]').click();
+    cards.fire(); await settle();
+    check('a card that moves on by itself first ends the wait', !wait.q.length && kept.length === 1);
+    worth = 0; el.querySelector('[data-dyk-act="next"]').click();
+    check('set to none, nothing waits and nothing is paid', !wait.q.length);
+    p.destroy(); fp.destroy(); other.destroy();
+  }
 
   section('registered, reachable, listed');
   check('a module, with its settings as data', getManifest(DYK_TYPE)?.settings === DYK_SETTINGS);

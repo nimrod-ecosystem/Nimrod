@@ -1316,9 +1316,9 @@ export const CATALOG = [
     stage: 'beta',
     group: 'practice',
     use: 'answer',
-    lead: 'Points, tasks and rewards.',
-    needs: 'Nothing.',
-    why: 'The games pay their points in here. The points can be spent on things that matter '
+    lead: 'Quests for each day, points, tasks and rewards.',
+    needs: 'Nothing. Put the games on the same dashboard, or start from “Word quests”.',
+    why: 'Each day there are a few word games to play, and extra points for finishing. The games pay their points in here. The points can be spent on things that matter '
       + 'to the person, not to the software.',
   },
 
