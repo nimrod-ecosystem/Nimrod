@@ -300,6 +300,9 @@ const CSS = `
   background:color-mix(in srgb, var(--surface) 85%, transparent);color:var(--text);
   font:700 clamp(13px,3cqmin,32px)/1.25 var(--font)}
 :where(.gs-host){position:relative}
+/* A game with a line of its own under its field (row 2.767): the button stood on the middle of that line, "The compu[ Start ]art to
+   play." While Start waits, the words are the overlay's, beside or under the button; the game's own bar keeps its place, unseen. */
+:has(> [data-start-host] > .gs-own) [class$="-bar"]{opacity:0}
 `;
 // *** `:where()`: NO WEIGHT AT ALL, so a game's own position wins (2026-11-28). *** `.gs-host` only has to make the
 // overlay's box a positioned one. Written plainly it outweighed every answer game's `.wg{position:absolute;inset:0}`
@@ -324,12 +327,12 @@ const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /**
- * The Start overlay's markup. `demo` picks the line; `note: false` leaves the line out (a game that already
- * has a line of words under its field says it there). The button is lit (`data-on`): on a waiting game
+ * The Start overlay's markup. `demo` picks the line; `note: false`: the game already says that line under its
+ * field, so here it is only seen, in place of the game's own while Start waits (`.gs-own` above), and not read out twice. The button is lit (`data-on`): on a waiting game
  * it is the only thing a switch can reach, so it is always the one a press presses.
  */
 export function startOverlayHtml({ demo = false, label = 'Start', lit = true, note = true, text = null } = {}) {
   const line = text != null ? text : (demo ? START_LINES.demo : START_LINES.still);
-  return `<div class="gs-start" data-start-overlay><button type="button" class="gs-btn" data-start${lit ? ' data-on="1"' : ''}>`
-    + `▶ ${esc(label)}</button>${note ? `<p class="gs-note" data-start-note>${esc(line)}</p>` : ''}</div>`;
+  return `<div class="gs-start${note ? '' : ' gs-own'}" data-start-overlay><button type="button" class="gs-btn" data-start${lit ? ' data-on="1"' : ''}>`
+    + `▶ ${esc(label)}</button><p class="gs-note" data-start-note${note ? '' : ' aria-hidden="true"'}>${esc(line)}</p></div>`;
 }

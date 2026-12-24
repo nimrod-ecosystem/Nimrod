@@ -70,6 +70,8 @@ const CSS = `
 .qm-bar{position:absolute;top:calc(clamp(4px,1.2cqmin,14px) + var(--k-dodge-tr, 0px));right:clamp(4px,1.2cqmin,14px);z-index:5;display:flex;gap:.5em;
   align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:72%;font-size:clamp(12px,2.6cqmin,28px)}
 .qm-bar .wg-btn{font-size:inherit;min-height:max(36px,7cqmin)}
+/* A narrow panel: the game's name starts at the left, or this button stands on its end (row 2.767). */
+@container (max-width:420px){.wg:has(.qm-bar) .wg-ask{text-align:left}}
 .qm-chip{background:var(--surface);color:var(--text);border:max(1px,.3cqmin) solid var(--border);border-radius:1em;padding:.2em .7em}
 .qm-sheet{position:absolute;inset:0;z-index:6;overflow:auto;background:var(--bg);color:var(--text);box-sizing:border-box;
   padding:clamp(10px,3cqmin,36px);display:flex;flex-direction:column;gap:clamp(6px,1.6cqmin,20px);font-size:clamp(13px,3.4cqmin,36px)}

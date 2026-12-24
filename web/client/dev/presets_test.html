@@ -181,6 +181,26 @@ function fakeState(initial = {}) {
       check('deleting an id that is not there is a harmless no-op, not a throw', lib.listPresets().length === 2);
     }
 
+    // ------------------------------------------------------------------ the editor on the Media page
+    section('the preset editor inside the Media page\'s own <form> (row 2.767)');
+    {
+      const { mountPresetEditor } = await import('../preset_editor.js');
+      const box = document.createElement('div');
+      box.style.cssText = 'position:fixed;left:-9999px;top:0;width:356px';
+      box.innerHTML = '<form><div data-host></div></form>';
+      document.body.append(box);
+      let threw = '', ed = null;
+      const real = console.error; const logged = [];
+      console.error = (...a) => { logged.push(a.map((x) => x?.stack || String(x)).join(' ')); real(...a); };
+      try { ed = mountPresetEditor(box.querySelector('[data-host]'), { type: 'youtube', settings: {} }); } catch (e) { threw = String(e?.stack || e); }
+      await new Promise((r) => setTimeout(r, 300));
+      console.error = real;
+      check('*** YouTube\'s editor opens there (a form within a form is dropped by the browser) ***',
+        !threw && !logged.some((x) => /TypeError/.test(x)) && !!box.querySelector('[data-host]').children.length, threw || logged.join(' | ').slice(0, 300));
+      try { ed?.destroy?.(); } catch { /* the check is above */ }
+      box.remove();
+    }
+
     // ------------------------------------------------------------------ no state available
     section('createPresetLibrary — a host with no live state handle degrades safely');
     {

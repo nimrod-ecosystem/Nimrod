@@ -311,6 +311,13 @@
   /* "Home" leaves for the list of your screens; a preview has no other screens to go to, and the
      site's own navigation is the way out of this page. The menu's own Home row is not touched. */
   .kiosk.k-embed [data-act="home"]{display:none}
+  /* A phone (row 2.767): with one module its chip is the heading above it said again, and it cost a line of the module. */
+  @media (max-width:480px){
+    .kiosk.k-embed .tb-mods:has(> :only-child){display:none}
+    .kiosk.k-embed .tb-bar{gap:6px;padding:6px}
+    .kiosk.k-embed .tb-mods:has(> :only-child) + .tb-actions{border-left:0;padding-left:0}
+    .kiosk.k-embed .tb-actions{gap:6px}
+  }
   /* "Mirror" toggles the camera full-screen. An embed is only ever handed a panel (never the
      camera, which the kiosk draws as an overlay), so it would be a button that does nothing --
      the one thing the bar's own comments say it must never have. */
@@ -344,7 +351,7 @@
      bottom dock is a ROW of the dashboard, not an overlay on it: the stage takes the room the bar
      leaves, as the embed's own bar always did, so nothing at the bottom of a panel is covered. The
      side docks are drawers over the stage that only take the pointer where something is showing. */
-  .view.v-docked{display:grid;grid-template-rows:auto 1fr auto}
+  .view.v-docked{display:grid;grid-template-rows:auto 1fr auto;grid-template-columns:minmax(0,1fr)}   /* a wide module scrolls inside; it does not push the bar off (row 2.767) */
   .view.v-docked > .k-stage{position:relative;inset:auto;grid-row:2;min-height:0}
   .view > .v-dock-top{grid-row:1;position:relative}
   .view > .v-dock-bottom{grid-row:3;position:relative;display:flex;justify-content:center;

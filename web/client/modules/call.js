@@ -1552,7 +1552,7 @@ registerModule(
           + 'color:#fff3d9;opacity:.9;font-variant-numeric:tabular-nums}'
           + '.m-call .call-hint{opacity:.6;max-width:34ch;'
           + 'font:400 2.2cqmin/1.35 system-ui,sans-serif}'
-          + '.m-call .call-idle{opacity:.45;font:400 3cqmin system-ui,sans-serif}'
+          + '.m-call .call-idle{opacity:.45;font:400 max(14px,3cqmin) system-ui,sans-serif}'
           // Calling out (row 2.167): the people this screen can call, a face and a name each, big enough to read
           // across a room; the lit one ringed like every other scanned thing. `safe center`: a long list scrolls
           // from its top rather than being cut off above it.
@@ -1602,7 +1602,7 @@ registerModule(
           + '.m-call .call-demo-btn{padding:1.4cqmin 2.6cqmin;'
           + 'min-height:44px;border-radius:2cqmin;cursor:pointer;background:transparent;'
           + 'color:#e8f0ea;border:1px solid rgba(232,240,234,.4);'
-          + 'font:600 2.2cqmin system-ui,sans-serif}'
+          + 'font:600 max(14px,2.2cqmin) system-ui,sans-serif}'
           + '.m-call .call-demo-btn:hover{border-color:#e8f0ea}'
           + '.m-call .call-demo-stop{padding:1.2cqmin 2.4cqmin;'
           + 'min-height:44px;border-radius:2cqmin;cursor:pointer;background:#fff3d9;'

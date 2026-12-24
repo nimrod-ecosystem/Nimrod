@@ -2101,7 +2101,8 @@ registerModule(
         });
         mount.querySelector('[data-add]').addEventListener('click', () => addFromInput());
         // (note IV 3) No playlist yet: the panel's own box.
-        mount.querySelector('[data-yt-empty]').addEventListener('submit', (e) => {
+        // Inside a page's own form (the Media page's preset form) the browser drops a form within a form, so this one may not be there.
+        mount.querySelector('[data-yt-empty]')?.addEventListener('submit', (e) => {
           e.preventDefault();
           const box = mount.querySelector('[data-yt-empty-url]');
           const def = mount.querySelector('[data-yt-empty-default]');

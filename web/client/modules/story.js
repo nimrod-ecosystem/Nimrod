@@ -181,7 +181,9 @@ const CSS = `
 .st-wrap *{box-sizing:border-box}
 .st{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:.35rem;padding:.45rem;position:relative}
 .st [hidden]{display:none !important}
-.st-pic{min-height:0;display:flex;align-items:center;justify-content:center;border-radius:12px;overflow:hidden}
+/* Start stands on the picture, not on the story's name under it (row 2.767). */
+.st > [data-start-host]{grid-area:1/1;position:relative;pointer-events:none}
+.st-pic{grid-area:1/1;min-height:0;display:flex;align-items:center;justify-content:center;border-radius:12px;overflow:hidden}
 .st-pic svg{display:block;width:100%;height:100%;max-height:100%}
 .st-words{margin:0;padding:.3em .6em;border-radius:12px;background:var(--surface);color:var(--text-strong, var(--text));
   font:600 clamp(15px,5cqh,30px)/1.3 var(--font);text-align:center}

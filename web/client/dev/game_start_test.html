@@ -80,6 +80,20 @@ try {
     const html = startOverlayHtml({ demo: true });
     check('the Start button is a real button, lit for a switch, with the line under it', /<button[^>]*data-start[^>]*data-on="1"/.test(html)
       && /computer is playing/.test(html));
+    {
+      // Row 2.767: on a phone the button stood on the middle of the game's own line under its field.
+      ensureStartStyle(document);
+      const box = document.createElement('div');
+      box.innerHTML = `<div class="gs-host"><div><div class="zz-bar">The computer is playing. Press Start to play.</div></div><div data-start-host>${startOverlayHtml({ demo: true, note: false })}</div></div>`;
+      document.body.append(box);
+      const line = box.querySelector('[data-start-note]');
+      check('*** a game with its own line: while Start waits the overlay shows it, once to a screen reader, and the covered one is not seen ***',
+        /computer is playing/.test(line?.textContent || '') && line.getAttribute('aria-hidden') === 'true'
+          && getComputedStyle(box.querySelector('.zz-bar')).opacity === '0');
+      box.querySelector('[data-start-host]').innerHTML = '';
+      check('...and is seen again once Start is pressed', getComputedStyle(box.querySelector('.zz-bar')).opacity === '1');
+      box.remove();
+    }
     check('no colour is written into it', !/(#[0-9a-f]{3,8}\b|rgb\(|hsl\()/i.test(html));
     const v = moduleVoiceTable(START_VOICE, { verbs: ['play'] });
     check('"start" / "start the game" said aloud press play (a verb the speech layer can press)', v.start === 'play'

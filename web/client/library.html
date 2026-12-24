@@ -755,6 +755,8 @@ libRec?.impl?.refresh?.();   // this browser's own choice, for a visitor
 // (row 2.164) The first module shown is a kiosk on this page (its own theme reaches the page too): the page's theme is
 // painted once, after it.
 try { if (firstType) await show(itemFor(firstType)); } finally { releaseTheme(); }
+// A link to one module (?m=) on a phone goes to it, as a pick from the list does: the list is above it, a screen long.
+if (wanted && firstType === wanted && !scrollY && narrow.matches && oneColumn()) document.querySelector('.mp-try').scrollIntoView({ block: 'start' });
 document.body.dataset.ready = 'true';
 </script>
 </body>

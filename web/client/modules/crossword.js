@@ -132,6 +132,8 @@ const LETTER_SET = new Set(LETTER_WORDS);
 
 const STYLE_ID = 'crossword-style';
 const CSS = `
+/* On the narrowest phones the last row of letters was cut off and no finger could reach it (row 2.767): the grid gives way first, and what still does not fit scrolls. */
+.wg[data-quiz="crossword"]{overflow:hidden auto}
 .wg[data-quiz="crossword"] .wg-ask{font-size:clamp(17px,5.2cqmin,64px);text-wrap:balance}
 .cw-name{display:block;font-size:.72em;color:var(--text-soft)}
 .cw-credit{display:block;font-size:max(11px,.4em);font-weight:400;color:var(--text-soft)}
@@ -176,6 +178,9 @@ const CSS = `
   .wg[data-quiz="crossword"] .qz-body:has([data-letter="q"] + [data-letter="w"]) .qz-key[data-letter]{min-height:max(38px,10cqh)}
   .wg[data-quiz="crossword"] .qz-body:has([data-letter="q"] + [data-letter="w"]) .cw-grid{--cw:min(calc(35cqh / var(--cw-n)),calc(92cqw / var(--cw-n)),110px)}
   .wg[data-quiz="crossword"] .qz-body:has([data-letter="q"] + [data-letter="w"]) .cw-word span{font-size:clamp(16px,5cqmin,84px)}
+}
+@container (max-aspect-ratio: 5/4) and (max-width: 340px) and (max-height: 420px){
+  .cw-grid{--cw:min(calc(30cqh / var(--cw-n)),calc(92cqw / var(--cw-n)),110px)}
 }
 `;
 function ensureStyle(doc) {

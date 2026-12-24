@@ -106,6 +106,20 @@ try {
   }
 
   // ==========================================================================================
+  section('a link to one module on a phone goes to the module (row 2.767)');
+  {
+    await open(`/modules?user=${USER}&m=clock`, { w: 390, h: 844 });
+    await until(() => doc.body.dataset.ready === 'true', 30000);
+    check('*** ?m= on a phone: the module is on the screen, not the list a screen above it ***',
+      await until(() => { const r = rect($('.mp-try')); return r.top > -60 && r.top < 200; }, 4000), rect($('.mp-try')).top);
+    const tb = $('#stage .tb-bar'), st = $('#stage');
+    check('...its bar is inside its box', !!tb && rect(tb).right <= rect(st).right + 1 && rect(tb).left >= rect(st).left - 1);
+    await open(`/modules?user=${USER}`, { w: 390, h: 844 });
+    await until(() => doc.body.dataset.ready === 'true', 30000);
+    check('no module named: the list, from the top', win.scrollY === 0, win.scrollY);
+  }
+
+  // ==========================================================================================
   section('one list of modules: this page imports what Home imports');
   {
     const imports = (src) => new Set([...src.matchAll(/^import '\.\/modules\/([a-z_]+)\.js';/gm)].map((m) => m[1]));

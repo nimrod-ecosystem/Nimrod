@@ -281,7 +281,7 @@ export function mountMedia(root, {
                  aria-label="preset name" required>
           <!-- Its own line (Mike, 2026-10-14: "Move that down to it's own line"): which module the preset is for. -->
           <label class="h-preset-type" style="flex:1 1 100%;display:flex;align-items:center;gap:.5em">For
-            <select data-preset-type aria-label="which module this preset is for">
+            <select data-preset-type style="min-width:0" aria-label="which module this preset is for">
               <option value="youtube">YouTube</option>
               <option value="lineup">Lineup (turns between modules, by day and time)</option>
               <option value="archive">Internet Archive (old films, radio, music and books)</option>
