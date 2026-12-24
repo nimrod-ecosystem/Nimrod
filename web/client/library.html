@@ -377,8 +377,8 @@ import './modules/themes.js';
 import './modules/settings.js';
 import { libraryItems } from './library.js';
 import { mountEmbeddedKiosk, ensureModuleInstance } from './module_try.js';
-import { createBus } from './bus.js';
 import { openPersonLook } from './person_look.js';
+import { createBus } from './bus.js';
 import { createLocalBackend } from './local_store.js';
 import { authHeaders } from './auth.js';
 import { mountShowOn } from './show_on_device.js';
@@ -612,8 +612,7 @@ $('add-btn').addEventListener('click', async () => {
 
 // ---- the canary: a part that is installed and nobody has described is named, not missed ------------------
 {
-  // (The Settings panel is this page's own column, not a part offered in the list.)
-  const r = reconcile(manifests.filter((m) => m && m.type !== 'settings'));
+  const r = reconcile(manifests);
   const bits = [`${r.described.length} parts described`];
   bits.push(r.undescribed.length
     ? `${r.undescribed.length} installed but not yet described: ${r.undescribed.map((t) => `<code>${esc(t)}</code>`).join(', ')}`

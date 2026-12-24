@@ -911,6 +911,20 @@ export const CATALOG = [
     why: 'Set up switches, keys and the Dial, microphones and tracking without leaving the dashboard. '
       + 'A turn of the Dial walks its buttons and a press presses the lit one, like any other panel.',
   },
+  // 2026-12-24 (row 2.748, Mike: "I just want to have a module option for it to, like, hey, put it in this slot ... but it
+  // shouldn't always be that way"). The panel was built in 2026-10 and no list offered it, so only the ready-made dashboards
+  // had one. ⚙ is unchanged and stays the usual way: it opens over the dashboard, with or without this panel there.
+  {
+    type: 'settings',
+    stage: 'beta',
+    title: 'Settings',
+    group: 'practice',
+    use: 'touch',
+    lead: 'The settings menu, in a panel beside another module.',
+    needs: 'Nothing.',
+    why: 'Change a module’s settings and watch what they do to it, side by side. It shows the settings of the panel you press. '
+      + 'It is the same menu as the ⚙ button, which still opens over the dashboard.',
+  },
   // 2026-11-30 (notifications step 1, note HI 3): "come here when you have a minute", one person to another.
   {
     type: 'come_here',
@@ -1503,13 +1517,13 @@ export const NOT_FOR_CAREGIVERS = {
 
 // THE STAGE OF A MODULE THIS PAGE DOES NOT DESCRIBE (live or beta, above). None of these is ever in a list, so the stage
 // only decides whether edit mode and the panel's settings say "Beta" on one that is on a dashboard. Written out, so
-// the suite can hold every module to having one; the screen's own parts (the Settings panel, the bar) are live.
+// the suite can hold every module to having one; the screen's own parts (its menu, the bar) are live.
 export const UNLISTED_STAGES = Object.freeze({
   counter: 'beta', presslog: 'beta', interstitials: 'beta',   // development panels, and the retired one
   keyboard: 'beta',        // the first device module, and the device modules' shape is still settling
   simple_math: 'beta',     // Math's Beginner level, as Math is
   library_slot: 'beta',    // the Modules library's place, as the library is
-  settings: 'beta', settings_menu: 'beta', transport_bar: 'beta',   // the screen's own settings and bar
+  settings_menu: 'beta', transport_bar: 'beta',   // the screen's own settings and bar
   ambient_drift: 'beta',
   lesson_player: 'beta',   // Lessons, under its first day's type
   educational: 'beta',     // replaced by Lessons (row 2.108); not offered

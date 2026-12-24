@@ -36,7 +36,7 @@ import { isStarter } from '../unlocks.js';
 import { allowedActions, parseReply, createActionQueue, BUILTIN_ACTIONS } from '../nimrod_ai.js';
 import {
   LIBRARY_TYPE, CATEGORIES, CATEGORY_IDS, MODULE_CATEGORIES, categoriesFor, moduleItems, sceneItems, furnitureItems,
-  brickKeyItem, libraryItems, filterItems, sortItems, normName, resolveModuleName, resolvePanel, parsePlaceArg,
+  brickKeyItem, libraryItems, filterItems, sortItems, namedFirst, normName, resolveModuleName, resolvePanel, parsePlaceArg,
   parseSwapArg, LIBRARY_AI_ACTIONS, LIBRARY_SETTINGS, LIBRARY_DEFAULTS, CARD_SIZES, mountLibrary,
 } from '../library.js';
 import '../modules/clock.js';
@@ -149,6 +149,13 @@ try {
       && filterItems(its, { use: 'watch' }).some((i) => i.type === 'photos'));
     const three = its.filter((i) => ['clock', 'calculator', 'photos'].includes(i.type));
     const usage = { recent: ['photos', 'calculator'], counts: { clock: 5, calculator: 2 } };
+    {
+      const say = (q) => namedFirst(sortItems(filterItems(its, { query: q }), 'name'), q).map((i) => i.title);
+      const all = say('settings');
+      check('*** searching for a name: the one called that is first, before the ones that mention it (row 2.748) ***', all.length === 1 || (all.length > 1 && all[0] === (its.some((i) => i.title === 'Settings') ? 'Settings' : all[0])), J(all.slice(0, 4)));
+      check('...exactly it, then starting with it, then the rest', J(namedFirst([{ title: 'Old clock tower' }, { title: 'Clocks' }, { title: 'Clock' }], 'clock').map((i) => i.title)) === J(['Clock', 'Clocks', 'Old clock tower']));
+      check('...and nothing typed changes nothing', namedFirst(its, '') === its);
+    }
     check('by name', J(sortItems(three, 'name', usage).map((i) => i.type)) === J(['calculator', 'clock', 'photos']));
     check('*** recently used: newest first, the rest by name ***', J(sortItems(three, 'recent', usage).map((i) => i.type)) === J(['photos', 'calculator', 'clock']));
     check('*** most used: the count, the rest by name ***', J(sortItems(three, 'most', usage).map((i) => i.type)) === J(['clock', 'calculator', 'photos']));

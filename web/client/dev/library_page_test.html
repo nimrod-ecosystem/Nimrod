@@ -111,7 +111,6 @@ try {
     const imports = (src) => new Set([...src.matchAll(/^import '\.\/modules\/([a-z_]+)\.js';/gm)].map((m) => m[1]));
     const page = imports(await (await fetch('/library.html')).text());
     const home = imports(await (await fetch('/modules.html')).text());
-    page.delete('settings');   // the page's own right-hand column, not a part it offers
     const onlyPage = [...page].filter((t) => !home.has(t));
     const onlyHome = [...home].filter((t) => !page.has(t));
     check(`*** the same module imports (${page.size}) ***`, page.size > 40 && !onlyPage.length && !onlyHome.length,

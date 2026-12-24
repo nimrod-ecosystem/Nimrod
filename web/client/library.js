@@ -123,7 +123,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   story: ['visual'],   // story (2026-10-12): Story time, a picture story read aloud
   whoswho: ['games'],   // Design's game ideas (2026-10-12): Who's who (whoswho)
   dressup: ['games'],   // Design's game ideas (2026-10-12): Dress-up (dressup)
-  voice_review: ['tracking'], nimrod: ['tools', 'ai'], devices: ['tools'], whats_new: ['tools'], library: ['tools'],
+  voice_review: ['tracking'], nimrod: ['tools', 'ai'], devices: ['tools'], settings: ['tools'], whats_new: ['tools'], library: ['tools'],
   profile: ['people', 'ai'], voice_model: ['ai', 'tools'],
   adventure: ['games', 'ai'],   // (2026-10-12) talk with the town, or a free-form story: a game, told by an AI
   themes: ['visual', 'tools'],   // (2026-10-06) the theme picker as a panel: something to look at, and a setting
@@ -336,6 +336,15 @@ const LIBRARY_SORTS = Object.freeze([
 /** `usage`: { recent: [type...] newest first, counts: { type: n } }. Ties go by name. */
 export function sortItems(items, sort = 'name', usage = {}) {
   return sortWith(items, sort, LIBRARY_SORTS, usage);
+}
+
+/** What was typed is somebody's name for a thing: one CALLED that comes before the ones whose words only mention it ("settings"
+ *  is in the words of forty others). Exactly that name, then a name starting with it, then the rest in the order given. Pure. */
+export function namedFirst(items, query = '') {
+  const q = normName(query);
+  if (!q) return items;
+  const rank = (it) => { const n = normName(it.title); return n === q ? 0 : n.startsWith(q) ? 1 : 2; };
+  return [0, 1, 2].flatMap((r) => items.filter((it) => rank(it) === r));
 }
 
 // ---------------------------------------------------------------------------------------------------
@@ -674,7 +683,7 @@ export function mountLibrary(root, {
     try { return betaShowOf(typeof betaShow === 'function' ? betaShow() : betaShow); } catch { return betaShowOf(null); }
   };
   const staged = () => {
-    const { live, beta } = splitStages(sortItems(filterItems(all, { category: p.category, use: p.use, query }), p.sort, usage()));
+    const { live, beta } = splitStages(namedFirst(sortItems(filterItems(all, { category: p.category, use: p.use, query }), p.sort, usage()), query));
     return betaMode() === 'hide' ? { list: live, beta: [], hidden: beta.length } : { list: [...live, ...beta], beta, hidden: 0 };
   };
   const visible = () => staged().list;
