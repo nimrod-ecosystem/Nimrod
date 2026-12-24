@@ -638,6 +638,18 @@ export const CATALOG = [
     why: 'Something new to read or hear every minute, and each fact and quote has been checked against a source. '
       + 'A new card comes by itself, or only when Next is pressed, so it suits a corner of the screen or a switch.',
   },
+  // Row 2.725 (2026-12-24): two things that run out by the calendar, and how much of each is left.
+  {
+    type: 'whats_left',
+    stage: 'beta',
+    title: 'What’s left',
+    group: 'practice',
+    use: 'touch',
+    lead: 'How much of your Claude plan and your API credits is left, so neither goes to waste.',
+    needs: 'Two numbers and two dates, typed from your Claude usage page and the Billing page.',
+    why: 'It says how the week will end at this pace, and which day to start using the credits up. You type the numbers, because only you can see them. '
+      + 'It says when you typed them, and stops showing a week or a month that is over.',
+  },
   // Row 2.715 (2026-12-22): a club's books, and which earlier one had the same topic.
   {
     type: 'book_club',

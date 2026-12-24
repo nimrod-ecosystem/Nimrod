@@ -149,6 +149,7 @@ export const HEALTH_EXPECT = {
   // (row 2.223) a card that may change only when Next is pressed: silence is its ordinary state.
   didyouknow:  { idle: true },
   book_club:   { idle: true },   // row 2.715: books and notes, waiting to be read
+  whats_left:  { idle: true },   // row 2.725: two bars, waiting to be read
   // (row 2.344) a ball that answers only when asked: silence is its ordinary state.
   ask_ball:    { idle: true },
   // (row 2.309) a song that plays only when asked: silence is its ordinary state.

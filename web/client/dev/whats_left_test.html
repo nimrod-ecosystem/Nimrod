@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>whats_left — a plan's week and a month of credits — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .stage{width:480px;height:400px}
+</style>
+</head>
+<body>
+<h1>What's left — two bars, from numbers somebody typed</h1>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { mountModule, getManifest } from '../module.js';
+import { verbsFor } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { TYPE, planLeft, creditLeft, readForm, leftWords, readDay, daysBetween, dayKey, PLAN_PAGE, CREDIT_PAGE } from '../modules/whats_left.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+const settle = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 5)); };
+function memState(init = {}) {
+  let v = { ...init }; const subs = new Set();
+  return { load: async () => v, get: () => v, set: (p) => { v = { ...v, ...p }; for (const f of [...subs]) f(v); },
+    subscribe: (f) => { subs.add(f); f(v); return () => subs.delete(f); }, flush() {}, destroy() {} };
+}
+const NOW = new Date(2026, 11, 24, 1, 0);
+const base = { planUsed: 12, planResets: '2026-12-26T08:00', planAt: NOW.getTime(), credit: 188, creditEnds: '2027-01-11', creditAt: NOW.getTime() };
+try {
+  section('the plan');
+  const p = planLeft(base, NOW);
+  check('*** what is left, when it starts again, and how the week will end ***', p.left === 88 && /88% of the week is left/.test(p.words[0]) && /Saturday, December 26/.test(p.words[0]) && /about 18% by then/.test(p.words[1]), J(p));
+  check('no guess in the first day of a week', planLeft({ ...base, planResets: '2026-12-30T20:00' }, NOW).words.length === 1);
+  check('running out first says so', /runs out before then/.test(planLeft({ ...base, planUsed: 80 }, NOW).words[1]));
+  check('*** a week that is over shows no old number ***', planLeft(base, new Date(2026, 11, 26, 8, 0)).over === true && !/88/.test(leftWords({ ...base, credit: null }, new Date(2026, 11, 27))));
+  check('nothing typed is nothing said', planLeft({}, NOW) === null && creditLeft({}, NOW) === null && leftWords({}, NOW) === 'Nothing has been typed in yet.');
+
+  section('the credits');
+  const c = creditLeft(base, NOW);
+  check('*** the start day is the credit plan\'s own answer for the same numbers (January 3) ***', dayKey(c.start) === '2027-01-03' && c.use === 148 && /in 10 days/.test(c.words[1]), J(c.words));
+  check('on the day and after it: start now', /Start using it up now/.test(creditLeft(base, new Date(2027, 0, 3, 12)).words[1]) && /now/.test(creditLeft(base, new Date(2027, 0, 9)).words[1]));
+  check('all of it kept back: nothing to use up', creditLeft({ ...base, credit: 40 }, NOW).start === null);
+  check('what is kept back, a day\'s use and the spare days are settings', dayKey(creditLeft({ ...base, keepBack: 0, aDay: 94, spareDays: 0 }, NOW).start) === '2027-01-09');
+  check('the last day still counts; the day after does not', !creditLeft(base, new Date(2027, 0, 11, 23)).over && creditLeft(base, new Date(2027, 0, 12)).over);
+  check('days are counted by the calendar across a clock change', daysBetween(new Date(2026, 9, 31), new Date(2026, 10, 2)) === 2);
+
+  section('what is typed');
+  check('a day that is not real is refused', readDay('2026-02-30') === null && readDay('soon') === null);
+  const bad = (f) => readForm({ planUsed: '', planResets: '', credit: '', creditEnds: '', ...f }, NOW).problem;
+  check('each mistake is said', /0 to 100/.test(bad({ planUsed: '120', planResets: '2026-12-26T08:00' })) && /Pick the day and time/.test(bad({ planUsed: '12' }))
+    && /next seven days/.test(bad({ planUsed: '12', planResets: '2027-02-01T08:00' })) && /dollars/.test(bad({ credit: 'lots', creditEnds: '2027-01-11' }))
+    && /has passed/.test(bad({ credit: '5', creditEnds: '2026-12-01' })) && /at least one/.test(bad({})));
+  check('one of the two is enough, and "$1,188.50" is a number', J(readForm({ credit: '$1,188.50', creditEnds: '2027-01-11' }, NOW).patch) === J({ credit: 1188.5, creditEnds: '2027-01-11', creditAt: NOW.getTime() }));
+
+  section('the panel');
+  const el = document.createElement('div'); el.style.cssText = 'width:320px;height:420px'; document.getElementById('stage').append(el);
+  const bus = createBus(); const st = memState(); const heard = []; let t = NOW;
+  const m = mountModule(TYPE, { mount: el, bus, instanceId: 'wl', state: st, personId: null, now: () => t.getTime(), output: { say: (w) => heard.push(w) } }); m.init?.();
+  await settle();
+  const q = (s) => el.querySelector(s);
+  check('it starts by saying nothing is typed in, with both places to look', (el.textContent.match(/Not typed in yet/g) || []).length === 2 && [...el.querySelectorAll('a')].map((a) => a.href).join() === `${PLAN_PAGE},${CREDIT_PAGE}`);
+  const fill = (o) => { for (const [k, v] of Object.entries(o)) q(`[name=${k}]`).value = v; q('form').requestSubmit(); };
+  q('[data-wl-type]').click();
+  fill({ planUsed: '12', planResets: '2026-12-26T08:00' });
+  check('*** the plan alone can be saved, and draws one bar at 88% ***', st.get().planUsed === 12 && st.get().credit === undefined && el.querySelectorAll('.wl-bar').length === 1 && q('.wl-bar i').style.width === '88%', el.textContent);
+  q('[data-wl-type]').click(); fill({ credit: '188', creditEnds: '2027-01-11' });
+  check('the credits\' bar is measured against the month\'s credits', el.querySelectorAll('.wl-bar i')[1]?.style.width === '94%');
+  t = new Date(2026, 11, 25, 9); q('[data-wl-type]').click(); fill({ planUsed: '20' });
+  check('*** typing one does not make the other look typed today ***', st.get().creditAt === NOW.getTime() && st.get().planAt === t.getTime() && /Typed yesterday/.test(q('[data-wl=credits]').textContent) && /Typed today/.test(q('[data-wl=plan]').textContent));
+  q('[data-wl-type]').click(); q('form').requestSubmit();
+  check('saving with nothing changed means they are still right today', st.get().creditAt === t.getTime() && !q('form'));
+  q('[data-wl-type]').click(); fill({ planUsed: 'x' });
+  check('a mistake keeps the form and says why', !!q('form') && /0 to 100/.test(q('[data-wl-said]').textContent));
+  q('[data-wl-cancel]').click();
+  t = new Date(2026, 11, 27, 9); q('[data-wl-type]').click();
+  check('*** after the week ends the box is empty, and the next week\'s time is offered ***', q('[name=planUsed]').value === '' && q('[name=planResets]').value === '2027-01-02T08:00');
+  bus.publish(`${TYPE}/back`);
+  check('no sideways scroll at 320 wide', q('.wl').scrollWidth <= q('.wl').clientWidth);
+  bus.publish(`${TYPE}/select`); bus.publish(`${TYPE}/select`);
+  check('one switch reaches "Say it", and it reads both', heard.length === 1 && /Claude plan\./.test(heard[0]) && /API credits\./.test(heard[0]), J(heard));
+  m.destroy?.();
+
+  section('where it is listed');
+  check('its verbs, its settings and its card', ['next', 'prev', 'select', 'back'].every((v) => verbsFor(TYPE).includes(v)) && getManifest(TYPE).settings.length === 4 && CATALOG.find((x) => x.type === TYPE)?.stage === 'beta');
+} catch (err) { check('no error', false, String(err?.stack || err)); }
+const s = document.getElementById('summary'); s.textContent = failed ? `${passed} passed, ${failed} FAILED` : `ALL PASS — ${passed} checks`;
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body></html>
