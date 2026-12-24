@@ -647,7 +647,7 @@ export const CATALOG = [
     use: 'touch',
     lead: 'How much of your Claude plan and your API credits is left, so neither goes to waste.',
     needs: 'Two numbers and two dates, typed from your Claude usage page and the Billing page.',
-    why: 'It says how the week will end at this pace, and which day to start using the credits up. You type the numbers, because only you can see them. '
+    why: 'It says how the week will end at this pace, and which day to start using the credits up. You type the numbers, because only you can see them; the plan’s can also come from a file a weekly check writes in your Nimrod folder. '
       + 'It says when you typed them, and stops showing a week or a month that is over.',
   },
   // Row 2.715 (2026-12-22): a club's books, and which earlier one had the same topic.

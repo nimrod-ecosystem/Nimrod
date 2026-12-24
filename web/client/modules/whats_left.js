@@ -8,6 +8,8 @@
 //
 // THE NUMBERS ARE TYPED. Anthropic shows the credits' balance and expiry day on its Billing page only, and an ordinary key cannot read them (its docs,
 // 2026-12-22). So this says when they were typed, stops showing a week or a month that is over, and links to both pages. It calls nothing.
+// THE PLAN'S NUMBER CAN ALSO COME FROM A FILE in the Nimrod folder that a weekly check writes (usage_file.js). The newer of the two is shown, so a
+// number typed after the check stands until the next one. The credits are typed either way.
 //
 // THE START DAY is the credit plan's sum: (balance - kept back) / a day's work, rounded up, plus spare days, counted back from the expiry day.
 //   a day's work $28   measured 2026-11: about $140 in five days, with somebody sending the jobs and checking them.
@@ -16,6 +18,7 @@
 // Each is a setting, because each is one account's figure.
 
 import { registerModule } from '../module.js';
+import { readUsage, allowUsage } from '../usage_file.js';
 
 export const TYPE = 'whats_left';
 export const PLAN_PAGE = 'https://claude.ai/settings/usage';
@@ -83,7 +86,13 @@ export function creditLeft(s, now) {
   return { over: false, left: s.credit, use, start, words };
 }
 
-const typedWords = (at, now) => { const n = daysBetween(new Date(Number(at)), now); return `Typed ${n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`}.`; };
+/** What a reading from the file changes on the panel's row, or null when the row already has something as new. PURE. */
+export function fromFile(usage, s) {
+  if (!usage || usage.at <= (Number(s.planAt) || 0)) return null;
+  return { planUsed: usage.used, planResets: timeKey(new Date(usage.resets)), planAt: usage.at, planBy: 'check' };
+}
+
+const typedWords = (at, now, by) => { const n = daysBetween(new Date(Number(at)), now); return `${by === 'check' ? 'Checked by the weekly check' : 'Typed'} ${n <= 0 ? 'today' : n === 1 ? 'yesterday' : `${n} days ago`}.`; };
 
 /** Everything, for reading aloud. PURE. */
 export function leftWords(s, now) {
@@ -104,7 +113,7 @@ export function readForm(f, now) {
     const d = readDay(resets);
     if (!d) return { problem: 'Pick the day and time the plan’s week starts again.' };
     if (d <= now || d > addDays(now, 8)) return { problem: 'The plan’s week starts again within the next seven days. Check the day.' };
-    Object.assign(patch, { planUsed: n, planResets: resets, planAt: at });
+    Object.assign(patch, { planUsed: n, planResets: resets, planAt: at, planBy: 'typed' });
   }
   const [credit, ends] = pair(f.credit, f.creditEnds);
   if (credit || ends) {
@@ -138,17 +147,18 @@ registerModule(
     const { mount, bus, state } = ctx;
     const now = () => (typeof ctx.now === 'function' ? new Date(ctx.now()) : new Date());
     const row = () => state?.get?.() || {};
-    let el = null, typing = false, lit = -1, timer = null, off = () => {}, drawn = '';
+    let el = null, typing = false, lit = -1, timer = null, fileTimer = null, folder = '', off = () => {}, drawn = '';
 
-    const part = (name, m, share, at, page, where) => `<section data-wl="${name}"><h2>${name === 'plan' ? 'Claude plan, this week' : 'API credits, this month'}</h2>
+    const part = (name, m, share, at, page, where, by) => `<section data-wl="${name}"><h2>${name === 'plan' ? 'Claude plan, this week' : 'API credits, this month'}</h2>
       ${m && !m.over ? `<div class="wl-bar" role="img" aria-label="${Math.round(share)}% left"><i style="width:${share}%"></i></div>` : ''}
       ${m ? m.words.map((w) => `<p>${esc(w)}</p>`).join('') : '<p>Not typed in yet.</p>'}
-      <p class="wl-hint">${m && !m.over ? `${typedWords(at, now())} ` : ''}See it: <a href="${page}" target="_blank" rel="noopener">${where}</a></p></section>`;
+      <p class="wl-hint">${m && !m.over ? `${typedWords(at, now(), by)} ` : ''}See it: <a href="${page}" target="_blank" rel="noopener">${where}</a></p></section>`;
     function showHtml() {
       const s = row(), t = now(), p = planLeft(s, t), c = creditLeft(s, t);
-      return `${part('plan', p, p?.left, s.planAt, PLAN_PAGE, 'your Claude usage page')}
+      return `${part('plan', p, p?.left, s.planAt, PLAN_PAGE, 'your Claude usage page', s.planBy)}
         ${part('credits', c, Math.min(100, (100 * (c?.left || 0)) / num(s.creditOf, 200, 1, 1000)), s.creditAt, CREDIT_PAGE, 'the Billing page, under Promotional credits')}
-        <div class="wl-row"><button type="button" data-wl-say>Say it</button><button type="button" data-wl-type>Type the numbers</button></div>`;
+        <div class="wl-row"><button type="button" data-wl-say>Say it</button><button type="button" data-wl-type>Type the numbers</button>
+        ${folder === 'ask' ? '<button type="button" data-wl-allow>Allow the Nimrod folder, to read the weekly check</button>' : ''}</div>`;
     }
     function formHtml() {
       const s = row(), t = now();
@@ -185,10 +195,18 @@ registerModule(
     }
     const say = () => ctx.output?.say?.(leftWords(row(), now()), { source: TYPE });
     function show(form) { typing = form; if (lit >= 0) lit = 0; draw(true); el.scrollTop = 0; el.querySelector(form ? 'input' : '[data-wl-type]')?.focus(); }
+    async function look() {
+      const r = await (ctx.readUsage || readUsage)();
+      if (!el) return;
+      folder = r.state;
+      const patch = fromFile(r.usage, row());
+      if (patch) state.set(patch);
+      draw();
+    }
     function onClick(e) {
       const b = e.target?.closest?.('button');
       if (!b) return;
-      if ('wlSay' in b.dataset) say(); else if ('wlType' in b.dataset) show(true); else if ('wlCancel' in b.dataset) show(false);
+      if ('wlAllow' in b.dataset) (ctx.allowUsage || allowUsage)().then(look); else if ('wlSay' in b.dataset) say(); else if ('wlType' in b.dataset) show(true); else if ('wlCancel' in b.dataset) show(false);
     }
     function onSubmit(e) {
       e.preventDefault();
@@ -203,7 +221,7 @@ registerModule(
       // Nothing changed, with numbers there already: they were checked and are still right, so they count as typed today.
       if (r.problem && !v.planUsed && !v.planResets && !v.credit && !v.creditEnds) {
         const t = now(), patch = {};
-        if (planLeft(s, t) && !planLeft(s, t).over) patch.planAt = t.getTime();
+        if (planLeft(s, t) && !planLeft(s, t).over) Object.assign(patch, { planAt: t.getTime(), planBy: 'typed' });
         if (creditLeft(s, t) && !creditLeft(s, t).over) patch.creditAt = t.getTime();
         if (Object.keys(patch).length) { state.set(patch); show(false); return; }
       }
@@ -226,11 +244,13 @@ registerModule(
         bus.subscribe(`${TYPE}/select`, () => { if (lit < 0) walk(1); else stops()[lit]?.click(); });
         bus.subscribe(`${TYPE}/back`, () => { if (typing) show(false); });
         timer = setInterval(() => draw(), 60000);        // "in 3 days" becomes "in 2 days" on a screen left open
-        draw();
+        // Ten minutes: the file changes once a week, and this only has to beat somebody walking up to a screen left open.
+        fileTimer = setInterval(look, 600000);
+        draw(); look();
       },
       onResize() {},
       onHide() { state?.flush?.(); },
-      destroy() { clearInterval(timer); off(); el = null; },
+      destroy() { clearInterval(timer); clearInterval(fileTimer); off(); el = null; },
     };
   },
 );

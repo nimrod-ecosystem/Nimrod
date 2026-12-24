@@ -22,7 +22,8 @@ import { createBus } from '../bus.js';
 import { mountModule, getManifest } from '../module.js';
 import { verbsFor } from '../actions.js';
 import { CATALOG } from '../modules_catalog.js';
-import { TYPE, planLeft, creditLeft, readForm, leftWords, readDay, daysBetween, dayKey, PLAN_PAGE, CREDIT_PAGE } from '../modules/whats_left.js';
+import { newestUsage, readUsage, USAGE_FILE } from '../usage_file.js';
+import { TYPE, fromFile, planLeft, creditLeft, readForm, leftWords, readDay, daysBetween, dayKey, PLAN_PAGE, CREDIT_PAGE } from '../modules/whats_left.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -96,6 +97,27 @@ try {
   bus.publish(`${TYPE}/select`); bus.publish(`${TYPE}/select`);
   check('one switch reaches "Say it", and it reads both', heard.length === 1 && /Claude plan\./.test(heard[0]) && /API credits\./.test(heard[0]), J(heard));
   m.destroy?.();
+
+  section('the weekly check\'s file');
+  const csv = 'read_at,used_percent,resets_at\n2026-12-24T18:00:00-05:00,13,2026-12-26T08:00:00-05:00\n2026-12-17T18:00:00-05:00,40,2026-12-19T08:00:00-05:00\nnonsense,5\n2026-12-25T18:00:00-05:00,130,2026-12-26T08:00:00-05:00\n';
+  const u = newestUsage(csv);
+  check('*** the newest good line is used; a bad line is passed over ***', u.used === 13 && u.at === Date.parse('2026-12-24T18:00:00-05:00') && newestUsage('') === null && newestUsage('a,b,c') === null, J(u));
+  check('*** a number typed after the check stands, and an older one gives way ***', fromFile(u, { planAt: u.at + 1 }) === null && fromFile(u, { planAt: u.at - 1 }).planUsed === 13 && fromFile(null, {}) === null);
+  const dir = (text) => ({ getFileHandle: async (n) => { if (text == null || n !== USAGE_FILE) throw Object.assign(new Error('no'), { name: 'NotFoundError' }); return { getFile: async () => new File([text], n) }; } });
+  const from = (o) => readUsage({ store: {}, find: async () => o });
+  check('no folder, not allowed yet, no file, a file: each is its own answer', (await from({ source: 'none' })).state === 'none' && (await from({ source: 'root', permission: 'prompt' })).state === 'ask'
+    && (await from({ source: 'root', permission: 'granted', dir: dir(null) })).state === 'empty' && (await from({ source: 'root', permission: 'granted', dir: dir(csv) })).usage.used === 13);
+  {
+    const e2 = document.createElement('div'); document.getElementById('stage').append(e2);
+    const s2 = memState(); let ok = false;
+    const m2 = mountModule(TYPE, { mount: e2, bus: createBus(), instanceId: 'wm', state: s2, personId: null, now: () => u.at + 60000,
+      readUsage: async () => (ok ? { state: 'ok', usage: u } : { state: 'ask', usage: null }), allowUsage: async () => { ok = true; return true; } });
+    m2.init?.(); await settle();
+    check('when the browser wants a press, there is a button for it', !!e2.querySelector('[data-wl-allow]') && !s2.get().planAt);
+    e2.querySelector('[data-wl-allow]')?.click(); await settle();
+    check('*** then the bar fills in, and says the check did it ***', e2.querySelector('.wl-bar i')?.style.width === '87%' && /Checked by the weekly check today/.test(e2.textContent) && !e2.querySelector('[data-wl-allow]'), e2.textContent);
+    m2.destroy?.();
+  }
 
   section('where it is listed');
   check('its verbs, its settings and its card', ['next', 'prev', 'select', 'back'].every((v) => verbsFor(TYPE).includes(v)) && getManifest(TYPE).settings.length === 4 && CATALOG.find((x) => x.type === TYPE)?.stage === 'beta');
