@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>postcard_train — the maps, the shortest way, the postcards, and the panel on one press — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #live{width:960px;height:540px;border:1px solid #e4e0c2;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>postcard_train — Postcard Express (row 2.767)</h1>
+<p>The rules on their own (<code>postcard_train.js</code>), the cards, then the panel played with <code>select</code> and nothing
+else. Time is stepped by hand. The one at the bottom is real, to play.</p>
+<div id="summary">running…</div>
+<div id="results"></div>
+<div id="live"></div>
+<script type="module">
+import '../modules/postcard_train.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { mulberry32 } from '../rng.js';
+import { auditFields } from '../settings_audit.js';
+import { normalizeField } from '../settings_fields.js';
+import * as T from '../postcard_train.js';
+import { PEOPLE, CARDS, CARD_COUNT, personOf, readCarried, carriedCount, pickPeople, cardFor } from '../postcard_train_cards.js';
+import { HOUSE_KINDS } from '../postcard_train_art.js';
+import { GAME, DEFAULTS, REST_ROUNDS, TRACK_MS, alongRoute, cardWords } from '../modules/postcard_train.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+function fakeState(initial = {}) {
+  let v = { ...initial };
+  const subs = new Set();
+  return { get: () => v, set(p) { v = { ...v, ...p }; for (const fn of [...subs]) fn(v); },
+    subscribe(fn) { subs.add(fn); fn(v); return () => subs.delete(fn); }, flush() {}, load: async () => {}, startPolling() {}, destroy() {} };
+}
+let count = 0;
+const open = [];
+function mount({ saved = {}, seed = 3, size = [960, 540], still = false, real = false } = {}) {
+  const host = real ? document.getElementById('live') : document.createElement('div');
+  if (!real) { host.style.cssText = `position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:${size[0]}px;height:${size[1]}px`; document.body.append(host); }
+  const said = [], bus = createBus(), state = fakeState(saved);
+  let now = 0, id = 0;
+  const timers = new Map(), frames = new Map();
+  const fake = real ? {} : {
+    setTimer: (fn, ms) => { timers.set(++id, { fn, at: now + ms }); return id; }, clearTimer: (h) => timers.delete(h),
+    clock: { now: () => now, request: (cb) => { frames.set(++id, cb); return id; }, cancel: (h) => frames.delete(h) }, reducedMotion: still };
+  const inst = mountModule(GAME, { mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null, instanceId: `pt${++count}`,
+    output: { say: (t) => { said.push(t); return `u${said.length}`; }, cancel() {} }, rand: mulberry32(seed), makeAudioContext: createFakeAudioContext, ...fake });
+  inst.init(); open.push(inst);
+  const t = { inst, host, bus, state, said, probe: () => inst.impl.__probe(), pub: (v) => bus.publish(`${GAME}/${v}`), timers,
+    wait(ms) { for (const end = now + ms; now < end;) { now = Math.min(end, now + 50);
+      for (const [h, x] of [...timers]) if (x.at <= now) { timers.delete(h); x.fn(); }
+      const f = [...frames.values()]; frames.clear(); for (const cb of f) cb(now); } },
+    // One switch: wait until `ok(item)` is lit, then press. Nothing else is ever sent.
+    one(ok) { for (let i = 0; i < 60; i++) { const p = t.probe(); if (p.items[p.lit] && ok(p.items[p.lit])) { t.pub('select'); return true; } t.wait(DEFAULTS.light); } return false; },
+    ride() { for (let i = 0; i < 100 && t.probe().phase === 'move'; i++) t.wait(TRACK_MS); } };
+  return t;
+}
+const styled = (t) => new Promise((r) => { const l = t.host.querySelector('link'); if (l.sheet) r(); else l.addEventListener('load', r); });
+
+(async () => {
+try {
+  section('the maps');
+  for (const level of T.LEVEL_IDS) {
+    let bad = 0, sum = 0, ms = 0, choice = 0; const N = 40;
+    for (let s = 1; s <= N; s++) {
+      const t0 = performance.now();
+      const m = T.newMap({ level, tall: s % 2 === 0, rand: mulberry32(s) });
+      ms = Math.max(ms, performance.now() - t0);
+      const L = T.LEVELS[level];
+      const grass = new Set([...m.houses, T.trackId(m, m.start.at, m.start.dir)].map((h) => T.grassOf(m, h).join()));
+      if (!m || m.houses.length !== L.houses || grass.size !== L.houses + 1 || !T.neverStuck(m) || !(m.best > 0)) bad++;
+      if (T.waysAt(m, m.start).length > 1) choice++;
+      // Follow the best way: it takes exactly as many tracks as it says.
+      const t = T.newTrip(m);
+      while (t.left.length && t.gone < 200) T.travel(t, T.bestWay(t));
+      if (t.gone !== m.best) bad++;
+      sum += m.best;
+    }
+    check(`${level}: 40 maps, every house reachable from anywhere, one to a square of grass, and the best way is as long as it says (${(sum / N).toFixed(1)} tracks on average, ${ms.toFixed(0)} ms at most)`, bad === 0, `${bad} bad`);
+    check(`${level}: the first press has a choice`, choice >= N - 1, `${choice} of ${N}`);
+  }
+  check('a harder level is a longer trip', (() => { const f = (l) => T.newMap({ level: l, rand: mulberry32(9) }).best; return f('easy') < f('hard') && f('hard') < f('long'); })());
+  {
+    // Any way at all gets there in the end: pick at random and never look.
+    const rand = mulberry32(77); let worst = 0;
+    for (let s = 0; s < 30; s++) { const t = T.newTrip(T.newMap({ level: 'hard', rand })); while (t.left.length && t.gone < 5000) { const w = T.waysAt(t.map, t.place); T.travel(t, w[Math.floor(rand() * w.length)]); } worst = Math.max(worst, t.gone); }
+    check(`pressing at random still delivers everything (the longest of 30 took ${worst} tracks)`, worst < 5000);
+    const t = T.newTrip(T.newMap({ rand })); const before = J(t.place);
+    check('the train cannot turn back', T.travel(t, T.opposite(t.place.dir)) === null && J(t.place) === before && t.gone === 0);
+  }
+  check('left, straight on and right are the train’s own', T.wayWord({ dir: 2 }, 1) === 'left' && T.wayWord({ dir: 2 }, 2) === 'straight on' && T.wayWord({ dir: 2 }, 3) === 'right');
+  check('stars: three for the shortest, two up to half as far again, and never none', J([10, 11, 15, 16, 900].map((n) => T.starsFor(n, 10))) === '[3,2,2,1,1]');
+
+  section('the postcards');
+  check(`eight people with six cards each, ${CARD_COUNT} in all, and a house of a different shape each`, PEOPLE.length === 8 && Object.values(CARDS).every((l) => l.length === 6)
+    && new Set(PEOPLE.map((p) => p.house)).size === 8 && PEOPLE.every((p) => HOUSE_KINDS.includes(p.house)));
+  check('every card is from somebody on the line, never from the person it goes to, and no two say the same', Object.entries(CARDS).every(([to, l]) => l.every((c) => personOf(c.from) && c.from !== to))
+    && new Set(Object.values(CARDS).flat().map((c) => c.text)).size === CARD_COUNT);
+  {
+    const long = Object.values(CARDS).flat().filter((c) => c.text.length > 125).map((c) => c.text);
+    check('each is short enough to read while the train goes on (125 letters)', !long.length, long.join(' / '));
+    let carried = readCarried({ olive: 'x', walt: 99, dot: -3 });
+    check('a saved count that makes no sense is put right', carried.olive === 0 && carried.walt === 6 && carried.dot === 0);
+    carried = readCarried(null); let trips = 0;
+    const rand = mulberry32(4);
+    while (carriedCount(carried) < CARD_COUNT && trips < 100) { trips++; for (const p of pickPeople(2, carried, rand)) if (cardFor(p, carried, rand).isNew) carried[p]++; }
+    check('the people with the most still to come go first, so easy trips carry every card in 24', trips === 24, String(trips));
+    check('after the last card an old one comes again', cardFor('dot', carried, rand).isNew === false && !!cardFor('dot', carried, rand).text);
+  }
+
+  section('the panel, on one press');
+  {
+    const t = mount();
+    check('it opens on the first page, with Set off lit', t.probe().phase === 'cover' && t.probe().items[t.probe().lit].key === 'go' && !!t.host.querySelector('.pt-tally svg'));
+    t.wait(DEFAULTS.light); check('the light moves to the next button by itself', t.probe().items[t.probe().lit].key === 'level');
+    t.pub('select'); check('a press on it is the next level, and the light stays there', t.probe().cfg.level === 'medium' && t.probe().items[t.probe().lit].key === 'level' && t.state.get().level === 'medium');
+    for (let i = 0; i < 3; i++) t.pub('select');
+    check('round to easy again', t.probe().cfg.level === 'easy');
+    check('one switch sets off', t.one((i) => i.key === 'go') && t.probe().phase === 'choose' && t.probe().trip.left.length === 2);
+    check('at the easy level the light starts on the best way, which has the star', t.probe().items[t.probe().lit].best === true);
+    const was = J(t.probe().trip.place);
+    t.wait(5000);
+    check('nothing moves without a press', J(t.probe().trip.place) === was && t.probe().phase === 'choose');
+    let guard = 0;
+    while (t.probe().phase !== 'done' && guard++ < 60) { if (t.probe().phase === 'choose') t.one((i) => i.best); t.ride(); }
+    const p = t.probe();
+    check('following the star with one switch finishes the trip by the shortest way, with three stars', p.phase === 'done' && p.stars === 3 && p.trip.gone === p.trip.map.best, `${p.phase} ${p.stars}`);
+    check('two postcards were carried, kept, and counted', carriedCount(p.carried) === 2 && carriedCount(t.state.get().carried) === 2 && p.trips === 1);
+    check('the last card is there to read', t.host.querySelector('.pt-card p').textContent === p.card.text);
+    check('nothing was said aloud unasked', t.said.length === 0);
+    check('one switch goes on to the next trip', t.one((i) => i.key === 'go') && t.probe().phase === 'choose' && t.probe().trip.gone === 0);
+    t.inst.destroy(); t.pub('select'); t.wait(10000);
+    check('a closed panel answers nothing and leaves no timer', t.timers.size === 0);
+  }
+  {
+    const t = mount({ seed: 5 });
+    t.pub('select');
+    const n = t.probe().items.length;
+    t.wait(DEFAULTS.light * (REST_ROUNDS * n + 2));
+    check('with nobody pressing the light rests', t.probe().resting && !t.probe().ticking && !t.host.querySelector('.pt-way[data-on="1"]'));
+    const gone = t.probe().trip.gone; t.pub('select');
+    check('the next press only wakes it', !t.probe().resting && t.probe().trip.gone === gone && t.probe().phase === 'choose' && !!t.host.querySelector('.pt-way[data-on="1"]'));
+    const lit = t.probe().lit; t.pub('next');
+    check('Next moves the light by hand, and then it stays put', t.probe().lit === (lit + 1) % n && (t.wait(9000), t.probe().lit === (lit + 1) % n));
+    t.pub('prev'); check('Previous moves it back', t.probe().lit === lit);
+    t.inst.destroy();
+  }
+  {
+    const t = mount({ saved: { light: 0, level: 'medium', hint: 'off' }, seed: 8 });
+    t.pub('select'); const lit = t.probe().lit; t.wait(20000);
+    check('two switches: the light waits for Next', t.probe().lit === lit && !t.probe().resting && /Next moves the light/.test(t.host.querySelector('.pt-say').textContent));
+    check('with the star off there is no star', t.probe().items.every((i) => !i.best));
+    t.inst.destroy();
+  }
+  {
+    const t = mount({ saved: { level: 'hard', sayAloud: true }, still: true, seed: 21 });
+    t.pub('select'); let g = 0;
+    while (t.probe().phase !== 'done' && g++ < 200) t.pub('select');
+    check('reduced motion: the train is at its next stop at once, and no frame is ever asked for', !t.probe().moving);
+    const any = mulberry32(5);
+    for (let i = 0; t.probe().phase !== 'done' && i < 3000; i++) { if (any() < 0.6) t.pub('next'); t.pub('select'); }
+    check('a trip at a hard level finishes, with at least one star', t.probe().phase === 'done' && t.probe().stars >= 1);
+    check('read aloud when asked for: one for each card', t.said.length === 5 && /^Dear /.test(t.said[0]), String(t.said.length));
+    t.inst.destroy();
+  }
+  {
+    const nearly = Object.fromEntries(PEOPLE.map((p) => [p.id, 6])); nearly.dot = 5; nearly.pip = 5;
+    const t = mount({ saved: { carried: nearly, trips: 23 }, still: true });
+    t.pub('select'); for (let i = 0; i < 40 && t.probe().phase !== 'done'; i++) t.pub('select');
+    check('after the last of all the cards, the train gets one of its own', t.probe().finale && /cake/.test(t.host.querySelector('.pt-card').textContent) && t.state.get().sawEnd === true);
+    check('and the postcards can be started over', t.host.querySelector('[data-key="story"]') !== null);
+    t.host.querySelector('[data-key="story"]').click();
+    check('...which starts the count again', carriedCount(t.probe().carried) === 0 && t.probe().phase === 'done');
+    t.inst.destroy();
+  }
+  {
+    const t = mount({ seed: 14 }); t.pub('select');
+    t.host.style.opacity = '1'; await styled(t); t.inst.impl.onResize();
+    const other = t.probe().items.find((i) => !i.best);
+    const r = t.host.querySelector(`[data-way="${other.d}"] circle`).getBoundingClientRect();
+    t.host.querySelector('.pt-map svg').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 }));
+    check('a touch on an arrow goes that way, whichever is lit', t.probe().phase === 'move' && t.probe().trip.place.dir === other.d);
+    t.pub('select'); check('a press while the train is moving does nothing', t.probe().trip.gone === 1);
+    t.inst.destroy(); t.host.remove();
+    const m = T.newMap({ rand: mulberry32(2) }), tr = T.newTrip(m), route = [{ ...tr.place }]; T.travel(tr, T.bestWay(tr)); route.push({ ...tr.place });
+    const a = alongRoute(m, route, 0), b = alongRoute(m, route, 0.0001), z = alongRoute(m, route, 1);
+    check('the train does not jump as it sets off, and ends half way along the next track', Math.hypot(a.x - b.x, a.y - b.y) < 0.1 && [z.x % 50, z.y % 50].every((v) => Math.abs(v) < 0.01));
+  }
+
+  section('it fits, and an arrow can be touched');
+  for (const size of [[960, 540], [390, 700], [360, 560], [1280, 720], [480, 320]]) {
+    for (const level of ['easy', 'long']) {
+      const t = mount({ size, saved: { level }, seed: 6, still: true });
+      await styled(t);
+      const inside = () => { const b = t.host.getBoundingClientRect(); return [...t.host.querySelectorAll('.pt-title,.pt-map,.pt-btn,.pt-say,.pt-tally svg')].filter((el) => { const r = el.getBoundingClientRect(); return r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1; }).map((e) => e.className); };
+      const cover = inside();
+      t.pub('select'); t.inst.impl.onResize();
+      const svg = t.host.querySelector('.pt-map svg'), one = svg.getScreenCTM().a * 80;   // what counts as on an arrow: 40 each way
+      const play = inside();
+      for (let i = 0; i < 3000 && t.probe().phase !== 'done'; i++) { const b = t.probe().items.findIndex((x) => x.d === T.bestWay(t.probe().trip)); while (t.probe().lit !== b) t.pub('next'); t.pub('select'); }
+      const done = inside();
+      const side = t.host.querySelector('.pt-side');
+      check(`${size.join(' x ')}, ${level}: all on the panel; an arrow is ${one.toFixed(0)} px to touch`, !cover.length && !play.length && !done.length && side.scrollHeight <= side.clientHeight + 1 && one >= 24,
+        `cover ${cover} / play ${play} / done ${done} / ${side.scrollHeight} in ${side.clientHeight}`);
+      t.inst.destroy(); t.host.remove();
+    }
+  }
+
+  section('its settings');
+  {
+    const fields = getManifest(GAME).settings;
+    const errs = auditFields(fields.map(normalizeField).filter(Boolean), { type: GAME }).filter((x) => x.severity !== 'info');
+    check('the settings audit finds nothing to warn about', !errs.length, J(errs));
+    check('each default is one of its choices', fields.filter((f) => f.kind === 'choice' && DEFAULTS[f.key] !== undefined).every((f) => f.options.some((o) => o.value === DEFAULTS[f.key]) && f.default === DEFAULTS[f.key]));
+    check('a card in words', cardWords({ to: 'dot', ...CARDS.dot[0] }).startsWith('Dear Dot, The tall striped tower'));
+  }
+  mount({ real: true });
+} catch (err) {
+  check('the suite ran to the end without throwing', false, String(err && err.stack || err));
+}
+for (const i of open.slice(0, -1)) { try { i.destroy(); } catch { /* gone */ } }
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>
