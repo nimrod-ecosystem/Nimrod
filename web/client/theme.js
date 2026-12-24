@@ -562,6 +562,9 @@ export const ACCENT_VARS = ['--accent', '--link', '--accent-warm-deep'];
 // (2026-10-05) A follow choice ("With the seasons") paints today's theme for it (`paintedTheme`), and the
 // id RETURNED is that painted theme's, so every caller's `THEMES[applyTheme(...)]` is still a real theme.
 // `now`/`lat`/`holidays` pass through to paintedTheme, for a suite.
+let pageThemeId = null;
+/** The choice the page's own <html> is wearing now (what it was asked for, e.g. "device"), or null before the first. */
+export const pageTheme = () => pageThemeId;
 export function applyTheme(rootEl, id, opts = {}) {
   const { flashLimit, motion, now, lat, holidays, device, sceneSettings } = opts || {};
   const theme = paintedTheme(id, { now, lat, holidays, device });
@@ -569,6 +572,7 @@ export function applyTheme(rootEl, id, opts = {}) {
   // (row 2.164, 2026-10-31) THE PAGE'S OWN <html>, WHILE THE PAGE IS STILL FINDING OUT ITS THEME: asked for, not
   // painted (see `holdPageTheme` below). The id returned is the one that WILL be painted, so callers are unchanged.
   if (holdTakes(rootEl, id, opts)) return resolved;
+  if (typeof document !== 'undefined' && rootEl === document.documentElement) pageThemeId = id;
   const vars = theme.vars;
   // Every property written, kept so the page's <html> can be painted with exactly this before its scripts load
   // next time (`savePageLook`, theme_boot.js). Only the page's own <html> is saved; a panel's box is not a page.

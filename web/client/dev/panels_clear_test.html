@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>panels follow the main background: no module paints a sheet of its own over it — test</title>
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;margin:24px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+  #stage{width:900px;height:620px;position:relative;border:1px dashed #999}
+</style>
+</head>
+<body>
+<h1>Every module lets the panel's background through</h1>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="stage"></div>
+<script type="module">
+import { mountEmbeddedKiosk } from '../module_try.js';
+import { CATALOG } from '../modules_catalog.js';
+import '../kiosk.js';
+import { getManifest } from '../module.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+// How see-through a computed colour is: 0 nothing painted, 1 solid.
+function alphaOf(c) {
+  if (!c || c === 'transparent') return 0;
+  const m = /^rgba?\(([^)]+)\)/.exec(c);
+  if (m) { const p = m[1].split(/[\s,/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; }
+  const n = /\/\s*([\d.]+)\s*\)$/.exec(c);
+  return n ? parseFloat(n[1]) : 1;
+}
+// One element that paints a solid colour over most of the panel. SHEET .7 of the panel: under that it is a card, a board
+// or a picture somebody is looking at, not the panel's background. A measuring line, not a setting.
+const SHEET = 0.7;
+function sheets(mod) {
+  const P = mod.getBoundingClientRect();
+  const area = P.width * P.height;
+  const got = [];
+  for (const el of mod.querySelectorAll('*')) {
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.5) continue;
+    if (alphaOf(cs.backgroundColor) < 0.9) continue;
+    const r = el.getBoundingClientRect();
+    const w = Math.min(r.right, P.right) - Math.max(r.left, P.left), h = Math.min(r.bottom, P.bottom) - Math.max(r.top, P.top);
+    if (w > 0 && h > 0 && (w * h) / area >= SHEET) got.push(`${el.tagName.toLowerCase()}.${String(el.className?.baseVal ?? el.className).split(' ').join('.')} ${cs.backgroundColor} ${Math.round(100 * w * h / area)}%`);
+  }
+  return got;
+}
+const only = new URLSearchParams(location.search).get('only');
+// PICTURES, NOT PANELS: the whole panel is the thing looked at (a drawn room; a drawn pattern), so it is meant to fill it.
+const PICTURES = ['room', 'shader'];
+const types = CATALOG.map((c) => c.type).filter((t, i, a) => t && getManifest(t) && !PICTURES.includes(t) && a.indexOf(t) === i && (!only || only.split(',').includes(t)));
+const stage = document.getElementById('stage');
+for (const type of types) {
+  let e = null;
+  try {
+    e = await mountEmbeddedKiosk({ stage, type });
+    await sleep(500);
+    const mod = stage.querySelector('.k-mod');
+    if (!mod) { check(`${type}: drawn`, false); continue; }
+    const s = sheets(mod);
+    check(`${type}: the panel's own background shows`, stage.querySelector('.kiosk').dataset.panelSurface === 'clear' && !s.length, s.join(' | '));
+  } catch (err) { check(`${type}: mounts`, false, String(err)); }
+  finally { try { e?.destroy(); } catch { /* gone */ } }
+}
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>

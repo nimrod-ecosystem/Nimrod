@@ -304,7 +304,7 @@ import { readConfig, writeConfig, bootPlan, markHopped, hasHopped,
          RESTART_HEADING, restartField, restartValue, restartPatch, RESTART_KEY,
          isColdStart, hasBootParam, withoutBootParam, markTab, markKeepPlace, takeKeepPlace } from './restart.js';
 import { takePreviewLayout } from './preview.js';
-import { applyTheme, listThemes, DEFAULT_THEME, THEMES, pageLookPainted, PAGE_THEME_WAIT_MS } from './theme.js';
+import { pageTheme, applyTheme, listThemes, DEFAULT_THEME, THEMES, pageLookPainted, PAGE_THEME_WAIT_MS } from './theme.js';
 import { syncScene } from './livescene.js';
 // Seasons and the sky outside (2026-10-05): "With the seasons" and a wallpaper that follows the weather.
 import { paintedTheme, isFollowTheme, followsSeasons, DEVICE_THEME, isDeviceTheme } from './theme.js';
@@ -654,6 +654,10 @@ export async function mountKiosk(root, {
   // `openAIStore`, modules/nimrod.js). Argued: the other per-person readers (music favourites, avatars...) keep today's preview
   // behaviour; giving every module a person's real records on a page that is only being tried is a wider choice.
   personHost = null,
+  // *** `personLook` -- THE PERSON'S MAIN LOOK, FOR AN EMBED (2026-12-23; person_look.js argues it). *** Read only when
+  // `embedded`: `{ get, set, subscribe }`, already loaded. It is the `person` level of the look (LOOK_ORDER), which a real
+  // screen reads from the person's row itself. Null: an embed with no person level, as before.
+  personLook = null,
   fullscreenElement = () => (typeof document !== 'undefined' ? document.fullscreenElement : null),
   // *** THE SPEECH RECOGNISER, BY WHICH ENGINE THE PERSON CHOSE (2026-09-30). *** Called ONLY when a
   // person's row turns spoken commands (or subtitles) on - never at boot. `null` means "none here", and
@@ -1255,6 +1259,7 @@ export async function mountKiosk(root, {
   let speechStatus = 'off';      // off | no-local | no-browser | no-mic | blocked | listening | subtitles-only | elsewhere
   let voiceLock = null;          // (note HZ 1) this computer's one listening page (voice_lock.js), made when speech is first wanted
   let speechWantRow = null;      // the person's row speech was last asked to run with, started when the lock is granted
+  let offPersonLook = null;      // an embedded screen's watch on the person's main look (`personLook`)
   let offEmbedVoice = null;      // (note HZ 1) an embedded screen's watch on the person's row, for voice only
   let missStore = null;          // speech_misses.js, only while `speechMissLog` is on
   let offMissSchedule = null;
@@ -3154,7 +3159,7 @@ export async function mountKiosk(root, {
     const p = levelLayers().person;
     const v = p && p[key];
     if (v === undefined || v === null || v === '') return undefined;
-    return personInputs?.set ? 'the person this screen is for chose this; a pick here changes it for them, on every screen of theirs'
+    return lookRow()?.set ? 'the person this screen is for chose this; a pick here changes it for them, on every screen of theirs'
       : 'the person this screen is for chose this, and it comes first';
   }
   // *** A PICK ON THE MENU'S LOOK ROWS CHANGES WHAT SHOWS (Mike, 2026-11-08: "I can't change the theme from the theme
@@ -3165,10 +3170,18 @@ export async function mountKiosk(root, {
   // written, else the dashboard or screen, as before. FOR: a pick that visibly does nothing is the fault. AGAINST: a pick
   // at one screen then changes the person's other screens too; that is already what the person's level IS (it is
   // showing on all of them), and the row says so before the pick (`personLookNote`). The order itself is unchanged.
+  // *** PANEL BACKGROUNDS ARE ONE MAIN SETTING (Mike, 2026-12-23: "There should be a main setting ... It should follow that
+  // unless I change it on an app"). *** While nobody had chosen for the person, a pick here was kept on the one dashboard
+  // showing, so every other dashboard and module had to be set again. Now a pick is the person's wherever there is one,
+  // and one panel's own "This panel's background" still wins over it. AGAINST, said: a dashboard can no longer be given
+  // its own backgrounds from this row; its panels can, one at a time. The theme and the space between panels are still
+  // written where they came from: a dashboard is often made around its theme.
+  const lookRow = () => (embedded ? personLook : (personRow ? personInputs : null));
   function lookWrite(key, value) {
     const from = resolveLevel(key, levelLayers(), { from: 'person', order: LOOK_ORDER }).at;
-    if (from === 'person' && typeof personInputs?.set === 'function') {
-      try { personInputs.set({ [key]: value }); }
+    const mine = lookRow();
+    if ((from === 'person' || key === 'panelSurface') && typeof mine?.set === 'function') {
+      try { mine.set({ [key]: value }); }
       catch (err) { console.error('kiosk: person look', err); themeDoc().set({ [key]: value }); }
       return;
     }
@@ -3196,7 +3209,7 @@ export async function mountKiosk(root, {
   // the solid came from a level kept on the server -- the screen, or the person it is for -- which nothing on screen
   // named. The menu's row now says which level its value is from, so the next time is one look, not an investigation.
   const SURFACE_FROM = Object.freeze({ dashboard: 'chosen on this dashboard', screen: 'chosen for this screen',
-    device: 'chosen on this device', person: 'chosen for the person this screen is for' });
+    device: 'chosen on this device', person: 'the main setting, which every module follows' });
   // After the value on the row ("Solid · chosen for this screen"): settings_fields.js `status`.
   function panelSurfaceFrom() {
     const L = levelLayers();
@@ -3270,6 +3283,7 @@ export async function mountKiosk(root, {
     L.screen = settings.get() || {};
     if (deviceRow) L.device = deviceRow.get();
     if (!embedded && personRow) L.person = personRow;
+    else if (embedded && personLook) L.person = personLook.get() || {};
     return L;
   }
   function levelsHere() {
@@ -3289,6 +3303,9 @@ export async function mountKiosk(root, {
     applyKioskTheme(id);
   }
   await settings.load().catch(() => {});
+  if (embedded && personLook) {
+    offPersonLook = personLook.subscribe?.(() => { if (torn) return; try { syncShownTheme(); } catch (err) { console.error('kiosk: the main look', err); } }) || null;
+  }
   // (row 2.94) the settings somebody kept on this screen's menu after a search: shown at every level.
   const syncKept = (s) => { try { keepFields(Array.isArray(s?.menuKept) ? s.menuKept : []); } catch { /* none kept */ } };
   syncKept(settings.get());
@@ -5831,7 +5848,7 @@ export async function mountKiosk(root, {
     { key: 'instancePanelSurface', label: 'This panel’s background', kind: 'choice', level: 'standard',
       default: 'default',
       options: [
-        { value: 'default', label: 'Use the screen setting' },
+        { value: 'default', label: 'Follow the main setting' },
         { value: 'solid', label: 'Solid' },
         { value: 'veil', label: 'See-through' },
         { value: 'clear', label: 'Fully clear' },
@@ -7245,7 +7262,22 @@ export async function mountKiosk(root, {
   // its dashboard, one level down, exactly as a press of "smaller" would leave it).
   const onFsChange = () => {
     if (!fullscreenElement() && promotedScreen && fsByPromote) { fsByPromote = false; promotedScreen = null; syncPromote(); }
+    embedSceneInFull();
   };
+  // *** THE THEME BEHIND A MODULE IN FULL SCREEN (Mike, 2026-12-23: "I don't know why it always has a solid background
+  // ... I was hoping to see the theme behind it"). *** An embed that wears no theme of its own shows the PAGE's scene
+  // through its clear panels. The browser's full screen shows only the box, and the page's scene is outside it, so every
+  // module there sat on a flat colour whatever its background was set to. While the box is full screen it draws the
+  // page's scene itself, and stops when it comes back.
+  function embedSceneInFull() {
+    if (!embedded || torn || shownTheme()) return;
+    const full = !!fullscreenElement()?.contains?.(kioskEl);
+    const wears = full ? pageTheme() : null;
+    let sceneSettings;
+    try { sceneSettings = sceneSettingsFrom(sceneRow()); } catch { sceneSettings = sceneSettingsFrom({}); }
+    try { syncScene(kioskEl, wears ? paintedTheme(wears) : null, { flashLimit: flashLimitNow, motion: sceneMotion(), sceneSettings }); }
+    catch (err) { console.error('kiosk: the scene in full screen', err); }
+  }
   if (typeof document !== 'undefined') document.addEventListener('fullscreenchange', onFsChange);
   // ESCAPE DEMOTES while something is made bigger -- before anything else hears it (capture, on the window):
   // the menu verb and the plain bar would otherwise take the same key. Not while typing, not with the menu
@@ -11782,6 +11814,7 @@ export async function mountKiosk(root, {
       stopSpeech();
       // (note HZ 1) ...and the computer's voice goes to the next page in line.
       try { voiceLock?.destroy(); } catch { /* already gone */ } voiceLock = null; speechWantRow = null;
+      try { offPersonLook?.(); } catch { /* already gone */ } offPersonLook = null;
       try { offEmbedVoice?.(); } catch { /* already gone */ } offEmbedVoice = null;
       try { enrolPanel?.close(); } catch { /* already gone */ } enrolPanel = null; enrolment = null;
       // A call hosted over the panels hangs up (its module tells the far end), and the notice goes.

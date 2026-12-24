@@ -162,6 +162,8 @@ export const SUITES = [
   // Row 2.62 step 4 (2026-10-07): what played as things in a room (a stack of bricks, a pie, posters), ready-made from
   // Home's Add, each with its reading; and a room's own furniture driven by an automation rule, never written. No server.
   'play_objects',
+  // 2026-12-23: no module paints a solid sheet of its own over the panel's background, so the main setting reaches it.
+  'panels_clear',
   // Row 2.45: the shared miss-flow engine and the games on it, and the sing-along frame.
   'quiz_flow', 'rating', 'think_games', 'word_builder', 'crossword', 'brain_games', 'spelling', 'word_play', 'simple_math', 'name_that', 'karaoke',
   // Row 2.69: the Internet Archive panel and the archive.org reader (archive_org.js), with the metadata fetch stubbed.

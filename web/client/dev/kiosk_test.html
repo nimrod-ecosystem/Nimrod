@@ -916,13 +916,14 @@ const toTab = (m, id) => {
         kiosk.menu.select();
         surfaceLap.push([kiosk.menu.items().find((r) => r.id === 'set:panelSurface')?.hint, ds().panelSurface]);
       }
-      // (row 2.169) The row says where its value is from, after the value: chosen here, it is this screen's.
+      // (row 2.169) The row says where its value is from, after the value. (2026-12-23, DELIBERATELY changed: Mike, "There
+      // should be a main setting ... It should follow that unless I change it on an app". A pick here is the person's.)
       check('it cycles through all three, wraps home, and each step reaches the document',
         JSON.stringify(surfaceLap.map(([h, d]) => [String(h).split(' · ')[0], d]))
           === JSON.stringify([['Solid', 'solid'], ['See-through', 'veil'], ['Fully clear', 'clear']]),
         JSON.stringify(surfaceLap));
-      check('*** and says where it is from: "chosen for this screen" once chosen here (row 2.169) ***',
-        surfaceLap.every(([h]) => / · chosen for this screen$/.test(String(h))), JSON.stringify(surfaceLap));
+      check('*** and says where it is from: the main setting, once chosen here (row 2.169) ***',
+        surfaceLap.every(([h]) => / · the main setting, which every module follows$/.test(String(h))), JSON.stringify(surfaceLap));
     }
     await press('Escape');
 
@@ -1946,7 +1947,7 @@ const toTab = (m, id) => {
     check('this panel’s own background row is reachable from ITS settings, not the screen’s',
       walkToI('set:instancePanelSurface'), ipk.menu.items().map((r) => r.id).join(','));
     check('...and defaults to "use the screen setting"',
-      ipk.menu.items().find((r) => r.id === 'set:instancePanelSurface')?.hint === 'Use the screen setting',
+      ipk.menu.items().find((r) => r.id === 'set:instancePanelSurface')?.hint === 'Follow the main setting',
       ipk.menu.items().find((r) => r.id === 'set:instancePanelSurface')?.hint);
 
     const lap = [];
@@ -1956,7 +1957,7 @@ const toTab = (m, id) => {
     }
     check('*** cycling reaches THIS PANEL’S OWN attribute at every step, and wraps back to "inherit" ***',
       JSON.stringify(lap) === JSON.stringify([
-        ['Solid', 'solid'], ['See-through', 'veil'], ['Fully clear', 'clear'], ['Use the screen setting', null],
+        ['Solid', 'solid'], ['See-through', 'veil'], ['Fully clear', 'clear'], ['Follow the main setting', null],
       ]),
       JSON.stringify(lap));
 

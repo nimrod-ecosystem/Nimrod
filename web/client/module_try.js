@@ -31,6 +31,7 @@ import { createProfilesClient, ensureProfile } from './profile.js';
 import { createState } from './state.js';
 import { createEvents } from './events.js';
 import { createPush } from './push.js';
+import { openPersonLook } from './person_look.js';
 import { createAim } from './aim.js';
 import { attachPointer } from './input_pointer.js';
 import { mountInputRuntime } from './input_runtime.js';
@@ -410,6 +411,10 @@ export function memoryStorage() {
  * the kiosk ignores the saved arrangement (`embedded`). What is real is the instance and the
  * settings; what is deliberately not is the surrounding screen.
  *
+ * `personLook` (2026-12-23): the person's main look, already loaded (person_look.js). Signed in it is opened here when the
+ * page did not hand one in; a TRY has no person of its own, so there the page's is the only way a module that is not on
+ * the screen yet starts from the main setting instead of from nothing.
+ *
  * `reloadPage` here means "rebuild this embed": the kiosk calls it for the recovery ladder's
  * reload rung, for a corrected layout arriving after boot, and after handing the screen to another
  * person. Reloading the modules page would be the wrong reading of any of them.
@@ -459,7 +464,7 @@ export function withoutPanelSwitches(h) {
 // on somebody's screen. Its rows are the person's and the account's (the page's own), not the instance's.
 export const VIRTUAL_SUFFIX = '-here';
 export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState = null, host = null, profileId: givenProfile = null,
-  addIfMissing = true }) {
+  addIfMissing = true, personLook = null }) {
   // Dynamic, so the two hosts above (and every page that only wants THEM) do not drag in the
   // whole kiosk and, with it, every module registration -- `modules.html` deliberately does not
   // register `settings` or `keyboard`.
@@ -469,6 +474,7 @@ export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState =
   let torn = false;
   let busy = false;
   let again = false;
+  let ownLook = null;   // the person's main look, when this box opened it itself (one per boot: it hears the boot's push)
 
   // A panel type needs no arrangement (it goes on the stage). A HUD/ambient type is PLACED in a one-
   // slot layout so it is a panel too -- see the header above.
@@ -487,6 +493,7 @@ export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState =
       // not a screen anybody sits at. Stage 4 makes it the default on a real screen.
       dashboardModule: true,
       ...(host ? { host } : {}),
+      ...(personLook ? { personLook } : {}),
     };
     if (user) {
       const real = createProfilesClient({ user });
@@ -523,6 +530,9 @@ export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState =
         return key === 'settings' ? withoutPanelSwitches(h) : h;
       };
       const wrapped = { makeState: wrapState ? (key, opts = {}, pid = profileId) => wrapState(plainState(key, opts, pid), key) : plainState };
+      // The person's main look, read before anything is drawn (person_look.js), unless the page handed its own in.
+      if (!personLook) ownLook = await openPersonLook({ profiles: real, user, personId: profile.person_id, push });
+      if (!personLook && ownLook) seams.personLook = ownLook;
       kiosk = await mountKiosk(stage, { ...seams, user, profileId, profiles, push, embedLayout: placeFor(mod.id), ...wrapped });
     } else {
       const backend = createLocalBackend();
@@ -542,13 +552,14 @@ export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState =
         embedLayout: placeFor(screen.modules[0].id),
       });
     }
-    if (torn) { try { kiosk.destroy(); } catch { /* already gone */ } kiosk = null; return; }
+    if (torn) { try { kiosk.destroy(); } catch { /* already gone */ } kiosk = null; ownLook?.destroy(); ownLook = null; return; }
     await kiosk.showModule(current);
   }
 
   function teardown() {
     const k = kiosk; kiosk = null;
     try { k?.destroy(); } catch (err) { console.error('module_try: kiosk destroy', err); }
+    ownLook?.destroy(); ownLook = null;
     stage.innerHTML = '';
   }
 

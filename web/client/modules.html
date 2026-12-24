@@ -888,6 +888,7 @@ import { applyTheme, getStoredTheme, resolveThemeId, mountThemePicker, holdPageT
 import { mountSiteSide, mountPersonSwitch } from './site_nav.js';   // settings sidebar (2026-10-08); who it is for (note HY 2)
 // HOME (rows 2.29 / 2.30): what this page is for a signed-in visitor. See the HOME block below.
 import { createState } from './state.js';
+import { openPersonLook } from './person_look.js';
 // 2026-10-04, later: Home's layout writes merge a change made elsewhere instead of overwriting it (writeHomeLayout).
 import { mergeSettingsDoc, mergeLayoutSave, lostEditWords } from './doc_merge.js';
 import { pickCurrent, readLastPerson, LAST_PERSON_KEY } from './people.js';
@@ -1116,7 +1117,7 @@ let selected = null;
 // HOME's state, declared up here because `renderList` (below, and called at once) reads it. Every
 // function that uses it is in the HOME block further down. `on` stays false for a signed-out visitor.
 const HOME = {
-  on: false, user: null, profiles: null, defaultId: null, person: null, game: null,
+  on: false, user: null, profiles: null, defaultId: null, person: null, look: null, game: null,
   trial: null,            // 2026-10-04: the person shown is a test person ("Try it as someone new"): their record
   trialArmed: false,      // the ⚙ row's Start over has been pressed once (the second press does it)
   settings: HD.readHomeSettings(null), settingsRow: null, defaultSurface: undefined,
@@ -1303,7 +1304,7 @@ async function select(type, { forceDemo = false } = {}) {
   const note = document.getElementById('stagenote');
   try {
     if (chrome) {
-      const e = await mountEmbeddedKiosk({ stage, user: isLive ? currentUser : null, type });
+      const e = await mountEmbeddedKiosk({ stage, user: isLive ? currentUser : null, type, personLook: HOME.look });
       if (mine !== pickSeq) { e.destroy(); return; }
       embed = e;
       return;
@@ -1660,7 +1661,7 @@ async function openSubject(subject, { view = null } = {}) {
       // (2026-12-02) A settings page as a module (`livePreview`) is drawn on the person's real screen even when it is
       // not placed there, and not added (module_try.js `addIfMissing`): a sandbox has nobody to set the page up for.
       const live = !!mod || !!getManifest(subject)?.livePreview;
-      e = await mountEmbeddedKiosk({ stage, user: live ? user : null, type: subject, host: HOME_HOST, profileId: HOME.defaultId,
+      e = await mountEmbeddedKiosk({ stage, user: live ? user : null, type: subject, host: HOME_HOST, profileId: HOME.defaultId, personLook: HOME.look,
         addIfMissing: false, wrapState: (h, k) => (k === key ? draft.wrap(h, k, isSet) : h) });
     }
     if (mine !== pickSeq) { e?.destroy(); return; }
@@ -3589,11 +3590,14 @@ async function bootHome(wanted) {
   try {
     const s = createState({ url: profiles.stateURL(defaultId, 'settings'), user });
     const row = (await s.load()) || {};
-    defaultSurface = row.panelSurface;
+    HOME.look?.destroy();
+    HOME.look = await openPersonLook({ profiles, user, personId: person?.id });   // the main look, for a module tried here
+    const main = HOME.look?.get() || {};
+    defaultSurface = main.panelSurface || row.panelSurface;
     // The shown person's theme, again here: the theme step above read the screen it was given at load, and this
     // one is corrected when that was not this person's (offline at first). Before the stage, so a dashboard's own
     // theme (the embed's) still has the last word.
-    if (row.theme) applyTheme(document.documentElement, row.theme);
+    if (main.theme || row.theme) applyTheme(document.documentElement, main.theme || row.theme);
     s.destroy();
   } catch { defaultSurface = undefined; }
   const makeSettings = (pid) => createState({ url: profiles.stateURL(pid, 'settings'), user });

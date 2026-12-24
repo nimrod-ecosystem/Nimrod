@@ -666,6 +666,90 @@ const host = document.getElementById('host');
       await st.load();
       check('...and the screen\'s own remembered switch is left as it was (the dashboard is the person\'s)', st.get().panelSwitches?.[clockMod.id] === 'youtube');
     }
+
+    section('*** 2026-12-23: a module follows the person\'s main settings unless its own panel says otherwise ***');
+    {
+      const profiles = createProfilesClient({ user: USER });
+      const person = (await profiles.addPerson('TEST-main-look')).id;
+      const box = document.createElement('div');
+      box.style.cssText = 'position:relative;width:640px;height:420px';
+      document.body.append(box);
+      const surface = () => box.querySelector('.kiosk')?.dataset.panelSurface;
+      const painted = () => getComputedStyle(box.querySelector('.k-mod')).backgroundColor;
+      const CLEAR = 'rgba(0, 0, 0, 0)';
+      const rowOf = (url) => createState({ url, user: USER });
+      const write = async (url, patch) => { const h = rowOf(url); await h.load(); h.set(patch); await h.flush(); h.destroy(); };
+      const read = async (url) => { const h = rowOf(url); await h.load(); const v = h.get() || {}; h.destroy(); return v; };
+      const open = async (id, type) => { const e = await mountEmbeddedKiosk({ stage: box, user: USER, type, profileId: id }); await sleep(300); return e; };
+      const mainURL = profiles.personStateURL(person, INPUTS_KEY);
+
+      // Two dashboards saved solid, as Basic is when it is made: nobody chose it.
+      const a = await profiles.create('TEST-look-a', person);
+      const b = await profiles.create('TEST-look-b', person);
+      const triv = await profiles.addModule(a.id, 'trivia');
+      await profiles.addModule(b.id, 'word_hands');
+      for (const p of [a, b]) await write(profiles.stateURL(p.id, 'settings'), { panelSurface: 'solid' });
+      await write(mainURL, { [INPUTS_KEY]: { v: RECORD_VERSION, bindings: [] } });
+
+      let e = await open(a.id, 'trivia');
+      check('no main setting yet: the dashboard\'s own saved one shows', surface() === 'solid' && painted() !== CLEAR, `${surface()} ${painted()}`);
+      // Pick on the menu's own row.
+      const item = e.kiosk.menu.items().find((i) => i.id === 'set:panelSurface');
+      item?.run?.();
+      await sleep(900);
+      const main1 = await read(mainURL);
+      check('*** a pick of Panel backgrounds is the person\'s main setting, not this dashboard\'s ***',
+        ['veil', 'clear'].includes(main1.panelSurface) && (await read(profiles.stateURL(a.id, 'settings'))).panelSurface === 'solid', JSON.stringify([main1.panelSurface, !!item]));
+      check('...it shows at once', surface() === main1.panelSurface, surface());
+      check('...and their switch bindings in the same row are untouched', main1[INPUTS_KEY]?.v === RECORD_VERSION);
+      e.destroy();
+
+      await write(mainURL, { panelSurface: 'clear', theme: 'winter' });
+      e = await open(b.id, 'word_hands');
+      check('*** another module, on a dashboard saved solid, opens see-through without being set ***', surface() === 'clear' && painted() === CLEAR, `${surface()} ${painted()}`);
+      check('*** ...and in the main theme ***', e.kiosk.shownTheme?.() === 'winter', e.kiosk.shownTheme?.());
+      e.destroy();
+
+      await write(profiles.stateURL(a.id, triv.id), { instancePanelSurface: 'solid' });
+      e = await open(a.id, 'trivia');
+      check('*** a panel somebody set to Solid itself stays Solid ***', surface() === 'clear' && painted() !== CLEAR, `${surface()} ${painted()}`);
+      e.destroy();
+
+      // A module that is not on the screen is tried in a throwaway box: the page hands the person's look in.
+      const { openPersonLook } = await import('../person_look.js');
+      const look = await openPersonLook({ profiles, user: USER, personId: person });
+      check('the page is offered the look and nothing else of the row', JSON.stringify(look.get()) === JSON.stringify({ theme: 'winter', panelSurface: 'clear' }), JSON.stringify(look.get()));
+      look.set({ panelSurface: 'veil', [INPUTS_KEY]: null });
+      e = await mountEmbeddedKiosk({ stage: box, type: 'word_hands', personLook: look });
+      await sleep(300);
+      check('*** a module only being tried starts from the main setting too ***', surface() === 'veil', surface());
+      check('...and the page cannot write the rest of the row', !!(await (async () => { await look.flush(); return read(mainURL); })())[INPUTS_KEY]);
+      e.destroy(); look.destroy(); box.remove();
+      // FULL SCREEN: the page's scene is outside the box, so a module with no theme of its own sat on a flat colour.
+      {
+        const { applyTheme, pageTheme } = await import('../theme.js');
+        const before = pageTheme();
+        const full = document.createElement('div');
+        full.style.cssText = 'position:relative;width:640px;height:420px';
+        document.body.append(full);
+        applyTheme(document.documentElement, 'halloween');
+        const t = await mountEmbeddedKiosk({ stage: full, type: 'word_hands' });
+        await sleep(200);
+        const scene = () => [...full.querySelector('.kiosk').children].some((c) => c.classList.contains('ls'));
+        const was = scene();
+        let el = full;
+        Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => el });
+        document.dispatchEvent(new Event('fullscreenchange')); await sleep(100);
+        const inFull = scene();
+        el = null; document.dispatchEvent(new Event('fullscreenchange')); await sleep(100);
+        const after = scene();
+        delete document.fullscreenElement;
+        check('*** full screen: the page\'s moving theme is drawn behind the module, and only then ***', !was && inFull && !after,
+          JSON.stringify([was, inFull, after, [...full.querySelector('.kiosk').children].map((c) => c.className)]));
+        t.destroy(); full.remove(); applyTheme(document.documentElement, before || 'default');
+      }
+      check('nobody signed in: no main look, as before', (await openPersonLook({ profiles, user: null, personId: null })) === null);
+    }
   } catch (err) {
     check('*** the run itself did not throw ***', false, String(err?.stack || err));
     console.error(err);
