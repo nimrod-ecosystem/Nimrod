@@ -284,7 +284,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
   };
   mount?.addEventListener?.('click', onClick);
   render();
-  Promise.resolve().then(() => getIndex()).then((ix) => { if (torn) return; base = ix; index = joined(); recompute(); render(); arm(); },
+  const ready = Promise.resolve().then(() => getIndex()).then((ix) => { if (torn) return; base = ix; index = joined(); recompute(); render(); arm(); },
     () => { if (torn) return; base = { items: [] }; index = joined(); recompute(); render(); });
   return {
     next: () => move(1), prev: () => move(-1), say: sayNow,
@@ -292,9 +292,52 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     refresh() { recompute(); render(); arm(); },
     /** The facts from what was asked for (a new list replaces the last). */
     setExtra(items) { extra = Array.isArray(items) ? items : []; if (!base || torn) return; index = joined(); recompute(); render(); arm(); },
-    current, size: () => list.length,
+    current, size: () => list.length, ready, extra: () => extra,
     destroy() { torn = true; if (timer != null) clearTimer(timer); timer = null; mount?.removeEventListener?.('click', onClick); },
   };
+}
+
+// THE NEXT ONE, FOR A GAME THAT OFFERS ONE (row 2.756; Mike, 2026-12-24: "it would take your pool into account and your
+// randomizer, so what you've seen ... whatever the next one your ... did you know probably would have shown you"). A Did you know
+// panel on the same page is that order, and moves on with it. With none, the order is the person's own (`didyouknow` on their
+// row), and so is the pool: what they last chose on any Did you know panel of theirs.
+const live = [];
+const POOL = ['show', 'topics', 'wordLevel', 'onlyChecked'];
+const ownRow = (ctx) => { try { return ctx.personId && typeof ctx.makePersonState === 'function' ? ctx.makePersonState(ctx.personId, DYK_TYPE) || null : null; } catch { return null; } };
+/** Keep what was chosen on a panel as the person's pool. `first`: only when they have none yet. */
+async function keepPool(ctx, settings, { first = false } = {}) {
+  const row = ownRow(ctx);
+  if (!row) return;
+  try {
+    await row.load?.();
+    const c = dykConfig(settings || {});
+    if (!first || !POOL.some((k) => row.get?.()?.[k] !== undefined)) { row.set?.(Object.fromEntries(POOL.map((k) => [k, c[k]]))); await row.flush?.(); }
+  } catch (err) { console.error('didyouknow: pool', err); } finally { row.destroy?.(); }
+}
+/**
+ * A card for a game: { ready, next, say, current, destroy }, drawn in `mount`. It never moves on by itself, and shows no verse of the
+ * day (there is one a day, not a next one). `next` after `ready` is one they have not been shown.
+ */
+export function mountNextFact(mount, ctx, { say, wordsAllowed, getIndex = sharedResearch } = {}) {
+  const panel = live.filter((p) => dykConfig(p.state.get?.()).show !== 'verse').at(-1);
+  const row = panel ? null : ownRow(ctx);
+  let mine = {};
+  const from = panel?.state || row || { get: () => mine, set: (p) => { mine = { ...mine, ...p }; } };
+  const state = { set: (p) => from.set?.(p), get: () => {
+    const s = from.get?.() || {};
+    return { ...s, everyMs: 0, readAloud: false, showAsk: false, ...(s.show === 'verse' ? { show: 'all' } : {}) };
+  } };
+  let card = null, dead = false;
+  const ready = Promise.resolve(row?.load?.()).catch(() => null).then(async () => {
+    if (dead) return;
+    const before = Number.isInteger(Number(state.get().seed)) && state.get().seed != null;
+    card = mountDidYouKnow(mount, { getIndex, state, say, wordsAllowed });
+    if (panel) card.setExtra(panel.extra());
+    await card.ready;
+    if (!dead && before) card.next();       // the one showing, or shown last time, has been seen
+  });
+  return { ready, next: () => card?.next(), say: () => card?.say(), current: () => card?.current() || null,
+    destroy() { dead = true; card?.destroy(); Promise.resolve(row?.flush?.()).catch(() => null).then(() => row?.destroy?.()); } };
 }
 
 registerModule(
@@ -309,6 +352,7 @@ registerModule(
     let offWords = () => {};
     let offAsk = () => {};
     let asked = null;      // the reviews of the asked-for packs only (pack_reviews.js `only`)
+    const here = { state, extra: () => panel?.extra?.() || [] };
     return {
       init() {
         words.load().then(() => panel?.refresh());
@@ -320,6 +364,7 @@ registerModule(
           rand: typeof ctx.rand === 'function' ? ctx.rand : Math.random,
           say: (text) => { if (ctx.output?.say) ctx.output.say(text, { source: DYK_TYPE }); } });
         offAsk = listenForAsk(mount, ctx, DYK_TYPE);
+        live.push(here);
         // WHAT WAS ASKED FOR SHOWS HERE TOO, once somebody has passed it: the sentence that says why each answer is right.
         if (typeof ctx.askMore === 'function' && typeof ctx.makePackReviews === 'function') {
           try {
@@ -333,12 +378,19 @@ registerModule(
         bus.subscribe(`${DYK_TYPE}/select`, () => panel?.say());
         // A settings change (not the card moving on: `pos` is left out) recomputes the list.
         const key = (s) => { const c = dykConfig(s || {}); return JSON.stringify(Object.keys(DYK_DEFAULTS).map((k) => c[k])); };
-        let last = key(state.get?.());
-        state.subscribe?.((s) => { const now = key(s); if (now !== last) { last = now; panel?.refresh(); } });
+        const pool = (s) => { const c = dykConfig(s || {}); return JSON.stringify(POOL.map((k) => c[k])); };
+        let last = key(state.get?.()), chosen = pool(state.get?.());
+        if (chosen !== pool({})) keepPool(ctx, state.get?.(), { first: true });
+        state.subscribe?.((s) => {
+          const now = key(s);
+          if (now !== last) { last = now; panel?.refresh(); }
+          if (pool(s) !== chosen) { chosen = pool(s); keepPool(ctx, s); }
+        });
       },
       onResize() {},
       onHide() { state.flush?.(); },
       destroy() {
+        if (live.includes(here)) live.splice(live.indexOf(here), 1);
         try { panel?.destroy(); } catch { /* gone */ } panel = null;
         offAsk(); try { asked?.destroy?.(); } catch { /* gone */ } asked = null;
         try { offWords(); } catch { /* gone */ } try { words.destroy(); } catch { /* gone */ }

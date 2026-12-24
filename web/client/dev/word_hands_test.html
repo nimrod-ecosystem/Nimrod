@@ -37,6 +37,8 @@ import { GAME, DEFAULTS, wayWords, turnWords } from '../modules/word_hands.js';
 import { MORE } from '../word_hands_words.js';
 import * as S from '../word_hands_stats.js';
 import * as C from '../word_contest.js';
+import * as H from '../word_hands_hub.js';
+import { mountNextFact, DYK_TYPE } from '../modules/didyouknow.js';
 import * as M from '../word_meaning.js';
 import { cardHtml as dykCard } from '../modules/didyouknow.js';
 import '../modules/data_info.js';
@@ -562,6 +564,78 @@ try {
     let whole = null;
     { const g = R.newGame({ lastHand: 3, rand: mulberry32(2) }); g.gid = 'w'; R.stopRound(g, env()); whole = S.roundRow(g); }
     check('the last round is marked as the end of a game', whole.end === true && whole.round === 1 && whole.rounds === 1);
+  }
+
+  section('your stats, and a Did you know between rounds (row 2.756)');
+  {
+    const wait = async (f) => { for (let i = 0; i < 100 && !f(); i++) await new Promise((r) => setTimeout(r, 40)); return !!f(); };
+    const at = (s) => new Date(`${s}T12:00:00`).getTime(), now = at('2027-05-20');
+    const r = (day, gid, round, words, o = {}) => ({ at: at(day), gid, round, rounds: 2, points: 10 * round, total: 10 * round, way: 'solo', ...(words ? { words } : {}), ...(round === 2 ? { end: true } : {}), ...o });
+    const rows = [r('2026-03-01', 'old', 1, null), r('2027-04-02', 'a', 1, ['arm', 'then']), r('2027-04-02', 'a', 2, ['ship', 'arm']), r('2027-05-18', 'b', 1, ['arm', 'quit']), r('2027-05-19', 'b', 2, ['that'], { points: 30, total: 40 })];
+    const see = (o) => H.hubModel(rows, H.newView(o), { now });
+    const all = see({ page: 'words' }), may = see({ span: 'onemonth' }), apr = see({ span: 'onemonth', back: 1 });
+    check('*** a word counts as different again in a new month, and is new only once ***', apr.different.size === 3 && apr.fresh.size === 3 && may.different.size === 3 && may.fresh.size === 2 && !may.fresh.has('arm') && all.different.size === 5);
+    check('months by name, with an earlier and a later one', may.label === 'May 2027' && may.earlier && !may.later && apr.label === 'April 2027' && apr.later);
+    check('*** the year is the past 365 days; a calendar year is beside it ***', see({ span: 'year' }).rounds === 4 && see({ span: 'oneyear', back: 1 }).rounds === 1 && see({ span: 'oneyear', back: 1 }).label === '2026' && see({ span: 'week' }).rounds === 2 && see({}).rounds === 5);
+    check('one game is the newest one', see({ span: 'game' }).rounds === 2 && see({ span: 'game' }).words.join() === 'arm,quit,that');
+    check('*** letters: how often, and for how many points; Qu is one card ***', J(all.letters.get('t')) === J({ n: 4, points: 4 }) && J(all.letters.get('q')) === J({ n: 1, points: 10 }) && !all.letters.has('u'), J([...all.letters]));
+    check('letters worth something else in that game are counted so', H.hubModel([r('2027-05-01', 'c', 1, ['tat'], { letterPoints: 'T5 A1' })], H.newView(), { now }).letters.get('t').points === 10);
+    check('*** TH beside SH ***', all.pairs.get('th') === 2 && all.pairs.get('sh') === 1 && /TH: 2 times\. SH: 1 time\./.test(H.hubWords(see({ page: 'pairs' }))));
+    check('scores: the whole games, their average and best', /Games of 2 rounds: average 30, best 40/.test(H.hubWords(see({}))) && (H.hubHtml(see({})).match(/pc-line/g) || []).length === 2, H.hubWords(see({})));
+    check('*** rounds from before words were kept are said, not counted as none ***', /before Apr 2, 2027, when words began to be kept/.test(H.hubWords(all)) && /were not kept/.test(H.hubWords(see({ page: 'words', span: 'oneyear', back: 1 }))));
+    check('nothing to show says so on every page', H.PAGES.every((p) => /No round has been kept/.test(H.hubHtml(H.hubModel([], H.newView({ page: p.id }), { now })))));
+    check('a word this screen holds back is not shown', !/DAMN/.test(H.hubHtml(H.hubModel([r('2027-05-01', 'c', 1, ['damn', 'damn', 'cat'])], H.newView({ page: 'words' }), { now, level: 'children' }))));
+    let v = H.newView(); const spans = new Set(); for (let i = 0; i < H.TIMES.length; i++) { spans.add(v.span); v = H.hubPress(v, 'hub:time'); }
+    check('one button goes through every stretch of time and round again', spans.size === H.TIMES.length && v.span === 'all');
+
+    const kept = [], paid = [];
+    const makeEvents = (key) => ({ load: async () => {}, get: () => ({ events: key === 'gameplay' ? [...kept] : [] }), subscribe: () => () => {}, destroy() {},
+      append: async (kind, data) => { (key === 'gameplay' ? kept : paid).push({ kind, data, created_at: new Date().toISOString() }); return { id: paid.length }; } });
+    const rowsOf = {}; const person = (pid, key) => (rowsOf[key] ||= fakeState({}));
+    const t = mount({ saved: { lastHand: 3, countForMe: false, soloCalls: false }, extra: { makeEvents, personId: 'p1', makePersonState: person } });
+    t.pub('next'); t.go('solo'); t.go('deck');
+    const g = t.probe().g; g.sizes = [3, 3]; give(g, 'catx'); for (const f of faces('cat')) R.addLetter(g, idOf(g, f)); R.setDown(g); t.pub('next'); t.pub('prev'); t.go('out');
+    check('*** the round keeps its words ***', J(kept[0]?.data.words) === J(['cat']) && !('letterPoints' in kept[0].data), J(kept));
+    check('*** the words set down pay once for the round ***', await wait(() => paid.length === 1) && paid[0].data.amount === 1 && paid[0].data.source === 'word_hands', J(paid));
+    check('between rounds: Did you know, and your stats', ['fact', 'stats', 'go'].every((k) => t.probe().items.includes(k)), J(t.probe().items));
+    t.go('fact');
+    check('*** Did you know shows a card, with a way back ***', await wait(() => t.host.querySelector('.wh-fact .dyk-card :not(.dyk-empty)')) && await wait(() => t.probe().fact?.item) && t.probe().items.join() === 'factnext,factsay,fact', t.host.textContent.slice(0, 300));
+    { const card = t.host.querySelector('.wh-fact .dyk-card'), box = t.host.querySelector('.wh-fact').getBoundingClientRect(), c = card.getBoundingClientRect();
+      check('*** the whole card has room: it is seen, not only there ***', c.height > 30 && box.height >= c.height - 1 && card.scrollHeight <= card.clientHeight + 1, J([box.height, c.height])); }
+    const one = t.probe().fact.item.id; t.go('factnext'); const two = t.probe().fact.item.id;
+    t.go('fact');
+    check('back at the score', !t.probe().fact && !!t.host.querySelector('.wh-table') && t.probe().litKey === 'fact');
+    t.go('fact'); await wait(() => t.probe().fact?.item);
+    check('*** the next time it is one they have not seen ***', two !== one && ![one, two].includes(t.probe().fact.item.id));
+    t.go('fact');
+    // A Did you know panel on the page is the order, and moves on with it.
+    const box = document.createElement('div'); document.body.append(box);
+    const mine = fakeState({ show: 'word', everyMs: 0 });
+    const panel = mountModule(DYK_TYPE, { mount: box, bus: createBus(), state: mine, instanceId: 'dyk1', personId: 'p1', makePersonState: () => fakeState({}) }); panel.init();
+    await wait(() => panel.impl.__probe().current);
+    const was = panel.impl.__probe().current;
+    const el = document.createElement('div'); const nf = mountNextFact(el, {}, {}); await nf.ready;
+    check('*** with a Did you know panel here: its pool, and the one after the one it shows ***', nf.current()?.kind === 'word' && nf.current().id !== was && mine.get().pos === 1, J([was, nf.current()?.id, mine.get().pos]));
+    nf.destroy(); panel.destroy(); box.remove();
+
+    t.go('go'); t.go('stop');
+    check('the last round leads to your stats', /See your stats/.test(t.host.querySelector('[data-key="go"]')?.textContent || ''), J(t.probe().items));
+    t.go('go');
+    check('*** the end of the game is its stats, not the score again ***', t.probe().hub?.view.span === 'game' && t.probe().hub.words.join() === 'cat' && !!t.host.querySelector('.wh-hub') && !t.host.querySelector('.wh-table') && /whole game/.test(t.line()), t.host.textContent.slice(0, 300));
+    t.go('hub:letters');
+    check('one switch goes through the pages and stays where it was', !!t.host.querySelector('[data-hub="letters"]') && /C, for 3 points/.test(t.host.querySelector('.wh-hub').innerHTML) && t.probe().litKey);
+    t.go('stats');
+    check('and back to the final score', !!t.host.querySelector('.wh-table') && !t.probe().hub);
+    // Beside a Data info panel, it shows there.
+    const info = document.createElement('div'); document.body.append(info);
+    const di = mountModule('datainfo', { mount: info, bus: t.bus, state: fakeState({}), instanceId: 'di1', personId: null, profileId: 'p', user: 'u', makeEvents }); di.init();
+    t.go('stats');
+    check('*** with a Data info panel on the screen, your stats show there and not in the game ***', !t.probe().hub && !!info.querySelector('.wh-hub') && /Data info/.test(t.line()), info.textContent.slice(0, 200));
+    info.querySelector('[data-di-hub="hub:words"]').click();
+    check('its own buttons work', !!info.querySelector('[data-hub="words"]'));
+    info.querySelector('[data-di-hub="hub:close"]').click();
+    check('closed: one button is left to open them', !info.querySelector('.wh-hub') && !!info.querySelector('[data-di-hub="hub:open"]'));
+    di.destroy(); info.remove(); t.inst.destroy();
   }
 
   section('what a word means (row 2.730)');

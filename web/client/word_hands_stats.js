@@ -11,7 +11,8 @@
 // info show it with nothing added to them.
 //
 // THE ROW: { game: 'word_hands', concept: 'round 3', gid, round: 3, rounds: 8, hand: 5, points, total, way: 'solo'|'computer'|'friend',
-// level?, computers?, end?, won? }. `concept` is what the history's own totals count by when old rows are rolled up.
+// level?, computers?, end?, won?, words: ['cat', ...] (since 2026-12-24, for word_hands_hub.js), letterPoints? (only when they were
+// not the usual ones) }. `concept` is what the history's own totals count by when old rows are rolled up.
 
 export const ROUND_KIND = 'round';                 // = history_place.js HISTORY_KINDS.games.kinds, storage_line.py HISTORY_STREAMS
 export const STATS_GAME = 'word_hands';
@@ -20,14 +21,14 @@ const DAY_MS = 24 * 3600 * 1000;
 // round would be the best of the week.
 export const WEEK_DAYS = 7;
 
-/** The row for the round `g` has just counted. */
-export function roundRow(g) {
+/** The row for the round `g` has just counted. `letterPoints`: "A1 B3 ...", when the game was not played by the usual ones. */
+export function roundRow(g, { letterPoints = '' } = {}) {
   const r = g.round + 1;
   const mine = g.players[0].total;
   const last = r >= g.sizes.length;
   const best = Math.max(...g.players.map((p) => p.total));
   return { game: STATS_GAME, concept: `round ${r}`, gid: g.gid || '', round: r, rounds: g.sizes.length, hand: g.sizes[g.round],
-    points: g.results[0].points, total: mine, way: g.mode,
+    points: g.results[0].points, total: mine, way: g.mode, words: [...(g.results[0].words || [])], ...(letterPoints ? { letterPoints } : {}),
     ...(g.mode === 'computer' ? { level: g.level, computers: g.players.length - 1 } : {}),
     ...(last ? { end: true, ...(g.mode === 'solo' ? {} : { won: mine === best }) } : {}) };
 }
@@ -46,6 +47,13 @@ export function roundsOf(events) {
     out.push({ ...d, at });
   }
   return out.sort((a, b) => a.at - b.at);
+}
+
+/** Two lists of rounds as one, each round once. Oldest first. */
+export function joinRounds(a, b) {
+  const id = (r) => (r.gid ? `${r.gid}:${r.round}` : String(r.at));
+  const had = new Set(a.map(id));
+  return [...a, ...b.filter((r) => !had.has(id(r)))].sort((x, y) => x.at - y.at);
 }
 
 const mean = (ns) => ns.reduce((a, b) => a + b, 0) / ns.length;
@@ -119,9 +127,17 @@ const dayOf = (ms) => { const d = new Date(ms); return `${d.getFullYear()}-${Str
 /** The rounds as a table the data panels read (data_table.js's row). One series for each round number, and one for whole games. */
 export function roundsTable(events, { name = 'games:Word Hands' } = {}) {
   const rows = [];
+  const used = new Set();
   for (const r of roundsOf(events)) {
     const row = (what, value, text) => ({ when: dayOf(r.at), until: '', what, value, text, unit: 'points', low: null, high: null,
       note: WAY[r.way] || '', source: '', kind: 'Game', table: name, extra: { round: r.round, hand: r.hand } });
+    if (Array.isArray(r.words)) {
+      const fresh = new Set(r.words.filter((w) => !used.has(w)));
+      r.words.forEach((w) => used.add(w));
+      for (const [what, n] of [['words in a round', r.words.length], ['new words in a round', fresh.size]]) {
+        rows.push({ ...row(`Word Hands, ${what}`, n, `${n} ${n === 1 ? 'word' : 'words'}, ${WAY[r.way] || ''}`), unit: 'words' });
+      }
+    }
     rows.push(row(`Word Hands, round ${r.round}`, r.points, `${pts(r.points)}, ${WAY[r.way] || ''}`));
     if (r.end) rows.push(row(`Word Hands, whole game of ${r.rounds}`, r.total, `${pts(r.total)}, ${WAY[r.way] || ''}${r.won ? ', won' : ''}`));
   }

@@ -82,7 +82,7 @@ export const HISTORY_KINDS = Object.freeze({
   plays: Object.freeze({ stream: 'plays', kinds: Object.freeze(['play']), title: 'What played',
     what: 'which photo, video or song played, and when', def: 'device', places: Object.freeze(['device', 'folder', 'us']) }),
   games: Object.freeze({ stream: 'gameplay', kinds: Object.freeze(['trial', 'round']), title: 'Game results',   // round: row 2.722, word_hands_stats.js
-    what: 'each answer in a game: right or wrong, and how long it took; and each finished round’s points', def: 'device',
+    what: 'each answer in a game: right or wrong, and how long it took; and each finished round’s points and words', def: 'device',
     places: Object.freeze(['device', 'folder', 'us', 'log']) }),
   words: Object.freeze({ stream: 'words', kinds: Object.freeze(['select']), title: 'AAC board words',
     what: 'each word chosen on the AAC board', def: 'device', places: Object.freeze(['device', 'folder', 'us', 'log']) }),
@@ -121,6 +121,11 @@ export function markFor(sent, place, folderId = null) {
 //                within half a minute. Longer only delays the first copy; nothing is lost meanwhile.
 export const HISTORY_DEFAULTS = Object.freeze({ fileMax: 512 * 1024, batch: 200, rowMax: 1024, restoreMax: 500,
   syncDelayMs: 1500, keep: 1000, watchMs: 30000 });
+// FINISHED ROUNDS HAVE A RECORD OF THEIR OWN on the device (row 2.756), beside the answers of every other game: in one list, an
+// evening of trivia pushed last month's rounds off, and "all time" was not. 5,000 is over 600 whole games of Word Hands, about
+// 1.5 MB, written once a round. AGAINST more: the whole record is written each time. The Nimrod folder keeps them all.
+export const ROUNDS_KEEP = 5000;
+export const roundsKey = (recKey) => `${recKey}.rounds`;
 
 export const PLACE_WORDS = Object.freeze({
   device: 'This device only',
@@ -1003,18 +1008,39 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
     const k = HISTORY_KINDS[kind];
     if (!k || !base || !key) return base;
     const recKey = `${k.stream}:${key}`;
+    const apart = k.kinds.includes('round');
+    const isRound = (r) => apart && r?.kind === 'round';
     let local = [];
+    let rounds = [];
     let loaded = false;
     const lsubs = new Set();
     const cap = Math.max(1, Number(keep) | 0);
     const merged = () => {
       const b = (base.get && base.get()) || { events: [], total: 0 };
-      if (!local.length) return b;
-      const events = [...(b.events || []), ...local]
+      if (!local.length && !rounds.length) return b;
+      const events = [...(b.events || []), ...local, ...rounds]
         .sort((x, y) => String(x.created_at || '').localeCompare(String(y.created_at || '')));
-      return { ...b, events, total: (b.total || 0) + local.length };
+      return { ...b, events, total: (b.total || 0) + local.length + rounds.length };
     };
     const tell = () => { const c = merged(); for (const f of [...lsubs]) { try { f(c); } catch (e) { console.error('history: route subscriber', e); } } };
+    /** The rounds' own record; the ones kept among the answers before it had one are taken along, once. */
+    async function loadRounds(rec) {
+      const rk = roundsKey(recKey);
+      const old = ((rec && rec.rows) || []).filter(isRound);
+      let mine = await store.get(rk);
+      if (old.length && !mine?.moved?.rounds) {
+        await store.update(rk, (r) => {
+          if (r.moved?.rounds) return r;
+          const had = new Set((r.rows || []).map((x) => x.created_at));
+          return { ...r, moved: { ...r.moved, rounds: 1 }, sent: { ...(rec.sent || {}), ...(r.sent || {}) }, ...(rec.who && !r.who ? { who: rec.who } : {}),
+            rows: [...old.filter((x) => !had.has(x.created_at)), ...(r.rows || [])].slice(-ROUNDS_KEEP) };
+        });
+        mine = await store.get(rk);
+      }
+      if (await restore(kind, store, rk, { keep: ROUNDS_KEEP })) mine = await store.get(rk);
+      rounds = (mine && mine.rows) || [];
+      sync(kind, store, rk);
+    }
     async function loadLocal() {
       try {
         const rec = await store.get(recKey);
@@ -1025,6 +1051,7 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
           local = again && Array.isArray(again.rows) ? again.rows : local;
         }
         sync(kind, store, recKey);
+        if (apart) { await loadRounds(await store.get(recKey)); local = local.filter((r) => !isRound(r)); }
       } catch (e) { console.error('history: load', e); }
     }
     return {
@@ -1037,21 +1064,37 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
         const place = placeOf(kind);
         if (place === 'log' || !k.kinds.includes(ev)) return base.append(ev, data, meta);
         const row = { kind: ev, created_at: new Date().toISOString(), data };
-        local = [...local, row].slice(-cap);
+        const own = isRound(row), to = own ? roundsKey(recKey) : recKey, most = own ? ROUNDS_KEEP : cap;
+        if (own) rounds = [...rounds, row].slice(-most); else local = [...local, row].slice(-most);
         tell();
         try {
           const who = pidNow();       // whose it is, for a sweep of the whole device (history to the drive)
-          await store.update(recKey, (r) => ({ ...r, rows: [...(r.rows || []), row].slice(-cap), ...(who && !r.who ? { who } : {}) }));
-          sync(kind, store, recKey, { soon: true });
+          await store.update(to, (r) => ({ ...r, rows: [...(r.rows || []), row].slice(-most), ...(who && !r.who ? { who } : {}) }));
+          sync(kind, store, to, { soon: true });
         } catch (e) { console.error('history: save', e); }   // counted for this visit; a store that refuses is not fatal
         return row;
       },
       attest: (...a) => base.attest?.(...a),
+      /** This person's entries of one kind from every device of theirs, where the second place they chose holds them. Oldest first. */
+      async everywhere(ev) {
+        const mine = merged().events.filter((r) => r.kind === ev);
+        let more = [];
+        try {
+          const place = placeOf(kind), pid = pidNow();
+          if (place === 'us' && server && pid) {
+            const res = await server.list(pid, k.stream, { limit: 1000 });
+            more = ((res.ok && res.json && res.json.rows) || []).map((r) => ({ kind: r.kind, created_at: r.at, data: r.data }));
+          } else if (place === 'folder' && folder?.readAll) more = await folder.readAll(k.stream);
+        } catch (e) { console.error('history: everywhere', e); }
+        const had = new Set(mine.map((r) => `${r.created_at}|${JSON.stringify(r.data)}`));
+        return [...mine, ...more.filter((r) => r && r.kind === ev && r.data && !had.has(`${r.created_at}|${JSON.stringify(r.data)}`))]
+          .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
+      },
       get: merged,
       subscribe(fn) {
         lsubs.add(fn);
         const off = base.subscribe ? base.subscribe(() => { try { fn(merged()); } catch (e) { console.error(e); } }) : null;
-        if (loaded && local.length) { try { fn(merged()); } catch (e) { console.error(e); } }
+        if (loaded && (local.length || rounds.length)) { try { fn(merged()); } catch (e) { console.error(e); } }
         return () => { lsubs.delete(fn); try { off?.(); } catch { /* gone */ } };
       },
       startPolling: () => base.startPolling?.(),

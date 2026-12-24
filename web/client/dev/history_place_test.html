@@ -378,6 +378,24 @@ const T0 = Date.parse('2026-10-07T10:00:00Z');
       check('...and the record says whose it is (so a whole-device copy takes only this person\'s)', drec.who === 'p1');
       check('the place reads "device" for a person who never chose', host.placeOf('games') === 'device' && host.placeOf('words') === 'device');
     }
+    // ROUNDS IN A RECORD OF THEIR OWN (row 2.756): other games' answers do not push them off.
+    {
+      const rstore = memoryPlayStore();
+      const none = { ...base, get: () => ({ events: [], total: 0 }), async append() { none.hit = true; } };
+      const old = (n) => ({ kind: 'round', created_at: `2026-12-2${n}T10:00:00.000Z`, data: { game: 'word_hands', gid: 'g', round: n, points: 5 } });
+      await rstore.update('gameplay:prof-r', () => ({ who: 'p1', rows: [old(1), { kind: 'trial', created_at: '2026-12-21T11:00:00.000Z', data: { game: 'trivia' } }, old(2)] }));
+      const r = host.route('games', none, { key: 'prof-r', store: rstore, keep: 3 });
+      await r.load();
+      const kinds = () => r.get().events.map((e) => e.kind).join();
+      check('*** the rounds kept before are taken along, each shown once ***', kinds() === 'round,trial,round' && (await rstore.get('gameplay:prof-r.rounds')).rows.length === 2, kinds());
+      for (let i = 0; i < 5; i += 1) await r.append('trial', { game: 'trivia', n: i });
+      await r.append('round', { game: 'word_hands', gid: 'g', round: 3, points: 7 });
+      check('*** an evening of another game pushes no round off ***', r.get().events.filter((e) => e.kind === 'round').length === 3 && r.get().events.filter((e) => e.kind === 'trial').length === 3, kinds());
+      const again = host.route('games', none, { key: 'prof-r', store: rstore, keep: 3 });
+      await again.load();
+      check('...and the next visit reads the same, taking nothing along twice', again.get().events.filter((e) => e.kind === 'round').length === 3 && !none.hit);
+      check('every round, from this device when there is no second place', (await again.everywhere('round')).length === 3);
+    }
     await host.setPlace('games', 'log');
     const routed = host.route('games', base, { key: 'prof-1', store: gstore });
     await routed.load();
@@ -400,6 +418,12 @@ const T0 = Date.parse('2026-10-07T10:00:00Z');
     await host.sync('games', gstore, 'gameplay:prof-1');
     check('*** and copied to the Nimrod folder under the screen, not the device key ***',
       hist2._kids.has('gameplay-prof-1-' + new Date().toISOString().slice(0, 7) + '.jsonl'), [...hist2._kids.keys()].join(','));
+    await routed.append('round', { game: 'word_hands', gid: 'h', round: 1, points: 9 });
+    await host.sync('games', gstore, 'gameplay:prof-1.rounds');
+    const month = new Date().toISOString().slice(0, 7);
+    check('rounds are copied to the folder in a file of their own', hist2._kids.has(`gameplay-prof-1_rounds-${month}.jsonl`), [...hist2._kids.keys()].join(','));
+    check('*** with the folder chosen, every device\'s rounds are read from it, each once ***', (await host.route('games', { ...base, get: () => ({ events: [], total: 0 }) }, { key: 'another', store: memoryPlayStore() }).everywhere('round')).filter((e) => e.data.gid === 'h').length === 1
+      && (await routed.everywhere('round')).filter((e) => e.data.gid === 'h').length === 1, J(await routed.everywhere('round')));
     routed.destroy();
     check('destroy reaches the log handle', base.destroyed === true);
     check('a host with no route for a kind hands the base back', host.route('nope', base, { key: 'k' }) === base);

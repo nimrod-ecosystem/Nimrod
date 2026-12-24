@@ -22,6 +22,10 @@ import { dataHub, tableWords, seriesLabel, emptyWords, uncheckedWords } from '..
 import { seriesStats, numWords } from '../data_table.js';
 import { MEANING_TOPIC, MEANING_PRESS_TOPIC, MEANING_CSS, tellMeaningShown, noCardWords } from '../word_meaning.js';
 import { cardHtml, cardWords } from './didyouknow.js';
+import { hubModel, hubHtml, hubItems, hubPress, hubWords, newView, tellHubShown, HUB_OPEN, HUB_CSS } from '../word_hands_hub.js';
+import { roundsOf, joinRounds, ROUND_KIND } from '../word_hands_stats.js';
+import { GAMEPLAY_STREAM } from '../telemetry.js';
+import { createWordLevel } from '../word_filter.js';
 import { CATALOG, titleFor } from '../modules_catalog.js';
 import { searchDocs, markedHTML, BACKGROUND_WORDS } from '../doc_text.js';
 
@@ -245,18 +249,23 @@ registerModule(
     alsoKnownAs: ['info box', 'information', 'about this module', 'help', 'definitions', 'word meanings', 'data', 'summary', 'statistics', 'stats', 'out of range', 'latest results'],
     description: 'What the data chosen in the Data manager says: the latest of each, what is out of its range, the lowest, '
       + 'highest and average, and where it came from. Find a word in the documents: which ones mention it, in which part, '
-      + 'and each one opened at the word. A word pressed in a word game beside it shows its meaning here. With no data chosen, it '
+      + 'and each one opened at the word. A word pressed in a word game beside it shows its meaning here, and so do your Word Hands stats. With no data chosen, it '
       + 'tells you about the panel you press.',
     settings: [] },
   (ctx) => {
     const { mount, bus } = ctx;
     let panel = null;
     let offPick = null;
+    // YOUR WORD HANDS STATS (word_hands_hub.js, row 2.756): a button once there are rounds, or a press in the game beside it.
+    let hub = null, rounds = [], results = null, hubTold = null, offHub = () => {}, offRounds = null, level = null;
     let told = null, offWord = () => {}, word = null;      // the word a game is showing here, as it sent it
     return {
       init() {
         const style = mount.ownerDocument.createElement('style');
-        style.textContent = DI_CSS + MEANING_CSS;
+        style.textContent = DI_CSS + MEANING_CSS + HUB_CSS;
+        const charts = mount.ownerDocument.createElement('link');
+        charts.rel = 'stylesheet';
+        charts.href = new URL('../charts.css', import.meta.url).href;
         const box = mount.ownerDocument.createElement('div');
         box.style.cssText = 'flex:1 1 0;min-height:0';
         const top = mount.ownerDocument.createElement('section');
@@ -265,8 +274,42 @@ registerModule(
         top.hidden = true;
         const all = mount.ownerDocument.createElement('div');
         all.style.cssText = 'display:flex;flex-direction:column;height:100%';
-        all.append(top, box);
-        mount.append(style, all);
+        const stats = mount.ownerDocument.createElement('section');
+        stats.hidden = true;
+        all.append(top, stats, box);
+        mount.append(style, charts, all);
+        level = createWordLevel({ makeState: ctx.makeState, who: ctx });
+        level.load();
+        const model = () => hubModel(rounds, hub, { level: level.get() });
+        const drawHub = () => {
+          stats.hidden = !hub && !rounds.length;
+          box.hidden = !!hub;
+          stats.style.cssText = `${stats.hidden ? 'display:none;' : ''}padding:10px 12px;color:var(--text);${hub ? 'flex:1 1 0;min-height:0;overflow:auto' : 'flex:none'}`;
+          const m = hub && model();
+          stats.innerHTML = hub ? `<div class="di-row">${[...hubItems(m), { key: 'hub:close', label: 'Close' }].map((i) => `<button type="button" class="di-btn" data-di-hub="${i.key}">${esc(i.label)}</button>`).join('')}</div>${hubHtml(m)}`
+            : '<button type="button" class="di-btn" data-di-hub="hub:open">Your Word Hands stats</button>';
+        };
+        const openHub = (view) => {
+          hub = newView(view);
+          Promise.resolve(results?.everywhere?.(ROUND_KIND)).then((ev) => { if (ev && stats.isConnected) { rounds = joinRounds(rounds, roundsOf(ev)); drawHub(); } })
+            .catch((err) => console.error('datainfo: word hands', err));
+        };
+        stats.addEventListener('click', (e) => {
+          const key = e.target.closest?.('[data-di-hub]')?.dataset.diHub;
+          if (!key) return;
+          if (key === 'hub:open') openHub(); else if (key === 'hub:close') hub = null; else hub = hubPress(hub, key);
+          drawHub();
+          stats.querySelector(`[data-di-hub="${key}"], [data-di-hub]`)?.focus();
+        });
+        try { results = ctx.makeEvents?.(GAMEPLAY_STREAM, { limit: 1000 }) || null; } catch { results = null; }
+        const readRounds = () => { rounds = joinRounds(rounds, roundsOf(results?.get?.()?.events)); drawHub(); };
+        offRounds = results?.subscribe?.(readRounds) || null;
+        Promise.resolve(results?.load?.()).then(() => { if (stats.isConnected) readRounds(); }).catch(() => { /* none to show */ });
+        drawHub();
+        if (bus) {
+          offHub = bus.subscribe(HUB_OPEN, (m) => { rounds = joinRounds(Array.isArray(m?.rounds) ? m.rounds : [], rounds); openHub(m?.view); drawHub(); });
+          hubTold = tellHubShown(bus, ctx.instanceId || DI_TYPE);
+        }
         if (bus) {
           offWord = bus.subscribe(MEANING_TOPIC, (m) => {
             if (!m || (!m.word && word && word.by !== m.by)) return;      // one game closing its word leaves another's up
@@ -286,11 +329,12 @@ registerModule(
         panel = mountDataInfo(box, { picked: () => pick?.get?.() || null, say: (t) => { if (ctx.output?.say) ctx.output.say(t, { source: DI_TYPE }); } });
         // Not while a search or a document is being read: that is somebody's place.
         offPick = pick?.on?.(() => panel?.picked()) || null;
-        bus?.subscribe?.(`${DI_TYPE}/select`, () => { if (word?.item) ctx.output?.say?.(cardWords(word.item), { source: DI_TYPE }); else panel?.say(); });
+        bus?.subscribe?.(`${DI_TYPE}/select`, () => { if (word?.item) ctx.output?.say?.(cardWords(word.item), { source: DI_TYPE }); else if (hub) ctx.output?.say?.(hubWords(model()), { source: DI_TYPE }); else panel?.say(); });
       },
       onResize() {},
       onHide() {},
-      destroy() { try { told?.destroy(); offWord(); offPick?.(); } catch { /* gone */ } try { panel?.destroy(); } catch { /* gone */ } panel = null; mount.innerHTML = ''; },
+      destroy() { try { hubTold?.destroy(); offHub(); offRounds?.(); results?.destroy?.(); level?.destroy(); } catch { /* gone */ }
+        try { told?.destroy(); offWord(); offPick?.(); } catch { /* gone */ } try { panel?.destroy(); } catch { /* gone */ } panel = null; mount.innerHTML = ''; },
       __probe: () => ({ word: word?.word || '', shown: !!mount.querySelector('[data-di-head]') }),
     };
   },
