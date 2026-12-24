@@ -3,6 +3,9 @@
 Notes for anyone arriving cold, human or AI. **Skim all of it before changing anything**; it
 is short, and most of it is things that have already gone wrong once.
 
+**Did somebody ask you to connect yourself to their Nimrod account, not to change the code?** Read
+<https://nimrodecosystem.com/connect_ai.html> instead.
+
 ---
 
 ## What this is, and who it is for

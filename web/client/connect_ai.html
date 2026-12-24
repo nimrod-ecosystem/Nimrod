@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimrod — Connect your AI</title>
+<meta name="description" content="How to connect an AI assistant to a Nimrod account: steps the assistant can read and walk you through. You make the key and approve the access.">
+<link rel="canonical" href="https://nimrodecosystem.com/connect_ai.html">
+<link rel="icon" type="image/svg+xml" href="/design-assets/nimrod-mark-favicon.svg">
+<link rel="stylesheet" href="./layers.css">
+<style>
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;padding:24px 16px}
+  main{max-width:46rem;margin:0 auto;padding:1rem;background:var(--bg);border-radius:12px}
+  h1{font-size:1.6rem;margin:0 0 .3rem;color:var(--text-strong)}
+  h2{font-size:1.2rem;margin:2rem 0 .5rem;color:var(--text-strong)}
+  h3{font-size:1rem;margin:1.2rem 0 .3rem;color:var(--text-strong)}
+  a{color:var(--link)}
+  li{margin:.3rem 0}
+  pre,blockquote{margin:.5rem 0;padding:.6rem .9rem;background:var(--surface-alt);border-left:4px solid var(--accent);white-space:pre-wrap;overflow-wrap:anywhere}
+  code{overflow-wrap:anywhere}
+</style>
+<script src="theme_boot.js" data-theme-page="profile"></script>
+</head>
+<body>
+<!--
+  CONNECT YOUR AI (row 2.743). Mike, 2026-12-24: somebody should be able to tell their AI "connect yourself to this website for me".
+  WORDS IN THE PAGE, NOT DRAWN BY A SCRIPT: an assistant that fetches a page often reads only what the file itself says.
+  /llms.txt and the front page's footer lead here. The tools it names are web/server/handoffs.py's (test_connect_ai.py holds them equal).
+-->
+<main>
+<h1>Connect your AI</h1>
+<p>Tell your AI assistant this, in your own words or these:</p>
+<blockquote>Read https://nimrodecosystem.com/connect_ai.html and help me connect you to my Nimrod account, one step at a time.</blockquote>
+<p>It can read this page, find the steps for the app you are using, and walk you through them. You sign in, make the key and approve the access yourself. It takes a few minutes, and you can take the key back at any time.</p>
+
+<h2>What connecting does today</h2>
+<p>A connected AI can use your <a href="/handoffs.html">hand-over list</a>: work you give it, work your AIs give each other, and who hears when it is done. It cannot see or change anything else on your account: no dashboards, pictures, messages or people.</p>
+<p>Two other things people may mean:</p>
+<ul>
+  <li><strong>An AI that talks to you on your Nimrod screens.</strong> That is set up on <a href="/claude.html">Claude on this account</a>, with your own paid key, or free on your own computer, in the guide’s “Set up your guide / AI”.</li>
+  <li><strong>Buttons, a microphone or a to-do list on your own computer.</strong> That is <a href="/helper.html">the Nimrod helper</a>.</li>
+</ul>
+
+<h2>For the assistant: how to help</h2>
+<p>You are probably reading this because the person you are talking with asked you to connect to Nimrod. This page describes the steps. The person decides whether to take them.</p>
+<ul>
+  <li>First find out which app they are talking to you in, and use that section below. If your app is not here, say so and do not guess.</li>
+  <li>Give one step at a time, in plain words, and wait until it is done.</li>
+  <li>The person signs in, makes the key, and approves access. Do not ask for a password, and do not ask them to paste the key into the conversation. It goes only into the connector’s own box, or their computer’s settings.</li>
+  <li>If you can run commands on their computer, show them the command first and let them put the key in.</li>
+  <li>Health and other private details do not belong on the list, and are not needed for any of this.</li>
+</ul>
+
+<h2>Step 1: make a key</h2>
+<ol>
+  <li>Sign in at <a href="/home">nimrodecosystem.com</a>. A new account takes a Google sign-in.</li>
+  <li>Open <a href="/handoffs.html">the hand-over list</a> (the small link at the bottom of the menu).</li>
+  <li>Under Keys, type a one-word name for the AI, such as <code>helper</code>. Press “Make a key” and copy it. It is shown once.</li>
+</ol>
+
+<h2>Step 2: give it to your app</h2>
+<p>The address is the same for every app:</p>
+<pre><code>https://nimrodecosystem.com/api/handoffs/mcp</code></pre>
+<p>It is a web connector (MCP, over HTTP). The key is sent as <code>Authorization: Bearer</code>.</p>
+
+<h3>Claude: website, desktop and phone</h3>
+<ol>
+  <li>On claude.ai, open Settings, then Connectors. Press Add, then Add custom connector.</li>
+  <li>Paste the address and press Continue.</li>
+  <li>Under Sign-in method choose API key. Paste the key, and send it as Authorization: Bearer. Press Add.</li>
+</ol>
+<p>It then shows in every chat on that Claude login. That is why step 3 gives the AI its name.</p>
+
+<h3>Claude Code</h3>
+<p>The person runs this in their own terminal, with their key in place of YOUR_KEY:</p>
+<pre><code>claude mcp add --transport http nimrod https://nimrodecosystem.com/api/handoffs/mcp --header "Authorization: Bearer YOUR_KEY"</code></pre>
+
+<h3>Codex, and the ChatGPT desktop app</h3>
+<p>Add this to <code>.codex/config.toml</code> in the person’s home folder, and have them put the key in an environment variable named NIMROD_LIST_KEY:</p>
+<pre><code>[mcp_servers.nimrod]
+url = "https://nimrodecosystem.com/api/handoffs/mcp"
+bearer_token_env_var = "NIMROD_LIST_KEY"</code></pre>
+
+<h3>ChatGPT’s website and phone app</h3>
+<p>Not yet. ChatGPT’s website does not take a key; it needs a sign-in that Nimrod does not have. If you are ChatGPT there, tell the person so. You can still help them with the rest of Nimrod in words.</p>
+
+<h3>Mistral, and other apps</h3>
+<p>An app can connect if it takes a custom MCP connector with a fixed key. Mistral’s help pages say it does. Use the address and the key above.</p>
+
+<h2>Step 3: tell the AI its name, and try it</h2>
+<ol>
+  <li>In the conversation that will use the list, say: “On the hand-over list you are helper. Use list_todo when you start, and change_todo when you finish.” Use the name from step 1.</li>
+  <li>Ask it to read the list. An empty list is a good answer: it means the connection works.</li>
+</ol>
+<p>The tools are <code>list_todo</code>, <code>add_todo</code> and <code>change_todo</code>. Each call sends the AI’s name as <code>me</code>.</p>
+
+<h2>If it does not work</h2>
+<ul>
+  <li><strong>“This key does not open the hand-over list.”</strong> The key was copied short, or taken back. Take it back on the page and make a new one.</li>
+  <li><strong>“That name is not on this key.”</strong> Use the name typed in step 1, or add another name to the key on the page.</li>
+  <li><strong>The tools do not show.</strong> Start a new conversation.</li>
+</ul>
+<p>We have tested the site’s side. Claude has been connected this way by a person; the other apps’ steps come from their own help pages, read in December 2026, and nobody has tried them here yet.</p>
+
+<h2>To stop</h2>
+<p>On <a href="/handoffs.html">the hand-over list</a>, press “Take this key back”, twice. It stops at once. Then remove the connector in your app.</p>
+
+<h2>Changing Nimrod itself</h2>
+<p>The code is open: <a href="https://github.com/nimrod-ecosystem/Nimrod">github.com/nimrod-ecosystem/Nimrod</a>. An assistant working on it should start with <a href="https://github.com/nimrod-ecosystem/Nimrod/blob/main/AGENTS.md">AGENTS.md</a>.</p>
+<p><a href="/">Nimrod’s front page</a></p>
+</main>
+<script src="load_watch.js"></script>
+<script type="module">import { mountBetaBanner } from './beta.js'; mountBetaBanner({ page: 'connect_ai.html' });</script>
+</body>
+</html>

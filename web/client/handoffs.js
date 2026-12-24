@@ -39,7 +39,8 @@ export const HANDOFFS_WORDS = Object.freeze({
     'Under Sign-in method choose API key. Paste the key, and send it as Authorization: Bearer. Press Add.',
     'Tell each AI its name in its own chat: “On the hand-over list you are ___. Use list_todo when you start, and change_todo when you finish.” Other chats see the connector too, and are told to leave it alone.',
   ],
-  other: 'Another AI app needs a key of its own, and the same address. It has to take a web connector (MCP) with a fixed key. Gemini’s command-line app and Mistral say they do. ChatGPT’s website does not take a fixed key, so it cannot join yet.',
+  other: 'Another AI app needs a key of its own, and the same address. It has to take a web connector (MCP) with a fixed key.',
+  ask: 'Your AI can walk you through this. Tell it to read', askPage: 'Connect your AI',
   bell: 'Bell', bellOff: 'Bell off', bellOn: (n) => `Bell on, up to ${n} a day`, close: 'Close',
   bellSay: 'An AI reads this list when it is next opened. A bell can start it sooner. It rings when work is handed to it, when something is ready for it to check, and when something it asked for is done.',
   cost: (n) => `Each ring starts a new Claude conversation, which uses your Claude plan. How much one uses depends on the work, and has not been measured yet. Up to ${n} a day, and at least 10 minutes apart.`,
@@ -70,7 +71,7 @@ export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy 
         <datalist id="ho-names"></datalist><p class="ho-soft">${esc(W.oneWord)}</p><button class="ho-main">${esc(W.send)}</button></form></section>
       <section><h2>${esc(W.keys)}</h2><p>${esc(W.keysSay)}</p><p class="ho-soft">${esc(W.proves)}</p><div data-keys></div>
         <form data-form="key" class="ho-row">${field('name', W.keyName, `required ${one}`)}<button>${esc(W.make)}</button></form><div data-made aria-live="polite"></div>
-        <details><summary>${esc(W.how)}</summary><ol>${W.steps(`${origin}${HANDOFFS_PATH}/mcp`).map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p>${esc(W.other)}</p></details></section>
+        <details><summary>${esc(W.how)}</summary><ol>${W.steps(`${origin}${HANDOFFS_PATH}/mcp`).map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p>${esc(W.other)}</p></details><p>${esc(W.ask)} <a href="/connect_ai.html">${esc(W.askPage)}</a>.</p></section>
     </div>`;
   const $ = (s) => host.querySelector(s);
   const say = (t) => { $('[data-say]').textContent = t; };

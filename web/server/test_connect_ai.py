@@ -1,0 +1,52 @@
+"""The page an AI reads to connect itself says what is true, and can be found (row 2.743).
+
+    python test_connect_ai.py
+
+An assistant follows these words exactly, so the address, the tool names, the refusals and the buttons it quotes are held to the
+code that has them. It reads the file itself, so the words must be in it and not drawn by a script. No packages needed.
+"""
+import html
+import re
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+CLIENT = HERE.parent / "client"
+passed = failed = 0
+
+
+def check(name, cond, detail=""):
+    global passed, failed
+    if cond:
+        passed += 1
+        print(f"PASS  {name}")
+    else:
+        failed += 1
+        print(f"FAIL  {name}   {detail}")
+
+
+def read(p):
+    return p.read_text(encoding="utf-8")
+
+
+raw = read(CLIENT / "connect_ai.html")
+page = html.unescape(re.sub(r"<[^>]+>", "", re.sub(r"<!--.*?-->|<(script|style).*?</\1>", "", raw, flags=re.S)))
+rules, app, ui = read(HERE / "handoffs.py"), read(HERE / "app.py"), read(CLIENT / "handoffs.js")
+path = re.search(r'^PATH = "([^"]+)"', rules, re.M).group(1)
+address = f"https://nimrodecosystem.com{path}/mcp"
+
+check("the address is the connector's, everywhere it is written",
+      'app.post(handoffs.PATH + "/mcp")' in app and set(re.findall(r"https://\S+/mcp", page)) == {address} and page.count(address) >= 3)
+tools = re.findall(r'^    "(\w+)": \("', rules, re.M)
+check("it names the tools there are", len(tools) == 3 and all(t in page for t in tools), tools)
+check("the refusals it explains are the ones the site gives", all(w in page and w in src for w, src in (
+    ("This key does not open the hand-over list.", app), ("That name is not on this key.", rules))))
+check("the buttons it names are on the page", all(w in page and w in ui for w in ("Make a key", "Take this key back", "Use list_todo when you start, and change_todo when you finish.")))
+check("*** the person makes the key and keeps it out of the conversation ***", "do not ask them to paste the key into the conversation" in page and "Do not ask for a password" in page)
+check("it says what ChatGPT's website cannot do yet", "Not yet. ChatGPT" in page)
+check("found from the front page, the list's page and /llms.txt", all("connect_ai.html" in read(CLIENT / f) for f in ("landing.html", "handoffs.js", "llms.txt")))
+check("and from the code's own first pages", all("connect_ai.html" in read(HERE.parents[1] / f) for f in ("AGENTS.md", "claude-setup/README.md")))
+check("no search engine is told to stay away", "connect_ai" not in read(CLIENT / "robots.txt") and "connect_ai.html" in read(CLIENT / "sitemap.xml"))
+
+print(f"\n{passed} passed, {failed} failed")
+sys.exit(1 if failed else 0)

@@ -9,6 +9,8 @@ and it can walk you through installing and using Nimrod in plain language.
    help) and `about-nimrod.md` (what Nimrod is).
 3. Ask your question: "Help me create a profile," "How do I add the photos module," etc.
 
+**To connect your AI to your Nimrod account**, tell it to read <https://nimrodecosystem.com/connect_ai.html> and help you.
+
 ## Important — please read
 - This is a **third-party AI tool**, not an official Nimrod product, and not affiliated
   with or endorsed by us.

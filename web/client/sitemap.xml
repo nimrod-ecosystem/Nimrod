@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- One page. The rest of the site is an application, not content - see robots.txt. -->
+<!-- The front page, and the one an AI assistant reads to connect itself. The rest of the site is an application, not content - see robots.txt. -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://nimrodecosystem.com/</loc>
     <lastmod>2026-09-01</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>https://nimrodecosystem.com/connect_ai.html</loc>
+    <lastmod>2026-12-24</lastmod>
   </url>
 </urlset>
