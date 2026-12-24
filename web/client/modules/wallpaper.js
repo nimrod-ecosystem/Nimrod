@@ -57,6 +57,7 @@ import {
 import { applyGrade } from '../lut.js';
 // folder art (2026-10-07): the Nimrod folder's Artwork/Wallpapers, read on this device.
 import { kindFolder, handleStore } from '../user_folders.js';
+import { offerFolder } from '../folder_offer.js';
 import { entriesIn, fileUrlIn } from '../folder_source.js';
 import { ART_KINDS } from '../art_kit.js';
 import { SOURCE_RECHECK_MS } from '../media_sources.js';
@@ -647,9 +648,15 @@ registerModule(
         applyConfig();
 
         state?.subscribe?.(() => {
+          const was = cfg.sourceId || NIMROD_FOLDER;
           cfg = { ...DEFAULTS, ...(state.get() || {}) };
           applyConfig();
-          reload().catch((e) => console.warn('wallpaper: reload', e));
+          const again = () => reload().catch((e) => console.warn('wallpaper: reload', e));
+          again();
+          // Chosen just now, by a press on this screen (not on another of theirs): a Nimrod folder without it is offered one.
+          if (cfg.sourceId === NIMROD_FOLDER && was !== NIMROD_FOLDER && globalThis.navigator?.userActivation?.isActive) {
+            offerFolder('artwork', { store: folderStore, inner: WALLPAPER_FOLDER }).then((r) => { if (r === 'added' && !destroyed) again(); });
+          }
         });
 
         // `wallpaper/next` so the same skip any other module offers is available here. It is

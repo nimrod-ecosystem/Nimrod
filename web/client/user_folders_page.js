@@ -68,6 +68,7 @@ import {
   readRootPath, saveRootPath, joinPath, pathMatchesRoot, lastName,
   treeEntries, TREE_ZIP_NAME,   // row 2.49: a copy of the tree to download
 } from './user_folders.js';
+import { offerFolder, addFolders } from './folder_offer.js';
 import { kindOf, addFolderSource, findFolderSource } from './folder_source.js';
 import { checkModelFiles } from './voice_model.js';
 // (2026-12-14) the health folder: chosen on its own, or Data/Health in the Nimrod folder (health_folder.js argues it).
@@ -713,6 +714,7 @@ export function userFoldersHtml(s) {
       found = 'Allow the folder again to see what is in it.';
     } else found = '';
     parts.push(say(found, `data-uf-found="${esc(k.kind)}"`));
+    if (k.missing) parts.push(button('add-kind', `Add the “${SUBFOLDERS[k.kind] || k.kind}” folder`, 'nothing already there is changed', k.kind));
     if (s.choices && k.kind === 'fonts') parts.push(fontChoiceHtml(s.choices, items, s.mode));
     if (s.choices && k.kind === 'luts') parts.push(lookChoiceHtml(s.choices, items, s.mode));
     if (k.kind === 'plugins') {
@@ -944,6 +946,10 @@ export function renderUserFolders(el, { view = (typeof window !== 'undefined' ? 
       } else if (name === 'allow-root') {
         const p = await allowAgain(last?.root?.handle, ROOT_MODE);
         message = p === 'granted' ? '' : permissionWords(p);
+        if (p === 'granted' && await offerFolder(FOLDER_KINDS, { store, names }) === 'failed') message = 'They could not be added just now.';
+      } else if (name === 'add-kind') {
+        message = await addFolders([kind], { store, names }) ? `Added “${names[kind] || kind}”.`
+          : 'It could not be added. If your Nimrod folder is on a drive, check that it is plugged in.';
       } else if (name === 'forget-root') {
         await forgetRoot({ store });
       } else if (name === 'pick-kind') {

@@ -184,11 +184,16 @@ export async function addFolderSource(handle, label = '') {
  * *** "CONNECT A FOLDER", THE NIMROD FOLDER FIRST (row 2.49, the plan's step 2). *** When this device's Nimrod folder
  * (user_folders.js) has its Pictures / Videos / Music folder readable now, that folder IS the source: no picker at
  * all, and the same row `addFolderSource` keeps (one already kept for it is used, never a second). Otherwise the
- * picker, opening there (`pickFolder`'s `kind`). `uf` is a seam for a suite.
+ * picker, opening there (`pickFolder`'s `kind`). A Nimrod folder without that folder is offered one first
+ * (folder_offer.js); "Not now" is the picker. `uf` and `offer` are seams for a suite.
  */
-export async function connectFolderFor(kind = 'pictures', label = '', { uf = null } = {}) {
+export async function connectFolderFor(kind = 'pictures', label = '', { uf = null, offer = null } = {}) {
   let k = null;
-  try { const mod = uf || await import('./user_folders.js'); k = await mod.kindFolder(kind); } catch { k = null; }
+  try {
+    const mod = uf || await import('./user_folders.js');
+    k = await mod.kindFolder(kind);
+    if (k?.missing && await (offer || (await import('./folder_offer.js')).offerFolder)(kind) === 'added') k = await mod.kindFolder(kind);
+  } catch { k = null; }
   if (k && k.dir) {
     const have = await findFolderSource(k.dir);
     if (have) return have;

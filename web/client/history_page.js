@@ -79,6 +79,7 @@ export function historyHtml(s) {
       }
     }
     if (place === 'folder' && s.folder === 'permission') parts.push(button('allow-folder', 'Allow it again', 'the browser asks'));
+    if (place === 'folder' && s.folder === 'missing') parts.push(button('allow-folder', 'Look for it again', 'and add the Data folder if there is none'));
     if (withUs && (withUs.rows || withUs.counted)) {
       parts.push(say(`Kept with us: ${Number(withUs.rows || 0).toLocaleString('en-US')} entries`
         + (withUs.counted ? `, and ${Number(withUs.counted).toLocaleString('en-US')} older ones counted.` : '.'), `data-hp-kept="${kind}"`));
@@ -134,6 +135,7 @@ export function renderHistoryPage(el, { host } = {}) {
       } else if (name === 'allow-folder') {
         const p = await host.allowFolder();
         message = p === 'granted' ? 'Allowed. What was waiting is being copied to your Nimrod folder now.'
+          : p === 'missing' ? 'There is still no Data folder to save in. History stays on this device until there is.'
           : 'The browser did not allow it. History stays on this device until it does.';
       } else if (name === 'remove') {
         const r = await host.removeWithUs(data.kind);

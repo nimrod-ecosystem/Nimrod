@@ -576,9 +576,9 @@ export function mountStorageView(root, {
     const box = el('[data-sv-place]');
     if (!box) return;
     if (place == null) { box.innerHTML = ''; return; }
-    const allow = view.saveToFolder && place === 'permission' && sink && typeof sink.allow === 'function';
+    const allow = view.saveToFolder && (place === 'permission' || place === 'missing') && sink && typeof sink.allow === 'function';
     box.innerHTML = `<p data-sv-place-text>${esc(placeWords(place, view.saveToFolder))}</p>${allow
-      ? '<button type="button" class="h-btn h-quiet" data-sv-allow>Allow it again</button>' : ''}`;
+      ? `<button type="button" class="h-btn h-quiet" data-sv-allow>${place === 'missing' ? 'Look for it again' : 'Allow it again'}</button>` : ''}`;
   }
 
   function render() {
@@ -672,7 +672,7 @@ export function mountStorageView(root, {
     let got = 'denied';
     try { got = await sink.allow(); } catch { got = 'denied'; }   // a press: the browser asks, never this page by itself
     if (destroyed) return;
-    say(got === 'granted' ? 'Your Nimrod folder can be used again.' : 'Your Nimrod folder was not allowed.');
+    say(got === 'granted' ? 'Your Nimrod folder can be used again.' : got === 'missing' ? 'There is still no Data folder to save in.' : 'Your Nimrod folder was not allowed.');
     refresh().catch(() => {});
   }
 

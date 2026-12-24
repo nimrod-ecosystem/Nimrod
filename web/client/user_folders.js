@@ -174,6 +174,14 @@ async function existingSub(root, kind, name, legacy = LEGACY_SUBFOLDERS) {
   return null;
 }
 
+/** Is the folder itself reachable now? A drive that is not plugged in keeps its permission and answers nothing, and must not
+ *  be read as "its subfolders are missing" (folder_offer.js). */
+export async function rootThere(root) {
+  if (!root) return false;
+  if (typeof root.entries !== 'function') return true;
+  try { await root.entries().next(); return true; } catch { return false; }
+}
+
 /**
  * Make the named subfolders (and their READMEs) inside `root`. Idempotent: what is there is left
  * alone. Returns `{ made: [names created], ok }`; a folder that could not be made is simply missing

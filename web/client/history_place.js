@@ -247,7 +247,8 @@ function fileOrder(name) {
  *   status()                   'ready' | 'permission' | 'missing' | 'none' | 'unavailable'
  *   append(stream, scope, rows)   { ok, why? }
  *   read(stream, scope, limit)    rows ({kind, created_at, data}), oldest first; [] when it cannot be read now
- *   allow()                    ask the browser again (A PRESS ONLY); resolves the permission
+ *   allow()                    ask the browser again, and offer a missing Data folder (A PRESS ONLY); resolves the
+ *                              permission, or 'missing' when the folder still cannot be found
  */
 export function folderSink({ store = handleStore(), view = (typeof window !== 'undefined' ? window : null),
   fileMax = HISTORY_DEFAULTS.fileMax, device = '' } = {}) {
@@ -432,7 +433,11 @@ export function folderSink({ store = handleStore(), view = (typeof window !== 'u
       try {
         const k = await kindFolder('data', { store });
         if (!k.holder) return 'none';
-        return await allowAgain(k.holder, k.source === 'own' ? 'readwrite' : ROOT_MODE);
+        const p = await allowAgain(k.holder, k.source === 'own' ? 'readwrite' : ROOT_MODE);
+        if (p !== 'granted' || k.source === 'own') return p;
+        // A press: a Nimrod folder with no Data folder is offered one (folder_offer.js).
+        await (await import('./folder_offer.js')).offerFolder('data', { store });
+        return (await where()).state === 'ready' ? 'granted' : 'missing';
       } catch { return 'denied'; }
     },
   };

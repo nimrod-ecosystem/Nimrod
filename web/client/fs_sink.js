@@ -99,6 +99,8 @@ export async function treeFolder() {
 export async function pickFolder({ view = (typeof window !== 'undefined' ? window : null), kind = 'recordings' } = {}) {
   if (!available(view)) throw new Error('This browser cannot write to a folder you choose.');
   let opts = { id: 'nimrod-recordings', mode: 'readwrite' };
+  // A Nimrod folder with no Recordings folder is offered one, and then this opens in it.
+  try { await (await import('./folder_offer.js')).offerFolder(kind); } catch { /* the picker, as before */ }
   try { const uf = await import('./user_folders.js'); opts = uf.withStartIn(opts, await uf.startInFor(kind)); } catch { /* where it always opened */ }
   return view.showDirectoryPicker(opts);
 }

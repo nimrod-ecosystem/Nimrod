@@ -12,11 +12,13 @@
 //   1. A MESSAGE IS CALLED SAVED ONLY AFTER THE FILE HAS BEEN READ BACK AND THE ENTRY IS IN IT.
 //   2. NOTHING WRITTEN IS REWRITTEN. Entries go at the end, so what somebody adds to the file stays.
 //   3. IT ASKS FOR NOTHING BY ITSELF. No folder, or one the browser wants a press to allow again: nothing is written, nothing
-//      is called saved, and the messages wait on the site. The conversation offers the press (chat.js).
+//      is called saved, and the messages wait on the site. The list of conversations offers the press (chat.js), and a
+//      Nimrod folder with no Messages folder is asked about, once pressed (folder_offer.js).
 //   4. A phone cannot open a folder, so it has "Save a copy" instead (chat.js): a file, which the site does not count as
 //      saved, because nobody can check that it was kept.
 
-import { kindFolder, handleStore, SUBFOLDERS, ROOT_MODE } from './user_folders.js';
+import { kindFolder, handleStore, SUBFOLDERS, ROOT_MODE, available, pickRoot, rootThere } from './user_folders.js';
+import { offerFolder } from './folder_offer.js';
 import { sendToSite } from './site_feed.js';
 
 export const KEEP_KIND = 'messages';
@@ -56,18 +58,34 @@ export function noteEntry(n) {
 /** A conversation as one file to save ("Save a copy"). PURE. */
 export const copyText = (name, rows) => `# Messages with ${words(name) || 'somebody'}\n\n${rows.map((m) => messageEntry({ ...m, name })).join('\n')}`;
 
-/** This device's Nimrod folder for messages: 'ready' | 'ask' (it wants a press) | 'none'. Never prompts. */
+/** Can this browser open a folder at all? (Chrome and Edge on a computer.) */
+export const canKeep = () => available();
+/** This device's Nimrod folder for messages: 'ready' | 'ask' (it wants a press) | 'missing' (no Messages folder in it) |
+ *  'error' (it cannot be reached now) | 'none'. Never prompts. */
 export async function keepState({ store = handleStore(), find = kindFolder } = {}) {
   let f = null;
   try { f = await find(KEEP_KIND, { store, names: NAMES }); } catch { f = null; }
   if (!f || f.source !== 'root') return { state: 'none', f: null };
-  return { state: f.permission === 'granted' ? 'ready' : 'ask', f };
+  if (f.permission !== 'granted') return { state: 'ask', f };
+  if (f.dir) return { state: 'ready', f };
+  return { state: await rootThere(f.holder) ? 'missing' : 'error', f };
 }
-/** From a press: ask the browser to allow the folder again. True when it is allowed now. */
+/**
+ * From a press on "Save messages in my Nimrod folder": whatever is still needed. No folder on this device: choose one (its
+ * Messages folder is made with the rest). The browser wants to be asked again: ask. No Messages folder: offer it. -> the
+ * state now, as keepState says it.
+ */
 export async function allowKeep(o = {}) {
-  const { f } = await keepState(o);
-  if (!f?.holder?.requestPermission) return false;
-  try { return (await f.holder.requestPermission({ mode: ROOT_MODE })) === 'granted'; } catch { return false; }
+  const store = o.store || handleStore();
+  const { state, f } = await keepState(o);
+  if (state === 'none') {
+    // Closing the browser's folder window is a change of mind, not a failure.
+    try { await (o.pick || pickRoot)({ store, names: NAMES }); } catch (err) { if (err?.name !== 'AbortError') throw err; }
+  } else if (state === 'ask' && f.holder?.requestPermission) {
+    try { await f.holder.requestPermission({ mode: ROOT_MODE }); } catch { /* the state below says it */ }
+  }
+  if ((await keepState(o)).state === 'missing') await offerFolder(KEEP_KIND, { store, names: NAMES });
+  return (await keepState(o)).state;
 }
 
 async function textOf(dir, name) {

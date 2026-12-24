@@ -870,7 +870,7 @@ registerModule(
       el.className = 'pp-card pp-chat';
       el.dataset.ppChat = '';
       w.append(el);
-      talk = { el, view: mountChat(el, { personId: selfId, user: account(), news: ctx.siteNews || null, fetchImpl: ctx.fetchImpl, saveCopy: !isScreen(), onDrawn: () => paintCursor() }),
+      talk = { el, view: mountChat(el, { personId: selfId, user: account(), news: ctx.siteNews || null, fetchImpl: ctx.fetchImpl, saveCopy: !isScreen(), folderPress: !isScreen() || chooseMode() === 'point', onDrawn: () => paintCursor() }),
         told: ctx.bus ? tellChatShown(ctx.bus, ctx.instanceId || 'people') : null };
       // THE TEAM ROOM (row 2.731, team_room.js): hidden unless this is the site's owner, signed in.
       const room = root.ownerDocument.createElement('div');

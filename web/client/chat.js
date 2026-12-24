@@ -17,7 +17,7 @@ import { createSiteFeed, sendToSite } from './site_feed.js';
 import { whenOf, whenWords } from './modules/note.js';
 import { watchShownOn, tellShownOn } from './shown_elsewhere.js';
 import { theirTheme, theirThemeOn, setTheirTheme, THEIR_WORDS } from './their_theme.js';
-import { keepMessages, allowKeep, copyText, fileWord } from './message_keep.js';
+import { keepMessages, allowKeep, canKeep, copyText, fileWord } from './message_keep.js';
 
 export const CHAT_MAX = 280;      // = chats.py MAX_TEXT
 // READY-MADE REPLIES, ARGUED: four, because each is one more stop for one switch. Everyday ones here; a game gives its own.
@@ -32,6 +32,9 @@ export const CHAT_WORDS = Object.freeze({
   // What this device can do with them (message_keep.js keepState).
   kept: { ready: 'Messages you have read are saved in your Nimrod folder. One leaves this site a day after both of you have it saved, or after 30 days.',
     ask: 'A message leaves this site after 30 days, or a day after both of you have it saved. Your browser wants a press before it can save them.',
+    readyNone: 'When you have messages, they are saved in the Messages folder in your Nimrod folder.',
+    missing: 'A message leaves this site after 30 days. Your Nimrod folder has no Messages folder yet, so none are being saved.',
+    choose: 'A message leaves this site after 30 days. You can keep them on this computer, in a Nimrod folder. None is chosen in this browser yet.',
     none: 'A message leaves this site after 30 days.', noneCopy: 'A message leaves this site after 30 days. To save a copy, open the conversation.',
     error: 'Your messages could not be saved in your Nimrod folder just now. They stay here, up to 30 days, and it will try again.' },
 });
@@ -59,10 +62,11 @@ const base = (pid) => `/api/people/${encodeURIComponent(pid)}/chats`;
  * `personId()` whose; `news` the site's live line (site_feed.js); `quick` the ready-made replies;
  * `close` { label, press() }: a way back to what the conversation covers;
  * `onNew(n)` told how many messages have not been read (while hidden, nothing counts as read);
+ * `folderPress` false: somebody who cannot leave the browser's own folder window (one switch), so choosing one is not offered;
  * `saveCopy` this is somebody's own phone or computer: "Save a copy", and a recommended song or video is a link;
  * `keep` a test's own { store, find } for the Nimrod folder.
  */
-export function mountChat(host, { personId, user = null, news = null, withId = '', quick = QUICK, close = null, onNew = null, onDrawn = null, saveCopy = false,
+export function mountChat(host, { personId, user = null, news = null, withId = '', quick = QUICK, close = null, onNew = null, onDrawn = null, saveCopy = false, folderPress = true,
   keep = {}, fetchImpl } = {}) {
   const only = !!withId;
   const pid = () => { try { return (typeof personId === 'function' ? personId() : personId) || ''; } catch { return ''; } };
@@ -98,6 +102,13 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     if (dead) return;
     if (r.state !== kept) { kept = r.state; draw(); }
   }
+  /** What this device does with messages, under the list: always, so it can be found before there is a message (Mike looked
+   *  for it twice, 2026-12-24, with none yet). The same button whatever is still needed (message_keep.js allowKeep). */
+  function keptHtml(any) {
+    const choose = kept === 'none' && folderPress && canKeep();
+    const say = choose ? 'choose' : kept === 'none' && saveCopy && any ? 'noneCopy' : kept === 'ready' && !any ? 'readyNone' : kept;
+    return `<p class="cv-note cv-kept"><span class="cv-new">${CHAT_WORDS.beta}</span> ${esc(CHAT_WORDS.kept[say])}</p>${choose || kept === 'ask' || kept === 'missing' ? btn('allow', CHAT_WORDS.allow) : ''}`;
+  }
   const small = (m) => [whenWords(whenOf({ created_at: m.at })), m.goes ? CHAT_WORDS.leaves(dayWords(m.goes)) : ''].filter(Boolean).join(' · ');
   function recHtml(r) {
     if (!r) return '';
@@ -122,7 +133,7 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
       log = chats.map((c) => btn('open', `<b>${esc(c.name || 'Somebody')}</b>${c.new ? ` <span class="cv-new">${c.new} new</span>` : ''}<small>${c.last.mine ? 'You: ' : ''}${esc(lastWords(c.last))}</small>`, c.id, 'cv-row')).join('')
         + (rest.length ? (picking || rest.length === 1 ? rest.map((p) => btn('open', `${CHAT_WORDS.writeTo} ${esc(p.name)}`, p.id)).join('') : btn('pick', `${CHAT_WORDS.writeTo} somebody`)) : '')
         || (list ? `<p class="cv-note">${esc(list.why || CHAT_WORDS.nobody)}</p>` : '');
-      if (kept && chats.length) log += `<p class="cv-note cv-kept"><span class="cv-new">${CHAT_WORDS.beta}</span> ${esc(CHAT_WORDS.kept[kept === 'none' && saveCopy ? 'noneCopy' : kept])}</p>${kept === 'ask' ? btn('allow', CHAT_WORDS.allow) : ''}`;
+      if (kept && list) log += keptHtml(chats.length > 0);
     }
     const quickHtml = open && may ? quick.map((q, i) => btn('quick', esc(q), i, 'cv-q')).join('') : '';
     const now = JSON.stringify([top, log, quickHtml]);
@@ -226,7 +237,7 @@ export function mountChat(host, { personId, user = null, news = null, withId = '
     else if (what === 'quick') send(quick[Number(b.dataset.id)]);
     else if (what === 'send') send(text.value);
     else if (what === 'copy') copy();
-    else if (what === 'allow') allowKeep(keep).then(() => save(true));
+    else if (what === 'allow') allowKeep(keep).catch((err) => console.error('messages: the Nimrod folder', err)).then(() => save(true));
   }, { signal: ac.signal });
   form.addEventListener('submit', (e) => { e.preventDefault(); send(text.value); }, { signal: ac.signal });
   // Enter sends, Shift and Enter is a new line; and a key typed here is not the screen's.

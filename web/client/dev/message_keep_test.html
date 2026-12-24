@@ -19,6 +19,9 @@
 <div id="summary">running…</div>
 <script type="module">
 import { keepMessages, writeKeep, messageEntry, markOf, fileWord, copyText, KEEP_FOLDER } from '../message_keep.js';
+import { offerFolder, addFolders } from '../folder_offer.js';
+import { SUBFOLDERS } from '../user_folders.js';
+import { connectFolderFor } from '../folder_source.js';
 import { mountChat, CHAT_WORDS, dayWords } from '../chat.js';
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -49,6 +52,7 @@ function folder(name, opts = {}) {
     async queryPermission() { return d.perm; }, async requestPermission() { d.asked += 1; d.perm = 'granted'; return 'granted'; } };
   return d;
 }
+const ready = (opts) => { const d = folder('Nimrod', opts); d.kids.set(KEEP_FOLDER, folder(KEEP_FOLDER, opts)); return d; };   // one with its Messages folder
 const store = (root) => ({ get: async (k) => (k === 'root' ? root : null), put: async () => true, del: async () => true });
 const names = (root) => { const all = []; const walk = (d, p) => { for (const [n, k] of d.kids) { if (k.kids) walk(k, `${p}${n}/`); else all.push(`${p}${n}`); } }; walk(root, ''); return all.sort(); };
 const textIn = (root, path) => { let d = root; const parts = path.split('/'); const last = parts.pop(); for (const p of parts) d = d.kids.get(p); return d.kids.get(last).text(); };
@@ -80,7 +84,7 @@ const keep = (s, root) => keepMessages({ personId: `p${n += 1}`, fetchImpl: s.fe
 
 try {
   // ---- the file
-  const root = folder('Nimrod');
+  const root = ready();
   const s = site({ messages: [msg(1, 'Hello\nthere'), msg(2, 'Hi Sam', { mine: true }), msg(3, '', { rec: { title: 'A tune', url: 'https://youtu.be/x' } })],
     notes: [{ id: 1000000001, screen: 'Kitchen: main', at: AT, text: 'Soup is on', author: 'Jo', via: '' }] });
   const r = await keep(s, root);
@@ -101,14 +105,18 @@ try {
 
   // ---- never called saved when it is not
   const lost = site({ messages: [msg(1, 'x')] });
-  check('*** a write that did not stay is not called saved ***', (await keep(lost, folder('Nimrod', { loses: true }))).saved === 0 && lost.saved.length === 0);
+  check('*** a write that did not stay is not called saved ***', (await keep(lost, ready({ loses: true }))).saved === 0 && lost.saved.length === 0);
   const asks = folder('Nimrod', { perm: 'prompt' }); const s3 = site({ messages: [msg(1, 'x')] });
   check('*** a folder the browser wants a press for: nothing asked, nothing written, nothing read from the site ***',
     (await keep(s3, asks)).state === 'ask' && asks.asked === 0 && asks.kids.size === 0 && s3.calls.length === 0);
   check('no folder: the same', (await keep(s3, null)).state === 'none' && s3.calls.length === 0);
-  const no = site({ messages: [msg(1, 'x')] }); no.refuse = true; const again = folder('Nimrod');
+  const no = site({ messages: [msg(1, 'x')] }); no.refuse = true; const again = ready();
   await keep(no, again); no.refuse = false; await keep(no, again);
   check('the site did not hear it: told the next time, and written once', no.messages.length === 0 && textIn(again, names(again)[0]).split('^msg-1-').length === 2);
+  const bare = folder('Nimrod'); const s4 = site({ messages: [msg(1, 'x')] });
+  check('*** a Nimrod folder with no Messages folder: none is made by itself ***', (await keep(s4, bare)).state === 'missing' && bare.kids.size === 0 && s4.calls.length === 0);
+  const off = folder('Nimrod'); off.entries = () => ({ next: async () => { throw new DOMException('gone', 'NotFoundError'); } });
+  check('one that cannot be reached (a drive not plugged in) is not called missing', (await keep(s4, off)).state === 'error' && await offerFolder('data', { store: store(off), open: () => { throw new Error('asked'); } }) === 'there');
   const trick = await writeKeep(folder('N'), { name: 'Pat', messages: [msg(8, `look ${markOf('msg', msg(9))}`), msg(9, 'the real one')], notes: [] });
   check('*** words made to look like another message\'s mark do not make it look saved ***', trick.messages.join() === '8,9'
     && !messageEntry(msg(8, markOf('msg', msg(9)))).includes(markOf('msg', msg(9))));
@@ -125,7 +133,7 @@ try {
     return { c, h, v };
   };
   const has = (h, words) => [...h.querySelectorAll('button')].find((b) => b.textContent === words);
-  const a = await open({ saveCopy: true });
+  const a = await open({ saveCopy: true, folderPress: false });   // as on a phone, which has no folder to choose
   check('the list says how long they stay, and what was recommended', a.h.textContent.includes(CHAT_WORDS.kept.noneCopy) && a.h.textContent.includes('Recommended A <b>tune'));
   await a.v.open('sam1');
   check('*** every message says the day it leaves ***', a.h.querySelectorAll('.cv-msg').length === 2
@@ -145,10 +153,47 @@ try {
   b.v.destroy(); b.h.remove();
   const waits = folder('Nimrod', { perm: 'prompt' });
   const d = await open({}, waits); d.c.messages = [msg(1, 'one')];
+  const dlg = () => document.querySelector('.chp-dialog'); const press = (label) => [...dlg().querySelectorAll('button')].find((x) => x.textContent.includes(label)).click();
   check('a folder that needs a press offers one', d.h.textContent.includes(CHAT_WORDS.kept.ask) && waits.asked === 0);
   has(d.h, CHAT_WORDS.allow)?.click();
-  check('*** ...and the press saves them ***', await until(() => d.c.saved.length === 1) && waits.asked === 1 && await until(() => d.h.textContent.includes(CHAT_WORDS.kept.ready)));
+  check('*** ...and with no Messages folder there, it asks about that one ***', await until(dlg) && dlg().textContent.includes('Your Nimrod folder has no “Messages” folder yet. Add it?') && waits.kids.size === 0, dlg()?.textContent);
+  press('Not now');
+  check('"Not now": nothing is made, and the button stays', await until(() => d.h.textContent.includes(CHAT_WORDS.kept.missing)) && waits.kids.size === 0 && !!has(d.h, CHAT_WORDS.allow));
+  has(d.h, CHAT_WORDS.allow).click(); await until(dlg); press('Add it');
+  check('*** ...and a yes saves them ***', await until(() => d.c.saved.length === 1) && waits.asked === 1 && await until(() => d.h.textContent.includes(CHAT_WORDS.kept.ready)));
   d.v.destroy(); d.h.remove();
+
+  // ---- before there is a message (Mike, 2026-12-24, looked twice)
+  const none = { chats: { why: '', chats: [], people: [] } };
+  const empty = async (o, r2) => { const c = site(none); const h = document.createElement('div'); h.className = 'host'; document.body.append(h);
+    const st = { root: r2 }; const v = mountChat(h, { personId: `c${n += 1}`, fetchImpl: c.fetch, keep: { store: { get: async (k) => (k === 'root' ? st.root : null) },
+      pick: async () => { st.root = ready(); } }, ...o }); await v.ready; await until(() => v.__probe().kept); return { h, v }; };
+  const e1 = await empty({ saveCopy: true }, null);
+  if (typeof window.showDirectoryPicker === 'function') {
+    check('*** nobody to write to and no folder: the button is there, and says what for ***', !!has(e1.h, CHAT_WORDS.allow) && e1.h.textContent.includes(CHAT_WORDS.kept.choose) && e1.h.textContent.includes(CHAT_WORDS.nobody));
+    has(e1.h, CHAT_WORDS.allow).click();
+    check('*** the press chooses one, and the page says it is done ***', await until(() => e1.h.textContent.includes(CHAT_WORDS.kept.readyNone)) && !has(e1.h, CHAT_WORDS.allow), e1.h.textContent);
+  } else check('a browser with no folders: no button', !has(e1.h, CHAT_WORDS.allow));
+  e1.v.destroy(); e1.h.remove();
+  const e2 = await empty({ folderPress: false }, null);
+  check('one switch on a screen: no way into a window it cannot leave', !has(e2.h, CHAT_WORDS.allow) && e2.h.textContent.includes(CHAT_WORDS.kept.none));
+  e2.v.destroy(); e2.h.remove();
+
+  // ---- the offer, for the other folders
+  const tree = folder('Nimrod'); let asked = [];
+  const yes = (o) => { asked.push(o.title); o.onPick('add'); }, nope = (o) => { asked.push(o.title); o.onCancel(); };
+  check('"Not now" adds nothing', await offerFolder('music', { store: store(tree), open: nope }) === 'no' && tree.kids.size === 0);
+  check('*** a yes adds it, with its README ***', await offerFolder('music', { store: store(tree), open: yes }) === 'added' && names(tree).join() === 'Music/README.txt', names(tree).join());
+  asked = [];
+  check('there already: nothing is asked', await offerFolder('music', { store: store(tree), open: yes }) === 'there' && asked.length === 0);
+  check('several at once are one question', await offerFolder(['music', 'lessons', 'symbols'], { store: store(tree), open: nope }) === 'no' && asked[0] === 'Your Nimrod folder has no “Lessons” and “Symbols” folders yet. Add them?', asked[0]);
+  tree.kids.set('Artwork', folder('Artwork')); asked = [];
+  check('one inside another (Artwork/Wallpapers)', await offerFolder('artwork', { store: store(tree), inner: 'Wallpapers', open: yes }) === 'added' && asked[0].includes('“Artwork/Wallpapers”') && tree.kids.get('Artwork').kids.has('Wallpapers'), asked[0]);
+  check('no Nimrod folder, or not allowed: nothing is asked', await offerFolder('data', { store: store(null), open: yes }) === 'there' && await offerFolder('data', { store: store(folder('N', { perm: 'prompt' })), open: yes }) === 'there' && asked.length === 1);
+  check('added from a button that names it', await addFolders(['data'], { store: store(tree) }) && tree.kids.has(SUBFOLDERS.data) && !(await addFolders(['data'], { store: store(null) })));
+  let seenOffer = '';
+  await connectFolderFor('videos', '', { uf: { kindFolder: async () => ({ missing: true, dir: null }) }, offer: async (k) => { seenOffer = k; return 'no'; } }).catch(() => {});
+  check('"Connect a folder" offers the missing one first', seenOffer === 'videos');
 } catch (err) { check('no error', false, String(err?.stack || err)); }
 document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
 </script>
