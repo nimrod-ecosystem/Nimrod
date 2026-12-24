@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>beanstalk — one press turns a growing vine — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:fixed;left:0;top:0;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<h1>beanstalk — the game jam, 2026-12-24</h1>
+<p>The rules on their own (<code>beanstalk.js</code>), played by a made-up gardener at every level and by nobody at all, then the panel
+(<code>modules/beanstalk.js</code>) with one press, other ways in, the start and end screens, points, and nothing left running.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<script type="module">
+import '../modules/beanstalk.js';
+import { mountModule, getManifest } from '../module.js';
+import { fieldsFor } from '../settings_fields.js';
+import { auditFields } from '../settings_audit.js';
+import { createBus } from '../bus.js';
+import { MODULE_VERBS } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { MODULE_CATEGORIES } from '../library.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { PLAY_STATE_TOPIC } from '../game_start.js';
+import { SCORE_TOPIC } from '../score_source.js';
+import { HEALTH_EXPECT } from '../health.js';
+import { W, GOAL, LEVELS, PLACES, STONE_R, VINE_R, newGame, step, turn, growWorld, gardener, ending, feet, placeAt, levelOf } from '../beanstalk.js';
+import { skyAt } from '../beanstalk_draw.js';
+import { GAME, VERBS, VOICE, DEFAULTS } from '../modules/beanstalk.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => { failed++; out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  uncaught: ' + (e.error?.stack || e.message) })); });
+
+const seeded = (a) => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+/** A whole vine: `wait` ms between one press and the next, or null for nobody there. */
+function climb(level, seed, wait, o = {}) {
+  const g = newGame({ level, rand: seeded(seed), ...o });
+  let left = 0, ms = 0;
+  while (g.phase === 'grow' && ms < 600000) { step(g, 50); ms += 50; left -= 50; if (wait != null && left <= 0 && gardener(g)) { turn(g); left = wait; } }
+  return { g, ms };
+}
+const many = (level, wait, n = 24) => Array.from({ length: n }, (_, i) => climb(level, i + 1, wait));
+const middle = (list) => list.slice().sort((a, b) => a - b)[Math.floor(list.length / 2)];
+
+function memState(saved = {}) {
+  let data = structuredClone(saved);
+  const subs = new Set();
+  return { get: () => structuredClone(data), set(patch) { data = { ...data, ...patch }; for (const f of [...subs]) f(structuredClone(data)); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush() {}, destroy() {} };
+}
+// A whole vine is thousands of pictures, and painting them all takes minutes with no graphics card. So the panel paints into
+// nothing, except where the picture is what is checked (`paint: true`).
+const realContext = HTMLCanvasElement.prototype.getContext;
+const nothing = new Proxy(function () {}, { get: (t, k) => (k === Symbol.toPrimitive ? () => 0 : nothing), set: () => true, apply: () => nothing });
+let n = 0;
+function rig({ saved = {}, reducedMotion = false, size = [390, 700], seed = 5, paint = false } = {}) {
+  const host = document.createElement('div');
+  host.style.cssText = `position:relative;width:${size[0]}px;height:${size[1]}px`;
+  document.getElementById('host').append(host);
+  const bus = createBus(), state = memState(saved), sound = createFakeAudioContext(), plays = [], scores = [], paid = [];
+  bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
+  bus.subscribe(SCORE_TOPIC, (p) => scores.push(p));
+  let asked = 0, waiting = null;
+  const stream = () => ({ append: async (kind, data) => { paid.push(data); }, load: async () => {}, get: () => ({ events: [], total: 0 }), subscribe: () => () => {}, startPolling() {}, destroy() {} });
+  const inst = mountModule(GAME, { mount: host, bus, state, personId: null, instanceId: `bs-${++n}`, clock: { now: () => 0, request: (f) => { waiting = f; return ++asked; }, cancel() { waiting = null; } },
+    reducedMotion, rand: seeded(seed), makeAudioContext: () => sound, makeEvents: stream });
+  HTMLCanvasElement.prototype.getContext = paint ? realContext : () => nothing;
+  try { inst.init(); } finally { HTMLCanvasElement.prototype.getContext = realContext; }
+  const p = () => inst.impl.__probe();
+  const r = { host, bus, state, sound, plays, scores, paid, inst, p, step: (ms) => { for (let t = 0; t < ms; t += 50) inst.impl.__step(50); },
+    frame: () => { const f = waiting; waiting = null; f?.(); },
+    press: () => bus.publish(`${GAME}/press`, {}), say: () => host.querySelector('.bs-say').textContent, level: (l) => host.querySelector(`[data-start-level="${l}"]`),
+    touch: (el) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })),
+    /** Play it to the end with the made-up gardener, through the panel. */
+    toEnd() { let wait = 0; for (let t = 0; t < 600000 && !p().ended; t += 50) { inst.impl.__step(50); wait -= 50; if (wait <= 0 && gardener(p().g)) { r.press(); wait = 300; } } },
+    done() { inst.destroy?.(); host.remove(); } };
+  return r;
+}
+
+const breathe = () => new Promise((f) => setTimeout(f));   // between sections, so the page can answer whoever is waiting for it
+try {
+  section('the manifest');
+  {
+    const man = getManifest(GAME), fields = fieldsFor(man);
+    check('it registers its type', man?.type === GAME);
+    const errors = auditFields(fields, { type: GAME, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
+    check('*** the settings audit finds no error ***', errors.length === 0, JSON.stringify(errors));
+    check('every default somebody might change is a setting, and says the same', Object.keys(DEFAULTS).every((k) => fields.some((f) => f.key === k && f.default === DEFAULTS[k])),
+      Object.keys(DEFAULTS).filter((k) => !fields.some((f) => f.key === k && f.default === DEFAULTS[k])).join());
+    check('voice words go to verbs it answers', Object.values(VOICE).every((v) => VERBS[v]));
+    if (MODULE_VERBS[GAME]) {                      // once it is in the module lists (the commit after this file's)
+      const kiosk = await (await fetch('../kiosk.js')).text();
+      check('kiosk.js imports it', kiosk.includes(`./modules/${GAME}.js'`));
+      check('actions.js has its line, the same as VERBS', JSON.stringify(MODULE_VERBS[GAME]) === JSON.stringify({ ...VERBS }), JSON.stringify(MODULE_VERBS[GAME]));
+      check('the catalog lists it, marked beta', CATALOG.some((c) => c.type === GAME && c.stage === 'beta'));
+      check('it is on the games shelf, and known to rest', MODULE_CATEGORIES[GAME]?.includes('games') && HEALTH_EXPECT[GAME]?.idle === true);
+    }
+  }
+
+  await breathe();
+  section('the world');
+  {
+    const worlds = Object.keys(LEVELS).flatMap((level) => Array.from({ length: 20 }, (_, i) => { const g = newGame({ level, rand: seeded(i + 1) }); growWorld(g, GOAL); return g; }));
+    const stones = worlds.map((g) => g.things.filter((t) => t.kind === 'stone'));
+    check('nothing is outside the edges', worlds.every((g) => g.things.every((t) => t.x >= 1 && t.x <= W - 1)));
+    check('*** there is room to grow past on both sides of everything ***', stones.every((l) => l.every((t) => Math.min(t.x, W - t.x) - STONE_R - VINE_R > 0.6)));
+    check('nothing in the way in the first moment, nor on the doorstep', stones.every((l) => l.every((t) => t.y > 9 && t.y < GOAL - 6)));
+    check('*** no raindrop or bud is under something ***', worlds.every((g, i) => g.things.every((t) => t.kind === 'stone' || stones[i].every((q) => Math.hypot(q.x - t.x, q.y - t.y) > STONE_R + 0.4))));
+    check('two in a row leave room to grow between', stones.every((l) => l.every((t) => l.every((q) => q === t || q.n !== t.n || Math.abs(q.x - t.x) >= 4 - 1e-9))));
+    check('nothing hides the goat', stones.every((l) => l.every((t) => Math.hypot(t.x - 7, t.y - 146) > 1.6)));
+    check('each place has its own thing in the way', new Set(stones.flat().map((t) => t.of)).size === PLACES.length - 1);
+    const same = [1, 2].map(() => JSON.stringify(climb('medium', 9, 300).g.path));
+    check('the same numbers give the same climb', same[0] === same[1]);
+    check('the places are in order, up to the giant’s house at 1,000 feet', PLACES.every((p, i) => !i || p.from > PLACES[i - 1].from) && feet(PLACES.at(-1).from) === 1000 && placeAt(0).id === 'garden');
+    check('every place says something, and so does every bump', PLACES.every((p) => p.hello && p.bumped.length));
+    check('the sky is a color all the way up', Array.from({ length: 60 }, (_, i) => skyAt(i * 5 - 10)).every((c) => /^rgb\(\d+,\d+,\d+\)$/.test(c)));
+    check('a level nobody knows is Easy', levelOf('x') === 'easy' && levelOf('toString') === 'easy');
+  }
+
+  await breathe();
+  section('one press');
+  {
+    const g = newGame({ rand: seeded(3) });
+    const was = g.dir;
+    turn(g);
+    check('a press curls it the other way', g.dir === -was);
+    turn(g, 1); turn(g, 1);
+    check('left and right are their own way', g.dir === 1);
+    const x = g.x; step(g, 900);
+    check('and it goes there', g.x > x && g.y > 0);
+    check('it always gets higher', climb('hard', 4, 200).g.path.every((p, i, l) => !i || p[1] >= l[i - 1][1] - 1e-6));
+    check('it never leaves the picture', [1, 2, 3, 4, 5, 6].every((s) => climb('medium', s, 500).g.path.every(([a]) => a >= 0.59 && a <= W - 0.59)));
+    const thru = [1, 2, 3, 4, 5, 6].flatMap((s) => { const c = climb('easy', s, null).g; return c.path.filter(([a, b]) => c.things.some((t) => t.kind === 'stone' && Math.hypot(a - t.x, b - t.y) < t.r + VINE_R - 0.12)); });
+    check('it goes round things, not through them', thru.length === 0, JSON.stringify(thru.slice(0, 3)));
+  }
+
+  await breathe();
+  section('*** how hard each level is ***');
+  {
+    const none = many('easy', null);
+    check('*** Easy: it gets there with nobody pressing at all ***', none.every(({ g }) => g.phase === 'top'));
+    check('*** and very slow presses do no harm ***', many('easy', 1500).every(({ g }) => g.phase === 'top'));
+    check('Easy has no water to run out of', none.every(({ g }) => g.tank === 0));
+    check('steering finds more raindrops than not', middle(many('easy', 400).map(({ g }) => g.drops)) > middle(none.map(({ g }) => g.drops)) + 4);
+    const high = (level, wait) => middle(many(level, wait).map(({ g }) => feet(Math.min(g.y, GOAL))));
+    const m = high('medium', 400), h = high('hard', 400), m0 = high('medium', null), h0 = high('hard', null);
+    check('Medium: a fair player gets past the clouds', m >= feet(108), `${m}`);
+    check('Hard: past the roof, and not so far as Medium', h >= feet(32) && h < m, `${h}`);
+    check('steering matters on both', m > m0 * 2 && h > h0 * 1.5, `${m0} ${m} ${h0} ${h}`);
+    check('“Never” runs out of water: Hard gets there too', climb('hard', 2, null, { thirsty: false }).g.phase === 'top');
+  }
+
+  await breathe();
+  section('the end is said kindly');
+  {
+    const a = climb('hard', 1, null).g, b = climb('easy', 1, 300).g;
+    check('out of water: it bloomed', a.phase === 'bloom' && /bloomed/.test(ending(a)) && !/lost|over|fail/i.test(ending(a)), ending(a));
+    check('at the top: the giant’s house', /giant’s house, 1,000 feet/.test(ending(b)), ending(b));
+    check('one flower is one flower', /1 flower opened/.test(ending({ ...a, flowers: 1 })) && /2 flowers opened/.test(ending({ ...a, flowers: 2 })) && !/flower/.test(ending({ ...a, flowers: 0 })));
+  }
+
+  await breathe();
+  section('*** it waits for Start, saying nothing ***');
+  {
+    const r = rig();
+    check('not started, and how hard is asked, the level that is set lit', !r.p().started && [...r.host.querySelectorAll('[data-start-level]')].map((b) => b.textContent).join() === 'Easy,Medium,Hard'
+      && r.host.querySelector('[data-start-level][data-on]').textContent === 'Easy');
+    check('a vine is already growing behind it, and stands still', r.p().g.y > 15 && !r.p().looping);
+    const y = r.p().g.y; r.step(5000);
+    check('really still', r.p().g.y === y);
+    check('no sound, and it said it is not playing', r.sound.made.oscillators.length === 0 && r.plays.at(-1)?.playing === false);
+    check('no score is sent for a vine nobody grew', !r.scores.some((s) => s.value > 0), JSON.stringify(r.scores));
+    r.press();
+    check('*** one press starts it, from the ground, at the lit level ***', r.p().started && r.p().g.y === 0 && r.p().g.level === 'easy' && r.p().looping && r.plays.at(-1)?.playing === true);
+    const dir = r.p().g.dir;
+    r.step(500); r.press();
+    check('*** and the next one turns the vine ***', r.p().g.dir === -dir && r.sound.made.oscillators.length > 0);
+    r.done();
+    const t = rig();
+    t.touch(t.level('hard'));
+    check('touching Hard starts at Hard, and keeps it as the setting', t.p().g.level === 'hard' && t.state.get().level === 'hard');
+    check('the water shows when there is some to run out', !t.host.querySelector('[data-water]').hidden);
+    t.done();
+    const a = rig({ saved: { autostart: true } });
+    check('“It starts by itself” skips the question, and rests until a press', a.p().started && a.p().idle);
+    a.press();
+    check('which then only wakes it', !a.p().idle && a.p().g.presses === 0);
+    a.done();
+  }
+
+  await breathe();
+  section('*** a whole vine through the panel, with one press ***');
+  {
+    const r = rig();
+    r.press(); r.step(300); r.press();
+    r.toEnd();
+    check('it got to the giant’s house', r.p().g.phase === 'top' && /giant’s house/.test(r.say()), r.say());
+    check('the score went out, in feet', r.scores.at(-1)?.value === 1000, JSON.stringify(r.scores.at(-1)));
+    check('*** it paid once ***', r.paid.length === 1, JSON.stringify(r.paid));
+    check('the best is kept', r.state.get().stats?.easy?.feet === 1000);
+    check('it said it is not being played now', r.plays.at(-1)?.playing === false);
+    r.press();
+    check('*** a press meant for the vine does not start another ***', r.p().ended);
+    r.step(3000); r.frame();
+    check('the look back ends, and rests', !r.p().looping && r.p().endMs >= 2600);
+    check('“Grow another?” is asked', /Grow another/.test(r.host.querySelector('.gs-note').textContent));
+    r.press();
+    check('and one press does', r.p().started && !r.p().ended && r.p().g.y === 0);
+    r.done();
+    const q = rig({ saved: { points: 0, level: 'hard' } });
+    q.press(); q.toEnd();
+    check('points can be off', q.p().ended && q.paid.length === 0);
+    q.done();
+    const z = rig({ saved: { level: 'medium', idleMs: 600000 } });
+    z.press(); z.step(60000);
+    check('a vine nobody steered pays nothing, and is no record', z.p().ended && z.paid.length === 0 && !z.state.get().stats);
+    z.done();
+  }
+
+  await breathe();
+  section('nobody there; paused; put away');
+  {
+    const r = rig();
+    r.press();
+    r.step(DEFAULTS.idleMs + 100);
+    check('*** it stops by itself ***', r.p().idle && r.plays.at(-1)?.rest === true);
+    const y = r.p().g.y, d = r.p().g.dir; r.step(4000);
+    check('and stands still', r.p().g.y === y);
+    r.press();
+    check('the next press only wakes it', !r.p().idle && r.p().g.dir === d);
+    r.bus.publish(`${GAME}/pause`, {}); r.step(1000);
+    check('paused, it does not grow', r.p().paused && r.p().g.y === y && /Paused/.test(r.say()));
+    r.press();
+    check('a press goes on, without turning', !r.p().paused && r.p().g.dir === d);
+    r.bus.publish(`${GAME}/back`, {});
+    check('back pauses', r.p().paused);
+    r.bus.publish(`${GAME}/resume`, {});
+    r.inst.impl.onHide(); check('out of sight, it waits', r.p().paused && !r.p().looping); r.inst.impl.onShow();
+    r.inst.destroy();
+    r.touch(r.host); r.press();
+    check('gone means gone', r.p().g.presses === 0 && r.plays.at(-1)?.playing === false);
+    r.host.remove();
+  }
+
+  await breathe();
+  section('every way in');
+  for (const [verb, topic] of Object.entries(VERBS)) {
+    const r = rig();
+    r.bus.publish(topic, {});
+    if (verb === 'pause' || verb === 'back') check(`${verb}: nothing before Start`, !r.p().started);
+    else check(`${verb} starts it`, r.p().started);
+    r.done();
+  }
+  {
+    const r = rig(), root = r.host.querySelector('[data-bs]');
+    const key = (k) => root.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    r.touch(r.host.querySelector('canvas'));
+    check('a touch on the picture starts it', r.p().started);
+    key('ArrowLeft'); const left = r.p().g.dir; key('ArrowRight');
+    check('the arrows steer', left === -1 && r.p().g.dir === 1);
+    key('Enter'); check('Enter turns it', r.p().g.dir === -1);
+    key(' '); check('Space is left to the screen', r.p().g.dir === -1 && !r.p().paused);
+    key('Escape'); check('Escape pauses', r.p().paused);
+    r.done();
+  }
+
+  await breathe();
+  section('less motion, and small and wide panels');
+  {
+    const r = rig({ reducedMotion: true });
+    r.press();
+    const cams = new Set(); for (let i = 0; i < 200; i++) { r.inst.impl.__step(50); cams.add(r.p().cam); }
+    check('*** the picture stands still and turns the page ***', cams.size <= 4 && cams.size > 1, `${cams.size}`);
+    r.toEnd(); r.frame();
+    check('and the whole plant is shown at once', r.p().endMs >= 2600 && !r.p().looping);
+    r.done();
+    for (const size of [[390, 700], [320, 480], [960, 540], [300, 220]]) {
+      const s = rig({ size, paint: true });
+      s.press(); s.step(2500);
+      const c = s.host.querySelector('canvas'), px = c.getContext('2d').getImageData(c.width / 2, 4, 1, 1).data;
+      const say = s.host.querySelector('.bs-say').getBoundingClientRect(), box = s.host.getBoundingClientRect();
+      check(`${size.join(' by ')}: a picture, and its words are inside`, px[2] > 100 && say.bottom <= box.bottom + 1 && say.right <= box.right + 1 && c.clientHeight > size[1] * 0.45, `${[...px]} ${say.bottom} ${box.bottom} ${c.clientHeight}`);
+      s.done();
+      const w = rig({ size });
+      const last = [...w.host.querySelectorAll('[data-start-level]')].map((b) => b.getBoundingClientRect()), b2 = w.host.getBoundingClientRect();
+      check(`${size.join(' by ')}: every level can be touched`, last.every((b) => b.right <= b2.right + 1 && b.bottom <= b2.bottom + 1 && b.top >= b2.top - 1 && b.height >= 44));
+      w.done();
+    }
+  }
+} catch (err) {
+  failed++;
+  out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err) }));
+}
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>
