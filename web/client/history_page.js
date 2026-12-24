@@ -24,8 +24,8 @@ export const HISTORY_ITEMS = [
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const say = (text, attrs = '') => (text ? `<p class="st-hint" style="display:block;margin:0 0 8px" ${attrs}>${esc(text)}</p>` : '');
-const button = (act, label, hint = '', data = {}) => `<button class="st-item" type="button" data-act="${act}"${
+const say = (text, attrs = '') => (text ? `<p class="st-hint" style="display:block;margin:0" ${attrs}>${esc(text)}</p>` : '');
+const button = (act, label, hint = '', data = {}, style = '') => `<button class="st-item" type="button"${style ? ` style="${style}"` : ''} data-act="${act}"${
   Object.entries(data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}>
     <span class="st-label">${esc(label)}</span>${hint ? `<span class="st-hint">${esc(hint)}</span>` : ''}</button>`;
 
@@ -36,10 +36,11 @@ const agoWords = (ms) => {
 /** Game results on the person's other devices (device_pass.js). `p`: host.status().pass. Pure. */
 export function passHtml(p, now = Date.now()) {
   if (!p || !p.can) return '';
+  const head = '<div class="st-head" data-hp-section="pass">Same scores on your phone and computer</div>';
   const carry = `The site only carries them. It deletes each one as soon as your other device has it, or after ${PASS_KEEP_DAYS} days.`;
   if (!p.on) {
-    return say(`Want the same scores and stats on your phone and your computer? Your devices can hand each other your game results. ${carry}`, 'data-hp-pass="off"')
-      + button('pass', 'Same results on all my devices (beta)', 'turn it on once, here; each device keeps its own full copy', { yes: '1' });
+    return head + button('pass', 'Same results on all my devices (beta)', 'press once, on any one device', { yes: '1' }, 'border:2px solid var(--link, currentColor)')
+      + say(`Your devices hand each other your game results, and each keeps its own full copy. ${carry}`, 'data-hp-pass="off"');
   }
   const n = (p.others || []).length;
   const who = !p.others ? 'Looking for your other devices.'
@@ -47,7 +48,7 @@ export function passHtml(p, now = Date.now()) {
       : 'No other device has joined yet. Sign in on the other one and open your Home page or a dashboard there. It joins by itself.';
   const last = p.why ? ` The last try did not get through${p.why === 'offline' ? ': this device is offline' : ''}. It tries again by itself.`
     : p.at ? ` Checked ${agoWords(now - p.at)}.${p.got ? ` ${p.got.toLocaleString('en-US')} ${p.got === 1 ? 'result' : 'results'} came in since this page opened.` : ''}` : '';
-  return say(`Your devices hand each other your game results. ${carry} ${who}${last}`, 'data-hp-pass="on"')
+  return head + say(`✓ On. ${who}${last} ${carry}`, 'data-hp-pass="on"')
     + button('pass-now', 'Check now') + button('pass', 'Stop sharing between my devices', 'each device keeps what it has', { yes: '' });
 }
 
@@ -58,48 +59,61 @@ const PLACE_HINTS = Object.freeze({
   log: 'as it was before: every entry, in the site\'s log',
 });
 
-/** The page's markup for a `host.status()` reading. Pure. */
-export function historyHtml(s) {
+// WHAT A PERSON CAME FOR IS FIRST, AND THE REST IS FOLDED AWAY (2026-12-24). Mike set this page up on his phone: "It looked weird. I
+// selected this device in your Nimrod folder, so I think that's right, hopefully." It was three long lists that looked alike, and the
+// folder, which passes no scores and which his phone does not have, looked like the answer. FOR leaving the lists open: every choice
+// is seen at once. AGAINST: on a phone that is six screens. A kind that needs somebody (`needsYou`) opens by itself.
+const SHORT = Object.freeze({ device: 'this device only', folder: 'this device and your Nimrod folder', us: 'this device and with us', log: 'the site\'s log' });
+const needsYou = (s, kind) => s.places[kind] === 'folder' && (s.folder === 'permission' || s.folder === 'missing');
+/** Is the folder worth offering here? Not on a browser that cannot open one, nor on a phone with none set up: a phone's own
+ *  folder chooser does not show Google Drive (row 2.628), so it would be one more folder on the phone. */
+const folderHere = (s) => s.folder !== 'unavailable' && !(s.phone && s.folder === 'none');
+
+/** The page's markup for a `host.status()` reading. `open`: the kinds somebody has unfolded. Pure. */
+export function historyHtml(s, { open = [] } = {}) {
   const parts = [];
-  parts.push(say('Levels and points are not history: they stay with the person on every screen. History is every play, '
-    + 'every answer and every word, and it goes where you choose.'));
   if (!s.person) {
     parts.push(say('This screen does not know whose it is yet, so history stays on this device. Choose who the screen is '
       + 'for (People), then come back here.', 'data-hp-noperson'));
-  }
+  } else parts.push(passHtml(s.pass));
   const cap = s.cap || null;
+  parts.push('<div class="st-head">Where each kind is kept</div>');
+  parts.push(say('Levels and points are not history: they stay with the person on every screen.'));
   for (const kind of KIND_IDS) {
     const k = HISTORY_KINDS[kind];
     const place = s.places[kind];
     const withUs = s.withUs ? s.withUs[k.stream] || { rows: 0, counted: 0 } : null;
-    parts.push(`<div class="st-head" data-hp-section="${kind}">${esc(k.title)}</div>`);
+    parts.push(`<details data-hp-section="${kind}"${open.includes(kind) || needsYou(s, kind) ? ' open' : ''}><summary class="st-item" style="box-sizing:border-box">
+    <span class="st-label">${esc(k.title)}</span><span class="st-hint">${esc(SHORT[place])}. Press to change</span></summary>
+    <div class="st-list" style="padding:8px 0 8px 10px">`);
     parts.push(say(`${k.what[0].toUpperCase()}${k.what.slice(1)}.`));
     parts.push(say(whereWords(kind, place, { folder: s.folder, via: s.via || null, withUs, cap,   // via: agent history
       waiting: s.waiting ? s.waiting[kind] : undefined }),
       `data-hp-where="${kind}"`));
+    if (place === 'folder' && s.phone && !folderHere(s)) {
+      parts.push(say('Your computer copies to the folder. A phone cannot open a folder in Google Drive, so this phone keeps its own.', `data-hp-phone="${kind}"`));
+    }
+    if (kind === 'games' && place === 'folder' && s.pass?.can && !s.pass.on) {
+      parts.push(say('This does not share scores between your devices. "Same results on all my devices", at the top, does.', 'data-hp-notshared'));
+    }
     // GAME RESULTS AND WORDS LEFT THE SITE'S LOG (2026-10-08, Mike's ruling: their own system by default, the server
     // the opt-in). What the log held stays and is still shown; what another device no longer sees, said plainly.
-    if (kind === 'games' && s.person) parts.push(passHtml(s.pass));
     if (kind !== 'plays' && place !== 'log' && !(kind === 'games' && s.pass?.on)) {
       parts.push(say('What the site\'s log already held stays there and still shows.' + (place === 'us' ? ''
         : ' New entries are kept where you choose. So another device, such as a family member\'s phone, shows only those older '
           + 'ones. It does not show new ones from here.'), `data-hp-before="${kind}"`));
     }
-    const offer = s.person ? secondPlaceOffer(kind, place, { folder: s.folder, canUs: s.canUs }) : null;
-    if (offer) {
-      parts.push(say(offer.text, `data-hp-offer="${kind}"`));
-      for (const o of offer.offers) {
-        parts.push(button('place', o === 'folder' ? 'Keep a copy in your Nimrod folder' : 'Keep a copy with us', '',
-          { kind, place: o }));
-      }
-    }
+    // The offers are the choices just below, so they are not drawn twice.
+    const offer = s.person ? secondPlaceOffer(kind, place, { folder: folderHere(s) ? s.folder : 'unavailable', canUs: s.canUs }) : null;
+    if (offer) parts.push(say(offer.text, `data-hp-offer="${kind}"`));
     if (s.person) {
       for (const p of k.places) {
         if (p === 'us' && !s.canUs) continue;
         // The site's full log is offered only to a person already on it (2026-10-08): it is the place that cannot be
         // capped or removed from, and "with us" is the opt-in now. Whoever is on it sees it and can move off.
         if (p === 'log' && place !== 'log') continue;
-        parts.push(button('place', `${PLACE_WORDS[p]}${p === place ? ' (now)' : ''}`, PLACE_HINTS[p], { kind, place: p }));
+        if (p === 'folder' && place !== 'folder' && !folderHere(s)) continue;
+        parts.push(button('place', `${p === place ? '✓ ' : ''}${PLACE_WORDS[p]}`, PLACE_HINTS[p], { kind, place: p }));
       }
     }
     if (place === 'folder' && s.folder === 'permission') parts.push(button('allow-folder', 'Allow it again', 'the browser asks'));
@@ -114,9 +128,10 @@ export function historyHtml(s) {
       parts.push(say(l.why === 'not opted in' ? 'The last copy waited for your choice to be saved; it tries again.'
         : `The last copy did not go through: ${whyWords(l.why)}. It tries again; nothing is lost on this device.`, `data-hp-last="${kind}"`));
     }
+    parts.push('</div></details>');
   }
-  parts.push('<p class="st-hint" style="display:block;margin:8px 0 0" role="status" data-hp-msg></p>');
-  return parts.join('\n');
+  parts.push('<p class="st-hint" style="display:block;margin:0" role="status" data-hp-msg></p>');
+  return `<div class="st-list">${parts.join('\n')}</div>`;
 }
 const SECOND = (p) => p === 'folder' || p === 'us';
 
@@ -136,6 +151,11 @@ const WHY_WORDS = Object.freeze({
 });
 export const whyWords = (why) => WHY_WORDS[why] || (/^refused \(\d+\)$/.test(String(why)) ? 'the site refused it' : String(why));
 
+/** A phone or a tablet, by what the browser says it runs on. */
+export function isPhone(nav = (typeof navigator !== 'undefined' ? navigator : null)) {
+  return nav?.userAgentData?.mobile === true || nav?.userAgentData?.platform === 'Android' || /Android|iPhone|iPad/.test(nav?.userAgent || '');
+}
+
 /** Draw the page into `el` and wire its buttons. Returns { ready, refresh, act, destroy }. */
 export function renderHistoryPage(el, { host } = {}) {
   let torn = false;
@@ -145,7 +165,8 @@ export function renderHistoryPage(el, { host } = {}) {
     let s;
     try { s = await host.status(); } catch (err) { el.innerHTML = say(`Could not read it: ${String((err && err.message) || err)}`); return null; }
     if (torn) return s;
-    el.innerHTML = historyHtml(s);
+    const open = [...el.querySelectorAll('details[data-hp-section]')].filter((d) => d.open).map((d) => d.dataset.hpSection);
+    el.innerHTML = historyHtml({ phone: isPhone(), ...s }, { open });
     const m = el.querySelector('[data-hp-msg]');
     if (m) m.textContent = message;
     return s;

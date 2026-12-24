@@ -23,7 +23,7 @@ import { createHistoryHost } from '../history_place.js';
 import { PASS_FIELD, toSend, joinRows } from '../device_pass.js';
 import { memoryPlayStore } from '../plays.js';
 import { roundsOf } from '../word_hands_stats.js';
-import { renderHistoryPage } from '../history_page.js';
+import { renderHistoryPage, historyHtml, isPhone } from '../history_page.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -215,6 +215,16 @@ try {
   await new Promise((r) => setTimeout(r, 30));
   check('...and turns it on, with what to do next', web.row()[PASS_FIELD] === true && el.textContent.includes('No other device has joined yet'), text());
   page.destroy();
+  const as = (more) => { const d = document.createElement('div'); d.innerHTML = historyHtml({ places: { plays: 'device', games: 'device', words: 'device' }, folder: 'none', canUs: true, person: true, last: {}, pass: { can: true, on: false }, ...more }); return d; };
+  const folderIn = (d) => !!d.querySelector('[data-kind="games"][data-place="folder"]');
+  let d = as({ phone: true });
+  check('*** sharing is the first button on the page, and the three lists are folded away ***', d.querySelector('button').dataset.act === 'pass' && d.querySelectorAll('details').length === 3 && !d.querySelector('details[open]'));
+  check('*** a phone with no Nimrod folder is not offered one; a computer is, and a phone that has one ***', !folderIn(d) && folderIn(as({})) && folderIn(as({ phone: true, folder: 'ready' })));
+  d = as({ phone: true, places: { plays: 'device', games: 'folder', words: 'device' } });
+  check('*** the folder chosen on a phone: said what the phone does, and that it shares no scores ***', !!d.querySelector('[data-hp-phone="games"]') && !!d.querySelector('[data-hp-notshared]') && folderIn(d) && d.querySelector('button').dataset.act === 'pass');
+  check('...and not once sharing is on', !as({ places: { plays: 'device', games: 'folder', words: 'device' }, pass: { can: true, on: true, others: [] } }).querySelector('[data-hp-notshared]'));
+  check('a folder that has to be allowed again opens its list by itself', as({ folder: 'permission', places: { plays: 'device', games: 'folder', words: 'device' } }).querySelector('details[open]')?.dataset.hpSection === 'games');
+  check('a phone is known by what its browser says', isPhone({ userAgent: 'Mozilla/5.0 (Linux; Android 16; SM-F966U)' }) && isPhone({ userAgent: 'X11; Linux', userAgentData: { platform: 'Android' } }) && !isPhone({ userAgent: 'Windows NT 10.0' }));
   desk.host.destroy();
 } catch (err) { check('the suite ran to its end', false, String(err && err.stack || err)); }
 

@@ -849,11 +849,11 @@ const T0 = Date.parse('2026-10-07T10:00:00Z');
     check('a menu row on its own page', HISTORY_ITEMS[0].page === HISTORY_PAGE && /history/.test(HISTORY_ITEMS[0].label));
     const html = historyHtml({ places: { plays: 'device', games: 'log', words: 'log' }, folder: 'none', withUs: null, cap: 10000,
       canUs: true, person: true, last: {} });
-    check('*** only on this device: the offer line and its two buttons ***',
+    check('*** only on this device: the offer line, and the two choices it is about, each once ***',
       html.includes('Only on this screen. A reset would lose it. Keep a copy in your Nimrod folder?')
-      && html.includes('Keep a copy in your Nimrod folder') && html.includes('Keep a copy with us'));
-    check('every place is a button, the current one marked', html.includes(`${PLACE_WORDS.device} (now)`) && html.includes(PLACE_WORDS.us));
-    check('a person on the site\'s log is shown it as their place, and can move off it', html.includes(`${PLACE_WORDS.log} (now)`) && !/Not decided yet/.test(html));
+      && ['folder', 'us'].every((p) => html.split(`data-kind="plays" data-place="${p}"`).length === 2));
+    check('every place is a button, the current one marked', html.includes(`✓ ${PLACE_WORDS.device}`) && html.includes(PLACE_WORDS.us));
+    check('a person on the site\'s log is shown it as their place, and can move off it', html.includes(`✓ ${PLACE_WORDS.log}`) && !/Not decided yet/.test(html));
     const moved = historyHtml({ places: normalizePlaces(null), folder: 'none', withUs: null, cap: 10000, canUs: true, person: true, last: {}, waiting: {} });
     check('*** a person not on the log is not offered it (with us is the opt-in now) ***', !moved.includes(PLACE_WORDS.log));
     check('*** game results and words say the log\'s old entries still show, and what another device does not see ***',
