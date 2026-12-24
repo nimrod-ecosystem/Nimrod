@@ -50,6 +50,7 @@
 import { quickestModel, pickModel, cleanKeepAlive } from './ai.js';
 import { deviceAI } from './nimrod_ai.js';
 import { DEFAULT_CHARACTERS } from './character_kit.js';
+import { drawCharacters, poolWords } from './character_pool.js';
 import { placeInfo, TOWN_DRESS } from './town.js';
 
 export const STORY_SOURCE = 'adventure';             // `source` on what is said aloud, for the output log
@@ -214,8 +215,9 @@ export function talkSystem({ character = characterInfo('king'), theme = 'nimrod'
 }
 
 /** The system prompt for a free-form adventure. */
+/** `guests`: ready-made characters from character_pool.js who may turn up (row 2.754), so the storyteller need not invent one. */
 export function adventureSystem({ theme = 'nimrod', hero = '', maxChoices = STORY_DEFAULTS.maxChoices,
-                                  summaryWords = STORY_DEFAULTS.summaryWords } = {}) {
+                                  summaryWords = STORY_DEFAULTS.summaryWords, guests = [] } = {}) {
   const t = townTheme(theme);
   const folk = CHARACTER_IDS.map((id) => { const c = characterInfo(id, t); return `- ${c.name}, at ${c.home}`; }).join('\n');
   return [
@@ -226,6 +228,7 @@ export function adventureSystem({ theme = 'nimrod', hero = '', maxChoices = STOR
     hero ? `The hero looks like this: ${hero}` : '',
     `The story happens in a small storybook town (${TOWN_DRESS[t].label}). Its places:\n${townLines(t)}`,
     `Its people:\n${folk}`,
+    guests.length ? `Visitors in town today. If the story needs somebody else, use one of these before making one up:\n${guests.map((c) => `- ${poolWords(c)}`).join('\n')}` : '',
     'Small quests are good: a lost cat, a missing recipe, a riddle, a festival to prepare. Nobody gets badly hurt.',
     SAFETY_RULES,
     jsonShape('things the hero could do next', maxChoices, summaryWords),
@@ -340,6 +343,8 @@ export function createStory({ ai = null, kind = 'adventure', character = 'king',
   let busy = false;
   let count = 0;
   const who = () => characterInfo(character, theme);
+  // Two, drawn once a story: enough for one to fit, few enough to keep a small model's prompt short.
+  const guests = drawCharacters(2);
   const opening = () => (k === 'talk' ? [...OPENING_REPLIES] : openingChoices(theme));
   // A conversation's own, shorter numbers (STORY_DEFAULTS, "SPEED").
   const words = (cfg) => (k === 'talk' ? cfg.talkSummaryWords : cfg.summaryWords);
@@ -355,7 +360,7 @@ export function createStory({ ai = null, kind = 'adventure', character = 'king',
   function system(cfg) {
     return k === 'talk'
       ? talkSystem({ character: who(), theme, hero, maxChoices: cfg.maxChoices, summaryWords: words(cfg) })
-      : adventureSystem({ theme, hero, maxChoices: cfg.maxChoices, summaryWords: words(cfg) });
+      : adventureSystem({ theme, hero, maxChoices: cfg.maxChoices, summaryWords: words(cfg), guests });
   }
   function messagesFor(userText, cfg) {
     const msgs = [{ role: 'system', content: system(cfg) }];

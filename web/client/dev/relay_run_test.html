@@ -37,8 +37,11 @@ import { addOptions } from '../room_edits.js';
 import { UNLOCKABLES, unlockableKeys, itemsFrom, withPlayed, withFree, countOf, EARNED_KEY } from '../unlockables.js';
 import { createUnlockGate, lockState, lockWords, lockableItems, gameSettingsHTML } from '../unlocks.js';
 import {
-  LEVELS, LEVEL_IDS, LEG_HURDLES, JUMP_MS, HANDOFF_MS, RUNNERS, newRun, press, step, setOff, heightOf, nextHurdle, runnerOf,
+  LEVELS, LEVEL_IDS, LEG_HURDLES, JUMP_MS, HANDOFF_MS, RUNNERS, newRun, press, step, setOff, heightOf, nextHurdle, runnerOf, runnerAt,
 } from '../relay_run.js';
+import { CHARACTER_POOL, drawCharacters, poolSvg, poolWords } from '../character_pool.js';
+import { OUTFITS } from '../character_kit.js';
+import { adventureSystem } from '../story_ai.js';
 import { GAME, DEFAULTS, IDLE_MS, statusFor, nextLine } from '../modules/relay_run.js';
 
 const out = document.getElementById('results');
@@ -88,6 +91,7 @@ function runLeg(g, o = {}) {
   return all;
 }
 
+const host2 = document.getElementById('host2');
 try {
   section('the rules');
   let g = newRun({ rand: mid });
@@ -122,6 +126,19 @@ try {
   check('a slow frame (half a second) does not carry a hurdle through a jump unseen', (() => {
     const s = newRun({ rand: mid }); step(s, nextHurdle(s).t - JUMP_MS / 2, { rand: mid }); press(s, { rand: mid }); step(s, 500, { rand: mid }); return s.cleared === 1; })());
   check('only the characters who agreed run', RUNNERS.map((r) => r.id).join() === 'relay,splice');
+
+  section('guests (character_pool.js)');
+  const ids = CHARACTER_POOL.map((c) => c.id);
+  check('everybody in the pool has a name, a line, a look and real clothes, once each', new Set(ids).size === ids.length && CHARACTER_POOL.every((c) => c.name && c.line && c.look.tone && OUTFITS[c.outfit] && c.carries), J(CHARACTER_POOL.filter((c) => !OUTFITS[c.outfit]).map((c) => c.id)));
+  check('a draw has no repeats, leaves out who it is told to, and stops at the end', (() => { const d = drawCharacters(99, { not: [ids[0]] }); return d.length === ids.length - 1 && new Set(d).size === d.length && !d.some((c) => c.id === ids[0]); })());
+  const gg = newRun({ rand: mid, guests: CHARACTER_POOL });
+  check('two guests a race, after Relay and Splice, and others in the next race', [0, 1, 4, 5].map((n) => runnerAt(gg, n).id).join() === 'relay,splice,relay,splice' && new Set([2, 3, 6, 7].map((n) => runnerAt(gg, n).id)).size === 4 && ids.includes(runnerAt(gg, 2).id));
+  check('no guests: the two take turns', [0, 1, 2, 3].map((n) => runnerAt(newRun({ rand: mid }), n).id).join() === 'relay,splice,relay,splice');
+  const two = drawCharacters(2), sys = adventureSystem({ guests: two });
+  check('the storyteller is given them with their limits, and none when there are none', two.every((c) => sys.includes(poolWords(c))) && !adventureSystem().includes('Visitors in town'));
+  const wall = document.createElement('div'); wall.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px';
+  wall.innerHTML = CHARACTER_POOL.map((c) => `<figure style="margin:0;width:96px;text-align:center">${poolSvg(c.id)}<figcaption>${c.name}</figcaption></figure>`).join('');
+  host2.after(wall);
 
   section('what it earns (unlockables.js)');
   check('every item is something that exists: a prop or a room piece', unlockableKeys().every((k) => { const [kind, id] = k.split(':'); return kind === 'hold' ? !!PROPS[id] : kind === 'furniture' ? !!FURNITURE[id] : false; }), J(unlockableKeys()));
@@ -175,7 +192,7 @@ try {
     h.init(); const inst = h.impl; await inst.__ready();
     return { bus, clock, prof, state, seen, h, inst, sel: () => { bus.publish(`${GAME}/select`, {}); }, probe: () => inst.__probe() };
   };
-  const host = document.getElementById('host'), host2 = document.getElementById('host2');
+  const host = document.getElementById('host');
   const m = await mountRun(host, {}, { attract: true });
   check('it waits for Start with a silent demo', !m.probe().started && m.probe().demo && m.clock.pending());
   for (let i = 0; i < 400; i++) m.clock.tick(33);

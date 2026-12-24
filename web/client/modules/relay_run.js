@@ -27,6 +27,7 @@ import {
 } from '../game_start.js';
 import { gameAgentFor, askAgent } from '../game_agent.js';
 import { figureSvg } from '../character_kit.js';
+import { drawCharacters, CHARACTER_POOL } from '../character_pool.js';
 import { MOTIONS } from '../motion_kit.js';
 import { createUnlockGate } from '../unlocks.js';
 import { itemsFrom, countOf } from '../unlockables.js';
@@ -47,7 +48,7 @@ export const VOICE = Object.freeze({ jump: 'select', go: 'select', pause: 'pause
 
 export const DEFAULTS = Object.freeze({
   autostart: false, autostartAlone: 'same', ...ATTRACT_DEFAULTS, pauseOpensMenu: true,
-  level: 1, control: 'jump', sounds: true,
+  level: 1, control: 'jump', guests: true, sounds: true,
   music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicVolume: 0.3,
   legPoints: 1,   // a leg is ten hurdles somebody cleared; the same as a row in Brick Drop
 });
@@ -63,6 +64,8 @@ const SETTINGS = [
     ] },
   ...autostartFields({ on: false }),
   ...attractFields({ on: true, sound: true }),
+  { key: 'guests', label: 'Guest runners', default: true, level: 'standard', onLabel: 'Two in each race, picked at random', offLabel: 'Only Relay and Splice',
+    note: 'Starts with the next run.' },
   { key: 'pauseOpensMenu', label: 'Escape and the Pause command also open the settings', default: true,
     level: 'standard', onLabel: 'Yes', offLabel: 'No, they only pause' },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
@@ -265,7 +268,7 @@ registerModule(
       plays.active();
     }
     function fresh() {
-      g = newRun({ level: cfg.level, rand });
+      g = newRun({ level: cfg.level, rand, guests: cfg.guests !== false ? drawCharacters(CHARACTER_POOL.length, { rand }) : [] });
       if (still()) step(g, 1, opts());       // stands at its first hurdle
       legs = 0; earned = []; paused = false; idle = true; quietMs = 0;
     }

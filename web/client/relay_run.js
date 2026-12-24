@@ -44,8 +44,15 @@ export const RUNNERS = Object.freeze([
   Object.freeze({ id: 'splice', name: 'Splice', outfit: 'nimrodCardigan',
     look: Object.freeze({ tone: '#c98a5a', hair: 'curly', hairColor: '#8a4a24', glasses: true }) }),
 ]);
-export const runnerOf = (g) => RUNNERS[g.legs % RUNNERS.length];
-export const nextRunner = (g) => RUNNERS[(g.legs + 1) % RUNNERS.length];
+// GUESTS: `newRun({ guests })`, characters from character_pool.js. The first two legs of each race are Relay's and Splice's and the
+// other two are guests', going round the list, so a long run meets more of them. None given: the two take turns.
+export function runnerAt(g, leg) {
+  const i = leg % RACE_LEGS, n = RUNNERS.length;
+  if (!g.guests.length || i < n) return RUNNERS[i % n];
+  return g.guests[(Math.floor(leg / RACE_LEGS) * (RACE_LEGS - n) + i - n) % g.guests.length];
+}
+export const runnerOf = (g) => runnerAt(g, g.legs);
+export const nextRunner = (g) => runnerAt(g, g.legs + 1);
 
 const gap = (g, rand) => LEVELS[g.level].gapMs * (1 + rand() * 0.25);
 function fill(g, rand) {
@@ -55,9 +62,9 @@ function fill(g, rand) {
     g.hurdles.push({ id: ++g.made, t: (last ? last.t : g.level < 3 ? 1200 : 600) + gap(g, rand), down: false });
   }
 }
-export function newRun({ level = 1, rand = Math.random } = {}) {
+export function newRun({ level = 1, rand = Math.random, guests = [] } = {}) {
   const g = { phase: 'run', level: levelOf(level), hurdles: [], made: 0, legs: 0, cleared: 0, total: 0, bumps: 0,
-    jumpMs: null, queued: false, stumbleMs: 0, restMs: 0, ran: 0, waiting: false };
+    jumpMs: null, queued: false, stumbleMs: 0, restMs: 0, ran: 0, waiting: false, guests: [...guests] };
   fill(g, rand);
   return g;
 }
