@@ -576,6 +576,8 @@ export function mountSettings(root, {
   root.innerHTML = `
     <div class="st-scrim${inline || asPanel ? ' st-inline' : ''}${asPanel ? ' st-aspanel' : ''}" data-scrim hidden>
       <div class="st-panel" ${asPanel ? 'role="region"' : 'role="dialog" aria-modal="true"'} aria-label="Settings" tabindex="-1" data-panel>
+        ${inline || asPanel ? '' : `<div class="st-top" data-top><span class="st-top-title" data-top-title>Settings</span>
+          <button class="st-top-btn" type="button" data-top-back>✕ Close</button></div>`}
         <div class="st-list" data-list></div>
         <div class="st-page" data-page hidden></div>
       </div>
@@ -584,6 +586,21 @@ export function mountSettings(root, {
   const panel = root.querySelector('[data-panel]');
   const listEl = root.querySelector('[data-list]');
   const pageEl = root.querySelector('[data-page]');
+  // THE BAR ACROSS THE TOP, ON A SMALL OR TOUCHED SCREEN ONLY (row 2.768; settings.css `.st-top`). Mike, on his phone, 2026-12-24:
+  // "it's taking up like the whole screen, and you got to scroll, and it's very unclear what's going on". Close and Back were the last
+  // row of a list six screens long. The bar stays put: where somebody is, and the one way out of it. For a POINTER, like the tab strip:
+  // it is not a cursor stop, and Close and Back are still rows for a switch.
+  const topEl = root.querySelector('[data-top]');
+  let listAt = 0;                 // where the list was scrolled when a page opened over it
+  /** A page is opening (`title`) or has closed (null). A page starts at ITS top: the panel is one scroller for both, so a page used
+   *  to open as far down as the list had been scrolled. Coming back, the list is where it was. */
+  function pageTurn(title) {
+    if (title !== null) { listAt = panel.scrollTop; panel.scrollTop = 0; } else panel.scrollTop = listAt;
+    if (!topEl) return;
+    topEl.querySelector('[data-top-title]').textContent = title || 'Settings';
+    topEl.querySelector('[data-top-back]').textContent = title !== null ? '‹ Back' : '✕ Close';
+  }
+  topEl?.addEventListener('click', (e) => { if (e.target.closest('[data-top-back]')) { if (page) closePage(); else close(); } });
   // Keyboard focus to the menu. A menu drawn in a panel (`asPanel`) takes it only when it is already inside
   // it - a press on one of its rows - so nothing ELSE on the screen (Nimrod asking for a page, a repaint)
   // ever moves somebody's keyboard into it.
@@ -844,6 +861,7 @@ export function mountSettings(root, {
     // ...and must not move the list (row 2.83, above): where it is scrolled, and the control with focus.
     const scrolledTo = panel ? panel.scrollTop : 0;
     const focusKey = focusKeyOf(doc?.activeElement);
+    panel.dataset.mode = modeNow();
     listEl.innerHTML = items.map((it, n) => {
       if (it.kind === 'heading') return `<div class="st-head">${esc(it.label)}</div>`;
       const on = n === at;
@@ -1127,6 +1145,7 @@ export function mountSettings(root, {
     listEl.hidden = true;
     pageEl.hidden = false;
     pageEl.innerHTML = '<div data-page-body data-picture-page></div>';
+    pageTurn(item.label || '');
     const id = item.id;
     picker = mountPicturePicker(pageEl.querySelector('[data-page-body]'), {
       ...item.picture,
@@ -1171,6 +1190,7 @@ export function mountSettings(root, {
     listEl.hidden = true;
     pageEl.hidden = false;
     pageEl.innerHTML = '<div data-page-body data-players-page></div>';
+    pageTurn(item.label || '');
     const id = item.id;
     const fresh = items.find((x) => x.id === id) || item;
     const host = safeCall(playerHost, {}) || {};
@@ -1199,6 +1219,7 @@ export function mountSettings(root, {
     listEl.hidden = true;
     pageEl.hidden = false;
     pageEl.innerHTML = '<div data-page-body data-choice-page></div>';
+    pageTurn(item.label || '');
     const id = item.id;
     const keep = !!(stay && asPanel);
     stayId = keep ? id : null;
@@ -1329,6 +1350,7 @@ export function mountSettings(root, {
       <div data-page-body></div>
       <button class="st-item on" type="button" data-page-back>
         <span class="st-label">Back</span></button>`;
+    pageTurn(def.title || id);
     // A PAGE MAY HAND BACK MOVES OF ITS OWN (2026-10-02): `render` returning `{ next, prev, select, back }`
     // (a list inside the page - the Settings module's themes) gets the four moves while it is open, so a
     // switch reaches it like any other list. `back()` returning true means it only came out of a row;
@@ -1352,6 +1374,7 @@ export function mountSettings(root, {
     pageEl.hidden = true;
     pageEl.innerHTML = '';
     listEl.hidden = false;
+    pageTurn(null);
     revealNext = true;              // back from a page: the cursor's row in view (row 2.83)
     paint();
   }
@@ -1490,7 +1513,13 @@ export function mountSettings(root, {
     if (e.target.closest('.st-ctl')) return;             // the slider, the gaps between buttons: not a press on the row
     // A TAB BUTTON (a pointer's way to a tab): that tab, the cursor on the tab row.
     const tb = e.target.closest('[data-tab]');
-    if (tb) { showTab(tb.dataset.tab); return; }
+    if (tb) {
+      showTab(tb.dataset.tab);
+      // With the bar across the top (a phone), the tab's own rows come into view: they used to start below the edge, so a press
+      // on a tab looked as if it had done nothing.
+      if (topEl?.getClientRects().length) listEl.querySelector('.st-tabs')?.scrollIntoView({ block: 'start' });
+      return;
+    }
     // A SWATCH sets its colour outright, through the row's `commit()` - the host's write path.
     const sw = e.target.closest('[data-swatch]');
     if (sw) {
@@ -1765,7 +1794,7 @@ export function mountSettings(root, {
     // The focus trap. Tab must not walk out of an open modal onto the page behind it. Inputs
     // count since 2026-09-28: the text box and the fine colour picker are focusable too, and a
     // trap that only knew buttons would let Tab walk off the last one of THOSE.
-    const focusable = [...panel.querySelectorAll('button:not([disabled]), input:not([disabled])')];
+    const focusable = [...panel.querySelectorAll('button:not([disabled]), input:not([disabled])')].filter((el) => el.getClientRects().length);
     if (!focusable.length) { e.preventDefault(); return; }
     const first = focusable[0], last = focusable[focusable.length - 1];
     const active = doc.activeElement;

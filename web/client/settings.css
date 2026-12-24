@@ -104,6 +104,62 @@
   font-family: var(--font, system-ui, sans-serif);
 }
 .st-panel:focus { outline: none; }
+/* A finger that reaches the end of the menu stops there. Without this the drag goes on to the page behind, and on an Android phone a
+ * pull down from the top reloads the page, menu and all. */
+.st-panel { overscroll-behavior: contain; }
+
+/* ---- THE BAR ACROSS THE TOP, on a small or a touched screen (row 2.768; settings.js `data-top`). It stays while the list scrolls. */
+.st-top { display: none; }
+@media (max-width: 600px), (pointer: coarse) and (max-width: 1000px), (pointer: coarse) and (max-height: 500px) {
+  .st-scrim:not(.st-inline) .st-panel { padding-top: 0; scroll-padding-top: 60px; }   /* the bar's 52px and a little air */
+  .st-top {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 52px;
+    margin: 0 calc(-1 * clamp(10px, 2vmin, 20px)) 8px;
+    padding: env(safe-area-inset-top, 0px) clamp(10px, 2vmin, 20px) 0;
+    background: var(--surface, Canvas);
+    border-bottom: 1px solid var(--border, currentColor);
+  }
+  .st-top-title { font-weight: 700; font-size: 1.1rem; min-width: 0; overflow-wrap: anywhere; }
+  .st-top-btn {
+    flex: none;
+    font: inherit;
+    min-height: 44px;      /* the smallest a finger hits reliably, as the tabs */
+    padding: 6px 16px;
+    border: 1px solid var(--border, currentColor);
+    border-radius: 999px;
+    background: var(--surface-alt, Canvas);
+    color: var(--text, CanvasText);
+    cursor: pointer;
+  }
+  .st-top-btn:focus-visible { outline: 3px solid var(--focus, var(--accent, currentColor)); outline-offset: 2px; }
+  /* The bar says the page's name, so the page does not say it again. */
+  .st-scrim:not(.st-inline) .st-page > .st-head:first-child { display: none; }
+  /* In Point and click the tab buttons say which tab this is; "Tab: ... press for the next" is a switch's stop (it stays in Step through). */
+  .st-scrim:not(.st-inline) .st-panel[data-mode="point"] .st-item[data-id="tabs"] { display: none; }
+  .st-scrim:not(.st-inline) .st-item[data-id="set:menuSearch"] .st-hint { display: none; }
+}
+/* A phone, upright or on its side: the menu IS the screen, edge to edge. FOR leaving a rim of the page behind: it says something is under there. AGAINST: on a
+ * folded phone the rim cost a sixth of the height. `dvh` is what is left between the browser's own bars. */
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  .st-scrim:not(.st-inline) { padding: 0; }
+  .st-scrim:not(.st-inline) .st-panel {
+    box-sizing: border-box;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+    padding-bottom: calc(clamp(10px, 2vmin, 20px) + env(safe-area-inset-bottom, 0px));
+  }
+}
 
 .st-list { display: flex; flex-direction: column; gap: clamp(4px, 0.7vmin, 8px); }
 

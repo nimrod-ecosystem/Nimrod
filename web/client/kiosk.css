@@ -438,6 +438,9 @@
     border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:8px 12px;z-index:var(--z-transport);
     transition:opacity .3s ease}
   .k-controls.hidden{opacity:0;pointer-events:none}
+  /* A phone or a small tablet (row 2.768): `left:50%` alone leaves the bar half the screen to wrap in, so on a folded phone it was one
+     column and Settings was below its edge, reached only by scrolling inside the bar. It may be as wide as `max-width` says. */
+  @media (max-width:900px){ .kiosk > .k-controls{width:max-content} }
   /* THE BAR'S SIZE (2026-11-08, kiosk.js BAR_SIZE_FIELD): both bars zoomed as one, words and gaps with them. The width
    * allowance is divided by the same number, so a bigger bar still wraps inside the screen instead of running off it. */
   .kiosk[data-bar-size] .k-controls,.kiosk[data-bar-size] .tb-bar{zoom:var(--bar-zoom,1)}

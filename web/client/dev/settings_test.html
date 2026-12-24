@@ -2113,6 +2113,59 @@ section('*** the keyboard on a row, in Point and click: ← → change it, Enter
   m.destroy();
 }
 
+section('*** on a phone: a bar with Close or Back that stays put, and a page that opens at its top (row 2.768) ***');
+// Mike, 2026-12-24, on his phone: "it's taking up like the whole screen, and you got to scroll, and it's very unclear what's going on".
+// In a frame, so the menu's own small-screen rules are the ones measured.
+for (const [w, h, phone] of [[360, 640, true], [1200, 800, false]]) {
+  const f = document.createElement('iframe');
+  f.style.cssText = `width:${w}px;height:${h}px;border:0;position:absolute;left:0;top:0`;
+  host.append(f);
+  const d = f.contentDocument;
+  d.open(); d.write('<!DOCTYPE html><html><head></head><body style="margin:0"><div id="r"></div></body></html>'); d.close();
+  await new Promise((r) => { const l = d.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../settings.css', location.href).href; l.onload = r; l.onerror = r; d.head.append(l); });
+  let mode = 'point';
+  const m = mountSettings(d.getElementById('r'), { doc: d, chooseMode: () => mode,
+    subject: () => ({ type: 'x', title: 'X' }),
+    fields: () => Array.from({ length: 40 }, (_, i) => ({ kind: 'item', id: `set:${i}`, label: `Row ${i}`, tab: i < 20 ? 'module' : 'audio', ...(i === 15 ? { page: 'p' } : {}) })),
+    tabs: () => [{ id: 'module', label: 'The panel' }, { id: 'audio', label: 'Sound' }], startTab: () => 'module',
+    pages: { p: { title: 'A page', render: (el) => { el.innerHTML = '<div style="height:3000px">long</div>'; } } } });
+  m.open();
+  const q = (x) => d.querySelector(x);
+  const panel = q('.st-panel');
+  const at = `${w} wide`;
+  check(`${at}: the bar is ${phone ? 'there' : 'not there'}`, !!q('.st-top').getClientRects().length === phone);
+  if (phone) {
+    check('*** the menu is the whole screen ***', Math.abs(panel.getBoundingClientRect().height - h) < 1 && Math.abs(panel.getBoundingClientRect().width - w) < 1);
+    check('the doubled "Tab: ..." row is away in Point and click', !q('[data-id="tabs"]').getClientRects().length);
+    mode = 'step'; m.refresh();
+    check('...and there in Step through, where it is a switch\'s stop', !!q('[data-id="tabs"]').getClientRects().length);
+    mode = 'point'; m.refresh();
+    q('[data-tab="audio"]').click();
+    check('*** a press on a tab brings that tab\'s first row into view ***', q('[data-id="set:20"]').getBoundingClientRect().top < h * 0.6);
+    q('[data-tab="module"]').click();
+  }
+  panel.scrollTop = 400;
+  const was = panel.scrollTop;
+  q('[data-id="set:15"]').click();
+  check(`*** ${at}: a page opens at its top, not as far down as the list was ***`, panel.scrollTop === 0 && was > 0, `${was} -> ${panel.scrollTop}`);
+  if (phone) {
+    panel.scrollTop = 900;
+    const b = q('[data-top-back]').getBoundingClientRect();
+    check('*** scrolled down a page, Back is still under the finger ***', /Back/.test(q('[data-top-back]').textContent) && q('[data-top-title]').textContent === 'A page' && b.top >= 0 && b.height >= 44 && d.elementFromPoint(b.x + 5 + b.width / 2, b.y + 20) === q('[data-top-back]'), JSON.stringify([b.x, b.y, b.width, b.height, panel.scrollTop]));
+    q('[data-top-back]').click();
+    check('...it goes back to the list, about where it was', m.isOpen() && !q('.st-list').hidden && Math.abs(panel.scrollTop - was) < 80, `${was} -> ${panel.scrollTop}`);
+    q('[data-top-back]').click();
+    check('...and on the list it closes the menu', !m.isOpen());
+  }
+  m.destroy(); f.remove();
+}
+{
+  const h = makeHost();
+  const m = mountSettings(h, { asPanel: true, subject: () => ({ type: 'x', title: 'X' }), fields: () => [] });
+  check('a menu drawn in a panel has no bar and no Close', !h.querySelector('[data-top]'));
+  m.destroy();
+}
+
 await tick();
 const s = document.getElementById('summary');
 s.textContent = `${passed} passed, ${failed} failed`;
