@@ -109,8 +109,18 @@ export const DEFAULT_BINDINGS = [
   kb('default/menu-m', 'key:m', verbTopic('menu'), 'Menu'),
 ];
 
+const attached = new Set();     // { input, device } of every keyboard listening on this page
+/** Did somebody bind this key themselves (a switch box that sends a letter)? The shipped keys above do not count. */
+export function boundByPerson(e) {
+  const control = keyControl(e);
+  return !!control && [...attached].some(({ input, device }) => (input.listBindings?.() || [])
+    .some((b) => b.device === device && b.control === control && !String(b.id).startsWith('default/')));
+}
+
 export function attachKeyboard(input, { target = window, device = KEYBOARD_DEVICE } = {}) {
   if (!input) throw new Error('attachKeyboard: an input bus is required');
+  const me = { input, device };
+  attached.add(me);
 
   const onDown = (e) => {
     if (e.repeat || isTyping(e.target)) return;
@@ -152,6 +162,7 @@ export function attachKeyboard(input, { target = window, device = KEYBOARD_DEVIC
   target.addEventListener('blur', onBlur);
 
   return () => {
+    attached.delete(me);
     target.removeEventListener('keydown', onDown);
     target.removeEventListener('keyup', onUp);
     target.removeEventListener('blur', onBlur);

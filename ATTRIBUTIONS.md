@@ -168,6 +168,20 @@ credit.
 
 ---
 
+## Harder crossword clues
+
+`web/client/crossword_clues/*.json`
+
+| | |
+|---|---|
+| **What** | About 19,500 words, each with one meaning as its clue, sorted by how common the word is |
+| **Source** | The meanings are [Open English WordNet](https://en-word.net/) 2025, Global WordNet Association, itself from Princeton WordNet. How common a word is comes from the sizes of SCOWL 2020.12.07 (its notice is in `web/client/word_builder_accept.js`) |
+| **Licence** | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). **Changed:** one meaning chosen for each word; asides in brackets and anything after a semicolon left out |
+| **Credit shown** | After each word is found |
+| **Made by** | `web/tools/crossword_clues.py` |
+
+---
+
 ## Word meanings the dictionary above does not have - Word Hands and Data info
 
 `web/client/meanings_wiktionary/*.json`

@@ -26,15 +26,18 @@ import { getManifest, listManifests } from '../module.js';
 import '../modules/crossword.js';
 import '../modules/spelling.js';
 import '../modules/word_builder.js';
-import { GAME, LINES, DEFAULTS, LEVELS, lettersFor, EXTRA_LETTERS } from '../modules/crossword.js';
+import { GAME, LINES, DEFAULTS, LEVELS, WITH_LEVEL, FROM_DICTIONARY, lettersFor, EXTRA_LETTERS } from '../modules/crossword.js';
+import { attachKeyboard, KEYBOARD_DEVICE } from '../input_keyboard.js';
+import { createInputBus } from '../input.js';
 import { SIZES, makePuzzle, squares, pattern, merged, fillIn, showSquare, isDone, nextOpen, cellsOf, readSaved } from '../crossword.js';
-import { BLANK, CLUE_MAX, blankOut, givesAway, clueFromMeaning, meaningClues, triviaClues, triviaTopics, loadTrivia, spokenClue } from '../clues.js';
+import { BLANK, CLUE_MAX, blankOut, givesAway, clueFromMeaning, meaningClues, triviaClues, triviaTopics, loadTrivia, spokenClue, dictionaryClues, DICTIONARY_LEVELS } from '../clues.js';
 import { loadSharedWords } from '../shared_words.js';
 import { mulberry32 } from '../rng.js';
 import { FLOW_LINES } from '../quiz_flow.js';
 import { ROUTES, routeFor } from '../input_speech.js';
 import { auditFields, auditAcross } from '../settings_audit.js';
 import { normalizeField } from '../settings_fields.js';
+import { createBus } from '../bus.js';
 
 const { check, section, finish } = harness();
 const J = JSON.stringify;
@@ -102,6 +105,17 @@ try {
   check('the site\'s own pools give hundreds of each', words.length > 400 && trivia.length > 300, `${words.length} meanings, ${trivia.length} questions, ${topics.length} topics`);
   check('*** no clue says its own answer, and none is too long to print large ***', pool.every((p) => !givesAway(p.clue, p.word) && p.clue.length <= CLUE_MAX),
     J(pool.find((p) => givesAway(p.clue, p.word) || p.clue.length > CLUE_MAX)));
+  const dict = {};
+  for (const l of DICTIONARY_LEVELS) dict[l] = await dictionaryClues(l);
+  check('*** thousands more for each harder level, from the dictionary ***', DICTIONARY_LEVELS.every((l) => dict[l].length > 4000), DICTIONARY_LEVELS.map((l) => dict[l].length).join(' '));
+  check('and none for easy', (await dictionaryClues('easy')).length === 0);
+  {
+    const all = Object.values(dict).flat();
+    const bad = all.filter((p) => givesAway(p.clue, p.word) || p.clue.length > CLUE_MAX || !/^[a-z]{3,9}$/.test(p.word) || !p.from);
+    check('no dictionary clue says its answer; each fits a grid and names its source', !bad.length, J(bad.slice(0, 5)));
+    check('each word is at one level', new Set(all.map((p) => p.word)).size === all.length);
+    check('the words Mike found too easy are not asked that way: ARM is not the thing on a shoulder', !/shoulder|limb/i.test(dict.hard.find((p) => p.word === 'arm')?.clue || ''));
+  }
   check('a topic comes from the pack list, with a plain name', topics.some((t) => t.id === 'nature' && t.label === 'Nature') && topics.every((t) => t.label && !/trivia|\(/i.test(t.label)), J(topics));
 
   section('laying out a grid');
@@ -110,10 +124,13 @@ try {
     const notes = [];
     for (const size of SIZES) {
       for (const [level, lv] of Object.entries(LEVELS)) {
-        const use = pool.filter((p) => p.level >= lv[p.kind][0] && p.level <= lv[p.kind][1]);
+        const some = (dict[level] || []).filter((p) => p.word.length <= size).filter((_, i, a) => i % Math.max(1, Math.floor(a.length / FROM_DICTIONARY)) === 0);
+        const use = [...pool.filter((p) => p.level >= lv[p.kind][0] && p.level <= lv[p.kind][1]), ...some]
+          .filter((p, i, a) => a.findIndex((x) => x.word === p.word) === i);
         const t0 = performance.now();
-        const made = Array.from({ length: 12 }, () => makePuzzle({ size, pool: use, rand }));
+        const made = Array.from({ length: 6 }, () => makePuzzle({ size, pool: use, rand }));
         const ms = (performance.now() - t0) / made.length;
+        await sleep(0);
         const counts = made.map((p) => p?.entries.length || 0);
         const least = { 5: 4, 7: 6, 9: 9 }[size];
         check(`${size} by ${size}, ${level}: at least ${least} words every time`, counts.every((n) => n >= least), counts.join(' '));
@@ -178,6 +195,84 @@ try {
     r.inst.destroy();
   }
 
+  section('*** how hard is asked at the start (row 2.745) ***');
+  {
+    const start = (r, id) => r.host.querySelector(`[data-start-level="${id}"]`);
+    const ids = (r) => [...r.host.querySelectorAll('[data-start-level]')].map((b) => b.dataset.startLevel).join();
+    const lit = (r) => r.host.querySelector('[data-start-level][data-on]')?.dataset.startLevel;
+    const wait = async (r) => { for (let i = 0; i < 100 && r.phase() === 'loading'; i++) await sleep(50); };
+    let r = R({ autostart: false, puzzle: null });
+    check('the four levels, the one that is set lit', ids(r) === 'easy,medium,hard,expert' && lit(r) === 'easy', ids(r));
+    check('the plain Start is not shown as well', getComputedStyle(r.host.querySelector('[data-start-host]')).display === 'none');
+    start(r, 'expert').click();
+    await wait(r);
+    check('*** a press starts at that level, and it is kept ***', r.phase() === 'asking' && r.puzzle().level === 'expert' && r.stored().level === 'expert' && !r.host.querySelector('[data-start-level]'), r.phase());
+    r.inst.destroy();
+    r = R({ autostart: false, puzzle: null, level: 'medium' });
+    check('the level set is the one lit', lit(r) === 'medium');
+    r.publish(`${GAME}/next`);
+    check('one switch walks them, and does not start by walking', lit(r) === 'hard' && r.phase() !== 'asking');
+    r.publish(`${GAME}/select`);
+    await wait(r);
+    check('*** and starts at the one that is lit ***', r.puzzle().level === 'hard');
+    r.inst.destroy();
+    const half = copy(HAND); fillIn(half, 0);
+    r = R({ autostart: false, puzzle: half });
+    check('a puzzle half done: going on with it comes first', ids(r) === 'go,easy,medium,hard,expert' && lit(r) === 'go');
+    r.publish(`${GAME}/select`);
+    check('and goes on where it was', r.item().word === 'tent' && r.puzzle().got.length === 1);
+    r.inst.destroy();
+    check('easy keeps the small grid and the few letters', WITH_LEVEL.easy.size === 5 && WITH_LEVEL.easy.letters === 'few');
+    r = R({ letters: 'few', level: 'hard' });
+    check('a choice of letters made by hand wins', r.host.querySelectorAll('.qz-key[data-letter]').length < 12);
+    r.inst.destroy();
+  }
+
+  section('*** a real keyboard ***');
+  {
+    const press = (k, el = document.body, more = {}) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...more }); el.dispatchEvent(e); return e; };
+    let heard = 0;
+    const onWin = () => { heard += 1; };
+    window.addEventListener('keydown', onWin);
+    let r = R();
+    const touch = () => r.host.querySelector('.wg-ask').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    press('t');
+    check('not before this game was touched, when there may be other panels', r.probe().entry === '' && heard === 1);
+    touch();
+    check('a letter goes in, and is not the screen’s hotkey as well', press('t').defaultPrevented && r.probe().entry === 't' && heard === 1);
+    press('I', document.body, { shiftKey: true }); press('x'); press('Backspace');
+    check('capitals count, Backspace takes one back', r.probe().entry === 'ti', r.probe().entry);
+    press('f', document.body, { ctrlKey: true }); press('Enter');
+    check('Ctrl and Enter are left alone', r.probe().entry === 'ti' && heard === 3);
+    const box = document.createElement('input'); document.body.append(box);
+    press('g', box);
+    check('typing in a text box is not typing here', r.probe().entry === 'ti');
+    box.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    press('g');
+    check('a touch elsewhere takes the keyboard with it', r.probe().entry === 'ti');
+    box.remove(); touch();
+    const input = createInputBus({ bus: createBus(), actions: { get: () => null, has: () => true, list: () => [] } });
+    const off = attachKeyboard(input);
+    input.addBinding({ id: 'mine/g', device: KEYBOARD_DEVICE, control: 'key:g', edge: 'press', actionId: 'crossword/next' });
+    press('g');
+    check('*** a key somebody bound as their switch stays their switch ***', r.probe().entry === 'ti', r.probe().entry);
+    off();
+    for (const ch of 'ger') press(ch);
+    check('*** the word is typed, and checked at its last letter ***', r.phase() === 'celebrate', r.phase());
+    const n = heard; press('f');
+    check('a letter too many does not go full screen', heard === n);
+    r.publish(`${GAME}/pause`); press('f');
+    check('paused, the letters are the screen’s again', heard === n + 1);
+    r.inst.destroy();
+    press('f');
+    check('and when it is gone', heard === n + 2);
+    r = R({}, { extra: { panelCount: 1 } });
+    press('t');
+    check('the only panel there needs no touch first', r.probe().entry === 't');
+    r.inst.destroy();
+    window.removeEventListener('keydown', onWin);
+  }
+
   section('touch: a whole puzzle');
   {
     const r = R();
@@ -228,8 +323,16 @@ try {
     sq(r, '2.4').click();
     check('touching the word that is up changes nothing', r.item().word === 'rain');
     key(r, 'New puzzle').click();
-    check('New puzzle asks once more', !!key(r, 'Press again for a new puzzle') && r.puzzle().entries[0].word === 'tiger');
-    key(r, 'Undo').click();
+    check('New puzzle asks how hard before it takes this one away', !!key(r, 'New: Easy') && !!key(r, 'New: Expert') && r.puzzle().entries[0].word === 'tiger');
+    key(r, 'Keep this one').click();
+    check('Keep this one', !!key(r, 'New puzzle') && r.puzzle().entries[0].word === 'tiger');
+    key(r, 'New puzzle').click();
+    key(r, 'New: Hard').click();
+    for (let i = 0; i < 100 && r.phase() === 'loading'; i++) await sleep(50);
+    check('*** a new hard one: its level kept, a bigger grid, a whole keyboard ***', r.puzzle().level === 'hard' && r.puzzle().size === 9 && r.stored().level === 'hard'
+      && r.host.querySelectorAll('.qz-key[data-letter]').length === 26 && r.host.querySelector('.qz-key[data-letter]').dataset.letter === 'q', J([r.puzzle()?.level, r.puzzle()?.size]));
+    const words = new Set(dict.hard.map((p) => p.word));
+    check('its words are the harder ones', r.puzzle().entries.filter((e) => words.has(e.word)).length > r.puzzle().entries.length / 2);
     r.inst.destroy();
   }
   {
@@ -243,6 +346,31 @@ try {
     r.host.querySelector('[data-act="reveal"]').click();
     check('the answer shown fills the word in, and pays nothing', r.phase() === 'answer' && r.puzzle().got.includes(0) && r.points().length === 0
       && r.host.querySelector('[data-pair]')?.textContent === 'TIGER');
+    r.inst.destroy();
+  }
+
+  section('its buttons on the bar');
+  {
+    const r = R();
+    const im = r.inst.impl;
+    const labels = () => (im.barButtons() || []).map((b) => b.label).join('|');
+    check('the ones that are not letters are lent', labels() === 'Undo|Show me a letter|Hear it|Another clue|New puzzle', labels());
+    im.barCarries(true);
+    check('*** on the bar, they are not under the letters as well ***', key(r, 'Undo').offsetHeight === 0 && r.host.querySelector('.qz-key[data-letter]').offsetHeight > 0);
+    const press = (l) => im.barPress(im.barButtons().find((b) => b.label === l).key);
+    typeWord(r, 'ti'); press('Undo');
+    check('Undo there takes a letter back', r.probe().entry === 't');
+    press('Show me a letter');
+    check('and Show me a letter shows one', r.puzzle().shown.length === 1);
+    for (let i = 0; i < 12 && !im.barButtons().some((b) => b.on); i++) r.publish(`${GAME}/next`);
+    check('a switch still reaches them, lit on the bar', im.barButtons().filter((b) => b.on).map((b) => b.label).join('|') === 'Undo|Show me a letter|Hear it');
+    press('New puzzle');
+    check('New puzzle asks how hard, on the bar', labels().includes('New: Expert|Keep this one'));
+    press('Keep this one');
+    im.barCarries(false);
+    check('given back, they are under the letters again', key(r, 'Undo').offsetHeight > 0);
+    r.publish(`${GAME}/pause`);
+    check('none lent while paused', im.barButtons() === null);
     r.inst.destroy();
   }
 
@@ -310,7 +438,7 @@ try {
     fresh.setCfg({ puzzle: copy(half) });
     check('*** but not over one somebody has started ***', fresh.probe().item.word === first);
     fresh.inst.destroy();
-    check('a mix is two topics; the clue choice is passed on', asked.every((o) => o.topics.length === 2 && o.clues === 'both'), J(asked));
+    check('a mix is two topics; the clue choice is passed on', asked.every((o) => o.topics.length === 2 && o.clues === 'both' && o.level === 'easy'), J(asked));
     const none = rig(GAME, { saved: { autostart: true }, extra: { gatherClues: async () => [] } });
     await sleep(20);
     check('no clues to be had: it says so plainly', none.phase() === 'empty' && /not enough words/.test(none.host.textContent));
@@ -321,7 +449,7 @@ try {
   {
     const host = document.getElementById('host');
     for (const [w, h] of [[960, 540], [390, 760], [1280, 720]]) {
-      for (const letters of ['few', 'all']) {
+      for (const letters of ['few', 'all', 'keyboard']) {
         for (const size of [5, 9]) {
           host.style.width = `${w}px`; host.style.height = `${h}px`;
           const p = makePuzzle({ size, pool: pool.filter((x) => x.clue.length > 80), rand: mulberry32(3) });

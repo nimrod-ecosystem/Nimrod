@@ -10,7 +10,11 @@
 // HOW IT PLAYS. One clue is up at a time, with its word lit on the grid. Fill the empty squares: touch the letters, walk them
 // with one switch, or say the word. The last letter checks it. Then the next clue comes. "Another clue" passes to the next
 // one, and touching a square goes to that word. "Show me a letter" fills one square. A word the crossings finish is done.
-// The puzzle is saved as it goes, so it can be left and come back to.
+// The puzzle is saved as it goes, so it can be left and come back to. A real keyboard types into it (../game_typing.js).
+//
+// HOW HARD (row 2.745). Mike, 2026-12-23, after playing: "I would like to be able to just set it to start out on a higher
+// difficulty level". It had the setting and nobody was shown it, so the level is now asked for on the Start screen and at "New
+// puzzle". And it was thin: about 400 clues at hard. Medium, hard and expert now have thousands from the dictionary (../clues.js).
 //
 // ONE CLUE AT A TIME, ARGUED. FOR the whole list beside the grid: it is what a newspaper has, and lets somebody look for one
 // they know. AGAINST: ten clues in large print do not fit beside a grid, and a switch would have to walk them. "Another clue"
@@ -23,7 +27,10 @@ import { quizModule, up } from '../quiz_view.js';
 import { autostartFields, START_VOICE } from '../game_start.js';
 import { loadSharedWords } from '../shared_words.js';
 import { createWordLevel, heldBack } from '../word_filter.js';
-import { meaningClues, loadTrivia, triviaTopics, spokenClue } from '../clues.js';
+import { meaningClues, loadTrivia, triviaTopics, spokenClue, dictionaryClues } from '../clues.js';
+import { listenForTyping } from '../game_typing.js';
+import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
+import { panelAlone } from '../game_start.js';
 import { SIZES, makePuzzle, squares, pattern, merged, fillIn, showSquare, isDone, nextOpen, nameOf, cellsOf, readSaved } from '../crossword.js';
 
 export const GAME = 'crossword';
@@ -40,9 +47,21 @@ export const LINES = Object.freeze({
 const LINE_LABELS = { askClue: 'The clue', hintLetter: 'Hint after a miss', explainWord: 'A word found', explainLast: 'The last word found',
   shownLine: 'A word finished by “Show me a letter”' };
 
-// WHICH WORDS EACH CHOICE USES. Meanings have levels 1 (everyday) to 6 (rare); trivia has 1 (very easy) to 4 (hard). The
-// steps overlap by a level so every choice has enough words to fill a grid (counted in the suite).
-export const LEVELS = Object.freeze({ easy: { meaning: [1, 2], trivia: [1, 2] }, medium: { meaning: [2, 4], trivia: [2, 3] }, hard: { meaning: [4, 6], trivia: [3, 4] } });
+// WHICH WORDS EACH CHOICE USES. Meanings have levels 1 (everyday) to 6 (rare); trivia has 1 (very easy) to 4 (hard); the
+// dictionary's clues come ready sorted by these names. Easy has none of those: its plain sentences are the point of it.
+export const LEVELS = Object.freeze({ easy: { meaning: [1, 2], trivia: [1, 2] }, medium: { meaning: [2, 4], trivia: [2, 3] },
+  hard: { meaning: [5, 6], trivia: [3, 4] }, expert: { meaning: [6, 6], trivia: [4, 4] } });
+const LEVEL_NAMES = Object.freeze({ easy: 'Easy', medium: 'Medium', hard: 'Hard', expert: 'Expert' });
+// WHAT GOES WITH EACH LEVEL, unless somebody chooses for themselves. The grid's size is also its longest word, so a small grid
+// is an easy one whatever its words are ("arm", "leg"). And a few letters to pick from give the answer away: Mike found that at
+// once. AGAINST the whole alphabet: 26 small keys, and a long walk on one switch, which is why easy keeps the few.
+export const WITH_LEVEL = Object.freeze({ easy: { size: 5, letters: 'few' }, medium: { size: 7, letters: 'keyboard' },
+  hard: { size: 9, letters: 'keyboard' }, expert: { size: 9, letters: 'keyboard' } });
+export const KEYBOARD_ROWS = Object.freeze(['qwertyuiop', 'asdfghjkl', 'zxcvbnm']);
+// How many dictionary words one puzzle is laid out from, picked afresh each time. The layout looks at every word for every
+// square, twelve times over. Measured 2026-12-23 on a 9 by 9: 150 words gave 11 in the grid in 0.1 s, 250 gave 11 or 12 in
+// 0.2 s, 600 gave the same in 0.4 s, and the smallest computers here are several times slower.
+export const FROM_DICTIONARY = 250;
 // "A mix" is this many topics, new ones for each puzzle. Two gives a puzzle some variety; all fifteen at once is 1.7 MB of
 // packs to fetch before the first clue, on what may be a small computer.
 export const MIX_TOPICS = 2;
@@ -53,35 +72,35 @@ export const EXTRA_LETTERS = 3;
 const REMEMBER = 40;
 
 // EACH DEFAULT, ARGUED (all on Mike's list):
-//   size 5         the biggest squares and the shortest sitting. AGAINST: a regular solver finishes it in a few minutes. 7 and 9
-//                  are one row away.
-//   level easy     a first puzzle should be one that gets finished.
+//   size, letters  'auto': what goes with the level (WITH_LEVEL).
+//   level easy     a first puzzle should be one that gets finished, and the harder ones are beside it on the Start screen.
 //   clues both     the meanings are plain and the questions are more fun; together the grid fills better.
-//   letters few    the word's own letters and three more, on big keys. FOR all 26: it is the real thing, and nothing is given
-//                  away. AGAINST: 26 keys are small, and a long walk on one switch. "All of them" is one row away.
 //   showMe on      "Show me a letter" costs nothing, and means nobody is stuck.
 export const DEFAULTS = Object.freeze({
-  size: 5, level: 'easy', clues: 'both', topic: 'mix', letters: 'few', showMe: true, boardScan: 'rows', checkWhenFull: true,
+  size: 'auto', level: 'easy', clues: 'both', topic: 'mix', letters: 'auto', showMe: true, boardScan: 'rows', checkWhenFull: true,
   autostart: false, autostartAlone: 'same', ...LINES,
 });
 
 const SETTINGS = [
   ...autostartFields({ on: false }),
   ownScoreField({ level: 'essential', note: 'How many words are found. A Scoreboard on the same screen can show it instead.' }),
-  { key: 'size', label: 'How big the grid is', kind: 'choice', default: 5, level: 'essential',
-    options: [{ value: 5, label: 'Small: 5 by 5' }, { value: 7, label: 'Medium: 7 by 7' }, { value: 9, label: 'Large: 9 by 9' }],
-    note: 'Starts with the next new puzzle.' },
   { key: 'level', label: 'How hard the words are', kind: 'choice', default: 'easy', level: 'essential',
-    options: [{ value: 'easy', label: 'Easy' }, { value: 'medium', label: 'Medium' }, { value: 'hard', label: 'Hard' }],
-    note: 'Starts with the next new puzzle.' },
+    options: Object.entries(LEVEL_NAMES).map(([value, label]) => ({ value, label })),
+    note: 'Starts with the next new puzzle. You can also choose it when you press Start or New puzzle.' },
+  { key: 'size', label: 'How big the grid is', kind: 'choice', default: 'auto', level: 'essential',
+    options: [{ value: 'auto', label: 'Bigger when the words are harder' }, { value: 5, label: 'Small: 5 by 5' }, { value: 7, label: 'Medium: 7 by 7' },
+      { value: 9, label: 'Large: 9 by 9' }],
+    note: 'Starts with the next new puzzle. A bigger grid has longer words.' },
   { key: 'clues', label: 'What the clues are', kind: 'choice', default: 'both', level: 'standard',
     options: [{ value: 'both', label: 'Meanings and trivia questions' }, { value: 'meanings', label: 'What words mean' }, { value: 'trivia', label: 'Trivia questions' }],
     note: 'Starts with the next new puzzle.' },
   { key: 'topic', label: 'Trivia questions about', kind: 'choice', default: 'mix', level: 'standard',
     options: [{ value: 'mix', label: 'A mix' }, ...triviaTopics().map((t) => ({ value: t.id, label: t.label }))],
     note: 'One topic alone has few short answers, so a grid may be less full.' },
-  { key: 'letters', label: 'Letters to pick from', kind: 'choice', default: 'few', level: 'standard',
-    options: [{ value: 'few', label: 'The word’s letters and a few more' }, { value: 'all', label: 'All of them, A to Z' }] },
+  { key: 'letters', label: 'Letters to pick from', kind: 'choice', default: 'auto', level: 'standard',
+    options: [{ value: 'auto', label: 'A few on Easy, all of them when it is harder' }, { value: 'few', label: 'The word’s letters and a few more' },
+      { value: 'all', label: 'All of them, A to Z' }, { value: 'keyboard', label: 'All of them, like a keyboard' }],
+    note: 'A real keyboard types into it too.' },
   { key: 'showMe', label: 'A “Show me a letter” button', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
   { key: 'boardScan', label: 'Picking letters with a switch', kind: 'choice', default: 'rows', level: 'standard',
     options: [{ value: 'rows', label: 'A row, then a letter' }, { value: 'keys', label: 'One key at a time' }] },
@@ -115,6 +134,18 @@ const CSS = `
 .cw-name{display:block;font-size:.72em;color:var(--text-soft)}
 .cw-credit{display:block;font-size:max(11px,.4em);font-weight:400;color:var(--text-soft)}
 .wg[data-quiz="crossword"] .qz-key[data-letter]{min-width:max(44px,11cqmin);min-height:max(44px,11cqmin);font-size:clamp(20px,6.5cqmin,84px)}
+/* Laid out as a keyboard: ten keys share the width, whatever it is. */
+.wg[data-quiz="crossword"] .qz-row:has(> [data-letter="q"] + [data-letter="w"]),.wg[data-quiz="crossword"] .qz-row:has(> [data-letter="a"] + [data-letter="s"]),
+.wg[data-quiz="crossword"] .qz-row:has(> [data-letter="z"] + [data-letter="x"]){flex-wrap:nowrap;gap:max(3px,.6cqmin);padding-inline:0}
+.wg[data-quiz="crossword"] .qz-row:has(> [data-letter="q"] + [data-letter="w"]) .qz-key,.wg[data-quiz="crossword"] .qz-row:has(> [data-letter="a"] + [data-letter="s"]) .qz-key,
+.wg[data-quiz="crossword"] .qz-row:has(> [data-letter="z"] + [data-letter="x"]) .qz-key[data-letter]{flex:0 1 max(44px,9cqmin);min-width:0;padding:0;font-size:clamp(16px,4.6cqmin,56px)}
+/* On the bar instead. */
+.wg[data-quiz="crossword"][data-carried] .qz-row:not(:has([data-letter])){display:none}
+/* How hard, asked on the Start screen in place of the plain Start button. */
+.wg[data-quiz="crossword"][data-started="0"] [data-start-host]{display:none}
+.cw-start .gs-btn{min-width:max(96px,20cqmin);min-height:max(52px,10cqmin);font-size:clamp(16px,4.6cqmin,52px)}
+.cw-start .gs-note{flex-basis:100%;text-align:center;background:none}
+.cw-start{background:var(--surface);border-top:max(2px,.5cqmin) solid var(--border)}
 /* A to Z is four rows of letters (six rows with the buttons): smaller keys, so they all fit. */
 .wg[data-quiz="crossword"] .qz-board:has([data-row="5"]) .qz-key[data-letter]{min-width:max(36px,7.5cqmin);min-height:max(36px,7.5cqmin);font-size:clamp(16px,4.6cqmin,56px)}
 .wg[data-quiz="crossword"] .qz-left{width:100%}
@@ -136,6 +167,13 @@ const CSS = `
 }
 @container (max-aspect-ratio: 5/4){
   .cw-grid{--cw:min(calc(38cqh / var(--cw-n)),calc(92cqw / var(--cw-n)),110px)}
+  /* A keyboard under the grid, on a phone with the bar below: everything a little closer, so the last row shows whole. */
+  .wg[data-quiz="crossword"] .qz-body:has([data-letter="q"] + [data-letter="w"]){gap:1cqmin}
+  .wg[data-quiz="crossword"] .qz-body:has([data-letter="q"] + [data-letter="w"]) .qz-board{gap:2px}
+  .wg[data-quiz="crossword"] .qz-body:has([data-letter="q"] + [data-letter="w"]) .wg-mid{gap:.5cqmin}
+  .wg[data-quiz="crossword"] .qz-body:has([data-letter="q"] + [data-letter="w"]) .qz-key[data-letter]{min-height:max(38px,10cqh)}
+  .wg[data-quiz="crossword"] .qz-body:has([data-letter="q"] + [data-letter="w"]) .cw-grid{--cw:min(calc(35cqh / var(--cw-n)),calc(92cqw / var(--cw-n)),110px)}
+  .wg[data-quiz="crossword"] .qz-body:has([data-letter="q"] + [data-letter="w"]) .cw-word span{font-size:clamp(16px,5cqmin,84px)}
 }
 `;
 function ensureStyle(doc) {
@@ -148,8 +186,8 @@ function ensureStyle(doc) {
 
 registerModule(
   { type: GAME, title: 'Crossword', core: 'new',
-    description: 'A small crossword in large print. One clue is read aloud at a time. Answer by touch, with one switch, or by '
-      + 'saying the word. It can show a letter at a time. The puzzle is kept until it is finished.',
+    description: 'A crossword in large print, from easy to expert. One clue is read aloud at a time. Answer by touch, on a keyboard, with '
+      + 'one switch, or by saying the word. It can show a letter at a time. The puzzle is kept until it is finished.',
     // `local`: the words, meanings and questions are files of this site; nothing is fetched from anywhere else.
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: START_VOICE },
   (ctx) => {
@@ -167,6 +205,10 @@ registerModule(
     let mix = null;            // the topics of this "a mix"
     let dead = false;
     let unsubBack = null;
+    let stopTyping = null;
+    let carried = false;       // the bar is showing the buttons that are not letters (shell_verbs.js SHELL_GAME_BAR_*)
+    let barWas = '';
+    let startAt = null;          // which button of the Start screen a switch is on
 
     const wordLevel = createWordLevel({ makeState: ctx.makeState, who: ctx });
     wordLevel.load();
@@ -177,12 +219,13 @@ registerModule(
     }
 
     // ---- the clues: fetched when a puzzle is wanted, never twice --------------------------------------------
-    async function gather({ clues, topics }) {
-      const [words, trivia] = await Promise.all([
+    async function gather({ clues, topics, level }) {
+      const [words, more, trivia] = await Promise.all([
         clues === 'trivia' ? [] : loadSharedWords().then(meaningClues),
+        clues === 'trivia' ? [] : dictionaryClues(level),
         clues === 'meanings' ? [] : loadTrivia(topics),
       ]);
-      return [...words, ...trivia];
+      return [...words, ...more, ...trivia];
     }
     function clueList() {
       const all = triviaTopics().map((t) => t.id);
@@ -194,23 +237,36 @@ registerModule(
         }
       }
       const topics = cfg.topic === 'mix' ? mix : [cfg.topic];
-      const key = JSON.stringify([cfg.clues, cfg.clues === 'meanings' ? [] : topics]);
+      const key = JSON.stringify([cfg.clues, cfg.clues === 'meanings' ? [] : topics, level()]);
       if (key !== poolKey) {
         poolKey = key;
         pool = null;
-        (ctx.gatherClues || gather)({ clues: cfg.clues, topics }).catch((err) => { console.error('crossword: clues', err); return []; })
+        (ctx.gatherClues || gather)({ clues: cfg.clues, topics, level: level() }).catch((err) => { console.error('crossword: clues', err); return []; })
           .then((list) => { if (!dead && poolKey === key) { pool = list; api?.engine.refresh(); } });
       }
       return pool;
     }
+    const level = () => (LEVELS[cfg.level] ? cfg.level : DEFAULTS.level);
+    // A puzzle keeps the level it was made at, so changing the setting does not change the keys in the middle of one.
+    const lettersNow = () => (cfg.letters === 'auto' || !cfg.letters ? WITH_LEVEL[puzzle?.level || level()].letters : cfg.letters);
+    /** Some of a long list, each once, any order. */
+    function some(from, n) {
+      const a = from.slice();
+      for (let i = 0; i < Math.min(n, a.length); i++) { const j = i + Math.min(a.length - i - 1, Math.floor(rand() * (a.length - i))); [a[i], a[j]] = [a[j], a[i]]; }
+      return a.slice(0, n);
+    }
     function newPuzzle() {
       const list = clueList();
       if (!list) return null;                      // still on its way: the engine says "Getting ready…" and is told when it is here
-      const lv = LEVELS[cfg.level] || LEVELS.easy;
+      const lv = LEVELS[level()];
+      const size = SIZES.includes(Number(cfg.size)) ? Number(cfg.size) : WITH_LEVEL[level()].size;
       const seen = new Set();
-      const use = list.filter((p) => p.level >= lv[p.kind][0] && p.level <= lv[p.kind][1] && !heldBack(p.word, wordLevel.get())
+      const fits = list.filter((p) => p.word.length <= size && !heldBack(p.word, wordLevel.get())
+        && (p.kind === 'dictionary' ? p.level === level() : p.level >= lv[p.kind][0] && p.level <= lv[p.kind][1])
         && !seen.has(p.word) && seen.add(p.word));
-      const p = makePuzzle({ size: SIZES.includes(Number(cfg.size)) ? Number(cfg.size) : DEFAULTS.size, pool: use, rand, avoid: recent });
+      const use = [...fits.filter((p) => p.kind !== 'dictionary'), ...some(fits.filter((p) => p.kind === 'dictionary'), FROM_DICTIONARY)];
+      const p = makePuzzle({ size, pool: use, rand, avoid: recent });
+      if (p) p.level = level();
       mix = null;                                  // the next one has other topics
       if (!p) { poolKey = ''; return undefined; }  // asked for afresh next time
       recent = [...recent, ...p.entries.map((e) => e.word)].slice(-REMEMBER);
@@ -233,6 +289,24 @@ registerModule(
     const entryNow = () => api?.engine.snapshot().entry || '';
     function goTo(i, say = '') { before = say; cur = i; api.engine.skip(); }
     const otherClue = () => goTo(nextOpen(puzzle, cur));
+
+    // ---- how hard: on the Start screen, and at "New puzzle" ---------------------------------------------------
+    const unfinished = () => !!puzzle && !isDone(puzzle) && (puzzle.got.length > 0 || puzzle.shown.length > 0);
+    /** The Start screen's buttons. The lit one is what any press of a switch or "play" chooses. */
+    const startButtons = () => [...(unfinished() ? [{ id: 'go', label: 'Go on with your puzzle' }] : []),
+      ...Object.entries(LEVEL_NAMES).map(([id, label]) => ({ id, label }))];
+    const litStart = () => (unfinished() ? 0 : Object.keys(LEVEL_NAMES).indexOf(level()));
+    function setLevel(id) {
+      cfg = { ...cfg, level: id };
+      puzzle = null;
+      cur = null;
+      touched = true;
+      try { ctx.state?.set?.({ level: id, puzzle: null }); } catch (err) { console.error('crossword: level', err); }
+    }
+    function startWith(id) {
+      if (id !== 'go') setLevel(id);
+      api.start();
+    }
 
     /** One more letter: the first empty square that is not already rightly filled. */
     function showLetter(it) {
@@ -327,6 +401,33 @@ registerModule(
       return `<div class="cw-grid" data-grid${big ? ' data-whole' : ''} style="--cw-n:${puzzle.size}">${html}</div>`;
     }
 
+    // ---- the buttons that are not letters: under them, or on the bar (row 2.718's hand-over) --------------------
+    // On a phone the bar lay over the bottom of the letters. A switch still walks them either way: the bar shows which is lit.
+    function buttonsNow() {
+      if (dead || !api?.begun() || api.paused() || !puzzle || isDone(puzzle) || cur == null) return null;
+      const s = api.engine.snapshot();
+      if (!s.item) return null;
+      const b = inner.__board.snapshot();
+      const asking = s.phase === 'asking';
+      return view.board(s, api.cfg()).flatMap((keys, r) => (keys[0].view === 'letter' ? [] : keys.map((k, c) => ({ key: `${r}.${c}`, label: k.label,
+        on: asking && b.mode === 'rows' && b.row === r && (b.level === 'rows' || b.col === c) }))));
+    }
+    function tellBar() {
+      const root = ctx.mount.querySelector('[data-quiz-root]');
+      if (root) { if (carried) root.dataset.carried = '1'; else delete root.dataset.carried; }
+      const now = JSON.stringify(buttonsNow());
+      if (now === barWas) return;
+      barWas = now;
+      try { api.bus.publish(SHELL_GAME_BAR_CHANGED, { id: ctx.instanceId || null }); } catch (err) { console.error('crossword: bar', err); }
+    }
+    function barPress(key) {
+      const s = api.engine.snapshot();
+      if (s.phase !== 'asking' || api.paused()) return;
+      const [r, c] = String(key).split('.').map(Number);
+      const k = view.board(s, api.cfg())[r]?.[c];
+      if (k?.view) view.onKey(k); else if (k?.cmd) api.engine.press(k.cmd);
+    }
+
     const view = {
       askHtml: (s) => `<span class="cw-name">${esc(nameOf(s.item))}, ${s.item.word.length} letters</span>${esc(s.item.clue)}${s.item.credit ? `<small class="cw-credit" data-credit>${esc(s.item.credit)}</small>` : ''}`,
       left: (s) => (puzzle ? gridHtml(s) : ''),
@@ -337,37 +438,60 @@ registerModule(
         return `<p class="cw-word" data-word>${pat.map((ch) => `<span>${esc(up(ch || s.entry[k++] || '')) || '&nbsp;'}</span>`).join('')}</p>`;
       },
       board(s, c) {
-        const keys = c.letters === 'all' ? [...'abcdefghijklmnopqrstuvwxyz'] : lettersFor(s.item.word, pattern(puzzle, s.item.i));
-        const per = c.letters === 'all' ? 7 : 4;
+        const how = lettersNow();
+        const keys = how === 'all' ? [...'abcdefghijklmnopqrstuvwxyz'] : lettersFor(s.item.word, pattern(puzzle, s.item.i));
+        const per = how === 'all' ? 7 : 4;
         const rows = [];
-        for (let i = 0; i < keys.length; i += per) rows.push(keys.slice(i, i + per).map((ch) => ({ key: ch, view: 'letter', label: up(ch) })));
+        const row = (list) => rows.push([...list].map((ch) => ({ key: ch, view: 'letter', label: up(ch) })));
+        if (how === 'keyboard') KEYBOARD_ROWS.forEach(row);
+        else for (let i = 0; i < keys.length; i += per) row(keys.slice(i, i + per));
         rows.push([{ cmd: 'erase', label: 'Undo' }, ...(c.showMe !== false ? [{ view: 'show', label: 'Show me a letter' }] : []),
           { cmd: 'repeat', label: 'Hear it' }]);
-        rows.push([...(nextOpen(puzzle, s.item.i) !== s.item.i ? [{ view: 'other', label: 'Another clue' }] : []),
-          { view: 'new', label: sure ? 'Press again for a new puzzle' : 'New puzzle' }]);
+        // "New puzzle" asks how hard, which is also the second press that keeps a slip from losing this one.
+        rows.push(sure ? [...Object.entries(LEVEL_NAMES).map(([id, label]) => ({ view: 'level', id, label: `New: ${label}` })), { view: 'keep', label: 'Keep this one' }]
+          : [...(nextOpen(puzzle, s.item.i) !== s.item.i ? [{ view: 'other', label: 'Another clue' }] : []), { view: 'new', label: 'New puzzle' }]);
         return rows;
       },
       onKey(k) {
-        if (k.view === 'new') {
-          if (!sure) { sure = true; api.render(); return; }
-          puzzle = null;
-          touched = true;
-          goTo(null);
-          return;
-        }
+        if (k.view === 'new') { sure = true; api.render(); return; }
+        if (k.view === 'level') { setLevel(k.id); goTo(null); return; }
+        const asked = sure;
         sure = false;
+        if (asked) api.render();
         if (k.view === 'letter') typeLetter(k.key);
         else if (k.view === 'show') showLetter(api.engine.snapshot().item);
         else if (k.view === 'other') otherClue();
       },
       // A touched square goes to its word; touched again, to the word that crosses there.
       onClick(e) {
+        if (!api.begun()) {
+          const to = e.target.closest?.('[data-start-level]');
+          if (to) { startWith(to.dataset.startLevel); return true; }
+        }
         const el = e.target.closest?.('[data-sq]');
         if (!el || !api.begun() || api.paused() || api.engine.snapshot().phase !== 'asking') return false;
         const here = puzzle.entries.map((x, i) => i).filter((i) => cellsOf(puzzle.entries[i]).includes(el.dataset.sq) && !puzzle.got.includes(i));
         const to = here.find((i) => i !== cur);
         if (to != null) goTo(to);
         return true;
+      },
+      // THE START SCREEN: how hard, in place of the one Start button (quiz_view.js's layer for a view's own sheet). A press
+      // anywhere else on the panel still starts, at the level that is set.
+      sheetHtml() {
+        if (api) tellBar();                       // the last thing each drawing asks for, so the bar hears of every change
+        if (!api || api.begun()) return '';
+        const list = startButtons();
+        const lit = Math.min(startAt ?? litStart(), list.length - 1);
+        return `<div class="gs-start cw-start" data-cw-start><p class="gs-note">${unfinished() ? 'Go on, or start a new puzzle:' : 'How hard?'}</p>${list.map((b, i) => `<button type="button" class="gs-btn" data-start-level="${b.id}"${
+          i === lit ? ' data-on="1"' : ''}>${esc(b.label)}</button>`).join('')}</div>`;
+      },
+      onMove(m) {
+        if (api.begun()) return false;
+        const list = startButtons();
+        const at = startAt ?? litStart();
+        if (m === 'next' || m === 'prev') { startAt = (at + (m === 'next' ? 1 : list.length - 1)) % list.length; api.render(); return true; }
+        if (m === 'select') { startWith(list[Math.min(at, list.length - 1)].id); return true; }
+        return false;
       },
       // The word, not `s.pair.answer`: that is what was typed, which leaves out the letters already there.
       pairHtml: (s) => (puzzle && isDone(puzzle) ? gridHtml(null, true) : `<div class="wg-pair" data-pair>${esc(up(s.item.word))}</div>`),
@@ -387,6 +511,7 @@ registerModule(
         const saved = readSaved(c.puzzle);
         if (!saved || isDone(saved) || JSON.stringify(saved) === JSON.stringify(puzzle)) return;
         puzzle = saved;
+        if (!LEVELS[puzzle.level]) delete puzzle.level;
         cur = null;
         if (Array.isArray(c.recent)) recent = c.recent.filter((w) => typeof w === 'string').slice(-REMEMBER);
         if (!api?.begun()) return;
@@ -395,12 +520,17 @@ registerModule(
       init(a) {
         api = a;
         ensureStyle(ctx.mount?.ownerDocument || (typeof document !== 'undefined' ? document : null));
+        // Letters are the game's while it is being played, so one typed after the last letter of a word does nothing else either.
+        const asking = () => a.engine.snapshot().phase === 'asking';
+        stopTyping = listenForTyping({ mount: ctx.mount, alone: () => panelAlone(ctx), active: () => !dead && a.begun() && !a.paused(),
+          onLetter: (ch) => { if (asking()) typeLetter(ch); }, onErase: () => { if (asking()) a.engine.erase(); } });
         // The `back` verb is Undo here: one switch's way to take a letter back.
         try { unsubBack = a.bus.subscribe(`${GAME}/back`, () => a.engine.erase()); } catch { unsubBack = null; }
       },
       destroy() {
         dead = true;
         try { if (typeof unsubBack === 'function') unsubBack(); } catch { /* gone */ }
+        stopTyping?.();
         wordLevel.destroy();
       },
     };
@@ -409,6 +539,9 @@ registerModule(
       defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
     inner.__puzzle = () => puzzle;
     inner.__cur = () => cur;
+    inner.barButtons = () => buttonsNow();
+    inner.barPress = barPress;
+    inner.barCarries = (on) => { if (carried !== !!on) { carried = !!on; api.render(); } };
     return inner;
   },
 );

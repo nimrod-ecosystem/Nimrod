@@ -1,11 +1,12 @@
 // clues.js — A WORD AND A CLUE FOR IT, OUT OF THE POOLS THE SITE ALREADY HAS (row 2.712, note KY 3).
 //
 // Mike, 2026-12-22: "I think we can just add crosswords to our own using all of our word pools already." The rule from the
-// note: a clue is a pool's own definition or a trivia question, and none is written here. Two pools feed it:
+// note: a clue is a pool's own definition or a trivia question, and none is written here. Three pools feed it:
 //   * MEANINGS: the researched words packs (shared_words.js). Most of those sentences use the word itself ("A jacket goes over
 //     your other clothes"), so the word is blanked out of its own meaning ("A ____ goes over your other clothes").
 //   * TRIVIA: the question packs (pack_library.js), where the right answer is one plain word that fits a grid.
-// Crossword uses both; Word builder's jumble uses the meanings. A topic is a trivia pack's own ("nature"), read from the pack
+//   * THE DICTIONARY (row 2.745): crossword_clues/<level>.json, web/tools/crossword_clues.py, for the levels above easy.
+// Crossword uses all three; Word builder's jumble uses the meanings. A topic is a trivia pack's own ("nature"), read from the pack
 // list, so a pack added later (`trivia_<topic>_<easy|medium|hard>`) is a topic here with nothing to change in this file.
 //
 // PURE but for `loadTrivia`, which fetches packs.
@@ -75,6 +76,26 @@ export function triviaClues(items) {
     out.push({ word, clue, level: difficultyLevel(it.difficulty) || 1, kind: 'trivia', ...(from?.title ? { from: from.title } : {}) });
   }
   return out;
+}
+
+/** The levels the dictionary has clues for, and where each file's words sit. Easy has the plain meanings above instead. */
+export const DICTIONARY_LEVELS = Object.freeze(['medium', 'hard', 'expert']);
+// Its licence (CC BY 4.0) asks to be named; the crossword does it once the word is found, as with a trivia page.
+const DICTIONARY_FROM = 'Open English WordNet 2025 (CC BY 4.0)';
+const dictionary = new Map();   // level -> promise: fetched once a page, and only the level being played (about 100 to 200 KB sent)
+/** The dictionary's clues for one level, or [] when it has none or cannot be read. */
+export function dictionaryClues(level, { read = readDictionary } = {}) {
+  if (!DICTIONARY_LEVELS.includes(level)) return Promise.resolve([]);
+  if (!dictionary.has(level)) {
+    dictionary.set(level, read(level).then((words) => Object.entries(words).map(([word, clue]) => ({ word, clue, level, kind: 'dictionary', from: DICTIONARY_FROM })))
+      .catch((err) => { dictionary.delete(level); console.error('clues: dictionary', err); return []; }));
+  }
+  return dictionary.get(level);
+}
+async function readDictionary(level) {
+  const r = await fetch(new URL(`./crossword_clues/${level}.json`, import.meta.url).href);
+  if (!r.ok) throw new Error(`crossword_clues ${level}: ${r.status}`);
+  return r.json();
 }
 
 const TOPIC_PACK = /^trivia_(.+)_(easy|medium|hard)$/;

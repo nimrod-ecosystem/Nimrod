@@ -763,10 +763,10 @@ export const CATALOG = [
     title: 'Crossword',
     group: 'practice',
     use: 'answer',
-    lead: 'A small crossword in large print, one clue at a time.',
+    lead: 'A crossword in large print, one clue at a time, from easy to expert.',
     needs: 'Nothing. The words and the clues are built in.',
-    why: 'The clues are what words mean, and trivia questions. The grid can be 5, 7 or 9 squares across. Touch the letters, '
-      + 'pick them with one switch, or say the word. “Show me a letter” helps when you are stuck. There is no timer, and '
+    why: 'Choose how hard when you start: harder puzzles have rarer words, a bigger grid and the whole alphabet. The clues are '
+      + 'what words mean, and trivia questions. Touch the letters, type them, pick them with one switch, or say the word. “Show me a letter” helps when you are stuck. There is no timer, and '
       + 'the puzzle is kept until it is finished.',
   },
   {
