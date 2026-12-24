@@ -838,6 +838,9 @@ export const MODULE_VERBS = {
                    back: 'switchboard/back', pause: 'switchboard/pause', play: 'switchboard/resume' },
   // Postcard Express (row 2.767): next / prev move the light, select sends the train.
   postcard_train: { next: 'postcard_train/next', prev: 'postcard_train/prev', select: 'postcard_train/select', launch: 'postcard_train/launch' },
+  // quick_change (game jam, 2026-12-24): a quiz_view game, as whoswho. Before the curtain opens a press only says "ready".
+  quick_change:  { next: 'quick_change/next', prev: 'quick_change/prev', select: 'quick_change/select', back: 'quick_change/skip',
+                   play: 'quick_change/resume', pause: 'quick_change/pause' },
   game_jam:      { next: 'game_jam/next', prev: 'game_jam/prev', select: 'game_jam/select' },   // (row 2.767)
   relay_run:     { select: 'relay_run/select', next: 'relay_run/next', up: 'relay_run/jump', launch: 'relay_run/jump',
                    back: 'relay_run/back', pause: 'relay_run/pause', play: 'relay_run/resume' },

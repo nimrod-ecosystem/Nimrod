@@ -20,6 +20,8 @@ export const JAM_GAMES = Object.freeze([
     line: 'It gets dark early here, and I could use a hand.' }),
   g({ type: 'switchboard', title: 'Switchboard', by: 'Splice',
     line: 'Flip switches until every bulb glows. I checked 900 boards: all can be solved.' }),
+  g({ type: 'quick_change', title: 'Quick Change', by: 'Thimble',
+    line: 'I only ever move one thing behind the curtain. Tell me which, and I will hang it back up.' }),
 ]);
 /** The person's own row (= web/server/game_jam.py VOTES_KEY): `{ votes: { <type>: true } }`. */
 export const VOTES_KEY = 'jam-votes';

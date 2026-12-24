@@ -1312,6 +1312,19 @@ export const CATALOG = [
     why: 'The ways ahead light up one after another, and a press sends the train that way. There is no timer, and any trip delivers '
       + 'every card. The puzzle is the shortest way round. There are 48 postcards to read, and the people on the line answer each other.',
   },
+  // quick_change (game jam, 2026-12-24): what changed behind the curtain? `answer`: it asks and waits for the answer.
+  {
+    type: 'quick_change',
+    stage: 'beta',
+    title: 'Quick change',
+    group: 'practice',
+    use: 'answer',
+    lead: 'The curtain shuts, the curtain opens, and one thing somebody is wearing is different. Which?',
+    needs: 'Nothing. The characters and their clothes are built in.',
+    why: 'It starts with two choices and the picture from before still up, so there is nothing to remember. Then three choices, '
+      + 'then from memory, then two people at once, each player at their own level. Say "the hat", touch it, let the light '
+      + 'step through the choices for one switch, or answer yes or no. It waits for Start.',
+  },
   // row 2.767 (2026-12-24): the game jam and its vote.
   {
     type: 'game_jam',
