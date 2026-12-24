@@ -1488,6 +1488,7 @@ function homePersonHost() {
   const local = createLocalBackend();
   return {
     personId: person.id,       // (row 2.768) whose history the ⚙ menu's page is about here, home_embed.js
+    dashboardId: HOME.defaultId || null,   // (row 2.770) whose settings its last row opens
     state: (pid, key) => createState({ url: profiles.personStateURL(pid, key), user }),
     browserNotes: browserNotesSource({ rows: localScopeRows, makeState: local.makeState, scope: PREVIEW_PROFILE_ID }),
     // 2026-10-04 (modules/people.js): the account this page is signed in as, so Your people -- tried, with no

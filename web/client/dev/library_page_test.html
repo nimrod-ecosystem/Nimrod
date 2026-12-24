@@ -324,8 +324,16 @@ try {
       winPanel().querySelector('[data-id="history-place"]').click();
       check('...and "Where your history is kept" has the sharing button', await until(() => !!winPanel().querySelector('[data-act="pass"]'), 8000),
         winPanel().textContent.trim().slice(0, 160));
+      // (row 2.770) The rows a dashboard's own menu has: the person's wherever they are known, the dashboard's where it is the real one.
+      const tabTo = (t) => { [...winPanel().querySelectorAll('[data-tab]')].find((b) => b.textContent.trim() === t)?.click(); };
+      const has = (id) => !!winPanel().querySelector(`[data-id="${id}"]`);
       const back = winPanel().querySelector('[data-top-back]');
-      back.click(); back.click();
+      back.click();
+      tabTo('Voice');
+      check('...the Voice tab is there, and the way to the dashboard’s own Settings', await until(() => has('set:speechOn') && has('dashboard-settings')), winPanel().textContent.slice(0, 200));
+      tabTo('Display');
+      check(card ? '...quiet hours are not offered where there is no dashboard to keep them on' : '...and quiet hours, on the real dashboard', has('set:quietHours') === !card);
+      back.click();
       check('...Back, then Close', await until(() => !winPanel()));
     }
     win.scrollTo(0, 0);

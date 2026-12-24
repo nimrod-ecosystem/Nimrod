@@ -589,7 +589,7 @@ async function show(item) {
   try {
     if (!live) await seedTry(item);
     const e = await mountEmbeddedKiosk({ stage, user: live ? user : null, type: item.type, profileId: live ? SCREEN.id : null,
-      personLook: SCREEN.look, person: user && SCREEN.person ? { personId: SCREEN.person.id, user } : null });
+      personLook: SCREEN.look, person: user && SCREEN.person ? { personId: SCREEN.person.id, user, dashboardId: SCREEN.id } : null });
     if (mine !== seq) { e.destroy(); return false; }
     embed = e;
     mountSettings();

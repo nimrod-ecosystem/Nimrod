@@ -1509,12 +1509,12 @@ export async function mountKiosk(root, {
   let checkerScreens = { list: [], me: null, canChange: false, loaded: false };
   const checkerRowNow = () => { try { return speechChecker?.get?.() || null; } catch { return null; } };
   function openSpeechChecker() {
-    if (speechChecker || torn || makeState || embedded || !profiles?.speechCheckerURL) return;
+    if (speechChecker || torn || (embedded ? !realRow : makeState) || !profiles?.speechCheckerURL) return;
     try {
       speechChecker = createState({ url: profiles.speechCheckerURL(), user, cacheKey: `account:${user}:speech-checker`, push });
       offChecker = speechChecker.subscribe?.(() => {
         if (torn) return;
-        if (personRow) syncSpeech(personRow);
+        if (menuPersonRow()) syncSpeech(menuPersonRow());
         try { menu.refresh(); } catch { /* no menu yet */ }
       }) || null;
       speechChecker.load?.().catch?.(() => {});
@@ -1533,7 +1533,7 @@ export async function mountKiosk(root, {
       checkerScreens = { list, me: all.find((s) => s.this === true)?.id || null, canChange: d?.can_change !== false, loaded: true };
     } catch { checkerScreens = { ...checkerScreens, loaded: true }; }
     if (torn) return;
-    if (personRow) syncSpeech(personRow);
+    if (menuPersonRow()) syncSpeech(menuPersonRow());
     try { menu.refresh(); } catch { /* no menu yet */ }
   }
 
@@ -2281,6 +2281,39 @@ export async function mountKiosk(root, {
   const historyOnSite = !makeState || (!makeEvents && !!givenPush);
   // (row 2.768) Home's landing before anybody saved it runs on this browser's own store with no person: Home says who is looking.
   const historyOf = historyOnSite ? { ...profiles, user, push } : (embedded && personHost?.history) || null;
+  // *** ONE SETTINGS MENU, ON A PAGE TOO (row 2.770). *** Mike: "It's supposed to be a universal settings menu for everything." A
+  // dashboard drawn inside a page left out every row it does not act on there: calls, do not disturb, quiet hours, the person's voice.
+  // FOR leaving them out: a row that does nothing on the page showing it. AGAINST, and it decides it: somebody looking for a setting
+  // looks in the menu they have open, and it is kept in the same place. So: a real dashboard's own rows show wherever it is drawn
+  // (`realRow`); the person's rows wherever the person is known (`menuPerson`); and what can only be done on the dashboard itself
+  // (locking it, handing it to somebody else) is one press away, `dashboardLink`. What the page ACTS on is unchanged.
+  const realRow = !embedded || (!!user && historyOnSite);
+  let embedPerson = null;        // on a page: the person's own row, for these rows and for voice
+  let embedPid = null;
+  const menuPerson = () => (embedded ? embedPerson : (personRow ? personInputs : null));
+  const menuPersonRow = () => (embedded ? (embedPerson?.get?.() || null) : personRow);
+  const menuPid = () => (embedded ? embedPid : personId);
+  const embedPersonState = (pid, key) => (pid && historyOf?.personStateURL
+    ? createState({ url: historyOf.personStateURL(pid, key), user: historyOf.user, cacheKey: `person:${historyOf.user}:${pid}:${key}`, push: historyOf.push }) : null);
+  let embedSig = null;
+  function embedRowSeen() {      // the person's row was read or changed: the menu's rows with it
+    const sig = JSON.stringify(embedPerson?.get?.() || null);
+    if (torn || sig === embedSig) return;
+    embedSig = sig;
+    try { menu.refresh(); } catch { /* no menu yet */ }
+  }
+  // A module or a Home that is only being tried: the page says who is looking. (A real dashboard's person is read further down.)
+  if (embedded && !realRow && historyOf && personHost?.personId) {
+    const row = embedPersonState(personHost.personId, INPUTS_KEY);
+    const off = row?.subscribe?.(() => embedRowSeen());
+    offEmbedVoice = () => { try { off?.(); } catch { /* gone */ } try { row?.destroy?.(); } catch { /* gone */ } };
+    Promise.resolve(row?.load?.()).then(() => {
+      if (torn) return;
+      embedPerson = row; embedPid = personHost.personId;
+      row?.startPolling?.();
+      embedRowSeen();
+    }).catch((err) => console.error('kiosk: the person’s settings on a page', err));
+  }
   const historyHost = createHistoryHost({
     personId: () => screenPersonNow() || (historyOnSite ? null : historyOf && personHost.personId) || null,
     makePersonState: (pid, key) => (pid && historyOf?.personStateURL
@@ -5595,7 +5628,7 @@ export async function mountKiosk(root, {
       ] },
     // QUIET HOURS (2026-11-07, readiness plan problem 6; quiet_hours.js argues every row): off by default, the screen's.
     // Not on an embed: it dims and caps the whole screen, which an embed does not own.
-    ...(!embedded ? QUIET_FIELDS.map((f) => ({ ...f, ...(f.options ? { options: f.options.map((o) => ({ ...o })) } : {}) })) : []),
+    ...(realRow ? QUIET_FIELDS.map((f) => ({ ...f, ...(f.options ? { options: f.options.map((o) => ({ ...o })) } : {}) })) : []),
     // Mike, 2026-09-23: "I would make the backgrounds transparent/translucent wherever
     // possible." `standard`, not `essential`, matching `burnIn` above -- a preference, not a
     // legibility escape hatch. (2026-10-07: the default is `clear`, PANEL_SURFACE_DEFAULT, argued there.)
@@ -5636,7 +5669,7 @@ export async function mountKiosk(root, {
     // (row 2.191, Mike 2026-11-02) The corner buttons retire to the bar; a screen may still have them.
     { ...PANEL_CORNERS_FIELD, default: !!panelCornersDefault },
     // Do not disturb's frame (note HI 2, dnd.js): on by default, so DND is obvious; the screen's to turn off.
-    ...(!embedded ? DND_FIELDS.map((f) => ({ ...f })) : []),
+    ...(realRow ? DND_FIELDS.map((f) => ({ ...f })) : []),
     // "Show a small clock" (2026-10-03; arrangement.js SMALL_CLOCK_FIELD argues it): off or a corner. Only where
     // it can act (`canOverlayHere`: Home, or a screen whose arrangement this menu may change).
     ...(hostHandles('smallclock') || canAddHere() ? [{ ...SMALL_CLOCK_FIELD, options: SMALL_CLOCK_FIELD.options.map((o) => ({ ...o })) }] : []),
@@ -5671,17 +5704,17 @@ export async function mountKiosk(root, {
     // STEP 6 STAGE 4: which way a real screen is put together (`dashboardPathFor`). `advanced`: it is a
     // switch for whoever is testing the change, not something a person sets up a screen with. Picking
     // the other one restarts the screen (the path watch), because the two build different things.
-    ...(!embedded ? [{ key: DASHBOARD_MODULE_KEY,
+    ...(realRow ? [{ key: DASHBOARD_MODULE_KEY,
       label: 'Put this screen together as one dashboard (new, being tested; restarts the screen)',
       kind: 'toggle', level: 'advanced', default: !!dashboardDefault, onLabel: 'Yes', offLabel: 'No' }] : []),
     // ROW 2.34: whether Home's picker offers the ready-made dashboards (dashboards.js argues the default).
-    ...(!embedded ? [{ ...DASHBOARD_OFFERS_FIELD }] : []),
+    ...(realRow ? [{ ...DASHBOARD_OFFERS_FIELD }] : []),
     // ROW 2.88 (2026-10-15): a dashboard by its bare name - a setting, on by default (dashboards.js).
-    ...(!embedded ? [{ ...DASHBOARD_BARE_FIELD }] : []),
+    ...(realRow ? [{ ...DASHBOARD_BARE_FIELD }] : []),
     // ROW 2.38: how long the dashboards tray waits between presses, and how many levels of a dashboard
     // shown inside a dashboard move live. Both argued in dashboard_nest.js; both the SCREEN's (the
     // device pays for live levels; the tray belongs to this screen's bar).
-    ...(!embedded ? [{ ...TRAY_OPEN_FIELD }, { ...NEST_LIVE_DEPTH_FIELD }] : []),
+    ...(realRow ? [{ ...TRAY_OPEN_FIELD }, { ...NEST_LIVE_DEPTH_FIELD }] : []),
     // ROW 2.38, the map editor: how long the edit windows wait with nobody pressing (dashboard_nest.js).
     { ...EDIT_IDLE_FIELD },
     // (2026-11-26, Mike: "Please make them a setting.") How far Edit's keys move and size the chosen thing.
@@ -5690,11 +5723,11 @@ export async function mountKiosk(root, {
     // decline (the default), or no ring here at all. The SCREEN's: it is about this room (a bedroom screen
     // that should not ring at night, a hallway one that should), not the person, who rings on every screen.
     // Not on an embed (an embed never has the drive socket a call arrives on).
-    ...(!embedded ? [{ ...CALL_NOTICE_FIELD }] : []),
+    ...(realRow ? [{ ...CALL_NOTICE_FIELD }] : []),
     // call loadouts (2026-10-09; call_loadouts.js argues both): what that call opens as - video, audio only, or
     // either with a talk board - and captions of the person on it. The SCREEN's, beside the row above, for its
     // reason: a bedside screen with a board and a hallway screen without one are different rooms.
-    ...(!embedded ? [{ ...CALL_OPENS_FIELD, options: CALL_OPENS_FIELD.options.map((o) => ({ ...o })) },
+    ...(realRow ? [{ ...CALL_OPENS_FIELD, options: CALL_OPENS_FIELD.options.map((o) => ({ ...o })) },
       { ...CALL_CAPTIONS_FIELD, options: CALL_CAPTIONS_FIELD.options.map((o) => ({ ...o })), ...callRowDecided('in') },
       // row 2.144 (2026-10-28): subtitles a caller made of their own voice - theirs by default (Mike's rule).
       { ...CALL_THEIR_CAPTIONS_FIELD, options: CALL_THEIR_CAPTIONS_FIELD.options.map((o) => ({ ...o })) },
@@ -5704,13 +5737,13 @@ export async function mountKiosk(root, {
     // deploys is chosen per screen - the bench turns it on): this screen restarts itself once for a new version
     // of the site, only when nothing is going on. The SCREEN's: it is about this device and its room. Not on an
     // embed (an embed never reloads the page it sits on).
-    ...(!embedded ? [{ ...PICK_UP_FIELD }] : []),
+    ...(realRow ? [{ ...PICK_UP_FIELD }] : []),
     // watching along (row 2.79; play_sync.js argues both): whether people who may see this screen can play the same
     // YouTube video - and since 2026-10-12 see the same picture - in step on their own computer, and how often it says
     // where it is while they do. The SCREEN's: it is about what this room is watching. Not on an embed (no drive socket
     // there). photos in step: which one they see when a video and a slideshow both play (FOLLOW_MAIN_FIELD, 'advanced'
     // like the heartbeat, so the one-switch lap is unchanged).
-    ...(!embedded ? [{ ...FOLLOW_FIELD }, { ...FOLLOW_BEAT_FIELD, options: FOLLOW_BEAT_FIELD.options.map((o) => ({ ...o })) },
+    ...(realRow ? [{ ...FOLLOW_FIELD }, { ...FOLLOW_BEAT_FIELD, options: FOLLOW_BEAT_FIELD.options.map((o) => ({ ...o })) },
       { ...FOLLOW_MAIN_FIELD, options: FOLLOW_MAIN_FIELD.options.map((o) => ({ ...o })) }] : []),
   ];
 
@@ -5729,7 +5762,7 @@ export async function mountKiosk(root, {
     // the hear half of mirroring (2026-10-12; call_sound.js argues both): during a call, other sound pauses, or
     // plays quietly under the voices while somebody watches along (the default), or always; and how quiet. Not on
     // an embed: there is no drive socket there, so nobody can watch along and no call reaches it.
-    ...(!embedded ? CALL_SOUND_FIELDS.map((f) => ({ ...f, options: f.options.map((o) => ({ ...o })) })) : []),
+    ...(realRow ? CALL_SOUND_FIELDS.map((f) => ({ ...f, options: f.options.map((o) => ({ ...o })) })) : []),
   ];
   // *** MOVEMENT AND FLASHING (2026-09-30): zoom on focus (row 2.37 item 6) and the flash limit (rows
   // 2.43/2.48), under their own heading after the screen's rows and before Sound. *** Argued:
@@ -5995,7 +6028,7 @@ export async function mountKiosk(root, {
     return [...new Set(list.filter((s) => ['local', 'remote1', 'remote2'].includes(s)))];
   }
   function voiceStatusItem() {
-    const r = personRow || {};
+    const r = menuPersonRow() || {};
     const browser = speechSwitchFrom(r).engine === 'browser';
     const row = (label, hint) => ({ kind: 'item', id: 'voice-status', disabled: true, label, ...(hint ? { hint } : {}) });
     // What the ranked recogniser reports (rows 2.46/2.47): which engines answer, and where the sound goes.
@@ -6099,7 +6132,7 @@ export async function mountKiosk(root, {
     if (browserHasVoiceTyping()) {
       rows.push({ kind: 'item', id: 'voice-use-browser', label: browserVoiceLabel(browserVoiceMaker()),
         hint: 'nothing to install; it is used only once you choose it here',
-        run: () => { try { personInputs?.set?.({ speechEngine: 'browser' }); } catch (err) { console.error('kiosk: voice typing', err); } } });
+        run: () => { try { menuPerson()?.set?.({ speechEngine: 'browser' }); } catch (err) { console.error('kiosk: voice typing', err); } } });
     }
     return rows.filter(Boolean);
   }
@@ -6210,8 +6243,9 @@ export async function mountKiosk(root, {
     return [head, ...items, ...status];
   }
   function voiceItems() {
-    if (!personInputs || !personRow || embedded) return [];
-    const r = personInputs.get?.() || personRow || {};
+    const mine = menuPerson();
+    if (!mine) return [];
+    const r = mine.get?.() || menuPersonRow() || {};
     const sw = speechSwitchFrom(r);
     const subsOn = r.subtitlesOn === true;
     const ampOn = r.amplifyOn === true;
@@ -6260,12 +6294,13 @@ export async function mountKiosk(root, {
       ...OTHERS_AVATAR_FIELDS,
     ];
     const items = fieldItems(fields.map(normalizeField).filter(Boolean), {
-      values: () => personInputs?.get?.() || {},
+      values: () => menuPerson()?.get?.() || {},
       level: complexity(),
-      onStep: (key, value) => { try { personInputs?.set?.({ [key]: value }); } catch (err) { console.error('kiosk: voice setting', err); } },
+      onStep: (key, value) => { try { menuPerson()?.set?.({ [key]: value }); } catch (err) { console.error('kiosk: voice setting', err); } },
     });
     if (!items.length) return [];
-    const status = voiceStatusItem();
+    const listensHere = !embedded || realRow;   // a module that is only tried does not listen, so nothing is said about how it is going
+    const status = listensHere ? voiceStatusItem() : null;
     // *** THE TABS (2026-10-02): the voice section is four things, and each goes where somebody would
     // look for it. *** Spoken commands, what they listen with and the voice recording are VOICE (their own
     // tab since 2026-12-10, Mike; they were on Devices, as an input like a switch); subtitles are DISPLAY (words
@@ -6285,9 +6320,9 @@ export async function mountKiosk(root, {
     return [
       ...(dev.length || status ? [{ kind: 'heading', id: 'voice-head', label: 'Voice', ...t.voice(0) },
         ...(status ? [{ ...status, ...t.voice(0) }] : []),
-        ...noSpeechProgramItems().map((it) => ({ ...it, ...t.voice(0) })),
+        ...(listensHere ? noSpeechProgramItems() : []).map((it) => ({ ...it, ...t.voice(0) })),
         ...dev.map((it) => ({ ...it, ...t.voice(0) })),
-        ...((sw.on || subsOn) ? voiceIdItems(r).map((it) => ({ ...it, ...t.voice(0) })) : [])] : []),
+        ...((sw.on || subsOn) && listensHere ? voiceIdItems(r).map((it) => ({ ...it, ...t.voice(0) })) : [])] : []),
       // (2026-12-10) the account's speech checker, after this person's own rows (it is the account's, not theirs).
       ...speechCheckerItems(r).map((it) => ({ ...it, ...t.voice(1) })),
       ...(subs.length ? [{ kind: 'heading', id: 'subtitles-head', label: 'Subtitles', ...t.display(4) },
@@ -6312,19 +6347,20 @@ export async function mountKiosk(root, {
   // the People tab, under its own heading. Opened the first time the menu is built for this person.
   let usualStart = null;
   // "This is a kid", and the words the games may use for them (word_filter.js "AND PER PERSON"): on the person's own row.
-  const wordPersonRows = () => (!personInputs?.set || embedded ? [] : fieldItems(PERSON_WORD_FIELDS.map(normalizeField).filter(Boolean), {
-    values: () => personInputs?.get?.() || {},
+  const wordPersonRows = () => (!menuPerson()?.set ? [] : fieldItems(PERSON_WORD_FIELDS.map(normalizeField).filter(Boolean), {
+    values: () => menuPerson()?.get?.() || {},
     level: complexity(),
-    onStep: (key, value) => { try { personInputs?.set?.({ [key]: value || null }); } catch (err) { console.error('kiosk: words for a person', err); } },
+    onStep: (key, value) => { try { menuPerson()?.set?.({ [key]: value || null }); } catch (err) { console.error('kiosk: words for a person', err); } },
   }));
   const underGames = (rows) => (rows.length ? [{ kind: 'heading', id: 'games-start-head', label: whoState?.name ? `Games: for ${whoState.name} only` : 'Games: for the person this screen is for', ...MENU_TAB.people(3) },
     ...rows.map((it) => ({ ...it, id: `person:${String(it.id || '').replace(/^set:/, '')}`, ...MENU_TAB.people(3) }))] : []);
   function usualStartItems() {
-    if (!personId || embedded || torn) return [];
-    if (usualStart?.personId !== personId) {
+    const pid = menuPid();
+    if (!pid || torn) return [];
+    if (usualStart?.personId !== pid) {
       try { usualStart?.destroy(); } catch { /* gone */ }
       try {
-        usualStart = openUsualStart({ makePersonState: childCtx({ id: 'games' }).makePersonState, personId,
+        usualStart = openUsualStart({ makePersonState: embedded ? embedPersonState : childCtx({ id: 'games' }).makePersonState, personId: pid,
           onChange: () => { if (!torn) menu.refresh(); } });
       } catch (err) { console.error('kiosk: usual starting level', err); usualStart = null; }
     }
@@ -6398,7 +6434,7 @@ export async function mountKiosk(root, {
   // opens, what "in the corner" means, when it goes back by itself, and whether it says so. The screen's own row, on the
   // This screen tab under its own heading. Not on an embed (it has no speech of its own).
   function voiceOpenItems() {
-    if (torn || embedded) return [];
+    if (torn || !realRow) return [];
     const rows = fieldItems(VOICE_OPEN_FIELDS.map((f) => normalizeField(f)), {
       values: () => { try { return settings.get() || {}; } catch { return {}; } },
       level: complexity(),
@@ -7908,20 +7944,20 @@ export async function mountKiosk(root, {
   // The answers remembered for people who asked, under the Subtitles heading, so an "Always" or a "Never" can be undone
   // (shown only when there is one). One row forgets them all: the next time any of them asks, the screen asks again.
   function callAskForgetItems() {
-    if (embedded || !personInputs) return [];
-    const m = rememberedAnswers((personRow || {})[CALL_SUBS_ASKED_KEY]);
+    if (!menuPerson()) return [];
+    const m = rememberedAnswers((menuPersonRow() || {})[CALL_SUBS_ASKED_KEY]);
     const list = Object.values(m).map((v) => `${v.name || 'someone'} (${v.answer === 'yes' ? 'always' : 'never'})`);
     if (!list.length) return [];
     return [{ kind: 'item', id: 'call-subs-asked-forget',
       label: 'Forget my answers to requests for subtitles on calls',
       hint: `answered for: ${list.join(', ')}; they will be asked again`,
-      run: () => { try { personInputs?.set?.({ [CALL_SUBS_ASKED_KEY]: {} }); } catch (err) { console.error('kiosk: subtitle answers', err); } } }];
+      run: () => { try { menuPerson()?.set?.({ [CALL_SUBS_ASKED_KEY]: {} }); } catch (err) { console.error('kiosk: subtitle answers', err); } } }];
   }
   // The screen's "Captions on calls" / "Send subtitles of what is said here" once the person has made their own choice:
   // the row then decides only WHERE the words are worked out, and says so after its value (a row that went on saying
   // "Off" while the person's "on" ran would be a row that lies).
   function callRowDecided(which) {
-    const p = embedded ? null : personCallSubsOf(personRow || {}, which);
+    const p = personCallSubsOf(menuPersonRow() || {}, which);
     if (p === null) return {};
     return { status: `on or off is the person’s own choice now (${p ? 'on' : 'off'}); this row says only where the words are worked out` };
   }
@@ -7930,7 +7966,7 @@ export async function mountKiosk(root, {
   function callSubsPersonFields() {
     const screenSays = (key) => (key === CALL_SUBS_IN_KEY ? callCaptionsOf(settings.get() || {}) : callOwnCaptionsOf(settings.get() || {})) !== 'off';
     return CALL_SUBS_PERSON_FIELDS.map((f) => {
-      const chosen = personCallSubsOf(personRow || {}, f.key === CALL_SUBS_IN_KEY ? 'in' : 'out') !== null;
+      const chosen = personCallSubsOf(menuPersonRow() || {}, f.key === CALL_SUBS_IN_KEY ? 'in' : 'out') !== null;
       return { ...f, defaultFrom: () => screenSays(f.key),
         ...(chosen ? {} : { status: 'not chosen yet: this screen’s own row decides' }) };
     });
@@ -8087,7 +8123,7 @@ export async function mountKiosk(root, {
   // "HOW YOU CHOOSE THINGS" (2026-10-02, 6fd7575; settings_fields.js CHOOSE_MODE_FIELD): point and click (long
   // lists open as a list) or step through (for a switch). The person's row when the screen has one (it is
   // how THEY choose, and follows them), else the screen's. On the Devices tab, after the voice rows.
-  const choiceRow = () => (personInputs && personRow && !embedded ? personInputs : settings);
+  const choiceRow = () => menuPerson() || settings;
   // (row 2.159 step 2, 2026-10-31) WHILE NOBODY HAS CHOSEN, THE MODE FOLLOWS THE INPUT SETUP: a switch bound to walk
   // the screen starts in Step through (settings_fields.js `chooseModeFrom`, input.js `switchWalks` - the rule and its
   // argument). Read from the bindings IN FORCE (the person's, else the shipped defaults), at every read, so binding a
@@ -8128,7 +8164,7 @@ export async function mountKiosk(root, {
   // person's, else the screen's), on the This screen tab. Not in a kiosk embedded in a page: the page keeps it.
   const betaShowNow = () => betaShowOf((choiceRow().get?.() || {})[BETA_KEY]);
   function betaItems() {
-    if (torn || embedded) return [];
+    if (torn || (embedded && !embedPerson)) return [];
     const rows = fieldItems([normalizeField(BETA_FIELD)], {
       values: () => choiceRow().get?.() || {},
       level: complexity(),
@@ -8157,7 +8193,7 @@ export async function mountKiosk(root, {
         // Nothing to pick from and nowhere to save it. Say which, rather than showing a
         // control that cannot do what it says — the rule `settings_fields.js` states for
         // fields, applied to a row that is not one.
-        return whoState === false
+        return whoState === false && !embedPerson
           ? [{ kind: 'item', id: 'who-none', disabled: true,
                label: 'This screen is not linked to a person',
                hint: 'link it in Dashboards, on the home page' }]
@@ -8269,7 +8305,7 @@ export async function mountKiosk(root, {
       // saying which icons always show - those have no row, because no setting hides them (not hideable now). The
       // SCREEN's row: what this room's screen shows is the place's to choose, like the corner clock.
       ...(() => {
-        if (!statusIcons) return [];
+        if (!statusIcons && !(embedded && realRow)) return [];
         const rows = fieldItems(STATUS_ICON_FIELDS.map(normalizeField).filter(Boolean), {
           values: () => settings.get() || {},
           level: complexity(),
@@ -8864,7 +8900,7 @@ export async function mountKiosk(root, {
       // rows were only on the Talk page: nothing on a screen's own menu could turn it on. Here, on Devices, the same
       // four rows cursor.js declares, written to the same `cursor` the screen reads. Keys prefixed so they cannot meet
       // another row's `size` or `color`. "always, including with a mouse" is the choice for a mouse on a TV.
-      ...(!embedded ? tagged([{ kind: 'heading', id: 'cursor-head', label: 'Big cursor' },
+      ...(realRow ? tagged([{ kind: 'heading', id: 'cursor-head', label: 'Big cursor' },
         ...fieldItems(CURSOR_SETTINGS.map((f) => normalizeField({ ...f, key: `cursor_${f.key}` })).filter(Boolean), {
           values: () => Object.fromEntries(Object.entries((settings.get() || {}).cursor || {}).map(([k, v]) => [`cursor_${k}`, v])),
           level: complexity(),
@@ -9053,6 +9089,22 @@ export async function mountKiosk(root, {
     return out;
   }
   const plainSlot = (f) => (...a) => (plainMenu() ? (f(...a) || []).map(plainRow).filter(Boolean) : f(...a));
+  // THE DASHBOARD'S OWN SETTINGS (row 2.770), at the end of every tab, only on a page and only for somebody signed in who has a dashboard:
+  // the one showing, or for a module or a Home that is only being tried, the one the page says is theirs (`personHost.dashboardId`).
+  const dashboardId = () => (!embedded ? null : realRow ? profileId : personHost?.dashboardId || null);
+  const dashboardLink = () => (dashboardId() ? [{ kind: 'item', id: 'dashboard-settings', tab: '*end', label: 'Open the dashboard’s settings…',
+    hint: realRow ? 'to lock it or hand it to someone else. Settings for the whole screen, like calls and quiet hours, work there and not on this page'
+      : 'you are only trying this here, so settings for the whole screen are on your dashboard',
+    run: () => {
+      const q = new URLSearchParams({ profile: dashboardId(), settings: '1' });
+      const as = new URLSearchParams(location.search).get('user');   // the test copy's sign-in
+      if (as) q.set('user', as);
+      location.assign(`/kiosk.html?${q}`);
+    } }] : []);
+  if (embedded) {
+    const own = menuOptions.extras;
+    menuOptions.extras = () => [...own(), ...dashboardLink()];
+  }
   const allSettingsRow = () => ({ kind: 'item', id: 'all-settings', tab: '*end', label: 'All settings…',
     hint: 'the full menu, as it is everywhere else',
     run: () => { menuAll = true; try { menu.refresh(); menu.focusRow('tabs'); } catch { /* closed meanwhile */ } } });
@@ -9685,10 +9737,10 @@ export async function mountKiosk(root, {
         try {
           const voiceRow = createState({ url: profiles.personStateURL(p.person_id, INPUTS_KEY), user,
             cacheKey: `person:${user}:${p.person_id}:${INPUTS_KEY}`, push });
-          const offSub = voiceRow.subscribe?.((s) => { if (!torn) syncSpeech(s || {}); }) || null;
+          const offSub = voiceRow.subscribe?.((s) => { if (!torn) { syncSpeech(s || {}); embedRowSeen(); } }) || null;
           offEmbedVoice = () => { try { offSub?.(); } catch { /* gone */ } try { voiceRow.destroy?.(); } catch { /* gone */ } };
           await voiceRow.load?.().catch?.(() => {});
-          if (!torn) { voiceRow.startPolling?.(); if (!offSub) syncSpeech(voiceRow.get?.() || {}); }
+          if (!torn) { voiceRow.startPolling?.(); if (!offSub) syncSpeech(voiceRow.get?.() || {}); embedPerson = voiceRow; embedPid = p.person_id; embedRowSeen(); openSpeechChecker(); }
         } catch (err) { console.error('kiosk: voice on an embedded screen', err); }
       }
       if (makeState || embedded || !profiles.personStateURL || torn) { themeLayerIn('person'); return; }   // (row 2.164)
@@ -10620,7 +10672,9 @@ export async function mountKiosk(root, {
   if (launch?.navType === undefined) {
     try { launchNav = performance.getEntriesByType('navigation')[0]?.type || ''; } catch { launchNav = ''; }
   }
-  const coldStart = !embedded && isColdStart({ search: launchSearch, session, navType: launchNav });
+  // (row 2.770) `settings=1`: opened from another page's menu, for this dashboard's Settings. Not a restart, so "After a restart, open" waits.
+  const askedSettings = !embedded && new URLSearchParams(launchSearch || '').get('settings') === '1';
+  const coldStart = !embedded && !askedSettings && isColdStart({ search: launchSearch, session, navType: launchNav });
   const keepPlace = embedded || coldStart ? null : takeKeepPlace(session);
   if (!embedded) {
     markTab(session);
@@ -11504,6 +11558,12 @@ export async function mountKiosk(root, {
   //     editor is opened over the screen instead (row 2.145 step 4: page_editor.js, the same editor over the whole page,
   //     words only), as the address asked. It used to be the wording bar there; the bar is gone (one way, not two).
   //     Loaded only then, so a screen nobody asks it of never fetches it.
+  if (askedSettings && !torn) {
+    if (!launch) {      // out of the address at once, as `boot=1` is: a reload is a reload
+      try { const u = new URL(location.href); u.searchParams.delete('settings'); history.replaceState(history.state, '', u.href); } catch { /* a reload opens it once more */ }
+    }
+    try { menu.open(); } catch (err) { console.error('kiosk: settings asked for in the address', err); }
+  }
   if (!embedded && !torn) {
     const asked = wordingParam(launchSearch);
     if (asked !== null) {

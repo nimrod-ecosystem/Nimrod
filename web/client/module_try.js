@@ -541,7 +541,7 @@ export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState =
       if (person?.personId) {
         const real = createProfilesClient({ user: person.user });
         ownPush = createPush({ user: person.user });
-        seams.personHost = { personId: person.personId, history: { personStateURL: real.personStateURL, personHistoryURL: real.personHistoryURL,
+        seams.personHost = { personId: person.personId, dashboardId: person.dashboardId || null, history: { personStateURL: real.personStateURL, personHistoryURL: real.personHistoryURL,
           user: person.user, push: ownPush } };
       }
       const backend = createLocalBackend();
