@@ -18,6 +18,7 @@
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPointsLedger } from '../points.js';
+import { keepStats } from '../kept_stats.js';
 import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, ensureStartStyle } from '../game_start.js';
@@ -331,7 +332,7 @@ registerModule(
           const next = { ...DEFAULTS };
           for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
-          if (s.stats && typeof s.stats === 'object') stats = { ...s.stats };
+          if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
           cfg = next;
         };
         apply(state?.get?.() || {});

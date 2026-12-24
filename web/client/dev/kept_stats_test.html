@@ -53,8 +53,12 @@ const FIRST = {
   word_hands: { stats: { best8: 212, kept: [{ w: 'quoin', means: 'a corner stone' }] } },
   buildit: { stats: { built: 4 } },
   dressup: { stats: { dressed: 7 } },
+  // The game jam's (2026-12-24).
+  beanstalk: { stats: { easy: { feet: 34, flowers: 5 } } },
+  lamplighter: { stats: { lamps: 41, towns: 3 } },
+  lighthouse: { stats: { best: 12, night: 5 } },
 };
-const holds = (now, was) => Object.entries(was).every(([k, v]) => (typeof v === 'number' ? now?.[k] >= v : v.every((x) => now?.[k]?.some((y) => y.w === x.w))));
+const holds = (now, was) => Object.entries(was).every(([k, v]) => (typeof v === 'number' ? now?.[k] >= v : !Array.isArray(v) ? holds(now?.[k], v) : v.every((x) => now?.[k]?.some((y) => y.w === x.w))));
 
 function rowOf(initial) {
   let data = structuredClone(initial); const subs = new Set();
@@ -82,6 +86,8 @@ try {
     check('the higher number of two', J(keepStats({ best: 57, walls: 3 }, { best: 1, walls: 0 })) === J({ best: 57, walls: 3 }));
     check('...whichever copy it is in, and a new number is added', J(keepStats({ best: 5 }, { best: 9, rounds: 1 })) === J({ best: 9, rounds: 1 }));
     check('words kept in either copy', keepStats({ kept: [{ w: 'a' }, { w: 'b', means: 'old' }] }, { kept: [{ w: 'b', means: 'new' }, { w: 'c' }] }).kept.map((x) => x.w + (x.means || '')).join() === 'a,bnew,c');
+    check('a record of several numbers is kept whole', J(keepStats({ easy: { feet: 34, flowers: 2 } }, { easy: { feet: 30, flowers: 9 } })) === J({ easy: { feet: 34, flowers: 2 } })
+      && J(keepStats({ easy: { feet: 34, flowers: 2 } }, { easy: { feet: 34, flowers: 3 } })) === J({ easy: { feet: 34, flowers: 3 } }));
     check('nothing there, or not an object, is no error', J(keepStats(null, { best: 2 })) === '{"best":2}' && J(keepStats({ best: 2 }, 'x')) === '{"best":2}' && J(keepStats()) === '{}');
     check('a setting is still the change made here', J(rebaseRow({ level: 1, stats: { best: 9 } }, { level: 3, stats: { best: 2 } })) === J({ level: 3, stats: { best: 9 } }));
   }
@@ -91,7 +97,7 @@ try {
     const st = rowOf(row);
     const g = await open(type, st);
     check(`${type}: its old numbers are there`, holds(g.stats(), row.stats), J(g.stats()));
-    st.arrive({ ...row, stats: Object.fromEntries(Object.entries(row.stats).map(([k, v]) => [k, typeof v === 'number' ? 1 : v])) });
+    st.arrive({ ...row, stats: Object.fromEntries(Object.entries(row.stats).map(([k, v]) => [k, typeof v === 'number' ? 1 : Array.isArray(v) ? v : Object.fromEntries(Object.keys(v).map((x) => [x, 1]))])) });
     check('...a lower copy from another device does not lower them', holds(g.stats(), row.stats), J(g.stats()));
     g.close();
     const late = rowOf({});

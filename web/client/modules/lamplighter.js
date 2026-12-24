@@ -16,6 +16,7 @@ import { followPanelSpeaker } from '../speakers.js';
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPointsLedger } from '../points.js';
+import { keepStats } from '../kept_stats.js';
 import { createGameTones } from '../game_tones.js';
 import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
@@ -542,7 +543,7 @@ registerModule(
           next.idleMs = Number(next.idleMs) > 0 ? Number(next.idleMs) : DEFAULTS.idleMs;
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
           cfg = next;
-          if (s.stats && typeof s.stats === 'object') stats = { ...stats, ...s.stats };
+          if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
           try { musicHost?.apply(next, was); } catch { /* quiet */ }
         };
         applyCfg(state?.get?.() || {});
