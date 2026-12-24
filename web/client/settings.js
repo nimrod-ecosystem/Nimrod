@@ -576,7 +576,7 @@ export function mountSettings(root, {
   root.innerHTML = `
     <div class="st-scrim${inline || asPanel ? ' st-inline' : ''}${asPanel ? ' st-aspanel' : ''}" data-scrim hidden>
       <div class="st-panel" ${asPanel ? 'role="region"' : 'role="dialog" aria-modal="true"'} aria-label="Settings" tabindex="-1" data-panel>
-        ${inline || asPanel ? '' : `<div class="st-top" data-top><span class="st-top-title" data-top-title>Settings</span>
+        ${inline && !asPanel ? '' : `<div class="st-top" data-top${asPanel ? ' hidden' : ''}><span class="st-top-title" data-top-title>Settings</span>
           <button class="st-top-btn" type="button" data-top-back>✕ Close</button></div>`}
         <div class="st-list" data-list></div>
         <div class="st-page" data-page hidden></div>
@@ -601,7 +601,7 @@ export function mountSettings(root, {
   const SMALL = '(max-width: 600px), (pointer: coarse) and (max-width: 1000px), (pointer: coarse) and (max-height: 500px)';   // settings.css's own
   let wasInline = null;           // non-null while it has the window: whether it was docked before
   function takeWindow() {
-    if (!topEl || wasInline !== null || typeof scrim.showPopover !== 'function') return;
+    if (!topEl || asPanel || wasInline !== null || typeof scrim.showPopover !== 'function') return;
     if (!scrim.closest('.st-inline, .k-embed') || scrim.closest('[data-menu-in-place]')) return;
     try { if (!doc?.defaultView?.matchMedia?.(SMALL).matches) return; } catch { return; }
     wasInline = scrim.classList.contains('st-inline');
@@ -619,9 +619,12 @@ export function mountSettings(root, {
   }
   /** A page is opening (`title`) or has closed (null). A page starts at ITS top: the panel is one scroller for both, so a page used
    *  to open as far down as the list had been scrolled. Coming back, the list is where it was. */
-  function pageTurn(title) {
+  // A menu drawn in a panel has the bar only while a page is over its list: Back, and no Close (a panel does not close). Not over a list
+  // that is all the panel shows (`stay`: the Themes module).
+  function pageTurn(title, stay = false) {
     if (title !== null) { listAt = panel.scrollTop; panel.scrollTop = 0; } else panel.scrollTop = listAt;
     if (!topEl) return;
+    if (asPanel) topEl.hidden = title === null || stay;
     topEl.querySelector('[data-top-title]').textContent = title || 'Settings';
     topEl.querySelector('[data-top-back]').textContent = title !== null ? '‹ Back' : '✕ Close';
   }
@@ -1244,7 +1247,7 @@ export function mountSettings(root, {
     listEl.hidden = true;
     pageEl.hidden = false;
     pageEl.innerHTML = '<div data-page-body data-choice-page></div>';
-    pageTurn(item.label || '');
+    pageTurn(item.label || '', stay);
     const id = item.id;
     const keep = !!(stay && asPanel);
     stayId = keep ? id : null;

@@ -2162,7 +2162,9 @@ for (const [w, h, phone] of [[360, 640, true], [1200, 800, false]]) {
 {
   const h = makeHost();
   const m = mountSettings(h, { asPanel: true, subject: () => ({ type: 'x', title: 'X' }), fields: () => [] });
-  check('a menu drawn in a panel has no bar and no Close', !h.querySelector('[data-top]'));
+  const bar = h.querySelector('[data-top]');
+  check('a menu drawn in a panel has no bar over its list, and no Close', bar.hidden && !bar.getClientRects().length);
+  check('...and does not take the window', !h.querySelector('.st-window, [popover]'));
   m.destroy();
 }
 

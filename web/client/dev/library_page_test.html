@@ -301,13 +301,34 @@ try {
   await open(`/modules?user=${USER}`, { w: 375, h: 812 });
   check('it starts', await until(() => doc.body.dataset.ready === 'true', 30000));
   {
-    const L = rect($('#lib')), S = rect($('#stage')), T = rect($('#settings'));
+    const L = rect($('#lib')), S = rect($('#stage')), T = rect($('.mp-set'));
     check('library, then the module, then its settings', L.bottom <= S.top + 1 && S.bottom <= T.top + 60,
       JSON.stringify({ L: [L.top, L.bottom], S: [S.top, S.bottom], T: [T.top] }));
     check('*** no sideways scroll ***', doc.documentElement.scrollWidth <= win.innerWidth + 1, `${doc.documentElement.scrollWidth} > ${win.innerWidth}`);
     check('a 16px gutter', Math.round(L.left) === 16, L.left);
-    check('*** the settings show at this width (their box is not squeezed to nothing) ***',
-      await until(() => rect($('#settings')).height > 250 && P().settings()?.hosted === true), rect($('#settings')).height);
+    // (row 2.768) ONE SETTINGS MENU: at this width the column is a button, here and by the page's name, that opens the menu a dashboard has.
+    const gears = $$('[data-open-settings]');
+    check('*** the settings are a button here, not a box that scrolls inside the page ***', !$('#settings').checkVisibility()
+      && gears.length === 2 && gears.every((b) => b.checkVisibility() && rect(b).height >= 44));
+    check('*** ...one of them in sight as the page opens ***', rect(gears[0]).bottom < 812 && rect(gears[0]).right <= win.innerWidth);
+    const winPanel = () => $('.st-scrim.st-window .st-panel');
+    for (const [what, card] of [['a module on the screen', null], ['one that is only tried', 'comet']]) {
+      if (card) {
+        $(`#lib [data-lib-key="module:${card}"]`).click();
+        await until(() => P().shown()?.type === card && !!P().kiosk() && !P().library().busy);
+      }
+      gears[card ? 1 : 0].click();
+      check(`*** ${what}: Settings opens over the whole window ***`, await until(() => !!winPanel())
+        && rect(winPanel()).width === doc.documentElement.clientWidth && rect(winPanel()).height === win.innerHeight, JSON.stringify(winPanel() && rect(winPanel())));
+      [...winPanel().querySelectorAll('[data-tab]')].find((b) => b.textContent.trim() === 'People').click();
+      winPanel().querySelector('[data-id="history-place"]').click();
+      check('...and "Where your history is kept" has the sharing button', await until(() => !!winPanel().querySelector('[data-act="pass"]'), 8000),
+        winPanel().textContent.trim().slice(0, 160));
+      const back = winPanel().querySelector('[data-top-back]');
+      back.click(); back.click();
+      check('...Back, then Close', await until(() => !winPanel()));
+    }
+    win.scrollTo(0, 0);
     // THE LIST GETS THE ROOM (2026-12-23). Mike: "a big wall of text in the box ... you can only see like 2 modules at a time".
     const box = $('#lib .lib'), tools = $('#lib .lib-tools');
     const inView = () => { const b = rect($('#lib')), t = rect(tools); return $$('#lib .lib-card').filter((c) => rect(c).top >= t.bottom - 1 && rect(c).bottom <= b.bottom + 1).length; };

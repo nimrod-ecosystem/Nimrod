@@ -111,7 +111,8 @@
 /* ---- THE BAR ACROSS THE TOP, on a small or a touched screen (row 2.768; settings.js `data-top`). It stays while the list scrolls. */
 .st-top { display: none; }
 @media (max-width: 600px), (pointer: coarse) and (max-width: 1000px), (pointer: coarse) and (max-height: 500px) {
-  .st-panel:has(> .st-top) { padding-top: 0; scroll-padding-top: 60px; }   /* the bar's 52px and a little air */
+  .st-top[hidden] { display: none; }
+  .st-panel:has(> .st-top:not([hidden])) { padding-top: 0; scroll-padding-top: 60px; }   /* the bar's 52px and a little air */
   .st-top {
     position: sticky;
     top: 0;

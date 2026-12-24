@@ -464,7 +464,7 @@ export function withoutPanelSwitches(h) {
 // on somebody's screen. Its rows are the person's and the account's (the page's own), not the instance's.
 export const VIRTUAL_SUFFIX = '-here';
 export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState = null, host = null, profileId: givenProfile = null,
-  addIfMissing = true, personLook = null }) {
+  addIfMissing = true, personLook = null, person = null }) {
   // Dynamic, so the two hosts above (and every page that only wants THEM) do not drag in the
   // whole kiosk and, with it, every module registration -- `modules.html` deliberately does not
   // register `settings` or `keyboard`.
@@ -474,6 +474,7 @@ export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState =
   let torn = false;
   let busy = false;
   let again = false;
+  let ownPush = null;   // the person's live updates, for a module only tried (below)
   let ownLook = null;   // the person's main look, when this box opened it itself (one per boot: it hears the boot's push)
 
   // A panel type needs no arrangement (it goes on the stage). A HUD/ambient type is PLACED in a one-
@@ -535,6 +536,14 @@ export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState =
       if (!personLook && ownLook) seams.personLook = ownLook;
       kiosk = await mountKiosk(stage, { ...seams, user, profileId, profiles, push, embedLayout: placeFor(mod.id), ...wrapped });
     } else {
+      // (row 2.768) `person` { personId, user }: a module that is not on their screen yet is only tried, but the ⚙ menu is the same one,
+      // and "Where your history is kept" is the person's, not the module's (kiosk.js `personHost.history`; home_embed.js does the same).
+      if (person?.personId) {
+        const real = createProfilesClient({ user: person.user });
+        ownPush = createPush({ user: person.user });
+        seams.personHost = { personId: person.personId, history: { personStateURL: real.personStateURL, personHistoryURL: real.personHistoryURL,
+          user: person.user, push: ownPush } };
+      }
       const backend = createLocalBackend();
       const profileId = `try-${current}`;
       const screen = { id: profileId, name: 'Try it', person_id: null,
@@ -559,6 +568,7 @@ export async function mountEmbeddedKiosk({ stage, user = null, type, wrapState =
   function teardown() {
     const k = kiosk; kiosk = null;
     try { k?.destroy(); } catch (err) { console.error('module_try: kiosk destroy', err); }
+    try { ownPush?.destroy(); } catch { /* already gone */ } ownPush = null;
     ownLook?.destroy(); ownLook = null;
     stage.innerHTML = '';
   }

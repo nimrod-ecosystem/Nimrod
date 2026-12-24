@@ -162,6 +162,17 @@
     .mp-stage{height:72vh;height:72svh;flex:none}
     .mp-set{grid-column:auto;height:80vh;height:80svh}
   }
+  /* ONE SETTINGS MENU (row 2.768). Mike, on his phone: "There should only be like one settings menu." The column is the same menu, but in a
+     box at the bottom of the page it scrolled inside a page that scrolls. So on a small or touched screen (settings.css's own line) it is a
+     button, here and by the page's name, and the button opens the ⚙ menu every dashboard has. */
+  .mp-gear{display:none}
+  @media (max-width:600px),(pointer:coarse) and (max-width:1000px),(pointer:coarse) and (max-height:500px){
+    .mp-gear{display:inline-block;min-height:44px}
+    header.hero{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .mp-set,body.has-side .mp-set{height:auto;min-height:0;padding-bottom:12px}
+    .mp-set > .mp-gear{margin:0 14px;align-self:flex-start}
+    .mp-set > p,.mp-setbox{display:none}
+  }
 </style>
 <!-- (row 2.164, 2026-10-31) the look this page last settled on, painted before it is drawn (theme_boot.js) -->
 <script src="theme_boot.js" data-theme-page="library"></script>
@@ -207,6 +218,7 @@
   <header class="hero">
     <p class="eyebrow">What you can put on a screen</p>
     <h1>Modules</h1>
+    <button type="button" class="mp-btn mp-gear" data-open-settings>⚙ Settings</button>
   </header>
   <!-- Open, and with no heading of its own, where there is room; folded to one line where there is not. -->
   <details id="about" open>
@@ -249,6 +261,7 @@
     <aside class="mp-set" aria-labelledby="set-h">
       <h2 id="set-h">Settings</h2>
       <p>The same settings as the ⚙ button on the bar under the module.</p>
+      <button type="button" class="mp-btn mp-gear" data-open-settings>⚙ Open settings</button>
       <div class="mp-setbox" id="settings"></div>
     </aside>
   </section>
@@ -553,6 +566,14 @@ async function seedTry(item) {
   } catch (err) { console.error('modules page: the scene’s choice', err); }
 }
 
+let menuWanted = false;            // Settings pressed before the module was up
+function openMenu() {
+  const menu = embed?.kiosk?.menu;
+  menuWanted = !menu;
+  if (menu) menu.open();
+}
+for (const b of document.querySelectorAll('[data-open-settings]')) b.addEventListener('click', openMenu);
+
 async function show(item) {
   if (!item || !item.placeable || !item.type) return false;
   const mine = ++seq;
@@ -568,10 +589,11 @@ async function show(item) {
   try {
     if (!live) await seedTry(item);
     const e = await mountEmbeddedKiosk({ stage, user: live ? user : null, type: item.type, profileId: live ? SCREEN.id : null,
-      personLook: SCREEN.look });
+      personLook: SCREEN.look, person: user && SCREEN.person ? { personId: SCREEN.person.id, user } : null });
     if (mine !== seq) { e.destroy(); return false; }
     embed = e;
     mountSettings();
+    if (menuWanted) openMenu();
     document.body.dataset.shown = item.type;
     document.body.dataset.live = String(live);
     return true;
