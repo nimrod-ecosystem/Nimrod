@@ -188,6 +188,8 @@ export const SUITES = [
   'characters',
   // brick games (2026-10-09, row 2.76): Brick Drop - our bricks, our wall, one switch, no game over at the easy levels.
   'brickdrop',
+  // row 2.754 (2026-12-24): Relay Run and the things it earns.
+  'relay_run',
   // 2026-10-06: Quiz mix - every kind of question round by round, each player at their own level, on the shared draw.
   'quiz_mix',
   // 2026-10-06: Quiz mix played together - with another screen or on a call (game_room.js; game_rooms.py on the server).

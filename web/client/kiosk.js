@@ -267,7 +267,7 @@ import { createVoiceOpen, VOICE_OPEN_FIELDS } from './voice_open.js';
 import { createScreenSent, SENT_FIELD, SENT_FIRST_MS } from './screen_sent.js';
 import { authHeaders } from './auth.js';
 import { mountPackLoader } from './pack_loader.js';
-import { gameSettingsPage, GAME_SETTINGS_PAGE, createUnlockGate, moduleItem } from './unlocks.js';
+import { gameSettingsPage, GAME_SETTINGS_PAGE, createUnlockGate, moduleItem, lockWords, UNLOCK_TOPIC, MODE_TOPIC } from './unlocks.js';
 // "Lesson topics" (quest / sandbox): a ⚙ menu page since 2026-10-03, moved from the Settings panel's own list.
 import { MODE_KEY, MODES, modeFrom } from './lessons.js';
 import { WORD_LEVEL_FIELD, PERSON_WORD_FIELDS } from './word_filter.js';
@@ -357,6 +357,7 @@ import './modules/livecams.js';        // registers 'livecams' (row 2.69, live n
 import './modules/brickbreaker.js';    // registers 'brickbreaker' (row 2.37 item 10)
 import './modules/rhythm.js';          // registers 'rhythm' (row 2.37 item 10)
 import './modules/brickdrop.js';       // registers 'brickdrop' (brick games, row 2.76: Brick Drop)
+import './modules/relay_run.js';       // registers 'relay_run' (row 2.754: Relay Run)
 import './modules/bricks.js';          // registers 'bricks' (bricks module, row 2.76: every Nimrod part, one module)
 import './modules/brickbuilder.js';    // registers 'brickbuilder' (brick builder, 2026-10-09: make a model from Nimrod parts)
 import './modules/buildit.js';         // registers 'buildit' (brick builder, 2026-10-09: Build it, see a model and build it)
@@ -2148,6 +2149,23 @@ export async function mountKiosk(root, {
   // WHAT MAY OPEN (`voiceAllowed`): a module the Nimrod Game has locked does not (unlocks.js, the library's own check),
   // and nothing opens over a call (the call outranks it; it says "after the call"). A module the library does not offer
   // is refused by voice_open.js itself. A guardian's lock (row 2.21) is unbuilt; it would be one more line here.
+  // (row 2.754) May this room piece be added, or is it still to be earned (unlockables.js)? The words that say how, or ''. Made
+  // the first time a room is edited; read again when something is earned or the game is switched. Before its first
+  // read is in, nothing is locked: the same as offline.
+  let pieceGate = null, pieceGateFor = null;
+  function pieceLockWords(id) {
+    const who = screenPersonNow() || null;
+    if (pieceGate && pieceGateFor !== who) { try { pieceGate.destroy(); } catch { /* gone */ } pieceGate = null; }
+    if (!pieceGate) {
+      const c = childCtx({ id: 'room-pieces', type: 'library' });
+      pieceGate = createUnlockGate({ makeState: c.makeState, makeEvents: c.makeEvents, bus, makePersonState: c.makePersonState, personId: who });
+      pieceGateFor = who;
+      pieceGate.load().catch(() => { /* offline: nothing locked */ });
+    }
+    const s = pieceGate.check(`furniture:${id}`);
+    return s.locked ? lockWords(s, 'This piece').how : '';
+  }
+  for (const t of [UNLOCK_TOPIC, MODE_TOPIC]) bus.subscribe(t, () => { pieceGate?.load().catch(() => { /* offline */ }); });
   let voiceGate = null;
   async function voiceAllowed(type) {
     if (callView) return { ok: false, why: 'call' };
@@ -2987,6 +3005,7 @@ export async function mountKiosk(root, {
     driveRoom: (id, handle, fields) => automation.wrapState(id, handle, { fields }),
     // Row 2.110: the room editor's short notices ("This room is full", "Nothing to undo").
     notify: (text) => { try { output?.notify?.(text, { source: 'room' }); } catch { /* said nothing */ } },
+    pieceLock: (id) => pieceLockWords(id),
     // (B1/B3, 2026-11-26; Mike: "The backgrounds should really be just another type of module") The rows of the
     // dashboard's background for edit mode's card: WHAT IS IN IT, from Home's one list of backdrops (home_profile.js
     // sceneChoices: a still theme, a moving one, a room, a 3D room), chosen the way Home chooses (applyScene); then the
@@ -8648,7 +8667,8 @@ export async function mountKiosk(root, {
       // THE NIMROD GAME (unlocks.js, 2026-10-02): its settings page, on this screen's own rows and bus. Its id is
       // unlocks.js's GAME_SETTINGS_PAGE ('sc-game'), the id the guide asks for, since 2026-10-03 ('game' before).
       get [GAME_SETTINGS_PAGE]() {
-        return gameSettingsPage({ makeState: (k, o) => stateFor(k, o), makeEvents: (k, o) => eventsFor(k, o), bus });
+        return gameSettingsPage({ makeState: (k, o) => stateFor(k, o), makeEvents: (k, o) => eventsFor(k, o), bus,
+          makePersonState: childCtx({ id: 'game-settings' }).makePersonState, personId: screenPersonNow() });
       },
       // LESSON TOPICS (moved here from the Settings panel's own list, 2026-10-03; its id 'sc-mode' kept, so the
       // guide's "Show the lesson-topic setting" still finds it). `lessonTopicsPage` argues it.
@@ -11794,7 +11814,7 @@ export async function mountKiosk(root, {
       torn = true;                 // before anything else — see the flag's declaration
       try { voiceOpen.destroy(); } catch { /* already gone */ }   // voice open: its box, its module, its listeners
       try { voicePresets?.destroy(); } catch { /* already gone */ } voicePresets = null;   // row 2.90
-      try { voiceGate?.destroy?.(); } catch { /* already gone */ }
+      try { voiceGate?.destroy?.(); pieceGate?.destroy?.(); } catch { /* already gone */ }
       try { playAs.destroy(); } catch { /* already gone */ }   // play as: its bus listeners
       try { deviceSettle?.cancel(); } catch { /* already done */ }   // "Best for this device": its one measurement
       try { personKnown.destroy(); } catch { /* already gone */ }   // its timer, and its listeners

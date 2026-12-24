@@ -182,15 +182,16 @@ export function withoutPiece(recipe, id) {
   return r;
 }
 
-/** The pieces "Add a piece" offers: every drawn piece and every world's, by group (room_parts.js FURNITURE_GROUPS). */
-export function addOptions() {
+/** The pieces "Add a piece" offers: every drawn piece and every world's, by group (room_parts.js FURNITURE_GROUPS).
+ *  `lockOf(id)`: true for one still to be earned (unlockables.js); it stays in the list and says so. */
+export function addOptions({ lockOf = null } = {}) {
   const out = [{ value: '', label: 'Choose a piece to add' }];
   const seen = new Set();
   for (const [group, ids] of FURNITURE_GROUPS) {
     for (const id of ids) {
       if (seen.has(id) || !FURNITURE[id]) continue;
       seen.add(id);
-      out.push({ value: id, label: `${FURNITURE[id].label || id} (${group})` });
+      out.push({ value: id, label: `${FURNITURE[id].label || id} (${lockOf?.(id) ? 'locked, earned by playing' : group})` });
     }
   }
   return out;

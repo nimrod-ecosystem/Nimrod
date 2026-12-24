@@ -1,0 +1,64 @@
+// unlockables.js — WHAT A PERSON EARNS BY PLAYING A CHARACTER'S GAME, and how. One list; unlocks.js asks it.
+//
+// Mike, 2026-12-24 (row 2.754): *"there could be like a whole line of relay items ... that could be items that you use to
+// build your rooms and your world and your outfits ... and then people can unlock it through playing your game ... okay, now I
+// have this track unlocked, and now I have this baton unlocked for my character."*
+//
+// Checked first (register, module catalog): unlocks.js already had the switches, the log and "off is sandbox"; it only ever
+// locked modules. This is the list it lacked, not a second system.
+//
+// THE KEY is "<kind>:<name>", unlocks.js's own shape: 'furniture:<piece>' is what the library already calls a room piece
+// (library.js furnitureItems); 'hold:<prop>' is a thing for an avatar's hand (props_kit.js PROPS).
+//
+// *** SOMETHING NOT ON THIS LIST IS OPEN. *** So nothing that was free before is locked by this file, and a thing is locked only
+// because somebody made it to be earned. The one exception by hand: the baton was drawn for the AI office and nothing let a
+// person hold it, so nobody loses it.
+//
+// `earn`: `{ game, count, need, how }`. The game reports counts as they happen (unlocks.js `gate.played('relay_run', { legs: 1 })`)
+// and they add up across days and panels, so nobody has to do it in one sitting. `how` is said to the person, after "To earn it,".
+// NOT FOR POINTS, argued: FOR, points would have one more use. AGAINST, and it wins: "play the game, get the thing" is the whole
+// idea. The free single unlock (a setting, on) is there for somebody who cannot play the game.
+
+const item = (o) => Object.freeze({ ...o, earn: Object.freeze(o.earn) });
+export const UNLOCKABLES = Object.freeze({
+  // One leg is the smallest whole thing the run has, so the first item comes from the first go.
+  'hold:baton': item({ label: 'Relay baton', line: 'relay', what: 'for an avatar to hold',
+    earn: { game: 'relay_run', count: 'legs', need: 1, how: 'finish one leg of the Relay Run' } }),
+  // Four legs is a relay race.
+  'furniture:relayTrack': item({ label: 'Running track', line: 'relay', what: 'for a room',
+    earn: { game: 'relay_run', count: 'legs', need: 4, how: 'finish four legs of the Relay Run, a whole relay' } }),
+});
+/** Whose line an item is in: the characters who said yes to having one (proposal_characters_20261224.md). */
+export const LINES = Object.freeze({ relay: 'Relay' });
+
+export const unlockableOf = (key) => (Object.prototype.hasOwnProperty.call(UNLOCKABLES, key) ? UNLOCKABLES[key] : null);
+export const unlockableKeys = () => Object.keys(UNLOCKABLES);
+/** A game's items, in the list's order: [{ key, label, what, need, count, how }]. */
+export const itemsFrom = (game) => Object.entries(UNLOCKABLES).filter(([, u]) => u.earn.game === game)
+  .map(([key, u]) => ({ key, label: u.label, what: u.what, need: u.earn.need, count: u.earn.count, how: u.earn.how }));
+
+// THE RECORD: one row, `{ counts: { relay_run: { legs: 3 } }, earned: { 'hold:baton': { at, how } } }`, kept on the PERSON where
+// there is one, so an item follows them from one dashboard to another (the module unlocks are per dashboard, unlocks.js 1).
+export const EARNED_KEY = 'unlockables';
+const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+export const earnedKeys = (row) => new Set(Object.keys(obj(obj(row).earned)));
+export const countOf = (row, game, count) => Math.max(0, Number(obj(obj(obj(row).counts)[game])[count]) || 0);
+
+/** Add what a game just did: `{ row, earned }`, the next row and the keys newly earned. Pure. An item whose count is already
+ *  there (the list changed, or a write from another screen was lost) is earned at the next report. */
+export function withPlayed(row, game, add = {}, at = null) {
+  const r = obj(row);
+  const mine = { ...obj(obj(r.counts)[game]) };
+  for (const [k, n] of Object.entries(obj(add))) if (Number(n) > 0) mine[k] = countOf(r, game, k) + Number(n);
+  const next = { counts: { ...obj(r.counts), [game]: mine }, earned: { ...obj(r.earned) } };
+  const fresh = [];
+  for (const it of itemsFrom(game)) {
+    if (next.earned[it.key] || countOf(next, game, it.count) < it.need) continue;
+    next.earned[it.key] = { at, how: 'played' };
+    fresh.push(it.key);
+  }
+  return { row: next, earned: fresh };
+}
+/** Open one without playing (the free single unlock). Pure. */
+export const withFree = (row, key, at = null) => ({ counts: { ...obj(obj(row).counts) },
+  earned: { ...obj(obj(row).earned), [key]: { at, how: 'free' } } });

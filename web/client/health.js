@@ -104,6 +104,7 @@ export const HEALTH_EXPECT = {
   rhythm:      { idle: true },
   // brick games (2026-10-09): Brick Drop comes to rest when nobody presses, like brick breaker. A still wall is not a stall.
   brickdrop:   { idle: true },
+  relay_run:   { idle: true },   // row 2.754: with nobody pressing, the runner stands still
   // bricks module (row 2.76): a picture of one part. It publishes nothing, and a still picture is not a stall.
   bricks:      { idle: true },
   // brick builder (2026-10-09): a model nobody is building is a model, and a game nobody is playing comes to rest.

@@ -104,6 +104,11 @@
 //    setting changes nothing: there are no School points to keep apart.
 //    "THE CREDIT SYSTEM WE WERE GOING TO HAVE FOR POINTS" IS points.js's CURRENCIES; buying is
 //    `ledger.spendFrom()`, the reward store's own record. It is a point SINK ("We need some kind of point sink").
+//
+// 9. THINGS EARNED BY PLAYING (2026-12-24, row 2.754): unlockables.js lists them (a baton to hold, a piece of track for a
+//    room). The same question (`check`), the same switch (game off is sandbox, all open) and the same free unlock; they
+//    are earned by a game's counts (`played`), not bought. Kept on the PERSON when the host gives `personId` and
+//    `makePersonState`, else on this dashboard. Counted with the game OFF too, so turning it on later loses nothing.
 // =====================================================================================================
 
 import { POINTS_DISCLAIMER } from './nimrod_guide_data.js';
@@ -112,6 +117,7 @@ import { createPointsLedger, pointsEvents, pointsValue, currencyOf, fmtPoints, p
 import { PROFILE_SETTINGS_KEY } from './lessons.js';
 import { CATALOG } from './modules_catalog.js';
 import { createScoreSource } from './score_source.js';
+import { UNLOCKABLES, unlockableOf, unlockableKeys, EARNED_KEY, earnedKeys, withPlayed, withFree } from './unlockables.js';
 import { REVIEW_POINT_DEFAULTS, REVIEW_POINT_CHOICES, REVIEW_POINT_ROWS, reviewPointPrefs } from './review_points.js';
 
 export { POINTS_DISCLAIMER };
@@ -269,7 +275,7 @@ export function scoreFor(flags, events = [], { prefs = GAME_DEFAULTS, balances =
 }
 
 // ---------- items ----------
-export const ITEM_KINDS = Object.freeze(['module', 'piece']);     // 'scene' is decision 2's later kind
+export const ITEM_KINDS = Object.freeze(['module', 'piece', 'furniture', 'hold']);     // 'scene' is decision 2's later kind
 export const moduleItem = (type) => `module:${type}`;
 export const itemKind = (item) => String(item || '').split(':')[0];
 export const itemId = (item) => String(item || '').split(':').slice(1).join(':');
@@ -347,8 +353,11 @@ export function lockState(item, { flags = null, mode = DEFAULT_GAME_MODE, unlock
     currencies: pool ? [...pool.currencies] : [], label: pool ? pool.label : 'points', have: 0, short: 0, canBuy: false, canFree: false });
   if (!pool) return open('sandbox');
   if (isStarter(key)) return open('starter');
-  if (itemKind(key) !== 'module') return open('kind');
+  const earned = unlockableOf(key);
+  if (itemKind(key) !== 'module' && !earned) return open('kind');
   if (unlocked && unlocked.has(key)) return open('unlocked');
+  // Decision 9: earned by playing, so no price. `earn` is how, for lockWords.
+  if (earned) return { ...open('locked'), locked: true, earn: earned.earn.how, canFree: p.freeUnlocks !== false };
   const cost = Math.max(1, Number(p.unlockCost) || GAME_DEFAULTS.unlockCost);
   const have = spendable(balances, pool.currencies);
   return { item: key, locked: true, reason: 'locked', cost, currency: pool.currencies[0], currencies: [...pool.currencies],
@@ -360,12 +369,12 @@ export function lockState(item, { flags = null, mode = DEFAULT_GAME_MODE, unlock
 export function lockWords(state, label = 'This', mode = 'game') {
   if (!state || !state.locked) return { why: '', how: '' };
   const pts = state.label || poolLabel(mode);
-  const ways = [`use ${state.cost} ${pts} (you have ${fmtPoints(state.have)})`];
+  const ways = [state.earn || `use ${state.cost} ${pts} (you have ${fmtPoints(state.have)})`];
   if (state.canFree) ways.push('unlock it free');
   ways.push('turn the game off (sandbox), which unlocks everything');
   return {
     why: `${label} is locked while the game is on. That is only for the game’s sake.`,
-    how: `To add it: ${ways.join(', or ')}.`,
+    how: `${state.earn ? 'To earn it' : 'To add it'}: ${ways.join(', or ')}.`,
   };
 }
 
@@ -373,13 +382,18 @@ export function lockWords(state, label = 'This', mode = 'game') {
 // `makeState(key)` and `makeEvents(key, opts)` are a module's ctx.makeState / ctx.makeEvents (profile-
 // scoped), or Home's equivalents for its own dashboard. Never throws into a caller: a write that fails
 // rejects its own promise, and everything else reads what it has.
-export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4000 } = {}) {
+export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4000, makePersonState = null, personId = null } = {}) {
   if (typeof makeState !== 'function' || typeof makeEvents !== 'function') {
     throw new Error('createUnlockGate: makeState and makeEvents are required');
   }
   const settings = makeState(PROFILE_SETTINGS_KEY);
   const log = makeEvents(UNLOCKS_STREAM, { limit: 1000, pollMs });
   const ledger = createPointsLedger({ makeEvents, bus, pollMs });
+  // Decision 9: the person's row of what they have earned, or this dashboard's when nobody is chosen (or offline).
+  let earnedRow = null;
+  try { earnedRow = personId && typeof makePersonState === 'function' ? makePersonState(personId, EARNED_KEY) : null; }
+  catch (err) { console.error('unlocks: the person’s row', err); }
+  earnedRow = earnedRow || makeState(EARNED_KEY);
   const subs = new Set();
   const paidHere = new Set();      // steps paid by THIS handle, before the append is back in the window
   const offs = [];
@@ -390,17 +404,23 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
   const flags = () => gameFlagsFrom(values());
   const mode = () => modeOfFlags(flags());
   const prefs = () => gameSettingsFrom(values());
-  const unlocked = () => unlockedFrom(logEvents());
+  const earnedDoc = () => { try { return earnedRow.get() || {}; } catch { return {}; } };
+  const unlocked = () => new Set([...unlockedFrom(logEvents()), ...earnedKeys(earnedDoc())]);
   const balances = () => { try { return ledger.balances(); } catch { return {}; } };
   const events = () => { try { return ledger.events(); } catch { return []; } };
   const snapshot = () => ({ flags: flags(), mode: mode(), chosen: modeChosen(values()), prefs: prefs(), unlocked: unlocked(), balances: balances(),
     score: scoreFor(flags(), events(), { prefs: prefs(), balances: balances() }) });
   const notify = () => { if (torn) return; const s = snapshot(); for (const f of [...subs]) { try { f(s); } catch (err) { console.error('unlocks: subscriber', err); } } };
-  for (const h of [settings, log, ledger]) {
+  for (const h of [settings, log, ledger, earnedRow]) {
     try { const off = h.subscribe?.(notify); if (typeof off === 'function') offs.push(off); } catch { /* no subscribe */ }
   }
   const publish = (topic, payload) => { try { bus?.publish?.(topic, payload); } catch (err) { console.error('unlocks: publish', err); } };
   const check = (item) => lockState(item, { flags: flags(), unlocked: unlocked(), prefs: prefs(), balances: balances() });
+
+  async function writeEarned(row) {
+    earnedRow.set({ counts: row.counts, earned: row.earned });
+    await earnedRow.flush?.();
+  }
 
   async function writeSettings(patch) {
     settings.set(patch);
@@ -422,7 +442,7 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
 
   return {
     async load() {
-      await Promise.allSettled([settings.load(), log.load(), ledger.load()]);
+      await Promise.allSettled([settings.load(), log.load(), ledger.load(), earnedRow.load?.()]);
       notify();
       return snapshot();
     },
@@ -449,7 +469,8 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
       if (!c.locked) return { ok: true, reason: 'already' };
       if (!c.canFree) return { ok: false, reason: 'free-off' };
       const data = { item: c.item, how: 'free' };
-      await log.append(UNLOCK_KIND, data);
+      if (unlockableOf(c.item)) await writeEarned(withFree(earnedDoc(), c.item, new Date().toISOString()));
+      else await log.append(UNLOCK_KIND, data);
       publish(UNLOCK_TOPIC, data);
       notify();
       return { ok: true, reason: null };
@@ -460,6 +481,7 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
     async buy(item, { label = '' } = {}) {
       const c = check(item);
       if (!c.locked) return { ok: true, reason: 'already' };
+      if (c.earn) return { ok: false, reason: 'earn' };       // decision 9: never for points
       if (!c.canBuy) return { ok: false, reason: 'short', short: c.short };
       const data = { item: c.item, how: 'points', cost: c.cost, currency: c.currency, currencies: c.currencies };
       await log.append(UNLOCK_KIND, data);
@@ -473,6 +495,17 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
       return { ok: true, reason: null, cost: c.cost, currency: c.currency,
         paid: Array.isArray(paid) ? paid.filter(Boolean).map((r) => ({ currency: r.currency, amount: -r.amount })) : [] };
     },
+    /** What a game just did (decision 9): `played('relay_run', { legs: 1 })`. Returns the items this earned, as
+     *  [{ key, label, what }] (usually none). Counted whatever the switches say. */
+    async played(game, counts = {}) {
+      const { row, earned } = withPlayed(earnedDoc(), game, counts, new Date().toISOString());
+      await writeEarned(row);
+      for (const key of earned) publish(UNLOCK_TOPIC, { item: key, how: 'played' });
+      notify();
+      return earned.map((key) => ({ key, label: UNLOCKABLES[key].label, what: UNLOCKABLES[key].what }));
+    },
+    /** The row itself (counts and what was earned), for a game that shows how far along somebody is. */
+    earnedRow: () => earnedDoc(),
     /** One tour step: pays `tourStepPoints` once ever, by the switches (decision 7). Returns the award
      *  (with `label`, the points it was paid in) or null. */
     async payTourStep(nodeId) {
@@ -491,12 +524,12 @@ export function createUnlockGate({ makeState, makeEvents, bus = null, pollMs = 4
     /** The card's numbers (scoreFor), or null when both switches are off. */
     score() { return scoreFor(flags(), events(), { prefs: prefs(), balances: balances() }); },
     subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
-    startPolling() { try { settings.startPolling?.(); log.startPolling?.(); ledger.startPolling(); } catch { /* offline */ } },
+    startPolling() { try { settings.startPolling?.(); log.startPolling?.(); ledger.startPolling(); earnedRow.startPolling?.(); } catch { /* offline */ } },
     destroy() {
       torn = true;
       subs.clear();
       for (const off of offs.splice(0)) { try { off(); } catch { /* gone */ } }
-      for (const h of [settings, log, ledger]) { try { h.destroy?.(); } catch { /* gone */ } }
+      for (const h of [settings, log, ledger, earnedRow]) { try { h.destroy?.(); } catch { /* gone */ } }
     },
   };
 }
@@ -719,11 +752,18 @@ export function gameSettingsHTML(snap, { armed = null, catalog = CATALOG } = {})
   const unlocked = s.unlocked || new Set();
   const pool = unlockPool(flags, prefs);
   const opt = (pairs, cur) => pairs.map(([v, l]) => `<option value="${esc(v)}"${String(v) === String(cur) ? ' selected' : ''}>${esc(l)}</option>`).join('');
-  const locked = lockableItems(catalog).map((it) => lockState(it, { flags, prefs, balances, unlocked })).filter((st) => st.locked);
+  const locked = [...lockableItems(catalog), ...unlockableKeys()].map((it) => lockState(it, { flags, prefs, balances, unlocked })).filter((st) => st.locked);
   const pts = pool ? pool.label : 'points';
   const rows = !pool ? '<p class="st-hint" style="display:block">The game is off (sandbox): nothing is locked.</p>'
     : !locked.length ? '<p class="st-hint" style="display:block">Everything is unlocked.</p>'
       : locked.map((st) => {
+        const made = unlockableOf(st.item);
+        if (made) {
+          return `<div class="st-item" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center" data-locked-row="${esc(st.item)}">
+          <span class="st-label" style="flex:1 1 100%">${esc(made.label)}, ${esc(made.what)} <span class="st-hint">locked. To earn it, ${esc(st.earn)}.</span></span>
+          ${st.canFree ? `<button type="button" class="st-item" data-game-free="${esc(st.item)}">Unlock it free</button>` : ''}
+        </div>`;
+        }
         const t = titleOfType(itemId(st.item), catalog);
         const buy = armed === st.item ? `Press again: use ${st.cost} ${pts}` : `Use ${st.cost} ${pts}`;
         return `<div class="st-item" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center" data-locked-row="${esc(st.item)}">
@@ -799,12 +839,12 @@ export function mountGameSettings(el, gate, { catalog = CATALOG } = {}) {
 }
 
 /** A settings page def ({ title, render }) for a host that has the profile makers. */
-export function gameSettingsPage({ makeState, makeEvents, bus = null } = {}) {
+export function gameSettingsPage({ makeState, makeEvents, bus = null, makePersonState = null, personId = null } = {}) {
   return {
     title: 'Nimrod Game',
     render(el) {
       let gate = null;
-      try { gate = createUnlockGate({ makeState, makeEvents, bus }); }
+      try { gate = createUnlockGate({ makeState, makeEvents, bus, makePersonState, personId }); }
       catch { el.innerHTML = '<p class="st-hint">The Nimrod Game needs this screen to be signed in.</p>'; return; }
       const m = mountGameSettings(el, gate);
       // Let go when the page is gone: the next change after the menu closes finds it detached.

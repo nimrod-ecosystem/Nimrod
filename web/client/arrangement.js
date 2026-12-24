@@ -296,6 +296,8 @@ export function createArrangement({
   // ROW 2.110: `notify(text)`, a short spoken and shown notice (the shell's output.notify): "This room is full",
   // "Nothing to undo". Absent: nothing is said, and the press simply does nothing.
   notify = null,
+  // (row 2.754) A room piece still to be earned: `pieceLock(id)` -> the words that say how, or '' (unlocks.js's answer).
+  pieceLock = null,
   // B1 (2026-11-26): `background()` -> { title, help?, fields, values(), set(patch) } | null, the host's rows for the
   // dashboard's background: first what is in the slot (BACKGROUND_KEY, the layout's `scene` or the theme's own backdrop),
   // then the settings of what is in it (the theme's scene: how it moves, the village's look). The host writes them all.
@@ -2467,7 +2469,7 @@ export function createArrangement({
       fields: [...(slot ? [slot.f] : []), ...fieldRows.map((row) => ({ key: row.key, label: row.label, kind: 'choice', level: 'essential',
         default: row.options()[0]?.[0], options: row.options().map(([value, label]) => ({ value, label })) })),
       // "Add a piece" (row 2.110): choosing one puts it in the middle of its wall or floor, and chooses it.
-      ...(ed ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', level: 'essential', default: '', options: ed.addOptions(),
+      ...(ed ? [{ key: 'addPiece', label: 'Add a piece', kind: 'choice', level: 'essential', default: '', options: ed.addOptions({ lockOf: lockOfPiece }),
         note: 'it goes in the middle of the wall or the floor, chosen, to move from there' }] : [])],
       values: () => ({ ...Object.fromEntries(rows().map((x) => [x.key, x.value])), ...(ed ? { addPiece: '' } : {}),
         ...(slot ? { [BACKGROUND_KEY]: (() => { try { return slot.d.values?.()?.[BACKGROUND_KEY]; } catch { return undefined; } })() } : {}) }),
@@ -2542,7 +2544,10 @@ export function createArrangement({
     try { if (editMode?.active?.()?.id === ROOM_PANEL_ID) editMode.select(got.id); } catch { /* not chosen; it is there */ }
     return true;
   }
+  const lockOfPiece = (id) => { try { return pieceLock?.(id) || ''; } catch { return ''; } };
   async function addRoomPiece(part) {
+    const shut = lockOfPiece(part);
+    if (shut) { say(shut); return false; }
     const base = roomBase();
     const got = base && roomEditsLib ? roomEditsLib.withNewPiece(sceneRecipe(base.scene), part) : null;
     if (!got || !got.recipe) { say(got?.why || 'That piece cannot be added.'); return false; }

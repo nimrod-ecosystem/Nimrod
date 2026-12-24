@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>relay_run — Relay Run, and the things it earns — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .host{width:960px;height:540px;margin-top:12px;border:1px solid #e4e0c2}
+</style>
+</head>
+<body>
+<h1>relay_run — row 2.754</h1>
+<p>The rules on their own (<code>relay_run.js</code>), the list of things earned (<code>unlockables.js</code>) and the unlock gate that
+keeps them, then the panel played with one press and nothing else. Time is stepped through an injected clock.</p>
+<div id="summary">running…</div>
+<h2>live, to look at: running, and the baton changing hands</h2>
+<div id="host" class="host"></div>
+<div id="host2" class="host"></div>
+<div id="results"></div>
+
+<script type="module">
+import '../modules/relay_run.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { CATALOG } from '../modules_catalog.js';
+import { verbsFor } from '../actions.js';
+import { PLAY_STATE_TOPIC } from '../game_start.js';
+import { FURNITURE, FURNITURE_GROUPS, FURNITURE_WORLD_GROUPS, EARNED_PIECES, buildFurniture } from '../room_parts.js';
+import { PROPS } from '../props_kit.js';
+import { addOptions } from '../room_edits.js';
+import { UNLOCKABLES, unlockableKeys, itemsFrom, withPlayed, withFree, countOf, EARNED_KEY } from '../unlockables.js';
+import { createUnlockGate, lockState, lockWords, lockableItems, gameSettingsHTML } from '../unlocks.js';
+import {
+  LEVELS, LEVEL_IDS, LEG_HURDLES, JUMP_MS, HANDOFF_MS, RUNNERS, newRun, press, step, setOff, heightOf, nextHurdle, runnerOf,
+} from '../relay_run.js';
+import { GAME, DEFAULTS, IDLE_MS, statusFor, nextLine } from '../modules/relay_run.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+const mid = () => 0.5;
+const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+
+function manualClock() {
+  let t = 1000, cb = null, id = 0;
+  return { now: () => t, request(f) { cb = f; return ++id; }, cancel(h) { if (h === id) cb = null; }, pending: () => !!cb,
+    tick(ms) { t += ms; const f = cb; cb = null; if (f) f(t); } };
+}
+function fakeState(initial = {}) {
+  let v = { ...initial }; const subs = new Set();
+  return { load: async () => v, get: () => v, set(p) { v = { ...v, ...p }; for (const f of [...subs]) f(v); }, flush: async () => {},
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }, startPolling() {}, destroy() {} };
+}
+function profile() {
+  const rows = new Map(), streams = new Map();
+  let n = 0;
+  return { rows, streams,
+    makeState: (k) => { if (!rows.has(k)) rows.set(k, fakeState()); return rows.get(k); },
+    makeEvents: (k) => {
+      if (!streams.has(k)) streams.set(k, []);
+      const evs = streams.get(k);
+      return { load: async () => ({ events: evs }), get: () => ({ events: evs }), append: async (kind, data) => { const e = { id: ++n, kind, data, at: new Date().toISOString() }; evs.push(e); return e; },
+        subscribe: () => () => {}, startPolling() {}, destroy() {} };
+    } };
+}
+// Press at the best moment, `n` times over: what one switch does.
+function runLeg(g, o = {}) {
+  const all = [];
+  for (let i = 0; i < 20000 && g.phase === 'run'; i++) {
+    const h = nextHurdle(g);
+    if (g.jumpMs == null && h && h.t <= JUMP_MS / 2 + 20) all.push(...press(g, { rand: mid, ...o }));
+    all.push(...step(g, 20, { rand: mid, ...o }));
+  }
+  return all;
+}
+
+try {
+  section('the rules');
+  let g = newRun({ rand: mid });
+  let ev = runLeg(g);
+  check('*** one press a hurdle, at the right time, runs a whole leg ***', g.phase === 'handoff' && ev.filter((e) => e === 'clear').length === LEG_HURDLES && g.bumps === 0, J([g.phase, g.cleared, g.bumps]));
+  step(g, JUMP_MS, { rand: mid });
+  check('the last jump of a leg lands before the baton passes', g.phase === 'handoff' && heightOf(g) === 0);
+  check('the baton passes by itself to the other runner', step(g, HANDOFF_MS + 1, { rand: mid }).includes('go') && g.legs === 1 && runnerOf(g).id === 'splice' && g.phase === 'run');
+  g = newRun({ rand: mid });
+  for (let i = 0; i < 3000; i++) step(g, 20, { rand: mid });
+  check('*** nobody pressing: every hurdle is bumped, none counts, and it does not end ***', g.cleared === 0 && g.bumps > 8 && g.phase === 'run', J([g.cleared, g.bumps]));
+  g = newRun({ rand: mid });
+  const first = nextHurdle(g);
+  step(g, first.t - JUMP_MS / 2 - 1400, { rand: mid });
+  check('at Very easy a press 1.4 s early is kept, not wasted', press(g, { rand: mid }).length === 0 && g.queued);
+  step(g, 2400, { rand: mid });
+  check('... and the hurdle is cleared', g.cleared === 1 && g.bumps === 0, J([g.cleared, g.bumps]));
+  g = newRun({ level: 5, rand: mid });
+  step(g, nextHurdle(g).t - JUMP_MS / 2 - 500, { rand: mid }); press(g, { rand: mid }); step(g, 1000, { rand: mid });
+  check('at Very hard the same early press jumps too soon', g.cleared === 0 && g.bumps === 1, J([g.cleared, g.bumps]));
+  for (const n of LEVEL_IDS.slice(1)) check(`level ${n} is faster, closer and helps less than ${n - 1}`, LEVELS[n].speed > LEVELS[n - 1].speed && LEVELS[n].gapMs < LEVELS[n - 1].gapMs && LEVELS[n].helpMs < LEVELS[n - 1].helpMs);
+  check('at every level a runner is down before the next hurdle needs a jump', LEVEL_IDS.every((n) => LEVELS[n].gapMs > JUMP_MS));
+
+  g = newRun({ rand: mid });
+  step(g, 60000, { control: 'wait', rand: mid });
+  check('*** "stops at each hurdle": a minute with no press, and nothing is bumped ***', g.waiting && g.bumps === 0 && g.cleared === 0, J([g.waiting, g.bumps]));
+  for (let i = 0; i < LEG_HURDLES; i++) { press(g, { control: 'wait', rand: mid }); step(g, 9000, { control: 'wait', rand: mid }); if (g.phase !== 'run' || g.legs) break; }
+  check('... ten presses, whenever they come, are a leg', g.legs === 1 || g.phase === 'handoff', J([g.phase, g.legs, g.cleared, g.bumps]));
+  g = newRun({ rand: mid }); step(g, 1, { still: true, rand: mid });
+  for (let i = 0; i < LEG_HURDLES; i++) press(g, { still: true, rand: mid });
+  check('reduced motion: ten presses are a leg, and nobody leaves the ground', g.phase === 'handoff' && heightOf(g) === 0);
+  check('a slow frame (half a second) does not carry a hurdle through a jump unseen', (() => {
+    const s = newRun({ rand: mid }); step(s, nextHurdle(s).t - JUMP_MS / 2, { rand: mid }); press(s, { rand: mid }); step(s, 500, { rand: mid }); return s.cleared === 1; })());
+  check('only the characters who agreed run', RUNNERS.map((r) => r.id).join() === 'relay,splice');
+
+  section('what it earns (unlockables.js)');
+  check('every item is something that exists: a prop or a room piece', unlockableKeys().every((k) => { const [kind, id] = k.split(':'); return kind === 'hold' ? !!PROPS[id] : kind === 'furniture' ? !!FURNITURE[id] : false; }), J(unlockableKeys()));
+  check('every piece in the room\'s "Earned by playing" group is on the list, and the reverse', EARNED_PIECES.map((p) => `furniture:${p}`).join() === unlockableKeys().filter((k) => k.startsWith('furniture:')).join());
+  check('that group is last, and is not one of the worlds', FURNITURE_GROUPS.at(-1)[1] === EARNED_PIECES && !FURNITURE_WORLD_GROUPS.some(([l]) => l === 'Earned by playing'));
+  let r = withPlayed({}, 'relay_run', { legs: 1 }, 'now');
+  check('one leg earns the baton', r.earned.join() === 'hold:baton');
+  r = withPlayed(r.row, 'relay_run', { legs: 2 }, 'now');
+  check('three legs: nothing more, and the baton is not earned twice', r.earned.length === 0 && countOf(r.row, 'relay_run', 'legs') === 3);
+  r = withPlayed(r.row, 'relay_run', { legs: 1 }, 'now');
+  check('four legs earn the track', r.earned.join() === 'furniture:relayTrack');
+  check('another game\'s counts earn nothing here', withPlayed({}, 'pond', { legs: 50 }).earned.length === 0);
+  check('a free unlock keeps the counts', countOf(withFree({ counts: { relay_run: { legs: 2 } } }, 'hold:baton'), 'relay_run', 'legs') === 2);
+
+  section('the gate (unlocks.js)');
+  const on = { flags: { game: true, learning: false } };
+  check('*** Nimrod Game off: everything is open (sandbox) ***', unlockableKeys().every((k) => !lockState(k, { flags: { game: false, learning: false } }).locked));
+  const st = lockState('furniture:relayTrack', on);
+  check('on: a thing to earn is locked, and the words say how', st.locked && /To earn it: finish four legs of the Relay Run/.test(lockWords(st, 'Running track').how), lockWords(st, 'x').how);
+  check('it has no price', !st.canBuy && !/Play points/.test(lockWords(st, 'x').how));
+  check('*** a piece not on the list is open, as before ***', !lockState('furniture:rug', on).locked && !lockState('piece:hat', on).locked);
+  check('modules are locked by the same rule as before (none of these is in that list)', !lockableItems().some((k) => UNLOCKABLES[k]));
+  const p1 = profile(), p2 = profile(), person = new Map();
+  const mps = (pid, key) => { const k = `${pid}/${key}`; if (!person.has(k)) person.set(k, fakeState()); return person.get(k); };
+  const a = createUnlockGate({ ...p1, makePersonState: mps, personId: 'sam' }); await a.load();
+  await a.setFlags({ game: true });
+  let got = await a.played('relay_run', { legs: 1 });
+  check('played() says what was earned', got.length === 1 && got[0].label === 'Relay baton', J(got));
+  check('... and the gate opens it, and nothing else', !a.check('hold:baton').locked && a.check('furniture:relayTrack').locked);
+  const b = createUnlockGate({ ...p2, makePersonState: mps, personId: 'sam' }); await b.load(); await b.setFlags({ game: true });
+  check('*** it follows the person to another dashboard ***', !b.check('hold:baton').locked);
+  const c = createUnlockGate({ ...p2, makePersonState: mps, personId: 'lee' }); await c.load();
+  check('... and is not somebody else\'s', c.check('hold:baton').locked);
+  check('points do not buy it', (await c.buy('hold:baton')).reason === 'earn');
+  check('the free unlock opens it', (await c.unlockFree('hold:baton')).ok && !c.check('hold:baton').locked);
+  const p3 = profile(), d = createUnlockGate(p3); await d.load(); await d.played('relay_run', { legs: 1 });
+  check('nobody chosen: kept on the dashboard, and counted with the game off', !!p3.rows.get(EARNED_KEY).get().earned['hold:baton']);
+  const page = gameSettingsHTML(b.snapshot(), {});
+  check('the Nimrod Game settings page lists what is left and how to earn it', /Running track/.test(page) && /To earn it, finish four legs/.test(page) && !/Relay baton/.test(page));
+  for (const x of [a, b, c, d]) x.destroy();
+  const opts = addOptions({ lockOf: (id) => (id === 'relayTrack' ? 'no' : '') });
+  check('"Add a piece" keeps a locked piece in the list and says so', opts.some((o) => /Running track \(locked, earned by playing\)/.test(o.label)) && opts.filter((o) => /locked/.test(o.label)).length === 1);
+
+  section('the panel, on one switch');
+  const mountRun = async (host, over = {}, settings = {}) => {
+    const bus = createBus(), clock = manualClock(), prof = profile(), state = fakeState(settings), seen = [];
+    bus.subscribe(PLAY_STATE_TOPIC, (m) => seen.push(m));
+    const handle = mountModule(GAME, { mount: host, personId: null, instanceId: 'rr1', bus, state, clock, rand: mid, reducedMotion: false, makeState: prof.makeState, makeEvents: prof.makeEvents,
+      makeAudioContext: createFakeAudioContext, ...over });
+    const h = await handle;
+    h.init(); const inst = h.impl; await inst.__ready();
+    return { bus, clock, prof, state, seen, h, inst, sel: () => { bus.publish(`${GAME}/select`, {}); }, probe: () => inst.__probe() };
+  };
+  const host = document.getElementById('host'), host2 = document.getElementById('host2');
+  const m = await mountRun(host, {}, { attract: true });
+  check('it waits for Start with a silent demo', !m.probe().started && m.probe().demo && m.clock.pending());
+  for (let i = 0; i < 400; i++) m.clock.tick(33);
+  check('the demo runs, and scores nothing', m.probe().game.total > 0 && m.probe().legs === 0 && !m.prof.rows.get(EARNED_KEY)?.get().counts, J(m.probe().game.total));
+  m.sel();
+  check('a press starts it', m.probe().started && !m.probe().idle);
+  const playLeg = async (x) => {
+    for (let i = 0; i < 20000 && x.probe().game.phase === 'run'; i++) {
+      const s = x.probe().game, h = nextHurdle(s);
+      if (s.jumpMs == null && h && h.t <= JUMP_MS / 2 + 20) x.sel();
+      x.clock.tick(20);
+    }
+    await wait(5);
+  };
+  await playLeg(m);
+  check('*** ten jumps on one switch: a leg, and the baton is earned ***', m.probe().legs === 1 && /You earned the Relay baton!/.test(host.textContent), host.querySelector('.rr-say')?.textContent);
+  const pts = [...m.prof.streams.values()].flat().filter((e) => e.data?.source === GAME);
+  check('a leg pays 1 Play point', pts.length === 1 && pts[0].data.amount === 1, J(pts));
+  for (let i = 0; i < 200; i++) m.clock.tick(33);
+  check('then the next runner sets off by itself', m.probe().game.legs === 1 && m.probe().game.phase === 'run' && !/earned/.test(host.querySelector('.rr-say').textContent));
+  for (let t = 0; t < IDLE_MS + 1000; t += 100) m.clock.tick(100);
+  check('*** nobody pressing: it comes to rest and nothing keeps running ***', m.probe().idle && !m.clock.pending() && /Press to play/.test(host.textContent));
+  check('... and the demo is on its way back', m.probe().restPending);
+  m.sel();
+  check('the next press picks it up', !m.probe().idle && m.clock.pending());
+  m.bus.publish(`${GAME}/pause`, {});
+  check('pause: marked, and still', m.probe().paused && !host.querySelector('[data-paused]').hidden && !m.clock.pending());
+  m.sel();
+  check('a press goes on', !m.probe().paused);
+  for (let i = 0; i < 90; i++) m.clock.tick(33);
+
+  const w = await mountRun(host2, {}, { attract: false, control: 'wait' });
+  w.sel();
+  for (let i = 0; i < 3000 && w.probe().game.phase === 'run'; i++) { if (w.probe().game.waiting) w.sel(); w.clock.tick(33); }
+  await wait(5);
+  check('the no-timing way runs a leg in the panel too', w.probe().legs === 1);
+  for (let i = 0; i < 20; i++) w.clock.tick(33);
+  check('both runners show while the baton changes hands', !host2.querySelector('[data-mate]').hidden && host2.querySelectorAll('.rr-man svg').length === 2);
+
+  const tmp = document.createElement('div'); tmp.className = 'host'; document.body.append(tmp);
+  const q = await mountRun(tmp, { reducedMotion: true }, {});
+  check('reduced motion: no demo, and no animation in the drawing', !q.probe().demo && !/@keyframes/.test(tmp.innerHTML));
+  q.sel(); q.sel();
+  check('... a press clears one, standing still', q.probe().game.cleared === 1 && !/translateY\(-/.test(tmp.querySelector('[data-man]').style.transform));
+  const gone = q.h?.destroy ? q.h : q.inst;
+  gone.destroy();
+  check('a teardown leaves nothing running', !q.clock.pending());
+  tmp.remove();
+
+  const room = document.createElement('div'); room.style.cssText = 'position:relative;height:110px;margin-top:12px';
+  const piece = buildFurniture(document, 'relayTrack', FURNITURE.relayTrack.color);
+  room.append(piece); host2.after(room);
+  check('the running track draws as a room piece', !!room.querySelector('svg path'));
+
+  section('registered');
+  check('in the catalog, as beta', CATALOG.find((x) => x.type === GAME)?.stage === 'beta');
+  check('the one-switch verb is there', verbsFor(GAME).select === 'relay_run/select' || J(verbsFor(GAME)).includes('select'), J(verbsFor(GAME)));
+  check('every setting has a default, and the manifest agrees', getManifest(GAME).settings.every((f) => !(f.key in DEFAULTS) || f.default === undefined || J(f.default) === J(DEFAULTS[f.key])), J(getManifest(GAME).settings.filter((f) => f.key in DEFAULTS && f.default !== undefined && J(f.default) !== J(DEFAULTS[f.key])).map((f) => f.key)));
+  check('the line for what is next', nextLine({}) === 'Next: Relay baton, 1 more leg' && nextLine({ counts: { relay_run: { legs: 1 } }, earned: { 'hold:baton': {} } }) === 'Next: Running track, 3 more legs' && nextLine({ earned: { 'hold:baton': {}, 'furniture:relayTrack': {} } }) === '');
+  check('nobody is shown speaking', RUNNERS.every((x) => !('says' in x)) && itemsFrom(GAME).length === 2);
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+const sum = document.getElementById('summary');
+sum.textContent = failed === 0 ? `ALL PASS - ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+sum.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

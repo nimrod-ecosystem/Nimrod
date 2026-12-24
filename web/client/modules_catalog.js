@@ -1243,6 +1243,17 @@ export const CATALOG = [
       + 'and Drop light up in turn, and a press does the lit one. The easiest levels are slow and use small bricks, and '
       + 'a full wall just starts a fresh one. Harder levels are faster, with bigger pieces.',
   },
+  // row 2.754 (2026-12-24): the first of the characters' own games.
+  {
+    type: 'relay_run',
+    stage: 'beta',
+    group: 'practice',
+    use: 'answer',
+    lead: 'A relay race over hurdles: one press jumps, and the baton goes round.',
+    needs: 'Nothing. The runners, the track and the sounds are built in.',
+    why: 'One switch can play, and it cannot be lost: a bumped hurdle just falls over. At the easy levels an early press '
+      + 'still counts, or the runner can stop at each hurdle and wait. Running earns a baton and a piece of track for a room.',
+  },
   // brick builder (2026-10-09): make a model from Nimrod parts, and a game of building one you are shown.
   {
     type: 'brickbuilder',

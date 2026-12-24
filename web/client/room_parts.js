@@ -274,6 +274,15 @@ for (const [id, p] of Object.entries(KIT)) {
 }
 export const KIT_PIECES = Object.freeze(Object.keys(FURNITURE).filter((id) => FURNITURE[id].svg));
 
+/* ---------- THE CHARACTERS' OWN THINGS (row 2.754): earned by playing, listed in unlockables.js as 'furniture:<id>'. ----------
+   Apart from Design's kit on purpose: theme_kits.js is replaced whole when Design ships one. This track is Code's stand-in,
+   seen from the runner's end, until Design draws one (note 104). */
+FURNITURE.relayTrack = { label: 'Running track', on: 'floor', flat: true, box: [360, 84], color: '#b5532f',
+  svg: (c) => `<path d="M16 0H84L100 100H0Z" fill="${c}"/>`
+    + [0, 1, 2, 3, 4].map((i) => `<path d="M${16 + i * 17} 0L${i * 25} 100" stroke="#fbf6ea" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')
+    + '<path d="M3 82H97" stroke="#fbf6ea" stroke-width="5" vector-effect="non-scaling-stroke"/>' };
+export const EARNED_PIECES = Object.freeze(['relayTrack']);
+
 // The piece list, grouped: the drawn pieces by kind (Design's room-add-ons groups), then each world's own pieces
 // in Design's order (KIT_WORLDS: every world, then Nimrod, Fall, Winter, Halloween, Christmas, Steampunk).
 export const FURNITURE_GROUPS = [
@@ -283,9 +292,10 @@ export const FURNITURE_GROUPS = [
   ['Soft things', ['plant', 'rug']],
   ['Doors & sound', ['door', 'speaker']],
   ...KIT_WORLDS.map(([w, label]) => [label, kitByWorld(w).filter((id) => KIT_PIECES.includes(id))]).filter(([, ids]) => ids.length),
+  ['Earned by playing', EARNED_PIECES],
 ];
-/** The world groups only, for an editor that lists pieces by world: [[label, ids], ...]. */
-export const FURNITURE_WORLD_GROUPS = Object.freeze(FURNITURE_GROUPS.slice(5));
+/** The world groups only (not the drawn five, nor the last: things earned), for an editor that lists pieces by world. */
+export const FURNITURE_WORLD_GROUPS = Object.freeze(FURNITURE_GROUPS.slice(5, -1));
 
 /* ---------- LIGHT. `auto` follows the real clock. ---------- */
 export const ROOM_LIGHTS = {
