@@ -1,0 +1,935 @@
+{
+ "schema": "nimrod.pack.v1",
+ "kind": "trivia",
+ "name": "Literature trivia (hard)",
+ "description": "50 hard questions about novels, plays, poems, authors, characters and literary history, from any country (no long quotations). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "source": {
+  "name": "Web pages cited on each question",
+  "kind": "ai-written-from-sources"
+ },
+ "ai_written": true,
+ "generated": "2026-12-24",
+ "items": [
+  {
+   "question": "Before Sylvia Beach issued Ulysses in Paris in 1922, which American magazine had serialised parts of it from 1918 to 1920?",
+   "answers": [
+    "The Little Review",
+    "The Dial",
+    "The Egoist",
+    "Poetry"
+   ],
+   "correct": "The Little Review",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Ulysses was partly serialised in The Little Review from March 1918 to December 1920, and the magazine met obscenity trouble in the US. The Egoist was British, and The Dial and Poetry did not serialise it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ulysses_(novel)",
+    "title": "Ulysses (novel)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "To which friend did Joyce remark that Odysseus was the only all-round character in literature?",
+   "answers": [
+    "Herbert Gorman",
+    "Stuart Gilbert",
+    "Valery Larbaud",
+    "Frank Budgen"
+   ],
+   "correct": "Frank Budgen",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Joyce told his friend Frank Budgen that he considered Ulysses the only all-round character in literature. Gorman, Gilbert and Larbaud were also in Joyce's circle but are not the recipient of this remark.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ulysses_(novel)",
+    "title": "Ulysses (novel)"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which title was Ernest Hemingway's first book, published in 1923, which Sylvia Beach encouraged and sold in her Paris shop?",
+   "answers": [
+    "In Our Time",
+    "Three Stories and Ten Poems",
+    "The Torrents of Spring",
+    "Men Without Women"
+   ],
+   "correct": "Three Stories and Ten Poems",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Beach encouraged the publication of, and sold copies of, Hemingway's first book, Three Stories and Ten Poems (1923). The other three titles came later.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sylvia_Beach",
+    "title": "Sylvia Beach"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1936, when Sylvia Beach feared she would have to close her Paris bookshop, which writer organised the 'Friends of Shakespeare and Company' to help her?",
+   "answers": [
+    "Paul Valéry",
+    "André Malraux",
+    "André Gide",
+    "Jean Cocteau"
+   ],
+   "correct": "André Gide",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "André Gide organised a group of writers into a club called Friends of Shakespeare and Company in 1936 to support Beach's shop.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sylvia_Beach",
+    "title": "Sylvia Beach"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Who directed the 1953 Paris premiere of En attendant Godot and also played Pozzo in it?",
+   "answers": [
+    "Jean-Marie Serreau",
+    "Jean-Louis Barrault",
+    "Roger Blin",
+    "Jean Vilar"
+   ],
+   "correct": "Roger Blin",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Roger Blin directed the premiere at the Théâtre de Babylone and also took the role of Pozzo.",
+   "source": {
+    "url": "https://www.concordtheatricals.co.uk/p/7476/waiting-for-godot",
+    "title": "Waiting for Godot"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Who directed the first English-language production of Waiting for Godot, which opened at London's Arts Theatre in 1955?",
+   "answers": [
+    "Peter Brook",
+    "George Devine",
+    "Tyrone Guthrie",
+    "Peter Hall"
+   ],
+   "correct": "Peter Hall",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The first English-language production opened in London in 1955 at the Arts Theatre, directed by Peter Hall.",
+   "source": {
+    "url": "https://www.broadwayworld.com/article/Everything-to-Know-About-WAITING-FOR-GODOT-20251012",
+    "title": "The History of WAITING FOR GODOT and Its Lasting Impact on Modern Theatre"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Beckett said which artist's 1819 painting Two Men Contemplating the Moon was a major inspiration for Waiting for Godot?",
+   "answers": [
+    "Francisco Goya",
+    "Edvard Munch",
+    "J. M. W. Turner",
+    "Caspar David Friedrich"
+   ],
+   "correct": "Caspar David Friedrich",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Beckett named Friedrich's 1819 painting Two Men Contemplating the Moon as a major inspiration for the play.",
+   "source": {
+    "url": "https://wikiwand.com/en/articles/Waiting_for_Godot",
+    "title": "Waiting for Godot - Wikiwand"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which Paris publisher brought out Beckett's En attendant Godot in 1952, the year before its premiere?",
+   "answers": [
+    "Gallimard",
+    "Les Éditions de Minuit",
+    "Éditions du Seuil",
+    "Grasset"
+   ],
+   "correct": "Les Éditions de Minuit",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Les Éditions de Minuit published En attendant Godot in 1952, and the play opened in January 1953.",
+   "source": {
+    "url": "https://parisatlas.com/locations/theatre-de-babylone",
+    "title": "Théâtre de Babylone: Where Waiting for Godot Premiered"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which Moscow literary magazine did the heavily cut first version of The Master and Margarita appear in 1966–67?",
+   "answers": [
+    "Novy Mir",
+    "Oktyabr",
+    "Moskva",
+    "Znamya"
+   ],
+   "correct": "Moskva",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "A censored version, with chapters cut by editors, ran in Moskva magazine in 1966–67, about 26 years after Bulgakov's death.",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Margarita_(Master_and_Margarita)",
+    "title": "The Master and Margarita"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which émigré press issued the first book edition of The Master and Margarita in Paris in 1967?",
+   "answers": [
+    "Posev",
+    "YMCA Press",
+    "Ardis",
+    "Chalidze Publications"
+   ],
+   "correct": "YMCA Press",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The manuscript was not published as a book until 1967, in Paris, and the publisher was YMCA Press. Posev, by contrast, was based in Frankfurt.",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Margarita_(Master_and_Margarita)",
+    "title": "The Master and Margarita"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At the age of twelve, Genji is given in marriage to which daughter of the minister of the left?",
+   "answers": [
+    "Fujitsubo",
+    "Rokujō",
+    "Suetsumuhana",
+    "Aoi"
+   ],
+   "correct": "Aoi",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "After his coming-of-age at twelve, Genji is married to Princess Aoi, daughter of the powerful minister of the left.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/literature-and-writing/tale-genji-murasaki-shikibu/",
+    "title": "The Tale of Genji by Murasaki Shikibu"
+   },
+   "answerKind": "character",
+   "ai_written": true
+  },
+  {
+   "question": "Murasaki Shikibu served at court as companion and tutor to Shōshi, the daughter of which powerful regent?",
+   "answers": [
+    "Fujiwara no Kaneie",
+    "Fujiwara no Michinaga",
+    "Fujiwara no Yorimichi",
+    "Fujiwara no Tametoki"
+   ],
+   "correct": "Fujiwara no Michinaga",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Fujiwara no Michinaga, the most powerful man at court, hired Murasaki Shikibu as companion and tutor for his daughter Shōshi. Tametoki was her own father.",
+   "source": {
+    "url": "https://www.encyclopedia.com/arts/culture-magazines/tale-genji",
+    "title": "The Tale of Genji"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "At the annual festival at the emperor's court, which dance is Genji asked to perform?",
+   "answers": [
+    "Plum Blossoms in the Snow",
+    "Moonlight on the Autumn River",
+    "Waves of the Blue Sea",
+    "Mist over the Southern Hills"
+   ],
+   "correct": "Waves of the Blue Sea",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "After returning to court with Murasaki, Genji is asked to dance 'Waves of the Blue Sea' at the annual festival.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/literature-and-writing/tale-genji-murasaki-shikibu/",
+    "title": "The Tale of Genji by Murasaki Shikibu"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The sole manuscript of Beowulf was damaged in 1731 by a fire at which London house, then holding Sir Robert Cotton's collection?",
+   "answers": [
+    "Somerset House",
+    "Ashburnham House",
+    "Lambeth Palace",
+    "Clarendon House"
+   ],
+   "correct": "Ashburnham House",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "In 1731 a fire at Ashburnham House in London, which held Cotton's medieval manuscripts, damaged the Beowulf manuscript.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Beowulf",
+    "title": "Beowulf"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which scholar argued in 1996 that the second scribe of the Nowell Codex was the author of Beowulf, and that the poem dates from the reign of Cnut?",
+   "answers": [
+    "Robert Fulk",
+    "Andy Orchard",
+    "Kevin Kiernan",
+    "Leonard Boyle"
+   ],
+   "correct": "Kevin Kiernan",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Kiernan (1996) argued that the Beowulf section was originally a separate manuscript, that the second scribe was the poet, and that the poem was composed under Cnut.",
+   "source": {
+    "url": "https://english.nsms.ox.ac.uk/oecoursepack/beowulf/context/manuscript.html",
+    "title": "The Beowulf Manuscript"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which incomplete Old English poem follows Beowulf at the end of the Nowell Codex?",
+   "answers": [
+    "Elene",
+    "Exodus",
+    "Andreas",
+    "Judith"
+   ],
+   "correct": "Judith",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Judith is found at the end of the Nowell Codex, following Beowulf, and was copied by Scribe B, one of Beowulf's two scribes.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Judith_(poem)",
+    "title": "Judith (poem)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In John Polidori's The Vampyre, the vampire is a figure modelled on Lord Byron. What is his name?",
+   "answers": [
+    "Augustus Darvell",
+    "Lord Ruthven",
+    "Sir Francis Varney",
+    "Lord Glenarvon"
+   ],
+   "correct": "Lord Ruthven",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Polidori's vampire, Lord Ruthven, was modelled on Byron himself. Darvell is the figure in Byron's own abandoned fragment.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fragment_of_a_Novel",
+    "title": "Fragment of a Novel"
+   },
+   "answerKind": "character",
+   "ai_written": true
+  },
+  {
+   "question": "In summer 1816, Percy Shelley rented a smaller waterfront house near the Villa Diodati. What was it called?",
+   "answers": [
+    "Villa Belle Rive",
+    "Château de Coppet",
+    "Maison Chapuis",
+    "Hôtel d'Angleterre"
+   ],
+   "correct": "Maison Chapuis",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Shelley rented a smaller house called Maison Chapuis on the waterfront nearby. 'Villa Belle Rive' was the original name of Diodati itself.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Villa_Diodati",
+    "title": "Villa Diodati"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Villa Diodati party read ghost stories translated from German into French. By what title is this anthology known?",
+   "answers": [
+    "Nachtstücke",
+    "Phantasus",
+    "Fantasmagoriana",
+    "Die Serapionsbrüder"
+   ],
+   "correct": "Fantasmagoriana",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "According to scholarship on the Villa Diodati contest, the party read the Fantasmagoriana during the wet weather before Byron proposed that each write a ghost story.",
+   "source": {
+    "url": "https://knarf.english.upenn.edu/Articles/rieger.html",
+    "title": "Rieger, \"Dr. Polidori and the Genesis of Frankenstein\""
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The anonymous first edition of Frankenstein (1818) carried a preface that described the Geneva ghost-story contest. Who wrote it?",
+   "answers": [
+    "Lord Byron",
+    "William Godwin",
+    "Percy Bysshe Shelley",
+    "John Polidori"
+   ],
+   "correct": "Percy Bysshe Shelley",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Percy Bysshe Shelley's 1818 preface to Frankenstein described the contest with Lord Byron and John Polidori. Mary Shelley's own account came in her 1831 introduction.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fragment_of_a_Novel",
+    "title": "Fragment of a Novel"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which small London publisher issued the Brontë sisters' Poems by Currer, Ellis, and Acton Bell in 1846, at the sisters' own expense?",
+   "answers": [
+    "Smith, Elder & Co.",
+    "Thomas Cautley Newby",
+    "Chapman and Hall",
+    "Aylott & Jones"
+   ],
+   "correct": "Aylott & Jones",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The 1846 poems were published at the sisters' own expense by Aylott & Jones. Smith, Elder later published Charlotte's novels, and Newby published Wuthering Heights.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Emily_Bront%c3%ab",
+    "title": "Emily Brontë"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Rejected for publication in the USSR, Doctor Zhivago was first published in 1957 in which country?",
+   "answers": [
+    "France",
+    "Sweden",
+    "The United States",
+    "Italy"
+   ],
+   "correct": "Italy",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The manuscript was smuggled to Italy and first published there in 1957.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Boris_Pasternak",
+    "title": "Boris Pasternak"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which character from Tristram Shandy became Laurence Sterne's favourite pen name and the protagonist of his next novel?",
+   "answers": [
+    "Doctor Slop",
+    "Corporal Trim",
+    "Uncle Toby",
+    "Yorick"
+   ],
+   "correct": "Yorick",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The parson Yorick became Sterne's favourite nom de plume and the protagonist of A Sentimental Journey.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Life_and_Opinions_of_Tristram_Shandy,_Gentleman",
+    "title": "The Life and Opinions of Tristram Shandy, Gentleman"
+   },
+   "answerKind": "character",
+   "ai_written": true
+  },
+  {
+   "question": "Which 1986 novel in verse by Vikram Seth is written in Onegin stanzas, as an English-language homage to Pushkin?",
+   "answers": [
+    "A Suitable Boy",
+    "The Golden Gate",
+    "An Equal Music",
+    "Two Lives"
+   ],
+   "correct": "The Golden Gate",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Seth's The Golden Gate (1986) was inspired by Eugene Onegin and uses its iambic tetrameter stanza form.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Onegin_stanza",
+    "title": "Onegin stanza"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which fellow writer suggested to Nikolai Gogol the plot of Dead Souls?",
+   "answers": [
+    "Vasily Zhukovsky",
+    "Ivan Turgenev",
+    "Vissarion Belinsky",
+    "Alexander Pushkin"
+   ],
+   "correct": "Alexander Pushkin",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The plot of Dead Souls was suggested to Gogol by his friend Alexander Pushkin.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dead_Souls",
+    "title": "Dead Souls"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "The Waste Land's original title, He Do the Police in Different Voices, refers to which Dickens novel?",
+   "answers": [
+    "Bleak House",
+    "Little Dorrit",
+    "Our Mutual Friend",
+    "Dombey and Son"
+   ],
+   "correct": "Our Mutual Friend",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Under Pound's influence Eliot dropped the original title, which referred to Dickens's Our Mutual Friend.",
+   "source": {
+    "url": "https://www.pensandpoison.org/p/ts-eliots-the-waste-land-part-1",
+    "title": "T.S. Eliot's The Waste Land - Part 1"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Eliot's dedication of The Waste Land to Pound reuses a phrase Dante applied to which troubadour?",
+   "answers": [
+    "Bertran de Born",
+    "Bernart de Ventadorn",
+    "Guiraut de Bornelh",
+    "Arnaut Daniel"
+   ],
+   "correct": "Arnaut Daniel",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Dante called the Occitan troubadour Arnaut Daniel 'il miglior fabbro', the better craftsman, and Eliot passed the compliment on to Pound.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Arnaut_Daniel",
+    "title": "Arnaut Daniel"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Who acted for the prosecution (the public minister) at Flaubert's 1857 trial over Madame Bovary?",
+   "answers": [
+    "Jules Senard",
+    "Léon Laurent-Pichat",
+    "Paul Dupont",
+    "Ernest Pinard"
+   ],
+   "correct": "Ernest Pinard",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Ernest Pinard represented the public minister at the trial and later became Minister of the Interior. Jules Senard was Flaubert's advocate.",
+   "source": {
+    "url": "https://en.wikisource.org/wiki/Works_of_Gustave_Flaubert/Madame_Bovary/The_Trial",
+    "title": "Works of Gustave Flaubert/Madame Bovary/The Trial"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "In which magazine was Madame Bovary first serialised in 1856?",
+   "answers": [
+    "Revue des Deux Mondes",
+    "Le Figaro",
+    "L'Artiste",
+    "La Revue de Paris"
+   ],
+   "correct": "La Revue de Paris",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Madame Bovary appeared in La Revue de Paris, and Flaubert and the magazine's owner and printer were prosecuted over that serialisation.",
+   "source": {
+    "url": "https://en.wikisource.org/wiki/Works_of_Gustave_Flaubert/Madame_Bovary/The_Trial",
+    "title": "Works of Gustave Flaubert/Madame Bovary/The Trial"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1857, alongside Madame Bovary, which work faced an obscenity prosecution that, unlike Flaubert's, ended in its author's condemnation?",
+   "answers": [
+    "Les Diaboliques",
+    "Mademoiselle de Maupin",
+    "Salammbô",
+    "Les Fleurs du Mal"
+   ],
+   "correct": "Les Fleurs du Mal",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Flaubert was acquitted while Baudelaire fared less well in his obscenity trial the same year over Les Fleurs du Mal.",
+   "source": {
+    "url": "https://www.spiked-online.com/2016/04/28/the-waltz-of-censorship/",
+    "title": "The waltz of censorship - spiked"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At which home near Rouen did Flaubert write Madame Bovary, reading each sentence aloud in his study?",
+   "answers": [
+    "Giverny",
+    "Honfleur",
+    "Croisset",
+    "Étretat"
+   ],
+   "correct": "Croisset",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Flaubert wrote Madame Bovary over about five years at Croisset, his home near Rouen in Normandy.",
+   "source": {
+    "url": "https://www.bonnesnouvelles.net/guides/madame-bovary-appreciation/",
+    "title": "Madame Bovary: An Appreciation — Bonnes Nouvelles"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Zola's Rougon-Macquart family tree begins with which matriarch, whose relationships with Rougon and Macquart men produce the family's branches?",
+   "answers": [
+    "Gervaise Macquart",
+    "Félicité Rougon",
+    "Hélène Mouret",
+    "Adélaïde Fouque"
+   ],
+   "correct": "Adélaïde Fouque",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Zola begins with Adélaïde Fouque, known as Tante Dide, and follows the descendants of her relationships with Rougon and Macquart men.",
+   "source": {
+    "url": "https://www.goodreads.com/book/show/19496313-the-complete-rougon-macquart-cycle",
+    "title": "The Complete Rougon-Macquart Cycle"
+   },
+   "answerKind": "character",
+   "ai_written": true
+  },
+  {
+   "question": "Which novel, published in 1893, closes Zola's Rougon-Macquart cycle?",
+   "answers": [
+    "The Downfall",
+    "Money",
+    "Germinal",
+    "Doctor Pascal"
+   ],
+   "correct": "Doctor Pascal",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Doctor Pascal (1893) is the twentieth and last novel of the cycle, after The Downfall (1892).",
+   "source": {
+    "url": "https://orderedbooks.com/series/rougon-macquart/",
+    "title": "Rougon-Macquart books in order"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Things Fall Apart, Okonkwo is exiled to which village, where he hears that white men have arrived in Umuofia?",
+   "answers": [
+    "Mbaino",
+    "Abame",
+    "Umuike",
+    "Mbanta"
+   ],
+   "correct": "Mbanta",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "While in exile in Mbanta, Okonkwo learns that white men are living in Umuofia to introduce Christianity.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Things_Fall_Apart",
+    "title": "Things Fall Apart"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At the close of Things Fall Apart, what is the title of the book the District Commissioner plans to write?",
+   "answers": [
+    "The Civilisation of the Heathen Peoples of the Lower Niger",
+    "The Administration of the Backward Tribes of the Niger Delta",
+    "The Subjugation of the Savage Clans of the Upper Niger",
+    "The Pacification of the Primitive Tribes of the Lower Niger"
+   ],
+   "correct": "The Pacification of the Primitive Tribes of the Lower Niger",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "In the final paragraphs the District Commissioner plans a book with this title and thinks Okonkwo's story might fill a reasonable paragraph. This shows how the colonisers' version of history erases the world the reader has met.",
+   "source": {
+    "url": "https://americanliterature.com/author/chinua-achebe/book/things-fall-apart/summary",
+    "title": "Things Fall Apart Summary & Analysis"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Achebe novel, his second, features Obi Okonkwo, the grandson of the hero of Things Fall Apart?",
+   "answers": [
+    "Arrow of God",
+    "A Man of the People",
+    "No Longer at Ease",
+    "Anthills of the Savannah"
+   ],
+   "correct": "No Longer at Ease",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "No Longer at Ease is Achebe's second novel and shows family continuity between Okonkwo and his grandson Obi Okonkwo.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/No_Longer_at_Ease",
+    "title": "No Longer at Ease"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Norwegian writer's real-life forgery for borrowed money, to pay for her husband's health cure, partly inspired the plot of Ibsen's A Doll's House?",
+   "answers": [
+    "Camilla Collett",
+    "Laura Kieler",
+    "Amalie Skram",
+    "Hulda Garborg"
+   ],
+   "correct": "Laura Kieler",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Ibsen's friend Laura Kieler secretly borrowed money to fund her sick husband's stay in a warmer climate. She then forged a document to get funds, as Nora does in the play.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.hf.uio.no/is/english/services/virtual-ibsen-centre/on-ibsen-s-work/du/",
+    "title": "A Doll's House (1879) - The Virtual Ibsen Centre"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which well-known German actress refused to play Nora's final scene as written, which led Ibsen to write a 'conciliatory' alternative ending in 1880?",
+   "answers": [
+    "Hedwig Niemann-Raabe",
+    "Charlotte Wolter",
+    "Agnes Sorma",
+    "Clara Ziegler"
+   ],
+   "correct": "Hedwig Niemann-Raabe",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Hedwig Niemann-Raabe said she would never leave her children. Ibsen then wrote an alternative ending himself rather than let someone else do it.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.gradesaver.com/a-dolls-house/study-guide/a-performance-history-of-the-play",
+    "title": "A Doll's House A Performance History of the Play"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which actor created the role of Torvald Helmer at the world premiere of A Doll's House in Copenhagen in 1879?",
+   "answers": [
+    "Johannes Poulsen",
+    "Peter Jerndorff",
+    "Emil Poulsen",
+    "Olaf Poulsen"
+   ],
+   "correct": "Emil Poulsen",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Betty Hennings played Nora and Emil Poulsen played Torvald at the 21 December 1879 premiere at the Royal Theatre.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/A_Doll's_House",
+    "title": "A Doll's House"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which small avant-garde Berlin publisher issued the first edition of Kafka's The Trial in 1925, in the text Max Brod edited?",
+   "answers": [
+    "Kurt Wolff Verlag",
+    "Verlag Die Schmiede",
+    "Insel Verlag",
+    "Malik-Verlag"
+   ],
+   "correct": "Verlag Die Schmiede",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "After Kafka's death, Max Brod persuaded Verlag Die Schmiede to publish the unfinished novel. The same house had issued A Hunger Artist in 1924.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Verlag_Die_Schmiede",
+    "title": "Verlag Die Schmiede"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which German town is the original manuscript of Kafka's The Trial held, in the Museum of Modern Literature?",
+   "answers": [
+    "Weimar",
+    "Marbach am Neckar",
+    "Wolfenbüttel",
+    "Heidelberg"
+   ],
+   "correct": "Marbach am Neckar",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The Trial's manuscript is held at the Museum of Modern Literature in Marbach am Neckar, Germany.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Trial",
+    "title": "The Trial"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Under which title did Richard Bentley publish Melville's novel in London in October 1851, a month before the American edition?",
+   "answers": [
+    "Ishmael; or, The Whale",
+    "The Whale",
+    "The White Whale",
+    "The Pequod"
+   ],
+   "correct": "The Whale",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Melville changed the title to Moby-Dick too late for Bentley to alter it. Bentley did manage to insert the dedication to Hawthorne.",
+   "source": {
+    "url": "https://blog.loa.org/2010/10/october-18-1851-melvilles-moby-dick-is.html",
+    "title": "Reader's Almanac: October 18, 1851: Melville's Moby-Dick is published in London as The Whale"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What part of Moby-Dick was missing from the first British edition, leaving reviewers puzzled about how the narrator survived?",
+   "answers": [
+    "The Etymology section",
+    "The cetology chapters",
+    "The Epilogue",
+    "The dedication"
+   ],
+   "correct": "The Epilogue",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The British edition lacked the epilogue recounting Ishmael's survival, so some reviewers complained that the narrator seemed to have died with the ship.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Moby-Dick",
+    "title": "Moby-Dick"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ending of Moby-Dick draws on the 1820 sinking of which real whaleship by a sperm whale?",
+   "answers": [
+    "Essex",
+    "Acushnet",
+    "Charles W. Morgan",
+    "Globe"
+   ],
+   "correct": "Essex",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "The Essex was sunk by a sperm whale in 1820. Melville's own 1841 voyage was aboard the Acushnet.",
+   "source": {
+    "url": "https://henry1845.substack.com/p/november-14-1851-moby-dick-is-published",
+    "title": "November 14, 1851: \"Moby-Dick\" Is Published."
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which scholar argued in Studies on A Dream of the Red Chamber (1921) that the novel's last forty chapters were written by Gao E?",
+   "answers": [
+    "Lu Xun",
+    "Hu Shih",
+    "Yu Pingbo",
+    "Zhou Ruchang"
+   ],
+   "correct": "Hu Shih",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Hu Shih cited the fate-foreshadowing in Chapter 5, which differs from the 1791 Cheng-Gao ending, to argue Gao E wrote the last forty chapters.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dream_of_the_Red_Chamber",
+    "title": "Dream of the Red Chamber"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Early manuscript copies of Dream of the Red Chamber circulated with red-ink commentary by which annotator, who identified Cao Xueqin as the author?",
+   "answers": [
+    "Zhiyanzhai",
+    "Cheng Weiyuan",
+    "Jin Shengtan",
+    "Li Zhi"
+   ],
+   "correct": "Zhiyanzhai",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Zhiyanzhai, or 'Red Inkstone', annotated the early eighty-chapter copies. These carry the Story of the Stone title and hint at the lost original ending.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Zhiyanzhai",
+    "title": "Zhiyanzhai"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Part II of Don Quixote, which city does the knight refuse to visit because Avellaneda's false sequel had sent his imposter there?",
+   "answers": [
+    "Seville",
+    "Zaragoza",
+    "Toledo",
+    "Valencia"
+   ],
+   "correct": "Zaragoza",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Quixote refuses to go to Zaragoza, where Avellaneda's fake Quixote went, and heads for Barcelona instead.",
+   "source": {
+    "url": "https://historyinbooks.substack.com/p/obpc-spain-don-quixote",
+    "title": "The Knight Who Charged a Windmill — Don Quixote"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which short work by García Márquez did the town of Macondo first appear, before One Hundred Years of Solitude?",
+   "answers": [
+    "No One Writes to the Colonel",
+    "Leaf Storm",
+    "In Evil Hour",
+    "Big Mama's Funeral"
+   ],
+   "correct": "Leaf Storm",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Macondo first appeared in Leaf Storm and later became the central setting of One Hundred Years of Solitude.",
+   "source": {
+    "url": "https://baike.baidu.com/en/item/Macondo/1501969",
+    "title": "Macondo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which man does José Arcadio Buendía kill after being taunted about impotence, a killing that drives the founders to leave for Macondo?",
+   "answers": [
+    "Melquíades",
+    "Prudencio Aguilar",
+    "Pietro Crespi",
+    "Apolinar Moscote"
+   ],
+   "correct": "Prudencio Aguilar",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Buendía murders Prudencio Aguilar after the taunt. His ghost haunts the couple, so they seek a new home and found Macondo.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/literature-and-writing/one-hundred-years-solitude-analysis-setting/",
+    "title": "One Hundred Years of Solitude: Analysis of Setting"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Many critics identify Colonel Aureliano Buendía with which real Colombian military figure from the civil wars of 1884–1902?",
+   "answers": [
+    "Rafael Uribe Uribe",
+    "Simón Bolívar",
+    "Francisco de Paula Santander",
+    "Tomás Cipriano de Mosquera"
+   ],
+   "correct": "Rafael Uribe Uribe",
+   "difficulty": "hard",
+   "category": "Literature",
+   "explain": "Critics link Colonel Aureliano Buendía to Colonel Uribe Uribe, since the novel's wars parallel Colombia's three civil wars of that era.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/literature-and-writing/one-hundred-years-solitude-analysis-setting/",
+    "title": "One Hundred Years of Solitude: Analysis of Setting"
+   },
+   "ai_written": true
+  }
+ ]
+}

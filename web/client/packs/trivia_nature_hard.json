@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Nature trivia (hard)",
- "description": "50 hard questions about animals, plants, weather, ecosystems. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "93 hard questions about animals, plants, weather, ecosystems. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -889,6 +889,799 @@
    "source": {
     "url": "https://arxiv.org/pdf/2403.02359",
     "title": "Fluid ejections in nature"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The tardigrade protein Dsup, first described in Ramazzottius varieornatus, protects DNA from radiation damage by binding to which structures?",
+   "answers": [
+    "Telomeres",
+    "Nucleosomes",
+    "Centromeres",
+    "Ribosomes"
+   ],
+   "correct": "Nucleosomes",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Dsup is a nucleosome-binding protein that shields chromatin from hydroxyl radicals.",
+   "source": {
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC6773438/",
+    "title": "The tardigrade damage suppressor protein binds to nucleosomes and protects DNA from hydroxyl radicals"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which sugar was long assumed to be the key desiccation protectant of tardigrades, even though many tardigrade species make little or none of it?",
+   "answers": [
+    "Sucrose",
+    "Maltose",
+    "Raffinose",
+    "Trehalose"
+   ],
+   "correct": "Trehalose",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Several cryptobiotes rely on trehalose, but many tardigrade species produce low or undetectable levels of it.",
+   "source": {
+    "url": "https://journals.plos.org/plosone/article/file?id=10.1371%2Fjournal.pone.0295062&type=printable",
+    "title": "Chemobiosis reveals tardigrade tun formation (PLOS ONE)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Together with trehalose, which class of proteins forms a glassy protective matrix in tardigrades as they dry out?",
+   "answers": [
+    "Antifreeze glycoproteins",
+    "Intrinsically disordered proteins",
+    "Heat shock chaperonins",
+    "Aquaporin channels"
+   ],
+   "correct": "Intrinsically disordered proteins",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Intrinsically disordered proteins such as CAHS work with trehalose to form a glass-like shell around fragile molecules.",
+   "source": {
+    "url": "https://asknature.org/strategy/cryptobiosis-protects-from-extremes/",
+    "title": "Cryptobiosis Protects From Extremes — AskNature"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the tun state, a tardigrade's metabolic activity is reported to fall below roughly what fraction of normal?",
+   "answers": [
+    "0.01%",
+    "1%",
+    "5%",
+    "10%"
+   ],
+   "correct": "0.01%",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Tardigrades retract head and legs, expel nearly all their water and cut metabolism to less than 0.01% of normal.",
+   "source": {
+    "url": "https://www.animalsaroundtheglobe.com/why-tardigrades-could-survive-the-end-of-the-world-7-323876/",
+    "title": "Why Tardigrades Could Survive the End of the World"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The depolarisation phase of the Venus flytrap action potential depends on a calcium channel of which receptor type?",
+   "answers": [
+    "Glutamate receptor",
+    "Nicotinic acetylcholine receptor",
+    "GABA-A receptor",
+    "Ryanodine receptor"
+   ],
+   "correct": "Glutamate receptor",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Unlike animals, the flytrap's depolarisation uses a glutamate receptor calcium channel plus a calcium-dependent anion channel.",
+   "source": {
+    "url": "https://www.uni-wuerzburg.de/en/news-and-events/news/detail/news/was-die-venusfliegenfalle-erregt/",
+    "title": "What excites the Venus flytrap — University of Würzburg"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "By counting prey-induced action potentials, the Venus flytrap triggers biosynthesis of which 'touch hormone'?",
+   "answers": [
+    "Auxin",
+    "Gibberellin",
+    "Jasmonate",
+    "Cytokinin"
+   ],
+   "correct": "Jasmonate",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Counting and integrating the electrical signals triggers jasmonate synthesis, enzyme secretion and sodium uptake.",
+   "source": {
+    "url": "https://www.cell.com/fulltext/S0960-9822(15)01501-8",
+    "title": "The Venus Flytrap Dionaea muscipula Counts Prey-Induced Action Potentials to Induce Sodium Uptake"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Counting action potentials in the Venus flytrap leads to channel-mediated uptake of which prey-derived ion?",
+   "answers": [
+    "Potassium",
+    "Magnesium",
+    "Sodium",
+    "Calcium"
+   ],
+   "correct": "Sodium",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The trap takes up prey nutrient-associated sodium loads through a cation channel after counting the action potentials.",
+   "source": {
+    "url": "https://www.cell.com/fulltext/S0960-9822(15)01501-8",
+    "title": "The Venus Flytrap Dionaea muscipula Counts Prey-Induced Action Potentials to Induce Sodium Uptake"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the name of the cysteine endopeptidase found in the digestive fluid of the Venus flytrap?",
+   "answers": [
+    "Nepenthesin",
+    "Droserain",
+    "Papain",
+    "Dionain"
+   ],
+   "correct": "Dionain",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Dionain is the cysteine endopeptidase in the flytrap's digestive fluid, and its abundance is regulated through jasmonates.",
+   "source": {
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4143254/",
+    "title": "Abundance of Cysteine Endopeptidase Dionain in Digestive Fluid of Venus Flytrap"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which mycorrhizal type is characterised by a fungal mantle on the root tip and a Hartig net between root cortical cells?",
+   "answers": [
+    "Arbuscular",
+    "Ericoid",
+    "Orchid",
+    "Ectomycorrhizal"
+   ],
+   "correct": "Ectomycorrhizal",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Ectomycorrhizal hyphae cover the root tip with a mantle and form a Hartig net between cortical cells without entering them.",
+   "source": {
+    "url": "https://namyco.org/interests/education/mushroom-basics/",
+    "title": "Mycorrhizae Explained — North American Mycological Association"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Most ectomycorrhizal fungi belong to which fungal group?",
+   "answers": [
+    "Ascomycetes",
+    "Zygomycetes",
+    "Chytrids",
+    "Basidiomycetes"
+   ],
+   "correct": "Basidiomycetes",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Most ECM fungi are basidiomycetes, which form fleshy fruiting bodies.",
+   "source": {
+    "url": "https://namyco.org/interests/education/mushroom-basics/",
+    "title": "Mycorrhizae Explained — North American Mycological Association"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Arbuscular mycorrhizal hyphae produce which glycoprotein that may be a major store of soil carbon?",
+   "answers": [
+    "Glomalin",
+    "Chitin",
+    "Mycorrhizin",
+    "Hydrophobin"
+   ],
+   "correct": "Glomalin",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Glomalin, produced by arbuscular mycorrhizal hyphae, may be one of the major stores of carbon in soil.",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Mycorrhizae_and_climate_change",
+    "title": "Mycorrhiza (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Arbuscular mycorrhizal fungi belong to which fungal division?",
+   "answers": [
+    "Chytridiomycota",
+    "Glomeromycota",
+    "Blastocladiomycota",
+    "Entomophthoromycota"
+   ],
+   "correct": "Glomeromycota",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Arbuscular mycorrhizal symbiosis occurs between plants and fungi in the division Glomeromycota.",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Mycorrhizae_and_climate_change",
+    "title": "Mycorrhiza (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The term 'arbuscule', for the branched structures of arbuscular mycorrhizal fungi inside root cells, literally means what?",
+   "answers": [
+    "Little roots",
+    "Little sacs",
+    "Little threads",
+    "Little trees"
+   ],
+   "correct": "Little trees",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Arbuscules are highly branched intracellular structures; the word literally means little trees.",
+   "source": {
+    "url": "https://sites.psu.edu/dmsylviaweb/mycorrhiza-overview/",
+    "title": "Mycorrhiza — Penn State"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to USGS Earthshots, why do the short needles of oyamel fir suit overwintering monarchs?",
+   "answers": [
+    "They let butterflies cluster together better",
+    "They hold more dew for drinking",
+    "They shed snow more quickly",
+    "They produce a nectar-like sap"
+   ],
+   "correct": "They let butterflies cluster together better",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "USGS notes short oyamel needles let monarchs cluster better than on flat-needled cedars or long-needled pines.",
+   "source": {
+    "url": "https://eros.usgs.gov/earthshots/monarch-butterflies-mexico",
+    "title": "Monarch Butterflies, Mexico — USGS EROS Earthshots"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At roughly what elevation do the oyamel fir forests hosting overwintering monarchs grow in central Mexico?",
+   "answers": [
+    "About 800 m",
+    "About 1,500 m",
+    "About 3,000 m",
+    "About 4,500 m"
+   ],
+   "correct": "About 3,000 m",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "These forests grow only on small areas of mountain tops about 3,000 m above sea level.",
+   "source": {
+    "url": "https://eros.usgs.gov/earthshots/monarch-butterflies-mexico",
+    "title": "Monarch Butterflies, Mexico — USGS EROS Earthshots"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Roughly how far can a migrating monarch butterfly fly in a day?",
+   "answers": [
+    "5–15 miles",
+    "20–30 miles",
+    "50–100 miles",
+    "200–300 miles"
+   ],
+   "correct": "50–100 miles",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "USGS reports monarchs are capable of flying 50–100 miles a day.",
+   "source": {
+    "url": "https://eros.usgs.gov/earthshots/monarch-butterflies-mexico",
+    "title": "Monarch Butterflies, Mexico — USGS EROS Earthshots"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which month do monarchs begin their northern migration from the Mexican oyamel roosts?",
+   "answers": [
+    "January",
+    "March",
+    "May",
+    "June"
+   ],
+   "correct": "March",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Monarchs overwinter on oyamel firs and begin heading north in March.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Monarch_butterfly_migration",
+    "title": "Monarch butterfly migration (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Up to what share of the organic material made by zooxanthellae can be transferred to their coral host?",
+   "answers": [
+    "About 10 percent",
+    "About 40 percent",
+    "About 65 percent",
+    "About 90 percent"
+   ],
+   "correct": "About 90 percent",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "As much as 90 percent of the photosynthetic output of zooxanthellae can go to the coral.",
+   "source": {
+    "url": "https://www.marinebio.org/creatures/marine-invertebrates/cnidarians/coral-reefs/zooxanthellae/",
+    "title": "Zooxanthellae — MarineBio"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The zooxanthellae in most reef corals, family Symbiodiniaceae, are what kind of organism?",
+   "answers": [
+    "Diatoms",
+    "Dinoflagellates",
+    "Red algae",
+    "Cyanobacteria"
+   ],
+   "correct": "Dinoflagellates",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Symbiodiniaceae are single-celled photosynthetic dinoflagellates.",
+   "source": {
+    "url": "https://www.marinebio.org/creatures/marine-invertebrates/cnidarians/coral-reefs/zooxanthellae/",
+    "title": "Zooxanthellae — MarineBio"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which coral tissue do the symbiotic Symbiodinium algae reside?",
+   "answers": [
+    "Epidermal cells",
+    "Gastrodermal cells",
+    "The mesoglea",
+    "The skeletal matrix"
+   ],
+   "correct": "Gastrodermal cells",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The dinoflagellate algae live within the gastrodermal cells of the coral host.",
+   "source": {
+    "url": "https://bg.copernicus.org/articles/10/1647/2013/bg-10-1647-2013.pdf",
+    "title": "Breakdown of the coral-algae symbiosis (Biogeosciences)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At the molecular level, what is the first step of temperature- or light-induced coral bleaching?",
+   "answers": [
+    "Photoinhibition in the zooxanthellae",
+    "Collapse of the coral skeleton",
+    "Mucus overproduction by the polyp",
+    "Loss of coral tentacles"
+   ],
+   "correct": "Photoinhibition in the zooxanthellae",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Photoinhibition experienced by the zooxanthellae is the first step of bleaching.",
+   "source": {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC2728513/",
+    "title": "Coral bleaching under thermal stress: putative involvement of host/symbiont recognition mechanisms"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In exchange for the zooxanthellae's photosynthates, the coral supplies carbon dioxide and which nitrogen compound?",
+   "answers": [
+    "Nitrate",
+    "Urea",
+    "Nitrite",
+    "Ammonium"
+   ],
+   "correct": "Ammonium",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The coral provides the zooxanthellae with carbon dioxide and ammonium for photosynthesis.",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Coral_bleaching",
+    "title": "Coral bleaching (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who discovered Doppler shift compensation in horseshoe bats in 1968?",
+   "answers": [
+    "Donald Griffin",
+    "Nobuo Suga",
+    "Hans Schnitzler",
+    "Sven Dijkgraaf"
+   ],
+   "correct": "Hans Schnitzler",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Doppler shift compensation was discovered by Hans Schnitzler in 1968.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Doppler_shift_compensation",
+    "title": "Doppler shift compensation (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When a greater horseshoe bat's echo returns with an upward Doppler shift, what does it do?",
+   "answers": [
+    "It raises its next call's frequency",
+    "It lowers its next call's frequency",
+    "It shortens its next call's duration",
+    "It switches to a purely FM call"
+   ],
+   "correct": "It lowers its next call's frequency",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The bat lowers the emitted frequency in later calls so the echo stays stable.",
+   "source": {
+    "url": "https://link.springer.com/article/10.1007/BF01380049",
+    "title": "Storage of Doppler-shift information in the echolocation system of the CF-FM bat Rhinolophus ferrumequinum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Doppler shift compensation is NOT used by bats with which type of echolocation call?",
+   "answers": [
+    "Constant frequency",
+    "Constant frequency with FM tail",
+    "Purely frequency-modulated",
+    "Long narrowband calls"
+   ],
+   "correct": "Purely frequency-modulated",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "DSC is used by CF and CF-FM bats but not by FM bats.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Doppler_shift_compensation",
+    "title": "Doppler shift compensation (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which harmonic of the constant-frequency component do Doppler-compensating horseshoe bats adjust in flight?",
+   "answers": [
+    "First",
+    "Second",
+    "Third",
+    "Fourth"
+   ],
+   "correct": "Second",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Bats adjust CF2, the second harmonic, to hold echo frequency at the reference frequency with 0.1–0.2% precision.",
+   "source": {
+    "url": "https://www.researchgate.net/publication/11369750_Doppler-shift_compensation_behavior_in_horseshoe_bats_revisited_Auditory_feedback_controls_both_a_decrease_and_an_increase_in_call_frequency",
+    "title": "Doppler-shift compensation behavior in horseshoe bats revisited"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In CF-FM bats, the 'auditory fovea' is an expanded frequency representation on which structure?",
+   "answers": [
+    "Tympanic membrane of the middle ear",
+    "Basilar membrane of the cochlea",
+    "Inferior colliculus of the midbrain",
+    "Primary auditory cortex"
+   ],
+   "correct": "Basilar membrane of the cochlea",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The auditory fovea is an area on the basilar membrane with highly expanded frequency representation around the reference frequency.",
+   "source": {
+    "url": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC5854618/",
+    "title": "Precise Doppler shift compensation in the hipposiderid bat, Hipposideros armiger"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Vivipary is a key morphological feature in which mangrove genus?",
+   "answers": [
+    "Laguncularia",
+    "Sonneratia",
+    "Lumnitzera",
+    "Rhizophora"
+   ],
+   "correct": "Rhizophora",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Vivipary is key in Bruguiera, Kandelia and Rhizophora, letting propagules avoid salinity during germination.",
+   "source": {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8693430/",
+    "title": "Genetic and molecular mechanisms underlying mangrove adaptations to intertidal environments"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Some mangroves tolerate water concentrated by evaporation to roughly what salinity?",
+   "answers": [
+    "Equal to ocean seawater",
+    "Over twice ocean seawater",
+    "Half of ocean seawater",
+    "Ten times ocean seawater"
+   ],
+   "correct": "Over twice ocean seawater",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Tolerance ranges from brackish water to water concentrated to over twice the salinity of seawater.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mangrove",
+    "title": "Mangrove (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which tissue in mangrove pneumatophores ensures oxygen supply under waterlogging?",
+   "answers": [
+    "Sclerenchyma",
+    "Collenchyma",
+    "Aerenchyma",
+    "Periderm"
+   ],
+   "correct": "Aerenchyma",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Aerenchyma of pneumatophores supplies oxygen to roots under hypoxia and waterlogging.",
+   "source": {
+    "url": "https://pubmed.ncbi.nlm.nih.gov/34988398/",
+    "title": "Genetic and molecular mechanisms underlying mangrove adaptations to intertidal environments — PubMed"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which seed-dormancy gene has been lost in truly viviparous mangroves such as Kandelia?",
+   "answers": [
+    "FLC",
+    "DOG1",
+    "ABI5",
+    "PHYB"
+   ],
+   "correct": "DOG1",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The Delay of germination 1 (DOG1) gene regulates seed dormancy and is lost in mangroves with true vivipary.",
+   "source": {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC8693430/",
+    "title": "Genetic and molecular mechanisms underlying mangrove adaptations to intertidal environments"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What drives the forward flank downdraft of a supercell, making it relatively cold and wet?",
+   "answers": [
+    "Dry air entrained from mid-levels",
+    "Precipitation loading and evaporative cooling",
+    "Warm inflow sinking behind the storm",
+    "Outflow from the anvil's overshooting top"
+   ],
+   "correct": "Precipitation loading and evaporative cooling",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The FFD is driven by precipitation loading and evaporative cooling in the storm's precipitation core.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rear_flank_downdraft",
+    "title": "Rear flank downdraft (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which supercell variety, common in the southern US, tends to obscure the hook shape with surrounding precipitation?",
+   "answers": [
+    "Low-precipitation",
+    "Classic",
+    "High-precipitation",
+    "Left-moving"
+   ],
+   "correct": "High-precipitation",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Heavy precipitation around the mesocyclone in HP supercells hides the hook.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hook_echo",
+    "title": "Hook echo (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On a Northern Hemisphere supercell, on which part of the storm does the hook echo typically appear?",
+   "answers": [
+    "Left-front flank",
+    "Right-rear flank",
+    "Left-rear flank",
+    "Right-front flank"
+   ],
+   "correct": "Right-rear flank",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The hook appears on the right-rear, south-southwest flank, where the rotating updraft sits.",
+   "source": {
+    "url": "https://tornadocourse.com/hook-echo-on-radar-what-it-forms-and-predicts/",
+    "title": "Hook Echo on Radar: What It Forms and Predicts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the rain-free notch where a hook wraps around the rotation, marking the rear flank downdraft, called?",
+   "answers": [
+    "Inflow notch",
+    "Wall cloud",
+    "Clear slot",
+    "Flanking line"
+   ],
+   "correct": "Clear slot",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "A clear slot or hook wrapping around the couplet shows the rear flank downdraft wrapping around the mesocyclone.",
+   "source": {
+    "url": "https://weatherovertime.com/learn/anatomy-of-a-supercell/",
+    "title": "Anatomy of a Supercell"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where on a hook echo do tornadoes tend to favour forming?",
+   "answers": [
+    "The forward-flank core",
+    "The tip of the hook",
+    "The anvil overhang",
+    "The precipitation shield"
+   ],
+   "correct": "The tip of the hook",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Tornadoes favour the hook's tip, where the rear-flank downdraft meets the inflow.",
+   "source": {
+    "url": "https://learn.mesoradar.com/guides/hook-echoes-and-tornado-signatures/",
+    "title": "Hook Echoes & Tornado Signatures — MesoRadar Learn"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "MBARI surveys suggest roughly what share of seafloor animals can make their own light?",
+   "answers": [
+    "About 10%",
+    "About 25%",
+    "About 45%",
+    "About 80%"
+   ],
+   "correct": "About 45%",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "MBARI found about 76% of water-column animals but only about 45% of bottom-dwellers are bioluminescent.",
+   "source": {
+    "url": "https://thesea.org/bioluminescence/",
+    "title": "Bioluminescence: How and Why the Ocean Glows"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Deep-sea bioluminescence peaks around 470–490 nm, which corresponds to what colour?",
+   "answers": [
+    "Red",
+    "Yellow-orange",
+    "Violet",
+    "Blue-green"
+   ],
+   "correct": "Blue-green",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Deep-sea bioluminescence is mostly blue-green, the light that travels best through seawater.",
+   "source": {
+    "url": "https://seamystics.com/bioluminescence-in-the-deep-sea-complete-guide-2026/",
+    "title": "Bioluminescence in the Deep Sea: The Complete Guide"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which imidazopyrazinone-type luciferin is found in both luminous and some non-luminous marine organisms?",
+   "answers": [
+    "Firefly luciferin",
+    "Dinoflagellate luciferin",
+    "Coelenterazine",
+    "Bacterial luciferin"
+   ],
+   "correct": "Coelenterazine",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Coelenterazine is the imidazopyrazinone luciferin used by many marine luciferases, including one from a deep-sea sea pen.",
+   "source": {
+    "url": "https://www.biorxiv.org/content/10.64898/2025.12.27.696692.full.pdf",
+    "title": "A coelenterazine-dependent luciferase from the deep-sea coral Anthoptilum murrayi"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What happens to axolotl limb regeneration if the nerves are removed before amputation?",
+   "answers": [
+    "It is prevented",
+    "It is doubled in speed",
+    "It forms extra digits",
+    "It produces scarring only"
+   ],
+   "correct": "It is prevented",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Cut nerves secrete factors needed to sustain the blastema, so denervation prevents regeneration.",
+   "source": {
+    "url": "https://neuwritesd.org/2022/06/03/axolotls-first-ones-to-the-fountain-of-youth/",
+    "title": "Axolotls: First Ones to the Fountain of Youth"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Forcing an axolotl to metamorphose into its terrestrial form reduces its regenerative ability by about how much?",
+   "answers": [
+    "About a tenth",
+    "About a quarter",
+    "About a half",
+    "Entirely"
+   ],
+   "correct": "About a half",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Metamorphosis restricts regeneration by about half, suggesting neoteny aids regeneration.",
+   "source": {
+    "url": "https://neuwritesd.org/2022/06/03/axolotls-first-ones-to-the-fountain-of-youth/",
+    "title": "Axolotls: First Ones to the Fountain of Youth"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In an axolotl blastema, FGF is secreted at the anterior; which signalling molecule is at the posterior?",
+   "answers": [
+    "Wnt5a",
+    "BMP4",
+    "Notch",
+    "Shh"
+   ],
+   "correct": "Shh",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Blastema cells secrete FGF anteriorly and Shh posteriorly, recreating the cues of limb development.",
+   "source": {
+    "url": "https://neuwritesd.org/2022/06/03/axolotls-first-ones-to-the-fountain-of-youth/",
+    "title": "Axolotls: First Ones to the Fountain of Youth"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After limb loss, specialised skin cells quickly cover the wound, forming which structure above the blastema?",
+   "answers": [
+    "Neural crest ridge",
+    "Wound blastoderm",
+    "Apical epithelial cap",
+    "Keloid sheath"
+   ],
+   "correct": "Apical epithelial cap",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "Within minutes skin cells form an apical epithelial cap, beneath which the blastema forms.",
+   "source": {
+    "url": "https://highschoolofamerica.org/animals-that-can-regrow-body-parts-amazing-regeneration-in-nature/",
+    "title": "Amazing Animal Regeneration"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Besides Lake Xochimilco, which lake did axolotls historically also inhabit?",
+   "answers": [
+    "Lake Pátzcuaro",
+    "Lake Chapala",
+    "Lake Cuitzeo",
+    "Lake Chalco"
+   ],
+   "correct": "Lake Chalco",
+   "difficulty": "hard",
+   "category": "Nature",
+   "explain": "The axolotl's range is Xochimilco, and historically also Lake Chalco.",
+   "source": {
+    "url": "https://worldanimalrescuenetwork.org/wildlife-guides/axolotl/",
+    "title": "Axolotl Facts: Habitat, Diet, Lifespan & Threats"
    },
    "ai_written": true
   }

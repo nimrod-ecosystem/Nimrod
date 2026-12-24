@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "History trivia (hard)",
- "description": "50 hard questions about world and US history, from ancient times to about 2000. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "98 hard questions about world and US history, from ancient times to about 2000. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -932,6 +932,894 @@
     "url": "https://www.britannica.com/biography/Charles-Maurice-de-Talleyrand-prince-de-Benevent/During-the-Restoration-and-the-July-Monarchy",
     "title": "Charles-Maurice de Talleyrand, prince de Bénévent - Diplomat, Statesman, France"
    },
+   "ai_written": true
+  },
+  {
+   "question": "Which king of Aram-Damascus, called Adad-idri in Assyrian records, led the eleven-king coalition (which included Ahab of Israel) that fought Shalmaneser III at Qarqar in 853 BCE?",
+   "answers": [
+    "Hazael",
+    "Hadadezer",
+    "Rezin",
+    "Ben-Hadad I"
+   ],
+   "correct": "Hadadezer",
+   "difficulty": "hard",
+   "category": "History",
+   "answerKind": "person",
+   "explain": "The allied army at Qarqar was led by Hadadezer, called Adad-idir in Assyrian sources, together with Ahab of Israel.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Battle_of_Qarqar",
+    "title": "Battle of Qarqar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Kushite king left a Victory Stela, found in the Amun temple at Jebel Barkal, that celebrates his campaigns in Egypt between roughly 728 and 716 BCE?",
+   "answers": [
+    "Kashta",
+    "Shabaka",
+    "Taharqa",
+    "Piye"
+   ],
+   "correct": "Piye",
+   "difficulty": "hard",
+   "category": "History",
+   "answerKind": "person",
+   "explain": "Piye seized Lower Egypt around 727 BC, and his Victory Stela celebrating these campaigns was found in the Amun temple at Jebel Barkal.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Meroitic_Kingdom",
+    "title": "Kingdom of Kush"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Assyrian king, who had reigned since 627 BCE, died when Nineveh fell to the combined Medes and Babylonians in 612 BCE?",
+   "answers": [
+    "Ashur-uballit II",
+    "Ashurbanipal",
+    "Sinsharishkun",
+    "Esarhaddon"
+   ],
+   "correct": "Sinsharishkun",
+   "difficulty": "hard",
+   "category": "History",
+   "answerKind": "person",
+   "explain": "Sinsharishkun reigned from 627 to 612 BCE and died at Nineveh in August 612 BCE. That year the combined Median and Babylonian armies sacked and razed the city.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sinsharishkun",
+    "title": "Sinsharishkun"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "By Athenian custom in 490 BCE, the right wing at Marathon was commanded by the holder of which office, who also had a vote alongside the ten generals?",
+   "answers": [
+    "Eponymous archon",
+    "Archon basileus",
+    "Hipparch",
+    "Polemarch"
+   ],
+   "correct": "Polemarch",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Callimachus, as polemarch, commanded the right wing, as was the Athenian custom at that time. His vote broke the tie when the ten generals were split five to five.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Callimachus_(polemarch)",
+    "title": "Callimachus (polemarch)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Spartan king was killed at Leuctra in 371 BCE, when Epaminondas' Thebans broke the Spartan army?",
+   "answers": [
+    "Agesilaus II",
+    "Archidamus III",
+    "Agis II",
+    "Cleombrotus I"
+   ],
+   "correct": "Cleombrotus I",
+   "difficulty": "hard",
+   "category": "History",
+   "answerKind": "person",
+   "explain": "The Theban victory at Leuctra led to the death of the Spartan king Cleombrotus and the disintegration of the Spartan army.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/military-history-and-science/battle-leuctra/",
+    "title": "Battle of Leuctra"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Samnite commander trapped the Roman consular army of 321 BCE in the Caudine Forks and forced it to surrender?",
+   "answers": [
+    "Herennius Pontius",
+    "Gellius Egnatius",
+    "Gaius Pontius",
+    "Pontius Telesinus"
+   ],
+   "correct": "Gaius Pontius",
+   "difficulty": "hard",
+   "category": "History",
+   "answerKind": "person",
+   "explain": "The Samnites appointed Gavius (Gaius) Pontius as their captain-general for the year. His army inflicted the humiliating Caudine Forks defeat on the Romans in the Second Samnite War.",
+   "source": {
+    "url": "https://www.historyofwar.org/articles/battles_caudine_forks.html",
+    "title": "Battle of the Caudine Forks, 321 BC"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After Boudica's revolt was crushed, Nero replaced Gaius Suetonius Paulinus as governor of Britain with which more conciliatory figure?",
+   "answers": [
+    "Marcus Trebellius Maximus",
+    "Publius Petronius Turpilianus",
+    "Gnaeus Julius Agricola",
+    "Aulus Plautius"
+   ],
+   "correct": "Publius Petronius Turpilianus",
+   "difficulty": "hard",
+   "category": "History",
+   "answerKind": "person",
+   "explain": "Fearing Suetonius' punitive policies would provoke further rebellion, Nero replaced him with the more conciliatory Publius Petronius Turpilianus.",
+   "source": {
+    "url": "https://military-history.fandom.com/wiki/Battle_of_Watling_Street",
+    "title": "Battle of Watling Street"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 259 an outbreak of which plague killed many of Emperor Valerian's legionaries at Edessa, weakening his army before his capture by Shapur I in 260?",
+   "answers": [
+    "Antonine Plague",
+    "Plague of Justinian",
+    "Plague of Cyprian",
+    "Plague of Athens"
+   ],
+   "correct": "Plague of Cyprian",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "In 259 Valerian moved on to Edessa, but an outbreak of the Plague of Cyprian killed a critical number of legionaries. He was decisively defeated at the Battle of Edessa in 260.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Valerian_(emperor)",
+    "title": "Valerian (emperor)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After Clovis defeated and killed Alaric II at Vouillé in 507, the Visigothic kingdom withdrew beyond the Pyrenees, keeping only which territory in Gaul?",
+   "answers": [
+    "Provence",
+    "Septimania",
+    "Gascony",
+    "Armorica"
+   ],
+   "correct": "Septimania",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "After Vouillé the Franks took Aquitaine and Toulouse, and the Visigothic kingdom withdrew beyond the Pyrenees, keeping only Septimania in Gaul.",
+   "source": {
+    "url": "https://panchronia.com/en/event/battle-of-vouille/",
+    "title": "Battle of Vouillé (507)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which bishop of Lindisfarne spoke for the Irish method of dating Easter at the Synod of Whitby in 664, before King Oswiu ruled for Rome?",
+   "answers": [
+    "Aidan",
+    "Finan",
+    "Wilfrid",
+    "Colmán"
+   ],
+   "correct": "Colmán",
+   "difficulty": "hard",
+   "category": "History",
+   "answerKind": "person",
+   "explain": "Oswiu heard Bishop Colman of Lindisfarne speak for the Irish practice and the priest Wilfrid speak for the Roman, and he ruled for Rome.",
+   "source": {
+    "url": "https://www.biblicaltraining.org/library/synod-of-whitby",
+    "title": "Synod of Whitby"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Tang general commanded the army that was defeated at the Talas River in 751 after its Karluk allies changed sides?",
+   "answers": [
+    "Geshu Han",
+    "An Lushan",
+    "Gao Xianzhi",
+    "Guo Ziyi"
+   ],
+   "correct": "Gao Xianzhi",
+   "difficulty": "hard",
+   "category": "History",
+   "answerKind": "person",
+   "explain": "The Tang army under Gao Xianzhi was defeated by the Abbasid army under Ziyad ibn Salih and Karluk mercenaries.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Battle_of_Talas",
+    "title": "Battle of Talas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What baptismal name did the Viking leader Guthrum take on his conversion to Christianity in 878, after his defeat by Alfred at Edington?",
+   "answers": [
+    "Æthelred",
+    "Æthelwold",
+    "Æthelbald",
+    "Æthelstan"
+   ],
+   "correct": "Æthelstan",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Guthrum's baptismal name was Æthelstan, taken on his conversion to Christianity in 878.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Treaty_of_Alfred_and_Guthrum",
+    "title": "Treaty of Alfred and Guthrum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After Tsar Samuel of Bulgaria died following the Battle of Kleidion in 1014, which of his sons succeeded him, only to be assassinated in 1015 by his cousin Ivan Vladislav?",
+   "answers": [
+    "Ivan Vladislav",
+    "Roman",
+    "Boris II",
+    "Gavril Radomir"
+   ],
+   "correct": "Gavril Radomir",
+   "difficulty": "hard",
+   "category": "History",
+   "answerKind": "person",
+   "explain": "Ivan Vladislav assassinated Samuel's son and heir Gavril Radomir in 1015 and became the new Bulgarian tsar.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Battle_of_Setina",
+    "title": "Battle of Setina"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Hospitaller Grand Master was killed at the Battle of Cresson on 1 May 1187, two months before the crusader disaster at Hattin?",
+   "answers": [
+    "Roger de Moulins",
+    "Gerard de Ridefort",
+    "Garnier de Nablus",
+    "Raymond du Puy"
+   ],
+   "correct": "Roger de Moulins",
+   "difficulty": "hard",
+   "category": "History",
+   "answerKind": "person",
+   "explain": "William Borrel became custodian of the Hospitallers after Grand Master Roger de Moulins was killed at Cresson on 1 May 1187.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/William_Borrel",
+    "title": "William Borrel"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which English commander, on the right flank of Otto IV's coalition army, was captured at the Battle of Bouvines in 1214?",
+   "answers": [
+    "William Marshal",
+    "Ranulf, Earl of Chester",
+    "Saer de Quincy",
+    "William Longespée"
+   ],
+   "correct": "William Longespée",
+   "difficulty": "hard",
+   "category": "History",
+   "answerKind": "person",
+   "explain": "The order of battle for Otto IV's coalition lists William Longespée on the right flank, marked as a prisoner of war.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Battle_of_Bouvines",
+    "title": "Battle of Bouvines"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before Harold Godwinson marched south to meet William in 1066, Harald Hardrada and Tostig Godwinson defeated a hastily gathered English army at which battle on 20 September?",
+   "answers": [
+    "Battle of Fulford",
+    "Battle of Maldon",
+    "Battle of Ashingdon",
+    "Battle of Gate Burton"
+   ],
+   "correct": "Battle of Fulford",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Hardrada and Tostig won at Fulford on 20 September 1066. Harold defeated them at Stamford Bridge five days later.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Battle_of_Hastings",
+    "title": "Battle of Hastings"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "From which Somme estuary port did William of Normandy's fleet cross to England in late September 1066?",
+   "answers": [
+    "Saint-Valery-sur-Somme",
+    "Honfleur",
+    "Barfleur",
+    "Étaples"
+   ],
+   "correct": "Saint-Valery-sur-Somme",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "William assembled his fleet at Dives-sur-Mer and crossed from Saint-Valery-sur-Somme in late September 1066.",
+   "source": {
+    "url": "https://the-epoch-institute.org/encyclopedia/battle-of-hastings",
+    "title": "Battle of Hastings (1066)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Norman harbour town did William use as the first assembly point for his 1066 invasion fleet?",
+   "answers": [
+    "Dives-sur-Mer",
+    "Cherbourg",
+    "Fécamp",
+    "Le Havre"
+   ],
+   "correct": "Dives-sur-Mer",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "William assembled his fleet at Dives-sur-Mer before moving to Saint-Valery-sur-Somme and crossing the Channel.",
+   "source": {
+    "url": "https://the-epoch-institute.org/encyclopedia/battle-of-hastings",
+    "title": "Battle of Hastings (1066)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "William was crowned on Christmas Day 1066 in a church that had been consecrated only the year before. Which church was it?",
+   "answers": [
+    "Westminster Abbey",
+    "Winchester Cathedral",
+    "Canterbury Cathedral",
+    "St Paul's Cathedral"
+   ],
+   "correct": "Westminster Abbey",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "William was crowned in Westminster Abbey, which Edward the Confessor had rebuilt and which was consecrated in 1065.",
+   "source": {
+    "url": "https://the-epoch-institute.org/encyclopedia/battle-of-hastings",
+    "title": "Battle of Hastings (1066)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Anglo-Saxon king established a royal mint at Hastings in AD 928?",
+   "answers": [
+    "Athelstan",
+    "Edgar",
+    "Edmund I",
+    "Alfred the Great"
+   ],
+   "correct": "Athelstan",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Athelstan set up a royal mint in Hastings in 928, long before the 1066 battle gave the town its fame.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hastings",
+    "title": "Hastings"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "The English army at Hastings took position on an east-west ridge that sources also call by which name?",
+   "answers": [
+    "Senlac Hill",
+    "Caldbec Hill",
+    "Telham Ridge",
+    "Battle Down"
+   ],
+   "correct": "Senlac Hill",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Harold's army held a ridge north of Hastings known as Senlac Hill, and the battle is sometimes called Senlac.",
+   "source": {
+    "url": "https://simple.wikipedia.org/wiki/Battle_of_Hastings",
+    "title": "Battle of Hastings"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On 9 Thermidor (27 July 1794), which deputy first attacked Saint-Just in the National Convention and then denounced Robespierre's tyranny?",
+   "answers": [
+    "Jean-Lambert Tallien",
+    "Paul Barras",
+    "Joseph Fouché",
+    "Georges Danton"
+   ],
+   "correct": "Jean-Lambert Tallien",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Tallien attacked Saint-Just and then denounced Robespierre, and Billaud-Varenne took up the attack.",
+   "source": {
+    "url": "https://the-epoch-institute.org/encyclopedia/thermidorian-reaction",
+    "title": "Thermidorian Reaction (1794–1795)"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which Jacobin, mayor of Paris, was guillotined with Robespierre on 10 Thermidor?",
+   "answers": [
+    "Jean-Baptiste Fleuriot-Lescot",
+    "Jean Sylvain Bailly",
+    "Jérôme Pétion",
+    "Jacques Pierre Brissot"
+   ],
+   "correct": "Jean-Baptiste Fleuriot-Lescot",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Fleuriot-Lescot, mayor of Paris, was among the 21 associates executed with Robespierre.",
+   "source": {
+    "url": "https://the-epoch-institute.org/encyclopedia/thermidorian-reaction",
+    "title": "Thermidorian Reaction (1794–1795)"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which Convention member took up Tallien's attack on Robespierre on 9 Thermidor, after Robespierre's appeal to the right failed?",
+   "answers": [
+    "Jacques Nicolas Billaud-Varenne",
+    "Lazare Carnot",
+    "Bertrand Barère",
+    "Jean-Marie Collot d'Herbois"
+   ],
+   "correct": "Jacques Nicolas Billaud-Varenne",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "After Tallien's denunciation, Billaud-Varenne continued the attack, and Robespierre's appeal to the deputies of the right failed.",
+   "source": {
+    "url": "https://the-epoch-institute.org/encyclopedia/thermidorian-reaction",
+    "title": "Thermidorian Reaction (1794–1795)"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "The Thermidorian Reaction ended in 1795 with which constitution, which set up the Directory?",
+   "answers": [
+    "Constitution of the Year III",
+    "Constitution of the Year I",
+    "Constitution of the Year VIII",
+    "Constitution of 1791"
+   ],
+   "correct": "Constitution of the Year III",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The Constitution of the Year III ended the Thermidorian period and established the Directory.",
+   "source": {
+    "url": "https://the-epoch-institute.org/encyclopedia/thermidorian-reaction",
+    "title": "Thermidorian Reaction (1794–1795)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Roughly how many Paris Commune members were executed on 29 July 1794 for staying loyal to Robespierre?",
+   "answers": [
+    "About 70",
+    "About 20",
+    "About 150",
+    "About 300"
+   ],
+   "correct": "About 70",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "On 29 July 1794, 70 Commune officials loyal to Robespierre were executed, the largest mass execution in Paris.",
+   "source": {
+    "url": "https://www.worldhistory.org/Thermidorian_Reaction/",
+    "title": "Thermidorian Reaction - World History Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Along with Kars and Ardahan, which Black Sea port did Russia cede to Turkey under the Treaty of Brest-Litovsk?",
+   "answers": [
+    "Batum",
+    "Trebizond",
+    "Sukhumi",
+    "Poti"
+   ],
+   "correct": "Batum",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Russia ceded Kars, Ardahan and Batum to Turkey under the March 1918 treaty.",
+   "source": {
+    "url": "https://www.history.com/this-day-in-history/march-3/treaty-of-brest-litovsk-concluded",
+    "title": "Treaty of Brest-Litovsk concluded"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which 1921 treaty largely confirmed the Turkish border set by the Treaty of Brest-Litovsk?",
+   "answers": [
+    "Treaty of Kars",
+    "Treaty of Gumru",
+    "Treaty of Moscow",
+    "Treaty of Lausanne"
+   ],
+   "correct": "Treaty of Kars",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The Treaty of Kars (1921) largely affirmed the border with Turkey that Brest-Litovsk had established.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Treaty_of_Brest-Litovsk",
+    "title": "Treaty of Brest-Litovsk"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The separate 9 February 1918 treaty between the Central Powers and Ukraine is also known by what name?",
+   "answers": [
+    "The Bread Peace",
+    "The Grain Accord",
+    "The Harvest Pact",
+    "The Steppe Settlement"
+   ],
+   "correct": "The Bread Peace",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Food shortages in Austria-Hungary drove that treaty with Ukraine, which became known as the Bread Peace.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Treaty_of_Brest-Litovsk_(Ukraine%E2%80%93Central_Powers)",
+    "title": "Treaty of Brest-Litovsk (Ukraine–Central Powers)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which city was the supplementary treaty of 27 August 1918, which clarified economic clauses left out of Brest-Litovsk, signed?",
+   "answers": [
+    "Berlin",
+    "Vienna",
+    "Sofia",
+    "Kyiv"
+   ],
+   "correct": "Berlin",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The Treaty of Berlin of 27 August 1918 supplemented Brest-Litovsk on political and economic matters.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Treaty_of_Berlin_(27_August_1918)",
+    "title": "Treaty of Berlin (27 August 1918)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Central Powers' terms at Brest-Litovsk required Russia to yield sovereignty west of a line running from Brest-Litovsk to which gulf?",
+   "answers": [
+    "Gulf of Riga",
+    "Gulf of Finland",
+    "Gulf of Bothnia",
+    "Gulf of Danzig"
+   ],
+   "correct": "Gulf of Riga",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The line ran from the Gulf of Riga to Brest-Litovsk, taking in Poland, Courland and Lithuania.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/history/treaty-brest-litovsk/",
+    "title": "Treaty of Brest-Litovsk"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Roughly what share of Russia's population did the Treaty of Brest-Litovsk strip away?",
+   "answers": [
+    "About a third",
+    "About a tenth",
+    "About a half",
+    "About a sixth"
+   ],
+   "correct": "About a third",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The treaty cost Russia about a third of its population, about 55 million people, plus most of its coal, oil and iron.",
+   "source": {
+    "url": "https://www.history.com/this-day-in-history/march-3/treaty-of-brest-litovsk-concluded",
+    "title": "Treaty of Brest-Litovsk concluded"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who drafted the first version of Japan's 1868 Charter Oath?",
+   "answers": [
+    "Yuri Kimimasa",
+    "Kido Takayoshi",
+    "Saigō Takamori",
+    "Itō Hirobumi"
+   ],
+   "correct": "Yuri Kimimasa",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Yuri Kimimasa, an Echizen samurai, wrote the original draft, which others later revised.",
+   "source": {
+    "url": "https://execution-atlas.com/en/articles/meiji-restoration/",
+    "title": "Meiji Restoration — Execution Atlas"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which Chōshū samurai revised the Charter Oath, changing 'council of lords' into 'deliberative assemblies'?",
+   "answers": [
+    "Kido Takayoshi",
+    "Ōkubo Toshimichi",
+    "Yamagata Aritomo",
+    "Iwakura Tomomi"
+   ],
+   "correct": "Kido Takayoshi",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Kido Takayoshi's revision turned a pledge for nobles into one to govern by broad public opinion.",
+   "source": {
+    "url": "https://execution-atlas.com/en/articles/meiji-restoration/",
+    "title": "Meiji Restoration — Execution Atlas"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which battle opened the Boshin Civil War in 1868?",
+   "answers": [
+    "Toba–Fushimi",
+    "Ueno",
+    "Aizu",
+    "Hakodate"
+   ],
+   "correct": "Toba–Fushimi",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The Boshin War began with the Battle of Toba–Fushimi and ended in 1869.",
+   "source": {
+    "url": "https://www.nippon.com/en/views/b06902/the-meiji-restoration-the-end-of-the-shogunate-and-the-building-of-a-modern-japanese-state.html",
+    "title": "The Meiji Restoration: The End of the Shogunate and the Building of a Modern Japanese State"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which short-lived breakaway state did Tokugawa resisters set up in Hokkaido during the Boshin War?",
+   "answers": [
+    "Republic of Ezo",
+    "Republic of Ryukyu",
+    "Aizu Domain League",
+    "Tsugaru Confederation"
+   ],
+   "correct": "Republic of Ezo",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Tokugawa resistance produced the short-lived Republic of Ezo before imperial authority became unquestioned.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Meiji_Restoration",
+    "title": "Meiji Restoration"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which administrative code decreed in 1868 set up the new Meiji government's basic structure?",
+   "answers": [
+    "Seitaisho",
+    "Kenpō Jūshichijō",
+    "Hanseki Hōkan",
+    "Gunjin Chokuyu"
+   ],
+   "correct": "Seitaisho",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The Seitaisho was decreed in 1868 to establish the administrative basis of the Meiji government.",
+   "source": {
+    "url": "https://oertx.highered.texas.gov/courseware/lesson/6062/student/?section=2",
+    "title": "Statewide Dual Credit World History: Japan"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Although it is named for Pickett, which Confederate officer held overall command of the July 3, 1863 assault at Gettysburg?",
+   "answers": [
+    "James Longstreet",
+    "A. P. Hill",
+    "Richard Ewell",
+    "J. E. B. Stuart"
+   ],
+   "correct": "James Longstreet",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Longstreet held overall command. Pickett led only 3 of the 11 brigades.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pickett%27s_Charge",
+    "title": "Pickett's Charge"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Where did George Pickett finish in his West Point graduating class of 59 cadets?",
+   "answers": [
+    "Last",
+    "Fifteenth",
+    "Thirtieth",
+    "Fifty-second"
+   ],
+   "correct": "Last",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Pickett graduated last out of 59 cadets.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/George_Pickett",
+    "title": "George Pickett"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Confederate general was George Pickett's cousin?",
+   "answers": [
+    "Henry Heth",
+    "Lewis Armistead",
+    "Jubal Early",
+    "Isaac Trimble"
+   ],
+   "correct": "Henry Heth",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Henry Heth is listed as Pickett's cousin.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/George_Pickett",
+    "title": "George Pickett"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Pickett's division missed Chancellorsville because it was taking part in which 1863 campaign?",
+   "answers": [
+    "Suffolk Campaign",
+    "Knoxville Campaign",
+    "Brandy Station Campaign",
+    "Mine Run Campaign"
+   ],
+   "correct": "Suffolk Campaign",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Pickett and most of Longstreet's Corps were on the Suffolk Campaign during Chancellorsville.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/George_Pickett",
+    "title": "George Pickett"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before the Civil War, Pickett served in which 1859 border standoff over a pig shot in the San Juan Islands?",
+   "answers": [
+    "Pig War",
+    "Aroostook War",
+    "Toledo War",
+    "Honey War"
+   ],
+   "correct": "Pig War",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "The Pig War is among the conflicts listed for Pickett before the Civil War.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/George_Pickett",
+    "title": "George Pickett"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Pennsylvania artist painted the huge 1860s–70s canvas of Pickett's Charge for the state?",
+   "answers": [
+    "Peter Rothermel",
+    "Winslow Homer",
+    "Thure de Thulstrup",
+    "Edwin Forbes"
+   ],
+   "correct": "Peter Rothermel",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Peter Rothermel was commissioned to portray Gettysburg and chose Pickett's Charge as the focus of the largest panel.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Battle_of_Gettysburg:_Pickett%27s_Charge",
+    "title": "Battle of Gettysburg: Pickett's Charge"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which two sons of Genghis Khan were left to continue the siege of Otrar in 1219–20?",
+   "answers": [
+    "Chagatai and Ögedei",
+    "Jochi and Tolui",
+    "Tolui and Ögedei",
+    "Jochi and Chagatai"
+   ],
+   "correct": "Chagatai and Ögedei",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Genghis split his army, leaving Chagatai and Ögedei at Otrar while Jochi went toward Gurganj.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Siege_of_Bukhara",
+    "title": "Siege of Bukhara"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "When Genghis Khan split his invasion force, which Khwarazmian city was Jochi sent northwest toward?",
+   "answers": [
+    "Gurganj",
+    "Merv",
+    "Nishapur",
+    "Balkh"
+   ],
+   "correct": "Gurganj",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Jochi headed northwest toward Gurganj, and the siege there lasted from October 1220 to April 1221.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Siege_of_Bukhara",
+    "title": "Siege of Bukhara"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Jalal al-Din Mangburni's 1221 victory over the Mongols took place at which place?",
+   "answers": [
+    "Parwan",
+    "Kalka River",
+    "Ain Jalut",
+    "Herat"
+   ],
+   "correct": "Parwan",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Jalal al-Din Mangburni defeated a Mongol force at Parwan, north of Kabul, in September 1221.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Battle_of_Parwan",
+    "title": "Battle of Parwan"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which leading general of Otrar deserted in February 1220, shortly before the inner citadel fell to the Mongols?",
+   "answers": [
+    "Qaracha",
+    "Temür Malik",
+    "Inalchuq",
+    "Jalal al-Din"
+   ],
+   "correct": "Qaracha",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Qaracha deserted in February 1220 and the citadel fell soon after. The governor Inalchuq was captured and executed.",
+   "source": {
+    "url": "https://military-history.fandom.com/wiki/Otrar_Catastrophe",
+    "title": "Otrar Catastrophe"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Flattered with what title was Khwarazmian Shah Muhammad II, who ruled most of Central Asia and Persia?",
+   "answers": [
+    "Second Alexander",
+    "Shadow of God",
+    "Sword of Islam",
+    "Lord of Transoxiana"
+   ],
+   "correct": "Second Alexander",
+   "difficulty": "hard",
+   "category": "History",
+   "explain": "Muhammad II was flattered with the title of Second Alexander, since his empire controlled most of Central Asia and Persia.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Otrar_Catastrophe",
+    "title": "Otrar Catastrophe"
+   },
+   "answerKind": "person",
    "ai_written": true
   }
  ]

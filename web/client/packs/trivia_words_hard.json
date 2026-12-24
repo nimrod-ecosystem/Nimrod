@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Words trivia (hard)",
- "description": "50 hard questions about word meanings, origins, spelling, idioms, grammar. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "95 hard questions about word meanings, origins, spelling, idioms, grammar. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -901,6 +901,834 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Thomas_Bowdler",
     "title": "Thomas Bowdler - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which figure of speech expresses one idea with two nouns joined by a conjunction, where an adjective and a noun would normally be used?",
+   "answers": [
+    "Hendiadys",
+    "Hypallage",
+    "Zeugma",
+    "Syllepsis"
+   ],
+   "correct": "Hendiadys",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Hendiadys uses two nouns for one idea, where an adjective plus noun would be the norm. Hypallage is a transferred epithet.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/articles/figure_of_speech",
+    "title": "Figure of speech - Wikiwand"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the rhetorical term for using three nouns to express a single idea, as in 'blood, sweat and tears'?",
+   "answers": [
+    "Hendiatris",
+    "Polysyndeton",
+    "Tricolon",
+    "Trigeminus"
+   ],
+   "correct": "Hendiatris",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Hendiatris is the use of three nouns to express one idea.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/articles/figure_of_speech",
+    "title": "Figure of speech - Wikiwand"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which term names the repetition of a single word with no other words in between, as in 'Never, never, never'?",
+   "answers": [
+    "Epizeuxis",
+    "Anadiplosis",
+    "Epistrophe",
+    "Ploce"
+   ],
+   "correct": "Epizeuxis",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Epizeuxis is the immediate repetition of a single word with nothing intervening.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/articles/figure_of_speech",
+    "title": "Figure of speech - Wikiwand"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which figure of speech breaks off or pauses speech for dramatic or emotional effect, often shown with a dash or ellipsis?",
+   "answers": [
+    "Aposiopesis",
+    "Apophasis",
+    "Anacoluthon",
+    "Ellipsis"
+   ],
+   "correct": "Aposiopesis",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Aposiopesis is a sudden breaking off of speech for effect.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/articles/figure_of_speech",
+    "title": "Figure of speech - Wikiwand"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which scheme gives every clause its own independent subject and predicate?",
+   "answers": [
+    "Hypozeuxis",
+    "Parataxis",
+    "Isocolon",
+    "Zeugma"
+   ],
+   "correct": "Hypozeuxis",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Hypozeuxis is the pattern in which each clause has its own subject and predicate.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/articles/figure_of_speech",
+    "title": "Figure of speech - Wikiwand"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which trope involves extenuating a vice in order to flatter or soothe, such as calling stinginess 'thrift'?",
+   "answers": [
+    "Paradiastole",
+    "Meiosis",
+    "Litotes",
+    "Antiphrasis"
+   ],
+   "correct": "Paradiastole",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Paradiastole recasts a vice in the language of a virtue.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/articles/figure_of_speech",
+    "title": "Figure of speech - Wikiwand"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the term for any figure that transposes natural word order, or detaches two normally associated words?",
+   "answers": [
+    "Hyperbaton",
+    "Chiasmus",
+    "Metathesis",
+    "Anastrophe"
+   ],
+   "correct": "Hyperbaton",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Hyperbaton is the general term for figures that disturb normal word order. Anastrophe is a narrower kind.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/articles/figure_of_speech",
+    "title": "Figure of speech - Wikiwand"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which scheme repeats the same word or group of words at the ends of successive sentences?",
+   "answers": [
+    "Antistrophe",
+    "Anaphora",
+    "Symploce",
+    "Epanalepsis"
+   ],
+   "correct": "Antistrophe",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Antistrophe repeats a word or phrase at the end of successive sentences. Anaphora does it at the start.",
+   "source": {
+    "url": "https://static.hlt.bme.hu/semantics/external/pages/sz%C3%B3szerkezetet_(fr%C3%A1zis)/en.wikipedia.org/wiki/Figure_of_speech.html",
+    "title": "Figure of speech"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which rhetorical term denotes a mocking or humorous answer that plays on a word?",
+   "answers": [
+    "Asteismus",
+    "Asterismos",
+    "Antiphrasis",
+    "Aphorismus"
+   ],
+   "correct": "Asteismus",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Asteismus is a mocking or humorous reply playing on a word. Asterismos opens speech with an exclamation.",
+   "source": {
+    "url": "https://static.hlt.bme.hu/semantics/external/pages/sz%C3%B3szerkezetet_(fr%C3%A1zis)/en.wikipedia.org/wiki/Figure_of_speech.html",
+    "title": "Figure of speech"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Repeating a single word with a different meaning each time, a common kind of pun in slogans, is called what?",
+   "answers": [
+    "Antanaclasis",
+    "Paronomasia",
+    "Syllepsis",
+    "Polyptoton"
+   ],
+   "correct": "Antanaclasis",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Antanaclasis repeats one word while shifting its meaning.",
+   "source": {
+    "url": "https://simple.wikipedia.org/wiki/Figure_of_speech",
+    "title": "Figure of speech"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In The Garden of Eloquence (1577), Henry Peacham enumerated how many figures of speech?",
+   "answers": [
+    "184",
+    "96",
+    "248",
+    "312"
+   ],
+   "correct": "184",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Peacham's Renaissance catalogue listed 184 different figures.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Figure_of_speech",
+    "title": "Figure of speech"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In classical rhetoric's four operations, which Latin name is given to the operation of omission?",
+   "answers": [
+    "Detractio",
+    "Adiectio",
+    "Immutatio",
+    "Transmutatio"
+   ],
+   "correct": "Detractio",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The four operations are addition (adiectio), omission (detractio), substitution (substitutio) and transposition (transmutatio).",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rhetorical_operations",
+    "title": "Rhetorical operations"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The English word 'cockroach' was reshaped by folk etymology from which Spanish word?",
+   "answers": [
+    "Cucaracha",
+    "Cucurucho",
+    "Cacareo",
+    "Cucaña"
+   ],
+   "correct": "Cucaracha",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Spanish cucaracha was assimilated to the English words 'cock' and 'roach'.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Folk_etymology",
+    "title": "Folk etymology"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Dutch word 'hangmat' ('hanging mat') is a folk etymology of which Spanish word?",
+   "answers": [
+    "Hamaca",
+    "Hamada",
+    "Hamaquero",
+    "Hamato"
+   ],
+   "correct": "Hamaca",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Dutch reshaped Spanish hamaca into hangmat.",
+   "source": {
+    "url": "https://en-academic.com/dic.nsf/enwiki/6964",
+    "title": "Folk etymology"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'belfry' comes from Medieval Latin 'berfredus'. What did that word mean?",
+   "answers": [
+    "A tower",
+    "A bell",
+    "A watchman",
+    "A rope"
+   ],
+   "correct": "A tower",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Belfry derives from berfredus, 'a tower', not from the English word 'bell'.",
+   "source": {
+    "url": "https://www.oxfordreference.com/display/10.1093/oi/authority.20110803095826468",
+    "title": "Folk etymology - Oxford Reference"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The vulgar word 'crap' derives from Middle Dutch 'krappe'. What did that word mean?",
+   "answers": [
+    "Chaff",
+    "Mud",
+    "Husk of a nut",
+    "Cart"
+   ],
+   "correct": "Chaff",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Crap comes from Middle Dutch krappe, 'chaff', not from Thomas Crapper's name.",
+   "source": {
+    "url": "https://www.oxfordreference.com/display/10.1093/oi/authority.20110803095826468",
+    "title": "Folk etymology - Oxford Reference"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Penthouse' comes via Middle English 'pentis' from a Latin word meaning what?",
+   "answers": [
+    "An appendage",
+    "A pent roof",
+    "A hanging garden",
+    "A fifth floor"
+   ],
+   "correct": "An appendage",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Latin appendicium means an appendage; the word is not from 'pent' and 'house'.",
+   "source": {
+    "url": "https://www.oxfordreference.com/display/10.1093/oi/authority.20110803095826468",
+    "title": "Folk etymology - Oxford Reference"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Pickaxe' comes from Old French 'picois'. What did that word mean?",
+   "answers": [
+    "A mattock",
+    "A spike",
+    "A hammer",
+    "A chisel"
+   ],
+   "correct": "A mattock",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Picois meant a mattock; the English word was later reshaped as 'pick' plus 'axe'.",
+   "source": {
+    "url": "https://www.oxfordreference.com/display/10.1093/oi/authority.20110803095826468",
+    "title": "Folk etymology - Oxford Reference"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which lexicographer's 1785 Classical Dictionary of the Vulgar Tongue suggested the dish was 'a Welch rare bit'?",
+   "answers": [
+    "Francis Grose",
+    "Samuel Johnson",
+    "Nathan Bailey",
+    "Noah Webster"
+   ],
+   "correct": "Francis Grose",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Grose's 1785 dictionary is the early source for 'Welch rare bit', before 'rarebit' was common.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Folk_etymology",
+    "title": "Folk etymology"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The colour name 'crimson' can possibly be traced to a Proto-Indo-European word for which creature?",
+   "answers": [
+    "A worm",
+    "A beetle",
+    "A shellfish",
+    "A flower"
+   ],
+   "correct": "A worm",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The dye was once made by crushing a particular worm-like insect.",
+   "source": {
+    "url": "https://www.mentalfloss.com/language/words/interesting-etymologies-everyday-words",
+    "title": "The Interesting Etymologies of 71 Everyday Words"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Walrus' is a corruption, via Dutch, of Old Norse words meaning what?",
+   "answers": [
+    "Whale-horse",
+    "Sea-bull",
+    "Tusk-seal",
+    "Ice-walker"
+   ],
+   "correct": "Whale-horse",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The Old Norse elements meant 'whale' and 'horse'.",
+   "source": {
+    "url": "https://www.buzzfeed.com/tomchivers/the-delightful-and-unexpected-origins-of-words",
+    "title": "46 Delightful And Surprising Word Origins"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Penguin' may come from Welsh words for 'white head' and first referred to which bird?",
+   "answers": [
+    "The great auk",
+    "The razorbill",
+    "The puffin",
+    "The fulmar"
+   ],
+   "correct": "The great auk",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The name originally referred to the extinct North Atlantic great auk.",
+   "source": {
+    "url": "https://www.buzzfeed.com/tomchivers/the-delightful-and-unexpected-origins-of-words",
+    "title": "46 Delightful And Surprising Word Origins"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Whisky' comes from the Gaelic 'uisgebeatha'. What does that mean?",
+   "answers": [
+    "Water of life",
+    "Fire water",
+    "Spirit of barley",
+    "Water of the glen"
+   ],
+   "correct": "Water of life",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Uisge beatha is literally 'water of life'.",
+   "source": {
+    "url": "https://www.buzzfeed.com/tomchivers/the-delightful-and-unexpected-origins-of-words",
+    "title": "46 Delightful And Surprising Word Origins"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why were dumbbells originally called 'dumb' bells?",
+   "answers": [
+    "They resembled silent church bell-ropes",
+    "They were made without clappers",
+    "They were used in silence by monks",
+    "They were cast from muted bronze"
+   ],
+   "correct": "They resembled silent church bell-ropes",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Early dumbbells were weighted ropes like those used to ring church bells, hence 'dumb' (silent) bells.",
+   "source": {
+    "url": "https://www.buzzfeed.com/tomchivers/the-delightful-and-unexpected-origins-of-words",
+    "title": "46 Delightful And Surprising Word Origins"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which poet invented 'pandemonium' in Paradise Lost as the name of Hell's capital?",
+   "answers": [
+    "John Milton",
+    "John Dryden",
+    "Edmund Spenser",
+    "Andrew Marvell"
+   ],
+   "correct": "John Milton",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Milton coined it to mean 'place of all the demons'.",
+   "source": {
+    "url": "https://www.buzzfeed.com/tomchivers/the-delightful-and-unexpected-origins-of-words",
+    "title": "46 Delightful And Surprising Word Origins"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Oxymoron' derives from Greek words meaning which pair?",
+   "answers": [
+    "Sharp and dull",
+    "Wise and foolish",
+    "Hot and cold",
+    "Bitter and sweet"
+   ],
+   "correct": "Sharp and dull",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Oxys 'sharp' plus moros 'dull', so the word is itself an oxymoron.",
+   "source": {
+    "url": "https://www.buzzfeed.com/tomchivers/the-delightful-and-unexpected-origins-of-words",
+    "title": "46 Delightful And Surprising Word Origins"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Malaria' comes from medieval Italian words describing miasma from swamps near which city?",
+   "answers": [
+    "Rome",
+    "Venice",
+    "Naples",
+    "Pisa"
+   ],
+   "correct": "Rome",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Mal aria, 'bad air', described the miasma around the swamps of Rome.",
+   "source": {
+    "url": "https://pleated-jeans.com/2026/03/31/list-of-word-origins/",
+    "title": "24 Fascinating Word Origins You Can Pretend You Already Knew"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "English 'clue' derives from Middle English 'clew'. What did 'clew' mean?",
+   "answers": [
+    "A ball of yarn",
+    "A trail of footprints",
+    "A knotted rope",
+    "A lantern"
+   ],
+   "correct": "A ball of yarn",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The Theseus myth made a ball of yarn a figurative guide to solving a problem.",
+   "source": {
+    "url": "https://pleated-jeans.com/2026/03/31/list-of-word-origins/",
+    "title": "24 Fascinating Word Origins You Can Pretend You Already Knew"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Calculus' and 'abacus' share an origin in 'calx'. What does the Latin word mean?",
+   "answers": [
+    "Stone",
+    "Counting",
+    "Heel",
+    "Salt"
+   ],
+   "correct": "Stone",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Pebbles were used for counting, so calx 'stone' underlies calculate and calculus.",
+   "source": {
+    "url": "https://pleated-jeans.com/2026/03/31/list-of-word-origins/",
+    "title": "24 Fascinating Word Origins You Can Pretend You Already Knew"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Shampoo' comes from a Hindi verb meaning what?",
+   "answers": [
+    "To press or knead muscles",
+    "To wash hair",
+    "To anoint with oil",
+    "To cleanse with water"
+   ],
+   "correct": "To press or knead muscles",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Hindi campna meant to press or knead muscles, a massage.",
+   "source": {
+    "url": "https://www.mentalfloss.com/language/words/interesting-etymologies-everyday-words",
+    "title": "The Interesting Etymologies of 71 Everyday Words"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Parasite' comes from Ancient Greek meaning what, originally describing people at someone else's table?",
+   "answers": [
+    "Eating beside",
+    "Living within",
+    "Feeding upon",
+    "Sitting apart"
+   ],
+   "correct": "Eating beside",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Greek para 'beside' plus sitos 'food' described table-guests who ate at another's expense.",
+   "source": {
+    "url": "https://www.buzzfeed.com/tomchivers/the-delightful-and-unexpected-origins-of-words",
+    "title": "46 Delightful And Surprising Word Origins"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "One origin story says which poet coined 'gerrymander' at a dinner party in 1812?",
+   "answers": [
+    "Richard Alsop",
+    "Joel Barlow",
+    "Philip Freneau",
+    "Timothy Dwight"
+   ],
+   "correct": "Richard Alsop",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Alsop, a Connecticut Wit, is credited in one origin story.",
+   "source": {
+    "url": "https://www.mentalfloss.com/language/words/interesting-etymologies-everyday-words",
+    "title": "The Interesting Etymologies of 71 Everyday Words"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The 'hamburger' was named after what, despite folk etymology linking it to ham?",
+   "answers": [
+    "The city of Hamburg",
+    "A Hamburg butcher",
+    "A ship's cook",
+    "A German general"
+   ],
+   "correct": "The city of Hamburg",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Folk etymology created 'cheeseburger' and the like, but the original name came from Hamburg.",
+   "source": {
+    "url": "https://www.oxfordlearnersdictionaries.com/definition/english/folk-etymology",
+    "title": "folk etymology noun - Oxford Learner's Dictionaries"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The game name 'Jenga' comes from the Swahili verb 'kujenga'. What does it mean?",
+   "answers": [
+    "To build",
+    "To stack",
+    "To fall",
+    "To play"
+   ],
+   "correct": "To build",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Kujenga means 'to build'.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/English_words_of_African_origin",
+    "title": "English words of African origin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Apartheid' comes from Afrikaans and literally means what?",
+   "answers": [
+    "Separateness",
+    "Segregation",
+    "Apartment",
+    "Isolation"
+   ],
+   "correct": "Separateness",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Apartheid is Afrikaans for 'separateness'.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/English_words_of_African_origin",
+    "title": "English words of African origin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Ammonia' is linked via the Egyptian language to which god?",
+   "answers": [
+    "Amun",
+    "Ra",
+    "Thoth",
+    "Osiris"
+   ],
+   "correct": "Amun",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Ammonia derives from the Egyptian god Amun, via salts found near his temple.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/English_words_of_African_origin",
+    "title": "English words of African origin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Adinkra', visual symbols representing concepts or aphorisms, comes from which language?",
+   "answers": [
+    "Akan",
+    "Yoruba",
+    "Wolof",
+    "Swahili"
+   ],
+   "correct": "Akan",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Adinkra comes from the Akan languages of Ghana.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/English_words_of_African_origin",
+    "title": "English words of African origin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'jive' is possibly from 'jev' in which language?",
+   "answers": [
+    "Wolof",
+    "Zulu",
+    "Hausa",
+    "Igbo"
+   ],
+   "correct": "Wolof",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Jive is possibly from Wolof jev.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/English_words_of_African_origin",
+    "title": "English words of African origin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The colour name 'chartreuse' owes its existence to a liqueur made by which group?",
+   "answers": [
+    "Carthusian monks",
+    "Benedictine monks",
+    "Cistercian nuns",
+    "Trappist brewers"
+   ],
+   "correct": "Carthusian monks",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "The colour was named after the liqueur of the Carthusians.",
+   "source": {
+    "url": "https://www.mentalfloss.com/language/words/interesting-etymologies-everyday-words",
+    "title": "The Interesting Etymologies of 71 Everyday Words"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'Companion' joins Latin 'com' with 'panis'. What does 'panis' mean?",
+   "answers": [
+    "Bread or food",
+    "Path",
+    "Friend",
+    "Table"
+   ],
+   "correct": "Bread or food",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "A companion is literally someone you share bread with.",
+   "source": {
+    "url": "https://www.mentalfloss.com/language/words/interesting-etymologies-everyday-words",
+    "title": "The Interesting Etymologies of 71 Everyday Words"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What were treadmills originally used for in Victorian times?",
+   "answers": [
+    "Punishing prisoners",
+    "Grinding in factories",
+    "Training soldiers",
+    "Drawing water"
+   ],
+   "correct": "Punishing prisoners",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Prisoners powered a mill that crushed corn or rocks.",
+   "source": {
+    "url": "https://www.buzzfeed.com/tomchivers/the-delightful-and-unexpected-origins-of-words",
+    "title": "46 Delightful And Surprising Word Origins"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which figure of speech is the repetition of a word or phrase at the start of successive clauses?",
+   "answers": [
+    "Anaphora",
+    "Epistrophe",
+    "Anadiplosis",
+    "Symploce"
+   ],
+   "correct": "Anaphora",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Anaphora repeats words at the beginning of successive clauses.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Figure_of_speech",
+    "title": "Figure of speech"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is omitted in the figure of speech called asyndeton?",
+   "answers": [
+    "Conjunctions",
+    "Verbs",
+    "Articles",
+    "Pronouns"
+   ],
+   "correct": "Conjunctions",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Asyndeton omits conjunctions between related clauses.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/articles/figure_of_speech",
+    "title": "Figure of speech - Wikiwand"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which term describes the repetition of vowel sounds, as in 'Smooth move'?",
+   "answers": [
+    "Assonance",
+    "Consonance",
+    "Alliteration",
+    "Euphony"
+   ],
+   "correct": "Assonance",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Assonance is repetition of vowel sounds.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/articles/figure_of_speech",
+    "title": "Figure of speech - Wikiwand"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which figure of speech questions whether a word is properly used to characterize a subject?",
+   "answers": [
+    "Aphorismus",
+    "Aphorism",
+    "Apophasis",
+    "Aporia"
+   ],
+   "correct": "Aphorismus",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Aphorismus is a statement calling into question the proper use of a word.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/articles/figure_of_speech",
+    "title": "Figure of speech - Wikiwand"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Calling the actions of the U.S. president 'actions of the White House' is an example of which trope?",
+   "answers": [
+    "Metonymy",
+    "Synecdoche",
+    "Metalepsis",
+    "Antonomasia"
+   ],
+   "correct": "Metonymy",
+   "difficulty": "hard",
+   "category": "Words",
+   "explain": "Metonymy substitutes something closely associated for the thing meant.",
+   "source": {
+    "url": "https://simple.wikipedia.org/wiki/Figure_of_speech",
+    "title": "Figure of speech"
    },
    "ai_written": true
   }

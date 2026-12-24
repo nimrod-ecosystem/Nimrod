@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Ancient world trivia (hard)",
- "description": "50 hard questions about prehistory and the early civilizations: Mesopotamia, Egypt, the Indus, China, the Americas. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "88 hard questions about prehistory and the early civilizations: Mesopotamia, Egypt, the Indus, China, the Americas. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -925,6 +925,701 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/History_of_the_Maya_civilization",
     "title": "History of the Maya civilization"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Sumerian King List says which king of Kish was a shepherd who ascended to heaven and put all countries in order?",
+   "answers": [
+    "Etana",
+    "Enmebaragesi",
+    "Balih",
+    "Aga"
+   ],
+   "correct": "Etana",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The list names Etana, the shepherd, as the king who ascended to heaven, and credits him with a 1,500-year reign.",
+   "source": {
+    "url": "https://www.livius.org/sources/content/anet/266-the-sumerian-king-list",
+    "title": "The Sumerian King List"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "The Sumerian King List gives Gilgamesh, king of Uruk, which title tied to a place?",
+   "answers": [
+    "Lord of Kulaba",
+    "Lord of Eridu",
+    "Lord of Nippur",
+    "Lord of Lagash"
+   ],
+   "correct": "Lord of Kulaba",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The king list calls Gilgamesh lord of Kulaba, a district of Uruk, and gives him a reign of 126 years.",
+   "source": {
+    "url": "https://kids.kiddle.co/Sumerian_King_List",
+    "title": "Sumerian King List facts for kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Sumerian poem 'Gilgamesh and Aga', Gilgamesh revolts against an overlord who is king of which city?",
+   "answers": [
+    "Kish",
+    "Ur",
+    "Lagash",
+    "Umma"
+   ],
+   "correct": "Kish",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The poem describes Gilgamesh's revolt against Aga of Kish, whose city held hegemony over Sumer before Uruk defeated it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gilgamesh",
+    "title": "Gilgamesh"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which king of Kish, said to have destroyed the weapons of Elam, is the earliest ruler on the Sumerian King List confirmed by contemporary inscriptions?",
+   "answers": [
+    "Enmebaragesi",
+    "Etana",
+    "Aga",
+    "Gilgamesh"
+   ],
+   "correct": "Enmebaragesi",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Enmebaragesi's name appears on a surviving vase fragment, which makes him the earliest king on the list attested archaeologically.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Enmebaragesi",
+    "title": "Enmebaragesi"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "According to the Sumerian King List, which son of Gilgamesh ruled Uruk after him for 30 years?",
+   "answers": [
+    "Ur-Nungal",
+    "Enmekar",
+    "Lugalbanda",
+    "Meskiaggasher"
+   ],
+   "correct": "Ur-Nungal",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The list names Ur-Nungal as Gilgamesh's son and successor, with a reign of 30 years.",
+   "source": {
+    "url": "https://kids.kiddle.co/Sumerian_King_List",
+    "title": "Sumerian King List facts for kids"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Enheduanna resumed her priestly service under which nephew of hers, a king of Akkad?",
+   "answers": [
+    "Naram-Sin",
+    "Rimush",
+    "Shar-kali-sharri",
+    "Manishtushu"
+   ],
+   "correct": "Naram-Sin",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "After her exile she was restored to office and served again during the reign of her nephew Naram-Sin.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/history/enheduanna/",
+    "title": "Enheduanna - EBSCO Research Starters"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which British archaeologist found the shattered alabaster disk of Enheduanna at Ur in 1927?",
+   "answers": [
+    "Leonard Woolley",
+    "Austen Henry Layard",
+    "Howard Carter",
+    "Flinders Petrie"
+   ],
+   "correct": "Leonard Woolley",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Woolley found the disk during his excavations at Ur. Its reverse names her as wife of Nanna and daughter of Sargon.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/Enheduanna",
+    "title": "Enheduanna - Wikiwand"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "The Sumerian name Enheduanna is usually rendered as what?",
+   "answers": [
+    "High priestess, ornament of heaven",
+    "Daughter of the moon, light of Ur",
+    "Servant of Inanna, voice of Akkad",
+    "Lady of the temple, wife of the king"
+   ],
+   "correct": "High priestess, ornament of heaven",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The Morgan Library explains that the name means 'high priestess, ornament of heaven' and was taken on her appointment at Ur.",
+   "source": {
+    "url": "https://www.themorgan.org/blog/she-who-wrote-enheduanna-and-women-mesopotamia",
+    "title": "She Who Wrote: Enheduanna and Women of Mesopotamia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Hittite king, a brother of Muwatalli II, concluded the peace treaty with Ramesses II?",
+   "answers": [
+    "Hattusili III",
+    "Mursili II",
+    "Urhi-Teshub",
+    "Suppiluliuma I"
+   ],
+   "correct": "Hattusili III",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Hattusili III was Muwatalli II's younger brother. He made the treaty with Ramesses II in the pharaoh's 21st year, about 1258 BCE.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nineteenth_Dynasty_of_Egypt",
+    "title": "Nineteenth Dynasty of Egypt"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which pharaoh first captured Kadesh but then conceded it to Muwatalli of Hatti in an informal peace?",
+   "answers": [
+    "Seti I",
+    "Thutmose III",
+    "Ramesses I",
+    "Horemheb"
+   ],
+   "correct": "Seti I",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Seti I took Kadesh and then gave it up to the Hittite king Muwatalli, which set the stage for his son Ramesses II's campaigns.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nineteenth_Dynasty_of_Egypt",
+    "title": "Nineteenth Dynasty of Egypt"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Kadesh, site of the clash between Ramesses II and Muwatalli II, stood on which river?",
+   "answers": [
+    "Orontes",
+    "Euphrates",
+    "Jordan",
+    "Litani"
+   ],
+   "correct": "Orontes",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Kadesh lay on the Orontes, just upstream of Lake Homs near the modern Lebanon–Syria border.",
+   "source": {
+    "url": "https://egypt-museum.com/battle-of-kadesh/",
+    "title": "Battle of Kadesh - Egypt Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Hittite-language cuneiform copy of the Egyptian–Hittite treaty was discovered at which site?",
+   "answers": [
+    "Boğazköy",
+    "Ugarit",
+    "Kültepe",
+    "Alalakh"
+   ],
+   "correct": "Boğazköy",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The Hittite version was found at Boğazköy in Türkiye, the site of the Hittite capital Hattusa, and is now in Istanbul.",
+   "source": {
+    "url": "https://egypt-museum.com/battle-of-kadesh/",
+    "title": "Battle of Kadesh - Egypt Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Snefru's Bent Pyramid, the first of his two pyramids at one site, stands at which location?",
+   "answers": [
+    "Dahshur",
+    "Meidum",
+    "Abusir",
+    "Zawyet el-Aryan"
+   ],
+   "correct": "Dahshur",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Snefru built both the Bent Pyramid and the Red Pyramid at Dahshur. The Bent Pyramid's angle was reduced partway up after cracks appeared.",
+   "source": {
+    "url": "https://www.ancient-egypt-online.com/ancient-egyptian-pyramids.html",
+    "title": "The Ancient Egyptian Pyramids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which pyramid, probably built in Snefru's reign, was begun as a step structure and later given a smooth casing to make it the earliest true pyramid?",
+   "answers": [
+    "Meidum",
+    "Layer Pyramid",
+    "Red Pyramid",
+    "Pyramid of Userkaf"
+   ],
+   "correct": "Meidum",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The Meidum pyramid was the last royal tomb built in steps and was later given a smooth outer casing.",
+   "source": {
+    "url": "https://www.uc.edu/content/dam/refresh/cont-ed-62/olli/21-fall/egypt2.pdf",
+    "title": "The 3,000 Year Reign of the Pharaohs and Queens of Egypt - Part 2"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The oldest known life-sized Egyptian statue, found in a serdab at Saqqara, depicts which king?",
+   "answers": [
+    "Djoser",
+    "Khufu",
+    "Khasekhemwy",
+    "Narmer"
+   ],
+   "correct": "Djoser",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "A limestone statue of Djoser from his pyramid serdab at Saqqara is the oldest known life-sized Egyptian statue.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Djoser",
+    "title": "Djoser"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "After Djoser's step pyramid, Old Kingdom kings were buried in the north rather than at which earlier royal burial site?",
+   "answers": [
+    "Abydos",
+    "Hierakonpolis",
+    "Thebes",
+    "Elephantine"
+   ],
+   "correct": "Abydos",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Earlier kings were buried at Abydos. From Djoser onward, Old Kingdom kings were buried in the north.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pyramid_of_Djoser",
+    "title": "Pyramid of Djoser"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Narmer Palette was found in a temple of which god at Hierakonpolis (Nekhen)?",
+   "answers": [
+    "Horus",
+    "Ra",
+    "Osiris",
+    "Amun"
+   ],
+   "correct": "Horus",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Quibell and Green found it in 1897–98 in the temple of Horus at Nekhen, the city the Greeks called Hierakonpolis.",
+   "source": {
+    "url": "https://egyptianmuseumcairo.eg/artefacts/narmer-palette-collection/",
+    "title": "Narmer Palette - Egyptian Museum Cairo"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which British archaeologist, working with Frederick Green, found the Narmer Palette in 1897–98?",
+   "answers": [
+    "James Quibell",
+    "Flinders Petrie",
+    "Walter Emery",
+    "Howard Carter"
+   ],
+   "correct": "James Quibell",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "James Quibell and Frederick Green discovered the palette in the temple of Horus at Hierakonpolis.",
+   "source": {
+    "url": "https://egyptianmuseumcairo.eg/artefacts/narmer-palette-collection/",
+    "title": "Narmer Palette - Egyptian Museum Cairo"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "The intertwined necks of two serpopards on the Narmer Palette are thought to represent what?",
+   "answers": [
+    "Upper and Lower Egypt under royal control",
+    "The Nile's annual flood and its retreat",
+    "The sun's rising and its setting",
+    "Horus and Seth reconciled"
+   ],
+   "correct": "Upper and Lower Egypt under royal control",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The Egyptian Ministry says the restrained serpopards are thought to show Upper and Lower Egypt brought under the king's control.",
+   "source": {
+    "url": "https://egymonuments.gov.eg/en/collections/narmer-palette-1",
+    "title": "Narmer Palette - Ministry of Tourism and Antiquities"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which German archaeologist found a year label of Narmer at Abydos in 1993 showing the same scene as the palette?",
+   "answers": [
+    "Günter Dreyer",
+    "Ludwig Borchardt",
+    "Walter Emery",
+    "Hermann Junker"
+   ],
+   "correct": "Günter Dreyer",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Dreyer's 1993 find at Abydos is taken by most Egyptologists to show a real event.",
+   "source": {
+    "url": "https://the-epoch-institute.org/encyclopedia/narmer",
+    "title": "Narmer - The Epoch Institute"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which archaeologist unearthed the first plastered skulls at Jericho and read them as venerated male ancestors?",
+   "answers": [
+    "Kathleen Kenyon",
+    "John Garstang",
+    "Dorothy Garrod",
+    "James Mellaart"
+   ],
+   "correct": "Kathleen Kenyon",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Kenyon found seven plastered skulls at Jericho in 1953. Her reading of them as ancestors became widely influential.",
+   "source": {
+    "url": "https://repositories.lib.utexas.edu/server/api/core/bitstreams/492f0189-db77-47d7-8dae-c7dec76a7001/content",
+    "title": "The Plastered Skulls - Denise Schmandt-Besserat"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "At which Jordanian Neolithic site were large plaster statues with striking eyes made and deliberately buried?",
+   "answers": [
+    "'Ain Ghazal",
+    "Tell Aswad",
+    "Beidha",
+    "Nahal Hemar"
+   ],
+   "correct": "'Ain Ghazal",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "'Ain Ghazal in Jordan produced large plaster statues with strongly rendered faces and eyes, which were deliberately buried.",
+   "source": {
+    "url": "https://tastepeler.net/learn/why-were-neolithic-people-obsessed-with-heads/",
+    "title": "Why were Neolithic people so interested in human heads?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At Çatalhöyük, which group of burials was treated differently, with beads and red ochre?",
+   "answers": [
+    "Children",
+    "Elderly men",
+    "Women",
+    "Elite warriors"
+   ],
+   "correct": "Children",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Çatalhöyük burials show little variation by wealth or gender. Only children's bodies were decorated with beads and covered with ochre.",
+   "source": {
+    "url": "https://openwa.pressbooks.pub/worldhistoryto500ce/chapter/art-of-the-stone-age-2/",
+    "title": "Primary Sources: Neolithic Art and Architecture"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which animal's skulls and horns were the most striking installations set into walls and platforms at Çatalhöyük?",
+   "answers": [
+    "Bull",
+    "Leopard",
+    "Vulture",
+    "Wild boar"
+   ],
+   "correct": "Bull",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The most striking animal installations at Çatalhöyük are bull bucrania, plastered and painted into the architecture.",
+   "source": {
+    "url": "https://openwa.pressbooks.pub/worldhistoryto500ce/chapter/art-of-the-stone-age-2/",
+    "title": "Primary Sources: Neolithic Art and Architecture"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Harappan port town of Lothal stood on which river, a tributary of the Sabarmati?",
+   "answers": [
+    "Bhogava",
+    "Ghaggar",
+    "Narmada",
+    "Luni"
+   ],
+   "correct": "Bhogava",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Lothal was a Harappan port along the Bhogava River, a tributary of the Sabarmati, near the Gulf of Khambhat.",
+   "source": {
+    "url": "https://factsanddetails.com/india/History/sub7_1a/entry-7116.html",
+    "title": "Great Cities of the Indus Valley Civilization"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dholavira in Gujarat is especially noted for which feature of its city planning?",
+   "answers": [
+    "Massive rock-cut water reservoirs",
+    "A sunken granary on a platform",
+    "A vast brick-lined dockyard",
+    "Terraced fire altars"
+   ],
+   "correct": "Massive rock-cut water reservoirs",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Dholavira had a distinctive water management system with massive reservoirs and channels cut into the rock.",
+   "source": {
+    "url": "https://maloneuniversity.org/department/history/ancient/indus/home",
+    "title": "Indus Valley Civilization - Malone University"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mehrgarh, an early Indus-region farming settlement, lies in which region?",
+   "answers": [
+    "Balochistan",
+    "Sindh",
+    "Gujarat",
+    "Punjab"
+   ],
+   "correct": "Balochistan",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Mehrgarh in Balochistan is described as the oldest agricultural village of the Indus region and a Neolithic precursor to later urban sites.",
+   "source": {
+    "url": "https://factsanddetails.com/india/History/sub7_1a/entry-7116.html",
+    "title": "Great Cities of the Indus Valley Civilization"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is Erlitou's importance in early Chinese bronze working, according to a Journal of Asian Studies article?",
+   "answers": [
+    "First to use bronze to cast ritual vessels",
+    "First culture anywhere in China to use bronze",
+    "First to cast bronze using the lost-wax method",
+    "First to cast bronze weapons in iron molds"
+   ],
+   "correct": "First to use bronze to cast ritual vessels",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The article says Erlitou was not the first culture to use bronze, but it was the first to use it to cast ritual vessels.",
+   "source": {
+    "url": "https://os.pennds.org/archaeobib_filestore/pdf_articles/JAS/2007_66_2_Allan.pdf",
+    "title": "Erlitou and the Formation of Chinese Civilization"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why was the Erligang-culture site of Panlongcheng in Hubei probably used?",
+   "answers": [
+    "To secure distant copper and tin resources",
+    "To guard the Yellow River crossings",
+    "To control the salt trade from the coast",
+    "To supply jade to the Shang court"
+   ],
+   "correct": "To secure distant copper and tin resources",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Zhengzhou lacked local copper and tin, so outlying sites like Panlongcheng were probably used to secure distant metal supplies.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Erligang_culture",
+    "title": "Erligang culture"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which feature is characteristic of many bronze masks from Sanxingdui, which have no parallel elsewhere in Bronze Age China?",
+   "answers": [
+    "Protruding pupils",
+    "Inlaid jade teeth",
+    "Taotie horns",
+    "Gilded cheeks"
+   ],
+   "correct": "Protruding pupils",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Sanxingdui's distinctive objects show an obsession with protruding pupils and almond-shaped eyes.",
+   "source": {
+    "url": "https://asianartnewspaper.com/ancient-china-sanxingdui/",
+    "title": "Ancient China: Sanxingdui - Asian Art Newspaper"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Shang and early Western Zhou bronzes, what function did the jia vessel serve?",
+   "answers": [
+    "A wine vessel",
+    "A grain steamer",
+    "A water basin",
+    "A cooking cauldron"
+   ],
+   "correct": "A wine vessel",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The jia was a prominent Shang and early Western Zhou bronze type that functioned as a wine vessel.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jia_(vessel)",
+    "title": "Jia (vessel)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Chavín de Huántar lies in the highlands of which present-day Peruvian region?",
+   "answers": [
+    "Ancash",
+    "Cusco",
+    "La Libertad",
+    "Ayacucho"
+   ],
+   "correct": "Ancash",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The best-known Chavín site sits in the Andean highlands of the present-day Ancash Region.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Chav%C3%ADn_culture",
+    "title": "Chavín culture"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Sculptures at the Zapotec capital Monte Albán show which foreign visitors meeting the Zapotec elite?",
+   "answers": [
+    "Teotihuacano diplomats",
+    "Olmec priests",
+    "Maya scribes",
+    "Toltec merchants"
+   ],
+   "correct": "Teotihuacano diplomats",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Monte Albán sculptures depict Teotihuacano diplomats with the Zapotec elite, suggesting mostly peaceful contact.",
+   "source": {
+    "url": "https://human.libretexts.org/Bookshelves/History/World_History/World_History_1:_to_1500_(OpenStax)/Unit_2:_States_and_Empires_1000_BCE500_CE/08:_The_Americas_in_Ancient_Times/8.03:_Early_Cultures_and_Civilizations_in_the_Americas",
+    "title": "Early Cultures and Civilizations in the Americas - OpenStax"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Unlike the Moche in their large cities, how did the Nazca people mostly live?",
+   "answers": [
+    "In small villages",
+    "In mountaintop fortresses",
+    "In a single capital",
+    "In nomadic camps"
+   ],
+   "correct": "In small villages",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The Nazca of the dry southern Peruvian coast lived mostly in small villages, unlike the Moche.",
+   "source": {
+    "url": "https://human.libretexts.org/Bookshelves/History/World_History/World_History_1:_to_1500_(OpenStax)/Unit_2:_States_and_Empires_1000_BCE500_CE/08:_The_Americas_in_Ancient_Times/8.03:_Early_Cultures_and_Civilizations_in_the_Americas",
+    "title": "Early Cultures and Civilizations in the Americas - OpenStax"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The stepped Temple of the Sun at Moche, 41 metres high, was built entirely from what?",
+   "answers": [
+    "Sun-dried unfired bricks",
+    "Cut limestone blocks",
+    "Fired clay bricks",
+    "Basalt and rubble"
+   ],
+   "correct": "Sun-dried unfired bricks",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "HistoryWorld notes that the Moche pyramid was built entirely of unfired bricks dried in the sun.",
+   "source": {
+    "url": "https://www.historyworld.net/history/Andeancivilization/243",
+    "title": "History of Andean Civilization"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was discovered in the 1980s buried beneath Teotihuacan's Temple of the Feathered Serpent?",
+   "answers": [
+    "More than a hundred possible sacrificial victims",
+    "A royal tomb with jade masks",
+    "A hoard of obsidian blades",
+    "A sealed observatory chamber"
+   ],
+   "correct": "More than a hundred possible sacrificial victims",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "The temple is notable partly because over a hundred possibly sacrificial victims were found buried beneath it in the 1980s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Temple_of_the_Feathered_Serpent,_Teotihuacan",
+    "title": "Temple of the Feathered Serpent, Teotihuacan"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which architectural style, typical of Teotihuacan, was used for the Pyramid of the Feathered Serpent?",
+   "answers": [
+    "Talud-tablero",
+    "Corbel vault",
+    "Stepped apron",
+    "Rusticated ashlar"
+   ],
+   "correct": "Talud-tablero",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Smarthistory says the Pyramid of the Feathered Serpent was built in the talud-tablero style, like much else at Teotihuacan.",
+   "source": {
+    "url": "https://smarthistory.org/teotihuacan-2/",
+    "title": "Teotihuacan - Smarthistory"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which is the smallest of Teotihuacan's three giant pyramids?",
+   "answers": [
+    "Temple of the Feathered Serpent",
+    "Pyramid of the Sun",
+    "Pyramid of the Moon",
+    "Temple of the Jaguars"
+   ],
+   "correct": "Temple of the Feathered Serpent",
+   "difficulty": "hard",
+   "category": "Ancient world",
+   "explain": "Science News describes the Feathered Serpent temple as the smallest of the three giant pyramids at Teotihuacan.",
+   "source": {
+    "url": "https://www.sciencenews.org/article/lasers-lidar-mexican-pyramid-maya-teotihuacan-temple-feathered-serpent-tikal",
+    "title": "Lasers reveal construction inspired by Mexican pyramids in Maya ruins"
    },
    "ai_written": true
   }

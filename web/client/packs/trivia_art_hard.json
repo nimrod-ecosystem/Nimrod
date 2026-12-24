@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Art trivia (hard)",
- "description": "50 hard questions about visual art: painters, sculptors, famous works, movements, techniques, museums. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "99 hard questions about visual art: painters, sculptors, famous works, movements, techniques, museums. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -925,6 +925,906 @@
    "source": {
     "url": "http://www.visual-arts-cork.com/paintings-analysis/third-of-may-goya.htm",
     "title": "The Third of May 1808, Goya: Analysis"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before it became The Thinker, Rodin's figure for the top of The Gates of Hell was first known by which title?",
+   "answers": [
+    "The Dreamer",
+    "The Poet",
+    "The Philosopher",
+    "The Sage"
+   ],
+   "correct": "The Poet",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Conceived in 1880 as the crowning figure of the Gates, it was called The Poet because it represented Dante.",
+   "source": {
+    "url": "https://www.musee-rodin.fr/en/musee/collections/oeuvres/thinker",
+    "title": "The Thinker – Musée Rodin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The pose of Rodin's Thinker is said to owe much to the 1861 Ugolino by which French sculptor?",
+   "answers": [
+    "François Rude",
+    "Antoine-Louis Barye",
+    "Jean-Baptiste Carpeaux",
+    "Antoine Bourdelle"
+   ],
+   "correct": "Jean-Baptiste Carpeaux",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The Musée Rodin says the pose owes much to Carpeaux's Ugolino and to Michelangelo's seated Lorenzo de' Medici.",
+   "source": {
+    "url": "https://www.musee-rodin.fr/en/musee/collections/oeuvres/thinker",
+    "title": "The Thinker – Musée Rodin"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Foundry workers who first called the figure The Thinker noted its likeness to Michelangelo's statue of which person, known as Il Pensieroso?",
+   "answers": [
+    "Giuliano de' Medici",
+    "Cosimo de' Medici",
+    "Pope Julius II",
+    "Lorenzo de' Medici, Duke of Urbino"
+   ],
+   "correct": "Lorenzo de' Medici, Duke of Urbino",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Foundry workers saw the resemblance to Michelangelo's Il Pensieroso, his statue of Lorenzo de' Medici, Duke of Urbino.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Thinker",
+    "title": "The Thinker – Wikipedia"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "The Gates of Hell were cast in bronze only after Rodin's death because the French state never built which institution they were commissioned for?",
+   "answers": [
+    "A museum of decorative arts",
+    "A national opera house",
+    "A school of fine arts",
+    "A museum of sculpture casts"
+   ],
+   "correct": "A museum of decorative arts",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The doors were intended for a museum of decorative arts in Paris that was never built, so they were not cast in Rodin's lifetime.",
+   "source": {
+    "url": "https://artsandculture.google.com/asset/the-thinker-le-penseur/wwHKlXxAqdXw2w",
+    "title": "The Thinker (Le Penseur) – Google Arts & Culture"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Whose Gates of Paradise at the Florence Baptistery provided inspiration for the scope of Rodin's The Gates of Hell?",
+   "answers": [
+    "Lorenzo Ghiberti",
+    "Andrea Pisano",
+    "Donatello",
+    "Luca della Robbia"
+   ],
+   "correct": "Lorenzo Ghiberti",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Rodin's project had no precedent in scale, but drew inspiration from Ghiberti's Gates of Paradise.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Gates_of_Hell",
+    "title": "The Gates of Hell – Wikipedia"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Hokusai's signature on The Great Wave reads 'from the brush of Hokusai, changing his name to' which name?",
+   "answers": [
+    "Taito",
+    "Sori",
+    "Gakyojin",
+    "Iitsu"
+   ],
+   "correct": "Iitsu",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The inscription reads Hokusai aratame Iitsu hitsu, marking a change of artistic name.",
+   "source": {
+    "url": "https://www.britishmuseum.org/collection/object/A_1937-0710-0-147",
+    "title": "Under the Wave off Kanagawa – British Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ten designs added to Hokusai's Thirty-six Views of Mount Fuji were printed with what, in place of the blue outlines of the originals?",
+   "answers": [
+    "Gold-powder outlines",
+    "Red key-block outlines",
+    "Black outlines",
+    "Grey wash outlines"
+   ],
+   "correct": "Black outlines",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The series proved so popular that ten more designs were added, printed with black outlines instead of blue, making 46 prints.",
+   "source": {
+    "url": "https://art4.app/en/blog/great-wave-off-kanagawa-explained",
+    "title": "The Great Wave off Kanagawa Explained"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which publisher issued Hokusai's Under the Wave off Kanagawa under the Eijudo name?",
+   "answers": [
+    "Tsutaya Juzaburo",
+    "Moriya Jihei",
+    "Nishimuraya Yohachi",
+    "Kikuya Kozaburo"
+   ],
+   "correct": "Nishimuraya Yohachi",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The print was published by Nishimuraya Yohachi, whose firm was known as Eijudo.",
+   "source": {
+    "url": "https://www.famsf.org/artworks/under-the-wave-off-kanagawa-the-great-wave-from-the-series-thirty-six-views-of-mount-fuji",
+    "title": "Under the Wave off Kanagawa – Fine Arts Museums of San Francisco"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The first modern synthetic pigment used in The Great Wave, Prussian blue, was invented in which country?",
+   "answers": [
+    "China",
+    "Germany",
+    "The Netherlands",
+    "France"
+   ],
+   "correct": "Germany",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Prussian blue was invented in Germany and reached Japan through Dutch and Chinese trade.",
+   "source": {
+    "url": "https://www.famsf.org/artworks/under-the-wave-off-kanagawa-the-great-wave-from-the-series-thirty-six-views-of-mount-fuji",
+    "title": "Under the Wave off Kanagawa – Fine Arts Museums of San Francisco"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which artist echoed Hokusai's pairing of open sea, falling foam and a far mountain in The Sea off Satta in Suruga Province?",
+   "answers": [
+    "Kitagawa Utamaro",
+    "Utagawa Kuniyoshi",
+    "Keisai Eisen",
+    "Utagawa Hiroshige"
+   ],
+   "correct": "Utagawa Hiroshige",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Hiroshige's own late Thirty-six Views of Mount Fuji includes The Sea off Satta, which echoes Hokusai's composition.",
+   "source": {
+    "url": "https://www.thehistoryofart.org/hokusai/great-wave-off-kanagawa/",
+    "title": "Hokusai's Great Wave – The History of Art"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which institution did the Austrian state buy Klimt's The Kiss for, from its first exhibition in 1908?",
+   "answers": [
+    "The Kunsthistorisches Museum",
+    "The Moderne Galerie",
+    "The Albertina",
+    "The Vienna Secession"
+   ],
+   "correct": "The Moderne Galerie",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The state bought it for the recently founded Moderne Galerie, then housed in the Lower Belvedere.",
+   "source": {
+    "url": "https://www.belvedere.at/en/kiss-gustav-klimt",
+    "title": "The Kiss by Gustav Klimt – Belvedere"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Kiss was first shown, still unfinished, at which 1908 exhibition organised by Klimt's circle after leaving the Secession?",
+   "answers": [
+    "The Hagenbund exhibition",
+    "The Kunstschau",
+    "The Wiener Werkstätte show",
+    "The Internationale Kunstausstellung"
+   ],
+   "correct": "The Kunstschau",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Klimt and his circle organised the 1908 Kunstschau after leaving the Secession, and the painting appeared there.",
+   "source": {
+    "url": "https://academiaaesthetics.com/art/the-kiss-klimt",
+    "title": "The Kiss (Klimt) – Academia Aesthetics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Under what title was Klimt's The Kiss first exhibited?",
+   "answers": [
+    "The Embrace",
+    "Fulfilment",
+    "The Bridal Pair",
+    "The Lovers (Liebespaar)"
+   ],
+   "correct": "The Lovers (Liebespaar)",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The painting was first exhibited as Liebespaar, 'The Lovers', and the Belvedere still lists it that way.",
+   "source": {
+    "url": "https://sammlung.belvedere.at/objects/6678/der-kuss-liebespaar",
+    "title": "The Kiss (Lovers) – Belvedere collection"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Italian city's Byzantine mosaics, studied by Klimt in 1903, helped inspire his gold-leaf manner?",
+   "answers": [
+    "Venice",
+    "Palermo",
+    "Ravenna",
+    "Florence"
+   ],
+   "correct": "Ravenna",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Klimt's use of real gold leaf is linked to the Byzantine mosaics he studied at Ravenna in 1903.",
+   "source": {
+    "url": "https://www.artvestige.com/paintings/the-kiss-gustav-klimt",
+    "title": "The Kiss by Gustav Klimt – Artvestige"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was the trade of Gustav Klimt's father, Ernst Klimt the Elder?",
+   "answers": [
+    "Stained-glass maker",
+    "Gold engraver",
+    "Lithographer",
+    "Bronze caster"
+   ],
+   "correct": "Gold engraver",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Klimt's father was a gold engraver from a peasant family in Bohemia.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gustav_Klimt",
+    "title": "Gustav Klimt – Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Michelangelo's Sistine Chapel ceiling commission originally called for painting which subject?",
+   "answers": [
+    "Twelve prophets",
+    "Twelve sibyls",
+    "The four Evangelists",
+    "The twelve Apostles"
+   ],
+   "correct": "The twelve Apostles",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Julius II first asked for the Apostles only; Michelangelo expanded the scheme to hundreds of figures.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sistine_Chapel",
+    "title": "Sistine Chapel – Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which architect first proposed a scaffold suspended by ropes for painting the Sistine ceiling?",
+   "answers": [
+    "Giuliano da Sangallo",
+    "Donato Bramante",
+    "Baldassare Peruzzi",
+    "Antonio da Sangallo"
+   ],
+   "correct": "Donato Bramante",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Julius II's favoured architect Bramante proposed an aerial scaffold hung by ropes, which Michelangelo rejected.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sistine_Chapel",
+    "title": "Sistine Chapel – Wikipedia"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which of these Florentine painters was among those who painted the chapel's side-wall cycles in 1481–82?",
+   "answers": [
+    "Fra Angelico",
+    "Filippino Lippi",
+    "Domenico Ghirlandaio",
+    "Piero della Francesca"
+   ],
+   "correct": "Domenico Ghirlandaio",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The Moses and Christ cycles of 1481–82 were by Botticelli, Perugino, Ghirlandaio, Rosselli and others.",
+   "source": {
+    "url": "https://academiaaesthetics.com/art/sistine-chapel-ceiling",
+    "title": "Sistine Chapel ceiling – Academia Aesthetics"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which pope commissioned Michelangelo in 1533 to paint the altar wall, the future Last Judgment?",
+   "answers": [
+    "Leo X",
+    "Adrian VI",
+    "Sixtus IV",
+    "Clement VII"
+   ],
+   "correct": "Clement VII",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Clement VII commissioned the altar-wall fresco in 1533, two decades after the ceiling.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/history/michelangelo-paints-sistine-chapel/",
+    "title": "Michelangelo Paints the Sistine Chapel – EBSCO"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which project had Michelangelo begun in 1505 before Julius II diverted him to the Sistine ceiling in 1508?",
+   "answers": [
+    "The Medici Chapel",
+    "The tomb of Julius II",
+    "The facade of San Lorenzo",
+    "The Piccolomini altar"
+   ],
+   "correct": "The tomb of Julius II",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "He began the pope's tomb in 1505 and never finished it to his satisfaction.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/history/michelangelo-paints-sistine-chapel/",
+    "title": "Michelangelo Paints the Sistine Chapel – EBSCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which critic suggested the title Lavender Mist for Pollock's Number 1, 1950?",
+   "answers": [
+    "Harold Rosenberg",
+    "Meyer Schapiro",
+    "Clement Greenberg",
+    "Leo Steinberg"
+   ],
+   "correct": "Clement Greenberg",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Greenberg suggested the title, though the picture contains almost no lavender pigment.",
+   "source": {
+    "url": "https://www.nga.gov/stories/articles/energy-and-motion-jackson-pollocks-number-1-1950-lavender-mist",
+    "title": "The Energy and Motion of Pollock's Lavender Mist – National Gallery of Art"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "The National Gallery of Art lists Lavender Mist as oil, enamel and which metallic paint on canvas?",
+   "answers": [
+    "Bronze",
+    "Silver",
+    "Aluminum",
+    "Copper"
+   ],
+   "correct": "Aluminum",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The museum's medium line reads oil, enamel, and aluminum on canvas.",
+   "source": {
+    "url": "https://www.nga.gov/stories/articles/energy-and-motion-jackson-pollocks-number-1-1950-lavender-mist",
+    "title": "The Energy and Motion of Pollock's Lavender Mist – National Gallery of Art"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At which New York gallery was Lavender Mist shown in late 1950 with Autumn Rhythm and One: Number 31?",
+   "answers": [
+    "Sidney Janis Gallery",
+    "Art of This Century",
+    "Samuel Kootz Gallery",
+    "Betty Parsons Gallery"
+   ],
+   "correct": "Betty Parsons Gallery",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The three great canvases of summer 1950 were shown together at Betty Parsons Gallery.",
+   "source": {
+    "url": "https://academiaaesthetics.com/art/number-1-lavender-mist",
+    "title": "Lavender Mist – Academia Aesthetics"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which artist, one of the jurors, approved Pollock's submission so that Peggy Guggenheim accepted it into her show despite disliking it?",
+   "answers": [
+    "Hans Hofmann",
+    "Piet Mondrian",
+    "Willem de Kooning",
+    "Mark Rothko"
+   ],
+   "correct": "Piet Mondrian",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Guggenheim disliked the painting but accepted it once juror Mondrian approved.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Number_1,_1950_(Lavender_Mist)",
+    "title": "Number 1, 1950 (Lavender Mist) – Wikipedia"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which Ukrainian-born American painter's drip works, such as Milky Way of 1945, are said to have influenced Pollock?",
+   "answers": [
+    "Lee Krasner",
+    "Hedda Sterne",
+    "Janet Sobel",
+    "Louise Bourgeois"
+   ],
+   "correct": "Janet Sobel",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Sobel pioneered drip painting; Greenberg noted Pollock had seen her work in the 1940s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Janet_Sobel",
+    "title": "Janet Sobel – Wikipedia"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which Venetian cardinal commissioned Bernini's Ecstasy of Saint Teresa for his burial chapel?",
+   "answers": [
+    "Federico Cornaro",
+    "Scipione Borghese",
+    "Francesco Barberini",
+    "Pietro Ottoboni"
+   ],
+   "correct": "Federico Cornaro",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Cardinal Federico Cornaro chose the church for his funerary chapel, making Teresa a fitting subject.",
+   "source": {
+    "url": "https://news.artnet.com/art-world/bernini-the-ecstasy-of-saint-teresa-2659785",
+    "title": "Bernini's Ecstasy of Saint Teresa – Artnet News"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Santa Maria della Vittoria, home of the Ecstasy of Saint Teresa, belonged to which order?",
+   "answers": [
+    "The Capuchins",
+    "The Theatines",
+    "The Jesuits",
+    "The Discalced Carmelites"
+   ],
+   "correct": "The Discalced Carmelites",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Cornaro chose the church of the Discalced Carmelites, Teresa's own reform order.",
+   "source": {
+    "url": "https://news.artnet.com/art-world/bernini-the-ecstasy-of-saint-teresa-2659785",
+    "title": "Bernini's Ecstasy of Saint Teresa – Artnet News"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The chapel was commissioned during the papacy of which pope, when Bernini's papal patronage was reduced?",
+   "answers": [
+    "Urban VIII",
+    "Paul V",
+    "Innocent X",
+    "Clement IX"
+   ],
+   "correct": "Innocent X",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The commission came under Innocent X, when Bernini had reduced access to papal work.",
+   "source": {
+    "url": "https://sculptpedia.com/object.php?id=342",
+    "title": "Ecstasy of Saint Teresa – Sculptpedia"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Who are the half-length figures in the theatre-box reliefs on either side of the altar in the Cornaro Chapel?",
+   "answers": [
+    "Carmelite saints",
+    "Members of the Cornaro family",
+    "The Apostles",
+    "Venetian doges"
+   ],
+   "correct": "Members of the Cornaro family",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Bernini sculpted Cornaro family members in side 'boxes', as spectators of the saint's vision.",
+   "source": {
+    "url": "https://www.artchive.com/artwork/ecstasy-of-saint-teresa-gian-lorenzo-bernini-1645-1652/",
+    "title": "Ecstasy of Saint Teresa – Artchive"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the fresco on the Cornaro Chapel ceiling show, with light emanating from it?",
+   "answers": [
+    "God the Father",
+    "The Holy Spirit as a white dove",
+    "A choir of angels",
+    "The Cornaro coat of arms"
+   ],
+   "correct": "The Holy Spirit as a white dove",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The ceiling fresco shows the Holy Spirit as a dove, with light pouring from it.",
+   "source": {
+    "url": "https://smarthistory.org/bernini-ecstasy-of-st-teresa/",
+    "title": "Ecstasy of Saint Teresa – Smarthistory"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Whose small early copy of The Night Watch records details lost when the painting was cut down?",
+   "answers": [
+    "Govert Flinck",
+    "Ferdinand Bol",
+    "Nicolaes Maes",
+    "Gerrit Lundens"
+   ],
+   "correct": "Gerrit Lundens",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Lundens's copy, now in the National Gallery, preserves details lost when the canvas was trimmed, probably in 1715.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/gerrit-lundens-after-rembrandt-the-company-of-captain-banning-cocq-the-nightwatch",
+    "title": "Gerrit Lundens, after Rembrandt – National Gallery"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "The Night Watch was first placed in which headquarters of Amsterdam's civic guards?",
+   "answers": [
+    "The Waag",
+    "The Oude Kerk",
+    "The Stadhuis",
+    "The Kloveniersdoelen"
+   ],
+   "correct": "The Kloveniersdoelen",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The Rijksmuseum says it was placed in the Kloveniersdoelen, one of the civic guards' headquarters.",
+   "source": {
+    "url": "https://www.rijksmuseum.nl/en/stories/10-things/story/10-things-about-rembrandt-s-night-watch",
+    "title": "10 things about Rembrandt's Night Watch – Rijksmuseum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Rijksmuseum dates the first documented use of the name Night Watch to which century?",
+   "answers": [
+    "The 17th",
+    "The 18th",
+    "The 19th",
+    "The 20th"
+   ],
+   "correct": "The 18th",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The title is not original; it first appears in a document of 1797.",
+   "source": {
+    "url": "https://www.rijksmuseum.nl/en/stories/10-things/story/10-things-about-rembrandt-s-night-watch",
+    "title": "10 things about Rembrandt's Night Watch – Rijksmuseum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who owns The Night Watch, lending it to the Rijksmuseum?",
+   "answers": [
+    "The Dutch state",
+    "The City of Amsterdam",
+    "The Rijksmuseum Foundation",
+    "The House of Orange"
+   ],
+   "correct": "The City of Amsterdam",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The City of Amsterdam owns the painting and lends it to the Rijksmuseum.",
+   "source": {
+    "url": "https://www.thehistoryofart.org/rembrandt/night-watch/",
+    "title": "The Night Watch by Rembrandt – The History of Art"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who is the ensign carrying the company's colours behind the captain and lieutenant in The Night Watch?",
+   "answers": [
+    "Reijnier Engelen",
+    "Jan Visscher Cornelissen",
+    "Rombout Kemp",
+    "Willem van Ruytenburch"
+   ],
+   "correct": "Jan Visscher Cornelissen",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Behind the captain and lieutenant, the colours are carried by the ensign, Jan Visscher Cornelissen.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/The_Night_Watch",
+    "title": "The Night Watch – Wikiwand"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "What German term describes the rear-facing figure Friedrich used in Wanderer above the Sea of Fog?",
+   "answers": [
+    "Repoussoir",
+    "Staffage",
+    "Rückenfigur",
+    "Vedute"
+   ],
+   "correct": "Rückenfigur",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The Rückenfigur, a figure seen from behind, was a Friedrich favourite and this is its most famous example.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wanderer_above_the_Sea_of_Fog",
+    "title": "Wanderer above the Sea of Fog – Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The landscape in Wanderer above the Sea of Fog was composed from sketches of which mountains?",
+   "answers": [
+    "The Harz",
+    "The Riesengebirge",
+    "The Bavarian Alps",
+    "The Elbe Sandstone Mountains"
+   ],
+   "correct": "The Elbe Sandstone Mountains",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Friedrich sketched elements of the Elbe Sandstone Mountains in Saxony and Bohemia, then rearranged them in the studio.",
+   "source": {
+    "url": "https://the-epoch-institute.org/encyclopedia/wanderer-above-the-sea-of-fog",
+    "title": "Wanderer above the Sea of Fog – Epoch Institute"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Friedrich painting hangs in Vienna's Belvedere?",
+   "answers": [
+    "The Sea of Ice",
+    "Sea Beach in the Fog",
+    "Moonrise Over the Sea",
+    "Morning in the Riesengebirge"
+   ],
+   "correct": "Sea Beach in the Fog",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Sea Beach in the Fog (1807) hangs in the Belvedere in Vienna. The Sea of Ice is in Hamburg, and the other two are in Berlin.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_works_by_Caspar_David_Friedrich",
+    "title": "List of works by Caspar David Friedrich – Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which museum has Friedrich's Wanderer above the Sea of Fog been displayed since it was acquired in 1970?",
+   "answers": [
+    "Alte Nationalgalerie, Berlin",
+    "Neue Pinakothek, Munich",
+    "Albertinum, Dresden",
+    "Hamburger Kunsthalle"
+   ],
+   "correct": "Hamburger Kunsthalle",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The painting is in the Hamburger Kunsthalle, which acquired it in 1970.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wanderer_above_the_Sea_of_Fog",
+    "title": "Wanderer above the Sea of Fog – Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which dealer saw Warhol's soup can series in progress in 1962 and offered him a show at the Ferus Gallery?",
+   "answers": [
+    "Leo Castelli",
+    "Sidney Janis",
+    "Irving Blum",
+    "Ivan Karp"
+   ],
+   "correct": "Irving Blum",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Irving Blum visited Warhol's studio in May 1962 and offered him the Ferus show.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/Campbell's_Soup_Cans",
+    "title": "Campbell's Soup Cans – Wikiwand"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "From whom did Warhol begin learning silkscreen printing in late 1961, at Tiber Press?",
+   "answers": [
+    "Gerard Malanga",
+    "Rupert Smith",
+    "Floriano Vecchi",
+    "Billy Name"
+   ],
+   "correct": "Floriano Vecchi",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "In late 1961 Warhol learned silkscreen from Floriano Vecchi of Tiber Press.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Campbell%27s_Soup_Cans",
+    "title": "Campbell's Soup Cans – Wikipedia"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "What did Warhol put in place of the intricate medallion on each can's label?",
+   "answers": [
+    "A red star",
+    "A plain gold circle",
+    "A silver disc",
+    "A blank white oval"
+   ],
+   "correct": "A plain gold circle",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "Instead of the 'gold medal' medallion, Warhol substituted a plain gold circle.",
+   "source": {
+    "url": "https://www.history.com/articles/andy-warhol-1962-soup-can-paintings-meaning-reaction",
+    "title": "Andy Warhol's Soup Can Paintings – History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which pattern ringing the bottom edge of each can in Campbell's Soup Cans was handstamped, not painted?",
+   "answers": [
+    "Acanthus scroll",
+    "Greek key",
+    "Laurel wreath",
+    "Fleur-de-lys"
+   ],
+   "correct": "Fleur-de-lys",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "MoMA notes the paintings are hand-painted and the fleur-de-lys pattern at each can's base is handstamped.",
+   "source": {
+    "url": "https://www.moma.org/collection/works/79809",
+    "title": "Campbell's Soup Cans – MoMA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did Campbell's send Warhol after considering legal action over the Ferus exhibition?",
+   "answers": [
+    "A signed label",
+    "A case of tomato soup",
+    "An invoice for licensing",
+    "A cease-and-desist letter"
+   ],
+   "correct": "A case of tomato soup",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The company chose to watch public reaction and sent him a case of tomato soup.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/Campbell's_Soup_Cans",
+    "title": "Campbell's Soup Cans – Wikiwand"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which cousin of Lorenzo the Magnificent is credited by the Uffizi with commissioning Botticelli's Birth of Venus?",
+   "answers": [
+    "Piero de' Medici",
+    "Giuliano de' Medici",
+    "Cosimo de' Medici",
+    "Lorenzo di Pierfrancesco de' Medici"
+   ],
+   "correct": "Lorenzo di Pierfrancesco de' Medici",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The Uffizi's account says the painting was commissioned by Lorenzo di Pierfrancesco de' Medici.",
+   "source": {
+    "url": "https://artsandculture.google.com/asset/the-birth-of-venus-sandro-botticelli/MQEeq50LABEBVg?hl=en",
+    "title": "The Birth of Venus – Google Arts & Culture (Uffizi)"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which humanist is thought to have suggested the theme of Botticelli's Birth of Venus?",
+   "answers": [
+    "Marsilio Ficino",
+    "Poliziano",
+    "Pico della Mirandola",
+    "Leon Battista Alberti"
+   ],
+   "correct": "Poliziano",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The Uffizi says the theme was probably suggested by the humanist Poliziano.",
+   "source": {
+    "url": "https://artsandculture.google.com/asset/the-birth-of-venus-sandro-botticelli/MQEeq50LABEBVg?hl=en",
+    "title": "The Birth of Venus – Google Arts & Culture (Uffizi)"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Unusually for its time, the Birth of Venus was painted in tempera on what support?",
+   "answers": [
+    "Poplar panel",
+    "Copper plate",
+    "Canvas",
+    "Plaster"
+   ],
+   "correct": "Canvas",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "It is thin egg tempera on canvas, fairly unusual in Florence, where wooden panel was still standard.",
+   "source": {
+    "url": "https://artsandculture.google.com/asset/the-birth-of-venus-sandro-botticelli/MQEeq50LABEBVg?hl=en",
+    "title": "The Birth of Venus – Google Arts & Culture (Uffizi)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At which Medici property did Vasari describe the Birth of Venus in 1550, the first written mention?",
+   "answers": [
+    "Villa di Poggio a Caiano",
+    "Villa Careggi",
+    "Palazzo Medici",
+    "The Medici Villa of Castello"
+   ],
+   "correct": "The Medici Villa of Castello",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The Uffizi reports no written mention before Vasari described the picture at the Medici Villa of Castello.",
+   "source": {
+    "url": "https://www.thehistoryofart.org/sandro-botticelli/birth-of-venus/",
+    "title": "The Birth of Venus – The History of Art"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which ancient statue in the Medici collection does Botticelli's Venus closely resemble in pose?",
+   "answers": [
+    "The Venus de Milo",
+    "The Aphrodite of Knidos",
+    "The Medici Venus",
+    "The Venus Genetrix"
+   ],
+   "correct": "The Medici Venus",
+   "difficulty": "hard",
+   "category": "Art",
+   "explain": "The figure recalls classical sculpture and is very similar to the Medici Venus, which Botticelli certainly knew.",
+   "source": {
+    "url": "https://artsandculture.google.com/asset/the-birth-of-venus-sandro-botticelli/MQEeq50LABEBVg?hl=en",
+    "title": "The Birth of Venus – Google Arts & Culture (Uffizi)"
    },
    "ai_written": true
   }

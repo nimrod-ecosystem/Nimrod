@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Sports trivia (hard)",
- "description": "50 hard questions about rules, famous athletes, events and records that no longer change. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "98 hard questions about rules, famous athletes, events and records that no longer change. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -925,6 +925,884 @@
    "source": {
     "url": "https://www.tennismajors.com/atp/august-9-1938-the-day-rod-laver-was-born-tennis-majors-279971.html",
     "title": "August 9, 1938: The day Rod Laver was born | Tennis Majors"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Montana jumper, unknown to Fosbury at the time, was photographed going over a bar with the flop technique in 1963?",
+   "answers": [
+    "Reynaldo Brown",
+    "Bruce Quande",
+    "Ed Caruthers",
+    "John Thomas"
+   ],
+   "correct": "Bruce Quande",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Later research showed Bruce Quande of Montana was photographed flopping over a bar in 1963, before Fosbury's Olympic breakthrough.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.olympics.com/en/athletes/richard-douglas-fosbury",
+    "title": "Richard Douglas FOSBURY - Olympics.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The last time the straddle technique was used in an Olympic high jump competition was at which Games?",
+   "answers": [
+    "Los Angeles 1984",
+    "Moscow 1980",
+    "Barcelona 1992",
+    "Seoul 1988"
+   ],
+   "correct": "Seoul 1988",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Olympics.com notes the previously dominant straddle was last used at an Olympics in Seoul 1988.",
+   "source": {
+    "url": "https://www.olympics.com/en/news/dick-fosbury-fosbury-flop-game-changing-sport-techniques",
+    "title": "Dick Fosbury, the Fosbury Flop and four other techniques that revolutionised sport"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How many of the 40 high jumpers at the 1972 Munich Olympics used the Fosbury flop?",
+   "answers": [
+    "14",
+    "20",
+    "35",
+    "28"
+   ],
+   "correct": "28",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "By Munich 1972, 28 of the 40 competitors had adopted the flop, four years after Fosbury's gold.",
+   "source": {
+    "url": "https://worldathletics.org/heritage/news/dick-fosbury-flop",
+    "title": "50 years since the day Dick Fosbury revolutionised the high jump"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who won the bronze medal behind Fosbury and Ed Caruthers in the 1968 Olympic high jump?",
+   "answers": [
+    "Valery Skvortsov",
+    "Reynaldo Brown",
+    "Valentin Gavrilov",
+    "Valeriy Brumel"
+   ],
+   "correct": "Valentin Gavrilov",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The Soviet jumper Valentin Gavrilov took bronze in Mexico City, behind Fosbury (gold) and Caruthers (silver).",
+   "answerKind": "person",
+   "source": {
+    "url": "https://elogoat.com/articles/fosbury-flop/",
+    "title": "The Fosbury Flop: one jump that changed an event forever"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did the leader of the first Tour de France in 1903 wear to be identified, since there was no yellow jersey?",
+   "answers": [
+    "A white cap",
+    "A red sash",
+    "A yellow cap",
+    "A green armband"
+   ],
+   "correct": "A green armband",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Winner Maurice Garin wore a green armband; the yellow jersey only appeared later.",
+   "source": {
+    "url": "https://edition.cnn.com/2017/07/21/sport/tour-de-france-yellow-jersey/index.html",
+    "title": "Tour de France: The legend of the yellow jersey"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Belgian rider is credited with the first mention of wearing a coloured top as Tour leader, in 1913, at organiser Henri Desgrange's request?",
+   "answers": [
+    "Odile Defraye",
+    "Philippe Thys",
+    "Firmin Lambot",
+    "Lucien Petit-Breton"
+   ],
+   "correct": "Philippe Thys",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Philippe Thys said Desgrange asked him to wear a coloured top while leading in 1913, though the official yellow jersey dates from 1919.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://edition.cnn.com/2017/07/21/sport/tour-de-france-yellow-jersey/index.html",
+    "title": "Tour de France: The legend of the yellow jersey"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The yellow of the Tour de France leader's jersey is said to come from the paper of which newspaper, the race's founder?",
+   "answers": [
+    "Le Vélo",
+    "L'Équipe",
+    "Le Petit Journal",
+    "L'Auto"
+   ],
+   "correct": "L'Auto",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "L'Auto, which launched the Tour in 1903 to beat rival Le Vélo, was printed on yellow paper.",
+   "source": {
+    "url": "https://roadmancycling.com/blog/how-the-tour-de-france-started-dreyfus-affair",
+    "title": "How The Tour de France Started: The Dreyfus Affair & L'Auto"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What job did Maurice Garin, winner of the first Tour de France, do before becoming a professional cyclist?",
+   "answers": [
+    "Baker",
+    "Blacksmith",
+    "Chimney sweep",
+    "Butcher"
+   ],
+   "correct": "Chimney sweep",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Garin worked as a chimney sweep before turning professional.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Maurice_Garin",
+    "title": "Maurice Garin"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Herb Brooks was the last player cut from the US Olympic hockey team at which Games, where the US won gold?",
+   "answers": [
+    "Cortina d'Ampezzo 1956",
+    "Innsbruck 1964",
+    "Oslo 1952",
+    "Squaw Valley 1960"
+   ],
+   "correct": "Squaw Valley 1960",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Brooks was cut from the 1960 team that won gold at Squaw Valley, then played in the 1964 and 1968 Olympics.",
+   "source": {
+    "url": "https://usopm.org/herb-brooks/",
+    "title": "Herb Brooks - Ice Hockey Player & Coach"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where was the 1980 US Olympic hockey team seeded among the twelve teams in the final round at Lake Placid?",
+   "answers": [
+    "Fifth",
+    "Seventh",
+    "Ninth",
+    "Third"
+   ],
+   "correct": "Seventh",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The US entered the twelve-team final round seeded seventh before the Miracle on Ice.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Herb_Brooks",
+    "title": "Herb Brooks - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How many players from Herb Brooks' University of Minnesota teams were on the 1980 US Olympic hockey team?",
+   "answers": [
+    "Five",
+    "Seven",
+    "Eleven",
+    "Nine"
+   ],
+   "correct": "Nine",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Nine members of the 1980 team had played for Brooks' Golden Gophers.",
+   "source": {
+    "url": "https://assets.atlasobscura.com/places/miracle-on-ice-statue",
+    "title": "miracle on ice statue"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which medal did Herb Brooks' US team win when he coached it again at the 2002 Winter Olympics?",
+   "answers": [
+    "Gold",
+    "Bronze",
+    "Silver",
+    "None; it finished fourth"
+   ],
+   "correct": "Silver",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Brooks coached a team of NHL players to silver in 2002.",
+   "source": {
+    "url": "https://www.encyclopedia.com/sports/encyclopedias-almanacs-transcripts-and-maps/brooks-herb",
+    "title": "Brooks, Herb"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was George Foreman's record entering the Rumble in the Jungle: 40 wins, how many by knockout?",
+   "answers": [
+    "31",
+    "34",
+    "40",
+    "37"
+   ],
+   "correct": "37",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Foreman was 40-0 with 37 knockouts before facing Ali in Kinshasa.",
+   "source": {
+    "url": "https://edition.cnn.com/2024/10/30/sport/rumble-in-the-jungle-50-years-on-spt-intl",
+    "title": "Rumble in the Jungle: The fight that defined a decade, 50 years on"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who was the referee who counted out George Foreman in the Rumble in the Jungle?",
+   "answers": [
+    "Zack Clayton",
+    "Arthur Mercante",
+    "Harry Kessler",
+    "Ruby Goldstein"
+   ],
+   "correct": "Zack Clayton",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Referee Zack Clayton counted Foreman out in the eighth round.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.thefightcity.com/ali-vs-foreman/",
+    "title": "Ali vs Foreman -- The Legendary Rumble In The Jungle"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which contender did Foreman knock out in two rounds in January 1974 while preparing for Ali?",
+   "answers": [
+    "Jerry Quarry",
+    "Ron Lyle",
+    "Joe Frazier",
+    "Ken Norton"
+   ],
+   "correct": "Ken Norton",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Foreman defended his title against Ken Norton, stopping him in the second round.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://philboxing.com/story-172173",
+    "title": "50 Years of the Rumble in the Jungle: Little Known Facts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which stadium in Kinshasa was the Rumble in the Jungle held?",
+   "answers": [
+    "Stade Tata Raphaël, then called the 20th of May Stadium",
+    "The Palais du Peuple",
+    "The Stade Mobutu",
+    "The 24th of November Arena"
+   ],
+   "correct": "Stade Tata Raphaël, then called the 20th of May Stadium",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The fight took place at the 20th of May Stadium, now Stade Tata Raphaël.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Rumble_in_the_Jungle",
+    "title": "The Rumble in the Jungle"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What guaranteed purse did each fighter receive for the Rumble in the Jungle, then the largest in boxing history?",
+   "answers": [
+    "$2 million",
+    "$10 million",
+    "$1 million",
+    "$5 million"
+   ],
+   "correct": "$5 million",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Don King arranged contracts guaranteeing Ali and Foreman $5 million each.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/history/rumble-jungle/",
+    "title": "Rumble in the Jungle"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who won the first Open Championship in 1860 at Prestwick?",
+   "answers": [
+    "Old Tom Morris",
+    "Andrew Strath",
+    "Willie Park Sr.",
+    "Young Tom Morris"
+   ],
+   "correct": "Willie Park Sr.",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Willie Park Sr. beat Old Tom Morris by two shots in the first Open.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.golftraveller.com/explore/the-history-of-the-open",
+    "title": "The history of The Open — Golf Traveller"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The first Open in 1860 was played over three rounds of how many holes at Prestwick?",
+   "answers": [
+    "9",
+    "14",
+    "18",
+    "12"
+   ],
+   "correct": "12",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Prestwick had 12 holes; the first Open was three rounds of that course.",
+   "source": {
+    "url": "https://www.golftraveller.com/explore/the-history-of-the-open",
+    "title": "The history of The Open — Golf Traveller"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "By how many strokes did Old Tom Morris win the 1862 Open, a major-championship record until Tiger Woods' 2000 US Open?",
+   "answers": [
+    "8",
+    "10",
+    "15",
+    "13"
+   ],
+   "correct": "13",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Morris won by 13 strokes in 1862; Woods won the 2000 US Open by 15.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Old_Tom_Morris",
+    "title": "Old Tom Morris"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Old Tom Morris remains the oldest Open champion. How old was he when he won in 1867?",
+   "answers": [
+    "42",
+    "44",
+    "48",
+    "46"
+   ],
+   "correct": "46",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Morris was 46 when he won his fourth Open in 1867.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/1867_Open_Championship",
+    "title": "1867 Open Championship"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How old was Young Tom Morris when he won the 1868 Open, still the youngest champion?",
+   "answers": [
+    "15",
+    "16",
+    "19",
+    "17"
+   ],
+   "correct": "17",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "He was 17 years and 156 days old.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_The_Open_Championship_champions",
+    "title": "List of The Open Championship champions"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which year was The Open first played outside Prestwick, at St Andrews?",
+   "answers": [
+    "1870",
+    "1876",
+    "1881",
+    "1873"
+   ],
+   "correct": "1873",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The Open moved to St Andrews in 1873 after Prestwick shared hosting with the R&A and Musselburgh.",
+   "source": {
+    "url": "https://www.theopen.com/latest/old-tom-morris-at-200",
+    "title": "Old Tom Morris: A Life and Legacy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which prize did Young Tom Morris win outright after his third consecutive Open title in 1870?",
+   "answers": [
+    "The Claret Jug",
+    "The Silver Cup",
+    "The Challenge Belt",
+    "The Gold Medal"
+   ],
+   "correct": "The Challenge Belt",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Winning it outright ended the belt as the prize, leaving the Open without a trophy for a time.",
+   "source": {
+    "url": "https://www.golftraveller.com/explore/the-history-of-the-open",
+    "title": "The history of The Open — Golf Traveller"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was the Stanley Cup originally called?",
+   "answers": [
+    "The Lord Stanley Trophy",
+    "The Governor General's Cup",
+    "The Dominion Hockey Challenge Cup",
+    "The Canadian Amateur Shield"
+   ],
+   "correct": "The Dominion Hockey Challenge Cup",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "It began as the Dominion Hockey Challenge Cup and took its donor's name.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/stanley-cup-feature",
+    "title": "Lord Stanley and the Stanley Cup"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lord Stanley bought the original bowl for how many guineas?",
+   "answers": [
+    "Five",
+    "Ten",
+    "Twenty-five",
+    "Fifty"
+   ],
+   "correct": "Ten",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The Hockey Hall of Fame says it cost ten guineas, about $50 at the time.",
+   "source": {
+    "url": "https://www.hhof.com/thecollection/stanleycup_history.html",
+    "title": "HHOF - Stanley Cup History"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which team was the first awarded the Stanley Cup, in 1893?",
+   "answers": [
+    "Ottawa Hockey Club",
+    "Montreal Victorias",
+    "Quebec Bulldogs",
+    "Montreal Amateur Athletic Association"
+   ],
+   "correct": "Montreal Amateur Athletic Association",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The Montreal AAA was the 1892-93 champion; Ottawa was the first challenger.",
+   "source": {
+    "url": "https://www.thecanadianencyclopedia.ca/en/article/stanley-cup-feature",
+    "title": "Lord Stanley and the Stanley Cup"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which team was the first to have player names engraved on the Stanley Cup, in 1906-07?",
+   "answers": [
+    "Ottawa Silver Seven",
+    "Kenora Thistles",
+    "Montreal Victorias",
+    "Montreal Wanderers"
+   ],
+   "correct": "Montreal Wanderers",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The Wanderers' names were engraved inside the bowl in 1906-07.",
+   "source": {
+    "url": "https://records.nhl.com/awards/stanley-cup/history-of-the-trophy",
+    "title": "History of the Trophy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which season was the Stanley Cup first contested only by NHL teams?",
+   "answers": [
+    "1917-18",
+    "1910-11",
+    "1942-43",
+    "1926-27"
+   ],
+   "correct": "1926-27",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Before that, teams from other leagues also competed.",
+   "source": {
+    "url": "https://records.nhl.com/awards/stanley-cup/history-of-the-trophy",
+    "title": "History of the Trophy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Jim Laker's 19 wickets at Old Trafford in 1956 came in his 9 for 37 and which second-innings figures?",
+   "answers": [
+    "10 for 37",
+    "10 for 66",
+    "10 for 88",
+    "10 for 53"
+   ],
+   "correct": "10 for 53",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "He took all ten in the second innings for 53, giving 19 for 90.",
+   "source": {
+    "url": "https://www.icc-cricket.com/hall-of-fame/hall-of-famers/hall-of-famer-jim-laker",
+    "title": "Jim Laker - ICC Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What were Tony Lock's match figures in Laker's Match of 1956?",
+   "answers": [
+    "3 for 101",
+    "2 for 94",
+    "1 for 106",
+    "0 for 87"
+   ],
+   "correct": "1 for 106",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Lock took 1 for 106 in 71.4 overs while Laker took 19.",
+   "source": {
+    "url": "https://www.espncricinfo.com/on-this-day/cricket-events/july/31",
+    "title": "Laker's match"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Australian was Laker's 19th wicket, trapped lbw?",
+   "answers": [
+    "Ron Archer",
+    "Keith Miller",
+    "Len Maddocks",
+    "Richie Benaud"
+   ],
+   "correct": "Len Maddocks",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Maddocks, the last man out, gave Laker all ten second-innings wickets.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.espncricinfo.com/on-this-day/cricket-events/july/31",
+    "title": "Laker's match"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How many wickets did Laker take in the 1956 Ashes series, a record for a five-Test series?",
+   "answers": [
+    "38",
+    "42",
+    "49",
+    "46"
+   ],
+   "correct": "46",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "He took 46 wickets at 9.60.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Australian_cricket_team_in_England_in_1956",
+    "title": "Australian cricket team in England in 1956"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Australian pair had taken the score to 48 without loss before Laker broke through in Laker's Match?",
+   "answers": [
+    "Neil Harvey and Richie Benaud",
+    "Colin McDonald and Jim Burke",
+    "Ian Craig and Peter Burge",
+    "Keith Miller and Ron Archer"
+   ],
+   "correct": "Colin McDonald and Jim Burke",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "McDonald and Burke put on 48 before England broke through.",
+   "source": {
+    "url": "https://wisden.com/stories/historical/watch-jim-laker-first-bowler-19-wickets-test-match-10-innings-old-trafford-1956-ashes",
+    "title": "The Story Of Jim Laker's Magical 19-90 - Wisden"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How much a week was Jim Thorpe paid for playing minor-league baseball, the violation that cost him his 1912 medals?",
+   "answers": [
+    "$15",
+    "$50",
+    "$100",
+    "$25"
+   ],
+   "correct": "$25",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "He had briefly been paid $25 a week, breaching amateur rules.",
+   "source": {
+    "url": "https://www.smithsonianmag.com/smart-news/jim-thorpe-olympic-gold-medals-reinstated-180980444/",
+    "title": "Jim Thorpe's 1912 Olympic Gold Medals Are Finally Reinstated"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which year was Jim Thorpe stripped of his 1912 Olympic medals?",
+   "answers": [
+    "1912",
+    "1915",
+    "1920",
+    "1913"
+   ],
+   "correct": "1913",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The medals were removed in early 1913, months after the Games.",
+   "source": {
+    "url": "https://www.olympedia.org/results/57014",
+    "title": "Olympedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Swedish athlete was given the decathlon gold when Thorpe was stripped?",
+   "answers": [
+    "Gösta Holmér",
+    "Charles Lomberg",
+    "Hugo Wieslander",
+    "Ferdinand Bie"
+   ],
+   "correct": "Hugo Wieslander",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Wieslander was promoted to gold, though his family said he never accepted it. Bie, a Norwegian, got the pentathlon gold.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.unc.edu/discover/jim-thorpes-olympic-wins-restored-110-years-later/",
+    "title": "Jim Thorpe's Olympic wins restored — 110 years later"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which monarch told Thorpe at the 1912 Games he was the greatest athlete in the world?",
+   "answers": [
+    "Haakon VII of Norway",
+    "Christian X of Denmark",
+    "George V of Britain",
+    "Gustav V of Sweden"
+   ],
+   "correct": "Gustav V of Sweden",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "King Gustav V of Sweden made the remark at the closing ceremony in Stockholm.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.nbcsports.com/olympics/news/jim-thorpe-olympic-gold-medals-1912",
+    "title": "Jim Thorpe restored as sole gold medalist in 1912 Olympic events - NBC Sports"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In what year did the IOC give duplicate gold medals to Thorpe's family while listing him only as co-champion?",
+   "answers": [
+    "1972",
+    "1992",
+    "2002",
+    "1982"
+   ],
+   "correct": "1982",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The IOC acted in 1982, 29 years after his death.",
+   "source": {
+    "url": "https://www.nbcsports.com/olympics/news/jim-thorpe-olympic-gold-medals-1912",
+    "title": "Jim Thorpe restored as sole gold medalist in 1912 Olympic events - NBC Sports"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who scored West Germany's late equaliser in normal time of the 1966 World Cup final?",
+   "answers": [
+    "Helmut Haller",
+    "Wolfgang Overath",
+    "Sigi Held",
+    "Wolfgang Weber"
+   ],
+   "correct": "Wolfgang Weber",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Weber's last-gasp goal forced extra time after Martin Peters had put England ahead.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.espn.com/soccer/story/_/id/37482041/geoff-hurst-hat-trick-england-beat-west-germany-win-world-cup",
+    "title": "Geoff Hurst hits hat trick as England beat West Germany to win World Cup - ESPN"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Whose free kick did Geoff Hurst head in to equalise in the 1966 final?",
+   "answers": [
+    "Alan Ball",
+    "Bobby Charlton",
+    "Nobby Stiles",
+    "Bobby Moore"
+   ],
+   "correct": "Bobby Moore",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Moore took the free kick after being fouled and floated it onto Hurst's head.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.espn.com/soccer/story/_/id/37482041/geoff-hurst-hat-trick-england-beat-west-germany-win-world-cup",
+    "title": "Geoff Hurst hits hat trick as England beat West Germany to win World Cup - ESPN"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which West Germany goalkeeper conceded Hurst's header in the 1966 final?",
+   "answers": [
+    "Sepp Maier",
+    "Wolfgang Fahrian",
+    "Horst Wolter",
+    "Hans Tilkowski"
+   ],
+   "correct": "Hans Tilkowski",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Tilkowski was beaten by Hurst's header.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.espn.com/soccer/story/_/id/37482041/geoff-hurst-hat-trick-england-beat-west-germany-win-world-cup",
+    "title": "Geoff Hurst hits hat trick as England beat West Germany to win World Cup - ESPN"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who did England beat 2-1 in the 1966 World Cup semi-final, with two goals from Bobby Charlton?",
+   "answers": [
+    "Soviet Union",
+    "Argentina",
+    "Uruguay",
+    "Portugal"
+   ],
+   "correct": "Portugal",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "England edged Eusébio's Portugal 2-1 at Wembley.",
+   "source": {
+    "url": "https://www.pressreader.com/hong-kong/china-daily/20160730/282011851728739",
+    "title": "Sealing '66 World Cup victory remains England's finest hour"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What colour shirts did England wear in the 1966 World Cup final?",
+   "answers": [
+    "White",
+    "Blue",
+    "Red",
+    "Navy"
+   ],
+   "correct": "Red",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "England wore red rather than their usual white.",
+   "source": {
+    "url": "https://www.espn.com/soccer/story/_/id/37482041/geoff-hurst-hat-trick-england-beat-west-germany-win-world-cup",
+    "title": "Geoff Hurst hits hat trick as England beat West Germany to win World Cup - ESPN"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Whose record of 1,307 consecutive games did Lou Gehrig surpass in 1933?",
+   "answers": [
+    "Joe Sewell",
+    "Wally Pipp",
+    "Everett Scott",
+    "Steve Garvey"
+   ],
+   "correct": "Everett Scott",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Gehrig passed Everett Scott's 1,307 in August 1933.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.baseballhistorycomesalive.com/lou-gehrigs-consecutive-game-streak-comes-to-an-end-2/",
+    "title": "Lou Gehrig's Consecutive Game Streak Comes to An End!"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Gehrig's streak began when he took over from which Yankees first baseman?",
+   "answers": [
+    "Wally Pipp",
+    "Bill Dickey",
+    "Earle Combs",
+    "Tony Lazzeri"
+   ],
+   "correct": "Wally Pipp",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Wally Pipp was the first baseman Gehrig replaced.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://sabr.org/gamesproj/game/may-2-1939-lou-gehrigs-streak-ends-in-detroit/",
+    "title": "May 2, 1939: Lou Gehrig's streak ends in Detroit"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At which ground did Gehrig take himself out of the lineup on May 2, 1939?",
+   "answers": [
+    "Sportsman's Park",
+    "Navin Field",
+    "Comiskey Park",
+    "Briggs Stadium"
+   ],
+   "correct": "Briggs Stadium",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "The Yankees were visiting Detroit's Briggs Stadium when the streak ended.",
+   "source": {
+    "url": "https://www.baseballhistorycomesalive.com/lou-gehrigs-consecutive-game-streak-comes-to-an-end-2/",
+    "title": "Lou Gehrig's Consecutive Game Streak Comes to An End!"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lou Gehrig finished his career with a .340 average and how many home runs?",
+   "answers": [
+    "442",
+    "512",
+    "534",
+    "493"
+   ],
+   "correct": "493",
+   "difficulty": "hard",
+   "category": "Sports",
+   "explain": "Gehrig hit 493 home runs in 17 seasons.",
+   "source": {
+    "url": "https://www.foxsports.com/stories/mlb/on-this-day-in-1939-lou-gehrig-ended-his-streak-and-never-played-again",
+    "title": "On this day in 1939, Lou Gehrig ended his streak and never played again"
    },
    "ai_written": true
   }

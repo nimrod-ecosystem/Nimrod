@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "General trivia (hard)",
- "description": "50 hard questions about a broad mix of everyday knowledge that fits none of the other categories. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "97 hard questions about a broad mix of everyday knowledge that fits none of the other categories. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -897,6 +897,880 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Rule_of_tincture",
     "title": "Rule of tincture"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Swiss chocolatier made the first milk chocolate bar in 1875 by using condensed milk rather than powdered milk?",
+   "answers": [
+    "Henri Nestlé",
+    "Rodolphe Lindt",
+    "Jean Tobler",
+    "Daniel Peter"
+   ],
+   "correct": "Daniel Peter",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Daniel Peter added condensed milk to his recipe in 1875 and produced the first milk chocolate bar.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.cadbury.co.za/cadbury-story",
+    "title": "Cadbury Story"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was the French-language name of the bar that Fry & Son of Bristol made in 1847, widely seen as the first modern chocolate bar?",
+   "answers": [
+    "Chocolat Délicieux à Manger",
+    "Tablette Fine au Lait",
+    "Chocolat Royal de Bristol",
+    "Plaisir du Cacao Fondu"
+   ],
+   "correct": "Chocolat Délicieux à Manger",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Fry's 1847 moulded eating chocolate was sold under this French name.",
+   "source": {
+    "url": "https://www.cadbury.co.za/cadbury-story",
+    "title": "Cadbury Story"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The solid milk chocolate bar Five Boys, made by Cadbury from 1902 to 1976, was sold under the trademark of which rival, later absorbed by Cadbury?",
+   "answers": [
+    "Rowntree's",
+    "Terry's",
+    "Mackintosh's",
+    "Fry's"
+   ],
+   "correct": "Fry's",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Cadbury made Five Boys using the Fry's trademark. Cadbury merged with Fry's in 1919.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fry%27s_Chocolate_Cream",
+    "title": "Fry's Chocolate Cream"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At which Birmingham venue were Cadbury's and Fry's chocolate bars displayed publicly at a trade fair in 1849?",
+   "answers": [
+    "Bingley Hall",
+    "The Bull Ring Market",
+    "Birmingham Town Hall",
+    "The Corn Exchange"
+   ],
+   "correct": "Bingley Hall",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Cadbury introduced its own chocolate bar in 1849, and both firms' bars were shown at Bingley Hall that year.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cadbury",
+    "title": "Cadbury"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to Historic Royal Palaces, which monarch's personal guards were the first 'Beefeaters'?",
+   "answers": [
+    "Henry VII",
+    "Henry VIII",
+    "Edward IV",
+    "Richard III"
+   ],
+   "correct": "Henry VII",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Historic Royal Palaces says Henry VII's guards were the first Beefeaters, named for being allowed as much beef as they wanted from the King's table.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.hrp.org.uk/tower-of-london/history-and-stories/the-story-of-the-tower-of-london/",
+    "title": "The Tower of London: A Thousand Years of Royal History, Intrigue, and Legends"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The superstition that the kingdom will fall if the Tower of London's ravens leave is traditionally dated to the reign of which monarch?",
+   "answers": [
+    "Charles I",
+    "Charles II",
+    "James II",
+    "William III"
+   ],
+   "correct": "Charles II",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The superstition is said to date back to Charles II. Historians such as Geoffrey Parnell think the tale was actually a Victorian invention.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.forcesnews.com/news/heritage/history/who-are-yeoman-warders",
+    "title": "Who are the Yeoman Warders?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Historically, what were the 'Constable's Dues' that Yeoman Warders still escort in ceremony?",
+   "answers": [
+    "A share of the cargo from ships entering the City of London",
+    "A cask of wine from every Thames brewer",
+    "A tithe of the catch from Billingsgate fishermen",
+    "A silver coin from each new City alderman"
+   ],
+   "correct": "A share of the cargo from ships entering the City of London",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Every ship entering the City of London once had to give part of its cargo to the Constable of the Tower.",
+   "source": {
+    "url": "https://artsandculture.google.com/story/the-yeoman-warders-at-the-tower-of-london-historic-royal-palaces/TQWxRwOicFVk5g?hl=en",
+    "title": "The Yeoman Warders at the Tower of London — Google Arts & Culture"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which railway company in November 1840 became the first to apply one standard time, London time, across all its stations?",
+   "answers": [
+    "Great Western Railway",
+    "London and North Western Railway",
+    "Liverpool and Manchester Railway",
+    "Midland Railway"
+   ],
+   "correct": "Great Western Railway",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The Great Western Railway was the first to synchronise its stations to Greenwich Mean Time, in November 1840.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Railway_time",
+    "title": "Railway time"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Under which year's Act of Parliament was Greenwich Mean Time made the legal time throughout Great Britain?",
+   "answers": [
+    "1847",
+    "1880",
+    "1884",
+    "1908"
+   ],
+   "correct": "1880",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The Statutes (Definition of Time) Act 1880 made GMT legal time, decades after railways adopted it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Time_in_the_United_Kingdom",
+    "title": "Time in the United Kingdom"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which local time did Greenwich Mean Time replace in Ireland on 1 October 1916?",
+   "answers": [
+    "Dublin Mean Time",
+    "Cork Mean Time",
+    "Belfast Mean Time",
+    "Galway Mean Time"
+   ],
+   "correct": "Dublin Mean Time",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "GMT was introduced to Ireland in 1916, supplanting Dublin Mean Time.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Time_in_the_United_Kingdom",
+    "title": "Time in the United Kingdom"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which chief engineer of the Canadian Pacific Railway presented a worldwide time-zone scheme to the Canadian Institute in 1876?",
+   "answers": [
+    "Sandford Fleming",
+    "William F. Allen",
+    "Cleveland Abbe",
+    "Isambard Kingdom Brunel"
+   ],
+   "correct": "Sandford Fleming",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Sandford Fleming proposed standard time zones in 1876 and later reworked his plan around the Greenwich meridian.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/International_Meridian_Conference",
+    "title": "International Meridian Conference"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who invented the first traffic signals, installed outside the Houses of Parliament in London in December 1868?",
+   "answers": [
+    "Garrett Morgan",
+    "William Potts",
+    "Lester Wire",
+    "John Peake Knight"
+   ],
+   "correct": "John Peake Knight",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "John Peake Knight's semaphore-and-gas-lamp signal was installed in 1868. It exploded in January 1869 and was removed.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Traffic_light",
+    "title": "Traffic light"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did London's first traffic signal outside Parliament come to an end in January 1869?",
+   "answers": [
+    "It exploded and was taken down",
+    "It was destroyed in a street fire",
+    "It was dismantled after a court case",
+    "It was struck by a runaway carriage"
+   ],
+   "correct": "It exploded and was taken down",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The signal exploded on 2 January 1869 and was removed.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Traffic_light",
+    "title": "Traffic light"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which UN body agreed the 1968 Vienna Convention on Road Signs and Signals at a conference in Vienna?",
+   "answers": [
+    "Economic and Social Council",
+    "Security Council",
+    "International Maritime Organization",
+    "General Assembly"
+   ],
+   "correct": "Economic and Social Council",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The convention was agreed by the UN Economic and Social Council at its Conference on Road Traffic in Vienna.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Vienna_Convention_on_Road_Signs_and_Signals",
+    "title": "Vienna Convention on Road Signs and Signals"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which officer developed the one-flag 'wigwag' signalling system and became the first Chief Signal Officer of the US Army?",
+   "answers": [
+    "Albert J. Myer",
+    "Samuel Morse",
+    "Alfred Vail",
+    "Claude Chappe"
+   ],
+   "correct": "Albert J. Myer",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Albert J. Myer created wigwag and led the new US Army Signal Corps as its first chief.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wigwag_(flag_signals)",
+    "title": "Wigwag (flag signals)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In what year did flag semaphore originate as a handheld version of the optical telegraph?",
+   "answers": [
+    "1792",
+    "1832",
+    "1866",
+    "1901"
+   ],
+   "correct": "1866",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Handheld flag semaphore dates from 1866. The earlier tower-based optical telegraph came in the 1790s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_semaphore",
+    "title": "Flag semaphore"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Italian physician and astronomer produced the proposal that became the basis of the 1582 Gregorian calendar reform?",
+   "answers": [
+    "Egnazio Danti",
+    "Girolamo Cardano",
+    "Aloysius Lilius",
+    "Johannes Regiomontanus"
+   ],
+   "correct": "Aloysius Lilius",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Aloysius Lilius (Luigi Lilio) was the primary author of the proposal. Christopher Clavius later refined it.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://historyrise.com/the-gregorian-calendar-why-the-world-changed-its-dates-in-1582/",
+    "title": "The Gregorian Calendar: Why the World Changed Its Dates in 1582"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "France adopted the Gregorian calendar late in 1582. Which date followed Sunday, 9 December 1582 there?",
+   "answers": [
+    "Monday, 10 December",
+    "Thursday, 15 December",
+    "Friday, 19 December",
+    "Monday, 20 December"
+   ],
+   "correct": "Monday, 20 December",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "France dropped ten days in December rather than October, so 9 December was followed by 20 December.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Adoption_of_the_Gregorian_calendar",
+    "title": "Adoption of the Gregorian calendar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Gregorian reform sought to restore the March equinox to 21 March, the date associated with which early church council?",
+   "answers": [
+    "First Council of Nicaea",
+    "Council of Chalcedon",
+    "First Council of Constantinople",
+    "Council of Ephesus"
+   ],
+   "correct": "First Council of Nicaea",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The calendar had drifted since the First Council of Nicaea in AD 325. The reform restored the equinox to its nominal date of 21 March.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gregorian_calendar",
+    "title": "Gregorian calendar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "By 1582, the Julian calendar's drift meant the vernal equinox was falling on roughly which date?",
+   "answers": [
+    "1 March",
+    "11 March",
+    "16 March",
+    "25 March"
+   ],
+   "correct": "11 March",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The equinox had moved earlier by about three quarters of a day per century, reaching 11 March by 1582.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/history/gregory-xiii-reforms-calendar/",
+    "title": "Gregory XIII Reforms the Calendar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "By what Latin opening words is Pope Gregory XIII's calendar-reform bull of 24 February 1582 known?",
+   "answers": [
+    "Unam Sanctam",
+    "Inter gravissimas",
+    "Exsurge Domine",
+    "Ad extirpanda"
+   ],
+   "correct": "Inter gravissimas",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The bull was issued on 24 February 1582 and is known as Inter gravissimas. It instituted the Gregorian reform.",
+   "source": {
+    "url": "https://encyclopediavirginia.org/entries/the-gregorian-calendar/",
+    "title": "The Gregorian Calendar - Encyclopedia Virginia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which English mathematician is credited with the first mathematical analysis of the Mercator projection, around 1599?",
+   "answers": [
+    "Thomas Harriot",
+    "John Dee",
+    "William Bourne",
+    "Edward Wright"
+   ],
+   "correct": "Edward Wright",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Mercator's projection was not mathematically analysed until Edward Wright did so in 1599.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://arxiv.org/pdf/1206.2068",
+    "title": "Revolvable Indoor Panoramas Using a Rectified Azimuthal Projection"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Erhard Etzlaub made small 'compass maps' in 1511 that used the same projection as Mercator's. In which city did he work?",
+   "answers": [
+    "Augsburg",
+    "Nuremberg",
+    "Cologne",
+    "Leuven"
+   ],
+   "correct": "Nuremberg",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Etzlaub of Nuremberg engraved the maps on sundials, using what John Snyder judged to be the same projection as Mercator's.",
+   "source": {
+    "url": "https://neacsu.net/geodesy/snyder/3-cylindrical/sect_7/",
+    "title": "7. Mercator projection"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Gerardus Mercator was born with which family name?",
+   "answers": [
+    "Mercier",
+    "Kremer",
+    "Hondius",
+    "Blaeu"
+   ],
+   "correct": "Kremer",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "He was born Gerhard (Geert) Kremer. Mercator is a Latinised form meaning 'merchant'.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/history/gerardus-mercator/",
+    "title": "Gerardus Mercator"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Mercator projection's key property is that it renders lines of constant compass bearing as straight lines. What are those lines called?",
+   "answers": [
+    "Great circles",
+    "Isogonic lines",
+    "Rhumb lines",
+    "Geodesics"
+   ],
+   "correct": "Rhumb lines",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Rhumb lines, or loxodromes, cut every meridian at the same angle. On Mercator's map they appear straight, which suits navigation.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gerardus_Mercator",
+    "title": "Gerardus Mercator"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did Mercator originally intend the word 'atlas' to mean when he used it?",
+   "answers": [
+    "A bound set of Ptolemy's corrected maps",
+    "A treatise on the creation and description of the universe",
+    "A catalogue of tables for navigators at sea",
+    "A pair of terrestrial and celestial globes"
+   ],
+   "correct": "A treatise on the creation and description of the universe",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Mercator coined 'atlas' for a treatise on the universe, not for a collection of maps. The map-collection meaning came later.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gerardus_Mercator",
+    "title": "Gerardus Mercator"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What shape was Mercator's first world map of 1538?",
+   "answers": [
+    "Double heart-shaped",
+    "Single oval",
+    "Interlocking star",
+    "Twin circular hemispheres"
+   ],
+   "correct": "Double heart-shaped",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "His 1538 world map used a unique double heart-shaped projection. He introduced his famous cylindrical projection in 1569.",
+   "source": {
+    "url": "https://www.encyclopedia.com/science/encyclopedias-almanacs-transcripts-and-maps/gerardus-mercator",
+    "title": "Gerardus Mercator"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did the pseudonym 'Doktoro Esperanto', used by L. L. Zamenhof on his 1887 book, literally signify?",
+   "answers": [
+    "Doctor of universal peace",
+    "Doctor one who hopes",
+    "Doctor friend of all",
+    "Doctor of the common tongue"
+   ],
+   "correct": "Doctor one who hopes",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The pseudonym means roughly 'Doctor Hoping' or 'Doctor Bearing Hope'. The language was later named after it.",
+   "source": {
+    "url": "https://culture.pl/en/article/9-things-you-need-to-know-about-esperanto-its-creator",
+    "title": "9 Things You Need to Know About Esperanto & Its Creator"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Nuremberg language club that switched to Esperanto in 1888 had previously been devoted to which rival constructed language?",
+   "answers": [
+    "Ido",
+    "Occidental",
+    "Volapük",
+    "Interlingua"
+   ],
+   "correct": "Volapük",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The Nuremberg world-language club was devoted to Volapük until it switched to Esperanto in 1888.",
+   "source": {
+    "url": "https://esperantopedia.org/about/history/",
+    "title": "History of Esperanto: from 1887 to today"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which language was Zamenhof's 1887 'Unua Libro', the first published description of Esperanto, originally written?",
+   "answers": [
+    "Polish",
+    "Yiddish",
+    "German",
+    "Russian"
+   ],
+   "correct": "Russian",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The Unua Libro was a short Russian-language booklet published in Warsaw. Translations into other languages followed.",
+   "source": {
+    "url": "https://esperantopedia.org/about/history/",
+    "title": "History of Esperanto: from 1887 to today"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which year did the first World Esperanto Congress meet?",
+   "answers": [
+    "1900",
+    "1903",
+    "1905",
+    "1908"
+   ],
+   "correct": "1905",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The first World Esperanto Congress met in 1905. The Universal Esperanto Association followed in 1908.",
+   "source": {
+    "url": "https://esperantopedia.org/about/history/",
+    "title": "History of Esperanto: from 1887 to today"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which 1905 compilation of Zamenhof's early works was declared the binding foundation of Esperanto, which nobody may change?",
+   "answers": [
+    "Dua Libro",
+    "Fundamento de Esperanto",
+    "La Esperantisto",
+    "Lingvo Universala"
+   ],
+   "correct": "Fundamento de Esperanto",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The Fundamento de Esperanto (1905) gathered Zamenhof's grammar, exercises and basic dictionary. It was made the unalterable basis of the language.",
+   "source": {
+    "url": "https://esperantopedia.org/about/history/",
+    "title": "History of Esperanto: from 1887 to today"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country blocked Esperanto's adoption at the League of Nations in 1920–22?",
+   "answers": [
+    "Britain",
+    "Italy",
+    "Germany",
+    "France"
+   ],
+   "correct": "France",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "France blocked Esperanto at the League of Nations between 1920 and 1922.",
+   "source": {
+    "url": "https://esperantopedia.org/about/history/",
+    "title": "History of Esperanto: from 1887 to today"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The first known record of the Bayeux Tapestry is in a 1476 inventory of which building?",
+   "answers": [
+    "Canterbury Cathedral",
+    "Bayeux Cathedral",
+    "Westminster Abbey",
+    "The Abbey of Saint-Étienne, Caen"
+   ],
+   "correct": "Bayeux Cathedral",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The 1476 inventory of Bayeux Cathedral says the tapestry was hung round the nave once a year. Nothing earlier is known.",
+   "source": {
+    "url": "https://www.theartnewspaper.com/2026/09/04/ten-surprising-facts-about-the-bayeux-tapestry",
+    "title": "Ten surprising facts about the Bayeux Tapestry"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "From 1812 to 1842, where was the Bayeux Tapestry kept, rolled up on a spool?",
+   "answers": [
+    "Bayeux town hall",
+    "The Louvre in Paris",
+    "Caen castle",
+    "A Rouen museum"
+   ],
+   "correct": "Bayeux town hall",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "It was kept at Bayeux town hall and simply unwound on a table when visitors asked to see it.",
+   "source": {
+    "url": "https://www.theartnewspaper.com/2026/09/04/ten-surprising-facts-about-the-bayeux-tapestry",
+    "title": "Ten surprising facts about the Bayeux Tapestry"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which English city was the Bayeux Tapestry probably made?",
+   "answers": [
+    "Winchester",
+    "Canterbury",
+    "York",
+    "Exeter"
+   ],
+   "correct": "Canterbury",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Scholars think it was almost certainly made in England, probably in Canterbury, by skilled Anglo-Saxon embroiderers.",
+   "source": {
+    "url": "https://www.khanacademy.org/humanities/ap-art-history/early-europe-and-colonial-americas/medieval-europe-islamic-world/a/bayeux-tapestry",
+    "title": "The Bayeux Tapestry (article)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who is thought to have commissioned the Bayeux Tapestry?",
+   "answers": [
+    "Robert, Count of Mortain",
+    "Lanfranc of Canterbury",
+    "Odo, Bishop of Bayeux",
+    "Stigand of Canterbury"
+   ],
+   "correct": "Odo, Bishop of Bayeux",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Most historians think William the Conqueror's half-brother Odo commissioned it for his new cathedral at Bayeux.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.bayeuxmuseum.com/en/tapestry-or-embroidery/",
+    "title": "The Bayeux Tapestry is an embroidery"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Woad, a common European plant, supplied the pigment for which colour on the Bayeux Tapestry?",
+   "answers": [
+    "The reds",
+    "The greens",
+    "The yellows",
+    "The blues"
+   ],
+   "correct": "The blues",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Woad yields indigotine, the pigment behind the shades of blue in the embroidery.",
+   "source": {
+    "url": "https://www.bayeuxmuseum.com/en/tapestry-or-embroidery/",
+    "title": "The Bayeux Tapestry is an embroidery"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which year did Velcro's inventor, George de Mestral, return from a hunting trip covered in burrs, the incident that inspired the hook-and-loop fastener?",
+   "answers": [
+    "1931",
+    "1941",
+    "1951",
+    "1955"
+   ],
+   "correct": "1941",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "In 1941 de Mestral found burrs clinging to his trousers and his dog's fur. He filed his patent in 1951.",
+   "source": {
+    "url": "https://www.velcro.com/original-thinking/our-story/",
+    "title": "Our Story - USA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name Velcro combines which two French words?",
+   "answers": [
+    "Velours and crampon",
+    "Velours and crochet",
+    "Velin and croche",
+    "Velouté and cochet"
+   ],
+   "correct": "Velours and crochet",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Velcro blends 'velours' (velvet) and 'crochet' (hook).",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/George_de_Mestral",
+    "title": "George de Mestral"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "De Mestral built a device to trim loops into hooks. What was it inspired by?",
+   "answers": [
+    "Sheep-shearing blades",
+    "Barbershop clippers",
+    "Textile carding combs",
+    "Garden hedge shears"
+   ],
+   "correct": "Barbershop clippers",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "He developed a specialised device, inspired by the mechanics of barbershop clippers, to cut loops into hooks.",
+   "source": {
+    "url": "https://www.velcro.com/original-thinking/our-story/",
+    "title": "Our Story - USA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "De Mestral took his idea to which French centre of weaving to create a working cotton prototype?",
+   "answers": [
+    "Roubaix",
+    "Mulhouse",
+    "Lyon",
+    "Lille"
+   ],
+   "correct": "Lyon",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "He took the idea to Lyon, a weaving centre at the time, where a cotton prototype was made.",
+   "source": {
+    "url": "https://www.hookandloop.com/blog/history-velcro-patent",
+    "title": "History of the VELCRO® Patent: Who Invented Hook and Loop?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At age twelve, George de Mestral designed and patented which item?",
+   "answers": [
+    "A toy airplane",
+    "A model steam engine",
+    "A glider kite",
+    "A wind-up car"
+   ],
+   "correct": "A toy airplane",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "He had already patented a toy airplane as a boy, long before the fastener.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/George_de_Mestral",
+    "title": "George de Mestral"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did Alfred Vail work out which letters should get the shortest Morse codes?",
+   "answers": [
+    "Counting type in a newspaper's type cases",
+    "Tallying letters in a family Bible",
+    "Analysing a sample of commercial telegrams",
+    "Surveying a printer's dictionary"
+   ],
+   "correct": "Counting type in a newspaper's type cases",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Vail counted the movable type in the type-cases of a Morristown newspaper, then gave common letters the shortest codes.",
+   "source": {
+    "url": "https://www.historyofinformation.com/detail.php?id=471",
+    "title": "History of Information"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which German simplified Vail's code to produce the version adopted in Europe, the basis of International Morse?",
+   "answers": [
+    "Carl Steinheil",
+    "Friedrich Gerke",
+    "Werner Siemens",
+    "Wilhelm Weber"
+   ],
+   "correct": "Friedrich Gerke",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Friedrich Clemens Gerke's 1848 'Hamburg alphabet' revision of Vail's code became the basis of International Morse.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Morse_code",
+    "title": "Morse code"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which city did a conference in 1865 standardise International Morse Code?",
+   "answers": [
+    "Vienna",
+    "Berlin",
+    "London",
+    "Paris"
+   ],
+   "correct": "Paris",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "The International Telegraph Conference in Paris in 1865 standardised International Morse Code.",
+   "source": {
+    "url": "https://inmorsecode.com/learn/history-of-morse-code/",
+    "title": "History of Morse Code: From 1838 to Today Explained"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In original American Morse, which of these letters contained a deliberate pause inside the letter itself?",
+   "answers": [
+    "G",
+    "K",
+    "R",
+    "W"
+   ],
+   "correct": "R",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "American Morse used an internal pause in a handful of letters: C, O, R, Y and Z.",
+   "source": {
+    "url": "https://quickmorse.com/history-of-morse-code/",
+    "title": "The History of Morse Code: From Telegraph to Today"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "From where did Samuel Morse send his famous first long-distance message of 24 May 1844 to Alfred Vail in Baltimore?",
+   "answers": [
+    "The Patent Office",
+    "The Supreme Court chamber in the Capitol",
+    "The White House",
+    "The Smithsonian Institution"
+   ],
+   "correct": "The Supreme Court chamber in the Capitol",
+   "difficulty": "hard",
+   "category": "General",
+   "explain": "Morse sent 'What hath God wrought' from the Supreme Court chamber in the US Capitol to Vail in Baltimore.",
+   "source": {
+    "url": "https://morsecodecoder.com/blogs/morse-code-history/",
+    "title": "Morse Code History: From the Telegraph to Today - Morse Code Translator"
    },
    "ai_written": true
   }

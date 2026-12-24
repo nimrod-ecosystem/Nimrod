@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Geography trivia (hard)",
- "description": "50 hard questions about countries, capitals, rivers, mountains, landmarks, maps. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "92 hard questions about countries, capitals, rivers, mountains, landmarks, maps. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -909,6 +909,764 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Dead_Sea",
     "title": "Dead Sea"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which narrow strait joins the two nearly separate sub-basins of Lake Titicaca?",
+   "answers": [
+    "Strait of Yunguyo",
+    "Strait of Huarina",
+    "Strait of Tiquina",
+    "Strait of Chucuito"
+   ],
+   "correct": "Strait of Tiquina",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The larger and smaller basins of the lake are connected by the Strait of Tiquina, about 800 m across at its narrowest.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Lake_Titicaca",
+    "title": "Lake Titicaca - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which small Bolivian port, linked by railway to La Paz, receives vessels crossing Lake Titicaca from Puno?",
+   "answers": [
+    "Copacabana",
+    "Huatajata",
+    "Achacachi",
+    "Guaqui"
+   ],
+   "correct": "Guaqui",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Ships cross from Puno in Peru to Guaqui, where a railway connects to La Paz.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Lake_Titicaca",
+    "title": "Lake Titicaca - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which island, lying off Copacabana, is on the Bolivian side of Lake Titicaca?",
+   "answers": [
+    "Taquile",
+    "Isla del Sol",
+    "Amantani",
+    "Suasi"
+   ],
+   "correct": "Isla del Sol",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Isla del Sol is on the Bolivian side, while Taquile and Amantani belong to Peru.",
+   "source": {
+    "url": "https://visitpuno.com/lake-titicaca/",
+    "title": "Lake Titicaca: Facts, Islands and How to Visit from Puno"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lake Titicaca's smaller southern basin, Lago Menor, is also known by what name?",
+   "answers": [
+    "Chucuito",
+    "Wiñaymarca",
+    "Uru Uru",
+    "Huiñamarca Mayor"
+   ],
+   "correct": "Wiñaymarca",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The larger basin is Lago Mayor or Chucuito, and the smaller is Lago Menor or Wiñaymarca.",
+   "source": {
+    "url": "https://visitpuno.com/lake-titicaca/",
+    "title": "Lake Titicaca: Facts, Islands and How to Visit from Puno"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name of the Aral Sea comes from a Turkic word meaning what?",
+   "answers": [
+    "Salt",
+    "Mirror",
+    "Steppe",
+    "Islands"
+   ],
+   "correct": "Islands",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Aral means islands, referring to the many islands that once dotted the shallow sea.",
+   "source": {
+    "url": "https://www.worldatlas.com/articles/lakes-that-are-called-seas.html",
+    "title": "Lakes That Are Called Seas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these countries does NOT border the Caspian Sea?",
+   "answers": [
+    "Turkmenistan",
+    "Azerbaijan",
+    "Iran",
+    "Uzbekistan"
+   ],
+   "correct": "Uzbekistan",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Caspian is bordered by Russia, Kazakhstan, Turkmenistan, Iran and Azerbaijan; Uzbekistan touches only the Aral Sea.",
+   "source": {
+    "url": "https://kpiasacademy.com/landlocked-seas/",
+    "title": "Landlocked Seas: Aral, Caspian, Dead Sea & More"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which pair of rivers fed the Aral Sea before Soviet-era irrigation diverted their waters?",
+   "answers": [
+    "Amu Darya and Syr Darya",
+    "Amu Darya and Ili",
+    "Syr Darya and Ural",
+    "Ili and Irtysh"
+   ],
+   "correct": "Amu Darya and Syr Darya",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Aral was fed by the Amu Darya and the Syr Darya, which irrigation projects drained away.",
+   "source": {
+    "url": "https://kpiasacademy.com/landlocked-seas/",
+    "title": "Landlocked Seas: Aral, Caspian, Dead Sea & More"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which ancient ocean's remnants include the Black Sea, the Mediterranean and the Caspian Sea?",
+   "answers": [
+    "Panthalassa",
+    "Tethys Ocean",
+    "Iapetus Ocean",
+    "Paratethys Gulf"
+   ],
+   "correct": "Tethys Ocean",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Like the Black Sea and the Mediterranean, the Caspian is a remnant of the Tethys Ocean.",
+   "source": {
+    "url": "https://solarspell-dls.sfis.asu.edu/mea/wikipedia/wp/c/Caspian_Sea.htm",
+    "title": "Caspian Sea (checked content)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Caspian port city lies on the Absheron Peninsula?",
+   "answers": [
+    "Makhachkala",
+    "Turkmenbashi",
+    "Aktau",
+    "Baku"
+   ],
+   "correct": "Baku",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Baku, Azerbaijan's capital, sits on the Absheron Peninsula, which also marks the shoal dividing the central and southern Caspian.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/earth-and-atmospheric-sciences/caspian-sea/",
+    "title": "Caspian Sea"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which river, known before 1775 as the Yaik, is the third-longest in Europe after the Volga and Danube?",
+   "answers": [
+    "Don",
+    "Dnieper",
+    "Kama",
+    "Ural"
+   ],
+   "correct": "Ural",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Ural flows through Russia and Kazakhstan into the Caspian and was called the Yaik until 1775.",
+   "source": {
+    "url": "https://graphsearch.epfl.ch/en/concept/1366896/concepts",
+    "title": "Ural (region) and related concepts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Strait of Hormuz separates Iran from which Omani exclave?",
+   "answers": [
+    "Dhofar",
+    "Musandam",
+    "Masirah",
+    "Al Wusta"
+   ],
+   "correct": "Musandam",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Hormuz lies between Iran to the north and Oman's Musandam exclave to the south.",
+   "source": {
+    "url": "https://prelims.ai/gk/straits-of-the-world",
+    "title": "Important Straits of the World"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which peninsula forms the European shore of the Dardanelles?",
+   "answers": [
+    "Chalkidiki",
+    "Kocaeli",
+    "Gallipoli",
+    "Karaburun"
+   ],
+   "correct": "Gallipoli",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Dardanelles separates the Gallipoli peninsula in Europe from Asia Minor.",
+   "source": {
+    "url": "https://prelims.ai/gk/straits-of-the-world",
+    "title": "Important Straits of the World"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which strait, separate from the Turkish Straits, connects the Black Sea with the Sea of Azov?",
+   "answers": [
+    "Messina Strait",
+    "Kerch Strait",
+    "Strait of Otranto",
+    "Bonifacio Strait"
+   ],
+   "correct": "Kerch Strait",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Kerch Strait links the Black Sea and the Sea of Azov and is not part of the Turkish Straits.",
+   "source": {
+    "url": "https://www.understandupsc.com/bosporus-and-dardanelles-straits/",
+    "title": "Bosporus And Dardanelles Straits"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which strait is described as the world's narrowest used for international navigation?",
+   "answers": [
+    "Dardanelles",
+    "Strait of Hormuz",
+    "Bosporus",
+    "Strait of Malacca"
+   ],
+   "correct": "Bosporus",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Bosporus, running through Istanbul, is the narrowest strait used for international navigation.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bosporus",
+    "title": "Bosporus"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At which place in Switzerland do the Vorderrhein and Hinterrhein join to form the Rhine?",
+   "answers": [
+    "Chur",
+    "Reichenau",
+    "Disentis",
+    "Thusis"
+   ],
+   "correct": "Reichenau",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The two source streams meet at the Reichenau confluence.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rhine",
+    "title": "Rhine"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which tributary joins the High Rhine and roughly doubles its discharge?",
+   "answers": [
+    "Reuss",
+    "Limmat",
+    "Thur",
+    "Aare"
+   ],
+   "correct": "Aare",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Aare is the Rhine's major tributary and doubles its flow below Lake Constance.",
+   "source": {
+    "url": "https://www.worldatlas.com/rivers/rhine-river.html",
+    "title": "Rhine River"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these countries is NOT one of the six the Rhine flows through?",
+   "answers": [
+    "Liechtenstein",
+    "Austria",
+    "France",
+    "Belgium"
+   ],
+   "correct": "Belgium",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Rhine runs through Switzerland, Liechtenstein, Austria, Germany, France and the Netherlands, not Belgium.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rhine",
+    "title": "Rhine"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the short stretch of the Rhine connecting the Obersee and Untersee of Lake Constance called?",
+   "answers": [
+    "Hochrhein",
+    "Seerhein",
+    "Alter Rhein",
+    "Hinterrhein"
+   ],
+   "correct": "Seerhein",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Lake Constance consists of the Obersee, the Untersee and the connecting Seerhein.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lake_Constance",
+    "title": "Lake Constance"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Upper Rhine ends at Bingen, where the Rhine is joined by which river?",
+   "answers": [
+    "Neckar",
+    "Nahe",
+    "Main",
+    "Moselle"
+   ],
+   "correct": "Nahe",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Upper Rhine runs from Basel to Bingen, at the confluence with the Nahe, and then continues as the Middle Rhine.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Upper_Rhine",
+    "title": "Upper Rhine"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Blue Nile, which meets the White Nile at Khartoum, leaves which lake in Ethiopia?",
+   "answers": [
+    "Lake Tana",
+    "Lake Abaya",
+    "Lake Ziway",
+    "Lake Chamo"
+   ],
+   "correct": "Lake Tana",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Blue Nile, or Abbay, flows out of Lake Tana.",
+   "source": {
+    "url": "https://iasnova.com/interactive-atlas/nile-river-map/",
+    "title": "Nile River Interactive Map: Sources, Dams & Delta"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which dam, completed in 1954 near Jinja, submerged the Ripon Falls?",
+   "answers": [
+    "Owen Falls Dam",
+    "Karuma Dam",
+    "Kariba Dam",
+    "Roseires Dam"
+   ],
+   "correct": "Owen Falls Dam",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Owen Falls Dam, now the Nalubaale power station, drowned the Ripon Falls where Lake Victoria drains into the Nile.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nalubaale_Hydroelectric_Power_Station",
+    "title": "Nalubaale Hydroelectric Power Station"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the section of the White Nile flowing north from Lake Albert to the South Sudan border called?",
+   "answers": [
+    "Victoria Nile",
+    "Kyoga Nile",
+    "Albert Nile",
+    "Mountain Nile"
+   ],
+   "correct": "Albert Nile",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Albert Nile runs from Lake Albert to the South Sudan border, after which it becomes the Mountain Nile.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/White_Nile",
+    "title": "White Nile"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Mountain Nile, or Bahr al-Jabal, flows down to which lake in South Sudan, after which the river becomes the White Nile proper?",
+   "answers": [
+    "Lake No",
+    "Lake Kyoga",
+    "Lake Turkana",
+    "Lake Edward"
+   ],
+   "correct": "Lake No",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The White Nile in its strictest sense begins at Lake No.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/White_Nile",
+    "title": "White Nile"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which river links Lake Edward to Lake Albert?",
+   "answers": [
+    "Kagera",
+    "Semliki",
+    "Katonga",
+    "Ishasha"
+   ],
+   "correct": "Semliki",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Semliki flows from Lake Edward into Lake Albert, with rapids that largely isolate the lakes' fish.",
+   "source": {
+    "url": "https://iasnova.com/interactive-atlas/nile-river-map/",
+    "title": "Nile River Interactive Map: Sources, Dams & Delta"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lake Albert is still known by what local name in the region?",
+   "answers": [
+    "Mwitanzige",
+    "Nalubaale",
+    "Rukwanzi",
+    "Ukerewe"
+   ],
+   "correct": "Mwitanzige",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Lake Albert was originally known as Lake Mwitanzige and is still called that locally.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lake_Albert_(Africa)",
+    "title": "Lake Albert (Africa)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lake Tanganyika drains through which river into the Congo system?",
+   "answers": [
+    "Lukuga",
+    "Luvua",
+    "Lufira",
+    "Lomami"
+   ],
+   "correct": "Lukuga",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Lukuga carries water from Tanganyika to the Congo system.",
+   "source": {
+    "url": "https://www.africa-safaris.com/blog-post/lake-tanganyika-deepest-lake-in-africa",
+    "title": "Lake Tanganyika - Deepest Lake in Africa"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these countries does NOT border Lake Tanganyika?",
+   "answers": [
+    "Burundi",
+    "Zambia",
+    "Tanzania",
+    "Rwanda"
+   ],
+   "correct": "Rwanda",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Tanganyika is shared by Burundi, DR Congo, Tanzania and Zambia.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/environmental-sciences/lake-tanganyika/",
+    "title": "Lake Tanganyika"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country holds the largest share of Lake Tanganyika, about 45 percent?",
+   "answers": [
+    "Tanzania",
+    "Burundi",
+    "Zambia",
+    "Democratic Republic of the Congo"
+   ],
+   "correct": "Democratic Republic of the Congo",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The DRC holds about 45% of the lake and Tanzania about 41%.",
+   "source": {
+    "url": "https://www.agl-acare.org/resources/the-african-great-lakes/lake-tanganyika/",
+    "title": "Lake Tanganyika - African Center for Aquatic Research and Education"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Besides Lake Tanganyika, which lake feeds the Lualaba River, the upper Congo?",
+   "answers": [
+    "Lake Bangweulu",
+    "Lake Kivu",
+    "Lake Mweru",
+    "Lake Malawi"
+   ],
+   "correct": "Lake Mweru",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Tanganyika and Lake Mweru both feed the Lualaba, which becomes the Congo below Boyoma Falls.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Congo_River",
+    "title": "Congo River"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the Congo River called upstream of Boyoma Falls?",
+   "answers": [
+    "Lualaba",
+    "Ubangi",
+    "Kasai",
+    "Luapula"
+   ],
+   "correct": "Lualaba",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Lualaba is the name of the Congo upstream of Boyoma Falls, extending about 1,800 km.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Congo_River",
+    "title": "Congo River"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which river in Zambia is generally taken as the source of the Congo, following the practice of using the longest tributary?",
+   "answers": [
+    "Luangwa",
+    "Kafue",
+    "Chambeshi",
+    "Zambezi"
+   ],
+   "correct": "Chambeshi",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Chambeshi, a tributary of the Lualaba, is generally taken as the Congo's source.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Congo_River",
+    "title": "Congo River"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Boyoma Falls near Kisangani was formerly known by what name?",
+   "answers": [
+    "Inga Falls",
+    "Murchison Falls",
+    "Victoria Falls",
+    "Stanley Falls"
+   ],
+   "correct": "Stanley Falls",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Boyoma Falls, marking the shift from the upper to middle Congo, was formerly Stanley Falls.",
+   "source": {
+    "url": "https://geographyworlds.com/blog/congo-river-complete-guide/",
+    "title": "Congo River: Depth, Basin, Facts & Complete Guide"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who named the Livingstone Falls on the lower Congo, even though Livingstone never travelled that part of the river?",
+   "answers": [
+    "Verney Lovett Cameron",
+    "John Hanning Speke",
+    "Henry Morton Stanley",
+    "Pierre Savorgnan de Brazza"
+   ],
+   "correct": "Henry Morton Stanley",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Stanley named the falls in Livingstone's honour.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Livingstone_Falls",
+    "title": "Livingstone Falls"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "The Matadi–Kinshasa Railway was built to bypass rapids on the lower Congo. Which town lies just below Yellala Falls, where the river becomes navigable to the sea?",
+   "answers": [
+    "Boma",
+    "Matadi",
+    "Mbandaka",
+    "Kisangani"
+   ],
+   "correct": "Matadi",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Yellala Falls lie just above Matadi, and the railway to Kinshasa bypasses the lower-river rapids.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Livingstone_Falls",
+    "title": "Livingstone Falls"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which set of rapids on the lower Congo is noted for Africa's greatest hydropower potential?",
+   "answers": [
+    "Boyoma Falls",
+    "Inga Falls",
+    "Yellala Falls",
+    "Kindu-Kongolo Falls"
+   ],
+   "correct": "Inga Falls",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Inga Falls, in the lower Livingstone Falls stretch, holds the greatest hydropower potential in Africa.",
+   "source": {
+    "url": "https://kongo.info/en/natur-regenwald/kongo-fluss/",
+    "title": "Congo River: Length, Depth, Width and Mouth"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which major river is the only one noted as crossing the equator twice?",
+   "answers": [
+    "Amazon",
+    "Nile",
+    "Congo",
+    "Niger"
+   ],
+   "correct": "Congo",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Congo crosses the equator twice, and its record depths lie in the canyons below Kinshasa.",
+   "source": {
+    "url": "https://cityviking.com/world/deepest-rivers-in-the-world/",
+    "title": "9 Deepest Rivers in the World"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which is the longest river lying entirely within Tanzania?",
+   "answers": [
+    "Ruvuma",
+    "Pangani",
+    "Wami",
+    "Rufiji"
+   ],
+   "correct": "Rufiji",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "The Rufiji, at about 600 km, is Tanzania's longest river.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Geography_of_Tanzania",
+    "title": "Geography of Tanzania"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of Kilimanjaro's volcanic cones holds the mountain's highest summit?",
+   "answers": [
+    "Mawenzi",
+    "Shira",
+    "Kibo",
+    "Meru"
+   ],
+   "correct": "Kibo",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Kibo, the central summit, rises to 5,895 m.",
+   "source": {
+    "url": "https://altezzatravel.com/articles/kilimanjaro-meaning",
+    "title": "Kilimanjaro meaning: name and history of the African volcano"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which German geographer reached Kilimanjaro's highest summit in 1889 after several European attempts?",
+   "answers": [
+    "Johannes Rebmann",
+    "Hans Meyer",
+    "Count Teleki",
+    "Fritz Jaeger"
+   ],
+   "correct": "Hans Meyer",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Hans Meyer reached Kilimanjaro's highest summit in 1889.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mount_Kilimanjaro",
+    "title": "Mount Kilimanjaro"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Ojos del Salado, the world's highest volcano, was first climbed in 1937 by an expedition from which country?",
+   "answers": [
+    "Austria",
+    "Poland",
+    "Italy",
+    "Germany"
+   ],
+   "correct": "Poland",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Polish climbers Jan Alfred Szczepański and Justyn Wojsznis made the first ascent in 1937.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ojos_del_Salado",
+    "title": "Ojos del Salado"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which extinct volcano on the Altiplano is Bolivia's highest peak?",
+   "answers": [
+    "Illimani",
+    "Sajama",
+    "Huayna Potosí",
+    "Illampu"
+   ],
+   "correct": "Sajama",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Sajama, about 6,540 m, is Bolivia's highest peak.",
+   "source": {
+    "url": "https://southamericanluxe.com/andes-mountains",
+    "title": "Andes Mountains: Map, Highest Peaks, Facts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Subduction of which tectonic plate beneath the South American Plate drove volcanic activity around Ojos del Salado?",
+   "answers": [
+    "Cocos Plate",
+    "Nazca Plate",
+    "Scotia Plate",
+    "Antarctic Plate"
+   ],
+   "correct": "Nazca Plate",
+   "difficulty": "hard",
+   "category": "Geography",
+   "explain": "Volcanism shifted to the Ojos del Salado region as subduction of the Nazca Plate shallowed about 18 million years ago.",
+   "source": {
+    "url": "https://www.worldatlas.com/mountains/ojos-del-salado.html",
+    "title": "Ojos del Salado"
    },
    "ai_written": true
   }

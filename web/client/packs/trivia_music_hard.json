@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Music trivia (hard)",
- "description": "50 hard questions about composers, instruments, genres, famous songs and musicians (no lyrics quoted). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "98 hard questions about composers, instruments, genres, famous songs and musicians (no lyrics quoted). Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -923,6 +923,893 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Sgt._Pepper's_Lonely_Hearts_Club_Band_(song)",
     "title": "Sgt. Pepper's Lonely Hearts Club Band (song)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which concert impresario coined the nickname \"Symphony of a Thousand\" for Mahler's Eighth, a name Mahler himself disliked?",
+   "answers": [
+    "Emil Gutmann",
+    "Hermann Wolff",
+    "Max Reinhardt",
+    "Angelo Neumann"
+   ],
+   "correct": "Emil Gutmann",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Gutmann, the promoter of the 1910 Munich premiere, coined the name for publicity. Mahler quickly rejected it.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://interlude.hk/on-this-day-12-september-gustav-mahler-symphony-no-8-was-premiered/",
+    "title": "What really happened at the premiere of Mahler's Symphony of a Thousand?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mahler's Eighth Symphony sets a medieval Latin hymn in Part I. Which text does Part II set?",
+   "answers": [
+    "The closing scene of Goethe's Faust",
+    "Rückert's Kindertotenlieder poems",
+    "Hölderlin's Hyperion fragments",
+    "Klopstock's Resurrection ode"
+   ],
+   "correct": "The closing scene of Goethe's Faust",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The symphony pairs the hymn Veni creator spiritus with the closing scene of Goethe's Faust.",
+   "source": {
+    "url": "https://everything.explained.today/Symphony_No._8_(Mahler)/",
+    "title": "Symphony No. 8 (Mahler) Explained"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Part I of Mahler's Eighth, with its optimism, is described as an obvious rejection of which earlier symphony?",
+   "answers": [
+    "The Sixth, sometimes called \"Tragic\"",
+    "The Fifth, with its Adagietto",
+    "The Seventh, the \"Song of the Night\"",
+    "The Fourth, with its soprano finale"
+   ],
+   "correct": "The Sixth, sometimes called \"Tragic\"",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The Boston Symphony's notes call Part I an obvious rejection of the Sixth Symphony and its sometime subtitle \"Tragic\".",
+   "source": {
+    "url": "https://www.bso.org/works/mahler-symphony-no-8",
+    "title": "BSO: Mahler Symphony No. 8"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which conductor led the Dutch premiere of Mahler's Eighth in Amsterdam in March 1912?",
+   "answers": [
+    "Willem Mengelberg",
+    "Bernard Haitink",
+    "Eduard van Beinum",
+    "Pierre Monteux"
+   ],
+   "correct": "Willem Mengelberg",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Mengelberg, a leading Mahler advocate, conducted the Dutch premiere on 12 March 1912.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://sin80.com/en/work/mahler-symphony-8-thousand",
+    "title": "Mahler: Symphony no. 8 \"Symphony of a Thousand\" - sin80"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who conducted the first Prague performance of Mahler's Eighth in March 1912, a former colleague of Mahler's at the Vienna Hofoper?",
+   "answers": [
+    "Alexander von Zemlinsky",
+    "Bruno Walter",
+    "Franz Schalk",
+    "Felix Weingartner"
+   ],
+   "correct": "Alexander von Zemlinsky",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Zemlinsky, Mahler's former Vienna Hofoper colleague, led the first Prague performance on 20 March 1912.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://sin80.com/en/work/mahler-symphony-8-thousand",
+    "title": "Mahler: Symphony no. 8 \"Symphony of a Thousand\" - sin80"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mahler's Eighth was the last of his works to be premiered in his lifetime. In which key is it written?",
+   "answers": [
+    "E-flat major",
+    "D major",
+    "C minor",
+    "B-flat major"
+   ],
+   "correct": "E-flat major",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The Eighth is a choral symphony in E-flat major.",
+   "source": {
+    "url": "https://www.allmusic.com/composition/symphony-no-8-in-e-flat-major-symphony-of-a-thousand-mc0002387767",
+    "title": "Symphony No. 8 in E flat major (\"Symphony of a Thousand\") - AllMusic"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Steve Reich's Music for 18 Musicians is built on a cycle of how many chords?",
+   "answers": [
+    "Eleven",
+    "Seven",
+    "Nine",
+    "Thirteen"
+   ],
+   "correct": "Eleven",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The work is based on cycles, or \"pulses\", of 11 chords that shift in tone colour through repetition.",
+   "source": {
+    "url": "https://classical.music.apple.com/us/album/1452312720",
+    "title": "Reich: Music for 18 Musicians - Apple Music Classical"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Music for 18 Musicians calls for how many pianos?",
+   "answers": [
+    "Four",
+    "Two",
+    "Three",
+    "Six"
+   ],
+   "correct": "Four",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The scoring lists four pianos, along with three marimbas, two xylophones, a metallophone, strings, clarinets and four women's voices.",
+   "source": {
+    "url": "https://www.amazon.com/Music-18-Musicians-Steve-Reich/dp/B000026258",
+    "title": "Steve Reich Ensemble - Music For 18 Musicians"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the scoring of Music for 18 Musicians, the \"metallophone\" is what instrument?",
+   "answers": [
+    "A vibraphone with no motor",
+    "A glockenspiel with a pedal",
+    "A celesta without hammers",
+    "A marimba with metal bars"
+   ],
+   "correct": "A vibraphone with no motor",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The score's metallophone is a vibraphone with the motor switched off, so there is no vibrato.",
+   "source": {
+    "url": "https://www.amazon.com/Music-18-Musicians-Steve-Reich/dp/B000026258",
+    "title": "Steve Reich Ensemble - Music For 18 Musicians"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which label issued the first recording of Music for 18 Musicians in 1978?",
+   "answers": [
+    "ECM Records",
+    "Nonesuch Records",
+    "Columbia Masterworks",
+    "Deutsche Grammophon"
+   ],
+   "correct": "ECM Records",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "ECM Records issued the first recording in 1978. A later recording came out on Nonesuch in 1998.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Music_for_18_Musicians",
+    "title": "Music for 18 Musicians - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In May 1975 an early work-in-progress version of Music for 18 Musicians was billed for how many musicians?",
+   "answers": [
+    "Twenty-one",
+    "Sixteen",
+    "Twenty-four",
+    "Twelve"
+   ],
+   "correct": "Twenty-one",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "It was billed for 21 musicians, though only 18 actually performed.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Music_for_18_Musicians",
+    "title": "Music for 18 Musicians - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which two rock musicians are noted as ardent admirers of Reich's Music for 18 Musicians?",
+   "answers": [
+    "David Bowie and Brian Eno",
+    "Lou Reed and John Cale",
+    "Robert Fripp and Peter Gabriel",
+    "Brian Wilson and Van Dyke Parks"
+   ],
+   "correct": "David Bowie and Brian Eno",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Apple Music's notes say Bowie and Eno were among the piece's most ardent fans.",
+   "source": {
+    "url": "https://classical.music.apple.com/us/album/1452312720",
+    "title": "Reich: Music for 18 Musicians - Apple Music Classical"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which instrument did Ornette Coleman play on The Shape of Jazz to Come?",
+   "answers": [
+    "Alto saxophone",
+    "Tenor saxophone",
+    "Soprano saxophone",
+    "Clarinet"
+   ],
+   "correct": "Alto saxophone",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Coleman played alto saxophone on the 1959 album.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lonely_Woman_(composition)",
+    "title": "Lonely Woman (composition) - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which drummer was in Ornette Coleman's piano-less quartet on The Shape of Jazz to Come?",
+   "answers": [
+    "Billy Higgins",
+    "Ed Blackwell",
+    "Elvin Jones",
+    "Art Blakey"
+   ],
+   "correct": "Billy Higgins",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The quartet was Coleman, Don Cherry, Charlie Haden and Billy Higgins.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lonely_Woman_(composition)",
+    "title": "Lonely Woman (composition) - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who produced Ornette Coleman's The Shape of Jazz to Come for Atlantic?",
+   "answers": [
+    "Nesuhi Ertegun",
+    "Ahmet Ertegun",
+    "Creed Taylor",
+    "Orrin Keepnews"
+   ],
+   "correct": "Nesuhi Ertegun",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Nesuhi Ertegun is credited as producer of \"Lonely Woman\" and the album.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lonely_Woman_(composition)",
+    "title": "Lonely Woman (composition) - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which group made one of the earliest covers of Coleman's \"Lonely Woman\", in January 1962?",
+   "answers": [
+    "The Modern Jazz Quartet",
+    "The Dave Brubeck Quartet",
+    "The Jazz Messengers",
+    "The Horace Silver Quintet"
+   ],
+   "correct": "The Modern Jazz Quartet",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "John Lewis and the Modern Jazz Quartet recorded it in January 1962 for an album of the same name.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lonely_Woman_(composition)",
+    "title": "Lonely Woman (composition) - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which city was The Shape of Jazz to Come recorded in May 1959, at Radio Recorders?",
+   "answers": [
+    "Los Angeles",
+    "New York",
+    "Chicago",
+    "San Francisco"
+   ],
+   "correct": "Los Angeles",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The album was cut on May 22, 1959 at Radio Recorders in Los Angeles.",
+   "source": {
+    "url": "https://www.jazzmusicarchives.com/album/ornette-coleman/the-shape-of-jazz-to-come-aka-le-jazz-de-demain",
+    "title": "Ornette Coleman: The Shape of Jazz to Come - Jazz Music Archives"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Shape of Jazz to Come was Coleman's debut for which label, after two LPs on Contemporary?",
+   "answers": [
+    "Atlantic",
+    "Impulse!",
+    "Blue Note",
+    "Verve"
+   ],
+   "correct": "Atlantic",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "After two Contemporary albums, Coleman signed with Atlantic and made this record in 1959.",
+   "source": {
+    "url": "https://www.jazzmusicarchives.com/album/ornette-coleman/the-shape-of-jazz-to-come-aka-le-jazz-de-demain",
+    "title": "Ornette Coleman: The Shape of Jazz to Come - Jazz Music Archives"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which French title was given to the French release of Coleman's The Shape of Jazz to Come?",
+   "answers": [
+    "Le Jazz De Demain",
+    "La Forme du Jazz",
+    "Le Jazz Nouveau",
+    "Demain Sans Fin"
+   ],
+   "correct": "Le Jazz De Demain",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The French edition on Atlantic in 1959 was titled Le Jazz De Demain.",
+   "source": {
+    "url": "https://www.jazzmusicarchives.com/album/ornette-coleman/the-shape-of-jazz-to-come-aka-le-jazz-de-demain",
+    "title": "Ornette Coleman: The Shape of Jazz to Come - Jazz Music Archives"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Mantuan duke's court hosted the 1607 premiere of Monteverdi's L'Orfeo?",
+   "answers": [
+    "Vincenzo Gonzaga",
+    "Francesco Gonzaga",
+    "Ferdinando de' Medici",
+    "Alfonso d'Este"
+   ],
+   "correct": "Vincenzo Gonzaga",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "L'Orfeo was first performed at the court of Duke Vincenzo Gonzaga in Mantua.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/L'Orfeo_discography",
+    "title": "L'Orfeo discography - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which two earlier operas are named as direct precursors of L'Orfeo for introducing recitative, or \"speech-song\"?",
+   "answers": [
+    "Peri's Dafne and Caccini's Euridice",
+    "Cavalli's Giasone and Landi's Sant'Alessio",
+    "Gagliano's Dafne and Rossi's Orfeo",
+    "Striggio's Cefalo and Peri's Orfeo"
+   ],
+   "correct": "Peri's Dafne and Caccini's Euridice",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Monteverdi built on the recitative of Peri's Dafne and Caccini's Euridice and added arias, duets, dances and instrumental interludes.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_musical_items_in_Claudio_Monteverdi's_L'Orfeo",
+    "title": "List of musical items in Claudio Monteverdi's L'Orfeo - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In what year was the first recording of L'Orfeo issued, in a freely adapted version by Giacomo Benvenuti?",
+   "answers": [
+    "1939",
+    "1928",
+    "1951",
+    "1962"
+   ],
+   "correct": "1939",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The first recording came out in 1939, played by La Scala's orchestra under Ferruccio Calusio.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/L%27Orfeo_discography",
+    "title": "L'Orfeo discography - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of Monteverdi's three surviving operas has the latest composition date?",
+   "answers": [
+    "L'incoronazione di Poppea",
+    "Il ritorno d'Ulisse in patria",
+    "L'Arianna",
+    "L'Orfeo"
+   ],
+   "correct": "L'incoronazione di Poppea",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Of the three operas with surviving music and libretto, Poppea (1643) is later than Ulisse (1640) and Orfeo (1607).",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_operas_by_Claudio_Monteverdi",
+    "title": "List of operas by Claudio Monteverdi - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1601 Monteverdi rose to which post at the Gonzaga court?",
+   "answers": [
+    "Maestro della musica",
+    "Maestro di cappella of San Marco",
+    "Organist of the cathedral",
+    "Director of the ducal theatre"
+   ],
+   "correct": "Maestro della musica",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "He became Gonzaga's maestro della musica in 1601. He did not become maestro di cappella at St Mark's, Venice, until 1613.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/L%27Orfeo",
+    "title": "L'Orfeo - Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which pianist, a Schoenberg pupil, played at the 1912 Berlin premiere of Pierrot lunaire?",
+   "answers": [
+    "Eduard Steuermann",
+    "Erwin Stein",
+    "Rudolf Serkin",
+    "Artur Schnabel"
+   ],
+   "correct": "Eduard Steuermann",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Eduard Steuermann was Schoenberg's student and the pianist at the 16 October 1912 premiere. Erwin Stein is known for the piano reduction of the score.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Pierrot_lunaire",
+    "title": "Pierrot lunaire"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which reciter commissioned Schoenberg's Pierrot lunaire and performed it at the premiere in Columbine costume?",
+   "answers": [
+    "Albertine Zehme",
+    "Marya Freund",
+    "Marie Gutheil-Schoder",
+    "Erika Wagner"
+   ],
+   "correct": "Albertine Zehme",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The work began as a commission from Albertine Zehme, who performed at the Berlin premiere dressed as Columbine.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://courses.lumenlearning.com/suny-musicapp-medieval-modern/chapter/pierrot-lunaire/",
+    "title": "Pierrot Lunaire"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Whose cycle of poems did Schoenberg set in Pierrot lunaire?",
+   "answers": [
+    "Albert Giraud",
+    "Paul Verlaine",
+    "Stefan George",
+    "Maurice Maeterlinck"
+   ],
+   "correct": "Albert Giraud",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The text of Pierrot lunaire is by the Belgian poet Albert Giraud, in a German translation by Otto Erich Hartleben.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.universaledition.com/en/Works/Pierrot-lunaire/P0030430",
+    "title": "Schönberg: Pierrot lunaire"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which Woodstock venue did David Tudor premiere Cage's 4'33\" in August 1952?",
+   "answers": [
+    "Maverick Concert Hall",
+    "Town Hall",
+    "Black Mountain College hall",
+    "Carnegie Chamber Music Hall"
+   ],
+   "correct": "Maverick Concert Hall",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The premiere took place at the Maverick Concert Hall in Woodstock, New York, on 29 August 1952.",
+   "source": {
+    "url": "https://www.moma.org/calendar/exhibitions/1386",
+    "title": "There Will Never Be Silence: Scoring John Cage's 4′33″"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cage gave the proportional-notation score of 4'33\" to his friend on that friend's 28th birthday in 1953. Who was he?",
+   "answers": [
+    "Irwin Kremen",
+    "Merce Cunningham",
+    "Morton Feldman",
+    "Christian Wolff"
+   ],
+   "correct": "Irwin Kremen",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "MoMA's entry says Cage dedicated this second version of the 'silent' piece to Irwin Kremen.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.moma.org/slideshows/24/389",
+    "title": "Selected works from the exhibition"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How is Tallis's 40-voice motet Spem in alium laid out?",
+   "answers": [
+    "Eight choirs of five voices",
+    "Five choirs of eight voices",
+    "Ten choirs of four voices",
+    "Four choirs of ten voices"
+   ],
+   "correct": "Eight choirs of five voices",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Spem in alium is for eight five-part choirs. The ten four-part layout is the one attributed to Striggio's work.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Spem_in_alium",
+    "title": "Spem in alium"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Italian composer's 40-part work, which he brought to London in 1567, is thought to have challenged Tallis to write Spem in alium?",
+   "answers": [
+    "Alessandro Striggio",
+    "Andrea Gabrieli",
+    "Orlande de Lassus",
+    "Luca Marenzio"
+   ],
+   "correct": "Alessandro Striggio",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Striggio was in London in 1567 and probably had his 40-part piece with him. Tallis may have been impressed and challenged by it.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.hyperion-records.co.uk/dc.asp?dc=D_CDGIM006",
+    "title": "Tallis: Spem in alium - CDGIM006 - Hyperion Records"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Thomas Wateridge's 1611 notebook recalls a music-loving duke asking whether an Englishman could match a 30-part Italian song. Which duke is he thought to be?",
+   "answers": [
+    "The Fourth Duke of Norfolk",
+    "The Duke of Somerset",
+    "The Duke of Buckingham",
+    "The Duke of Northumberland"
+   ],
+   "correct": "The Fourth Duke of Norfolk",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The nobleman in Wateridge's account is thought to be Thomas Howard, Fourth Duke of Norfolk. Tallis took up the challenge with a 40-part work.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.classical-music.com/articles/quick-guide-talliss-spem-alium",
+    "title": "A quick guide to…Tallis's Spem in Alium - Classical Music"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Coltrane's A Love Supreme was recorded on 9 December 1964. Which bassist played on an alternate version with tenor saxophonist Archie Shepp?",
+   "answers": [
+    "Art Davis",
+    "Reggie Workman",
+    "Ron Carter",
+    "Steve Davis"
+   ],
+   "correct": "Art Davis",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The alternate version had Archie Shepp and bassist Art Davis added. It left out Coltrane's chant, which is one reason he issued the quartet version.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://culture.fandom.com/wiki/A_Love_Supreme",
+    "title": "A Love Supreme"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At which 1965 festival was the A Love Supreme suite performed live, in a recording that was long the only one known?",
+   "answers": [
+    "Festival Mondial du Jazz Antibes, Juan-les-Pins",
+    "Newport Jazz Festival",
+    "Berlin Jazz Festival",
+    "Pori Jazz Festival"
+   ],
+   "correct": "Festival Mondial du Jazz Antibes, Juan-les-Pins",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Coltrane's quartet played the suite at Antibes on 26 July 1965. The other known live recording is from The Penthouse in Seattle in October 1965.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/A_Love_Supreme",
+    "title": "A Love Supreme"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who conducted the first performance of Janáček's Sinfonietta in Prague in 1926?",
+   "answers": [
+    "Václav Talich",
+    "Otakar Ostrčil",
+    "Karel Ančerl",
+    "Rafael Kubelík"
+   ],
+   "correct": "Václav Talich",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Václav Talich conducted the Czech Philharmonic at the premiere in June 1926.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Sinfonietta_(Jan%C3%A1%C4%8Dek)",
+    "title": "Sinfonietta (Janáček)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Janáček's fanfare idea for the Sinfonietta began when he sat in a park in Písek listening to a military band. Who was with him?",
+   "answers": [
+    "Kamila Stösslová",
+    "Zdenka Janáčková",
+    "Max Brod",
+    "Olga Janáčková"
+   ],
+   "correct": "Kamila Stösslová",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Janáček heard the band with Kamila Stösslová the summer before. He later wrote to her about his 'little sinfonietta with fanfares'.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.bso.org/works/janacek-sinfonietta",
+    "title": "Janáček: Sinfonietta - BSO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who conducted the 1865 Munich premiere of Wagner's Tristan und Isolde?",
+   "answers": [
+    "Hans von Bülow",
+    "Hermann Levi",
+    "Hans Richter",
+    "Felix Mottl"
+   ],
+   "correct": "Hans von Bülow",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Hans von Bülow conducted the premiere on 10 June 1865 at the Munich court theatre.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tristan_und_Isolde",
+    "title": "Tristan und Isolde"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Whose hoarseness forced the Tristan und Isolde premiere to move from 15 May to 10 June 1865?",
+   "answers": [
+    "Malvina Schnorr von Carolsfeld",
+    "Therese Vogl",
+    "Wilhelmine Schröder-Devrient",
+    "Pauline Viardot"
+   ],
+   "correct": "Malvina Schnorr von Carolsfeld",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Malvina Garrigues, later Schnorr von Carolsfeld, created Isolde. Her hoarseness caused the delay.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Malvina_Garrigues",
+    "title": "Malvina Garrigues"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which tenor created the role of Tristan in 1865 and died, aged 29, about six weeks later?",
+   "answers": [
+    "Ludwig Schnorr von Carolsfeld",
+    "Joseph Tichatschek",
+    "Albert Niemann",
+    "Heinrich Vogl"
+   ],
+   "correct": "Ludwig Schnorr von Carolsfeld",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Ludwig Schnorr von Carolsfeld sang Tristan opposite his wife Malvina. He died on 21 July 1865.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Malvina_Garrigues",
+    "title": "Malvina Garrigues"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "While Wagner was composing Tristan und Isolde in a cottage in the grounds of a villa, with whom did he become passionately involved?",
+   "answers": [
+    "Mathilde Wesendonck",
+    "Cosima von Bülow",
+    "Minna Planer",
+    "Judith Gautier"
+   ],
+   "correct": "Mathilde Wesendonck",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Wagner lived in a cottage on the Wesendonck estate and became passionately involved with Mathilde Wesendonck during the Tristan composition.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tristan_und_Isolde",
+    "title": "Tristan und Isolde"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When does the tension of the Tristan chord finally resolve in Wagner's opera?",
+   "answers": [
+    "At Isolde's closing Liebestod",
+    "At the end of the Act 1 potion scene",
+    "In the Act 2 love duet",
+    "At Tristan's death in Act 3"
+   ],
+   "correct": "At Isolde's closing Liebestod",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Wagner's dissonant chord moves to another dissonant chord and the harmony stays unresolved for hours. It resolves only as Isolde dies in the Liebestod.",
+   "source": {
+    "url": "https://www.wfmt.com/2015/06/10/how-one-chord-changed-the-world-tristan-at-150/",
+    "title": "How One Chord Changed the World: “Tristan” at 150"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who commissioned Gershwin's Concerto in F after hearing the Rhapsody in Blue premiere?",
+   "answers": [
+    "Walter Damrosch",
+    "Paul Whiteman",
+    "Serge Koussevitzky",
+    "Leopold Stokowski"
+   ],
+   "correct": "Walter Damrosch",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Damrosch attended the 1924 Aeolian Hall concert and commissioned a full piano concerto for the New York Symphony the next day.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Concerto_in_F_(Gershwin)",
+    "title": "Concerto in F (Gershwin)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At which festival and city did Glass and Wilson's Einstein on the Beach premiere in July 1976?",
+   "answers": [
+    "Avignon",
+    "Edinburgh",
+    "Salzburg",
+    "Holland Festival, Amsterdam"
+   ],
+   "correct": "Avignon",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "It premiered on 25 July 1976 at the Théâtre Municipal in Avignon, France. The New York performances came later, at the Metropolitan Opera in November.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Einstein_on_the_Beach",
+    "title": "Einstein on the Beach"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which choreographer joined Philip Glass and Robert Wilson in creating Einstein on the Beach?",
+   "answers": [
+    "Lucinda Childs",
+    "Twyla Tharp",
+    "Trisha Brown",
+    "Merce Cunningham"
+   ],
+   "correct": "Lucinda Childs",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Lucinda Childs was the choreographer, and she returned for the later revivals.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.allmusic.com/blog/post/einstein-on-the-beach",
+    "title": "Einstein on the Beach - AllMusic"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did Glass and Wilson call the brief interludes that join the acts of Einstein on the Beach?",
+   "answers": [
+    "Knee plays",
+    "Hinge plays",
+    "Elbow plays",
+    "Spine plays"
+   ],
+   "correct": "Knee plays",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "The 'knee plays' serve as prologue, interludes between acts and epilogue. The name reflects their joining function.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/music/einstein-beach-introduces-minimalist-music-mainstream-audiences/",
+    "title": "Einstein on the Beach Introduces Minimalist Music to Mainstream Audiences"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "To which site near Bingen did Hildegard move her community around 1150, after buying land there in 1147?",
+   "answers": [
+    "Rupertsberg",
+    "Disibodenberg",
+    "Eibingen",
+    "Bermersheim"
+   ],
+   "correct": "Rupertsberg",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Hildegard bought land at Rupertsberg in 1147 and moved her cloister there in 1150. She later founded a daughter house at Eibingen.",
+   "source": {
+    "url": "https://acda-publications.s3.us-east-2.amazonaws.com/CJ/May2020/HochMay20.pdf",
+    "title": "The Music of Hildegard von Bingen: A Categorical Overview"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Whose studio in a farmhouse outside Cologne was used for most of Kraftwerk's 1974 album Autobahn?",
+   "answers": [
+    "Conny Plank",
+    "Giorgio Moroder",
+    "Brian Eno",
+    "Holger Czukay"
+   ],
+   "correct": "Conny Plank",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Recording began at Kling Klang in Düsseldorf but was mostly made at Conny Plank's studio near Cologne.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Autobahn_(album)",
+    "title": "Autobahn (album)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which visual artist, a friend of the band, co-wrote the lyrics for Kraftwerk's Autobahn with Hütter and Schneider?",
+   "answers": [
+    "Emil Schult",
+    "Joseph Beuys",
+    "Gerhard Richter",
+    "Sigmar Polke"
+   ],
+   "correct": "Emil Schult",
+   "difficulty": "hard",
+   "category": "Music",
+   "explain": "Emil Schult, a close friend since about 1972, co-wrote the lyrics with Ralf Hütter and Florian Schneider.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://thestrangebrew.co.uk/kraftwerk-autobahn/",
+    "title": "Kraftwerk - Autobahn at 50 - The Strange Brew"
    },
    "ai_written": true
   }

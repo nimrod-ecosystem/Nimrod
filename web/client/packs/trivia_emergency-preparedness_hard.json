@@ -1,0 +1,881 @@
+{
+ "schema": "nimrod.pack.v1",
+ "kind": "trivia",
+ "name": "Emergency preparedness trivia (hard)",
+ "description": "48 hard questions about preparing for and getting through emergencies: storms, fire, earthquakes, floods, power cuts, first aid facts from official bodies; facts, not personal medical advice. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "source": {
+  "name": "Web pages cited on each question",
+  "kind": "ai-written-from-sources"
+ },
+ "ai_written": true,
+ "generated": "2026-12-24",
+ "items": [
+  {
+   "question": "In the United States, the sustained winds used to place a hurricane on the Saffir-Simpson scale are averaged over what period?",
+   "answers": [
+    "10 minutes",
+    "3 seconds",
+    "1 minute",
+    "5 minutes"
+   ],
+   "correct": "1 minute",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The National Weather Service notes that all Saffir-Simpson winds use the U.S. 1-minute average. Other countries and agencies often use different averaging times.",
+   "source": {
+    "url": "https://www.weather.gov/mfl/saffirsimpson",
+    "title": "Saffir-Simpson Hurricane Scale"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Herbert Saffir's proposed hurricane scale went to the National Hurricane Center, which meteorologist changed \"grade\" to \"category\" and organised the ratings by 1-minute sustained winds?",
+   "answers": [
+    "Herbert Saffir",
+    "Neil Frank",
+    "Gordon Dunn",
+    "Bob Simpson"
+   ],
+   "correct": "Bob Simpson",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Saffir passed the scale to the NHC, where Simpson reworded it into categories, tied it to 1-minute sustained winds and added storm surge ranges.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Saffir%E2%80%93Simpson_hurricane_wind_scale",
+    "title": "Saffir–Simpson scale"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "In the National Hurricane Center's Saffir-Simpson table, which is the lowest category whose damage description includes \"near-total power loss\"?",
+   "answers": [
+    "Category 1",
+    "Category 3",
+    "Category 4",
+    "Category 2"
+   ],
+   "correct": "Category 2",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The NHC describes Category 1 as causing extensive damage to power lines and outages of a few to several days. Category 2 is the first to bring near-total power loss lasting from several days to weeks.",
+   "source": {
+    "url": "https://www.nhc.noaa.gov/aboutsshws.php",
+    "title": "Saffir-Simpson Hurricane Wind Scale"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tropical storm and hurricane warnings from the National Hurricane Center are issued with about how much lead time before tropical-storm-force winds are expected to begin?",
+   "answers": [
+    "12 hours",
+    "36 hours",
+    "24 hours",
+    "48 hours"
+   ],
+   "correct": "36 hours",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Warnings are tied to the expected onset of tropical-storm-force winds about 36 hours ahead. Watches come earlier, at about 48 hours.",
+   "source": {
+    "url": "https://hurritrack.com/guides/hurricane-categories/",
+    "title": "Hurricane Categories: What Cat 1–5 Means"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the western North Pacific, the term \"super typhoon\" is used for tropical cyclones with sustained winds exceeding what speed?",
+   "answers": [
+    "111 mph",
+    "130 mph",
+    "175 mph",
+    "150 mph"
+   ],
+   "correct": "150 mph",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The National Weather Service says \"super typhoon\" applies to western North Pacific tropical cyclones with sustained winds above 150 mph.",
+   "source": {
+    "url": "https://www.weather.gov/mfl/saffirsimpson",
+    "title": "Saffir-Simpson Hurricane Scale"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "USGS says structural engineers usually contribute information for assigning Modified Mercalli intensity values at or above which level?",
+   "answers": [
+    "V",
+    "VI",
+    "VIII",
+    "X"
+   ],
+   "correct": "VIII",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The lower Mercalli levels describe how shaking is felt by people. From VIII upward the ratings depend on observed structural damage, so engineers help assign them.",
+   "source": {
+    "url": "https://prod-earthquake.cr.usgs.gov/learn/topics/mercalli.php",
+    "title": "The Modified Mercalli Intensity Scale"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Modified Mercalli intensity does USGS describe as felt quite noticeably indoors, with vibrations like a passing truck that many people do not recognise as an earthquake?",
+   "answers": [
+    "II",
+    "IV",
+    "V",
+    "III"
+   ],
+   "correct": "III",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "USGS lists intensity III as felt noticeably by people indoors, especially on upper floors, with vibrations like a passing truck. Many people do not recognise it as an earthquake.",
+   "source": {
+    "url": "https://prod-earthquake.cr.usgs.gov/learn/topics/mercalli.php",
+    "title": "The Modified Mercalli Intensity Scale"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which pair of American seismologists developed the Modified Mercalli Intensity Scale used in the United States, in 1931?",
+   "answers": [
+    "Charles Richter and Beno Gutenberg",
+    "Harry Wood and Frank Neumann",
+    "Harry Reid and Bruce Bolt",
+    "Hugo Benioff and Perry Byerly"
+   ],
+   "correct": "Harry Wood and Frank Neumann",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "USGS credits Harry Wood and Frank Neumann with the 1931 Modified Mercalli scale. It ranks earthquake effects at a place rather than the quake's size.",
+   "source": {
+    "url": "https://prod-earthquake.cr.usgs.gov/learn/topics/mercalli.php",
+    "title": "The Modified Mercalli Intensity Scale"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Ready.gov advises replacing emergency water that you bottled yourself at what interval?",
+   "answers": [
+    "Every month",
+    "Every three months",
+    "Every two years",
+    "Every six months"
+   ],
+   "correct": "Every six months",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Ready.gov's guidance is that water you bottle yourself should be replaced every six months. It also notes water needs can double in very hot temperatures.",
+   "source": {
+    "url": "https://www.survivalstockup.com/start-here/fema-emergency-supply-list/",
+    "title": "FEMA Emergency Supply List: Ready.gov Checklist + Printable"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "To sanitize food-grade containers for storing emergency water, Ready.gov calls for how much unscented liquid household chlorine bleach per quart of water?",
+   "answers": [
+    "1 tablespoon",
+    "1 teaspoon",
+    "1/4 cup",
+    "1 cup"
+   ],
+   "correct": "1 teaspoon",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Ready.gov says to wash containers with dish soap, then sanitize them with a solution of 1 teaspoon of unscented liquid chlorine bleach per quart of water.",
+   "source": {
+    "url": "https://timelessdishes.org/ready-gov-disaster-kit-14-items/",
+    "title": "Ready.gov Disaster Kit: 14 Items From Water to Can Opener"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the power has been out for what length of time does the CDC say to throw away medication that should be refrigerated, unless the label says otherwise?",
+   "answers": [
+    "Two hours or more",
+    "Four hours or more",
+    "A week or more",
+    "A day or more"
+   ],
+   "correct": "A day or more",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The CDC advises discarding refrigerated medication once the power has been out for a day or more, unless the drug's label says otherwise.",
+   "source": {
+    "url": "https://www.cdc.gov/natural-disasters/response/what-to-do-protect-yourself-during-a-power-outage.html",
+    "title": "What to Do to Protect Yourself During a Power Outage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The CDC says freezer food that has thawed can still be safely refrozen or cooked if it still contains what?",
+   "answers": [
+    "Its original frost-free wrapping intact",
+    "Ice crystals and feels refrigerator-cold",
+    "No change in smell once thawed",
+    "A firm outer layer with a soft centre"
+   ],
+   "correct": "Ice crystals and feels refrigerator-cold",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The CDC says food from the freezer is safe to refreeze or cook if it still contains ice crystals and feels as cold as if refrigerated.",
+   "source": {
+    "url": "https://www.cdc.gov/natural-disasters/response/what-to-do-protect-yourself-during-a-power-outage.html",
+    "title": "What to Do to Protect Yourself During a Power Outage"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The FDA estimates that 50 pounds of dry ice can keep an 18-cubic-foot full freezer cold for about how long?",
+   "answers": [
+    "Six hours",
+    "One day",
+    "A week",
+    "Two days"
+   ],
+   "correct": "Two days",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Federal guidance estimates that 50 pounds of dry ice can hold an 18-cubic-foot full freezer for about two days.",
+   "source": {
+    "url": "https://www.foodworldnews.com/articles/82057/20261207/southern-california-power-outage-food-safety-keep-toss.htm",
+    "title": "Lost power in Southern California? These 4-hour fridge and 48-hour freezer rules can help you decide what food is safe"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The CPSC says a gasoline-powered generator running during a winter power outage can produce as much carbon monoxide as how many cars?",
+   "answers": [
+    "Roughly a dozen cars",
+    "Two idling cars",
+    "A single large truck",
+    "Hundreds of cars"
+   ],
+   "correct": "Hundreds of cars",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The Consumer Product Safety Commission warns that a generator used in winter outages can emit as much CO as hundreds of cars.",
+   "source": {
+    "url": "https://www.cpsc.gov/Newsroom/News-Releases/2025/Theres-a-Chill-in-the-Air-Stay-Warm-Safely-Be-Cautious-When-Using-Generators-Furnaces-and-Space-Heaters",
+    "title": "There's a Chill in the Air"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The CPSC says smoke alarms belong on every level and inside each bedroom. Besides every level, where does it say carbon monoxide alarms belong?",
+   "answers": [
+    "Beside the furnace flue",
+    "Directly above the stove",
+    "Inside the garage",
+    "Outside sleeping areas"
+   ],
+   "correct": "Outside sleeping areas",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The CPSC advises CO alarms on every level of the home and outside sleeping areas.",
+   "source": {
+    "url": "https://www.cpsc.gov/Newsroom/News-Releases/2025/Theres-a-Chill-in-the-Air-Stay-Warm-Safely-Be-Cautious-When-Using-Generators-Furnaces-and-Space-Heaters",
+    "title": "There's a Chill in the Air"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The CPSC says a portable generator should be run outdoors only, at least how far from the home, with the exhaust facing away?",
+   "answers": [
+    "10 feet",
+    "15 feet",
+    "30 feet",
+    "20 feet"
+   ],
+   "correct": "20 feet",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The CPSC advises using generators outside only, at least 20 feet from homes, with the exhaust pointed away.",
+   "source": {
+    "url": "https://www.cpsc.gov/safety-education/safety-education-centers/carbon-monoxide-information-center/protect-your-family-from-carbon-monoxide-poisoning--",
+    "title": "Protect Your Family from Carbon Monoxide Poisoning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For wheelchair users, the ShakeOut earthquake guidance adapts \"Drop, Cover, and Hold On\" by changing \"Drop\" to which word?",
+   "answers": [
+    "Brace",
+    "Roll",
+    "Lock",
+    "Tuck"
+   ],
+   "correct": "Lock",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Wheelchair users are advised to Lock (their wheels), Cover their head and neck, and Hold On.",
+   "source": {
+    "url": "https://www.uvu.edu/emergencymanagement/earthquakes/great_shakeout.html",
+    "title": "Great ShakeOut"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to the Great ShakeOut, what should you do indoors during an earthquake if no sturdy table or desk is nearby?",
+   "answers": [
+    "Stand in a nearby doorway",
+    "Stand in the nearest corner",
+    "Run outside at once",
+    "Crawl next to an interior wall"
+   ],
+   "correct": "Crawl next to an interior wall",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The ShakeOut says to drop onto your hands and knees and cover your head and neck. If there is no shelter, crawl next to an interior wall and stay on your knees.",
+   "source": {
+    "url": "https://www.shakeout.org/southeast/dropcoverholdon/",
+    "title": "The Great SouthEast ShakeOut - Drop, Cover, and Hold On"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the American Red Cross advise if an earthquake strikes while you are in bed?",
+   "answers": [
+    "Roll underneath the bed frame",
+    "Run to the nearest doorway",
+    "Stand in the bedroom closet",
+    "Stay there, curl up and hold on"
+   ],
+   "correct": "Stay there, curl up and hold on",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The Red Cross says if you are in bed you should stay there, curl up and hold on. It also calls doorway protection a myth.",
+   "source": {
+    "url": "https://www.redcross.org/local/california/los-angeles/about-us/news-and-events/press-releases/the-great-shakeout--practice-drop--cover-and-hold-on.html",
+    "title": "The Great ShakeOut: Practice Drop, Cover and Hold On"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The National Weather Service says flash floods normally occur within how many hours of a rain event?",
+   "answers": [
+    "1 hour",
+    "3 hours",
+    "6 hours",
+    "24 hours"
+   ],
+   "correct": "6 hours",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The NWS says flash floods normally occur within 6 hours of a rain event. They can also follow a dam or levee failure or a sudden release from an ice or debris jam.",
+   "source": {
+    "url": "https://www.weather.gov/lmk/ref_ffw_warning?platform=hootsuite",
+    "title": "Safety Rules for Flash Flood Warning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why does the National Weather Service say less than two feet of water can float most vehicles?",
+   "answers": [
+    "Water pressure on the doors tips the car sideways",
+    "Wet brakes lock and send the car sliding",
+    "Buoyancy exceeds the vehicle's weight, cutting tire friction",
+    "Engine suction draws water under the chassis"
+   ],
+   "correct": "Buoyancy exceeds the vehicle's weight, cutting tire friction",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Once the buoyancy force of the water exceeds the vehicle's weight, there is no frictional force left between the wheels and the road.",
+   "source": {
+    "url": "https://www.weather.gov/lmk/ref_ffw_warning?platform=hootsuite",
+    "title": "Safety Rules for Flash Flood Warning"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to the CDC, as cited by the NWS, over half of flood-related drownings occur in which circumstance?",
+   "answers": [
+    "A person wades across a flooded creek",
+    "Floodwater fills a basement overnight",
+    "A boat capsizes during an evacuation",
+    "A vehicle is driven into hazardous floodwater"
+   ],
+   "correct": "A vehicle is driven into hazardous floodwater",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The cited CDC figure is that more than half of flood drownings happen when a vehicle is driven into hazardous floodwater, hence \"Turn Around, Don't Drown.\"",
+   "source": {
+    "url": "https://stormincoming.com/guides/flash-flood-driving/",
+    "title": "Flash Flood Driving Safety, Turn Around Don't Drown"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In National Weather Service flood terminology, what is a flash flood or flood \"statement\"?",
+   "answers": [
+    "A forecast that flooding is possible",
+    "An order to evacuate immediately",
+    "Follow-up information about a flood event",
+    "A report of a river's record crest"
+   ],
+   "correct": "Follow-up information about a flood event",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "A watch means flooding is possible and a warning means it is reported or imminent. A statement gives follow-up information on the event.",
+   "source": {
+    "url": "https://weather.gov/riw/WyomingFloodAwareness_safety",
+    "title": "National Weather Service United States Department of Commerce"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Under FEMA's definition of a flood, excess water on normally dry land must cover at least how much?",
+   "answers": [
+    "One acre or one property",
+    "Two or more acres or two or more properties",
+    "Ten acres or five properties",
+    "Half an acre or any single home"
+   ],
+   "correct": "Two or more acres or two or more properties",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "FEMA counts as a flood any excess water on normally dry land that covers two or more acres or reaches two or more properties. A creek over its banks or rain pooled across a block can qualify.",
+   "source": {
+    "url": "https://www.moneycrashers.com/flood-insurance-waiting-period",
+    "title": "Home and Renters Policies Exclude Floods - Flood Insurance Takes 30 Days to Start"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which National Weather Service center issues tornado watches, leaving tornado warnings to local forecast offices?",
+   "answers": [
+    "National Hurricane Center",
+    "Weather Prediction Center",
+    "Climate Prediction Center",
+    "Storm Prediction Center"
+   ],
+   "correct": "Storm Prediction Center",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The Storm Prediction Center issues tornado watches over large areas. Local NWS forecast offices issue the tornado warnings.",
+   "source": {
+    "url": "https://talkiewaves.com/weather-radio-tornado-guide/",
+    "title": "Weather Radio for Tornadoes: What to Do When Alerts Sound"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In NOAA Weather Radio, what does the \"SAME\" in SAME-enabled radios stand for?",
+   "answers": [
+    "Specific Area Message Encoding",
+    "Standard Alert Message Exchange",
+    "Severe Alert Monitoring Equipment",
+    "Statewide Area Messaging for Emergencies"
+   ],
+   "correct": "Specific Area Message Encoding",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "SAME stands for Specific Area Message Encoding. It lets a radio filter alerts for the counties you programme.",
+   "source": {
+    "url": "https://www.chaseday.com/how-to-use-noaa-weather-radios-for-tornado-alerts/",
+    "title": "How to Use NOAA Weather Radios for Tornado Alerts: Complete Guide"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which SAME event code identifies a tornado watch on a NOAA Weather Radio?",
+   "answers": [
+    "TOR",
+    "TWA",
+    "TWT",
+    "TOA"
+   ],
+   "correct": "TOA",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "SAME-enabled radios receive TOA for a tornado watch. TOR is the code for a tornado warning.",
+   "source": {
+    "url": "https://www.chaseday.com/how-to-use-noaa-weather-radios-for-tornado-alerts/",
+    "title": "How to Use NOAA Weather Radios for Tornado Alerts: Complete Guide"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which NFPA code, the National Fire Alarm and Signaling Code, is the source of the rule to replace smoke alarms when they are ten years old?",
+   "answers": [
+    "NFPA 13",
+    "NFPA 70",
+    "NFPA 72",
+    "NFPA 1600"
+   ],
+   "correct": "NFPA 72",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "NFPA 72 says to replace all smoke alarms, including ten-year-battery and hard-wired ones, when they are ten years old or sooner if they fail testing.",
+   "source": {
+    "url": "https://support.firstalert.com/s/article/smoke-alarm-replacement-10yr",
+    "title": "Why Replace Smoke Alarms Every 10 Years and CO Alarms every 7 Years?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "From which date does the U.S. Fire Administration count a smoke alarm's 10-year life?",
+   "answers": [
+    "The purchase date",
+    "The installation date",
+    "The manufacture date",
+    "The date of its last battery change"
+   ],
+   "correct": "The manufacture date",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "USFA says alarms need replacing 10 years from the manufacture date, not from when they were bought or installed.",
+   "source": {
+    "url": "https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/smoke-alarms/",
+    "title": "Smoke Alarms - USFA.FEMA.gov"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "NFPA says roughly what share of home fire deaths happen in homes with either no smoke alarms or no working smoke alarms?",
+   "answers": [
+    "One in five",
+    "Two in five",
+    "Four out of five",
+    "Three out of five"
+   ],
+   "correct": "Three out of five",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "NFPA's smoke alarm information says roughly three out of five fire deaths occur in homes with no smoke alarms or no working ones.",
+   "source": {
+    "url": "https://www.nfpa.org/education-and-research/home-fire-safety/smoke-alarms",
+    "title": "Learn More About Smoke Alarms"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Since which year has the NFPA been the official sponsor of Fire Prevention Week?",
+   "answers": [
+    "1871",
+    "1911",
+    "1922",
+    "1950"
+   ],
+   "correct": "1922",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "NFPA has sponsored Fire Prevention Week since 1922. The National Archives' library describes it as the longest-running public health and safety observance on record.",
+   "source": {
+    "url": "https://www.securitysales.com/news/nfpa_smoke_alarms_need_replacement_every_10_years/4268/",
+    "title": "NFPA: Smoke Alarms Need Replacement Every 10 Years - Security Sales & Integration"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which FEMA-managed system lets officials send alerts through both the Emergency Alert System and Wireless Emergency Alerts?",
+   "answers": [
+    "NAWAS",
+    "HAZUS",
+    "IPAWS",
+    "NIMS"
+   ],
+   "correct": "IPAWS",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The Integrated Public Alert and Warning System (IPAWS) is the channel organisations use to send alerts through WEA and other public alerting systems.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wireless_Emergency_Alerts",
+    "title": "Wireless Emergency Alerts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before it was called the Commercial Mobile Alert System, what was Wireless Emergency Alerts originally known as?",
+   "answers": [
+    "Personal Localized Alerting Network",
+    "Public Location Alert Network",
+    "Priority Link Alert Notice",
+    "Personal Locator Alarm Node"
+   ],
+   "correct": "Personal Localized Alerting Network",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "WEA was formerly the Commercial Mobile Alert System and, before that, the Personal Localized Alerting Network (PLAN).",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wireless_Emergency_Alerts",
+    "title": "Wireless Emergency Alerts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Wireless Emergency Alerts reach cell phones using which technology?",
+   "answers": [
+    "Standard SMS text messaging",
+    "Mobile app push notifications",
+    "Satellite paging",
+    "Cell Broadcast"
+   ],
+   "correct": "Cell Broadcast",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "WEA uses Cell Broadcast technology, a one-to-many method that sends the same message to all phones in an area.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wireless_Emergency_Alerts",
+    "title": "Wireless Emergency Alerts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In June 2021 the FCC merged Presidential Alerts with alerts from the FEMA administrator into which non-optional class?",
+   "answers": [
+    "Federal Priority Alerts",
+    "National Alerts",
+    "Public Safety Alerts",
+    "Civil Emergency Alerts"
+   ],
+   "correct": "National Alerts",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The former Presidential Alert is now part of the National Alert class, which phone users cannot switch off.",
+   "source": {
+    "url": "https://www.nacionale.com/en/articles/can-the-president-send-an-emergency-alert-to-your-phone-national-alert-opt-out",
+    "title": "A president can send an emergency alert to every US phone, and it is the one alert you can't switch off"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Emergency Alert System replaced which earlier U.S. alerting system?",
+   "answers": [
+    "CONELRAD",
+    "NAWAS",
+    "Civil Defense Alert Network",
+    "Emergency Broadcast System"
+   ],
+   "correct": "Emergency Broadcast System",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The Emergency Alert System (EAS) replaced the Emergency Broadcast System.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Emergency_Alert_System",
+    "title": "Emergency Alert System"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The government has stated that the Emergency Alert System would let a president address the nation within about how long?",
+   "answers": [
+    "2 minutes",
+    "10 minutes",
+    "30 minutes",
+    "1 hour"
+   ],
+   "correct": "10 minutes",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The government has said the system would allow a president to speak during a national emergency within 10 minutes.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Emergency_Alert_System",
+    "title": "Emergency Alert System"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The idea of a presidential alert, a national radio warning system for national security threats, dates back to which U.S. president?",
+   "answers": [
+    "Dwight Eisenhower",
+    "John F. Kennedy",
+    "Harry Truman",
+    "Richard Nixon"
+   ],
+   "correct": "Harry Truman",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Harry Truman wanted a national notification system through which he could warn the nation by radio of a national security threat. It later evolved into the presidential alert.",
+   "source": {
+    "url": "https://alertfind.com/wireless-emergency-alerts/",
+    "title": "Disaster Preparedness: Wireless Emergency Alerts Explained"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "U.S. tsunami messages come in four levels: warning, advisory, watch, and which other?",
+   "answers": [
+    "Hazard bulletin",
+    "Coastal outlook",
+    "Inundation notice",
+    "Information statement"
+   ],
+   "correct": "Information statement",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The U.S. Tsunami Warning Centers list four alert levels: warning, advisory, watch and information statement.",
+   "source": {
+    "url": "https://www.tsunami.gov/?page=tsunamiFAQ",
+    "title": "U.S. Tsunami Warning Centers"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The U.S. Tsunami Warning Centers generally issue an advisory, rather than a warning, when the forecast tsunami height falls in which range?",
+   "answers": [
+    "Under 0.3 metres",
+    "0.3 to 1.0 metre",
+    "1.0 to 3.0 metres",
+    "Over 3.0 metres"
+   ],
+   "correct": "0.3 to 1.0 metre",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "A warning is issued if forecast or observed height exceeds 1.0 metre, or the impact is unknown. An advisory covers forecast heights between 0.3 and 1.0 metre.",
+   "source": {
+    "url": "https://www.tsunami.gov/?page=tsunamiFAQ",
+    "title": "U.S. Tsunami Warning Centers"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cal OES says that after a natural or official tsunami warning, a tsunami may arrive in minutes and last for how long?",
+   "answers": [
+    "About 20 minutes",
+    "Roughly one hour",
+    "Up to three hours",
+    "Eight hours or longer"
+   ],
+   "correct": "Eight hours or longer",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Cal OES warns that a tsunami may arrive within minutes and last for eight hours or longer. People should not return to a tsunami zone after the first wave.",
+   "source": {
+    "url": "https://www.caloes.ca.gov/?p=56290",
+    "title": "Tsunami Alerts and Evacuation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which 2012 law created an exception to the usual 30-day waiting period for flood insurance after flooding from wildfires on federal land?",
+   "answers": [
+    "Robert T. Stafford Act",
+    "Disaster Mitigation Act of 2000",
+    "Biggert-Waters Flood Insurance Reform Act",
+    "Homeowner Flood Insurance Affordability Act"
+   ],
+   "correct": "Biggert-Waters Flood Insurance Reform Act",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "FEMA says the 2012 Biggert-Waters Act allows expedited NFIP access for some people hit by flooding from federal land after wildfires. This waives the usual 30-day waiting period.",
+   "source": {
+    "url": "https://www.fema.gov/print/txt/node/315192",
+    "title": "30-Day Waiting Period Exception to Flood Insurance Policies"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which law created the National Flood Insurance Program, which FEMA now manages?",
+   "answers": [
+    "Flood Control Act of 1936",
+    "Disaster Relief Act of 1974",
+    "Federal Flood Protection Act of 1960",
+    "National Flood Insurance Act of 1968"
+   ],
+   "correct": "National Flood Insurance Act of 1968",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Congress created the NFIP through the National Flood Insurance Act of 1968, and FEMA runs it.",
+   "source": {
+    "url": "https://qz.com/flood-insurance-waiting-period-exceptions",
+    "title": "Flood insurance waiting period: 10 rules and exceptions"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to NFPA, what is the primary way homes ignite in a wildfire?",
+   "answers": [
+    "Direct contact with the main flame front",
+    "Radiant heat from crown fires",
+    "Lightning strikes during the burn",
+    "Embers and small surface flames"
+   ],
+   "correct": "Embers and small surface flames",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "NFPA says embers and small surface flames are the primary source of home ignition. That is why the 0–5 foot zone around a house matters most.",
+   "source": {
+    "url": "https://www.nfpa.org/news-blogs-and-articles/blogs/2025/01/06/what-is-the-wildfire-home-ignition-zone",
+    "title": "Learn About the Home Ignition Zone"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "NFPA's Home Ignition Zone concept says a home's wildfire ignition depends on its condition and surroundings out to about how far from the foundation?",
+   "answers": [
+    "50 feet",
+    "150 feet",
+    "300 feet",
+    "200 feet"
+   ],
+   "correct": "200 feet",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "NFPA says experiments, models and post-fire studies show homes ignite because of the home and everything around it, up to 200 feet from the foundation.",
+   "source": {
+    "url": "https://www.nfpa.org/education-and-research/wildfire/preparing-homes-for-wildfire",
+    "title": "NFPA - Preparing homes for wildfire"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The NFPA Firewise fact sheet recommends driveways of what minimum size to allow emergency vehicle access?",
+   "answers": [
+    "10 feet wide with 12 feet of vertical clearance",
+    "15 feet wide with 12 feet of vertical clearance",
+    "12 feet wide with 15 feet of vertical clearance",
+    "20 feet wide with 20 feet of vertical clearance"
+   ],
+   "correct": "12 feet wide with 15 feet of vertical clearance",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "The Firewise fact sheet says driveways should be at least 12 feet wide with a vertical clearance of 15 feet for emergency vehicles.",
+   "source": {
+    "url": "https://www.nfpa.org/-/media/Project/Storefront/Catalog/Files/Firewise/Fact-sheets/FirewiseHowToPrepareYourHomeForWildfires.pdf",
+    "title": "Firewise: How to Prepare Your Home for Wildfires"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For the intermediate zone 5–30 feet from a home, NFPA 1144-based guidance suggests a minimum of how much space between tree crowns?",
+   "answers": [
+    "6 feet",
+    "12 feet",
+    "18 feet",
+    "25 feet"
+   ],
+   "correct": "18 feet",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "NFPA suggests at least eighteen feet between crowns in the intermediate zone, more on slopes. Trees 30–60 feet out need 12 feet and trees 60–100 feet out need 6 feet.",
+   "source": {
+    "url": "https://www.nfpa.org/education-and-research/wildfire/preparing-homes-for-wildfire",
+    "title": "NFPA - Preparing homes for wildfire"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Standard CPR guidance gives which approximate chest compression depth for an infant?",
+   "answers": [
+    "About 1 inch",
+    "About 1½ inches",
+    "About 2 inches",
+    "About 2½ inches"
+   ],
+   "correct": "About 1½ inches",
+   "difficulty": "hard",
+   "category": "Emergency preparedness",
+   "explain": "Infant compressions are about 1½ inches deep, using two thumbs side by side at 100 to 120 per minute. Adults and children need about 2 inches.",
+   "source": {
+    "url": "https://www.healthline.com/health/first-aid/cpr",
+    "title": "How to Perform CPR: Hands-Only and Mouth-to-Mouth"
+   },
+   "ai_written": true
+  }
+ ]
+}

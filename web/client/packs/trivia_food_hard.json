@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Food trivia (hard)",
- "description": "50 hard questions about dishes, ingredients, cuisines, cooking terms. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "101 hard questions about dishes, ingredients, cuisines, cooking terms. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -912,6 +912,924 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Aspergillus_oryzae",
     "title": "Aspergillus oryzae"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The caves used to ripen Roquefort lie at Roquefort-sur-Soulzon, in which French department?",
+   "answers": [
+    "Lozère",
+    "Aveyron",
+    "Tarn",
+    "Cantal"
+   ],
+   "correct": "Aveyron",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Roquefort-sur-Soulzon is in the Aveyron department, and the PDO requires the cheese to be refined in its cellars.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Roquefort",
+    "title": "Roquefort"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which cheese has the highest annual production of all French PDO cheeses?",
+   "answers": [
+    "Camembert de Normandie",
+    "Roquefort",
+    "Reblochon",
+    "Comté"
+   ],
+   "correct": "Comté",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Comté, at about 65,000 tonnes a year, is the largest French PDO cheese by production.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Comt%C3%A9_cheese",
+    "title": "Comté cheese"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Comté is made in village-based dairies known by which French name?",
+   "answers": [
+    "Burons",
+    "Fruitières",
+    "Fromageries",
+    "Sennereis"
+   ],
+   "correct": "Fruitières",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Comté is made in around 160 fruitières, which are owned by farmers who bring milk from their own cows.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Comt%C3%A9_cheese",
+    "title": "Comté cheese"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which whey cheese is a historical by-product of making Gruyère?",
+   "answers": [
+    "Brocciu",
+    "Manouri",
+    "Sérac",
+    "Gjetost"
+   ],
+   "correct": "Sérac",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Sérac is made from the whey left over from Gruyère production.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Gruy%C3%A8re_cheese",
+    "title": "Gruyère cheese"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which feed is excluded from the diet of cows whose milk is used for Swiss Gruyère PDO?",
+   "answers": [
+    "Hay",
+    "Fresh grass",
+    "Silage",
+    "Clover"
+   ],
+   "correct": "Silage",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The Gruyère specifications require cow milk produced with non-silage fodder.",
+   "source": {
+    "url": "https://www.gruyere.com/fileadmin/documents/gruyere/pdf/Cahier_des_charges/cahier-des-charges-definitif-du-6-juillet-2001-anglais-aop-2014-v2016.pdf",
+    "title": "Specifications of Gruyère AOP"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Swiss-type cheese is a Dutch version devised in the late 20th century?",
+   "answers": [
+    "Jarlsberg",
+    "Appenzeller",
+    "Beaufort",
+    "Maasdam"
+   ],
+   "correct": "Maasdam",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Maasdam is the Dutch take on Swiss-type cheese. Jarlsberg is Norwegian and dates from the 19th century.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Swiss-type_cheeses",
+    "title": "Swiss-type cheeses"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Norway's Jarlsberg is made by methods similar to those used for which cheese?",
+   "answers": [
+    "Emmental",
+    "Gruyère",
+    "Appenzeller",
+    "Comté"
+   ],
+   "correct": "Emmental",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Jarlsberg originated in 19th-century Norway and follows methods similar to Emmental's.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Swiss-type_cheeses",
+    "title": "Swiss-type cheeses"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Strecker degradation, important in food flavour, converts an α-amino acid into which type of compound?",
+   "answers": [
+    "Ketone",
+    "Aldehyde",
+    "Lactone",
+    "Ester"
+   ],
+   "correct": "Aldehyde",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "It turns an amino acid into an aldehyde carrying its side chain, via an imine intermediate.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Strecker_degradation",
+    "title": "Strecker degradation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which amino acid, abundant in potatoes and cereals, is the crucial partner in forming acrylamide through the Maillard reaction?",
+   "answers": [
+    "Lysine",
+    "Glutamine",
+    "Asparagine",
+    "Cysteine"
+   ],
+   "correct": "Asparagine",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Asparagine reacts with reducing sugars during heating to produce acrylamide.",
+   "source": {
+    "url": "https://www.nature.com/articles/419448a",
+    "title": "Acrylamide is formed in the Maillard reaction"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The first step of the Maillard reaction yields which pair of rearrangement products?",
+   "answers": [
+    "Schiff or Strecker",
+    "Cannizzaro or Claisen",
+    "Amadori or Heyns",
+    "Michael or Mannich"
+   ],
+   "correct": "Amadori or Heyns",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "An amino group combines with a reducing sugar to give Amadori or Heyns rearrangement products.",
+   "source": {
+    "url": "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/8114463",
+    "title": "Method for reducing acrylamide formation in thermally processed foods"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the alkaline wastewater from traditional nixtamalization called?",
+   "answers": [
+    "Atole",
+    "Pozol",
+    "Nixtamal",
+    "Nejayote"
+   ],
+   "correct": "Nejayote",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Nejayote is the alkaline waste liquid left after cooking maize in lime.",
+   "source": {
+    "url": "https://www.wikidoc.org/index.php/Nixtamalization",
+    "title": "Nixtamalization - wikidoc"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Traditionally, nixtamal is milled into masa on which stone grinder?",
+   "answers": [
+    "Molcajete",
+    "Comal",
+    "Tejolote",
+    "Metate"
+   ],
+   "correct": "Metate",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The traditional method grinds nixtamal on a metate, a stone grinder, to make masa.",
+   "source": {
+    "url": "https://dev.bakerpedia.com/processes/nixtamalization/",
+    "title": "Nixtamalization"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Hatchō miso, made from soybeans without grain, is a speciality of which Japanese city?",
+   "answers": [
+    "Sendai",
+    "Okazaki",
+    "Nagoya",
+    "Kyoto"
+   ],
+   "correct": "Okazaki",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Hatchō miso is an Okazaki, Aichi specialty with origins in Mikawa Province.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Miso",
+    "title": "Miso"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which mould is sometimes used instead of Aspergillus oryzae to make koji for soy sauce and miso?",
+   "answers": [
+    "Aspergillus niger",
+    "Aspergillus sojae",
+    "Aspergillus flavus",
+    "Aspergillus terreus"
+   ],
+   "correct": "Aspergillus sojae",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "A. sojae is used in some soy sauce and miso fermentations in place of A. oryzae.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Aspergillus_oryzae",
+    "title": "Aspergillus oryzae"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What Japanese term, meaning 'national fungus', was applied to the kōji mould by a Tohoku University scientist?",
+   "answers": [
+    "Kōjikin",
+    "Kabi",
+    "Kokkin",
+    "Sōkin"
+   ],
+   "correct": "Kokkin",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Eiji Ichishima called the kōji fungus kokkin because it is so central to sake, miso, soy sauce and other foods.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Aspergillus_oryzae",
+    "title": "Aspergillus oryzae"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which class of salt-tolerant enzymes from A. oryzae helps it stay stable in the high-salt conditions of miso and soy sauce?",
+   "answers": [
+    "Alkaline proteases",
+    "Pectinases",
+    "Lipases",
+    "Cellulases"
+   ],
+   "correct": "Alkaline proteases",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "A. oryzae secretes many salt-tolerant alkaline proteases, which suit it to miso and soy sauce production.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Aspergillus_oryzae",
+    "title": "Aspergillus oryzae"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Traditional mirin is made by steeping rice kōji and steamed glutinous rice in which spirit?",
+   "answers": [
+    "Awamori",
+    "Sake",
+    "Shochu",
+    "Baijiu"
+   ],
+   "correct": "Shochu",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Mirin uses rice kōji and steamed sticky rice steeped in shochu or another spirit.",
+   "source": {
+    "url": "https://ryotable.substack.com/p/koji-is-showing-up-on-menus-everywhere",
+    "title": "Koji Is Showing Up on Menus Everywhere"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "If Danish rugbrød ferments too long, which acid takes the lead over milder lactic acid and makes it too sour?",
+   "answers": [
+    "Citric acid",
+    "Propionic acid",
+    "Acetic acid",
+    "Malic acid"
+   ],
+   "correct": "Acetic acid",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Over-long leavening lets pungent acetic acid dominate lactic acid.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rugbr%C3%B8d",
+    "title": "Rugbrød"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which cereal is the exception among non-wheat grains, being commonly used for bread without wheat flour?",
+   "answers": [
+    "Barley",
+    "Oats",
+    "Sorghum",
+    "Rye"
+   ],
+   "correct": "Rye",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Non-wheat cereals are usually combined with wheat because of their lower gluten, with the exception of rye.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bread",
+    "title": "Bread"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Asafoetida is the dried latex from the rhizome or taproot of plants in which genus?",
+   "answers": [
+    "Carum",
+    "Ferula",
+    "Elettaria",
+    "Myristica"
+   ],
+   "correct": "Ferula",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Asafoetida is the dried latex exuded from several Ferula species.",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Outline_of_herbs_and_spices",
+    "title": "Outline of herbs and spices"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tunisia's qâlat daqqa blend uses cloves, nutmeg, cinnamon, peppercorns and which West African spice?",
+   "answers": [
+    "Ajwain",
+    "Nigella",
+    "Grains of paradise",
+    "Sumac"
+   ],
+   "correct": "Grains of paradise",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Qâlat daqqa combines cloves, nutmeg, cinnamon, peppercorns and grains of paradise.",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Outline_of_herbs_and_spices",
+    "title": "Outline of herbs and spices"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Bengal, the garam masala blend (gorom moshla) is typically made from which three spices only?",
+   "answers": [
+    "Cumin, coriander and pepper",
+    "Cardamom, cinnamon and clove",
+    "Mace, nutmeg and cassia",
+    "Star anise, fennel and clove"
+   ],
+   "correct": "Cardamom, cinnamon and clove",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The Bengali blend is typically only cardamom, cinnamon and clove, unlike the longer blends elsewhere.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Garam_masala",
+    "title": "Garam masala"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "True green cardamom belongs to which genus?",
+   "answers": [
+    "Amomum",
+    "Aframomum",
+    "Elettaria",
+    "Wurfbainia"
+   ],
+   "correct": "Elettaria",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Green cardamom is Elettaria cardamomum, while black cardamom belongs to Amomum.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_culinary_herbs_and_spices",
+    "title": "List of culinary herbs and spices"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Calabash nutmeg, also called ehuru or Jamaican nutmeg, has which botanical name?",
+   "answers": [
+    "Myristica fragrans",
+    "Aframomum melegueta",
+    "Piper guineense",
+    "Monodora myristica"
+   ],
+   "correct": "Monodora myristica",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Calabash nutmeg is Monodora myristica, a different plant from true nutmeg.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_culinary_herbs_and_spices",
+    "title": "List of culinary herbs and spices"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In a classical kitchen brigade, which cook was traditionally in charge of soups and sat under the entremetier?",
+   "answers": [
+    "Potager",
+    "Légumier",
+    "Friturier",
+    "Hors-d'œuvrier"
+   ],
+   "correct": "Potager",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "In a full traditional brigade the potager is the soup cook and works under the entremetier. The légumier, who does vegetables, also sits under the entremetier.",
+   "source": {
+    "url": "https://plateartists.com/guides/kitchen-brigade",
+    "title": "Kitchen Brigade Chart: 11 Roles and 17 Stations"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which station in the classical brigade de cuisine is usually regarded as the most senior of the stations?",
+   "answers": [
+    "Rôtisseur",
+    "Poissonnier",
+    "Saucier",
+    "Garde manger"
+   ],
+   "correct": "Saucier",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The saucier, who handles sauces and sautéed items, is described as the highest of the stations. In Escoffier's kitchens it was the most respected line position.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kitchen_brigade",
+    "title": "Kitchen brigade"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of the five domesticated Capsicum species is the one with purple flowers, hairy leaves and black seeds?",
+   "answers": [
+    "Capsicum baccatum",
+    "Capsicum pubescens",
+    "Capsicum chinense",
+    "Capsicum frutescens"
+   ],
+   "correct": "Capsicum pubescens",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "C. pubescens, the rocoto or manzano, is the species with purple flowers and black seeds. It was domesticated in the Bolivian highlands.",
+   "source": {
+    "url": "https://wikipepper.org/articles/pepper-plant-taxonomy-guide",
+    "title": "Pepper Plant Taxonomy: Capsicum Species Classification"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tabasco-type peppers belong to which domesticated Capsicum species, whose name means 'bushy' or 'shrub-like'?",
+   "answers": [
+    "Capsicum annuum",
+    "Capsicum chinense",
+    "Capsicum frutescens",
+    "Capsicum baccatum"
+   ],
+   "correct": "Capsicum frutescens",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Tabasco, malagueta and peri-peri peppers are C. frutescens. The species name refers to the plant's bushy growth habit.",
+   "source": {
+    "url": "https://pepperscale.com/genus-capsicum/",
+    "title": "Genus Capsicum: The Classification Of Peppers"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The pea-sized chiltepin, or bird pepper, is the wild form of which Capsicum species?",
+   "answers": [
+    "Capsicum frutescens",
+    "Capsicum pubescens",
+    "Capsicum chinense",
+    "Capsicum annuum"
+   ],
+   "correct": "Capsicum annuum",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The chiltepin is wild Capsicum annuum, and it is probably the ancestor of the cultivated jalapeño and bell pepper species.",
+   "source": {
+    "url": "https://pepperscale.com/genus-capsicum/",
+    "title": "Genus Capsicum: The Classification Of Peppers"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Somerset dairyman, called the 'father of Cheddar', introduced a 'revolving breaker' for cutting curd in the 19th century?",
+   "answers": [
+    "Joseph Harding",
+    "Thomas Quicke",
+    "John Westcombe",
+    "Edmund Truckle"
+   ],
+   "correct": "Joseph Harding",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Joseph Harding standardised modern Cheddar-making and introduced the revolving breaker, which saved a lot of manual effort. His sons took the method to Australia and New Zealand.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Joseph_Harding",
+    "title": "Joseph Harding"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the minimum maturation period required for West Country Farmhouse Cheddar under its PDO?",
+   "answers": [
+    "Three months",
+    "Six months",
+    "Nine months",
+    "Eighteen months"
+   ],
+   "correct": "Nine months",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "West Country Farmhouse Cheddar PDO requires traditional methods, including hand cheddaring, and at least nine months of maturation.",
+   "source": {
+    "url": "https://factcentral.uk/food-drink/cheddar-cheese",
+    "title": "Cheddar Cheese — Fact Central"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Valencian and Catalan, what does the word 'paella' itself originally mean?",
+   "answers": [
+    "Clay pot",
+    "Frying pan",
+    "Saffron rice",
+    "Open fire"
+   ],
+   "correct": "Frying pan",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Paella is the Valencian word for a frying pan. Valencian speakers use it for all pans, and the dish took its name from the shallow pan.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Paella",
+    "title": "Paella"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Garrofó, a traditional ingredient of paella valenciana, is what kind of bean?",
+   "answers": [
+    "Large white lima bean",
+    "Dried broad bean",
+    "Black-eyed pea",
+    "Green flageolet"
+   ],
+   "correct": "Large white lima bean",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Garrofó is a large white lima (butter) bean. It is used with flat green beans in paella valenciana.",
+   "source": {
+    "url": "https://trydishcraft.com/recipe/classic_paella-valenciana",
+    "title": "Paella Valenciana"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Paella valenciana is considered to have originated among farmworkers around which lagoon near Valencia?",
+   "answers": [
+    "Mar Menor",
+    "Albufera",
+    "Ebro Delta",
+    "Doñana"
+   ],
+   "correct": "Albufera",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Paella valenciana comes from the rice-growing farmland around the Albufera lagoon, where cooks used local rice, beans, snails and rabbit.",
+   "source": {
+    "url": "https://trydishcraft.com/recipe/classic_paella-valenciana",
+    "title": "Paella Valenciana"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In ramen, what is the 'tare'?",
+   "answers": [
+    "The alkaline solution that gives noodles their springiness",
+    "The concentrated seasoning base placed in the bowl before the broth",
+    "The aromatic oil floated on top of the finished bowl",
+    "The long-simmered bone stock that forms the soup"
+   ],
+   "correct": "The concentrated seasoning base placed in the bowl before the broth",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Tare is the concentrated seasoning (soy sauce, salt or miso) added to the bowl before the broth. Shoyu, shio and miso ramen are named for their tare, while tonkotsu names a broth.",
+   "source": {
+    "url": "https://japanvacation.org/a-travelers-guide-to-ramen-types-shoyu-miso-tonkotsu-more/",
+    "title": "A Traveler's Guide to Ramen Types: Shoyu, Miso, Tonkotsu & More"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The restaurant Rairaiken, said to have served the first shoyu ramen in 1910, stood in which Tokyo district?",
+   "answers": [
+    "Ueno",
+    "Ginza",
+    "Asakusa",
+    "Shinjuku"
+   ],
+   "correct": "Asakusa",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Rairaiken in Asakusa began serving Chinese-inspired noodle soup in 1910. This is usually cited as the origin of shoyu ramen.",
+   "source": {
+    "url": "https://www.ramennearyou.com/blog/tonkotsu-vs-shoyu-vs-shio-vs-miso-4-types-of-ramen",
+    "title": "Tonkotsu vs. Shoyu vs. Shio vs. Miso: The 4 Types of Ramen Explained"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Miso ramen is credited to Morito Omiya's restaurant Aji no Sanpei in which city?",
+   "answers": [
+    "Hakodate",
+    "Otaru",
+    "Asahikawa",
+    "Sapporo"
+   ],
+   "correct": "Sapporo",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Miso ramen was invented in Sapporo, Hokkaido, in the 1950s. Omiya began adding miso paste to his broth. Hakodate is the city associated with shio ramen.",
+   "source": {
+    "url": "https://www.ramennearyou.com/blog/tonkotsu-vs-shoyu-vs-shio-vs-miso-4-types-of-ramen",
+    "title": "Tonkotsu vs. Shoyu vs. Shio vs. Miso: The 4 Types of Ramen Explained"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The stall Nankin Senryo, credited with creating tonkotsu ramen in 1937, was in which Kyushu city?",
+   "answers": [
+    "Kumamoto",
+    "Kagoshima",
+    "Nagasaki",
+    "Kurume"
+   ],
+   "correct": "Kurume",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Tokio Miyamoto created tonkotsu ramen at Nankin Senryo in Kurume, Fukuoka. The cloudy broth was refined after 1947.",
+   "source": {
+    "url": "https://zenramensushiny.com/2026/08/22/tonkotsu-vs-miso-vs-shoyu-ramen-the-broth-guide/",
+    "title": "Tonkotsu vs. Miso vs. Shoyu Ramen: The Broth Guide"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which pasta shape is tied to the Sicilian province of Trapani?",
+   "answers": [
+    "Pizzoccheri",
+    "Bigoli",
+    "Malloreddus",
+    "Busiate"
+   ],
+   "correct": "Busiate",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Busiate is the Trapani shape. Pizzoccheri belongs to Valtellina, bigoli to the Veneto, and malloreddus to Sardinia.",
+   "source": {
+    "url": "https://elon.io/grammar/italian/regional/lexical-regional-food",
+    "title": "Regional Vocabulary: Food"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the countryside between Faenza and Lugo, what distinguishes strozzapreti 'col nodo'?",
+   "answers": [
+    "Each piece is knotted after being twisted on itself",
+    "Each piece is stuffed with ricotta before twisting",
+    "Each piece is dried over a thin wooden rod",
+    "Each piece is cut with a chitarra wire frame"
+   ],
+   "correct": "Each piece is knotted after being twisted on itself",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Strozzapreti col nodo are widespread in the countryside between Faenza and Lugo. Each piece of pasta is knotted after it has been twisted on itself.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Strozzapreti",
+    "title": "Strozzapreti"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Chinese term names the pile-fermentation step used to make ripe (shou) pu-erh tea?",
+   "answers": [
+    "Shāqīng",
+    "Wò duī",
+    "Yáoqīng",
+    "Róuniàn"
+   ],
+   "correct": "Wò duī",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Wò duī is the controlled pile-fermentation that lets microbes work on the leaf, and it is used for ripe pu-erh. This microbial process is true fermentation, unlike the enzymatic oxidation of black tea.",
+   "source": {
+    "url": "https://teatrade.co.uk/learning/tea-oxidation",
+    "title": "Tea Oxidation: The Complete Scientific Guide to Enzymatic Processing, Chemistry, and How It Shapes Every Cup"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In making white tea, which stage is the oxidation step?",
+   "answers": [
+    "Withering",
+    "Rolling",
+    "Kill-green",
+    "Pile-fermenting"
+   ],
+   "correct": "Withering",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "For white tea, withering is itself the oxidation step. For black and oolong tea it only comes before oxidation.",
+   "source": {
+    "url": "https://teatrade.co.uk/learning/tea-oxidation",
+    "title": "Tea Oxidation: The Complete Scientific Guide to Enzymatic Processing, Chemistry, and How It Shapes Every Cup"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who, in 1905 at Tokyo Imperial University, first described and illustrated Rhizopus oligosporus, the main tempeh mould?",
+   "answers": [
+    "Kendo Saito",
+    "Clifford Hesseltine",
+    "Ko Swan Djien",
+    "Hendrik Boedijn"
+   ],
+   "correct": "Kendo Saito",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Kendo Saito, a plant physiology professor at Tokyo Imperial University, described the mould in 1905. Later researchers such as Boedijn and Ko confirmed it as the main tempeh organism.",
+   "source": {
+    "url": "https://www.soyinfocenter.com/HSS/tempeh1.php",
+    "title": "History of Tempeh - page 1"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Besides Rhizopus oligosporus, which fungus is also used as a tempeh starter?",
+   "answers": [
+    "Aspergillus oryzae",
+    "Rhizopus stolonifer",
+    "Rhizopus oryzae",
+    "Penicillium roqueforti"
+   ],
+   "correct": "Rhizopus oryzae",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Tempeh is fermented with Rhizopus oligosporus or Rhizopus oryzae. Aspergillus oryzae is the koji mould, which belongs to a different genus.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tempeh",
+    "title": "Tempeh"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In making Parma ham, what is the sugnatura applied by hand in about the seventh month?",
+   "answers": [
+    "A paste of pork fat, salt and pepper",
+    "A brine of sea salt and white wine",
+    "A coat of fine ash and rice husks",
+    "A rub of juniper, garlic and bay"
+   ],
+   "correct": "A paste of pork fat, salt and pepper",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Sugnatura is a mixture of pork fat, salt and pepper smeared on the exposed muscle of the ham. It stops the surface from drying too fast.",
+   "source": {
+    "url": "https://www.emiliadelizia.com/parma-ham/",
+    "title": "How Parma ham is made and where to visit the producers"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the Italian title of the specialist who hand-salts the legs in Prosciutto di Parma production?",
+   "answers": [
+    "Norcino",
+    "Salumiere",
+    "Stagionatore",
+    "Maestro salatore"
+   ],
+   "correct": "Maestro salatore",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The maestro salatore, or 'salt master', applies sea salt to each leg by hand, using only what that leg needs.",
+   "source": {
+    "url": "https://vianapoli.com.au/blog/what-is-prosciutto/",
+    "title": "What Is Prosciutto? Crudo, Parma & How It's Used"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In lamination, what does the French term 'beurrage' refer to?",
+   "answers": [
+    "The base dough that encloses the fat",
+    "The butter block rolled into the dough",
+    "The rest period between each fold",
+    "The egg wash applied before baking"
+   ],
+   "correct": "The butter block rolled into the dough",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "The beurrage is the butter (or other roll-in fat) encased in the base dough, which is the détrempe. Folding the two together builds the layers.",
+   "source": {
+    "url": "https://www.theculinarypro.com/laminated-dough",
+    "title": "Laminated Dough — The Culinary Pro"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A classic puff pastry given six single (letter) turns has up to how many layers of butter?",
+   "answers": [
+    "243",
+    "512",
+    "729",
+    "1,024"
+   ],
+   "correct": "729",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Each single turn triples the layer count, so six turns give 3 to the power of 6, which is 729 layers. Three turns, as for croissants, give 27.",
+   "source": {
+    "url": "https://domson.co.uk/gb/academy/pastry-technology/laminated-dough-fundamentals",
+    "title": "Laminated dough fundamentals: layers, folds & fat choice for croissants, Danish & puff pastry"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which ingredient does Danish pastry dough add to an otherwise croissant-style yeasted dough formula?",
+   "answers": [
+    "Cream",
+    "Eggs",
+    "Honey",
+    "Lard"
+   ],
+   "correct": "Eggs",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Danish dough uses the same ingredients as croissant dough but adds eggs. This makes it richer and softer.",
+   "source": {
+    "url": "https://www.theculinarypro.com/laminated-dough",
+    "title": "Laminated Dough — The Culinary Pro"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which type of tea has the widest oxidation range of any category, from lightly to heavily oxidised?",
+   "answers": [
+    "Black",
+    "Oolong",
+    "White",
+    "Yellow"
+   ],
+   "correct": "Oolong",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "Oolong is partially oxidised across the widest range of any tea type, roughly 15% to 80% by some guides. This is what makes it the most diverse category.",
+   "source": {
+    "url": "https://steepatlas.com/learn/the-six-types-of-tea/",
+    "title": "The 6 Types of Tea: A Complete Guide"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which domesticated Capsicum species is most reliably recognised by yellow or green spots on its corolla?",
+   "answers": [
+    "Capsicum annuum",
+    "Capsicum chinense",
+    "Capsicum pubescens",
+    "Capsicum baccatum"
+   ],
+   "correct": "Capsicum baccatum",
+   "difficulty": "hard",
+   "category": "Food",
+   "explain": "C. baccatum, the ají group, has yellow or green spots on the corolla, which is the most dependable mark in the genus.",
+   "source": {
+    "url": "https://wikipepper.org/articles/pepper-plant-taxonomy-guide",
+    "title": "Pepper Plant Taxonomy: Capsicum Species Classification"
    },
    "ai_written": true
   }

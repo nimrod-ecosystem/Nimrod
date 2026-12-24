@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Mythology trivia (hard)",
- "description": "50 hard questions about myths and legends from cultures around the world. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "98 hard questions about myths and legends from cultures around the world. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -928,6 +928,906 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Oke_Ora",
     "title": "Oke Ora"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the First Branch of the Mabinogi, which enemy of Arawn does Pwyll defeat while living in Annwn in Arawn's form?",
+   "answers": [
+    "Gwawl",
+    "Hafgan",
+    "Teyrnon",
+    "Caswallon"
+   ],
+   "correct": "Hafgan",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Pwyll trades places with Arawn for a year and kills Arawn's rival Hafgan, which earns him an alliance between Dyfed and Annwn.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Annwn",
+    "title": "Annwn"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Fourth Branch of the Mabinogi, a gift of otherworldly pigs from Arawn to Pryderi leads to war between Dyfed and which kingdom?",
+   "answers": [
+    "Powys",
+    "Gwent",
+    "Gwynedd",
+    "Ceredigion"
+   ],
+   "correct": "Gwynedd",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Gwydion steals the pigs that Arawn sent to Pryderi, and Pryderi marches on Gwynedd in retaliation.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Annwn",
+    "title": "Annwn"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At the wedding feast of Pwyll and Rhiannon, which suitor appears in disguise and tricks Pwyll into handing over the feast and Rhiannon?",
+   "answers": [
+    "Gwawl",
+    "Hafgan",
+    "Teyrnon",
+    "Caswallon"
+   ],
+   "correct": "Gwawl",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Gwawl, Rhiannon's rival suitor, arrives in disguise and tricks Pwyll into granting his request.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Four_Branches_of_the_Mabinogi",
+    "title": "Four Branches of the Mabinogi"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who kills Pryderi in single combat at the end of the war between Dyfed and Gwynedd?",
+   "answers": [
+    "Lleu Llaw Gyffes",
+    "Gronw Pebr",
+    "Math fab Mathonwy",
+    "Gwydion"
+   ],
+   "correct": "Gwydion",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The battle is settled by single combat, and Gwydion wins through strength, valour and magic.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Math_fab_Mathonwy_(branch)",
+    "title": "Math fab Mathonwy (branch)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Third Branch of the Mabinogi, whom does Manawydan marry while Pryderi is away in Kent?",
+   "answers": [
+    "Cigfa",
+    "Rhiannon",
+    "Branwen",
+    "Arianrhod"
+   ],
+   "correct": "Rhiannon",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Manawydan marries Rhiannon, Pryderi's mother, before the magical mist falls on Dyfed.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Manawydan_fab_Ll%C5%B7r",
+    "title": "Manawydan fab Llŷr"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Inanna's descent, which figure is the gatekeeper who relays Inanna's demand to enter the underworld to Ereshkigal?",
+   "answers": [
+    "Namtar",
+    "Ninshubur",
+    "Pazuzu",
+    "Neti"
+   ],
+   "correct": "Neti",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Neti tells Ereshkigal that Inanna is at the gates. He then opens the seven gates one at a time, as she orders.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ereshkigal",
+    "title": "Ereshkigal"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Sumerian cycle, which sister of Dumuzid stays in the underworld in his place for part of the year?",
+   "answers": [
+    "Duttur",
+    "Geshtinanna",
+    "Ninsun",
+    "Nisaba"
+   ],
+   "correct": "Geshtinanna",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Inanna decrees that Dumuzid spends half the year in the underworld and half with her. His sister Geshtinanna takes his place below.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dumuzid",
+    "title": "Dumuzid"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the galla seize Dumuzi, to which god does he pray before being given snake hands and feet?",
+   "answers": [
+    "Utu",
+    "Enki",
+    "Nanna",
+    "Ningishzida"
+   ],
+   "correct": "Utu",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Utu, the sun god, hears Dumuzi's prayer and changes his hands and feet into those of a snake, so the galla cannot hold him.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://mythicmojo.com/inannas-descent-to-the-underworld-part-3-of-4-in-the-series/",
+    "title": "Inanna's descent to the Underworld, part 3 of 4 in the series"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Greek figure is listed as the equivalent of the Mesopotamian Dumuzid?",
+   "answers": [
+    "Endymion",
+    "Ganymede",
+    "Adonis",
+    "Narcissus"
+   ],
+   "correct": "Adonis",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Dumuzid, also called Tammuz, is equated with the Greek Adonis.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dumuzid",
+    "title": "Dumuzid"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Sumerian poem \"Inanna Prefers the Farmer\", which farmer competes with Dumuzid for Inanna's hand?",
+   "answers": [
+    "Emesh",
+    "Enten",
+    "Sumugan",
+    "Enkimdu"
+   ],
+   "correct": "Enkimdu",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Dumuzid competes against the farmer Enkimdu for Inanna's hand in marriage.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dumuzid",
+    "title": "Dumuzid"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Akkadian version of Ishtar's descent, whom does Ea create to charm Ereshkigal and secure Ishtar's release?",
+   "answers": [
+    "Papsukkal",
+    "Namtar",
+    "Asushunamir",
+    "Lamashtu"
+   ],
+   "correct": "Asushunamir",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Ea creates the assinnu Asushunamir (Aṣūšunamir) to charm the queen of the underworld.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://ancient-philosophia.org/myths/descent-of-inanna/",
+    "title": "Descent of Inanna"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to one account, Inanna gives the funeral of which figure, the husband of Ereshkigal, as her reason for descending to the underworld?",
+   "answers": [
+    "Gugalanna",
+    "Ningishzida",
+    "Enlil",
+    "Nergal"
+   ],
+   "correct": "Gugalanna",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Inanna says she is going to attend the funeral rites of Gugalanna, the Bull of Heaven and Ereshkigal's husband.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://worldhistoryedu.com/mesopotamian-goddess-inannas-descent-into-the-underworld/",
+    "title": "Mesopotamian Goddess Inanna's Descent into the Underworld"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Kalevala, which giant swallows and later disgorges Väinämöinen?",
+   "answers": [
+    "Kullervo",
+    "Vipunen",
+    "Joukahainen",
+    "Lemminkäinen"
+   ],
+   "correct": "Vipunen",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Vipunen is the giant who swallows and disgorges Väinämöinen.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/literature-and-writing/kalevala-analysis-major-characters/",
+    "title": "Kalevala: Analysis of Major Characters"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which sullen slave in the Kalevala kills Ilmarinen's wife and ravishes his own sister?",
+   "answers": [
+    "Lemminkäinen",
+    "Joukahainen",
+    "Vipunen",
+    "Kullervo"
+   ],
+   "correct": "Kullervo",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Kullervo is the powerful slave who kills Ilmarinen's wife and ravishes his own sister.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/literature-and-writing/kalevala-analysis-major-characters/",
+    "title": "Kalevala: Analysis of Major Characters"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Aino, who chooses death over marrying Väinämöinen, is the sister of which character?",
+   "answers": [
+    "Ilmarinen",
+    "Lemminkäinen",
+    "Joukahainen",
+    "Kullervo"
+   ],
+   "correct": "Joukahainen",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Aino is Joukahainen's sister, and she chooses death over marriage to Väinämöinen.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/literature-and-writing/kalevala-analysis-major-characters/",
+    "title": "Kalevala: Analysis of Major Characters"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Kalevala, in what form does Louhi pursue the heroes who have taken the Sampo?",
+   "answers": [
+    "A giant eagle",
+    "A great bear",
+    "A sea serpent",
+    "A black swan"
+   ],
+   "correct": "A giant eagle",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Louhi turns herself into a massive eagle and fights for the Sampo.",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Kalevala",
+    "title": "Kalevala"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When Louhi calls on Loviatar to loose pestilence on Kalevala, Loviatar is a daughter of which lord of the underworld?",
+   "answers": [
+    "Ukko",
+    "Tapio",
+    "Ahti",
+    "Tuoni"
+   ],
+   "correct": "Tuoni",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Loviatar is one of the daughters of Tuoni, lord of the Finnish underworld.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://diymfa.com/writing/mythic-storytelling-inspiration-the-women-of-the-kalevala/",
+    "title": "Inspiration from Mythic Storytelling: The Women of the Kalevala"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Prose Edda, which hawk sits between the eyes of the eagle at the top of Yggdrasil?",
+   "answers": [
+    "Gullinkambi",
+    "Fjalar",
+    "Veðrfölnir",
+    "Hræsvelgr"
+   ],
+   "correct": "Veðrfölnir",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Veðrfölnir is the hawk perched between the eyes of the unnamed eagle atop Yggdrasil.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ve%C3%B0rf%C3%B6lnir_and_eagle",
+    "title": "Veðrfölnir and eagle"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name of the squirrel Ratatoskr is generally taken to mean what?",
+   "answers": [
+    "Swift-paw",
+    "Tale-bearer",
+    "Gnaw-root",
+    "Drill-tooth"
+   ],
+   "correct": "Drill-tooth",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Ratatoskr is generally considered to mean \"drill-tooth\" or \"bore-tooth\".",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ratatoskr",
+    "title": "Ratatoskr"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which field is foretold as the site where the gods' forces meet Surtr's forces at Ragnarök?",
+   "answers": [
+    "Iðavöllr",
+    "Vígríðr",
+    "Niðafjöll",
+    "Gnipahellir"
+   ],
+   "correct": "Vígríðr",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Vígríðr, also called Óskópnir, is the large field where the battle between the gods and Surtr's forces is foretold.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/V%C3%ADgr%C3%AD%C3%B0r",
+    "title": "Vígríðr"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Surtr is stationed to guard the frontier of which fiery realm?",
+   "answers": [
+    "Niflheimr",
+    "Múspell",
+    "Jötunheimr",
+    "Svartálfaheimr"
+   ],
+   "correct": "Múspell",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "In the Prose Edda, Surtr guards the frontier of Múspell and will lead Múspell's sons at Ragnarök.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Surtr",
+    "title": "Surtr"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to the Prose Edda, which god does Surtr defeat at Ragnarök?",
+   "answers": [
+    "Týr",
+    "Freyr",
+    "Heimdallr",
+    "Víðarr"
+   ],
+   "correct": "Freyr",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Snorri says Surtr will lead Múspell's sons to Ragnarök and defeat Freyr.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Surtr",
+    "title": "Surtr"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Níðhöggr gnaws the root of Yggdrasil that lies over which realm?",
+   "answers": [
+    "Múspell",
+    "Vanaheimr",
+    "Niflheimr",
+    "Svartálfaheimr"
+   ],
+   "correct": "Niflheimr",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Gylfaginning places the root he gnaws over Niflheimr.",
+   "source": {
+    "url": "https://allaboutdragons.com/dragons/Nidhogg",
+    "title": "Nidhogg - All About Dragons"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Greek author, a priest of Delphi writing around 100 CE, gives the fullest continuous ancient narrative of the Osiris myth?",
+   "answers": [
+    "Pausanias",
+    "Strabo",
+    "Herodotus",
+    "Plutarch"
+   ],
+   "correct": "Plutarch",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Plutarch's De Iside et Osiride is the fullest continuous ancient telling of the Osiris story.",
+   "answerKind": "person",
+   "source": {
+    "url": "http://netjeru.org/god/osiris/",
+    "title": "Osiris — The Egyptian God Corpus"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Osiris myth, in which city does Isis discover the whereabouts of Osiris's coffin?",
+   "answers": [
+    "Memphis",
+    "Byblos",
+    "Busiris",
+    "Heliopolis"
+   ],
+   "correct": "Byblos",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "After Set throws the coffin into the Nile, Isis learns of Osiris's location in Byblos.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Djed",
+    "title": "Djed"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Where did the most elaborate ancient reenactments of the Osiris myth take place?",
+   "answers": [
+    "Thebes",
+    "Edfu",
+    "Abydos",
+    "Heliopolis"
+   ],
+   "correct": "Abydos",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Abydos was the cult center of Osiris, and the grandest celebration of the myth took place there.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Djed",
+    "title": "Djed"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Pyramid Texts, which goddess is called the \"nursing-mother\" of Horus, while Isis is the \"birth-mother\"?",
+   "answers": [
+    "Hathor",
+    "Neith",
+    "Nephthys",
+    "Serqet"
+   ],
+   "correct": "Nephthys",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The Pyramid Texts call Isis the birth-mother and Nephthys the nursing-mother of Horus.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nephthys",
+    "title": "Nephthys"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The cycle of myth about Osiris's death and resurrection was first recorded in which body of texts?",
+   "answers": [
+    "Coffin Texts",
+    "Amduat",
+    "Pyramid Texts",
+    "Book of Gates"
+   ],
+   "correct": "Pyramid Texts",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The Osiris cycle was first recorded in the Pyramid Texts and later grew into the most elaborate of Egyptian myths.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Isis",
+    "title": "Isis"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name of the Inca creator god Viracocha is said literally to mean what?",
+   "answers": [
+    "Mountain mist",
+    "Sun dust",
+    "River stone",
+    "Sea foam"
+   ],
+   "correct": "Sea foam",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The word Viracocha literally means \"sea foam\", and the god is closely associated with the sea.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Viracocha",
+    "title": "Viracocha"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Inca belief, the moon goddess Mama Quilla was said to cry tears of which metal?",
+   "answers": [
+    "Gold",
+    "Copper",
+    "Tin",
+    "Silver"
+   ],
+   "correct": "Silver",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Mama Quilla was believed to cry tears of silver.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mama_Killa",
+    "title": "Mama Killa"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which goddess was both the sister and the consort of the first Inca ruler Manco Cápac?",
+   "answers": [
+    "Mama Qucha",
+    "Pachamama",
+    "Mama Ocllo",
+    "Chasca"
+   ],
+   "correct": "Mama Ocllo",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Mama Ocllo is described as Manco Cápac's older sister and wife.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mama_Killa",
+    "title": "Mama Killa"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In one Inca legend, Viracocha destroys the people around Lake Titicaca with a great flood called what?",
+   "answers": [
+    "Qhapaq Raymi",
+    "Unu Pachakuti",
+    "Yawar Mayu",
+    "Intip Wañuy"
+   ],
+   "correct": "Unu Pachakuti",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The legend names the flood Unu Pachakuti, after which two survivors bring civilization to the world.",
+   "source": {
+    "url": "https://www.tourinperu.com/news/item/514-principal-god-of-the-incas",
+    "title": "Wiracocha the Main God of the Incas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which anthropologist popularized the term \"Rainbow Serpent\" in the early twentieth century?",
+   "answers": [
+    "Bronisław Malinowski",
+    "Franz Boas",
+    "E. E. Evans-Pritchard",
+    "Alfred Radcliffe-Brown"
+   ],
+   "correct": "Alfred Radcliffe-Brown",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The term \"Rainbow Serpent\" was popularized by the anthropologist Alfred Radcliffe-Brown.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/religion-and-philosophy/rainbow-serpent-deity/",
+    "title": "Rainbow Serpent (deity)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Wawalag sisters story from Arnhem Land, which rainbow serpent lives in the waterhole?",
+   "answers": [
+    "Wagyl",
+    "Goorialla",
+    "Yurlunggur",
+    "Kunmanggur"
+   ],
+   "correct": "Yurlunggur",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Afterbirth blood falls in the waterhole where Yurlunggur, the rainbow serpent, lives, and this attracts its attention.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wawalag",
+    "title": "Wawalag"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Noongar belief, the Waugal (Wagyl) created which river?",
+   "answers": [
+    "Murray River",
+    "Yarra River",
+    "Derwent River",
+    "Swan River"
+   ],
+   "correct": "Swan River",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The Noongar believe the Waugal, or Wagyl, created the Swan River.",
+   "source": {
+    "url": "https://www.ebsco.com/research-starters/religion-and-philosophy/rainbow-serpent-deity/",
+    "title": "Rainbow Serpent (deity)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bunjil the eaglehawk of Victoria is one of two moiety ancestors. Who is the other, paired with him?",
+   "answers": [
+    "Palian",
+    "Waang",
+    "Baiame",
+    "Yhi"
+   ],
+   "correct": "Waang",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Bunjil is paired with Waang the crow as one of two moiety ancestors.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://godsandmonsters.info/welcome-to-gods-and-monsters/aboriginal-mythology/",
+    "title": "Aboriginal Mythology: The Complete Guide to the Dreaming, Ancestral Beings, and the Oldest Living Cosmology on Earth"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which brother of Medea sails with her and Jason from Colchis, and is killed and cut up in the pursuit?",
+   "answers": [
+    "Phrixus",
+    "Talos",
+    "Apsyrtus",
+    "Euphemus"
+   ],
+   "correct": "Apsyrtus",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Medea's younger brother Apsyrtus goes with them. Medea kills him and throws his remains into the sea to slow Aeetes' pursuit.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://uen.pressbooks.pub/mythologyunbound/chapter/the-argonauts/",
+    "title": "The Argonauts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On the banks of which river do the Argonauts land in Colchis before going to Aeetes' city of Aia?",
+   "answers": [
+    "Halys",
+    "Thermodon",
+    "Phasis",
+    "Eridanus"
+   ],
+   "correct": "Phasis",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "The Argonauts land on the banks of the Phasis, then go to Aia, the court of King Aeetes.",
+   "source": {
+    "url": "https://www.greeka.com/thessaly/pelion/myths/jason-argonauts/",
+    "title": "Myth of Jason and the Argonauts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Homeric Hymn to Demeter, which two deities hear Persephone's cry when she is seized?",
+   "answers": [
+    "Hermes and Iris",
+    "Hecate and Helios",
+    "Selene and Pan",
+    "Rhea and Hestia"
+   ],
+   "correct": "Hecate and Helios",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "No other god or mortal hears her. Only Hecate, from her cave, and Helios hear her cry to her father.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://www.perseus.tufts.edu/hopper/text?doc=Perseus%3Atext%3A1999.01.0138%3Ahymn%3D2",
+    "title": "Hymn 2 to Demeter, To Demeter"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Mahabharata, which god is the father of the Pandava Bhima?",
+   "answers": [
+    "Indra",
+    "Surya",
+    "Yama",
+    "Vayu"
+   ],
+   "correct": "Vayu",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Bhima is the son of Vayu, the wind god. Arjuna is the son of Indra.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://www.vedhgpt.com/blog/mahabharata-summary",
+    "title": "Mahabharata Summary: The Greatest Epic Ever Told"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who kills Drona on the fifteenth day of the Kurukshetra war?",
+   "answers": [
+    "Shikhandi",
+    "Satyaki",
+    "Dhrishtadyumna",
+    "Bhima"
+   ],
+   "correct": "Dhrishtadyumna",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "After Drona lays down his arms, he is killed by Dhrishtadyumna.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://eternalraga.com/en/eternal-gyan/scriptural-exegesis/kurukshetra-eighteen-days",
+    "title": "Kurukshetra War: The 18 Days of the Mahabharata Explained"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Drona lays down his arms after a false report of whose death, a claim made true in word by naming an elephant?",
+   "answers": [
+    "Abhimanyu",
+    "Ashvatthama",
+    "Ghatotkacha",
+    "Dhrishtadyumna"
+   ],
+   "correct": "Ashvatthama",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Drona hears \"Ashvatthama is dead\", which refers to an elephant of that name, and he drops his weapons. Ashvatthama is his son.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://eternalraga.com/en/eternal-gyan/scriptural-exegesis/kurukshetra-eighteen-days",
+    "title": "Kurukshetra War: The 18 Days of the Mahabharata Explained"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Arjuna brings down Bhishma while sheltering behind which warrior, whom Bhishma refuses to fight?",
+   "answers": [
+    "Satyaki",
+    "Drupada",
+    "Dhrishtadyumna",
+    "Shikhandi"
+   ],
+   "correct": "Shikhandi",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Bhishma will not fight Shikhandi, so Arjuna uses him as a shield and brings Bhishma down.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://srikaram.org/mahabharata-a-summary/",
+    "title": "Mahabharata"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What misfortune traps Karna as Arjuna kills him?",
+   "answers": [
+    "His bowstring snaps",
+    "His charioteer abandons him",
+    "His armour is torn away",
+    "His chariot wheel sinks into the earth"
+   ],
+   "correct": "His chariot wheel sinks into the earth",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Karna's chariot wheel sinks into the ground and Arjuna kills him while he tries to free it.",
+   "source": {
+    "url": "https://eternalraga.com/en/eternal-gyan/scriptural-exegesis/kurukshetra-eighteen-days",
+    "title": "Kurukshetra War: The 18 Days of the Mahabharata Explained"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On whom does Karna spend his one unfailing weapon, the Vasavi shakti?",
+   "answers": [
+    "Abhimanyu",
+    "Arjuna",
+    "Dhrishtadyumna",
+    "Ghatotkacha"
+   ],
+   "correct": "Ghatotkacha",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "On the night of the fourteenth day, Karna uses the Vasavi shakti on Bhima's son Ghatotkacha.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://eternalraga.com/en/eternal-gyan/scriptural-exegesis/kurukshetra-eighteen-days",
+    "title": "Kurukshetra War: The 18 Days of the Mahabharata Explained"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Whom does Arjuna kill on the fourteenth day to keep his vow to do so before sunset?",
+   "answers": [
+    "Bhagadatta",
+    "Shalya",
+    "Jayadratha",
+    "Ashvatthama"
+   ],
+   "correct": "Jayadratha",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "On the fourteenth day Arjuna keeps his vow and kills Jayadratha before sunset.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://eternalraga.com/en/eternal-gyan/scriptural-exegesis/kurukshetra-eighteen-days",
+    "title": "Kurukshetra War: The 18 Days of the Mahabharata Explained"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After Karna is mocked for his birth at a tournament, who makes him a king and wins his lifelong loyalty?",
+   "answers": [
+    "Bhishma",
+    "Duryodhana",
+    "Drona",
+    "Krishna"
+   ],
+   "correct": "Duryodhana",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Duryodhana makes Karna a king after Karna challenges Arjuna, and Karna stays loyal to him for life.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://poetrycodex.com/guide/mahabharata/",
+    "title": "The Mahabharata: Study Guide · Poetry Codex"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who commands the Kaurava army on the last day of the Kurukshetra war?",
+   "answers": [
+    "Ashvatthama",
+    "Kripa",
+    "Jayadratha",
+    "Shalya"
+   ],
+   "correct": "Shalya",
+   "difficulty": "hard",
+   "category": "Mythology",
+   "explain": "Bhishma led the Kauravas for ten days, Drona for five and Karna for two. Shalya led them on the last day.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://eternalraga.com/en/eternal-gyan/scriptural-exegesis/kurukshetra-eighteen-days",
+    "title": "Kurukshetra War: The 18 Days of the Mahabharata Explained"
    },
    "ai_written": true
   }

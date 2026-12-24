@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Science trivia (hard)",
- "description": "50 hard questions about physics, chemistry, biology, astronomy, the human body, inventions. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "100 hard questions about physics, chemistry, biology, astronomy, the human body, inventions. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -915,6 +915,912 @@
    "source": {
     "url": "https://www.ebsco.com/research-starters/history/pauli-formulates-exclusion-principle",
     "title": "Pauli Formulates the Exclusion Principle"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why could natural fission reactors operate at Oklo about two billion years ago, yet could not form in uranium ore today?",
+   "answers": [
+    "Uranium-233 then made up about 3% of natural uranium",
+    "Uranium-235 then made up about 3% of natural uranium",
+    "Uranium-238 then made up only about 3% of natural uranium",
+    "Plutonium-239 then made up about 3% of natural uranium"
+   ],
+   "correct": "Uranium-235 then made up about 3% of natural uranium",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Uranium-235 decays faster than uranium-238, so it is now too rare to sustain a chain reaction in natural ore. Two billion years ago it was about 3% of natural uranium, the level needed for fission.",
+   "source": {
+    "url": "https://www.science.org/content/article/natural-nuclear-reactor-explained",
+    "title": "Natural Nuclear Reactor Explained"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What acted as the neutron moderator that let the Oklo natural reactors sustain a chain reaction?",
+   "answers": [
+    "Molten sulfur pooled around the ore",
+    "Dense lead-rich veins beside the ore",
+    "Groundwater percolating through the ore",
+    "Quartz sand packed around the ore"
+   ],
+   "correct": "Groundwater percolating through the ore",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Groundwater seeping into the rich uranium ore slowed the neutrons so fission could continue. Without the water, the reactions simply stopped.",
+   "source": {
+    "url": "https://www.history.com/articles/nuclear-reactor-earth",
+    "title": "Earth Made Its Own Nuclear Reactor—2 Billion Years Ago"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do the isotope records show about how an Oklo natural reactor behaved while it was active?",
+   "answers": [
+    "It ran at a steady output until its fuel was spent",
+    "It fired once in a single brief runaway burst",
+    "It alternated between fission and fusion phases",
+    "It pulsed, shutting down as water boiled off and restarting when water returned"
+   ],
+   "correct": "It pulsed, shutting down as water boiled off and restarting when water returned",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "When the reactor was on, heat boiled off the moderating water in about 30 minutes. It then cooled for roughly 2.5 hours until more water collected and the cycle began again.",
+   "source": {
+    "url": "https://www.science.org/content/article/natural-nuclear-reactor-explained",
+    "title": "Natural Nuclear Reactor Explained"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Oklo's natural reactor has been used as a test bed for whether which constant of nature has changed over time?",
+   "answers": [
+    "The gravitational constant",
+    "The fine-structure constant",
+    "The Hubble constant",
+    "Planck's constant"
+   ],
+   "correct": "The fine-structure constant",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Neutron-capture resonances in samarium isotopes at Oklo depend on the fine-structure constant, so they constrain how much it has varied over about two billion years.",
+   "source": {
+    "url": "https://arxiv.org/pdf/2210.11959",
+    "title": "Search for Variations of Fundamental Constants"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Noether's theorem, which symmetry is linked to the conservation of electric charge?",
+   "answers": [
+    "Invariance under time translation",
+    "Invariance under spatial rotation",
+    "Invariance under spatial translation",
+    "Invariance under a particular gauge transformation"
+   ],
+   "correct": "Invariance under a particular gauge transformation",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Time translation gives energy, space translation gives linear momentum and rotation gives angular momentum. Charge conservation comes from gauge invariance.",
+   "source": {
+    "url": "https://arxiv.org/pdf/1503.01038",
+    "title": "Symmetry: a bridge between nature and culture"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why does Noether's theorem not give a conservation law for CPT symmetry?",
+   "answers": [
+    "CPT symmetry is exactly broken by the weak force",
+    "CPT symmetry is a discrete symmetry, not a continuous one",
+    "CPT symmetry exists only for massless particles",
+    "CPT symmetry has no Lagrangian formulation"
+   ],
+   "correct": "CPT symmetry is a discrete symmetry, not a continuous one",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Noether's theorem applies to continuous, differentiable symmetries. CPT inverts space and time and swaps particles with antiparticles, which is a discrete operation.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Conservation_law",
+    "title": "Conservation law"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which kind of physical system can have a continuous symmetry without a corresponding conserved quantity?",
+   "answers": [
+    "Dissipative systems",
+    "Isolated conservative systems",
+    "Systems with a time-independent Lagrangian",
+    "Frictionless Hamiltonian systems"
+   ],
+   "correct": "Dissipative systems",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Noether's theorem is stated for systems with conservative forces. Dissipative systems with continuous symmetries need not have a matching conservation law.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Noether's_theorem",
+    "title": "Noether's theorem"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At which company's research laboratory in Eindhoven was Hendrik Casimir working when he predicted the force between neutral conducting plates?",
+   "answers": [
+    "Royal Dutch Shell",
+    "Siemens",
+    "Unilever",
+    "Philips"
+   ],
+   "correct": "Philips",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Casimir made the 1948 prediction at the Philips Research Laboratories in Eindhoven.",
+   "source": {
+    "url": "https://physicsworld.com/a/the-casimir-effect-a-force-from-nothing/",
+    "title": "The Casimir effect: a force from nothing"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Casimir's prediction of an attractive force between plates in a vacuum arose from his work on which subject?",
+   "answers": [
+    "Superconducting alloys",
+    "Cosmic-ray showers",
+    "Vacuum-tube noise",
+    "Colloidal solutions"
+   ],
+   "correct": "Colloidal solutions",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Casimir was studying colloidal solutions at Philips when he predicted the force. It is related to the retarded van der Waals interaction between particles.",
+   "source": {
+    "url": "https://physicsworld.com/a/the-casimir-effect-a-force-from-nothing/",
+    "title": "The Casimir effect: a force from nothing"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After a conversation with which physicist did Casimir connect his plate force to zero-point energy?",
+   "answers": [
+    "Wolfgang Pauli",
+    "Paul Dirac",
+    "Niels Bohr",
+    "Paul Ehrenfest"
+   ],
+   "correct": "Niels Bohr",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Bohr suggested the effect had something to do with zero-point energy. Casimir then formulated his theory of the force between neutral conducting plates alone in 1948.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Casimir_effect",
+    "title": "Casimir effect"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "The 1948 Casimir–Polder calculation showed that the finite speed of light modifies which established force between neutral atoms?",
+   "answers": [
+    "The Coulomb force between ions",
+    "The Lorentz force",
+    "The London–van der Waals force",
+    "The Pauli exchange repulsion"
+   ],
+   "correct": "The London–van der Waals force",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Casimir and Polder included retardation effects in the van der Waals force between atoms, and between an atom and a conducting wall. Such retarded forces are now called Casimir–Polder forces.",
+   "source": {
+    "url": "https://arxiv.org/pdf/hep-th/0612232",
+    "title": "The Casimir effect: some aspects"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before direct measurements in 1997, indirect support for the predicted Casimir energy came from measuring the thickness of what?",
+   "answers": [
+    "Soap-bubble walls",
+    "Mercury droplets",
+    "Liquid helium films",
+    "Superconducting oxide layers"
+   ],
+   "correct": "Liquid helium films",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Experiments before 1997 saw the force only qualitatively. Indirect validation came from the thickness of liquid helium films.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Casimir_effect",
+    "title": "Casimir effect"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Banded iron formations alternate layers of hematite or magnetite with layers of which rock?",
+   "answers": [
+    "Limestone",
+    "Basalt",
+    "Shale",
+    "Chert"
+   ],
+   "correct": "Chert",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Banded iron formations are ocean sediments in which iron oxide layers alternate with silica-rich chert.",
+   "source": {
+    "url": "https://arxiv.org/pdf/1710.10557",
+    "title": "Atmospheric Evolution"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did oxygen from early cyanobacteria not accumulate in the atmosphere straight away?",
+   "answers": [
+    "Dissolved iron and organic matter chemically captured it",
+    "Ultraviolet light split it back into hydrogen",
+    "Volcanic nitrogen displaced it from the air",
+    "Methane-eating microbes converted it to water"
+   ],
+   "correct": "Dissolved iron and organic matter chemically captured it",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The oceans held abundant dissolved iron, which reacted with the oxygen to form iron oxide deposits. Only when not enough iron remained did free oxygen build up in the air.",
+   "source": {
+    "url": "https://simple.wikipedia.org/wiki/Great_Oxygenation_Event",
+    "title": "Great Oxygenation Event"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Great Oxidation of Earth's atmosphere is described as coinciding with which climatic episode?",
+   "answers": [
+    "A global hothouse with no polar ice",
+    "A major asteroid-impact winter",
+    "Low-latitude glaciation",
+    "A sudden intensification of monsoons"
+   ],
+   "correct": "Low-latitude glaciation",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The Great Oxidation in the earliest Palaeoproterozoic coincided with glaciation reaching low latitudes.",
+   "source": {
+    "url": "https://arxiv.org/pdf/1710.10557",
+    "title": "Atmospheric Evolution"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did Meselson and Stahl separate parental, hybrid and newly made DNA by density in 1958?",
+   "answers": [
+    "Gel electrophoresis through agarose slabs",
+    "Paper chromatography of DNA fragments",
+    "X-ray fibre diffraction of single strands",
+    "Equilibrium sedimentation in a cesium chloride gradient"
+   ],
+   "correct": "Equilibrium sedimentation in a cesium chloride gradient",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "They resolved DNA labelled with nitrogen-15 or nitrogen-14 by equilibrium sedimentation in a CsCl density gradient.",
+   "source": {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC539797",
+    "title": "Density matters: the semiconservative replication of DNA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Meselson–Stahl experiment, a single intermediate-density DNA band after one generation in light nitrogen ruled out which model?",
+   "answers": [
+    "Semiconservative replication",
+    "Dispersive replication",
+    "Rolling-circle replication",
+    "Conservative replication"
+   ],
+   "correct": "Conservative replication",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Conservative replication predicts separate heavy and light bands. A single medium band fits semiconservative or dispersive replication, so a later generation was needed to tell those two apart.",
+   "source": {
+    "url": "https://wou.edu/chemistry/courses/online-chemistry-textbooks/ch450-and-ch451-biochemistry-defining-life-at-the-molecular-level/chapter-9-dna-replication-and-repair-2/",
+    "title": "Chapter 9: DNA Replication - Chemistry"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Frederic Holmes's history of Meselson and Stahl's work describes their experiment with which superlative?",
+   "answers": [
+    "The decisive proof of the double helix",
+    "The cleanest experiment in genetics",
+    "The first experiment of molecular biology",
+    "The most beautiful experiment in biology"
+   ],
+   "correct": "The most beautiful experiment in biology",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Holmes's book is titled as a history of 'the most beautiful experiment in biology', a phrase long applied to the 1958 density-labelling study.",
+   "source": {
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC539797",
+    "title": "Density matters: the semiconservative replication of DNA"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At which university did Neil Bartlett make the first noble gas compound in 1962?",
+   "answers": [
+    "University of Toronto",
+    "University of British Columbia",
+    "McGill University",
+    "University of Durham"
+   ],
+   "correct": "University of British Columbia",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Bartlett was teaching chemistry at the University of British Columbia in Vancouver when he made xenon hexafluoroplatinate.",
+   "source": {
+    "url": "https://www.acs.org/education/whatischemistry/landmarks/bartlettnoblegases.html",
+    "title": "Neil Bartlett Reactive Noble Gases - Landmark"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did Bartlett's finding that PtF6 oxidises O2 suggest to him that it might also react with xenon?",
+   "answers": [
+    "Xenon's atomic radius is almost identical to that of O2",
+    "Xenon's first ionization energy is almost identical to that of O2",
+    "Xenon's boiling point is almost identical to that of O2",
+    "Xenon's electronegativity is almost identical to that of PtF6"
+   ],
+   "correct": "Xenon's first ionization energy is almost identical to that of O2",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "O2 and xenon have nearly the same first ionization energy, about 1165 and 1170 kJ/mol. Bartlett reasoned that a reagent strong enough to oxidise O2 might also oxidise xenon.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Xenon",
+    "title": "Xenon"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which chemist predicted in 1933 that xenon could form compounds with fluorine and oxygen?",
+   "answers": [
+    "Gilbert N. Lewis",
+    "Irving Langmuir",
+    "Peter Debye",
+    "Linus Pauling"
+   ],
+   "correct": "Linus Pauling",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Pauling made this theoretical prediction in 1933, nearly three decades before Bartlett's xenon compound.",
+   "source": {
+    "url": "https://taylorandfrancis.com/knowledge/Engineering_and_technology/Chemical_engineering/Xenon_hexafluoroplatinate/",
+    "title": "Xenon hexafluoroplatinate - Knowledge and References"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Bartlett formulated his product as Xe⁺[PtF6]⁻. What did later work suggest it actually was?",
+   "answers": [
+    "A pure sample of xenon hydrate",
+    "A clathrate of xenon trapped in platinum metal",
+    "A mixture of several xenon-containing salts",
+    "An alloy of xenon and platinum"
+   ],
+   "correct": "A mixture of several xenon-containing salts",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Later work showed the product was probably a mixture of xenon-containing salts, not the single compound Bartlett proposed. It was still the first real compound of a noble gas.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Xenon",
+    "title": "Xenon"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these noble gas compounds has actually been synthesised?",
+   "answers": [
+    "Neon difluoride",
+    "Krypton difluoride",
+    "Helium tetrafluoride",
+    "Argon dichloride"
+   ],
+   "correct": "Krypton difluoride",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Krypton difluoride, along with argon fluorohydride and a radon fluoride, is among the known compounds of the lighter and heavier noble gases made after Bartlett's xenon work.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Xenon",
+    "title": "Xenon"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Leavitt's 1912 paper reporting the relation between period and brightness was based on 25 Cepheids in which system?",
+   "answers": [
+    "The Andromeda Galaxy",
+    "The globular cluster Omega Centauri",
+    "The Large Magellanic Cloud",
+    "The Small Magellanic Cloud"
+   ],
+   "correct": "The Small Magellanic Cloud",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Her sample grew from 16 to 25 variable stars in the Small Magellanic Cloud. That confirmed that period and apparent brightness were related.",
+   "source": {
+    "url": "https://astrobites.org/2019/03/08/leavitt-variable-stars/",
+    "title": "Leavitt's Standard Candles"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which astronomer used Leavitt's relation in 1918 to investigate the distances of globular clusters?",
+   "answers": [
+    "Heber Curtis",
+    "Edwin Hubble",
+    "Harlow Shapley",
+    "Henry Norris Russell"
+   ],
+   "correct": "Harlow Shapley",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Shapley applied the Cepheid period–luminosity relation to globular clusters in 1918.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Leavitt's_law",
+    "title": "Period-luminosity relation"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Why were Cepheids in the Magellanic Clouds well suited to revealing the period–luminosity relation?",
+   "answers": [
+    "Their stars all have the same surface temperature",
+    "Their stars all have the same mass",
+    "Their stars all lie in a single tight cluster",
+    "Their stars lie at about the same distance from us"
+   ],
+   "correct": "Their stars lie at about the same distance from us",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Because the Cepheids were all at about the same distance, differences in apparent brightness reflected real luminosity differences. This showed that period was tied to magnitude, not distance.",
+   "source": {
+    "url": "https://www.pbs.org/wgbh/aso/databank/entries/dp12le.html",
+    "title": "A Science Odyssey: People and Discoveries: Leavitt discovers a correlation between Cepheids' period and luminosity"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For a satellite held together only by its own gravity, how does a higher mean density change its Roche limit?",
+   "answers": [
+    "It grows, forcing the satellite to stay farther out",
+    "It shrinks, letting the satellite orbit closer",
+    "It stays fixed, set only by the primary's radius",
+    "It stays fixed, set only by the satellite's spin"
+   ],
+   "correct": "It shrinks, letting the satellite orbit closer",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The Roche distance scales with the cube root of the ratio of the primary's density to the satellite's density. A denser satellite therefore survives closer in.",
+   "source": {
+    "url": "https://www.spaceacademy.net.au/library/notes/roche.htm",
+    "title": "The Roche Limit"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A Roche limit quoted for a planet and moon is conventionally what kind of distance?",
+   "answers": [
+    "From the primary's surface to the satellite's surface",
+    "From the primary's surface to the satellite's centre",
+    "From the primary's centre to the satellite's centre",
+    "From the primary's centre to the satellite's nearest point"
+   ],
+   "correct": "From the primary's centre to the satellite's centre",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The Roche limit is a centre-to-centre separation, not an altitude above the primary's surface.",
+   "source": {
+    "url": "https://toursinspace.com/space-academy/what-is-the-roche-limit/",
+    "title": "What Is the Roche Limit? Tidal Disruption and Planetary Rings"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Unlike the Roche limit, the Roche lobe is defined as what?",
+   "answers": [
+    "The distance inside which a satellite breaks up",
+    "An equipotential boundary in the restricted three-body problem",
+    "The region where a moon's tidal bulge is largest",
+    "The orbit where ring particles merge into moonlets"
+   ],
+   "correct": "An equipotential boundary in the restricted three-body problem",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The Roche lobe is a gravitational equipotential boundary that depends on the mass ratio and separation. The classical Roche limit is a tidal-disruption threshold for a fluid satellite.",
+   "source": {
+    "url": "https://www.emergentmind.com/topics/roche-limit",
+    "title": "Roche Limit: Theory and Applications"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In McClintock's maize work, the mobile element Dissociation (Ds) needed which partner element to cause chromosome breakage?",
+   "answers": [
+    "Mutator",
+    "Activator",
+    "Inhibitor",
+    "Modulator"
+   ],
+   "correct": "Activator",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "McClintock found that Ac (Activator) was required for breakage at the Ds (Dissociation) site. She proposed that both were mobile genetic elements.",
+   "source": {
+    "url": "https://mcb.berkeley.edu/courses/mcb140/garriga_08/McClintock_notes.pdf",
+    "title": "Transposable elements: Barbara McClintock and early experiments in maize"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Transposable elements are now known to make up up to roughly what share of the maize genome?",
+   "answers": [
+    "About 15%",
+    "About 45%",
+    "About 85%",
+    "About 65%"
+   ],
+   "correct": "About 85%",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Transposable elements form the largest single fraction of most eukaryotic genomes, up to about 85% in maize.",
+   "source": {
+    "url": "https://www.nature.com/collections/jjefafhbej",
+    "title": "Plant jumping genes: celebrating the legacy of Barbara McClintock"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What visible evidence in maize ears revealed transposable elements to McClintock?",
+   "answers": [
+    "Irregular spacing of kernel rows",
+    "Stunted growth of the seedlings",
+    "Branching of the male tassels",
+    "Mosaic colour patterns in the kernels"
+   ],
+   "correct": "Mosaic colour patterns in the kernels",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Mobile elements switching a pigment gene on or off gave each ear a mosaic of colours, and McClintock read this as evidence of transposition.",
+   "source": {
+    "url": "https://carnegiescience.edu/news/barbara-mcclintock-visionary-ahead-her-time",
+    "title": "Barbara McClintock: A Visionary Ahead of Her Time"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Wöhler's 1828 synthesis of urea started from heating which inorganic salt?",
+   "answers": [
+    "Ammonium carbonate",
+    "Potassium cyanide",
+    "Ammonium cyanate",
+    "Sodium nitrate"
+   ],
+   "correct": "Ammonium cyanate",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The Wöhler synthesis is the conversion of ammonium cyanate into urea.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/W%C3%B6hler_synthesis",
+    "title": "Wöhler synthesis"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A 2000 survey by historian Peter Ramberg found most chemistry textbooks repeat a 'Wöhler myth'. What does the myth claim?",
+   "answers": [
+    "That his synthesis single-handedly ended belief in vitalism",
+    "That his synthesis first made a drug from coal tar",
+    "That his synthesis relied on urine from animals",
+    "That his synthesis was rejected at once by chemists"
+   ],
+   "correct": "That his synthesis single-handedly ended belief in vitalism",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Historians dispute that the urea synthesis caused the downfall of vitalism, yet about 90% of textbooks repeat some version of that story.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/W%C3%B6hler_synthesis",
+    "title": "Wöhler synthesis"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Moseley's X-ray work revealed gaps in the atomic-number sequence at 43, 61, 72 and 75. Which element eventually filled the gap at 75?",
+   "answers": [
+    "Osmium",
+    "Tantalum",
+    "Tungsten",
+    "Rhenium"
+   ],
+   "correct": "Rhenium",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Moseley's gaps corresponded to technetium (43), promethium (61), hafnium (72) and rhenium (75).",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Henry_Moseley",
+    "title": "Henry Moseley"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Moseley said his X-ray results gave the strongest support to which researcher's hypothesis about the nuclear charge of elements?",
+   "answers": [
+    "Ernest Rutherford",
+    "Antonius van den Broek",
+    "Frederick Soddy",
+    "Charles Barkla"
+   ],
+   "correct": "Antonius van den Broek",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Moseley wrote that his results gave the strongest possible support to van den Broek's hypothesis that the number of nuclear charge units fixes an element's identity.",
+   "source": {
+    "url": "https://www.nist.gov/news-events/news/2024/02/henry-moseley-and-periodic-table-elements",
+    "title": "Henry Moseley and the Periodic Table of the Elements"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Carl Woese's discovery of the third domain of life relied on comparing sequences of which cellular molecule?",
+   "answers": [
+    "Cytochrome c",
+    "Haemoglobin",
+    "Ribosomal RNA",
+    "ATP synthase"
+   ],
+   "correct": "Ribosomal RNA",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Comparing ribosomal RNA sequences showed three primary lineages. The method has become the standard way to identify and classify organisms.",
+   "source": {
+    "url": "https://www.igb.illinois.edu/people/archaea",
+    "title": "Carl Woese"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which prize did Carl Woese receive in 2003 for his discovery of the third domain of life?",
+   "answers": [
+    "Kyoto Prize in Basic Sciences",
+    "Crafoord Prize in Biosciences",
+    "Lasker Basic Medical Research Award",
+    "Wolf Prize in Medicine"
+   ],
+   "correct": "Crafoord Prize in Biosciences",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Woese received the 2003 Crafoord Prize in Biosciences for discovering the archaea as a third domain of life.",
+   "source": {
+    "url": "https://www.igb.illinois.edu/people/archaea",
+    "title": "Carl Woese"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1990 Woese, Kandler and Wheelis replaced 'archaebacteria' and 'eubacteria' with 'Archaea' and 'Bacteria'. Why?",
+   "answers": [
+    "To honour the first microbiologists to culture them",
+    "To show that archaea lack ribosomes",
+    "To mark bacteria as the older lineage",
+    "To avoid implying that archaea are a kind of bacterium"
+   ],
+   "correct": "To avoid implying that archaea are a kind of bacterium",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The '-bacteria' suffix wrongly suggested that archaea were bacteria. The new names made clear they are an independent domain.",
+   "source": {
+    "url": "https://fermi.ai/wiki/bio-micro-three-domains-of-life",
+    "title": "The Three Domains of Life — Microbiology Immunology"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Laplace resonance, how many orbits do Europa and Io complete for each single orbit of Ganymede?",
+   "answers": [
+    "Two and three",
+    "One and two",
+    "Two and four",
+    "Three and nine"
+   ],
+   "correct": "Two and four",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "For every orbit of Ganymede, Europa completes two and Io completes four. This 1:2:4 resonance forces the moons into elliptical orbits.",
+   "source": {
+    "url": "https://www.caltech.edu/about/news/jupiters-moon-io-has-been-volcanically-active-for-billions-of-years",
+    "title": "Jupiter's Moon Io has been Volcanically Active for Billions of Years"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How does Io's resonance with Europa and Ganymede power its volcanism?",
+   "answers": [
+    "It tilts Io's axis so one pole always faces the Sun",
+    "It drags Io steadily closer to Jupiter's cloud tops",
+    "It keeps Io's orbit slightly elliptical, so Jupiter's tides keep flexing it",
+    "It slows Io's rotation until one face is frozen solid"
+   ],
+   "correct": "It keeps Io's orbit slightly elliptical, so Jupiter's tides keep flexing it",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "The resonance prevents Io's orbit from becoming circular. Its distance from Jupiter keeps varying, and the resulting tidal flexing heats the interior and drives its volcanoes.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tidal_heating_of_Io",
+    "title": "Tidal heating of Io"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did 1979 tidal-heating calculations predict the Voyager flybys would find on Io?",
+   "answers": [
+    "Heavily cratered, geologically dead terrain",
+    "A global liquid-water ocean under the crust",
+    "A dense methane atmosphere",
+    "Widespread volcanic activity"
+   ],
+   "correct": "Widespread volcanic activity",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Theorists predicted that tidal heating from Io's forced orbital eccentricity would drive volcanism, and Voyager then observed it.",
+   "source": {
+    "url": "https://arxiv.org/pdf/2311.01187",
+    "title": "Potential Melting of Extrasolar Planets by Tidal Dissipation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did Victor Hess conclude from his balloon ascent during the partial solar eclipse of April 1912?",
+   "answers": [
+    "The radiation came chiefly from the Moon",
+    "The radiation could not come from the Sun itself",
+    "The radiation came from Earth's crust",
+    "The radiation came from the upper atmosphere"
+   ],
+   "correct": "The radiation could not come from the Sun itself",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Ionization did not drop during the eclipse, so the source could not be the Sun. Hess concluded the radiation came from further out in space.",
+   "source": {
+    "url": "https://www.aps.org/publications/apsnews/201004/physicshistory.cfm",
+    "title": "April 17, 1912: Victor Hess's balloon flight during total eclipse to measure cosmic rays"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which American physicist confirmed Hess's findings in 1925 and gave the mysterious radiation the name 'cosmic rays'?",
+   "answers": [
+    "Arthur Compton",
+    "Carl Anderson",
+    "Robert Millikan",
+    "Ernest Lawrence"
+   ],
+   "correct": "Robert Millikan",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Millikan confirmed Hess's results in 1925 and dubbed the radiation 'cosmic rays'.",
+   "source": {
+    "url": "https://www.aps.org/publications/apsnews/201004/physicshistory.cfm",
+    "title": "April 17, 1912: Victor Hess's balloon flight during total eclipse to measure cosmic rays"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "Which German physicist's 1913–14 balloon flights, reaching about 9,200 m, confirmed Hess's finding that radiation increases with height?",
+   "answers": [
+    "Albert Gockel",
+    "Walther Bothe",
+    "Theodor Wulf",
+    "Werner Kolhörster"
+   ],
+   "correct": "Werner Kolhörster",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Kolhörster flew to about 9,200 m in 1913–1914. He found that air ionization had risen to as much as ten times its sea-level value.",
+   "source": {
+    "url": "https://arxiv.org/pdf/1106.1365",
+    "title": "Walther Bothe and Bruno Rossi: the birth and development of coincidence methods in cosmic-ray physics"
+   },
+   "answerKind": "person",
+   "ai_written": true
+  },
+  {
+   "question": "What type of instrument did Hess carry aloft on his balloon flights to measure penetrating radiation?",
+   "answers": [
+    "Geiger–Müller counters",
+    "Wulf-type electroscopes",
+    "Wilson cloud chambers",
+    "Nuclear emulsion plates"
+   ],
+   "correct": "Wulf-type electroscopes",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Hess built Wulf-type electroscopes with thick brass walls that could withstand high altitude. He used them on about ten balloon flights in 1911–13.",
+   "source": {
+    "url": "https://physicstoday.aip.org/features/a-century-of-cosmic-rays",
+    "title": "A century of cosmic rays - Physics Today"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before Kevlar, Stephanie Kwolek worked out the solvents and conditions for which flame-resistant DuPont fibre, released in 1961?",
+   "answers": [
+    "Orlon",
+    "Lycra",
+    "Nomex",
+    "Dacron"
+   ],
+   "correct": "Nomex",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Kwolek determined the conditions for producing poly-m-phenylene isophthalamide, which DuPont released in 1961 as Nomex. She then extended that work to the para-aramid polymers behind Kevlar.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Stephanie_Kwolek",
+    "title": "Stephanie Kwolek"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What application was Kwolek working toward when she discovered the fibre that became Kevlar?",
+   "answers": [
+    "A heat-proof fibre for racing suits",
+    "A light fibre for radial car tyres",
+    "A strong cord for parachute rigging",
+    "A waterproof fibre for fishing line"
+   ],
+   "correct": "A light fibre for radial car tyres",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Around 1964–65 she was developing a lightweight fibre for radial car tyres. Body armour came later as a use of Kevlar.",
+   "source": {
+    "url": "https://eshalloffame.org/inductee/stephanie-louise-kwolek/",
+    "title": "Stephanie Louise Kwolek - Engineering & Science Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What made Kwolek's polymer solution unusual enough that it would normally have been discarded?",
+   "answers": [
+    "It was clear and extremely viscous",
+    "It was dark and strongly fluorescent",
+    "It was cloudy and low in viscosity",
+    "It was cold to the touch and gelled at once"
+   ],
+   "correct": "It was cloudy and low in viscosity",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Conventional polymer solutions are thick and translucent, but hers was cloudy and runny. She had it spun anyway, and the fibre proved extraordinarily strong.",
+   "source": {
+    "url": "https://eshalloffame.org/inductee/stephanie-louise-kwolek/",
+    "title": "Stephanie Louise Kwolek - Engineering & Science Hall of Fame"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What did Moseley conclude the integer that controls an element's X-ray spectrum represents?",
+   "answers": [
+    "The number of electrons in the outermost shell",
+    "The element's atomic mass in whole units",
+    "The number of neutrons in the nucleus",
+    "The number of positive charge units in the atomic nucleus"
+   ],
+   "correct": "The number of positive charge units in the atomic nucleus",
+   "difficulty": "hard",
+   "category": "Science",
+   "explain": "Moseley identified the integer, now called the atomic number, with the number of positive units of electricity in the nucleus.",
+   "source": {
+    "url": "https://www.nist.gov/news-events/news/2024/02/henry-moseley-and-periodic-table-elements",
+    "title": "Henry Moseley and the Periodic Table of the Elements"
    },
    "ai_written": true
   }

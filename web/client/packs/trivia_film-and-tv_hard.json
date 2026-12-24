@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Film and TV trivia (hard)",
- "description": "50 hard questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "95 hard questions about films, television, animation, actors, directors, from any decade. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -911,6 +911,862 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Toy_Story",
     "title": "Toy Story"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After Peter Sellers dropped out of the role, who was cast as B-52 commander Major 'King' Kong in Dr. Strangelove?",
+   "answers": [
+    "Keenan Wynn",
+    "Slim Pickens",
+    "Peter Bull",
+    "James Earl Jones"
+   ],
+   "correct": "Slim Pickens",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Kubrick cast Slim Pickens after Sellers, who was due to play Kong as well, was unable to do the role. Pickens's accent and comic sense suited the part.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Slim_Pickens",
+    "title": "Slim Pickens"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Dr. Strangelove is loosely based on which 1958 Cold War thriller novel, co-written for the screen by its author Peter George?",
+   "answers": [
+    "Fail-Safe",
+    "Seven Days in May",
+    "Red Alert",
+    "Alas, Babylon"
+   ],
+   "correct": "Red Alert",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The film adapts Peter George's 1958 novel Red Alert. George co-wrote the screenplay with Kubrick and Terry Southern.",
+   "source": {
+    "url": "https://graphsearch.epfl.ch/concept/8695",
+    "title": "Dr. Strangelove (EPFL Graph Search)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who was the cinematographer of Kubrick's Dr. Strangelove?",
+   "answers": [
+    "Geoffrey Unsworth",
+    "Gilbert Taylor",
+    "Freddie Young",
+    "Oswald Morris"
+   ],
+   "correct": "Gilbert Taylor",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Gilbert Taylor photographed Dr. Strangelove in black and white. Geoffrey Unsworth later shot Kubrick's 2001.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://simple.wikipedia.org/wiki/Dr._Strangelove",
+    "title": "Dr. Strangelove (Simple English Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who edited Dr. Strangelove, before later becoming a director himself?",
+   "answers": [
+    "Ralph Kemplen",
+    "Anthony Harvey",
+    "Peter Hunt",
+    "Jack Harris"
+   ],
+   "correct": "Anthony Harvey",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Anthony Harvey is credited as editor of Dr. Strangelove.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://simple.wikipedia.org/wiki/Dr._Strangelove",
+    "title": "Dr. Strangelove (Simple English Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Besides its BAFTA wins, which science-fiction award did Dr. Strangelove win?",
+   "answers": [
+    "The Saturn Award for Best Science Fiction Film",
+    "The International Fantasy Award",
+    "The Prometheus Award",
+    "The Hugo Award for Best Dramatic Presentation"
+   ],
+   "correct": "The Hugo Award for Best Dramatic Presentation",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Alongside three BAFTA wins, Dr. Strangelove won the Hugo Award for Best Dramatic Presentation.",
+   "source": {
+    "url": "https://graphsearch.epfl.ch/concept/8695",
+    "title": "Dr. Strangelove (EPFL Graph Search)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which actor did producer David O. Selznick want for Harry Lime in The Third Man, before Carol Reed insisted on Orson Welles?",
+   "answers": [
+    "Laurence Olivier",
+    "Ralph Richardson",
+    "Noël Coward",
+    "Rex Harrison"
+   ],
+   "correct": "Noël Coward",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Reed insisted on casting Welles as Harry Lime, although Selznick had wanted Noël Coward.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Carol_Reed",
+    "title": "Carol Reed"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who was the cinematographer of The Third Man (1949)?",
+   "answers": [
+    "Jack Cardiff",
+    "Robert Krasker",
+    "Osmond Borradaile",
+    "Guy Green"
+   ],
+   "correct": "Robert Krasker",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Robert Krasker is credited as cinematographer of The Third Man.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://dev-admin.tcm.com/tcmdb/title/92904/the-third-man",
+    "title": "The Third Man (1949) - Turner Classic Movies"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In what form did Graham Greene first write the story of The Third Man, as preparation for the film?",
+   "answers": [
+    "A stage play",
+    "A novella treatment",
+    "A radio serial",
+    "A magazine short story"
+   ],
+   "correct": "A novella treatment",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Greene wrote The Third Man as a novella in 1948 to serve as a treatment for the film.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Third_Man_(disambiguation)",
+    "title": "Third Man (disambiguation)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which production company, founded by Alexander Korda, made The Third Man?",
+   "answers": [
+    "Gainsborough Pictures",
+    "Ealing Studios",
+    "London Films",
+    "Gaumont-British"
+   ],
+   "correct": "London Films",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The Third Man was a London Films production, co-produced with David O. Selznick.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Third_Man",
+    "title": "The Third Man"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which 1937 American film, directed by Leo McCarey, inspired Ozu's Tokyo Story?",
+   "answers": [
+    "Stella Dallas",
+    "The Awful Truth",
+    "Make Way for Tomorrow",
+    "Dead End"
+   ],
+   "correct": "Make Way for Tomorrow",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Ozu's collaborator Kogo Noda suggested the plot of Make Way for Tomorrow to Ozu, who had not seen it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tokyo_Story",
+    "title": "Tokyo Story"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Setsuko Hara plays a character named Noriko in Tokyo Story. Which two Ozu films complete the loose 'Noriko trilogy'?",
+   "answers": [
+    "Early Spring and Tokyo Twilight",
+    "Equinox Flower and Late Autumn",
+    "Late Spring and Early Summer",
+    "Good Morning and Floating Weeds"
+   ],
+   "correct": "Late Spring and Early Summer",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Hara plays different Norikos in Late Spring (1949), Early Summer (1951) and Tokyo Story, and the three films are considered a loose trilogy.",
+   "source": {
+    "url": "https://www.bfi.org.uk/film/65edaa59-6546-57b5-9fa3-9409f93d1383/tokyo-story",
+    "title": "Tokyo Story (1953) - BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who co-wrote the screenplay of Tokyo Story with Yasujirō Ozu, as a long-time collaborator?",
+   "answers": [
+    "Shinobu Hashimoto",
+    "Yoshikata Yoda",
+    "Kōgo Noda",
+    "Kaneto Shindo"
+   ],
+   "correct": "Kōgo Noda",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Kōgo Noda co-wrote Ozu's films, including Tokyo Story.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.bfi.org.uk/film/65edaa59-6546-57b5-9fa3-9409f93d1383/tokyo-story",
+    "title": "Tokyo Story (1953) - BFI"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After a 1957 London screening, Tokyo Story won the inaugural version of which trophy the following year?",
+   "answers": [
+    "The Grierson Trophy",
+    "The Sutherland Trophy",
+    "The Balcon Trophy",
+    "The Asquith Trophy"
+   ],
+   "correct": "The Sutherland Trophy",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Tokyo Story was thought 'too Japanese' to export at first. It won the inaugural Sutherland Trophy in London in 1958.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/Tokyo_Story",
+    "title": "Tokyo Story - Wikiwand"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which 1957 drama is Ozu's last film shot in black and white?",
+   "answers": [
+    "Early Spring",
+    "Tokyo Twilight",
+    "Late Spring",
+    "Tokyo Story"
+   ],
+   "correct": "Tokyo Twilight",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Tokyo Twilight (1957), starring Ineko Arima and Setsuko Hara, was Ozu's last black-and-white film.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tokyo_Twilight",
+    "title": "Tokyo Twilight"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who wrote the screenplay of Blade Runner?",
+   "answers": [
+    "Dan O'Bannon and Ronald Shusett",
+    "Hampton Fancher and David Peoples",
+    "Walter Hill and David Giler",
+    "Michael Crichton and Carl Gottlieb"
+   ],
+   "correct": "Hampton Fancher and David Peoples",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Hampton Fancher and David Peoples wrote the screenplay, loosely adapting Philip K. Dick's Do Androids Dream of Electric Sheep?",
+   "source": {
+    "url": "https://simple.wikipedia.org/wiki/Blade_Runner",
+    "title": "Blade Runner (Simple English Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ridley Scott cast Rutger Hauer as Roy Batty without meeting him, based on Hauer's performances in films by which director?",
+   "answers": [
+    "Wim Wenders",
+    "Paul Verhoeven",
+    "Fons Rademakers",
+    "Nagisa Oshima"
+   ],
+   "correct": "Paul Verhoeven",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Scott cast Hauer after seeing his work in Verhoeven's Katie Tippel, Soldier of Orange and Turkish Delight.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://warnerbros.fandom.com/wiki/Blade_Runner",
+    "title": "Blade Runner (Warner Bros. Fandom)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which of these was an earlier working title for the film that became Blade Runner?",
+   "answers": [
+    "Replicant",
+    "Dangerous Days",
+    "Tears in Rain",
+    "Electric Sheep"
+   ],
+   "correct": "Dangerous Days",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The title Blade Runner was suggested as preferable to the earlier working titles 'Android' and 'Dangerous Days'.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Bladerunner",
+    "title": "The Bladerunner"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which producer optioned Philip K. Dick's Do Androids Dream of Electric Sheep? in the early 1970s, with a script by his son Robert that Dick disliked?",
+   "answers": [
+    "Michael Deeley",
+    "Herb Jaffe",
+    "Irwin Winkler",
+    "Jerry Weintraub"
+   ],
+   "correct": "Herb Jaffe",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Herb Jaffe optioned the novel in the early 1970s, but Dick was unimpressed with the screenplay by Jaffe's son Robert.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://warnerbros.fandom.com/wiki/Blade_Runner",
+    "title": "Blade Runner (Warner Bros. Fandom)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Hong Kong studio is credited among Blade Runner's production companies, alongside The Ladd Company?",
+   "answers": [
+    "Golden Harvest",
+    "Cathay Organisation",
+    "Shaw Brothers",
+    "Golden Princess"
+   ],
+   "correct": "Shaw Brothers",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Blade Runner's production companies were The Ladd Company, Shaw Brothers and the Blade Runner Partnership.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Blade_Runner",
+    "title": "Blade Runner"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who built the Italianate resort village of Portmeirion, where The Prisoner was filmed?",
+   "answers": [
+    "Edwin Lutyens",
+    "Basil Spence",
+    "Clough Williams-Ellis",
+    "Inigo Jones"
+   ],
+   "correct": "Clough Williams-Ellis",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Portmeirion in north Wales, the real-life location of the Village, was built by architect Clough Williams-Ellis.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Village_(The_Prisoner)",
+    "title": "The Village (The Prisoner)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who directed 'Arrival', the first episode of The Prisoner?",
+   "answers": [
+    "Pat Jackson",
+    "Don Chaffey",
+    "David Tomblin",
+    "Peter Graham Scott"
+   ],
+   "correct": "Don Chaffey",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Principal location filming at Portmeirion began on 5 September 1966 with Don Chaffey directing.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Arrival_(The_Prisoner)",
+    "title": "Arrival (The Prisoner)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who co-created The Prisoner with Patrick McGoohan?",
+   "answers": [
+    "Sydney Newman",
+    "Brian Clemens",
+    "George Markstein",
+    "Terry Nation"
+   ],
+   "correct": "George Markstein",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "George Markstein is listed as co-creator of The Prisoner alongside Patrick McGoohan.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.wikidata.org/wiki/Q714753",
+    "title": "The Prisoner - Wikidata"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who composed the theme music for The Prisoner?",
+   "answers": [
+    "Barry Gray",
+    "Laurie Johnson",
+    "Ron Grainer",
+    "Edwin Astley"
+   ],
+   "correct": "Ron Grainer",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Ron Grainer is listed as the composer of The Prisoner.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.wikidata.org/wiki/Q714753",
+    "title": "The Prisoner - Wikidata"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which actor played Number Two in the Prisoner episode 'Checkmate'?",
+   "answers": [
+    "Eric Portman",
+    "Guy Doleman",
+    "Peter Wyngarde",
+    "George Baker"
+   ],
+   "correct": "Peter Wyngarde",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Checkmate features Peter Wyngarde as Number Two. Eric Portman played Number Two in 'Free for All', and Guy Doleman and George Baker in 'Arrival'.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Checkmate_(The_Prisoner)",
+    "title": "Checkmate (The Prisoner)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Under what pseudonym did Patrick McGoohan take the writing credit for The Prisoner episode 'Free for All'?",
+   "answers": [
+    "Paddy Fitz",
+    "Pat Fitzgerald",
+    "Paddy Mac",
+    "Patrick Fitz"
+   ],
+   "correct": "Paddy Fitz",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "McGoohan wrote and directed 'Free for All' but used the pseudonym 'Paddy Fitz' for the writer credit.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Free_for_All_(The_Prisoner)",
+    "title": "Free for All (The Prisoner)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who was the cinematographer of Eisenstein's Battleship Potemkin?",
+   "answers": [
+    "Anatoli Golovnya",
+    "Eduard Tisse",
+    "Andrei Moskvin",
+    "Mikhail Kaufman"
+   ],
+   "correct": "Eduard Tisse",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Eduard Tisse photographed Battleship Potemkin and was Eisenstein's regular cinematographer.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://emanuellevy.com/review/battleship-potemkin-1925-6/",
+    "title": "Battleship Potemkin (1925): Eisenstein Silent Masterpiece"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which composer is credited with the music for Battleship Potemkin?",
+   "answers": [
+    "Dmitri Shostakovich",
+    "Edmund Meisel",
+    "Sergei Prokofiev",
+    "Kurt Weill"
+   ],
+   "correct": "Edmund Meisel",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Edmund Meisel is credited with the film's music.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://emanuellevy.com/review/battleship-potemkin-1925-6/",
+    "title": "Battleship Potemkin (1925): Eisenstein Silent Masterpiece"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Battleship Potemkin was only Eisenstein's second full-length film. What was his first?",
+   "answers": [
+    "October",
+    "Strike",
+    "Old and New",
+    "Bezhin Meadow"
+   ],
+   "correct": "Strike",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Strike (1925) preceded Potemkin. October and Old and New followed.",
+   "source": {
+    "url": "https://culturedarm.com/july-film-battleship-potemkin-analysis/",
+    "title": "July Film: Battleship Potemkin Analysis"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Whose funding supported Eisenstein's ill-fated Mexican project after his Paramount spell in Hollywood?",
+   "answers": [
+    "Charlie Chaplin",
+    "Upton Sinclair",
+    "Walt Disney",
+    "John Dos Passos"
+   ],
+   "correct": "Upton Sinclair",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "After Hollywood, Eisenstein went to Mexico for a project on Mexican socialism funded by Upton Sinclair.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://muse.jhu.edu/article/169860/summary",
+    "title": "Review excerpt on Eisenstein (Project MUSE)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Scottish castle did the Holy Grail crew film at, redressing it to stand in for several locations?",
+   "answers": [
+    "Stirling Castle",
+    "Eilean Donan Castle",
+    "Urquhart Castle",
+    "Doune Castle"
+   ],
+   "correct": "Doune Castle",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The production used Scottish castles such as Doune Castle. Permission to film elsewhere was withdrawn, so locations were redressed.",
+   "source": {
+    "url": "https://www.medievalists.net/2025/09/making-of-monty-python-and-the-holy-grail/",
+    "title": "The Making of Monty Python and the Holy Grail"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which producer of Monty Python and the Holy Grail later sued the surviving Pythons over Spamalot royalties?",
+   "answers": [
+    "Michael White",
+    "Mark Forstater",
+    "Denis O'Brien",
+    "Tony Stratton-Smith"
+   ],
+   "correct": "Mark Forstater",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Producer Mark Forstater took the Pythons to the High Court in 2012 over royalties from Spamalot, a derivative work of the film.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mark_Forstater",
+    "title": "Mark Forstater"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which cinematographer shot both Monty Python and the Holy Grail and Terry Gilliam's Jabberwocky?",
+   "answers": [
+    "Billy Williams",
+    "Alex Thomson",
+    "Terry Bedford",
+    "Nicolas Roeg"
+   ],
+   "correct": "Terry Bedford",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Terry Bedford is credited as cinematographer on both films.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jabberwocky_(1977_film)",
+    "title": "Jabberwocky (1977 film)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After co-directing Holy Grail with Terry Jones, which 1977 fantasy comedy did Terry Gilliam direct on his own?",
+   "answers": [
+    "Time Bandits",
+    "Jabberwocky",
+    "Brazil",
+    "The Adventures of Baron Munchausen"
+   ],
+   "correct": "Jabberwocky",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Jabberwocky (1977) was directed by Gilliam alone. It was released in North America as Monty Python's Jabberwocky despite his protests.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jabberwocky_(1977_film)",
+    "title": "Jabberwocky (1977 film)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who was the production designer of Chinatown (1974)?",
+   "answers": [
+    "Dean Tavoularis",
+    "Richard Sylbert",
+    "Albert Brenner",
+    "Polly Platt"
+   ],
+   "correct": "Richard Sylbert",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Richard Sylbert is credited as production designer of Chinatown.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.tcm.com/articles/afi-top-100/28063/chinatown-1974",
+    "title": "Chinatown (1974) - Turner Classic Movies"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who was the cinematographer of Chinatown?",
+   "answers": [
+    "Vilmos Zsigmond",
+    "John A. Alonzo",
+    "Gordon Willis",
+    "László Kovács"
+   ],
+   "correct": "John A. Alonzo",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "John A. Alonzo shot Chinatown.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.tcm.com/articles/afi-top-100/28063/chinatown-1974",
+    "title": "Chinatown (1974) - Turner Classic Movies"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Robert Towne's first solo screenplay, which Columbia objected to for its near-constant profanity, was for which 1973 Jack Nicholson film?",
+   "answers": [
+    "Five Easy Pieces",
+    "Carnal Knowledge",
+    "The King of Marvin Gardens",
+    "The Last Detail"
+   ],
+   "correct": "The Last Detail",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Towne's adaptation of The Last Detail, starring his friend Nicholson, ran into Columbia's objections to the profanity. The film was released in 1973.",
+   "source": {
+    "url": "https://web.library.yale.edu/node/175401",
+    "title": "Film Notes: Chinatown (Yale University Library)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Chinatown was the final film Roman Polanski made in which country?",
+   "answers": [
+    "France",
+    "The United Kingdom",
+    "The United States",
+    "Italy"
+   ],
+   "correct": "The United States",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Chinatown, produced by Robert Evans for Paramount, was Polanski's final film made in the United States.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Chinatown_(1974_film)",
+    "title": "Chinatown (1974 film)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which actor starred as Captain Christopher Pike in Star Trek's rejected first pilot, 'The Cage'?",
+   "answers": [
+    "Robert Lansing",
+    "Jeffrey Hunter",
+    "Lloyd Bridges",
+    "Michael Rennie"
+   ],
+   "correct": "Jeffrey Hunter",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "NBC paid for 'The Cage', which starred Jeffrey Hunter as Enterprise captain Christopher Pike. NBC rejected it and ordered a second pilot.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Star_Trek",
+    "title": "Star Trek"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who wrote 'Where No Man Has Gone Before', Star Trek's second pilot?",
+   "answers": [
+    "D.C. Fontana",
+    "Samuel A. Peeples",
+    "Gene L. Coon",
+    "Jerry Sohl"
+   ],
+   "correct": "Samuel A. Peeples",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The second pilot was written by Samuel A. Peeples and directed by James Goldstone.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Where_No_Man_Has_Gone_Before",
+    "title": "Where No Man Has Gone Before"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who directed 'Where No Man Has Gone Before', the second Star Trek pilot?",
+   "answers": [
+    "Marc Daniels",
+    "Joseph Pevney",
+    "James Goldstone",
+    "Robert Butler"
+   ],
+   "correct": "James Goldstone",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "James Goldstone directed the second pilot. Marc Daniels and Robert Butler directed 'The Menagerie'.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Where_No_Man_Has_Gone_Before",
+    "title": "Where No Man Has Gone Before"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which first-season Star Trek episode, the series' only two-part story, was built to reuse footage from the rejected pilot?",
+   "answers": [
+    "The Menagerie",
+    "The Corbomite Maneuver",
+    "Balance of Terror",
+    "Space Seed"
+   ],
+   "correct": "The Menagerie",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "The Menagerie wrapped a frame story around footage from 'The Cage'. This cut production time to about a week.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Menagerie_(Star_Trek:_The_Original_Series)",
+    "title": "The Menagerie (Star Trek: The Original Series)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which director was originally assigned to The Wizard of Oz and filmed only early Technicolor tests before being reassigned?",
+   "answers": [
+    "George Cukor",
+    "Norman Taurog",
+    "King Vidor",
+    "Busby Berkeley"
+   ],
+   "correct": "Norman Taurog",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Richard Thorpe began filming in October 1938, replacing Norman Taurog, who had shot only a few Technicolor tests.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Richard_Thorpe",
+    "title": "Richard Thorpe"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After Richard Thorpe was removed from The Wizard of Oz, who temporarily took over under Mervyn LeRoy's guidance?",
+   "answers": [
+    "Victor Fleming",
+    "King Vidor",
+    "George Cukor",
+    "Busby Berkeley"
+   ],
+   "correct": "George Cukor",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "LeRoy replaced Thorpe, and George Cukor temporarily took over during the reorganization before Victor Fleming took charge.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://astro-boy-productions.fandom.com/wiki/The_Wizard_of_Oz_(1939)",
+    "title": "The Wizard of Oz (1939)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Whose voice remains in the group vocals of 'We're Off to See the Wizard' in the finished Wizard of Oz film?",
+   "answers": [
+    "Jack Haley",
+    "Ray Bolger",
+    "Buddy Ebsen",
+    "Bert Lahr"
+   ],
+   "correct": "Buddy Ebsen",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "After Jack Haley replaced Ebsen as the Tin Man, the group vocal was not re-recorded. Ebsen's voice stayed, recognisable by his pronounced 'r' in 'Wizard'.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/We%27re_Off_to_See_the_Wizard",
+    "title": "We're Off to See the Wizard"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which future producer of MGM musicals was assistant producer on The Wizard of Oz under Mervyn LeRoy?",
+   "answers": [
+    "Joe Pasternak",
+    "Arthur Freed",
+    "Pandro S. Berman",
+    "Dore Schary"
+   ],
+   "correct": "Arthur Freed",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Mervyn LeRoy produced The Wizard of Oz, with Arthur Freed as assistant producer.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://oz.fandom.com/wiki/The_Wizard_of_Oz_(1939)",
+    "title": "The Wizard of Oz (1939 film)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which co-writer of Citizen Kane was among those who contributed to the Wizard of Oz script without credit?",
+   "answers": [
+    "Ben Hecht",
+    "Herman J. Mankiewicz",
+    "Robert E. Sherwood",
+    "Nunnally Johnson"
+   ],
+   "correct": "Herman J. Mankiewicz",
+   "difficulty": "hard",
+   "category": "Film and TV",
+   "explain": "Herman J. Mankiewicz is listed among the uncredited contributors to the Oz script, alongside Ogden Nash and others.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://movies.fandom.com/wiki/The_Wizard_of_Oz",
+    "title": "The Wizard of Oz (Movies Wiki)"
    },
    "ai_written": true
   }

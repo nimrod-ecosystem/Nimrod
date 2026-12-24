@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Religions trivia (hard)",
- "description": "50 hard questions about the world's religions, large and small: beliefs, practices, holidays, history; respectful, no claims about which is true. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "100 hard questions about the world's religions, large and small: beliefs, practices, holidays, history; respectful, no claims about which is true. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -914,6 +914,922 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/List_of_Hindu_texts",
     "title": "List of Hindu texts"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Definition of Chalcedon expressly invokes a letter to Flavian of Constantinople about Eutyches. Which pope wrote it?",
+   "answers": [
+    "Leo I",
+    "Gregory I",
+    "Gelasius I",
+    "Celestine I"
+   ],
+   "correct": "Leo I",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "person",
+   "explain": "The Definition agrees with Leo's letter to Flavian and names it explicitly. The letter taught that the properties of both natures come together in a single person.",
+   "source": {
+    "url": "https://www.papalencyclicals.net/councils/ecum04.htm",
+    "title": "The Council of Chalcedon"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After Chalcedon, the Church of Alexandria argued the Definition should have said Christ is acknowledged 'out of two natures' instead of which wording?",
+   "answers": [
+    "in two natures",
+    "in one person",
+    "of one substance",
+    "from two persons"
+   ],
+   "correct": "in two natures",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Alexandrian churches held that 'in two natures' sounded Nestorian and preferred 'out of two natures'. The dispute fed the Chalcedonian split.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Chalcedonian_Definition",
+    "title": "Chalcedonian Definition"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Council of Chalcedon in 451 held its sessions at the shrine of which martyr?",
+   "answers": [
+    "St Euphemia",
+    "St Polycarp",
+    "St Agnes",
+    "St Perpetua"
+   ],
+   "correct": "St Euphemia",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The council met at Chalcedon in the shrine of St Euphemia, in October and November 451.",
+   "source": {
+    "url": "https://www.stninaorlando.org/history-of-orthodoxy/ecumenical-councils/council-of-chalcedon/",
+    "title": "The Council of Chalcedon (451)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name 'Banda', given to the Sikh leader Banda Singh Bahadur by Guru Gobind Singh, is usually explained as meaning what?",
+   "answers": [
+    "Slave of the Guru",
+    "Sword of the Khalsa",
+    "Guardian of the Panth",
+    "Disciple of the Granth"
+   ],
+   "correct": "Slave of the Guru",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "He was named 'Banda', meaning slave of the Guru, when he became a Khalsa.",
+   "source": {
+    "url": "https://www.sikhdharma.org/topic/banda-singh-bahadur-1670-to-1715-3/",
+    "title": "Banda Singh Bahadur (1670 to 1715)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In September 1708 Guru Gobind Singh gave Banda Singh a title meaning 'brave' and passed him military authority. What was the title?",
+   "answers": [
+    "Bahadur",
+    "Sardar",
+    "Nawab",
+    "Jathedar"
+   ],
+   "correct": "Bahadur",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The Guru gave him the title Bahadur, and he became known as Banda Singh Bahadur.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Banda_Singh_Bahadur",
+    "title": "Banda Singh Bahadur"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Banda Singh Bahadur's campaign avenged the Guru's younger sons by killing which ruler of Sirhind?",
+   "answers": [
+    "Wazir Khan",
+    "Farrukhsiyar",
+    "Zakariya Khan",
+    "Jahandar Shah"
+   ],
+   "correct": "Wazir Khan",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "person",
+   "explain": "Wazir Khan, ruler of Sirhind, is named as the killer of the Guru's two sons. He was killed in Banda's campaign.",
+   "source": {
+    "url": "https://www.sikhdharma.org/topic/banda-singh-bahadur-1670-to-1715-3/",
+    "title": "Banda Singh Bahadur (1670 to 1715)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After Banda Singh Bahadur's death, a dispute split the Sikhs into the Tat Khalsa and which faction that followed him?",
+   "answers": [
+    "Bandai Khalsa",
+    "Nirankari",
+    "Namdhari",
+    "Udasi"
+   ],
+   "correct": "Bandai Khalsa",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The Tat Khalsa, who backed Mata Sundari, and the Bandais, who backed Banda, became rival factions.",
+   "source": {
+    "url": "https://sikhnet.com/news/all-about-sikh-warrior-banda-singh-bahadur",
+    "title": "All About Sikh Warrior Banda Singh Bahadur"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which greeting did Banda Singh Bahadur introduce, then drop when the Khalsa did not accept it?",
+   "answers": [
+    "Fateh Darshan",
+    "Sat Sri Akal",
+    "Bole So Nihal",
+    "Jo Bole So Abhai"
+   ],
+   "correct": "Fateh Darshan",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Banda's slogan 'Fateh Darshan' was not accepted by the Khalsa. He agreed to stop using it.",
+   "source": {
+    "url": "https://kids.kiddle.co/Banda_Singh_Bahadur",
+    "title": "Banda Singh Bahadur facts for kids"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Kojiki, from which part of Izanagi's body was the sun kami Amaterasu born as he purified himself?",
+   "answers": [
+    "Left eye",
+    "Right eye",
+    "Nose",
+    "Left ear"
+   ],
+   "correct": "Left eye",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "In the Kojiki Amaterasu is born from Izanagi's left eye. Tsukuyomi comes from his right eye and Susanoo from his nose.",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Shinto",
+    "title": "Shinto"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Kojiki and Nihon Shoki, which kami danced to entice Amaterasu out of the cave where she had hidden?",
+   "answers": [
+    "Ame-no-Uzume",
+    "Ame-no-Koyane",
+    "Ame-no-Tajikarao",
+    "Omoikane"
+   ],
+   "correct": "Ame-no-Uzume",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "character",
+   "explain": "Ame-no-Uzume's dance lured Amaterasu from the cave. Tajikarao pulled the rock door open.",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Shinto",
+    "title": "Shinto"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which kami, called the 'Imperial Aide', was commanded by Amaterasu to guard the divine mirror?",
+   "answers": [
+    "Ame-no-Koyane",
+    "Ame-no-Uzume",
+    "Takemikazuchi",
+    "Sarutahiko"
+   ],
+   "correct": "Ame-no-Koyane",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "character",
+   "explain": "Ame-no-Koyane was ordered to guard the divine mirror. He is also credited with performing the Greater Divination.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ame-no-Koyane",
+    "title": "Ame-no-Koyane"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the Shinto term for the creative principle that permeates all life, which has its own associated kami?",
+   "answers": [
+    "Musubi",
+    "Makoto",
+    "Kegare",
+    "Tamashii"
+   ],
+   "correct": "Musubi",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Musubi is the creative, generative principle in Shinto, and it is linked with its own kami.",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Shinto",
+    "title": "Shinto"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which three deities does the Nihon Shoki name as the first to come into being, unlike the Kojiki's account?",
+   "answers": [
+    "Kunitokotachi, Kuninosatsuchi and Toyokumonu",
+    "Ame-no-Minakanushi, Takamimusubi and Kamimusubi",
+    "Izanagi, Izanami and Amaterasu",
+    "Amaterasu, Tsukuyomi and Susanoo"
+   ],
+   "correct": "Kunitokotachi, Kuninosatsuchi and Toyokumonu",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The Nihon Shoki lists these three as the first deities, arising through the male principle alone. The other triad was only emphasised later by Edo-period scholars.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kotoamatsukami",
+    "title": "Kotoamatsukami"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which text is the foundational work of the Madhyamaka school of Mahayana Buddhism?",
+   "answers": [
+    "Mulamadhyamakakarika",
+    "Abhidharmakosha",
+    "Yogacarabhumi",
+    "Bodhicaryavatara"
+   ],
+   "correct": "Mulamadhyamakakarika",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Nagarjuna's Mulamadhyamakakarika ('Root Verses on the Middle Way') is the foundational Madhyamaka text.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Madhyamaka",
+    "title": "Madhyamaka"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The founding of the Yogacara school is attributed to which pair of 4th-century brothers from northwest India?",
+   "answers": [
+    "Asanga and Vasubandhu",
+    "Nagarjuna and Aryadeva",
+    "Dignaga and Dharmakirti",
+    "Candrakirti and Bhaviveka"
+   ],
+   "correct": "Asanga and Vasubandhu",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Tradition credits the brothers Asanga and Vasubandhu with founding Yogacara.",
+   "source": {
+    "url": "https://www.tibetanbuddhistencyclopedia.com/en/wiki/Yogacara_Buddhism",
+    "title": "Yogacara Buddhism - Tibetan Buddhist Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Yogacara added two consciousnesses to the six of earlier schools: manas and which 'storehouse' consciousness?",
+   "answers": [
+    "Alaya-vijnana",
+    "Manovijnana",
+    "Svabhava",
+    "Tathagatagarbha"
+   ],
+   "correct": "Alaya-vijnana",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Yogacara's eight consciousnesses add manas and the storehouse consciousness, alaya-vijnana.",
+   "source": {
+    "url": "https://www.tibetanbuddhistencyclopedia.com/en/wiki/Yogacara_Buddhism",
+    "title": "Yogacara Buddhism - Tibetan Buddhist Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which scholar is credited with synthesizing the Madhyamaka school with Yogacara?",
+   "answers": [
+    "Shantarakshita",
+    "Kamalashila",
+    "Haribhadra",
+    "Atisha"
+   ],
+   "correct": "Shantarakshita",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "person",
+   "explain": "Shantarakshita is described as having synthesized Madhyamaka with Yogacara.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Madhyamaka",
+    "title": "Madhyamaka"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Yogacara's doctrine of three natures, which one is the 'imagined' level of reality?",
+   "answers": [
+    "Parikalpita",
+    "Paratantra",
+    "Parinispanna",
+    "Pratityasamutpada"
+   ],
+   "correct": "Parikalpita",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The three natures are parikalpita (imagined), paratantra (relative) and parinispanna (ultimate).",
+   "source": {
+    "url": "https://www.tibetanbuddhistencyclopedia.com/en/wiki/Yogacara_Buddhism",
+    "title": "Yogacara Buddhism - Tibetan Buddhist Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Sanskrit term for 'consciousness-only' sums up Yogacara's view that the external world is a construction of consciousness?",
+   "answers": [
+    "Vijnaptimatra",
+    "Svabhava",
+    "Tathata",
+    "Anatman"
+   ],
+   "correct": "Vijnaptimatra",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Yogacara introduced the idea of vijnapti-matra, 'consciousness-only'.",
+   "source": {
+    "url": "https://buddhistresources.com/traditions/mahayana/",
+    "title": "Mahayana Buddhism — Buddhist Resources"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Amesha Spentas are first given that group name in which later prose text composed in the Gathic dialect?",
+   "answers": [
+    "Yasna Haptanghaiti",
+    "Vendidad",
+    "Visperad",
+    "Yasht"
+   ],
+   "correct": "Yasna Haptanghaiti",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The Gathas do not systematize these entities or name them as a group. The Yasna Haptanghaiti calls them the Amesha Spentas.",
+   "source": {
+    "url": "https://www.encyclopedia.com/philosophy-and-religion/ancient-religions/ancient-religion/zoroastrianism",
+    "title": "Zoroastrianism"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Amesha Spenta, 'Holy Devotion', is often spoken of as the earth itself?",
+   "answers": [
+    "Spenta Armaiti",
+    "Vohu Manah",
+    "Asha Vahishta",
+    "Khshathra Vairya"
+   ],
+   "correct": "Spenta Armaiti",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "character",
+   "explain": "Spenta Armaiti is associated with the earth and is frequently identified with it in the Avesta.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Spenta_Armaiti",
+    "title": "Spenta Armaiti"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which pair of Amesha Spentas are the only two not already given an antithetical counterpart in the Gathas?",
+   "answers": [
+    "Haurvatat and Ameretat",
+    "Asha and Vohu Manah",
+    "Khshathra and Armaiti",
+    "Spenta Mainyu and Asha"
+   ],
+   "correct": "Haurvatat and Ameretat",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Wholeness (Haurvatat) and immortality (Ameretat) have no Gathic antithetical counterparts.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ameretat",
+    "title": "Ameretat"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Gatha occupies Yasna chapters 47 to 50?",
+   "answers": [
+    "Spentamainyu Gatha",
+    "Ahunavaiti Gatha",
+    "Ushtavaiti Gatha",
+    "Vahishtoishti Gatha"
+   ],
+   "correct": "Spentamainyu Gatha",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The Spentamainyu Gatha covers Yasna 47.1 to 50.11, four chapters of the Yasna.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Spentamainyu_Gatha",
+    "title": "Spentamainyu Gatha"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Zurvanism tried to resolve the puzzle of the 'twin spirits' mentioned in which Yasna passage?",
+   "answers": [
+    "Yasna 30.3",
+    "Yasna 28.1",
+    "Yasna 43.1",
+    "Yasna 51.1"
+   ],
+   "correct": "Yasna 30.3",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Zurvanism developed to explain the antithetical twin spirits of Yasna 30.3 by making them brothers born of Zurvan.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ahriman",
+    "title": "Ahriman"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Avestan term for Zurvan means 'time of the long dominion', as opposed to infinite time?",
+   "answers": [
+    "Zrvan dareghō-khvadhāta",
+    "Zrvan akarana",
+    "Frashokereti",
+    "Hamaspathmaedaya"
+   ],
+   "correct": "Zrvan dareghō-khvadhāta",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Young Avestan texts distinguish Zrvan akarana (infinite time) from Zrvan dareghō-khvadhāta, 'time of the long dominion'.",
+   "source": {
+    "url": "https://www.encyclopedia.com/environment/encyclopedias-almanacs-transcripts-and-maps/zurvanism",
+    "title": "Zurvanism"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Ibadi school of Islam, distinct from Sunni and Shia, is predominant in which country?",
+   "answers": [
+    "Oman",
+    "Yemen",
+    "Libya",
+    "Algeria"
+   ],
+   "correct": "Oman",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The Ibadi legal school is predominant in Oman, while Yemen is largely Zaydi.",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Principles_of_Islamic_jurisprudence",
+    "title": "Principles of Islamic jurisprudence"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Ibadi branch is the only surviving sect descended from which early Islamic movement?",
+   "answers": [
+    "Kharijites",
+    "Mu'tazila",
+    "Murji'ah",
+    "Qadariyya"
+   ],
+   "correct": "Kharijites",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Ibadism developed out of the 7th-century Kharijites and is their only surviving sect.",
+   "source": {
+    "url": "https://en-academic.com/dic.nsf/enwiki/11632650",
+    "title": "Islamic schools and branches"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Ja'fari school of jurisprudence is named after which imam?",
+   "answers": [
+    "Ja'far al-Sadiq",
+    "Muhammad al-Baqir",
+    "Musa al-Kadhim",
+    "Ali al-Rida"
+   ],
+   "correct": "Ja'far al-Sadiq",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "person",
+   "explain": "The Ja'fari school is named after the sixth imam, Ja'far al-Sadiq. It is followed in Twelver and Ismaili Shia Islam.",
+   "source": {
+    "url": "https://graphsearch.epfl.ch/en/concept/1311096/concepts?page=1",
+    "title": "Principles of Islamic jurisprudence (EPFL Graph Search)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ismailis dispute the succession of Musa al-Kadhim, holding that which elder son of Ja'far al-Sadiq succeeded him?",
+   "answers": [
+    "Isma'il ibn Ja'far",
+    "Zayd ibn Ali",
+    "Muhammad al-Baqir",
+    "Ali al-Hadi"
+   ],
+   "correct": "Isma'il ibn Ja'far",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "person",
+   "explain": "Ismailis believe Isma'il did not predecease his father and was the rightful successor, so they reject Musa al-Kadhim's succession.",
+   "source": {
+    "url": "https://en-academic.com/dic.nsf/enwiki/11632650",
+    "title": "Islamic schools and branches"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Within Twelver Shia jurisprudence, which branch holds the traditions of the Imams to be the main source of religious knowledge?",
+   "answers": [
+    "Akhbari",
+    "Usuli",
+    "Shaykhi",
+    "Zaydi"
+   ],
+   "correct": "Akhbari",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The Akhbari school stresses the Imams' traditions (akhbar), while the Usuli school favours ijtihad.",
+   "source": {
+    "url": "https://infogalactic.com/info/Islamic_schools_and_branches",
+    "title": "Islamic schools and branches - Infogalactic"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Unlike most Sufi orders, which trace their chain through Ali, the Naqshbandi order traces its origin to which caliph?",
+   "answers": [
+    "Abu Bakr",
+    "Umar",
+    "Uthman",
+    "Mu'awiya"
+   ],
+   "correct": "Abu Bakr",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "person",
+   "explain": "Almost all Sufi orders link back to Muhammad through Ali, except the Naqshbandi, which traces to Abu Bakr.",
+   "source": {
+    "url": "https://www.newworldencyclopedia.org/entry/Sufism",
+    "title": "Sufism - New World Encyclopedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Baha' al-Din Naqshband, founder of the Naqshbandi order, was born in a village near which city?",
+   "answers": [
+    "Bukhara",
+    "Samarkand",
+    "Herat",
+    "Konya"
+   ],
+   "correct": "Bukhara",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "He was born near Bukhara in present-day Uzbekistan, the order's ancestral home.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Naqshbandi_Order",
+    "title": "Naqshbandi Order"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Mevlevi order was actually established after Rumi's death by which person?",
+   "answers": [
+    "His son Sultan Walad",
+    "Shams of Tabriz",
+    "Haji Bektash Veli",
+    "Abdul Qadir Gilani"
+   ],
+   "correct": "His son Sultan Walad",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "person",
+   "explain": "Rumi's son Sultan Walad and his followers organized the Mevlevi order after Rumi died.",
+   "source": {
+    "url": "https://ghayb.com/comprehensive-exploration-of-sufi-orders-a-historical-and-biographical-catalog/",
+    "title": "Comprehensive Exploration of Sufi Orders - Ghayb.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Khalwati (Halveti) Sufi order was founded by Umar al-Khalwati in which city?",
+   "answers": [
+    "Herat",
+    "Konya",
+    "Baghdad",
+    "Bukhara"
+   ],
+   "correct": "Herat",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "The order was founded in Herat in medieval Khorasan, and its name comes from khalwa, meaning withdrawal.",
+   "source": {
+    "url": "https://graphsearch.epfl.ch/en/concept/2068395/concepts",
+    "title": "Khalwati order (EPFL Graph Search)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 'Shemini Atzeret', what does the Hebrew word 'shemini' mean?",
+   "answers": [
+    "Eighth",
+    "Gathering",
+    "Rejoicing",
+    "Closing"
+   ],
+   "correct": "Eighth",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Shemini means 'eighth', referring to the day after the seven days of Sukkot.",
+   "source": {
+    "url": "https://www.wikiwand.com/en/Jewish_holidays",
+    "title": "Jewish holidays - Wikiwand"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the State of Israel, Shemini Atzeret is celebrated on a single day together with which festival?",
+   "answers": [
+    "Simchat Torah",
+    "Hoshana Rabbah",
+    "Shavuot",
+    "Yom Kippur"
+   ],
+   "correct": "Simchat Torah",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Israel combines Shemini Atzeret and Simchat Torah on one day. Elsewhere Simchat Torah is the second day.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Shemini_Atzeret",
+    "title": "Shemini Atzeret"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On which Hebrew date does Hanukkah begin?",
+   "answers": [
+    "25 Kislev",
+    "14 Adar",
+    "15 Shevat",
+    "10 Tishrei"
+   ],
+   "correct": "25 Kislev",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Hanukkah starts on 25 Kislev and lasts eight days. It recalls the rededication of the Temple in 165–164 BCE.",
+   "source": {
+    "url": "https://colelchabad.org/jewish-festivals-and-feasts/",
+    "title": "Jewish Festivals and Feasts: A Guide to the Holy Days"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the Hebrew term for the dancing and singing with Torah scrolls on Simchat Torah?",
+   "answers": [
+    "Hakafot",
+    "Hoshanot",
+    "Havdalah",
+    "Hallel"
+   ],
+   "correct": "Hakafot",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Simchat Torah customs include hakafot, circuits of dancing and singing with the Torah scrolls.",
+   "source": {
+    "url": "https://www.juf.org/wp-content/uploads/2026/08/JUF-Holiday-Guide.pdf",
+    "title": "JUF Guide to Jewish Holidays"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Brahma Sutras, a base text of Vedanta, are traditionally attributed to which author?",
+   "answers": [
+    "Badarayana",
+    "Jaimini",
+    "Patanjali",
+    "Kapila"
+   ],
+   "correct": "Badarayana",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "person",
+   "explain": "The Brahma Sutras are credited to Badarayana. Advaita, Vishishtadvaita and Dvaita each wrote commentaries on them.",
+   "source": {
+    "url": "https://www.askvedika.com/darshanas",
+    "title": "Darśanas — Six Schools of Indian Philosophy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which philosopher founded the Bhedabheda darshan, holding that souls are at once distinct from and part of Brahman?",
+   "answers": [
+    "Nimbarka",
+    "Vallabha",
+    "Madhva",
+    "Ramanuja"
+   ],
+   "correct": "Nimbarka",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "person",
+   "explain": "Nimbarka's Bhedabheda is a middle ground between Advaita's oneness and Dvaita's distinctness.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jiva",
+    "title": "Jiva"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Vedanta school did Vallabha propose, calling Shankara's version impure because of its emphasis on maya?",
+   "answers": [
+    "Shuddhadvaita",
+    "Dvaitadvaita",
+    "Achintya Bheda Abheda",
+    "Vishishtadvaita"
+   ],
+   "correct": "Shuddhadvaita",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Vallabha's Shuddhadvaita ('pure non-dualism') was set against Shankara's Kevala Advaita.",
+   "source": {
+    "url": "https://www.hinduwebsite.com/hinduism/concepts/vedanta.asp",
+    "title": "Vedanta - The Six Major Schools of Hindu Philosophy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Samkhya darshan, described as the oldest of the six, enumerates how many principles?",
+   "answers": [
+    "Twenty-five",
+    "Twelve",
+    "Thirty-six",
+    "Sixteen"
+   ],
+   "correct": "Twenty-five",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Samkhya lists twenty-five principles by which pure consciousness and primal matter unfold the cosmos.",
+   "source": {
+    "url": "https://hinduismcentral.com/philosophy",
+    "title": "Philosophy - Hinduism Central"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Nyaya Sutras, foundation of the Nyaya school of logic, are credited to which figure?",
+   "answers": [
+    "Akshapada Gautama",
+    "Kanada",
+    "Jaimini",
+    "Badarayana"
+   ],
+   "correct": "Akshapada Gautama",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "person",
+   "explain": "Nyaya's Sutras are attributed to Akshapada Gautama. Kanada is linked to Vaisheshika.",
+   "source": {
+    "url": "https://www.askvedika.com/darshanas",
+    "title": "Darśanas — Six Schools of Indian Philosophy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which thinker is associated with the Vedanta sub-school Achintya Bheda Abheda?",
+   "answers": [
+    "Chaitanya Mahaprabhu",
+    "Vallabha",
+    "Nimbarka",
+    "Madhva"
+   ],
+   "correct": "Chaitanya Mahaprabhu",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "person",
+   "explain": "Chaitanya Mahaprabhu is the thinker linked with 'inconceivable difference and non-difference'. Vallabha, Nimbarka and Madhva are tied to other schools.",
+   "source": {
+    "url": "https://www.hinduwebsite.com/hinduism/concepts/vedanta.asp",
+    "title": "Vedanta - The Six Major Schools of Hindu Philosophy"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Caodaism was officially established in 1926 in which city of southern Vietnam?",
+   "answers": [
+    "Tay Ninh",
+    "Hue",
+    "Can Tho",
+    "Hai Phong"
+   ],
+   "correct": "Tay Ninh",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Caodaism was officially established in Tây Ninh in 1926.",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Caodaism",
+    "title": "Caodaism"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which element of Caodaism is said to come from Catholicism?",
+   "answers": [
+    "Hierarchical organization",
+    "Ethical precepts",
+    "Karma and rebirth",
+    "Occult practices"
+   ],
+   "correct": "Hierarchical organization",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Caodaism draws ethical precepts from Confucianism, practices from Taoism, karma and rebirth from Buddhism, and its hierarchy from Catholicism.",
+   "source": {
+    "url": "https://en.m.wikipedia.org/wiki/Caodaism",
+    "title": "Caodaism"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which name is an alternative term for Santería, the Afro-Cuban religion?",
+   "answers": [
+    "Regla de Ocha",
+    "Regla de Palo",
+    "Abakuá",
+    "Candomblé"
+   ],
+   "correct": "Regla de Ocha",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Santería is also called Lucumí or Regla de Ocha. Palo and Abakuá are separate Afro-Cuban traditions.",
+   "source": {
+    "url": "https://similarbeliefs.com/religions",
+    "title": "Religions and belief traditions"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which Yoruba deity is believed to be the creator of the Ifá divination system?",
+   "answers": [
+    "Orunmila",
+    "Eshu",
+    "Shango",
+    "Obatala"
+   ],
+   "correct": "Orunmila",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "character",
+   "explain": "Orunmila is believed to have created Ifá, and his priests are called babalawos.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/%E1%BB%8Crunmila",
+    "title": "Ọrunmila"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cheondoism, which calls God Hanulnim, grew out of which 19th-century Korean movement?",
+   "answers": [
+    "Donghak",
+    "Taejonggyo",
+    "Jeungsanism",
+    "Won Buddhism"
+   ],
+   "correct": "Donghak",
+   "difficulty": "hard",
+   "category": "Religions",
+   "explain": "Cheondoism has Donghak origins and teaches respect for people and a better earthly life.",
+   "source": {
+    "url": "https://similarbeliefs.com/religions",
+    "title": "Religions and belief traditions"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Tenrikyo, which centers on 'God the Parent' and the 'Joyous Life', was founded by which woman?",
+   "answers": [
+    "Nakayama Miki",
+    "Deguchi Nao",
+    "Kitamura Sayo",
+    "Kurozumi Munetada"
+   ],
+   "correct": "Nakayama Miki",
+   "difficulty": "hard",
+   "category": "Religions",
+   "answerKind": "person",
+   "explain": "Tenrikyo is associated with Nakayama Miki, its teachings of gratitude and mutual help, and the Joyous Life.",
+   "source": {
+    "url": "https://similarbeliefs.com/religions",
+    "title": "Religions and belief traditions"
    },
    "ai_written": true
   }
