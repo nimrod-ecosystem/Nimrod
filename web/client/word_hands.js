@@ -10,7 +10,7 @@
 // after the panel opens, `addPlayable`), and the two short lists written here. What the COMPUTER plays,
 // and what a hint shows, is only the asked-for list (word_builder_words.js plus the researched words), whose tiers say how
 // common a word is: a computer that wins with a word nobody has met is no fun, and "you could have gone out" is only
-// fair about words a person knows.
+// fair about words a person knows. HARD AND EXPERT have the accept list as well (row 2.744): ordinary words, 30,000 of them.
 //
 // TWO-LETTER WORDS are written here. The word builder leaves them out, rightly for a game of FINDING words;
 // a game that has to use up every card needs them (a hand of four or five is nearly always a two and a two, or a three).
@@ -98,12 +98,13 @@ export function isWord(word, { two = true, wordLevel = DEFAULT_WORD_LEVEL } = {}
   return w.length === 2 ? two && (TWO_SET.has(w) || MORE_SET.has(w)) : known(w);
 }
 
-/** The common words up to a tier and a length, ready for `bestWords`. One word for each set of letters, the commonest. */
-export function vocabulary({ tier = 2, longest = 8, two = true, wordLevel = DEFAULT_WORD_LEVEL } = {}) {
+/** The common words up to a tier and a length, ready for `bestWords`. One word for each set of letters, the commonest.
+ *  `wide`: the word builder's accept list as well, about 30,000 ordinary words (SCOWL's size 50 and below). */
+export function vocabulary({ tier = 2, longest = 8, two = true, wide = false, wordLevel = DEFAULT_WORD_LEVEL } = {}) {
   const words = Object.keys(TIER).filter((w) => TIER[w] <= tier && w.length <= longest)
     .sort((a, b) => TIER[a] - TIER[b] || a.localeCompare(b));
   const byCards = new Map();
-  for (const w of (two ? [...TWO_LETTER, ...words] : words)) {
+  for (const w of [...(two ? TWO_LETTER : []), ...words, ...(wide ? ACCEPT.filter((x) => x.length <= longest) : [])]) {
     const faces = heldBack(w, wordLevel) ? null : facesOf(w);
     if (!faces) continue;
     const key = faces.slice().sort().join('');
@@ -385,19 +386,112 @@ function others(g, env) {
 }
 
 // ---- the computer players ---------------------------------------------------------------------
-// No AI service: a search of the common words, so it is free, instant and the same everywhere. THE LEVELS, ARGUED:
+// No AI service: a search of its words, so it is free, instant and the same everywhere. THE LEVELS, ARGUED:
 //   easy    the commonest words, four letters at most; never picks up what you threw, unless it can go out with it; and
 //           waits for its fourth turn before it goes out, so there is time to find your own words first.
 //   medium  common words of any length; waits one turn before it goes out.
-//   hard    the less common ones too, picks up a thrown card whenever its words need it, and never waits.
+//   hard    about 30,000 ordinary words, picks up a thrown card whenever its words need it, and never waits.
+//   expert  the same words, and it plans: see `planTurn`.
+// HARD KNEW ONLY 900 WORDS until 2026-12-23 (row 2.744, Mike: "The computer hasn't beat me yet ... There are times where I felt
+// like it should have done better against me"). Measured over 40 games each against a made-up strong player, one who sees every
+// ordinary word and waits one turn: easy won 2 and hard, with the ordinary words, 15. The old hard won 3 of 20.
+// NOT the big list for any level, though a person may play from it: being beaten by a word nobody has met is no fun, and it
+// measured no stronger.
 // THE WAITING IS WHAT MAKES THE LEVELS. Measured 2026-12-22: a hand just dealt can go out on its first turn a third of the
 // time at three cards and three quarters at ten, to a player who sees every word. With no wait, medium ended a round in
 // one or two turns. Three turns and one are guesses, to be moved after somebody has played it.
 export const LEVELS = Object.freeze({
   easy: Object.freeze({ tier: 1, longest: 4, waits: 3, watchesPile: false }),
   medium: Object.freeze({ tier: 2, longest: 8, waits: 1, watchesPile: false }),
-  hard: Object.freeze({ tier: 3, longest: 8, waits: 0, watchesPile: true }),
+  hard: Object.freeze({ tier: 3, longest: 8, wide: true, waits: 0, watchesPile: true }),
+  expert: Object.freeze({ tier: 3, longest: 8, wide: true, waits: 0, watchesPile: true, plans: true }),
 });
+
+/**
+ * EXPERT'S TURN: { from, throws(faces) }. It plays for points, as a strong person does, where the other levels only try to go
+ * out. Three things, each worked out over the cards that could come, not guessed:
+ *   - it takes the thrown card when that leaves its hand worth at least what a new card would on average;
+ *   - it throws the card that leaves the best hand after the NEXT card, over every card that could still come. It remembers the
+ *     thrown cards, which anybody could, and never looks at the deck or at another hand;
+ *   - it goes out only when waiting would gain it no more than PATIENCE points for each turn it has had, so it holds out for a
+ *     better hand early and does not sit for ever. Waiting costs little: whoever goes out, everybody has one more turn.
+ * PATIENCE 1, MEASURED over 40 games against the made-up strong player above: expert won 28, by 112 points to 102, in two turns
+ * a round. Going out sooner (as if it had already had a turn) won 25 and ended rounds before the other had played.
+ */
+export const PATIENCE = 1;
+// Of the cards it could throw, the ones that leave the most now are the ones looked at further. Three, for a phone's sake: with ten
+// cards it takes about half the time of looking at all of them (79 thousandths of a second, not 142), and measured as strong.
+const LOOKS_AT = 3;
+function planTurn(g, p, vocab, pts) {
+  const cost = (f) => pts[f] || 0;
+  const total = (s) => sum([...s], pts);
+  const str = (faces) => faces.slice().sort().join('');
+  const letters = (s) => { let bits = 0; for (let i = 0; i < s.length; i++) bits |= 1 << (s.charCodeAt(i) - 97); return bits; };
+  const drop = (s, f) => { const i = s.indexOf(f); return s.slice(0, i) + s.slice(i + 1); };
+  // The words these cards could make with one more: a few hundred out of thousands, so every search after it is quick.
+  const near = (s) => vocab.filter(({ key }) => {
+    let i = 0;
+    let missing = 0;
+    for (const ch of key) {
+      while (i < s.length && s[i] < ch) i += 1;
+      if (i < s.length && s[i] === ch) i += 1; else if (++missing > 1) return false;
+    }
+    return true;
+  });
+  /** What a hand would count when the round ends: `net(hand)`; `whole(hand)`: is all of it in words? */
+  const reader = (words) => {
+    const by = {};
+    for (const { key } of words) (by[key[0]] ||= []).push([key, total(key), letters(key)]);
+    // The words that begin, sorted, with these cards' first and fit in them. Comparing the letters as bits first skips most.
+    const fitting = (s) => {
+      const lacks = ~letters(s);
+      const out = [];
+      for (const [key, value, bits] of by[s[0]] || []) {
+        const rest = bits & lacks || key.length > s.length ? null : without(s, key);
+        if (rest != null) out.push([rest, value]);
+      }
+      return out;
+    };
+    const memo = new Map([['', 0]]);
+    const worth = (s) => {
+      if (memo.has(s)) return memo.get(s);
+      let best = worth(s.slice(1)) - cost(s[0]);
+      for (const [rest, value] of fitting(s)) best = Math.max(best, worth(rest) + value);
+      memo.set(s, best);
+      return best;
+    };
+    const wholes = new Map([['', true]]);
+    const whole = (s) => {
+      if (!wholes.has(s)) wholes.set(s, fitting(s).some(([rest]) => whole(rest)));
+      return wholes.get(s);
+    };
+    // The best that can be left after throwing one card. Of two as good, a hand that is all words, then the dearer card gone.
+    const throwsOf = (s) => [...new Set(s)].map((f) => ({ f, net: worth(drop(s, f)), whole: whole(drop(s, f)) }))
+      .sort((a, b) => b.net - a.net || b.whole - a.whole || cost(b.f) - cost(a.f));
+    return { throwsOf, after: (s) => throwsOf(s)[0] };
+  };
+  const seen = {};
+  for (const c of [...p.hand, ...g.pile]) seen[c.f] = (seen[c.f] || 0) + 1;
+  const coming = Object.entries(DECK).map(([f, n]) => [f, n - (seen[f] || 0)]).filter(([, n]) => n > 0);
+  const mean = (of) => coming.reduce((t, [f, n]) => t + n * of(f), 0) / coming.reduce((t, [, n]) => t + n, 0);
+  const top = topOf(g);
+  const held = p.hand.map((c) => c.f);
+  const now = reader(near(str(held)));
+  const withCard = (f) => now.after(str([...held, f])).net;
+  return {
+    from: top && withCard(top.f) >= mean(withCard) ? 'pile' : 'deck',
+    throws(faces) {
+      const s = str(faces);
+      const ways = now.throwsOf(s);
+      const best = ways[0];
+      if (g.out != null) return { f: best.f, out: false };     // the last turn: nothing comes after it
+      const next = reader(near(s));
+      const later = Object.fromEntries(ways.slice(0, LOOKS_AT).map(({ f }) => [f, mean((c) => next.after(str([...drop(s, f), c])).net)]));
+      const f = Object.keys(later).reduce((a, b) => ((later[b] - later[a] || cost(b) - cost(a)) > 0 ? b : a));
+      return best.whole && later[f] - best.net <= PATIENCE * p.turns ? { f: best.f, out: true } : { f, out: false };
+    },
+  };
+}
 
 export function computerTurn(g, at, env) {
   const p = g.players[at];
@@ -406,8 +500,9 @@ export function computerTurn(g, at, env) {
   const faces = () => p.hand.map((c) => c.f);
   const mayGoOut = g.out != null || p.turns >= how.waits;
   const top = topOf(g);
-  let from = 'deck';
-  if (top) {
+  const plan = how.plans ? planTurn(g, p, vocab, env.pts) : null;
+  let from = plan ? plan.from : 'deck';
+  if (top && !plan) {
     const withTop = [...faces(), top.f];
     if (mayGoOut && bestWords(withTop, vocab, env.pts, { leave: 1 })) from = 'pile';
     else if (how.watchesPile) {
@@ -417,6 +512,14 @@ export function computerTurn(g, at, env) {
     }
   }
   if (!draw(g, p, from, env.rand)) from = null;     // no card anywhere to take: the turn is still a card thrown
+  if (plan) {
+    const t = plan.throws(faces());
+    discard(g, p, p.hand.find((c) => c.f === t.f).id);
+    if (t.out) { g.out = at; p.laid = bestWords(faces(), vocab, env.pts, { leave: 0 }).words; }
+    p.did = { took: from === 'pile' ? top.f : null, threw: t.f, out: t.out };
+    g.last.push({ name: p.name, ...p.did });
+    return;
+  }
   const out = mayGoOut && from ? bestWords(faces(), vocab, env.pts, { leave: 1 }) : null;
   const lay = out || bestWords(faces(), vocab, env.pts);
   // It throws the card that would cost it most. A hand that is all words, with no way out yet, gives up its cheapest card.

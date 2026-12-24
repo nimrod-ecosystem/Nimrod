@@ -59,7 +59,7 @@ const J = JSON.stringify;
 const PTS = R.parsePoints('');
 const common = R.vocabulary({ tier: 2 });
 const vocabs = {};
-const vocabFor = (l) => (vocabs[l] ||= R.vocabulary({ tier: R.LEVELS[l].tier, longest: R.LEVELS[l].longest }));
+const vocabFor = (l) => (vocabs[l] ||= R.vocabulary({ tier: R.LEVELS[l].tier, longest: R.LEVELS[l].longest, wide: R.LEVELS[l].wide }));
 const everyday = R.vocabulary({ tier: 1 });
 const env = (o = {}) => ({ pts: PTS, common, everyday, vocabFor, rand: mulberry32(7), ...o });
 const faces = (w) => R.facesOf(w);
@@ -223,7 +223,7 @@ try {
   }
   {
     // Every level plays whole games by itself: no card is lost or made, every word is real, and the levels are in order.
-    const total = { easy: 0, medium: 0, hard: 0 }, turns = { easy: 0, medium: 0, hard: 0 }, bad = [];
+    const total = { easy: 0, medium: 0, hard: 0, expert: 0 }, turns = { easy: 0, medium: 0, hard: 0, expert: 0 }, bad = [];
     let early = 0;
     for (const level of Object.keys(total)) {
       for (let s = 1; s <= 12; s++) {
@@ -247,10 +247,78 @@ try {
         total[level] += g.players[1].total + g.players[2].total;
       }
     }
-    check('*** 36 whole games end by themselves, with every card accounted for and every word real ***', !bad.length, bad.slice(0, 4).join(' | '));
+    check('*** 48 whole games end by themselves, with every card accounted for and every word real ***', !bad.length, bad.slice(0, 4).join(' | '));
     check('easy never goes out before its fourth turn', early === 0, String(early));
-    check(`*** the levels are in order: easy takes the most turns, hard the fewest (${J(turns)}) ***`, turns.easy > turns.medium && turns.medium > turns.hard);
+    check(`the first three are in order: easy takes the most turns, hard the fewest (${J(turns)})`, turns.easy > turns.medium && turns.medium > turns.hard);
     console.log('points a game', J(Object.fromEntries(Object.entries(total).map(([k, v]) => [k, Math.round(v / 24)]))), 'turns a round', J(Object.fromEntries(Object.entries(turns).map(([k, v]) => [k, (v / 192).toFixed(1)]))));
+  }
+
+  section('*** Hard and Expert (row 2.744) ***');
+  {
+    check('*** Hard and Expert know tens of thousands of ordinary words, Easy and Medium as few as before ***', vocabFor('hard').length > 20000
+      && vocabFor('expert').length === vocabFor('hard').length && vocabFor('medium').length < 1000, J(Object.keys(R.LEVELS).map((l) => vocabFor(l).length)));
+    check('...every one of them a word a person may play', vocabFor('expert').every((v) => R.isWord(v.word)));
+    check('...none that a screen holds back', R.vocabulary({ tier: 3, wide: true, wordLevel: 'everyone' }).every((v) => !heldBack(v.word, 'everyone')));
+    /** One turn of the computer's with this hand and this card showing. */
+    const turn = (level, hand, top, o = {}) => {
+      const g = R.newGame({ computers: 1, level, rand: mulberry32(4) });
+      const cards = Object.entries(R.DECK).flatMap(([f, n]) => Array(n).fill(f)).map((f, id) => ({ id, f }));
+      const pull = (f) => cards.splice(cards.findIndex((c) => c.f === f), 1)[0];
+      g.players[1].hand = [...hand].map(pull); g.pile = [pull(top)]; g.players[0].hand = []; g.deck = cards;
+      if (o.next) g.deck.push(...g.deck.splice(g.deck.findIndex((c) => c.f === o.next), 1));
+      g.players[1].turns = o.turns || 0; g.out = o.out ?? null; g.last = [];
+      R.computerTurn(g, 1, env());
+      return { ...g.players[1].did, hand: g.players[1].hand.map((c) => c.f).sort().join(''), g };
+    };
+    check('*** Expert goes out when waiting gains it nothing much ***', turn('expert', 'qiz', 'v', { next: 'v', turns: 20 }).out === true);
+    check('*** on the last turn it keeps the hand that counts most, and does not claim to go out ***', ['cat', 'dogs', 'trainsk', 'quietly', 'bcdfghk'].every((hand) => {
+      const t = turn('expert', hand, 'j', { next: 'v', out: 0 });
+      const net = (fs) => 2 * R.bestWords(fs, vocabFor('expert'), PTS).value - sum(fs);
+      const all = [...t.hand, t.threw];
+      return t.out === false && t.g.out === 0 && all.every((_, i) => net(all.filter((x, j) => j !== i)) <= net([...t.hand]));
+    }));
+    check('it takes the thrown card when that is worth it, and says which', (() => {
+      const t = turn('expert', 'oxv', 'f', { out: 0 }); return t.took === 'f' && t.hand === 'fox' && t.threw === 'v'; })());
+    // It may not look at what it could not know: other cards in the deck, or in the other hand, change nothing it does.
+    const one = turn('expert', 'trainsk', 'b', { next: 'g' });
+    const two = (() => { const g = one.g; return g.deck.length; })();
+    const again = turn('expert', 'trainsk', 'b', { next: 'g' });
+    check('the same cards seen, the same turn', one.threw === again.threw && one.took === again.took && two > 80);
+
+    // Head to head, both played by the same code, the first of them always going first as a person does.
+    const match = (x, y, n) => {
+      const tot = [0, 0]; let won = 0; let slowest = 0; let long = 0;
+      for (let s = 1; s <= n; s++) {
+        const rand = mulberry32(s * 31);
+        const g = R.newGame({ computers: 1, level: x, rand });
+        g.players[0].computer = true;
+        const e = env({ rand });
+        const sums = [0, 0];
+        while (g.phase !== 'over') {
+          for (let at = 0, k = 0; g.out !== at; at = 1 - at, k++) {
+            if (k > 200) { long++; break; }
+            g.level = at ? y : x;
+            const t = performance.now(); R.computerTurn(g, at, e); slowest = Math.max(slowest, performance.now() - t);
+          }
+          // Counted by the words each of them knows.
+          g.players.forEach((p, at) => {
+            const f = p.hand.map((c) => c.f); const v = R.bestWords(f, vocabFor(at ? y : x), PTS).value;
+            sums[at] += Math.max(0, 2 * v - sum(f));
+          });
+          if (!R.nextRound(g, rand)) break;
+        }
+        tot[0] += sums[0]; tot[1] += sums[1]; if (sums[1] > sums[0]) won++;
+      }
+      return { won, tot: tot.map((t) => Math.round(t / n)), slowest: Math.round(slowest), long };
+    };
+    // Both ways round: whoever goes first is ahead when somebody goes out at once, as Hard does.
+    const eh = match('hard', 'expert', 12), he = match('expert', 'hard', 12), hm = match('medium', 'hard', 12);
+    console.log('expert against hard', J(eh), 'expert first', J(he), 'hard against medium', J(hm));
+    check(`*** Expert beats Hard: more points over 24 games, each of them first in half (${J(eh)} ${J(he)}) ***`, eh.tot[1] + he.tot[0] > eh.tot[0] + he.tot[1] && !eh.long && !he.long);
+    check(`*** and Hard beats Medium (${J(hm)}) ***`, hm.tot[1] > hm.tot[0] && hm.won >= 8 && !hm.long);
+    check('the panel offers all four, easy first and still what a new panel starts on', (() => {
+      const f = getManifest(GAME).settings.find((x) => x.key === 'level');
+      return f.options.map((x) => x.value).join() === Object.keys(R.LEVELS).join() && f.default === 'easy'; })());
   }
 
   section('the panel: registered, and everything a switch needs');

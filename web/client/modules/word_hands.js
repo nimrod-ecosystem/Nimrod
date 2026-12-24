@@ -99,7 +99,8 @@ const SETTINGS = [
   ownChatField(),
   { key: 'level', label: 'How well the computer plays', kind: 'choice', default: 'easy', level: 'essential',
     options: [{ value: 'easy', label: 'Easy: short, common words, and it takes its time' }, { value: 'medium', label: 'Medium' },
-      { value: 'hard', label: 'Hard: less common words, and it picks up what you throw' }],
+      { value: 'hard', label: 'Hard: it knows most ordinary words, and picks up what you throw' },
+      { value: 'expert', label: 'Expert: it knows as much as Hard, and plans ahead for points' }],
     note: 'Starts with the next new game.' },
   { key: 'computers', label: 'Computer players', kind: 'choice', default: 1, level: 'essential',
     options: [1, 2, 3].map((v) => ({ value: v, label: String(v) })), note: 'Starts with the next new game.' },
@@ -201,8 +202,8 @@ registerModule(
     const stopShared = whenSharedWords((m) => {
       if (addWords([...m.values()].map((e) => ({ word: e.word, tier: tierOfLevel(e.level) })))) vocabs = new Map();
     });
-    function vocab(tier, longest) {
-      const o = { tier, longest, two: cfg.two !== false, wordLevel: wordLevel.get() };
+    function vocab(tier, longest, wide = false) {
+      const o = { tier, longest, wide, two: cfg.two !== false, wordLevel: wordLevel.get() };
       const k = JSON.stringify(o);
       if (!vocabs.has(k)) vocabs.set(k, R.vocabulary(o));
       return vocabs.get(k);
@@ -212,7 +213,7 @@ registerModule(
     // Both of them count by the same points: the ones the game was started with.
     const ptsNow = () => (friendly() && gameNow()?.points) || R.parsePoints(cfg.letterPoints);
     const env = () => ({ rand, pts: ptsNow(), soloCalls: cfg.soloCalls, countForMe: cfg.countForMe,
-      everyday: vocab(1, 8), common: vocab(2, 8), vocabFor: (l) => { const v = R.LEVELS[l] || R.LEVELS.easy; return vocab(v.tier, v.longest); } });
+      everyday: vocab(1, 8), common: vocab(2, 8), vocabFor: (l) => { const v = R.LEVELS[l] || R.LEVELS.easy; return vocab(v.tier, v.longest, v.wide); } });
     const isWord = (w) => R.isWord(w, { two: cfg.two !== false, wordLevel: wordLevel.get() });
 
     function say(text) {
