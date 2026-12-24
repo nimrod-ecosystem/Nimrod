@@ -1205,11 +1205,12 @@ export const CATALOG = [
     title: 'Brick builder',   // title-casing the type would say "Brickbuilder" (composer_reach checks it is the manifest's)
     group: 'practice',
     use: 'touch',
-    lead: 'Make a model from Nimrod bricks, plates and brackets: any size, stacked, turned and colored.',
+    lead: 'Build your own thing from Nimrod bricks, plates, brackets and boxes, then print it.',
     needs: 'Nothing. Every part is built in. Models are kept for you, and can be saved to your Nimrod folder.',
     why: 'Every part is on the same 40 mm grid, so anything put down fits. A cursor shows where the next part goes, and '
       + 'everything is a button: a mouse, a finger, the keys or one switch can build. Parts fall onto what is under '
-      + 'them, Undo takes back any step, and on screen there is no printer size limit.',
+      + 'them, or snap to the side of another part, hole to hole, and Undo takes back any step. It lists the pieces to '
+      + 'print and the dowels to hold them, or gives you the whole model as one solid object (an STL file).',
   },
   {
     type: 'buildit',

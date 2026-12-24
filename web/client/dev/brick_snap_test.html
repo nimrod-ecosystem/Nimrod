@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>brick_snap — parts snapped side to side, what to print, the dowels, and a model as one solid object</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}.info{color:#3c5346}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  p{max-width:80ch}
+  .box{position:relative;width:1000px;height:600px;margin:8px 0;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>brick_snap — snapping, printing and joining</h1>
+<p>Mike, 2026-12-24: <i>"make the pieces snap in place with each other ... give you the inventory of like, hey, these are the
+pieces you would need to print ... okay, this is enough to hold it, but not wasting the dowels ... I can just merge them in
+Nimrod and then have it exported as an object that can be used."</i> The volumes the solid objects are held to were
+measured in build123d, from the parts' own CAD sources, so this does not check the code against itself.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import {
+  HAND_DEFAULT, TIPS, MAX_PARTS, normalizeBuild, normalizePart, poseOf, worldSockets, worldBoxes, jointsOf, snapFits, settle, createEditor,
+  exampleBuild, toFile, fromFile, viewFrom, cellFrom, cellBack, pickSpot, buildSvg, footprint,
+} from '../brick_builder.js';
+import { isoProject, partSpec, partSockets, PART_IDS } from '../brick_parts.js';
+import { REACH, dowelPlan, dowelFits, piecesHeld, inventory, inventoryText, printId } from '../brick_joints.js';
+import { mergeParts, isClosed, toStl } from '../brick_merge.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { TYPE, BUILD_PREFIX, readConfig, DEFAULTS } from '../modules/brickbuilder.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const build = (...parts) => normalizeBuild({ name: 'T', floor: { w: 640, d: 640 }, parts: parts.map((p, i) => ({ id: `p${i + 1}`, x: 0, y: 0, z: 0, rot: 0, colour: 'theme1', ...p })) });
+const plate = (w, l, more = {}) => ({ part: 'baseplate', w, l, h: 5, ...more });
+const box4 = (w, l, h, more = {}) => ({ part: 'box4', w, l, h, ...more });
+const overlap = (parts) => { const b = parts.map(worldBoxes); for (let i = 0; i < b.length; i++) for (let j = i + 1; j < b.length; j++) for (const p of b[i]) for (const q of b[j]) if (p.x0 < q.x1 && q.x0 < p.x1 && p.y0 < q.y1 && q.y0 < p.y1 && p.z0 < q.z1 && q.z0 < p.z1) return true; return false; };
+
+try {
+  // ===============================================================================================================
+  section('*** the holes: where they are, and that a tipped or turned part keeps them ***');
+  {
+    check('a brick 80 x 40 x 40 has ten mouths; a 160 plate thirty-two; an open 80 box forty',
+      partSockets(partSpec({ part: 'brick', width: 80, length: 40, height: 40 })).length === 10
+      && partSockets(partSpec({ part: 'baseplate', width: 160, length: 160, thickness: 5 })).length === 32
+      && partSockets(partSpec({ part: 'box4', width: 80, length: 80, height: 80 })).length === 40);
+    const bad = [];
+    for (const part of PART_IDS) for (let tip = 0; tip < TIPS; tip++) for (let rot = 0; rot < 4; rot++) {
+      const p = normalizePart({ part, w: 120, l: 80, h: part === 'baseplate' ? 5 : 80, x: 0, y: 0, z: 0, tip, rot });
+      const { size, boxes, sockets } = poseOf(p);
+      const lo = ['x0', 'y0', 'z0']; const hi = ['x1', 'y1', 'z1'];
+      const fits = boxes.every((b) => lo.every((k, a) => b[k] >= 0 && b[hi[a]] <= size[a] && b[k] < b[hi[a]]));
+      // Every mouth lies on a face of the part with the part behind it: on a wall, facing out of it.
+      const on = sockets.every((s) => { const q = s.at.map((v, a) => v - s.n[a] * 0.5); return boxes.some((b) => lo.every((k, a) => q[a] > b[k] - 0.01 && q[a] < b[hi[a]] + 0.01)); });
+      if (!fits || !on || sockets.length !== partSockets(partSpec({ part, width: 120, length: 80, height: 80, thickness: 5 })).length) bad.push(`${part} ${tip} ${rot}`);
+    }
+    check(`*** all ${PART_IDS.length} parts, all 24 ways round: inside their size, every hole on a wall ***`, !bad.length, bad.slice(0, 5).join(' | '));
+  }
+
+  // ===============================================================================================================
+  section('*** snapping: hole to hole, nothing inside anything else, and what is held stays held ***');
+  {
+    const b = build({ part: 'brick', w: 80, l: 80, h: 80 });
+    const side = worldSockets(b.parts[0]).findIndex((s) => s.n[0] === 1 && s.at[1] > 40);
+    const bad = [];
+    for (const part of PART_IDS) {
+      const got = snapFits({ ...HAND_DEFAULT, part, w: 80, l: 80, h: part === 'baseplate' ? 5 : 40 }, b.parts[0], side, b.parts).next().value;
+      if (!got) { bad.push(`${part}: none`); continue; }
+      const all = [...b.parts, { ...got, id: 'p2' }];
+      if (overlap(all) || !jointsOf(all).length || got.to !== 'p1') bad.push(part);
+    }
+    check('*** every part goes on the side of a brick, joined at a hole and through nothing ***', !bad.length, bad.join(' | '));
+
+    const ed = createEditor(b, { hand: { part: 'lbracket', w: 80 } });
+    ed.setSpot('p1', side);
+    check('the part in your hand shows where it would go, and Put puts it there', J({ ...ed.ghost(), id: 0 }) === J((() => { const g = ed.ghost(); ed.put(); const p = ed.get().parts[1]; return { ...g, ...p, id: 0 }; })()));
+    const br = ed.get().parts[1];
+    check('*** it stays up on the side, off the floor, held to the brick ***', br.y > 0 && br.to === 'p1', J(br));
+    ed.setCursor(0, 0); ed.remove();
+    check('...and comes down when what held it is taken away', ed.get().parts.length === 1 && ed.get().parts[0].y === 0 && !ed.get().parts[0].to, J(ed.get().parts));
+    ed.undo();
+    check('...and one Undo puts both back as they were', J(ed.get().parts[1]) === J(br));
+
+    const back = build({ part: 'brick', w: 80, l: 80, h: 80 });
+    const ed2 = createEditor(back, { hand: { part: 'brick', w: 80, l: 80, h: 40 } });
+    const left = worldSockets(ed2.get().parts[0]).findIndex((s) => s.n[0] === -1);
+    ed2.setSpot('p1', left); ed2.put();
+    check('snapped off the edge of the floor: the model moves over, whole cells, nothing below zero', ed2.get().parts.every((p) => p.x >= 0 && p.z >= 0 && p.x % 40 === 0) && ed2.get().parts[0].x === 80, J(ed2.get().parts));
+
+    const ed3 = createEditor(build(box4(80, 80, 80)), { hand: { part: 'brick', w: 160, l: 160, h: 160 } });
+    const inner = worldSockets(ed3.get().parts[0]).findIndex((s) => s.n[0] === 1 && s.at[0] === 5);
+    ed3.setSpot('p1', inner);
+    check('a brick too big for the inside of a box does not fit there: no ghost, Put does nothing', ed3.ghost() === null && ed3.put() === false && ed3.get().parts.length === 1);
+
+    const ed4 = createEditor(build({ part: 'brick', w: 80, l: 80, h: 80 }), { hand: { part: 'brick', w: 80, l: 40, h: 40 } });
+    let n = 0; while (ed4.stepSpot(1) && n < 200) { n += 1; if (!ed4.ghost()) break; if (n > 1 && J(ed4.spot()) === J(first)) break; if (n === 1) var first = ed4.spot(); }
+    check('Side steps through every side hole it fits on and comes round again (a switch reaches them all)', n === 17, String(n));
+    const g0 = J(ed4.ghost()); ed4.slide();
+    check('Slide moves it to another of its holes on the same hole', J(ed4.ghost()) !== g0 && ed4.ghost());
+    check('nothing to snap to: Side says so by doing nothing', createEditor(build()).stepSpot(1) === false);
+
+    const seen = new Set(); const ed5 = createEditor(build(), { hand: { part: 'brick', w: 80, l: 40, h: 120 } });
+    for (let i = 0; i < 6; i++) { seen.add(J(poseOf(ed5.hand()).size)); ed5.tipHand(); }
+    check('Tip stands a brick on each of its three different sides, no look-alikes', seen.size === 3, [...seen].join(' '));
+    check('a hand with nothing new set is stored as it was', J(createEditor().hand()) === J(HAND_DEFAULT));
+  }
+  {
+    const b = exampleBuild('organizer');
+    const wall = normalizePart({ id: 'p9', part: 'baseplate', w: 80, l: 80, h: 5, x: 240, y: 5, z: 80, tip: 4, rot: 0, fine: 1, to: 'p3', colour: 'theme1' });
+    const all = settle([...b.parts, wall]);
+    check('a model settled again is the same model', J(settle(all)) === J(all));
+    const again = fromFile(toFile({ ...b, parts: all, dowels: { mode: 'own', own: ['p1.0~p2.1', 'junk', 'p1.0~p2.1'] } }));
+    check('saved to a file and read back: the same parts, tipped and held, and the dowels (junk and repeats dropped)',
+      J(again.parts) === J(normalizeBuild({ ...b, parts: all }).parts) && J(again.dowels) === J({ mode: 'own', own: ['p1.0~p2.1'] }), J(again.dowels));
+    check('a model from before (no tip, no dowels) gains nothing', !/tip|fine|"to"|dowels/.test(J(normalizeBuild(build({ part: 'brick', w: 80, l: 40, h: 40 })))));
+  }
+
+  // ===============================================================================================================
+  section('*** looking from another side ***');
+  {
+    const b = exampleBuild('organizer');
+    check('four quarter turns come back to the start', J(viewFrom(b.parts, b.floor, 4).parts) === J(b.parts));
+    const f = { w: 320, d: 480 };
+    check('a cell there and back, from each side', [0, 1, 2, 3].every((k) => J(cellBack(cellFrom({ x: 2, z: 9 }, f, k), f, k)) === J({ x: 2, z: 9 })));
+    const js = jointsOf(b.parts).map((j) => j.key).sort();
+    check('*** the holes keep their numbers from every side (a dowel stays in its hole) ***', [1, 2, 3].every((k) => J(jointsOf(viewFrom(b.parts, b.floor, k).parts).map((j) => j.key).sort()) === J(js)));
+    const p = b.parts[2]; const s = worldSockets(p); const i = s.findIndex((q) => q.n[0] === 1 && q.at[0] === 240 && q.at[1] === 65);
+    const pt = isoProject(...s[i].at);
+    check('a press on a side finds the hole there', J(pickSpot(b.parts, b.floor, ...pt)) === J({ pid: 'p3', i }), J(pickSpot(b.parts, b.floor, ...pt)));
+    check('a press on a top is not a side', pickSpot(build({ part: 'brick', w: 80, l: 80, h: 80 }).parts, { w: 320, d: 320 }, ...isoProject(20, 80, 20)) === null);
+  }
+
+  // ===============================================================================================================
+  section('*** the dowels: none, enough to hold it, every joined hole, your own ***');
+  {
+    // Mike's own example: two large plates with a hole in line all over.
+    const two = build(plate(160, 160), plate(160, 160));
+    const plan = (mode, b = two, own = []) => dowelPlan(b, { mode, own });
+    check('two 160 plates on each other: sixteen joined holes', plan('none').joints.length === 16 && plan('none').on.size === 0);
+    const pr = plan('practical');
+    const pts = pr.joints.filter((j) => pr.on.has(j.key)).map((j) => j.at);
+    check('*** enough to hold it: two, in opposite corners ***', pr.on.size === 2 && Math.hypot(pts[0][0] - pts[1][0], pts[0][2] - pts[1][2]) === Math.hypot(120, 120), J(pts));
+    check('every joined hole: all sixteen', plan('all').on.size === 16 && plan('all').blocked === 0);
+    const long = build(plate(640, 40), plate(640, 40));
+    const lp = plan('practical', long);
+    const xs = lp.joints.filter((j) => lp.on.has(j.key)).map((j) => j.at[0]);
+    check(`a long joint gets one more wherever a hole is over ${REACH} mm from a dowel`, lp.on.size > 2 && lp.on.size < 8 && lp.joints.every((j) => xs.some((x) => Math.abs(x - j.at[0]) <= REACH)), J(xs));
+    // Three thin walls: one dowel is 5 mm into each side, so the middle one's hole cannot take one from both.
+    const three = build(plate(80, 80), plate(80, 80), plate(80, 80));
+    const all3 = plan('all', three);
+    check('*** a 5 mm wall between two others takes one dowel a hole, and the rest are said to be blocked ***', all3.joints.length === 8 && all3.on.size === 4 && all3.blocked === 4, `${all3.on.size} ${all3.blocked}`);
+    check('...shared out, so neither side is left without', all3.bare === 0 && plan('practical', three).bare === 0 && plan('practical', three).on.size === 4);
+    const thick = build(plate(80, 80), plate(80, 80, { h: 10 }), plate(80, 80));
+    check('...while a 10 mm one takes one from each side', plan('all', thick).on.size === 8);
+    const key = all3.joints[0].key; const over = all3.joints.find((j) => j.at[0] === all3.joints[0].at[0] && j.at[2] === all3.joints[0].at[2] && j.key !== key).key;
+    check('your own: a free hole takes one, a filled one does not', dowelFits(three, [], key) && !dowelFits(three, [key], over));
+    check('your own naming a hole that is gone is left out', plan('own', two, ['p1.0~p7.0']).on.size === 0);
+    check('the pieces a plan holds together', piecesHeld(two, plan('none')) === 2 && piecesHeld(two, pr) === 1 && piecesHeld(build(plate(80, 80), plate(80, 80, { x: 320 })), dowelPlan(build(plate(80, 80), plate(80, 80, { x: 320 }))), true) === 2
+      && piecesHeld(two, plan('none'), true) === 1);
+    const ed = createEditor(two); ed.setDowels('all');
+    check('choosing dowels is one step back', ed.dowels().mode === 'all' && ed.undo() && ed.dowels().mode === 'none' && !('dowels' in ed.get()));
+  }
+
+  // ===============================================================================================================
+  section('*** what to print ***');
+  {
+    const b = { ...exampleBuild('organizer'), dowels: { mode: 'practical', own: [] } };
+    const inv = inventory(b);
+    check('the organizer: three rows, four pieces, by the CAD side’s own file names', J(inv.rows.map((r) => [r.id, r.count]).sort())
+      === J([['modl_160x160x5_sockets_v1', 1], ['modl_box4_80x160x40_plain', 1], ['modl_box4_80x80x80_plain', 2]].sort()) && inv.parts === 4, J(inv.rows));
+    check('*** two dowels for each of its six joints ***', inv.dowels === 12 && dowelPlan(b).seams === 6, `${inv.dowels} ${dowelPlan(b).seams}`);
+    check('a brick lying down is the same piece to print', printId(build({ part: 'brick', w: 80, l: 40, h: 40 }).parts[0]) === printId(build({ part: 'brick', w: 40, l: 40, h: 80 }).parts[0]));
+    const wide = build(plate(320, 80));
+    check('a piece too big for the build plate is said to be, for that plate', inventory(wide).tooBig === 1 && inventory(wide, { bed: 350 }).tooBig === 0 && /too big/.test(inventoryText(wide, inventory(wide))));
+    check('the list as text names every piece and the dowels', /2 x Open box/.test(inventoryText(b, inv)) && /12 x Dowel/.test(inventoryText(b, inv)));
+  }
+
+  // ===============================================================================================================
+  section('*** one solid object: against build123d’s volumes (mm³) ***');
+  {
+    // From oracle.py, build123d 0.10.0, 2026-12-24: the CAD sources' own parts, imported. A round hole here is 28 flat
+    // sides, so ours come out about 0.06% heavier; TOL is twice that, and a single missing hole or fillet is more.
+    const TOL = 0.0012;
+    const cad = [
+      ['160 plate', 120952.3, [plate(160, 160)]], ['L bracket 80', 30798.1, [{ part: 'lbracket', w: 80 }]], ['three-way corner', 22779.6, [{ part: 'corner3' }]],
+      ['T plate 120 x 80', 30238.1, [{ part: 'plateT', w: 120, l: 80 }]], ['open box 80', 152714.4, [box4(80, 80, 80)]],
+      ['open-front box 80', 122274.3, [{ part: 'box3', w: 80, l: 80, h: 80 }]], ['frame 80', 123192.3, [{ part: 'frame4', w: 80, l: 80, h: 80 }]],
+      ['large corner 80', 91655.2, [{ part: 'corner', w: 80, l: 80, h: 80 }]], ['open box 160 x 80 x 40', 152714.4, [box4(160, 80, 40)]],
+      ['*** two boxes on a plate, joined ***', 251293.5, [plate(160, 80), box4(80, 80, 40), box4(80, 80, 40, { x: 80 })]],
+    ];
+    for (const [name, want, parts] of cad) {
+      const m = mergeParts(build(...parts).parts);
+      check(`${name}: ${Math.round(want)}`, m.closed && m.pieces === 1 && Math.abs(m.volume / want - 1) < TOL, `${m.volume.toFixed(1)} closed ${m.closed} pieces ${m.pieces}`);
+    }
+    const bad = [];
+    for (const part of PART_IDS) {
+      let was = null;
+      for (let tip = 0; tip < TIPS; tip++) for (let rot = 0; rot < 4; rot++) {
+        const m = mergeParts(build({ part, w: 120, l: 80, h: part === 'baseplate' ? 10 : 80, tip, rot }).parts);
+        if (was == null) was = m.volume;
+        if (!m.closed || m.covered || Math.abs(m.volume - was) > 0.5) bad.push(`${part} ${tip} ${rot} ${m.closed} ${m.volume}`);
+      }
+    }
+    check('*** every part, all 24 ways round: closed, every hole there, the same volume ***', !bad.length, bad.slice(0, 4).join(' | '));
+  }
+  {
+    // Random heaps, snapped and stacked: whatever a person builds comes out closed, and as many pieces as it is.
+    let seed = 7; const rnd = (n) => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor((seed / 2147483648) * n); };
+    const bad = []; let snapped = 0; let gaps = 0;
+    for (let k = 0; k < 16; k++) {
+      const ed = createEditor(build());
+      for (let i = 0; i < 9; i++) {
+        ed.setHand({ part: PART_IDS[rnd(PART_IDS.length)], w: 40 * (1 + rnd(4)), l: 40 * (1 + rnd(3)), h: 40 * (1 + rnd(3)), rot: rnd(4), tip: rnd(TIPS) });
+        ed.setCursor(rnd(6), rnd(6));
+        if (rnd(2)) { for (let s = rnd(6); s >= 0; s--) ed.stepSpot(1); if (ed.spot()) snapped += 1; }
+        ed.put();
+      }
+      const { parts } = ed.get();
+      if (overlap(parts)) bad.push(`${k}: overlap`);
+      for (const joined of ['filled', 'open']) {
+        const m = mergeParts(parts, { joined });
+        const solid = parts.flatMap(worldBoxes).reduce((s, q) => s + (q.x1 - q.x0) * (q.y1 - q.y0) * (q.z1 - q.z0), 0);
+        if (!m.closed) { gaps += 1; bad.push(`${k} ${joined}: open`); }
+        if (!(m.volume > solid * 0.6 && m.volume < solid * 1.25)) bad.push(`${k} ${joined}: ${m.volume} of ${solid}`);
+      }
+    }
+    check(`*** 16 random models (${snapped} parts snapped to sides): none has a part inside another, every one is a closed solid both ways ***`, !bad.length && snapped > 25, `${gaps} open; ${bad.slice(0, 5).join(' | ')}`);
+    const apart = mergeParts(build({ part: 'brick', w: 40, l: 40, h: 40 }, { part: 'brick', w: 40, l: 40, h: 40, x: 80 }).parts);
+    check('two bricks that do not touch are two pieces, and it says so', apart.pieces === 2 && apart.closed);
+    const org = exampleBuild('organizer').parts;
+    const [f, o] = [mergeParts(org), mergeParts(org, { joined: 'open' })];
+    check('joined holes left open: less plastic, still closed', o.volume < f.volume && o.closed && f.closed);
+    check('the organizer stands up as built, 160 x 160 x 85, from a corner at zero', J(f.size) === J([160, 160, 85]) && f.tris.every((v) => v >= 0));
+    const broken = f.tris.slice(9);
+    check('the check for gaps sees one missing triangle, and one inside out', !isClosed(broken) && !isClosed((() => { const t = f.tris.slice(); for (let i = 0; i < 3; i++) [t[i], t[3 + i]] = [t[3 + i], t[i]]; return t; })()));
+    const stl = new DataView(toStl(f.tris, 'Desk ✎ organizer'));
+    check('the file: binary STL, one record a triangle, plain letters in its header, not starting "solid"', stl.getUint32(80, true) === f.tris.length / 9 && stl.byteLength === 84 + (f.tris.length / 9) * 50
+      && stl.getUint8(0) === 68 && Array.from({ length: 80 }, (_, i) => stl.getUint8(i)).every((c) => c < 127));
+    check('nothing at all makes nothing, without an error', mergeParts([]).pieces === 0);
+    const t0 = performance.now(); mergeParts(exampleBuild('desk').parts); const ms = performance.now() - t0;
+    check('the desk (1280 x 640 x 760) is joined in under fifteen seconds (3.5 here)', ms < 15000, `${Math.round(ms)} ms`);
+  }
+
+  // ===============================================================================================================
+  section('*** the drawing, and the Brick builder on a page ***');
+  {
+    const b = exampleBuild('organizer'); const js = jointsOf(b.parts);
+    const svg = buildSvg(b.parts, { floor: b.floor, aim: js[0], marks: js.map((j, i) => ({ key: j.key, at: j.at, n: j.n, on: i === 0, lit: i === 1 })) });
+    const doc = new DOMParser().parseFromString(svg, 'image/svg+xml');
+    check('the joined holes are drawn, one marked as holding a dowel, one lit, and the aimed one ringed', !doc.querySelector('parsererror') && doc.querySelectorAll('[data-joint]').length === js.length
+      && doc.querySelectorAll('[data-on="1"]').length === 1 && doc.querySelectorAll('[data-joint-lit]').length === 1 && doc.querySelectorAll('[data-aim]').length === 1);
+    check('settings: anything odd reads as its default', J(readConfig({ bedMm: 'x', joined: 7, floorCells: 3 })) === J({ ...DEFAULTS }) && readConfig({ bedMm: '180', sides: false, joined: 'open' }).bedMm === 180);
+  }
+  {
+    const mem = (init = {}) => { let v = init; const subs = new Set(); return { get: () => v, set: (p) => { v = { ...v, ...p }; subs.forEach((f) => f(v)); }, load: async () => v, subscribe: (f) => { subs.add(f); return () => subs.delete(f); }, flush() {}, destroy() {}, all: () => v }; };
+    const host = document.createElement('div'); host.className = 'box'; document.getElementById('host').append(host);
+    const shared = mem(); const state = mem();
+    const inst = mountModule(TYPE, { mount: host, bus: createBus(), state, personId: null, instanceId: 'bs1', profileId: 'p', makeState: () => shared });
+    const el = (a) => host.querySelector(`[data-act="${a}"]`);
+    await inst.init();
+    const view = () => inst.impl.__view();
+    check('with nothing built, there is nothing to print or download', el('stl').disabled && el('copyList').disabled && /Nothing yet/.test(host.querySelector('[data-print-note]').textContent));
+    el('example:organizer').click();
+    check('the list is under the model', /2 × Open box, 80 × 80 × 80 mm/.test(host.querySelector('[data-print]').textContent), host.querySelector('[data-print]').textContent);
+    el('dowels:practical').click();
+    const row = () => Object.entries(shared.all()).filter(([k, v]) => k.startsWith(BUILD_PREFIX) && v).map(([, v]) => v)[0];
+    check('*** "Enough to hold it" adds the dowels to the list and is saved with the model ***', /12 × Dowel/.test(host.querySelector('[data-print]').textContent) && row()?.dowels?.mode === 'practical' && el('dowels:practical').getAttribute('aria-pressed') === 'true');
+    el('dowels:own').click();
+    check('"Place my own" shows the holes and starts from what was there', host.querySelectorAll('[data-joint]').length === 24 && host.querySelectorAll('[data-on="1"]').length === 12);
+    const free = host.querySelector('[data-on="0"]');
+    free.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'mouse' }));
+    check('*** a press on an open hole puts a dowel in it ***', row().dowels.own.length === 13 && row().parts.length === 4, J(row().dowels));
+    el('joint').click();
+    check('...and the button takes the same one out again (a switch can do it)', row().dowels.own.length === 12);
+    el('holes').click();
+    el('sideNext').click();
+    check('Side aims at a side and says so', view().editor.spot() && /(side of|underneath)/.test(view().say()), view().say());
+    el('put').click();
+    check('...and Put it here joins it on', row().parts.length === 5 && !!row().parts[4].to, J(row().parts[4]));
+    el('view').click();
+    const c0 = view().editor.cursor(); el('right').click(); const c1 = view().editor.cursor();
+    check('from the next side, Right still goes to the right of the picture', J([c1.x - c0.x, c1.z - c0.z]) !== J([1, 0]) && Math.abs(c1.x - c0.x) + Math.abs(c1.z - c0.z) === 1, J([c0, c1]));
+    let got = null; const real = URL.createObjectURL; const click = HTMLAnchorElement.prototype.click;
+    URL.createObjectURL = (blob) => { got = blob; return 'blob:x'; }; HTMLAnchorElement.prototype.click = function () { got.name = this.download; };
+    try { el('stl').click(); } finally { URL.createObjectURL = real; HTMLAnchorElement.prototype.click = click; }
+    check('*** one press gives the whole model as one STL file, and says its size ***', got?.name === 'desk-organizer.stl' && got.size > 10000 && /Downloaded desk-organizer\.stl: \d+ × \d+ × \d+ mm/.test(view().say()), `${got?.name} ${view().say()}`);
+    state.set({ sides: false });
+    await sleep(30);
+    check('the setting turns snapping to sides off', !el('sideNext') && !el('tip') && !!el('put'));
+    inst.destroy();
+    host.remove();
+  }
+} catch (err) { check('the suite ran to its end', false, String(err?.stack || err)); }
+
+document.getElementById('summary').textContent = `${failed ? 'FAILED' : 'ALL PASS'}: ${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>
