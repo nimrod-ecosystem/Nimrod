@@ -109,13 +109,13 @@ const lines = {};
 function news(user) { const p = lines[user] ||= createPush({ user }); return { on: (path, fn) => p.subscribe(path, fn), up: () => p.isConnected() }; }
 function mount(id, user, { state = fakeState({ lastHand: 5, letterPoints: '' }), bus = createBus(), type = 'word_hands', extra = {} } = {}) {
   const el = document.getElementById(id); el.innerHTML = '';
-  const kept = [];
+  const kept = [], paid = [], told = new Set();
   const inst = mountModule(type, { mount: el, bus, state, user, personId: me[user], siteNews: news(user), instanceId: `${id}1`, isScreen: false,
-    makeEvents: () => ({ append: async (kind, data) => { kept.push({ id: kept.length + 1, kind, data, created_at: new Date().toISOString() }); }, get: () => ({ events: kept }), subscribe: () => () => {}, load: async () => {}, destroy() {} }), ...extra });
+    makeEvents: (key) => ({ append: async (kind, data) => { (key === 'gameplay' ? kept : paid).push({ id: kept.length + 1, kind, data, created_at: new Date().toISOString() }); told.forEach((f) => f()); }, get: () => ({ events: key === 'gameplay' ? kept : paid }), subscribe: (f) => { told.add(f); return () => told.delete(f); }, load: async () => {}, destroy() {} }), ...extra });
   const ready = inst.init();
   const p = () => inst.impl.__probe();
   const click = (key) => { const b = el.querySelector(`[data-key="${key}"]`); b?.click(); return !!b; };
-  return { el, inst, p, click, state, bus, kept, ready };
+  return { el, inst, p, click, state, bus, kept, paid, ready };
 }
 const text = (s) => s.el.querySelector('.wh-say')?.textContent || '';
 const quick = (s, i = 0) => s.el.querySelectorAll('[data-cv-act="quick"]')[i];
@@ -249,12 +249,15 @@ for (let i = 0; i < 400 && !(a.p().g?.phase === 'over' && b.p().g?.phase === 'ov
     }
     if (['take', 'play', 'counted'].includes(s.p().g.phase)) await play(s);
   }
-  if (a.p().g.phase === 'wait' && b.p().g.phase === 'wait') { both += 1; await wait(100); }
+  if (![a, b].some((s) => ['take', 'play', 'counted'].includes(s.p().g.phase))) { both += 1; await wait(100); }      // nobody can press: the site's news is on its way
 }
 check('three rounds, looked at by each', sawRound === 6, String(sawRound));
 check('*** the game ends for both, and the totals are the same two numbers ***', a.p().g.phase === 'over' && b.p().g.phase === 'over'
   && a.p().g.players[0].total === b.p().g.players[1].total && a.p().g.players[1].total === b.p().g.players[0].total, J([a.p().g.phase, b.p().g.phase]));
 check('*** each round is in each person’s results once, as “with somebody” ***', a.kept.length === 3 && b.kept.length === 3 && a.kept.every((e) => e.data.way === 'friend') && a.kept[2].data.end === true, J(a.kept.map((e) => e.data)));
+check('*** each keeps their own words, never the other’s, and is paid once for a round with words ***', [a, b].every((s) => s.kept.every((e) => Array.isArray(e.data.words)) && s.paid.length === s.kept.filter((e) => e.data.words.length).length
+  && s.paid.reduce((n, e) => n + e.data.amount, 0) === s.kept.reduce((n, e) => n + e.data.words.length, 0)) && J(a.kept.map((e) => e.data.words)) !== J(b.kept.map((e) => e.data.words)), J([a.kept, a.paid]));
+check('the end is each one’s own stats, and Back shows the final score', [a, b].every((s) => s.p().hub?.view.span === 'game' && s.click('stats') && !s.p().hub && !!s.el.querySelector('.wh-table')));
 check('it says who won', /won|tie/i.test(text(a)), text(a));
 
 
@@ -303,8 +306,11 @@ a.click('end');
 await until(() => a.p().g.phase === 'over');
 check('then it is over, in words', text(a) === 'You ended this game.', text(a));
 b.click('leave');
-const ended = await until(() => b.p().items.find((k) => k.startsWith('v:')), 9000);
+const ended = await until(() => /ended/.test(b.el.textContent) && b.p().items.find((k) => k.startsWith('v:')), 20000);
 check('Sam is told on the opening page, and can read it', /how your game with Pat ended/.test(b.el.textContent), b.el.textContent);
+b.click('stats');
+check('stats can be read from the opening page', !!b.p().hub);
+b.click('stats');
 b.click(ended);
 check('...who ended it', text(b) === 'Pat ended this game.', text(b));
 
