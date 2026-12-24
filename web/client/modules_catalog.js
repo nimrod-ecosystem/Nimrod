@@ -1070,10 +1070,16 @@ export const CATALOG = [
     why: 'Put your messages wherever you look most: beside the clock, or on a dashboard of their own.',
   },
   {
-    type: 'page_people', stage: 'beta', title: 'Your people’s cards', group: 'comfort', use: 'touch',
-    lead: 'A card for each of your people, with big buttons to call them or leave them a message.',
+    type: 'page_people', stage: 'beta', title: 'People', group: 'comfort', use: 'touch',
+    lead: 'A card for each of your people, with a search, and big buttons to call them or leave them a message.',
     needs: 'Nothing. Calls and messages need the person to have a screen, and to have said yes to you.',
-    why: 'Your people’s faces and the ways to reach them, without the rest of your page.',
+    why: 'Everybody you know here in one place. Type part of a name to find somebody. You can add a person here too.',
+  },
+  {
+    type: 'page_ais', stage: 'beta', title: 'AIs', group: 'ai', use: 'touch',
+    lead: 'A card for each AI you can talk to, with a search.',
+    needs: 'Nothing for the cards. Talking to an AI needs one connected to this device. That can be Ollama, which is free, or a key of your own.',
+    why: 'The same as People, for your AIs. Open one to talk to it, see its room or change it, or make a new one.',
   },
   {
     type: 'page_recommended', stage: 'beta', title: 'Recommended for you', group: 'comfort', use: 'touch',

@@ -150,6 +150,17 @@ export function connectHelpFor(name) {
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+/** An AI character's face: the portrait the site ships, or its drawn one. Shared with the page's list of AIs (people.js). */
+export function characterFace(c, { size = FACE_SIZE, animate = true, context = null } = {}) {
+  if (c.portrait && PORTRAITS[c.portrait]) {
+    return `<img src="${esc(catImageURL(PORTRAITS[c.portrait].pose))}" alt="" style="width:${size};height:${size}" data-pf-portrait="${esc(c.portrait)}">`;
+  }
+  // A character's face is not somebody else's own avatar, so "show other people's avatars" does not
+  // hide it; whether it MOVES still follows every rule a person's face does (avatarMotion).
+  return avatarHtml({ show: 'drawn', drawn: c.avatar.drawn }, { size, animate, personId: `ai:${c.id}`,
+    context: { ...(context || {}), othersShow: true } });
+}
+
 // Every colour is a theme token; sizes in rem.
 const STYLE = `
 .pf-root{box-sizing:border-box;height:100%;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px;color:var(--text);font:inherit}
@@ -324,15 +335,9 @@ registerModule(
       if (entry.kind === 'ai') {
         const c = characters().find((x) => x.id === entry.id);
         if (!c) return '';
-        if (c.portrait && PORTRAITS[c.portrait]) {
-          return `<img src="${esc(catImageURL(PORTRAITS[c.portrait].pose))}" alt="" style="${px}" data-pf-portrait="${esc(c.portrait)}">`;
-        }
-        // A character's face is not somebody else's own avatar, so "show other people's avatars" does not
-        // hide it; whether it MOVES still follows every rule a person's face does (avatarMotion).
         let context = null;
         try { context = ctx.avatarContext?.() || null; } catch { context = null; }
-        return avatarHtml({ show: 'drawn', drawn: c.avatar.drawn }, { size, animate: true, personId: `ai:${c.id}`,
-          context: { ...(context || {}), othersShow: true } });
+        return characterFace(c, { size, context });
       }
       const cache = avatarCache();
       const html = cache ? avatarHtml(cache.get(entry.id), { size, animate: size === FACE_SIZE, personId: entry.id }) : '';
@@ -879,6 +884,7 @@ registerModule(
         if (torn) return;
         if (subject.kind === 'person') { await loadPeople(); homeOf(subject.id).then(() => { if (!torn) render(); }); }
         render();
+        if (ctx.startWith === 'new') startEdit(null);   // "Make a new AI" on the list of AIs (people.js)
         try {
           offState = ctx.state?.subscribe?.((v) => {
             const next = profilePrefs(v || {});

@@ -406,6 +406,7 @@ import './modules/library.js';         // registers 'library' ("Modules": everyt
 import './modules/card_sort.js';       // registers 'card_sort' (sort the card onto its pile)
 import './modules/profile.js';         // registers 'profile' (a person or an AI character, as a card)
 import './modules/people.js';          // registers 'people' ("Your people": the landing, 2026-10-04)
+import { PEOPLE_TYPE, HELPER_OPEN_TOPIC } from './people_page.js';
 import './modules/page_parts.js';      // row 2.102: the page's parts, each a module
 import { copyDashboard } from './dashboard_copy.js';   // row 2.109: Save as a new dashboard
 import './modules/lesson_player.js';   // row 2.92: a lesson file, played (Watch, Slides, Read)
@@ -4704,6 +4705,14 @@ export async function mountKiosk(root, {
   }
   function explainHelp() {
     if (torn) return null;
+    // OVER YOUR PEOPLE HE OPENS HIMSELF (2026-12-24, Mike: the big "Ask Nimrod" over Home "should just be maybe like a little
+    // button on the transport bar"). The press asks what that button asked (HELPER_OPEN_TOPIC), and the page answers it. Only
+    // with the page itself picked and the menu shut: anywhere else he explains what is picked, as he always has.
+    if (!menu?.isOpen?.() && focusedRec()?.type === PEOPLE_TYPE) {
+      let claimed = false;
+      bus.publish(HELPER_OPEN_TOPIC, { source: 'bar', claim: () => { claimed = true; } });
+      if (claimed) return true;
+    }
     const said = barHelp.explain();
     if (!said) syncHelp();           // turned off since the bar was drawn: the button goes
     return said;

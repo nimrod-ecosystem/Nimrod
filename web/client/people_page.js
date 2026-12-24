@@ -117,6 +117,24 @@ export const PEOPLE_VERB_TOPICS = Object.freeze({
 });
 export const HELPER_VERB_TOPICS = Object.freeze({ select: 'helper/select' });
 
+// ---- finding somebody in a long list (2026-12-24) ----------------------------------------------------------------------
+export const FIND_WORDS = Object.freeze({
+  people: 'Search your people', ais: 'Search your AIs', none: (q) => `Nobody here matches “${q}”.`,
+  all: (n) => `Show all ${n} people`, fewer: 'Show fewer',
+  manage: 'Add or manage people', manageShort: 'Add somebody, change a name, or remove one', manageWhy: 'Sign in to add people.',
+  keep: 'this page is theirs, so they stay',
+  added: (n) => `Added ${n}. Go back to your people: ${n}’s card is at the top, with “Invite them to use this”.`,
+  newAi: 'Make a new AI', newAiShort: 'A name, how it talks, a face and a room',
+  open: (n) => `Open ${n}`, openShort: 'Talk to it, or see its room', openTeam: 'Its card, and writing to it in the team room',
+  aisLooking: 'Looking for your AIs…',
+});
+const plainText = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+/** Does `text` hold every word typed, in any order, capitals and accents aside? Nothing typed matches everything. PURE. */
+export function findMatches(text, query) {
+  const t = plainText(text);
+  return plainText(query).split(/\s+/).filter(Boolean).every((w) => t.includes(w));
+}
+
 /** What a GET of /api/people/<id>/notes/screens says about leaving a message. PURE. */
 export function noteStatusFrom(status, body) {
   if (status === 403 || status === 404) return 'refused';
@@ -164,6 +182,7 @@ export function incomingFrom(screens, { limit = 3, whenOf = (e) => Date.parse(e?
 //                 hand (a stray press there must not throw away what somebody sent), the oldest simply drop off as new
 //                 ones come in. Off a screen each has a Remove. Choices 0 (off) to 5.
 export const INCOMING_CHOICES = Object.freeze([0, 1, 3, 5]);
+export const PEOPLE_SHOWN_CHOICES = Object.freeze([3, 5, 10, 0]);
 export const CLOSE_CHOICES = Object.freeze([60000, 120000, 300000, 0]);
 export const PEOPLE_SETTINGS = Object.freeze([
   { key: 'incoming', label: 'How many messages for you to show', kind: 'choice', default: 3, level: 'standard',
@@ -172,6 +191,13 @@ export const PEOPLE_SETTINGS = Object.freeze([
   { key: 'recommended', label: 'How many recommended songs and videos to show', kind: 'choice', default: 3, level: 'standard',
     options: INCOMING_CHOICES.map((n) => ({ value: n, label: n ? String(n) : 'None' })),
     help: 'The newest first, with who sent each one.' },
+  // HOW MANY PEOPLE BEFORE "SHOW ALL" (Mike, 2026-12-24: "if you had a lot of connections, you didn't necessarily want to
+  // scroll through them all on the home page"). The page only: the People module (page_parts.js) shows everybody. FOR 5: a
+  // household's worth, and a card is a third of a phone's screen. AGAINST a limit at all: somebody can be missed. So the
+  // search looks through everybody, "Show all" says how many there are, and somebody just added is shown first.
+  { key: 'peopleShown', label: 'How many of your people to show before “Show all”', kind: 'choice', default: 5, level: 'standard',
+    options: PEOPLE_SHOWN_CHOICES.map((n) => ({ value: n, label: n ? String(n) : 'All of them' })),
+    help: 'The search above them looks through everybody, shown or not.' },
   // "See older messages", HERE (Mike, 2026-10-05): the page's own "Let this page show older messages" says whether the
   // page offers them at all (page_sections.js OLDER_KEY); this row lets ONE screen - a screen in a room other people
   // use - turn them off for itself. A row of this page's own, so it is stored per screen like the two above, and it

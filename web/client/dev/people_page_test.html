@@ -43,6 +43,7 @@ import '../modules/avatar.js';
 import '../modules/note.js';
 import { FIRST_RUN_KEYS, TRY_NEW_KEY, TRY_STASH_KEY, TRIAL_NAME } from '../try_new.js';
 import { LAST_PERSON_KEY } from '../people.js';
+import '../modules/page_parts.js';
 // (pageWordProblems / plainWordProblems: the banned-word checks, retired 2026-10-13 - Mike: "I really don't like this
 // banned word thing at all." The checks that the page names nobody stay.)
 
@@ -296,6 +297,89 @@ try {
   lone.querySelector('[data-hp-open]').click();
   check('over a page that cannot show him, he says where he is instead (words, nothing to dismiss)', lone.querySelector('[data-hp-note]')?.textContent === HELPER_ELSEWHERE);
   helper2.destroy(); lone.remove();
+  // ---- finding somebody, adding somebody, and the same list for AIs (2026-12-24) ----
+  section('*** Add or manage people, on this page ***');
+  mode = 'point';
+  const lastBefore = localStorage.getItem(LAST_PERSON_KEY);
+  const names = () => qa('[data-pp-card^="p:"]').filter((c) => !c.hidden).map((c) => c.querySelector('[data-pp-name]').textContent);
+  check('three people: no search yet, and nobody hidden', !q('[data-pp-find="people"]') && J(names()) === J(['Robin', 'Sam', 'Lee']), J(names()));
+  q('[data-pp-act="manage"]').click();
+  const sh = (s) => q(`[data-pp-sheet="manage"] ${s}`);
+  check('*** one press opens the form: a box for a name, and those looked after here, not the ones shared by others ***', await until(() => qa('[data-pp-sheet="manage"] [data-rename]').length === 2, 6000)
+    && !!sh('[data-name]') && J(qa('[data-pp-sheet="manage"] [data-rename]').map((i) => i.value).sort()) === J(['Pat', 'Robin']), sh('')?.textContent.slice(0, 200));
+  check('...whose page it is cannot be removed there', sh(`[data-remove="${a1.id}"]`)?.disabled === true && sh(`[data-remove="${a2.id}"]`)?.disabled === false);
+  const addOne = async (name) => { sh('[data-name]').value = name; sh('[data-new]').requestSubmit(); return until(() => cardOf(name), 8000); };
+  check('*** a person added there gets a card, first ***', await addOne('Zoé Quill') && names()[0] === 'Zoé Quill', J(names()));
+  check('...and is told what comes next', /Invite them to use this/.test(sh('[data-msg]')?.textContent || ''), sh('[data-msg]')?.textContent);
+  check('...the page is still for the same person, here and in this browser', inst.impl.__probe().self.id === a1.id && localStorage.getItem(LAST_PERSON_KEY) === lastBefore);
+  for (const n of ['Ann', 'Ben', 'Cal']) await addOne(n);
+  q('[data-pp-close]').click();
+  check('*** the invite step is on the new card, as on every card ***', btnOf('Cal', 'invite')?.getAttribute('aria-disabled') !== 'true');
+  section('*** a long list: the first few, Show all, and the search ***');
+  check('*** seven people: five shown, the newest first, and "Show all 7 people" ***', names().length === 5 && names()[0] === 'Cal' && /Show all 7 people/.test(q('[data-pp-act="show-all"]')?.textContent || ''), J(names()));
+  check('...a hidden card is no stop for a switch', !inst.impl.__probe().stops.some((t) => /I call them/.test(t)) || inst.impl.__probe().stops.filter((t) => /^Call/.test(t)).length === 5, J(inst.impl.__probe().stops.filter((t) => /^Call/.test(t))));
+  const type = (v) => { const el = q('[data-pp-find="people"]'); el.focus(); el.value = v; el.setSelectionRange(v.length, v.length); el.dispatchEvent(new Event('input', { bubbles: true })); };
+  const hiddenOne = ['Robin', 'Sam', 'Lee', 'Zoé Quill', 'Ann', 'Ben'].find((n) => !names().includes(n));
+  type(hiddenOne.slice(0, 3).toLowerCase());
+  check('*** the search looks through everybody, shown or not ***', names().includes(hiddenOne), `${hiddenOne}: ${J(names())}`);
+  type('quill zoe');
+  check('...words in any order, accents aside', J(names()) === J(['Zoé Quill']), J(names()));
+  inst.impl.__probe(); ctx.state.set({ incoming: 2 });
+  await sleep(400);
+  check('*** the page drawing itself again keeps what is typed, and the place in it ***', q('[data-pp-find="people"]').value === 'quill zoe' && document.activeElement === q('[data-pp-find="people"]') && q('[data-pp-find="people"]').selectionStart === 9 && J(names()) === J(['Zoé Quill']));
+  type('nobody at all');
+  check('*** no match says so ***', !names().length && !q('[data-pp-find-none="people"]').hidden && /Nobody here matches/.test(q('[data-pp-find-none="people"]').textContent));
+  type('');
+  q('[data-pp-act="show-all"]').click();
+  check('*** Show all shows all, and Show fewer goes back ***', names().length === 7 && /Show fewer/.test(q('[data-pp-act="show-all"]').textContent));
+  q('[data-pp-act="show-all"]').click();
+  check('...(back to five)', names().length === 5);
+  q('.pp-root').scrollTop = 600;
+  bus.publish(HELPER_OPEN_TOPIC, { source: 'bar' });
+  check('*** the bar’s Ask Nimrod opens him over this page ***', await until(() => q('[data-pp-sheet="nimrod"] [data-nimrod-guide]'), 8000));
+  check('*** ...in sight, from part way down the page ***', Math.abs(q('[data-pp-sheet]').getBoundingClientRect().top - q('.pp-root').getBoundingClientRect().top) < 3);
+  q('[data-pp-close]').click();
+
+  section('*** People and AIs, each a module ***');
+  const part = async (type, extra = {}) => {
+    const b = document.createElement('div'); b.style.cssText = 'position:relative;width:375px;height:700px'; document.body.append(b);
+    const i = mountModule(type, { ...ctx, mount: b, bus, state: memState(), instanceId: type, ...extra });
+    await i.init();
+    return { b, i, close() { i.destroy(); b.remove(); } };
+  };
+  const pp = await part('page_people');
+  await until(() => pp.b.querySelectorAll('[data-pp-card^="p:"]').length === 7, 8000);
+  check('*** People: everybody, with the search and Add or manage people; no "Show all" ***', [...pp.b.querySelectorAll('[data-pp-card^="p:"]')].every((c) => !c.hidden) && !!pp.b.querySelector('[data-pp-find="people"]')
+    && !!pp.b.querySelector('[data-pp-act="manage"]') && !pp.b.querySelector('[data-pp-act="show-all"]'));
+  let took = false;
+  bus.publish(HELPER_OPEN_TOPIC, { source: 'bar', claim: () => { took = true; } });
+  check('...and it leaves the bar’s Ask Nimrod to the page', took && !pp.b.querySelector('[data-pp-sheet]'));
+  q('[data-pp-close]')?.click();
+  pp.close();
+  const ai = await part('page_ais');
+  const aiNames = () => [...ai.b.querySelectorAll('[data-pp-card^="a:"]')].filter((c) => !c.hidden).map((c) => c.querySelector('[data-pp-ai-name]').textContent);
+  check('*** AIs: a card for each, Nimrod among them, each with a face and one Open ***', await until(() => aiNames().length > 2, 8000) && aiNames().includes('Nimrod')
+    && [...ai.b.querySelectorAll('[data-pp-card^="a:"]')].every((c) => c.querySelector('.pp-face *') && c.querySelectorAll('[data-pp-act="ai-open"]').length === 1), J(aiNames()));
+  const af = ai.b.querySelector('[data-pp-find="ais"]');
+  af.value = 'nimr'; af.dispatchEvent(new Event('input', { bubbles: true }));
+  check('*** its search ***', J(aiNames()) === J(['Nimrod']), J(aiNames()));
+  af.value = ''; af.dispatchEvent(new Event('input', { bubbles: true }));
+  ai.b.querySelector('[data-pp-act="ai-open"][data-pp-card-key="a:nimrod"]').click();
+  check('*** Open shows that AI’s own card, with Talk ***', await until(() => ai.b.querySelector('[data-pp-sheet="ai"] [data-pf-name]')?.textContent === 'Nimrod', 8000) && !!ai.b.querySelector('[data-pf-do="talk"]'));
+  ai.b.querySelector('[data-pp-close]').click();
+  ai.b.querySelector('[data-pp-act="ai-new"]').click();
+  check('*** Make a new AI opens the form straight away ***', await until(() => !!ai.b.querySelector('[data-pp-sheet="ai"] [data-pf-field="name"]'), 8000));
+  ai.b.querySelector('[data-pf-field="name"]').value = 'Tally';
+  ai.b.querySelector('[data-pf-do="save-edit"]').click();
+  await until(() => ai.b.querySelector('[data-pf-name]')?.textContent === 'Tally', 6000);
+  ai.b.querySelector('[data-pp-close]').click();
+  check('*** ...and once saved, it has a card in the list ***', await until(() => aiNames().includes('Tally'), 8000), J(aiNames()));
+  ai.close();
+  const as = await part('page_ais', { isScreen: true });
+  check('*** on a screen in a room: the cards, with no search and nothing to make ***', await until(() => as.b.querySelectorAll('[data-pp-card^="a:"]').length > 2, 8000) && !as.b.querySelector('[data-pp-find], [data-pp-act="ai-new"]'));
+  as.close();
+
+  for (const p of await profilesA.people()) if (['Zoé Quill', 'Ann', 'Ben', 'Cal'].includes(p.name)) await profilesA.removePerson(p.id);   // the checks below count three
   inst.destroy(); box.remove(); helper.destroy(); hbox.remove();
 
   // ============================================================================================
@@ -349,16 +433,15 @@ try {
   check('*** a plain arrival fills the window with Your people ***', await until(() => doc.body.classList.contains('is-land') && $('#stage .k-cell[data-kind="people"] [data-people-page]'), 45000),
     `land=${doc.body.classList.contains('is-land')} err=${doc.body.dataset.homeError || '-'}`);
   check('...for this person, by name ("You")', await until(() => /You/.test($('#stage [data-pp-card="self"]')?.textContent || ''), 8000));
-  // (2026-10-07) Waited for, not read once: the helper is placed over the page after the page itself is drawn, and a
-  // single read raced it (2 runs in 6 when the landing became "Best for this device").
-  const ovlAt = Date.now();
-  await until(() => { const o = $('#stage .k-placed-overlay [data-helper]'); return !!o && o.getBoundingClientRect().top > win.innerHeight / 2; }, 8000);
-  const ovlMs = Date.now() - ovlAt;
-  { const d = document.createElement('div'); d.textContent = `      (the helper was in place ${ovlMs} ms after the page)`; out.append(d); }
-  const ovl = $('#stage .k-placed-overlay [data-helper]');
-  check('*** Nimrod is over it, at the bottom: the helper overlay ***', !!ovl && ovl.getBoundingClientRect().top > win.innerHeight / 2);
+  // (2026-12-24, Mike: it was "always above your home page, like really big") Nimrod is a button on the bar, not a box over it.
+  const boxShown = () => $$('#stage .k-placed-overlay [data-helper]').some((o) => o.getBoundingClientRect().width > 0);
+  const ask = () => $('#stage .tb-bar [data-act="help"]');
+  check('*** Ask Nimrod is a button on the bar, and nothing sits over the page ***', await until(() => shown(ask()) && ask().textContent === 'Ask Nimrod', 15000) && !boxShown(), ask()?.textContent);
+  ask()?.click();
+  check('*** pressed, he opens over Your people ***', await until(() => $('#stage [data-pp-sheet="nimrod"] [data-nimrod-guide]'), 10000));
+  $('#stage [data-pp-sheet] [data-pp-close]')?.click();
   const stageText = $('#stage [data-pp-list]')?.textContent || '';
-  check('*** the landing names nobody (the page and Nimrod at the bottom) ***', !/her screen|cici/i.test(stageText + (ovl?.textContent || '')));
+  check('*** the landing names nobody (the page and Nimrod at the bottom) ***', !/her screen|cici/i.test(stageText));
   const pstops = $$('#stage [data-pp-stop]').map((b) => b.getBoundingClientRect().height);
   check('*** targets at least 44px at 375 ***', pstops.length >= 3 && pstops.every((x) => x >= 44), J(pstops.map(Math.round)));
   check('*** no sideways scroll at 375 (the page or Your people) ***', doc.documentElement.scrollWidth <= doc.documentElement.clientWidth + 1
@@ -447,8 +530,7 @@ try {
   section('*** 1280x720: the same landing ***');
   await open(`user=${encodeURIComponent(D)}`, { w: 1280, h: 720 });
   check('Your people fills the window at 1280x720', await until(() => doc.body.classList.contains('is-land') && $('#stage [data-people-page]'), 45000));
-  const ov2 = $('#stage .k-placed-overlay [data-helper]')?.getBoundingClientRect();
-  check('Nimrod bottom right, inside the window', !!ov2 && ov2.left > 640 && ov2.top > 360 && ov2.bottom <= 720 && ov2.right <= 1280, J(ov2));
+  check('...with nothing over it, and Ask Nimrod on the bar', await until(() => shown(ask()), 10000) && !boxShown());
   check('no sideways scroll at 1280', doc.documentElement.scrollWidth <= 1281);
   check('(setup) the bar is drawn at 1280', await until(() => barShows().length >= 3, 10000));
   barPlain('1280x720');

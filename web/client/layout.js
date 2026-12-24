@@ -237,6 +237,19 @@ export function normalizeScene(scene) {
   return null;
 }
 
+// *** "ASK NIMROD" IS ON THE BAR NOW (Mike, 2026-12-24: "always above your home page, like really big ... it's in the way of
+// everything"). *** Your people was made with a box over it, 36% by 11% of the window: right for a phone, huge on a monitor.
+// New ones are made with it hidden (dashboards.js `people`). One made before then is drawn hidden too, but only while that box
+// is exactly as the site put it: one somebody moved, resized or showed again (the editor then writes its scale, turn and
+// layer) is theirs. Nothing saved is changed.
+export const HELPER_SPOT = Object.freeze({ x: 80, y: 83, w: 36, h: 11 });
+export function putHelperAway(placed, modules = []) {
+  const helpers = new Set(modules.filter((m) => m && m.type === 'helper').map((m) => m.id));
+  return placed.map((e) => (helpers.has(e.id) && e.place === 'overlay' && e.scan === false && !('shown' in e)
+    && ['scale', 'rot', 'layer'].every((k) => !(k in e)) && Object.entries(HELPER_SPOT).every(([k, v]) => e[k] === v)
+    ? { ...e, shown: false } : e));
+}
+
 /** A placed entry with every default filled, for drawing. Nothing here is ever saved. */
 export function placedGeometry(entry) {
   const e = entry || {};
@@ -403,6 +416,7 @@ export function pageCellStyle(height, empty = false) {
 export function resolveLayout(saved, modules = []) {
   if (!isArranged(saved)) return null;
   const l = normalizeLayout(saved, modules.map((m) => m.id));
+  if (l.placed) l.placed = putHelperAway(l.placed, modules);
   const rawSlots = Array.isArray(saved && saved.slots) ? saved.slots : [];
   // Stage R: a module placed freely is placed, so it is never "spare" for an orphaned slot.
   const placed = new Set([...l.slots.filter(Boolean), ...(l.placed || []).map((p) => p.id)]);

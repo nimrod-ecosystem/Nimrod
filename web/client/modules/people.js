@@ -109,12 +109,19 @@ import { mountChat, tellChatShown } from '../chat.js';
 import { mountTeamRoom } from '../team_room.js';
 import { mountNoteVisit, screensURL, noteURL } from '../note_visit.js';
 import { currentNote, whenOf, whenWords } from './note.js';
-import { mayCall, callURL } from './profile.js';
+import { mayCall, callURL, characterFace } from './profile.js';
+// ADD OR MANAGE PEOPLE, AND THE LIST OF AIs (2026-12-24): the same form the dashboards page has, and the characters the
+// Profile panel already draws. Neither is a second copy.
+import { mountPeople } from '../people.js';
+import { createProfilesClient } from '../profile.js';
+import { AI_STATE_KEY, PROFILE_TYPE, TEAM_LINE, allCharacters, openCharacterStore } from '../ai_characters.js';
+import { sendToSite } from '../site_feed.js';
+import { ownerFrom } from '../site_defaults.js';
 import { SHELL_HOST } from '../shell_verbs.js';
 import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
 import {
   PEOPLE_TYPE, PEOPLE_SETTINGS, PEOPLE_VERB_TOPICS, HELPER_OPEN_TOPIC, WHY, connectionsFrom, actionsFor,
-  noteStatusFrom, scanModeOf, stepCursor, incomingFrom,
+  noteStatusFrom, scanModeOf, stepCursor, incomingFrom, FIND_WORDS, findMatches,
 } from '../people_page.js';
 import {
   PAGE_KEY, EDIT_WORDS, BOX_SIZES, BOX_SIZE_LABELS, DEFAULT_BOX_SIZE, ABOUT_MAX, viewSections, hasKind, addSection, removeSection,
@@ -166,6 +173,10 @@ export const INCOMING_REFRESH_MS = 300000;
 // you at the top, 4rem on each card -- a face you know at a glance on a phone, with room beside it for a name.
 export const SELF_FACE = '5rem';
 export const CARD_FACE = '4rem';
+// From how many cards on the search shows. On the page more than 3, because fewer are seen without looking for them; on the
+// People and AIs modules, which are there for finding somebody, as soon as there are two.
+export const FIND_FROM = 4;
+export const FIND_FROM_MODULE = 2;
 
 const FIELDS = PEOPLE_SETTINGS.map((f) => normalizeField(f)).filter(Boolean);
 export function peoplePrefs(values = {}) {
@@ -187,6 +198,8 @@ const STYLE = `
 .pp-face img{display:block;object-fit:contain}
 .pp-initial{display:flex;align-items:center;justify-content:center;border-radius:50%;background:var(--surface-alt);color:var(--text-strong);font-weight:700}
 .pp-name{font-size:1.3rem;font-weight:700;color:var(--text-strong);overflow-wrap:anywhere}
+.pp-card[hidden],.pp-btn[hidden],.pp-note[hidden],.pp-btns[hidden]{display:none}
+.pp-card[data-pp-card^="find-"] .pp-btns{grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr))}
 .pp-self .pp-name{font-size:1.6rem}
 .pp-sub{margin:2px 0 0;color:var(--text-muted)}
 .pp-h{margin:4px 2px 0;font-size:1.1rem;color:var(--text-strong)}
@@ -227,6 +240,16 @@ const STYLE = `
 .pp-theme-chips{display:flex;gap:4px;margin-top:6px}
 .pp-theme-chips span{width:1.3rem;height:1.3rem;border-radius:6px;border:1px solid var(--border)}
 .pp-theme{display:flex;flex-direction:column;gap:10px;padding:12px;max-width:60rem;margin:0 auto}
+.pp-manage{max-width:46rem;margin:0 auto}
+.pp-manage .h-hint{margin:0 0 12px;color:var(--text-muted)}
+.pp-manage .h-new,.pp-manage .p-list li{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pp-manage .p-list{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:8px}
+.pp-manage input{box-sizing:border-box;flex:1 1 12rem;min-width:0;min-height:48px;padding:8px 12px;border-radius:12px;border:2px solid var(--border);background:var(--surface);color:var(--text-strong);font:inherit}
+.pp-manage .h-btn{min-height:48px;padding:8px 16px;border-radius:12px;border:2px solid var(--border);background:var(--surface);color:var(--text-strong);font:inherit;font-weight:600;cursor:pointer}
+.pp-manage .h-primary{border-color:var(--accent)}
+.pp-manage .h-btn:disabled{opacity:.55;cursor:default}
+.pp-manage .h-btn.is-scan,.pp-manage .h-btn:focus-visible{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
+.pp-manage .h-msg:not(:empty){margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--surface-alt)}
 `;
 
 registerModule(
@@ -262,6 +285,12 @@ registerModule(
     let aboutTimer = null;
     const wrappers = new Map();   // section id -> its element in the list (kept across redraws)
     const kidRows = new Map();    // person id -> their row's handle, once it has been read (no button until then)
+    // FINDING SOMEBODY (2026-12-24): what is typed in each search, whether every person is shown, and whoever was just added
+    // (first on the page, so the next step, "Invite them to use this", is in sight).
+    const find = { people: '', ais: '' };
+    let showAll = false, freshId = '';
+    // YOUR AIs (`ais`): null = not read yet. `siteOwner`: null = not asked. The AIs that build the site show to its owner only.
+    let ais = null, aisReading = null, siteOwner = null;
     const boxes = new Map();      // section id -> { inst, st, kind, seen } - a thing mounted in a page box
 
     const isScreen = () => (typeof ctx.isScreen === 'boolean' ? ctx.isScreen : false);
@@ -477,6 +506,8 @@ registerModule(
       if (!list.length) {
         return `<p class="pp-note" data-pp-nobody>${esc(peopleNote || (own === null && !ctx.profiles ? 'Sign in to see your people.' : 'Nobody here yet. Connect with someone below.'))}</p>`;
       }
+      const fresh = list.findIndex((p) => p.id === freshId);
+      if (fresh > 0) list.unshift(...list.splice(fresh, 1));
       return list.map((p) => {
         // Call, message and recommend go where they can be reached (`reach`); the face and name are this card's own.
         const acts = actionsFor(p, { isScreen: false, may: mayCallNow(p.reach), noteStatus: notes.get(p.reach) ?? null, callHref: callURL(p.reach) });
@@ -487,6 +518,115 @@ registerModule(
             <p class="pp-sub" data-pp-sub>${esc(sub)}</p></div></div>
           <div class="pp-btns" data-pp-person="${esc(p.id)}">${acts.map((a) => button(a, `p:${p.id}`)).join('')}</div>${claimRow(p)}`);
       }).join('');
+    }
+
+    // ---- finding somebody, and adding somebody (2026-12-24) ---------------------------------------------
+    // One card over a list: its search (once the list is long enough to need one) and its one button. The search is typed
+    // into, so it is no stop for a switch; "Show all" is, and every card is reached by it. A screen in a room has neither.
+    const cardsKind = { people: 'p:', ais: 'a:' };
+    function toolsCard(kind, n, btn) {
+      const search = n >= (pagePart ? FIND_FROM_MODULE : FIND_FROM);
+      return card(`find-${kind}`, `${search ? `<div class="pp-field"><input type="search" data-pp-find="${kind}" aria-label="${esc(FIND_WORDS[kind])}" placeholder="${esc(FIND_WORDS[kind])}" autocomplete="off" maxlength="64"></div>` : ''}
+        <div class="pp-btns">${btn}</div>`);
+    }
+    const noneLine = (kind) => `<p class="pp-note" data-pp-find-none="${kind}" role="status" hidden></p>`;
+    function peopleHTML() {
+      const n = people().length;
+      const can = Array.isArray(own) && !!selfId();
+      const manage = button({ act: 'manage', label: FIND_WORDS.manage, short: can ? FIND_WORDS.manageShort : 'Sign in first', enabled: can,
+        reason: can ? '' : FIND_WORDS.manageWhy }, 'find-people');
+      const limit = peopleLimit();
+      return `<h2 class="pp-h">Your people</h2>${toolsCard('people', n, manage)}${noneLine('people')}${peopleCards()}${limit && n > limit
+        ? card('all-people', `<div class="pp-btns">${button({ act: 'show-all', label: showAll ? FIND_WORDS.fewer : FIND_WORDS.all(n), enabled: true }, 'all-people')}</div>`) : ''}`;
+    }
+    const peopleLimit = () => (pagePart ? 0 : Number(prefs.peopleShown) || 0);
+    // Which cards a list shows: every one that matches what is typed, or the first few when nothing is. The cards stay in
+    // the page and are hidden, so typing redraws nothing and keeps the box being typed in.
+    function applyFind() {
+      if (!root) return;
+      const texts = new Map([...people().map((p) => [`p:${p.id}`, [p.name, p.profileName, p.callName, p.from].join(' ')]),
+        ...(ais || []).map((c) => [`a:${c.id}`, [c.name, c.goodAt, c.team ? TEAM_LINE : ''].join(' ')])]);
+      for (const [kind, lead] of Object.entries(cardsKind)) {
+        const q = find[kind].trim();
+        const box = root.querySelector(`[data-pp-find="${kind}"]`);
+        const limit = kind === 'people' && !q && !showAll ? peopleLimit() : 0;
+        let shown = 0;
+        for (const c of root.querySelectorAll(`[data-pp-list] [data-pp-card^="${lead}"]`)) {
+          c.hidden = !!box && !!q && !findMatches(texts.get(c.dataset.ppCard) || '', q) || (limit > 0 && shown >= limit);
+          if (!c.hidden) shown += 1;
+        }
+        const none = root.querySelector(`[data-pp-find-none="${kind}"]`);
+        if (none) {
+          none.hidden = !box || !q || shown > 0;
+          const said = none.hidden ? '' : FIND_WORDS.none(q);
+          if (none.textContent !== said) none.textContent = said;
+        }
+        if (kind === 'people') { const row = root.querySelector('[data-pp-card="all-people"]'); if (row) row.hidden = !!q; }
+      }
+    }
+    // The list of people as the dashboards page's own form has it, for those looked after here. Somebody whose profile is on
+    // another login is left out: their name and their card are changed on the card itself.
+    function openManage() {
+      const host = openHere('manage', FIND_WORDS.manage);
+      host.style.padding = '12px';
+      host.innerHTML = '<div class="pp-manage" data-pp-manage></div>';
+      const client = typeof ctx.profiles?.addPerson === 'function' ? ctx.profiles : createProfilesClient({ user: account() });
+      const nothing = { getItem: () => '', setItem() {} };   // whose page this is does not change by adding somebody
+      try {
+        const m = mountPeople(host.firstElementChild, {
+          profiles: { people: async () => (await client.people()).filter((r) => r.home !== false),
+            addPerson: (name) => client.addPerson(name), renamePerson: (id, name) => client.renamePerson(id, name), removePerson: (id) => client.removePerson(id) },
+          storage: nothing, manageOnly: true, keep: selfId(), keepWhy: FIND_WORDS.keep, addedWords: FIND_WORDS.added,
+          onEdited: (what, p) => {
+            if (what === 'added' && p?.id) { freshId = p.id; find.people = ''; }
+            pokeClose();
+            afterClaimChange();
+          },
+        });
+        sheet.child = m;
+        m.refresh().then(() => paintCursor(), (err) => { console.error('people: manage', err); host.textContent = 'Your people could not be read just now.'; });
+      } catch (err) { console.error('people: manage', err); host.textContent = 'This could not be opened here just now.'; }
+    }
+
+    // ---- your AIs: the same cards, for the characters the Profile panel knows (ai_characters.js) ---------
+    async function readAis() {
+      const pid = selfId();
+      let aiRow = null, row = {}, store = null, h = null;
+      try { h = pid ? makePS(pid, AI_STATE_KEY) : null; await h?.load?.(); aiRow = h?.get?.() || null; } catch { aiRow = null; } finally { try { h?.destroy?.(); } catch { /* gone */ } }
+      try { store = await openCharacterStore({ personId: pid || null, makePersonState: makePS, state: null }); row = store.get(); } catch { row = {}; } finally { try { store?.destroy(); } catch { /* gone */ } }
+      if (siteOwner === null) {
+        try { const r = await sendToSite('GET', '/api/me', undefined, { user: account(), ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) }); if (r.ok) siteOwner = ownerFrom(r.body); } catch { /* asked again next time */ }
+      }
+      if (torn) return;
+      ais = allCharacters(row, { aiRow, team: siteOwner === true });
+      render();
+    }
+    function loadAis() {
+      aisReading = aisReading || readAis().catch((err) => { console.error('people: AIs', err); ais = ais || []; if (!torn) render(); }).finally(() => { aisReading = null; });
+      return aisReading;
+    }
+    function aisHTML() {
+      if (!ais) { if (!aisReading) loadAis(); return `<h2 class="pp-h">Your AIs</h2><p class="pp-note" data-pp-ais-wait>${esc(FIND_WORDS.aisLooking)}</p>`; }
+      let context = null;
+      try { context = ctx.avatarContext?.() || null; } catch { context = null; }
+      const can = !!selfId();
+      const tools = isScreen() ? '' : toolsCard('ais', ais.length, button({ act: 'ai-new', label: FIND_WORDS.newAi, short: can ? FIND_WORDS.newAiShort : 'Sign in first',
+        enabled: can, reason: can ? '' : 'Sign in to keep an AI of your own.' }, 'find-ais'));
+      return `<h2 class="pp-h">Your AIs</h2>${tools}${noneLine('ais')}${ais.map((c) => card(`a:${c.id}`, `<div class="pp-who"><div class="pp-face">${characterFace(c, { size: CARD_FACE, animate: false, context })}</div>
+          <div><div class="pp-name" data-pp-ai-name>${esc(c.name)}</div><p class="pp-sub">${esc(c.team ? TEAM_LINE : c.goodAt)}</p></div></div>
+        <div class="pp-btns">${button({ act: 'ai-open', label: FIND_WORDS.open(c.name), short: c.team ? FIND_WORDS.openTeam : FIND_WORDS.openShort, enabled: true }, `a:${c.id}`)}</div>`)).join('')}`;
+    }
+    // One AI, in the Profile panel: its card, talking to it, its room, changing it. '' = make a new one.
+    async function openAi(id) {
+      const c = (ais || []).find((x) => x.id === id);
+      const host = openHere('ai', c ? c.name : FIND_WORDS.newAi, { back: '‹ Back to your AIs' });
+      const mine = sheet;
+      try {
+        const child = await mountChild(PROFILE_TYPE, host, { state: memState({ subject: { kind: 'ai', id: c ? c.id : 'nimrod' } }), ...(c ? {} : { startWith: 'new' }) });
+        if (sheet !== mine || torn) { child?.destroy?.(); return; }
+        mine.child = child;
+      } catch (err) { console.error('people: AI', err); host.textContent = 'This could not be opened here just now.'; }
+      paintCursor();
     }
 
     // UNDER EACH OF YOUR OWN PEOPLE (claim.js; the server's claims.py decides):
@@ -600,7 +740,8 @@ registerModule(
         case 'self': return selfCard() + (editing ? editCard() : '');
         case 'messages': return incomingHTML();
         case 'recommended': return recommendedHTML();
-        case 'people': return isScreen() ? screenFaces() : `<h2 class="pp-h">Your people</h2>${peopleCards()}`;
+        case 'people': return isScreen() ? screenFaces() : peopleHTML();
+        case 'ais': return aisHTML();
         case 'connect': return connectCard();
         case 'nimrod': return moreCard();
         case 'about': {
@@ -891,6 +1032,7 @@ registerModule(
       if (talk && !root.contains(talk.el)) dropChat();
       const keepFocus = root.ownerDocument.activeElement;
       const focusAct = keepFocus && root.contains(keepFocus) ? `${keepFocus.dataset?.ppCardKey || ''}|${keepFocus.dataset?.ppAct || ''}` : null;
+      const typing = keepFocus?.dataset?.ppFind && root.contains(keepFocus) ? { kind: keepFocus.dataset.ppFind, at: keepFocus.selectionStart } : null;
       const list = root.querySelector('[data-pp-list]');
       const secs = shownSections();
       root.classList.toggle('pp-editing', editing);
@@ -936,8 +1078,13 @@ registerModule(
         if (bodyEl.dataset.html !== html) { bodyEl.innerHTML = html; bodyEl.dataset.html = html; }
         if (s.kind === 'messages') showChat(w);
       }
+      for (const el of root.querySelectorAll('[data-pp-find]')) {
+        if (el.value !== find[el.dataset.ppFind]) el.value = find[el.dataset.ppFind];
+        if (typing?.kind === el.dataset.ppFind && el !== root.ownerDocument.activeElement) { try { el.focus({ preventScroll: true }); el.setSelectionRange(typing.at, typing.at); } catch { /* not focusable */ } }
+      }
+      applyFind();
       paintCursor();
-      if (focusAct) {
+      if (focusAct && !typing) {
         const [k, a] = focusAct.split('|');
         const el = [...root.querySelectorAll('[data-pp-stop]')].find((b) => b.dataset.ppCardKey === k && b.dataset.ppAct === a);
         try { if (el && el !== root.ownerDocument.activeElement) el.focus?.({ preventScroll: true }); } catch { /* not focusable */ }
@@ -1096,6 +1243,7 @@ registerModule(
     function onInput(e) {
       const t = e.target;
       if (!(t instanceof Element) || !root?.contains(t)) return;
+      if (t.matches('[data-pp-find]')) { find[t.dataset.ppFind] = t.value; applyFind(); cursor = { level: 'cards', card: 0, at: 0 }; paintCursor(); return; }
       if (t.matches('[data-pp-about-input]')) {
         const id = t.dataset.ppSecId;
         const count = t.closest('.pp-field')?.querySelector('[data-pp-about-count]');
@@ -1126,8 +1274,8 @@ registerModule(
     }
 
     // ---- the switch -------------------------------------------------------------------------------------
-    const live = (el) => el && el.getAttribute('aria-disabled') !== 'true' && !el.disabled;
-    const cards = () => [...(root?.querySelectorAll('[data-pp-list] [data-pp-card]') || [])].filter((c) => [...c.querySelectorAll('[data-pp-stop]')].some(live));
+    const live = (el) => el && el.getAttribute('aria-disabled') !== 'true' && !el.disabled && !el.closest('[hidden]');
+    const cards = () => [...(root?.querySelectorAll('[data-pp-list] [data-pp-card]') || [])].filter((c) => !c.hidden && [...c.querySelectorAll('[data-pp-stop]')].some(live));
     const stopsIn = (el) => [...(el?.querySelectorAll('[data-pp-stop]') || [])].filter(live);
     const allStops = () => stopsIn(root?.querySelector('[data-pp-list]'));
     // In a window over the page (Nimrod, your picture, a message) a switch walks whatever can be pressed in it, Back
@@ -1247,6 +1395,10 @@ registerModule(
         case 'remove-card': removeCard(pid, `${key}|remove-card`); return;
         case 'visit': openVisit(pid); return;
         case 'kid': toggleKid(pid); return;
+        case 'manage': openManage(); return;
+        case 'show-all': showAll = !showAll; render(); return;
+        case 'ai-open': openAi(key.slice(2)); return;
+        case 'ai-new': openAi(''); return;
         case 'older': openOlder(); return;
         case 'pick': if (el?.dataset.ppPick) writeWho({ [PICKED_KEY]: togglePicked(pageDoc, el.dataset.ppPick) }); return;
         case 'nimrod': openNimrod(); return;
@@ -1264,7 +1416,7 @@ registerModule(
       e.preventDefault();
       act(el.dataset.ppAct, el);
     }
-    function onKey(e) { if (e.key === 'Escape' && sheet) { e.preventDefault(); closeSheet(); } }
+    function onKey(e) { pokeClose(); if (e.key === 'Escape' && sheet) { e.preventDefault(); closeSheet(); } }
 
     // "More": on Home, the page shows the fuller Start here (modules.html homePress 'more'); on a screen, the
     // ready-made Start here dashboard (made the first time it is pressed, like "go to my room").
@@ -1291,6 +1443,15 @@ registerModule(
       paintCursor();
       return el.querySelector('[data-pp-sheet-body]');
     }
+    // A window opened from part way down a long list, or from the bar: the page goes to the top, where the window is, and
+    // back to where it was when it closes.
+    function openHere(kind, title, opts) {
+      const from = root.scrollTop;
+      const host = openSheet(kind, title, opts);
+      root.scrollTop = 0;
+      sheet.from = from;
+      return host;
+    }
     function closeSheet({ quiet = false } = {}) {
       clearTimeout(closeTimer); closeTimer = null;
       if (!sheet) return;
@@ -1298,8 +1459,10 @@ registerModule(
       try { s.child?.destroy?.(); } catch (err) { console.error('people: close', err); }
       s.el.remove();
       if (s.kind === 'picture') { try { avatars?.destroy(); } catch { /* gone */ } avatars = null; }
+      if (s.kind === 'ai' && !torn) loadAis();   // one may have been made, changed or removed in there
       cursor = { level: 'cards', card: cursor.card, at: 0 };
       if (!quiet) render();
+      if (s.from && root) root.scrollTop = s.from;
     }
     // On a screen an open window goes back to the people by itself (people_page.js `closeAfterMs` argues it).
     function pokeClose() {
@@ -1398,7 +1561,7 @@ registerModule(
       } catch (err) { console.error('people: theme everywhere', err); return false; }
     }
     async function openNimrod() {
-      const host = openSheet('nimrod', 'Nimrod');
+      const host = openHere('nimrod', 'Nimrod');
       try { sheet.child = await mountChild('nimrod', host); } catch (err) { console.error('people: nimrod', err); host.textContent = 'Nimrod could not open here just now.'; }
       paintCursor();
     }
@@ -1701,7 +1864,10 @@ registerModule(
         on(PEOPLE_VERB_TOPICS.select, () => verb('select'));
         on(PEOPLE_VERB_TOPICS.back, () => verb('back'));
         // Nimrod at the bottom (modules/helper.js): this page opens him over itself.
-        on(HELPER_OPEN_TOPIC, (p) => { try { p?.claim?.(); } catch { /* a publisher's claim must not stop the press */ } openNimrod(); });
+        // The bar's "Ask Nimrod" asks the same (kiosk.js explainHelp), of the page, not of one part of it in a panel.
+        on(HELPER_OPEN_TOPIC, (p) => {
+          if (pagePart && p?.source === 'bar') return; try { p?.claim?.(); } catch { /* a publisher's claim must not stop the press */ } openNimrod();
+        });
         await refresh();
         if (isScreen()) refreshTimer = setInterval(() => { if (!torn) loadInbox().then(() => render()); }, INCOMING_REFRESH_MS);
         const vis = () => { if (!torn && doc.visibilityState === 'visible') loadInbox().then(() => render()); };
@@ -1739,6 +1905,7 @@ registerModule(
       },
       __probe: () => ({
         people: people(), self: selfRow(), notes: Object.fromEntries(notes), incoming: incoming.slice(), recs: recs.map((r) => ({ ...r })), prefs: { ...prefs },
+        ais: ais ? ais.map((c) => ({ id: c.id, name: c.name, team: !!c.team })) : null, find: { ...find }, showAll,
         sheet: sheet ? sheet.kind : null, cursor: { ...cursor }, mode: scanModeOf(chooseMode()), isScreen: isScreen(),
         claims: { armed: armed ? armed.key : null },
         invite: sheet?.kind === 'invite' ? sheet.child?.__probe?.() || null : null,

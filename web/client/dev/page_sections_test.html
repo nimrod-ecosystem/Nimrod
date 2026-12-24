@@ -262,7 +262,7 @@ try {
   const cardKeys = () => qa('[data-pp-list] [data-pp-card]').map((c) => c.dataset.ppCard).filter((k) => !k.startsWith('p:') && !k.startsWith('r:'));
   // 'older': "See older messages" under Messages for you (2026-10-04 night, page_visit.js).
   check('*** the cards in today’s order: you, See older messages, then Connect with someone, then More / Ask Nimrod; the headings in today’s order ***',
-    J(cardKeys()) === J(['self', 'older', 'connect', 'more']) && J(qa('[data-pp-list] h2.pp-h').map((h) => h.textContent)) === J(['Messages for you', 'Recommended for you', 'Your people', 'Connect with someone']),
+    J(cardKeys()) === J(['self', 'older', 'chat', 'find-people', 'connect', 'more']) && J(qa('[data-pp-list] h2.pp-h').map((h) => h.textContent)) === J(['Messages for you', 'Recommended for you', 'Your people', 'Connect with someone']),
     J([cardKeys(), qa('[data-pp-list] h2.pp-h').map((h) => h.textContent)]));
   check('...and each section takes no room of its own (it is the same column as before)', qa('[data-pp-sec]').every((w) => getComputedStyle(w).display === 'contents'));
   check('*** mounting wrote nothing: no page of their own on the server ***', (await serverPage()).version === 0 && !probe().own);
@@ -613,9 +613,9 @@ try {
   ninst.destroy(); nbox.remove();
 
   section('*** row 2.102 (Mike 2026-10-17): each part of the page is a module of its own ***');
-  check('the parts: You, Messages, Recommended, Your people, Connect - each registered, each a section the page knows',
-    J(PAGE_PARTS.map((p) => p.kind)) === J(['self', 'messages', 'recommended', 'people', 'connect'])
-      && PAGE_PARTS.every((p) => !!getManifest(p.type) && BUILT_IN_KINDS.includes(p.kind)));
+  check('the parts: You, Messages, Recommended, People, AIs, Connect - each registered, each a section the page knows',
+    J(PAGE_PARTS.map((p) => p.kind)) === J(['self', 'messages', 'recommended', 'people', 'ais', 'connect'])
+      && PAGE_PARTS.every((p) => !!getManifest(p.type) && (BUILT_IN_KINDS.includes(p.kind) || p.kind === 'ais')));
   for (const p of PAGE_PARTS.filter((x) => x.kind !== 'self')) {
     const pbox = newBox();
     const pinst = mountModule(p.type, makeCtx(pbox, { instanceId: `part-${p.kind}` }));

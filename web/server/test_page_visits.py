@@ -68,7 +68,7 @@ check("*** the private parts are never shown, even marked open ***",
       all(seen_by({"kind": k, "id": k, "options": {"seenBy": "visitors"}}) == "me" for k in PRIVATE_KINDS))
 check("*** a kind this version does not know is never shown ***", seen_by({"kind": "guestbook", "id": "g", "options": {"seenBy": "visitors"}}) == "me")
 check("the openable and private sets", OPENABLE_KINDS == {"about", "clock", "photos", "video"}
-      and PRIVATE_KINDS == {"messages", "recommended", "people", "connect", "nimrod"} and not OPENABLE_KINDS & PRIVATE_KINDS)
+      and PRIVATE_KINDS == {"messages", "recommended", "people", "connect", "nimrod", "ais"} and not OPENABLE_KINDS & PRIVATE_KINDS)
 
 section("what a visitor is sent")
 check("*** never saved a page: the card only ***", visitor_view({}) == [{"kind": "self", "id": "self", "options": {}}])
