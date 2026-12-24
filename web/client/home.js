@@ -737,7 +737,7 @@ export function readyMadeHTML(cards = exampleCards()) {
   const list = cards.filter((c) => c.key !== 'start');
   if (!list.length) return '';
   return `<div class="h-ready" data-ready><span>Or start from a ready-made one:</span> ${list.map((c) =>
-    `<a class="h-btn h-quiet" data-ready-key="${esc(c.key)}" href="/modules?example=${encodeURIComponent(c.key)}" title="${esc(c.blurb || '')}">${esc(c.title)}</a>`).join(' ')}</div>`;
+    `<a class="h-btn h-quiet" data-ready-key="${esc(c.key)}" href="/home?example=${encodeURIComponent(c.key)}" title="${esc(c.blurb || '')}">${esc(c.title)}</a>`).join(' ')}</div>`;
 }
 
 // The SCREENS tab: create a screen, fill it with modules, open it.

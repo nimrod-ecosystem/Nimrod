@@ -1097,10 +1097,16 @@ export const CATALOG = [
     why: 'Put your messages wherever you look most: beside the clock, or on a dashboard of their own.',
   },
   {
-    type: 'page_people', stage: 'beta', title: 'Your people’s cards', group: 'comfort', use: 'touch',
-    lead: 'A card for each of your people, with big buttons to call them or leave them a message.',
+    type: 'page_people', stage: 'beta', title: 'People', group: 'comfort', use: 'touch',
+    lead: 'A card for each of your people, with a search, and big buttons to call them or leave them a message.',
     needs: 'Nothing. Calls and messages need the person to have a screen, and to have said yes to you.',
-    why: 'Your people’s faces and the ways to reach them, without the rest of your page.',
+    why: 'Everybody you know here in one place. Type part of a name to find somebody. You can add a person here too.',
+  },
+  {
+    type: 'page_ais', stage: 'beta', title: 'AIs', group: 'ai', use: 'touch',
+    lead: 'A card for each AI you can talk to, with a search.',
+    needs: 'Nothing for the cards. Talking to an AI needs one connected to this device. That can be Ollama, which is free, or a key of your own.',
+    why: 'The same as People, for your AIs. Open one to talk to it, see its room or change it, or make a new one.',
   },
   {
     type: 'page_recommended', stage: 'beta', title: 'Recommended for you', group: 'comfort', use: 'touch',
@@ -1232,11 +1238,12 @@ export const CATALOG = [
     title: 'Brick builder',   // title-casing the type would say "Brickbuilder" (composer_reach checks it is the manifest's)
     group: 'practice',
     use: 'touch',
-    lead: 'Make a model from Nimrod bricks, plates and brackets: any size, stacked, turned and colored.',
+    lead: 'Build your own thing from Nimrod bricks, plates, brackets and boxes, then print it.',
     needs: 'Nothing. Every part is built in. Models are kept for you, and can be saved to your Nimrod folder.',
     why: 'Every part is on the same 40 mm grid, so anything put down fits. A cursor shows where the next part goes, and '
       + 'everything is a button: a mouse, a finger, the keys or one switch can build. Parts fall onto what is under '
-      + 'them, Undo takes back any step, and on screen there is no printer size limit.',
+      + 'them, or snap to the side of another part, hole to hole, and Undo takes back any step. It lists the pieces to '
+      + 'print and the dowels to hold them, or gives you the whole model as one solid object (an STL file).',
   },
   {
     type: 'buildit',
@@ -1342,9 +1349,9 @@ export const CATALOG = [
     stage: 'beta',
     group: 'practice',
     use: 'answer',
-    lead: 'Points, tasks and rewards.',
-    needs: 'Nothing.',
-    why: 'The games pay their points in here. The points can be spent on things that matter '
+    lead: 'Quests for each day, points, tasks and rewards.',
+    needs: 'Nothing. Put the games on the same dashboard, or start from “Word quests”.',
+    why: 'Each day there are a few word games to play, and extra points for finishing. The games pay their points in here. The points can be spent on things that matter '
       + 'to the person, not to the software.',
   },
 

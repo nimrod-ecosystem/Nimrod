@@ -26,6 +26,7 @@ Against the server, with a fresh account per run.</p>
 <div id="summary">running…</div>
 
 <script type="module">
+import { resolveLayout } from '../layout.js';
 import { createBus } from '../bus.js';
 import { createProfilesClient, ensureProfile } from '../profile.js';
 import { openDashboardsScope, homeDashboardFor, dashboardsByOf, dashboardShown, accountPerson, DASHBOARDS_BY_DEFAULT } from '../dashboards_scope.js';
@@ -230,6 +231,15 @@ function backend(user) {
       const U = { dashboards: { tutorial: { layout: { preset: 'quad', slots: ['profile', 'devices', 'nimrod', null] } } } };
       check('*** a saved default that would not make a sound record (the locked settings panel left off) is NOT used: the code’s record stands ***',
         J(prebuiltRecord('tutorial', { defaults: U })) === J(prebuiltRecord('tutorial', { defaults: null })));
+      // (2026-12-24) Ask Nimrod is on the bar: hidden on a new one, and put away on one made before, unless somebody moved it.
+      const helperMods = [{ id: 'P', type: 'people' }, { id: 'H', type: 'helper' }];
+      const oldOne = { id: 'H', place: 'overlay', ...HELPER_SPOT, scan: false };
+      const drawn = (e, mods = helperMods) => resolveLayout({ preset: 'full', slots: ['P'], placed: [e] }, mods).placed[0].shown;
+      check('*** Your people is made with the big Ask Nimrod hidden ***', prebuiltRecord('people', { defaults: null }).layout.placed[0].shown === false);
+      check('*** one made before, still as the site put it: hidden when drawn ***', drawn(oldOne) === false);
+      check('...one somebody moved, resized or showed again is left as they had it', drawn({ ...oldOne, x: 20 }) !== false && drawn({ ...oldOne, w: 20 }) !== false
+        && drawn({ ...oldOne, scale: 100, rot: 0, layer: 0 }) !== false);
+      check('...and only Nimrod: a clock in the same place stays', drawn(oldOne, [helperMods[0], { id: 'H', type: 'clock' }]) !== false);
       // Where it puts its panels, in a made dashboard's ids.
       const doc = { [PREBUILT_KEY]: 'people', [PREBUILT_REFS_KEY]: { people: 'P', helper: 'H' } };
       const site = prebuiltLayoutOf(doc, { defaults: D });

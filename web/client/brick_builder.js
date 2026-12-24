@@ -20,14 +20,22 @@
 // The frame is brick_parts.js's drawing frame: x along the width, y UP, z the depth (toward the viewer). The CAD
 // side's assemblies are +Z up; `fromAssembly` turns one round.
 //
+//   tip       how it is tipped before turning (TIPS), 0 as made; left out when 0
+//   to, fine  snapping (below): the part it is held to, and that it stands off the 40 mm grid; left out when not so
+//   dowels    { mode: 'none' | 'practical' | 'all' | 'own', own: [joint keys] } (brick_joints.js); left out when none
+//
+// *** AND THINGS HOLD (2026-12-24). *** Mike: "make the pieces snap in place with each other ... the whole thing would
+// have to have like a 40mm grid ... and you wouldn't necessarily have to put the dowels in". Every hole is on a part's
+// own 40 mm grid, so a part snapped to a side goes hole to hole (`snapFits`): a 5 mm wall stands 5 mm off the floor's
+// grid, exactly as the printed one does. A part put that way is held `to` the other: the two stay together, and come
+// down together. A part put from above still falls, as below.
+//
 // *** THINGS FALL DOWN (`settle`), ARGUED. *** A part is never put at a height: it goes on the floor or on top of
 // whatever is under it, and taking a part away lets what stood on it come down. FOR: one rule a person learns in one
 // go, a model can never hold a part floating in the air that a printed model could not, nothing has to be "lifted a
 // layer" by hand (a switch user's presses), and the match in Build it compares heights without anybody lining them
 // up. AGAINST: a real model is held by its connectors, so a bracket on the side of a leg, or a shelf half-way up a
-// frame, is something this cannot make yet -- the side-mounted brackets of the published desk come out of
-// `fromAssembly` standing on the floor. "Stick it to the side" is the next thing to add, not a reason to drop the
-// rule for v1. [A guess, in the report.]
+// frame, needs the snapping above. (`fromAssembly` still leaves the published desk's brackets out.)
 //
 // *** NO PRINTER CAP. *** Any size in 40 mm steps up to brick_parts.js SIZE_MAX (2560 mm -- a sanity bound, not a
 // printer); a floor up to FLOOR_MAX cells. Printing is talked about on the bricks page, not here.
@@ -45,7 +53,8 @@
 //   GHOST 0.55, DIM 0.35 how see-through the part in your hand and the parts behind a choice are: looks, not settings.
 
 import {
-  GRID, PART_IDS, PARTS, SIZE_MAX, THICKNESSES, partSpec, partBoxes, isoProject, isoPath, isoSocketPts, isoGridLines,
+  GRID, PART_IDS, PARTS, SIZE_MAX, THICKNESSES, partSpec, partBoxes, partSockets, partGussets, socketsOnBoxes,
+  isoProject, isoPath, isoSocketPts, isoGridLines,
 } from './brick_parts.js';
 import { BRICK_COLOUR_COUNT, BRICK_SHADES, brickColourCss } from './brick_colours.js';
 
@@ -88,14 +97,67 @@ export function normalizePart(p, i = 0) {
   const spec = specOf({ part: p.part, w: int(p.w, GRID), l: int(p.l, GRID), h: int(p.h, GRID) });
   const rot = ((int(p.rot) % 4) + 4) % 4;
   const id = typeof p.id === 'string' && /^[\w-]{1,40}$/.test(p.id) ? p.id : `p${i + 1}`;
-  return { id, part: spec.part, w: spec.dims[0], l: spec.dims[1], h: spec.dims[2], x: onGrid(p.x), y: Math.max(0, int(p.y)), z: onGrid(p.z), rot, colour: normalizeColour(p.colour) };
+  const tip = ((int(p.tip) % TIPS) + TIPS) % TIPS;
+  const fine = !!p.fine;
+  const out = { id, part: spec.part, w: spec.dims[0], l: spec.dims[1], h: spec.dims[2], x: fine ? Math.max(0, int(p.x)) : onGrid(p.x), y: Math.max(0, int(p.y)),
+    z: fine ? Math.max(0, int(p.z)) : onGrid(p.z), rot, colour: normalizeColour(p.colour) };
+  if (tip) out.tip = tip;
+  if (fine) out.fine = 1;
+  if (typeof p.to === 'string' && /^[\w-]{1,40}$/.test(p.to) && p.to !== id) out.to = p.to;
+  return out;
 }
 
-/** The footprint a part covers, turned: { w, d } mm. */
-export function footprint(p) {
-  const s = specOf(p);
-  return p.rot % 2 ? { w: s.dims[1], d: s.dims[0] } : { w: s.dims[0], d: s.dims[1] };
+export const DOWEL_MODES = Object.freeze(['none', 'practical', 'all', 'own']);
+/** The dowel choice as stored, or null for none. Pure. */
+export function normalizeDowels(d) {
+  const mode = DOWEL_MODES.includes(d?.mode) ? d.mode : 'none';
+  if (mode === 'none') return null;
+  const own = mode === 'own' && Array.isArray(d.own) ? [...new Set(d.own.filter((k) => typeof k === 'string' && /^[\w-]+\.\d+~[\w-]+\.\d+$/.test(k)))].slice(0, OWN_MAX) : [];
+  return { mode, own };
 }
+const OWN_MAX = 2000;   // dowels placed by hand: far past what one person would, and ~30 KB of the row at the most
+
+// ---------------------------------------------------------------------------------------------------------------
+// WHICH WAY ROUND A PART IS: tipped (six ways: which of its sides is up), then turned about the vertical (`rot`).
+// Together they are the 24 ways a box can sit on a grid.
+// ---------------------------------------------------------------------------------------------------------------
+export const TIPS = 6;
+const TIP = [([x, y, z]) => [x, y, z], ([x, y, z]) => [x, z, -y], ([x, y, z]) => [x, -y, -z], ([x, y, z]) => [x, -z, y], ([x, y, z]) => [-y, x, z], ([x, y, z]) => [y, -x, z]];
+const turnVec = (v, tip, rot) => { let q = TIP[tip || 0](v); for (let i = 0; i < (rot || 0); i++) q = [-q[2], q[1], q[0]]; return q.map((n) => n + 0); };
+const poses = new Map();
+/** A part's boxes, holes and fillets as it is tipped and turned, its lowest corner at 0,0,0. Kept, since a part is drawn often. */
+export function poseOf(p) {
+  const spec = specOf(p);
+  const key = [spec.part, ...spec.dims, p.tip || 0, p.rot || 0].join(',');
+  let got = poses.get(key);
+  if (got) return got;
+  const [W, D, H] = spec.dims;
+  const t = (v) => turnVec(v, p.tip, p.rot);
+  const [a, b] = [t([0, 0, 0]), t([W, H, D])];
+  const lo = a.map((n, i) => Math.min(n, b[i])); const size = a.map((n, i) => Math.abs(n - b[i]));
+  const at = (v) => t(v).map((n, i) => n - lo[i]);
+  const sockets = partSockets(spec).map((s) => ({ ...s, at: at(s.at), n: t(s.n) }));
+  const boxes = socketsOnBoxes(partBoxes(spec).map((q) => {
+    const [m, n] = [at([q.x0, q.y0, q.z0]), at([q.x1, q.y1, q.z1])];
+    return { x0: Math.min(m[0], n[0]), x1: Math.max(m[0], n[0]), y0: Math.min(m[1], n[1]), y1: Math.max(m[1], n[1]), z0: Math.min(m[2], n[2]), z1: Math.max(m[2], n[2]), sockets: [] };
+  }), sockets);
+  const gussets = partGussets(spec).map((g) => {
+    // Two opposite corners of the fillet's square, the first on the corner line it fills.
+    const p0 = [0, 0, 0]; const p1 = [0, 0, 0];
+    p0[g.run] = g.r0; p1[g.run] = g.r1; p0[g.ca] = g.a; p1[g.ca] = g.a + g.da; p0[g.cb] = g.b; p1[g.cb] = g.b + g.db;
+    const along = [0, 0, 0]; along[g.run] = 1;
+    return { from: at(p0), to: at(p1), run: t(along).findIndex((v) => v !== 0) };
+  });
+  got = { size, boxes, sockets, gussets };
+  if (poses.size > 400) poses.clear();   // sizes a person has scrolled past: only so it cannot grow for ever
+  poses.set(key, got);
+  return got;
+}
+/** A part's holes in the world: [{ at, n, bore, deep }], in an order that never changes for that part. Pure. */
+export const worldSockets = (p) => poseOf(p).sockets.map((s) => ({ ...s, at: [s.at[0] + p.x, s.at[1] + p.y, s.at[2] + p.z] }));
+
+/** The footprint a part covers, tipped and turned: { w, d } mm. */
+export function footprint(p) { const [w, , d] = poseOf(p).size; return { w, d }; }
 
 const floorOf = (f) => ({
   w: Math.min(FLOOR_MAX, Math.max(FLOOR_MIN, Math.round(int(f?.w, FLOOR_CELLS * GRID) / GRID))) * GRID,
@@ -120,7 +182,9 @@ export function normalizeBuild(b) {
   parts.forEach((p, i) => { if (seen.has(p.id)) p.id = `p${i + 1}x${i}`; seen.add(p.id); });
   let floor = floorOf(b.floor);
   floor = grownToFit(floor, parts);
+  const dowels = normalizeDowels(b.dowels);
   return {
+    ...(dowels ? { dowels } : {}),
     schema: SCHEMA,
     id: typeof b.id === 'string' && /^[\w-]{1,40}$/.test(b.id) ? b.id : newId(),
     name: cleanName(b.name),
@@ -139,82 +203,113 @@ function grownToFit(floor, parts) {
 // ---------------------------------------------------------------------------------------------------------------
 // WHERE A PART IS: its boxes in the world (turned, moved), for the drawing, the falling and the match.
 // ---------------------------------------------------------------------------------------------------------------
-function rotXZ(x, z, rot, W, D) {
-  switch (rot) {
-    case 1: return [D - z, x];
-    case 2: return [W - x, D - z];
-    case 3: return [z, W - x];
-    default: return [x, z];
-  }
-}
-function rotN(nx, nz, rot) {
-  switch (rot) {
-    case 1: return [-nz, nx];
-    case 2: return [-nx, -nz];
-    case 3: return [nz, -nx];
-    default: return [nx, nz];
-  }
-}
-const centres = (a, b) => { const out = []; for (let c = a + GRID / 2; c < b; c += GRID) out.push(c); return out; };
-const NORMAL = { top: [0, 0], left: [0, 1], right: [1, 0] };
-
-/** A part's boxes in the world: [{ x0, y0, z0, x1, y1, z1, sockets }]. Pure. */
+/** A part's boxes in the world: [{ x0, y0, z0, x1, y1, z1, sockets }], with the holes on the three faces we see. Pure. */
 export function worldBoxes(p) {
-  const spec = specOf(p);
-  const [W, D] = spec.dims;
-  const rot = p.rot || 0;
-  return partBoxes(spec).map((b) => {
-    const [ax, az] = rotXZ(b.x0, b.z0, rot, W, D);
-    const [bx, bz] = rotXZ(b.x1, b.z1, rot, W, D);
-    const out = {
-      x0: Math.min(ax, bx) + p.x, x1: Math.max(ax, bx) + p.x, y0: b.y0 + p.y, y1: b.y1 + p.y,
-      z0: Math.min(az, bz) + p.z, z1: Math.max(az, bz) + p.z, sockets: [],
-    };
-    if (spec.part === 'brick' || spec.part === 'baseplate') {
-      // A brick has a socket on every cell of every face, so its visible faces are drawn afresh after a turn.
-      for (const x of centres(out.x0, out.x1)) for (const z of centres(out.z0, out.z1)) out.sockets.push({ face: 'top', at: [x, out.y1, z] });
-      if (spec.part === 'brick') {
-        for (const x of centres(out.x0, out.x1)) for (const y of centres(out.y0, out.y1)) out.sockets.push({ face: 'left', at: [x, y, out.z1] });
-        for (const z of centres(out.z0, out.z1)) for (const y of centres(out.y0, out.y1)) out.sockets.push({ face: 'right', at: [out.x1, y, z] });
-      }
-    } else {
-      for (const s of b.sockets) {
-        const [nx, nz] = rotN(...NORMAL[s.face], rot);
-        const face = s.face === 'top' ? 'top' : nx === 1 ? 'right' : nz === 1 ? 'left' : null;
-        if (!face) continue;   // turned to face away: hidden
-        const [sx, sz] = rotXZ(s.at[0], s.at[2], rot, W, D);
-        out.sockets.push({ face, at: [sx + p.x, s.at[1] + p.y, sz + p.z] });
-      }
-    }
-    return out;
+  return poseOf(p).boxes.map((b) => ({
+    x0: b.x0 + p.x, x1: b.x1 + p.x, y0: b.y0 + p.y, y1: b.y1 + p.y, z0: b.z0 + p.z, z1: b.z1 + p.z,
+    sockets: b.sockets.map((s) => ({ face: s.face, at: [s.at[0] + p.x, s.at[1] + p.y, s.at[2] + p.z] })),
+  }));
+}
+/** The same boxes without their holes: what the falling and fitting tests need, many times over. */
+const bare = (p) => poseOf(p).boxes.map((b) => ({ x0: b.x0 + p.x, x1: b.x1 + p.x, y0: b.y0 + p.y, y1: b.y1 + p.y, z0: b.z0 + p.z, z1: b.z1 + p.z }));
+const clash = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1 && a.z0 < b.z1 && b.z0 < a.z1;
+
+/**
+ * Every place a hole of one part meets a hole of another, face to face: [{ key, a, ai, b, bi, at, n }] (part ids and
+ * hole numbers; `n` points from a to b). The key names the two holes, so it survives the model being moved. Pure.
+ */
+export function jointsOf(parts) {
+  const open = new Map(); const out = [];
+  for (const p of parts || []) worldSockets(p).forEach((s, i) => {
+    const k = s.at.join(','); const back = s.n.map((v) => 0 - v).join(',');
+    const hit = open.get(`${k}|${back}`);
+    if (hit) out.push({ key: `${hit.p}.${hit.i}~${p.id}.${i}`, a: hit.p, ai: hit.i, b: p.id, bi: i, at: s.at, n: hit.n });
+    else open.set(`${k}|${s.n.join(',')}`, { p: p.id, i, n: s.n });
   });
+  return out;
 }
 
 const xzOverlap = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.z0 < b.z1 && b.z0 < a.z1;
 
 /** How high part `p` comes to rest among `others` (already standing): the top of what is under any of its boxes. */
 export function restingY(p, others) {
-  const mine = worldBoxes({ ...p, y: 0 });
+  const mine = bare({ ...p, y: 0 });
   let y = 0;
   for (const q of others) {
     if (q === p || q.id === p.id) continue;
-    for (const qb of worldBoxes(q)) for (const pb of mine) if (xzOverlap(pb, qb)) y = Math.max(y, qb.y1 - pb.y0);
+    for (const qb of bare(q)) for (const pb of mine) if (xzOverlap(pb, qb)) y = Math.max(y, qb.y1 - pb.y0);
   }
   return y;
 }
 
-/** Everything comes to rest, lowest first (then in the order put down). Pure: a new array. */
+/**
+ * Everything comes to rest, lowest first (then in the order put down). Parts held together come down together; a part
+ * whose holder is gone holds to another it is still joined to, or falls. Pure: a new array.
+ */
 export function settle(parts) {
-  const order = parts.map((p, i) => ({ p, i })).sort((a, b) => (a.p.y - b.p.y) || (a.i - b.i));
-  const placed = [];
-  const out = new Array(parts.length);
-  for (const { p, i } of order) {
-    const y = restingY(p, placed);
-    const np = y === p.y ? p : { ...p, y };
-    placed.push(np);
-    out[i] = np;
+  const list = [...parts];
+  const root = list.map((_, i) => i);
+  const find = (i) => { while (root[i] !== i) i = root[i]; return i; };
+  if (list.some((p) => p.to)) {
+    const at = new Map(list.map((p, i) => [p.id, i]));
+    const beside = new Map(list.map((p) => [p.id, new Set()]));
+    for (const j of jointsOf(list)) { beside.get(j.a).add(j.b); beside.get(j.b).add(j.a); }
+    list.forEach((p, i) => {
+      if (!p.to) return;
+      const near = beside.get(p.id);
+      const to = near.has(p.to) ? p.to : [...near][0];
+      if (to !== p.to) { const { to: _gone, ...rest } = p; list[i] = to ? { ...rest, to } : rest; }
+      if (to) root[find(i)] = find(at.get(to));
+    });
   }
-  return out;
+  const groups = new Map();
+  list.forEach((p, i) => { const r = find(i); if (!groups.has(r)) groups.set(r, { y: Infinity, first: i, items: [] }); const g = groups.get(r); g.items.push(i); g.y = Math.min(g.y, p.y); });
+  const placed = [];
+  for (const g of [...groups.values()].sort((a, b) => (a.y - b.y) || (a.first - b.first))) {
+    const mine = g.items.flatMap((i) => bare(list[i]));
+    let up = -g.y;        // to the floor, unless something is under it
+    if (mine.some((m) => placed.some((q) => clash(m, q)))) {
+      for (const m of mine) for (const q of placed) if (xzOverlap(m, q)) up = Math.max(up, q.y1 - m.y0);   // inside something: on top of it
+    } else {
+      for (const m of mine) for (const q of placed) if (q.y1 <= m.y0 && xzOverlap(m, q)) up = Math.max(up, q.y1 - m.y0);
+    }
+    for (const i of g.items) { if (up) list[i] = { ...list[i], y: list[i].y + up }; placed.push(...bare(list[i])); }
+  }
+  return list;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// SNAPPING: the part in your hand against one hole of a part that is there.
+// ---------------------------------------------------------------------------------------------------------------
+/**
+ * Every way `hand` can go on hole `i` of `target` without running into anything: parts, nearest corner first. As it is
+ * turned now if that works; else turned, else tipped, to the first way round that does. Pure. A generator, so a big
+ * part's hundreds of ways are only worked out as far as they are asked for.
+ */
+export function* snapFits(hand, target, i, parts) {
+  const hole = worldSockets(target)[i];
+  if (!hole) return;
+  const there = parts.flatMap(bare);
+  const base = { ...normalizePart({ ...hand, x: 0, y: 0, z: 0, id: 'hand' }) };
+  for (let t = 0; t < TIPS; t++) {
+    for (let r = 0; r < 4; r++) {
+      const p = { ...base, tip: ((base.tip || 0) + t) % TIPS, rot: (base.rot + r) % 4, to: target.id };
+      const mine = poseOf(p).sockets.filter((s) => s.n.every((v, k) => v === 0 - hole.n[k]))
+        .sort((a, b) => (a.at[1] - b.at[1]) || (a.at[0] + a.at[2] - b.at[0] - b.at[2]) || (a.at[0] - b.at[0]));
+      let any = false;
+      for (const s of mine) {
+        const q = { ...p, x: hole.at[0] - s.at[0], y: hole.at[1] - s.at[1], z: hole.at[2] - s.at[2] };
+        if (q.y < 0) continue;
+        const boxes = bare(q);
+        if (boxes.some((m) => there.some((o) => clash(m, o)))) continue;
+        if (!q.tip) delete q.tip;
+        if (q.x % GRID || q.z % GRID) q.fine = 1;
+        any = true;
+        yield q;
+      }
+      if (any) return;
+    }
+  }
 }
 
 /** The part on top at cell (cx, cz) (cells), or null. */
@@ -222,7 +317,7 @@ export function topAt(parts, cx, cz) {
   const px = cx * GRID + GRID / 2; const pz = cz * GRID + GRID / 2;
   let best = null; let top = -1;
   for (const p of parts) {
-    for (const b of worldBoxes(p)) {
+    for (const b of bare(p)) {
       if (px > b.x0 && px < b.x1 && pz > b.z0 && pz < b.z1 && b.y1 > top) { top = b.y1; best = p; }
     }
   }
@@ -233,7 +328,7 @@ export function topAt(parts, cx, cz) {
 export function heightAt(parts, cx, cz) {
   const px = cx * GRID + GRID / 2; const pz = cz * GRID + GRID / 2;
   let top = 0;
-  for (const p of parts) for (const b of worldBoxes(p)) if (px > b.x0 && px < b.x1 && pz > b.z0 && pz < b.z1) top = Math.max(top, b.y1);
+  for (const p of parts) for (const b of bare(p)) if (px > b.x0 && px < b.x1 && pz > b.z0 && pz < b.z1) top = Math.max(top, b.y1);
   return top;
 }
 
@@ -244,8 +339,8 @@ export function heightAt(parts, cx, cz) {
 /** The hand as data: a part, its size, its turn and its colour, always one a part can be. */
 export function normalizeHand(h) {
   const v = h && typeof h === 'object' ? h : {};
-  const p = normalizePart({ ...HAND_DEFAULT, ...v, x: 0, z: 0, y: 0, id: 'hand' });
-  return p ? { part: p.part, w: p.w, l: p.l, h: p.h, rot: p.rot, colour: p.colour } : { ...HAND_DEFAULT };
+  const p = normalizePart({ ...HAND_DEFAULT, ...v, x: 0, z: 0, y: 0, id: 'hand', to: null, fine: 0 });
+  return p ? { part: p.part, w: p.w, l: p.l, h: p.h, rot: p.rot, colour: p.colour, ...(p.tip ? { tip: p.tip } : {}) } : { ...HAND_DEFAULT };
 }
 
 /** The size rows a part has (brick_parts.js PARTS[part].rows), as the hand's keys. */
@@ -258,11 +353,14 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
   let b = normalizeBuild(build || newBuild());
   let cursor = { x: 0, z: 0 };
   let h = normalizeHand(hand);
+  let spot = null;           // a hole the part in your hand would snap to: { pid, i }; null: put it at the cursor, from above
+  let slide = 0;             // which of the ways it fits there
   const undoStack = [];
   const redoStack = [];
   let seq = b.parts.reduce((m, p) => Math.max(m, Number(String(p.id).replace(/\D/g, '')) || 0), 0);
 
-  const snap = () => ({ parts: b.parts, floor: { ...b.floor } });
+  const snap = () => ({ parts: b.parts, floor: { ...b.floor }, dowels: b.dowels || null });
+  const back = (s) => { const { dowels: _d, ...rest } = b; b = { ...rest, parts: s.parts, floor: s.floor, ...(s.dowels ? { dowels: s.dowels } : {}) }; spot = null; };
   const cells = () => ({ w: b.floor.w / GRID, d: b.floor.d / GRID });
   const changed = (what) => { try { onChange?.(get(), what); } catch (err) { console.error('brick builder: onChange', err); } };
   function step(next, what) {
@@ -270,6 +368,8 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
     if (undoStack.length > HISTORY_MAX) undoStack.shift();
     redoStack.length = 0;
     b = { ...b, ...next };
+    if (!b.dowels) delete b.dowels;
+    if (spot && !b.parts.some((p) => p.id === spot.pid)) spot = null;
     changed(what);
     return true;
   }
@@ -279,29 +379,103 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
     cursor = { x: Math.max(0, Math.min(c.w - 1, int(cursor.x))), z: Math.max(0, Math.min(c.d - 1, int(cursor.z))) };
   };
 
-  /** The hand's part where it would go now (the cursor, kept inside the floor), resting on what is there. */
+  /** The hand's part where it would go now: snapped to the chosen hole (null: it does not fit), else at the cursor. */
   function ghost() {
+    if (spot) {
+      const target = b.parts.find((p) => p.id === spot.pid);
+      if (!target) return null;
+      const fits = [];
+      for (const f of snapFits(h, target, spot.i, b.parts)) { fits.push(f); if (fits.length > slide) break; }
+      if (!fits.length) return null;
+      if (fits.length <= slide) slide %= fits.length;   // past the last way: round again
+      return { ...fits[slide], id: `p${seq + 1}` };
+    }
     const p = normalizePart({ ...h, id: `p${seq + 1}`, x: cursor.x * GRID, z: cursor.z * GRID, y: 0 });
     const f = footprint(p);
     p.x = Math.max(0, Math.min(Math.max(0, b.floor.w - f.w), p.x));
     p.z = Math.max(0, Math.min(Math.max(0, b.floor.d - f.d), p.z));
+    // Going on top of something that stands off the grid (a wall snapped to a side): line up with ITS holes.
+    const under = topAt(b.parts, cursor.x, cursor.z);
+    if (under?.fine) {
+      const off = (v) => { const o = v % GRID; return o > GRID / 2 ? o - GRID : o; };
+      const x = p.x + off(under.x); const z = p.z + off(under.z);
+      if (x >= 0 && z >= 0) { p.x = x; p.z = z; if (x % GRID || z % GRID) p.fine = 1; }
+    }
     p.y = restingY(p, b.parts);
     return p;
   }
+  /** The free holes on the sides and undersides, the part at the cursor's first. */
+  function sideHoles() {
+    const used = new Set(); for (const j of jointsOf(b.parts)) used.add(`${j.a}.${j.ai}`).add(`${j.b}.${j.bi}`);
+    const first = topAt(b.parts, cursor.x, cursor.z);
+    const order = first ? [first, ...b.parts.filter((p) => p !== first)] : b.parts;
+    return order.flatMap((p) => worldSockets(p).map((s, i) => ({ s, pid: p.id, i })).filter(({ s, i }) => s.n[1] !== 1 && s.at[1] > 0 && !used.has(`${p.id}.${i}`)));
+  }
+  const dowelsNow = () => normalizeDowels(b.dowels) || { mode: 'none', own: [] };
 
   const api = {
     get,
     hand: () => ({ ...h }),
     cursor: () => ({ ...cursor }),
     ghost,
-    here: () => topAt(b.parts, cursor.x, cursor.z),
+    here: () => (spot ? b.parts.find((p) => p.id === spot.pid) || null : topAt(b.parts, cursor.x, cursor.z)),
+    spot: () => (spot ? { ...spot } : null),
+    /** Aim at one hole of a part (null: back to the cursor). */
+    setSpot(pid, i = 0) {
+      const was = J(spot);
+      const p = pid && b.parts.find((q) => q.id === pid);
+      spot = p && worldSockets(p)[i] ? { pid, i } : null;
+      if (J(spot) === was) return false;
+      slide = 0;
+      changed('cursor');
+      return true;
+    },
+    /** The next / previous side hole the part in your hand fits on. False when there is none. */
+    stepSpot(dir = 1) {
+      const list = sideHoles();
+      const n = list.length;
+      let k = spot ? list.findIndex((q) => q.pid === spot.pid && q.i === spot.i) : (dir > 0 ? -1 : 0);
+      for (let tried = 0; tried < n; tried++) {
+        k = (k + (dir > 0 ? 1 : -1) + n) % n;
+        const target = b.parts.find((p) => p.id === list[k].pid);
+        if (snapFits(h, target, list[k].i, b.parts).next().done) continue;
+        spot = { pid: list[k].pid, i: list[k].i }; slide = 0;
+        changed('cursor');
+        return true;
+      }
+      return false;
+    },
+    /** Slide it along: the next way it fits on the same hole. */
+    slide() { if (!spot) return false; slide += 1; const g = J(ghost()); changed('cursor'); return g !== 'null'; },
+    dowels: dowelsNow,
+    /** Choose the dowels: a mode, and for your own the joints to start from. */
+    setDowels(mode, own = []) {
+      const d = normalizeDowels({ mode, own });
+      if (J(d) === J(normalizeDowels(b.dowels))) return false;
+      return step({ dowels: d }, 'dowels');
+    },
     canUndo: () => undoStack.length > 0,
     canRedo: () => redoStack.length > 0,
     /** Put the hand's part at the cursor, on top of whatever is there. False when the build is full. */
     put() {
       if (b.parts.length >= MAX_PARTS) return false;
       const p = ghost();
+      if (!p) return false;
       const f = footprint(p);
+      if (spot) {
+        // Snapped to a left or back side it may start off the floor: the whole model moves over by whole cells.
+        const dx = p.x < 0 ? Math.ceil(-p.x / GRID) * GRID : 0; const dz = p.z < 0 ? Math.ceil(-p.z / GRID) * GRID : 0;
+        const all = [...b.parts, p].map((q) => ({ ...q, x: q.x + dx, z: q.z + dz }));
+        const need = (k, s) => Math.ceil(Math.max(...all.map((q) => q[k] + footprint(q)[s])) / GRID) * GRID;
+        const floor = { w: Math.max(b.floor.w, need('x', 'w')), d: Math.max(b.floor.d, need('z', 'd')) };
+        if (Math.max(floor.w, floor.d) > FLOOR_MAX * GRID) return false;
+        seq += 1;
+        all[all.length - 1].id = `p${seq}`;
+        spot = null;
+        const q = all[all.length - 1];
+        cursor = { x: Math.floor(q.x / GRID), z: Math.floor(q.z / GRID) };
+        return step({ parts: settle(all), floor }, 'put');
+      }
       // A part bigger than the floor makes the floor bigger (to FLOOR_MAX): there is no printer bed here.
       const floor = { w: Math.min(FLOOR_MAX * GRID, Math.max(b.floor.w, p.x + f.w)), d: Math.min(FLOOR_MAX * GRID, Math.max(b.floor.d, p.z + f.d)) };
       seq += 1;
@@ -319,7 +493,8 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
       const p = api.here();
       if (!p) return false;
       h = normalizeHand(p);
-      cursor = { x: p.x / GRID, z: p.z / GRID };
+      cursor = { x: Math.floor(p.x / GRID), z: Math.floor(p.z / GRID) };
+      spot = null;
       return step({ parts: settle(b.parts.filter((q) => q !== p)) }, 'pickUp');
     },
     /** Paint the part on top here in the hand's colour. */
@@ -340,6 +515,21 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
       const others = b.parts.filter((q) => q !== p);
       t.y = restingY(t, others);
       return step({ parts: settle(b.parts.map((q) => (q === p ? t : q))) }, 'turnHere');
+    },
+    /** Tip the part in your hand onto its next side, leaving out ways round that look the same (a brick has three). */
+    tipHand() {
+      const look = (tip) => { const q = poseOf({ ...h, tip, rot: 0 }); return J([q.size, q.sockets.map((s) => [s.at, s.n].join('|')).sort()]); };
+      const now = look(h.tip || 0);
+      const seen = new Set();
+      for (let t = 0; t < (h.tip || 0); t++) seen.add(look(t));
+      for (let k = 1; k < TIPS; k++) {
+        const tip = ((h.tip || 0) + k) % TIPS;
+        const l = look(tip);
+        if (l === now || (tip > (h.tip || 0) && seen.has(l))) continue;
+        h = normalizeHand({ ...h, tip }); slide = 0; changed('hand');
+        return true;
+      }
+      return false;
     },
     turnHand() { h = { ...h, rot: (h.rot + 1) % 4 }; changed('hand'); return true; },
     setHand(patch) { h = normalizeHand({ ...h, ...(patch || {}) }); changed('hand'); return true; },
@@ -365,8 +555,8 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
       return true;
     },
     setColour(c) { h = { ...h, colour: normalizeColour(c) }; changed('hand'); return true; },
-    moveCursor(dx, dz) { const was = J(cursor); cursor = { x: cursor.x + int(dx), z: cursor.z + int(dz) }; clampCursor(); if (J(cursor) !== was) changed('cursor'); return J(cursor) !== was; },
-    setCursor(x, z) { const was = J(cursor); cursor = { x: int(x), z: int(z) }; clampCursor(); if (J(cursor) !== was) changed('cursor'); return J(cursor) !== was; },
+    moveCursor(dx, dz) { const was = J([cursor, spot]); spot = null; cursor = { x: cursor.x + int(dx), z: cursor.z + int(dz) }; clampCursor(); if (J([cursor, spot]) !== was) changed('cursor'); return J([cursor, spot]) !== was; },
+    setCursor(x, z) { const was = J([cursor, spot]); spot = null; cursor = { x: int(x), z: int(z) }; clampCursor(); if (J([cursor, spot]) !== was) changed('cursor'); return J([cursor, spot]) !== was; },
     /** The floor a step bigger or smaller (4 cells each way); never smaller than what stands on it. */
     resizeFloor(dir = 1) {
       const need = grownToFit({ w: FLOOR_MIN * GRID, d: FLOOR_MIN * GRID }, b.parts);
@@ -385,7 +575,7 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
       if (!undoStack.length) return false;
       redoStack.push(snap());
       const s = undoStack.pop();
-      b = { ...b, parts: s.parts, floor: s.floor };
+      back(s);
       clampCursor();
       changed('undo');
       return true;
@@ -394,7 +584,7 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
       if (!redoStack.length) return false;
       undoStack.push(snap());
       const s = redoStack.pop();
-      b = { ...b, parts: s.parts, floor: s.floor };
+      back(s);
       clampCursor();
       changed('redo');
       return true;
@@ -405,6 +595,7 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
       undoStack.length = 0; redoStack.length = 0;
       seq = b.parts.reduce((m, p) => Math.max(m, Number(String(p.id).replace(/\D/g, '')) || 0), 0);
       cursor = { x: 0, z: 0 };
+      spot = null;
       changed('load');
       return true;
     },
@@ -511,8 +702,10 @@ export function viewBounds(floor, boxes, minHeight = 2 * GRID) {
  *   focus  part id         one part drawn in full and the rest faint (a choice in Build it)
  *   sockets                draw the sockets (default true)
  *   title                  the picture's words (aria-label)
+ *   aim { at, n }          one hole ringed: where the part in your hand would snap to
+ *   marks                  the joined holes, drawn over a faint model: [{ key, at, n, on, lit }] (on: a dowel goes there)
  */
-export function buildSvg(parts, { floor = null, cursor = null, ghost = null, focus = null, sockets = true, title = '', minHeight = 2 * GRID } = {}) {
+export function buildSvg(parts, { floor = null, cursor = null, ghost = null, focus = null, sockets = true, title = '', marks = null, aim = null, minHeight = 2 * GRID } = {}) {
   const list = modelBoxes(parts);
   if (ghost) for (const b of worldBoxes(ghost)) list.push({ ...b, fill: colourCss(ghost.colour), pid: 'ghost', ghost: true });
   const ordered = orderBoxes(list);
@@ -529,7 +722,7 @@ export function buildSvg(parts, { floor = null, cursor = null, ghost = null, foc
   }
   for (const b of ordered) {
     const faint = focus != null && !b.ghost && b.pid !== focus;
-    const op = b.ghost ? 0.55 : faint ? 0.35 : 1;
+    const op = b.ghost ? 0.55 : faint || marks ? 0.35 : 1;
     body += `<g data-pid="${esc(b.pid)}"${b.ghost ? ' data-ghost=""' : ''}${op < 1 ? ` opacity="${op}"` : ''} style="--bk:${esc(b.fill)}">`;
     for (const [face, pts, shade] of faceList(b)) {
       const d = isoPath(pts);
@@ -544,6 +737,19 @@ export function buildSvg(parts, { floor = null, cursor = null, ghost = null, foc
         + `${b.ghost ? ' stroke-dasharray="4 3"' : ''} stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     }
     body += '</g>';
+  }
+  for (const m of marks || []) {
+    const face = m.n[1] ? 'top' : m.n[2] ? 'left' : 'right';
+    const d = isoPath(isoSocketPts({ at: m.at, face }));
+    body += `<g data-joint="${esc(m.key)}" data-on="${m.on ? 1 : 0}" style="cursor:pointer">`
+      + `${m.lit ? `<path data-joint-lit="" d="${d}" fill="none" stroke="var(--scan-ring, var(--focus, #1a5fb4))" stroke-width="12" vector-effect="non-scaling-stroke"/>` : ''}`
+      + `<path d="${d}" fill="${m.on ? 'var(--text-strong, #111)' : 'var(--surface, #fff)'}" stroke="var(--surface, #fff)" stroke-width="5" vector-effect="non-scaling-stroke"/>`
+      + `<path d="${d}" fill="${m.on ? 'var(--text-strong, #111)' : 'var(--surface, #fff)'}" stroke="var(--text-strong, #111)" stroke-width="2" vector-effect="non-scaling-stroke"/></g>`;
+  }
+  if (aim) {
+    const d = isoPath(isoSocketPts({ at: aim.at, face: aim.n[1] ? 'top' : aim.n[2] ? 'left' : 'right' }));
+    body += `<path data-aim="" d="${d}" fill="none" stroke="var(--surface, #fff)" stroke-width="8" vector-effect="non-scaling-stroke" pointer-events="none"/>`
+      + `<path d="${d}" fill="none" stroke="var(--scan-ring, var(--focus, #1a5fb4))" stroke-width="4" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
   }
   if (cursor && floor) {
     const y = heightAt(parts, cursor.x, cursor.z);
@@ -574,7 +780,7 @@ function inside(pt, poly) {
 const clampI = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /** { x, z, pid } for the point (sx, sy) of the picture, or null (off the floor and every part). */
-export function pickAt(parts, floor, sx, sy) {
+export function pickAt(parts, floor, sx, sy, full = false) {
   const f = floorOf(floor);
   const ordered = orderBoxes(modelBoxes(parts));
   for (let i = ordered.length - 1; i >= 0; i--) {
@@ -587,19 +793,60 @@ export function pickAt(parts, floor, sx, sy) {
         const a = sx / COS30; const s = 2 * (sy + b.y1);
         x = (a + s) / 2; z = (s - a) / 2;
       } else if (face === 'right') {
-        x = b.x1 - 1; z = b.x1 - sx / COS30;
+        x = full ? b.x1 : b.x1 - 1; z = b.x1 - sx / COS30;
       } else {
-        z = b.z1 - 1; x = sx / COS30 + b.z1;
+        z = full ? b.z1 : b.z1 - 1; x = sx / COS30 + b.z1;
       }
-      const cx = clampI(Math.floor(x / GRID), b.x0 / GRID, b.x1 / GRID - 1);
-      const cz = clampI(Math.floor(z / GRID), b.z0 / GRID, b.z1 / GRID - 1);
-      return { x: cx, z: cz, pid: b.pid };
+      // The cell whose middle the box covers, where it has one (a 5 mm wall may cover none: then the cell it is in).
+      const cell = (v, lo, hi) => clampI(Math.floor(v / GRID), Math.floor(lo / GRID), Math.max(Math.floor(lo / GRID), Math.ceil(hi / GRID) - 1));
+      const hit = { x: cell(x, b.x0, b.x1), z: cell(z, b.z0, b.z1), pid: b.pid };
+      if (full) Object.assign(hit, { face, at: [x, face === 'top' ? b.y1 : (x + z) / 2 - sy, z] });
+      return hit;
     }
   }
   const a = sx / COS30; const s = 2 * sy;
   const x = (a + s) / 2; const z = (s - a) / 2;
   if (x < 0 || z < 0 || x >= f.w || z >= f.d) return null;
   return { x: Math.floor(x / GRID), z: Math.floor(z / GRID), pid: null };
+}
+
+/** The hole a press on a part's SIDE is nearest to: { pid, i }, or null (a top, the floor, or a side with no hole there). Pure. */
+export function pickSpot(parts, floor, sx, sy) {
+  const hit = pickAt(parts, floor, sx, sy, true);
+  if (!hit?.pid || hit.face === 'top') return null;
+  const a = hit.face === 'right' ? 0 : 2;
+  let best = null; let near = GRID;   // no further than a cell: past that the press was not on that hole's square
+  worldSockets(parts.find((p) => p.id === hit.pid)).forEach((s, i) => {
+    if (s.n[a] !== 1 || Math.abs(s.at[a] - hit.at[a]) > 0.01) return;
+    const d = Math.hypot(s.at[0] - hit.at[0], s.at[1] - hit.at[1], s.at[2] - hit.at[2]);
+    if (d < near) { near = d; best = { pid: hit.pid, i }; }
+  });
+  return best;
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// LOOKING FROM ANOTHER SIDE: the model turned `k` quarters about the floor, so the drawing and the picking above need
+// know nothing about it. A part's holes keep their numbers. Pure.
+// ---------------------------------------------------------------------------------------------------------------
+export function viewFrom(parts, floor, k) {
+  const f = floorOf(floor);
+  let list = parts || []; let { w, d } = f;
+  for (let i = 0; i < ((k % 4) + 4) % 4; i++) {
+    const D = d;
+    list = list.map((p) => ({ ...p, rot: (p.rot + 1) % 4, x: D - p.z - footprint(p).d, z: p.x }));
+    [w, d] = [d, w];
+  }
+  return { parts: list, floor: { w, d } };
+}
+/** A cell of the model as it is seen from side `k`, and back again. `floor` is the model's own. */
+export function cellFrom(c, floor, k) {
+  const f = floorOf(floor); let { x, z } = c; let w = f.w / GRID; let d = f.d / GRID;
+  for (let i = 0; i < ((k % 4) + 4) % 4; i++) { [x, z] = [d - 1 - z, x]; [w, d] = [d, w]; }
+  return { x, z };
+}
+export function cellBack(c, floor, k) {
+  const v = viewFrom([], floor, k);
+  return cellFrom(c, v.floor, 4 - (((k % 4) + 4) % 4));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -668,7 +915,7 @@ export function matchBuilds(target, attempt, { colours = true, turns = true } = 
 // FILES: a build as a file for the Nimrod folder, and back; the CAD side's assemblies read in.
 // ---------------------------------------------------------------------------------------------------------------
 export const FILE_ABOUT = 'A model built from Nimrod parts in the brick builder. Sizes and places in mm on the 40 mm grid: '
-  + 'x along the width, y up, z toward the front; rot is quarter turns about the vertical; color is the theme\'s brick '
+  + 'x along the width, y up, z toward the front; tip is which side is up, then rot is quarter turns about the vertical; to is the part it is held to; color is the theme\'s brick '
   + 'color (theme1..theme5) or your own (#rrggbb).';
 
 /** The build as the text of a .json file (pretty: a person may open it). */
@@ -726,8 +973,13 @@ export const EXAMPLES = Object.freeze({
     P('p1', 'brick', 80, 80, 480, 0, 0), P('p2', 'brick', 80, 80, 480, 400, 0), P('p3', 'brick', 80, 80, 480, 0, 400),
     P('p4', 'brick', 80, 80, 480, 400, 400), P('p5', 'brick', 480, 480, 40, 0, 0, 'theme2'),
   ] }),
+  // From the printed pieces: a 160 plate, two 80 boxes and a wide tray in front: 160 x 160 x 85, so a 180 mm printer takes it.
+  organizer: Object.freeze({ name: 'Desk organizer', floor: { w: 320, d: 320 }, parts: [
+    P('p1', 'baseplate', 160, 160, 5, 80, 80, 'theme2'), P('p2', 'box4', 80, 80, 80, 80, 80), P('p3', 'box4', 80, 80, 80, 160, 80, 'theme3'),
+    P('p4', 'box4', 160, 80, 40, 80, 160),
+  ] }),
 });
-export const EXAMPLE_LABELS = Object.freeze({ desk: 'A desk', sideTable: 'A side table' });
+export const EXAMPLE_LABELS = Object.freeze({ desk: 'A desk', sideTable: 'A side table', organizer: 'A desk organizer' });
 /** An example as a new build of your own. */
 export function exampleBuild(key) {
   const e = EXAMPLES[key];

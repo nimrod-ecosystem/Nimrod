@@ -10,7 +10,12 @@
 //   MOUSE: the cursor follows the pointer over the model; a click puts the part there.
 //   TOUCH: a tap moves the cursor there; a tap on the same cell again puts the part (or "Put it here").
 //   KEYS: the arrows move the cursor, Enter or Space puts, R turns your part, Delete takes away, P picks up,
-//         Ctrl+Z / Ctrl+Y undo and redo, [ and ] change the part.
+//         Ctrl+Z / Ctrl+Y undo and redo, [ and ] change the part. With `sides`: T tips your part, N and Shift+N the next
+//         and last side it fits on, L slides it along, V looks from another side.
+//   SIDES (2026-12-24, `sides`; Mike: "make the pieces snap in place with each other"): pointing at the side of a part
+//         aims at the hole there, and the part in your hand goes against it, hole to hole, turned or tipped if that is
+//         the only way it fits. Where it cannot go, the press means the column as before. Off for Build it, whose
+//         models are stacked, so its buttons and presses are as they were.
 //   A SWITCH (next / previous / select): the light walks every button in order and a press presses the lit one, so
 //   every move above is reachable. With nothing lit, select puts the part.
 //   AGAINST dragging parts with a pointer: dragging is the hardest thing for a shaky hand and impossible with a switch,
@@ -20,7 +25,8 @@
 //   row-then-column scan over the floor, and "the next free spot" -- is the next step, not this one.
 
 import {
-  GRID, COLOURS, HAND_DEFAULT, createEditor, buildSvg, pickAt, specOf, sizeRows, colourCss, normalizeColour, heightAt,
+  GRID, COLOURS, HAND_DEFAULT, createEditor, buildSvg, pickAt, pickSpot, specOf, sizeRows, colourCss, normalizeColour, heightAt,
+  worldSockets, viewFrom, cellFrom, cellBack, MAX_PARTS, FLOOR_MAX,
 } from './brick_builder.js';
 import { nearestColor } from './color_picker.js';   // the swatches' spoken names (note FD 4)
 
@@ -44,12 +50,14 @@ const CSS = `
   color:var(--text-strong, var(--text));font:700 1rem/1.1 var(--font);cursor:pointer}
 .bb-btn[disabled]{opacity:.45;cursor:default}
 .bb-btn[data-act="put"]{border-color:var(--accent, var(--bb-edge));border-width:3px;font-size:1.1rem}
+.bb-btn[aria-pressed="true"]{outline:3px solid var(--text-strong, var(--text));outline-offset:1px}
 .bb-btn[data-lit="1"]{outline:4px solid var(--scan-ring, var(--focus, currentColor));outline-offset:2px;box-shadow:0 0 0 2px var(--surface)}
 .bb-sw{width:44px;height:44px;border-radius:10px;border:2px solid var(--bb-edge);background:var(--bk);cursor:pointer;padding:0}
 .bb-sw[aria-pressed="true"]{outline:3px solid var(--text-strong, var(--text));outline-offset:2px}
 .bb-sw[data-lit="1"]{outline:4px solid var(--scan-ring, var(--focus, currentColor));outline-offset:3px}
 .bb-own{display:inline-flex;align-items:center;gap:.3rem;font-weight:600}
 .bb-own input{width:44px;height:44px;padding:0;border:2px solid var(--bb-edge);border-radius:10px;background:var(--surface)}
+.bb-own input[type=text]{width:auto;padding:0 .5em;font:inherit;color:inherit}
 .bb-hand{margin:0;font-weight:700}
 .bb-say{margin:0;min-height:1.4em;font-weight:600;color:var(--text-strong, var(--text))}
 `;
@@ -65,12 +73,13 @@ const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</
 const ROW_WORDS = Object.freeze({
   w: ['Narrower', 'Wider'], l: ['Shorter', 'Longer'], h: ['Lower', 'Taller'],
 });
+const TIP_WORDS = Object.freeze(['', 'standing on its back', 'upside down', 'standing on its front', 'on its left side', 'on its right side']);
 /** "Brick, 80 × 40 × 40 mm, theme colour 2" -- the hand in words. */
 export function handWords(hand) {
   const spec = specOf(hand);
   const c = normalizeColour(hand.colour);
   const i = COLOURS.indexOf(c);
-  return `${spec.title}${hand.rot ? `, turned ${hand.rot * 90}°` : ''}, ${i >= 0 ? `theme color ${i + 1}` : `your own color`}`;
+  return `${spec.title}${hand.tip ? `, ${TIP_WORDS[hand.tip]}` : ''}${hand.rot ? `, turned ${hand.rot * 90}°` : ''}, ${i >= 0 ? `theme color ${i + 1}` : `your own color`}`;
 }
 
 /**
@@ -82,20 +91,26 @@ export function handWords(hand) {
  *   extraHtml      the host's own rows (buttons with data-act), put at the end of the side
  *   sockets        draw sockets (default true)
  *   hide           acts not to offer (e.g. ['pickUp'] in a game)
+ *   sides          true: parts can go on the sides of others, be tipped, and be looked at from every side (default false)
+ *   marks()        what the holes to show are, or null: [{ key, pid, i, on, lit }]. While it gives a list the model is faint,
+ *                  its holes are what a press is for, and pressing one is onAct('joint', { dataset: { joint: key } })
  *   onPress()      any press at all (the host's "being played")
  */
 export function mountBuilderView(host, opts = {}) {
   const doc = opts.doc || host.ownerDocument || document;
   ensureBuilderStyle(doc);
-  const hide = new Set(opts.hide || []);
+  const hide = new Set([...(opts.hide || []), ...(opts.sides ? [] : ['sidePrev', 'sideNext', 'slide', 'view', 'tip'])]);
   let dead = false;
   let lit = -1;
   let say = '';
   let lastSvg = '';
   let inPress = false;
+  let from = 0;              // which side the model is looked at from, quarter turns
+  let miss = '';             // the last hole pointed at that the hand does not fit, so it is worked out once
   const ed = createEditor(opts.build || null, {
     hand: opts.hand || HAND_DEFAULT,
     onChange: (b, what) => {
+      miss = '';
       if (what !== 'cursor' && what !== 'hand') { try { opts.onChange?.(b, what); } catch (err) { console.error('brick builder: onChange', err); } }
       if (!inPress) render();
     },
@@ -108,11 +123,12 @@ export function mountBuilderView(host, opts = {}) {
     + '<div class="bb-row" data-group="move"><p class="bb-lab">Where</p>'
     + `${btn('up', '↗ Back', ' aria-label="Move back"')}${btn('left', '↖ Left', ' aria-label="Move left"')}`
     + `${btn('right', '↘ Right', ' aria-label="Move right"')}${btn('down', '↙ Front', ' aria-label="Move to the front"')}`
-    + `${btn('put', '⬇ Put it here')}</div>`
+    + `${btn('put', '⬇ Put it here')}${btn('sidePrev', '◀ Side')}${btn('sideNext', 'Side ▶')}${btn('slide', 'Slide it along')}`
+    + `${btn('view', '⟳ See another side')}</div>`
     + '<div class="bb-row" data-group="here"><p class="bb-lab">The part here</p>'
     + `${btn('pickUp', 'Pick up')}${btn('turnHere', '↻ Turn this one')}${btn('paint', 'Paint it')}${btn('remove', 'Take away')}</div>`
     + '<div class="bb-row" data-group="hand"><p class="bb-lab">In your hand: <span class="bb-hand" data-hand></span></p>'
-    + `${btn('partPrev', '◀ Part')}${btn('partNext', 'Part ▶')}${btn('turn', '↻ Turn')}`
+    + `${btn('partPrev', '◀ Part')}${btn('partNext', 'Part ▶')}${btn('turn', '↻ Turn')}${btn('tip', '⤵ Tip it')}`
     + ['w', 'l', 'h'].map((r) => `${btn(`${r}-`, ROW_WORDS[r][0])}${btn(`${r}+`, ROW_WORDS[r][1])}`).join('') + '</div>'
     + `<div class="bb-row" data-group="colour"><p class="bb-lab">Color</p>${hide.has('colour') ? '' : COLOURS.map((c, i) => `<button type="button" class="bb-sw" data-act="colour" data-colour="${c}" aria-label="Theme color ${i + 1}" style="--bk:${colourCss(c)}"></button>`).join('')}`
     + `${hide.has('ownColour') ? '' : '<label class="bb-own">Your own <input type="color" data-own value="#c07a3e"></label>'}</div>`
@@ -133,7 +149,14 @@ export function mountBuilderView(host, opts = {}) {
     if (dead) return;
     const b = ed.get();
     const hand = ed.hand();
-    const svg = buildSvg(b.parts, { floor: b.floor, cursor: ed.cursor(), ghost: ed.ghost(), sockets: opts.sockets !== false,
+    const marked = opts.marks?.() || null;
+    const seen = viewFrom(b.parts, b.floor, from);
+    const g = marked ? null : ed.ghost();
+    const spot = ed.spot();
+    const hole = (pid, i) => worldSockets(seen.parts.find((p) => p.id === pid))[i];
+    const svg = buildSvg(seen.parts, { floor: seen.floor, cursor: marked || spot ? null : cellFrom(ed.cursor(), b.floor, from),
+      ghost: g && viewFrom([g], b.floor, from).parts[0], aim: spot && !marked ? hole(spot.pid, spot.i) : null,
+      marks: marked && marked.map((m) => ({ ...m, ...hole(m.pid, m.i) })), sockets: opts.sockets !== false,
       title: `${b.name}: ${b.parts.length} part${b.parts.length === 1 ? '' : 's'}` });
     if (svg !== lastSvg) { board.innerHTML = svg; lastSvg = svg; }
     board.setAttribute('aria-label', `${b.name}, ${b.parts.length} part${b.parts.length === 1 ? '' : 's'}. The cursor is ${cursorWords()}.`);
@@ -145,6 +168,7 @@ export function mountBuilderView(host, opts = {}) {
       el.hidden = !rows.includes(r);
       if (r === 'h') el.textContent = hand.part === 'baseplate' ? (d === '-' ? 'Thinner' : 'Thicker') : ROW_WORDS.h[d === '-' ? 0 : 1];
     }
+    const sl = root.querySelector('[data-act="slide"]'); if (sl) sl.disabled = !spot;
     const here = ed.here();
     for (const a of ['pickUp', 'turnHere', 'paint', 'remove']) { const el = root.querySelector(`[data-act="${a}"]`); if (el) el.disabled = !here; }
     const u = root.querySelector('[data-act="undo"]'); if (u) u.disabled = !ed.canUndo();
@@ -171,6 +195,8 @@ export function mountBuilderView(host, opts = {}) {
     return nearestColor(hex)?.name || '';
   }
   function cursorWords() {
+    const s = ed.spot();
+    if (s) return `on the side of a ${specOf(ed.here()).label.toLowerCase()}`;
     const c = ed.cursor();
     const here = ed.here();
     const h = heightAt(ed.get().parts, c.x, c.z);
@@ -187,16 +213,32 @@ export function mountBuilderView(host, opts = {}) {
     render();
     return ok;
   }
+  /** The cursor one cell over, as it is seen from this side. */
+  function move(dx, dz) {
+    const { floor } = ed.get(); const c = ed.cursor(); const v = cellFrom(c, floor, from);
+    const to = cellBack({ x: v.x + dx, z: v.z + dz }, floor, from);
+    return ed.moveCursor(to.x - c.x, to.z - c.z);
+  }
+  /** What the snapped part would do, in words. */
+  function snapWords() {
+    const g = ed.ghost(); const h = ed.hand(); const s = ed.spot();
+    if (!g || !s) return 'It does not fit there.';
+    const n = worldSockets(ed.here())[s.i].n;
+    const where = n[1] ? 'underneath' : 'on the side of';
+    return `It would go ${where} the ${specOf(ed.here()).label.toLowerCase()}${(g.rot !== h.rot || (g.tip || 0) !== (h.tip || 0)) ? ', turned to fit' : ''}.`;
+  }
   function doPress(act, el) {
     let ok = false;
     switch (act) {
-      case 'left': ok = ed.moveCursor(-1, 0); break;
-      case 'right': ok = ed.moveCursor(1, 0); break;
-      case 'up': ok = ed.moveCursor(0, -1); break;
-      case 'down': ok = ed.moveCursor(0, 1); break;
+      case 'left': ok = move(-1, 0); break;
+      case 'right': ok = move(1, 0); break;
+      case 'up': ok = move(0, -1); break;
+      case 'down': ok = move(0, 1); break;
       case 'put': {
+        const fits = !!ed.ghost(); const full = ed.get().parts.length >= MAX_PARTS;
         ok = ed.put();
-        tell(ok ? `Put down: ${specOf(ed.hand()).title}.` : 'The model is full: take a part away first.');
+        tell(ok ? `Put down: ${specOf(ed.hand()).title}.` : full ? 'The model is full: take a part away first.' : !fits ? 'It does not fit there.'
+          : `That would be past the biggest floor, ${(FLOOR_MAX * GRID) / 1000} m.`);
         break;
       }
       case 'pickUp': ok = ed.pickUp(); tell(ok ? `In your hand: ${specOf(ed.hand()).title}. Put it down somewhere.` : 'Nothing here to pick up.'); break;
@@ -204,6 +246,13 @@ export function mountBuilderView(host, opts = {}) {
       case 'paint': ok = ed.paint(); tell(ok ? 'Painted.' : (ed.here() ? 'It is that color already.' : 'Nothing here to paint.')); break;
       case 'remove': ok = ed.remove(); tell(ok ? 'Taken away.' : 'Nothing here to take away.'); break;
       case 'turn': ok = ed.turnHand(); break;
+      case 'tip': ok = ed.tipHand(); break;
+      case 'sidePrev': case 'sideNext':
+        ok = ed.stepSpot(act === 'sideNext' ? 1 : -1);
+        tell(ok ? snapWords() : 'There is no side it fits on. Put a part down first, or change the one in your hand.');
+        break;
+      case 'slide': ok = ed.slide(); if (ok) tell(snapWords()); break;
+      case 'view': from = (from + 1) % 4; ok = true; tell(from ? `Seen from side ${from + 1} of 4.` : 'Seen from the front.'); break;
       case 'partPrev': ok = ed.cyclePart(-1); break;
       case 'partNext': ok = ed.cyclePart(1); break;
       case 'w-': case 'w+': case 'l-': case 'l+': case 'h-': case 'h+':
@@ -218,7 +267,7 @@ export function mountBuilderView(host, opts = {}) {
       default:
         try { ok = !!opts.onAct?.(act, el); } catch (err) { console.error('brick builder: onAct', err); }
     }
-    if (['partPrev', 'partNext', 'turn', 'colour', 'w-', 'w+', 'l-', 'l+', 'h-', 'h+'].includes(act) && ok) tell(`In your hand: ${handWords(ed.hand())}.`);
+    if (['partPrev', 'partNext', 'turn', 'tip', 'colour', 'w-', 'w+', 'l-', 'l+', 'h-', 'h+'].includes(act) && ok) tell(`In your hand: ${handWords(ed.hand())}.`);
     return ok;
   }
 
@@ -249,23 +298,44 @@ export function mountBuilderView(host, opts = {}) {
     pt.x = e.clientX; pt.y = e.clientY;
     const p = pt.matrixTransform(m.inverse());
     const b = ed.get();
-    return pickAt(b.parts, b.floor, p.x, p.y);
+    const seen = viewFrom(b.parts, b.floor, from);
+    const hit = pickAt(seen.parts, seen.floor, p.x, p.y);
+    if (!hit) return null;
+    return { ...hit, ...cellBack(hit, b.floor, from), spot: opts.sides ? pickSpot(seen.parts, seen.floor, p.x, p.y) : null };
+  }
+  /** Aim where the pointer is: at the hole on the side it is on, where the hand fits; else at the cell. True when it moved. */
+  function aim(hit) {
+    let moved = false;
+    inPress = true;     // one drawing for the two steps below
+    try {
+      const k = hit.spot && `${hit.spot.pid}.${hit.spot.i}`;
+      if (k && k !== miss) {
+        moved = ed.setSpot(hit.spot.pid, hit.spot.i);
+        if (!ed.ghost()) { ed.setCursor(hit.x, hit.z); miss = k; }
+      } else moved = ed.setCursor(hit.x, hit.z);
+    } finally { inPress = false; }
+    if (moved) render();
+    return moved;
   }
   function onBoardDown(e) {
     if (dead) return;
     try { root.focus({ preventScroll: true }); } catch { /* fine */ }
+    if (opts.marks?.()) {
+      const m = e.target.closest?.('[data-joint]');
+      if (m) { e.preventDefault(); press('joint', m); }
+      return;
+    }
     const hit = pickFor(e);
     if (!hit) return;
     e.preventDefault();
-    const c = ed.cursor();
     // A press on the cell the cursor is on puts the part; anywhere else moves the cursor (a mouse is already there).
-    if (hit.x === c.x && hit.z === c.z) press('put');
-    else { try { opts.onPress?.('cursor'); } catch { /* fine */ } ed.setCursor(hit.x, hit.z); }
+    if (!aim(hit)) press('put');
+    else { try { opts.onPress?.('cursor'); } catch { /* fine */ } }
   }
   function onBoardMove(e) {
-    if (dead || e.pointerType !== 'mouse') return;
+    if (dead || e.pointerType !== 'mouse' || opts.marks?.()) return;
     const hit = pickFor(e);
-    if (hit) ed.setCursor(hit.x, hit.z);
+    if (hit) aim(hit);
   }
   function onClick(e) {
     const b = e.target.closest?.('[data-act]');
@@ -282,7 +352,8 @@ export function mountBuilderView(host, opts = {}) {
     tell(`In your hand: ${handWords(ed.hand())}.`);
   }
   const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'put', ' ': 'put',
-    r: 'turn', R: 'turn', Delete: 'remove', Backspace: 'remove', p: 'pickUp', P: 'pickUp', '[': 'partPrev', ']': 'partNext' };
+    r: 'turn', R: 'turn', Delete: 'remove', Backspace: 'remove', p: 'pickUp', P: 'pickUp', '[': 'partPrev', ']': 'partNext',
+    ...(opts.sides ? { t: 'tip', T: 'tip', n: 'sideNext', N: 'sidePrev', l: 'slide', L: 'slide', v: 'view', V: 'view' } : {}) };
   function onKey(e) {
     if (dead) return;
     const t = e.target;

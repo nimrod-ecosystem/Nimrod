@@ -155,7 +155,7 @@ export const DEFAULTS = Object.freeze({
 //                  Any (2026-11-22, Mike) lifts the limit for a player who wants longer words; the
 //                  default stays 5 for the reason above. AGAINST keeping 5: somebody who is good at
 //                  this meets the top of the list sooner. That person is one setting away from Any.
-//                  AUTO SINCE 2026-12-24 (row 2.755; Mike, on medium: "maybe a little easy"). The limit was a second level
+//                  AUTO SINCE 2026-12-24 (row 2.762; Mike, on medium: "maybe a little easy"). The limit was a second level
 //                  nobody was told about: a start of medium or hard still stopped at five letters. So it follows their start:
 //                  no limit for medium and hard, 5 for easy, very easy, and somebody whose start was not said. A number
 //                  picked here is kept.

@@ -83,6 +83,18 @@ export const PARTS = Object.freeze({
   plateI: Object.freeze({ label: 'Straight joiner plate', rows: ['width'], min: { width: 80 } }),
   plateL: Object.freeze({ label: 'Corner joiner plate', rows: ['width', 'length'], min: { width: 80, length: 80 } }),
   plateT: Object.freeze({ label: 'T joiner plate', rows: ['width', 'length'], min: { width: 120, length: 80 } }),
+  // snap building (2026-12-24): the boxes and frames the CAD side makes (modl_brackets_v2.py KINDS, the plain set of
+  // modl_brackets_v3.py): 5 mm walls inside a 40 mm grid envelope, so boxes stand side by side with their holes in line.
+  // The printed ones are 80 and 160 square; the same rule makes any size in 40 mm steps. Their lids are not here: a
+  // lid sits inside a rim, off the grid.
+  box4: Object.freeze({ label: 'Open box', rows: ['width', 'length', 'height'], min: { width: 80, length: 80 } }),
+  box3: Object.freeze({ label: 'Box, open front', rows: ['width', 'length', 'height'], min: { width: 80, length: 80 } }),
+  frame4: Object.freeze({ label: 'Frame, four walls', rows: ['width', 'length', 'height'], min: { width: 80, length: 80 } }),
+  corner: Object.freeze({ label: 'Large corner', rows: ['width', 'length', 'height'], min: { width: 80, length: 80 } }),
+});
+// Which sides of its envelope each of those has: x0 left, x1 right, y0 floor, z0 back, z1 front.
+const BOX_SIDES = Object.freeze({
+  box4: ['y0', 'z0', 'z1', 'x0', 'x1'], box3: ['y0', 'z0', 'x0', 'x1'], frame4: ['z0', 'z1', 'x0', 'x1'], corner: ['y0', 'z0', 'x0'],
 });
 export const PART_IDS = Object.freeze(Object.keys(PARTS));
 const PLATE_SHAPE = Object.freeze({ plateI: 'I', plateL: 'L', plateT: 'T' });
@@ -168,7 +180,7 @@ export function partSpec(o = BRICKS_DEFAULTS) {
   const w = Math.max(min.width || 0, sizeOf(o.width, BRICKS_DEFAULTS.width));
   const l = Math.max(min.length || 0, sizeOf(o.length, BRICKS_DEFAULTS.length));
   let dims;
-  if (p === 'brick') dims = [w, l, sizeOf(o.height, BRICKS_DEFAULTS.height)];
+  if (p === 'brick' || BOX_SIDES[p]) dims = [w, l, sizeOf(o.height, BRICKS_DEFAULTS.height)];
   else if (p === 'baseplate') dims = [w, l, THICKNESSES.includes(Number(o.thickness)) ? Number(o.thickness) : BRICKS_DEFAULTS.thickness];
   else if (p === 'lbracket') dims = [w, GRID, GRID];
   else if (p === 'corner3') dims = [GRID, GRID, GRID];
@@ -272,9 +284,91 @@ export function plateCells(shape, w, d) {
   return [...Array.from({ length: n }, (_, i) => [i, 0]), ...Array.from({ length: m - 1 }, (_, j) => [0, j + 1])];
 }
 
+// ---------------------------------------------------------------------------------------------------------------
+// snap building (2026-12-24): WHERE A PART'S HOLES ARE, every one of them, as nimrod_bricks.py `sockets()` lists them.
+// Two parts join where a hole of one meets a hole of the other face to face: that is what snapping, the dowel count
+// and the merged print all read.
+// ---------------------------------------------------------------------------------------------------------------
+export const GUSSET = 8;            // the fillet in a bracket's or box's inside corners (the CAD source's GUSSET)
+/** A part's walls, each `{ axis, a, b, u0, u1, v0, v1 }`: `a`..`b` thick on `axis`, the other two axes in x, y, z order. */
+function partWalls(spec) {
+  const [w, d, h] = spec.dims;
+  const T = PANEL_T;
+  const side = (s) => {
+    const lo = s[1] === '0';
+    if (s[0] === 'x') return { axis: 0, a: lo ? 0 : w - T, b: lo ? T : w, u0: 0, u1: h, v0: 0, v1: d };
+    if (s[0] === 'y') return { axis: 1, a: lo ? 0 : h - T, b: lo ? T : h, u0: 0, u1: w, v0: 0, v1: d };
+    return { axis: 2, a: lo ? 0 : d - T, b: lo ? T : d, u0: 0, u1: w, v0: 0, v1: h };
+  };
+  if (BOX_SIDES[spec.part]) return BOX_SIDES[spec.part].map(side);
+  if (spec.part === 'lbracket') return ['z0', 'y0'].map(side);
+  if (spec.part === 'corner3') return ['z0', 'x0', 'y0'].map(side);
+  if (spec.part === 'baseplate') return [{ axis: 1, a: 0, b: h, u0: 0, u1: w, v0: 0, v1: d }];
+  return plateCells(spec.shape, w, d).map(([i, j]) => ({ axis: 1, a: 0, b: h, u0: i * GRID, u1: (i + 1) * GRID, v0: j * GRID, v1: (j + 1) * GRID }));
+}
+const point = (axis, t, u, v) => (axis === 0 ? [t, u, v] : axis === 1 ? [u, t, v] : [u, v, t]);
+/**
+ * Every hole mouth: `{ at: [x, y, z], n: [nx, ny, nz], bore, deep }`. `bore` numbers the hole through the part (its two
+ * mouths share it) and `deep` is how long that hole is: a 5 mm wall has room for one dowel, not one from each side. Pure.
+ */
+export function partSockets(spec) {
+  const [w, d, h] = spec.dims;
+  const walls = spec.part === 'brick'
+    ? [{ axis: 1, a: 0, b: h, u0: 0, u1: w, v0: 0, v1: d }, { axis: 2, a: 0, b: d, u0: 0, u1: w, v0: 0, v1: h }, { axis: 0, a: 0, b: w, u0: 0, u1: h, v0: 0, v1: d }]
+    : partWalls(spec);
+  const out = []; let bore = 0;
+  for (const q of walls) for (const u of centres(q.u0, q.u1)) for (const v of centres(q.v0, q.v1)) {
+    for (const [t, s] of [[q.b, 1], [q.a, -1]]) out.push({ at: point(q.axis, t, u, v), n: point(q.axis, s, 0, 0), bore, deep: q.b - q.a });
+    bore += 1;
+  }
+  return out;
+}
+/** The fillets in a part's inside corners: `{ run, r0, r1, ca, a, da, cb, b, db }`: along `run`, from the corner line at a, b, reaching da and db (mm, signed). */
+export function partGussets(spec) {
+  const sides = BOX_SIDES[spec.part] || (spec.part === 'lbracket' ? ['y0', 'z0'] : spec.part === 'corner3' ? ['y0', 'z0', 'x0'] : []);
+  const [w, d, h] = spec.dims; const size = [w, h, d]; const ax = { x: 0, y: 1, z: 2 };
+  const has = (axis, end) => sides.includes(`${'xyz'[axis]}${end}`);
+  const out = [];
+  for (let i = 0; i < sides.length; i++) for (let j = i + 1; j < sides.length; j++) {
+    const [ca, cb] = [ax[sides[i][0]], ax[sides[j][0]]];
+    if (ca === cb) continue;
+    const inner = (c, s) => (s[1] === '0' ? [PANEL_T, 1] : [size[c] - PANEL_T, -1]);
+    const [a, da] = inner(ca, sides[i]); const [b, db] = inner(cb, sides[j]);
+    const run = 3 - ca - cb;
+    out.push({ run, r0: has(run, 0) ? PANEL_T : 0, r1: has(run, 1) ? size[run] - PANEL_T : size[run], ca, a, da: da * GUSSET, cb, b, db: db * GUSSET });
+  }
+  return out;
+}
+
+const FACE_OF = (n) => (n[1] === 1 ? 'top' : n[2] === 1 ? 'left' : n[0] === 1 ? 'right' : null);
+/** Give each box the holes that lie on its three seen faces (top, front, right). Pure. */
+export function socketsOnBoxes(boxes, sockets) {
+  const lo = ['x0', 'y0', 'z0']; const hi = ['x1', 'y1', 'z1'];
+  for (const s of sockets) {
+    const face = FACE_OF(s.n);
+    if (!face) continue;
+    const a = s.n.findIndex((v) => v !== 0);
+    const b = boxes.find((q) => q[hi[a]] === s.at[a] && [0, 1, 2].every((c) => c === a || (s.at[c] > q[lo[c]] && s.at[c] < q[hi[c]])));
+    if (b) b.sockets.push({ face, at: s.at });
+  }
+  return boxes;
+}
+
 /** The boxes a part is drawn as (pure). */
 export function partBoxes(spec) {
   const [w, d, h] = spec.dims;
+  if (BOX_SIDES[spec.part]) {
+    // Walls that do not overlap: the floor whole, the back and front between floor and rim, the sides between those.
+    const has = (s) => BOX_SIDES[spec.part].includes(s);
+    const T = PANEL_T; const y0 = has('y0') ? T : 0; const z0 = has('z0') ? T : 0; const z1 = has('z1') ? d - T : d;
+    const out = [];
+    if (has('y0')) out.push(box(0, 0, 0, w, T, d));
+    if (has('z0')) out.push(box(0, y0, 0, w, h, T));
+    if (has('z1')) out.push(box(0, y0, d - T, w, h, d));
+    if (has('x0')) out.push(box(0, y0, z0, T, h, z1));
+    if (has('x1')) out.push(box(w - T, y0, z0, w, h, z1));
+    return socketsOnBoxes(out, partSockets(spec));
+  }
   switch (spec.part) {
     case 'brick': return [sideSockets(frontSockets(topSockets(box(0, 0, 0, w, h, d))))];
     case 'baseplate': return [topSockets(box(0, 0, 0, w, h, d))];

@@ -26,6 +26,7 @@ import { createWordLevel } from '../word_filter.js';
 import { creditWords } from '../definition_credit.js';
 import { spellAloud } from '../spell_aloud.js';
 import { askButton, listenForAsk, factsFromAsked, ASK_FIELD, ASKED_PACK_PREFIX } from '../ask_more.js';   // "Ask for more" (row 2.710)
+import { createFactPoints, FACT_POINTS_FIELD } from '../fact_points.js';   // a point for one opened by a press
 export { loadResearch, forgetResearchForTest };
 
 export const DYK_TYPE = 'didyouknow';
@@ -40,7 +41,7 @@ export const DYK_BIBLES = Object.freeze(['any', 'Douay-Rheims', 'King James Vers
 // to be worth a glance; slower for a panel that sits in a corner, never faster than 15 s (a card must be readable).
 export const DYK_EVERY = Object.freeze([0, 15000, 30000, 60000, 120000, 300000, 900000]);
 export const DYK_DEFAULTS = Object.freeze({ show: 'all', topics: '', wordLevel: 'all', onlyChecked: true, everyMs: 60000,
-  readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims' });
+  readAloud: false, showSource: true, sameOrder: false, showAsk: true, bible: 'Douay-Rheims', factPoints: FACT_POINTS_FIELD.default });
 // The credit that stands whatever the row says (note FV): where the words' meanings come from.
 export const DYK_CREDITS = 'Word meanings are based on Open English WordNet 2025 (Global WordNet Association, CC BY 4.0), reworded.';
 
@@ -64,6 +65,7 @@ export const DYK_SETTINGS = [
   { key: 'readAloud', label: 'Read each one aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
   { key: 'showSource', label: 'Say where it came from', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No',
     note: DYK_CREDITS },
+  FACT_POINTS_FIELD,
   ASK_FIELD,
   { key: 'onlyChecked', label: 'Only checked facts and quotes', default: true, level: 'advanced', onLabel: 'Yes', offLabel: 'No',
     note: 'Every fact and quote is checked against a source. One the check found wrong is never shown, whatever this says.' },
@@ -85,6 +87,7 @@ export function dykConfig(s = {}) {
   c.topics = typeof c.topics === 'string' ? c.topics : '';
   c.onlyChecked = c.onlyChecked !== false; c.readAloud = c.readAloud === true; c.showSource = c.showSource !== false;
   c.sameOrder = c.sameOrder === true; c.showAsk = c.showAsk !== false;
+  c.factPoints = FACT_POINTS_FIELD.options.some((o) => o.value === Number(c.factPoints)) ? Number(c.factPoints) : FACT_POINTS_FIELD.default;
   return c;
 }
 
@@ -193,7 +196,7 @@ export function cardWords(item) {
  * `state` is `{ get, set }` (the panel's own row: its settings and where it was).
  */
 export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instanceId = DYK_TYPE, rand = Math.random,
-  wordsAllowed = () => null, askHtml = () => '', now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
+  wordsAllowed = () => null, askHtml = () => '', facts = null, now = () => new Date(), setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (h) => clearTimeout(h) } = {}) {
   let index = null;
   let base = null;       // the site's packs
   let extra = [];        // the facts from what this login asked for (row 2.710), once a person has passed them
@@ -256,6 +259,8 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       </div></div>`;
   }
   function sayNow() { const it = current(); if (it) { try { say(cardWords(it)); } catch (err) { console.error('didyouknow: say', err); } } }
+  /** "Read it", or `select`: a press on the card that is up, so it counts as opening it. */
+  function sayPressed() { facts?.opened(current()); sayNow(); }
   function move(d, { auto = false } = {}) {
     if (!list.length) return;
     const to = pos() % list.length + d;
@@ -272,6 +277,8 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
       state?.set?.({ pos: ((to % list.length) + list.length) % list.length });
     }
     render();
+    // Opened by a press, it can be worth a point (fact_points.js); one that comes by itself only ends the wait for the last.
+    if (auto) facts?.closed(); else facts?.opened(current());
     if (cfg().readAloud) sayNow();     // on a press and on the timer alike: "Read each one aloud" means each
     arm();
     return auto;
@@ -280,14 +287,14 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     const b = e.target?.closest?.('[data-dyk-act]');
     if (!b || b.disabled) return;
     const act = b.getAttribute('data-dyk-act');
-    if (act === 'next') move(1); else if (act === 'prev') move(-1); else if (act === 'say') sayNow();
+    if (act === 'next') move(1); else if (act === 'prev') move(-1); else if (act === 'say') sayPressed();
   };
   mount?.addEventListener?.('click', onClick);
   render();
   const ready = Promise.resolve().then(() => getIndex()).then((ix) => { if (torn) return; base = ix; index = joined(); recompute(); render(); arm(); },
     () => { if (torn) return; base = { items: [] }; index = joined(); recompute(); render(); });
   return {
-    next: () => move(1), prev: () => move(-1), say: sayNow,
+    next: () => move(1), prev: () => move(-1), say: sayPressed,
     /** The settings changed: the list and the timer follow, and the card shown stays when it still may be. */
     refresh() { recompute(); render(); arm(); },
     /** The facts from what was asked for (a new list replaces the last). */
@@ -351,6 +358,7 @@ registerModule(
     const words = createWordLevel({ makeState: ctx.makeState, who: ctx });
     let offWords = () => {};
     let offAsk = () => {};
+    let facts = null;
     let asked = null;      // the reviews of the asked-for packs only (pack_reviews.js `only`)
     const here = { state, extra: () => panel?.extra?.() || [] };
     return {
@@ -358,7 +366,8 @@ registerModule(
         words.load().then(() => panel?.refresh());
         let was = words.get();
         offWords = words.subscribe(() => { const now = words.get(); if (now !== was) { was = now; panel?.refresh(); } });
-        panel = mountDidYouKnow(mount, { getIndex: sharedResearch, state, instanceId: ctx.instanceId,
+        facts = createFactPoints({ makeEvents: ctx.makeEvents, bus, points: () => dykConfig(state.get?.() || {}).factPoints });
+        panel = mountDidYouKnow(mount, { facts, getIndex: sharedResearch, state, instanceId: ctx.instanceId,
           wordsAllowed: () => words.get(),
           askHtml: (c) => askButton(ctx, c),
           rand: typeof ctx.rand === 'function' ? ctx.rand : Math.random,
@@ -392,6 +401,7 @@ registerModule(
       destroy() {
         if (live.includes(here)) live.splice(live.indexOf(here), 1);
         try { panel?.destroy(); } catch { /* gone */ } panel = null;
+        facts?.destroy(); facts = null;
         offAsk(); try { asked?.destroy?.(); } catch { /* gone */ } asked = null;
         try { offWords(); } catch { /* gone */ } try { words.destroy(); } catch { /* gone */ }
       },

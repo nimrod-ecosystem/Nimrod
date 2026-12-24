@@ -76,7 +76,7 @@ export function mountAdulting(root, {
     await state.load().catch(() => {});
 
     instance = mountModule('quests', {
-      mount: host, bus, state, events, user, profileId: p.id,
+      mount: host, bus, state, events, user, profileId: p.id, startTab: 'tasks',
       makeState: (key, opts) => makeState(key, opts, p.id),
       makeEvents: (key, opts) => makeEvents(key, opts, p.id),
     });

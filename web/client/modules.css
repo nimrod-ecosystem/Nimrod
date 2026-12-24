@@ -768,7 +768,7 @@
 .sprint .s-foot{font-size:.8rem;color:var(--text-muted);text-align:center}
 
 /* quests (the quest board / points economy) */
-.quests{display:flex;flex-direction:column;gap:8px;width:100%}
+.quests{display:flex;flex-direction:column;gap:8px;width:100%;box-sizing:border-box;padding:8px 10px}
 .quests .q-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .quests .q-balance{display:flex;align-items:baseline;gap:6px}
 .quests .q-balance b{font-size:2.6rem;font-weight:800;line-height:1;color:var(--text-strong);font-variant-numeric:tabular-nums}
@@ -783,7 +783,7 @@
 .quests .q-subjects{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px;font-size:.74rem;color:var(--text-muted)}
 .quests .q-subj b{color:var(--text-soft);font-weight:700}
 .quests .q-flash{min-height:1.2em;font-size:.85rem;font-weight:600;color:var(--link)}
-.quests .q-tabs{display:flex;gap:6px}
+.quests .q-tabs{display:flex;flex-wrap:wrap;gap:6px}
 .quests .q-tab{flex:1;padding:6px 8px;border:1px solid var(--border);border-radius:9px;background:var(--surface);
   color:var(--text);font:inherit;font-size:.85rem;font-weight:600;cursor:pointer}
 .quests .q-tab.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
@@ -797,6 +797,10 @@
 .quests .q-item:hover:not(:disabled){background:var(--surface-alt)}
 .quests .q-item:disabled{opacity:.45;cursor:not-allowed}
 .quests .q-item[data-kind="Penalty"]{border-color:var(--accent-warm)}
+.quests .q-goal{cursor:default}
+.quests .q-goal .q-item-main{flex:1}
+.quests .q-goal-note{margin:8px 0 0}
+.quests .q-collect{font:inherit;font-weight:700;min-height:44px;padding:6px 14px;border-radius:9px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);cursor:pointer;white-space:nowrap}
 .quests .q-item-main{display:flex;flex-direction:column;gap:1px;min-width:0}
 .quests .q-item-name{font-weight:600;font-size:.9rem}
 .quests .q-item-note{font-size:.74rem;color:var(--text-muted)}

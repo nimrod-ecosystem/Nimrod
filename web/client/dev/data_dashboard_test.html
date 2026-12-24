@@ -341,7 +341,7 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     const { readyMadeHTML } = await import('../home.js');
     const rm = document.createElement('div'); rm.innerHTML = readyMadeHTML();
     check('*** the Dashboards page offers the ready-made ones, Your data among them, each to try then keep ***',
-      !!rm.querySelector('[data-ready-key="data"][href="/modules?example=data"]') && !rm.querySelector('[data-ready-key="start"]')
+      !!rm.querySelector('[data-ready-key="data"][href="/home?example=data"]') && !rm.querySelector('[data-ready-key="start"]')
       && rm.querySelectorAll('[data-ready-key]').length === D.EXAMPLE_ORDER.length - 1, rm.innerHTML.slice(0, 200));
     dm.destroy(); info.destroy();
 
