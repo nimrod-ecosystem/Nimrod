@@ -45,8 +45,9 @@ import {
   sumEarned, sumSpent, sumMinutes, sumPoints, weekStart,
   DEFAULT_CURRENCIES, DEFAULT_EXCHANGES, EXCHANGE_TYPE,
   checkExchange, exchangeParts, currencyOf,
-  INFLATION_DEFAULTS, INFLATION_PERIODS, inflationConfig, inflatedPrice, priceHistory,
+  INFLATION_DEFAULTS, INFLATION_PERIODS, inflationConfig, inflatedPrice, priceHistory, dayKey,
 } from '../points.js';
+import { GOAL_SETTINGS, goalConfig, goalsToday, questTag, QUEST_TAG } from '../quest_goals.js';   // today's quests (2026-12-24)
 
 export const SOURCE = 'quests';
 
@@ -132,6 +133,7 @@ const rateLabel = (rate) => (rate >= 1
 const PERIOD_WORD = { week: 'week', month: 'month', year: 'year' };
 export const INFLATION_RATES = [1, 2, 5, 10];
 export const QUESTS_SETTINGS = [
+  ...GOAL_SETTINGS,
   { key: 'exchangeRate', label: `Trading ${HOME_CUR.name} for ${PLAY_CUR.name} points`,
     kind: 'choice', default: 1, level: 'advanced',
     options: [0.5, 1, 2].map((value) => ({ value, label: rateLabel(value) })) },
@@ -320,7 +322,11 @@ registerModule(
     let pointsPerHour = 60;
     let exchangeRate = 1;         // the one setting — how much Play one School buys
     let choiceAsked = false;      // has the one-time "School only is a choice" notice been answered
-    let tab = 'tasks';
+    // Today's quests first: they are what changes, and what a game just moved. A page about tasks asks for those (adulting.js).
+    let tab = ctx.startTab === 'tasks' ? 'tasks' : 'today';
+    let goalCfg = goalConfig();
+    const collecting = new Set(); // extras on their way, so a second press before the first is saved pays nothing
+    let dayTimer = null;
     let doubling = false;         // the x2 toggle, only offered on double-eligible tasks
     let pendingBuy = null;        // index of a reward awaiting its confirm tap
     let pendingBuyAt = null;      // when it was armed — MIKE_CHANGE_LIST.md §0a item 6
@@ -359,6 +365,23 @@ registerModule(
         ? (res.value >= 0 ? `+${res.value} — ${t.task}` : `${res.value} — ${t.task}`)
         : 'Could not save that — try again.';
       doubling = false;
+      render();
+    }
+
+    // ---- today's quests (quest_goals.js) ----
+    const today = () => dayKey(new Date(now()).toISOString());
+    const goals = () => goalsToday(events(), goalCfg, today());
+    async function collect(id) {
+      const day = today();
+      const key = questTag(id, day);
+      const goal = goals().find((x) => x.id === id);
+      if (!goal?.finished || goal.collected || collecting.has(key) || !(goalCfg.bonus > 0)) return;
+      collecting.add(key);
+      render();
+      const res = await ledger.award({ amount: goalCfg.bonus, type: 'Bonus', source: SOURCE, tags: [QUEST_TAG, key], note: `Quest: ${goal.say}` })
+        .catch((err) => { console.error('quests: collect failed', err); return null; });
+      if (!res) collecting.delete(key);
+      flash = res ? `+${res.value} — ${goal.say}` : 'Could not save that — try again.';
       render();
     }
 
@@ -528,6 +551,24 @@ registerModule(
       el('[data-flash]').textContent = flash;
     }
 
+    function renderToday() {
+      const list = goals();
+      if (!list.length) return '<p class="q-empty">No quests are set. Choose some in this panel’s settings.</p>';
+      return `<div class="q-list">${list.map((x) => {
+        const got = x.collected || collecting.has(questTag(x.id, today()));
+        const right = !x.finished ? `<span class="q-item-pts">${x.done} of ${x.need}</span>`
+          : got || !goalCfg.bonus ? '<span class="q-item-pts">Done</span>'
+            : `<button type="button" class="q-collect" data-collect="${esc(x.id)}" aria-label="Collect ${esc(goalCfg.bonus)} points: ${esc(x.say)}">Collect +${esc(goalCfg.bonus)}</button>`;
+        return `<div class="q-item q-goal" data-goal="${esc(x.id)}" data-done="${x.finished ? 1 : 0}">
+              <span class="q-item-main">
+                <span class="q-item-name">${esc(x.say)}</span>
+                ${x.how && !x.finished ? `<span class="q-item-note">${esc(x.how)}</span>` : ''}
+                <span class="q-track" aria-hidden="true"><i style="width:${Math.round((x.done / x.need) * 100)}%"></i></span>
+              </span>${right}</div>`;
+      }).join('')}</div>
+        <p class="q-item-note q-goal-note">New quests every day. Games on this dashboard count.</p>`;
+    }
+
     function renderTasks() {
       const anyDouble = tasks.some((t) => t.double);
       return `
@@ -662,6 +703,7 @@ registerModule(
         b.classList.toggle('on', b.dataset.tab === tab);
       }
       el('[data-panel]').innerHTML =
+        tab === 'today' ? renderToday() :
         tab === 'tasks' ? renderTasks() :
         tab === 'rewards' ? renderRewards() :
         renderLog();
@@ -672,6 +714,9 @@ registerModule(
       if (dbl) dbl.addEventListener('change', (e) => { doubling = e.target.checked; });
       for (const b of mount.querySelectorAll('[data-task]')) {
         b.addEventListener('click', () => logTask(Number(b.dataset.task)));
+      }
+      for (const b of mount.querySelectorAll('[data-collect]')) {
+        b.addEventListener('click', () => collect(b.dataset.collect));
       }
       for (const b of mount.querySelectorAll('[data-buy]')) {
         b.addEventListener('click', () => buy(Number(b.dataset.buy)));
@@ -707,7 +752,8 @@ registerModule(
             </div>
             <div class="q-flash" data-flash></div>
             <div class="q-tabs">
-              <button class="q-tab on" data-tab="tasks">Tasks</button>
+              <button class="q-tab on" data-tab="today">Today</button>
+              <button class="q-tab" data-tab="tasks">Tasks</button>
               <button class="q-tab" data-tab="rewards">Rewards</button>
               <button class="q-tab" data-tab="log">Log</button>
             </div>
@@ -736,6 +782,7 @@ registerModule(
 
         state.subscribe((s) => {
           const snap = s || {};
+          goalCfg = goalConfig(snap);
           tasks = Array.isArray(snap.tasks) && snap.tasks.length ? snap.tasks : DEFAULT_TASKS;
           rewards = Array.isArray(snap.rewards) && snap.rewards.length ? snap.rewards : DEFAULT_REWARDS;
           hoursCfg = {
@@ -771,11 +818,15 @@ registerModule(
         });
 
         render();
+        // Midnight: a panel left open shows the new day's quests by itself.
+        const t = new Date(now());
+        const toMidnight = new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1, 0, 0, 1) - t;
+        dayTimer = setTimeout(function turn() { render(); dayTimer = setTimeout(turn, 24 * 3600 * 1000); }, Math.max(1000, toMidnight));
       },
 
       onResize() {},
       onHide() { state.flush(); },
-      destroy() { if (ledger) { ledger.destroy(); ledger = null; } },
+      destroy() { clearTimeout(dayTimer); if (ledger) { ledger.destroy(); ledger = null; } },
     };
   },
 );

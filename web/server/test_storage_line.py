@@ -170,6 +170,14 @@ models = {f"build_bk{i}": brick_model(300, i) for i in range(20)}
 size = sl.row_bytes(models)
 check(f"*** brick builder: twenty full models (300 parts each, {size:,} bytes) pass the state cap and the content rules ***",
       refused(lambda: sl.check_state(models)) is None and size < sl.STATE_MAX_BYTES, str(size))
+# snap building (2026-12-24): a part may also say how it is tipped, what it is held to and that it is off the grid, and a
+# model may hold the dowels a person placed: at the most, 2,000 of them (brick_builder.js OWN_MAX).
+snapped = brick_model(300, 0)
+for p in snapped["parts"]:
+    p.update(tip=3, to="p1", fine=1)
+snapped["dowels"] = {"mode": "own", "own": [f"p{k % 300 + 1}.{k}~p{k % 299 + 1}.{k + 1}" for k in range(2000)]}
+check("...and so does one with every part snapped to another and 2,000 dowels placed by hand",
+      refused(lambda: sl.check_state({"build_bk0": snapped})) is None)
 check("...and so does a deleted one (its key set to nothing)", refused(lambda: sl.check_state({"build_bk0": None})) is None)
 
 # ---------------------------------------------------------------- rule 5: voiceprints

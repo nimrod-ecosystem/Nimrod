@@ -76,6 +76,9 @@ export const SECTION_LIBRARY = Object.freeze([
   { kind: 'recommended', name: 'Recommended for you', line: 'Songs and videos your people sent you.', builtIn: true },
   { kind: 'people', name: 'Your people', line: 'A card for each of your people, to call them or send a message.', builtIn: true },
   { kind: 'connect', name: 'Connect with someone', line: 'How to invite someone to use this with you.', builtIn: true },
+  // (2026-12-24, Mike: "a humans module and an AI module ... basically the same thing") Not on the page unless added: the
+  // page is about people, and the module "AIs" (modules/page_parts.js) is the same list for a dashboard.
+  { kind: 'ais', name: 'Your AIs', line: 'A card for each AI you can talk to, with a search.' },
   { kind: 'nimrod', name: 'Ask Nimrod', line: 'Nimrod, who shows you around, and More for your settings.', builtIn: true },
   { kind: 'about', name: 'About me', line: 'A few words about you, in your own words.', repeat: true },
   { kind: 'clock', name: 'Clock', line: 'The time, the day and the date.', module: 'clock', fields: ['hour12', 'showDate', 'size'], repeat: true },
@@ -167,7 +170,7 @@ export const SEEN_KEY = 'seenBy';
 export const DEFAULT_SEEN = 'me';
 // The parts that may be opened to whoever can see your page, and the ones that never are (page_visits.py argues each).
 export const OPENABLE_KINDS = Object.freeze(['about', 'clock', 'photos', 'video']);
-export const PRIVATE_KINDS = Object.freeze(['messages', 'recommended', 'people', 'connect', 'nimrod']);
+export const PRIVATE_KINDS = Object.freeze(['messages', 'recommended', 'people', 'connect', 'nimrod', 'ais']);
 
 export const WHO_WORDS = Object.freeze({
   label: 'Who can see my page',
@@ -191,6 +194,7 @@ export const WHO_WORDS = Object.freeze({
     people: 'Your people’s pictures and names are theirs to share, so this part is only shown to you.',
     connect: 'This part is for you to use, so only you see it.',
     nimrod: 'This part opens your own settings, so only you see it.',
+    ais: 'Your AIs are set up by you, for you, so only you see them.',
     newer: 'This part needs a newer version of the site, so only you see it.',
   }),
   selfLine: 'Your picture and name are shown to whoever can see your page.',

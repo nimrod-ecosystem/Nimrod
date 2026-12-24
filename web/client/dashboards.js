@@ -30,7 +30,7 @@
 // page closed half-way leaves a stamped, unfinished dashboard that the next pick FINISHES rather than
 // making a second one; and a screen somebody happened to NAME "My room" has no stamp and is never adopted.
 
-import { normalizeLayout, PLACED_DEFAULTS } from './layout.js';
+import { normalizeLayout, PLACED_DEFAULTS, HELPER_SPOT } from './layout.js';
 // (row 2.145 step 5d) The site's saved default of a ready-made dashboard (`dashboards`). Already loaded with this file:
 // room_presets.js, imported below, imports it -- so no page fetches one more file for it.
 import { NIMROD_DEFAULTS, defaultFor } from './nimrod_defaults.js';
@@ -144,7 +144,10 @@ export const LANDING_KEYS = Object.freeze([LANDING_KEY, START_KEY]);
 // a row along the bottom of the window (about 8% of it) and covered him there (seen at 375x812). NOT in the switch
 // lap (`scan: false`, layout.js's overlay default argues it): "Ask Nimrod" is also the last stop on the page itself,
 // so a switch reaches him without the overlay taking the lap's first stop. [Guesses, on Mike's list.]
-export const HELPER_SPOT = Object.freeze({ x: 80, y: 83, w: 36, h: 11 });
+// *** HIDDEN SINCE 2026-12-24 (Mike: "always above your home page, like really big ... in the way of everything"). *** The
+// bar's "Ask Nimrod" opens him now (kiosk.js explainHelp); this is where he is if somebody shows him again in the editor.
+// The numbers live in layout.js, which also puts away the ones made before (putHelperAway).
+export { HELPER_SPOT };
 
 export const ROOM_SPOTS = Object.freeze({
   picture: Object.freeze({ x: 28, y: 30, w: 16, h: 24 }),
@@ -191,8 +194,8 @@ export const CLASSIC_THEME = 'fall';
 export const PREBUILT_DASHBOARDS = Object.freeze({
   // *** YOUR PEOPLE: THE LANDING (Mike, 2026-10-04). *** "Starting out with a very simple profile page, like facebook
   // or something ... Maybe it can still be a dashboard if it's that simple? And yes, probably keep a Nimrod at the
-  // bottom as a helper overlaid on the screen." One panel filling the window (modules/people.js) and Nimrod over it,
-  // small, bottom right (modules/helper.js, HELPER_SPOT). Not one of Home's cards (EXAMPLE_ORDER): it is where you
+  // bottom as a helper overlaid on the screen." One panel filling the window (modules/people.js). Nimrod was over it,
+  // bottom right (modules/helper.js, HELPER_SPOT), until 2026-12-24: he is a button on the bar now, and that panel is hidden. Not one of Home's cards (EXAMPLE_ORDER): it is where you
   // land, as the tutorial is a place you go.
   // *** ITS LOOK IS THE DEFAULT, NOT A LOOK OF ITS OWN (Mike, 2026-10-07: "I kind of want a live theme to be a
   // default ... for less powerful devices it should be the Nimrod theme"; "The default should be transparent
@@ -204,14 +207,14 @@ export const PREBUILT_DASHBOARDS = Object.freeze({
   // (Made before 2026-10-07, a landing keeps the look it was made with: what is saved is never changed.)
   people: Object.freeze({
     key: 'people', label: 'Your people', name: 'Your people', kind: 'static', title: 'Your people',
-    blurb: 'You and the people you keep in touch with. Big buttons call them or leave them a message. Nimrod is at the bottom to help.',
+    blurb: 'You and the people you keep in touch with. Big buttons call them or leave them a message. Ask Nimrod is on the bar.',
     modules: [
       { ref: 'people', type: 'people' },
       { ref: 'helper', type: 'helper' },
     ],
     layout: {
       preset: 'full', slots: ['people'],
-      placed: [{ ref: 'helper', place: 'overlay', ...HELPER_SPOT, scan: false }],
+      placed: [{ ref: 'helper', place: 'overlay', ...HELPER_SPOT, scan: false, shown: false }],
     },
     settings: { theme: DEVICE_THEME, panelSurface: 'clear' },
   }),
@@ -264,6 +267,21 @@ export const PREBUILT_DASHBOARDS = Object.freeze({
       { ref: 'info', type: 'datainfo' },
     ],
     layout: { preset: 'quad', slots: ['charts', 'manager', 'timeline', 'info'] },
+    settings: { theme: DEVICE_THEME, panelSurface: 'clear' },   // the default look (see `people` above)
+  }),
+  // *** WORD QUESTS (Mike, 2026-12-24). *** The Quests panel and the games it counts, on ONE dashboard, because points are kept with a
+  // dashboard: a game on another one would not move these quests. Clockwise from the top left: quests, Word Hands, Trivia, Did you
+  // know. Word Hands and not Word Forge in the second place because it is the one he asked for; the others are a Switch module away.
+  quests: Object.freeze({
+    key: 'quests', label: 'Word quests', name: 'Word quests', kind: 'static', title: 'Word quests',
+    blurb: 'A few word games to play each day, and points for playing them: Word Hands, Trivia and Did you know, with your quests beside them.',
+    modules: [
+      { ref: 'quests', type: 'quests' },
+      { ref: 'hands', type: 'word_hands' },
+      { ref: 'facts', type: 'didyouknow', state: { show: 'fact' } },   // facts: the mix would bring in first words (“yes”)
+      { ref: 'trivia', type: 'trivia' },
+    ],
+    layout: { preset: 'quad', slots: ['quests', 'hands', 'facts', 'trivia'] },
     settings: { theme: DEVICE_THEME, panelSurface: 'clear' },   // the default look (see `people` above)
   }),
   room: Object.freeze({
@@ -427,7 +445,8 @@ export const PREBUILT_ORDER = Object.freeze(['basic', 'classic', 'room', 'tutori
 // 2026-10-03: Photos with a clock joins the Still group, after Plain Nimrod (Mike: "full screen photos with a
 // small clock overlay"). Not in PREBUILT_ORDER: the bar's tray stays three stops plus the tutorial (see above).
 // 2026-12-15: Your data (the four data panels) joins the Still group, after Photos with a clock.
-export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'data', 'classic', 'room', 'study', 'fireside', 'room3d']);
+// 2026-12-24: Word quests joins the Still group, after Your data.
+export const EXAMPLE_ORDER = Object.freeze(['start', 'basic', 'photoclock', 'data', 'quests', 'classic', 'room', 'study', 'fireside', 'room3d']);
 
 /** Home's cards: one per starting point, in EXAMPLE_ORDER, in words (`kindLabel`). */
 export function exampleCards(order = EXAMPLE_ORDER) {

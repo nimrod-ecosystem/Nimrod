@@ -40,9 +40,10 @@ export function drawHelpButton(parent, { before = null, onPress = null, doc = pa
   b.type = 'button';
   b.dataset.act = HELP_ACT;
   b.className = 'k-help';
-  b.textContent = 'Nimrod';
+  // (2026-12-24) "Ask Nimrod": the words of the big button that sat over Home, which this one replaced.
+  b.textContent = 'Ask Nimrod';
   b.title = 'Nimrod explains what is picked. Pick a panel or a setting, then press this button';
-  b.setAttribute('aria-label', 'Nimrod: explain what is picked');
+  b.setAttribute('aria-label', 'Ask Nimrod: explain what is picked');
   b.addEventListener('click', () => { try { onPress?.(); } catch (err) { console.error('transport bar: help', err); } });
   if (before && before.parentNode === parent) parent.insertBefore(b, before);
   else parent.append(b);

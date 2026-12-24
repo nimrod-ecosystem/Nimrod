@@ -56,7 +56,8 @@ OPENABLE_KINDS = frozenset({"about", "clock", "photos", "video"})
 #                buttons there would act on people they may have no connection with
 #   connect      "Connect with someone" is a tool for you; there is nothing in it for a visitor
 #   nimrod       Ask Nimrod and More open YOUR settings
-PRIVATE_KINDS = frozenset({"messages", "recommended", "people", "connect", "nimrod"})
+#   ais          the AIs you made, and what you told them about yourself
+PRIVATE_KINDS = frozenset({"messages", "recommended", "people", "connect", "nimrod", "ais"})
 
 # WHAT OF EACH OPENED PART A VISITOR IS SENT - and nothing else, whatever else the record holds.
 #   about   the words

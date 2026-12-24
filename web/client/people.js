@@ -74,12 +74,16 @@ export function writeLastPerson(id, storage = globalThis.localStorage) {
 // animate, round); its defaults are argued there — chips are small, so they do not move.
 // `tag(person)` (2026-10-04, try_new.js): a short word after a person's name -- "test" for the test person of
 // "Try it as someone new", so it is marked on the bar too. Omitted, or '' for a person, the markup is unchanged.
+// `manageOnly` (2026-12-24, Home's "Add or manage people"): the form alone, always open, with no who-line to choose from.
+// `keep`: a person who may not be removed there (whose page it is), with `keepWhy`. `addedWords(name)`: what it says after
+// an add. `onEdited(what, person)`: 'added' | 'renamed' | 'removed', once the server has said yes.
 export function mountPeople(root, { profiles, onChange = null, storage = globalThis.localStorage,
-                                    avatars = null, avatarOptions = {}, tag = null } = {}) {
+                                    avatars = null, avatarOptions = {}, tag = null,
+                                    manageOnly = false, keep = '', keepWhy = '', addedWords = null, onEdited = null } = {}) {
   let list = [];
   let current = null;
   let busy = false;
-  let editing = false;
+  let editing = manageOnly;
   let lastRow = '';
 
   root.innerHTML = '<div class="p-bar" data-bar></div>';
@@ -108,6 +112,7 @@ export function mountPeople(root, { profiles, onChange = null, storage = globalT
   // The who-line on its own, so a face arriving late can redraw it without touching the
   // manage form underneath (somebody may be typing a name into it).
   function rowHtml() {
+    if (manageOnly) return '';
     const many = list.length > 1;
     // ONE PERSON: a sentence, not a control. TWO OR MORE: a chooser. The difference is
     // the whole reason this is bearable for a family and still works for a clinic.
@@ -163,18 +168,19 @@ export function mountPeople(root, { profiles, onChange = null, storage = globalT
             <input type="text" data-name placeholder="Add a person (for example Robin)"
                    aria-label="new person name" maxlength="64" required>
             <button type="submit" class="h-btn h-primary">Add</button>
-          </form>
+          </form>${manageOnly ? '<div class="h-msg" data-msg role="status"></div>' : ''}
           <ul class="p-list">
             ${list.map((p) => `
               <li>
                 <input type="text" class="p-name" value="${esc(nameOnCard(p))}" maxlength="64"
                        data-rename="${esc(p.id)}" aria-label="name">
                 <button class="h-btn h-danger p-small" data-remove="${esc(p.id)}"
-                        ${list.length <= 1 ? 'disabled title="an account needs at least one person"' : ''}
+                        ${list.length <= 1 ? 'disabled title="an account needs at least one person"'
+                          : p.id === keep ? `disabled title="${esc(keepWhy)}"` : ''}
                 >Remove</button>
               </li>`).join('')}
           </ul>
-          <div class="h-msg" data-msg></div>
+          <div class="h-msg"${manageOnly ? ' hidden' : ' data-msg'}></div>
         </div>` : ''}`;
   }
 
@@ -227,6 +233,7 @@ export function mountPeople(root, { profiles, onChange = null, storage = globalT
         await profiles.removePerson(person.id);
         await refresh();
         say(`Removed ${person.name}.`);
+        onEdited?.('removed', person);
       });
     }
   });
@@ -245,6 +252,7 @@ export function mountPeople(root, { profiles, onChange = null, storage = globalT
       await profiles.renamePerson(id, name);
       await refresh();
       say(`Renamed to ${name}.`);
+      onEdited?.('renamed', { ...person, name });
     });
   });
 
@@ -261,7 +269,8 @@ export function mountPeople(root, { profiles, onChange = null, storage = globalT
       // Switch to whoever was just added. Adding a person is only ever the first step of
       // setting them up, so landing anywhere else means an immediate second click.
       await refresh({ want: person.id });
-      say(`Added ${name}.`);
+      say(addedWords ? addedWords(name) : `Added ${name}.`);
+      onEdited?.('added', person);
     });
   });
 

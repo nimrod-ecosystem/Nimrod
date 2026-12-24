@@ -16,8 +16,9 @@
 // video), which are modules already.
 //
 // NAMES. Each part's title is the section's own name on the page, except "Your people", which is the name of the
-// whole landing page everywhere (dashboards.js, the bar, the Modules library): the cards alone are "Your people's
-// cards". A guess for Mike, on his list.
+// whole landing page everywhere (dashboards.js, the bar, the Modules library): the cards alone are "People", and beside
+// them "AIs" (Mike, 2026-12-24: "a humans module and an AI module ... basically the same thing"). It was "Your people's
+// cards" until then; the type is the same, so a panel already placed is this one.
 
 import { registerModule, mountModule, extendCtx } from '../module.js';
 import { PEOPLE_TYPE } from '../people_page.js';
@@ -30,8 +31,10 @@ export const PAGE_PARTS = Object.freeze([
     description: 'The newest messages left for you, as on your page.' }),
   Object.freeze({ type: 'page_recommended', kind: 'recommended', title: 'Recommended for you',
     description: 'Songs and videos your people sent you, as on your page.' }),
-  Object.freeze({ type: 'page_people', kind: 'people', title: 'Your people’s cards',
-    description: 'A card for each of your people, with big buttons to call them or leave them a message.' }),
+  Object.freeze({ type: 'page_people', kind: 'people', title: 'People',
+    description: 'A card for each of your people, with a search, and big buttons to call them or leave them a message.' }),
+  Object.freeze({ type: 'page_ais', kind: 'ais', title: 'AIs',
+    description: 'A card for each AI you can talk to, with a search. Open one to talk to it or see its room.' }),
   Object.freeze({ type: 'page_connect', kind: 'connect', title: 'Connect with someone',
     description: 'How to invite someone to use this with you, as on your page.' }),
 ]);

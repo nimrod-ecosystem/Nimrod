@@ -20,8 +20,13 @@ stay portable and the spreadsheet can remain the family-readable mirror.
 
 ## How it looks / behaves
 A balance header (with earned / spent broken out), a week's-hours bar against the target,
-then three tabs:
+then four tabs:
 
+- **Today** (2026-12-24, `web/client/quest_goals.js`) — a few word games to play each day: rounds of Word Hands,
+  right answers in the word games, right answers in Trivia, Did you know cards opened. Each is COUNTED FROM THE
+  LEDGER (entries by `source`, since local midnight), so nothing else is stored and any panel on the same dashboard
+  counts. A finished one has a Collect button for the extra points, paid once a day (tag `quest:<id>:<day>`). How
+  many of each, and the extra, are settings.
 - **Tasks** — the catalog as tappable rows (`name · note · +points`). Tapping one logs it.
   A single **x2** toggle applies only to `double`-eligible tasks (helping family / for
   Mom) and resets after use. Penalty rows carry negative points and subtract.
