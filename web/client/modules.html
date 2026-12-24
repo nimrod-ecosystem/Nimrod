@@ -387,19 +387,19 @@
      cannot be found). */
   .trystage[data-chrome="solid"] .tb-bar{background:#07120d}
   .trystage[data-chrome="veil"] .tb-bar{background:rgba(7,18,13,.62);backdrop-filter:blur(14px)}
-  .trystage[data-chrome="veil"] .v-dock-left .st-scrim,.trystage[data-chrome="clear"] .v-dock-left .st-scrim{background:transparent}
-  .trystage[data-chrome="veil"] .v-dock-left .st-panel{background:color-mix(in srgb,var(--surface,#fff) 80%,transparent);
+  .trystage[data-chrome="veil"] .v-dock-left .st-scrim:not(.st-window),.trystage[data-chrome="clear"] .v-dock-left .st-scrim:not(.st-window){background:transparent}
+  .trystage[data-chrome="veil"] .v-dock-left .st-scrim:not(.st-window) .st-panel{background:color-mix(in srgb,var(--surface,#fff) 80%,transparent);
     backdrop-filter:blur(14px)}
   .trystage[data-chrome="clear"] .tb-bar{background:transparent;border-color:transparent}
-  .trystage[data-chrome="clear"] .v-dock-left .st-panel{background:transparent;box-shadow:none;border-color:transparent}
-  .trystage[data-chrome="clear"] .tb-bar,.trystage[data-chrome="clear"] .v-dock-left .st-panel{
+  .trystage[data-chrome="clear"] .v-dock-left .st-scrim:not(.st-window) .st-panel{background:transparent;box-shadow:none;border-color:transparent}
+  .trystage[data-chrome="clear"] .tb-bar,.trystage[data-chrome="clear"] .v-dock-left .st-scrim:not(.st-window) .st-panel{
     text-shadow:0 0 2px #000,0 0 3px #000,0 0 5px #000,0 0 8px #000,0 1px 1px #000;color:#fff}
-  .trystage[data-chrome="clear"] .tb-bar button,.trystage[data-chrome="clear"] .v-dock-left .st-item{
+  .trystage[data-chrome="clear"] .tb-bar button,.trystage[data-chrome="clear"] .v-dock-left .st-scrim:not(.st-window) .st-item{
     outline:1.5px solid currentColor;outline-offset:-1.5px;color:#fff}
   /* (2026-10-02) The rows kept their own light ground in Fully clear, so the haloed light words sat on a
      light row and could not be read -- seen on the room examples, whose screens choose Fully clear. No
      ground at all, as Design specifies: the halo and the outline carry it. */
-  .trystage[data-chrome="clear"] .v-dock-left .st-item{background:transparent}
+  .trystage[data-chrome="clear"] .v-dock-left .st-scrim:not(.st-window) .st-item{background:transparent}
   /* *** THE HALO ON THE WORDS THEMSELVES (2026-10-09). *** The halo above sat on the bar and the menu's panel and was
      meant to reach every word by inheritance. It never reached a BUTTON: the browser's own stylesheet gives every
      button `text-shadow: none`, and every row and every bar button is one. So in Fully clear the rows were bare white
@@ -408,16 +408,16 @@
      colour, a dark one on the light themes, and so were dark words in a black halo -- are white like the rest.
      The halo is Design's, unchanged; only where it is set moved. */
   .trystage[data-chrome="clear"] .tb-bar button,
-  .trystage[data-chrome="clear"] .v-dock-left .st-item,
-  .trystage[data-chrome="clear"] .v-dock-left .st-head,
-  .trystage[data-chrome="clear"] .v-dock-left .st-hint{
+  .trystage[data-chrome="clear"] .v-dock-left .st-scrim:not(.st-window) .st-item,
+  .trystage[data-chrome="clear"] .v-dock-left .st-scrim:not(.st-window) .st-head,
+  .trystage[data-chrome="clear"] .v-dock-left .st-scrim:not(.st-window) .st-hint{
     text-shadow:0 0 2px #000,0 0 3px #000,0 0 5px #000,0 0 8px #000,0 1px 1px #000;color:#fff}
   /* *** SEE-THROUGH: THE SECTION HEADS IN THE THEME'S OWN WORDS COLOUR (2026-10-09). *** The rows keep their own
      ground in see-through; the heads sit on the panel itself, 80% of the theme's surface and 20% of whatever is
      behind the menu (the panels: a photo, a scene). `--text-muted` is tuned to reach 4.5:1 on the SOLID surfaces, so
      that 20% took it to 2.69-3.88:1 at worst across the themes. `--text` holds it with room to spare. AGAINST: the
      heads lose a little of their quieter look in this one mode; they are still small capitals, set apart by size. */
-  .trystage[data-chrome="veil"] .v-dock-left .st-head{color:var(--text)}
+  .trystage[data-chrome="veil"] .v-dock-left .st-scrim:not(.st-window) .st-head{color:var(--text)}
 
   /* *** HOME'S FIRST PAINT: NOTHING BUT HOME (2026-10-13). *** Mike, on the live site: "It also cycles through a few
      pages like modules before becoming the home page." Measured the same day (a real top-level load, every frame):
@@ -581,6 +581,11 @@
     .trystage .tb-bar{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;max-width:100%;min-width:0}
     .trystage .tb-mods,.trystage .tb-actions{flex-wrap:nowrap;flex:none}
     .trystage .tb-bar button{min-height:44px;min-width:44px;white-space:nowrap;flex:none}
+    /* ⚙ comes first on the arriving page (row 2.768): eighth in a row that scrolls sideways, it was off the edge of a folded phone.
+       `contents`, so it can be ordered among the page's own buttons. Not while a game's buttons have the bar. */
+    body.is-land .trystage .tb-bar:not([data-game="open"]):not([data-game="folded"]) > .tb-actions{display:contents}
+    body.is-land .trystage .tb-bar:not([data-game="open"]):not([data-game="folded"]) [data-act="settings"]{order:-1}
+    body.is-land .trystage .tb-bar .tb-status{flex:none}
 
     /* The ⚙ menu: in the dashboard's own row, over the panels, above the bar. */
     /* Both in column 1, said outright: a dock placed in row 2 first would push an auto-placed stage into a
@@ -1482,6 +1487,7 @@ function homePersonHost() {
   if (!person || !profiles?.personStateURL) return null;
   const local = createLocalBackend();
   return {
+    personId: person.id,       // (row 2.768) whose history the ⚙ menu's page is about here, home_embed.js
     state: (pid, key) => createState({ url: profiles.personStateURL(pid, key), user }),
     browserNotes: browserNotesSource({ rows: localScopeRows, makeState: local.makeState, scope: PREVIEW_PROFILE_ID }),
     // 2026-10-04 (modules/people.js): the account this page is signed in as, so Your people -- tried, with no
@@ -2051,6 +2057,8 @@ function paintHome() {
     stage.dataset.chrome = HD.chromeSurfaceFor(HOME.settings, screenSurface);
     // The bar floating over the panels (the CSS beside `body.is-land` above), or a row of the dashboard.
     if (barFloats()) stage.dataset.barOver = '1'; else delete stage.dataset.barOver;
+    // On a phone the ⚙ menu takes the window (settings.js `takeWindow`) - not on the editing page, where its tools are beside it.
+    stage.toggleAttribute('data-menu-in-place', !HOME.land);
   }
   hostChanged();
 }
@@ -2068,8 +2076,10 @@ function paintHome() {
 //   a bar back by coming near it. Floated, every scroll of the stacked panels would start with a touch that woke
 //   the bar over the panel being read, and its buttons would sit on top of the bottom of every panel in turn. A
 //   row that is always there and never covers anything is the better trade at that size.
+//   NOR ON A TOUCHED SCREEN UP TO 1000px WIDE (row 2.768): an unfolded phone, a tablet. A press on a panel's own button does not
+//   bring the bar back, a finger is never "near" it, and Settings was gone after 6 s with no sign of where. The line is the menu's own.
 // (Asked fresh each time, inside the function, so nothing here can be read before this line has run.)
-function phoneWidth() { try { return window.matchMedia('(max-width:620px)'); } catch { return null; } }
+function phoneWidth() { try { return window.matchMedia('(max-width:620px), (pointer:coarse) and (max-width:1000px)'); } catch { return null; } }
 function barFloats() { return !!HOME.on && !!HOME.land && !phoneWidth()?.matches; }
 // Crossing the line (a window resized, a tablet turned) moves the bar between the two. Held on HOME so the list
 // it listens on is kept.

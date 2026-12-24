@@ -51,6 +51,7 @@ export async function mountEmbeddedScreen({ stage, user = null, profileId = null
   let torn = false;
   let busy = false;
   let ownLook = null;   // the person's main look (person_look.js); a LIVE dashboard only: an example shows its own
+  let ownPush = null;   // the person's live updates for a preview, which has none of its own
   let again = false;
   let running = null;   // the rebuild in flight, so a second caller can wait for the one that covers it
 
@@ -85,6 +86,14 @@ export async function mountEmbeddedScreen({ stage, user = null, profileId = null
       });
     } else if (record) {
       const backend = createLocalBackend();
+      // WHERE THEIR HISTORY IS KEPT IS THE PERSON'S, NOT THE DASHBOARD'S (row 2.768): a landing nobody has saved yet is only tried, but
+      // the person looking is signed in, and "This screen does not know whose it is yet" was what its ⚙ menu told them.
+      const real = personHost?.personId ? createProfilesClient({ user: personHost.user }) : null;
+      if (real) {
+        ownPush = createPush({ user: personHost.user });
+        seams.personHost = { ...personHost, history: { personStateURL: real.personStateURL, personHistoryURL: real.personHistoryURL,
+          user: personHost.user, push: ownPush } };
+      }
       const profiles = {
         list: async () => [],
         get: async () => ({ ...record, modules: record.modules.map((m) => ({ ...m })) }),
@@ -108,6 +117,7 @@ export async function mountEmbeddedScreen({ stage, user = null, profileId = null
   function teardown() {
     const k = kiosk; kiosk = null;
     try { k?.destroy(); } catch (err) { console.error('home_embed: kiosk destroy', err); }
+    try { ownPush?.destroy(); } catch { /* already gone */ } ownPush = null;
     ownLook?.destroy(); ownLook = null;
     stage.innerHTML = '';
   }

@@ -592,6 +592,31 @@ export function mountSettings(root, {
   // it is not a cursor stop, and Close and Back are still rows for a switch.
   const topEl = root.querySelector('[data-top]');
   let listAt = 0;                 // where the list was scrolled when a page opened over it
+  // ON A SMALL OR TOUCHED SCREEN THE SCREEN'S OWN MENU TAKES THE WHOLE WINDOW, WHEREVER IT IS DOCKED (row 2.768). Home and the Modules
+  // page draw a dashboard inside a page and dock this menu in it: on a folded phone that left it 390px of 720, see-through, under the
+  // site's header and over the bar. The browser's top layer (`popover`) puts it in front of everything without moving it, so whoever
+  // asks where the menu is still finds it. FOR moving it to the body instead: older browsers. AGAINST: the theme and the page's own
+  // watch on it hang on where it sits; a browser with no top layer keeps the docked menu. `data-menu-in-place` on something around it
+  // says no: Home's editing page, where the menu and the tools beside it are used together.
+  const SMALL = '(max-width: 600px), (pointer: coarse) and (max-width: 1000px), (pointer: coarse) and (max-height: 500px)';   // settings.css's own
+  let wasInline = null;           // non-null while it has the window: whether it was docked before
+  function takeWindow() {
+    if (!topEl || wasInline !== null || typeof scrim.showPopover !== 'function') return;
+    if (!scrim.closest('.st-inline, .k-embed') || scrim.closest('[data-menu-in-place]')) return;
+    try { if (!doc?.defaultView?.matchMedia?.(SMALL).matches) return; } catch { return; }
+    wasInline = scrim.classList.contains('st-inline');
+    scrim.classList.remove('st-inline');
+    scrim.classList.add('st-window');
+    try { scrim.popover = 'manual'; scrim.showPopover(); } catch { giveWindowBack(); }
+  }
+  function giveWindowBack() {
+    if (wasInline === null) return;
+    try { scrim.hidePopover(); } catch { /* it was not showing */ }
+    scrim.removeAttribute('popover');
+    scrim.classList.remove('st-window');
+    if (wasInline) scrim.classList.add('st-inline');
+    wasInline = null;
+  }
   /** A page is opening (`title`) or has closed (null). A page starts at ITS top: the panel is one scroller for both, so a page used
    *  to open as far down as the list had been scrolled. Coming back, the list is where it was. */
   function pageTurn(title) {
@@ -1400,6 +1425,8 @@ export function mountSettings(root, {
     render({ keepCursor: !tabsOn });
     if (opts && opts.focus) focusRow(opts.focus);
     scrim.hidden = false;
+    takeWindow();
+    if (wasInline !== null) listEl.querySelector('.st-item.on')?.scrollIntoView({ block: 'nearest' });   // its box is a new size
     // (A menu in a panel is not in front of anything: the panels keep their verbs, and it takes no focus.)
     if (!asPanel) router?.setPaused?.(true);
     grab();
@@ -1417,6 +1444,7 @@ export function mountSettings(root, {
     if (editing) { editing = null; listEl.querySelector('.st-edit')?.remove(); }
     closeDd();                      // (row 2.159) a dropdown goes with the menu
     open = false;
+    giveWindowBack();
     scrim.hidden = true;
     router?.setPaused?.(false);
     // Put keyboard focus back where it was, or the next Tab starts from the top of the

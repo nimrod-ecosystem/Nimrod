@@ -111,7 +111,7 @@
 /* ---- THE BAR ACROSS THE TOP, on a small or a touched screen (row 2.768; settings.js `data-top`). It stays while the list scrolls. */
 .st-top { display: none; }
 @media (max-width: 600px), (pointer: coarse) and (max-width: 1000px), (pointer: coarse) and (max-height: 500px) {
-  .st-scrim:not(.st-inline) .st-panel { padding-top: 0; scroll-padding-top: 60px; }   /* the bar's 52px and a little air */
+  .st-panel:has(> .st-top) { padding-top: 0; scroll-padding-top: 60px; }   /* the bar's 52px and a little air */
   .st-top {
     position: sticky;
     top: 0;
@@ -140,10 +140,27 @@
   }
   .st-top-btn:focus-visible { outline: 3px solid var(--focus, var(--accent, currentColor)); outline-offset: 2px; }
   /* The bar says the page's name, so the page does not say it again. */
-  .st-scrim:not(.st-inline) .st-page > .st-head:first-child { display: none; }
+  .st-top ~ .st-page > .st-head:first-child { display: none; }
   /* In Point and click the tab buttons say which tab this is; "Tab: ... press for the next" is a switch's stop (it stays in Step through). */
-  .st-scrim:not(.st-inline) .st-panel[data-mode="point"] .st-item[data-id="tabs"] { display: none; }
-  .st-scrim:not(.st-inline) .st-item[data-id="set:menuSearch"] .st-hint { display: none; }
+  .st-panel[data-mode="point"] > .st-top ~ .st-list .st-item[data-id="tabs"] { display: none; }
+  .st-top ~ .st-list .st-item[data-id="set:menuSearch"] .st-hint { display: none; }
+}
+/* WITH THE WHOLE WINDOW (settings.js `takeWindow`): a docked menu in the browser's top layer. `!important`: a page that docks the menu
+ * places its box and sizes its panel itself (kiosk.css `.k-embed`), and here neither holds. */
+.st-scrim.st-window {
+  position: fixed !important;
+  inset: 0;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  border: 0;
+  color: inherit;
+  pointer-events: auto;
+}
+@media (max-width: 600px), (pointer: coarse) and (max-height: 500px) {
+  .st-scrim.st-window .st-panel { width: 100% !important; max-height: none !important; }
 }
 /* The signed-out demo, on a phone: its strip lies over the top of the screen, and so over Close. It waits while the menu is open. "Leave the
  * demo" stays above everything on purpose (demo_strip.js), so the bar's name moves right of it. */

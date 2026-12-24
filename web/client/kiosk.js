@@ -2279,10 +2279,12 @@ export async function mountKiosk(root, {
   // (row 2.767) A game played on Home, or in the Modules page's "Try" box, by somebody signed in counts as theirs too: those hand
   // in state handles of their own over the real site (`givenPush`, and no log of their own), and the person's choice holds there.
   const historyOnSite = !makeState || (!makeEvents && !!givenPush);
+  // (row 2.768) Home's landing before anybody saved it runs on this browser's own store with no person: Home says who is looking.
+  const historyOf = historyOnSite ? { ...profiles, user, push } : (embedded && personHost?.history) || null;
   const historyHost = createHistoryHost({
-    personId: () => screenPersonNow(),
-    makePersonState: (pid, key) => (pid && profiles.personStateURL && historyOnSite
-      ? createState({ url: profiles.personStateURL(pid, key), user, cacheKey: `person:${user}:${pid}:${key}`, push })
+    personId: () => screenPersonNow() || (historyOnSite ? null : historyOf && personHost.personId) || null,
+    makePersonState: (pid, key) => (pid && historyOf?.personStateURL
+      ? createState({ url: historyOf.personStateURL(pid, key), user: historyOf.user, cacheKey: `person:${historyOf.user}:${pid}:${key}`, push: historyOf.push })
       : null),
     // agent history (2026-10-08): "your Nimrod folder" is written by the media agent on this computer when it offers
     // it (no browser folder permission to lapse after a restart), else by the browser as before. The agent is found
@@ -2293,11 +2295,11 @@ export async function mountKiosk(root, {
       agent: makeState ? null : agentSink({ candidates: async () => localAgentBases(
         await createMediaSourcesClient({ user, cache: true, personId: screenPersonNow() || null }).list()) }),
     }),
-    server: historyOnSite && profiles.personHistoryURL ? serverSink({ urlFor: profiles.personHistoryURL, user }) : null,
+    server: historyOf?.personHistoryURL ? serverSink({ urlFor: historyOf.personHistoryURL, user: historyOf.user }) : null,
     // History to the drive (2026-10-08): every record of this person's on the device is copied when their Nimrod folder
     // becomes reachable (chosen, allowed again, a drive plugged in), not only the panels mounted now.
     screenId: () => profileId,
-    device: historyOnSite ? deviceTag() : '', push,          // the same game results on their other devices (row 2.767, device_pass.js)
+    device: historyOf ? deviceTag() : '', push: historyOf?.push || null,          // the same game results on their other devices (row 2.767, device_pass.js)
     sweep: deviceSweep(),
     view: window,
   });

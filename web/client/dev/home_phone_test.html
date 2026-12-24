@@ -357,6 +357,28 @@ try {
   check('[375 land] no sideways page scroll, nothing sticking out', doc.documentElement.scrollWidth <= vw() + 0.5 && sticksOut().length === 0,
     sticksOut().join(' ; '));
 
+  // (row 2.768) Settings from the page a signed-in person arrives on: the button in sight, the menu over everything, whose history it is.
+  const gear = lbar.querySelector('[data-act="settings"]');
+  check('*** Settings is in sight without swiping the bar ***', R(gear).left >= 0 && R(gear).right <= vw() && R(gear).width >= 44, J(R(gear)));
+  const note = lbar.querySelector('.tb-status');
+  check('...and the bar\'s note is not squeezed to a sliver', !note || !shown(note) || R(note).width > 60, note && J(R(note)));
+  const scrimBefore = $('#stage [data-settings] .st-scrim').className;
+  gear.click();
+  await until(() => menuShown(), 5000);
+  const lp = menuPanel();
+  check('*** the menu has the whole window, not the box above the bar ***', !!lp && Math.abs(R(lp).width - vw()) < 1 && Math.abs(R(lp).height - vh()) < 1 && R(lp).top === 0, lp && J(R(lp)));
+  const lback = lp.querySelector('[data-top-back]');
+  const lb = R(lback);
+  check('*** Close is on top of everything, a finger high ***', lb.height >= 44 && lback.contains(doc.elementFromPoint(lb.left + lb.width / 2, lb.top + lb.height / 2)));
+  [...lp.querySelectorAll('[data-tab]')].find((b) => b.textContent.trim() === 'People').click();
+  await sleep(300);
+  lp.querySelector('[data-id="history-place"]').click();
+  check('*** Home knows whose history it is, and offers to share it between devices ***',
+    await until(() => !!lp.querySelector('[data-act="pass"]'), 8000), lp.textContent.trim().slice(0, 200));
+  lback.click(); lback.click();
+  check('...Back, then Close, and it is docked in the dashboard again', await until(() => !menuShown(), 3000)
+    && $('#stage [data-settings] .st-scrim').className === scrimBefore && !$('#stage [popover]'), $('#stage [data-settings] .st-scrim').className);
+
   // ============================================================================================
   section('*** 1280 × 720 and 1920 × 1080: the desktop and kiosk layout is untouched ***');
   for (const [W, H] of [[1280, 720], [1920, 1080]]) {
