@@ -631,9 +631,9 @@ const firstType = (() => {
 
 // The library's host: a pick (its "Use it here", a double click) tries it in the middle. A single press on a card
 // ALSO tries it (below), the way the old page's list did: a webpage reader expects a click to show the thing.
-const LIB_HOST = {
 // Narrow (the CSS above, "THE LIST GETS THE ROOM"): details go with the module, so none opens over the list.
 const narrow = matchMedia('(max-width:980px)');
+const LIB_HOST = {
   mode: 'panel', target: null,
   focus: !narrow.matches && wanted && itemFor(wanted) ? wanted : null,
   detailsBeside: () => narrow.matches,
