@@ -1023,17 +1023,19 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
       return { ...b, events, total: (b.total || 0) + local.length + rounds.length };
     };
     const tell = () => { const c = merged(); for (const f of [...lsubs]) { try { f(c); } catch (e) { console.error('history: route subscriber', e); } } };
-    /** The rounds' own record; the ones kept among the answers before it had one are taken along, once. */
+    /** The rounds' own record; the ones kept among the answers are taken along: from before it had one, and from a page
+     *  still open on an older version, which goes on writing them there. */
     async function loadRounds(rec) {
       const rk = roundsKey(recKey);
       const old = ((rec && rec.rows) || []).filter(isRound);
       let mine = await store.get(rk);
-      if (old.length && !mine?.moved?.rounds) {
+      const has = new Set(((mine && mine.rows) || []).map((x) => x.created_at));
+      if (old.some((x) => !has.has(x.created_at))) {
         await store.update(rk, (r) => {
-          if (r.moved?.rounds) return r;
           const had = new Set((r.rows || []).map((x) => x.created_at));
           return { ...r, moved: { ...r.moved, rounds: 1 }, sent: { ...(rec.sent || {}), ...(r.sent || {}) }, ...(rec.who && !r.who ? { who: rec.who } : {}),
-            rows: [...old.filter((x) => !had.has(x.created_at)), ...(r.rows || [])].slice(-ROUNDS_KEEP) };
+            rows: [...old.filter((x) => !had.has(x.created_at)), ...(r.rows || [])]
+              .sort((x, y) => String(x.created_at).localeCompare(String(y.created_at))).slice(-ROUNDS_KEEP) };
         });
         mine = await store.get(rk);
       }
@@ -1075,19 +1077,27 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
         return row;
       },
       attest: (...a) => base.attest?.(...a),
-      /** This person's entries of one kind from every device of theirs, where the second place they chose holds them. Oldest first. */
+      /** This person's entries of one kind, oldest first: from every dashboard and screen on this device (each has a record of its
+       *  own, so a game opened on another dashboard had nothing to compare with), and from their other devices, where the second place
+       *  they chose holds them. Only records marked as theirs: a device may be shared. */
       async everywhere(ev) {
         const mine = merged().events.filter((r) => r.kind === ev);
-        let more = [];
+        let more = [], near = [];
+        const pid = pidNow();
         try {
-          const place = placeOf(kind), pid = pidNow();
+          const own = [recKey, roundsKey(recKey)];
+          if (pid) near = (await store.all()).filter((r) => String(r.k).startsWith(`${k.stream}:`) && r.who === pid && !own.includes(r.k)).flatMap((r) => r.rows);
+        } catch (e) { console.error('history: everywhere, here', e); }
+        try {
+          const place = placeOf(kind);
           if (place === 'us' && server && pid) {
             const res = await server.list(pid, k.stream, { limit: 1000 });
             more = ((res.ok && res.json && res.json.rows) || []).map((r) => ({ kind: r.kind, created_at: r.at, data: r.data }));
           } else if (place === 'folder' && folder?.readAll) more = await folder.readAll(k.stream);
         } catch (e) { console.error('history: everywhere', e); }
-        const had = new Set(mine.map((r) => `${r.created_at}|${JSON.stringify(r.data)}`));
-        return [...mine, ...more.filter((r) => r && r.kind === ev && r.data && !had.has(`${r.created_at}|${JSON.stringify(r.data)}`))]
+        const had = new Set();
+        const once = (r) => { const id = `${r.created_at}|${JSON.stringify(r.data)}`; return !had.has(id) && !!had.add(id); };
+        return [...mine, ...near, ...more].filter((r) => r && r.kind === ev && r.data && once(r))
           .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
       },
       get: merged,

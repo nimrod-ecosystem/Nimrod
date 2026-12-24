@@ -598,7 +598,18 @@ try {
     const g = t.probe().g; g.sizes = [3, 3]; give(g, 'catx'); for (const f of faces('cat')) R.addLetter(g, idOf(g, f)); R.setDown(g); t.pub('next'); t.pub('prev'); t.go('out');
     check('*** the round keeps its words ***', J(kept[0]?.data.words) === J(['cat']) && !('letterPoints' in kept[0].data), J(kept));
     check('*** the words set down pay once for the round ***', await wait(() => paid.length === 1) && paid[0].data.amount === 1 && paid[0].data.source === 'word_hands', J(paid));
-    check('between rounds: Did you know, and your stats', ['fact', 'stats', 'go'].every((k) => t.probe().items.includes(k)), J(t.probe().items));
+    check('between rounds: Did you know, and the stats wait for the end', t.probe().items.includes('fact') && !t.probe().items.includes('stats'), J(t.probe().items));
+    {
+      const g2 = see({ span: 'game' });
+      check('*** at the end, each round is beside your average and best for that round ***', J(g2.each) === J([{ round: 1, points: 10, average: 10, best: 10 }, { round: 2, points: 30, average: 20, best: 20 }]) && /new best/.test(H.hubHtml(g2)), J(g2.each));
+      check('...and the game beside your others', J(g2.game) === J({ average: 20, best: 20 }) && /Your best game yet. Your other games after 2 rounds: average 20, best 20/.test(H.hubWords(g2)), H.hubWords(g2));
+      const far = { kind: 'round', created_at: new Date(Date.now() - 864e5).toISOString(), data: { game: 'word_hands', gid: 'far', round: 1, rounds: 8, points: 9, total: 9, way: 'solo' } };
+      const e = mount({ saved: { soloCalls: false }, extra: { makeEvents: (key) => ({ ...makeEvents(key), get: () => ({ events: [] }), everywhere: async () => [far] }) } });
+      await wait(() => e.probe().rounds === 1);
+      e.pub('next'); e.go('solo'); e.go('stop'); if (e.probe().g.phase !== 'counted') { e.go('deck'); e.go('throw'); e.go(e.probe().items.find((k) => k.startsWith('t:'))); if (e.probe().g.phase !== 'counted') e.go('stop'); }
+      check('*** between rounds, this round beside the average and best of rounds played on another dashboard ***', /This round/.test(e.host.querySelector('.wh-charts')?.textContent || '') && /Your average/.test(e.host.querySelector('.wh-charts')?.textContent || '') && /Your best/.test(e.host.querySelector('.wh-charts').textContent), e.host.textContent.slice(0, 200));
+      e.inst.destroy();
+    }
     t.go('fact');
     check('*** Did you know shows a card, with a way back ***', await wait(() => t.host.querySelector('.wh-fact .dyk-card :not(.dyk-empty)')) && await wait(() => t.probe().fact?.item) && t.probe().items.join() === 'factnext,factsay,fact', t.host.textContent.slice(0, 300));
     { const card = t.host.querySelector('.wh-fact .dyk-card'), box = t.host.querySelector('.wh-fact').getBoundingClientRect(), c = card.getBoundingClientRect();

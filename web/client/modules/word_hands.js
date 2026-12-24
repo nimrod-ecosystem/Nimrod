@@ -324,7 +324,7 @@ registerModule(
       if (wordsShown().length) add('read', 'What words mean');
       if (g.phase === 'counted' || g.phase === 'over') {
         if (cfg.dyk !== false) add('fact', 'Did you know?');
-        if (g.phase === 'over' || g.round + 1 < g.sizes.length) add('stats', 'Your stats');
+        if (g.phase === 'over') add('stats', 'Your stats');      // between rounds: how that round went, and no more (Mike, 2026-12-24)
       }
       if (barsNow()?.ever) add('span', `Compare with ${nextSpan().label}`);
       if (chat) add('chat', chatNew ? `Messages (${chatNew} new)` : 'Messages');
@@ -1063,9 +1063,12 @@ registerModule(
         import('../word_hands_words.js').then((m) => R.addPlayable(m.MORE)).catch((err) => console.error('word_hands: words', err));
         try { results = typeof ctx.makeEvents === 'function' ? ctx.makeEvents(GAMEPLAY_STREAM, { limit: 1000, pollMs: 60000 }) : null; } catch { results = null; }
         if (results) {
-          const read = () => { rounds = roundsOf(results.get?.()?.events); };
+          // Compared with every round of theirs, not only the ones of this dashboard: those are read once, after this one's own.
+          let elsewhere = [];
+          const read = () => { rounds = joinRounds(roundsOf(results.get?.()?.events), elsewhere); };
           results.subscribe?.(() => { read(); });
-          Promise.resolve(results.load?.()).then(() => { if (!dead) { read(); render(); } }).catch(() => { /* none to compare with */ });
+          Promise.resolve(results.load?.()).then(() => { if (!dead) { read(); render(); } return results.everywhere?.(ROUND_KIND); })
+            .then((events) => { if (!dead && events) { elsewhere = roundsOf(events); read(); render(); } }).catch(() => { /* none to compare with */ });
         }
         state?.subscribe?.((s) => { apply(s || {}); render(); });
         bus.subscribe(`${GAME}/next`, () => moveLit(1));

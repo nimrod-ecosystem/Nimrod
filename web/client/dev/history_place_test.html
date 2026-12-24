@@ -394,7 +394,15 @@ const T0 = Date.parse('2026-10-07T10:00:00Z');
       const again = host.route('games', none, { key: 'prof-r', store: rstore, keep: 3 });
       await again.load();
       check('...and the next visit reads the same, taking nothing along twice', again.get().events.filter((e) => e.kind === 'round').length === 3 && !none.hit);
-      check('every round, from this device when there is no second place', (await again.everywhere('round')).length === 3);
+      // A page still open on the older version goes on writing rounds among the answers.
+      await rstore.update('gameplay:prof-r', (x) => ({ ...x, rows: [...x.rows, old(8)] }));
+      const third = host.route('games', none, { key: 'prof-r', store: rstore, keep: 3 });
+      await third.load();
+      check('*** a round an older page wrote later is taken along too ***', third.get().events.filter((e) => e.kind === 'round').length === 4);
+      await rstore.update('gameplay:another.rounds', () => ({ who: 'p1', rows: [old(5)] }));
+      await rstore.update('gameplay:theirs.rounds', () => ({ who: 'p2', rows: [old(6)] }));
+      check('*** the rounds of their other dashboards on this device, and nobody else\'s ***', (await third.everywhere('round')).map((e) => e.data.round).sort().join() === '1,2,3,5,8', J(await third.everywhere('round')));
+      check('every round, from this device when there is no second place', (await again.everywhere('round')).filter((e) => [1, 2, 3].includes(e.data.round)).length === 3);
     }
     await host.setPlace('games', 'log');
     const routed = host.route('games', base, { key: 'prof-1', store: gstore });

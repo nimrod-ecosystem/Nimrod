@@ -111,7 +111,13 @@ export function hubModel(all, view, { now = Date.now(), level } = {}) {
   const length = ranked(tally(ends.map((r) => r.rounds)))[0]?.[0] || 0;
   const games = ends.filter((r) => r.rounds === length);
   const since = rows.find((r) => Array.isArray(r.words));
-  return { ...pick, view, rounds: pick.rows.length, points: pick.rows.reduce((n, r) => n + r.points, 0), length, games,
+  // A ROUND BESIDE THE SAME ROUND OF YOUR OTHER GAMES, all of them, played the same way: as between rounds (word_hands_stats.js).
+  const beside = (r, of) => { const o = rows.filter((x) => x.way === r.way && x.round === r.round && !inside.has(x)).map(of);
+    return o.length ? { average: Math.round(mean(o)), best: Math.max(...o) } : null; };
+  const each = view.span === 'game' ? pick.rows.map((r) => ({ round: r.round, points: r.points, ...beside(r, (x) => x.points) })) : [];
+  const last = pick.rows.at(-1);
+  const game = view.span === 'game' && last?.end ? beside(last, (x) => x.total) : null;
+  return { ...pick, view, each, game, rounds: pick.rows.length, points: pick.rows.reduce((n, r) => n + r.points, 0), length, games,
     finished: ends.length, played: ends.filter((r) => 'won' in r), words, different: tally(words), fresh, letters,
     pairs: tally(pairs), worth, show, wordsIn, partly: pick.rows.some((r) => !Array.isArray(r.words)), since: since ? since.at : 0 };
 }
@@ -129,7 +135,11 @@ const PAGE = {
       facts[0] = `${many(m.rounds, 'round')}. ${many(Number.isFinite(last.total) ? last.total : m.points, 'point')}.`;
       const top = m.rows.reduce((a, b) => (b.points > a.points ? b : a));
       facts.push(`Your best round was round ${top.round}, with ${many(top.points, 'point')}.`);
-      return { facts, draw: line(m.rows.map((r) => ({ label: String(r.round), value: r.points })), 'Points in each round') };
+      if (m.game) facts.push(`${last.total > m.game.best ? 'Your best game yet. ' : ''}Your other games after ${many(last.round, 'round')}: average ${m.game.average}, best ${m.game.best}.`);
+      const some = m.each.some((e) => 'best' in e);
+      const table = `<table class="wh-each"><caption>Each round, beside your other games</caption><thead><tr><th>Round</th><th>You</th><th>Average</th><th>Best</th></tr></thead><tbody>${m.each
+        .map((e) => `<tr><th scope="row">${e.round}</th><td><b>${e.points}</b>${e.points > e.best ? ' new best' : ''}</td><td>${e.average ?? 'none yet'}</td><td>${e.best ?? 'none yet'}</td></tr>`).join('')}</tbody></table>`;
+      return { facts, draw: (some ? table : '') + line(m.rows.map((r) => ({ label: String(r.round), value: r.points })), 'Points in each round') };
     }
     if (m.finished) facts.push(`${many(m.finished, 'whole game')}.`);
     if (m.games.length) {
@@ -211,4 +221,6 @@ export function hubPress(view, key) {
 export const HUB_CSS = `.wh-hub{width:100%;color:var(--text)}.wh-hub h3{margin:0 0 .3em;font-size:1.2em;color:var(--text-strong)}
 .wh-hubsay{margin:0 0 .6em}.wh-hubdraw{display:flex;flex-wrap:wrap;gap:12px 28px}
 .wh-hubfig{flex:1 1 260px;max-width:560px;margin:0}.wh-hubfig figcaption{font-weight:700;margin-bottom:4px}
-.wh-hub .pc-svg{max-height:none}`;
+.wh-hub .pc-svg{max-height:none}
+.wh-each{flex:1 1 260px;max-width:560px;border-collapse:collapse;text-align:right}.wh-each caption{font-weight:700;text-align:left;margin-bottom:4px}
+.wh-each th,.wh-each td{padding:.25em .4em;border-bottom:1px solid var(--border)}.wh-each tr>:first-child{text-align:left}`;
