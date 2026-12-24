@@ -15,13 +15,14 @@
 //   So: nothing is copied. The solver is the textbook one (nodal analysis: one equation a net).
 //
 // *** WHAT IS TRUE HERE AND WHAT IS A STAND-IN. ***
-//   TRUE: which holes are joined; every current and voltage in resistors, knobs, LEDs and pins; an LED only lights one way.
-//   A STAND-IN, said on the page: the program. The ESP32 does one of four small jobs (PROGRAMS), not a sketch somebody
+//   TRUE: which holes are joined; every current and voltage in resistors, knobs, LEDs, buzzers and pins; an LED only
+//   lights one way; a button's legs are joined in two pairs, and pressing it joins the pairs.
+//   A STAND-IN, said on the page: the program. The ESP32 does one of five small jobs (PROGRAMS), not a sketch somebody
 //   wrote. The numbers for a real part vary; the ones below are typical and are named so they can be argued with.
 //
 // *** MADE SO THE LATER PARTS OF THE IDEA FIT (Mike, the same message; none is built). ***
-//   A build is plain data ({ board, parts, program }), and `simulate(build, inputs)` is pure: the knobs' places go in, the
-//   pins' and lights' states come out. A real ESP32 beside the drawn one would supply `inputs` and be told the outputs;
+//   A build is plain data ({ board, parts, program }), and `simulate(build, inputs)` is pure: the knobs' places and
+//   the pressed buttons go in, the pins', lights' and buzzers' states come out. A real ESP32 beside the drawn one would supply `inputs` and be told the outputs;
 //   a build shown as its own module, or as only its light in a room, draws `simulate(...).leds` and nothing else.
 
 export const SCHEMA = 'nimrod-circuit/1';
@@ -36,6 +37,8 @@ export const ESP_BOTTOM = Object.freeze(['3V3', 'GND1', 'D15', 'D2', 'D4', 'RX2'
 export const OUT_PINS = Object.freeze(['D23', 'D22', 'D21', 'D19', 'D18', 'TX2', 'RX2', 'D4', 'D13', 'D14', 'D27', 'D26', 'D25', 'D33', 'D32']);
 /** The pins the program may read a knob on: ADC1 only. The other analog pins stop reading while Wi-Fi is on. */
 export const IN_PINS = Object.freeze(['D34', 'D35', 'D32', 'D33', 'VP', 'VN']);
+/** The pins the program may read a button on: ones with a pull-up inside the ESP32. 34, 35, VP and VN have none. */
+export const BTN_PINS = Object.freeze(['D22', ...OUT_PINS.filter((p) => p !== 'D22')]);
 const GPIO = Object.freeze({ RX2: 16, TX2: 17, VP: 36, VN: 39, RX0: 3, TX0: 1 });
 /** "D23" -> 23, "VP" -> 36: the number a sketch uses. */
 export const gpioOf = (pin) => GPIO[pin] ?? Number(String(pin).slice(1));
@@ -53,6 +56,14 @@ export const LED_SAFE = 0.020;   // A: the usual limit for a small LED, and what
 export const LED_SEEN = 0.0003;  // A: about where a small LED can be seen to be on
 const SHORT = 0.5;               // A: more than a USB socket was asked for; nothing on this board draws it by design
 const ADC_FULL = 3.1;            // V: where the ESP32's reading stops rising (it is not straight near either end)
+const R_PULL = 45000;            // ohm: the ESP32's own pull-up, which holds a button's pin high until it is pressed
+const LOW_BELOW = 0.825;         // V: a quarter of 3.3 V; a pin under this reads LOW
+// A small 3 V buzzer with its own beeper inside ("active"), as sellers list it (TMB12A03, looked up 2026-12-24): 30 mA at
+// 3 V, works from 1.5 to 4 V, about 2300 Hz. A plain resistance one way round is a stand-in for what is inside.
+const BUZZ_R = 100;
+export const BUZZ_MIN_V = 1.5;
+const BUZZ_MAX_V = 4;
+export const BUZZ_HZ = 2300;
 export const LED_COLOURS = Object.freeze({
   red: { label: 'Red', vf: 1.8, css: '#e0332b' }, yellow: { label: 'Yellow', vf: 1.9, css: '#f0c020' },
   green: { label: 'Green', vf: 2.0, css: '#2fae4d' }, blue: { label: 'Blue', vf: 2.9, css: '#3a78e8' },
@@ -68,14 +79,23 @@ export const PART_TYPES = Object.freeze({
   wire: { label: 'Wire', ends: ['one end', 'the other end'], kinds: Object.keys(WIRE_COLOURS), reach: Infinity },
   led: { label: 'LED', ends: ['the long leg (+)', 'the short leg (−)'], kinds: Object.keys(LED_COLOURS), reach: 60 },
   resistor: { label: 'Resistor', ends: ['one leg', 'the other leg'], kinds: OHMS, reach: 130 },
-  knob: { label: 'Knob', ends: ['the left leg'], kinds: ['10k'], reach: 0 },
+  // `legs`: these go in with one press, as [rows down, columns along] from the first leg.
+  knob: { label: 'Knob', ends: ['the left leg'], kinds: ['10k'], reach: 0, legs: [[0, 0], [0, 2], [0, 4]],
+    no: 'The knob needs five holes in a row in the breadboard. Its left leg goes further left.' },
+  // Over the gap, as a real one sits: the two legs facing each other across the gap are always joined, and pressing it
+  // joins the left pair to the right pair.
+  button: { label: 'Button', ends: ['the left legs (row E or F)'], kinds: ['push'], reach: 0, legs: [[0, 0], [1, 0], [0, 2], [1, 2]],
+    no: 'The button sits over the gap in the middle. Choose a hole in row E or F, with two more columns to its right.' },
+  buzzer: { label: 'Buzzer', ends: ['the + leg (the − leg goes three holes to its right)'], kinds: ['3v'], reach: 0, legs: [[0, 0], [0, 3]],
+    no: 'The buzzer needs four holes in a row in the breadboard. Its + leg goes further left.' },
 });
-/** The little programs the ESP32 can run. `reads`: it needs a pin with a knob on it. */
+/** The little programs the ESP32 can run. `reads`: what it needs on another pin. */
 export const PROGRAMS = Object.freeze({
-  on: { label: 'Turn the pin on', reads: false },
-  blink: { label: 'Blink the pin', reads: false },
-  dim: { label: 'Knob sets how bright', reads: true },
-  speed: { label: 'Knob sets how fast it blinks', reads: true },
+  on: { label: 'Turn the pin on', reads: null },
+  blink: { label: 'Blink the pin', reads: null },
+  dim: { label: 'Knob sets how bright', reads: 'knob' },
+  speed: { label: 'Knob sets how fast it blinks', reads: 'knob' },
+  press: { label: 'Button turns the pin on', reads: 'button' },
 });
 /** One whole blink (on, then off). The fastest the knob goes, 400 ms, is under three flashes a second by itself. */
 export const BLINK_MS = 1000;
@@ -154,11 +174,14 @@ const clamp01 = (v) => Math.max(0, Math.min(1, Number(v) || 0));
 let serial = 0;
 const newId = (p) => `${p}${Date.now().toString(36)}${(serial++).toString(36)}`;
 
-/** The three holes a knob takes from its left leg (a common 10 kΩ knob's legs are two holes apart), or null off the edge. */
-export function knobHoles(board, first) {
+/** Every hole a part with fixed legs takes from its first one, or null where it does not fit. A button is always over the gap. */
+export function legHoles(board, type, first) {
   const m = /^bb:([a-j])(\d+)$/.exec(first || '');
-  if (!m) return null;
-  const out = [0, 2, 4].map((d) => `bb:${m[1]}${Number(m[2]) + d}`);
+  const legs = PART_TYPES[type]?.legs;
+  if (!m || !legs) return null;
+  if (type === 'button' && !'ef'.includes(m[1])) return null;
+  const from = type === 'button' ? 'f' : m[1];
+  const out = legs.map(([down, along]) => `bb:${'jihgfedcba'['jihgfedcba'.indexOf(from) + down]}${Number(m[2]) + along}`);
   return out.every((id) => pointsOf(board).has(id)) ? out : null;
 }
 
@@ -172,7 +195,7 @@ export function whyNot(build, type, at) {
   const used = new Set(build.parts.flatMap((p) => p.at));
   if (at.some((id) => used.has(id))) return 'That one is taken. The other holes in the same column of five are joined to it.';
   if (new Set(at).size !== at.length) return 'Both ends cannot go in one hole.';
-  if (at.length === 2) {
+  if (!spec.legs && at.length === 2) {
     const [a, b] = at.map((id) => pts.get(id));
     if (Math.hypot(a.x - b.x, a.y - b.y) > spec.reach) return `The ${spec.label === 'LED' ? 'LED' : spec.label.toLowerCase()}’s legs do not reach that far. Use a wire for the rest.`;
   }
@@ -191,8 +214,8 @@ export function normalizeBuild(v) {
   for (const p of Array.isArray(v.parts) ? v.parts : []) {
     const spec = PART_TYPES[p?.type];
     if (!spec) continue;
-    const at = p.type === 'knob' ? knobHoles(board, p.at?.[0]) : (Array.isArray(p.at) ? p.at.slice(0, 2) : null);
-    if (!at || at.length !== (p.type === 'knob' ? 3 : 2) || whyNot(out, p.type, at)) continue;
+    const at = spec.legs ? legHoles(board, p.type, p.at?.[0]) : (Array.isArray(p.at) ? p.at.slice(0, 2) : null);
+    if (!at || at.length !== (spec.legs?.length || 2) || whyNot(out, p.type, at)) continue;
     const part = { id: `p${out.parts.length + 1}`, type: p.type, at, kind: spec.kinds.includes(p.kind) ? p.kind : spec.kinds[0] };
     if (p.type === 'knob') part.turn = clamp01(p.turn ?? 0.5);
     out.parts.push(part);
@@ -204,7 +227,9 @@ export function normalizeProgram(p) {
   const out = OUT_PINS.includes(p?.out) ? p.out : 'D23';
   let input = IN_PINS.includes(p?.in) ? p.in : 'D34';
   if (input === out) input = 'D34';
-  return { job, out, in: input };
+  let btn = BTN_PINS.includes(p?.btn) ? p.btn : 'D22';
+  if (btn === out) btn = BTN_PINS.find((q) => q !== out);
+  return { job, out, in: input, btn };      // the knob's pin and the button's are kept apart, so changing jobs forgets neither
 }
 export const newBuild = (extra = {}) => normalizeBuild({ parts: [], ...extra });
 
@@ -219,20 +244,27 @@ export const EXAMPLES = Object.freeze({
   knob: { label: 'A knob and a light', build: { name: 'A knob and a light', parts: [...LIGHT,
     { type: 'knob', at: ['bb:a3'], turn: 0.5 }, W('bb:e3', 'esp:GND2', 'black'), W('bb:e5', 'esp:D34', 'green'), W('bb:e7', 'esp:3V3', 'red')],
   program: { job: 'dim', out: 'D23', in: 'D34' } } },
+  doorbell: { label: 'A button and a buzzer', build: { name: 'A button and a buzzer', parts: [
+    { type: 'button', at: ['bb:f4'] }, W('esp:D22', 'bb:j4', 'green'), W('bb:g6', 'esp:GND1', 'black'),
+    { type: 'buzzer', at: ['bb:c10'] }, W('esp:D23', 'bb:e10', 'yellow'), W('bb:e13', 'esp:GND2', 'black')],
+  program: { job: 'press', out: 'D23', btn: 'D22' } } },
 });
 export const exampleBuild = (key) => (EXAMPLES[key] ? normalizeBuild(structuredClone(EXAMPLES[key].build)) : null);
 
 // ---- the solver: one voltage a net ---------------------------------------------------------------------------------------
-/** Which net every hole is on, once the wires join them: (id) => net name. */
-export function netsOf(build) {
+/** Which net every hole is on, once the wires join them: (id) => net name. `held`: { partId: true } for a pressed button. */
+export function netsOf(build, held = {}) {
   const pts = pointsOf(build.board);
   const up = new Map();
   const find = (n) => { let r = n; while (up.has(r)) r = up.get(r); return r; };
-  for (const p of build.parts) {
-    if (p.type !== 'wire') continue;
-    const a = find(pts.get(p.at[0]).net); const b = find(pts.get(p.at[1]).net);
-    if (a === b) continue;
+  const join = (i, j) => {
+    const a = find(pts.get(i).net); const b = find(pts.get(j).net);
+    if (a === b) return;
     if (a === 'gnd') up.set(b, a); else up.set(a, b);     // ground stays the name of its net
+  };
+  for (const p of build.parts) {
+    if (p.type === 'wire') join(p.at[0], p.at[1]);
+    if (p.type === 'button') { join(p.at[0], p.at[1]); join(p.at[2], p.at[3]); if (held[p.id]) join(p.at[0], p.at[2]); }
   }
   return (id) => find(pts.get(id)?.net ?? id);
 }
@@ -258,11 +290,12 @@ function linsolve(A, b) {
 }
 
 /**
- * solve(build, { pins, turns }) -> { v(id), leds: { partId: amps }, supply: { '3V3', VIN }, pinAmps }
- * `pins`: { D23: volts } for the pins being driven. `turns`: { partId: 0..1 } overrides a knob's own place.
+ * solve(build, { pins, turns, held, pull }) -> { v(id), leds: { partId: amps }, buzz: { partId: amps }, amps: { '3V3', VIN, pin } }
+ * `pins`: { D23: volts } for the pins being driven. `turns`: { partId: 0..1 } overrides a knob's own place. `held`: the
+ * pressed buttons. `pull`: a pin whose pull-up is on.
  */
-export function solve(build, { pins = {}, turns = {} } = {}) {
-  const net = netsOf(build);
+export function solve(build, { pins = {}, turns = {}, held = {}, pull = null } = {}) {
+  const net = netsOf(build, held);
   const idx = new Map();
   const at = (n) => { if (n === 'gnd') return -1; if (!idx.has(n)) idx.set(n, idx.size); return idx.get(n); };
   const res = []; const src = []; const leds = [];
@@ -270,10 +303,12 @@ export function solve(build, { pins = {}, turns = {} } = {}) {
   source('3V3', 'esp:3V3', V33, R_SUPPLY);
   source('VIN', 'esp:VIN', V5, R_SUPPLY);
   for (const [pin, volts] of Object.entries(pins)) source(pin, `esp:${pin}`, volts, R_PIN);
+  if (pull) source('pull', `esp:${pull}`, V33, R_PULL);
   for (const p of build.parts) {
     const n = p.at.map((id) => at(net(id)));
     if (p.type === 'resistor') res.push([n[0], n[1], 1 / p.kind]);
-    if (p.type === 'led') leds.push({ id: p.id, a: n[0], k: n[1], vf: LED_COLOURS[p.kind].vf, on: false });
+    if (p.type === 'led') leds.push({ id: p.id, a: n[0], k: n[1], vf: LED_COLOURS[p.kind].vf, r: LED_R, on: false });
+    if (p.type === 'buzzer') leds.push({ id: p.id, a: n[0], k: n[1], vf: 0, r: BUZZ_R, on: false, buzz: true });
     if (p.type === 'knob') {
       const t = clamp01(turns[p.id] ?? p.turn);
       // The slider touches the track: a few ohms are left at either end, as on a real one.
@@ -283,7 +318,7 @@ export function solve(build, { pins = {}, turns = {} } = {}) {
   const N = idx.size;
   let x = [];
   const volt = (i) => (i < 0 ? 0 : x[i] ?? 0);
-  // An LED is a switch and a small resistor: guess which are on, work it out, correct the worst guess, again. One at a
+  // An LED is a switch and a small resistor (a buzzer the same, with a bigger one): guess which are on, work it out, correct the worst guess, again. One at a
   // time settles; the bound is there so a circuit that will not settle cannot hold the page.
   for (let turn = 0; turn < 4 * leds.length + 8; turn++) {
     const A = Array.from({ length: N }, (_, i) => { const r = new Array(N).fill(0); r[i] = GMIN; return r; });
@@ -298,7 +333,7 @@ export function solve(build, { pins = {}, turns = {} } = {}) {
     for (const s of src) if (s.n >= 0) { A[s.n][s.n] += s.g; b[s.n] += s.g * s.volts; }
     for (const l of leds) {
       if (!l.on || l.a === l.k) continue;
-      const g = 1 / LED_R;
+      const g = 1 / l.r;
       join(l.a, l.k, g);
       if (l.a >= 0) b[l.a] += g * l.vf;
       if (l.k >= 0) b[l.k] -= g * l.vf;
@@ -313,20 +348,21 @@ export function solve(build, { pins = {}, turns = {} } = {}) {
     if (!worst) break;
     worst.on = !worst.on;
   }
-  const amps = {};
-  for (const l of leds) amps[l.id] = l.on ? Math.max(0, (volt(l.a) - volt(l.k) - l.vf) / LED_R) : 0;
+  const amps = {}; const buzz = {};
+  for (const l of leds) (l.buzz ? buzz : amps)[l.id] = l.on ? Math.max(0, (volt(l.a) - volt(l.k) - l.vf) / l.r) : 0;
   const out = {};
   for (const s of src) out[s.name] = (s.volts - volt(s.n)) * s.g;
-  return { v: (id) => volt(at(net(id))), leds: amps, amps: out, net };
+  return { v: (id) => volt(at(net(id))), leds: amps, buzz, amps: out, net };
 }
 
-/** The nets joined to this one through parts that carry current either way (a knob, a resistor), itself included. */
-function reach(build, net, start) {
+/** The nets joined to this one through parts that carry current either way (a knob, a resistor), itself included.
+ *  `pressed`: through every button too, as if all were held. */
+function reach(build, net, start, pressed = false) {
   const seen = new Set([start]);
   for (let grew = true; grew;) {
     grew = false;
     for (const p of build.parts) {
-      if (p.type !== 'resistor' && p.type !== 'knob') continue;
+      if (p.type !== 'resistor' && p.type !== 'knob' && !(pressed && p.type === 'button')) continue;
       const ns = p.at.map(net);
       if (ns.some((n) => seen.has(n))) for (const n of ns) if (!seen.has(n)) { seen.add(n); grew = true; }
     }
@@ -335,22 +371,27 @@ function reach(build, net, start) {
 }
 
 /**
- * *** WHAT THE WHOLE THING IS DOING. ***  simulate(build, { turns, atMs, minBlinkMs }) ->
- *   { reading, floating, duty, periodMs, high, leds: { id: { amps, lit, bright 0..1 } }, on, off }
+ * *** WHAT THE WHOLE THING IS DOING. ***  simulate(build, { turns, held, atMs, minBlinkMs }) ->
+ *   { reading, floating, pressed, duty, periodMs, high, leds: { id: { amps, lit, bright 0..1 } },
+ *     buzzers: { id: { amps, volts, sounding, loud 0..1 } }, held, on, off }
  * `reading` is the ESP32's own number, 0 to 4095. `on` / `off` are the two solved states (pin high, pin low).
+ * `held` is the buttons being pressed, { id: true }. `pressed` is what the ESP32 makes of its button's pin.
  * `minBlinkMs` is the screen's flash limit as a period: a blink is never quicker.
  */
-export function simulate(build, { turns = {}, atMs = 0, minBlinkMs = 0 } = {}) {
-  const { job, out, in: input } = build.program;
-  const net = netsOf(build);
+export function simulate(build, { turns = {}, held = {}, atMs = 0, minBlinkMs = 0 } = {}) {
+  const { job, out, in: input, btn } = build.program;
+  const net = netsOf(build, held);
+  const pull = PROGRAMS[job].reads === 'button' ? btn : null;
   const inNet = net(`esp:${input}`);
   const live = new Set(['gnd', net('esp:3V3'), net('esp:VIN'), net(`esp:${out}`)]);
-  const floating = PROGRAMS[job].reads && ![...reach(build, net, inNet)].some((n) => live.has(n));
-  const off = solve(build, { pins: { [out]: 0 }, turns });
-  const on = solve(build, { pins: { [out]: V33 }, turns });
+  const floating = PROGRAMS[job].reads === 'knob' && ![...reach(build, net, inNet)].some((n) => live.has(n));
+  const off = solve(build, { pins: { [out]: 0 }, turns, held, pull });
+  const on = solve(build, { pins: { [out]: V33 }, turns, held, pull });
   const read = (s) => (floating ? 0 : Math.round(Math.max(0, Math.min(1, s.v(`esp:${input}`) / ADC_FULL)) * 4095));
   const reading = read(off);
+  const pressed = !!pull && off.v(`esp:${btn}`) < LOW_BELOW;
   let duty = 1; let periodMs = 0; let high = true;
+  if (job === 'press') high = pressed;
   if (job === 'dim') duty = reading / 4095;
   if (job === 'blink' || job === 'speed') {
     periodMs = job === 'blink' ? BLINK_MS : Math.round(BLINK_SLOW_MS + (BLINK_FAST_MS - BLINK_SLOW_MS) * (reading / 4095));
@@ -364,18 +405,47 @@ export function simulate(build, { turns = {}, atMs = 0, minBlinkMs = 0 } = {}) {
     // Eyes are not straight: half the current looks much more than half as bright. The square root is a stand-in.
     leds[p.id] = { amps: a, peak: Math.max(on.leds[p.id], off.leds[p.id]), lit: a >= LED_SEEN, bright: a >= LED_SEEN ? Math.min(1, Math.sqrt(a / 0.012)) : 0 };
   }
-  return { reading, floating, duty, periodMs, high, leds, on, off };
+  const buzzers = {};
+  for (const p of build.parts) {
+    if (p.type !== 'buzzer') continue;
+    const a = high ? on.buzz[p.id] * duty + off.buzz[p.id] * (1 - duty) : off.buzz[p.id];
+    const peak = Math.max(on.buzz[p.id], off.buzz[p.id]);
+    const sounding = a * BUZZ_R >= BUZZ_MIN_V;
+    buzzers[p.id] = { amps: a, peak, volts: peak * BUZZ_R, sounding, loud: sounding ? Math.min(1, (a * BUZZ_R) / 3) : 0 };
+  }
+  return { reading, floating, pressed, duty, periodMs, high, leds, buzzers, held, on, off };
 }
 
 const mA = (a) => `${(a * 1000).toFixed(a < 0.01 ? 1 : 0)} mA`;
+const RANK = { danger: 0, problem: 1, ok: 2 };
+const heldAll = (build) => Object.fromEntries(build.parts.filter((p) => p.type === 'button').map((p) => [p.id, true]));
 /**
  * *** WHY IT WORKS, OR DOES NOT. ***  explain(build, sim) -> [{ level: 'danger' | 'problem' | 'ok', text }], worst first.
  * Each is a thing the solver found, said as what to do about it. Nothing here breaks: the drawn board survives a mistake.
+ * With a button on the board it is worked out the other way too (pressed, or let go), because half of what a button does
+ * shows only then: a short circuit that waits for a press, an LED that is dark until one.
  */
 export function explain(build, sim = simulate(build)) {
+  const now = reasons(build, sim);
+  const all = heldAll(build);
+  if (Object.keys(all).length) {
+    const down = Object.values(sim.held).some(Boolean);
+    const other = reasons(build, simulate(build, { held: down ? {} : all }));
+    const when = down ? 'When the button is let go' : 'When the button is pressed';
+    for (const m of other) {
+      const i = m.key ? now.findIndex((n) => n.key === m.key) : -1;
+      if (m.level === 'danger') { if (!now.some((n) => n.text === m.text)) now.push({ ...m, text: `${when}: ${m.text}` }); }
+      else if (i >= 0 && now[i].level === 'problem') now[i] = m.level === 'ok' ? { ...m, text: `${when}: ${m.text}` } : (down ? now[i] : m);
+    }
+  }
+  // A circuit that works without the program (an LED on 3V3, a button in its wire) is not told off for an unused pin.
+  const works = now.some((m) => m.level === 'ok' && build.parts.some((p) => p.id === m.key));
+  return now.filter((m) => m.key !== 'unused' || !works).sort((x, y) => RANK[x.level] - RANK[y.level]).map(({ level, text }) => ({ level, text }));
+}
+function reasons(build, sim) {
   const out = [];
-  const say = (level, text) => out.push({ level, text });
-  const { job, out: pin, in: input } = build.program;
+  const say = (level, text, key = '') => out.push({ level, text, key });
+  const { job, out: pin, in: input, btn } = build.program;
   const { net } = sim.on;
   const pinNet = net(`esp:${pin}`);
   const v33 = net('esp:3V3'); const v5 = net('esp:VIN');
@@ -389,25 +459,63 @@ export function explain(build, sim = simulate(build)) {
     if (Math.max(sim.on.v(`esp:${p}`), sim.off.v(`esp:${p}`)) > 3.6) say('danger', `Pin ${p} gets more than 3.3 V. The ESP32 is a 3.3 V board, and 5 V on a pin can damage it. Use 3V3 in place of VIN.`);
   }
   if (pinNet === 'gnd' || pinNet === v33 || pinNet === v5) say('danger', `Pin ${pin} is joined straight to ${pinNet === 'gnd' ? 'GND' : 'power'}. Put a resistor in between.`);
+  /** Says which end has no way round to where it should go. False when both do. */
+  function wired(tell, name, p, plus, minus) {
+    const [a, k] = p.at.map(net);
+    const from = reach(build, net, a, true);
+    const longOk = [pinNet, v33, v5].some((n) => from.has(n));
+    const shortOk = reach(build, net, k, true).has('gnd');
+    if (longOk && shortOk) return false;
+    if (!longOk && !shortOk) tell('problem', `${name} is not wired up yet. Its ${plus} needs a way to pin ${pin}, and its ${minus} a way to GND.`);
+    else if (!longOk) tell('problem', `${name}’s ${plus} has no way to pin ${pin} or to 3V3.`);
+    else tell('problem', `${name}’s ${minus} has no way to GND, so there is no loop for the current.`);
+    return true;
+  }
   const leds = build.parts.filter((p) => p.type === 'led');
   leds.forEach((p, i) => {
     const name = leds.length > 1 ? `LED ${i + 1} (${p.kind})` : 'The LED';
     const [a, k] = p.at.map(net);
     const s = sim.leds[p.id];
-    if (a === k) { say('problem', `${name} has both legs in joined holes, so nothing goes through it. A column of five holes is one piece of metal. Put the legs in two different columns, or on both sides of the gap.`); return; }
-    if (s.peak > LED_SAFE) { say('danger', `${name} gets ${mA(s.peak)}. That is too much: a real one can burn out, and it strains the pin. Put a 220 Ω resistor in its way.`); return; }
-    if (s.peak >= LED_SEEN) { say('ok', `${name} lights: ${mA(s.peak)} goes through it${s.peak < 0.002 ? ', so it is dim' : ''}.`); return; }
+    const tell = (level, text) => say(level, text, p.id);
+    if (a === k) { tell('problem', `${name} has both legs in joined holes, so nothing goes through it. A column of five holes is one piece of metal. Put the legs in two different columns, or on both sides of the gap.`); return; }
+    if (s.peak > LED_SAFE) { tell('danger', `${name} gets ${mA(s.peak)}. That is too much: a real one can burn out, and it strains the pin. Put a 220 Ω resistor in its way.`); return; }
+    if (s.peak >= LED_SEEN) {
+      const waits = job === 'press' && sim.off.leds[p.id] < LED_SEEN;
+      tell('ok', `${name} lights${waits ? ` when pin ${pin} is on` : ''}: ${mA(s.peak)} goes through it${s.peak < 0.002 ? ', so it is dim' : ''}.`);
+      return;
+    }
     const back = Math.max(sim.on.v(p.at[1]) - sim.on.v(p.at[0]), sim.off.v(p.at[1]) - sim.off.v(p.at[0]));
-    if (back > 1) { say('problem', `${name} is in backwards. The long leg goes toward the pin or 3V3, and the short leg toward GND.`); return; }
-    const sources = [pinNet, v33, v5];
-    const longOk = [...reach(build, net, a)].some((n) => sources.includes(n));
-    const shortOk = reach(build, net, k).has('gnd');
-    if (!longOk && !shortOk) say('problem', `${name} is not wired up yet. Its long leg needs a way to pin ${pin}, and its short leg a way to GND.`);
-    else if (!longOk) say('problem', `${name}’s long leg has no way to pin ${pin} or to 3V3.`);
-    else if (!shortOk) say('problem', `${name}’s short leg has no way to GND, so there is no loop for the current.`);
-    else say('problem', `${name} does not get enough to light.`);
+    if (back > 1) { tell('problem', `${name} is in backwards. The long leg goes toward the pin or 3V3, and the short leg toward GND.`); return; }
+    if (!wired(tell, name, p, 'long leg', 'short leg')) tell('problem', `${name} does not get enough to light.`);
   });
-  if (PROGRAMS[job].reads) {
+  const buzzers = build.parts.filter((p) => p.type === 'buzzer');
+  buzzers.forEach((p, i) => {
+    const name = buzzers.length > 1 ? `Buzzer ${i + 1}` : 'The buzzer';
+    const [a, k] = p.at.map(net);
+    const s = sim.buzzers[p.id];
+    const tell = (level, text) => say(level, text, p.id);
+    if (a === k) { tell('problem', `${name}’s two legs are joined to each other, so nothing goes through it.`); return; }
+    if (s.volts > BUZZ_MAX_V) { tell('danger', `${name} gets ${s.volts.toFixed(1)} V. It is a 3 V one, made for 4 V at most. Use 3V3 in place of VIN.`); return; }
+    if (s.volts >= BUZZ_MIN_V) {
+      const waits = job === 'press' && sim.off.buzz[p.id] * BUZZ_R < BUZZ_MIN_V;
+      tell('ok', `${name} sounds${waits ? ` when pin ${pin} is on` : ''}: ${mA(s.peak)} goes through it, about as much as one pin should give.`);
+      return;
+    }
+    const back = Math.max(sim.on.v(p.at[1]) - sim.on.v(p.at[0]), sim.off.v(p.at[1]) - sim.off.v(p.at[0]));
+    if (back > 1) { tell('problem', `${name} is in backwards. Its + leg goes toward the pin or 3V3, and its − leg toward GND.`); return; }
+    if (!wired(tell, name, p, '+ leg', '− leg')) tell('problem', `${name} gets only ${s.volts.toFixed(1)} V, and needs ${BUZZ_MIN_V} V to sound. This kind needs no resistor.`);
+  });
+  if (PROGRAMS[job].reads === 'button') {
+    const low = (held) => simulate(build, { held }).pressed;
+    const all = heldAll(build);
+    const up = low({}); const down = low(all);
+    const has = build.parts.some((p) => p.type === 'button');
+    if (!has) say('problem', `The program waits for a button on pin ${btn}, and there is no button yet.`);
+    else if (up) say('problem', `Pin ${btn} is joined to GND even when the button is up, so the program thinks it is always pressed. The legs facing each other across the gap are always joined. Use the left pair for one wire and the right pair for the other.`);
+    else if (!down) say('problem', `Pressing the button does not change pin ${btn}. Wire one side of the button to ${btn} and the other side to GND.`);
+    else say('ok', `Pin ${btn} sees the button: ${sim.pressed ? 'pressed' : 'not pressed'}.`);
+  }
+  if (PROGRAMS[job].reads === 'knob') {
     if (sim.floating) say('problem', `The program reads pin ${input}, and nothing is wired to it. A real one would read numbers that jump about. The knob’s middle leg goes there, one outside leg to 3V3 and the other to GND.`);
     else {
       const lo = {}; const hi = {};
@@ -417,17 +525,18 @@ export function explain(build, sim = simulate(build)) {
       else say('ok', `Pin ${input} reads ${sim.reading} (from 0 to 4095).`);
     }
   }
-  if (!leds.length) say('problem', build.parts.length ? 'There is no LED yet.' : 'The board is empty. Choose a part, then choose its holes. Or start from one that works.');
-  else if (![...build.parts].some((p) => p.type === 'wire' && p.at.includes(`esp:${pin}`))) say('problem', `The program uses pin ${pin}, and no wire is on it.`);
-  const rank = { danger: 0, problem: 1, ok: 2 };
-  return out.sort((x, y) => rank[x.level] - rank[y.level]);
+  if (!leds.length && !buzzers.length) say('problem', build.parts.length ? 'There is no LED or buzzer yet.' : 'The board is empty. Choose a part, then choose its holes. Or start from one that works.');
+  else if (![...build.parts].some((p) => p.type === 'wire' && p.at.includes(`esp:${pin}`))) say('problem', `The program uses pin ${pin}, and no wire is on it.`, 'unused');
+  return out;
 }
 
-/** Three things to try, each checked by working the circuit out, not by comparing it with an answer. */
+/** Some things to try, each checked by working the circuit out, not by comparing it with an answer. */
 export const GOALS = Object.freeze([
   { id: 'light', label: 'Light an LED safely' },
   { id: 'blink', label: 'Make a pin blink it' },
   { id: 'dim', label: 'Dim it with a knob' },
+  { id: 'button', label: 'Turn something on with a button' },
+  { id: 'sound', label: 'Sound a buzzer' },
 ]);
 /** Which goals this build meets now: ['light', ...]. */
 export function goalsMet(build) {
@@ -435,29 +544,38 @@ export function goalsMet(build) {
   if (explain(build, sim).some((m) => m.level === 'danger')) return [];
   const ids = Object.keys(sim.leds);
   const met = [];
-  if (ids.some((id) => sim.leds[id].peak >= LED_SEEN)) met.push('light');
+  const down = simulate(build, { held: heldAll(build) });
+  if (ids.some((id) => Math.max(sim.leds[id].peak, down.leds[id].peak) >= LED_SEEN)) met.push('light');
   if (sim.periodMs && ids.some((id) => sim.on.leds[id] >= LED_SEEN && sim.off.leds[id] < LED_SEEN)) met.push('blink');
   if (build.program.job === 'dim' && !sim.floating) {
     const at = (t) => simulate(build, { turns: Object.fromEntries(build.parts.filter((p) => p.type === 'knob').map((p) => [p.id, t])) });
     const a = at(0); const b = at(1);
     if (ids.some((id) => Math.min(a.leds[id].bright, b.leds[id].bright) < 0.1 && Math.max(a.leds[id].bright, b.leds[id].bright) > 0.4)) met.push('dim');
   }
+  const works = (s) => [...Object.values(s.leds).map((l) => l.lit), ...Object.values(s.buzzers).map((b) => b.sounding)];
+  const before = works(sim);
+  if (!sim.periodMs && works(down).some((w, i) => w && !before[i])) met.push('button');
+  if (Object.values(down.buzzers).some((b) => b.volts >= BUZZ_MIN_V)) met.push('sound');
   return met;
 }
 
 /** The program as an Arduino sketch, for whoever goes on to wire the real one. */
 export function sketchFor(program) {
-  const { job, out, in: input } = normalizeProgram(program);
-  const knob = PROGRAMS[job].reads;
+  const { job, out, in: input, btn } = normalizeProgram(program);
+  const knob = PROGRAMS[job].reads === 'knob';
+  const button = PROGRAMS[job].reads === 'button';
   const body = {
     on: ['  digitalWrite(LED_PIN, HIGH);'],
     blink: ['  digitalWrite(LED_PIN, HIGH);', `  delay(${BLINK_MS / 2});`, '  digitalWrite(LED_PIN, LOW);', `  delay(${BLINK_MS / 2});`],
     dim: ['  int knob = analogRead(KNOB_PIN);   // 0 to 4095', '  analogWrite(LED_PIN, knob / 16);   // 0 to 255', '  delay(20);'],
     speed: ['  int knob = analogRead(KNOB_PIN);   // 0 to 4095', `  int half = map(knob, 0, 4095, ${BLINK_SLOW_MS / 2}, ${BLINK_FAST_MS / 2});`,
       '  digitalWrite(LED_PIN, HIGH);', '  delay(half);', '  digitalWrite(LED_PIN, LOW);', '  delay(half);'],
+    press: ['  bool pressed = digitalRead(BUTTON_PIN) == LOW;   // pressing joins the pin to GND', '  digitalWrite(LED_PIN, pressed ? HIGH : LOW);'],
   }[job];
-  return [`const int LED_PIN = ${gpioOf(out)};`, ...(knob ? [`const int KNOB_PIN = ${gpioOf(input)};`] : []), '',
-    'void setup() {', '  pinMode(LED_PIN, OUTPUT);', '}', '', 'void loop() {', ...body, '}'].join('\n');
+  return [`const int LED_PIN = ${gpioOf(out)};   // the pin that is driven: an LED or a buzzer`, ...(knob ? [`const int KNOB_PIN = ${gpioOf(input)};`] : []),
+    ...(button ? [`const int BUTTON_PIN = ${gpioOf(btn)};`] : []), '',
+    'void setup() {', '  pinMode(LED_PIN, OUTPUT);',
+    ...(button ? ['  pinMode(BUTTON_PIN, INPUT_PULLUP);   // HIGH until it is pressed'] : []), '}', '', 'void loop() {', ...body, '}'].join('\n');
 }
 
 // ---- the editor: every change by name, with undo ------------------------------------------------------------------------
@@ -500,9 +618,9 @@ export function createEditor(start) {
       }
       if (pending === id) { pending = null; return { ok: true, text: 'Let go. Choose again.' }; }
       let at;
-      if (tool === 'knob') {
-        at = knobHoles(build.board, id);
-        if (!at) return { ok: false, text: 'The knob needs five holes in a row in the breadboard. Its left leg goes further left.' };
+      if (PART_TYPES[tool].legs) {
+        at = legHoles(build.board, tool, id);
+        if (!at) return { ok: false, text: PART_TYPES[tool].no };
       } else at = pending ? [pending, id] : [id];
       const why = whyNot(build, tool, at);
       if (why) return { ok: false, text: why };

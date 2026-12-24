@@ -36,6 +36,7 @@ function defaultMakeContext() {
  * const tones = createGameTones({ audio: ctx.audio, audioId: `rhythm:${ctx.instanceId}` });
  * tones.setActive(true);             // the game is making sound now
  * tones.tone(880, 40, { inSec: 0.05, type: 'square', level: 0.6 });
+ * const beep = tones.hold(2300, { level: 0.2 }); beep?.stop();   // one that goes on until it is stopped
  * tones.destroy();                   // stops everything, closes a context it made, unregisters
  */
 export function createGameTones({
@@ -141,6 +142,41 @@ export function createGameTones({
       } catch (err) {
         return false;
       }
+    },
+
+    /**
+     * A tone that goes on until `stop()` (2026-12-24: the Electronics bench's buzzer, which sounds for as long as its pin
+     * is on; `tone` fades from its start). The speaker's word still scales it while it sounds. Null when there is no audio.
+     */
+    hold(freq, { type = 'square', level = 1 } = {}) {
+      const f = Number(freq);
+      if (dead || !Number.isFinite(f) || f <= 0 || !ensure()) return null;
+      try {
+        const t0 = Number(ac.currentTime) || 0;
+        const o = ac.createOscillator();
+        const g = ac.createGain();
+        const at = ac;
+        const peak = Math.max(0.0002, clamp01(level));
+        o.type = type;
+        o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(peak, t0 + 0.008);
+        o.connect(g); g.connect(out);
+        live.add(o);
+        o.onended = () => { live.delete(o); try { g.disconnect(); } catch { /* gone */ } };
+        o.start(t0);
+        let going = true;
+        return { stop() {
+          if (!going) return;
+          going = false;
+          try {
+            const t = Number(at.currentTime) || 0;
+            g.gain.setValueAtTime(peak, t);
+            g.gain.exponentialRampToValueAtTime(0.0001, t + 0.01);
+            o.stop(t + 0.02);
+          } catch { /* its context is gone, and the tone with it */ }
+        } };
+      } catch { return null; }
     },
 
     /** Browsers start a context suspended until a gesture; call this from one. */

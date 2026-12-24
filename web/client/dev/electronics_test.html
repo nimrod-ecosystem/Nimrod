@@ -22,13 +22,14 @@ somebody really makes: a missing resistor, a backwards LED, both legs in one col
 <script type="module">
 import * as C from '../circuit.js';
 import { circuitSvg, mountCircuitView } from '../electronics_view.js';
-import { TYPE, SHARED_KEY, BUILD_PREFIX, savedCircuits } from '../modules/electronics.js';
+import { TYPE, SHARED_KEY, BUILD_PREFIX, SOUND_REST_MS, savedCircuits } from '../modules/electronics.js';
 import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
 import { CATALOG } from '../modules_catalog.js';
 import { HEALTH_EXPECT } from '../health.js';
 import { MODULE_VERBS } from '../actions.js';
 import { applyTheme } from '../theme.js';
+import { createGameTones, createFakeAudioContext } from '../game_tones.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -126,6 +127,68 @@ try {
     check('an empty board says how to start', /The board is empty/.test(words(C.newBuild())));
   }
 
+  section('*** a push button ***');
+  {
+    const B = (parts, program = {}) => make(parts, { job: 'press', out: 'D23', btn: 'D22', ...program });
+    const hold = (b) => Object.fromEntries(b.parts.filter((p) => p.type === 'button').map((p) => [p.id, true]));
+    const button = { type: 'button', at: ['bb:f4', 'bb:e4', 'bb:f6', 'bb:e6'] };
+    const lamp = simple(220).parts;
+    const good = B([button, W('esp:D22', 'bb:j4'), W('bb:a6', 'esp:GND2'), ...lamp]);
+    const legs = (held) => { const n = C.netsOf(good, held); return ['f4', 'e4', 'f6', 'e6'].map((h) => n(`bb:${h}`)); };
+    const up = legs({}); const dn = legs(hold(good));
+    check('*** the legs facing each other over the gap are joined; the left and right pairs only when it is pressed ***', up[0] === up[1] && up[2] === up[3] && up[0] !== up[2] && new Set(dn).size === 1);
+    const s0 = C.simulate(good); const s1 = C.simulate(good, { held: hold(good) });
+    check('*** up: the pin is held high and the LED is dark; down: 5.88 mA ***', !s0.pressed && !Object.values(s0.leds)[0].lit && s1.pressed && near(Object.values(s1.leds)[0].amps * 1000, 5.88, 0.05), J([s0.pressed, s1.pressed, s1.leds]));
+    check('the pull-up holds the pin at 3.3 V until then', near(s0.off.v('esp:D22'), 3.3, 0.01) && s1.off.v('esp:D22') < 0.01);
+    check('nothing wrong is said about it, up or down', [s0, s1].every((s) => C.explain(good, s).every((m) => m.level === 'ok')), words(good));
+    const same = B([button, W('esp:D22', 'bb:j4'), W('bb:a4', 'esp:GND2'), ...lamp]);
+    check('*** both wires on one pair: it says those legs are always joined ***', /always pressed.*always joined/.test(words(same)), words(same));
+    check('to 3V3 in place of GND: pressing changes nothing', /does not change pin D22/.test(words(B([button, W('esp:D22', 'bb:j4'), W('bb:a6', 'esp:3V3'), ...lamp]))));
+    check('no button at all', /there is no button yet/.test(words(B(lamp))));
+    const line = make([W('esp:3V3', 'bb:j4'), button, W('bb:g6', 'bb:j12'), ...lamp.slice(1)]);
+    // no pin in the way: (3.3 - 1.8) / (0.5 supply + 220 + 10) = 6.5 mA
+    check('*** in the LED’s own wire, no program needed: dark until it is pressed, and it says so ***', !led(line).lit && /ok: When the button is pressed: The LED lights: 6\.5 mA/.test(words(line)) && !/problem/.test(words(line)), words(line));
+    const back = make([W('esp:3V3', 'bb:j4'), button, W('bb:g6', 'bb:j12'), lamp[1], { type: 'led', at: ['bb:e16', 'bb:f16'] }, lamp[3]]);
+    check('a mistake behind a button is still named', /backwards/.test(words(back)), words(back));
+    const boom = make([W('esp:3V3', 'bb:j4'), button, W('bb:a6', 'esp:GND1')]);
+    check('*** a short circuit that waits for the press is said before it ***', /danger: When the button is pressed: A short circuit/.test(words(boom)), words(boom));
+    check('no pin without a pull-up is offered', !C.BTN_PINS.some((p) => ['D34', 'D35', 'VP', 'VN'].includes(p)));
+    check('the button’s pin and the driven pin differ, and the knob’s pin is not forgotten', C.normalizeProgram({ out: 'D22', btn: 'D22' }).btn !== 'D22' && C.normalizeProgram({ job: 'press', in: 'D35' }).in === 'D35');
+    check('goals: a button turns it on', C.goalsMet(good).includes('button') && C.goalsMet(line).includes('button') && !C.goalsMet(simple(220)).includes('button') && !C.goalsMet(C.exampleBuild('light')).includes('button'));
+    check('the code: a pull-up, and LOW means pressed', /BUTTON_PIN = 22;[\s\S]*INPUT_PULLUP[\s\S]*digitalRead\(BUTTON_PIN\) == LOW/.test(C.sketchFor(good.program)) && !/BUTTON/.test(C.sketchFor({ job: 'on' })));
+  }
+
+  section('*** a buzzer ***');
+  {
+    const bz = (b, o) => Object.values(C.simulate(b, o).buzzers)[0];
+    const Z = (first, plus, minus, extra = [], program = {}) => make([{ type: 'buzzer', at: [`bb:${first}`, `bb:${first[0]}${Number(first.slice(1)) + 3}`] }, W(plus, `bb:e${first.slice(1)}`), W(minus, `bb:e${Number(first.slice(1)) + 3}`), ...extra], program);
+    const on = Z('c10', 'esp:D23', 'esp:GND1');
+    // 3.3 V / (25 pin + 100 buzzer) = 26.4 mA, 2.64 V across it
+    check('*** from a pin: 26.4 mA, 2.64 V, and it sounds ***', near(bz(on).amps * 1000, 26.4, 0.1) && near(bz(on).volts, 2.64, 0.01) && bz(on).sounding && /ok: The buzzer sounds: 26 mA/.test(words(on)), J(bz(on)));
+    check('the wrong way round: silent, and it says so', !bz(Z('c10', 'esp:GND1', 'esp:D23')).sounding && /buzzer is in backwards/.test(words(Z('c10', 'esp:GND1', 'esp:D23'))));
+    // 3.3 x 100 / (25 + 220 + 100) = 0.96 V
+    const weak = make([W('esp:D23', 'bb:j5'), { type: 'resistor', at: ['bb:h5', 'bb:h10'], kind: 220 }, W('bb:f10', 'bb:e10'), { type: 'buzzer', at: ['bb:c10', 'bb:c13'] }, W('bb:e13', 'esp:GND1')]);
+    check('behind a 220 Ω resistor: 1.0 V, too little, and it needs none', !bz(weak).sounding && /only 1\.0 V.*needs no resistor/.test(words(weak)), words(weak));
+    check('on VIN: 5 V is too much for a 3 V one', /danger: The buzzer gets 5\.0 V/.test(words(Z('c10', 'esp:VIN', 'esp:GND1'))), words(Z('c10', 'esp:VIN', 'esp:GND1')));
+    check('no way to GND', /− leg has no way to GND/.test(words(make(on.parts.slice(0, 2)))), words(make(on.parts.slice(0, 2))));
+    const blink = Z('c10', 'esp:D23', 'esp:GND1', [], { job: 'blink' });
+    check('Blink: it beeps on and off', bz(blink, { atMs: 100 }).sounding && !bz(blink, { atMs: 600 }).sounding);
+    const bell = C.exampleBuild('doorbell'); const h = { p1: true };
+    check('*** the example: silent, sounds while the button is down, nothing wrong said ***', bell.parts[0].type === 'button' && !bz(bell).sounding && bz(bell, { held: h }).sounding && C.explain(bell).every((m) => m.level === 'ok') && ['button', 'sound'].every((g) => C.goalsMet(bell).includes(g)), words(bell));
+  }
+
+  section('a sound that is held (game_tones.js)');
+  {
+    const fake = createFakeAudioContext(); let onGain = null;
+    const t = createGameTones({ makeContext: () => fake, fx: null, volume: 1, audio: { register: (_, o) => { onGain = o.onGain; } } });
+    const beep = t.hold(2300, { level: 0.2 });
+    check('it starts, and has no end until it is stopped', fake.made.oscillators.length === 1 && fake.made.oscillators[0].started !== null && fake.made.oscillators[0].stopped === null && fake.made.oscillators[0].frequency.value === 2300);
+    onGain(0);
+    check('*** the speaker’s word reaches it while it sounds ***', fake.made.gains[0].gain.value === 0);
+    beep.stop(); check('stop stops it', fake.made.oscillators[0].stopped !== null);
+    t.hold(2300); t.destroy(); check('destroy stops one still going', fake.made.oscillators[1].stopped !== null && t.hold(2300) === null);
+  }
+
   section('blinking, the goals and the code');
   {
     const b = simple(220, 'red', false, { job: 'blink' });
@@ -153,6 +216,10 @@ try {
     check('the same hole again lets go', ed.press('bb:a1').ok && ed.pending() === null);
     ed.setTool('knob');
     check('a knob near the right edge is refused; further left it goes in, two holes a leg', !ed.press('bb:a15').ok && ed.press('bb:a5').ok && J(ed.get().parts[1].at) === J(['bb:a5', 'bb:a7', 'bb:a9']));
+    ed.setTool('button');
+    check('a button goes over the gap, from row E or F, two columns wide', !ed.press('bb:g2').ok && !ed.press('bb:e16').ok && ed.press('bb:e12').ok && J(ed.get().parts[2].at) === J(['bb:f12', 'bb:e12', 'bb:f14', 'bb:e14']) && ed.undo());
+    ed.setTool('buzzer');
+    check('a buzzer’s legs are three holes apart', !ed.press('bb:h15').ok && ed.press('bb:h10').ok && J(ed.get().parts[2].at) === J(['bb:h10', 'bb:h13']) && ed.undo());
     ed.setTool('remove');
     check('take away, undo, redo', ed.press('bb:a7').ok && ed.get().parts.length === 1 && ed.undo() && ed.get().parts.length === 2 && ed.redo() && ed.get().parts.length === 1);
     check('the bigger board, and not back while something needs it', ed.setBoard('half') && (ed.setTool('wire'), ed.press('bb:t+1'), ed.press('bb:t-20')).ok && !ed.setBoard('mini'));
@@ -171,8 +238,8 @@ try {
     const m = getManifest(TYPE);
     const card = CATALOG.find((c) => c.type === TYPE);
     check('registered, in the catalog as beta, quiet when idle, reachable by a switch', m?.core === 'new' && card?.stage === 'beta' && card.title === m.title && HEALTH_EXPECT[TYPE]?.idle && MODULE_VERBS[TYPE]?.select === `${TYPE}/select`);
-    const host = box(); const bus = createBus(); const shared = memState(); const state = memState(); const made = [];
-    const ctx = { mount: host, bus, state, personId: null, instanceId: 'e1', profileId: 'p', flashLimitPerSecond: 3, makeState: (k) => { made.push(k); return shared; } };
+    const host = box(); const fakeAc = createFakeAudioContext(); const bus = createBus(); const shared = memState(); const state = memState(); const made = [];
+    const ctx = { mount: host, bus, state, personId: null, instanceId: 'e1', makeAudioContext: () => fakeAc, profileId: 'p', flashLimitPerSecond: 3, makeState: (k) => { made.push(k); return shared; } };
     const inst = mountModule(TYPE, ctx);
     await inst.init();
     const p = () => inst.impl.__probe(); const view = inst.impl.__view();
@@ -228,13 +295,37 @@ try {
     // a switch: the whole circuit's worth of moves is on the walk
     const ring = new Set();
     for (let i = 0; i < 60; i++) { bus.publish(`${TYPE}/next`, {}); ring.add(p().lit); }
-    const need = ['tool:wire', 'tool:led', 'tool:resistor', 'tool:knob', 'tool:remove', 'left', 'up', 'down', 'right', 'here', 'job:on', 'job:dim', 'out+', 'undo', 'board', 'example:knob', 'new', 'code'];
+    const need = ['tool:wire', 'tool:led', 'tool:resistor', 'tool:knob', 'tool:button', 'tool:buzzer', 'tool:remove', 'job:press', 'left', 'up', 'down', 'right', 'here', 'job:on', 'job:dim', 'out+', 'undo', 'board', 'example:knob', 'new', 'code'];
     check('*** every move is a stop for a switch ***', need.every((a) => ring.has(a)), need.filter((a) => !ring.has(a)).join());
     while (p().lit !== 'job:on') bus.publish(`${TYPE}/next`, {});
     bus.publish(`${TYPE}/select`, {});
     check('select presses the lit one', p().build.program.job === 'on');
     act('code');
     check('the code can be shown, and says it is untried', !host.querySelector('[data-code]').hidden && /not been tried/.test(host.querySelector('[data-codenote]').textContent));
+
+    // the button and the buzzer on the page
+    act('example:doorbell');
+    const cap = () => host.querySelector('[data-cap]'); const rings = () => host.querySelector('[data-sound]').getAttribute('opacity');
+    check('a wire lying over the button does not take its press', [...host.querySelectorAll('[data-part]')].filter((g) => g.getAttribute('pointer-events') === 'none').length === 4);
+    const kept0 = J(shared.get());
+    const ptr = (el, type) => { const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse', clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); };
+    check('quiet before the press', rings() === '0' && !p().sounding);
+    ptr(cap(), 'pointerdown');
+    check('*** a finger down on the drawn button: the rings show, and it sounds ***', rings() === '1' && p().sounding && fakeAc.made.oscillators.at(-1).stopped === null);
+    ptr(cap(), 'pointerup'); cap().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    check('*** up again: silent, and the press did not use the hand ***', rings() === '0' && !p().sounding && fakeAc.made.oscillators.at(-1).stopped !== null && view.editor.pending() === null);
+    const pushId = host.querySelector('[data-act^="push:"]').dataset.act;
+    act(pushId); check('"Hold it down" keeps it down', rings() === '1' && /Let it go/.test(host.querySelector(`[data-act="${pushId}"]`).textContent));
+    check('pressing is not changing: nothing is kept', J(shared.get()) === kept0);
+    act('sound'); check('Sound: off is silent, and the rings still show', !p().sounding && rings() === '1' && state.get().sound === false);
+    act('sound'); view.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); check('...and on again', p().sounding);
+    inst.impl.onHide(); check('off the screen it is silent', !p().sounding); inst.impl.onShow();
+    act(pushId); act('tool:remove'); cap().dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    check('Take away, anywhere on the button', !p().build.parts.some((q) => q.type === 'button'));
+    act('undo');
+    act('job:on'); check('a buzzer that is simply on sounds', p().sounding);
+    await sleep(SOUND_REST_MS + 400);
+    check('*** ...and rests by itself, still drawn as sounding ***', !p().sounding && rings() === '1' && !p().tones.active);
 
     const count = savedCircuits(shared.get()).length;
     act('delete'); check('Delete asks again first', savedCircuits(shared.get()).length === count);
@@ -246,7 +337,7 @@ try {
     inst2.destroy();
   }
 } catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
-mountCircuitView(box(), { build: C.exampleBuild('knob') });   // to look at, not checked
+mountCircuitView(box(), { build: C.exampleBuild('knob') }); mountCircuitView(box(), { build: C.exampleBuild('doorbell') });   // to look at, not checked
 document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
 </script>
 </body>

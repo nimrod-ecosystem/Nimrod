@@ -12,19 +12,29 @@
 // It opens on a working circuit, not an empty board: a first look shows a light and a knob to turn. It starts nothing by
 // itself, and a bench nobody touches goes on blinking (or not) as it was: nothing waits for an answer.
 //
+// *** THE BUZZER'S SOUND. ***  A buzzer sounds for as long as its pin is on, so here it plays through game_tones.js: the
+// "Game sounds" fader, Hush and the panel's own speaker all reach it. It makes no sound until somebody has pressed something
+// on this bench, so a screen that starts with a buzzer on it stays quiet. A 2300 Hz tone that does not end is hard to be in a
+// room with, and whoever is there may not be able to stop it, so it RESTS after SOUND_REST_MS without a press (10 s, a
+// guess: long enough to hear that it works). The drawing goes on showing that it sounds. "Sound: on" turns it off for good.
+//
 // HARD-CODED, argued: Delete asks twice within DELETE_MS (5 s, as the brick builder does). No second press, no deletion.
 
 import { registerModule } from '../module.js';
-import { newBuild, normalizeBuild, exampleBuild, EXAMPLES } from '../circuit.js';
+import { newBuild, normalizeBuild, exampleBuild, EXAMPLES, BUZZ_HZ } from '../circuit.js';
 import { mountCircuitView } from '../electronics_view.js';
 import { bindWalk } from '../control_walk.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
+import { createGameTones } from '../game_tones.js';
+import { followPanelSpeaker } from '../speakers.js';
 
 export const TYPE = 'electronics';
 export const TITLE = 'Electronics bench';
 export const SHARED_KEY = 'electronics';
 export const BUILD_PREFIX = 'circuit_';
 export const DELETE_MS = 5000;
+export const SOUND_REST_MS = 10000;
+export const SOUND_LEVEL = 0.15;   // of the fader: a square wave this high is piercing at the level the games' blips use
 
 /** The circuits kept in a shared row, newest first. Pure. */
 export function savedCircuits(row) {
@@ -41,7 +51,7 @@ export function nextName(list) {
 
 registerModule(
   { type: TYPE, title: TITLE, core: 'new', dependsOn: 'local', importance: 'optional',
-    description: 'wire an ESP32, a breadboard, wires, resistors, knobs and LEDs on the screen, and see whether it works '
+    description: 'wire an ESP32, a breadboard, wires, resistors, knobs, buttons, LEDs and buzzers on the screen, and see whether it works '
       + 'and why; by mouse, touch, keys or a switch' },
   (ctx) => {
     const { mount, bus, state } = ctx;
@@ -50,6 +60,7 @@ registerModule(
     let kept = false;              // whether it is in the row yet
     let armed = 0;
     const offs = [];
+    let tones = null; let beep = null; let touched = 0; let wants = false; let restTimer = 0;
     const row = () => { try { return (shared || state)?.get?.() || {}; } catch { return {}; } };
     const put = (patch) => { try { (shared || state)?.set?.(patch); } catch (err) { console.error('electronics: save', err); } };
     const remember = (id) => { try { state?.set?.({ open: id }); } catch { /* this place only */ } };
@@ -66,6 +77,34 @@ registerModule(
       q('prev').disabled = q('next').disabled = !others;
       q('delete').disabled = !kept;
       q('delete').textContent = armed > Date.now() ? 'Press again to delete it' : 'Delete this one';
+    }
+    const soundOn = () => state?.get?.()?.sound !== false;
+    /** Starts or stops the sound to match what the buzzers are doing. */
+    function hear() {
+      const awake = !dead && soundOn() && touched > 0 && Date.now() - touched < SOUND_REST_MS;
+      if (!awake) tones?.setActive(false);        // a blinking buzzer keeps its place at the speaker between beeps
+      const go = awake && wants;
+      if (go === !!beep) return;
+      if (go) { tones?.setActive(true); beep = tones?.hold(BUZZ_HZ, { level: SOUND_LEVEL }) || null; }
+      else { beep.stop(); beep = null; }
+    }
+    function pressed() {
+      touched = Date.now();
+      tones?.resume();
+      clearTimeout(restTimer);
+      restTimer = setTimeout(hear, SOUND_REST_MS + 20);
+      hear();
+    }
+    function onSound({ on, any }) {
+      wants = on;
+      const el = mount.querySelector('[data-soundrow]');
+      if (el && (el.dataset.any === '1') !== any) {
+        el.dataset.any = any ? '1' : '';
+        el.innerHTML = any ? `<div class="el-row"><p class="el-lab">The buzzer’s sound</p>${btn('sound', '')}<p>It stops by itself ${SOUND_REST_MS / 1000} seconds after your last press.</p></div>` : '';
+      }
+      const b = el?.querySelector('[data-act="sound"]');
+      if (b) b.textContent = soundOn() ? 'Sound: on' : 'Sound: off';
+      hear();
     }
     function persist(b) {
       if (!kept && !b.parts.length) return;
@@ -107,6 +146,10 @@ registerModule(
           if (left.length) show(left[0], true); else show(newBuild({ name: 'Circuit 1' }), false);
           view.tell('Deleted.');
         }
+      } else if (act === 'sound') {
+        const to = !soundOn();
+        try { state?.set?.({ sound: to }); } catch { /* this place only */ }
+        view.tell(to ? 'The buzzer can be heard.' : 'The buzzer is silent. Its rings still show when it sounds.');
       } else return false;
       sync();
       return true;
@@ -122,7 +165,12 @@ registerModule(
         const mine = list.find((s) => s.id === state?.get?.()?.open) || list[0] || null;
         const first = mine || { ...exampleBuild('knob'), name: 'Circuit 1' };
         open = first.id; kept = !!mine;
-        view = mountCircuitView(mount, { build: first, extraHtml: EXTRA, onAct, onChange: persist,
+        tones = createGameTones({ audio: ctx.audio || null, audioId: `${TYPE}:${ctx.instanceId || 'el'}`, volume: 1,
+          ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {}) });
+        offs.push(followPanelSpeaker(state, () => [tones]));
+        for (const ev of ['pointerdown', 'keydown', 'input']) { mount.addEventListener(ev, pressed, true); offs.push(() => mount.removeEventListener(ev, pressed, true)); }
+        for (const v of ['select', 'here']) offs.push(bus.subscribe(`${TYPE}/${v}`, pressed));
+        view = mountCircuitView(mount, { build: first, extraHtml: EXTRA, onAct, onChange: persist, onSound,
           minBlinkMs: () => minFlashPeriodMs(flashLimit(ctx)) });
         sync();
         if (!mine) view.tell('This one works. Turn the knob, or change a wire and see what it says.');
@@ -133,9 +181,12 @@ registerModule(
         if (typeof off === 'function') offs.push(off);
       },
       onShow() { view?.render(); },
-      onHide() { view?.pause(); try { (shared || state)?.flush?.(); } catch { /* fine */ } },
+      onHide() { view?.pause(); tones?.setActive(false); try { (shared || state)?.flush?.(); } catch { /* fine */ } },
       destroy() {
-        dead = true;
+        dead = true; wants = false;
+        clearTimeout(restTimer);
+        hear();
+        tones?.destroy(); tones = null;
         for (const off of offs.splice(0)) { try { off?.(); } catch { /* gone */ } }
         try { (shared || state)?.flush?.(); } catch { /* fine */ }
         try { shared?.destroy?.(); } catch { /* fine */ }
@@ -143,7 +194,7 @@ registerModule(
         mount.innerHTML = '';
       },
       __view: () => view,
-      __probe: () => ({ build: view?.editor.get(), kept, open, lit: view?.walk.current()?.dataset.act || null, say: view?.say() }),
+      __probe: () => ({ build: view?.editor.get(), kept, open, lit: view?.walk.current()?.dataset.act || null, say: view?.say(), sounding: !!beep, tones: tones?.state() || null }),
     };
   },
 );
