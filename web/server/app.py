@@ -400,6 +400,26 @@ def owned_profile(user: str, pid: str) -> dict:
     return profile
 
 
+def _screen(user: str, pid: str) -> "seats.Screen":
+    """A dashboard on this login, or one its person shares with it (seats.py part 2); else 404."""
+    found = _dashboards.screen(user, pid)
+    if found is None:
+        raise HTTPException(status_code=404, detail="no such profile")
+    return found
+
+
+def _only_theirs(sc: "seats.Screen", what: str):
+    if not sc.mine:
+        raise HTTPException(status_code=403, detail=f"Only {(store.person_row(sc.profile['person_id']) or {}).get('name') or 'the person it belongs to'} can {what}.")
+
+
+def _screen_changed(sc: "seats.Screen", path: str) -> None:
+    """Tell the login it is on, and every login it is shared with."""
+    _push.publish(sc.account, path)
+    for a in _dashboards.readers(sc.profile, sc.account):
+        _push.publish(a, path)
+
+
 _REGISTER_BYTES = {}
 
 
@@ -570,7 +590,7 @@ def list_profiles(person: str = "", user: str = Depends(current_user)):
     if person:
         _check(person, ID_RE, "person id")
         owned_person(user, person)
-    return {"profiles": store.list_profiles(user, person or None)}
+    return {"profiles": _dashboards.listed(user, person or None)}
 
 
 @app.post("/api/profiles")
@@ -581,25 +601,29 @@ def create_profile(body: ProfileCreate, user: str = Depends(current_user)):
     person_id = body.person_id or store.ensure_default_person(user)
     _check(person_id, ID_RE, "person id")
     owned_person(user, person_id)
-    adding = quota.row_size(body.name, user, person_id, _now_iso()) + 32        # + its id
-    _room_for(user, adding, "screen")
-    made = store.create_profile(user, body.name, person_id)
-    _usage.added(user, adding)
-    return made
+    account, on_it = user, person_id
+    shared = _dashboards.home_of(user, person_id)           # made for somebody who shares theirs: it is made on their login
+    if shared:
+        account, on_it = shared[1]["account_id"], shared[1]["id"]
+    adding = quota.row_size(body.name, account, on_it, _now_iso()) + 32        # + its id
+    _room_for(account, adding, "screen")
+    made = store.create_profile(account, body.name, on_it)
+    _usage.added(account, adding)
+    return {**made, "person_id": person_id, "theirs": True} if shared else made
 
 
 @app.get("/api/profiles/{pid}")
 def get_profile(pid: str, user: str = Depends(current_user)):
     _check(pid, ID_RE, "profile id")
-    return owned_profile(user, pid)
+    return _screen(user, pid).view()
 
 
 @app.patch("/api/profiles/{pid}")
 def rename_profile(pid: str, body: ProfileCreate, user: str = Depends(current_user)):
-    owned_profile(user, pid)
+    sc = _screen(user, pid)
     _check(body.name, NAME_RE, "profile name")
-    store.rename_profile(user, pid, body.name)
-    return store.get_profile(user, pid)
+    store.rename_profile(sc.account, pid, body.name)
+    return _screen(user, pid).view()
 
 
 @app.put("/api/profiles/{pid}/person")
@@ -608,7 +632,7 @@ def move_profile(pid: str, body: ProfileMove, user: str = Depends(current_user))
     settings; what changes is whose bindings and whose output routing drive it."""
     _check(pid, ID_RE, "profile id")
     _check(body.person_id, ID_RE, "person id")
-    owned_profile(user, pid)
+    _only_theirs(_screen(user, pid), "move this dashboard to somebody else")
     owned_person(user, body.person_id)
     store.move_profile(user, pid, body.person_id)
     return store.get_profile(user, pid)
@@ -617,7 +641,7 @@ def move_profile(pid: str, body: ProfileMove, user: str = Depends(current_user))
 @app.delete("/api/profiles/{pid}")
 def delete_profile(pid: str, user: str = Depends(current_user)):
     """Remove a screen. Its append-only events SURVIVE by design (see db.delete_profile)."""
-    owned_profile(user, pid)
+    _only_theirs(_screen(user, pid), "delete this dashboard")
     store.delete_profile(user, pid)
     _usage.forget(user)                     # room was made: count afresh (quota.py)
     return {"ok": True}
@@ -627,11 +651,13 @@ def delete_profile(pid: str, user: str = Depends(current_user)):
 def add_module(pid: str, body: ModuleAdd, user: str = Depends(current_user)):
     _check(pid, ID_RE, "profile id")
     _check(body.type, ID_RE, "module type")
-    owned_profile(user, pid)
+    sc = _screen(user, pid)
+    if body.type in handover.LEFT_OUT or body.type == seats.PRIVATE_PANEL:
+        _only_theirs(sc, "add that panel here")
     adding = quota.row_size(body.type, pid, _now_iso()) + 40                    # + its id and position
-    _room_for(user, adding, "module")
+    _room_for(sc.account, adding, "module")
     made = store.add_module(pid, body.type)
-    _usage.added(user, adding)
+    _usage.added(sc.account, adding)
     return made
 
 
@@ -639,9 +665,11 @@ def add_module(pid: str, body: ModuleAdd, user: str = Depends(current_user)):
 def remove_module(pid: str, mid: str, user: str = Depends(current_user)):
     _check(pid, ID_RE, "profile id")
     _check(mid, ID_RE, "module id")
-    owned_profile(user, pid)
-    store.remove_module(user, pid, mid)
-    _usage.forget(user)
+    sc = _screen(user, pid)
+    if any(m["id"] == mid and m["type"] == seats.PRIVATE_PANEL for m in sc.view()["modules"]):
+        _only_theirs(sc, "remove that panel")
+    store.remove_module(sc.account, pid, mid)
+    _usage.forget(sc.account)
     return {"ok": True}
 
 
@@ -1062,27 +1090,33 @@ def remove_source(sid: str, user: str = Depends(current_user)):
 def get_state(pid: str, key: str, user: str = Depends(current_user)):
     _check(pid, ID_RE, "profile id")
     _check(key, ID_RE, "state key")
-    owned_profile(user, pid)
-    return store.get_state(user, pid, key)
+    sc = _screen(user, pid)
+    return sc.state_view(key, store.get_state(sc.account, pid, key))
 
 
 @app.put("/api/profiles/{pid}/state/{key}")
 def put_state(pid: str, key: str, body: StatePut, request: Request, user: str = Depends(current_user)):
     _check(pid, ID_RE, "profile id")
     _check(key, ID_RE, "state key")
-    owned_profile(user, pid)
-    _storage_line_state(key, body.data)
-    adding = _state_growth(user, pid, key, body.data)
-    _room_for(user, adding, f"state key={key}")
-    status, result = store.put_state(user, pid, key, body.data, body.base_version)
+    sc = _screen(user, pid)
+    data = body.data
+    if not sc.mine:
+        if sc.reads(key) is None:
+            _only_theirs(sc, "change that")
+        data = sc.state_put(key, store.get_state(sc.account, pid, key).get("data"), data)
+    _storage_line_state(key, data)
+    adding = _state_growth(sc.account, pid, key, data)
+    _room_for(sc.account, adding, f"state key={key}")
+    status, result = store.put_state(sc.account, pid, key, data, body.base_version)
+    result = sc.state_view(key, result)
     if status == "conflict":
         # Stale write, rejected — nothing actually changed, so nobody is told it did.
         # Hand back the current truth so the client can rebase + retry.
         return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
-    _usage.added(user, adding)
+    _usage.added(sc.account, adding)
     # request.url.path is exactly the GET this same data lives at — self-referential on
     # purpose, so this can never drift out of sync with the URL a poller actually uses.
-    _push.publish(user, request.url.path)
+    _screen_changed(sc, request.url.path)
     return result
 
 
@@ -1605,18 +1639,20 @@ def append_user_event(stream: str, body: EventPost, request: Request,
 def list_events(pid: str, stream: str, limit: int = 50, user: str = Depends(current_user)):
     _check(pid, ID_RE, "profile id")
     _check(stream, ID_RE, "event stream")
-    owned_profile(user, pid)
+    sc = _screen(user, pid)
     if stream in notes.NOTE_STREAMS:
         _waits_since()              # a note that is no longer showing goes when its time is up
-    return store.list_events(user, pid, stream, max(1, min(limit, 500)))
+    return sc.events_view(stream, store.list_events(sc.account, pid, stream, max(1, min(limit, 500))))
 
 
 @app.get("/api/profiles/{pid}/events/{stream}/rollup")
 def events_rollup(pid: str, stream: str, before: int, user: str = Depends(current_user)):
     _check(pid, ID_RE, "profile id")
     _check(stream, ID_RE, "event stream")
-    owned_profile(user, pid)
-    return store.points_rollup(user, pid, stream, before)
+    sc = _screen(user, pid)
+    if stream != "points":
+        _only_theirs(sc, "see that")
+    return store.points_rollup(sc.account, pid, stream, before)
 
 
 @app.post("/api/profiles/{pid}/events/{stream}")
@@ -1629,18 +1665,24 @@ def append_event(pid: str, stream: str, body: EventPost, request: Request,
         _check(body.session_id, ID_RE, "session id")
     if body.producer_version is not None:
         _check(body.producer_version, PRODUCER_RE, "producer version")
-    owned_profile(user, pid)
-    _storage_line_event(stream, body.kind, body.data)
-    adding = _event_size(user, pid, stream, body.kind, body.data, body.session_id, body.producer_version)
-    _room_for(user, adding, f"event stream={stream}")
+    sc = _screen(user, pid)
+    data = body.data
+    if not sc.mine:
+        if not sc.takes(stream):
+            _only_theirs(sc, "add to that")
+        data = seats.translate(data, sc.row["id"], sc.profile["person_id"])
+    _storage_line_event(stream, body.kind, data)
+    adding = _event_size(sc.account, pid, stream, body.kind, data, body.session_id, body.producer_version)
+    _room_for(sc.account, adding, f"event stream={stream}")
     result = store.append_event(
-        user, pid, stream, body.kind, body.data,
+        sc.account, pid, stream, body.kind, data,
         session_id=body.session_id, producer_version=body.producer_version,
+        **({} if sc.mine else {"principal_id": user}),
     )
-    _usage.added(user, adding)
+    _usage.added(sc.account, adding)
     # request.url.path is exactly the GET this same data lives at — self-referential on
     # purpose, so this can never drift out of sync with the URL a poller actually uses.
-    _push.publish(user, request.url.path)
+    _screen_changed(sc, request.url.path)
     return result
 
 
@@ -4001,6 +4043,7 @@ _invite_limit = notes.RateLimit(limit=20, window=3600.0)
 
 _handover = handover.Handover(store, ACCOUNT_SCOPE, person_scope)
 _seats = seats.Seats(store, ACCOUNT_SCOPE, person_scope)       # one person, seen from two logins
+_dashboards = seats.Dashboards(_seats)                         # ...and their dashboards, with a second yes
 
 
 class InviteCreate(BaseModel):
@@ -4026,6 +4069,7 @@ class InviteToken(BaseModel):
     # ...and the games whose scores they share back (score_pass.py). None unless ticked.
     scores_back: list | None = None
     set_up: bool | None = None   # "may set things up for you" (seats.py): their own answer. Nothing said is no.
+    set_up_dashboards: bool = False      # ...and my dashboards. Only with the yes above.
     name: str = ""               # what a login nobody has named yet is called ("Me" says nothing on somebody else's page)
 
 
@@ -4287,6 +4331,7 @@ def accept_invite(body: InviteToken, request: Request, user: str = Depends(curre
     sender = _inviter_name(owner)
     if body.set_up is True and made["first"] == store.first_person_id(user):
         _seats.set(store.get_link(user, owner), made["first"], owner, True)
+        _dashboards.set(store.get_link(user, owner), made["first"], owner, body.set_up_dashboards)
     carried = 0
     if made["kind"] == "claim":
         # MOST OF THE WORK ALREADY DONE. A login with no name of its own yet signs its notes with the name it
@@ -4442,11 +4487,13 @@ def pass_scores(person_id: str, body: ScorePass, user: str = Depends(current_use
 # ---- "SET THINGS UP FOR ME": levels and look, one of each, seen from both logins (seats.py, row 2.747, beta) -------------
 class SetUpPut(BaseModel):
     on: bool
+    dashboards: bool | None = None       # nothing said: as it was
 
 
 def _set_up_view(user: str, other: str, link: dict) -> dict:
     first = store.first_person_id(user)
-    return {"on": _seats.on(link, first, other), "name": _inviter_name(other), "changes": _seats.changes(user, first, other)}
+    return {"on": _seats.on(link, first, other), "dashboards": _dashboards.on(link, first, other), "name": _inviter_name(other),
+            "set_me_up": _seats.made_by(first, other), "changes": _seats.changes(user, first, other)}
 
 
 @app.get("/api/people/{person_id}/set-up")
@@ -4464,6 +4511,8 @@ def put_set_up(person_id: str, body: SetUpPut, request: Request, user: str = Dep
     _row, other, link = _linked_row(user, person_id)
     first = store.first_person_id(user)
     _seats.set(link, first, other, body.on)
+    if body.dashboards is not None:
+        _dashboards.set(link, first, other, body.dashboards)
     for key in sorted(seats.SHARED_ROWS | {seats.MIXED_ROW}):
         for h in store.holders_of(first):
             if h["account_id"] == other:

@@ -530,9 +530,16 @@ try {
     sq('[data-pp-act="set-up"]').click();
     await until(() => sq('[data-su-act="on"]'), 8000);
     check('the window says what it shares, and what it does not', sbox.textContent.includes(SET_UP_WORDS.what('Max')) && sbox.textContent.includes(SET_UP_WORDS.not));
+    check('*** "My dashboards too": ticked for whoever set this person up ***', sq('[data-su-dash]')?.checked === true);
     sq('[data-su-act="on"]').click();
     check('*** one press turns it on ***', await until(() => sq('[data-su-act="off"]'), 8000) && sq('[data-su-state]').textContent === SET_UP_WORDS.on('Max'));
     const profX = createProfilesClient({ user: X });
+    const made = await call('POST', '/api/profiles', Y, { name: 'Yan’s own', person_id: yme.id });
+    const seenBy = async () => (await profX.list(kept.id)).find((p) => p.id === made.id);
+    check('*** Yan’s dashboard is under Yan on Max’s side ***', (await seenBy())?.theirs === true);
+    sq('[data-su-dash]').click();
+    check('*** unticked while it is on: it is gone from there, and the levels stay ***', await until(async () => !(await seenBy()), 8000)
+      && sq('[data-su-act="off"]') && sq('[data-su-dash]').checked === false);
     const look = createState({ url: profX.personStateURL(kept.id, 'input-bindings'), user: X });
     await look.load(); look.set({ theme: 'winter' }); await look.flush();
     const mine = await call('GET', `/api/people/${yme.id}/state/input-bindings`, Y);

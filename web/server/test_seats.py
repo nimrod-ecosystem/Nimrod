@@ -141,5 +141,90 @@ n = people(NEW)[0]["id"]
 check("*** levels earned before the handover are hers from the first game ***", answers(get(NEW, n, "ratings")) == [(f"person:{n}", 99)], get(NEW, n, "ratings"))
 check("...and the look, with none of his buttons", get(NEW, n, "input-bindings")["data"].get("theme") == "winter" and "bindings" not in get(NEW, n, "input-bindings")["data"])
 
+print("\n== dashboards: a second yes ==")
+dash = lambda u, p="": req("GET", u, "/api/profiles" + (f"?person={p}" if p else "")).json()["profiles"]  # noqa: E731
+d = req("POST", NEW, "/api/profiles", {"name": "Hers", "person_id": n}).json()["id"]
+mods = {t: req("POST", NEW, f"/api/profiles/{d}/modules", {"type": t}).json()["id"] for t in ("word_hands", "photos", "note", "brief", "youtube", "think_games")}
+st = lambda u, k: req("GET", u, f"/api/profiles/{d}/state/{k}").json()  # noqa: E731
+sput = lambda u, k, data, base=None: req("PUT", u, f"/api/profiles/{d}/state/{k}", {"data": data, "base_version": st(u, k)["version"] if base is None else base})  # noqa: E731
+WH, PH, YT, BR, NO, TH = (mods[k] for k in ("word_hands", "photos", "youtube", "brief", "note", "think_games"))
+sput(NEW, WH, {"best": {f"person:{n}": 40}, "hands": 3, "withSam": {"person:zzz": 1}, "apiKey": "sk-secret"})
+sput(NEW, PH, {"interval": 9, "folder": "C:/private", "source": "abc"})
+sput(NEW, YT, {"playlist": [{"id": "abcdefgh", "title": "One", "start": 5}], "lastPlayed": "abcdefgh"})
+sput(NEW, BR, {"rows": ["private health"]})
+sput(NEW, "settings", {"theme": "ocean", "kiosk": {"layout": {"preset": "quad", "slots": [WH]}}, "phoneNumber": "555", "panelSwitches": {PH: "brief", WH: "word_hands"}})
+sput(NEW, "settings", {**st(NEW, "settings")["data"], "panelSwitches": {}})
+req("POST", NEW, f"/api/profiles/{d}/events/{NO}", {"kind": "note", "data": {"text": "for her"}})
+req("POST", NEW, f"/api/profiles/{d}/events/note", {"kind": "note", "data": {"text": "for her"}})
+req("POST", NEW, f"/api/profiles/{d}/events/{YT}", {"kind": "play", "data": {"id": "a", "at": 1}})     # the site keeps none of these anyway (history.py)
+req("POST", NEW, f"/api/profiles/{d}/events/{TH}", {"kind": "trial", "data": {"ok": False}})
+req("POST", NEW, f"/api/profiles/{d}/events/{WH}", {"kind": "round", "data": {"score": 12}})
+check("*** the yes to levels is not a yes to dashboards ***", d not in str(dash(MAK)) and req("GET", MAK, f"/api/profiles/{d}").status_code == 404
+      and st(MAK, WH).get("data") is None and sput(MAK, WH, {"x": 1}, 0).status_code == 404)
+card = next(p["id"] for p in people(NEW) if p["name"] == "Pat")
+v = req("GET", NEW, f"/api/people/{card}/set-up").json()
+check("the window knows he set her up, so the tick is offered ticked", v["set_me_up"] is True and v["dashboards"] is False, v)
+check("...and not to a friend", req("GET", PAL, f"/api/people/{next(p['id'] for p in people(PAL) if p['name'] == 'Gran')}/set-up").json()["set_me_up"] is False)
+old = req("POST", MAK, "/api/profiles", {"name": "Older", "person_id": gran}).json()["id"]
+check("she ticks it", req("PUT", NEW, f"/api/people/{card}/set-up", {"on": True, "dashboards": True}).json()["dashboards"] is True)
+L = dash(MAK, gran)
+check("*** hers come first under her on his side, under the id his side knows; the one from before is told apart ***",
+      [(p["name"], p["person_id"], p.get("theirs"), p.get("before")) for p in L][0] == ("Hers", gran, True, None)
+      and next(p for p in L if p["id"] == old).get("before") is True, L)
+check("...and last among everybody's", dash(MAK)[-1]["id"] == d and "before" not in str(dash(NEW)) and "theirs" not in str(dash(NEW)))
+got = req("GET", MAK, f"/api/profiles/{d}").json()
+kinds = {m["id"]: m["type"] for m in got["modules"]}
+check("*** a health panel is a place, and no more ***", kinds[BR] == "kept_private" and "brief" not in str(got) and st(MAK, BR) == {"data": {}, "version": 0}
+      and sput(MAK, BR, {"rows": []}, 1).status_code == 403 and req("DELETE", MAK, f"/api/profiles/{d}/modules/{BR}").status_code == 403, got)
+check("...and he cannot add one", req("POST", MAK, f"/api/profiles/{d}/modules", {"type": "brief"}).status_code == 403)
+s = st(MAK, "settings")["data"]
+check("*** a panel switched to a health one says so and no more, and switching to one shows nothing of it ***",
+      seats.settings_view({"panelSwitches": {"a": "brief", "b": "clock"}})["panelSwitches"] == {"a": "kept_private", "b": "clock"}
+      and seats.settings_put({"panelSwitches": {"a": "brief"}}, {"panelSwitches": {"a": "kept_private", "b": "kept_private", "c": "clock"}})["panelSwitches"] == {"a": "brief", "c": "clock"}
+      and st(MAK, f"{PH}--brief")["data"] == {})
+check("the look and the layout show; nothing else on that row", s["theme"] == "ocean" and s["kiosk"]["layout"]["slots"] == [WH] and "phoneNumber" not in s, s)
+sput(MAK, "settings", {**s, "theme": "night", "phoneNumber": "1", "extra": "x"})
+hs = st(NEW, "settings")["data"]
+check("*** he changes the theme; what he cannot see stays, and he adds nothing unlisted ***", hs["theme"] == "night" and hs["phoneNumber"] == "555" and "extra" not in hs, hs)
+w = st(MAK, WH)["data"]
+check("*** a game's scores show, in his ids; a key and another person do not ***", w == {"best": {f"person:{gran}": 40}, "hands": 3}, w)
+sput(MAK, WH, {**w, "best": {f"person:{gran}": 55}})
+hw = st(NEW, WH)["data"]
+check("*** a best score made on his side is hers ***", hw["best"] == {f"person:{n}": 55} and hw["apiKey"] == "sk-secret" and hw["withSam"] == {"person:zzz": 1}, hw)
+check("pictures: the choices, not the folder", st(MAK, PH)["data"] == {"interval": 9}, st(MAK, PH))
+sput(MAK, YT, {"playlist": [{"id": "abcdefgh", "title": "One"}, {"id": "ijklmnop", "title": "Two"}]})
+hy = st(NEW, YT)["data"]
+check("*** he adds a video; hers keeps the rest of what it knew ***", [x["id"] for x in hy["playlist"]] == ["abcdefgh", "ijklmnop"] and hy["playlist"][0]["start"] == 5
+      and hy["lastPlayed"] == "abcdefgh" and "lastPlayed" not in st(MAK, YT)["data"], hy)
+v0 = st(MAK, WH)["version"]
+sput(NEW, WH, {**hw, "hands": 4})
+r = sput(MAK, WH, {"hands": 9}, v0)
+check("*** his save from before hers is refused, and what it is told is filtered ***", r.status_code == 409 and "apiKey" not in r.text and st(NEW, WH)["data"]["hands"] == 4, r.text)
+ev = lambda u, k: req("GET", u, f"/api/profiles/{d}/events/{k}").json()  # noqa: E731
+check("*** notes, what was watched and practice are not his to read ***", all(ev(MAK, k) == {"events": [], "total": 0} for k in ("note", NO, YT, TH, BR))
+      and all(ev(NEW, k)["total"] == 1 for k in ("note", NO, TH)), [ev(NEW, k) for k in ("note", NO, TH)])
+check("a game's results are, with no login's id", ev(MAK, WH)["events"][0]["data"] == {"score": 12} and NEW not in str(ev(MAK, WH)))
+check("a note from there is refused; a game's result counts", req("POST", MAK, f"/api/profiles/{d}/events/note", {"kind": "note", "data": {"text": "x"}}).status_code == 403
+      and req("POST", MAK, f"/api/profiles/{d}/events/{WH}", {"kind": "round", "data": {"score": 20}}).status_code == 200 and ev(NEW, WH)["total"] == 2)
+check("nor may he sign anything as seen", req("POST", MAK, f"/api/profiles/{d}/events/{WH}/{ev(NEW, WH)['events'][0]['id']}/attest", {}).status_code == 404)
+check("*** he cannot delete it or move it, and is told why ***", req("DELETE", MAK, f"/api/profiles/{d}").status_code == 403
+      and "Only" in req("PUT", MAK, f"/api/profiles/{d}/person", {"person_id": mine}).json()["detail"] and d in str(dash(NEW)))
+check("he renames it, and adds a panel", req("PATCH", MAK, f"/api/profiles/{d}", {"name": "Games"}).json()["person_id"] == gran
+      and req("POST", MAK, f"/api/profiles/{d}/modules", {"type": "clock"}).status_code == 200 and "Games" in str(dash(NEW)))
+made = req("POST", MAK, "/api/profiles", {"name": "New one", "person_id": gran}).json()
+check("*** one he makes for her is made on hers ***", made["id"] in [p["id"] for p in dash(NEW)] and made["person_id"] == gran)
+check("*** no third login gets in ***", all(req("GET", u, f"/api/profiles/{d}").status_code == 404 and req("GET", u, f"/api/profiles/{d}/state/{WH}").status_code == 404 for u in (PAL, STR, GRAN)))
+check("her own view is whole", {m["type"] for m in req("GET", NEW, f"/api/profiles/{d}").json()["modules"]} >= {"brief", "note"} and st(NEW, BR)["data"]["rows"] == ["private health"])
+req("PUT", NEW, f"/api/people/{card}/set-up", {"on": True, "dashboards": False})
+check("*** unticked: gone from his side, his older one is his again ***", req("GET", MAK, f"/api/profiles/{d}").status_code == 404 and row()["set_up_theirs"] is True
+      and [p["name"] for p in dash(MAK, gran)] == ["Older"] and "before" not in str(dash(MAK, gran)))
+req("PUT", NEW, f"/api/people/{card}/set-up", {"on": True, "dashboards": True})
+req("PUT", NEW, f"/api/people/{card}/set-up", {"on": False})
+req("PUT", NEW, f"/api/people/{card}/set-up", {"on": True})
+check("*** off and on again does not bring dashboards back with it ***", req("GET", MAK, f"/api/profiles/{d}").status_code == 404)
+req("PUT", NEW, f"/api/people/{card}/set-up", {"on": True, "dashboards": True})
+req("DELETE", NEW, f"/api/people/{card}/link")
+check("*** Stop sharing ends it ***", req("GET", MAK, f"/api/profiles/{d}").status_code == 404 and d not in str(dash(MAK)) and d in str(dash(NEW)))
+
 print(f"\n{PASS} passed, {FAIL} failed")
 sys.exit(1 if FAIL else 0)

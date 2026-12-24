@@ -108,6 +108,7 @@ import './settings_menu.js';
 // page that can mount a dashboard can mount the builder (the kiosk's own module list is not this file's).
 import './edit_options.js';
 import './library_slot.js';
+import './kept_private.js';
 import { createArrangement } from '../arrangement.js';
 import { flashLimit } from '../flash_limit.js';
 // Row 2.38: a change that only moves a room object's door is a placement change too (room_doors.js).

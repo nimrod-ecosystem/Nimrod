@@ -27,7 +27,9 @@ before it stale.
 from __future__ import annotations
 
 import json
+import re
 
+import handover
 import links
 
 CAP = "set_up"
@@ -76,13 +78,22 @@ class Seats:
         """The person's own login gives it or takes it back. On: rows they have nothing in yet are filled from the helper's."""
         was = self.on(link, person_id, helper)
         self.store.set_link_switch(link["id"], person_id, CAP, helper, on)
+        if not on:
+            self.store.set_link_switch(link["id"], person_id, DASH, helper, False)      # inside this one: ends with it
         if on and not was:
             self._fill(person_id, helper)
+
+    def _made(self, person_id: str, helper: str) -> dict | None:
+        return next((r for r in self.store.holders_of(person_id) if r["account_id"] == helper and r["made_by"] == "claim"), None)
+
+    def made_by(self, person_id: str, helper: str) -> bool:
+        """Did this person come from one that login set up? (Their dashboards tick is offered ticked; anybody else's is not.)"""
+        return self._made(person_id, helper) is not None
 
     def _fill(self, person_id: str, helper: str) -> None:
         """Levels the person earned on the helper's login before this, where they have none of their own. Never over theirs."""
         home = self.store.person_row(person_id)
-        row = next((r for r in self.store.holders_of(person_id) if r["account_id"] == helper and r["made_by"] == "claim"), None)
+        row = self._made(person_id, helper)
         if not home or not row:
             return
         for key in sorted(SHARED_ROWS):
@@ -162,3 +173,198 @@ class Seats:
         """What that helper changed, newest first: [{at, keys}]. No login's id in it."""
         rows = _obj(self.store.get_state(acct, self.scope, LOG_ROW).get("data")).get("rows") or []
         return [{"at": r["at"], "keys": r["keys"]} for r in reversed(rows) if r.get("by") == helper and r.get("person") == person_id]
+
+
+# =====================================================================================================================
+# THE SAME DASHBOARDS, FROM BOTH LOGINS (part 2 of row 2.747, beta). A second yes, inside the first.
+#
+# Mike, 2026-12-24: "sharing dashboards could be a thing you untick. In her case, I would have it ticked". So the tick is offered
+# ticked to somebody taking over a person that was set up for them, and unticked to everybody else.
+#
+# There is ONE of each dashboard, on the person's own login. The other login opens it by the same id, through app.py's
+# /api/profiles routes. Each of those asks `screen` which login it is on. A route that does not ask finds nothing, as before.
+#
+# *** WHAT THE OTHER LOGIN MEETS IS BY LIST TOO. ***
+#   panels    handover.LEFT_OUT ones (health, records, cameras, the home) are there as `kept_private`: a place, and no more.
+#   settings  a panel's plain choices (handover.panel_state's rule), and what a GAME keeps, when nothing in it is an address,
+#             a key, or another person. What is hidden stays as it was when the other login saves.
+#   records   a GAME's results and the points. Not what was watched, said, read or practiced; not who signed what.
+#   notes     no. They are messages.
+#   deleting  a dashboard, or moving it to another person, is for the login it is on: neither can be undone from here.
+# =====================================================================================================================
+DASH = "share_dashboards"
+PRIVATE_PANEL = "kept_private"
+SETTINGS_ROW = "settings"
+# Games that are only games. A therapy exercise (think_games, spelling, brain_games) is not one: its scores are progress, which
+# links.py keeps for `see_progress`.
+GAMES = frozenset({
+    "adventure", "brickbreaker", "brickbuilder", "brickdrop", "brickmosaic", "bricks", "comet", "crossword", "dressup",
+    "fill_plate", "name_that", "pond", "pressgame", "quests", "quiz_mix", "rhythm", "scoreboard", "solitaire", "sortbricks",
+    "sprint", "stackline", "town", "trivia", "village", "whoswho", "word_builder", "word_games", "word_hands", "word_trellis",
+    "wordforge",
+})
+GAME_ROWS = frozenset({"scoreboard", "points", "bank"})       # rows of a whole dashboard, not of one panel
+# On the dashboard's own row, with handover.DASHBOARD_KEYS: how it is laid out, and which ready-made one it was.
+LAYOUT_KEYS = frozenset({"kiosk", "locked", "panelSwitches", "prebuilt", "prebuiltRefs", "prebuiltDone", "gameMode"})
+SECRET_NAME = re.compile(r"key$|^key|token|secret|password|client|account|email|phone|address|host|url|link|path|file|folder|album|"
+                         r"device|speaker|camera|mic|source|note|message", re.I)
+OUTSIDE = re.compile(r"https?:|data:|blob:|file:|person:")
+
+
+def _shareable(value, me: str) -> bool:
+    """Nothing in it, however deep, is an address, a key by name, or a player who is not `me` (`person:<id>`)."""
+    if isinstance(value, dict):
+        return all(not SECRET_NAME.search(str(k)) and _shareable(str(k), me) and _shareable(v, me) for k, v in value.items())
+    if isinstance(value, list):
+        return all(_shareable(v, me) for v in value)
+    return not (isinstance(value, str) and OUTSIDE.search(value.replace(me, "")))
+
+
+def panel_view(type_: str, doc, me: str) -> dict:
+    """What the other login sees of one panel's settings. PURE. `me`: `person:<id>`, the person whose dashboard it is."""
+    out = handover.panel_state(type_, doc)
+    if type_ in GAMES:
+        out.update({k: v for k, v in _obj(doc).items() if not SECRET_NAME.search(str(k)) and _shareable(v, me)})
+    return out
+
+
+def panel_put(type_: str, stored, sent, me: str) -> dict:
+    """`stored` with the other login's save laid into it: only what it can see changes. PURE."""
+    stored, sent = _obj(stored), _obj(sent)
+    seen, new = panel_view(type_, stored, me), panel_view(type_, sent, me)
+    hidden = {k: v for k, v in stored.items() if k not in seen}
+    if type_ == "youtube" and isinstance(stored.get("playlist"), list) and isinstance(new.get("playlist"), list):
+        was = {x["id"]: x for x in stored["playlist"] if isinstance(x, dict) and isinstance(x.get("id"), str)}
+        new["playlist"] = [{**was.get(x["id"], {}), **x} for x in new["playlist"]]
+    return {**new, **hidden}
+
+
+def settings_view(doc) -> dict:
+    d = _obj(doc)
+    out = {k: v for k, v in d.items() if k in handover.DASHBOARD_KEYS or k in LAYOUT_KEYS}
+    if isinstance(out.get("panelSwitches"), dict):
+        out["panelSwitches"] = {k: PRIVATE_PANEL if v in handover.LEFT_OUT else v for k, v in out["panelSwitches"].items()}
+    return out
+
+
+def settings_put(stored, sent) -> dict:
+    stored, new = _obj(stored), settings_view(sent)
+    if isinstance(new.get("panelSwitches"), dict):
+        was = _obj(stored.get("panelSwitches"))
+        new["panelSwitches"] = {k: was.get(k) if v == PRIVATE_PANEL else v for k, v in new["panelSwitches"].items()
+                                if v != PRIVATE_PANEL or was.get(k)}
+    return {**{k: v for k, v in stored.items() if k not in handover.DASHBOARD_KEYS and k not in LAYOUT_KEYS}, **new}
+
+
+class Screen:
+    """A dashboard as one login may use it. `mine`: it is on that login, and nothing below applies."""
+
+    def __init__(self, profile: dict, account: str, row: dict | None = None, settings: dict | None = None):
+        self.profile, self.account, self.row, self.mine = profile, account, row, row is None
+        self._types = {m["id"]: m["type"] for m in profile["modules"]}
+        self._switches = _obj(_obj(settings).get("panelSwitches"))
+
+    def view(self) -> dict:
+        if self.mine:
+            return self.profile
+        return {**self.profile, "person_id": self.row["id"], "theirs": True,
+                "modules": [{**m, "type": PRIVATE_PANEL if m["type"] in handover.LEFT_OUT else m["type"]} for m in self.profile["modules"]]}
+
+    def type_of(self, key: str) -> str | None:
+        """The panel a row or a stream belongs to (`<id>`, or `<id>--<type>` for one switched to another), or None."""
+        mid, _, switched = key.partition("--")
+        if mid not in self._types:
+            return None
+        return switched or self._types[mid]
+
+    def reads(self, key: str) -> str | None:
+        """The type whose rule says what of this row shows; None: nothing of it."""
+        if key in (SETTINGS_ROW,):
+            return SETTINGS_ROW
+        if key in GAME_ROWS:
+            return "scoreboard"
+        t = self.type_of(key)
+        return t if t in handover.CARRIES and t not in handover.LEFT_OUT else None
+
+    def results(self, stream: str) -> bool:
+        return self.mine or stream == "points" or self.type_of(stream) in GAMES
+
+    def takes(self, stream: str) -> bool:
+        """May the other login add to this record? What was played there counts; a note is a message."""
+        return self.mine or stream in ("points", "gameplay") or self.type_of(stream) in handover.CARRIES
+
+    def state_view(self, key: str, got: dict) -> dict:
+        t = self.reads(key)
+        if self.mine or "data" not in got:
+            return got
+        if t is None:
+            return {**got, "data": {}, "version": 0}
+        if t == SETTINGS_ROW:
+            return {**got, "data": settings_view(got["data"])}
+        me = f"person:{self.profile['person_id']}"
+        return {**got, "data": translate(panel_view(t, got["data"], me), self.profile["person_id"], self.row["id"])}
+
+    def state_put(self, key: str, stored, sent) -> dict:
+        t = self.reads(key)
+        if t == SETTINGS_ROW:
+            return settings_put(stored, sent)
+        theirs = translate(sent, self.row["id"], self.profile["person_id"])
+        return panel_put(t, stored, theirs, f"person:{self.profile['person_id']}")
+
+    def events_view(self, stream: str, got: dict) -> dict:
+        if self.mine:
+            return got
+        if not self.results(stream):
+            return {"events": [], "total": 0}
+        me = f"person:{self.profile['person_id']}"
+        rows = [{**e, "data": translate(e["data"], self.profile["person_id"], self.row["id"]), "principal_id": None, "attested_by": None}
+                for e in got["events"] if _shareable(e["data"], me)]
+        return {"events": rows, "total": got["total"]}
+
+
+class Dashboards:
+    """Whose dashboard is this, and may this login use it? (app.py's /api/profiles routes ask here.)"""
+
+    def __init__(self, seats: Seats):
+        self.seats, self.store = seats, seats.store
+
+    def on(self, link, person_id: str, helper: str) -> bool:
+        return self.seats.on(link, person_id, helper) and self.store.link_switch(link["id"], person_id, DASH, helper)
+
+    def set(self, link: dict, person_id: str, helper: str, on: bool) -> None:
+        self.store.set_link_switch(link["id"], person_id, DASH, helper, bool(on) and self.seats.on(link, person_id, helper))
+
+    def home_of(self, user: str, person_id: str) -> tuple[dict, dict] | None:
+        """(the row on `user`'s login, the person's own row) when that person shares their dashboards with `user`."""
+        found = self.seats.home_for(user, person_id, MIXED_ROW)
+        return found if found and self.on(self.store.get_link(user, found[1]["account_id"]), found[1]["id"], user) else None
+
+    def screen(self, user: str, pid: str) -> Screen | None:
+        profile = self.store.get_profile(user, pid)
+        if profile:
+            return Screen(profile, user)
+        owner = self.store.profile_place(pid)
+        if not owner or not owner["person_id"]:
+            return None
+        for row in self.store.holders_of(owner["person_id"]):
+            if row["account_id"] == user and self.home_of(user, row["id"]):
+                settings = self.store.get_state(owner["account"], pid, SETTINGS_ROW).get("data")
+                return Screen(self.store.get_profile(owner["account"], pid), owner["account"], row, settings)
+        return None
+
+    def listed(self, user: str, person_id: str | None) -> list[dict]:
+        """`user`'s dashboards with the shared ones: first for that one person, last among everybody's."""
+        own = self.store.list_profiles(user, person_id)
+        theirs = []
+        for r in [person_id] if person_id else [r["id"] for r in self.store.people_rows(user) if r["home_id"]]:
+            found = self.home_of(user, r)
+            if found:
+                theirs += [{**p, "person_id": r, "theirs": True} for p in self.store.list_profiles(found[1]["account_id"], found[1]["id"])]
+                own = [{**p, "before": True} if p["person_id"] == r else p for p in own]
+        return theirs + own if person_id else own + theirs
+
+    def readers(self, profile: dict, account: str) -> list[str]:
+        """The other logins that see this dashboard, to be told when it changes."""
+        pid = profile.get("person_id")
+        return [r["account_id"] for r in self.store.holders_of(pid) if r["account_id"] != account
+                and self.on(self.store.get_link(r["account_id"], account), pid, r["account_id"])] if pid else []

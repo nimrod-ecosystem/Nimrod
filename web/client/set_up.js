@@ -26,6 +26,9 @@ export const SET_UP_WORDS = Object.freeze({
   not: 'Not your messages, your health records, your buttons and devices, or your login.',
   on: (name) => `This is on. ${name || 'They'} can set things up for you.`,
   off: (name) => `This is off. ${name || 'They'} cannot see or change any of it.`,
+  dash: 'My dashboards too',
+  dashHow: (name) => `${name || 'They'} can open them, change them and make new ones. Panels about health, cameras and the home stay `
+    + 'private, and so do notes, folders and what you watched. Only you can delete one.',
   turnOn: 'Yes, turn it on',
   turnOff: 'Turn it off',
   changes: 'What they changed',
@@ -48,6 +51,7 @@ export function mountSetUp(host, { person, client, onChange = null } = {}) {
   let d = null;
   let said = '';
   let busy = false;
+  let dash = null;         // the tick, while it is off: ticked for whoever set this person up, not for a friend (Mike, 2026-12-24)
   let torn = false;
   const style = doc.createElement('style');
   style.textContent = INVITE_STYLE;
@@ -63,13 +67,15 @@ export function mountSetUp(host, { person, client, onChange = null } = {}) {
     const name = person?.name || d.name || '';
     box.innerHTML = `<p class="cl-send" data-su-state>${esc(d.on ? W.on(name) : W.off(name))}</p>
       <p class="cl-lead">${esc(W.what(name))} ${esc(W.not)}</p>
+      <label class="cl-opt"><input type="checkbox" data-su-dash${(d.on ? d.dashboards : dash) ? ' checked' : ''}> <span class="cl-h">${esc(W.dash)}</span></label>
+      <p class="cl-lead">${esc(W.dashHow(name))}</p>
       <button type="button" class="cl-btn${d.on ? '' : ' is-go'}" data-su-act="${d.on ? 'off' : 'on'}">${esc(d.on ? W.turnOff : W.turnOn)}</button>
       ${d.on || d.changes.length ? `<p class="cl-h">${esc(W.changes)}</p>${d.changes.length
     ? `<ul data-su-changes>${d.changes.map((c) => `<li>${esc(when(c.at))}: ${esc(changeWords(c.keys))}</li>`).join('')}</ul>` : `<p class="cl-lead">${esc(W.none)}</p>`}` : ''}
       <p class="cl-say" role="status" data-su-say>${esc(said)}</p>`;
   }
   function take(r) {
-    if (r?.status === 200 && r.body) { d = { ...r.body, changes: Array.isArray(r.body.changes) ? r.body.changes : [] }; said = ''; return true; }
+    if (r?.status === 200 && r.body) { d = { ...r.body, changes: Array.isArray(r.body.changes) ? r.body.changes : [] }; said = ''; if (dash === null) dash = !!d.set_me_up; return true; }
     said = W.failed;
     return false;
   }
@@ -77,24 +83,35 @@ export function mountSetUp(host, { person, client, onChange = null } = {}) {
     try { take(await client.setUp(person.id)); } catch { said = W.failed; }
     render();
   }
-  async function onClick(e) {
+  function onClick(e) {
     const b = e.target instanceof Element ? e.target.closest('[data-su-act]') : null;
-    if (!b || busy) return;
+    if (!b) return;
+    const on = b.dataset.suAct === 'on';
+    save(on, on ? !!dash : null, '[data-su-act]');
+  }
+  async function save(on, dashboards, focus) {
+    if (busy) return;
     busy = true;
     let ok = false;
-    try { ok = take(await client.putSetUp(person.id, b.dataset.suAct === 'on')); } catch { said = W.failed; }
+    try { ok = take(await client.putSetUp(person.id, on, dashboards)); } catch { said = W.failed; }
     busy = false;
     if (torn) return;
     render();
-    box.querySelector('[data-su-act]')?.focus();
+    box.querySelector(focus)?.focus();
     if (ok) onChange?.();
   }
+  function onTick(e) {
+    if (!e.target?.matches?.('[data-su-dash]')) return;
+    dash = e.target.checked;
+    if (d?.on) save(true, dash, '[data-su-dash]');       // already on: the tick is the change
+  }
   box.addEventListener('click', onClick);
+  box.addEventListener('change', onTick);
   render();
   const ready = load();
   return {
     ready,
-    destroy() { torn = true; box.removeEventListener('click', onClick); style.remove(); box.remove(); },
+    destroy() { torn = true; box.removeEventListener('click', onClick); box.removeEventListener('change', onTick); style.remove(); box.remove(); },
     __probe: () => ({ data: d ? { ...d } : null, said }),
   };
 }

@@ -197,6 +197,7 @@ export const HEALTH_EXPECT = {
   // 2026-10-02: the builder's place for the library, the panel editor's options, a profile card, card sort
   // (which waits for Start): each left alone is a thing to look at, not a fault.
   library_slot:  { idle: true },
+  kept_private:  { idle: true },
   options:       { idle: true },
   profile:       { idle: true },
   // 2026-10-04: Your people (faces, names, buttons) and Nimrod at the bottom: left alone, each is a page, not a fault.

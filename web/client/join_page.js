@@ -85,6 +85,7 @@ export function mountJoinPage(root, {
   // GUESS (claims.py MESSAGES_BACK): ticked. Connecting "like friends" is two-way; untick to only receive.
   let messagesBack = true;
   let setUp = null;                    // "may they set things up for you?" (set_up.js): asked when taking a person over, no answer picked for them
+  let setUpDash = true;                // "my dashboards too": ticked here, because this page's person was set up for them
   let myName = '';                     // asked for only when this login has no name yet (the server says so)
   const scoresBack = new Set();        // the games ticked (score_pass.js). None until ticked.
   const W = JOIN_WORDS;
@@ -114,7 +115,9 @@ export function mountJoinPage(root, {
           <label class="jp-opt"><input type="checkbox" data-jp-back ${messagesBack ? 'checked' : ''}> ${esc(W.back(info.from))}</label>
           ${connect ? '' : `<fieldset class="jp-ask" data-jp-ask><legend>${esc(SET_UP_WORDS.ask(info.from))} (beta)</legend>
             <p class="jp-note">${esc(SET_UP_WORDS.what(info.from))} ${esc(SET_UP_WORDS.not)} ${esc(SET_UP_WORDS.later)}</p>
-            ${[['yes', true], ['no', false]].map(([w, v]) => `<label class="jp-opt"><input type="radio" name="jp-setup" value="${w}" data-jp-setup ${setUp === v ? 'checked' : ''}> ${esc(SET_UP_WORDS[w])}</label>`).join('')}</fieldset>`}
+            ${[['yes', true], ['no', false]].map(([w, v]) => `<label class="jp-opt"><input type="radio" name="jp-setup" value="${w}" data-jp-setup ${setUp === v ? 'checked' : ''}> ${esc(SET_UP_WORDS[w])}</label>`).join('')}
+            <label class="jp-opt"><input type="checkbox" data-jp-dash ${setUpDash ? 'checked' : ''}> ${esc(SET_UP_WORDS.dash)}</label>
+            <p class="jp-note">${esc(SET_UP_WORDS.dashHow(info.from))} This counts only with a yes.</p></fieldset>`}
           ${connect ? Object.entries(SCORE_GAMES).map(([g, title]) => `<label class="jp-opt"><input type="checkbox" data-jp-score="${esc(g)}" ${scoresBack.has(g) ? 'checked' : ''}> ${esc(W.scoresBack(info.from, title))}</label>`).join('') : ''}
           <button type="button" class="jp-btn jp-go" data-jp-act="make">${esc(connect ? W.connect : W.make)}</button>
           <a class="jp-other" href="${esc(`${base}/auth/login?switch=1&next=${encodeURIComponent(backHere(token))}`)}" data-jp-other>${esc(W.other)}</a>`;
@@ -156,7 +159,7 @@ export function mountJoinPage(root, {
     if (info?.kind === 'claim' && setUp === null) { text = SET_UP_WORDS.choose; render(); main.querySelector('[data-jp-setup]')?.focus(); return; }
     phase = 'working'; text = ''; render();
     try {
-      const r = await client.accept(token, { messagesBack, setUp, scoresBack: [...scoresBack], name: info?.needsName ? myName.trim() : '' });
+      const r = await client.accept(token, { messagesBack, setUp, setUpDashboards: setUpDash, scoresBack: [...scoresBack], name: info?.needsName ? myName.trim() : '' });
       if (r.status === 200 && r.body?.ok) {
         write(STASH, '');
         done = { kind: r.body.kind || info?.kind, name: r.body.name || info?.name || '', from: r.body.from || info?.from || '', missed: r.body.carried === -1 };
@@ -181,6 +184,7 @@ export function mountJoinPage(root, {
   main.addEventListener('input', (e) => { if (e.target?.matches?.('[data-jp-name]')) myName = e.target.value; });
   main.addEventListener('change', (e) => {
     if (e.target?.matches?.('[data-jp-setup]')) setUp = e.target.value === 'yes';
+    if (e.target?.matches?.('[data-jp-dash]')) setUpDash = !!e.target.checked;
     if (e.target?.matches?.('[data-jp-back]')) messagesBack = !!e.target.checked;
     if (e.target?.matches?.('[data-jp-score]')) { if (e.target.checked) scoresBack.add(e.target.dataset.jpScore); else scoresBack.delete(e.target.dataset.jpScore); }
   });

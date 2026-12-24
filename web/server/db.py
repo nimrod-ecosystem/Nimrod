@@ -1353,6 +1353,13 @@ class _Store:
             "modules": [{"id": m[0], "type": m[1], "position": m[2]} for m in mods],
         }
 
+    def profile_place(self, pid: str) -> dict | None:
+        """{account, person_id} of a dashboard, whoever's it is. NOT a permission: seats.py asks that next."""
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT user_id, person_id FROM profiles WHERE id=?"), (pid,))
+            r = cur.fetchone()
+        return {"account": r[0], "person_id": r[1] or ""} if r else None
+
     def rename_profile(self, user_id: str, pid: str, name: str) -> None:
         with self._tx() as cur:
             cur.execute(self._q("UPDATE profiles SET name=? WHERE id=? AND user_id=?"),
