@@ -508,6 +508,62 @@ try {
   }
 
   // ============================================================================================
+  section('*** A LINK YOU CAN TEXT ***');
+  {
+    const F = `${A}-text`, sent = [];
+    const tbox = pageBox(700), tq = (s) => tbox.querySelector(s);
+    const people = (await call('GET', '/api/people', F)).people;
+    let sheet = mountInviteSheet(tbox, { kind: 'connect', people, client: createClaimsClient({ user: F }), share: async (d) => { sent.push(d); } });
+    await sheet.ready;
+    tq('[data-cl-act="make"]').click();
+    await until(() => tq('[data-cl-act="text"]'), 8000);
+    tq('[data-cl-act="text"]').click();
+    check('*** the share menu gets the link and words that say what to do; Copy and the code stay ***', await until(() => sent.length === 1, 3000)
+      && sent[0].url === tq('[data-cl-link]').value && sent[0].text === CLAIM_WORDS.textConnect && !!tq('[data-cl-act="copy"]') && !!tq('[data-cl-qr] svg'), J(sent));
+    sheet.destroy();
+    let copied = '';
+    sheet = mountInviteSheet(tbox, { kind: 'connect', people, client: createClaimsClient({ user: F }), clipboard: { writeText: async (t) => { copied = t; } },
+      share: async () => { throw new Error('no menu'); } });
+    await sheet.ready;
+    tq('[data-cl-act="make"]').click();
+    await until(() => tq('[data-cl-act="text"]'), 8000);
+    tq('[data-cl-act="text"]').click();
+    check('a share menu that will not open: the link is copied, and it says so', await until(() => tq('[data-cl-say]')?.textContent === CLAIM_WORDS.copied, 3000) && /invite=/.test(copied));
+    sheet.destroy();
+    sheet = mountInviteSheet(tbox, { kind: 'connect', people, client: createClaimsClient({ user: F }), share: null });
+    await sheet.ready;
+    tq('[data-cl-act="make"]').click();
+    await until(() => tq('[data-cl-link]'), 8000);
+    check('no share menu here: Copy is the main button, and there is no dead one', !tq('[data-cl-act="text"]') && tq('[data-cl-act="copy"]').classList.contains('is-go'));
+    sheet.destroy(); tbox.remove();
+  }
+
+  // ============================================================================================
+  section('*** A WINDOW OPENED FROM A CARD LOW ON THE PAGE IS IN VIEW ***');
+  {
+    const L = `${A}-low`;
+    const lme = (await call('GET', '/api/people', L)).people[0];
+    for (const n of ['Ann', 'Bo', 'Cy', 'Di', 'Ed']) await call('POST', '/api/people', L, { name: n });
+    const lbox = pageBox(500);
+    lbox.style.height = '500px';
+    const low = await mountPeople(L, lme.id, lbox);
+    const inView = (act) => {
+      const b = [...lbox.querySelectorAll(`[data-pp-act="${act}"]`)].at(-1);
+      b.scrollIntoView({ block: 'center' });
+      b.click();
+      const f = lbox.getBoundingClientRect(), t = lbox.querySelector('[data-pp-sheet] .pp-sheet-top')?.getBoundingClientRect();
+      const ok = !!t && t.top >= f.top - 1 && t.bottom <= f.bottom + 1;
+      const say = J([f.top, f.bottom, t?.top, t?.bottom]);
+      lbox.querySelector('[data-pp-close]').click();
+      return [ok, say];
+    };
+    await until(() => lbox.querySelectorAll('[data-pp-act="invite"]').length === 5, 10000);
+    check('*** Invite them to use this, on the last card ***', ...inView('invite'));
+    check('*** Connect with someone, at the foot of the page ***', ...inView('connect'));
+    low.destroy(); lbox.remove();
+  }
+
+  // ============================================================================================
   section('*** HANDING OVER: what goes is said before the link is made (beta, handover.py) ***');
   {
     const kid = await call('POST', '/api/people', A, { name: 'Casey' });

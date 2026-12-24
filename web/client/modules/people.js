@@ -434,7 +434,7 @@ registerModule(
       const dim = !a.enabled;
       const id = `pp-why-${esc(cardKey)}`;
       const inner = `${esc(a.label)}${a.short ? `<small>${esc(a.short)}</small>` : ''}`;
-      const common = `class="pp-btn${a.enabled && (a.act === 'call' || a.act === 'message' || a.act === 'recommend' || a.act === 'rec-play') ? ' is-go' : ''}" data-pp-stop data-pp-act="${esc(a.act)}"
+      const common = `class="pp-btn${a.enabled && (a.act === 'call' || a.act === 'message' || a.act === 'recommend' || a.act === 'rec-play' || a.act === 'invite' || a.act === 'connect') ? ' is-go' : ''}" data-pp-stop data-pp-act="${esc(a.act)}"
         data-pp-card-key="${esc(cardKey)}" ${a.reason ? `data-pp-why="${esc(a.reason)}" title="${esc(a.reason)}" data-help="${esc(a.reason)}"` : ''}
         ${dim ? `aria-disabled="true" aria-describedby="${id}"` : ''}`;
       if (a.href && !dim) return `<a ${common} href="${esc(a.href)}">${inner}</a>`;
