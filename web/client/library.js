@@ -494,7 +494,10 @@ export const LIBRARY_SETTINGS = Object.freeze([
 //   items      [] or () => []          what to show (libraryItems)
 //   moreItems  async () => []          added when it resolves (anything a host fetches; the bricks list was, until row 2.76)
 //   host       { mode: 'switch'|'panel'|'add', target: { id, type, title, base }, usage(), place(item), cancel(why),
-//                bigger(), focus, autoPlace }   — null: browse only (nothing can be put anywhere)
+//                bigger(), focus, autoPlace,
+//                detailsBeside() }   — null: browse only (nothing can be put anywhere)
+//              detailsBeside() true: the host shows a thing's details itself, so one press on a card it can place
+//              puts it there and the list stays in view (the Modules page on a phone, 2026-12-23).
 //              'add' (row 2.145, adding a module, stage 2; 2026-11-02): the one editor's Add. Like 'switch' (in a
 //              panel's place, Cancel first, back and the wait cancel), but a pick ADDS a module; no target, no Bigger,
 //              no "Over the dashboard" (LIBRARY_ADD_WORDS).
@@ -624,6 +627,7 @@ export function mountLibrary(root, {
   };
   const gateMode = () => { try { return gate ? gate.mode() : 'sandbox'; } catch { return 'sandbox'; } };
   const canPlace = () => !!(host && typeof host.place === 'function');
+  const detailsBeside = () => { try { return !!host?.detailsBeside?.(); } catch { return false; } };
   // "Over the dashboard" (2026-10-03): a host that can put a module over its dashboard says so with `overlay(item)`.
   const canOverlay = () => !!(host && typeof host.overlay === 'function');
   const placeWord = mode === 'switch' ? 'Put it here' : mode === 'add' ? LIBRARY_ADD_WORDS.place : 'Use it here';
@@ -853,6 +857,7 @@ export function mountLibrary(root, {
     return out.filter((r) => r.length);
   }
   const flat = () => rows().flat();
+  let still = false;          // true while a press is placed with the details beside: lighting a stop scrolls nothing
   function paintCursor() {
     for (const n of q('.is-scan,.is-row')) n.classList.remove('is-scan', 'is-row');
     let lit = null;
@@ -866,6 +871,7 @@ export function mountLibrary(root, {
       const f = flat();
       if (cur >= 0 && cur < f.length) { lit = f[cur]; lit.classList.add('is-scan'); }
     }
+    if (still) return;
     if (lit) { try { lit.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); } catch { /* old browser */ } }
     else if (scanMode() === 'rows' && row >= 0) { try { rows()[row]?.[0]?.scrollIntoView?.({ block: 'nearest' }); } catch { /* old browser */ } }
   }
@@ -945,11 +951,25 @@ export function mountLibrary(root, {
     const k = detail && detail.key;
     detail = null; armed = null;
     draw();
-    // Back on the card it was about.
+    cursorTo(k);   // back on the card it was about
+  }
+  function cursorTo(k) {
     const f = flat();
     const i = f.findIndex((n) => n.dataset.libKey === k && n.classList.contains('lib-card'));
     if (i >= 0) { cur = i; const rs = rows(); row = rs.findIndex((r) => r.includes(f[i])); inRow = row >= 0 ? rs[row].indexOf(f[i]) : -1; }
     paintCursor();
+  }
+  // A press on a card where the host shows the details: placed at once, the cursor (and the keyboard) kept on that card,
+  // and nothing scrolled: the page may be moving to what was picked.
+  // (`keyed`: only a key's press keeps the keyboard here. After a touch it is free, so a switch drives the module.)
+  async function placeBeside(it, keyed) {
+    const focused = keyed && el.contains(doc.activeElement);
+    const settle = () => {
+      cursorTo(it.key);
+      if (focused && (!doc.activeElement || doc.activeElement === doc.body)) flat()[flat().findIndex((n) => n.dataset.libKey === it.key && n.classList.contains('lib-card'))]?.focus?.({ preventScroll: true });
+    };
+    still = true;
+    try { const going = place(it); settle(); await going; if (!torn) settle(); } finally { still = false; }
   }
   async function place(it) {
     if (!it || busy || torn) return false;
@@ -1034,7 +1054,11 @@ export function mountLibrary(root, {
       try { if (tab) openMenuTab?.(tab); } catch (err) { console.error('library: menu tab', err); }
       return;
     }
-    if (keyEl) { const it = byKey(keyEl.dataset.libKey); if (it) openDetail(it, { focusPrimary: pressing }); }
+    if (keyEl) { const it = byKey(keyEl.dataset.libKey); 
+      if (!it) return;
+      if (it.placeable && canPlace() && !lockOf(it) && detailsBeside()) { if (!busy) placeBeside(it, e.detail === 0); return; }
+      openDetail(it, { focusPrimary: pressing });
+    }
   };
   const onDbl = (e) => {
     const t = e.target instanceof win.Element ? e.target.closest('[data-lib-key]') : null;

@@ -113,17 +113,51 @@
   }
   @media (max-width:980px){
     body.has-side .mp{grid-template-columns:minmax(0,1fr)}
-    body.has-side .mp-lib{height:60vh;height:60svh}
+    body.has-side .mp-lib{height:82vh;height:82svh}
+    body.has-side #to-list{display:inline-block}
     body.has-side .mp-try{height:auto}
     body.has-side .mp-stage{height:72vh;height:72svh;flex:none}
     body.has-side .mp-set{grid-column:auto;height:80vh;height:80svh}
+  }
+
+  /* THE LIST GETS THE ROOM (2026-12-23). Mike, on his phone: "a big wall of text in the box where you actually select the
+     modules, and then you can only see like 2 modules at a time". Measured at 412x915: the heading, the search, four rows
+     of categories and the words took 336 of the box's 549px, and a pick's details then covered most of the rest. So,
+     where the columns are narrow: the page's own words fold up (#about); the search stays at the top of the box and
+     everything else in it scrolls as one list; and a pick's details are beside the module, not over the list
+     (`detailsBeside`, library.js). 82svh: nearly the whole phone, with a strip of page left to scroll the page by. */
+  #about > summary{display:none}
+  .mp-about,#to-list,.mp-betaline{display:none}
+  .mp-about summary,#about > summary{cursor:pointer;min-height:44px;align-items:center;font-weight:650;color:var(--link)}
+  .mp-about p{margin:0 0 8px}
+  @media (max-width:980px){
+    #about{margin:0 0 10px}
+    #about > summary{display:flex}
+    .hero .eyebrow{display:none}   /* the same words begin "About this page" */
+    header.hero,body.has-side header.hero{padding:10px 0 0}
+    h1{margin:0}
+    #about > summary::before,.mp-about summary::before{content:'▸';margin-right:8px}
+    #about[open] > summary::before,.mp-about[open] summary::before{content:'▾'}
+    .mp-about,.mp-betaline{display:block}
+    .mp-betaline{margin:0 0 8px;font-size:.9rem;color:var(--text-muted)}
+    .mp-about summary{display:flex}
+    #lib .lib{overflow-y:auto;scroll-padding:104px 0 12px}
+    #lib .lib > *{flex:none}
+    #lib .lib-head{display:none}   /* it says "Modules", as the page's heading just above it does */
+    #lib .lib-tools{position:sticky;top:-10px;z-index:1;margin:-10px -10px 0;padding:10px 10px 6px;background:var(--surface)}
+    #lib .sf-search{flex-basis:6.5em}
+    #lib .lib-note{min-height:0}
+    /* .85 of the chosen card size: two medium cards side by side on the narrowest phone here (a closed Fold, 344px). */
+    #lib .lib-grid{overflow:visible;grid-template-columns:repeat(auto-fill,minmax(min(100%,calc(var(--lib-card,150px) * .85)),1fr))}
+    #lib .lib-detail{position:sticky;left:auto;right:auto}   /* the things that cannot be tried still open theirs here */
   }
 
   /* A phone: one column, in the order you use them -- choose, look, then change. 16px gutter. */
   @media (max-width:760px){
     .wrap{padding:0 16px}
     .mp{grid-template-columns:minmax(0,1fr)}
-    .mp-lib{height:60vh;height:60svh}
+    .mp-lib{height:82vh;height:82svh}
+    #to-list{display:inline-block}
     .mp-try{height:auto}
     .mp-stage{height:72vh;height:72svh;flex:none}
     .mp-set{grid-column:auto;height:80vh;height:80svh}
@@ -173,10 +207,23 @@
   <header class="hero">
     <p class="eyebrow">What you can put on a screen</p>
     <h1>Modules</h1>
-    <p class="lede">Everything you can put on a screen. Pick one in the list to try it here. Its settings are on the
-      side. The bar under it has the same controls it has on a screen.</p>
   </header>
-  <ul class="legend" id="legend" aria-label="What each one asks of the person using it"></ul>
+  <!-- Open, and with no heading of its own, where there is room; folded to one line where there is not. -->
+  <details id="about" open>
+    <summary>About this page</summary>
+    <p class="lede">Everything you can put on a screen. Pick one in the list to try it here. Its settings are beside it,
+      or under it on a small screen. The bar under it has the same controls it has on a screen.</p>
+    <ul class="legend" id="legend" aria-label="What each one asks of the person using it"></ul>
+    <p class="mp-betaline">This small-screen layout is beta: still being tweaked.</p>
+  </details>
+  <script>
+    // Before the page is drawn, so the words do not show and then fold. Wide again (a Fold opened): they are back.
+    (() => {
+      const narrow = matchMedia('(max-width:980px)'), about = document.getElementById('about');
+      const fit = () => { about.open = !narrow.matches; };
+      fit(); narrow.addEventListener('change', fit);
+    })();
+  </script>
 
   <section class="mp" aria-label="Modules">
     <aside class="mp-lib" id="lib" aria-label="The modules library"></aside>
@@ -184,6 +231,7 @@
          module, the module and its settings are side by side. ?team=1 opens it so. Hidden and empty for anybody else. -->
     <aside class="mp-lib" id="team" aria-label="The team room" hidden></aside>
     <div class="mp-try">
+      <div><button type="button" class="mp-btn" id="to-list">↑ Back to the list</button></div>
       <div class="mp-head" id="try-head"></div>
       <div class="mp-stage mod-box" id="stage"></div>
       <div class="mp-note">
@@ -329,6 +377,7 @@ import './modules/settings.js';
 import { libraryItems } from './library.js';
 import { mountEmbeddedKiosk, ensureModuleInstance } from './module_try.js';
 import { createBus } from './bus.js';
+import { openPersonLook } from './person_look.js';
 import { createLocalBackend } from './local_store.js';
 import { authHeaders } from './auth.js';
 import { mountShowOn } from './show_on_device.js';
@@ -339,7 +388,7 @@ import { applyTheme, getStoredTheme, resolveThemeId, mountThemePicker, holdPageT
 import { mountSiteSide, mountPersonSwitch } from './site_nav.js';
 // LIVE AND BETA (2026-10-14, beta.js): the person's "Beta things" (signed in), else this browser's.
 import { stageOf } from './modules_catalog.js';
-import { BETA_WORDS, createBetaChoice } from './beta.js';
+import { BETA_WORDS, FEEDBACK_HREF, createBetaChoice } from './beta.js';
 import { INPUTS_KEY } from './input_runtime.js';
 
 const $ = (id) => document.getElementById(id);
@@ -365,7 +414,7 @@ const signedIn = (async () => {
 
 // The screen the module is looked up on: the person picked on My dashboards (people.js), their first screen.
 // Read only; nothing is made until somebody presses "Add it to my screen".
-const SCREEN = { profiles: null, people: [], person: null, id: null, types: new Set() };
+const SCREEN = { profiles: null, people: [], person: null, look: null, id: null, types: new Set() };
 async function readScreen() {
   SCREEN.profiles = createProfilesClient({ user });
   try { SCREEN.people = await SCREEN.profiles.people(); SCREEN.person = pickCurrent(SCREEN.people, readLastPerson()); } catch { SCREEN.people = []; SCREEN.person = null; }
@@ -445,7 +494,13 @@ function paintHead(item, live) {
   const beta = item.stage === 'beta' || (item.type && stageOf(item.type) === 'beta');
   $('try-head').innerHTML = `<h2>${esc(item.title)}${u ? ` <span class="pill">${esc(u)}</span>` : ''}${
     beta ? ` <span class="pill" data-beta-pill title="${esc(BETA_WORDS.detail)}">${esc(BETA_WORDS.badge)}</span>` : ''}</h2>
-    <p>${esc(item.lead || '')}</p>`;
+    <p>${esc(item.lead || '')}</p>
+    <details class="mp-about"><summary>More about ${esc(item.title)}</summary>
+      ${item.use && USE[item.use] ? `<p>${esc(`${USE[item.use].label}. ${USE[item.use].hint}`)}</p>` : ''}
+      ${item.why ? `<p>${esc(item.why)}</p>` : ''}${item.needs ? `<p>What it needs: ${esc(item.needs)}</p>` : ''}
+      ${item.note ? `<p>${esc(item.note)}</p>` : ''}
+      ${beta ? `<p>${esc(BETA_WORDS.detail)} <a href="${esc(FEEDBACK_HREF)}" target="_blank" rel="noopener">${esc(BETA_WORDS.feedback)}</a></p>` : ''}
+    </details>`;
   $('stagenote').textContent = noteFor(item, live);
   const add = $('add-btn');
   add.hidden = !user || live || SCREEN.types.has(item.type);
@@ -500,7 +555,8 @@ async function show(item) {
   const stage = $('stage');
   try {
     if (!live) await seedTry(item);
-    const e = await mountEmbeddedKiosk({ stage, user: live ? user : null, type: item.type, profileId: live ? SCREEN.id : null });
+    const e = await mountEmbeddedKiosk({ stage, user: live ? user : null, type: item.type, profileId: live ? SCREEN.id : null,
+      personLook: SCREEN.look });
     if (mine !== seq) { e.destroy(); return false; }
     embed = e;
     mountSettings();
@@ -576,8 +632,11 @@ const firstType = (() => {
 // The library's host: a pick (its "Use it here", a double click) tries it in the middle. A single press on a card
 // ALSO tries it (below), the way the old page's list did: a webpage reader expects a click to show the thing.
 const LIB_HOST = {
+// Narrow (the CSS above, "THE LIST GETS THE ROOM"): details go with the module, so none opens over the list.
+const narrow = matchMedia('(max-width:980px)');
   mode: 'panel', target: null,
-  focus: wanted && itemFor(wanted) ? wanted : null,
+  focus: !narrow.matches && wanted && itemFor(wanted) ? wanted : null,
+  detailsBeside: () => narrow.matches,
   usage: () => ({ recent: [...recent], counts: {} }),
   place: (it) => show(it),
 };
@@ -590,7 +649,28 @@ $('lib').addEventListener('click', (e) => {
   const card = e.target instanceof Element ? e.target.closest('.lib-card[data-lib-key], [data-lib-recent-key]') : null;
   if (!card) return;
   const it = ITEMS().find((x) => x.key === card.dataset.libKey);
-  if (it && it.placeable && it.type && !(shown && shown.item.key === it.key)) show(it);
+  if (!it || !it.placeable || !it.type) return;
+  if (!(shown && shown.item.key === it.key)) show(it);
+  if (narrow.matches && oneColumn()) moveTo(document.querySelector('.mp-try'));
+});
+// Enter and Space on a card, a chip or "Back to the list" press it. The kiosk in the middle takes every key on the window,
+// so before 2026-12-23 they went to the module instead and the list could be walked but not picked from.
+for (const id of ['lib', 'to-list']) {
+  $(id).addEventListener('keydown', (e) => {
+    if ((e.key === 'Enter' || e.key === ' ') && e.target instanceof Element && e.target.closest('button,a')) e.stopPropagation();
+  });
+}
+// Typing starts the results from the top: narrow, the whole box scrolls, and it may be far down.
+$('lib').addEventListener('input', (e) => { if (e.target.matches('[data-lib-q]')) $('lib').firstElementChild.scrollTop = 0; });
+// One column: the module is under the list, off the screen, so a pick goes to it, and a button comes back.
+const oneColumn = () => $('stage').getBoundingClientRect().top >= $('lib').getBoundingClientRect().bottom - 1;
+const moveTo = (node) => node.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+$('to-list').addEventListener('click', () => {
+  const list = $('lib').hidden ? $('team') : $('lib');
+  moveTo(list);
+  // The keyboard (or a switch that types) goes back to the card that was picked.
+  const card = [...list.querySelectorAll('.lib-card')].find((c) => c.dataset.libKey === shown?.item.key);
+  (card || list.querySelector('input,button'))?.focus({ preventScroll: true });
 });
 
 // For the suite: what is shown, the kiosk and the two panels.
@@ -639,7 +719,11 @@ if (user) {
     await readScreen();
     // Who this page is for (note HY 2, site_nav.js `mountPersonSwitch`): the people bar's choice, here too.
     mountPersonSwitch(document.querySelector('[data-site-side] .s-side'), { people: SCREEN.people, personId: SCREEN.person?.id || '' });
-    if (SCREEN.id) {
+    // The person's main look (person_look.js), once for the page: what every module here starts from, tried or not.
+    SCREEN.look = await openPersonLook({ profiles: SCREEN.profiles, user, personId: SCREEN.person?.id });
+    const mainTheme = SCREEN.look?.get().theme;
+    if (mainTheme) applyTheme(document.documentElement, mainTheme);
+    else if (SCREEN.id) {
       const s = createState({ url: SCREEN.profiles.stateURL(SCREEN.id, 'settings'), user });
       try { const theme = ((await s.load()) || {}).theme; if (theme) applyTheme(document.documentElement, theme); } finally { s.destroy(); }
     }

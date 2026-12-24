@@ -295,6 +295,33 @@ try {
     check('a 16px gutter', Math.round(L.left) === 16, L.left);
     check('*** the settings show at this width (their box is not squeezed to nothing) ***',
       await until(() => rect($('#settings')).height > 250 && P().settings()?.hosted === true), rect($('#settings')).height);
+    // THE LIST GETS THE ROOM (2026-12-23). Mike: "a big wall of text in the box ... you can only see like 2 modules at a time".
+    const box = $('#lib .lib'), tools = $('#lib .lib-tools');
+    const inView = () => { const b = rect($('#lib')), t = rect(tools); return $$('#lib .lib-card').filter((c) => rect(c).top >= t.bottom - 1 && rect(c).bottom <= b.bottom + 1).length; };
+    check('the page’s own words are folded, and open with a press', !$('#about').open && !$('#legend').checkVisibility()
+      && ($('#about summary').click(), $('#about').open && $('#legend').checkVisibility()));
+    $('#about').open = false;
+    check('no details lie over the list', $('#lib [data-lib-detail]').hidden);
+    box.scrollTop = 900;
+    check('*** scrolled, the list shows at least six modules at once ***', inView() >= 6, inView());
+    check('...with the search still at the top of it', rect(tools).top >= rect($('#lib')).top - 1 && rect(tools).bottom < rect($('#lib')).top + 130);
+    const card = $('#lib [data-lib-key="module:calculator"]');
+    card.focus();
+    card.dispatchEvent(new win.MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
+    check('*** a press on a card tries it, and the list is not covered ***', await until(() => P().shown()?.type === 'calculator' && !!P().kiosk() && !P().library().busy)
+      && $('#lib [data-lib-detail]').hidden, JSON.stringify(P().library()?.detail));
+    check('...the page goes to the module', await until(() => Math.abs(rect($('.mp-try')).top) < 4), rect($('.mp-try')).top);
+    check('...the cursor and the keyboard stay on that card', P().library().cursor.lit === 'module:calculator' && doc.activeElement?.dataset.libKey === 'module:calculator',
+      `${P().library().cursor.lit} ${doc.activeElement?.dataset.libKey}`);
+    check('...and what the details said is with the module', /What it needs/.test($('.mp-about').textContent));
+    $('#to-list').click();
+    check('"Back to the list" goes back', await until(() => Math.abs(rect($('#lib')).top) < 4), rect($('#lib')).top);
+    let reached = false;
+    const hear = () => { reached = true; };
+    win.addEventListener('keydown', hear);
+    $('#lib .lib-card').dispatchEvent(new win.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    check('*** Enter on a card is the card’s, not the module’s ***', !reached);
+    win.removeEventListener('keydown', hear);
     // settings sidebar (2026-10-08), DELIBERATELY changed: the tabs were the strip along the top; signed in they are the
     // sidebar, a strip on top at this width, each list one row that scrolls sideways inside itself.
     const small = $$('.s-side .s-navb').filter((a) => a.getBoundingClientRect().height < 44);
