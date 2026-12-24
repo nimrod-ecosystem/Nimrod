@@ -1,0 +1,461 @@
+// modules/quick_change.js — QUICK CHANGE: a character goes behind the curtain and comes back with one thing different.
+// What changed? The hat, the top, the pants, the shoes or the accessory?
+//
+// A game jam entry (Mike, 2026-12-24: "go ahead with ... the game jam", "I'd rather be surprised").
+//
+// WHAT IT IS MADE OF. Nothing is drawn here but the curtain. The clothes are Design's, one piece at a time (wardrobe.js), on
+// Design's court characters (character_kit.js). Thimble, who keeps the clothes (character_pool.js), has the sign on the
+// curtain. The asking, Start, the demo, Pause, the points, the ladder, voice, one
+// switch, two switches and yes / no are the shared quiz engine's (quiz_flow.js, quiz_view.js), as in Who's who.
+//
+// *** A ROUND. *** Take a look (`lookMs`; any press says "ready"), the curtain shuts, it opens, "What changed?". Until it has
+// opened no press can answer: a press then would be an answer to something nobody has seen.
+//
+// *** THE LEVELS (the ladder moves each player). *** Easy is spotting, hard is remembering:
+//   1  two choices, a big change, and the picture from before stays up beside it
+//   2  three choices, the same
+//   3  three choices, and the picture from before is gone
+//   4  all five
+//   5  two people on the stage: whose, and what?
+// After a miss the picture from before comes back at any level, so a miss is followed by a fair look.
+//
+// *** A CHANGE CAN BE SEEN. *** Long coats, robes and dresses are left in the closet: they cover the pants and the shoes.
+// So are the fur hood, the elf shoes, the garland and the goggle hats, which are drawn partly in another piece's color: two
+// things would change. A new piece differs in light and dark and not only in hue, or is another kind of thing, so it does not rest on
+// telling red from green. The suite draws rounds at every level and counts the pixels.
+
+import { registerModule } from '../module.js';
+import { ownScoreField } from '../score_source.js';
+import { flowSettings, answerByField, fill, esc, normalize, shuffle } from '../quiz_flow.js';
+import { quizModule } from '../quiz_view.js';
+import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder } from '../adaptive_play.js';
+import { autostartFields, attractFields, ATTRACT_DEFAULTS, START_VOICE } from '../game_start.js';
+import { figureBody, DEFAULT_CHARACTERS, OUTFITS } from '../character_kit.js';
+import { SLOT_KEYS, NONE, itemsFor, itemById, outfitIdFor } from '../wardrobe.js';
+import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
+
+export const GAME = 'quick_change';
+export const GAMES = Object.freeze([GAME]);
+export const TITLE = 'Quick change';
+export const ROLES = Object.freeze(['king', 'queen', 'jack', 'joker']);
+/** "Robin the Joker" -> "Robin"; the others as Design named them. */
+export const nameOf = (role) => String(DEFAULT_CHARACTERS[role]?.name || '').replace(/\s+the Joker$/, '');
+const WHERE = Object.freeze({ hat: 'at the head', top: 'at the middle', accessory: 'near the neck and shoulders',
+  pants: 'at the legs', shoes: 'near the floor' });
+
+// ---- the closet: what can be worn here, and what counts as a change -----------------------------------------------
+const PIECE_KEY = { hat: 'hat', top: 'top', pants: 'bottom', shoes: 'shoes' };
+const TOPS = ['tunic', 'cardigan', 'sweater', 'flannel', 'jumper', 'xmas', 'vest', 'waistcoat', 'armour'];   // all end at the waist
+const usable = (item) => {
+  const o = OUTFITS[item.from];
+  if (item.slot === 'hat') return o.hat !== 'garland' && !o.c.goggles;
+  if (item.slot !== 'accessory' && !o.c[PIECE_KEY[item.slot]]) return false;      // the royal robe's take the suit's color
+  if (item.slot === 'top') return TOPS.includes(o.top);
+  if (item.slot === 'shoes') return o.shoes !== 'curly';
+  if (item.slot === 'accessory') return o.back !== 'hood';
+  return true;
+};
+export const CLOSET = Object.freeze(Object.fromEntries(SLOT_KEYS.map((s) => [s,
+  Object.freeze(itemsFor(s).filter(usable).map((i) => i.id))])));
+const kindOf = (id) => {
+  const i = itemById(id);
+  if (!i) return NONE;
+  const o = OUTFITS[i.from];
+  return i.slot === 'accessory' ? (o.back || o.neck) : o[PIECE_KEY[i.slot]];
+};
+const colorOf = (id) => {
+  const i = itemById(id);
+  if (!i) return null;
+  const c = OUTFITS[i.from].c;
+  const hex = i.slot === 'accessory' ? (c.cape || c.scarf) : c[PIECE_KEY[i.slot]];
+  return [1, 3, 5].map((k) => parseInt(String(hex).slice(k, k + 2), 16));
+};
+const luma = ([r, g, b]) => 0.299 * r + 0.587 * g + 0.114 * b;
+// How different the colors have to be, 0 to 441 (black to white). Easy: across the room (brown to cream is about 200).
+// Harder: still plain up close (tan to dark brown is about 100). LIGHT is the same with the hue taken away, 0 to 255.
+export const APART = Object.freeze({ easy: 170, hard: 95 });
+const LIGHT = 45;
+/** Is going from one item to the other a change that can be seen? Nothing to something is. */
+export function seen(a, b, apart = APART.hard) {
+  if (a === b) return false;
+  const x = colorOf(a), y = colorOf(b);
+  if (!x || !y) return true;
+  const far = Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+  // Boots and shoes, and jeans and pants, are too alike in shape to count as another kind.
+  const kind = kindOf(a) !== kindOf(b) && /^(hat|accessory)\./.test(a);
+  return far >= apart && (kind || Math.abs(luma(x) - luma(y)) >= LIGHT);
+}
+const pick = (list, rand) => list[Math.min(list.length - 1, Math.floor(rand() * list.length))];
+/** Somebody dressed from the closet. Most have a hat and half an accessory, so there is something to take away. */
+export function dressUp(rand = Math.random) {
+  const p = Object.fromEntries(SLOT_KEYS.map((s) => [s, pick(CLOSET[s], rand)]));
+  if (rand() < 0.3) p.hat = NONE;
+  if (rand() < 0.5) p.accessory = NONE;
+  return p;
+}
+/** The same clothes with one piece changed. */
+export function changeOne(pieces, slot, { apart = APART.hard, rand = Math.random } = {}) {
+  // Taking a hat or an accessory off is a change too: about one time in four.
+  if ((slot === 'hat' || slot === 'accessory') && pieces[slot] !== NONE && rand() < 0.25) return { ...pieces, [slot]: NONE };
+  // A middling color can have nothing far enough away: then anything still plainly different.
+  const far = CLOSET[slot].filter((id) => seen(pieces[slot], id, apart));
+  return { ...pieces, [slot]: pick(far.length ? far : CLOSET[slot].filter((id) => seen(pieces[slot], id)), rand) };
+}
+
+// ---- the levels --------------------------------------------------------------------------------------------------
+export const LEVELS = Object.freeze({
+  1: Object.freeze({ choices: 2, before: true, apart: APART.easy, people: 1 }),
+  2: Object.freeze({ choices: 3, before: true, apart: APART.easy, people: 1 }),
+  3: Object.freeze({ choices: 3, before: false, apart: APART.easy, people: 1 }),
+  4: Object.freeze({ choices: 5, before: false, apart: APART.hard, people: 1 }),
+  5: Object.freeze({ choices: 4, before: false, apart: APART.hard, people: 2 }),
+});
+export const MAX_LEVEL = 5;
+export const BANK = Object.freeze(Object.keys(LEVELS).map(Number).flatMap((level) => ROLES.map((role) => Object.freeze({
+  id: `qc-l${level}-${role}`, level, role }))));
+
+/** One round: who is on the stage, what each wears before and after, the answer ("king.hat") and what is offered. */
+export function makeRound(q, rand = Math.random) {
+  const level = Math.max(1, Math.min(MAX_LEVEL, Number(q.level) || 1));
+  const L = LEVELS[level];
+  const who = shuffle([q.role, ...shuffle(ROLES.filter((r) => r !== q.role), rand).slice(0, L.people - 1)], rand);
+  const before = Object.fromEntries(who.map((r) => [r, dressUp(rand)]));
+  const slot = pick(SLOT_KEYS, rand);
+  const after = { ...before, [q.role]: changeOne(before[q.role], slot, { apart: L.apart, rand }) };
+  const answer = `${q.role}.${slot}`;
+  const every = who.flatMap((r) => SLOT_KEYS.map((s) => `${r}.${s}`));
+  const chosen = new Set([answer, ...shuffle(every.filter((v) => v !== answer), rand).slice(0, L.choices - 1)]);
+  // Offered in the order they are worn, one person after the other, so the order says nothing about the answer.
+  return Object.freeze({ id: q.id, level, role: q.role, slot, who, before, after, answer,
+    choices: every.filter((v) => chosen.has(v)), keep: L.before });
+}
+const partsOf = (v) => { const [role, slot] = String(v).split('.'); return { role, slot }; };
+/** "the hat", or with two people "Jack’s hat". */
+export function choiceWords(it, v) {
+  const { role, slot } = partsOf(v);
+  return it.who.length > 1 ? `${nameOf(role)}’s ${slot}` : `the ${slot}`;
+}
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+const low = (s) => (/^Christmas/.test(s) ? s : s[0].toLowerCase() + s.slice(1));
+export const wornWords = (id, slot) => (id === NONE ? `no ${slot}` : `the ${low(itemById(id).name)}`);
+
+// What people call the pieces.
+const HEARD = Object.freeze({
+  hat: ['hat', 'cap', 'crown'], top: ['top', 'shirt', 'sweater', 'jacket', 'cardigan', 'vest'],
+  pants: ['pants', 'trousers', 'jeans', 'legs', 'tights'], shoes: ['shoes', 'shoe', 'boots', 'feet'],
+  accessory: ['accessory', 'scarf', 'cape'],
+});
+/** What somebody said, as a choice ("king.hat"); 'which' when it fits two people's; null when it is no piece at all. */
+export function choiceFrom(text, it) {
+  const t = ` ${normalize(String(text).replace(/[’']s\b/g, ''))} `;
+  const slots = SLOT_KEYS.filter((s) => HEARD[s].some((w) => t.includes(` ${w} `)));
+  if (slots.length !== 1) return null;
+  const named = it.who.filter((r) => t.includes(` ${normalize(nameOf(r).split(' ').pop())} `) || t.includes(` ${r} `));
+  if (it.who.length > 1 && named.length !== 1) return 'which';
+  return `${named[0] || it.who[0]}.${slots[0]}`;
+}
+
+// ---- the drawing -------------------------------------------------------------------------------------------------
+// Windows onto the 200 x 320 figure: all of it with room for a tall hat, and close up on each piece for the choices.
+const VIEWS = Object.freeze({ all: '0 -26 200 346', hat: '16 -26 168 168', top: '14 104 172 140', pants: '40 208 120 100',
+  shoes: '50 250 100 72', accessory: '20 92 160 130' });
+const FIGURES = new Map();
+export function figure(role, pieces, view = 'all') {
+  const key = `${role}|${view}|${SLOT_KEYS.map((s) => pieces[s]).join()}`;
+  if (FIGURES.has(key)) return FIGURES.get(key);
+  const svg = `<svg class="qc-fig" viewBox="${VIEWS[view]}" aria-hidden="true" focusable="false" data-figure="${esc(role)}">`
+    + `${figureBody(DEFAULT_CHARACTERS[role].look, { outfit: outfitIdFor(pieces), pose: 'stand' })}</svg>`;
+  if (FIGURES.size > 300) FIGURES.clear();      // a long sitting makes new mixes all the time; the last few hundred are plenty
+  FIGURES.set(key, svg);
+  return svg;
+}
+
+// ---- what is said ------------------------------------------------------------------------------------------------
+export const LINES = Object.freeze({
+  askOne: 'Take a good look at {name}. One thing is about to change.',
+  askTwo: 'Take a good look at {name} and {other}. One thing is about to change.',
+  changedLine: 'What changed?',
+  offerLine: 'Is it {candidate}?',
+  hintWho: 'look at {name}',
+  hintWhere: 'look {where}',
+  hintNot: 'it is not {candidate}',
+  explainLine: '{piece} changed, from {before} to {after}.',
+  waitLine: 'Wait for the curtain.',
+  whichOneLine: 'Whose? Say a name too.',
+});
+const LINE_LABELS = {
+  askOne: 'Before the curtain', askTwo: 'Before the curtain, two people', changedLine: 'Question', offerLine: 'Offering one',
+  hintWho: 'Hint: who', hintWhere: 'Hint: where to look', hintNot: 'Hint: one taken away', explainLine: 'The answer',
+  waitLine: 'Answered before the curtain opened', whichOneLine: 'Two people have one of those',
+};
+
+// The light rests after three laps with no press, as in Who's who: longer than somebody deciding takes, short enough that an
+// empty room is not read the choices for long.
+export const LIGHT_LAPS = 3;
+// The curtain takes this long to shut, and to open: slow enough to read as a curtain, quick enough to be a quick change.
+export const CURTAIN_MS = 800;
+// ...and it stays shut this long, so the shut curtain is seen before the clothes behind it change.
+const SHUT_MS = 300;
+
+export const DEFAULTS = Object.freeze({
+  game: GAME, answerBy: 'choices',
+  lookMs: 5000,          // long enough to look from head to foot; a press goes on sooner
+  before: 'level',
+  lightMoves: 'auto', scanMs: 4000,          // one short word a choice, as in Sort the bricks
+  autostart: false, autostartAlone: 'same',
+  ...ATTRACT_DEFAULTS, ...ADAPTIVE_DEFAULTS, ...LINES,
+});
+
+const SETTINGS = [
+  ...autostartFields({ on: false }),
+  ...attractFields({ on: true }),
+  answerByField({ on: 'choices', example: 'Is it the hat?' }),
+  ownScoreField({ level: 'essential', note: 'How many are right (for each player, when there are several). A Scoreboard on the same screen can show it instead.' }),
+  { key: 'lookMs', label: 'Time to look before the curtain', kind: 'choice', default: 5000, level: 'standard',
+    options: [...[3000, 5000, 8000, 15000].map((v) => ({ value: v, label: `${v / 1000} seconds` })),
+      { value: 'press', label: 'Until somebody presses' }], note: 'A press goes on sooner.' },
+  { key: 'before', label: 'The picture from before', kind: 'choice', default: 'level', level: 'standard',
+    options: [{ value: 'level', label: 'Stays up at the easy levels' },
+      { value: 'always', label: 'Stays up at every level. Nothing to remember' }],
+    note: 'After a miss it comes back at any level.' },
+  { key: 'lightMoves', label: 'The light on the choices', kind: 'choice', default: 'auto', level: 'standard',
+    options: [{ value: 'auto', label: 'Moves by itself. A press answers the lit one. One switch can play' },
+      { value: 'off', label: 'Moves only when told: Next moves it, Select answers' }],
+    note: 'A choice touched answers at once. The light rests after three laps with no press.' },
+  { key: 'scanMs', label: 'How long each choice stays lit', kind: 'choice', default: 4000, level: 'standard',
+    options: [3000, 4000, 6000, 10000, 15000].map((v) => ({ value: v, label: `${v / 1000} seconds` })),
+    note: 'Never faster than the screen\'s flashing limit.', appliesWhen: (v) => !v || v.lightMoves !== 'off' },
+  ...adaptiveSettings({ ai: false, startLevels: MAX_LEVEL }),
+  ...flowSettings({ lines: LINES, labels: LINE_LABELS }),
+];
+
+// ---- the look: theme roles only; the clothes are Design's ----------------------------------------------------------
+const STYLE_ID = 'quick-change-style';
+const CSS = `
+.wg[data-quiz="quick_change"] .wg-mid:not(.wg-one){grid-template-columns:minmax(0,1fr);justify-items:center;gap:1.2cqmin}
+.wg[data-quiz="quick_change"] .qz-left:not([hidden]){width:100%}
+.qc{display:grid;gap:1.6cqmin;justify-items:center;width:100%}
+.qc-stage{position:relative;box-sizing:border-box;display:flex;justify-content:center;align-items:end;gap:3cqmin;overflow:hidden;
+  width:min(100%,110cqh);padding:1.2cqmin 2cqmin;border-radius:2.5cqmin;border:max(2px,.6cqmin) solid var(--border);background:var(--surface)}
+.qc-one{display:grid;justify-items:center;gap:.4cqmin;margin:0;min-width:0;font:700 clamp(12px,2.8cqmin,30px)/1.1 var(--font);color:var(--text)}
+.qc-fig{display:block;height:clamp(110px,40cqh,480px);width:auto;max-width:100%}
+.qc-was[hidden]{display:none}
+.qc-curtain{position:absolute;inset:0 50% 0 0;transform:translateX(-101%);transition:transform ${CURTAIN_MS}ms ease-in-out;pointer-events:none;
+  background:repeating-linear-gradient(90deg,var(--accent) 0 1.6cqmin,color-mix(in srgb,var(--accent),var(--text) 18%) 1.6cqmin 3.2cqmin)}
+.qc-curtain + .qc-curtain{inset:0 0 0 50%;transform:translateX(101%)}
+.qc[data-stage="shut"] .qc-curtain{transform:none}
+.wg[data-motion="reduce"] .qc-curtain{transition:none}
+.qc-sign{position:absolute;inset:auto 0 auto 0;top:50%;transform:translateY(-50%);width:fit-content;max-width:80%;margin:0 auto;padding:1.2cqmin 2.4cqmin;
+  border-radius:1.6cqmin;border:max(2px,.5cqmin) solid var(--border);background:var(--surface);color:var(--text);
+  font:800 clamp(14px,3.6cqmin,40px)/1.2 var(--font);text-align:center;visibility:hidden;pointer-events:none}
+.qc[data-stage="shut"] .qc-sign{visibility:visible;transition:visibility 0s ${CURTAIN_MS / 2}ms}
+.qc-picks{display:flex;flex-wrap:wrap;gap:1.6cqmin;justify-content:center;max-width:100%}
+.qc:not([data-stage="ask"]) .qc-picks{visibility:hidden}
+.qc-pick{display:grid;justify-items:center;align-content:end;gap:.5cqmin;min-width:max(60px,13cqmin);min-height:44px;padding:1cqmin 1.2cqmin;
+  border-radius:2cqmin;border:max(2px,.5cqmin) solid var(--border);background:var(--surface);color:var(--text-strong, var(--text));
+  font:800 clamp(13px,3.2cqmin,36px)/1.1 var(--font);cursor:pointer;touch-action:manipulation}
+.qc-pick .qc-fig{height:clamp(34px,10cqh,130px)}
+.qc-pick[data-on="1"],.qc-pick[data-offered="1"]{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.5cqmin)}
+.qc-pick[data-offered="1"] span::before{content:"\\25B8\\00a0"}
+.qc-pair{display:flex;align-items:end;justify-content:center;gap:4cqmin}
+.wg .qc-pair .qc-fig{height:clamp(90px,26cqh,340px);width:auto;max-width:none;max-height:none}
+`;
+function ensureStyle(doc) {
+  if (!doc || doc.getElementById?.(STYLE_ID)) return;
+  const el = doc.createElement('style');
+  el.id = STYLE_ID;
+  el.textContent = CSS;
+  (doc.head || doc.documentElement).append(el);
+}
+
+registerModule(
+  { type: GAME, title: TITLE, core: 'new',
+    description: 'A character goes behind the curtain and comes back with one thing different. What changed: the hat, the top, '
+      + 'the pants, the shoes or the accessory? The easy levels keep the picture from before in view. Each player at their own '
+      + 'level. Say it, touch it, step through with one switch, or answer yes or no.',
+    dependsOn: 'none', importance: 'optional', settings: SETTINGS, voice: START_VOICE },
+  (ctx) => {
+    const rand = ctx.rand || Math.random;
+    let cfgNow = { ...DEFAULTS };
+    let api = null, hidden = false, dead = false;
+    let lightTimer = null, lightKey = '', steps = 0;
+
+    const ladderRows = openPersonLadder(ctx, { gameKey: GAME, onChange: () => api?.render() });
+    const session = createAdaptiveSession({
+      cfg: () => cfgNow, bankFor: () => BANK, store: ladderRows.store, rand,
+      now: typeof ctx.now === 'function' ? ctx.now : () => Date.now(),
+      personId: () => ctx.personId || null,
+      startFor: ladderRows.startFor, startMark: ladderRows.startMark, playersHost: ladderRows.playersHost,
+      onChange: () => api?.render(),
+    });
+    ladderRows.attach(session);
+
+    // ---- the curtain: look, shut, open, ask --------------------------------------------------------------------------
+    let show = { serial: null, stage: 'ask' }, showTimer = null;
+    const live = () => !!api && !dead && !hidden && api.begun() && !api.paused();
+    const showing = () => show.stage !== 'ask';
+    function clearShow() { if (showTimer != null) { try { api?.clearTimer(showTimer); } catch { /* gone */ } showTimer = null; } }
+    function stage(name) {
+      show.stage = name;
+      if (name === 'ask' && live()) {
+        const s = api.engine.snapshot();
+        api.say(s.offers === 'yesno' && s.candLine ? `${cfgNow.changedLine} ${s.candLine}` : cfgNow.changedLine);
+      }
+      api?.render();          // the draw starts the stage's clock (`runShow`)
+    }
+    /** The stage's own clock, when the game is live and it has none: so Pause and a hidden page stop it, and going on
+     *  starts the stage it was on again. */
+    function runShow() {
+      if (!live()) { clearShow(); return; }
+      if (!showing() || showTimer != null) return;
+      if (show.stage === 'look' && cfgNow.lookMs === 'press') return;
+      const [to, ms] = { look: ['shut', Number(cfgNow.lookMs) || DEFAULTS.lookMs], shut: ['open', CURTAIN_MS + SHUT_MS], open: ['ask', CURTAIN_MS] }[show.stage];
+      showTimer = api.setTimer(() => { showTimer = null; if (live()) stage(to); }, ms);
+    }
+    /** A press while the curtain has work to do: ready, so shut it. True when the press is used up. */
+    function early() {
+      if (!live() || !showing() || api.engine.snapshot().phase !== 'asking') return false;
+      if (show.stage === 'look') { clearShow(); stage('shut'); }
+      return true;
+    }
+
+    const adapter = {
+      items() { const q = session.deal(GAME); return q ? [makeRound(q, rand)] : []; },
+      empty: () => 'There is nobody to dress.',
+      ask(it, c) {
+        const [a, b] = it.who.map(nameOf);
+        return (it.demo ? '' : session.askPrefix()) + (b ? fill(c.askTwo, { name: a, other: b }) : fill(c.askOne, { name: a }));
+      },
+      candidates: (it) => [...it.choices],
+      choiceLabel: (it, v) => cap(choiceWords(it, v)),
+      offer: (it, v, c) => fill(c.offerLine, { candidate: choiceWords(it, v) }),
+      judge(it, v) {
+        if (v == null || v === '') return null;
+        if (it.choices.includes(String(v))) return String(v) === it.answer;
+        const said = choiceFrom(v, it);
+        return said && said !== 'which' ? said === it.answer : null;
+      },
+      hint(it, n, c) {
+        const where = fill(c.hintWhere, { where: WHERE[it.slot] });
+        if (it.who.length > 1) return [fill(c.hintWho, { name: nameOf(it.role) }), where][n - 1] || '';
+        return [where, fill(c.hintNot, { candidate: choiceWords(it, it.choices.find((v) => v !== it.answer)) })][n - 1] || '';
+      },
+      answer: (it) => it.answer,
+      explain: (it, answer, c) => fill(c.explainLine, { piece: `${nameOf(it.role)}’s ${it.slot}`,
+        before: wornWords(it.before[it.role][it.slot], it.slot), after: wornWords(it.after[it.role][it.slot], it.slot) }),
+      vocab: (it) => [...SLOT_KEYS.flatMap((s) => HEARD[s].flatMap((w) => [w, `the ${w}`])),
+        ...(it.who.length > 1 ? it.choices.map((v) => normalize(choiceWords(it, v))) : [])],
+      fromVoice(it, { text, raw }, c = cfgNow) {
+        if (live() && showing()) return { note: c.waitLine };
+        const v = choiceFrom(raw || text, it);
+        if (v === 'which') return { note: c.whichOneLine };
+        return v ? { value: v } : text ? { value: text } : null;
+      },
+      heardText: (v) => { const { slot } = partsOf(v); return SLOT_KEYS.includes(slot) ? `the ${slot}` : String(v); },
+      demo(r = rand) {
+        const role = pick(ROLES, r);
+        return { ...makeRound({ id: `qc-demo-${role}`, level: 2, role }, r), demo: true };
+      },
+    };
+
+    // ---- the light (one switch), as in Who's who -----------------------------------------------------------------------
+    const QUESTION = ['asking', 'unsure', 'twoMiss'];
+    const stepMs = () => Math.max(Number(cfgNow.scanMs) || DEFAULTS.scanMs, minFlashPeriodMs(flashLimit(ctx)));
+    const lightWanted = () => live() && !showing() && cfgNow.lightMoves !== 'off' && cfgNow.twoSwitch !== 'yesno'
+      && QUESTION.includes(api.engine.snapshot().phase) && api.engine.stops().length > 1;
+    function clearLight() { if (lightTimer != null) { try { api?.clearTimer(lightTimer); } catch { /* gone */ } lightTimer = null; } }
+    function armLight() {
+      clearLight();
+      if (!lightWanted() || steps >= LIGHT_LAPS * api.engine.stops().length) return;
+      lightTimer = api.setTimer(() => {
+        lightTimer = null;
+        if (!lightWanted()) return;
+        steps += 1;
+        api.engine.next();
+        armLight();
+      }, stepMs());
+    }
+    function lightBook(s) {
+      if (!api || !api.begun()) return;
+      const key = [s.serial, s.phase, s.misses, api.paused(), hidden, show.stage, cfgNow.lightMoves, cfgNow.scanMs, cfgNow.twoSwitch].join(':');
+      if (key === lightKey) return;
+      lightKey = key;
+      steps = 0;
+      armLight();
+    }
+    const pressed = () => { steps = 0; armLight(); };
+
+    // ---- the view ----------------------------------------------------------------------------------------------------
+    const person = (r, clothes, label = nameOf(r)) => `<figure class="qc-one">${figure(r, clothes)}<figcaption>${esc(label)}</figcaption></figure>`;
+    function stageHtml(it) {
+      const two = it.who.length > 1;
+      return `<div class="qc" data-qc data-level="${esc(it.level)}"><div class="qc-stage">`
+        + it.who.map((r) => `<div class="qc-was" data-qc-was="${esc(r)}" hidden>${person(r, it.before[r], two ? `${nameOf(r)}, before` : 'Before')}</div>`).join('')
+        + it.who.map((r) => `<div data-qc-now="${esc(r)}"></div>`).join('')
+        + '<div class="qc-curtain"></div><div class="qc-curtain"></div><p class="qc-sign" aria-hidden="true">Thimble’s dressing room</p></div><div class="qc-picks">'
+        + it.choices.map((v) => {
+          const { role, slot } = partsOf(v);
+          return `<button type="button" class="qc-pick" data-pick="${esc(v)}">${figure(role, it.after[role], slot)}<span>${esc(cap(choiceWords(it, v)))}</span></button>`;
+        }).join('') + '</div></div>';
+    }
+    let drawn = null;
+    const view = {
+      leftEl(el, s) {
+        const it = s.item && QUESTION.includes(s.phase) ? s.item : null;
+        if (it && api?.begun() && show.serial !== s.serial) { clearShow(); show = { serial: s.serial, stage: 'look' }; }
+        if (!it) {
+          clearShow();
+          if (drawn) { el.innerHTML = ''; drawn = null; }
+          lightBook(s);
+          return false;
+        }
+        if (drawn !== it) { el.innerHTML = stageHtml(it); drawn = it; }
+        runShow();
+        const st = api?.begun() ? show.stage : 'ask';      // the demo is the answering, with both pictures up
+        const root = el.querySelector('[data-qc]');
+        root.dataset.stage = st;
+        // The clothes change when the curtain starts to open: until then it is shut across them.
+        const changed = st === 'open' || st === 'ask';
+        for (const n of root.querySelectorAll('[data-qc-now]')) {
+          const want = changed ? 'after' : 'before';
+          if (n.dataset.wears === want) continue;
+          n.dataset.wears = want;
+          n.innerHTML = person(n.dataset.qcNow, it[want][n.dataset.qcNow]);
+        }
+        // The picture from before: at the easy levels, when asked for, and after a miss (then only of whoever changed).
+        const every = it.keep || it.demo || cfgNow.before === 'always';
+        for (const w of root.querySelectorAll('[data-qc-was]')) w.hidden = !(changed && (every || (s.misses > 0 && w.dataset.qcWas === it.role)));
+        for (const b of root.querySelectorAll('[data-pick]')) {
+          if (s.offers === 'yesno' && s.phase === 'asking' && String(s.candidate) === b.dataset.pick) b.dataset.offered = '1';
+          else delete b.dataset.offered;
+        }
+        lightBook(s);
+        return true;
+      },
+      // The words over the stage follow the curtain; what is said at the start is the ask line.
+      askHtml: (s) => esc(api?.begun() && showing() && s.phase === 'asking' ? s.askLine : cfgNow.changedLine),
+      pairHtml(s) {
+        const it = s.item, r = it.role;
+        return `<div class="wg-pair qc-pair" data-pair>${person(r, it.before[r], 'Before')}${person(r, it.after[r], 'After')}</div>`;
+      },
+      turnHtml: (s) => session.turnHtml(s, GAME),
+      onResult: (r) => { session.record(r); },
+      allowAward: () => session.allowAward(),
+      scoreDetail: (s) => session.scoreDetail() || (s.asked ? `${s.rightCount} of ${s.asked}` : ''),
+      pointNote: (game, item) => `quick change: ${item.slot}`,
+      onConfig: (c) => { cfgNow = c; ladderRows.onConfig(c); },
+      onMove: (m) => { if (m !== 'skip' && early()) return true; pressed(); return false; },
+      onClick: (e) => { if (e.target.closest?.('[data-qc]') && early()) return true; pressed(); return false; },
+      onHide: () => { hidden = true; clearLight(); clearShow(); },
+      onShow: () => { hidden = false; steps = 0; armLight(); runShow(); },
+      init(a) { api = a; ensureStyle(ctx.mount?.ownerDocument || (typeof document !== 'undefined' ? document : null)); },
+      destroy: () => { dead = true; clearLight(); clearShow(); session.destroy(); ladderRows.destroy(); },
+    };
+
+    const inner = quizModule({ type: GAME, title: TITLE, scoreLabel: 'Quick change: right answers',
+      games: { [GAME]: adapter }, defaults: DEFAULTS, gameKey: 'game', view, startGate: true, autostart: DEFAULTS.autostart })(ctx);
+    inner.__session = session;
+    inner.__state = () => ({ stage: show.stage, light: { running: lightTimer != null, steps, stepMs: stepMs() } });
+    return inner;
+  },
+);
