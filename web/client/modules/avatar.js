@@ -22,8 +22,16 @@
 //     which goes in a picture folder and is chosen with "use a picture instead".
 //
 // AND A FOURTH (2026-10-12): A FULL-BODY CHARACTER from Claude Design's character kit (`../avatar_figure.js`):
-// skin, hair, beard, glasses, an outfit from any theme's wardrobe and a pose, walked by the same rows. Kept as
-// data on the same row (`figure`), shown head-and-shoulders in a small face (avatar_display.js).
+// skin, hair, beard, glasses, clothes and a pose. Kept as data on the same row (`figure`), shown head-and-shoulders
+// in a small face (avatar_display.js).
+//
+// *** ITS MAKER IS A DRESSING ROOM (Mike, 2026-12-24: "like when you're in the dressing room"). *** The whole body stands
+// on one side, sized to the panel, so the feet are always in view. On the other side: the parts as tabs (skin ... hat,
+// top, pants, shoes, accessory ... pose), and the open one's choices as pictures. Only the pictures scroll; Save and
+// Cancel stay put. The same walk as the face's rows: `select` on a tab steps through its pictures. The clothes are
+// `../wardrobe.js`'s items, the same ones Dress-up uses.
+// "Dress another character" is the same room for King Kenny, Queen Rose, Jack or Robin, clothes only; what you choose is
+// kept on YOUR avatar row (`dressed`), and Dress-up starts them in it.
 //
 // ONE SWITCH REACHES EVERYTHING. The walk goes down the PARTS, then the buttons (Surprise me, Use a
 // picture, Make your own, Cancel, Save — Save last, so it is one `prev` from the top). `select` on a
@@ -53,8 +61,11 @@ import { createMediaSourcesClient } from '../media_sources.js';
 import { mountPicturePicker } from '../picture_picker.js';
 import { normalizeHex, nearestColor } from '../color_picker.js';
 import {
-  FIGURE_PARTS, figurePartOf, normalizeFigure, figureOptionFor, renderFigure, describeFigure, surpriseFigure,
+  FIGURE_PARTS, CLOTHES_PARTS, figurePartOf, normalizeFigure, figureOptionFor, figureChosen, setFigurePart, renderFigure,
+  describeFigure, surpriseFigure, courtFigure, COURT_ROLES, readDressed, DEFAULT_FIGURE,
 } from '../avatar_figure.js';
+import { DEFAULT_CHARACTERS } from '../character_kit.js';
+import { SLOT_KEYS, NONE, piecesInWords } from '../wardrobe.js';
 
 // *** THE MAKE-YOUR-OWN PROMPTS — chat's draft (room-as-home notes §7.4), unchanged in substance. ***
 export const PROMPT_PHOTO = [
@@ -108,20 +119,27 @@ export const MAKE_ACTIONS = Object.freeze([
   { act: 'save', label: 'Save' },
 ]);
 
-// THE FULL-BODY CHARACTER (Design's character kit, 2026-10-12; `../avatar_figure.js`). The same maker walks
-// its parts (skin, hair, outfit, pose ...) exactly as it walks the face's: a PLAIN CHOOSER, one row per part.
-// Design's own maker has picture tiles in four tabs (Body, Outfits, Role, Pose); that layout is not built here
-// (on Mike's list). Its buttons, in walk order, Save last for the same reason as the face's.
+// THE FULL-BODY CHARACTER's buttons (and another character's), in walk order, Save last for the same reason.
 export const FIGURE_ACTIONS = Object.freeze([
   { act: 'surprise', label: 'Surprise me' },
   { act: 'cancel', label: 'Cancel' },
   { act: 'save', label: 'Save' },
 ]);
 
+// ANOTHER CHARACTER, DRESSED: who, then the clothes. `who` is a part like any other, so one switch reaches it.
+const WHO_PART = Object.freeze({ key: 'who', label: 'Who',
+  options: Object.freeze(COURT_ROLES.map((id) => Object.freeze({ id, name: DEFAULT_CHARACTERS[id].name }))) });
+export const CAST_PARTS = Object.freeze([WHO_PART, ...CLOTHES_PARTS]);
+
+// What each part's pictures look at (avatar_figure.js crops), and what the model in them wears, so a hat is seen without
+// the scarf and a pair of pants without a long coat over it. Parts not here (skin, hair color) are plain color choices.
+const TILE_CROP = { hair: 'head', beard: 'head', glasses: 'head', outfit: 'tall', hat: 'hat', top: 'top', pants: 'pants', shoes: 'shoes',
+  accessory: 'accessory', pose: 'tall', who: 'tall' };
+
 registerModule(
   { type: 'avatar', title: 'Avatar maker', core: 'new',
-    description: 'Make a drawn face for a person (an avatar), one piece at a time, like a game character. Or '
-      + 'use a picture instead. It is kept with the person and follows them to every screen. It is optional.',
+    description: 'Make a character that is you (an avatar), one piece at a time: the face, the hair, a hat, a top, pants, '
+      + 'shoes. Or use a picture instead. It is kept with the person and follows them to every screen. It is optional.',
     // `local`: the drawing needs nothing but this file; keeping it on the person needs the platform,
     // and without it the avatar is kept on this panel.
     dependsOn: 'local', importance: 'optional', settings: SETTINGS },
@@ -131,9 +149,12 @@ registerModule(
     let cfg = { ...DEFAULTS };
     let view = 'show';            // 'show' | 'make' | 'picture' | 'own'
     let makeKind = 'face';        // what 'make' is making: 'face' (the drawn face) | 'figure' (a full-body character)
+                                  // | 'cast' (another character's clothes)
+    let shownPart = null;         // the dressing room's open tab (kept when no part is being walked)
+    let castDrafts = {};          // the characters dressed so far in this visit: { jack: <figure> }
     let draft = null;             // the record being made
     let openPart = null;          // the part whose choices are being walked, or null
-    let openBefore = null;        // its value when it was opened (what `back` puts back)
+    let openBefore = null;        // the whole draft when it was opened (what `back` puts back)
     let lit = -1;
     let surprises = 0;
     let msg = '';
@@ -166,15 +187,40 @@ registerModule(
         surprise: (seed) => surprise(seed, { min: warnMin() }), actions: MAKE_ACTIONS,
         start: (s) => (s.drawn ? normalizeRecord(s.drawn) : surprise(seedBase())),
         saveRow: (d) => ({ use: 'drawn', drawn: normalizeRecord(d) }),
+        set: (d, key, v) => normalizeRecord({ ...d, [key]: v }), chosen: (d, key) => d[key],
       },
       figure: {
         parts: FIGURE_PARTS, partOf: figurePartOf, normalize: normalizeFigure, optionFor: figureOptionFor,
-        draw: (r) => renderFigure(r), describe: describeFigure, warnings: () => [],
+        room: true, first: 'outfit', set: setFigurePart, chosen: figureChosen,
+        draw: (r) => renderFigure(r, { crop: 'tall' }), describe: describeFigure, warnings: () => [],
         surprise: (seed) => surpriseFigure(seed), actions: FIGURE_ACTIONS,
         start: (s) => (s.figure ? normalizeFigure(s.figure) : surpriseFigure(seedBase())),
         saveRow: (d) => ({ use: 'figure', figure: normalizeFigure(d) }),
       },
+      // Another character: a figure record with `who` beside it. Their look is Design's; only the clothes change.
+      cast: {
+        parts: CAST_PARTS, partOf: (key) => CAST_PARTS.find((p) => p.key === key) || null, room: true, first: 'who',
+        normalize: (d) => ({ ...normalizeFigure(d), who: d.who }),
+        optionFor: (d, key) => (key === 'who' ? WHO_PART.options.find((o) => o.id === d.who) : figureOptionFor(d, key)),
+        chosen: (d, key) => (key === 'who' ? d.who : figureChosen(d, key)),
+        set: (d, key, v) => {
+          if (key === 'who') { castDrafts[d.who] = d; return castDraft(v); }
+          return { ...setFigurePart(d, key, v), who: d.who };
+        },
+        draw: (d) => renderFigure(d, { crop: 'tall', title: DEFAULT_CHARACTERS[d.who].name }),
+        describe: (d) => `${DEFAULT_CHARACTERS[d.who].name}, wearing ${piecesInWords(d)}.`, warnings: () => [],
+        surprise: (seed, d) => ({ ...castDraft(d.who), ...clothesOf(surpriseFigure(seed)), who: d.who }), actions: FIGURE_ACTIONS,
+        start: () => { castDrafts = {}; return castDraft('jack'); },
+        saveRow: (d) => ({ dressed: { ...readDressed(savedRow()),
+          ...Object.fromEntries(Object.values({ ...castDrafts, [d.who]: d }).map((x) => [x.who, clothesOf(x)])) } }),
+      },
     };
+    const clothesOf = (f) => Object.fromEntries(SLOT_KEYS.map((s) => [s, f[s]]));
+    /** A character as last dressed: in this visit, else as saved, else in Design's own clothes for them. */
+    function castDraft(who) {
+      const role = COURT_ROLES.includes(who) ? who : 'jack';
+      return castDrafts[role] || { ...normalizeFigure({ ...courtFigure(role), ...(readDressed(savedRow())[role] || {}) }), who: role };
+    }
     const K = () => KINDS[makeKind] || KINDS.face;
 
     // ---- where it is kept ----------------------------------------------------------------
@@ -221,6 +267,8 @@ registerModule(
       // `set`), so a key left out would keep the old choice.
       if (!Object.prototype.hasOwnProperty.call(patch, 'animate')) row.animate = cur.animate;
       if (typeof row.animate !== 'boolean') row.animate = null;
+      // Other characters' clothes are kept through every save that is not about them.
+      if (!row.dressed && cur.dressed) row.dressed = cur.dressed;
       if (personStore) {
         personStore.set(row); try { personStore.flush?.(); } catch { /* retried by the handle */ }
         // Tell any face on this page showing this person (`avatar_display.js`), with the row itself,
@@ -260,6 +308,7 @@ registerModule(
       makeKind = KINDS[kind] ? kind : 'face';
       draft = K().start(saved());
       openPart = null; openBefore = null; msg = '';
+      shownPart = K().first || null;
       view = 'make';
       lit = lit >= 0 ? 0 : -1;
       render();
@@ -272,37 +321,38 @@ registerModule(
     }
     function doSurprise() {
       surprises += 1;
-      draft = K().surprise(`${seedBase()}:${surprises}`);
+      draft = K().surprise(`${seedBase()}:${surprises}`, draft);
+      if (openPart) openBefore = draft;
       render();
     }
     function openPartRow(key) {
       if (!K().partOf(key) || !draft) return;
-      openPart = key; openBefore = draft[key];
+      openPart = key; openBefore = draft; shownPart = key;
       // The light moves onto the choice showing now, so the first `next` is the next choice. A pointer
       // that never started the walk gets no light.
-      if (lit >= 0) lit = Math.max(0, K().partOf(key).options.findIndex((o) => o.id === draft[key]));
+      if (lit >= 0) lit = Math.max(0, K().partOf(key).options.findIndex((o) => o.id === K().chosen(draft, key)));
       render();
     }
     function closePart(keep) {
       if (!openPart) return;
       const key = openPart;
-      if (!keep && draft) draft = { ...draft, [key]: openBefore };
+      if (!keep && draft) draft = openBefore;
       openPart = null; openBefore = null;
       if (lit >= 0) lit = K().parts.findIndex((p) => p.key === key);
       render();
     }
     function setPart(key, value) {
       if (!draft || !K().partOf(key)) return;
-      draft = K().normalize({ ...draft, [key]: value });
+      draft = K().set(draft, key, value);
       render();
     }
     function stepOpen(d) {
       const p = K().partOf(openPart);
       if (!p || !draft) return;
       const n = p.options.length;
-      const i = p.options.findIndex((o) => o.id === draft[openPart]);
+      const i = p.options.findIndex((o) => o.id === K().chosen(draft, openPart));
       const next = i < 0 ? (d > 0 ? 0 : n - 1) : (((i + d) % n) + n) % n;
-      draft = { ...draft, [openPart]: p.options[next].id };
+      draft = K().set(draft, openPart, p.options[next].id);
       lit = next;
       render();
     }
@@ -357,6 +407,7 @@ registerModule(
       switch (a) {
         case 'make': startMake('face'); return;
         case 'make-figure': startMake('figure'); return;
+        case 'make-cast': startMake('cast'); return;
         case 'use-figure': writeRow({ use: 'figure' }); toShow(); return;
         case 'to-picture': toPicture(); return;
         case 'to-own': view = 'own'; openPart = null; msg = ''; if (lit >= 0) lit = 0; render(); return;
@@ -366,7 +417,7 @@ registerModule(
         case 'part': if (openPart === el.dataset.part) closePart(true); else { if (openPart) closePart(true); openPartRow(el.dataset.part); } return;
         case 'opt': {
           const key = el.dataset.part;
-          if (openPart !== key) { openPart = key; openBefore = draft?.[key]; }
+          if (openPart !== key) { openPart = key; openBefore = draft; shownPart = key; }
           setPart(key, el.dataset.value);
           const idx = K().partOf(key).options.findIndex((o) => o.id === el.dataset.value);
           if (lit >= 0) { lit = idx; render(); }
@@ -399,14 +450,16 @@ registerModule(
       const s = saved();
       let face;
       if (s.use === 'drawn' && s.drawn) face = `<div class="av-face" data-avatar-shown="drawn">${avatarSvg(s.drawn)}</div>`;
-      else if (s.use === 'figure' && s.figure) face = `<div class="av-face" data-avatar-shown="figure">${renderFigure(s.figure)}</div>`;
+      else if (s.use === 'figure' && s.figure) face = `<div class="av-face" data-avatar-shown="figure">${renderFigure(s.figure, { crop: 'tall' })}</div>`;
       else if (s.use === 'picture' && s.picture) face = `<div class="av-face" data-avatar-shown="picture">${pictureSlot(s.picture, 'Avatar picture')}</div>`;
       else face = '<div class="av-face av-empty" data-avatar-shown="none"><p>No avatar. That is fine: an avatar is optional.</p></div>';
+      // The full-body character first: it is the one with clothes to choose, and the one people look for (Mike, 2026-12-24).
       const btns = cfg.allowChange ? [
-        btn('make', s.drawn ? 'Change the drawn avatar' : 'Make an avatar'),
+        btn('make-figure', s.figure ? 'Change the full-body character' : 'Make a full-body character'),
+        btn('make', s.drawn ? 'Change the drawn face' : 'Make a drawn face'),
         btn('to-picture', 'Use a picture instead'),
         btn('to-own', 'Make your own'),
-        btn('make-figure', s.figure ? 'Change the full-body character' : 'Make a full-body character'),
+        btn('make-cast', 'Dress another character'),
         s.use !== 'drawn' && s.drawn ? btn('use-drawn', 'Use the drawn one again') : '',
         s.use !== 'figure' && s.figure ? btn('use-figure', 'Use the full-body character again') : '',
         s.use !== 'none' ? btn('motion', `Movement: ${esc(MOTION_CHOICES.find((c) => c.value === personChoice()).label)}`,
@@ -457,6 +510,78 @@ registerModule(
       </div>`;
     }
 
+    // ---- the dressing room (the full-body character, or another one) ---------------------------------------------
+    // Built once and then PATCHED, never rewritten: a choice made half way down a hundred pictures leaves them where they
+    // are, and the color picker stays open while a color is dragged.
+    function roomHtml() {
+      const k = K();
+      return `<div class="av-room" data-av-room data-kind="${makeKind}">
+        <div class="av-stage"><div class="av-body" data-avatar-preview></div></div>
+        <div class="av-side">
+          <div class="av-tabs" role="group" aria-label="What to change">${k.parts.map((p) => `<button type="button" class="av-tab" data-walk data-act="part" data-part="${p.key}">`
+            + `<span class="av-label">${esc(p.label)}</span></button>`).join('')}</div>
+          <p class="av-now" data-now></p>
+          <div class="av-tiles" data-tiles role="group"></div>
+        </div>
+        <div class="av-foot"><p class="av-desc" data-avatar-desc role="status"></p>
+          <div class="av-btns">${k.actions.map((x) => btn(x.act, x.label)).join('')}</div></div>
+      </div>`;
+    }
+    /** The model a part's pictures are drawn on: this character's own look, in plain clothes, with one choice on. */
+    function tileFigure(key, id) {
+      if (key === 'who') return castDraft(id);
+      const f = normalizeFigure(draft);
+      const plain = { ...f, ...clothesOf(DEFAULT_FIGURE), pose: 'stand' };
+      return setFigurePart(key === 'pose' ? f : key === 'pants' || key === 'shoes' ? plain : { ...plain, accessory: NONE, hat: NONE }, key, id);
+    }
+    function tilesHtml(p) {
+      const crop = TILE_CROP[p.key];
+      const tiles = p.options.map((o) => {
+        const pic = crop ? `<span class="av-pict" aria-hidden="true">${renderFigure(tileFigure(p.key, o.id), { crop, title: '' })}</span>`
+          : `<span class="av-sw av-sw-big" style="background:${esc(o.hex)}" aria-hidden="true"></span>`;
+        return `<button type="button" class="av-tile" data-act="opt" data-part="${p.key}" data-value="${esc(o.id)}">${pic}<span>${esc(o.name)}</span></button>`;
+      }).join('');
+      return tiles + (p.color ? `<label class="av-free">Any color <input type="color" data-free="${p.key}"></label>` : '');
+    }
+    let tilesFor = '';
+    function patchRoom() {
+      const k = K();
+      const room = rootEl.querySelector('[data-av-room]');
+      const p = k.partOf(openPart || shownPart) || k.parts[0];
+      shownPart = p.key;
+      room.dataset.open = openPart || '';
+      room.querySelector('[data-avatar-preview]').innerHTML = k.draw(draft);
+      const desc = k.describe(draft), d = room.querySelector('[data-avatar-desc]');
+      if (d.textContent !== desc) d.textContent = desc;
+      for (const t of room.querySelectorAll('.av-tab')) {
+        const on = t.dataset.part === p.key;
+        t.setAttribute('aria-pressed', String(on));
+        t.setAttribute('aria-label', `${k.partOf(t.dataset.part).label}: ${k.optionFor(draft, t.dataset.part)?.name || ''}`);
+      }
+      const o = k.optionFor(draft, p.key);
+      room.querySelector('[data-now]').textContent = `${p.label}: ${o?.name || ''}`;
+      const box = room.querySelector('[data-tiles]');
+      // The pictures change only with the tab or the look they are drawn on, not with each choice.
+      const look = TILE_CROP[p.key] ? ['tone', 'hair', 'hairColor', 'beard', 'glasses'].filter((x) => x !== p.key).map((x) => draft[x])
+        .concat(p.key === 'pose' ? SLOT_KEYS.map((x) => draft[x]) : []) : [];
+      const key = JSON.stringify([makeKind, p.key, look]);
+      const fresh = key !== tilesFor || !box.firstElementChild;
+      if (fresh) { box.innerHTML = tilesHtml(p); box.setAttribute('aria-label', p.label); tilesFor = key; box.scrollTop = 0; }
+      const chosen = k.chosen(draft, p.key);
+      for (const t of box.querySelectorAll('.av-tile')) t.setAttribute('aria-pressed', String(t.dataset.value === chosen));
+      const free = box.querySelector('[data-free]');
+      if (free) {
+        const hex = normalizeHex(o?.hex) || free.value;
+        if (free.value !== hex) free.value = hex;
+        free.setAttribute('aria-label', `Any color, now close to ${nearestColor(hex)?.name || hex}`);
+      }
+      // A tab just opened shows what is worn now, wherever it is in the list.
+      if (fresh) {
+        const on = box.querySelector('[aria-pressed="true"]');
+        if (on) box.scrollTop = Math.max(0, on.offsetTop - (box.clientHeight - on.offsetHeight) / 2);
+      }
+    }
+
     function ownHtml() {
       return `<div class="av-own">
         <p class="av-head">Make your own avatar with an AI program</p>
@@ -493,6 +618,15 @@ registerModule(
       }
       closePicker();
       images.releaseAll();
+      if (view === 'make' && draft && K().room) {
+        if (rootEl.querySelector('[data-av-room]')?.dataset.kind !== makeKind) {
+          rootEl.innerHTML = `<div class="av" data-avatar-maker data-view="make">${roomHtml()}</div>`;
+          tilesFor = '';
+        }
+        patchRoom();
+        paintLit();
+        return;
+      }
       const html = view === 'make' && draft ? makeHtml() : view === 'own' ? ownHtml() : showHtml();
       rootEl.innerHTML = `<div class="av" data-avatar-maker data-view="${view}">${html}</div>`;
       loadPictures();
@@ -508,6 +642,8 @@ registerModule(
     function paintLit() {
       const list = walk();
       if (lit >= list.length) lit = list.length ? list.length - 1 : -1;
+      // The dressing room is patched, not redrawn, so a light left on a stop outside this walk is put out here.
+      for (const b of mount.querySelectorAll('[data-on]')) { delete b.dataset.on; b.removeAttribute('aria-current'); }
       list.forEach((b, i) => {
         if (i === lit) { b.dataset.on = '1'; b.setAttribute('aria-current', 'true'); }
         else { delete b.dataset.on; b.removeAttribute('aria-current'); }
@@ -525,7 +661,7 @@ registerModule(
     function selectLit() {
       if (view === 'picture' && picker) { picker.select(); return; }
       if (view === 'make' && openPart) {
-        if (lit < 0) { lit = Math.max(0, K().partOf(openPart).options.findIndex((o) => o.id === draft?.[openPart])); paintLit(); return; }
+        if (lit < 0) { lit = Math.max(0, K().partOf(openPart).options.findIndex((o) => o.id === K().chosen(draft, openPart))); paintLit(); return; }
         closePart(true); return;
       }
       const list = walk();
@@ -551,7 +687,7 @@ registerModule(
       const key = e.target?.dataset?.free;
       if (!key || !draft) return;
       const hex = normalizeHex(e.target.value);
-      if (hex) { draft = K().normalize({ ...draft, [key]: hex }); if (!openPart) openPart = key; render(); }
+      if (hex) { if (!openPart) { openPart = key; openBefore = draft; } draft = K().set(draft, key, hex); render(); }
     }
     function onKey(e) {
       if (e.target?.matches?.('input,textarea,select')) return;
@@ -571,7 +707,7 @@ registerModule(
     };
 
     return {
-      __probe: () => ({ view, makeKind, lit, openPart, draft: draft ? { ...draft } : null, saved: saved(), cfg: { ...cfg },
+      __probe: () => ({ view, makeKind, lit, openPart, shownPart, draft: draft ? { ...draft } : null, saved: saved(), cfg: { ...cfg },
         moving: moving(), motionWhy: motionNow().because, personChoice: personChoice(), litAct: lit >= 0 ? walk()[lit]?.dataset.act : null,
         litLabel: lit >= 0 ? walk()[lit]?.textContent.trim().replace(/\s+/g, ' ') : null,
         stored: personStore ? 'person' : 'panel', picker: picker ? picker.__probe() : null }),

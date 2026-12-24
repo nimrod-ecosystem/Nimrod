@@ -200,7 +200,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 // Every colour a theme token; sizes in rem; every target at least 44px (48px here) tall.
 const STYLE = `
-.pp-root{box-sizing:border-box;height:100%;overflow:auto;padding:16px 16px 9rem;color:var(--text);font:inherit;font-size:1.05rem;position:relative}
+.pp-root{box-sizing:border-box;height:100%;overflow:hidden;color:var(--text);font:inherit;font-size:1.05rem;position:relative}
+/* THE PAGE SCROLLS INSIDE A FRAME THAT DOES NOT (2026-12-24). A window (.pp-sheet) fills the frame. It used to sit inside
+   the scrolling page itself, so it slid away with the page: the wheel moved the page behind, and the foot of the
+   avatar maker could not be reached. */
+.pp-scroll{box-sizing:border-box;height:100%;overflow:auto;padding:16px 16px 9rem}
 .pp-list{display:flex;flex-direction:column;gap:14px;max-width:46rem;margin:0 auto}
 .pp-card{border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:14px;display:flex;flex-direction:column;gap:12px}
 .pp-card.is-scan{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
@@ -229,9 +233,12 @@ const STYLE = `
 .pp-faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:14px}
 .pp-faces .pp-who{flex-direction:column;text-align:center}
 .pp-sheet{position:absolute;inset:0;z-index:5;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+/* While a window is open, Home's floating "Ask Nimrod" button steps aside: it lay over the window's own buttons, which
+   could not be pressed. His open chat is left alone, and he is one press away again when the window closes. */
+:root:has([data-pp-sheet]) .k-placed-overlay:has([data-hp-open]){visibility:hidden}
 .pp-sheet-top{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border)}
 .pp-sheet-top b{font-size:1.15rem;color:var(--text-strong)}
-.pp-sheet-body{position:relative;flex:1 1 auto;min-height:0;overflow:auto}
+.pp-sheet-body{position:relative;flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 .pp-sec,.pp-sec-body{display:contents}
 .pp-sec.is-edit{display:flex;flex-direction:column;gap:10px;border:2px dashed var(--border);border-radius:18px;padding:8px}
 .pp-sec.is-edit>.pp-sec-body{display:flex;flex-direction:column;gap:14px}
@@ -581,7 +588,7 @@ registerModule(
     // The list of people as the dashboards page's own form has it, for those looked after here. Somebody whose profile is on
     // another login is left out: their name and their card are changed on the card itself.
     function openManage() {
-      const host = openHere('manage', FIND_WORDS.manage);
+      const host = openSheet('manage', FIND_WORDS.manage);
       host.style.padding = '12px';
       host.innerHTML = '<div class="pp-manage" data-pp-manage></div>';
       const client = typeof ctx.profiles?.addPerson === 'function' ? ctx.profiles : createProfilesClient({ user: account() });
@@ -633,7 +640,7 @@ registerModule(
     // One AI, in the Profile panel: its card, talking to it, its room, changing it. '' = make a new one.
     async function openAi(id) {
       const c = (ais || []).find((x) => x.id === id);
-      const host = openHere('ai', c ? c.name : FIND_WORDS.newAi, { back: '‹ Back to your AIs' });
+      const host = openSheet('ai', c ? c.name : FIND_WORDS.newAi, { back: '‹ Back to your AIs' });
       const mine = sheet;
       try {
         const child = await mountChild(PROFILE_TYPE, host, { state: memState({ subject: { kind: 'ai', id: c ? c.id : 'nimrod' } }), ...(c ? {} : { startWith: 'new' }) });
@@ -1281,7 +1288,7 @@ registerModule(
           ${esc(EDIT_WORDS.addOne)}${there ? `<small>${esc(EDIT_WORDS.already)}</small>` : ''}</button></div></section>`;
       }).join('');
       host.innerHTML = `<div class="pp-lib" data-pp-library>${list}</div>`;
-      try { root.scrollTop = 0; } catch { /* not scrolled */ }
+      try { root.querySelector('[data-pp-scroll]').scrollTop = 0; } catch { /* not scrolled */ }
       host.addEventListener('click', (e) => {
         const b = e.target instanceof Element ? e.target.closest('[data-pp-lib-add]') : null;
         if (!b || b.getAttribute('aria-disabled') === 'true') return;
@@ -1479,6 +1486,7 @@ registerModule(
     }
 
     // ---- windows over the page ------------------------------------------------------------------------
+    const scroller = () => root?.querySelector('[data-pp-scroll]');
     function openSheet(kind, title, { back = '‹ Back to your people' } = {}) {
       closeSheet({ quiet: true });
       const el = root.ownerDocument.createElement('div');
@@ -1489,21 +1497,14 @@ registerModule(
       el.innerHTML = `<div class="pp-sheet-top"><button type="button" class="pp-btn" data-pp-close>${esc(back)}</button><b>${esc(title)}</b></div>
         <div class="pp-sheet-body" data-pp-sheet-body></div>`;
       root.append(el);
-      sheet = { kind, title, el, child: null };
+      // Behind a window the page is out of reach (no focus, no press, nothing read out) until the window closes.
+      scroller()?.setAttribute('inert', '');
+      sheet = { kind, title, el, child: null, from: scroller()?.scrollTop || 0 };
       cursor = { ...cursor, at: 0 };
       pokeClose();
       try { el.querySelector('[data-pp-close]').focus({ preventScroll: true }); } catch { /* not focusable */ }
       paintCursor();
       return el.querySelector('[data-pp-sheet-body]');
-    }
-    // A window opened from part way down a long list, or from the bar: the page goes to the top, where the window is, and
-    // back to where it was when it closes.
-    function openHere(kind, title, opts) {
-      const from = root.scrollTop;
-      const host = openSheet(kind, title, opts);
-      root.scrollTop = 0;
-      sheet.from = from;
-      return host;
     }
     function closeSheet({ quiet = false } = {}) {
       clearTimeout(closeTimer); closeTimer = null;
@@ -1511,11 +1512,12 @@ registerModule(
       const s = sheet; sheet = null;
       try { s.child?.destroy?.(); } catch (err) { console.error('people: close', err); }
       s.el.remove();
+      scroller()?.removeAttribute('inert');
       if (s.kind === 'picture') { try { avatars?.destroy(); } catch { /* gone */ } avatars = null; }
       if (s.kind === 'ai' && !torn) loadAis();   // one may have been made, changed or removed in there
       cursor = { level: 'cards', card: cursor.card, at: 0 };
       if (!quiet) render();
-      if (s.from && root) root.scrollTop = s.from;
+      if (s.from && scroller()) scroller().scrollTop = s.from;   // back to where the list was
     }
     // On a screen an open window goes back to the people by itself (people_page.js `closeAfterMs` argues it).
     function pokeClose() {
@@ -1614,7 +1616,7 @@ registerModule(
       } catch (err) { console.error('people: theme everywhere', err); return false; }
     }
     async function openNimrod() {
-      const host = openHere('nimrod', 'Nimrod');
+      const host = openSheet('nimrod', 'Nimrod');
       try { sheet.child = await mountChild('nimrod', host); } catch (err) { console.error('people: nimrod', err); host.textContent = 'Nimrod could not open here just now.'; }
       paintCursor();
     }
@@ -1886,7 +1888,7 @@ registerModule(
         root = doc.createElement('div');
         root.className = 'pp-root';
         root.setAttribute('data-people-page', isScreen() ? 'screen' : 'page');
-        root.innerHTML = '<div class="pp-list" data-pp-list></div>';
+        root.innerHTML = '<div class="pp-scroll" data-pp-scroll><div class="pp-list" data-pp-list></div></div>';
         const style = doc.createElement('style');
         style.textContent = STYLE;
         mount.append(style, root);

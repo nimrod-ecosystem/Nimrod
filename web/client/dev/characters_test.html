@@ -36,11 +36,12 @@ import {
   figureSvg, figureBody, OUTFITS, OUTFIT_THEMES, DEFAULT_CHARACTERS, COURT_PICK, courtOutfit, POSES, SKIN_TONES,
   HAIR_COLOURS, HAIR_STYLES, SUIT_PATH,
 } from '../character_kit.js';
+import { SLOT_KEYS, ITEMS, itemsFor, itemOf, isNamed, piecesOf, outfitIdFor, wholeOutfit } from '../wardrobe.js';
 import { KIT, KIT_WORLDS, kitByWorld } from '../theme_kits.js';
 import { TOWN_DRESS, PLACES, HOMES, PARK_SCENES, PLACE_FOR, placeSvg, placeInfo, placeRecipe, parkScene } from '../town.js';
 import { cardThemes } from '../playing_cards.js';
 import {
-  FIGURE_PARTS, normalizeFigure, renderFigure, describeFigure, surpriseFigure, courtFigure, COURT_ROLES, figureParts,
+  FIGURE_PARTS, setFigurePart, normalizeFigure, renderFigure, describeFigure, surpriseFigure, courtFigure, COURT_ROLES, figureParts,
   DEFAULT_FIGURE,
 } from '../avatar_figure.js';
 import { readAvatar } from '../avatar.js';
@@ -241,8 +242,32 @@ try {
       && COURT_ROLES.every((role) => courtFigure(role).outfit === COURT_PICK.nimrod[role]) && courtFigure('king').beard === 'yes');
     check('a role is a costume for a game, passed when drawing, not kept on the avatar', !('role' in normalizeFigure({ role: 'king' }))
       && figureParts(DEFAULT_FIGURE, { role: 'king', suit: 'hearts' }).opts.role === 'king' && !figureParts(DEFAULT_FIGURE, { role: 'emperor' }).opts.role);
+    // THE WARDROBE BY THE PIECE (wardrobe.js, 2026-12-24).
+    const outfits = Object.keys(OUTFITS);
+    check('*** every piece of every outfit has a name ***', outfits.every((o) => SLOT_KEYS.every((sl) => isNamed(o, sl))),
+      outfits.flatMap((o) => SLOT_KEYS.filter((sl) => !isNamed(o, sl)).map((sl) => `${sl}.${o}`)).join(' '));
+    check('...no two items in a slot share one, and every id is its own', SLOT_KEYS.every((sl) => new Set(itemsFor(sl).map((i) => i.name)).size === itemsFor(sl).length)
+      && new Set(ITEMS.map((i) => i.id)).size === ITEMS.length);
+    check('...and every outfit\'s piece leads to an item on the list (none points at nothing)',
+      outfits.every((o) => SLOT_KEYS.every((sl) => itemOf(o, sl) === 'none' || ITEMS.some((i) => i.id === itemOf(o, sl)))));
+    check('a shared item is the same kind of thing (jeans are not offered as pants, nor boots as shoes)', outfits.every((o) => {
+      const p = OUTFITS[itemOf(o, 'pants').split('.')[1]], b = OUTFITS[itemOf(o, 'shoes').split('.')[1]];
+      return (p.bottom === 'jeans') === (OUTFITS[o].bottom === 'jeans') && b.shoes === OUTFITS[o].shoes; }));
+    check('*** an outfit\'s own five pieces ARE that outfit: drawn as before, to the byte ***',
+      outfits.every((o) => wholeOutfit(piecesOf(o)) === o && outfitIdFor(piecesOf(o)) === o), outfits.filter((o) => wholeOutfit(piecesOf(o)) !== o).join());
+    check('*** an avatar kept before there were pieces reads as the outfit it had ***',
+      outfits.every((o) => { const r = normalizeFigure({ ...DEFAULT_FIGURE, ...Object.fromEntries(SLOT_KEYS.map((k) => [k, undefined])), outfit: o }); return r.outfit === o && figureParts(r).opts.outfit === o; }));
+    let mixBad = [];
+    for (const i of ITEMS) for (const o of ['nimrodCardigan', 'royal', 'winterParka', 'halloweenVampire', 'christmasElf']) {
+      const s = renderFigure(setFigurePart({ ...DEFAULT_FIGURE, ...piecesOf(o) }, i.slot, i.id));
+      if (/undefined|NaN/.test(s) || !parses(s) || unsafe(s)) mixBad.push(`${i.id} on ${o}`);
+    }
+    check(`every item draws on five different outfits (${ITEMS.length * 5} mixes), with every color known`, !mixBad.length, `${mixBad.length}: ${mixBad.slice(0, 6).join(', ')}`);
+    check('mixes stay off Design\'s list of outfits', Object.keys(OUTFITS).length === outfits.length && !Object.keys(OUTFITS).some((k) => k.startsWith('mix:')));
+    const hatless = Array.from({ length: 300 }, (_, i) => surpriseFigure(`h-${i}`)).filter((f) => f.hat === 'none').length / 300;
+    check('a dealt character mostly has no hat (Mike: "all the outfits seem to have hats"), and some do', hatless > 0.6 && hatless < 0.95, hatless);
     check('described in words', /^A full-body character: .+ wearing the .+\.$/.test(describeFigure(DEFAULT_FIGURE)));
-    const row = { use: 'figure', figure: { ...DEFAULT_FIGURE, outfit: 'winterParka' } };
+    const row = { use: 'figure', figure: setFigurePart(DEFAULT_FIGURE, 'outfit', 'winterParka') };
     check('*** kept on the person\'s avatar row: use "figure", the record repaired on the way in, the drawn face and picture untouched ***',
       readAvatar(row).use === 'figure' && readAvatar(row).figure.outfit === 'winterParka' && readAvatar(row).drawn === null
       && readAvatar({ use: 'figure' }).use === 'none' && readAvatar({ figure: DEFAULT_FIGURE }).use === 'figure');

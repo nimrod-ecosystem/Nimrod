@@ -397,7 +397,7 @@ export const CATALOG = [
     title: 'Dress-up',
     group: 'practice',
     use: 'answer',
-    lead: 'Put Jack in something warm: choose from the wardrobe, or dress the court characters in anything.',
+    lead: 'Put Jack in something warm: choose from the wardrobe, or dress anybody in anything. With a character of your own, you are in it too.',
     needs: 'Nothing. The wardrobe is built in.',
     why: 'Anything that fits is right, and nothing is ever marked wrong: something else is tried on, and it says '
       + 'what that one is for. Touch an outfit, say its name ("the parka"), or let the light step through '
@@ -424,10 +424,10 @@ export const CATALOG = [
     title: 'Avatar maker',
     group: 'comfort',
     use: 'touch',
-    lead: 'A drawn face for a person (an avatar), made one piece at a time, or a picture instead.',
+    lead: 'Make your avatar: a whole character with a hat, top, pants, shoes and accessory you choose, a drawn face, or a picture.',
     needs: 'Nothing. A picture folder in Media to use a picture.',
-    why: 'A friendly face for a person on any screen, like a game character. It is optional. It moves gently, '
-      + 'and stays still when motion is turned down.',
+    why: 'A friendly face for a person on any screen, like a game character. Choose clothes one piece '
+      + 'at a time, with the whole body in view, or dress another character. It is optional.',
   },
   // Row 2.37 item 4 (the weather behind the room's window). `touch`: it updates by itself; a touch reads it aloud.
   {
