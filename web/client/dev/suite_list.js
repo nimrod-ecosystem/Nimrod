@@ -165,7 +165,7 @@ export const SUITES = [
   // 2026-12-23: no module paints a solid sheet of its own over the panel's background, so the main setting reaches it.
   'panels_clear',
   // Row 2.45: the shared miss-flow engine and the games on it, and the sing-along frame.
-  'quiz_flow', 'rating', 'think_games', 'word_builder', 'crossword', 'brain_games', 'spelling', 'word_play', 'simple_math', 'name_that', 'karaoke',
+  'quiz_flow', 'rating', 'think_games', 'word_builder', 'crossword', 'word_trellis', 'brain_games', 'spelling', 'word_play', 'simple_math', 'name_that', 'karaoke',
   // Row 2.69: the Internet Archive panel and the archive.org reader (archive_org.js), with the metadata fetch stubbed.
   'archive',
   // Row 2.69: livecams, live nature cams from explore.org through the YouTube player, with the player and lookup stubbed.

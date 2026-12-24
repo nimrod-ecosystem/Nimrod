@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>word_trellis — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:absolute;left:-9999px;width:960px;height:540px}
+</style>
+</head>
+<body>
+<h1>Word Trellis</h1>
+<p>A ring of letters and a grid of crossing words, by sliding, touch, one switch or voice.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+
+<script type="module">
+import { harness, rig, sleep } from './quiz_test_rig.js';
+import { getManifest, listManifests } from '../module.js';
+import '../modules/crossword.js';
+import '../modules/word_builder.js';
+import { GAME, LINES, DEFAULTS } from '../modules/word_trellis.js';
+import * as T from '../word_trellis.js';
+import { squares, cellsOf, isDone } from '../crossword.js';
+import { canMake } from '../word_builder_words.js';
+import { kindOf } from '../word_filter.js';
+import { COMMON, LESS } from '../word_trellis_words.js';
+import { ACCEPT } from '../word_builder_accept.js';
+import { mulberry32 } from '../rng.js';
+import { FLOW_LINES } from '../quiz_flow.js';
+import { ROUTES, routeFor } from '../input_speech.js';
+import { auditFields, auditAcross } from '../settings_audit.js';
+import { normalizeField } from '../settings_fields.js';
+
+const { check, section, finish } = harness();
+const J = JSON.stringify;
+const copy = (x) => JSON.parse(J(x));
+
+/** Every run of two or more letters on the grid, both ways: what a person would read off it. */
+function runs(p) {
+  const sq = squares(p);
+  const out = [];
+  const walk = (n, m, key) => {
+    for (let a = 0; a < n; a++) {
+      let w = '';
+      for (let b = 0; b <= m; b++) {
+        const q = b < m ? sq.get(key(a, b)) : null;
+        if (q) w += q.ch; else { if (w.length > 1) out.push(w); w = ''; }
+      }
+    }
+  };
+  walk(p.rows, p.cols, (r, c) => `${r}.${c}`);
+  walk(p.cols, p.rows, (c, r) => `${r}.${c}`);
+  return out.sort();
+}
+
+// TIGER across the top, with TIRE and GET going down from it... TIRE shares the T, GET the G.
+const HAND = { v: 1, level: 'easy', letters: ['r', 'e', 't', 'g', 'i'], rows: 4, cols: 5, got: [], shown: [], bonus: [],
+  entries: [{ dir: 'a', r: 0, c: 0, word: 'tiger' }, { dir: 'd', r: 0, c: 0, word: 'tire' }, { dir: 'd', r: 0, c: 2, word: 'get' }] };
+const lists = { COMMON, LESS };
+const RARE = ACCEPT.filter((w) => !kindOf(w));
+const R = (saved = {}, extra = {}) => {
+  const r = rig(GAME, { saved: { autostart: true, level: 'easy', puzzle: copy(HAND), ...saved },
+    extra: { trellisWords: lists, lookUp: async (w) => (w === 'tire' ? { kind: 'word', word: 'tire', definition: 'a rubber ring round a wheel', sources: [] } : null), ...extra } });
+  r.puzzle = () => r.inst.impl.__puzzle();
+  return r;
+};
+const key = (r, label) => [...r.host.querySelectorAll('.qz-key')].find((k) => k.textContent.trim() === label);
+const tap = (r, word) => { for (const ch of word) [...r.host.querySelectorAll('[data-row="0"] [data-letter]')].find((k) => k.dataset.letter === ch && !k.dataset.off).click(); };
+const enter = async (r, word) => { tap(r, word); key(r, 'Check').click(); await sleep(0); };
+const at = (r, k) => r.host.querySelector(`[data-sq="${k}"]`).textContent;
+const spot = (r, ch) => { const b = r.host.querySelector(`[data-row="0"] [data-letter="${ch}"]`).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+function point(r, type, [x, y], target = r.host) { target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, clientX: x, clientY: y })); }
+async function slide(r, word, end = 'pointerup') {
+  const path = [...word].map((ch) => spot(r, ch));
+  point(r, 'pointerdown', path[0], r.host.querySelector(`[data-row="0"] [data-letter="${word[0]}"]`));
+  for (const p of path.slice(1)) point(r, 'pointermove', p);
+  const seen = { word: r.host.querySelector('[data-word]').textContent, line: r.host.querySelector('.wt-trace polyline')?.getAttribute('points') };
+  point(r, end, path[path.length - 1]);
+  await sleep(5);
+  return seen;
+}
+
+try {
+  section('the words');
+  {
+    check('only plain words of 3 to 7 letters, each once', [...COMMON, ...LESS].every((w) => /^[a-z]{3,7}$/.test(w)) && new Set([...COMMON, ...LESS]).size === COMMON.length + LESS.length);
+    check('*** none that the word filter names, of any kind ***', ![...COMMON, ...LESS].some((w) => kindOf(w)), [...COMMON, ...LESS].filter((w) => kindOf(w)).join(' '));
+  }
+
+  section('making puzzles');
+  {
+    const rand = mulberry32(11);
+    for (const [level, lv] of Object.entries(T.LEVELS)) {
+      const t0 = performance.now();
+      const made = Array.from({ length: 40 }, () => T.makeTrellis({ level, common: COMMON, less: LESS, rare: RARE, rand }));
+      const ms = (performance.now() - t0) / made.length;
+      const n = made.map((p) => p?.entries.length || 0);
+      check(`${level}: ${lv.letters} letters, at least ${lv.least} words every time (${Math.min(...n)} to ${Math.max(...n)}; ${ms.toFixed(0)} ms each)`, n.every((x) => x >= lv.least) && made.every((p) => p.letters.length === lv.letters), n.join(' '));
+      check('*** everything that can be read off the grid is one of its words, each once ***', made.every((p) => J(runs(p)) === J(p.entries.map((e) => e.word).sort())));
+      check('*** and every word can be made from the letters ***', made.every((p) => p.entries.every((e) => canMake(e.word, p.letters) && e.word.length >= 3)));
+      check('one word uses all of them, and the ring does not spell it', made.every((p) => p.entries.some((e) => e.word.length === lv.letters) && !p.entries.some((e) => e.word === p.letters.join(''))));
+      check('cut to its own size, and it reads back from being saved', made.every((p) => p.rows <= lv.size && p.cols <= lv.size && J(T.readSaved(copy(p))) === J(p)
+        && p.entries.some((e) => e.r === 0) && p.entries.some((e) => e.c === 0)));
+      check('mostly not three-letter words', made.every((p) => p.entries.filter((e) => e.word.length === 3).length <= lv.want / 3 + 1));
+      const pre = document.createElement('p'); pre.textContent = `${level}: ${made.slice(0, 5).map((p) => `${p.letters.join('')} ${p.rows}x${p.cols} ${p.entries.map((e) => e.word).join(' ')}`).join('\n')}`;
+      document.getElementById('results').append(pre);
+    }
+    const deep = Array.from({ length: 20 }, () => T.makeTrellis({ level: 'expert', common: COMMON, less: LESS, rare: RARE, rand })).flatMap((p) => p.entries.map((e) => e.word));
+    const listed = new Set([...COMMON, ...LESS]);
+    check('*** expert asks for words the other levels do not have, and never a three-letter one of them ***', deep.some((w) => !listed.has(w)) && !deep.some((w) => !listed.has(w) && w.length === 3), deep.filter((w) => !listed.has(w)).join(' '));
+    const one = T.makeTrellis({ level: 'easy', common: ['tiger', 'tire', 'get', 'rig', 'tie'], rand });
+    check('too few words is no puzzle, not a broken one', T.makeTrellis({ level: 'easy', common: ['tiger', 'tire'], rand }) === null && T.makeTrellis({ common: [] }) === null);
+    check('a small list still makes one', one === null || one.entries.length >= T.LEVELS.easy.least);
+    const a = T.makeTrellis({ level: 'medium', common: COMMON, rand: mulberry32(5) });
+    const b = T.makeTrellis({ level: 'medium', common: COMMON, rand: mulberry32(5), avoid: [T.setOf(a)] });
+    check('letters used lately are left out', T.setOf(a) !== T.setOf(b));
+    check('junk is not a saved puzzle', [null, {}, { ...HAND, level: 'x' }, { ...HAND, letters: ['a'] }, { ...HAND, got: [9] }, { ...HAND, rows: 2 }, { ...HAND, entries: [] }].every((x) => T.readSaved(x) === null));
+  }
+
+  section('playing a word, pure');
+  {
+    const p = copy(HAND);
+    const real = (w) => w === 'grit';
+    check('too short, not in the letters, not a word', T.play(p, 'it', real).kind === 'short' && T.play(p, 'tree', real).kind === 'cannot' && T.play(p, 'gter', real).kind === 'unknown');
+    check('a word in the grid goes in, once', T.play(p, 'TIRE', real).kind === 'grid' && T.play(p, 'tire', real).kind === 'already' && T.leftIn(p) === 2);
+    check('a real word that is not in it is a bonus, once', T.play(p, 'grit', real).kind === 'bonus' && T.play(p, 'grit', real).kind === 'already');
+    check('it gives its letters to the ones that cross it', squares(p).get('0.0').known && !squares(p).get('0.1').known);
+    check('"would this finish it" changes nothing', !T.finishes(p, 'get') && !T.finishes(p, 'nope') && J(p.got) === '[1]');
+    T.play(p, 'get');
+    check('and is true of the last one', T.finishes(p, 'tiger') && !isDone(p));
+    check('a letter shown is the next one of the first word to find', T.showLetter(p).ch === 'i');
+    T.showLetter(p); T.showLetter(p);
+    check('*** shown to the end, the word and the puzzle are done ***', isDone(p) && T.showLetter(p) === null, J(p));
+    check('which letters are used, with two the same', J(T.placesFor(['e', 'l', 'e'], 'ee')) === '[0,2]' && J(T.placesFor(['e', 'l', 'e'], 'ee', [2, 0])) === '[2,0]' && J(T.placesFor(['e', 'l', 'e'], 'l', [2, 0])) === '[1]');
+  }
+
+  section('the settings');
+  {
+    const m = getManifest(GAME);
+    const f = (k) => m.settings.find((s) => s.key === k);
+    check('on the new core, needs nothing, waits for Start', m.core === 'new' && m.dependsOn === 'local' && f('autostart').default === false);
+    check('every default is the one the game uses', ['level', 'showMe', 'boardScan'].every((k) => f(k).default === DEFAULTS[k]));
+    const all = { ...FLOW_LINES, ...LINES };
+    check('every spoken line is an editable setting', Object.keys(all).every((k) => f(k)?.kind === 'text' && f(k).default === all[k]));
+    const errs = auditFields(m.settings.map(normalizeField).filter(Boolean), { type: GAME }).filter((x) => x.severity !== 'info');
+    check('the settings audit finds nothing to warn about', errs.length === 0, J(errs));
+    const clash = auditAcross(Object.fromEntries(listManifests().filter((x) => Array.isArray(x.settings)).map((x) => [x.type, x.settings.map(normalizeField).filter(Boolean)]))).filter((x) => x.severity === 'error');
+    check('no key is declared as a different kind elsewhere', clash.length === 0, J(clash));
+    check('"play word trellis" is a spoken route to it', routeFor('play word trellis') === 'play-word-trellis' && ROUTES['play-word-trellis'].topic === `${GAME}/play`);
+  }
+
+  section('it waits for Start, silently');
+  {
+    const r = R({ autostart: false });
+    check('*** nothing said, and how hard is asked, the level that is set lit ***', r.said.length === 0
+      && [...r.host.querySelectorAll('[data-start-level]')].map((b) => b.textContent).join() === 'Easy,Medium,Hard,Expert' && r.host.querySelector('[data-start-level][data-on]').textContent === 'Easy');
+    r.publish(`${GAME}/play`, { game: GAME });
+    check('asked for by name, it starts with the letters', r.said[0] === 'Make words from R, E, T, G, I. 3 words to find.', r.said[0]);
+    r.inst.destroy();
+    const h = R({ autostart: false, puzzle: undefined });
+    h.publish(`${GAME}/next`); h.publish(`${GAME}/next`); h.publish(`${GAME}/select`);
+    await sleep(20);
+    check('*** one switch picks Hard, and it starts there ***', h.phase() === 'asking' && h.puzzle().level === 'hard' && h.puzzle().letters.length === 7 && h.stored().level === 'hard', `${h.phase()} ${h.puzzle()?.level}`);
+    h.inst.destroy();
+    const row = (d) => () => ({ get: () => d, set() {}, load: async () => d, startPolling() {}, subscribe: () => () => {}, flush: async () => {}, destroy() {} });
+    const litFor = async (d, level = 'auto') => { const t = R({ autostart: false, puzzle: undefined, level }, { personId: 'pat', makePersonState: row(d) }); await sleep(20); const l = t.host.querySelector('[data-start-level][data-on]').dataset.startLevel; t.inst.destroy(); return l; };
+    const lits = [await litFor({ start: 'hard' }), await litFor({ start: 'very easy' }), await litFor({}), await litFor({ start: 'hard' }, 'easy')];
+    check('*** the person\'s starting level is lit; medium when nobody has said; the game\'s own wins ***', lits.join() === 'hard,easy,medium,easy', lits.join());
+    const half = copy(HAND); T.play(half, 'tire');
+    const g = R({ autostart: false, puzzle: half });
+    check('with a puzzle half done, going on with it is first', g.host.querySelector('[data-start-level][data-on]').textContent === 'Go on with your puzzle');
+    g.host.querySelector('[data-start-level="go"]').click();
+    check('and it goes on', g.puzzle().got.length === 1 && g.phase() === 'asking');
+    g.inst.destroy();
+  }
+
+  section('a real keyboard, and the bar');
+  {
+    const r = R();
+    r.host.querySelector('.wg-ask').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    const type = (k) => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+    for (const ch of 'tixre') type(ch);
+    check('*** typed letters go in; one that is not there does not ***', r.probe().entry === 'tire', r.probe().entry);
+    type('Backspace');
+    check('Backspace takes one back', r.probe().entry === 'tir');
+    const { impl } = r.inst;
+    check('the bar is lent every button that is not a letter', impl.barButtons().map((b) => b.label).join() === 'Check,Undo,Mix,Show me a letter,Hear it,New puzzle', impl.barButtons().map((b) => b.label).join());
+    impl.barCarries(true);
+    check('and then they are not drawn twice', getComputedStyle(r.host.querySelector('[data-row="1"]')).display === 'none' && getComputedStyle(r.host.querySelector('[data-row="0"]')).display !== 'none');
+    impl.barPress('1.1');
+    check('a press on the bar works', r.probe().entry === 'ti');
+    r.inst.destroy();
+  }
+
+  section('touch: a whole puzzle');
+  {
+    const r = R();
+    check('*** the empty squares show how long each word is, and give no letter away ***', r.host.querySelectorAll('[data-sq]').length === 10
+      && [...r.host.querySelectorAll('[data-sq]')].every((x) => !x.textContent && /empty$/.test(x.getAttribute('aria-label'))));
+    tap(r, 'ti');
+    check('a touched letter is in the word, and marked used', r.host.querySelector('[data-word]').textContent === 'TI' && r.host.querySelectorAll('[data-row="0"] [data-off]').length === 2);
+    r.host.querySelector('[data-row="0"] [data-off]').click();
+    check('a used letter does nothing', r.probe().entry === 'ti');
+    r.publish(`${GAME}/back`);
+    check('Undo takes one back', r.probe().entry === 't' && r.host.querySelectorAll('[data-off]').length === 1);
+    await enter(r, 'ire');
+    check('*** a word in the grid goes in: said, a point, its sound, and the word cleared ***', at(r, '0.0') === 'T' && at(r, '3.0') === 'E' && at(r, '0.1') === ''
+      && r.last() === 'TIRE. 2 words to find.' && r.points().length === 1 && r.chimes.length === 1 && r.probe().entry === '' && r.phase() === 'asking', r.last());
+    await enter(r, 'tire');
+    check('again: already found, no second point', /already/.test(r.last()) && r.points().length === 1);
+    await enter(r, 'grit');
+    check('*** a real word that is not in the grid is a bonus, with a point ***', r.last() === 'GRIT, a bonus word.' && r.points().length === 2 && r.puzzle().bonus.join() === 'grit', r.last());
+    await enter(r, 'gte');
+    check('letters that are no word: said so, and never a miss', /not on this list/.test(r.last()) && r.probe().misses === 0 && r.points().length === 2);
+    await enter(r, 'it');
+    check('two letters: too short', /three letters/.test(r.last()));
+    await enter(r, 'get');
+    r.host.querySelector('[data-sq="1.2"]').click();
+    await sleep(0);
+    await enter(r, 'tiger').catch(() => {});
+    check('while a meaning is up, a press only puts it away', r.phase() === 'asking' && !r.inst.impl.__means());
+    r.publish(`${GAME}/back`); while (r.probe().entry) r.publish(`${GAME}/back`);
+    await enter(r, 'tiger');
+    check('*** the last word: right, and the whole grid shown ***', r.phase() === 'celebrate' && /TIGER\. That is the whole puzzle!/.test(r.last()) && !!r.host.querySelector('[data-whole]')
+      && r.host.querySelectorAll('[data-whole] button').length === 0 && r.points().length === 4, `${r.phase()} ${r.last()} ${r.points().length}`);
+    check('the score is the words found, bonus and all', r.scores.length && r.scores[r.scores.length - 1].value === 4, J(r.scores[r.scores.length - 1]));
+    check('the finished puzzle is saved', r.stored().puzzle.got.length === 3);
+    await sleep(5);
+    r.timers.flush();
+    check('then a new one', r.phase() === 'asking' && !r.puzzle().got.length && r.puzzle().entries.length >= T.LEVELS.easy.least && T.setOf(r.puzzle()) !== T.setOf(HAND), r.phase());
+    r.inst.destroy();
+  }
+
+  section('*** sliding across the letters ***');
+  {
+    const r = R();
+    const seen = await slide(r, 'tire');
+    check('the word and a line follow the finger', seen.word === 'TIRE' && seen.line.split(' ').length === 5, J(seen));
+    check('*** letting go plays it ***', r.puzzle().got.join() === '1' && r.points().length === 1 && /TIRE/.test(r.last()), r.last());
+    check('nothing is left in the word or drawn on the ring', r.probe().entry === '' && !r.host.querySelector('.wt-trace') && !r.host.querySelector('[data-traced]'));
+    // T, I, then back over T: only T is left, and that is not a word played.
+    point(r, 'pointerdown', spot(r, 't'), r.host.querySelector('[data-letter="t"]'));
+    for (const ch of ['i', 'g', 'i']) point(r, 'pointermove', spot(r, ch));
+    check('sliding back takes a letter off', r.host.querySelector('[data-word]').textContent === 'TI');
+    point(r, 'pointerup', spot(r, 'i')); await sleep(5);
+    const n = r.said.length;
+    await slide(r, 'get', 'pointercancel');
+    check('a slide the screen takes away plays nothing', r.said.length === n && r.puzzle().got.length === 1 && !r.host.querySelector('.wt-trace'));
+    tap(r, 'ge');
+    await slide(r, 'get');
+    check('a slide starts its own word, whatever was touched before', r.puzzle().got.length === 2);
+    await slide(r, 'tiger');
+    check('*** the last word can be a slide too ***', r.phase() === 'celebrate');
+    r.inst.destroy();
+  }
+
+  section('the buttons');
+  {
+    const r = R();
+    await sleep(5);
+    const was = r.puzzle().letters.join('');
+    key(r, 'Mix').click();
+    check('Mix: the same letters in another order', r.puzzle().letters.join('') !== was && T.setOf(r.puzzle()) === T.setOf(HAND));
+    key(r, 'Show me a letter').click();
+    check('*** Show me a letter fills one square, softer than a found one, and pays nothing ***', at(r, '0.0') === 'T' && r.host.querySelector('[data-sq="0.0"]').hasAttribute('data-shown') && r.last() === 'T' && r.points().length === 0);
+    for (let i = 0; i < 4; i++) key(r, 'Show me a letter').click();
+    check('shown to its end, the word is said', r.last() === 'That was TIGER.' && r.puzzle().got.join() === '0', r.last());
+    await enter(r, 'tire');
+    key(r, 'Show me a letter').click(); key(r, 'Show me a letter').click();
+    check('the whole puzzle shown: said, then a new one', r.said.some((s) => /^That was GET\. Make words from/.test(s)) && !r.puzzle().got.length && r.points().length === 1, r.last());
+    key(r, 'New puzzle').click();
+    const set = T.setOf(r.puzzle());
+    check('New puzzle asks how hard, and loses nothing yet', !!key(r, 'New: Expert') && T.setOf(r.puzzle()) === set);
+    key(r, 'Keep this one').click();
+    check('Keep this one keeps it', !key(r, 'New: Expert') && T.setOf(r.puzzle()) === set);
+    key(r, 'New puzzle').click(); key(r, 'New: Expert').click();
+    check('*** and a level gives a new one at that level, kept as the setting ***', r.puzzle().level === 'expert' && r.phase() === 'asking' && r.stored().level === 'expert' && r.stored().puzzle.level === 'expert', r.phase());
+    r.inst.destroy();
+  }
+
+  section('what a word means');
+  {
+    const r = R();
+    check('no button for it before a word is found', !key(r, 'What it means'));
+    await enter(r, 'tire');
+    r.host.querySelector('[data-sq="1.0"]').click();
+    await sleep(5);
+    check('*** touching a found word shows its meaning, and says it ***', /a rubber ring/.test(r.host.querySelector('.wt-means')?.textContent || '') && /a rubber ring/.test(r.last()), r.last());
+    r.host.querySelector('[data-wt-close]').click();
+    check('Close puts it away', !r.host.querySelector('.wt-means'));
+    await enter(r, 'get');
+    key(r, 'What it means').click();
+    await sleep(5);
+    check('a word with none says so plainly', /no meaning for GET/.test(r.host.querySelector('.wt-means').textContent));
+    r.publish(`${GAME}/next`);
+    check('one switch puts it away', !r.host.querySelector('.wt-means'));
+    r.inst.destroy();
+  }
+
+  section('voice');
+  {
+    const r = R();
+    const hear = async (text) => { r.publish('speech/answer', { text, confidence: 0.95 }); await sleep(0); };
+    await hear('tire');
+    check('a word said', r.puzzle().got.length === 1);
+    await hear('G E T');
+    check('or spelled', r.puzzle().got.length === 2);
+    await hear('elephant');
+    check('one these letters cannot make: said so, not a miss', r.last() === 'ELEPHANT is not in these letters.' && r.probe().misses === 0, r.last());
+    await hear('show me a letter');
+    check('"show me a letter"', r.puzzle().shown.length === 1);
+    const was = r.puzzle().letters.join('');
+    await hear('mix');
+    check('"mix"', r.puzzle().letters.join('') !== was);
+    await hear('tiger');
+    check('*** the last word said ***', r.phase() === 'celebrate');
+    r.inst.destroy();
+  }
+
+  section('*** one switch plays all of it ***');
+  {
+    const r = R();
+    let presses = 0;
+    const lit = () => r.host.querySelector('.qz-row[data-on="1"], .qz-key[data-on="1"]');
+    const press = (m) => { presses += 1; r.publish(`${GAME}/${m}`); };
+    const text = (el) => el?.textContent.replace('▸', '').trim();
+    const pick = (want) => {
+      for (let i = 0; i < 12 && ![...(lit()?.querySelectorAll?.('.qz-key') || [])].some((k) => text(k) === want); i++) press('next');
+      press('select');
+      for (let i = 0; i < 12 && text(lit()) !== want; i++) press('next');
+      press('select');
+    };
+    for (const w of ['TIRE', 'GET', 'TIGER']) { for (const ch of w) pick(ch); pick('Check'); await sleep(0); check(`${w} with one switch`, w === 'TIGER' ? r.phase() === 'celebrate' : r.puzzle().got.length >= 1, `${r.phase()} ${r.last()}`); }
+    check('the whole puzzle, one switch', isDone(r.puzzle()), `${presses} presses`);
+    r.inst.destroy();
+  }
+
+  section('kept, and not lost to a late load');
+  {
+    const half = copy(HAND); T.play(half, 'tire');
+    const late = R({ puzzle: undefined });
+    await sleep(5);
+    check('with nothing saved, one is made', late.puzzle()?.entries.length >= T.LEVELS.easy.least, late.phase());
+    late.setCfg({ puzzle: copy(half) });
+    check('*** a saved puzzle that arrives late is taken up ***', T.setOf(late.puzzle()) === T.setOf(HAND) && late.puzzle().got.length === 1 && late.phase() === 'asking');
+    late.inst.destroy();
+    const mine = R({ puzzle: undefined });
+    await sleep(5);
+    mine.host.querySelector('[data-letter]').click();
+    const set = T.setOf(mine.puzzle());
+    mine.setCfg({ puzzle: copy(half) });
+    check('*** but not over one somebody has started ***', T.setOf(mine.puzzle()) === set);
+    mine.inst.destroy();
+    const lv = R({ puzzle: undefined });
+    await sleep(5);
+    lv.setCfg({ level: 'hard' });
+    check('another level picked before a word is found: at once', lv.puzzle().letters.length === 7, lv.puzzle().letters.join(''));
+    lv.inst.destroy();
+    const on = R({ puzzle: copy(half) });
+    on.setCfg({ level: 'hard' });
+    check('after one is found: with the next puzzle', on.puzzle().letters.length === 5);
+    on.inst.destroy();
+    let give = null;
+    const slow = R({ puzzle: undefined }, { trellisWords: new Promise((ok) => { give = ok; }) });
+    check('waiting for its words, it says so', slow.phase() === 'loading');
+    give(lists); await sleep(5);
+    check('and starts when they come', slow.phase() === 'asking');
+    slow.inst.destroy();
+    const none = R({ puzzle: undefined }, { trellisWords: { COMMON: [], LESS: [] } });
+    await sleep(5);
+    check('no words to be had: it says so plainly', none.phase() === 'empty' && /not enough words/.test(none.host.textContent));
+    none.inst.destroy();
+  }
+
+  section('it fits, at every size and level');
+  {
+    const host = document.getElementById('host');
+    for (const [w, h] of [[960, 540], [390, 760], [1280, 720], [600, 600], [1024, 768]]) {
+      for (const level of ['easy', 'medium', 'hard', 'expert']) {
+        host.style.width = `${w}px`; host.style.height = `${h}px`;
+        // The biggest of thirty grids: the worst case.
+        const rand = mulberry32(3);
+        const p = Array.from({ length: 30 }, () => T.makeTrellis({ level, common: COMMON, less: LESS, rare: RARE, rand })).sort((a, b) => b.rows * b.cols - a.rows * a.cols)[0];
+        const r = R({ level, puzzle: p });
+        T.play(r.puzzle(), p.entries[0].word); r.inst.impl.__api.render();
+        await enter(r, 'xx').catch(() => {});
+        const box = host.getBoundingClientRect();
+        const els = [...host.querySelectorAll('.qz-key, .wt-sq, .wg-ask, .wt-word')].filter((el) => el.getBoundingClientRect().width);
+        const out = els.filter((el) => { const b = el.getBoundingClientRect(); return b.left < box.left - 1 || b.right > box.right + 1 || b.bottom > box.bottom + 1 || b.top < box.top - 1; });
+        const hit = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+        const grid = host.querySelector('[data-grid]').getBoundingClientRect();
+        const keys = [...host.querySelectorAll('.qz-key')].map((k) => Object.assign(k.getBoundingClientRect(), { ring: k.hasAttribute('data-letter') }));
+        const over = keys.some((k) => hit(k, grid)) || keys.some((a, i) => keys.some((b, j) => j > i && (a.ring && b.ring
+          ? Math.hypot(a.x - b.x, a.y - b.y) < a.width : hit(a, b))));   // two round letters touch when their middles are nearer than one is wide
+        const sq = host.querySelector('.wt-sq').offsetWidth;
+        const tile = host.querySelector('[data-letter]').offsetWidth;
+        check(`${w}x${h}, ${level} (${p.rows}x${p.cols}): all on the panel, nothing on top of anything; squares ${sq}, letters ${tile}`, !out.length && !over && sq >= 20 && tile >= 44,
+          `${out.length} out (${out.slice(0, 3).map((e) => e.textContent.trim().slice(0, 20)).join(', ')}), over ${over}`);
+        for (const e of p.entries) { r.eng.answer(e.word); await sleep(0); }
+        const b = host.getBoundingClientRect();
+        const low = [...host.querySelectorAll('.wt-sq, .wg-btn')].filter((el) => { const x = el.getBoundingClientRect(); return x.bottom > b.bottom + 1 || x.top < b.top - 1; });
+        check(`${w}x${h}, ${level}: and finished, the grid and Next are both on it`, r.phase() === 'celebrate' && !low.length && !!host.querySelector('[data-act="continue"]'), `${r.phase()}, ${low.length} off`);
+        r.inst.destroy();
+      }
+    }
+  }
+  finish();
+} catch (err) { finish(err); }
+</script>
+</body>
+</html>

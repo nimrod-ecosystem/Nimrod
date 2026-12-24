@@ -225,11 +225,11 @@ the same shape as the one above, **before** it is committed.
 
 ## Word lists for the word games
 
-`web/client/word_builder_accept.js`, `web/client/word_hands_words.js`
+`web/client/word_builder_accept.js`, `web/client/word_hands_words.js`, `web/client/word_trellis_words.js`
 
 | | |
 |---|---|
-| **What** | Which strings count as words in Word builder, the crossword, the jumble and Word Hands. Word Hands also takes the second, bigger list |
-| **Source** | [SCOWL](http://wordlist.aspell.net/) (Spell Checker Oriented Word Lists) 2020.12.07, Kevin Atkinson: sizes up to 50 for the first file, up to 70 for the second. The second also has ENABLE (`enable1.txt`, 172,823 words, by Alan Beale and M. Cooper), from [dolph/dictionary](https://github.com/dolph/dictionary), fetched 2026-12-23 |
-| **Licence** | SCOWL's own permissive terms (use, copy, change, distribute and sell, with the notice kept). The whole Copyright file is in the head of each of the two files. ENABLE is public domain ("herewith formally released into the Public Domain"); its makers ask for credit, and the file's head gives it |
-| **Made by** | `web/tools/word_builder_lists.py` and `web/tools/word_hands_list.py`, which filter it (letters a to z, a length, slurs out) |
+| **What** | Which strings count as words in Word builder, the crossword, the jumble, Word Hands and Word Trellis. Word Hands also takes the second, bigger list. The third is the words Word Trellis asks for: 17,682 of 3 to 7 letters, in two lists by how common they are |
+| **Source** | [SCOWL](http://wordlist.aspell.net/) (Spell Checker Oriented Word Lists) 2020.12.07, Kevin Atkinson: sizes up to 50 for the first file, up to 70 for the second, up to 35 for the third. The second also has ENABLE (`enable1.txt`, 172,823 words, by Alan Beale and M. Cooper), from [dolph/dictionary](https://github.com/dolph/dictionary), fetched 2026-12-23 |
+| **Licence** | SCOWL's own permissive terms (use, copy, change, distribute and sell, with the notice kept). The whole Copyright file is in the head of each of the three files. ENABLE is public domain ("herewith formally released into the Public Domain"); its makers ask for credit, and the file's head gives it |
+| **Made by** | `web/tools/word_builder_lists.py`, `web/tools/word_hands_list.py` and `web/tools/word_trellis_list.py`, which filter it (letters a to z, a length, slurs out) |

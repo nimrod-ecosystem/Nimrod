@@ -769,6 +769,19 @@ export const CATALOG = [
       + 'what words mean, and trivia questions. Touch the letters, type them, pick them with one switch, or say the word. “Show me a letter” helps when you are stuck. There is no timer, and '
       + 'the puzzle is kept until it is finished.',
   },
+  // 2026-12-23: crossing words made from one ring of letters.
+  {
+    type: 'word_trellis',
+    stage: 'beta',
+    title: 'Word Trellis',
+    group: 'practice',
+    use: 'answer',
+    lead: 'Make words from a ring of letters, and fill a grid of crossing words with them.',
+    needs: 'Nothing. The words are built in.',
+    why: 'The empty squares show how long each word is, and the words you find fill in letters of the others. There are four levels, with 5, 6 or 7 letters. '
+      + 'Slide across the letters, touch them, type them, say the word, or use one switch. A real word that is not in the grid is a bonus. '
+      + '“Show me a letter” helps when you are stuck. There is no timer, and the puzzle is kept until it is finished.',
+  },
   {
     type: 'brain_games',
     stage: 'beta',

@@ -253,6 +253,8 @@ export const ROUTES = {
   // 2026-12-22, row 2.712.
   'play-crossword': { topic: 'crossword/play', payload: { game: 'crossword' }, label: 'Play Crossword',
     phrases: ['play crossword', 'play the crossword', 'crossword'] },
+  'play-word-trellis': { topic: 'word_trellis/play', payload: { game: 'word_trellis' }, label: 'Play Word Trellis',
+    phrases: ['play word trellis', 'word trellis'] },
   'play-brain': { topic: 'brain_games/play', payload: { game: 'mix' }, label: 'Play Brain games',
     phrases: ['play brain games', 'brain games'] },
   // 2026-10-06: Quiz mix, every kind of question in one game.

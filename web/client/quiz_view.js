@@ -197,7 +197,11 @@ export function ensureQuizStyle(doc = (typeof document !== 'undefined' ? documen
  *                      — added for row 2.66 (the after-answer screen's parts, `afterAnswerHtml`), each optional:
  *                      moreHtml(s, cfg)     what the other answers meant
  *                      sourceHtml(s, cfg)   where the answer comes from (shown only after the answer)
- *                      pointsHtml(s, cfg)   the points this answer earned (Quiz mix's "+2 points for Ann") }
+ *                      pointsHtml(s, cfg)   the points this answer earned (Quiz mix's "+2 points for Ann")
+ *                      — added for Word Trellis (2026-12-23), whose one question is a whole puzzle of words:
+ *                      scoreValue(s, cfg)   the number a scoreboard shows, when it is not the questions right
+ *                      A board key with `off: true` is drawn as used (`data-off`) and does nothing when touched;
+ *                      `api.award({ item, answer })` pays a right answer's points for a part of a question. }
  *   spec.extraTopics { next: [...], prev: [...], select: [...], skip: [...] } — more bus topics that
  *                    drive the same moves (Math keeps `algebra/submit` answering as select)
  *   spec.startGate   true: open waiting for Start (the header). Absent = starts at once, as before.
@@ -352,7 +356,7 @@ export function quizModule(spec) {
     const boardActive = () => engine.snapshot().phase === 'asking' && !!engine.entryMode();
 
     function handleKey(k) {
-      if (!k) return;
+      if (!k || k.off) return;
       // A key the VIEW owns, not the engine (row 2.45: the word builder's Hint and New letters, the
       // order game's Ready). Absent from every older board, so they are unchanged.
       if (k.view != null) { try { view.onKey?.(k, api); } catch (err) { console.error(`${type}: key`, err); } return; }
@@ -463,6 +467,8 @@ export function quizModule(spec) {
       begun: () => begun, paused: () => paused, start: () => begin(),
       // Say a line through the panel's own voice (silent before Start, while paused, or with speech off).
       say: (text) => say([text]),
+      // Part of a question answered right: its points and its sound (Word Trellis: one word of the puzzle).
+      award: ({ item, answer }) => { award({ amount: Number(cfg.correctPoints) || 0, game: engine.game(), item, answer }); chime(); },
     };
 
     function ensureSkeleton() {
@@ -514,7 +520,7 @@ export function quizModule(spec) {
           const on = b.mode === 'keys' ? b.index === flat : (entered && b.col === ci);
           flat += 1;
           const attr = k.key != null ? `data-letter="${esc(k.key)}"` : `data-cmd="${esc(k.cmd)}"`;
-          return `<button type="button" class="qz-key" ${attr} data-k="${ri}.${ci}"${on ? ' data-on="1"' : ''}>${esc(k.label)}</button>`;
+          return `<button type="button" class="qz-key" ${attr} data-k="${ri}.${ci}"${k.off ? ' data-off="1"' : ''}${on ? ' data-on="1"' : ''}>${esc(k.label)}</button>`;
         }).join('');
         const back = entered ? `<button type="button" class="qz-key" data-rowback${b.col >= row.length ? ' data-on="1"' : ''}>Back</button>` : '';
         return `<div class="qz-row" data-row="${ri}"${rowOn ? ' data-on="1"' : ''}>${keys}${back}</div>`;
@@ -541,7 +547,7 @@ export function quizModule(spec) {
         try {
           const detail = view.scoreDetail ? String(view.scoreDetail(s, cfg) || '')
             : (s.asked ? `${s.rightCount} of ${s.asked}` : '');
-          score?.set(s.rightCount, { detail });
+          score?.set(view.scoreValue ? Number(view.scoreValue(s, cfg)) || 0 : s.rightCount, { detail });
         } catch (err) { console.error(`${type}: score`, err); }
       }
       // A new question or a new phase starts the board over, at the top.

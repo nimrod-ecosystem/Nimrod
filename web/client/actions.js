@@ -871,6 +871,9 @@ export const MODULE_VERBS = {
   // Row 2.712: crossword. next/prev walk the letters and buttons, select presses one, back undoes a letter.
   crossword:     { next: 'crossword/next', prev: 'crossword/prev', select: 'crossword/select', back: 'crossword/back',
                    play: 'crossword/resume', pause: 'crossword/pause' },
+  // Word Trellis (2026-12-23): the same moves as the crossword.
+  word_trellis:  { next: 'word_trellis/next', prev: 'word_trellis/prev', select: 'word_trellis/select', back: 'word_trellis/back',
+                   play: 'word_trellis/resume', pause: 'word_trellis/pause' },
   // Row 2.45: brain games. next/prev walk the offered answers (or things to pick), select answers, back skips.
   brain_games:   { next: 'brain_games/next', prev: 'brain_games/prev', select: 'brain_games/select', back: 'brain_games/skip',
                    play: 'brain_games/resume', pause: 'brain_games/pause' },
