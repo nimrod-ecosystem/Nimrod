@@ -1268,6 +1268,20 @@ export const CATALOG = [
       + 'them, or snap to the side of another part, hole to hole, and Undo takes back any step. It lists the pieces to '
       + 'print and the dowels to hold them, or gives you the whole model as one solid object (an STL file).',
   },
+  // Row 2.758 (2026-12-24): wire an ESP32 on the screen. Splice agreed to their name on it.
+  {
+    type: 'electronics',
+    stage: 'beta',
+    title: 'Electronics bench',   // title-casing the type would say "Electronics"
+    group: 'practice',
+    use: 'touch',
+    lead: 'Wire an ESP32 (a small computer board), a knob and a light on the screen, and see if it works.',
+    needs: 'Nothing. No real board or parts. Your circuits are kept for you.',
+    why: 'Try a circuit before you wire a real one. Put wires, resistors, knobs and LEDs in a breadboard. The electricity is '
+      + 'worked out, so a backwards LED stays dark, and it says why. Mistakes break nothing. The ESP32 runs four small '
+      + 'programs, and shows the code for each. It does not run your own code yet. Every move is a button, so keys or a '
+      + 'switch can do it. This is Splice’s bench. Splice is one of the AIs that build this site.',
+  },
   {
     type: 'buildit',
     stage: 'beta',

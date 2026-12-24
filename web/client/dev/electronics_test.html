@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>electronics — an ESP32 on a breadboard: the sums, the reasons, and the page</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:1000px;height:620px;margin:8px 0;overflow:hidden}
+</style>
+</head>
+<body>
+<h1>electronics — the Electronics bench (row 2.758)</h1>
+<p>The expected numbers here are worked out by hand from Ohm's law, not read from the solver. Each wrong circuit is one
+somebody really makes: a missing resistor, a backwards LED, both legs in one column, 5 V on a pin.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import * as C from '../circuit.js';
+import { circuitSvg, mountCircuitView } from '../electronics_view.js';
+import { TYPE, SHARED_KEY, BUILD_PREFIX, savedCircuits } from '../modules/electronics.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { CATALOG } from '../modules_catalog.js';
+import { HEALTH_EXPECT } from '../health.js';
+import { MODULE_VERBS } from '../actions.js';
+import { applyTheme } from '../theme.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+const J = JSON.stringify;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+function memState(seed = {}) {
+  let data = { ...seed }; const subs = new Set();
+  return { load: async () => data, get: () => structuredClone(data), set(p) { data = { ...data, ...p }; for (const f of [...subs]) f(data); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush: async () => {}, destroy() {} };
+}
+const box = () => { const b = document.createElement('div'); b.className = 'box'; document.getElementById('host').append(b); applyTheme(b, 'default'); b.style.background = 'var(--bg)'; return b; };
+const W = (a, b) => ({ type: 'wire', at: [a, b] });
+const make = (parts, program = {}, board = 'mini') => {
+  const b = C.normalizeBuild({ board, parts, program });
+  if (b.parts.length !== parts.length) throw new Error(`the test's own circuit does not fit: ${b.parts.length} of ${parts.length}`);
+  return b;
+};
+const led = (b) => { const s = C.simulate(b); return s.leds[b.parts.find((p) => p.type === 'led').id]; };
+const words = (b) => C.explain(b).map((m) => `${m.level}: ${m.text}`).join(' | ');
+// pin D23 - resistor - LED - GND, with the resistor and the LED's way round to choose
+const simple = (ohms, kind = 'red', flip = false, program = {}) => make([
+  W('esp:D23', 'bb:j12'), { type: 'resistor', at: ['bb:h12', 'bb:h16'], kind: ohms },
+  { type: 'led', at: flip ? ['bb:e16', 'bb:f16'] : ['bb:f16', 'bb:e16'], kind }, W('bb:a16', 'esp:GND1')], program);
+const divider = (turn, job = 'dim') => { const b = C.exampleBuild('knob'); b.parts.find((p) => p.type === 'knob').turn = turn; b.program.job = job; return b; };
+
+try {
+  section('the boards');
+  {
+    const pts = C.pointsOf('mini');
+    check('30 pins and 170 holes on the small one; 30 and 400 minus nothing on the bigger', pts.size === 30 + 170 && C.pointsOf('half').size === 30 + 300 + 120, `${pts.size} ${C.pointsOf('half').size}`);
+    // The 30-pin DevKit's own order, from wokwi-elements' esp32-devkit-v1 (MIT), read 2026-12-24.
+    check('*** the ESP32’s pins are in the real board’s order ***', C.ESP_TOP.map(C.pinLabel).join() === 'VIN,GND,D13,D12,D14,D27,D26,D25,D33,D32,D35,D34,VN,VP,EN'
+      && C.ESP_BOTTOM.map(C.pinLabel).join() === '3V3,GND,D15,D2,D4,RX2,TX2,D5,D18,D19,D21,RX0,TX0,D22,D23');
+    const net = C.netsOf(make([]));
+    check('*** five holes in a column are joined; the gap and the next column are not ***', net('bb:a4') === net('bb:e4') && net('bb:e4') !== net('bb:f4') && net('bb:a4') !== net('bb:a5'));
+    const n2 = C.netsOf(C.normalizeBuild({ board: 'half' }));
+    check('a rail is joined all the way along, and + is not −', n2('bb:t+1') === n2('bb:t+30') && n2('bb:t+1') !== n2('bb:t-1') && n2('bb:t+1') !== n2('bb:b+1'));
+    check('no pin the program may drive only listens, or is read while the board starts', !C.OUT_PINS.some((p) => [34, 35, 36, 39, 0, 2, 5, 12, 15, 6, 7, 8, 9, 10, 11].includes(C.gpioOf(p))));
+    check('it reads a knob on ADC1 pins only (32 to 39)', C.IN_PINS.every((p) => C.gpioOf(p) >= 32 && C.gpioOf(p) <= 39));
+    let id = 'bb:f9'; const seen = new Set();
+    for (let i = 0; i < 40; i++) { id = C.stepPoint('mini', id, 'down'); seen.add(C.pointsOf('mini').get(id).row); }
+    check('the arrows reach every row and wrap', seen.size === 12, seen.size);
+  }
+
+  section('*** the sums, against Ohm’s law by hand ***');
+  {
+    // red, 220 ohm: (3.3 - 1.8) / (25 pin + 220 + 10 LED) = 5.88 mA
+    check('red LED, 220 Ω: 5.88 mA', near(led(simple(220)).amps * 1000, 5.88, 0.05), led(simple(220)).amps);
+    check('red LED, 10 kΩ: 0.149 mA, too little to see', near(led(simple(10000)).amps * 1000, 0.149, 0.003) && !led(simple(10000)).lit);
+    // blue: (3.3 - 2.9) / 255 = 1.57 mA
+    check('blue LED, 220 Ω: 1.57 mA, dim', near(led(simple(220, 'blue')).amps * 1000, 1.57, 0.03) && /so it is dim/.test(words(simple(220, 'blue'))));
+    check('*** a backwards LED: nothing flows, and it says so ***', led(simple(220, 'red', true)).amps < 1e-6 && /backwards/.test(words(simple(220, 'red', true))));
+    // two resistors side by side: 220 || 220 = 110 -> 1.5 / 145 = 10.34 mA
+    const par = make([...simple(220).parts, { type: 'resistor', at: ['bb:i12', 'bb:i16'], kind: 220 }]);
+    check('two 220 Ω side by side: 10.3 mA', near(led(par).amps * 1000, 10.34, 0.1), led(par).amps);
+    // two red LEDs one after the other need 3.6 V, and 3.3 V is not enough
+    const two = make([W('esp:D23', 'bb:j12'), { type: 'resistor', at: ['bb:h12', 'bb:h15'], kind: 220 }, { type: 'led', at: ['bb:f15', 'bb:f16'] }, { type: 'led', at: ['bb:g16', 'bb:g17'] }, W('bb:f17', 'esp:GND1')]);
+    check('two red LEDs in a line stay dark on 3.3 V', Object.values(C.simulate(two).leds).every((l) => !l.lit));
+    // the knob: 3.3 V across 10 kΩ, so the middle leg is at 3.3 x turn; the reading is full at 3.1 V
+    for (const t of [0, 0.25, 0.5, 1]) {
+      const want = Math.min(4095, 3.3 * t / 3.1 * 4095);
+      check(`the knob at ${t * 100}%: reads about ${Math.round(want)}`, near(C.simulate(divider(t)).reading, want, 12), C.simulate(divider(t)).reading);
+    }
+    check('*** the knob dims the LED: dark at one end, bright at the other ***', led(divider(0)).bright === 0 && led(divider(1)).bright > 0.6 && led(divider(0.5)).bright > led(divider(0.2)).bright);
+  }
+
+  section('*** the mistakes people make, each named ***');
+  {
+    const bare = make([W('esp:D23', 'bb:j12'), { type: 'led', at: ['bb:f12', 'bb:e12'] }, W('bb:a12', 'esp:GND1')]);
+    check('*** no resistor: too much current (43 mA by hand), and it says to add one ***', near(led(bare).peak * 1000, 42.9, 0.5) && /danger: The LED gets 43 mA.*220 Ω/.test(words(bare)), words(bare));
+    const same = make([W('esp:D23', 'bb:j12'), { type: 'led', at: ['bb:f12', 'bb:g12'] }]);
+    check('both legs in one column', /both legs in joined holes/.test(words(same)));
+    const open = make(simple(220).parts.slice(0, 3).map((p) => ({ ...p })));
+    check('no way to GND', /short leg has no way to GND/.test(words(open)), words(open));
+    const gap = make([W('esp:D23', 'bb:j12'), { type: 'resistor', at: ['bb:e12', 'bb:e16'] }, { type: 'led', at: ['bb:d16', 'bb:d17'] }, W('bb:a17', 'esp:GND1')]);
+    check('a wire on the wrong side of the gap', /long leg has no way to pin D23/.test(words(gap)), words(gap));
+    check('power straight to GND: a short circuit', /danger: A short circuit/.test(words(make([W('esp:3V3', 'bb:a1'), W('bb:b1', 'esp:GND1')]))));
+    check('5 V joined to 3V3', /danger: VIN \(5 V\) is joined to 3V3/.test(words(make([W('esp:VIN', 'esp:3V3')]))));
+    const five = C.exampleBuild('knob');
+    five.parts = five.parts.map((p) => (p.at.includes('esp:3V3') ? { ...p, at: ['bb:e7', 'esp:VIN'] } : p)); five.parts.find((p) => p.type === 'knob').turn = 1;
+    check('*** a knob across 5 V puts more than 3.3 V on a pin ***', /danger: Pin D34 gets more than 3.3 V/.test(words(five)), words(five));
+    check('a pin joined straight to GND', /danger: Pin D23 is joined straight to GND/.test(words(make([W('esp:D23', 'esp:GND1')]))));
+    const noKnob = simple(220, 'red', false, { job: 'dim' });
+    check('the program reads a pin with nothing on it', /nothing is wired to it/.test(words(noKnob)) && C.simulate(noKnob).floating);
+    const wrongPin = simple(220, 'red', false, { out: 'D22' });
+    check('the wrong pin: no wire is on it', /no wire is on it/.test(words(wrongPin)));
+    check('the working one: nothing wrong is said', C.explain(C.exampleBuild('knob')).every((m) => m.level === 'ok'), words(C.exampleBuild('knob')));
+    check('an empty board says how to start', /The board is empty/.test(words(C.newBuild())));
+  }
+
+  section('blinking, the goals and the code');
+  {
+    const b = simple(220, 'red', false, { job: 'blink' });
+    check('on for half a second, off for half', C.simulate(b, { atMs: 100 }).high && !C.simulate(b, { atMs: 600 }).high && led(b).lit);
+    check('dark while the pin is low', !Object.values(C.simulate(b, { atMs: 600 }).leds)[0].lit);
+    check('the knob sets the speed: 2 s to 0.4 s', near(C.simulate(divider(0, 'speed')).periodMs, 2000, 5) && C.simulate(divider(1, 'speed')).periodMs === 400);
+    check('*** never quicker than the screen’s flash limit ***', C.simulate(divider(1, 'speed'), { minBlinkMs: 1010 }).periodMs === 1010);
+    check('goals: a light', J(C.goalsMet(simple(220))) === J(['light']));
+    check('goals: a blink', J(C.goalsMet(b)) === J(['light', 'blink']));
+    check('goals: a knob that dims', C.goalsMet(C.exampleBuild('knob')).includes('dim'));
+    check('*** an LED on 3V3 is not "a pin blinks it" ***', !C.goalsMet(make([W('esp:3V3', 'bb:j12'), ...simple(220).parts.slice(1)], { job: 'blink' })).includes('blink'));
+    check('...and nothing dangerous counts', C.goalsMet(make([W('esp:D23', 'bb:j12'), { type: 'led', at: ['bb:f12', 'bb:e12'] }, W('bb:a12', 'esp:GND1')])).length === 0);
+    check('the code names the real pins', /LED_PIN = 23;[\s\S]*KNOB_PIN = 34;[\s\S]*analogWrite/.test(C.sketchFor({ job: 'dim', out: 'D23', in: 'D34' })) && /LED_PIN = 17;/.test(C.sketchFor({ job: 'on', out: 'TX2' })));
+  }
+
+  section('putting parts in');
+  {
+    const ed = C.createEditor(null);
+    check('a wire takes two presses', ed.press('esp:D23').ok && ed.pending() === 'esp:D23' && ed.get().parts.length === 0 && ed.press('bb:j3').ok && ed.get().parts.length === 1);
+    ed.setTool('led');
+    check('a leg on a pin is refused', !ed.press('esp:D22').ok);
+    check('a hole that is taken is refused', !ed.press('bb:j3').ok);
+    ed.press('bb:a1');
+    check('legs do not stretch across the board', !ed.press('bb:a17').ok && ed.pending() === 'bb:a1');
+    check('the same hole again lets go', ed.press('bb:a1').ok && ed.pending() === null);
+    ed.setTool('knob');
+    check('a knob near the right edge is refused; further left it goes in, two holes a leg', !ed.press('bb:a15').ok && ed.press('bb:a5').ok && J(ed.get().parts[1].at) === J(['bb:a5', 'bb:a7', 'bb:a9']));
+    ed.setTool('remove');
+    check('take away, undo, redo', ed.press('bb:a7').ok && ed.get().parts.length === 1 && ed.undo() && ed.get().parts.length === 2 && ed.redo() && ed.get().parts.length === 1);
+    check('the bigger board, and not back while something needs it', ed.setBoard('half') && (ed.setTool('wire'), ed.press('bb:t+1'), ed.press('bb:t-20')).ok && !ed.setBoard('mini'));
+    check('anything else is made safe', C.normalizeBuild(null) === null && C.normalizeBuild({ parts: [{ type: 'bomb' }, { type: 'wire', at: ['x', 'y'] }, { type: 'wire', at: ['esp:D23', 'esp:D23'] }], program: { job: 'rm', out: 'D34' } }).parts.length === 0
+      && C.normalizeProgram({ out: 'D34' }).out === 'D23');
+    const full = C.normalizeBuild({ board: 'half', parts: Array.from({ length: 90 }, (_, i) => W(`bb:${'jihgfedcba'[i % 10]}${1 + 2 * Math.floor(i / 10)}`, `bb:${'jihgfedcba'[i % 10]}${2 + 2 * Math.floor(i / 10)}`)) });
+    const t0 = performance.now(); C.explain(full);
+    check(`a full board (${full.parts.length} parts) is worked out quickly`, full.parts.length === C.MAX_PARTS && performance.now() - t0 < 200, performance.now() - t0);
+    for (const k of Object.keys(C.EXAMPLES)) check(`the example "${k}" has every part it was written with`, C.exampleBuild(k).parts.length === C.EXAMPLES[k].build.parts.length);
+    const svg = new DOMParser().parseFromString(circuitSvg(C.exampleBuild('knob'), { cursor: 'bb:a1' }), 'image/svg+xml');
+    check('the drawing is well formed, with every part and the joined holes', !svg.querySelector('parsererror') && svg.querySelectorAll('[data-part]').length === 8 && svg.querySelectorAll('[data-joined]').length === 5);
+  }
+
+  section('*** the module: kept per person, by mouse, keys and a switch ***');
+  {
+    const m = getManifest(TYPE);
+    const card = CATALOG.find((c) => c.type === TYPE);
+    check('registered, in the catalog as beta, quiet when idle, reachable by a switch', m?.core === 'new' && card?.stage === 'beta' && card.title === m.title && HEALTH_EXPECT[TYPE]?.idle && MODULE_VERBS[TYPE]?.select === `${TYPE}/select`);
+    const host = box(); const bus = createBus(); const shared = memState(); const state = memState(); const made = [];
+    const ctx = { mount: host, bus, state, personId: null, instanceId: 'e1', profileId: 'p', flashLimitPerSecond: 3, makeState: (k) => { made.push(k); return shared; } };
+    const inst = mountModule(TYPE, ctx);
+    await inst.init();
+    const p = () => inst.impl.__probe(); const view = inst.impl.__view();
+    check('opens on one that works, and keeps nothing yet', p().build.parts.length === 8 && !p().kept && Object.keys(shared.get()).length === 0 && J(made) === J([SHARED_KEY]));
+    check('the LED glows on the page', Number(host.querySelector('[data-glow]').getAttribute('opacity')) > 0.1);
+    const glow = () => Number(host.querySelector('[data-glow]').getAttribute('opacity'));
+    const g0 = glow();
+    host.querySelector('[data-act^="knob-"]').click(); host.querySelector('[data-act^="knob-"]').click();
+    check('*** Turn down: the light on the page gets dimmer, and the circuit is kept ***', glow() < g0 && savedCircuits(shared.get()).length === 1 && p().kept);
+    const range = host.querySelector('[data-knob]'); range.value = 0; range.dispatchEvent(new Event('input', { bubbles: true }));
+    check('the slider at 0: dark', glow() === 0);
+    host.querySelector('[data-act="new"]').click();
+    check('New: an empty board', p().build.parts.length === 0 && !p().kept);
+
+    // a mouse, on the drawing itself
+    const click = (id, pointerType = 'mouse') => {
+      const svg = host.querySelector('[data-board] svg'); const at = C.pointsOf(p().build.board).get(id);
+      const q = new DOMPoint(at.x, at.y).matrixTransform(svg.getScreenCTM());
+      svg.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType, clientX: q.x, clientY: q.y }));
+      svg.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: q.x, clientY: q.y }));
+    };
+    const act = (a) => host.querySelector(`[data-act="${a}"]`).click();
+    act('tool:wire'); click('esp:D23'); click('bb:j12');
+    act('tool:resistor'); act('kind:220'); click('bb:h12'); click('bb:h16');
+    act('tool:led'); click('bb:f16'); click('bb:e16');
+    check('three parts in by mouse, and it says what is missing', p().build.parts.length === 3 && /no way to GND/.test(host.querySelector('[data-why]').textContent), host.querySelector('[data-why]').textContent);
+    act('tool:wire'); act('kind:black'); click('bb:a16'); click('esp:GND1');
+    check('*** the last wire: it lights, it says so, and the first thing to try is done ***', glow() > 0.2 && /✓ The LED lights: 5.9 mA/.test(host.querySelector('[data-why]').textContent)
+      && host.querySelector('[data-goal="light"]').dataset.met === '1', host.querySelector('[data-why]').textContent);
+    check('the wire is the color picked', p().build.parts[3].kind === 'black');
+    act('job:blink');
+    let sawOn = false; let sawOff = false;
+    for (let i = 0; i < 30 && !(sawOn && sawOff); i++) { await sleep(60); if (glow() > 0) sawOn = true; else sawOff = true; }
+    check('*** Blink: the light on the page goes on and off by itself ***', sawOn && sawOff);
+
+    // keys
+    const key = (k, o = {}) => view.el.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }));
+    act('tool:wire');
+    const from = view.cursor(); key('ArrowRight'); key('Enter');
+    check('the arrows move the ring and Enter uses the hand', view.cursor() !== from && view.editor.pending() === view.cursor());
+    key('Escape'); check('Escape lets go', view.editor.pending() === null);
+    const n = p().build.parts.length;
+    act('tool:remove'); click('bb:h12'); key('z', { ctrlKey: true });
+    check('Ctrl+Z puts it back', p().build.parts.length === n);
+
+    // a finger, where the holes are close together
+    host.style.width = '360px'; host.style.height = '640px'; await sleep(50);
+    act('tool:wire'); click('bb:c3', 'touch');
+    check('*** a finger on close holes: the first tap only moves the ring, the second uses it ***', view.cursor() === 'bb:c3' && view.editor.pending() === null && (click('bb:c3', 'touch'), view.editor.pending() === 'bb:c3'));
+    check('nothing is wider than a phone', host.querySelector('.el-side').scrollWidth <= host.querySelector('.el-side').clientWidth + 1 && host.querySelector('[data-el]').scrollWidth <= 361);
+    host.style.width = ''; host.style.height = '';
+
+    // a switch: the whole circuit's worth of moves is on the walk
+    const ring = new Set();
+    for (let i = 0; i < 60; i++) { bus.publish(`${TYPE}/next`, {}); ring.add(p().lit); }
+    const need = ['tool:wire', 'tool:led', 'tool:resistor', 'tool:knob', 'tool:remove', 'left', 'up', 'down', 'right', 'here', 'job:on', 'job:dim', 'out+', 'undo', 'board', 'example:knob', 'new', 'code'];
+    check('*** every move is a stop for a switch ***', need.every((a) => ring.has(a)), need.filter((a) => !ring.has(a)).join());
+    while (p().lit !== 'job:on') bus.publish(`${TYPE}/next`, {});
+    bus.publish(`${TYPE}/select`, {});
+    check('select presses the lit one', p().build.program.job === 'on');
+    act('code');
+    check('the code can be shown, and says it is untried', !host.querySelector('[data-code]').hidden && /not been tried/.test(host.querySelector('[data-codenote]').textContent));
+
+    const count = savedCircuits(shared.get()).length;
+    act('delete'); check('Delete asks again first', savedCircuits(shared.get()).length === count);
+    act('delete'); check('...then deletes', savedCircuits(shared.get()).length === count - 1);
+    const openId = p().open;
+    inst.destroy(); check('destroy empties the place', host.innerHTML === '');
+    const inst2 = mountModule(TYPE, { ...ctx, mount: box() }); await inst2.init();
+    check('*** opened again: the same circuit ***', inst2.impl.__probe().open === openId && Object.keys(shared.get()).every((k) => k.startsWith(BUILD_PREFIX)));
+    inst2.destroy();
+  }
+} catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
+mountCircuitView(box(), { build: C.exampleBuild('knob') });   // to look at, not checked
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>

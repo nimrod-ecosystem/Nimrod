@@ -828,6 +828,11 @@ export const MODULE_VERBS = {
   brickbuilder:  { next: 'brickbuilder/next', prev: 'brickbuilder/prev', select: 'brickbuilder/select',
                    left: 'brickbuilder/left', right: 'brickbuilder/right', up: 'brickbuilder/up', down: 'brickbuilder/down',
                    launch: 'brickbuilder/put' },
+  // Row 2.758, the Electronics bench: next / prev walk every button, select presses the lit one; left / right / up / down
+  // move the ring a hole; launch uses what is in the hand there.
+  electronics:   { next: 'electronics/next', prev: 'electronics/prev', select: 'electronics/select',
+                   left: 'electronics/left', right: 'electronics/right', up: 'electronics/up', down: 'electronics/down',
+                   launch: 'electronics/here' },
   // brick games (2026-10-10, row 2.76): Stack to the line is ONE press - select, next, prev, down and launch all drop the
   // sliding brick, so whatever one switch is bound to plays it; back and pause pause, play starts or goes on. Brick
   // mosaic: select (and launch, down) lays a row at once or finishes the picture, next is the next picture, play starts.

@@ -1,0 +1,377 @@
+// electronics_view.js — THE BREADBOARD ON A PAGE: the boards and parts drawn, and every move as a press (row 2.758).
+//
+// The circuit, the solver and the words are circuit.js; this file draws them and turns presses into them. Used by
+// modules/electronics.js.
+//
+// *** HOW A PERSON WIRES (one rule for every input, argued). ***
+//   There is something in your HAND (a wire, an LED, a resistor, a knob, or "Take away") and a CURSOR, a ring round one
+//   hole or pin. A part with two ends takes two presses: one end, then the other.
+//   MOUSE: a click uses the hand at that hole.  KEYS: the arrows move the ring, Enter or Space uses the hand, Escape lets
+//   go, Delete takes away, Ctrl+Z / Ctrl+Y undo and redo.
+//   TOUCH: the same as a click where the holes are far enough apart for a finger (TOUCH_PX). Closer than that, a tap
+//   moves the ring and a second tap on the same hole uses the hand, so a near miss costs nothing.
+//   A SWITCH OR A DIAL (next / previous / select): control_walk.js walks every button, so every move here is reachable.
+//   AGAINST dragging a wire: it is the hardest thing for a shaky hand and impossible with a switch, and two presses are
+//   the same work. It could be added for the mouse later.
+//
+// COLORS: a breadboard is white, an ESP32 board is black and a red wire is red whatever the theme, because the point is to
+// recognise the real one. Everything round the drawing (buttons, words, the ring) is the theme's.
+
+import {
+  PITCH, ESP_TOP, ESP_BOTTOM, BOARDS, PART_TYPES, PROGRAMS, OUT_PINS, IN_PINS, WIRE_COLOURS, LED_COLOURS, EXAMPLES, GOALS,
+  pointsOf, sizeOf, nearestPoint, stepPoint, pinLabel, ohmWords, createEditor, simulate, explain, goalsMet, sketchFor,
+} from './circuit.js';
+import { createControlWalk } from './control_walk.js';
+
+/** Holes closer together than this on the screen need a second tap from a finger: WCAG 2.5.8's smallest target. */
+export const TOUCH_PX = 24;
+/** One press of a knob's button: ten presses from end to end. */
+export const KNOB_STEP = 0.1;
+
+const STYLE_ID = 'electronics-style';
+const CSS = `
+.el{box-sizing:border-box;width:100%;height:100%;min-height:0;padding:.5rem;color:var(--text);font-family:var(--font);
+  container-type:size;outline:none;--el-edge:var(--border, #8a8470)}
+.el:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:-3px}
+.el *{box-sizing:border-box}
+.el [hidden]{display:none !important}
+.el-in{display:grid;gap:.4rem;height:100%;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.1fr) auto minmax(0,1fr)}
+@container (min-aspect-ratio: 5/4){
+  .el-in{grid-template-columns:minmax(0,1.6fr) minmax(15rem,1fr);grid-template-rows:auto minmax(0,1fr)}
+  .el-board{grid-row:1 / span 2}
+}
+.el-board{min-height:0;min-width:0;overflow:auto;border-radius:10px;background:var(--surface);cursor:pointer;display:flex}
+.el-board>svg{display:block;margin:auto;width:100%;height:100%;min-width:var(--el-min, 0)}
+.el-now{min-width:0}
+.el-now p{margin:0 0 .15rem}
+.el-say{min-height:1.4em;font-weight:700;color:var(--text-strong, var(--text))}
+.el-why{font-weight:600}
+.el-side{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.5rem;padding:.15rem}
+.el-row{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.el-lab{flex-basis:100%;margin:.1rem 0 0;font-weight:700;color:var(--text-strong, var(--text))}
+.el-btn{min-height:44px;min-width:44px;padding:.15em .7em;border-radius:10px;border:2px solid var(--el-edge);background:var(--surface);
+  color:var(--text-strong, var(--text));font:700 1rem/1.1 var(--font);cursor:pointer}
+.el-btn[disabled]{opacity:.45;cursor:default}
+.el-btn[aria-pressed="true"]{border-width:4px;border-color:var(--text-strong, currentColor)}
+.el-btn.is-scan{outline:4px solid var(--scan-ring, var(--focus, currentColor));outline-offset:2px}
+.el-dot{display:inline-block;width:.9em;height:.9em;border-radius:50%;margin-right:.35em;vertical-align:-.1em;border:1px solid currentColor}
+.el-row input[type=range]{flex:1 1 6rem;min-width:5rem;min-height:44px;accent-color:var(--accent)}
+.el-list{margin:0;padding-left:1.2em;flex-basis:100%}
+.el-code{flex-basis:100%;margin:0;padding:.5rem;overflow:auto;border:1px solid var(--el-edge);border-radius:8px;background:var(--surface);
+  color:var(--text);font:.85rem/1.4 ui-monospace,Consolas,monospace;user-select:text}
+`;
+function ensureStyle(doc) {
+  if (doc.getElementById(STYLE_ID)) return;
+  const el = doc.createElement('style');
+  el.id = STYLE_ID; el.textContent = CSS;
+  doc.head.append(el);
+}
+
+const n1 = (v) => Math.round(v * 10) / 10;
+
+// ---- the drawing ---------------------------------------------------------------------------------------------------------
+/** The boards alone: the ESP32, the breadboard, every hole and every pin's name. */
+function boardsSvg(board) {
+  const pts = pointsOf(board);
+  const { w, h } = sizeOf(board);
+  const holes = [...pts.values()].filter((p) => p.id.startsWith('bb:'));
+  const top = Math.min(...holes.map((p) => p.y)); const bottom = Math.max(...holes.map((p) => p.y));
+  let s = `<rect x="6" y="${top - 8}" width="${w - 12}" height="${bottom - top + 16}" rx="4" fill="#f4f1e8" stroke="#b9b4a4"/>`;
+  const gap = pts.get('bb:f1').y + PITCH;
+  s += `<rect x="6" y="${gap - 2}" width="${w - 12}" height="4" fill="#d8d3c4"/>`;
+  for (const p of holes) {
+    const rail = /^bb:[tb]([+-])/.exec(p.id);
+    s += `<rect x="${p.x - 1.7}" y="${p.y - 1.7}" width="3.4" height="3.4" rx=".8" fill="${rail ? (rail[1] === '+' ? '#a32c27' : '#27468f') : '#4a463c'}"/>`;
+  }
+  for (const l of 'jihgfedcba') { const p = pts.get(`bb:${l}1`); s += `<text x="${p.x - 5.6}" y="${p.y + 1.4}" font-size="3.8" text-anchor="middle" fill="#6b6557">${l}</text>`; }
+  for (let c = 1; c <= BOARDS[board].cols; c++) {
+    if (c !== 1 && c % 5) continue;
+    s += `<text x="${pts.get(`bb:f${c}`).x}" y="${gap - 3}" font-size="3.8" text-anchor="middle" fill="#6b6557">${c}</text>`;
+  }
+  // The ESP32: a black board, its silver radio can on the right, the USB socket on the left.
+  s += '<rect x="12" y="11" width="166" height="58" rx="3" fill="#20242a"/><rect x="6" y="33" width="14" height="14" rx="1.5" fill="#b8bcc2"/>'
+    + '<rect x="112" y="31" width="58" height="18" rx="1.5" fill="#b8bcc2"/><text x="141" y="42" font-size="6" text-anchor="middle" fill="#20242a" font-weight="700">ESP32</text>'
+    + '<text x="25" y="42" font-size="4.6" fill="#e8eaee">USB</text>';
+  for (const [row, dy] of [[ESP_TOP, 7.6], [ESP_BOTTOM, -4.6]]) {
+    for (const pin of row) {
+      const p = pts.get(`esp:${pin}`);
+      s += `<circle cx="${p.x}" cy="${p.y}" r="2" fill="#e2b93b" stroke="#7d6416" stroke-width=".5"/>`
+        + `<text x="${p.x}" y="${p.y + dy}" font-size="3.9" text-anchor="middle" fill="#fff">${pinLabel(pin)}</text>`;
+    }
+  }
+  return s;
+}
+
+const OHM_BANDS = { 220: ['#c0392b', '#c0392b', '#7a4a21'], 330: ['#e07b26', '#e07b26', '#7a4a21'], 1000: ['#7a4a21', '#1b1b1b', '#c0392b'], 10000: ['#7a4a21', '#1b1b1b', '#e07b26'] };
+function partSvg(p, pts) {
+  const [a, b, c] = p.at.map((id) => pts.get(id));
+  if (p.type === 'wire') {
+    // A wire hangs to one side of the straight line, so two wires between near places can be told apart.
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    const sag = Math.min(16, 4 + len * 0.12);
+    const mx = (a.x + b.x) / 2 - ((b.y - a.y) / len) * sag; const my = (a.y + b.y) / 2 + ((b.x - a.x) / len) * sag;
+    const d = `M${a.x} ${a.y}Q${n1(mx)} ${n1(my)} ${b.x} ${b.y}`;
+    const css = WIRE_COLOURS[p.kind].css;
+    return `<path d="${d}" fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" opacity=".75"/><path d="${d}" fill="none" stroke="${css}" stroke-width="2.4" stroke-linecap="round"/>`
+      + `<circle cx="${a.x}" cy="${a.y}" r="1.9" fill="${css}"/><circle cx="${b.x}" cy="${b.y}" r="1.9" fill="${css}"/>`;
+  }
+  if (p.type === 'resistor') {
+    const mx = (a.x + b.x) / 2; const my = (a.y + b.y) / 2;
+    const deg = n1(Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI);
+    return `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke="#8d9096" stroke-width="1.3"/><g transform="translate(${n1(mx)} ${n1(my)}) rotate(${deg})">`
+      + '<rect x="-8" y="-3" width="16" height="6" rx="2.6" fill="#dcc391" stroke="#8a7443" stroke-width=".6"/>'
+      + `${OHM_BANDS[p.kind].map((f, i) => `<rect x="${-5.2 + i * 3}" y="-3" width="1.5" height="6" fill="${f}"/>`).join('')}<rect x="5" y="-3" width="1.2" height="6" fill="#b8902e"/></g>`;
+  }
+  if (p.type === 'led') {
+    const mx = (a.x + b.x) / 2; const my = (a.y + b.y) / 2;
+    const css = LED_COLOURS[p.kind].css;
+    const len = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+    return `<path d="M${a.x} ${a.y}L${b.x} ${b.y}" stroke="#8d9096" stroke-width="1.3"/>`
+      + `<circle data-glow="${p.id}" cx="${mx}" cy="${my}" r="15" fill="${css}" opacity="0"/>`
+      + `<circle cx="${mx}" cy="${my}" r="6" fill="${css}" fill-opacity=".45" stroke="${css}" stroke-width="1"/>`
+      + `<circle data-lamp="${p.id}" cx="${mx}" cy="${my}" r="5" fill="#fff" opacity="0"/>`
+      + `<text x="${n1(a.x - ((b.y - a.y) / len) * 5)}" y="${n1(a.y + ((b.x - a.x) / len) * 5 + 2)}" font-size="6.5" font-weight="700" text-anchor="middle" fill="#1b1b1b">+</text>`;
+  }
+  const up = /^bb:[f-j]/.test(p.at[0]) ? -1 : 1;
+  const cy = b.y + up * 13;
+  const ang = (-135 + 270 * p.turn) * Math.PI / 180;
+  return `<path d="M${a.x} ${a.y}V${cy}M${b.x} ${b.y}V${cy}M${c.x} ${c.y}V${cy}" stroke="#8d9096" stroke-width="1.3"/>`
+    + `<rect x="${a.x - 3}" y="${cy - 9}" width="${c.x - a.x + 6}" height="18" rx="3" fill="#2f5fa8"/><circle cx="${b.x}" cy="${cy}" r="8" fill="#e6e7ea" stroke="#55585e"/>`
+    + `<path data-needle="${p.id}" d="M${b.x} ${cy}L${n1(b.x + Math.sin(ang) * 7)} ${n1(cy - Math.cos(ang) * 7)}" stroke="#1b1b1b" stroke-width="1.8" stroke-linecap="round"/>`;
+}
+
+/** The whole drawing. `cursor` and `pending` are holes; pure, so a build can be drawn anywhere. */
+export function circuitSvg(build, { cursor = null, pending = null } = {}) {
+  const pts = pointsOf(build.board);
+  const { w, h } = sizeOf(build.board);
+  const order = { resistor: 0, led: 1, knob: 2, wire: 3 };
+  let s = boardsSvg(build.board);
+  for (const p of [...build.parts].sort((x, y) => order[x.type] - order[y.type])) s += `<g data-part="${p.id}">${partSvg(p, pts)}</g>`;
+  if (pending) { const p = pts.get(pending); s += `<circle data-pending="" cx="${p.x}" cy="${p.y}" r="3.4" fill="var(--accent)" stroke="#fff" stroke-width="1"/>`; }
+  if (cursor) {
+    // The holes joined to this one, faintly: a breadboard's whole secret is which holes are one piece of metal.
+    const at = pts.get(cursor);
+    if (cursor.startsWith('bb:')) for (const p of pts.values()) if (p.net === at.net) s += `<circle data-joined="" cx="${p.x}" cy="${p.y}" r="3" fill="none" stroke="#2f7d4f" stroke-width=".9"/>`;
+    s += `<circle data-cursor="" cx="${at.x}" cy="${at.y}" r="5" fill="none" stroke="#fff" stroke-width="3"/><circle cx="${at.x}" cy="${at.y}" r="5" fill="none" stroke="#b3261e" stroke-width="1.5"/>`;
+  }
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${s}</svg>`;
+}
+
+// ---- the page ------------------------------------------------------------------------------------------------------------
+/**
+ * mountCircuitView(host, { build, onChange(build), onAct(act), extraHtml, minBlinkMs() }) -> view
+ * `onAct`: a button this view does not know (the module's own, in `extraHtml`). `minBlinkMs`: the screen's flash limit.
+ */
+export function mountCircuitView(host, opts = {}) {
+  const doc = host.ownerDocument;
+  ensureStyle(doc);
+  const ed = createEditor(opts.build);
+  let cursor = 'bb:f9';
+  let dead = false; let timer = 0; let touch = false; let codeOpen = false; let said = '';
+  const startedAt = performance.now();
+  const btn = (act, label, extra = '') => `<button type="button" class="el-btn" data-act="${act}"${extra}>${label}</button>`;
+
+  host.innerHTML = '<div class="el" data-el tabindex="0" role="group" aria-label="Electronics bench"><div class="el-in">'
+    + '<div class="el-board" data-board role="img"></div>'
+    + '<div class="el-now"><p class="el-say" data-say role="status" aria-live="polite"></p><p class="el-why" data-why></p></div>'
+    + '<div class="el-side">'
+    + `<div class="el-row"><p class="el-lab">In your hand</p>${Object.entries(PART_TYPES).map(([k, t]) => btn(`tool:${k}`, t.label)).join('')}${btn('tool:remove', 'Take away')}</div>`
+    + '<div class="el-row" data-kinds></div>'
+    + `<div class="el-row"><p class="el-lab">Where: <span data-where></span></p>${btn('left', '←', ' aria-label="Left"')}${btn('up', '↑', ' aria-label="Up"')}${btn('down', '↓', ' aria-label="Down"')}${btn('right', '→', ' aria-label="Right"')}${btn('here', 'Use this hole')}</div>`
+    + '<div data-knobs></div>'
+    + `<div class="el-row"><p class="el-lab">What the ESP32 does</p>${Object.entries(PROGRAMS).map(([k, p]) => btn(`job:${k}`, p.label)).join('')}</div>`
+    + `<div class="el-row"><p class="el-lab">It drives pin <span data-out></span></p>${btn('out-', '◀ Pin', ' aria-label="Previous pin to drive"')}${btn('out+', 'Pin ▶', ' aria-label="Next pin to drive"')}</div>`
+    + `<div class="el-row" data-inrow><p class="el-lab">It reads the knob on pin <span data-in></span></p>${btn('in-', '◀ Pin', ' aria-label="Previous pin to read"')}${btn('in+', 'Pin ▶', ' aria-label="Next pin to read"')}</div>`
+    + `<div class="el-row">${btn('undo', '↶ Undo')}${btn('redo', '↷ Redo')}${btn('board', '')}</div>`
+    + '<div class="el-row"><p class="el-lab">What is happening</p><ul class="el-list" data-report></ul></div>'
+    + '<div class="el-row"><p class="el-lab">Things to try</p><ul class="el-list" data-goals></ul></div>'
+    + `<div class="el-row"><p class="el-lab">Start from one that works</p>${Object.entries(EXAMPLES).map(([k, e]) => btn(`example:${k}`, e.label)).join('')}</div>`
+    + (opts.extraHtml || '')
+    + `<div class="el-row">${btn('code', 'Show the code')}<pre class="el-code" data-code hidden></pre><p data-codenote hidden>For the Arduino program, with an ESP32 board chosen. It has not been tried on a real board yet.</p></div>`
+    + '</div></div></div>';
+  const $ = (q) => host.querySelector(q);
+  const root = $('[data-el]'); const boardEl = $('[data-board]');
+  const walk = createControlWalk(root, { selector: 'button' });
+
+  function tell(t) { said = t; $('[data-say]').textContent = t; }
+  function sim() { return simulate(ed.get(), { atMs: performance.now() - startedAt, minBlinkMs: opts.minBlinkMs?.() || 0 }); }
+
+  /** The lights, now; and again at the next change when something blinks. Nothing else is redrawn. */
+  function light(s = sim()) {
+    clearTimeout(timer);
+    for (const [id, l] of Object.entries(s.leds)) {
+      boardEl.querySelector(`[data-glow="${id}"]`)?.setAttribute('opacity', n1(l.bright * 6) / 10);
+      boardEl.querySelector(`[data-lamp="${id}"]`)?.setAttribute('opacity', n1(l.bright * 8) / 10);
+    }
+    if (s.periodMs && Object.keys(s.leds).length) {
+      const half = s.periodMs / 2;
+      timer = setTimeout(() => { if (!dead) light(); }, half - ((performance.now() - startedAt) % half) + 5);
+    }
+    return s;
+  }
+  function facts() {
+    const b = ed.get();
+    const s = light();
+    const list = explain(b, s);
+    const mark = { danger: '⚠ ', problem: '', ok: '✓ ' };
+    $('[data-why]').textContent = list.length ? mark[list[0].level] + list[0].text : '';
+    $('[data-report]').innerHTML = '';
+    for (const m of list) { const li = doc.createElement('li'); li.textContent = mark[m.level] + m.text; $('[data-report]').append(li); }
+    const met = goalsMet(b);
+    $('[data-goals]').innerHTML = GOALS.map((g) => `<li data-goal="${g.id}" data-met="${met.includes(g.id) ? 1 : 0}">${met.includes(g.id) ? '✓ Done: ' : ''}${g.label}</li>`).join('');
+    boardEl.setAttribute('aria-label', `A breadboard and an ESP32 with ${b.parts.length} part${b.parts.length === 1 ? '' : 's'}. ${list[0]?.text || ''}`);
+  }
+  function knobRows() {
+    const knobs = ed.get().parts.filter((p) => p.type === 'knob');
+    const el = $('[data-knobs]');
+    const sig = knobs.map((k) => k.id).join();
+    if (el.dataset.sig !== sig) {
+      el.dataset.sig = sig;
+      el.innerHTML = knobs.map((k, i) => { const name = knobs.length > 1 ? `Knob ${i + 1}` : 'The knob';
+        return `<div class="el-row"><p class="el-lab">${name}: <span data-turnof="${k.id}"></span></p>${btn(`knob-:${k.id}`, 'Turn down', ` aria-label="Turn ${name.toLowerCase()} down"`)}`
+          + `<input type="range" min="0" max="100" data-knob="${k.id}" aria-label="${name}">${btn(`knob+:${k.id}`, 'Turn up', ` aria-label="Turn ${name.toLowerCase()} up"`)}</div>`; }).join('');
+    }
+    for (const k of knobs) {
+      const pc = Math.round(k.turn * 100);
+      el.querySelector(`[data-turnof="${k.id}"]`).textContent = `${pc}%`;
+      const r = el.querySelector(`[data-knob="${k.id}"]`); if (Number(r.value) !== pc) r.value = pc;
+    }
+  }
+  function draw() {
+    const b = ed.get();
+    boardEl.innerHTML = circuitSvg(b, { cursor, pending: ed.pending() });
+    // The bigger board scrolls sideways before its holes get closer than on the small one at phone width.
+    boardEl.style.setProperty('--el-min', b.board === 'half' ? '34rem' : '0');
+  }
+  function render() {
+    if (dead) return;
+    const b = ed.get();
+    const pts = pointsOf(b.board);
+    if (!pts.has(cursor)) cursor = 'bb:f9';
+    draw();
+    for (const el of root.querySelectorAll('[data-act^="tool:"]')) el.setAttribute('aria-pressed', String(el.dataset.act === `tool:${ed.tool()}`));
+    const kinds = $('[data-kinds]');
+    const spec = PART_TYPES[ed.tool()];
+    kinds.hidden = !spec || spec.kinds.length < 2;
+    if (!kinds.hidden) {
+      if (kinds.dataset.of !== ed.tool()) {
+        kinds.dataset.of = ed.tool();
+        kinds.innerHTML = `<p class="el-lab">${ed.tool() === 'resistor' ? 'How much it resists' : 'Its color'}</p>` + spec.kinds.map((k) => {
+          const c = { wire: WIRE_COLOURS, led: LED_COLOURS }[ed.tool()]?.[k];
+          return btn(`kind:${k}`, c ? `<span class="el-dot" style="background:${c.css}"></span>${c.label}` : ohmWords(k));
+        }).join('');
+      }
+      for (const el of kinds.querySelectorAll('button')) el.setAttribute('aria-pressed', String(el.dataset.act === `kind:${ed.kind()}`));
+    }
+    const inIt = b.parts.findLast((p) => p.at.includes(cursor));
+    $('[data-where]').textContent = pts.get(cursor).words + (inIt ? `, with a ${PART_TYPES[inIt.type].label === 'LED' ? 'LED' : PART_TYPES[inIt.type].label.toLowerCase()} in it` : '');
+    $('[data-out]').textContent = pinLabel(b.program.out);
+    $('[data-in]').textContent = pinLabel(b.program.in);
+    $('[data-inrow]').hidden = !PROGRAMS[b.program.job].reads;
+    for (const el of root.querySelectorAll('[data-act^="job:"]')) el.setAttribute('aria-pressed', String(el.dataset.act === `job:${b.program.job}`));
+    $('[data-act="undo"]').disabled = !ed.canUndo();
+    $('[data-act="redo"]').disabled = !ed.canRedo();
+    $('[data-act="board"]').textContent = b.board === 'mini' ? BOARDS.half.label : BOARDS.mini.label;
+    $('[data-code]').hidden = !codeOpen; $('[data-codenote]').hidden = !codeOpen;
+    $('[data-code]').textContent = sketchFor(b.program);
+    $('[data-act="code"]').textContent = codeOpen ? 'Hide the code' : 'Show the code';
+    knobRows();
+    facts();
+  }
+
+  function turnKnob(id, to) {
+    if (!ed.turn(id, to)) return false;
+    draw(); knobRows(); facts();
+    opts.onChange?.(ed.get());
+    return true;
+  }
+  const cycle = (list, now, d) => list[(list.indexOf(now) + d + list.length) % list.length];
+  /** Every move by name. True when something changed. */
+  function press(act) {
+    if (dead) return false;
+    const before = ed.get();
+    const [verb, arg] = act.split(/:(.*)/);
+    let ok = true;
+    if (['left', 'right', 'up', 'down'].includes(act)) cursor = stepPoint(before.board, cursor, act);
+    else if (act === 'here') { const r = ed.press(cursor); ok = r.ok; tell(ed.pending() || !r.ok ? r.text : `${r.text} ${ed.prompt()}`); }
+    else if (verb === 'tool') { ed.setTool(arg); tell(ed.prompt()); }
+    else if (verb === 'kind') { ed.setKind(ed.tool() === 'resistor' ? Number(arg) : arg); tell(ed.prompt()); }
+    else if (verb === 'job') { ed.setProgram({ job: arg }); tell(`The ESP32: ${PROGRAMS[arg].label.toLowerCase()}.`); }
+    else if (act === 'out-' || act === 'out+') {
+      const list = OUT_PINS.filter((p) => p !== before.program.in);
+      ed.setProgram({ out: cycle(list, before.program.out, act === 'out+' ? 1 : -1) });
+      tell(`The ESP32 drives pin ${pinLabel(ed.get().program.out)}.`);
+    } else if (act === 'in-' || act === 'in+') {
+      const list = IN_PINS.filter((p) => p !== before.program.out);
+      ed.setProgram({ in: cycle(list, before.program.in, act === 'in+' ? 1 : -1) });
+      tell(`The ESP32 reads pin ${pinLabel(ed.get().program.in)}.`);
+    } else if (verb === 'knob-' || verb === 'knob+') {
+      const k = before.parts.find((p) => p.id === arg);
+      return !!k && turnKnob(arg, k.turn + (verb === 'knob+' ? KNOB_STEP : -KNOB_STEP));
+    } else if (act === 'undo') { ok = ed.undo(); tell(ok ? 'Undone.' : 'Nothing to undo.'); }
+    else if (act === 'redo') { ok = ed.redo(); tell(ok ? 'Done again.' : 'Nothing to redo.'); }
+    else if (act === 'board') {
+      ok = ed.setBoard(before.board === 'mini' ? 'half' : 'mini');
+      tell(ok ? `${BOARDS[ed.get().board].label}.` : 'Something is in a hole the small one does not have. Take it away first.');
+    } else if (act === 'code') codeOpen = !codeOpen;
+    else if (act === 'letGo') { ok = ed.letGo(); if (ok) tell(`Let go. ${ed.prompt()}`); }
+    else ok = !!opts.onAct?.(act);
+    render();
+    if (ed.get() !== before) opts.onChange?.(ed.get());
+    return ok;
+  }
+
+  const onClick = (e) => {
+    const b = e.target.closest?.('[data-act]');
+    if (b && root.contains(b) && !b.disabled) press(b.dataset.act);
+  };
+  function onBoard(e) {
+    const svg = boardEl.querySelector('svg');
+    const m = svg?.getScreenCTM();
+    if (!m) return;
+    const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.inverse());
+    const hit = nearestPoint(ed.get().board, p.x, p.y);
+    if (!hit) return;
+    if (touch && m.a * PITCH < TOUCH_PX && hit.id !== cursor) {
+      cursor = hit.id;
+      render();
+      tell(`${hit.words[0].toUpperCase()}${hit.words.slice(1)}. Tap it again to use it.`);
+      return;
+    }
+    cursor = hit.id;
+    press('here');
+  }
+  const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'here', ' ': 'here', Escape: 'letGo' };
+  function onKey(e) {
+    const tag = e.target.tagName;
+    if (tag === 'INPUT' || (tag === 'BUTTON' && (e.key === 'Enter' || e.key === ' '))) return;
+    let act = null;
+    if (e.ctrlKey || e.metaKey) {
+      const k = e.key.toLowerCase();
+      act = k === 'z' ? (e.shiftKey ? 'redo' : 'undo') : (k === 'y' ? 'redo' : null);
+    } else if (!e.altKey) act = KEYS[e.key] || null;
+    if (e.key === 'Escape' && !ed.pending()) return;      // nothing held: Escape is the page's
+    if (e.key === 'Delete') { const was = ed.tool(); e.preventDefault(); ed.setTool('remove'); press('here'); ed.setTool(was); render(); return; }
+    if (!act) return;
+    e.preventDefault(); e.stopPropagation();
+    press(act);
+  }
+  const onDown = (e) => { touch = e.pointerType === 'touch'; try { root.focus({ preventScroll: true }); } catch { /* fine */ } };
+  const onInput = (e) => { const id = e.target.dataset?.knob; if (id) turnKnob(id, Number(e.target.value) / 100); };
+  boardEl.addEventListener('pointerdown', onDown);
+  boardEl.addEventListener('click', onBoard);
+  root.addEventListener('click', onClick);
+  root.addEventListener('keydown', onKey);
+  root.addEventListener('input', onInput);
+  tell(ed.prompt());
+  render();
+
+  return {
+    el: root, editor: ed, walk, press, render, tell,
+    cursor: () => cursor, say: () => said, sim,
+    load(b) { ed.load(b); render(); },
+    /** Off the screen: nothing blinks where nobody can see it. */
+    pause() { clearTimeout(timer); },
+    destroy() { dead = true; clearTimeout(timer); walk.destroy(); host.innerHTML = ''; },
+  };
+}

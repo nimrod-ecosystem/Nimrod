@@ -220,6 +220,8 @@ export const SUITES = [
   'brick_builder', 'buildit',
   // snap building (2026-12-24): parts snapped side to side, what to print, the dowels, a model as one solid (STL).
   'brick_snap',
+  // Row 2.758 (2026-12-24): the Electronics bench - the solver against sums done by hand, the reasons, and the page.
+  'electronics',
   // brick games (2026-10-10): Stack to the line (one press drops a sliding brick; build to the line), and Brick mosaic
   // (a photo built from bricks in the theme's brick colours, one brick at a time).
   'stackline', 'brickmosaic', 'fill_plate',

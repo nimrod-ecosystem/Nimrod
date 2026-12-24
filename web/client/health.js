@@ -109,6 +109,7 @@ export const HEALTH_EXPECT = {
   bricks:      { idle: true },
   // brick builder (2026-10-09): a model nobody is building is a model, and a game nobody is playing comes to rest.
   brickbuilder: { idle: true },
+  electronics: { idle: true },   // row 2.758: a circuit nobody is wiring is a circuit, not a stall
   buildit:     { idle: true },
   // brick games (2026-10-10): Stack to the line comes to rest when nobody presses; a finished brick mosaic is a picture.
   stackline:   { idle: true },
