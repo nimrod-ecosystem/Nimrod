@@ -27,6 +27,7 @@ import {
   sharesFrom, twoPress, STOP_CONFIRM_MS, createClaimsClient, mountInviteSheet, mountCallName, removeWhy, holderName,
   callLevels,
 } from '../claim.js';
+import { SET_UP_WORDS } from '../set_up.js';
 import { mountJoinPage, JOIN_WORDS, backHere, AFTER_JOIN } from '../join_page.js';
 import { PEOPLE_TYPE } from '../people_page.js';
 import { createProfilesClient } from '../profile.js';
@@ -282,6 +283,11 @@ try {
   check('*** NAMES NOBODY on the join page ***', !/her screen|cici/i.test(jbox.textContent), String(jbox.textContent).slice(0, 200));
   check('nothing accepted by opening it', (await call('GET', '/api/people', M)).people.length === 1);
   jbox.querySelector('[data-jp-act="make"]').click();
+  check('*** "May Pat set things up for you?": neither picked for her, and asked for before it goes on ***', jp.__probe().phase === 'ready'
+    && jbox.querySelector('[data-jp-why]')?.textContent === SET_UP_WORDS.choose && !jbox.querySelector('[data-jp-setup]:checked')
+    && /Not your messages, your health records/.test(jbox.querySelector('[data-jp-ask]').textContent), jbox.textContent);
+  jbox.querySelector('[data-jp-setup][value="yes"]').click();
+  jbox.querySelector('[data-jp-act="make"]').click();
   check('*** Make this mine: done, "Mom" is hers, and a way to her people ***',
     await until(() => jp.__probe().phase === 'done', 8000) && /“Mom” is yours now/.test(jbox.textContent)
     && jbox.querySelector('[data-jp-go]')?.getAttribute('href') === '/' && !stash.has('nimrod:joinInvite'), jbox.textContent);
@@ -297,7 +303,7 @@ try {
   const card2 = cardIn(box2);
   check('*** Mom’s card: still "Mom", "— joined", with I call them…, Messages from them: on, Stop sharing - and no Invite ***',
     await until(() => card2('Mom')?.querySelector('[data-pp-joined]'), 10000) && /— joined/.test(card2('Mom').textContent)
-    && /Uses this with their own login/.test(card2('Mom').textContent)
+    && /Uses this with their own login\. You can change Mom’s levels and look/.test(card2('Mom').textContent)
     && !!card2('Mom').querySelector('[data-pp-act="call-name"]')
     && card2('Mom').querySelector('[data-pp-act="claim-msg"]')?.textContent.includes(CLAIM_WORDS.msgOn)
     && card2('Mom').querySelector('[data-pp-act="stop-share"]')?.textContent.includes('Stop sharing')
@@ -505,6 +511,39 @@ try {
     check('*** one press turns it off ***', await until(() => fq('[data-cl-say]')?.textContent === CLAIM_WORDS.familyStopped, 8000) && !fq('[data-cl-family-on]')
       && (await client.peek(tok)).body.state === 'cancelled');
     sheet.destroy(); fbox.remove();
+  }
+
+  // ============================================================================================
+  section('*** SET THINGS UP FOR ME: one person, seen from two logins ***');
+  {
+    const X = `${A}-sx`, Y = `${A}-sy`;
+    const xme = (await call('GET', '/api/people', X)).people[0], yme = (await call('GET', '/api/people', Y)).people[0];
+    await call('PATCH', `/api/people/${xme.id}`, X, { name: 'Max' });
+    await call('PATCH', `/api/people/${yme.id}`, Y, { name: 'Yan' });
+    const kept = await call('POST', '/api/people', X, { name: 'Yan' });
+    const inv = await call('POST', `/api/people/${kept.id}/invites`, X, { shares: [{ person_id: xme.id, messages: true }] });
+    await call('POST', '/api/invites/accept', Y, { token: inv.token, set_up: false });
+    const sbox = pageBox(900), sq = (s) => sbox.querySelector(s);
+    const pg = await mountPeople(Y, yme.id, sbox);
+    await until(() => sq('[data-pp-act="set-up"]'), 10000);
+    check('said no on the way in: his card says off', /Set things up for me: off/.test(sq('[data-pp-act="set-up"]').textContent));
+    sq('[data-pp-act="set-up"]').click();
+    await until(() => sq('[data-su-act="on"]'), 8000);
+    check('the window says what it shares, and what it does not', sbox.textContent.includes(SET_UP_WORDS.what('Max')) && sbox.textContent.includes(SET_UP_WORDS.not));
+    sq('[data-su-act="on"]').click();
+    check('*** one press turns it on ***', await until(() => sq('[data-su-act="off"]'), 8000) && sq('[data-su-state]').textContent === SET_UP_WORDS.on('Max'));
+    const profX = createProfilesClient({ user: X });
+    const look = createState({ url: profX.personStateURL(kept.id, 'input-bindings'), user: X });
+    await look.load(); look.set({ theme: 'winter' }); await look.flush();
+    const mine = await call('GET', `/api/people/${yme.id}/state/input-bindings`, Y);
+    sq('[data-pp-close]').click();
+    await until(() => sq('[data-pp-act="set-up"]') && !sq('[data-pp-sheet]'), 4000);
+    sq('[data-pp-act="set-up"]').click();
+    check('*** Max changes the theme on his side: it is the theme on Yan’s own login, and Yan sees who changed what ***', mine.data.theme === 'winter'
+      && await until(() => /the theme/.test(sq('[data-su-changes]')?.textContent || ''), 8000), sbox.textContent);
+    sq('[data-su-act="off"]').click();
+    check('*** one press turns it off ***', await until(() => sq('[data-su-act="on"]'), 8000));
+    look.destroy(); pg.destroy(); sbox.remove();
   }
 
   // ============================================================================================

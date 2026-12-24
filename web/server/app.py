@@ -50,6 +50,7 @@ import claims
 import claude_ai
 import ai_sharing
 import handover
+import seats
 import ask_more
 import links
 import notes
@@ -1165,6 +1166,8 @@ def _people_view(user: str, viewer: str | None = None) -> list[dict]:
                           "messages_from_them": store.link_messages(link["id"], user, other),
                           "games_from_them": store.link_games(link["id"], user, other),
                           "scores_shared": store.score_games(link["id"], user, other),       # score_pass.py: the games
+                          "set_up_mine": _seats.on(link, first, other),                      # seats.py: they may set things up for me
+                          "set_up_theirs": bool(r["home_id"]) and _seats.on(link, r["home_id"], user),
                           # "Let them use my AI" (ai_sharing.py): on when either switch is.
                           "ai_shared": bool(_shares.live(user, other, "asks") or _shares.live(user, other, "chat"))})
         if r["home_id"]:
@@ -1355,6 +1358,9 @@ def get_person_state(person_id: str, key: str, request: Request, user: str = Dep
     _check(person_id, ID_RE, "person id")
     _check(key, ID_RE, "state key")
     acct, pid = _person_state_target(user, person_id, key, write=False)
+    seat = _seats.home_for(user, person_id, key)            # levels and look, read from their own login with their yes
+    if seat:
+        return _seats.get(*seat, key)
     got = store.get_state(acct, person_scope(pid), key)
     # SOMEBODY ELSE'S PAGE, read from a phone or computer through a card that reads it from their home (a person
     # who took over one you made - claims.READ_THROUGH_CLAIM): that is a visit, and gets only what a visit gets
@@ -1378,8 +1384,20 @@ def put_person_state(person_id: str, key: str, body: StatePut, request: Request,
     _check(key, ID_RE, "state key")
     acct, pid = _person_state_target(user, person_id, key, write=True)
     _storage_line_state(key, body.data)
+    seat = _seats.home_for(user, person_id, key)
+    if seat and key != seats.MIXED_ROW:
+        acct, pid = seat[1]["account_id"], seat[1]["id"]    # kept on their login, so it is their room it takes
     adding = _state_growth(acct, person_scope(pid), key, body.data)
     _room_for(acct, adding, f"person state key={key}")
+    if seat:
+        status, result, theirs = _seats.put(*seat, key, body.data, body.base_version)
+        if theirs:
+            _seat_changed(seat[1], key)
+        if status == "conflict":
+            return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
+        _usage.added(acct, adding)
+        _push.publish(user, request.url.path)
+        return result
     status, result = store.put_state(acct, person_scope(pid), key, body.data, body.base_version)
     if status == "conflict":
         return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
@@ -1389,7 +1407,17 @@ def put_person_state(person_id: str, key: str, body: StatePut, request: Request,
     if key in claims.PROFILE_KEYS:
         for h in store.holders_of(pid):
             _push.publish(h["account_id"], f"/api/people/{h['id']}/state/{key}")
+    elif seats.shared(key):
+        for h in _seats.helpers(pid):
+            _push.publish(h["account_id"], f"/api/people/{h['id']}/state/{key}")
     return result
+
+
+def _seat_changed(home: dict, key: str) -> None:
+    """Something kept on `home`'s login changed from somewhere else: tell that login, and every login that reads it."""
+    _push.publish(home["account_id"], f"/api/people/{home['id']}/state/{key}")
+    for h in _seats.helpers(home["id"]):
+        _push.publish(h["account_id"], f"/api/people/{h['id']}/state/{key}")
 
 
 # The per-person mailbox the `remote` output channel posts into, and that every other
@@ -3972,6 +4000,7 @@ _invite_limit = notes.RateLimit(limit=20, window=3600.0)
 
 
 _handover = handover.Handover(store, ACCOUNT_SCOPE, person_scope)
+_seats = seats.Seats(store, ACCOUNT_SCOPE, person_scope)       # one person, seen from two logins
 
 
 class InviteCreate(BaseModel):
@@ -3996,6 +4025,7 @@ class InviteToken(BaseModel):
     messages_back: bool = claims.MESSAGES_BACK
     # ...and the games whose scores they share back (score_pass.py). None unless ticked.
     scores_back: list | None = None
+    set_up: bool | None = None   # "may set things up for you" (seats.py): their own answer. Nothing said is no.
     name: str = ""               # what a login nobody has named yet is called ("Me" says nothing on somebody else's page)
 
 
@@ -4255,6 +4285,8 @@ def accept_invite(body: InviteToken, request: Request, user: str = Depends(curre
         store.rename_person(user, made["first"], called)
         _sign_as(user, called)
     sender = _inviter_name(owner)
+    if body.set_up is True and made["first"] == store.first_person_id(user):
+        _seats.set(store.get_link(user, owner), made["first"], owner, True)
     carried = 0
     if made["kind"] == "claim":
         # MOST OF THE WORK ALREADY DONE. A login with no name of its own yet signs its notes with the name it
@@ -4405,6 +4437,38 @@ def pass_scores(person_id: str, body: ScorePass, user: str = Depends(current_use
     waiting = store.waiting_scores(user, sorted({p["link_id"] for p in partners}), body.game)
     return {"with": list(people.values()),
             "scores": [{"id": w["id"], "from": people[w["from"]]["id"], **w["data"]} for w in waiting if w["from"] in people]}
+
+
+# ---- "SET THINGS UP FOR ME": levels and look, one of each, seen from both logins (seats.py, row 2.747, beta) -------------
+class SetUpPut(BaseModel):
+    on: bool
+
+
+def _set_up_view(user: str, other: str, link: dict) -> dict:
+    first = store.first_person_id(user)
+    return {"on": _seats.on(link, first, other), "name": _inviter_name(other), "changes": _seats.changes(user, first, other)}
+
+
+@app.get("/api/people/{person_id}/set-up")
+def get_set_up(person_id: str, user: str = Depends(current_user)):
+    """The card's window, on the login of the person it is about: whether it is on, and what was changed from there."""
+    _row, other, link = _linked_row(user, person_id)
+    return _set_up_view(user, other, link)
+
+
+@app.put("/api/people/{person_id}/set-up")
+def put_set_up(person_id: str, body: SetUpPut, request: Request, user: str = Depends(current_user)):
+    """Let whoever is behind this card set things up for ME, or stop it. Only my own login says so, never a screen."""
+    if via_device_key(request):
+        return _refused("screen", 403)
+    _row, other, link = _linked_row(user, person_id)
+    first = store.first_person_id(user)
+    _seats.set(link, first, other, body.on)
+    for key in sorted(seats.SHARED_ROWS | {seats.MIXED_ROW}):
+        for h in store.holders_of(first):
+            if h["account_id"] == other:
+                _push.publish(other, f"/api/people/{h['id']}/state/{key}")
+    return _set_up_view(user, other, link)
 
 
 class AiSharePut(BaseModel):

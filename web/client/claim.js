@@ -260,6 +260,8 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     stop: (personId) => call('DELETE', `/api/people/${pid(personId)}/link`),
     setMessages: (personId, on) => call('PUT', `/api/people/${pid(personId)}/messages`, { on: !!on }),
     setGames: (personId, on) => call('PUT', `/api/people/${pid(personId)}/games`, { on: !!on }),
+    setUp: (personId) => call('GET', `/api/people/${pid(personId)}/set-up`),                  // "Set things up for me" (set_up.js)
+    putSetUp: (personId, on) => call('PUT', `/api/people/${pid(personId)}/set-up`, { on: !!on }),
     aiShare: (personId) => call('GET', `/api/people/${pid(personId)}/ai`),                    // "Let them use my AI" (ai_share.js)
     setAiShare: (personId, want) => call('PUT', `/api/people/${pid(personId)}/ai`, want),
     scores: (personId, me = '') => call('GET', `/api/people/${pid(personId)}/scores${me ? `?person=${pid(me)}` : ''}`),   // score_share.js
@@ -271,8 +273,8 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     unshare: (personId, holderId) => call('DELETE', `/api/people/${pid(personId)}/holders/${pid(holderId)}`),
     removeCard: (personId) => call('DELETE', `/api/people/${pid(personId)}/card`),
     peek: (token) => call('POST', '/api/invites/peek', { token }),
-    accept: (token, { messagesBack = true, scoresBack = [], name = '' } = {}) => call('POST', '/api/invites/accept',
-      { token, messages_back: !!messagesBack, ...(name ? { name } : {}), ...(scoresBack.length ? { scores_back: scoresBack } : {}) }),
+    accept: (token, { messagesBack = true, scoresBack = [], name = '', setUp = null } = {}) => call('POST', '/api/invites/accept',
+      { token, messages_back: !!messagesBack, ...(name ? { name } : {}), ...(setUp === null ? {} : { set_up: setUp }), ...(scoresBack.length ? { scores_back: scoresBack } : {}) }),
   };
 }
 

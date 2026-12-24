@@ -1168,6 +1168,24 @@ class _Store:
                     "INSERT INTO link_permissions(id, link_id, person_id, capability, subject_kind, subject_id, "
                     "expires_at, created_at) VALUES(?,?,?,'games_off','account',?,NULL,?)"), (_new_id(), link_id, s, other, _now()))
 
+    def link_switch(self, link_id: str, person_id: str, cap: str, subject: str) -> bool:
+        """Is this one permission on this one person there for `subject`?"""
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT id FROM link_permissions WHERE link_id=? AND person_id=? AND capability=? "
+                                "AND subject_kind='account' AND subject_id=? AND expires_at IS NULL"),
+                        (link_id, person_id, links.normalize_capability(cap), subject))
+            return cur.fetchone() is not None
+
+    def set_link_switch(self, link_id: str, person_id: str, cap: str, subject: str, on: bool) -> None:
+        cap = links.normalize_capability(cap)
+        with self._tx() as cur:
+            cur.execute(self._q("DELETE FROM link_permissions WHERE link_id=? AND person_id=? AND capability=? "
+                                "AND subject_kind='account' AND subject_id=?"), (link_id, person_id, cap, subject))
+            if on:
+                cur.execute(self._q(
+                    "INSERT INTO link_permissions(id, link_id, person_id, capability, subject_kind, subject_id, "
+                    "expires_at, created_at) VALUES(?,?,?,?,'account',?,NULL,?)"), (_new_id(), link_id, person_id, cap, subject, _now()))
+
     # -- 8908b2c's claims, carried over once ------------------------------------------------------------
 
     def _migrate_old_claims(self) -> int:

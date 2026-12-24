@@ -70,7 +70,7 @@ check("the capability set is exactly the agreed list, in order",
                        "push_rotation", "push_video",
                        "see_screen", "see_progress", "drive_screen",
                        "read_messages", "manage_people",
-                       "mutual_visible", "send_request", "games_off", "share_scores.word_hands"), CAPABILITIES)
+                       "mutual_visible", "send_request", "games_off", "set_up", "share_scores.word_hands"), CAPABILITIES)
 check("*** 'add_media' IS GONE - renamed push_rotation, because 'add photos' sounded like "
       "filing something in an album and what it does is put your thing in FRONT of her ***",
       "add_media" not in CAPABILITIES and "push_rotation" in CAPABILITIES)
