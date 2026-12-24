@@ -64,6 +64,7 @@ import {
   FIGURE_PARTS, CLOTHES_PARTS, figurePartOf, normalizeFigure, figureOptionFor, figureChosen, setFigurePart, renderFigure,
   describeFigure, surpriseFigure, courtFigure, COURT_ROLES, readDressed, DEFAULT_FIGURE,
 } from '../avatar_figure.js';
+import { createUnlockGate, lockWords } from '../unlocks.js';
 import { DEFAULT_CHARACTERS } from '../character_kit.js';
 import { SLOT_KEYS, NONE, piecesInWords } from '../wardrobe.js';
 
@@ -134,7 +135,9 @@ export const CAST_PARTS = Object.freeze([WHO_PART, ...CLOTHES_PARTS]);
 // What each part's pictures look at (avatar_figure.js crops), and what the model in them wears, so a hat is seen without
 // the scarf and a pair of pants without a long coat over it. Parts not here (skin, hair color) are plain color choices.
 const TILE_CROP = { hair: 'head', beard: 'head', glasses: 'head', outfit: 'tall', hat: 'hat', top: 'top', pants: 'pants', shoes: 'shoes',
-  accessory: 'accessory', pose: 'tall', who: 'tall' };
+  accessory: 'accessory', hold: 'hold', pose: 'tall', who: 'tall' };
+// The parts with things to earn (unlockables.js), and the kind their keys have there.
+const EARN_KIND = { hold: 'hold' };
 
 registerModule(
   { type: 'avatar', title: 'Avatar maker', core: 'new',
@@ -223,6 +226,22 @@ registerModule(
     }
     const K = () => KINDS[makeKind] || KINDS.face;
 
+    // ---- what is locked (unlocks.js; nothing is unless the Nimrod Game is on) --------------
+    // Opened with the dressing room and closed with the panel. Until it answers, and without a host, nothing is locked.
+    let gate = null;
+    function openGate() {
+      if (gate || typeof ctx.makeState !== 'function' || typeof ctx.makeEvents !== 'function') return;
+      try {
+        gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState || null, personId: personIdNow() });
+        gate.load().then(() => { if (!dead && view === 'make') render(); }, () => { /* offline: nothing locked */ });
+      } catch (e) { gate = null; console.error('avatar: unlocks', e); }
+    }
+    /** The lock on one choice, or null. What the draft or the saved character already has is open: nothing is taken off anybody. */
+    function lockOf(key, id) {
+      if (!gate || !EARN_KIND[key] || id === NONE || K().chosen(draft, key) === id || saved().figure?.[key] === id) return null;
+      try { const s = gate.check(`${EARN_KIND[key]}:${id}`); return s.locked ? s : null; } catch { return null; }
+    }
+
     // ---- where it is kept ----------------------------------------------------------------
     let personStore = null;
     let personStoreFor = null;
@@ -306,6 +325,7 @@ registerModule(
     // ---- actions ---------------------------------------------------------------------------
     function startMake(kind = 'face') {
       makeKind = KINDS[kind] ? kind : 'face';
+      if (K().room) openGate();
       draft = K().start(saved());
       openPart = null; openBefore = null; msg = '';
       shownPart = K().first || null;
@@ -351,7 +371,9 @@ registerModule(
       if (!p || !draft) return;
       const n = p.options.length;
       const i = p.options.findIndex((o) => o.id === K().chosen(draft, openPart));
-      const next = i < 0 ? (d > 0 ? 0 : n - 1) : (((i + d) % n) + n) % n;
+      let next = i < 0 ? (d > 0 ? 0 : n - 1) : (((i + d) % n) + n) % n;
+      // Stepping puts each choice on, so it goes past a locked one; the line under the tabs says how to earn it.
+      for (let k = 0; k < n && lockOf(openPart, p.options[next].id); k++) next = (((next + (d > 0 ? 1 : -1)) % n) + n) % n;
       draft = K().set(draft, openPart, p.options[next].id);
       lit = next;
       render();
@@ -417,6 +439,7 @@ registerModule(
         case 'part': if (openPart === el.dataset.part) closePart(true); else { if (openPart) closePart(true); openPartRow(el.dataset.part); } return;
         case 'opt': {
           const key = el.dataset.part;
+          if (lockOf(key, el.dataset.value)) return;   // the line under the tabs says how to earn it
           if (openPart !== key) { openPart = key; openBefore = draft; shownPart = key; }
           setPart(key, el.dataset.value);
           const idx = K().partOf(key).options.findIndex((o) => o.id === el.dataset.value);
@@ -521,6 +544,7 @@ registerModule(
           <div class="av-tabs" role="group" aria-label="What to change">${k.parts.map((p) => `<button type="button" class="av-tab" data-walk data-act="part" data-part="${p.key}">`
             + `<span class="av-label">${esc(p.label)}</span></button>`).join('')}</div>
           <p class="av-now" data-now></p>
+          <p class="av-hint" data-earn role="status" hidden></p>
           <div class="av-tiles" data-tiles role="group"></div>
         </div>
         <div class="av-foot"><p class="av-desc" data-avatar-desc role="status"></p>
@@ -532,7 +556,7 @@ registerModule(
       if (key === 'who') return castDraft(id);
       const f = normalizeFigure(draft);
       const plain = { ...f, ...clothesOf(DEFAULT_FIGURE), pose: 'stand' };
-      return setFigurePart(key === 'pose' ? f : key === 'pants' || key === 'shoes' ? plain : { ...plain, accessory: NONE, hat: NONE }, key, id);
+      return setFigurePart(key === 'pose' ? f : key === 'hold' ? { ...f, pose: 'stand' } : key === 'pants' || key === 'shoes' ? plain : { ...plain, accessory: NONE, hat: NONE }, key, id);
     }
     function tilesHtml(p) {
       const crop = TILE_CROP[p.key];
@@ -563,12 +587,23 @@ registerModule(
       const box = room.querySelector('[data-tiles]');
       // The pictures change only with the tab or the look they are drawn on, not with each choice.
       const look = TILE_CROP[p.key] ? ['tone', 'hair', 'hairColor', 'beard', 'glasses'].filter((x) => x !== p.key).map((x) => draft[x])
-        .concat(p.key === 'pose' ? SLOT_KEYS.map((x) => draft[x]) : []) : [];
+        .concat(p.key === 'pose' || p.key === 'hold' ? SLOT_KEYS.map((x) => draft[x]) : [], p.key === 'pose' ? [draft.hold] : []) : [];
       const key = JSON.stringify([makeKind, p.key, look]);
       const fresh = key !== tilesFor || !box.firstElementChild;
       if (fresh) { box.innerHTML = tilesHtml(p); box.setAttribute('aria-label', p.label); tilesFor = key; box.scrollTop = 0; }
       const chosen = k.chosen(draft, p.key);
       for (const t of box.querySelectorAll('.av-tile')) t.setAttribute('aria-pressed', String(t.dataset.value === chosen));
+      const locked = EARN_KIND[p.key] ? p.options.map((x) => [x, lockOf(p.key, x.id)]).filter(([, s]) => s) : [];
+      for (const t of box.querySelectorAll('.av-tile')) {
+        const l = locked.find(([x]) => x.id === t.dataset.value);
+        t.setAttribute('aria-disabled', String(!!l));
+        const name = p.options.find((x) => x.id === t.dataset.value)?.name || '';
+        const words = l ? `${name} (locked)` : name, span = t.lastElementChild;
+        if (span.textContent !== words) span.textContent = words;
+      }
+      const earn = room.querySelector('[data-earn]'), how = locked.map(([x, s]) => `${x.name}. ${lockWords(s, x.name).how}`).join(' ');
+      if (earn.textContent !== how) earn.textContent = how;
+      earn.hidden = !how;
       const free = box.querySelector('[data-free]');
       if (free) {
         const hex = normalizeHex(o?.hex) || free.value;
@@ -738,6 +773,8 @@ registerModule(
         closePicker();
         images.releaseAll();
         closeStore();
+        try { gate?.destroy(); } catch { /* gone */ }
+        gate = null;
         // The drawing goes with the panel, so its CSS movement stops with it.
         if (rootEl) rootEl.innerHTML = '';
       },

@@ -39,6 +39,8 @@ import { createUnlockGate, lockState, lockWords, lockableItems, gameSettingsHTML
 import {
   LEVELS, LEVEL_IDS, LEG_HURDLES, JUMP_MS, HANDOFF_MS, RUNNERS, newRun, press, step, setOff, heightOf, nextHurdle, runnerOf, runnerAt,
 } from '../relay_run.js';
+import '../modules/avatar.js';
+import { FIGURE_PARTS, normalizeFigure, renderFigure, setFigurePart, surpriseFigure } from '../avatar_figure.js';
 import { CHARACTER_POOL, drawCharacters, poolSvg, poolWords } from '../character_pool.js';
 import { OUTFITS } from '../character_kit.js';
 import { adventureSystem } from '../story_ai.js';
@@ -246,6 +248,44 @@ try {
   const piece = buildFurniture(document, 'relayTrack', FURNITURE.relayTrack.color);
   room.append(piece); host2.after(room);
   check('the running track draws as a room piece', !!room.querySelector('svg path'));
+
+  section('in an avatar’s hand (modules/avatar.js)');
+  const held = setFigurePart(surpriseFigure('p'), 'hold', 'baton');
+  check('a held thing is drawn, said and kept; an old record holds nothing', renderFigure(held) !== renderFigure({ ...held, hold: 'none' }) && /holding: relay baton/.test(renderFigure(held)) && normalizeFigure(J(1)).hold === 'none' && normalizeFigure({ hold: '<b>' }).hold === 'none' && setFigurePart(held, 'outfit', 'royal').hold === 'baton');
+  check('the earned baton is one of the choices', FIGURE_PARTS.find((x) => x.key === 'hold').options.some((o) => `hold:${o.id}` === 'hold:baton'));
+  const maker = async (on, figure = null, earned = {}) => {
+    const pr = profile(), me = fakeState(figure ? { use: 'figure', figure } : {}), el = document.createElement('div'); el.className = 'host'; document.body.append(el);
+    const gt = createUnlockGate({ ...pr, makePersonState: () => fakeState() }); await gt.load(); if (on) await gt.setFlags({ game: true });
+    const kept = fakeState({ earned });
+    const h = mountModule('avatar', { mount: el, personId: 'p', instanceId: 'av', bus: createBus(), state: fakeState(), makeState: pr.makeState, makeEvents: pr.makeEvents, makePersonState: (_, k) => (k === 'avatar' ? me : kept) });
+    if (h.init) await h.init();
+    const q = (s) => el.querySelector(s), hit = (s) => q(s).click();
+    hit('[data-act="make-figure"]'); await wait(20); hit('[data-act="part"][data-part="hold"]');
+    return { el, q, hit, me, inst: h.impl || h.inst || h, tile: () => q('.av-tile[data-value="baton"]'), end() { (h.destroy ? h : h.inst).destroy(); el.remove(); } };
+  };
+  let mk = await maker(false);
+  mk.hit('.av-tile[data-value="baton"]'); mk.hit('[data-act="save"]');
+  check('*** game off: anybody can hold the baton, and it is kept ***', mk.me.get().figure?.hold === 'baton', J(mk.me.get()));
+  mk.end();
+  mk = await maker(true);
+  check('*** game on, not earned: shown, locked, and the words say how to earn it ***', /locked/.test(mk.tile().textContent) && !mk.q('[data-earn]').hidden && /finish one leg of the Relay Run/.test(mk.q('[data-earn]').textContent), mk.q('[data-earn]').textContent);
+  mk.tile().click();
+  check('... choosing it does nothing, and the others are open', mk.inst.__probe().draft.hold === 'none' && mk.el.querySelectorAll('.av-tile[aria-disabled="true"]').length === 1);
+  mk.inst.__probe && mk.q('.av-tile[data-value="giftBox"]').click();
+  mk.q('[data-avatar-root]').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+  check('... stepping with a switch goes past it', mk.inst.__probe().draft.hold === 'wand', mk.inst.__probe().draft.hold);
+  mk.end();
+  mk = await maker(true, null, { 'hold:baton': { at: 1, how: 'played' } });
+  mk.tile().click();
+  check('*** earned: it can be held ***', mk.inst.__probe().draft.hold === 'baton' && mk.q('[data-earn]').hidden);
+  mk.end();
+  mk = await maker(true, held);
+  mk.q('.av-tile[data-value="none"]').click(); mk.tile().click();
+  check('what is already held stays open to its owner', mk.inst.__probe().draft.hold === 'baton');
+  const pic = document.createElement('div'); pic.style.cssText = 'display:flex;gap:12px;height:220px';
+  pic.innerHTML = renderFigure(held, { size: 200 }) + [...mk.el.querySelectorAll('.av-pict')].map((x) => `<div style="width:110px">${x.innerHTML}</div>`).join('');
+  host2.after(pic);
+  mk.end();
 
   section('registered');
   check('in the catalog, as beta', CATALOG.find((x) => x.type === GAME)?.stage === 'beta');

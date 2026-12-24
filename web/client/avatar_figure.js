@@ -31,6 +31,7 @@
 // y 0). [Code's choice, on Mike's list: the alternative is the whole body, tiny.]
 
 import { normalizeHex } from './color_picker.js';
+import { PROPS } from './props_kit.js';
 import { mulberry32 } from './rng.js';
 import {
   figureSvg, SKIN_TONES, HAIR_COLOURS, HAIR_STYLES, POSES, OUTFITS, DEFAULT_CHARACTERS, COURT_PICK,
@@ -56,6 +57,12 @@ export const WORLD_NAMES = Object.freeze({ nimrod: 'Nimrod', fall: 'Fall', winte
   christmas: 'Christmas', steampunk: 'Steampunk', any: 'Any theme' });
 const YES_NO = freeze([{ id: 'no', name: 'No' }, { id: 'yes', name: 'Yes' }]);
 
+// IN YOUR HAND (row 2.754): Design's things to carry (props_kit.js, the ones tagged 'carry'), held in the right hand. `hold` is not a
+// piece of clothing: a whole outfit does not change it, and Surprise me does not deal one. The Relay baton is earned
+// (unlockables.js 'hold:baton'); the maker asks the gate, and what is already held stays held.
+export const HOLD_KEY = 'hold';
+const HOLDABLE = Object.keys(PROPS).filter((id) => PROPS[id].tags.includes('carry'));
+
 // THE PARTS, in walk order, the same shape as avatar.js PARTS so the maker walks either the same way.
 export const FIGURE_PARTS = Object.freeze([
   { key: 'tone', label: 'Skin', color: true,
@@ -70,6 +77,7 @@ export const FIGURE_PARTS = Object.freeze([
   // The five pieces: each choice is one named item (wardrobe.js), "No hat" and "No accessory" first.
   ...SLOTS.map((s) => ({ key: s.slot, label: s.label, clothes: true,
     options: freeze([...(s.none ? [{ id: NONE, name: s.none }] : []), ...itemsFor(s.slot).map((i) => ({ id: i.id, name: i.name }))]) })),
+  { key: HOLD_KEY, label: 'In your hand', options: freeze([{ id: NONE, name: 'Nothing' }, ...HOLDABLE.map((id) => ({ id, name: PROPS[id].label }))]) },
   { key: 'pose', label: 'Pose', options: freeze(POSES.map((id) => ({ id, name: POSE_NAMES[id] || id }))) },
 ].map((p) => Object.freeze(p)));
 export const FIGURE_PART_KEYS = Object.freeze(FIGURE_PARTS.map((p) => p.key));
@@ -82,7 +90,7 @@ export const figurePartOf = (key) => FIGURE_PARTS.find((p) => p.key === key) || 
 // cardigan, standing.
 export const DEFAULT_FIGURE = Object.freeze({
   v: FIGURE_VERSION, tone: '#e8b48a', hair: 'short', hairColor: '#3a2414', beard: 'no', glasses: 'no',
-  outfit: 'nimrodCardigan', ...piecesOf('nimrodCardigan'), pose: 'stand',
+  outfit: 'nimrodCardigan', ...piecesOf('nimrodCardigan'), hold: NONE, pose: 'stand',
 });
 
 /** A stored or typed record, repaired: every key present, every value an id on its list or (colours) a hex. */
@@ -131,7 +139,7 @@ export function figureOptionFor(record, key) {
 export function figureParts(record, { role = null, suit = null, suitColor } = {}) {
   const f = normalizeFigure(record);
   const look = { tone: f.tone, hair: f.hair, hairColor: f.hairColor, beard: f.beard === 'yes', glasses: f.glasses === 'yes' };
-  const opts = { outfit: outfitIdFor(f), pose: f.pose };
+  const opts = { outfit: outfitIdFor(f), pose: f.pose, ...(f.hold !== NONE ? { props: { wristR: f.hold } } : {}) };
   if (role && ['king', 'queen', 'jack', 'joker'].includes(role)) {
     opts.role = role;
     if (suit && ['hearts', 'diamonds', 'clubs', 'spades'].includes(suit)) opts.suit = suit;
@@ -148,18 +156,18 @@ export function describeFigure(record) {
   if (f.beard === 'yes') bits.push('a beard');
   if (f.glasses === 'yes') bits.push('glasses');
   const whole = wholeOutfit(f);
-  return `A full-body character: ${bits.join(', ')}, wearing ${whole ? `the ${OUTFITS[whole].label.toLowerCase()}` : piecesInWords(f)}, ${name('pose')}.`;
+  return `A full-body character: ${bits.join(', ')}, wearing ${whole ? `the ${OUTFITS[whole].label.toLowerCase()}` : piecesInWords(f)}, ${f.hold !== NONE ? `holding: ${name('hold')}, ` : ''}${name('pose')}.`;
 }
 
 // The windows onto the 200x320 drawing. The wizard's and party hats rise to y -22, the waistlines sit at y 226 to 264.
 const CROPS = Object.freeze({ head: '16 0 168 168', tall: '0 -26 200 346', hat: '16 -26 168 168', top: '14 104 172 172',
-  pants: '40 208 120 112', shoes: '50 246 100 74', accessory: '-6 22 212 212' });
+  pants: '40 208 120 112', shoes: '50 246 100 74', hold: '96 128 104 104', accessory: '-6 22 212 212' });
 
 /**
  * The drawing, as an SVG string. Every value has been through `normalizeFigure`; the title is escaped
  * (character_kit's `figureSvg` puts its label into the markup as it is).
  *   crop   'full' (200x320, the whole body) | 'head' (head and shoulders, square: the small face) | 'tall' (the whole
- *          body with room above for the tallest hats) | 'top' | 'pants' | 'shoes' | 'hat' | 'accessory' (close up, for a choice's picture)
+ *          body with room above for the tallest hats) | 'top' | 'pants' | 'shoes' | 'hat' | 'hold' | 'accessory' (close up, for a choice's picture)
  *   size   width/height in px, or '100%'; null leaves them off
  *   title  the accessible name; defaults to `describeFigure`; '' for a decorative one
  *   role, suit, suitColor   a costume for a game or a story (not kept on the avatar)
