@@ -79,6 +79,7 @@
 //     so a colour or hand tracker that reports an aim needs nothing written for this game. Argued, not
 //     a setting: it is the pointer rule, for a pointer the operating system cannot see.
 
+import { keepStats } from '../kept_stats.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
@@ -797,7 +798,7 @@ registerModule(
           if (!CONTROLS.includes(next.control)) next.control = DEFAULTS.control;
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
           cfg = next;
-          if (s.stats && typeof s.stats === 'object') stats = { ...stats, ...s.stats };
+          if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
           if (g && next.paddleWidth !== was.paddleWidth) { g.paddle.w = pick(next.paddleWidth, PADDLE_WIDTHS, 'wide'); setPaddleX(g, g.paddle.x); }
           if (g) { g.rows = next.rows; g.cols = next.cols; Object.assign(g, wallOpts(next)); }   // (row 2.178: from the next wall)
           if (g && next.lives !== was.lives) {

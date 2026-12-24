@@ -26,6 +26,7 @@
 // aloud or listened for, and with no music in the Nimrod Music folder it is the quiet hum. It plays exactly while the
 // game is being played (the play watch: from a press until a pause, a rest, the panel hiding or IDLE_MS with none).
 
+import { keepStats } from '../kept_stats.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
@@ -145,6 +146,7 @@ registerModule(
     let choices = [], lit = -1;
     let phase = 'play';        // 'play' | 'built'
     let built = 0;             // models built this game
+    let stats = {};            // built: the most in one game; total: all of them
     let news = '';
     let lightTimer = null, idleTimer = null, restTimer = null;
     let view = null;           // build mode: the brick builder
@@ -173,7 +175,12 @@ registerModule(
 
     // ---- the game ----------------------------------------------------------------------------------------------
     function sound(ev) { if (cfg.sounds && armed && tones) { const t = TONES[ev]; if (t) tones.tone(t[0], t[1], { type: t[2], level: 0.6 }); } }
-    function save() { try { state?.set?.({ stats: { built } }); } catch { /* fine */ } }
+    // The row's own numbers (row 2.767): the most in one game, and all of them. Until 2026-12-24 each new game wrote its own small count
+    // over the last one; a row from then has only that count, which is where both start.
+    function save() {
+      stats = keepStats(stats, { built, total: (stats.total ?? stats.built ?? 0) + 1 });
+      try { state?.set?.({ stats }); } catch { /* fine */ }
+    }
 
     function loadTarget() {
       targets = targetsFor(level);
@@ -387,11 +394,12 @@ registerModule(
       const own = started && showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
       const txt = own ? `Built: ${built} · Level: ${LEVELS[level].label}` : '';
       if (scoreEl && txt !== lastScore) { scoreEl.textContent = txt; scoreEl.hidden = !txt; lastScore = txt; }
-      if (started) { try { score?.set(built, { detail: `Level: ${LEVELS[level].label}` }); } catch (err) { console.error('buildit: score', err); } }
+      if (started) { try { score?.set(built, { detail: `Level: ${LEVELS[level].label} · Best: ${Math.max(stats.built || 0, built)}` }); } catch (err) { console.error('buildit: score', err); } }
     }
 
     function applyCfg(s) {
       const v = s || {};
+      stats = keepStats(stats, v.stats);
       const next = { ...DEFAULTS };
       for (const k of Object.keys(DEFAULTS)) if (v[k] !== undefined) next[k] = v[k];
       next.level = levelOf(next.level);
@@ -477,7 +485,7 @@ registerModule(
         mount.innerHTML = '';
       },
       __probe: () => ({
-        started, idle, level, mode, phase, built, target: target?.id || null, attempt: attempt.length,
+        started, idle, level, mode, phase, built, stats: { ...stats }, target: target?.id || null, attempt: attempt.length,
         choices: choices.map((c) => ({ right: c.right, tried: c.tried })), lit, news, say: lastSay, playing: plays.playing(),
         lightOn: lightTimer != null, resting: restTimer != null, match: lastMatch, cfg: { ...cfg },
       }),

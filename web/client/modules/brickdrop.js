@@ -40,6 +40,7 @@
 // THE SCORE is rows built this game, on the score contract (`../score_source.js`). EACH ROW BUILT PAYS
 // `rowPoints` Play points (1 by default, argued at DEFAULTS). Being played: game_start.js createPlayWatch.
 
+import { keepStats } from '../kept_stats.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
@@ -645,7 +646,7 @@ registerModule(
           next.level = levelOf(next.level);
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
           cfg = next;
-          if (s.stats && typeof s.stats === 'object') stats = { ...stats, ...s.stats };
+          if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
           if (g && next.colours !== was.colours) g.colours = next.colours;
           try { musicHost?.apply(next, was); } catch { /* quiet */ }
         };

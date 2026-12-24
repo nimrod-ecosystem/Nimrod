@@ -25,6 +25,7 @@
 import { listFolderSources, removeFolderSource } from './folder_source.js';
 import { STARTER_MODULES } from './modules_catalog.js';
 import { getManifest, seedFromSibling } from './module.js';
+import { rebaseRow } from './kept_stats.js';
 
 const DB_NAME = 'nimrod-local';
 // Bumped for the PEOPLE store. `onupgradeneeded` creates any store that is missing, so an
@@ -253,6 +254,7 @@ function createLocalState(pid, key, { merge = null } = {}) {
   let loaded = false;
   let writing = Promise.resolve();
   let base = {};
+  let early = null;            // set before the row was read (row 2.767): laid over it when it is, never written in its place
   const subs = new Set();
 
   const notify = () => {
@@ -265,6 +267,7 @@ function createLocalState(pid, key, { merge = null } = {}) {
     data = (row && row.v && row.v.data) || {};
     version = (row && row.v && row.v.version) || 0;
     base = data;
+    if (early) data = rebaseRow(data, early);
     loaded = true;
     notify();
     return { ...data };
@@ -297,6 +300,16 @@ function createLocalState(pid, key, { merge = null } = {}) {
       MERGE_CHAINS.set(k, writing);
       return writing;
     }
+    if (!loaded) {
+      // Nobody has read this row yet, so `data` is only what was just set: writing it alone would throw the rest away.
+      const mine = { ...early };
+      writing = writing.then(async () => {
+        const cur = (await getRow(STATE, k))?.v;
+        version = Math.max(version, cur?.version || 0) + 1;
+        await putRow(STATE, { k, v: { data: rebaseRow(cur?.data, mine), version } });
+      }).catch((e) => console.error(e));
+      return writing;
+    }
     version += 1;
     const snapshot = { data: { ...data }, version };
     writing = writing.then(() => putRow(STATE, { k, v: snapshot })).catch((e) => console.error(e));
@@ -305,6 +318,7 @@ function createLocalState(pid, key, { merge = null } = {}) {
 
   function set(patch) {
     data = { ...data, ...patch };
+    if (!loaded) early = { ...early, ...patch };
     notify();
     persist();
   }

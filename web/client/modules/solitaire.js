@@ -36,6 +36,7 @@
 //   * COURT SOLITAIRE (Design's idea, characters handoff README; Mike, 2026-10-12): FINISHING A SUIT BRINGS ITS KING
 //     OUT TO CHEER. See "the court cheers", below, for what it does and the argument for each default.
 
+import { keepStats } from '../kept_stats.js';
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPointsLedger } from '../points.js';
@@ -800,7 +801,7 @@ registerModule(
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
           cfg = next;
           try { musicHost?.apply(next, was); } catch { /* quiet */ }
-          if (s.stats && typeof s.stats === 'object') stats = { ...stats, ...s.stats };
+          if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
           // A saved game arriving after mount (state loads in the background) is adopted only if
           // nobody has played here yet — a late load must never undo what somebody just did.
           if (!touched && s.game && (!rec || s.game.seed !== rec.seed || (s.game.turns || []).length !== rec.turns.length)) adopt(s.game);

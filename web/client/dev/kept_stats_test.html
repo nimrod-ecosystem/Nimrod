@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>kept_stats — a game's old numbers go on counting — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>kept_stats — old numbers go on counting (row 2.767)</h1>
+<p><b>A game that keeps numbers under <code>stats</code> needs a row in FIRST below, exactly as its first version saved it.</b>
+A change that stops counting that row fails here. Do not edit a row in FIRST to make a change pass: add another.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { keepStats, rebaseRow } from '../kept_stats.js';
+import { createState } from '../state.js';
+import { createLocalBackend, clearLocalData } from '../local_store.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { mulberry32 } from '../rng.js';
+import { fetchTestPages } from './suite_list.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify;
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// What the first version of each game saved, with numbers somebody could have.
+const FIRST = {
+  brickbreaker: { stats: { best: 57, walls: 3 } },
+  brickdrop: { stats: { best: 12, rows: 140 } },
+  stackline: { stats: { best: 6, towers: 31 } },
+  sortbricks: { stats: { best: 22, sorted: 190, trays: 17 } },
+  relay_run: { stats: { best: 9, legs: 44 } },
+  rhythm: { stats: { bestRound: 31, rounds: 12 } },
+  solitaire: { stats: { won: 5 } },
+  fill_plate: { stats: { done: 8 } },
+  word_hands: { stats: { best8: 212, kept: [{ w: 'quoin', means: 'a corner stone' }] } },
+  buildit: { stats: { built: 4 } },
+  dressup: { stats: { dressed: 7 } },
+};
+const holds = (now, was) => Object.entries(was).every(([k, v]) => (typeof v === 'number' ? now?.[k] >= v : v.every((x) => now?.[k]?.some((y) => y.w === x.w))));
+
+function rowOf(initial) {
+  let data = structuredClone(initial); const subs = new Set();
+  const tell = () => { for (const f of [...subs]) f(structuredClone(data)); };
+  return { get: () => structuredClone(data), set(p) { data = { ...data, ...structuredClone(p) }; tell(); },
+    subscribe(f) { subs.add(f); f(structuredClone(data)); return () => subs.delete(f); },
+    arrive(d) { data = structuredClone(d); tell(); },
+    load: async () => structuredClone(data), flush: async () => {}, startPolling() {}, destroy() { subs.clear(); } };
+}
+async function open(type, state) {
+  await import(`../modules/${type}.js`);
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:700px;height:520px';
+  document.body.append(host);
+  const inst = mountModule(type, { mount: host, bus: createBus(), state, events: null, user: 'u', profileId: 'p', personId: null,
+    instanceId: `ks-${type}`, output: { say: () => 'u', cancel() {} }, rand: mulberry32(4), reducedMotion: true });
+  inst.init();
+  return { stats: () => inst.impl.__probe().stats, close() { inst.destroy(); host.remove(); } };
+}
+
+(async () => {
+try {
+  section('the rule');
+  {
+    check('the higher number of two', J(keepStats({ best: 57, walls: 3 }, { best: 1, walls: 0 })) === J({ best: 57, walls: 3 }));
+    check('...whichever copy it is in, and a new number is added', J(keepStats({ best: 5 }, { best: 9, rounds: 1 })) === J({ best: 9, rounds: 1 }));
+    check('words kept in either copy', keepStats({ kept: [{ w: 'a' }, { w: 'b', means: 'old' }] }, { kept: [{ w: 'b', means: 'new' }, { w: 'c' }] }).kept.map((x) => x.w + (x.means || '')).join() === 'a,bnew,c');
+    check('nothing there, or not an object, is no error', J(keepStats(null, { best: 2 })) === '{"best":2}' && J(keepStats({ best: 2 }, 'x')) === '{"best":2}' && J(keepStats()) === '{}');
+    check('a setting is still the change made here', J(rebaseRow({ level: 1, stats: { best: 9 } }, { level: 3, stats: { best: 2 } })) === J({ level: 3, stats: { best: 9 } }));
+  }
+
+  section('*** every game: a row from its first version still counts ***');
+  for (const [type, row] of Object.entries(FIRST)) {
+    const st = rowOf(row);
+    const g = await open(type, st);
+    check(`${type}: its old numbers are there`, holds(g.stats(), row.stats), J(g.stats()));
+    st.arrive({ ...row, stats: Object.fromEntries(Object.entries(row.stats).map(([k, v]) => [k, typeof v === 'number' ? 1 : v])) });
+    check('...a lower copy from another device does not lower them', holds(g.stats(), row.stats), J(g.stats()));
+    g.close();
+    const late = rowOf({});
+    const h = await open(type, late);
+    late.arrive(row);
+    check('...and a row that arrives after the game opened is taken', holds(h.stats(), row.stats), J(h.stats()));
+    h.close();
+  }
+
+  section('no game with numbers is missing from the list above');
+  {
+    const listing = await fetchTestPages().catch(() => null);
+    check('(the folder can be read here)', Array.isArray(listing) && listing.length > 50, String(listing?.length));
+    const src = await (await fetch('../kiosk.js')).text();
+    const files = [...new Set([...src.matchAll(/['"]\.\/modules\/([a-z0-9_]+)\.js['"]/g)].map((m) => m[1]))];
+    const keeps = [];
+    await Promise.all(files.map(async (f) => {
+      const t = await (await fetch(`../modules/${f}.js`)).text();
+      if (/state\??\.set\??\.?\(\{[^}]*\bstats\b/.test(t)) keeps.push(f);
+    }));
+    check('the look finds the games that do', keeps.length >= Object.keys(FIRST).length, keeps.sort().join());
+    const missing = keeps.filter((f) => !FIRST[f]);
+    check('*** each has its first row in FIRST ***', !missing.length, `add to FIRST: ${missing.join(', ')}`);
+  }
+
+  section('signed in: a game begun before its row arrived');
+  {
+    const real = window.fetch;
+    let server = { data: { level: 2, stats: { best: 57, walls: 3 } }, version: 8 }, hold = 120;
+    window.fetch = async (url, o = {}) => {
+      if (!String(url).startsWith('/ks-row')) return real(url, o);
+      if ((o.method || 'GET') === 'GET') { const now = structuredClone(server); await wait(hold); return new Response(J(now), { status: 200 }); }
+      const b = JSON.parse(o.body);
+      if (b.base_version !== server.version) return new Response(J(server), { status: 409 });
+      server = { data: b.data, version: server.version + 1 };
+      return new Response(J({ version: server.version }), { status: 200 });
+    };
+    try {
+      const s = createState({ url: '/ks-row/1', user: 'u', debounceMs: 5 });
+      const loading = s.load().catch(() => {});
+      s.set({ stats: { best: 1, walls: 0 } });
+      await wait(60);                              // its save is refused: the row has moved on
+      check('*** the best on the server is not replaced by a new game\'s 1 ***', server.data.stats.best === 57 && server.data.stats.walls === 3, J(server));
+      check('...and the settings beside it are kept', server.data.level === 2, J(server));
+      await loading; await wait(40);
+      check('...nor in this copy, once the row is read', s.get().stats.best === 57, J(s.get()));
+      s.destroy();
+
+      server = { data: { level: 2, stats: { best: 57, walls: 3 } }, version: 8 }; hold = 30;
+      const t = createState({ url: '/ks-row/2', user: 'u', debounceMs: 80 });
+      const l2 = t.load();
+      t.set({ stats: { best: 60, walls: 1 }, level: 4 });
+      await l2;                                    // the answer comes before the save goes out
+      check('a change made while the row was on its way is not dropped', t.get().level === 4 && t.get().stats.best === 60 && t.get().stats.walls === 3, J(t.get()));
+      await wait(140);
+      check('...and is saved', server.data.level === 4 && server.data.stats.best === 60 && server.data.stats.walls === 3, J(server));
+      t.destroy();
+    } finally { window.fetch = real; }
+  }
+
+  section('on this device only: the same');
+  {
+    const b = createLocalBackend();
+    const first = b.makeState('ks-game', {}, 'ks-screen');
+    await first.load(); first.set({ level: 2, stats: { best: 57 } }); await first.flush();
+    const early = b.makeState('ks-game', {}, 'ks-screen');
+    early.set({ stats: { best: 1 } }); await early.flush();
+    const read = b.makeState('ks-game', {}, 'ks-screen');
+    const row = await read.load();
+    check('*** a game that saved before it had read its row keeps the best, and the settings ***', row.stats.best === 57 && row.level === 2, J(row));
+    const both = b.makeState('ks-game', {}, 'ks-screen');
+    const p = both.load(); both.set({ level: 5 }); await p; await both.flush();
+    check('...and what it set stays set', both.get().level === 5 && both.get().stats.best === 57, J(both.get()));
+    await clearLocalData();
+  }
+} catch (err) { failed++; const d = document.createElement('div'); d.className = 'fail'; d.textContent = `FAIL  threw: ${err?.stack || err}`; out.append(d); }
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+})();
+</script>
+</body>
+</html>

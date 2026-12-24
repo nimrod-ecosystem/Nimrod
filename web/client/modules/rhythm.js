@@ -60,6 +60,7 @@
 // goes when the panel does. With one opened, a real game plays the SONG instead of the beat, on Design's stage (`../rhythm_stage.js`),
 // with the same timing settings; the demo keeps to the silent beat on the tiles. Nobody playing along: the song plays out, then back to Start.
 
+import { keepStats } from '../kept_stats.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { readMapZip } from '../beatmap.js';
 import { createSongRun, tileOfNote, PLAY_MODE_DEFAULT, LEAD_CHOICES, LEAD_DEFAULT, GAP_CHOICES,
@@ -941,7 +942,7 @@ registerModule(
           // The old row: "The beat starts: as soon as it is on the screen" IS autostart on.
           if (s.autostart === undefined && s.startOn === 'open') next.autostart = true;
           cfg = next;
-          if (s.stats && typeof s.stats === 'object') stats = { ...stats, ...s.stats };
+          if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
           if (tileEls.length && Number(next.tiles) !== tileEls.length) { tileEls = []; }
           // A song restarts on the rows it is worked out from; the beat, on its own.
           const rows = song ? ['playMode', 'minGapMs', 'leadMs', 'window', 'pressOffset', 'songWaits', 'songWaitMs', 'songGiveUp']

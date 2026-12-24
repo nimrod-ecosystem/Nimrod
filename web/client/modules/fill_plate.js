@@ -16,6 +16,7 @@
 //
 // NO GATE: it waits for a press because the press IS the game. "Show me" always has the next step, and takes nothing away.
 
+import { keepStats } from '../kept_stats.js';
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { whenSharedWords, tierOfLevel } from '../shared_words.js';
@@ -425,7 +426,7 @@ registerModule(
           if (!F.PLATES[next.plate]) next.plate = DEFAULTS.plate;
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
           cfg = next;
-          if (s.stats && typeof s.stats === 'object') stats = { ...stats, ...s.stats };
+          if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
           // The saved plate may arrive after the panel opens: taken up only if nobody has played here yet.
           if (!touched) {
             if (s.game) g = F.readSaved(s.game);

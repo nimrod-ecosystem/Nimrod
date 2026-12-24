@@ -33,6 +33,7 @@
 // NO GATE: the game waits for a press because the press IS the game. Every step has a way on: "Stop here and count" on your
 // own, a card thrown away in either, and New game.
 
+import { keepStats } from '../kept_stats.js';
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { whenSharedWords, tierOfLevel } from '../shared_words.js';
@@ -1035,7 +1036,7 @@ registerModule(
           for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
           cfg = next;
-          if (s.stats && typeof s.stats === 'object') { stats = { ...stats, ...s.stats }; R.addPlayable((Array.isArray(stats.kept) ? stats.kept : []).map((k) => k?.w).filter(Boolean)); }
+          if (s.stats && typeof s.stats === 'object') { stats = keepStats(stats, s.stats); R.addPlayable((Array.isArray(stats.kept) ? stats.kept : []).map((k) => k?.w).filter(Boolean)); }
           // The saved game may arrive after the panel opens: taken up only if nobody has played here yet.
           if (!touched && s.game) g = R.readSaved(s.game);
           if (!touched && s.friends && typeof s.friends === 'object') { friends = { ...s.friends }; friendId = !g && typeof s.friend === 'string' ? s.friend : ''; }

@@ -27,6 +27,7 @@
 // THE SCORE is towers built to the line this game, on the score contract (`../score_source.js`). EACH LINE REACHED PAYS
 // `linePoints` Play points (1 by default: a tower is built by presses, and a game nobody presses comes to rest).
 
+import { keepStats } from '../kept_stats.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
@@ -579,7 +580,7 @@ registerModule(
           next.level = levelOf(next.level);
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
           cfg = next;
-          if (s.stats && typeof s.stats === 'object') stats = { ...stats, ...s.stats };
+          if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
           if (g && next.colours !== was.colours) g.colours = pick(next.colours, COLOUR_MODES, 'rows');
           try { musicHost?.apply(next, was); } catch { /* quiet */ }
         };

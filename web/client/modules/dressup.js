@@ -43,6 +43,7 @@
 // THE SCORE is outfits chosen that fitted, on the score contract. NO POINTS, argued: with nothing ever wrong, points would
 // pay for presses, not for anything done. [Mike's list.]
 
+import { keepStats } from '../kept_stats.js';
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { SHELL_STATE } from '../shell_verbs.js';
@@ -414,6 +415,7 @@ registerModule(
     const clear = (h) => { if (h != null) { try { clearT(h); } catch { /* gone */ } } return null; };
 
     let cfg = { ...DEFAULTS };
+    let stats = {};            // dressed: the most in one game; total: all of them
     // The game: who is being dressed, what they wear, what is asked for, what is offered, and the light.
     let g = null;
     let started = true, demo = false, demoMs = 0, demoRested = false;
@@ -648,7 +650,12 @@ registerModule(
       armLight();
       demoAfter();
     }
-    function save() { try { state?.set?.({ stats: { dressed: g.dressed } }); } catch (err) { console.error('dressup: save', err); } }
+    // The row's own numbers (row 2.767): the most in one game, and all of them. Until 2026-12-24 each new game wrote its own small count
+    // over the last one; a row from then has only that count, which is where both start.
+    function save() {
+      stats = keepStats(stats, { dressed: g.dressed, total: (stats.total ?? stats.dressed ?? 0) + 1 });
+      try { state?.set?.({ stats }); } catch (err) { console.error('dressup: save', err); }
+    }
 
     // ---- presses ------------------------------------------------------------------------------------------------
     function markInput() {
@@ -835,11 +842,11 @@ registerModule(
       const own = showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
       const txt = own && g.mode === 'prompt' ? `Outfits chosen: ${g.dressed}` : '';
       if (txt !== lastScore) { scoreEl.textContent = txt; scoreEl.hidden = !txt; lastScore = txt; }
-      try { score?.set(g.dressed, { detail: g.mode === 'free' ? 'Free play' : '' }); } catch (err) { console.error('dressup: score', err); }
+      try { score?.set(g.dressed, { detail: g.mode === 'free' ? 'Free play' : `Best: ${Math.max(stats.dressed || 0, g.dressed)}` }); } catch (err) { console.error('dressup: score', err); }
     }
 
     return {
-      __probe: () => ({ game: g ? { ...g, rack: g.rack.slice() } : null, cfg: { ...cfg }, started, demo, demoRested, demoMs, idle,
+      __probe: () => ({ stats: { ...stats }, game: g ? { ...g, rack: g.rack.slice() } : null, cfg: { ...cfg }, started, demo, demoRested, demoMs, idle,
         listening, said: said.slice(), stops: stops(), lightRunning: lightTimer != null, lightStepMs: lightStepMs(),
         restPending: restTimer != null, attractPending: attractTimer != null, playing: plays.playing(), deck: deckNow(),
         timers: [lightTimer, restTimer, idleTimer, demoTimer, attractTimer].filter((h) => h != null).length }),
@@ -874,6 +881,7 @@ registerModule(
         unSpeaker = followPanelSpeaker(state, () => [musicHost?.music]);
         const applyCfg = (snap) => {
           const s = snap || {};
+          stats = keepStats(stats, s.stats);
           const was = cfg;
           const next = { ...DEFAULTS };
           for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined && s[k] !== null) next[k] = s[k];

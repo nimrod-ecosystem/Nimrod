@@ -26,6 +26,7 @@
 import { cacheGet, cacheSet } from './cache.js';
 import { authHeaders, httpError } from './auth.js';
 import { nextPollDelay } from './poll_backoff.js';
+import { rebaseRow } from './kept_stats.js';
 
 // `cacheKey` (optional) opts this handle into OFFLINE RESILIENCE: every successful
 // load caches {data,version} in localStorage, and a load renders that last-known-good
@@ -153,7 +154,14 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
     // always did: wait for the network, and fall back only if it fails outright.
     try {
       const server = await fetchServer();
-      applyServer(server, { forceNotify: true });
+      // Something was set before the first answer came (a game begun, a setting pressed): it is laid over the answer, not
+      // replaced by it, and still goes out (row 2.767).
+      if (dirty && Object.keys(pending).length) {
+        applyServer(server);
+        data = rebaseRow(server.data, pending);
+        if (pending.stats) pending.stats = data.stats;
+        notify();
+      } else applyServer(server, { forceNotify: true });
       answer(true);
       return snapshot();
     } catch (err) {
@@ -255,7 +263,8 @@ export function createState({ url, user, pollMs = 1500, debounceMs = 250, maxRet
           // A merge that failed falls through to the ordinary rebase rather than losing the write.
         }
         pending = { ...sending, ...pending };        // keep our keys to retry
-        data = { ...theirs, ...pending };            // rebase onto truth
+        data = rebaseRow(theirs, pending);           // rebase onto truth (a game's `stats` keep the higher numbers)
+        if (pending.stats) pending.stats = data.stats;
         serverData = theirs;
         version = body.version || 0;
         notify();

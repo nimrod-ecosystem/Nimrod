@@ -242,7 +242,7 @@ export const SUITES = [
   'electronics',
   // brick games (2026-10-10): Stack to the line (one press drops a sliding brick; build to the line), and Brick mosaic
   // (a photo built from bricks in the theme's brick colours, one brick at a time).
-  'stackline', 'brickmosaic', 'fill_plate',
+  'stackline', 'brickmosaic', 'fill_plate', 'kept_stats',
   // brick games (2026-10-10): sortbricks, Sort the bricks (a shape sorter, then sorting by colour and by size).
   'sortbricks',
   // town and story (2026-10-12): Design's town (its places opened, rearranged per person, and drawn on the cards) and

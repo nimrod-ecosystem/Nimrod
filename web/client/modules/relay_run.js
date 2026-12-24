@@ -12,6 +12,7 @@
 //   * Nothing here flashes: the only fast change is the runner's own legs.
 // EARNING: each finished leg is reported to the one unlock system (unlocks.js `played`), whether the Nimrod Game is on or not.
 
+import { keepStats } from '../kept_stats.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
@@ -419,7 +420,7 @@ registerModule(
           next.level = levelOf(next.level);
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
           cfg = next;
-          if (s.stats && typeof s.stats === 'object') stats = { ...stats, ...s.stats };
+          if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
           try { musicHost?.apply(next, was); } catch { /* quiet */ }
         };
         applyCfg(state?.get?.() || {});
