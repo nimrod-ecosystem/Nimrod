@@ -1,0 +1,549 @@
+// modules/switchboard.js — SWITCHBOARD: SWITCHES, WIRES AND BULBS, PLAYABLE ON ONE SWITCH (game jam, 2026-12-25, beta).
+//
+// The rules are `../switchboard.js` (the board, the wires, a press, time). This is the panel, built the way Relay Run
+// (modules/relay_run.js) and the one-button template (templates/one_button_game.js) are: Start, sounds only after the
+// first press and only through the audio bus, a game nobody plays comes to rest, the shell's pause, settings as data.
+//
+// THE GAME. Each switch along the bottom is wired to some of the bulbs above, and flips each of them. Light every bulb and
+// the next piece of a night-time neon sign above the board lights; a finished sign is kept, and a new one starts.
+//   * ONE PRESS IS ENOUGH: a highlight steps from switch to switch by itself and a press flips the lit one. Or (setting
+//     `step: 'press'`) each press moves the highlight and, when the presses stop, the lit one flips. A click or a touch
+//     on a switch flips that one; the arrow keys move the highlight and Enter or Space flips it.
+//   * NO TIME PRESSURE: waiting loses nothing, the highlight only loops. Being wrong costs nothing: flip it back.
+//   * HINT (setting, on): after two whole passes with no bulb gained, a switch from the shortest way gets a soft marker.
+//   * NOBODY PRESSING: after `idleMs` the stepping stops and the board rests, dimmed. Any press wakes it. Being stranded
+//     is not possible: a resting board is a still picture, and the screen's own pause and menu work as always.
+//   * PROGRESS (which board, which sign, how many finished) is kept on the PERSON when the host gives `personId` and
+//     `makePersonState` (the way unlocks.js keeps what Relay Run earns), else on this dashboard, else in the panel.
+//   * NOTHING FLASHES: a lit bulb and a lit piece of the sign glow steadily. With reduced motion nothing fades either.
+
+import { registerModule } from '../module.js';
+import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
+import { createGameTones } from '../game_tones.js';
+import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
+  ensureStartStyle, startOverlayHtml } from '../game_start.js';
+import {
+  MODES, SIZES, MIN_SIZE, MAX_SIZE, newBoard, press as pressBoard, flipAt, move, step, dueIn, onCount, wiresOf, labelFor,
+  bulbsLine, countLine, SIGNS, PIECE_LABELS, signAt, normalizeProgress, solvedProgress,
+} from '../switchboard.js';
+
+export const GAME = 'switchboard';
+export const TITLE = 'Switchboard';
+export const SCORE_LABEL = 'Switchboard: boards lit';
+export const PROGRESS_KEY = 'switchboard';    // the person's (or the dashboard's) row: { level, sign, piece, done, solved }
+
+// actions.js MODULE_VERBS: select (a switch's one press) is THE press; next / prev move the highlight, for somebody with two
+// switches who scans and picks; back / pause / play are the shell's.
+export const VERBS = Object.freeze({
+  select: `${GAME}/select`, launch: `${GAME}/select`, next: `${GAME}/next`, prev: `${GAME}/prev`,
+  back: `${GAME}/back`, pause: `${GAME}/pause`, play: `${GAME}/resume`,
+});
+export const VOICE = Object.freeze({ flip: 'select', press: 'select', next: 'next', pause: 'pause', resume: 'play', ...START_VOICE });
+
+export const DEFAULTS = Object.freeze({
+  autostart: false,
+  autostartAlone: 'same',
+  step: 'auto',       // the highlight steps by itself: one press, no timing, is the whole game. 'press' is one row away
+  stepMs: 2500,       // 2.5 s a switch: time to look up at its wires and decide, short enough that a lap of six is 15 s
+  dwellMs: 3000,      // 'press' only: a little longer than a step, so a pause between two presses is not taken as "this one"
+  idleMs: 60000,      // a minute with no press, then it rests: about four laps of six, so a slow player is never cut off
+  hint: true,         // on: a stuck player gets help without asking; it only shows after two passes with nothing gained
+  size: 'grow',       // 3 switches, then bigger every few boards up to 6; a fixed size is there for whoever wants one
+  sounds: true,
+});
+
+const SETTINGS = [
+  ownScoreField({ level: 'essential', note: 'Boards lit. A Scoreboard on the same screen can show it instead.' }),
+  ...autostartFields({ on: false }),
+  { key: 'step', label: 'How the highlight moves', kind: 'choice', default: DEFAULTS.step, level: 'essential',
+    options: [
+      { value: 'auto', label: 'By itself. A press flips the lit switch' },
+      { value: 'press', label: 'Each press moves it. Stop, and the lit switch flips' },
+    ] },
+  { key: 'stepMs', label: 'The highlight stays on each switch for', kind: 'number', default: DEFAULTS.stepMs,
+    min: 1000, max: 10000, step: 500, displayScale: 1000, unit: 'seconds', unitOne: 'second', level: 'essential',
+    note: 'Longer is easier. Nothing is lost by waiting: it goes round again.' },
+  { key: 'dwellMs', label: 'When each press moves it, the lit switch flips after no press for', kind: 'number',
+    default: DEFAULTS.dwellMs, min: 1000, max: 10000, step: 500, displayScale: 1000, unit: 'seconds', unitOne: 'second',
+    level: 'standard' },
+  { key: 'hint', label: 'Hint', default: DEFAULTS.hint, level: 'standard',
+    onLabel: 'After two passes with no bulb gained, a soft marker', offLabel: 'No hints' },
+  { key: 'size', label: 'Board size', kind: 'choice', default: DEFAULTS.size, level: 'standard',
+    options: SIZES.map((s) => ({ value: s, label: s === 'grow' ? 'Starts small and grows' : `${s} switches, ${s} bulbs` })),
+    note: 'Starts with the next board.' },
+  { key: 'idleMs', label: 'Rests by itself when nobody has pressed for', kind: 'number', default: DEFAULTS.idleMs,
+    min: 15000, max: 600000, step: 15000, displayScale: 1000, unit: 'seconds', level: 'advanced' },
+  { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
+];
+const TONES = { flip: [392, 80, 'triangle'], gain: [523, 90, 'sine'], solved: [659, 360, 'triangle'] };
+
+/** The line when a board is done: "All 4 bulbs on! 5 flips, best: 3. The moon lights up." */
+export function solvedLine(g, lit, finished) {
+  return `All ${g.bulbs} bulbs on! ${g.flips} ${g.flips === 1 ? 'flip' : 'flips'}, best: ${g.best}. `
+    + `${PIECE_LABELS[lit] || 'The sign'} lights up.${finished ? ' The sign is finished!' : ''}`;
+}
+export const startLine = (g) => `${countLine(g)} Light every bulb.`;
+
+// ---- the sign's drawings (viewBox 0 0 340 80), one group per piece, in SIGNS order ---------------------------------------
+function starPath(cx, cy, R, r) {
+  const pts = [];
+  for (let k = 0; k < 10; k++) {
+    const a = (-90 + k * 36) * Math.PI / 180, d = k % 2 ? r : R;
+    pts.push(`${(cx + d * Math.cos(a)).toFixed(1)} ${(cy + d * Math.sin(a)).toFixed(1)}`);
+  }
+  return `M ${pts.join(' L ')} Z`;
+}
+const word = (x, y, size, text) => `<text x="${x}" y="${y}" font-size="${size}" text-anchor="middle">${text}</text>`;
+export const SIGN_ART = Object.freeze({
+  moon: '<path d="M 36 14 A 26 26 0 0 0 36 66 A 34 34 0 0 1 36 14 Z"/>',
+  star: `<path d="${starPath(78, 24, 11, 4.5)}"/>`,
+  good: word(148, 52, 26, 'GOOD'),
+  night: word(258, 52, 26, 'NIGHT'),
+  twinkle: `<path d="${starPath(328, 16, 7, 3)}"/>`,
+  frame: '<rect x="66" y="8" width="208" height="64" rx="14"/>',
+  o: word(110, 54, 36, 'O'),
+  p: word(150, 54, 36, 'P'),
+  e: word(190, 54, 36, 'E'),
+  n: word(230, 54, 36, 'N'),
+});
+
+const STYLE_ID = 'switchboard-style';
+const CSS = `
+.sb-wrap{position:relative;width:100%;height:100%;min-height:0;color:var(--text);outline:none;container-type:size;font-family:var(--font)}
+.sb-wrap:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:-3px}
+.sb-wrap *{box-sizing:border-box}
+.sb-wrap [hidden]{display:none !important}
+.sb-wrap > [data-start-host]{display:contents}
+.sb{height:100%;display:grid;grid-template-rows:minmax(0,1fr) minmax(0,2.6fr) auto;gap:.3rem;padding:.5rem}
+.sb-sign{width:100%;height:100%;min-height:0;display:block;border-radius:12px;
+  background:color-mix(in srgb, var(--text-strong, currentColor) 8%, var(--surface, Canvas))}
+.sb-piece{fill:none;stroke:var(--border);stroke-width:2;stroke-linejoin:round;opacity:.5}
+.sb-piece text{font-family:var(--font);font-weight:800;stroke-width:1.4;letter-spacing:2px}
+.sb-piece[data-lit="1"]{stroke:var(--accent);opacity:1;fill:color-mix(in srgb, var(--accent) 22%, transparent);
+  filter:drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 5px var(--accent))}
+.sb-cell{position:relative;min-height:0;container-type:size;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.sb-board{position:relative;width:min(100cqw, 200cqh);aspect-ratio:2 / 1}
+.sb-board > svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.sb-wire{fill:none;stroke:var(--text-soft, currentColor);stroke-width:.7;opacity:.55}
+.sb-wire[data-hot="1"]{stroke:var(--accent);stroke-width:1.8;opacity:1}
+.sb-bulb circle{fill:var(--surface, Canvas);stroke:var(--text-soft, currentColor);stroke-width:1}
+.sb-bulb[data-wired="1"] circle{stroke:var(--accent);stroke-width:1.8}
+.sb-bulb[data-on="1"] circle{fill:var(--accent);filter:drop-shadow(0 0 2px var(--accent)) drop-shadow(0 0 4px var(--accent))}
+.sb-bulb rect{fill:var(--text-soft, currentColor)}
+.sb-bulb text{fill:var(--text);font-size:6px;font-family:var(--font);text-anchor:middle}
+.sb-wrap:not([data-still="1"]) .sb-bulb circle{transition:fill .25s ease-out}
+@media (prefers-reduced-motion: reduce){.sb-bulb circle{transition:none !important}}
+.sb-sw{position:absolute;top:64%;height:32%;translate:-50% 0;display:grid;grid-template-rows:1fr auto;place-items:center;
+  padding:3% 0;border-radius:10px;border:3px solid var(--border);background:var(--surface, Canvas);color:var(--text-strong, var(--text));
+  font:800 clamp(12px, 6cqh, 30px)/1 var(--font);cursor:pointer;touch-action:manipulation}
+.sb-sw svg{width:70%;height:100%;min-height:0;overflow:visible}
+.sb-sw .sb-base{fill:var(--text-soft, currentColor)}
+.sb-sw .sb-lever{stroke:var(--text-strong, currentColor);stroke-width:2.4;stroke-linecap:round}
+.sb-sw .sb-knob{fill:var(--text-strong, currentColor)}
+.sb-sw[data-lit="1"]{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent);
+  background:color-mix(in srgb, var(--accent) 22%, var(--surface, Canvas))}
+.sb-sw:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:5px}
+.sb-sw[data-hint="1"]::after{content:'';position:absolute;left:50%;top:-30%;width:34%;aspect-ratio:1;translate:-50% 0;
+  border-radius:50%;border:2px dashed var(--accent);background:color-mix(in srgb, var(--accent) 15%, transparent)}
+.sb-wrap[data-rest="1"] .sb-cell,.sb-wrap[data-rest="1"] .sb-sign,.sb-wrap[data-paused="1"] .sb-cell{opacity:.5}
+.sb-bar{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;align-items:baseline;justify-content:center;min-height:2.2em}
+.sb-say{margin:0;font-size:clamp(15px,2.4vmin,28px);font-weight:600;color:var(--text-strong, var(--text))}
+.sb-score{margin:0;font-size:clamp(14px,2.1vmin,24px);color:var(--text)}
+`;
+function ensureStyle(doc) {
+  if (!doc || doc.getElementById?.(STYLE_ID)) return;
+  const el = doc.createElement('style');
+  el.id = STYLE_ID;
+  el.textContent = CSS;
+  (doc.head || doc.documentElement).append(el);
+}
+
+// The board's geometry, in the drawing's own units (viewBox 0 0 200 100; the box is exactly 2:1, so nothing stretches).
+const bulbX = (g, j) => (200 * (j + 0.5)) / g.bulbs;
+const switchX = (g, i) => (200 * (i + 0.5)) / g.switches;
+const leverSvg = (up) => '<svg viewBox="0 0 20 20" aria-hidden="true" focusable="false">'
+  + '<rect class="sb-base" x="3" y="13" width="14" height="5" rx="2"/>'
+  + `<line class="sb-lever" x1="10" y1="14" x2="${up ? 6 : 14}" y2="4"/><circle class="sb-knob" cx="${up ? 6 : 14}" cy="4" r="2.6"/></svg>`;
+
+registerModule(
+  { type: GAME, title: TITLE, core: 'new', routesSound: true,
+    description: 'Switches wired to bulbs: each switch flips the bulbs it is wired to. Light every bulb, and a piece of '
+      + 'a neon sign lights. One press flips the highlighted switch; nothing is lost by waiting or by being wrong.',
+    dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
+  (ctx) => {
+    const { mount, bus, state } = ctx;
+    const rand = ctx.rand || Math.random;
+    const now = ctx.clock && typeof ctx.clock.now === 'function' ? () => ctx.clock.now()
+      : () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
+    const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
+    const still = () => {
+      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
+      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
+    };
+
+    let cfg = { ...DEFAULTS }, g = null, progress = normalizeProgress({});
+    let started = false, paused = false, resting = false, armed = false, dead = false, hidden = false;
+    let quietMs = 0, line = '', timer = null, last = null, solvedHere = 0;
+    let row = null, ownRow = false, ready = Promise.resolve();
+    let rootEl = null, signEl = null, cellEl = null, boardEl = null, svgEl = null, sayEl = null, scoreEl = null, startEl = null;
+    let score = null, tones = null;
+    const drawn = { board: null, sign: null, say: null, score: null };
+    const plays = createPlayWatch(bus, ctx);
+    const mode = () => (MODES.includes(cfg.step) ? cfg.step : 'auto');
+    const opts = () => ({ mode: mode(), stepMs: Number(cfg.stepMs) || DEFAULTS.stepMs, dwellMs: Number(cfg.dwellMs) || DEFAULTS.dwellMs,
+      hint: cfg.hint !== false });
+    const idleMs = () => Math.max(1000, Number(cfg.idleMs) || DEFAULTS.idleMs);
+
+    // ---- sound: only after the first press, only through the audio bus ----------------------------------------------
+    function sound(ev) {
+      const t = TONES[ev];
+      if (t && cfg.sounds && armed && tones) tones.tone(t[0], t[1], { type: t[2], level: 0.7 });
+    }
+    function syncAudio() { tones?.setActive(!dead && !hidden && armed && started && !paused && !resting && !!cfg.sounds); }
+
+    // ---- progress: the person's row, else the dashboard's, else this panel's -----------------------------------------
+    function readSaved() {
+      try { return row ? row.get?.() : (state?.get?.() || {}).progress; } catch { return null; }
+    }
+    function save() {
+      try {
+        if (row) { row.set({ ...progress }); row.flush?.()?.catch?.(() => {}); } else state?.set?.({ progress: { ...progress } });
+      } catch (err) { console.error(`${GAME}: save`, err); }
+    }
+    // The first read, once it is in. A board already solved here before it came is added to it, not lost.
+    function adopt(saved) {
+      if (dead || !saved || typeof saved !== 'object' || !Object.keys(saved).length) return;
+      const theirs = normalizeProgress(saved);
+      if (solvedHere === 0) {
+        progress = theirs;
+        if (g && g.flips === 0 && g.phase === 'play') { g = newBoard({ level: progress.level, size: cfg.size, rand }); line = startLine(g); }
+      } else if (theirs.solved > progress.solved) progress = theirs;
+      if (solvedHere) save();
+      render();
+    }
+
+    // ---- time: one timer, set for the next thing that will happen ---------------------------------------------------
+    const running = () => !dead && !hidden && started && !paused && !resting && !!g;
+    function catchUp() {
+      if (last == null) return;
+      const t = now(), dt = t - last;
+      last = t;
+      if (dt > 0) advance(dt);
+    }
+    function reschedule() {
+      if (timer != null) { try { clearT(timer); } catch { /* gone */ } timer = null; }
+      if (!running()) { last = null; return; }
+      if (last == null) last = now();
+      const ms = Math.min(dueIn(g, opts()), idleMs() - quietMs);
+      timer = setT(() => { timer = null; catchUp(); render(); reschedule(); }, Math.max(20, Math.ceil(ms)));
+    }
+    function advance(dt) {
+      if (!running()) return [];
+      const d = Math.min(dt, Math.max(0, idleMs() - quietMs));
+      quietMs += dt;
+      const events = d > 0 ? handle(step(g, d, opts())) : [];
+      if (quietMs >= idleMs()) toRest();
+      return events;
+    }
+    function toRest() {
+      resting = true;
+      if (g) g.armed = false;           // a half-chosen switch in 'press' does not flip while nobody is there
+      plays.rest(); syncAudio();
+      if (timer != null) { try { clearT(timer); } catch { /* gone */ } timer = null; }
+      last = null;
+      render();
+    }
+
+    // What a step, a press or a flip did.
+    function handle(events) {
+      for (const ev of events) {
+        sound(ev);
+        if (ev === 'flip') line = countLine(g);
+        if (ev === 'solved') {
+          const got = solvedProgress(progress);
+          progress = got.progress; solvedHere += 1;
+          line = solvedLine(g, got.lit, got.finished);
+          save();
+        }
+        if (ev === 'next') {
+          progress = normalizeProgress(progress);
+          g = newBoard({ level: progress.level, size: cfg.size, rand });
+          line = startLine(g);
+          save();
+        }
+      }
+      return events;
+    }
+
+    // ---- input -------------------------------------------------------------------------------------------------------
+    // A press that wakes a resting or paused board does only that.
+    function wake() {
+      const was = resting || paused;
+      resting = false; paused = false; quietMs = 0;
+      if (!armed) { armed = true; tones?.resume?.(); }
+      plays.active();
+      return was;
+    }
+    function start() {
+      if (dead || started) return false;
+      started = true; wake();
+      if (g) line = startLine(g);
+      syncAudio(); render(); reschedule();
+      return true;
+    }
+    function after() { syncAudio(); render(); reschedule(); }
+    /** THE press: a switch's select, a touch on the board, the Start. */
+    function onePress() {
+      if (dead || !g || start()) return;
+      catchUp();
+      if (!wake()) handle(pressBoard(g, opts()));
+      after();
+    }
+    /** A switch chosen directly: a click, a touch, Enter or Space. */
+    function flipDirect(i) {
+      if (dead || !g || start()) return;
+      catchUp(); wake();
+      handle(g.phase === 'solved' ? pressBoard(g, opts()) : flipAt(g, i, opts()));
+      after();
+    }
+    function moveBy(d) {
+      if (dead || !g || start()) return;
+      catchUp();
+      if (!wake() && g.phase === 'play') {
+        handle(move(g, d, opts()));
+        g.sinceMs = 0;
+        if (mode() === 'press') g.armed = true;
+      }
+      after();
+    }
+    function pauseGame() {
+      if (dead || !started || paused) return;
+      catchUp();
+      paused = true; plays.pause();
+      if (g) g.armed = false;
+      after();
+    }
+    function resumeGame() { if (dead) return; if (!started) { start(); return; } catchUp(); wake(); after(); }
+
+    const switchOf = (el) => (el instanceof Element ? el.closest('[data-sw]') : null);
+    function onPointer(e) {
+      if (dead || !(e.target instanceof Element) || !mount.contains(e.target)) return;
+      if (switchOf(e.target)) return;                       // the switch's own click flips it
+      e.preventDefault();
+      try { rootEl?.focus?.({ preventScroll: true }); } catch { /* not focusable */ }
+      onePress();
+    }
+    function onClick(e) {
+      const b = switchOf(e.target);
+      if (!b || dead || !mount.contains(b)) return;
+      flipDirect(Number(b.dataset.sw));
+    }
+    function onFocusIn(e) {
+      const b = switchOf(e.target);
+      if (!b || !g || g.phase !== 'play' || !started) return;
+      const i = Number(b.dataset.sw);
+      if (g.at !== i) { g.at = i; g.sinceMs = 0; render(); }
+    }
+    function focusLit() {
+      const b = boardEl?.querySelector(`[data-sw="${g?.at}"]`);
+      try { b?.focus?.({ preventScroll: true }); } catch { /* not focusable */ }
+    }
+    function onKey(e) {
+      if (dead || !g || e.repeat) return;
+      const onSwitch = !!switchOf(e.target);
+      if (e.key === 'Escape') { if (started) { e.preventDefault(); e.stopPropagation(); pauseGame(); } return; }
+      if (['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].includes(e.key)) {
+        e.preventDefault(); e.stopPropagation();
+        moveBy(e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1);
+        if (onSwitch) focusLit();
+        return;
+      }
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.stopPropagation();                                  // not also the screen's select or Pause / Play
+        if (onSwitch) return;                                 // a focused switch is a button: its own click flips it
+        e.preventDefault();
+        if (started) flipDirect(g.at); else start();
+      }
+    }
+
+    // ---- drawing -----------------------------------------------------------------------------------------------------
+    function buildBoard() {
+      const doc = mount.ownerDocument;
+      const hadFocus = !!boardEl.contains(doc?.activeElement);
+      let svg = '<svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true" focusable="false"><g data-wires>';
+      for (let i = 0; i < g.switches; i++) {
+        for (const j of wiresOf(g, i)) {
+          const xs = switchX(g, i).toFixed(1), xb = bulbX(g, j).toFixed(1);
+          svg += `<path class="sb-wire" data-from="${i}" d="M ${xs} 64 C ${xs} 48, ${xb} 46, ${xb} 31"/>`;
+        }
+      }
+      svg += '</g><g data-bulbs>';
+      for (let j = 0; j < g.bulbs; j++) {
+        const x = bulbX(g, j).toFixed(1);
+        svg += `<g class="sb-bulb" data-bulb="${j}"><circle cx="${x}" cy="17" r="8"/><rect x="${(bulbX(g, j) - 3.5).toFixed(1)}" y="25.5" width="7" height="5" rx="1"/>`
+          + `<text x="${x}" y="6.5">${j + 1}</text></g>`;
+      }
+      svg += '</g></svg>';
+      const w = Math.min(14, 70 / g.switches);
+      let btns = '';
+      for (let i = 0; i < g.switches; i++) {
+        btns += `<button type="button" class="sb-sw" data-sw="${i}" style="left:${((100 * (i + 0.5)) / g.switches).toFixed(2)}%;width:${w.toFixed(2)}%">`
+          + `<span data-lever></span><span aria-hidden="true">${i + 1}</span></button>`;
+      }
+      boardEl.innerHTML = svg + btns;
+      boardEl.dataset.size = String(g.switches);
+      svgEl = boardEl.querySelector('svg');
+      drawn.board = g;
+      if (hadFocus) focusLit();              // a keyboard player's focus stays on the board when a new one comes
+    }
+    function buildSign(sign) {
+      signEl.innerHTML = sign.pieces.map((p) => `<g class="sb-piece" data-piece="${p}">${SIGN_ART[p] || ''}</g>`).join('');
+      drawn.sign = sign.id;
+    }
+    function render() {
+      if (dead || !rootEl || !g) return;
+      rootEl.dataset.started = started ? '1' : '0';
+      rootEl.dataset.rest = started && resting ? '1' : '0';
+      rootEl.dataset.paused = paused ? '1' : '0';
+      rootEl.dataset.still = still() ? '1' : '0';
+      rootEl.dataset.phase = g.phase;
+      if (startEl) { startEl.hidden = started; if (!started && !startEl.firstChild) startEl.innerHTML = startOverlayHtml({ note: false }); }
+
+      // The sign: the pieces lit so far glow; the rest are drawn faintly, so the next one is in sight.
+      const sign = signAt(progress);
+      if (drawn.sign !== sign.id) buildSign(sign);
+      const litN = Math.min(progress.piece, sign.pieces.length);
+      for (const el of signEl.querySelectorAll('[data-piece]')) el.dataset.lit = sign.pieces.indexOf(el.dataset.piece) < litN ? '1' : '0';
+      const lit = sign.pieces.slice(0, litN).map((p) => PIECE_LABELS[p]);
+      signEl.setAttribute('aria-label', `Neon sign, ${sign.label}: ${lit.length ? `${lit.join(', ')} lit` : 'nothing lit yet'}`
+        + `${litN < sign.pieces.length ? `, ${sign.pieces.length - litN} still dark` : ', all lit'}.`);
+
+      // The board.
+      if (drawn.board !== g) buildBoard();
+      const hot = new Set(g.phase === 'play' ? wiresOf(g, g.at) : []);
+      for (const el of svgEl.querySelectorAll('[data-from]')) el.dataset.hot = g.phase === 'play' && Number(el.dataset.from) === g.at ? '1' : '0';
+      for (const el of svgEl.querySelectorAll('[data-bulb]')) {
+        const j = Number(el.dataset.bulb);
+        el.dataset.on = g.on & (1 << j) ? '1' : '0';
+        el.dataset.wired = hot.has(j) ? '1' : '0';
+      }
+      for (const b of boardEl.querySelectorAll('[data-sw]')) {
+        const i = Number(b.dataset.sw);
+        b.dataset.lit = started && g.phase === 'play' && i === g.at ? '1' : '0';
+        b.dataset.hint = g.hint === i ? '1' : '0';
+        if (b.dataset.lit === '1') b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
+        const label = labelFor(g, i);
+        if (b.getAttribute('aria-label') !== label) b.setAttribute('aria-label', label);
+        const lever = b.querySelector('[data-lever]');
+        const up = String(g.levers[i]);
+        if (lever.dataset.up !== up) { lever.dataset.up = up; lever.innerHTML = leverSvg(g.levers[i] === 1); }
+      }
+      cellEl.setAttribute('aria-label', `Bulbs: ${bulbsLine(g)}.`);
+
+      // The words: the live line changes only when something happened, never with each step of the highlight.
+      const words = !started ? START_LINES.still : paused ? 'Paused. Press to go on.' : resting ? 'Resting. Press to wake.' : line;
+      if (words !== drawn.say) { sayEl.textContent = words; drawn.say = words; }
+      let txt = '';
+      if (started) {
+        const own = showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
+        txt = [own ? `Boards lit: ${progress.solved}` : '', `Sign: ${litN} of ${sign.pieces.length}`,
+          progress.done ? `Signs finished: ${progress.done}` : ''].filter(Boolean).join(' · ');
+      }
+      if (txt !== drawn.score) { scoreEl.textContent = txt; scoreEl.hidden = !txt; drawn.score = txt; }
+      try { score?.set(progress.solved, { detail: `Signs finished: ${progress.done}` }); } catch (err) { console.error(`${GAME}: score`, err); }
+    }
+
+    return {
+      // For a suite: what the game is doing, and a way to move its clock without timers.
+      __probe: () => ({ game: g, cfg: { ...cfg }, started, paused, resting, armed, line, quietMs, progress: { ...progress },
+        pending: timer != null, playing: plays.playing(), mode: mode() }),
+      __step: (dt) => { const ev = advance(dt); render(); return ev; },
+      __ready: () => ready,
+      init() {
+        const doc = mount.ownerDocument || document;
+        ensureStartStyle(doc);
+        ensureStyle(doc);
+        mount.innerHTML = `<div class="sb-wrap gs-host" data-sb tabindex="0" aria-label="${TITLE}"><div class="sb">`
+          + '<svg class="sb-sign" data-sign viewBox="0 0 340 80" role="img" aria-label="Neon sign"></svg>'
+          + '<div class="sb-cell" data-cell role="group"><div class="sb-board" data-board></div></div>'
+          + '<div class="sb-bar"><p class="sb-say" role="status" aria-live="polite"></p><p class="sb-score" data-score hidden></p></div>'
+          + '</div><div data-start-host></div></div>';
+        const q = (s) => mount.querySelector(s);
+        rootEl = q('[data-sb]'); signEl = q('[data-sign]'); cellEl = q('[data-cell]'); boardEl = q('[data-board]');
+        sayEl = q('.sb-say'); scoreEl = q('[data-score]'); startEl = q('[data-start-host]');
+        mount.addEventListener('pointerdown', onPointer);
+        mount.addEventListener('click', onClick);
+        mount.addEventListener('keydown', onKey);
+        mount.addEventListener('focusin', onFocusIn);
+
+        score = createScoreSource(bus, { source: GAME, label: SCORE_LABEL, instance: ctx.instanceId || null, onShownChange: () => render() });
+        tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,
+          ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext } : {}) });
+
+        // Settings: read now and whenever they change. Anything not saved is the default.
+        const apply = (s = {}) => {
+          const next = { ...DEFAULTS };
+          for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
+          if (!MODES.includes(next.step)) next.step = DEFAULTS.step;
+          const n = Number(next.size);
+          if (next.size !== 'grow' && !(Number.isInteger(n) && n >= MIN_SIZE && n <= MAX_SIZE)) next.size = DEFAULTS.size;
+          if (s.ownScore !== undefined) next.ownScore = s.ownScore;
+          if (g && next.step !== cfg.step) { g.sinceMs = 0; g.armed = false; }
+          cfg = next;
+          if (g && cfg.hint === false) g.hint = null;
+        };
+        apply(state?.get?.() || {});
+
+        // Progress: the person's row when there is a person, else the dashboard's (unlocks.js's order).
+        try {
+          if (ctx.personId && typeof ctx.makePersonState === 'function') row = ctx.makePersonState(ctx.personId, PROGRESS_KEY);
+          if (!row && typeof ctx.makeState === 'function') row = ctx.makeState(PROGRESS_KEY);
+          ownRow = !!row;
+        } catch (err) { row = null; console.error(`${GAME}: progress row`, err); }
+        const first = readSaved();
+        if (first && typeof first === 'object' && Object.keys(first).length) progress = normalizeProgress(first);
+        g = newBoard({ level: progress.level, size: cfg.size, rand });
+        line = startLine(g);
+        if (row && typeof row.load === 'function') {
+          ready = Promise.resolve().then(() => row.load()).then(() => adopt(readSaved()), (err) => console.error(`${GAME}: progress`, err));
+        }
+        state?.subscribe?.((s) => { catchUp(); apply(s || {}); after(); });
+
+        bus.subscribe(`${GAME}/select`, () => onePress());
+        bus.subscribe(`${GAME}/next`, () => moveBy(1));
+        bus.subscribe(`${GAME}/prev`, () => moveBy(-1));
+        bus.subscribe(`${GAME}/back`, () => { if (started) { if (paused) resumeGame(); else pauseGame(); } });
+        bus.subscribe(`${GAME}/pause`, () => pauseGame());
+        bus.subscribe(`${GAME}/resume`, () => resumeGame());
+
+        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) {
+          started = true; resting = true;                  // on the board, resting until a press
+        } else plays.pause();                              // a game waiting for Start tells the shell it is not playing
+        render();
+      },
+      onResize() { render(); },
+      onHide() {
+        catchUp();
+        hidden = true;
+        if (started && !paused && !resting) plays.pause();
+        reschedule(); syncAudio();
+        try { state?.flush?.(); row?.flush?.()?.catch?.(() => {}); } catch { /* nothing to do */ }
+      },
+      onShow() { hidden = false; after(); },
+      destroy() {
+        dead = true;
+        if (timer != null) { try { clearT(timer); } catch { /* gone */ } timer = null; }
+        mount.removeEventListener('pointerdown', onPointer);
+        mount.removeEventListener('click', onClick);
+        mount.removeEventListener('keydown', onKey);
+        mount.removeEventListener('focusin', onFocusIn);
+        try { plays.destroy(); } catch { /* gone */ }
+        try { tones?.destroy(); } catch { /* gone */ } tones = null;
+        try { score?.destroy(); } catch { /* gone */ } score = null;
+        if (ownRow) { try { row?.flush?.()?.catch?.(() => {}); row?.destroy?.(); } catch { /* gone */ } }
+        row = null;
+      },
+    };
+  },
+);

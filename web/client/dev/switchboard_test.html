@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>switchboard — switches, wires and bulbs on one press — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .host{width:900px;height:520px;margin-top:12px;border:1px solid #e4e0c2}
+</style>
+</head>
+<body>
+<h1>switchboard — the game jam's Switchboard</h1>
+<p>The rules on their own (<code>switchboard.js</code>), then the panel played with one press and nothing else. Time is moved
+  by an injected clock and timer, so it runs the same in a hidden window. The first board below is left showing, to look at.</p>
+<div id="summary">running…</div>
+<div id="show" class="host"></div>
+<div id="host" style="position:fixed;left:0;top:0;width:900px;height:520px;visibility:hidden;pointer-events:none"></div>
+<div id="results"></div>
+
+<script type="module">
+import { mountModule, getManifest } from '../module.js';
+import { fieldsFor } from '../settings_fields.js';
+import { auditFields } from '../settings_audit.js';
+import { createBus } from '../bus.js';
+import { MODULE_VERBS } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { HEALTH_EXPECT } from '../health.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { PLAY_STATE_TOPIC, START_LINES } from '../game_start.js';
+import {
+  MIN_SIZE, MAX_SIZE, BOARDS_PER_SIZE, HINT_PASSES, SOLVED_MS, SIGNS, allOn, onCount, isSolved, wiresOf, sizeFor, minPresses,
+  newBoard, hintFor, move, flipAt, press, step, dueIn, labelFor, countLine, normalizeProgress, solvedProgress, signAt,
+} from '../switchboard.js';
+import { GAME, VERBS, VOICE, DEFAULTS, PROGRESS_KEY, SIGN_ART, solvedLine } from '../modules/switchboard.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => { failed++; out.append(Object.assign(document.createElement('div'),
+  { className: 'fail', textContent: 'FAIL  uncaught: ' + (e.error?.stack || e.message) })); });
+const J = JSON.stringify;
+const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+// A seeded random (mulberry32), so a failure can be found again.
+function seeded(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+// A hand-made board: `masks` as bit masks of bulbs, `on` the bulbs lit.
+const board = (masks, on, bulbs) => ({ switches: masks.length, bulbs, masks, on, start: on, level: 1, at: 0, phase: 'play', flips: 0,
+  best: minPresses(masks, on, bulbs)?.count || 0, levers: masks.map(() => 0), sinceMs: 0, armed: false, passes: 0,
+  bestOn: [...Array(bulbs)].filter((_, j) => on & (1 << j)).length, hint: null, waitMs: 0 });
+const AUTO = { mode: 'auto', stepMs: 2500, dwellMs: 3000, hint: true };
+const PRESS = { ...AUTO, mode: 'press' };
+
+// A clock and a timer that never run by themselves: the suite moves time.
+function fakeTime() {
+  let t = 1000, id = 0;
+  const timers = new Map();
+  return {
+    now: () => t,
+    setTimer(fn, ms) { const h = ++id; timers.set(h, { at: t + ms, fn }); return h; },
+    clearTimer(h) { timers.delete(h); },
+    pending: () => timers.size,
+    tick(ms) {
+      const end = t + ms;
+      for (let guard = 0; guard < 10000; guard++) {
+        let next = null;
+        for (const [h, x] of timers) if (x.at <= end && (!next || x.at < next[1].at)) next = [h, x];
+        if (!next) break;
+        timers.delete(next[0]); t = next[1].at; next[1].fn();
+      }
+      t = end;
+    },
+  };
+}
+function memState(saved = {}) {
+  let data = structuredClone(saved);
+  const subs = new Set();
+  return { load: async () => data, get: () => structuredClone(data),
+    set(patch) { data = { ...data, ...patch }; for (const f of [...subs]) f(structuredClone(data)); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush: async () => {}, destroy() {} };
+}
+const people = new Map();
+const personState = (pid, key) => { const k = `${pid}/${key}`; if (!people.has(k)) people.set(k, memState()); return people.get(k); };
+
+// The panel's first board is newBoard({ level: 1, rand }): a seed whose first board needs two flips or more, so no single
+// flip below solves it by luck.
+const SEED = (() => { for (let s = 1; s < 500; s++) if (newBoard({ level: 1, rand: seeded(s) }).best >= 2) return s; return 1; })();
+let n = 0;
+async function rig({ saved = {}, reducedMotion = false, personId = null, rand = seeded(SEED), host = null } = {}) {
+  const el = host || document.createElement('div');
+  if (!host) { el.style.cssText = 'position:relative;width:900px;height:520px'; document.getElementById('host').append(el); }
+  const bus = createBus(), state = memState(saved), time = fakeTime(), plays = [], dash = new Map();
+  bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
+  const inst = mountModule(GAME, { mount: el, bus, state, personId, instanceId: `sb-${++n}`, clock: { now: time.now },
+    setTimer: time.setTimer, clearTimer: time.clearTimer, reducedMotion, rand,
+    makePersonState: personState, makeState: (k) => { if (!dash.has(k)) dash.set(k, memState()); return dash.get(k); },
+    makeAudioContext: createFakeAudioContext });
+  inst.init();
+  await inst.impl.__ready();
+  const p = () => inst.impl.__probe();
+  const sel = () => bus.publish(`${GAME}/select`, {});
+  const sw = (i) => el.querySelector(`[data-sw="${i}"]`);
+  // Let the highlight step round to switch `i` (auto), then press.
+  const flipByPress = (i) => { for (let k = 0; k < 20 && p().game.at !== i; k++) time.tick(p().cfg.stepMs); sel(); };
+  return { el, bus, state, time, plays, dash, inst, p, sel, sw, flipByPress, say: () => el.querySelector('.sb-say').textContent,
+    done() { inst.destroy?.(); if (!host) el.remove(); } };
+}
+
+try {
+  section('the rules: boards (switchboard.js)');
+  {
+    let bad = [], total = 0;
+    for (let seed = 1; seed <= 60; seed++) {
+      const rand = seeded(seed);
+      for (let level = 1; level <= 15; level++) {
+        const g = newBoard({ level, rand }); total++;
+        const sol = minPresses(g.masks, g.on, g.bulbs);
+        let x = g.on; for (const i of sol?.set || []) x ^= g.masks[i];
+        let covered = 0; for (const m of g.masks) covered |= m;
+        const why = isSolved(g) ? 'already solved' : !sol ? 'no solution' : x !== allOn(g.bulbs) ? 'solution does not solve'
+          : sol.count !== g.best ? 'best differs' : covered !== allOn(g.bulbs) ? 'a bulb with no wire'
+          : new Set(g.masks).size !== g.masks.length ? 'two switches wired the same' : g.masks.some((m) => !m || m === allOn(g.bulbs)) ? 'a switch wired to none or all' : '';
+        if (why) bad.push(`${seed}/${level}: ${why}`);
+      }
+    }
+    check(`*** ${900} boards: every one solvable, none already solved, best is right, every bulb wired ***`, bad.length === 0 && total === 900, bad.slice(0, 5).join('; '));
+    for (const f of [() => 0, () => 0.5, () => 0.9999]) {
+      const g = newBoard({ level: 12, rand: f });
+      check(`a fixed random (${f()}) still makes a good board, and does not loop`, !isSolved(g) && !!minPresses(g.masks, g.on, g.bulbs) && new Set(g.masks).size === g.masks.length, J(g.masks));
+    }
+    check('it starts at three switches and three bulbs', J(sizeFor(1)) === J({ switches: 3, bulbs: 3 }) && newBoard({ level: 1, rand: seeded(1) }).switches === MIN_SIZE);
+    check(`it grows by one every ${BOARDS_PER_SIZE} boards, to six and six, and stays there`,
+      [1, BOARDS_PER_SIZE, BOARDS_PER_SIZE + 1, 2 * BOARDS_PER_SIZE + 1, 3 * BOARDS_PER_SIZE + 1, 99].map((l) => sizeFor(l).switches).join() === '3,3,4,5,6,6' && MAX_SIZE === 6);
+    check('a size somebody chose is kept; a nonsense one grows as usual', sizeFor(1, 5).bulbs === 5 && sizeFor(1, '4').switches === 4 && sizeFor(1, 9).switches === 3);
+  }
+
+  section('the rules: a flip, and the fewest flips');
+  {
+    const g = board([0b011, 0b110, 0b100], 0b001, 3);
+    let ev = flipAt(g, 0, AUTO);
+    check('a flip changes exactly the bulbs it is wired to', g.on === 0b010 && ev.includes('flip') && g.flips === 1 && g.levers[0] === 1);
+    flipAt(g, 0, AUTO);
+    check('*** the same switch again puts them back: being wrong costs nothing ***', g.on === 0b001 && g.levers[0] === 0);
+    check('known board: [12, 23, 3] from none lit needs 2 (switches 1 and 3)', J(minPresses([0b011, 0b110, 0b100], 0b000, 3)) === J({ count: 2, set: [0, 2] }));
+    check('known board: one bulb a switch needs 3', minPresses([1, 2, 4], 0, 3).count === 3);
+    check('known board: one flip away is 1', minPresses([0b011, 0b110, 0b101], 0b100, 3).count === 1);
+    check('a board that cannot be solved says so (null)', minPresses([0b011, 0b110, 0b101], 0b000, 3) === null);
+    check('solved is 0', minPresses([1, 2], 0b11, 2).count === 0);
+    const s = board([0b011, 0b110, 0b100], 0b000, 3);
+    flipAt(s, 0, AUTO); ev = flipAt(s, 2, AUTO);
+    check('the last bulb on: solved, and the board waits a moment before the next', ev.includes('solved') && s.phase === 'solved' && s.waitMs === SOLVED_MS);
+    check('... a flip on a solved board does nothing', flipAt(s, 1, AUTO).length === 0 && isSolved(s));
+    check('... time brings the next board', step(s, SOLVED_MS, AUTO).includes('next'));
+    const s2 = board([0b011, 0b110, 0b100], 0b000, 3); flipAt(s2, 0, AUTO); flipAt(s2, 2, AUTO);
+    check('... or a press does, at once', press(s2, AUTO).includes('next'));
+  }
+
+  section('the rules: the highlight (auto and press)');
+  {
+    const g = board([0b011, 0b110, 0b100], 0b001, 3);
+    step(g, 2499, AUTO);
+    check('auto: the highlight stays a whole step', g.at === 0);
+    step(g, 1, AUTO);
+    check('... then moves on by itself', g.at === 1);
+    const ev = step(g, 5000, AUTO);
+    check('... and wraps round: one whole pass', g.at === 0 && ev.includes('pass') && g.passes === 1, J([g.at, g.passes]));
+    step(g, 2500 * 300, AUTO);
+    check('a very long gap moves it at most two passes, not hundreds', g.passes <= 3, String(g.passes));
+    check('dueIn: the next step is due when it is', (() => { const h = board([1, 2, 4], 0, 3); step(h, 1000, AUTO); return dueIn(h, AUTO) === 1500; })());
+    const on0 = g.on; g.at = 1;
+    press(g, AUTO);
+    check('auto: a press flips the lit switch', g.on === (on0 ^ g.masks[1]) && g.at === 1);
+    const q = board([0b011, 0b110, 0b100], 0b001, 3);
+    step(q, 60000, PRESS);
+    check('*** press: with no press nothing moves and nothing flips ***', q.at === 0 && q.flips === 0 && dueIn(q, PRESS) === Infinity);
+    press(q, PRESS);
+    check('press: a press moves the highlight, and flips nothing yet', q.at === 1 && q.flips === 0 && q.armed);
+    step(q, 2999, PRESS);
+    press(q, PRESS);
+    check('... another press before the dwell moves it again', q.at === 2 && q.flips === 0);
+    step(q, 2999, PRESS);
+    check('... nothing yet', q.flips === 0);
+    step(q, 1, PRESS);
+    check('... and after the dwell with no press, the lit one flips', q.flips === 1 && q.on === (0b001 ^ 0b100) && !q.armed);
+    step(q, 30000, PRESS);
+    check('... once: it does not go on flipping by itself', q.flips === 1);
+  }
+
+  section('the rules: the hint, only after two passes with nothing gained');
+  {
+    const g = board([0b011, 0b110, 0b100], 0b000, 3);
+    for (let k = 0; k < 3 * HINT_PASSES - 1; k++) step(g, 2500, AUTO);
+    check('one step short of two passes: no hint', g.hint === null && g.passes === HINT_PASSES - 1, J([g.passes, g.hint]));
+    const ev = step(g, 2500, AUTO);
+    check('*** two whole passes: a soft marker on a switch of the shortest way ***', ev.includes('hint') && [0, 2].includes(g.hint), J(g.hint));
+    flipAt(g, 0, AUTO);
+    check('a bulb gained: the marker goes, and the count starts again', g.hint === null && g.passes === 0);
+    const off = board([0b011, 0b110, 0b100], 0b000, 3);
+    for (let k = 0; k < 30; k++) step(off, 2500, { ...AUTO, hint: false });
+    check('the hint turned off: never', off.hint === null && off.passes >= 2);
+    const h = board([0b011, 0b110, 0b101], 0b100, 3); h.at = 2;
+    check('hintFor: the switch of the shortest way the highlight reaches first', hintFor(h) === 0);
+  }
+
+  section('the rules: words');
+  {
+    const g = board([0b0011, 0b0101, 0b1000, 0b1100], 0b0011, 4);
+    check('*** a switch says what it is wired to and how many are on ***', labelFor(g, 1) === 'Switch 2, wired to bulbs 1 and 3, 2 of 4 bulbs on', labelFor(g, 1));
+    check('... one bulb is "bulb"', labelFor(g, 2) === 'Switch 3, wired to bulb 4, 2 of 4 bulbs on', labelFor(g, 2));
+    g.hint = 3;
+    check('... and the marked one says so', /, suggested$/.test(labelFor(g, 3)));
+    check('the line after a flip', countLine(g) === '2 of 4 bulbs on.');
+    flipAt(g, 0, AUTO); flipAt(g, 0, AUTO);
+    const s = board([1, 2, 4], 0b011, 3); flipAt(s, 2, AUTO);
+    check('the solved line says "best: N", never as a penalty', solvedLine(s, 'moon', false) === 'All 3 bulbs on! 1 flip, best: 1. The moon lights up.' && !/only|worse|miss|lost/i.test(solvedLine({ ...s, flips: 9 }, 'moon', true)), solvedLine(s, 'moon', false));
+  }
+
+  section('the rules: the sign');
+  {
+    check('every piece of every sign has a drawing', SIGNS.every((s) => s.pieces.every((p) => SIGN_ART[p])));
+    let pr = normalizeProgress(null);
+    check('nothing saved: board 1, the first sign, nothing lit', J(pr) === J({ level: 1, sign: 0, piece: 0, done: 0, solved: 0 }));
+    let got = solvedProgress(pr);
+    check('a solved board lights the first piece, and the next board is the next level', got.lit === 'moon' && got.progress.piece === 1 && got.progress.level === 2 && !got.finished);
+    pr = got.progress;
+    for (let k = 1; k < SIGNS[0].pieces.length; k++) { got = solvedProgress(pr); pr = got.progress; }
+    check('*** the last piece finishes the sign, and it is kept ***', got.finished && pr.done === 1 && pr.piece === SIGNS[0].pieces.length);
+    check('... and the next board starts the next sign', normalizeProgress(pr).sign === 1 && normalizeProgress(pr).piece === 0 && signAt(normalizeProgress(pr)).id === 'open');
+    check('the signs go round', signAt({ sign: SIGNS.length }).id === SIGNS[0].id);
+    check('a nonsense record is made sane', J(normalizeProgress({ level: -4, piece: 'x', done: null })) === J({ level: 1, sign: 0, piece: 0, done: 0, solved: 0 }));
+  }
+
+  section('the manifest: registered, its settings declared as data, nothing refused');
+  {
+    const man = getManifest(GAME);
+    check('it registers its type', !!man && man.type === GAME && man.core === 'new');
+    const fields = fieldsFor(man);
+    const errors = auditFields(fields, { type: GAME, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
+    check('*** the settings audit finds no error (durations in ms, numbers bounded) ***', errors.length === 0, J(errors));
+    check('every default a person might change is a setting (Rule 1)',
+      ['step', 'stepMs', 'dwellMs', 'idleMs', 'hint', 'size', 'sounds', 'autostart'].every((k) => fields.some((f) => f.key === k)), fields.map((f) => f.key).join());
+    check('every setting\'s default is the module\'s', man.settings.every((f) => !(f.key in DEFAULTS) || f.default === undefined || J(f.default) === J(DEFAULTS[f.key])));
+    check('the defaults: steps by itself, 2.5 s a switch, 3 s dwell, rests after a minute, hint on',
+      DEFAULTS.step === 'auto' && DEFAULTS.stepMs === 2500 && DEFAULTS.dwellMs === 3000 && DEFAULTS.idleMs === 60000 && DEFAULTS.hint === true);
+    const stepF = fields.find((f) => f.key === 'stepMs');
+    check('the step is 1 to 10 seconds, shown in seconds', stepF.min === 1000 && stepF.max === 10000 && stepF.displayScale === 1000);
+    check('voice words go to verbs the game answers', Object.values(VOICE).every((v) => ['select', 'next', 'pause', 'play'].includes(v)));
+  }
+
+  // *** ON A SCREEN (the second commit turns this on): the kiosk imports it, its MODULE_VERBS line is VERBS, the catalog
+  // lists it as beta, health.js knows it rests. Until then it checks it is on no screen yet.
+  const ON_A_SCREEN = false;
+  section(ON_A_SCREEN ? '*** on a screen: every place a new game is registered ***' : 'not on a screen yet (the second commit puts it there)');
+  {
+    const kiosk = await (await fetch('../kiosk.js')).text();
+    const imported = kiosk.includes(`./modules/${GAME}.js'`);
+    const listed = CATALOG.find((c) => c.type === GAME);
+    if (ON_A_SCREEN) {
+      check(`kiosk.js imports ./modules/${GAME}.js`, imported);
+      check('actions.js MODULE_VERBS has its line, the same as VERBS', J(MODULE_VERBS[GAME] || null) === J({ ...VERBS }), J(MODULE_VERBS[GAME] || null));
+      check('the catalog lists it, as beta', listed?.stage === 'beta', J(listed || null));
+      check('health.js knows it rests when nobody plays', HEALTH_EXPECT[GAME]?.idle === true);
+    } else {
+      check('kiosk.js does not import it yet', !imported);
+      check('the catalog does not list it yet', !listed);
+    }
+  }
+
+  section('*** the panel waits for Start, still and silent ***');
+  {
+    const r = await rig();
+    check('not started; Start shows', !r.p().started && !!r.el.querySelector('[data-start]'));
+    check('its line says to press Start', r.say() === START_LINES.still);
+    check('it told the shell it is not playing', r.plays.some((s) => s.playing === false) && !r.plays.some((s) => s.playing));
+    r.time.tick(20000);
+    check('nothing moves while it waits, and nothing is timed', r.p().game.at === 0 && r.time.pending() === 0);
+    r.sel();
+    check('a press starts it, and flips nothing', r.p().started && r.p().game.flips === 0 && r.plays.at(-1)?.playing === true);
+    check('... the line says how many are on', /^\d of 3 bulbs on\. Light every bulb\.$/.test(r.say()), r.say());
+    r.done();
+  }
+
+  section('the panel on one switch: the highlight steps, a press flips the lit one');
+  {
+    const r = await rig({ host: document.getElementById('show') });
+    r.sel();
+    const g = r.p().game;
+    check('the lit switch is marked', r.sw(0).dataset.lit === '1' && r.sw(1).dataset.lit === '0');
+    check('... and its wires and bulbs are drawn hot', [...r.el.querySelectorAll('.sb-wire[data-hot="1"]')].length === wiresOf(g, 0).length);
+    r.time.tick(DEFAULTS.stepMs);
+    check('*** after a step it moves on by itself ***', r.p().game.at === 1 && r.sw(1).dataset.lit === '1');
+    const before = r.p().game.on;
+    r.sel();
+    check('*** a press flips the lit switch ***', r.p().game.on === (before ^ r.p().game.masks[1]) && r.p().game.flips === 1);
+    check('... and the live line says how many are on', r.say() === `${onCount(r.p().game)} of 3 bulbs on.` && r.el.querySelector('.sb-say').getAttribute('aria-live') === 'polite');
+    r.time.tick(DEFAULTS.stepMs - 1);
+    check('the flipped switch keeps the highlight a whole step', r.p().game.at === 1);
+    const lineNow = r.say();
+    r.time.tick(DEFAULTS.stepMs * 2);
+    check('the live line does not change as the highlight steps', r.say() === lineNow);
+    const sol = minPresses(r.p().game.masks, r.p().game.on, 3);
+    for (const i of sol.set) r.flipByPress(i);
+    check('*** pressing only, it can be solved ***', r.p().game.phase === 'solved', J(r.p().game));
+    check('... the line says "best: N"', /^All 3 bulbs on! \d+ flips?, best: \d+\. The moon lights up\.$/.test(r.say()), r.say());
+    check('... the first piece of the sign glows', r.el.querySelector('[data-piece="moon"]').dataset.lit === '1' && r.el.querySelectorAll('[data-piece][data-lit="1"]').length === 1);
+    check('... and the sign says so', /Neon sign, GOOD NIGHT: The moon lit, 4 still dark\./.test(r.el.querySelector('[data-sign]').getAttribute('aria-label')), r.el.querySelector('[data-sign]').getAttribute('aria-label'));
+    check('... kept on this dashboard (nobody chosen)', r.dash.get(PROGRESS_KEY)?.get().level === 2 && r.dash.get(PROGRESS_KEY)?.get().piece === 1, J(r.dash.get(PROGRESS_KEY)?.get()));
+    r.time.tick(SOLVED_MS);
+    check('the next board comes by itself', r.p().game.phase === 'play' && r.p().game.level === 2 && r.p().game.flips === 0);
+    // Left on screen, to look at (not destroyed).
+  }
+
+  section('a touch, a click, a key');
+  {
+    const r = await rig();
+    r.sel();
+    const m2 = r.p().game.masks[2], on = r.p().game.on;
+    r.sw(2).click();
+    check('*** a click on a switch flips that one ***', r.p().game.on === (on ^ m2) && r.p().game.at === 2);
+    const root = r.el.querySelector('[data-sb]');
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    check('ArrowRight moves the highlight (and wraps)', r.p().game.at === 0);
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true, cancelable: true }));
+    check('ArrowLeft moves it back', r.p().game.at === 2);
+    const on2 = r.p().game.on;
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    check('Enter flips the lit one', r.p().game.on === (on2 ^ m2));
+    let outside = 0; r.el.parentElement.addEventListener('keydown', () => { outside++; }, { once: true });
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+    check('Space flips it too, and does not reach the screen\'s Pause / Play', r.p().game.on === on2 && outside === 0);
+    r.bus.publish(`${GAME}/next`, {});
+    check('a switch\'s Next moves the highlight', r.p().game.at === 0);
+    r.done();
+  }
+
+  section('*** nobody pressing: it rests, dimmed; any press only wakes it ***');
+  {
+    const r = await rig();
+    r.sel();
+    r.time.tick(DEFAULTS.idleMs + 10);
+    check('after a minute with no press it rests', r.p().resting && r.el.querySelector('[data-sb]').dataset.rest === '1' && /Resting/.test(r.say()));
+    check('it told the shell it rests (not paused)', r.plays.at(-1)?.playing === false && r.plays.at(-1)?.rest === true);
+    const at = r.p().game.at;
+    r.time.tick(60000);
+    check('the highlight stands still, and nothing is timed', r.p().game.at === at && r.time.pending() === 0);
+    const flips = r.p().game.flips;
+    r.sel();
+    check('a press wakes it, and flips nothing', !r.p().resting && r.p().game.flips === flips && r.time.pending() === 1);
+    r.state.set({ idleMs: 15000 });
+    r.time.tick(15010);
+    check('the rest time is a setting, read at once', r.p().resting);
+    r.done();
+  }
+
+  section('each press moves the highlight; stop, and the lit one flips');
+  {
+    const r = await rig({ saved: { step: 'press', autostart: true } });
+    check('"It starts by itself": on the board, resting until a press', r.p().started && r.p().resting);
+    r.sel();
+    r.time.tick(30000);
+    check('the wake press only woke it; with no more presses nothing moves or flips', r.p().game.at === 0 && r.p().game.flips === 0);
+    r.sel();
+    check('a press moves the highlight', r.p().game.at === 1 && r.p().game.flips === 0);
+    const on = r.p().game.on;
+    r.time.tick(DEFAULTS.dwellMs - 1);
+    check('... nothing flips before the dwell', r.p().game.flips === 0);
+    r.time.tick(1);
+    check('*** ... and after it, the lit one flips ***', r.p().game.flips === 1 && r.p().game.on === (on ^ r.p().game.masks[1]));
+    r.done();
+  }
+
+  section('the hint, in the panel');
+  {
+    const r = await rig();
+    r.sel();
+    for (let k = 0; k < 3 * 2 - 1; k++) r.time.tick(DEFAULTS.stepMs);
+    check('after one pass and most of a second: no marker', !r.el.querySelector('[data-sw][data-hint="1"]'));
+    r.time.tick(DEFAULTS.stepMs);
+    const marked = r.el.querySelector('[data-sw][data-hint="1"]');
+    const sol = minPresses(r.p().game.masks, r.p().game.on, 3);
+    check('*** after two whole passes with nothing gained: a soft marker, on a switch of the shortest way ***', !!marked && sol.set.includes(Number(marked.dataset.sw)), J(sol));
+    check('... and its name says so', /suggested$/.test(marked.getAttribute('aria-label')));
+    r.state.set({ hint: false });
+    check('turned off, it goes', !r.el.querySelector('[data-sw][data-hint="1"]'));
+    r.done();
+  }
+
+  section('the board, said: real buttons with names');
+  {
+    const r = await rig();
+    r.sel();
+    const btns = [...r.el.querySelectorAll('[data-sw]')];
+    check('every switch is a real button', btns.length === 3 && btns.every((b) => b.tagName === 'BUTTON' && b.type === 'button'));
+    check('*** each is named: "Switch 2, wired to bulbs 1 and 3, 2 of 3 bulbs on" ***',
+      btns.every((b, i) => b.getAttribute('aria-label') === labelFor(r.p().game, i) && /^Switch \d, wired to bulbs? [\d, and]+, \d of 3 bulbs on/.test(b.getAttribute('aria-label'))), btns.map((b) => b.getAttribute('aria-label')).join(' | '));
+    check('the lever drawings are hidden from a screen reader', btns.every((b) => b.querySelector('svg')?.getAttribute('aria-hidden') === 'true'));
+    check('the bulbs are said', /^Bulbs: Bulb 1 (on|off), bulb 2 (on|off), bulb 3 (on|off)\.$/.test(r.el.querySelector('[data-cell]').getAttribute('aria-label')));
+    r.done();
+  }
+
+  section('progress: kept on the person, and back on another dashboard');
+  {
+    const a = await rig({ personId: 'p-one', rand: seeded(3) });
+    a.sel();
+    for (const i of minPresses(a.p().game.masks, a.p().game.on, 3).set) a.flipByPress(i);
+    check('solved', a.p().game.phase === 'solved');
+    check('*** saved on the person ***', personState('p-one', PROGRESS_KEY).get().level === 2 && personState('p-one', PROGRESS_KEY).get().piece === 1);
+    check('... not on the dashboard', !a.dash.has(PROGRESS_KEY));
+    a.done();
+    const b = await rig({ personId: 'p-one', rand: seeded(4) });
+    check('*** another dashboard, the same person: board 2, the moon still lit ***', b.p().progress.level === 2 && b.p().game.level === 2
+      && b.el.querySelector('[data-piece="moon"]').dataset.lit === '1');
+    b.done();
+    const c = await rig({ personId: 'p-two' });
+    check('... and not somebody else\'s', c.p().progress.level === 1);
+    c.done();
+    personState('p-three', PROGRESS_KEY).set({ level: 9, sign: 0, piece: 4, done: 0, solved: 8 });
+    const d = await rig({ personId: 'p-three', rand: seeded(5) });
+    d.sel();
+    for (const i of minPresses(d.p().game.masks, d.p().game.on, d.p().game.bulbs).set) d.flipByPress(i);
+    check('*** the last piece: the sign is finished, all lit, and kept ***', /The sign is finished!/.test(d.say()) && d.el.querySelectorAll('[data-piece][data-lit="1"]').length === 5 && personState('p-three', PROGRESS_KEY).get().done === 1, d.say());
+    d.time.tick(SOLVED_MS);
+    check('... the next board starts a new sign', d.el.querySelector('[data-piece="frame"]') && d.el.querySelectorAll('[data-piece][data-lit="1"]').length === 0 && /Signs finished: 1/.test(d.el.querySelector('[data-score]').textContent));
+    d.done();
+  }
+
+  section('pause, reduced motion, colours, teardown');
+  {
+    const r = await rig();
+    r.sel();
+    r.bus.publish(`${GAME}/pause`, {});
+    const at = r.p().game.at;
+    r.time.tick(10000);
+    check('paused: marked, still, nothing timed', r.p().paused && r.p().game.at === at && r.time.pending() === 0 && /Paused/.test(r.say()));
+    r.sel();
+    check('a press goes on, and flips nothing', !r.p().paused && r.p().game.flips === 0);
+    r.done();
+    const m = await rig({ reducedMotion: true });
+    check('reduced motion: marked, so nothing fades', m.el.querySelector('[data-sb]').dataset.still === '1');
+    const css = document.getElementById('switchboard-style')?.textContent || '';
+    check('*** nothing flashes: no animation at all, and the only fade is off with reduced motion ***', !/@keyframes|animation/.test(css + m.el.innerHTML) && /:not\(\[data-still="1"\]\)[^{]*\{transition/.test(css));
+    check('colours only from the theme (no hex, no rgb)', css.length > 500 && !/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(/i.test(css) && !/#[0-9a-f]{3,8}\b|rgba?\(/i.test(m.el.innerHTML));
+    m.sel();
+    m.inst.destroy();
+    check('a teardown leaves nothing timed', m.time.pending() === 0);
+    m.sel();
+    check('... and a press after it does nothing', m.p().game.flips === 0);
+    m.el.remove();
+  }
+} catch (err) {
+  failed++;
+  out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err) }));
+}
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>
