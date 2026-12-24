@@ -742,6 +742,13 @@ try {
       ownRecs.push(r);
       return r;
     };
+    // Questions with answers to step through (2026-12-24, row 2.767): Quiz mix draws a kind at random, and a spelling or an order
+    // question is answered on letters, with no list for Next to walk - the checks on Next and Select failed whenever one came up.
+    {
+      const { createState } = await import('../state.js');
+      const h = createState({ url: profiles.stateURL(p.id, 'call-game'), user: KUSER });
+      await h.load(); h.set({ boards: false }); await h.flush(); h.destroy();
+    }
     k = await mountKiosk(root, { user: KUSER, profileId: p.id, profiles, bus: kbus, callCaptionRecognizer });
     check('(setup) the screen attached its drive socket and built the notice', await settled(() => !!k.drive() && !!k.callNotice(), 12000));
     // The screen's row: "Calls open as" -> Audio + talk board, by its menu row (as a person would).

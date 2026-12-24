@@ -1147,12 +1147,18 @@ try {
     check('...with Nimrod and the settings LOCKED (their instance ids on the dashboard)',
       J(tdoc.locked) === J(['nimrod', 'settings'].map((t) => tmods.find((m) => m.type === t)?.id)), J(tdoc.locked));
     check('the stage is the live Home now, in edit view', await until(() => /Your Home, live/.test($('#stagenote').textContent) && editIdle(), 20000));
-    if (tray().hidden || !/Change/.test(tray().textContent)) eb('change').click();
-    await until(() => !tray().hidden && !!tray().querySelector('[data-edit-change="next"]'), 4000);
+    // (2026-12-24, row 2.767) About one run in nine ended with NO tray (its text was empty): the note says "live" before the new
+    // kiosk has told the page what is on it, so Change was still dimmed and one press did nothing, or the stage settled just
+    // after and closed what was open. A person presses again; so does this: when Change can be pressed and nothing is open.
+    const openChange = async () => {
+      if (tray().hidden || !/Change/.test(tray().textContent)) { await until(() => eb('change') && !eb('change').disabled, 8000); if (tray().hidden) eb('change')?.click(); }
+      return until(() => !tray().hidden && !!tray().querySelector('[data-edit-change="next"]'), 4000);
+    };
+    for (let i = 0; i < 3 && !(await openChange()); i++);
     // (2026-12-02) The tray redraws after each press; under load the next button is not back yet (failed twice in a full
     // sweep, never alone). Wait for it rather than click nothing.
     for (let i = 0; i < 5 && !/Change: Nimrod/.test(tray().textContent); i++) {
-      await until(() => !!tray().querySelector('[data-edit-change="next"]'), 4000);
+      await openChange();
       tray().querySelector('[data-edit-change="next"]')?.click();
       await sleep(150);
     }

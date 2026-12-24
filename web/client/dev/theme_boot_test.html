@@ -279,8 +279,19 @@ try {
     root.setAttribute('data-theme-boot', 'page');            // a saved look is on the page...
     applyTheme(root, 'warm');                                // ...an old one (changed on another device since)
     const rec = recordPaints(window);
-    const k = await mount();
-    check('the gate is shut while the rows that decide the theme are still arriving', Array.isArray(k.themeGate()), J(k.themeGate()));
+    // THE SCREEN'S ROW IS HELD until the gate has been looked at (2026-12-24, row 2.767): on a quick run both rows had
+    // answered before the mount returned, and the gate was rightly open already (about one run in sixteen).
+    const realFetch = window.fetch; let letGo = () => {}; const held = new Promise((r) => { letGo = r; });
+    const heldPath = new URL(profiles.stateURL(pid, 'settings'), location.href).pathname;
+    window.fetch = async (u, o) => {
+      const r = await realFetch(u, o);
+      if ((o?.method || 'GET') === 'GET' && new URL(typeof u === 'string' ? u : u.url || String(u), location.href).pathname === heldPath) await Promise.race([held, sleep(15000)]);
+      return r;
+    };
+    let k; try { k = await mount({ themeWaitMs: 20000 }); } catch (e) { letGo(); window.fetch = realFetch; throw e; }
+    const shutNow = k.themeGate();   // (and not opened by its own time limit, which a slow run reaches before the mount returns)
+    letGo(); window.fetch = realFetch;
+    check('the gate is shut while the rows that decide the theme are still arriving', Array.isArray(shutNow), J(shutNow));
     check('...and the screen is up meanwhile (the gate blocks nothing)', !!kroot.querySelector('.kiosk'));
     const opened = await until(() => k.themeGate() === null, 8000);
     await sleep(600);

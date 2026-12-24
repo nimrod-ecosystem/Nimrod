@@ -61,7 +61,8 @@ try {
   const box = document.createElement('div'); box.className = 'box'; document.getElementById('host').append(box);
   const sc = mountScene(box, { scene: NO_WORLD, overlays: ['cat', 'fireflies'] });
   const ls = box.querySelector('.ls');
-  check('the ground is clear (what is under it shows)', /transparent|rgba\(0, 0, 0, 0\)/.test(ls.style.background) || ls.style.background === 'transparent', ls.style.background);
+  check('the ground is clear (what is under it shows)', getComputedStyle(ls).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(ls).backgroundImage === 'none',
+    `${getComputedStyle(ls).backgroundColor} ${getComputedStyle(ls).backgroundImage}`);   // what is seen: the browser writes the same clear ground as `none` or `transparent`
   check('the inhabitants are drawn', ls.querySelector('.ng').children.length > 0);
   check('...and it takes no press', getComputedStyle(ls).pointerEvents === 'none');
   check('NO_WORLD is not a scene anybody picks', !listScenes().some((s) => s.value === NO_WORLD));
