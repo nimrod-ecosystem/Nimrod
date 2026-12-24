@@ -103,6 +103,16 @@ MAX_INVITE_DAYS = 30
 # longest a link can live, again. A used link is kept: it is the record of who joined.
 KEEP_DEAD_INVITE_DAYS = 30
 
+# ONE CODE FOR A ROOMFUL (row 2.724, beta). Mike, 2026-12-24: *"a generic family one. They would all have the same
+# permissions."* A connect link that works for several people. A handover never does: one profile has one owner. What each
+# person gets is exactly what a one-person connect link gives: the cards that were ticked, messages and scores if ticked. No
+# health, no say over a login, no use of anybody's AI (ai_sharing.py is per login, and off): those are not in a link at all.
+# It is a key several people hold, so it is shorter lived than a link sent to one, there is one at a time, and it is turned
+# off with one press. FAMILY_DAYS 7, not 14: a visit and the days after it. FAMILY_USES 20: a full house, and a stop if the
+# code gets out. Somebody whose sharing was stopped cannot come back in on the same code ("ended").
+FAMILY_DAYS = 7
+FAMILY_USES = 20
+
 INVITE_KINDS = ("claim", "connect")
 INVITE_STATES = ("live", "used", "expired", "cancelled")
 
@@ -468,6 +478,7 @@ REFUSAL_TEXT = {
     "own": "This came from your own login. Send it to the person it is for.",
     "claimed": "Somebody already uses this with their own login.",
     "not-home": "Only whoever looks after this person can invite somebody to it.",
+    "ended": "You were connected before, and that was stopped. Ask whoever sent this for a link of your own.",
     "self": "That is you. Use Connect with someone to send somebody a link to you.",
     "not-yours": "Only whoever made this person can invite somebody to it.",
     "shares": "Only the people you look after can be shared.",

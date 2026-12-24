@@ -74,6 +74,16 @@ export const CLAIM_WORDS = Object.freeze({
   makeAgain: 'Make a new link (the old one stops working)',
   send: (name) => `Send this to ${name || 'them'}. When ${name || 'they'} open${name ? 's' : ''} it and sign${name ? 's' : ''} in, this becomes ${name ? `${name}’s` : 'theirs'}.`,
   sendConnect: 'Send this to whoever you want to connect with. It works for one person.',
+  // one code for several people (claims.py FAMILY_USES, beta)
+  family: 'A family code: it works for more than one person (beta)',
+  familyHow: 'Everybody who scans it gets the same: the cards and choices ticked above. No health records, no say over your login, '
+    + 'and no use of your AI. It lasts 7 days, and you can turn it off here at any time.',
+  sendFamily: 'Let each person scan this, or send them the link. Take a picture of it now: it is not shown again, but you can always make a new one.',
+  untilFamily: (n, when) => `It works for up to ${n} people, until ${when}.`,
+  familyOn: (n, when) => `Your family code is on, until ${when}. ${n === 0 ? 'Nobody has' : n === 1 ? '1 person has' : `${n} people have`} joined with it.`,
+  familyOff: 'Turn the family code off',
+  familyStopped: 'It is off, and lets nobody else in. People who already joined stay connected: stop sharing on their cards to change that.',
+  familyAgain: 'Making a new family code turns this one off.',
   copy: 'Copy the link',
   copied: 'Copied. Paste it into a message or an email.',
   copyFailed: 'Could not copy here. Press and hold the link to copy it.',
@@ -230,7 +240,8 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     invite: (personId, { shares = null, dashboards = null, settings = false, days = null } = {}) =>
       call('POST', `/api/people/${pid(personId)}/invites`, withDays({ ...(shares ? { shares } : {}), ...(dashboards ? { dashboards, settings: !!settings } : {}) }, days)),
     cancel: (personId, inviteId) => call('DELETE', `/api/people/${pid(personId)}/invites/${pid(inviteId)}`),
-    connect: ({ shares = null, days = null } = {}) => call('POST', '/api/connect/invites', withDays(shares ? { shares } : {}, days)),
+    connect: ({ shares = null, days = null, family = false } = {}) => call('POST', '/api/connect/invites',
+      withDays({ ...(shares ? { shares } : {}), ...(family ? { family: true } : {}) }, days)),
     connectInvites: () => call('GET', '/api/connect/invites'),
     cancelConnect: (inviteId) => call('DELETE', `/api/connect/invites/${pid(inviteId)}`),
     stop: (personId) => call('DELETE', `/api/people/${pid(personId)}/link`),
@@ -246,8 +257,8 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     unshare: (personId, holderId) => call('DELETE', `/api/people/${pid(personId)}/holders/${pid(holderId)}`),
     removeCard: (personId) => call('DELETE', `/api/people/${pid(personId)}/card`),
     peek: (token) => call('POST', '/api/invites/peek', { token }),
-    accept: (token, { messagesBack = true, scoresBack = [] } = {}) => call('POST', '/api/invites/accept',
-      { token, messages_back: !!messagesBack, ...(scoresBack.length ? { scores_back: scoresBack } : {}) }),
+    accept: (token, { messagesBack = true, scoresBack = [], name = '' } = {}) => call('POST', '/api/invites/accept',
+      { token, messages_back: !!messagesBack, ...(name ? { name } : {}), ...(scoresBack.length ? { scores_back: scoresBack } : {}) }),
   };
 }
 
@@ -302,6 +313,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
   let phase = isClaim ? 'loading' : 'choose';     // loading | choose | made | error
   let waiting = null;             // a live claim invite already waiting ({ id, expires_at })
   let made = null;                // { token, invite }
+  let family = false;             // one code for several people
   let said = '';
   let torn = false;
   const style = host.ownerDocument.createElement('style');
@@ -349,11 +361,18 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
     if (phase === 'loading') h += '<p class="cl-lead">Checking…</p>';
     if (phase === 'error') h += `<p class="cl-say">${esc(W.failed)}</p>`;
     if (phase === 'choose') {
-      if (waiting) {
+      if (waiting && !isClaim) {
+        h += `<p data-cl-family-on>${esc(W.familyOn(waiting.uses || 0, whenText(waiting.expires_at)))}</p>
+          <button type="button" class="cl-btn" data-cl-act="cancel">${esc(W.familyOff)}</button>`;
+      } else if (waiting) {
         h += `<p data-cl-waiting>${esc(W.waiting(name, whenText(waiting.expires_at)))}</p>
           <button type="button" class="cl-btn" data-cl-act="cancel">${esc(W.takeBack)}</button>`;
       }
-      h += `${goesHTML()}${sharesHTML()}<button type="button" class="cl-btn is-go" data-cl-act="make">${esc(waiting ? W.makeAgain : W.make)}</button>`;
+      if (!isClaim) {
+        h += `${sharesHTML()}<div class="cl-share"><label class="cl-opt"><input type="checkbox" data-cl-family ${family ? 'checked' : ''}> ${esc(W.family)}</label>
+          ${family ? `<p class="cl-lead" data-cl-family-how>${esc(W.familyHow)}${waiting ? ` ${esc(W.familyAgain)}` : ''}</p>` : ''}</div>
+          <button type="button" class="cl-btn is-go" data-cl-act="make">${esc(W.make)}</button>`;
+      } else h += `${goesHTML()}${sharesHTML()}<button type="button" class="cl-btn is-go" data-cl-act="make">${esc(waiting ? W.makeAgain : W.make)}</button>`;
     }
     if (phase === 'made' && made) {
       const url = joinURL(made.token, loc);
@@ -362,19 +381,24 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
         const colours = themeQrColours(box);
         if (colours) qr = qrSVG(url, { level: 'M', quiet: 4, dark: colours.dark, light: colours.light, title: isClaim ? `Scan to open the invitation for ${name}` : 'Scan to open the invitation' });
       } catch (err) { console.error('claim: qr', err); qr = ''; }
-      h += `<p class="cl-send" data-cl-send>${esc(isClaim ? W.send(name) : W.sendConnect)}</p>
+      h += `<p class="cl-send" data-cl-send>${esc(isClaim ? W.send(name) : made.invite?.family ? W.sendFamily : W.sendConnect)}</p>
         <input class="cl-link" readonly data-cl-link value="${esc(url)}" aria-label="The link to send">
         <button type="button" class="cl-btn is-go" data-cl-act="copy">${esc(W.copy)}</button>
         ${qr ? `<p>${esc(W.scan)}</p><div class="cl-qr" data-cl-qr>${qr}</div>` : ''}
-        <p data-cl-until>${esc(W.until(whenText(made.invite?.expires_at)))}</p>
-        <button type="button" class="cl-btn" data-cl-act="cancel">${esc(W.takeBack)}</button>`;
+        <p data-cl-until>${esc(made.invite?.family ? W.untilFamily(made.invite.max_uses, whenText(made.invite.expires_at)) : W.until(whenText(made.invite?.expires_at)))}</p>
+        <button type="button" class="cl-btn" data-cl-act="cancel">${esc(made.invite?.family ? W.familyOff : W.takeBack)}</button>`;
     }
     h += `<p class="cl-say" role="status" data-cl-say>${esc(said)}</p>`;
     box.innerHTML = h;
   }
 
   async function load() {
-    if (!isClaim) { render(); return; }
+    if (!isClaim) {                 // a family code that is on is said, and can be turned off, from here
+      render();
+      try { const r = await client.connectInvites?.(); waiting = (r?.body?.invites || []).find((i) => i.family) || null; } catch { waiting = null; }
+      if (waiting && !torn && phase === 'choose') render();
+      return;
+    }
     try {
       const r = await client.invites(person.id);
       if (torn) return;
@@ -398,7 +422,7 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
     said = '';
     const shares = sharesFrom(options.filter((o) => picked.has(o.id)).map((o) => o.id), msgs, scores);
     try {
-      const r = isClaim ? await client.invite(person.id, { shares, ...(goes ? { dashboards: [...goPicked], settings: goLook } : {}) }) : await client.connect({ shares });
+      const r = isClaim ? await client.invite(person.id, { shares, ...(goes ? { dashboards: [...goPicked], settings: goLook } : {}) }) : await client.connect({ shares, family });
       if (torn) return;
       if (r.status !== 200 || !r.body?.token) { said = r.body?.text || r.body?.detail || CLAIM_WORDS.failed; render(); return; }
       made = { token: r.body.token, invite: r.body.invite };
@@ -412,10 +436,11 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
   async function cancel() {
     const id = made?.invite?.id || waiting?.id;
     if (!id) return;
+    const wasFamily = !isClaim && !!(made ? made.invite?.family : waiting);
     try {
       const r = isClaim ? await client.cancel(person.id, id) : await client.cancelConnect(id);
       if (torn) return;
-      said = r.status === 200 ? CLAIM_WORDS.takenBack : CLAIM_WORDS.failed;
+      said = r.status === 200 ? (wasFamily ? CLAIM_WORDS.familyStopped : CLAIM_WORDS.takenBack) : CLAIM_WORDS.failed;
       if (r.status === 200) { made = null; waiting = null; phase = 'choose'; onChange?.(); }
     } catch { said = CLAIM_WORDS.failed; }
     render();
@@ -444,6 +469,10 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
     const t = e.target;
     if (t?.matches?.('[data-cl-go]')) {
       if (t.checked) goPicked.add(t.dataset.clGo); else goPicked.delete(t.dataset.clGo);
+    } else if (t?.matches?.('[data-cl-family]')) {
+      family = t.checked;
+      render();
+      box.querySelector('[data-cl-family]')?.focus();
     } else if (t?.matches?.('[data-cl-look]')) goLook = t.checked;
     else if (t?.matches?.('[data-cl-share]')) {
       if (t.checked) picked.add(t.dataset.clShare); else picked.delete(t.dataset.clShare);

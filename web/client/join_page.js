@@ -42,6 +42,8 @@ export const JOIN_WORDS = Object.freeze({
   scores: (name, games) => `${name} would like to share ${games} scores. They stay hidden until you share yours too.`,
   scoresBack: (from, title) => `Share my ${title} scores with ${from || 'them'}, if they share theirs (beta)`,
   back: (from) => `Let ${from || 'them'} leave messages for you`,
+  myName: (from) => `Your name, as ${from || 'they'} will see it`,
+  myNameFirst: 'Type your name first.',
   signInLead: 'Sign in first, with your own login. You come straight back here.',
   signIn: 'Sign in',
   other: 'Not you? Sign in with a different login',
@@ -81,6 +83,7 @@ export function mountJoinPage(root, {
   let done = null;
   // GUESS (claims.py MESSAGES_BACK): ticked. Connecting "like friends" is two-way; untick to only receive.
   let messagesBack = true;
+  let myName = '';                     // asked for only when this login has no name yet (the server says so)
   const scoresBack = new Set();        // the games ticked (score_pass.js). None until ticked.
   const W = JOIN_WORDS;
 
@@ -105,7 +108,8 @@ export function mountJoinPage(root, {
       } else if (phase === 'working') {
         h += `<p class="jp-note" role="status">${esc(W.working)}</p>`;
       } else {
-        h += `<label class="jp-opt"><input type="checkbox" data-jp-back ${messagesBack ? 'checked' : ''}> ${esc(W.back(info.from))}</label>
+        h += `${info.needsName ? `<label class="jp-name">${esc(W.myName(info.from))}<input type="text" class="jp-in" data-jp-name maxlength="60" autocomplete="name" value="${esc(myName)}"></label>` : ''}
+          <label class="jp-opt"><input type="checkbox" data-jp-back ${messagesBack ? 'checked' : ''}> ${esc(W.back(info.from))}</label>
           ${connect ? Object.entries(SCORE_GAMES).map(([g, title]) => `<label class="jp-opt"><input type="checkbox" data-jp-score="${esc(g)}" ${scoresBack.has(g) ? 'checked' : ''}> ${esc(W.scoresBack(info.from, title))}</label>`).join('') : ''}
           <button type="button" class="jp-btn jp-go" data-jp-act="make">${esc(connect ? W.connect : W.make)}</button>
           <a class="jp-other" href="${esc(`${base}/auth/login?switch=1&next=${encodeURIComponent(backHere(token))}`)}" data-jp-other>${esc(W.other)}</a>`;
@@ -125,7 +129,7 @@ export function mountJoinPage(root, {
       const r = await client.peek(token);
       const b = r.body || {};
       if (r.status !== 200 || b.state !== 'live') { phase = 'refused'; text = b.text || W.noLink; render(); return; }
-      info = { kind: b.kind === 'connect' ? 'connect' : 'claim', name: b.name || 'this person', from: b.from || '',
+      info = { kind: b.kind === 'connect' ? 'connect' : 'claim', name: b.name || 'this person', from: b.from || '', needsName: b.needs_name === true,
         shares: (Array.isArray(b.shares) ? b.shares : []).filter((s) => s && s.name).map((s) => ({ name: String(s.name), messages: !!s.messages, scores: (Array.isArray(s.scores) ? s.scores : []).filter((g) => SCORE_GAMES[g]) })) };
       const gd = (Array.isArray(b.dashboards) ? b.dashboards : []).map(String);
       if (gd.length || b.settings === true) info.goes = W.goes([...gd.map((n) => `“${n}”`), ...(b.settings === true ? ['the look set up for you'] : [])].join(', '));
@@ -143,15 +147,18 @@ export function mountJoinPage(root, {
   }
 
   async function make() {
+    if (info?.needsName && !myName.trim()) { text = W.myNameFirst; render(); main.querySelector('[data-jp-name]')?.focus(); return; }
     phase = 'working'; text = ''; render();
     try {
-      const r = await client.accept(token, { messagesBack, scoresBack: [...scoresBack] });
+      const r = await client.accept(token, { messagesBack, scoresBack: [...scoresBack], name: info?.needsName ? myName.trim() : '' });
       if (r.status === 200 && r.body?.ok) {
         write(STASH, '');
         done = { kind: r.body.kind || info?.kind, name: r.body.name || info?.name || '', from: r.body.from || info?.from || '', missed: r.body.carried === -1 };
         phase = 'done';
       } else if (r.status === 401) {
         phase = 'signed-out';
+      } else if (r.status === 400) {           // the name was not one that can be used: it stays, to be changed
+        phase = 'ready'; text = (typeof r.body?.detail === 'string' && r.body.detail) || W.failed;
       } else {
         phase = 'refused'; text = r.body?.text || W.failed;
       }
@@ -165,6 +172,7 @@ export function mountJoinPage(root, {
     if (b.dataset.jpAct === 'make') make();
     if (b.dataset.jpAct === 'signin') signIn();
   });
+  main.addEventListener('input', (e) => { if (e.target?.matches?.('[data-jp-name]')) myName = e.target.value; });
   main.addEventListener('change', (e) => {
     if (e.target?.matches?.('[data-jp-back]')) messagesBack = !!e.target.checked;
     if (e.target?.matches?.('[data-jp-score]')) { if (e.target.checked) scoresBack.add(e.target.dataset.jpScore); else scoresBack.delete(e.target.dataset.jpScore); }
