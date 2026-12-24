@@ -38,6 +38,7 @@ import { MORE } from '../word_hands_words.js';
 import * as S from '../word_hands_stats.js';
 import * as C from '../word_contest.js';
 import * as H from '../word_hands_hub.js';
+import { OPEN_MS } from '../fact_points.js';
 import { mountNextFact, DYK_TYPE } from '../modules/didyouknow.js';
 import * as M from '../word_meaning.js';
 import { cardHtml as dykCard } from '../modules/didyouknow.js';
@@ -602,7 +603,10 @@ try {
     check('*** Did you know shows a card, with a way back ***', await wait(() => t.host.querySelector('.wh-fact .dyk-card :not(.dyk-empty)')) && await wait(() => t.probe().fact?.item) && t.probe().items.join() === 'factnext,factsay,fact', t.host.textContent.slice(0, 300));
     { const card = t.host.querySelector('.wh-fact .dyk-card'), box = t.host.querySelector('.wh-fact').getBoundingClientRect(), c = card.getBoundingClientRect();
       check('*** the whole card has room: it is seen, not only there ***', c.height > 30 && box.height >= c.height - 1 && card.scrollHeight <= card.clientHeight + 1, J([box.height, c.height])); }
-    const one = t.probe().fact.item.id; t.go('factnext'); const two = t.probe().fact.item.id;
+    const one = t.probe().fact.item.id;
+    await new Promise((r) => setTimeout(r, OPEN_MS + 1500));
+    check('*** a fact opened here and left up pays its point, by the one rule (fact_points.js) ***', paid.filter((e) => e.data.source === 'didyouknow').length === 1 && paid.at(-1).data.tags.includes(`fact:${one}`), J(paid));
+    t.go('factnext'); const two = t.probe().fact.item.id;
     t.go('fact');
     check('back at the score', !t.probe().fact && !!t.host.querySelector('.wh-table') && t.probe().litKey === 'fact');
     t.go('fact'); await wait(() => t.probe().fact?.item);

@@ -52,6 +52,7 @@ import { barSvg } from './charts.js';
 import { mountNextFact } from './didyouknow.js';
 import { hubModel, hubHtml, hubItems, hubPress, hubWords, newView, watchHubShown, HUB_OPEN, HUB_CSS } from '../word_hands_hub.js';
 import { createPointsLedger } from '../points.js';
+import { createFactPoints } from '../fact_points.js';
 import { passScores, friendLines, FRIEND_SCORES_CHANGED } from '../score_pass.js';
 import { createTurnClient } from '../turn_client.js';
 import { friendGame, friendRound, layFor, layOf, gameWords } from '../word_hands_friend.js';
@@ -502,6 +503,7 @@ registerModule(
       g = f.seen < v.rounds.length ? friendRound(v, f.seen) : friendGame(v, f.lay);
       if (g.phase === 'over') f.end = true;
       const same = was && was.phase === g.phase && was.round === g.round;
+      if (!same) { hub = null; closeFact(); }      // the table moved on: it is not left behind the stats or a fact
       if (!same) { throwing = false; confirmNew = false; lines = g.phase === 'over' && g.endedBy !== 'played' ? [] : null; }
       if (g.phase === 'counted' && (f.kept || 0) <= f.seen) { f.kept = f.seen + 1; keepRound(); }
       friends = { ...friends, [friendId]: f };
@@ -1048,7 +1050,7 @@ registerModule(
         });
         hubWatch = watchHubShown(bus, () => {});
         if (typeof ctx.makeEvents === 'function') {
-          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }); }
+          try { ledger = createPointsLedger({ makeEvents: ctx.makeEvents, bus }); facts = createFactPoints({ makeEvents: ctx.makeEvents, bus }); }
           catch (err) { console.error('word_hands: points', err); }
         }
         apply(state?.get?.() || {});
