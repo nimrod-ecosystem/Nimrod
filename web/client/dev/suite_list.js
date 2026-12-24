@@ -19,6 +19,9 @@
 
 // Every *_test.html in this folder that `run_all.html` runs.
 export const SUITES = [
+  // 2026-12-24: thirteen suites that were on disk and never added here, found by suite_list_test.
+  'ccda', 'data_dashboard', 'device_targets', 'fullscreen', 'lesson_tutor', 'push_notices', 'routine', 'scene_behind', 'shader',
+  'status_light', 'todo', 'todo_md', 'unit_host',
   'score_pass',   // row 2.727: game scores passed between two connected people
   'release',   // row 2.154 (2026-10-31): one version name, said the same everywhere
   'adulting', 'aim', 'cursor_drive', 'algebra', 'calc', 'calculator', 'calculator_link', 'link_runner', 'ports', 'bank', 'board', 'board_editor', 'camera', 'clock', 'clock_hud_contrast', 'comet', 'layers', 'packs', 'pack_reviews', 'review_points', 'ask_more', 'book_club', 'whats_left', 'composer', 'connections', 'controls_view', 'demo_strip',
@@ -112,7 +115,7 @@ export const SUITES = [
   // DECISIONS 2026-10-07 item 3: the Nimrod helper's page, its probes (fakes) and the ⚙ menu row to it.
   'nimrod_helper',
   'sprint',
-  'statemachine', 'talk', 'theme', 'theme_boot', 'tour', 'trivia', 'voice', 'walkthrough', 'wallpaper', 'watchdog', 'wordforge', 'youtube',
+  'statemachine', 'theme', 'theme_boot', 'tour', 'trivia', 'voice', 'walkthrough', 'wallpaper', 'watchdog', 'wordforge', 'youtube',
   'youtube_fill', 'youtube_watchdog', 'quiet_hours',
   // stalled playback (2026-10-13, playback_stall.js): a video that freezes, buffers or errors is fixed, said, and after
   // a while shown as pictures in its place, and put back by itself. Stubbed player and fake clock; the last section
