@@ -140,7 +140,7 @@ const CSS = `
 .sb-sw .sb-base{fill:var(--text-soft, currentColor)}
 .sb-sw .sb-lever{stroke:var(--text-strong, currentColor);stroke-width:2.4;stroke-linecap:round}
 .sb-sw .sb-knob{fill:var(--text-strong, currentColor)}
-.sb-sw[data-lit="1"]{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent);
+.sb-sw[data-lit="1"]{border-color:var(--scan-ring,var(--focus,var(--link)));box-shadow:0 0 0 4px var(--scan-ring,var(--focus,var(--link)));
   background:color-mix(in srgb, var(--accent) 22%, var(--surface, Canvas))}
 .sb-sw:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:5px}
 .sb-sw[data-hint="1"]::after{content:'';position:absolute;left:50%;top:-30%;width:34%;aspect-ratio:1;translate:-50% 0;
