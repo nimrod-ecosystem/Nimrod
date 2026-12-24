@@ -447,6 +447,47 @@ try {
   inst.destroy(); box6.remove();
 
   // ============================================================================================
+  section('*** ONE CODE FOR A ROOMFUL ***');
+  {
+    const F = `${A}-fam`, G1 = `${A}-g1`, G2 = `${A}-g2`;
+    const fme = (await call('GET', '/api/people', F)).people[0];
+    await call('PATCH', `/api/people/${fme.id}`, F, { name: 'Sam' });
+    const fbox = pageBox(700);
+    const client = createClaimsClient({ user: F });
+    let sheet = mountInviteSheet(fbox, { kind: 'connect', people: (await call('GET', '/api/people', F)).people, client });
+    await sheet.ready;
+    const fq = (s) => fbox.querySelector(s);
+    check('off until it is ticked, and then it says what it does not give', fq('[data-cl-family]')?.checked === false && !fq('[data-cl-family-how]')
+      && (fq('[data-cl-family]').click(), /No health records, no say over your login, and no use of your AI/.test(fq('[data-cl-family-how]')?.textContent || '')));
+    fq('[data-cl-act="make"]').click();
+    await until(() => fq('[data-cl-link]'), 8000);
+    const tok = inviteFromQuery(new URL(fq('[data-cl-link]').value).search);
+    check('*** a code to scan, how many it is for, and the way to turn it off ***', !!fq('[data-cl-qr] svg') && fq('[data-cl-send]').textContent === CLAIM_WORDS.sendFamily
+      && /up to \d+ people, until/.test(fq('[data-cl-until]').textContent) && fq('[data-cl-act="cancel"]').textContent === CLAIM_WORDS.familyOff);
+    sheet.destroy();
+    for (const [who, nm] of [[G1, 'Lee'], [G2, 'Kim']]) {
+      const gbox = pageBox(600);
+      const p = mountJoinPage(gbox, { search: `?invite=${tok}`, user: who });
+      await p.ready;
+      gbox.querySelector('[data-jp-act="make"]').click();
+      const asked = /Type your name first/.test(gbox.textContent) && p.__probe().phase === 'ready';
+      const inp = gbox.querySelector('[data-jp-name]');
+      if (inp) { inp.value = nm; inp.dispatchEvent(new Event('input', { bubbles: true })); }
+      gbox.querySelector('[data-jp-act="make"]').click();
+      check(`*** ${nm} is asked for a name, and joins with it ***`, asked && await until(() => p.__probe().phase === 'done', 8000), gbox.textContent);
+      gbox.remove();
+    }
+    check('*** both are on the page by name ***', J((await call('GET', '/api/people', F)).people.map((p) => p.name).sort()) === J(['Kim', 'Lee', 'Sam']));
+    sheet = mountInviteSheet(fbox, { kind: 'connect', people: [], client });
+    await sheet.ready;
+    check('*** opened again: it is on, and two people have joined ***', /Your family code is on, until .*2 people have joined/.test(fq('[data-cl-family-on]')?.textContent || ''), fbox.textContent);
+    fq('[data-cl-act="cancel"]').click();
+    check('*** one press turns it off ***', await until(() => fq('[data-cl-say]')?.textContent === CLAIM_WORDS.familyStopped, 8000) && !fq('[data-cl-family-on]')
+      && (await client.peek(tok)).body.state === 'cancelled');
+    sheet.destroy(); fbox.remove();
+  }
+
+  // ============================================================================================
   section('*** HANDING OVER: what goes is said before the link is made (beta, handover.py) ***');
   {
     const kid = await call('POST', '/api/people', A, { name: 'Casey' });

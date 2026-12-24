@@ -683,7 +683,7 @@ class _Store:
         return f["id"] if f else None
 
     _INVITE_COLS = ("id, token_hash, owner_id, person_id, created_at, expires_at, used_at, used_by, "
-                    "cancelled_at, see_people, messages, kind, shares")
+                    "cancelled_at, see_people, messages, kind, shares, max_uses, uses")
 
     @staticmethod
     def _invite_row(r) -> dict:
@@ -694,23 +694,26 @@ class _Store:
         return {"id": r[0], "token_hash": r[1], "owner_id": r[2], "person_id": r[3], "created_at": r[4],
                 "expires_at": r[5], "used_at": r[6], "used_by": r[7], "cancelled_at": r[8],
                 "see_people": bool(r[9]), "messages": bool(r[10]), "kind": r[11] or "claim",
-                "shares": shares if isinstance(shares, list) else None}
+                "shares": shares if isinstance(shares, list) else None, "max_uses": int(r[13] or 1), "uses": int(r[14] or 0)}
 
     def create_invite(self, owner_id: str, person_id: str, token_hash: str, expires_at: str, *,
                       kind: str = "claim", shares: list[dict] | None = None,
-                      sweep_before: str | None = None) -> dict:
+                      sweep_before: str | None = None, max_uses: int = 1) -> dict:
         """A new invitation. `kind` 'claim' (person_id: who is handed over) or 'connect' (person_id: the
         inviter's own "you"). `shares`: claims.clean_shares' list, stored as JSON.
 
         ONE LIVE LINK PER PERSON HANDED OVER: an older claim link still waiting for the same person is
         cancelled in the same transaction, so a link sent last week and forgotten cannot be used after a new
-        one went out. CONNECT LINKS ARE NOT: somebody may send one to each of three friends at once.
+        one went out. CONNECT LINKS ARE NOT: somebody may send one to each of three friends at once. But one
+        that works for several people (`max_uses` over 1, claims.FAMILY_USES) replaces the one before it.
 
         `sweep_before` (an ISO time): links nobody used that ran out or were taken back before it are
         deleted first, anybody's - the tidy-up rides on making a link, which is rate limited, rather
         than on a timer this server does not have (claims.KEEP_DEAD_INVITE_DAYS says how long)."""
         if kind not in claim_rules.INVITE_KINDS:
             raise ValueError(f"unknown invitation kind {kind!r}")
+        if kind == "claim" and max_uses != 1:
+            raise ValueError("a person is handed over to one login")
         iid, ts = _new_id(), _now()
         shares = list(shares or [])
         any_msgs = any(s.get("messages") for s in shares)
@@ -723,14 +726,18 @@ class _Store:
                 cur.execute(self._q(
                     "UPDATE claim_invites SET cancelled_at=? WHERE owner_id=? AND person_id=? AND kind='claim' "
                     "AND used_at IS NULL AND cancelled_at IS NULL"), (ts, owner_id, person_id))
+            if max_uses > 1:
+                cur.execute(self._q(
+                    "UPDATE claim_invites SET cancelled_at=? WHERE owner_id=? AND max_uses>1 "
+                    "AND used_at IS NULL AND cancelled_at IS NULL"), (ts, owner_id))
             # see_people / messages are 8908b2c's two choices, kept for links made before this (accept_invite
             # reads them when `shares` is empty); a new link writes them as what its shares add up to.
             cur.execute(self._q(
-                f"INSERT INTO claim_invites({self._INVITE_COLS}) VALUES(?,?,?,?,?,?,NULL,NULL,NULL,?,?,?,?)"),
+                f"INSERT INTO claim_invites({self._INVITE_COLS}) VALUES(?,?,?,?,?,?,NULL,NULL,NULL,?,?,?,?,?,0)"),
                 (iid, token_hash, owner_id, person_id, ts, expires_at, 1 if len(shares) > 1 else 0,
-                 1 if any_msgs else 0, kind, json.dumps(shares)))
+                 1 if any_msgs else 0, kind, json.dumps(shares), int(max_uses)))
         return {"id": iid, "owner_id": owner_id, "person_id": person_id, "created_at": ts,
-                "expires_at": expires_at, "kind": kind, "shares": shares}
+                "expires_at": expires_at, "kind": kind, "shares": shares, "max_uses": int(max_uses), "uses": 0}
 
     def list_invites(self, owner_id: str, person_id: str | None = None, *, kind: str = "claim") -> list[dict]:
         """This account's invitations of one kind (for one person, if given), newest first. No tokens."""
@@ -813,10 +820,12 @@ class _Store:
 
     def accept_invite(self, invite_id: str, account_id: str, *, messages_back: bool = True,
                       scores_back: list[str] | None = None) -> tuple[str, dict | None]:
-        """("ok", {kind, link_id, joined, first}) | ("gone", None) | ("claimed", None).
+        """("ok", {kind, link_id, joined, first}) | ("gone", None) | ("claimed", None) | ("ended", None).
 
         SINGLE USE BY CONSTRUCTION: the invite is marked used by an UPDATE that only matches an unused,
         uncancelled, unexpired row, and only the request whose UPDATE changed exactly one row goes on.
+        A link for several people is counted by the same UPDATE, and is used up when the last place is taken. Somebody
+        already connected takes no place, and somebody whose sharing the owner stopped since it was made is refused.
         A CLAIM IS ONE BY CONSTRUCTION TOO: the inviter's row joins the claimer's profile through an UPDATE
         that only matches it while it is still its own home, so two people pressing "Make this mine" on two
         links for the same person get one yes and one "already". Everything - the connection, the rows, the
@@ -834,12 +843,24 @@ class _Store:
                 if not r:
                     return ("gone", None)
                 inv = self._invite_row(r)
-                cur.execute(self._q(
-                    "UPDATE claim_invites SET used_at=?, used_by=? WHERE id=? AND used_at IS NULL "
-                    "AND cancelled_at IS NULL AND expires_at > ?"), (ts, account_id, invite_id, ts))
+                owner = inv["owner_id"]
+                if inv["max_uses"] > 1:
+                    cur.execute(self._q("SELECT broken_at, broken_by FROM links WHERE account_lo=? AND account_hi=?"),
+                                links.canonical_pair(owner, account_id))
+                    had = cur.fetchone()
+                    if had and had[0] and had[1] == owner and str(had[0]) >= str(inv["created_at"]):
+                        return ("ended", None)
+                    place = 0 if had and not had[0] else 1
+                    cur.execute(self._q(
+                        "UPDATE claim_invites SET uses=uses+?, used_at=CASE WHEN uses+?>=max_uses THEN ? ELSE NULL END "
+                        "WHERE id=? AND used_at IS NULL AND cancelled_at IS NULL AND expires_at > ?"),
+                        (place, place, ts, invite_id, ts))
+                else:
+                    cur.execute(self._q(
+                        "UPDATE claim_invites SET used_at=?, used_by=? WHERE id=? AND used_at IS NULL "
+                        "AND cancelled_at IS NULL AND expires_at > ?"), (ts, account_id, invite_id, ts))
                 if cur.rowcount != 1:
                     return ("gone", None)
-                owner = inv["owner_id"]
                 me = self._first_person(cur, account_id)
                 my_home = me["home_id"] or me["id"]
                 link = self._link_upsert(cur, owner, account_id, account_id, ts)
@@ -1627,7 +1648,7 @@ class _Store:
         "claim_invites":   ("A link you made to connect with somebody, or to invite somebody to take over "
                             "one of your people. It keeps which kind it is, which person, which of your "
                             "people it shares, and whether they may leave messages for each. Also when "
-                            "it runs out, and whose login used it. Never the link itself. Only a scrambled "
+                            "it runs out, and whose login used it, or, for one made for several people, how many did. Never the link itself. Only a scrambled "
                             "form of it is kept, which cannot be turned back into a working link. A link "
                             "nobody used is deleted 30 days after it runs out or is taken back.", True,
                             "when you send somebody a link"),
@@ -3328,7 +3349,8 @@ class SQLiteStore(_Store):
                     person_id TEXT NOT NULL, created_at TEXT NOT NULL, expires_at TEXT NOT NULL,
                     used_at TEXT, used_by TEXT, cancelled_at TEXT,
                     see_people INTEGER NOT NULL DEFAULT 1, messages INTEGER NOT NULL DEFAULT 1,
-                    kind TEXT NOT NULL DEFAULT 'claim', shares TEXT
+                    kind TEXT NOT NULL DEFAULT 'claim', shares TEXT,
+                    max_uses INTEGER NOT NULL DEFAULT 1, uses INTEGER NOT NULL DEFAULT 0
                 );
                 CREATE UNIQUE INDEX IF NOT EXISTS ux_claim_invites_hash ON claim_invites(token_hash);
                 -- A game that waits between two people (turn_games.py). `pair` is their two person ids, sorted.
@@ -3608,6 +3630,9 @@ class SQLiteStore(_Store):
                 self._conn.execute("ALTER TABLE claim_invites ADD COLUMN kind TEXT NOT NULL DEFAULT 'claim'")
             if "shares" not in icols:
                 self._conn.execute("ALTER TABLE claim_invites ADD COLUMN shares TEXT")
+            for col, dflt in (("max_uses", 1), ("uses", 0)):
+                if col not in icols:
+                    self._conn.execute(f"ALTER TABLE claim_invites ADD COLUMN {col} INTEGER NOT NULL DEFAULT {dflt}")
             self._conn.commit()
 
 
@@ -3768,6 +3793,8 @@ class PostgresStore(_Store):
             "kind TEXT NOT NULL DEFAULT 'claim', shares TEXT)",
             "ALTER TABLE claim_invites ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'claim'",
             "ALTER TABLE claim_invites ADD COLUMN IF NOT EXISTS shares TEXT",
+            "ALTER TABLE claim_invites ADD COLUMN IF NOT EXISTS max_uses INTEGER NOT NULL DEFAULT 1",
+            "ALTER TABLE claim_invites ADD COLUMN IF NOT EXISTS uses INTEGER NOT NULL DEFAULT 0",
             "CREATE UNIQUE INDEX IF NOT EXISTS ux_claim_invites_hash ON claim_invites(token_hash)",
             "CREATE TABLE IF NOT EXISTS score_letters (id TEXT PRIMARY KEY, link_id TEXT NOT NULL, from_person TEXT NOT NULL, "
             "to_account TEXT NOT NULL, game TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL)",

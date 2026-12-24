@@ -3971,6 +3971,7 @@ class InviteCreate(BaseModel):
     # Handing somebody over: which of their dashboards go, and whether their look settings do (handover.py). Absent: none.
     dashboards: list | None = None
     settings: bool = False
+    family: bool = False         # a connect link that works for several people (claims.FAMILY_USES)
 
 
 class InviteToken(BaseModel):
@@ -3979,6 +3980,7 @@ class InviteToken(BaseModel):
     messages_back: bool = claims.MESSAGES_BACK
     # ...and the games whose scores they share back (score_pass.py). None unless ticked.
     scores_back: list | None = None
+    name: str = ""               # what a login nobody has named yet is called ("Me" says nothing on somebody else's page)
 
 
 class MessagesPut(BaseModel):
@@ -4001,6 +4003,7 @@ def _invite_view(inv: dict, now: str, names: dict[str, str] | None = None) -> di
     shares = inv.get("shares") or []
     return {"id": inv["id"], "kind": inv.get("kind", "claim"), "created_at": inv["created_at"],
             "expires_at": inv["expires_at"], "state": claims.invite_state(inv, now),
+            "family": inv.get("max_uses", 1) > 1, "uses": inv.get("uses", 0), "max_uses": inv.get("max_uses", 1),
             "shares": [{"person_id": s.get("person_id"), "messages": bool(s.get("messages")),
                         "name": (names or {}).get(s.get("person_id"), "")} for s in shares]}
 
@@ -4035,11 +4038,11 @@ def _shares_for(user: str, body: InviteCreate, *, exclude: str | None) -> tuple[
 
 
 def _make_invite(user: str, person_id: str, kind: str, body: InviteCreate, request: Request, *,
-                 exclude: str | None) -> dict:
+                 exclude: str | None, family: bool = False) -> dict:
     if via_device_key(request):
         raise HTTPException(status_code=403, detail=claims.REFUSAL_TEXT["screen"])
     try:
-        days = claims.clamp_days(body.days)
+        days = claims.clamp_days(claims.FAMILY_DAYS if family and body.days is None else body.days)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     shares, names = _shares_for(user, body, exclude=exclude)
@@ -4047,7 +4050,8 @@ def _make_invite(user: str, person_id: str, kind: str, body: InviteCreate, reque
         raise HTTPException(status_code=429, detail="That is a lot of invitations - try again in a while.")
     token = claims.new_token()
     inv = store.create_invite(user, person_id, claims.hash_token(token), _iso_in_days(days), kind=kind,
-                              shares=shares, sweep_before=_iso_in_days(-claims.KEEP_DEAD_INVITE_DAYS))
+                              shares=shares, sweep_before=_iso_in_days(-claims.KEEP_DEAD_INVITE_DAYS),
+                              max_uses=claims.FAMILY_USES if family else 1)
     return {"invite": _invite_view({**inv, "used_at": None, "cancelled_at": None}, _now_iso(), names),
             "token": token, "path": f"/join.html?invite={token}"}
 
@@ -4114,7 +4118,7 @@ def create_connect_invite(body: InviteCreate, request: Request, user: str = Depe
     """"Connect with someone": a link that connects whoever opens it with you, like friends. Nobody needs
     setting up first. The token is in THIS response and nowhere else."""
     first = store.ensure_default_person(user)
-    return _make_invite(user, first, "connect", body, request, exclude=None)
+    return _make_invite(user, first, "connect", body, request, exclude=None, family=body.family)
 
 
 @app.get("/api/connect/invites")
@@ -4132,6 +4136,24 @@ def cancel_connect_invite(invite_id: str, user: str = Depends(current_user)):
     if not store.cancel_invite(user, invite_id):
         raise HTTPException(status_code=404, detail="no such invitation waiting")
     return {"ok": True}
+
+
+def _unnamed(user: str) -> bool:
+    """Nobody has said what this login's own person is called: it would show as "Me" on somebody else's page."""
+    first = store.first_person_id(user)
+    p = (store.get_person(user, first) or {}) if first else {}
+    return (p.get("name") or "").strip().lower() in ("", "me")
+
+
+def _sign_as(user: str, name: str) -> None:
+    """What this login signs its notes with, if it has not chosen yet."""
+    try:
+        nm = notes.clean_display_name(name)
+    except ValueError:
+        return
+    if nm and not _display_name(user):
+        cur = store.get_state(user, ACCOUNT_SCOPE, DISPLAY_NAME_KEY)
+        store.put_state(user, ACCOUNT_SCOPE, DISPLAY_NAME_KEY, {"name": nm}, cur.get("version", 0))
 
 
 def _invite_target(inv: dict) -> tuple[dict | None, str]:
@@ -4172,7 +4194,8 @@ def peek_invite(body: InviteToken, request: Request):
                   for s in store.invite_shares(inv) if s.get("person_id") in names]
         out.update({"name": names.get(row["id"], "") if out["kind"] == "claim" else (sender or names.get(row["id"], "")),
                     "from": sender, "expires_at": inv["expires_at"], "shares": shares,
-                    "is_inviter": viewer == owner, "claimed": why == "claimed"})
+                    "is_inviter": viewer == owner, "claimed": why == "claimed",
+                    "needs_name": bool(viewer) and out["kind"] == "connect" and _unnamed(viewer)})
         if out["kind"] == "claim":
             goes = _handover.chosen(owner, inv["person_id"], inv["id"])
             out.update({"dashboards": [d["name"] for d in goes["dashboards"]], "settings": goes["settings"]})
@@ -4200,12 +4223,21 @@ def accept_invite(body: InviteToken, request: Request, user: str = Depends(curre
         scores_back = score_pass.clean_games(body.scores_back)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+    try:
+        called = notes.clean_display_name(body.name) if body.name.strip() else ""
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    if called and not NAME_RE.match(called):
+        raise HTTPException(status_code=400, detail="Use letters, numbers and spaces in your name.")
     owner = inv["owner_id"]
     # The name on the card (not what the inviter calls them): it may become the claimer's own name just below.
     claimed_name = (store.get_person(owner, inv["person_id"], profile=True) or {}).get("name", "")
     status, made = store.accept_invite(inv["id"], user, messages_back=bool(body.messages_back), scores_back=scores_back)
     if status != "ok":
-        return _refused("claimed" if status == "claimed" else "used", 409)
+        return _refused(status if status in ("claimed", "ended") else "used", 409)
+    if called and made["kind"] == "connect" and _unnamed(user):
+        store.rename_person(user, made["first"], called)
+        _sign_as(user, called)
     sender = _inviter_name(owner)
     carried = 0
     if made["kind"] == "claim":
@@ -4213,14 +4245,7 @@ def accept_invite(body: InviteToken, request: Request, user: str = Depends(curre
         # was invited as ("Mom"), rather than "Someone"; its own profile, still called "Me", takes that name
         # too; and the picture and page the inviter made are copied over if it has none. Never over anything
         # somebody chose.
-        if not _display_name(user):
-            try:
-                nm = notes.clean_display_name(claimed_name)
-                if nm:
-                    cur = store.get_state(user, ACCOUNT_SCOPE, DISPLAY_NAME_KEY)
-                    store.put_state(user, ACCOUNT_SCOPE, DISPLAY_NAME_KEY, {"name": nm}, cur.get("version", 0))
-            except ValueError:
-                pass
+        _sign_as(user, claimed_name)
         mine = store.get_person(user, made["first"]) or {}
         if (mine.get("name") or "").strip().lower() in ("", "me"):
             nm = _display_name(user) or claimed_name

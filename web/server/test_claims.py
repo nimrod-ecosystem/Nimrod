@@ -601,6 +601,63 @@ check("*** an expired link is refused, saying so ***",
       and c.post("/api/invites/peek", json={"token": etok}).json()["state"] == "expired")
 check("...and it made nothing", people(OWN)[robin]["home"] is True)
 
+section("*** a family code: one link, several people, the same for each ***")
+appmod._invite_limit.reset()
+fam = lambda u=OWN, **kw: c.post("/api/connect/invites", json={"family": True, "shares": [{"person_id": own_me, "messages": True}], **kw}, headers=H(u)).json()  # noqa: E731
+own_me = store.first_person_id(OWN)
+F1, F2, F3 = "acct-aunt", "acct-uncle", "acct-niece"
+fc = fam()
+days_left = datetime.fromisoformat(fc["invite"]["expires_at"]) - datetime.now(timezone.utc)
+check("it lasts a week, for up to FAMILY_USES people", fc["invite"]["family"] and fc["invite"]["max_uses"] == claims.FAMILY_USES
+      and timedelta(days=claims.FAMILY_DAYS - 1) < days_left <= timedelta(days=claims.FAMILY_DAYS), str(fc["invite"]))
+join = lambda u, tok=None, **kw: c.post("/api/invites/accept", json={"token": tok or fc["token"], **kw}, headers=H(u))  # noqa: E731
+peek = lambda u, tok=None: c.post("/api/invites/peek", json={"token": tok or fc["token"]}, headers=H(u)).json()  # noqa: E731
+check("a new login is asked its name", peek(F1)["needs_name"] is True)
+check("a name that cannot be one is refused, and nothing is joined", join(F1, name="<b>x</b>").status_code == 400 and "Aunt Jo" not in by_name(OWN)
+      and store.get_link(OWN, F1) is None)
+r1, r2 = join(F1, name="Aunt Jo"), join(F2, name="Uncle Al")
+check("*** two people join with the same code, and show by name, not as Me ***", (r1.status_code, r2.status_code) == (200, 200)
+      and {"Aunt Jo", "Uncle Al"} <= set(by_name(OWN)) and "Me" not in by_name(OWN), str(list(by_name(OWN))))
+check("a login with a name is not asked, and is not renamed", peek(F1)["needs_name"] is False and join(F1, name="Other").status_code == 200 and "Aunt Jo" in by_name(OWN))
+perms = lambda u: sorted((x[0], x[1]) for x in store._conn.execute(  # noqa: E731
+    "SELECT person_id, capability FROM link_permissions WHERE link_id=? AND subject_id=?", (store.get_link(OWN, u)["id"], u)))
+check("*** each gets the same: the one card, messages for it, and nothing else ***", perms(F1) == perms(F2) == [(own_me, "messages")]
+      and {n for n in by_name(F1)} == {"Aunt Jo", "Pat"} == {n.replace("Uncle Al", "Aunt Jo") for n in by_name(F2)}, f"{perms(F1)} {list(by_name(F1))}")
+check("*** nobody gets the AI with it ***", all(appmod._shares.grantor(u, w) is None for u in (F1, F2) for w in ("asks", "chat")))
+scr = store.create_profile(OWN, "Records", own_me)
+scr = scr["id"] if isinstance(scr, dict) else scr
+store.append_event(OWN, appmod.person_scope(own_me), "records", "entry", {"text": "private"})
+mine_ = [f"/api/people/{own_me}/{x}" for x in ("events/records", "events/records/rollup?before=99", "history", "history/gameplay", "state/records", "handover", "invites", "holders",
+                                               "chats", "turn-games", "keep", "notes/history", "recommendations", "drive-grants")]
+mine_ += [f"/api/profiles/{scr}", f"/api/profiles/{scr}/state/records", f"/api/profiles/{scr}/events/records"]
+ok_own = [u for u in mine_ if c.get(u, headers=H(OWN)).status_code == 200]
+let = [u for u in mine_ if c.get(u, headers=H(F1)).status_code not in (403, 404)]
+check("*** nobody can open the sender's records, history, settings, messages, screens or lists with it ***", len(ok_own) == len(mine_) and let == [], f"own {len(ok_own)} of {len(mine_)}; let in: {let}")
+inv_now = [i for i in c.get("/api/connect/invites", headers=H(OWN)).json()["invites"] if i["family"]]
+check("the sender sees how many joined; joining twice took no second place", len(inv_now) == 1 and inv_now[0]["uses"] == 2, str(inv_now))
+aunt = by_name(OWN)["Aunt Jo"]
+aunt = aunt["id"] if isinstance(aunt, dict) else aunt
+check("*** somebody taken off cannot come back in on the same code ***", c.delete(f"/api/people/{aunt}/link", headers=H(OWN)).status_code == 200
+      and join(F1).json()["error"] == "ended" and not links.link_is_active(store.get_link(OWN, F1)))
+check("...the others stay", links.link_is_active(store.get_link(OWN, F2)))
+fd = fam()
+check("*** a new family code turns the old one off ***", join(F3).json()["error"] == "cancelled" and peek(F3, fd["token"])["state"] == "live")
+check("a one-person link does not", c.post("/api/connect/invites", json={}, headers=H(OWN)).status_code == 200 and peek(F3, fd["token"])["state"] == "live")
+check("*** turned off: nobody else gets in, and who joined stays ***", c.delete(f"/api/connect/invites/{fd['invite']['id']}", headers=H(OWN)).status_code == 200
+      and join(F3, fd["token"]).json()["error"] == "cancelled" and links.link_is_active(store.get_link(OWN, F2)))
+fe = fam()
+store._conn.execute("UPDATE claim_invites SET max_uses=2, uses=1 WHERE id=?", (fe["invite"]["id"],))
+store._conn.commit()
+check("*** the last place, then no more ***", join(F3, fe["token"], name="Nia").status_code == 200 and join("acct-late", fe["token"]).json()["error"] == "used"
+      and store.get_link(OWN, "acct-late") is None)
+r = c.post(f"/api/people/{robin}/invites", json={"family": True}, headers=H(OWN)).json()
+check("*** handing a person over is still for one login, whatever is asked ***", r["invite"]["max_uses"] == 1 and r["invite"]["family"] is False)
+try:
+    store.create_invite(OWN, robin, "h" * 64, FUTURE, kind="claim", max_uses=5)
+    check("...in the store too", False)
+except ValueError:
+    check("...in the store too", True)
+
 section("screens may not")
 store._conn.execute("INSERT INTO device_keys(key, user_id, label, created_at) VALUES('nk_test_screen_key_1', ?, 'S', ?)", (OSC, NOW))
 store._conn.commit()
