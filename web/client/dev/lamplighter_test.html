@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>lamplighter — The Lamplighter: planks, roofs and lamps on one press — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{width:960px;height:540px;margin-top:12px;border:1px solid #e4e0c2}
+</style>
+</head>
+<body>
+<h1>lamplighter — the game jam, 2026-12-24</h1>
+<p>The rules on their own (<code>lamplighter.js</code>), then the panel (<code>modules/lamplighter.js</code>): a whole town lit with one switch
+and nothing else, at the easiest level with the presses as late as they can be, with no timing at all, and with less motion; a plank
+that does not reach costs nothing; an unplayed game comes to rest. Time is stepped through an injected clock.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<h2>live, to look at</h2>
+<div id="host"></div>
+
+<script type="module">
+import '../modules/lamplighter.js';
+import { mountModule, getManifest } from '../module.js';
+import { fieldsFor } from '../settings_fields.js';
+import { auditFields } from '../settings_audit.js';
+import { createBus } from '../bus.js';
+import { createAudioBus } from '../audio_bus.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { CATALOG } from '../modules_catalog.js';
+import { MODULE_VERBS, verbTarget } from '../actions.js';
+import { HEALTH_EXPECT } from '../health.js';
+import { MODULE_CATEGORIES } from '../library.js';
+import { PLAY_STATE_TOPIC, START_LINES } from '../game_start.js';
+import { SCORE_TOPIC } from '../score_source.js';
+import { CHARACTER_POOL } from '../character_pool.js';
+import { LEVELS, LEVEL_IDS, TUNES, LAMP_COUNTS, BACK_MS, NOTE_MS, newTown, lampsOf, ahead, lengthAt, judge, press, step, doneMs, walkerX, standAt } from '../lamplighter.js';
+import { GAME, TITLE, VERBS, VOICE, DEFAULTS, statusFor } from '../modules/lamplighter.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => check('uncaught', false, e.error?.stack || e.message));
+const J = JSON.stringify;
+const seeded = (s = 7) => () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+
+function memState(saved = {}) {
+  let data = structuredClone(saved);
+  const subs = new Set();
+  return { get: () => structuredClone(data), set(p) { data = { ...data, ...p }; for (const f of [...subs]) f(structuredClone(data)); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush() {}, destroy() {} };
+}
+function fakeStream() {
+  let events = []; const subs = new Set(); const snap = () => ({ events: [...events], total: events.length });
+  return { append(kind, data) { events = [...events, { id: events.length + 1, kind, data, created_at: new Date().toISOString() }]; for (const f of [...subs]) f(snap()); return Promise.resolve(); },
+    load: () => Promise.resolve(), get: snap, subscribe(f) { subs.add(f); return () => subs.delete(f); }, startPolling() {}, destroy() {}, peek: () => events };
+}
+let n = 0;
+function rig({ saved = {}, reducedMotion = false, w = 480, h = 400 } = {}) {
+  const host = document.createElement('div');
+  host.style.cssText = `position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:${w}px;height:${h}px`;
+  document.body.append(host);
+  const bus = createBus(), state = memState(saved), points = fakeStream(), sound = createFakeAudioContext(), plays = [], scores = [], timers = [];
+  bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
+  bus.subscribe(SCORE_TOPIC, (p) => scores.push(p));
+  const inst = mountModule(GAME, { mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null, instanceId: `ll${++n}`,
+    clock: { now: () => 0, request: () => 1, cancel() {} }, reducedMotion, rand: seeded(n), audio: createAudioBus(), makeAudioContext: () => sound,
+    setTimer: (f, ms) => { timers.push({ f, ms }); return timers.length; }, clearTimer: (k) => { if (timers[k - 1]) timers[k - 1].f = null; },
+    makeEvents: (k) => (k === 'points' ? points : fakeStream()) });
+  inst.init();
+  const p = () => inst.impl.__probe();
+  const r = { host, bus, state, points, sound, plays, scores, timers, inst, p,
+    verb: (v) => bus.publish(verbTarget(GAME, v).topic),
+    run(ms, each = 40) { for (let t = 0; t < ms; t += each) inst.impl.__step(each); },
+    until(f, most = 60000, each = 40) { for (let t = 0; t < most; t += each) { if (f(p())) return true; inst.impl.__step(each); } return f(p()); },
+    say: () => host.querySelector('.ll-say').textContent,
+    done() { inst.destroy?.(); host.remove(); } };
+  return r;
+}
+// One gap with one switch: a press to start, wait for `when`, a press to lay, and wait to be on the next roof.
+function cross(r, when = (g) => g.len >= ahead(g).mark) {
+  r.until((x) => x.game.phase === 'ready' || x.game.phase === 'done');
+  r.verb('select');
+  if (r.p().cfg.control !== 'help') { r.until((x) => x.game.phase === 'grow' && when(x.game)); r.verb('select'); }
+  r.until((x) => ['ready', 'done'].includes(x.game.phase));
+}
+
+try {
+  section('the towns');
+  for (const lv of LEVEL_IDS) {
+    const L = LEVELS[lv], r = seeded(lv); let ok = true, gaps = new Set(), roofs = new Set();
+    for (let k = 0; k < 60; k++) {
+      const g = newTown({ level: lv, rand: r });
+      for (g.at = 0; ahead(g); g.at++) {
+        const a = ahead(g); gaps.add(a.gap); roofs.add(a.roof);
+        ok &&= a.gap >= L.gap[0] && a.gap <= L.gap[1] && a.roof >= L.roof[0] && a.roof <= L.roof[1];
+        ok &&= judge(g, a.mark).result === 'holds' && judge(g, a.mark).star && a.max >= a.mark;
+      }
+    }
+    check(`${L.label}: every gap and roof is within the level, both ends turn up, and the gold mark can be reached and holds`, ok
+      && gaps.size === L.gap[1] - L.gap[0] + 1 && roofs.size === L.roof[1] - L.roof[0] + 1, J([[...gaps], [...roofs]]));
+  }
+  check('each level up is faster', LEVEL_IDS.every((l) => l === 1 || LEVELS[l].speed > LEVELS[l - 1].speed));
+  check('a town has the lamps asked for, and 8 for anything else', LAMP_COUNTS.every((c) => lampsOf(newTown({ lamps: c })) === c) && lampsOf(newTown({ lamps: 'x' })) === 8);
+  check('the first lamp is already lit, the rest are dark', newTown({}).towers.every((t, i) => t.lit === (i === 0)));
+  check('every tune has a note for each of the most lamps there can be', TUNES.every((t) => t.notes.length >= Math.max(...LAMP_COUNTS)));
+
+  section('a plank');
+  {
+    const seen = []; for (let ms = 0; ms < 20000; ms += 1000) seen.push(lengthAt(ms, 1, 6));
+    check('*** it grows to its longest, comes back to one brick, and goes out again: the right moment always comes round ***',
+      seen.slice(0, 13).join() === '1,2,3,4,5,6,5,4,3,2,1,2,3', seen.join());
+    const g = newTown({ level: 1, rand: seeded(3) }), a = ahead(g);
+    check('very easy: one brick short of holding still counts, and it is drawn reaching', judge(g, a.gap).result === 'holds' && judge(g, a.gap).len === a.gap + 1);
+    check('...two short does not', judge(g, a.gap - 1).result === 'short');
+    check('...and too long holds too', judge(g, a.max).result === 'holds');
+    g.level = 4;
+    check('hard: only just touching the roof is short', judge(g, a.gap).result === 'short');
+    check('hard: past the far side of the roof tips', judge(g, a.gap + a.roof + 1).result === 'long' && judge(g, a.gap + a.roof).result === 'holds');
+  }
+  {
+    const g = newTown({ level: 1, rand: seeded(5) });
+    press(g); const ev = press(g);
+    check('*** a plank laid too soon falls, nothing is lost, and the same roof is there again ***', ev[0] === 'short' && g.phase === 'slip');
+    step(g, 5000);
+    check('...by itself, with no press', g.phase === 'ready' && g.at === 0 && g.lit === 0);
+    press(g); while (g.len < ahead(g).mark) step(g, 50);
+    press(g);
+    check('a press while somebody is walking does nothing', (step(g, 400), g.phase === 'walk') && press(g).length === 0 && g.phase === 'walk');
+    check('walking starts and ends where they stand', walkerX(g) >= standAt(g.towers[0]) && (g.ms = 1e6, walkerX(g) === standAt(g.towers[1])));
+  }
+
+  section('on a screen: every place a new game is registered');
+  {
+    const man = getManifest(GAME), fields = fieldsFor(man);
+    check('registered', man?.title === TITLE && man.dependsOn === 'local');
+    const bad = auditFields(fields, { type: GAME, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
+    check('the settings audit finds no error', bad.length === 0, J(bad));
+    const unset = Object.keys(DEFAULTS).filter((k) => !fields.some((f) => f.key === k));
+    check('every default is a setting somebody can change, and they agree', unset.length === 0
+      && Object.entries(DEFAULTS).every(([k, v]) => { const f = fields.find((x) => x.key === k); return f.default === undefined || f.default === v; }),
+      J(unset.concat(Object.entries(DEFAULTS).filter(([k, v]) => { const f = fields.find((x) => x.key === k); return f && f.default !== v; }).map(([k]) => k))));
+    for (const f of ['kiosk.js', 'home.html', 'library.html', 'modules.html']) check(`${f} imports it`, (await (await fetch(`../${f}`)).text()).includes("'./modules/lamplighter.js'"));
+    check('actions.js MODULE_VERBS has its line, the same as VERBS', J(MODULE_VERBS[GAME]) === J(VERBS), J(MODULE_VERBS[GAME]));
+    const cat = CATALOG.find((c) => c.type === GAME);
+    check('the catalog lists it, as beta', cat?.stage === 'beta' && cat.title === TITLE);
+    check('the library shelves it, and health knows it rests', J(MODULE_CATEGORIES[GAME]) === '["games"]' && HEALTH_EXPECT[GAME]?.idle === true);
+    check('voice words go to verbs it answers', Object.values(VOICE).every((v) => VERBS[v]));
+  }
+
+  section('it waits for Start: the demo plays, silently');
+  {
+    const r = rig();
+    check('not started, the Start button shows', !r.p().started && !!r.host.querySelector('[data-start]') && r.say() === START_LINES.demo, r.say());
+    check('it told the shell it is not playing', r.plays.length && r.plays.every((s) => !s.playing));
+    check('*** the demo lights a whole town by itself ***', r.until((x) => x.game.phase === 'done', 180000));
+    r.run(20000);
+    check('...and goes on to another town', r.p().game.phase !== 'done' && !r.p().started);
+    check('*** no sound, no score, no points and nothing saved ***', r.sound.made.oscillators.length === 0 && r.p().lamps === 0
+      && r.points.peek().length === 0 && !r.state.get().stats);
+    r.done();
+  }
+
+  section('*** a whole town with one switch ***');
+  {
+    const r = rig();
+    r.verb('select');
+    check('the first press only starts it', r.p().started && r.p().game.phase === 'ready' && r.say() === 'Press to start a plank.', r.say());
+    check('it told the shell it is being played', r.plays.at(-1)?.playing === true);
+    cross(r);
+    check('two presses light a lamp', r.p().lamps === 1 && r.host.querySelector('[data-tower="1"]').dataset.lit === '1');
+    check('...with a star for the gold mark', r.p().game.stars === 1 && r.host.querySelectorAll('.ll-star[data-out="1"]').length === 1);
+    check('...on the score contract', r.scores.at(-1)?.value === 1);
+    check('...somebody from the pool in the window, not the one carrying the light', r.p().cast.every((c) => CHARACTER_POOL.some((k) => k.id === c)) && new Set(r.p().cast).size === 9);
+    for (let k = 0; k < 7; k++) cross(r, (g) => g.len >= ahead(g).gap);
+    check('eight lamps: the town is lit', r.p().game.phase === 'done' && r.p().lamps === 8 && r.p().towns === 1, J(r.p().game.phase));
+    check('...said, with the name of the tune', r.say().includes(r.p().game.tune.name));
+    check('...one point, and the totals saved', r.points.peek().length === 1 && r.points.peek()[0].data.amount === 1 && r.state.get().stats.towns === 1);
+    r.verb('select');
+    check('a press in the same moment does not skip the lit town', r.p().game.phase === 'done');
+    const serial = r.p().game.serial, was = r.p().cast[0], notes = r.sound.made.oscillators.length;
+    r.run(BACK_MS + NOTE_MS * 8 + 100);
+    check('*** the lamps play their tune: eight notes, the tune\'s own ***', J(r.sound.made.oscillators.slice(notes).map((o) => Math.round(o.frequency.value))) === J(r.p().game.tune.notes),
+      J(r.sound.made.oscillators.slice(notes).map((o) => o.frequency.value)));
+    r.run(doneMs(r.p().game));
+    check('*** then a new town, by itself, with somebody else carrying the light ***', r.p().game.serial !== serial && r.p().game.phase === 'ready' && r.p().cast[0] !== was);
+    r.done();
+  }
+
+  section('with no timing at all, and with less motion');
+  for (const [name, o] of [['one press a gap', { saved: { control: 'help' } }], ['less motion', { reducedMotion: true }], ['the slowest speed', { saved: { speed: 0.8 } }],
+    ['very hard', { saved: { level: 5 } }], ['four lamps', { saved: { lamps: 4 } }]]) {
+    const r = rig(o);
+    if (o.reducedMotion) check('less motion: no demo runs', !r.p().demo && !r.p().looping);
+    r.verb('select');
+    let k = 0; for (; k < 8 && r.p().game.phase !== 'done'; k++) cross(r);
+    check(`${name}: the whole town is lit in ${k} gaps, none missed`, r.p().game.phase === 'done' && r.p().game.misses === 0 && k === lampsOf(r.p().game), J([k, r.p().game.phase, r.p().game.misses]));
+    r.done();
+  }
+
+  section('nobody pressing');
+  {
+    const r = rig();
+    r.verb('select'); r.verb('select');
+    r.run(DEFAULTS.idleMs + 100);
+    check('*** a plank left growing is taken back, and it rests ***', r.p().idle && r.p().game.phase === 'ready' && r.say() === 'Press to play.', r.say());
+    check('it told the shell it rests', r.plays.at(-1)?.playing === false);
+    check('the demo is due back', r.p().restPending);
+    r.timers.filter((t) => t.f).at(-1).f();
+    check('...and comes back', !r.p().started && r.p().demo);
+    r.done();
+  }
+
+  section('pause, keys, touch');
+  {
+    const r = rig();
+    for (const v of ['back', 'pause']) { r.verb(v); check(`${v} does nothing while it waits for Start`, !r.p().started && !r.p().paused); }
+    r.host.querySelector('svg').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    check('a touch starts it', r.p().started);
+    r.host.querySelector('.ll-btn').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    check('the button is the same press, once', r.p().game.phase === 'grow');
+    r.verb('pause'); const len = r.p().game.len; r.run(3000);
+    check('paused: the plank waits', r.p().paused && r.p().game.len === len && !r.host.querySelector('[data-paused]').hidden);
+    r.verb('select');
+    check('a press goes on, and does not lay it', !r.p().paused && r.p().game.phase === 'grow');
+    const root = r.host.querySelector('[data-ll]');
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+    check('Space is left to the screen', r.p().game.phase === 'grow');
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    check('Enter presses (too short: it falls)', r.p().game.phase === 'slip' && /short/.test(r.say()), r.say());
+    r.inst.impl.onHide(); check('hidden: paused', r.p().paused); r.inst.impl.onShow();
+    r.done();
+    r.bus.publish(`${GAME}/press`, {});
+    check('gone means gone', r.plays.at(-1)?.playing === false);
+  }
+
+  section('the picture');
+  for (const [w, h] of [[960, 540], [390, 700], [320, 300]]) {
+    const r = rig({ w, h, saved: { level: 5 } }), svg = r.host.querySelector('[data-stage] > svg');
+    r.verb('select');
+    let ok = true, note = '';
+    for (let k = 0; k < 8; k++) {
+      r.run(2000);
+      const [x, , vw] = svg.getAttribute('viewBox').split(' ').map(Number), g = r.p().game, b = g.towers[g.at + 1], man = walkerX(g) * 4;
+      if (!(man - 7 >= x - 0.1 && (b.x + b.w) * 4 <= x + vw + 0.1)) { ok = false; note = J([k, x, vw, man, (b.x + b.w) * 4]); }
+      cross(r);
+    }
+    check(`${w} by ${h}, very hard: the lamplighter and the whole next roof are in view at every gap`, ok, note);
+    check('...and nothing is wider than the panel', r.host.scrollWidth <= w && r.host.querySelector('.ll').scrollHeight <= h + 1);
+    r.done();
+  }
+  check('the words are said for each part', /tipped/.test(statusFor({ phase: 'slip', fell: { why: 'long' } })) && /short/.test(statusFor({ phase: 'slip', fell: { why: 'short' } })));
+} catch (err) { check('threw', false, err.stack || String(err)); }
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+
+const live = mountModule(GAME, { mount: document.getElementById('host'), bus: createBus(), state: memState(), personId: null, instanceId: 'live', audio: createAudioBus() });
+live.init();
+window.__live = live;
+</script>
+</body>
+</html>
