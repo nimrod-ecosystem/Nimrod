@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>lighthouse — Little Lighthouse — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .shots{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px;margin-top:12px}
+  .host{width:960px;height:540px;margin-top:12px;border:1px solid #e4e0c2}
+</style>
+</head>
+<body>
+<h1>lighthouse — row 2.304, game jam</h1>
+<p>The rules on their own (<code>lighthouse.js</code>), then the panel played with one press and nothing else. Time is stepped
+through an injected clock.</p>
+<div id="summary">running…</div>
+<div class="shots" id="shots"></div>
+<div id="host" class="host"></div>
+<div id="results"></div>
+
+<script type="module">
+import '../modules/lighthouse.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { CATALOG } from '../modules_catalog.js';
+import { verbsFor } from '../actions.js';
+import { poolCharacter } from '../character_pool.js';
+import {
+  LEVELS, LEVEL_IDS, HARBOUR, NIGHT_MS, DAWN_MS, DAWN_HOLD_MS, MOST_BOATS, WAVE, newNight, nextNight, press, step, outNow, isLit, turnTo, whaleUp, boatsFor,
+  morning, lookFor, lightComputer,
+} from '../lighthouse.js';
+import { drawLighthouse, placer } from '../lighthouse_draw.js';
+import { GAME, DEFAULTS, IDLE_MS, statusFor, dawnWords } from '../modules/lighthouse.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+const mid = () => 0.5;
+const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+
+function manualClock() {
+  let t = 1000, cb = null, id = 0;
+  return { now: () => t, request(f) { cb = f; return ++id; }, cancel(h) { if (h === id) cb = null; }, pending: () => !!cb,
+    tick(ms) { t += ms; const f = cb; cb = null; if (f) f(t); } };
+}
+function fakeState(initial = {}) {
+  let v = { ...initial }; const subs = new Set();
+  return { load: async () => v, get: () => v, set(p) { v = { ...v, ...p }; for (const f of [...subs]) f(v); }, flush: async () => {},
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }, startPolling() {}, destroy() {} };
+}
+function profile() {
+  const rows = new Map(), streams = new Map();
+  let n = 0;
+  return { rows, streams,
+    makeState: (k) => { if (!rows.has(k)) rows.set(k, fakeState()); return rows.get(k); },
+    makeEvents: (k) => {
+      if (!streams.has(k)) streams.set(k, []);
+      const evs = streams.get(k);
+      return { load: async () => ({ events: evs }), get: () => ({ events: evs }), append: async (kind, data) => { const e = { id: ++n, kind, data, at: new Date().toISOString() }; evs.push(e); return e; },
+        subscribe: () => () => {}, startPolling() {}, destroy() {} };
+    } };
+}
+function seeded(n) { let s = n; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; }
+// A whole night. `who`: nobody, or the demo's own player.
+function play(level, night, seed, who) {
+  const g = newNight({ level, night, rand: seeded(seed) }), memory = {};
+  const ev = [];
+  for (let t = 0; g.phase === 'night'; t += 50) {
+    ev.push(...step(g, 50));
+    if (who === 'computer' && lightComputer.decide({ t, state: lookFor(g) }, { memory })) press(g);
+  }
+  return { g, ev };
+}
+const tally = (level, night, who) => { let home = 0, all = 0, n = 0; for (let k = 1; k <= 20; k++) { const { g } = play(level, night, k * 77, who); home += g.home; n += g.boats.length; all += g.all ? 1 : 0; } return { part: home / n, all: all / 20 }; };
+
+try {
+  section('the rules');
+  let g = newNight({ level: 2, rand: seeded(5) });
+  const beam0 = g.beam;
+  step(g, 400);
+  const went = turnTo(beam0, g.beam);
+  press(g); const b1 = g.beam; step(g, 400);
+  check('*** one press turns the light round the other way ***', went > 0 && turnTo(b1, g.beam) < 0, J([went, turnTo(b1, g.beam)]));
+  g = newNight({ level: 2, rand: seeded(5) }); g.whale = null;
+  g.beam = g.boats[0].a; const r0 = g.boats[0].r; step(g, 200);
+  check('*** a boat sails home in the light ***', g.boats[0].r < r0 && isLit(g, g.boats[0].a));
+  g.beam = g.boats[0].a + Math.PI; g.boats[0].litMs = 0; const r1 = g.boats[0].r; step(g, 200);
+  check('... and at Easy it waits in the dark, losing nothing', g.boats[0].r === r1);
+  g = newNight({ level: 5, rand: seeded(5) }); g.whale = null; g.boats[0].r = 0.6; g.beam = g.boats[0].a + Math.PI; step(g, 300);
+  check('at Very hard it drifts back out', g.boats[0].r > 0.6);
+  g.boats[0].r = 0.999; step(g, 1000);
+  check('... but not off the sea', g.boats[0].r <= 1);
+
+  const none = LEVEL_IDS.map((n) => tally(n, 1, 'nobody')), good = LEVEL_IDS.map((n) => tally(n, 1, 'computer'));
+  check('*** played well, the first night gets everybody home at every level ***', good.every((x) => x.all >= 0.9), J(good));
+  check('*** a light nobody turns does worse the harder it is, and does not finish a night from Medium up ***', none.slice(2).every((x) => x.all === 0 && x.part < 0.75), J(none));
+  const long = [1, 2].map((n) => { const a = play(n, 1, 77, 'nobody').g.t, b = play(n, 1, 77, 'computer').g.t; return [a, b]; });
+  check('... and at the two easy levels turning it is well over a third quicker', long.every(([a, b]) => b < a * 0.65), J(long));
+  check('a night grows by one boat when everybody gets home, and stops growing', boatsFor(2, 2) === boatsFor(2, 1) + 1 && boatsFor(5, 99) === MOST_BOATS);
+  let r = play(2, 1, 77, 'computer');
+  check('everybody home ends the night early', r.g.all && r.g.t < NIGHT_MS && r.ev.at(-1) === 'all' && nextNight(r.g).night === 2);
+  r = play(5, 1, 77, 'nobody');
+  check('*** time runs out: it is morning, and the boats still out come in by themselves ***', !r.g.all && r.ev.at(-1) === 'dawn' && r.g.boats.some((b) => b.late), J(r.ev));
+  const counted = r.g.home; for (let i = 0; i < DAWN_MS; i += 50) step(r.g, 50);
+  check('... all of them before the next night, and they are not counted', r.g.boats.every((b) => b.home) && r.g.home === counted);
+  check('... and the same night comes again, not a harder one', nextNight(r.g).night === 1);
+  g = newNight({ level: 2, rand: seeded(9) });
+  step(g, 1000); while (g.t < g.whale.at + 100) step(g, 50);
+  g.beam = g.whale.a; g.boats.forEach((b) => { if (!b.home) { b.r = 0.8; b.a = g.whale.a + Math.PI; b.litMs = 0; } });
+  const met = step(g, 50); step(g, 1000); step(g, 1000);
+  check('*** light on the whale: it makes a wave that carries every boat closer, once ***', met.includes('whale') && outNow(g).length > 0 && outNow(g).every((b) => b.r <= 0.8 - WAVE + 0.001), J([met, outNow(g).map((b) => b.r)]));
+  step(g, 1000); step(g, 1000); step(g, 1000);
+  check('... and then it is gone', !whaleUp(g));
+  check('a tab that slept for an hour does not skip the night', (() => { const s = newNight({ rand: seeded(3) }); step(s, 3600000); return s.phase === 'night' && s.t <= 1000; })());
+
+  section('no timing needed, and reduced motion');
+  g = newNight({ level: 2, control: 'step', rand: seeded(5) });
+  for (let i = 0; i < 120; i++) step(g, 1000);
+  check('*** two minutes with no press: still the same night, nobody moved ***', g.phase === 'night' && g.home === 0 && morning(g) === 0);
+  let n = 0; while (g.phase === 'night' && n < 60) { press(g); n++; for (let i = 0; i < 60; i++) step(g, 50); }
+  check('... three presses a boat, whenever they come, bring everybody home', g.all && n <= g.boats.length * 3, J([n, g.boats.length]));
+  g = newNight({ level: 2, control: 'step', rand: seeded(5) });
+  n = 0; while (g.phase === 'night' && n < 60) { press(g, { still: true }); n++; }
+  check('reduced motion: the same presses, with no time in between', g.all && n <= g.boats.length * 3, J(n));
+
+  section('the picture');
+  const shots = document.getElementById('shots');
+  const draw = (w, h, game, o = {}) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); drawLighthouse(x, { w, h, g: game, time: 5000, ...o }); shots.append(c); return x; };
+  const mid = newNight({ level: 3, night: 4, rand: seeded(21) }); while (mid.t < 26000) step(mid, 50);
+  mid.whale.at = mid.t - 2000; mid.whale.met = false;
+  const x = draw(360, 560, mid); draw(640, 360, mid); draw(300, 220, mid);
+  const at = placer(360, 560).at, px = (a, d) => { const [ax, ay] = at(a, d); return x.getImageData(Math.round(ax), Math.round(ay), 1, 1).data; };
+  const bright = (d) => d[0] + d[1] + d[2];
+  check('the sea in the light is brighter than the sea in the dark', bright(px(mid.beam, 1.05)) > bright(px(mid.beam + Math.PI, 1.05)) + 40, J([[...px(mid.beam, 1.05)], [...px(mid.beam + Math.PI, 1.05)]]));
+  check('every boat is on the canvas, at phone, wide and small sizes', [[360, 560], [640, 360], [300, 220], [1600, 300]].every(([w, h]) => { const p = placer(w, h); for (let a = 0; a < 6.3; a += 0.1) { const [bx, by] = p.at(a, 1); if (bx < 4 * p.s || bx > w - 4 * p.s || by < 5 * p.s || by > h - 2 * p.s) return false; } return true; }));
+  const morningGame = play(2, 3, 77, 'computer').g; step(morningGame, 1000); step(morningGame, 1000); step(morningGame, 1000);
+  draw(360, 560, morningGame);
+  check('nothing to draw on, nothing thrown', (() => { drawLighthouse(x, { w: 0, h: 0, g: mid }); return true; })());
+
+  section('the panel');
+  const host = document.getElementById('host');
+  const bus = createBus(), clock = manualClock(), state = fakeState({ autostart: false }), prof = profile();
+  const make = async (el, o = {}) => { const h = await mountModule(GAME, { mount: el, personId: null, instanceId: 'lh1', bus, state, clock, rand: seeded(5), reducedMotion: false,
+    makeState: prof.makeState, makeEvents: prof.makeEvents, makeAudioContext: createFakeAudioContext, setTimer: (f) => { timers.push(f); return timers.length; }, clearTimer: () => { timers.length = 0; }, ...o }); h.init(); return h; };
+  const timers = [];
+  const handle = await make(host);
+  const probe = () => handle.impl.__probe();
+  const run = (ms) => { for (let i = 0; i < ms; i += 50) clock.tick(50); };
+  check('it opens on Start, with the demo playing and silent about the score', !probe().started && probe().demo && host.querySelector('[data-score]').hidden, J(probe()).slice(0, 300));
+  run(3000); check('... and the demo moves', probe().game.t > 2000);
+  bus.publish(`${GAME}/select`, {});
+  check('*** one press starts it ***', probe().started && !probe().idle && /Home: 0 of 4 · Night 1/.test(host.textContent), host.textContent.slice(0, 200));
+  run(200); const dir = probe().game.dir; bus.publish(`${GAME}/select`, {});
+  check('*** the next turns the light ***', probe().game.dir === -dir);
+  host.querySelector('[data-stage]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  check('*** so does a tap on the picture ***', probe().game.dir === dir);
+  host.querySelector('[data-lh]').dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  check('... and a key', probe().game.dir === -dir);
+  bus.publish(`${GAME}/pause`, {}, { from: 'transport' }); const t0 = probe().game.t; run(500);
+  check('pause stops the night', probe().paused && probe().game.t === t0 && !host.querySelector('[data-paused]').hidden);
+  bus.publish(`${GAME}/select`, {}); run(300);
+  check('a press goes on, without turning the light', !probe().paused && probe().game.t > t0 && probe().game.dir === -dir);
+  // Bring them all home.
+  for (const b of probe().game.boats) { b.at = 0; b.r = HARBOUR + 0.001; b.litMs = 5000; }
+  run(200);
+  const card = host.querySelector('[data-dawn]');
+  check('*** everybody home: the keeper says so ***', probe().game.all && !card.hidden && /Everybody is home!/.test(card.textContent) && !!card.querySelector('svg'), card.textContent);
+  check('... the point is paid once', [...prof.streams.values()].flat().filter((e) => e.data?.source === GAME || e.data?.note?.includes?.('Lighthouse')).length === 1, J([...prof.streams.values()].flat()));
+  check('... and it is remembered', state.get().stats?.best === 4 && state.get().stats?.night === 2, J(state.get().stats));
+  bus.publish(`${GAME}/select`, {});
+  check('a press just as morning comes does not skip the news', probe().game.phase === 'dawn');
+  run(DAWN_HOLD_MS + 100); bus.publish(`${GAME}/select`, {});
+  check('... a press after it is the next night, one boat bigger', probe().game.phase === 'night' && probe().game.night === 2 && probe().game.boats.length === 5 && card.hidden);
+  run(IDLE_MS + 500);
+  check('*** nobody pressing: it comes to rest ***', probe().idle && !probe().looping && timers.length === 1);
+  timers.pop()();
+  check('... and the demo comes back', !probe().started && probe().demo);
+  state.set({ control: 'step' }); bus.publish(`${GAME}/select`, {});
+  check('"Lights the next boat" is played from the start', probe().game.control === 'step' && /light the next boat/.test(host.textContent));
+  handle.destroy?.();
+
+  const quietEl = document.createElement('div'); quietEl.className = 'host'; host.after(quietEl);
+  const qbus = createBus();
+  const q = await make(quietEl, { bus: qbus, state: fakeState(), reducedMotion: true, instanceId: 'lh2' });
+  const qp = () => q.impl.__probe();
+  check('reduced motion: no demo, and nothing runs by itself', !qp().demo && !qp().looping);
+  qbus.publish(`${GAME}/select`, {}); n = 0;
+  while (qp().game.phase === 'night' && n < 40) { qbus.publish(`${GAME}/select`, {}); n++; }
+  check('*** ... and presses alone bring everybody home ***', qp().game.all && !qp().looping && n <= 12, J(n));
+  qbus.publish(`${GAME}/select`, {});
+  check('... and on to the next night', qp().game.night === 2 && qp().game.phase === 'night');
+
+  section('words, and the lists it is on');
+  const words = [statusFor(mid), statusFor(mid, { paused: true }), statusFor(mid, { idle: true }), ...dawnWords(r.g), ...dawnWords(morningGame)];
+  check('no dashes, and nobody is told they lost', words.every((w) => w && !/[—–]|lost|fail|wrong/i.test(w)), J(words));
+  check('it is in the library as a beta game', CATALOG.some((c) => c.type === GAME && c.stage === 'beta'));
+  const m = getManifest(GAME);
+  check('it opens with a level anybody can start at, and the levels are a setting', DEFAULTS.level === 2 && m.settings.some((s) => s.key === 'level' && s.options.length === 5));
+  check('a switch that only sends "select" or "next" can play it', ['select', 'next'].every((v) => verbsFor(GAME).includes(v)), J(verbsFor(GAME)));
+  check('the keeper is somebody who said yes', !!poolCharacter('rung'));
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+const sum = document.getElementById('summary');
+sum.textContent = failed === 0 ? `ALL PASS - ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+sum.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>
