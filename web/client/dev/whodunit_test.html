@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>whodunit — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:absolute;left:-9999px;width:960px;height:540px}
+</style>
+</head>
+<body>
+<h1>Who Took the Pie?</h1>
+<p>A line-up, a few clues, and who did it: by touch, one switch or voice.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+
+<script type="module">
+import { harness, rig, sleep } from './quiz_test_rig.js';
+import { getManifest } from '../module.js';
+import { GAME, MORE, DEFAULTS, LIGHT_LAPS } from '../modules/whodunit.js';
+import { NAMES, TRAITS, LEVELS, CASES, makeCase, fits, ruledOut, couldBeFibbing, describeLook, pictureOf } from '../whodunit.js';
+import { CHARACTER_POOL } from '../character_pool.js';
+import { normalizeRecord } from '../avatar.js';
+import { mulberry32 } from '../rng.js';
+import { auditFields } from '../settings_audit.js';
+import { normalizeField } from '../settings_fields.js';
+
+const { check, section, finish } = harness();
+const MANY = 400;   // cases per level: enough to meet each trait and crime many times, and still under a second or two
+
+try {
+  section('The rules: each case can be worked out');
+  for (const [id, L] of Object.entries(LEVELS)) {
+    for (const colors of [true, false]) {
+      const r = mulberry32(id.length * 31 + (colors ? 1 : 2));
+      const cs = Array.from({ length: MANY }, () => makeCase({ level: id, rand: r, colors }));
+      const name = `${id}${colors ? '' : ', no color clues'}`;
+      check(`${name}: a case each time, with its number of faces`, cs.every((c) => c && c.people.length === L.faces && new Set(c.people.map((p) => p.name)).size === L.faces));
+      if (L.fib) {
+        check(`${name}: exactly one of them could be the one fibbing, and it is who did it`, cs.every((c) => { const w = couldBeFibbing(c.people); return w.length === 1 && w[0].name === c.who; }));
+        check(`${name}: nobody is crossed out for you`, cs.every((c) => !ruledOut(c).length));
+      } else {
+        check(`${name}: ${L.clues} clues, each ruling somebody out, and the last leaves only who did it`, cs.every((c) => {
+          let left = L.faces;
+          if (c.clues.length !== L.clues) return false;
+          for (let k = 1; k <= c.clues.length; k++) { const now = L.faces - ruledOut({ ...c, shown: k }).length; if (now >= left) return false; left = now; }
+          return left === 1 && !ruledOut({ ...c, shown: c.clues.length }).includes(c.who);
+        }));
+        if (!L.nots) check(`${name}: the clues say what somebody has`, cs.every((c) => c.clues.every((k) => k.yes)));
+      }
+      if (!colors) check(`${name}: no clue is about a color`, cs.every((c) => [...c.clues, ...c.people.map((p) => p.says).filter(Boolean)].every((k) => !TRAITS.find((t) => t.id === k.trait).color)));
+    }
+  }
+  const sample = Array.from({ length: MANY }, (_, i) => makeCase({ level: 'hard', rand: mulberry32(i + 1) }));
+  check('nobody is accused by skin or face shape', TRAITS.every((t) => !/skin|face/i.test(`${t.id} ${t.yes} ${t.no}`)));
+  check('the avatar draws each look as it was made', sample.every((c) => c.people.every((p) => { const n = normalizeRecord(p.look); return Object.keys(p.look).every((k) => n[k] === p.look[k]); })));
+  check('what a clue is about can be seen: no hat over short or no hair, no beard on a bald head', sample.every((c) => c.people.every(({ look: l }) => !(['beanie', 'cap'].includes(l.extra) && ['short', 'side', 'none'].includes(l.hair)) && !(l.hair === 'none' && l.facial !== 'none'))));
+  check('no name is one of the site’s characters', !CHARACTER_POOL.some((c) => NAMES.includes(c.name)));
+  check('no "he" or "she" anywhere in the cases', !CASES.some((c) => /\b(he|she|his|her|him)\b/i.test(`${c.crime} ${c.why}`)));
+  check('a picture for each crime', CASES.every((c) => pictureOf(c.id).includes('<path') || pictureOf(c.id).includes('<circle')));
+  check('a crime just played is not dealt again', Array.from({ length: 60 }, (_, i) => makeCase({ rand: mulberry32(i + 9), avoid: ['pie', 'duck'] })).every((c) => !['pie', 'duck'].includes(c.id)));
+
+  section('Start: it waits, and asks how hard');
+  let r = rig(GAME, { rand: mulberry32(5) });
+  const $ = (s) => r.host.querySelector(s);
+  const $$ = (s) => [...r.host.querySelectorAll(s)];
+  check('nothing is said before Start', r.said.length === 0);
+  check('the four levels are offered, Easy lit when nobody has said', $$('[data-start-level]').length === 4 && $('[data-start-level="easy"]').dataset.on === '1');
+  r.publish('whodunit/next'); r.publish('whodunit/next');
+  check('a switch walks the levels', $('[data-start-level="hard"]').dataset.on === '1');
+  r.publish('whodunit/prev'); r.publish('whodunit/prev'); r.publish('whodunit/select');
+  check('and starts the lit one, keeping it', r.phase() === 'asking' && r.stored().level === 'easy' && r.probe().item.level === 'easy');
+
+  section('Easy: clues, crossing out, and closing the case');
+  let it = r.probe().item;
+  check('the crime, the first clue and the question are said', r.last().startsWith(it.crime) && r.last().includes(it.clues[0].text) && r.last().endsWith('Who did it?'));
+  check('one clue up, three faces, one crossed out', $$('[data-clues] li').length === 1 && $$('[data-face]').length === 3 && $$('[data-out]').length === 1);
+  check('the choices are the two left and "Another clue"', r.probe().candidates.length === 3 && r.probe().candidates.includes(MORE));
+  $(`[data-pick="${MORE}"]`).click();
+  check('another clue: up, said, and only who did it is left', $$('[data-clues] li').length === 2 && r.last() === it.clues[1].text && $$('button[data-face]').length === 1 && !$(`[data-pick="${MORE}"]`));
+  check('asking for a clue is not a miss', r.probe().misses === 0);
+  $('button[data-face]').click();
+  check('the right face closes the case, and they say why', r.phase() === 'celebrate' && $('.wd-bubble').textContent === it.why && r.last().includes(it.who) && r.last().includes(it.why));
+  check('it says how many clues it took', $('[data-part="explain"]').textContent.includes('2 clues'));
+  await sleep(0);
+  check('one point, once', r.points().length === 1);
+  r.publish('whodunit/select');
+  check('then a new case', r.phase() === 'asking' && r.probe().item !== it && r.probe().item.id !== it.id);
+
+  section('A wrong guess');
+  it = r.probe().item;
+  const wrong = r.probe().candidates.find((n) => n !== it.who && n !== MORE);
+  $(`[data-pick="${wrong}"]`).click();
+  check('says it was not them, where they were, the new clue and the question', r.last().startsWith(`It was not ${wrong}.`) && r.last().includes(it.people.find((p) => p.name === wrong).alibi)
+    && r.last().includes(it.clues[1].text) && r.last().endsWith('Who did it?') && !r.last().includes(it.crime));
+  check('never "incorrect"', !/incorrect/i.test(r.last() + r.host.textContent));
+  check('they are crossed out, with where they were', !!$(`[data-face="${wrong}"][data-out] small`));
+  check('the choices do not offer them again', !r.probe().candidates.includes(wrong) && r.probe().misses === 1);
+  r.publish('whodunit/skip');
+
+  section('By voice');
+  it = r.probe().item;
+  r.inst.impl.hear({ text: 'another clue', confidence: 0.95 });
+  check('"another clue" brings one', it.shown === 2 && r.phase() === 'asking' && r.probe().misses === 0);
+  check('the names are listened for', it.people.every((p) => r.lastGrammar().words.includes(p.name.toLowerCase())));
+  r.inst.impl.hear({ text: 'another clue', confidence: 0.95 });
+  check('asked again with none left, it asks the question again', r.phase() === 'asking' && r.last().endsWith('Who did it?'));
+  r.inst.impl.hear({ text: `it was ${it.who}`, confidence: 0.4 });
+  check('not sure what it heard: it asks', r.phase() === 'unsure');
+  r.inst.impl.hear({ text: 'yes', confidence: 0.95 });
+  check('and a yes is the answer', r.phase() === 'celebrate');
+  r.publish('whodunit/select');
+
+  section('One switch');
+  it = r.probe().item;
+  for (let i = 0; i < 5 && r.probe().lit !== MORE; i++) r.publish('whodunit/next');
+  check('it walks to "Another clue", which is lit', $(`[data-pick="${MORE}"]`)?.dataset.on === '1');
+  r.publish('whodunit/select');
+  check('and a press asks for it', it.shown === 2);
+  for (let i = 0; i < 5 && r.probe().lit !== it.who; i++) r.publish('whodunit/next');
+  r.publish('whodunit/select');
+  check('and picks a face', r.phase() === 'celebrate');
+  r.publish('whodunit/pause');
+  check('paused, a press only goes on', $('[data-start]') !== null);
+  r.inst.destroy();
+
+  section('One button, and nothing else');
+  r = rig(GAME, { rand: mulberry32(21), saved: { level: 'easy' } });
+  r.publish('whodunit/select');
+  it = r.probe().item;
+  const seen = [];
+  for (let i = 0; i < 5 && r.probe().lit !== MORE; i++) { r.timers.flush(); seen.push(r.probe().lit); }
+  check('the light moves by itself, and says each name', r.probe().lit === MORE && r.last() === 'Another clue');
+  r.publish('whodunit/select');
+  check('a press asks for the clue it is on', it.shown === 2);
+  for (let i = 0; i < 5 && r.probe().lit !== it.who; i++) r.timers.flush();
+  r.publish('whodunit/select');
+  check('and closes the case: the same one button', r.phase() === 'celebrate');
+  r.publish('whodunit/select');
+  it = r.probe().item;
+  const stops = r.eng.stops().length;
+  for (let i = 0; i < stops * LIGHT_LAPS + 5; i++) r.timers.flush();
+  const at = r.probe().lit;
+  r.timers.flush();
+  check('with nobody pressing it comes to rest', r.probe().lit === at && r.timers.count() === 0);
+  r.publish('whodunit/select');
+  check('the next press starts the light again and picks nobody', r.phase() === 'asking' && r.probe().misses === 0 && it.shown === 1 && r.timers.count() === 1);
+  r.publish('whodunit/pause');
+  check('it stands still while paused', r.timers.count() === 0);
+  r.inst.destroy();
+  r = rig(GAME, { rand: mulberry32(21), saved: { level: 'easy', autostart: true, lightMoves: 'off' } });
+  check('and it can be turned off', r.timers.count() === 0);
+  r.inst.destroy();
+
+  section('Hard and Expert');
+  r = rig(GAME, { rand: mulberry32(11), saved: { level: 'hard', autostart: true } });
+  check('Hard: six faces and nobody crossed out for you', $$('[data-face]').length === 6 && !$$('[data-out]').length);
+  r.setCfg({ crossOut: 'on' });
+  check('unless the setting says so', $$('[data-out]').length >= 1);
+  r.inst.destroy();
+  r = rig(GAME, { rand: mulberry32(12), saved: { level: 'expert', autostart: true, sayLooks: true } });
+  it = r.probe().item;
+  check('Expert: each one says something, and the rule is up', $$('[data-face] small').length === 4 && $('[data-clues]').textContent.includes('fibbing') && !$(`[data-pick="${MORE}"]`));
+  check('all of it is said', it.people.every((p) => r.last().includes(`${p.name} says`)));
+  r.publish('whodunit/next');
+  check('with "say what each face looks like", a switch says it', r.last() === `${it.people[1].name}: ${describeLook(it.people[1].look)}`);
+  for (const p of it.people.filter((x) => x.name !== it.who)) $(`button[data-pick="${p.name}"]`)?.click();
+  check('three wrong guesses: it offers to tell', r.phase() === 'twoMiss');
+  r.publish('whodunit/next'); r.publish('whodunit/select');
+  check('and says who was fibbing', r.phase() === 'answer' && $('[data-part="explain"]').textContent.includes(`${it.who} was the one fibbing`));
+  r.inst.destroy();
+  check('after that, nothing is left listening', r.lastGrammar().open === false);
+
+  section('The demo');
+  r = rig(GAME, { rand: mulberry32(3), reducedMotion: false });
+  const demo = r.inst.impl.__gate();
+  check('the computer plays while nobody does, silently, with all its clues up', demo.demo && demo.demoSnap.item.shown === demo.demoSnap.item.clues.length && r.said.length === 0);
+  for (let i = 0; i < 4; i++) r.timers.flush();
+  check('it never scores', r.points().length === 0);
+  r.inst.destroy();
+  r = rig(GAME, { rand: mulberry32(3), reducedMotion: true });
+  check('and not at all with reduced motion', !r.inst.impl.__gate().demo);
+  r.inst.destroy();
+
+  section('Settings');
+  const m = getManifest(GAME);
+  const bad = auditFields(m.settings.map(normalizeField), { type: GAME }).filter((x) => x.severity !== 'info');
+  check('the settings pass the audit', !bad.length, JSON.stringify(bad).slice(0, 400));
+  const fields = m.settings.map(normalizeField);
+  check('each default in the code is the one the menu shows', fields.filter((f) => f.key in DEFAULTS).every((f) => f.default === DEFAULTS[f.key]));
+  finish();
+} catch (err) { finish(err); }
+</script>
+</body>
+</html>

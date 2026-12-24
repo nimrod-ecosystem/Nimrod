@@ -811,6 +811,17 @@ export function createQuizEngine({
     if (phase === 'loading' || phase === 'empty' || phase === 'idle') { deck = []; at = -1; nextItem(); }
   }
 
+  // The answers on offer changed in the middle of a question (whodunit.js: somebody was ruled out). The one a switch
+  // is on stays lit if it is still there.
+  function rechoose() {
+    if (dead || !item || entryMode()) return;
+    const lit = cands[highlight];
+    cands = call('candidates', item, c(), rand) || [];
+    ci = 0;
+    if (phase === 'asking') highlight = Math.max(0, cands.indexOf(lit));
+    changed();
+  }
+
   function reAsk() {
     const fromTwoMiss = phase === 'twoMiss';
     phase = 'asking';
@@ -1258,7 +1269,7 @@ export function createQuizEngine({
 
   return {
     start: (id) => setGame(id != null ? id : Object.keys(games)[0]),
-    setGame, refresh, hear, press, stops, grammar, select, answer,
+    setGame, refresh, rechoose, hear, press, stops, grammar, select, answer,
     type, erase, clearEntry, check,
     next: () => move(1),
     prev: () => move(-1),
