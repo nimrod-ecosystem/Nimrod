@@ -218,6 +218,10 @@ try {
     const relayRoom = roomRecord(team.find((c) => c.id === 'team-relay'));
     check('*** a team AI can have a room of its own: Relay’s has the to-do list, the messages and what changed, in its theme ***',
       ['todo', 'page_messages', 'whats_new'].every((t) => relayRoom.modules.some((m) => m.type === t)) && relayRoom.settings.theme === 'summer' && relayRoom.settings.panelSurface === 'veil', J(relayRoom));
+    const footRoom = roomRecord(team.find((c) => c.id === 'team-footnote'));
+    check('Footnote’s room: Did you know, the to-do list, the timeline and Trivia, in the medieval theme with its village showing (row 2.739)',
+      J(footRoom.modules.map((m) => m.type)) === J(['didyouknow', 'todo', 'timeline', 'trivia']) && footRoom.settings.theme === 'medieval'
+        && footRoom.settings.panelSurface === 'veil', J(footRoom));
     const names = [...team, ...SEED_CHARACTERS, createCharacter({ name: 'Zoë & <Co>: "x"!' + 'y'.repeat(80) })].map((c) => roomRecord(c).name);
     const made = await Promise.all(names.map((name) => fetch('/api/profiles', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-User': 'suite-room-names' },
       body: JSON.stringify({ name }) }).then((r) => r.status)));

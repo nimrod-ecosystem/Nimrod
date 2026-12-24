@@ -308,7 +308,14 @@ export const TEAM_CHARACTERS = Object.freeze([
     goodAt: 'I’m Footnote. I keep the list of what was asked, write the notes, and say where each fact came from.',
     avatar: { use: 'drawn', drawn: { face: 'round', skin: 's10', hair: 'bun', hairColor: 'silver', eyes: 'round', brows: 'arched',
       mouth: 'smirk', glasses: 'square', facial: 'none', extra: 'none', top: 'sand', bg: 'lilac' } },
-    voice: 'own', rooms: [roomFromTemplate('plain')],
+    // Asked for (row 2.739, 2026-12-23): parchment, ink and oxblood, so the medieval theme as it stands, measured already and
+    // with its village behind. Its own five colours (plum buttons, after the lilac) all pass 4.5:1 (words 12.0, buttons 7.8,
+    // links 9.1 on its page colour); they wait for Design's background so the two change together, not one now and one later.
+    // The room, all modules that exist: Did you know (sources shown, its default), the to-do list (Filters > By who it is for
+    // narrows it to Footnote's own; a panel cannot be set to that yet), the timeline of what was asked and when, and Trivia.
+    voice: 'own', theme: 'medieval', rooms: [{ id: 'notes', template: null, name: 'Room', modules: [
+      { ref: 'facts', type: 'didyouknow' }, { ref: 'todo', type: 'todo' }, { ref: 'when', type: 'timeline' }, { ref: 'trivia', type: 'trivia' },
+    ], layout: { preset: 'quad', slots: ['facts', 'todo', 'when', 'trivia'] }, settings: SOLID }],
   }),
   // The one that draws. The blue curls and round glasses are its own; its beret, painter's smock and paintbrush are drawn as
   // full-figure pieces this face does not have yet, so the rest here is today's nearest.
