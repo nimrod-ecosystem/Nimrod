@@ -2268,9 +2268,12 @@ export async function mountKiosk(root, {
   // played to their Nimrod folder or, opted in, to us, and routes game results and board words when the person has
   // moved them off the site's log. (2026-10-08: their default is this device too - Mike's ruling, DECISIONS.)
   // No server half on a local backend (the suites, signed out): nothing can be kept with us there.
+  // (row 2.767) A game played on Home, or in the Modules page's "Try" box, by somebody signed in counts as theirs too: those hand
+  // in state handles of their own over the real site (`givenPush`, and no log of their own), and the person's choice holds there.
+  const historyOnSite = !makeState || (!makeEvents && !!givenPush);
   const historyHost = createHistoryHost({
     personId: () => screenPersonNow(),
-    makePersonState: (pid, key) => (pid && profiles.personStateURL && !makeState
+    makePersonState: (pid, key) => (pid && profiles.personStateURL && historyOnSite
       ? createState({ url: profiles.personStateURL(pid, key), user, cacheKey: `person:${user}:${pid}:${key}`, push })
       : null),
     // agent history (2026-10-08): "your Nimrod folder" is written by the media agent on this computer when it offers
@@ -2282,10 +2285,11 @@ export async function mountKiosk(root, {
       agent: makeState ? null : agentSink({ candidates: async () => localAgentBases(
         await createMediaSourcesClient({ user, cache: true, personId: screenPersonNow() || null }).list()) }),
     }),
-    server: !makeState && profiles.personHistoryURL ? serverSink({ urlFor: profiles.personHistoryURL, user }) : null,
+    server: historyOnSite && profiles.personHistoryURL ? serverSink({ urlFor: profiles.personHistoryURL, user }) : null,
     // History to the drive (2026-10-08): every record of this person's on the device is copied when their Nimrod folder
     // becomes reachable (chosen, allowed again, a drive plugged in), not only the panels mounted now.
     screenId: () => profileId,
+    device: historyOnSite ? deviceTag() : '', push,          // the same game results on their other devices (row 2.767, device_pass.js)
     sweep: deviceSweep(),
     view: window,
   });

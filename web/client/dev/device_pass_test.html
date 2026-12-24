@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>device pass - the same game results on all of a person's devices - test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>device pass - one person's game results, between their own devices (row 2.767)</h1>
+<p>Pretend devices, each with a store and a history host of its own, and a pretend site between them.</p>
+<div id="results"></div>
+<div id="page" style="max-width:640px"></div>
+<div id="summary">running...</div>
+
+<script type="module">
+import { createHistoryHost } from '../history_place.js';
+import { PASS_FIELD, toSend, joinRows } from '../device_pass.js';
+import { memoryPlayStore } from '../plays.js';
+import { roundsOf } from '../word_hands_stats.js';
+import { renderHistoryPage } from '../history_page.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const line = document.createElement('div');
+  line.className = ok ? 'pass' : 'fail';
+  line.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(line);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (x) => JSON.stringify(x);
+
+// ---- a pretend site: the person's row, and device_pass.py's rules ----
+function site(first = {}) {
+  let row = { ...first };
+  const subs = new Set(), devices = new Map(), hears = new Set();
+  let letters = [], ids = 0, joins = 0;
+  const s = {
+    down: false, most: 5, posts: 0,
+    waiting: () => letters.length, row: () => row, devices, letters: () => letters,
+    state: () => ({
+      get: () => row, async load() { return row; }, async flush() {}, startPolling() {},
+      set(p) { row = { ...row, ...p }; [...subs].forEach((f) => f(row)); },
+      subscribe(f) { subs.add(f); return () => subs.delete(f); }, destroy() {},
+    }),
+    push: { subscribe(url, f) { s.url = url; hears.add(f); return () => hears.delete(f); } },
+    ring: () => Promise.all([...hears].map((f) => f())),
+    server: {
+      passURL: (pid) => `/api/people/${pid}/device-pass`,
+      async pass(pid, b) {
+        s.posts += 1;
+        if (s.down) return { ok: false, status: 0, json: null };
+        if (row[PASS_FIELD] !== true) return { ok: false, status: 403, json: null };
+        letters = letters.filter((l) => !(l.to === b.device && b.got?.includes(l.id)));
+        if (!devices.has(b.device)) devices.set(b.device, new Date(Date.now() + (joins++)).toISOString());
+        const others = [...devices].filter(([d]) => d !== b.device).map(([device, joined]) => ({ device, joined }));
+        let sent = false;
+        if (b.to) {
+          s.lastRows = b.rows;
+          if (b.rows.length > 200) return { ok: false, status: 413, json: null };
+          if (others.some((x) => x.device === b.to && x.joined === b.joined)) {
+            letters.push({ id: `l${ids++}`, from: b.device, to: b.to, scope: b.scope, rows: JSON.parse(J(b.rows)) }); sent = true;
+          }
+        }
+        return { ok: true, status: 200, json: { others, sent, letters: letters.filter((l) => l.to === b.device).slice(0, s.most).map(({ to, ...l }) => l) } };
+      },
+      async passStop() { letters = []; devices.clear(); return { ok: true, status: 200, json: {} }; },
+      async summary() { return { ok: false }; },
+    },
+  };
+  return s;
+}
+const none = { get: () => ({ events: [], total: 0 }), async load() {}, async append() { none.hit = true; }, subscribe: () => () => {}, startPolling() {}, destroy() {} };
+function deviceOf(web, name, { store = memoryPlayStore(), who = 'p1', screen = 'prof-1' } = {}) {
+  const host = createHistoryHost({ personId: () => who, makePersonState: () => web.state(), server: web.server, push: web.push, device: name,
+    screenId: () => screen, sweep: [{ kind: null, store }], setTimer: () => 1, clearTimer: () => {} });
+  host.places();                                   // the row is read as the page would
+  return { host, store, name, results: host.route('games', none, { key: screen, store }) };
+}
+const round = (gid, n, hour, more = {}) => ({ kind: 'round', created_at: `2026-12-23T${String(hour).padStart(2, '0')}:00:00.000Z`,
+  data: { game: 'word_hands', concept: `round ${n}`, gid, round: n, rounds: 8, hand: 3, points: 5 + n, total: 9, way: 'solo', ...more } });
+const answer = (n) => ({ kind: 'trial', created_at: `2026-12-23T12:00:${String(n % 60).padStart(2, '0')}.${String(n).padStart(3, '0').slice(-3)}Z`, data: { game: 'trivia', concept: 'rivers', correct: true, n } });
+const names = async (d) => roundsOf(await d.results.everywhere('round')).map((r) => `${r.gid}${r.round}`).join();
+
+try {
+  section('the rules alone');
+  const rec = { k: 'gameplay:prof-1', rows: [round('a', 1, 1), round('a', 2, 2)], sent: { 'pass@dphone001@J': round('a', 1, 1).created_at } };
+  check('only what is newer than what went to that device', toSend(rec, { device: 'dphone001', joined: 'J' }).map((r) => r.data.round).join() === '2');
+  check('*** a device that joined again gets everything ***', toSend(rec, { device: 'dphone001', joined: 'K' }).length === 2);
+  check('its own results are not sent back to it', toSend({ ...rec, k: 'gameplay:~dphone001~prof-1' }, { device: 'dphone001', joined: 'K' }).length === 0);
+  check('another device\'s go on only to somebody who joined later', toSend({ ...rec, k: 'gameplay:~dother001~prof-1' }, { device: 'dphone001', joined: '2026-12-20T00:00:00Z' }).length === 0
+    && toSend({ ...rec, k: 'gameplay:~dother001~prof-1' }, { device: 'dphone001', joined: '2026-12-24T00:00:00Z' }).length === 2);
+  check('two lists as one, each once, the newest kept', joinRows([round('a', 1, 1), round('a', 2, 2)], [round('a', 2, 2), round('a', 3, 3)], 2).map((r) => r.data.round).join() === '2,3');
+
+  section('off until chosen');
+  const web = site();
+  const deskStore = memoryPlayStore();
+  // Rounds the way the first version kept them: among the answers. On another dashboard. And with no name on them (the Try box).
+  await deskStore.update('gameplay:prof-1', () => ({ who: 'p1', rows: [round('a', 1, 1), answer(1), round('a', 2, 2)] }));
+  await deskStore.update('gameplay:prof-2.rounds', () => ({ who: 'p1', rows: [round('b', 1, 3)] }));
+  await deskStore.update('gameplay:try-word_hands', () => ({ rows: [round('c', 1, 4)] }));
+  const desk = deviceOf(web, 'ddesk0001', { store: deskStore });
+  await desk.results.load();
+  await desk.host.passNow();
+  check('*** nothing is sent, or asked, until it is turned on ***', web.posts === 0 && desk.host.placeOf('games') === 'device');
+  let st = await desk.host.status();
+  check('the page can offer it, and it is off', st.pass.can && !st.pass.on, J(st.pass));
+
+  section('turned on at the computer: the phone joins by itself, and gets what there was');
+  await desk.host.setPass(true);
+  check('the choice is in the person\'s own row, and where results are kept is not changed by it', web.row()[PASS_FIELD] === true && desk.host.placeOf('games') === 'device');
+  const phone = deviceOf(web, 'dphone001', { screen: 'prof-9' });
+  await phone.results.load();
+  await phone.host.passNow();
+  await web.ring();                       // the site says somebody joined
+  await phone.host.passNow();
+  check('*** every round the computer had is on the phone: the first version\'s, another dashboard\'s, the ones with no name ***', (await names(phone)) === 'a1,a2,b1,c1', await names(phone));
+  check('...and the answers to other games', (await phone.store.all()).some((r) => r.k === 'gameplay:~ddesk0001~prof-1' && r.who === 'p1' && r.rows.length === 1 && r.rows[0].kind === 'trial'), J((await phone.store.all()).map((r) => r.k)));
+  check('*** nothing is left on the site ***', web.waiting() === 0);
+  check('the computer\'s own records are as they were', (await deskStore.get('gameplay:prof-1')).rows.length === 3 && !(await deskStore.get('gameplay:try-word_hands')).who);
+  check('nothing went to the site\'s log', !none.hit);
+
+  section('playing on the phone, then on the computer');
+  let told = 0;
+  const same = desk.host.route('games', none, { key: 'prof-9', store: deskStore });       // the same dashboard, open on the computer
+  await same.load();
+  same.subscribe(() => { told += 1; });
+  await phone.results.append('round', { ...round('d', 1, 5).data });
+  await phone.host.passNow();
+  await web.ring();
+  check('*** a round played on the phone is on the computer ***', (await names(desk)) === 'a1,a2,b1,c1,d1', await names(desk));
+  check('*** and the same dashboard, open there, is told and shows it ***', told >= 1 && same.get().events.filter((e) => e.data.gid === 'd').length === 1, J(same.get().events.length));
+  await desk.results.append('round', { ...round('e', 1, 6).data });
+  await desk.host.passNow(); await phone.host.passNow();
+  check('and the other way', (await names(phone)).split(',').includes('e1'));
+  let posts = web.posts;
+  await desk.host.passNow();
+  check('nothing new: one look, nothing sent again', web.posts === posts + 1 && web.waiting() === 0, `${web.posts - posts}`);
+  // A page still open on the older version goes on writing rounds among the answers.
+  await deskStore.update('gameplay:prof-1', (r) => ({ ...r, rows: [...r.rows, { ...round('f', 1, 7), created_at: new Date().toISOString() }] }));
+  await desk.host.passNow(); await phone.host.passNow();
+  check('*** a round an older page wrote goes too ***', (await names(phone)).split(',').includes('f1'), await names(phone));
+
+  section('trouble on the way');
+  await new Promise((done) => setTimeout(done, 5));       // two rounds are not finished in one thousandth of a second
+  await desk.results.append('round', { ...round('g', 1, 8).data });
+  web.down = true;
+  await desk.host.passNow();
+  st = await desk.host.status();
+  check('the site cannot be reached: said, and kept here', st.pass.why === 'offline' && web.waiting() === 0);
+  web.down = false;
+  await desk.host.passNow();
+  const real = phone.store.update;
+  phone.store.update = async () => { throw new Error('full'); };
+  const quiet = console.error; console.error = () => {};
+  await phone.host.passNow();
+  console.error = quiet;
+  check('*** a phone that could not write it down does not say it has it: the site still holds it ***', web.waiting() === 1, `${web.waiting()}`);
+  phone.store.update = real;
+  await phone.host.passNow();
+  check('...and it arrives the next time, once', (await names(phone)).split(',').filter((x) => x === 'g1').length === 1 && web.waiting() === 0);
+  for (let i = 0; i < 450; i += 1) await deskStore.update('gameplay:prof-3', (r) => ({ ...r, who: 'p1', rows: [...r.rows, answer(i)].sort((a, b) => a.created_at.localeCompare(b.created_at)) }));
+  await desk.host.passNow();
+  check('many are sent in pieces the site takes', web.waiting() === 3, `${web.waiting()}`);
+  await phone.host.passNow();
+  check('...and all arrive', (await phone.store.get('gameplay:~ddesk0001~prof-3')).rows.length === 450, J((await phone.store.get('gameplay:~ddesk0001~prof-3'))?.rows.length));
+
+  section('a new phone, and somebody else on the same computer');
+  web.devices.delete('dphone001'); phone.host.destroy();       // lost
+  const phone2 = deviceOf(web, 'dnewph001', { screen: 'prof-9' });
+  await phone2.results.load(); await phone2.host.passNow(); await desk.host.passNow(); await phone2.host.passNow();
+  const mine2 = (await names(phone2)).split(',');
+  check('*** the new phone gets the computer\'s rounds and the ones the old phone had passed on ***', ['a1', 'b1', 'c1', 'd1', 'g1'].every((x) => mine2.includes(x)), mine2.join());
+  check('...each once', new Set(mine2).size === mine2.length);
+  await deskStore.update('gameplay:theirs.rounds', () => ({ who: 'p2', rows: [round('z', 1, 9)] }));
+  await deskStore.update('gameplay:try-word_hands', (r) => ({ ...r, rows: [...r.rows, round('y', 1, 23)] }));
+  await desk.host.passNow(); await phone2.host.passNow();
+  check('*** another person\'s results on the same computer are not sent, nor new ones with no name once there are two people ***', !(await phone2.store.all()).some((r) => r.rows.some((x) => ['z', 'y'].includes(x.data.gid))));
+
+  section('turned off, and on again');
+  await desk.results.append('round', { ...round('h', 1, 10).data });
+  await phone2.host.setPass(false);
+  check('what was on its way is deleted, and no device is left there', web.waiting() === 0 && web.devices.size === 0);
+  posts = web.posts;
+  await desk.host.passNow();
+  check('*** and nothing passes after ***', web.posts === posts && !(await names(phone2)).includes('h1'));
+  check('each device keeps what it has', (await names(phone2)).split(',').length === mine2.length);
+  await desk.host.setPass(true); await phone2.host.passNow(); await desk.host.passNow(); await phone2.host.passNow();
+  const back = (await names(phone2)).split(',');
+  check('on again: what was missed comes, and nothing is doubled', back.includes('h1') && back.length === mine2.length + 1 && new Set(back).size === back.length, back.join());
+  await desk.host.setPlace('games', 'us');
+  st = await desk.host.status();
+  check('with "with us" chosen there is nothing to pass: not offered', !st.pass.can && !st.pass.on);
+  await desk.host.setPlace('games', 'device');
+
+  section('the page');
+  const el = document.getElementById('page');
+  const page = renderHistoryPage(el, { host: desk.host });
+  await page.ready;
+  const text = () => el.querySelector('[data-hp-pass]')?.textContent || '';
+  check('on: how many take part, and what the site does with them', text().includes('One other device takes part') && text().includes('deletes each one as soon as') && !!el.querySelector('[data-act="pass-now"]'), text());
+  check('it no longer says another device shows only older ones', !el.querySelector('[data-hp-before="games"]') && !!el.querySelector('[data-hp-before="words"]'));
+  el.querySelector('[data-act="pass"]').click();
+  await new Promise((r) => setTimeout(r, 30));
+  check('its button stops it', web.row()[PASS_FIELD] === false && el.querySelector('[data-hp-pass]').dataset.hpPass === 'off', text());
+  phone2.host.destroy();
+  el.querySelector('[data-act="pass"]').click();
+  await new Promise((r) => setTimeout(r, 30));
+  check('...and turns it on, with what to do next', web.row()[PASS_FIELD] === true && el.textContent.includes('No other device has joined yet'), text());
+  page.destroy();
+  desk.host.destroy();
+} catch (err) { check('the suite ran to its end', false, String(err && err.stack || err)); }
+
+const done = document.getElementById('summary');
+done.textContent = `${passed} passed, ${failed} failed`;
+done.className = failed ? 'fail' : 'pass';
+window.__suite = { passed, failed };
+</script>
+</body>
+</html>

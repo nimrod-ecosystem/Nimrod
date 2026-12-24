@@ -14,11 +14,12 @@
 // prompt, which a switch cannot answer. A keyboard and a pointer reach every button.
 
 import { HISTORY_KINDS, KIND_IDS, PLACE_WORDS, whereWords, secondPlaceOffer } from './history_place.js';
+import { PASS_KEEP_DAYS } from './device_pass.js';
 
 export const HISTORY_PAGE = 'history-place';
 export const HISTORY_ITEMS = [
   { kind: 'item', id: HISTORY_PAGE, label: 'Where your history is kept',
-    hint: 'what played, game results, AAC board words: this device, your Nimrod folder, or with us', page: HISTORY_PAGE },
+    hint: 'what played, game results, AAC board words: this device, your Nimrod folder, or with us. And the same scores on your phone and computer', page: HISTORY_PAGE },
 ];
 
 const esc = (s) => String(s == null ? '' : s)
@@ -27,6 +28,28 @@ const say = (text, attrs = '') => (text ? `<p class="st-hint" style="display:blo
 const button = (act, label, hint = '', data = {}) => `<button class="st-item" type="button" data-act="${act}"${
   Object.entries(data).map(([k, v]) => ` data-${k}="${esc(v)}"`).join('')}>
     <span class="st-label">${esc(label)}</span>${hint ? `<span class="st-hint">${esc(hint)}</span>` : ''}</button>`;
+
+const agoWords = (ms) => {
+  const m = Math.round(ms / 60000);
+  return m < 1 ? 'just now' : m === 1 ? 'a minute ago' : m < 60 ? `${m} minutes ago` : 'over an hour ago';
+};
+/** Game results on the person's other devices (device_pass.js). `p`: host.status().pass. Pure. */
+export function passHtml(p, now = Date.now()) {
+  if (!p || !p.can) return '';
+  const carry = `The site only carries them. It deletes each one as soon as your other device has it, or after ${PASS_KEEP_DAYS} days.`;
+  if (!p.on) {
+    return say(`Want the same scores and stats on your phone and your computer? Your devices can hand each other your game results. ${carry}`, 'data-hp-pass="off"')
+      + button('pass', 'Same results on all my devices (beta)', 'turn it on once, here; each device keeps its own full copy', { yes: '1' });
+  }
+  const n = (p.others || []).length;
+  const who = !p.others ? 'Looking for your other devices.'
+    : n ? `${n === 1 ? 'One other device takes' : `${n} other devices take`} part.`
+      : 'No other device has joined yet. Sign in on the other one and open your Home page or a dashboard there. It joins by itself.';
+  const last = p.why ? ` The last try did not get through${p.why === 'offline' ? ': this device is offline' : ''}. It tries again by itself.`
+    : p.at ? ` Checked ${agoWords(now - p.at)}.${p.got ? ` ${p.got.toLocaleString('en-US')} ${p.got === 1 ? 'result' : 'results'} came in since this page opened.` : ''}` : '';
+  return say(`Your devices hand each other your game results. ${carry} ${who}${last}`, 'data-hp-pass="on"')
+    + button('pass-now', 'Check now') + button('pass', 'Stop sharing between my devices', 'each device keeps what it has', { yes: '' });
+}
 
 const PLACE_HINTS = Object.freeze({
   device: 'nothing to set up; nothing leaves this device',
@@ -56,7 +79,8 @@ export function historyHtml(s) {
       `data-hp-where="${kind}"`));
     // GAME RESULTS AND WORDS LEFT THE SITE'S LOG (2026-10-08, Mike's ruling: their own system by default, the server
     // the opt-in). What the log held stays and is still shown; what another device no longer sees, said plainly.
-    if (kind !== 'plays' && place !== 'log') {
+    if (kind === 'games' && s.person) parts.push(passHtml(s.pass));
+    if (kind !== 'plays' && place !== 'log' && !(kind === 'games' && s.pass?.on)) {
       parts.push(say('What the site\'s log already held stays there and still shows.' + (place === 'us' ? ''
         : ' New entries are kept where you choose. So another device, such as a family member\'s phone, shows only those older '
           + 'ones. It does not show new ones from here.'), `data-hp-before="${kind}"`));
@@ -132,6 +156,11 @@ export function renderHistoryPage(el, { host } = {}) {
       if (name === 'place') {
         await host.setPlace(data.kind, data.place);
         message = `${HISTORY_KINDS[data.kind]?.title || 'History'}: ${PLACE_WORDS[data.place]}.`;
+      } else if (name === 'pass') {
+        await host.setPass(!!data.yes);
+        message = data.yes ? 'On. Now open the site on your other device, signed in as you.' : 'Stopped. Anything still on its way was deleted.';
+      } else if (name === 'pass-now') {
+        await host.passNow();
       } else if (name === 'allow-folder') {
         const p = await host.allowFolder();
         message = p === 'granted' ? 'Allowed. What was waiting is being copied to your Nimrod folder now.'
@@ -147,7 +176,7 @@ export function renderHistoryPage(el, { host } = {}) {
   const onClick = (e) => {
     const b = e.target && e.target.closest ? e.target.closest('[data-act]') : null;
     if (!b || !el.contains(b) || b.disabled) return;
-    act(b.dataset.act, { kind: b.dataset.kind || '', place: b.dataset.place || '' });
+    act(b.dataset.act, { kind: b.dataset.kind || '', place: b.dataset.place || '', yes: b.dataset.yes || '' });
   };
   el.addEventListener('click', onClick);
   // A menu page is dropped, not destroyed, when the menu moves on: the page stops listening once it is off the page.

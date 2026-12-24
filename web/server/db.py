@@ -1269,6 +1269,8 @@ class _Store:
             # History they chose to keep here goes with them (2026-10-07): it is not the append-only log.
             cur.execute(self._q("DELETE FROM history WHERE user_id=? AND person_id=?"), (account_id, person_id))
             cur.execute(self._q("DELETE FROM history_totals WHERE user_id=? AND person_id=?"), (account_id, person_id))
+            for table in ("pass_letters", "pass_devices"):
+                cur.execute(self._q(f"DELETE FROM {table} WHERE user_id=? AND person_id=?"), (account_id, person_id))
             if mine:
                 self._drop_person_labels(cur, person_id)
                 cur.execute(self._q("DELETE FROM turn_games WHERE a_person=? OR b_person=?"), (person_id, person_id))
@@ -1638,6 +1640,16 @@ class _Store:
                             "of them saved it and when, waiting to be put into the site's code. Nobody else can save "
                             "one, and nothing in it is shown to anybody until it is in the site's code.", False,
                             "when one of the site's owners saves something as the site's default"),
+        # The 30 days are device_pass.KEEP_DAYS; test_device_pass.py fails if the two differ.
+        "pass_letters":    ("Only if you turn on sharing game results between your own devices, in \"Where your history is kept\": "
+                            "new game results on their way from one of your devices to another (which game, the points, right or "
+                            "wrong, the words played, and when). Each is deleted as soon as that device has it, or after 30 days. "
+                            "Turning it off deletes what is waiting.", True,
+                            "when you finish a game with that sharing turned on"),
+        "pass_devices":    ("Only with that sharing turned on: which of your devices take part, as a random code for each, when each "
+                            "joined and when it was last here. One not opened for 30 days is removed, and turning it off removes "
+                            "them all.", True,
+                            "when you open the site on a device with that sharing turned on"),
         "history_totals":  ("Counts of a person's older history entries, made once they pass the limit in the "
                             "line above. For each song, video, game topic or AAC board word: how many times, how "
                             "many right, and the first and last time. Only for history you chose to keep with us. "
@@ -2651,7 +2663,59 @@ class _Store:
                                 f"(saved_at<? AND {self._REPLACED}))"), (since, saved_before))
             n += cur.rowcount
             cur.execute(self._q("DELETE FROM team_posts WHERE created_at<? OR saved_at<?"), (since, saved_before))
+            n += cur.rowcount
+            # Game results for a device nobody has opened since (device_pass.py). The device goes with what waits for it.
+            cur.execute(self._q("DELETE FROM pass_devices WHERE seen_at<?"), (since,))
+            cur.execute(self._q("DELETE FROM pass_letters WHERE created_at<? OR NOT EXISTS (SELECT 1 FROM pass_devices d WHERE "
+                                "d.user_id=pass_letters.user_id AND d.person_id=pass_letters.person_id AND d.device=pass_letters.to_device)"), (since,))
             return n + cur.rowcount
+
+    # -- one person's game results, between their own devices (device_pass.py) -------------------------------------
+    def pass_check_in(self, user_id: str, person_id: str, device: str, *, got: list[str], seen_before: str, most: int) -> bool:
+        """This device is here, and has `got` written down: those are deleted. True when it has just joined."""
+        ts = _now()
+        with self._tx() as cur:
+            for i in got:
+                cur.execute(self._q("DELETE FROM pass_letters WHERE id=? AND user_id=? AND person_id=? AND to_device=?"),
+                            (i, user_id, person_id, device))
+            cur.execute(self._q("INSERT INTO pass_devices(user_id, person_id, device, joined, seen_at) VALUES(?,?,?,?,?) "
+                                "ON CONFLICT(user_id, person_id, device) DO NOTHING"), (user_id, person_id, device, ts, ts))
+            new = cur.rowcount > 0
+            if new:
+                cur.execute(self._q("SELECT device FROM pass_devices WHERE user_id=? AND person_id=? AND device<>? ORDER BY seen_at DESC"),
+                            (user_id, person_id, device))
+                for (gone,) in cur.fetchall()[most - 1:]:
+                    cur.execute(self._q("DELETE FROM pass_letters WHERE user_id=? AND person_id=? AND to_device=?"), (user_id, person_id, gone))
+                    cur.execute(self._q("DELETE FROM pass_devices WHERE user_id=? AND person_id=? AND device=?"), (user_id, person_id, gone))
+            else:
+                cur.execute(self._q("UPDATE pass_devices SET seen_at=? WHERE user_id=? AND person_id=? AND device=? AND seen_at<?"),
+                            (ts, user_id, person_id, device, seen_before))
+        return new
+
+    def pass_others(self, user_id: str, person_id: str, device: str) -> list[dict]:
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT device, joined, seen_at FROM pass_devices WHERE user_id=? AND person_id=? AND device<>? "
+                                "ORDER BY joined"), (user_id, person_id, device))
+            return [{"device": r[0], "joined": r[1], "seen": r[2]} for r in cur.fetchall()]
+
+    def pass_leave(self, user_id: str, person_id: str, device: str, to: str, scope: str, data: str) -> None:
+        with self._tx() as cur:
+            cur.execute(self._q("INSERT INTO pass_letters(id, user_id, person_id, from_device, to_device, scope, data, created_at) "
+                                "VALUES(?,?,?,?,?,?,?,?)"), (_new_id(), user_id, person_id, device, to, scope, data, _now()))
+
+    def pass_waiting(self, user_id: str, person_id: str, device: str, limit: int) -> list[dict]:
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT id, from_device, scope, data FROM pass_letters WHERE user_id=? AND person_id=? AND to_device=? "
+                                "ORDER BY created_at, id LIMIT ?"), (user_id, person_id, device, int(limit)))
+            return [{"id": r[0], "from": r[1], "scope": r[2], "rows": json.loads(r[3])} for r in cur.fetchall()]
+
+    def pass_stop(self, user_id: str, person_id: str) -> int:
+        """Nobody passes anything now: what waits goes, and every device leaves."""
+        with self._tx() as cur:
+            cur.execute(self._q("DELETE FROM pass_letters WHERE user_id=? AND person_id=?"), (user_id, person_id))
+            n = cur.rowcount
+            cur.execute(self._q("DELETE FROM pass_devices WHERE user_id=? AND person_id=?"), (user_id, person_id))
+        return n
 
     # -------------------------------------------- the team room (team_room.py): the owner and the AIs, short posts
     _TEAM_COLS = "id, account_id, name, let_in_at, created_at, last_seen"
@@ -3451,6 +3515,17 @@ class SQLiteStore(_Store):
                 CREATE INDEX IF NOT EXISTS ix_handoffs ON handoffs(account_id, id);
                 CREATE INDEX IF NOT EXISTS ix_claim_invites_person ON claim_invites(owner_id, person_id);
 
+                -- One person's game results between their own devices, deleted once collected (device_pass.py).
+                CREATE TABLE IF NOT EXISTS pass_devices (
+                    user_id TEXT NOT NULL, person_id TEXT NOT NULL, device TEXT NOT NULL,
+                    joined TEXT NOT NULL, seen_at TEXT NOT NULL, PRIMARY KEY (user_id, person_id, device)
+                );
+                CREATE TABLE IF NOT EXISTS pass_letters (
+                    id TEXT PRIMARY KEY, user_id TEXT NOT NULL, person_id TEXT NOT NULL, from_device TEXT NOT NULL,
+                    to_device TEXT NOT NULL, scope TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS ix_pass_letters ON pass_letters(user_id, person_id, to_device, created_at);
+
                 -- Game scores on their way to a connected person, deleted once collected (score_pass.py).
                 CREATE TABLE IF NOT EXISTS score_letters (
                     id TEXT PRIMARY KEY, link_id TEXT NOT NULL, from_person TEXT NOT NULL,
@@ -3853,6 +3928,12 @@ class PostgresStore(_Store):
             "ALTER TABLE claim_invites ADD COLUMN IF NOT EXISTS max_uses INTEGER NOT NULL DEFAULT 1",
             "ALTER TABLE claim_invites ADD COLUMN IF NOT EXISTS uses INTEGER NOT NULL DEFAULT 0",
             "CREATE UNIQUE INDEX IF NOT EXISTS ux_claim_invites_hash ON claim_invites(token_hash)",
+            # One person's game results between their own devices (device_pass.py) - see the SQLite block.
+            "CREATE TABLE IF NOT EXISTS pass_devices (user_id TEXT NOT NULL, person_id TEXT NOT NULL, device TEXT NOT NULL, "
+            "joined TEXT NOT NULL, seen_at TEXT NOT NULL, PRIMARY KEY (user_id, person_id, device))",
+            "CREATE TABLE IF NOT EXISTS pass_letters (id TEXT PRIMARY KEY, user_id TEXT NOT NULL, person_id TEXT NOT NULL, "
+            "from_device TEXT NOT NULL, to_device TEXT NOT NULL, scope TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL)",
+            "CREATE INDEX IF NOT EXISTS ix_pass_letters ON pass_letters(user_id, person_id, to_device, created_at)",
             "CREATE TABLE IF NOT EXISTS score_letters (id TEXT PRIMARY KEY, link_id TEXT NOT NULL, from_person TEXT NOT NULL, "
             "to_account TEXT NOT NULL, game TEXT NOT NULL, data TEXT NOT NULL, created_at TEXT NOT NULL)",
             "CREATE UNIQUE INDEX IF NOT EXISTS ux_score_letters ON score_letters(from_person, to_account, game)",

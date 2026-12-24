@@ -340,6 +340,12 @@ def check_history(stream: str, rows, place_doc) -> None:
         raise Refused(403, f"This person's {HISTORY_WORDS.get(kind_name, 'history')} is not kept on this site. "
                            "It stays on their own device or in their Nimrod folder unless they choose "
                            "\"With us\" in \"Where your history is kept\".")
+    check_rows(stream, rows)
+
+
+def check_rows(stream: str, rows) -> None:
+    """A batch's own checks, whoever may send it: also what device_pass.py carries between one person's devices."""
+    history_kind(stream)
     if not isinstance(rows, list) or not rows:
         raise Refused(400, "Nothing to keep.")
     if len(rows) > HISTORY_POST_MAX:

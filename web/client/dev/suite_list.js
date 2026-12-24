@@ -153,6 +153,8 @@ export const SUITES = [
   'plays',
   // Row 2.58 (2026-10-07, later): where a person's history is kept - this device, the Nimrod folder, or with us.
   'history_place',
+  // Row 2.767 (2026-12-24): one person's game results between their own devices.
+  'device_pass',
   // hide picture (2026-10-09): "hide this picture" / "bring it back" - the log on the device and in the Nimrod folder,
   // the Photos module's three ways in, which slideshow answers, and the Drive pull's "new pictures today". No server.
   'hidden_pictures',

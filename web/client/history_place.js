@@ -69,6 +69,7 @@
 // no picker and no real folder.
 
 import { idbPlayStore, memoryPlayStore, playRecord, devicePlays, PLAYS_DEFAULTS } from './plays.js';
+import { createDevicePass, isPassed, rowId, PASS_FIELD } from './device_pass.js';
 import { kindFolder, handleStore, permissionOf, allowAgain, subfolder, available as folderApi, ROOT_MODE } from './user_folders.js';
 import { authHeaders } from './auth.js';
 import { checkFromHere } from './media_sources.js';   // desktop prompt (2026-10-10): look at an agent only without a prompt
@@ -671,12 +672,17 @@ export function serverSink({ urlFor, user = null, fetchImpl = (...a) => fetch(..
       return { ok: !!res.ok, status: res.status, json };
     } catch (e) { return { ok: false, status: 0, json: null, error: String((e && e.message) || e) }; }
   }
+  const passAt = (pid) => urlFor(pid, '').replace(/\/history$/, '/device-pass');
   return {
     kind: 'us',
     post: (pid, stream, rows) => call('POST', urlFor(pid, stream), { rows }),
     list: (pid, stream, { scope = '', limit = HISTORY_DEFAULTS.restoreMax } = {}) => call('GET',
       `${urlFor(pid, stream)}?limit=${encodeURIComponent(limit)}${scope ? `&scope=${encodeURIComponent(scope)}` : ''}`),
     summary: (pid) => call('GET', urlFor(pid, '')),
+    // Between a person's own devices (device_pass.js): carried, not kept. `passURL`: the name the site's push gives it.
+    pass: (pid, body) => call('POST', passAt(pid), body),
+    passStop: (pid) => call('DELETE', passAt(pid)),
+    passURL: passAt,
     remove: (pid, stream = '') => call('DELETE', `${urlFor(pid, '')}${stream ? `?stream=${encodeURIComponent(stream)}` : ''}`),
   };
 }
@@ -719,10 +725,12 @@ export const scopeOf = (key) => safeName(String(key || '').includes(':') ? Strin
  *                               when it has a play on this screen (history to the drive, 2026-10-08)
  *   sweep                       [{ kind|null, store }]: every record on the device, for `backfill` (deviceSweep());
  *                               null: only the records this page has mounted (the suites, before 2026-10-08)
+ *   device, push                this browser's code (deviceTag) and the account's push: for passing game results between the
+ *                               person's own devices (device_pass.js). '' : this page takes no part
  *   view                        where `watch` hears the page get focus back (window); null: the timer only
  */
 export function createHistoryHost({ personId = () => null, makePersonState = null, folder = null, server = null,
-  screenId = () => null, sweep = null, view = null,
+  screenId = () => null, sweep = null, view = null, device = '', push = null,
   defaults = HISTORY_DEFAULTS, setTimer = (f, ms) => setTimeout(f, ms), clearTimer = (t) => clearTimeout(t) } = {}) {
   const opts = { ...HISTORY_DEFAULTS, ...(defaults || {}) };
   let row = null;
@@ -745,8 +753,9 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
       rowPid = pid;
       try { row = makePersonState(pid, HISTORY_KEY) || null; } catch { row = null; }
       if (row) {
-        try { offRow = row.subscribe?.(() => notify()) || null; } catch { offRow = null; }
-        Promise.resolve(row.load?.()).then(() => { notify(); backfill(); }).catch(() => {});
+        try { offRow = row.subscribe?.(() => { notify(); passSeen(); }) || null; } catch { offRow = null; }
+        Promise.resolve(row.load?.()).then(() => { notify(); backfill(); passSeen(); }).catch(() => {});
+        try { offPush?.(); offPush = (pass && push?.subscribe?.(server.passURL(pid), () => pass.run())) || null; } catch { offPush = null; }
         try { row.startPolling?.(); } catch { /* push or nothing */ }
       }
     }
@@ -756,6 +765,45 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
   const placeOf = (kind) => places()[kind] || HISTORY_KINDS[kind]?.def || 'device';
   const pidNow = () => { try { return personId() || null; } catch { return null; } };
   const canUs = () => !!server && !!rowNow();
+
+  // THE SAME GAME RESULTS ON THEIR OTHER DEVICES (row 2.767, device_pass.js). Beside the place, not one of the places: somebody can
+  // keep a copy in their Nimrod folder and pass results to their phone too. Not with "with us" or the log: those follow the person.
+  let offPush = null, passWas = false;
+  const arrivals = new Set();          // the routed handles: read again when results came from another device
+  const passOn = () => {
+    let raw = null;
+    try { raw = rowNow()?.get?.(); } catch { raw = null; }
+    return raw?.[PASS_FIELD] === true && !['us', 'log'].includes(normalizePlaces(raw).games);
+  };
+  const passStores = () => [...new Set([...(sweep || []).filter((s) => !s.kind).map((s) => s.store),
+    ...[...known.values()].filter((x) => x.kind === 'games').map((x) => x.store)])];
+  /** Every game-result record that is this person's: theirs by name, and ones with no name on them while nobody else has any here
+   *  (`everywhere` below says why). */
+  async function passMine() {
+    const pid = pidNow(), out = [];
+    for (const store of passStores()) {
+      const all = ((await store.all()) || []).filter((r) => kindOfKey(r.k) === 'games');
+      const alone = !all.some((r) => r.who && r.who !== pid);
+      for (const rec of all) if (rec.who ? rec.who === pid : alone) out.push({ store, rec });
+    }
+    return out;
+  }
+  const pass = server?.pass && device ? createDevicePass({ device, on: passOn, who: pidNow, mine: passMine,
+    store: () => passStores()[0] || historyDeviceStore(), post: (body) => server.pass(pidNow(), body),
+    keep: (key) => (key.endsWith('.rounds') ? ROUNDS_KEEP : opts.keep), kinds: HISTORY_KINDS.games.kinds,
+    rowMax: opts.rowMax, batch: opts.batch, setTimer, clearTimer, changed: notify,
+    arrived: () => { for (const f of [...arrivals]) f(); if (placeOf('games') === 'folder') backfill(); } }) : null;
+  /** The person's row was read: turned on here, or on another device. */
+  function passSeen() { const now = !!pass && passOn(); if (now && !passWas) pass.run(); passWas = now; }
+  async function setPass(yes) {
+    const r = rowNow();
+    if (!r?.set || !pass) throw new Error('This page cannot pass results to another device.');
+    passWas = !!yes;                   // `set` tells passSeen at once, before the site has the choice
+    r.set({ [PASS_FIELD]: !!yes });
+    try { await r.flush?.(); } catch { /* saved later; the site refuses until then */ }
+    if (yes) await pass.run(); else await server.passStop(pidNow());
+    notify();
+  }
 
   async function setPlace(kind, place) {
     if (!placeOk(kind, place)) throw new Error(`no such place for ${kind}: ${place}`);
@@ -885,6 +933,7 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
   function sync(kind, store, key, { soon = false } = {}) {
     if (!HISTORY_KINDS[kind] || !store) return Promise.resolve({ sent: 0 });
     remember(kind, store, key);
+    if (kind === 'games') pass?.soon();
     const id = `${kind}:${key}`;
     if (soon) {
       if (timers.has(id)) clearTimer(timers.get(id));
@@ -942,8 +991,8 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
       if (stopped) return;
       timer = setTimer(() => { timer = null; Promise.resolve(check()).finally(next); }, Math.max(1000, Number(everyMs) || opts.watchMs));
     };
-    const onFocus = () => { if (!stopped) check(); };
-    const onVis = () => { if (!stopped && (!view?.document || view.document.visibilityState !== 'hidden')) check(); };
+    const onFocus = () => { if (!stopped) { check(); pass?.soon(); } };
+    const onVis = () => { if (!stopped && (!view?.document || view.document.visibilityState !== 'hidden')) { check(); pass?.soon(); } };
     try { view?.addEventListener?.('focus', onFocus); view?.document?.addEventListener?.('visibilitychange', onVis); } catch { /* no events here */ }
     check();
     next();
@@ -1012,16 +1061,30 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
     const isRound = (r) => apart && r?.kind === 'round';
     let local = [];
     let rounds = [];
+    let far = [];                 // this screen's results from the person's other devices (device_pass.js)
     let loaded = false;
     const lsubs = new Set();
     const cap = Math.max(1, Number(keep) | 0);
     const merged = () => {
       const b = (base.get && base.get()) || { events: [], total: 0 };
-      if (!local.length && !rounds.length) return b;
-      const events = [...(b.events || []), ...local, ...rounds]
+      if (!local.length && !rounds.length && !far.length) return b;
+      const had = new Set(far.length ? [...local, ...rounds].map(rowId) : []);
+      const more = far.filter((r) => !had.has(rowId(r)));
+      const events = [...(b.events || []), ...local, ...rounds, ...more]
         .sort((x, y) => String(x.created_at || '').localeCompare(String(y.created_at || '')));
-      return { ...b, events, total: (b.total || 0) + local.length + rounds.length };
+      return { ...b, events, total: (b.total || 0) + local.length + rounds.length + more.length };
     };
+    async function loadFar() {
+      const pid = pidNow();
+      if (kind !== 'games' || !pid) return;
+      const seen = new Map();
+      for (const r of await store.all()) {
+        if (r.who !== pid || !isPassed(r.k) || !(r.k.endsWith(`~${key}`) || r.k.endsWith(roundsKey(`~${key}`)))) continue;
+        for (const x of r.rows) seen.set(rowId(x), x);
+      }
+      far = [...seen.values()];
+    }
+    const onFar = () => { loadFar().then(tell).catch((e) => console.error('history: from another device', e)); };
     const tell = () => { const c = merged(); for (const f of [...lsubs]) { try { f(c); } catch (e) { console.error('history: route subscriber', e); } } };
     /** The rounds' own record; the ones kept among the answers are taken along: from before it had one, and from a page
      *  still open on an older version, which goes on writing them there. */
@@ -1054,6 +1117,8 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
         }
         sync(kind, store, recKey);
         if (apart) { await loadRounds(await store.get(recKey)); local = local.filter((r) => !isRound(r)); }
+        await loadFar();
+        arrivals.add(onFar);
       } catch (e) { console.error('history: load', e); }
     }
     return {
@@ -1107,11 +1172,11 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
       subscribe(fn) {
         lsubs.add(fn);
         const off = base.subscribe ? base.subscribe(() => { try { fn(merged()); } catch (e) { console.error(e); } }) : null;
-        if (loaded && (local.length || rounds.length)) { try { fn(merged()); } catch (e) { console.error(e); } }
+        if (loaded && (local.length || rounds.length || far.length)) { try { fn(merged()); } catch (e) { console.error(e); } }
         return () => { lsubs.delete(fn); try { off?.(); } catch { /* gone */ } };
       },
       startPolling: () => base.startPolling?.(),
-      destroy: () => { lsubs.clear(); return base.destroy?.(); },
+      destroy: () => { arrivals.delete(onFar); lsubs.clear(); return base.destroy?.(); },
       routed: kind,
     };
   }
@@ -1147,7 +1212,8 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
     // agent history: who writes the folder on this screen ('agent' | 'browser' | null), for the page's line.
     let via = null;
     if (f === 'ready' && typeof folder?.via === 'function') { try { via = await folder.via(); } catch { via = null; } }
-    return { places: p, folder: f, via, withUs, cap, canUs: canUs(), person: !!pid && !!rowNow(), last: { ...last }, waiting };
+    return { places: p, folder: f, via, withUs, cap, canUs: canUs(), person: !!pid && !!rowNow(), last: { ...last }, waiting,
+      pass: { can: !!pass && !!pid && !!rowNow() && !['us', 'log'].includes(p.games), on: passOn(), ...(pass ? pass.state : {}) } };
   }
 
   async function allowFolder() {
@@ -1174,13 +1240,15 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
   }
 
   return {
-    places, placeOf, setPlace, sync, syncAll, backfill, watch, restore, route, status, allowFolder, removeWithUs,
+    places, placeOf, setPlace, setPass, passNow: () => pass?.run(), sync, syncAll, backfill, watch, restore, route, status, allowFolder, removeWithUs,
     // hide picture (2026-10-09): the person's Nimrod folder itself, for a record that is not one of the kinds above
     // and always goes there when it can (hidden_pictures.js: which pictures a slideshow leaves out). Never the server.
     folder,
     canUs, subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); },
     destroy() {
       try { watching?.stop(); } catch { /* gone */ }
+      pass?.destroy(); arrivals.clear();
+      try { offPush?.(); } catch { /* gone */ }
       for (const t of timers.values()) clearTimer(t);
       timers.clear(); subs.clear();
       try { offRow?.(); } catch { /* gone */ }

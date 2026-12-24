@@ -66,6 +66,7 @@ import speech_checker  # (2026-12-10) one computer checks what every screen on t
 import pack_reviews
 import page_visits
 import recommend
+import device_pass  # one person's game results between their own devices (row 2.767)
 import score_pass  # game scores on their way between two connected people (row 2.727)
 import storage_line  # storage line (row 2.58): what the state and event routes refuse to keep
 import quota  # how much one login may keep (Mike, 2026-10-14: "some limit to keep the site free")
@@ -1583,6 +1584,57 @@ def history_remove(person_id: str, stream: str = "", user: str = Depends(current
     out = store.history_delete(acct, pid, stream.lower() or None)
     _usage.forget(acct)                     # room was made: the next write counts afresh (quota.py)
     return out
+
+
+# ---- ONE PERSON'S GAME RESULTS BETWEEN THEIR OWN DEVICES (device_pass.py, row 2.767, beta) -------------------------
+class DevicePass(BaseModel):
+    device: str
+    got: list[str] = []             # letters this device has written down: deleted here
+    to: str | None = None           # with `scope` and `rows`: results for one of their other devices...
+    joined: str | None = None       # ...as it was when this device last heard of it
+    scope: str = ""
+    rows: list[dict] | None = None
+
+
+@app.post("/api/people/{person_id}/device-pass")
+def pass_between_devices(person_id: str, body: DevicePass, user: str = Depends(current_user)):
+    """A device is here. It says what it has, may leave results for one of the person's other devices, and is handed what waits
+    for it. `sent` is false when that other device has left, or joined again, since: the sender then starts afresh."""
+    acct, pid = _history_target(user, person_id)
+    if not device_pass.is_on(store.get_state(acct, person_scope(pid), storage_line.HISTORY_KEY).get("data")):
+        raise HTTPException(status_code=403, detail="Game results are not shared between this person's devices.")
+    _check(body.device, device_pass.DEVICE, "device")
+    _waits_since()
+    now = datetime.now(timezone.utc)
+    new = store.pass_check_in(acct, pid, body.device, got=[i for i in body.got[:50] if ID_RE.match(i)],
+                              seen_before=(now - timedelta(seconds=device_pass.SEEN_EVERY_S)).isoformat(), most=device_pass.DEVICES_MAX)
+    others = store.pass_others(acct, pid, body.device)
+    sent = False
+    if body.to is not None:
+        try:
+            device_pass.check_letter(body.scope, body.rows)
+        except storage_line.Refused as e:
+            _history_refused(e, device_pass.STREAM, len(body.rows or []))
+        if any(o["device"] == body.to and o["joined"] == body.joined for o in others):
+            data = json.dumps([{"kind": r["kind"], "at": r["at"], "data": r["data"]} for r in body.rows])
+            _room_for(acct, quota.row_size(data, acct, pid, body.scope), "device pass")
+            store.pass_leave(acct, pid, body.device, body.to, body.scope, data)
+            _usage.added(acct, quota.row_size(data, acct, pid, body.scope))
+            sent = True
+    if body.got:
+        _usage.forget(acct)
+    if new or sent:
+        _push.publish(acct, f"/api/people/{person_id}/device-pass")
+    return {"others": others, "letters": store.pass_waiting(acct, pid, body.device, device_pass.LETTERS_AT_ONCE), "sent": sent}
+
+
+@app.delete("/api/people/{person_id}/device-pass")
+def stop_between_devices(person_id: str, user: str = Depends(current_user)):
+    """Turned off: what is waiting is deleted. Each device keeps what it has. Allowed whatever the setting says."""
+    acct, pid = _history_target(user, person_id)
+    n = store.pass_stop(acct, pid)
+    _usage.forget(acct)
+    return {"removed": n}
 
 
 # ------------------------------------------------------- legacy per-USER aliases
