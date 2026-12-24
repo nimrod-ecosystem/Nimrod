@@ -3625,6 +3625,7 @@ class HandoffIn(BaseModel):
 
 class HandoffKeyIn(BaseModel):
     name: str = ""
+    on: str | None = None       # one more name on this key, instead of a new key
 
 
 class HandoffBellIn(BaseModel):
@@ -3749,22 +3750,25 @@ def handoff_delete(item_id: str, user: str = Depends(_handoff_owner)):
 
 @app.post(handoffs.PATH + "/keys")
 def handoff_key_make(body: HandoffKeyIn, user: str = Depends(_handoff_owner)):
-    """A key for one AI. Shown once."""
+    """A key, with the first name on it, shown once; or one more name on a key there is (handoffs.py rule 3)."""
+    if body.on:
+        _check(body.on, ID_RE, "id")
     try:
         name = handoffs.clean_name(body.name)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    state, key = store.handoff_key(user, name, handoffs.KEYS_MAX)
+    state, key = store.handoff_key(user, name, handoffs.KEYS_MAX, body.on or None)
     if state != "ok":
-        raise HTTPException(status_code=409, detail=f"{name} already has a key. Take it back first to make a new one." if state == "taken"
-                            else "That is as many keys as one account can have. Take one back first.")
+        raise HTTPException(status_code=404 if state == "gone" else 409, detail={
+            "taken": f"{name} is already on a key. Take it off first.", "gone": "No such key.",
+            "full": "That is as many names as one account can have. Take one off first."}[state])
     _push.publish(user, handoffs.PATH)
     return {"name": name, "key": key}
 
 
 @app.delete(handoffs.PATH + "/keys/{key_id}")
 def handoff_key_take(key_id: str, user: str = Depends(_handoff_owner)):
-    """Take a key back: it stops at once, and its bell goes with it. What it wrote stays."""
+    """Take a name off, or a key back with every name on it: it stops at once, bells too. What they wrote stays."""
     _check(key_id, ID_RE, "id")
     if not store.handoff_key_remove(user, key_id):
         raise HTTPException(status_code=404, detail="No such key.")
@@ -3804,12 +3808,15 @@ def handoff_mcp_quiet():
 def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Body(None)):
     """The address an AI's connector is given. The key is the only thing looked at: a sign-in that came along counts for nothing."""
     scheme, _, key = (request.headers.get("Authorization") or "").partition(" ")
-    k = store.handoff_who(key.strip()) if scheme.lower() == "bearer" else None
-    if not k:
+    found = store.handoff_who(key.strip()) if scheme.lower() == "bearer" else None
+    if not found:
         raise HTTPException(status_code=401, detail="This key does not open the hand-over list.")
-    account, me = k["account_id"], k["name"]
+    account, names = found
 
     def call(tool: str, args: dict) -> str:
+        me = handoffs.who_calls(names, args.get("me"))
+        store.handoff_seen(names[me])
+        args = {x: v for x, v in args.items() if x != "me"}
         if tool == "list_todo":
             return handoffs.listing(_handoff_items(account), me)
         try:
@@ -3820,7 +3827,7 @@ def handoff_mcp(request: Request, later: BackgroundTasks, msg: dict | None = Bod
         has = any(x["name"] == who and x["bell_on"] for x in store.handoff_keys(account))
         return handoffs.line(t) + (f"\nNext: {who}, because {why}. " + ("Their bell is on, so they may be woken." if has
                                                                        else "They see it when they next read the list.") if who else "")
-    got = handoffs.mcp(msg, me, call)
+    got = handoffs.mcp(msg, call)
     return Response(status_code=202) if got is None else JSONResponse(got)
 
 

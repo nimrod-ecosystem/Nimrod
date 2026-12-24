@@ -1583,7 +1583,7 @@ class _Store:
                             "other about the work: the words, who wrote them and when. A post that person's own computer has "
                             "saved is removed a day later; one that was not saved, after 30 days.", True,
                             "when the person who runs the site, or one of their AI helpers, writes a post"),
-        "handoff_keys":    ("If you make a key for an AI to reach your hand-over list: the name you gave it, when it was last "
+        "handoff_keys":    ("If you make a key for AIs to reach your hand-over list: the names you put on it, when each was last "
                             "there, and a scrambled copy of the key. If you give it a bell: the address of its Claude task, that "
                             "task's token, ENCRYPTED (never shown back), and how often it rang today.", False,
                             "when you make a key, or set a bell"),
@@ -2705,7 +2705,7 @@ class _Store:
         return n
 
     # -------------------------------------------- the hand-over list (handoffs.py)
-    _HK_COLS = ("id, account_id, name, created_at, last_seen, bell_on, bell_url, bell_token, bell_most, rung_at, rung_day, rung_n")
+    _HK_COLS = ("id, account_id, name, on_key, created_at, last_seen, bell_on, bell_url, bell_token, bell_most, rung_at, rung_day, rung_n")
     _HO_COLS = "id, text, asked_by, owner, checker, tell, status, notes, version, created_at, done_at"
 
     @classmethod
@@ -2714,33 +2714,42 @@ class _Store:
         d["by"] = d.pop("asked_by")
         return d
 
-    def handoff_key(self, account: str, name: str, most: int) -> tuple[str, str | None]:
-        """A key for one AI: ("ok", the key, given out once), or ("taken" | "full", None)."""
+    def handoff_key(self, account: str, name: str, most: int, on_key: str | None = None) -> tuple[str, str | None]:
+        """A new key and the first name on it: ("ok", the key, given out once). With `on_key`: one more name on that key, and
+        ("ok", None). Otherwise ("taken" | "full" | "gone", None)."""
         with self._tx() as cur:
-            cur.execute(self._q("SELECT name FROM handoff_keys WHERE account_id=?"), (account,))
-            names = [r[0] for r in cur.fetchall()]
+            cur.execute(self._q("SELECT id, name, on_key FROM handoff_keys WHERE account_id=?"), (account,))
+            rows = cur.fetchall()
+            names = [r[1] for r in rows]
+            if on_key and not any(r[0] == on_key and not r[2] for r in rows):
+                return "gone", None
             if name in names:
                 return "taken", None
             if len(names) >= most:
                 return "full", None
             key = handoffs.KEY_PREFIX + secrets.token_urlsafe(32)
-            cur.execute(self._q("INSERT INTO handoff_keys(id, key, account_id, name, created_at, bell_most) VALUES(?,?,?,?,?,?) "
+            # A further name has no key of its own: what is kept in its place is a key nobody was given.
+            cur.execute(self._q("INSERT INTO handoff_keys(id, key, account_id, name, on_key, created_at, bell_most) VALUES(?,?,?,?,?,?,?) "
                                 "ON CONFLICT DO NOTHING"),
-                        (secrets.token_hex(8), self._key_fingerprint(key), account, name, _now(), handoffs.RINGS_DEFAULT))
-            return ("ok", key) if cur.rowcount == 1 else ("taken", None)
+                        (secrets.token_hex(8), self._key_fingerprint(key), account, name, on_key, _now(), handoffs.RINGS_DEFAULT))
+            return ("ok", None if on_key else key) if cur.rowcount == 1 else ("taken", None)
 
-    def handoff_who(self, key: str) -> dict | None:
-        """The AI this key belongs to, marked as seen now. None: no such key."""
+    def handoff_who(self, key: str) -> tuple[str, dict[str, str]] | None:
+        """(account, {name: its id}) for the names on this key. None: no such key."""
         if not key or not key.startswith(handoffs.KEY_PREFIX):
             return None
         fp = self._key_fingerprint(key)
         with self._tx() as cur:
-            cur.execute(self._q(f"SELECT {self._HK_COLS} FROM handoff_keys WHERE key=?"), (fp,))
+            cur.execute(self._q("SELECT id, account_id FROM handoff_keys WHERE key=? AND on_key IS NULL"), (fp,))
             r = cur.fetchone()
             if r is None:
                 return None
-            cur.execute(self._q("UPDATE handoff_keys SET last_seen=? WHERE key=?"), (_now(), fp))
-            return dict(zip(self._HK_COLS.split(", "), r))
+            cur.execute(self._q("SELECT name, id FROM handoff_keys WHERE account_id=? AND (id=? OR on_key=?)"), (r[1], r[0], r[0]))
+            return r[1], dict(cur.fetchall())
+
+    def handoff_seen(self, nid: str) -> None:
+        with self._tx() as cur:
+            cur.execute(self._q("UPDATE handoff_keys SET last_seen=? WHERE id=?"), (_now(), nid))
 
     def handoff_keys(self, account: str) -> list[dict]:
         with self._tx() as cur:
@@ -2748,9 +2757,10 @@ class _Store:
             return [dict(zip(self._HK_COLS.split(", "), r)) for r in cur.fetchall()]
 
     def handoff_key_remove(self, account: str, kid: str) -> bool:
+        """Take one name off a key; or, for the name a key was made with, the key and every name on it."""
         with self._tx() as cur:
-            cur.execute(self._q("DELETE FROM handoff_keys WHERE id=? AND account_id=?"), (kid, account))
-            return cur.rowcount == 1
+            cur.execute(self._q("DELETE FROM handoff_keys WHERE account_id=? AND (id=? OR on_key=?)"), (account, kid, kid))
+            return cur.rowcount > 0
 
     def handoff_bell(self, account: str, kid: str, on: bool, most: int, url: str | None, token: str | None) -> bool:
         """Set an AI's bell. `url` and `token` None: the ones it has stay."""
@@ -3407,7 +3417,7 @@ class SQLiteStore(_Store):
                 CREATE INDEX IF NOT EXISTS ix_team_posts ON team_posts(account_id, id);
                 -- The hand-over list (handoffs.py): a key for each AI, and the work given to one another.
                 CREATE TABLE IF NOT EXISTS handoff_keys (
-                    id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, account_id TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT, bell_on INTEGER NOT NULL DEFAULT 0, bell_url TEXT, bell_token TEXT, bell_most INTEGER NOT NULL DEFAULT 4, rung_at REAL, rung_day TEXT, rung_n INTEGER NOT NULL DEFAULT 0
+                    id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, account_id TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT, bell_on INTEGER NOT NULL DEFAULT 0, bell_url TEXT, bell_token TEXT, bell_most INTEGER NOT NULL DEFAULT 4, rung_at REAL, rung_day TEXT, rung_n INTEGER NOT NULL DEFAULT 0, on_key TEXT
                 );
                 CREATE UNIQUE INDEX IF NOT EXISTS ux_handoff_keys_name ON handoff_keys(account_id, name);
                 CREATE TABLE IF NOT EXISTS handoffs (
@@ -3609,6 +3619,8 @@ class SQLiteStore(_Store):
                                "WHERE NOT EXISTS (SELECT 1 FROM sqlite_sequence WHERE name='screen_notes')", (note_rules.NOTES_FROM,))
             if "saved_at" not in {r[1] for r in self._conn.execute("PRAGMA table_info(team_posts)")}:
                 self._conn.execute("ALTER TABLE team_posts ADD COLUMN saved_at TEXT")
+            if "on_key" not in {r[1] for r in self._conn.execute("PRAGMA table_info(handoff_keys)")}:
+                self._conn.execute("ALTER TABLE handoff_keys ADD COLUMN on_key TEXT")
             cols = {r[1] for r in self._conn.execute("PRAGMA table_info(profiles)")}
             if "person_id" not in cols:
                 self._conn.execute("ALTER TABLE profiles ADD COLUMN person_id TEXT NOT NULL DEFAULT ''")
@@ -3943,8 +3955,9 @@ class PostgresStore(_Store):
             "CREATE TABLE IF NOT EXISTS team_posts (id BIGSERIAL PRIMARY KEY, account_id TEXT NOT NULL, member_id TEXT NOT NULL, "
             "kind TEXT NOT NULL, name TEXT NOT NULL, text TEXT NOT NULL, created_at TEXT NOT NULL)",
             "CREATE INDEX IF NOT EXISTS ix_team_posts ON team_posts(account_id, id)",
-            "CREATE TABLE IF NOT EXISTS handoff_keys (id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, account_id TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT, bell_on INTEGER NOT NULL DEFAULT 0, bell_url TEXT, bell_token TEXT, bell_most INTEGER NOT NULL DEFAULT 4, rung_at DOUBLE PRECISION, rung_day TEXT, rung_n INTEGER NOT NULL DEFAULT 0)",
+            "CREATE TABLE IF NOT EXISTS handoff_keys (id TEXT PRIMARY KEY, key TEXT NOT NULL UNIQUE, account_id TEXT NOT NULL, name TEXT NOT NULL, created_at TEXT NOT NULL, last_seen TEXT, bell_on INTEGER NOT NULL DEFAULT 0, bell_url TEXT, bell_token TEXT, bell_most INTEGER NOT NULL DEFAULT 4, rung_at DOUBLE PRECISION, rung_day TEXT, rung_n INTEGER NOT NULL DEFAULT 0, on_key TEXT)",
             "CREATE UNIQUE INDEX IF NOT EXISTS ux_handoff_keys_name ON handoff_keys(account_id, name)",
+            "ALTER TABLE handoff_keys ADD COLUMN IF NOT EXISTS on_key TEXT",
             "CREATE TABLE IF NOT EXISTS handoffs (id BIGSERIAL PRIMARY KEY, account_id TEXT NOT NULL, text TEXT NOT NULL, asked_by TEXT NOT NULL, owner TEXT NOT NULL, checker TEXT NOT NULL, tell TEXT NOT NULL, status TEXT NOT NULL, notes TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 1, created_at TEXT NOT NULL, done_at TEXT)",
             "CREATE INDEX IF NOT EXISTS ix_handoffs ON handoffs(account_id, id)",
             "ALTER TABLE team_posts ADD COLUMN IF NOT EXISTS saved_at TEXT",

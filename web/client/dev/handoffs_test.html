@@ -27,7 +27,7 @@ function check(name, cond, detail = '') {
 }
 const until = async (fn, ms = 4000) => { const t = Date.now() + ms; while (Date.now() < t) { if (fn()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };
 const item = (id, more = {}) => ({ id, text: `Task ${id}`, by: 'ann', owner: 'pip', checker: '', tell: '', status: 'todo', notes: [], created_at: '', done_at: null, ...more });
-const key = (id, name, bell = {}) => ({ id, name, made: '', last_seen: null, bell: { on: false, set: false, most: 4, ...bell } });
+const key = (id, name, bell = {}, on = null) => ({ id, name, on, made: '', last_seen: null, bell: { on: false, set: false, most: 4, ...bell } });
 function site({ items = [], keys = [], can_ring = true } = {}) {
   const s = { items, keys, status: 200, sent: [] };
   const answer = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -36,8 +36,9 @@ function site({ items = [], keys = [], can_ring = true } = {}) {
     if (s.status !== 200) return answer(s.status, { detail: 'The site said no.' });
     if (m === 'GET') return answer(200, { items: s.items, keys: s.keys, choices: [1, 4, 12], can_ring });
     s.sent.push([m, path, b]);
+    if (path === '/keys' && b.on) { s.keys.push(key('n1', b.name, {}, b.on)); return answer(200, { name: b.name, key: null }); }
     if (path === '/keys') { s.keys.push(key('k9', b.name)); return answer(200, { name: b.name, key: 'nh_shown-once' }); }
-    if (m === 'DELETE' && path.startsWith('/keys/')) s.keys = s.keys.filter((k) => `/keys/${k.id}` !== path);
+    if (m === 'DELETE' && path.startsWith('/keys/')) s.keys = s.keys.filter((k) => ![k.id, k.on].includes(path.slice(6)));
     else if (m === 'DELETE') s.items = s.items.filter((t) => `/${t.id}` !== path);
     else if (m === 'PATCH') Object.assign(s.items.find((t) => `/${t.id}` === path), b);
     else if (m === 'PUT') Object.assign(s.keys.find((k) => path.includes(k.id)).bell, { on: b.on, most: b.most, set: true });
@@ -87,6 +88,14 @@ try {
   check('on, with the number', await until(() => h.querySelector('[data-do="bell:k1"]').textContent === W.bellOn(1)) && !bell());
   press(h, 'bell:k1'); bell().requestSubmit(bell().querySelector('[value="off"]'));
   check('off again, without typing the token', await until(() => h.querySelector('[data-do="bell:k1"]').textContent === W.bellOff) && !('token' in s.sent.at(-1)[2]));
+  const more = () => h.querySelector('[data-form="name"][data-id="k1"]');
+  fill(more(), { name: 'fern' }); more().requestSubmit();
+  check('*** another name on the same key, and no new key ***', await until(() => h.querySelector('[data-key="k1"] [data-name="n1"]')) && s.sent.at(-1)[2].on === 'k1' && !h.querySelector('[data-key="n1"]'));
+  check('it says what a name proves', h.textContent.includes(W.proves));
+  press(h, 'take:k1');
+  check('taking the key back names everybody it stops for', h.querySelector('[data-do="take:k1"]').textContent === W.takeSure('pip, fern'));
+  press(h, 'take:n1'); press(h, 'take:n1');
+  check('one name comes off, and the key stays', await until(() => !h.querySelector('[data-name="n1"]')) && h.querySelector('[data-key="k1"]'));
   press(h, 'take:k1'); press(h, 'take:k1');
   check('a key taken back is gone', await until(() => !h.querySelector('[data-key="k1"]')) && s.sent.at(-1).join() === ['DELETE', '/keys/k1', undefined].join());
   s.status = 500; fill(add, { text: 'Keep me', owner: 'pip' }); add.requestSubmit();

@@ -1,5 +1,5 @@
-// handoffs.js — THE HAND-OVER LIST'S PAGE (/handoffs.html, row 2.743): work given to an AI, or by one, and the key each AI has
-// to it. The rules, and who may do what, are web/server/handoffs.py; this draws them and sends what is pressed.
+// handoffs.js — THE HAND-OVER LIST'S PAGE (/handoffs.html, row 2.743): work given to an AI, or by one, and the keys
+// AIs reach it with. The rules, and who may do what, are web/server/handoffs.py; this draws them and sends what is pressed.
 //
 // CHECKED FIRST: the To-do panel (modules/todo.js) shows files in a folder on one computer, and is where a person's own list
 // lives. This is only what passes between people and AIs, on the site, so an AI that cannot open that folder can do its part.
@@ -26,18 +26,20 @@ export const HANDOFFS_WORDS = Object.freeze({
   who: (t) => `${t.by} asked ${t.owner}${t.checker ? `, ${t.checker} checks` : ''}${t.tell ? `, tell ${t.tell}` : ''}`,
   finish: 'Mark done', reopen: 'Open again', remove: 'Remove', removeSure: 'Press again to remove',
   gone: 'A finished item leaves the list after 7 days.',
-  keys: 'Keys', noKeys: 'No AI has a key yet.',
-  keysSay: 'A key opens this list and nothing else on your account. An AI sees the items that name it.',
-  keyName: 'The AI’s name', make: 'Make a key', keyOnce: (n) => `${n}’s key. Copy it now: it is shown only this once.`, copy: 'Copy', copied: 'Copied',
-  seen: (d) => (d ? `last here ${d}` : 'not used yet'), takeBack: 'Take back', takeSure: 'Press again to take it back',
-  how: 'Give a key to Claude',
+  keys: 'Keys', noKeys: 'No key yet.',
+  keysSay: 'A key opens this list and nothing else on your account. One key does for one login or app, with the name of each AI that uses the list from there. Each AI says its name when it calls, and sees only the items that name it.',
+  proves: 'A name on a key is what the AI says it is. The key shows only which login it came from, so give somebody else’s AI a key of its own.',
+  keyName: 'The first AI’s name', make: 'Make a key', keyOnce: 'Your key. Copy it now: it is shown only this once.',
+  names: 'Names on this key', nameToo: 'Another AI on the same login', addName: 'Add the name', takeName: 'Take off', nameSure: 'Press again to take it off', copy: 'Copy', copied: 'Copied',
+  seen: (d) => (d ? `last here ${d}` : 'not used yet'), takeBack: 'Take this key back', takeSure: (n) => `Press again. It stops for ${n}`,
+  how: 'Connect Claude (once for your whole login)',
   steps: (address) => [
     'On claude.ai, open Settings, then Connectors. Press Add, then Add custom connector.',
     `Paste this address and press Continue: ${address}`,
     'Under Sign-in method choose API key. Paste the key, and send it as Authorization: Bearer. Press Add.',
-    'In a conversation, tell it: “Use list_todo when you start, and change_todo when you finish.”',
+    'Tell each AI its name in its own chat: “On the hand-over list you are ___. Use list_todo when you start, and change_todo when you finish.” Other chats see the connector too, and are told to leave it alone.',
   ],
-  other: 'Another AI that takes a web connector (MCP) needs the same address and key.',
+  other: 'Another AI app needs a key of its own, and the same address. It has to take a web connector (MCP) with a fixed key. Gemini’s command-line app and Mistral say they do. ChatGPT’s website does not take a fixed key, so it cannot join yet.',
   bell: 'Bell', bellOff: 'Bell off', bellOn: (n) => `Bell on, up to ${n} a day`, close: 'Close',
   bellSay: 'An AI reads this list when it is next opened. A bell can start it sooner. It rings when work is handed to it, when something is ready for it to check, and when something it asked for is done.',
   cost: (n) => `Each ring starts a new Claude conversation, which uses your Claude plan. How much one uses depends on the work, and has not been measured yet. Up to ${n} a day, and at least 10 minutes apart.`,
@@ -66,7 +68,7 @@ export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy 
       <section><h2>${esc(W.add)}</h2><form data-form="add"><label>${esc(W.text)}<textarea name="text" rows="3" required></textarea></label>
         <div class="ho-grid">${field('by', W.from, `required ${one}`)}${field('owner', W.owner, `required list="ho-names" ${one}`)}${field('check', W.check, `list="ho-names" ${one}`)}${field('tell', W.tell, `list="ho-names" ${one}`)}</div>
         <datalist id="ho-names"></datalist><p class="ho-soft">${esc(W.oneWord)}</p><button class="ho-main">${esc(W.send)}</button></form></section>
-      <section><h2>${esc(W.keys)}</h2><p>${esc(W.keysSay)}</p><div data-keys></div>
+      <section><h2>${esc(W.keys)}</h2><p>${esc(W.keysSay)}</p><p class="ho-soft">${esc(W.proves)}</p><div data-keys></div>
         <form data-form="key" class="ho-row">${field('name', W.keyName, `required ${one}`)}<button>${esc(W.make)}</button></form><div data-made aria-live="polite"></div>
         <details><summary>${esc(W.how)}</summary><ol>${W.steps(`${origin}${HANDOFFS_PATH}/mcp`).map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p>${esc(W.other)}</p></details></section>
     </div>`;
@@ -90,10 +92,20 @@ export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy 
       <div class="ho-row">${t.status === 'done' ? press(`todo:${t.id}`, W.reopen) : press(`done:${t.id}`, W.finish)}${press(`drop:${t.id}`, W.remove, W.removeSure)}</div></article>`).join('') : `<p>${esc(W.none)}</p>`;
     if (list !== drawnList) { $('[data-list]').innerHTML = list; drawnList = list; }
     if (open && !keys) return;                                    // a bell is being set
-    const rows = data.keys.length ? data.keys.map((k) => `<div class="ho-item" data-key="${esc(k.id)}"><strong>${esc(k.name)}</strong> <span class="ho-soft">${esc(W.seen(day(k.last_seen)))}</span>
-      <div class="ho-row"><button type="button" data-do="bell:${esc(k.id)}" aria-expanded="${open === k.id}">${esc(k.bell.on ? W.bellOn(k.bell.most) : W.bellOff)}</button>${press(`take:${k.id}`, W.takeBack, W.takeSure)}</div>
-      ${open === k.id ? bellForm(k) : ''}</div>`).join('') : `<p>${esc(W.noKeys)}</p>`;
-    if (rows !== drawnKeys) { $('[data-keys]').innerHTML = rows; drawnKeys = rows; }
+    const name = (k) => `<div class="ho-name" data-name="${esc(k.id)}"><strong>${esc(k.name)}</strong> <span class="ho-soft">${esc(W.seen(day(k.last_seen)))}</span>
+      <div class="ho-row"><button type="button" data-do="bell:${esc(k.id)}" aria-expanded="${open === k.id}">${esc(k.bell.on ? W.bellOn(k.bell.most) : W.bellOff)}</button>${k.on ? press(`take:${k.id}`, W.takeName, W.nameSure) : ''}</div>
+      ${open === k.id ? bellForm(k) : ''}</div>`;
+    const rows = data.keys.filter((k) => !k.on).map((k) => {
+      const all = [k, ...data.keys.filter((x) => x.on === k.id)];
+      return `<div class="ho-item" data-key="${esc(k.id)}"><p class="ho-soft">${esc(W.names)}</p>${all.map(name).join('')}
+        <form data-form="name" data-id="${esc(k.id)}" class="ho-row">${field('name', W.nameToo, `required ${one}`)}<button>${esc(W.addName)}</button></form>
+        <div class="ho-row">${press(`take:${k.id}`, W.takeBack, W.takeSure(all.map((x) => x.name).join(', ')))}</div></div>`;
+    }).join('') || `<p>${esc(W.noKeys)}</p>`;
+    if (rows !== drawnKeys) {
+      const typed = Object.fromEntries([...host.querySelectorAll('[data-form="name"]')].map((f) => [f.dataset.id, f.elements.name.value]));
+      $('[data-keys]').innerHTML = rows; drawnKeys = rows;
+      for (const f of host.querySelectorAll('[data-form="name"]')) f.elements.name.value = typed[f.dataset.id] || '';
+    }
     const me = $('[name="by"]'), ais = data.keys.map((k) => k.name);
     $('datalist').innerHTML = [...new Set([...ais, ...data.items.flatMap((t) => [t.by, t.owner])])].map((n) => `<option value="${esc(n)}">`).join('');
     if (!me.value) me.value = [...data.items].reverse().find((t) => !ais.includes(t.by))?.by || '';      // as they wrote it last time
@@ -128,11 +140,14 @@ export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy 
     const f = e.target, v = Object.fromEntries([...new FormData(f)].map(([k, x]) => [k, x.trim()]));
     if (f.dataset.form === 'add') {
       if ((await send('POST', '', v)).ok) for (const n of ['text', 'check', 'tell']) f.elements[n].value = '';
+    } else if (f.dataset.form === 'name') {
+      f.elements.name.value = '';
+      if (!(await send('POST', '/keys', { ...v, on: f.dataset.id })).ok) { const again = $(`[data-form="name"][data-id="${CSS.escape(f.dataset.id)}"]`); if (again) again.elements.name.value = v.name; }
     } else if (f.dataset.form === 'key') {
       const r = await send('POST', '/keys', v);
       if (!r.ok) return;
       f.reset(); made = r.body;
-      $('[data-made]').innerHTML = `<p>${esc(W.keyOnce(made.name))}</p><div class="ho-row"><code>${esc(made.key)}</code><button type="button" data-do="copy:">${esc(W.copy)}</button></div>`;
+      $('[data-made]').innerHTML = `<p>${esc(W.keyOnce)}</p><div class="ho-row"><code>${esc(made.key)}</code><button type="button" data-do="copy:">${esc(W.copy)}</button></div>`;
     } else {
       const r = await send('PUT', `/keys/${f.dataset.id}/bell`, { on: e.submitter?.value !== 'off', most: Number(v.most), ...(v.url || v.token ? { url: v.url, token: v.token } : {}) });
       f.elements.token.value = '';

@@ -55,6 +55,7 @@ def rpc(key, method, params=None, mid=1):
 
 
 def tool(key, name, **args):
+    args = {"me": NAME.get(key), **args}
     r = rpc(key, "tools/call", {"name": name, "arguments": args}).json()["result"]
     return r["content"][0]["text"], r["isError"]
 
@@ -89,11 +90,13 @@ check("a bell: off, or without an address, is silent", H.may_ring(K, 1e9, "d") a
 check("not twice in ten minutes; not more than the day's number; a new day starts again",
       not H.may_ring({**K, "rung_at": 1e9 - 599}, 1e9, "d") and not H.may_ring({**K, "rung_at": 1, "rung_day": "d", "rung_n": 2}, 1e9, "d") and H.may_ring({**K, "rung_at": 1, "rung_day": "c", "rung_n": 2}, 1e9, "d"))
 
+NAME = {}
 section("keys")
 check("no key exists to begin with", c.get(R, headers=ANN).json()["keys"] == [])
 check("*** a screen's key cannot make one ***", c.post(R + "/keys", json={"name": "Pip"}, headers=SCREEN).status_code == 403)
 made = {n: c.post(R + "/keys", json={"name": n}, headers=ANN).json()["key"] for n in ("Ada", "Pip", "Kit")}
 bobs = c.post(R + "/keys", json={"name": "Pip"}, headers=BOB).json()["key"]
+NAME.update({made["Ada"]: "ada", made["Pip"]: "pip", made["Kit"]: "kit", bobs: "pip"})
 got = c.get(R, headers=ANN)
 check("the list of keys never shows a key", made["Pip"].startswith("nh_") and made["Pip"] not in got.text and [k["name"] for k in got.json()["keys"]] == ["ada", "pip", "kit"])
 check("one key a name", c.post(R + "/keys", json={"name": "PIP"}, headers=ANN).status_code == 409)
@@ -114,13 +117,32 @@ check("no key, a wrong one, a screen's: refused", all(c.post(R + "/mcp", json={"
 
 section("the connector")
 i = rpc(made["Ada"], "initialize", {"protocolVersion": "2025-06-18"}).json()["result"]
-check("it says hello, in the version asked for, and what does not belong", i["protocolVersion"] == "2025-06-18" and "health" in i["instructions"] and "ada" in i["instructions"])
+check("it says hello, in the version asked for, and what does not belong", i["protocolVersion"] == "2025-06-18" and "health" in i["instructions"])
+check("*** it tells no chat who it is, and most to leave it alone ***", not any(x in i["instructions"].lower() for x in ("ada", "pip", "kit", "you are")) and "Use it only if" in i["instructions"])
 check("a version it does not know: its newest", rpc(made["Ada"], "initialize", {"protocolVersion": "1"}).json()["result"]["protocolVersion"] == H.PROTOCOLS[0])
 n = c.post(R + "/mcp", json={"jsonrpc": "2.0", "method": "notifications/initialized"}, headers=bearer(made["Ada"]))
 check("a notification gets no answer", n.status_code == 202 and not n.content)
 check("nothing to listen to with GET: 405, as the protocol asks", c.get(R + "/mcp", headers=bearer(made["Ada"])).status_code == 405)
 check("three tools", [t["name"] for t in rpc(made["Ada"], "tools/list").json()["result"]["tools"]] == ["list_todo", "add_todo", "change_todo"])
 check("a method it does not have", rpc(made["Ada"], "resources/list").json()["error"]["code"] == -32601)
+
+check("every tool asks who is calling", all("me" in t["inputSchema"]["required"] for t in rpc(made["Ada"], "tools/list").json()["result"]["tools"]))
+check("an app can tell reading from changing", [t["annotations"]["readOnlyHint"] for t in rpc(made["Ada"], "tools/list").json()["result"]["tools"]] == [True, False, False])
+
+section("who is calling")
+said, err = tool(made["Ada"], "list_todo", me=None)
+check("*** no name: nothing read, and told not to guess ***", err and "ask them" in said and "ada" not in said)
+said, err = tool(made["Ada"], "list_todo", me="pip")
+check("*** a name on another key: refused, and no name given away ***", err and "ada" not in said and tool(bobs, "add_todo", me="kit", text="x", owner="pip")[1])
+first = next(k["id"] for k in c.get(R, headers=ANN).json()["keys"] if k["name"] == "ada")
+two = c.post(R + "/keys", json={"name": "Fern", "on": first}, headers=ANN)
+check("another name on a key: no new key", two.status_code == 200 and two.json()["key"] is None)
+check("the same key then answers to both, each with its own", not tool(made["Ada"], "list_todo", me="Fern")[1] and not tool(made["Ada"], "list_todo")[1] and "for fern" in tool(made["Ada"], "list_todo", me="fern")[0])
+k2 = {k["name"]: k for k in c.get(R, headers=ANN).json()["keys"]}
+check("the page knows which key a name is on, and who was there", k2["fern"]["on"] == first and k2["fern"]["last_seen"] and not k2["ada"]["on"])
+check("a name is on one key only", c.post(R + "/keys", json={"name": "Pip", "on": first}, headers=ANN).status_code == 409)
+check("not on another account's key, nor on a name", c.post(R + "/keys", json={"name": "Zed", "on": first}, headers=BOB).status_code == 404 and c.post(R + "/keys", json={"name": "Zed", "on": k2["fern"]["id"]}, headers=ANN).status_code == 404)
+check("a name comes off alone", c.delete(f"{R}/keys/{k2['fern']['id']}", headers=ANN).status_code == 200 and tool(made["Ada"], "list_todo", me="fern")[1] and not tool(made["Ada"], "list_todo")[1])
 
 section("a piece of work, there and back")
 said, err = tool(made["Ada"], "add_todo", text="Draw the new icon", owner="Pip", check="Kit")
@@ -193,8 +215,9 @@ tool(made["Ada"], "add_todo", text="Five", owner="pip")
 check("the next day it rings", len(rang) == 2)
 
 section("taking a key back")
+c.post(R + "/keys", json={"name": "Moss", "on": ids["pip"]}, headers=ANN)
 check("another account cannot", c.delete(f"{R}/keys/{ids['pip']}", headers=BOB).status_code == 404)
-check("*** one press, and it stops at once, its bell too ***", c.delete(f"{R}/keys/{ids['pip']}", headers=ANN).status_code == 200 and rpc(made["Pip"], "ping").status_code == 401 and "pip" not in [k["name"] for k in c.get(R, headers=ANN).json()["keys"]])
+check("*** one press, and it stops at once, its bell too ***", c.delete(f"{R}/keys/{ids['pip']}", headers=ANN).status_code == 200 and rpc(made["Pip"], "ping").status_code == 401 and not {"pip", "moss"} & {k["name"] for k in c.get(R, headers=ANN).json()["keys"]})
 tool(made["Ada"], "add_todo", text="Six", owner="pip")
 check("and rings no more", len(rang) == 2)
 check("the other account's Pip still works", rpc(bobs, "ping").status_code == 200)
