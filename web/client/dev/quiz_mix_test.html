@@ -554,8 +554,10 @@ try {
       && !!cur(tr).cat.label, JSON.stringify([it, cur(tr).cat]));
     tr.eng.answer(it.answer);
     await sleep(10);
-    const row = gameRow(tr.trivia, 'name:ann', 'trivia');
-    check('*** the answer is on Trivia\'s own row (ratings_trivia), as Trivia records it ***', row?.n === 1 && row.lv === 2, JSON.stringify(row));
+    // (Its subject is the question's own category, which in a mixed pack is not the round's topic: so, the one row there.)
+    const kept = Object.entries(tr.trivia.get()?.ladder?.players?.['name:ann']?.games || {});
+    const row = kept.length === 1 && kept[0][0].startsWith('trivia:') ? kept[0][1] : null;
+    check('*** the answer is on Trivia\'s own row (ratings_trivia), under its subject, as Trivia records it ***', row?.n === 1 && row.lv === 2, JSON.stringify(kept));
     check('...and not on the shared "ratings" row', !gameRow(tr.ratings, 'name:ann', 'trivia'));
     const seen = new Set([cur(tr).cat.id]);
     for (let i = 0; i < 6; i++) { next(tr); seen.add(cur(tr).cat.id); tr.eng.answer(rightOf(tr)); }

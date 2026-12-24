@@ -55,6 +55,7 @@ import { BANKS as THINK_BANKS } from './think_banks.js';
 import * as Think from './modules/think_games.js';
 import * as Spell from './modules/spelling.js';
 import * as Trivia from './modules/trivia.js';
+import { gameOf, subjectMark, subjectStart, spanOf, questionWindow, clampStep, nameOf } from './trivia_levels.js';
 import * as Forge from './modules/wordforge.js';
 import * as Name from './modules/name_that.js';
 import * as WG from './modules/word_games.js';
@@ -290,7 +291,7 @@ export function triviaSource(host) {
   try { reviews = typeof ctx.makePackReviews === 'function' ? ctx.makePackReviews() : null; } catch { reviews = null; }
 
   // The ladder, exactly where Trivia keeps it: the screen's `ratings_trivia`, each picked person's own row with
-  // them, and their usual start read from their `ratings` row (Trivia's `triviaStartLevel`).
+  // them, and their usual start read from their `ratings` row (trivia_levels.js).
   const L = host.ladderCtx;
   const people = () => {
     const ids = new Set(ctx.personId ? [`person:${ctx.personId}`] : []);
@@ -310,13 +311,19 @@ export function triviaSource(host) {
   const store = typeof L.makePersonState === 'function'
     ? splitLadderStore({ shared, ownIds: people, ownFor: (pid) => (people().includes(pid) ? handle(pid, Trivia.TRIVIA_LADDER_KEY) : null) })
     : shared;
+  // A LEVEL FOR EACH SUBJECT, the same rows Trivia keeps (row 2.752, trivia_levels.js).
+  let spans = new Map();
+  const spanFor = (game) => spans.get(game) || spanOf(ladderBank.map((b) => b.level));
+  const docs = (pid) => ({ own: docOf(pid, Trivia.TRIVIA_LADDER_KEY), games: docOf(pid, PERSON_LADDER_KEY) });
+  const upgrade = (r) => (r.lv === Trivia.TRIVIA_LEVELS_VERSION ? r : Trivia.upgradeTriviaRow(r));
   const session = createAdaptiveSession({
-    cfg: () => ({ ...ADAPTIVE_DEFAULTS, ...host.overrides(), review: 'off', aiWrite: 'off' }),
-    bankFor: () => ladderBank, store, rand: host.rand, now: host.now,
+    cfg: () => ({ ...ADAPTIVE_DEFAULTS, ...Trivia.TRIVIA_JUDGE, ...host.overrides(), review: 'off', aiWrite: 'off' }),
+    bankFor: (game) => (game && game !== Trivia.GAME ? ladderBank.filter((b) => b.game === game) : ladderBank),
+    spanFor, levelName: (n, game) => nameOf(clampStep(n, spanFor(game))), store, rand: host.rand, now: host.now,
     rating: Trivia.TRIVIA_RATING, rowVersion: Trivia.TRIVIA_LEVELS_VERSION, upgradeRow: Trivia.upgradeTriviaRow,
     personId: () => ctx.personId || null,
-    startFor: (pid) => (idOf(pid) ? Trivia.triviaStartLevel(docOf(pid, Trivia.TRIVIA_LADDER_KEY), docOf(pid, PERSON_LADDER_KEY)) : null),
-    startMark: (pid) => (idOf(pid) ? Trivia.triviaStartMark(docOf(pid, Trivia.TRIVIA_LADDER_KEY), docOf(pid, PERSON_LADDER_KEY)) : null),
+    startFor: (pid, game) => subjectStart({ ...docs(pid), ladder: session.ladder(), pid, game: game || Trivia.GAME, upgrade }),
+    startMark: (pid, game) => { const d = docs(pid); return subjectMark(d.own, d.games, game || Trivia.GAME); },
     playersHost: ctx.screenPlayers || null,
     onChange: () => host.changed(),
   });
@@ -375,7 +382,8 @@ export function triviaSource(host) {
       inCat.get(id).rows.push(r);
     }
     cats = [...inCat.entries()].map(([id, v]) => ({ id, label: v.label }));
-    ladderBank = rows.map((r) => ({ id: r.__id, level: Trivia.itemLevel(r) || Trivia.UNLEVELLED }));
+    ladderBank = rows.map((r) => ({ id: r.__id, level: Trivia.itemLevel(r) || Trivia.UNLEVELLED, game: gameOf(r) }));
+    spans = new Map([...new Set(ladderBank.map((b) => b.game))].map((g) => [g, spanOf(ladderBank.filter((b) => b.game === g).map((b) => b.level))]));
   }
   const relesson = () => { if (dead) return; rebuild(); host.changed(); };
   for (const h of [lessonQ, unlocks, mode]) {
@@ -410,26 +418,28 @@ export function triviaSource(host) {
       const list = playable(cat);
       if (!list.length) return null;
       const pid = player.id;
-      const win = session.windowFor(pid, Trivia.GAME);
-      const prow = session.playerRow(pid, Trivia.GAME);
       const cands = list.map((r) => {
         const q = session.questionRow({ id: r.__id, level: Trivia.itemLevel(r) || Trivia.UNLEVELLED });
-        return { id: r.__id, row: r, rating: q.rating, level: Math.min(levelOf(q.rating, Trivia.TRIVIA_RATING), win.maxLevel) };
+        const game = gameOf(r);
+        return { id: r.__id, row: r, game, rating: q.rating, level: Math.min(levelOf(q.rating, Trivia.TRIVIA_RATING), spanFor(game).qHi) };
       });
       // The player's levels first (the ladder's window), as Trivia deals; nothing there, the whole topic.
-      const inWin = cands.filter((c) => c.level >= win.lo && c.level <= win.hi);
+      // Evenly over the levels inside it, as Trivia does (trivia.js pickNear); outside it, the likeliest to be known.
+      const wins = new Map([...new Set(cands.map((c) => c.game))].map((g) => [g, questionWindow(session.windowFor(pid, g).floor, session.levelsAtOnce(), spanFor(g))]));
+      const inWin = cands.filter((c) => c.level >= wins.get(c.game).lo && c.level <= wins.get(c.game).hi);
+      const chance = (c) => chanceOf(session.playerRow(pid, c.game).rating, c.rating);
       const pick = pickQuestion(inWin.length ? inWin : cands, {
-        expectedOf: (c) => chanceOf(prow.rating, c.rating),
+        expectedOf: inWin.length ? () => null : chance,
         stats: host.stats(pid, Trivia.GAME), recent: host.recent(pid, Trivia.GAME), now: host.now(), rand: host.rand,
       });
       if (!pick) return null;
-      session.deal(Trivia.GAME, { again: pick.id, player });
+      session.deal(pick.game, { again: pick.id, player });
       host.noteDeal(pid, Trivia.GAME, pick.id);
       const pool = rows.filter((r) => r.pool === pick.row.pool);
       const q = Trivia.makeQuestion(pick.row, pool.length >= 4 ? pool : rows, { choices: 4, rand: host.rand });
       const item = Object.freeze({ id: pick.id, kind: 'mcq', prompt: q.question, options: q.options, answer: q.answer,
         explain: q.explain || '', source: 'trivia', ...(q.spell ? { spell: true } : {}) });
-      return { item, game: Trivia.GAME, chance: chanceOf(prow.rating, pick.rating) };
+      return { item, game: Trivia.GAME, chance: chance(pick) };
     },
     record: (r) => session.record({ ...r, item: { id: r.item?.id } }),
     adapter: mcqAdapter, view: mcqView,

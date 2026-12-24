@@ -796,18 +796,24 @@ export function mergeLadder(saved, local) {
  *   startFor(pid, game)  where this player starts in this game: a level, a word ('very easy' / 'easy' /
  *                    'medium' / 'hard', `startWordLevel` over the game's written levels), or null for the
  *                    `startLevel` setting (the screen's person's own start, kept with them)
- *   startMark(pid)   the mark of this player's last "start again" (openPersonLadder), or null. A row of
+ *   startMark(pid, game)  the mark of this player's last "start again" (openPersonLadder), or null. A row of
  *                    theirs with a different mark is read as starting again at `startFor`.
  *   rowVersion       when set, every player row this session writes carries it as `lv`, and a stored row
  *   upgradeRow(row)  without it is passed through `upgradeRow` when read (Trivia's levels, 2026-10-06: a row
  *                    saved before "very easy" existed has its floor moved up one). Saved at its next answer;
  *                    until then it is upgraded again on every read, from the same stored row, so the same.
+ *   spanFor(game)    (2026-12-23, Trivia's subjects) { lo, hi }: the lowest and highest LEVEL a player can be on in this
+ *                    game, when that is not simply 1 to the hardest question's; null: as always
+ *   levelName(n)     a level's name for "Show each player's level"; default "level 3"
+ *   cfg().judgeFirst / settleAnswers   until a player has given `settleAnswers` answers in a game, the last `judgeFirst`
+ *                    are judged instead of the last `judgeOver`: a game split into many finds each level sooner
  *   playersHost      (players, 2026-10-06) the screen's players, `ctx.screenPlayers` ({ seats(), self() }), read
  *                    when the `players` setting is '' ("This screen's players"); null: the screen's person alone
  */
 export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], store = null, writer = null,
   now = () => Date.now(), rand = Math.random, personId = () => null, onChange = () => {}, rating = {},
-  startFor = () => null, startMark = () => null, rowVersion = null, upgradeRow = null, playersHost = null } = {}) {
+  startFor = () => null, startMark = () => null, rowVersion = null, upgradeRow = null, playersHost = null,
+  spanFor = () => null, levelName = (n) => `level ${n}` } = {}) {
   const R = { ...RATING_DEFAULTS, ...(rating || {}) };
   const stamp = rowVersion != null ? { lv: rowVersion } : {};
   const upgraded = (r) => (rowVersion == null || r.lv === rowVersion ? r
@@ -886,9 +892,9 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
     const v = own != null && Number.isFinite(Number(own)) && Number(own) >= 1 ? own : dflt;
     return Math.max(1, Math.floor(Number(v) || 1));
   };
-  const markOf = (pid) => {
+  const markOf = (pid, game = null) => {
     let m = null;
-    try { m = pid ? startMark(pid) : null; } catch { m = null; }
+    try { m = pid ? startMark(pid, game) : null; } catch { m = null; }
     return m == null || m === '' ? null : String(m);
   };
 
@@ -904,7 +910,7 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
   }
   function playerRow(pid, game) {
     const stored = data.players[pid]?.games?.[game];
-    const mark = markOf(pid);
+    const mark = markOf(pid, game);
     if (stored && Number.isFinite(stored.rating)) {
       const r = upgraded(stored);
       if (mark == null || r.mark === mark) return r;
@@ -924,19 +930,21 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
   // 'auto' (by level) passes through as 'auto'; a number is the old flat rule (rating.js thresholdsAt).
   const auto = (v) => (v === 'auto' || v == null || v === '' ? 'auto' : Number(v));
   const share = (v, d) => (Number.isFinite(Number(v)) && Number(v) >= 0 && Number(v) <= 1 ? Number(v) : d);
-  function ladderOpts(maxLevel) {
+  // The levels a player can be on in this game: 1 to the hardest question's, unless the game says (`spanFor`).
+  const spanOf = (game) => { const s = spanFor(game); return s ? { minLevel: s.lo, maxLevel: s.hi } : { minLevel: 1, maxLevel: maxLevelOf(allQuestions(game)) }; };
+  function ladderOpts(maxLevel, { n = Infinity, minLevel = 1 } = {}) {
     const k = c();
+    const settling = Number(k.judgeFirst) > 0 && n < (Number(k.settleAnswers) || 0);
     return { moveUpAbove: auto(k.moveUpAbove), moveDownBelow: auto(k.moveDownBelow),
       upEasy: share(k.upEasy, THRESHOLD_DEFAULTS.upEasy), upHard: share(k.upHard, THRESHOLD_DEFAULTS.upHard),
       downEasy: share(k.downEasy, THRESHOLD_DEFAULTS.downEasy), downHard: share(k.downHard, THRESHOLD_DEFAULTS.downHard),
-      judgeOver: Number(k.judgeOver) || LADDER_DEFAULTS.judgeOver,
+      judgeOver: settling ? Number(k.judgeFirst) : (Number(k.judgeOver) || LADDER_DEFAULTS.judgeOver), minLevel,
       levelsAtOnce: Number(k.levelsAtOnce) || LADDER_DEFAULTS.levelsAtOnce, maxLevel, ...R };
   }
 
   /** The window of levels this player is on in this game right now. */
   function windowFor(pid, game) {
-    const list = allQuestions(game);
-    const maxLevel = maxLevelOf(list);
+    const { maxLevel } = spanOf(game);
     const row = playerRow(pid, game);
     const floor = c().adapt === false ? startLevel(pid, game) : row.floor;
     return { ...poolLevels(floor, Number(c().levelsAtOnce) || 2, maxLevel), maxLevel, floor };
@@ -1005,10 +1013,10 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
     const prow = playerRow(p.id, game);
     const qrow = questionRow(q);
     const r = rateAnswer(prow, qrow, score, R);
-    const maxLevel = maxLevelOf(allQuestions(game));
+    const { minLevel, maxLevel } = spanOf(game);
     const step = c().adapt === false
       ? { floor: prow.floor, recent: prow.recent || [], moved: null }
-      : stepFloor({ floor: prow.floor, recent: prow.recent }, score, ladderOpts(maxLevel));
+      : stepFloor({ floor: prow.floor, recent: prow.recent }, score, ladderOpts(maxLevel, { n: prow.n, minLevel }));
     const review = { ...(prow.review || {}) };
     const entry = scheduleReview(review[q.id], outcome, { now: now(), asked, sitting,
       steps: REVIEW_SCHEDULES[c().review] ? c().review : 'standard' });
@@ -1062,7 +1070,7 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
     const look = Number.isInteger(p.team) ? teamLook(p.team) : null;
     const name = look ? `${look.name} ${look.mark}` : (p.name || '');
     const initial = esc(look ? look.mark : (name.trim()[0] || '•').toUpperCase());
-    const lvl = k.showLevel && game && !look ? ` · level ${windowFor(p.id, game).floor}` : '';
+    const lvl = k.showLevel && game && !look ? ` · ${levelName(windowFor(p.id, game).floor, game)}` : '';
     const label = `${next ? 'Next: ' : ''}${name}${lvl}`;
     return `<span class="qz-turn" data-turn="${esc(p.id)}"${next ? ' data-next' : ''}>`
       + `<span class="qz-token" data-p="${p.index % MAX_PLAYERS}" aria-hidden="true">${initial}</span>${esc(label)}</span>`;
@@ -1076,6 +1084,7 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
     playerRow,
     questionRow,
     windowFor,
+    levelsAtOnce: () => Number(c().levelsAtOnce) || LADDER_DEFAULTS.levelsAtOnce,
     allQuestions,
     /** The step-up / step-down this player has right now in this game (rating.js `thresholdsAt`). */
     thresholds(game, pid = currentPlayer().id) {
@@ -1090,7 +1099,7 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
     wouldStepUp(pid, game) {
       if (!pid || !game || c().adapt === false) return false;
       const row = playerRow(pid, game);
-      const maxLevel = maxLevelOf(allQuestions(game));
+      const { maxLevel } = spanOf(game);
       const level = Math.min(Math.max(1, Math.floor(Number(row.floor) || 1)), maxLevel);
       return judgeWindow(row.recent || [], { ...ladderOpts(maxLevel), level }) === 'up';
     },
@@ -1104,7 +1113,7 @@ export function createAdaptiveSession({ cfg = () => ({}), bankFor = () => [], st
       if (!pid || !game) return null;
       const L = Math.max(1, Math.floor(Number(asLevel(level, game)) || 1));
       const prow = playerRow(pid, game);
-      const mark = markOf(pid);
+      const mark = markOf(pid, game);
       const row = { ...prow, rating: levelRating(L, R), floor: L, recent: [], ...(mark != null ? { mark } : {}) };
       const p = players().find((x) => x.id === pid) || { id: pid, name: data.players[pid]?.name || '' };
       savePlayer(p, game, row);

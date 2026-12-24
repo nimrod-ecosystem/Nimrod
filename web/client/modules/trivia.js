@@ -75,8 +75,10 @@ import { triviaPool } from '../bank.js';
 import { BANK_STATE, BANK_TOPIC } from './bank.js';
 import { loadPack, itemSources, difficultyLevel, DIFFICULTY_LEVELS } from '../packs.js';
 import { createAdaptiveSession, adaptiveSettings, openLadderStore, splitLadderStore, LADDER_STATE_OPTIONS,
-  PERSON_LADDER_KEY, START_WORDS, resolvePlayers } from '../adaptive_play.js';
-import { RATING_DEFAULTS, LADDER_DEFAULTS, expected, levelOf, levelRating } from '../rating.js';
+  PERSON_LADDER_KEY, START_WORDS, newStartMark, resolvePlayers } from '../adaptive_play.js';
+import { RATING_DEFAULTS, levelOf } from '../rating.js';
+import { stepOf, wordOf, nameOf, subjectOf, gameOf, isHandSet, subjectMark, subjectStart, spanOf, clampStep,
+  questionWindow, pickSubject, LEVEL_WORDS } from '../trivia_levels.js';   // a level for each subject (row 2.752)
 import { ensureQuizStyle } from '../quiz_view.js';
 import { answerSourceField, answerSourceHtml, answerSourceMode, answerSourceText, ANSWER_SOURCE_DEFAULT,
          answerExplainField, answerExplainHtml, answerExplainOn, answerExplainText, ANSWER_EXPLAIN_DEFAULT } from '../answer_source.js';
@@ -100,7 +102,14 @@ import { askButton, listenForAsk, ASK_FIELD } from '../ask_more.js';   // "Ask f
 
 export const GAME = 'trivia';
 
+// HOW MANY ANSWERS MOVE A LEVEL, now that each subject has its own (row 2.752). Ten was right for one level: with sixteen
+// subjects it would be about 160 questions before any of them moved. So the last 5 in a subject are judged, and only the
+// last 3 until 9 have been answered there. AGAINST: three answers is a noisy sample and a lucky run moves somebody up. The
+// steps are half a level each and the next three put it right, which costs less than twenty questions far too hard.
+export const TRIVIA_JUDGE = Object.freeze({ judgeOver: 5, judgeFirst: 3, settleAnswers: 9 });
+
 export const DEFAULTS = {
+  ...TRIVIA_JUDGE,
   roundLength: 10,
   askedCap: ASKED_CAP_DEFAULT,   // questions each player's memory keeps (the setting, below)
   pictureQuestions: 'ask',       // row 2.175: questions that need a picture (the setting, below)
@@ -255,6 +264,7 @@ export function packToTriviaBank(pack, { base = '/packs/' } = {}) {
     // difficultyLevel: very easy 1, easy 2, medium 3, hard 4). Only when it has one; see QUESTIONS AT EVERY LEVEL below.
     const level = difficultyLevel(it.difficulty);
     if (level) row.level = level;
+    if (it.category) row.category = it.category;   // its subject, which has its own level (trivia_levels.js)
     // `spell` (2026-10-07, ../spell_aloud.js): its answers are spellings, read aloud letter by letter.
     if (it.spell === true) row.spell = true;
     // `answerKind` (2026-10-07, row 2.63): 'person' or 'character' when the answer is one (Name that person draws these).
@@ -292,9 +302,8 @@ export const playableWithoutPictures = (rows) => rows.filter((r) => !r.needsPict
 // handful every sitting. So the pick is here (pickNear), by LEVEL, at random inside a level:
 //   1. Questions this player has not answered or skipped this sitting (the panel's life), and not already
 //      in this round.
-//   2. Of those, the level inside the player's window (poolLevels: floor .. floor + levelsAtOnce - 1) whose
-//      expected success for this player is nearest the ladder's target (80%). A new player at level 1 meets
-//      the easy ones first; their own rating decides when medium is nearer.
+//   2. Of those, the SUBJECT first (2026-12-23, row 2.752: each has its own level for each player, ../trivia_levels.js),
+//      then a level inside the player's window in that subject, evenly, then a question.
 //   3. When the window has nothing fresh left (a strong player who has seen every hard question), the
 //      NEAREST LEVEL OUTSIDE IT, by distance from the window; a tie goes to the level below. At the top that
 //      is simply the level below. ARGUED: below on a tie keeps the success rate up, which is the ladder's
@@ -374,12 +383,16 @@ export const playableWithoutPictures = (rows) => rows.filter((r) => !r.needsPict
 //   easy or medium for players typed in by name (it meant medium or hard); 1, the default, now means very easy.
 export const TRIVIA_LADDER_KEY = 'ratings_trivia';
 export const PERSON_START_KEY = 'personStart';
-export const START_LEVELS = START_WORDS;
+export const START_LEVELS = LEVEL_WORDS;
 export const START_SAME = 'same';
 export const START_CHOICES = Object.freeze([START_SAME, ...START_LEVELS]);
 // Ratings read so that easy (level 2) sits where level 1 always sat (rating.js levelRating / levelOf).
 export const TRIVIA_RATING = Object.freeze({
   start: RATING_DEFAULTS.start - (DIFFICULTY_LEVELS.easy - 1) * RATING_DEFAULTS.bandWidth,
+  // FOUND 2026-12-23: a miss here counted as half right, because the question stays open until the right answer is pressed.
+  // So nobody could be less than half right, and only skipping ever made Trivia easier. With four answers on the screen,
+  // knowing it means the first try (Mike, 2026-11-02, about the score: "only count it as correct if you get it on the first try").
+  helpedScore: 0,
 });
 // The level a question with no difficulty starts at (QUESTIONS AT EVERY LEVEL, above).
 export const UNLEVELLED = DIFFICULTY_LEVELS.easy;
@@ -408,29 +421,30 @@ export const hasLevels = (bank) => (bank || []).some((b) => itemLevel(b) != null
 /**
  * ONE QUESTION FOR ONE PLAYER (steps 1-4 above). PURE.
  *   cands         [{ id, item, level }]  level = the question's level NOW (from its rating)
- *   lo, hi        the player's window (rating.js poolLevels)
- *   playerRating  the player's rating, for which in-window level is nearest `target`
+ *   lo, hi        the question levels the player is asked (trivia_levels.js questionWindow)
  *   avoid         ids not to repeat if anything else is left (seen this sitting)
  *   never         ids not to repeat unless nothing else exists at all (already in this round)
  *   poolOf(c)     which pack a candidate came from (ALL THE PACKS): inside the chosen level, a pack is picked
  *                 first, evenly, then a question in it. Left out, or one pack: one pick, as before.
+ * *** INSIDE THE WINDOW THE LEVEL IS PICKED EVENLY (2026-12-23). *** It was the level nearest 80% expected, which with these
+ * gaps was the easier one nearly every time, so "Hard" would have asked medium questions until somebody was far past hard.
+ * Half and half is what the level's name says (trivia_levels.js), and it is what lets the answers show which way to move.
  * Returns one of `cands`, or null when there are none.
  */
-export function pickNear(cands = [], { lo = 1, hi = 1, playerRating = RATING_DEFAULTS.start, avoid = new Set(),
-  never = new Set(), target = LADDER_DEFAULTS.target, rand = Math.random, rating = {}, poolOf = null } = {}) {
+export function pickNear(cands = [], { lo = 1, hi = 1, avoid = new Set(), never = new Set(), rand = Math.random, poolOf = null } = {}) {
   const list = (cands || []).filter((c) => c && c.item);
   if (!list.length) return null;
-  const R = { ...RATING_DEFAULTS, ...(rating || {}) };
   const notRound = list.filter((c) => !never.has(c.id));
   const fresh = notRound.filter((c) => !avoid.has(c.id));
   const from = fresh.length ? fresh : (notRound.length ? notRound : list);
-  const rank = (L) => (L >= lo && L <= hi
-    ? [0, Math.abs(expected(playerRating, levelRating(L, R), R.scale) - target), L]
-    : [1, L < lo ? lo - L : L - hi, L < lo ? 0 : 1]);
-  const cmp = (a, b) => { const x = rank(a), y = rank(b); return (x[0] - y[0]) || (x[1] - y[1]) || (x[2] - y[2]) || (a - b); };
-  const best = [...new Set(from.map((c) => c.level))].sort(cmp)[0];
-  let group = from.filter((c) => c.level === best);
   const at = (n) => { const i = Math.floor(Number(rand()) * n); return Math.max(0, Math.min(n - 1, Number.isFinite(i) ? i : 0)); };
+  const levels = [...new Set(from.map((c) => c.level))];
+  const inside = levels.filter((L) => L >= lo && L <= hi).sort((a, b) => b - a);
+  // Nothing left inside: the nearest level outside it, the one below on a tie.
+  const away = (L) => (L < lo ? lo - L : L - hi);
+  const best = inside.length ? inside[inside.length > 1 ? at(inside.length) : 0]
+    : levels.sort((a, b) => (away(a) - away(b)) || (a - b))[0];
+  let group = from.filter((c) => c.level === best);
   // ALL THE PACKS (below): a pack first, then a question in it, so 300 sums do not crowd out a pack of ten.
   if (typeof poolOf === 'function') {
     const pools = [...new Set(group.map((c) => poolOf(c)))];
@@ -603,24 +617,6 @@ export async function triviaPackRows({ reviews = null, includeUnreviewed = false
   return out.filter((r) => { const id = triviaId(r); if (seen.has(id)) return false; seen.add(id); return true; });
 }
 
-/**
- * WHERE SOMEBODY STARTS IN TRIVIA, from their two rows (THE LEVEL FOLLOWS THE PERSON, above): `own` their
- * `ratings_trivia` row ("Start trivia at"), `games` their `ratings` row (their usual start). Their own word, else
- * (following) their usual one, as a Trivia level; null when neither says. PURE.
- */
-export function triviaStartLevel(own, games) {
-  const mine = own?.start;
-  if (START_LEVELS.includes(mine)) return difficultyLevel(mine);
-  const usual = games?.start;
-  return START_LEVELS.includes(usual) ? difficultyLevel(usual) : null;
-}
-/** The mark a change to their usual start leaves, while they follow it (else null). PURE. */
-export function triviaStartMark(own, games) {
-  if (START_LEVELS.includes(own?.start)) return null;
-  const m = games?.startMark;
-  return m == null || m === '' ? null : String(m);
-}
-
 const SETTINGS = [
   ...(TRIVIA_PACKS.length ? [
     // 'all' FIRST: it is the default, and a switch walks a choice from the top.
@@ -691,17 +687,24 @@ const SETTINGS = [
   // nothing) and the AI-writer rows (Trivia's questions come from packs). Hidden for "Written questions",
   // which carry no levels.
   // (Its "Start this game at" row is left out too: Trivia has its own, below, which works the same way.)
-  ...adaptiveSettings({ startLevels: 4, appliesWhen: (v) => v.contentSource !== 'bank', personStart: false })
-    .filter((row) => row.key !== 'review'),
+  // (row 2.752) Its levels have names, and each subject its own: the rows say so, and judge fewer answers (TRIVIA_JUDGE).
+  ...adaptiveSettings({ startLevels: 5, appliesWhen: (v) => v.contentSource !== 'bank', personStart: false })
+    .filter((row) => row.key !== 'review')
+    .map((row) => (row.key === 'startLevel' ? { ...row, options: row.options.map((o) => ({ value: o.value, label: nameOf(o.value) })) }
+      : row.key === 'judgeOver' ? { ...row, default: TRIVIA_JUDGE.judgeOver, options: [{ value: 3, label: '3 answers' }, ...row.options],
+        note: 'In each subject on its own. The first few in a subject are judged sooner, to find the level.' }
+        : row)),
   // THE PERSON'S OWN START (THE LEVEL FOLLOWS THE PERSON, above). Standard, because it is the one a caregiver
   // setting up somebody new reaches for; the per-panel "A new player starts at level" stays advanced.
   { key: PERSON_START_KEY, label: 'Start trivia at', kind: 'choice', default: START_SAME, level: 'standard',
     options: [{ value: START_SAME, label: 'Their usual starting level' },
               { value: 'very easy', label: 'Very easy questions' }, { value: 'easy', label: 'Easy questions' },
-              { value: 'medium', label: 'Medium questions' }, { value: 'hard', label: 'Hard questions' }],
-    note: 'This is for the person this screen is for, in Trivia only. It stays with them on each of their screens. '
+              { value: 'medium', label: 'Medium questions' }, { value: 'hard', label: 'Hard questions' },
+              { value: 'expert', label: 'Expert questions' }],
+    note: 'Where every subject starts. After that each subject (music, sports and so on) moves with the answers to it. '
+      + 'Press "Levels" in the game to see each one, or to set one. This is for the person this screen is for, in Trivia only. It stays with them on each of their screens. '
       + '"Their usual starting level" is the person\'s own level, set in this screen\'s settings on the People tab. '
-      + 'Changing it starts them again at that level. After that, their answers move them. Players typed in by '
+      + 'Changing it starts them again at that level, except in a subject somebody set on its own. Players typed in by '
       + 'name start at "A new player starts at level".',
     appliesWhen: (v) => v.contentSource !== 'bank' },
   // Mike, 2026-10-04. Per game (this panel's settings, like the score row), not per account: the same quiz on
@@ -896,6 +899,12 @@ registerModule(
     let roundPool = [];
     let ladderBank = [];
     let idOf = new Map();
+    // A LEVEL FOR EACH SUBJECT (row 2.752, ../trivia_levels.js): each subject in this bank, `game` -> { label, span }, and the
+    // one asked last (not the same one twice running). `levelsOpen`: the Levels page is over the question; `lit` its stop.
+    let subjects = new Map();
+    let lastSubject = null;
+    let levelsOpen = false;
+    let lit = 0;
     // *** A QUESTION'S ID, EVEN AFTER THE BANK WAS READ AGAIN (row 2.173, Mike's screenshots 2026-11-02). *** `applyBank`
     // rebuilds `idOf` from the NEW rows, but a re-read of the same size (a reviews poll, a pack arriving) keeps the round
     // already dealt, whose rows are the OLD objects. `idOf.get(old)` was then undefined: the answer was never recorded,
@@ -955,15 +964,17 @@ registerModule(
     // Follows their usual start: the person's row says 'same', or nothing yet (the row's default).
     const followsGames = () => !START_LEVELS.includes(personStartNow());
     const gamesStartNow = () => { const s = gamesDoc()?.start; return START_LEVELS.includes(s) ? s : null; };
-    const gamesMarkNow = () => { const m = gamesDoc()?.startMark; return m == null || m === '' ? null : String(m); };
+    // Where a player starts each subject, and the mark that choice carries (../trivia_levels.js argues the order).
+    const upgrade = (r) => (r.lv === TRIVIA_LEVELS_VERSION ? r : upgradeTriviaRow(r));
+    const docsOf = (pid) => (ctx.personId && pid === `person:${ctx.personId}` ? { own: personDoc(), games: gamesDoc() }
+      : pid === 'player' ? { own: { start: rawPersonStart }, games: null }
+        : { own: otherDoc(pid, 'handle'), games: otherDoc(pid, 'games') });
     // (players) Somebody else picked from this login: their own "Start trivia at" (on their Trivia row), else, following,
     // their usual start (their games row). Read, never written from here: theirs is set on their own screen.
     const otherDoc = (pid, which) => {
       const h = typeof pid === 'string' && pid.startsWith('person:') ? personHandles.get(pid.slice(7))?.[which] : null;
       try { return h?.get?.() || null; } catch { return null; }
     };
-    const otherStart = (pid) => triviaStartLevel(otherDoc(pid, 'handle'), otherDoc(pid, 'games'));
-    const otherMark = (pid) => triviaStartMark(otherDoc(pid, 'handle'), otherDoc(pid, 'games'));
     // Who is playing changed (the panel's Players row, or the screen's Players tab): their own rows are read in.
     let seenTriviaPeople = null;
     function triviaPlayersMoved() {
@@ -1003,11 +1014,18 @@ registerModule(
         await splitStore.ownReady(pid);
         if (dead || !ladder) return;
         if (personStartNow() === v) return;     // a copy coming back from the person's row: nobody changed it
-        try { h.set({ start: v }); } catch (err) { console.error('trivia: start', err); }
+        try { h.set({ start: v, startMark: newStartMark() }); } catch (err) { console.error('trivia: start', err); }
       }
-      const lvl = v === START_SAME ? (difficultyLevel(h ? gamesStartNow() : null) || Number(cfg.startLevel) || 1)
-        : difficultyLevel(v);
-      ladder.startAt(pid || 'player', GAME, lvl);
+      const lvl = v === START_SAME ? (difficultyLevel(h ? gamesStartNow() : null) || Number(cfg.startLevel) || 1) : stepOf(v);
+      restartAt(pid || 'player', lvl);
+    }
+    // Every subject this player has a level in starts again at `lvl`, except one they set on its own (the nearer choice wins).
+    // One they have not met needs nothing: it reads the start when it is first asked.
+    function restartAt(pid, lvl) {
+      const own = docsOf(pid).own;
+      for (const g of new Set([GAME, ...Object.keys(ladder.ladder()?.players?.[pid]?.games || {})])) {
+        if ((g === GAME || g.startsWith(`${GAME}:`)) && !isHandSet(own, g)) ladder.startAt(pid, g, lvl);
+      }
     }
 
     // ---------------------------------------------------------------------------------------
@@ -1094,7 +1112,7 @@ registerModule(
         ...(q.spell ? spelledOptions(open, { pace: spellPace(cfg) }) : open)];
     };
     const litLine = () => (q && cfg.sayChoice !== false ? spoken(q.options[highlight]) : '');
-    const AFTER_LINES = ['Next question', 'I think this question is wrong'];
+    const AFTER_LINES = ['Next question', 'I think this question is wrong', 'Levels'];
     function rightLines() {
       const lines = ['Correct.'];
       // Once the answer is on screen nothing is left to give away: a spelling question's answer is said as the
@@ -1125,7 +1143,117 @@ registerModule(
       ? `${held.reduce((n, h) => n + h.count, 0)} more waiting behind: ${held.map((h) => esc(h.label)).join(', ')}`
       : '';
 
+    // *** THE LEVELS PAGE (row 2.752). *** Over the question, opened by "Levels" beside the count (and, for a switch, the
+    // last stop after an answer). It is a page and not settings rows because it is a list as long as the bank has subjects, and
+    // because "Start trivia at" sat in the settings since October and nobody was shown it (Crossword's lesson, row 2.745).
+    // ONE BUTTON A SUBJECT, pressed to go round its levels and back to the easiest: with one switch, a pair of minus and plus
+    // would double the walk. Everything on it is a stop, walked one way and wrapping, Done included.
+    // WHOSE: the screen's person's, playing or not; with no person, whoever's turn it is.
+    const levelsPid = () => (ctx.personId ? `person:${ctx.personId}` : (ladder.currentPlayer()?.id || 'player'));
+    const spanAll = () => spanOf(ladderBank.map((b) => b.level));
+    const stepIn = (pid, game) => clampStep(ladder.windowFor(pid, game).floor, subjects.get(game)?.span || spanAll());
+    const overallStep = (pid) => clampStep(subjectStart({ ...docsOf(pid), ladder: ladder.ladder(), pid, game: `${GAME}:`, upgrade })
+      || Number(cfg.startLevel) || 1, spanAll());
+    const levelsStops = () => {
+      const pid = levelsPid();
+      const span = spanAll();
+      const now = overallStep(pid);
+      const { own } = docsOf(pid);
+      const out = [{ act: 'done', label: 'Done' }];
+      for (let s = span.lo; s <= span.hi; s++) out.push({ act: 'start', step: s, label: nameOf(s), on: s === now });
+      if (subjects.size > 1 || !subjects.has(GAME)) {
+        for (const [game, v] of [...subjects].sort((a, b) => a[1].label.localeCompare(b[1].label))) {
+          out.push({ act: 'subject', game, label: v.label, step: stepIn(pid, game), hand: isHandSet(own, game) });
+        }
+        out.push({ act: 'reset', label: `Put every subject back to ${nameOf(now)}` });
+      }
+      return out;
+    };
+    function renderLevels() {
+      const stops = levelsStops();
+      lit = Math.max(0, Math.min(stops.length - 1, lit));
+      const btn = (s, i, cls, inner, more = '') => `<button type="button" class="${cls}" data-lv="${i}"${i === lit ? ' data-on="1"' : ''}${more}>${inner}</button>`;
+      const each = (act, fn) => stops.map((s, i) => (s.act === act ? fn(s, i) : '')).join('');
+      const list = each('subject', (s, i) => `<li>${btn(s, i, 'tv-lv', `<span>${esc(s.label)}</span><b>${esc(nameOf(s.step))}</b>`,
+        `${s.hand ? ' data-hand' : ''} data-game="${esc(s.game)}"`)}</li>`);
+      const top = mount.querySelector('.tv-lvs')?.scrollTop || 0;
+      mount.innerHTML = `
+        <div class="tv tv-levels" data-levels-page>
+          <div class="tv-lvhead"><h3>How hard?</h3>${each('done', (s, i) => btn(s, i, 'tv-lv', 'Done'))}</div>
+          <div class="tv-lvs">
+            <p class="tv-lvsay">Start every subject at:</p>
+            <div class="tv-lvstart">${each('start', (s, i) => btn(s, i, 'tv-lv', esc(s.label), ` aria-pressed="${s.on}"`))}</div>
+            ${list ? `<p class="tv-lvsay">Then each one moves with your answers. Press one to change it yourself.</p>
+              <ul class="tv-lvlist">${list}</ul>${each('reset', (s, i) => btn(s, i, 'tv-contest', esc(s.label)))}` : ''}
+          </div>
+        </div>`;
+      const box = mount.querySelector('.tv-lvs');
+      if (box) box.scrollTop = top;
+      return stops;
+    }
+    const levelLine = (s) => (s.act === 'subject' ? `${s.label}, ${nameOf(s.step)}` : s.act === 'start' ? `Start at ${s.label}` : s.label);
+    function openLevels() {
+      if (!levelled || !ladder || levelsOpen) return;
+      onward.stop();
+      levelsOpen = true;
+      lit = Math.max(0, levelsStops().findIndex((s) => s.on));
+      const stops = renderLevels();
+      say(['How hard?', levelLine(stops[lit])]);
+    }
+    function moveLevels(delta) {
+      const n = levelsStops().length;
+      lit = ((lit + delta) % n + n) % n;
+      const stops = renderLevels();
+      mount.querySelector('[data-lv][data-on]')?.scrollIntoView?.({ block: 'nearest' });
+      if (cfg.sayChoice !== false) say([levelLine(stops[lit])]);
+    }
+    async function pressLevel(i) {
+      const s = levelsStops()[i];
+      if (!s) return;
+      lit = i;
+      if (s.act === 'done') { closeLevels(); return; }
+      const pid = levelsPid();
+      const h = splitStore ? splitStore.ownHandle(pid) : null;
+      try {
+        if (h) await splitStore.ownReady(pid);
+        if (dead || !ladder) return;
+        if (s.act === 'start') {
+          const v = wordOf(s.step);
+          if (!h && pid === 'player') { rawPersonStart = v; state?.set?.({ [PERSON_START_KEY]: v }); }
+          if (h || pid === 'player') await applyPersonStart(v); else restartAt(pid, s.step);
+        } else if (s.act === 'subject') {
+          // Read again: a second press can arrive before the first one's page is drawn.
+          const span = subjects.get(s.game).span;
+          const from = stepIn(pid, s.game);
+          const to = from >= span.hi ? span.lo : from + 1;
+          if (h) h.set({ gameStarts: { ...(h.get?.()?.gameStarts || {}), [s.game]: { start: wordOf(to), mark: newStartMark() } } });
+          ladder.startAt(pid, s.game, to);
+        } else if (s.act === 'reset') {
+          const to = overallStep(pid);
+          if (h) h.set({ gameStarts: {}, startMark: newStartMark() });
+          restartAt(pid, to);
+        }
+      } catch (err) { console.error('trivia: levels', err); }
+      if (dead || !levelsOpen) return;
+      const stops = renderLevels();
+      say([levelLine(stops[Math.min(lit, stops.length - 1)])]);
+    }
+    // Back to the game. A question nobody has touched yet is picked again, at the level just chosen.
+    function closeLevels() {
+      levelsOpen = false;
+      if (levelled && q && answered === null && !misses.length) { deck[at] = null; lastSubject = null; show(at, { count: false }); }
+      else render();
+    }
+    // Nobody has said, and there is nothing yet to go by: the button asks, instead of naming a page.
+    const levelUnset = () => {
+      const pid = levelsPid();
+      const { own, games } = docsOf(pid);
+      return !stepOf(own?.start) && !START_WORDS.includes(games?.start)
+        && !Object.keys(ladder.ladder()?.players?.[pid]?.games || {}).some((g) => g.startsWith(GAME));
+    };
+
     function render() {
+      if (levelsOpen && levelled && ladder) { renderLevels(); return; }
       if (!q) {
         // *** THE LINK BACK, UNLESS EVERYTHING IS SIMPLY GATED. *** A deck that is empty because
         // a lesson has not been watched yet is not a bank that was never written — saying "add
@@ -1158,8 +1286,10 @@ registerModule(
         !!score?.shownElsewhere());
       mount.innerHTML = `
         <div class="tv">
-          <p class="tv-count">${at + 1} of ${deck.length}${own
-            ? ` <span class="tv-score">· ${rightCount} right</span>` : ''}</p>
+          <p class="tv-count${levelled ? ' tv-withbtn' : ''}">${at + 1} of ${deck.length}${own
+            ? ` <span class="tv-score">· ${rightCount} right</span>` : ''}${levelled && subjectOf(deck[at])
+            ? ` <span data-subject>· ${esc(subjectOf(deck[at]))}</span>` : ''}${levelled
+            ? `<button type="button" class="tv-levelbtn" data-levels${done && after === 2 ? ' data-on="1"' : ''}>${levelUnset() ? 'Set your level' : 'Levels'}</button>` : ''}</p>
           ${held.length ? `<p class="tv-held" data-held>${heldNote()}</p>` : ''}
           ${pictureHtml(q, done)}
           <h3 class="tv-q">${turnChip(done)}${esc(q.question)}</h3>
@@ -1209,7 +1339,7 @@ registerModule(
     // "Show each player's level" on. Before the answer it is whoever is answering; after, whoever just did.
     function turnChip(done) {
       if (!levelled || !ladder) return '';
-      const html = ladder.turnHtml({ phase: done ? 'answer' : 'ask' }, GAME);
+      const html = ladder.turnHtml({ phase: done ? 'answer' : 'ask' }, gameOf(deck[at]));
       if (html) ensureQuizStyle(mount.ownerDocument);
       return html;
     }
@@ -1397,21 +1527,21 @@ registerModule(
       img.onerror = () => done('failed');
       img.src = url;
     }
-    function candidates(pool, maxLevel) {
+    function candidates(pool) {
       const out = contests ? contests.held() : null;
       return pool.filter((b) => !(out && out.size && isHeldItem(b, out)) && !isFlaggedItem(b) && pictureReady(b)).map((b) => {
         const id = idOf.get(b) || triviaId(b);
         const r = ladder.questionRow({ id, level: itemLevel(b) || UNLEVELLED }).rating;
-        return { id, item: b, level: Math.min(levelOf(r, TRIVIA_RATING), maxLevel) };
+        const game = gameOf(b);
+        return { id, item: b, game, level: Math.min(levelOf(r, TRIVIA_RATING), subjects.get(game)?.span.qHi ?? DIFFICULTY_LEVELS.hard) };
       });
     }
     // "Seen": answered or skipped this sitting, or in the player's memory from earlier ones (../asked_memory.js, row
     // 2.173). When every question is seen, the older half of the memory is forgotten, so those come round first.
     function pickNext() {
       const p = ladder.currentPlayer();
-      const win = ladder.windowFor(p.id, GAME);
       const never = new Set(deck.filter(Boolean).map((b) => idFor(b)));
-      const cands = candidates(roundPool, win.maxLevel);
+      const cands = candidates(roundPool);
       const sitting = seenBy[p.id] || new Set();
       const avoid = { has: (id) => sitting.has(id) || !!asked?.has(p.id, id) };
       // (row 2.175) Not when there are no candidates at all: every question may be waiting on its picture, and an empty list
@@ -1419,15 +1549,23 @@ registerModule(
       for (let i = 0; i < 12 && asked && asked.size(p.id) && cands.length && cands.every((c) => avoid.has(c.id) || never.has(c.id)); i++) {
         asked.forgetOldest(p.id);
       }
-      const pick = pickNear(cands, { lo: win.lo, hi: win.hi,
-        playerRating: ladder.playerRow(p.id, GAME).rating, avoid, never, rand,
-        rating: TRIVIA_RATING, poolOf: (c) => c.item?.pool || '' });
+      // THE SUBJECT FIRST (row 2.752), then a question at this player's level in it.
+      const groups = [...new Set(cands.map((c) => c.game))].map((game) => {
+        const win = questionWindow(ladder.windowFor(p.id, game).floor, cfg.levelsAtOnce, subjects.get(game)?.span || spanAll());
+        const list = cands.filter((c) => c.game === game);
+        return { game, win, list,
+          fresh: list.filter((c) => c.level >= win.lo && c.level <= win.hi && !avoid.has(c.id) && !never.has(c.id)).length };
+      });
+      const g = groups.length > 1 ? pickSubject(groups, { last: lastSubject, rand }) : groups[0];
+      if (!g) return null;
+      lastSubject = g.game;
+      const pick = pickNear(g.list, { lo: g.win.lo, hi: g.win.hi, avoid, never, rand, poolOf: (c) => c.item?.pool || '' });
       return pick ? pick.item : null;
     }
     // Tells the ladder which question is up and for whom (its `deal`, handed the id: "deal THIS question").
     function dealToLadder(row) {
       const id = idFor(row);
-      if (id) ladder.deal(GAME, { again: id });
+      if (id) ladder.deal(gameOf(row), { again: id });
     }
     // One finished question: a right answer (clean, or after misses: "helped"), or a skip (counted as missed,
     // as in every game on the ladder). Moves both ratings and, by Mike's thresholds, the player's floor.
@@ -1479,7 +1617,7 @@ registerModule(
       // because the audio that matters is what happens between the two.
       recorder?.mark?.(q ? q.answer : '', { event: 'asked', question: q?.question || '' });
       // Read once it is up (SPEECH, above). Silent until somebody has pressed the game once.
-      if (q) say(questionLines());
+      if (q && !levelsOpen) say(questionLines());
     }
 
     // ONE SWITCH, WALKED IN ONE DIRECTION, WRAPPING — the rule from module-input-spec, and the
@@ -1506,15 +1644,15 @@ registerModule(
     // left there is nothing to walk, so `next` advances, exactly as it always did.
     function moveAfter(delta) {
       if (!q || answered === null) return;
-      const stops = contested ? 1 : 2;
-      if (stops === 1) { advance(); return; }
-      after = ((after + delta) % stops + stops) % stops;
+      const stops = [0, ...(contested ? [] : [1]), ...(levelled ? [2] : [])];
+      if (stops.length === 1) { advance(); return; }
+      after = stops[((stops.indexOf(after) + delta) % stops.length + stops.length) % stops.length];
       render();
       if (cfg.sayChoice !== false) say([AFTER_LINES[after]]);
     }
 
     function pressAfter() {
-      if (after === 1 && !contested) contest(); else advance();
+      if (after === 2) openLevels(); else if (after === 1 && !contested) contest(); else advance();
     }
 
     // Records the contest and says thank you. Nothing else changes: the answer stays recorded, the
@@ -1709,7 +1847,15 @@ registerModule(
       bank = next;
       // What the ladder rates: every row with its id and the level it was written for (1 when none).
       idOf = new Map(bank.map((b) => [b, triviaId(b)]));
-      ladderBank = bank.map((b) => ({ id: idOf.get(b), level: itemLevel(b) || UNLEVELLED }));
+      ladderBank = bank.map((b) => ({ id: idOf.get(b), level: itemLevel(b) || UNLEVELLED, game: gameOf(b) }));
+      // The subjects here, and the levels each has questions for. Questions that name none are one group together.
+      subjects = new Map();
+      bank.forEach((b, i) => {
+        const g = ladderBank[i].game;
+        if (!subjects.has(g)) subjects.set(g, { label: subjectOf(b) || 'Other questions', levels: [] });
+        subjects.get(g).levels.push(ladderBank[i].level);
+      });
+      for (const v of subjects.values()) { v.span = spanOf(v.levels); delete v.levels; }
       if (!deck.length || changed) newRound();
     }
 
@@ -1799,6 +1945,7 @@ registerModule(
       __probe: () => ({ at, answered, misses: [...misses], worth: worth(misses.length), askedAt,
         highlight, streak, deck: deck.length, after, contested, reviewMark, linksHere,
                         question: q ? { ...q } : null, bank: bank.length,
+                        subject: levelled ? subjectOf(deck[at]) : '', levelsOpen,
                         levelled, level: levelled && deck[at] ? itemLevel(deck[at]) : null }),
       __reviews: () => reviews,
       // The bank read again mid-round, as a reviews poll or a late pack does (row 2.173's stale-id repeat).
@@ -1845,7 +1992,9 @@ registerModule(
         try {
           ladder = createAdaptiveSession({
             cfg: () => ({ ...cfg, review: 'off', aiWrite: 'off' }),
-            bankFor: () => ladderBank,
+            bankFor: (game) => (game && game !== GAME ? ladderBank.filter((b) => b.game === game) : ladderBank),
+            spanFor: (game) => subjects.get(game)?.span || spanAll(),
+            levelName: (n, game) => nameOf(clampStep(n, subjects.get(game)?.span || spanAll())),
             store, rand, now,
             // VERY EASY MOVED EVERY LEVEL NUMBER UP ONE (above): ratings read on Trivia's scale, and a row saved
             // before it has its floor moved up once.
@@ -1853,16 +2002,10 @@ registerModule(
             personId: () => ctx.personId || null,
             // "Start trivia at": the person's own; on a screen with no person, the panel's, for its one player.
             // Their own word; else, following, their usual starting level.
-            startFor: (pid) => {
-              if (ctx.personId && pid === `person:${ctx.personId}`) {
-                return difficultyLevel(followsGames() ? gamesStartNow() : personStartNow());
-              }
-              if (pid === 'player') return difficultyLevel(rawPersonStart);
-              return otherStart(pid);   // players: somebody else picked from this login
-            },
+            // In each subject: the level set for it, else the one level they had before, else their start (../trivia_levels.js).
+            startFor: (pid, game) => subjectStart({ ...docsOf(pid), ladder: ladder?.ladder(), pid, game: game || GAME, upgrade }),
             // Following their usual start, a change to it starts them again here too (adaptive_play.js `startMark`).
-            startMark: (pid) => (ctx.personId && pid === `person:${ctx.personId}` ? (followsGames() ? gamesMarkNow() : null)
-              : otherMark(pid)),
+            startMark: (pid, game) => { const d = docsOf(pid); return subjectMark(d.own, d.games, game || GAME); },
             playersHost: ctx.screenPlayers || null,   // players: the screen's players (player_picker.js)
             onChange: () => firstAgain(),
           });
@@ -1928,15 +2071,21 @@ registerModule(
         // Each of them is the player's press, so each opens the voice (SPEECH: the first press is the start).
         bus.subscribe('trivia/next', () => {
           const fresh = openVoice();
+          if (levelsOpen) return moveLevels(1);
           return answered === null ? moveHighlight(1, { fresh }) : advance();
         });
         bus.subscribe('trivia/prev', () => {
           onward.stop();      // walking the stops after an answer: somebody is there, so it waits for them
           const fresh = openVoice();
+          if (levelsOpen) return moveLevels(-1);
           return answered === null ? moveHighlight(-1, { fresh }) : moveAfter(-1);
         });
-        bus.subscribe('trivia/select', () => { openVoice(); return answered === null ? choose(highlight) : pressAfter(); });
-        bus.subscribe('trivia/skip', () => { openVoice(); advance(); });
+        bus.subscribe('trivia/select', () => {
+          openVoice();
+          if (levelsOpen) return pressLevel(lit);
+          return answered === null ? choose(highlight) : pressAfter();
+        });
+        bus.subscribe('trivia/skip', () => { openVoice(); if (levelsOpen) closeLevels(); else advance(); });
 
         // Named so destroy() can take it off again: the mount is the HOST's element, and a host
         // that reuses it for the next module must not inherit a Trivia click handler.
@@ -1945,6 +2094,8 @@ registerModule(
           if (!t) return;
           // The player's taps open the voice; the reviewer's ✓ / ✗ / Save note below do not (SPEECH).
           if (t.dataset.opt != null) { openVoice(); return choose(Number(t.dataset.opt)); }
+          if (t.hasAttribute('data-levels')) { openVoice(); return openLevels(); }
+          if (t.dataset.lv != null) { openVoice(); return pressLevel(Number(t.dataset.lv)); }
           if (t.hasAttribute('data-next')) { openVoice(); return advance(); }
           if (t.hasAttribute('data-contest')) { openVoice(); return contest(); }
           if (t.hasAttribute('data-review-fine')) return reviewFine();

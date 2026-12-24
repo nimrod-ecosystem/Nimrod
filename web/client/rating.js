@@ -262,7 +262,8 @@ export function stepFloor({ floor = 1, recent = [] } = {}, score = 0, o = {}) {
   const f = Math.max(1, Math.floor(num(floor, 1)));
   const dir = judgeWindow(next, { ...c, level: f });
   if (dir === 'up' && f < top) return { floor: f + 1, recent: [], moved: 'up' };
-  if (dir === 'down' && f > 1) return { floor: f - 1, recent: [], moved: 'down' };
+  // `minLevel`: the lowest level the game has anything at (Trivia's subjects have no "very easy" questions).
+  if (dir === 'down' && f > Math.max(1, Math.floor(num(c.minLevel, 1)))) return { floor: f - 1, recent: [], moved: 'down' };
   return { floor: f, recent: next, moved: null };
 }
 

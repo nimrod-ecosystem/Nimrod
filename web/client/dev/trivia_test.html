@@ -1502,10 +1502,8 @@ Shared Q | Shared A` });
     const cands = [1, 2, 3].flatMap((l) => [0, 1].map((n) => C(l, n)));
     const ids = (lv) => new Set(cands.filter((c) => c.level === lv).map((c) => c.id));
     const at = (o) => pickNear(cands, { rand: () => 0, ...o })?.level;
-    check('*** a new player (rating 1000, window 1..2): the easy level, the one nearest 80% expected ***',
-      at({ lo: 1, hi: 2, playerRating: 1000 }) === 1);
-    check('...a strong one in the same window (rating 1450): the harder level is nearer 80%, so medium',
-      at({ lo: 1, hi: 2, playerRating: 1450 }) === 2);
+    check('*** the two levels of a window are asked evenly: one half of the draws is each (row 2.752) ***',
+      at({ lo: 1, hi: 2, rand: () => 0.49 }) === 2 && at({ lo: 1, hi: 2, rand: () => 0.51 }) === 1);
     check('every easy one seen this sitting: the other level in the window', at({ lo: 1, hi: 2, avoid: ids(1) }) === 2);
     check('*** at the top (window 3..3) with every hard one seen: the nearest level below, medium — not starved ***',
       at({ lo: 3, hi: 3, playerRating: 1600, avoid: ids(3) }) === 2);
@@ -1564,13 +1562,11 @@ Shared Q | Shared A` });
       check('...the same curve rating.js states for a four-level game (easy now steps up from about 83%, hard 70/50)',
         Math.abs(thresholdsAt(2, 4).up - (0.9 - 0.2 / 3)) < 1e-9 && Math.abs(thresholdsAt(4, 4).down - 0.5) < 1e-9);
       const levels = play(r, 10);
-      check('*** a new player\'s first four questions are the four very easy ones ***',
-        JSON.stringify(levels.slice(0, 4)) === '[1,1,1,1]', JSON.stringify(levels));
-      check('...then easy (the rest of the window), then medium (nearest outside it), never a repeat in the round',
-        JSON.stringify(levels.slice(4)) === '[2,2,2,2,3,3]', JSON.stringify(levels));
+      check('*** a new player starts on very easy, and every three right in a row is a level up while it finds them ***',
+        JSON.stringify(levels) === '[1,1,1,2,2,2,3,3,3,4]', JSON.stringify(levels));
       const pr = L.playerRow('person:taylor', 'trivia');
-      check('*** ten right at the easiest level: 100% is past 90%, so the floor stepped up to 2 ***',
-        pr.floor === 2 && pr.n === 10 && pr.rating > 850 && pr.lv === TRIVIA_LEVELS_VERSION, JSON.stringify(pr));
+      check('*** nine right: three steps up, so they are at hard ***',
+        pr.floor === 4 && pr.n === 10 && pr.rating > 850 && pr.lv === TRIVIA_LEVELS_VERSION, JSON.stringify(pr));
       check('the next round deals from the new window (level 2 and up)', r.probe().level >= 2, String(r.probe().level));
       const saved = lr.get().ladder;
       check('*** it is saved, under the screen\'s person, in Trivia\'s own row ***',
@@ -1712,8 +1708,8 @@ Shared Q | Shared A` });
       check('...not "Missed questions come back" nor the AI writer (nothing here would read them)',
         !keys.includes('review') && !keys.includes('aiWrite') && !keys.includes('aiWhenFewer'));
       const start = rows.find((f) => f.key === 'startLevel');
-      check('a new player starts at level 1 (very easy) by default, of four (a pack\'s four words)',
-        start.default === 1 && JSON.stringify(start.options.map((o) => o.value)) === '[1,2,3,4]', JSON.stringify(start));
+      check('a new player starts at level 1 (very easy) by default, of five with names (row 2.752: Expert)',
+        start.default === 1 && JSON.stringify(start.options.map((o) => o.label)) === '["Very easy","Easy","Medium","Hard","Expert"]', JSON.stringify(start));
       check('hidden for "Written questions" (no levels there), shown for a pack',
         rows.find((f) => f.key === 'adapt').appliesWhen({ contentSource: 'bank' }) === false
         && rows.find((f) => f.key === 'adapt').appliesWhen({ contentSource: 'pack' }) === true);
@@ -1806,8 +1802,8 @@ Shared Q | Shared A` });
       play(a, 10);
       await sleep(10);
       const mine = prow(people, 'pat');
-      check('*** ten answers: the level is kept WITH THE PERSON (their own row), floor 2 ***',
-        mine?.n === 10 && mine.floor === 2, JSON.stringify(mine));
+      check('*** ten answers: the level is kept WITH THE PERSON (their own row) ***',
+        mine?.n === 10 && mine.floor === 4, JSON.stringify(mine));
       check('*** ...and not on the screen\'s row, which keeps the questions\' ratings ***',
         !screenA.get().ladder?.players?.['person:pat'] && Object.keys(screenA.get().ladder?.questions || {}).length >= 10,
         JSON.stringify(screenA.get().ladder?.players));
@@ -1817,8 +1813,8 @@ Shared Q | Shared A` });
       await sleep(30);
       // (Their floor, not the question's level: the ten they answered on screen A are remembered too (row 2.173), so on a
       // twelve-question bank the first one here is one of the two they have not met, which are hard.)
-      check('*** the same person on ANOTHER screen starts where they left off (floor 2), not over ***',
-        b.inst.impl.__ladder().playerRow('person:pat', 'trivia').floor === 2 && b.inst.impl.__ladder().playerRow('person:pat', 'trivia').n === 10,
+      check('*** the same person on ANOTHER screen starts where they left off, not over ***',
+        b.inst.impl.__ladder().playerRow('person:pat', 'trivia').floor === 4 && b.inst.impl.__ladder().playerRow('person:pat', 'trivia').n === 10,
         JSON.stringify([b.probe().level, b.inst.impl.__ladder().playerRow('person:pat', 'trivia')]));
       check('...and is not asked one of the ten they answered there (row 2.173)', b.probe().level === 4, String(b.probe().level));
       b.inst.destroy();
@@ -1887,9 +1883,9 @@ Shared Q | Shared A` });
       // *** "START TRIVIA AT": somebody older starts above the easy end. ***
       const rows = getManifest('trivia').settings || [];
       const st = rows.find((f) => f.key === PERSON_START_KEY);
-      check('a "Start trivia at" row: their usual starting level (the default), very easy, easy, medium, hard; standard',
+      check('a "Start trivia at" row: their usual starting level (the default), very easy, easy, medium, hard, expert; standard',
         st && st.default === 'same' && st.options[0].label === 'Their usual starting level'
-        && JSON.stringify(st.options.map((o) => o.value)) === '["same","very easy","easy","medium","hard"]' && st.level === 'standard', JSON.stringify(st));
+        && JSON.stringify(st.options.map((o) => o.value)) === '["same","very easy","easy","medium","hard","expert"]' && st.level === 'standard', JSON.stringify(st));
       check('...and no "Start this game at" row too in Trivia\'s menu', rows.filter((f) => f.key === PERSON_START_KEY).length === 1
         && !rows.some((f) => f.key === 'gameStart'));
       const people = peopleRows({ 'pat:ratings_trivia': { start: 'medium' } });
@@ -1975,6 +1971,148 @@ Shared Q | Shared A` });
       check('*** two Trivia panels on one row: both players\' progress is there (3 answers each) ***',
         pl['name:ann']?.games?.trivia?.n === 3 && pl['name:bob']?.games?.trivia?.n === 3, JSON.stringify(pl));
       a.inst.destroy(); b.inst.destroy();
+    }
+  }
+
+  // =====================================================================================
+  section('*** a level for each subject (Mike, 2026-12-23: "your difficulty in this category", row 2.752) ***');
+  {
+    const { stepOf, nameOf, subjectOf, gameOf, spanOf, questionWindow, pickSubject, subjectStart } = await import('../trivia_levels.js');
+    check('four names from three marks: Easy is easy, Medium and Hard are that and the one below, Expert is only hard',
+      (() => { const sp = spanOf([2, 3, 4]); const w = (n) => Object.values(questionWindow(stepOf(n), 2, sp)).join();
+        return w('easy') === '2,2' && w('medium') === '2,3' && w('hard') === '3,4' && w('expert') === '4,4' && sp.lo === 2 && sp.hi === 5; })());
+    check('a subject with no hard questions tops out at Hard, which is its medium ones only', JSON.stringify(spanOf([2, 3])) === '{"qLo":2,"qHi":3,"lo":2,"hi":4}'
+      && Object.values(questionWindow(5, 2, spanOf([2, 3]))).join() === '3,3');
+    check('the subject: the pack\'s category; the tiny groups join a neighbour; none named is plain trivia',
+      gameOf({ category: 'Film and TV' }) === 'trivia:film-and-tv' && subjectOf({ category: 'Literature' }) === 'Words'
+      && gameOf({ category: 'Arithmetic' }) === 'trivia:math' && gameOf({}) === 'trivia');
+    check('the next subject: one with something new at their level, not the same twice running, any when none has',
+      pickSubject([{ game: 'a', fresh: 1 }, { game: 'b', fresh: 0 }, { game: 'c', fresh: 2 }], { last: 'a', rand: () => 0 }).game === 'c'
+      && pickSubject([{ game: 'a', fresh: 1 }, { game: 'b', fresh: 0 }], { last: 'a', rand: () => 0 }).game === 'a'
+      && pickSubject([{ game: 'b', fresh: 0 }], { rand: () => 0 }).game === 'b');
+
+    const liveRow = (init = {}) => { let d = JSON.parse(JSON.stringify(init)); const subs = new Set();
+      return { get: () => d, set: (p) => { d = { ...d, ...p }; for (const f of [...subs]) f(d); },
+        load: async () => d, flush: async () => {}, startPolling() {}, destroy() {},
+        subscribe: (fn) => { subs.add(fn); return () => subs.delete(fn); } }; };
+    const people = (seed = {}) => { const rows = {}; return { rows, make: (pid, key) => (rows[`${pid}:${key}`] ||= liveRow(seed[`${pid}:${key}`] || {})),
+      mine: () => rows['pat:ratings_trivia'].get() }; };
+    const Q = (cat, d, n) => ({ question: `${cat} ${d} ${n}?`, answer: `${d} A${n}`, wrong: [`x${n}`, `y${n}`, `z${n}`], difficulty: d, category: cat });
+    const BANK = ['Music', 'Sports'].flatMap((c) => ['easy', 'medium', 'hard'].flatMap((d) => Array.from({ length: 20 }, (_, n) => Q(c, d, n))));
+    let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    const mount = (p, saved = {}, personId = 'pat') => rig({ saved: { bank: BANK, ...saved }, personId, ladderRow: liveRow(), makePersonState: p.make, rand: rnd });
+    const L = (r) => r.inst.impl.__ladder();
+    const at = (r, g) => L(r).playerRow('person:pat', `trivia:${g}`);
+    const press = (r, right) => { const i = r.probe().question.correctIndex;
+      if (!right) r.host.querySelector(`[data-opt="${i === 0 ? 1 : 0}"]`).click();
+      r.host.querySelector(`[data-opt="${i}"]`).click(); };
+    const next = (r) => r.host.querySelector('[data-next]').click();
+    const page = (r) => r.host.querySelector('[data-levels-page]');
+    const lv = (r, g) => r.host.querySelector(`[data-game="trivia:${g}"]`);
+    const stop = (r, text) => [...r.host.querySelectorAll('[data-lv]')].find((b) => b.textContent.trim().startsWith(text));
+
+    {
+      const p = people({ 'pat:ratings_trivia': { start: 'hard' } });
+      const r = mount(p);
+      await sleep(40);
+      check('*** they start every subject at the level they set ***', at(r, 'music').floor === 4 && at(r, 'sports').floor === 4 && r.probe().level >= 3,
+        JSON.stringify([at(r, 'music'), r.probe()]));
+      check('the question says its subject', /Music|Sports/.test(r.host.querySelector('[data-subject]')?.textContent || ''));
+      const asked = [];
+      for (let i = 0; i < 24; i++) { const s = r.probe().subject; asked.push([s, r.probe().level]); press(r, s === 'Music'); next(r); }
+      check('*** knows music, not sports: music goes up to Expert and sports down to Easy, from the same answers ***',
+        at(r, 'music').floor === 5 && at(r, 'sports').floor === 2, JSON.stringify([at(r, 'music'), at(r, 'sports')]));
+      check('...and is asked so: only hard music, only easy sports by the end',
+        asked.slice(-6).every(([s, l]) => (s === 'Music' ? l === 4 : l === 2)), JSON.stringify(asked));
+      check('the subjects take turns', asked.every(([s], i) => !i || s !== asked[i - 1][0]), JSON.stringify(asked.map((a) => a[0])));
+      const g = p.mine().ladder.players['person:pat'].games;
+      check('*** both are on the person\'s one Trivia row (what a joined account would copy) ***', g['trivia:music']?.floor === 5 && g['trivia:sports']?.floor === 2, JSON.stringify(g));
+      r.inst.destroy();
+      const b = mount(p);
+      await sleep(40);
+      check('...and are there on their next screen', at(b, 'music').floor === 5 && at(b, 'sports').floor === 2);
+      b.inst.destroy();
+    }
+    {
+      const p = people({ 'pat:ratings_trivia': { ladder: { v: 1, players: { 'person:pat': { name: '', games: { trivia: { rating: 1300, n: 60, floor: 4, recent: [], review: {}, lv: 2 } } } }, questions: {}, extra: {} } } });
+      const r = mount(p);
+      await sleep(40);
+      check('*** nobody starts over: the one level they had before is where each subject begins ***', at(r, 'music').floor === 4 && at(r, 'sports').floor === 4,
+        JSON.stringify(at(r, 'music')));
+      r.inst.destroy();
+    }
+    {
+      const p = people();
+      const r = mount(p);
+      await sleep(40);
+      const btn = r.host.querySelector('[data-levels]');
+      check('nothing set yet: the button asks', btn?.textContent === 'Set your level', btn?.textContent);
+      btn.click();
+      check('*** "Set your level" opens a page: a start, and every subject with its level ***', !!page(r) && lv(r, 'music')?.textContent.includes('Easy')
+        && ['Easy', 'Medium', 'Hard', 'Expert'].every((n) => stop(r, n)) && !stop(r, 'Very easy'), r.host.textContent);
+      stop(r, 'Expert').click();
+      await sleep(20);
+      check('*** starting at Expert: every subject moves there, and it is written to the person ***', lv(r, 'music').textContent.includes('Expert')
+        && lv(r, 'sports').textContent.includes('Expert') && p.mine().start === 'expert' && stop(r, 'Expert').getAttribute('aria-pressed') === 'true', r.host.textContent);
+      lv(r, 'sports').click();   // past the top is the easiest
+      await sleep(20);
+      check('*** one subject set by hand: the others stay ***', lv(r, 'sports').textContent.includes('Easy') && lv(r, 'music').textContent.includes('Expert')
+        && at(r, 'sports').floor === 2, r.host.textContent);
+      stop(r, 'Medium').click();
+      await sleep(20);
+      check('*** a new overall start moves the others, not the one set by hand ***', lv(r, 'music').textContent.includes('Medium') && lv(r, 'sports').textContent.includes('Easy'), r.host.textContent);
+      stop(r, 'Put every subject back').click();
+      await sleep(20);
+      check('"Put every subject back" lets go of it', lv(r, 'sports').textContent.includes('Medium') && !Object.keys(p.mine().gameStarts || {}).length, r.host.textContent);
+      stop(r, 'Expert').click(); await sleep(20);
+      stop(r, 'Done').click();
+      check('*** Done: back to the question, picked again at the level just chosen ***', !page(r) && r.probe().level === 4, JSON.stringify(r.probe()));
+      check('...and the button names the page now', r.host.querySelector('[data-levels]')?.textContent === 'Levels');
+      for (let i = 0; i < 12; i++) { if (r.probe().level !== 4) break; press(r, true); next(r); }
+      check('*** Expert asks only hard questions ***', r.probe().level === 4, String(r.probe().level));
+      for (let i = 0; i < 6; i++) { press(r, false); next(r); }
+      check('*** and missing them brings it down (a second try used to count as half right, so it never did) ***',
+        at(r, 'music').floor < 5 && at(r, 'sports').floor < 5, JSON.stringify([at(r, 'music'), at(r, 'sports')]));
+      r.inst.destroy();
+    }
+    {
+      // ONE SWITCH: opened from the stops after an answer, walked round, changed, and left.
+      const p = people({ 'pat:ratings_trivia': { start: 'easy' } });
+      const r = mount(p);
+      await sleep(40);
+      press(r, true);
+      const lit = () => r.host.querySelector('[data-on="1"]');
+      for (let i = 0; i < 4 && !lit()?.hasAttribute('data-levels'); i++) r.bus.publish('trivia/prev', {});
+      check('*** by switch: "Levels" is a stop after an answer ***', !!lit()?.hasAttribute('data-levels'), lit()?.textContent);
+      r.bus.publish('trivia/select', {});
+      check('...and opens', !!page(r));
+      const n = r.host.querySelectorAll('[data-lv]').length;
+      const seen = new Set();
+      for (let i = 0; i < n; i++) { seen.add(lit()?.dataset.lv); r.bus.publish('trivia/next', {}); }
+      check('*** one switch reaches every button and comes round again ***', seen.size === n, `${seen.size} of ${n}`);
+      for (let i = 0; i < n && lit() !== lv(r, 'music'); i++) r.bus.publish('trivia/next', {});
+      r.bus.publish('trivia/select', {});
+      await sleep(20);
+      check('...a press on a subject moves it a level, and stays on it', lv(r, 'music').textContent.includes('Medium') && lit() === lv(r, 'music'), r.host.textContent);
+      for (let i = 0; i < n && !lit()?.textContent.includes('Done'); i++) r.bus.publish('trivia/next', {});
+      r.bus.publish('trivia/select', {});
+      check('*** ...and Done leaves, to the answered question ***', !page(r) && r.probe().answered !== null, JSON.stringify(r.probe()));
+      r.bus.publish('trivia/next', {});
+      check('...which goes on as before', r.probe().question && !page(r));
+      r.inst.destroy();
+    }
+    {
+      const r = rig({ saved: { bank: BANK, players: 'Ann, Bob' }, ladderRow: liveRow(), rand: rnd });
+      await sleep(40);
+      r.host.querySelector('[data-levels]').click();
+      stop(r, 'Hard').click(); await sleep(20);
+      check('two typed-in players: the page is the one whose turn it is', L(r).playerRow('name:ann', 'trivia').floor === 4 && L(r).playerRow('name:bob', 'trivia').floor < 4,
+        JSON.stringify(L(r).ladder().players));
+      r.inst.destroy();
+      const w = rig({});
+      await sleep(20);
+      check('written questions with no levels: no button', !w.host.querySelector('[data-levels]'));
+      w.inst.destroy();
     }
   }
 

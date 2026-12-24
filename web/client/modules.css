@@ -1441,6 +1441,27 @@ body[data-hide-system-cursor="1"], body[data-hide-system-cursor="1"] * { cursor:
  */
 .tv { padding: 14px 16px; }
 .tv-count { margin: 0 0 4px; font-size: .82rem; color: var(--text-muted, #5d7064); }
+/* A LEVEL FOR EACH SUBJECT (row 2.752): the button beside the count, and the page it opens. The lit stop is an outline and an
+   arrow, as the after-answer stops are, never colour alone. 44px: a finger's width. */
+.tv-count.tv-withbtn { display: flex; flex-wrap: wrap; align-items: center; gap: 0 .35em; }
+.tv-levelbtn { min-height: 44px; margin-left: auto; padding: 6px 14px; font-size: .92rem; border-radius: 10px;
+  border: 1px solid var(--border, #e4e0c2); background: transparent; color: var(--link, #105666); cursor: pointer; }
+.tv-levels { display: flex; flex-direction: column; height: 100%; min-height: 0; box-sizing: border-box; }
+.tv-lvhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.tv-lvhead h3 { margin: 0; font-size: 1.35rem; }
+.tv-lvs { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 4px; }
+.tv-lvsay { margin: 10px 0 8px; max-width: 60ch; }
+.tv-lvstart { display: flex; flex-wrap: wrap; gap: 8px; }
+.tv-lvlist { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr)); }
+.tv-lv { min-height: 48px; padding: 8px 14px; font-size: 1rem; border-radius: 10px; cursor: pointer;
+  border: 2px solid var(--border, #e4e0c2); background: var(--surface, #fff); color: var(--text, #0A3323); }
+.tv-lvlist .tv-lv { width: 100%; display: flex; align-items: center; gap: 10px; text-align: left; }
+.tv-lvlist .tv-lv b { margin-left: auto; }
+.tv-lvlist .tv-lv[data-hand] b::after { content: " (set)"; font-weight: 400; }
+.tv-lv[aria-pressed="true"] { border-color: var(--accent); background: var(--ok-surface); font-weight: 700; }
+.tv-lv[aria-pressed="true"]::after { content: " \2713"; }
+.tv-lv[data-on="1"], .tv-levelbtn[data-on="1"] { outline: 3px solid var(--scan-ring, var(--focus, var(--link, #105666))); outline-offset: 2px; }
+.tv-lv[data-on="1"]::before, .tv-levelbtn[data-on="1"]::before { content: "\25B8\00a0"; }
 /* THE SCORE, when somebody has turned it on. Same weight as the question count beside it and
    deliberately not louder: it is a fact about the round, not a verdict about the person, and
    the moment it is the brightest thing on the panel it starts reading as one. */

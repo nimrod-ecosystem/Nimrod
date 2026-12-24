@@ -275,6 +275,7 @@ export function playableBank(pack, map, { includeUnreviewed = false, packId = ''
     // its level like any pack question. Open ones carry it too; Trivia does not use it while reviewing.
     const level = difficultyLevel(item.difficulty);
     if (level) row.level = level;
+    if (item.category) row.category = item.category;   // its subject, for Trivia's level in each (trivia_levels.js)
     // `spell` (2026-10-07, spell_aloud.js): a spelling question, its answers read aloud letter by letter.
     if (item.spell === true) row.spell = true;
     // `answerKind` (2026-10-07, row 2.63): 'person' or 'character' when the answer is one (Name that person draws these).
