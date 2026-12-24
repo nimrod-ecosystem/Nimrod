@@ -371,6 +371,9 @@ export function createVoiceOpen({
   /** What a SPEECH_OPEN_TOPIC request does. Returns what happened, for a suite. */
   function handle(req) {
     const r = req && typeof req === 'object' ? req : {};
+    // (row 2.767) A panel that asks can tell somebody is here to answer (the game jam's Play: a page with no screen shell
+    // opens the game's own page instead).
+    if (typeof r.claim === 'function') { try { r.claim(); } catch (err) { console.error('voice open: claim', err); } }
     const done = (result, line = null) => { if (line) speak(line); last = { ...result, line }; return last; };
     const list = modules();
     const entry = r.module ? list.find((e) => e.id === r.module) : null;

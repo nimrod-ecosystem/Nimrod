@@ -195,6 +195,8 @@ export const SUITES = [
   'brickdrop',
   // row 2.754 (2026-12-24): Relay Run and the things it earns.
   'relay_run',
+  // row 2.767 (2026-12-24): the game jam and its vote.
+  'game_jam',
   // 2026-10-06: Quiz mix - every kind of question round by round, each player at their own level, on the shared draw.
   'quiz_mix',
   // 2026-10-06: Quiz mix played together - with another screen or on a call (game_room.js; game_rooms.py on the server).

@@ -1013,6 +1013,14 @@ class _Store:
             cur.execute(self._q("UPDATE links SET broken_at=?, broken_by=? WHERE id=?"), (ts, broken_by, lid))
         return 1
 
+    def jam_votes(self, key: str) -> list[tuple[str, dict]]:
+        """Everybody's row of game jam votes (game_jam.py), each with whose profile it is: a card's is its home's."""
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT p.id, p.home_id, s.data FROM state s JOIN people p "
+                                "ON p.account_id = s.user_id AND s.profile_id = CAST(? AS TEXT) || p.id WHERE s.key=?"),
+                        (person_scope(""), key))
+            return [(r[1] or r[0], json.loads(r[2])) for r in cur.fetchall()]
+
     # -- game scores on their way to a connected person (score_pass.py, row 2.727) -------------------------------
 
     def _scores_upsert(self, cur, link_id: str, person_id: str, subject_id: str, game: str, ts: str) -> None:

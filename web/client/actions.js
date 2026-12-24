@@ -820,6 +820,7 @@ export const MODULE_VERBS = {
                    left: 'brickdrop/left', right: 'brickdrop/right', up: 'brickdrop/turn', down: 'brickdrop/drop',
                    launch: 'brickdrop/drop', stop: 'brickdrop/stop', pause: 'brickdrop/pause', play: 'brickdrop/resume' },
   // Relay Run (row 2.754): one press is the whole game, so every "go" verb jumps.
+  game_jam:      { next: 'game_jam/next', prev: 'game_jam/prev', select: 'game_jam/select' },   // (row 2.767)
   relay_run:     { select: 'relay_run/select', next: 'relay_run/next', up: 'relay_run/jump', launch: 'relay_run/jump',
                    back: 'relay_run/back', pause: 'relay_run/pause', play: 'relay_run/resume' },
   // brick builder (2026-10-09): next / prev walk every button (the light), select presses the lit one (or puts the part

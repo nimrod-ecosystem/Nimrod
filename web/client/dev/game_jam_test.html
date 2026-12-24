@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>game_jam — the games, and the vote — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .host{width:860px;height:420px;margin-top:12px;border:1px solid #e4e0c2}
+</style>
+</head>
+<body>
+<h1>game_jam — row 2.767</h1>
+<div id="summary">running…</div>
+<div id="host" class="host"></div>
+<div id="results"></div>
+<script type="module">
+import '../modules/game_jam.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { verbsFor } from '../actions.js';
+import { SPEECH_OPEN_TOPIC } from '../input_speech.js';
+import { createVoiceOpen } from '../voice_open.js';
+import { JAM_GAMES, VOTES_KEY, RESULTS_URL, keptOf, withVote, countWords } from '../jam_games.js';
+import { CATALOG } from '../modules_catalog.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const J = JSON.stringify;
+const wait = (ms = 0) => new Promise((r) => setTimeout(r, ms));
+const GAMES = [
+  { type: 'marbles', title: 'Marbles', line: 'Roll one down the hill and see where it stops.', by: 'Pebble' },
+  { type: 'kites', title: 'Kites', line: 'One press for wind. That is all a kite wants.', by: 'Breeze' },
+  { type: 'soup', title: 'Soup', line: 'Put things in a pot. Somebody will eat it.', by: 'Ladle' },
+];
+function fakeRow(initial = {}, { fail = false } = {}) {
+  let v = { ...initial }; const subs = new Set();
+  return { load: async () => { if (fail) throw new Error('offline'); return v; }, get: () => v, set(p) { v = { ...v, ...p }; for (const f of [...subs]) f(v); },
+    flush: async () => {}, subscribe(f) { subs.add(f); return () => subs.delete(f); }, startPolling() {}, destroy() {} };
+}
+async function open(host, { row = fakeRow(), others = {}, personId = 'p1', bus = createBus() } = {}) {
+  const went = [], asked = [];
+  const inst = mountModule('game_jam', { mount: host, bus, state: fakeRow(), events: null, user: null, profileId: 'd', personId, instanceId: 'j1',
+    jamGames: GAMES, navigate: (u) => went.push(u),
+    makePersonState: (pid, key) => { asked.push([pid, key]); return row; },
+    fetchImpl: async (url) => { asked.push(url);
+      const games = { ...others }; const mine = keptOf(row.get(), GAMES);
+      for (const g of mine) games[g] = (games[g] || 0) + 1;
+      return { ok: true, status: 200, json: async () => ({ games, voters: 1 + (mine.length ? 1 : 0) }) }; } });
+  await inst.init?.();
+  await wait(20);
+  const press = (v) => { bus.publish(`game_jam/${v}`, {}); };
+  return { inst, bus, row, went, asked, press, $: (s) => host.querySelector(s), $$: (s) => [...host.querySelectorAll(s)] };
+}
+const host = document.getElementById('host');
+const spare = () => { const d = document.createElement('div'); d.className = 'host'; document.body.append(d); return d; };
+
+try {
+  check('the row and its counts, on their own', J(keptOf({ votes: { soup: true, gone: true, kites: false } }, GAMES)) === '["soup"]'
+    && J(withVote({ votes: { soup: true } }, 'kites', true)) === '{"soup":true,"kites":true}' && J(withVote({ votes: { soup: true } }, 'soup', false)) === '{}'
+    && countWords(1, 3) === '1 of 3 people wants to keep it' && countWords(2, 3) === '2 of 3 people want to keep it' && countWords(0, 2) === 'No votes yet');
+  check('every real game has its four words, and none is listed twice', JAM_GAMES.every((g) => g.type && g.title && g.line && g.by && g.line.length <= 100)
+    && new Set(JAM_GAMES.map((g) => g.type)).size === JAM_GAMES.length, J(JAM_GAMES));
+
+  const a = await open(host, { others: { kites: 1 } });
+  check('every game shows its name, its line and who made it', GAMES.every((g) => [g.title, g.line, `by ${g.by}`].every((t) => host.textContent.includes(t))));
+  check('the votes are the person’s own row', J(a.asked[0]) === J(['p1', VOTES_KEY]) && a.asked.includes(RESULTS_URL));
+  check('*** no counts before this person votes ***', a.$$('[data-count]').every((e) => e.textContent === ''));
+  a.press('next'); a.press('next');
+  check('a switch walks Play and Keep, game by game', a.$('.is-scan')?.dataset.keep === 'marbles');
+  a.press('select'); await wait(20);
+  check('*** one press keeps it, and the counts show ***', J(a.row.get().votes) === '{"marbles":true}' && a.$('[data-game="marbles"] [data-count]').textContent === '1 of 2 people wants to keep it'
+    && a.$('[data-game="kites"] [data-count]').textContent.startsWith('1 of 2'), a.$('[data-game="marbles"]').textContent);
+  check('...the button says so, and stays lit', a.$('.is-scan')?.getAttribute('aria-pressed') === 'true' && a.$('.is-scan').textContent.includes('Keeping'));
+  a.$('[data-keep="soup"]').click(); await wait(20);
+  check('more than one can be kept', J(a.inst.__probe?.().kept ?? keptOf(a.row.get(), GAMES)) === '["marbles","soup"]');
+  a.$('[data-keep="soup"]').click(); a.$('[data-keep="marbles"]').click(); await wait(20);
+  check('*** votes can be taken back, and then the counts hide again ***', J(a.row.get().votes) === '{}' && a.$$('[data-count]').every((e) => e.textContent === ''));
+  a.$('[data-play="kites"]').click();
+  check('Play where no screen answers: the game’s own page', J(a.went) === '["/modules.html?m=kites"]');
+  let heard = null;
+  a.bus.subscribe(SPEECH_OPEN_TOPIC, (p) => { heard = p; p.claim(); });
+  a.$('[data-play="soup"]').click();
+  check('*** Play on a screen: the screen opens it, and the page does not change ***', heard?.module === 'soup' && heard.place === 'full' && a.went.length === 1);
+
+  const bus = createBus(); let claimed = 0;
+  const vo = createVoiceOpen({ bus, manifests: () => [], panels: () => [], say: () => {} });
+  bus.publish(SPEECH_OPEN_TOPIC, { module: 'nothing_here', claim: () => { claimed += 1; } });
+  check('the real screen part says it is there (voice_open.js)', claimed === 1);
+  vo.destroy?.();
+
+  const b = await open(spare(), { personId: null });
+  check('signed out: they can be played, and it says to sign in to vote', b.$$('[data-keep]').every((x) => x.disabled) && !b.$('[data-play]').disabled && b.$('[data-note]').textContent.includes('Sign in'));
+  const c = await open(spare(), { row: fakeRow({ votes: { soup: true } }, { fail: true }) });
+  check('*** votes that could not be read cannot be saved over ***', c.$$('[data-keep]').every((x) => x.disabled) && c.$('[data-note]').textContent.includes('could not be read'));
+  b.inst.destroy(); c.inst.destroy();
+  check('taken away, nothing is left', b.$$('*').length === 0);
+  document.querySelectorAll('.host:not(#host)').forEach((d) => d.remove());
+
+  const m = getManifest('game_jam');
+  check('registered, in the catalog as beta, with next, prev and select', m?.title === 'Game jam' && CATALOG.find((x) => x.type === 'game_jam')?.stage === 'beta'
+    && ['next', 'prev', 'select'].every((v) => verbsFor('game_jam').includes(v)), J(verbsFor('game_jam')));
+  a.$('[data-keep="kites"]').click();
+} catch (err) { check('ran to the end', false, err?.stack || String(err)); }
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>

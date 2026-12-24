@@ -1243,6 +1243,16 @@ export const CATALOG = [
       + 'and Drop light up in turn, and a press does the lit one. The easiest levels are slow and use small bricks, and '
       + 'a full wall just starts a fresh one. Harder levels are faster, with bigger pieces.',
   },
+  // row 2.767 (2026-12-24): the game jam and its vote.
+  {
+    type: 'game_jam',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Small new games, each made by a different AI. Play them and vote for the ones to keep.',
+    needs: 'Nothing to play. Sign in to vote.',
+    why: 'Every game in it can be played with one switch. Keep as many as you like; how others voted shows after you have.',
+  },
   // row 2.754 (2026-12-24): the first of the characters' own games.
   {
     type: 'relay_run',

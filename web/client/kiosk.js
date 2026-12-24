@@ -358,6 +358,7 @@ import './modules/brickbreaker.js';    // registers 'brickbreaker' (row 2.37 ite
 import './modules/rhythm.js';          // registers 'rhythm' (row 2.37 item 10)
 import './modules/brickdrop.js';       // registers 'brickdrop' (brick games, row 2.76: Brick Drop)
 import './modules/relay_run.js';       // registers 'relay_run' (row 2.754: Relay Run)
+import './modules/game_jam.js';        // registers 'game_jam' (row 2.767: the game jam and its vote)
 import './modules/bricks.js';          // registers 'bricks' (bricks module, row 2.76: every Nimrod part, one module)
 import './modules/brickbuilder.js';    // registers 'brickbuilder' (brick builder, 2026-10-09: make a model from Nimrod parts)
 import './modules/electronics.js';   // row 2.758: the Electronics bench, an ESP32 on a breadboard

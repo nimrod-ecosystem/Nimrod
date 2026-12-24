@@ -63,6 +63,7 @@ import relay_bell
 import team_room   # short posts between the site's owner and the AIs working on it (row 2.731)
 import register  # (Mike, 2026-12-11: "register yes") every function, route, module and bus word, read from the code
 import speech_checker  # (2026-12-10) one computer checks what every screen on the login hears
+import game_jam  # the game jam's votes, added up across logins (row 2.767)
 import pack_reviews
 import page_visits
 import recommend
@@ -4458,6 +4459,13 @@ def link_games(person_id: str, body: MessagesPut, user: str = Depends(current_us
     _row, other, link = _linked_row(user, person_id)
     store.set_link_games(link["id"], user, other, bool(body.on))
     return {"ok": True, "games": store.link_games(link["id"], user, other)}
+
+
+# ---- THE GAME JAM'S VOTES, ADDED UP (game_jam.py, row 2.767, beta). Voting itself is a write to the person's own row.
+@app.get("/api/jam/votes")
+def jam_votes(user: str = Depends(current_user)):
+    """How many people want each jam game kept, and how many have voted. Numbers only, never who."""
+    return game_jam.tally(store.jam_votes(game_jam.VOTES_KEY))
 
 
 # ---- GAME SCORES, PASSED WHEN YOU PLAY (score_pass.py, row 2.727, beta) -------------------------------------------

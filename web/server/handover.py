@@ -27,7 +27,7 @@ LEFT_OUT = frozenset({
 CARRIES = frozenset({
     "adventure", "algebra", "ask_ball", "bank", "board", "brain_games", "brickbreaker", "brickbuilder", "brickdrop",
     "brickmosaic", "bricks", "calculator", "card_sort", "clock", "comet", "comet_ambient", "crossword", "didyouknow",
-    "dressup", "electronics", "fill_plate", "karaoke", "livecams", "music", "name_that", "overlays", "photos", "play_objects", "pond",
+    "dressup", "electronics", "fill_plate", "game_jam", "karaoke", "livecams", "music", "name_that", "overlays", "photos", "play_objects", "pond",
     "pressgame", "quests", "quiz_mix", "relay_run", "rhythm", "room", "scene", "scoreboard", "shader", "solitaire", "songofday",
     "sortbricks", "spelling", "sprint", "stackline", "think_games", "town", "trivia", "video_quiz", "village", "wallpaper",
     "weather", "whoswho", "word_builder", "word_games", "word_hands", "word_trellis", "wordforge", "youtube",
