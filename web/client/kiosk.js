@@ -2352,6 +2352,41 @@ export async function mountKiosk(root, {
     }).catch((err) => console.error('kiosk: drive notes', err));
   }
 
+  // *** THE PANEL SOMEBODY IS WORKING ON (row 2.748, Mike 2026-12-23: "flip through the different modules and go through
+  // their settings ... I want to see the settings and see the effect they have on the module side by side"). *** A Settings
+  // panel and an information panel follow it. Picked: a press anywhere in a panel, its button on the bar, or a switch moving
+  // to it. CHECKED FIRST: the router's focus is only the last two, and a press inside a panel does not move it (it would
+  // change what a switch acts on), so this is told by both and changes neither.
+  // Never those two themselves: they are looked at, not worked on. Nor a press in a conversation (`data-not-picked`), so
+  // writing about a panel does not take its settings away.
+  const PICK_NEVER = new Set(['settings', 'datainfo']);
+  let pickedId = null;
+  const pickWatchers = new Set();
+  const pickedRec = () => {
+    const recs = menuPanelRecs().filter((r) => r && !PICK_NEVER.has(r.type));
+    return recs.find((r) => r.id === pickedId) || recs[0] || null;
+  };
+  const pickedPanels = {
+    get: () => { const r = pickedRec(); return r ? { id: r.id, type: r.type, title: r.title } : null; },
+    on: (fn) => { pickWatchers.add(fn); return () => pickWatchers.delete(fn); },
+  };
+  function notePicked(id, { pressed = false } = {}) {
+    const rec = menuPanelRecs().find((r) => r.id === id);
+    if (torn || !rec || PICK_NEVER.has(rec.type)) return;
+    const moved = pickedId !== id;
+    pickedId = id;
+    for (const e of [...menuViews]) {
+      try {
+        if (!e.follows() || e.view.subjectId() === id) continue;
+        // An open list is somebody part way through a choice. A press on another panel leaves it when it is that panel's own
+        // setting; a list of the screen's (Colours, on the landing) stays, and so does every list when a switch only passes.
+        if (e.view.page()) { if (!pressed || e.view.tab() !== 'module') continue; e.view.closePage(); }
+        e.view.setSubject(id);
+      } catch (err) { console.error('kiosk: settings panel, follow', err); }
+    }
+    if (moved) for (const fn of [...pickWatchers]) { try { fn(pickedPanels.get()); } catch (err) { console.error('kiosk: picked panel', err); } }
+  }
+
   const childCtx = (mod) => ({
     bus, user, profileId,
     // Where this person's history is kept (above): plays.js `panelPlays` copies through it.
@@ -2360,6 +2395,8 @@ export async function mountKiosk(root, {
     // settings module should be the same as the settings menu. There shouldn't be 2 different things." A promise
     // of the menu's handle drawn into `host` (`settingsMenuFor`): the same rows, tabs, levels and pages as ⚙.
     settingsMenu: (host, opts = {}) => menuReady.then(() => settingsMenuFor(host, opts || {})),
+    // The panel somebody is working on (row 2.748; `notePicked`): { get() -> { id, type, title } | null, on(fn) -> off }.
+    pickedPanel: pickedPanels,
     // (row 2.95) A panel whose own menu rows changed by themselves (YouTube's search answer landing, a while after
     // the press) asks for a repaint: the open ⚙ menu and every Settings panel show it. Nothing when none is open.
     menuChanged: () => { try { syncFrom(); } catch { /* the menu is not up yet */ } },
@@ -7315,6 +7352,12 @@ export async function mountKiosk(root, {
     catch { /* no document */ }
   };
   root.addEventListener('pointerdown', onPressKind, { capture: true, passive: true });
+  const onPressPick = (e) => {
+    if (!(e.target instanceof Element) || e.target.closest('[data-not-picked]')) return;
+    const rec = menuPanelRecs().find((r) => r.el?.contains?.(e.target));
+    if (rec) notePicked(rec.id, { pressed: true });
+  };
+  root.addEventListener('pointerdown', onPressPick, { capture: true, passive: true });
   // NEVER UNDER THE BAR. A bottom-row corner can sit under the transport bar (a 2x2's lower-left one, under
   // the placed bar: measured at 1920x1080). Any corner (⤢ or ✎) that overlaps a bar that is showing is
   // lifted just above it, through `--k-corner-lift` on that button; every other one is 0. Run whenever a
@@ -9059,7 +9102,7 @@ export async function mountKiosk(root, {
     });
   }
   /** The ⚙ menu, drawn into `host` as a panel (modules/settings.js). Null once the screen is gone. */
-  function settingsMenuFor(host, { instanceId = null } = {}) {
+  function settingsMenuFor(host, { instanceId = null, follows = () => true } = {}) {
     if (torn || !host) return null;
     let view = null;
     const o = menuOptions;
@@ -9094,7 +9137,7 @@ export async function mountKiosk(root, {
       onHome: null, onClose: null,
       onSelect: () => syncFrom(),
     });
-    const entry = { view, instanceId };
+    const entry = { view, instanceId, follows };
     menuViews.add(entry);
     view.open();
     return {
@@ -9728,6 +9771,7 @@ export async function mountKiosk(root, {
       // (2026-12-02) The notices stop wears its own ring; any other stop takes it off, and is where focus goes back to.
       try { notifyStop?.focus(m?.id); } catch (err) { console.error('kiosk: notices stop', err); }
       if (m?.id && m.id !== NOTIFY_STOP_ID) notifyCameFrom = m.id;
+      if (m?.id) notePicked(m.id);
       // *** ON A GRID, SHOW WHICH PANEL THE NEXT PRESS WILL ACT ON. ***
       //
       // This used to `return` here, on the reasoning that every panel is already on screen so
@@ -11660,6 +11704,7 @@ export async function mountKiosk(root, {
     // 2026-10-07 (the Modules page, library.html): the same menu-as-a-panel a Settings panel on this screen gets
     // (`ctx.settingsMenu`), for a Settings panel the hosting PAGE draws beside the kiosk. Same views, same sync.
     settingsMenu: (host, opts = {}) => menuReady.then(() => settingsMenuFor(host, opts || {})),
+    pickedPanel: pickedPanels,
     effects: () => fxReal,
     soundScene: () => soundScene,
     listening: () => listening,
@@ -11768,6 +11813,7 @@ export async function mountKiosk(root, {
     try { dodgeWatch?.disconnect(); dodgeCorner?.disconnect(); } catch { /* already gone */ }   // the clock's corner (2026-10-14)
     try { offPanelTitle?.(); } catch { /* already gone */ }   // a Lineup's live name (row 2.87)
       root.removeEventListener('pointerdown', onPressKind, true);
+      root.removeEventListener('pointerdown', onPressPick, true);
       root.removeEventListener('pointerover', onPointerOverForCorners, true);
       controlsEl.removeEventListener('transitionend', onBarFaded);
       try { document.removeEventListener('fullscreenchange', onFsChange); } catch { /* no document */ }

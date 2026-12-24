@@ -9,6 +9,11 @@
 // A WORD'S MEANING SHOWS HERE TOO (row 2.730): a word pressed in a game on the same page, at the top, as Did you know shows
 // one. The game then does not show its own copy.
 //
+// ABOUT THE PANEL YOU ARE WORKING ON (row 2.748, Mike 2026-12-23: "maybe like the information module could give you information
+// on whatever module you're working on if there is any relevant information"). What the Modules page says of it
+// (modules_catalog.js), for the panel last pressed (kiosk.js `pickedPanel`). With data chosen it goes under the summary,
+// folded, because on a data page the data is what this panel is for; with none it is what the panel shows.
+//
 // "Pertinent" is the person's to decide, so it starts with what most often matters (out of range now) and every series
 // is listed under it; nothing is hidden. Nothing here reads a file or sends anything: it reads the page's hub.
 
@@ -17,6 +22,7 @@ import { dataHub, tableWords, seriesLabel, emptyWords, uncheckedWords } from '..
 import { seriesStats, numWords } from '../data_table.js';
 import { MEANING_TOPIC, MEANING_PRESS_TOPIC, MEANING_CSS, tellMeaningShown, noCardWords } from '../word_meaning.js';
 import { cardHtml, cardWords } from './didyouknow.js';
+import { CATALOG, titleFor } from '../modules_catalog.js';
 import { searchDocs, markedHTML, BACKGROUND_WORDS } from '../doc_text.js';
 
 export const DI_TYPE = 'datainfo';
@@ -67,7 +73,14 @@ export function foundWords(q, found, pdfs = 0) {
   return `“${q}” is in ${found.length} document${found.length === 1 ? '' : 's'}, ${n} time${n === 1 ? '' : 's'}. The newest: ${found[0].doc.title}${found[0].doc.when ? `, ${found[0].doc.when}` : ''}, in ${found[0].parts.map((p) => p.title).join(', ')}.${left}`;
 }
 
-export function mountDataInfo(el, { hub = dataHub(), say = () => {} } = {}) {
+/** What there is to say about a panel: { title, lead, why, needs, note }, or null when nobody has written about it. PURE. */
+export function aboutPanel(panel, catalog = CATALOG) {
+  const e = panel && catalog.find((x) => x.type === panel.type);
+  if (!e || !e.lead) return null;
+  return { title: panel.title || titleFor(e), lead: e.lead, why: e.why || '', needs: e.needs || '', note: e.note || '' };
+}
+
+export function mountDataInfo(el, { hub = dataHub(), say = () => {}, picked = () => null } = {}) {
   let torn = false;
   // THE SEARCH (Mike, 2026-12-15): a word or phrase, the documents it is in and which part of each, and one document
   // opened in this panel at the word ("ctrl F-ed to the term"), with Next and Previous between its places.
@@ -110,6 +123,13 @@ export function mountDataInfo(el, { hub = dataHub(), say = () => {} } = {}) {
       <h2 data-di-doc="${esc(doc.id)}">${esc(doc.title)}</h2><p class="di-hint">${esc([doc.when, doc.where, doc.path].filter(Boolean).join(' · '))}</p>
       ${doc.sections.map((s, i) => `<section class="di-part" data-di-sec="${i}" data-di-title="${esc(s.title)}"><h3>${esc(s.title)}${BACKGROUND_WORDS.test(s.title) ? ' <span class="di-tag">history</span>' : ''}</h3>
         <div class="di-text">${markedHTML(s.text, query)}</div></section>`).join('')}`;
+  }
+  function aboutHTML(folded) {
+    const a = aboutPanel(picked());
+    if (!a) return '';
+    const body = `<p>${esc(a.lead)}</p>${a.why ? `<p>${esc(a.why)}</p>` : ''}${a.needs ? `<p><strong>What it needs:</strong> ${esc(a.needs)}</p>` : ''}${a.note ? `<p class="di-hint">${esc(a.note)}</p>` : ''}`;
+    return folded ? `<details data-di-about><summary><strong>About ${esc(a.title)}</strong></summary>${body}</details>`
+      : `<section data-di-about><h2>About ${esc(a.title)}</h2>${body}</section>`;
   }
   function origHTML() {
     const doc = (hub.get().docs || []).find((d) => d.id === open?.id);
@@ -175,7 +195,7 @@ export function mountDataInfo(el, { hub = dataHub(), say = () => {} } = {}) {
     }
     const v = hub.view();
     const empty = emptyWords(v);
-    if (empty) { el.innerHTML = `<div class="di" data-di>${searchHTML()}<p class="di-hint" data-di-empty>${esc(empty)}</p></div>`; if (focused) el.querySelector('[data-di-q]')?.focus(); return; }
+    if (empty) { el.innerHTML = `<div class="di" data-di>${aboutHTML(false)}${searchHTML()}<p class="di-hint" data-di-empty>${esc(empty)}</p></div>`; if (focused) el.querySelector('[data-di-q]')?.focus(); return; }
     const m = infoModel(v);
     const unchecked = uncheckedWords(v);   // (JY 3) a table the import rebuilt and no check has passed since
     el.innerHTML = `<div class="di" data-di>${searchHTML()}
@@ -184,11 +204,12 @@ export function mountDataInfo(el, { hub = dataHub(), say = () => {} } = {}) {
       <button type="button" class="di-btn" data-di-act="say">Say it</button>
       <h2>Out of range at the latest</h2>${m.outNow.length ? `<ul class="di-list" data-di-out>${m.outNow.map(line).join('')}</ul>` : '<p class="di-hint" data-di-none>None.</p>'}
       <h2>Everything chosen</h2><ul class="di-list" data-di-all>${m.series.map(line).join('')}</ul>
-      <h2>Where it came from</h2><ul class="di-list" data-di-tables>${m.tables.map((t) => `<li>${esc(tableWords(t.id))}: ${t.lines} line${t.lines === 1 ? '' : 's'}, ${esc(t.first)} to ${esc(t.last)}</li>`).join('')}</ul></div>`;
+      <h2>Where it came from</h2><ul class="di-list" data-di-tables>${m.tables.map((t) => `<li>${esc(tableWords(t.id))}: ${t.lines} line${t.lines === 1 ? '' : 's'}, ${esc(t.first)} to ${esc(t.last)}</li>`).join('')}</ul>${aboutHTML(true)}</div>`;
     if (focused) el.querySelector('[data-di-q]')?.focus();
   }
   const sayNow = () => {
-    try { say(query ? foundWords(query, found(), hub.get().pdfs || 0) : infoWords(infoModel(hub.view()))); } catch (e) { console.error('datainfo: say', e); }
+    try { const a = !query && emptyWords(hub.view()) ? aboutPanel(picked()) : null;
+      say(a ? `${a.title}. ${a.lead} ${a.why}`.trim() : query ? foundWords(query, found(), hub.get().pdfs || 0) : infoWords(infoModel(hub.view()))); } catch (e) { console.error('datainfo: say', e); }
   };
   const find = (q) => { query = String(q || '').trim(); typed = query; open = null; hit = 0; dropOriginal(); paint(); };
   const onClick = (e) => {
@@ -214,21 +235,23 @@ export function mountDataInfo(el, { hub = dataHub(), say = () => {} } = {}) {
   let lastDocs = hub.get().docs;
   const off = hub.subscribe((st) => { if (open && st.docs === lastDocs) return; lastDocs = st.docs; paint(); });
   paint();
-  return { say: sayNow, refresh: paint, find, openDoc: (id, part = 0) => { open = { id, part }; paint(); }, next: () => goHit(hit + 1),
+  return { say: sayNow, refresh: paint, picked: () => { if (!query) paint(); }, find, openDoc: (id, part = 0) => { open = { id, part }; paint(); }, next: () => goHit(hit + 1),
     original: showOriginal,
     destroy() { torn = true; dropOriginal(); off(); el.removeEventListener('click', onClick); el.removeEventListener('submit', onSubmit); el.removeEventListener('input', onInput); el.innerHTML = ''; } };
 }
 
 registerModule(
   { type: DI_TYPE, title: 'Data info', core: 'new', dependsOn: 'local', importance: 'optional',
-    alsoKnownAs: ['info box', 'definitions', 'word meanings', 'data', 'summary', 'statistics', 'stats', 'out of range', 'latest results'],
+    alsoKnownAs: ['info box', 'information', 'about this module', 'help', 'definitions', 'word meanings', 'data', 'summary', 'statistics', 'stats', 'out of range', 'latest results'],
     description: 'What the data chosen in the Data manager says: the latest of each, what is out of its range, the lowest, '
       + 'highest and average, and where it came from. Find a word in the documents: which ones mention it, in which part, '
-      + 'and each one opened at the word. A word pressed in a word game beside it shows its meaning here.',
+      + 'and each one opened at the word. A word pressed in a word game beside it shows its meaning here. With no data chosen, it '
+      + 'tells you about the panel you press.',
     settings: [] },
   (ctx) => {
     const { mount, bus } = ctx;
     let panel = null;
+    let offPick = null;
     let told = null, offWord = () => {}, word = null;      // the word a game is showing here, as it sent it
     return {
       init() {
@@ -259,12 +282,15 @@ registerModule(
           });
           told = tellMeaningShown(bus, ctx.instanceId || DI_TYPE);
         }
-        panel = mountDataInfo(box, { say: (t) => { if (ctx.output?.say) ctx.output.say(t, { source: DI_TYPE }); } });
+        const pick = ctx.pickedPanel || null;
+        panel = mountDataInfo(box, { picked: () => pick?.get?.() || null, say: (t) => { if (ctx.output?.say) ctx.output.say(t, { source: DI_TYPE }); } });
+        // Not while a search or a document is being read: that is somebody's place.
+        offPick = pick?.on?.(() => panel?.picked()) || null;
         bus?.subscribe?.(`${DI_TYPE}/select`, () => { if (word?.item) ctx.output?.say?.(cardWords(word.item), { source: DI_TYPE }); else panel?.say(); });
       },
       onResize() {},
       onHide() {},
-      destroy() { try { told?.destroy(); offWord(); } catch { /* gone */ } try { panel?.destroy(); } catch { /* gone */ } panel = null; mount.innerHTML = ''; },
+      destroy() { try { told?.destroy(); offWord(); offPick?.(); } catch { /* gone */ } try { panel?.destroy(); } catch { /* gone */ } panel = null; mount.innerHTML = ''; },
       __probe: () => ({ word: word?.word || '', shown: !!mount.querySelector('[data-di-head]') }),
     };
   },

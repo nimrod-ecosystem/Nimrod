@@ -868,8 +868,8 @@ export const CATALOG = [
     title: 'Data info',
     group: 'record',
     use: 'watch',
-    lead: 'What the data chosen in the Data manager says: the latest of each, what is out of range, and where it came from.',
-    needs: 'A Data manager panel on the same dashboard.',
+    lead: 'About the panel you press: what it is, why, and what it needs. On a data page, what the chosen data says.',
+    needs: 'Nothing. For data, a Data manager panel on the same dashboard.',
     why: 'Out of range at the latest comes first, said in words. Then every thing chosen, with its lowest, highest and '
       + 'average, and each table it came from. Say it reads the summary aloud.',
   },

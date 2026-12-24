@@ -64,6 +64,9 @@ export function wearColours(el, id, { ownFont = false } = {}) {
   if (ownFont) { const f = before.get('--font'); if (f) el.style.setProperty('--font', f); else el.style.removeProperty('--font'); }
   el.style.setProperty('background-color', 'var(--bg)');
   el.style.setProperty('color', 'var(--text)');
+  // A see-through panel puts a halo round its words, made for the look AROUND it (kiosk.css `--panel-halo`). Here the words are on
+  // this look's own solid background, so a dark halo only blurred the dark words of a light one (Mike, 2026-12-23).
+  el.style.setProperty('text-shadow', 'none');
   const after = snap();
   const changed = new Map();
   for (const [n, v] of after) if (before.get(n) !== v) changed.set(n, before.get(n) || '');

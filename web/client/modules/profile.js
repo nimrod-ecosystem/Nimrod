@@ -7,11 +7,12 @@
 //   an AI character   Talk (a conversation through nimrod_ai.js with that character's name and persona),
 //                     Visit <room> (its room, made into a dashboard on that press, once, then opened),
 //                     Copy (a ready-made one: "copy it, and change the copy") or Change / Copy / Remove (one
-//                     of the person's own), and Who… (choose somebody else).
-//   a person          Call (below), Visit their Home (home_dashboard.js `homeId` on their record), and Who….
+//                     of the person's own), and Choose somebody else.
+//                     One of the AIs that build the site: Write to them, which is the team room in this panel (row 2.748).
+//   a person          Call (below), Visit their Home (home_dashboard.js `homeId` on their record), and Choose somebody else.
 //                     Only the people on THIS account: linking accounts is not built, so a friend's profile
 //                     cannot be shown, and the picker says so rather than pretending.
-//   Dimmed, never hidden (Design's rule, home_profile.js): a button that cannot act says why.
+//   Dimmed, never hidden (Design's rule, home_profile.js): a button that cannot act says why, on the card.
 //
 // *** CALL: THIS CARD NEVER PLACES A CALL FROM A SCREEN; A PERSON'S OWN BROWSER CAN. *** Calls are placed from
 // call.html (call_page.js, 2d87fe7) on a phone or computer, signed in to the caller's own account - and, since
@@ -46,7 +47,7 @@
 import { registerModule } from '../module.js';
 import { normalizeField, fieldValue } from '../settings_fields.js';
 import { createAI, DEFAULT_BASE_URL } from '../ai.js';
-import { createGuideChat, AI_SOURCE, isLocalAddress } from '../nimrod_ai.js';
+import { createGuideChat, AI_SOURCE, isLocalAddress, aiPrefs } from '../nimrod_ai.js';
 import { avatarHtml, createAvatarCache } from '../avatar_display.js';
 import { surprise, AVATAR_KEY } from '../avatar.js';
 import { catImageURL } from '../cat_guide.js';
@@ -54,6 +55,7 @@ import { ownerFrom } from '../site_defaults.js';
 import { sendToSite } from '../site_feed.js';
 import { theirTheme, theirThemeOn, setTheirTheme, THEIR_WORDS } from '../their_theme.js';
 import { listThemes } from '../theme.js';
+import { mountTeamRoom } from '../team_room.js';
 import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
 import { HOME_STATE_KEY, readHomeSettings } from '../home_dashboard.js';
 import {
@@ -62,6 +64,7 @@ import {
   withCharacter, withoutCharacter, createCharacter, editCharacter, copyCharacter, profileEntries, readSubject,
   openCharacterStore, ownDrawing, createRoomMaker, characterSystemPrompt, isTeamId, TEAM_LINE, TEAM_NO_TALK,
 } from '../ai_characters.js';
+import { createTalkWindow, TALK_WORDS, DELIVERY_TOPIC } from '../talk_window.js';
 
 export const SUBJECT_KEY = 'subject';
 export const DEFAULT_SUBJECT = Object.freeze({ kind: 'ai', id: 'nimrod' });
@@ -82,6 +85,17 @@ export const LOG_SHOWN = 20;            // the last turns drawn; the chat keeps 
 // A remove is two presses; the first one waits this long for the second (then it is forgotten: inaction
 // removes nothing).
 export const REMOVE_ARM_MS = 6000;
+// While an answer is on its way, "Quill is thinking…" with the seconds counted. After this long it also says why it can be
+// slow: an answer from a loaded model starts within about ten seconds here, and one that has to load it first takes a minute or
+// two (ai.js `warm` has the measurements).
+export const SLOW_ANSWER_MS = 10000;
+export const SLOW_ANSWER = 'The first answer takes longer, often a minute or two, while the AI starts up on this computer. The ones after it are quicker.';
+export const PICK_WORDS = 'Choose somebody else…';
+export const NO_ROOM_HERE = 'a room opens on a dashboard of your own, and this is not one (or you are not signed in). Sign in and put Profile on one of your dashboards to open it there.';
+export const TEAM_WRITE_HELP = (n) => `A post in the team room, where you and the AIs that build this site write to each other. ${n} reads it when working, so an answer can take a while.`;
+// Not "Talk": what answered would be another AI using the name (ai_characters.js TEAM_NO_TALK).
+export const TEAM_NOT_LIVE = (n) => `Talking with ${n} here, live, is not connected yet. What you write waits in the team room until ${n} is next working.`;
+export const TEAM_NONE_HERE = 'The team room opens here when the site’s owner is signed in. A screen’s own key does not open it.';
 
 // The Call button's reasons, in words (Design's rule: dimmed, never hidden, says why).
 // row 2.167 (2026-10-31): a screen places calls from its Call panel (modules/call.js), never from this card.
@@ -171,6 +185,7 @@ a.pf-btn{display:inline-flex;align-items:center;box-sizing:border-box;text-decor
 .pf-msg.is-user{align-self:flex-end;background:var(--surface-alt)}
 .pf-msg.is-failed{opacity:.6}
 .pf-msg b{margin-right:4px}
+.pf-team{flex:1 1 auto;min-height:0}
 `;
 
 registerModule(
@@ -184,7 +199,8 @@ registerModule(
     let torn = false;
     let prefs = profilePrefs({});
     let subject = { ...DEFAULT_SUBJECT };
-    let view = 'card';            // 'card' | 'pick' | 'edit' | 'talk'
+    let view = 'card';            // 'card' | 'pick' | 'edit' | 'talk' | 'team' (the team room, team_room.js)
+    let whys = [];                // why each gray button on the card is gray, in words under them
     let cursor = 0;
     let notice = '';
     let store = null;             // ai_characters.js openCharacterStore
@@ -212,6 +228,10 @@ registerModule(
     let thinking = false, inflight = null, sendChain = Promise.resolve();
     let saidId = null;
     let setupOpen = false;
+    let since = 0, tick = null;   // when the question was sent, and the seconds counted beside "thinking"
+    let warming = false;          // the model is being loaded before the first question
+    let talk = null;              // the microphone (talk_window.js), made when a conversation opens
+    let team = null, teamHost = null;
 
     const stateGet = () => { try { return ctx.state?.get?.() || {}; } catch { return {}; } };
     const stateSet = (patch) => { try { ctx.state?.set?.(patch); } catch { /* a preview with no state */ } };
@@ -322,9 +342,15 @@ registerModule(
     }
 
     // ---- views ----------------------------------------------------------------------------------------
-    const btn = (doWhat, label, { help = '', id = null, disabled = false, extra = '', warn = false } = {}) =>
-      `<button type="button" class="pf-btn${warn ? ' is-warn' : ''}" data-pf-stop data-pf-do="${doWhat}"${id != null ? ` data-pf-id="${esc(id)}"` : ''}
+    // A gray button says why ON THE CARD (Mike, 2026-12-23: gray, "with no reason shown"): a title is seen only by a mouse
+    // that waits over it, never by a finger or a switch.
+    const btn = (doWhat, label, { help = '', id = null, disabled = false, extra = '', warn = false } = {}) => {
+      if (disabled && help) whys.push(`${label}: ${esc(help)}`);
+      return `<button type="button" class="pf-btn${warn ? ' is-warn' : ''}" data-pf-stop data-pf-do="${doWhat}"${id != null ? ` data-pf-id="${esc(id)}"` : ''}
         ${disabled ? 'disabled' : ''} ${help ? `title="${esc(help)}" data-help="${esc(help)}"` : ''} ${extra}>${label}</button>`;
+    };
+    const micBtn = () => btn('mic', talk?.on() ? TALK_WORDS.stop : TALK_WORDS.start, { help: TALK_WORDS.help, extra: `aria-pressed="${!!talk?.on()}"` });
+    const micHint = () => (talk?.hint() ? `<p class="pf-note" data-pf-mic-hint role="status">${esc(talk.hint())}</p>` : '');
 
     const lookBtn = (c) => (look?.offered() ? btn('look', esc(theirThemeOn() ? THEIR_WORDS.off : THEIR_WORDS.on(c.name)),
       { help: 'The colors of this card and its conversation. Your own High contrast and size of words stay as they are.' }) : '');
@@ -339,12 +365,12 @@ registerModule(
         const c = currentChar();
         if (!c) {
           return `<p class="pf-note">This character is not on this screen any more (it may have been removed).</p>
-            <div class="pf-btns">${btn('pick', 'Who…', { help: 'Choose who this panel shows.' })}</div>`;
+            <div class="pf-btns">${btn('pick', PICK_WORDS, { help: 'Choose who this panel shows.' })}</div>`;
         }
         const rooms = c.rooms.map((r) => btn('visit', visiting === r.id ? `Opening ${esc(r.name)}…` : `Visit ${esc(r.name)}`, {
           id: r.id, disabled: !roomsMakeable() || !!visiting,
-          help: roomsMakeable() ? `Open ${c.name}’s ${r.name.toLowerCase()} as a dashboard. It is made the first time you press this.`
-            : 'A room opens on a screen of your own, so sign in first. There is nowhere to make one here.' })).join('');
+          help: visiting ? '' : roomsMakeable() ? `Open ${c.name}’s ${r.name.toLowerCase()} as a dashboard. It is made the first time you press this.`
+            : NO_ROOM_HERE })).join('');
         const mine = !c.seed;
         const armed = removeArmed === c.id;
         return `
@@ -353,15 +379,16 @@ registerModule(
             <div><b class="pf-name" data-pf-name>${esc(c.name)}</b>${c.pronouns ? ` <small data-pf-pronouns>${esc(c.pronouns)}</small>` : ''}<p class="pf-line" data-pf-line>${esc(c.goodAt)}</p>
               <div class="pf-kind">${c.team ? TEAM_LINE : mine ? 'Your AI character' : 'AI character'}</div></div></div>
           <div class="pf-btns">
-            ${btn('talk', `Talk to ${esc(c.name)}`, c.talk === false ? { disabled: true, help: TEAM_NO_TALK(c.name) } : { help: `A conversation with ${c.name}, through the AI connected to this device.` })}
+            ${c.team ? btn('team', `Write to ${esc(c.name)}`, { help: TEAM_WRITE_HELP(c.name) }) : btn('talk', `Talk to ${esc(c.name)}`, c.talk === false ? { disabled: true, help: TEAM_NO_TALK(c.name) } : { help: `A conversation with ${c.name}, through the AI connected to this device.` })}
             ${rooms}
             ${lookBtn(c)}
           </div>
+          ${c.team ? `<p class="pf-note" data-pf-team-note>${esc(TEAM_NOT_LIVE(c.name))}</p>` : ''}
           <div class="pf-btns">
             ${mine ? btn('edit', 'Change', { help: `Change ${c.name}’s name, way of talking, face, voice or room.` }) : ''}
             ${btn('copy', mine ? 'Copy' : 'Copy to make your own', { help: mine ? 'Make another one from this one.' : 'A copy of your own, to change however you like. This one stays as it is.' })}
             ${mine ? btn('remove', armed ? `Press again to remove ${esc(c.name)}` : 'Remove', { warn: armed, help: 'Press twice to remove. A dashboard already made for its room stays.' }) : ''}
-            ${btn('pick', 'Who…', { help: 'Choose who this panel shows.' })}
+            ${btn('pick', PICK_WORDS, { help: 'Choose who this panel shows.' })}
           </div>`;
       }
       const p = currentPerson();
@@ -376,8 +403,14 @@ registerModule(
           ${callButton(p)}
           ${btn('visit-home', home === undefined ? 'Their Home…' : you ? 'Visit your Home' : 'Visit their Home', {
             disabled: !home, help: home ? 'Open the Home they made.' : home === null ? 'No Home made yet.' : 'Looking for their Home…' })}
-          ${btn('pick', 'Who…', { help: 'Choose who this panel shows.' })}
+          ${btn('pick', PICK_WORDS, { help: 'Choose who this panel shows.' })}
         </div>`;
+    }
+
+    function teamHTML() {
+      const n = currentChar()?.name || 'the team';
+      return `<div class="pf-btns">${btn('back-card', currentChar() ? `‹ Back to ${esc(n)}’s profile` : '‹ Back', { help: 'Back to the card. What is in the room stays there.' })}<span data-pf-mic>${micBtn()}</span></div>
+        <div data-pf-team-said></div>`;
     }
 
     function pickHTML() {
@@ -427,7 +460,7 @@ registerModule(
     function statusText(name) {
       switch (status.state) {
         case 'checking': return `Looking for the AI that answers for ${name}…`;
-        case 'ok': { let s; try { s = ai().settings(); } catch { s = {}; } return `Connected: ${status.model} at ${hostOf(s.baseUrl)}.${status.reason ? ` ${status.reason}` : ''}`; }
+        case 'ok': { if (warming) return `Starting ${status.model} on this computer. You can type now: ${name} answers once it has started.`; let s; try { s = ai().settings(); } catch { s = {}; } return `Connected: ${status.model} at ${hostOf(s.baseUrl)}.${status.reason ? ` ${status.reason}` : ''}`; }
         case 'needs-model': return status.reason;
         case 'none': return `No AI is answering. ${status.reason}`;
         default: return 'Not connected yet.';
@@ -444,14 +477,17 @@ registerModule(
       try { s = ai().settings(); keySaved = !!ai().hasKey?.(); } catch { /* defaults */ }
       return `
         <div class="pf-card"><div class="pf-face">${faceOf({ kind: 'ai', id: c.id }, CHAT_FACE_SIZE)}</div><b class="pf-name">${esc(n)}</b></div>
-        <div class="pf-btns">${btn('back-card', '‹ Back', { help: 'Back to the card. The conversation is kept while this panel is open.' })}${lookBtn(c)}</div>
+        <div class="pf-btns">${btn('back-card', `‹ Back to ${esc(n)}’s profile`, { help: 'Back to the card. The conversation is kept while this panel is open.' })}${lookBtn(c)}</div>
         <p class="pf-status" data-pf-status role="status">${esc(statusText(n))}</p>
         ${noAI ? `<p class="pf-help" data-pf-help>${esc(connectHelpFor(n))}</p>` : ''}
-        <div class="pf-log" data-pf-log aria-live="polite">${log}${thinking ? `<p class="pf-msg"><b>${esc(n)}:</b>…</p>` : ''}</div>
+        <div class="pf-log" data-pf-log aria-live="polite">${log}${thinking ? `<p class="pf-msg" data-pf-thinking>${esc(n)} is thinking…</p>` : ''}</div>
+        ${thinking ? `<p class="pf-note" data-pf-wait aria-hidden="true"></p>${isLocalAddress(s.baseUrl) ? `<p class="pf-note" data-pf-slow role="status"></p>` : ''}` : ''}
         ${notice ? `<p class="pf-note" data-pf-notice>${esc(notice)}</p>` : ''}
         <div class="pf-row"><input data-pf-field="say" aria-label="${esc(`Type to ${n}`)}" placeholder="${esc(`Type to ${n}…`)}" maxlength="4000">
           ${btn('send', 'Send', { help: `Send what you typed to ${n}.` })}</div>
+        ${micHint()}
         <div class="pf-btns">
+          ${micBtn()}
           ${thinking ? btn('stop', 'Stop', { help: 'Stop waiting for this answer.' }) : ''}
           ${btn('setup', 'Connect an AI…', { help: 'Choose which AI answers on this device. Give its address, a model (which AI to use there) and your own key.', extra: `aria-expanded="${setupOpen}"` })}
         </div>
@@ -480,10 +516,27 @@ registerModule(
       const kept = {};
       for (const el of root.querySelectorAll('[data-pf-field]')) kept[el.dataset.pfField] = el.value;
       if (draft) for (const k of ['name', 'persona', 'goodAt', 'theme']) if (k in kept) draft[k] = kept[k];
-      look?.set(view === 'card' || view === 'talk' ? currentChar()?.theme : '');
-      const html = view === 'pick' ? pickHTML() : view === 'edit' && draft ? editHTML() : view === 'talk' ? talkHTML() : cardHTML();
+      look?.set(view === 'card' || view === 'talk' || view === 'team' ? currentChar()?.theme : '');
+      if (view === 'team' && teamHost?.parentElement === root) {      // drawn already: only the microphone and a line change
+        root.querySelector('[data-pf-mic]').innerHTML = `${micBtn()}`;
+        root.querySelector('[data-pf-team-said]').innerHTML = `${micHint()}${notice ? `<p class="pf-note" data-pf-notice role="status">${esc(notice)}</p>` : ''}`;
+        paintCursor();
+        return;
+      }
+      // A press in a conversation is about something else on the dashboard: the Settings panel stays with that (kiosk.js notePicked).
+      root.toggleAttribute('data-not-picked', view === 'talk' || view === 'team');
+      whys = [];
+      const html = view === 'team' ? teamHTML() : view === 'pick' ? pickHTML() : view === 'edit' && draft ? editHTML() : view === 'talk' ? talkHTML() : cardHTML();
       root.innerHTML = `${html}${notice && view !== 'talk' ? `<p class="pf-note" data-pf-notice role="status">${esc(notice)}</p>` : ''}`;
       look?.place();
+      if (view === 'team') root.append(teamHost);
+      if (view === 'card' && whys.length) {
+        const p = doc.createElement('p');
+        p.className = 'pf-note'; p.dataset.pfWhy = '';
+        p.innerHTML = [...new Set(whys)].join('<br>');
+        root.append(p);
+      }
+      countUp();
       for (const el of root.querySelectorAll('[data-pf-field]')) {
         const k = el.dataset.pfField;
         if (k in kept && !['name', 'persona', 'goodAt', 'theme'].includes(k)) el.value = kept[k];
@@ -530,6 +583,48 @@ registerModule(
       render();
       return status;
     }
+    // THE MODEL IS LOADED WHEN THE CONVERSATION OPENS, not at the first question (Mike waited over a minute for "hi").
+    // AGAINST: it takes memory even if nothing is then said; somebody who opened a conversation is about to say something, and
+    // Ollama lets it go again by itself. Only on this computer: no words are sent, and nothing that could cost money.
+    async function getReady() {
+      const st = status.state === 'ok' ? status : await checkStatus();
+      let local = false;
+      try { local = isLocalAddress(ai().settings().baseUrl); } catch { /* not known: leave it */ }
+      if (torn || st.state !== 'ok' || !local || typeof ai().warm !== 'function' || warming) return;
+      warming = true; render();
+      try { await ai().warm(st.model); } catch { /* the question will say what is wrong */ }
+      warming = false;
+      if (!torn) render();
+    }
+    function countUp() {
+      if (!thinking) return;
+      const s = Math.floor((Date.now() - since) / 1000);
+      const w = root?.querySelector('[data-pf-wait]'), slow = root?.querySelector('[data-pf-slow]');
+      if (w) w.textContent = s < 60 ? `${s} seconds` : `${Math.floor(s / 60)} min ${s % 60} s`;
+      if (slow && !slow.textContent && Date.now() - since >= SLOW_ANSWER_MS) slow.textContent = SLOW_ANSWER;
+    }
+    function openMic() {
+      if (talk) return;
+      talk = createTalkWindow({ bus: ctx.bus, source: AI_SOURCE, instanceId: ctx.instanceId || null, idleMs: () => aiPrefs(aiRow || {}).listenMs,
+        onChange: () => { if (!torn) render(); },
+        // To a character it is sent, as Nimrod's is. In the team room it goes in the box to be read first: a post stays.
+        onText: (t) => {
+          if (view === 'talk') { sendText(t); return; }
+          const el = view === 'team' ? teamHost?.querySelector('[data-tr-text]') : null;
+          if (el) el.value = `${el.value.trim()} ${t}`.trim();
+        } });
+    }
+    function shutMic() { talk?.destroy(); talk = null; }
+    // THE TEAM ROOM, IN THIS PANEL (team_room.js): writing to one of the AIs that build the site, beside whatever else is on
+    // the dashboard. Kept across a redraw, so a half-written post is not lost.
+    function openTeam() {
+      if (team) return;
+      teamHost = mount.ownerDocument.createElement('div');
+      teamHost.className = 'pf-team';
+      team = mountTeamRoom(teamHost, { user: ctx.user || null, ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) });
+      team.ready.then(() => { if (!torn && team && teamHost.hidden) { notice = TEAM_NONE_HERE; render(); } }, () => {});
+    }
+    function shutTeam() { team?.destroy(); team = null; teamHost = null; }
     function sendText(text) {
       const t = String(text || '').trim();
       if (!t) return sendChain;
@@ -543,11 +638,12 @@ registerModule(
       if (torn) return;
       if (status.state !== 'ok') { notice = ''; render(); return; }
       notice = '';
-      thinking = true;
+      thinking = true; since = Date.now();
       inflight = new AbortController();
+      clearInterval(tick); tick = setInterval(countUp, 1000);
       render();
       const r = await chatOf(c).send(t, { signal: inflight.signal });
-      thinking = false; inflight = null;
+      thinking = false; inflight = null; clearInterval(tick);
       if (torn) return;
       if (!r.ok) { if (!r.cancelled) { notice = r.reason; if (r.noAI) status = { ...status, state: 'none' }; } render(); return; }
       render();
@@ -557,7 +653,7 @@ registerModule(
       if (saidId != null) { try { ctx.output?.cancel?.(saidId); } catch { /* said */ } saidId = null; }
       if (!prefs.speak || !text || typeof ctx.output?.say !== 'function') return;
       const data = voiceData(c);
-      try { saidId = ctx.output.say(text, { source: AI_SOURCE, ...(data ? { data } : {}) }); } catch (err) { console.error('profile: say', err); }
+      try { saidId = ctx.output.say(text, { source: AI_SOURCE, ...(data ? { data } : {}) }); talk?.hold(Math.min(30000, 2000 + 80 * text.length)); } catch (err) { console.error('profile: say', err); }
     }
     function saveSetup() {
       const f = (k) => root?.querySelector(`[data-pf-field="${k}"]`)?.value ?? '';
@@ -671,7 +767,7 @@ registerModule(
       if (!c || visiting) return;
       await ensureStore();
       const m = roomMaker();
-      if (!m) { notice = 'A room opens on a screen of your own, so sign in first. There is nowhere to make one here.'; render(); return; }
+      if (!m) { notice = `Not here: ${NO_ROOM_HERE}`; render(); return; }
       visiting = roomId; notice = ''; render();
       let got = null;
       try { got = await m.ensure(c, roomId); }
@@ -709,9 +805,11 @@ registerModule(
           if (s) setSubject(s);
           view = 'card'; cursor = 0; render(); return;
         }
-        case 'talk': view = 'talk'; cursor = 0; render(); if (status.state === 'unchecked') checkStatus(); return;
+        case 'talk': view = 'talk'; cursor = 0; openMic(); render(); getReady(); return;
+        case 'team': view = 'team'; cursor = 0; openMic(); openTeam(); render(); return;
+        case 'mic': talk?.toggle(); return;
         case 'look': setTheirTheme(!theirThemeOn()); return;
-        case 'back-card': view = 'card'; cursor = 0; render(); return;
+        case 'back-card': back(); return;
         case 'send': {
           const el = root?.querySelector('[data-pf-field="say"]');
           const t = el ? el.value : '';
@@ -752,6 +850,7 @@ registerModule(
     function back() {
       if (view === 'card') return;
       if (view === 'edit') { draft = null; }
+      shutMic(); shutTeam(); notice = '';
       view = 'card'; cursor = 0; render();
     }
 
@@ -795,12 +894,14 @@ registerModule(
         on(PROFILE_VERB_TOPICS.prev, () => { cursor -= 1; paintCursor(); });
         on(PROFILE_VERB_TOPICS.select, () => { const b = stops()[cursor]; if (b) { doPress(b.dataset.pfDo, b.dataset.pfId ?? null); } });
         on(PROFILE_VERB_TOPICS.back, back);
+        on(DELIVERY_TOPIC, (rec) => { if (rec && saidId != null && rec.id === saidId) talk?.release(); });
       },
       onResize() {},
-      onHide() { if (saidId != null) { try { ctx.output?.cancel?.(saidId); } catch { /* said */ } saidId = null; } },
+      onHide() { talk?.stop(); if (saidId != null) { try { ctx.output?.cancel?.(saidId); } catch { /* said */ } saidId = null; } },
       destroy() {
         torn = true;
-        clearTimeout(removeTimer);
+        clearTimeout(removeTimer); clearInterval(tick);
+        shutMic(); shutTeam();
         try { inflight?.abort(); } catch { /* done */ }
         for (const off of offs.splice(0)) { try { off(); } catch { /* gone */ } }
         try { offState?.(); } catch { /* gone */ }

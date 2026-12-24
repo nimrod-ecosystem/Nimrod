@@ -30,7 +30,7 @@ import { AI_STATE_KEY } from '../nimrod_ai.js';
 import { HOME_STATE_KEY } from '../home_dashboard.js';
 import { AVATAR_KEY } from '../avatar.js';
 import { AI_CHARACTERS_KEY, seedById, NAMES_RE, AI_ROOM_DONE_KEY } from '../ai_characters.js';
-import { SUBJECT_KEY, DEFAULT_SUBJECT, defaultSubject, PROFILE_VERB_TOPICS, connectHelpFor, PROFILE_SETTINGS,
+import { SUBJECT_KEY, DEFAULT_SUBJECT, defaultSubject, PROFILE_VERB_TOPICS, connectHelpFor, PROFILE_SETTINGS, SLOW_ANSWER_MS,
   CALL_ON_SCREEN, CALL_NOT_ALLOWED, CALL_HELP, callURL, mayCall, onScreen } from '../modules/profile.js';
 
 const out = document.getElementById('results');
@@ -171,10 +171,30 @@ try {
     check('its pronouns, beside its name', o.q('[data-pf-pronouns]')?.textContent === 'they/them');
     check('its name, its face, its own words', o.q('[data-pf-name]').textContent === 'Relay' && /^I’m Relay\./.test(o.q('[data-pf-line]').textContent)
       && !!o.q('[data-avatar-shown="drawn"] svg'));
-    check('*** Talk is dimmed and says why: another AI would be using its name ***', o.doBtn('talk').disabled && /another AI using its name/.test(o.doBtn('talk').title));
+    check('*** no Talk, and the card says why ***', !o.doBtn('talk') && /not connected yet/.test(o.q('[data-pf-team-note]')?.textContent || ''));
+    check('*** instead: write to them, in the team room, in this panel ***', /Write to Relay/.test(o.doBtn('team')?.textContent || ''));
+    o.doBtn('team').click();
+    await until(() => !!o.q('[data-tr-text]') && !o.q('.pf-team').hidden);
+    check('the team room opens there', o.probe().view === 'team' && o.asked.some((u) => /api\/team/.test(u)), J(o.asked));
+    check('a press there is not picking this panel to work on', o.q('[data-profile-card]').hasAttribute('data-not-picked'));
+    o.q('[data-tr-text]').value = 'half a post';
+    const said = []; o.bus.subscribe('speech/grammar', (p) => said.push(p));
+    o.doBtn('mic').click();
+    check('*** the microphone opens the site’s own listening ***', said.at(-1)?.open === true && said.at(-1).dictation === true && /press to stop/.test(o.doBtn('mic').textContent), J(said));
+    o.bus.publish('speech/answering', { on: true, instanceId: 'pf1' });
+    o.bus.publish('speech/answer', { text: 'and the rest', dictation: true });
+    check('*** what is said goes in the box to be read first, after what was typed; nothing is posted ***', o.q('[data-tr-text]').value === 'half a post and the rest', o.q('[data-tr-text]').value);
+    o.doBtn('mic').click();
+    check('pressed again it stops', said.at(-1)?.open === false && o.doBtn('mic').textContent === 'Speak');
+    o.doBtn('mic').click();
+    await until(() => !!o.q('[data-pf-mic-hint]'));
+    check('*** a screen that is not listening says so, and where to turn it on ***', /Spoken commands/.test(o.q('[data-pf-mic-hint]')?.textContent || '') && o.doBtn('mic').textContent === 'Speak');
+    o.doBtn('back-card').click();
+    check('Back: the card again', o.probe().view === 'card' && /Write to Relay/.test(o.mount.textContent) && !o.q('.pf-team'));
     o.done();
     const q = await mountCard({ subject: { kind: 'ai', id: 'quill' }, wrap: 'k-embed' });
     const worn = () => q.q('[data-profile-card]').dataset.pageColours || '';
+    check('*** ...with no halo behind its words: they are on its own background ***', getComputedStyle(q.q('[data-pf-name]')).textShadow === 'none');
     check('*** a character with a theme: its card and its conversation wear it ***', worn() === 'cozy' && !!q.doBtn('look'), worn());
     const room = () => q.mount.querySelectorAll('[data-their-room]');
     check('*** its place is pictured across the top, once, and nothing in it moves ***', room().length === 1 && !!room()[0].querySelector('.tg-stage')
@@ -352,9 +372,35 @@ try {
     check('the person\'s words follow it', ai.calls.chat[0].msgs.at(-1).content === 'What is two plus two?');
     check('the reply is shown, from Tally', /Tally:/.test(t.q('[data-pf-log]').textContent) && /three plus five/.test(t.q('[data-pf-log]').textContent));
     check('*** read aloud in her voice choice (calm: slower) ***', t.output.said.length === 1 && t.output.said[0].o.data.voice.rate < 1, J(t.output.said));
+    check('*** the way back says where it goes ***', /Back to Tally/.test(t.doBtn('back-card').textContent));
+    t.doBtn('mic').click(); t.bus.publish('speech/answering', { on: true, instanceId: 'pf1' });
+    t.bus.publish('speech/answer', { text: 'and three plus three', dictation: true });
+    await t.inst.impl.__settled();
+    check('*** said into the microphone: sent, as typing is ***', ai.calls.chat.length === 2 && ai.calls.chat[1].msgs.at(-1).content === 'and three plus three');
     t.doBtn('back-card').click();
     check('Back returns to the card', t.probe().view === 'card');
     t.done();
+    // A slow answer (Mike, 2026-12-23: over a minute, with only "..." showing).
+    const slow = fakeAI({ replies: ['Here.'] });
+    let go = null, warmed = [];
+    const quick = slow.chat; slow.chat = (...a) => new Promise((r) => { go = () => r(quick(...a)); });
+    slow.warm = async (m) => { warmed.push(m); return { ok: true }; };
+    const w = await mountCard({ subject: { kind: 'ai', id: 'quill' }, ai: slow });
+    check('looking at the card loads nothing', warmed.length === 0);
+    w.doBtn('talk').click();
+    await until(() => warmed.length === 1);
+    check('*** opening the conversation gets the AI on this computer ready ***', warmed.length === 1);
+    w.q('[data-pf-field="say"]').value = 'hi'; w.doBtn('send').click();
+    await until(() => !!w.q('[data-pf-wait]')?.textContent);
+    check('*** while it waits: who is thinking, and for how long ***', /Quill is thinking/.test(w.q('[data-pf-thinking]')?.textContent || '') && /\d+ seconds/.test(w.q('[data-pf-wait]').textContent), w.q('[data-pf-log]').textContent);
+    check('not yet why it is slow', !w.q('[data-pf-slow]').textContent);
+    const real = Date.now; Date.now = () => real() + SLOW_ANSWER_MS;
+    await until(() => !!w.q('[data-pf-slow]')?.textContent, 3000);
+    Date.now = real;
+    check('*** after a while, why ***', /first answer takes longer/.test(w.q('[data-pf-slow]').textContent));
+    await until(() => !!go); go(); await w.inst.impl.__settled();
+    check('answered: the waiting words go', !w.q('[data-pf-wait]') && /Here\./.test(w.q('[data-pf-log]').textContent));
+    w.done();
 
     const n = await mountCard({ subject: { kind: 'ai', id: 'nimrod' }, ai: fakeAI() });
     n.doBtn('talk').click();
@@ -417,7 +463,7 @@ try {
     t.done();
 
     const nowhere = await mountCard({ subject: { kind: 'ai', id: 'nimrod' }, rooms: false });
-    check('a host with nowhere to make a room: Visit is dimmed, and says why', nowhere.doBtn('visit').disabled && /sign in/.test(nowhere.doBtn('visit').title));
+    check('a host with nowhere to make a room: Visit is dimmed, and says why', nowhere.doBtn('visit').disabled && /Sign in/.test(nowhere.q('[data-pf-why]')?.textContent || ''), nowhere.q('[data-pf-why]')?.textContent);
     nowhere.done();
   }
 

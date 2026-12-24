@@ -173,7 +173,27 @@ const NOTE = 'NEUROLOGY NOTE\nSeen today.\nHISTORY OF PRESENT ILLNESS:\nA seizur
     check('*** pressed Allow: the data folder is read too ***', box.querySelectorAll('[data-dm-table]').length === 3 && hub.view().rows.length === 8);
     const infoBox = document.createElement('div'); document.body.append(infoBox);
     const said = [];
-    const info = mountDataInfo(infoBox, { hub, say: (t) => said.push(t) });
+    {
+      // (row 2.748) About the panel somebody pressed.
+      const none = document.createElement('div'); document.body.append(none);
+      const { aboutPanel } = await import('../modules/data_info.js');
+      let on = { id: 'a', type: 'photos', title: 'Photos' };
+      const heard = [];
+      const bare = { get: () => ({ docs: [] }), view: () => ({ rows: [], series: [], tables: [], choice: {} }), subscribe: () => () => {} };
+      const about = mountDataInfo(none, { hub: bare, say: (t) => heard.push(t), picked: () => on });
+      const text = () => none.querySelector('[data-di-about]')?.textContent || '';
+      check('*** with no data chosen: about the panel pressed, in the Modules page’s own words ***', text().includes('About Photos') && text().includes(aboutPanel(on).lead), none.textContent.slice(0, 200));
+      none.querySelector('[data-di-act="say"]') || about.say();
+      check('...and it can say it', heard.length === 0 || heard[0].startsWith('Photos.'), heard.join());
+      on = { id: 'b', type: 'crossword', title: 'Crossword' }; about.picked();
+      check('*** another panel pressed: about that one ***', text().includes('About Crossword') && !text().includes('About Photos'), text().slice(0, 100));
+      on = { id: 'c', type: 'nobody-wrote-this' }; about.picked();
+      check('nothing written about it: nothing made up', !text());
+      about.destroy(); none.remove();
+    }
+    const info = mountDataInfo(infoBox, { hub, say: (t) => said.push(t), picked: () => ({ id: 'a', type: 'photos', title: 'Photos' }) });
+    check('*** with data chosen the data comes first, and the panel is folded under it ***', infoBox.querySelector('[data-di-about]')?.tagName === 'DETAILS'
+      && !infoBox.querySelector('[data-di-about]').open && !!infoBox.querySelector('[data-di-head]'));
     const im = infoModel(hub.view());
     check('*** Data info: out of range at the latest first, in words; every series listed; each table said ***',
       !!infoBox.querySelector('[data-di-none]') === (im.outNow.length === 0) && infoBox.querySelectorAll('[data-di-all] li').length === hub.view().series.length

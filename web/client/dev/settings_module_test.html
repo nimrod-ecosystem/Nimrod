@@ -194,6 +194,32 @@ try {
     kiosk.menu.close();
   }
 
+  section('*** it follows the panel somebody is working on (row 2.748) ***');
+  {
+    const cell = (id) => root.querySelector(`[data-mods] .k-dot[data-id="${id}"]`);
+    const press = (el) => el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+    const photoEl = [...root.querySelectorAll('.k-mod')].find((m) => !m.contains(panelEl()));
+    const picked = [];
+    const offP = kiosk.pickedPanel.on((x) => picked.push(x.type));
+    pv.setSubject('level:screen');
+    press(photoEl);
+    check('*** a press in another panel: its settings are shown here ***', pv.subjectId() === photos.id, String(pv.subjectId()));
+    pv.setSubject('level:screen');
+    press(panelEl());
+    check('*** a press in the Settings panel itself changes nothing ***', pv.subjectId() === 'level:screen', String(pv.subjectId()));
+    cell(photos.id)?.click(); await sleep(40);
+    check('its button on the bar does the same', pv.subjectId() === photos.id, String(pv.subjectId()));
+    check('an information panel is told once, not at every press', picked.length <= 1 && kiosk.pickedPanel.get()?.type === 'photos', J(picked));
+    pv.setSubject('level:screen'); pv.showTab('display'); pv.openRow('set:theme');
+    press(photoEl);
+    check('*** a list of the screen’s open in it stays open ***', pv.page() === '__choice' && pv.subjectId() === 'level:screen', `${pv.page()} ${pv.subjectId()}`);
+    pv.closePage();
+    const mark = document.createElement('span'); mark.dataset.notPicked = ''; photoEl.append(mark);
+    press(mark); mark.remove();
+    check('a press in a conversation is not picking a panel', pv.subjectId() === 'level:screen');
+    offP();
+  }
+
   section('*** a switch walks the panel with the menu’s own scan ***');
   {
     // Select the Settings panel the way the bar does (its dot), so the verbs are routed to it.

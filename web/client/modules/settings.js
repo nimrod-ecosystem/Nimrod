@@ -56,9 +56,15 @@ export const settingsTarget = (page) => {
   return PAGE_ALIASES[p] || p;
 };
 
+// WHOSE SETTINGS IT SHOWS (row 2.748). FOR following, the default: one press on a panel, and its settings are here beside it.
+// AGAINST: somebody setting one thing up while using another loses their place. So it is a setting of this panel.
+export const FOLLOW_KEY = 'followPicked';
+
 registerModule(
   { type: 'settings', title: 'Settings', core: 'new', dependsOn: 'server',
-    description: 'the screen’s settings menu, shown as a panel: the same rows, tabs and levels as ⚙' },
+    description: 'the screen’s settings menu, shown as a panel: the same rows, tabs and levels as ⚙. It follows the panel you press',
+    settings: [{ key: FOLLOW_KEY, label: 'Whose settings it shows', kind: 'toggle', default: true, level: 'standard',
+      onLabel: 'The panel I press', offLabel: 'What I choose under “Settings for”' }] },
   (ctx) => {
     const { mount } = ctx;
     let view = null;           // the screen's menu, drawn here (kiosk.js `settingsMenuFor`), or null
@@ -97,7 +103,8 @@ registerModule(
         mount.innerHTML = '<div data-settings-root style="width:100%;height:100%;position:relative"></div>';
         const host = mount.querySelector('[data-settings-root]');
         if (typeof ctx.settingsMenu !== 'function') { bare('Here, on its own, there is no screen for it to set.'); return; }
-        try { view = await ctx.settingsMenu(host, { instanceId: ctx.instanceId || null }); }
+        try { view = await ctx.settingsMenu(host, { instanceId: ctx.instanceId || null,
+          follows: () => { try { return ctx.state?.get?.()?.[FOLLOW_KEY] !== false; } catch { return true; } } }); }
         catch (err) { console.error('settings: the screen’s menu', err); view = null; }
         if (torn) { try { view?.destroy?.(); } catch { /* gone */ } view = null; return; }
         if (!view) { bare('The screen it is on has no settings menu to show.'); return; }
