@@ -294,14 +294,14 @@ export function createClaudeAI({ fetchImpl = (...a) => fetch(...a), headers = ()
 // choice: 'claude' is the account's, through the server; anything else is ai.js at this device's address. ONE HOME: the
 // storyteller (story_ai.js storyAIFor) and the lesson tutor both come here.
 // ---------------------------------------------------------------------------------------------------
+/** The account's own Claude, whatever this device is set to. A paid call: whoever offers it says so on the button. */
+export const accountAI = (ctx = {}) => ctx.claudeAI || createClaudeAI({ ...(typeof ctx.serverFetch === 'function' ? { fetchImpl: ctx.serverFetch } : {}),
+  headers: () => authHeaders(ctx.user || undefined) });
 export function deviceAI(ctx = {}) {
   if (ctx.ai) return ctx.ai;
   let storage = ctx.aiStorage || null;
   if (!storage) { try { storage = globalThis.localStorage || null; } catch { storage = null; } }
-  if (readAIBackend(storage) === 'claude') {
-    return ctx.claudeAI || createClaudeAI({ ...(typeof ctx.serverFetch === 'function' ? { fetchImpl: ctx.serverFetch } : {}),
-      headers: () => authHeaders(ctx.user || undefined) });
-  }
+  if (readAIBackend(storage) === 'claude') return accountAI(ctx);
   return createAI(ctx.aiStorage ? { storage: ctx.aiStorage } : {});
 }
 

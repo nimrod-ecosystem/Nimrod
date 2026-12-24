@@ -46,6 +46,24 @@ export const FAVOURITES = Object.freeze(('qat qats qis qaid qaids qadis qanat qa
   + 'sau sei seis ser sers sha shh shhh soh sohs syn tae taj tajs tao taos tas tav tavs teg tegs tel tels tet tets tew tews tis tsk tsks '
   + 'tup tups twa twas tye tyes uke ukes ulu ulus umm upo urb urbs urd urds uta utas var vars vas vat vats vau vaus vav vavs vee vees wab wabs wos '
   + 'yag yags yar yay yays yeh yez yom zoons nogs').split(' '));
+// AND EVERYDAY WORDS THE LISTS TURN DOWN (row 2.749, Mike, 2026-12-23: "it's saying Zen, Z-E-N, isn't a word"). Three reasons they
+// were missing: SCOWL lists them only as a name, with a capital (zen, yankee, popsicle); they are newer than its 2020 lists (vlog,
+// app); or they are borrowed (bento, chipotle). Picked by hand, as words people write with a small letter. NOT every name a
+// dictionary also gives a small letter: that is 770 words, most of them like "adele", which nobody means.
+export const EVERYDAY = Object.freeze(('acai acais adulting afro afros americano americanos app arepa arepas argh asiago autoharp autoharps bae baes bearnaise '
+  + 'bento bentos biro biros blondie blondies boba bobas boho bok bolognese boop booped boops boujee bruh camembert '
+  + 'camemberts carnitas chalupa chillax chipotle chipotles choi chonk chonky choy churro churros claymation cosplayer derp '
+  + 'derpy dino dinos doggos dox doxed doxes doxing dubstep ebook ebooks floof floofs foosball formica frau fraus freon '
+  + 'frisbee frisbees froyo froyos gif gifs glamping gorgonzola gouda goudas halloumi hangry harissa horchata jeggings '
+  + 'kevlar kewpie kewpies kleenex kleenexes kombucha kombuchas kush labneh livestream lol lols lycra matcha matchas melba '
+  + 'minotaur minotaurs mochi mochis mocktail mocktails muppet muppets mylar nanna nannas nerf nerfed nerfing nerfs newb '
+  + 'newbs noob noobs offline ollie ollies onesie onesies panini paninis panko paralympic parmesan parmesans photobomb '
+  + 'pilates plexiglass plushie plushies podcaster podunk polaroid polaroids popsicle popsicles pupper puppers pupusa '
+  + 'pupusas pyrex queso quesos rasta rastas realtor realtors reiki repost reposted reposting reposts rustbelt santa santas '
+  + 'sasquatch scrunchie sensei sheetrock sheetrocks shui skort skorts sobas stan stans staycation stromboli strombolis '
+  + 'sudoku sudokus svengali svengalis tabasco tabascos teflon texter touchpad trackpad trojan trojans tweens udon udons '
+  + 'ugli uglis umami umamis upcycle upcycled upcycles upcycling ute utes uzi uzis vaseline vibed vibing vlog vlogger vlogs '
+  + 'walkman walkmans wifi yankee yankees yeet yeeted yeets yowza yoyo yoyos zen zoodle zoodles zoomie zoomies zumba').split(' '));
 
 // HOW MANY OF EACH CARD, ARGUED: 104 cards, about as often as the letters turn up in everyday words, with the hard ones
 // (J, Q, X, Z) once each so they are an event and not a burden. 104 is enough for four hands of ten and a pile to draw from.
@@ -86,7 +104,7 @@ const sum = (faces, pts) => faces.reduce((n, f) => n + (pts[f] || 0), 0);
 // ---- which words count --------------------------------------------------------------------
 const ACCEPT_SET = new Set(ACCEPT);
 const TWO_SET = new Set([...TWO_LETTER, ...TWO_MORE]);
-const MORE_SET = new Set(FAVOURITES);
+const MORE_SET = new Set([...FAVOURITES, ...EVERYDAY]);
 /** More words a person may play: the big list when it arrives (word_hands_words.js), or a word somebody contested and kept. */
 export function addPlayable(words) { for (const w of words || []) MORE_SET.add(String(w).toLowerCase()); }
 /** Is it on any of the lists, whatever this screen holds back? */

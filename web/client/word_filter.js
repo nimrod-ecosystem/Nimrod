@@ -73,9 +73,9 @@ rapes raping rapist* schlong* seduc* sex sexed sexier sexiest sexing sexual* sex
 `,
   adult: `
 assassin* behead* bomb bombs bombed bombing bomber bombers bullet bullets cannabis cocaine corpse* decapitat* drug drugs
-drugged genocide* grenade* gun guns gunfire gunman gunmen gunshot* heroin hitler* homicide* hostage* junkie junkies kill kills killed killer killers killing killings
+drugged genocide* grenade* gun guns gunfire gunman gunmen gunshot* heroin hitler* homicide* hostage* junkie junkies kush kill kills killed killer killers killing killings
 marijuana massacre* meth murder* nazi* noose* opium pistol* rifle rifles shoot shooter* shooting shootings shoots
-shotgun* slaughter* stab stabbed stabbing stabs strangl* suicide* terroris* tortur* weapon*
+shotgun* slaughter* stab stabbed stabbing stabs strangl* suicide* terroris* tortur* uzi uzis weapon*
 `,
 };
 

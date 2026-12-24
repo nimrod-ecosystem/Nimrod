@@ -133,6 +133,15 @@ export const CLAIM_WORDS = Object.freeze({
   msgOn: 'Messages from them: on',
   msgOff: 'Messages from them: off',
   msgShort: 'Press to change',
+  // GAMES ARE THEIR OWN SWITCH (Mike, 2026-12-23: "have a pop-up come if you turn off messages for someone, but have it be a
+  // setting that whether or not they can start games with you"). Closing the question leaves games as they were.
+  gamesOn: 'Games they start with you: on',
+  gamesOff: 'Games they start with you: off',
+  gamesTitle: (name) => `Games with ${name || 'them'}?`,
+  gamesAsk: (name) => `Messages from ${name || 'them'} are off now. Can ${name || 'they'} still start a game with you?`,
+  gamesHow: (name) => `Games already going carry on, and you can still start one with ${name || 'them'}. You can change this on ${poss(name)} card.`,
+  gamesKeep: 'Yes, keep games on',
+  gamesStop: 'No, turn games off too',
   failed: 'That did not work just now. Try again in a little while.',
   // who a card you look after is shared with (the server's claims.py, "ONE CARD AT A TIME"). "Shared with", the
   // words people know from shared documents and photo albums (Mike, 2026-10-05: "Who has this card" was confusing).
@@ -246,6 +255,7 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     cancelConnect: (inviteId) => call('DELETE', `/api/connect/invites/${pid(inviteId)}`),
     stop: (personId) => call('DELETE', `/api/people/${pid(personId)}/link`),
     setMessages: (personId, on) => call('PUT', `/api/people/${pid(personId)}/messages`, { on: !!on }),
+    setGames: (personId, on) => call('PUT', `/api/people/${pid(personId)}/games`, { on: !!on }),
     aiShare: (personId) => call('GET', `/api/people/${pid(personId)}/ai`),                    // "Let them use my AI" (ai_share.js)
     setAiShare: (personId, want) => call('PUT', `/api/people/${pid(personId)}/ai`, want),
     scores: (personId, me = '') => call('GET', `/api/people/${pid(personId)}/scores${me ? `?person=${pid(me)}` : ''}`),   // score_share.js

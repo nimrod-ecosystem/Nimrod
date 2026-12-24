@@ -44,7 +44,7 @@ import { cardArt, cardVars, hasOwnDeck, watchTheme } from '../card_deck.js';
 import * as R from '../word_hands.js';
 import { roundRow, roundsOf, roundLines, roundBars, playLine, ROUND_KIND, SPANS, spanOf } from '../word_hands_stats.js';
 import { GAMEPLAY_STREAM } from '../telemetry.js';
-import { contestAI, askAboutWord, askMeaning } from '../word_contest.js';
+import { contestAI, askAboutWord, askMeaning, noFreeHere, claudeIfReady } from '../word_contest.js';
 import { lookUp, askedItem, noCardWords, watchMeaningShown, MEANING_TOPIC, MEANING_PRESS_TOPIC, MEANING_CSS } from '../word_meaning.js';
 import { cardHtml as meaningHtml, cardWords as meaningWords } from './didyouknow.js';
 import { barSvg } from './charts.js';
@@ -128,7 +128,8 @@ const SETTINGS = [
     note: 'A Data info panel on the same screen shows it instead of the game.' },
   { key: 'contestWho', label: 'When a word is not on the list, or has no meaning here, ask', kind: 'choice', default: 'local', level: 'standard',
     options: [{ value: 'local', label: 'An AI on this computer or in the house (free), if there is one' },
-      { value: 'any', label: 'Also Claude on this account (a paid call, under the account’s daily limit)' }, { value: 'off', label: 'Nobody: you decide' }] },
+      { value: 'any', label: 'Also Claude on this account (a paid call, under the account’s daily limit)' }, { value: 'off', label: 'Nobody: you decide' }],
+    note: 'A phone has no free AI of its own. There, and when the free one does not answer, a button offers to ask Claude about that one word, if Claude is set up.' },
   { key: 'onBar', label: 'The game’s buttons', default: true, level: 'standard',
     onLabel: 'On the bar at the bottom, when the game fills the screen', offLabel: 'In the game',
     note: 'They come back into the game whenever the bar is put away.' },
@@ -234,6 +235,7 @@ registerModule(
     function walk() {
       if (!g || chatting || throwing || !(reading || (meaning && !meaningWatch?.shown()))) return gameItems();
       const items = canAskMeaning() ? [{ key: 'asknow', label: 'Ask Nimrod what it means' }] : [];
+      if (claude && meaning?.state === 'none' && (!canAskMeaning() || meaning.unanswered)) items.push({ key: 'askclaude', label: 'Ask Claude what it means (uses AI credit)' });
       if (reading) wordsShown().forEach((w) => items.push({ key: `m:${w}`, label: up(w) }));
       items.push({ key: 'read', label: 'Back to the game' });
       return items;
@@ -266,6 +268,7 @@ registerModule(
         if ([g.spelling, ...(p.groups || [])].filter((ids) => ids.length > 1).length > 1) add('all', 'Submit all');
         if (contest?.state === 'offer') add('contest', contestAI(ctx, cfg.contestWho) ? `Ask Nimrod about ${up(contest.word)}` : `Count ${up(contest.word)} anyway`);
         if (contest?.state === 'told') add('contest', `Count ${up(contest.word)} anyway`);
+        if (contest && claude && canAskClaude()) add('claude', `Ask Claude about ${up(contest.word)} (uses AI credit)`);
         const put = new Set([...g.spelling, ...(p.groups || []).flat()]);
         R.loose(p).filter((c) => !put.has(c.id)).forEach((c) => add(`c:${c.id}`, R.faceLabel(c.f)));
         p.words.forEach((ids, i) => add(`w:${i}`, `Pick up ${up(R.wordOf(p, ids))}`));
@@ -354,18 +357,31 @@ registerModule(
         const was = g.spelling; g.spelling = ids; R.setDown(g, isWord); g.spelling = was;
       } else R.setDown(g, isWord);
     }
+    /** A word was just turned down: say why nobody free can be asked here, and find out whether Claude can. */
+    function offered() { if (!contestAI(ctx, cfg.contestWho)) { note += whyNoAsk(); findClaude(); } }
     /** Is this word lying in one of the piles? */
     const spelledNow = (word) => !!g && ['take', 'play', 'wait'].includes(g.phase)
       && [g.spelling, ...(R.me(g).groups || [])].some((ids) => ids.length && R.wordOf(R.me(g), ids) === word);
-    async function askNimrod(word) {
+    // The account's Claude, once known to be set up: offered by its own button, for one word, where the free AI is not to be had.
+    let claude = null, claudeAsked = false;
+    function findClaude() {
+      if (claudeAsked || cfg.contestWho === 'off') return;
+      claudeAsked = true;
+      claudeIfReady(ctx, cfg.contestWho).then((ai) => { if (dead || !ai) { claudeAsked = !!ai; return; } claude = ai; render(); });
+    }
+    /** Not beside a free AI that has not been tried, nor again after it has said no itself. */
+    const canAskClaude = () => cfg.contestWho !== 'off' && (contest.state === 'offer' ? !contestAI(ctx, cfg.contestWho) : contest.state === 'told' && !!contest.unanswered);
+    const whyNoAsk = () => (cfg.contestWho === 'local' && noFreeHere(ctx) ? ' Nimrod’s free AI runs on a computer, so this phone cannot ask it.' : '');
+    async function askNimrod(word, ai = contestAI(ctx, cfg.contestWho), who = 'Nimrod') {
       contest = { word, state: 'asking' };
       const mine = contest;
-      const v = await askAboutWord(contestAI(ctx, cfg.contestWho), word);
+      const v = await askAboutWord(ai, word);
       if (dead) return;
-      if (v.ok && v.word) { keepWord(word, v.means); note = `Nimrod says ${up(word)} is a word: ${v.means}. It counts.`; }
+      if (v.ok && v.word) { keepWord(word, v.means); note = `${who} says ${up(word)} is a word: ${v.means}. It counts.`; }
       else if (contest === mine) {
-        contest = { word, state: 'told' };
-        note = v.ok ? `Nimrod does not think ${up(word)} is a word.` : `Nimrod did not answer about ${up(word)}. You decide.`;
+        contest = { word, state: 'told', unanswered: !v.ok && ai !== claude };
+        if (contest.unanswered) findClaude();
+        note = v.ok ? `${who} does not think ${up(word)} is a word.` : `${who} did not answer about ${up(word)}. You decide.`;
       } else return;
       save();
       render();
@@ -393,19 +409,21 @@ registerModule(
         const asked = (stats.asked || []).find((k) => k.w === word) || (stats.kept || []).find((k) => k.w === word && k.means);
         const item = await lookUp(word, { level: wordLevel.get() }) || (asked ? askedItem(word, asked) : null);
         next = { word, item, state: item ? 'found' : 'none' };
+        if (!item && !contestAI(ctx, cfg.contestWho)) findClaude();
       } catch (err) { console.error('word_hands: meaning', err); next = { word, item: null, state: 'failed' }; }
       if (!dead && meaning === mine) showMeaning(next);
     }
-    async function askWhatItMeans() {
-      const { word } = meaning, mine = { word, item: null, state: 'asking' }, ai = contestAI(ctx, cfg.contestWho);
+    async function askWhatItMeans(ai = contestAI(ctx, cfg.contestWho), who = 'Nimrod') {
+      const { word } = meaning, mine = { word, item: null, state: 'asking' };
       showMeaning(mine);
       const v = await askMeaning(ai, word);
       if (dead) return;
       const said = v.ok && v.means && !`${v.means} ${v.example}`.split(/[^A-Za-z]+/).some((x) => heldBack(x, wordLevel.get()));
       if (said) { stats = { ...stats, asked: [...(stats.asked || []).filter((k) => k.w !== word), { w: word, means: v.means, example: v.example }].slice(-ASKED_KEPT) }; save(); }
       if (meaning !== mine) return;
-      if (!said) note = v.ok ? `Nimrod does not know what ${up(word)} means.` : 'Nimrod did not answer.';
-      showMeaning({ word, item: said ? askedItem(word, v) : null, state: said ? 'found' : 'none' });
+      if (!said) note = v.ok ? `${who} does not know what ${up(word)} means.` : `${who} did not answer.`;
+      if (!v.ok) findClaude();
+      showMeaning({ word, item: said ? askedItem(word, v) : null, state: said ? 'found' : 'none', unanswered: !v.ok && ai !== claude });
     }
     function stopReading() { reading = false; if (meaning) { meaning = null; tellMeaning(); } }
     const meaningBox = () => (!meaning || meaningWatch?.shown() ? '' : `<section class="wh-mean wm" data-word="${esc(meaning.word)}"><div class="wm-card" aria-live="polite">`
@@ -547,6 +565,7 @@ registerModule(
       if (sending) return;
       note = '';
       if (key === 'asknow') { askWhatItMeans(); return; }
+      if (key === 'askclaude') { askWhatItMeans(claude, 'Claude'); return; }
       if (key.startsWith('m:')) { readAbout(key.slice(2)); return; }
       if (key === 'read') {
         const was = reading || !!meaning;
@@ -589,12 +608,16 @@ registerModule(
           said = note = `${w} is not on this game’s list.`;
           // A word this screen holds back is not one to argue about.
           contest = heldBack(w.toLowerCase(), wordLevel.get()) || (w.length === 2 && cfg.two === false) ? null : { word: w.toLowerCase(), state: 'offer' };
+          if (contest) offered();
         }
       } else if (key === 'all') {
         const r = R.setDownAll(g, isWord);
         said = note = [r.down.length ? `${r.down.map(up).join(' and ')} submitted.` : '',
           r.not.length ? `${r.not.map(up).join(' and ')} ${r.not.length > 1 ? 'are' : 'is'} not on this game’s list.` : ''].filter(Boolean).join(' ');
-        if (r.not.length === 1 && !heldBack(r.not[0], wordLevel.get()) && !(r.not[0].length === 2 && cfg.two === false)) contest = { word: r.not[0], state: 'offer' };
+        if (r.not.length === 1 && !heldBack(r.not[0], wordLevel.get()) && !(r.not[0].length === 2 && cfg.two === false)) { contest = { word: r.not[0], state: 'offer' }; offered(); }
+      } else if (key === 'claude') {
+        askNimrod(contest.word, claude, 'Claude');
+        said = note = `Asking Claude about ${up(contest.word)}. You can go on playing.`;
       } else if (key === 'contest') {
         const word = contest.word;
         if (contest.state === 'offer' && contestAI(ctx, cfg.contestWho)) { askNimrod(word); note = `Asking Nimrod about ${up(word)}. You can go on playing.`; }

@@ -317,7 +317,7 @@ registerModule(
         const r = p.via === 'account' ? rows.get(p.id) : null;
         if (!r) return { ...p, reach: p.id };
         return { ...p, reach: r.reach || p.id, kind: r.kind || 'mine', home: r.home !== false, from: r.from || '',
-          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, aiShared: !!r.ai_shared, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
+          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
           viewerCallName: r.viewer_call_name || '',
           visit: typeof r.page === 'string' ? r.page : null,
           holders: Number.isFinite(r.holders) ? r.holders : null, remove: typeof r.remove === 'string' ? r.remove : null };
@@ -525,6 +525,7 @@ registerModule(
         if (p.linked) {
           const again = stopLabel(`${key}|stop-share`);
           btns.push(button({ act: 'claim-msg', label: p.messagesFromThem ? CLAIM_WORDS.msgOn : CLAIM_WORDS.msgOff, short: CLAIM_WORDS.msgShort, enabled: true }, key),
+            button({ act: 'claim-games', label: p.gamesFromThem ? CLAIM_WORDS.gamesOn : CLAIM_WORDS.gamesOff, short: CLAIM_WORDS.msgShort, enabled: true }, key),
             button({ act: 'ai-share', label: AI_SHARE_WORDS.button(p.aiShared), short: AI_SHARE_WORDS.short, enabled: true }, key),
             button({ act: 'score-share', label: SCORE_SHARE_WORDS.button(p.scoresShared), short: SCORE_SHARE_WORDS.short, enabled: true }, key),
             button({ act: 'stop-share', label: again ? CLAIM_WORDS.stopAgain : CLAIM_WORDS.stop,
@@ -1239,6 +1240,7 @@ registerModule(
         case 'call-name': openCallName(pid); return;
         case 'stop-share': stopSharing(pid, `${key}|stop-share`); return;
         case 'claim-msg': toggleClaimMessages(pid); return;
+        case 'claim-games': { const p = people().find((x) => x.id === pid); if (p?.linked) setClaimGames(pid, !p.gamesFromThem); return; }
         case 'ai-share': openAiShare(pid); return;
         case 'score-share': openScoreShare(pid); return;
         case 'holders': openHolders(key === 'self' ? selfId() : pid); return;
@@ -1570,11 +1572,35 @@ registerModule(
     async function toggleClaimMessages(pid) {
       const p = people().find((x) => x.id === pid);
       if (!p || !p.linked) return;
+      let ok = false;
       try {
-        const r = await claimsClient().setMessages(pid, !p.messagesFromThem);
-        if (r.status !== 200) why = new Map([[`p:${pid}`, CLAIM_WORDS.failed]]);
-      } catch { why = new Map([[`p:${pid}`, CLAIM_WORDS.failed]]); }
+        ok = (await claimsClient().setMessages(pid, !p.messagesFromThem)).status === 200;
+      } catch { ok = false; }
+      if (!ok) why = new Map([[`p:${pid}`, CLAIM_WORDS.failed]]);
       await afterClaimChange();
+      if (ok && p.messagesFromThem && p.gamesFromThem && !torn && !sheet) askAboutGames(pid, p.name);
+    }
+    async function setClaimGames(pid, on) {
+      let ok = false;
+      try { ok = (await claimsClient().setGames(pid, on)).status === 200; } catch { ok = false; }
+      if (!ok) why = new Map([[`p:${pid}`, CLAIM_WORDS.failed]]);
+      await afterClaimChange();
+    }
+    // Messages from them were just turned off: may they still start games with you? The two are separate switches.
+    function askAboutGames(pid, name) {
+      const host = openSheet('askgames', CLAIM_WORDS.gamesTitle(name));
+      host.style.padding = '12px';
+      host.innerHTML = `<p>${esc(CLAIM_WORDS.gamesAsk(name))}</p><p class="pp-note">${esc(CLAIM_WORDS.gamesHow(name))}</p>
+        <p style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="pp-btn" data-pp-games="on">${esc(CLAIM_WORDS.gamesKeep)}</button>
+        <button type="button" class="pp-btn" data-pp-games="off">${esc(CLAIM_WORDS.gamesStop)}</button></p>`;
+      sheet.personId = pid;
+      host.addEventListener('click', (e) => {
+        const b = e.target.closest?.('[data-pp-games]');
+        if (!b) return;
+        closeSheet();
+        if (b.dataset.ppGames === 'off') setClaimGames(pid, false);
+      });
+      paintCursor();
     }
     // Who is on the page, what they are called, and who may get a message can all change: read them again.
     async function afterClaimChange() {

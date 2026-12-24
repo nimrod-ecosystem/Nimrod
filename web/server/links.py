@@ -87,6 +87,8 @@ CAPABILITIES = (
     # --- how she appears to other people's networks -------------------------
     "mutual_visible", # may see her as a connection in common
     "send_request",   # may introduce her to somebody / send a request on her behalf
+    # --- the one switch whose row means OFF (2026-12-23) ---------------------
+    "games_off",      # may NOT start a game with her. Anybody connected may until this is there, so nobody had to be given it
     # --- one for each game that shares scores (score_pass.py, row 2.727). NOT `see_progress`: that covers therapy scores.
     *score_pass.CAPABILITIES,
 )

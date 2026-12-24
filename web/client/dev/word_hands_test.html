@@ -644,6 +644,34 @@ try {
     check('a yes with no meaning is not a yes; nonsense is no answer', !C.readVerdict('{"word":true,"means":""}').word && !C.readVerdict('sure!').ok && C.readVerdict('Here: {"word":true,"means":"x"}').word);
     check('*** a paid AI is not asked unless the setting says so ***', C.contestAI({ ai: ai({ backend: 'claude' }) }) === null && !!C.contestAI({ ai: ai({ backend: 'claude' }) }, 'any')
       && C.contestAI({ ai: ai({ settings: () => ({ baseUrl: 'https://api.example.com/v1' }) }) }) === null && C.contestAI({ ai: ai() }, 'off') === null);
+    // ON A PHONE (row 2.749): the free AI would be looked for on the phone itself.
+    const phone = { userAgent: 'Mozilla/5.0 (Linux; Android 14; Pixel 8) Mobile' };
+    const paid = []; let ready = true;
+    const claudeAI = { backend: 'claude', status: async () => ({ ok: true, status: { key_set: ready } }), chat: async (m) => { paid.push(m); return { ok: true, text: '{"word": true, "means": "a calm state"}' }; } };
+    const n = asked.length;
+    check('*** a phone is not offered an AI it has not got, and one given an address in the house is ***', C.contestAI({ ai: ai(), navigator: phone }) === null && C.noFreeHere({ ai: ai(), navigator: phone })
+      && !!C.contestAI({ ai: ai({ settings: () => ({ baseUrl: 'http://192.168.1.5:11434/v1' }) }), navigator: phone }) && C.contestAI({ ai: ai(), claudeAI, navigator: phone }, 'any') === claudeAI);
+    const ph = mount({ extra: { ai: ai(), claudeAI, navigator: phone } }); ph.pub('next'); ph.go('solo'); ph.go('deck'); give(ph.probe().g, 'zvwx');
+    for (const k of ['c:1000', 'c:1001', 'c:1002', 'word']) ph.go(k);
+    check('*** it says so, and you can count the word at once ***', /runs on a computer/.test(ph.line()) && /Count ZVW anyway/.test(ph.host.querySelector('[data-key="contest"]').textContent), ph.line());
+    await new Promise((r) => setTimeout(r, 20));
+    check('*** Claude is offered by a button that says it uses credit, and is not asked until it is pressed ***', /Ask Claude about ZVW \(uses AI credit\)/.test(ph.host.querySelector('[data-key="claude"]')?.textContent || '') && !paid.length);
+    ph.go('claude');
+    await new Promise((r) => setTimeout(r, 20));
+    check('...pressed: one call, and the word counts', paid.length === 1 && asked.length === n && ph.probe().g.players[0].words.length === 1 && /Claude says ZVW is a word/.test(ph.line()), ph.line());
+    ready = false;
+    const none = mount({ extra: { ai: ai(), claudeAI, navigator: phone } }); none.pub('next'); none.go('solo'); none.go('deck'); give(none.probe().g, 'zvqx');
+    for (const k of ['c:1000', 'c:1001', 'c:1002', 'word']) none.go(k);
+    await new Promise((r) => setTimeout(r, 20));
+    check('Claude not set up: no such button', !none.host.querySelector('[data-key="claude"]') && !!none.host.querySelector('[data-key="contest"]'));
+    ready = true;
+    const down = mount({ extra: { ai: ai({ chat: async () => ({ ok: false }) }), claudeAI } }); down.pub('next'); down.go('solo'); down.go('deck'); give(down.probe().g, 'zvhx');
+    for (const k of ['c:1000', 'c:1001', 'c:1002', 'word']) down.go(k);
+    check('beside a free AI not tried yet, Claude is not offered', !down.host.querySelector('[data-key="claude"]'));
+    down.go('contest');
+    await new Promise((r) => setTimeout(r, 30));
+    check('...and is, once the free one does not answer', !!down.host.querySelector('[data-key="claude"]') && !!down.host.querySelector('[data-key="contest"]'), down.line());
+    check('*** ZEN counts, and so do APP, GIF, BENTO and YANKEE; no slur came with them ***', ['zen', 'app', 'gif', 'bento', 'yankee'].every((w) => R.isWord(w)) && !R.EVERYDAY.some((w) => heldBack(w, 'adults')) && heldBack('uzi', 'children'));
     check('an AI that fails is no answer, not an error', (await C.askAboutWord({ chat: async () => { throw new Error('test'); } }, 'x')).ok === false);
   }
 

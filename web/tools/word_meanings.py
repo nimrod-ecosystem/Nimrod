@@ -54,7 +54,7 @@ def game_words():
         words |= set(src[src.index('const TEXT = `') + 14:src.rindex('`')].split())
     with open(os.path.join(CLIENT, 'word_hands.js'), encoding='utf-8') as f:
         src = f.read()
-    for name in ('TWO_LETTER', 'TWO_MORE', 'FAVOURITES'):
+    for name in ('TWO_LETTER', 'TWO_MORE', 'FAVOURITES', 'EVERYDAY'):
         m = re.search(r'export const %s = Object\.freeze\(\((.*?)\)\.split' % name, src, re.S)
         words |= set(re.findall(r'[a-z]+', ' '.join(re.findall(r"'([^']*)'", m.group(1)))))
     return sorted(words)

@@ -391,6 +391,26 @@ try {
   check('*** the message window opens for Robin (on Pat’s screen for Robin) ***',
     await until(() => q3('[data-pp-sheet="message"]') && /A message for Robin/.test(q3('[data-pp-sheet="message"]').textContent), 8000));
   q3('[data-pp-close]').click();
+  // Messages and games are two switches (row 2.749).
+  const act3 = (n, a) => card3(n)?.querySelector(`[data-pp-act="${a}"]`);
+  check('games they start with you: on, beside messages', act3('Pat', 'claim-games')?.textContent.includes(CLAIM_WORDS.gamesOn));
+  act3('Pat', 'claim-msg').click();
+  check('*** turning messages off asks about games, and turns nothing else off by itself ***', await until(() => q3('[data-pp-sheet="askgames"]'), 8000)
+    && /still start a game with you/.test(q3('[data-pp-sheet="askgames"]').textContent) && act3('Pat', 'claim-games').textContent.includes(CLAIM_WORDS.gamesOn));
+  q3('[data-pp-games="on"]').click();
+  check('Yes: messages off, games on', !q3('[data-pp-sheet]') && act3('Pat', 'claim-msg').textContent.includes(CLAIM_WORDS.msgOff) && act3('Pat', 'claim-games').textContent.includes(CLAIM_WORDS.gamesOn));
+  act3('Pat', 'claim-msg').click();
+  check('turning messages on again asks nothing', await until(() => act3('Pat', 'claim-msg').textContent.includes(CLAIM_WORDS.msgOn), 8000) && !q3('[data-pp-sheet]'));
+  act3('Pat', 'claim-msg').click();
+  await until(() => q3('[data-pp-games="off"]'), 8000);
+  q3('[data-pp-games="off"]').click();
+  check('*** No: games are off too, on the card and on the site ***', await until(() => act3('Pat', 'claim-games')?.textContent.includes(CLAIM_WORDS.gamesOff), 8000)
+    && (await call('GET', '/api/people', M)).people.some((p) => p.games_from_them === false && p.messages_from_them === false));
+  act3('Pat', 'claim-games').click();
+  check('and the card turns them on again by themselves', await until(() => act3('Pat', 'claim-games')?.textContent.includes(CLAIM_WORDS.gamesOn), 8000)
+    && act3('Pat', 'claim-msg').textContent.includes(CLAIM_WORDS.msgOff));
+  act3('Pat', 'claim-msg').click();
+  await until(() => act3('Pat', 'claim-msg').textContent.includes(CLAIM_WORDS.msgOn), 8000);
   const stop = () => card3('Pat')?.querySelector('[data-pp-act="stop-share"]');
   stop().click();
   check('*** Stop sharing, first press: "Press again to stop sharing" - nothing stopped yet ***',

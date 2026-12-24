@@ -9,14 +9,39 @@
 //   FOR 'local' as the default: a paid call is the account owner's to switch on. AGAINST: a small local model says yes too
 //   easily. It costs a wrong word in a friendly game, and what it says the word means is shown, so a person can tell.
 //
+// ON A PHONE (row 2.749, Mike, 2026-12-23: "I tried to ask Nimrod and that it didn't work"). The free AI is looked for on the device
+// itself unless somebody gives it another address, and a phone runs none: every ask there failed. So on a phone with no
+// address of its own the free one is not offered at all (`noFreeHere`), and the game says why.
+// CLAUDE CAN BE ASKED FOR ONE WORD, under 'local' too, by a button of its own that says it uses AI credit (`claudeIfReady`):
+// the press is the yes to that one paid call. It is offered only where the free one is not to be had, or did not answer.
+//
 // AN AI THAT IS NOT THERE STOPS NOTHING. The game goes on while it is asked, and with no answer the person playing decides.
 
-import { deviceAI, isLocalAddress } from './nimrod_ai.js';
+import { deviceAI, accountAI, isLocalAddress } from './nimrod_ai.js';
+import { deviceKindOf } from './private_network.js';
 
 export const CONTEST_WHO = Object.freeze(['local', 'any', 'off']);
 // A minute: a local model that has been asleep takes tens of seconds to load, and nobody is waiting on it. [Plumbing.]
 export const CONTEST_TIMEOUT_MS = 60 * 1000;
 const ANSWER_TOKENS = 80;
+
+const isPhone = (ctx) => { try { return ['android', 'iphone'].includes(deviceKindOf(ctx.navigator || globalThis.navigator || {})); } catch { return false; } };
+/** Is this AI looked for on the very device this is, and that device a phone or tablet? */
+function onThisPhone(ai, ctx) {
+  if (!ai || ai.backend === 'claude' || !isPhone(ctx)) return false;
+  try { return /^(localhost|127\..*|\[::1\])$/.test(new URL(ai.settings?.()?.baseUrl || '').hostname); } catch { return false; }
+}
+/** Is this a phone with no free AI it could ask? */
+export function noFreeHere(ctx = {}) { try { return onThisPhone(deviceAI(ctx), ctx); } catch { return false; } }
+/** The account's Claude when it is set up (or shared with this login), else null. Costs nothing to find out. */
+export async function claudeIfReady(ctx = {}, who = 'local') {
+  if (who === 'off') return null;
+  try {
+    const ai = accountAI(ctx);
+    const r = await ai.status();
+    return r?.ok && (r.status?.key_set || r.status?.shared) ? ai : null;
+  } catch { return null; }
+}
 
 /** The AI to ask, or null when this device has none that `who` allows. */
 export function contestAI(ctx = {}, who = 'local') {
@@ -24,6 +49,7 @@ export function contestAI(ctx = {}, who = 'local') {
   let ai = null;
   try { ai = deviceAI(ctx); } catch { return null; }
   if (!ai || typeof ai.chat !== 'function') return null;
+  if (onThisPhone(ai, ctx)) return who === 'any' ? accountAI(ctx) : null;
   if (who === 'any') return ai;
   if (ai.backend === 'claude') return null;
   try { return isLocalAddress(ai.settings?.()?.baseUrl || '') ? ai : null; } catch { return null; }

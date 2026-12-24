@@ -1148,6 +1148,26 @@ class _Store:
                 "AND person_id IN (SELECT id FROM people WHERE account_id=?)"), (link_id, other, owner))
             return cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
 
+    def link_games(self, link_id: str, owner: str, other: str) -> bool:
+        """May `other` start a game with any of `owner`'s people? Yes, unless `owner` said not (links.py `games_off`)."""
+        with self._tx() as cur:
+            cur.execute(self._q(
+                "SELECT lp.id FROM link_permissions lp JOIN people p ON p.id = lp.person_id "
+                "WHERE lp.link_id=? AND lp.capability='games_off' AND lp.subject_id=? AND p.account_id=? LIMIT 1"),
+                (link_id, other, owner))
+            return cur.fetchone() is None
+
+    def set_link_games(self, link_id: str, owner: str, other: str, on: bool) -> None:
+        """Turn "may start games" on or off for every one of `owner`'s people `other` holds through this connection."""
+        with self._tx() as cur:
+            cur.execute(self._q(
+                "DELETE FROM link_permissions WHERE link_id=? AND capability='games_off' AND subject_id=? "
+                "AND person_id IN (SELECT id FROM people WHERE account_id=?)"), (link_id, other, owner))
+            for s in [] if on else self._shared_sources(cur, link_id, owner, other):
+                cur.execute(self._q(
+                    "INSERT INTO link_permissions(id, link_id, person_id, capability, subject_kind, subject_id, "
+                    "expires_at, created_at) VALUES(?,?,?,'games_off','account',?,NULL,?)"), (_new_id(), link_id, s, other, _now()))
+
     # -- 8908b2c's claims, carried over once ------------------------------------------------------------
 
     def _migrate_old_claims(self) -> int:

@@ -1163,6 +1163,7 @@ def _people_view(user: str, viewer: str | None = None) -> list[dict]:
                     names[other] = _inviter_name(other)
                 v.update({"linked": True, "from": names[other],
                           "messages_from_them": store.link_messages(link["id"], user, other),
+                          "games_from_them": store.link_games(link["id"], user, other),
                           "scores_shared": store.score_games(link["id"], user, other),       # score_pass.py: the games
                           # "Let them use my AI" (ai_sharing.py): on when either switch is.
                           "ai_shared": bool(_shares.live(user, other, "asks") or _shares.live(user, other, "chat"))})
@@ -3102,6 +3103,12 @@ def _pick_partner(partners: dict[str, dict], who: str, *, user: str, me: str) ->
 
 
 MESSAGES_OFF = "They have messages from you turned off."
+GAMES_OFF = "They have games with you turned off."
+
+
+def _may_play(user: str, account: str, link: dict | None) -> bool:
+    """May `user` start a game with `account`'s people? Their other switch on the connection ("Games with them")."""
+    return account == user or bool(link and links.link_is_active(link) and store.link_games(link["id"], account, user))
 
 
 def _reaches(user: str, account: str, link: dict | None) -> bool:
@@ -3190,12 +3197,13 @@ def _turn_notice_done(user: str, person_id: str, gid: str) -> None:
 def _turn_told(background: BackgroundTasks, user: str, me: str, row: dict, side: int, account: str, link: dict | None,
                *, letter: bool) -> None:
     """After a move: both people's screens read the game again, and, with `letter`, the other is told it is their turn -
-    unless a screen of theirs is showing the game, or they have messages from this login turned off."""
+    unless a screen of theirs is showing the game, or they have games with this login turned off. Messages turned off do not
+    stop it: whoever leaves games on wants to know it is their turn, and the notice has no words of the other one's in it."""
     other = row["b_person"] if side == 0 else row["a_person"]
     _push.publish(user, _turn_path(me))
     _push.publish(account, _turn_path(other))
     seen = _turn_watch.get((row["id"], other), 0.0)
-    if not letter or (seen and time.monotonic() - seen < TURN_WATCH_S) or not _reaches(user, account, link):
+    if not letter or (seen and time.monotonic() - seen < TURN_WATCH_S) or not _may_play(user, account, link):
         return
     # The recipient's own page says who this is; the words are notify.js TURN_KIND's.
     name = (_partners(account, other).get(me) or {}).get("name") or _inviter_name(user) or notes.SOMEONE
@@ -3232,8 +3240,9 @@ def list_turn_games(person_id: str, watching: str = "", user: str = Depends(curr
 def start_turn_game(person_id: str, body: TurnStart, background: BackgroundTasks, user: str = Depends(current_user)):
     """Start a game with somebody on this person's page - or open the one already going between the two.
 
-    A new one is not started with somebody who has this login's messages turned off (2026-12-23): the game would put a notice
-    in front of them, as a message does. One already going opens and carries on."""
+    A new one is not started with somebody who has games with this login turned off (2026-12-23). That is a switch beside
+    "Messages from them", and turning messages off asks about it (Mike: "have it be a setting that whether or not they can
+    start games with you"). One already going opens and carries on."""
     why = _two_people_me(user, person_id)
     if why:
         raise HTTPException(status_code=409, detail=why)
@@ -3243,8 +3252,8 @@ def start_turn_game(person_id: str, body: TurnStart, background: BackgroundTasks
     other, p = _pick_partner(partners, body.with_id, user=user, me=person_id)
     going = any(r["game"] == body.game and not r["ended_at"] and other in (r["a_person"], r["b_person"])
                 for r in store.turn_games_of(person_id))
-    if not going and not _reaches(user, p["account"], p["link"]):
-        raise HTTPException(status_code=403, detail=MESSAGES_OFF)
+    if not going and not _may_play(user, p["account"], p["link"]):
+        raise HTTPException(status_code=403, detail=GAMES_OFF)
     try:
         g = turn_games.new_game(points=body.points, last_hand=body.last_hand, rand=_TURN_RAND)
     except turn_games.Refused as e:
@@ -4298,6 +4307,14 @@ def link_messages(person_id: str, body: MessagesPut, user: str = Depends(current
     _row, other, link = _linked_row(user, person_id)
     store.set_link_messages(link["id"], user, other, bool(body.on))
     return {"ok": True, "messages": store.link_messages(link["id"], user, other)}
+
+
+@app.put("/api/people/{person_id}/games")
+def link_games(person_id: str, body: MessagesPut, user: str = Depends(current_user)):
+    """"Games with them: on / off": may the login behind this card start a game with yours. Yours to switch, as messages are."""
+    _row, other, link = _linked_row(user, person_id)
+    store.set_link_games(link["id"], user, other, bool(body.on))
+    return {"ok": True, "games": store.link_games(link["id"], user, other)}
 
 
 # ---- GAME SCORES, PASSED WHEN YOU PLAY (score_pass.py, row 2.727, beta) -------------------------------------------

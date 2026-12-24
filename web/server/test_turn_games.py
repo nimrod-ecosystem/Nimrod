@@ -307,6 +307,16 @@ check("...Sam can still write to Pat", write(SAM, me[PAT], "busy today").status_
 g3 = next(x for x in games(SAM)["games"] if x["id"] == v3["id"])
 appmod._turn_watch.clear()
 g3 = move(SAM, g3, do="take", source="deck").json(); g3 = move(SAM, g3, do="throw", card=g3["hand"][0]["id"], lay=[]).json()
+def sams_card():
+    return next(p for p in c.get("/api/people", headers=H(SAM)).json()["people"] if p["id"] == back["Pat"])
+
+
+check("*** messages off leaves games on (Mike, 2026-12-23: it is a setting of its own) ***",
+      sams_card()["messages_from_them"] is False and sams_card()["games_from_them"] is True)
+check("*** Pat cannot turn Sam's switch: it is not Pat's card ***",
+      req("PUT", PAT, f"/api/people/{back['Pat']}/games", {"on": True}).status_code == 404)
+off = req("PUT", SAM, f"/api/people/{back['Pat']}/games", {"on": False})
+check("Sam turns games with Pat off", off.status_code == 200 and off.json()["games"] is False and sams_card()["games_from_them"] is False)
 before = len(letters(SAM))
 p3 = next(x for x in games(PAT)["games"] if x["id"] == v3["id"])
 p3 = move(PAT, p3, do="take", source="deck").json(); p3 = move(PAT, p3, do="throw", card=p3["hand"][0]["id"], lay=[]).json()
@@ -314,11 +324,20 @@ check("*** the game goes on, with no notice from Pat ***", p3["turn"] == 1 and l
 check("*** the game already going still opens from Start ***", start(PAT, card["Sam"]).json().get("id") == v3["id"])
 req("DELETE", PAT, f"/api/people/{me[PAT]}/turn-games/{v3['id']}")
 no = start(PAT, card["Sam"])
-check("*** Pat cannot start a new one, and is told what a message would be told ***", no.status_code == 403
-      and no.json()["detail"] == write(PAT, me[SAM], "hello?").json()["detail"] and not any(not x["ended"] for x in games(SAM)["games"]), no.text)
+check("*** Pat cannot start a new one, and is told why ***", no.status_code == 403
+      and no.json()["detail"] == "They have games with you turned off." and not any(not x["ended"] for x in games(SAM)["games"]), no.text)
 check("...Pat can still start one with somebody else", start(PAT, robin).status_code == 200)
 v3 = g3 = start(SAM, back["Pat"]).json()
 check("...and Sam can still start one with Pat", v3.get("turn") == 0, str(v3))
+req("DELETE", SAM, f"/api/people/{me[SAM]}/turn-games/{v3['id']}")
+req("PUT", SAM, f"/api/people/{back['Pat']}/games", {"on": True})
+p4 = start(PAT, card["Sam"])
+check("*** games on, messages still off: Pat can start one, and cannot write ***", p4.status_code == 200
+      and write(PAT, me[SAM], "hello?").status_code == 403, p4.text)
+p4 = move(PAT, p4.json(), do="take", source="deck").json()
+move(PAT, p4, do="throw", card=p4["hand"][0]["id"], lay=[])
+check("...and Sam is told it is their turn", len(letters(SAM)) == before + 1, str(letters(SAM)))
+v3 = g3 = next(x for x in games(SAM)["games"] if x["id"] == p4["id"])
 req("DELETE", PAT, f"/api/people/{card['Sam']}/link")
 check("*** stop sharing: no more messages, no more moves, not in the list ***", write(SAM, me[PAT], "x").status_code == 404
       and move(SAM, g3, do="take", source="deck").status_code == 409 and games(SAM)["games"] == []
