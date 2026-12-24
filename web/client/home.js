@@ -816,9 +816,11 @@ export async function mountScreens(root, {
         <div class="h-card-head">
           <h2 data-title>${esc(p.name)}</h2>
           ${p.person_id && p.person_id !== personId && nameOf(p.person_id) ? `<span class="h-hint" data-for="${esc(p.person_id)}">made for ${esc(nameOf(p.person_id))}</span>` : ''}
+          ${p.before ? '<span class="h-hint" data-before>yours, from before they shared theirs</span>' : ''}
+          ${p.theirs ? '<span class="h-hint" data-theirs>on their own login, shared with you (beta)</span>' : ''}
           <div class="h-actions">
             <button class="h-btn h-quiet" data-rename="${esc(p.id)}">Rename</button>
-            <button class="h-btn h-quiet h-danger" data-delete="${esc(p.id)}">Delete</button>
+            ${p.theirs ? '' : `<button class="h-btn h-quiet h-danger" data-delete="${esc(p.id)}">Delete</button>`}
             <button class="h-btn h-primary" data-open="${esc(p.id)}" ${mods.length ? '' : 'disabled'}>Open</button>
           </div>
         </div>
@@ -1128,7 +1130,8 @@ export async function mountScreens(root, {
     paintScope();
     // The list endpoint returns profiles without their modules; fetch each so the cards
     // can show what's actually in them.
-    list = await Promise.all(raw.map((p) => profiles.get(p.id).catch(() => ({ ...p, modules: [] }))));
+    // `before`: one kept here from before they shared their own (seats.py), so the two are told apart.
+    list = await Promise.all(raw.map((p) => profiles.get(p.id).then((d) => ({ ...d, before: !!p.before })).catch(() => ({ ...p, modules: [] }))));
     render();
   }
 

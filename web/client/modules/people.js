@@ -104,6 +104,7 @@ import {
 // Connect with someone / Invite them to use this / I call them / Stop sharing (claim.js; the rules are claims.py).
 import { createClaimsClient, mountInviteSheet, mountCallName, mountHolders, removeWhy, twoPress, kindSub, CLAIM_WORDS, STOP_CONFIRM_MS } from '../claim.js';
 import { mountAiShare, AI_SHARE_WORDS } from '../ai_share.js';
+import { mountSetUp, SET_UP_WORDS } from '../set_up.js';     // one person, seen from two logins (row 2.747)
 import { mountScoreShare, SCORE_SHARE_WORDS } from '../score_share.js';
 import { mountChat, tellChatShown } from '../chat.js';
 import { mountTeamRoom } from '../team_room.js';
@@ -200,7 +201,11 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 
 // Every colour a theme token; sizes in rem; every target at least 44px (48px here) tall.
 const STYLE = `
-.pp-root{box-sizing:border-box;height:100%;overflow:auto;padding:16px 16px 9rem;color:var(--text);font:inherit;font-size:1.05rem;position:relative}
+.pp-root{box-sizing:border-box;height:100%;overflow:hidden;color:var(--text);font:inherit;font-size:1.05rem;position:relative}
+/* THE PAGE SCROLLS INSIDE A FRAME THAT DOES NOT (2026-12-24). A window (.pp-sheet) fills the frame. It used to sit inside
+   the scrolling page itself, so it slid away with the page: the wheel moved the page behind, and the foot of the
+   avatar maker could not be reached. */
+.pp-scroll{box-sizing:border-box;height:100%;overflow:auto;padding:16px 16px 9rem}
 .pp-list{display:flex;flex-direction:column;gap:14px;max-width:46rem;margin:0 auto}
 .pp-card{border:1px solid var(--border);border-radius:16px;background:var(--surface);padding:14px;display:flex;flex-direction:column;gap:12px}
 .pp-card.is-scan{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
@@ -229,9 +234,12 @@ const STYLE = `
 .pp-faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:14px}
 .pp-faces .pp-who{flex-direction:column;text-align:center}
 .pp-sheet{position:absolute;inset:0;z-index:5;background:var(--bg);color:var(--text);display:flex;flex-direction:column}
+/* While a window is open, Home's floating "Ask Nimrod" button steps aside: it lay over the window's own buttons, which
+   could not be pressed. His open chat is left alone, and he is one press away again when the window closes. */
+:root:has([data-pp-sheet]) .k-placed-overlay:has([data-hp-open]){visibility:hidden}
 .pp-sheet-top{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--border)}
 .pp-sheet-top b{font-size:1.15rem;color:var(--text-strong)}
-.pp-sheet-body{position:relative;flex:1 1 auto;min-height:0;overflow:auto}
+.pp-sheet-body{position:relative;flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain}
 .pp-sec,.pp-sec-body{display:contents}
 .pp-sec.is-edit{display:flex;flex-direction:column;gap:10px;border:2px dashed var(--border);border-radius:18px;padding:8px}
 .pp-sec.is-edit>.pp-sec-body{display:flex;flex-direction:column;gap:14px}
@@ -359,7 +367,7 @@ registerModule(
         const r = p.via === 'account' ? rows.get(p.id) : null;
         if (!r) return { ...p, reach: p.id };
         return { ...p, reach: r.reach || p.id, kind: r.kind || 'mine', home: r.home !== false, from: r.from || '',
-          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
+          linked: !!r.linked, messagesFromThem: !!r.messages_from_them, gamesFromThem: r.games_from_them !== false, aiShared: !!r.ai_shared, setUpMine: !!r.set_up_mine, setUpTheirs: !!r.set_up_theirs, scoresShared: (r.scores_shared || []).length > 0, callName: r.call_name || '', profileName: r.profile_name || p.name,
           viewerCallName: r.viewer_call_name || '',
           visit: typeof r.page === 'string' ? r.page : null,
           holders: Number.isFinite(r.holders) ? r.holders : null, remove: typeof r.remove === 'string' ? r.remove : null };
@@ -427,7 +435,7 @@ registerModule(
       const dim = !a.enabled;
       const id = `pp-why-${esc(cardKey)}`;
       const inner = `${esc(a.label)}${a.short ? `<small>${esc(a.short)}</small>` : ''}`;
-      const common = `class="pp-btn${a.enabled && (a.act === 'call' || a.act === 'message' || a.act === 'recommend' || a.act === 'rec-play') ? ' is-go' : ''}" data-pp-stop data-pp-act="${esc(a.act)}"
+      const common = `class="pp-btn${a.enabled && (a.act === 'call' || a.act === 'message' || a.act === 'recommend' || a.act === 'rec-play' || a.act === 'invite' || a.act === 'connect') ? ' is-go' : ''}" data-pp-stop data-pp-act="${esc(a.act)}"
         data-pp-card-key="${esc(cardKey)}" ${a.reason ? `data-pp-why="${esc(a.reason)}" title="${esc(a.reason)}" data-help="${esc(a.reason)}"` : ''}
         ${dim ? `aria-disabled="true" aria-describedby="${id}"` : ''}`;
       if (a.href && !dim) return `<a ${common} href="${esc(a.href)}">${inner}</a>`;
@@ -526,7 +534,7 @@ registerModule(
         // Call, message and recommend go where they can be reached (`reach`); the face and name are this card's own.
         const acts = actionsFor(p, { isScreen: false, may: mayCallNow(p.reach), noteStatus: notes.get(p.reach) ?? null, callHref: callURL(p.reach) });
         const joined = p.kind === 'joined';
-        const sub = p.via === 'shared' ? 'Shared with you' : kindSub(p);
+        const sub = p.via === 'shared' ? 'Shared with you' : `${kindSub(p)}${p.setUpTheirs ? `. ${SET_UP_WORDS.theirs(p.name)}` : ''}`;
         return card(`p:${p.id}`, `<div class="pp-who"><div class="pp-face">${faceOf(p, CARD_FACE)}</div>
             <div><div class="pp-name"><span data-pp-name>${esc(p.name)}</span>${joined ? ` <span class="pp-joined" data-pp-joined>— ${esc(CLAIM_WORDS.joined)}</span>` : ''}</div>
             <p class="pp-sub" data-pp-sub>${esc(sub)}</p></div></div>
@@ -581,7 +589,7 @@ registerModule(
     // The list of people as the dashboards page's own form has it, for those looked after here. Somebody whose profile is on
     // another login is left out: their name and their card are changed on the card itself.
     function openManage() {
-      const host = openHere('manage', FIND_WORDS.manage);
+      const host = openSheet('manage', FIND_WORDS.manage);
       host.style.padding = '12px';
       host.innerHTML = '<div class="pp-manage" data-pp-manage></div>';
       const client = typeof ctx.profiles?.addPerson === 'function' ? ctx.profiles : createProfilesClient({ user: account() });
@@ -633,7 +641,7 @@ registerModule(
     // One AI, in the Profile panel: its card, talking to it, its room, changing it. '' = make a new one.
     async function openAi(id) {
       const c = (ais || []).find((x) => x.id === id);
-      const host = openHere('ai', c ? c.name : FIND_WORDS.newAi, { back: '‹ Back to your AIs' });
+      const host = openSheet('ai', c ? c.name : FIND_WORDS.newAi, { back: '‹ Back to your AIs' });
       const mine = sheet;
       try {
         const child = await mountChild(PROFILE_TYPE, host, { state: memState({ subject: { kind: 'ai', id: c ? c.id : 'nimrod' } }), ...(c ? {} : { startWith: 'new' }) });
@@ -681,6 +689,7 @@ registerModule(
           btns.push(button({ act: 'claim-msg', label: p.messagesFromThem ? CLAIM_WORDS.msgOn : CLAIM_WORDS.msgOff, short: CLAIM_WORDS.msgShort, enabled: true }, key),
             button({ act: 'claim-games', label: p.gamesFromThem ? CLAIM_WORDS.gamesOn : CLAIM_WORDS.gamesOff, short: CLAIM_WORDS.msgShort, enabled: true }, key),
             button({ act: 'ai-share', label: AI_SHARE_WORDS.button(p.aiShared), short: AI_SHARE_WORDS.short, enabled: true }, key),
+            button({ act: 'set-up', label: SET_UP_WORDS.button(p.setUpMine), short: SET_UP_WORDS.short, enabled: true }, key),
             button({ act: 'score-share', label: SCORE_SHARE_WORDS.button(p.scoresShared), short: SCORE_SHARE_WORDS.short, enabled: true }, key),
             button({ act: 'stop-share', label: again ? CLAIM_WORDS.stopAgain : CLAIM_WORDS.stop,
               short: p.kind === 'joined' ? CLAIM_WORDS.stopShort : CLAIM_WORDS.stopLinked(p.from), enabled: true }, key));
@@ -1281,7 +1290,7 @@ registerModule(
           ${esc(EDIT_WORDS.addOne)}${there ? `<small>${esc(EDIT_WORDS.already)}</small>` : ''}</button></div></section>`;
       }).join('');
       host.innerHTML = `<div class="pp-lib" data-pp-library>${list}</div>`;
-      try { root.scrollTop = 0; } catch { /* not scrolled */ }
+      try { root.querySelector('[data-pp-scroll]').scrollTop = 0; } catch { /* not scrolled */ }
       host.addEventListener('click', (e) => {
         const b = e.target instanceof Element ? e.target.closest('[data-pp-lib-add]') : null;
         if (!b || b.getAttribute('aria-disabled') === 'true') return;
@@ -1441,6 +1450,7 @@ registerModule(
         case 'claim-msg': toggleClaimMessages(pid); return;
         case 'claim-games': { const p = people().find((x) => x.id === pid); if (p?.linked) setClaimGames(pid, !p.gamesFromThem); return; }
         case 'ai-share': openAiShare(pid); return;
+        case 'set-up': openSetUp(pid); return;
         case 'score-share': openScoreShare(pid); return;
         case 'holders': openHolders(key === 'self' ? selfId() : pid); return;
         case 'remove-card': removeCard(pid, `${key}|remove-card`); return;
@@ -1479,6 +1489,7 @@ registerModule(
     }
 
     // ---- windows over the page ------------------------------------------------------------------------
+    const scroller = () => root?.querySelector('[data-pp-scroll]');
     function openSheet(kind, title, { back = '‹ Back to your people' } = {}) {
       closeSheet({ quiet: true });
       const el = root.ownerDocument.createElement('div');
@@ -1489,21 +1500,14 @@ registerModule(
       el.innerHTML = `<div class="pp-sheet-top"><button type="button" class="pp-btn" data-pp-close>${esc(back)}</button><b>${esc(title)}</b></div>
         <div class="pp-sheet-body" data-pp-sheet-body></div>`;
       root.append(el);
-      sheet = { kind, title, el, child: null };
+      // Behind a window the page is out of reach (no focus, no press, nothing read out) until the window closes.
+      scroller()?.setAttribute('inert', '');
+      sheet = { kind, title, el, child: null, from: scroller()?.scrollTop || 0 };
       cursor = { ...cursor, at: 0 };
       pokeClose();
       try { el.querySelector('[data-pp-close]').focus({ preventScroll: true }); } catch { /* not focusable */ }
       paintCursor();
       return el.querySelector('[data-pp-sheet-body]');
-    }
-    // A window opened from part way down a long list, or from the bar: the page goes to the top, where the window is, and
-    // back to where it was when it closes.
-    function openHere(kind, title, opts) {
-      const from = root.scrollTop;
-      const host = openSheet(kind, title, opts);
-      root.scrollTop = 0;
-      sheet.from = from;
-      return host;
     }
     function closeSheet({ quiet = false } = {}) {
       clearTimeout(closeTimer); closeTimer = null;
@@ -1511,11 +1515,12 @@ registerModule(
       const s = sheet; sheet = null;
       try { s.child?.destroy?.(); } catch (err) { console.error('people: close', err); }
       s.el.remove();
+      scroller()?.removeAttribute('inert');
       if (s.kind === 'picture') { try { avatars?.destroy(); } catch { /* gone */ } avatars = null; }
       if (s.kind === 'ai' && !torn) loadAis();   // one may have been made, changed or removed in there
       cursor = { level: 'cards', card: cursor.card, at: 0 };
       if (!quiet) render();
-      if (s.from && root) root.scrollTop = s.from;
+      if (s.from && scroller()) scroller().scrollTop = s.from;   // back to where the list was
     }
     // On a screen an open window goes back to the people by itself (people_page.js `closeAfterMs` argues it).
     function pokeClose() {
@@ -1614,7 +1619,7 @@ registerModule(
       } catch (err) { console.error('people: theme everywhere', err); return false; }
     }
     async function openNimrod() {
-      const host = openHere('nimrod', 'Nimrod');
+      const host = openSheet('nimrod', 'Nimrod');
       try { sheet.child = await mountChild('nimrod', host); } catch (err) { console.error('people: nimrod', err); host.textContent = 'Nimrod could not open here just now.'; }
       paintCursor();
     }
@@ -1773,6 +1778,18 @@ registerModule(
         Promise.resolve(sheet.child.ready).then(() => paintCursor());
       } catch (err) { console.error('people: ai share', err); host.textContent = CLAIM_WORDS.failed; }
     }
+    // "Set things up for me" (beta, set_up.js): my levels and look, seen and changed from their login too.
+    function openSetUp(pid) {
+      const p = people().find((x) => x.id === pid);
+      if (!p || !p.linked) return;
+      const host = openSheet('setup', SET_UP_WORDS.title(p.name));
+      host.style.padding = '12px';
+      try {
+        sheet.child = mountSetUp(host, { person: { id: p.id, name: p.name }, client: claimsClient(), onChange: () => { afterClaimChange(); } });
+        sheet.personId = p.id;
+        Promise.resolve(sheet.child.ready).then(() => paintCursor());
+      } catch (err) { console.error('people: set up', err); host.textContent = CLAIM_WORDS.failed; }
+    }
     // "Share game scores" (beta, score_share.js): whose scores they are is whoever this page is for.
     function openScoreShare(pid) {
       const p = people().find((x) => x.id === pid);
@@ -1886,7 +1903,7 @@ registerModule(
         root = doc.createElement('div');
         root.className = 'pp-root';
         root.setAttribute('data-people-page', isScreen() ? 'screen' : 'page');
-        root.innerHTML = '<div class="pp-list" data-pp-list></div>';
+        root.innerHTML = '<div class="pp-scroll" data-pp-scroll><div class="pp-list" data-pp-list></div></div>';
         const style = doc.createElement('style');
         style.textContent = STYLE;
         mount.append(style, root);

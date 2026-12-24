@@ -397,7 +397,7 @@ export const CATALOG = [
     title: 'Dress-up',
     group: 'practice',
     use: 'answer',
-    lead: 'Put Jack in something warm: choose from the wardrobe, or dress the court characters in anything.',
+    lead: 'Put Jack in something warm: choose from the wardrobe, or dress anybody in anything. With a character of your own, you are in it too.',
     needs: 'Nothing. The wardrobe is built in.',
     why: 'Anything that fits is right, and nothing is ever marked wrong: something else is tried on, and it says '
       + 'what that one is for. Touch an outfit, say its name ("the parka"), or let the light step through '
@@ -424,10 +424,10 @@ export const CATALOG = [
     title: 'Avatar maker',
     group: 'comfort',
     use: 'touch',
-    lead: 'A drawn face for a person (an avatar), made one piece at a time, or a picture instead.',
+    lead: 'Make your avatar: a whole character with a hat, top, pants, shoes and accessory you choose, a drawn face, or a picture.',
     needs: 'Nothing. A picture folder in Media to use a picture.',
-    why: 'A friendly face for a person on any screen, like a game character. It is optional. It moves gently, '
-      + 'and stays still when motion is turned down.',
+    why: 'A friendly face for a person on any screen, like a game character. Choose clothes one piece '
+      + 'at a time, with the whole body in view, or dress another character. It is optional.',
   },
   // Row 2.37 item 4 (the weather behind the room's window). `touch`: it updates by itself; a touch reads it aloud.
   {
@@ -1525,6 +1525,7 @@ export const NOT_FOR_CAREGIVERS = {
   keyboard: 'a device module, not a software one — see this file’s own note just above',
   simple_math: 'folded into Math (its Beginner level) — kept so old screens do not break',
   library_slot: 'the builder’s place for the Modules library',
+  kept_private: 'the place of a panel that stays on its person’s own login (row 2.747)',
   lesson_player: 'renamed Lessons (2026-10-17) — kept so a panel placed on its first day does not break',
   educational: 'replaced by Lessons (row 2.108, 2026-10-18) — kept so old screens do not break',
   // Row 2.103 (2026-10-18, Mike): "Live scene is kind of what I was talking about for themes/live wallpapers. It can
@@ -1542,6 +1543,7 @@ export const UNLISTED_STAGES = Object.freeze({
   keyboard: 'beta',        // the first device module, and the device modules' shape is still settling
   simple_math: 'beta',     // Math's Beginner level, as Math is
   library_slot: 'beta',    // the Modules library's place, as the library is
+  kept_private: 'beta',
   settings_menu: 'beta', transport_bar: 'beta',   // the screen's own settings and bar
   ambient_drift: 'beta',
   lesson_player: 'beta',   // Lessons, under its first day's type

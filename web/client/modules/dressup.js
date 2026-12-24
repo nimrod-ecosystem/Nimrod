@@ -17,6 +17,14 @@
 // FREE PLAY (`dressMode: 'free'`): no prompt at all; anything chosen goes on, "Other clothes" brings more and "Next
 // person" moves on to the next character.
 //
+// *** YOU, AND THE SAME WARDROBE AS YOUR AVATAR (Mike, 2026-12-24: "maybe the dress up game doesn't need to be its own
+// thing ... to change your own avatar's outfits ... that's what more people would want"). *** Choosing clothes piece by
+// piece lives in one place, the Avatar maker's dressing room (modules/avatar.js). This stays what that is not: a game
+// that asks for something, that one switch or a voice can play. They share the clothes (`../wardrobe.js`) and the row:
+//   * somebody with a full-body character is dressed here too, first ("Put yourself in something warm");
+//   * each of them comes in wearing what they were last dressed in there;
+//   * in free play "Keep this on" puts the outfit on for good. Nothing is kept without that press.
+//
 // *** CHOOSING: EVERY WAY THE OTHER CHOICE GAMES HAVE (Sort the bricks' shape). ***
 //   * ONE SWITCH: the light moves over the clothes by itself (`lightMoves: 'auto'`, every `scanMs`, never faster than the
 //     screen's flashing limit), saying each ("Parka?"); a press puts the lit one on.
@@ -50,6 +58,10 @@ import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { figureBody, OUTFITS, DEFAULT_CHARACTERS, courtOutfit } from '../character_kit.js';
 import { courtParts } from '../town_scene.js';
+import { AVATAR_KEY, readAvatar } from '../avatar.js';
+import { AVATAR_CHANGED_EVENT } from '../avatar_display.js';
+import { figureParts, normalizeFigure, readDressed } from '../avatar_figure.js';
+import { outfitIdFor, piecesOf } from '../wardrobe.js';
 
 export const GAME = 'dressup';
 export const TITLE = 'Dress-up';
@@ -65,7 +77,10 @@ export const VOICE = Object.freeze({ 'put it on': 'select', 'this one': 'select'
 
 export const PEOPLE = Object.freeze(['king', 'queen', 'jack', 'joker']);
 /** How each is called in a prompt: "Put Jack in something warm" (Design's own wording), "Put the King in ...". */
-export const WHO_NAME = Object.freeze({ king: 'the King', queen: 'the Queen', jack: 'Jack', joker: 'Robin' });
+export const WHO_NAME = Object.freeze({ king: 'the King', queen: 'the Queen', jack: 'Jack', joker: 'Robin', me: 'yourself' });
+/** The person playing, as their own full-body character. Offered only when they have made one. */
+export const ME = 'me';
+const nameOf = (who) => (who === ME ? 'You' : DEFAULT_CHARACTERS[who].name);
 
 /**
  * WHAT A PROMPT ASKS FOR, and which outfits fit it. `ask` finishes "Put Jack in ..."; `is` finishes "The parka is ...".
@@ -241,6 +256,8 @@ export const LINES = Object.freeze({
   fits: 'Good choice: the {outfit} is {is}.',
   notFit: 'The {outfit} is {is}. {What}?',
   free: '{Who} in the {outfit}.',
+  freeMe: 'You are in the {outfit}.',
+  kept: 'Kept. {Who} will wear it from now on.',
   freeAsk: 'Dress {who} in anything you like.',
 });
 
@@ -285,8 +302,10 @@ const SETTINGS = [
     options: [{ value: 'prompt', label: 'Asked for something ("Put Jack in something warm")' },
       { value: 'free', label: 'Free play: dress them in anything' }] },
   { key: 'dressWho', label: 'Who gets dressed', kind: 'choice', default: 'all', level: 'standard',
-    options: [{ value: 'all', label: 'Each of them in turn' },
-      ...PEOPLE.map((r) => ({ value: r, label: DEFAULT_CHARACTERS[r].name }))] },
+    options: [{ value: 'all', label: 'Each of them in turn (you first, if you have a full-body character)' },
+      { value: ME, label: 'You' },
+      ...PEOPLE.map((r) => ({ value: r, label: DEFAULT_CHARACTERS[r].name }))],
+    note: 'To be dressed here, make a full-body character in the Avatar maker. Until then, the others take turns.' },
   ...autostartFields({ on: false }),
   ...attractFields({ on: true }),
   { key: 'rackSize', label: 'Clothes to choose from', kind: 'choice', default: 3, level: 'standard',
@@ -325,10 +344,12 @@ const fill = (t, v = {}) => String(t || '').replace(/\{(\w+)\}/g, (_, k) => {
 
 // ---- the drawing: Design's character in an outfit, in the deck's colours, signature piece off -------------------
 const FIGURES = new Map();
-export function dressedMarkup(who, outfit, deck = 'nimrod', { pose = 'stand', cls = 'du-fig' } = {}) {
-  const key = `${who}|${outfit}|${deck}|${pose}|${cls}`;
+export function dressedMarkup(who, outfit, deck = 'nimrod', { pose = 'stand', cls = 'du-fig', me = null } = {}) {
+  // `me`: the person's own figure record, for who 'me'. In the key, so a changed look is drawn again.
+  const key = `${who}|${outfit}|${deck}|${pose}|${cls}${who === ME ? JSON.stringify(me) : ''}`;
   if (FIGURES.has(key)) return FIGURES.get(key);
-  const { look, opts } = courtParts(who, deck);
+  const { opts } = courtParts(who === ME ? 'king' : who, deck);
+  const { look } = who === ME ? figureParts(me) : courtParts(who, deck);
   const svg = `<svg class="${cls}" viewBox="0 0 200 320" aria-hidden="true" focusable="false" data-figure="${esc(outfit)}">`
     + `${figureBody(look, { outfit, royal: opts.royal, pose })}</svg>`;
   if (FIGURES.size > 600) FIGURES.clear();
@@ -379,7 +400,7 @@ function ensureStyle(doc) {
 registerModule(
   { type: GAME, title: TITLE, core: 'new', routesSound: true,   // its music (row 2.107) follows the panel's speaker
     description: 'Put Jack in something warm: choose from the wardrobe. Anything that fits is right, and nothing is ever '
-      + 'marked wrong. Or just dress the King, the Queen, Jack and Robin in anything. Touch it, say it, or use one switch.',
+      + 'marked wrong. Or just dress yourself, the King, the Queen, Jack and Robin in anything. Touch it, say it, or use one switch.',
     dependsOn: 'none', importance: 'optional', settings: SETTINGS, voice: VOICE },
   (ctx) => {
     const { mount, bus, state } = ctx;
@@ -412,9 +433,49 @@ registerModule(
     const free = () => cfg.dressMode === 'free';
     const lightStepMs = () => Math.max(Number(cfg.scanMs) || DEFAULTS.scanMs, minFlashPeriodMs(flashLimit(ctx)));
     const rackSize = () => Math.max(2, Math.min(4, Number(cfg.rackSize) || DEFAULTS.rackSize));
-    /** The stops the light walks: the clothes, then (free play) "Other clothes" and "Next person". */
+    // ---- the person's own row: their character, and how they like the others dressed (avatar_figure.js) ----------
+    let mineStore = null, offMine = null, me = null, dressedBy = {};
+    function openMine() {
+      if (!ctx.personId || typeof ctx.makePersonState !== 'function') return;
+      try { mineStore = ctx.makePersonState(ctx.personId, AVATAR_KEY) || null; } catch (err) { console.error('dressup: person', err); }
+      if (!mineStore) return;
+      const take = () => {
+        if (dead) return;
+        const row = mineStore.get?.() || {};
+        const had = !!me;
+        me = readAvatar(row).figure; dressedBy = readDressed(row);
+        // Arrived (or made) while the start screen shows: deal again, so they are the one on it. A game being played
+        // is left alone; they come in on a later turn.
+        if (!!me !== had && !started && g) toStartScreen();
+      };
+      try { offMine = mineStore.subscribe?.(take) || null; } catch { offMine = null; }
+      Promise.resolve().then(() => mineStore?.load?.()).then(take).catch(() => { /* no row to read: the four, as ever */ });
+    }
+    /** What somebody comes in wearing: their own clothes, what they were dressed in, or Design's for the theme. */
+    const clothesFor = (who, deck) => (who === ME ? outfitIdFor(normalizeFigure(me)) : dressedBy[who] ? outfitIdFor(dressedBy[who]) : courtOutfit(who, deck));
+    const canKeep = () => !!(started && mineStore && g && g.mode === 'free' && SPOKEN[g.wearing] && g.wearing !== clothesFor(g.who, deckNow()));
+    function keepOn() {
+      const pieces = piecesOf(g.wearing);
+      const row = { ...(mineStore.get?.() || {}) };
+      if (g.who === ME) row.figure = normalizeFigure({ ...me, ...pieces });
+      else row.dressed = { ...dressedBy, [g.who]: pieces };
+      try {
+        mineStore.set(g.who === ME ? { figure: row.figure } : { dressed: row.dressed });
+        mineStore.flush?.();
+        globalThis.dispatchEvent?.(new CustomEvent(AVATAR_CHANGED_EVENT, { detail: { personId: ctx.personId, row } }));
+      } catch (err) { console.error('dressup: keep', err); return; }
+      me = readAvatar(row).figure; dressedBy = readDressed(row);
+      g.news = fill(LINES.kept, { who: g.who === ME ? 'you' : WHO_NAME[g.who] });
+      g.lit = 0; g.serial = ++serial; litKey = '';
+      speak(g.news, { cancelLit: true });
+      render(); announce(); armLight();
+    }
+    const draw = (who, outfit, deck, o = {}) => dressedMarkup(who, outfit, deck, { ...o, me });
+
+    /** The stops the light walks: the clothes, then (free play) "Other clothes", "Next person" and "Keep this on". */
     const stops = () => (g ? [...g.rack.map((id) => ({ kind: 'outfit', id })),
-      ...(g.mode === 'free' ? [{ kind: 'more' }, { kind: 'person' }] : [])] : []);
+      ...(g.mode === 'free' ? [{ kind: 'more' }, { kind: 'person' }, ...(canKeep() ? [{ kind: 'keep' }] : [])] : [])] : []);
+    const CMD_LABEL = { more: 'Other clothes', person: 'Next person', keep: 'Keep this on' };
 
     // ---- speech ------------------------------------------------------------------------------------------------
     const canSpeak = () => !!cfg.speak && started && !dead && !hidden && g && g.phase !== 'paused' && !!ctx.output?.say;
@@ -443,7 +504,7 @@ registerModule(
       litKey = key;
       const s = stops()[g.lit];
       if (!s) return;
-      const word = s.kind === 'outfit' ? cap(outfitName(s.id)) : s.kind === 'more' ? 'Other clothes' : 'Next person';
+      const word = s.kind === 'outfit' ? cap(outfitName(s.id)) : CMD_LABEL[s.kind];
       const id = speak(`${word}?`, { cancelLit: true });
       if (id) litSaid = id;
     }
@@ -452,7 +513,7 @@ registerModule(
     function grammarWords() {
       const words = new Set(['this one', 'the first one', 'the second one', 'the last one', 'number one', 'number two', 'number three']);
       for (const id of g.rack) for (const n of SPOKEN[id] || []) { words.add(n); words.add(`the ${n}`); }
-      if (g.mode === 'free') ['other clothes', 'more clothes', 'next person', 'someone else'].forEach((w) => words.add(w));
+      if (g.mode === 'free') ['other clothes', 'more clothes', 'next person', 'someone else', 'keep this on', 'keep it'].forEach((w) => words.add(w));
       return [...words, UNKNOWN_WORD];
     }
     function announce() {
@@ -472,6 +533,7 @@ registerModule(
       markInput();
       if (/\b(other|more) clothes\b/.test(t) && g.mode === 'free') { choose({ kind: 'more' }); return; }
       if (/\b(next person|someone else|somebody else)\b/.test(t) && g.mode === 'free') { choose({ kind: 'person' }); return; }
+      if (/\bkeep (this|it)\b/.test(t) && canKeep()) { choose({ kind: 'keep' }); return; }
       const id = outfitFrom(t, g.rack);
       if (id) { g.lit = g.rack.indexOf(id); choose({ kind: 'outfit', id }); return; }
       const p = placeFrom(t, g.rack.length);
@@ -499,15 +561,18 @@ registerModule(
     // ---- the game ------------------------------------------------------------------------------------------------
     let serial = 0;
     function nextPerson(prev) {
-      const only = PEOPLE.includes(cfg.dressWho) ? cfg.dressWho : null;
+      const only = onlyWho();
       if (only) return only;
-      const i = PEOPLE.indexOf(prev);
-      return PEOPLE[(i + 1) % PEOPLE.length];
+      const all = me ? [ME, ...PEOPLE] : PEOPLE;
+      return all[(all.indexOf(prev) + 1) % all.length];
     }
+    // One person chosen in the settings ("You" only once there is a character of theirs), and who a game starts with.
+    const onlyWho = () => (cfg.dressWho === ME ? (me ? ME : null) : PEOPLE.includes(cfg.dressWho) ? cfg.dressWho : null);
+    const firstWho = () => onlyWho() || (me ? ME : 'jack');
     function newRound({ who = null, keepWearing = false } = {}) {
       const deck = deckNow();
       const person = who || nextPerson(g ? g.who : 'joker');
-      const wearing = keepWearing && g ? g.wearing : courtOutfit(person, deck);
+      const wearing = keepWearing && g ? g.wearing : clothesFor(person, deck);
       const mode = free() ? 'free' : 'prompt';
       const quality = mode === 'prompt' ? pickQuality({ last: g ? g.quality : null, wearing, rand }) : null;
       g = { mode, who: person, wearing, quality, rack: rackFor({ quality, wearing, n: rackSize(), rand }), lit: 0, tries: 0,
@@ -532,12 +597,13 @@ registerModule(
         render(); announce(); speak(askLine()); sayLit(); armLight();
         return;
       }
+      if (stop.kind === 'keep') { if (canKeep()) keepOn(); return; }
       const id = stop.id;
       if (!OUTFITS[id]) return;
       if (g.mode === 'free') {
         g.wearing = id;
         if (started) g.tried += 1;
-        g.news = fill(LINES.free, { who: WHO_NAME[g.who], outfit: outfitName(id) });
+        g.news = fill(g.who === ME ? LINES.freeMe : LINES.free, { who: WHO_NAME[g.who], outfit: outfitName(id) });
         g.rack = rackFor({ wearing: id, n: rackSize(), rand, avoid: g.rack });
         g.lit = 0; g.serial = ++serial; litKey = '';
         speak(g.news);
@@ -608,7 +674,7 @@ registerModule(
       if (dead) return;
       stopTimers(); idleTimer = clear(idleTimer); attractTimer = clear(attractTimer);
       started = false; idle = true;
-      g = null; newRound({ who: PEOPLE.includes(cfg.dressWho) ? cfg.dressWho : 'jack' });
+      g = null; newRound({ who: firstWho() });
       g.dressed = 0; g.tried = 0;
       demo = demoWanted(); demoMs = 0; demoRested = false;
       plays.pause();
@@ -619,7 +685,7 @@ registerModule(
       if (dead || started) return false;
       stopTimers();
       started = true; demo = false;
-      g = null; newRound({ who: PEOPLE.includes(cfg.dressWho) ? cfg.dressWho : 'jack' });
+      g = null; newRound({ who: firstWho() });
       g.dressed = 0; g.tried = 0;
       markInput();
       render(); announce();
@@ -718,12 +784,12 @@ registerModule(
       return stops().map((s, i) => {
         const lit = showLit && i === g.lit ? ' data-lit="1"' : '';
         if (s.kind !== 'outfit') {
-          const label = s.kind === 'more' ? 'Other clothes' : 'Next person';
+          const label = CMD_LABEL[s.kind];
           return `<button type="button" class="du-item" data-stop="${i}" data-cmd="${s.kind}"${lit}>${label}</button>`;
         }
         const fit = shown && fits(s.id, g.quality);
         return `<button type="button" class="du-item" data-stop="${i}" data-outfit="${esc(s.id)}"${lit}${fit ? ' data-fits="1"' : ''} `
-          + `aria-label="${esc(cap(outfitName(s.id)))}">${dressedMarkup(g.who, s.id, deck)}<span>${esc(cap(outfitName(s.id)))}</span>`
+          + `aria-label="${esc(cap(outfitName(s.id)))}">${draw(g.who, s.id, deck)}<span>${esc(cap(outfitName(s.id)))}</span>`
           + `${fit ? `<span class="du-fits">${esc(cap(qualityOf(g.quality).is))}</span>` : ''}</button>`;
       }).join('');
     }
@@ -750,10 +816,10 @@ registerModule(
       const ask = started || demo ? askLine() : '';
       if (ask !== lastAsk) { askEl.textContent = ask; lastAsk = ask; }
       const pose = g.phase === 'dressed' ? 'wave' : 'stand';
-      const who = `${dressedMarkup(g.who, g.wearing, deck, { pose, cls: 'du-big' })}<p class="du-name">${esc(DEFAULT_CHARACTERS[g.who].name)}</p>`;
+      const who = `${draw(g.who, g.wearing, deck, { pose, cls: 'du-big' })}<p class="du-name">${esc(nameOf(g.who))}</p>`;
       if (who !== lastWho) {
         whoEl.innerHTML = who; lastWho = who;
-        whoEl.setAttribute('aria-label', `${DEFAULT_CHARACTERS[g.who].name}, in the ${outfitName(g.wearing)}`);
+        whoEl.setAttribute('aria-label', `${nameOf(g.who)}, in ${SPOKEN[g.wearing] ? `the ${outfitName(g.wearing)}` : g.who === ME ? 'your own clothes' : 'their own clothes'}`);
       }
       const rack = g.phase === 'dress' ? rackHtml() : '';
       if (rack !== lastRack) {
@@ -823,7 +889,7 @@ registerModule(
           if (!started && (demoWanted() !== demo || shape)) { toStartScreen(); return; }
           if (started && shape && g && g.phase !== 'paused') {
             restTimer = clear(restTimer);
-            newRound({ who: PEOPLE.includes(cfg.dressWho) ? cfg.dressWho : null, keepWearing: was.dressWho === cfg.dressWho });
+            newRound({ who: onlyWho(), keepWearing: was.dressWho === cfg.dressWho });
             render(); announce(); if (!idle) speak(askLine()); armLight();
             return;
           }
@@ -837,6 +903,7 @@ registerModule(
         bus.subscribe(`${GAME}/pick`, (p) => pick(typeof p === 'object' && p ? p.index : p));
         bus.subscribe(`${GAME}/more`, () => { if (!common() && g.mode === 'free') choose({ kind: 'more' }); });
         bus.subscribe(`${GAME}/person`, () => { if (!common()) choose({ kind: 'person' }); });
+        bus.subscribe(`${GAME}/keep`, () => { if (!common() && canKeep()) keepOn(); });
         bus.subscribe(`${GAME}/back`, () => { if (!started || !g) return; markInput(); if (g.phase === 'paused') resumeGame(); else pauseGame(); });
         bus.subscribe(`${GAME}/pause`, () => pauseGame());
         bus.subscribe(`${GAME}/resume`, () => resumeGame());
@@ -844,8 +911,9 @@ registerModule(
         bus.subscribe(SPEECH_ANSWER_TOPIC, (r) => heard(r));
 
         if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) {
-          started = false; newRound({ who: PEOPLE.includes(cfg.dressWho) ? cfg.dressWho : 'jack' }); startGame();
+          started = false; newRound({ who: firstWho() }); startGame();
         } else toStartScreen();
+        openMine();
       },
       onResize() { render(); },
       onHide() {
@@ -863,6 +931,8 @@ registerModule(
       settingsChoices: () => musicHost?.settingsChoices?.() || {},
       destroy() {
         dead = true;
+        try { offMine?.(); } catch { /* gone */ }
+        { const h = mineStore; mineStore = null; if (h) Promise.resolve().then(() => h.flush?.()).catch(() => {}).finally(() => { try { h.destroy?.(); } catch { /* gone */ } }); }
         try { unSpeaker?.(); } catch { /* gone */ } unSpeaker = null;
         try { musicHost?.destroy(); } catch { /* gone */ } musicHost = null;
         stopTimers(); idleTimer = clear(idleTimer); attractTimer = clear(attractTimer);

@@ -57,7 +57,7 @@ export const CLAIM_WORDS = Object.freeze({
     + 'In a copy, words you typed and addresses are left blank. They get no say over your login, and you get none over theirs.',
   // connecting like friends
   connect: 'Connect with someone',
-  connectShort: 'Send them a link',
+  connectShort: 'Text them a link, or show a code',
   connectTitle: 'Connect with someone',
   connectLead: 'Send somebody a link. When they open it and sign in with their own login, you are on each other’s '
     + 'page. You can then send each other messages.',
@@ -84,10 +84,14 @@ export const CLAIM_WORDS = Object.freeze({
   familyOff: 'Turn the family code off',
   familyStopped: 'It is off, and lets nobody else in. People who already joined stay connected: stop sharing on their cards to change that.',
   familyAgain: 'Making a new family code turns this one off.',
+  // the phone's (or computer's) own share menu: a text, an email, whatever they use
+  text: 'Text or send the link',
+  textClaim: (name) => `Here is your own Nimrod${name ? `, ${name}` : ''}. Open this and sign in with a Google account:`,
+  textConnect: 'Connect with me on Nimrod. Open this and sign in with a Google account:',
   copy: 'Copy the link',
   copied: 'Copied. Paste it into a message or an email.',
   copyFailed: 'Could not copy here. Press and hold the link to copy it.',
-  scan: 'Or let them scan this with their phone’s camera:',
+  scan: 'Or, if they are with you, let them scan this with their phone’s camera:',
   until: (when) => `It works once, until ${when}.`,
   waiting: (name, when) => `A link for ${name || 'them'} is waiting. It works until ${when}.`,
   takeBack: 'Take the link back',
@@ -256,6 +260,9 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     stop: (personId) => call('DELETE', `/api/people/${pid(personId)}/link`),
     setMessages: (personId, on) => call('PUT', `/api/people/${pid(personId)}/messages`, { on: !!on }),
     setGames: (personId, on) => call('PUT', `/api/people/${pid(personId)}/games`, { on: !!on }),
+    setUp: (personId) => call('GET', `/api/people/${pid(personId)}/set-up`),                  // "Set things up for me" (set_up.js)
+    putSetUp: (personId, on, dashboards = null) => call('PUT', `/api/people/${pid(personId)}/set-up`,
+      { on: !!on, ...(dashboards === null ? {} : { dashboards: !!dashboards }) }),
     aiShare: (personId) => call('GET', `/api/people/${pid(personId)}/ai`),                    // "Let them use my AI" (ai_share.js)
     setAiShare: (personId, want) => call('PUT', `/api/people/${pid(personId)}/ai`, want),
     scores: (personId, me = '') => call('GET', `/api/people/${pid(personId)}/scores${me ? `?person=${pid(me)}` : ''}`),   // score_share.js
@@ -267,8 +274,8 @@ export function createClaimsClient({ user = null, fetchImpl = (typeof fetch !== 
     unshare: (personId, holderId) => call('DELETE', `/api/people/${pid(personId)}/holders/${pid(holderId)}`),
     removeCard: (personId) => call('DELETE', `/api/people/${pid(personId)}/card`),
     peek: (token) => call('POST', '/api/invites/peek', { token }),
-    accept: (token, { messagesBack = true, scoresBack = [], name = '' } = {}) => call('POST', '/api/invites/accept',
-      { token, messages_back: !!messagesBack, ...(name ? { name } : {}), ...(scoresBack.length ? { scores_back: scoresBack } : {}) }),
+    accept: (token, { messagesBack = true, scoresBack = [], name = '', setUp = null, setUpDashboards = false } = {}) => call('POST', '/api/invites/accept',
+      { token, messages_back: !!messagesBack, ...(name ? { name } : {}), ...(setUp === null ? {} : { set_up: setUp, set_up_dashboards: !!(setUp && setUpDashboards) }), ...(scoresBack.length ? { scores_back: scoresBack } : {}) }),
   };
 }
 
@@ -305,10 +312,12 @@ export const INVITE_STYLE = `
  *   client   createClaimsClient(...)
  *   loc      where the page is served (the link's address is built from it)
  *   clipboard  { writeText } (a seam for the suites)
+ *   share      navigator.share, where the browser has it: the button that texts the link. Without it, Copy.
  * Returns { ready, destroy, __probe }.
  */
 export function mountInviteSheet(host, { kind = 'claim', person = null, people = [], client, loc = (typeof location !== 'undefined' ? location : null),
-  clipboard = (typeof navigator !== 'undefined' ? navigator.clipboard : null), onChange = null } = {}) {
+  clipboard = (typeof navigator !== 'undefined' ? navigator.clipboard : null), onChange = null,
+  share = (typeof navigator !== 'undefined' && typeof navigator.share === 'function' ? (d) => navigator.share(d) : null) } = {}) {
   const isClaim = kind !== 'connect';
   const name = String(person?.name || '').trim();
   const options = shareable(people, { exclude: isClaim ? person?.id : '' });
@@ -393,7 +402,8 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
       } catch (err) { console.error('claim: qr', err); qr = ''; }
       h += `<p class="cl-send" data-cl-send>${esc(isClaim ? W.send(name) : made.invite?.family ? W.sendFamily : W.sendConnect)}</p>
         <input class="cl-link" readonly data-cl-link value="${esc(url)}" aria-label="The link to send">
-        <button type="button" class="cl-btn is-go" data-cl-act="copy">${esc(W.copy)}</button>
+        ${share ? `<button type="button" class="cl-btn is-go" data-cl-act="text">${esc(W.text)}</button>` : ''}
+        <button type="button" class="cl-btn${share ? '' : ' is-go'}" data-cl-act="copy">${esc(W.copy)}</button>
         ${qr ? `<p>${esc(W.scan)}</p><div class="cl-qr" data-cl-qr>${qr}</div>` : ''}
         <p data-cl-until>${esc(made.invite?.family ? W.untilFamily(made.invite.max_uses, whenText(made.invite.expires_at)) : W.until(whenText(made.invite?.expires_at)))}</p>
         <button type="button" class="cl-btn" data-cl-act="cancel">${esc(made.invite?.family ? W.familyOff : W.takeBack)}</button>`;
@@ -467,10 +477,18 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
     render();
   }
 
+  // Closing the share menu without sending is not a failure; a menu that would not open falls back to copying.
+  async function text() {
+    if (!made || !share) return;
+    try { await share({ text: isClaim ? CLAIM_WORDS.textClaim(name) : CLAIM_WORDS.textConnect, url: joinURL(made.token, loc) }); }
+    catch (err) { if (err?.name !== 'AbortError' && !torn) await copy(); }
+  }
+
   function onClick(e) {
     const b = e.target instanceof Element ? e.target.closest('[data-cl-act]') : null;
     if (!b || !box.contains(b)) return;
     const a = b.dataset.clAct;
+    if (a === 'text') { text(); return; }
     if (a === 'make') make();
     else if (a === 'cancel') cancel();
     else if (a === 'copy') copy();

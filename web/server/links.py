@@ -89,6 +89,9 @@ CAPABILITIES = (
     "send_request",   # may introduce her to somebody / send a request on her behalf
     # --- the one switch whose row means OFF (2026-12-23) ---------------------
     "games_off",      # may NOT start a game with her. Anybody connected may until this is there, so nobody had to be given it
+    # --- their games' levels and look, kept once and changed from either login (seats.py, row 2.747). Theirs to give -------
+    "set_up",
+    "share_dashboards",   # ...and their dashboards, the same way. Only while `set_up` is there (seats.py)
     # --- one for each game that shares scores (score_pass.py, row 2.727). NOT `see_progress`: that covers therapy scores.
     *score_pass.CAPABILITIES,
 )

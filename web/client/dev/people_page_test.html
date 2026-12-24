@@ -251,8 +251,20 @@ try {
   check('*** the page names nobody ***', !/her screen|cici/i.test(words));
   const tall = qa('[data-pp-stop]').map((b) => b.getBoundingClientRect().height);
   check('*** every button is at least 44px tall at 375 wide ***', tall.length > 10 && tall.every((h) => h >= 44), J(tall.map(Math.round)));
-  const root = q('.pp-root');
-  check('*** no sideways scroll at 375 wide ***', root.scrollWidth <= root.clientWidth + 1, `${root.scrollWidth} > ${root.clientWidth}`);
+  const root = q('.pp-root'), roll = q('[data-pp-scroll]');
+  check('*** no sideways scroll at 375 wide ***', [root, roll].every((el) => el.scrollWidth <= el.clientWidth + 1), `${roll.scrollWidth} > ${roll.clientWidth}`);
+
+  // Mike, 2026-12-24: "it has its own like separate scroll bar ... you can't use its own scroll bar". The window was laid
+  // over the page's first screenful and slid away with it. The list scrolls now, not the page the windows lie on.
+  roll.scrollTop = 200;
+  check('(setup) the list scrolls, and the page it is on does not', roll.scrollTop > 100 && root.scrollHeight <= root.clientHeight + 1, `${roll.scrollTop} ${root.scrollHeight}/${root.clientHeight}`);
+  q('[data-pp-card="self"] [data-pp-act="picture-edit"]').click();
+  check('*** your picture, opened from part way down the page, fills the page: top, bottom, and nothing behind to scroll ***', await until(() => {
+    const s = q('[data-pp-sheet]')?.getBoundingClientRect(), r = root.getBoundingClientRect();
+    return s && Math.abs(s.top - r.top) < 3 && Math.abs(s.bottom - r.bottom) < 3 && roll.inert && root.scrollTop === 0;
+  }, 4000), J([q('[data-pp-sheet]')?.getBoundingClientRect(), root.getBoundingClientRect()]));
+  q('[data-pp-close]').click();
+  check('...and closing it gives the list back', !q('[data-pp-sheet]') && !roll.inert);
 
   // Send a message: the note, from your own sign-in, over the page.
   btnOf('Sam', 'message').click();
@@ -349,11 +361,13 @@ try {
   check('*** Show all shows all, and Show fewer goes back ***', names().length === 7 && /Show fewer/.test(q('[data-pp-act="show-all"]').textContent));
   q('[data-pp-act="show-all"]').click();
   check('...(back to five)', names().length === 5);
-  q('.pp-root').scrollTop = 600;
+  q('[data-pp-scroll]').scrollTop = 600;
+  const wasAt = q('[data-pp-scroll]').scrollTop;
   bus.publish(HELPER_OPEN_TOPIC, { source: 'bar' });
   check('*** the bar’s Ask Nimrod opens him over this page ***', await until(() => q('[data-pp-sheet="nimrod"] [data-nimrod-guide]'), 8000));
   check('*** ...in sight, from part way down the page ***', Math.abs(q('[data-pp-sheet]').getBoundingClientRect().top - q('.pp-root').getBoundingClientRect().top) < 3);
   q('[data-pp-close]').click();
+  check('...and closing him goes back to where the list was', wasAt > 100 && Math.abs(q('[data-pp-scroll]').scrollTop - wasAt) < 3, `${wasAt} ${q('[data-pp-scroll]').scrollTop}`);
 
   section('*** People and AIs, each a module ***');
   const part = async (type, extra = {}) => {
