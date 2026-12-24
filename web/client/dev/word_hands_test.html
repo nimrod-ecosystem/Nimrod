@@ -584,6 +584,13 @@ try {
     check('*** TH beside SH ***', all.pairs.get('th') === 2 && all.pairs.get('sh') === 1 && /TH: 2 times\. SH: 1 time\./.test(H.hubWords(see({ page: 'pairs' }))));
     check('scores: the whole games, their average and best', /Games of 2 rounds: average 30, best 40/.test(H.hubWords(see({}))) && (H.hubHtml(see({})).match(/pc-line/g) || []).length === 2, H.hubWords(see({})));
     check('*** rounds from before words were kept are said, not counted as none ***', /before Apr 2, 2027, when words began to be kept/.test(H.hubWords(all)) && /were not kept/.test(H.hubWords(see({ page: 'words', span: 'oneyear', back: 1 }))));
+    // OLD RESULTS ALWAYS COUNT (Mike, 2026-12-24: "don't just throw away all the old statistics"). A row exactly as the first version
+    // wrote it, on 2026-12-22, with none of the later fields. A change that stops counting it fails here.
+    const first = [{ kind: 'round', created_at: '2026-12-22T20:00:00.000Z', data: { game: 'word_hands', concept: 'round 1', gid: 'first', round: 1, rounds: 8, hand: 3, points: 12, total: 12, way: 'computer', level: 'easy', computers: 1 } }];
+    const nowRow = { gid: 'new', round: 1, rounds: 8, points: 4, total: 4, way: 'computer', level: 'hard', words: ['cat'] };
+    const b0 = S.roundBars(S.roundsOf(first), nowRow, new Date('2026-12-24T20:00:00Z').getTime(), 'week');
+    check('*** a round kept by the first version still counts, in the average, the best and the stats ***', b0.n === 1 && b0.points[1].value === 12 && b0.points[2].value === 12
+      && H.hubModel(S.roundsOf(first), H.newView(), { now }).points === 12 && /The first one kept is from Dec 22, 2026/.test(H.hubWords(H.hubModel(S.roundsOf(first), H.newView(), { now }))), J(b0));
     check('nothing to show says so on every page', H.PAGES.every((p) => /No round has been kept/.test(H.hubHtml(H.hubModel([], H.newView({ page: p.id }), { now })))));
     check('a word this screen holds back is not shown', !/DAMN/.test(H.hubHtml(H.hubModel([r('2027-05-01', 'c', 1, ['damn', 'damn', 'cat'])], H.newView({ page: 'words' }), { now, level: 'children' }))));
     let v = H.newView(); const spans = new Set(); for (let i = 0; i < H.TIMES.length; i++) { spans.add(v.span); v = H.hubPress(v, 'hub:time'); }

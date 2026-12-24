@@ -142,6 +142,7 @@ const PAGE = {
       return { facts, draw: (some ? table : '') + line(m.rows.map((r) => ({ label: String(r.round), value: r.points })), 'Points in each round') };
     }
     if (m.finished) facts.push(`${many(m.finished, 'whole game')}.`);
+    if (m.view.span === 'all') facts.push(`The first one kept is from ${dayWords(m.rows[0].at, true)}.`);
     if (m.games.length) {
       const t = m.games.map((r) => r.total);
       facts.push(`Games of ${m.length} rounds: average ${Math.round(mean(t))}, best ${Math.max(...t)}.`);

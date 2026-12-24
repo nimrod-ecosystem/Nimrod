@@ -1079,14 +1079,17 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
       attest: (...a) => base.attest?.(...a),
       /** This person's entries of one kind, oldest first: from every dashboard and screen on this device (each has a record of its
        *  own, so a game opened on another dashboard had nothing to compare with), and from their other devices, where the second place
-       *  they chose holds them. Only records marked as theirs: a device may be shared. */
+       *  they chose holds them. Records marked as theirs, and ones with no name on them (a game played in the Modules page's
+       *  "Try" box, or before the page knew who was there) while nobody else has a record on this device: a device may be shared. */
       async everywhere(ev) {
         const mine = merged().events.filter((r) => r.kind === ev);
         let more = [], near = [];
         const pid = pidNow();
         try {
           const own = [recKey, roundsKey(recKey)];
-          if (pid) near = (await store.all()).filter((r) => String(r.k).startsWith(`${k.stream}:`) && r.who === pid && !own.includes(r.k)).flatMap((r) => r.rows);
+          const all = (await store.all()).filter((r) => String(r.k).startsWith(`${k.stream}:`));
+          const alone = !all.some((r) => r.who && r.who !== pid);
+          near = all.filter((r) => !own.includes(r.k) && (r.who ? r.who === pid : alone)).flatMap((r) => r.rows);
         } catch (e) { console.error('history: everywhere, here', e); }
         try {
           const place = placeOf(kind);

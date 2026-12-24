@@ -402,6 +402,11 @@ const T0 = Date.parse('2026-10-07T10:00:00Z');
       await rstore.update('gameplay:another.rounds', () => ({ who: 'p1', rows: [old(5)] }));
       await rstore.update('gameplay:theirs.rounds', () => ({ who: 'p2', rows: [old(6)] }));
       check('*** the rounds of their other dashboards on this device, and nobody else\'s ***', (await third.everywhere('round')).map((e) => e.data.round).sort().join() === '1,2,3,5,8', J(await third.everywhere('round')));
+      await rstore.update('gameplay:try-word_hands', () => ({ rows: [old(7)] }));
+      check('on a device somebody else plays on too, a round with no name on it is not counted as theirs', !(await third.everywhere('round')).some((e) => e.data.round === 7));
+      await rstore.update('gameplay:theirs.rounds', () => ({ who: 'p1', rows: [old(6)] }));
+      check('*** on a device only they play on, rounds from the Modules page (no name on them) count ***', (await third.everywhere('round')).map((e) => e.data.round).sort().join() === '1,2,3,5,6,7,8');
+      check('...and looking changed no record', (await rstore.get('gameplay:try-word_hands')).rows.length === 1 && !(await rstore.get('gameplay:try-word_hands')).who);
       check('every round, from this device when there is no second place', (await again.everywhere('round')).filter((e) => [1, 2, 3].includes(e.data.round)).length === 3);
     }
     await host.setPlace('games', 'log');

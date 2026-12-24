@@ -835,7 +835,7 @@ registerModule(
       const one = (rows) => (rows.length ? `<div class="wh-chart">${barSvg(rows, { numbered: false })}</div>` : '');
       const heard = [...b.points, ...b.total].map((r) => `${r.label}: ${r.value}`);
       return `<div class="wh-charts" data-span="${cfg.statsSpan}">${one(b.points)}${one(b.total)}</div>`
-        + `<p class="wh-span">${b.n ? `Points, beside your other round ${g.round + 1}s in ${spanOf(cfg.statsSpan).label}` : `No other round ${g.round + 1} in ${spanOf(cfg.statsSpan).label}`}</p>`
+        + `<p class="wh-span">${b.n ? `Points, beside your ${b.n === 1 ? `one other round ${g.round + 1}` : `${b.n} other round ${g.round + 1}s`} in ${spanOf(cfg.statsSpan).label}` : `No other round ${g.round + 1} in ${spanOf(cfg.statsSpan).label}`}</p>`
         + `<ul class="wh-stats pc-sr">${[...heard, ...linesNow()].map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
     }
     const scoreShown = () => showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
