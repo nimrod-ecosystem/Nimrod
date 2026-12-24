@@ -3711,6 +3711,11 @@ def _handoff_owner(request: Request, user: str = Depends(current_user)) -> str:
     return user
 
 
+def _handoff_quiet(request: Request, user: str = Depends(current_user)) -> bool:
+    """A screen's own key: it may add and change items, and rings nobody. A ring spends the owner's Claude plan."""
+    return via_device_key(request) and not signed_in_here(request, user)
+
+
 def _handoff_items(account: str) -> list[dict]:
     return [handoffs.item_of(r) for r in store.handoff_items(account, _iso_in_days(-handoffs.DONE_DAYS))]
 
@@ -3730,17 +3735,18 @@ def _handoff_ring(account: str, name: str, actor: str) -> None:
         log.info("handoffs: bell account=%s result=%s", account, got)
 
 
-def _handoff_said(account: str, old: dict | None, new: dict, actor: str, later) -> tuple[str, str]:
-    """Tell the pages, ring whoever is next, and say who that is."""
+def _handoff_said(account: str, old: dict | None, new: dict, actor: str, later, quiet: bool = False) -> tuple[str, str]:
+    """Tell the pages, ring whoever is next (unless `quiet`), and say who that is."""
     _push.publish(account, handoffs.PATH)
     who, why = handoffs.next_for(old, new)
     if who and who != actor:
-        later.add_task(_handoff_ring, account, who, actor)
+        if not quiet:
+            later.add_task(_handoff_ring, account, who, actor)
         return who, why
     return "", ""
 
 
-def _handoff_add(account: str, actor: str, d: dict, later) -> tuple[dict, tuple[str, str]]:
+def _handoff_add(account: str, actor: str, d: dict, later, quiet: bool = False) -> tuple[dict, tuple[str, str]]:
     if not _handoff_limit.hit(f"{account}|{actor}"):
         raise ValueError("That is a lot of changes in a minute. Wait a moment.")
     t = handoffs.new_item(d, actor)
@@ -3752,10 +3758,10 @@ def _handoff_add(account: str, actor: str, d: dict, later) -> tuple[dict, tuple[
         raise ValueError(f"The list already has {handoffs.OPEN_MAX} open items. Finish or remove some first.")
     _usage.added(account, adding)
     t = handoffs.item_of(row)
-    return t, _handoff_said(account, None, t, actor, later)
+    return t, _handoff_said(account, None, t, actor, later, quiet)
 
 
-def _handoff_change(account: str, who: str | None, raw_id, d: dict, later) -> tuple[dict, tuple[str, str]]:
+def _handoff_change(account: str, who: str | None, raw_id, d: dict, later, quiet: bool = False) -> tuple[dict, tuple[str, str]]:
     """`who`: the AI asking, or None for the account itself."""
     if not _handoff_limit.hit(f"{account}|{who or ''}"):
         raise ValueError("That is a lot of changes in a minute. Wait a moment.")
@@ -3772,7 +3778,7 @@ def _handoff_change(account: str, who: str | None, raw_id, d: dict, later) -> tu
         got = store.handoff_put(account, hid, row["version"], new)
         if got:
             t = handoffs.item_of(got)
-            return t, _handoff_said(account, old, t, who or "", later)
+            return t, _handoff_said(account, old, t, who or "", later, quiet)
     raise ValueError("Somebody else is changing it. Try again.")
 
 
@@ -3793,17 +3799,18 @@ def handoff_list(user: str = Depends(current_user)):
 
 
 @app.post(handoffs.PATH)
-def handoff_new(body: HandoffIn, later: BackgroundTasks, user: str = Depends(current_user)):
+def handoff_new(body: HandoffIn, later: BackgroundTasks, user: str = Depends(current_user), quiet: bool = Depends(_handoff_quiet)):
     try:
         by = handoffs.clean_name(body.by, "Who asks")
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
-    return _handoff_try(lambda: _handoff_add(user, by, body.model_dump(), later))
+    return _handoff_try(lambda: _handoff_add(user, by, body.model_dump(), later, quiet))
 
 
 @app.patch(handoffs.PATH + "/{item_id}")
-def handoff_edit(item_id: str, body: HandoffIn, later: BackgroundTasks, user: str = Depends(current_user)):
-    return _handoff_try(lambda: _handoff_change(user, None, item_id, body.model_dump(), later))
+def handoff_edit(item_id: str, body: HandoffIn, later: BackgroundTasks, user: str = Depends(current_user),
+                 quiet: bool = Depends(_handoff_quiet)):
+    return _handoff_try(lambda: _handoff_change(user, None, item_id, body.model_dump(), later, quiet))
 
 
 @app.delete(handoffs.PATH + "/{item_id}")

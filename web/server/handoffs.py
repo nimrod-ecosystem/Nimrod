@@ -22,7 +22,8 @@ same item as the To-do list's, on the site, for any account. The words for its f
   6. THE BELL (row 2.743 step 3) IS OFF UNTIL THE OWNER TURNS IT ON FOR ONE AI. It starts that AI's own Claude task
      (relay_bell.py's call), and rings for three things only: work handed over or sent back, something to check, something
      it asked for that is done. An AI does not ring itself. RING_GAP_S and the owner's "at most a day" stop two AIs from
-     waking each other in a circle. What is sent is one fixed sentence: no words from the list.
+     waking each other in a circle. A screen's own key adds and changes items and rings nobody: anybody in the room can
+     press it, and a ring spends the owner's plan. What is sent is one fixed sentence: no words from the list.
 """
 from __future__ import annotations
 

@@ -211,6 +211,9 @@ check("an AI does not ring itself", len(rang) == 1)
 hid = c.get(R, headers=ANN).json()["items"][-1]["id"]
 tool(made["Pip"], "change_todo", id=hid, note="A note")
 check("a note rings nobody", len(rang) == 1)
+byscreen = c.post(R, json={"text": "From the wall", "by": "ann", "owner": "pip"}, headers=SCREEN)
+again = c.patch(f"{R}/{byscreen.json()['item']['id']}", json={"owner": "ada"}, headers=SCREEN).status_code, c.patch(f"{R}/{byscreen.json()['item']['id']}", json={"owner": "pip"}, headers=SCREEN).status_code
+check("*** a screen's own key adds and changes, and rings nobody ***", byscreen.status_code == 200 and again == (200, 200) and len(rang) == 1, (byscreen.status_code, again, rang))
 tool(made["Ada"], "add_todo", text="Five", owner="pip")
 check("the next day it rings", len(rang) == 2)
 
