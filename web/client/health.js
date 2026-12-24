@@ -104,6 +104,12 @@ export const HEALTH_EXPECT = {
   rhythm:      { idle: true },
   // brick games (2026-10-09): Brick Drop comes to rest when nobody presses, like brick breaker. A still wall is not a stall.
   brickdrop:   { idle: true },
+  lighthouse:  { idle: true },   // row 2.304: with nobody pressing it comes to rest
+  beanstalk:   { idle: true },   // game jam (2026-12-25): Beanstalk: with nobody pressing, it rests
+  whodunit:    { idle: true },   // a case waits for as long as it takes
+  lamplighter: { idle: true },   // the game jam, 2026-12-24: The Lamplighter waits on a roof
+  switchboard: { idle: true },   // game jam: with nobody pressing, the board rests
+  postcard_train: { idle: true },   // row 2.767: the train waits for as long as it takes
   game_jam:    { idle: true },   // row 2.767: a list of games and a vote
   relay_run:   { idle: true },   // row 2.754: with nobody pressing, the runner stands still
   // bricks module (row 2.76): a picture of one part. It publishes nothing, and a still picture is not a stall.

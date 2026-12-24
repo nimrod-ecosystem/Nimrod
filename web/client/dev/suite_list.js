@@ -195,6 +195,18 @@ export const SUITES = [
   'brickdrop',
   // row 2.754 (2026-12-24): Relay Run and the things it earns.
   'relay_run',
+  // row 2.304 (2026-12-24, game jam): Little Lighthouse.
+  'lighthouse',
+  // the game jam (2026-12-25): Beanstalk.
+  'beanstalk',
+  // 2026-12-24: Who Took the Pie?
+  'whodunit',
+  // the game jam, 2026-12-24: The Lamplighter.
+  'lamplighter',
+  // game jam (2026-12-25): Switchboard, switches wired to bulbs on one press.
+  'switchboard',
+  // row 2.767 (2026-12-24): Postcard Express, from the game jam.
+  'postcard_train',
   // row 2.767 (2026-12-24): the game jam and its vote.
   'game_jam',
   // 2026-10-06: Quiz mix - every kind of question round by round, each player at their own level, on the shared draw.

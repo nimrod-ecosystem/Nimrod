@@ -1243,6 +1243,75 @@ export const CATALOG = [
       + 'and Drop light up in turn, and a press does the lit one. The easiest levels are slow and use small bricks, and '
       + 'a full wall just starts a fresh one. Harder levels are faster, with bigger pieces.',
   },
+  // row 2.304 (2026-12-24): a game jam entry.
+  {
+    type: 'lighthouse',
+    stage: 'beta',
+    group: 'practice',
+    use: 'answer',
+    lead: 'Turn the light to bring the boats home before morning.',
+    needs: 'Nothing. The sea, the boats and the sounds are built in.',
+    why: 'One press turns the light round, and boats sail home while it is on them. One switch, a key or a tap anywhere plays it. '
+      + 'It cannot be lost: in the morning everybody can see the way. A setting takes the timing out.',
+  },
+  // the game jam (2026-12-25)
+  {
+    type: 'beanstalk',
+    stage: 'beta',
+    group: 'practice',
+    use: 'answer',
+    lead: 'A vine grows up into the sky by itself. One press turns it the other way.',
+    needs: 'Nothing. The sky, the levels and the sounds are built in.',
+    why: 'One press is the whole game, so one switch can play. On Easy it reaches the top however it is steered, and '
+      + 'there is no clock. What is in the way only pushes the vine aside. At the end the whole plant is shown.',
+  },
+  // 2026-12-24: a line-up, clues, and who did it.
+  {
+    type: 'whodunit',
+    stage: 'beta',
+    title: 'Who Took the Pie?',
+    group: 'practice',
+    use: 'answer',
+    lead: 'A small detective game: read the clues, rule out the faces, and say who did it.',
+    needs: 'Nothing. The faces and the cases are built in, and each case is new.',
+    why: 'Easy has three faces and crosses them out for you. Expert has four who each say something, and one is fibbing. '
+      + 'Touch a face, say the name, or use one switch. There is no timer, and a wrong guess brings another clue.',
+  },
+  // the game jam (2026-12-24).
+  {
+    type: 'lamplighter',
+    stage: 'beta',
+    title: 'The Lamplighter',
+    group: 'practice',
+    use: 'answer',
+    lead: 'A town at dusk: lay a plank to the next roof, and somebody lights the lamp.',
+    needs: 'Nothing. The town, the people and the sounds are built in.',
+    why: 'One switch can play, and it cannot be lost: a plank that does not reach falls away and the next one starts. At the easy '
+      + 'levels a little short still counts, or the plank can stop by itself in the right place. Each lamp is a note of an old tune.',
+  },
+  // game jam (2026-12-25): Switchboard.
+  {
+    type: 'switchboard',
+    stage: 'beta',
+    group: 'practice',
+    use: 'answer',
+    lead: 'Switches wired to bulbs: flip them until every bulb is on, and a neon sign lights piece by piece.',
+    needs: 'Nothing. The board, the sign and the sounds are built in.',
+    why: 'One switch can play: a highlight steps from switch to switch and a press flips the lit one. Nothing is lost by '
+      + 'waiting or by a wrong flip, a hint comes after two quiet passes, and it rests when nobody presses.',
+  },
+  // row 2.767 (2026-12-24): from the game jam.
+  {
+    type: 'postcard_train',
+    stage: 'beta',
+    title: 'Postcard Express',
+    group: 'practice',
+    use: 'answer',
+    lead: 'Drive a little mail train with one press, and bring everybody their postcard.',
+    needs: 'Nothing. The tracks, the houses and the postcards are built in.',
+    why: 'The ways ahead light up one after another, and a press sends the train that way. There is no timer, and any trip delivers '
+      + 'every card. The puzzle is the shortest way round. There are 48 postcards to read, and the people on the line answer each other.',
+  },
   // row 2.767 (2026-12-24): the game jam and its vote.
   {
     type: 'game_jam',

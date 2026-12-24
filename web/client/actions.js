@@ -820,6 +820,24 @@ export const MODULE_VERBS = {
                    left: 'brickdrop/left', right: 'brickdrop/right', up: 'brickdrop/turn', down: 'brickdrop/drop',
                    launch: 'brickdrop/drop', stop: 'brickdrop/stop', pause: 'brickdrop/pause', play: 'brickdrop/resume' },
   // Relay Run (row 2.754): one press is the whole game, so every "go" verb jumps.
+  // Little Lighthouse (row 2.304): one press is the whole game, so every "go" verb turns the light.
+  lighthouse:    { select: 'lighthouse/select', next: 'lighthouse/next', up: 'lighthouse/turn', launch: 'lighthouse/turn',
+                   back: 'lighthouse/back', pause: 'lighthouse/pause', play: 'lighthouse/resume' },
+  // Beanstalk (game jam, 2026-12-25): one press turns the vine, so every "go" verb turns it; two buttons can steer it.
+  beanstalk:     { select: 'beanstalk/press', next: 'beanstalk/press', prev: 'beanstalk/press', down: 'beanstalk/press',
+                   launch: 'beanstalk/press', left: 'beanstalk/left', right: 'beanstalk/right', back: 'beanstalk/back',
+                   pause: 'beanstalk/pause', play: 'beanstalk/resume' },
+  // Who Took the Pie?: next/prev walk the faces and "Another clue", select picks the lit one.
+  whodunit:      { next: 'whodunit/next', prev: 'whodunit/prev', select: 'whodunit/select', back: 'whodunit/skip',
+                   play: 'whodunit/resume', pause: 'whodunit/pause' },
+  // the game jam, 2026-12-24: The Lamplighter. One press, whatever one switch is bound to.
+  lamplighter:   { select: 'lamplighter/press', next: 'lamplighter/press', prev: 'lamplighter/press', down: 'lamplighter/press',
+                   launch: 'lamplighter/press', back: 'lamplighter/back', pause: 'lamplighter/pause', play: 'lamplighter/resume' },
+  // Switchboard (game jam): select is the one press (flips the lit switch); next / prev move the highlight, for two switches.
+  switchboard:   { select: 'switchboard/select', launch: 'switchboard/select', next: 'switchboard/next', prev: 'switchboard/prev',
+                   back: 'switchboard/back', pause: 'switchboard/pause', play: 'switchboard/resume' },
+  // Postcard Express (row 2.767): next / prev move the light, select sends the train.
+  postcard_train: { next: 'postcard_train/next', prev: 'postcard_train/prev', select: 'postcard_train/select', launch: 'postcard_train/launch' },
   game_jam:      { next: 'game_jam/next', prev: 'game_jam/prev', select: 'game_jam/select' },   // (row 2.767)
   relay_run:     { select: 'relay_run/select', next: 'relay_run/next', up: 'relay_run/jump', launch: 'relay_run/jump',
                    back: 'relay_run/back', pause: 'relay_run/pause', play: 'relay_run/resume' },

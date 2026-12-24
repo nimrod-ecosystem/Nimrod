@@ -198,9 +198,9 @@ SETTINGS_ROW = "settings"
 # Games that are only games. A therapy exercise (think_games, spelling, brain_games) is not one: its scores are progress, which
 # links.py keeps for `see_progress`.
 GAMES = frozenset({
-    "adventure", "brickbreaker", "brickbuilder", "brickdrop", "brickmosaic", "bricks", "comet", "crossword", "dressup",
-    "fill_plate", "name_that", "pond", "pressgame", "quests", "quiz_mix", "rhythm", "scoreboard", "solitaire", "sortbricks",
-    "sprint", "stackline", "town", "trivia", "village", "whoswho", "word_builder", "word_games", "word_hands", "word_trellis",
+    "adventure", "beanstalk", "brickbreaker", "brickbuilder", "brickdrop", "brickmosaic", "bricks", "comet", "crossword", "dressup",
+    "fill_plate", "lamplighter", "lighthouse", "name_that", "pond", "postcard_train", "pressgame", "quests", "quiz_mix", "relay_run", "rhythm", "scoreboard", "solitaire", "sortbricks",
+    "sprint", "stackline", "switchboard", "town", "trivia", "village", "whodunit", "whoswho", "word_builder", "word_games", "word_hands", "word_trellis",
     "wordforge",
 })
 GAME_ROWS = frozenset({"scoreboard", "points", "bank"})       # rows of a whole dashboard, not of one panel

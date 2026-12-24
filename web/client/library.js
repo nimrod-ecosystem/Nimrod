@@ -112,6 +112,12 @@ export const MODULE_CATEGORIES = Object.freeze({
   crossword: ['games', 'learning'], word_trellis: ['games', 'learning'], word_builder: ['games', 'learning'], brain_games: ['games', 'learning'], name_that: ['games', 'learning', 'people'],
   solitaire: ['games'], word_hands: ['games', 'learning'], brickbreaker: ['games'], rhythm: ['games'], sprint: ['tools'], quests: ['games', 'tracking'],
   brickdrop: ['games'],   // brick games (2026-10-09): Brick Drop, a wall of Nimrod bricks
+  lighthouse: ['games'],   // row 2.304 (game jam): Little Lighthouse
+  beanstalk: ['games'],   // game jam (2026-12-25): Beanstalk
+  whodunit: ['games'],   // Who Took the Pie?
+  lamplighter: ['games'],   // the game jam, 2026-12-24: The Lamplighter
+  switchboard: ['games'],   // game jam: Switchboard
+  postcard_train: ['games'],   // row 2.767: Postcard Express
   game_jam: ['games'],   // row 2.767: the game jam
   relay_run: ['games'],   // row 2.754: Relay Run
   progress: ['tracking'], calculator: ['tools'], reading_log: ['tracking'], scoreboard: ['tracking', 'games'],

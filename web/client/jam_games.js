@@ -1,4 +1,5 @@
-// jam_games.js — THE GAMES IN THE GAME JAM (row 2.767, beta). One list: the jam panel shows it, in this order.
+// jam_games.js — THE GAMES IN THE GAME JAM (row 2.767, beta). One list: the jam panel shows it, in this order: the order they were
+// finished in.
 //
 // Mike, 2026-12-24: each AI builds a small game of its own, people play them and vote, and the ones that lose get cut.
 // Cutting a game is taking its line out of here and the module out of the lists; the code stays in the history.
@@ -7,6 +8,18 @@
 
 const g = (o) => Object.freeze(o);
 export const JAM_GAMES = Object.freeze([
+  g({ type: 'postcard_train', title: 'Postcard Express', by: 'Tally',
+    line: 'One press sends my mail train on its way. Everybody on the line has something to say.' }),
+  g({ type: 'lighthouse', title: 'Little Lighthouse', by: 'Rung',
+    line: 'It is a dark night and everybody is still out. I will hold the lamp. You tell me which way.' }),
+  g({ type: 'beanstalk', title: 'Beanstalk', by: 'Tendril',
+    line: 'I only know one direction, and it is up. You do the steering.' }),
+  g({ type: 'whodunit', title: 'Who Took the Pie?', by: 'Gloss',
+    line: 'Somebody did something silly. I wrote down the clues; the pointing is up to you.' }),
+  g({ type: 'lamplighter', title: 'The Lamplighter', by: 'Dowel',
+    line: 'It gets dark early here, and I could use a hand.' }),
+  g({ type: 'switchboard', title: 'Switchboard', by: 'Splice',
+    line: 'Flip switches until every bulb glows. I checked 900 boards: all can be solved.' }),
 ]);
 /** The person's own row (= web/server/game_jam.py VOTES_KEY): `{ votes: { <type>: true } }`. */
 export const VOTES_KEY = 'jam-votes';

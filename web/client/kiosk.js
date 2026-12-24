@@ -358,6 +358,12 @@ import './modules/brickbreaker.js';    // registers 'brickbreaker' (row 2.37 ite
 import './modules/rhythm.js';          // registers 'rhythm' (row 2.37 item 10)
 import './modules/brickdrop.js';       // registers 'brickdrop' (brick games, row 2.76: Brick Drop)
 import './modules/relay_run.js';       // registers 'relay_run' (row 2.754: Relay Run)
+import './modules/lighthouse.js';      // registers 'lighthouse' (row 2.304, game jam: Little Lighthouse)
+import './modules/beanstalk.js';       // registers 'beanstalk' (game jam (2026-12-25): Beanstalk)
+import './modules/whodunit.js';        // registers 'whodunit' (Who Took the Pie?)
+import './modules/lamplighter.js';     // registers 'lamplighter' (the game jam, 2026-12-24: The Lamplighter)
+import './modules/switchboard.js';     // registers 'switchboard' (game jam: Switchboard)
+import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/game_jam.js';        // registers 'game_jam' (row 2.767: the game jam and its vote)
 import './modules/bricks.js';          // registers 'bricks' (bricks module, row 2.76: every Nimrod part, one module)
 import './modules/brickbuilder.js';    // registers 'brickbuilder' (brick builder, 2026-10-09: make a model from Nimrod parts)

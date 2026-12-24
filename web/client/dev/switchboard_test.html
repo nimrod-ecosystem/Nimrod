@@ -259,7 +259,7 @@ try {
 
   // *** ON A SCREEN (the second commit turns this on): the kiosk imports it, its MODULE_VERBS line is VERBS, the catalog
   // lists it as beta, health.js knows it rests. Until then it checks it is on no screen yet.
-  const ON_A_SCREEN = false;
+  const ON_A_SCREEN = true;
   section(ON_A_SCREEN ? '*** on a screen: every place a new game is registered ***' : 'not on a screen yet (the second commit puts it there)');
   {
     const kiosk = await (await fetch('../kiosk.js')).text();

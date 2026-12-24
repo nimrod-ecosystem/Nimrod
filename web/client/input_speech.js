@@ -253,6 +253,8 @@ export const ROUTES = {
   // 2026-12-22, row 2.712.
   'play-crossword': { topic: 'crossword/play', payload: { game: 'crossword' }, label: 'Play Crossword',
     phrases: ['play crossword', 'play the crossword', 'crossword'] },
+  'play-whodunit': { topic: 'whodunit/play', payload: { game: 'whodunit' }, label: 'Play Who Took the Pie?',
+    phrases: ['who took the pie', 'play detective'] },
   'play-word-trellis': { topic: 'word_trellis/play', payload: { game: 'word_trellis' }, label: 'Play Word Trellis',
     phrases: ['play word trellis', 'word trellis'] },
   'play-brain': { topic: 'brain_games/play', payload: { game: 'mix' }, label: 'Play Brain games',
