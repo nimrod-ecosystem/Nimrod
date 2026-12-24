@@ -224,6 +224,21 @@ try {
   check('*** one press says Yes, and it is kept on their row ***', await until(() => /This is a kid: Yes/.test(btnOf('Robin', 'kid')?.textContent || ''), 3000) && await until(async () => (await kidOf()) === true, 5000), J(await kidOf()));
   btnOf('Robin', 'kid').click();
   check('...and again says No', await until(async () => /This is a kid: No/.test(btnOf('Robin', 'kid')?.textContent || '') && !(await kidOf()), 5000), J(await kidOf()));
+  // (2026-12-24) "Games start at", on your card and your own people's: person_start.js.
+  const startOf = async (id) => (await (await fetch(profilesA.personStateURL(id, 'ratings'), { headers: { 'X-Dev-User': A } })).json()).data || {};
+  const selfBtn = (act) => q(`[data-pp-card="self"] [data-pp-act="${act}"]`);
+  check('*** "Where games start" is on your card and Robin’s, not on a card shared with you ***', await until(() => selfBtn('start-open') && btnOf('Robin', 'start-open'), 6000)
+    && /Where games start/.test(selfBtn('start-open').textContent) && !btnOf('Sam', 'start-open') && !btnOf('Lee', 'start-open'));
+  selfBtn('start-open').click();
+  check('...a press shows an adult and three groups of grades, on that card only', J(qa('[data-pp-start]').map((b) => b.dataset.ppStart)) === J(['hard', 'medium', 'easy', 'very easy'])
+    && !cardOf('Robin').querySelector('[data-pp-start]') && qa('[data-pp-start]').every((b) => b.getBoundingClientRect().height >= 44));
+  q('[data-pp-start="hard"]').click();
+  check('*** Adult: said on the card, the choices closed, and kept on your row with a mark ***', await until(() => /Games start at: Adult/.test(selfBtn('start-open')?.textContent || ''), 3000)
+    && !q('[data-pp-start]') && await until(async () => { const d = await startOf(a1.id); return d.start === 'hard' && !!d.startMark; }, 5000));
+  btnOf('Robin', 'start-open').click();
+  q('[data-pp-start="medium"]').click();
+  check('*** Robin, grades 6 to 12: on Robin’s row, not yours ***', await until(async () => (await startOf(a2.id)).start === 'medium', 5000) && /Adult/.test(selfBtn('start-open').textContent)
+    && /Grades 6 to 12/.test(btnOf('Robin', 'start-open').textContent));
   btnOf('Lee', 'picture').click();
   check('a dimmed button, pressed, says why on its card (a phone has no hover)', await until(() => /no way yet to send a picture/.test(cardOf('Lee').querySelector('.pp-why')?.textContent || ''), 3000));
   check('*** messages for you: the note on your screen, with who left it ***', /Sam: Hello from the garden/.test(q('[data-pp-incoming]')?.textContent || ''));

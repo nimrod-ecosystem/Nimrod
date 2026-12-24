@@ -222,6 +222,10 @@ try {
     r.publish(`${GAME}/select`);
     check('and goes on where it was', r.item().word === 'tent' && r.puzzle().got.length === 1);
     r.inst.destroy();
+    const row = (d) => () => ({ get: () => d, set() {}, load: async () => d, startPolling() {}, subscribe: () => () => {}, flush: async () => {}, destroy() {} });
+    const litFor = async (d, saved = {}) => { const t = R({ autostart: false, puzzle: null, ...saved }, { extra: { personId: 'pat', makePersonState: row(d) } }); await sleep(20); const l = lit(t); t.inst.destroy(); return l; };
+    const got = [await litFor({ start: 'hard' }), await litFor({ start: 'medium' }), await litFor({ start: 'very easy' }), await litFor({}), await litFor({ start: 'hard' }, { level: 'easy' })];
+    check('*** the person\'s starting level is the one lit (adult: hard); easy when nobody has said; the game\'s own wins ***', got.join() === 'hard,medium,easy,easy,easy', got.join());
     check('easy keeps the small grid and the few letters', WITH_LEVEL.easy.size === 5 && WITH_LEVEL.easy.letters === 'few');
     r = R({ letters: 'few', level: 'hard' });
     check('a choice of letters made by hand wins', r.host.querySelectorAll('.qz-key[data-letter]').length < 12);

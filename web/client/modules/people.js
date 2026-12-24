@@ -134,6 +134,17 @@ const INPUTS_KEY = PERSON_ROW_KEY;
 // "This is a kid" on each of your people's cards (2026-12-23, Mike: "you would put this is a kid on that user"): what it does
 // is word_filter.js's "AND PER PERSON". On their own row, as you hold it, so it counts on the screens of this login.
 import { KID_KEY } from '../word_filter.js';
+// "Games start at" on your card and each of your people's (row 2.755, Mike, 2026-12-24: "a setting, okay, like I'm an adult"):
+// person_start.js argues the choices. A press opens them on the card, rather than going round them: each change starts somebody
+// again in their games, so going past the wrong ones on the way to the right one would throw their levels away.
+import { openUsualStart } from '../adaptive_play.js';
+import { START_PEOPLE, startPersonOf } from '../person_start.js';
+export const START_CARD_WORDS = Object.freeze({
+  button: (p) => (p ? `Games start at: ${p.label}` : 'Where games start'),
+  short: 'Word, trivia and math games', unset: 'Adult, or a kid’s grade', open: 'Press to close',
+  lead: 'Word, trivia and math games start here. In the question games, right and wrong answers then move the level. A game’s own setting still wins.',
+  again: 'Changing it starts those games again at the new level.',
+});
 export const KID_WORDS = Object.freeze({
   on: 'This is a kid: Yes', off: 'This is a kid: No', failed: 'That could not be saved just now.',
   short: 'Yes: the games leave out swearing, sexual words, drugs, weapons and violence for them',
@@ -262,6 +273,8 @@ registerModule(
     let aboutTimer = null;
     const wrappers = new Map();   // section id -> its element in the list (kept across redraws)
     const kidRows = new Map();    // person id -> their row's handle, once it has been read (no button until then)
+    const startRows = new Map();  // person id -> their starting level (openUsualStart); no button until it has been read
+    let startOpen = '';           // whose choices are showing
     const boxes = new Map();      // section id -> { inst, st, kind, seen } - a thing mounted in a page box
 
     const isScreen = () => (typeof ctx.isScreen === 'boolean' ? ctx.isScreen : false);
@@ -417,6 +430,7 @@ registerModule(
       if (!isScreen() && !editing) btns.push(themeButton('self'));
       // "Shared with" (claim.js): the logins with your card on their page. Off a screen, once your people are read.
       if (!isScreen() && me.id && Number.isFinite(me.holders)) btns.push(holdersButton({ ...me, kind: 'you' }, 'self'));
+      if (me.id) btns.push(startButton(me.id, 'self'));
       // Ask Nimrod taken off the page: More comes here, so the person's settings stay one press away.
       if (!hasKind(pageDoc, 'nimrod')) btns.push(button({ act: 'more', label: EDIT_WORDS.more, short: EDIT_WORDS.moreShort, enabled: true }, 'self'));
       // Messages for you taken off the page: the newest one still shows, here.
@@ -428,7 +442,7 @@ registerModule(
         <p class="pp-sub">${isScreen() ? 'This screen is for you.' : 'You'}</p></div></div>
         ${latest ? `<p class="pp-msg" data-pp-self-message><b>${esc(EDIT_WORDS.latest)}</b>, from ${esc(latest.author || 'Someone')}: ${esc(latest.text)}
           <br><small>${esc(whenWords(latest.at))}</small></p>` : ''}
-        <div class="pp-btns">${btns.join('')}</div>`, ' pp-self');
+        <div class="pp-btns">${btns.join('')}</div>${me.id ? startChoices(me.id, 'self') : ''}`, ' pp-self');
     }
 
     // "See older messages": live when the page allows it (Edit my page) AND this page's own row does (people_page.js
@@ -545,9 +559,46 @@ registerModule(
         const yes = kidRows.get(p.id).get?.()?.[KID_KEY] === true;
         btns.push(button({ act: 'kid', label: yes ? KID_WORDS.on : KID_WORDS.off, short: p.home ? KID_WORDS.short : KID_WORDS.shortLinked, enabled: true }, key));
       }
-      return `<div class="pp-btns" data-pp-claim="${esc(p.id)}">${btns.join('')}</div>`;
+      btns.push(startButton(p.id, key));
+      return `<div class="pp-btns" data-pp-claim="${esc(p.id)}">${btns.join('')}</div>${startChoices(p.id, key)}`;
+    }
+    const startButton = (pid, key) => {
+      const row = startRows.get(pid);
+      if (!row?.ready) return '';
+      const p = startPersonOf(row.usual.word());
+      return button({ act: 'start-open', label: START_CARD_WORDS.button(p),
+        short: startOpen === pid ? START_CARD_WORDS.open : p ? START_CARD_WORDS.short : START_CARD_WORDS.unset, enabled: true }, key);
+    };
+    function startChoices(pid, key) {
+      const row = startRows.get(pid);
+      if (startOpen !== pid || !row?.ready) return '';
+      const now = row.usual.word();
+      return `<p class="pp-note">${esc(START_CARD_WORDS.lead)}${now ? ` ${esc(START_CARD_WORDS.again)}` : ''}</p>
+        <div class="pp-btns" data-pp-starts>${START_PEOPLE.map((p) => button({ act: 'start-pick', label: `${p.label}${p.start === now ? ' ✓' : ''}`, short: p.note, enabled: true }, key)
+          .replace('data-pp-act="start-pick"', `data-pp-act="start-pick" data-pp-start="${esc(p.start)}" aria-pressed="${p.start === now}"`)).join('')}</div>`;
+    }
+    /** Your starting level and each of your own people's, once read. Not on a screen: a setting is not changed from there. */
+    function readStarts() {
+      if (isScreen()) return;
+      const ids = new Set(people().filter((p) => p.via === 'account' && p.kind !== 'you').map((p) => p.id));
+      if (selfId()) ids.add(selfId());
+      for (const pid of ids) {
+        if (startRows.has(pid)) continue;
+        const row = { usual: null, ready: false };
+        startRows.set(pid, row);
+        row.usual = openUsualStart({ makePersonState: makePS, personId: pid, onChange: () => { row.ready = true; if (!torn) render(); } });
+      }
+    }
+    async function pickStart(pid, start) {
+      const row = startRows.get(pid);
+      if (!row?.ready) return;
+      startOpen = '';
+      const saved = row.usual.set(start) ? row.usual.flush() : null;
+      render();
+      await saved;
     }
     async function readKids() {
+      readStarts();
       if (isScreen()) return;
       const want = people().filter((p) => p.via === 'account' && p.kind !== 'you' && !kidRows.has(p.id));
       const got = await Promise.all(want.map(async (p) => {
@@ -1247,6 +1298,8 @@ registerModule(
         case 'remove-card': removeCard(pid, `${key}|remove-card`); return;
         case 'visit': openVisit(pid); return;
         case 'kid': toggleKid(pid); return;
+        case 'start-open': { const id = key === 'self' ? selfId() : pid; startOpen = startOpen === id ? '' : id; render(); return; }
+        case 'start-pick': pickStart(key === 'self' ? selfId() : pid, el.dataset.ppStart); return;
         case 'older': openOlder(); return;
         case 'pick': if (el?.dataset.ppPick) writeWho({ [PICKED_KEY]: togglePicked(pageDoc, el.dataset.ppPick) }); return;
         case 'nimrod': openNimrod(); return;
@@ -1716,6 +1769,7 @@ registerModule(
         try { flushAbout(); } catch { /* nothing to save */ }
         torn = true;
         for (const h of kidRows.values()) { try { h.destroy?.(); } catch { /* gone */ } }
+        for (const r of startRows.values()) { try { r.usual?.destroy(); } catch { /* gone */ } }
         dropChat();
         clearTimeout(closeTimer); clearInterval(refreshTimer); clearTimeout(armTimer);
         try { sheet?.child?.destroy?.(); } catch { /* gone */ }

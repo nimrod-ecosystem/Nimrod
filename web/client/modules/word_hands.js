@@ -38,6 +38,7 @@ import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '..
 import { whenSharedWords, tierOfLevel } from '../shared_words.js';
 import { addWords } from '../word_builder_words.js';
 import { createWordLevel, heldBack } from '../word_filter.js';
+import { watchPersonStart, levelOfStart } from '../person_start.js';
 import { createPlayWatch } from '../game_start.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
 import { cardArt, cardVars, hasOwnDeck, watchTheme } from '../card_deck.js';
@@ -89,16 +90,17 @@ const CHAT_BESIDE_PX = 900;
 //                   2026-12-22: on a phone the bar "was covering up the buttons the whole time"; "Have that be the transport
 //                   bar for this module"). AGAINST: the buttons look different there than beside another panel.
 //   sayAloud off    as Solitaire.
+//   level auto      the computer plays at the person's own starting level (person_start.js); nobody has said: easy.
 export const DEFAULTS = Object.freeze({
-  level: 'easy', computers: 1, lastHand: R.LAST_HAND, soloCalls: true, showWay: true, countForMe: true,
+  level: 'auto', computers: 1, lastHand: R.LAST_HAND, soloCalls: true, showWay: true, countForMe: true,
   two: true, hints: true, onBar: true, groups: true, board: true, showStats: 'both', statsSpan: 'week', contestWho: 'local', meanings: true, sayAloud: false, letterPoints: R.LETTER_POINTS_TEXT, [OWN_CHAT_KEY]: 'auto',
 });
 
 const SETTINGS = [
   ownScoreField({ level: 'essential', note: 'Your points so far. A Scoreboard on the same screen can show it instead.' }),
   ownChatField(),
-  { key: 'level', label: 'How well the computer plays', kind: 'choice', default: 'easy', level: 'essential',
-    options: [{ value: 'easy', label: 'Easy: short, common words, and it takes its time' }, { value: 'medium', label: 'Medium' },
+  { key: 'level', label: 'How well the computer plays', kind: 'choice', default: 'auto', level: 'essential',
+    options: [{ value: 'auto', label: 'At their starting level for games' }, { value: 'easy', label: 'Easy: short, common words, and it takes its time' }, { value: 'medium', label: 'Medium' },
       { value: 'hard', label: 'Hard: it knows most ordinary words, and picks up what you throw' },
       { value: 'expert', label: 'Expert: it knows as much as Hard, and plans ahead for points' }],
     note: 'Starts with the next new game.' },
@@ -198,6 +200,7 @@ registerModule(
 
     const wordLevel = createWordLevel({ makeState: ctx.makeState, who: ctx });
     wordLevel.load();
+    const theirStart = watchPersonStart(ctx);
     // The researched words join the common ones when they arrive, as in Word builder; the kept lists are then made again.
     let vocabs = new Map();
     const stopShared = whenSharedWords((m) => {
@@ -313,7 +316,7 @@ registerModule(
       return items;
     }
 
-    const start = (computers) => { g = R.newGame({ computers, level: cfg.level, lastHand: Number(cfg.lastHand), rand }); g.gid = Date.now().toString(36); lines = null; contest = null; };
+    const start = (computers) => { g = R.newGame({ computers, level: R.LEVELS[cfg.level] ? cfg.level : levelOfStart(theirStart.word()), lastHand: Number(cfg.lastHand), rand }); g.gid = Date.now().toString(36); lines = null; contest = null; };
     // ---- the rounds, kept and compared (word_hands_stats.js) -----------------------------------------------------
     /** A round has just been counted: one row on the person's game results, once. */
     function keepRound() {
@@ -1007,6 +1010,7 @@ registerModule(
         try { results?.destroy?.(); } catch { /* gone */ }
         try { plays?.destroy(); } catch { /* gone */ }
         wordLevel.destroy();
+        theirStart.destroy();
         try { if (lastSpeech && ctx.output?.cancel) ctx.output.cancel(lastSpeech); } catch { /* gone */ }
         try { score?.destroy(); } catch { /* gone */ }
         score = null;

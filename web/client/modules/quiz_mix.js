@@ -67,7 +67,8 @@ import { autostartFields, START_VOICE } from '../game_start.js';
 import { pick, record as rngRecord } from '../rng.js';
 import { createAskedMemory } from '../asked_memory.js';
 import { ladderChooser, turnPoints } from '../question_pick.js';
-import { resolvePlayers, MAX_PLAYERS, openUsualStart, usualStartField, START_WORDS } from '../adaptive_play.js';
+import { resolvePlayers, MAX_PLAYERS, openUsualStart, START_WORDS } from '../adaptive_play.js';
+import { personStartField } from '../person_start.js';
 import { packsFor } from '../pack_library.js';
 import { createContests } from '../contests.js';
 import { SOURCES, SOURCE_IDS, SOURCE_LABELS } from '../question_kinds.js';
@@ -151,7 +152,7 @@ export const DEFAULTS = Object.freeze({
 //     so its "own" start would have to be written into every game's row, which is the usual start by another name.
 //   * "Guests start at": players typed in by name (and a screen with no person), the first time they play a game.
 //     Default very easy, as every game's "A new player starts at level" 1.
-const startChoices = () => usualStartField().options;
+const startChoices = () => personStartField().options;
 
 const TRIVIA_PACKS = packsFor('trivia');
 const onOff = (key, label, note) => ({ key, label, default: true, level: 'standard', onLabel: 'In the mix', offLabel: 'Left out', ...(note ? { note } : {}) });

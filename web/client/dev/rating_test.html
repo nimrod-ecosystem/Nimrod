@@ -578,6 +578,12 @@ try {
     })());
     check('no person, or no per-person rows: nothing to show', openUsualStart({ makePersonState: fresh.make }) === null
       && openUsualStart({ personId: 'pat' }) === null);
+    check('...while a game can tell that nobody has said', u2.word() === null);
+    const { START_PEOPLE, personStartField, levelOfStart } = await import('../person_start.js');
+    check('*** an adult or a kid\'s grades: each start said once, as who somebody is; the menu row holds the same values ***',
+      JSON.stringify(START_PEOPLE.map((p) => p.start).reverse()) === JSON.stringify(START_WORDS) && /adult/.test(personStartField().options[3].label)
+      && JSON.stringify(personStartField().options.map((o) => o.value)) === JSON.stringify(START_WORDS));
+    check('a game with no "very easy" starts such a person at easy', START_WORDS.map(levelOfStart).join() === 'easy,easy,medium,hard' && levelOfStart(null) === 'easy');
     u2.destroy(); f.close();
     // 6. 269b6a5's panel copy of "Start games at" is not read as a game's own.
     const old = peopleRows({ 'pat:ratings': { start: 'hard', startMark: 'u1' } });

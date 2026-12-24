@@ -256,6 +256,7 @@ import { BETA_FIELD, BETA_KEY, BETA_WORDS, betaShowOf } from './beta.js';
 import { stageOf, CATALOG as MODULE_CATALOG } from './modules_catalog.js';
 // The person's usual starting level for question games, on the People tab (2026-10-06, adaptive_play.js openUsualStart).
 import { openUsualStart } from './adaptive_play.js';
+import { personStartField } from './person_start.js';
 // players (2026-10-06): who is playing on this screen, its own tab in the ⚙ menu (player_picker.js).
 import { SCREEN_PLAYERS_KEY, normalizeSeats, playersValueLabel, MAX_SEATS } from './player_picker.js';
 // play as (row 2.80): "play <game> as <person>" by voice, and who plays when nobody is named (play_as.js).
@@ -6283,7 +6284,7 @@ export async function mountKiosk(root, {
       } catch (err) { console.error('kiosk: usual starting level', err); usualStart = null; }
     }
     if (!usualStart) return underGames(wordPersonRows());
-    const rows = fieldItems([normalizeField(usualStart.field)], {
+    const rows = fieldItems([normalizeField(personStartField())], {   // "Hard: an adult" (person_start.js)
       values: () => usualStart?.values() || {},
       level: complexity(),
       onStep: (key, value) => { try { usualStart?.set(value); } catch (err) { console.error('kiosk: usual starting level', err); } },

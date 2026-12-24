@@ -27,6 +27,7 @@ import { quizModule, up } from '../quiz_view.js';
 import { autostartFields, START_VOICE } from '../game_start.js';
 import { loadSharedWords } from '../shared_words.js';
 import { createWordLevel, heldBack } from '../word_filter.js';
+import { watchPersonStart, levelOfStart } from '../person_start.js';
 import { meaningClues, loadTrivia, triviaTopics, spokenClue, dictionaryClues } from '../clues.js';
 import { listenForTyping } from '../game_typing.js';
 import { SHELL_GAME_BAR_CHANGED } from '../shell_verbs.js';
@@ -73,19 +74,20 @@ const REMEMBER = 40;
 
 // EACH DEFAULT, ARGUED (all on Mike's list):
 //   size, letters  'auto': what goes with the level (WITH_LEVEL).
-//   level easy     a first puzzle should be one that gets finished, and the harder ones are beside it on the Start screen.
+//   level auto     the person's own starting level (person_start.js: an adult starts at hard); nobody has said: easy, since a
+//                  first puzzle should be one that gets finished. The others are beside it on the Start screen.
 //   clues both     the meanings are plain and the questions are more fun; together the grid fills better.
 //   showMe on      "Show me a letter" costs nothing, and means nobody is stuck.
 export const DEFAULTS = Object.freeze({
-  size: 'auto', level: 'easy', clues: 'both', topic: 'mix', letters: 'auto', showMe: true, boardScan: 'rows', checkWhenFull: true,
+  size: 'auto', level: 'auto', clues: 'both', topic: 'mix', letters: 'auto', showMe: true, boardScan: 'rows', checkWhenFull: true,
   autostart: false, autostartAlone: 'same', ...LINES,
 });
 
 const SETTINGS = [
   ...autostartFields({ on: false }),
   ownScoreField({ level: 'essential', note: 'How many words are found. A Scoreboard on the same screen can show it instead.' }),
-  { key: 'level', label: 'How hard the words are', kind: 'choice', default: 'easy', level: 'essential',
-    options: Object.entries(LEVEL_NAMES).map(([value, label]) => ({ value, label })),
+  { key: 'level', label: 'How hard the words are', kind: 'choice', default: 'auto', level: 'essential',
+    options: [{ value: 'auto', label: 'Their starting level for games' }, ...Object.entries(LEVEL_NAMES).map(([value, label]) => ({ value, label }))],
     note: 'Starts with the next new puzzle. You can also choose it when you press Start or New puzzle.' },
   { key: 'size', label: 'How big the grid is', kind: 'choice', default: 'auto', level: 'essential',
     options: [{ value: 'auto', label: 'Bigger when the words are harder' }, { value: 5, label: 'Small: 5 by 5' }, { value: 7, label: 'Medium: 7 by 7' },
@@ -212,6 +214,7 @@ registerModule(
 
     const wordLevel = createWordLevel({ makeState: ctx.makeState, who: ctx });
     wordLevel.load();
+    const theirStart = watchPersonStart(ctx, { onChange: () => { if (!dead) api?.render(); } });
 
     function save() {
       touched = true;
@@ -246,7 +249,7 @@ registerModule(
       }
       return pool;
     }
-    const level = () => (LEVELS[cfg.level] ? cfg.level : DEFAULTS.level);
+    const level = () => (LEVELS[cfg.level] ? cfg.level : levelOfStart(theirStart.word()));
     // A puzzle keeps the level it was made at, so changing the setting does not change the keys in the middle of one.
     const lettersNow = () => (cfg.letters === 'auto' || !cfg.letters ? WITH_LEVEL[puzzle?.level || level()].letters : cfg.letters);
     /** Some of a long list, each once, any order. */
@@ -532,6 +535,7 @@ registerModule(
         try { if (typeof unsubBack === 'function') unsubBack(); } catch { /* gone */ }
         stopTyping?.();
         wordLevel.destroy();
+        theirStart.destroy();
       },
     };
 

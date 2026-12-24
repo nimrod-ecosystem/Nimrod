@@ -316,9 +316,14 @@ try {
     console.log('expert against hard', J(eh), 'expert first', J(he), 'hard against medium', J(hm));
     check(`*** Expert beats Hard: more points over 24 games, each of them first in half (${J(eh)} ${J(he)}) ***`, eh.tot[1] + he.tot[0] > eh.tot[0] + he.tot[1] && !eh.long && !he.long);
     check(`*** and Hard beats Medium (${J(hm)}) ***`, hm.tot[1] > hm.tot[0] && hm.won >= 8 && !hm.long);
-    check('the panel offers all four, easy first and still what a new panel starts on', (() => {
+    check('the panel offers all four, easy first, after the person\'s own starting level, which a new panel uses', (() => {
       const f = getManifest(GAME).settings.find((x) => x.key === 'level');
-      return f.options.map((x) => x.value).join() === Object.keys(R.LEVELS).join() && f.default === 'easy'; })());
+      return f.options.map((x) => x.value).join() === ['auto', ...Object.keys(R.LEVELS)].join() && f.default === 'auto'; })());
+    const row = (d) => () => ({ get: () => d, set() {}, load: async () => d, startPolling() {}, subscribe: () => () => {}, flush: async () => {}, destroy() {} });
+    const levelFor = async (d, saved = {}) => { const t = mount({ saved, extra: d ? { personId: 'pat', makePersonState: row(d) } : {} }); await new Promise((ok) => setTimeout(ok, 20));
+      t.go('computer'); const l = t.state.get().game?.level; t.inst.destroy(); t.host.remove(); return l; };
+    const got = [await levelFor({ start: 'hard' }), await levelFor({ start: 'very easy' }), await levelFor({}), await levelFor(null), await levelFor({ start: 'hard' }, { level: 'medium' })];
+    check('*** the computer plays at the person\'s starting level (adult: hard); easy when nobody has said; the game\'s own setting wins ***', got.join() === 'hard,easy,easy,easy,medium', got.join());
   }
 
   section('the panel: registered, and everything a switch needs');

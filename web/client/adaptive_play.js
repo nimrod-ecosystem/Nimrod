@@ -553,6 +553,8 @@ export function openUsualStart({ makePersonState = null, personId = null, onChan
     personId,
     field: usualStartField(),
     values: () => ({ start: START_WORDS.includes(doc().start) ? doc().start : 'very easy' }),
+    /** The start somebody chose, or null: nobody has (person_start.js). */
+    word: () => (START_WORDS.includes(doc().start) ? doc().start : null),
     set(v) {
       if (dead || !START_WORDS.includes(v)) return false;
       if (doc().start === v) return false;          // the same word again is not a change
