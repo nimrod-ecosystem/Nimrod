@@ -30,6 +30,8 @@ import { GAME, DEFAULTS, challengeSettings, seatOf, KIND_SOURCES } from '../modu
 import { GAME as QUIZ, USE_KEYS } from '../modules/quiz_mix.js';
 import { SOURCE_IDS } from '../question_kinds.js';
 import { MINI_GAMES } from '../mini_games.js';
+import * as PB from '../party_boards.js';
+import { boardFromMap } from '../brick_board.js';
 
 const { check, section, finish } = harness();
 const guests = (...n) => n.map((name) => ({ kind: 'guest', name }));
@@ -273,6 +275,64 @@ try {
     check('what was earned is said by name, and nothing is said for nothing', R.earnedWords('Ann', [{ label: 'Party hat' }, { label: 'Brick star' }]) === 'Ann earned the Party hat and Brick star!' && R.earnedWords('Ann') === '');
     check('...and nothing for a guest', asked.every((id) => id === 'me' || id === 'x'), asked.join());
     r.inst.destroy();
+  }
+  section('a board built from bricks, with a road that splits');
+  {
+    const ours = PB.playableBoards();
+    check('our own boards can all be played on', ours.length > 0 && ours.every((b) => R.goodRoad(PB.boardFor(b.id)?.road)));
+    const mine = { ...boardFromMap('>##4##\n#..#.#\n#..#.#\n#B#?##', { name: 'My road' }), id: 'mine' };
+    const row = { build_mine: mine, build_shed: { ...boardFromMap('###', { name: 'Shed' }), id: 'shed' }, other: 1 };
+    const list = PB.playableBoards(row).map((b) => b.name);
+    check('*** a board the person built is offered, and a build with no way round is not ***', list.includes('My road') && !list.includes('Shed'), list.join());
+    const { road } = PB.boardFor('own:mine', row), f = road.findIndex((s) => s.next.length > 1);
+    check('(setup) its road splits', f > 0, JSON.stringify(road.map((s) => s.next)));
+    const g = R.newGame({ players: ann, road, board: 'own:mine' }), p = R.playerNow(g);
+    p.at = f - 1; R.roll(g, { value: 3 }); R.step(g);
+    check('a piece goes on to where the road splits', p.at === f && g.phase === 'move');
+    check('*** and waits there to be asked which way ***', R.step(g) === 'fork' && p.at === f && g.stepsLeft === 2 && R.step(g) === 'fork' && p.at === f);
+    check('...in words, with how far there is to go', R.lineFor(g) === 'Ann, which way? 2 spaces to go.', R.lineFor(g));
+    check('a game put down there comes back there', R.gameFrom(g)?.phase === 'fork' && R.gameFrom(g).road.length === road.length);
+    check('a way that is not there does nothing', R.choose(g, 9) === 'fork' && p.at === f);
+    R.choose(g, 1);
+    check('*** the way picked is the way taken, and it uses up one space ***', p.at === road[f].next[1] && g.stepsLeft === 1);
+    const h = R.newGame({ players: ann, road }); R.playerNow(h).at = f; R.roll(h, { value: 1 }); R.step(h); R.choose(h, 0);
+    check('one space to go lands on the way picked', h.phase !== 'move' && h.phase !== 'fork' && R.playerNow(h).at === road[f].next[0]);
+    check('a space worth 4 on the board is worth 4 here', road.some((s, i) => s.stars === 4 && R.worthAt(i, road) === 4));
+    check('a kept game with a broken road is not opened', R.gameFrom({ ...g, road: [{ kind: 'start', next: [7] }] }) === null);
+    const v = PB.boardView(road, 'own:mine', row), gone = PB.boardView(road, 'own:mine', {});
+    const on = (b) => b.at.length === road.length && b.at.every((q) => q.x > 0 && q.x < 1 && q.y > 0 && q.y < 1);
+    check('every space has its place on the picture', on(v));
+    check('*** a board thrown away since is still drawn, from the game\'s own road ***', on(gone) && gone.svg.includes('<svg') && new Set(gone.at.map((q) => `${q.x.toFixed(3)},${q.y.toFixed(3)}`)).size === road.length);
+
+    const host = document.getElementById('host'), kept = {};
+    const makeState = (k) => (kept[k] ||= liveRow(k === PB.SHARED_KEY ? row : {}));
+    const r = P({ board: 'own:mine', players: guests('Ann', 'Bob') }, { extra: { makeState } });
+    await until(() => /My road/.test(host.querySelector('[data-act="board"]')?.textContent || ''));
+    check('the start page names the board', /My road/.test(host.querySelector('[data-act="board"]').textContent));
+    press(r); await until(() => host.querySelector('.pb-map svg'));
+    check('*** the game is played on the picture of the board, each player on it ***', !!host.querySelector('.pb-map svg') && host.querySelectorAll('.pb-on .pb-piece').length === 2);
+    r.inst.destroy();
+    const s = P({ game: { ...R.newGame({ players: ann, road, board: 'own:mine' }), phase: 'fork', stepsLeft: 1, die: 2, players: ann.map((x, i) => ({ ...x, play: 'mix', stars: 0, at: i ? 0 : f })) } }, { extra: { makeState } });
+    await until(() => host.querySelector('.pb-setup')); host.querySelector('[data-act="goon"]')?.click();
+    await until(() => host.querySelector('[data-act="way"]'));
+    const ways = [...host.querySelectorAll('[data-act="way"]')];
+    check('*** a button for each way, saying what is there, and the same letters on the board ***', ways.length === road[f].next.length
+      && ways.every((b, i) => b.textContent.startsWith(`${'ABC'[i]}: `)) && [...host.querySelectorAll('.pb-way')].map((e) => e.textContent).join('') === 'ABC'.slice(0, ways.length), ways.map((b) => b.textContent).join('|'));
+    ways[1]?.click(); await sleep(60);
+    check('pressing one goes that way', !host.querySelector('[data-act="way"]'));
+    s.inst.destroy();
+    for (const [w, hh] of [[360, 560], [360, 330], [800, 500], [1400, 800]]) {
+      host.style.width = `${w}px`; host.style.height = `${hh}px`;
+      const q = P({ board: 'garden', players: guests('Ann', 'Bob', 'Cy', 'Di', 'Ed', 'Fay', 'Gus', 'Hal') }, { extra: { makeState } });
+      press(q); await sleep(40);
+      const box = host.getBoundingClientRect(), m = host.querySelector('.pb-map')?.getBoundingClientRect(), main = host.querySelector('.pb-side [data-main]')?.getBoundingClientRect();
+      const ok = (b) => b && b.width > 0 && b.left >= box.left - 1 && b.right <= box.right + 1 && b.top >= box.top - 1 && b.bottom <= box.bottom + 1;
+      check(`${w} by ${hh}: the built board and its button are both whole, and the board is big enough to see`, ok(m) && ok(main) && m.width >= Math.min(w, hh) * 0.45, JSON.stringify([m, main].map((b) => b && [b.left - box.left, b.top - box.top, b.width, b.height].map(Math.round))));
+      const side = host.querySelector('.pb-side'), sb = side.getBoundingClientRect();
+      const cut = [...side.querySelectorAll('.pb-say,.pb-round,.wg-btn,.pb-table')].filter((e) => { const x = e.getBoundingClientRect(); return x.left < sb.left - 1 || x.right > sb.right + 1 || e.scrollWidth > e.clientWidth + 1; });
+      check(`${w} by ${hh}: nothing beside the board is cut off at the side`, !cut.length, cut.map((e) => e.className).join());
+      q.inst.destroy();
+    }
   }
   section('it fits');
   {

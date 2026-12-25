@@ -25,6 +25,7 @@ import { createPlayWatch, PLAY_STATE_TOPIC } from '../game_start.js';
 import { ensureBrickFaceStyle } from '../brick_face.js';
 import { SYSTEM_TOPICS, verbTarget } from '../actions.js';
 import { createUnlockGate } from '../unlocks.js';
+import { playableBoards, boardFor, boardView, SHARED_KEY } from '../party_boards.js';
 import { ROUND_MS, miniGame, pickMiniGame } from '../mini_games.js';
 import { SCORE_TOPIC } from '../score_source.js';
 import { esc } from '../quiz_flow.js';
@@ -36,13 +37,14 @@ import './lamplighter.js';
 import './lighthouse.js';
 import './quick_change.js';
 import {
-  TITLE, SIDE, BOARD, PLAYERS_MAX, ENDS, LENGTH, STARS_MAX, worthAt, starsFor, roundWords, SPACE_WORDS, PLAYS, PLAY_WORDS, playOf, cellOf, newGame, playerNow, roll, step, begin, finish, next, table,
+  TITLE, SIDE, BOARD, PLAYERS_MAX, ENDS, LENGTH, STARS_MAX, worthAt, roadOf, waysNow, choose, starsFor, roundWords, SPACE_WORDS, PLAYS, PLAY_WORDS, playOf, cellOf, newGame, playerNow, roll, step, begin, finish, next, table,
   nameOf, earnedWords, lineFor, gameFrom, starWords,
 } from '../party_board.js';
 
 export const GAME = 'party_board';
 export const STEP_MS = 380;            // one space: slow enough to count along
-export const DEFAULTS = Object.freeze({ players: '', end: 'rounds', rounds: LENGTH.rounds, goal: LENGTH.goal, questions: 3, speak: true, sounds: true });
+export const DEFAULTS = Object.freeze({ players: '', board: 'loop', end: 'rounds', rounds: LENGTH.rounds, goal: LENGTH.goal, questions: 3, speak: true, sounds: true });
+const LOOP_NAME = 'The loop';
 /** Which of Quiz mix's games each kind of challenge draws on. */
 export const KIND_SOURCES = Object.freeze({
   questions: Object.freeze(['trivia', 'math', 'words', 'spelling', 'name', 'wordgames']),
@@ -51,6 +53,9 @@ export const KIND_SOURCES = Object.freeze({
 const SETTINGS = [
   { key: 'players', label: 'Players', kind: 'players', default: '', level: 'essential', max: PLAYERS_MAX,
     note: 'One to eight, each for themselves or in teams. Used by the next new game.' },
+  { key: 'board', label: 'The board', kind: 'choice', default: 'loop', level: 'essential',
+    options: [{ value: 'loop', label: LOOP_NAME }, ...playableBoards().map((b) => ({ value: b.id, label: b.name }))],
+    note: 'A board you made in the Brick builder can be picked before a game starts, once its road goes round. Used by the next new game.' },
   { key: 'end', label: 'The game ends', kind: 'choice', default: 'rounds', level: 'essential',
     options: [{ value: 'rounds', label: 'After so many rounds' }, { value: 'stars', label: 'When somebody has so many stars' }],
     note: 'The last round is played out, so everybody has as many turns. Used by the next new game.' },
@@ -86,6 +91,8 @@ const dieHtml = (n) => `<div class="pb-die" data-die="${n || ''}" role="img" ari
 const button = (act, label, { main = false, arg = '', name = '' } = {}) => `<button type="button" class="wg-btn" data-act="${act}"${name ? ` aria-label="${esc(name)}"` : ''}${arg !== '' ? ` data-arg="${esc(arg)}"` : ''}${main ? ' data-main' : ''}>${label}</button>`;
 /** How many pieces a space shows before it says how many more: four fit side by side on a phone's space. */
 const PIECES_SHOWN = 4;
+/** The ways on where a road splits, on the board and on their buttons. A letter and not left or right: the board is seen from a corner. Three is the most there can be. */
+const WAYS = ['A', 'B', 'C'];
 /** A player's piece: an initial, a border of its own (the second four are filled in), and the team's shape when there are teams, so color is never the only sign. */
 const piece = (p) => `<span class="pb-piece" data-p="${p.index % PLAYERS_MAX}">${esc(p.team ? teamLook(p.team)?.mark || '' : '')}${esc((p.name || 'You').trim()[0].toUpperCase())}</span>`;
 
@@ -117,6 +124,19 @@ const CSS = `
 .pb-piece[data-p="3"],.pb-piece[data-p="7"]{border-style:dotted}
 .pb-piece[data-p="4"],.pb-piece[data-p="5"],.pb-piece[data-p="6"],.pb-piece[data-p="7"]{background:var(--text-strong);color:var(--surface);border-color:var(--surface)}
 .pb-more{border-width:0}
+/* A board built from bricks: its picture, with the pieces and the ways on laid over it. */
+.pb-map{position:relative;flex:none;--w:min(100cqw - 8px, (100cqh - 12.5rem) * var(--ar));width:var(--w);aspect-ratio:var(--ar)}
+.pb-map svg{display:block;width:100%;height:100%}
+.pb-on{position:absolute;transform:translate(-50%,-62%);display:flex;flex-wrap:wrap;justify-content:center;width:calc(var(--w)*.075)}
+.pb-on .pb-piece{font-size:clamp(9px,calc(var(--w)*.02),20px);border-width:clamp(1px,calc(var(--w)*.004),3px);padding:0 .1em}
+.pb-on[data-here]{z-index:1}
+.pb-on[data-here] .pb-piece:first-child{outline:3px solid var(--surface);box-shadow:0 0 0 5px var(--text-strong,currentColor)}
+.pb-way{z-index:2;width:auto;padding:.05em .45em;border-radius:.3em;background:var(--text-strong);color:var(--surface);font-weight:800;font-size:clamp(13px,calc(var(--w)*.032),30px)}
+.pb-side{display:flex;flex-direction:column;align-items:center;gap:.4rem;min-width:0}
+.pb-side .pb-mid{--w:min(100cqw,30rem);gap:.4rem;max-width:100%}
+.pb-side .pb-mid>*{max-width:100%}
+.pb-side .pb-die{display:none}
+.pb-ways{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
 .pb-mid{grid-area:2 / 2 / ${SIDE} / ${SIDE};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--w)*.025);padding:4px;text-align:center;min-width:0}
 .pb-round{margin:0;font-size:clamp(12px,calc(var(--w)*.03),22px)}
 .pb-say{margin:0;font-weight:700;color:var(--text-strong);font-size:clamp(15px,calc(var(--w)*.045),34px);line-height:1.2}
@@ -136,6 +156,12 @@ const CSS = `
   .pb-board,.pb-game[data-many] .pb-board{--w:min(100cqh - 8px, 100cqw - 13rem)}
   .pb-game[data-many] .pb-table{max-height:100%}
   .pb-table{flex-direction:column;flex-wrap:nowrap;max-height:100%;width:11rem;justify-content:flex-start}
+  .pb-map{--w:min(100cqw - 17rem, (100cqh - 8px) * var(--ar))}
+  .pb-side{flex:none;width:16rem;max-height:100%;overflow:hidden auto}
+  .pb-side .pb-mid{--w:16rem;width:100%}
+  .pb-side .pb-say{font-size:clamp(15px,3.4cqmin,24px)}
+  .pb-side .wg-btn{font-size:clamp(16px,3.2cqmin,24px);width:100%;padding-inline:.5em}
+  .pb-ways{width:100%}
 }
 .pb-play{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
 .pb-top{display:flex;flex-wrap:wrap;gap:.3rem 1rem;align-items:center;justify-content:space-between;padding:.3rem .6rem;border-bottom:2px solid var(--border)}
@@ -178,7 +204,7 @@ registerModule(
       try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
     };
     let cfg = { ...DEFAULTS }, picks = {}, kept = null, g = null;
-    let root = null, walk = null, tones = null, inner = null, innerType = null, moveTimer = null, unSpeaker = null, dead = false, hidden = false;
+    let root = null, walk = null, tones = null, inner = null, innerType = null, builds = null, view = null, moveTimer = null, unSpeaker = null, dead = false, hidden = false;
     let drawn = '', stage = '', lastSaid = null;
     const offs = [];
     const plays = createPlayWatch(bus, ctx);
@@ -207,6 +233,15 @@ registerModule(
       g = game; tones?.resume();
       keep(); render(); say(line());
       if (g.phase === 'move') move();          // kept while a piece was moving: it finishes its roll
+    }
+    // The board: the loop, one of ours, or one this person built. Their models are the Brick builder's own row, read and not written.
+    const buildRow = () => { try { return builds?.get?.() || {}; } catch { return {}; } };
+    const boards = () => [{ id: 'loop', name: LOOP_NAME }, ...playableBoards(buildRow())];
+    const boardNow = () => { const l = boards(); return l.find((b) => b.id === cfg.board) || l[0]; };
+    function viewNow() {
+      if (!g.road) return null;
+      if (view?.g !== g) { try { view = { g, ...boardView(g.road, g.board, buildRow()) }; } catch (err) { console.error(`${GAME}: board`, err); g.road = undefined; view = null; } }
+      return view;
     }
     function rollNow() {
       if (roll(g, { rand }) == null) return;
@@ -304,7 +339,7 @@ registerModule(
     // ---- presses ------------------------------------------------------------------------------------------------
     function act(a, arg) {
       if (dead) return;
-      if (a === 'start') start(newGame({ players: players(), picks, end: cfg.end, rounds: cfg.rounds, goal: cfg.goal }));
+      if (a === 'start') start(newGame({ players: players(), picks, end: cfg.end, rounds: cfg.rounds, goal: cfg.goal, road: boardFor(cfg.board, buildRow())?.road, board: cfg.board }));
       else if (a === 'goon' && kept) start(gameFrom(kept));
       else if (a === 'pick') { picks = { ...picks, [arg]: PLAYS[(PLAYS.indexOf(playOf(picks[arg])) + 1) % PLAYS.length] }; save({ picks }); render(); }
       else if (a === 'end') { cfg.end = ENDS[(ENDS.indexOf(cfg.end) + 1) % ENDS.length]; save({ end: cfg.end }); render(); }
@@ -313,6 +348,8 @@ registerModule(
       else if (a === 'longer') setLength(lengthNow() + 1);
       else if (a === 'players') { try { bus.publish(SYSTEM_TOPICS.settings, { from: GAME, claim() {} }); } catch { /* no menu here */ } }
       else if (a === 'roll') rollNow();
+      else if (a === 'way') { choose(g, Number(arg), { rand }); if (g.phase === 'move') { sound('step'); keep(); render(); move(); } else if (g.phase !== 'fork') { sound('step'); landed(); } }
+      else if (a === 'board') { const l = boards(); cfg.board = l[(l.findIndex((b) => b.id === boardNow().id) + 1) % l.length].id; save({ board: cfg.board }); render(); }
       else if (a === 'play') play();
       else if (a === 'next') goOn();
       else if (a === 'leave') closeWith({ stars: 0, ended: 'left' });
@@ -329,28 +366,38 @@ registerModule(
       return `<div class="pb-setup"><h2>${esc(TITLE)}</h2><p>Roll, move, and play for stars. What would ${many ? 'each player' : 'you'} like?</p>`
         + `<div class="pb-who"${ps.length > 4 ? ' data-many' : ''}>${ps.map((p) => button('pick', `${many ? `${esc(nameOf(p))}: ` : ''}${PLAY_WORDS[playOf(picks[p.id])]}`, { arg: p.id })).join('')}</div>`
         + `<div class="pb-row">${kept ? button('goon', `Go on: ${roundWords(kept).replace('Round', 'round')}`, { main: true }) : ''}${button('start', kept ? 'New game' : 'Start', { main: !kept })}</div>`
-        + `<div class="pb-row">${button('end', cfg.end === 'stars' ? 'Ends at a number of stars' : 'Ends after some rounds')}${button('players', 'Players')}</div>`
+        + `<div class="pb-row">${button('end', cfg.end === 'stars' ? 'Ends at a number of stars' : 'Ends after some rounds')}${button('board', `Board: ${esc(boardNow().name)}`)}${button('players', 'Players')}</div>`
         + `<div class="pb-row">${button('fewer', '−', { name: 'One less' })}${button('length', cfg.end === 'stars' ? `First to ${starWords(lengthNow())}` : `${lengthNow()} ${lengthNow() === 1 ? 'round' : 'rounds'}`)}${button('longer', '+', { name: 'One more' })}</div></div>`;
     }
+    // Whose turn it is stands in front, so it is never one of the ones only counted.
+    const piecesOn = (i) => g.players.filter((p) => p.at === i).sort((a, b) => (b === playerNow(g)) - (a === playerNow(g)));
+    const piecesHtml = (on) => { const shown = on.length > PIECES_SHOWN ? on.slice(0, PIECES_SHOWN - 1) : on; return shown.map(piece).join('') + (on.length > shown.length ? `<span class="pb-piece pb-more">+${on.length - shown.length}</span>` : ''); };
     const spaceHtml = (kind, i) => {
       const { row, col } = cellOf(i), here = g.phase !== 'over' && playerNow(g).at === i;
       const worth = kind === 'challenge' ? worthAt(i) : 0, big = worth > STARS_MAX;
-      // Whose turn it is stands in front, so it is never one of the ones only counted.
-      const on = g.players.filter((p) => p.at === i).sort((a, b) => (b === playerNow(g)) - (a === playerNow(g)));
-      const shown = on.length > PIECES_SHOWN ? on.slice(0, PIECES_SHOWN - 1) : on;
       return `<div class="pb-space nb-face" data-space="${kind}" data-c="${COLOURS[kind]}" style="grid-area:${row + 1} / ${col + 1}"${here ? ' data-here' : ''} title="${SPACE_WORDS[kind]}${big ? `, worth ${starWords(worth)}` : ''}">`
-        + `<span class="pb-mark">${big ? `${worth}★` : MARKS[kind]}</span><span class="pb-pieces">${shown.map(piece).join('')}${on.length > shown.length ? `<span class="pb-piece pb-more">+${on.length - shown.length}</span>` : ''}</span></div>`;
+        + `<span class="pb-mark">${big ? `${worth}★` : MARKS[kind]}</span><span class="pb-pieces">${piecesHtml(piecesOn(i))}</span></div>`;
     };
     function gameHtml() {
       const now = playerNow(g), teams = hasTeams(g.players);
+      const ways = g.phase === 'fork' ? waysNow(g) : [], built = viewNow();
+      const wayWords = (n) => { const s = roadOf(g)[n], w = worthAt(n, roadOf(g)); return s.kind === 'challenge' && w > STARS_MAX ? `worth ${starWords(w)}` : SPACE_WORDS[s.kind].toLowerCase(); };
       const go = { roll: button('roll', 'Roll', { main: true }), ready: button('play', 'Play', { main: true }), after: button('next', 'Next', { main: true }),
+        fork: `<div class="pb-ways">${ways.map((n, k) => button('way', `${WAYS[k]}: ${wayWords(n)}`, { main: k === 0, arg: String(k) })).join('')}</div>`,
         over: button('setup', 'Play again', { main: true }) }[g.phase] || '';
-      const where = g.players.map((p) => `${nameOf(p)}: space ${p.at + 1}, ${SPACE_WORDS[BOARD[p.at]]}`).join('. ');
+      const where = g.players.map((p) => `${nameOf(p)}: space ${p.at + 1}, ${SPACE_WORDS[roadOf(g)[p.at].kind]}`).join('. ');
       const rows = g.players.map((p) => `<li${p === now && g.phase !== 'over' ? ' data-now' : ''}>${piece(p)} ${esc(nameOf(p))} <span>${p.stars} ★</span></li>`).join('')
         + (teams ? table(g).map((r) => `<li data-team>${esc(`${r.mark} ${r.name}`.trim())} <span>${r.stars} ★</span></li>`).join('') : '');
+      const mid = `<div class="pb-mid"><p class="pb-round">${roundWords(g)}</p><p class="pb-say" role="status" aria-live="polite">${esc(g.phase === 'over' ? `${line()} ${earned}`.trim() : line())}</p>${dieHtml(g.die)}${go}</div>`;
+      const list = `<ul class="pb-table" aria-label="Stars">${rows}</ul>`;
+      if (built) {
+        const at = (i) => `style="left:${(built.at[i].x * 100).toFixed(2)}%;top:${(built.at[i].y * 100).toFixed(2)}%"`;
+        const on = roadOf(g).map((_, i) => piecesOn(i)).map((ps, i) => (ps.length ? `<span class="pb-on" ${at(i)}${ps.includes(now) && g.phase !== 'over' ? ' data-here' : ''}>${piecesHtml(ps)}</span>` : '')).join('');
+        return `<div class="pb-game" data-built><div class="pb-map" style="--ar:${(built.w / built.h).toFixed(4)}" role="group" aria-label="The board. ${esc(where)}">${built.svg}${on}`
+          + `${ways.map((n, k) => `<span class="pb-on pb-way" ${at(n)}>${WAYS[k]}</span>`).join('')}</div><div class="pb-side">${mid}${list}</div></div>`;
+      }
       return `<div class="pb-game"${g.players.length > 4 ? ' data-many' : ''}><div class="pb-board nb-bricks" role="group" aria-label="The board. ${esc(where)}">${BOARD.map(spaceHtml).join('')}`
-        + `<div class="pb-mid"><p class="pb-round">${roundWords(g)}</p><p class="pb-say" role="status" aria-live="polite">${esc(g.phase === 'over' ? `${line()} ${earned}`.trim() : line())}</p>${dieHtml(g.die)}${go}</div></div>`
-        + `<ul class="pb-table" aria-label="Stars">${rows}</ul></div>`;
+        + `${mid}</div>${list}</div>`;
     }
     const playHtml = () => `<div class="pb-play"><div class="pb-top"><p>${esc(line())}, for up to ${starWords(starsFor(gameOf(g.challenge).type === QUIZ ? cfg.questions : STARS_MAX, g.challenge?.worth))}</p>${button('leave', 'Leave this challenge')}</div><div class="pb-inner" data-inner></div></div>`;
     function render() {
@@ -387,6 +434,7 @@ registerModule(
           offs.push(bus.subscribe(`${GAME}/${mine}`, () => toInner(theirs)));
         }
         offs.push(bus.subscribe(`${GAME}/back`, () => { if (inner) act('leave'); else if (g) act('setup'); }));
+        try { builds = ctx.makeState?.(SHARED_KEY) || null; Promise.resolve(builds?.load?.()).then(() => { if (!g) render(); }, () => {}); } catch { builds = null; }
         const fake = ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {};
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'pb'}`, volume: 0.5, ...fake });
         tones.setActive(true);
@@ -414,7 +462,7 @@ registerModule(
         root?.removeEventListener('click', onClick);
         try { if (lastSaid) ctx.output?.cancel?.(lastSaid); } catch { /* gone */ }
         try { unSpeaker?.(); } catch { /* gone */ }
-        for (const h of [walk, plays, tones]) { try { h?.destroy?.(); } catch { /* gone */ } }
+        for (const h of [walk, plays, tones, builds]) { try { h?.destroy?.(); } catch { /* gone */ } }
       },
     };
   },

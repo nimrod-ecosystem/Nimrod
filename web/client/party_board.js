@@ -39,8 +39,16 @@ const C = 'challenge', B = 'bonus', S = 'surprise';
 export const SIDE = 6;
 export const BOARD = Object.freeze(['start', C, C, B, C, S, C, C, B, C, C, C, S, C, B, C, C, S, C, C]);
 export const WORTH = Object.freeze({ 6: 4, 10: 5, 16: 4 });
+// ANOTHER BOARD is a road: [{ kind, next: [space], stars? }], space 0 its Start (brick_board.js `boardPath` reads one off a board built from
+// bricks). Two or more in `next` is where the road splits, and the player picks. A game keeps its own copy, so changing the board
+// in the builder does not move anybody in a game being played. Without one it is this loop.
+export const LOOP = Object.freeze(BOARD.map((kind, i) => Object.freeze({ kind, next: Object.freeze([(i + 1) % BOARD.length]), ...(WORTH[i] ? { stars: WORTH[i] } : {}) })));
+export const roadOf = (g) => g?.road || LOOP;
+/** A road that can be played: every way on leads to a space, and Start is first. PURE. */
+export const goodRoad = (r) => Array.isArray(r) && r.length > 1 && r[0]?.kind === 'start'
+  && r.every((s) => s && SPACE_WORDS[s.kind] && Array.isArray(s.next) && s.next.length > 0 && s.next.every((n) => Number.isInteger(n) && n >= 0 && n < r.length));
 /** The most stars a challenge on this space can give. PURE. */
-export const worthAt = (at) => WORTH[((at % BOARD.length) + BOARD.length) % BOARD.length] || STARS_MAX;
+export const worthAt = (at, road = LOOP) => whole(road[at]?.stars, 1, 5, STARS_MAX);
 /** A challenge's 0 to 3 as this space's stars: all of it for 3, a share for less, and never nothing for something. PURE. */
 export const starsFor = (stars, worth = STARS_MAX) => { const s = whole(stars, 0, STARS_MAX, 0); return s ? Math.max(1, Math.round((s / STARS_MAX) * worth)) : 0; };
 export const SPACE_WORDS = Object.freeze({ start: 'Start', challenge: 'Challenge', bonus: 'Bonus star', surprise: 'Surprise' });
@@ -63,14 +71,16 @@ const whole = (v, lo, hi, d) => (Number.isFinite(Number(v)) ? Math.max(lo, Math.
  * A new game. `players`: [{ id, name, index, team?, personId?, seat }] (resolvePlayers' own, each with the seat it came from);
  * `picks`: player id -> how they play. `end`: 'rounds' (after `rounds`) or 'stars' (once somebody has `goal`). A round is one turn for everybody (for each team, as many as the biggest team has).
  */
-export function newGame({ players = [], picks = {}, end = 'rounds', rounds = LENGTH.rounds, goal = LENGTH.goal } = {}) {
+export function newGame({ players = [], picks = {}, end = 'rounds', rounds = LENGTH.rounds, goal = LENGTH.goal, road = null, board = '' } = {}) {
   const list = players.map((p, i) => ({ ...p, index: i, play: playOf(picks[p.id]), at: 0, stars: 0 }));
-  return { v: 1, players: list, order: turnOrder(list, { memberTurns: true }).map((t) => t[0].index),
+  return { v: 1, ...(goodRoad(road) ? { road, board } : {}), players: list, order: turnOrder(list, { memberTurns: true }).map((t) => t[0].index),
     end: ENDS.includes(end) ? end : 'rounds', rounds: whole(rounds, LENGTH.min, LENGTH.max, LENGTH.rounds), goal: whole(goal, LENGTH.min, LENGTH.max, LENGTH.goal), round: 1, turn: 0, phase: list.length ? 'roll' : 'over', die: null, stepsLeft: 0, challenge: null, news: null };
 }
 
 export const playerNow = (g) => g?.players?.[g.order[g.turn]] || null;
-export const spaceAt = (at) => BOARD[((at % BOARD.length) + BOARD.length) % BOARD.length];
+export const spaceAt = (at, road = LOOP) => road[at]?.kind || 'start';
+/** The ways on from where this player is: more than one only where the road splits. PURE. */
+export const waysNow = (g) => roadOf(g)[playerNow(g)?.at]?.next || [];
 /** 'questions' or 'games' for this player's next challenge. PURE given `rand`. */
 export const kindFor = (player, rand = Math.random) => (playOf(player?.play) === 'mix' ? pickOne(['games', 'questions'], rand) : playOf(player.play));
 
@@ -82,15 +92,23 @@ export function roll(g, { rand = Math.random, value = null } = {}) {
   return g.die;
 }
 
-/** One space along. On the last one, what the space does. Returns the phase. */
-export function step(g, { rand = Math.random } = {}) {
+/** The way this player takes where the road splits: the `k`th of `waysNow`. Moves them on to it. Returns the phase. */
+export function choose(g, k, o = {}) {
+  if (g.phase !== 'fork' || waysNow(g)[k] == null) return g.phase;
+  g.phase = 'move';
+  return step(g, { ...o, way: k });
+}
+
+/** One space along, or a stop where the road splits, to be asked which way. On the last one, what the space does. Returns the phase. */
+export function step(g, { rand = Math.random, way = null } = {}) {
   if (g.phase !== 'move') return g.phase;
-  const p = playerNow(g);
-  p.at = (p.at + 1) % BOARD.length;
+  const p = playerNow(g), ways = waysNow(g), road = roadOf(g);
+  if (ways.length > 1 && way == null) { g.phase = 'fork'; return g.phase; }
+  p.at = ways[way ?? 0];
   g.stepsLeft -= 1;
   if (g.stepsLeft > 0) return g.phase;
-  const space = spaceAt(p.at);
-  if (space === 'challenge') { g.challenge = { kind: kindFor(p, rand), worth: worthAt(p.at) }; g.phase = 'ready'; return g.phase; }
+  const space = spaceAt(p.at, road);
+  if (space === 'challenge') { g.challenge = { kind: kindFor(p, rand), worth: worthAt(p.at, road) }; g.phase = 'ready'; return g.phase; }
   g.phase = 'after';
   if (space === 'surprise') {
     // On your own, "a star for everybody" is only the bonus again.
@@ -158,6 +176,7 @@ export function lineFor(g, { challenge = '' } = {}) {
   const p = playerNow(g), you = !p?.name, who = nameOf(p);
   if (g.phase === 'roll') return you ? 'Your turn. Roll the die.' : `${who}, your turn. Roll the die.`;
   if (g.phase === 'move') return `${who} rolled ${g.die}.`;
+  if (g.phase === 'fork') return `${you ? 'Which' : `${who}, which`} way? ${g.stepsLeft} ${g.stepsLeft === 1 ? 'space' : 'spaces'} to go.`;
   if (g.phase === 'ready') return `${who} rolled ${g.die}. A challenge${g.challenge?.worth > STARS_MAX ? ` worth ${starWords(g.challenge.worth)}` : ''}: ${challenge || PLAY_WORDS[g.challenge?.kind] || ''}.`;
   if (g.phase === 'playing') return `${you ? 'Your' : `${who}'s`} challenge`;
   if (g.phase === 'over') {
@@ -179,13 +198,15 @@ export function gameFrom(saved) {
   try {
     const g = JSON.parse(JSON.stringify(saved));
     const n = g.players.length, int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+    if (g.road !== undefined && !goodRoad(g.road)) return null;
     if (g.v !== 1 || !n || !g.order.length || !g.order.every((i) => int(i, 0, n - 1))) return null;
-    if (!g.players.every((p) => p.id && int(p.at, 0, BOARD.length - 1) && int(p.stars, 0, 9999))) return null;
+    if (!g.players.every((p) => p.id && int(p.at, 0, roadOf(g).length - 1) && int(p.stars, 0, 9999))) return null;
     if (!int(g.turn, 0, g.order.length - 1) || !ENDS.includes(g.end) || !int(g.rounds, LENGTH.min, LENGTH.max) || !int(g.goal, LENGTH.min, LENGTH.max)
       || !int(g.round, 1, g.end === 'stars' ? Infinity : g.rounds)) return null;
     if (g.phase === 'playing') g.phase = 'ready';
     if (g.phase === 'ready' && !g.challenge?.kind) return null;
-    if (g.phase === 'move' && !int(g.stepsLeft, 1, DIE)) return null;
-    return ['roll', 'move', 'ready', 'after'].includes(g.phase) ? g : null;
+    if (['move', 'fork'].includes(g.phase) && !int(g.stepsLeft, 1, DIE)) return null;
+    if (g.phase === 'fork' && waysNow(g).length < 2) return null;
+    return ['roll', 'move', 'fork', 'ready', 'after'].includes(g.phase) ? g : null;
   } catch { return null; }
 }
