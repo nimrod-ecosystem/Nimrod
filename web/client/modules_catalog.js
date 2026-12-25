@@ -1550,6 +1550,18 @@ export const CATALOG = [
     why: 'Each choice is one button that turns to the next, so one switch makes a whole card in a few presses. Names and '
       + 'your own words can be typed. Left alone it shows the card big, and the ones you keep stay on a shelf.',
   },
+  // Row 2.772 (2026-12-24), the AI jam: Relay's idea, built by the jam's host.
+  {
+    type: 'the_pass',
+    stage: 'beta',
+    title: 'The Pass',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Orders come up in a small kitchen, and you choose which of four cooks gets each one. Every cook has a quirk nobody tells you.',
+    needs: 'Nothing. The cooks and their quirks change every night.',
+    why: 'One press an order and no clock, by touch, voice or one switch. What each cook has made stays under them, and at the end you say '
+      + 'what you think they are like. Idea by Relay.',
+  },
   // brick builder (2026-10-09): make a model from Nimrod parts, and a game of building one you are shown.
   {
     type: 'brickbuilder',

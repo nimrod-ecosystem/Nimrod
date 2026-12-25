@@ -253,6 +253,7 @@ export const SUITES = [
   'brick_models', 'brick_board', 'brick_snap',
   // Row 2.758 (2026-12-24): the Electronics bench - the solver against sums done by hand, the reasons, and the page.
   'electronics',
+  'the_pass',
   'greeting_card',
   'spell_it_out',
   'hello_window',

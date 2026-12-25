@@ -908,6 +908,8 @@ export const MODULE_VERBS = {
   electronics:   { next: 'electronics/next', prev: 'electronics/prev', select: 'electronics/select',
                    left: 'electronics/left', right: 'electronics/right', up: 'electronics/up', down: 'electronics/down',
                    launch: 'electronics/here' },
+  // The Pass (row 2.772): the light along the cooks, then along the choices.
+  the_pass:      { next: 'the_pass/next', prev: 'the_pass/prev', select: 'the_pass/select' },
   // (row 2.772) Make a Card: the walk through its buttons; back leaves the big card.
   greeting_card: { next: 'greeting_card/next', prev: 'greeting_card/prev', select: 'greeting_card/select', back: 'greeting_card/back' },
   // Spell It Out (row 2.772): the walk's three verbs; right is the next letter, left the one before, up says it again, back closes it.

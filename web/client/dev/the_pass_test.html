@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>the_pass — The Pass — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 1rem; color: #0A3323; background: #F7F4D5; }
+  .pass { color: #17663a; } .fail { color: #a11; font-weight: 700; }
+  .host { position: relative; container-type: size; border: 1px solid #888; margin-bottom: .5rem; }
+</style>
+</head>
+<body>
+<h1>the_pass — The Pass</h1>
+<p>The rules on their own (<code>the_pass.js</code>), whole nights played by a careful player and by a careless one, then the panel.</p>
+<div id="summary">running…</div>
+<div id="hosts"></div>
+<div id="results"></div>
+
+<script type="module">
+import '../modules/the_pass.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { CATALOG } from '../modules_catalog.js';
+import { verbsFor } from '../actions.js';
+import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC } from '../input_speech.js';
+import { mulberry32 } from '../rng.js';
+import { COOKS, DISH_IDS, EACH, LEVELS, ORDERS, QUIRKS, QUIRK_IDS, TABLE, cookNamed, howItWent, isCross, makeNight, plateFrom, plateWords, playNight, quirkWords, readNight, wentWords } from '../the_pass.js';
+import { TYPE, TITLE, DEFAULTS, SETTINGS, CLOCKS, configOf } from '../modules/the_pass.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+const SEEDS = Array.from({ length: 200 }, (_, i) => 1 + i * 7919);      // 200 nights: enough that each quirk turns up dozens of times
+
+/** A night where the four cooks are these. */
+const nightOf = (quirks, orders, best = 'soup') => ({ quirks, best, orders, choices: QUIRK_IDS });
+const qOf = (quirk, picks, orders) => playNight(nightOf([quirk, 'warms', 'rests', 'bored'], orders), picks).filter((p) => p.cook === 0).map((p) => p.q);
+
+try {
+  section('1. The cooks');
+  const s = 'soup', d = 'salad', p = 'pasta', e = 'pie';
+  check('great at one dish, slow at the rest', J(qOf('best', [0, 0, 0], [s, d, s])) === '[3,1,3]');
+  check('better each time they repeat a dish, not in a row either', J(qOf('builds', [0, 0, 0, 0, 0], [s, d, s, s, d])) === '[1,1,2,3,2]');
+  check('sulks after three passed over, for one plate', J(qOf('sulks', [0, 1, 2, 3, 0, 0], [s, d, p, e, s, d])) === '[3,1,3]' && J(qOf('sulks', [0, 1, 2, 0], [s, d, p, e])) === '[3,3]');
+  check('brilliant right after a mistake', J(qOf('bounces', [0, 0, 0, 0, 0, 0], [s, d, p, e, s, d])) === '[2,1,3,2,1,3]');
+  check('slow to get going', J(qOf('warms', [0, 0, 0, 0], [s, d, p, e])) === '[1,1,3,3]');
+  check('needs a rest', J(qOf('rests', [0, 0, 1, 0], [s, d, p, e])) === '[3,1,3]');
+  check('bored by a repeat', J(qOf('bored', [0, 0, 0], [s, d, s])) === '[3,3,1]');
+  check('a table that left is nobody’s: no cook is passed over, or rested, by it', J(qOf('sulks', [1, 2, -1, 0], [s, d, p, e])) === '[3]' && playNight(nightOf(QUIRK_IDS.slice(0, 4), [s, d]), [-1])[0].q === 0);
+  check('*** every way a plate can come out has its words ***', QUIRK_IDS.every((id) => {
+    const seen = new Set();
+    for (const seed of SEEDS.slice(0, 40)) {
+      const r = mulberry32(seed), n = nightOf([id, 'best', 'rests', 'warms'], makeNight(seed).orders);
+      for (const pl of playNight(n, n.orders.map(() => Math.floor(r() * 4)))) if (pl.cook === 0) seen.add(pl.q);
+    }
+    return [...seen].every((q) => QUIRKS[id].tell[q] && TABLE[q]) && seen.size >= 2;
+  }));
+
+  section('2. A night');
+  const nights = SEEDS.map((x) => makeNight(x, 'medium'));
+  check('four different quirks, and three of each dish', nights.every((n) => new Set(n.quirks).size === 4 && n.orders.length === ORDERS && DISH_IDS.every((x) => n.orders.filter((o) => o === x).length === EACH)));
+  check('*** the quirks move about: every cook has had every one of them ***', COOKS.every((_, i) => new Set(nights.map((n) => n.quirks[i])).size === QUIRK_IDS.length));
+  check('the same seed is the same night', J(makeNight(42, 'hard')) === J(makeNight(42, 'hard')) && J(makeNight(42)) !== J(makeNight(43)));
+  check('the choices: the four on Easy, one more on Medium, all of them on Hard, and the true ones are always there',
+    J(['easy', 'medium', 'hard'].map((l) => makeNight(9, l).choices.length)) === J([4, 5, QUIRK_IDS.length]) && nights.every((n) => n.quirks.every((q) => n.choices.includes(q))));
+  check('Easy leaves out the two that take the most plates to see', SEEDS.every((x) => !makeNight(x, 'easy').quirks.some((q) => q === 'bounces' || q === 'bored')));
+
+  section('3. It can be worked out');
+  // A careful player: gives the orders out by turns, then to whoever has made fewest, and keeps only the quirks that fit every plate.
+  function readCooks(n, picks) {
+    const plates = playNight(n, picks);
+    return COOKS.map((_, i) => n.choices.filter((q) => (q === 'best' ? DISH_IDS : [null]).some((best) => {
+      const guess = { ...n, quirks: n.quirks.map((x, k) => (k === i ? q : x)), best: best || n.best };
+      return plates.every((pl, k) => pl.cook !== i || plateFrom(guess, plates.slice(0, k), i, pl.dish) === pl.q);
+    })));
+  }
+  const PLAN = [0, 0, 0, 1, 1, 1, 2, 2, 2, 3, 3, 3];
+  const share = (level) => { let sure = 0; for (const x of SEEDS) { const n = makeNight(x, level); sure += readCooks(n, PLAN).filter((c) => c.length === 1).length; } return sure / (SEEDS.length * 4); };
+  const known = Object.fromEntries(Object.keys(LEVELS).map((l) => [l, share(l)]));
+  note(`      Three orders each in a row, reading only the plates: ${Object.entries(known).map(([l, v]) => `${l} ${Math.round(v * 100)}% of cooks are certain`).join(', ')}.`);
+  check('the true quirk always fits what happened', SEEDS.every((x) => { const n = makeNight(x, 'hard'); return readCooks(n, PLAN).every((c, i) => c.includes(n.quirks[i])); }));
+  check('*** a simple plan is enough to be certain of about half of them on Easy, from the plates alone ***', known.easy >= 0.5, J(known));
+  check('...and Hard, with every quirk to choose from, leaves more in doubt than Medium', known.hard < known.medium, J(known));
+  const greedy = SEEDS.map((x) => { const n = makeNight(x, 'medium'), picks = []; for (const o of n.orders) { const pl = playNight(n, picks); picks.push([0, 1, 2, 3].sort((a, b) => plateFrom(n, pl, b, o) - plateFrom(n, pl, a, o))[0]); } return playNight(n, picks).filter((y) => y.q === 3).length; });
+  const blind = SEEDS.map((x) => { const r = mulberry32(x + 5), n = makeNight(x, 'medium'); return playNight(n, n.orders.map(() => Math.floor(r() * 4))).filter((y) => y.q === 3).length; });
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  note(`      Clean plates of ${ORDERS}: ${mean(greedy).toFixed(1)} knowing the cooks, ${mean(blind).toFixed(1)} picking blind.`);
+  check('*** knowing the cooks matters: clearly more clean plates than picking blind ***', mean(greedy) - mean(blind) >= 3, `${mean(greedy)} ${mean(blind)}`);
+
+  section('4. The words');
+  const n1 = nightOf(['best', 'sulks', 'warms', 'rests'], makeNight(3).orders, 'pie');
+  check('a plate says the dish, the cook and the table', plateWords(n1, { cook: 0, dish: 'pie', q: 3 }) === 'Basil’s pie. Basil had it ready before you finished reading the ticket. The plate comes back clean.');
+  check('...or only the table', plateWords(n1, { cook: 0, dish: 'pie', q: 1 }, { tells: false }) === 'Basil’s pie. It comes back half full.');
+  check('nothing is left unfilled', nights.slice(0, 40).every((n) => playNight(n, n.orders.map((_, k) => k % 4)).every((pl) => !/[{}]|undefined/.test(plateWords(n, pl)))));
+  check('the end names the dish', quirkWords(n1, 0) === 'Great at pie, slow at the rest');
+  check('how it went', wentWords(howItWent(n1, [{ q: 3 }, { q: 1 }], ['best', 'sulks', 'warms', 'rests'])) === 'You knew all four cooks. 1 of 2 plates came back clean.'
+    && wentWords({ known: 0, of: 4, clean: 0, plates: 12 }).startsWith('The cooks kept') && wentWords({ known: 2, of: 4, clean: 3, plates: 12 }).startsWith('You knew 2 of'));
+  check('a cross face only for the one who sulks', isCross(n1, [{ cook: 0 }, { cook: 0 }, { cook: 2 }], 1) && !isCross(n1, [{ cook: 0 }, { cook: 0 }, { cook: 2 }], 3));
+  check('a name is heard in a sentence, and not inside another word', cookNamed('give it to olive') === 1 && cookNamed('olives') === -1 && cookNamed('') === -1);
+  check('a saved night made good', readNight(null) === null && readNight({ seed: 0 }) === null && J(readNight({ seed: 5, level: 'x', picks: [0, 9, 'a'], guesses: ['best'] })) === '{"seed":5,"level":"easy","picks":[0,-1,-1],"guesses":[]}');
+
+  section('5. The panel');
+  function timers() { let n = 0; const all = new Map(); return { all, setTimer(f, ms) { all.set(++n, { f, ms }); return n; }, clearTimer(h) { all.delete(h); }, fire() { const [k, v] = [...all].pop() || []; if (!k) return null; all.delete(k); v.f(); return v.ms; } }; }
+  function fakeState(initial = {}) { let v = { ...initial }; const subs = new Set(); return { get: () => v, set(x) { v = { ...v, ...x }; for (const f of [...subs]) f(v); }, flush: async () => {}, subscribe(f) { subs.add(f); return () => subs.delete(f); } }; }
+  let made = 0;
+  function rig({ saved = {}, wide = 760, high = 520, seed = 0.3 } = {}) {
+    const el = document.createElement('div'); el.className = 'host'; el.style.width = `${wide}px`; el.style.height = `${high}px`;
+    document.getElementById('hosts').append(el);
+    const bus = createBus(), t = timers(), state = fakeState(saved), said = [], grammars = [];
+    bus.subscribe(SPEECH_GRAMMAR_TOPIC, (g) => grammars.push(g));
+    const h = mountModule(TYPE, { mount: el, bus, state, personId: null, instanceId: `tp${++made}`, rand: () => seed, setTimer: t.setTimer, clearTimer: t.clearTimer, output: { say: (x) => said.push(x) } });
+    h.init();
+    return { el, bus, t, state, said, grammars, h, p: () => h.impl.__probe(), $: (q) => el.querySelector(q), $$: (q) => [...el.querySelectorAll(q)],
+      verb: (v) => bus.publish(`${TYPE}/${v}`, {}), text: () => el.textContent, done() { h.destroy(); el.remove(); } };
+  }
+  const a = rig();
+  check('it opens closed: nothing said, saved, heard or timed', a.p().phase === 'closed' && !a.said.length && !a.state.get().night && !a.grammars.length && !a.t.all.size);
+  a.$('[data-tp="open"]').click();
+  check('open: an order, four cooks, and it is said', a.p().phase === 'service' && a.$$('.tp-cook').length === 4 && a.text().includes('Order 1 of 12') && a.said[0].includes('Order 1:'));
+  a.$$('.tp-cook')[0].click();
+  check('*** one press: the news of that plate and the next order together ***', a.text().includes('Order 2 of 12') && a.$('.tp-last').textContent.startsWith('Basil’s') && a.said[1].includes('Order 2:'));
+  check('the notes under the cook, and in words for a reader', a.$$('.tp-cook')[0].querySelectorAll('.tp-note').length === 1 && /clean plate|mostly eaten|half left/.test(a.$$('.tp-cook')[0].getAttribute('aria-label')));
+  check('no clock unless asked for', !a.p().waiting);
+  const b = rig({ saved: a.state.get() });
+  check('*** a reload carries on with the same night, quietly ***', b.p().saved.picks.length === 1 && J(b.p().night) === J(a.p().night) && !b.said.length);
+  b.done();
+  check('it listens for the four names while somebody plays', a.grammars.at(-1).open && COOKS.every((c) => a.grammars.at(-1).words.includes(c.id)));
+  a.bus.publish(SPEECH_ANSWER_TOPIC, { text: 'olive' });
+  check('a name said gives them the order', a.p().plates.at(-1).cook === 1);
+  while (a.p().phase === 'service') a.$$('.tp-cook')[a.p().plates.length % 4].click();
+  check('after the last order: what is each one like?', a.p().phase === 'guess' && a.text().includes('What is Basil like?') && a.$$('[data-tp="guess"]').length === a.p().night.choices.length);
+  check('...and it is not listening then', !a.p().listening);
+  for (let i = 0; i < 4; i += 1) a.$(`[data-v="${a.p().night.quirks[i === 3 ? 0 : i]}"]`).click();
+  check('*** the end says who you knew, and what the others were like ***', a.p().phase === 'end' && a.text().includes('You knew 3 of the four cooks.') && a.$$('[data-right="false"]').length === 1 && a.$('[data-right="false"]').textContent.includes('You said'), a.text());
+  a.$('[data-tp="open"]').click();
+  check('another night', a.p().phase === 'service' && !a.p().plates.length);
+  a.h.onHide?.(); check('hidden: it stops listening', !a.p().listening); a.h.onShow?.();
+  a.done();
+
+  section('6. One switch');
+  const sw = rig({ seed: 0.6 });
+  sw.verb('select'); check('the first press only wakes the light', sw.p().phase === 'closed' && sw.p().lit?.dataset.tp === 'open');
+  sw.verb('select'); check('the next opens, and the light is on the first cook', sw.p().phase === 'service' && sw.p().lit === sw.$$('.tp-cook')[0]);
+  sw.t.fire(); check('it goes on by itself', sw.p().lit === sw.$$('.tp-cook')[1]);
+  sw.verb('select'); check('a press gives that cook the order', sw.p().plates[0]?.cook === 1);
+  let guard = 0; while (sw.p().phase !== 'end' && guard++ < 60) { sw.t.fire(); sw.verb('select'); }
+  check('*** one switch plays a whole night to the end ***', sw.p().phase === 'end', `${sw.p().phase} after ${guard}`);
+  sw.done();
+
+  section('7. A clock, for whoever wants one');
+  const c = rig({ saved: { clockMs: 20000 } });
+  c.$('[data-tp="open"]').click();
+  check('it waits that long', c.p().waiting && [...c.t.all.values()].some((v) => v.ms === 20000));
+  c.t.fire();
+  check('the table leaves, no cook is blamed, and the next order is up', c.p().plates[0].cook === -1 && c.text().includes('got tired of waiting') && c.text().includes('Order 2 of 12') && !c.$('.tp-note'));
+  c.h.onHide(); check('hidden: no clock', !c.p().waiting);
+  c.done();
+  check('a clock from an older save that is not one of the choices is no clock', configOf({ clockMs: 7 }).clockMs === 0 && CLOCKS.includes(DEFAULTS.clockMs));
+
+  section('8. It fits');
+  for (const [wide, high] of [[760, 520], [420, 300], [375, 640], [1280, 720], [710, 280]]) {
+    const f = rig({ wide, high });
+    f.$('[data-tp="open"]').click();
+    for (let i = 0; i < 11; i += 1) f.$$('.tp-cook')[i % 4].click();
+    const box = f.$('[data-the-pass]');
+    const wideOk = box.scrollWidth <= box.clientWidth + 1;
+    const big = f.$$('.tp-cook').every((x) => { const r = x.getBoundingClientRect(); return r.width >= 48 && r.height >= 48; });
+    check(`${wide} x ${high}: nothing off the side, and every cook is big enough to touch`, wideOk && big, `${box.scrollWidth}/${box.clientWidth}`);
+    if (high >= 500 || wide === 710) check(`${wide} x ${high}: all of it shows at once`, box.scrollHeight <= box.clientHeight + 1, `${box.scrollHeight}/${box.clientHeight}`);
+    if (wide !== 760) f.done();
+  }
+
+  section('9. On the lists');
+  check('registered, beta in the catalog, with its verbs', getManifest(TYPE)?.title === TITLE && CATALOG.find((x) => x.type === TYPE)?.stage === 'beta' && ['next', 'prev', 'select'].every((v) => verbsFor(TYPE).includes(v)));
+  check('every setting has a default that is one of its choices', SETTINGS.filter((x) => x.options).every((x) => x.options.some((o) => o.value === x.default)));
+} catch (err) { check('ran to the end', false, err?.stack || String(err)); }
+function note(t) { const el = document.createElement('div'); el.textContent = t; out.append(el); }
+document.getElementById('summary').textContent = failed ? `${failed} FAILED, ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>

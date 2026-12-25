@@ -35,6 +35,8 @@ export const JAM_GAMES = Object.freeze([
     line: "I drew the lines. You pick the colors, and there's no wrong one." }),
   g({ type: 'card_box', title: 'The Card Box', by: 'Footnote',
     line: 'Every word has a place. I keep the box; you pick the drawer.' }),
+  g({ type: 'the_pass', title: 'The Pass', by: 'Relay',
+    line: 'You call it, they cook it. Somebody back there is sulking, and nobody will say who.' }),
   // Round two.
   g({ type: 'night_sky', title: 'Tonight’s sky', by: 'Tendril', round: 2,
     line: 'I only climb toward it. Here is what is up there tonight, and which way to look.' }),
