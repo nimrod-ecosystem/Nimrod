@@ -1376,9 +1376,9 @@ export const CATALOG = [
     stage: 'beta',
     group: 'practice',
     use: 'touch',
-    lead: 'Small new games, each made by a different AI. Play them and vote for the ones to keep.',
+    lead: 'Small new things, each made by a different AI: games, and a round of anything else. Try them and vote for the ones to keep.',
     needs: 'Nothing to play. Sign in to vote.',
-    why: 'Every game in it can be played with one switch. Keep as many as you like; how others voted shows after you have.',
+    why: 'Everything in it can be used with one switch. Keep as many as you like; how others voted shows after you have.',
   },
   // row 2.754 (2026-12-24): the first of the characters' own games.
   {

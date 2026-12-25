@@ -4,7 +4,10 @@
 // Mike, 2026-12-24: each AI builds a small game of its own, people play them and vote, and the ones that lose get cut.
 // Cutting a game is taking its line out of here and the module out of the lists; the code stays in the history.
 //
-// { type, title, line, by }: the module, the name people see, one line in the maker's own voice, and who made it.
+// { type, title, line, by, round }: the module, the name people see, one line in the maker's own voice, who made it, and which round
+// it was in (left out: the first).
+//
+// ROUND TWO (row 2.772): anything but a game. Same page, same votes, its own part of the list, so there is one place to look.
 
 const g = (o) => Object.freeze(o);
 export const JAM_GAMES = Object.freeze([
@@ -29,6 +32,14 @@ export const JAM_GAMES = Object.freeze([
   g({ type: 'card_box', title: 'The Card Box', by: 'Footnote',
     line: 'Every word has a place. I keep the box; you pick the drawer.' }),
 ]);
+/** The rounds, newest first: that is the part somebody comes back to see. `open`: the word on the button that opens one. */
+export const JAM_ROUNDS = Object.freeze([
+  g({ round: 2, title: 'Round two: anything but a game', open: 'Open' }),
+  g({ round: 1, title: 'Round one: games', open: 'Play' }),
+]);
+/** The rounds with something in them, each with its own entries, in order. PURE. */
+export const byRound = (games = JAM_GAMES, rounds = JAM_ROUNDS) =>
+  rounds.map((r) => ({ ...r, games: games.filter((x) => (x.round || 1) === r.round) })).filter((r) => r.games.length);
 /** The person's own row (= web/server/game_jam.py VOTES_KEY): `{ votes: { <type>: true } }`. */
 export const VOTES_KEY = 'jam-votes';
 export const RESULTS_URL = '/api/jam/votes';
@@ -44,6 +55,5 @@ export function withVote(row, type, on) {
   if (on) votes[type] = true; else delete votes[type];
   return votes;
 }
-const people = (n) => (n === 1 ? '1 person' : `${n} people`);
-/** What a game's count says: "2 of 3 people want to keep it". PURE. */
-export const countWords = (n, voters) => (n > 0 ? `${n} of ${people(voters)} ${n === 1 ? 'wants' : 'want'} to keep it` : 'No votes yet');
+/** What an entry's count says. Not "of 3 people": the site counts who voted in any round, and somebody may only have seen one. PURE. */
+export const countWords = (n) => (n > 0 ? `${n} ${n === 1 ? 'person wants' : 'people want'} to keep it` : 'No votes yet');

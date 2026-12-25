@@ -20,7 +20,7 @@ import { authHeaders } from '../auth.js';
 import { createState } from '../state.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { SPEECH_OPEN_TOPIC } from '../input_speech.js';
-import { JAM_GAMES, VOTES_KEY, RESULTS_URL, keptOf, withVote, countWords } from '../jam_games.js';
+import { JAM_GAMES, VOTES_KEY, RESULTS_URL, keptOf, withVote, countWords, byRound } from '../jam_games.js';
 
 export const GAME_JAM_TYPE = 'game_jam';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -28,6 +28,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const STYLE = `
 .gj-root{box-sizing:border-box;height:100%;overflow:auto;padding:12px 14px;color:var(--text);font:inherit}
 .gj-root h3{margin:0 0 4px;font-size:1.15rem}
+.gj-root h4{margin:18px 0 8px;font-size:1.05rem}
 .gj-note{margin:0 0 10px;color:var(--text-muted)}
 .gj-list{list-style:none;margin:0;padding:0;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr))}
 .gj-game{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px;background:var(--surface);border:1px solid var(--border)}
@@ -43,7 +44,7 @@ const STYLE = `
 
 registerModule(
   { type: GAME_JAM_TYPE, title: 'Game jam', core: 'new', dependsOn: 'server', importance: 'optional',
-    description: 'small new games to try, each made by a different AI, and a vote for the ones to keep' },
+    description: 'small new things to try, each made by a different AI, and a vote for the ones to keep' },
   (ctx) => {
     const { mount, bus } = ctx;
     const games = Array.isArray(ctx.jamGames) ? ctx.jamGames : JAM_GAMES;     // `jamGames`: a suite's own list
@@ -78,11 +79,11 @@ registerModule(
 
     function draw() {
       root.innerHTML = `<h3>Game jam</h3><p class="gj-note" data-note role="status"></p>
-        <ul class="gj-list">${games.map((g) => `<li class="gj-game" data-game="${esc(g.type)}">
+        ${byRound(games).map((r, _, all) => `${all.length > 1 ? `<h4>${esc(r.title)}</h4>` : ''}<ul class="gj-list">${r.games.map((g) => `<li class="gj-game" data-game="${esc(g.type)}">
           <b>${esc(g.title)}</b><span class="gj-by">by ${esc(g.by)}</span><span class="gj-line">${esc(g.line)}</span>
           <span class="gj-count" data-count></span>
-          <span class="gj-acts"><button type="button" data-play="${esc(g.type)}" data-help="Play ${esc(g.title)}">Play</button>
-          <button type="button" data-keep="${esc(g.type)}" aria-pressed="false" data-help="Vote to keep ${esc(g.title)}"></button></span></li>`).join('')}</ul>`;
+          <span class="gj-acts"><button type="button" data-play="${esc(g.type)}" data-help="${r.open} ${esc(g.title)}">${r.open}</button>
+          <button type="button" data-keep="${esc(g.type)}" aria-pressed="false" data-help="Vote to keep ${esc(g.title)}"></button></span></li>`).join('')}</ul>`).join('')}`;
       paint();
     }
     // The words change in place and the buttons stay, so the lit one stays lit and a press never lands on a new button.
@@ -90,8 +91,8 @@ registerModule(
       if (!root) return;
       const mine = kept();
       root.querySelector('[data-note]').textContent = note || (!games.length ? 'No games yet. They will be here soon.'
-        : !row ? 'Play any of them. Sign in to vote.'
-          : mine.size ? 'Your votes are saved. You can change them.' : 'Play them, then keep the ones you like. Keep as many as you want.');
+        : !row ? 'Try any of them. Sign in to vote.'
+          : mine.size ? 'Your votes are saved. You can change them.' : 'Try them, then keep the ones you like. Keep as many as you want.');
       for (const li of root.querySelectorAll('[data-game]')) {
         const type = li.dataset.game;
         const on = mine.has(type);
@@ -100,7 +101,7 @@ registerModule(
         b.setAttribute('aria-pressed', String(on));
         b.disabled = !row || !ready;
         li.querySelector('[data-count]').textContent = mine.size && results
-          ? countWords(Number(results.games?.[type]) || 0, Number(results.voters) || 0) : '';
+          ? countWords(Number(results.games?.[type]) || 0) : '';
       }
     }
 
