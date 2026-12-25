@@ -273,8 +273,8 @@ registerModule(
       const mode = view.editor.dowels().mode;
       if (!plan.joints.length) holes = false;
       holeAt = plan.joints.length ? holeAt % plan.joints.length : 0;
-      const html = inv.rows.map((r) => `<li><b>${r.count} ×</b> ${esc(r.title)}${r.fits ? '' : ' <b>(too big for your build plate)</b>'} <button type="button" class="bb-btn" data-act="pieceFile" data-piece="${esc(r.id)}" aria-label="Get the file for ${esc(r.title)}">Get its file</button></li>`).join('')
-        + (inv.dowels ? `<li><b>${inv.dowels} ×</b> Dowel, 10 mm <button type="button" class="bb-btn" data-act="pieceFile" data-piece="${DOWEL_ID}" aria-label="Get the file for the dowel">Get its file</button></li>` : '');
+      const html = inv.rows.map((r) => `<li><b>${r.count} ×</b> ${esc(r.title)}${r.fits ? '' : ' <b>(too big for your build plate)</b>'} <button type="button" class="n-btn is-tool bb-btn" data-act="pieceFile" data-piece="${esc(r.id)}" aria-label="Get the file for ${esc(r.title)}">Get its file</button></li>`).join('')
+        + (inv.dowels ? `<li><b>${inv.dowels} ×</b> Dowel, 10 mm <button type="button" class="n-btn is-tool bb-btn" data-act="pieceFile" data-piece="${DOWEL_ID}" aria-label="Get the file for the dowel">Get its file</button></li>` : '');
       const list = root.querySelector('[data-print]');
       if (listed !== html || !list.childElementCount) { list.innerHTML = html; listed = html; }      // kept beside: the light on a button changes innerHTML
       syncSteps(b, plan);
