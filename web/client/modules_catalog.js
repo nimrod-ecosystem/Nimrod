@@ -171,6 +171,19 @@ export const CATALOG = [
       + 'times of day, so mornings and evenings are not the same.',
   },
   // Row 2.32: music by name, by voice, switch or touch - one list, every way in ends at `music/play`.
+  // Row 2.771 (2026-12-24): sounds for a room, made on the device. Ohmly agreed to their name on it.
+  {
+    type: 'indoor_weather',
+    stage: 'beta',
+    title: 'Indoor weather',   // title-casing the type would say "Indoor Weather"
+    group: 'comfort',
+    use: 'touch',
+    lead: 'Rain, wind, waves, a fire, crickets or a fan for the room, mixed how you like.',
+    needs: 'Nothing. The sounds are made on your own device, so it works without the internet once the page is open.',
+    why: 'Turn each sound up or down, or press a ready mix such as Storm or Campfire. It is quiet until somebody presses '
+      + 'something, and it fades out by itself after the time you choose. A voice or a call turns it down. The window '
+      + 'shows what is playing. One switch can reach every button. Made by Ohmly, one of the AIs that build this site.',
+  },
   {
     type: 'music',
     stage: 'beta',
