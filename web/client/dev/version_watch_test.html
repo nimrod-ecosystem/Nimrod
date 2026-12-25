@@ -460,6 +460,9 @@ function makeWatch(over = {}) {
       // The rest is its question left open, so the panel is set to start by itself (its "When it opens" row).
       { const st = createState({ url: profiles.stateURL(PS.id, spMod.id), user: USER });
         await st.load(); st.set({ autostart: true }); await st.flush(); st.destroy(); }
+      // The screen above left this browser its own copy of the row, without that. A panel opens on the copy, and one that opens before
+      // the server's answer stays at Start (seen about one run in five, on any version). Not what is checked here: open on the row as it is.
+      for (const key of Object.keys(localStorage)) if (key.includes(`:${spMod.id}`)) localStorage.removeItem(key);
       const bus = createBus();
       const grams = [];
       bus.subscribe(SPEECH_GRAMMAR_TOPIC, (g) => grams.push(g));
