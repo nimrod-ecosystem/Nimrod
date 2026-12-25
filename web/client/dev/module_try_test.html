@@ -748,6 +748,29 @@ const host = document.getElementById('host');
           JSON.stringify([was, inFull, after, [...full.querySelector('.kiosk').children].map((c) => c.className)]));
         t.destroy(); full.remove(); applyTheme(document.documentElement, before || 'default');
       }
+      // (row 2.767) A game chosen on the jam's page: it stands beside the bar, and the bar has the way back.
+      {
+        const st = document.createElement('div');
+        st.style.cssText = 'position:relative;width:760px;height:560px';
+        document.body.append(st);
+        const t = await mountEmbeddedKiosk({ stage: st, type: 'game_jam', person: { personId: person, user: USER } });
+        await sleep(600);
+        check('*** the jam, only tried: whoever is signed in can vote ***', st.querySelector('[data-keep]')?.disabled === false, st.querySelector('[data-note]')?.textContent);
+        st.querySelector('[data-play="switchboard"]').click();
+        for (let i = 0; i < 60 && !st.querySelector('.k-voiceview .mod-host'); i += 1) await sleep(100);
+        await sleep(400);
+        const game = st.querySelector('.k-voiceview'), bar = st.querySelector('.tb-bar');
+        const g = game?.getBoundingClientRect(), b = bar?.getBoundingClientRect();
+        const back = () => [...st.querySelectorAll('.tb-bar button')].find((x) => x.textContent.includes('Game jam') && x.dataset.game);
+        check('*** the open game does not cover the bar ***', !!g && !!b && b.height > 0 && g.bottom <= b.top + 1, JSON.stringify([g, b]));
+        check('...the bar has the button back, so the game draws no strip', !!back() && game.querySelector('.k-voiceback')?.hidden === true);
+        t.kiosk.bus().publish('system/bar-toggle', {}); await sleep(200);
+        check('*** the bar put away: the strip is there instead ***', game.querySelector('.k-voiceback')?.hidden === false);
+        t.kiosk.bus().publish('system/bar-toggle', {}); await sleep(200);
+        back()?.click(); await sleep(300);
+        check('*** pressed: the jam is there again ***', !st.querySelector('.k-voiceview') && st.querySelector('.gj-root')?.offsetHeight > 0 && !back());
+        t.destroy(); st.remove();
+      }
       check('nobody signed in: no main look, as before', (await openPersonLook({ profiles, user: null, personId: null })) === null);
     }
   } catch (err) {
