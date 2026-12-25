@@ -194,6 +194,21 @@ check("...and no phone is", all("login" not in s and "from" not in s for s in to
 more = [Conn(f"x{i}") for i in range(7)]
 got = [to(jn(P, c, "pat", seats=(f"P{i}",)), c)[0]["kind"] for i, c in enumerate(more)]
 check("eight phones, and no ninth", got == ["joined"] * 6 + ["refused"], str(got))
+W, _ = mk(); wtv, wph = Conn("wtv"), [Conn(f"w{i}") for i in range(8)]
+wv = to(W.handle(wtv, "pat", J({"kind": "room", "open": {"game": "whodunit", "seats": []}})), wtv)[-1]
+check("a game that takes no guests: the TV is told so", wv["kind"] == "room" and wv["guests"] is None, str(wv))
+for i, x in enumerate(wph):
+    jn(W, x, "pat", seats=(f"P{i}",))
+wide = [{"seat": f"d{i + 1}.0", "serial": i + 1, "line": f"Clue of {i} " + "x" * 200, "buttons": [{"id": f"x{n}", "label": f"Cross out {n}"} for n in range(6)]} for i in range(8)]
+wm = J({"kind": "show", "shows": wide})
+out = W.handle(wtv, "pat", wm)
+check(f"*** eight phones at once ({len(wm)} bytes): each is sent its own line, and nobody else's ***",
+      len(wm) <= MAX_GAME_BYTES and all([m["shows"][0]["line"][:9] for m in to(out, x)] == [f"Clue of {i}"] and len(to(out, x)[0]["shows"]) == 1 for i, x in enumerate(wph)))
+got = [W.handle(x, "pat", J({"kind": "press", "seat": f"d{i + 1}.0", "serial": i + 1, "id": f"x{i % 6}"})) for i, x in enumerate(wph)]
+check("*** and all eight press in the same moment: every press reaches the TV, each for its own seat ***", got == [[(wtv, {"kind": "press", "seat": f"d{i + 1}.0", "serial": i + 1, "id": f"x{i % 6}"})] for i in range(8)], str(got))
+un = lambda u: parse_game(J({"kind": "room", "state": {"phase": "playing", "unit": u}}))
+check("what the totals count is two short words, or the message is dropped", un(["case won", "cases won"])["state"]["unit"] == ["case won", "cases won"] and len(un(["a" * 99, "b"])["state"]["unit"][0]) == G.MAX_UNIT
+      and all(un(u) is None for u in (["one"], "ab", ["a", 1], ["", "b"], [])))
 Q, _ = mk(); qh, qg = Conn("qh"), Conn("qg"); op(Q, qh, "pat"); jn(Q, qg, "pat")
 check("*** none of it works in another game's room, and its state carries no line ***", Q.handle(qh, "pat", J({"kind": "show", "shows": [{"seat": "d1.0", "serial": 1, "buttons": BTN}]})) == []
       and "line" not in to(Q.handle(qh, "pat", J({"kind": "room", "state": {"phase": "playing", "line": "2 + 2"}})), qg)[0]["state"])

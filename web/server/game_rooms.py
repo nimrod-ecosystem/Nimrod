@@ -120,9 +120,9 @@ from dataclasses import dataclass, field
 GAME_KINDS = frozenset({"room", "join", "admit", "turn", "answer", "leave", "ping", "show", "press"})
 # The games a room may be for. Word Builder joined Quiz mix on 2026-10-12 (Mike: Word Builder is the next game
 # playable together from a call).
-GAMES = frozenset({"quiz_mix", "word_builder", "party_board"})
+GAMES = frozenset({"quiz_mix", "word_builder", "party_board", "whodunit"})
 # The games where a phone is a controller (the header). They are not offered on a call: a caller's page opens the game itself.
-PAD_GAMES = frozenset({"party_board"})
+PAD_GAMES = frozenset({"party_board", "whodunit"})
 ADMIT_MODES = frozenset({"ask", "connected"})
 PHASES = frozenset({"lobby", "playing", "done"})
 
@@ -139,6 +139,7 @@ MAX_LINE = 240
 MAX_WAITING = 6            # asking to join at once; a family is a handful, a loop is hundreds
 MAX_NAME = 40
 MAX_LABEL = 60
+MAX_UNIT = 20                 # what a phone counts, "cases won": it stands beside a name on a phone's top line
 MAX_POINTS = 3             # question_pick.js turnPoints: 1 + round(2 x (1 - chance)), at most 3
 
 # WHAT EACH GAME'S TURN MAY CARRY (2026-10-12, Word Builder together). The wire is ONE shape for every game - a turn
@@ -206,6 +207,7 @@ JOIN_MISSES = 10
 JOIN_MISS_WINDOW_S = 600
 # Guests (no account), see the header. GUEST_MISSES is for every guest together: at 1,000 wrong codes in ten minutes, finding one of
 # ten open games among 31^6 codes takes about 600 days on average, and all it wins is asking somebody's TV to be let in.
+# Who Took the Pie is not one yet: what it does with a guest's name has not been looked at.
 GUEST_GAMES = frozenset({"party_board"})
 GUEST_KINDS = frozenset({"join", "press", "leave", "ping"})
 GUEST_MISSES = 1000
@@ -336,6 +338,11 @@ def _state(st) -> dict | None:
     out = {"phase": phase, "round": 0, "rounds": 0, "category": None, "turn": None, "totals": {}}
     if clean_line(st.get("line")):
         out["line"] = clean_line(st["line"])        # the TV's own line, for the phones (a pad game's only: `_update`)
+    if st.get("unit") is not None:                  # what the totals count, one and many (a pad game's only, like the line)
+        u = [clean_line(x, MAX_UNIT) for x in st["unit"]] if isinstance(st["unit"], list) and len(st["unit"]) == 2 else []
+        if not all(u) or not u:
+            return None
+        out["unit"] = u
     if "round" in st:
         if not _is_int(st["round"], 0, 999):
             return None
@@ -636,8 +643,8 @@ class GameRooms:
             "hostAway": room.devices[HOST].away_since is not None,
         }
         if dev_id == HOST:
-            if room.game in GUEST_GAMES:
-                v["guests"] = room.guests if self._guest_door() else None      # None: no guest can reach this server
+            # None: no guest can reach this game, or this server.
+            v["guests"] = room.guests if room.game in GUEST_GAMES and self._guest_door() else None
             v["waiting"] = [{"id": w.id, "names": list(w.names), "how": w.how, "from": w.frm}
                             for w in room.waiting.values()]
             if room.game in PAD_GAMES:
@@ -853,6 +860,7 @@ class GameRooms:
             st["category"] = held_category(room.game, st.get("category"))
             if room.game not in PAD_GAMES:
                 st.pop("line", None)
+                st.pop("unit", None)
             room.state = st
         return told + self._broadcast(room)
 

@@ -25,7 +25,7 @@ import { harness, rig, sleep, liveRow, fakeTimers } from './quiz_test_rig.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { mulberry32 } from '../rng.js';
 import { sendable } from '../game_room.js';
-import { placePads, isPhonePlayer } from '../phone_pads.js';
+import { placePads, isPhonePlayer, createPhonePads } from '../phone_pads.js';
 import { mountPadPage } from '../pad_page.js';
 import * as R from '../party_board.js';
 import { GAME } from '../modules/party_board.js';
@@ -277,6 +277,27 @@ try {
     e.page.destroy(); const e2 = await phone(h3, 'ph1', 'Cy', GUEST, keep); await sleep(30);
     check('a reload shows the pass to the room', h3.log.filter((m) => m.kind === 'join').at(-1)?.key === had);
     e2.page.destroy(); q.inst.destroy(); await sleep(20);
+  }
+  section('a game with no turns: everybody at once');
+  {
+    const hw = hub(), log = [], taken = {}; let pads = null;
+    const ctx = { gameLink: () => hw.link(), roomTimers: { set: (f, ms) => setTimeout(f, Math.min(ms, 40)), clear: (id) => clearTimeout(id) } };
+    pads = createPhonePads(ctx, { game: 'whodunit', onChange: () => { pads.place(); pads.tell(); },
+      now: () => ({ players: [], playing: false, turn: null, stars: () => 0, max: 8, make: (name) => ({ id: `name:${name.toLowerCase()}`, name }), ...(race || {}) }),
+      offer: (id) => (race ? { line: `${id} has ${taken[id] || 0}`, buttons: [{ id: 'clue', label: 'Another clue', press: () => { taken[id] = (taken[id] || 0) + 1; log.push(id); } }] } : null) });
+    let race = null; pads.open(); await until(() => hw.room());
+    const all = [await phone(hw, 'ph1', 'Ann'), await phone(hw, 'ph2', 'Bob'), await phone(hw, 'ph3', 'Cy')];
+    await until(() => pads.pads().length === 3); const players = pads.players();
+    race = { players, playing: true, unit: ['case won', 'cases won'], stars: (id) => (id === 'name:ann' ? 1 : 2) }; pads.place(); pads.tell();
+    await until(() => all.every((x) => x.buttons().length));
+    check('all of them have buttons at the same time', all.every((x) => x.buttons().length === 1));
+    for (const x of all) x.press('Another'); await until(() => log.length === 3); await sleep(80);
+    check('*** all press in the same moment: each press is for its own player, once ***', [...log].sort().join() === 'name:ann,name:bob,name:cy', log.join());
+    check('*** a phone shows its own line, and no other ***', all.every((x, i) => x.text().includes(`${players[i].id} has 1`) && players.every((p, j) => j === i || !x.text().includes(p.id))));
+    all[0].press('Another'); all[0].press('Another'); await until(() => log.length > 3); await sleep(120);
+    check('*** a doubled tap counts once ***', taken['name:ann'] === 2, String(taken['name:ann']));
+    check('it says what it counts, one and many', /1 case won/.test(all[0].text()) && /2 cases won/.test(all[1].text()), all[0].text());
+    for (const x of all) x.page.destroy(); pads.destroy(); await sleep(20);
   }
   finish();
 } catch (err) { finish(err); }

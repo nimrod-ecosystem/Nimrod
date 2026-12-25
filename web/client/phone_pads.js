@@ -94,7 +94,8 @@ export function challengeOffer(engine, press, can = () => true) {
 
 /**
  * hooks: game; onChange() something shown changed;
- *   now() the game now: { players, playing, turn (a player's id or null), stars(id), line, round, rounds, max, make }
+ *   now() the game now: { players, playing, turn (a player's id, or null when everybody plays at once), stars(id), unit, line, round, rounds, max, make }
+ *         `unit`: what `stars` counts, one and many, when it is not stars: ['case won', 'cases won']
  *   offer(id) what player `id` may press now: { line?, key?, buttons } or null; asked again at the press, so a late one is nobody's
  */
 export function createPhonePads(ctx, { game, onChange = () => {}, now = null, offer = () => null } = {}) {
@@ -184,7 +185,7 @@ export function createPhonePads(ctx, { game, onChange = () => {}, now = null, of
       // *** CHECKED HERE, AT THE PRESS: the seat is still this player's, and this player may still press it. ***
       if (o) next.set(p.seat, { ...o, buttons: o.buttons.map((b) => ({ ...b, press: () => { if (who[p.seat]?.id === id && offer(id)?.buttons.some((x) => x.id === b.id)) b.press(); } })) });
     }
-    publish({ phase: !n.playing ? 'lobby' : n.over ? 'done' : 'playing', round: Math.min(999, n.round || 0), rounds: n.rounds || 0, category: null, turn: n.turn ? seatOf(n.turn) : null, totals, line: n.line }, next);
+    publish({ phase: !n.playing ? 'lobby' : n.over ? 'done' : 'playing', round: Math.min(999, n.round || 0), rounds: n.rounds || 0, category: null, turn: n.turn ? seatOf(n.turn) : null, totals, line: n.line, ...(n.unit ? { unit: n.unit } : {}) }, next);
     // A game inside another says nothing here when it moves on, so it is looked at while a phone is playing it.
     if (n.inner && seatOf(n.turn) && look == null) look = setT(() => { look = null; tell(); }, LOOK_MS);
   }

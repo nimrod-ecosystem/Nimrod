@@ -68,7 +68,7 @@ export async function mountPadPage(root, {
     const stars = st.totals?.[seat?.id];
     const line = !room.connected() ? 'Lost touch with the site. Trying again…' : room.hostAway() ? 'The TV stopped answering. Waiting for it…' : mine?.line || st.line || 'You are in.';
     const live = room.connected() && !room.hostAway();
-    draw(`<header><b>${esc(seat?.name || name)}</b>${Number.isInteger(stars) ? `<span data-stars>${stars} ${stars === 1 ? 'star' : 'stars'}</span>` : ''}</header>`
+    draw(`<header><b>${esc(seat?.name || name)}</b>${Number.isInteger(stars) ? `<span data-stars>${stars} ${esc((Array.isArray(st.unit) ? st.unit : ['star', 'stars'])[stars === 1 ? 0 : 1])}</span>` : ''}</header>`
       + `<p class="pad-line" role="status" aria-live="polite">${esc(line)}</p>`
       + `<div class="pad-buttons" data-serial="${mine?.serial ?? ''}">${live ? (mine?.buttons || []).map((b) => `<button type="button" class="wg-btn" data-press="${esc(b.id)}">${esc(b.label)}</button>`).join('') : ''}</div>`
       + '<button type="button" class="wg-btn" data-leave>Leave the game</button>');
