@@ -10,6 +10,8 @@ A small game for the game jam of 2026-12-25. It is a climb with something new to
 - The vine grows by itself. **One press** (a switch, a touch, Enter, "turn" by voice) curls it the other way. Two buttons or the
   arrows steer it left and right.
 - Raindrops water it, buds it passes open, and pots, kites, owls, clouds, balloons, rocks and comets push it aside.
+- **The vine can go as far as the picture does**, on a phone or a TV, and a garden post stands at each edge. A post turns the vine
+  round, and leaves a bit of twine there.
 - It goes from a garden to a giant's house, 1,000 feet up. At the end the picture draws back to show the whole plant.
 - **Easy has no water to run out of**, and gets to the top with nobody pressing. On Medium and Hard the vine blooms where it is
   when the water runs out; "Never" in the settings takes that away on any level.
@@ -18,6 +20,10 @@ A small game for the game jam of 2026-12-25. It is a climb with something new to
 
 Measured with a made-up player, 40 climbs each, pressing at most every 0.4 seconds: Easy reaches the top 40 of 40, Medium 29 of
 40, Hard 1 of 40 with a middle climb of about 380 feet.
+
+A wider screen has more to see and is not a harder game: the world is filled like phones side by side. Measured again on 2026-12-25,
+60 climbs each, from a phone's width to eight times that: the same player reached the top on Medium 45 to 55 times, and the middle
+climb on Hard was 370 to 490 feet, with the phone at the low end.
 
 ## Inputs → outputs (on the bus)
 - **Sources:** `beanstalk/press`, `beanstalk/left`, `beanstalk/right`, pause, resume, back and the rest of `VERBS`; touch and keys.
