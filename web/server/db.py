@@ -45,6 +45,7 @@ import provenance
 import score_pass
 import handoffs
 import team_room
+import device_pass  # only how much may wait for one device
 import storage_line  # only the history cap, so the privacy page states the number the server enforces
 
 log = logging.getLogger("nimrod")
@@ -1649,15 +1650,16 @@ class _Store:
                             "one, and nothing in it is shown to anybody until it is in the site's code.", False,
                             "when one of the site's owners saves something as the site's default"),
         # The 30 days are device_pass.KEEP_DAYS; test_device_pass.py fails if the two differ.
-        "pass_letters":    ("Only if you turn on sharing game results between your own devices, in \"Where your history is kept\": "
-                            "new game results on their way from one of your devices to another (which game, the points, right or "
+        "pass_letters":    ("Only if you use the site on more than one device: game results on their way from one of your devices to another (which game, the points, right or "
                             "wrong, the words played, and when). Each is deleted as soon as that device has it, or after 30 days. "
-                            "Turning it off deletes what is waiting.", True,
-                            "when you finish a game with that sharing turned on"),
-        "pass_devices":    ("Only with that sharing turned on: which of your devices take part, as a random code for each, when each "
+                            "This is on by itself. To stop it, open Settings, People, \"Where your history is kept\", and press \"Stop sharing "
+                            "between my devices\". That deletes what is waiting. Nothing waits if you chose to keep results on one "
+                            "device only, or with us.", True,
+                            "when you finish a game, if another of your devices takes part"),
+        "pass_devices":    ("For that sharing: which of your devices take part, as a random code for each, when each "
                             "joined and when it was last here. One not opened for 30 days is removed, and turning it off removes "
                             "them all.", True,
-                            "when you open the site on a device with that sharing turned on"),
+                            "when you open a page with a dashboard, a module or your Home page on it, signed in, unless you stopped that sharing"),
         "history_totals":  ("Counts of a person's older history entries, made once they pass the limit in the "
                             "line above. For each song, video, game topic or AAC board word: how many times, how "
                             "many right, and the first and last time. Only for history you chose to keep with us. "
@@ -2702,9 +2704,17 @@ class _Store:
 
     def pass_others(self, user_id: str, person_id: str, device: str) -> list[dict]:
         with self._tx() as cur:
-            cur.execute(self._q("SELECT device, joined, seen_at FROM pass_devices WHERE user_id=? AND person_id=? AND device<>? "
-                                "ORDER BY joined"), (user_id, person_id, device))
-            return [{"device": r[0], "joined": r[1], "seen": r[2]} for r in cur.fetchall()]
+            cur.execute(self._q("SELECT device, joined, seen_at, (SELECT COALESCE(SUM(LENGTH(l.data)), 0) FROM pass_letters l WHERE "
+                                "l.user_id=d.user_id AND l.person_id=d.person_id AND l.to_device=d.device) FROM pass_devices d "
+                                "WHERE user_id=? AND person_id=? AND device<>? ORDER BY joined"), (user_id, person_id, device))
+            return [{"device": r[0], "joined": r[1], "seen": r[2], "full": int(r[3]) >= device_pass.WAIT_MAX} for r in cur.fetchall()]
+
+    def pass_size(self, user_id: str, person_id: str, device: str) -> int:
+        """How much waits for one device, in characters."""
+        with self._tx() as cur:
+            cur.execute(self._q("SELECT COALESCE(SUM(LENGTH(data)), 0) FROM pass_letters WHERE user_id=? AND person_id=? AND to_device=?"),
+                        (user_id, person_id, device))
+            return int(cur.fetchone()[0])
 
     def pass_leave(self, user_id: str, person_id: str, device: str, to: str, scope: str, data: str) -> None:
         with self._tx() as cur:

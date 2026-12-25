@@ -15,13 +15,18 @@
 // NOTHING IS SAID TO BE HERE UNTIL IT IS WRITTEN DOWN: the site deletes a letter only when told, and is told after the write.
 
 export const PASS_FIELD = 'gamesPass';          // = web/server/device_pass.py PASS_FIELD
+/** Do this person's game results go to their other devices? On unless they chose otherwise: device_pass.py is_on argues it, and has the
+ *  same rule. `row`: their history-place row. PURE. */
+export const passWanted = (row) => (typeof row?.[PASS_FIELD] === 'boolean' ? row[PASS_FIELD] : row?.games !== 'device')
+  && !['us', 'log'].includes(row?.games);   // those follow the person already
 export const PASS_KEEP_DAYS = 30;               // = device_pass.py KEEP_DAYS (test_device_pass.py)
 const STREAM = 'gameplay';
 const DAY = 24 * 3600 * 1000;
 // lookMs: how often a page that is open looks, when the site has not told it (push.js) that something came. Five minutes: each
 // look is a request from every open screen, and a new result is announced at once anyway.
+// aloneMs: the same while no other device takes part. The site says at once when one joins, so this is only for when that is missed.
 // soonMs: = history_place.js syncDelayMs, for the same reason: a run of answers is one letter.
-export const PASS_DEFAULTS = Object.freeze({ lookMs: 5 * 60 * 1000, soonMs: 1500 });
+export const PASS_DEFAULTS = Object.freeze({ lookMs: 5 * 60 * 1000, aloneMs: 30 * 60 * 1000, soonMs: 1500 });
 
 const ROUNDS = '.rounds';                       // = history_place.js roundsKey
 const plain = (key) => String(key).slice(STREAM.length + 1);
@@ -109,7 +114,8 @@ export function createDevicePass({ device, on, post, mine, store, who, keep, kin
     if (!ans) return;
     state.others = ans.others || []; state.at = Date.now(); state.why = '';
     const live = new Set(state.others.map(mark));
-    for (const other of state.others) {
+    others: for (const other of state.others) {
+      if (other.full) continue;             // as much waits for it as may (device_pass.py WAIT_MAX): the rest stays here until it has collected
       for (const { store: st, rec } of await mine()) {
         const todo = toSend(rec, other);
         for (let i = 0; i < todo.length; i += batch) {
@@ -120,7 +126,10 @@ export function createDevicePass({ device, on, post, mine, store, who, keep, kin
             if (!res.ok) {
               // Offline, turned off, full or busy: from here again the next time. Refused for what is in it: it would be again.
               if (![400, 413].includes(res.status)) { failed(res); return; }
-            } else if (!res.json?.sent) { again = true; return; }          // it left, or joined afresh, meanwhile
+            } else if (!res.json?.sent) {
+              if ((res.json?.others || []).some((x) => x.device === other.device && x.joined === other.joined && x.full)) continue others;
+              again = true; return;          // it left, or joined afresh, meanwhile
+            }
             else state.sent += rows.length;
           }
           await st.update(rec.k, (r) => {
@@ -138,7 +147,7 @@ export function createDevicePass({ device, on, post, mine, store, who, keep, kin
     if (running) { again = true; return running; }
     again = false;
     running = look().catch((e) => { console.error('device pass', e); state.why = 'device'; })
-      .finally(() => { running = null; if (stopped) return; if (timer == null) next(o.lookMs); changed(); if (again) soon(); });
+      .finally(() => { running = null; if (stopped) return; if (timer == null) next(state.others && !state.others.length ? o.aloneMs : o.lookMs); changed(); if (again) soon(); });
     return running;
   }
   function next(ms) {
@@ -147,5 +156,5 @@ export function createDevicePass({ device, on, post, mine, store, who, keep, kin
     timer = setTimer(() => { timer = null; run(); }, ms);
   }
   function soon() { if (device && on()) next(o.soonMs); }
-  return { run, soon, state, destroy() { stopped = true; if (timer != null) clearTimer(timer); timer = null; } };
+  return { run, soon, state, write, destroy() { stopped = true; if (timer != null) clearTimer(timer); timer = null; } };
 }
