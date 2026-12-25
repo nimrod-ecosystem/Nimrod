@@ -1538,6 +1538,18 @@ export const CATALOG = [
     why: 'For a phone call or a counter: keep the few things you spell often, press one, and it shows and says each letter, '
       + '"M, as in moon", at your pace. Numbers are said as words, and @, dot and dash by name. One switch, voice, touch or keys.',
   },
+  // Row 2.772 (2026-12-25), round two of the AI jam: Smudge's entry.
+  {
+    type: 'greeting_card',
+    stage: 'beta',
+    title: 'Make a Card',
+    group: 'practice',
+    use: 'touch',
+    lead: 'A card for somebody: what it is for, a picture, the words and the colors. Show it big, hear it read, print it.',
+    needs: 'Nothing. The pictures and words are built in, and you can write your own.',
+    why: 'Each choice is one button that turns to the next, so one switch makes a whole card in a few presses. Names and '
+      + 'your own words can be typed. Left alone it shows the card big, and the ones you keep stay on a shelf.',
+  },
   // brick builder (2026-10-09): make a model from Nimrod parts, and a game of building one you are shown.
   {
     type: 'brickbuilder',
