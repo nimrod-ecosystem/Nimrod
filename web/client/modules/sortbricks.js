@@ -45,6 +45,7 @@
 // THE SCORE is bricks sorted this game, on the score contract (`../score_source.js`). EACH TRAY SORTED PAYS `trayPoints`
 // Play points (1 by default: a tray is sorted by presses, and a game nobody presses comes to rest).
 
+import { reducedMotionOf } from '../game_kit.js';
 import { keepStats } from '../kept_stats.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { registerModule } from '../module.js';
@@ -242,10 +243,7 @@ registerModule(
     const { mount, bus, state } = ctx;
     const audio = ctx.audio || null;
     const rand = ctx.rand || Math.random;
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const reducedMotion = reducedMotionOf(ctx);
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
 

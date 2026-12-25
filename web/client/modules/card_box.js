@@ -29,10 +29,9 @@
 import { registerModule } from '../module.js';
 import { keepStats } from '../kept_stats.js';
 import { scanField, whenScanning } from '../walk_light.js';
-import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
-import { createGameTones } from '../game_tones.js';
-import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
-  ensureStartStyle, startOverlayHtml } from '../game_start.js';
+import { ownScoreField } from '../score_source.js';
+import { createGameKit, readSettings } from '../game_kit.js';
+import { autostartFields, START_VOICE, ensureStartStyle } from '../game_start.js';
 import { esc } from '../quiz_flow.js';
 
 export const GAME = 'card_box';
@@ -181,51 +180,33 @@ registerModule(
     description: 'A word card and a box of drawers. Put each card in the drawer it goes in. One switch can play.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
   (ctx) => {
-    const { mount, bus, state } = ctx;
+    const { mount, state } = ctx;
     const rand = ctx.rand || Math.random;
-    const clock = ctx.clock || {
-      now: () => performance.now(),
-      request: (cb) => requestAnimationFrame(cb),
-      cancel: (h) => cancelAnimationFrame(h),
-    };
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
 
     let cfg = { ...DEFAULTS };
-    let started = false, paused = false, idle = true, armed = false, dead = false, hidden = false, full = false;
+    let started = false, paused = false, idle = true, armed = false, full = false;
     let ranges = drawerRanges(cfg.drawers);
     let deck = [], card = 0, lit = 0, litMs = 0, quietMs = 0, missedThis = false, line = '';
     let notes = [];                                  // this box: { n, word, label }
     let filed = 0, misses = 0, boxes = 0;            // totals, saved
-    let loop = null, last = null;
     let root = null, cardEl = null, wordEl = null, drawersEl = null, sayEl = null, scoreEl = null,
       btnEl = null, notesEl = null, startEl = null;
-    let score = null, tones = null;
     let hand = false;                                // the light is being moved by hand (keys, or two switches)
     const scans = () => whenScanning(ctx, cfg.lightMoves);
     const lightOn = () => hand || scans();
-    const plays = createPlayWatch(bus, ctx);
-    const slides = () => cfg.motion === 'smooth' || (cfg.motion === 'auto' && !reducedMotion());
+    const slides = () => cfg.motion === 'smooth' || (cfg.motion === 'auto' && !kit.reducedMotion());
     const word = () => deck[card] || '';
     const right = () => drawerFor(word(), ranges);
     const ask = () => (lightOn() ? 'Press when the light is on the right drawer.' : 'Press the drawer this word goes in.');
 
-    function sound(freq, ms, level = 0.7) { if (cfg.sounds && armed && tones) tones.tone(freq, ms, { type: 'triangle', level }); }
-    function syncAudio() { tones?.setActive(!dead && !hidden && armed && started && !paused && !idle && !!cfg.sounds); }
+    function sound(freq, ms, level = 0.7) { if (cfg.sounds && armed) kit.tones?.tone(freq, ms, { type: 'triangle', level }); }
+    function syncAudio() { kit.tones?.setActive(!kit.dead && !kit.hidden && armed && started && !paused && !idle && !!cfg.sounds); }
 
-    const moving = () => !dead && !hidden && started && !paused && !idle && !full;
-    function ensureLoop() { if (loop == null && moving()) { last = null; loop = clock.request(frame); } }
-    function stopLoop() { if (loop != null) { try { clock.cancel(loop); } catch { /* gone */ } } loop = null; last = null; }
-    function frame() {
-      loop = null;
-      const t = clock.now();
-      const dt = last == null ? 0 : Math.min(250, t - last);
-      last = t;
-      step(dt);
-      if (moving()) loop = clock.request(frame); else last = null;
-    }
+    // Start, every way to press, the motion loop, the sounds, the score, hiding and tidying up: game_kit.js.
+    const kit = createGameKit(ctx, { game: GAME, label: SCORE_LABEL, autostart: DEFAULTS.autostart,
+      started: () => started, paused: () => paused, moving: () => started && !paused && !idle && !full,
+      step, press: () => press(), pause, resume, render, syncAudio, moveBy, arrows: () => !scans(), tap });
+    const { plays, loop, moving } = kit;
     function step(dt) {
       if (!moving()) return;
       litMs += dt;
@@ -264,8 +245,8 @@ registerModule(
     }
 
     function press() {
-      if (dead) return;
-      if (!armed) { armed = true; tones?.resume?.(); }
+      if (kit.dead) return;
+      if (!armed) { armed = true; kit.tones?.resume?.(); }
       plays.active();
       if (!started) { started = true; idle = false; quietMs = 0; line = ask(); }
       else if (paused) { paused = false; idle = false; quietMs = 0; line = ask(); }
@@ -273,26 +254,26 @@ registerModule(
       else if (full) { newBox(); quietMs = 0; line = ask(); }
       else if (!lightOn()) { hand = true; quietMs = 0; line = ask(); }      // nothing is lit yet: the first press shows the light
       else fileInto(lit);
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     function tapDrawer(i) {
-      if (dead) return;
+      if (kit.dead) return;
       if (idle && started && !paused && !scans()) idle = false;      // chosen on purpose: it wakes and files
       if (!started || paused || idle || full) { press(); return; }
-      if (!armed) { armed = true; tones?.resume?.(); }
+      if (!armed) { armed = true; kit.tones?.resume?.(); }
       plays.active();
       lit = i; litMs = 0;
       fileInto(i);
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     /** next / prev: with the light moving by itself, a press; by hand, they move it. */
     function moveBy(d) {
-      if (dead) return;
+      if (kit.dead) return;
       if (scans() || !started || paused || idle || full) { press(); return; }
       if (hand) lit = (lit + d + ranges.length) % ranges.length; else { hand = true; line = ask(); }
-      quietMs = 0; plays.active(); render(); ensureLoop();
+      quietMs = 0; plays.active(); render(); loop.ensure();
     }
-    function pause() { if (dead || !started || paused) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); stopLoop(); syncAudio(); render(); }
+    function pause() { if (kit.dead || !started || paused) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); loop.stop(); syncAudio(); render(); }
     function resume() { if (paused || !started) press(); }
     function save() { try { state?.set?.({ stats: { filed, misses, boxes } }); } catch (err) { console.error(`${GAME}: save`, err); } }
 
@@ -302,7 +283,7 @@ registerModule(
         + `<b>${esc(r.short)}</b><span class="cbx-pull" aria-hidden="true"></span><span class="cbx-count" data-count></span></div>`).join('');
     }
     function render() {
-      if (dead || !root) return;
+      if (kit.dead || !root) return;
       root.classList.toggle('cbx-full', full);
       const w = started && !full ? word() : (full ? 'All filed!' : TITLE);
       if (wordEl && wordEl.textContent !== w) { wordEl.textContent = w; cardEl?.classList.remove('cbx-go'); }
@@ -321,39 +302,24 @@ registerModule(
         const html = notes.map((x) => `<li value="${x.n}">${esc(x.word)} <span>(${esc(x.label)})</span></li>`).join('');
         if (notesEl.dataset.html !== html) { notesEl.innerHTML = html; notesEl.dataset.html = html; }
       }
-      // Once started, the Start overlay is emptied as well as hidden: while it holds its words (.gs-own), game_start.js keeps
-      // every "-bar" of the game unseen, and this game's line of words is one.
-      if (startEl) { startEl.hidden = started; if (!started && !startEl.firstChild) startEl.innerHTML = startOverlayHtml({ note: false }); else if (started && startEl.firstChild) startEl.innerHTML = ''; }
       if (btnEl) { btnEl.hidden = !started || !(full || lightOn()); btnEl.textContent = full ? 'New box' : 'File it'; }
-      const words = started ? line : START_LINES.still;
-      if (sayEl && sayEl.textContent !== words) sayEl.textContent = words;
-      const own = started && showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
-      if (scoreEl) { const txt = own ? `Filed: ${filed}` : ''; if (scoreEl.textContent !== txt) scoreEl.textContent = txt; scoreEl.hidden = !txt; }
-      try { score?.set(filed, { detail: `Boxes filled: ${boxes}` }); } catch (err) { console.error(`${GAME}: score`, err); }
+      kit.words({ start: startEl, say: sayEl, score: scoreEl }, { line, ownScore: cfg.ownScore,
+        own: `Filed: ${filed}`, total: filed, detail: `Boxes filled: ${boxes}` });
     }
 
-    const onPointer = (e) => {
-      if (dead || !mount.contains(e.target)) return;
-      e.preventDefault();
-      try { root?.focus?.({ preventScroll: true }); } catch { /* not focusable */ }
+    // A click on a drawer files there. Without the light, a click on nothing in particular files nothing.
+    function tap(e) {
       const scan = scans();
       const d = (cfg.tapDrawer || !scan) && e.target?.closest?.('[data-i]');
-      if (d && mount.contains(d)) { hand = false; tapDrawer(Number(d.dataset.i)); return; }
-      // Without the light, a click on nothing in particular files nothing.
-      if (!scan && started && !paused && !idle && !full && !btnEl?.contains(e.target)) { quietMs = 0; return; }
-      press();
-    };
-    const onKey = (e) => {
-      if (dead || e.repeat) return;
-      if (e.key === 'Escape' && started) { e.preventDefault(); e.stopPropagation(); pause(); return; }
-      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !scans()) { e.preventDefault(); e.stopPropagation(); moveBy(e.key === 'ArrowRight' ? 1 : -1); return; }
-      if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); press(); }
-    };
+      if (d && mount.contains(d)) { hand = false; tapDrawer(Number(d.dataset.i)); return true; }
+      if (!scan && started && !paused && !idle && !full && !btnEl?.contains(e.target)) { quietMs = 0; return true; }
+      return false;
+    }
 
     return {
       __probe: () => ({ stats: { filed, misses, boxes }, started, paused, idle, armed, hand, full, filed, misses, boxes, lit, litMs, quietMs, card, word: word(),
         right: right(), deck: [...deck], notes: notes.map((x) => ({ ...x })), ranges: ranges.map((r) => ({ ...r })),
-        looping: loop != null, cfg: { ...cfg }, slides: slides(), playing: plays.playing() }),
+        looping: loop.running(), cfg: { ...cfg }, slides: slides(), playing: plays.playing() }),
       __step: (dt) => step(dt),
       init() {
         const doc = mount.ownerDocument || document;
@@ -375,17 +341,10 @@ registerModule(
         scoreEl = mount.querySelector('[data-score]');
         notesEl = mount.querySelector('[data-notes]');
         startEl = mount.querySelector('[data-start-host]');
-        mount.addEventListener('pointerdown', onPointer);
-        mount.addEventListener('keydown', onKey);
 
-        score = createScoreSource(bus, { source: GAME, label: SCORE_LABEL, instance: ctx.instanceId || null, onShownChange: () => render() });
-        tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,
-          ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext } : {}) });
 
         const apply = (s = {}) => {
-          const next = { ...DEFAULTS };
-          for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
-          if (s.ownScore !== undefined) next.ownScore = s.ownScore;
+          const next = readSettings(DEFAULTS, s);
           if (s.stats && typeof s.stats === 'object') ({ filed, misses, boxes } = keepStats({ filed, misses, boxes }, s.stats));   // whenever the row arrives
           const redeal = next.words !== cfg.words || Number(next.cardsPerBox) !== Number(cfg.cardsPerBox);
           const redraw = Number(next.drawers) !== Number(cfg.drawers);
@@ -399,32 +358,11 @@ registerModule(
         ranges = drawerRanges(cfg.drawers);
         buildDrawers();
         newBox();
-        state?.subscribe?.((s) => { apply(s || {}); syncAudio(); render(); ensureLoop(); });
+        state?.subscribe?.((s) => { apply(s || {}); syncAudio(); render(); loop.ensure(); });
 
-        bus.subscribe(`${GAME}/press`, () => press());
-        bus.subscribe(`${GAME}/next`, () => moveBy(1));
-        bus.subscribe(`${GAME}/prev`, () => moveBy(-1));
-        bus.subscribe(`${GAME}/back`, () => (paused ? resume() : pause()));
-        bus.subscribe(`${GAME}/pause`, () => pause());
-        bus.subscribe(`${GAME}/resume`, () => resume());
-
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) {
-          started = true; idle = true; line = 'Press to play.';
-        } else plays.pause();
-        render();
+        kit.open(root, () => { started = true; idle = true; line = 'Press to play.'; });
       },
-      onResize() { render(); },
-      onHide() { hidden = true; if (started && !paused) plays.pause(); stopLoop(); syncAudio(); try { state?.flush?.(); } catch { /* nothing */ } },
-      onShow() { hidden = false; syncAudio(); render(); ensureLoop(); },
-      destroy() {
-        dead = true;
-        stopLoop();
-        mount.removeEventListener('pointerdown', onPointer);
-        mount.removeEventListener('keydown', onKey);
-        try { plays.destroy(); } catch { /* gone */ }
-        try { tones?.destroy(); } catch { /* gone */ } tones = null;
-        try { score?.destroy(); } catch { /* gone */ } score = null;
-      },
+      ...kit.ends,
     };
   },
 );

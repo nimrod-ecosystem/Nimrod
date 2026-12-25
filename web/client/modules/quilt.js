@@ -33,10 +33,9 @@
 import { registerModule } from '../module.js';
 import { keepStats } from '../kept_stats.js';
 import { scanField, whenScanning } from '../walk_light.js';
-import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
-import { createGameTones } from '../game_tones.js';
-import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
-  ensureStartStyle, startOverlayHtml } from '../game_start.js';
+import { ownScoreField } from '../score_source.js';
+import { createGameKit, readSettings } from '../game_kit.js';
+import { autostartFields, START_VOICE, ensureStartStyle } from '../game_start.js';
 
 export const GAME = 'quilt';
 export const TITLE = 'Patchwork Quilt';
@@ -161,32 +160,24 @@ registerModule(
     description: 'Sew a quilt, one fabric at a time. One switch can play. Copy the pattern card, or sew anything.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
   (ctx) => {
-    const { mount, bus, state } = ctx;
+    const { mount, state } = ctx;
     const rand = ctx.rand || Math.random;
-    const clock = ctx.clock || {
-      now: () => performance.now(),
-      request: (cb) => requestAnimationFrame(cb),
-      cancel: (h) => cancelAnimationFrame(h),
-    };
     const uid = `qlt${++uidCount}-${String(ctx.instanceId || 'x').replace(/[^A-Za-z0-9_-]/g, '')}`;
 
     let cfg = { ...DEFAULTS };
-    let started = false, paused = false, idle = true, armed = false, dead = false, hidden = false;
+    let started = false, paused = false, idle = true, armed = false;
     let card = [], sewn = [], pos = 0, lit = 0, litAcc = 0, tries = 0, restLeft = 0, quietMs = 0;
     let squares = 0, quilts = 0, misses = 0, line = '';
-    let loop = null, last = null;
     let root = null, mainEl = null, swEl = null, sayEl = null, scoreEl = null, btnEl = null, startEl = null;
-    let score = null, tones = null;
     let hand = false;                                // the light is being moved by hand (keys, or two switches)
     const scans = () => whenScanning(ctx, cfg.lightMoves);
     const lightOn = () => hand || scans();
-    const plays = createPlayWatch(bus, ctx);
     const kinds = () => clampInt(cfg.fabrics, 2, FABRICS.length, DEFAULTS.fabrics);
     const size = () => clampInt(cfg.size, 2, 4, DEFAULTS.size);
     const resting = () => restLeft > 0;
 
-    function sound(freq, ms) { if (cfg.sounds && armed && tones) tones.tone(freq, ms, { type: 'triangle', level: 0.6 }); }
-    function syncAudio() { tones?.setActive(!dead && !hidden && armed && started && !paused && !idle && !!cfg.sounds); }
+    function sound(freq, ms) { if (cfg.sounds && armed) kit.tones?.tone(freq, ms, { type: 'triangle', level: 0.6 }); }
+    function syncAudio() { kit.tones?.setActive(!kit.dead && !kit.hidden && armed && started && !paused && !idle && !!cfg.sounds); }
 
     function newQuilt() {
       card = makeQuilt(rand, size(), kinds());
@@ -198,17 +189,11 @@ registerModule(
       : `This square wants ${FABRICS[card[pos]]}. ${lightOn() ? 'Press when it lights up.' : 'Press that fabric.'}`);
 
     // ---- the loop runs only while something moves -----------------------------------------------------------------
-    const moving = () => !dead && !hidden && started && !paused && !idle;
-    function ensureLoop() { if (loop == null && moving()) { last = null; loop = clock.request(frame); } }
-    function stopLoop() { if (loop != null) { try { clock.cancel(loop); } catch { /* gone */ } } loop = null; last = null; }
-    function frame() {
-      loop = null;
-      const t = clock.now();
-      const dt = last == null ? 0 : Math.min(250, t - last);
-      last = t;
-      step(dt);
-      if (moving()) loop = clock.request(frame); else last = null;
-    }
+    // Start, every way to press, the motion loop, the sounds, the score, hiding and tidying up: game_kit.js.
+    const kit = createGameKit(ctx, { game: GAME, label: SCORE_LABEL, autostart: DEFAULTS.autostart,
+      started: () => started, paused: () => paused, moving: () => started && !paused && !idle,
+      step, press: () => press(), pause, resume, render, syncAudio, moveBy, arrows: () => !scans(), tap });
+    const { plays, loop, moving } = kit;
     function step(dt) {
       if (!moving()) return;
       if (resting()) {
@@ -229,9 +214,9 @@ registerModule(
 
     // ---- every press comes here: Start, then waking, then the game itself --------------------------------------
     function press(fabric = null) {
-      if (dead) return;
+      if (kit.dead) return;
       if (idle && started && !paused && fabric != null) idle = false;      // chosen on purpose: it wakes and sews
-      if (!armed) { armed = true; tones?.resume?.(); }
+      if (!armed) { armed = true; kit.tones?.resume?.(); }
       plays.active();
       if (!started) { started = true; idle = false; quietMs = 0; line = prompt(); }
       else if (paused) { paused = false; idle = false; quietMs = 0; line = prompt(); }
@@ -253,16 +238,16 @@ registerModule(
         }
         save();
       }
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     /** next / prev: with the light moving by itself, a press; by hand, they move it. */
     function moveBy(d) {
-      if (dead) return;
+      if (kit.dead) return;
       if (scans() || !started || paused || idle || resting()) { press(); return; }
       if (hand) lit = (lit + d + kinds()) % kinds(); else hand = true;
-      quietMs = 0; line = prompt(); plays.active(); render(); ensureLoop();
+      quietMs = 0; line = prompt(); plays.active(); render(); loop.ensure();
     }
-    function pause() { if (dead || !started || paused) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); stopLoop(); syncAudio(); render(); }
+    function pause() { if (kit.dead || !started || paused) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); loop.stop(); syncAudio(); render(); }
     function resume() { if (paused || !started) press(); }
     function save() { try { state?.set?.({ stats: { squares, quilts, misses } }); } catch (err) { console.error(`${GAME}: save`, err); } }
 
@@ -281,7 +266,7 @@ registerModule(
       return s;
     }
     function render() {
-      if (dead || !root) return;
+      if (kit.dead || !root) return;
       const free = cfg.mode === 'free';
       if (mainEl) {
         let s = patternDefs(uid);
@@ -305,32 +290,22 @@ registerModule(
         swEl.innerHTML = s;
         swEl.setAttribute('aria-label', `Fabrics: ${FABRICS.slice(0, k).join(', ')}${lightOn() ? `. Lit now: ${FABRICS[lit]}` : ''}.`);
       }
-      if (startEl) { startEl.hidden = started; if (!started && !startEl.firstChild) startEl.innerHTML = startOverlayHtml({ note: false }); }
       if (btnEl) btnEl.hidden = !started || !(resting() || lightOn());
-      const words = started ? line : START_LINES.still;
-      if (sayEl && sayEl.textContent !== words) sayEl.textContent = words;
-      const own = started && showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
-      if (scoreEl) { const txt = own ? `Squares: ${squares} · Quilts: ${quilts}` : ''; if (scoreEl.textContent !== txt) scoreEl.textContent = txt; scoreEl.hidden = !txt; }
-      try { score?.set(squares, { detail: `Quilts: ${quilts}` }); } catch (err) { console.error(`${GAME}: score`, err); }
+      kit.words({ start: startEl, say: sayEl, score: scoreEl }, { line, ownScore: cfg.ownScore,
+        own: `Squares: ${squares} · Quilts: ${quilts}`, total: squares, detail: `Quilts: ${quilts}` });
     }
 
-    const onPointer = (e) => { if (dead || !mount.contains(e.target)) return; e.preventDefault(); try { root?.focus?.({ preventScroll: true }); } catch { /* not focusable */ }
+    // A click on a fabric sews it. Without the light, a click on nothing in particular sews nothing.
+    function tap(e) {
       const one = e.target?.closest?.('[data-fabric]');
-      if (one && !scans()) { hand = false; press(Number(one.dataset.fabric)); return; }
-      // Without the light, a click on nothing in particular sews nothing.
-      if (!scans() && started && !paused && !idle && !resting() && !btnEl?.contains(e.target)) { quietMs = 0; return; }
-      press();
-    };
-    const onKey = (e) => {
-      if (dead || e.repeat) return;
-      if (e.key === 'Escape' && started) { e.preventDefault(); e.stopPropagation(); pause(); return; }
-      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !scans()) { e.preventDefault(); e.stopPropagation(); moveBy(e.key === 'ArrowRight' ? 1 : -1); return; }
-      if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); press(); }
-    };
+      if (one && !scans()) { hand = false; press(Number(one.dataset.fabric)); return true; }
+      if (!scans() && started && !paused && !idle && !resting() && !btnEl?.contains(e.target)) { quietMs = 0; return true; }
+      return false;
+    }
 
     return {
       __probe: () => ({ stats: { squares, quilts, misses }, started, paused, idle, armed, squares, quilts, misses, pos, lit, hand, tries, card: [...card], sewn: [...sewn],
-        resting: resting(), restLeft, quietMs, looping: loop != null, cfg: { ...cfg }, playing: plays.playing() }),
+        resting: resting(), restLeft, quietMs, looping: loop.running(), cfg: { ...cfg }, playing: plays.playing() }),
       __step: (dt) => step(dt),
       init() {
         const doc = mount.ownerDocument || document;
@@ -349,17 +324,10 @@ registerModule(
         sayEl = mount.querySelector('.qlt-say');
         scoreEl = mount.querySelector('[data-score]');
         startEl = mount.querySelector('[data-start-host]');
-        mount.addEventListener('pointerdown', onPointer);
-        mount.addEventListener('keydown', onKey);
 
-        score = createScoreSource(bus, { source: GAME, label: SCORE_LABEL, instance: ctx.instanceId || null, onShownChange: () => render() });
-        tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,
-          ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext } : {}) });
 
         const apply = (s = {}) => {
-          const next = { ...DEFAULTS };
-          for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
-          if (s.ownScore !== undefined) next.ownScore = s.ownScore;
+          const next = readSettings(DEFAULTS, s);
           if (s.stats && typeof s.stats === 'object') ({ squares, quilts, misses } = keepStats({ squares, quilts, misses }, s.stats));   // whenever the row arrives
           const remake = Number(next.size) !== Number(cfg.size) || Number(next.fabrics) !== Number(cfg.fabrics);
           cfg = next;
@@ -369,32 +337,11 @@ registerModule(
         const saved = state?.get?.() || {};
         apply(saved);
         newQuilt();
-        state?.subscribe?.((s) => { apply(s || {}); syncAudio(); render(); ensureLoop(); });
+        state?.subscribe?.((s) => { apply(s || {}); syncAudio(); render(); loop.ensure(); });
 
-        bus.subscribe(`${GAME}/press`, () => press());
-        bus.subscribe(`${GAME}/next`, () => moveBy(1));
-        bus.subscribe(`${GAME}/prev`, () => moveBy(-1));
-        bus.subscribe(`${GAME}/back`, () => (paused ? resume() : pause()));
-        bus.subscribe(`${GAME}/pause`, () => pause());
-        bus.subscribe(`${GAME}/resume`, () => resume());
-
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) {
-          started = true; idle = true; line = 'Press to play.';
-        } else plays.pause();
-        render();
+        kit.open(root, () => { started = true; idle = true; line = 'Press to play.'; });
       },
-      onResize() { render(); },
-      onHide() { hidden = true; if (started && !paused) plays.pause(); stopLoop(); syncAudio(); try { state?.flush?.(); } catch { /* nothing */ } },
-      onShow() { hidden = false; syncAudio(); render(); ensureLoop(); },
-      destroy() {
-        dead = true;
-        stopLoop();
-        mount.removeEventListener('pointerdown', onPointer);
-        mount.removeEventListener('keydown', onKey);
-        try { plays.destroy(); } catch { /* gone */ }
-        try { tones?.destroy(); } catch { /* gone */ } tones = null;
-        try { score?.destroy(); } catch { /* gone */ } score = null;
-      },
+      ...kit.ends,
     };
   },
 );

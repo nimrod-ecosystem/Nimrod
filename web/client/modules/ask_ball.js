@@ -17,6 +17,7 @@
 // MOTION: the turn is a CSS animation that the screen's reduced-motion setting and "How it shows the answer" both stop;
 // it never flashes.
 
+import { reducedMotionOf } from '../game_kit.js';
 import { registerModule } from '../module.js';
 import { crystalBallBack } from '../ask_ball_art.js';
 import { BRANCHES, BRANCH_IDS, SOURCES, SOURCE_DEFAULT, HOW_OFTEN, WEIGHT_DEFAULT, weightOf, optionsAt, pickAnswer,
@@ -199,12 +200,7 @@ registerModule(
   (ctx) => {
     const { mount, bus, state } = ctx;
     let panel = null;
-    const reduced = () => {
-      // The host's answer when it gives one (`ctx.reducedMotion`, as the games read it), else the device's.
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches; }
-      catch { return false; }
-    };
+    const reduced = reducedMotionOf(ctx);
     return {
       init() {
         panel = mountAskBall(mount, { state, reduced, rand: typeof ctx.rand === 'function' ? ctx.rand : Math.random,

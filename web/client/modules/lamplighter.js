@@ -26,6 +26,7 @@ import {
   autostartFields, attractFields, shouldAutostart, panelAlone, createPlayWatch, demoLimitMs, demoReturnMs,
   ATTRACT_DEFAULTS, START_VOICE, START_LINES, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
+import { createGameLoop, gameClock, reducedMotionOf } from '../game_kit.js';
 import { gameAgentFor, askAgent } from '../game_agent.js';
 import { figureSvg } from '../character_kit.js';
 import { drawCharacters } from '../character_pool.js';
@@ -134,8 +135,7 @@ const CSS = `
 .ll-paused{position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:clamp(18px, 9cqh, 64px);pointer-events:none}
 .ll-paused span{padding:.05em .4em;border-radius:.3em;background:var(--surface);color:var(--text-strong)}
 .ll-controls{display:flex;justify-content:center}
-.ll-btn{min-height:48px;min-width:8em;padding:.2em 1em;border-radius:12px;border:3px solid var(--border);touch-action:manipulation;
-  background:var(--surface);color:var(--text-strong, var(--text));font:800 clamp(16px, 2.6vmin, 28px)/1.1 var(--font);cursor:pointer}
+.ll-btn{min-width:8em;touch-action:manipulation}
 .ll-bar{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;align-items:baseline;align-content:start;justify-content:center;min-height:3.4em;text-align:center}
 .ll-say{margin:0;font-size:clamp(16px, 2.4vmin, 28px);font-weight:600;color:var(--text-strong)}
 .ll-score{margin:0;font-size:clamp(14px, 2.1vmin, 24px);color:var(--text)}
@@ -203,15 +203,7 @@ registerModule(
     const { mount, bus, state } = ctx;
     const audio = ctx.audio || null;
     const rand = ctx.rand || Math.random;
-    const clock = ctx.clock || {
-      now: () => performance.now(),
-      request: (cb) => requestAnimationFrame(cb),
-      cancel: (h) => cancelAnimationFrame(h),
-    };
-    const still = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const still = reducedMotionOf(ctx);
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
     const id = `ll-${String(ctx.instanceId || 'x').replace(/[^\w-]/g, '')}`;
@@ -220,7 +212,7 @@ registerModule(
     let started = true, idle = true, paused = false, armed = false, dead = false, hidden = false;
     let quietMs = 0, lamps = 0, towns = 0, news = '', stats = { lamps: 0, towns: 0 }, bestWas = 0;
     let demo = false, demoMs = 0, demoRested = false, demoMemory = {}, agent = null;
-    let loopHandle = null, last = null, restTimer = null, menuAsks = 0, cam = null, size = { w: 16, h: 9 };
+    let restTimer = null, menuAsks = 0, cam = null, size = { w: 16, h: 9 };
     let score = null, ledger = null, tones = null, music = null, musicHost = null, unSpeaker = null;
     const el = {};
     const drawn = { town: '', man: '', plank: '', planks: 0, say: '', score: '', overlay: null, view: '', stars: -1, spare: '' };
@@ -259,16 +251,7 @@ registerModule(
       if (!started) return demo && !demoRested;
       return !paused && !idle;      // on a roof waiting for a press too: that is what brings an unplayed game to rest
     }
-    function ensureLoop() { if (loopHandle != null || !needsFrames()) return; last = null; loopHandle = clock.request(frame); }
-    function stopLoop() { if (loopHandle != null) { try { clock.cancel(loopHandle); } catch { /* gone */ } } loopHandle = null; last = null; }
-    function frame() {
-      loopHandle = null;
-      if (dead) return;
-      const t = clock.now(), dt = last == null ? 0 : Math.min(250, t - last);   // a stalled tab does not jump the plank
-      last = t;
-      advance(dt);
-      if (needsFrames()) loopHandle = clock.request(frame); else last = null;
-    }
+    const loop = createGameLoop({ clock: gameClock(ctx), moving: needsFrames, step: (dt) => advance(dt), maxMs: 250 });   // a stalled tab does not jump the plank
     const speedScale = () => (started && Number(cfg.speed) > 0 ? Number(cfg.speed) / LEVELS[g.level].speed : 1);
     function tick(dt) {
       const events = step(g, g.phase === 'grow' ? dt * speedScale() : dt, { control: control(), still: still() });
@@ -355,20 +338,20 @@ registerModule(
     const demoWanted = () => cfg.attract !== false && !still();
     function toStartScreen() {
       if (dead) return;
-      clearRest(); stopLoop();
+      clearRest(); loop.stop();
       started = false;
       fresh();
       demo = demoWanted(); demoMs = 0; demoRested = false;
       agent = demo ? (gameAgentFor(GAME, 'plank') || lampComputer) : null;
       plays.pause();
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     function startGame() {
       if (dead || started) return false;
-      stopLoop();
+      loop.stop();
       started = true; demo = false; agent = null;
       fresh(); markInput();
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
       return true;
     }
     function press() {
@@ -379,11 +362,11 @@ registerModule(
       if (wasPaused) { /* a press that goes on from a pause does only that */ }
       else if (g.phase === 'done') { if (g.ms > 1500) nextTown(); }   // not the same moment the town was lit
       else handle(pressTown(g, { control: control() }));              // at rest it stands on a roof, so this starts a plank
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     function pauseGame({ menu = false } = {}) {
       if (dead || !g || !started) return;
-      paused = true; clearRest(); stopLoop(); plays.pause();
+      paused = true; clearRest(); loop.stop(); plays.pause();
       syncAudio(); render();
       if (menu && cfg.pauseOpensMenu !== false) {
         menuAsks++;
@@ -393,7 +376,7 @@ registerModule(
     function resumeGame() {
       if (dead || !g || startGame()) return;
       markInput(); paused = false;
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     function onPointerDown(e) {
       if (dead || !(e.target instanceof Element) || !mount.contains(e.target)) return;
@@ -523,7 +506,7 @@ registerModule(
 
     return {
       __probe: () => ({ game: g, cfg: { ...cfg }, cast: cast.map((c) => c.id), started, idle, paused, armed, lamps, towns, stats: { ...stats },
-        demo, demoRested, looping: loopHandle != null, restPending: restTimer != null, playing: plays.playing(), menuAsks, tones: tones?.state() || null }),
+        demo, demoRested, looping: loop.running(), restPending: restTimer != null, playing: plays.playing(), menuAsks, tones: tones?.state() || null }),
       __step: (dt) => (dead ? [] : advance(dt)),
       init() {
         const doc = mount.ownerDocument;
@@ -538,7 +521,7 @@ registerModule(
           + `<path data-moon d="M1.5 -4.8A5 5 0 1 0 4.9 1.2A4.2 4.2 0 0 1 1.5 -4.8Z" fill="${NIGHT.moon}"/>`
           + `<g data-far fill="${NIGHT.far}"></g><g data-towers></g><g data-planks></g><g data-plank></g><g data-man></g></svg>`
           + '<div class="ll-paused" data-paused hidden><span>Paused</span></div></div>'
-          + '<div class="ll-controls" data-controls><button type="button" class="ll-btn" data-act="press">Plank</button></div>'
+          + '<div class="ll-controls" data-controls><button type="button" class="gs-btn gs-small ll-btn" data-act="press">Plank</button></div>'
           + '<div class="ll-bar"><p class="ll-say" role="status" aria-live="polite"></p><p class="ll-score" data-score hidden></p></div>'
           + '</div><div data-start-host hidden></div></div>';
         const q = (s) => mount.querySelector(s);
@@ -575,7 +558,7 @@ registerModule(
           const was = cfg;
           applyCfg(s || {});
           if (!started && (demoWanted() !== demo || cfg.level !== was.level || cfg.lamps !== was.lamps)) { toStartScreen(); return; }
-          syncAudio(); render(); ensureLoop();
+          syncAudio(); render(); loop.ensure();
         });
 
         bus.subscribe(`${GAME}/press`, () => press());
@@ -593,15 +576,15 @@ registerModule(
       onHide() {
         hidden = true;
         if (started && !paused && !idle) { paused = true; plays.pause(); }
-        stopLoop(); syncAudio(); render();
+        loop.stop(); syncAudio(); render();
         try { state?.flush?.(); } catch { /* nothing to do */ }
       },
-      onShow() { hidden = false; measure(); cam = null; syncAudio(); render(); ensureLoop(); },
+      onShow() { hidden = false; measure(); cam = null; syncAudio(); render(); loop.ensure(); },
       settingsChoices: () => musicHost?.settingsChoices?.() || {},
       destroy() {
         try { unSpeaker?.(); } catch { /* gone */ }
         dead = true;
-        clearRest(); stopLoop();
+        clearRest(); loop.stop();
         mount.removeEventListener('pointerdown', onPointerDown);
         mount.removeEventListener('keydown', onKey);
         for (const h of [plays, tones, musicHost, score, ledger]) { try { h?.destroy?.(); } catch { /* gone */ } }

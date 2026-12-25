@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>game_kit — what every small game does the same</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>game_kit.js: the loop, every way to press, hiding and tidying up</h1>
+<p>Its clock is turned by hand, so no frames are needed. The games that use it have their own suites.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { harness } from './quiz_test_rig.js';
+import { createGameKit, createGameLoop, gameClock, readSettings, reducedMotionOf } from '../game_kit.js';
+import { PLAY_STATE_TOPIC, START_LINES } from '../game_start.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { memoryState } from '../memory_state.js';
+import { createBus } from '../bus.js';
+
+const { check, section, finish } = harness();
+
+// A clock turned by hand: turn(ms) moves it on and draws the frame that was asked for.
+function handClock() {
+  let t = 0, asked = null, n = 0;
+  return { now: () => t, request: (cb) => { asked = cb; return ++n; }, cancel: () => { asked = null; },
+    turn(ms) { t += ms; const cb = asked; asked = null; cb?.(t); }, waiting: () => !!asked };
+}
+
+try {
+  section('the loop: only while something moves');
+  {
+    const clock = handClock(), seen = [];
+    let on = false;
+    const loop = createGameLoop({ clock, moving: () => on, step: (dt) => seen.push(dt), maxMs: 250 });
+    loop.ensure();
+    check('nothing moves: no frame is asked for', !clock.waiting() && !loop.running());
+    on = true; loop.ensure(); loop.ensure();
+    check('it runs once something does', clock.waiting() && loop.running());
+    clock.turn(500); clock.turn(16); clock.turn(9000);
+    check('*** the first frame is 0 ms, and a stalled tab counts for no more than maxMs ***', seen.join() === '0,16,250', seen.join());
+    on = false; clock.turn(16);
+    check('it stops by itself, and does not step a game that stopped', !loop.running() && seen.length === 3);
+    on = true; clock.turn(5000); loop.ensure(); clock.turn(16);
+    check('...and after a rest it starts from 0 again', seen.at(-1) === 0, seen.join());
+    loop.stop();
+    check('stop() gives the frame back', !clock.waiting() && !loop.running());
+    let twice = 0;
+    const again = createGameLoop({ clock, moving: () => true, step: () => { twice++; again.stop(); again.ensure(); } });
+    again.ensure(); clock.turn(16);
+    check('a step that stops and starts the loop leaves one frame waiting, not two', twice === 1 && again.running());
+    again.stop();
+  }
+
+  section('the clock, the motion question and the settings');
+  {
+    const mine = handClock();
+    check('the host\'s clock when it gives one', gameClock({ clock: mine }) === mine);
+    const own = gameClock({});
+    check('else the browser\'s', own.now() > 0 && typeof own.request === 'function' && typeof own.cancel === 'function');
+    const ctx = { reducedMotion: true }, ask = reducedMotionOf(ctx);
+    const first = ask(); ctx.reducedMotion = false;
+    check('*** less motion is asked each time, so a change is seen ***', first === true && ask() === false);
+    check('with no word from the host, it is still yes or no', typeof reducedMotionOf({})() === 'boolean');
+    const s = readSettings({ speed: 1, sounds: true }, { sounds: false, stats: { hits: 3 }, ownScore: 'hide' });
+    check('settings: the saved one over the default, and nothing else in the row but ownScore',
+      JSON.stringify(s) === '{"speed":1,"sounds":false,"ownScore":"hide"}', JSON.stringify(s));
+    check('an empty row, or none, is the defaults', readSettings({ a: 1 }, null).a === 1 && readSettings({ a: 1 }, {}).a === 1);
+  }
+
+  // A game with nothing in it but its edges.
+  const HOST = document.getElementById('host');
+  function rig({ saved = {}, options = {}, ctx: more = {} } = {}) {
+    const mount = document.createElement('div');
+    mount.innerHTML = '<div tabindex="0" class="g"><b class="spot">spot</b><p class="say"></p><p class="score"></p><div class="start"></div></div>';
+    HOST.append(mount);
+    const bus = createBus(), state = memoryState(saved), clock = handClock(), log = [], plays = [];
+    bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p.playing));
+    const g = { started: false, paused: false, dt: 0 };
+    const $ = (c) => mount.querySelector(c);
+    const kit = createGameKit({ mount, bus, state, clock, instanceId: 'k', makeAudioContext: () => createFakeAudioContext(), ...more }, {
+      game: 'kit_game', label: 'Kit', started: () => g.started, paused: () => g.paused, moving: () => g.started && !g.paused,
+      step: (dt) => { g.dt += dt; },
+      press: () => { log.push('press'); g.started = true; g.paused = false; kit.loop.ensure(); kit.render(); },
+      pause: () => { log.push('pause'); g.paused = true; kit.loop.stop(); }, resume: () => { log.push('resume'); g.paused = false; },
+      render: () => kit.render(), ...options });
+    kit.render = () => kit.words({ start: $('.start'), say: $('.say'), score: $('.score') },
+      { line: 'Go on.', own: 'Hits: 2', ownScore: 'show', total: 2, detail: '' });
+    kit.open($('.g'), () => { log.push('started by itself'); g.started = true; });
+    const key = (k, o = {}) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true, ...o }); $('.g').dispatchEvent(e); return e.defaultPrevented; };
+    const click = (c = '.spot') => $(c).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    return { mount, bus, state, clock, log, plays, g, kit, $, key, click, done() { kit.ends.destroy(); mount.remove(); } };
+  }
+
+  section('it waits for Start, and says so');
+  {
+    const r = rig();
+    check('Start shows, with its line, and no score yet', !!r.$('[data-start]') && !r.$('.start').hidden && r.$('.say').textContent === START_LINES.still && r.$('.score').hidden);
+    check('the shell is told it is not playing', r.plays.at(-1) === false);
+    r.click();
+    check('a press starts it: Start is gone, words and score are there',
+      r.log.join() === 'press' && !r.$('.start').firstChild && r.$('.say').textContent === 'Go on.' && r.$('.score').textContent === 'Hits: 2');
+    r.done();
+    const a = rig({ saved: { autostart: true } });
+    check('*** a panel set to start by itself does ***', a.log.join() === 'started by itself');
+    a.done();
+  }
+
+  section('every way to press is one press');
+  {
+    const r = rig();
+    r.click(); r.key('Enter'); r.key('ArrowDown'); r.bus.publish('kit_game/press', {});
+    check('a click, Enter, Down and the switch', r.log.join() === 'press,press,press,press', r.log.join());
+    r.log.length = 0;
+    check('*** Space is left to the screen, and a held key is one press ***', !r.key(' ') && !r.key('Enter', { repeat: true }) && r.log.length === 0);
+    check('the arrows are left alone by a game that has no use for them', !r.key('ArrowRight') && r.log.length === 0);
+    r.key('Escape'); r.bus.publish('kit_game/back', {}); r.bus.publish('kit_game/back', {});
+    check('Escape pauses, Back goes on and pauses again', r.log.join() === 'pause,resume,pause', r.log.join());
+    r.done();
+  }
+
+  section('a game that is moved by hand, and one where a spot means something');
+  {
+    const went = [];
+    let arrows = true;
+    const r = rig({ options: { moveBy: (d) => went.push(d), arrows: () => arrows, tap: (e) => e.target.className === 'spot' && went.push('spot') } });
+    r.key('ArrowRight'); r.key('ArrowLeft'); r.bus.publish('kit_game/next', {}); r.bus.publish('kit_game/prev', {});
+    check('the arrows, Next and Previous move it', went.join() === '1,-1,1,-1', went.join());
+    arrows = false;
+    check('...the arrows only while the game allows them', !r.key('ArrowRight') && went.length === 4);
+    r.click('.spot');
+    check('a tap that was dealt with is not a press as well', went.at(-1) === 'spot' && r.log.length === 0);
+    r.click('.say');
+    check('...and any other is', r.log.join() === 'press');
+    r.done();
+  }
+
+  section('*** hidden, it stops; closed, it leaves nothing behind ***');
+  {
+    const r = rig();
+    r.click(); r.clock.turn(16); r.clock.turn(16);
+    check('it moves', r.g.dt === 16 && r.clock.waiting(), String(r.g.dt));
+    r.kit.ends.onHide();
+    check('hidden: no frames, and the shell is told', !r.clock.waiting() && !r.kit.moving() && r.plays.at(-1) === false);
+    r.kit.ends.onShow();
+    check('shown again: it goes on', r.clock.waiting() && r.kit.moving());
+    r.kit.ends.destroy();
+    r.log.length = 0; r.click(); r.key('Enter');
+    check('closed: no frame, no sound, no score, and a press does nothing', !r.clock.waiting() && r.kit.dead && r.kit.tones === null && r.kit.score === null && r.log.length === 0);
+    r.mount.remove();
+  }
+} catch (err) { check('no exception', false, err.stack || err.message); }
+finish();
+</script>
+</body>
+</html>

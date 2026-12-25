@@ -33,10 +33,9 @@
 import { registerModule } from '../module.js';
 import { keepStats } from '../kept_stats.js';
 import { scanField, whenScanning } from '../walk_light.js';
-import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
-import { createGameTones } from '../game_tones.js';
-import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
-  ensureStartStyle, startOverlayHtml } from '../game_start.js';
+import { ownScoreField } from '../score_source.js';
+import { createGameKit, readSettings } from '../game_kit.js';
+import { autostartFields, START_VOICE, ensureStartStyle } from '../game_start.js';
 import { DEFAULT_PALETTE } from '../color_picker.js';
 import { drawCharacters, poolSvg } from '../character_pool.js';
 
@@ -197,26 +196,18 @@ registerModule(
     description: 'Paint a drawing one part at a time. Choose a pot for each part. No color is wrong. One switch can play.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
   (ctx) => {
-    const { mount, bus, state } = ctx;
+    const { mount, state } = ctx;
     const rand = ctx.rand || Math.random;
-    const clock = ctx.clock || { now: () => performance.now(), request: (cb) => requestAnimationFrame(cb), cancel: (h) => cancelAnimationFrame(h) };
-    const reducedMotion = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
 
     let cfg = { ...DEFAULTS };
-    let started = false, paused = false, idle = true, armed = false, dead = false, hidden = false;
+    let started = false, paused = false, idle = true, armed = false;
     let pic = 0, fills = [], potClock = 0, quietMs = 0, doneLeft = 0, finished = 0, surpriseAt = 0, fresh = -1, line = '';
     let visitor = null, kind = '';
-    let loop = null, last = null;
     let root = null, easelEl = null, potsEl = null, sayEl = null, scoreEl = null, btnEl = null, startEl = null, visitorEl = null;
-    let score = null, tones = null;
     let hand = false, over = -1;                     // the light is being moved by hand; the pot a mouse is on
     const scans = () => whenScanning(ctx, cfg.lightMoves);
     const lightOn = () => cfg.howColour === 'pick' && (hand || scans());
-    const plays = createPlayWatch(bus, ctx);
-    const motionOn = () => cfg.motion === 'on' || (cfg.motion === 'auto' && !reducedMotion());
+    const motionOn = () => cfg.motion === 'on' || (cfg.motion === 'auto' && !kit.reducedMotion());
     const pots = () => potsFor(cfg.pots);
     const picture = () => PICTURES[pic % PICTURES.length];
     const complete = () => nextPart(fills) < 0;
@@ -224,22 +215,17 @@ registerModule(
 
     function newPicture(i) { pic = ((i % PICTURES.length) + PICTURES.length) % PICTURES.length; fills = picture().parts.map(() => null); potClock = 0; fresh = -1; visitor = null; kind = ''; }
 
-    function sound(freq, ms) { if (cfg.sounds && armed && tones) tones.tone(freq, ms, { type: 'sine', level: 0.6 }); }
-    function syncAudio() { tones?.setActive(!dead && !hidden && armed && started && !paused && !idle && !!cfg.sounds); }
+    function sound(freq, ms) { if (cfg.sounds && armed) kit.tones?.tone(freq, ms, { type: 'sine', level: 0.6 }); }
+    function syncAudio() { kit.tones?.setActive(!kit.dead && !kit.hidden && armed && started && !paused && !idle && !!cfg.sounds); }
 
     // The loop runs only while something moves: the pots taking turns, or a finished picture's wait.
-    const moving = () => !dead && !hidden && started && !paused && !idle && ((cfg.howColour === 'pick' && !complete()) || doneLeft > 0);
-    function ensureLoop() { if (loop == null && moving()) { last = null; loop = clock.request(frame); } }
-    function stopLoop() { if (loop != null) { try { clock.cancel(loop); } catch { /* gone */ } } loop = null; last = null; }
-    function frame() {
-      loop = null;
-      const t = clock.now();
-      const dt = last == null ? 0 : Math.min(250, t - last);
-      last = t; step(dt);
-      if (moving()) loop = clock.request(frame); else last = null;
-    }
+    // Start, every way to press, the motion loop, the sounds, the score, hiding and tidying up: game_kit.js.
+    const kit = createGameKit(ctx, { game: GAME, label: SCORE_LABEL, autostart: DEFAULTS.autostart,
+      started: () => started, paused: () => paused, moving: () => started && !paused && !idle && ((cfg.howColour === 'pick' && !complete()) || doneLeft > 0),
+      step, press: () => press(), pause, resume, render, syncAudio, moveBy, arrows: () => !scans(), tap });
+    const { plays, loop } = kit;
     function step(dt) {
-      if (dead || hidden || !started || paused || idle) return;
+      if (kit.dead || kit.hidden || !started || paused || idle) return;
       const before = lit();
       const wait = doneLeft;
       if (complete()) { doneLeft = Math.max(0, doneLeft - dt); if (doneLeft === 0) line = 'Press for the next picture.'; }
@@ -271,9 +257,9 @@ registerModule(
     }
 
     function press(pot = null) {
-      if (dead) return;
+      if (kit.dead) return;
       if (idle && started && !paused && pot != null) idle = false;      // chosen on purpose: it wakes and paints
-      if (!armed) { armed = true; tones?.resume?.(); }
+      if (!armed) { armed = true; kit.tones?.resume?.(); }
       plays.active();
       quietMs = 0;
       if (!started) { started = true; idle = false; line = `Paint ${picture().name}. Start with the ${picture().parts[nextPart(fills)][0]}.`; }
@@ -284,24 +270,24 @@ registerModule(
         else { newPicture(pic + 1); line = `Paint ${picture().name}. Start with the ${picture().parts[0][0]}.`; save(); }
       } else if (pot == null && cfg.howColour === 'pick' && !lightOn()) hand = true;      // nothing is lit yet: the first press shows the light
       else paint(pot);
-      syncAudio(); render(); ensureLoop();
+      syncAudio(); render(); loop.ensure();
     }
     /** next / prev: with the pots taking turns, a press; by hand, they move the light. */
     function moveBy(d) {
-      if (dead) return;
+      if (kit.dead) return;
       if (scans() || cfg.howColour !== 'pick' || !started || paused || idle || complete()) { press(); return; }
       const n = pots().length;
       if (hand) potClock = ((lit() + d + n) % n) * cfg.potMs; else hand = true;
-      quietMs = 0; plays.active(); render(); ensureLoop();
+      quietMs = 0; plays.active(); render(); loop.ensure();
     }
-    function pause() { if (dead || !started || paused) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); stopLoop(); syncAudio(); render(); }
+    function pause() { if (kit.dead || !started || paused) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); loop.stop(); syncAudio(); render(); }
     function resume() { if (paused || !started) press(); }
     function save() { try { state?.set?.({ stats: { finished }, picture: { pic, fills: [...fills] } }); } catch (err) { console.error(`${GAME}: save`, err); } }
 
     // ---- drawing ------------------------------------------------------------------------------------------------------
     const hexOf = (id) => DEFAULT_PALETTE.find((c) => c.id === id)?.hex || null;
     function render() {
-      if (dead || !root) return;
+      if (kit.dead || !root) return;
       const P = picture(), now = nextPart(fills), playing = started && !paused && !idle;
       const at = !playing || cfg.howColour !== 'pick' || now < 0 ? -1 : lightOn() ? lit() : over;      // the pot whose color is tried on
       const preview = pots()[at]?.hex || null;
@@ -326,38 +312,28 @@ registerModule(
         potsEl.setAttribute('aria-label', L >= 0 ? `Lit: ${pots()[L].name}` : 'Paint pots');
       }
       if (visitorEl) { const show = now < 0 && visitor; visitorEl.hidden = !show; if (show && visitorEl.dataset.who !== visitor.id) { visitorEl.dataset.who = visitor.id; visitorEl.innerHTML = poolSvg(visitor.id, { pose: 'wave', face: 'happy', animated: motionOn() }); } }
-      if (startEl) { startEl.hidden = started; if (!started && !startEl.firstChild) startEl.innerHTML = startOverlayHtml({ note: false }); }
       if (btnEl) btnEl.hidden = !started || !(now < 0 || cfg.howColour !== 'pick' || lightOn());
-      const words = started ? line : START_LINES.still;
-      if (sayEl && sayEl.textContent !== words) sayEl.textContent = words;
-      const own = started && showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
-      if (scoreEl) { const txt = own ? `Pictures painted: ${finished}` : ''; if (scoreEl.textContent !== txt) scoreEl.textContent = txt; scoreEl.hidden = !txt; }
-      try { score?.set(finished, { detail: `Parts painted: ${fills.filter(Boolean).length} of ${fills.length}` }); } catch (err) { console.error(`${GAME}: score`, err); }
+      kit.words({ start: startEl, say: sayEl, score: scoreEl }, { line, ownScore: cfg.ownScore,
+        own: `Pictures painted: ${finished}`, total: finished, detail: `Parts painted: ${fills.filter(Boolean).length} of ${fills.length}` });
       fresh = -1;
     }
 
-    const onPointer = (e) => { if (dead || !mount.contains(e.target)) return; e.preventDefault(); try { root?.focus?.({ preventScroll: true }); } catch { /* not focusable */ }
+    // A click on a pot paints with it. Without the light, a click on nothing in particular paints nothing.
+    function tap(e) {
       const pot = e.target?.closest?.('[data-pot]');
-      if (pot && (!scans() || !started) && cfg.howColour === 'pick') { hand = false; press(Number(pot.dataset.pot)); return; }
-      // Without the light, a click on nothing in particular paints nothing.
-      if (!scans() && cfg.howColour === 'pick' && started && !paused && !idle && !complete() && !btnEl?.contains(e.target)) { quietMs = 0; return; }
-      press();
-    };
+      if (pot && (!scans() || !started) && cfg.howColour === 'pick') { hand = false; press(Number(pot.dataset.pot)); return true; }
+      if (!scans() && cfg.howColour === 'pick' && started && !paused && !idle && !complete() && !btnEl?.contains(e.target)) { quietMs = 0; return true; }
+      return false;
+    }
     const onOver = (e) => {
       const pot = e.type === 'pointerover' ? e.target?.closest?.('[data-pot]') : null;
       const i = pot ? Number(pot.dataset.pot) : -1;
       if (i !== over) { over = i; if (!lightOn()) render(); }
     };
-    const onKey = (e) => {
-      if (dead || e.repeat) return;
-      if (e.key === 'Escape' && started) { e.preventDefault(); e.stopPropagation(); pause(); return; }
-      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !scans()) { e.preventDefault(); e.stopPropagation(); moveBy(e.key === 'ArrowRight' ? 1 : -1); return; }
-      if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); press(); }
-    };
 
     return {
       __probe: () => ({ stats: { finished }, started, paused, idle, armed, pic, fills: [...fills], lit: lit(), hand, potClock, quietMs, doneLeft, finished,
-        visitor: visitor?.id || null, looping: loop != null, cfg: { ...cfg }, playing: plays.playing() }),
+        visitor: visitor?.id || null, looping: loop.running(), cfg: { ...cfg }, playing: plays.playing() }),
       __step: (dt) => step(dt),
       init() {
         const doc = mount.ownerDocument || document;
@@ -376,16 +352,9 @@ registerModule(
         sayEl = mount.querySelector('.pp-say');
         scoreEl = mount.querySelector('[data-score]');
         startEl = mount.querySelector('[data-start-host]');
-        mount.addEventListener('pointerdown', onPointer);
-        mount.addEventListener('keydown', onKey);
         for (const ev of ['pointerover', 'pointerout']) potsEl.addEventListener(ev, onOver);
-        score = createScoreSource(bus, { source: GAME, label: SCORE_LABEL, instance: ctx.instanceId || null, onShownChange: () => render() });
-        tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,
-          ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext } : {}) });
         const apply = (s = {}) => {
-          const next = { ...DEFAULTS };
-          for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
-          if (s.ownScore !== undefined) next.ownScore = s.ownScore;
+          const next = readSettings(DEFAULTS, s);
           if (s.stats && typeof s.stats === 'object') ({ finished } = keepStats({ finished }, s.stats));   // whenever the row arrives
           cfg = next;
         };
@@ -400,29 +369,10 @@ registerModule(
         };
         bringBack(saved.picture);
         // ...also when the row arrives after the game opened, unless somebody has begun painting
-        state?.subscribe?.((s) => { apply(s || {}); if (!started) bringBack(s?.picture); syncAudio(); render(); ensureLoop(); });
-        bus.subscribe(`${GAME}/press`, () => press());
-        bus.subscribe(`${GAME}/next`, () => moveBy(1));
-        bus.subscribe(`${GAME}/prev`, () => moveBy(-1));
-        bus.subscribe(`${GAME}/back`, () => (paused ? resume() : pause()));
-        bus.subscribe(`${GAME}/pause`, () => pause());
-        bus.subscribe(`${GAME}/resume`, () => resume());
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) {
-          started = true; idle = true; line = 'Press to paint.';
-        } else plays.pause();
-        render();
+        state?.subscribe?.((s) => { apply(s || {}); if (!started) bringBack(s?.picture); syncAudio(); render(); loop.ensure(); });
+        kit.open(root, () => { started = true; idle = true; line = 'Press to paint.'; });
       },
-      onResize() { render(); },
-      onHide() { hidden = true; if (started && !paused) plays.pause(); stopLoop(); syncAudio(); try { state?.flush?.(); } catch { /* nothing */ } },
-      onShow() { hidden = false; syncAudio(); render(); ensureLoop(); },
-      destroy() {
-        dead = true; stopLoop();
-        mount.removeEventListener('pointerdown', onPointer);
-        mount.removeEventListener('keydown', onKey);
-        try { plays.destroy(); } catch { /* gone */ }
-        try { tones?.destroy(); } catch { /* gone */ } tones = null;
-        try { score?.destroy(); } catch { /* gone */ } score = null;
-      },
+      ...kit.ends,
     };
   },
 );

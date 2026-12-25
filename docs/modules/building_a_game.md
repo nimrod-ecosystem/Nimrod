@@ -35,6 +35,20 @@ the scanning order and an audit all read it, and the audit is how a communicatio
 found once. A
 second place for the same fact would be a second place to forget.
 
+## Copy your game, import the rest
+
+What you copy is what makes your game yours: its rules, its drawing, its words. Everything a small game does the same as
+every other is imported, so a fix to it reaches your game too:
+
+- **`game_kit.js`**: waiting for Start, every way to press (a click, a touch, Enter, Down, a switch, a word), Escape and
+  Back, the motion loop, the sounds, the line of words and the score, hiding and tidying up. `createGameKit` is all of it. A
+  game with its own way of pressing can take only the pieces it wants (`createGameLoop`, `gameClock`, `reducedMotionOf`,
+  `readSettings`).
+- **Buttons**: class `gs-btn` for Start, `gs-btn gs-small` or `n-btn is-game` for the others. Size, colour and focus ring
+  are done.
+- **Anything else**: `web/server/register.py --find <words>` says whether it is already built. `test_one_version.py` points
+  out a new copy of a part that exists.
+
 ## The house rules, which the template already follows
 
 Keep them in your game. Each is argued in the file named.

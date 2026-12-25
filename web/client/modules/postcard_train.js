@@ -19,6 +19,7 @@
 // THE LIGHT STARTS on the best way when the best way is being shown (the easy level), so a quick press is a good one, and on
 // the left-most way otherwise, so the light gives nothing away.
 
+import { reducedMotionOf } from '../game_kit.js';
 import { registerModule } from '../module.js';
 import { scanField, whenScanning } from '../walk_light.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD } from '../input_speech.js';
@@ -136,10 +137,7 @@ registerModule(
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (fn, ms) => setTimeout(fn, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
     const clock = ctx.clock || { now: () => performance.now(), request: (cb) => requestAnimationFrame(cb), cancel: (h) => cancelAnimationFrame(h) };
-    const still = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const still = reducedMotionOf(ctx);
 
     let cfg = { ...DEFAULTS };
     let phase = 'cover';         // cover | choose | move | done | read

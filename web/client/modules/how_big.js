@@ -9,6 +9,7 @@
 //   * REDUCED MOTION: the next picture is simply there. Nothing slides, and nothing flashes either way.
 //   * Where it is, is kept on the panel's own row, so a reload carries on.
 
+import { reducedMotionOf } from '../game_kit.js';
 import { registerModule } from '../module.js';
 import { createControlWalk } from '../control_walk.js';
 import { drawHowBig } from '../how_big_draw.js';
@@ -91,10 +92,7 @@ registerModule(
     const setT = typeof ctx.setTimer === 'function' ? ctx.setTimer : (f, ms) => setTimeout(f, ms);
     const clearT = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (h) => clearTimeout(h);
     const clock = ctx.clock || { now: () => performance.now(), request: (f) => requestAnimationFrame(f), cancel: (h) => cancelAnimationFrame(h) };
-    const still = () => {
-      if (typeof ctx.reducedMotion === 'boolean') return ctx.reducedMotion;
-      try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
-    };
+    const still = reducedMotionOf(ctx);
     let cfg = hbConfig(), at = 0, dir = 1, u = 0, from = 0, began = 0, frame = null, timer = null, dead = false, hidden = false;
     let picEl = null, canvasEl = null, cardEl = null, walk = null, drawn = '';
 
