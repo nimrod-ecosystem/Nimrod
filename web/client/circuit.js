@@ -267,6 +267,9 @@ function pathBuild(name, n) {
  *   level with the top is about 9 mm of body, then legs of 23 mm or more, so they come out about 17 mm below. A jumper's end
  *   (about 14 mm, half of it past the leg) and a bend in the wire make that about 35 mm. Over the breadboard, which is 9 mm and has wires
  *   standing in it, there is not room for both: so it goes under a part of the board with no lights.
+ *   IN A HOLLOW DOWEL (conn_10_collar_led5, a draft) the LED's rim is level with the underside, so its legs start 17 mm lower and
+ *   straight ones would need about 42 mm. Bent flat, they need far less: hence that step. Its 5.4 and 6.3 mm bores fit
+ *   Vishay's TLHR540x drawing: body 5 +/- 0.15, rim 5.8 +/- 0.1 (8.7 mm tall, from a seller's listing).
  */
 export const PATH_REAL = Object.freeze({
   parts: Object.freeze([
@@ -279,12 +282,13 @@ export const PATH_REAL = Object.freeze({
     { n: PATH_PINS.length, what: 'Path squares with a hole for the LED', note: 'A Nimrod 10 mm plate on a 5 mm base has a 10 mm hole through every 40 mm. Cardboard works for a first try.' },
     { n: 4, what: '40 mm Nimrod bricks', note: 'One under each corner, to make room for the wires. A big board needs more.' },
     { n: 1, what: 'Roll of tape', note: 'A 5 mm LED is loose in a 10 mm hole. Wrap tape round it until it stays.' },
+    { n: PATH_PINS.length, what: 'Hollow Nimrod dowels, in place of the tape', note: 'Not tested yet: nobody has printed or fitted one. It joins the plate to the base and holds the LED too. Measure one of your LEDs and print one dowel first.' },
   ]),
   steps: Object.freeze([
     'Make it work here first. Then copy it hole for hole, with the USB cable unplugged.',
     'Push each wire’s female end onto the ESP32’s pin, and its male end into the breadboard.',
     'Leave the LEDs out of the breadboard. Put each one in its square, and run two jumpers from its legs to the two holes where it stands here. The long leg goes to the row F hole.',
-    'Push each LED up from below, and keep its two bare legs apart. A dowel cannot share its hole, so a piece on a lit square just sits there. Leave its hole open, or print it thin and pale so the light shows through.',
+    'Push each LED up from below, and keep its two bare legs apart. An ordinary dowel cannot share its hole, so a piece on a lit square just sits there. In a hollow dowel, bend the legs flat to the side, or they are too long for the space underneath.',
     'Keep the breadboard, the ESP32 and the corner bricks away from the lit squares. The LED legs and wires hang down about 35 mm there.',
     'Put the code on the ESP32. When it starts, each square lights once in order, so a loose wire shows.',
   ]),
