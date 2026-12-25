@@ -193,6 +193,24 @@ const settle = async () => { for (let i = 0; i < 6; i += 1) await tick(); };
     && J(log) === J(['unmount:voice:calculator', 'hide:false', 'focus:p1']) && focusId === 'p1' && live().length === 0, J(log));
   check('...and the lap and the phrases are the dashboard\'s again', J(host.ring([{ id: 'p1' }])) === J([{ id: 'p1' }]) && host.backTable() === null);
 
+  section('*** chosen on a page: a button back to it (row 2.767) ***');
+  host.handle({ module: 'calculator', place: 'full', backTo: 'Game jam' });
+  await settle();
+  const backBtn = () => box()?.querySelector('[data-voice-back]');
+  check('*** a button names the page, in its own row above the module ***', backBtn()?.textContent.includes('Game jam') && host.current()?.backTo === 'Game jam'
+    && box().querySelector('.k-voiceback').getBoundingClientRect().bottom <= box().querySelector('.k-mod').getBoundingClientRect().top + 1, box()?.outerHTML.slice(0, 300));
+  host.barCarries(true);
+  check('...it steps aside while the bar shows one, and the module takes the room', box().querySelector('.k-voiceback').hidden
+    && Math.abs(box().querySelector('.k-mod').getBoundingClientRect().top - box().getBoundingClientRect().top) < 2);
+  host.barCarries(false);
+  check('...and is back the moment no bar does', !box().querySelector('.k-voiceback').hidden);
+  backBtn().click();
+  check('*** pressed: it goes, and the page is there again ***', !box() && !host.current());
+  host.handle({ module: 'calculator', place: 'full' });
+  await settle();
+  check('asked for by voice: no button, as before', !!box() && !backBtn());
+  host.close('test');
+
   section('*** a place named ***');
   vals = { voiceOpenCorner: 'tl' };
   log.length = 0;

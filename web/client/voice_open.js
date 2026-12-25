@@ -255,7 +255,13 @@ function ensureCss(doc) {
   s.id = CSS_ID;
   // Full screen, the corner clock and the mirror step aside (as a panel made bigger to the screen has them do).
   s.textContent = `.kiosk[data-voice-open="full"] .k-mirror,.kiosk[data-voice-open="full"] .k-clock{visibility:hidden}
-.k-voiceview>.k-mod{position:absolute;inset:0}`;
+.k-voiceview>.k-mod{position:absolute;inset:0}
+.view.v-docked>.k-voiceview{grid-row:2/3;grid-column:1/2}
+.k-voiceback{position:absolute;left:0;right:0;top:0;height:52px;display:flex;align-items:center;gap:12px;padding:4px 8px;box-sizing:border-box}
+.k-voiceback[hidden]{display:none}
+.k-voiceback:not([hidden])+.k-mod{top:52px}
+.k-voiceback button{min-height:44px;padding:4px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
+.k-voiceback span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}`;
   doc.head.append(s);
 }
 
@@ -279,6 +285,7 @@ function ensureCss(doc) {
 export function createVoiceOpen({
   bus = null,
   parent = () => null,
+  inside = () => null,
   before = () => null,
   zIndex = 400,
   doc = (typeof document !== 'undefined' ? document : null),
@@ -371,6 +378,8 @@ export function createVoiceOpen({
   /** What a SPEECH_OPEN_TOPIC request does. Returns what happened, for a suite. */
   function handle(req) {
     const r = req && typeof req === 'object' ? req : {};
+    // (row 2.767) `backTo`: the name of the page this was chosen on, so there is a button back to it (see mountView).
+    const backTo = typeof r.backTo === 'string' ? r.backTo.replace(/\s+/g, ' ').trim().slice(0, 40) : '';
     // (row 2.767) A panel that asks can tell somebody is here to answer (the game jam's Play: a page with no screen shell
     // opens the game's own page instead).
     if (typeof r.claim === 'function') { try { r.claim(); } catch (err) { console.error('voice open: claim', err); } }
@@ -390,7 +399,7 @@ export function createVoiceOpen({
     if (isGame(m) && typeof play === 'function') {
       let res = null;
       // play_as.js calls `open` back for it; the name and the settings asked for ride along to that call.
-      pending = asked || settings || stay ? { type: entry.type, name: asked || null, settings, stay } : null;
+      pending = asked || settings || stay || backTo ? { type: entry.type, name: asked || null, settings, stay, backTo } : null;
       try { res = play(entry.type, place); } catch (err) { console.error('voice open: play', err); res = null; }
       pending = null;
       // null: play_as.js has no entry for it (every name of it is a fixed route's) - it is opened plainly below.
@@ -406,7 +415,7 @@ export function createVoiceOpen({
         return done({ opened: false, why: 'here', type: entry.type, id: recs[0].id }, fill(L.here, { name: entry.name }));
       }
     }
-    const res = open(entry.type, { place, name: asked || entry.name, settings, stay });
+    const res = open(entry.type, { place, name: asked || entry.name, settings, stay, backTo });
     last = { opened: !!res.ok, why: res.why || null, type: entry.type, place, opening: !!res.ok, line: null };
     return last;
   }
@@ -416,7 +425,7 @@ export function createVoiceOpen({
    * line to say instead of "Opening <name>." (play_as's read-back, when players were named); `quiet`: say nothing.
    * Returns { ok, why?, ready } at once: `ready` resolves to the mounted record, or null when it did not open (said why).
    */
-  function open(type, { place = null, name = null, line = null, quiet = false, settings = null, stay = false } = {}) {
+  function open(type, { place = null, name = null, line = null, quiet = false, settings = null, stay = false, backTo = '' } = {}) {
     if (torn) return { ok: false, why: 'gone', ready: Promise.resolve(null) };
     const o = opts();
     // (row 2.425) Through play_as.js, a scene's name and settings come from the request it was handling.
@@ -427,6 +436,7 @@ export function createVoiceOpen({
     // here too, the dashboard comes back by itself; AGAINST, and it wins, a Yes/no board picked from a scene would close
     // under somebody who has not needed it for two minutes. Every way back below (said, the bar, Back) still works.
     const keep = stay || pend?.stay === true;
+    const back = backTo || pend?.backTo || '';
     const where = placeFor(place, o);
     if (!where) { speak(fill(L.notHere, { name: nm })); return { ok: false, why: 'off', ready: Promise.resolve(null) }; }
     if (typeof mount !== 'function' || !doc || !ask(parent, null)) {
@@ -452,12 +462,18 @@ export function createVoiceOpen({
           : w ? fill(L.openAt, { name: nm, where: w }) : fill(L.open, { name: nm }));
       }
       if (view) close('replaced');
-      return mountView(type, nm, where, fixed, keep);
+      return mountView(type, nm, where, fixed, keep, back);
     })();
     return { ok: true, ready };
   }
 
-  async function mountView(type, nm, where, fixed = null, keep = false) {
+  // *** A BUTTON BACK, WHEN IT WAS CHOSEN ON A PAGE (row 2.767). *** Mike, playing the jam: "there would be no way for the average
+  // user to get out of a game once you open one". Every way back in the header above is something to know; this one can be seen.
+  // The screen's bar carries it as one of the game's buttons (kiosk.js gameBarState); while no bar shows it (`barCarries`), it is
+  // a strip above the module, its own row so it covers nothing. 52 px: a 44 px button and its padding.
+  // ARGUED, only for one chosen on a page: FOR on everything opened, a touch has no words for "go back" either. AGAINST, and it
+  // wins for now: something asked for by voice was asked to fill the screen, and "go back" brings the dashboard back.
+  async function mountView(type, nm, where, fixed = null, keep = false, backTo = '') {
     ensureCss(doc);
     const id = `${VOICE_OPEN_ID_PREFIX}${type}`;
     const b = placeBox(where);
@@ -473,12 +489,30 @@ export function createVoiceOpen({
       + (full ? '' : 'border:2px solid var(--border);border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.35);');
     const host = doc.createElement('div');
     host.className = 'k-mod';
+    let strip = null;
+    if (backTo) {
+      strip = doc.createElement('div');
+      strip.className = 'k-voiceback';
+      const go = doc.createElement('button');
+      go.type = 'button';
+      go.dataset.voiceBack = '';
+      go.textContent = `\u25C2 ${backTo}`;
+      go.setAttribute('aria-label', `Back to ${backTo}`);
+      go.addEventListener('click', () => close('page'));
+      const what = doc.createElement('span');
+      what.textContent = nm;
+      strip.append(go, what);
+      box.append(strip);
+    }
     box.append(host);
     const p = ask(parent, null);
+    // Where it stands: beside the bar when a dashboard gives its bar a row of its own (kiosk.css `.v-docked`), so an open game does
+    // not lie over the bar; the whole screen otherwise. On the screen's own element it covered the bar on Home and the Modules page.
+    const room = ask(inside, null) || p;
     const bf = ask(before, null);
-    if (bf && bf.parentNode === p) p.insertBefore(box, bf); else p.append(box);
+    if (bf && bf.parentNode === room) room.insertBefore(box, bf); else room.append(box);
     try { p.dataset.voiceOpen = full ? 'full' : 'region'; } catch { /* not an element */ }
-    const v = { id, type, name: nm, place: where, box, rec: null, prevFocus: null, timer: null, playing: false, offs: [], stay: !!keep };
+    const v = { id, type, name: nm, place: where, box, rec: null, prevFocus: null, timer: null, playing: false, offs: [], stay: !!keep, backTo: backTo || '', strip };
     try { v.prevFocus = focus?.get?.() || null; } catch { v.prevFocus = null; }
     view = v;
     if (full) { try { hideUnder?.(true); } catch (err) { console.error('voice open: hide the dashboard', err); } }
@@ -581,9 +615,16 @@ export function createVoiceOpen({
     isOpen: () => !!view,
     /** What is open ({ id, type, place, name, from }), or null. `from`: the box it was in before Bigger, if it went full. */
     current: () => (view ? { id: view.id, type: view.type, place: view.place, name: view.name, mounted: !!view.rec,
-      from: view.from || null } : null),
+      from: view.from || null, ...(view.backTo ? { backTo: view.backTo } : {}) } : null),
     /** The mounted record, shaped like a dashboard panel's, or null. */
     rec: () => (view && view.rec ? view.rec : null),
+    /** The bar shows the button back (true), or nothing does and the strip has to (false). kiosk.js gameBarShown says which. */
+    barCarries: (on) => {
+      const s = view?.strip;
+      if (!s || s.hidden === !!on) return;
+      s.hidden = !!on;
+      try { view.rec?.instance?.onResize?.(); } catch { /* the module's own */ }
+    },
     /** The switch lap: while it shows, it is the only stop; else the dashboard's own. */
     ring: (list) => (view ? [{ id: view.id, type: view.type }] : list),
     /** The speech layer's "go back" phrases, only while it shows. */

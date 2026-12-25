@@ -1280,7 +1280,10 @@ function stageNote(isLive, mode) {
 }
 
 function renderDetail(m, isLive, mode) {
-  detailEl.innerHTML = `
+  // (row 2.767) Chosen on another module's page (a game in the Game jam), with nothing there to open it in place: the way back to it.
+  const from = new URLSearchParams(location.search).get('from');
+  const page = from && from !== m.type ? ITEMS.find((c) => c.type === from) : null;
+  detailEl.innerHTML = `${page ? `<p data-back-to><a href="/modules.html?m=${encodeURIComponent(page.type)}">\u25C2 ${esc(titleFor(page, manifests))}</a></p>` : ''}
     <h2>${esc(titleFor(m, manifests))}
       <span class="pill ${esc(m.use)}">${esc(USE[m.use].label)}</span>${m.stage === 'beta'
         ? ` <span class="pill opt" data-beta-pill>${esc(BETA_WORDS.badge)}</span>` : ''}</h2>
@@ -1685,6 +1688,8 @@ async function openSubject(subject, { view = null } = {}) {
       // not placed there, and not added (module_try.js `addIfMissing`): a sandbox has nobody to set the page up for.
       const live = !!mod || !!getManifest(subject)?.livePreview;
       e = await mountEmbeddedKiosk({ stage, user: live ? user : null, type: subject, host: HOME_HOST, profileId: HOME.defaultId, personLook: HOME.look,
+        // Who is looking, for a module only tried: its vote, its ⚙ rows and where its results go are theirs (module_try.js `person`).
+        person: HOME.person?.id ? { personId: HOME.person.id, user, dashboardId: HOME.defaultId || null } : null,
         addIfMissing: false, wrapState: (h, k) => (k === key ? draft.wrap(h, k, isSet) : h) });
     }
     if (mine !== pickSeq) { e?.destroy(); return; }
