@@ -28,6 +28,8 @@ import { sendable } from '../game_room.js';
 import { placePads, isPhonePlayer, createPhonePads } from '../phone_pads.js';
 import { mountPadPage } from '../pad_page.js';
 import * as R from '../party_board.js';
+import { boardFor, SHARED_KEY } from '../party_boards.js';
+import { boardFromMap } from '../brick_board.js';
 import { GAME } from '../modules/party_board.js';
 
 const { check, section, finish } = harness();
@@ -232,6 +234,8 @@ try {
       const e = await phone(hx, 'ph1', bad, GUEST); await until(() => x.host.querySelector('[data-pads-ask]')); const asked = !x.host.querySelector('[data-pads-ask] img');
       tap(x, 'letin'); await until(() => x.host.querySelector('[data-act="phoneout"]')); const joined = !x.host.querySelector('img');
       tap(x, 'phonesdone'); await until(() => x.host.querySelector('[data-act="pick"]')); await until(() => e.buttons().length); await sleep(80);
+      x.host.querySelector('[data-act="look"][data-arg^="phone:"]').click(); const face = x.host.querySelector('[data-act="be"]:not([data-arg="own"]):not([data-arg="initial"])'); face.click(); x.setCfg({ sounds: false }); await sleep(40);
+      check('*** a character picked for a phone\'s player holds, and is not saved here ***', !JSON.stringify(x.stored().looks || {}).includes('phone:') && !!x.host.querySelector('[data-act="look"][data-arg^="phone:"] .pb-face'), JSON.stringify(x.stored().looks));
       e.press('You get'); await until(() => /Mini/.test(e.buttons()[0])); await sleep(120); check('*** a guest chooses what they get, and it holds ***', /Mini/.test(e.buttons()[0]) && /: Mini/.test(x.host.textContent), String(e.buttons())); const setup = !x.host.querySelector('img');
       tap(x, 'start'); await until(() => x.probe().g); const board = !x.host.querySelector('img'); await sleep(50);
       check('*** a guest\'s name is only words on the TV: asking, joined, choosing and playing ***', asked && joined && setup && board && !window.__pwned && /onerror/.test(x.host.textContent), JSON.stringify([asked, joined, setup, board, window.__pwned]));
@@ -277,6 +281,22 @@ try {
     e.page.destroy(); const e2 = await phone(h3, 'ph1', 'Cy', GUEST, keep); await sleep(30);
     check('a reload shows the pass to the room', h3.log.filter((m) => m.kind === 'join').at(-1)?.key === had);
     e2.page.destroy(); q.inst.destroy(); await sleep(20);
+  }
+  section('real dice, and a road that splits');
+  {
+    const row = { build_mine: { ...boardFromMap('>##4##\n#..#.#\n#..#.#\n#B#?##', { name: 'My road' }), id: 'mine' } }, { road } = boardFor('own:mine', row), f = road.findIndex((x) => x.next.length > 1);
+    const hd = hub(), q = tv(hd, { realDice: true }, { makeState: (k) => liveRow(k === SHARED_KEY ? row : {}) }); tap(q, 'phones'); await until(() => hd.room()); const e = await phone(hd, 'ph1', 'Ann'); await until(() => /Joined: Ann/.test(q.host.textContent));
+    tap(q, 'phonesdone'); tap(q, 'start'); await until(() => e.buttons().length === 7);
+    check('with a real die, the phone has the six numbers', e.buttons().length === 7 && e.buttons()[2] === 'I rolled a 3', e.buttons().join());
+    e.press('I rolled a 3'); await until(() => q.probe().g.die === 3); check('*** the number pressed on the phone is the roll ***', q.probe().g.die === 3, String(q.probe().g.die));
+    await until(() => !q.probe().moving);
+    // A road that splits, put in front of this player.
+    const g = q.probe().g;
+    Object.assign(g, { road, board: 'own:mine', phase: 'fork', stepsLeft: 1 }); g.players[0].at = f; q.setCfg({ sounds: false });
+    await until(() => e.buttons().length === 2);
+    check('where the road splits, the phone has the ways', e.buttons().length === 2 && /^A/.test(e.buttons()[0]) && /^B/.test(e.buttons()[1]), e.buttons().join());
+    e.press('B'); await until(() => g.phase !== 'fork'); check('*** and the way pressed is the way taken ***', g.players[0].at === road[f].next[1], String(g.players[0].at));
+    e.page.destroy(); q.inst.destroy(); await sleep(20);
   }
   section('a game with no turns: everybody at once');
   {
