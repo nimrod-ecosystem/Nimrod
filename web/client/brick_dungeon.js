@@ -1,0 +1,99 @@
+// brick_dungeon.js — A SMALL DUNGEON FROM NIMROD BRICKS: TO PRINT FOR A TABLE, AND FOR A GAME TO READ. No DOM.
+//
+// Mike, 2026-12-25: "if people wanted to print out the boards for themselves to match that world, they could". So there is one map,
+// and both come from it: `dungeonBuild` is the pieces (a brick_builder.js build: the builder opens it, brick_joints.js counts it), and
+// `readDungeon` is what a game needs to know. boardPoint (brick_board.js) says where a figure stands in the picture.
+//
+// ONE CELL IS ONE FIGURE. A cell is 40 mm; a tabletop figure's usual round base is 25, and a toy brick figure is 40 tall and narrower.
+// WALLS ARE ONE BRICK HIGH, argued. FOR higher: it looks more like a dungeon. AGAINST: a hand has to reach in between them, and on
+// the screen the near walls hide the floor. Pillars are two high, so it still has some height.
+// THE STANDS are four plates round an empty middle, room for a puzzle such as puzzle.js's four statues. No puzzle is here. Each
+// has an open hole in line with the one under it: with its dowel left out, a knob's shaft could come up through both. Not tried.
+
+import { GRID, newId, normalizeBuild, heightAt } from './brick_builder.js';
+import { cutRuns, basePlates, settleOrder, mapRows } from './brick_board.js';
+
+// One letter a cell:  # wall   P pillar   . floor   D doorway   > the way in   o a stand   x the middle of the stands   $ the prize
+const FLOOR = '#8b8d86'; const WALL = '#565b63'; const WOOD = '#8a6040';
+const MARKS = Object.freeze({ D: [5, WOOD], '>': [5, 'theme1'], o: [10, 'theme3'], x: [5, 'theme4'], $: [5, 'theme5'] });   // [thick mm, color]
+const LETTERS = '#P.D>ox$';
+
+/**
+ * What a map says, for a game: { w, d, walls, doors, stands, start, middle, prize, problems }. Places are { x, z } in cells; the
+ * lists are in reading order. `problems` are sentences, empty when every place can be walked to from the way in. Pure.
+ */
+export function readDungeon(text) {
+  const { rows, w, d, is } = mapRows(text);
+  const all = (letters) => rows.flatMap((r, z) => [...r].flatMap((c, x) => (letters.includes(c) ? [{ x, z }] : [])));
+  const problems = [];
+  const odd = rows.join('').split('').find((c) => !LETTERS.includes(c));
+  if (odd) problems.push(`"${odd}" does not mean anything on this map.`);
+  const [start = null, more] = all('>');
+  if (!start) problems.push('There is no way in.');
+  if (more) problems.push('There is more than one way in.');
+  const open = (x, z) => x >= 0 && z >= 0 && x < w && z < d && !'#P'.includes(is(x, z));
+  if (start) {
+    const been = reach(start, open);
+    const lost = all('.Dox$').filter((c) => !been.has(`${c.x},${c.z}`));
+    if (lost.length) problems.push(`${lost.length === 1 ? 'One place' : `${lost.length} places`} cannot be walked to, the first ${lost[0].x + 1} across and ${lost[0].z + 1} back.`);
+  }
+  return { w, d, walls: all('#P'), doors: all('D'), stands: all('o'), start, middle: all('x')[0] || null, prize: all('$')[0] || null, problems };
+}
+function reach(from, open) {
+  const been = new Set([`${from.x},${from.z}`]); const todo = [from];
+  while (todo.length) {
+    const c = todo.pop();
+    for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      const n = { x: c.x + dx, z: c.z + dz }; const k = `${n.x},${n.z}`;
+      if (!been.has(k) && open(n.x, n.z, c)) { been.add(k); todo.push(n); }
+    }
+  }
+  return been;
+}
+
+/** The map as pieces, with enough dowels to hold it, or null when it is empty. Pure. */
+export function dungeonFromMap(text, { name = 'Dungeon' } = {}) {
+  const map = mapRows(text); const { w, d, is } = map;
+  if (!w) return null;
+  const parts = [];
+  const add = (part, x, z, cw, cl, h, colour) => parts.push({ id: `p${parts.length + 1}`, part, w: cw * GRID, l: cl * GRID, h, x: x * GRID, z: z * GRID, y: 0, rot: 0, colour });
+  basePlates(w, d, (x, z, cw, cl) => add('baseplate', x, z, cw, cl, 5, FLOOR));
+  for (const r of cutRuns(map, '#')) add('brick', r.x, r.z, r.w, r.d, GRID, WALL);
+  for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
+    const c = is(x, z);
+    if (c === 'P') add('brick', x, z, 1, 1, 2 * GRID, WALL);
+    else if (MARKS[c]) add('baseplate', x, z, 1, 1, ...MARKS[c]);
+  }
+  return normalizeBuild({ id: newId(), name, floor: { w: w * GRID, d: d * GRID }, parts: settleOrder(parts), dowels: { mode: 'practical' } });
+}
+
+/** The most a figure steps up or down, mm: a stand's 10. A whole brick is a wall. */
+export const STEP_MM = 10;
+/**
+ * Where a figure can go in a build from `start`: [{ x, z, y }], `y` the top it stands on in mm. Read from the PIECES and not the map, so
+ * a dungeon somebody has changed in the builder is still right. Pure.
+ */
+export function walkable(build, start) {
+  const w = build.floor.w / GRID; const d = build.floor.d / GRID;
+  const top = (x, z) => heightAt(build.parts, x, z);
+  const been = reach(start, (x, z, from) => x >= 0 && z >= 0 && x < w && z < d && top(x, z) > 0 && Math.abs(top(x, z) - top(from.x, from.z)) <= STEP_MM);
+  return [...been].map((k) => { const [x, z] = k.split(',').map(Number); return { x, z, y: top(x, z) }; }).sort((a, b) => a.z - b.z || a.x - b.x);
+}
+
+/** Our dungeons. The same nine base plates as the garden board, 480 mm square. */
+export const DUNGEONS = Object.freeze({
+  statues: Object.freeze({ name: 'Small dungeon', map: `
+############
+#o...o#....#
+#.....#....#
+#..x..D..$.#
+#.....#....#
+#o...o#....#
+##D#########
+#......#...#
+#.P..P.D...#
+#......#...#
+#......#...#
+##>#########` }),
+});
+export function dungeonBuild(id = 'statues') { const b = DUNGEONS[id]; return b ? dungeonFromMap(b.map, { name: b.name }) : null; }
