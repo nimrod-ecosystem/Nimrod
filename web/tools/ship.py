@@ -173,7 +173,7 @@ def run_client_suites(names: list[str]) -> list[str]:
         if r.returncode == 0:
             return []
         lines = [l for l in r.stdout.splitlines() if l.startswith('FAIL') or l.startswith('        FAIL')]
-        return lines or [r.stdout.strip()[-800:] or 'the suites did not finish']
+        return lines or [(r.stdout.strip()[-800:] or 'the suites did not finish') + (f'\n{r.stderr.strip()[-800:]}' if r.stderr.strip() else '')]
     finally:
         srv.terminate()
         try:
