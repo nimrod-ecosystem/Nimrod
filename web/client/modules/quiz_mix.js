@@ -65,6 +65,7 @@
 
 import { registerModule } from '../module.js';
 import { ownScoreField } from '../score_source.js';
+import { roundOf } from '../mini_games.js';
 import { flowSettings, answerByField, fill, esc } from '../quiz_flow.js';
 import { quizModule } from '../quiz_view.js';
 import { autostartFields, START_VOICE } from '../game_start.js';
@@ -440,15 +441,10 @@ registerModule(
     let lastCat = null;
     let totals = {};              // player id -> points this game
     let ended = false;            // the last round is over
-    const forRound = typeof ctx.round?.done === 'function' ? ctx.round : null;   // (row 2.774) one round for another game
-    let rights = 0, reported = false;
+    const forRound = roundOf(ctx, GAME);   // (row 2.774) one round for another game
+    let rights = 0;
     function reportRound() {
-      if (!forRound || reported) return;
-      reported = true;
-      try {
-        forRound.done({ source: GAME, stars: Math.min(3, rights), score: rights, label: 'right answers', level: null,
-          ended: ended ? 'finished' : 'left' });
-      } catch (err) { console.error('quiz mix: round', err); }
+      forRound?.done({ stars: rights, score: rights, label: 'right answers', ended: ended ? 'finished' : 'left' });
     }
     let current = null;           // { player, source, cat, item, game, chance, intro, said, points, serial }
     const owner = new WeakMap();  // a dealt item -> its source

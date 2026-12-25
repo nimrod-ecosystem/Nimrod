@@ -29,6 +29,7 @@ import * as R from '../party_board.js';
 import { GAME, DEFAULTS, challengeSettings, seatOf, KIND_SOURCES } from '../modules/party_board.js';
 import { GAME as QUIZ, USE_KEYS } from '../modules/quiz_mix.js';
 import { SOURCE_IDS } from '../question_kinds.js';
+import { MINI_GAMES } from '../mini_games.js';
 
 const { check, section, finish } = harness();
 const guests = (...n) => n.map((name) => ({ kind: 'guest', name }));
@@ -159,12 +160,14 @@ try {
     for (let i = 0; i < 60 && r.probe().stage !== 'playing'; i++) press(r);
     return until(() => inQuiz(r)?.__mix().current?.item);
   };
+  const asks = { [ann[0].id]: 'questions', [ann[1].id]: 'questions' };
   {
-    const r = P({ players: guests('Ann', 'Bob') });
+    const r = P({ players: guests('Ann', 'Bob'), picks: asks });
     check('it opens on the choices, silent, with Start lit', r.probe().stage === 'setup' && r.probe().lit === 'start' && r.said.length === 0, r.probe().lit);
     r.host.querySelector('[data-act="pick"]').click();
-    check('a press changes what that player gets, and only theirs', r.probe().picks[ann[0].id] === 'games' && !r.probe().picks[ann[1].id]
-      && r.host.textContent.includes('Ann: Mini games') && r.host.textContent.includes('Bob: A mix'));
+    check('a press changes what that player gets, and only theirs', r.probe().picks[ann[0].id] === 'mix' && r.probe().picks[ann[1].id] === 'questions'
+      && r.host.textContent.includes('Ann: A mix') && r.host.textContent.includes('Bob: Questions'));
+    r.host.querySelector('[data-act="pick"]').click(); r.host.querySelector('[data-act="pick"]').click();
     r.host.querySelector('[data-act="start"]').click();
     check('Start: Ann\'s turn, said, and Roll is lit', r.last() === 'Ann, your turn. Roll the die.' && r.probe().lit === 'roll', r.last());
     check('*** one switch alone gets to a challenge, and Quiz mix is dealt in the panel ***', await toChallenge(r), JSON.stringify(r.probe().g));
@@ -187,7 +190,7 @@ try {
     r.inst.destroy();
   }
   {
-    const r = P({ players: guests('Ann', 'Bob') });
+    const r = P({ players: guests('Ann', 'Bob'), picks: asks });
     press(r); await toChallenge(r);
     const other = []; r.bus.subscribe(`${QUIZ}/next`, () => other.push(1));
     // The lit answer, or the lit key when the question is answered on a letter board.
@@ -223,6 +226,29 @@ try {
     check('back from the board is the choices, and the game is kept', r.probe().stage === 'setup' && r.probe().lit === 'goon' && !r.probe().moving);
     r.inst.destroy();
     check('nothing is left behind', r.timers.count() === 0);
+  }
+  section('mini games from the shared pool');
+  {
+    const seen = {};
+    for (let n = 0; n < 12 && Object.keys(seen).length < MINI_GAMES.length; n++) {
+      const people = [];
+      const r = P({ players: guests('Ann', 'Bob'), picks: { [ann[0].id]: 'games', [ann[1].id]: 'games' } }, { rand: mulberry32(n + 1),
+        extra: { personId: 'me', makePersonState: (id, k) => { people.push(k); return liveRow(); } } });
+      for (let i = 0; i < 80 && r.probe().stage !== 'playing'; i++) press(r);
+      const { g, inner } = r.probe(), type = g.challenge.game;
+      if (!seen[type]) {
+        seen[type] = true;
+        check(`${type}: it is mounted, named and started`, !!inner && r.host.querySelector('[data-inner]').children.length > 0
+          && (type === 'quiz_mix' || inner.impl.__probe().started === true), JSON.stringify(g.challenge));
+        // Quiz mix keeps a guest's level itself, under the guest's own name, as it does on a dashboard.
+        if (type !== 'quiz_mix') check(`${type}: a guest's round touches none of this person's own records`, !people.length, people.join());
+        if (type === 'beanstalk') { const was = inner.impl.__probe().g.dir; press(r); check('...and the one switch reaches it', inner.impl.__probe().g.dir === -was); }
+      }
+      r.publish(`${GAME}/back`); r.timers.flush();
+      check(`left: no stars, and on (${n + 1})`, r.probe().stage === 'after' && !r.probe().inner);
+      r.inst.destroy();
+    }
+    check('*** every game in the pool comes up ***', Object.keys(seen).length === MINI_GAMES.length, Object.keys(seen).join());
   }
   section('it fits');
   {

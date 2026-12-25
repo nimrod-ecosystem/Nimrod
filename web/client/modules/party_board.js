@@ -23,10 +23,13 @@ import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { createPlayWatch, PLAY_STATE_TOPIC } from '../game_start.js';
 import { ensureBrickFaceStyle } from '../brick_face.js';
-import { SYSTEM_TOPICS } from '../actions.js';
+import { SYSTEM_TOPICS, verbTarget } from '../actions.js';
+import { ROUND_MS, miniGame, pickMiniGame } from '../mini_games.js';
 import { SCORE_TOPIC } from '../score_source.js';
 import { esc } from '../quiz_flow.js';
 import { GAME as QUIZ, USE_KEYS } from './quiz_mix.js';
+import './switchboard.js';     // the mini games (mini_games.js): a page with this game has them
+import './beanstalk.js';
 import {
   TITLE, SIDE, BOARD, PLAYERS_MAX, ENDS, LENGTH, STARS_MAX, worthAt, starsFor, roundWords, SPACE_WORDS, PLAYS, PLAY_WORDS, playOf, cellOf, newGame, playerNow, roll, step, begin, finish, next, table,
   nameOf, lineFor, gameFrom, starWords,
@@ -170,7 +173,7 @@ registerModule(
       try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
     };
     let cfg = { ...DEFAULTS }, picks = {}, kept = null, g = null;
-    let root = null, walk = null, tones = null, inner = null, moveTimer = null, unSpeaker = null, dead = false, hidden = false;
+    let root = null, walk = null, tones = null, inner = null, innerType = null, moveTimer = null, unSpeaker = null, dead = false, hidden = false;
     let drawn = '', stage = '', lastSaid = null;
     const offs = [];
     const plays = createPlayWatch(bus, ctx);
@@ -178,7 +181,13 @@ registerModule(
     const players = () => { try { return resolvePlayers(cfg.players, { personId: ctx.personId || null, host: ctx.screenPlayers || null, max: PLAYERS_MAX }); } catch { return [{ id: 'player', name: '', index: 0 }]; } };
     const save = (patch) => { try { state?.set?.(patch); } catch (err) { console.error(`${GAME}: save`, err); } };
     const keep = () => { kept = g && g.phase !== 'over' ? gameFrom(g) : null; save({ game: kept }); };
-    const words = () => (g?.challenge?.kind === 'games' ? 'mini games' : 'questions');
+    // Which game a challenge is: questions are Quiz mix's; a mini game is drawn from the shared pool, and is not the last one again.
+    const gameOf = (c) => (c?.kind === 'games' && miniGame(c.game)) || { type: QUIZ, title: 'questions', settings: {} };
+    const words = () => (g?.challenge ? gameOf(g.challenge).title : '');
+    function deal() {
+      if (g.phase !== 'ready' || g.challenge.kind !== 'games' || miniGame(g.challenge.game)) return;
+      g.challenge.game = g.lastGame = pickMiniGame({ rand, last: g.lastGame }).type;
+    }
     function sound(id) { if (cfg.sounds && !hidden) { const t = TONES[id]; tones?.tone(t[0], t[1], { type: t[2], level: 0.7 }); } }
     function say(text) {
       if (!cfg.speak || dead || hidden || !text || !ctx.output?.say) return;
@@ -208,7 +217,7 @@ registerModule(
       moveTimer = setT(tick, STEP_MS);
     }
     function stopMove() { if (moveTimer != null) { try { clearT(moveTimer); } catch { /* gone */ } moveTimer = null; } }
-    function landed() { if (g.phase === 'after' && g.news?.stars) sound('star'); keep(); render(); say(line()); }
+    function landed() { deal(); if (g.phase === 'after' && g.news?.stars) sound('star'); keep(); render(); say(line()); }
     function goOn() {
       next(g);
       if (g.phase === 'over') sound('over');
@@ -218,22 +227,25 @@ registerModule(
     // ---- the challenge: another game, for one round -----------------------------------------------------------
     function play() {
       if (begin(g) !== 'playing') return;
-      const p = playerNow(g), seat = seatOf(p, ctx.personId || null);
+      const p = playerNow(g), seat = seatOf(p, ctx.personId || null), mini = gameOf(g.challenge), quiz = mini.type === QUIZ;
       render();
       const box = root.querySelector('[data-inner]');
       let told = false;
       // The last report wins nothing: the first one counts, and the box closes after the game that called has returned.
       const done = (result) => { if (told || dead) return; told = true; setT(() => { if (!dead) closeWith(result); }, 0); };
       try {
-        inner = mountModule(QUIZ, extendCtx(ctx, { mount: box, bus: innerBus(bus), instanceId: `${ctx.instanceId || GAME}:round`, events: null, screenPlayers: null, hidePolicy: null,
-          state: memoryRow(challengeSettings({ kind: g.challenge.kind, seat, questions: cfg.questions, speak: cfg.speak })),
-          round: { level: null, player: seat, limitMs: null, done } }));
+        inner = mountModule(mini.type, extendCtx(ctx, { ...(quiz ? {} : ownRecords(seat)), mount: box, bus: innerBus(bus), instanceId: `${ctx.instanceId || GAME}:round`, events: null, screenPlayers: null, hidePolicy: null,
+          state: memoryRow(quiz ? challengeSettings({ kind: g.challenge.kind, seat, questions: cfg.questions, speak: cfg.speak }) : { ...mini.settings, sounds: cfg.sounds }),
+          round: { level: null, player: seat, limitMs: ROUND_MS, done } }));
+        innerType = mini.type;
         inner.init();
       } catch (err) {
         console.error(`${GAME}: challenge`, err);
         closeWith({ stars: 0, ended: 'left' });
       }
     }
+    /** A mini game keeps what it keeps for the screen's own person. Anybody else plays from a clean start, and leaves nothing on that person's rows. */
+    const ownRecords = (seat) => (seat.kind === 'self' ? {} : { personId: null, makePersonState: null, makeEvents: null, makeState: () => memoryRow({}) });
     function closeInner() {
       const was = inner; inner = null;
       try { was?.destroy(); } catch (err) { console.error(`${GAME}: close`, err); }
@@ -245,7 +257,12 @@ registerModule(
       landed();
     }
     /** To the challenge, and only it: the address is its own instance (bus.js instanceTopic). */
-    const toInner = (verb) => { if (!inner) return false; bus.publish(`${QUIZ}/${verb}#${ctx.instanceId || GAME}:round`); return true; };
+    const toInner = (verb) => {
+      if (!inner) return false;
+      const to = verbTarget(innerType, verb);
+      if (to) bus.publish(`${to.topic}#${ctx.instanceId || GAME}:round`);
+      return true;
+    };
 
     // ---- how long a game is: rounds or stars, whichever ends it ------------------------------------------------
     const lengthKey = () => (cfg.end === 'stars' ? 'goal' : 'rounds');
@@ -306,7 +323,7 @@ registerModule(
         + `<div class="pb-mid"><p class="pb-round">${roundWords(g)}</p><p class="pb-say" role="status" aria-live="polite">${esc(line())}</p>${dieHtml(g.die)}${go}</div></div>`
         + `<ul class="pb-table" aria-label="Stars">${rows}</ul></div>`;
     }
-    const playHtml = () => `<div class="pb-play"><div class="pb-top"><p>${esc(line())}, for up to ${starWords(starsFor(cfg.questions, g.challenge?.worth))}</p>${button('leave', 'Leave this challenge')}</div><div class="pb-inner" data-inner></div></div>`;
+    const playHtml = () => `<div class="pb-play"><div class="pb-top"><p>${esc(line())}, for up to ${starWords(starsFor(gameOf(g.challenge).type === QUIZ ? cfg.questions : STARS_MAX, g.challenge?.worth))}</p>${button('leave', 'Leave this challenge')}</div><div class="pb-inner" data-inner></div></div>`;
     function render() {
       if (dead || !root) return;
       const at = g ? g.phase : 'setup';
@@ -333,7 +350,9 @@ registerModule(
         // While a challenge is on, a press is the game's; else it walks and presses this panel's own buttons.
         const via = (verb) => () => { if (!toInner(verb)) walk[verb](); };
         offs.push(bindWalk(bus, GAME, { next: via('next'), prev: via('prev'), select: via('select') }));
-        for (const v of ['skip', 'pause', 'resume']) offs.push(bus.subscribe(`${GAME}/${v}`, () => toInner(v)));
+        for (const [mine, theirs] of [['skip', 'back'], ['pause', 'pause'], ['resume', 'play'], ['left', 'left'], ['right', 'right']]) {
+          offs.push(bus.subscribe(`${GAME}/${mine}`, () => toInner(theirs)));
+        }
         offs.push(bus.subscribe(`${GAME}/back`, () => { if (inner) act('leave'); else if (g) act('setup'); }));
         const fake = ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {};
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'pb'}`, volume: 0.5, ...fake });

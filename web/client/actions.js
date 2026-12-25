@@ -851,6 +851,7 @@ export const MODULE_VERBS = {
   game_jam:      { next: 'game_jam/next', prev: 'game_jam/prev', select: 'game_jam/select' },   // (row 2.767)
   // The party board game (row 2.774). Back leaves a challenge, then the board.
   party_board:   { next: 'party_board/next', prev: 'party_board/prev', select: 'party_board/select', skip: 'party_board/skip',
+                   left: 'party_board/left', right: 'party_board/right',
                    back: 'party_board/back', pause: 'party_board/pause', play: 'party_board/resume' },
   relay_run:     { select: 'relay_run/select', next: 'relay_run/next', up: 'relay_run/jump', launch: 'relay_run/jump',
                    back: 'relay_run/back', pause: 'relay_run/pause', play: 'relay_run/resume' },

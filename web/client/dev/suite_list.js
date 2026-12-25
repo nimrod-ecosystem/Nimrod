@@ -195,6 +195,7 @@ export const SUITES = [
   'brickdrop',
   // row 2.774 (2026-12-24): the party board game.
   'party_board',
+  'mini_games',
   // row 2.754 (2026-12-24): Relay Run and the things it earns.
   'relay_run',
   // row 2.304 (2026-12-24, game jam): Little Lighthouse.
