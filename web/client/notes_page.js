@@ -77,7 +77,7 @@ export async function mountNotesPage(root, {
     root.dataset.view = 'signin';
     body().innerHTML = `<h1>Notes</h1>
       <p>Sign in to see your notes: the same ones "Make a note" keeps on a screen.</p>
-      <p><a class="nt-btn nt-primary" data-signin href="/auth/login?next=${encodeURIComponent(`/${NOTES_PAGE}`)}">Sign in</a></p>`;
+      <p><a class="n-btn is-page nt-btn nt-primary" data-signin href="/auth/login?next=${encodeURIComponent(`/${NOTES_PAGE}`)}">Sign in</a></p>`;
   }
 
   function renderProblem(text) {
@@ -94,8 +94,8 @@ export async function mountNotesPage(root, {
         <p class="nt-when">${esc(stamp(n.at))}</p>
         <label class="nt-label"><span class="nt-sr">Change this note</span>
           <textarea class="nt-box" data-edit-box maxlength="${NOTE_MAX_CHARS}" rows="5">${esc(n.text)}</textarea></label>
-        <div class="nt-row"><button type="button" class="nt-btn nt-primary" data-edit-save>Save</button>
-          <button type="button" class="nt-btn" data-edit-cancel>Cancel</button></div>
+        <div class="nt-row"><button type="button" class="n-btn is-page nt-btn nt-primary" data-edit-save>Save</button>
+          <button type="button" class="n-btn is-page nt-btn" data-edit-cancel>Cancel</button></div>
       </article>`;
     }
     return `<article class="nt-item" data-note="${esc(n.id)}">
@@ -103,10 +103,10 @@ export async function mountNotesPage(root, {
       <p class="nt-text">${esc(n.text)}</p>
       ${asking === n.id
         ? `<div class="nt-row" role="group" aria-label="Remove this note?" data-asking><span class="nt-ask">Remove this note?</span>
-            <button type="button" class="nt-btn nt-danger" data-remove-yes>Remove</button>
-            <button type="button" class="nt-btn" data-remove-no>Keep</button></div>`
-        : `<div class="nt-row"><button type="button" class="nt-btn" data-edit>Change</button>
-            <button type="button" class="nt-btn" data-remove>Remove</button></div>`}
+            <button type="button" class="n-btn is-page nt-btn nt-danger" data-remove-yes>Remove</button>
+            <button type="button" class="n-btn is-page nt-btn" data-remove-no>Keep</button></div>`
+        : `<div class="nt-row"><button type="button" class="n-btn is-page nt-btn" data-edit>Change</button>
+            <button type="button" class="n-btn is-page nt-btn" data-remove>Remove</button></div>`}
     </article>`;
   }
 
@@ -145,14 +145,14 @@ export async function mountNotesPage(root, {
       </label>` : ''}
       <label class="nt-field"><span>A new note</span>
         <textarea class="nt-box" data-new maxlength="${NOTE_MAX_CHARS}" rows="4" placeholder="Type, or use your keyboard's microphone"></textarea></label>
-      <button type="button" class="nt-btn nt-primary nt-big" data-save>Save note</button>
+      <button type="button" class="n-btn is-page nt-btn nt-primary nt-big" data-save>Save note</button>
       <p class="nt-said" role="status" data-said hidden></p>
       ${failed ? `<p class="nt-said" role="alert" data-failed>${esc(failed)}</p>` : ''}
       <p class="nt-warn" data-full hidden></p>
       <div class="nt-head"><h2 class="nt-h2">Your notes</h2><span class="nt-count" data-count></span></div>
       <div class="nt-row" data-tools hidden>
-        <button type="button" class="nt-btn" data-copy>Copy all</button>
-        <button type="button" class="nt-btn" data-file>Save as a file</button>
+        <button type="button" class="n-btn is-page nt-btn" data-copy>Copy all</button>
+        <button type="button" class="n-btn is-page nt-btn" data-file>Save as a file</button>
       </div>
       <div class="nt-list" data-list></div>`;
     renderList();

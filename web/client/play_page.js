@@ -24,6 +24,7 @@ import { normalizeCode, codeWords } from './game_room.js';
 import { PLAY_GAMES, DEFAULT_PLAY_GAME } from './game_together.js';
 import './modules/quiz_mix.js';
 import './modules/word_builder.js';
+import { memoryState } from './memory_state.js';
 
 /** The game a join page opens: `game` from its address when it is one of PLAY_GAMES, else Quiz mix. */
 export function playGameOf(search) {
@@ -34,17 +35,6 @@ export function playGameOf(search) {
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
-/** A state handle that lives only in this page (the questions' own ratings, the panel's settings). */
-export function memoryState(init = {}) {
-  let d = { ...init };
-  const subs = new Set();
-  return {
-    get: () => d,
-    set: (p) => { d = { ...d, ...p }; for (const f of [...subs]) { try { f(d); } catch { /* listener */ } } },
-    load: async () => d, flush: async () => {}, startPolling() {}, destroy() {},
-    subscribe: (fn) => { subs.add(fn); try { fn(d); } catch { /* listener */ } return () => subs.delete(fn); },
-  };
-}
 
 export async function mountPlayPage(root, {
   fetchImpl = (typeof fetch !== 'undefined' ? fetch.bind(globalThis) : null),
@@ -102,9 +92,9 @@ export async function mountPlayPage(root, {
     inst = mountModule(game, {
       mount: host, bus: createBus(), user, personId, instanceId: `${game}-play`,
       // The panel's own settings live only here (autostart off: the host's Start starts it).
-      state: memoryState({ autostart: false }),
+      state: memoryState({ autostart: false }, { tellNow: true }),
       // The questions' ratings: this page only. The PLAYER's level: their own row, on the server.
-      makeState: (key) => { if (!rows.has(key)) rows.set(key, memoryState()); return rows.get(key); },
+      makeState: (key) => { if (!rows.has(key)) rows.set(key, memoryState({}, { tellNow: true })); return rows.get(key); },
       makePersonState,
       playerName: person?.name && person.name.toLowerCase() !== 'me' ? person.name : '',
       autoJoin: c,

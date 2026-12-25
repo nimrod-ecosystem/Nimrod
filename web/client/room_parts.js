@@ -281,7 +281,13 @@ FURNITURE.relayTrack = { label: 'Running track', on: 'floor', flat: true, box: [
   svg: (c) => `<path d="M16 0H84L100 100H0Z" fill="${c}"/>`
     + [0, 1, 2, 3, 4].map((i) => `<path d="M${16 + i * 17} 0L${i * 25} 100" stroke="#fbf6ea" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('')
     + '<path d="M3 82H97" stroke="#fbf6ea" stroke-width="5" vector-effect="non-scaling-stroke"/>' };
-export const EARNED_PIECES = Object.freeze(['relayTrack']);
+// Won in the party game: a star of stacked bricks, one square to a stud.
+const STAR_ROWS = [[4, 1], [4, 1], [3, 3], [0, 9], [1, 7], [2, 5], [2, 5], [1, 2, 6, 2], [1, 1, 7, 1]];      // [from, how many, ...] on a 9 by 9 plate
+FURNITURE.brickStar = { label: 'Brick star', on: 'wall', box: [120, 120], color: '#e2a92f',
+  svg: (c) => STAR_ROWS.flatMap((row, y) => row.flatMap((x, i) => (i % 2 ? [] : Array.from({ length: row[i + 1] }, (_, n) => x + n)))
+    .map((x) => `<rect x="${5 + x * 10}" y="${5 + y * 10}" width="10" height="10" fill="${c}" stroke="${mix(c, '#000', 70)}" stroke-width="1"/>`
+      + `<circle cx="${10 + x * 10}" cy="${10 + y * 10}" r="3" fill="${mix(c, '#fff', 70)}"/>`)).join('') };
+export const EARNED_PIECES = Object.freeze(['relayTrack', 'brickStar']);
 
 // The piece list, grouped: the drawn pieces by kind (Design's room-add-ons groups), then each world's own pieces
 // in Design's order (KIT_WORLDS: every world, then Nimrod, Fall, Winter, Halloween, Christmas, Steampunk).

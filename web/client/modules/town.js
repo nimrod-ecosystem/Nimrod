@@ -107,7 +107,7 @@ export const DEFAULTS = Object.freeze({
 const THEME_OPTIONS = [{ value: 'screen', label: 'The theme on the screen' },
   ...TOWN_THEMES.map((k) => ({ value: k, label: TOWN_DRESS[k].label }))];
 const SETTINGS = [
-  { key: 'townTheme', label: 'Which town', kind: 'choice', default: DEFAULTS.townTheme, level: 'essential', options: THEME_OPTIONS,
+  { key: 'townTheme', themed: 'screen', label: 'Which town', kind: 'choice', default: DEFAULTS.townTheme, level: 'essential', options: THEME_OPTIONS,
     note: 'Each theme has its own town. A place rearranged in one theme keeps its own look in the others.' },
   { key: 'lightMoves', label: 'The light on the places', kind: 'choice', default: 'auto', level: 'standard',
     options: [{ value: 'auto', label: 'Moves by itself. A press opens the lit place. One switch can use it' },

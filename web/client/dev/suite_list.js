@@ -24,7 +24,7 @@ export const SUITES = [
   'status_light', 'todo', 'todo_md', 'unit_host',
   'score_pass',   // row 2.727: game scores passed between two connected people
   'release',   // row 2.154 (2026-10-31): one version name, said the same everywhere
-  'adulting', 'aim', 'cursor_drive', 'algebra', 'calc', 'calculator', 'calculator_link', 'link_runner', 'ports', 'bank', 'board', 'board_editor', 'camera', 'clock', 'clock_hud_contrast', 'comet', 'layers', 'packs', 'pack_reviews', 'review_points', 'ask_more', 'book_club', 'whats_left', 'composer', 'connections', 'controls_view', 'demo_strip',
+  'adulting', 'aim', 'cursor_drive', 'algebra', 'calc', 'calculator', 'calculator_link', 'link_runner', 'ports', 'bank', 'board', 'board_editor', 'camera', 'clock', 'clock_hud_contrast', 'comet', 'layers', 'packs', 'pack_reviews', 'review_points', 'ask_more', 'book_club', 'word_finder', 'whats_left', 'composer', 'connections', 'controls_view', 'demo_strip',
   'composer_reach', 'device_pick', 'director', 'drive',
   'educational', 'events', 'fs_sink', 'health', 'home', 'input', 'input_runtime', 'inputs', 'interstitials',
   'input_dwell', 'input_scan', 'longpress',
@@ -108,7 +108,7 @@ export const SUITES = [
   // replace the browser's one.
   'speech',
   // Row 2.28 follow-ups: the miss log, the listening cue/tone/duck, and the master volume.
-  'speech_misses', 'listening_cue', 'master_volume',
+  'speech_misses', 'listening_cue', 'conversation', 'master_volume',
   // Rows 2.46/2.47: ranked recognisers and two ears, against fake sockets (plus the real capture path
   // on the browser's fake microphone). Needs no speech service running.
   'speech_engines',
@@ -169,6 +169,8 @@ export const SUITES = [
   'play_objects',
   // 2026-12-23: no module paints a solid sheet of its own over the panel's background, so the main setting reaches it.
   'panels_clear',
+  // 2026-12-25 (row 2.781): a theme for one panel, every panel of a kind, a dashboard that keeps its own, and the account.
+  'theme_levels',
   // Row 2.45: the shared miss-flow engine and the games on it, and the sing-along frame.
   'quiz_flow', 'rating', 'think_games', 'word_builder', 'crossword', 'word_trellis', 'brain_games', 'spelling', 'word_play', 'simple_math', 'name_that', 'karaoke',
   // Row 2.69: the Internet Archive panel and the archive.org reader (archive_org.js), with the metadata fetch stubbed.
@@ -193,8 +195,12 @@ export const SUITES = [
   'characters',
   // brick games (2026-10-09, row 2.76): Brick Drop - our bricks, our wall, one switch, no game over at the easy levels.
   'brickdrop',
+  // second game jam (2026-12-24): Kitchen measures - halve, double or triple, with the spoons and cups somebody owns.
+  'kitchen_measures',
   // row 2.754 (2026-12-24): Relay Run and the things it earns.
   'relay_run',
+  // row 2.771 (2026-12-24): the Good things jar, from round two.
+  'good_jar',
   // row 2.304 (2026-12-24, game jam): Little Lighthouse.
   'lighthouse',
   // the game jam (2026-12-25): Beanstalk.
@@ -203,16 +209,23 @@ export const SUITES = [
   'whodunit',
   // the game jam, 2026-12-24: The Lamplighter.
   'lamplighter',
+  // round two of the jam, 2026-12-25: Peg Music Box.
+  'music_box',
   // game jam (2026-12-25): Switchboard, switches wired to bulbs on one press.
   'switchboard',
+  // row 2.786 (2026-12-25): Escape room, and the puzzle format it reads.
+  'escape_room',
   // row 2.767 (2026-12-24): Postcard Express, from the game jam.
   'postcard_train',
   // Game jam (2026-12-24): Quick change (what changed behind the curtain?).
   'quick_change',
   // row 2.767: three late game jam entries.
   'quilt', 'card_box', 'paint_pots',
+  'sleeps',
   // row 2.767 (2026-12-24): the game jam and its vote.
   'game_jam',
+  // row 2.772 (2026-12-24): How big is it?, a ladder of sizes.
+  'how_big',
   // 2026-10-06: Quiz mix - every kind of question round by round, each player at their own level, on the shared draw.
   'quiz_mix',
   // 2026-10-06: Quiz mix played together - with another screen or on a call (game_room.js; game_rooms.py on the server).
@@ -242,6 +255,12 @@ export const SUITES = [
   'brick_models', 'brick_board', 'brick_sets', 'brick_dungeon', 'brick_snap',
   // Row 2.758 (2026-12-24): the Electronics bench - the solver against sums done by hand, the reasons, and the page.
   'electronics',
+  'the_pass', 'jam_scan',
+  'greeting_card',
+  'spell_it_out',
+  'hello_window',
+  // Row 2.771 (2026-12-24): Indoor weather - its six sounds as numbers, the looped player, the fade at the end, the panel.
+  'indoor_weather',
   // brick games (2026-10-10): Stack to the line (one press drops a sliding brick; build to the line), and Brick mosaic
   // (a photo built from bricks in the theme's brick colours, one brick at a time).
   'stackline', 'brickmosaic', 'fill_plate', 'kept_stats',
@@ -252,6 +271,8 @@ export const SUITES = [
   'town', 'story',
   // Design's game ideas (2026-10-12): Who's who (which one is the Queen?) and Dress-up (put Jack in something warm).
   'whoswho', 'dressup',
+  // Game jam, round two (2026-12-24): What to wear (today's weather, turned into clothes).
+  'what_to_wear',
   // The QR encoder checked against a reference decoder.
   'qr_oracle',
   // Arrived on disk WHILE this list was being fixed (other work in flight the same day), and the
@@ -329,7 +350,9 @@ export const SUITES = [
   'research_index',
   // row 2.223 (2026-11-06): Did you know, the cards over that index; Facts, Quotes and Words are it with one row set.
   'didyouknow',
+  'night_sky',
   // row 2.344 (2026-11-28): Ask the ball, and the response tree's first version with saved answers at every place (row 2.345).
+  'fridge_magnets',
   'ask_ball',
   // row 2.309 (2026-11-28): the song of the day, from the people's themes.
   'songofday',
@@ -402,6 +425,8 @@ export const SUITES = [
   // 2026-10-03: "Over the dashboard" -- any module as a small floating panel, the small corner clock as a setting,
   // and the "Photos with a clock" example measured at 1280x720 and 1920x1080. Mounts real kiosks (needs the server).
   'overlay',
+  // 2026-12-25: nothing floating covers a game that fills the screen, at a folding phone's two sizes (needs the server).
+  'clock_over_game',
   // 2026-10-05: "With the seasons" (and Halloween), and a live wallpaper that follows the time of day and the weather.
   'seasons',
   // 2026-10-06 (themes): a still of every theme, the shared sort and filter, every holiday choosable, the Themes panel

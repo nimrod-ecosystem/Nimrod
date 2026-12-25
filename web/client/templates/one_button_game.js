@@ -33,6 +33,8 @@
 //   * EVERY NUMBER A PERSON MIGHT WANT DIFFERENT IS A SETTING (Rule 1), declared as data, durations in ms with keys
 //     ending "Ms". Look at SETTINGS.
 //   * THEME ROLES ONLY in the CSS (var(--text), var(--accent) ...), so every theme and its contrast checks apply.
+//     A game with a look of its own as a setting says which value follows the theme, `themed: 'theme'` on that setting: then
+//     "Use my theme everywhere it can" reaches it. Leave it out only for a reason, such as pictures somebody finds words by.
 //   * A MODULE TALKS TO THE WORLD ONLY THROUGH ctx (module.js's header): its mount, its bus, its state.
 
 import { registerModule } from '../module.js';

@@ -136,7 +136,7 @@ export const ALARM_DAYS = Object.freeze([
 ]);
 
 // The wall clock in `tz` ('' = this device's): year, month, day, weekday (0 = Sunday), hour, minute.
-function wallParts(now, tz) {
+export function wallParts(now, tz) {   // hello_places.js reads the time with it too
   const parts = {};
   for (const p of new Intl.DateTimeFormat('en-US', {
     year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short', hour: 'numeric', minute: 'numeric',
@@ -174,7 +174,7 @@ export const WORLD_ZONES = Object.freeze([
 ]);
 const cityOf = (zone) => (WORLD_ZONES.find(([z]) => z === zone) || [zone, zone])[1];
 // Minutes the wall clock in `tz` is from UTC at `now`.
-function offsetMin(now, tz) {
+export function offsetMin(now, tz) {
   const w = wallParts(now, tz);
   return Math.round((Date.UTC(w.y, w.mo - 1, w.d, w.h, w.mi) - Math.floor(now.getTime() / 60000) * 60000) / 60000);
 }

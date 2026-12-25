@@ -117,7 +117,7 @@ export async function mountPhoneMic(root, {
     root.dataset.view = 'setup';
     body().innerHTML = `<h1>Use this phone as a microphone</h1>
       <p>Sign in on this phone first, with an account that is allowed to use the screen.</p>
-      <p><a class="pm-btn pm-primary" href="/auth/login">Sign in</a></p>`;
+      <p><a class="n-btn is-page pm-btn pm-primary" href="/auth/login">Sign in</a></p>`;
   }
 
   function renderSetup() {
@@ -142,7 +142,7 @@ export async function mountPhoneMic(root, {
       <label class="pm-field"><span>What this phone shows while it is the microphone</span>
         <select data-show>${SHOW_CHOICES.map((c) => `<option value="${esc(c.value)}"${c.value === wantShow ? ' selected' : ''}>${esc(c.label)}</option>`).join('')}</select>
       </label>
-      <button type="button" class="pm-btn pm-primary pm-big" data-start>Turn the microphone on</button>
+      <button type="button" class="n-btn is-page pm-btn pm-primary pm-big" data-start>Turn the microphone on</button>
       <details class="pm-help" data-help><summary>Keeping a phone on as a microphone</summary>${KEEP_ON_HELP}</details>
       <p class="pm-note" data-intercom-link>To talk to the room and hear it back, <a href="./intercom.html${pick ? `?person=${encodeURIComponent(pick.id)}` : ''}">open the intercom</a> instead, or <a data-call-link href="./call.html${pick ? `?person=${encodeURIComponent(pick.id)}` : ''}">place a call</a>.</p>`
       : '<p>This account has no screens it may use. The screen’s owner can share one from the Remote tab.</p>'}`;
@@ -158,7 +158,7 @@ export async function mountPhoneMic(root, {
         <div class="pm-bar" role="status" aria-live="polite">
           <span class="pm-dot" aria-hidden="true"></span>
           <span class="pm-bar-text"><b class="pm-bar-word" data-word></b><span class="pm-bar-who" data-who></span></span>
-          <button type="button" class="pm-btn pm-stop" data-stop>Stop</button>
+          <button type="button" class="n-btn is-page pm-btn pm-stop" data-stop>Stop</button>
         </div>
       </div>
       <div class="pm-stage">

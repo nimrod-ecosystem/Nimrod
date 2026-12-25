@@ -11,11 +11,12 @@
 // solved. The fewest flips that solve it is found by trying every set of switches (2^6 = 64 at the biggest size), and is
 // shown as "best: N" when the board is done - as a fact, never as a penalty.
 //
+// BY HAND (`mode: 'hand'`): nobody scans, so nothing moves by itself: a switch is flipped by choosing it.
 // ONE PRESS IS ENOUGH. A highlight steps from switch to switch; a press flips the lit one (`mode: 'auto'`). Or each press
 // moves the highlight and, when the presses stop for `dwellMs`, the lit one flips (`mode: 'press'`). Nothing is lost by
 // waiting (the highlight only loops) and nothing by being wrong (flip it back).
 
-export const MODES = Object.freeze(['auto', 'press']);
+export const MODES = Object.freeze(['auto', 'press', 'hand']);
 export const MIN_SIZE = 3;            // the first board: three switches, three bulbs. Fewer is not a puzzle (2 is one press)
 export const MAX_SIZE = 6;            // the biggest: six and six. 64 sets of switches to try, and six wires still read
 export const BOARDS_PER_SIZE = 3;     // three boards at each size before it grows: enough to learn it, few enough to move on
@@ -95,7 +96,7 @@ export function newBoard({ level = 1, size = 'grow', rand = Math.random } = {}) 
   const best = minPresses(masks, on, b);
   const g = { switches: n, bulbs: b, masks, on, start: on, level: Math.max(1, Math.floor(Number(level) || 1)),
     at: 0, phase: 'play', flips: 0, best: best ? best.count : 0, levers: new Array(n).fill(0),
-    sinceMs: 0, armed: false, passes: 0, bestOn: 0, hint: null, waitMs: 0 };
+    sinceMs: 0, armed: false, passes: 0, dry: 0, bestOn: 0, hint: null, waitMs: 0 };
   g.bestOn = onCount(g);
   return g;
 }
@@ -137,9 +138,12 @@ export function flipAt(g, i, o = {}) {
   g.armed = false;
   events.push('flip');
   const lit = onCount(g);
-  if (lit > g.bestOn) { g.bestOn = lit; g.passes = 0; g.hint = null; events.push('gain'); }
+  if (lit > g.bestOn) { g.bestOn = lit; g.passes = 0; g.dry = 0; g.hint = null; events.push('gain'); }
+  // By hand the highlight makes no passes, so as many flips as there are switches, with nothing gained, stand for one.
+  else if (o.mode === 'hand' && ++g.dry >= g.switches) { g.dry = 0; g.passes += 1; }
   if (isSolved(g)) { g.phase = 'solved'; g.waitMs = SOLVED_MS; g.hint = null; events.push('solved'); return events; }
   if (g.hint != null) g.hint = o.hint === false ? null : hintFor(g);   // still showing: the shortest way from HERE
+  else checkHint(g, o, events);
   return events;
 }
 
@@ -157,7 +161,7 @@ export function step(g, dt, o = {}) {
   const events = [];
   if (!(dt > 0)) return events;
   if (g.phase === 'solved') { g.waitMs -= dt; if (g.waitMs <= 0) { g.waitMs = 0; events.push('next'); } return events; }
-  if (g.phase !== 'play') return events;
+  if (g.phase !== 'play' || o.mode === 'hand') return events;
   const stepMs = Math.max(250, Number(o.stepMs) || 2500), dwellMs = Math.max(250, Number(o.dwellMs) || 3000);
   if (o.mode === 'press') {
     if (!g.armed) { checkHint(g, o, events); return events; }      // nobody pressed: nothing happens by itself
@@ -177,6 +181,7 @@ export function step(g, dt, o = {}) {
 export function dueIn(g, o = {}) {
   if (g.phase === 'solved') return Math.max(0, g.waitMs);
   if (g.phase !== 'play') return Infinity;
+  if (o.mode === 'hand') return Infinity;
   if (o.mode === 'press') return g.armed ? Math.max(0, (Math.max(250, Number(o.dwellMs) || 3000)) - g.sinceMs) : Infinity;
   return Math.max(0, Math.max(250, Number(o.stepMs) || 2500) - g.sinceMs);
 }

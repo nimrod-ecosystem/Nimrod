@@ -47,10 +47,8 @@ export const REVIEW_PAGE_STYLE = `
 .rv-flag p{margin:.2em 0}
 .rv-q{font-weight:700}
 .rv-src{overflow-wrap:anywhere}.rv-src a{color:var(--link)}.rv-src-note{color:var(--text-muted)}
-.rv-btn{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);
-  color:var(--text);font:inherit;cursor:pointer;margin:4px 6px 4px 0}
-.rv-btn:focus-visible,.rv-pick:focus-visible{outline:3px solid var(--focus, var(--accent));outline-offset:2px}
-.rv-btn:disabled{opacity:.55;cursor:default}
+.rv-btn{margin:4px 6px 4px 0}
+.rv-pick:focus-visible{outline:3px solid var(--focus, var(--accent));outline-offset:2px}
 .rv-btn[aria-pressed="true"]{font-weight:700;border-width:2px}
 .rv-pick{box-sizing:border-box;max-width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);
   background:var(--surface);color:var(--text);font:inherit}
@@ -180,7 +178,7 @@ export function mountReviewPage(el, { reviews, now = () => new Date(), copy = nu
     const shown = chosen !== null;
     const optBtns = opts.map((a, i) => {
       const mark = shown && a === it.correct ? ' (marked right)' : '';
-      return `<button type="button" class="rv-btn" data-rv-opt="${i}" ${shown ? 'disabled' : ''} aria-pressed="${chosen === a ? 'true' : 'false'}">${esc(a)}${esc(mark)}</button>`;
+      return `<button type="button" class="n-btn rv-btn" data-rv-opt="${i}" ${shown ? 'disabled' : ''} aria-pressed="${chosen === a ? 'true' : 'false'}">${esc(a)}${esc(mark)}</button>`;
     }).join('');
     const yours = !shown ? '' : (chosen === ''
       ? ''
@@ -191,21 +189,21 @@ export function mountReviewPage(el, { reviews, now = () => new Date(), copy = nu
     let ask = '';
     if (!shown) {
       ask = `<p class="rv-muted">Answer it yourself first, or just show the answer.</p>
-        <p><button type="button" class="rv-btn" data-rv-show>Just show me the answer</button>
-        <button type="button" class="rv-btn" data-rv-skip>Skip for now</button></p>`;
+        <p><button type="button" class="n-btn rv-btn" data-rv-show>Just show me the answer</button>
+        <button type="button" class="n-btn rv-btn" data-rv-skip>Skip for now</button></p>`;
     } else if (!verdict) {
       ask = `<p><b>Is this question right?</b> Check the answer, the other choices, and where it comes from.</p>
-        <p><button type="button" class="rv-btn" data-rv-right>Yes, it looks right</button>
-        <button type="button" class="rv-btn" data-rv-wrong>No, something is wrong</button>
-        <button type="button" class="rv-btn" data-rv-skip>Skip for now</button></p>`;
+        <p><button type="button" class="n-btn rv-btn" data-rv-right>Yes, it looks right</button>
+        <button type="button" class="n-btn rv-btn" data-rv-wrong>No, something is wrong</button>
+        <button type="button" class="n-btn rv-btn" data-rv-skip>Skip for now</button></p>`;
     } else {
       const note = verdict === 'wrong'
         ? (noteSaved ? '<p class="rv-muted" data-rv-note-saved>Note saved.</p>'
           : `<p><label>What is wrong? (optional)<br><input type="text" class="rv-note" data-rv-note maxlength="1000" autocomplete="off"></label></p>
-             <p><button type="button" class="rv-btn" data-rv-save-note>Save note</button></p>`)
+             <p><button type="button" class="n-btn rv-btn" data-rv-save-note>Save note</button></p>`)
         : '';
       ask = `<p class="rv-said" role="status" data-rv-said>${esc([said, paidSaid].filter(Boolean).join(' '))}</p>${note}
-        <p><button type="button" class="rv-btn" data-rv-next>Next question</button></p>`;
+        <p><button type="button" class="n-btn rv-btn" data-rv-next>Next question</button></p>`;
     }
     // A message that is not a verdict's (it did not save; somebody else checked the last one) shows above.
     const before = !verdict && said ? `<p class="rv-said" role="status" data-rv-said>${esc(said)}</p>` : '';
@@ -242,7 +240,7 @@ export function mountReviewPage(el, { reviews, now = () => new Date(), copy = nu
           ? f.notes.map((n) => `<p data-rv-note>What’s wrong: ${esc(n.note)} <span class="rv-muted">${esc(n.by || '')}${n.at ? ` · ${esc(day(n.at))}` : ''}</span></p>`).join('')
           : '<p class="rv-muted">No note.</p>'}
         <p class="rv-muted">Marked wrong${f.flaggedBy ? ` by ${esc(f.flaggedBy)}` : ''}${f.flaggedAt ? ` on ${esc(day(f.flaggedAt))}` : ''}.</p>
-        <button type="button" class="rv-btn" data-rv-unflag="${esc(f.key)}">Fixed — ask it again</button>
+        <button type="button" class="n-btn rv-btn" data-rv-unflag="${esc(f.key)}">Fixed — ask it again</button>
       </div>`).join('');
     return `
       <section class="rv-card">
@@ -264,7 +262,7 @@ export function mountReviewPage(el, { reviews, now = () => new Date(), copy = nu
         <h2>Marked wrong (${flagged.length})</h2>
         ${fixedSaid ? `<p class="rv-said" role="status" data-rv-fixed-said>${esc(fixedSaid)}</p>` : ''}
         ${flagged.length ? flags : '<p class="rv-muted" data-rv-noflags>Nothing has been marked wrong.</p>'}
-        <p><button type="button" class="rv-btn" data-rv-export ${flagged.length ? '' : 'disabled'}>Export flagged</button>
+        <p><button type="button" class="n-btn rv-btn" data-rv-export ${flagged.length ? '' : 'disabled'}>Export flagged</button>
           ${copied ? `<span class="rv-muted" role="status">${esc(copied)}</span>` : ''}</p>
         ${exported ? `<textarea class="rv-export" data-rv-export-text readonly>${esc(exported)}</textarea>` : ''}
       </section>`;

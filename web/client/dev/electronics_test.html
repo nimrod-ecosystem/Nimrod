@@ -228,6 +228,36 @@ try {
     const full = C.normalizeBuild({ board: 'half', parts: Array.from({ length: 90 }, (_, i) => W(`bb:${'jihgfedcba'[i % 10]}${1 + 2 * Math.floor(i / 10)}`, `bb:${'jihgfedcba'[i % 10]}${2 + 2 * Math.floor(i / 10)}`)) });
     const t0 = performance.now(); C.explain(full);
     check(`a full board (${full.parts.length} parts) is worked out quickly`, full.parts.length === C.MAX_PARTS && performance.now() - t0 < 200, performance.now() - t0);
+    {
+      // the light-up game path: one pin and one LED a square
+      const full = C.exampleBuild('path'); const start = C.exampleBuild('pathStart');
+      const at = (b, square) => C.simulate(b, { square });
+      const lit = (b, square) => Object.entries(at(b, square).leds).filter(([, l]) => l.lit).map(([id]) => b.parts.filter((p) => p.type === 'led').findIndex((p) => p.id === id) + 1).join();
+      check('*** the path: wherever the piece is, that square lights and no other ***', [0, 1, 2, 3, 4, 5].every((i) => lit(full, i) === String(i + 1)), [0, 1, 2, 3, 4, 5].map((i) => lit(full, i)).join(' / '));
+      // By hand: (3.3 - 1.8) / (220 + 25 + 10) = 5.88 mA for a red one; the green (3.3 - 2.0) / 255 = 5.10 mA.
+      const amps = (n) => at(full, n).leds[full.parts.filter((p) => p.type === 'led')[n].id].amps * 1000;
+      check('its currents, against sums done by hand', near(amps(0), 5.88, 0.05) && near(amps(2), 5.10, 0.05), `${amps(0)} ${amps(2)}`);
+      check('finished: it says so, with nothing wrong, and the goal is met', C.explain(full).every((m) => m.level === 'ok') && /^ok: All 6 squares light/.test(words(full)) && C.goalsMet(full).includes('path'), words(full));
+      check('*** to build: square 1 works, and it says what square 2 needs ***', lit(start, 0) === '1' && /^problem: Square 2 has no light yet\. Wire pin D22/.test(words(start)) && !C.goalsMet(start).includes('path'), words(start));
+      const less = (f) => C.normalizeBuild({ ...full, parts: f(structuredClone(full.parts)) });
+      const back = less((ps) => { const l = ps.filter((p) => p.type === 'led')[3]; l.at.reverse(); return ps; });
+      check('*** one put in backwards on square 4 is found, whichever square the piece is on ***', [0, 3].every((i) => /LED 4 \(red\) is in backwards/.test(C.explain(back, at(back, i)).map((m) => m.text).join())) && /^problem: LED 4/.test(words(back)), words(back));
+      const bare = less((ps) => { const r = ps.find((p) => p.type === 'resistor'); return ps.map((p) => (p === r ? { type: 'wire', at: r.at, kind: 'red' } : p)); });
+      check('one with no resistor is a danger, wherever the piece is', [0, 5].every((i) => C.explain(bare, at(bare, i))[0].level === 'danger'), words(bare));
+      const both = less((ps) => [...ps, W('bb:i4', 'bb:i8')]);
+      check('*** two pins joined to each other is a danger ***', /danger: Pins D23 and D22 are joined to each other/.test(words(both)), words(both));
+      const always = less((ps) => ps.map((p) => (p.at.includes('esp:D23') ? { ...p, at: ['esp:3V3', 'bb:j4'] } : p)));
+      check('one on power is lit wherever the piece is, and that is said', /LED 1 \(red\) is lit wherever the piece is/.test(words(always)) && !C.goalsMet(always).includes('path'), words(always));
+      const far = less((ps) => ps.filter((p) => !p.at.includes('esp:GND1')));
+      check('no wire to GND: nothing lights, and it is why', [0, 1, 2, 3, 4, 5].every((i) => lit(far, i) === '') && /no way to GND/.test(words(far)));
+      check('a place off the path is the nearest end', at(full, 99).square === 5 && at(full, 'x').square === 0 && at(C.exampleBuild('knob'), 3).square === -1);
+      const code = C.sketchFor(full.program);
+      check('the code has the same pins in the same order, and is told the square', /SQUARES\[\] = \{23, 22, 21, 19, 18, 4\}/.test(code) && /Serial\.parseInt/.test(code) && code.split('{').length === code.split('}').length);
+      // The list is counted from the circuit: each LED moves to its square on two jumpers, and every wire is one more.
+      const count = (t) => full.parts.filter((p) => p.type === t).length; const need = (w) => C.PATH_REAL.parts.find((p) => p.what.includes(w)).n;
+      check('*** the parts list matches the circuit ***', need('LEDs') === count('led') && need('resistors') === count('resistor') && need('Jumper') === count('wire') + 2 * count('led') && need('Path squares') === C.PATH_PINS.length, String(need('Jumper')));
+      check('every pin of the path is one the program may drive', C.PATH_PINS.every((p) => C.OUT_PINS.includes(p)));
+    }
     for (const k of Object.keys(C.EXAMPLES)) check(`the example "${k}" has every part it was written with`, C.exampleBuild(k).parts.length === C.EXAMPLES[k].build.parts.length);
     const svg = new DOMParser().parseFromString(circuitSvg(C.exampleBuild('knob'), { cursor: 'bb:a1' }), 'image/svg+xml');
     check('the drawing is well formed, with every part and the joined holes', !svg.querySelector('parsererror') && svg.querySelectorAll('[data-part]').length === 8 && svg.querySelectorAll('[data-joined]').length === 5);
@@ -303,6 +333,25 @@ try {
     act('code');
     check('the code can be shown, and says it is untried', !host.querySelector('[data-code]').hidden && /not been tried/.test(host.querySelector('[data-codenote]').textContent));
 
+    // the game path on the page
+    {
+      act('example:pathStart');
+      const sq = (i) => host.querySelector(`[data-act="sq:${i}"]`); const glows = () => [0, 1, 2, 3, 4, 5].filter((i) => sq(i).classList.contains('is-lit')).join();
+      const lamps = () => [...host.querySelectorAll('[data-lamp]')].map((l) => (Number(l.getAttribute('opacity')) > 0 ? 1 : 0)).join('');
+      check('the path’s squares are there, and the one pin’s row is not', !host.querySelector('[data-path]').hidden && host.querySelector('[data-outrow]').hidden && glows() === '0');
+      act('sq:1'); check('*** a square with no light does not glow, and it says so ***', glows() === '' && /no light yet/.test(p().say) && sq(1).getAttribute('aria-pressed') === 'true');
+      act('example:path'); act('sq:4');
+      check('*** the square glows on the screen, and its LED is the one that is lit ***', glows() === '4' && lamps() === '000010' && sq(4).style.getPropertyValue('--el-glow') === C.LED_COLOURS.yellow.css, `${glows()} ${lamps()}`);
+      const row = J(shared.get()); act('sq:2'); check('moving the piece is not a change to keep', J(shared.get()) === row && glows() === '2');
+      check('the parts list is a press away', host.querySelector('[data-real]').hidden && (act('real'), !host.querySelector('[data-real]').hidden) && /19 × Jumper wires/.test(host.querySelector('[data-real]').textContent) && /Nobody has built/.test(host.querySelector('[data-real]').textContent));
+      const seen = new Set(); for (let i = 0; i < 60; i++) { bus.publish(`${TYPE}/next`, {}); seen.add(p().lit); }
+      check('a switch reaches every square and the list', ['sq:0', 'sq:5', 'real'].every((a) => seen.has(a)));
+      const place = host.querySelector('[data-board]'); const wide = host.style.cssText; host.style.width = '359px'; host.style.height = '470px';
+      const edge = host.querySelector('[data-part]').getBoundingClientRect().left - place.getBoundingClientRect().left;
+      check('in a small panel the bigger board does not open on empty space', place.scrollWidth <= place.clientHeight * 1.6 + 1 || edge < place.clientWidth / 2, `${place.scrollWidth} in ${place.clientWidth}, ${Math.round(edge)}`); host.style.cssText = wide;
+      act('job:on'); check('another program: the path is put away', host.querySelector('[data-path]').hidden && !host.querySelector('[data-outrow]').hidden);
+    }
+
     // the button and the buzzer on the page
     act('example:doorbell');
     const cap = () => host.querySelector('[data-cap]'); const rings = () => host.querySelector('[data-sound]').getAttribute('opacity');
@@ -337,7 +386,7 @@ try {
     inst2.destroy();
   }
 } catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
-mountCircuitView(box(), { build: C.exampleBuild('knob') }); mountCircuitView(box(), { build: C.exampleBuild('doorbell') });   // to look at, not checked
+mountCircuitView(box(), { build: C.exampleBuild('knob') }); mountCircuitView(box(), { build: C.exampleBuild('doorbell') }); mountCircuitView(box(), { build: C.exampleBuild('path') });   // to look at, not checked
 document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
 </script>
 </body>

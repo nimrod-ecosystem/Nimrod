@@ -94,9 +94,9 @@ export function mountAskQueue(el, { user, fetchImpl = (...a) => fetch(...a), cop
       <p class="rv-q">${esc(KIND[a.kind] || 'Topic')}: ${esc(a.text)}${a.author ? ` by ${esc(a.author)}` : ''}</p>
       <p class="rv-muted">Asked by ${esc(a.by || 'somebody')}${a.guest ? `, through your AI (${esc(a.guest_name || 'somebody you are connected with')})` : ''} on ${esc(String(a.at || '').slice(0, 10))}</p>
       <p>${esc(askState(a, d.settings.making))}</p>
-      ${yes ? `<button type="button" class="rv-btn" data-aq-do="yes">${a.status === 'waiting' ? 'Yes, make it' : 'Yes after all'}</button>` : ''}
-      ${a.status === 'byhand' ? '<button type="button" class="rv-btn" data-aq-copy>Copy the lesson prompt</button>' : ''}${can && a.status === 'byhand' ? '<button type="button" class="rv-btn" data-aq-do="done">It is made</button>' : ''}
-      ${no ? '<button type="button" class="rv-btn" data-aq-do="no">No</button>' : ''}</div>`;
+      ${yes ? `<button type="button" class="n-btn rv-btn" data-aq-do="yes">${a.status === 'waiting' ? 'Yes, make it' : 'Yes after all'}</button>` : ''}
+      ${a.status === 'byhand' ? '<button type="button" class="n-btn rv-btn" data-aq-copy>Copy the lesson prompt</button>' : ''}${can && a.status === 'byhand' ? '<button type="button" class="n-btn rv-btn" data-aq-do="done">It is made</button>' : ''}
+      ${no ? '<button type="button" class="n-btn rv-btn" data-aq-do="no">No</button>' : ''}</div>`;
   }
   function render() {
     if (!d) { el.innerHTML = ''; return; }
@@ -110,12 +110,12 @@ export function mountAskQueue(el, { user, fetchImpl = (...a) => fetch(...a), cop
       ${d.shared_by ? `<p data-aq-shared>${esc(d.shared_by)} shares an AI with you, so books and topics you ask for go to ${esc(d.shared_by)} for a yes. Lessons stay here.</p>` : ''}
       ${said ? `<p class="rv-said" role="status" data-aq-said>${esc(said)}</p>` : ''}
       ${live.length ? live.map(row).join('') : '<p class="rv-muted" data-aq-none>Nothing is waiting.</p>'}
-      ${past.length ? `<p><button type="button" class="rv-btn" data-aq-older aria-expanded="${older}">${older ? 'Hide' : 'Show'} the ${past.length} finished</button></p>${older ? past.map(row).join('') : ''}` : ''}
+      ${past.length ? `<p><button type="button" class="n-btn rv-btn" data-aq-older aria-expanded="${older}">${older ? 'Hide' : 'Show'} the ${past.length} finished</button></p>${older ? past.map(row).join('') : ''}` : ''}
       <h2>How it works here</h2>
       <p data-aq-cost>${esc(costLine(d))}${d.key_set || d.shared_by ? '' : ' <b>Claude is not set up on this login yet</b>, so nothing can be written: <a href="/claude.html">set it up</a>.'}</p>
-      ${d.can_answer ? `<p><button type="button" class="rv-btn" data-aq-set="making" aria-pressed="${s.making}">Writing is ${s.making ? 'on. Turn it off' : 'off. Turn it on'}</button>
-        ${mode === 'making' ? `<span data-aq-sure>This lets the site spend up to ${money(s.monthly_cap_usd)} a month on your Claude key. <button type="button" class="rv-btn" data-aq-sure-yes>Yes, turn it on</button><button type="button" class="rv-btn" data-aq-sure-no>Leave it off</button></span>` : ''}</p>
-      <p><button type="button" class="rv-btn" data-aq-set="approve" aria-pressed="${s.approve}">${s.approve ? 'Each one waits for a yes. Stop asking me' : 'Each one is made without asking. Ask me first'}</button></p>
+      ${d.can_answer ? `<p><button type="button" class="n-btn rv-btn" data-aq-set="making" aria-pressed="${s.making}">Writing is ${s.making ? 'on. Turn it off' : 'off. Turn it on'}</button>
+        ${mode === 'making' ? `<span data-aq-sure>This lets the site spend up to ${money(s.monthly_cap_usd)} a month on your Claude key. <button type="button" class="n-btn rv-btn" data-aq-sure-yes>Yes, turn it on</button><button type="button" class="n-btn rv-btn" data-aq-sure-no>Leave it off</button></span>` : ''}</p>
+      <p><button type="button" class="n-btn rv-btn" data-aq-set="approve" aria-pressed="${s.approve}">${s.approve ? 'Each one waits for a yes. Stop asking me' : 'Each one is made without asking. Ask me first'}</button></p>
       <p><label>The most to spend in a month <select class="rv-pick" data-aq-cap>${caps.sort((a, b) => a - b).map((c) => `<option value="${c}"${c === s.monthly_cap_usd ? ' selected' : ''}>${money(c)}</option>`).join('')}</select></label></p>`
         : '<p class="rv-muted" data-aq-screen>Answer these from your own phone or computer, signed in. A screen can only ask.</p>'}
     </section>`;

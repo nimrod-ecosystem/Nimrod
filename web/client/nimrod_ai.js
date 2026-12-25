@@ -57,6 +57,8 @@ export const SPEECH_TOPICS = Object.freeze({
   grammar: 'speech/grammar', answer: 'speech/answer', answering: 'speech/answering',
   // "ask <name> ..." / "make a note ..." by voice (2026-10-04): who answers, and what was asked.
   ask: 'speech/ask', askTarget: 'speech/ask-target',
+  // Conversation mode (row 2.776): whether it is on, and how a panel's own Stop ends it.
+  conversation: 'speech/conversation', conversationSet: 'speech/conversation/set',
 });
 // How long "ask <name>" said ALONE waits for the question, when the speech layer does not say (it sends the
 // person's own wake window): the speech layer's default command window, for the same pause (suite-checked).

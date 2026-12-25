@@ -73,7 +73,7 @@ function rig({ saved = {}, rand = seq([0.1, 0.5, 0.9, 0.3, 0.7, 0.2, 0.6, 0.8, 0
   bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
   bus.subscribe(SCORE_TOPIC, (p) => scores.push(p));
   const clock = { now: () => 0, request: () => ++n, cancel() {} };
-  const inst = mountModule(GAME, { mount: host, bus, state, personId: null, instanceId: `qlt-${++n}`, clock,
+  const inst = mountModule(GAME, { chooseMode: () => 'step', mount: host, bus, state, personId: null, instanceId: `qlt-${++n}`, clock,
     rand, makeAudioContext: () => sound });
   inst.init();
   const p = () => inst.impl.__probe();

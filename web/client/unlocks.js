@@ -275,7 +275,7 @@ export function scoreFor(flags, events = [], { prefs = GAME_DEFAULTS, balances =
 }
 
 // ---------- items ----------
-export const ITEM_KINDS = Object.freeze(['module', 'piece', 'furniture', 'hold']);     // 'scene' is decision 2's later kind
+export const ITEM_KINDS = Object.freeze(['module', 'piece', 'furniture', 'hold', 'wear']);     // 'scene' is decision 2's later kind
 export const moduleItem = (type) => `module:${type}`;
 export const itemKind = (item) => String(item || '').split(':')[0];
 export const itemId = (item) => String(item || '').split(':').slice(1).join(':');

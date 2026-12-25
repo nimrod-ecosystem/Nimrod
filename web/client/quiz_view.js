@@ -341,7 +341,8 @@ export function quizModule(spec) {
     const clearTimer = typeof ctx.clearTimer === 'function' ? ctx.clearTimer : (id) => clearTimeout(id);
 
     const engine = createQuizEngine({
-      games, cfg: () => cfg, rand, say, award, chime,
+      // `view.cfgNow`: a game whose settings depend on something outside them, like scanning (walk_light.js), answers as asked.
+      games, cfg: () => (view.cfgNow ? view.cfgNow(cfg) : cfg), rand, say, award, chime,
       onChange: () => render(),
       publishGrammar: (g) => announceGrammar(g),
       onReplay: (item) => view.onReplay?.(item, api),

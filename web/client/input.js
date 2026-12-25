@@ -171,7 +171,9 @@ export const SWITCH_WALK_ACTIONS = Object.freeze([
 /** Is a switch set up to walk the screen, in this list of bindings (a record's `bindings`)? Pure. */
 export function switchWalks(bindings = []) {
   return (Array.isArray(bindings) ? bindings : [])
-    .some((b) => b && isSwitchDevice(b.device) && SWITCH_WALK_ACTIONS.includes(b.actionId));
+    // A controller's ready-made buttons (input_gamepad.js padDefaults; ids under default/) are not somebody setting a
+    // switch up: picking a controller up to play must not turn everybody's menus to Step through.
+    .some((b) => b && isSwitchDevice(b.device) && !String(b.id || '').startsWith('default/') && SWITCH_WALK_ACTIONS.includes(b.actionId));
 }
 
 const ck = (device, control) => `${device} ${control}`;
@@ -238,6 +240,9 @@ export function normalizeDevice(d = {}, fallbackDevice = '') {
     holdMs: num(d.holdMs, 0),
     debounceMs: num(d.debounceMs, 0),
     lockoutMs: num(d.lockoutMs, 0),
+    // A controller's ready-made buttons (input_gamepad.js padDefaults): on or off when somebody chose,
+    // absent for that file's own rule.
+    ...(typeof d.ready === 'boolean' ? { ready: d.ready } : {}),
   };
 }
 

@@ -12,6 +12,9 @@
 // "always"). A finished quilt is shown off for a moment, then a new card comes; a press skips the moment.
 // "Sew anything" mode has no card: every press sews, for somebody who just wants to make a quilt.
 //
+// *** THE LIGHT IS FOR SOMEBODY WHO SCANS (`lightMoves`, ../walk_light.js). *** Without it, touch or click a fabric to sew it; the
+// arrow keys (or next and prev) show the light and move it, and Enter sews the lit one.
+//
 // *** WHY THIS ONE, FOR THESE THREE PLAYERS. ***
 //   * No time pressure: the lit fabric waits as long as the setting says (up to 20 seconds) and the fabrics go round
 //     again, forever. Missing a fabric only means waiting for it to come back.
@@ -29,6 +32,7 @@
 
 import { registerModule } from '../module.js';
 import { keepStats } from '../kept_stats.js';
+import { scanField, whenScanning } from '../walk_light.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createGameTones } from '../game_tones.js';
 import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
@@ -39,7 +43,7 @@ export const TITLE = 'Patchwork Quilt';
 export const SCORE_LABEL = 'Patchwork Quilt: squares sewn';
 
 export const VERBS = Object.freeze({
-  select: `${GAME}/press`, next: `${GAME}/press`, down: `${GAME}/press`, launch: `${GAME}/press`,
+  select: `${GAME}/press`, next: `${GAME}/next`, prev: `${GAME}/prev`, down: `${GAME}/press`, launch: `${GAME}/press`,
   back: `${GAME}/back`, pause: `${GAME}/pause`, play: `${GAME}/resume`,
 });
 export const VOICE = Object.freeze({ now: 'select', press: 'select', sew: 'select', pause: 'pause', resume: 'play', ...START_VOICE });
@@ -51,6 +55,7 @@ export const DEFAULTS = Object.freeze({
   autostart: false,
   autostartAlone: 'same',
   mode: 'copy',
+  lightMoves: 'auto',
   litMs: 3000,
   size: 3,
   fabrics: 3,
@@ -65,6 +70,8 @@ const SETTINGS = [
   ...autostartFields({ on: false }),
   { key: 'mode', label: 'What to sew', kind: 'choice', default: DEFAULTS.mode, level: 'essential',
     options: [{ value: 'copy', label: 'Copy the pattern card' }, { value: 'free', label: 'Sew anything (no card, every press sews)' }] },
+  scanField({ key: 'lightMoves', label: 'The fabrics light up in turn', on: 'Yes: a press sews the lit one',
+    off: 'No: touch a fabric, or move the light with the arrow keys', level: 'essential' }),
   { key: 'litMs', label: 'How long each fabric stays lit', kind: 'number', default: DEFAULTS.litMs,
     min: 1000, max: 20000, step: 500, displayScale: 1000, unit: 'seconds', level: 'essential',
     note: 'Longer is easier. A fabric you miss comes round again.' },
@@ -116,11 +123,12 @@ const CSS = `
 .qlt .q-edge{fill:none;stroke:var(--border);stroke-width:.6}
 .qlt .q-next{fill:none;stroke:var(--text-strong, var(--text));stroke-width:1.6}
 .qlt .q-done{fill:none;stroke:var(--accent);stroke-width:2.2;stroke-dasharray:3 2}
+.qlt-swatches [data-fabric]{cursor:pointer}
+.qlt-swatches .q-edge,.qlt-swatches .q-hint,.qlt-swatches .q-lit{pointer-events:none}
 .qlt .q-lit{fill:none;stroke:var(--text-strong, var(--text));stroke-width:2.4}
 .qlt .q-hint{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:1.5 1.5}
 .qlt .q-label{fill:var(--text);font:600 5px var(--font)}
-.qlt-btn{justify-self:center;min-height:48px;min-width:7em;padding:.2em 1em;border-radius:12px;border:3px solid var(--border);
-  background:var(--surface);color:var(--text-strong, var(--text));font:800 clamp(15px,2.6vmin,28px)/1.1 var(--font);cursor:pointer}
+.qlt-btn{justify-self:center}
 .qlt-bar{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;align-items:baseline;justify-content:center;min-height:2.2em}
 .qlt-say{margin:0;font-size:clamp(15px,2.4vmin,28px);font-weight:600;color:var(--text-strong, var(--text))}
 .qlt-score{margin:0;font-size:clamp(14px,2.1vmin,24px);color:var(--text)}
@@ -150,7 +158,7 @@ let uidCount = 0;
 
 registerModule(
   { type: GAME, title: TITLE, core: 'new', routesSound: true,
-    description: 'Fabrics light up one after another. One press sews the lit one into the quilt. Copy the pattern card, or sew anything.',
+    description: 'Sew a quilt, one fabric at a time. One switch can play. Copy the pattern card, or sew anything.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
   (ctx) => {
     const { mount, bus, state } = ctx;
@@ -169,6 +177,9 @@ registerModule(
     let loop = null, last = null;
     let root = null, mainEl = null, swEl = null, sayEl = null, scoreEl = null, btnEl = null, startEl = null;
     let score = null, tones = null;
+    let hand = false;                                // the light is being moved by hand (keys, or two switches)
+    const scans = () => whenScanning(ctx, cfg.lightMoves);
+    const lightOn = () => hand || scans();
     const plays = createPlayWatch(bus, ctx);
     const kinds = () => clampInt(cfg.fabrics, 2, FABRICS.length, DEFAULTS.fabrics);
     const size = () => clampInt(cfg.size, 2, 4, DEFAULTS.size);
@@ -183,8 +194,8 @@ registerModule(
       pos = 0; lit = 0; litAcc = 0; tries = 0; restLeft = 0;
     }
     const prompt = () => (cfg.mode === 'free'
-      ? `Press to sew ${FABRICS[lit]}.`
-      : `This square wants ${FABRICS[card[pos]]}. Press when it lights up.`);
+      ? (lightOn() ? `Press to sew ${FABRICS[lit]}.` : 'Press any fabric to sew it.')
+      : `This square wants ${FABRICS[card[pos]]}. ${lightOn() ? 'Press when it lights up.' : 'Press that fabric.'}`);
 
     // ---- the loop runs only while something moves -----------------------------------------------------------------
     const moving = () => !dead && !hidden && started && !paused && !idle;
@@ -211,22 +222,25 @@ registerModule(
       litAcc += dt;
       const each = Math.max(1000, Number(cfg.litMs) || DEFAULTS.litMs);
       let moved = false;
-      while (litAcc >= each) { litAcc -= each; lit = nextLit(lit, kinds()); moved = true; }
+      while (litAcc >= each) { litAcc -= each; if (!scans()) { litAcc = 0; break; } lit = nextLit(lit, kinds()); moved = true; }
       if (moved && cfg.mode === 'free') line = prompt();
       if (moved) render();
     }
 
     // ---- every press comes here: Start, then waking, then the game itself --------------------------------------
-    function press() {
+    function press(fabric = null) {
       if (dead) return;
+      if (idle && started && !paused && fabric != null) idle = false;      // chosen on purpose: it wakes and sews
       if (!armed) { armed = true; tones?.resume?.(); }
       plays.active();
       if (!started) { started = true; idle = false; quietMs = 0; line = prompt(); }
       else if (paused) { paused = false; idle = false; quietMs = 0; line = prompt(); }
       else if (idle) { idle = false; quietMs = 0; line = prompt(); }      // a wake is only a wake
       else if (resting()) { quietMs = 0; newQuilt(); line = prompt(); }    // a press skips the finished quilt
+      else if (fabric == null && !lightOn()) { hand = true; quietMs = 0; line = prompt(); }      // nothing is lit yet: the first press shows the light
       else {
         quietMs = 0;
+        if (fabric != null) { lit = fabric; litAcc = 0; }
         if (sews(cfg.mode, card[pos], lit)) {
           sewn[pos] = lit; pos++; squares++; tries = 0;
           if (pos >= card.length) {
@@ -240,6 +254,13 @@ registerModule(
         save();
       }
       syncAudio(); render(); ensureLoop();
+    }
+    /** next / prev: with the light moving by itself, a press; by hand, they move it. */
+    function moveBy(d) {
+      if (dead) return;
+      if (scans() || !started || paused || idle || resting()) { press(); return; }
+      if (hand) lit = (lit + d + kinds()) % kinds(); else hand = true;
+      quietMs = 0; line = prompt(); plays.active(); render(); ensureLoop();
     }
     function pause() { if (dead || !started || paused) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); stopLoop(); syncAudio(); render(); }
     function resume() { if (paused || !started) press(); }
@@ -279,13 +300,13 @@ registerModule(
         for (let i = 0; i < k; i++) {
           s += `<rect x="${i * 24 + 3}" y="3" width="18" height="18" fill="${fill(uid, i)}" data-fabric="${i}"/><rect class="q-edge" x="${i * 24 + 3}" y="3" width="18" height="18"/>`;
           if (hint && i === card[pos]) s += `<rect class="q-hint" x="${i * 24 + 1}" y="1" width="22" height="22" rx="2" data-hint/>`;
-          if (started && !idle && !paused && !resting() && i === lit) s += `<rect class="q-lit" x="${i * 24 + 1.5}" y="1.5" width="21" height="21" rx="2" data-lit/>`;
+          if (started && !idle && !paused && !resting() && lightOn() && i === lit) s += `<rect class="q-lit" x="${i * 24 + 1.5}" y="1.5" width="21" height="21" rx="2" data-lit/>`;
         }
         swEl.innerHTML = s;
-        swEl.setAttribute('aria-label', `Fabrics: ${FABRICS.slice(0, k).join(', ')}. Lit now: ${FABRICS[lit]}.`);
+        swEl.setAttribute('aria-label', `Fabrics: ${FABRICS.slice(0, k).join(', ')}${lightOn() ? `. Lit now: ${FABRICS[lit]}` : ''}.`);
       }
       if (startEl) { startEl.hidden = started; if (!started && !startEl.firstChild) startEl.innerHTML = startOverlayHtml({ note: false }); }
-      if (btnEl) btnEl.hidden = !started;
+      if (btnEl) btnEl.hidden = !started || !(resting() || lightOn());
       const words = started ? line : START_LINES.still;
       if (sayEl && sayEl.textContent !== words) sayEl.textContent = words;
       const own = started && showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
@@ -293,15 +314,22 @@ registerModule(
       try { score?.set(squares, { detail: `Quilts: ${quilts}` }); } catch (err) { console.error(`${GAME}: score`, err); }
     }
 
-    const onPointer = (e) => { if (dead || !mount.contains(e.target)) return; e.preventDefault(); try { root?.focus?.({ preventScroll: true }); } catch { /* not focusable */ } press(); };
+    const onPointer = (e) => { if (dead || !mount.contains(e.target)) return; e.preventDefault(); try { root?.focus?.({ preventScroll: true }); } catch { /* not focusable */ }
+      const one = e.target?.closest?.('[data-fabric]');
+      if (one && !scans()) { hand = false; press(Number(one.dataset.fabric)); return; }
+      // Without the light, a click on nothing in particular sews nothing.
+      if (!scans() && started && !paused && !idle && !resting() && !btnEl?.contains(e.target)) { quietMs = 0; return; }
+      press();
+    };
     const onKey = (e) => {
       if (dead || e.repeat) return;
       if (e.key === 'Escape' && started) { e.preventDefault(); e.stopPropagation(); pause(); return; }
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !scans()) { e.preventDefault(); e.stopPropagation(); moveBy(e.key === 'ArrowRight' ? 1 : -1); return; }
       if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); press(); }
     };
 
     return {
-      __probe: () => ({ stats: { squares, quilts, misses }, started, paused, idle, armed, squares, quilts, misses, pos, lit, tries, card: [...card], sewn: [...sewn],
+      __probe: () => ({ stats: { squares, quilts, misses }, started, paused, idle, armed, squares, quilts, misses, pos, lit, hand, tries, card: [...card], sewn: [...sewn],
         resting: resting(), restLeft, quietMs, looping: loop != null, cfg: { ...cfg }, playing: plays.playing() }),
       __step: (dt) => step(dt),
       init() {
@@ -311,7 +339,7 @@ registerModule(
         mount.innerHTML = `<div class="qlt gs-host" data-qlt tabindex="0" aria-label="${TITLE}">`
           + '<svg class="qlt-main" data-main viewBox="0 0 150 100" role="img" aria-label="The pattern card and the quilt being sewn"></svg>'
           + '<svg class="qlt-swatches" data-swatches viewBox="0 0 72 24" role="img"></svg>'
-          + '<button type="button" class="qlt-btn" data-press hidden>Sew</button>'
+          + '<button type="button" class="gs-btn gs-small qlt-btn" data-press hidden>Sew</button>'
           + '<div class="qlt-bar"><p class="qlt-say" role="status" aria-live="polite"></p><p class="qlt-score" data-score hidden></p></div>'
           + '<div data-start-host></div></div>';
         root = mount.querySelector('[data-qlt]');
@@ -344,6 +372,8 @@ registerModule(
         state?.subscribe?.((s) => { apply(s || {}); syncAudio(); render(); ensureLoop(); });
 
         bus.subscribe(`${GAME}/press`, () => press());
+        bus.subscribe(`${GAME}/next`, () => moveBy(1));
+        bus.subscribe(`${GAME}/prev`, () => moveBy(-1));
         bus.subscribe(`${GAME}/back`, () => (paused ? resume() : pause()));
         bus.subscribe(`${GAME}/pause`, () => pause());
         bus.subscribe(`${GAME}/resume`, () => resume());

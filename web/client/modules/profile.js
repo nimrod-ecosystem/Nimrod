@@ -174,12 +174,7 @@ const STYLE = `
 .pf-line{margin:2px 0 0;color:var(--text)}
 .pf-kind{color:var(--text-muted);font-size:.9rem}
 .pf-btns{display:flex;flex-wrap:wrap;gap:8px}
-.pf-btn{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);
-  color:var(--text);font:inherit;cursor:pointer;text-align:left}
-.pf-btn[disabled]{opacity:.5;cursor:default}
-a.pf-btn{display:inline-flex;align-items:center;box-sizing:border-box;text-decoration:none}
 .pf-btn.is-warn{border:2px solid var(--scan-ring, var(--highlight))}
-.pf-btn.is-scan,.pf-btn:focus-visible{outline:3px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 .pf-btn[aria-pressed="true"]{background:var(--surface-alt);font-weight:700}
 .pf-list{display:flex;flex-direction:column;gap:6px;margin:0;padding:0;list-style:none}
 .pf-list .pf-btn{width:100%;display:flex;align-items:center;gap:10px}
@@ -309,7 +304,7 @@ registerModule(
       const may = callable(p.id);
       if (may === null) { if (peopleAsked) loadShared(); else askPeople(); return btn('call', 'Call', { disabled: true, help: CALL_CHECKING }); }
       if (!may) return btn('call', 'Call', { disabled: true, help: CALL_NOT_ALLOWED });
-      return `<a class="pf-btn" data-pf-stop data-pf-do="call" data-pf-id="${esc(p.id)}" href="${esc(callURL(p.id))}"
+      return `<a class="n-btn is-left pf-btn" data-pf-stop data-pf-do="call" data-pf-id="${esc(p.id)}" href="${esc(callURL(p.id))}"
         title="${esc(CALL_HELP)}" data-help="${esc(CALL_HELP)}">Call</a>`;
     };
     async function homeOf(pid) {
@@ -354,7 +349,7 @@ registerModule(
     // that waits over it, never by a finger or a switch.
     const btn = (doWhat, label, { help = '', id = null, disabled = false, extra = '', warn = false } = {}) => {
       if (disabled && help) whys.push(`${label}: ${esc(help)}`);
-      return `<button type="button" class="pf-btn${warn ? ' is-warn' : ''}" data-pf-stop data-pf-do="${doWhat}"${id != null ? ` data-pf-id="${esc(id)}"` : ''}
+      return `<button type="button" class="n-btn is-left pf-btn${warn ? ' is-warn' : ''}" data-pf-stop data-pf-do="${doWhat}"${id != null ? ` data-pf-id="${esc(id)}"` : ''}
         ${disabled ? 'disabled' : ''} ${help ? `title="${esc(help)}" data-help="${esc(help)}"` : ''} ${extra}>${label}</button>`;
     };
     const micBtn = () => btn('mic', talk?.on() ? TALK_WORDS.stop : TALK_WORDS.start, { help: TALK_WORDS.help, extra: `aria-pressed="${!!talk?.on()}"` });
@@ -387,7 +382,7 @@ registerModule(
             <div><b class="pf-name" data-pf-name>${esc(c.name)}</b>${c.pronouns ? ` <small data-pf-pronouns>${esc(c.pronouns)}</small>` : ''}<p class="pf-line" data-pf-line>${esc(c.goodAt)}</p>
               <div class="pf-kind">${c.team ? TEAM_LINE : mine ? 'Your AI character' : 'AI character'}</div></div></div>
           <div class="pf-btns">
-            ${c.team ? nudgeLink(c, chats, `class="pf-btn" data-pf-stop data-pf-do="nudge" title="${esc(NUDGE_WORDS.say)}" data-help="${esc(NUDGE_WORDS.say)}"`) || btn('nudge-setup', NUDGE_WORDS.setUp(esc(c.name)), { help: NUDGE_WORDS.say }) : ''}
+            ${c.team ? nudgeLink(c, chats, `class="n-btn is-left pf-btn" data-pf-stop data-pf-do="nudge" title="${esc(NUDGE_WORDS.say)}" data-help="${esc(NUDGE_WORDS.say)}"`) || btn('nudge-setup', NUDGE_WORDS.setUp(esc(c.name)), { help: NUDGE_WORDS.say }) : ''}
             ${c.team ? btn('team', `Write to ${esc(c.name)}`, { help: TEAM_WRITE_HELP(c.name) }) : btn('talk', `Talk to ${esc(c.name)}`, c.talk === false ? { disabled: true, help: TEAM_NO_TALK(c.name) } : { help: `A conversation with ${c.name}, through the AI connected to this device.` })}
             ${rooms}
             ${lookBtn(c)}
@@ -424,7 +419,7 @@ registerModule(
 
     function pickHTML() {
       const entries = profileEntries({ people: people || [], characters: characters(), viewerId: viewerId() });
-      const row1 = (e) => `<li><button type="button" class="pf-btn" data-pf-stop data-pf-do="choose" data-pf-id="${esc(`${e.kind}:${e.id}`)}"
+      const row1 = (e) => `<li><button type="button" class="n-btn is-left pf-btn" data-pf-stop data-pf-do="choose" data-pf-id="${esc(`${e.kind}:${e.id}`)}"
           aria-pressed="${subject.kind === e.kind && subject.id === e.id}">
           <span class="pf-face">${faceOf(e, CHAT_FACE_SIZE)}</span><span><b>${esc(e.name)}</b><br><small>${esc(e.line || '')}</small></span></button></li>`;
       const persons = entries.filter((e) => e.kind === 'person');

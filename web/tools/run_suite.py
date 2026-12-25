@@ -247,16 +247,26 @@ def parse_summary(text):
 async def run_or_say(cdp, name):
     """run_one, but a suite that stops the browser answering is ONE failure with its reason, not the loss of every result."""
     try:
-        # A turn for each suite, not for the run: a long run lets others in between. The page is left blank afterwards, so a
-        # finished suite's animations don't keep the computer busy while this run waits.
-        with quiet_browser.turn():
-            try:
-                return await run_one(cdp, name)
-            finally:
-                await cdp.send('Page.navigate', url='about:blank')
+        with quiet_browser.turn():                        # for each suite, not for the run: a long run lets others in between
+            return await run_one(cdp, name)
     except Exception as err:
         return {'name': name, 'url': url_for(name), 'passed': 0, 'failed': -1, 'fails': [],
                 'text': f'(no summary) - the browser stopped answering during this suite: {type(err).__name__} {err}'}
+
+
+# A page is normally here in under a second; 15 allows for a busy computer.
+LOST_AFTER = 15
+
+
+async def go(cdp, url):
+    """Open a page; '' or why it did not open. The browser can lose a navigation and never answer (2026-12-25: a publish
+    waited eight hours on one, holding its place), so it is asked for once more, and then it is that suite's failure."""
+    for last in (False, True):
+        try:
+            return (await asyncio.wait_for(cdp.send('Page.navigate', url=url), LOST_AFTER)).get('errorText') or ''
+        except asyncio.TimeoutError:
+            if last:
+                raise
 
 
 async def run_one(cdp, name):
@@ -265,18 +275,21 @@ async def run_one(cdp, name):
     # A refused connection still leaves `location.href` set to the target and still puts text
     # in the body (Chrome's own "site can't be reached" page), so every heuristic read off the
     # DOM calls it a suite that loaded and stayed quiet. CDP says so plainly in `errorText`.
-    nav = await cdp.send('Page.navigate', url=url)
-    nav_error = nav.get('errorText') or ''
+    nav_error = await go(cdp, url)
     # *** WAIT FOR THE NEW DOCUMENT BEFORE READING ANY SUMMARY. *** `Page.navigate` returns as
     # soon as the navigation is ACCEPTED, not when it has committed, so the first poll can still
     # be looking at the previous suite — whose summary is already there and already matches. The
     # result is the last suite's numbers printed under this suite's name, and nothing about it
     # looks wrong.
     deadline = time.time() + WAIT
+    again = time.time() + LOST_AFTER
     while time.time() < deadline:
         here = await cdp.js('location.href') or ''
         if here.split('?')[0].rstrip('/') == url.split('?')[0].rstrip('/'):
             break
+        if again and here == 'about:blank' and time.time() > again:
+            again = 0
+            nav_error = await go(cdp, url)
         await asyncio.sleep(0.2)
 
     text = ''

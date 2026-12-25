@@ -171,6 +171,19 @@ export const CATALOG = [
       + 'times of day, so mornings and evenings are not the same.',
   },
   // Row 2.32: music by name, by voice, switch or touch - one list, every way in ends at `music/play`.
+  // Row 2.771 (2026-12-24): sounds for a room, made on the device. Ohmly agreed to their name on it.
+  {
+    type: 'indoor_weather',
+    stage: 'beta',
+    title: 'Indoor weather',   // title-casing the type would say "Indoor Weather"
+    group: 'comfort',
+    use: 'touch',
+    lead: 'Rain, wind, waves, a fire, crickets or a fan for the room, mixed how you like.',
+    needs: 'Nothing. The sounds are made on your own device, so it works without the internet once the page is open.',
+    why: 'Turn each sound up or down, or press a ready mix such as Storm or Campfire. It is quiet until somebody presses '
+      + 'something, and it fades out by itself after the time you choose. A voice or a call turns it down. The window '
+      + 'shows what is playing. One switch can reach every button. Made by Ohmly, one of the AIs that build this site.',
+  },
   {
     type: 'music',
     stage: 'beta',
@@ -417,6 +430,18 @@ export const CATALOG = [
       + 'a sticky note, or sit on the fridge or a desk. It can be read aloud. Change it by typing or, with no '
       + 'keyboard, by picking a ready-made note. Earlier notes can be put back for 30 days.',
   },
+  // row 2.771 (2026-12-24): from round two of the jam.
+  {
+    type: 'good_jar',
+    stage: 'beta',
+    title: 'Good things jar',
+    group: 'comfort',
+    use: 'touch',
+    lead: 'Put small good moments in a jar, and take an old one out to read again.',
+    needs: 'Nothing. Pick a ready-made line, or write your own.',
+    why: 'Good moments are easy to forget, and this keeps them with their dates. Left alone, it shows one note a day from an earlier day. '
+      + 'One switch can put a note in and take one out. There is no score and no reminder. A setting keeps the lid on, for a screen that visitors see.',
+  },
   // Row 2.37 item 5: an optional drawn avatar for a person ("kind of like Miis"), or a picture instead.
   {
     type: 'avatar',
@@ -440,6 +465,18 @@ export const CATALOG = [
       + 'a map). The place is sent to Open-Meteo, a free weather service. Nothing is sent until a place is set.',
     why: 'A window on the day outside, with the words next to every picture. A touch, or one press of '
       + 'a switch, reads it aloud. When the connection drops, it keeps the last weather it had and says how old it is.',
+  },
+  // what_to_wear (game jam, round two, 2026-12-24): the Weather panel's reading, turned into clothes.
+  {
+    type: 'what_to_wear',
+    stage: 'beta',
+    title: 'What to wear', // title-casing the type would say "What To Wear"
+    group: 'comfort',
+    use: 'touch',
+    lead: 'Today’s weather, turned into clothes: what to put on, what to take, and why.',
+    needs: 'The Weather panel on the same screen, with its place set. Without one, it asks how it is outside, and somebody answers.',
+    why: 'A number does not say which coat. Somebody stands dressed for the day beside a short list, with your own reminders under '
+      + 'it, such as keys and phone. A touch, or one press of a switch, reads it aloud.',
   },
   {
     type: 'pond',
@@ -499,6 +536,18 @@ export const CATALOG = [
       + 'in a new order. It plays only when Play is pressed.',
   },
   {
+    // round two of the jam (2026-12-25).
+    type: 'music_box',
+    stage: 'beta',
+    title: 'Peg Music Box',
+    group: 'comfort',
+    use: 'touch',
+    lead: 'Old tunes on a turning drum, or put your own pegs in.',
+    needs: 'Nothing. The tunes and the sounds are built in.',
+    why: 'Something quiet to leave on, that runs down by itself. One press adds a note to a drum of your own, and every note goes '
+      + 'with the others, so there is no wrong one. It keeps your pegs.',
+  },
+  {
     // rows 2.117, 2.338 (2026-11-28): every dated fact, quote and word on one line through time (research `when`).
     type: 'timeline',
     stage: 'beta',
@@ -534,6 +583,18 @@ export const CATALOG = [
     needs: 'Nothing for the clock. A Music panel on the screen for music.',
     why: 'One knob for the whole house: turn to move round the menu, press to choose. A switch or the buttons under it '
       + 'work it the same way, so it is also a way to scan. The thermostat and lights wait for Home Assistant.',
+  },
+  {
+    // Row 2.772 (2026-12-25), round two of the AI jam: Kilter's entry.
+    type: 'fridge_magnets',
+    stage: 'beta',
+    title: 'Fridge Magnets',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Words on a fridge door: pick some to make a line, hear it read aloud, and keep it there.',
+    needs: 'Nothing. The words are built in, and you can add your own.',
+    why: 'There is no right answer and no clock. Pick words by touch, voice or one switch, or press Surprise me for a whole '
+      + 'silly line. The ones you keep stay on the door.',
   },
   {
     // row 2.344 (2026-11-28): ask it a question; a kind of answer picked at random from the response tree
@@ -638,6 +699,18 @@ export const CATALOG = [
     why: 'Something new to read or hear every minute, and each fact and quote has been checked against a source. '
       + 'A new card comes by itself, or only when Next is pressed, so it suits a corner of the screen or a switch.',
   },
+  // The jam, round two (2026-12-25).
+  {
+    type: 'night_sky',
+    stage: 'beta',
+    title: 'Tonight’s sky',
+    group: 'practice',
+    use: 'watch',
+    lead: 'The real sky over you tonight: the moon, the planets and the shapes in the stars, one at a time.',
+    needs: 'Nothing. It goes by the Weather panel’s place, or your time zone, or a spot you type in.',
+    why: 'It says which way to look and tells a short story about each one, so you can find it out of a window. It is worked out '
+      + 'on this device, and it goes to the next thing by itself, or when Next is pressed.',
+  },
   // Row 2.725 (2026-12-24): two things that run out by the calendar, and how much of each is left.
   {
     type: 'whats_left',
@@ -650,6 +723,19 @@ export const CATALOG = [
     why: 'It says how the week will end at this pace, and which day to start using the credits up. You type the numbers, because only you can see them; the plan’s can also come from a file a weekly check writes in your Nimrod folder. '
       + 'It says when you typed them, and stops showing a week or a month that is over.',
   },
+  // Second game jam (2026-12-24): a recipe's amounts halved, doubled or tripled, with the spoons and cups somebody owns.
+  {
+    type: 'kitchen_measures',
+    stage: 'beta',
+    group: 'practice',
+    // `touch`, as the calculator: it asks nothing and waits on nobody. Left alone it shows the last answer.
+    use: 'touch',
+    lead: 'Halve, double or triple an amount in a recipe, and the fewest scoops that measure it.',
+    needs: 'Nothing. Tick the measuring spoons and cups you have in its settings.',
+    why: 'Half of 3/4 cup is 6 tablespoons: 1/4 cup and 2 tablespoons. It uses only the measures you have, says when the '
+      + 'nearest is a little under or over, and shows what an amount equals in other US measures and milliliters. '
+      + 'Volume only: no cups to grams. Buttons, a switch, a keyboard, or saying a button’s name.',
+  },
   // Row 2.715 (2026-12-22): a club's books, and which earlier one had the same topic.
   {
     type: 'book_club',
@@ -661,6 +747,20 @@ export const CATALOG = [
     needs: 'The name of a book.',
     why: 'When a topic comes up again it says which earlier book had it, with the notes the club wrote about that one. Topics come '
       + 'from a checked list where there is one, and from whatever you add. You can ask for questions about a book from here too.',
+  },
+  // 2026-12-24: from what is remembered about a word to the word.
+  {
+    type: 'word_finder',
+    stage: 'beta',
+    title: 'What’s That Word?',
+    group: 'practice',
+    use: 'touch',
+    lead: 'For the word on the tip of your tongue: say what you remember about it, and it offers the words it may be.',
+    needs: 'Nothing. The words are built in. To say it instead of typing, the screen’s microphone.',
+    why: '“It keeps the rain off you” finds the umbrella. A first letter helps, and so does how long the word is. With nothing to go '
+      + 'on, look around in the kitchen, the clothes or the animals until you see it. It says the word out loud, and keeps the last ones you found.',
+    note: 'It knows about 750 everyday words well. When none of them fit it looks in a whole dictionary, where the right word is less '
+      + 'often near the top. One switch works everything but the typing.',
   },
   {
     type: 'bank',
@@ -1243,6 +1343,17 @@ export const CATALOG = [
       + 'and Drop light up in turn, and a press does the lit one. The easiest levels are slow and use small bricks, and '
       + 'a full wall just starts a fresh one. Harder levels are faster, with bigger pieces.',
   },
+  // row 2.772 (2026-12-24): round two of the jam, anything but a game.
+  {
+    type: 'how_big',
+    stage: 'beta',
+    group: 'practice',
+    use: 'watch',
+    lead: 'From an atom to the whole universe, each thing beside the one before it.',
+    needs: 'Nothing. The pictures are built in.',
+    why: 'Sizes are hard to picture as numbers. Here everything is drawn to scale, so you see the person beside the giraffe and the Earth beside '
+      + 'Jupiter. It moves on by itself, or one press goes up a size. It can read each one aloud.',
+  },
   // row 2.304 (2026-12-24): a game jam entry.
   {
     type: 'lighthouse',
@@ -1286,8 +1397,8 @@ export const CATALOG = [
     use: 'answer',
     lead: 'A town at dusk: lay a plank to the next roof, and somebody lights the lamp.',
     needs: 'Nothing. The town, the people and the sounds are built in.',
-    why: 'One switch can play, and it cannot be lost: a plank that does not reach falls away and the next one starts. At the easy '
-      + 'levels a little short still counts, or the plank can stop by itself in the right place. Each lamp is a note of an old tune.',
+    why: 'One switch can play, and it cannot be lost: a plank that does not reach falls away and the next one starts. '
+      + 'Too long tips, except on Very easy, where any plank that reaches holds; or the plank can stop by itself in the right place. Each lamp is a note of an old tune.',
   },
   // game jam (2026-12-25): Switchboard.
   {
@@ -1300,6 +1411,17 @@ export const CATALOG = [
     why: 'One switch can play: a highlight steps from switch to switch and a press flips the lit one. Nothing is lost by '
       + 'waiting or by a wrong flip, a hint comes after two quiet passes, and it rests when nobody presses.',
   },
+  // row 2.786 (2026-12-25): the first escape room.
+  {
+    type: 'escape_room',
+    stage: 'beta',
+    group: 'practice',
+    use: 'answer',
+    lead: 'Four statues, four lights, and a little door that opens when they all look the right way.',
+    needs: 'Nothing. The room and the sounds are built in.',
+    why: 'Tap a statue to turn it. If you step through things with a switch, a ring moves round and one press is enough. No timer, '
+      + 'nothing to lose, and a hint if it is wanted.',
+  },
   // row 2.767 (2026-12-24): from the game jam.
   {
     type: 'postcard_train',
@@ -1310,7 +1432,19 @@ export const CATALOG = [
     lead: 'Drive a little mail train with one press, and bring everybody their postcard.',
     needs: 'Nothing. The tracks, the houses and the postcards are built in.',
     why: 'The ways ahead light up one after another, and a press sends the train that way. There is no timer, and any trip delivers '
-      + 'every card. The puzzle is the shortest way round. There are 48 postcards to read, and the people on the line answer each other.',
+      + 'every card. The puzzle is the shortest way round. There are 96 postcards to read, and the people on the line answer each other.',
+  },
+  // sleeps (jam round two, 2026-12-25): how many sleeps until a day somebody is waiting for. `watch`: it rests on the nearest day.
+  {
+    type: 'sleeps',
+    stage: 'beta',
+    title: 'How Many Sleeps?',
+    group: 'comfort',
+    use: 'watch',
+    lead: 'How many sleeps until the day you are waiting for, with a moon for each one.',
+    needs: 'Nothing. The holidays are built in; add your own days in Settings.',
+    why: 'A wait is easier when you can see it get shorter. The nearest day shows big and turns over at midnight by itself; '
+      + 'press Next for the next one, or Say it to hear it. Type your own days, like "Pancake day, March 2", and they come every year.',
   },
   // quick_change (game jam, 2026-12-24): what changed behind the curtain? `answer`: it asks and waits for the answer.
   {
@@ -1321,8 +1455,8 @@ export const CATALOG = [
     use: 'answer',
     lead: 'The curtain shuts, the curtain opens, and one thing somebody is wearing is different. Which?',
     needs: 'Nothing. The characters and their clothes are built in.',
-    why: 'It starts with two choices and the picture from before still up, so there is nothing to remember. Then three choices, '
-      + 'then from memory, then two people at once, each player at their own level. Say "the hat", touch it, let the light '
+    why: 'Two ways to play: from memory, one picture at a time, with “Look again” whenever it is wanted; or side by side, as '
+      + 'spot the difference. It starts with two choices and works up to two people at once, each player at their own level. Say "the hat", touch it, let the light '
       + 'step through the choices for one switch, or answer yes or no. It waits for Start.',
   },
   // game jam (row 2.767): three late entries.
@@ -1365,9 +1499,9 @@ export const CATALOG = [
     stage: 'beta',
     group: 'practice',
     use: 'touch',
-    lead: 'Small new games, each made by a different AI. Play them and vote for the ones to keep.',
-    needs: 'Nothing to play. Sign in to vote.',
-    why: 'Every game in it can be played with one switch. Keep as many as you like; how others voted shows after you have.',
+    lead: 'Small new things, each made by a different AI: games, and a round of anything else. Try them and mark your favorites.',
+    needs: 'Nothing to play. Sign in to keep favorites.',
+    why: 'Everything in it can be used with one switch. Search by name or by who made it. Your favorites come first.',
   },
   // row 2.754 (2026-12-24): the first of the characters' own games.
   {
@@ -1379,6 +1513,54 @@ export const CATALOG = [
     needs: 'Nothing. The runners, the track and the sounds are built in.',
     why: 'One switch can play, and it cannot be lost: a bumped hurdle just falls over. At the easy levels an early press '
       + 'still counts, or the runner can stop at each hurdle and wait. Running earns a baton and a piece of track for a room.',
+  },
+  // row 2.772 (2026-12-24): a window onto one town at a time, anywhere in the world.
+  {
+    type: 'hello_window',
+    stage: 'beta',
+    group: 'comfort',
+    use: 'touch',
+    lead: 'A window onto a town somewhere in the world, as it is there right now, and hello in its language.',
+    needs: 'Nothing. The towns, their clocks and the greetings are built in.',
+    why: 'Ask where it is breakfast time, or already tomorrow, and go there. One switch reaches every button, and left alone it '
+      + 'travels by itself without a sound.',
+  },
+  // Row 2.772 (2026-12-25), round two of the AI jam: Footnote's entry.
+  {
+    type: 'spell_it_out',
+    stage: 'beta',
+    title: 'Spell It Out',
+    // A tool used on purpose, like the AAC board, so 'practice' (that group's own note).
+    group: 'practice',
+    use: 'touch',
+    lead: 'Spell a name, a street or an email to somebody: each letter in turn, with a plain word beside it.',
+    needs: 'Nothing. The words and the voice are built in. What you keep is saved for you.',
+    why: 'For a phone call or a counter: keep the few things you spell often, press one, and it shows and says each letter, '
+      + '"M, as in moon", at your pace. Numbers are said as words, and @, dot and dash by name. One switch, voice, touch or keys.',
+  },
+  // Row 2.772 (2026-12-25), round two of the AI jam: Smudge's entry.
+  {
+    type: 'greeting_card',
+    stage: 'beta',
+    title: 'Make a Card',
+    group: 'practice',
+    use: 'touch',
+    lead: 'A card for somebody: what it is for, a picture, the words and the colors. Show it big, hear it read, print it.',
+    needs: 'Nothing. The pictures and words are built in, and you can write your own.',
+    why: 'Each choice is one button that turns to the next, so one switch makes a whole card in a few presses. Names and '
+      + 'your own words can be typed. Left alone it shows the card big, and the ones you keep stay on a shelf.',
+  },
+  // Row 2.772 (2026-12-24), the AI jam: Relay's idea, built by the jam's host.
+  {
+    type: 'the_pass',
+    stage: 'beta',
+    title: 'The Pass',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Orders come up in a small kitchen, and you choose which of four cooks gets each one. Every cook has a quirk nobody tells you.',
+    needs: 'Nothing. The cooks and their quirks change every night.',
+    why: 'One press an order and no clock, by touch, voice or one switch. What each cook has made stays under them, and at the end you say '
+      + 'what you think they are like. Idea by Relay.',
   },
   // brick builder (2026-10-09): make a model from Nimrod parts, and a game of building one you are shown.
   {
@@ -1404,8 +1586,9 @@ export const CATALOG = [
     lead: 'Wire an ESP32 (a small computer board), a knob, a button, a light and a buzzer on the screen, and see if it works.',
     needs: 'Nothing. No real board or parts. Your circuits are kept for you.',
     why: 'Try a circuit before you wire a real one. Put wires, resistors, knobs, buttons, LEDs and buzzers in a breadboard. The electricity is '
-      + 'worked out, so a backwards LED stays dark, and it says why. Mistakes break nothing. The ESP32 runs five small '
-      + 'programs, and shows the code for each. It does not run your own code yet. Every move is a button, so keys or a '
+      + 'worked out, so a backwards LED stays dark, and it says why. Mistakes break nothing. The ESP32 runs six small '
+      + 'programs, and shows the code for each. One project lights up a path for a board game, square by square, with a parts '
+      + 'list for the real one. It does not run your own code yet. Every move is a button, so keys or a '
       + 'switch can do it. This is Splice’s bench. Splice is one of the AIs that build this site.',
   },
   {

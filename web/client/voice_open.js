@@ -67,7 +67,7 @@
 //
 // Site copy here never names anybody: "the screen", "the dashboard", "this screen".
 
-import { normalize, SPEECH_OPEN_TOPIC, SPEECH_ANSWER_TOPIC } from './input_speech.js';
+import { normalize, SPEECH_OPEN_TOPIC, SPEECH_ANSWER_TOPIC, CONVERSATION_TOPIC } from './input_speech.js';
 import { GAME_SPOKEN, spokenNamesFrom, isGame, SAY_TTL_MS } from './play_as.js';
 import { PLAY_STATE_TOPIC } from './game_start.js';
 import { VERBS, FOCUS_VERBS, MEDIA_VERBS, ACTION_VERBS, verbTopic } from './actions.js';
@@ -261,7 +261,7 @@ function ensureCss(doc) {
 .k-voiceback[hidden]{display:none}
 .k-voiceback:not([hidden])+.k-mod{top:52px}
 .k-voiceback button{min-height:44px;padding:4px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
-.k-voiceback span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}`;
+.k-voiceback span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}`;
   doc.head.append(s);
 }
 
@@ -295,6 +295,7 @@ export function createVoiceOpen({
   say = null,
   allowed = () => ({ ok: true }),
   mount = null,
+  openSettings = null,
   unmount = null,
   hideUnder = null,
   focus = null,
@@ -502,6 +503,15 @@ export function createVoiceOpen({
       const what = doc.createElement('span');
       what.textContent = nm;
       strip.append(go, what);
+      // The one settings menu, where there is no bar to carry its button (kiosk.js gameBarState adds it there).
+      if (typeof openSettings === 'function') {
+        const set = doc.createElement('button');
+        set.type = 'button';
+        set.dataset.voiceSettings = '';
+        set.textContent = '\u2699 Settings';
+        set.addEventListener('click', () => openSettings());
+        strip.append(set);
+      }
       box.append(strip);
     }
     box.append(host);
@@ -604,6 +614,7 @@ export function createVoiceOpen({
     if (vb && vb.id && vb.id !== 'close') sub(verbTopic(vb.id), () => poke());
   }
   sub(SPEECH_ANSWER_TOPIC, () => poke());
+  sub(CONVERSATION_TOPIC, (p) => { if (p?.on) poke(); });   // row 2.776: talking to what it opened is using it
 
   return {
     handle,

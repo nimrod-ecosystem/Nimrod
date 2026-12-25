@@ -574,8 +574,11 @@ const toTab = (m, id) => {
       // every room's screen. One more of the old rows (77); the panel's lap is unchanged.)
       // (2026-12-13, note JJ 5, DELIBERATELY: "Do not disturb: when this screen's person is asked" (large / corner /
       // follow the notifications), at "The usual". One more of the old rows (78); the panel's lap is unchanged.)
-      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 16 stops (was every row: 78) ***',
-        lapStops.length === 16 && oldStops.length === 78 && oldStops.some((i) => i.id === 'ck:ckUrl') && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
+      // (row 2.781, 2026-12-24, DELIBERATELY: "This panel's theme" on the panel's own tab, one more stop in the lap (17) and before
+      // Home (15); with "Keep this theme on this dashboard" and "Theme for the whole account" on the Theme tab, three old rows (81); and "Use my theme everywhere it can", a fourth (82).)
+      // (2026-12-25, DELIBERATELY: "Small clock and mirror over a full-screen game", on Display beside the small clock. One more of the old rows (83).)
+      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 17 stops (was every row: 83) ***',
+        lapStops.length === 17 && oldStops.length === 83 && lapStops.includes('set:instanceTheme') && oldStops.some((i) => i.id === 'ck:ckUrl') && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
         && oldStops.some((i) => i.id === 'set:dndCalls') && oldStops.some((i) => i.id === 'set:dndRing')
         && oldStops.some((i) => i.id === 'set:dndPicture') /* the Do not disturb picture */
         && oldStops.some((i) => i.id === 'set:nightTheme') /* after dark, another theme */
@@ -624,7 +627,7 @@ const toTab = (m, id) => {
       kiosk.menu.close(); await press('Escape');
       const homeAt = (() => { for (let i = 0; i < 40; i += 1) { if (kiosk.menu.focusId() === 'home') return i; kiosk.menu.next(); } return -1; })();
       // (row 2.189, 2026-11-26, DELIBERATELY: the panel's "settings: Shared / Just this panel" row is one more before it. 14.)
-      check('...and Home is 14 presses from where the menu opens (was 25; the search row and the shared-settings row are two of them)', homeAt === 14, String(homeAt));
+      check('...and Home is 15 presses from where the menu opens (was 25; the search row and the shared-settings row are two of them)', homeAt === 15, String(homeAt));
       {
         // backup source (2026-10-08): the screen's one row for every panel's backup, beside "Your own folders".
         const all = kiosk.menu.items();
@@ -3599,6 +3602,19 @@ const toTab = (m, id) => {
       say('computer please quieter');
       check('*** voice: "computer please quieter" moves the master (speech -> input bus -> binding -> verb) ***',
         Math.abs(vk2.audio().master() - 0.8) < 1e-9, String(vk2.audio().master()));
+      // CONVERSATION MODE FROM THE MENU (row 2.776): one switch, next and select, starts it and stops it.
+      vk2.menu.open();
+      check('*** conversation mode: a row in the Voice tab, on the walk, for this screen ***',
+        item(vk2, 'conversation')?.label === 'Start conversation mode' && item(vk2, 'conversation')?.tab === 'voice'
+        && item(vk2, 'conversation')?.scope === 'screen' && walkTo(vk2, 'conversation'), JSON.stringify(item(vk2, 'conversation') || null));
+      vk2.menu.select();
+      check('*** ...one press starts it, and the menu is out of the way ***', vk2.speech()?.conversing === true && !vk2.menu.isOpen());
+      vk2.menu.open();
+      check('...the row says it is on, and the next press stops it', item(vk2, 'conversation')?.label === 'Stop conversation mode' && walkTo(vk2, 'conversation'));
+      vk2.menu.select();
+      check('*** ...stopped, the menu still open and saying so ***', vk2.speech()?.conversing === false && vk2.menu.isOpen()
+        && item(vk2, 'conversation')?.label === 'Start conversation mode');
+      vk2.menu.close();
       const plays = [];
       const offPlay = bus2.subscribe('word_games/play', (p) => plays.push(p));
       say('computer please play opposites');
@@ -3716,6 +3732,21 @@ const toTab = (m, id) => {
       // ---- teardown ----
       await setRow({ speechOn: true });
       await settled(() => fake.running, 9000);
+      // A CHOICE SAID BY ITS OWN WORDS (row 2.797): conversation mode, in the game in front.
+      bus2.publish(SPEECH_OPEN_TOPIC, { module: 'postcard_train', moduleHeard: 'postcard_train', place: null, verb: 'open', text: '' });
+      const pt = () => vbox2.querySelector('[data-phase]')?.dataset.phase || null;
+      check('(setup) a game is open, on its first page', await settled(() => pt() === 'cover', 9000), String(pt()));
+      // The screen says "Opening Postcard Express." and takes no bare words while it talks (screen_speech.js). A test browser's
+      // voice can go on "talking" until output_channels.js gives up on it, so it is stopped here, and its 400 ms tail waited out.
+      vk2.output().silence(); await sleep(600);
+      say('set off'); await sleep(100);
+      check('*** a bare choice does nothing outside conversation mode ***', pt() === 'cover', String(pt()));
+      say('computer please enter conversation mode');
+      const talking = vk2.speech()?.conversing === true;
+      vk2.output().silence(); await sleep(600);
+      say('set off');
+      check('*** in it, "set off" presses the game’s Set off, with no wake phrase ***', talking && await settled(() => pt() && pt() !== 'cover', 3000), `conversing ${talking}, ${pt()}`);
+      say('stop');
       vk2.destroy(); vk2 = null;
       check('*** voice, teardown: the recogniser is stopped, and subtitles and the notice are gone ***',
         !fake.running && !vbox2.querySelector('.subs') && !vbox2.querySelector('.mic-live'));

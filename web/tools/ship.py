@@ -2,7 +2,8 @@
 
 This replaces "Mike pushes, Code never pushes" on one condition: every check passes. Code runs it at each task boundary,
 after committing; nothing here commits. What is checked is what is about to leave this computer: every commit between
-origin/main and HEAD, their messages and the files they change.
+origin/main and HEAD as they are when it starts, their messages and the files they change. ONLY THAT COMMIT IS PUSHED: one made
+while the checks run stays here for the next push (2026-12-25: it used to push whatever was newest at the end, unchecked).
 
 THE CHECKS, IN ORDER (the first failure stops it; nothing is pushed):
   1. PERSONAL INFORMATION: web/server/test_no_family_names.py --push over the range, the same check the pre-push hook runs
@@ -19,7 +20,7 @@ THE CHECKS, IN ORDER (the first failure stops it; nothing is pushed):
      minutes, and the sweep's own sweep-only timing reds are read by a person, not by a gate.
      Then, SAID AND NEVER A REASON TO STOP (Mike, 2026-12-24: is something being built twice?): a module's own version of a
      shared part (web/server/test_one_version.py) and code newly copied from another file (find_copies.py --new).
-  5. PUSH: `git push origin HEAD:main`, with every sign-in window forbidden (GCM_INTERACTIVE=never), so it can never put a
+  5. PUSH: `git push origin <the checked commit>:main`, with every sign-in window forbidden (GCM_INTERACTIVE=never), so it can never put a
      pop-up on the screen. With no stored sign-in it fails and says so; Mike signs in once (see `--help`).
 
 A FAILURE writes a short note saying what failed and where: to the screen, and to --note FILE when given (Code passes its
@@ -108,7 +109,8 @@ def check_sizes(files: list[str]) -> tuple[list[str], list[str]]:
 # A HUB is a file most suites load (kiosk.js, modules.css): running every suite that loads it is the sweep. A changed hub
 # adds the suites written down as the ones that must follow it (kiosk: kiosk, speech, screen_controls; view; the bars),
 # rather than all of them.
-HUB_SUITES = ('kiosk', 'speech', 'screen_controls', 'view', 'home_page', 'transport', 'bar_toggle', 'dashboard_stage4', 'module_try')
+HUB_SUITES = ('kiosk', 'speech', 'screen_controls', 'view', 'home_page', 'transport', 'bar_toggle', 'dashboard_stage4', 'module_try',
+              'theme_boot')   # missed twice (2026-12-25): kiosk.js painted a second theme on every load, and nothing here looked
 # Suites that must follow a file without importing it (written down after each was missed: view_test mounts the bar and
 # the arrangement inside a dashboard, and sat red for two weeks because no kiosk-side change ran it).
 FOLLOWS = {
@@ -214,6 +216,16 @@ def built_twice(files: list[str]) -> list[str]:
     return out
 
 
+def seen_but_not_sent(sha: str) -> list[str]:
+    """Site files that differ from the commit being pushed: edits not committed, or commits made since. The tests ran with them."""
+    return [f for f in git('diff', '--name-only', sha, '--', 'web').splitlines() if f.strip()]
+
+
+def still_ours(sha: str) -> bool:
+    """Is the checked commit still part of this branch? No after an amend or a reset: somebody replaced it while it was checked."""
+    return subprocess.run(['git', '-C', str(ROOT), 'merge-base', '--is-ancestor', sha, 'HEAD'], capture_output=True).returncode == 0
+
+
 def note(path: str | None, lines: list[str]):
     text = '\n'.join(lines)
     print(text)
@@ -230,13 +242,14 @@ def main(argv=None):
     ap.add_argument('--skip-suites', action='store_true', help='(for a change with no client or Python code) skip step 4')
     a = ap.parse_args(argv)
     git('fetch', 'origin', check=False)
-    rng = 'origin/main..HEAD'
+    sha = git('rev-parse', 'HEAD').strip()
+    rng = f"{git('rev-parse', 'origin/main').strip()}..{sha}"
     commits = [l for l in git('rev-list', rng).splitlines() if l.strip()]
     if not commits:
         print('Nothing to push: origin/main already has everything.')
         return 0
     files = changed_files(rng)
-    print(f'{len(commits)} commit(s), {len(files)} file(s) to check.')
+    print(f'{len(commits)} commit(s), {len(files)} file(s) to check, up to {sha[:8]}.')
 
     r = subprocess.run([sys.executable, str(ROOT / 'web' / 'server' / 'test_no_family_names.py'), '--push', rng], cwd=str(ROOT),
                        capture_output=True, text=True, encoding='utf-8', errors='replace')
@@ -263,11 +276,17 @@ def main(argv=None):
         print(f'4. tests: {len(suites)} client suites and the Python tests beside the changes passed')
     twice = built_twice(files)
     print('   built twice: ' + ('nothing new' if not twice else 'look at these (the push goes on):\n     ' + '\n     '.join(twice[:20])))
+    mixed = seen_but_not_sent(sha)
+    if mixed:
+        print(f'   the tests also saw {len(mixed)} file(s) that are not as this commit has them: ' + ', '.join(mixed[:8]))
     if a.dry_run:
         print('Dry run: everything passed; nothing pushed.')
         return 0
+    if not still_ours(sha):
+        note(a.note, [f'5. {sha[:8]} was checked, but this branch was changed and no longer has it. Nothing pushed; run this again.'])
+        return 1
     env = {**os.environ, 'GCM_INTERACTIVE': 'never', 'GIT_TERMINAL_PROMPT': '0'}
-    p = subprocess.run(['git', '-C', str(ROOT), 'push', 'origin', 'HEAD:main'], capture_output=True, text=True,
+    p = subprocess.run(['git', '-C', str(ROOT), 'push', 'origin', f'{sha}:refs/heads/main'], capture_output=True, text=True,
                        encoding='utf-8', errors='replace', env=env)
     if p.returncode != 0:
         why = (p.stderr or p.stdout).strip()
@@ -275,7 +294,10 @@ def main(argv=None):
                 if re.search(r'could not read Username|Cannot prompt|Authentication failed', why) else '')
         note(a.note, ['5. The push itself failed:', why[-400:] + hint])
         return 1
-    print(f'5. pushed {len(commits)} commit(s) to origin/main.')
+    print(f'5. pushed {len(commits)} commit(s) to origin/main, up to {sha[:8]}.')
+    newer = git('rev-list', '--count', f'{sha}..HEAD').strip()
+    if newer != '0':
+        print(f'   {newer} newer commit(s) came while this ran. They were not checked and are not pushed.')
     return 0
 
 

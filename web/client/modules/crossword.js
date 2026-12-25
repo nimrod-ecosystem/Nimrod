@@ -147,9 +147,6 @@ const CSS = `
 .wg[data-quiz="crossword"][data-carried] .qz-row:not(:has([data-letter])){display:none}
 /* How hard, asked on the Start screen in place of the plain Start button. */
 .wg[data-quiz="crossword"][data-started="0"] [data-start-host]{display:none}
-.cw-start .gs-btn{min-width:max(96px,20cqmin);min-height:max(52px,10cqmin);font-size:clamp(16px,4.6cqmin,52px)}
-.cw-start .gs-note{flex-basis:100%;text-align:center;background:none}
-.cw-start{background:var(--surface);border-top:max(2px,.5cqmin) solid var(--border)}
 /* A to Z is four rows of letters (six rows with the buttons): smaller keys, so they all fit. */
 .wg[data-quiz="crossword"] .qz-board:has([data-row="5"]) .qz-key[data-letter]{min-width:max(36px,7.5cqmin);min-height:max(36px,7.5cqmin);font-size:clamp(16px,4.6cqmin,56px)}
 .wg[data-quiz="crossword"] .qz-left{width:100%}
@@ -490,7 +487,7 @@ registerModule(
         if (!api || api.begun()) return '';
         const list = startButtons();
         const lit = Math.min(startAt ?? litStart(), list.length - 1);
-        return `<div class="gs-start cw-start" data-cw-start><p class="gs-note">${unfinished() ? 'Go on, or start a new puzzle:' : 'How hard?'}</p>${list.map((b, i) => `<button type="button" class="gs-btn" data-start-level="${b.id}"${
+        return `<div class="gs-start is-row cw-start" data-cw-start><p class="gs-note">${unfinished() ? 'Go on, or start a new puzzle:' : 'How hard?'}</p>${list.map((b, i) => `<button type="button" class="gs-btn" data-start-level="${b.id}"${
           i === lit ? ' data-on="1"' : ''}>${esc(b.label)}</button>`).join('')}</div>`;
       },
       onMove(m) {

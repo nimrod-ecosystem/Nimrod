@@ -75,10 +75,13 @@ PARTS = [
     ('Who may make sound now', 'duck mute audio volume overlap', 'audio_bus.js', 'createAudioBus', 'The arbiter: speech lowers music.'),
     ('Reading aloud', 'speak say voice text to speech tts', 'output.js', 'createOutputBus', 'A module calls ctx.output.say; voice.js is the only file that speaks.'),
     ('Spoken commands', 'listen microphone voice control speech recognition', 'input_speech.js', '', 'Voice as a device on the input bus; engines are speech_engines.js.'),
+    ('Conversation mode', 'hands free keep talking no wake word phrase listen', 'input_speech.js', 'CONVERSATION_TOPIC', 'On screen: listening_cue.js. A panel that takes any sentence sets talks: true.'),
+    ('A dice roll said aloud', 'real dice rolled spoken voice number board game', 'spoken_roll.js', 'createRollListener', 'Who rolled what, from a sentence. No AI.'),
+    ('Say a choice to press it', 'voice spoken choices buttons game left right bare word', 'spoken_choices.js', 'pressSpoken', 'Reads the buttons drawn. A picture gives its words with data-say. Conversation mode.'),
     ('Microphone', 'record listen mic', 'mic_owner.js', 'createMicOwner', 'One microphone, one owner.'),
     ('Camera', 'webcam photo video', 'camera_owner.js', 'createCameraOwner', 'One camera, one owner.'),
     # what somebody presses
-    ('Buttons', 'button press touch style large', 'modules.css', '', 'The class wg-btn: size, colour and focus ring are done. The Start button is gs-btn in game_start.js.'),
+    ('Buttons', 'button press touch style large', 'buttons.css', '', 'The class n-btn (is-go, is-soft, is-strong, is-game...): size, colour and focus ring are done, on every page. The Start button is gs-btn in game_start.js; word-game answers are wg-btn in modules.css.'),
     ('One switch walking through controls', 'scan scanning switch highlight step select', 'control_walk.js', 'createControlWalk bindWalk', 'One walk through a panel\'s controls.'),
     ('The bar under a screen', 'transport pause play next back skip toolbar', 'transport_bar.js', '', 'Its buttons are bus words in shell_verbs.js; a module does not draw its own.'),
     ('Pause and hold', 'stop wait held', 'held.js', 'createHeldSignal', 'Somebody stopped this, and it is waiting for them.'),
@@ -91,6 +94,7 @@ PARTS = [
     ('Choosing a picture', 'photo image upload file picker', 'picture_picker.js', 'mountPicturePicker openPictureDialog', 'One picker, every place that asks for a picture.'),
     ('Choosing a color', 'colour palette swatch', 'color_picker.js', 'mountColorPicker', 'One reusable piece.'),
     ('Search, sort and filter', 'find box list table', 'sort_filter.js', 'sortFilter searchBoxHTML filterWith', 'For every long list.'),
+    ('Settings kept only while the page is open', 'memory state row store temporary', 'memory_state.js', 'memoryState noEvents', 'What ctx.state is for a module shown inside a page: nothing is saved.'),
     # looks
     ('Themes and colors', 'dark light contrast look', 'theme.js', 'THEMES resolveThemeId', 'Use its CSS variables, not colors of your own.'),
     ('Somebody\'s avatar', 'face person portrait picture', 'avatar_display.js', 'avatarHtml createAvatarCache', 'Wherever a name is shown.'),
@@ -114,7 +118,7 @@ PARTS = [
 # Each row: the job -> (what a copy looks like, the files that may, which folder it is asked of ('' = all of web/client)).
 # It catches these shapes and no others; two features doing one job with different code are for a reader (find_copies.py).
 OWN_COPY = {
-    'a button style of its own': (r'\.[\w-]*btn[\w-]*\s*\{[^}]*min-height', ('modules.css', 'game_start.js'), ''),
+    'a button style of its own': (r'\.[\w-]*btn[\w-]*\s*\{[^}]*min-height', ('buttons.css', 'game_start.js'), ''),
     'a choice box of its own': (r'<select\b', ('choice_picker.js',), 'modules/'),
     'a slider of its own': (r'type="range"', ('settings.js',), ''),
     'a search box of its own': (r'type="search"', ('sort_filter.js',), ''),
@@ -125,6 +129,7 @@ OWN_COPY = {
     'speaking without the output bus': (r'\bspeechSynthesis\b|\bSpeechSynthesisUtterance\b', ('voice.js',), ''),
     'a sound maker of its own': (r'\bcreateOscillator\(', ('game_tones.js',), ''),
     'opening the microphone or camera itself': (r'\bgetUserMedia\(', ('mic_owner.js', 'camera_owner.js'), ''),
+    'a settings store in memory of its own': (r'\bfunction\s+mem(?:ory)?(?:State|Row)\b', ('memory_state.js',), ''),
     'asking for a folder itself': (r'\bshowDirectoryPicker\b', ('user_folders.js', 'fs_sink.js'), ''),
 }
 

@@ -44,6 +44,7 @@ import { mountModule, getManifest, extendCtx } from './module.js';
 import { createBus } from './bus.js';
 import { qrSVG } from './qr.js';
 import { createPlays } from './plays.js';
+import { memoryState, noEvents } from './memory_state.js';
 
 export const REC_ACT = 'recommend';
 export const MAX_MESSAGE = 280;            // = server recommend.MAX_MESSAGE = the note's own limit (one limit to learn)
@@ -539,16 +540,7 @@ export function mountRecommend(root, {
 // ---------------------------------------------------------------------------------------------------------------
 // PLAYING A YOUTUBE RECOMMENDATION, IN THE SITE'S OWN PLAYER
 // ---------------------------------------------------------------------------------------------------------------
-function memState(initial = {}) {
-  let v = { ...initial };
-  const subs = new Set();
-  return { get: () => v, set(p) { v = { ...v, ...p }; subs.forEach((f) => { try { f(v); } catch { /* gone */ } }); },
-    subscribe(f) { subs.add(f); return () => subs.delete(f); }, load: async () => v, flush: async () => {}, destroy() { subs.clear(); } };
-}
 // A recommendation played once is not this person's play history: the player's log goes nowhere.
-function noEvents() {
-  return { append: async () => ({}), subscribe: () => () => {}, load: async () => {}, get: () => ({ events: [] }), flush: async () => {}, destroy() {} };
-}
 
 /**
  * Mount modules/youtube.js in `host` and play one recommendation in it.
@@ -573,7 +565,7 @@ export async function mountRecommendedVideo(host, { rec, baseCtx = {}, instanceI
     // one-off out of the device's play history too, as noEvents() keeps it off the server.
     mount: host, bus, instanceId, events: noEvents(), plays: createPlays(),
     // One video, played once: no shuffle, nothing after it.
-    state: memState({ playlist: [], playlistId: '', schedule: [], shuffle: false, autoAdvance: false }),
+    state: memoryState({ playlist: [], playlistId: '', schedule: [], shuffle: false, autoAdvance: false }),
   }));
   await instance.init();
   bus.publish('youtube/load', plan.videoId ? { videoId: plan.videoId } : { playlistId: plan.playlistId });

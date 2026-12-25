@@ -296,6 +296,7 @@ function dashboardFactory(ctx) {
       try { rec.instance.destroy(); } catch { /* noop */ }
       try { rec.offSound?.(); } catch { /* noop */ }
       try { rec.offDrive?.(); } catch { /* noop */ }
+      try { rec.offTheme?.(); } catch { /* noop */ }
       try { rec.state?.destroy?.(); } catch { /* noop */ }
       try { rec.events?.destroy?.(); } catch { /* noop */ }
     }
@@ -346,11 +347,13 @@ function dashboardFactory(ctx) {
       const offSound = watchPanelSound(ctx.audio, def.id, state);
       // ITS DRIVEN SIZE, TURN, COLOUR AND MOVE (panel_drive.js, row 2.62): the same keys, applied the same way.
       const offDrive = watchPanelDrive(host, state);
+      // ITS OWN THEME (panel_theme.js, row 2.781): the host's, which knows the movement and flash limit to keep to.
+      const offTheme = ctx.panelThemes?.watch?.(host, state) || null;
       instance.init();
       state?.startPolling?.();
       events?.startPolling?.();
       return { instance, state, events, type: def.type, id: def.id,
-               title: instance.manifest?.title, el: host, offSound, offDrive, ...(def.stateKey ? { stateKey: def.stateKey } : {}) };
+               title: instance.manifest?.title, el: host, offSound, offDrive, offTheme, ...(def.stateKey ? { stateKey: def.stateKey } : {}) };
     }
 
     // THE HOST'S HEALTH WATCH, if it handed one in. A watch must never break a mount.
