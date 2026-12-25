@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>settings index — every setting as one list, found by words and by a question — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>settings index</h1>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { SCOPES, scopeLabel, scopeOf, withScope, entriesFrom, readableValue, askedWords, findSettings, provideSettings,
+  settingsForAI, settingById, entryLine, AI_SETTINGS_MAX } from '../settings_index.js';
+
+const box = document.getElementById('results');
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => {
+  ok ? pass++ : fail++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? '✓' : '✗'} ${name}${ok || !detail ? '' : ` — ${detail}`}`;
+  box.appendChild(d);
+};
+const ids = (r) => r.found.map((e) => e.id).join();
+
+const f = (key, label, kind, more = {}) => ({ key, label, kind, level: 'standard', ...more });
+const row = (field, value, more = {}) => ({ kind: 'item', id: `set:${field.key}`, label: field.label, value, field, ...more });
+const items = [
+  { kind: 'item', id: 'subject-pick', label: 'Settings for: Photos', tab: '*top' },
+  row(f('menuSearch', 'Find a setting', 'text'), 'x', { tab: '*top' }),
+  { kind: 'heading', id: 'sound-head', label: 'Sound', tab: 'audio' },
+  row(f('masterVolume', 'Volume of everything', 'number', { note: 'How loud this screen is.' }), 70, { tab: 'audio', scope: 'screen' }),
+  { kind: 'heading', id: 'h', label: 'Where history is kept', tab: 'people' },
+  { kind: 'item', id: 'history-place', label: 'Where this is kept', hint: 'On this device', page: 'hist', tab: 'people', scope: 'person' },
+  row(f('kid', 'This is a kid', 'toggle'), true, { id: 'person:kid', tab: 'people' }),
+  row(f('ckKey', 'Its key', 'text', { secret: true }), 'sk-very-private', { id: 'ck:ckKey', tab: 'voice' }),
+  row(f('homeUrl', 'Address', 'text'), 'http://10.0.0.9', { tab: 'voice', scope: 'screen' }),
+  row(f('theme', 'Theme', 'choice', { options: [{ value: 'dusk', label: 'Dusk' }, { value: 'day', label: 'Day' }] }), 'dusk', { tab: 'display', scope: 'screen' }),
+  { kind: 'item', id: 'close', label: 'Close', tab: '*end' },
+];
+const tabs = [{ id: 'audio', label: 'Sound' }, { id: 'people', label: 'People' }, { id: 'voice', label: 'Voice' }, { id: 'display', label: 'Display' }];
+const es = entriesFrom(items, { tabs });
+const by = (id) => es.find((e) => e.id === id);
+
+check('the menu’s own furniture is not a setting', !['subject-pick', 'set:menuSearch', 'close'].some(by) && es.length === 6, es.map((e) => e.id).join());
+check('a row says its tab, its heading and its words', by('set:masterVolume').tabLabel === 'Sound' && by('set:masterVolume').group === 'Sound' && /loud/.test(by('set:masterVolume').help));
+check('who it is for: stamped, or said by its id', by('set:theme').scope === 'screen' && by('person:kid').scope === 'person' && by('ck:ckKey').scope === 'account');
+check('nobody said who it is for: that is empty, not a guess', scopeOf({ id: 'set:other' }) === '');
+check('a stamp never replaces what a row already says', withScope([{ id: 'person:kid' }, { id: 'set:a' }, { id: 'set:b', scope: 'device' }], 'screen').map(scopeOf).join() === 'person,screen,device');
+check('every scope has words, with and without names', SCOPES.every((s) => scopeLabel(s) && scopeLabel(s, { person: 'Alex', module: 'Photos' })) && scopeLabel('module', { module: 'Photos' }) === 'Every Photos');
+check('*** a typed box is never read out, a key least of all ***', by('ck:ckKey').value === 'set' && by('set:homeUrl').value === 'set' && !JSON.stringify(es).includes('sk-very') && !JSON.stringify(es).includes('10.0.0.9'));
+check('a choice reads as its words, a switch as on or off', readableValue(items[9]) === 'Dusk' && by('person:kid').value === 'On');
+
+check('asking words are left out, unless they are all there is', askedWords('Where is my game data saved?').join() === 'game,data,saved' && askedWords('who').join() === 'who');
+check('*** “where is game data saved” finds where history is kept ***', ids(findSettings(es, 'where is game data saved')) === 'history-place', ids(findSettings(es, 'where is game data saved')));
+check('a word that means the same finds it: “loudness”', ids(findSettings(es, 'loudness')).startsWith('set:masterVolume'));
+check("a slip of the finger still finds it", ids(findSettings(es, 'volumee')).startsWith('set:masterVolume'));
+check('the name beats the explanation', findSettings(es, 'theme').found[0]?.id === 'set:theme');
+check('not every word is there: the nearest, and it says so', (() => { const r = findSettings(es, 'theme zebra'); return r.loose && r.found[0]?.id === 'set:theme'; })());
+check('nothing like it: nothing', findSettings(es, 'zebra').found.length === 0 && findSettings(es, '').found.length === 0);
+
+check('no menu on the page: the AI is told nothing', settingsForAI('volume') === '');
+const off = provideSettings(() => ({ entries: es, names: { person: 'Alex', module: 'Photos' } }));
+const said = settingsForAI('where is game data saved');
+check('*** the AI is handed the setting: name, who for, which tab ***', /history-place: "Where this is kept"/.test(said) && /for: Alex/.test(said) && /on the People tab/.test(said), said);
+check('...and a key is still not in it', !settingsForAI('its key address').includes('sk-very') && /now: set/.test(settingsForAI('its key')));
+check('a setting by its id, for a press that shows it', settingById('set:theme')?.label === 'Theme' && settingById('nope') === null);
+check('a long list of choices is cut short', /more/.test(entryLine({ id: 'x', label: 'X', options: Array.from({ length: 20 }, (_, i) => `o${i}`) })));
+provideSettings(() => ({ entries: Array.from({ length: 30 }, (_, i) => ({ id: `v${i}`, label: `Volume ${i}`, help: '', options: [], group: '', words: '', value: '' })) }));
+check('no more than a small model can hold', settingsForAI('volume').split('\n').length === AI_SETTINGS_MAX);
+off();
+check('taking back an old menu does not take away the newer one', settingsForAI('volume') !== '');
+provideSettings(() => { throw new Error('gone'); });
+{ const was = console.error; console.error = () => {}; check('a menu that is gone answers nothing', settingsForAI('volume') === '' && settingById('x') === null); console.error = was; }
+
+document.getElementById('summary').textContent = fail ? `${fail} FAILED / ${pass + fail}` : `ALL PASS — ${pass} checks`;
+</script>
+</body>
+</html>

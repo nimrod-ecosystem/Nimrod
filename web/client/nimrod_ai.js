@@ -45,6 +45,7 @@ import { isChatModel, DEFAULT_BASE_URL, createAI } from './ai.js';
 import { authHeaders } from './auth.js';
 import { beginAI } from './ai_activity.js';   // status icons (2026-10-14)
 import { mergeNotesDoc } from './nimrod_notes.js';   // notes on a phone (2026-10-14)
+import { settingById, settingsForAI } from './settings_index.js';   // (row 2.771) the menu's settings, as a list
 import { GUIDE_NODES, GUIDE_TOPICS, SETTINGS_PAGES, GUIDE_ROOT, introFor } from './nimrod_guide_data.js';
 
 export const AI_SOURCE = 'nimrod-ai';           // `source` on what the AI says, for the output log
@@ -361,10 +362,11 @@ export async function openAIStore(ctx) {
 // The built-in set is SAFE: it moves the guide and opens pages; nothing is changed or deleted.
 // ---------------------------------------------------------------------------------------------------
 const TAB_WORDS = { sound: 'audio', audio: 'audio', display: 'display', devices: 'devices', device: 'devices',
+  voice: 'voice', speech: 'voice',   // (row 2.771) the Voice tab had no word here, so the AI's [[tab voice]] was dropped
   people: 'people', screen: 'screen', 'this-screen': 'screen', module: 'module', panel: 'module',
   theme: 'theme', themes: 'theme',   // themes (2026-10-06): the Theme tab
   players: 'players', player: 'players' };   // players (2026-10-06): the Players tab
-const TAB_LABELS = { module: 'this panel', audio: 'Sound', display: 'Display', theme: 'Theme', devices: 'Devices', people: 'People',
+const TAB_LABELS = { module: 'this panel', audio: 'Sound', display: 'Display', theme: 'Theme', devices: 'Devices', voice: 'Voice', people: 'People',
   players: 'Players', screen: 'This screen' };
 const PAGE_LABELS = { 'sc-theme': 'the themes', 'sc-mode': 'the game and learning settings', 'sc-device': 'this device' };
 
@@ -395,6 +397,13 @@ export const BUILTIN_ACTIONS = Object.freeze([
     check: (arg) => { const t = TAB_WORDS[String(arg || '').trim().toLowerCase().replace(/\s+/g, '-')] || null; return t && MENU_TAB_IDS.includes(t) ? t : null; },
     describe: (tab) => `Open the settings menu on ${TAB_LABELS[tab] || tab}`,
     run: (tab, env) => env?.publish?.(GUIDE_TOPICS.menuTab, { tab }),
+  }),
+  // ONE SETTING (row 2.771): the menu opens with the cursor on it. Shown, never changed: the person presses the row.
+  Object.freeze({
+    name: 'setting', args: '<setting id>', help: 'open the settings menu on that one setting (an id from the settings listed here)',
+    check: (arg) => settingById(String(arg || '').trim())?.id || null,
+    describe: (id) => `Show the setting “${settingById(id)?.label || id}”`,
+    run: (id, env) => env?.publish?.(GUIDE_TOPICS.menuTab, { row: id }),
   }),
   Object.freeze({
     name: 'page', args: `<${SETTINGS_PAGES.join('|')}>`, help: 'show that page in the settings panel',
@@ -510,7 +519,7 @@ export const DEFAULT_PERSONA = 'You are a patient, cheerful guide. You help peop
   + 'website and set things up the way they like. When you do not know something, you say so.';
 
 export function systemPrompt({ prefs = aiPrefs({}), node = GUIDE_NODES[GUIDE_ROOT], nodes = GUIDE_NODES,
-                               actions = allowedActions(), intro = null } = {}) {
+                               actions = allowedActions(), intro = null, settings = '' } = {}) {
   const p = aiPrefs(prefs);
   const say = node ? (node.id === GUIDE_ROOT ? introFor(intro) : node.say) : '';
   const choices = (node?.choices || []).map((c) => `  ${c.key || '-'}. ${c.label} -> ${c.to}`).join('\n');
@@ -529,6 +538,10 @@ export function systemPrompt({ prefs = aiPrefs({}), node = GUIDE_NODES[GUIDE_ROO
     `Where the guide is now: "${node?.title || ''}" (${node?.id || ''}). The guide says there: ${say}`,
     choices ? `Its choices:\n${choices}` : '',
     `Every place in the guide (id: title):\n${places}`,
+    // (row 2.771) The few settings the question is about, as they are set now (settings_index.js): asked for each time,
+    // because all of them would fill a small model's window. A typed box says only whether it is filled.
+    settings ? `Settings on this screen that may be what they are asking about (id: "name"; now; choices; who it is for; where):\n${settings}\n`
+      + 'Answer from these when they fit, and offer to show the one you mean. If none fits, say you do not know which setting it is.' : null,
     '',
     'You can ask the screen to do these things. Write each request on its own line at the END of your reply, '
       + `exactly in double square brackets. ${how}`,
@@ -559,7 +572,8 @@ export function createGuideChat({ ai, prefs = () => aiPrefs({}), context = () =>
     const list = typeof actions === 'function' ? actions() : actions;
     const msgs = [
       { role: 'system', content: (typeof system === 'function' && system({ prefs: prefs(), actions: list, context: c }))
-        || systemPrompt({ prefs: prefs(), node: c.node, nodes: c.nodes || GUIDE_NODES, actions: list, intro: c.intro }) },
+        || systemPrompt({ prefs: prefs(), node: c.node, nodes: c.nodes || GUIDE_NODES, actions: list, intro: c.intro,
+          settings: settingsForAI(t) }) },
       ...log.filter((m) => !m.failed).slice(-KEEP_TURNS * 2).map((m) => ({ role: m.role, content: m.raw ?? m.text })),
     ];
     busy = true;
