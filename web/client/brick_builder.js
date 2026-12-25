@@ -604,6 +604,16 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
       changed('hand');
       return true;
     },
+    /** One size row typed in ('w' | 'l' | 'h', mm): the nearest one this part can be. False when that is what it is already. */
+    setSize(row, mm) {
+      const n = Number(mm);
+      if (!sizeRows(h.part).includes(row) || !Number.isFinite(n) || n <= 0) return false;
+      const v = h.part === 'baseplate' && row === 'h' ? (n > 7.5 ? 10 : 5) : Math.max(GRID, Math.min(SIZE_MAX, Math.round(n / GRID) * GRID));
+      const next = normalizeHand({ ...h, [row]: v });
+      if (J(next) === J(h)) return false;
+      h = next; changed('hand');
+      return true;
+    },
     setColour(c) { h = { ...h, colour: normalizeColour(c) }; changed('hand'); return true; },
     moveCursor(dx, dz) { const was = J([cursor, spot]); spot = null; cursor = { x: cursor.x + int(dx), z: cursor.z + int(dz) }; clampCursor(); if (J([cursor, spot]) !== was) changed('cursor'); return J([cursor, spot]) !== was; },
     setCursor(x, z) { const was = J([cursor, spot]); spot = null; cursor = { x: int(x), z: int(z) }; clampCursor(); if (J([cursor, spot]) !== was) changed('cursor'); return J([cursor, spot]) !== was; },

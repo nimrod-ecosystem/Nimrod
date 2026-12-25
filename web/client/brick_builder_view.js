@@ -16,6 +16,8 @@
 //         aims at the hole there, and the part in your hand goes against it, hole to hole, turned or tipped if that is
 //         the only way it fits. Where it cannot go, the press means the column as before. Off for Build it, whose
 //         models are stacked, so its buttons and presses are as they were.
+//   PARTS (2026-12-25; Mike: one part at a time with back and forward "right away the non-starter"): shelves that open and close,
+//         each part a picture, and its sizes typed in or stepped. [ and ] still step through the kinds.
 //   A SWITCH (next / previous / select): the light walks every button in order and a press presses the lit one, so
 //   every move above is reachable. With nothing lit, select puts the part.
 //   AGAINST dragging parts with a pointer: dragging is the hardest thing for a shaky hand and impossible with a switch,
@@ -28,7 +30,8 @@ import {
   GRID, COLOURS, HAND_DEFAULT, canRoad, createEditor, buildSvg, pickAt, pickSpot, specOf, sizeRows, colourCss, normalizeColour, heightAt,
   worldSockets, viewFrom, cellFrom, cellBack, MAX_PARTS, FLOOR_MAX,
 } from './brick_builder.js';
-import { nearestColor } from './color_picker.js';   // the swatches' spoken names (note FD 4)
+import { nearestColor, mountColorPicker, describeColor, DEFAULT_PALETTE } from './color_picker.js';   // the names too (note FD 4)
+import { PART_GROUPS, groupOf, partSpec, drawPart } from './brick_parts.js';
 
 const STYLE_ID = 'brick-builder-style';
 const CSS = `
@@ -56,8 +59,17 @@ const CSS = `
 .bb-sw[aria-pressed="true"]{outline:3px solid var(--text-strong, var(--text));outline-offset:2px}
 .bb-sw[data-lit="1"]{outline:4px solid var(--scan-ring, var(--focus, currentColor));outline-offset:3px}
 .bb-own{display:inline-flex;align-items:center;gap:.3rem;font-weight:600}
-.bb-own input{width:44px;height:44px;padding:0;border:2px solid var(--bb-edge);border-radius:10px;background:var(--surface)}
-.bb-own input[type=text]{width:auto;padding:0 .5em;font:inherit;color:inherit}
+.bb-own input{min-height:44px;border:2px solid var(--bb-edge);border-radius:10px;background:var(--surface);padding:0 .5em;font:inherit;color:inherit}
+.bb-shelf{flex-basis:100%;text-align:left;display:flex;gap:.5em;align-items:center}
+.bb-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.2rem,1fr));gap:.35rem;flex-basis:100%}
+.bb-pick{display:flex;flex-direction:column;align-items:center;gap:.15rem;padding:.35rem .25rem;font-size:.85rem;font-weight:600}
+.bb-pick svg{width:100%;height:3.4rem;pointer-events:none}
+.bb-size{display:flex;align-items:center;gap:.35rem;flex-basis:100%;font-weight:600}
+.bb-size>label{display:inline-flex;align-items:center;gap:.35rem}
+.bb-size>label>span{min-width:3.6em}
+.bb-size input{width:5.5em;min-height:44px;padding:0 .4em;border:2px solid var(--bb-edge);border-radius:10px;background:var(--surface);
+  color:var(--text-strong, var(--text));font:700 1rem/1.1 var(--font)}
+.bb-any{flex-basis:100%}
 .bb-hand{margin:0;font-weight:700}
 .bb-say{margin:0;min-height:1.4em;font-weight:600;color:var(--text-strong, var(--text))}
 `;
@@ -73,13 +85,14 @@ const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</
 const ROW_WORDS = Object.freeze({
   w: ['Narrower', 'Wider'], l: ['Shorter', 'Longer'], h: ['Lower', 'Taller'],
 });
+const SIZE_WORDS = Object.freeze({ w: 'Width', l: 'Length', h: 'Height' });
 const TIP_WORDS = Object.freeze(['', 'standing on its back', 'upside down', 'standing on its front', 'on its left side', 'on its right side']);
 /** "Brick, 80 × 40 × 40 mm, theme colour 2" -- the hand in words. */
 export function handWords(hand) {
   const spec = specOf(hand);
   const c = normalizeColour(hand.colour);
   const i = COLOURS.indexOf(c);
-  return `${spec.title}${hand.tip ? `, ${TIP_WORDS[hand.tip]}` : ''}${hand.rot ? `, turned ${hand.rot * 90}°` : ''}, ${i >= 0 ? `theme color ${i + 1}` : `your own color`}${hand.road ? `, ${roadWords(hand)}` : ''}`;
+  return `${spec.title}${hand.tip ? `, ${TIP_WORDS[hand.tip]}` : ''}${hand.rot ? `, turned ${hand.rot * 90}°` : ''}, ${i >= 0 ? `theme color ${i + 1}` : describeColor(c)}${hand.road ? `, ${roadWords(hand)}` : ''}`;
 }
 /** What a road piece is, in words. */
 export const roadWords = (p) => (p.space === 'start' ? 'a road, the start' : p.space ? `a road, a ${p.space} space` : p.stars ? `a road, worth ${p.stars} ${p.stars === 1 ? 'star' : 'stars'}` : 'a road');
@@ -129,21 +142,28 @@ export function mountBuilderView(host, opts = {}) {
     + `${btn('view', '⟳ See another side')}</div>`
     + '<div class="bb-row" data-group="here"><p class="bb-lab">The part here</p>'
     + `${btn('pickUp', 'Pick up')}${btn('turnHere', '↻ Turn this one')}${btn('paint', 'Paint it')}${btn('remove', 'Take away')}</div>`
+    + `<div class="bb-row" data-group="parts"><p class="bb-lab">Parts</p>${PART_GROUPS.map(shelfHtml).join('')}</div>`
     + '<div class="bb-row" data-group="hand"><p class="bb-lab">In your hand: <span class="bb-hand" data-hand></span></p>'
-    + `${btn('partPrev', '◀ Part')}${btn('partNext', 'Part ▶')}${btn('turn', '↻ Turn')}${btn('tip', '⤵ Tip it')}`
-    + ['w', 'l', 'h'].map((r) => `${btn(`${r}-`, ROW_WORDS[r][0])}${btn(`${r}+`, ROW_WORDS[r][1])}`).join('')
+    + `${btn('turn', '↻ Turn')}${btn('tip', '⤵ Tip it')}`
+    + ['w', 'l', 'h'].map((r) => `<div class="bb-size" data-size="${r}"><label><span>${SIZE_WORDS[r]}</span> <input type="number" inputmode="numeric" data-mm="${r}" min="${GRID}" step="${GRID}"> mm</label>${btn(`${r}-`, ROW_WORDS[r][0])}${btn(`${r}+`, ROW_WORDS[r][1])}</div>`).join('')
     + `${btn('road', 'Make it a road')}${btn('space', 'Next kind of space')}</div>`
     + `<div class="bb-row" data-group="colour"><p class="bb-lab">Color</p>${hide.has('colour') ? '' : COLOURS.map((c, i) => `<button type="button" class="bb-sw" data-act="colour" data-colour="${c}" aria-label="Theme color ${i + 1}" style="--bk:${colourCss(c)}"></button>`).join('')}`
-    + `${hide.has('ownColour') ? '' : '<label class="bb-own">Your own <input type="color" data-own value="#c07a3e"></label>'}</div>`
+    + `${hide.has('ownColour') ? '' : `${btn('colorNext', 'Another color')}<div class="bb-any" data-own></div>`}</div>`
     + `<div class="bb-row" data-group="history">${btn('undo', '↶ Undo')}${btn('redo', '↷ Redo')}`
     + `${btn('floor+', 'Bigger floor')}${btn('floor-', 'Smaller floor')}</div>`
     + (opts.extraHtml || '')
     + '</div><p class="bb-say" data-say role="status" aria-live="polite"></p></div></div>';
+  function shelfHtml(g) {
+    return `${btn(`shelf:${g.id}`, `<span aria-hidden="true" data-mark></span>${g.label}`, ' aria-expanded="false"').replace('bb-btn', 'bb-btn bb-shelf')}<div class="bb-picks" data-shelf="${g.id}" hidden></div>`;
+  }
+  let shelf = groupOf((opts.hand || HAND_DEFAULT).part).id;     // the one open: one at a time, so a switch walks past one shelf and not five
   const root = host.querySelector('[data-bb]');
   const board = host.querySelector('[data-board]');
   const sayEl = host.querySelector('[data-say]');
   const handEl = host.querySelector('[data-hand]');
   const ownEl = host.querySelector('[data-own]');
+  // The site's own picker: twelve named colors, and any other one. A switch steps through the twelve with "Another color".
+  const picker = ownEl && mountColorPicker(ownEl, { label: 'Any color', onPick: (hex) => { try { opts.onPress?.('ownColour'); } catch { /* fine */ } ed.setColour(hex); tell(`In your hand: ${handWords(ed.hand())}.`); } });
 
   const stops = () => [...root.querySelectorAll('[data-act]')].filter((b) => !b.hidden && !b.disabled && !b.closest('[hidden]'));
   function tell(text) { say = text; if (sayEl && sayEl.textContent !== text) sayEl.textContent = text; }
@@ -169,11 +189,33 @@ export function mountBuilderView(host, opts = {}) {
       const el = root.querySelector(`[data-act="${r}${d}"]`);
       if (!el) continue;
       el.hidden = !rows.includes(r);
+      if (d === '-') {
+        el.closest('[data-size]').hidden = !rows.includes(r);
+        const box = root.querySelector(`[data-mm="${r}"]`);
+        if (r === 'h') { const thin = hand.part === 'baseplate'; box.min = box.step = thin ? 5 : GRID; if (thin) box.max = 10; else box.removeAttribute('max'); }
+        if (box.value !== String(hand[r])) box.value = hand[r];
+      }
       if (r === 'h') el.textContent = hand.part === 'baseplate' ? (d === '-' ? 'Thinner' : 'Thicker') : ROW_WORDS.h[d === '-' ? 0 : 1];
     }
     // Only for a flat piece in the hand: a road, and what its one space is on a game board.
     for (const a of ['road', 'space']) { const el = root.querySelector(`[data-act="${a}"]`); if (el) el.hidden = !canRoad(hand); }
     const roadEl = root.querySelector('[data-act="road"]'); if (roadEl) roadEl.textContent = hand.road ? 'Make it plain' : 'Make it a road';
+    for (const g of PART_GROUPS) {
+      const head = root.querySelector(`[data-act="shelf:${g.id}"]`); const box = root.querySelector(`[data-shelf="${g.id}"]`);
+      if (!head || !box) continue;
+      const open = shelf === g.id;
+      head.setAttribute('aria-expanded', String(open)); head.querySelector('[data-mark]').textContent = open ? '▾' : '▸';
+      box.hidden = !open;
+      if (!open) continue;
+      if (!box.childElementCount) {          // drawn the first time it is opened
+        box.innerHTML = g.picks.map(([part, w, l, h]) => {
+          const spec = partSpec({ part, width: w, length: l, height: h, thickness: h });
+          return `<button type="button" class="bb-btn bb-pick" data-act="pick" data-pick="${part}.${w}.${l}.${h}" aria-label="${esc(spec.title)}">${drawPart(spec, 'var(--bb-hand)')}<span>${esc(spec.label)}<br>${spec.dims.join(' × ')}</span></button>`;
+        }).join('');
+      }
+      box.style.setProperty('--bb-hand', colourCss(hand.colour));
+      for (const el of box.children) el.setAttribute('aria-pressed', String(el.dataset.pick === `${hand.part}.${hand.w}.${hand.l}.${hand.h}`));
+    }
     const sl = root.querySelector('[data-act="slide"]'); if (sl) sl.disabled = !spot;
     const here = ed.here();
     for (const a of ['pickUp', 'turnHere', 'paint', 'remove']) { const el = root.querySelector(`[data-act="${a}"]`); if (el) el.disabled = !here; }
@@ -187,7 +229,8 @@ export function mountBuilderView(host, opts = {}) {
       const want = name ? `${name}, theme color ${i + 1}` : `Theme color ${i + 1}`;
       if (sw.getAttribute('aria-label') !== want) sw.setAttribute('aria-label', want);
     }
-    if (ownEl && /^#/.test(hand.colour) && ownEl.value !== hand.colour) ownEl.value = hand.colour;
+    const own = /^#/.test(hand.colour) ? hand.colour : null;
+    if (picker && picker.value() !== own) picker.set(own);
     const list = stops();
     if (lit >= list.length) lit = list.length ? 0 : -1;
     for (const [i, el] of list.entries()) { const want = i === lit ? '1' : '0'; if (el.dataset.lit !== want) el.dataset.lit = want; }
@@ -267,15 +310,26 @@ export function mountBuilderView(host, opts = {}) {
         ok = ed.resize(act[0], act[1] === '+' ? 1 : -1);
         if (!ok) tell('It cannot go that way.');
         break;
+      case 'pick': {
+        const [part, w, l, h] = String(el?.dataset?.pick || '').split('.');
+        ok = !!part && ed.setHand({ part, w: Number(w), l: Number(l), h: Number(h) });
+        break;
+      }
+      case 'colorNext': {
+        const at = DEFAULT_PALETTE.findIndex((c) => c.hex === ed.hand().colour);
+        ok = ed.setColour(DEFAULT_PALETTE[(at + 1) % DEFAULT_PALETTE.length].hex);
+        break;
+      }
       case 'colour': ok = ed.setColour(el?.dataset?.colour || COLOURS[0]); break;
       case 'undo': ok = ed.undo(); tell(ok ? 'Undone.' : 'Nothing to undo.'); break;
       case 'redo': ok = ed.redo(); tell(ok ? 'Done again.' : 'Nothing to redo.'); break;
       case 'floor+': ok = ed.resizeFloor(1); tell(ok ? 'A bigger floor.' : 'The floor is as big as it goes.'); break;
       case 'floor-': ok = ed.resizeFloor(-1); tell(ok ? 'A smaller floor.' : 'The floor cannot be smaller than the model.'); break;
       default:
+        if (act.startsWith('shelf:')) { const id = act.slice(6); shelf = shelf === id ? null : id; return true; }
         try { ok = !!opts.onAct?.(act, el); } catch (err) { console.error('brick builder: onAct', err); }
     }
-    if (['partPrev', 'partNext', 'turn', 'tip', 'road', 'space', 'colour', 'w-', 'w+', 'l-', 'l+', 'h-', 'h+'].includes(act) && ok) tell(`In your hand: ${handWords(ed.hand())}.`);
+    if (['partPrev', 'partNext', 'pick', 'colorNext', 'turn', 'tip', 'road', 'space', 'colour', 'w-', 'w+', 'l-', 'l+', 'h-', 'h+'].includes(act) && ok) tell(`In your hand: ${handWords(ed.hand())}.`);
     return ok;
   }
 
@@ -354,10 +408,15 @@ export function mountBuilderView(host, opts = {}) {
     if (i >= 0 && lit >= 0) lit = i;
     press(b.dataset.act, b);
   }
-  function onOwn() {
-    try { opts.onPress?.('ownColour'); } catch { /* fine */ }
-    ed.setColour(ownEl.value);
-    tell(`In your hand: ${handWords(ed.hand())}.`);
+  /** A size typed in. What it cannot be becomes the nearest it can, and that is said. */
+  function onSize(e) {
+    const row = e.target?.dataset?.mm;
+    if (!row || dead) return;
+    try { opts.onPress?.('size'); } catch { /* fine */ }
+    const asked = Number(e.target.value);
+    ed.setSize(row, asked);
+    const got = ed.hand()[row]; e.target.value = got;
+    tell(`${asked === got ? '' : `Parts come in ${row === 'h' && ed.hand().part === 'baseplate' ? '5 or 10 mm' : `${GRID} mm steps`}, so this is ${got}. `}In your hand: ${handWords(ed.hand())}.`);
   }
   const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', Enter: 'put', ' ': 'put',
     r: 'turn', R: 'turn', Delete: 'remove', Backspace: 'remove', p: 'pickUp', P: 'pickUp', '[': 'partPrev', ']': 'partNext',
@@ -379,7 +438,7 @@ export function mountBuilderView(host, opts = {}) {
   board.addEventListener('pointermove', onBoardMove);
   root.addEventListener('click', onClick);
   root.addEventListener('keydown', onKey);
-  ownEl?.addEventListener('input', onOwn);
+  root.addEventListener('change', onSize);
   render();
 
   return {
@@ -399,7 +458,8 @@ export function mountBuilderView(host, opts = {}) {
       board.removeEventListener('pointermove', onBoardMove);
       root.removeEventListener('click', onClick);
       root.removeEventListener('keydown', onKey);
-      ownEl?.removeEventListener('input', onOwn);
+      root.removeEventListener('change', onSize);
+      picker?.destroy();
       host.innerHTML = '';
     },
   };

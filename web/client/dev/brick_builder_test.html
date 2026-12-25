@@ -27,6 +27,7 @@ switch and by keys. Needs the server (it fetches the published desk).</p>
 <div id="summary">running…</div>
 
 <script type="module">
+import { PART_GROUPS, PART_IDS, groupOf } from '../brick_parts.js';
 import {
   SCHEMA, MAX_PARTS, HISTORY_MAX, HAND_DEFAULT, normalizePart, normalizeBuild, footprint,
   worldBoxes, restingY, settle, topAt, heightAt, createEditor, newBuild, buildSvg, orderBoxes, modelBoxes, pickAt, matchBuilds,
@@ -325,8 +326,8 @@ try {
     bus.publish(`${TYPE}/select`, {});
     check('select pressed the lit button (the cursor moved right)', J(p().cursor) === J({ x: 1, z: 0 }), J(p().cursor));
     const seen = new Set();
-    for (let i = 0; i < 60; i++) { bus.publish(`${TYPE}/next`, {}); seen.add(p().lit); }
-    const need = ['up', 'left', 'right', 'down', 'put', 'partPrev', 'partNext', 'turn', 'h-', 'h+', 'colour', 'undo', 'modelNew', 'toFolder', 'openFile'];
+    for (let i = 0; i < 90; i++) { bus.publish(`${TYPE}/next`, {}); seen.add(p().lit); }
+    const need = ['up', 'left', 'right', 'down', 'put', 'shelf:bricks', 'shelf:plates', 'pick', 'colorNext', 'turn', 'h-', 'h+', 'colour', 'undo', 'modelNew', 'toFolder', 'openFile'];
     check('*** every move is a stop for a switch ***', need.every((a) => seen.has(a)), `missing: ${need.filter((a) => !seen.has(a)).join(', ')} (ring: ${[...seen].join(' ')})`);
     // keys
     const view = inst.impl.__view();
@@ -347,8 +348,25 @@ try {
     key2('Delete');
     check('Delete takes away the part here', p().build.parts.length === n0);
     // buttons
-    host.querySelector('[data-act="partNext"]').click();
-    check('a click on Part ▶ changes the part in your hand, and says so', p().hand.part === 'baseplate' && /In your hand: Baseplate/.test(p().say), p().say);
+    // The parts on shelves (2026-12-25; Mike: back and forward through every part is "right away the non-starter").
+    const q = (s) => host.querySelector(s);
+    check('*** every part there is is on a shelf, once ***', J([...new Set(PART_GROUPS.flatMap((g) => g.picks.map((k) => k[0])))].sort()) === J([...PART_IDS].sort())
+      && PART_GROUPS.every((g) => g.picks.every((k) => groupOf(k[0]) === g)));
+    check('...and each size shown is one the part really is', PART_GROUPS.every((g) => g.picks.every(([part, w, l, h]) => { const n = normalizePart({ part, w, l, h }); return n.w === w && n.l === l && n.h === h; })));
+    q('[data-act="shelf:plates"]').click();
+    check('a shelf opens with a picture of each part, and the other one closes', !q('[data-shelf="plates"]').hidden && q('[data-shelf="bricks"]').hidden && q('[data-act="shelf:plates"]').getAttribute('aria-expanded') === 'true'
+      && q('[data-shelf="plates"]').querySelectorAll('.bb-pick svg').length === 8);
+    q('[data-pick="baseplate.160.160.5"]').click();
+    check('*** a press on a part puts it in your hand, and says so ***', J([p().hand.part, p().hand.w, p().hand.l, p().hand.h]) === J(['baseplate', 160, 160, 5]) && /In your hand: Baseplate, 160 × 160 × 5/.test(p().say) && q('[data-pick="baseplate.160.160.5"]').getAttribute('aria-pressed') === 'true', p().say);
+    const type = (row, v) => { const i = q(`[data-mm="${row}"]`); i.value = v; i.dispatchEvent(new Event('change', { bubbles: true })); return [p().hand[row], Number(i.value)]; };
+    check('*** a size typed in ***', J(type('w', 240)) === J([240, 240]) && !/steps/.test(p().say), p().say);
+    check('...one it cannot be is the nearest it can, and that is said', J(type('l', 100)) === J([120, 120]) && /40 mm steps, so this is 120/.test(p().say) && J(type('h', 9)) === J([10, 10]) && J(type('h', '')) === J([10, 10]), p().say);
+    q('[data-swatch="#2f6fe0"]').click();
+    check('*** the site\'s own color picker: a named color ***', p().hand.colour === '#2f6fe0' && /Blue/.test(p().say) && q('[data-swatch="#2f6fe0"]').getAttribute('aria-pressed') === 'true', p().say);
+    const fine = q('[data-fine]'); fine.value = '#123456'; fine.dispatchEvent(new Event('change', { bubbles: true }));
+    check('...and any color at all', p().hand.colour === '#123456' && q('[data-fine]').value === '#123456');
+    q('[data-act="colorNext"]').click(); const c1 = p().hand.colour; q('[data-act="colorNext"]').click();
+    check('...a switch steps through the named ones', c1 === '#d32f2f' && p().hand.colour === '#d9660b');
     host.querySelector('[data-colour="theme4"]').click();
     check('a click on a colour', p().hand.colour === 'theme4' && host.querySelector('[data-colour="theme4"]').getAttribute('aria-pressed') === 'true');
     // Note FD 4 (2026-11-06): a swatch says its colour, named from what it shows now (it follows the theme).

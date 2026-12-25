@@ -151,7 +151,7 @@ try {
     await inst.init();
     const q = (a) => host.querySelector(`[data-act="${a}"]`);
     check('the road buttons are there for a flat piece only', q('road').hidden && q('space').hidden);
-    for (let i = 0; i < 20 && inst.impl.__probe && q('road').hidden; i++) q('partNext').click();
+    q('shelf:flats').click(); host.querySelector('[data-pick="flat.40.40.10"]').click();
     check('...and come with it', !q('road').hidden && !q('space').hidden);
     q('example:board').click();
     check('*** A game board: opened as your own, and says it is ready to play ***', /ready to play: \d+ spaces, 1 fork\./.test(host.querySelector('[data-board-note]').textContent), host.querySelector('[data-board-note]').textContent);

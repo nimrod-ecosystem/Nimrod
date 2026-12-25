@@ -102,6 +102,23 @@ const BOX_SIDES = Object.freeze({
   box4: ['y0', 'z0', 'z1', 'x0', 'x1'], box3: ['y0', 'z0', 'x0', 'x1'], frame4: ['z0', 'z1', 'x0', 'x1'], corner: ['y0', 'z0', 'x0'],
 });
 export const PART_IDS = Object.freeze(Object.keys(PARTS));
+/**
+ * THE PARTS ON THEIR SHELVES, for a person choosing one (2026-12-25). Mike: "There should be like a whole section for that that's maybe
+ * like collapsible ... like Tinkercad ... these are the base plates, these are the brackets". `picks`: [part, width, length, height],
+ * the sizes shown with a picture. NOT a limit: any size in 40 mm steps is typed in after. Why these: the smallest, the lane one cell
+ * wide, and the squares a base is made of (the CAD side's catalogue has 108 baseplates, and 108 pictures is a wall again).
+ * Every part is on a shelf; the suite says so.
+ */
+export const PART_GROUPS = Object.freeze([
+  { id: 'bricks', label: 'Bricks', picks: [['brick', 40, 40, 40], ['brick', 80, 40, 40], ['brick', 160, 40, 40], ['brick', 80, 80, 40], ['brick', 80, 80, 80], ['brick', 160, 80, 40]] },
+  { id: 'plates', label: 'Base plates', picks: [['baseplate', 40, 40, 5], ['baseplate', 160, 40, 5], ['baseplate', 80, 80, 5], ['baseplate', 160, 80, 5], ['baseplate', 160, 160, 5], ['baseplate', 320, 320, 5],
+    ['baseplate', 160, 40, 10], ['baseplate', 160, 160, 10]] },
+  { id: 'flats', label: 'Flat-topped plates', picks: [['flat', 40, 40, 10], ['flat', 80, 40, 10], ['flat', 160, 40, 10], ['flat', 80, 80, 10], ['flat', 160, 160, 10]] },
+  { id: 'brackets', label: 'Brackets and joiners', picks: [['lbracket', 40, 40, 40], ['lbracket', 160, 40, 40], ['corner3', 40, 40, 40], ['plateI', 80, 40, 5], ['plateL', 80, 80, 5], ['plateT', 120, 80, 5]] },
+  { id: 'boxes', label: 'Boxes and frames', picks: [['box4', 80, 80, 80], ['box4', 160, 160, 80], ['box3', 80, 80, 80], ['frame4', 80, 80, 80], ['corner', 80, 80, 80]] },
+].map((g) => Object.freeze({ ...g, picks: Object.freeze(g.picks.map(Object.freeze)) })));
+/** The shelf a part is on. */
+export const groupOf = (part) => PART_GROUPS.find((g) => g.picks.some((k) => k[0] === part)) || PART_GROUPS[0];
 const PLATE_SHAPE = Object.freeze({ plateI: 'I', plateL: 'L', plateT: 'T' });
 
 export const COLOUR_CHOICES = Object.freeze([...Array.from({ length: BRICK_COLOUR_COUNT }, (_, i) => `theme${i + 1}`), 'own']);
