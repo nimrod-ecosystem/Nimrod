@@ -36,7 +36,8 @@
    exists for. `tour.js` sits just below it for the same reason and by the same literal.
 
    Everything else on the composed screen belongs here. */
-
+/* The one button (buttons.css) comes with the depth scale because every page already loads this file. */
+@import url('./buttons.css');
 :root {
   --z-world: 0;
   --z-ambient: 100;

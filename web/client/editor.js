@@ -343,10 +343,10 @@ export function openSceneEditor(opts = {}) {
   box.setAttribute('role', 'region');
   box.setAttribute('aria-label', 'Editor');
   box.innerHTML = `<div class="se-bar" role="toolbar" aria-label="Editor tools" data-se-bar>
-      <button type="button" class="se-btn em-btn em-done" data-se="done">Done</button>
-      ${TOOLS.map((t) => `<button type="button" class="se-btn em-btn" data-se="${t}">${TOOL_LABELS[t]}</button>`).join('')}
-      <button type="button" class="se-btn em-btn" data-se="words" aria-pressed="false">${EDITOR_WORDS.showWords}</button>
-      <button type="button" class="se-btn em-btn" data-se="list" aria-expanded="true">Hide the list</button>
+      <button type="button" class="se-btn n-btn is-soft em-btn em-done" data-se="done">Done</button>
+      ${TOOLS.map((t) => `<button type="button" class="se-btn n-btn is-soft em-btn" data-se="${t}">${TOOL_LABELS[t]}</button>`).join('')}
+      <button type="button" class="se-btn n-btn is-soft em-btn" data-se="words" aria-pressed="false">${EDITOR_WORDS.showWords}</button>
+      <button type="button" class="se-btn n-btn is-soft em-btn" data-se="list" aria-expanded="true">Hide the list</button>
       <span class="se-status" role="status" aria-live="polite" data-se-status></span>
       <span class="se-why" data-se-why></span>
     </div>
@@ -1000,8 +1000,8 @@ export function openSceneEditor(opts = {}) {
     wrap.innerHTML = `<div class="em-opts" role="group" aria-label="${esc(EDITOR_WORDS.siteDefaultTitle)}">
       <strong class="em-title">${esc(EDITOR_WORDS.siteDefaultTitle)}</strong>
       <p class="em-help" data-se-def-help>${esc(text)}</p>${why ? `<p class="em-help" data-se-def-why>${esc(why)}</p>` : ''}${none ? `<p class="em-help" data-se-def-none>${esc(none)}</p>` : ''}
-      ${n || tn || save ? `<div class="em-act">${n || tn ? `<button type="button" class="em-btn" data-se-d="back" data-em-focus="dback">${esc(EDITOR_WORDS.putBackAll)}</button>` : ''}${save
-        ? `<button type="button" class="em-btn" data-se-d="save" data-em-focus="dsave">${esc(SITE_DEFAULT_WORDS.save)}</button>` : ''}</div>` : ''}
+      ${n || tn || save ? `<div class="em-act">${n || tn ? `<button type="button" class="n-btn is-soft em-btn" data-se-d="back" data-em-focus="dback">${esc(EDITOR_WORDS.putBackAll)}</button>` : ''}${save
+        ? `<button type="button" class="n-btn is-soft em-btn" data-se-d="save" data-em-focus="dsave">${esc(SITE_DEFAULT_WORDS.save)}</button>` : ''}</div>` : ''}
       ${said ? `<p class="em-help" role="status" data-se-def-status>${esc(said)}</p>` : ''}</div>`;
   }
   /** (5d) An owner, on the dashboard's own row, when it was made from a ready-made one (and the host can make its
@@ -1021,7 +1021,7 @@ export function openSceneEditor(opts = {}) {
     wrap.innerHTML = `<div class="em-opts" role="group" aria-label="${esc(EDITOR_WORDS.siteDefaultTitle)}">
       <strong class="em-title">${esc(EDITOR_WORDS.siteDefaultTitle)}</strong>
       <p class="em-help" data-se-def-help>${esc(dashboardSaveHelp(made.label))}</p>
-      <div class="em-act"><button type="button" class="em-btn" data-se-d="savedash" data-em-focus="savedash">${esc(SITE_DEFAULT_WORDS.save)}</button></div>
+      <div class="em-act"><button type="button" class="n-btn is-soft em-btn" data-se-d="savedash" data-em-focus="savedash">${esc(SITE_DEFAULT_WORDS.save)}</button></div>
       ${said ? `<p class="em-help" role="status" data-se-def-status>${esc(said)}</p>` : ''}</div>`;
   }
   /** (5c) The site's owners, on the dashboard's or the page's own row: what is waiting for Code, copied, and tidied. */
@@ -1032,8 +1032,8 @@ export function openSceneEditor(opts = {}) {
     wrap.innerHTML = `<div class="em-opts" role="group" aria-label="${esc(EDITOR_WORDS.savedTitle)}">
       <strong class="em-title">${esc(EDITOR_WORDS.savedTitle)}</strong>
       <p class="em-help">${esc(EDITOR_WORDS.savedHelp)}</p>
-      <div class="em-act"><button type="button" class="em-btn" data-se-d="copyall" data-em-focus="copyall">${esc(SITE_DEFAULT_WORDS.copyAll)}</button>
-        <button type="button" class="em-btn" data-se-d="tidy" data-em-focus="tidy">${esc(SITE_DEFAULT_WORDS.tidy)}</button></div></div>`;
+      <div class="em-act"><button type="button" class="n-btn is-soft em-btn" data-se-d="copyall" data-em-focus="copyall">${esc(SITE_DEFAULT_WORDS.copyAll)}</button>
+        <button type="button" class="n-btn is-soft em-btn" data-se-d="tidy" data-em-focus="tidy">${esc(SITE_DEFAULT_WORDS.tidy)}</button></div></div>`;
     insEl.append(wrap);
   }
   /** The "Site default" section drawn again in place (after a value changed in the rows above it). */
@@ -1087,10 +1087,10 @@ export function openSceneEditor(opts = {}) {
       <p class="em-help em-def" data-se-changed>${esc(EDITOR_WORDS.wordsChanged)}</p>` : ''}
       <label class="se-wl">New words<textarea class="se-words" data-se-words data-em-focus="box" rows="3" maxlength="${LINE_MAX}" autocomplete="off">${esc(draft ? draft.new : w.original)}</textarea></label>
       <div class="em-act">
-        <button type="button" class="em-btn" data-se-w="use" data-em-focus="use">Use these words</button>
-        <button type="button" class="em-btn" data-se-w="back" data-em-focus="back">${esc(SITE_DEFAULT_WORDS.putBack)}</button>
-        ${ownerNow ? `<button type="button" class="em-btn" data-se-w="save" data-em-focus="save">${esc(SITE_DEFAULT_WORDS.save)} (${here})</button>`
-          : `<button type="button" class="em-btn" data-se-w="copy" data-em-focus="copy">Copy changes (${count})</button>`}
+        <button type="button" class="n-btn is-soft em-btn" data-se-w="use" data-em-focus="use">Use these words</button>
+        <button type="button" class="n-btn is-soft em-btn" data-se-w="back" data-em-focus="back">${esc(SITE_DEFAULT_WORDS.putBack)}</button>
+        ${ownerNow ? `<button type="button" class="n-btn is-soft em-btn" data-se-w="save" data-em-focus="save">${esc(SITE_DEFAULT_WORDS.save)} (${here})</button>`
+          : `<button type="button" class="n-btn is-soft em-btn" data-se-w="copy" data-em-focus="copy">Copy changes (${count})</button>`}
       </div>
       <p class="em-help" data-se-words-help>${esc(EDITOR_WORDS.wordsKeys)}</p></div>`;
     insEl.append(wrap);

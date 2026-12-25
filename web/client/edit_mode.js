@@ -383,7 +383,7 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
     try { changed = !!defaults.changed(r.field, vals); shown = changed ? String(defaults.siteShown?.(r.field, vals) ?? '') : ''; } catch { changed = false; }
     if (!changed) return '';
     return `<div class="em-def" data-em-changed="${esc(r.key)}"><span>${esc(defWords.changed)}${shown ? `: ${esc(shown)}` : ''}</span>`
-      + `<button type="button" class="em-btn" data-em-default="${esc(r.key)}" data-em-focus="${esc(r.key)}:d">${esc(defWords.putBack)}</button></div>`;
+      + `<button type="button" class="n-btn is-soft em-btn" data-em-default="${esc(r.key)}" data-em-focus="${esc(r.key)}:d">${esc(defWords.putBack)}</button></div>`;
   }
   function draw() {
     if (torn) return;
@@ -391,34 +391,34 @@ export function renderOptions(host, sel, { onDone = null, level = EDIT_DEFAULTS.
     const vals = defaults ? sel.values() : null;
     const keepFocus = doc.activeElement && host.contains(doc.activeElement) ? doc.activeElement.dataset.emFocus || null : null;
     host.innerHTML = `<div class="em-opts" role="group" aria-label="${esc(`Options: ${sel.label}`)}" data-em-opts>
-      <div class="em-head">${onDone ? `<button type="button" class="em-btn em-done" data-em="done" data-em-focus="done">${esc(doneLabel)}</button>` : ''}
+      <div class="em-head">${onDone ? `<button type="button" class="n-btn is-soft em-btn em-done" data-em="done" data-em-focus="done">${esc(doneLabel)}</button>` : ''}
         <strong class="em-title" data-em-title>${esc(sel.label)}</strong></div>
       ${sel.help ? `<p class="em-help" data-em-help>${esc(sel.help)}</p>` : ''}
       <div class="em-rows">${rows.length ? rows.map((r) => `<div class="em-row" data-em-row="${esc(r.key)}">
           <span class="em-l">${esc(r.label)}</span>
           <span class="em-v" data-em-value>${esc(r.shown)}</span>
           <span class="em-c">${r.cycle
-            ? `<button type="button" class="em-btn" data-em-step="-1" data-em-key="${esc(r.key)}" data-em-focus="${esc(r.key)}:-1" aria-label="${esc(`${r.label}: back one`)}">‹</button>`
+            ? `<button type="button" class="n-btn is-soft em-btn" data-em-step="-1" data-em-key="${esc(r.key)}" data-em-focus="${esc(r.key)}:-1" aria-label="${esc(`${r.label}: back one`)}">‹</button>`
               // (row 2.145 step 2) The typed box, between the two: only where asked, only on a number.
               + (typed && r.field.kind === 'number'
                 ? `<input class="em-num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" data-em-num="${esc(r.key)}" data-em-focus="${esc(r.key)}:n" aria-label="${esc(`${r.label}, type a number${r.field.unit ? ` in ${r.field.unit === '%' ? 'percent' : r.field.unit === '°' ? 'degrees' : r.field.unit}` : ''}`)}" value="${esc(shownNumber(r.field, r.value))}">`
                 : '')
-              + `<button type="button" class="em-btn" data-em-step="1" data-em-key="${esc(r.key)}" data-em-focus="${esc(r.key)}:1" aria-label="${esc(`${r.label}: next`)}">›</button>`
+              + `<button type="button" class="n-btn is-soft em-btn" data-em-step="1" data-em-key="${esc(r.key)}" data-em-focus="${esc(r.key)}:1" aria-label="${esc(`${r.label}: next`)}">›</button>`
             : r.text
               // A secret (a key, a pass phrase; row 2.83) is a HIDDEN box with a Show button, opened empty as before.
               ? (r.field.lines > 1
                 // (note FD 3) Several lines: a box of that many; Enter is a new line, Ctrl+Enter or ✓ keeps it.
                 ? `<textarea class="em-text" rows="${r.field.lines}" data-em-text="${esc(r.key)}" data-em-focus="${esc(r.key)}:t" aria-label="${esc(`${r.label} (Ctrl+Enter keeps it)`)}"${r.field.maxLength ? ` maxlength="${r.field.maxLength}"` : ''}>${esc(r.value)}</textarea>`
                 : `<input class="em-text"${r.field.secret ? ' type="password" autocomplete="new-password"' : ''} data-em-text="${esc(r.key)}" data-em-focus="${esc(r.key)}:t" aria-label="${esc(r.label)}" value="${esc(r.field.secret ? '' : r.value)}"${r.field.maxLength ? ` maxlength="${r.field.maxLength}"` : ''}>`)
-                + (r.field.secret ? `<button type="button" class="em-btn" data-em-show="${esc(r.key)}" data-em-focus="${esc(r.key)}:s" aria-pressed="false">Show</button>` : '')
-                + `<button type="button" class="em-btn" data-em-keep="${esc(r.key)}" data-em-focus="${esc(r.key)}:k" aria-label="${esc(`Keep ${r.label}`)}">✓</button>`
+                + (r.field.secret ? `<button type="button" class="n-btn is-soft em-btn" data-em-show="${esc(r.key)}" data-em-focus="${esc(r.key)}:s" aria-pressed="false">Show</button>` : '')
+                + `<button type="button" class="n-btn is-soft em-btn" data-em-keep="${esc(r.key)}" data-em-focus="${esc(r.key)}:k" aria-label="${esc(`Keep ${r.label}`)}">✓</button>`
               : r.picture
-                ? `<button type="button" class="em-btn" data-em-pick="${esc(r.key)}" data-em-focus="${esc(r.key)}:p">Choose…</button>`
+                ? `<button type="button" class="n-btn is-soft em-btn" data-em-pick="${esc(r.key)}" data-em-focus="${esc(r.key)}:p">Choose…</button>`
                 : `<small>${esc(r.why)}</small>`}</span>${defaultLine(r, vals)}</div>`).join('')
         : '<p class="em-none" data-em-none>Nothing to set on this one.</p>'}</div>${(sel.actions || []).map((a) => `<div class="em-act" data-em-act="${esc(a.id)}">
           ${a.note ? `<span class="em-v">${esc(a.note)}</span>` : ''}${a.run
-            ? `<button type="button" class="em-btn" data-em-run="${esc(a.id)}" data-em-focus="act:${esc(a.id)}">${esc(a.label)}</button>`
-            : `<a class="em-btn" href="${esc(a.href)}" target="_blank" rel="noopener" data-em-focus="act:${esc(a.id)}">${esc(a.label)}</a>`}</div>`).join('')}</div>`;
+            ? `<button type="button" class="n-btn is-soft em-btn" data-em-run="${esc(a.id)}" data-em-focus="act:${esc(a.id)}">${esc(a.label)}</button>`
+            : `<a class="n-btn is-soft em-btn" href="${esc(a.href)}" target="_blank" rel="noopener" data-em-focus="act:${esc(a.id)}">${esc(a.label)}</a>`}</div>`).join('')}</div>`;
     if (keepFocus) host.querySelector(`[data-em-focus="${keepFocus}"]`)?.focus();
   }
   const rowField = (key) => (sel.fields || []).find((f) => f.key === key) || null;
@@ -577,9 +577,7 @@ export function ensureEditCss(doc = (typeof document !== 'undefined' ? document 
 .em-card[hidden]{display:none}
 .em-beta{padding:4px 10px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text);
   font:700 13px/1.2 system-ui,-apple-system,Segoe UI,sans-serif}
-.em-btn{min-width:44px;min-height:44px;padding:6px 12px;border-radius:10px;border:1px solid var(--border);
-  background:var(--surface-alt,var(--surface));color:var(--text);font:600 15px/1.2 system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer}
-.em-btn:focus-visible{outline:3px solid var(--focus, var(--accent));outline-offset:2px}
+.em-btn{min-width:48px;font:600 15px/1.2 system-ui,-apple-system,Segoe UI,sans-serif}
 .em-done{background:var(--link);color:var(--on-link);border-color:var(--link)}
 .em-opts{padding:10px 12px;font:15px/1.4 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--text)}
 .em-head{display:flex;gap:10px;align-items:center;margin:0 0 6px}
@@ -598,7 +596,6 @@ export function ensureEditCss(doc = (typeof document !== 'undefined' ? document 
 .em-none{margin:4px 0;color:var(--text-soft,var(--text))}
 .em-act{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:8px}
 .em-def{grid-column:1/-1;grid-row:3;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:.85rem;font-style:italic}
-.em-act a.em-btn{display:inline-flex;align-items:center;text-decoration:none}
 .k-editc{position:absolute;right:calc(56px + var(--k-corner-shift, 0px));bottom:calc(6px + var(--k-corner-lift, 0px));z-index:calc(var(--z-panel-contents,300) + 20);width:44px;height:44px;
   margin:0;padding:0;border-radius:10px;cursor:pointer;border:1px solid var(--border);background:var(--surface);color:var(--text);
   font:600 20px/1 system-ui,-apple-system,Segoe UI,sans-serif;opacity:0;pointer-events:none;transition:opacity .15s}
@@ -803,8 +800,8 @@ export function createEditMode({ bus = null, recs = () => [], boxOf = () => null
     box.dataset.editing = '1';
     const bar = doc.createElement('div');
     bar.className = 'em-bar';
-    bar.innerHTML = `<button type="button" class="em-btn em-done" data-em="leave">Done</button>`
-      + '<button type="button" class="em-btn em-opts-btn" data-em="options" hidden>Options</button>';
+    bar.innerHTML = `<button type="button" class="n-btn is-soft em-btn em-done" data-em="leave">Done</button>`
+      + '<button type="button" class="n-btn is-soft em-btn em-opts-btn" data-em="options" hidden>Options</button>';
     bar.querySelector('button').setAttribute('aria-label', `Done editing ${rec.title || rec.type}`);
     // LIVE AND BETA (2026-10-14): a beta module says so while it is being edited, beside Done, and only then.
     try {

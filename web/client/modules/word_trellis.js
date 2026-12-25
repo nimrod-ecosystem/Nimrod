@@ -131,9 +131,6 @@ ${W} .qz-key[data-off]{color:var(--text-soft)}
 ${W}[data-carried] .qz-row:not(:has([data-letter])){display:none}
 /* How hard, asked on the Start screen in place of the plain Start button. */
 ${W}[data-started="0"] [data-start-host]{display:none}
-.wt-start{background:var(--surface);border-top:max(2px,.5cqmin) solid var(--border)}
-.wt-start .gs-btn{min-width:max(96px,20cqmin);min-height:max(52px,10cqmin);font-size:clamp(16px,4.6cqmin,52px)}
-.wt-start .gs-note{flex-basis:100%;text-align:center;background:none}
 .wt-means{position:absolute;inset:auto 0 0 0;z-index:3;max-height:60%;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2cqmin;align-items:start;
   padding:2.5cqmin;background:var(--surface);color:var(--text);border-top:max(2px,.5cqmin) solid var(--border);font-size:clamp(15px,3.6cqmin,40px);overflow:auto}
 .wt-means p{margin:.2em 0}.wt-means .dyk-word{font-weight:800;font-size:1.3em}.wt-means .dyk-head{display:none}.wt-means .dyk-source{font-size:max(12px,.7em);color:var(--text-soft)}
@@ -504,7 +501,7 @@ registerModule(
         if (!api) return '';
         tellBar();                                  // the last thing each drawing asks for, so the bar hears of every change
         if (!api.begun()) {
-          return `<div class="gs-start wt-start" data-wt-start><p class="gs-note">${unfinished() ? 'Go on, or start a new puzzle:' : 'How hard?'}</p>${startButtons().map((b, i) => `<button type="button" class="gs-btn" data-start-level="${b.id}"${
+          return `<div class="gs-start is-row wt-start" data-wt-start><p class="gs-note">${unfinished() ? 'Go on, or start a new puzzle:' : 'How hard?'}</p>${startButtons().map((b, i) => `<button type="button" class="gs-btn" data-start-level="${b.id}"${
             i === litStart() ? ' data-on="1"' : ''}>${esc(b.label)}</button>`).join('')}</div>`;
         }
         return means ? `<div class="wt-means" role="dialog" aria-label="${esc(up(means.word))}"><div>${means.item ? cardHtml(means.item) : `<p>${esc(noCardWords(means))}</p>`}</div>`

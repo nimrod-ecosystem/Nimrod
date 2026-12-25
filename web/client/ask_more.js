@@ -40,7 +40,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 /** The button's HTML, or '' where the host cannot take a request or the panel's row says no. */
 export function askButton(ctx, settings, cls = '') {
   if (typeof ctx?.askMore !== 'function' || settings?.showAsk === false) return '';
-  return `<button type="button" class="ask-more-btn${cls ? ` ${cls}` : ''}" data-ask-more>${ASK_LABEL}</button>`;
+  return `<button type="button" class="n-btn is-strong ask-more-btn${cls ? ` ${cls}` : ''}" data-ask-more>${ASK_LABEL}</button>`;
 }
 
 /** Listen for the button anywhere in `mount` (a panel redraws itself often, so the mount listens, not the button). */
@@ -67,9 +67,6 @@ export function sentWords(row) {
 }
 
 export const ASK_STYLE = `
-.ask-more-btn{min-height:48px;padding:8px 16px;border-radius:12px;border:2px solid var(--border);background:var(--surface);color:var(--text);
-  font:inherit;cursor:pointer}
-.ask-more-btn:focus-visible{outline:3px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}
 .ask-dlg{box-sizing:border-box;width:min(34rem,94vw);max-height:94vh;overflow:auto;padding:20px;border-radius:16px;border:2px solid var(--border);
   background:var(--surface);color:var(--text);font:18px/1.45 var(--font,system-ui,sans-serif)}
 .ask-dlg::backdrop{background:color-mix(in srgb,var(--bg) 70%,transparent)}

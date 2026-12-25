@@ -73,14 +73,14 @@ export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy 
       <section><h2>${esc(W.list)}</h2><div data-list></div><p class="ho-soft">${esc(W.gone)}</p></section>
       <section><h2>${esc(W.add)}</h2><form data-form="add"><label>${esc(W.text)}<textarea name="text" rows="3" required></textarea></label>
         <div class="ho-grid">${field('by', W.from, `required ${one}`)}${field('owner', W.owner, `required list="ho-names" ${one}`)}${field('check', W.check, `list="ho-names" ${one}`)}${field('tell', W.tell, `list="ho-names" ${one}`)}</div>
-        <datalist id="ho-names"></datalist><p class="ho-soft">${esc(W.oneWord)}</p><button class="ho-main">${esc(W.send)}</button></form></section>
+        <datalist id="ho-names"></datalist><p class="ho-soft">${esc(W.oneWord)}</p><button class="n-btn ho-main">${esc(W.send)}</button></form></section>
       <section><h2>${esc(W.keys)}</h2><p>${esc(W.keysSay)}</p><p class="ho-soft">${esc(W.proves)}</p><div data-keys></div>
-        <form data-form="key" class="ho-row">${field('name', W.keyName, `required ${one}`)}<button>${esc(W.make)}</button></form><div data-made aria-live="polite"></div>
+        <form data-form="key" class="ho-row">${field('name', W.keyName, `required ${one}`)}<button class="n-btn">${esc(W.make)}</button></form><div data-made aria-live="polite"></div>
         <details><summary>${esc(W.how)}</summary><ol>${W.steps(`${origin}${HANDOFFS_PATH}/mcp`).map((s) => `<li>${esc(s)}</li>`).join('')}</ol><p>${esc(W.other)}</p></details><p>${esc(W.ask)} <a href="/connect_ai.html">${esc(W.askPage)}</a>.</p></section>
     </div>`;
   const $ = (s) => host.querySelector(s);
   const say = (t) => { $('[data-say]').textContent = t; };
-  const press = (id, words, sure) => `<button type="button" data-do="${esc(id)}">${esc(arm === id ? sure : words)}</button>`;
+  const press = (id, words, sure) => `<button class="n-btn" type="button" data-do="${esc(id)}">${esc(arm === id ? sure : words)}</button>`;
 
   function bellForm(k) {
     if (!data.can_ring) return `<p class="ho-note">${esc(W.noRing)}</p>`;
@@ -89,7 +89,7 @@ export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy 
       ${k.bell.set ? `<p class="ho-soft">${esc(W.has)}</p>` : ''}${field('url', W.url, 'type="url"')}${field('token', W.token, 'type="password"')}
       <label>${esc(W.most)}<select name="most">${data.choices.map((c) => `<option${c === n ? ' selected' : ''}>${c}</option>`).join('')}</select></label>
       <p class="ho-note" data-cost>${esc(W.cost(n))}</p>
-      <div class="ho-row"><button class="ho-main" value="on">${esc(k.bell.on ? W.save : W.turnOn)}</button>${k.bell.on ? `<button value="off">${esc(W.turnOff)}</button>` : ''}<button type="button" data-do="bell:">${esc(W.close)}</button></div></form>`;
+      <div class="ho-row"><button class="n-btn ho-main" value="on">${esc(k.bell.on ? W.save : W.turnOn)}</button>${k.bell.on ? `<button class="n-btn" value="off">${esc(W.turnOff)}</button>` : ''}<button class="n-btn" type="button" data-do="bell:">${esc(W.close)}</button></div></form>`;
   }
   function draw({ keys = false } = {}) {
     if (!data) return;
@@ -99,8 +99,8 @@ export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy 
     if (list !== drawnList) { $('[data-list]').innerHTML = list; drawnList = list; }
     if (open && !keys) return;                                    // a bell is being set
     const name = (k) => `<div class="ho-name" data-name="${esc(k.id)}"><strong>${esc(k.name)}</strong> <span class="ho-soft">${esc(W.seen(day(k.last_seen)))}</span>
-      <div class="ho-row"><button type="button" data-do="bell:${esc(k.id)}" aria-expanded="${open === k.id}">${esc(k.bell.on ? W.bellOn(k.bell.most) : W.bellOff)}</button><button type="button" data-do="tell:${esc(k.id)}" aria-expanded="${told === k.id}">${esc(W.tell(k.name))}</button>${k.on ? press(`take:${k.id}`, W.takeName, W.nameSure) : ''}</div>
-      ${told === k.id ? `<div data-told><p>${esc(W.tellSay(k.name))}</p><p class="ho-said">${esc(nameSentence(k.name))}</p><button type="button" class="ho-main" data-do="copytell:${esc(k.id)}">${esc(W.copy)}</button></div>` : ''}
+      <div class="ho-row"><button class="n-btn" type="button" data-do="bell:${esc(k.id)}" aria-expanded="${open === k.id}">${esc(k.bell.on ? W.bellOn(k.bell.most) : W.bellOff)}</button><button class="n-btn" type="button" data-do="tell:${esc(k.id)}" aria-expanded="${told === k.id}">${esc(W.tell(k.name))}</button>${k.on ? press(`take:${k.id}`, W.takeName, W.nameSure) : ''}</div>
+      ${told === k.id ? `<div data-told><p>${esc(W.tellSay(k.name))}</p><p class="ho-said">${esc(nameSentence(k.name))}</p><button type="button" class="n-btn ho-main" data-do="copytell:${esc(k.id)}">${esc(W.copy)}</button></div>` : ''}
       ${open === k.id ? bellForm(k) : ''}</div>`;
     // Offered: names given, and AIs work was handed to, that are on no key yet. Whoever hands work over is usually a person.
     const taken = new Set(data.keys.map((k) => k.name.toLowerCase()));
@@ -110,8 +110,8 @@ export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy 
       const all = [k, ...data.keys.filter((x) => x.on === k.id)];
       return `<div class="ho-item" data-key="${esc(k.id)}"><p class="ho-soft">${esc(W.names)}</p>${all.map(name).join('')}
         <p><strong>${esc(W.another)}</strong></p><p class="ho-soft">${esc(W.anotherSay)}</p>
-        ${offers.length ? `<div class="ho-row">${offers.map((n) => `<button type="button" data-do="add:${esc(k.id)}:${esc(n)}">${esc(W.addThis(n))}</button>`).join('')}</div>` : ''}
-        <form data-form="name" data-id="${esc(k.id)}" class="ho-row">${field('name', W.nameToo, `required ${one}`)}<button>${esc(W.addName)}</button></form>
+        ${offers.length ? `<div class="ho-row">${offers.map((n) => `<button class="n-btn" type="button" data-do="add:${esc(k.id)}:${esc(n)}">${esc(W.addThis(n))}</button>`).join('')}</div>` : ''}
+        <form data-form="name" data-id="${esc(k.id)}" class="ho-row">${field('name', W.nameToo, `required ${one}`)}<button class="n-btn">${esc(W.addName)}</button></form>
         <div class="ho-row">${press(`take:${k.id}`, W.takeBack, W.takeSure(all.map((x) => x.name).join(', ')))}</div></div>`;
     }).join('') || `<p>${esc(W.noKeys)}</p>`;
     if (rows !== drawnKeys) {
@@ -169,7 +169,7 @@ export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy 
       const r = await send('POST', '/keys', v);
       if (!r.ok) return;
       f.reset(); made = r.body;
-      $('[data-made]').innerHTML = `<p>${esc(W.keyOnce)}</p><div class="ho-row"><code>${esc(made.key)}</code><button type="button" data-do="copy:">${esc(W.copy)}</button></div>`;
+      $('[data-made]').innerHTML = `<p>${esc(W.keyOnce)}</p><div class="ho-row"><code>${esc(made.key)}</code><button class="n-btn" type="button" data-do="copy:">${esc(W.copy)}</button></div>`;
     } else {
       const r = await send('PUT', `/keys/${f.dataset.id}/bell`, { on: e.submitter?.value !== 'off', most: Number(v.most), ...(v.url || v.token ? { url: v.url, token: v.token } : {}) });
       f.elements.token.value = '';

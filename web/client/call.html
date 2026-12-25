@@ -23,11 +23,6 @@
   .cp-field { display:flex; flex-direction:column; gap:6px; font-weight:600; }
   .cp-field select { min-height:48px; font:inherit; padding:0 12px; border-radius:10px;
     border:1px solid var(--border); background:var(--surface); color:var(--text); }
-  .cp-btn { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:52px; padding:0 18px;
-    border-radius:14px; border:1px solid var(--border); background:var(--surface-alt); color:var(--text);
-    font:700 1rem/1.2 inherit; cursor:pointer; text-decoration:none; }
-  .cp-btn:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
-  .cp-btn[disabled] { opacity:.55; cursor:default; }
   .cp-primary { background:var(--accent); border-color:var(--accent); color:var(--on-accent); }
   .cp-big { min-height:72px; font-size:1.15rem; width:100%; flex-wrap:wrap; }
   .cp-sub { font-weight:600; font-size:.9rem; }
@@ -69,7 +64,6 @@
   .cp-words { display:flex; flex-direction:column; gap:4px; padding:12px 14px; border-radius:12px;
     background:var(--surface); border:2px solid var(--accent); }
   .cp-words[hidden] { display:none; }
-  .cp-btn[hidden] { display:none; }   /* "Check in quietly", shown only for somebody who may (call_page.js) */
   .cp-words-from { margin:0; font-weight:700; color:var(--text-soft); }
   .cp-words-now { margin:0; font-size:clamp(28px, 8vw, 52px); line-height:1.15; font-weight:800; overflow-wrap:anywhere; }
   .cp-words-before { margin:0; color:var(--text-soft); overflow-wrap:anywhere; }

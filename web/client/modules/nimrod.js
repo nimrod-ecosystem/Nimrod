@@ -191,13 +191,9 @@ const STYLE = `
 .ng-where{color:var(--text-muted)}
 .ng-say{margin:0;line-height:1.45}
 .ng-btns{display:flex;flex-wrap:wrap;gap:8px}
-.ng-btn{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);
-  color:var(--text);font:inherit;cursor:pointer;text-align:left}
-.ng-btn[disabled]{opacity:.5;cursor:default}
 .ng-btn.ng-choice{flex:1 1 100%}
 .ng-btn.ng-act{background:var(--surface-alt)}
 .ng-btn[aria-pressed="true"]{background:var(--surface-alt);font-weight:700}
-.ng-btn.is-scan,.ng-btn:focus-visible{outline:3px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 .ng-key{font-weight:700;margin-right:6px}
 .ng-tree{margin:0;padding:8px 0 0;list-style:none;border-top:1px solid var(--border)}
 .ng-tree li button{background:none;border:0;color:var(--text);font:inherit;cursor:pointer;padding:3px 0;text-align:left;min-height:32px}
@@ -1336,16 +1332,16 @@ registerModule(
       const choiceBtns = (node.choices || []).map((c, i) => {
         const to = GUIDE_NODES[c.to];
         const help = to ? `${to.title}. ${firstSentence(to.id === GUIDE_ROOT ? introFor(intro) : to.say)}` : '';
-        return `<button type="button" class="ng-btn ng-choice" data-ng-stop data-ng-choice="${i}" data-help="${esc(help)}"
+        return `<button type="button" class="n-btn is-left ng-btn ng-choice" data-ng-stop data-ng-choice="${i}" data-help="${esc(help)}"
           data-help-title="${esc(c.label)}"><span class="ng-key">${esc(c.key || '')}.</span>${esc(c.label)}</button>`;
       }).join('');
       // A link on a SCREEN is its address and a code to scan, not a stop (there is nothing to press); anywhere
       // else it opens the page in a new tab (page_links.js).
       const actBtns = acts.map((a, i) => (a.kind === 'link'
         ? (onScreen() ? elsewhere(a.href)
-          : `<a class="ng-btn ng-act" data-ng-stop data-ng-link href="${esc(a.href)}" target="_blank" rel="noopener"
+          : `<a class="n-btn is-left ng-btn ng-act" data-ng-stop data-ng-link href="${esc(a.href)}" target="_blank" rel="noopener"
             data-help="${esc(`Opens ${a.label} in a new tab.`)}">${esc(a.label)} ↗</a>`)
-        : `<button type="button" class="ng-btn ng-act" data-ng-stop data-ng-act="${i}"
+        : `<button type="button" class="n-btn is-left ng-btn ng-act" data-ng-stop data-ng-act="${i}"
             data-help="${esc(actHelp(a))}">${esc(a.label)}</button>`)).join('');
       const tree = prefs.tree
         ? `<ol class="ng-tree" role="tree" aria-label="Where you are">${treeRows(node.id).map((r) => `
@@ -1359,26 +1355,26 @@ registerModule(
         <p class="ng-say" data-ng-say aria-live="polite">${esc(words)}</p>
         ${node.form ? formHTML(node.form) : ''}
         <div class="ng-btns">
-          <button type="button" class="ng-btn" data-ng-stop data-ng-back ${nav.canBack() ? '' : 'disabled'}
+          <button type="button" class="n-btn is-left ng-btn" data-ng-stop data-ng-back ${nav.canBack() ? '' : 'disabled'}
             data-help="Back one step, the way you came. Press it again to keep going back.">‹ Back</button>
         </div>
         <div class="ng-btns">${choiceBtns}</div>
         ${actBtns ? `<div class="ng-btns">${actBtns}</div>` : ''}
         <div class="ng-btns">
-          <button type="button" class="ng-btn" data-ng-stop data-ng-restart ${nav.id() === GUIDE_ROOT && !nav.canBack() ? 'disabled' : ''}
+          <button type="button" class="n-btn is-left ng-btn" data-ng-stop data-ng-restart ${nav.id() === GUIDE_ROOT && !nav.canBack() ? 'disabled' : ''}
             data-help="Back to Nimrod’s first question.">Start over</button>
-          <button type="button" class="ng-btn" data-ng-stop data-ng-treetoggle aria-pressed="${prefs.tree}"
+          <button type="button" class="n-btn is-left ng-btn" data-ng-stop data-ng-treetoggle aria-pressed="${prefs.tree}"
             data-help="Show or hide the map of everything Nimrod can show you.">Map: ${prefs.tree ? 'on' : 'off'}</button>
-          <button type="button" class="ng-btn" data-ng-stop data-ng-do="notes"
+          <button type="button" class="n-btn is-left ng-btn" data-ng-stop data-ng-do="notes"
             data-help="${esc(`Your notes: write one, see them all, copy them or save them as a file.${prefs.notesKey ? ' The N key opens them from anywhere.' : ''}`)}">Notes${notes.length ? ` (${notes.length})` : ''}</button>
-          <button type="button" class="ng-btn" data-ng-stop data-ng-do="talk"
+          <button type="button" class="n-btn is-left ng-btn" data-ng-stop data-ng-do="talk"
             data-help="${esc(`Talk it over with ${aiP.name}, your AI, typed or spoken. It can go through the guide with you.`)}">Talk to ${esc(aiP.name)}</button>
         </div>
         ${movedNote ? `<p class="ng-status" data-ng-moved>${esc(movedNote)}</p>` : ''}
         ${tree}`;
     }
 
-    const btnHTML = (doWhat, label, help, extra = '') => `<button type="button" class="ng-btn" data-ng-stop data-ng-do="${doWhat}" ${extra}
+    const btnHTML = (doWhat, label, help, extra = '') => `<button type="button" class="n-btn is-left ng-btn" data-ng-stop data-ng-do="${doWhat}" ${extra}
         data-help="${esc(help)}">${label}</button>`;
     const pageOrigin = () => { try { return mount.ownerDocument.defaultView?.location?.origin || ''; } catch { return ''; } };
     // *** ON A SCREEN, A PAGE IS ITS ADDRESS (2026-10-04; page_links.js argues it). *** The kiosk's own word
@@ -1434,7 +1430,7 @@ registerModule(
             <ul class="ng-lines" data-ng-claude-words>${CLAUDE_PLAIN_WORDS.map((w) => `<li>${esc(w)}</li>`).join('')}</ul>
             <div class="ng-btns">
               ${onScreen() ? elsewhere(CLAUDE_SETTINGS_PAGE)
-                : `<a class="ng-btn ng-act" data-ng-stop data-ng-link data-ng-claude-page href="${esc(CLAUDE_SETTINGS_PAGE)}" target="_blank" rel="noopener"
+                : `<a class="n-btn is-left ng-btn ng-act" data-ng-stop data-ng-link data-ng-claude-page href="${esc(CLAUDE_SETTINGS_PAGE)}" target="_blank" rel="noopener"
                 data-help="Opens the Claude settings in a new tab: the account owner saves the key, picks the model and sees today’s spending there.">Claude settings: key, model, spending ↗</a>`}
               ${claudeCheck?.busy ? '' : btnHTML('checkclaude', claudeCheck ? 'Check again' : 'Check Claude on this account',
                 'Asks this website’s server whether this account has a Claude key saved, and today’s spending. Nothing is sent to Claude.')}
@@ -1776,7 +1772,7 @@ registerModule(
 
     function talkHTML(node) {
       const n = aiP.name;
-      const btn = (doWhat, label, help, extra = '') => `<button type="button" class="ng-btn" data-ng-stop data-ng-do="${doWhat}" ${extra}
+      const btn = (doWhat, label, help, extra = '') => `<button type="button" class="n-btn is-left ng-btn" data-ng-stop data-ng-do="${doWhat}" ${extra}
         data-help="${esc(help)}">${label}</button>`;
       const log = chat.log().slice(-20).map((m) => `<p class="ng-msg ${m.role === 'user' ? 'is-user' : ''} ${m.failed ? 'is-failed' : ''}">`
         + `<b>${esc(m.role === 'user' ? 'You' : n)}:</b>${esc(m.text)}</p>`).join('');

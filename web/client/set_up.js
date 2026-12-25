@@ -69,7 +69,7 @@ export function mountSetUp(host, { person, client, onChange = null } = {}) {
       <p class="cl-lead">${esc(W.what(name))} ${esc(W.not)}</p>
       <label class="cl-opt"><input type="checkbox" data-su-dash${(d.on ? d.dashboards : dash) ? ' checked' : ''}> <span class="cl-h">${esc(W.dash)}</span></label>
       <p class="cl-lead">${esc(W.dashHow(name))}</p>
-      <button type="button" class="cl-btn${d.on ? '' : ' is-go'}" data-su-act="${d.on ? 'off' : 'on'}">${esc(d.on ? W.turnOff : W.turnOn)}</button>
+      <button type="button" class="n-btn is-strong is-left cl-btn${d.on ? '' : ' is-go'}" data-su-act="${d.on ? 'off' : 'on'}">${esc(d.on ? W.turnOff : W.turnOn)}</button>
       ${d.on || d.changes.length ? `<p class="cl-h">${esc(W.changes)}</p>${d.changes.length
     ? `<ul data-su-changes>${d.changes.map((c) => `<li>${esc(when(c.at))}: ${esc(changeWords(c.keys))}</li>`).join('')}</ul>` : `<p class="cl-lead">${esc(W.none)}</p>`}` : ''}
       <p class="cl-say" role="status" data-su-say>${esc(said)}</p>`;

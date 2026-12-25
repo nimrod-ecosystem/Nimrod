@@ -33,14 +33,14 @@ export function mountBriefWithFolder(el, { view = el?.ownerDocument?.defaultView
   function paintStrip() {
     const w = healthWhere(had);
     strip.hidden = w.kind === 'none';   // nothing chosen: the panel itself asks, once
-    strip.innerHTML = `${esc(w.words)} ${canPick() ? '<button type="button" class="bf-btn bf-small" data-bf-pick-health>Choose a health folder</button>' : ''}`
-      + (w.kind === 'own' && had.root ? ' <button type="button" class="bf-btn bf-small" data-bf-tree-health>Use the one in my Nimrod folder</button>' : '');
+    strip.innerHTML = `${esc(w.words)} ${canPick() ? '<button type="button" class="n-btn bf-btn bf-small" data-bf-pick-health>Choose a health folder</button>' : ''}`
+      + (w.kind === 'own' && had.root ? ' <button type="button" class="n-btn bf-btn bf-small" data-bf-tree-health>Use the one in my Nimrod folder</button>' : '');
   }
   function ask(words, buttons) {
     stage = 'asking';
     try { page?.destroy(); } catch { /* gone */ } page = null;
     body.innerHTML = `<div class="bf-screen"><h1>${esc(title)}</h1><p>${words}</p>${buttons.map(([act, label], i) =>
-      `<button type="button" class="bf-btn${i ? '' : ' bf-primary'}" data-bf-${act}>${esc(label)}</button>`).join(' ')}<p class="bf-line" data-bf-said hidden></p></div>`;
+      `<button type="button" class="n-btn bf-btn${i ? '' : ' bf-primary'}" data-bf-${act}>${esc(label)}</button>`).join(' ')}<p class="bf-line" data-bf-said hidden></p></div>`;
   }
   const say = (t) => { const s = body.querySelector('[data-bf-said]') || strip; s.hidden = false; s.textContent = t; };
 

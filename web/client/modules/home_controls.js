@@ -43,9 +43,8 @@ function ensureStyle(doc) {
 .hc-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-size:1.15rem}
 .hc-name{font-weight:700}.hc-state{opacity:.85}
 .hc-btns{display:flex;flex-wrap:wrap;gap:8px}
-.hc-btn{min-height:48px;min-width:96px;padding:8px 14px;border-radius:10px;border:2px solid var(--accent,#2b6cb0);background:var(--surface,#fff);
-  color:var(--text,#222);font:inherit;font-weight:600;cursor:pointer}
-.hc-btn:focus-visible,.hc-btn[data-focused]{outline:4px solid var(--focus,var(--accent,#2b6cb0));outline-offset:2px}
+.hc-btn{min-width:96px}
+.hc-btn[data-focused]{outline:4px solid var(--focus,var(--accent,#2b6cb0));outline-offset:2px}
 .hc-said{margin:0;min-height:1.4em;font-size:1rem}
 .hc-note{margin:0;opacity:.85}`;
   (doc.head || doc.documentElement).append(s);
@@ -72,7 +71,7 @@ registerModule(
       }
       const list = things.map((t) => `<div class="hc-thing" data-hc-thing="${esc(t.entity_id)}">`
         + `<div class="hc-head"><span class="hc-name">${esc(thingName(t))}</span><span class="hc-state" data-hc-state>${esc(stateWords(t))}</span></div>`
-        + `<div class="hc-btns">${buttonsFor(t).map((b) => `<button type="button" class="hc-btn" data-hc-act="${esc(b.action)}" data-hc-for="${esc(t.entity_id)}">${esc(b.label)}</button>`).join('')}</div></div>`).join('');
+        + `<div class="hc-btns">${buttonsFor(t).map((b) => `<button type="button" class="n-btn is-strong is-go hc-btn" data-hc-act="${esc(b.action)}" data-hc-for="${esc(t.entity_id)}">${esc(b.label)}</button>`).join('')}</div></div>`).join('');
       const empty = !things.length ? `<p class="hc-note">${esc(reason ? `Home controls: ${reason}.` : 'Nothing is ticked for this screen yet.')}</p>` : '';
       mount.innerHTML = `<div class="hc-root mod-box" data-hc="on">${list}${empty}<p class="hc-said" data-hc-said aria-live="polite">${esc(said)}</p></div>`;
     }

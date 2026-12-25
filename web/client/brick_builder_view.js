@@ -49,9 +49,7 @@ const CSS = `
 .bb-side{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:.45rem;padding:.1rem}
 .bb-row{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
 .bb-row>.bb-lab{flex-basis:100%;margin:.1rem 0 0;font-weight:700;font-size:.95rem;color:var(--text-strong, var(--text))}
-.bb-btn{min-height:44px;min-width:44px;padding:.15em .7em;border-radius:10px;border:2px solid var(--bb-edge);background:var(--surface);
-  color:var(--text-strong, var(--text));font:700 1rem/1.1 var(--font);cursor:pointer}
-.bb-btn[disabled]{opacity:.45;cursor:default}
+.bb-btn{--btn-edge:var(--bb-edge)}
 .bb-btn[data-act="put"]{border-color:var(--accent, var(--bb-edge));border-width:3px;font-size:1.1rem}
 .bb-btn[aria-pressed="true"]{outline:3px solid var(--text-strong, var(--text));outline-offset:1px}
 .bb-btn[data-lit="1"]{outline:4px solid var(--scan-ring, var(--focus, currentColor));outline-offset:2px;box-shadow:0 0 0 2px var(--surface)}
@@ -131,7 +129,7 @@ export function mountBuilderView(host, opts = {}) {
     },
   });
 
-  const btn = (act, label, extra = '') => (hide.has(act) ? '' : `<button type="button" class="bb-btn" data-act="${act}"${extra}>${label}</button>`);
+  const btn = (act, label, extra = '') => (hide.has(act) ? '' : `<button type="button" class="n-btn is-tool bb-btn" data-act="${act}"${extra}>${label}</button>`);
   host.innerHTML = `<div class="bb" data-bb tabindex="0" aria-label="Brick builder"><div class="bb-in">`
     + '<div class="bb-board" data-board role="img"></div>'
     + '<div class="bb-side" data-side>'

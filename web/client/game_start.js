@@ -296,9 +296,12 @@ const CSS = `
   color:var(--text-strong,var(--text));font:800 clamp(18px,6cqmin,64px)/1 var(--font);cursor:pointer}
 .gs-btn[data-on="1"]{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.5cqmin);
   box-shadow:0 0 0 max(2px,.5cqmin) var(--surface)}
+.gs-start.is-row{background:var(--surface);border-top:max(2px,.5cqmin) solid var(--border)}
+.gs-start.is-row .gs-btn{min-width:max(96px,20cqmin);min-height:max(52px,10cqmin);font-size:clamp(16px,4.6cqmin,52px)}
 .gs-note{pointer-events:none;margin:0;padding:.3em .8em;border-radius:999px;
   background:color-mix(in srgb, var(--surface) 85%, transparent);color:var(--text);
   font:700 clamp(13px,3cqmin,32px)/1.25 var(--font)}
+.gs-start.is-row .gs-note{flex-basis:100%;text-align:center;background:none}
 :where(.gs-host){position:relative}
 /* A game with a line of its own under its field (row 2.767): the button stood on the middle of that line, "The compu[ Start ]art to
    play." While Start waits, the words are the overlay's, beside or under the button; the game's own bar keeps its place, unseen.

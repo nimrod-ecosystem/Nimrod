@@ -69,7 +69,7 @@ export function mountAiShare(host, { person, client, onChange = null } = {}) {
       ${d.key_set && !d.making ? `<p data-ai-notmaking>${esc(W.notMaking)} <a href="/reviews.html">Open the list</a></p>` : ''}
       ${part('chat', d.chat, W.chat(name), W.chatHow, W.chatCap, CHAT_CAPS, d.chat_cap_usd)}
       <p class="cl-lead" data-ai-inside>${esc(W.inside(d))}</p>
-      <button type="button" class="cl-btn is-go" data-ai-save>${esc(W.save)}</button>
+      <button type="button" class="n-btn is-strong is-left cl-btn is-go" data-ai-save>${esc(W.save)}</button>
       <p class="cl-say" role="status" data-ai-say>${esc(said)}</p>`;
   }
   function take(r) {

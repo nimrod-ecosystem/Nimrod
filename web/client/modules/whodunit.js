@@ -146,9 +146,6 @@ const CSS = `
 .wd-caught > svg{flex:none;width:clamp(96px,34cqmin,360px);height:auto;aspect-ratio:1;border-radius:3cqmin}
 .wd-bubble{margin:0;padding:.6em .9em;max-width:16em;border:max(2px,.5cqmin) solid var(--border);border-radius:1em;background:var(--surface);
   color:var(--text);font:700 clamp(16px,5cqmin,60px)/1.25 var(--font);text-align:start}
-.wd-start{background:var(--surface);border-top:max(2px,.5cqmin) solid var(--border)}
-.wd-start .gs-btn{min-width:max(96px,20cqmin);min-height:max(52px,10cqmin);font-size:clamp(16px,4.6cqmin,52px)}
-.wd-start .gs-note{flex-basis:100%;text-align:center;background:none}
 /* A short wide panel: the words and buttons stop shrinking at a size that can be read and pressed, so the drawings and the gaps
    give way. 460 is about where the words, the buttons and a drawing at its usual share stop fitting under each other. */
 @container (max-height: 460px) and (min-aspect-ratio: 1/1){
@@ -412,7 +409,7 @@ registerModule(
       sheetHtml() {
         if (api) followLight();      // asked for at the end of each drawing, so it hears of every change
         if (!api || api.begun()) return '';
-        return `<div class="gs-start wd-start" data-wd-start><p class="gs-note">How hard?</p>${ids.map((id, i) => `<button type="button" class="gs-btn" data-start-level="${id}"${
+        return `<div class="gs-start is-row wd-start" data-wd-start><p class="gs-note">How hard?</p>${ids.map((id, i) => `<button type="button" class="gs-btn" data-start-level="${id}"${
           i === lit() ? ' data-on="1"' : ''}>${LEVELS[id].label}</button>`).join('')}</div>`;
       },
       scoreLine: (s) => (s.rightCount ? `Cases closed: ${s.rightCount}` : ''),

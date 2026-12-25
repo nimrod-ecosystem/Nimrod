@@ -192,8 +192,7 @@ const CSS = `
   font-weight:800;font-size:clamp(18px, 8cqh, 64px);pointer-events:none}
 .sl-paused-word{padding:.05em .4em;border-radius:.3em;background:var(--surface)}
 .sl-controls{display:flex;justify-content:center}
-.sl-btn{min-height:48px;min-width:7em;padding:.2em 1em;border-radius:12px;border:3px solid var(--sl-edge);
-  background:var(--surface);color:var(--text-strong, var(--text));font:800 clamp(15px, 2.6vmin, 28px)/1.1 var(--font);cursor:pointer}
+.sl-btn{--btn-edge:var(--sl-edge)}
 .sl-bar{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;align-items:baseline;justify-content:center;min-height:2.2em}
 .sl-say{margin:0;font-size:clamp(15px, 2.4vmin, 28px);font-weight:600;color:var(--text-strong)}
 .sl-score{margin:0;font-size:clamp(14px, 2.1vmin, 24px);color:var(--text)}
@@ -546,7 +545,7 @@ registerModule(
           + '<div class="sl-brick nb-face" data-piece hidden></div>'
           + '<div class="sl-line" data-line aria-hidden="true"><span class="sl-line-word">The line</span></div>'
           + '</div></div></div>'
-          + '<div class="sl-controls" data-controls><button type="button" class="sl-btn" data-act="drop">▼ Drop</button></div>'
+          + '<div class="sl-controls" data-controls><button type="button" class="n-btn is-game sl-btn" data-act="drop">▼ Drop</button></div>'
           + '<div class="sl-bar"><p class="sl-say" role="status" aria-live="polite"></p><p class="sl-score" data-score hidden></p></div>'
           + '</div><div data-start-host hidden></div></div>';
         rootEl = mount.querySelector('[data-sl-root]');

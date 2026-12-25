@@ -209,8 +209,7 @@ const CSS = `
   font-weight:800;font-size:clamp(18px, 8cqh, 64px);pointer-events:none}
 .bd-paused-word{padding:.05em .4em;border-radius:.3em;background:var(--surface)}
 .bd-controls{display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center}
-.bd-btn{min-height:48px;min-width:5.5em;padding:.2em .8em;border-radius:12px;border:3px solid var(--bd-edge);
-  background:var(--surface);color:var(--text-strong, var(--text));font:800 clamp(15px, 2.4vmin, 26px)/1.1 var(--font);cursor:pointer}
+.bd-btn{--btn-edge:var(--bd-edge);min-width:5.5em;padding:.2em .8em}
 .bd-btn[data-lit="1"]{outline:4px solid var(--scan-ring, var(--focus, currentColor));outline-offset:3px}
 .bd-bar{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;align-items:baseline;justify-content:center;min-height:2.2em}
 .bd-say{margin:0;font-size:clamp(15px, 2.4vmin, 28px);font-weight:600;color:var(--text-strong)}
@@ -609,10 +608,10 @@ registerModule(
           + '<div class="bd-well" data-well role="img" aria-label="A wall of bricks being built"></div>'
           + '<div class="bd-floor" data-floor-host aria-hidden="true"></div></div></div>'
           + '<div class="bd-controls" data-controls>'
-          + '<button type="button" class="bd-btn" data-act="left">◀ Left</button>'
-          + '<button type="button" class="bd-btn" data-act="turn">↻ Turn</button>'
-          + '<button type="button" class="bd-btn" data-act="right">Right ▶</button>'
-          + '<button type="button" class="bd-btn" data-act="drop">▼ Drop</button></div>'
+          + '<button type="button" class="n-btn is-game bd-btn" data-act="left">◀ Left</button>'
+          + '<button type="button" class="n-btn is-game bd-btn" data-act="turn">↻ Turn</button>'
+          + '<button type="button" class="n-btn is-game bd-btn" data-act="right">Right ▶</button>'
+          + '<button type="button" class="n-btn is-game bd-btn" data-act="drop">▼ Drop</button></div>'
           + '<div class="bd-bar"><p class="bd-say" role="status" aria-live="polite"></p><p class="bd-score" data-score hidden></p></div>'
           + '</div><div data-start-host hidden></div></div>';
         rootEl = mount.querySelector('[data-bd-root]');
