@@ -25,6 +25,7 @@ import {
 } from '../game_start.js';
 import { gameAgentFor, askAgent } from '../game_agent.js';
 import { poolCharacter, poolSvg } from '../character_pool.js';
+import { roundOf } from '../mini_games.js';
 import { drawLighthouse } from '../lighthouse_draw.js';
 import {
   LEVELS, LEVEL_IDS, CONTROLS, DAWN_MS, DAWN_HOLD_MS, NIGHT_MS, WHALE_MS, levelOf, paceOf, newNight, nextNight, press as pressNight, step, lookFor, lightComputer,
@@ -147,6 +148,10 @@ registerModule(
     const drawn = { say: '', score: '', overlay: null, dawn: '' };
     const plays = createPlayWatch(bus, ctx);
 
+    // ONE ROUND FOR ANOTHER GAME (row 2.774, mini_games.js): one night, which is about a minute. Three stars for everybody home before
+    // dawn, and one fewer for each boat that was still out.
+    const round = roundOf(ctx, GAME);
+
     // Reduced motion has no clock and nothing that slides, so it is played boat by boat whatever the setting says.
     const control = () => (still() ? 'step' : started && CONTROLS.includes(cfg.control) ? cfg.control : 'turn');
     const nightOpts = () => ({ level: levelOf(cfg.level), pace: paceOf(cfg.pace), control: control(), rand });
@@ -224,13 +229,17 @@ registerModule(
           .catch((err) => console.error('lighthouse: points', err));
       }
     }
-    function toNextNight() { g = nextNight(g, nightOpts()); render(); }
+    function toNextNight() {
+      if (round) { round.done({ stars: 3 - (g.boats.length - g.home), score: g.home, label: g.home === 1 ? 'boat home' : 'boats home', level: g.level }); return; }
+      nextOne();
+    }
+    function nextOne() { g = nextNight(g, nightOpts()); render(); }
 
     // ---- presses ---------------------------------------------------------------------------------------
     function clearRest() { if (restTimer != null) { try { clearT(restTimer); } catch { /* gone */ } restTimer = null; } }
     function scheduleDemo() {
       const ms = demoReturnMs(cfg.attractAfterMs);
-      if (!(ms > 0) || restTimer != null || dead) return;
+      if (!(ms > 0) || restTimer != null || dead || round) return;      // a round waits: the demo would be somebody else's go
       restTimer = setT(() => { restTimer = null; if (!dead && started && idle && !paused) toStartScreen(); }, ms);
     }
     function markInput() {
@@ -392,7 +401,8 @@ registerModule(
         bus.subscribe(SHELL_STATE, (p) => { if (p && p.menuOpen === true && started && !paused) pauseGame(); });
         bus.subscribe(`${GAME}/attract`, () => toStartScreen());
 
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) { started = true; render(); }
+        if (round) { started = true; render(); }                  // somebody already pressed Play
+        else if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) { started = true; render(); }
         else toStartScreen();
       },
       onResize() { render(); },
