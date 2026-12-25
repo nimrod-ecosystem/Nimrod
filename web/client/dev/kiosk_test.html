@@ -3733,10 +3733,16 @@ const toTab = (m, id) => {
       bus2.publish(SPEECH_OPEN_TOPIC, { module: 'postcard_train', moduleHeard: 'postcard_train', place: null, verb: 'open', text: '' });
       const pt = () => vbox2.querySelector('[data-phase]')?.dataset.phase || null;
       check('(setup) a game is open, on its first page', await settled(() => pt() === 'cover', 9000), String(pt()));
+      // The screen says "Opening Postcard Express." and takes no bare words while it talks (screen_speech.js). A test browser's
+      // voice can go on "talking" until output_channels.js gives up on it, so it is stopped here, and its 400 ms tail waited out.
+      vk2.output().silence(); await sleep(600);
       say('set off'); await sleep(100);
       check('*** a bare choice does nothing outside conversation mode ***', pt() === 'cover', String(pt()));
-      say('computer please enter conversation mode'); say('set off');
-      check('*** in it, "set off" presses the game’s Set off, with no wake phrase ***', await settled(() => pt() && pt() !== 'cover', 3000), String(pt()));
+      say('computer please enter conversation mode');
+      const talking = vk2.speech()?.conversing === true;
+      vk2.output().silence(); await sleep(600);
+      say('set off');
+      check('*** in it, "set off" presses the game’s Set off, with no wake phrase ***', talking && await settled(() => pt() && pt() !== 'cover', 3000), `conversing ${talking}, ${pt()}`);
       say('stop');
       vk2.destroy(); vk2 = null;
       check('*** voice, teardown: the recogniser is stopped, and subtitles and the notice are gone ***',
