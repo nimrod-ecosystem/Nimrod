@@ -117,7 +117,7 @@ try {
     document.getElementById('hosts').append(el);
     const bus = createBus(), t = timers(), state = fakeState(saved), said = [], grammars = [];
     bus.subscribe(SPEECH_GRAMMAR_TOPIC, (g) => grammars.push(g));
-    const h = mountModule(TYPE, { mount: el, bus, state, personId: null, instanceId: `tp${++made}`, rand: () => seed, setTimer: t.setTimer, clearTimer: t.clearTimer, output: { say: (x) => said.push(x) } });
+    const h = mountModule(TYPE, { chooseMode: () => 'step', mount: el, bus, state, personId: null, instanceId: `tp${++made}`, rand: () => seed, setTimer: t.setTimer, clearTimer: t.clearTimer, output: { say: (x) => said.push(x) } });
     h.init();
     return { el, bus, t, state, said, grammars, h, p: () => h.impl.__probe(), $: (q) => el.querySelector(q), $$: (q) => [...el.querySelectorAll(q)],
       verb: (v) => bus.publish(`${TYPE}/${v}`, {}), text: () => el.textContent, done() { h.destroy(); el.remove(); } };

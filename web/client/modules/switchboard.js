@@ -6,7 +6,9 @@
 //
 // THE GAME. Each switch along the bottom is wired to some of the bulbs above, and flips each of them. Light every bulb and
 // the next piece of a night-time neon sign above the board lights; a finished sign is kept, and a new one starts.
-//   * ONE PRESS IS ENOUGH: a highlight steps from switch to switch by itself and a press flips the lit one. Or (setting
+//   * A CLICK OR A TOUCH flips a switch. The arrow keys show a highlight and move it, and Enter flips the lit one.
+//   * ONE PRESS IS ENOUGH, for somebody who scans (../walk_light.js) or who asks for it (setting `step: 'on'`): the highlight
+//     steps from switch to switch by itself and a press flips the lit one. Or (setting
 //     `step: 'press'`) each press moves the highlight and, when the presses stop, the lit one flips. A click or a touch
 //     on a switch flips that one; the arrow keys move the highlight and Enter or Space flips it.
 //   * NO TIME PRESSURE: waiting loses nothing, the highlight only loops. Being wrong costs nothing: flip it back.
@@ -19,11 +21,12 @@
 
 import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
+import { whenScanning } from '../walk_light.js';
 import { createGameTones } from '../game_tones.js';
 import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
   ensureStartStyle, startOverlayHtml } from '../game_start.js';
 import {
-  MODES, SIZES, MIN_SIZE, MAX_SIZE, newBoard, press as pressBoard, flipAt, move, step, dueIn, onCount, wiresOf, labelFor,
+  SIZES, MIN_SIZE, MAX_SIZE, newBoard, press as pressBoard, flipAt, move, step, dueIn, onCount, wiresOf, labelFor,
   bulbsLine, countLine, SIGNS, PIECE_LABELS, signAt, normalizeProgress, solvedProgress,
 } from '../switchboard.js';
 
@@ -40,10 +43,12 @@ export const VERBS = Object.freeze({
 });
 export const VOICE = Object.freeze({ flip: 'select', press: 'select', next: 'next', pause: 'pause', resume: 'play', ...START_VOICE });
 
+// 'auto': by itself when scanning is on for this person or screen, else by hand (../walk_light.js `whenScanning`).
+export const STEPS = Object.freeze(['auto', 'on', 'press']);
 export const DEFAULTS = Object.freeze({
   autostart: false,
   autostartAlone: 'same',
-  step: 'auto',       // the highlight steps by itself: one press, no timing, is the whole game. 'press' is one row away
+  step: 'auto',       // for somebody who scans the highlight steps by itself: one press, no timing, is the whole game
   stepMs: 2500,       // 2.5 s a switch: time to look up at its wires and decide, short enough that a lap of six is 15 s
   dwellMs: 3000,      // 'press' only: a little longer than a step, so a pause between two presses is not taken as "this one"
   idleMs: 60000,      // a minute with no press, then it rests: about four laps of six, so a slow player is never cut off
@@ -57,7 +62,8 @@ const SETTINGS = [
   ...autostartFields({ on: false }),
   { key: 'step', label: 'How the highlight moves', kind: 'choice', default: DEFAULTS.step, level: 'essential',
     options: [
-      { value: 'auto', label: 'By itself. A press flips the lit switch' },
+      { value: 'auto', label: 'By itself when scanning is on for you. Otherwise touch a switch' },
+      { value: 'on', label: 'By itself. A press flips the lit switch' },
       { value: 'press', label: 'Each press moves it. Stop, and the lit switch flips' },
     ] },
   { key: 'stepMs', label: 'The highlight stays on each switch for', kind: 'number', default: DEFAULTS.stepMs,
@@ -173,7 +179,7 @@ const leverSvg = (up) => '<svg viewBox="0 0 20 20" aria-hidden="true" focusable=
 registerModule(
   { type: GAME, title: TITLE, core: 'new', routesSound: true,
     description: 'Switches wired to bulbs: each switch flips the bulbs it is wired to. Light every bulb, and a piece of '
-      + 'a neon sign lights. One press flips the highlighted switch; nothing is lost by waiting or by being wrong.',
+      + 'a neon sign lights. One switch can play; nothing is lost by waiting or by being wrong.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
   (ctx) => {
     const { mount, bus, state } = ctx;
@@ -195,7 +201,9 @@ registerModule(
     let score = null, tones = null;
     const drawn = { board: null, sign: null, say: null, score: null };
     const plays = createPlayWatch(bus, ctx);
-    const mode = () => (MODES.includes(cfg.step) ? cfg.step : 'auto');
+    let hand = false, over = -1;     // by hand: the highlight shows once a key or a switch moves it; the switch a mouse is on
+    const mode = () => (cfg.step === 'press' ? 'press' : whenScanning(ctx, cfg.step) ? 'auto' : 'hand');
+    const shown = () => hand || mode() !== 'hand';
     const opts = () => ({ mode: mode(), stepMs: Number(cfg.stepMs) || DEFAULTS.stepMs, dwellMs: Number(cfg.dwellMs) || DEFAULTS.dwellMs,
       hint: cfg.hint !== false });
     const idleMs = () => Math.max(1000, Number(cfg.idleMs) || DEFAULTS.idleMs);
@@ -302,7 +310,7 @@ registerModule(
     function onePress() {
       if (dead || !g || start()) return;
       catchUp();
-      if (!wake()) handle(pressBoard(g, opts()));
+      if (!wake()) { if (!shown() && g.phase === 'play') hand = true; else handle(pressBoard(g, opts())); }      // nothing is lit yet: show it first
       after();
     }
     /** A switch chosen directly: a click, a touch, Enter or Space. */
@@ -315,7 +323,8 @@ registerModule(
     function moveBy(d) {
       if (dead || !g || start()) return;
       catchUp();
-      if (!wake() && g.phase === 'play') {
+      if (!wake() && g.phase === 'play' && !shown()) hand = true;
+      else if (g.phase === 'play') {
         handle(move(g, d, opts()));
         g.sinceMs = 0;
         if (mode() === 'press') g.armed = true;
@@ -335,6 +344,8 @@ registerModule(
     function onPointer(e) {
       if (dead || !(e.target instanceof Element) || !mount.contains(e.target)) return;
       if (switchOf(e.target)) return;                       // the switch's own click flips it
+      // By hand, a click on no switch in particular flips nothing.
+      if (mode() === 'hand' && started && !paused && !resting && g?.phase === 'play') { quietMs = 0; return; }
       e.preventDefault();
       try { rootEl?.focus?.({ preventScroll: true }); } catch { /* not focusable */ }
       onePress();
@@ -342,6 +353,7 @@ registerModule(
     function onClick(e) {
       const b = switchOf(e.target);
       if (!b || dead || !mount.contains(b)) return;
+      if (e.detail) hand = false;                           // detail 0 is a key on a focused switch
       flipDirect(Number(b.dataset.sw));
     }
     function onFocusIn(e) {
@@ -353,6 +365,12 @@ registerModule(
     function focusLit() {
       const b = boardEl?.querySelector(`[data-sw="${g?.at}"]`);
       try { b?.focus?.({ preventScroll: true }); } catch { /* not focusable */ }
+    }
+    // By hand, the wires of the switch the mouse is on show, as the highlight's do.
+    function onOver(e) {
+      const b = e.type === 'pointerover' ? switchOf(e.target) : null;
+      const i = b ? Number(b.dataset.sw) : -1;
+      if (i !== over) { over = i; if (!shown()) render(); }
     }
     function onKey(e) {
       if (dead || !g || e.repeat) return;
@@ -368,7 +386,7 @@ registerModule(
         e.stopPropagation();                                  // not also the screen's select or Pause / Play
         if (onSwitch) return;                                 // a focused switch is a button: its own click flips it
         e.preventDefault();
-        if (started) flipDirect(g.at); else start();
+        if (!started) start(); else if (shown() || g.phase !== 'play') flipDirect(g.at); else onePress();
       }
     }
 
@@ -426,8 +444,9 @@ registerModule(
 
       // The board.
       if (drawn.board !== g) buildBoard();
-      const hot = new Set(g.phase === 'play' ? wiresOf(g, g.at) : []);
-      for (const el of svgEl.querySelectorAll('[data-from]')) el.dataset.hot = g.phase === 'play' && Number(el.dataset.from) === g.at ? '1' : '0';
+      const at = g.phase !== 'play' ? -1 : shown() ? g.at : over;      // the switch whose wires show
+      const hot = new Set(at >= 0 && at < g.switches ? wiresOf(g, at) : []);
+      for (const el of svgEl.querySelectorAll('[data-from]')) el.dataset.hot = Number(el.dataset.from) === at ? '1' : '0';
       for (const el of svgEl.querySelectorAll('[data-bulb]')) {
         const j = Number(el.dataset.bulb);
         el.dataset.on = g.on & (1 << j) ? '1' : '0';
@@ -435,7 +454,7 @@ registerModule(
       }
       for (const b of boardEl.querySelectorAll('[data-sw]')) {
         const i = Number(b.dataset.sw);
-        b.dataset.lit = started && g.phase === 'play' && i === g.at ? '1' : '0';
+        b.dataset.lit = started && shown() && g.phase === 'play' && i === g.at ? '1' : '0';
         b.dataset.hint = g.hint === i ? '1' : '0';
         if (b.dataset.lit === '1') b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current');
         const label = labelFor(g, i);
@@ -481,6 +500,7 @@ registerModule(
         mount.addEventListener('click', onClick);
         mount.addEventListener('keydown', onKey);
         mount.addEventListener('focusin', onFocusIn);
+        for (const ev of ['pointerover', 'pointerout']) boardEl.addEventListener(ev, onOver);
 
         score = createScoreSource(bus, { source: GAME, label: SCORE_LABEL, instance: ctx.instanceId || null, onShownChange: () => render() });
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,
@@ -490,7 +510,7 @@ registerModule(
         const apply = (s = {}) => {
           const next = { ...DEFAULTS };
           for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
-          if (!MODES.includes(next.step)) next.step = DEFAULTS.step;
+          if (!STEPS.includes(next.step)) next.step = DEFAULTS.step;
           const n = Number(next.size);
           if (next.size !== 'grow' && !(Number.isInteger(n) && n >= MIN_SIZE && n <= MAX_SIZE)) next.size = DEFAULTS.size;
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;

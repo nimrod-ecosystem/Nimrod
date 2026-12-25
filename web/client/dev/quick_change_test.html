@@ -65,7 +65,7 @@ const R = (saved = {}, opts = {}) => {
   const store = opts.store || ladderStore();
   const c = clock();
   const r = rig(GAME, { saved: opts.fresh ? saved : { autostart: true, ...saved }, rand: opts.rand || seeded(opts.seed || 7), hostId: opts.hostId || 'host',
-    reducedMotion: !!opts.reducedMotion, extra: { makeState: (k) => (k === LADDER_KEY ? store : null), setTimer: c.set, clearTimer: c.clear, ...opts.extra } });
+    reducedMotion: !!opts.reducedMotion, extra: { chooseMode: () => 'step', makeState: (k) => (k === LADDER_KEY ? store : null), setTimer: c.set, clearTimer: c.clear, ...opts.extra } });
   Object.assign(r, { ladder: store, clock: c, item: () => r.probe().item, st: () => r.inst.impl.__state(), gate: () => r.inst.impl.__gate() });
   if (opts.open) { r.publish(`${GAME}/select`); c.advance(OPEN); }
   return r;

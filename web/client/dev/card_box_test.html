@@ -74,7 +74,7 @@ function rig({ saved = {}, reducedMotion = true } = {}) {
   bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
   bus.subscribe(SCORE_TOPIC, (p) => scores.push(p));
   const clock = { now: () => 0, request: () => ++n, cancel() {} };
-  const inst = mountModule(GAME, { mount: host, bus, state, personId: null, instanceId: `cbx-${++n}`, clock,
+  const inst = mountModule(GAME, { chooseMode: () => 'step', mount: host, bus, state, personId: null, instanceId: `cbx-${++n}`, clock,
     reducedMotion, rand: seeded(), makeAudioContext: () => sound });
   inst.init();
   const p = () => inst.impl.__probe();

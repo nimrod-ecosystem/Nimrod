@@ -261,7 +261,7 @@ function ensureCss(doc) {
 .k-voiceback[hidden]{display:none}
 .k-voiceback:not([hidden])+.k-mod{top:52px}
 .k-voiceback button{min-height:44px;padding:4px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit;cursor:pointer}
-.k-voiceback span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}`;
+.k-voiceback span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}`;
   doc.head.append(s);
 }
 
@@ -295,6 +295,7 @@ export function createVoiceOpen({
   say = null,
   allowed = () => ({ ok: true }),
   mount = null,
+  openSettings = null,
   unmount = null,
   hideUnder = null,
   focus = null,
@@ -502,6 +503,15 @@ export function createVoiceOpen({
       const what = doc.createElement('span');
       what.textContent = nm;
       strip.append(go, what);
+      // The one settings menu, where there is no bar to carry its button (kiosk.js gameBarState adds it there).
+      if (typeof openSettings === 'function') {
+        const set = doc.createElement('button');
+        set.type = 'button';
+        set.dataset.voiceSettings = '';
+        set.textContent = '\u2699 Settings';
+        set.addEventListener('click', () => openSettings());
+        strip.append(set);
+      }
       box.append(strip);
     }
     box.append(host);

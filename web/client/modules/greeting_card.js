@@ -31,6 +31,7 @@ import { createControlWalk, walkVerbs } from '../control_walk.js';
 import { ensureBrickFaceStyle, paletteVar, PALETTE_SIZE } from '../brick_face.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD, normalize } from '../input_speech.js';
 import { esc } from '../quiz_flow.js';
+import { scanField, whenScanning } from '../walk_light.js';
 import { ensureStartStyle } from '../game_start.js';
 
 export const TYPE = 'greeting_card';
@@ -128,13 +129,13 @@ export const SHELF_HOLDS = 40;
 // Long enough to think of the next thing to say, short enough that a talk in the room an hour later is not taken for one.
 export const LISTEN_MS = 120000;
 
-export const DEFAULTS = Object.freeze({ sayChoices: true, from: '', print: 'show', restMs: 120000, restShows: 'this', turnMs: 60000, listenMs: LISTEN_MS });
+export const DEFAULTS = Object.freeze({ sayChoices: 'auto', from: '', print: 'show', restMs: 120000, restShows: 'this', turnMs: 60000, listenMs: LISTEN_MS });
 export const SETTINGS = [
   { key: 'from', label: 'Sign new cards from', kind: 'text', default: '', level: 'essential', maxLength: NAME_MAX, placeholder: 'Your name',
     note: 'Each card can still be signed differently.' },
   // ARGUED: hearing what a press turned to helps anybody who finds reading hard, and a switch user who is looking at the switch.
   // AGAINST: a room where only the finished card should be heard; Read it still reads it.
-  { key: 'sayChoices', label: 'Say each choice as it changes', default: DEFAULTS.sayChoices, level: 'standard', onLabel: 'Yes', offLabel: 'No, only when I press Read it' },
+  scanField({ key: 'sayChoices', label: 'Say each choice as it changes', on: 'Yes', off: 'No, only when I press Read it' }),
   { key: 'restMs', label: 'Show the card big when nobody has used it for', kind: 'choice', default: DEFAULTS.restMs, level: 'standard',
     options: [{ value: 0, label: 'Never' }, { value: 60000, label: '1 minute' }, { value: 120000, label: '2 minutes' }, { value: 300000, label: '5 minutes' }] },
   { key: 'restShows', label: 'While it rests, show', kind: 'choice', default: DEFAULTS.restShows, level: 'standard',
@@ -358,18 +359,18 @@ registerModule(
       const o = OCC[card.occ];
       if (what.occ) {
         if (what.occ !== card.occ) { card = { ...freshCard(what.occ, card.from), to: card.to, own: '' }; changed = true; }
-        if (cfg.sayChoices) say(OCC[card.occ].name);
+        if (whenScanning(ctx, cfg.sayChoices)) say(OCC[card.occ].name);
       } else switch (what.do) {
         // A new reason starts its own picture and words; the name it is to stays.
         case 'occ': {
           const i = OCCASIONS.findIndex((x) => x.id === card.occ);
           return act({ occ: OCCASIONS[(i + 1) % OCCASIONS.length].id });
         }
-        case 'pic': card.pic = PICTURE_IDS[(PICTURE_IDS.indexOf(card.pic) + 1) % PICTURE_IDS.length]; changed = true; if (cfg.sayChoices) say(PICTURES[card.pic].name); break;
+        case 'pic': card.pic = PICTURE_IDS[(PICTURE_IDS.indexOf(card.pic) + 1) % PICTURE_IDS.length]; changed = true; if (whenScanning(ctx, cfg.sayChoices)) say(PICTURES[card.pic].name); break;
         case 'line':
           if (card.own) { note = 'Your own words are on it. Clear them to use these.'; say(note); break; }
-          card.line = (card.line + 1) % o.lines.length; changed = true; if (cfg.sayChoices) say(o.lines[card.line]); break;
-        case 'colours': card.colours = (card.colours + 1) % COLOUR_SETS; changed = true; if (cfg.sayChoices) say(`Colors ${card.colours + 1}`); break;
+          card.line = (card.line + 1) % o.lines.length; changed = true; if (whenScanning(ctx, cfg.sayChoices)) say(o.lines[card.line]); break;
+        case 'colours': card.colours = (card.colours + 1) % COLOUR_SETS; changed = true; if (whenScanning(ctx, cfg.sayChoices)) say(`Colors ${card.colours + 1}`); break;
         case 'read': say(cardSpoken(card)); return;
         case 'big': big = true; resting = false; render(); walk?.light(mount.querySelector('.gc-show')); return;   // one stop: the card, back
         case 'back': if (big) { big = false; resting = false; clearTimeout(turnT); render(); walk?.light(mount.querySelector('[data-key="big"]')); } return;
@@ -393,7 +394,7 @@ registerModule(
           if (!k) return;
           if (changed && !onShelf() && shelf.length < SHELF_HOLDS) shelf.push({ id: `${Date.now().toString(36)}p`, ...card });
           const { id, ...rest } = k; card = { ...rest }; changed = false;
-          if (cfg.sayChoices) say(cardSpoken(card));
+          if (whenScanning(ctx, cfg.sayChoices)) say(cardSpoken(card));
           break;
         }
         default: return;

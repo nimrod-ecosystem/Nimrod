@@ -57,7 +57,7 @@ function rig({ row = {}, answered = true, width, height, print = true } = {}) {
     set: (o) => { writes.push(structuredClone(o)); now = { ...now, ...structuredClone(o) }; for (const f of subs) f(structuredClone(now)); },
     subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
     ...(answered === true ? {} : { answered: () => new Promise((r) => { answer = r; }) }) };
-  const inst = mountModule(TYPE, { mount: host, bus, personId: null, instanceId: 'gc-1', state, output: { say: (t) => said.push(t) },
+  const inst = mountModule(TYPE, { chooseMode: () => 'step', mount: host, bus, personId: null, instanceId: 'gc-1', state, output: { say: (t) => said.push(t) },
     ...(print ? { print: (html) => printed.push(html) } : {}) });
   const impl = inst.impl || inst;
   impl.init?.();
@@ -75,7 +75,7 @@ try {
   check('registered on the new core, settings declared as data', m && m.core === 'new' && Array.isArray(m.settings) && m.settings.length === SETTINGS.length);
   check('every duration is in ms, its key ending Ms, and a number', SETTINGS.filter((f) => /ms$/i.test(f.key)).every((f) => /Ms$/.test(f.key) && f.options.every((o) => Number.isFinite(o.value))) && ['restMs', 'turnMs', 'listenMs'].every((k) => SETTINGS.some((f) => f.key === k)));
   check('every default is one of its own choices', SETTINGS.filter((f) => f.kind === 'choice').every((f) => f.options.some((o) => o.value === f.default)));
-  check('settings read back: nonsense falls back to the default', J(configOf({ restMs: 7, print: 'x', sayChoices: false, from: 'Pat' })) === J({ ...DEFAULTS, sayChoices: false, from: 'Pat' }));
+  check('settings read back: nonsense falls back to the default', J(configOf({ restMs: 7, print: 'x', sayChoices: 'off', from: 'Pat' })) === J({ ...DEFAULTS, sayChoices: 'off', from: 'Pat' }));
   check('every reason has a picture that exists, a greeting and words', OCCASIONS.every((o) => PICTURES[o.picture] && o.greeting && o.lines.length >= 3));
   check('every picture is drawn, and none twice as a reason’s own', PICTURE_IDS.every((p) => PICTURES[p].svg.includes('<') && PICTURES[p].name) && new Set(OCCASIONS.map((o) => o.picture)).size === OCCASIONS.length);
   check('the words are short enough to read across a room', OCCASIONS.every((o) => o.lines.every((l) => l.length <= 60)));

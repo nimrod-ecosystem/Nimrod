@@ -54,7 +54,7 @@ function rig({ row = {}, answered = true, width, height } = {}) {
   const state = { get: () => structuredClone(now), set: (o) => { writes.push(structuredClone(o)); now = { ...now, ...structuredClone(o) }; }, flush() {},
     subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
     ...(answered === true ? {} : { answered: () => new Promise((r) => { answer = r; }) }) };
-  const inst = mountModule(TYPE, { mount: host, bus, personId: null, instanceId: 'fm-1', state, rand: mulberry32(7), output: { say: (t) => said.push(t) } });
+  const inst = mountModule(TYPE, { chooseMode: () => 'step', mount: host, bus, personId: null, instanceId: 'fm-1', state, rand: mulberry32(7), output: { say: (t) => said.push(t) } });
   const impl = inst.impl || inst;
   impl.init?.();
   const btn = (label) => [...host.querySelectorAll('.fm-key')].find((b) => b.textContent === label);

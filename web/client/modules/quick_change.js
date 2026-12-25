@@ -39,6 +39,7 @@ import { autostartFields, attractFields, ATTRACT_DEFAULTS, START_VOICE } from '.
 import { figureBody, DEFAULT_CHARACTERS, OUTFITS } from '../character_kit.js';
 import { SLOT_KEYS, NONE, itemsFor, itemById, outfitIdFor } from '../wardrobe.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
+import { scanField, whenScanning, SAY_CHOICE_FIELD } from '../walk_light.js';
 
 export const GAME = 'quick_change';
 export const GAMES = Object.freeze([GAME]);
@@ -211,7 +212,7 @@ export const DEFAULTS = Object.freeze({
   game: GAME, answerBy: 'choices',
   lookMs: 5000,          // long enough to look from head to foot; a press goes on sooner
   play: 'memory',
-  lightMoves: 'auto', scanMs: 4000,          // one short word a choice, as in Sort the bricks
+  lightMoves: 'auto', sayChoice: 'auto', scanMs: 4000,          // one short word a choice, as in Sort the bricks
   autostart: false, autostartAlone: 'same',
   ...ATTRACT_DEFAULTS, ...ADAPTIVE_DEFAULTS, ...LINES,
 });
@@ -228,15 +229,13 @@ const SETTINGS = [
     options: [{ value: 'memory', label: 'From memory: the curtain opens on the new clothes' },
       { value: 'side', label: 'Side by side: before and after, next to each other' }],
     note: 'From memory, “Look again” shows the clothes from before once more. It costs nothing.' },
-  { key: 'lightMoves', label: 'The light on the choices', kind: 'choice', default: 'auto', level: 'standard',
-    options: [{ value: 'auto', label: 'Moves by itself. A press answers the lit one. One switch can play' },
-      { value: 'off', label: 'Moves only when told: Next moves it, Select answers' }],
-    note: 'A choice touched answers at once. The light rests after three laps with no press.' },
+  scanField({ key: 'lightMoves', label: 'The light on the choices moves by itself', on: 'Yes: a press answers the lit one, so one switch can play',
+    off: 'No: Next moves it, Select answers', note: 'A choice touched answers at once. The light rests after three laps with no press.' }),
   { key: 'scanMs', label: 'How long each choice stays lit', kind: 'choice', default: 4000, level: 'standard',
     options: [3000, 4000, 6000, 10000, 15000].map((v) => ({ value: v, label: `${v / 1000} seconds` })),
     note: 'Never faster than the screen\'s flashing limit.', appliesWhen: (v) => !v || v.lightMoves !== 'off' },
   ...adaptiveSettings({ ai: false, startLevels: MAX_LEVEL }),
-  ...flowSettings({ lines: LINES, labels: LINE_LABELS }),
+  ...flowSettings({ lines: LINES, labels: LINE_LABELS }).map((f) => (f.key === 'sayChoice' ? SAY_CHOICE_FIELD : f)),
 ];
 
 // ---- the look: theme roles only; the clothes are Design's ----------------------------------------------------------
@@ -386,7 +385,8 @@ registerModule(
     // ---- the light (one switch), as in Who's who -----------------------------------------------------------------------
     const QUESTION = ['asking', 'unsure', 'twoMiss'];
     const stepMs = () => Math.max(Number(cfgNow.scanMs) || DEFAULTS.scanMs, minFlashPeriodMs(flashLimit(ctx)));
-    const lightWanted = () => live() && !showing() && cfgNow.lightMoves !== 'off' && cfgNow.twoSwitch !== 'yesno'
+    const lightMoves = () => whenScanning(ctx, cfgNow.lightMoves);
+    const lightWanted = () => live() && !showing() && lightMoves() && cfgNow.twoSwitch !== 'yesno'
       && QUESTION.includes(api.engine.snapshot().phase) && api.engine.stops().length > 1;
     function clearLight() { if (lightTimer != null) { try { api?.clearTimer(lightTimer); } catch { /* gone */ } lightTimer = null; } }
     function armLight() {
@@ -402,7 +402,7 @@ registerModule(
     }
     function lightBook(s) {
       if (!api || !api.begun()) return;
-      const key = [s.serial, s.phase, s.misses, api.paused(), hidden, show.stage, cfgNow.lightMoves, cfgNow.scanMs, cfgNow.twoSwitch].join(':');
+      const key = [s.serial, s.phase, s.misses, api.paused(), hidden, show.stage, lightMoves(), cfgNow.scanMs, cfgNow.twoSwitch].join(':');
       if (key === lightKey) return;
       lightKey = key;
       steps = 0;
@@ -425,6 +425,7 @@ registerModule(
     }
     let drawn = null;
     const view = {
+      cfgNow: (c) => ({ ...c, sayChoice: whenScanning(ctx, c.sayChoice) }),
       leftEl(el, s) {
         const it = s.item && QUESTION.includes(s.phase) ? s.item : null;
         if (it && (api?.begun() || it.demo) && show.item !== it) {

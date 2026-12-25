@@ -21,7 +21,7 @@
 <div id="host"></div>
 
 <script type="module">
-import { harness, rig, sleep } from './quiz_test_rig.js';
+import { harness, rig as baseRig, sleep } from './quiz_test_rig.js';
 import { getManifest } from '../module.js';
 import { GAME, MORE, KNOW, NOT_YET, crossOf, DEFAULTS, LIGHT_LAPS } from '../modules/whodunit.js';
 import { NAMES, TRAITS, LEVELS, CASES, makeCase, fits, ruledOut, couldBeFibbing, describeLook, pictureOf } from '../whodunit.js';
@@ -32,6 +32,8 @@ import { auditFields } from '../settings_audit.js';
 import { normalizeField } from '../settings_fields.js';
 
 const { check, section, finish } = harness();
+// Played by somebody who scans, whose light moves by itself; jam_scan_test.html plays it by somebody who does not.
+const rig = (type, o = {}) => baseRig(type, { ...o, extra: { chooseMode: () => 'step', ...o.extra } });
 const MANY = 400;   // cases per level: enough to meet each trait and crime many times, and still under a second or two
 
 try {

@@ -17,6 +17,8 @@
 //   'pick'     (DEFAULT) the pots take turns (`potMs`, slow by default, up to ten seconds each); a press takes the lit one.
 //              FOR: choosing is the fun, and a one-switch player chooses by timing, at a pace they set. AGAINST: it is a
 //              wait, however gentle.
+//              THE TURNS ARE FOR SOMEBODY WHO SCANS (`lightMoves`, ../walk_light.js): without them, touch or click a pot, or move
+//              the light with the arrow keys and press Enter.
 //   'surprise' every press paints the part with the next colour in the pots' order: no timing at all, nothing to wait
 //              for, and each picture still comes out in different colours because the order carries on between parts.
 //              For a kid who wants it fast, or anybody for whom waiting for the right pot is work.
@@ -30,6 +32,7 @@
 
 import { registerModule } from '../module.js';
 import { keepStats } from '../kept_stats.js';
+import { scanField, whenScanning } from '../walk_light.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createGameTones } from '../game_tones.js';
 import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
@@ -42,7 +45,7 @@ export const TITLE = "Smudge's Studio";
 export const SCORE_LABEL = "Smudge's Studio: pictures painted";
 
 export const VERBS = Object.freeze({
-  select: `${GAME}/press`, next: `${GAME}/press`, down: `${GAME}/press`, launch: `${GAME}/press`,
+  select: `${GAME}/press`, next: `${GAME}/next`, prev: `${GAME}/prev`, down: `${GAME}/press`, launch: `${GAME}/press`,
   back: `${GAME}/back`, pause: `${GAME}/pause`, play: `${GAME}/resume`,
 });
 export const VOICE = Object.freeze({ now: 'select', press: 'select', paint: 'select', pause: 'pause', resume: 'play', ...START_VOICE });
@@ -58,6 +61,7 @@ export const DEFAULTS = Object.freeze({
   autostart: false,
   autostartAlone: 'same',
   howColour: 'pick',
+  lightMoves: 'auto',
   potMs: 2500,
   pots: 'six',
   visitor: true,
@@ -71,8 +75,10 @@ const SETTINGS = [
   ownScoreField({ level: 'essential', note: 'Pictures finished. A Scoreboard on the same screen can show it instead.' }),
   ...autostartFields({ on: false }),
   { key: 'howColour', label: 'How a color is chosen', kind: 'choice', default: DEFAULTS.howColour, level: 'essential',
-    options: [{ value: 'pick', label: 'The pots take turns: press when the one you want lights up' },
+    options: [{ value: 'pick', label: 'You choose a pot for each part' },
       { value: 'surprise', label: 'Every press paints with the next color (no waiting at all)' }] },
+  scanField({ key: 'lightMoves', label: 'The pots light up in turn', on: 'Yes: press when the one you want lights up',
+    off: 'No: touch a pot, or move the light with the arrow keys', level: 'essential' }),
   { key: 'potMs', label: 'How long each pot stays lit', kind: 'number', default: DEFAULTS.potMs,
     min: 800, max: 10000, step: 100, displayScale: 1000, unit: 'seconds', level: 'essential', note: 'Longer is calmer.' },
   { key: 'pots', label: 'Paint pots on the easel', kind: 'choice', default: DEFAULTS.pots, level: 'standard',
@@ -170,7 +176,7 @@ const CSS = `
 .pp-visitor{position:absolute;right:2%;bottom:0;height:62%;aspect-ratio:200/320;pointer-events:none}
 .pp-visitor svg{width:100%;height:100%}
 .pp-pots{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.45rem;min-height:3rem}
-.pp-pot{width:clamp(28px,6.5vmin,56px);aspect-ratio:1;border-radius:50% 50% 42% 42%;border:3px solid var(--border);box-sizing:border-box}
+.pp-pot{cursor:pointer;width:clamp(44px,7.5vmin,64px);aspect-ratio:1;border-radius:50% 50% 42% 42%;border:3px solid var(--border);box-sizing:border-box}
 .pp-pot[data-lit="true"]{border-color:var(--text-strong, var(--text));outline:4px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:3px}
 .pnt-press{justify-self:center}
 .pp-bar{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;align-items:baseline;justify-content:center;min-height:2.2em}
@@ -188,7 +194,7 @@ function ensureStyle(doc) {
 
 registerModule(
   { type: GAME, title: TITLE, core: 'new', routesSound: true,
-    description: 'Paint a drawing one part at a time. The paint pots take turns; one press paints with the lit one. No color is wrong.',
+    description: 'Paint a drawing one part at a time. Choose a pot for each part. No color is wrong. One switch can play.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
   (ctx) => {
     const { mount, bus, state } = ctx;
@@ -206,6 +212,9 @@ registerModule(
     let loop = null, last = null;
     let root = null, easelEl = null, potsEl = null, sayEl = null, scoreEl = null, btnEl = null, startEl = null, visitorEl = null;
     let score = null, tones = null;
+    let hand = false, over = -1;                     // the light is being moved by hand; the pot a mouse is on
+    const scans = () => whenScanning(ctx, cfg.lightMoves);
+    const lightOn = () => cfg.howColour === 'pick' && (hand || scans());
     const plays = createPlayWatch(bus, ctx);
     const motionOn = () => cfg.motion === 'on' || (cfg.motion === 'auto' && !reducedMotion());
     const pots = () => potsFor(cfg.pots);
@@ -232,19 +241,23 @@ registerModule(
     function step(dt) {
       if (dead || hidden || !started || paused || idle) return;
       const before = lit();
+      const wait = doneLeft;
       if (complete()) { doneLeft = Math.max(0, doneLeft - dt); if (doneLeft === 0) line = 'Press for the next picture.'; }
-      else if (cfg.howColour === 'pick') potClock += dt;
+      else if (cfg.howColour === 'pick') {
+        potClock += dt;
+        if (lit() !== before && !scans()) potClock = before * cfg.potMs;      // nobody scans: it stays where it was put
+      }
       quietMs += dt;
       if (quietMs >= cfg.idleMs) { idle = true; line = complete() ? 'Press for the next picture.' : 'Press to paint.'; plays.rest(); syncAudio(); }
       if (lit() !== before) sound(392 + lit() * 40, 60);
-      render();
+      if (lit() !== before || idle || (wait > 0 && doneLeft === 0)) render();
     }
 
-    function paint() {
+    function paint(pot = null) {
       const i = nextPart(fills);
       if (i < 0) return;
       const P = pots();
-      const choice = cfg.howColour === 'surprise' ? (surpriseAt++ % P.length) : lit();
+      const choice = cfg.howColour === 'surprise' ? (surpriseAt++ % P.length) : pot ?? lit();
       fills[i] = P[choice].id; fresh = i;
       sound(523 + choice * 45, 160);
       const left = nextPart(fills);
@@ -257,8 +270,9 @@ registerModule(
       save();
     }
 
-    function press() {
+    function press(pot = null) {
       if (dead) return;
+      if (idle && started && !paused && pot != null) idle = false;      // chosen on purpose: it wakes and paints
       if (!armed) { armed = true; tones?.resume?.(); }
       plays.active();
       quietMs = 0;
@@ -268,8 +282,17 @@ registerModule(
       else if (complete()) {
         if (doneLeft > 0) { /* still admiring it: a press just stays */ }
         else { newPicture(pic + 1); line = `Paint ${picture().name}. Start with the ${picture().parts[0][0]}.`; save(); }
-      } else paint();
+      } else if (pot == null && cfg.howColour === 'pick' && !lightOn()) hand = true;      // nothing is lit yet: the first press shows the light
+      else paint(pot);
       syncAudio(); render(); ensureLoop();
+    }
+    /** next / prev: with the pots taking turns, a press; by hand, they move the light. */
+    function moveBy(d) {
+      if (dead) return;
+      if (scans() || cfg.howColour !== 'pick' || !started || paused || idle || complete()) { press(); return; }
+      const n = pots().length;
+      if (hand) potClock = ((lit() + d + n) % n) * cfg.potMs; else hand = true;
+      quietMs = 0; plays.active(); render(); ensureLoop();
     }
     function pause() { if (dead || !started || paused) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); stopLoop(); syncAudio(); render(); }
     function resume() { if (paused || !started) press(); }
@@ -280,7 +303,8 @@ registerModule(
     function render() {
       if (dead || !root) return;
       const P = picture(), now = nextPart(fills), playing = started && !paused && !idle;
-      const preview = playing && cfg.howColour === 'pick' && now >= 0 ? pots()[lit()]?.hex : null;
+      const at = !playing || cfg.howColour !== 'pick' || now < 0 ? -1 : lightOn() ? lit() : over;      // the pot whose color is tried on
+      const preview = pots()[at]?.hex || null;
       let g = '<rect class="pp-paper" x="0" y="0" width="200" height="150"/>';
       /* each part in order, its paint (or paper) then its own outline, so a part in front covers the lines behind it */
       P.parts.forEach(([, d], i) => {
@@ -296,14 +320,14 @@ registerModule(
       if (easelEl) { easelEl.innerHTML = g; easelEl.setAttribute('aria-label', `${P.name}: ${fills.filter(Boolean).length} of ${fills.length} parts painted`); }
       root.classList.toggle('pp-moving', motionOn());
       if (potsEl) {
-        const L = playing && cfg.howColour === 'pick' && now >= 0 ? lit() : -1;
-        const html = pots().map((c, i) => `<span class="pp-pot" style="background:${c.hex}" data-lit="${i === L}" title="${c.name}"></span>`).join('');
+        const L = lightOn() ? at : -1;
+        const html = pots().map((c, i) => `<span class="pp-pot" role="button" aria-label="${c.name}" data-pot="${i}" style="background:${c.hex}" data-lit="${i === L}" title="${c.name}"></span>`).join('');
         if (potsEl.innerHTML !== html) potsEl.innerHTML = html;
         potsEl.setAttribute('aria-label', L >= 0 ? `Lit: ${pots()[L].name}` : 'Paint pots');
       }
       if (visitorEl) { const show = now < 0 && visitor; visitorEl.hidden = !show; if (show && visitorEl.dataset.who !== visitor.id) { visitorEl.dataset.who = visitor.id; visitorEl.innerHTML = poolSvg(visitor.id, { pose: 'wave', face: 'happy', animated: motionOn() }); } }
       if (startEl) { startEl.hidden = started; if (!started && !startEl.firstChild) startEl.innerHTML = startOverlayHtml({ note: false }); }
-      if (btnEl) btnEl.hidden = !started;
+      if (btnEl) btnEl.hidden = !started || !(now < 0 || cfg.howColour !== 'pick' || lightOn());
       const words = started ? line : START_LINES.still;
       if (sayEl && sayEl.textContent !== words) sayEl.textContent = words;
       const own = started && showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
@@ -312,15 +336,27 @@ registerModule(
       fresh = -1;
     }
 
-    const onPointer = (e) => { if (dead || !mount.contains(e.target)) return; e.preventDefault(); try { root?.focus?.({ preventScroll: true }); } catch { /* not focusable */ } press(); };
+    const onPointer = (e) => { if (dead || !mount.contains(e.target)) return; e.preventDefault(); try { root?.focus?.({ preventScroll: true }); } catch { /* not focusable */ }
+      const pot = e.target?.closest?.('[data-pot]');
+      if (pot && (!scans() || !started) && cfg.howColour === 'pick') { hand = false; press(Number(pot.dataset.pot)); return; }
+      // Without the light, a click on nothing in particular paints nothing.
+      if (!scans() && cfg.howColour === 'pick' && started && !paused && !idle && !complete() && !e.target?.closest?.('[data-press]')) { quietMs = 0; return; }
+      press();
+    };
+    const onOver = (e) => {
+      const pot = e.type === 'pointerover' ? e.target?.closest?.('[data-pot]') : null;
+      const i = pot ? Number(pot.dataset.pot) : -1;
+      if (i !== over) { over = i; if (!lightOn()) render(); }
+    };
     const onKey = (e) => {
       if (dead || e.repeat) return;
       if (e.key === 'Escape' && started) { e.preventDefault(); e.stopPropagation(); pause(); return; }
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !scans()) { e.preventDefault(); e.stopPropagation(); moveBy(e.key === 'ArrowRight' ? 1 : -1); return; }
       if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); press(); }
     };
 
     return {
-      __probe: () => ({ stats: { finished }, started, paused, idle, armed, pic, fills: [...fills], lit: lit(), potClock, quietMs, doneLeft, finished,
+      __probe: () => ({ stats: { finished }, started, paused, idle, armed, pic, fills: [...fills], lit: lit(), hand, potClock, quietMs, doneLeft, finished,
         visitor: visitor?.id || null, looping: loop != null, cfg: { ...cfg }, playing: plays.playing() }),
       __step: (dt) => step(dt),
       init() {
@@ -328,7 +364,7 @@ registerModule(
         ensureStartStyle(doc); ensureStyle(doc);
         mount.innerHTML = `<div class="pp gs-host" data-pp tabindex="0" aria-label="${TITLE}">`
           + '<div class="pp-stage"><svg class="pp-easel" viewBox="-6 -6 212 162" role="img"></svg><div class="pp-visitor" hidden></div></div>'
-          + '<div class="pp-pots" role="img"></div>'
+          + '<div class="pp-pots" role="group"></div>'
           + '<button type="button" class="gs-btn gs-small pnt-press" data-press hidden>Paint</button>'
           + '<div class="pp-bar"><p class="pp-say" role="status" aria-live="polite"></p><p class="pp-score" data-score hidden></p></div>'
           + '<div data-start-host></div></div>';
@@ -342,6 +378,7 @@ registerModule(
         startEl = mount.querySelector('[data-start-host]');
         mount.addEventListener('pointerdown', onPointer);
         mount.addEventListener('keydown', onKey);
+        for (const ev of ['pointerover', 'pointerout']) potsEl.addEventListener(ev, onOver);
         score = createScoreSource(bus, { source: GAME, label: SCORE_LABEL, instance: ctx.instanceId || null, onShownChange: () => render() });
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,
           ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext } : {}) });
@@ -365,6 +402,8 @@ registerModule(
         // ...also when the row arrives after the game opened, unless somebody has begun painting
         state?.subscribe?.((s) => { apply(s || {}); if (!started) bringBack(s?.picture); syncAudio(); render(); ensureLoop(); });
         bus.subscribe(`${GAME}/press`, () => press());
+        bus.subscribe(`${GAME}/next`, () => moveBy(1));
+        bus.subscribe(`${GAME}/prev`, () => moveBy(-1));
         bus.subscribe(`${GAME}/back`, () => (paused ? resume() : pause()));
         bus.subscribe(`${GAME}/pause`, () => pause());
         bus.subscribe(`${GAME}/resume`, () => resume());

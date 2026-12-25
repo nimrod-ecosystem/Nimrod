@@ -888,11 +888,11 @@ export const MODULE_VERBS = {
   quick_change:  { next: 'quick_change/next', prev: 'quick_change/prev', select: 'quick_change/select', back: 'quick_change/skip',
                    play: 'quick_change/resume', pause: 'quick_change/pause' },
   // The three late game jam entries: one press is the whole game, so every "go" verb is the press.
-  quilt:         { select: 'quilt/press', next: 'quilt/press', down: 'quilt/press', launch: 'quilt/press',
+  quilt:         { select: 'quilt/press', next: 'quilt/next', prev: 'quilt/prev', down: 'quilt/press', launch: 'quilt/press',
                    back: 'quilt/back', pause: 'quilt/pause', play: 'quilt/resume' },
-  card_box:      { select: 'card_box/press', next: 'card_box/press', down: 'card_box/press', launch: 'card_box/press',
+  card_box:      { select: 'card_box/press', next: 'card_box/next', prev: 'card_box/prev', down: 'card_box/press', launch: 'card_box/press',
                    back: 'card_box/back', pause: 'card_box/pause', play: 'card_box/resume' },
-  paint_pots:    { select: 'paint_pots/press', next: 'paint_pots/press', down: 'paint_pots/press', launch: 'paint_pots/press',
+  paint_pots:    { select: 'paint_pots/press', next: 'paint_pots/next', prev: 'paint_pots/prev', down: 'paint_pots/press', launch: 'paint_pots/press',
                    back: 'paint_pots/back', pause: 'paint_pots/pause', play: 'paint_pots/resume' },
   game_jam:      { next: 'game_jam/next', prev: 'game_jam/prev', select: 'game_jam/select' },   // (row 2.767)
   relay_run:     { select: 'relay_run/select', next: 'relay_run/next', up: 'relay_run/jump', launch: 'relay_run/jump',

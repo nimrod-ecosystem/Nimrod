@@ -102,7 +102,7 @@ async function rig({ saved = {}, reducedMotion = false, personId = null, rand = 
   if (!host) { el.style.cssText = 'position:relative;width:900px;height:520px'; document.getElementById('host').append(el); }
   const bus = createBus(), state = memState(saved), time = fakeTime(), plays = [], dash = new Map();
   bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
-  const inst = mountModule(GAME, { mount: el, bus, state, personId, instanceId: `sb-${++n}`, clock: { now: time.now },
+  const inst = mountModule(GAME, { chooseMode: () => 'step', mount: el, bus, state, personId, instanceId: `sb-${++n}`, clock: { now: time.now },
     setTimer: time.setTimer, clearTimer: time.clearTimer, reducedMotion, rand,
     makePersonState: personState, makeState: (k) => { if (!dash.has(k)) dash.set(k, memState()); return dash.get(k); },
     makeAudioContext: createFakeAudioContext });

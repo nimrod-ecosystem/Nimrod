@@ -61,7 +61,7 @@ function mount({ saved = {}, seed = 3, size = [960, 540], still = false, real = 
   const fake = real ? {} : {
     setTimer: (fn, ms) => { timers.set(++id, { fn, at: now + ms }); return id; }, clearTimer: (h) => timers.delete(h),
     clock: { now: () => now, request: (cb) => { frames.set(++id, cb); return id; }, cancel: (h) => frames.delete(h) }, reducedMotion: still };
-  const inst = mountModule(GAME, { mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null, instanceId: `pt${++count}`,
+  const inst = mountModule(GAME, { chooseMode: () => 'step', mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null, instanceId: `pt${++count}`,
     output: { say: (t) => { said.push(t); return `u${said.length}`; }, cancel() {} }, rand: mulberry32(seed), makeAudioContext: createFakeAudioContext, ...fake });
   inst.init(); open.push(inst);
   const t = { inst, host, bus, state, said, probe: () => inst.impl.__probe(), pub: (v) => bus.publish(`${GAME}/${v}`), timers,

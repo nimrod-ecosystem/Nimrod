@@ -15,6 +15,8 @@
 //   * NO SOUND BEFORE THE FIRST PRESS, and every sound goes through the screen's audio bus (game_tones.js).
 //   * A GAME NOBODY IS PLAYING COMES TO REST: `idleMs` with no press and the light stops. The next press only wakes it.
 //   * NOTHING BLOCKS. Pausing is the shell's; a paused or waiting game is a still picture.
+//   * THE LIGHT IS FOR SOMEBODY WHO SCANS (`lightMoves`, ../walk_light.js). Without it, touch or click a drawer; the arrow keys (or
+//     next and prev) show a light and move it, and Enter files the card there.
 //   * NO TIME PRESSURE: the light waits as long as `stepMs` says on each drawer (up to 15 seconds), and it keeps going round
 //     until the person is ready. Being wrong costs nothing: no points are taken and the card stays.
 //   * REDUCED MOTION: the card does not slide into its drawer; it is simply filed. The light only ever steps.
@@ -26,6 +28,7 @@
 
 import { registerModule } from '../module.js';
 import { keepStats } from '../kept_stats.js';
+import { scanField, whenScanning } from '../walk_light.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createGameTones } from '../game_tones.js';
 import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
@@ -37,7 +40,7 @@ export const TITLE = 'The Card Box';
 export const SCORE_LABEL = 'The Card Box: cards filed';
 
 export const VERBS = Object.freeze({
-  select: `${GAME}/press`, next: `${GAME}/press`, down: `${GAME}/press`, launch: `${GAME}/press`,
+  select: `${GAME}/press`, next: `${GAME}/next`, prev: `${GAME}/prev`, down: `${GAME}/press`, launch: `${GAME}/press`,
   back: `${GAME}/back`, pause: `${GAME}/pause`, play: `${GAME}/resume`,
 });
 export const VOICE = Object.freeze({ now: 'select', press: 'select', file: 'select', pause: 'pause', resume: 'play', ...START_VOICE });
@@ -58,6 +61,7 @@ export const DEFAULTS = Object.freeze({
   autostart: false,
   autostartAlone: 'same',
   drawers: 3,
+  lightMoves: 'auto',
   stepMs: 2500,
   cardsPerBox: 10,
   help: 'after_miss',
@@ -71,6 +75,8 @@ export const DEFAULTS = Object.freeze({
 const SETTINGS = [
   ownScoreField({ level: 'essential', note: 'Cards filed in this game. A Scoreboard on the same screen can show it instead.' }),
   ...autostartFields({ on: false }),
+  scanField({ key: 'lightMoves', label: 'The light steps along the drawers by itself', on: 'Yes: a press files the card in the lit one',
+    off: 'No: touch a drawer, or move the light with the arrow keys', level: 'essential' }),
   { key: 'stepMs', label: 'How long the light stays on each drawer', kind: 'number', default: DEFAULTS.stepMs,
     min: 800, max: 15000, step: 250, displayScale: 1000, unit: 'seconds', level: 'essential',
     note: 'Longer is easier. The light keeps going round until you press, so there is never a hurry.' },
@@ -172,7 +178,7 @@ function ensureStyle(doc) {
 
 registerModule(
   { type: GAME, title: TITLE, core: 'new', routesSound: true,
-    description: 'A word card and a box of drawers. A light steps along the drawers; one press files the card in the lit one.',
+    description: 'A word card and a box of drawers. Put each card in the drawer it goes in. One switch can play.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
   (ctx) => {
     const { mount, bus, state } = ctx;
@@ -197,11 +203,14 @@ registerModule(
     let root = null, cardEl = null, wordEl = null, drawersEl = null, sayEl = null, scoreEl = null,
       btnEl = null, notesEl = null, startEl = null;
     let score = null, tones = null;
+    let hand = false;                                // the light is being moved by hand (keys, or two switches)
+    const scans = () => whenScanning(ctx, cfg.lightMoves);
+    const lightOn = () => hand || scans();
     const plays = createPlayWatch(bus, ctx);
     const slides = () => cfg.motion === 'smooth' || (cfg.motion === 'auto' && !reducedMotion());
     const word = () => deck[card] || '';
     const right = () => drawerFor(word(), ranges);
-    const ASK = 'Press when the light is on the right drawer.';
+    const ask = () => (lightOn() ? 'Press when the light is on the right drawer.' : 'Press the drawer this word goes in.');
 
     function sound(freq, ms, level = 0.7) { if (cfg.sounds && armed && tones) tones.tone(freq, ms, { type: 'triangle', level }); }
     function syncAudio() { tones?.setActive(!dead && !hidden && armed && started && !paused && !idle && !!cfg.sounds); }
@@ -222,7 +231,7 @@ registerModule(
       litMs += dt;
       quietMs += dt;
       let moved = false;
-      while (litMs >= cfg.stepMs) { litMs -= cfg.stepMs; lit = (lit + 1) % ranges.length; moved = true; }
+      while (litMs >= cfg.stepMs) { litMs -= cfg.stepMs; if (!scans()) { litMs = 0; break; } lit = (lit + 1) % ranges.length; moved = true; }
       if (quietMs >= cfg.idleMs) { idle = true; line = 'Press to play.'; plays.rest(); syncAudio(); render(); return; }
       if (moved) render();
     }
@@ -258,15 +267,17 @@ registerModule(
       if (dead) return;
       if (!armed) { armed = true; tones?.resume?.(); }
       plays.active();
-      if (!started) { started = true; idle = false; quietMs = 0; line = ASK; }
-      else if (paused) { paused = false; idle = false; quietMs = 0; line = ASK; }
-      else if (idle) { idle = false; quietMs = 0; line = ASK; }
-      else if (full) { newBox(); quietMs = 0; line = ASK; }
+      if (!started) { started = true; idle = false; quietMs = 0; line = ask(); }
+      else if (paused) { paused = false; idle = false; quietMs = 0; line = ask(); }
+      else if (idle) { idle = false; quietMs = 0; line = ask(); }
+      else if (full) { newBox(); quietMs = 0; line = ask(); }
+      else if (!lightOn()) { hand = true; quietMs = 0; line = ask(); }      // nothing is lit yet: the first press shows the light
       else fileInto(lit);
       syncAudio(); render(); ensureLoop();
     }
     function tapDrawer(i) {
       if (dead) return;
+      if (idle && started && !paused && !scans()) idle = false;      // chosen on purpose: it wakes and files
       if (!started || paused || idle || full) { press(); return; }
       if (!armed) { armed = true; tones?.resume?.(); }
       plays.active();
@@ -274,13 +285,20 @@ registerModule(
       fileInto(i);
       syncAudio(); render(); ensureLoop();
     }
+    /** next / prev: with the light moving by itself, a press; by hand, they move it. */
+    function moveBy(d) {
+      if (dead) return;
+      if (scans() || !started || paused || idle || full) { press(); return; }
+      if (hand) lit = (lit + d + ranges.length) % ranges.length; else { hand = true; line = ask(); }
+      quietMs = 0; plays.active(); render(); ensureLoop();
+    }
     function pause() { if (dead || !started || paused) return; paused = true; line = 'Paused. Press to go on.'; plays.pause(); stopLoop(); syncAudio(); render(); }
     function resume() { if (paused || !started) press(); }
     function save() { try { state?.set?.({ stats: { filed, misses, boxes } }); } catch (err) { console.error(`${GAME}: save`, err); } }
 
     function buildDrawers() {
       if (!drawersEl) return;
-      drawersEl.innerHTML = ranges.map((r, i) => `<div class="cbx-drawer" data-i="${i}" role="img" aria-label="Drawer ${esc(r.label)}">`
+      drawersEl.innerHTML = ranges.map((r, i) => `<div class="cbx-drawer" data-i="${i}" role="button" aria-label="Drawer ${esc(r.label)}">`
         + `<b>${esc(r.short)}</b><span class="cbx-pull" aria-hidden="true"></span><span class="cbx-count" data-count></span></div>`).join('');
     }
     function render() {
@@ -292,7 +310,7 @@ registerModule(
       const want = started && !full ? right() : -1;
       drawersEl?.querySelectorAll('[data-i]').forEach((el) => {
         const i = Number(el.dataset.i);
-        el.classList.toggle('cbx-lit', started && !full && !idle && !paused && i === lit);
+        el.classList.toggle('cbx-lit', started && !full && !idle && !paused && lightOn() && i === lit);
         el.classList.toggle('cbx-hint', showHint && i === want);
         const c = notes.filter((x) => x.label === ranges[i].label).length;
         const cEl = el.querySelector('[data-count]');
@@ -306,7 +324,7 @@ registerModule(
       // Once started, the Start overlay is emptied as well as hidden: while it holds its words (.gs-own), game_start.js keeps
       // every "-bar" of the game unseen, and this game's line of words is one.
       if (startEl) { startEl.hidden = started; if (!started && !startEl.firstChild) startEl.innerHTML = startOverlayHtml({ note: false }); else if (started && startEl.firstChild) startEl.innerHTML = ''; }
-      if (btnEl) { btnEl.hidden = !started; btnEl.textContent = full ? 'New box' : 'File it'; }
+      if (btnEl) { btnEl.hidden = !started || !(full || lightOn()); btnEl.textContent = full ? 'New box' : 'File it'; }
       const words = started ? line : START_LINES.still;
       if (sayEl && sayEl.textContent !== words) sayEl.textContent = words;
       const own = started && showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
@@ -318,17 +336,22 @@ registerModule(
       if (dead || !mount.contains(e.target)) return;
       e.preventDefault();
       try { root?.focus?.({ preventScroll: true }); } catch { /* not focusable */ }
-      const d = cfg.tapDrawer && e.target?.closest?.('[data-i]');
-      if (d && mount.contains(d)) tapDrawer(Number(d.dataset.i)); else press();
+      const scan = scans();
+      const d = (cfg.tapDrawer || !scan) && e.target?.closest?.('[data-i]');
+      if (d && mount.contains(d)) { hand = false; tapDrawer(Number(d.dataset.i)); return; }
+      // Without the light, a click on nothing in particular files nothing.
+      if (!scan && started && !paused && !idle && !full && !e.target?.closest?.('[data-press]')) { quietMs = 0; return; }
+      press();
     };
     const onKey = (e) => {
       if (dead || e.repeat) return;
       if (e.key === 'Escape' && started) { e.preventDefault(); e.stopPropagation(); pause(); return; }
+      if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !scans()) { e.preventDefault(); e.stopPropagation(); moveBy(e.key === 'ArrowRight' ? 1 : -1); return; }
       if (e.key === 'Enter' || e.key === 'ArrowDown') { e.preventDefault(); e.stopPropagation(); press(); }
     };
 
     return {
-      __probe: () => ({ stats: { filed, misses, boxes }, started, paused, idle, armed, full, filed, misses, boxes, lit, litMs, quietMs, card, word: word(),
+      __probe: () => ({ stats: { filed, misses, boxes }, started, paused, idle, armed, hand, full, filed, misses, boxes, lit, litMs, quietMs, card, word: word(),
         right: right(), deck: [...deck], notes: notes.map((x) => ({ ...x })), ranges: ranges.map((r) => ({ ...r })),
         looping: loop != null, cfg: { ...cfg }, slides: slides(), playing: plays.playing() }),
       __step: (dt) => step(dt),
@@ -379,6 +402,8 @@ registerModule(
         state?.subscribe?.((s) => { apply(s || {}); syncAudio(); render(); ensureLoop(); });
 
         bus.subscribe(`${GAME}/press`, () => press());
+        bus.subscribe(`${GAME}/next`, () => moveBy(1));
+        bus.subscribe(`${GAME}/prev`, () => moveBy(-1));
         bus.subscribe(`${GAME}/back`, () => (paused ? resume() : pause()));
         bus.subscribe(`${GAME}/pause`, () => pause());
         bus.subscribe(`${GAME}/resume`, () => resume());

@@ -25,6 +25,7 @@
 
 import { registerModule } from '../module.js';
 import { createScanBoard, esc } from '../quiz_flow.js';
+import { scanField, whenScanning } from '../walk_light.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD, normalize } from '../input_speech.js';
 import { KINDS, KIND_NAMES, SETS, SET_IDS, dealTray, ownWords, surpriseLine, sentence, readKept } from '../fridge_magnets_words.js';
 
@@ -38,7 +39,7 @@ export const DOOR_HOLDS = 60;   // a year of about one a week; the row in the da
 // Long enough to think of the next word, short enough that a talk in the room an hour later is not taken for one.
 export const LISTEN_MS = 120000;
 
-export const DEFAULTS = Object.freeze({ set: 'mix', across: 'auto', longest: 12, sayWords: true, sayLine: true, mine: '', shown: 3, switchWalk: 'rows', listenMs: LISTEN_MS });
+export const DEFAULTS = Object.freeze({ set: 'mix', across: 'auto', longest: 12, sayWords: 'auto', sayLine: 'auto', mine: '', shown: 3, switchWalk: 'rows', listenMs: LISTEN_MS });
 export const SETTINGS = [
   { key: 'set', label: 'Which words', kind: 'choice', default: DEFAULTS.set, level: 'essential',
     options: [{ value: 'mix', label: 'All of them, mixed' }, ...SET_IDS.map((id) => ({ value: id, label: SETS[id].label }))] },
@@ -46,8 +47,8 @@ export const SETTINGS = [
     note: 'They get a row of their own. Separate them with |.' },
   // Said aloud, ARGUED: a word is said only when somebody picks it, and hearing it helps anybody who finds reading hard.
   // AGAINST: a shared room, where only the finished line may be wanted; hence two rows.
-  { key: 'sayWords', label: 'Say each word as it is picked', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
-  { key: 'sayLine', label: 'Say a surprise, or a line picked up, aloud', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No, only when I press Read it' },
+  scanField({ key: 'sayWords', label: 'Say each word as it is picked', on: 'Yes', off: 'No' }),
+  scanField({ key: 'sayLine', label: 'Say a surprise, or a line picked up, aloud', on: 'Yes', off: 'No, only when I press Read it' }),
   { key: 'across', label: 'How many words in a row', kind: 'choice', default: DEFAULTS.across, level: 'standard',
     options: [{ value: 'auto', label: 'As many as fit' }, { value: 3, label: '3' }, { value: 4, label: '4' }, { value: 6, label: '6' }, { value: 8, label: '8' }] },
   { key: 'longest', label: 'The longest line', kind: 'choice', default: DEFAULTS.longest, level: 'standard',
@@ -212,7 +213,7 @@ registerModule(
       note = '';
       if (key.word) {
         if (line.length >= cfg.longest) { note = 'That is as long as this line gets. Read it, keep it, or take one off.'; say(note); }
-        else { line.push(key.word); if (cfg.sayWords && !quiet) say(key.word); }
+        else { line.push(key.word); if (whenScanning(ctx, cfg.sayWords) && !quiet) say(key.word); }
       } else if (key.kept) {
         const i = kept.findIndex((k) => k.id === key.kept);
         if (i < 0) return;
@@ -220,10 +221,10 @@ registerModule(
         // The swap: one came off, so there is room for the one being made.
         if (line.length) hang(line);
         line = [...up.words]; page = 0;
-        if (cfg.sayLine) say(sentence(line));
+        if (whenScanning(ctx, cfg.sayLine)) say(sentence(line));
       } else if (key.do === 'surprise') {
         line = surpriseLine({ set: cfg.set, rand }).slice(0, cfg.longest);
-        if (cfg.sayLine) say(sentence(line));
+        if (whenScanning(ctx, cfg.sayLine)) say(sentence(line));
       } else if (key.do === 'deal') deal();
       else if (key.do === 'read') say(sentence(line));
       else if (key.do === 'undo') line.pop();

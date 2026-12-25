@@ -19,7 +19,7 @@ import { registerModule } from '../module.js';
 import { esc } from '../quiz_flow.js';
 import { ensureStartStyle } from '../game_start.js';
 import { bindWalk } from '../control_walk.js';
-import { createWalkLight, walkLightFields, WALK_LIGHT_DEFAULTS } from '../walk_light.js';
+import { createWalkLight, walkLightFields, scanField, whenScanning, WALK_LIGHT_DEFAULTS } from '../walk_light.js';
 import { flashLimit } from '../flash_limit.js';
 import { watchPersonStart, levelOfStart } from '../person_start.js';
 import { figureBody } from '../character_kit.js';
@@ -30,7 +30,7 @@ import { COOKS, DISHES, LEVELS, ORDERS, QUIRKS, cookNamed, howItWent, isCross, l
 
 export const TYPE = 'the_pass';
 export const TITLE = 'The Pass';
-export const DEFAULTS = Object.freeze({ level: 'auto', tells: 'auto', notes: true, clockMs: 0, sayIt: true, ...WALK_LIGHT_DEFAULTS });
+export const DEFAULTS = Object.freeze({ level: 'auto', tells: 'auto', notes: true, clockMs: 0, sayIt: 'auto', ...WALK_LIGHT_DEFAULTS });
 /** How long a table waits, when somebody wants a clock. The shortest leaves a switch two times round four cooks at 2 seconds each. */
 export const CLOCKS = Object.freeze([0, 20000, 40000, 90000]);
 export const SETTINGS = [
@@ -38,8 +38,8 @@ export const SETTINGS = [
     options: [{ value: 'auto', label: 'Their starting level for games' }, { value: 'easy', label: 'Easy: the cooks let on' },
       { value: 'medium', label: 'Medium: more kinds of cook' }, { value: 'hard', label: 'Hard: only the plates tell you' }],
     note: 'Starts with the next night.' },
-  { key: 'sayIt', label: 'Say each order and how the last one went', default: DEFAULTS.sayIt, level: 'essential', onLabel: 'Yes', offLabel: 'No',
-    note: 'Once somebody starts playing.' },
+  scanField({ key: 'sayIt', label: 'Say each order and how the last one went', on: 'Yes', off: 'No', level: 'essential',
+    note: 'Once somebody starts playing.' }),
   { key: 'tells', label: 'The cooks let on', kind: 'choice', default: DEFAULTS.tells, level: 'standard',
     options: [{ value: 'auto', label: 'As the level says' }, { value: 'on', label: 'Yes' }, { value: 'off', label: 'No, only the plates' }] },
   { key: 'notes', label: 'Notes under each cook', default: DEFAULTS.notes, level: 'standard', onLabel: 'Yes, what each one made', offLabel: 'No' },
@@ -140,7 +140,7 @@ registerModule(
     const level = () => (cfg.level === 'auto' ? levelOfStart(start.word()) : levelIn(cfg.level));
     const tells = () => (cfg.tells === 'auto' ? LEVELS[saved?.level || 'easy'].tells : cfg.tells === 'on');
     const phase = () => (!saved ? 'closed' : saved.picks.length < ORDERS ? 'service' : saved.guesses.length < COOKS.length ? 'guess' : 'end');
-    const say = (words) => { if (!cfg.sayIt || !playing || !words) return; try { ctx.output?.say?.(words, { source: TYPE }); } catch (err) { console.error('the_pass: say', err); } };
+    const say = (words) => { if (!whenScanning(ctx, cfg.sayIt) || !playing || !words) return; try { ctx.output?.say?.(words, { source: TYPE }); } catch (err) { console.error('the_pass: say', err); } };
 
     function work() { night = saved ? makeNight(saved.seed, saved.level) : null; plates = saved ? playNight(night, saved.picks) : []; }
     function keep(next) {
@@ -246,7 +246,7 @@ registerModule(
         root = mount.querySelector('.tp');
         root.setAttribute('aria-label', TITLE);
         root.addEventListener('click', onClick);
-        light = createWalkLight(root, { settings: () => cfg, flash: () => flashLimit(ctx), setTimer: setT, clearTimer: clearT });
+        light = createWalkLight(root, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), setTimer: setT, clearTimer: clearT });
         score = createScoreSource(bus, { source: TYPE, label: `${TITLE}: clean plates`, instance: ctx.instanceId || null });
         offs.push(bindWalk(bus, TYPE, light), bus.subscribe(SPEECH_ANSWER_TOPIC, heard));
         draw();

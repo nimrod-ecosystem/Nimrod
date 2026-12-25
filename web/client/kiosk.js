@@ -2247,6 +2247,7 @@ export async function mountKiosk(root, {
     allowed: (type) => voiceAllowed(type),
     mount: (mod, el) => mountInstance(mod, el),
     unmount: (rec) => destroyRec(rec),
+    openSettings: () => { try { menu.toggle(); } catch (err) { console.error('kiosk: settings from a game', err); } },
     // Full screen: the dashboard's panels are hidden as any hidden panel is (a video pauses or mutes as it is set to),
     // and shown again after. The Modules library standing in a panel's place goes first: it would be shown under it.
     hideUnder: (on) => {
@@ -5055,6 +5056,9 @@ export async function mountKiosk(root, {
   // (2026-10-03: "the menu" is whichever VIEW of it is being drawn or pressed -- the ⚙ menu, or a Settings
   // panel's, each with its own "Settings for" (`settingsMenuFor`).)
   const menuView = () => viewNow || menu;
+  // (row 2.767) What was opened over the dashboard (a game chosen in the Game jam) is the panel the menu is about while it shows,
+  // first in "Settings for". Mike, in a game: "You can't get to the settings menu": the menu opened on the Game jam's own rows.
+  const openedRec = () => { try { return voiceOpen?.rec?.() || null; } catch { return null; } };
   function menuPanelRecs() {
     try {
       if (arr.layout()) return arr.panelRecs();
@@ -5068,7 +5072,8 @@ export async function mountKiosk(root, {
     const id = menuTargetId();
     // (2026-10-02: a piece of the room is not a panel: no panel rows -- `menuPiece` has its own.)
     if (isPieceSubject(id)) return null;
-    if (id) { const r = menuPanelRecs().find((x) => x.id === id); if (r) return r; }
+    const over = openedRec();
+    if (id) { const r = [over, ...menuPanelRecs()].find((x) => x && x.id === id); if (r) return r; }
     return panelSubject();
   }
   // *** A PIECE OF THE ROOM AS THE MENU'S SUBJECT (2026-10-02; Mike's list 09-30 ~1341). *** With the scan on
@@ -5173,13 +5178,14 @@ export async function mountKiosk(root, {
   }
   const levelTitle = (lv) => { const s = levelName(lv); return s.charAt(0).toUpperCase() + s.slice(1); };
   function levelSubjects() {
-    const recs = menuPanelRecs();
+    const over = openedRec();
+    const recs = over ? [over, ...menuPanelRecs()] : menuPanelRecs();
     const panel = (r) => ({ id: r.id, label: r.title || r.type });
     // (2026-10-02: with the scan on a piece of the room, THAT piece comes first -- the selected thing -- and
     // then every panel; "Every <module> panel" is a panel's level, so it is not offered for a piece.)
-    const pc = focusedPiece();
+    const pc = over ? null : focusedPiece();
     if (complexity() === 'essential') return [...(pc ? [pieceSubject(pc)] : []), ...recs.map(panel)];
-    const f = pc ? null : focusedRec();
+    const f = pc ? null : over || focusedRec();
     const out = [];
     if (pc) out.push(pieceSubject(pc));
     if (f) out.push(panel(f), { id: `${LEVEL_PREFIX}module`, label: levelTitle('module') });
@@ -5201,7 +5207,7 @@ export async function mountKiosk(root, {
     const pc = menuPiece();
     const rec = pc ? null : menuSubjectRec();
     // (A page with no panel to be about, like Modules, has the path too: "Your account" stands for itself there.)
-    const id = focusedTargetNow()?.id || rec?.id || pc?.id || 'every-setting';
+    const id = openedRec()?.id || focusedTargetNow()?.id || rec?.id || pc?.id || 'every-setting';
     const has = new Set(levelsHere());
     const step = (scope, label, always = has.has(scope)) => ({ id: `${LEVEL_PREFIX}${scope}`, scope, label, always });
     const about = pc ? pc.label : rec ? (rec.title || rec.type) : '';
@@ -7325,9 +7331,11 @@ export async function mountKiosk(root, {
     try { items = rec.instance?.impl?.barButtons?.() || null; } catch { items = null; }
     if (!Array.isArray(items)) items = [];
     if (over?.backTo) items = [{ key: BAR_BACK_KEY, label: `\u25C2 ${over.backTo}` }, ...items];
+    // The menu, one press away in every game, not behind "More" (Mike: "there is no settings menu", with it there).
+    if (items.length) items = [...items, { key: BAR_SETTINGS_KEY, label: '\u2699 Settings' }];
     return items.length ? { id: rec.id, name: over?.name || panelName(rec), items } : null;
   }
-  const BAR_BACK_KEY = 'shell-back';     // the shell's own button among a game's: never handed to the game
+  const BAR_BACK_KEY = 'shell-back', BAR_SETTINGS_KEY = 'shell-settings';     // the shell's own among a game's: never handed to the game
   const barPanelImpl = (id) => {
     try {
       const over = voiceOpen.rec();
@@ -8296,7 +8304,18 @@ export async function mountKiosk(root, {
   // the mode in this file goes through `chooseModeNow` - the menu, the folder page, the bar's scan, ctx.chooseMode -
   // so there is one answer, not copies.
   const switchSetUpNow = () => { try { return switchWalks(runtime?.input?.listBindings?.() || []); } catch { return false; } };
-  const chooseModeInForce = () => chooseModeFrom((choiceRow().get?.() || {})[CHOOSE_MODE_KEY], { switchSetUp: switchSetUpNow() });
+  // (row 2.767) WHAT IS SET FOR THE PERSON, ELSE FOR THE SCREEN: a person who has not chosen gets the screen's own choice, so a
+  // screen set to Step through scans for whoever uses it. FOR nobody's pick is overruled; AGAINST a visitor on it steps too, and
+  // it is what the screen was set up for.
+  // A LINK CAN ASK FOR IT: `scan=1` in the address (`/modules?m=beanstalk&scan=1`), so a link sent to somebody with one key or one
+  // switch and no account opens ready to play. For this page only, and never saved; choosing in the menu here ends it.
+  let linkScan = (() => { try { return new URLSearchParams(launch?.search ?? location.search).get('scan') === '1'; } catch { return false; } })();
+  const chooseModeInForce = () => {
+    if (linkScan) return { mode: 'step', picked: false, why: 'because the link here asked for it' };
+    const row = choiceRow();
+    const mine = (row.get?.() || {})[CHOOSE_MODE_KEY];
+    return chooseModeFrom(mine ?? (row === settings ? null : (settings.get?.() || {})[CHOOSE_MODE_KEY]), { switchSetUp: switchSetUpNow() });
+  };
   const chooseModeNow = () => chooseModeOf(chooseModeInForce().mode);
   function chooseModeItems() {
     // (2026-10-02: and how a switch walks the transport bar, which follows it by default -- transport_bar.js.)
@@ -8306,6 +8325,7 @@ export async function mountKiosk(root, {
       values: () => ({ ...(choiceRow().get?.() || {}), [CHOOSE_MODE_KEY]: chooseModeInForce().mode }),
       level: complexity(),
       onStep: (k, v) => {
+        if (k === CHOOSE_MODE_KEY) linkScan = false;
         try { choiceRow().set?.({ [k]: v }); }
         catch (err) { console.error('kiosk: choose mode', err); }
       },
@@ -8319,6 +8339,7 @@ export async function mountKiosk(root, {
       // it must now stand when the switch is unbound. So while unchosen, that value is written too.
       const commit = (raw) => {
         if (chooseModeInForce().picked || raw !== chooseModeInForce().mode) return it.commit(raw);
+        linkScan = false;
         try { choiceRow().set?.({ [CHOOSE_MODE_KEY]: raw }); return true; }
         catch (err) { console.error('kiosk: choose mode', err); return false; }
       };
@@ -8597,7 +8618,7 @@ export async function mountKiosk(root, {
     path: () => menuPath(),
     scopeNames: () => menuNames(),
     // (2026-10-02: the selected STOP -- a piece of the room included, `focusedTargetNow`.)
-    defaultSubject: () => focusedTargetNow()?.id || null,
+    defaultSubject: () => openedRec()?.id || focusedTargetNow()?.id || null,
     // A different subject closes the Layout list.
     onSubject: () => { layoutOpen = false; },
     fullscreenTarget: root,
@@ -11168,6 +11189,7 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_PRESS, (p) => {
     claimed(p);
     if (p?.key === BAR_BACK_KEY) { if (voiceOpen.current()?.id === p.id) voiceOpen.close('page'); return; }
+    if (p?.key === BAR_SETTINGS_KEY) { menu.toggle(); return; }
     if (p?.id && p.key) { try { barPanelImpl(p.id)?.barPress?.(p.key); } catch (err) { console.error('kiosk: game bar press', err); } }
   }));
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_SHOWN, (p) => gameBarShown(p?.id || null)));

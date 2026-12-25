@@ -331,7 +331,7 @@ registerModule(
           try { old?.flush?.(); old?.destroy?.(); } catch { /* gone */ }
           follow(store());
         }) || offWho;
-        light = createWalkLight(el, { settings: () => cfg, flash: () => flashLimit(ctx), setTimer: setT, clearTimer: clearT });
+        light = createWalkLight(el, { settings: () => cfg, ctx, flash: () => flashLimit(ctx), setTimer: setT, clearTimer: clearT });
         offs.push(bindWalk(bus, TYPE, light));
         on(`${TYPE}/back`, goBack);
         on(`${TYPE}/listen`, () => { if (view !== 'home') go('home'); stopTurn(); listen(true); draw(); });

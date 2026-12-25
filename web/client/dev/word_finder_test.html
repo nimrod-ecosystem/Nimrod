@@ -120,7 +120,7 @@ try {
     const bus = createBus(), clock = handClock(), said = [], grammar = [];
     bus.subscribe('speech/grammar', (p) => grammar.push(p));
     const rows = {};
-    const m = mountModule('word_finder', { mount: el, bus, instanceId: 'w1', state: memState(over.settings || {}), setTimer: clock.setTimer, clearTimer: clock.clearTimer,
+    const m = mountModule('word_finder', { chooseMode: () => 'step', mount: el, bus, instanceId: 'w1', state: memState(over.settings || {}), setTimer: clock.setTimer, clearTimer: clock.clearTimer,
       output: { say: (t) => said.push(t) }, personId: 'personId' in over ? over.personId : 'p1', makePersonState: (id, key) => (rows[`${id}/${key}`] ||= over.row || memState()), ...(over.ctx || {}) });
     m.init();
     const $ = (s) => el.querySelector(s), $$ = (s) => [...el.querySelectorAll(s)];
