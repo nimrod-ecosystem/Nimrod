@@ -114,7 +114,7 @@ const CSS = `
 .er-hole{fill:var(--surface, Canvas);stroke:var(--text-strong, currentColor);stroke-width:1}
 .er-door{fill:var(--text-soft, currentColor);stroke:var(--surface, Canvas);stroke-width:.8}
 .er-key{fill:none;stroke:var(--accent);stroke-width:1.8}
-.er > .er-gear{position:absolute;top:.4rem;right:.4rem;z-index:5;min-width:44px;min-height:44px;padding:0;font-size:1.4rem}
+.er > .er-gear{position:absolute;top:.4rem;right:.4rem;z-index:5;min-width:48px;min-height:48px;padding:0;font-size:1.4rem;border-width:2px}
 .er-st{position:absolute;width:14%;aspect-ratio:1;translate:-50% -50%;padding:0;border:0;border-radius:50%;background:none;color:inherit;
   cursor:pointer;touch-action:manipulation}
 .er-st svg{display:block;width:100%;height:100%;overflow:visible}
@@ -326,7 +326,7 @@ registerModule(
         const doc = mount.ownerDocument;
         ensureStartStyle(doc); ensureStyle(doc);
         mount.innerHTML = `<div class="er gs-host" tabindex="0" aria-label="${TITLE}"><div class="er-cell"><div class="er-floor" role="group"></div></div>`
-          + '<button type="button" class="wg-btn er-gear" data-er-settings aria-label="Settings" title="Settings">⚙</button>'
+          + '<button type="button" class="n-btn is-game er-gear" data-er-settings aria-label="Settings" title="Settings">⚙</button>'
           + `<div class="er-bar"><p class="er-say" role="status" aria-live="polite"></p></div><div data-start-host>${startOverlayHtml({ note: false })}</div></div>`;
         [root, floor, say, startEl] = ['.er', '.er-floor', '.er-say', '[data-start-host]'].map((s) => mount.querySelector(s));
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,
