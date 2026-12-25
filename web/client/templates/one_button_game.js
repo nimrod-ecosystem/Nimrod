@@ -22,6 +22,8 @@
 // *** WHAT YOU COPY, AND WHAT YOU IMPORT. *** Copy your game: its rules, its drawing, its words. Import the rest. game_kit.js has
 // Start, every way to press, the motion loop, the sounds, the score line, hiding and tidying up, so a fix there reaches your game too.
 // A button is class "gs-btn gs-small" (game_start.js) or "n-btn is-game" (buttons.css); neither needs a style of yours.
+// Choices on your screen can be said aloud. A picture says its words with data-say="left"; a game that listens for a list of words
+// (speech/grammar) sets `several: true` to take a few in one breath. building_a_game.md has both.
 // Looking for anything else? `py web/server/register.py --find <words>` lists the parts that are already built.
 //
 // *** THE HOUSE RULES THIS FOLLOWS. Keep them in yours. ***

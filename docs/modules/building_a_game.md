@@ -46,6 +46,10 @@ every other is imported, so a fix to it reaches your game too:
   `readSettings`).
 - **Buttons**: class `gs-btn` for Start, `gs-btn gs-small` or `n-btn is-game` for the others. Size, colour and focus ring
   are done.
+- **Choices said aloud**: while your game is the one in front, a choice on it can be said by its label or the words on it
+  (`spoken_choices.js`). A choice that is only a picture gives its words with `data-say="left"`, or `"left|west"` for two.
+  A game that listens for a list of words (`speech/grammar`, in `input_speech.js`) adds `several: true` to take a run of
+  them said in one breath, "right, left, right"; it gets them whole and uses them one after another.
 - **Anything else**: `web/server/register.py --find <words>` says whether it is already built. `test_one_version.py` points
   out a new copy of a part that exists.
 
