@@ -3729,6 +3729,15 @@ const toTab = (m, id) => {
       // ---- teardown ----
       await setRow({ speechOn: true });
       await settled(() => fake.running, 9000);
+      // A CHOICE SAID BY ITS OWN WORDS (row 2.797): conversation mode, in the game in front.
+      bus2.publish(SPEECH_OPEN_TOPIC, { module: 'postcard_train', moduleHeard: 'postcard_train', place: null, verb: 'open', text: '' });
+      const pt = () => vbox2.querySelector('[data-phase]')?.dataset.phase || null;
+      check('(setup) a game is open, on its first page', await settled(() => pt() === 'cover', 9000), String(pt()));
+      say('set off'); await sleep(100);
+      check('*** a bare choice does nothing outside conversation mode ***', pt() === 'cover', String(pt()));
+      say('computer please enter conversation mode'); say('set off');
+      check('*** in it, "set off" presses the game’s Set off, with no wake phrase ***', await settled(() => pt() && pt() !== 'cover', 3000), String(pt()));
+      say('stop');
       vk2.destroy(); vk2 = null;
       check('*** voice, teardown: the recogniser is stopped, and subtitles and the notice are gone ***',
         !fake.running && !vbox2.querySelector('.subs') && !vbox2.querySelector('.mic-live'));

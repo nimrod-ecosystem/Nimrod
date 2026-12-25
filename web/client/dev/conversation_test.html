@@ -59,7 +59,7 @@ function rig(opts = {}) {
   return { bus, speech, verbs, states, asks, answers, opens, said, say: (x, d) => feed(x, d),
     words: () => asks.map((a) => a.text).filter(Boolean),
     ai: (open = true) => bus.publish(SPEECH_ASK_TARGET_TOPIC, { source: 'nimrod-ai', instanceId: 'ai', open, names: ['jarvis'], notes: true, talks: true }),
-    game: (open, words = [], dictation = false) => bus.publish(SPEECH_GRAMMAR_TOPIC, { source: 'game', instanceId: 'g', open, words, dictation }),
+    game: (open, words = [], dictation = false, more = {}) => bus.publish(SPEECH_GRAMMAR_TOPIC, { source: 'game', instanceId: 'g', open, words, dictation, ...more }),
     advance(ms) { t += ms; for (const [id, x] of [...timers]) if (x.at <= t) { timers.delete(id); x.fn(); } } };
 }
 const ENTER = 'Computer please, enter conversation mode.';
@@ -251,6 +251,12 @@ try {
     check('a choice keeps the conversation going', r.speech.conversing && hits.length === 4);
     r.game(true, ['left', 'hot']); r.say('left'); r.say('right');
     check('*** a game waiting for that very word gets it; its other buttons still work ***', J(r.answers) === '["left"]' && hits.at(-1) === '2' && hits.length === 5, J([r.answers, hits]));
+    r.game(true, ['left', 'right', 'straight', SP.UNKNOWN_WORD], false, { several: true }); r.say('right, left, right.');
+    check('*** several of a game’s words in one breath go to it together, when it asked for that ***', r.answers.at(-1) === 'right, left, right.' && hits.length === 5, J([r.answers, hits]));
+    r.say('right and left');
+    check('...but not with other words among them', r.answers.length === 2, J(r.answers));
+    r.game(true, ['left', 'right']); r.say('right left');
+    check('...nor to a game that did not ask', r.answers.length === 2 && hits.length === 5, J(r.answers));
     r.say('stop'); r.say('left');
     check('after "stop", nothing', !r.speech.conversing && hits.length === 5);
     game.remove(); other.remove();

@@ -107,6 +107,8 @@ export const HEARING_TOPIC = 'speech/hearing';
 //                    not a list - open recognition, and whatever is said without the wake phrase
 //                    goes to it as `speech/answer` { text, dictation: true }. A wake phrase still
 //                    means a command, exactly as for a game, so no ordinary command is taken.
+//                    `several: true` (row 2.797): it also takes several of its words said in one breath ("right left
+//                    right"), sent whole, for the game to use one after another. Without it that is nobody's answer.
 //   speech/answer    what was heard, sent to that game (to `speech/answer#<instanceId>` when the
 //                    game said which instance it is): { text, confidence?, alternatives?, reason? }
 export const SPEECH_GRAMMAR_TOPIC = 'speech/grammar';
@@ -2115,12 +2117,12 @@ export function attachSpeech(input, {
     if (!p || typeof p !== 'object') return;
     const key = p.instanceId ? `#${p.instanceId}` : `@${p.source || ''}`;
     const words = Array.isArray(p.words) ? p.words.filter((w) => typeof w === 'string' && w) : [];
-    const dictation = p.dictation === true;
+    const dictation = p.dictation === true, several = p.several === true;
     const isOpen = p.open !== false && (words.length > 0 || dictation);
     if (isOpen) {
       const had = games.get(key);
       // A game re-announcing (a new phase) keeps its place; a newly opened one goes to the front.
-      games.set(key, { key, source: p.source || null, instanceId: p.instanceId || null, words, dictation,
+      games.set(key, { key, source: p.source || null, instanceId: p.instanceId || null, words, dictation, several,
                        phase: p.phase || null, seq: had ? had.seq : ++gameSeq });
     } else games.delete(key);
     syncAnswering();
@@ -2293,13 +2295,25 @@ export function attachSpeech(input, {
   // Would game `g` take these words said to the screen (one breath, note HN 2)? `exactOnly`: one of its own words, as
   // listed. Otherwise also what `answer` would send it: any words to a dictation game, anything with 'any' matching, a
   // near miss of exactly one of its words. Never [unk] or nothing: that is not an answer said to the screen.
+  // A run of the game's own words and nothing else ("right, left, right"), for a game that asked for `several`.
+  function severalOf(g, said) {
+    if (!g.several || !said) return false;
+    const words = g.words.filter((x) => x !== UNKNOWN_WORD).map(normalize).filter(Boolean).sort((a, b) => b.length - a.length);
+    let rest = said;
+    while (rest) {
+      const w = words.find((x) => rest === x || rest.startsWith(`${x} `));
+      if (!w) return false;
+      rest = rest.slice(w.length).trim();
+    }
+    return true;
+  }
   function gameTakes(g, text, exactOnly) {
     const t = String(text || '').trim();
     if (!t || t.toLowerCase() === UNKNOWN_WORD) return false;
     const said = normalize(t);
     if (!g.dictation && said && g.words.some((x) => x !== UNKNOWN_WORD && normalize(x) === said)) return true;
     if (exactOnly) return false;
-    if (g.dictation) return true;
+    if (g.dictation || severalOf(g, said)) return true;
     if (!said) return false;
     if (matchHow === 'any') return true;
     if (matchHow !== 'exact' || !asking) return false;
@@ -2320,7 +2334,7 @@ export function attachSpeech(input, {
     }
     const said = normalize(text);
     const unk = String(text || '').trim().toLowerCase() === UNKNOWN_WORD;
-    const known = unk || g.words.some((w) => (w === UNKNOWN_WORD ? false : normalize(w) === said));
+    const known = unk || severalOf(g, said) || g.words.some((w) => (w === UNKNOWN_WORD ? false : normalize(w) === said));
     // *** A NEAR MISS OF EXACTLY ONE OF THE GAME'S WORDS (note AO) goes to the game as an UNSURE
     // hearing - it is not decided here. *** The game already has "It sounds like you might be
     // saying X... Yes / No". It goes WITHOUT the engine's confidence: the answer seam's rule is that

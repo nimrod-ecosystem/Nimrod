@@ -155,6 +155,7 @@ import {
   SPEECH_ACTIONS, NEAR_MISS_ACTIONS, SPEECH_BINDINGS, SPEECH_DEVICE, PHRASES, ROUTES, spokenTable,
   moduleVoiceTable, SPEECH_GRAMMAR_TOPIC, speechOpenMsFrom, HEARING_TOPIC, CONVERSATION_TOPIC,
 } from './input_speech.js';
+import { pressSpoken } from './spoken_choices.js';
 import { attachCursorDrive } from './cursor_drive.js';
 import {
   watchFavourites, musicSpeechRoutes, musicSpeechActions, musicSpeechBindings, favouritesSignature,
@@ -1519,6 +1520,15 @@ export async function mountKiosk(root, {
     try { m = runtime?.router?.focused?.() || null; } catch { m = null; }
     return !!m && listensOpen(m.type);
   };
+  // The panels whose drawn choices may be said by their own words (row 2.797): a game that says it is being played, and a lesson
+  // or a game that is all there is to see (its Start and Next, before and after play). Beside other panels, only while played.
+  const spokenGames = () => {
+    try {
+      const over = voiceOpen.rec();
+      if (over && voiceOpen.current()?.place === 'full') return listensOpen(over.type) ? [over.el] : [];
+      return [over, ...menuPanelRecs()].filter((r) => r && (barGames.has(r.id) || (listensOpen(r.type) && panelFillsScreen(r.id)))).map((r) => r.el);
+    } catch { return []; }
+  };
   // *** THE ACCOUNT'S SPEECH CHECKER (Mike, 2026-12-10; speech_engines.js `withAccountChecker` has the rule). *** One
   // computer, named once for the whole login, checks what every room's screen hears. The account's row (a state handle,
   // kept current by the push) and which screen this is (GET /api/screens `this`: only a screen with its own key has
@@ -1709,6 +1719,8 @@ export async function mountKiosk(root, {
         scoped: sw.on ? focusedVoice : null,
         // open listening (row 2.228): commands only, so never while speech is subtitles-only.
         openListen: sw.on ? openListenNow : null,
+        // conversation mode (row 2.797): "left" presses the game's Go left (spoken_choices.js).
+        choose: sw.on ? (text) => pressSpoken(text, spokenGames()) : null,
         // play as (row 2.80): the games and names, read when heard (an arrow: `playAs` is declared further down).
         // voice open (2026-10-12): and every module "open / show <module>" knows (voice_open.js `modules`).
         playAs: sw.on ? () => ({ ...playAs.vocabulary(), modules: voiceOpen.modules() }) : null,
