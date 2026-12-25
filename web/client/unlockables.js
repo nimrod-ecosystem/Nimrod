@@ -8,7 +8,8 @@
 // locked modules. This is the list it lacked, not a second system.
 //
 // THE KEY is "<kind>:<name>", unlocks.js's own shape: 'furniture:<piece>' is what the library already calls a room piece
-// (library.js furnitureItems); 'hold:<prop>' is a thing for an avatar's hand (props_kit.js PROPS).
+// (library.js furnitureItems); 'hold:<prop>' is a thing for an avatar's hand (props_kit.js PROPS);
+// 'wear:<piece>' is clothing (wardrobe.js EARNED_ITEMS).
 //
 // *** SOMETHING NOT ON THIS LIST IS OPEN. *** So nothing that was free before is locked by this file, and a thing is locked only
 // because somebody made it to be earned. The one exception by hand: the baton was drawn for the AI office and nothing let a
@@ -27,9 +28,15 @@ export const UNLOCKABLES = Object.freeze({
   // Four legs is a relay race.
   'furniture:relayTrack': item({ label: 'Running track', line: 'relay', what: 'for a room',
     earn: { game: 'relay_run', count: 'legs', need: 4, how: 'finish four legs of the Relay Run, a whole relay' } }),
+  // The party game. The hat is for finishing, not winning, so it comes from the first game however it went. Ten stars is about three
+  // or four games.
+  'wear:hat.brickRoad': item({ label: 'Brick Road party hat', line: 'party', what: 'for an avatar to wear',
+    earn: { game: 'party_board', count: 'games', need: 1, how: 'finish one game of Brick Road' } }),
+  'furniture:brickStar': item({ label: 'Brick star', line: 'party', what: 'for a room',
+    earn: { game: 'party_board', count: 'stars', need: 10, how: 'win ten stars in Brick Road' } }),
 });
-/** Whose line an item is in: the characters who said yes to having one (proposal_characters_20261224.md). */
-export const LINES = Object.freeze({ relay: 'Relay' });
+/** Whose line an item is in: a character who said yes to having one (proposal_characters_20261224.md), or a game of its own. */
+export const LINES = Object.freeze({ relay: 'Relay', party: 'Brick Road' });
 
 export const unlockableOf = (key) => (Object.prototype.hasOwnProperty.call(UNLOCKABLES, key) ? UNLOCKABLES[key] : null);
 export const unlockableKeys = () => Object.keys(UNLOCKABLES);

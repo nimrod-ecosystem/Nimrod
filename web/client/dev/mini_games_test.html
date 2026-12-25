@@ -68,7 +68,7 @@ try {
   section('Switchboard for a round');
   {
     const r = open('switchboard');
-    const solve = () => { const g = r.impl.__probe().game; for (let k = 0; k < 40 && g.phase === 'play'; k++) { const best = minPresses(g.masks, g.on, g.bulbs); while (!best.set.includes(g.at)) r.impl.__step(2500); r.publish('switchboard/select'); } };
+    const solve = () => { const g = r.impl.__probe().game; for (let k = 0; k < 40 && g.phase === 'play'; k++) { const best = minPresses(g.masks, g.on, g.bulbs); while (!best.set.includes(g.at)) r.publish('switchboard/next'); r.publish('switchboard/select'); } };
     check('it is started, with no Start to press', r.impl.__probe().started && !r.impl.__probe().resting);
     solve(); r.publish('switchboard/select'); check('one board lit: another comes', !r.got.length && r.impl.__probe().game.phase === 'play');
     solve(); r.publish('switchboard/select'); solve(); r.publish('switchboard/select');

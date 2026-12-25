@@ -266,6 +266,12 @@ export function spokenNow(model, units, { place = '', staleSince = '' } = {}) {
   if (today) parts.push(spokenDay(model, 0, units, { lead: 'Today' }));
   return parts.join(' ');
 }
+/** The hours ahead (MAX_HOURS of them): the lowest and highest, and the best chance of rain or snow. PURE. */
+export function aheadOf(model) {
+  const of = (k) => (model?.hours || []).map((h) => h[k]).filter((v) => v != null);
+  const t = of('tempC'), r = of('rainPct');
+  return { minC: t.length ? Math.min(...t) : null, maxC: t.length ? Math.max(...t) : null, rainPct: r.length ? Math.max(...r) : null };
+}
 /** One day, as a sentence. */
 export function spokenDay(model, i, units, { lead = '' } = {}) {
   const d = model?.days?.[i];
@@ -558,6 +564,8 @@ registerModule(
           // for which half of the world the seasons are in. Nothing new is fetched for it.)
           bus.publish('weather/now', { icon: c.icon, words: c.words, temp: deg(n.tempC), stale: isStale(), at: g.at,
             spoken: spokenNow(g.model, units(), { place: p.kind === 'chosen' ? p.name : '' }),
+            // (2026-12-24, What to wear: the numbers themselves, for a panel that works something out from them.)
+            tempC: n.tempC, feelsC: n.feelsC, windKmh: n.windKmh, units: units(), ahead: aheadOf(g.model),
             code: n.code, isDay: n.isDay, lat: Number.isFinite(p.lat) ? p.lat : null, lon: Number.isFinite(p.lon) ? p.lon : null }, OWN);
         }
       } catch { /* the room's window can wait */ }

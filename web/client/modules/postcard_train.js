@@ -8,6 +8,7 @@
 // goes again.
 //   * NO TIME PRESSURE: nothing moves on without a press. After REST_ROUNDS with none the light rests; the next press only wakes it.
 //   * NOTHING CAN BE LOST: a longer way round delivers the same cards. The shortest trip has three stars, any trip has one.
+//   * SAID ALOUD: "left", "right", "straight", and several at once ("right, left"), each used at the next place there is a choice.
 //   * MORE WAYS TO PLAY: `next` and `prev` move the light by hand (and stop it moving by itself at that stop); a click or a touch
 //     on a track ahead goes that way at once, whatever is lit; the arrow keys go that way. (Mike, 2026-12-25: "just click on the way I
 //     want to go if I don't want to have to wait for the scan.")
@@ -19,6 +20,8 @@
 // the left-most way otherwise, so the light gives nothing away.
 
 import { registerModule } from '../module.js';
+import { scanField, whenScanning } from '../walk_light.js';
+import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD } from '../input_speech.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { createPointsLedger } from '../points.js';
 import { createGameTones } from '../game_tones.js';
@@ -27,7 +30,7 @@ import { ensureBrickFaceStyle } from '../brick_face.js';
 import { poolSvg } from '../character_pool.js';
 import { roundOf } from '../mini_games.js';
 import * as T from '../postcard_train.js';
-import { PEOPLE, CARDS, CARD_COUNT, LAST_CARD, personOf, readCarried, carriedCount, pickPeople, cardFor } from '../postcard_train_cards.js';
+import { PEOPLE, CARDS, CARD_COUNT, LAST_CARDS, storiesTold, personOf, readCarried, carriedCount, pickPeople, cardFor } from '../postcard_train_cards.js';
 import { houseSvg, envelopeSvg, postOfficeSvg, sceneSvg, engineSvg, carSvg, starSvg } from '../postcard_train_art.js';
 
 export const GAME = 'postcard_train';
@@ -37,15 +40,18 @@ export const REST_ROUNDS = 8;      // times round every choice before the light 
 export const TRACK_MS = 850;       // one track. The longest run with no choice is a few tracks, so a wait stays under about 3 seconds.
 
 // EACH DEFAULT, ARGUED:
+//   lightMoves   by itself for somebody who scans; without it, touch the way, say it, or the arrow keys (../walk_light.js).
 //   light 2000   two seconds on each way: long enough to look and then press. AGAINST: slow for a quick player, who can touch an
 //                arrow instead.
 //   hint easy    the best way has a star at the easy level only: it is the puzzle at the others.
 //   sayAloud off as Fill the plate.
-export const DEFAULTS = Object.freeze({ level: 'easy', light: 2000, hint: 'easy', sounds: true, sayAloud: false, tripPoints: 2 });
+export const DEFAULTS = Object.freeze({ level: 'easy', lightMoves: 'auto', light: 2000, hint: 'easy', sounds: true, sayAloud: false, tripPoints: 2 });
 const SETTINGS = [
   ownScoreField({ level: 'essential', note: 'How many different postcards have been carried.' }),
   { key: 'level', label: 'Level', kind: 'choice', default: 'easy', level: 'essential',
     options: T.LEVEL_IDS.map((value) => ({ value, label: `${T.LEVELS[value].label}: ${T.LEVELS[value].houses} houses` })), note: 'Starts with the next trip.' },
+  scanField({ key: 'lightMoves', label: 'The ways to go light up in turn', on: 'Yes: a press sends the train the lit way',
+    off: 'No: touch the way, or use the arrow keys', level: 'essential' }),
   { key: 'light', label: 'Each way stays lit for', kind: 'choice', default: 2000, level: 'essential',
     options: [{ value: 1200, label: 'About 1 second' }, { value: 2000, label: '2 seconds' }, { value: 3500, label: '3 and a half seconds' }, { value: 6000, label: '6 seconds' },
       { value: 0, label: 'Until Next is pressed' }],
@@ -122,7 +128,7 @@ function placeBefore(m, p) {
 
 registerModule(
   { type: GAME, title: TITLE, core: 'new', routesSound: true,
-    description: 'Drive a little mail train with one press. Send it the way that is lit, bring everybody their postcard, and find '
+    description: 'Drive a little mail train. Choose the way it goes, bring everybody their postcard, and find '
       + 'the shortest way round.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS },
   (ctx) => {
@@ -141,12 +147,18 @@ registerModule(
     let trip = null, who = {};   // who: house -> person
     let route = [], from = 0, moveAt = 0;
     let card = null, news = [];  // the card just delivered; this trip's
-    let stars = 0, finale = false;
-    let carried = readCarried(null), kept = readCarried(null), trips = 0, sawEnd = false;
+    let stars = 0;
+    let finale = null;           // the train's own card, on the trip that ends a story
+    let carried = readCarried(null), kept = readCarried(null), trips = 0;
+    let sawEnd = 0;                          // how many stories' endings have been seen
     let reading = 0, cameFrom = 'cover';     // which postcard is being read again, and the page to go back to
     let lit = 0, turns = 0, resting = false, byHand = false;
+    let hand = false;            // the light shows because a key or a switch asked for it, not because it moves by itself
+    const lightMs = () => (whenScanning(ctx, cfg.lightMoves) ? Number(cfg.light) || 0 : 0);
+    const lightOn = () => hand || whenScanning(ctx, cfg.lightMoves);
+    const litNow = (i) => i === lit && !resting && lightOn();
     let timer = null, frame = null, touched = false, dead = false, hidden = false, drawnMap = '';
-    let score = null, ledger = null, tones = null, unSpeaker = null, lastSpeech = null;
+    let score = null, ledger = null, tones = null, unSpeaker = null, unHeard = null, lastSpeech = null;
     let rootEl = null;
 
     // ONE ROUND FOR ANOTHER GAME (row 2.774, mini_games.js): one trip, with the stars it always had. The last postcard stays up until
@@ -194,7 +206,7 @@ registerModule(
     function runLight() {
       stopLight();
       const n = choices().length;
-      const ms = Number(cfg.light) || 0;
+      const ms = lightMs();
       if (dead || hidden || resting || byHand || !ms || n < 2) return;
       timer = setT(() => {
         timer = null;
@@ -210,6 +222,7 @@ registerModule(
       const items = choices();
       lit = Math.max(0, items.findIndex((i) => (at ? i.key === at : i.best)));
       render(); runLight();
+      if (p === 'choose') goSaid(); else saidWays = [];
     }
 
     // ---- a trip --------------------------------------------------------------------------------------------------
@@ -221,7 +234,7 @@ registerModule(
         who = Object.fromEntries(m.houses.map((h, i) => [h, people[i]]));
       }
       trip = { ...T.newTrip(m), level };
-      route = [placeBefore(m, trip.place), { ...trip.place }]; from = 0; card = null; news = []; stars = 0; finale = false;
+      route = [placeBefore(m, trip.place), { ...trip.place }]; from = 0; card = null; news = []; stars = 0; finale = null;
       offer('choose');
     }
     function send(d) {
@@ -262,11 +275,12 @@ registerModule(
     function finish() {
       stars = T.starsFor(trip.gone, trip.map.best);
       trips += 1;
-      finale = !sawEnd && carriedCount(carried) === CARD_COUNT;
-      if (finale) sawEnd = true;
+      const told = storiesTold(carried);
+      finale = told > sawEnd ? LAST_CARDS[told - 1] : null;
+      if (finale) sawEnd = told;
       save();
       sound('done');
-      if (finale) say(cardWords(LAST_CARD));
+      if (finale) say(cardWords(finale));
       const per = Math.round(Number(cfg.tripPoints) || 0);
       if (per > 0 && ledger) {
         Promise.resolve(ledger.award({ amount: per, source: GAME, type: 'Play', tags: [GAME], note: `${TITLE}: a trip` }))
@@ -278,6 +292,34 @@ registerModule(
       try { state?.set?.({ carried, kept, trips, sawEnd, ...more }); } catch (err) { console.error('postcard_train: save', err); }
     }
 
+    // ---- said aloud: the way, in one word (Mike: "you just say like right, left, right") -----------------------
+    let saidWays = [], grammar = '';
+    const SAID = { choose: ['left', 'right', 'straight'], move: ['left', 'right', 'straight'], cover: ['set off'], done: ['next trip'] };
+    /** Only once somebody has pressed something here: a game nobody has started listens to nobody. */
+    function listen() {
+      const words = touched && !dead && !hidden ? SAID[phase] || [] : [];
+      if (words.join() === grammar) return;
+      grammar = words.join();
+      try { bus.publish(SPEECH_GRAMMAR_TOPIC, { source: GAME, instanceId: ctx.instanceId || null, phase: words.length ? phase : 'idle', open: !!words.length, several: phase === 'choose' || phase === 'move', words: words.length ? [...words, UNKNOWN_WORD] : [] }); }
+      catch { /* nobody listening */ }
+    }
+    function heard(p) {
+      if (dead || !grammar) return;
+      const t = String(p?.text || '').toLowerCase();
+      if (phase === 'cover' || phase === 'done') { if (SAID[phase].some((w) => t.includes(w))) activate(choices()[0]); return; }
+      const ways = t.match(/\b(left|right|straight)\b/g);
+      if (!ways) return;
+      saidWays = ways;
+      goSaid();
+    }
+    /** The next way said, taken where the train is waiting. One that cannot be gone ends the list: the rest would be wrong too. */
+    function goSaid() {
+      if (phase !== 'choose' || !saidWays.length) return;
+      const word = saidWays.shift();
+      const it = choices().find((i) => T.wayWord(trip.place, i.d).startsWith(word));
+      if (it) activate(it); else saidWays = [];
+    }
+
     // ---- presses -------------------------------------------------------------------------------------------------
     function wake() {
       if (!touched) { touched = true; try { tones?.resume(); } catch { /* quiet */ } }
@@ -286,6 +328,8 @@ registerModule(
       if (dead) return;
       wake();
       if (resting) { resting = false; turns = 0; render(); runLight(); return; }     // the light was out: show it first
+      // Nothing is lit yet. Where the train waits for a way, the first press shows the light; elsewhere it is the first button's.
+      if (!lightOn()) { hand = true; if (phase === 'choose') { render(); return; } }
       activate(choices()[lit]);
     }
     function activate(item) {
@@ -298,7 +342,7 @@ registerModule(
         cfg.level = T.LEVEL_IDS[(T.LEVEL_IDS.indexOf(T.levelOf(cfg.level)) + 1) % T.LEVEL_IDS.length];
         save({ level: cfg.level });
         offer(phase, 'level');                 // the light stays, so another press is the next level
-      } else if (item.key === 'story') { carried = readCarried(null); sawEnd = false; save(); offer('done'); }
+      } else if (item.key === 'story') { carried = readCarried(null); sawEnd = 0; finale = null; save(); offer('done'); }
       else if (item.key.startsWith('w:')) send(item.d);
       else if (item.key === 'cards') {
         cameFrom = phase;
@@ -322,7 +366,7 @@ registerModule(
       if (dead || !n) return;
       wake();
       byHand = true; stopLight();
-      if (resting) resting = false; else lit = (lit + by + n) % n;
+      if (resting) resting = false; else if (!lightOn()) hand = true; else lit = (lit + by + n) % n;
       render();
     }
 
@@ -361,7 +405,7 @@ registerModule(
       }
     }
     function waysHtml(items) {
-      return items.map((it, i) => ({ it, on: i === lit && !resting })).sort((a, b) => a.on - b.on).map(({ it, on }) => {
+      return items.map((it, i) => ({ it, on: litNow(i) })).sort((a, b) => a.on - b.on).map(({ it, on }) => {
         const to = T.goWay(trip.map, trip.place, it.d), [x, y] = middle(trip.map, to), d = legOf(trip.map, trip.place, to).d;
         const mark = it.best ? '<path class="pt-arrow" d="M0 -9l2.7 5.8 6.3.8-4.7 4.4 1.2 6.3L0 5.2l-5.5 3.1 1.2-6.3L-9 -2.4l6.3-.8z"/>'
           : `<path class="pt-arrow" transform="rotate(${it.d * 90})" d="M0 -8l7 8h-4v7h-6v-7h-4z"/>`;
@@ -378,19 +422,21 @@ registerModule(
       }
       const left = plural(trip.left.length, 'card');
       if (phase === 'move') return `${left} still to bring.`;
-      return Number(cfg.light) ? `${left} to bring. Press to go the way that is lit, or touch the way you want.` : `${left} to bring. Next moves the light and Select goes, or touch the way you want.`;
+      if (!lightOn()) return `${left} to bring. Touch the way you want to go.`;
+      return lightMs() ? `${left} to bring. Press to go the way that is lit, or touch the way you want.` : `${left} to bring. Next moves the light and Select goes, or touch the way you want.`;
     }
     const cardHtml = (c, to) => `<blockquote class="pt-card"><header>Dear ${esc(to)},</header><p>${esc(c.text)}</p><footer>${esc(personOf(c.from) ? `${personOf(c.from).name}, ${personOf(c.from).who}` : c.from)}</footer></blockquote>`;
-    const btnsHtml = (items) => `<div class="pt-btns">${items.map((i, k) => `<button type="button" class="pt-btn" data-key="${i.key}"${k === lit && !resting ? ' data-on="1"' : ''}>${esc(i.label)}</button>`).join('')}</div>`;
+    const btnsHtml = (items) => `<div class="pt-btns">${items.map((i, k) => `<button type="button" class="pt-btn" data-key="${i.key}"${litNow(k) ? ' data-on="1"' : ''}>${esc(i.label)}</button>`).join('')}</div>`;
     function render() {
       if (dead || !rootEl) return;
+      listen();
       const items = choices(), n = carriedCount(carried);
       rootEl.dataset.phase = phase;
       const tally = `Postcards carried: ${n} of ${CARD_COUNT}`;
       if (phase === 'cover') {
         drawnMap = '';
         rootEl.innerHTML = `<div class="pt-cover"><div class="pt-tally" aria-hidden="true">${poolSvg('tally', { animated: false })}</div><div><h2 class="pt-title">${TITLE}</h2>`
-          + `<p class="pt-say" role="status">${resting ? 'Press when you are ready.' : 'There is mail for everybody along the line. The ways to go light up in turn. Press, and the train goes that way.'}</p>`
+          + `<p class="pt-say" role="status">${resting ? 'Press when you are ready.' : `There is mail for everybody along the line. ${lightMs() ? 'The ways to go light up in turn. Press, and the train goes that way.' : 'When the train stops, choose the way it goes.'}`}</p>`
           + `${btnsHtml(items)}${n ? `<p class="pt-score">${tally}</p>` : ''}</div></div>`;
       } else if (phase === 'read') {
         drawnMap = '';
@@ -410,7 +456,7 @@ registerModule(
         if (line.textContent !== words) line.textContent = words;
         const own = showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
         const show = (sel, html) => { const el = rootEl.querySelector(sel); if (el.innerHTML !== html && el.dataset.was !== html) { el.innerHTML = html; el.dataset.was = html; } };
-        show('[data-top]', finale && phase === 'done' ? cardHtml(LAST_CARD, 'Mail Train') : card ? cardHtml(card, personOf(card.to).name) : '');
+        show('[data-top]', finale && phase === 'done' ? cardHtml(finale, 'Mail Train') : card ? cardHtml(card, personOf(card.to).name) : '');
         show('[data-stars]', phase === 'done' ? `<div class="pt-stars" role="img" aria-label="${plural(stars, 'star')} of 3">${[1, 2, 3].map((k) => starSvg(k <= stars)).join('')}</div>` : '');
         show('[data-low]', phase === 'done' ? btnsHtml(items) : own ? `<p class="pt-score" data-score>Tracks: ${trip.gone}. ${tally}</p>` : '');
       }
@@ -420,6 +466,7 @@ registerModule(
     function onClick(e) {
       const el = e.target instanceof Element ? e.target : null;
       if (!el || !mount.contains(el)) return;
+      if (e.detail) hand = false;
       const btn = el.closest('[data-key]');
       if (btn) { activate(choices().find((i) => i.key === btn.dataset.key)); return; }
       const svg = el.closest('.pt-map')?.querySelector('svg');
@@ -434,7 +481,7 @@ registerModule(
         }).sort((a, b) => a[0] - b[0])[0];
         if (near && near[0] < 45) { activate(near[1]); return; }
       }
-      if (phase === 'choose' || resting) press();
+      if ((phase === 'choose' && lightOn()) || resting) press();
     }
     function onKey(e) {
       if (dead || e.repeat || e.altKey || e.ctrlKey || e.metaKey) return;
@@ -450,7 +497,7 @@ registerModule(
     }
 
     return {
-      __probe: () => ({ phase, lit, items: choices(), resting, byHand, trip, who: { ...who }, card, news: [...news], stars, finale, carried: { ...carried }, kept: { ...kept }, reading, trips, sawEnd,
+      __probe: () => ({ phase, lit, items: choices(), resting, byHand, hand, trip, who: { ...who }, card, news: [...news], stars, finale, carried: { ...carried }, kept: { ...kept }, reading, trips, sawEnd,
         cfg: { ...cfg }, ticking: timer != null, moving: frame != null }),
       init() {
         ensureBrickFaceStyle();
@@ -471,7 +518,7 @@ registerModule(
           for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
           next.level = T.levelOf(next.level);
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
-          const wasLight = cfg.light;
+          const wasLight = lightMs();
           cfg = next;
           // What was saved may arrive after the panel opens, or from another screen: the further along of the two is kept,
           // unless the postcards were started over (then what is saved has none).
@@ -483,8 +530,8 @@ registerModule(
           const was = readCarried(s.kept);
           kept = Object.fromEntries(PEOPLE.map((p) => [p.id, Math.max(kept[p.id], was[p.id], carried[p.id])]));
           trips = Math.max(trips, Math.floor(Number(s.trips) || 0));
-          if (s.sawEnd !== undefined) sawEnd = !!s.sawEnd;
-          if (cfg.light !== wasLight) { byHand = false; runLight(); }
+          if (s.sawEnd !== undefined) sawEnd = Math.min(LAST_CARDS.length, Math.floor(Number(s.sawEnd) || 0));   // `true`, from when there was one story, is 1
+          if (lightMs() !== wasLight) { byHand = false; runLight(); }
         };
         apply(state?.get?.() || {});
         unSpeaker = followPanelSpeaker(state, () => [tones]);
@@ -492,13 +539,15 @@ registerModule(
         for (const t of ['select', 'launch']) bus.subscribe(`${GAME}/${t}`, () => press());
         bus.subscribe(`${GAME}/next`, () => moveLight(1));
         bus.subscribe(`${GAME}/prev`, () => moveLight(-1));
+        unHeard = bus.subscribe(SPEECH_ANSWER_TOPIC, heard);
         if (round) newTrip(); else offer('cover');         // for a round somebody already pressed Play
       },
       onResize() { render(); },
-      onHide() { hidden = true; stopLight(); try { state?.flush?.(); } catch { /* nothing to do */ } },
+      onHide() { hidden = true; stopLight(); listen(); try { state?.flush?.(); } catch { /* nothing to do */ } },
       onShow() { hidden = false; render(); runLight(); },
       destroy() {
         dead = true;
+        listen(); unHeard?.();
         stopLight();
         if (frame != null) { try { clock.cancel(frame); } catch { /* gone */ } frame = null; }
         mount.removeEventListener('click', onClick);

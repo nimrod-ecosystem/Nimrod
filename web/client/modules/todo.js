@@ -275,8 +275,6 @@ const STYLE = `
 .td-board[data-td-surface="clear"] .td-col{background:transparent}
 .td-board[data-td-surface="clear"] .td-col .td-btn{background:transparent}
 .td-sub{margin:6px 0 0 1.4em}
-.td-btn{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);
-  color:var(--text);font:inherit;cursor:pointer;text-align:left}
 .td-task{display:flex;gap:10px;align-items:flex-start;width:100%}
 .td-task[aria-pressed="true"] .td-words{text-decoration:line-through;color:var(--text-muted)}
 .td-box{flex:none;font-size:1.2em;line-height:1.1}
@@ -450,7 +448,7 @@ registerModule(
           <span class="td-words">${esc(r.title)}</span>
           <span class="td-meta">${esc(describe(r))}</span>
           ${slots.length ? `<span class="td-slots">${slots.join('')}</span>` : ''}
-          <button type="button" class="td-btn" data-td-run="${esc(key)}">Start${r.steps.length ? '' : ' and record it'}</button>
+          <button type="button" class="n-btn is-soft is-left td-btn" data-td-run="${esc(key)}">Start${r.steps.length ? '' : ' and record it'}</button>
           ${steps}
         </div></li>`;
     }
@@ -465,10 +463,10 @@ registerModule(
         ${intro}
         ${s ? `<p class="td-step" data-td-steptext>${esc(s.text)}</p>${s.notes.map((x) => `<p class="td-note">${esc(x)}</p>`).join('')}` : ''}
         <div class="td-run-btns">
-          ${s ? `<button type="button" class="td-btn" data-td-step="done">Done</button>
-          <button type="button" class="td-btn" data-td-step="skip">Skip</button>
-          <button type="button" class="td-btn" data-td-step="stop">Stop for now</button>`
-    : '<button type="button" class="td-btn" data-td-step="finish">Record it as done</button>'}
+          ${s ? `<button type="button" class="n-btn is-soft is-left td-btn" data-td-step="done">Done</button>
+          <button type="button" class="n-btn is-soft is-left td-btn" data-td-step="skip">Skip</button>
+          <button type="button" class="n-btn is-soft is-left td-btn" data-td-step="stop">Stop for now</button>`
+    : '<button type="button" class="n-btn is-soft is-left td-btn" data-td-step="finish">Record it as done</button>'}
         </div></div>`;
     }
 
@@ -501,9 +499,9 @@ registerModule(
       ].filter(Boolean).join(' · ');
       // Waiting for a check: the checker's two answers, beside the task (the box itself still unticks nothing here).
       const checkRow = !t.done && t.status === 'check' ? `<div class="td-check" data-td-checkrow="${esc(key)}">
-          <button type="button" class="td-btn" data-td-checked="${esc(key)}">Checked: it is done</button>
+          <button type="button" class="n-btn is-soft is-left td-btn" data-td-checked="${esc(key)}">Checked: it is done</button>
           <input type="text" maxlength="300" data-td-why="${esc(key)}" aria-label="What to fix" placeholder="What to fix">
-          <button type="button" class="td-btn" data-td-sendback="${esc(key)}">Send back</button></div>` : '';
+          <button type="button" class="n-btn is-soft is-left td-btn" data-td-sendback="${esc(key)}">Send back</button></div>` : '';
       // The done filter reaches sub-tasks too (as "Done tasks" always did); a task shown for a sub-task that matched has its
       // fold open, so what was found is in sight.
       const kids = t.children.filter((c) => view.done !== 'open' || !c.done);
@@ -517,7 +515,7 @@ registerModule(
       const cues = boardNow ? cuesFor(cueTask(t), { today: now() }) : [];
       const ics = cues.length ? `<span class="td-ics" data-td-cues="${cues.map((c) => c.kind).join(' ')}">${cues.map((c) => `<span title="${esc(cueLabel(cueTask(t), c))}">${cueIcon(c.kind)}</span>`).join('')}</span>` : '';
       return `<li data-td-task="${esc(key)}">
-        <button type="button" class="td-btn td-task" data-td-tick="${esc(key)}" aria-pressed="${t.done}">
+        <button type="button" class="n-btn is-soft is-left td-btn td-task" data-td-tick="${esc(key)}" aria-pressed="${t.done}">
           <span class="td-box" aria-hidden="true">${t.done ? '☑' : '☐'}</span>
           <span><span class="td-words">${esc(t.text)}</span>${meta ? `<span class="td-meta">${meta}</span>` : ''}</span>${ics}
         </button>${checkRow}${inner}</li>`;
@@ -556,11 +554,11 @@ registerModule(
       headEl.hidden = false;
       headEl.textContent = listName();
       const addRow = `<form class="td-add" data-td-add><input type="text" name="words" maxlength="300"
-          aria-label="A new task" placeholder="A new task"><button type="submit" class="td-btn">Add</button></form>`;
+          aria-label="A new task" placeholder="A new task"><button type="submit" class="n-btn is-soft is-left td-btn">Add</button></form>`;
       let body = '';
       let doc = null;
       const note = unsaved ? `<p class="td-say is-late" data-td-say="unsaved">The run of ${esc(unsaved.title)} could not be saved.
-          <button type="button" class="td-btn" data-td-retry>Try saving it again</button></p>`
+          <button type="button" class="n-btn is-soft is-left td-btn" data-td-retry>Try saving it again</button></p>`
         : said ? `<p class="td-say" data-td-say="saved">${esc(said)}</p>` : '';
       if (read.state === 'none' && !canPickFolder()) {
         // Phones (Android and iPhone browsers) cannot open a folder at all: saying "choose one" there would send somebody
@@ -572,7 +570,7 @@ registerModule(
           chosen yet. Choose one in the settings menu: This screen, “Your own folders”.</p>`;
       } else if (read.state === 'ask') {
         body = `<p class="td-say" data-td-say="ask">The browser wants your Nimrod folder allowed again.</p>
-          <button type="button" class="td-btn" data-td-allow>Allow the folder again</button>`;
+          <button type="button" class="n-btn is-soft is-left td-btn" data-td-allow>Allow the folder again</button>`;
       } else if (read.state === 'too-big' || read.state === 'error') {
         body = `<p class="td-say" data-td-say="${esc(read.state)}">The list ${esc(listFileName(listName()))} could not be read${read.state === 'too-big' ? ': it is over a megabyte' : ''}.</p>`;
       } else {
@@ -589,7 +587,7 @@ registerModule(
         const narrowed = !!queryWords(view.q).length || ['owner', 'by', 'done', 'priority'].some((k) => view[k] !== base[k]);
         const narrowRow = narrowed && doc.tasks.length ? `<p class="td-say td-narrowed" data-td-narrowed="${shown.length}">${shown.length
           ? `Showing ${shown.length} of ${doc.tasks.length}` : 'Nothing matches'}${queryWords(view.q).length ? ` for “${esc(view.q.trim())}”` : ''}
-          <button type="button" class="td-btn" data-td-clear>Back to the usual</button></p>` : '';
+          <button type="button" class="n-btn is-soft is-left td-btn" data-td-clear>Back to the usual</button></p>` : '';
         const left = doc.tasks.filter((t) => !t.done).length;
         // (note JZ 4 c) "I have 30 minutes": shown when any task has an estimate; the answer lists what fits.
         const all = []; const walkA = (ts) => { for (const x of ts) { all.push(x); walkA(x.children); } }; walkA(doc.tasks);
@@ -597,7 +595,7 @@ registerModule(
         const fits = fitMin ? fitsIn(all, fitMin) : [];
         const fitRow = timed ? `<form class="td-add" data-td-fit><label class="td-say" style="margin:0;align-self:center" for="td-fit-${esc(instanceId)}">I have</label>
             <input type="number" min="1" max="1440" step="1" id="td-fit-${esc(instanceId)}" name="min" value="${fitMin || ''}" aria-label="Minutes I have" style="max-width:6em">
-            <button type="submit" class="td-btn">minutes: what fits?</button></form>
+            <button type="submit" class="n-btn is-soft is-left td-btn">minutes: what fits?</button></form>
           ${fitMin ? `<p class="td-say" data-td-fits="${fits.length}">${fits.length ? `Fits in ${fitMin} minutes: ${fits.slice(0, FIT_SHOWN).map((t) => `${esc(t.text)} (about ${esc(minWords(t.estimate))}${t.estimateGuess ? ', a guess' : ''})`).join('; ')}`
             : `Nothing with an estimate fits in ${fitMin} minutes.`}</p>` : ''}` : '';
         boardNow = cfg.look === 'board';

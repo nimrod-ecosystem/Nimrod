@@ -114,7 +114,7 @@ const SETTINGS = [
   { key: 'cols', label: 'How many bricks across', kind: 'choice', default: 24, level: 'standard',
     options: [{ value: 16, label: '16: big bricks' }, { value: 24, label: '24' }, { value: 32, label: '32' }, { value: 48, label: '48: fine detail' }],
     note: 'Starts with the next picture.' },
-  { key: 'palette', label: 'Brick colors', kind: 'choice', default: 'theme', level: 'standard',
+  { key: 'palette', themed: 'theme', label: 'Brick colors', kind: 'choice', default: 'theme', level: 'standard',
     options: [{ value: 'theme', label: 'The theme\'s five brick colors' }, { value: 'all', label: 'Every brick color, from every theme' }] },
   { key: 'stretch', label: 'Fit the picture\'s light and dark to the colors', default: true, level: 'advanced',
     onLabel: 'Yes: faces and shapes stay clear', offLabel: 'No: each cell takes its nearest color as it is' },

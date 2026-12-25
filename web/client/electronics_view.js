@@ -20,11 +20,15 @@
 // A BUZZER draws its sound as rings, so it can be seen by somebody who cannot hear it or has the sound off. The sound itself
 // is the module's (`onSound`), because the speaker is the screen's.
 //
+// *** THE GAME PATH. ***  With the path's program, a row of squares stands above the hand: pressing one puts the piece there, and
+// a square glows only when the drawn LED for it really lights, in that LED's color. It is the screen's half of "the light on the
+// board and the glow on the screen are the same thing", with the bench's board standing in for a real one.
+//
 // COLORS: a breadboard is white, an ESP32 board is black and a red wire is red whatever the theme, because the point is to
 // recognise the real one. Everything round the drawing (buttons, words, the ring) is the theme's.
 
 import {
-  PITCH, ESP_TOP, ESP_BOTTOM, BOARDS, PART_TYPES, PROGRAMS, OUT_PINS, IN_PINS, BTN_PINS, WIRE_COLOURS, LED_COLOURS, EXAMPLES, GOALS,
+  PITCH, ESP_TOP, ESP_BOTTOM, BOARDS, PART_TYPES, PROGRAMS, PATH_PINS, PATH_REAL, OUT_PINS, IN_PINS, BTN_PINS, WIRE_COLOURS, LED_COLOURS, EXAMPLES, GOALS,
   pointsOf, sizeOf, nearestPoint, stepPoint, pinLabel, ohmWords, createEditor, simulate, explain, goalsMet, sketchFor,
 } from './circuit.js';
 import { createControlWalk } from './control_walk.js';
@@ -41,12 +45,12 @@ const CSS = `
 .el:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:-3px}
 .el *{box-sizing:border-box}
 .el [hidden]{display:none !important}
-.el-in{display:grid;gap:.4rem;height:100%;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.1fr) auto minmax(0,1fr)}
+.el-in{display:grid;gap:.4rem;height:100%;min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(min(11rem,40cqh),1.1fr) auto minmax(0,1fr)}
 @container (min-aspect-ratio: 5/4){
   .el-in{grid-template-columns:minmax(0,1.6fr) minmax(15rem,1fr);grid-template-rows:auto minmax(0,1fr)}
   .el-board{grid-row:1 / span 2}
 }
-.el-board{min-height:0;min-width:0;overflow:auto;border-radius:10px;background:var(--surface);cursor:pointer;display:flex}
+.el-board{min-height:0;min-width:0;overflow:auto;border-radius:10px;background:var(--surface);cursor:pointer;display:flex;container-type:size}
 .el-board>svg{display:block;margin:auto;width:100%;height:100%;min-width:var(--el-min, 0)}
 .el-board [data-cap]{cursor:pointer;touch-action:none}
 .el-now{min-width:0}
@@ -63,6 +67,10 @@ const CSS = `
 .el-btn.is-scan{outline:4px solid var(--scan-ring, var(--focus, currentColor));outline-offset:2px}
 .el-dot{display:inline-block;width:.9em;height:.9em;border-radius:50%;margin-right:.35em;vertical-align:-.1em;border:1px solid currentColor}
 .el-row input[type=range]{flex:1 1 6rem;min-width:5rem;min-height:44px;accent-color:var(--accent)}
+.el-sq{position:relative;flex:1 1 3rem;max-width:5rem;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2rem}
+.el-sq i{width:1.1rem;height:1.1rem;border-radius:50%;border:2px solid currentColor}
+.el-sq.is-lit{box-shadow:0 0 0 3px var(--el-glow),0 0 16px 4px var(--el-glow)}
+.el-sq.is-lit i{background:var(--el-glow)}
 .el-list{margin:0;padding-left:1.2em;flex-basis:100%}
 .el-code{flex-basis:100%;margin:0;padding:.5rem;overflow:auto;border:1px solid var(--el-edge);border-radius:8px;background:var(--surface);
   color:var(--text);font:.85rem/1.4 ui-monospace,Consolas,monospace;user-select:text}
@@ -188,7 +196,8 @@ export function mountCircuitView(host, opts = {}) {
   ensureStyle(doc);
   const ed = createEditor(opts.build);
   let cursor = 'bb:f9';
-  let dead = false; let timer = 0; let touch = false; let codeOpen = false; let said = '';
+  let dead = false; let timer = 0; let touch = false; let codeOpen = false; let realOpen = false; let said = '';
+  let square = 0;                                             // where the piece is on the path
   let held = {}; let capped = null; let onCap = false;      // buttons being pressed; the one a pointer is on
   const startedAt = performance.now();
   const btn = (act, label, extra = '') => `<button type="button" class="el-btn" data-act="${act}"${extra}>${label}</button>`;
@@ -197,6 +206,9 @@ export function mountCircuitView(host, opts = {}) {
     + '<div class="el-board" data-board role="img"></div>'
     + '<div class="el-now"><p class="el-say" data-say role="status" aria-live="polite"></p><p class="el-why" data-why></p></div>'
     + '<div class="el-side">'
+    + `<div class="el-row" data-path hidden><p class="el-lab">The path. Press a square to put the piece there.</p>${PATH_PINS.map((p, i) => btn(`sq:${i}`, `${i + 1}<i></i>`).replace('el-btn', 'el-btn el-sq')).join('')}`
+    + `${btn('real', '')}<div data-real hidden><p>For the real one, once it works here. Nobody has built this one yet.</p><ul class="el-list">${PATH_REAL.parts.map((p) => `<li><b>${p.n} × ${p.what}.</b> ${p.note}</li>`).join('')}</ul>`
+    + `<ol class="el-list">${PATH_REAL.steps.map((t) => `<li>${t}</li>`).join('')}</ol></div></div>`
     + `<div class="el-row"><p class="el-lab">In your hand</p>${Object.entries(PART_TYPES).map(([k, t]) => btn(`tool:${k}`, t.label)).join('')}${btn('tool:remove', 'Take away')}</div>`
     + '<div class="el-row" data-kinds></div>'
     + `<div class="el-row"><p class="el-lab">Where: <span data-where></span></p>${btn('left', '←', ' aria-label="Left"')}${btn('up', '↑', ' aria-label="Up"')}${btn('down', '↓', ' aria-label="Down"')}${btn('right', '→', ' aria-label="Right"')}${btn('here', 'Use this hole')}</div>`
@@ -204,7 +216,7 @@ export function mountCircuitView(host, opts = {}) {
     + '<div data-knobs></div>'
     + '<div data-soundrow></div>'
     + `<div class="el-row"><p class="el-lab">What the ESP32 does</p>${Object.entries(PROGRAMS).map(([k, p]) => btn(`job:${k}`, p.label)).join('')}</div>`
-    + `<div class="el-row"><p class="el-lab">It drives pin <span data-out></span></p>${btn('out-', '◀ Pin', ' aria-label="Previous pin to drive"')}${btn('out+', 'Pin ▶', ' aria-label="Next pin to drive"')}</div>`
+    + `<div class="el-row" data-outrow><p class="el-lab">It drives pin <span data-out></span></p>${btn('out-', '◀ Pin', ' aria-label="Previous pin to drive"')}${btn('out+', 'Pin ▶', ' aria-label="Next pin to drive"')}</div>`
     + `<div class="el-row" data-inrow><p class="el-lab">It reads the <span data-reads></span> on pin <span data-in></span></p>${btn('in-', '◀ Pin', ' aria-label="Previous pin to read"')}${btn('in+', 'Pin ▶', ' aria-label="Next pin to read"')}</div>`
     + `<div class="el-row">${btn('undo', '↶ Undo')}${btn('redo', '↷ Redo')}${btn('board', '')}</div>`
     + '<div class="el-row"><p class="el-lab">What is happening</p><ul class="el-list" data-report></ul></div>'
@@ -218,7 +230,7 @@ export function mountCircuitView(host, opts = {}) {
   const walk = createControlWalk(root, { selector: 'button' });
 
   function tell(t) { said = t; $('[data-say]').textContent = t; }
-  function sim() { return simulate(ed.get(), { held, atMs: performance.now() - startedAt, minBlinkMs: opts.minBlinkMs?.() || 0 }); }
+  function sim() { return simulate(ed.get(), { held, square, atMs: performance.now() - startedAt, minBlinkMs: opts.minBlinkMs?.() || 0 }); }
 
   /** The lights, now; and again at the next change when something blinks. Nothing else is redrawn. */
   function light(s = sim()) {
@@ -229,6 +241,14 @@ export function mountCircuitView(host, opts = {}) {
     }
     for (const [id, b] of Object.entries(s.buzzers)) boardEl.querySelector(`[data-sound="${id}"]`)?.setAttribute('opacity', b.sounding ? 1 : 0);
     for (const el of boardEl.querySelectorAll('[data-press]')) el.setAttribute('r', held[el.dataset.press] ? 4.6 : 6);
+    s.squares.forEach((ids, i) => {
+      const el = $(`[data-act="sq:${i}"]`);
+      const led = i === s.square && ids.length ? ed.get().parts.find((p) => p.id === ids[0]) : null;
+      el.classList.toggle('is-lit', !!led);
+      if (led) el.style.setProperty('--el-glow', LED_COLOURS[led.kind].css);
+      el.setAttribute('aria-pressed', String(i === s.square));
+      el.setAttribute('aria-label', `Square ${i + 1}, pin ${pinLabel(PATH_PINS[i])}${i === s.square ? `: the piece is here, ${led ? 'lit' : 'no light'}` : ''}`);
+    });
     const loud = Math.max(0, ...Object.values(s.buzzers).map((b) => b.loud));
     opts.onSound?.({ on: loud > 0, loud, any: Object.keys(s.buzzers).length > 0 });
     if (s.periodMs && (Object.keys(s.leds).length || Object.keys(s.buzzers).length)) {
@@ -293,7 +313,9 @@ export function mountCircuitView(host, opts = {}) {
     const b = ed.get();
     boardEl.innerHTML = circuitSvg(b, { cursor, pending: ed.pending() });
     // The bigger board scrolls sideways before its holes get closer than on the small one at phone width.
-    boardEl.style.setProperty('--el-min', b.board === 'half' ? '34rem' : '0');
+    // No wider than the drawing is at the panel's height, or it would scroll through empty space.
+    const { w, h } = sizeOf(b.board);
+    boardEl.style.setProperty('--el-min', b.board === 'half' ? `min(34rem, ${Math.round((w / h) * 100)}cqh)` : '0');
   }
   function render() {
     if (dead) return;
@@ -322,6 +344,10 @@ export function mountCircuitView(host, opts = {}) {
     $('[data-in]').textContent = pinLabel(reads === 'button' ? b.program.btn : b.program.in);
     $('[data-reads]').textContent = reads || '';
     $('[data-inrow]').hidden = !reads;
+    $('[data-path]').hidden = b.program.job !== 'square';
+    $('[data-outrow]').hidden = b.program.job === 'square';      // the path has its own pins, one a square
+    $('[data-real]').hidden = !realOpen;
+    $('[data-act="real"]').textContent = realOpen ? 'Hide the parts list' : 'Parts for the real one';
     for (const el of root.querySelectorAll('[data-act^="job:"]')) el.setAttribute('aria-pressed', String(el.dataset.act === `job:${b.program.job}`));
     $('[data-act="undo"]').disabled = !ed.canUndo();
     $('[data-act="redo"]').disabled = !ed.canRedo();
@@ -371,7 +397,12 @@ export function mountCircuitView(host, opts = {}) {
     else if (act === 'board') {
       ok = ed.setBoard(before.board === 'mini' ? 'half' : 'mini');
       tell(ok ? `${BOARDS[ed.get().board].label}.` : 'Something is in a hole the small one does not have. Take it away first.');
-    } else if (act === 'code') codeOpen = !codeOpen;
+    } else if (verb === 'sq') {
+      square = Number(arg);
+      const lit = sim().squares[square]?.length;
+      tell(`The piece is on square ${square + 1}. ${lit ? 'Its light is on.' : 'It has no light yet.'}`);
+    } else if (act === 'real') realOpen = !realOpen;
+    else if (act === 'code') codeOpen = !codeOpen;
     else if (act === 'letGo') { ok = ed.letGo(); if (ok) tell(`Let go. ${ed.prompt()}`); }
     else ok = !!opts.onAct?.(act);
     if (ed.get() !== before) held = {};       // parts are numbered again after a change, so no button is still down
@@ -439,9 +470,9 @@ export function mountCircuitView(host, opts = {}) {
 
   return {
     el: root, editor: ed, walk, press, render, tell,
-    cursor: () => cursor, say: () => said, sim,
+    cursor: () => cursor, square: () => square, say: () => said, sim,
     held: () => held,
-    load(b) { ed.load(b); held = {}; render(); },
+    load(b) { ed.load(b); held = {}; square = 0; render(); },
     /** Off the screen: nothing blinks where nobody can see it. */
     pause() { clearTimeout(timer); opts.onSound?.({ on: false, loud: 0, any: false }); },
     destroy() { dead = true; clearTimeout(timer); win.removeEventListener('pointerup', onUp); win.removeEventListener('pointercancel', onUp); walk.destroy(); host.innerHTML = ''; },

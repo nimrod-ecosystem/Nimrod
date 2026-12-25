@@ -137,7 +137,7 @@ export const CAST_PARTS = Object.freeze([WHO_PART, ...CLOTHES_PARTS]);
 const TILE_CROP = { hair: 'head', beard: 'head', glasses: 'head', outfit: 'tall', hat: 'hat', top: 'top', pants: 'pants', shoes: 'shoes',
   accessory: 'accessory', hold: 'hold', pose: 'tall', who: 'tall' };
 // The parts with things to earn (unlockables.js), and the kind their keys have there.
-const EARN_KIND = { hold: 'hold' };
+const EARN_KIND = { hold: 'hold', hat: 'wear', top: 'wear', pants: 'wear', shoes: 'wear', accessory: 'wear' };
 
 registerModule(
   { type: 'avatar', title: 'Avatar maker', core: 'new',

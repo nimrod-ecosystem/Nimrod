@@ -97,7 +97,7 @@ class Register(unittest.TestCase):
     # Mike, 2026-12-24: "is there already a timer? Is there already a scoreboard?" The everyday word finds the part, first.
     def test_the_everyday_word_finds_the_part(self):
         for word, file in (('timer', 'modules/clock.js'), ('timers', 'modules/clock.js'), ('scoreboard', 'score_source.js'),
-                           ('button', 'modules.css'), ('settings menu', 'settings.js'), ('dropdown', 'choice_picker.js'),
+                           ('button', 'buttons.css'), ('settings menu', 'settings.js'), ('dropdown', 'choice_picker.js'),
                            ('slider', 'settings_fields.js'), ('toast', 'live_notices.js'), ('are you sure', 'ask_in_place.js')):
             hits = register.find(self.reg, word.split())
             files = [r['file'] for kind, r in hits if kind == 'parts']

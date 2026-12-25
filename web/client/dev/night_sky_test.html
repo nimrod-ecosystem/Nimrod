@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>night_sky — the real sky over this place — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:fixed;left:0;top:0;opacity:0;pointer-events:none}
+</style>
+</head>
+<body>
+<h1>night_sky — round two of the jam, 2026-12-25</h1>
+<p>Where things are is held to somebody else's answers, not to this code's own: NASA JPL's Horizons (read 2026-12-24, for 40.7 north, 74.0 west),
+and worked examples from Jean Meeus, <i>Astronomical Algorithms</i>. Then the panel.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div>
+<script type="module">
+import '../modules/night_sky.js';
+import { mountModule, getManifest } from '../module.js';
+import { fieldsFor } from '../settings_fields.js';
+import { auditFields } from '../settings_audit.js';
+import { createBus } from '../bus.js';
+import { MODULE_VERBS } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { HEALTH_EXPECT } from '../health.js';
+import * as N from '../night_sky.js';
+import { STARS, LINES } from '../night_sky_stars.js';
+import { camera, toward, draw } from '../night_sky_draw.js';
+import { placeOfZone, placeOfDevice, ZONE_PLACES } from '../zone_places.js';
+import { SKY_TYPE, SKY_DEFAULTS, SKY_SETTINGS, skyConfig, typedPlace } from '../modules/night_sky.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => { failed++; out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  uncaught: ' + (e.error?.stack || e.message) })); });
+
+const NY = { lat: 40.7, lon: -74 }, SYDNEY = { lat: -33.9, lon: 151.2 };
+const WHEN = ['2026-01-01T00:00Z', '2026-06-08T18:00Z', '2026-12-25T02:00Z', '2027-04-05T06:00Z', '2031-02-02T12:00Z', '2034-02-07T00:00Z'].map((s) => Date.parse(s));
+// Body, which moment, direction, height: Horizons quantity 4 (as seen from the place, without the bending of the air).
+const JPL = [
+  ['sun', 0, 261.081568, -25.949747],
+  ['sun', 1, 222.395977, 67.559131],
+  ['sun', 2, 281.511081, -49.44796],
+  ['sun', 3, 20.413062, -41.235388],
+  ['sun', 4, 110.802491, -1.729137],
+  ['sun', 5, 266.07001, -19.317114],
+  ['moon', 0, 103.249711, 55.574263],
+  ['moon', 1, 276.062483, -10.462506],
+  ['moon', 2, 88.000986, 37.350001],
+  ['moon', 3, 47.583244, -38.355132],
+  ['moon', 4, 340.852073, -25.995788],
+  ['moon', 5, 72.236076, -20.697066],
+  ['mercury', 0, 268.049471, -36.291354],
+  ['mercury', 1, 151.765572, 72.465604],
+  ['mercury', 2, 284.034265, -53.668616],
+  ['mercury', 3, 49.345448, -42.839643],
+  ['mercury', 4, 122.339819, 3.284329],
+  ['mercury', 5, 265.775685, -9.844372],
+  ['venus', 0, 261.383468, -27.376291],
+  ['venus', 1, 124.123236, 63.517729],
+  ['venus', 2, 9.24616, -62.742764],
+  ['venus', 3, 63.956246, -38.142881],
+  ['venus', 4, 89.461816, -15.619834],
+  ['venus', 5, 261.799766, -12.173884],
+  ['mars', 0, 259.041371, -24.576348],
+  ['mars', 1, 255.159266, 40.402795],
+  ['mars', 2, 67.054191, -8.820198],
+  ['mars', 3, 267.525428, 30.116829],
+  ['mars', 4, 206.181776, 33.022894],
+  ['mars', 5, 244.087939, 36.752218],
+  ['jupiter', 0, 75.090935, 16.704602],
+  ['jupiter', 1, 125.512542, 61.710459],
+  ['jupiter', 2, 73.545035, 1.546954],
+  ['jupiter', 3, 269.916378, 26.254738],
+  ['jupiter', 4, 157.244153, 23.247274],
+  ['jupiter', 5, 256.828672, 3.280526],
+  ['saturn', 0, 218.43002, 38.247218],
+  ['saturn', 1, 265.979509, 9.20318],
+  ['saturn', 2, 233.991796, 35.53424],
+  ['saturn', 3, 17.143055, -43.135248],
+  ['saturn', 4, 358.016751, -30.548371],
+  ['saturn', 5, 103.109612, 48.987117],
+];
+const JPL_LIT = [91.62, 47.4, 98.18, 3.33, 78.28, 87.08];
+const near = (a, b, d) => Math.abs(a - b) <= d;
+const iso = (ms) => new Date(ms).toISOString();
+
+try {
+  section('*** where things are, against NASA ***');
+  {
+    const off = {};
+    for (const [id, k, az, alt] of JPL) off[id] = Math.max(off[id] || 0, N.apart(N.bodyAltAz(id, WHEN[k], NY), { alt, az }));
+    // A finger held out at arm's length covers about two degrees.
+    for (const [id, d] of Object.entries(off)) check(`${id}: never more than ${id === 'moon' ? 0.3 : 0.1} of a degree out, on six dates to 2034`, d <= (id === 'moon' ? 0.3 : 0.1), `${d.toFixed(3)}`);
+    const lit = WHEN.map((t) => N.moonLit(t) * 100);
+    check('how much of the moon is lit, to one percent', lit.every((v, i) => near(v, JPL_LIT[i], 1)), `${lit.map((v) => v.toFixed(1))} / ${JPL_LIT}`);
+  }
+
+  section('against worked examples');
+  {
+    const p = N.altAz(347.3193375, -6.719892, Date.parse('1987-04-10T19:21:00Z'), { lat: 38.921389, lon: -77.065556 });
+    check('height and direction (Meeus 13.b: 15.125 high, 248.034 round)', near(p.alt, 15.125, 0.02) && near(p.az, 248.034, 0.02), JSON.stringify(p));
+    const d = N.drift({ ra: 41.054063, dec: 49.22775 }, Date.parse('2028-11-13T04:33:00Z'));
+    check('the axis’s drift (Meeus 21.b: 41.547, 49.348)', near(d.ra, 41.547, 0.01) && near(d.dec, 49.348, 0.01), JSON.stringify(d));
+    check('*** new moon at the eclipse of August 12, 2026 (17:37) ***', near(N.nextMoon(0, Date.parse('2026-08-01T00:00Z')), Date.parse('2026-08-12T17:37Z'), 5 * 60000), iso(N.nextMoon(0, Date.parse('2026-08-01T00:00Z'))));
+    check('full moon at the eclipse of March 3, 2026 (11:38)', near(N.nextMoon(180, Date.parse('2026-02-20T00:00Z')), Date.parse('2026-03-03T11:38Z'), 5 * 60000), iso(N.nextMoon(180, Date.parse('2026-02-20T00:00Z'))));
+    check('the next one after a full moon is a month on', near(N.nextMoon(180, Date.parse('2026-03-03T12:00Z')) - Date.parse('2026-03-03T11:38Z'), 29.5 * 86400000, 86400000));
+  }
+
+  section('the stars');
+  {
+    check('a thousand of them, brightest first, Sirius at the top', STARS.length === 1000 && STARS.every((s, i) => !i || s.mag >= STARS[i - 1].mag) && near(STARS[0].ra, 101.3, 0.05));
+    check('every one is a real direction', STARS.every((s) => s.ra >= 0 && s.ra <= 360 && Math.abs(s.dec) <= 90 && Number.isFinite(s.mag) && Number.isFinite(s.bv)));
+    const pole = STARS[LINES.little[0][0]];
+    const high = [0, 6, 12, 18].map((h) => { const at = N.starsAt(WHEN[0] + h * 3600000, NY)[LINES.little[0][0]]; return at; });
+    check('*** the North Star stays put, as high as the place is north ***', near(pole.dec, 89.3, 0.1) && high.every((p) => near(p.alt, 40.7, 1) && Math.min(p.az, 360 - p.az) < 1.2), JSON.stringify(high));
+    check('each shape is stars close together, not a slip in the table', Object.entries(LINES).every(([, l]) => l.every(([a, b]) => a !== b
+      && N.apart({ alt: STARS[a].dec, az: STARS[a].ra }, { alt: STARS[b].dec, az: STARS[b].ra }) < 21)));
+    check('Orion’s belt is three in a row', (() => { const [a, b, c] = [LINES.orion[2][0], LINES.orion[2][1], LINES.orion[3][1]].map((i) => ({ alt: STARS[i].dec, az: STARS[i].ra })); return near(N.apart(a, c), N.apart(a, b) + N.apart(b, c), 0.05) && N.apart(a, c) < 3; })());
+    check('every shape has a name and a story', [...Object.keys(LINES), 'moon', ...N.PLANETS].every((id) => N.SIGHTS[id]?.name && N.SIGHTS[id]?.story) && Object.keys(N.SIGHTS).length === Object.keys(LINES).length + 6);
+  }
+
+  section('what is worth looking at');
+  {
+    const ids = (ms, p) => N.sightsAt(ms, p).map((s) => s.id);
+    const xmas = ids(WHEN[2], NY), july = ids(Date.parse('2026-07-16T03:00Z'), NY), south = ids(Date.parse('2026-05-15T11:00Z'), SYDNEY);
+    check('Christmas Eve at nine: the moon, Saturn, Orion, and not Leo or the summer Swan', ['moon', 'saturn', 'orion', 'taurus'].every((x) => xmas.includes(x)) && !xmas.includes('leo') && !xmas.includes('scorpius') && !xmas.includes('jupiter'), xmas.join());
+    check('July: the Swan and the Harp, and no Orion', july.includes('cygnus') && july.includes('lyra') && !july.includes('orion'), july.join());
+    check('*** Sydney in May has the Southern Cross, and never the Little Dipper ***', south.includes('crux') && !south.includes('little') && !xmas.includes('crux'), south.join());
+    let few = 99;
+    for (let m = 0; m < 12; m++) for (const p of [NY, SYDNEY, { lat: 60, lon: 10 }, { lat: 0, lon: 0 }]) few = Math.min(few, ids(N.skyMoment(Date.UTC(2027, m, 9, 3), p).ms, p).length);
+    check('there is always something', few >= 5, `${few}`);
+    check('which way, in words', N.whereWords(40, 133) === 'Look southeast, about halfway up.' && N.whereWords(8, 359) === 'Look north, low down.' && N.whereWords(80, 10) === 'Look almost straight up.');
+    const seen = N.sightsAt(WHEN[2], NY).filter((s) => s.kind === 'shape').map((s) => (s.az + 270) % 360);
+    check('the shapes go one way round the sky', seen.every((a, i) => !i || a >= seen[i - 1]), seen.map(Math.round).join());
+  }
+
+  section('now, or tonight');
+  {
+    const noon = Date.parse('2026-12-24T17:00Z'), m = N.skyMoment(noon, NY);
+    check('*** by day it is tonight’s, once it is dark ***', m.tonight && m.dark && m.ms > Date.parse('2026-12-24T21:50Z') && m.ms < Date.parse('2026-12-24T22:30Z'), iso(m.ms));
+    check('after dark it is now', !N.skyMoment(WHEN[2], NY).tonight && N.skyMoment(WHEN[2], NY).ms === WHEN[2]);
+    const far = N.skyMoment(Date.parse('2026-06-21T12:00Z'), { lat: 69.6, lon: 18.9 });
+    check('a summer with no dark still has an answer', far.tonight && !far.dark && Number.isFinite(far.ms));
+    check('at the pole as well', Number.isFinite(N.skyMoment(noon, { lat: 90, lon: 0 }).ms) && Array.isArray(N.sightsAt(noon, { lat: -90, lon: 0 })));
+  }
+
+  section('tonight, in words');
+  {
+    const say = (t, p = NY) => N.tonightWords(t, N.skyMoment(t, p), p, 'en-US');
+    const w = say(WHEN[2]);
+    check('the sun’s times, the moon, and the shooting stars coming', /^The sun rose at .* and set at .*\.$/.test(w.where) && /just past full/.test(w.story) && /next new moon is on January 7/.test(w.story) && /Quadrantid/.test(w.story), JSON.stringify(w));
+    check('before they happen: rises and sets', /rises at .* and sets at/.test(say(Date.parse('2026-12-24T09:00Z')).where), say(Date.parse('2026-12-24T09:00Z')).where);
+    check('a moon that has set is said to be', /not up at the moment/.test(say(Date.parse('2026-07-16T03:30Z')).story));
+    check('no sunset in a far summer', /does not set/.test(say(Date.parse('2026-06-21T12:00Z'), { lat: 69.6, lon: 18.9 }).where));
+    check('the moon’s names go round in order', ['2026-08-12T17:37Z', '2026-08-16T00:00Z', '2026-08-20T02:46Z', '2026-08-24T00:00Z', '2026-08-28T04:18Z'].map((t) => N.moonName(Date.parse(t)).split(' ')[0]).join() === 'new,thin,half,moon,full',
+      ['2026-08-12T17:37Z', '2026-08-16T00:00Z', '2026-08-20T02:46Z', '2026-08-24T00:00Z', '2026-08-28T04:18Z'].map((t) => N.moonName(Date.parse(t))).join(' / '));
+    check('shooting stars: over the new year too', N.nextMeteors(new Date(2026, 11, 28))?.name === 'Quadrantid' && N.nextMeteors(new Date(2026, 1, 10)) === null);
+  }
+
+  section('where the screen is');
+  {
+    check('a time zone is its city', placeOfZone('America/New_York').lat === 40.7 && placeOfZone('Australia/Sydney').lat < 0 && placeOfZone('America/New_York').name === 'New York');
+    check('an unknown one goes by the clock', placeOfZone('Mars/Olympus', 300).lon === -75 && placeOfZone('constructor', 0).lon === 0);
+    check('each city’s clock agrees with where it is, to within three hours', Object.entries(ZONE_PLACES).every(([z, [, lon]]) => {
+      const t = new Date(Date.UTC(2026, 0, 15)), h = (new Date(t.toLocaleString('en-US', { timeZone: z })) - new Date(t.toLocaleString('en-US', { timeZone: 'UTC' }))) / 3600000;
+      return Math.abs(N.angleBetween(h * 15, lon)) < 45;
+    }));
+    check('this device has one', Number.isFinite(placeOfDevice().lat));
+    check('typed: two numbers, and nothing else', typedPlace('40.7, -74.0').lon === -74 && typedPlace(' -33.9 151.2 ').lat === -33.9 && ['', 'Boston', '95, 10', '40', null, '40,-200'].every((t) => typedPlace(t) === null));
+  }
+
+  section('the picture');
+  {
+    const view = { alt: 40, az: 133, fov: 60, w: 400, h: 500 }, to = camera(view);
+    const [x, y] = to(40, 133), left = to(40, 123), up = to(50, 133);
+    check('what it points at is in the middle, east is left of south, up is up', near(x, 200, 0.01) && near(y, 250, 0.01) && left[0] < x && up[1] < y);
+    check('its width is what it says', near(to(0, 163).length && camera({ ...view, alt: 0 })(0, 163)[0], 400, 0.5), `${camera({ ...view, alt: 0 })(0, 163)[0]}`);
+    const t = toward({ alt: 10, az: 90 }, { alt: 10, az: 180 });
+    check('toward the sun is one degree along', near(N.apart({ alt: 10, az: 90 }, { alt: t[0], az: t[1] }), 1, 0.001) && t[1] > 90);
+    const c = Object.assign(document.createElement('canvas'), { width: 200, height: 200 }).getContext('2d', { willReadFrequently: true });
+    const at = (px, py) => c.getImageData(px, py, 1, 1).data[0];
+    const paint = (lit) => draw(c, { stars: N.starsAt(WHEN[2], NY), sun: { alt: 10, az: 180 }, lat: 40.7, lit, chosen: 'moon', lines: 'one', bodies: [{ id: 'moon', name: 'The moon', alt: 40, az: 90 }] }, { alt: 40, az: 90, fov: 56, w: 200, h: 200 });
+    paint(0.25); const thin = [at(116, 104), at(90, 97)]; paint(0.75); const fat = [at(90, 97), at(82, 94)];
+    check('*** the lit side of the moon is the side the sun is on, and thin is thin ***', thin[0] > 140 && thin[1] < 90 && fat[0] > 110 && fat[1] < 100, `${thin} ${fat}`);
+  }
+
+  section('the panel');
+  const wait = (ms) => new Promise((f) => setTimeout(f, ms));
+  let n = 0;
+  function rig({ saved = {}, size = [390, 700], at = WHEN[2], reducedMotion = true } = {}) {
+    const host = document.createElement('div');
+    host.style.cssText = `position:relative;width:${size[0]}px;height:${size[1]}px`;
+    document.getElementById('host').append(host);
+    let data = { place: '40.7, -74', everyMs: 0, ...saved };
+    const subs = new Set(), said = [], bus = createBus(), asked = [];
+    bus.subscribe('weather/ask', () => asked.push(1));
+    const state = { get: () => ({ ...data }), set(p) { data = { ...data, ...p }; for (const f of [...subs]) f(data); }, subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush() {} };
+    const r = { host, bus, state, said, asked, at, t: 0, frames: [] };
+    const inst = mountModule(SKY_TYPE, { mount: host, bus, state, events: null, user: null, personId: null, instanceId: `nsk-${++n}`, reducedMotion, nowMs: () => r.at,
+      clock: { now: () => r.t, request: (f) => r.frames.push(f), cancel() { r.frames.length = 0; } }, output: { say: (t) => said.push(t) } });
+    inst.init();
+    r.inst = inst; r.p = () => inst.impl.__probe();
+    r.act = (a) => host.querySelector(`[data-act="${a}"]`).click();
+    r.verb = (v) => bus.publish(`${SKY_TYPE}/${v}`, {});
+    r.text = (k) => host.querySelector(`[data-${k}]`).textContent;
+    r.done = () => { inst.destroy?.(); host.remove(); };
+    return r;
+  }
+  {
+    const man = getManifest(SKY_TYPE), fields = fieldsFor(man);
+    const errors = auditFields(fields, { type: SKY_TYPE, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
+    check('*** the settings audit finds no error ***', errors.length === 0, JSON.stringify(errors));
+    check('every default is a setting, and says the same', Object.keys(SKY_DEFAULTS).every((k) => SKY_SETTINGS.some((f) => f.key === k && f.default === SKY_DEFAULTS[k])));
+    const bad = skyConfig({ everyMs: 7, lines: 'x', place: 4, readAloud: 'yes' });
+    check('a setting that makes no sense is the default', bad.everyMs === 60000 && bad.lines === 'one' && bad.place === '' && bad.readAloud === false);
+    if (MODULE_VERBS[SKY_TYPE]) {                   // once it is in the module lists (the commit after this file's)
+      const kiosk = await (await fetch('../kiosk.js')).text();
+      check('on a screen: kiosk.js, the catalog as beta, health', kiosk.includes('./modules/night_sky.js') && CATALOG.some((c) => c.type === SKY_TYPE && c.stage === 'beta') && HEALTH_EXPECT[SKY_TYPE]?.idle === true);
+      const v = MODULE_VERBS[SKY_TYPE];
+      check('its verbs reach it: the walk, and straight to each', v.next === 'night_sky/next' && v.select === 'night_sky/select' && v.right === 'night_sky/onward' && v.left === 'night_sky/backward' && v.launch === 'night_sky/read');
+      check('the words that can be said go to verbs it has', Object.values(man.voice).every((x) => v[x]));
+    }
+  }
+  {
+    const r = rig();
+    check('it opens on tonight, with nothing pressed and nothing said', r.p().chosen === 'tonight' && r.text('name') === 'Tonight’s sky' && !r.said.length && /^Now, /.test(r.text('when')));
+    r.act('next');
+    check('Next: the moon, with where to look', r.text('name') === 'The moon' && r.text('where') === 'Look east, about halfway up.' && /98 percent/.test(r.text('story')), r.text('story'));
+    r.act('say');
+    check('Read it says what is written', r.said.length === 1 && r.said[0].startsWith('The moon. Look east, about halfway up. 98 percent'), r.said[0]);
+    r.act('prev'); check('Back goes back', r.p().chosen === 'tonight');
+    const round = new Set(); for (let i = 0; i <= r.p().ids.length; i++) { round.add(r.p().chosen); r.act('next'); }
+    check('round everything, and home again', round.size === r.p().ids.length + 1 && r.p().chosen === 'tonight');
+    check('the picture is described for somebody who cannot see it', /Tonight’s sky/.test(r.host.querySelector('canvas').getAttribute('aria-label')));
+    r.done();
+  }
+  {
+    const r = rig();
+    r.verb('select');
+    check('*** one switch: the first press lights Next ***', r.host.querySelector('.is-scan')?.dataset.act === 'next' && r.p().chosen === 'tonight');
+    r.verb('select'); r.verb('select');
+    check('*** and each one after goes to the next thing ***', r.p().chosen === r.p().ids[1], r.p().chosen);
+    r.verb('next'); r.verb('select');
+    check('a second switch walks to Read it', r.said.length === 1);
+    r.verb('onward'); check('straight on', r.p().chosen === r.p().ids[2]);
+    r.verb('backward'); check('and back', r.p().chosen === r.p().ids[1]);
+    r.verb('read'); check('and read', r.said.length === 2);
+    r.done();
+  }
+  {
+    const r = rig({ saved: { place: '' } });
+    check('nothing set up: it goes by the time zone, and asks the Weather panel', r.p().place.lat === placeOfDevice().lat && r.asked.length === 1);
+    check('and says that it did', !placeOfDevice().name || r.text('story').includes(`over ${placeOfDevice().name}, going by this device’s time zone`));
+    r.bus.publish('weather/now', { lat: -33.9, lon: 151.2 });
+    check('*** a Weather panel’s place is used ***', r.p().place.lat === -33.9);
+    r.bus.publish('weather/now', { lat: null, lon: null }); check('one with no place changes nothing', r.p().place.lat === -33.9);
+    r.state.set({ place: '51.5, -0.1' });
+    check('a typed one wins', r.p().place.lat === 51.5);
+    r.done();
+  }
+  {
+    const r = rig({ at: Date.parse('2026-12-24T17:00Z') });
+    check('by day it says it is showing tonight', /^Tonight at /.test(r.text('when')), r.text('when'));
+    r.done();
+    const s = rig();
+    for (let i = 0; i < 2; i++) s.act('next');
+    const was = s.p().chosen; s.at = Date.parse('2026-12-25T09:00Z'); s.inst.impl.onShow();
+    check('what was showing has set: back to the first card', was === 'saturn' && s.p().chosen === 'tonight', `${was} ${s.p().chosen}`);
+    s.done();
+  }
+  {
+    const r = rig({ saved: { everyMs: 30000 } });
+    check('left alone it will move on by itself', r.p().armed);
+    r.inst.impl.onHide(); check('not while it is out of sight', !r.p().armed);
+    r.inst.impl.onShow(); check('and again when it is back', r.p().armed);
+    r.state.set({ everyMs: 0 }); check('unless it is told not to', !r.p().armed);
+    r.state.set({ readAloud: true }); r.act('next'); check('“Read each one aloud” does', r.said.length === 1);
+    r.done(); r.verb('onward');
+    check('gone means gone', !r.host.innerHTML && !r.p().armed);
+  }
+  {
+    const r = rig({ reducedMotion: false });
+    r.act('next');
+    const run = () => { for (const f of r.frames.splice(0)) f(); };
+    check('the picture swings to it', r.p().swinging);
+    r.t = 800; run(); const half = r.p().cam; r.t = 1700; run();
+    check('and stops there, with nothing left running', !r.p().swinging && r.frames.length === 0 && half.fov < 100 && half.fov > r.p().cam.fov);
+    r.done();
+    const q = rig(); q.act('next'); check('*** less motion: there at once ***', !q.p().swinging && !q.frames.length && q.p().cam.fov === 56); q.done();
+  }
+  for (const size of [[375, 640], [320, 480], [1280, 720], [900, 400], [300, 300]]) {
+    const r = rig({ size });
+    r.act('next'); await wait(20);
+    const box = r.host.getBoundingClientRect(), inside = (e) => { const b = e.getBoundingClientRect(); return b.left >= box.left - 1 && b.right <= box.right + 1 && b.bottom <= box.bottom + 1; };
+    r.act('prev'); r.act('next'); r.state.set({ place: '' }); r.act('prev');       // the longest card
+    const buttons = [...r.host.querySelectorAll('button')];
+    check(`${size.join(' by ')}: a picture, and every button can be touched`, r.host.querySelector('canvas').clientHeight >= size[1] * 0.3 && buttons.every((b) => inside(b) && b.offsetHeight >= 44)
+      && buttons.every((b) => b.scrollWidth <= b.clientWidth + 1), `${r.host.querySelector('canvas').clientHeight} ${buttons.map((b) => [b.offsetWidth, b.offsetHeight, inside(b)])}`);
+    r.done();
+  }
+} catch (err) {
+  failed++;
+  out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err) }));
+}
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>

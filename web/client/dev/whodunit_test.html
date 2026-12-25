@@ -21,7 +21,7 @@
 <div id="host"></div>
 
 <script type="module">
-import { harness, rig, sleep } from './quiz_test_rig.js';
+import { harness, rig as baseRig, sleep, liveRow } from './quiz_test_rig.js';
 import { getManifest } from '../module.js';
 import { GAME, MORE, KNOW, NOT_YET, crossOf, DEFAULTS, LIGHT_LAPS } from '../modules/whodunit.js';
 import { NAMES, TRAITS, LEVELS, CASES, makeCase, fits, ruledOut, couldBeFibbing, describeLook, pictureOf } from '../whodunit.js';
@@ -32,6 +32,8 @@ import { auditFields } from '../settings_audit.js';
 import { normalizeField } from '../settings_fields.js';
 
 const { check, section, finish } = harness();
+// Played by somebody who scans, whose light moves by itself; jam_scan_test.html plays it by somebody who does not.
+const rig = (type, o = {}) => baseRig(type, { ...o, extra: { chooseMode: () => 'step', ...o.extra } });
 const MANY = 400;   // cases per level: enough to meet each trait and crime many times, and still under a second or two
 
 try {
@@ -46,12 +48,26 @@ try {
         check(`${name}: exactly one of them could be the one fibbing, and it is who did it`, cs.every((c) => { const w = couldBeFibbing(c.people); return w.length === 1 && w[0].name === c.who; }));
         check(`${name}: nobody is crossed out for you`, cs.every((c) => !ruledOut(c).length));
       } else {
-        check(`${name}: ${L.clues} clues, each ruling somebody out, and the last leaves only who did it`, cs.every((c) => {
-          let left = L.faces;
-          if (c.clues.length !== L.clues) return false;
-          for (let k = 1; k <= c.clues.length; k++) { const now = L.faces - ruledOut({ ...c, shown: k }).length; if (now >= left) return false; left = now; }
-          return left === 1 && !ruledOut({ ...c, shown: c.clues.length }).includes(c.who);
+        check(`${name}: *** all the clues together leave only who did it ***`, cs.every((c) => {
+          const out = ruledOut({ ...c, shown: c.clues.length });
+          return out.length === L.faces - 1 && !out.includes(c.who);
         }));
+        check(`${name}: two to ${L.clues} clues, no trait twice, and the first rules somebody out`, cs.every((c) => c.clues.length >= 2 && c.clues.length <= L.clues
+          && new Set(c.clues.map((k) => k.trait)).size === c.clues.length && ruledOut({ ...c, shown: 1 }).length > 0));
+        // How many each clue rules out while there is still somebody to rule out, and the cases solved before the last clue.
+        const sizes = { 0: 0, 1: 0, 2: 0, 3: 0 };
+        let early = 0;
+        for (const c of cs) {
+          let was = 0;
+          for (let k = 1; k <= c.clues.length && was < L.faces - 1; k++) {
+            const now = ruledOut({ ...c, shown: k }).length;
+            sizes[now - was] += 1; was = now;
+            if (was === L.faces - 1 && k < c.clues.length) early += 1;
+          }
+        }
+        const all = Object.values(sizes).reduce((a, b) => a + b, 0);
+        check(`${name}: *** a clue rules out one, or two, or now and then nobody ***`, sizes[1] / all < 0.8 && sizes[2] / all > 0.1 && sizes[0] > 0 && sizes[0] / all < 0.25, JSON.stringify(sizes));
+        check(`${name}: some cases can be worked out early, and not most of them`, early > MANY * 0.1 && early < MANY * 0.7, String(early));
         if (!L.nots) check(`${name}: the clues say what somebody has`, cs.every((c) => c.clues.every((k) => k.yes)));
       }
       if (!colors) check(`${name}: no clue is about a color`, cs.every((c) => [...c.clues, ...c.people.map((p) => p.says).filter(Boolean)].every((k) => !TRAITS.find((t) => t.id === k.trait).color)));
@@ -63,7 +79,9 @@ try {
   check('what a clue is about can be seen: no hat over short or no hair, no beard on a bald head', sample.every((c) => c.people.every(({ look: l }) => !(['beanie', 'cap'].includes(l.extra) && ['short', 'side', 'none'].includes(l.hair)) && !(l.hair === 'none' && l.facial !== 'none'))));
   check('no name is one of the site’s characters', !CHARACTER_POOL.some((c) => NAMES.includes(c.name)));
   check('no "he" or "she" anywhere in the cases', !CASES.some((c) => /\b(he|she|his|her|him)\b/i.test(`${c.crime} ${c.why}`)));
-  check('a picture for each crime', CASES.every((c) => pictureOf(c.id).includes('<path') || pictureOf(c.id).includes('<circle')));
+  check('a picture for each crime', CASES.every((c) => pictureOf(c.pic || c.id).includes('<path')));
+  check('at least sixty cases, none told twice', CASES.length >= 60 && ['id', 'crime', 'why'].every((k) => new Set(CASES.map((c) => c[k])).size === CASES.length));
+  check('each is short enough to read at a glance', CASES.every((c) => c.crime.length <= 60 && c.why.length <= 64), CASES.filter((c) => c.crime.length > 60 || c.why.length > 64).map((c) => c.id).join());
   check('a crime just played is not dealt again', Array.from({ length: 60 }, (_, i) => makeCase({ rand: mulberry32(i + 9), avoid: ['pie', 'duck'] })).every((c) => !['pie', 'duck'].includes(c.id)));
 
   section('Start: it waits, and asks how hard');
@@ -204,6 +222,30 @@ try {
   check('and it can be turned off', r.timers.count() === 0);
   r.inst.destroy();
 
+  section('*** no case again until the others have been seen ***');
+  {
+    const row = liveRow({});
+    const rand = mulberry32(77);
+    const open = () => rig(GAME, { rand, saved: { level: 'easy', autostart: true }, extra: { makeState: () => row } });
+    const told = [];
+    r = open();
+    await sleep(0);
+    const half = Math.floor(CASES.length / 2);
+    for (let i = 0; i < half; i++) { told.push(r.probe().item.id); if (i < half - 1) r.publish('whodunit/skip'); }
+    r.inst.destroy();
+    check('what was seen is on the saved row', row.writes() >= half);
+    row.destroyed = false;
+    r = open();       // the page was loaded again
+    await sleep(0);
+    r.publish('whodunit/skip');
+    for (let i = half; i < CASES.length - 1; i++) { told.push(r.probe().item.id); r.publish('whodunit/skip'); }
+    check(`${told.length} cases in a row, over a reload, and none twice`, new Set(told).size === told.length);
+    const next = [];
+    for (let i = 0; i < 20; i++) { next.push(r.probe().item.id); r.publish('whodunit/skip'); }
+    check('then they come round again, the ones seen longest ago first', next.every(Boolean) && !next.some((id) => told.slice(-20).includes(id)), next.join());
+    r.inst.destroy();
+  }
+
   section('Hard and Expert');
   r = rig(GAME, { rand: mulberry32(11), saved: { level: 'hard', autostart: true } });
   check('Hard: six faces and nobody crossed out for you', $$('[data-face]').length === 6 && !$$('[data-out]').length);
@@ -242,6 +284,9 @@ try {
     r.host.style.width = `${w}px`; r.host.style.height = `${h}px`;
     for (let i = 0; i < 4; i++) $(`[data-pick="${MORE}"]`)?.click();
     const box = r.host.getBoundingClientRect();
+    // The longest crime there is, so the others fit too.
+    r.probe().item.crime = CASES.reduce((a, c) => (c.crime.length > a.length ? c.crime : a), '');
+    r.setCfg({ readWpm: 121 });
     const bs = $$('[data-pick]').map((b) => b.getBoundingClientRect());
     check(`${level} at ${w} by ${h}: nothing is wider than the panel, and each button is big enough to touch`, bs.every((b) => b.left >= box.left - 1 && b.right <= box.right + 1 && b.height >= 44 && b.width >= 44),
       JSON.stringify(bs.map((b) => [b.left - box.left, b.width, b.height].map(Math.round))));

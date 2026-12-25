@@ -35,7 +35,7 @@ import { createVerbRouter } from './input_router.js';
 import { attachKeyboard } from './input_keyboard.js';
 import { attachPointer } from './input_pointer.js';
 import { createAim } from './aim.js';
-import { createGamepads } from './input_gamepad.js';
+import { createGamepads, padDefaults } from './input_gamepad.js';
 import { createDefaultRegistry, MODULE_VERBS } from './actions.js';
 
 export const INPUTS_KEY = 'input-bindings';
@@ -58,6 +58,9 @@ export function normalizeRecord(saved, fallback = []) {
     // Off by default. A laptop announcing every press in a shared room is worse than
     // silence; for someone who cannot see the screen it is the only feedback there is.
     speak: saved?.speak === true,
+    // Two Joy-Cons connected together: one controller (off), or one each for two people (input_gamepad.js splitPair).
+    // Off, argued: a pair in two hands is how most people hold one, and split, each half is read sideways.
+    splitPairs: saved?.splitPairs === true,
     bindings: (source || []).map((b, i) => {
       try { return normalizeBinding(b, `b${i + 1}`); } catch (err) {
         console.error('dropped a binding', b, err);
@@ -91,7 +94,7 @@ export function normalizeRecord(saved, fallback = []) {
 // free: the diff only ever names an `actionId` STRING, never a fixed list of what exists, so a
 // verb added after the file was exported is still just a string an older file can reference.
 const BINDING_FIELD_DEFAULTS = { edge: 'press', role: 'universal', holdMs: null, debounceMs: null, lockoutMs: null, label: '', module: '' };
-const DEVICE_FIELD_DEFAULTS = { label: '', holdMs: 0, debounceMs: 0, lockoutMs: 0 };
+const DEVICE_FIELD_DEFAULTS = { label: '', holdMs: 0, debounceMs: 0, lockoutMs: 0, ready: undefined };
 export const BINDINGS_EXPORT_SCHEMA = 'nimrod.bindings.v1';
 
 function diffAgainst(obj, defaults, keep) {
@@ -105,6 +108,7 @@ export function exportBindings(record) {
   return {
     schema: BINDINGS_EXPORT_SCHEMA,
     gate: record.gate,
+    ...(record.splitPairs ? { splitPairs: true } : {}),
     bindings: (record.bindings || []).map((b) => diffAgainst(b, BINDING_FIELD_DEFAULTS,
       ['id', 'actionId', 'device', 'control'])),
     devices: (record.devices || []).map((d) => diffAgainst(d, DEVICE_FIELD_DEFAULTS, ['device'])),
@@ -126,7 +130,7 @@ export function parseBindingsImport(text) {
   if (!Array.isArray(json.bindings)) throw new Error('bindings must be an array');
   // Handed to normalizeRecord as if it were freshly saved — the exact same expansion path
   // every stored record already goes through, so nothing here has to re-implement it.
-  return normalizeRecord({ v: RECORD_VERSION, gate: json.gate, bindings: json.bindings, devices: json.devices }, []);
+  return normalizeRecord({ v: RECORD_VERSION, gate: json.gate, splitPairs: json.splitPairs, bindings: json.bindings, devices: json.devices }, []);
 }
 
 // Mount the input stack onto a surface.
@@ -189,20 +193,23 @@ export function mountInputRuntime({
   // "play <favourite>" routes (music_favourites.js), which change whenever the person edits their
   // favourites. Merged UNDER the person's own - a binding id the record already has is theirs.
   let extra = [];
+  // A connected controller's ready-made buttons, the same way: under the person's own, never written into the record.
+  let pads = null;
+  const padBindings = () => (pads?.list?.() || []).flatMap((p) => padDefaults(p, record));
   function apply(rec) {
     record = rec;
+    pads?.setSplitPairs?.(record.splitPairs);
     const own = new Set(record.bindings.map((b) => b.id));
     const add = extra.length
       ? normalizeRecord({ v: RECORD_VERSION, bindings: extra.filter((b) => b && !own.has(b.id)) }).bindings
       : [];
-    input.setBindings(add.length ? [...record.bindings, ...add] : record.bindings);
+    input.setBindings([...record.bindings, ...add, ...padBindings()]);
     input.setDevices(record.devices);
     input.setGate(record.gate);
   }
   apply(record);
 
   const detach = [];
-  let pads = null;
   if (attachDevices && target) {
     detach.push(attachKeyboard(input, { target }));
     // The mouse reports WHERE as well as which button, so a tracker added later is a second
@@ -211,7 +218,15 @@ export function mountInputRuntime({
     // A gamepad is how a great many adaptive switches present themselves — no driver, no
     // permission prompt, no chooser. Starting the poll here is what makes a switch work at
     // the bedside without anybody plugging anything into a laptop first.
-    pads = makeGamepads ? makeGamepads({ input }) : null;
+    // A controller arriving adds its ready-made buttons BEFORE its first press is read (createGamepads calls this from
+    // inside the poll that found it), so the press that reveals a controller already does something. One at a time, not
+    // `apply`: replacing the whole list clears the lockouts of whatever else is being pressed.
+    pads = makeGamepads ? makeGamepads({
+      input,
+      onConnect: (p) => padDefaults(p, record).forEach(input.addBinding),
+      onDisconnect: (p) => padDefaults(p, record).forEach((b) => input.removeBinding(b.id)),
+    }) : null;
+    pads?.setSplitPairs?.(record.splitPairs);
     pads?.start?.();
   }
 
@@ -278,6 +293,8 @@ export function mountInputRuntime({
     record: () => ({ ...record, bindings: record.bindings.map((b) => ({ ...b })) }),
     /** Replace the host's runtime-only bindings (see `extra` above). The record is untouched. */
     setExtraBindings(list) { extra = Array.isArray(list) ? list.filter(Boolean) : []; apply(record); },
+    /** The ready-made bindings of the controllers connected now (input_gamepad.js padDefaults). */
+    padBindings,
     extraBindings: () => extra.map((b) => ({ ...b })),
     recentActivity: () => activity.map((r) => ({ ...r })),
     gate: () => record.gate,

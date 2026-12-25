@@ -25,6 +25,10 @@ import { mountInputRuntime, normalizeRecord, INPUTS_KEY, RECORD_VERSION,
 import { createBus } from '../bus.js';
 import { verbTopic, MODULE_VERBS, verbTarget } from '../actions.js';
 import { DEFAULT_BINDINGS, KEYBOARD_DEVICE } from '../input_keyboard.js';
+import { createGamepads, padDefaults, padName, controlLabel, controllerOf, splitPair, isJoyCon } from '../input_gamepad.js';
+import { switchWalks } from '../input.js';
+import { senderOf } from '../sender.js';
+import { whatCanIPress } from '../controls_view.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -389,6 +393,136 @@ section('offline, and other ways the world is unkind');
   let threw = false;
   try { mountInputRuntime({}); } catch { threw = true; }
   check('a runtime with no bus refuses to exist rather than half-working', threw);
+}
+
+// =====================================================================
+section('a game controller works with nothing set up (row 2.780)');
+
+const PRO = 'Pro Controller (STANDARD GAMEPAD Vendor: 057e Product: 2009)';
+const PAIR = 'Joy-Con L+R (STANDARD GAMEPAD Vendor: 057e Product: 200e)';
+const XBOX = 'Xbox 360 Controller (XInput STANDARD GAMEPAD)';
+const XACID = 'Xbox Adaptive Controller (STANDARD GAMEPAD Vendor: 045e Product: 0b0a)';
+function padRig({ saved = {}, type = 'whats_left', splitPairs = false, record = null } = {}) {
+  const bus = createBus();
+  const pads = [];
+  const heard = [];
+  const front = { type };
+  let gp = null;
+  const state = fakeState({ [INPUTS_KEY]: record || rec(saved.bindings || [], { devices: saved.devices || [], splitPairs }) });
+  const rt = mountInputRuntime({
+    bus, target: new EventTarget(), fallback: DEFAULT_BINDINGS, modules: () => [{ id: 'm1', type: front.type }],
+    makeGamepads: (o) => (gp = createGamepads({ ...o, nav: { getGamepads: () => pads }, events: new EventTarget(),
+      schedule: () => 1, unschedule: () => {} })),
+  });
+  for (const v of ['select', 'back', 'next', 'prev', 'up', 'down', 'left', 'right', 'menu', 'focus-next', 'focus-prev']) {
+    bus.subscribe(verbTopic(v), (_p, _t, meta) => heard.push([v, controllerOf(senderOf(meta).id)]));
+  }
+  const plug = (i, id, { buttons = 18, axes = 4, mapping = 'standard' } = {}) => (pads[i] = { id, mapping, connected: true,
+    buttons: Array.from({ length: buttons }, () => ({ pressed: false, value: 0 })), axes: new Array(axes).fill(0) });
+  const tap = (i, b) => { pads[i].buttons[b].pressed = true; gp.poll(); pads[i].buttons[b].pressed = false; gp.poll(); };
+  const took = () => heard.splice(0).map((h) => h[0]).join(',');
+  return { bus, rt, pads, heard, front, plug, tap, took, state, poll: () => gp.poll(), async up() { await rt.load(); await rt.useState(state); return this; } };
+}
+{
+  const r = await padRig().up();
+  r.plug(0, PRO).buttons[1].pressed = true;
+  r.poll();
+  check('the very first press of a Pro Controller already chooses', r.took() === 'select');
+  r.pads[0].buttons[1].pressed = false; r.poll();
+  r.tap(0, 0);
+  check('B goes back (Nintendo\'s letters, not Xbox\'s places)', r.took() === 'back');
+  r.tap(0, 9); check('Plus is the menu', r.took() === 'menu');
+  r.tap(0, 5); r.tap(0, 4); check('R and L move between panels', r.took() === 'focus-next,focus-prev');
+  r.tap(0, 13); r.tap(0, 12); check('with no down or up in the panel, the cross pad is Next and Previous', r.took() === 'next,prev');
+  r.front.type = 'brickdrop';
+  r.tap(0, 13); r.tap(0, 14); check('in a game with its own ways, the cross pad goes that way', r.took() === 'down,left');
+  r.rt.router.setPaused(true);
+  r.tap(0, 13); check('with a menu in front, down is Next again, even over that game', r.took() === 'next');
+  r.rt.router.setPaused(false);
+  r.front.type = 'whats_left';
+  r.pads[0].axes[0] = 0.9; r.pads[0].axes[1] = 0.6; r.poll();
+  check('a stick pushed roughly right is ONE press', r.took() === 'next');
+  r.pads[0].axes[0] = 0; r.pads[0].axes[1] = 0; r.poll();
+  r.tap(0, 16); r.tap(0, 6); check('Home and a trigger do nothing', r.took() === '');
+  check('the person\'s saved record is not written to', r.rt.record().bindings.length === 0);
+  check('a controller to play with does not turn menus to Step through', !switchWalks(r.rt.input.listBindings()));
+  check('...somebody\'s own binding on one still does', switchWalks([{ id: 'b1', device: 'gamepad:045e0b0a', actionId: 'verb/select' }]));
+  const rows = whatCanIPress({ bindings: r.rt.padBindings(), targets: r.rt.router.targets() });
+  check('"What can I press" names the button by its letter', rows.some((x) => x.control === 'Controller A' && x.verb === 'select'), JSON.stringify(rows.slice(0, 3)));
+  r.pads[0] = null; r.poll();
+  check('unplugged, its buttons are gone', r.rt.padBindings().length === 0 && !r.rt.input.listBindings().some((b) => b.device.startsWith('gamepad')));
+  r.rt.destroy();
+}
+{
+  const r = await padRig().up();
+  r.plug(0, XBOX); r.poll();
+  r.tap(0, 0); r.tap(0, 1); check('on an Xbox controller A (the bottom one) chooses and B goes back', r.took() === 'select,back');
+  r.plug(1, 'Odd keyboard (Vendor: 1111 Product: 2222)', { mapping: '' }); r.poll();
+  r.tap(1, 0); check('a device whose buttons are not known does nothing until it is bound', r.took() === '');
+  r.rt.destroy();
+}
+{
+  const mine = (device, control, actionId, more = {}) => ({ id: `mine-${control}-${more.module || ''}`, device, control, actionId, ...more });
+  const r = await padRig({ saved: { bindings: [mine('gamepad:057e2009', 'button:1', 'verb/next'),
+    mine('gamepad:057e2009', 'button:0', 'verb/launch', { module: 'brickdrop' }), mine('gamepad:045e0b0a', 'button:0', 'verb/select')] } }).up();
+  r.plug(0, PRO); r.plug(1, XACID); r.poll();
+  r.tap(0, 1); check('a button somebody bound does theirs, and only theirs', r.took() === 'next');
+  r.tap(0, 9); check('...and the other buttons still work', r.took() === 'menu');
+  r.tap(0, 0); check('bound for one game only, it keeps its ready-made meaning everywhere else', r.took() === 'back');
+  r.tap(1, 0); r.tap(1, 1); check('an adaptive controller somebody set up: a jack they did not set stays quiet', r.took() === 'select');
+  r.state.serverSaid({ [INPUTS_KEY]: rec([], { devices: [{ device: 'gamepad:057e2009', ready: false }] }) });
+  r.tap(0, 1); r.tap(0, 9); check('turned off on the Devices page, nothing ready-made is left', r.took() === '');
+  r.tap(1, 1); check('an adaptive controller nobody has set up gets the ready-made set', r.took() === 'back');
+  r.rt.destroy();
+}
+
+section('one controller passed around, or one each');
+{
+  const r = await padRig().up();
+  for (let i = 0; i < 8; i++) r.plug(i, PRO);
+  r.poll();
+  for (let i = 0; i < 8; i++) r.tap(i, 1);
+  check('eight controllers all work, and each press says which one it was',
+    r.heard.length === 8 && new Set(r.heard.map((h) => h[1])).size === 8 && r.heard[1][1] === 'gamepad:057e2009#2', JSON.stringify(r.heard));
+  check('two the same are named apart', padName(r.rt.devices()[0]) === 'Switch Pro Controller' && padName(r.rt.devices()[1]) === 'Switch Pro Controller 2');
+  check('a press from the keyboard is no controller\'s', controllerOf('keyboard:key:enter') === null);
+  r.rt.destroy();
+}
+{
+  const r = await padRig().up();
+  r.plug(0, PAIR, { buttons: 22 }); r.poll();
+  check('a Joy-Con pair is one controller to begin with', r.rt.devices().length === 1 && isJoyCon(r.rt.devices()[0].device));
+  r.pads[0].buttons[14].pressed = true; r.poll(); r.took();
+  r.state.serverSaid({ [INPUTS_KEY]: rec([], { splitPairs: true }) });
+  r.pads[0].buttons[14].pressed = false; r.poll();
+  check('split, it is a left one and a right one, by their own names',
+    r.rt.devices().map((d) => d.device).join() === 'gamepad:057e2006,gamepad:057e2007', JSON.stringify(r.rt.devices()));
+  check('...and nothing is left held from before', r.rt.input.heldControls().length === 0);
+  r.took();
+  r.tap(0, 14); r.tap(0, 1);
+  check('each sideways half\'s bottom button chooses, and says whose it was',
+    JSON.stringify(r.heard.splice(0)) === JSON.stringify([['select', 'gamepad:057e2006'], ['select', 'gamepad:057e2007']]));
+  r.pads[0].axes = [-1, 0, 0, 0]; r.poll();
+  check('left stick, pushed toward what is now the floor: down', r.took() === 'next' && r.rt.input.heldControls().join() === 'gamepad:057e2006,axis:1+');
+  r.pads[0].axes = [0, 0, 0, 0]; r.poll();
+  r.pads[0].axes = [0, 0, 0, -1]; r.poll();
+  check('right stick, pushed toward what is now the right: right', r.rt.input.heldControls().join() === 'gamepad:057e2007,axis:0+', r.rt.input.heldControls().join('|'));
+  r.pads[0].axes = [0, 0, 0, 0]; r.poll(); r.took();
+  r.state.serverSaid({ [INPUTS_KEY]: rec([]) }); r.poll();
+  check('put back together, it is one again', r.rt.devices().map((d) => d.device).join() === 'gamepad:057e200e');
+  r.rt.destroy();
+}
+{
+  const [l, rt] = splitPair({ mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 22 }, (_, i) => ({ pressed: false, value: i })) });
+  check('SL and SR become each half\'s shoulders', l.buttons[4].value === 18 && l.buttons[5].value === 19 && rt.buttons[4].value === 20 && rt.buttons[5].value === 21);
+  check('names: A on a Pro, A at the bottom of a sideways right Joy-Con', controlLabel('button:1', { device: 'gamepad:057e2009' }) === 'A'
+    && controlLabel('button:0', { device: 'gamepad:057e2007#2' }) === 'A' && controlLabel('button:0') === 'A');
+  const out = exportBindings(normalizeRecord(rec([], { splitPairs: true, devices: [{ device: 'gamepad:057e2009', ready: false }] })));
+  const back = parseBindingsImport(JSON.stringify(out));
+  check('a stick says which way', controlLabel('axis:1-', { device: 'gamepad:057e2009' }) === 'Left stick up' && controlLabel('axis:0+', { device: 'gamepad:057e2006' }) === 'Stick right');
+  check('one Joy-Con has no cross pad to speak of', !padDefaults({ device: 'gamepad:057e2006', mapping: 'standard' }).some((b) => b.control === 'button:12'));
+  check('both choices travel with a shared setup', back.splitPairs === true && back.devices[0].ready === false);
+  check('padDefaults with nothing to go on is empty, not an error', padDefaults(null).length === 0);
 }
 
 const s = document.getElementById('summary');

@@ -55,6 +55,7 @@
 //    ago". Sort: by name (default: predictable for somebody looking for a thing), recently used, most used.
 
 import { CATALOG, USE, NOT_FOR_CAREGIVERS, titleFor, stageOf, pageStageOf } from './modules_catalog.js';
+import { inJam, jamWords } from './jam_games.js';
 // LIVE AND BETA (2026-10-14, beta.js argues it): live first, beta in its own section with a badge, and hideable.
 import { BETA_WORDS, FEEDBACK_HREF, betaShowOf, splitStages, hiddenWords } from './beta.js';
 import { FURNITURE, FURNITURE_GROUPS } from './room_parts.js';
@@ -106,36 +107,49 @@ export const MODULE_CATEGORIES = Object.freeze({
   board: ['people', 'tools'], overlays: ['visual', 'scenes'], room: ['visual', 'scenes'],
   note: ['people', 'visual'], avatar: ['people', 'visual'], weather: ['visual'], pond: ['visual', 'games'],
   call: ['people'], pressgame: ['games'], comet: ['games'], comet_ambient: ['visual', 'games'],
-  button: ['visual', 'people'], bank: ['learning', 'tools'], didyouknow: ['learning'], book_club: ['learning', 'people'], ask_ball: ['games', 'people'], songofday: ['people'], timeline: ['learning'], dial: ['tools'], ai_office: ['ai', 'visual'],
+  button: ['visual', 'people'], bank: ['learning', 'tools'], didyouknow: ['learning'], book_club: ['learning', 'people'], fridge_magnets: ['learning', 'visual'], word_finder: ['tools', 'learning'], ask_ball: ['games', 'people'], songofday: ['people'], timeline: ['learning'], dial: ['tools'], ai_office: ['ai', 'visual'],
   trivia: ['games', 'learning'], wordforge: ['games', 'learning'], lessons: ['learning'], algebra: ['learning'],
   word_games: ['games', 'learning'], spelling: ['learning', 'games'], think_games: ['learning', 'games'], quiz_mix: ['games', 'learning'],
   crossword: ['games', 'learning'], word_trellis: ['games', 'learning'], word_builder: ['games', 'learning'], brain_games: ['games', 'learning'], name_that: ['games', 'learning', 'people'],
   solitaire: ['games'], word_hands: ['games', 'learning'], brickbreaker: ['games'], rhythm: ['games'], sprint: ['tools'], quests: ['games', 'tracking'],
   brickdrop: ['games'],   // brick games (2026-10-09): Brick Drop, a wall of Nimrod bricks
+  how_big: ['learning'],   // row 2.772: How big is it?
   lighthouse: ['games'],   // row 2.304 (game jam): Little Lighthouse
+  night_sky: ['learning', 'visual'],   // the jam, round two (2026-12-25)
   beanstalk: ['games'],   // game jam (2026-12-25): Beanstalk
   whodunit: ['games'],   // Who Took the Pie?
   lamplighter: ['games'],   // the game jam, 2026-12-24: The Lamplighter
+  music_box: ['visual'],   // round two of the jam, 2026-12-25: Peg Music Box
   switchboard: ['games'],   // game jam: Switchboard
+  escape_room: ['games'],   // row 2.786: Escape room
   postcard_train: ['games'],   // row 2.767: Postcard Express
+  sleeps: ['tools', 'people'],   // jam round two (2026-12-25): How Many Sleeps? (sleeps)
   quick_change: ['games'],   // game jam (2026-12-24): Quick change (quick_change)
   quilt: ['games'],   // game jam: Patchwork Quilt
   card_box: ['games'],   // game jam: The Card Box
   paint_pots: ['games'],   // game jam: Smudge's Studio
   game_jam: ['games'],   // row 2.767: the game jam
+  good_jar: ['people'],   // row 2.771: Good things jar
   party_board: ['games', 'learning'],   // row 2.774: the party board game
   relay_run: ['games'],   // row 2.754: Relay Run
+  kitchen_measures: ['tools'],   // second game jam (2026-12-24): Kitchen measures
   progress: ['tracking'], calculator: ['tools'], reading_log: ['tracking'], scoreboard: ['tracking', 'games'],
   charts: ['tracking', 'visual'],   // (2026-10-07, row 2.62) what played, drawn: keeping track, and something to look at
   play_objects: ['tracking', 'visual'],   // (2026-10-07, row 2.62 step 4) the same, as a stack, a pie or posters in a room
   bricks: ['3d', 'visual'],   // bricks module (row 2.76): every Nimrod part, one module, under the 3D chip
   brickbuilder: ['3d', 'tools'], buildit: ['games', '3d'],   // brick builder (2026-10-09): make a model; Build it
   electronics: ['games', 'learning', 'tools'],   // row 2.758: wire an ESP32 on the screen
+  the_pass: ['games'],   // row 2.772: The Pass
+  greeting_card: ['people', 'visual'],   // row 2.772: Make a Card
+  spell_it_out: ['people', 'tools'],   // row 2.772: Spell It Out
+  hello_window: ['learning', 'visual'],   // row 2.772: a window onto a town somewhere in the world
+  indoor_weather: ['visual', 'tools'],   // row 2.771: Indoor weather, rain and other sounds made here
   stackline: ['games'], fill_plate: ['games', 'learning'], brickmosaic: ['games', 'visual'],   // brick games (2026-10-10): Stack to the line; Brick mosaic
   sortbricks: ['games'],   // brick games (2026-10-10): Sort the bricks (sortbricks)
   town: ['visual', 'scenes'],   // town (2026-10-12): the theme's town, a place to look at and rearrange
   story: ['visual'],   // story (2026-10-12): Story time, a picture story read aloud
   whoswho: ['games'],   // Design's game ideas (2026-10-12): Who's who (whoswho)
+  what_to_wear: ['tools', 'visual'],   // game jam, round two (2026-12-24): What to wear (what_to_wear)
   dressup: ['games'],   // Design's game ideas (2026-10-12): Dress-up (dressup)
   voice_review: ['tracking'], nimrod: ['tools', 'ai'], devices: ['tools'], settings: ['tools'], whats_new: ['tools'], whats_left: ['tracking', 'tools', 'ai'], library: ['tools'],
   profile: ['people', 'ai'], voice_model: ['ai', 'tools'],
@@ -321,7 +335,7 @@ export function haystack(it) {
   // (2026-12-13) And the other names it goes by, from its manifest (`alsoKnownAs`: To-do is "tasks", "checklist").
   let aka = [];
   try { aka = getManifest(it.type)?.alsoKnownAs || []; } catch { aka = []; }
-  return [it.title, it.lead, it.why, it.needs, it.note, it.type, it.id, kindLabel(it.kind), ...(it.cats || []).map(catLabel), ...aka]
+  return [it.title, it.lead, it.why, it.needs, it.note, it.type, it.id, kindLabel(it.kind), ...(it.cats || []).map(catLabel), ...aka, jamWords(it.type)]
     .filter(Boolean).join(' ').toLowerCase();
 }
 // The two facets, as sort_filter.js takes them: a category is a TAG (decision 3), "asks of them" is the catalog's `use`.
@@ -329,9 +343,10 @@ export const LIBRARY_FACETS = Object.freeze([
   Object.freeze({ id: 'category', label: 'Categories', any: 'all', test: (it, v) => (it.cats || []).includes(v) }),
   Object.freeze({ id: 'use', label: 'Asks of them', any: 'any', test: (it, v) => it.use === v }),
 ]);
-/** Every typed word must appear somewhere in the item's words, any order, any case. */
+/** Every typed word must appear somewhere in the item's words, any order, any case. The jam's mini games are in the Game jam, and here
+ *  only when something is typed (jam_games.js). */
 export function filterItems(items, { category = 'all', use = 'any', query = '' } = {}) {
-  return filterWith(items, { query, text: haystack, facets: LIBRARY_FACETS, picked: { category, use } });
+  return filterWith(String(query || '').trim() ? items : (items || []).filter((it) => !inJam(it.type)), { query, text: haystack, facets: LIBRARY_FACETS, picked: { category, use } });
 }
 // The orders, as sort_filter.js takes them. `usage` (the ctx): { recent: [type...] newest first, counts: { type: n } }.
 // Ties go by name.

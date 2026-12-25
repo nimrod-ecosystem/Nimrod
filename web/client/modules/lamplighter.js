@@ -33,7 +33,7 @@ import { MOTIONS } from '../motion_kit.js';
 import { roundOf } from '../mini_games.js';
 import {
   LEVELS, LEVEL_IDS, CONTROLS, LAMP_COUNTS, TUNES, LAY_MS, SLIP_MS, BACK_MS, NOTE_MS, levelOf, newTown, lampsOf, ahead, press as pressTown,
-  step, walkerX, lookBack, lampComputer,
+  step, walkerX, lookBack, lampComputer, laysItself, START_LEVEL,
 } from '../lamplighter.js';
 
 export const GAME = 'lamplighter';
@@ -49,15 +49,15 @@ export const VOICE = Object.freeze({ plank: 'select', now: 'select', pause: 'pau
 
 export const DEFAULTS = Object.freeze({
   autostart: false, autostartAlone: 'same', ...ATTRACT_DEFAULTS, pauseOpensMenu: true,
-  level: 1, control: 'time', speed: 0, lamps: 8, button: true, idleMs: 45000, sounds: true,
+  level: START_LEVEL, control: 'time', speed: 0, lamps: 8, button: true, idleMs: 45000, sounds: true,
   music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicVolume: 0.15,
   townPoints: 1,   // a town is eight lamps somebody lit: about a leg of Relay Run
 });
 const SETTINGS = [
   ownScoreField({ level: 'essential', note: 'Lamps lit this game. A Scoreboard on the same screen can show it instead.' }),
-  { key: 'level', label: 'Level', kind: 'choice', default: 1, level: 'essential',
+  { key: 'level', label: 'Level', kind: 'choice', default: START_LEVEL, level: 'essential',
     options: LEVEL_IDS.map((n) => ({ value: n, label: LEVELS[n].label })),
-    note: 'Easier is slower, with wide roofs, and a plank a little short still counts. Starts with the next town.' },
+    note: 'Very easy: any plank that reaches holds, however long. From Easy up, one that is too long tips, and a town has three spare planks. Starts with the next town.' },
   { key: 'control', label: 'How a plank is laid', kind: 'choice', default: 'time', level: 'essential',
     options: [
       { value: 'time', label: 'One press starts it, the next lays it' },
@@ -86,17 +86,22 @@ const SETTINGS = [
 ];
 
 /** The line under the town. Exported so the suite reads it without a DOM. */
-export function statusFor(g, { control = 'time', idle = false, paused = false, who = null, neighbor = null, news = '' } = {}) {
+export function statusFor(g, { control = 'time', idle = false, paused = false, who = null, neighbor = null, news = '', best = 0 } = {}) {
+  const stars = (n) => `${n} ${n === 1 ? 'star' : 'stars'}`;
   if (paused) return 'Paused. Press to go on.';
   if (idle && g.phase === 'ready') return 'Press to play.';
   switch (g.phase) {
-    case 'grow': return control === 'help' ? 'It stops by itself on the gold mark.' : 'Press when the plank reaches the next roof.';
-    case 'slip': return g.fell?.why === 'long' ? 'A bit too long, and it tipped. Have another go.' : 'A bit short. Have another go.';
+    // Changes once a plank, not at every turn: this line is read aloud.
+    case 'grow': return g.helped ? 'The neighbors are steadying it. It stops by itself.' : control === 'help' ? 'It stops by itself on the gold mark.' : g.turned ? 'No rush: the plank goes in and out until you press.' : 'Press when the plank is on the next roof. The gold mark earns a star.';
+    case 'slip': {
+      const left = g.spare == null ? 'Have another go.' : g.spare === 0 ? 'That was the last spare.' : `${g.spare} spare ${g.spare === 1 ? 'plank' : 'planks'} left.`;
+      return `${g.fell?.why === 'long' ? 'Too long, and it tipped.' : 'A bit short.'} ${left}`;
+    }
     case 'lay': return news || 'It holds!';
     case 'walk': return news || `It holds! ${who?.name || 'The lamplighter'} walks across.`;
     case 'light': return `${neighbor?.name || 'Somebody'} waves from the window.`;
-    case 'done': return `The whole town is lit. The lamps are playing ${g.tune.name}.`;
-    default: return 'Press to start a plank.';
+    case 'done': return `The whole town is lit${g.stars ? ` with ${stars(g.stars)}${best && g.stars > best ? ', your most yet' : ''}` : ''}. The lamps are playing ${g.tune.name}.`;
+    default: return g.helped ? 'No spare planks left. Press, and the neighbors steady this one.' : 'Press to start a plank.';
   }
 }
 
@@ -173,7 +178,7 @@ function towerSvg(t, i, id, neighbor, deep) {
     if ((i * 5 + r * 3 + c * 7) % 4) lit.push(`<rect x="${n1(px)}" y="${y}" width="3.4" height="5.4" rx=".5" fill="${NIGHT.pane}"/>`);
   }
   // The gold mark a plank can end on, and the lamp.
-  if (i) out.push(`<rect x="${(t.x + Math.ceil(t.w / 2)) * CELL - 3.1}" y="-1" width="2.2" height="1.1" rx=".3" fill="${NIGHT.gold}" data-mark/>`);
+  if (i) out.push(`<rect x="${(t.x + t.mark) * CELL - 3.1}" y="-1" width="2.2" height="1.1" rx=".3" fill="${NIGHT.gold}" data-mark/>`);
   const glass = `M${n1(lampX - 1.6)} -15.5h3.2l.7 -4.4h-4.6z`;
   out.push(`<path d="M${n1(lampX)} 0V-15.5" stroke="${NIGHT.post}" stroke-width="1"/><path d="${glass}" fill="#5b6390" stroke="${NIGHT.post}" stroke-width=".5"/><path d="M${n1(lampX - 2.9)} -19.9h5.8l-2.9 -2.4z" fill="${NIGHT.post}"/>`);
   lit.unshift(`<circle class="ll-glow" cx="${n1(lampX)}" cy="-17.6" r="17" fill="url(#${id}-glow)"/>`);
@@ -193,7 +198,7 @@ function plankSvg(len) {
 registerModule(
   { type: GAME, title: TITLE, core: 'new', routesSound: true, everyFrame: true,   /* redraws every frame (scene_behind.js) */
     description: 'A town of brick towers at dusk. One press starts a plank growing to the next roof, the next press lays it, and '
-      + 'somebody walks over to light the lamp. It cannot be lost, and each lamp is a note of a tune.',
+      + 'somebody walks over to light the lamp. Miss the moment and the plank comes back in and goes out again. Too short falls and too long tips. It cannot be lost, and each lamp is a note of a tune.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
   (ctx) => {
     const { mount, bus, state } = ctx;
@@ -214,12 +219,12 @@ registerModule(
 
     let cfg = { ...DEFAULTS }, g = null, cast = [], serial = Math.floor(rand() * TUNES.length);
     let started = true, idle = true, paused = false, armed = false, dead = false, hidden = false;
-    let quietMs = 0, lamps = 0, towns = 0, news = '', stats = { lamps: 0, towns: 0 };
+    let quietMs = 0, lamps = 0, towns = 0, news = '', stats = { lamps: 0, towns: 0 }, bestWas = 0;
     let demo = false, demoMs = 0, demoRested = false, demoMemory = {}, agent = null;
     let loopHandle = null, last = null, restTimer = null, menuAsks = 0, cam = null, size = { w: 16, h: 9 };
     let score = null, ledger = null, tones = null, music = null, musicHost = null, unSpeaker = null;
     const el = {};
-    const drawn = { town: '', man: '', plank: '', planks: 0, say: '', score: '', overlay: null, view: '', stars: -1 };
+    const drawn = { town: '', man: '', plank: '', planks: 0, say: '', score: '', overlay: null, view: '', stars: -1, spare: '' };
     const plays = createPlayWatch(bus, ctx);
     // ONE ROUND FOR ANOTHER GAME (row 2.774, mini_games.js): one town, small enough to light in about half a minute. It cannot be lost
     // here either, so the stars are for planks that reached: at most one that fell is three stars, one for every two lamps is two.
@@ -323,6 +328,9 @@ registerModule(
     function townLit() {
       towns++;
       stats = { ...stats, towns: (Number(stats.towns) || 0) + 1 };
+      // The most stars in one town: only from planks somebody timed. What it was before is kept for the words.
+      bestWas = Number(stats.stars) || 0;
+      if (control() === 'time' && g.stars > bestWas) stats.stars = g.stars; else bestWas = Infinity;
       save();
       const per = Math.round(Number(cfg.townPoints) || 0);
       if (!(per > 0) || !ledger) return;
@@ -440,9 +448,10 @@ registerModule(
       el.sky.setAttribute('transform', `translate(${n1(cam.x)} ${n1(top)}) scale(${s.toFixed(4)})`);
       el.moon.setAttribute('transform', `translate(${n1(cam.x + cam.w * 0.84)} ${n1(top + Math.min(h * 0.16, 12) + 2)})`);
       el.far.setAttribute('transform', `translate(${n1(cam.x * 0.66)} -4)`);
-      const room = Math.max(5, h * roofLine() - 28);      // the sky above the lamps
+      el.spare.setAttribute('transform', `translate(${n1(cam.x + cam.w * 0.04)} ${n1(top + 5)}) scale(${n1(Math.max(1, cam.w / VIEW))})`);
+      const room = Math.max(5, h * roofLine() - 35);      // the sky above the lamps
       for (const p of el.stars.children) {
-        p.setAttribute('transform', `translate(${n1(cam.x + Number(p.dataset.x) * cam.w)} ${n1(top + 3 + Number(p.dataset.y) * room)}) scale(${n1(Math.max(1, cam.w / VIEW))})`);
+        p.setAttribute('transform', `translate(${n1(cam.x + Number(p.dataset.x) * cam.w)} ${n1(top + 10 + Number(p.dataset.y) * room)}) scale(${n1(Math.max(1, cam.w / VIEW))})`);
       }
     }
     function drawPlanks() {
@@ -455,8 +464,11 @@ registerModule(
       if (!len) return;
       const f = g.phase === 'slip' ? Math.min(1, g.ms / SLIP_MS) : 0;
       const lift = g.phase === 'grow' ? -1.2 : g.phase === 'lay' ? -1.2 * (1 - Math.min(1, g.ms / LAY_MS)) : 0;
-      const move = still() ? '' : ` rotate(${n1((g.fell?.why === 'long' ? 40 : 75) * f * f)})`;
-      el.plank.setAttribute('transform', `translate(${n1((a.x + a.w) * CELL)} ${n1(lift + (still() ? 0 : 70 * f * f * f))})${move}`);
+      // Too short: it drops from this roof. Too long: it tips over the far edge of the next one, so what went wrong can be seen.
+      const long = g.fell?.why === 'long', next = g.towers[g.at + 1];
+      const over = long && next ? (next.x + next.w - a.x - a.w) * CELL : 0, slide = still() || !long ? 0 : 16 * f * f;
+      const move = still() ? '' : ` rotate(${n1((long ? 60 : 75) * f * f)} ${n1(over)} 0)`;
+      el.plank.setAttribute('transform', `translate(${n1((a.x + a.w) * CELL + slide)} ${n1(lift + (still() ? 0 : 70 * f * f * f * (long ? f : 1)))})${move}`);
       el.plank.setAttribute('opacity', n1(1 - f * 0.9));
     }
     function drawMan() {
@@ -487,20 +499,27 @@ registerModule(
       const ringing = g.phase === 'done' && g.ms < BACK_MS + (lampsOf(g) + 1) * NOTE_MS ? g.played : 0;
       if (ringing !== drawn.note) { [...el.towers.children].forEach((t, i) => { t.dataset.note = ringing && i === ringing ? '1' : '0'; }); drawn.note = ringing; }
       if (drawn.stars !== g.stars) { [...el.stars.children].forEach((p, k) => { p.dataset.out = k < g.stars ? '1' : '0'; }); drawn.stars = g.stars; }
+      // The spare planks, stacked in the corner of the sky: one that fell leaves its outline.
+      const spare = g.spare == null || control() === 'help' ? '' : String(g.spare);
+      if (spare !== drawn.spare) {
+        drawn.spare = spare;
+        el.spare.innerHTML = spare === '' ? '' : Array.from({ length: LEVELS[g.level].spare }, (_, k) => `<rect x="${k * 9}" y="0" width="7.6" height="2" rx=".4" `
+          + (k < g.spare ? `fill="${NIGHT.wood}" stroke="${NIGHT.woodEdge}" stroke-width=".4" data-have/>` : `fill="none" stroke="${NIGHT.star}" stroke-opacity=".55" stroke-width=".3"/>`)).join('');
+      }
       drawPlanks();
       drawMan();
       el.paused.hidden = !paused;
 
       el.controls.hidden = !started || cfg.button === false;
-      const word = g.phase === 'done' ? 'Next town' : g.phase === 'grow' && control() === 'time' ? 'Lay it' : 'Plank';
+      const word = g.phase === 'done' ? 'Next town' : g.phase === 'grow' && !laysItself(g, control()) ? 'Lay it' : 'Plank';
       if (el.btn.textContent !== word) el.btn.textContent = word;
       const line = !started ? (demo && !demoRested ? START_LINES.demo : START_LINES.still)
-        : statusFor(g, { control: control(), idle, paused, who: cast[0], neighbor: cast[g.at], news });
+        : statusFor(g, { control: control(), idle, paused, who: cast[0], neighbor: cast[g.at], news, best: bestWas });
       if (line !== drawn.say) { el.say.textContent = line; drawn.say = line; }
       let txt = '';
       if (started) {
         if (showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere())) {
-          txt = [`Lamps: ${g.lit} of ${lampsOf(g)}`, g.stars ? `Stars: ${g.stars}` : '', towns ? `Towns: ${towns}` : ''].filter(Boolean).join(' · ');
+          txt = [`Lamps: ${g.lit} of ${lampsOf(g)}`, g.stars ? `Stars: ${g.stars}` : '', stats.stars ? `Most stars: ${stats.stars}` : '', towns ? `Towns: ${towns}` : ''].filter(Boolean).join(' · ');
         }
         try { score?.set(lamps, { detail: `Level: ${LEVELS[g.level].label} · Towns: ${towns}` }); } catch (err) { console.error('lamplighter: score', err); }
       }
@@ -520,7 +539,7 @@ registerModule(
           + `<linearGradient id="${id}-night" x1="0" y1="0" x2="0" y2="1">${stop(0, NIGHT.top)}${stop(0.34, NIGHT.mid)}${stop(0.62, NIGHT.low)}${stop(1, NIGHT.far)}</linearGradient>`
           + `<radialGradient id="${id}-glow">${stop(0, NIGHT.glow, 0.75)}${stop(0.35, NIGHT.glow, 0.28)}${stop(1, NIGHT.glow, 0)}</radialGradient>`
           + `<pattern id="${id}-bricks" width="8" height="5" patternUnits="userSpaceOnUse"><path d="M0 0H8M0 2.5H8M0 0V2.5M4 2.5V5" stroke="#000" stroke-opacity=".2" stroke-width=".3" fill="none"/></pattern></defs>`
-          + `<rect data-night fill="url(#${id}-night)"/><g data-sky fill="${NIGHT.star}"></g><g data-star-marks fill="${NIGHT.gold}"></g>`
+          + `<rect data-night fill="url(#${id}-night)"/><g data-sky fill="${NIGHT.star}"></g><g data-star-marks fill="${NIGHT.gold}"></g><g data-spare></g>`
           + `<path data-moon d="M1.5 -4.8A5 5 0 1 0 4.9 1.2A4.2 4.2 0 0 1 1.5 -4.8Z" fill="${NIGHT.moon}"/>`
           + `<g data-far fill="${NIGHT.far}"></g><g data-towers></g><g data-planks></g><g data-plank></g><g data-man></g></svg>`
           + '<div class="ll-paused" data-paused hidden><span>Paused</span></div></div>'
@@ -529,7 +548,7 @@ registerModule(
           + '</div><div data-start-host hidden></div></div>';
         const q = (s) => mount.querySelector(s);
         Object.assign(el, { root: q('[data-ll]'), stage: q('[data-stage]'), svg: q('[data-stage] > svg'), night: q('[data-night]'), sky: q('[data-sky]'),
-          stars: q('[data-star-marks]'), moon: q('[data-moon]'), far: q('[data-far]'), towers: q('[data-towers]'), planks: q('[data-planks]'), plank: q('[data-plank]'),
+          stars: q('[data-star-marks]'), moon: q('[data-moon]'), spare: q('[data-spare]'), far: q('[data-far]'), towers: q('[data-towers]'), planks: q('[data-planks]'), plank: q('[data-plank]'),
           man: q('[data-man]'), paused: q('[data-paused]'), controls: q('[data-controls]'), btn: q('[data-act]'), say: q('.ll-say'), score: q('[data-score]'),
           overlay: q('[data-start-host]') });
         mount.addEventListener('pointerdown', onPointerDown);

@@ -104,17 +104,22 @@ export const HEALTH_EXPECT = {
   rhythm:      { idle: true },
   // brick games (2026-10-09): Brick Drop comes to rest when nobody presses, like brick breaker. A still wall is not a stall.
   brickdrop:   { idle: true },
+  how_big:     { idle: true },   // row 2.772: a picture that waits for its next one
   lighthouse:  { idle: true },   // row 2.304: with nobody pressing it comes to rest
   beanstalk:   { idle: true },   // game jam (2026-12-25): Beanstalk: with nobody pressing, it rests
   whodunit:    { idle: true },   // a case waits for as long as it takes
   lamplighter: { idle: true },   // the game jam, 2026-12-24: The Lamplighter waits on a roof
+  music_box:   { idle: true },   // round two of the jam, 2026-12-25: Peg Music Box stands still until somebody plays it
   switchboard: { idle: true },   // game jam: with nobody pressing, the board rests
+  escape_room: { idle: true },   // row 2.786: a puzzle waits for as long as it takes
   postcard_train: { idle: true },   // row 2.767: the train waits for as long as it takes
+  sleeps: { idle: true },   // jam round two (2026-12-25): How Many Sleeps? rests on the nearest day and waits on nobody
   quick_change: { idle: true },   // game jam (2026-12-24): Quick change waits for an answer; its light rests
   quilt:       { idle: true },   // game jam: comes to rest with nobody pressing
   card_box:    { idle: true },   // game jam: comes to rest with nobody pressing
   paint_pots:  { idle: true },   // game jam: comes to rest with nobody pressing
   game_jam:    { idle: true },   // row 2.767: a list of games and a vote
+  good_jar:    { idle: true },   // row 2.771: a jar on a shelf
   party_board: { idle: true },   // row 2.774: it waits for whoever's turn it is
   relay_run:   { idle: true },   // row 2.754: with nobody pressing, the runner stands still
   // bricks module (row 2.76): a picture of one part. It publishes nothing, and a still picture is not a stall.
@@ -122,6 +127,11 @@ export const HEALTH_EXPECT = {
   // brick builder (2026-10-09): a model nobody is building is a model, and a game nobody is playing comes to rest.
   brickbuilder: { idle: true },
   electronics: { idle: true },   // row 2.758: a circuit nobody is wiring is a circuit, not a stall
+  the_pass: { idle: true },   // row 2.772: an order that waits as long as it takes
+  greeting_card: { idle: true },   // row 2.772: a card on the screen, still until somebody changes it
+  spell_it_out: { idle: true },   // row 2.772: letters on a page, waiting for the next press
+  hello_window: { idle: true },   // row 2.772: left alone it is a window, and it moves on by itself
+  indoor_weather: { idle: true },   // row 2.771: quiet until somebody presses Play, and quiet again when its time is up
   buildit:     { idle: true },
   // brick games (2026-10-10): Stack to the line comes to rest when nobody presses; a finished brick mosaic is a picture.
   stackline:   { idle: true },
@@ -133,6 +143,7 @@ export const HEALTH_EXPECT = {
   village:     { idle: true },   // village (2026-10-25): a picture; it redraws only when its settings or the hour's light change
   story:       { idle: true },   // story (2026-10-12): rests between stories, and on "The end" when that is chosen
   whoswho:     { idle: true },   // Design's game ideas (2026-10-12): Who's who waits for an answer; its light rests
+  what_to_wear: { idle: true },   // game jam, round two (2026-12-24): it rests until the weather changes or somebody presses
   dressup:     { idle: true },   // Design's game ideas (2026-10-12): Dress-up comes to rest when nobody presses
   karaoke:     { expectMs: 90 * 60 * 1000 },
   // Row 2.69, the Internet Archive: idle, argued. It may be showing a book, waiting at the end of an item ("At the end:
@@ -162,9 +173,13 @@ export const HEALTH_EXPECT = {
   bank:        { idle: true },
   // (row 2.223) a card that may change only when Next is pressed: silence is its ordinary state.
   didyouknow:  { idle: true },
+  night_sky:   { idle: true },   // it moves on by itself, or waits
   book_club:   { idle: true },   // row 2.715: books and notes, waiting to be read
+  word_finder: { idle: true },   // it waits until somebody has lost a word
   whats_left:  { idle: true },   // row 2.725: two bars, waiting to be read
+  kitchen_measures: { idle: true },   // second game jam: the last answer, waiting to be read
   // (row 2.344) a ball that answers only when asked: silence is its ordinary state.
+  fridge_magnets: { idle: true },   // a door of words, still until somebody picks one
   ask_ball:    { idle: true },
   // (row 2.309) a song that plays only when asked: silence is its ordinary state.
   songofday:   { idle: true },

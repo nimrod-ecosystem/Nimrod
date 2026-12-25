@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>indoor_weather — six sounds made here, mixed, and a fade at the end — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .box{position:relative;width:1000px;height:560px;margin:8px 0;overflow:hidden}
+  .box.phone{width:359px;height:640px}
+</style>
+</head>
+<body>
+<h1>indoor_weather — Indoor weather (row 2.771)</h1>
+<p>The sounds as numbers (<code>nature_sounds.js</code>): their loudness, their seams, whether each is high or low. The looped player
+(<code>game_tones.js</code> <code>loop</code>) rendered for real by the browser, without a speaker. Then the panel, on a clock moved by hand.
+What no suite can say is whether rain sounds like rain: that takes ears.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { SOUNDS, SOUND_RATE, renderSound } from '../nature_sounds.js';
+import { TYPE, MIXES, STOP_CHOICES, DEFAULTS, FADE_MS, LEVEL_GAIN, readMix, mixWords, leftWords } from '../modules/indoor_weather.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+import { createGameTones, createFakeAudioContext } from '../game_tones.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify;
+function memState(seed = {}) {
+  let data = { ...seed }; const subs = new Set();
+  return { load: async () => data, get: () => structuredClone(data), set(p) { data = { ...data, ...p }; for (const f of [...subs]) f(structuredClone(data)); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); }, flush: async () => {}, destroy() {} };
+}
+const box = (cls = '') => { const b = document.createElement('div'); b.className = `box ${cls}`; document.getElementById('host').append(b); applyTheme(b, 'default'); b.style.background = 'var(--bg)'; return b; };
+const rmsOf = (a, from = 0, to = a.length) => { let s = 0; for (let i = from; i < to; i++) s += a[i] * a[i]; return Math.sqrt(s / (to - from)); };
+// How high it is, in Hz: how fast it moves for how loud it is. Exact for a pure tone, higher for a brighter noise, and silence
+// between chirps does not count.
+const pitchOf = (a) => { let d = 0; let s = 0; for (let i = 1; i < a.length; i++) { d += (a[i] - a[i - 1]) ** 2; s += a[i] * a[i]; } return (SOUND_RATE / Math.PI) * Math.asin(Math.min(1, Math.sqrt(d / s) / 2)); };
+const NAMES = Object.keys(SOUNDS);
+
+try {
+  section('the sounds, as numbers');
+  const t0 = performance.now();
+  const made = Object.fromEntries(NAMES.map((k) => [k, renderSound(k)]));
+  const took = performance.now() - t0;
+  out.append(`        all ${NAMES.length} worked out in ${Math.round(took)} ms\n`);
+  for (const k of NAMES) {
+    const a = made[k]; let top = 0; let ok = true;
+    for (const v of a) { if (!Number.isFinite(v)) ok = false; top = Math.max(top, Math.abs(v)); }
+    check(`${k}: ${SOUNDS[k].seconds} seconds, every number a real one, none past full`, ok && a.length === SOUNDS[k].seconds * SOUND_RATE && top <= 0.85 && top > 0.05, top);
+    check(`${k}: about as loud as it says`, Math.abs(rmsOf(a) / SOUNDS[k].rms - 1) < 0.2, `${rmsOf(a).toFixed(3)} for ${SOUNDS[k].rms}`);
+    // The seam: the step from the last sample to the first is no bigger than the steps it makes anyway.
+    const steps = []; for (let i = 1; i < 4000; i++) steps.push(Math.abs(a[i] - a[i - 1]), Math.abs(a[a.length - i] - a[a.length - i - 1]));
+    const biggest = steps.reduce((x, y) => Math.max(x, y), 0);
+    check(`*** ${k}: no click where it goes round ***`, Math.abs(a[0] - a[a.length - 1]) <= biggest * 1.05 + 0.002, `${Math.abs(a[0] - a.at(-1)).toFixed(4)} past ${biggest.toFixed(4)}`);
+    // ...and no dip or bump in loudness there, for the ones that are steady.
+    if (k === 'rain' || k === 'fan') { const f = SOUND_RATE / 2; check(`${k}: as loud across the seam as in the middle`, Math.abs(rmsOf(a, 0, f) / rmsOf(a, 5 * f, 8 * f) - 1) < 0.25); }
+  }
+  check('crickets sing at about 4200 Hz; rain is bright; a fan is the lowest', Math.abs(pitchOf(made.crickets) - 4200) < 250 && pitchOf(made.rain) > 2000 && NAMES.every((k) => k === 'fan' || pitchOf(made[k]) > pitchOf(made.fan)), NAMES.map((k) => `${k} ${Math.round(pitchOf(made[k]))}`).join(', '));
+  const parts = (a, n) => Array.from({ length: n }, (_, i) => rmsOf(a, Math.floor(i * a.length / n), Math.floor((i + 1) * a.length / n)));
+  const swing = (a) => { const p = parts(a, 40); return Math.max(...p) / Math.min(...p); };
+  check('waves come and go, and so does wind; a fan does not', swing(made.waves) > 3 && swing(made.wind) > 2 && swing(made.fan) < 1.5, ['waves', 'wind', 'fan'].map((k) => swing(made[k]).toFixed(1)).join());
+  check('no two sounds go round together', new Set(NAMES.map((k) => SOUNDS[k].seconds)).size === NAMES.length);
+  check('made once and kept; a name there is no recipe for is nothing', renderSound('rain') === made.rain && renderSound('snow') === null);
+
+  section('the looped player, rendered by the browser');
+  {
+    const off = new OfflineAudioContext(1, SOUND_RATE * 3, SOUND_RATE);
+    const tones = createGameTones({ volume: 1, makeContext: () => off });
+    const flat = new Float32Array(1000).fill(0.5);       // a steady level, so what comes out is the fade itself
+    const l = tones.loop(flat, { rate: SOUND_RATE, level: 0.8, fadeMs: 1000 });
+    const got = (await off.startRendering()).getChannelData(0); const at = (s) => got[Math.floor(s * SOUND_RATE)];
+    check('it fades in, then holds, going round for as long as it is left', at(0.01) < 0.02 && Math.abs(at(0.5) - 0.2) < 0.02 && Math.abs(at(1.5) - 0.4) < 0.01 && Math.abs(at(2.9) - 0.4) < 0.01, [0.01, 0.5, 1.5, 2.9].map(at).join());
+    check('it says the level it is going to', l.level() === 0.8);
+    tones.destroy(); check('after destroy there is nothing to play', tones.loop(flat) === null && createGameTones({ makeContext: () => null }).loop(flat) === null);
+    // every sound at once, all high, as loud as the panel goes: does it stay under full?
+    const all = new OfflineAudioContext(1, SOUND_RATE * 30, SOUND_RATE); const loud = createGameTones({ volume: 1, makeContext: () => all });
+    for (const k of NAMES) loud.loop(made[k], { rate: SOUND_RATE, level: 1, fadeMs: 10 });
+    const sum = (await all.startRendering()).getChannelData(0); let over = 0; for (const v of sum) if (Math.abs(v) > 1) over++;
+    check('*** everything on high together: under one sample in a thousand is past full ***', over / sum.length < 0.001, `${over} of ${sum.length}`);
+  }
+  {
+    const fake = createFakeAudioContext(); const moves = [];
+    const tones = createGameTones({ volume: 1, makeContext: () => { const g0 = fake.createGain; fake.createGain = () => { const g = g0(); g.gain.setValueAtTime = (v) => moves.push(v); return g; }; return fake; } });
+    const l = tones.loop(new Float32Array(10), { level: 1, fadeMs: 1000 });
+    fake.currentTime = 1; l.set(0, 1000); fake.currentTime = 1.25; l.set(1, 100);
+    check('*** a change halfway through a fade starts from where it had got to ***', Math.abs(moves.at(-1) - 0.75) < 1e-9, moves.join());
+    l.stop(0); check('stopped is stopped', fake.made.sources[0].stopped !== null && fake.made.sources[0].loop === true);
+  }
+
+  section('words');
+  check('a mix in words', mixWords(readMix({ rain: 1, wind: 3, fire: 2 })) === 'Rain, wind and a fire' && mixWords(readMix({ fan: 1 })) === 'A fan' && mixWords(readMix({})) === 'Nothing');
+  check('time left in words', leftWords(20000) === 'less than a minute' && leftWords(61000) === 'about a minute' && leftWords(42 * 60000) === 'about 42 minutes');
+  check('a stored mix is made safe', J(readMix({ rain: 9, wind: -2, fire: 'x', snow: 3 })) === J({ rain: 3, wind: 0, waves: 0, fire: 0, crickets: 0, fan: 0 }));
+  check('every mix is made of sounds there are', Object.values(MIXES).every((m) => Object.keys(m.mix).every((k) => SOUNDS[k])));
+
+  section('the panel');
+  {
+    let clock = 1e9; const fake = createFakeAudioContext(); const bus = createBus(); const state = memState(); const heard = [];
+    const audio = { register: () => {}, unregister: () => {}, setActive: (id, on) => heard.push(on) };
+    const host = box();
+    const ctx = { bus, personId: null, state, audio, instanceId: 't', now: () => clock, makeAudioContext: () => fake };
+    const inst = mountModule(TYPE, { ...ctx, mount: host }); await inst.init(); inst.impl.onShow();
+    const p = () => inst.impl.__probe(); const act = (a) => host.querySelector(`[data-act="${a}"]`).click();
+    const says = () => host.querySelector('[data-now]').textContent; const left = () => host.querySelector('[data-left]').textContent;
+    const live = () => fake.made.sources.filter((s) => s.stopped === null).length;
+
+    check('*** it opens without a sound, with a mix ready ***', !p().playing && fake.made.sources.length === 0 && says() === 'Rain, ready to play.' && !heard.includes(true));
+    act('play');
+    check('*** one press of Play and it rains ***', p().playing && J(p().levels) === J({ rain: LEVEL_GAIN[2] }) && live() === 1 && heard.at(-1) === true);
+    check('it says what is on, and for how long', says() === 'Rain, playing.' && left() === 'It fades out in about 60 minutes.', left());
+    check('the picture shows rain, and no waves', host.querySelector('[data-see="rain"]').dataset.level === '2' && host.querySelector('[data-see="waves"]').dataset.level === '0');
+    act('snd:rain'); check('a press turns it up...', p().levels.rain === 1 && state.get().mix.rain === 3);
+    act('snd:wind'); check('...another is mixed in...', says() === 'Rain and wind, playing.' && live() === 2);
+    act('snd:rain'); check('...and past high is off', !('rain' in p().levels) && live() === 1);
+    act('snd:wind'); act('snd:wind'); act('snd:wind');
+    check('the last one off is a stop', !p().playing && live() === 0 && heard.at(-1) === false && says() === 'Everything is off.', says());
+    act('snd:fire'); check('turning one up starts it, with no Play', p().playing && says() === 'A fire, playing.');
+    act('mix:beach'); check('a mix takes the place of what was on', J(p().levels) === J({ wind: LEVEL_GAIN[1], waves: 1 }) && live() === 2, J(p().levels));
+
+    // the end
+    clock += 60 * 60000 - FADE_MS - 5000; inst.impl.__tick(); check('near the end it still plays', !p().fading && p().levels.waves === 1);
+    clock += 6000; inst.impl.__tick();
+    check('*** then it fades, and says so ***', p().fading && p().levels.waves === 0 && live() === 2 && /Fading out/.test(left()));
+    act('snd:waves'); check('*** a press while it fades keeps it going, and changes nothing else ***', !p().fading && p().levels.waves === 1 && p().mix.waves === 3 && live() === 2 && /60 minutes/.test(left()));
+    clock += 60 * 60000 + 1; inst.impl.__tick(); check('*** when its time is up it is off, and nothing is left running ***', !p().playing && live() === 0 && says() === 'Waves and wind, ready to play.' || says() === 'Wind and waves, ready to play.', says());
+    act('play');
+    const label = () => host.querySelector('[data-act="stop"]').textContent;
+    act('stop'); act('stop'); check('the time to stop is a button here too', state.get().stopAfterMs === 0 && label() === 'Goes on until I stop it' && /until you stop it/.test(left()), label());
+    clock += 9 * 3600000; inst.impl.__tick(); check('...and then it does go on', p().playing);
+    act('stop'); check('the choices go round', state.get().stopAfterMs === STOP_CHOICES[0].value && /15 minutes/.test(left()));
+
+    // from outside
+    inst.impl.onHide(); check('*** off the screen it is silent ***', live() === 0 && heard.at(-1) === false);
+    inst.impl.onShow(); check('...and back on it, it carries on', p().playing && live() === 2);
+    inst.impl.onHide(); clock += 16 * 60000; const n = fake.made.sources.length; inst.impl.onShow();
+    check('back after its time is up: quiet', !p().playing && fake.made.sources.length === n);
+    act('play'); state.set({ volume: 30 }); check('the settings menu changes it as it plays', p().tones.volume === 0.3 && p().playing);
+    state.set({ motion: false }); check('the picture can be still', !host.querySelector('.iw').classList.contains('iw-moves'));
+    state.set({ motion: true });
+    bus.publish(`${TYPE}/pause`, {}); check('"pause" stops it', !p().playing); bus.publish(`${TYPE}/play`, {}); check('"play" starts it', p().playing);
+    bus.publish(`${TYPE}/play`, {}); check('"play" twice is still playing', p().playing);
+
+    // one switch
+    const ring = new Set(); for (let i = 0; i < 30; i++) { bus.publish(`${TYPE}/next`, {}); ring.add(p().lit); }
+    const all = [...host.querySelectorAll('[data-act]')].map((b) => b.dataset.act);
+    check('*** one switch reaches every button ***', all.length === NAMES.length + Object.keys(MIXES).length + 2 && all.every((a) => ring.has(a)), all.filter((a) => !ring.has(a)).join());
+    while (p().lit !== 'mix:fan') bus.publish(`${TYPE}/next`, {});
+    bus.publish(`${TYPE}/select`, {}); check('select presses the lit one', J(p().levels) === J({ fan: 1 }));
+    check('every button says what it is, and what a press will do', /^Fan: high\. Press for off$/.test(host.querySelector('[data-act="snd:fan"]').getAttribute('aria-label')));
+    check('every button is big enough to press (44 px)', [...host.querySelectorAll('button')].every((b) => b.getBoundingClientRect().height >= 44 && b.getBoundingClientRect().width >= 44));
+
+    inst.destroy(); check('destroy stops it and empties the place', live() === 0 && host.innerHTML === '');
+    const again = mountModule(TYPE, { ...ctx, makeAudioContext: createFakeAudioContext, mount: box() }); await again.init();
+    check('*** opened again: the same mix, and quiet ***', again.impl.__probe().mix.fan === 3 && !again.impl.__probe().playing); again.destroy();
+  }
+  {
+    const host = box('phone'); const inst = mountModule(TYPE, { bus: createBus(), personId: null, state: memState({ mix: 'nonsense', stopAfterMs: 'x', volume: null }), instanceId: 'p', makeAudioContext: createFakeAudioContext, mount: host });
+    await inst.init(); inst.impl.onShow();
+    check('a spoiled row is the defaults, not an error', inst.impl.__probe().cfg.stopAfterMs === DEFAULTS.stopAfterMs && inst.impl.__probe().cfg.volume === DEFAULTS.volume);
+    const side = host.querySelector('.iw-side'); check('at phone size nothing runs off the side', side.scrollWidth <= side.clientWidth && host.querySelector('.iw').scrollWidth <= 359);
+    host.querySelector('[data-act="mix:camp"]').click();
+    check('with nothing on and Play pressed, it is the first mix', (() => { for (const k of ['fire', 'crickets', 'wind']) while (inst.impl.__probe().mix[k]) inst.impl.__press(`snd:${k}`); inst.impl.__press('play'); return inst.impl.__probe().levels.rain > 0; })());
+    host.querySelector('[data-act="mix:camp"]').click();      // left on, to look at (with a stand-in for the speaker)
+  }
+  const m = getManifest(TYPE);
+  check('its settings are declared, for the one settings menu', J(m.settings.map((f) => f.key)) === J(['stopAfterMs', 'volume', 'motion']) && m.settings.every((f) => f.default === DEFAULTS[f.key]));
+} catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>

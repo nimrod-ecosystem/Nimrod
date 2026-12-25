@@ -113,6 +113,35 @@ class OneVersion(unittest.TestCase):
             print(f'{len(gone)} known copies are gone; run --learn so they cannot come back: ' + '; '.join(gone[:8]))
         self.assertEqual(new, [], 'a new copy of a part that exists:\n' + '\n'.join(new))
 
+    # The shared button's look comes with layers.css. A page that shows one without that file shows the browser's grey button.
+    def test_every_page_with_the_shared_button_loads_its_look(self):
+        link = re.compile(r'<link[^>]+href="\./(?:layers|modules|settings|kiosk)\.css"')
+        imp = re.compile(r"""(?:from\s*|import\s*\(?\s*)['"](\.{1,2}/[\w./-]+\.js)['"]""")
+        memo = {}
+
+        def reaches(start):
+            seen, todo = set(), [start]
+            while todo:
+                f = todo.pop()
+                if f in seen or not f.is_file():
+                    continue
+                seen.add(f)
+                if f not in memo:
+                    t = f.read_text(encoding='utf-8')
+                    memo[f] = ('"n-btn' in t, [(f.parent / m).resolve() for m in imp.findall(t)])
+                if memo[f][0]:
+                    return f
+                todo += memo[f][1]
+            return None
+
+        bare = []
+        for page in sorted(CLIENT.glob('*.html')):
+            if not link.search(page.read_text(encoding='utf-8')):
+                hit = reaches(page.resolve())
+                if hit:
+                    bare.append(f'{page.name} reaches {hit.name}; link ./layers.css')
+        self.assertEqual(bare, [], '\n'.join(bare))
+
     def test_the_parts_homes_exist(self):
         for job, (_, homes, _under) in OWN_COPY.items():
             for h in homes:

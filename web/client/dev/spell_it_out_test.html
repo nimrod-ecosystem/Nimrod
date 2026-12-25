@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>spell_it_out — Spell It Out (game jam round two)</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:fixed;left:-3000px;top:0;width:480px;height:520px}  /* off the page, not hidden: the walk skips what is hidden */
+</style>
+</head>
+<body>
+<h1>spell_it_out — Spell It Out (game jam round two, made by Footnote)</h1>
+<p>Its own timer is the suite's (ctx.later), so nothing here waits on a real clock.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { mountModule, getManifest } from '../module.js';
+import { fieldsFor } from '../settings_fields.js';
+import { auditFields } from '../settings_audit.js';
+import { createBus } from '../bus.js';
+import { MODULE_VERBS } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { WALK_LIT } from '../control_walk.js';
+import { TYPE, TITLE, VERBS, VOICE, DEFAULTS, AS_IN, DIGITS, SIGNS, ITEMS_MAX, TEXT_MAX, partFor, partsOf, cleanItem, cleanItems }
+  from '../modules/spell_it_out.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => { failed++; out.append(Object.assign(document.createElement('div'),
+  { className: 'fail', textContent: 'FAIL  uncaught: ' + (e.error?.stack || e.message) })); });
+
+function memState(saved = {}) {
+  let data = structuredClone(saved);
+  const subs = new Set();
+  return {
+    get: () => structuredClone(data),
+    set(patch) { data = { ...data, ...patch }; for (const f of [...subs]) f(structuredClone(data)); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); },
+    flush() {}, destroy() {},
+  };
+}
+
+let n = 0;
+function rig({ saved = {}, noVoice = false } = {}) {
+  const host = document.createElement('div');
+  host.style.cssText = 'position:relative;width:480px;height:520px';
+  document.getElementById('host').append(host);
+  const bus = createBus();
+  const state = memState(saved);
+  const said = [];
+  const timers = [];
+  const later = (fn, ms) => { const t = { fn, ms, live: true }; timers.push(t); return t; };
+  const cancelLater = (t) => { if (t) t.live = false; };
+  const runTimer = () => { const t = timers.filter((x) => x.live).at(-1); if (!t) return null; t.live = false; t.fn(); return t.ms; };
+  const output = noVoice ? undefined : { say: (text, opts) => { said.push({ text, opts }); return said.length; } };
+  const inst = mountModule(TYPE, { mount: host, bus, state, personId: null, instanceId: `sio-${++n}`, output, later, cancelLater });
+  inst.init();
+  const p = () => inst.impl.__probe();
+  const q = (s) => host.querySelector(s);
+  const click = (s) => { const el = typeof s === 'string' ? q(s) : s; el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); };
+  const v = (verb) => bus.publish(VERBS[verb], {});
+  const type = (text, label = '') => { q('[name="text"]').value = text; q('[name="label"]').value = label; };
+  const submit = (how) => { const f = q('[data-add]'); const b = f.querySelector(`button[value="${how}"]`);
+    f.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true, submitter: b })); };
+  return { host, bus, state, said, timers, runTimer, inst, p, q, click, v, type, submit,
+    big: () => [...(q('.sio-big')?.children || [])].map((c) => c.textContent).join(' ').replace(/\s+/g, ' ').trim(),
+    done() { inst.destroy?.(); host.remove(); } };
+}
+
+try {
+  section('the manifest: registered, its settings declared as data, nothing refused');
+  {
+    const man = getManifest(TYPE);
+    check('it registers its type, with its title', !!man && man.type === TYPE && man.title === TITLE);
+    const fields = fieldsFor(man);
+    const errors = auditFields(fields, { type: TYPE, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
+    check('*** the settings audit finds no error (durations in ms, numbers bounded) ***', errors.length === 0, JSON.stringify(errors));
+    check('at least one setting is essential', fields.some((f) => f.level === 'essential'));
+    check('every DEFAULT is a setting (Rule 1)', Object.keys(DEFAULTS).every((k) => fields.some((f) => f.key === k)), fields.map((f) => f.key).join());
+    check('every voice word goes to a verb the panel answers', Object.values(VOICE).every((verb) => verb in VERBS), JSON.stringify(VOICE));
+  }
+
+  section('*** on a screen: the module lists (these pass once the lists commit is in) ***');
+  {
+    const kiosk = await (await fetch('../kiosk.js')).text();
+    check(`kiosk.js imports ./modules/${TYPE}.js`, kiosk.includes(`./modules/${TYPE}.js'`));
+    check('actions.js MODULE_VERBS has its line, the same as VERBS', JSON.stringify(MODULE_VERBS[TYPE] || null) === JSON.stringify({ ...VERBS }), JSON.stringify(MODULE_VERBS[TYPE] || null));
+    const entry = CATALOG.find((c) => c.type === TYPE);
+    check('modules_catalog.js lists it, marked beta, with its title', entry?.stage === 'beta' && entry?.title === TITLE, JSON.stringify(entry || null));
+  }
+
+  section('the rules, without a screen');
+  {
+    check('a letter comes with its word', JSON.stringify(partFor('m')) === JSON.stringify({ show: 'M', as: 'as in moon', say: 'M, as in moon.', kind: 'letter' }), JSON.stringify(partFor('m')));
+    check('...or alone, if that is the setting', partFor('m', { style: 'letters' }).say === 'M.' && partFor('m', { style: 'letters' }).as === '');
+    check('a capital is said as one only when asked', partFor('M', { capitals: true }).say === 'capital M, as in moon.' && partFor('M').say === 'M, as in moon.');
+    check('a number is said as a word', partFor('7').say === 'seven.' && partFor('0').as === 'zero');
+    check('@ . - _ are said by name', ['@', '.', '-', '_'].map((c) => partFor(c).as).join('|') === 'at sign|dot|dash|underscore');
+    check('a space is shown as a mark and said as "space"', partFor(' ').show === '␣' && partFor(' ').say === 'space.');
+    check('every letter A to Z has a word, and no word twice', Object.keys(AS_IN).join('') === 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' && new Set(Object.values(AS_IN)).size === 26);
+    check('each word starts with its own letter', Object.entries(AS_IN).every(([k, w]) => w[0].toUpperCase() === k));
+    check('ten number words', DIGITS.length === 10);
+    check('runs of spaces are one, the ends trimmed', partsOf('  12   Oak  St ').join('') === '12 Oak St');
+    check('a kept thing is cleaned and cut to length', cleanItem({ text: '  a  b ', label: ' x ' })?.text === 'a b' && cleanItem({ text: 'y'.repeat(200) }).text.length === TEXT_MAX);
+    check('an empty one is not kept', cleanItem({ text: '   ' }) === null);
+    check(`a saved list keeps at most ${ITEMS_MAX}`, cleanItems(Array.from({ length: 40 }, (_, i) => ({ text: `t${i}` }))).length === ITEMS_MAX);
+  }
+
+  section('left alone: the list, waiting on nobody');
+  {
+    const r = rig();
+    check('with nothing kept, it says how to begin', /Nothing kept yet/.test(r.q('.sio-empty')?.textContent || ''));
+    check('nothing is said and no timer runs', r.said.length === 0 && r.timers.length === 0);
+    r.done();
+    const k = rig({ saved: { items: [{ id: 'a', label: 'My street', text: '12 Oak St' }, { id: 'b', label: '', text: 'pat@example.org' }] } });
+    check('kept things come back, each a button', k.host.querySelectorAll('[data-spell]').length === 2);
+    check('...with its name, and the text under it', k.q('[data-spell="a"]').textContent.includes('My street') && k.q('[data-spell="a"]').textContent.includes('12 Oak St'));
+    k.done();
+  }
+
+  section('*** spelling: one letter at a time, at your pace ***');
+  {
+    const r = rig({ saved: { items: [{ id: 'a', label: 'My street', text: 'Oak 12' }] } });
+    r.click('[data-spell="a"]');
+    check('pressing a kept thing starts it on the first letter', r.p().spelling?.at === 0 && r.big() === 'O as in orange', r.big());
+    check('...it said the whole thing first, then the first letter', r.said.map((s) => s.text).join(' / ') === 'My street: Oak 12. Spelled: / O, as in orange.', r.said.map((s) => s.text).join(' / '));
+    check('...the whole text is shown with the letter marked', r.q('.sio-whole .sio-now')?.textContent === 'O');
+    check('...and "1 of 6"', r.q('.sio-count').textContent === '1 of 6');
+    check('...no timer: it waits for a press', r.timers.filter((t) => t.live).length === 0);
+    check('...Back a letter is off on the first', r.q('[data-act="back"]').disabled);
+    r.click('[data-act="next"]');
+    check('Next letter goes on', r.p().spelling.at === 1 && r.big() === 'A as in apple' && r.said.at(-1).text === 'A, as in apple.');
+    r.click('[data-act="next"]'); r.click('[data-act="next"]');
+    check('a space is shown and said', r.q('.sio-letter').textContent === '␣' && r.said.at(-1).text === 'space.');
+    r.click('[data-act="again"]');
+    check('Say it again says the same one, and stays', r.p().spelling.at === 3 && r.said.at(-1).text === 'space.');
+    r.click('[data-act="back"]');
+    check('Back a letter goes back one', r.p().spelling.at === 2 && r.said.at(-1).text === 'K, as in kite.');
+    r.click('[data-act="next"]'); r.click('[data-act="next"]'); r.click('[data-act="next"]');
+    check('a number is shown as itself, with its word', r.q('.sio-letter').textContent === '2' && r.q('.sio-as').textContent === 'two');
+    r.click('[data-act="next"]');
+    check('*** past the last: "That is all of it", with Start over and Done ***', /That is all of it/.test(r.big()) && !!r.q('[data-act="again"]') && !r.q('[data-act="next"]'));
+    r.click('[data-act="again"]');
+    check('Start over goes back to the first', r.p().spelling.at === 0);
+    r.click('[data-act="close"]');
+    check('Done goes back to the list', !r.p().spelling && !!r.q('[data-spell="a"]'));
+    r.done();
+  }
+
+  section('typing something new: spell it now, or keep it');
+  {
+    const r = rig();
+    r.type('Jo-5');
+    r.submit('spell');
+    check('Spell it spells what was typed, keeping nothing', r.p().spelling?.text === 'Jo-5' && r.p().items.length === 0);
+    check('...the dash is said by name', r.p().spelling.parts[2] === '-' && partFor('-').say === 'dash.');
+    r.v('back');
+    r.type('pat@example.org', 'Email');
+    r.submit('keep');
+    check('*** Keep it saves it under its name, and spells it ***', r.p().items.length === 1 && r.p().items[0].label === 'Email' && r.state.get().items?.[0]?.text === 'pat@example.org');
+    r.v('back');
+    check('it is in the list now', r.q('[data-spell]')?.textContent.includes('Email'));
+    r.type('   ');
+    r.submit('keep');
+    check('nothing typed keeps nothing', r.p().items.length === 1 && !r.p().spelling);
+    r.click(r.q('[data-change] summary'));
+    r.q('[data-change]').open = true;
+    r.click('[data-remove]');
+    check('Take off removes it, and the change is saved', r.p().items.length === 0 && (r.state.get().items || []).length === 0);
+    r.done();
+  }
+
+  section('*** one switch: the walk; the first press lights, it does not press ***');
+  {
+    const r = rig({ saved: { items: [{ id: 'a', label: 'Name', text: 'Ab' }] } });
+    r.v('select');
+    check('the first press lights the first stop, and presses nothing', r.q('[data-spell="a"]').classList.contains(WALK_LIT) && !r.p().spelling);
+    r.v('select');
+    check('the second press presses it: spelling starts', r.p().spelling?.text === 'Ab');
+    r.v('select');
+    check('the light stays on Next letter after the redraw, so one switch keeps going', r.p().spelling?.at === 1, JSON.stringify(r.p().spelling));
+    r.v('select');
+    check('...to the end', r.p().spelling.at === 2 && /That is all of it/.test(r.big()));
+    r.v('next');
+    r.v('select');
+    check('next then select reaches Done', !r.p().spelling);
+    check('...and the light comes back to the thing just spelled', r.q('[data-spell="a"]').classList.contains(WALK_LIT));
+    r.v('select');
+    check('so one more press spells it again', r.p().spelling?.at === 0);
+    r.done();
+  }
+
+  section('the verbs for the spelling itself (a switch with more buttons, or voice)');
+  {
+    const r = rig({ saved: { items: [{ id: 'a', label: 'X', text: 'cab' }] } });
+    r.click('[data-spell="a"]');
+    r.v('right');
+    check('right: the next letter', r.p().spelling.at === 1);
+    r.v('left');
+    check('left: the one before', r.p().spelling.at === 0);
+    const before = r.said.length;
+    r.v('up');
+    check('up: said again', r.said.length === before + 1 && r.said.at(-1).text === 'C, as in cat.');
+    r.v('back');
+    check('back: closed', !r.p().spelling);
+    r.v('right');
+    check('a spelling verb with nothing open does nothing', !r.p().spelling);
+    r.done();
+  }
+
+  section('settings: by itself, letters alone, quiet');
+  {
+    const r = rig({ saved: { advance: 'auto', stepMs: 2000, items: [{ id: 'a', label: 'N', text: 'abc' }] } });
+    r.click('[data-spell="a"]');
+    check('by itself: a timer at the set time', r.timers.filter((t) => t.live).length === 1 && r.timers.at(-1).ms === 2000);
+    r.runTimer();
+    check('...it goes on by itself', r.p().spelling.at === 1);
+    r.runTimer(); r.runTimer();
+    check('...to the end, and then stops', /That is all of it/.test(r.big()) && r.timers.filter((t) => t.live).length === 0);
+    r.click('[data-act="close"]');
+    r.click('[data-spell="a"]');
+    r.inst.impl.onHide?.();
+    check('hidden: the timer stops', r.timers.filter((t) => t.live).length === 0);
+    r.inst.impl.onShow?.();
+    check('shown again: it carries on', r.timers.filter((t) => t.live).length === 1);
+    r.done();
+
+    const l = rig({ saved: { style: 'letters', sayWholeFirst: false, items: [{ id: 'a', label: 'N', text: 'ab' }] } });
+    l.click('[data-spell="a"]');
+    check('letters alone, and no whole word first', l.said.map((s) => s.text).join('|') === 'A.' && !l.q('.sio-as'));
+    l.done();
+
+    const s = rig({ saved: { sayAloud: false, items: [{ id: 'a', label: 'N', text: 'ab' }] } });
+    s.click('[data-spell="a"]'); s.click('[data-act="next"]');
+    check('quiet: shown, nothing said', s.said.length === 0 && s.p().spelling.at === 1);
+    s.done();
+
+    const nv = rig({ noVoice: true, saved: { items: [{ id: 'a', label: 'N', text: 'ab' }] } });
+    nv.click('[data-spell="a"]');
+    check('a screen with no voice still spells (shown only)', nv.p().spelling?.at === 0);
+    nv.done();
+  }
+
+  section('gone means gone');
+  {
+    const r = rig({ saved: { advance: 'auto', items: [{ id: 'a', label: 'N', text: 'ab' }] } });
+    r.click('[data-spell="a"]');
+    r.inst.destroy();
+    check('its timer stops when it goes', r.timers.filter((t) => t.live).length === 0);
+    const before = r.said.length;
+    r.v('right');
+    check('a verb after it went does nothing', r.said.length === before);
+    r.host.remove();
+  }
+} catch (err) {
+  failed++;
+  out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err) }));
+}
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>

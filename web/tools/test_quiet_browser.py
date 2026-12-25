@@ -35,6 +35,26 @@ class Quiet(unittest.TestCase):
                 and re.search(r'Popen\(\s*\[?\s*(?:\w+\.)?CHROME\b|CHROME\b[\s\S]{0,2000}?subprocess\.Popen\(args', f.read_text(encoding='utf-8'))]
         self.assertEqual(loud, [], 'start it with quiet_browser.launch()')
 
+    def test_a_page_the_browser_never_answers_about_is_asked_for_again_then_given_up(self):
+        import asyncio
+        import run_suite as rs
+
+        class Deaf:
+            asked = 0
+
+            def __init__(self, answers_on): self.answers_on = answers_on
+
+            async def send(self, method, **k):
+                self.asked += 1
+                if self.asked != self.answers_on:
+                    await asyncio.sleep(60)
+                return {}
+        with mock.patch.object(rs, 'LOST_AFTER', .05):
+            c = Deaf(2)
+            self.assertEqual((asyncio.run(rs.go(c, 'x')), c.asked), ('', 2))
+            with self.assertRaises(asyncio.TimeoutError):
+                asyncio.run(rs.go(Deaf(9), 'x'))
+
     def test_only_so_many_at_once_and_a_stopped_one_gives_its_place_back(self):
         with tempfile.TemporaryDirectory() as d, mock.patch.dict(os.environ, SUITE_SLOTS='2'):
             os.environ.pop('NIMROD_SHIP', None)

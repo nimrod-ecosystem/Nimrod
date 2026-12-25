@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>word_finder — from what is remembered about a word to the word — test</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+</style>
+</head>
+<body>
+<h1>What’s That Word? — describe it, and it offers the words it may be</h1>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { mountModule, getManifest } from '../module.js';
+import { normalizeField } from '../settings_fields.js';
+import { auditFields } from '../settings_audit.js';
+import { kindOf } from '../word_filter.js';
+import { verbsFor } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { EVERYDAY, GROUPS, root, readHint, search, buildIndex, everydayIndex, wordsOf, lettersIn, dictionaryEntries, dictionaryIndex,
+  forgetDictionaryForTest, cleanFound, addFound, FOUND_MAX } from '../word_finder.js';
+import { orList, WORD_FINDER_SETTINGS, DEFAULTS, LISTEN_MS } from '../modules/word_finder.js';
+import { WALK_LIGHT_LAPS as LIGHT_LAPS } from '../walk_light.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+const settle = async (n = 6) => { for (let i = 0; i < n; i++) await new Promise((r) => setTimeout(r, 5)); };
+const until = async (f, ms = 8000) => { const t = Date.now(); while (!f() && Date.now() - t < ms) await new Promise((r) => setTimeout(r, 20)); return f(); };
+function memState(init = {}, { fails = false, slow = null } = {}) {
+  let v = { ...init }; const subs = new Set(); const writes = [];
+  return { load: async () => { if (slow) await slow; if (fails) throw new Error('no answer'); return v; }, get: () => v, writes,
+    set: (p) => { writes.push(p); v = { ...v, ...p }; for (const f of [...subs]) f(v); },
+    subscribe: (f) => { subs.add(f); f(v); return () => subs.delete(f); }, flush() {}, destroy() {} };
+}
+// A clock the test turns by hand.
+function handClock() {
+  let now = 0, id = 0; const q = new Map();
+  return { setTimer: (f, ms) => { q.set(++id, { at: now + ms, f }); return id; }, clearTimer: (h) => q.delete(h), waiting: () => q.size,
+    run(ms) { const end = now + ms; for (;;) { const next = [...q].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
+      if (!next) break; q.delete(next[0]); now = next[1].at; next[1].f(); } now = end; } };
+}
+const words = (q, o) => search(everydayIndex(), readHint(q), o).map((r) => r.word);
+
+try {
+  section('the list');
+  check('every word has a meaning that is a sentence, and a group', EVERYDAY.length > 700 && EVERYDAY.every((e) => /^[a-z][a-z -]*$/.test(e.word) && /^[A-Z].*[.?]$/.test(e.meaning) && GROUPS.some((g) => g.id === e.group)),
+    J(EVERYDAY.filter((e) => !/^[a-z][a-z -]*$/.test(e.word) || !/^[A-Z].*[.?]$/.test(e.meaning))));
+  const seen = new Set(), twice = EVERYDAY.filter((e) => seen.has(e.word) || !seen.add(e.word));
+  check('no word twice', !twice.length, J(twice.map((e) => e.word)));
+  const tells = EVERYDAY.filter((e) => new RegExp(`\\b${e.word}\\b`, 'i').test(e.meaning));
+  check('a meaning does not use its own word', !tells.length, J(tells.map((e) => e.word)));
+  check('nothing a word filter would hold back from anybody', !EVERYDAY.some((e) => ['slur', 'swearing', 'sexual'].includes(kindOf(e.word))));
+
+  section('reading what somebody said');
+  check('endings do not matter', root('holds') === root('holding') && root('hold') === root('holds') && root('flies') === root('fly') && root('dishes') === root('dish') && root('teeth') === 'tooth' && root('ring') === 'ring');
+  check('*** a letter and a length are heard inside a sentence ***', J(readHint('You sleep in it, it starts with a T, four letters')) === J({ text: 'you sleep in it', first: 't', length: 4 }), J(readHint('You sleep in it, it starts with a T, four letters')));
+  check('a letter’s name, as a microphone writes it', readHint('starts with bee').first === 'b' && readHint('begins with the letter k').first === 'k');
+  check('“it is 6 letters long”', J(readHint('it is 6 letters long')) === J({ text: '', first: '', length: 6 }));
+  check('a word that is no letter is left alone', J(readHint('it starts with an apple')) === J({ text: 'it starts with an apple', first: '', length: 0 }));
+  check('letters are counted without the space', lettersIn('can opener') === 9);
+
+  section('*** finding ***');
+  const asks = { 'it keeps the rain off you': 'umbrella', 'you drain pasta with it': 'colander', 'animal with a very long neck': 'giraffe', 'the person who fixes pipes': 'plumber',
+    'where you keep food cold': 'refrigerator', 'the bird that wakes you up in the morning': 'rooster', 'jewelry for your neck': 'necklace', 'when the ground shakes': 'earthquake',
+    'the thing that changes the channel': 'remote', 'missing the old days': 'nostalgia', 'fear of spiders': 'arachnophobia', 'the woman getting married': 'bride' };
+  for (const [q, w] of Object.entries(asks)) check(`“${q}”: ${w}`, words(q).slice(0, 3).includes(w), J(words(q)));
+  check('a letter narrows it', words('animal, starts with z')[0] === 'zebra' && words('animal, starts with z').every((w) => w[0] === 'z'));
+  check('a letter and a length alone are enough', words('starts with u, 8 letters').includes('umbrella'));
+  check('nothing to go on finds nothing', !words('the thing that you use').length && !words('').length);
+  check('the word that was said is not offered back', !words('is it a clock or something for telling time').includes('clock'));
+  check('no more than asked for, and what was offered is not offered again', words('animal', { limit: 3 }).length === 3 && !words('animal', { limit: 3, skip: words('animal', { limit: 3 }) }).some((w) => words('animal', { limit: 3 }).includes(w)));
+  const tiny = buildIndex([{ word: 'whiskey', meaning: 'A strong drink.' }, { word: 'tea', meaning: 'A hot drink.' }]);
+  check('a word this screen holds back is not offered', !search(tiny, { text: 'drink' }, { level: 'children' }).some((r) => kindOf(r.word)));
+  check('a group, A to Z, narrowed the same way', wordsOf('kitchen')[0].word === 'apron' && wordsOf('kitchen', { first: 's' }).every((e) => e.word[0] === 's') && GROUPS.every((g) => wordsOf(g.id).length >= 20),
+    J(GROUPS.map((g) => [g.id, wordsOf(g.id).length])));
+
+  section('the dictionary');
+  const file = { w: { atlas: [['n', 'a book of maps', 'she looked in it']], zzyzx: [['n', 'a book of maps']] }, f: {} };
+  const reads = [];
+  const read = async (l) => { reads.push(l); return l === 'a' ? file : { w: {}, f: {} }; };
+  const common = async () => [['atlas'], []];
+  check('a common word comes before one nobody meets', search(buildIndex(dictionaryEntries(file, [['atlas'], []])), { text: 'book of maps' })[0].word === 'atlas');
+  forgetDictionaryForTest();
+  await dictionaryIndex('a', { read, common });
+  check('*** with a first letter known, one file is read ***', J(reads) === '["a"]');
+  await dictionaryIndex('a', { read, common });
+  check('and once', reads.length === 1);
+  let threw = false;
+  try { await dictionaryIndex('b', { read: async () => { throw new Error('offline'); }, common }); } catch { threw = true; }
+  await settle();
+  check('a failed read says so, and is tried again', threw && !!(await dictionaryIndex('b', { read, common })));
+  forgetDictionaryForTest();
+
+  section('the words found before');
+  check('the newest first, once each, and no more than fits', J(addFound([{ word: 'cup', meaning: '' }, { word: 'hat', meaning: '' }], { word: 'hat', meaning: 'x' }).map((f) => f.word)) === J(['hat', 'cup'])
+    && cleanFound({ found: Array.from({ length: 30 }, (_, i) => ({ word: `a${'b'.repeat(i)}` })) }).length === FOUND_MAX);
+  check('a damaged list is no trouble', cleanFound({ found: 'x' }).length === 0 && cleanFound({ found: [null, { word: '<b>' }, { word: 'Cup' }] }).length === 1 && cleanFound(null).length === 0);
+  check('reading a list out', orList(['a', 'b', 'c']) === 'a, b, or c' && orList(['a', 'b']) === 'a or b' && orList(['a']) === 'a');
+
+  section('the panel');
+  const stage = document.getElementById('stage');
+  const make = (over = {}) => {
+    const el = document.createElement('div'); el.style.cssText = 'width:390px;height:600px'; stage.append(el);
+    const bus = createBus(), clock = handClock(), said = [], grammar = [];
+    bus.subscribe('speech/grammar', (p) => grammar.push(p));
+    const rows = {};
+    const m = mountModule('word_finder', { chooseMode: () => 'step', mount: el, bus, instanceId: 'w1', state: memState(over.settings || {}), setTimer: clock.setTimer, clearTimer: clock.clearTimer,
+      output: { say: (t) => said.push(t) }, personId: 'personId' in over ? over.personId : 'p1', makePersonState: (id, key) => (rows[`${id}/${key}`] ||= over.row || memState()), ...(over.ctx || {}) });
+    m.init();
+    const $ = (s) => el.querySelector(s), $$ = (s) => [...el.querySelectorAll(s)];
+    return { el, bus, clock, said, grammar, rows, m, $, $$, probe: () => m.impl.__probe(), press: (a, v) => $(`[data-wf="${a}"]${v ? `[data-v="${v}"]` : ''}`).click(),
+      type: (t) => { $('[data-wf-in]').value = t; $('[data-wf-form]').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); }, end: () => { m.destroy(); el.remove(); } };
+  };
+  let g = make(); await settle();
+  check('it waits: no light, no timer, nothing said', !g.probe().lit && g.clock.waiting() === 0 && !g.said.length);
+  g.press('find');
+  check('nothing typed: it says what to do', g.probe().view === 'home' && /Say or type something/.test(g.$('[data-wf-note]').textContent));
+  g.type('It keeps the rain off you');
+  check('*** type it, and the word is there with its meaning ***', g.probe().results[0] === 'umbrella' && /over your head/.test(g.$('[data-v="umbrella"]').textContent));
+  check('typed, so nothing is read out', !g.said.length);
+  g.press('pick', 'umbrella');
+  check('*** picked: shown big, and said ***', g.$('[data-wf-word]').textContent === 'umbrella' && J(g.said) === J(['Umbrella.']));
+  g.press('spell'); g.press('means');
+  check('spelled out, and what it means', g.said[1] === 'U, M, B, R, E, L, L, A.' && /rain/.test(g.said[2]), J(g.said));
+  check('*** kept for this person, not only on this panel ***', g.rows['p1/word-finder']?.get().found?.[0]?.word === 'umbrella' && g.probe().kept === 'person');
+  g.press('back');
+  check('“That’s not it” goes back to the others', g.probe().view === 'results' && g.probe().results.length > 0);
+  g.press('back'); g.press('letter'); g.press('setletter', 'u');
+  check('a first letter, by its button', g.probe().first === 'u' && g.probe().view === 'home' && /Starts with U/.test(g.el.textContent));
+  g.$('[data-wf-in]').value = 'rain'; g.press('length');
+  check('what was typed is kept when another button is pressed', g.probe().text === 'rain');
+  g.press('setlength', '8'); g.press('find');
+  check('all three together', J(g.probe().results) === J(['umbrella']), J(g.probe()));
+  g.press('pick', 'umbrella'); g.press('new');
+  check('another word starts clean', !g.probe().text && !g.probe().first && !g.probe().length && g.$('[data-wf-in]').value === '');
+  check('found before, once', J(g.probe().found) === J(['umbrella']) && !!g.$('[data-wf-found]'));
+  g.press('group', 'clothes'); g.press('pick', 'zipper');
+  check('look around, with nothing typed', g.probe().shown === 'zipper');
+  g.press('back');
+  check('and back to the same group', g.probe().view === 'group');
+  g.press('back'); g.press('forget');
+  check('forgetting asks once more', g.probe().found.length === 2);
+  g.press('forget');
+  check('then they are gone', !g.probe().found.length && !g.rows['p1/word-finder'].get().found.length);
+  g.type('<img src=x onerror=alert(1)> animal');
+  check('what is typed is shown as text', !g.$('img') && /img src/.test(g.$('[data-wf-asked]').textContent));
+  g.end();
+
+  section('by voice');
+  g = make(); await settle();
+  g.press('say');
+  check('“Say it” opens the microphone for any words', g.probe().listening && g.grammar.at(-1).open && g.grammar.at(-1).dictation === true);
+  g.bus.publish(g.bus.instanceTopic('w1', 'speech/answer'), { text: 'you tell time with it on your wrist', dictation: true });
+  check('*** said, found, and answered out loud ***', g.probe().results[0] === 'watch' && /^It may be watch/.test(g.said[0]), J([g.probe().results, g.said]));
+  check('and the microphone is let go', !g.probe().listening && g.grammar.at(-1).open === false);
+  g.clock.run(LISTEN_MS);
+  check('when it has finished talking it listens again', g.probe().listening && /Say the word/.test(g.probe().note));
+  g.bus.publish(g.bus.instanceTopic('w1', 'speech/answer'), { text: 'none of these', dictation: true });
+  check('“none of these” brings others', g.probe().view === 'results' && !g.probe().results.includes('watch'), J(g.probe()));
+  await until(() => !g.probe().busy);
+  g.press('back'); g.press('say');
+  g.bus.publish(g.bus.instanceTopic('w1', 'speech/answer'), { text: 'keeps the rain off you', dictation: true });
+  g.clock.run(LISTEN_MS);
+  g.bus.publish(g.bus.instanceTopic('w1', 'speech/answer'), { text: 'It’s an umbrella', dictation: true });
+  check('*** and saying the word picks it: no hands at all ***', g.probe().shown === 'umbrella' && g.said.at(-1) === 'Umbrella.', J(g.probe()));
+  g.press('new');
+  g.bus.publish(g.bus.instanceTopic('w1', 'speech/answer'), { text: 'red fruit', dictation: true });
+  check('words said when nobody asked it to listen are not taken', g.probe().view === 'home');
+  g.press('say'); g.clock.run(LISTEN_MS + 10);
+  check('no microphone here: it stops, and says to type', !g.probe().listening && /not listening/.test(g.probe().note));
+  g.bus.publish('word_finder/ask', { text: 'you hit a nail with it' });
+  check('words can come from something else on the screen', g.probe().results[0] === 'hammer');
+  g.end();
+
+  section('*** one switch ***');
+  g = make(); await settle();
+  const sw = (v) => g.bus.publish(`word_finder/${v}`);
+  sw('select');
+  check('the first press only lights the light', g.probe().lit === 'find' && g.probe().moving && g.probe().view === 'home', J(g.probe()));
+  const walkTo = (lit) => { for (let i = 0; i < 200 && g.probe().lit !== lit; i++) g.clock.run(DEFAULTS.scanMs); return g.probe().lit === lit; };
+  check('it goes round by itself', walkTo('group:kitchen'));
+  sw('select');
+  check('a press opens the lit group, and the light starts there again', g.probe().view === 'group' && !!g.probe().lit);
+  check('to a word', walkTo('pick:colander'));
+  sw('select');
+  check('*** and the word is found, with one switch and no typing ***', g.probe().shown === 'colander' && g.said.at(-1) === 'Colander.');
+  const n = g.$$('button').length;
+  g.clock.run(DEFAULTS.scanMs * n * (LIGHT_LAPS + 2));
+  check('with nobody pressing it rests', !g.probe().moving && g.clock.waiting() === 0);
+  sw('select');
+  check('the next press only wakes it', g.probe().moving && g.probe().shown === 'colander' && g.said.length === 1);
+  sw('back');
+  check('back goes back', g.probe().view === 'group');
+  g.press('back');
+  check('a finger puts the light out', !g.probe().lit && !g.probe().moving);
+  sw('select'); g.m.impl.onHide();
+  check('hidden: nothing is left running', g.clock.waiting() === 0);
+  g.end();
+  g = make({ settings: { lightMoves: 'off' } }); await settle();
+  sw('next'); const a = g.probe().lit; sw('next'); const b = g.probe().lit; sw('prev');
+  check('two switches: it moves only when pressed', a && b && a !== b && g.probe().lit === a && !g.probe().moving && g.clock.waiting() === 0);
+  g.end();
+
+  section('*** a saved list is safe ***');
+  let open; const slow = new Promise((r) => { open = r; });
+  const kept = memState({ found: [{ word: 'nostalgia', meaning: 'x' }] }, { slow });
+  g = make({ row: kept }); await settle();
+  g.type('rain off you'); g.press('pick', 'umbrella');
+  check('nothing is written before the saved list was read', !kept.writes.length);
+  open(); await settle();
+  check('and the old words are still there', J(g.probe().found) === J(['nostalgia']));
+  g.end();
+  const broken = memState({}, { fails: true });
+  g = make({ row: broken }); await settle();
+  g.type('rain off you'); g.press('pick', 'umbrella');
+  check('a list that could not be read is not written over', !broken.writes.length && g.probe().shown === 'umbrella');
+  g.end();
+  g = make({ personId: null }); await settle();
+  g.type('rain off you'); g.press('pick', 'umbrella');
+  check('nobody known: kept on the panel', g.probe().kept === 'panel' && g.probe().found[0] === 'umbrella');
+  g.end();
+  g = make({ settings: { keepFound: false, browse: false, sayWord: false } }); await settle();
+  g.type('rain off you'); g.press('pick', 'umbrella'); g.press('new');
+  check('the rows turn things off', !g.rows['p1/word-finder'].writes.length && !g.said.length && !g.$('[data-wf="group"]'));
+  g.end();
+
+  section('the real dictionary');
+  g = make(); await settle();
+  g.type('a book of maps, starts with a');
+  for (let i = 0; i < 4 && !g.probe().deep; i++) g.press('others');
+  await until(() => !g.probe().busy);
+  check('what the everyday words do not have, the dictionary does', g.probe().deep && g.probe().results.includes('atlas') && /Open English WordNet/.test(g.el.textContent), J(g.probe()));
+  g.end();
+
+  section('how it is listed');
+  check('in the catalog as beta, with its verbs', CATALOG.some((c) => c.type === 'word_finder' && c.stage === 'beta') && J([...verbsFor('word_finder')].sort()) === J(['back', 'launch', 'next', 'prev', 'select']), J(verbsFor('word_finder')));
+  const bad = auditFields(WORD_FINDER_SETTINGS.map(normalizeField), { type: 'word_finder' });
+  const worst = (Array.isArray(bad) ? bad : bad.findings || []).filter((f) => f.severity !== 'info');
+  check('its settings pass the check every settings list has', !worst.length, J(worst));
+  check('and each starts as DEFAULTS says', getManifest('word_finder').settings.every((s) => DEFAULTS[s.key] === s.default) && Object.keys(DEFAULTS).length === WORD_FINDER_SETTINGS.length);
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>

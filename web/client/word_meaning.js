@@ -49,8 +49,8 @@ function once(path) {
   if (!files.has(path)) files.set(path, readJson(path).catch((err) => { files.delete(path); throw err; }));
   return files.get(path);
 }
-/** One letter's meanings, from WordNet and from Wiktionary. */
-const readFile = (letter) => once(`./meanings/${letter}.json`);
+/** One letter's meanings, from WordNet (word_finder.js searches these too) and from Wiktionary. */
+export const readFile = (letter) => once(`./meanings/${letter}.json`);
 const readMore = (letter) => once(`./meanings_wiktionary/${letter}.json`);
 const letterFile = (letter, read = readFile) => read(letter);
 

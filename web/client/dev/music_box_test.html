@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>music_box — Peg Music Box: tunes on a drum, or your own pegs — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{width:960px;height:540px;margin-top:12px;border:1px solid #e4e0c2}
+</style>
+</head>
+<body>
+<h1>music_box — round two of the jam, 2026-12-25</h1>
+<p id="about">The drums and the tunes on their own (<code>music_box.js</code>), then the panel (<code>modules/music_box.js</code>): the notes heard
+are the tune's, a press adds a note at the comb, a touch puts a peg in the hole it touched, it runs down by itself, one switch reaches
+all of it, and pegs put in before the saved ones arrived lose nothing. Time is stepped through an injected clock.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<h2>live, to look at</h2>
+<div id="host"></div>
+
+<script type="module">
+import '../modules/music_box.js';
+import { mountModule, getManifest } from '../module.js';
+import { fieldsFor } from '../settings_fields.js';
+import { auditFields } from '../settings_audit.js';
+import { createBus } from '../bus.js';
+import { createAudioBus } from '../audio_bus.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { CATALOG } from '../modules_catalog.js';
+import { MODULE_VERBS, verbTarget } from '../actions.js';
+import { HEALTH_EXPECT } from '../health.js';
+import { MODULE_CATEGORIES } from '../library.js';
+import { PLAY_STATE_TOPIC } from '../game_start.js';
+import { TEETH, TUNES, MINE, DRUMS, MY_STEPS, SCALES, RUN_DOWN_MS, hzOf, readTune, isMine, drumAfter, drumOf, cleanPegs, bothPegs, togglePeg, setNote,
+  nextTooth, springSpeed, stepOf, passed, nearestStep } from '../music_box.js';
+import { TYPE, TITLE, VERBS, VOICE, DEFAULTS, SETTINGS, configFrom, lineFor } from '../modules/music_box.js';
+
+const out = document.getElementById('results');
+let done = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? done++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => check('uncaught', false, e.error?.stack || e.message));
+const J = JSON.stringify;
+const seeded = (s = 7) => () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+
+// A saved row. `late`: nobody is told what is in it until `arrive()`, as a slow connection is.
+function memState(saved = {}, { late = false } = {}) {
+  let data = structuredClone(saved), here = !late, sets = 0;
+  const subs = new Set(), tell = () => { for (const f of [...subs]) f(structuredClone(data)); };
+  return { get: () => (here ? structuredClone(data) : {}), set(p) { sets++; data = { ...data, ...structuredClone(p) }; tell(); },
+    subscribe(f) { subs.add(f); if (here) f(structuredClone(data)); return () => subs.delete(f); }, arrive() { here = true; tell(); },
+    row: () => data, sets: () => sets, flush() {}, destroy() {} };
+}
+let n = 0;
+function rig({ saved = {}, late = false, reducedMotion = false, w = 600, h = 460, see = false } = {}) {
+  const host = document.createElement('div');
+  host.style.cssText = `position:fixed;top:0;left:0;${see ? 'z-index:9;' : 'opacity:0;pointer-events:none;'}width:${w}px;height:${h}px`;
+  document.body.append(host);
+  const bus = createBus(), state = memState(saved, { late }), sound = createFakeAudioContext(), plays = [];
+  bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
+  const inst = mountModule(TYPE, { mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null, instanceId: `mb${++n}`,
+    clock: { now: () => 0, request: () => 1, cancel() {} }, reducedMotion, rand: seeded(n), audio: createAudioBus(), makeAudioContext: () => sound });
+  inst.init();
+  const q = (a) => host.querySelector(`[data-act="${a}"]`);
+  return { host, bus, state, sound, plays, inst, q, p: () => inst.impl.__probe(), verb: (v) => bus.publish(verbTarget(TYPE, v).topic),
+    run(ms, each = 20) { for (let t = 0; t < ms; t += each) inst.impl.__step(each); },
+    // The notes heard since `from`: the lowest of the three tones each pluck makes.
+    notes: (from = 0) => sound.made.oscillators.map((o) => o.frequency.value).filter((f, i) => i >= from && i % 3 === 0),
+    say: () => host.querySelector('.mb-say').textContent, name: () => host.querySelector('[data-name]').textContent,
+    end() { inst.destroy?.(); host.remove(); } };
+}
+
+try {
+  section('the drums');
+  check('a note, its length and a rest', J(readTune('C2 - E')) === J([[0], [], [], [2]]));
+  for (const t of TUNES) {
+    check(`${t.name}: whole bars, a first note, and every note has a tooth`, t.steps === t.at.length && t.steps % (['lullaby', 'row'].includes(t.id) ? 6 : t.id === 'twinkle' ? 4 : 8) === 0
+      && t.at[0].length === 1 && t.at.flat().every((x) => x >= 0 && x < TEETH), String(t.steps));
+  }
+  const letters = (id, k) => TUNES.find((t) => t.id === id).at.flat().slice(0, k).map((x) => SCALES.plain[x]).join('');
+  check('they start as people know them', letters('twinkle', 7) === 'CCGGAAG' && letters('joy', 8) === 'EEFGGFED' && letters('jingle', 11) === 'EEEEEEEGCDE'
+    && letters('row', 9) === 'CCCDEEDEF' && letters('lullaby', 12) === 'EEGEEGEGcBAA');
+  check('each scale has a tooth for every note, going up', Object.keys(SCALES).every((s) => Array.from({ length: TEETH }, (_, i) => hzOf(s, i)).every((f, i, a) => f > 0 && (i === 0 || f > a[i - 1]))));
+  check('my drums have no F or B, the two notes that can clash', !SCALES.five.some((x) => 'FB'.includes(x)));
+  { let id = DRUMS[0].id; const seen = []; do { seen.push(id); id = drumAfter(id); } while (id !== DRUMS[0].id && seen.length < 20); check('"Next drum" goes through every one and back to the first', seen.length === DRUMS.length); }
+  check('saved pegs: junk is left out, doubles are one', J(cleanPegs({ mine1: ['0:3', '0:3', '99:1', '2:8', 5, null, '31:7'], other: ['1:1'] })) === J({ mine1: ['0:3', '31:7'], mine2: [] }) && J(cleanPegs('x')) === J({ mine1: [], mine2: [] }));
+  check('both copies\' pegs', J(bothPegs({ mine1: ['0:1'] }, { mine1: ['0:1', '4:2'] }).mine1) === J(['0:1', '4:2']));
+  check('a longer drum\'s pegs are kept when it is made shorter', (() => { const p = cleanPegs({ mine1: ['3:1', '20:2'] }); return drumOf('mine1', p, 16).at.flat().length === 1 && drumOf('mine1', p, 32).at.flat().length === 2; })());
+  { let ok = true, r = seeded(3), last = null; const used = new Set(); for (let s = 0; s < 400; s++) { const t = nextTooth(last, s, r); ok &&= t >= 0 && t < TEETH && (last == null || Math.abs(t - last) <= 2); used.add(t); last = t; }
+    check('a press\'s notes step along, never leap, and use the whole comb', ok && used.size === TEETH, [...used].join()); }
+  check('no step is skipped or heard twice, across the end of the drum too', J(passed(14.2, 17)) === J([15, 16, 17]) && J(passed(17, 17.9)) === '[]' && stepOf(16, 16) === 0 && stepOf(-1, 16) === 15);
+  check('a press lands on the nearest step', J(nearestStep(3.2)) === J({ step: 3, now: true }) && J(nearestStep(3.8)) === J({ step: 4, now: false }));
+  check('the spring slows at the end, and only then', springSpeed(null) === 1 && springSpeed(60000) === 1 && springSpeed(RUN_DOWN_MS / 2) < 1 && springSpeed(0) > 0);
+
+  section('on a screen: every place a new module is registered');
+  {
+    const man = getManifest(TYPE), fields = fieldsFor(man);
+    check('registered', man?.title === TITLE && man.dependsOn === 'local');
+    const bad = auditFields(fields, { type: TYPE, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
+    check('the settings audit finds no error', bad.length === 0, J(bad));
+    check('every default is a choice in its setting', SETTINGS.every((f) => f.default === DEFAULTS[f.key] && f.options.some((o) => o.value === f.default)) && SETTINGS.length === Object.keys(DEFAULTS).length);
+    check('anything else saved is the default', J(configFrom({ drum: 'x', windMs: 5, speed: 'fast' })) === J(DEFAULTS));
+    for (const f of ['kiosk.js', 'home.html', 'library.html', 'modules.html']) check(`${f} imports it`, (await (await fetch(`../${f}`)).text()).includes("'./modules/music_box.js'"));
+    check('actions.js MODULE_VERBS has its line, the same as VERBS', J(MODULE_VERBS[TYPE]) === J(VERBS), J(MODULE_VERBS[TYPE]));
+    const cat = CATALOG.find((c) => c.type === TYPE);
+    check('the catalog lists it, as beta', cat?.stage === 'beta' && cat.title === TITLE);
+    check('the library shelves it, and health knows it rests', !!MODULE_CATEGORIES[TYPE] && HEALTH_EXPECT[TYPE]?.idle === true);
+    check('voice words go to verbs it answers', Object.values(VOICE).every((v) => VERBS[v]));
+  }
+
+  section('it plays when asked, and what is heard is the tune');
+  {
+    const r = rig();
+    r.run(5000);
+    check('nothing by itself: no sound, no turning', !r.p().running && r.sound.made.oscillators.length === 0 && r.plays.every((p) => !p.playing));
+    r.state.set({ drum: 'twinkle' });
+    r.q('play').click();
+    check('Play plays, and says Stop', r.p().running && r.q('play').textContent === 'Stop' && r.plays.at(-1)?.playing === true);
+    r.run(520 * 49);
+    const want = TUNES.find((t) => t.id === 'twinkle').at.flat().map((x) => hzOf('plain', x));
+    check('*** every note of the tune, in order, once ***', J(r.notes().slice(0, want.length)) === J(want), J([r.notes().length, want.length]));
+    r.q('play').click();
+    check('Stop stops', !r.p().running && r.plays.at(-1)?.playing === false);
+    const at = r.p().pos, k = r.sound.made.oscillators.length; r.run(3000);
+    check('...and nothing more is heard', r.p().pos === at && r.sound.made.oscillators.length === k);
+    r.end();
+  }
+
+  section('*** it runs down by itself ***');
+  {
+    const r = rig({ saved: { windMs: 60000 } });
+    r.q('play').click(); r.run(45000); const fast = r.p().pos; r.run(1000); const a = r.p().pos - fast;
+    r.run(11000); const b0 = r.p().pos; r.run(1000);
+    check('slower near the end', r.p().pos - b0 < a * 0.75 && r.say() === 'It is running down.', r.say());
+    r.run(5000);
+    check('*** then it stops, and says how to go on ***', !r.p().running && /run down/.test(r.say()), r.say());
+    r.q('play').click(); check('Play winds it', r.p().running && r.p().leftMs === 60000);
+    r.state.set({ windMs: 0 }); r.run(200000, 200);
+    check('"It keeps going" does', r.p().running && r.p().leftMs === null);
+    r.end();
+  }
+
+  section('*** adding a note ***');
+  {
+    const r = rig();
+    r.q('peg').click();
+    check('from an old tune: my drum, turning, with one note in it, heard at once', r.name() === 'My drum' && r.p().running && r.p().pegs.mine1.length === 1 && r.notes().length === 1);
+    for (let k = 0; k < 6; k++) { r.run(700 + 130 * k); r.q('peg').click(); }
+    const pegs = r.p().pegs.mine1;
+    check('each press is one note, never two on a step', pegs.length <= 7 && pegs.length >= 5 && new Set(pegs.map((p) => p.split(':')[0])).size === pegs.length, J(pegs));
+    const k = r.sound.made.oscillators.length, from = r.p().pos; r.run(270 * 16);
+    const turns = r.notes(k).length;
+    check('*** one turn of the drum plays each of them once ***', Math.abs(turns - pegs.length) <= 1 && r.p().pos - from >= 15.9, J([turns, pegs.length]));
+    check('saved', J(r.state.row().pegs.mine1) === J(pegs) && r.state.row().drum === 'mine1');
+    r.q('clear').click();
+    check('Take them out empties it, and offers them back', r.p().pegs.mine1.length === 0 && r.q('clear').textContent === 'Put them back');
+    r.q('clear').click();
+    check('*** Put them back does ***', J(r.p().pegs.mine1) === J(pegs));
+    const again = rig({ saved: r.state.row() });
+    check('they are there next time, and it is quiet', J(again.p().pegs.mine1) === J(pegs) && again.name() === 'My drum' && !again.p().running);
+    again.end(); r.end();
+  }
+  {
+    const r = rig();
+    for (let k = 0; k < 200; k++) { r.verb('launch'); r.run(140); }
+    check('200 presses: the drum is full, not clogged: one note a step', r.p().pegs.mine1.length === 16);
+    r.end();
+  }
+
+  section('a touch on the drum');
+  {
+    const r = rig({ saved: { drum: 'mine1' }, see: true }), svg = r.host.querySelector('svg'), row = [...r.host.querySelectorAll('[data-rows] > g')];
+    const touch = (x, y) => r.host.querySelector('[data-drum]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: x, clientY: y }));
+    // Touch the middle of a few holes where they are drawn, and look for the peg there.
+    let ok = true, tried = 0;
+    for (const g of row.filter((x) => x.style.display !== 'none')) for (const t of [0, 3, 7]) {
+      const m = g.querySelectorAll('.mb-hole')[t].getBoundingClientRect(), d = r.host.querySelector('[data-drum]').getBoundingClientRect();
+      const x = m.left + m.width / 2, y = m.top + m.height / 2;
+      if (m.height < 1 || y < d.top + 3 || y > d.bottom - 3) continue;
+      tried++;
+      const before = r.p().pegs.mine1.length;
+      touch(x, y);
+      const peg = g.querySelectorAll('.mb-peg')[t];
+      ok &&= r.p().pegs.mine1.length === before + 1 && peg.style.display !== 'none';
+      touch(x, y);
+      ok &&= r.p().pegs.mine1.length === before && peg.style.display === 'none';
+    }
+    check(`*** a peg goes in the hole that was touched, and a second touch takes it out (${tried} holes) ***`, ok && tried >= 20);
+    check('a peg is heard as it goes in, with the drum standing still', r.notes().length === tried && !r.p().running && r.p().pos !== null);
+    check('beside the drum: nothing', (touch(2, 2), r.p().pegs.mine1.length === 0));
+    r.state.set({ drum: 'joy' });
+    const b = svg.getBoundingClientRect(); touch(b.left + b.width / 2, b.top + b.height * 0.4);
+    check('an old tune\'s pegs stay as they are, and it says why', /fixed/.test(r.say()) && !r.p().running, r.say());
+    r.end();
+  }
+
+  section('*** one switch reaches all of it ***');
+  {
+    const r = rig(), lit = () => r.host.querySelector('.is-scan')?.textContent;
+    r.verb('select');
+    check('the first press lights Play, and does not press it', lit() === 'Play' && !r.p().running, lit());
+    r.verb('select'); check('the next presses it', r.p().running);
+    r.verb('next'); check('next: Add a note', lit() === 'Add a note');
+    r.verb('select'); r.run(300); r.verb('select');
+    check('each press there is a note, the light staying put', r.p().pegs.mine1.length === 2 && lit() === 'Add a note');
+    r.verb('next'); r.verb('next'); check('Take them out is reached when there is something to take out', lit() === 'Take them out', lit());
+    r.verb('next'); check('and round again', lit() === 'Stop', lit());
+    r.verb('pause'); check('the screen\'s Pause stops it', !r.p().running);
+    r.verb('play'); check('...and Play starts it', r.p().running);
+    r.inst.impl.onHide(); check('hidden: it stops', !r.p().running);
+    r.end();
+  }
+
+  section('*** pegs put in before the saved ones arrived ***');
+  {
+    const r = rig({ saved: { pegs: { mine1: ['3:3', '9:5'], mine2: ['1:1'] } }, late: true });
+    r.verb('launch');
+    const sets = r.state.sets();
+    check('nothing is written over a row nobody has read', sets === 0 && r.state.row().pegs.mine1.length === 2, J(r.state.row()));
+    r.state.arrive();
+    const now = r.p().pegs;
+    check('both are there', now.mine1.includes('3:3') && now.mine1.includes('9:5') && now.mine1.length === 3 && now.mine2.length === 1, J(now));
+    check('...and saved, with the drum that was chosen', J(r.state.row().pegs) === J(now) && r.state.row().drum === 'mine1' && r.state.sets() > sets);
+    r.end();
+  }
+
+  section('the picture');
+  for (const [w, h] of [[960, 540], [360, 640], [320, 300]]) {
+    const r = rig({ w, h, saved: { drum: 'mine1', pegs: { mine1: ['0:0'] } } }), box = r.host.getBoundingClientRect();
+    const fits = [...r.host.querySelectorAll('.mb-btn, .mb-name, .mb-say')].filter((e) => !e.hidden).every((e) => { const b = e.getBoundingClientRect(); return b.left >= box.left && b.right <= box.right + 0.5 && b.bottom <= box.bottom + 0.5; });
+    check(`${w} by ${h}: the words and buttons fit, and the drum still shows`, fits && r.host.querySelector('.mb-stage').clientHeight > 60, String(r.host.querySelector('.mb-stage').clientHeight));
+    check('...every button is big enough to touch', [...r.host.querySelectorAll('.mb-btn')].every((b) => b.getBoundingClientRect().height >= 48));
+    r.end();
+  }
+  {
+    const r = rig({ reducedMotion: true }); r.q('play').click(); r.run(100); const a = r.host.querySelector('[data-rows]').innerHTML; r.run(60);
+    check('less motion: between two notes the drum stands still', r.host.querySelector('[data-rows]').innerHTML === a && r.p().running);
+    r.end();
+    r.bus.publish(VERBS.launch, {});
+    check('gone means gone', r.plays.at(-1)?.playing === false);
+  }
+  check('the words for each part', ['Press Play.', 'It is running down.'].includes(lineFor({ running: false, mine: false })) && /empty/.test(lineFor({ running: false, mine: true })));
+} catch (err) { check('threw', false, err.stack || String(err)); }
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS — ${done} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+
+const live = mountModule(TYPE, { mount: document.getElementById('host'), bus: createBus(), state: memState(), personId: null, instanceId: 'live', audio: createAudioBus() });
+live.init();
+window.__live = live;
+</script>
+</body>
+</html>

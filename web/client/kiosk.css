@@ -249,6 +249,8 @@
   .kiosk[data-clock-corner="tl"] .k-clock{top:2.5vmin;left:2.5vmin}
   .kiosk[data-clock-corner="tr"] .k-clock{top:2.5vmin;right:2.5vmin}
   .k-clock .k-mod{width:100%}
+  /* (row 2.781) A corner clock with a theme of its own sits on that theme's picture, not on the dark sheet: its words are that theme's. */
+  .k-clock .k-mod[data-page-colours]{--on-dark:var(--text) !important}
   .k-clock .clock{align-items:flex-start;gap:2px}
   .k-clock .clock .time{color:var(--on-dark);font-size:2.6rem}
   .k-clock .clock .when{display:none}

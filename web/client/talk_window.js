@@ -18,7 +18,7 @@ export const TALK_WORDS = Object.freeze({
 const ANSWER_MS = 800;
 
 /**
- * `onText(words)` for each thing said; `onChange()` when it opens, closes or has something to say.
+ * `onText(words, heard)` for each thing said (`heard`: the speech layer's whole answer, with who said it when it could tell); `onChange()` when it opens, closes or has something to say.
  * `idleMs()` how long it stays open after the last words. Returns { on(), hint(), toggle(), stop(), hold(ms), release(), destroy() }.
  */
 export function createTalkWindow({ bus, source, instanceId = null, idleMs = () => AI_DEFAULTS.listenMs, onText = () => {}, onChange = () => {} } = {}) {
@@ -49,7 +49,7 @@ export function createTalkWindow({ bus, source, instanceId = null, idleMs = () =
   hear(SPEECH_TOPICS.answer, (p) => {
     if (!on || held || p?.dictation !== true || (p.instanceId ?? instanceId) !== instanceId) return;
     const t = String(p.text || '').trim();
-    if (t) { arm(); onText(t); }
+    if (t) { arm(); onText(t, p); }
   });
   return { on: () => on, hint: () => hint, toggle: () => (on ? stop() : start()), stop, hold, release,
     destroy() { stop(); for (const off of offs.splice(0)) { try { off(); } catch { /* gone */ } } } };

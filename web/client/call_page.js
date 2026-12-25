@@ -337,7 +337,7 @@ export async function mountCallPage(root, {
     root.dataset.live = '0'; root.dataset.view = 'setup';
     body().innerHTML = `<h1>Call</h1>
       <p>Sign in first, with an account that may use the screen you want to call.</p>
-      <p><a class="cp-btn cp-primary" href="/auth/login?next=${encodeURIComponent('/call.html')}">Sign in</a></p>`;
+      <p><a class="n-btn is-page cp-btn cp-primary" href="/auth/login?next=${encodeURIComponent('/call.html')}">Sign in</a></p>`;
   }
 
   function renderSetup() {
@@ -353,16 +353,16 @@ export async function mountCallPage(root, {
         by itself after a short countdown. The camera and microphone open only when you press a call button.</p>
       <p class="cp-note" data-not-nurse-call>Nimrod is not a nurse call or an emergency system.</p>
       ${ended ? `<p class="cp-ended" role="status" data-ended>${esc(ended)}${endedHow ? ` <a data-how href="${PRIVATE_NETWORK_URL}">How to set one up</a>` : ''}</p>` : ''}
-      ${knockOffer ? `<button type="button" class="cp-btn cp-primary cp-big" data-knock>Ask to join that call
+      ${knockOffer ? `<button type="button" class="n-btn is-page cp-btn cp-primary cp-big" data-knock>Ask to join that call
         <span class="cp-sub">(somebody already in it lets you in)</span></button>` : ''}
       ${people.length ? `
       <label class="cp-field"><span>Who to call</span>
         <select data-person>${people.map((p) => `<option value="${esc(p.id)}"${pick && pick.id === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
       </label>
       <div data-ring-box hidden></div>
-      <button type="button" class="cp-btn cp-primary cp-big" data-start="video">Video call</button>
-      <button type="button" class="cp-btn cp-big" data-start="audio">Audio call <span class="cp-sub">(sound only, no camera)</span></button>
-      <a class="cp-btn cp-big" data-checkin-link hidden href="./checkin.html${pick ? `?person=${encodeURIComponent(pick.id)}` : ''}">Check in quietly
+      <button type="button" class="n-btn is-page cp-btn cp-primary cp-big" data-start="video">Video call</button>
+      <button type="button" class="n-btn is-page cp-btn cp-big" data-start="audio">Audio call <span class="cp-sub">(sound only, no camera)</span></button>
+      <a class="n-btn is-page cp-btn cp-big" data-checkin-link hidden href="./checkin.html${pick ? `?person=${encodeURIComponent(pick.id)}` : ''}">Check in quietly
         <span class="cp-sub">(see if they are asleep first; the room hears nothing, and the screen shows you are checking in)</span></a>
       <p class="cp-note" data-shown-as>The screen shows the call under the name it knows you by on its People page, with your picture. If you are not on it, by the name whoever looks after it gave you, or else as from “${esc(shownAs)}”${myName ? '' : ' (you have not set the name your notes are signed with)'}.</p>
       <label class="cp-field"><span>Words chosen on the screen’s AAC board during the call</span>
@@ -410,7 +410,7 @@ export async function mountCallPage(root, {
       + '</select></label>'
       // "CHECK IT WORKS" (row 2.167): the screen picked above, or each of them in turn. Only where this list shows at
       // all - the account that owns the screens - which is also who the server lets check (call_check.js).
-      + '<button type="button" class="cp-btn" data-check-conn>Check the connection'
+      + '<button type="button" class="n-btn is-page cp-btn" data-check-conn>Check the connection'
       + ' <span class="cp-sub">(a test with no camera or microphone; the screen shows nothing)</span></button>'
       + '<p class="cp-note" data-check-result role="status" aria-live="polite" style="white-space:pre-line"></p>' : '';
   }
@@ -510,7 +510,7 @@ export async function mountCallPage(root, {
         </select></label>
       <label class="cp-field"><span>Token address (starts with https://)</span>
         <input type="url" data-relay-token value="${esc(r.token_url || '')}" placeholder="https://relay.example.org/token" autocomplete="off"></label>
-      <button type="button" class="cp-btn" data-relay-save>Save</button>` : '<p class="cp-note">Loading…</p>'}
+      <button type="button" class="n-btn is-page cp-btn" data-relay-save>Save</button>` : '<p class="cp-note">Loading…</p>'}
       ${relayMsg ? `<p class="cp-note" role="status" data-relay-msg>${esc(relayMsg)}</p>` : ''}
     </details>`;
   }
@@ -548,7 +548,7 @@ export async function mountCallPage(root, {
           <p class="cp-words-from" data-words-from></p>
           <p class="cp-words-now" data-words-now aria-live="assertive"></p>
           <p class="cp-words-before" data-words-before></p>
-          <button type="button" class="cp-btn cp-ctl cp-words-aloud" data-words-aloud aria-pressed="true">Read out loud</button>
+          <button type="button" class="n-btn is-page cp-btn cp-ctl cp-words-aloud" data-words-aloud aria-pressed="true">Read out loud</button>
         </section>
         <p class="cp-theirs" data-theirs hidden aria-live="polite"></p>
         <p class="cp-note" data-theirs-note hidden></p>
@@ -565,12 +565,12 @@ export async function mountCallPage(root, {
         <section class="cp-add" data-add-box hidden aria-label="Add someone to the call"></section>
         <section class="cp-game" data-game hidden aria-label="A game together"></section>
         <div class="cp-controls" role="group" aria-label="Call controls">
-          <button type="button" class="cp-btn cp-ctl" data-mute aria-pressed="false">Mute</button>
-          <button type="button" class="cp-btn cp-ctl" data-cam aria-pressed="false" hidden>Camera off</button>
-          <button type="button" class="cp-btn cp-ctl" data-flip hidden>Switch camera</button>
-          <button type="button" class="cp-btn cp-ctl" data-add hidden>Add someone</button>
-          <button type="button" class="cp-btn cp-ctl" data-captions-out-btn aria-pressed="false"${captionsOutSupported(win) ? '' : ' hidden'}>Subtitles of me</button>
-          <button type="button" class="cp-btn cp-hang" data-hangup>Hang up</button>
+          <button type="button" class="n-btn is-page cp-btn cp-ctl" data-mute aria-pressed="false">Mute</button>
+          <button type="button" class="n-btn is-page cp-btn cp-ctl" data-cam aria-pressed="false" hidden>Camera off</button>
+          <button type="button" class="n-btn is-page cp-btn cp-ctl" data-flip hidden>Switch camera</button>
+          <button type="button" class="n-btn is-page cp-btn cp-ctl" data-add hidden>Add someone</button>
+          <button type="button" class="n-btn is-page cp-btn cp-ctl" data-captions-out-btn aria-pressed="false"${captionsOutSupported(win) ? '' : ' hidden'}>Subtitles of me</button>
+          <button type="button" class="n-btn is-page cp-btn cp-hang" data-hangup>Hang up</button>
         </div>
       </div>`;
   }
@@ -645,8 +645,8 @@ export async function mountCallPage(root, {
     box.hidden = ks.length === 0;
     box.innerHTML = ks.map((k) => `<div class="cp-knock" data-knock-row="${esc(k.knock)}">
         <p class="cp-knock-line">${esc(k.name)} would like to join the call.</p>
-        <div class="cp-game-btns"><button type="button" class="cp-btn cp-primary" data-knock-yes="${esc(k.knock)}">Let in</button>
-        <button type="button" class="cp-btn" data-knock-no="${esc(k.knock)}">Not now</button></div></div>`).join('');
+        <div class="cp-game-btns"><button type="button" class="n-btn is-page cp-btn cp-primary" data-knock-yes="${esc(k.knock)}">Let in</button>
+        <button type="button" class="n-btn is-page cp-btn" data-knock-no="${esc(k.knock)}">Not now</button></div></div>`).join('');
   }
   function paintAdd() {
     const btn = q('[data-add]');
@@ -659,8 +659,8 @@ export async function mountCallPage(root, {
     if (box.querySelector('[data-add-person]')) return;      // already open: keep what was picked
     box.innerHTML = `<label class="cp-field"><span>Who to add</span>
         <select data-add-person>${addable().map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')}</select></label>
-      <div class="cp-game-btns"><button type="button" class="cp-btn cp-primary" data-add-ring>Ring them</button>
-      <button type="button" class="cp-btn" data-add-cancel>Cancel</button></div>`;
+      <div class="cp-game-btns"><button type="button" class="n-btn is-page cp-btn cp-primary" data-add-ring>Ring them</button>
+      <button type="button" class="n-btn is-page cp-btn" data-add-cancel>Cancel</button></div>`;
   }
   function paintGroup() { paintTiles(); paintKnocks(); paintAdd(); }
 
@@ -1089,7 +1089,7 @@ export async function mountCallPage(root, {
   function askedAnswers() { return rememberedAnswers(get(CAPTIONS_ASKED_DEVICE_KEY, '')); }
   askDesk = createAskDesk({
     host: () => q('[data-caption-ask-box]'), live: () => phase !== 'idle', setTimer, clearTimer, showMs: CAPTION_ASK_SHOW_MS,
-    className: 'cp-ask', buttonClass: 'cp-btn cp-ctl',
+    className: 'cp-ask', buttonClass: 'n-btn is-page cp-btn cp-ctl',
     words: (names) => askWords({ names, at: 'page' }),
     decide: ({ key, rememberKey }) => answerFor({ running: !!outCaps && (captionsOutOn() || grantedTo.has(key)),
       able: captionsOutSupported(win) && !!local, chosenOff: personOut() === false,
@@ -1125,7 +1125,7 @@ export async function mountCallPage(root, {
     const list = Object.values(m).map((v) => `${v.name || 'a screen'} (${v.answer === 'yes' ? 'always' : 'never'})`);
     if (!list.length) return '';
     return `<p class="cp-note" data-asked-answers>Your answers to screens asking for subtitles of what you say, kept on this
-      device: ${esc(list.join(', '))}. <button type="button" class="cp-btn cp-ctl" data-asked-forget>Forget them</button></p>`;
+      device: ${esc(list.join(', '))}. <button type="button" class="n-btn is-page cp-btn cp-ctl" data-asked-forget>Forget them</button></p>`;
   }
 
   // ---- words from the screen's AAC board (WORDS_KEY above) -------------------------------------------
@@ -1384,30 +1384,30 @@ export async function mountCallPage(root, {
     const set = (shape, html) => { if (el.dataset.shape !== shape) { el.dataset.shape = shape; el.innerHTML = html; } el.hidden = false; };
     if (!game) {
       if (!canAsk()) { el.hidden = true; el.innerHTML = ''; el.dataset.shape = ''; return; }
-      set('ask', `<div class="cp-game-btns">${CALL_GAMES.map((g) => `<button type="button" class="cp-btn" data-game-ask="${esc(g.game)}">${esc(`Play ${g.title} together`)}</button>`).join('')}</div>`);
+      set('ask', `<div class="cp-game-btns">${CALL_GAMES.map((g) => `<button type="button" class="n-btn is-page cp-btn" data-game-ask="${esc(g.game)}">${esc(`Play ${g.title} together`)}</button>`).join('')}</div>`);
       return;
     }
     const who = game.name ? `${game.name}'s screen` : 'The screen';
     if (game.asking) {
       set(`asking:${game.asking}`, `<p class="cp-game-line" data-game-asking="${esc(game.asking)}" role="status">${esc(`Asking ${target ? `${target.name}’s screen` : 'the screen'} to start ${gameTitle(game.asking)}…`)}</p>
-        <div class="cp-game-btns"><button type="button" class="cp-btn" data-game-close>Never mind</button></div>`);
+        <div class="cp-game-btns"><button type="button" class="n-btn is-page cp-btn" data-game-close>Never mind</button></div>`);
       return;
     }
     if (game.note) {
       set(`note:${game.note}`, `<p class="cp-game-line" data-game-note role="status">${esc(game.note)}</p>
-        <div class="cp-game-btns"><button type="button" class="cp-btn" data-game-close>OK</button></div>`);
+        <div class="cp-game-btns"><button type="button" class="n-btn is-page cp-btn" data-game-close>OK</button></div>`);
       return;
     }
     const title = gameTitle(game.game);
     if (!game.playing) {
       set(`offer:${game.code}`, `<p class="cp-game-line" data-game-offer="${esc(game.code)}">${esc(`${who} would like to play ${title} with you.`)}</p>
-        <div class="cp-game-btns"><button type="button" class="cp-btn cp-primary" data-game-join>Play</button>
-        <button type="button" class="cp-btn" data-game-close>Not now</button></div>`);
+        <div class="cp-game-btns"><button type="button" class="n-btn is-page cp-btn cp-primary" data-game-join>Play</button>
+        <button type="button" class="n-btn is-page cp-btn" data-game-close>Not now</button></div>`);
       return;
     }
     if (el.querySelector('[data-game-frame]')) return;     // already playing: never reload the game under them
     set(`play:${game.code}`, `<iframe class="cp-game-frame" data-game-frame title="${esc(title)}" src="${esc(playPath(game.code, game.game))}"></iframe>
-      <div class="cp-game-btns"><button type="button" class="cp-btn" data-game-close>Close the game</button></div>`);
+      <div class="cp-game-btns"><button type="button" class="n-btn is-page cp-btn" data-game-close>Close the game</button></div>`);
   }
   function showGame(inv) {
     if (!inv || !inv.code) return;

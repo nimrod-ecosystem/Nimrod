@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>jam_scan — scanning in the jam games — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 1rem; color: #0A3323; background: #F7F4D5; }
+  .pass { color: #17663a; } .fail { color: #a11; font-weight: 700; }
+  #host { position: relative; width: 900px; height: 560px; container-type: size; }
+</style>
+</head>
+<body>
+<h1>jam_scan — nothing scans, or reads the choices aloud, unless scanning is on</h1>
+<p><code>walk_light.js</code>: <code>whenScanning</code>. Every jam game with a light, played both ways: by somebody who points and clicks (nothing moves
+or speaks by itself, a click chooses, the arrow keys and Enter work), and by somebody who scans. Each game’s own suite plays it with scanning on.</p>
+<div id="summary">running…</div>
+<div id="results"></div>
+<div id="host"></div>
+
+<script type="module">
+import '../modules/card_box.js';
+import '../modules/paint_pots.js';
+import '../modules/quilt.js';
+import '../modules/switchboard.js';
+import '../modules/postcard_train.js';
+import '../modules/whodunit.js';
+import '../modules/quick_change.js';
+import '../modules/word_finder.js';
+import '../modules/the_pass.js';
+import '../modules/greeting_card.js';
+import '../modules/fridge_magnets.js';
+import { harness, rig } from './quiz_test_rig.js';
+import { getManifest } from '../module.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { scanningOn, whenScanning } from '../walk_light.js';
+import { LADDER_KEY } from '../adaptive_play.js';
+import { wayWord } from '../postcard_train.js';
+import { mulberry32 } from '../rng.js';
+import { attachSpeech, SPEECH_ACTIONS, SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC } from '../input_speech.js';
+import { createDefaultRegistry } from '../actions.js';
+import { createInputBus } from '../input.js';
+
+const { check, section, finish } = harness();
+function clock() {
+  let now = 0, id = 0;
+  const due = new Map(), frames = new Map();
+  return {
+    set: (fn, ms) => { due.set(++id, { fn, at: now + Math.max(0, Number(ms) || 0) }); return id; }, clear: (h) => due.delete(h),
+    clock: { now: () => now, request: (cb) => { frames.set(++id, cb); return id; }, cancel: (h) => frames.delete(h) },
+    wait(ms) {
+      for (const end = now + ms; now < end;) {
+        now = Math.min(end, now + 100);
+        for (const [k, t] of [...due]) if (t.at <= now && due.delete(k)) t.fn();
+        const f = [...frames.values()]; frames.clear(); for (const cb of f) cb(now);
+      }
+    },
+  };
+}
+let open = null;
+/** One game, played by somebody whose "How you choose things" is `mode`. `mode` can change while it is open. */
+function game(type, mode, saved = {}) {
+  open?.inst.destroy?.();
+  const c = clock();
+  const who = { mode };
+  const row = { load: async () => {}, get: () => ({}), set() {}, destroy() {}, subscribe: () => () => {} };
+  const r = rig(type, { saved, rand: mulberry32(7), reducedMotion: true, extra: { chooseMode: () => who.mode, setTimer: c.set, clearTimer: c.clear, clock: c.clock,
+    makeAudioContext: createFakeAudioContext, makeState: (k) => (k === LADDER_KEY ? row : null), personId: null } });
+  const el = r.host;
+  Object.assign(r, { who, wait: c.wait, $: (s) => el.querySelector(s), $$: (s) => [...el.querySelectorAll(s)],
+    tap(s) { const n = typeof s === 'string' ? el.querySelector(s) : s;
+      n.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true })); n.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })); },
+    key(k, s = '[tabindex="0"]') { el.querySelector(s).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true })); },
+    verb: (v) => r.publish(`${type}/${v}`, {}) });
+  open = r;
+  return r;
+}
+const LIT = '.cbx-lit, .pp-pot[data-lit="true"], .qlt-swatches [data-lit], .sb-sw[data-lit="1"], .pt-way[data-on="1"], .pt-btn[data-on="1"]';
+const MINUTE = 60000;
+// As on a real screen, where kiosk.js marks the page with the kind of press: a game's own `data-press` button is not the page.
+document.documentElement.dataset.press = 'mouse';
+
+try {
+  section('the rule');
+  check('a screen that steps through is scanning; one that points is not; one that cannot say is not',
+    scanningOn({ chooseMode: () => 'step' }) && !scanningOn({ chooseMode: () => 'point' }) && !scanningOn({}) && !scanningOn({ chooseMode() { throw new Error('no'); } }));
+  check('"auto" follows it, and on or off is that person’s own answer for the game',
+    whenScanning({ chooseMode: () => 'step' }, 'auto') && !whenScanning({ chooseMode: () => 'point' }, 'auto') && whenScanning({}, 'on') && !whenScanning({ chooseMode: () => 'step' }, 'off'));
+  for (const [type, key] of [['card_box', 'lightMoves'], ['paint_pots', 'lightMoves'], ['quilt', 'lightMoves'], ['switchboard', 'step'], ['postcard_train', 'lightMoves'],
+    ['whodunit', 'lightMoves'], ['whodunit', 'sayChoice'], ['quick_change', 'lightMoves'], ['quick_change', 'sayChoice'], ['word_finder', 'lightMoves'], ['the_pass', 'lightMoves'],
+    ['the_pass', 'sayIt'], ['greeting_card', 'sayChoices'], ['fridge_magnets', 'sayWords'], ['fridge_magnets', 'sayLine']]) {
+    const f = getManifest(type).settings.find((s) => s.key === key);
+    check(`${type}: "${f?.label}" follows scanning until somebody says`, f?.default === 'auto' && /scanning/i.test(f.options[0].label));
+  }
+
+  section('The Card Box, by pointing');
+  let r = game('card_box', 'point');
+  r.tap('[data-start-host]'); r.wait(MINUTE / 2);
+  check('half a minute on, no drawer is lit and the light has not moved', r.probe().started && !r.$(LIT) && r.probe().lit === 0);
+  check('the words say what to do without it', /Press the drawer/.test(r.$('.cbx-say').textContent) && r.$('[data-press]').hidden);
+  r.tap('.cbx-card'); check('a click on nothing in particular files nothing', r.probe().filed === 0 && r.probe().misses === 0);
+  r.tap(`[data-i="${r.probe().right}"]`); check('*** a click on the right drawer files the card ***', r.probe().filed === 1);
+  r.wait(MINUTE * 2); r.tap(`[data-i="${r.probe().right}"]`); check('after a rest, a click on a drawer still files', r.probe().filed === 2);
+  r.key('Enter'); check('Enter shows a light first, and files nothing', !!r.$(LIT) && r.probe().filed === 2);
+  while (r.probe().lit !== r.probe().right) r.key('ArrowRight');
+  r.key('Enter'); check('the arrow keys move it and Enter files there', r.probe().filed === 3 && r.probe().misses === 0);
+  const was = r.probe().lit; r.wait(MINUTE / 2); check('it stays where it was put', r.probe().lit === was);
+  r.who.mode = 'step'; r.verb('press'); r.wait(3000); check('scanning turned on while it is open: the light moves', r.probe().lit !== was || r.probe().litMs >= 0 && !!r.$(LIT));
+
+  section('Smudge’s Studio, by pointing');
+  r = game('paint_pots', 'point');
+  r.tap('[data-start-host]'); r.wait(MINUTE / 2);
+  check('half a minute on, no pot is lit', r.probe().started && !r.$(LIT));
+  r.tap('.pp-easel'); check('a click on the picture paints nothing', !r.probe().fills.some(Boolean));
+  r.tap('[data-pot="3"]'); check('*** a click on a pot paints with it ***', r.probe().fills[0] === 'blue', r.probe().fills[0]);
+  check('a pot is big enough to touch', r.$('[data-pot]').getBoundingClientRect().height >= 44, String(r.$('[data-pot]').getBoundingClientRect().height));
+  r.key('Enter'); r.key('ArrowRight'); r.key('ArrowRight'); r.wait(MINUTE / 3); r.key('Enter');
+  check('the arrow keys choose, it stays put, and Enter paints', r.probe().fills[1] === 'green', r.probe().fills[1]);
+  for (let i = 0; i < 40 && r.probe().finished === 0; i++) r.tap('[data-pot="0"]');
+  check('a whole picture by clicking', r.probe().finished === 1);
+  r.wait(5000); r.tap('.pp-easel'); check('then any click brings the next', !r.probe().fills.some(Boolean));
+
+  section('Patchwork Quilt, by pointing');
+  r = game('quilt', 'point');
+  r.tap('[data-start-host]'); r.wait(MINUTE / 2);
+  check('half a minute on, no fabric is lit', r.probe().started && !r.$(LIT) && r.probe().lit === 0 && !/lights up/.test(r.$('.qlt-say').textContent));
+  r.tap(`[data-fabric="${r.probe().card[0]}"]`); check('*** a click on the right fabric sews it ***', r.probe().squares === 1);
+  r.key('ArrowRight'); while (r.probe().lit !== r.probe().card[r.probe().pos]) r.key('ArrowRight');
+  r.key('Enter'); check('the arrow keys and Enter sew too', r.probe().squares === 2 && r.probe().misses === 0);
+
+  section('Switchboard, by pointing');
+  r = game('switchboard', 'point');
+  await r.inst.impl.__ready();
+  r.tap('[data-cell]'); r.wait(MINUTE / 2);
+  check('half a minute on, no switch is lit and none has flipped', r.probe().started && r.probe().mode === 'hand' && !r.$(LIT) && r.probe().game.at === 0 && r.probe().game.flips === 0);
+  r.tap('[data-cell]'); check('a click on the board flips nothing', r.probe().game.flips === 0);
+  r.tap('[data-sw="1"]'); check('*** a click on a switch flips it ***', r.probe().game.flips === 1 && r.probe().game.levers[1] === 1);
+  r.tap('[data-sw="1"]');
+  for (let i = 0; i < 10 && r.probe().game.hint == null; i++) { r.tap('[data-sw="1"]'); }
+  check('the hint still comes, after flips that gain nothing', r.probe().game.hint != null || r.probe().game.phase === 'solved');
+  r = game('switchboard', 'point'); await r.inst.impl.__ready();
+  r.key('Enter'); r.key('Enter'); check('Enter shows the highlight first', !!r.$(LIT) && r.probe().game.flips === 0);
+  r.key('ArrowRight'); r.key('Enter'); check('the arrow keys move it and Enter flips', r.probe().game.at === 1 && r.probe().game.flips === 1);
+
+  section('Postcard Express, by pointing, by key and by voice');
+  r = game('postcard_train', 'point');
+  r.wait(MINUTE); check('a minute on the cover: nothing lit, nothing said', !r.$(LIT) && !r.said.length && !r.grammars.length);
+  r.tap('[data-key="go"]'); r.wait(MINUTE / 2);
+  check('on the way: no way is lit, and the words say to touch one', r.probe().phase === 'choose' && !r.$(LIT) && /Touch the way/.test(r.$('.pt-line .pt-say').textContent), r.probe().phase);
+  const gone = () => r.probe().trip.gone;
+  let n = gone();
+  r.key('Enter', '.pt'); check('Enter shows the light first', gone() === n && !!r.$(LIT));
+  r.key('Enter', '.pt'); check('and then goes', gone() > n);
+  check('it listens for left, right and straight, once somebody is playing', r.lastGrammar()?.words.includes('left') && r.lastGrammar().open);
+  n = gone();
+  let word = wayWord(r.probe().trip.place, r.probe().items[0].d).split(' ')[0];
+  r.publish('speech/answer', { text: word }); check(`*** "${word}", said alone, goes ${word} ***`, gone() > n);
+  n = gone(); r.publish('speech/answer', { text: 'what a nice train' }); check('talk about something else does nothing', gone() === n);
+  // Several at once: the ways a careful player would name, worked out on the map.
+  if (r.probe().phase === 'choose') {
+    n = gone(); word = wayWord(r.probe().trip.place, r.probe().items[0].d).split(' ')[0];
+    r.publish('speech/answer', { text: `${word} left right straight` }); check('several at once: each is used at the next place to choose', gone() > n);
+  }
+  r.inst.impl.onHide(); check('hidden, it stops listening', r.lastGrammar().open === false);
+
+  section('Postcard Express with the real listener, and in conversation mode');
+  for (const talking of [false, true]) {
+    r = game('postcard_train', 'point');
+    let feed = null; const toAi = [];
+    const reg = createDefaultRegistry(); reg.registerAll(SPEECH_ACTIONS);
+    const ear = attachSpeech(createInputBus({ bus: r.bus, actions: reg }), { bus: r.bus, tone: () => {}, output: { say() {} },
+      recognizer: { running: false, start(cb) { feed = cb; this.running = true; }, stop() { this.running = false; } } });
+    ear.start();
+    r.bus.subscribe(`${SPEECH_ASK_TOPIC}#ai`, (p) => { if (p.text) toAi.push(p.text); });
+    r.bus.publish(SPEECH_ASK_TARGET_TOPIC, { source: 'nimrod-ai', instanceId: 'ai', open: true, names: ['jarvis'], talks: true });
+    if (talking) ear.setConversation(true);
+    r.tap('[data-key="go"]'); r.wait(MINUTE / 2);
+    const at = r.probe().trip.gone, way = wayWord(r.probe().trip.place, r.probe().items[0].d).split(' ')[0];
+    feed(way);
+    check(`*** ${talking ? 'in conversation mode' : 'with no wake phrase'}: "${way}", said alone, drives the train ***`, r.probe().trip.gone > at && ear.conversing === talking, JSON.stringify([r.probe().phase, ear.conversing]));
+    check('...and is not sent to the AI', toAi.length === 0, toAi.join());
+    ear.stop();
+  }
+
+  section('Who Took the Pie? and Quick Change, by pointing');
+  r = game('whodunit', 'point');
+  r.tap('[data-start-level="easy"]');
+  let said = r.said.length, lit = r.eng.snapshot().lit; r.wait(MINUTE * 2);
+  check('*** two minutes to read and think: the light has not moved and nothing more is said ***', r.eng.snapshot().lit === lit && r.said.length === said, r.said.slice(said).join(' | '));
+  r.verb('next'); check('the arrow key moves it, and nothing is read out', r.eng.snapshot().lit !== lit && r.said.length === said);
+  r = game('whodunit', 'step');
+  r.tap('[data-start-level="easy"]'); said = r.said.length; lit = r.eng.snapshot().lit; r.wait(MINUTE);
+  check('somebody who scans: it goes round, and each is said', r.said.length > said);
+  r = game('quick_change', 'point');
+  r.verb('select'); r.wait(20000); said = r.said.length; lit = r.eng.snapshot().lit; r.wait(MINUTE);
+  check('Quick Change: the same', r.eng.snapshot().phase === 'asking' && r.eng.snapshot().lit === lit && r.said.length === said, r.said.slice(said).join(' | '));
+  r = game('quick_change', 'step');
+  r.verb('select'); r.wait(20000); said = r.said.length; r.wait(MINUTE); check('...and for somebody who scans it goes round, saying each', r.said.length > said || r.said.length > 3, String(r.said.length));
+
+  section('the rest: said only for somebody who scans');
+  r = game('the_pass', 'point'); r.tap('[data-tp="open"]'); r.wait(MINUTE);
+  check('The Pass says no orders, and lights no cook', r.probe().phase === 'service' && !r.said.length && !r.probe().lit);
+  r.verb('next'); r.wait(MINUTE); const cook = r.probe().lit; r.wait(MINUTE); check('its light moves only when told', !!cook && r.probe().lit === cook);
+  r = game('the_pass', 'step'); r.tap('[data-tp="open"]'); check('...and says them for somebody who scans', r.said.length === 1);
+  r = game('fridge_magnets', 'point'); r.verb('select'); r.verb('select'); const quiet = r.said.length;
+  r = game('fridge_magnets', 'step'); r.verb('select'); r.verb('select'); r.verb('select'); check('Fridge Magnets picks a word without a voice', quiet === 0);
+  finish();
+} catch (err) { finish(err); }
+open?.inst.destroy?.();
+</script>
+</body>
+</html>

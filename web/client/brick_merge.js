@@ -341,3 +341,21 @@ export function toStl(tris, name = 'Nimrod model') {
   }
   return buf;
 }
+
+/**
+ * The dowel that joins two parts, as triangles standing up: conn_10_collar_v1.py's own numbers (Mike printed it and called it
+ * right): 10 across, 10 long, and a collar of 5.35 at the middle that sits in the two chamfers. Pure.
+ */
+export function dowelTris() {
+  const N = 4 * ARC; const rings = [[R, 0], [R, R - CHAMFER], [R + CHAMFER - 0.15, R], [R, R + CHAMFER], [R, 2 * R]];   // [radius, height]
+  const at = ([r, z], i) => { const t = ((i % N) / N) * 2 * Math.PI; return [r * Math.cos(t), r * Math.sin(t), z]; };
+  const out = [];
+  for (let i = 0; i < N; i++) {
+    for (let k = 0; k + 1 < rings.length; k++) {
+      const [a, b, c, d] = [at(rings[k], i), at(rings[k], i + 1), at(rings[k + 1], i + 1), at(rings[k + 1], i)];
+      out.push(...a, ...b, ...c, ...a, ...c, ...d);
+    }
+    out.push(0, 0, 0, ...at(rings[0], i + 1), ...at(rings[0], i), 0, 0, 2 * R, ...at(rings[4], i), ...at(rings[4], i + 1));
+  }
+  return Float64Array.from(out);
+}

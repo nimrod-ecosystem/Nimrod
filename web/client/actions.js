@@ -350,6 +350,20 @@ export const ACTION_VERBS = [
 export const verbTopic = (id) => `verb/${id}`;
 
 // ---------------------------------------------------------------------------------------
+// THE FOUR DIRECTIONS OF A CONTROLLER (row 2.780, 2026-12-25). A cross pad has four ways and no Next, so each way means
+// "this way, if what is in front of you has one; else Next or Previous". Down in the falling bricks drops the brick; down
+// in a quiz, or in an open menu, is Next. input_router.js answers them, because it is what knows the panel in front and
+// whether a menu has the presses.
+//   FOR one action that looks: no module needs to know a controller exists, and none is left with a dead cross pad.
+//   AGAINST: `verb/down` bound straight to the pad is simpler, and does nothing in most modules (few map it).
+export const DIRECTION_FALLBACK = Object.freeze({ up: 'prev', left: 'prev', down: 'next', right: 'next' });
+export const directionTopic = (dir) => `direction/${dir}`;
+export const DIRECTION_ACTIONS = Object.entries(DIRECTION_FALLBACK).map(([dir, verb]) => ({
+  id: directionTopic(dir), topic: directionTopic(dir), group: 'Controller',
+  label: `${dir[0].toUpperCase()}${dir.slice(1)} (or ${verb === 'next' ? 'Next' : 'Previous'}, where there is no ${dir})`,
+}));
+
+// ---------------------------------------------------------------------------------------
 // THE CURSOR, BY COMMAND (2026-10-02). Mike: *"the cursor should have voice commands kind of like I
 // just described for the brick breaker. Other general things like scroll up or down."* These are
 // SCREEN actions, not verbs: the cursor is not a panel, so nothing here goes through focus. A switch
@@ -472,6 +486,16 @@ export const PHOTO_ACTIONS = [
   { id: 'photos/hide-picture', label: 'Photos: hide the picture on screen', topic: PHOTOS_HIDE_TOPIC, group: 'Photos' },
   { id: 'photos/bring-back', label: 'Photos: bring the last hidden or removed picture back', topic: PHOTOS_UNHIDE_TOPIC, group: 'Photos' },
   { id: 'photos/remove-picture', label: 'Photos: remove the picture on screen', topic: PHOTOS_REMOVE_TOPIC, group: 'Photos' },
+];
+
+// CONVERSATION MODE (row 2.776, Mike 2026-12-25; input_speech.js "CONVERSATION MODE" holds the rules). On, off, and one that
+// does whichever it is not, so a single switch can start it and stop it. SCREEN actions: they are about what the screen
+// hears, not about a panel. With spoken commands off nothing listens for them, and nothing happens.
+export const CONVERSATION_SET_TOPIC = 'speech/conversation/set';
+export const CONVERSATION_ACTIONS = [
+  { id: 'speech/conversation-on', label: 'Conversation mode: start', topic: CONVERSATION_SET_TOPIC, payload: { on: true }, group: 'Spoken' },
+  { id: 'speech/conversation-off', label: 'Conversation mode: stop', topic: CONVERSATION_SET_TOPIC, payload: { on: false }, group: 'Spoken' },
+  { id: 'speech/conversation', label: 'Conversation mode: start or stop', topic: CONVERSATION_SET_TOPIC, payload: { on: 'toggle' }, group: 'Spoken' },
 ];
 
 // ---------------------------------------------------------------------------------------
@@ -610,8 +634,17 @@ export const MODULE_VERBS = {
   whats_left:    { next: 'whats_left/next', prev: 'whats_left/prev', select: 'whats_left/select', back: 'whats_left/back' },
   // Row 2.715. Book club: next / prev walk what can be pressed, select presses it, back goes to all the books.
   book_club:     { next: 'book_club/next', prev: 'book_club/prev', select: 'book_club/select', back: 'book_club/back' },
+  // the jam, round two (2026-12-25): the walk, and left and right straight to the last thing or the next.
+  night_sky:     { next: 'night_sky/next', prev: 'night_sky/prev', select: 'night_sky/select', left: 'night_sky/backward', right: 'night_sky/onward', launch: 'night_sky/read' },
+  // What's That Word?: next / prev walk its buttons, select presses the lit one, launch opens the microphone for a description.
+  word_finder:   { next: 'word_finder/next', prev: 'word_finder/prev', select: 'word_finder/select', back: 'word_finder/back',
+                   launch: 'word_finder/listen' },
   didyouknow:    { next: 'didyouknow/next', prev: 'didyouknow/prev', select: 'didyouknow/select' },
+  // row 2.772: How big is it? `select` goes up a size (one switch is enough), prev goes down.
+  how_big:       { next: 'how_big/next', prev: 'how_big/prev', select: 'how_big/select' },
   // (row 2.344) Ask the ball: `select` asks it, with no words needed.
+  // (row 2.772) Fridge Magnets: next and select walk the rows of words; back leaves a row, or takes a word off.
+  fridge_magnets: { next: 'fridge_magnets/next', prev: 'fridge_magnets/prev', select: 'fridge_magnets/select', back: 'fridge_magnets/back' },
   ask_ball:      { select: 'ask_ball/select' },
   // (row 2.309) Song of the day: `select` plays it, or stops it.
   songofday:     { select: 'songofday/select' },
@@ -819,6 +852,10 @@ export const MODULE_VERBS = {
   brickdrop:     { next: 'brickdrop/next', prev: 'brickdrop/prev', select: 'brickdrop/select', back: 'brickdrop/back',
                    left: 'brickdrop/left', right: 'brickdrop/right', up: 'brickdrop/turn', down: 'brickdrop/drop',
                    launch: 'brickdrop/drop', stop: 'brickdrop/stop', pause: 'brickdrop/pause', play: 'brickdrop/resume' },
+  // Good things jar (row 2.771): next / prev walk its buttons, select presses the lit one, play takes a note out.
+  good_jar:      { next: 'good_jar/next', prev: 'good_jar/prev', select: 'good_jar/select', play: 'good_jar/take', back: 'good_jar/back' },
+  // Kitchen measures (second game jam, 2026-12-24): control_walk.js's walk over its buttons; a press presses the lit one.
+  kitchen_measures: { next: 'kitchen_measures/next', prev: 'kitchen_measures/prev', select: 'kitchen_measures/select' },
   // Relay Run (row 2.754): one press is the whole game, so every "go" verb jumps.
   // Little Lighthouse (row 2.304): one press is the whole game, so every "go" verb turns the light.
   lighthouse:    { select: 'lighthouse/select', next: 'lighthouse/next', up: 'lighthouse/turn', launch: 'lighthouse/turn',
@@ -833,20 +870,29 @@ export const MODULE_VERBS = {
   // the game jam, 2026-12-24: The Lamplighter. One press, whatever one switch is bound to.
   lamplighter:   { select: 'lamplighter/press', next: 'lamplighter/press', prev: 'lamplighter/press', down: 'lamplighter/press',
                    launch: 'lamplighter/press', back: 'lamplighter/back', pause: 'lamplighter/pause', play: 'lamplighter/resume' },
+  // round two of the jam, 2026-12-25: Peg Music Box. next and select walk its buttons (control_walk.js); launch and down add a note.
+  music_box:     { select: 'music_box/select', next: 'music_box/next', prev: 'music_box/prev',
+                   launch: 'music_box/peg', down: 'music_box/peg', pause: 'music_box/stop', play: 'music_box/play' },
   // Switchboard (game jam): select is the one press (flips the lit switch); next / prev move the highlight, for two switches.
   switchboard:   { select: 'switchboard/select', launch: 'switchboard/select', next: 'switchboard/next', prev: 'switchboard/prev',
                    back: 'switchboard/back', pause: 'switchboard/pause', play: 'switchboard/resume' },
+  // Escape room (row 2.786): select turns the ringed statue; next / prev move the ring; left / right turn it either way.
+  escape_room:   { select: 'escape_room/select', launch: 'escape_room/select', next: 'escape_room/next', prev: 'escape_room/prev',
+                   left: 'escape_room/left', right: 'escape_room/right', back: 'escape_room/back', pause: 'escape_room/pause',
+                   play: 'escape_room/resume' },
   // Postcard Express (row 2.767): next / prev move the light, select sends the train.
   postcard_train: { next: 'postcard_train/next', prev: 'postcard_train/prev', select: 'postcard_train/select', launch: 'postcard_train/launch' },
   // quick_change (game jam, 2026-12-24): a quiz_view game, as whoswho. Before the curtain opens a press only says "ready".
+  // sleeps (jam round two, 2026-12-25): the control walk (Next day, Say it, each day in the list), and say/next_day for a voice or a button.
+  sleeps:        { next: 'sleeps/next', prev: 'sleeps/prev', select: 'sleeps/select' },
   quick_change:  { next: 'quick_change/next', prev: 'quick_change/prev', select: 'quick_change/select', back: 'quick_change/skip',
                    play: 'quick_change/resume', pause: 'quick_change/pause' },
   // The three late game jam entries: one press is the whole game, so every "go" verb is the press.
-  quilt:         { select: 'quilt/press', next: 'quilt/press', down: 'quilt/press', launch: 'quilt/press',
+  quilt:         { select: 'quilt/press', next: 'quilt/next', prev: 'quilt/prev', down: 'quilt/press', launch: 'quilt/press',
                    back: 'quilt/back', pause: 'quilt/pause', play: 'quilt/resume' },
-  card_box:      { select: 'card_box/press', next: 'card_box/press', down: 'card_box/press', launch: 'card_box/press',
+  card_box:      { select: 'card_box/press', next: 'card_box/next', prev: 'card_box/prev', down: 'card_box/press', launch: 'card_box/press',
                    back: 'card_box/back', pause: 'card_box/pause', play: 'card_box/resume' },
-  paint_pots:    { select: 'paint_pots/press', next: 'paint_pots/press', down: 'paint_pots/press', launch: 'paint_pots/press',
+  paint_pots:    { select: 'paint_pots/press', next: 'paint_pots/next', prev: 'paint_pots/prev', down: 'paint_pots/press', launch: 'paint_pots/press',
                    back: 'paint_pots/back', pause: 'paint_pots/pause', play: 'paint_pots/resume' },
   game_jam:      { next: 'game_jam/next', prev: 'game_jam/prev', select: 'game_jam/select' },   // (row 2.767)
   // The party board game (row 2.774). Back leaves a challenge, then the board.
@@ -866,6 +912,19 @@ export const MODULE_VERBS = {
   electronics:   { next: 'electronics/next', prev: 'electronics/prev', select: 'electronics/select',
                    left: 'electronics/left', right: 'electronics/right', up: 'electronics/up', down: 'electronics/down',
                    launch: 'electronics/here' },
+  // The Pass (row 2.772): the light along the cooks, then along the choices.
+  the_pass:      { next: 'the_pass/next', prev: 'the_pass/prev', select: 'the_pass/select' },
+  // (row 2.772) Make a Card: the walk through its buttons; back leaves the big card.
+  greeting_card: { next: 'greeting_card/next', prev: 'greeting_card/prev', select: 'greeting_card/select', back: 'greeting_card/back' },
+  // Spell It Out (row 2.772): the walk's three verbs; right is the next letter, left the one before, up says it again, back closes it.
+  spell_it_out:  { next: 'spell_it_out/next', prev: 'spell_it_out/prev', select: 'spell_it_out/select',
+                   right: 'spell_it_out/letter', left: 'spell_it_out/back_letter', up: 'spell_it_out/again', back: 'spell_it_out/close' },
+  // row 2.772: next, prev and select walk every button; the rest go straight to the common ones.
+  hello_window:  { next: 'hello_window/next', prev: 'hello_window/prev', select: 'hello_window/select',
+                   right: 'hello_window/east', left: 'hello_window/west', up: 'hello_window/breakfast', down: 'hello_window/midnight',
+                   launch: 'hello_window/hello' },
+  // Indoor weather (row 2.771): next / prev move the light, select presses; play and pause are Play and Stop.
+  indoor_weather: { next: 'indoor_weather/next', prev: 'indoor_weather/prev', select: 'indoor_weather/select', play: 'indoor_weather/play', pause: 'indoor_weather/pause' },
   // brick games (2026-10-10, row 2.76): Stack to the line is ONE press - select, next, prev, down and launch all drop the
   // sliding brick, so whatever one switch is bound to plays it; back and pause pause, play starts or goes on. Brick
   // mosaic: select (and launch, down) lays a row at once or finishes the picture, next is the next picture, play starts.
@@ -893,6 +952,8 @@ export const MODULE_VERBS = {
   // back skips; play / pause start-or-resume and pause.
   whoswho:       { next: 'whoswho/next', prev: 'whoswho/prev', select: 'whoswho/select', back: 'whoswho/skip',
                    play: 'whoswho/resume', pause: 'whoswho/pause' },
+  // what_to_wear (game jam, round two, 2026-12-24): next / prev walk its buttons; select reads it aloud, or presses the lit one.
+  what_to_wear:  { next: 'what_to_wear/next', prev: 'what_to_wear/prev', select: 'what_to_wear/select' },
   // dressup (2026-10-12, Design's game ideas): Dress-up. select (and down, launch) puts the lit outfit on; next / prev (and
   // right / left) move the light; back and pause pause, play starts.
   dressup:       { select: 'dressup/select', next: 'dressup/next', prev: 'dressup/prev', back: 'dressup/back',
@@ -989,6 +1050,7 @@ export function createDefaultRegistry() {
     id: verbTopic(v.id), label: v.label, topic: verbTopic(v.id), group: 'Games and menus',
   })));
   reg.registerAll(CURSOR_ACTIONS);
+  reg.registerAll(DIRECTION_ACTIONS);
   reg.registerAll(MENU_ACTIONS);
   reg.registerAll(SYSTEM_ACTIONS);
   reg.registerAll(CALL_ACTIONS);
@@ -996,6 +1058,7 @@ export function createDefaultRegistry() {
   reg.registerAll(REVIEW_ACTIONS);
   reg.registerAll(CHART_ACTIONS);
   reg.registerAll(PHOTO_ACTIONS);   // hide picture
+  reg.registerAll(CONVERSATION_ACTIONS);   // row 2.776
   reg.registerAll(REACTION_ACTIONS);   // (row 2.290 step 4) each quick reaction on a switch of its own
   reg.register(ROOM_HOLD_ACTION);
   return reg;

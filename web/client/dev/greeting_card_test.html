@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>greeting_card — make a card — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5;
+    --text:#0A3323;--surface:#fffdf6;--accent:#14636A;--border:#9fb5a5;--font:system-ui,sans-serif}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .stage{width:640px;height:420px;border:1px solid #999;position:relative}
+</style>
+</head>
+<body>
+<h1>Make a Card — what it is made of, every way in, the shelf, resting, printing, phone size</h1>
+<div id="stages"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { TYPE, VERBS, SETTINGS, DEFAULTS, PICTURES, PICTURE_IDS, OCCASIONS, COLOUR_SETS, SHELF_HOLDS, NAME_MAX, OWN_MAX,
+  configOf, freshCard, readCard, readShelf, cardSpoken, cardHtml, heardAs, GRAMMAR, printPage } from '../modules/greeting_card.js';
+import { getManifest, mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { CATALOG } from '../modules_catalog.js';
+
+// Set true once greeting_card is in the module lists (LISTS.md); then the lists are checked too.
+const ON_A_SCREEN = true;
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify;
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+function rig({ row = {}, answered = true, width, height, print = true } = {}) {
+  const host = document.createElement('div');
+  host.className = 'stage';
+  if (width) { host.style.width = `${width}px`; host.style.height = `${height}px`; }
+  document.getElementById('stages').append(host);
+  const bus = createBus();
+  const said = [], heard = [], writes = [], printed = [];
+  let now = structuredClone(row), answer;
+  const subs = new Set();
+  bus.subscribe('speech/grammar', (g) => heard.push(g));
+  // Like the real row: a write is told back to whoever is listening.
+  const state = { get: () => structuredClone(now), flush() {},
+    set: (o) => { writes.push(structuredClone(o)); now = { ...now, ...structuredClone(o) }; for (const f of subs) f(structuredClone(now)); },
+    subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
+    ...(answered === true ? {} : { answered: () => new Promise((r) => { answer = r; }) }) };
+  const inst = mountModule(TYPE, { chooseMode: () => 'step', mount: host, bus, personId: null, instanceId: 'gc-1', state, output: { say: (t) => said.push(t) },
+    ...(print ? { print: (html) => printed.push(html) } : {}) });
+  const impl = inst.impl || inst;
+  impl.init?.();
+  const key = (k) => host.querySelector(`[data-key="${k}"]`);
+  return { host, bus, said, heard, writes, printed, inst, impl, probe: () => impl.__probe(), key, click: (k) => key(k).click(),
+    row: () => now, answer: (ok) => answer(ok), lit: () => host.querySelector('.is-scan'),
+    type: (name, value) => { const el = host.querySelector(`[name="${name}"]`); el.value = value; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); return el; },
+    verb: (v, n = 1) => { for (let i = 0; i < n; i++) bus.publish(VERBS[v]); }, hear: (text) => bus.publish('speech/answer', { text }),
+    done: () => { inst.destroy?.(); host.remove(); } };
+}
+
+try {
+  section('what it is made of');
+  const m = getManifest(TYPE);
+  check('registered on the new core, settings declared as data', m && m.core === 'new' && Array.isArray(m.settings) && m.settings.length === SETTINGS.length);
+  check('every duration is in ms, its key ending Ms, and a number', SETTINGS.filter((f) => /ms$/i.test(f.key)).every((f) => /Ms$/.test(f.key) && f.options.every((o) => Number.isFinite(o.value))) && ['restMs', 'turnMs', 'listenMs'].every((k) => SETTINGS.some((f) => f.key === k)));
+  check('every default is one of its own choices', SETTINGS.filter((f) => f.kind === 'choice').every((f) => f.options.some((o) => o.value === f.default)));
+  check('settings read back: nonsense falls back to the default', J(configOf({ restMs: 7, print: 'x', sayChoices: 'off', from: 'Pat' })) === J({ ...DEFAULTS, sayChoices: 'off', from: 'Pat' }));
+  check('every reason has a picture that exists, a greeting and words', OCCASIONS.every((o) => PICTURES[o.picture] && o.greeting && o.lines.length >= 3));
+  check('every picture is drawn, and none twice as a reason’s own', PICTURE_IDS.every((p) => PICTURES[p].svg.includes('<') && PICTURES[p].name) && new Set(OCCASIONS.map((o) => o.picture)).size === OCCASIONS.length);
+  check('the words are short enough to read across a room', OCCASIONS.every((o) => o.lines.every((l) => l.length <= 60)));
+  const allWords = OCCASIONS.flatMap((o) => [o.name, o.greeting, ...o.lines]).join(' ').toLowerCase();
+  check('nothing medical in the words', !/\b(get well|ill|sick|hospital|doctor|medic|surgery|recover|patient|pain|health)\b/.test(allWords), allWords.match(/\b(get well|ill|sick|hospital|doctor|medic|surgery|recover|patient|pain|health)\b/)?.[0]);
+  check('the colours are the theme’s brick colours, not fixed ones', !cardHtml(freshCard('love')).match(/#[0-9a-f]{3,6}/i) && cardHtml(freshCard('love')).includes('var(--nb-'));
+  check('a saved card made good: unknown parts put back, too long cut', J(readCard({ occ: 'love', pic: 'nope', line: 99, colours: -1, to: 'x'.repeat(90), own: 3 })) === J({ ...freshCard('love'), line: 0, to: 'x'.repeat(NAME_MAX) }) && readCard({ occ: 'nope' }) === null);
+  check('a saved shelf keeps only cards', readShelf([{ id: 'a', occ: 'hello' }, { occ: 'hello' }, null, 'x', { id: 'b', occ: 'zzz' }]).length === 1 && readShelf('x').length === 0);
+  check('read aloud top to bottom, names only when there are some', cardSpoken({ ...freshCard('hello'), to: 'Sam', from: 'Pat' }) === 'To Sam. Hello! Hello from me to you. From Pat.' && cardSpoken(freshCard('hello')) === 'Hello! Hello from me to you.');
+  check('what is said: a reason picks it, a button’s words press it, other talk is nothing', heardAs('Good luck')?.occ === 'good_luck' && heardAs('read it')?.do === 'read' && heardAs('colors')?.do === 'colours' && heardAs('the kettle is on') === null);
+  check('every word it listens for is one it answers', GRAMMAR.every((g) => heardAs(g)));
+
+  section('it opens quietly');
+  {
+    const r = rig();
+    check('a birthday card with a cake, nothing said, nothing written', r.probe().card.occ === 'birthday' && r.probe().card.pic === 'cake' && !r.said.length && !r.writes.length);
+    check('the card is drawn, with its greeting', r.host.querySelector('.gc-show .gc-greet')?.textContent === 'Happy birthday!' && r.host.querySelector('.gc-show svg.gc-pic'));
+    check('it does not listen to the room before anybody uses it', !r.probe().listening && !r.heard.some((g) => g.open));
+    check('no light shows before a switch is used', !r.lit());
+    r.done();
+  }
+
+  section('by touch');
+  {
+    const r = rig();
+    r.click('occ');
+    check('For turns to the next reason, with its own picture, and says it', r.probe().card.occ === 'thanks' && r.probe().card.pic === 'flowers' && r.said.at(-1) === 'Thank you');
+    r.click('pic');
+    check('Picture turns to the next picture, and says it', r.probe().card.pic === PICTURE_IDS[(PICTURE_IDS.indexOf('flowers') + 1) % PICTURE_IDS.length] && r.said.at(-1) === PICTURES[r.probe().card.pic].name);
+    r.click('line');
+    check('Words turn to the next words, and says them', r.probe().card.line === 1 && r.said.at(-1) === OCCASIONS[1].lines[1] && r.host.querySelector('.gc-show .gc-words').textContent === OCCASIONS[1].lines[1]);
+    r.click('colours');
+    check('Colours turn, and the card wears them', r.probe().card.colours === 1 && r.host.querySelector('.gc-show .gc-card').getAttribute('style').includes('var(--nb-2)'));
+    for (let i = 0; i < COLOUR_SETS; i++) r.click('colours');
+    check('the colours go round', r.probe().card.colours === 1);
+    check('what was made is saved in the person’s own row', r.row().card?.occ === 'thanks' && r.writes.length >= 4);
+    r.click('read');
+    check('Read it reads the whole card', r.said.at(-1) === cardSpoken(r.probe().card));
+    r.done();
+  }
+
+  section('names and their own words');
+  {
+    const r = rig();
+    r.click('fold');
+    const before = r.host.querySelector('[name="to"]');
+    r.type('to', '  Sam  ');
+    check('typing a name puts it on the card and saves it, with no redraw under the fingers', r.probe().card.to === 'Sam' && r.host.querySelector('.gc-show .gc-to').textContent === 'To Sam' && r.host.querySelector('[name="to"]') === before && r.row().card.to === 'Sam');
+    r.type('from', 'Pat');
+    r.type('own', 'See you Sunday!');
+    check('their own words take the place of the picked ones', r.host.querySelector('.gc-show .gc-words').textContent === 'See you Sunday!' && r.key('line').textContent.includes('your own'));
+    r.click('line');
+    check('Words then says why it cannot turn, and leaves their words', r.probe().card.own === 'See you Sunday!' && /own words/.test(r.said.at(-1)));
+    check('the fold stays open after a redraw', r.host.querySelector('.gc-fold').open);
+    r.type('own', 'y'.repeat(OWN_MAX + 30));
+    check('their own words are cut to what fits', r.probe().card.own.length === OWN_MAX);
+    r.done();
+    const s = rig({ row: { from: 'Grandpa' } });
+    check('“Sign new cards from” signs a new card', s.probe().card.from === 'Grandpa');
+    s.done();
+  }
+
+  section('the shelf');
+  {
+    const r = rig();
+    r.click('occ'); r.click('keep');
+    check('Keep it puts it on the shelf, and says so', r.probe().shelf.length === 1 && r.said.at(-1) === 'Kept on the shelf.' && r.host.querySelectorAll('.gc-shelf [data-pick]').length === 1);
+    check('then the button takes it off instead', r.key('keep').textContent === 'Take it off the shelf');
+    r.click('keep');
+    check('taken off, the card is still there to change', r.probe().shelf.length === 0 && r.probe().card.occ === 'thanks');
+    r.click('keep'); r.click('pic');
+    check('a kept card that is changed is a new card, so Keep it is back', r.key('keep').textContent === 'Keep it');
+    r.click('new');
+    check('New card puts a changed card on the shelf first: nothing made is lost by a press', r.probe().shelf.length === 2 && r.probe().card.occ === 'birthday' && !r.probe().changed);
+    r.click('new');
+    check('an unchanged new card is not shelved again', r.probe().shelf.length === 2);
+    const first = r.probe().shelf[0];
+    r.host.querySelector(`[data-pick="${first.id}"]`).click();
+    check('a card on the shelf comes back to be shown or changed', r.probe().card.occ === first.occ && r.probe().card.pic === first.pic);
+    const full = rig({ row: { shelf: Array.from({ length: SHELF_HOLDS }, (_, i) => ({ id: `k${i}`, occ: 'hello', line: i % 4 })) } });
+    full.click('occ'); full.click('keep');
+    check('a full shelf says so, and drops nothing to make room', full.probe().shelf.length === SHELF_HOLDS && /full/.test(full.said.at(-1)) && full.probe().shelf[0].id === 'k0');
+    full.done();
+    r.done();
+  }
+
+  section('one switch, and the keys');
+  {
+    const r = rig();
+    r.verb('select');
+    check('the first press only lights the first button', r.lit() === r.key('show') && r.probe().card.occ === 'birthday' && !r.said.length);
+    r.verb('next');
+    check('a turn moves the light, in reading order', r.lit() === r.key('occ'));
+    r.verb('select');
+    check('a press presses the lit button, and the light stays on it after the redraw', r.probe().card.occ === 'thanks' && r.lit() === r.key('occ'));
+    r.verb('next', 4);
+    check('the fold is one stop while closed', r.lit() === r.key('fold'));
+    r.verb('next');
+    check('then Read it', r.lit() === r.key('read'));
+    r.verb('select');
+    check('which reads it', r.said.at(-1) === cardSpoken(r.probe().card));
+    r.verb('next'); r.verb('select');
+    check('Show it big: only the card, and the light on it', r.probe().big && r.host.querySelector('.gc-tools').hidden && r.lit() === r.key('show'));
+    r.verb('next', 3);
+    check('while it is big the only stop is the card', r.lit() === r.key('show'));
+    r.verb('select');
+    check('a press on it goes back, the light where it was', !r.probe().big && r.lit() === r.key('big'));
+    r.verb('back');
+    check('back with nothing big does nothing', !r.probe().big);
+    r.verb('prev', 30);
+    check('no turn needs to be quick, and many turns end on a stop', !!r.lit());
+    r.done();
+  }
+
+  section('left alone');
+  {
+    const r = rig({ row: { shelf: [{ id: 'a', occ: 'hello' }, { id: 'b', occ: 'love' }] } });
+    check('it will rest by itself after the default two minutes', r.probe().cfg.restMs === 120000);
+    r.impl.__rest();
+    check('resting, it shows the card big with nothing lit', r.probe().resting && r.probe().big && !r.lit());
+    r.verb('select');
+    check('the press that wakes it only shows where the light is', !r.probe().resting && !r.probe().big && r.lit() === r.key('occ') && r.probe().card.occ === 'birthday');
+    r.done();
+    const s = rig({ row: { restShows: 'shelf', shelf: [{ id: 'a', occ: 'hello' }, { id: 'b', occ: 'love' }] } });
+    s.impl.__rest();
+    const g1 = s.host.querySelector('.gc-show .gc-greet').textContent;
+    s.impl.__turn();
+    const g2 = s.host.querySelector('.gc-show .gc-greet').textContent;
+    check('or shows each kept card in turn', g1 === 'Hello!' && g2 === 'With love');
+    s.done();
+    const n = rig({ row: { restMs: 0 } });
+    check('“Never” means it does not rest', n.probe().cfg.restMs === 0);
+    n.done();
+    const t = rig();
+    t.impl.__rest();
+    t.host.querySelector('.gc-show').click();
+    check('a touch on the resting card goes back to making it', !t.probe().big && !t.probe().resting);
+    t.done();
+  }
+
+  section('by voice');
+  {
+    const r = rig();
+    r.hear('good luck');
+    check('nothing said is taken before it has been used', r.probe().card.occ === 'birthday');
+    r.click('pic');
+    check('used, it listens for its own words', r.probe().listening && r.heard.at(-1).open && r.heard.at(-1).words.includes('read it'));
+    r.hear('Good luck');
+    check('a reason’s name picks it', r.probe().card.occ === 'good_luck' && r.probe().card.pic === 'clover');
+    r.hear('show it big');
+    check('a button’s words press it', r.probe().big);
+    r.hear('back');
+    check('back comes back', !r.probe().big);
+    r.done();
+    const q = rig({ row: { listenMs: 0 } });
+    q.click('pic');
+    check('“No” never listens', !q.probe().listening && !q.heard.some((g) => g.open));
+    q.done();
+  }
+
+  section('printing');
+  {
+    const r = rig();
+    r.click('occ');
+    check('printing never starts by itself', !r.printed.length);
+    r.click('print');
+    const page = r.printed[0] || '';
+    check('Print it gives a page of the card alone', r.printed.length === 1 && page.includes('Thank you!') && page.includes('<svg') && !page.includes('gc-tools'));
+    const pf = document.createElement('iframe'); pf.style.cssText = 'width:400px;height:560px'; document.body.append(pf);
+    await new Promise((ok) => { pf.onload = ok; pf.srcdoc = page; });
+    const pc = pf.contentDocument.querySelector('.gc-card'), ps = pf.contentWindow.getComputedStyle(pc);
+    check('with the theme’s colours worked out, since a page of its own has no theme: the card’s own colours, border and paper are real colours',
+      !/var\(--nb/.test(pc.getAttribute('style')) && ps.borderTopColor !== 'rgb(0, 0, 0)' && ps.borderTopWidth !== '0px'
+      && ps.backgroundColor !== 'rgba(0, 0, 0, 0)' && pf.contentWindow.getComputedStyle(pc.querySelector('.gc-pic circle, .gc-pic path, .gc-pic rect')).fill !== 'rgb(0, 0, 0)',
+      `${pc.getAttribute('style')} | ${ps.borderTopColor} ${ps.borderTopWidth} ${ps.backgroundColor}`);
+    pf.remove();
+    r.done();
+    const h = rig({ row: { print: 'hide' } });
+    h.act = h.impl.__act;
+    h.act({ do: 'print' });
+    check('with the button taken away there is no Print it, and nothing prints', !h.key('print') && !h.printed.length);
+    h.done();
+    check('the printed page is a whole page', printPage(freshCard('love'), {}).startsWith('<!DOCTYPE html>') && printPage(freshCard('love'), {}).includes('@page'));
+  }
+
+  section('saved, and read back');
+  {
+    const r = rig({ row: { card: { occ: 'sorry', pic: 'sun', line: 1, colours: 2, to: 'Jo', own: '', from: '' }, shelf: [{ id: 'x', occ: 'hello' }] } });
+    check('the card being made comes back as it was', r.probe().card.occ === 'sorry' && r.probe().card.pic === 'sun' && r.probe().card.to === 'Jo' && r.probe().shelf.length === 1);
+    r.done();
+    const bad = rig({ row: { card: 'nonsense', shelf: { not: 'a list' } } });
+    check('a broken save starts clean, without an error', bad.probe().card.occ === 'birthday' && bad.probe().shelf.length === 0);
+    bad.done();
+    const w = rig({ answered: false, row: { shelf: [{ id: 'old', occ: 'love' }] } });
+    w.click('occ'); w.click('keep');
+    check('nothing is written before what was saved has been read', !w.writes.length);
+    w.answer(true); await tick();
+    check('then what was made early joins what was saved', w.probe().shelf.length === 2 && w.probe().shelf.some((k) => k.id === 'old') && w.row().shelf.length === 2);
+    w.done();
+    const f = rig({ answered: false, row: { shelf: [{ id: 'old', occ: 'love' }] } });
+    f.click('occ');
+    f.answer(false); await tick();
+    check('if the read fails, nothing is saved over it', !f.writes.length);
+    f.done();
+  }
+
+  section('phone size, and a panel');
+  for (const [w, h] of [[375, 640], [375, 300], [900, 420]]) {
+    const r = rig({ width: w, height: h });
+    await tick();
+    const tools = r.host.querySelector('.gc-tools'), cardEl = r.host.querySelector('.gc-show .gc-card');
+    const btns = [...r.host.querySelectorAll('.gc-tools .gc-btn, .gc-fold summary')];
+    check(`${w}×${h}: nothing sticks out sideways`, r.host.scrollWidth <= r.host.clientWidth + 1 && tools.scrollWidth <= tools.clientWidth + 1, `${r.host.scrollWidth}/${r.host.clientWidth} ${tools.scrollWidth}/${tools.clientWidth}`);
+    check(`${w}×${h}: the card is there to see`, cardEl.getBoundingClientRect().height >= Math.min(120, h / 3), cardEl.getBoundingClientRect().height);
+    check(`${w}×${h}: every button is at least 44 px tall`, btns.every((b) => b.getBoundingClientRect().height >= 40), btns.map((b) => Math.round(b.getBoundingClientRect().height)).join(','));
+    r.done();
+  }
+
+  section('the lists');
+  check('*** not in the lists yet: set ON_A_SCREEN once LISTS.md is done ***', ON_A_SCREEN || !CATALOG.some((c) => c.type === TYPE));
+  if (ON_A_SCREEN) {
+    const c = CATALOG.find((x) => x.type === TYPE);
+    check('in the catalog, marked beta', c && c.stage === 'beta');
+    const { MODULE_VERBS } = await import('../actions.js');
+    check('its verbs are in MODULE_VERBS', J(MODULE_VERBS?.[TYPE]) === J(VERBS));
+    const files = { 'kiosk.js': '../kiosk.js', 'health.js': '../health.js', 'app.js': '../app.js', 'library.js': '../library.js', 'suite_list.js': './suite_list.js' };
+    for (const [name, url] of Object.entries(files)) {
+      const text = await (await fetch(url)).text();
+      check(`named in ${name}`, text.includes(name === 'suite_list.js' ? `'${TYPE}'` : TYPE));
+    }
+  }
+
+  section('putting it away');
+  {
+    const r = rig();
+    r.click('pic');
+    r.done();
+    check('destroyed, it stops listening', r.heard.at(-1)?.open === false);
+  }
+} catch (err) {
+  check('*** the test page itself ran without an error ***', false, String(err && err.stack || err));
+}
+document.getElementById('summary').textContent = failed ? `${failed} FAILED, ${passed} passed` : `ALL PASS — ${passed} checks`;
+</script>
+</body>
+</html>

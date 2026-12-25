@@ -265,16 +265,12 @@ export const VOICE_MODEL_GUIDE_CSS = `
 .vmg-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 .vmg-soft{color:var(--text-muted)}
 .vmg-bar,.vmg-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.vmg button,.vmg .vmg-btn{min-height:44px;padding:6px 14px;border-radius:10px;border:1px solid var(--border);
-  background:var(--surface-alt,var(--surface));color:var(--text);font:inherit;cursor:pointer;text-decoration:none;
-  display:inline-flex;align-items:center;gap:6px;position:relative}
-.vmg button[disabled]{opacity:.55;cursor:default}
+.vmg-btn{position:relative}
 .vmg button.primary{border-color:var(--accent);font-weight:600}
 /* PRESSED is an edge INSIDE the button in the theme's --focus (its accent, made to clear 3:1 on every surface,
    theme.js; 2026-10-04); the switch cursor and keyboard focus are a ring OUTSIDE it, offset. Inside vs outside
    is what tells them apart where the two share a hue. */
 .vmg button[aria-pressed="true"]{border-color:var(--focus, var(--accent));box-shadow:inset 0 0 0 2px var(--focus, var(--accent))}
-.vmg .is-scan,.vmg button:focus-visible,.vmg .vmg-btn:focus-visible{outline:3px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 .vmg-btn input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .vmg-step{border:1px solid var(--border);border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;
   background:var(--surface)}
@@ -371,18 +367,18 @@ export function mountVoiceModelGuide(root, {
       + (code ? `<div class="vmg-qr" data-vmg-qr>${code}</div>` : '');
   }
   const cmdHtml = (id, text) => `<code data-cmd="${esc(id)}">${esc(text)}</code>`
-    + (isScreen ? '' : `<div class="vmg-row"><button type="button" data-vmg-act="copy" data-vmg-copy="${esc(id)}">Copy</button></div>`);
+    + (isScreen ? '' : `<div class="vmg-row"><button type="button" class="n-btn is-soft" data-vmg-act="copy" data-vmg-copy="${esc(id)}">Copy</button></div>`);
 
   // ---- the walk's own bar ----
   function barHtml(s) {
     if (s.view === 'settings') {
-      return '<button type="button" data-vmg-act="steps" class="primary">Back to the steps</button>';
+      return '<button type="button" class="n-btn is-soft primary" data-vmg-act="steps">Back to the steps</button>';
     }
-    if (s.view === 'onepage') return '<button type="button" data-vmg-act="back">Back to the settings</button>';
-    return `<button type="button" data-vmg-act="back" ${s.first ? 'disabled' : ''}>Back</button>
-      <button type="button" data-vmg-act="skip">Skip this step</button>
-      <button type="button" data-vmg-act="done" class="primary">${s.last ? 'Done' : 'Done, next'}</button>
-      <button type="button" data-vmg-act="settings">Settings</button>`;
+    if (s.view === 'onepage') return '<button type="button" class="n-btn is-soft" data-vmg-act="back">Back to the settings</button>';
+    return `<button type="button" class="n-btn is-soft" data-vmg-act="back" ${s.first ? 'disabled' : ''}>Back</button>
+      <button type="button" class="n-btn is-soft" data-vmg-act="skip">Skip this step</button>
+      <button type="button" class="n-btn is-soft primary" data-vmg-act="done">${s.last ? 'Done' : 'Done, next'}</button>
+      <button type="button" class="n-btn is-soft" data-vmg-act="settings">Settings</button>`;
   }
 
   // ---- each step's body ----
@@ -408,19 +404,19 @@ export function mountVoiceModelGuide(root, {
           text file.</p>
         <textarea data-vmg-phrases aria-label="Phrases to read, one per line"></textarea>
         <div class="vmg-row">
-          <button type="button" data-vmg-act="use-phrases">Use these phrases</button>
-          <label class="vmg-btn">Load a text file<input type="file" data-vmg-load accept=".txt,text/plain"></label>
+          <button type="button" class="n-btn is-soft" data-vmg-act="use-phrases">Use these phrases</button>
+          <label class="n-btn is-soft vmg-btn">Load a text file<input type="file" data-vmg-load accept=".txt,text/plain"></label>
           <span class="vmg-soft" data-vmg-phrase-summary></span>
         </div>
         <p class="vmg-soft" data-vmg-progress></p>
         <p class="vmg-phrase" data-vmg-phrase aria-live="polite"></p>
         <p data-vmg-status role="status" aria-live="polite"></p>
         <div class="vmg-row">
-          <button type="button" data-vmg-act="start" class="primary">Start reading</button>
-          <button type="button" data-vmg-act="stop" hidden>Stop</button>
-          <button type="button" data-vmg-act="prev-phrase">Previous phrase</button>
-          <button type="button" data-vmg-act="skip-phrase">Skip this phrase</button>
-          <button type="button" data-vmg-act="again" hidden>Again</button>
+          <button type="button" class="n-btn is-soft primary" data-vmg-act="start">Start reading</button>
+          <button type="button" class="n-btn is-soft" data-vmg-act="stop" hidden>Stop</button>
+          <button type="button" class="n-btn is-soft" data-vmg-act="prev-phrase">Previous phrase</button>
+          <button type="button" class="n-btn is-soft" data-vmg-act="skip-phrase">Skip this phrase</button>
+          <button type="button" class="n-btn is-soft" data-vmg-act="again" hidden>Again</button>
         </div>`;
     }
     if (n === 2) {
@@ -433,8 +429,8 @@ export function mountVoiceModelGuide(root, {
         <p>Where it goes: <code data-vmg-recordings>${esc(pl.recordings)}</code>, your Nimrod folder’s Recordings.</p>
         ${can ? '' : '<p class="vmg-soft" data-vmg-nostore>There is nothing to export on this page. Recordings are kept on the screen that recorded them. Open this panel there.</p>'}
         <div class="vmg-row">
-          <button type="button" data-vmg-act="export-default" class="primary" ${can ? '' : 'hidden'}>Export to Recordings</button>
-          <button type="button" data-vmg-act="export-pick" ${can && pick ? '' : 'hidden'}>Choose a different folder</button>
+          <button type="button" class="n-btn is-soft primary" data-vmg-act="export-default" ${can ? '' : 'hidden'}>Export to Recordings</button>
+          <button type="button" class="n-btn is-soft" data-vmg-act="export-pick" ${can && pick ? '' : 'hidden'}>Choose a different folder</button>
         </div>
         <p data-vmg-export-msg role="status" aria-live="polite">${esc(notes.export)}</p>
         <p class="vmg-soft">Then take that folder to the computer that trains (or leave it where it is, if that is this one).</p>`;
@@ -473,8 +469,8 @@ export function mountVoiceModelGuide(root, {
           recordings. It holds: ${esc(MODEL_FILES.join(', '))}. Its place: <code data-vmg-place>${esc(pl.voice)}</code>. Put
           the files directly in it, on the computer that runs the speech service.</p>
         <div class="vmg-row">
-          <button type="button" data-vmg-act="check" ${canPick ? '' : 'hidden'}>Check a folder</button>
-          <button type="button" data-vmg-act="look">Look in my Nimrod folder again</button>
+          <button type="button" class="n-btn is-soft" data-vmg-act="check" ${canPick ? '' : 'hidden'}>Check a folder</button>
+          <button type="button" class="n-btn is-soft" data-vmg-act="look">Look in my Nimrod folder again</button>
         </div>
         <p data-vmg-check-msg role="status" aria-live="polite">${esc(notes.check)}</p>
         <p class="vmg-soft">${canPick ? 'Check a folder reads the <i>names</i> of the files in the folder you choose. It opens no file and sends nothing anywhere.'
@@ -488,8 +484,8 @@ export function mountVoiceModelGuide(root, {
         the number a service answers on. Its own port is set in this panel’s Settings. That number and the one in the
         command must match.</p>
       <div class="vmg-row">
-        <button type="button" data-vmg-act="probe" class="primary">Is it answering?</button>
-        <button type="button" data-vmg-act="use" aria-pressed="${vm.on}" ${typeof save === 'function' ? '' : 'hidden'}>Use my own voice model: ${vm.on ? 'On' : 'Off'}</button>
+        <button type="button" class="n-btn is-soft primary" data-vmg-act="probe">Is it answering?</button>
+        <button type="button" class="n-btn is-soft" data-vmg-act="use" aria-pressed="${vm.on}" ${typeof save === 'function' ? '' : 'hidden'}>Use my own voice model: ${vm.on ? 'On' : 'Off'}</button>
       </div>
       <p data-vmg-probe role="status" aria-live="polite">${esc(probing ? 'Checking…' : describeProbe(probeResult, { port: vm.port }))}</p>
       <p class="vmg-soft" data-vmg-use-note>${esc(useNote())}</p>`;
@@ -506,19 +502,19 @@ export function mountVoiceModelGuide(root, {
       <p class="vmg-soft">${esc(evidence().done ? 'You have it, in its place, and it is on.' : 'You can come back to the steps at any time.')}</p>
       <label>Your Nimrod folder’s full path (this device only)
         <input type="text" data-vmg-root value="${esc(rootPath())}" placeholder="D:\\Nimrod" spellcheck="false" autocomplete="off"></label>
-      <div class="vmg-row"><button type="button" data-vmg-act="save-root">Save the path</button>
-        <button type="button" data-vmg-act="forget-root" ${rootPath() ? '' : 'hidden'}>Forget it</button></div>
+      <div class="vmg-row"><button type="button" class="n-btn is-soft" data-vmg-act="save-root">Save the path</button>
+        <button type="button" class="n-btn is-soft" data-vmg-act="forget-root" ${rootPath() ? '' : 'hidden'}>Forget it</button></div>
       <p class="vmg-soft">The commands use it (<code>${esc(pl.voice)}</code>). It is the same path “Your own folders” keeps. It is
         kept in this browser only. On a screen with no keyboard, type it on the computer that runs the speech service instead.</p>
       <label>Its port (the number the service answers on)
         <input type="number" data-vmg-port value="${esc(vm.port)}" min="1024" max="65535" step="1" ${canSave ? '' : 'disabled'}></label>
-      <div class="vmg-row"><button type="button" data-vmg-act="save-port" ${canSave ? '' : 'hidden'}>Save the port</button>
-        <button type="button" data-vmg-act="use" aria-pressed="${vm.on}" ${canSave ? '' : 'hidden'}>Use my own voice model: ${vm.on ? 'On' : 'Off'}</button></div>
+      <div class="vmg-row"><button type="button" class="n-btn is-soft" data-vmg-act="save-port" ${canSave ? '' : 'hidden'}>Save the port</button>
+        <button type="button" class="n-btn is-soft" data-vmg-act="use" aria-pressed="${vm.on}" ${canSave ? '' : 'hidden'}>Use my own voice model: ${vm.on ? 'On' : 'Off'}</button></div>
       ${canSave ? '' : '<p class="vmg-soft" data-vmg-nosave>This page cannot change a person’s settings. The port and “Use my own voice model” are in the ⚙ menu, Devices, Voice.</p>'}
       <p data-vmg-settings-msg role="status" aria-live="polite">${esc(notes.settings)}</p>
       <div class="vmg-row">
-        <button type="button" data-vmg-act="restart">${armedRestart ? 'Press again: start again from step 1' : 'Start again from step 1'}</button>
-        <button type="button" data-vmg-act="onepage" ${isScreen ? 'hidden' : ''}>All six steps on one page</button>
+        <button type="button" class="n-btn is-soft" data-vmg-act="restart">${armedRestart ? 'Press again: start again from step 1' : 'Start again from step 1'}</button>
+        <button type="button" class="n-btn is-soft" data-vmg-act="onepage" ${isScreen ? 'hidden' : ''}>All six steps on one page</button>
       </div>
       <p class="vmg-soft">Starting again keeps the phrase list and every recording; it only goes back to step 1.</p>`;
   }

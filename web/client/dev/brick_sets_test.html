@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>brick_sets — sets to print and put together, and the steps for any model</title>
+<link rel="stylesheet" href="../modules.css"><link rel="stylesheet" href="../settings.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #show{display:grid;grid-template-columns:repeat(4,1fr);gap:8px} #show svg{width:100%;height:260px}
+</style>
+</head>
+<body>
+<h1>brick_sets — sets to print and put together</h1>
+<p>Mike, 2026-12-25: <i>"you can take these pieces and build a shelf or a box"</i></p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="show"></div>
+
+<script type="module">
+import { settle, normalizeBuild, newBuild } from '../brick_builder.js';
+import { dowelPlan, inventory, piecesHeld } from '../brick_joints.js';
+import { mergeParts, dowelTris, isClosed } from '../brick_merge.js';
+import { modelById, BASE_IDS } from '../brick_models.js';
+import { boardBuild } from '../brick_board.js';
+import { SETS, SET_IDS, setBuild, buildSteps, stepPictures, stepsText } from '../brick_sets.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+import '../modules/brickbuilder.js';
+
+const out = document.getElementById('results');
+let done = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? done++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => check('uncaught', false, e.error?.stack || e.message));
+window.addEventListener('unhandledrejection', (e) => check('unhandled', false, e.reason?.stack || String(e.reason)));
+const J = JSON.stringify;
+// The CAD side's names for what it can make (nimrod_bricks.py): a brick, a baseplate, a bracket, a joiner plate, a plain box.
+const DESIGNED = /^(brick_\d+x\d+x\d+_v1|modl_\d{3}x\d+x(5|10)_sockets_(closed_)?v1|bracket_\w+_v1|plate_[ILT]\d+x\d+x5_v1|modl_(box4|box3|frame4|corner3)_\d+x\d+x\d+_plain)$/;
+
+try {
+  section('*** what every set is held to ***');
+  for (const id of SET_IDS) {
+    const b = setBuild(id); const plan = dowelPlan(b); const inv = inventory(b, { bed: 180, plan });
+    check(`${b.name}: ${inv.parts} pieces of ${inv.rows.length} kinds and ${inv.dowels} dowels; every kind has a print design`, inv.rows.every((r) => DESIGNED.test(r.id)), J(inv.rows.map((r) => r.id)));
+    check('...every piece fits a 180 mm printer', !inv.tooBig);
+    check('...with its dowels it is one object, and no two touching pieces are without one', piecesHeld(b, plan) === 1 && !plan.bare && !plan.blocked, J([piecesHeld(b, plan), plan.bare, plan.blocked]));
+    check('...it stands as it is, with nothing in the same space', J(settle(b.parts)) === J(b.parts) && mergeParts(b.parts).pieces === 1);
+    check('...it says what it is for, and that it has not been tried', /light/.test(SETS[id].about) && /Nobody has printed/.test(SETS[id].about));
+    check('...its name on the print list and in the steps is the same', buildSteps(b, plan).every((s) => s.pieces.every((q) => inv.rows.some((r) => r.title === q.title))));
+    const one = [...new Map(b.parts.map((p) => [`${p.part}${p.w}${p.l}${p.h}`, p])).values()].map((p) => mergeParts([{ ...p, x: 0, y: 0, z: 0 }]));
+    check('...each kind of piece makes a closed solid of its own', one.every((m) => m.closed && m.pieces === 1));
+  }
+  {
+    const m = mergeParts(setBuild('shelf').parts);
+    check('the shelf is 320 wide, 160 deep and 270 tall', J(m.size) === '[320,160,270]', J(m.size));
+    const t = dowelTris(); let vol = 0; for (let i = 0; i < t.length; i += 9) vol += (t[i] * (t[i + 4] * t[i + 8] - t[i + 5] * t[i + 7]) - t[i + 1] * (t[i + 3] * t[i + 8] - t[i + 5] * t[i + 6]) + t[i + 2] * (t[i + 3] * t[i + 7] - t[i + 4] * t[i + 6])) / 6;
+    check('*** the dowel is closed, right way out, and the same amount of plastic as the CAD one (791.0 mm3) ***', isClosed(t) && Math.abs(vol - 791) < 5, String([isClosed(t), vol]));
+    const box = (id) => J(mergeParts(setBuild(id).parts).size);
+    check('spice rack 320 x 240 x 120, desk organizer 240 x 160 x 80, boxes 320 x 160 x 320', box('spice') === '[320,240,120]' && box('desk') === '[240,160,80]' && box('boxes') === '[320,160,320]', J([box('spice'), box('desk'), box('boxes')]));
+    check('the open boxes are sizes the CAD side has made', ['spice', 'desk', 'boxes'].every((id) => setBuild(id).parts.every((p) => p.part !== 'box4' || ['80,80,40', '80,80,80', '160,160,160'].includes([p.w, p.l, p.h].join()))));
+    check('two of the same set are two models', setBuild('shelf').id !== setBuild('shelf').id && setBuild('sofa') === null);
+  }
+
+  section('*** the steps ***');
+  {
+    const b = setBuild('shelf'); const plan = dowelPlan(b); const steps = buildSteps(b, plan);
+    check('the shelf: five steps, from the bottom up', steps.length === 5 && J(steps.map((s) => s.ids.length)) === '[2,6,2,6,2]', J(steps.map((s) => s.ids.length)));
+    check('*** every piece is in one step, and the dowels add up to the list ***', new Set(steps.flatMap((s) => s.ids)).size === b.parts.length && steps.reduce((n, s) => n + s.dowels, 0) === plan.on.size);
+    check('...said plainly', steps[0].words === 'Start with: 2 × Baseplate, 160 × 160 × 10 mm.' && /^Push 8 dowels into the marked holes\. Then press on: 4 × Brick, 40 × 40 × 120 mm, 2 × Brick, 80 × 40 × 120 mm\.$/.test(steps[1].words), J(steps.slice(0, 2).map((s) => s.words)));
+    check('...the marked holes are in pieces already there', steps.every((s, k) => s.holes.every((h) => steps.slice(0, k).some((q) => q.ids.includes(h.pid)))));
+    const p0 = stepPictures(b, steps, 0), p1 = stepPictures(b, steps, 1); const vb = (s) => /viewBox="[^"]*"/.exec(s)[0];
+    check('the first step has no holes to show; after that, the holes and how it looks', p0.before === null && (p1.before.match(/data-joint=/g) || []).length === 8 && !!p1.after);
+    const d = setBuild('desk'); const ds = buildSteps(d); const dp = stepPictures(d, ds, 0);
+    check('*** pieces joined side to side in one step have their holes marked too ***', ds.length === 1 && ds[0].sides.length === ds[0].dowels && (dp.join.match(/data-joint=/g) || []).length === ds[0].dowels && !dp.before, J([ds.length, ds[0].words]));
+    check('nothing moves from one picture to the next', vb(p0.after) === vb(p1.after) && vb(p1.before) === vb(p1.after));
+    check('as text, with nothing about marks it cannot show', stepsText(steps).split('\n').length === 5 && !/marked/.test(stepsText(steps)));
+    document.getElementById('show').innerHTML = SET_IDS.map(setBuild).flatMap((m) => { const s = buildSteps(m); return s.flatMap((_, k) => Object.values(stepPictures(m, s, k))); }).filter(Boolean).join(''); applyTheme(document.getElementById('show'), 'default');
+    const all = [...BASE_IDS.map((i) => modelById(`base-${i}`).build), boardBuild()].map((m) => normalizeBuild({ ...m, dowels: { mode: 'practical' } }));
+    check(`*** and for every other model we have (${all.length}): each piece once, each dowel once ***`, all.every((m) => { const pl = dowelPlan(m); const s = buildSteps(m, pl); return s.flatMap((x) => x.ids).length === m.parts.length && s.reduce((n, x) => n + x.dowels, 0) === pl.on.size && s.every((_, k) => stepPictures(m, s, k).after); }));
+    check('nothing built: no steps', buildSteps(newBuild()).length === 0);
+  }
+
+  section('in the Brick builder');
+  {
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:700px;opacity:0;pointer-events:none'; document.body.append(host); applyTheme(host, 'default');
+    let data = {}; const st = { load: async () => data, get: () => data, set(p) { data = { ...data, ...p }; }, subscribe: () => () => {}, flush() {}, destroy() {} };
+    const inst = mountModule('brickbuilder', { mount: host, bus: createBus(), state: st, personId: null, instanceId: 'bb', profileId: 'p', makeState: () => st });
+    await inst.init();
+    const q = (s) => host.querySelector(s); const say = () => q('[data-say]').textContent;
+    check('no steps for an empty model', q('[data-group="steps"]').hidden);
+    q('[data-act="set:shelf"]').click();
+    check('*** A shelf: opened as your own, with its pieces, dowels and what it is for said ***', /Shelf: 18 pieces and 32 dowels\./.test(say()) && /32 × Dowel/.test(q('[data-print]').textContent), say());
+    check('the first step is there', /Step 1 of 5\. Start with/.test(q('[data-step-words]').textContent) && q('[data-act="stepPrev"]').disabled && q('[data-step-pics]').children.length === 1);
+    q('[data-act="stepNext"]').click();
+    check('Step ▶: the next, said aloud too, with two pictures', /Step 2 of 5\. Push 8 dowels/.test(say()) && q('[data-step-pics]').children.length === 2);
+    for (let i = 0; i < 3; i++) q('[data-act="stepNext"]').click();
+    check('...to the last, and no further', q('[data-act="stepNext"]').disabled && /Step 5 of 5/.test(say()));
+    const got = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { got.push(this.download); };
+    try { q('[data-piece="CONN_10_collar_v1"]').click(); q('[data-piece^="modl_160x160x10"]').click(); } finally { HTMLAnchorElement.prototype.click = click; }
+    check('*** Get its file: one piece as an STL, by the name the CAD side gives it, and how many to print ***', J(got) === J(['CONN_10_collar_v1.stl', 'modl_160x160x10_sockets_v1.stl']) && /Print 6 of it/.test(say()), J([got, say()]));
+    check('a switch reaches the set, the steps and the files', ['set:shelf', 'stepPrev', 'pieceFile'].every((a) => q(`[data-act="${a}"]`)));
+    inst.impl.__view().scan(1); const lit = () => host.querySelectorAll('[data-lit="1"]').length;
+    check('...with one light', lit() === 1);
+    inst.destroy(); host.remove();
+  }
+} catch (err) { check('threw', false, err.stack || String(err)); }
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS — ${done} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>

@@ -454,6 +454,9 @@ export function normalizeField(raw = {}) {
   const f = {
     key, label, kind, level,
     default: raw.default,
+    // (row 2.781) A setting that is a LOOK, and the value of it that follows the theme on screen: "Use my theme everywhere it can"
+    // stands that value in for whatever is saved (kiosk.js withMyTheme). Not declared: the module keeps the look it was given.
+    themed: raw.themed,
     note: raw.note ? String(raw.note) : null,
     // folder art (2026-10-07): A LIVE LINE ABOUT WHAT IS IN FORCE, from a mounted panel (`settingsChoices`), shown after
     // the value on every kind of row - unlike `note`, which a row that can be stepped does not show. Only ever live; the

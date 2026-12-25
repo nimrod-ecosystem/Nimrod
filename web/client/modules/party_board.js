@@ -21,7 +21,7 @@ import { resolvePlayers } from '../adaptive_play.js';
 import { hasTeams, teamLook } from '../teams.js';
 import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
-import { createPlayWatch, PLAY_STATE_TOPIC } from '../game_start.js';
+import { createPlayWatch, ensureStartStyle, PLAY_STATE_TOPIC } from '../game_start.js';
 import { ensureBrickFaceStyle } from '../brick_face.js';
 import { SYSTEM_TOPICS, verbTarget } from '../actions.js';
 import { createUnlockGate } from '../unlocks.js';
@@ -31,6 +31,8 @@ import { playableBoards, boardFor, boardView, SHARED_KEY } from '../party_boards
 import { ROUND_MS, miniGame, pickMiniGame } from '../mini_games.js';
 import { SCORE_TOPIC } from '../score_source.js';
 import { esc } from '../quiz_flow.js';
+import { memoryState } from '../memory_state.js';
+import { createRollListener } from '../spoken_roll.js';
 import { GAME as QUIZ, USE_KEYS } from './quiz_mix.js';
 import './switchboard.js';     // the mini games (mini_games.js): a page with this game has them
 import './beanstalk.js';
@@ -39,13 +41,13 @@ import './lamplighter.js';
 import './lighthouse.js';
 import './quick_change.js';
 import {
-  TITLE, SIDE, BOARD, PLAYERS_MAX, ENDS, LENGTH, STARS_MAX, worthAt, roadOf, waysNow, choose, starsFor, roundWords, SPACE_WORDS, PLAYS, PLAY_WORDS, playOf, cellOf, newGame, playerNow, roll, step, begin, finish, next, table,
+  TITLE, SIDE, DIE, BOARD, PLAYERS_MAX, ENDS, LENGTH, STARS_MAX, worthAt, roadOf, waysNow, choose, starsFor, roundWords, SPACE_WORDS, PLAYS, PLAY_WORDS, playOf, cellOf, newGame, playerNow, roll, step, begin, finish, next, table,
   nameOf, earnedWords, lineFor, gameFrom, starWords,
 } from '../party_board.js';
 
 export const GAME = 'party_board';
 export const STEP_MS = 380;            // one space: slow enough to count along
-export const DEFAULTS = Object.freeze({ players: '', board: 'loop', end: 'rounds', rounds: LENGTH.rounds, goal: LENGTH.goal, questions: 3, speak: true, sounds: true });
+export const DEFAULTS = Object.freeze({ players: '', board: 'loop', end: 'rounds', rounds: LENGTH.rounds, goal: LENGTH.goal, questions: 3, speak: true, sounds: true, realDice: false });
 const LOOP_NAME = 'The loop';
 /** Which of Quiz mix's games each kind of challenge draws on. */
 export const KIND_SOURCES = Object.freeze({
@@ -67,6 +69,8 @@ const SETTINGS = [
     note: 'For a game that ends when somebody has so many stars. A team counts its stars together.' },
   { key: 'questions', label: 'Questions in a challenge', kind: 'choice', default: 3, level: 'standard',
     options: [1, 2, 3].map((v) => ({ value: v, label: String(v) })), note: 'Each right answer is a star, or more on a space worth 4 or 5.' },
+  { key: 'realDice', label: 'The die', default: false, level: 'standard', onLabel: 'We roll a real one', offLabel: 'On the screen',
+    note: 'Roll a real die, and say it: “I rolled a 6”, “Betty rolled a 3”. Or press the number. Hearing it needs “Spoken commands”, under Voice.' },
   { key: 'speak', label: 'Say whose turn it is and what happened', default: true, level: 'standard', onLabel: 'Said aloud', offLabel: 'Only shown' },
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
 ];
@@ -90,7 +94,9 @@ export function seatOf(p, personId = null) {
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
 const dieHtml = (n) => `<div class="pb-die" data-die="${n || ''}" role="img" aria-label="${n ? `The die shows ${n}` : 'The die'}">${
   Array.from({ length: 9 }, (_, i) => `<i${PIPS[n]?.includes(i) ? ' data-on' : ''}></i>`).join('')}</div>`;
-const button = (act, label, { main = false, arg = '', name = '' } = {}) => `<button type="button" class="wg-btn" data-act="${act}"${name ? ` aria-label="${esc(name)}"` : ''}${arg !== '' ? ` data-arg="${esc(arg)}"` : ''}${main ? ' data-main' : ''}>${label}</button>`;
+/** The site's buttons (buttons.css): a game's own control, sized to this panel by `.pb-btn`; what starts a game is game_start.js's Start. */
+const BTN = 'n-btn is-game pb-btn', START_BTN = 'gs-btn';
+const button = (act, label, { main = false, arg = '', name = '' } = {}) => `<button type="button" class="${['start', 'goon', 'setup'].includes(act) ? START_BTN : BTN}" data-act="${act}"${name ? ` aria-label="${esc(name)}"` : ''}${arg !== '' ? ` data-arg="${esc(arg)}"` : ''}${main ? ' data-main' : ''}>${label}</button>`;
 /** How many pieces a space shows before it says how many more: four fit side by side on a phone's space. */
 const PIECES_SHOWN = 4;
 /** The ways on where a road splits, on the board and on their buttons. A letter and not left or right: the board is seen from a corner. Three is the most there can be. */
@@ -105,9 +111,15 @@ const CSS = `
 .pb *{box-sizing:border-box}
 .pb [hidden]{display:none !important}
 .pb:is([data-by="switch"],[data-steps]) .is-scan{outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:3px}
+.pb:not([data-by="switch"],[data-steps]) .is-scan:not(:focus-visible){outline:none}
 .pb-setup{height:100%;overflow:auto;display:grid;align-content:safe center;justify-items:center;gap:.7rem;padding:1rem;text-align:center}
 .pb-setup h2{margin:0;font-size:clamp(24px,8cqmin,56px);color:var(--text-strong)}
 .pb-setup p{margin:0;max-width:34em}
+.pb-btn{min-height:max(48px,11cqmin);min-width:max(48px,11cqmin);padding:0 3.5cqmin;font-size:clamp(16px,5cqmin,62px);line-height:1;white-space:nowrap}
+/* Real dice: the six numbers, to press instead of saying one. 44px is the least a touch needs, and three then fit on a phone's board. */
+.pb-nums{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;max-width:15rem}
+.pb-nums .pb-btn{min-width:44px;min-height:44px;padding:0;flex:0 0 30%;font-size:clamp(16px,4cqmin,28px)}
+.pb-hear{margin:0;font-size:clamp(12px,calc(var(--w)*.03),20px);line-height:1.25}
 .pb-who{display:grid;gap:.5rem;width:min(100%,24rem)}
 .pb-who[data-many]{grid-template-columns:1fr 1fr;width:min(100%,40rem)}
 .pb-row{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:center}
@@ -132,14 +144,14 @@ const CSS = `
 .pb-face>*{display:block !important;width:100% !important;height:100% !important;margin:0 !important}
 .pb-map .pb-piece[data-face]{font-size:clamp(11px,calc(var(--w)*.03),30px)}
 .pb-one{display:flex;gap:.5rem}
-.pb-one .wg-btn[data-act="pick"]{flex:1;min-width:0}
-.pb-one .wg-btn[data-act="look"]{flex:none;display:grid;place-items:center;min-width:3.4em;padding:.2em .4em}
+.pb-one .pb-btn[data-act="pick"]{flex:1;min-width:0}
+.pb-one .pb-btn[data-act="look"]{flex:none;display:grid;place-items:center;min-width:3.4em;padding:.2em .4em}
 .pb-one .pb-piece{font-size:22px}
 .pb-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.5rem;width:min(100%,56rem)}
-.pb-looks .wg-btn{display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:.4rem .2rem;font-size:15px;min-width:0;white-space:normal;line-height:1.1}
+.pb-looks .pb-btn{display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:.4rem .2rem;font-size:15px;min-width:0;white-space:normal;line-height:1.1}
 .pb-looks .pb-face{width:64px;height:64px;font-size:36px}
 .pb-looks .pb-initial{display:grid !important;place-items:center;font-weight:800;line-height:1}
-.pb-looks .wg-btn[aria-pressed="true"]{outline:4px solid var(--text-strong,currentColor);outline-offset:-4px}
+.pb-looks .pb-btn[aria-pressed="true"]{outline:4px solid var(--text-strong,currentColor);outline-offset:-4px}
 /* A board built from bricks: its picture, with the pieces and the ways on laid over it. */
 .pb-map{position:relative;flex:none;--w:min(100cqw - 8px, (100cqh - 12.5rem) * var(--ar));width:var(--w);aspect-ratio:var(--ar)}
 .pb-map svg{display:block;width:100%;height:100%}
@@ -166,7 +178,7 @@ const CSS = `
 .pb-table li{display:flex;gap:.35em;align-items:center;font-size:clamp(14px,2.6cqmin,24px)}
 .pb-table li[data-now]{font-weight:800;text-decoration:underline;text-underline-offset:.25em}
 /* A small panel: the words say the number, so the die gives its room to them and the button. */
-@container (max-height: 400px){.pb-die{display:none} .pb-mid{gap:5px} .pb-pieces .pb-piece{min-width:1.6em;height:1.6em;padding:0}
+@container (max-height: 400px){.pb-die,.pb-hear:not([data-note]),.pb-mid:has(.pb-nums) .pb-round{display:none} .pb-mid{gap:5px} .pb-pieces .pb-piece{min-width:1.6em;height:1.6em;padding:0}
   .pb-pieces .pb-piece[data-face]{border-width:0;min-width:0}}
 @container (min-aspect-ratio: 5/4){
   .pb-game{flex-direction:row;gap:1rem}
@@ -177,7 +189,8 @@ const CSS = `
   .pb-side{flex:none;width:16rem;max-height:100%;overflow:hidden auto}
   .pb-side .pb-mid{--w:16rem;width:100%}
   .pb-side .pb-say{font-size:clamp(15px,3.4cqmin,24px)}
-  .pb-side .wg-btn{font-size:clamp(16px,3.2cqmin,24px);width:100%;padding-inline:.5em}
+  .pb-side .pb-btn,.pb-side .gs-btn{font-size:clamp(16px,3.2cqmin,24px);width:100%;padding-inline:.5em}
+  .pb-side .pb-nums .pb-btn{width:auto}
   .pb-ways{width:100%}
 }
 .pb-play{height:100%;display:grid;grid-template-rows:auto minmax(0,1fr)}
@@ -192,13 +205,6 @@ function ensureStyle(doc) {
   (doc.head || doc.documentElement).append(el);
 }
 
-/** A row kept in memory: the challenge's own settings, which are nobody's to save. */
-function memoryRow(init) {
-  let d = { ...init };
-  const subs = new Set();
-  return { get: () => d, set(p) { d = { ...d, ...p }; for (const f of [...subs]) f(d); }, load: async () => d, flush: async () => {}, startPolling() {},
-    subscribe(f) { subs.add(f); f(d); return () => subs.delete(f); }, destroy() { subs.clear(); } };
-}
 /** The bus as the challenge has it: its score and its "being played" are this panel's to say, so they stop here. */
 function innerBus(bus) {
   const quiet = new Set([SCORE_TOPIC, PLAY_STATE_TOPIC]);
@@ -243,11 +249,11 @@ registerModule(
       if (!cfg.speak || dead || hidden || !text || !ctx.output?.say) return;
       try { if (lastSaid) ctx.output.cancel?.(lastSaid); lastSaid = ctx.output.say(text, { source: GAME }); } catch (err) { console.error(`${GAME}: say`, err); }
     }
-    const line = () => lineFor(g, { challenge: words() });
+    const line = () => (rolling() ? lineFor(g).replace('Roll the die.', 'Roll your die.') : lineFor(g, { challenge: words() }));
 
     // ---- the turn ------------------------------------------------------------------------------------------
     function start(game) {
-      g = game; tones?.resume();
+      g = game; before = null; note = ''; tones?.resume();
       keep(); render(); say(line());
       if (g.phase === 'move') move();          // kept while a piece was moving: it finishes its roll
     }
@@ -260,8 +266,36 @@ registerModule(
       if (view?.g !== g) { try { view = { g, ...boardView(g.road, g.board, buildRow()) }; } catch (err) { console.error(`${GAME}: board`, err); g.road = undefined; view = null; } }
       return view;
     }
-    function rollNow() {
-      if (roll(g, { rand }) == null) return;
+    // ---- a real die, said aloud (spoken_roll.js) or pressed -----------------------------------------------------
+    // "No, a 3" puts the turn back to before the roll, so what a wrong number won goes with it. It can until the challenge starts or
+    // the next turn does: after that somebody has played for it. Someone else's name is asked about, not guessed.
+    let ears = null, earsFor = '', before = null, note = '';
+    const rolling = () => !!g && cfg.realDice && g.phase === 'roll';
+    const FIXABLE = ['move', 'fork', 'ready', 'after'];
+    function heardRoll(r) {
+      if (dead || hidden || !g || !cfg.realDice) return;
+      const now = playerNow(g), fixing = r.fix && !!before && FIXABLE.includes(g.phase);
+      if (!fixing && g.phase !== 'roll') return;
+      if (r.who !== now.id) note = `It is ${now.name ? `${now.name}’s` : 'your'} turn.`;
+      else if (!r.fits) note = `This game has one die, 1 to ${DIE}.`;
+      else if (!fixing) { rollNow(r.total); return; }
+      else { stopMove(); g = before; view = null; rollNow(r.total); return; }
+      render(); say(note);
+    }
+    /** Listening is opened once for each roll and closes by itself after a quiet while (talk_window.js): a table that wandered off is not listened to. */
+    function hearing() {
+      const want = !!g && cfg.realDice && !hidden && (g.phase === 'roll' || (!!before && FIXABLE.includes(g.phase)));
+      const key = want ? `${g.round}/${g.turn}/${g.phase === 'roll' ? 'roll' : 'fix'}` : '';
+      if (key === earsFor) return;
+      const was = earsFor; earsFor = key;
+      if (!want) ears?.on(false); else if (g.phase === 'roll' || !was) ears?.on(true);
+    }
+    const hearText = () => note || (ears?.listening() ? 'Listening. Say the number, or press it.' : `Press the number you rolled${ears?.hint() ? ', or turn on “Spoken commands” under Voice (⚙) to say it' : ''}.`);
+    const numbersHtml = () => `<p class="pb-hear" role="status"${note ? ' data-note' : ''}>${esc(hearText())}</p><div class="pb-nums">${Array.from({ length: DIE }, (_, i) => button('rolled', String(i + 1), { arg: String(i + 1), name: `I rolled a ${i + 1}` })).join('')}</div>`;
+    function rollNow(value = null) {
+      const was = g.phase === 'roll' && cfg.realDice ? gameFrom(g) : null;
+      if (roll(g, { rand, value }) == null) return;
+      before = value == null ? null : was; note = '';
       sound('roll'); keep(); render(); move();
     }
     function move() {
@@ -278,7 +312,7 @@ registerModule(
     function stopMove() { if (moveTimer != null) { try { clearT(moveTimer); } catch { /* gone */ } moveTimer = null; } }
     function landed() { deal(); if (g.phase === 'after' && g.news?.stars) sound('star'); keep(); render(); say(line()); }
     function goOn() {
-      next(g);
+      next(g); before = null; note = '';
       if (g.phase === 'over') { sound('over'); countGame(); }
       keep(); render(); say(line());
     }
@@ -294,7 +328,7 @@ registerModule(
       const done = (result) => { if (told || dead) return; told = true; setT(() => { if (!dead) closeWith(result); }, 0); };
       try {
         inner = mountModule(mini.type, extendCtx(ctx, { ...(quiz ? {} : ownRecords(seat)), mount: box, bus: innerBus(bus), instanceId: `${ctx.instanceId || GAME}:round`, events: null, screenPlayers: null, hidePolicy: null,
-          state: memoryRow(quiz ? challengeSettings({ kind: g.challenge.kind, seat, questions: cfg.questions, speak: cfg.speak, sayChoice: steps() }) : { ...mini.settings, sounds: cfg.sounds }),
+          state: memoryState(quiz ? challengeSettings({ kind: g.challenge.kind, seat, questions: cfg.questions, speak: cfg.speak, sayChoice: steps() }) : { ...mini.settings, sounds: cfg.sounds }, { tellNow: true }),
           round: { level: null, player: seat, limitMs: ROUND_MS, done } }));
         innerType = mini.type;
         inner.init();
@@ -326,7 +360,7 @@ registerModule(
       }
     }
     /** A mini game keeps what it keeps for the screen's own person. Anybody else plays from a clean start, and leaves nothing on that person's rows. */
-    const ownRecords = (seat) => (seat.kind === 'self' ? {} : { personId: null, makePersonState: null, makeEvents: null, makeState: () => memoryRow({}) });
+    const ownRecords = (seat) => (seat.kind === 'self' ? {} : { personId: null, makePersonState: null, makeEvents: null, makeState: () => memoryState({}, { tellNow: true }) });
     function closeInner() {
       const was = inner; inner = null;
       try { was?.destroy(); } catch (err) { console.error(`${GAME}: close`, err); }
@@ -368,12 +402,13 @@ registerModule(
       else if (a === 'longer') setLength(lengthNow() + 1);
       else if (a === 'players') { try { bus.publish(SYSTEM_TOPICS.settings, { from: GAME, claim() {} }); } catch { /* no menu here */ } }
       else if (a === 'roll') rollNow();
+      else if (a === 'rolled') { if (g?.phase === 'roll') rollNow(Number(arg)); }
       else if (a === 'way') { choose(g, Number(arg), { rand }); if (g.phase === 'move') { sound('step'); keep(); render(); move(); } else if (g.phase !== 'fork') { sound('step'); landed(); } }
       else if (a === 'board') { const l = boards(); cfg.board = l[(l.findIndex((b) => b.id === boardNow().id) + 1) % l.length].id; save({ board: cfg.board }); render(); }
       else if (a === 'play') play();
       else if (a === 'next') goOn();
       else if (a === 'leave') closeWith({ stars: 0, ended: 'left' });
-      else if (a === 'setup') { stopMove(); g = null; render(); }
+      else if (a === 'setup') { stopMove(); g = null; before = null; note = ''; render(); }
     }
     function onClick(e) {
       const b = e.target instanceof Element ? e.target.closest('[data-act]') : null;
@@ -405,7 +440,7 @@ registerModule(
     function looksHtml() {
       const ps = players(), p = ps.find((x) => x.id === looking), mine = lookOf(looks[p.id]), own = ownFace(p);
       const taken = new Set(ps.filter((x) => x !== p).map((x) => looks[x.id]));
-      const one = (id, name, face, on) => `<button type="button" class="wg-btn" data-act="be" data-arg="${id}" aria-pressed="${on}"${on ? ' data-main' : ''}>${face}<span>${esc(name)}</span></button>`;
+      const one = (id, name, face, on) => `<button type="button" class="${BTN}" data-act="be" data-arg="${id}" aria-pressed="${on}"${on ? ' data-main' : ''}>${face}<span>${esc(name)}</span></button>`;
       const letter = `<span class="pb-face pb-initial">${esc(initialOf(p))}</span>`;
       return `<div class="pb-setup"><h2>${p.name ? `Who will ${esc(p.name)} be?` : 'Who will you be?'}</h2><div class="pb-looks">`
         + (own ? one('own', 'Own avatar', `<span class="pb-face">${own}</span>`, !mine && looks[p.id] !== 'initial') : '')
@@ -423,13 +458,13 @@ registerModule(
       const now = playerNow(g), teams = hasTeams(g.players);
       const ways = g.phase === 'fork' ? waysNow(g) : [], built = viewNow();
       const wayWords = (n) => { const s = roadOf(g)[n], w = worthAt(n, roadOf(g)); return s.kind === 'challenge' && w > STARS_MAX ? `worth ${starWords(w)}` : SPACE_WORDS[s.kind].toLowerCase(); };
-      const go = { roll: button('roll', 'Roll', { main: true }), ready: button('play', 'Play', { main: true }), after: button('next', 'Next', { main: true }),
+      const go = { roll: rolling() ? `${numbersHtml()}${button('roll', 'Roll for me', { main: true })}` : button('roll', 'Roll', { main: true }), ready: button('play', 'Play', { main: true }), after: button('next', 'Next', { main: true }),
         fork: `<div class="pb-ways">${ways.map((n, k) => button('way', `${WAYS[k]}: ${wayWords(n)}`, { main: k === 0, arg: String(k) })).join('')}</div>`,
         over: button('setup', 'Play again', { main: true }) }[g.phase] || '';
       const where = g.players.map((p) => `${nameOf(p)}: space ${p.at + 1}, ${SPACE_WORDS[roadOf(g)[p.at].kind]}`).join('. ');
       const rows = g.players.map((p) => `<li${p === now && g.phase !== 'over' ? ' data-now' : ''}>${piece(p)} ${esc(nameOf(p))} <span>${p.stars} ★</span></li>`).join('')
         + (teams ? table(g).map((r) => `<li data-team>${esc(`${r.mark} ${r.name}`.trim())} <span>${r.stars} ★</span></li>`).join('') : '');
-      const mid = `<div class="pb-mid"><p class="pb-round">${roundWords(g)}</p><p class="pb-say" role="status" aria-live="polite">${esc(g.phase === 'over' ? `${line()} ${earned}`.trim() : line())}</p>${dieHtml(g.die)}${go}</div>`;
+      const mid = `<div class="pb-mid"><p class="pb-round">${roundWords(g)}</p><p class="pb-say" role="status" aria-live="polite">${esc(g.phase === 'over' ? `${line()} ${earned}`.trim() : line())}</p>${rolling() ? '' : dieHtml(g.die)}${go}</div>`;
       const list = `<ul class="pb-table" aria-label="Stars">${rows}</ul>`;
       if (built) {
         const at = (i) => `style="left:${(built.at[i].x * 100).toFixed(2)}%;top:${(built.at[i].y * 100).toFixed(2)}%"`;
@@ -443,6 +478,7 @@ registerModule(
     const playHtml = () => `<div class="pb-play"><div class="pb-top"><p>${esc(line())}, for up to ${starWords(starsFor(gameOf(g.challenge).type === QUIZ ? cfg.questions : STARS_MAX, g.challenge?.worth))}</p>${button('leave', 'Leave this challenge')}</div><div class="pb-inner" data-inner></div></div>`;
     function render() {
       if (dead || !root) return;
+      hearing();
       if (looking && (g || !players().some((p) => p.id === looking))) looking = null;
       const at = g ? g.phase : looking ? 'looks' : 'setup';
       root.toggleAttribute('data-steps', steps());
@@ -461,7 +497,7 @@ registerModule(
       __act: act,
       init() {
         const doc = mount.ownerDocument;
-        ensureStyle(doc); ensureBrickFaceStyle(doc);
+        ensureStyle(doc); ensureBrickFaceStyle(doc); ensureStartStyle(doc);
         mount.innerHTML = '<div class="pb" data-pb></div>';
         root = mount.querySelector('[data-pb]');
         root.addEventListener('click', onClick);
@@ -487,6 +523,8 @@ registerModule(
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'pb'}`, volume: 0.5, ...fake });
         tones.setActive(true);
         unSpeaker = followPanelSpeaker(state, () => [tones]);
+        ears = createRollListener({ bus, source: GAME, instanceId: ctx.instanceId ?? null, sides: () => DIE, players: () => g?.players || [], current: () => playerNow(g)?.id,
+          personOf: (s) => g?.players.find((p) => seatIdOf(p) === s.person)?.id ?? null, onRoll: heardRoll, onChange: () => { if (!dead) render(); } });
         plays.watch({ topics: ['next', 'prev', 'select', 'skip'].map((v) => `${GAME}/${v}`), mount, when: () => !!g && g.phase !== 'over' });
         const apply = (s = {}) => {
           const n = { ...DEFAULTS };
@@ -502,8 +540,8 @@ registerModule(
         render();
       },
       onResize() { inner?.onResize(); },
-      onHide() { hidden = true; plays.rest(); tones?.setActive(false); inner?.onHide(); try { state?.flush?.(); } catch { /* fine */ } },
-      onShow() { hidden = false; tones?.setActive(true); inner?.onShow(); },
+      onHide() { hidden = true; hearing(); plays.rest(); tones?.setActive(false); inner?.onHide(); try { state?.flush?.(); } catch { /* fine */ } },
+      onShow() { hidden = false; tones?.setActive(true); inner?.onShow(); hearing(); },
       destroy() {
         dead = true;
         stopMove(); closeInner();
@@ -511,7 +549,7 @@ registerModule(
         root?.removeEventListener('click', onClick);
         try { if (lastSaid) ctx.output?.cancel?.(lastSaid); } catch { /* gone */ }
         try { unSpeaker?.(); } catch { /* gone */ }
-        for (const h of [walk, plays, tones, builds, avatars]) { try { h?.destroy?.(); } catch { /* gone */ } }
+        for (const h of [ears, walk, plays, tones, builds, avatars]) { try { h?.destroy?.(); } catch { /* gone */ } }
       },
     };
   },

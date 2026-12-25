@@ -241,6 +241,34 @@ try {
     r.inst.destroy();
     check('nothing is left behind', r.timers.count() === 0);
   }
+  section('a real die, said aloud or pressed');
+  {
+    const r = P({ players: guests('Ann', 'Betty'), realDice: true, picks: asks });
+    // The speech layer, as this panel meets it: it answers an open window, and sends what it hears.
+    const say = (text) => r.bus.publish('speech/answer', { source: GAME, instanceId: `${GAME}-1`, dictation: true, text });
+    const now = () => r.probe().g, open = () => r.grammars.filter((x) => x.source === GAME).at(-1)?.open === true;   // a challenge listens for its own answers
+    check('silent before a game starts: nothing is listened to', !r.grammars.length);
+    r.host.querySelector('[data-act="start"]').click();
+    check('*** a turn listens for a roll, and shows the six numbers to press ***', open() && r.host.querySelectorAll('[data-act="rolled"]').length === 6 && !r.host.querySelector('.pb-die'));
+    check('one switch still has one press: the screen rolls for them', r.probe().lit === 'roll');
+    say('did you roll a 6?'); say('Betty rolled a 3');
+    check('*** somebody else\'s roll moves nobody, and it says whose turn it is ***', now().phase === 'roll' && /It is Ann’s turn/.test(r.host.textContent), r.host.textContent);
+    say('I rolled a 9'); check('nor does a number one die cannot make', now().phase === 'roll' && /1 to 6/.test(r.host.textContent));
+    say('Ann just rolled a 3');
+    const three = now().players[0]; check('*** "Ann just rolled a 3" moves Ann three ***', now().die === 3 && three.at === 3 && now().phase !== 'roll', JSON.stringify(now()));
+    const won = three.stars; say('no, a 6');
+    check('*** "no, a 6" puts it right, and what the wrong number won is not kept ***', won === 1 && now().players[0].at === 6 && now().players[0].stars === 0 && now().die === 6, JSON.stringify([won, now().players[0]]));
+    say('I rolled a 2'); check('only a correction changes a roll that was made', now().players[0].at === 6);
+    r.publish(`${GAME}/select`); check('*** not listened to during a challenge ***', r.probe().stage === 'playing' && !open());
+    say('no, a 1'); check('...and nothing is taken back once it starts', r.probe().stage === 'playing' && now().players[0].at === 6);
+    r.publish(`${GAME}/back`); r.timers.flush(); r.publish(`${GAME}/select`);
+    check('the next player is listened to', now().phase === 'roll' && R.playerNow(now()).name === 'Betty' && open());
+    r.host.querySelector('[data-act="rolled"][data-arg="2"]').click();
+    check('a number can be pressed instead', now().players[1].at === 2 && now().die === 2);
+    r.inst.destroy(); check('closed: no longer listening', !open());
+    const q = P({ players: guests('Ann', 'Betty') }); q.host.querySelector('[data-act="start"]').click();
+    check('*** off unless it is turned on: nothing listens, and Roll rolls ***', !q.grammars.length && !q.host.querySelector('[data-act="rolled"]') && !!q.host.querySelector('.pb-die')); q.inst.destroy();
+  }
   section('mini games from the shared pool');
   {
     const seen = {};
@@ -331,7 +359,7 @@ try {
       const ok = (b) => b && b.width > 0 && b.left >= box.left - 1 && b.right <= box.right + 1 && b.top >= box.top - 1 && b.bottom <= box.bottom + 1;
       check(`${w} by ${hh}: the built board and its button are both whole, and the board is big enough to see`, ok(m) && ok(main) && m.width >= Math.min(w, hh) * 0.45, JSON.stringify([m, main].map((b) => b && [b.left - box.left, b.top - box.top, b.width, b.height].map(Math.round))));
       const side = host.querySelector('.pb-side'), sb = side.getBoundingClientRect();
-      const cut = [...side.querySelectorAll('.pb-say,.pb-round,.wg-btn,.pb-table')].filter((e) => { const x = e.getBoundingClientRect(); return x.left < sb.left - 1 || x.right > sb.right + 1 || e.scrollWidth > e.clientWidth + 1; });
+      const cut = [...side.querySelectorAll('.pb-say,.pb-round,.pb-btn,.gs-btn,.pb-table')].filter((e) => { const x = e.getBoundingClientRect(); return x.left < sb.left - 1 || x.right > sb.right + 1 || e.scrollWidth > e.clientWidth + 1; });
       check(`${w} by ${hh}: nothing beside the board is cut off at the side`, !cut.length, cut.map((e) => e.className).join());
       q.inst.destroy();
     }

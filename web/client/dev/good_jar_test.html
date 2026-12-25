@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>good_jar — the notes, which one comes out, and the panel on one switch — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #live{width:960px;height:540px;border:1px solid #e4e0c2;margin-top:12px}
+</style>
+</head>
+<body>
+<h1>good_jar — the Good things jar (row 2.771)</h1>
+<p>What is kept and which note comes out (<code>good_jar.js</code>), then the panel with a switch, a pointer and a keyboard. The one at
+the bottom is real, to use; it forgets when the page closes.</p>
+<div id="summary">running…</div>
+<div id="results"></div>
+<div id="live"></div>
+<script type="module">
+import '../modules/good_jar.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { mulberry32 } from '../rng.js';
+import { auditFields } from '../settings_audit.js';
+import { normalizeField } from '../settings_fields.js';
+import { moduleVoiceTable } from '../input_speech.js';
+import { KINDS, NOTE_MAX, NOTE_KEY, cleanNote, newNote, notesIn, agoWords, noteOfDay, createDraw } from '../good_jar.js';
+import { TYPE, DEFAULTS, VOICE, DRAWN_MAX, jarSvg } from '../modules/good_jar.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = JSON.stringify;
+function fakeState(initial = {}) {
+  let v = { ...initial };
+  const subs = new Set();
+  return { get: () => v, set(p) { v = { ...v, ...p }; for (const fn of [...subs]) fn(v); },
+    subscribe(fn) { subs.add(fn); fn(v); return () => subs.delete(fn); }, flush() {}, load: async () => {}, startPolling() {}, destroy() {} };
+}
+let count = 0;
+const open = [];
+const NOON = new Date(2026, 11, 24, 12).valueOf(), DAY = 86400000;
+const jar = (...list) => Object.assign({}, ...list.map(([t, days], i) => newNote(t, { now: NOON - days * DAY + i, rand: mulberry32(i + 1) })));
+function mount({ saved = {}, seed = 3, size = [960, 540], real = false, state = fakeState(saved) } = {}) {
+  const host = real ? document.getElementById('live') : document.createElement('div');
+  if (!real) { host.style.cssText = `position:fixed;top:0;left:0;opacity:0;pointer-events:none;width:${size[0]}px;height:${size[1]}px`; document.body.append(host); }
+  const said = [], bus = createBus(), timers = new Map();
+  let now = NOON, id = 0;
+  const fake = real ? {} : { now: () => now, setTimer: (fn, ms) => { timers.set(++id, { fn, at: now + ms }); return id; }, clearTimer: (h) => timers.delete(h),
+    makeAudioContext: createFakeAudioContext };
+  const inst = mountModule(TYPE, { mount: host, bus, state, events: null, user: 'u', profileId: 'p', personId: null, instanceId: `gj${++count}`,
+    output: { say: (t) => { said.push(t); return `u${said.length}`; }, cancel() {} }, rand: mulberry32(seed), ...fake });
+  inst.init(); open.push(inst);
+  const t = { inst, host, bus, state, said, timers, probe: () => inst.impl.__probe(), pub: (v) => bus.publish(`${TYPE}/${v}`), press: (k) => host.querySelector(`[data-act="${k}"]`)?.click(),
+    // One switch and a turn: light `key`, then press it.
+    go(key) { for (let i = 0; i < 40 && t.probe().lit !== key; i++) t.pub('next'); if (t.probe().lit !== key) return false; t.pub('select'); return true; },
+    later(ms) { now += ms; for (const [h, x] of [...timers]) if (x.at <= now) { timers.delete(h); x.fn(); } } };
+  return t;
+}
+const styled = (t) => new Promise((r) => { const l = t.host.querySelector('link'); if (l.sheet) r(); else l.addEventListener('load', r); });
+
+(async () => {
+try {
+  section('what is kept');
+  check('a note is one tidy line', cleanNote('  a \n  good   day ') === 'a good day' && cleanNote('   ') === '' && cleanNote(null) === '' && newNote(' ') === null);
+  check(`a long one is cut at ${NOTE_MAX}, never through the middle of an emoji`, cleanNote('\u{1F600}'.repeat(300)) === '\u{1F600}'.repeat(NOTE_MAX));
+  check('every note has a key of its own', NOTE_KEY.test(Object.keys(newNote('x'))[0]) && Object.keys(jar(['a', 1], ['b', 1])).length === 2);
+  check('settings, removed notes and nonsense are not notes',
+    J(notesIn({ daily: true, note_a_b: null, note_c_d: { t: 5, at: 1 }, note_e_f: { t: 'ok', at: 2 }, note_g_h: { t: 'x' } }).map((n) => n.t)) === '["ok"]' && notesIn(null).length === 0);
+  check('when, in words', agoWords(NOON - 3600000, NOON) === 'today' && agoWords(NOON - DAY, NOON) === 'yesterday' && agoWords(NOON - 12 * DAY, NOON) === '12 days ago'
+    && agoWords(new Date(2025, 11, 24, 23).valueOf(), NOON) === 'a year ago today' && agoWords(new Date(2022, 11, 24, 1).valueOf(), NOON) === '4 years ago today');
+  check('four kinds of eight lines, each a whole sentence, none twice', KINDS.length === 4 && KINDS.every((k) => k.lines.length === 8 && k.lines.every((l) => cleanNote(l) === l && /^[A-Z].*\.$/.test(l)))
+    && new Set(KINDS.flatMap((k) => k.lines)).size === 32);
+
+  section('which note comes out');
+  {
+    const notes = notesIn(jar(['a', 1], ['b', 2], ['c', 3], ['d', 4], ['e', 0]));
+    const draw = createDraw(mulberry32(9)); const seen = [];
+    for (let i = 0; i < 25; i++) seen.push(draw(notes).t);
+    check('all of them before any comes again, and never the same one twice running', [0, 5, 10, 15, 20].every((k) => new Set(seen.slice(k, k + 5)).size === 5) && seen.every((t, i) => !i || t !== seen[i - 1]), seen.join(''));
+    check('an empty jar gives none, and a jar of one gives that one each time', (() => { const d = createDraw(); return d([]) === null && d([notes[0]]) === notes[0] && d([notes[0]]) === notes[0]; })());
+    check('the note of the day is the same all day, and not from today', noteOfDay(notes, NOON) === noteOfDay(notes, NOON + 11 * 3600000) && noteOfDay(notes, NOON).t !== 'e'
+      && noteOfDay(notesIn(jar(['e', 0])), NOON) === null);
+    const month = new Set(Array.from({ length: 30 }, (_, i) => noteOfDay(notes, NOON + (i + 1) * DAY).t));
+    check('over a month every note has its day', month.size === 5, [...month].join());
+    check('one from a year ago today comes first', noteOfDay([...notes, { id: 'z', t: 'z', at: new Date(2025, 11, 24, 9).valueOf() }], NOON).t === 'z');
+  }
+
+  section('the panel, on one switch');
+  {
+    const t = mount();
+    check('an empty jar offers to put one in, and has none to take out', !!t.host.querySelector('[data-act="put"]') && !t.host.querySelector('[data-act="take"]'));
+    t.pub('select'); check('the first press lights, and does not press', t.probe().lit === 'put' && t.probe().view === 'jar');
+    t.pub('select'); check('the next one opens the kinds, with the first lit', t.probe().view === 'put' && t.probe().lit === 'kind:0', J(t.probe()));
+    check('a kind and then a line puts a note in', t.go('kind:2') && t.go('line:1') && t.probe().notes[0]?.t === 'I saw a beautiful sky.' && t.probe().view === 'jar');
+    check('it is saved under its own key, and says so', Object.keys(t.state.get()).filter((k) => NOTE_KEY.test(k)).length === 1 && /first one/.test(t.host.querySelector('.gj-say').textContent));
+    check('and it can be taken straight back', t.go('undo') && t.probe().notes.length === 0 && Object.values(t.state.get()).every((v) => v === null));
+    t.pub('take'); check('taking from an empty jar says it is empty', /empty/.test(t.host.querySelector('.gj-say').textContent));
+    check('nothing was said aloud unasked', t.said.length === 0);
+    t.inst.destroy(); t.pub('select');
+    check('a closed panel leaves no timer', t.timers.size === 0);
+  }
+  {
+    const t = mount({ saved: { ...jar(['one', 3], ['two', 2], ['three', 1]), sayAloud: true } });
+    const day = t.host.querySelector('.gj-note p').textContent;
+    check('left alone it shows one note from an earlier day', ['one', 'two', 'three'].includes(day) && /ago|yesterday/.test(t.host.querySelector('.gj-note footer').textContent));
+    t.later(DAY); check('and at midnight that day’s one, by itself', !!t.host.querySelector('.gj-note p') && t.timers.size === 1);
+    check('Take one out', t.go('take') && t.probe().view === 'note' && t.said.length === 1 && t.said[0].startsWith(t.host.querySelector('.gj-note p').textContent));
+    const a = t.probe().out; t.go('take'); check('Another one is another one, with the light still on it', t.probe().out !== a && t.probe().lit === 'take');
+    const b = t.probe().out;
+    t.go('gone'); check('taking one out for good asks first', t.probe().sure && t.probe().notes.length === 3 && t.probe().lit === 'gone');
+    t.pub('select'); check('and then it is really gone', t.probe().notes.length === 2 && t.state.get()[b] === null && t.probe().view === 'jar');
+    t.pub('take'); t.go('gone'); t.go('take'); check('pressing something else first forgets the question', t.probe().sure === false && t.probe().notes.length === 2);
+    t.pub('back'); check('Back puts it back', t.probe().view === 'jar' && t.probe().notes.length === 2);
+    t.state.set({ daily: false }); check('with the lid on, no note shows by itself', !t.host.querySelector('.gj-note'));
+    t.inst.destroy();
+  }
+  {
+    // Two screens on one jar, and typing.
+    const state = fakeState(jar(['old', 5])), a = mount({ state }), b = mount({ state, seed: 8 });
+    const type = (v) => { const el = b.host.querySelector('input'); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); return el; };
+    b.press('put'); type('half a');
+    a.press('put'); a.press('kind:0'); a.press('line:0');
+    check('a note from another screen arrives, and what is being typed here is kept', b.probe().notes.length === 2 && b.host.querySelector('input').value === 'half a');
+    const el = type('<b>Soup</b> & bread');
+    let leaked = 0; const spy = () => { leaked++; }; document.addEventListener('keydown', spy);
+    el.dispatchEvent(new KeyboardEvent('keydown', { key: 'm', bubbles: true })); el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    document.removeEventListener('keydown', spy);
+    check('typed and Enter puts it in, and the letters are not the screen’s keys', a.probe().notes.length === 3 && a.probe().notes.some((x) => x.t === '<b>Soup</b> & bread') && leaked === 0);
+    let shown = false, markup = false;
+    for (let i = 0; i < 3; i++) { b.pub('take'); shown ||= b.host.querySelector('.gj-note p').textContent === '<b>Soup</b> & bread'; markup ||= !!b.host.querySelector('.gj-note b'); }
+    check('what somebody typed is shown as words, never as markup', shown && !markup);
+    b.pub('back'); b.press('put'); b.press('write'); check('nothing typed: it says so, and puts nothing in', b.probe().notes.length === 3 && /first/.test(b.probe().said));
+    a.inst.destroy(); b.inst.destroy();
+  }
+  check(`the jar draws at most ${DRAWN_MAX} notes, and its label counts them all`, (jarSvg(500).match(/gj-slip/g) || []).length === DRAWN_MAX && jarSvg(500).includes('>500<') && !jarSvg(0).includes('gj-label'));
+
+  section('it fits');
+  for (const size of [[960, 540], [375, 700], [375, 480], [1280, 720], [480, 320]]) {
+    const longest = 'We drove out to the lake with everybody in one car and sang the whole way there and the whole way back, and nobody knew the words. '.repeat(2);
+    const t = mount({ size, saved: jar([longest, 2], ['b', 1]) });
+    await styled(t);
+    const off = [];
+    const look = (name) => {
+      const s = t.host.querySelector('.gj-side'), b = t.host.getBoundingClientRect(), r = s.getBoundingClientRect();
+      if (s.scrollWidth > s.clientWidth + 1 || r.right > b.right + 1 || r.bottom > b.bottom + 1 || r.top < b.top - 1) off.push(name);
+      if ([...t.host.querySelectorAll('.gj-btn')].some((el) => el.offsetHeight < 44)) off.push(`${name}: a small button`);
+      return s.scrollHeight - s.clientHeight;
+    };
+    look('jar'); t.pub('take'); if (t.probe().notes.find((n) => n.id === t.probe().out).t === 'b') t.pub('take');
+    const long = look('note'); t.pub('back'); t.press('put'); const over = look('kinds'); t.press('kind:3'); look('lines');
+    check(`${size.join(' x ')}: every page is on the panel, and nothing runs off the side`, !off.length, off.join(', '));
+    if (size[1] >= 540) check(`${size.join(' x ')}: the longest note and the kinds need no scrolling`, long <= 1 && over <= 1, `${long} ${over}`);
+    t.inst.destroy(); t.host.remove();
+  }
+
+  section('its settings and its words');
+  {
+    const fields = getManifest(TYPE).settings;
+    const errs = auditFields(fields.map(normalizeField).filter(Boolean), { type: TYPE }).filter((x) => x.severity !== 'info');
+    check('the settings audit finds nothing to warn about, and each default is the one used', !errs.length && fields.every((f) => f.default === DEFAULTS[f.key]), J(errs));
+    check('both things to say work', Object.keys(moduleVoiceTable(VOICE)).length === 2);
+  }
+  mount({ real: true, saved: jar(['Somebody made me laugh.', 40], ['There was soup, and it was the good soup.', 12],
+    ...Array.from({ length: 21 }, (_, i) => [KINDS[i % 4].lines[i % 8], 2 + i])) });
+} catch (err) {
+  check('the suite ran to the end without throwing', false, String(err && err.stack || err));
+}
+for (const i of open.slice(0, -1)) { try { i.destroy(); } catch { /* gone */ } }
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+})();
+</script>
+</body>
+</html>

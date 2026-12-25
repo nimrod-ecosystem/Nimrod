@@ -14,8 +14,17 @@ import { INPUTS_KEY } from './input_runtime.js';
 import { watchMyThemes } from './custom_themes.js';
 
 /** What a page's kiosk may read from, and write to, the person's row. */
-export const LOOK_KEYS = Object.freeze(['theme', 'panelSurface', 'panelGap']);
+export const LOOK_KEYS = Object.freeze(['theme', 'panelSurface', 'panelGap', 'themeEverywhere']);
 export const lookOf = (row) => Object.fromEntries(LOOK_KEYS.filter((k) => row && row[k] != null && row[k] !== '').map((k) => [k, row[k]]));
+
+/**
+ * THE ACCOUNT'S OWN LOOK (row 2.781): a state handle on the login's one row, or null when nobody is signed in. Its theme is what
+ * everybody on the login sees until they, or a screen, choose another. Not loaded here: the caller does, when it is ready.
+ */
+export function openAccountLook({ profiles, user = null, push = null, makeState = createState } = {}) {
+  if (!user || typeof profiles?.accountLookURL !== 'function') return null;
+  return makeState({ url: profiles.accountLookURL(), user, cacheKey: `account:${user}:look`, ...(push ? { push } : {}) });
+}
 
 /**
  * The person's look, loaded: `{ get, set, subscribe, destroy }`, or null when there is nobody to read it for or it could
@@ -25,8 +34,11 @@ export async function openPersonLook({ profiles, user = null, personId = null, p
   if (!user || !personId || typeof profiles?.personStateURL !== 'function') return null;
   const at = (key) => makeState({ url: profiles.personStateURL(personId, key), user, cacheKey: `person:${user}:${personId}:${key}`,
     ...(push ? { push } : {}) });
-  let row = null;
+  let row = null, account = null;
   try {
+    account = openAccountLook({ profiles, user, push, makeState });
+    account?.load?.().catch?.(() => {});   // the last level asked, so nothing waits for it
+    if (push) account?.startPolling?.();
     row = at(INPUTS_KEY);
     await row.load();
     // A theme the person made themself is only a theme once it is registered (custom_themes.js). Read once, not watched:
@@ -37,6 +49,7 @@ export async function openPersonLook({ profiles, user = null, personId = null, p
   } catch (err) {
     console.error('person look', err);
     try { row?.destroy?.(); } catch { /* never opened */ }
+    try { account?.destroy?.(); } catch { /* never opened */ }
     return null;
   }
   return {
@@ -44,7 +57,11 @@ export async function openPersonLook({ profiles, user = null, personId = null, p
     set: (patch) => { const p = Object.fromEntries(Object.entries(patch || {}).filter(([k]) => LOOK_KEYS.includes(k))); if (Object.keys(p).length) row.set(p); },
     subscribe: (fn) => row.subscribe((s) => fn(lookOf(s))),
     flush: () => row.flush?.(),
+    account,
     // A pick made just before the box went is saved first: `destroy` alone drops a write still waiting (state.js).
-    destroy() { Promise.resolve(row.flush?.()).catch(() => {}).then(() => { try { row.destroy?.(); } catch { /* gone */ } }); },
+    destroy() {
+      Promise.resolve(account?.flush?.()).catch(() => {}).then(() => { try { account?.destroy?.(); } catch { /* gone */ } });
+      Promise.resolve(row.flush?.()).catch(() => {}).then(() => { try { row.destroy?.(); } catch { /* gone */ } });
+    },
   };
 }

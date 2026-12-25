@@ -55,7 +55,7 @@ try {
   check('no panels, nothing held', anyHoldsStill([]) === false && anyHoldsStill(null) === false);
 
   section('the defaults, by what each module actually does');
-  const FRAME = ['beanstalk', 'brickbreaker', 'brickdrop', 'comet', 'lamplighter', 'lighthouse', 'pressgame', 'relay_run', 'rhythm', 'stackline'];
+  const FRAME = ['beanstalk', 'brickbreaker', 'brickdrop', 'comet', 'lamplighter', 'lighthouse', 'music_box', 'pressgame', 'relay_run', 'rhythm', 'stackline'];
   const CALM = ['photos', 'solitaire', 'trivia', 'clock'];
   for (const f of [...FRAME, ...CALM]) { try { await import(`../modules/${f}.js`); } catch (e) { check(`(loads) ${f}`, false, String(e)); } }
   const typeOf = (file) => ({ brickbreaker: 'brickbreaker', brickdrop: 'brickdrop', stackline: 'stackline', rhythm: 'rhythm' })[file] || file;

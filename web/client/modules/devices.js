@@ -36,9 +36,6 @@ const STYLE = `
 .dvm-row b{display:block}
 .dv-lead{color:var(--text-muted);margin:2px 0 6px}
 .dv-btns{display:flex;flex-wrap:wrap;gap:8px}
-.dv-btn{min-height:44px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);
-  color:var(--text);font:inherit;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
-.dv-btn.is-scan,.dv-btn:focus-visible{outline:3px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 `;
 
 registerModule(
@@ -64,9 +61,9 @@ registerModule(
           <li class="dvm-row" data-dv="${esc(d.id)}" data-help="${esc(d.say)}" data-help-title="${esc(d.label)}">
             <b>${esc(d.label)}</b><p class="dv-lead">${esc(d.lead)}</p>
             <div class="dv-btns">
-              ${d.tab ? `<button type="button" class="dv-btn" data-dv-stop data-dv-tab="${esc(d.tab)}"
+              ${d.tab ? `<button type="button" class="n-btn is-soft dv-btn" data-dv-stop data-dv-tab="${esc(d.tab)}"
                 data-help="${esc(`Opens the settings menu on its ${d.tab} tab, on this screen.`)}">Settings</button>` : ''}
-              <a class="dv-btn" data-dv-stop href="${esc(d.href)}" target="_blank" rel="noopener"
+              <a class="n-btn is-soft dv-btn" data-dv-stop href="${esc(d.href)}" target="_blank" rel="noopener"
                 data-help="${esc(`Opens “${d.hrefLabel}” in a new tab.`)}">${esc(d.hrefLabel)} ↗</a>
             </div></li>`).join('')}</ul>`;
         const style = doc.createElement('style');
