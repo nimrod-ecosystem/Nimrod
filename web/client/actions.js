@@ -869,6 +869,8 @@ export const MODULE_VERBS = {
   // Postcard Express (row 2.767): next / prev move the light, select sends the train.
   postcard_train: { next: 'postcard_train/next', prev: 'postcard_train/prev', select: 'postcard_train/select', launch: 'postcard_train/launch' },
   // quick_change (game jam, 2026-12-24): a quiz_view game, as whoswho. Before the curtain opens a press only says "ready".
+  // sleeps (jam round two, 2026-12-25): the control walk (Next day, Say it, each day in the list), and say/next_day for a voice or a button.
+  sleeps:        { next: 'sleeps/next', prev: 'sleeps/prev', select: 'sleeps/select' },
   quick_change:  { next: 'quick_change/next', prev: 'quick_change/prev', select: 'quick_change/select', back: 'quick_change/skip',
                    play: 'quick_change/resume', pause: 'quick_change/pause' },
   // The three late game jam entries: one press is the whole game, so every "go" verb is the press.

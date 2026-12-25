@@ -25,6 +25,8 @@ import { SLEEPS_TYPE, SLEEPS_SETTINGS, SLEEPS_DEFAULTS, sleepsConfig, readDate, 
   countWords, spokenFor, mountSleeps, AFTER_MIDNIGHT_MS } from '../modules/sleeps.js';
 import { getManifest, mountModule } from '../module.js';
 import { createBus } from '../bus.js';
+import { verbsFor, verbTarget } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -151,6 +153,10 @@ try {
     check('a voice or a button bound to sleeps/say says it too', said.length === 2);
     inst.destroy?.(); stage.innerHTML = '';
   }
+
+  section('on the lists');
+  check('*** a switch or a voice walks it: next, prev, select ***', J(verbsFor(SLEEPS_TYPE)) === J(['next', 'prev', 'select']) && verbTarget(SLEEPS_TYPE, 'select')?.topic === 'sleeps/select', J(verbsFor(SLEEPS_TYPE)));
+  check('in the catalog, marked beta', CATALOG.some((c) => c.type === SLEEPS_TYPE && c.stage === 'beta'));
 } catch (err) {
   check('suite ran without throwing', false, String(err && err.stack || err));
 }

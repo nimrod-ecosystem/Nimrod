@@ -120,6 +120,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   switchboard: ['games'],   // game jam: Switchboard
   escape_room: ['games'],   // row 2.786: Escape room
   postcard_train: ['games'],   // row 2.767: Postcard Express
+  sleeps: ['tools', 'people'],   // jam round two (2026-12-25): How Many Sleeps? (sleeps)
   quick_change: ['games'],   // game jam (2026-12-24): Quick change (quick_change)
   quilt: ['games'],   // game jam: Patchwork Quilt
   card_box: ['games'],   // game jam: The Card Box

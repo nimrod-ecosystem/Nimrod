@@ -1335,6 +1335,18 @@ export const CATALOG = [
     why: 'The ways ahead light up one after another, and a press sends the train that way. There is no timer, and any trip delivers '
       + 'every card. The puzzle is the shortest way round. There are 48 postcards to read, and the people on the line answer each other.',
   },
+  // sleeps (jam round two, 2026-12-25): how many sleeps until a day somebody is waiting for. `watch`: it rests on the nearest day.
+  {
+    type: 'sleeps',
+    stage: 'beta',
+    title: 'How Many Sleeps?',
+    group: 'comfort',
+    use: 'watch',
+    lead: 'How many sleeps until the day you are waiting for, with a moon for each one.',
+    needs: 'Nothing. The holidays are built in; add your own days in Settings.',
+    why: 'A wait is easier when you can see it get shorter. The nearest day shows big and turns over at midnight by itself; '
+      + 'press Next for the next one, or Say it to hear it. Type your own days, like "Pancake day, March 2", and they come every year.',
+  },
   // quick_change (game jam, 2026-12-24): what changed behind the curtain? `answer`: it asks and waits for the answer.
   {
     type: 'quick_change',
