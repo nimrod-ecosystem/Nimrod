@@ -107,6 +107,7 @@
 // stop") is still an answer, the same guard as the stop phrases.
 
 import { YES_WORDS, NO_WORDS } from './word_games_words.js';
+import { esc } from './esc.js';
 import { gameMusicFields } from './game_music_host.js';
 import { ADVANCE_DEFAULTS, readingMs, speechBackstopMs, waitsForNext, createAfterWait } from './advance.js';
 export { readingMs, speechBackstopMs, waitsForNext, createAfterWait };   // THE WAIT AFTER AN ANSWER: advance.js (row 2.207)
@@ -325,9 +326,7 @@ export function fill(template, vals = {}) {
     .replace(/\s+([.,?!])/g, '$1').replace(/\s{2,}/g, ' ').trim();
 }
 
-export const esc = (s) => String(s == null ? '' : s)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+export { esc };          // its home is esc.js
 
 /** The same fill, for the SCREEN: template text escaped, values given as ready HTML. */
 export function fillHtml(template, htmlVals = {}) {

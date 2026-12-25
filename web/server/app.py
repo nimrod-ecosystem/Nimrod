@@ -14,6 +14,8 @@ import logging
 import os
 import random
 import re
+import secrets
+import sys
 import time
 from datetime import datetime, timedelta, timezone
 from collections import defaultdict, deque
@@ -38,7 +40,8 @@ from screen_access import SeeAccess, ask_seconds, lend_minutes, name_for, see_de
 # a call is only a call; bringing others in; how long a lend lasts; "always" for guardians (Mike, 2026-10-13/14)
 from screen_access import (ALWAYS_LABEL, LIST_FIELD as SCREEN_LIST_FIELD, MAX_LEND_MIN, may_bring_others, may_call,
                            may_check_in, may_intercom, perms_for, with_switches)
-from game_rooms import SWEEP_S as GAME_SWEEP_S, CallAsks, GameRooms
+from game_rooms import (GUEST_FRAMES_PER_S, GUEST_IDLE_S, MAX_GAME_BYTES, MAX_GUESTS, MAX_GUESTS_PER_ADDRESS,
+                        SWEEP_S as GAME_SWEEP_S, CallAsks, GameRooms)
 from push import PushHub, StreamTickets
 from grants import (DEFAULT_TTL_DAYS, GRANT_ROLES, MAX_TTL_DAYS, may_drive,
                     normalize_kind, normalize_role)
@@ -2774,7 +2777,7 @@ def _game_relation(account: str, host_account: str, call_person: str | None) -> 
 
 
 _games = GameRooms(relation=_game_relation, may_person=lambda a, p: _may_drive(a, p),
-                   name_of=lambda a: _inviter_name(a))
+                   name_of=lambda a: _inviter_name(a), guest_door=lambda: _guest_door())
 
 
 async def _game_send(out) -> None:
@@ -2822,6 +2825,71 @@ async def game_socket(ws: WebSocket, t: str = ""):
     except Exception as exc:                   # a malformed frame ends this socket, never the room
         log.info("game socket ended: %s", exc)
     finally:
+        await _game_send(_games.dropped(ws))
+
+
+_guest_socks: dict[str, int] = {}              # address -> guest sockets open now
+
+
+def _guest_door(argv=None, prod=None) -> bool:
+    """*** SHUT UNLESS THE SERVER WAS STARTED WITH LIMITS ON WHAT A SOCKET MAY HOLD (render.yaml, --ws-max-size and --ws-max-queue). ***
+    Without them uvicorn keeps up to 32 messages of 16 MB for each socket before any code here sees one, and a few strangers' sockets
+    would fill a 512 MB server."""
+    argv = sys.argv if argv is None else argv
+    if not (_PROD if prod is None else prod):
+        return True
+
+    def given(flag, most):
+        v = next((a.split("=", 1)[1] if "=" in a else (argv[i + 1:] + [""])[0] for i, a in enumerate(argv) if a.split("=")[0] == flag), "")
+        return v.isdigit() and 1 <= int(v) <= most
+    return given("--ws-max-size", 128 * 1024) and given("--ws-max-queue", 1)
+
+
+@app.get("/api/game/guest")
+def game_guest_open():
+    """Whether a phone with no account may join here at all, so the page can ask it to sign in instead of waiting at a shut door."""
+    return {"open": _guest_door()}
+
+
+@app.websocket("/api/game/guest")
+async def game_guest_socket(ws: WebSocket):
+    """A PHONE WITH NO ACCOUNT, as a controller for one game (game_rooms.py, "A guest's phone"). It reads no cookie and no ticket, so
+    it is nobody here: the account below is made up for this socket and is in no table. All it can reach is `_games.handle`, with
+    `guest` set. The address is whatever the proxy passed on and can be made up, so MAX_GUESTS holds without it."""
+    addr = ws.client.host if ws.client else "?"
+    if not _guest_door() or sum(_guest_socks.values()) >= MAX_GUESTS or _guest_socks.get(addr, 0) >= MAX_GUESTS_PER_ADDRESS:
+        await ws.close(code=4429)
+        return
+    _guest_socks[addr] = _guest_socks.get(addr, 0) + 1
+    who, idle = f"guest:{secrets.token_urlsafe(12)}", time.monotonic()
+    second, frames = idle, 0
+    try:
+        await ws.accept()
+        while True:
+            try:
+                raw = await asyncio.wait_for(ws.receive_text(), timeout=GAME_SWEEP_S)
+            except asyncio.TimeoutError:
+                await _game_send(_games.sweep())
+            else:
+                if time.monotonic() - second >= 1:
+                    second, frames = time.monotonic(), 0
+                frames += 1
+                if len(raw) > MAX_GAME_BYTES or frames > GUEST_FRAMES_PER_S:      # no page of ours does either
+                    break
+                await _game_send(_games.handle(ws, who, raw, guest=addr))
+            if _games.in_room(ws):
+                idle = time.monotonic()
+            elif time.monotonic() - idle > GUEST_IDLE_S:
+                break
+        await ws.close(code=1000)
+    except WebSocketDisconnect:
+        pass
+    except Exception as exc:
+        log.info("guest game socket ended: %s", type(exc).__name__)
+    finally:
+        _guest_socks[addr] -= 1
+        if _guest_socks[addr] <= 0:
+            _guest_socks.pop(addr, None)
         await _game_send(_games.dropped(ws))
 
 

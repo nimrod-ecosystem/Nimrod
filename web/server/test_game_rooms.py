@@ -59,7 +59,7 @@ J = json.dumps
 
 # ---------------------------------------------------------------------------------------------- the wire
 section("what may cross the wire: a fixed list of kinds, every field copied, nothing else")
-check("*** the kinds are exactly these seven ***", GAME_KINDS == {"room", "join", "admit", "turn", "answer", "leave", "ping"},
+check("*** the kinds are exactly these nine ***", GAME_KINDS == {"room", "join", "admit", "turn", "answer", "leave", "ping", "show", "press"},
       str(sorted(GAME_KINDS)))
 from drive import DRIVE_VERBS, SIGNAL_KINDS  # noqa: E402
 check("*** no drive verb is a game kind, and no game kind is 'verb', 'signal' or 'claim' (never a press) ***",
@@ -152,6 +152,160 @@ def jn(rooms, conn, acct, code="KX49PM", seats=("Ann",), key=None):
 
 
 CAT = {"group": "math", "id": "math", "label": "Numbers"}
+
+section("phones as controllers (row 2.785): the host says what a phone offers, a phone presses only that")
+PO = {"kind": "room", "open": {"game": "party_board", "seats": []}}
+check("a pad room opens with no seat of the host's own", parse_game(J(PO)) is not None and parse_game(J({"kind": "room", "open": {"game": "party_board", "seats": ["A"]}})) is None)
+check("no other game opens empty, and a pad room is not a call's", parse_game(J({"kind": "room", "open": {"game": "quiz_mix", "seats": []}})) is None
+      and parse_game(J({"kind": "room", "open": {"game": "party_board", "seats": [], "person": "p1"}})) is None and G.parse_call_ask({"type": "game-ask", "game": "party_board"}) is None)
+P, pclk = mk(table={"linked": {("jamie", "pat")}})
+tv, ph1, ph2 = Conn("tv"), Conn("ph1"), Conn("ph2")
+P.handle(tv, "pat", J(PO))
+jn(P, ph1, "pat", seats=("Ann",)); jn(P, ph2, "pat", seats=("Bob",))
+BTN = [{"id": "roll", "label": "Roll", "script": "x"}]
+def shw(*shows, conn=tv):
+    pclk.t = getattr(pclk, "t", 0) + 5
+    return P.handle(conn, "pat", J({"kind": "show", "shows": list(shows)}))
+out = shw({"seat": "d1.0", "serial": 1, "line": "A secret\u0000card", "buttons": BTN, "level": 9})
+check("*** a phone gets its own, copied field by field; no other phone hears of it ***", to(out, ph1) == [{"kind": "show", "shows": [{"seat": "d1.0", "serial": 1, "line": "A secret card",
+      "buttons": [{"id": "roll", "label": "Roll"}]}]}] and to(out, ph2) == [] and to(out, tv) == [], str(out))
+check("the same again is not sent again", shw({"seat": "d1.0", "serial": 1, "line": "A secret card", "buttons": BTN}) == [])
+def prs(conn, seat="d1.0", serial=1, b="roll"):
+    return P.handle(conn, "pat", J({"kind": "press", "seat": seat, "serial": serial, "id": b}))
+check("its press reaches the host, and only the host", prs(ph1) == [(tv, {"kind": "press", "seat": "d1.0", "serial": 1, "id": "roll"})])
+check("*** another phone's seat, an old button, one never shown: all dropped ***", prs(ph2) == [] and prs(ph1, serial=0) == [] and prs(ph1, b="leave") == [] and prs(tv) == [])
+check("a phone cannot say what phones show", shw({"seat": "d1.0", "serial": 2, "buttons": BTN}, conn=ph1) == [])
+check("too many buttons, a bad id, a seat twice: dropped", all(parse_game(J({"kind": "show", "shows": x})) is None for x in (
+      [{"seat": "d1.0", "serial": 1, "buttons": BTN * 13}], [{"seat": "d1.0", "serial": 1, "buttons": [{"id": "../x"}]}], [{"seat": "d1.0", "serial": 1}] * 2)))
+P.dropped(ph1); back = Conn("back")
+k1 = P.room("KX49PM").devices["d1"].key
+check("*** a phone that dropped and came back is shown its buttons again ***", to(jn(P, back, "pat", key=k1), back)[-1].get("shows", [{}])[0].get("serial") == 1)
+out = shw({"seat": "d2.0", "serial": 2, "buttons": BTN})
+check("the turn moves on: the first phone's buttons go, the second's come", to(out, back) == [{"kind": "show", "shows": []}] and to(out, ph2)[0]["shows"][0]["seat"] == "d2.0")
+st = {"kind": "room", "state": {"phase": "playing", "turn": "d2.0", "totals": {"d1.0": 3}, "line": "Bob, your turn."}}
+check("the TV's line and the stars reach every phone", to(P.handle(tv, "pat", J(st)), back)[0]["state"].get("line") == "Bob, your turn.")
+jam = Conn("jam")
+check("*** the door is the same: a connected login waits, a stranger is told there is no such game ***", kinds(jn(P, jam, "jamie"), jam) == ["waiting"]
+      and to(jn(P, Conn("m"), "mallory"), jam) == [] and P.room("KX49PM").waiting)
+hv = to(P.handle(tv, "pat", J(st)), tv)[-1]
+check("*** the TV is told whose sign-in each phone is on, and who is asking; it never sees an account id ***", hv["seats"][0]["mine"] is True and hv["seats"][0]["login"] == 0
+      and hv["waiting"][0]["from"] == "Jamie Lane" and hv["waiting"][0]["login"] == 1 and '"pat"' not in J(hv) and '"jamie"' not in J(hv), str(hv))
+check("...and no phone is", all("login" not in s and "from" not in s for s in to(P.handle(tv, "pat", J(st)), back)[-1]["seats"]))
+more = [Conn(f"x{i}") for i in range(7)]
+got = [to(jn(P, c, "pat", seats=(f"P{i}",)), c)[0]["kind"] for i, c in enumerate(more)]
+check("eight phones, and no ninth", got == ["joined"] * 6 + ["refused"], str(got))
+Q, _ = mk(); qh, qg = Conn("qh"), Conn("qg"); op(Q, qh, "pat"); jn(Q, qg, "pat")
+check("*** none of it works in another game's room, and its state carries no line ***", Q.handle(qh, "pat", J({"kind": "show", "shows": [{"seat": "d1.0", "serial": 1, "buttons": BTN}]})) == []
+      and "line" not in to(Q.handle(qh, "pat", J({"kind": "room", "state": {"phase": "playing", "line": "2 + 2"}})), qg)[0]["state"])
+
+section("a guest's phone, with no account (2026-12-25)")
+V, vclk = mk(table={"linked": {("jamie", "pat")}})
+gtv, g1, g2 = Conn("gtv"), Conn("g1"), Conn("g2")
+V.handle(gtv, "pat", J(PO))
+def gst(conn, m, who="guest:a", addr="1.1.1.1"):
+    vclk.advance(1)
+    return V.handle(conn, who, J(m), guest=addr)
+def gj(conn, name="Ann", code="KX49PM", key=None, **k):
+    return gst(conn, {"kind": "join", "code": code, "seats": [{"name": name}, {"name": "Two"}], **({"key": key} if key else {})}, **k)
+V.handle(gtv, "pat", J({"kind": "room", "admit": "connected"}))
+out = gj(g1)
+row = to(out, gtv)[-1]["waiting"][0]
+check("*** a guest waits for the TV's yes, whatever the room lets others do ***", kinds(out, g1) == ["waiting"] and len(V.room("KX49PM").devices) == 1)
+check("the TV is told it is a guest, and gets one seat however many were asked for", row["guest"] is True and row["from"] == "" and row["names"] == ["Ann"], str(row))
+out = V.handle(gtv, "pat", J({"kind": "admit", "id": row["id"], "yes": True}))
+gkey = to(out, g1)[0]["key"]
+seat = to(out, gtv)[-1]["seats"][0]
+check("let in: a seat marked as a guest's, not as the TV's own sign-in", seat["guest"] is True and seat["mine"] is False, str(seat))
+check("the seat says which asking it was, to the TV only", seat["asked"] == row["id"] and "asked" not in to(out, g1)[-1]["seats"][0])
+check("...and no made-up account crosses the wire", "guest:a" not in J([m for _, m in out]))
+vclk.advance(2)
+V.handle(gtv, "pat", J({"kind": "show", "shows": [{"seat": "d1.0", "serial": 1, "buttons": BTN}]}))
+check("it presses its own button", to(gst(g1, {"kind": "press", "seat": "d1.0", "serial": 1, "id": "roll"}), gtv) == [{"kind": "press", "seat": "d1.0", "serial": 1, "id": "roll"}])
+bad = [{"kind": "room", "open": {"game": "party_board", "seats": []}}, {"kind": "room", "open": {"game": "quiz_mix", "seats": [{"name": "A"}]}},
+       {"kind": "room", "resume": {"code": "KX49PM", "key": V.room("KX49PM").devices["d0"].key}}, {"kind": "room", "admit": "connected"},
+       {"kind": "admit", "id": "w1", "yes": True}, {"kind": "show", "shows": []},
+       {"kind": "turn", "seat": "d1.0", "serial": 1, "round": 1, "category": {"group": "trivia", "id": "x", "label": "X"}},
+       {"kind": "answer", "seat": "d1.0", "serial": 1, "category": {"group": "trivia", "id": "x"}, "right": True, "points": 3}]
+check("...each of the next is a frame the server would read from somebody signed in", all(parse_game(J(m)) for m in bad))
+fresh = Conn("fresh")
+check("*** a guest can open, resume, admit, show, deal and answer nothing, in a game or out of one, even with the TV's own key ***",
+      all(gst(c_, m) == [] for c_ in (g1, fresh) for m in bad) and len(V) == 1 and V.room("KX49PM").devices["d0"].conn is gtv)
+gst(g1, {"kind": "leave", "id": "d0"})
+check("*** naming another screen to take out only takes the guest out ***", len(V) == 1 and list(V.room("KX49PM").devices) == ["d0"])
+back = Conn("gback")
+out = gj(back, who="guest:b", key=gkey)
+nk = to(out, back)[0].get("key")
+check("*** their pass brings them back without asking, as the same guest ***", kinds(out, back)[0] == "joined" and to(out, gtv)[-1]["seats"][0]["login"] == seat["login"])
+V.dropped(back); back = Conn("gback2")
+check("...and after a dropped line too", kinds(gj(back, who="guest:b2", key=nk), back)[0] == "joined" and len(V.room("KX49PM").devices) == 2)
+check("*** a used pass is only a stranger again ***", kinds(gj(g2, who="guest:c", key=gkey, addr="2.2.2.2"), g2) == ["waiting"])
+mal = Conn("mal")
+check("*** a pass is no use on a signed-in socket: the account decides there ***", to(V.handle(mal, "mallory", J({"kind": "join", "code": "KX49PM", "seats": [{"name": "Ann"}], "key": nk})), mal)
+      == [{"kind": "refused", "why": "no-room"}] and V.room("KX49PM").devices["d1"].conn is back)
+jk = to(jn(V, Conn("samelogin"), "pat", seats=("Pat",)), next(d.conn for d in V.room("KX49PM").devices.values() if d.how == "same"))[0]["key"]
+thief = Conn("thief")
+check("*** and a signed-in phone's key is no use to a guest ***", kinds(gj(thief, who="guest:t", key=jk), thief) == ["waiting"])
+vclk.advance(2)
+V.handle(gtv, "pat", J({"kind": "leave", "id": "d1"}))
+again = Conn("again")
+check("*** taken out by the TV: the pass is dead, and they have to ask ***", kinds(gj(again, who="guest:d", key=nk), again) == ["waiting"] and not V.room("KX49PM").passes)
+V.handle(gtv, "pat", J({"kind": "leave"}))
+late = Conn("late")
+check("*** the game closes, and nothing about its guests is left ***", len(V) == 0 and not V.in_room(again) and kinds(gj(late, key=nk), late) == ["refused"])
+X, xclk = mk(table={"linked": {("jamie", "pat")}}); xtv = Conn("xtv"); X.handle(xtv, "pat", J(PO))
+def xj(conn, name="Ann", key=None, addr="9.9.9.9"):
+    xclk.advance(1)
+    return X.handle(conn, f"guest:{conn.name}", J({"kind": "join", "code": "KX49PM", "seats": [{"name": name}], **({"key": key} if key else {})}), guest=addr)
+def xyes(yes=True):
+    xclk.advance(1)
+    return X.handle(xtv, "pat", J({"kind": "admit", "id": next(iter(X.room("KX49PM").waiting)), "yes": yes}))
+def xsay(m):
+    xclk.advance(1)
+    return X.handle(xtv, "pat", J(m))
+u = Conn("u0"); xj(u); key = to(xyes(), u)[0]["key"]
+for i in range(1, 121):
+    xclk.advance(1); X.handle(u, "guest:x", J({"kind": "leave"}), guest="9.9.9.9")
+    u = Conn(f"u{i}"); out = xj(u, name="<img src onerror=x()>", key=key); key = to(out, u)[0]["key"]
+seats = to(out, xtv)[-1]["seats"]
+check("*** a guest who comes back has the name the TV said yes to, whatever they type now ***", [x["name"] for x in seats] == ["Ann"], str(seats))
+check("*** ...and the same place, 120 times over, so it can still be shown buttons and taken out ***", [x["id"] for x in seats] == ["d1.0"]
+      and to(xsay({"kind": "show", "shows": [{"seat": "d1.0", "serial": 1, "buttons": BTN}]}), u) != [])
+xsay({"kind": "leave", "id": "d1"})
+check("taken out after all that", not X.room("KX49PM").seats and not X.room("KX49PM").passes)
+check("an id with more digits is still one the TV can name", all(parse_game(J(m)) for m in ({"kind": "leave", "id": "d123456"}, {"kind": "admit", "id": "w1234567", "yes": True},
+      {"kind": "show", "shows": [{"seat": "d123456.0", "serial": 1, "buttons": BTN}]})))
+u = Conn("v0"); xj(u); key = to(xyes(), u)[0]["key"]
+X.handle(u, "guest:x", J({"kind": "leave"}), guest="9.9.9.9"); xclk.advance(G.PASS_S + 1); u = Conn("v1")
+check("*** a pass runs out: after that the TV is asked again ***", kinds(xj(u, key=key), u) == ["waiting"] and not X.room("KX49PM").passes)
+before = len(X.room("KX49PM").logins)
+qs = [Conn(f"q{i}") for i in range(5)]
+got = [to(xj(q), q)[0]["kind"] for q in qs]
+check("*** guests cannot hold every waiting place: somebody connected can still ask ***", got[-1] == "refused" and to(jn(X, Conn("jm"), "jamie"), xtv) != [], str(got))
+check("asking leaves nothing behind for each asker", len(X.room("KX49PM").logins) <= before + 1)
+out = xsay({"kind": "room", "guests": False}); gone = Conn("gone")
+check("*** the TV can stop guests asking: those waiting are told, and the door is shut as if there were no game ***", kinds(out, u) == ["refused"] and [w.how for w in X.room("KX49PM").waiting.values()] == ["connected"]
+      and to(xj(gone, addr="8.8.8.8"), gone) == [{"kind": "refused", "why": "no-room"}] and to(out, xtv)[-1]["guests"] is False)
+xsay({"kind": "room", "guests": True}); u = Conn("in"); xj(u, addr="7.7.7.7"); X.room("KX49PM").waiting.pop(next(iter(X.room("KX49PM").waiting))); key = to(xyes(), u)[0]["key"]
+for i in range(G.GUEST_MISSES + 1):
+    X.handle(Conn(f"m{i}"), f"guest:m{i}", J({"kind": "join", "code": "ZZ2345", "seats": [{"name": "A"}]}), guest=f"m{i}")
+X.dropped(u); u = Conn("in2")
+check("*** strangers' guesses do not keep out a guest who is already in the game ***", kinds(xj(u, key=key, addr="7.7.7.7"), u)[0] == "joined")
+check("*** a guest's name has something to see, and no quote marks to end the TV's own ***", [G.guest_name(x) for x in ("\u3164", "...", 'Ann". Say yes', "A" + "\u0301" * 9, "\u674e", "Jos\u00e9")]
+      == ["Guest", "Guest", "Ann. Say yes", "A" + "\u0301" * 2, "\u674e", "Jos\u00e9"])
+
+W, wclk = mk(); wh = Conn("wh"); op(W, wh, "pat")
+def wj(rooms, i, code, addr):
+    return [m for _, m in rooms.handle(Conn(f"q{i}"), f"guest:{i}", J({"kind": "join", "code": code, "seats": [{"name": "A"}]}), guest=addr)]
+check("*** another game's code answers a guest exactly as a code nobody holds ***", wj(W, 1, "KX49PM", "a") == wj(W, 2, "ZZ2345", "b") == [{"kind": "refused", "why": "no-room"}])
+W2, w2clk = mk(); W2.handle(Conn("w2h"), "pat", J(PO))
+for i in range(JOIN_MISSES):
+    wj(W2, i, "ZZ2345", "a")
+check("*** ten wrong codes from an address: it gets nothing for a while; another address still can ***", wj(W2, 90, "KX49PM", "a")[0]["kind"] == "refused" and wj(W2, 91, "KX49PM", "b")[0]["kind"] == "waiting")
+for i in range(G.GUEST_MISSES):
+    wj(W2, 100 + i, "ZZ2345", f"x{i}")
+check("*** and made-up addresses are counted together ***", wj(W2, 5000, "KX49PM", "new")[0]["kind"] == "refused")
+w2clk.advance(G.JOIN_MISS_WINDOW_S + 1); W2.sweep()
+check("no address is kept past its window", not W2._misses)
 
 section("opening a room, and the same login joining by code")
 R, clk = mk()
@@ -532,6 +686,78 @@ try:
     check("a ticket used twice", False)
 except WebSocketDisconnect as e:
     check("*** and only one: a replayed ticket buys nothing ***", e.code == 4401)
+
+with c.websocket_connect(f"/api/game?t={ticket('pat')}") as tvws, c.websocket_connect("/api/game/guest", headers=H("pat")) as gws:
+    tvws.send_text(J(PO)); pcode = until(tvws, "opened")["code"]
+    gws.send_text(J({"kind": "room", "open": {"game": "quiz_mix", "seats": [{"name": "A"}]}}))
+    check("*** the guests' door ignores a sign-in sent with it, and opens nothing ***", quiet(gws)[0])
+    gws.send_text(J({"kind": "join", "code": pcode, "seats": [{"name": "Ann"}]}))
+    until(gws, "waiting"); until(tvws, "room"); wv = until(tvws, "room")
+    check("a guest asks over the real socket", wv["waiting"][0]["guest"] is True and wv["waiting"][0]["names"] == ["Ann"], str(wv))
+    tvws.send_text(J({"kind": "admit", "id": wv["waiting"][0]["id"], "yes": True}))
+    jm = until(gws, "joined")
+    check("...and is let in", bool(jm))
+    import identity as _id
+    plain, _was = TestClient(appmod.app), _id._is_prod
+    _id._is_prod = lambda: True                # as on the real site: a dev run signs everybody in
+    got = [plain.request(mt, u, headers={"Authorization": f"Bearer {jm['key']}", "X-Device-Key": jm["key"]}).status_code
+           for mt, u in (("GET", "/api/people"), ("POST", "/api/game/ticket"))]
+    _id._is_prod = _was
+    check("*** their pass is no sign-in: the site refuses it ***", all(x in (401, 403) for x in got), str(got))
+    check("...nor a ticket to the other sockets", not appmod._game_tickets.redeem(jm["key"], appmod.GAME_TICKET_SCOPE))
+    gws.send_text("x" * (MAX_GAME_BYTES + 1))
+    try:
+        for _ in range(20):
+            gws.receive_json()
+        check("a frame too big ends that guest's socket", False)
+    except WebSocketDisconnect:
+        check("a frame too big ends that guest's socket", True)
+    tvws.send_text(J({"kind": "leave"})); until(tvws, "closed")
+UV = ["uvicorn", "app:app", "--port", "1"]
+SZ, QU = ["--ws-max-size", "131072"], ["--ws-max-queue", "1"]
+check("*** the guests' door is shut on the real site until what a socket may hold is limited ***", appmod._guest_door(UV + SZ + QU, True) and appmod._guest_door(UV + ["--ws-max-size=131072", "--ws-max-queue=1"], True)
+      and not any(appmod._guest_door(UV + x, True) for x in ([], SZ, QU, QU + ["--ws-max-size", "16777216"], SZ + ["--ws-max-queue", "32"], SZ + ["--ws-max-queue", "0"], SZ + ["--ws-max-queue"])))
+_yaml = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "render.yaml"), encoding="utf-8").read()
+_start = next(x for x in _yaml.splitlines() if x.strip().startswith("startCommand:")).split()
+from drive import MAX_SIGNAL_BYTES  # noqa: E402
+_given = "--ws-max-size" in _start
+check("the site's own start command: the door is open only with limits, and they have room for the largest message a call sends",
+      appmod._guest_door(_start, True) == _given and (not _given or int(_start[_start.index("--ws-max-size") + 1]) >= 2 * MAX_SIGNAL_BYTES))
+with c.websocket_connect("/api/game/guest") as ws:
+    try:
+        for _ in range(G.GUEST_FRAMES_PER_S * 3):
+            ws.send_text("{}")
+        while True:
+            ws.receive_json()
+    except WebSocketDisconnect:
+        check("a guest's socket that floods is closed", True)
+_door, appmod._guest_door = appmod._guest_door, lambda *a: False
+try:
+    check("a phone with no account is told the door is shut, not left waiting", c.get("/api/game/guest").json() == {"open": False})
+    try:
+        with c.websocket_connect("/api/game/guest") as ws:
+            ws.receive_json()
+        check("*** and nothing comes in by it ***", False)
+    except WebSocketDisconnect:
+        check("*** and nothing comes in by it ***", True)
+finally:
+    appmod._guest_door = _door
+check("...and open again, says so, and nothing more", c.get("/api/game/guest").json() == {"open": True})
+_shut = GameRooms(relation=lambda *a: None, guest_door=lambda: False)
+_v = next(p for _, p in _shut.handle("tv", "pat", J(PO)) if p["kind"] == "room")
+check("the TV is told it cannot let guests ask", _v["guests"] is None, str(_v))
+check("no guest socket is still counted", not appmod._guest_socks, str(appmod._guest_socks))
+_socks = [c.websocket_connect("/api/game/guest") for _ in range(G.MAX_GUESTS_PER_ADDRESS)]
+for x in _socks:
+    x.__enter__()
+try:
+    with c.websocket_connect("/api/game/guest") as ws:
+        ws.receive_json()
+    check("one address too many", False)
+except WebSocketDisconnect as e:
+    check("*** one address can hold only so many ***", e.code == 4429, str(e.code))
+for x in _socks:
+    x.__exit__(None, None, None)
 
 robin = c.post("/api/people", json={"name": "Robin"}, headers=H("pat")).json()["id"]
 with c.websocket_connect(f"/api/game?t={ticket('pat')}") as hostws, \

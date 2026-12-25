@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Use your phone as the controller for a game on the TV: roll, choose answers, and see your own stars.">
+<meta name="robots" content="noindex">
+<title>Phone controller — Nimrod</title>
+<link rel="icon" type="image/svg+xml" href="/design-assets/nimrod-mark-favicon.svg">
+<link rel="stylesheet" href="./layers.css">
+<link rel="stylesheet" href="./modules.css">
+<style>
+  /* Theme variables only. Big buttons: this is held in one hand while looking at the TV. */
+  html, body { margin:0; min-height:100%; background:var(--bg); color:var(--text);
+    font:18px/1.4 var(--font, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif); }
+  #app { box-sizing:border-box; padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 12px); }
+  .pad { max-width:560px; margin:0 auto; min-height:calc(100dvh - 60px); display:flex; flex-direction:column; gap:14px; }
+  .pad h1 { font-size:1.3rem; margin:0; }
+  .pad p { margin:0; }
+  .pad header { display:flex; justify-content:space-between; gap:1em; font-size:1.2rem; }
+  .pad-line { font-size:1.35rem; font-weight:700; color:var(--text-strong, var(--text)); overflow-wrap:anywhere; }
+  .pad form { display:grid; gap:14px; }
+  .pad label { display:grid; gap:4px; }
+  .pad input { min-height:52px; font:inherit; padding:0 12px; border-radius:10px; border:2px solid var(--border); background:var(--surface); color:var(--text); box-sizing:border-box; width:100%; }
+  .pad [data-code] { letter-spacing:.15em; text-transform:uppercase; }
+  .pad-buttons { flex:1; display:grid; gap:12px; align-content:center; grid-auto-rows:minmax(72px, auto); }
+  /* The site's button (modules.css). The rows make it big enough for a thumb, and a long answer wraps. */
+  .pad .wg-btn { display:grid; place-items:center; padding:8px 18px; line-height:1.2; white-space:normal; text-decoration:none;
+    touch-action:manipulation; overflow-wrap:anywhere; }
+  .pad .wg-btn[data-press], .pad .wg-btn[type="submit"] { border-color:var(--accent); }
+</style>
+<!-- (row 2.164, 2026-10-31) the look this page last settled on, painted before it is drawn (theme_boot.js) -->
+<script src="theme_boot.js" data-theme-page="stored"></script>
+</head>
+<body>
+<div id="app"></div>
+<script src="load_watch.js"></script>
+<script type="module">
+  import { applyTheme, getStoredTheme, resolveThemeId } from './theme.js';
+  import { mountPadPage } from './pad_page.js';
+  applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
+  mountPadPage(document.getElementById('app'))
+    .then((page) => { window.__pad = page; })
+    .catch((err) => { console.error('pad: failed to start', err); });
+</script>
+<!-- live and beta (2026-10-14): a small banner along the top while this page is beta (modules_catalog.js PAGE_STAGES). -->
+<script type="module">import { mountBetaBanner } from './beta.js'; mountBetaBanner({ page: 'pad.html' });</script>
+</body>
+</html>

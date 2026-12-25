@@ -154,8 +154,8 @@ try {
   // =====================================================================================
   section('the wire, from this end: a fixed list of kinds, a size cap, a code people can type');
   {
-    check('*** the kinds are the server\'s seven, and none is a drive verb or a signal ***',
-      GAME_KINDS.join() === 'room,join,admit,turn,answer,leave,ping' && !GAME_KINDS.some((k) => ['verb', 'signal', 'select', 'offer'].includes(k)));
+    check('*** the kinds are the server\'s nine, and none is a drive verb or a signal ***',
+      GAME_KINDS.join() === 'room,join,admit,turn,answer,leave,ping,show,press' && !GAME_KINDS.some((k) => ['verb', 'signal', 'select', 'offer'].includes(k)));
     check('a message of any other kind is never sent', sendable({ kind: 'verb', verb: 'select' }) === null && sendable({ type: 'signal' }) === null);
     check(`a message over ${MAX_GAME_BYTES} bytes is never sent`, sendable({ kind: 'join', code: 'KX49PM', seats: [{ name: 'x'.repeat(MAX_GAME_BYTES) }] }) === null);
     check('codes: read as typed, shown in two halves', normalizeCode(' kx4-9pm ') === 'KX49PM' && normalizeCode('KX49P0') === ''
