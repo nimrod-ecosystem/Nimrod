@@ -250,6 +250,19 @@ try {
     }
     check('*** every game in the pool comes up ***', Object.keys(seen).length === MINI_GAMES.length, Object.keys(seen).join());
   }
+  section('a finished game is counted for each player');
+  {
+    const rows = {}, asked = [];
+    const r = P({ rounds: 1, players: [{ kind: 'self' }, { kind: 'person', id: 'x', name: 'Xi' }, { kind: 'guest', name: 'Gus' }] }, {
+      extra: { personId: 'me', makeState: () => liveRow(), makePersonState: (id, k) => { asked.push(id); return (rows[`${id}:${k}`] ||= liveRow()); } } });
+    const at = (id) => rows[`${id}:unlockables`]?.get()?.counts?.party_board;
+    for (let i = 0; i < 200 && r.probe().g?.phase !== 'over'; i++) { r.publish(`${GAME}/${r.probe().stage === 'playing' ? 'back' : 'select'}`); r.timers.flush(); }
+    check('the game got to its end', r.probe().g?.phase === 'over');
+    await until(() => at('me') && at('x'), 2000);
+    check('*** one game each, on the row of each person who played ***', at('me')?.games === 1 && at('x')?.games === 1, JSON.stringify([at('me'), at('x')]));
+    check('...and nothing for a guest', asked.every((id) => id === 'me' || id === 'x'), asked.join());
+    r.inst.destroy();
+  }
   section('it fits');
   {
     const host = document.getElementById('host');

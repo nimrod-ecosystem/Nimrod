@@ -24,6 +24,7 @@ import { followPanelSpeaker } from '../speakers.js';
 import { createPlayWatch, PLAY_STATE_TOPIC } from '../game_start.js';
 import { ensureBrickFaceStyle } from '../brick_face.js';
 import { SYSTEM_TOPICS, verbTarget } from '../actions.js';
+import { createUnlockGate } from '../unlocks.js';
 import { ROUND_MS, miniGame, pickMiniGame } from '../mini_games.js';
 import { SCORE_TOPIC } from '../score_source.js';
 import { esc } from '../quiz_flow.js';
@@ -220,7 +221,7 @@ registerModule(
     function landed() { deal(); if (g.phase === 'after' && g.news?.stars) sound('star'); keep(); render(); say(line()); }
     function goOn() {
       next(g);
-      if (g.phase === 'over') sound('over');
+      if (g.phase === 'over') { sound('over'); countGame(); }
       keep(); render(); say(line());
     }
 
@@ -242,6 +243,23 @@ registerModule(
       } catch (err) {
         console.error(`${GAME}: challenge`, err);
         closeWith({ stars: 0, ended: 'left' });
+      }
+    }
+    /**
+     * What this game was, on each player's own row (unlocks.js; what a count earns is in unlockables.js). A guest has no row, and
+     * the unlock gate would use the dashboard's for one, so a guest is left out. Counts only: nothing here says what they are worth.
+     */
+    function countGame() {
+      if (typeof ctx.makeState !== 'function' || typeof ctx.makeEvents !== 'function' || typeof ctx.makePersonState !== 'function') return;
+      for (const p of g.players) {
+        const seat = seatOf(p, ctx.personId || null), id = seat.kind === 'self' ? ctx.personId : seat.id;
+        if (!id) continue;
+        let gate = null;
+        const fail = (err) => console.error(`${GAME}: unlocks`, err);
+        try {
+          gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState, personId: id });
+          gate.load().then(() => gate.played(GAME, { games: 1, stars: p.stars })).catch(fail).finally(() => gate.destroy());
+        } catch (err) { fail(err); gate?.destroy(); }
       }
     }
     /** A mini game keeps what it keeps for the screen's own person. Anybody else plays from a clean start, and leaves nothing on that person's rows. */
