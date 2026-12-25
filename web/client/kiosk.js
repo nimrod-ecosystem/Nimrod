@@ -74,6 +74,7 @@ import {
 import {
   SYSTEM_TOPICS, verbTopic, SWITCH_MODULE_TOPIC, QUICK_SWAP_TOPIC, NOTIFY_SPACE_TOPIC, verbsFor, verbTarget, CALL_CONTROL_TOPIC, CALL_CONTROLS_TOPIC,
   PANEL_LIST_TOPIC, PLACE_MODULE_TOPIC, CALL_HANGUP_TOPIC, CALL_OUTGOING_TOPIC, EDIT_PANEL_TOPIC,
+  CONVERSATION_SET_TOPIC,
 } from './actions.js';
 // 2026-10-02: a call to a screen with no Call panel rings a notice here, and the call it answers is hosted
 // over the panels by the Call module (`openCallView`). `CALL_ENDED` is that module's own "the call is over".
@@ -152,7 +153,7 @@ import { mountWantsToSay, WANTS_FIELDS } from './wants_to_say.js';   // (row 2.2
 import {
   attachSpeech, speechOptionsFrom, speechSwitchFrom, browserRecognizer, meansSomething, SPEECH_FIELDS, SPEECH_ON_FIELDS,
   SPEECH_ACTIONS, NEAR_MISS_ACTIONS, SPEECH_BINDINGS, SPEECH_DEVICE, PHRASES, ROUTES, spokenTable,
-  moduleVoiceTable, SPEECH_GRAMMAR_TOPIC, speechOpenMsFrom, HEARING_TOPIC,
+  moduleVoiceTable, SPEECH_GRAMMAR_TOPIC, speechOpenMsFrom, HEARING_TOPIC, CONVERSATION_TOPIC,
 } from './input_speech.js';
 import { attachCursorDrive } from './cursor_drive.js';
 import {
@@ -5212,7 +5213,7 @@ export async function mountKiosk(root, {
     'screen-lock', 'screen-lock-pin', 'screen-lock-state', 'set:screenRelockHours']);
   const ACCOUNT_ROW_IDS = new Set(['claude-page', 'search-page', 'reviews-page']);
   const PERSON_ROW_IDS = new Set(['history-place', 'game', 'controls', 'activity']);
-  const SCREEN_WHO_IDS = new Set(['who-pick', 'who-none', 'screen-players', ...PLAY_AS_FIELDS.map((f) => `set:${f.key}`),
+  const SCREEN_WHO_IDS = new Set(['conversation', 'who-pick', 'who-none', 'screen-players', ...PLAY_AS_FIELDS.map((f) => `set:${f.key}`),
     ...VOICE_OPEN_FIELDS.map((f) => `set:${f.key}`), 'set:booksOpen']);
   const CHOICE_ROW_IDS = new Set([`set:${CHOOSE_MODE_KEY}`, `set:${BAR_SCAN_FIELD.key}`, `set:${BETA_KEY}`]);
   const LEVEL_LOOK_IDS = new Set(['set:theme', 'set:panelSurface']);
@@ -6234,6 +6235,21 @@ export async function mountKiosk(root, {
     }
     return null;
   }
+  // *** CONVERSATION MODE, FROM THE MENU (row 2.776). *** Saying it needs the wake phrase, and a switch of its own needs a
+  // second switch; this row is what somebody with one switch can reach. It starts it or stops it, whichever it is not, on the
+  // topic the actions use. Starting closes the menu first: the panel being talked to would open behind it. Dimmed, saying
+  // why, where it cannot start (nothing listening, or an engine that hears only its own list).
+  function conversationItem() {
+    const on = !!speech?.conversing;
+    const cannot = on ? '' : !speech || speechStatus !== 'listening' ? 'it can start once this screen is listening for spoken commands'
+      : speech.canDictate?.() === false ? 'this screen can only hear its own commands, so it cannot start' : '';
+    return { kind: 'item', id: 'conversation', disabled: !!cannot, label: on ? 'Stop conversation mode' : 'Start conversation mode',
+      hint: cannot || (on ? 'on: listening without the wake phrase' : 'keep talking to your AI without the wake phrase'),
+      run: () => {
+        if (!speech?.conversing) menu.close();
+        bus.publish(CONVERSATION_SET_TOPIC, { on: 'toggle' });
+      } };
+  }
   // *** NO SPEECH PROGRAM ON THIS COMPUTER: SAY HOW TO GET ONE, AND OFFER THE NO-INSTALL CHOICE (DECISIONS 2026-10-07
   // item 3; nimrod_helper.js). *** Under the status row, two rows a person can press: the helper's page (a screen shows
   // its address and a code, page_links.js), and this browser's own voice typing, its row naming who receives the
@@ -6442,6 +6458,7 @@ export async function mountKiosk(root, {
       ...(dev.length || status ? [{ kind: 'heading', id: 'voice-head', label: 'Voice', ...t.voice(0) },
         ...(status ? [{ ...status, ...t.voice(0) }] : []),
         ...(listensHere ? noSpeechProgramItems() : []).map((it) => ({ ...it, ...t.voice(0) })),
+        ...(sw.on && listensHere ? [{ ...conversationItem(), ...t.voice(0) }] : []),
         ...dev.map((it) => ({ ...it, ...t.voice(0) })),
         ...((sw.on || subsOn) && listensHere ? voiceIdItems(r).map((it) => ({ ...it, ...t.voice(0) })) : [])] : []),
       // (2026-12-10) the account's speech checker, after this person's own rows (it is the account's, not theirs).
@@ -10078,6 +10095,10 @@ export async function mountKiosk(root, {
   }
   // The Voice section's status row follows the recogniser (listening / none on this screen).
   onVoiceChange = () => { try { if (!torn) menu.refresh(); } catch { /* a menu that cannot repaint is not a reason to stop */ } };
+
+  // ...and "Start / Stop conversation mode" its state: at a change only, not at each thing heard during one.
+  let convoShown = false;
+  offsScreen.push(bus.subscribe(CONVERSATION_TOPIC, (p) => { if ((p?.on === true) !== convoShown) { convoShown = p?.on === true; onVoiceChange?.(); } }));
 
   // ---- THE CURSOR -------------------------------------------------------------------
   // Shell-level rather than a module, because it draws on top of whichever module is under

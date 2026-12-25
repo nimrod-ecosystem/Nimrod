@@ -3599,6 +3599,19 @@ const toTab = (m, id) => {
       say('computer please quieter');
       check('*** voice: "computer please quieter" moves the master (speech -> input bus -> binding -> verb) ***',
         Math.abs(vk2.audio().master() - 0.8) < 1e-9, String(vk2.audio().master()));
+      // CONVERSATION MODE FROM THE MENU (row 2.776): one switch, next and select, starts it and stops it.
+      vk2.menu.open();
+      check('*** conversation mode: a row in the Voice tab, on the walk, for this screen ***',
+        item(vk2, 'conversation')?.label === 'Start conversation mode' && item(vk2, 'conversation')?.tab === 'voice'
+        && item(vk2, 'conversation')?.scope === 'screen' && walkTo(vk2, 'conversation'), JSON.stringify(item(vk2, 'conversation') || null));
+      vk2.menu.select();
+      check('*** ...one press starts it, and the menu is out of the way ***', vk2.speech()?.conversing === true && !vk2.menu.isOpen());
+      vk2.menu.open();
+      check('...the row says it is on, and the next press stops it', item(vk2, 'conversation')?.label === 'Stop conversation mode' && walkTo(vk2, 'conversation'));
+      vk2.menu.select();
+      check('*** ...stopped, the menu still open and saying so ***', vk2.speech()?.conversing === false && vk2.menu.isOpen()
+        && item(vk2, 'conversation')?.label === 'Start conversation mode');
+      vk2.menu.close();
       const plays = [];
       const offPlay = bus2.subscribe('word_games/play', (p) => plays.push(p));
       say('computer please play opposites');
