@@ -30,6 +30,7 @@ import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '..
 import { createGameTones } from '../game_tones.js';
 import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
   ensureStartStyle, startOverlayHtml } from '../game_start.js';
+import { esc } from '../quiz_flow.js';
 
 export const GAME = 'card_box';
 export const TITLE = 'The Card Box';
@@ -151,8 +152,7 @@ const CSS = `
 .cbx-drawer.cbx-lit b{color:var(--on-accent, var(--bg))}
 .cbx-drawer.cbx-lit .cbx-pull{background:var(--on-accent, var(--bg))}
 .cbx-drawer.cbx-hint{border-style:dashed;border-color:var(--text-strong, var(--text))}
-.cbx-btn{justify-self:center;min-height:48px;min-width:7em;padding:.2em 1em;border-radius:12px;border:3px solid var(--border);
-  background:var(--surface);color:var(--text-strong, var(--text));font:800 clamp(15px,2.6vmin,28px)/1.1 var(--font);cursor:pointer}
+.cbx-btn{justify-self:center}
 .cbx-bar{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;align-items:baseline;justify-content:center;min-height:2.2em}
 .cbx-say{margin:0;font-size:clamp(15px,2.4vmin,28px);font-weight:600;color:var(--text-strong, var(--text));text-align:center}
 .cbx-score{margin:0;font-size:clamp(14px,2.1vmin,24px);color:var(--text)}
@@ -169,7 +169,6 @@ function ensureStyle(doc) {
   el.textContent = CSS;
   (doc.head || doc.documentElement).append(el);
 }
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 registerModule(
   { type: GAME, title: TITLE, core: 'new', routesSound: true,
@@ -340,7 +339,7 @@ registerModule(
         mount.innerHTML = `<div class="cbx gs-host" data-cbx tabindex="0" aria-label="${TITLE}">`
           + '<div class="cbx-top"><div class="cbx-card" data-card><span data-word></span></div></div>'
           + '<div class="cbx-drawers" data-drawers></div>'
-          + '<button type="button" class="cbx-btn" data-press hidden>File it</button>'
+          + '<button type="button" class="gs-btn gs-small cbx-btn" data-press hidden>File it</button>'
           + '<div class="cbx-bar"><p class="cbx-say" role="status" aria-live="polite"></p><p class="cbx-score" data-score hidden></p></div>'
           + '<ol class="cbx-notes" data-notes aria-label="Filed in this box"></ol>'
           + '<div data-start-host></div></div>';

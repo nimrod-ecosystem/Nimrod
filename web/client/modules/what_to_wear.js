@@ -25,6 +25,8 @@ import { poolCharacter } from '../character_pool.js';
 import { figureParts } from '../avatar_figure.js';
 import { AVATAR_KEY, readAvatar } from '../avatar.js';
 import { createControlWalk } from '../control_walk.js';
+import { esc } from '../quiz_flow.js';
+import { ensureStartStyle } from '../game_start.js';
 
 export const TYPE = 'what_to_wear';
 
@@ -176,8 +178,6 @@ const CSS = `
 .wtw-why,.wtw-note{color:var(--text-muted, var(--text));font-size:.78em}
 .wtw-note,.wtw-take{margin:clamp(8px,2cqmin,20px) 0 0;font-size:clamp(14px,3.4cqmin,30px);line-height:1.3}
 .wtw-btns{display:flex;flex-wrap:wrap;gap:clamp(8px,2cqmin,18px);margin-top:clamp(10px,3cqmin,28px)}
-.wtw-btn{min-height:max(48px,9cqmin);padding:0 clamp(14px,3.4cqmin,34px);border-radius:clamp(10px,2cqmin,20px);border:max(2px,.5cqmin) solid var(--border);
-  background:var(--surface);color:var(--text-strong, var(--text));font:700 clamp(15px,3.8cqmin,34px)/1.15 var(--font);cursor:pointer;touch-action:manipulation}
 .wtw-btn.is-scan,.wtw-btn:focus-visible{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.5cqmin)}
 @container (max-aspect-ratio:1/1){
   .wtw-in{grid-template-columns:minmax(0,1fr);justify-items:center;align-content:center}
@@ -186,7 +186,6 @@ const CSS = `
   .wtw-btns{justify-content:center}
 }
 `;
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // A closed umbrella, held like a cane by the hand on the right (at 150, 188 in the figure's 200 x 320): point down.
 const UMBRELLA = '<g data-umbrella><path d="M153 178q0-14 12-14t12 14" fill="none" stroke="var(--text)" stroke-width="5" stroke-linecap="round"/>'
   + '<path d="M153 178V296" stroke="var(--text)" stroke-width="5" stroke-linecap="round"/>'
@@ -237,7 +236,7 @@ registerModule(
       if (a === 'sky') readIt();
     }
 
-    const btn = (a, label, v = '') => `<button type="button" class="wtw-btn" data-act="${a}"${v ? ` data-v="${esc(v)}"` : ''}>${esc(label)}</button>`;
+    const btn = (a, label, v = '') => `<button type="button" class="gs-btn gs-small wtw-btn" data-act="${a}"${v ? ` data-v="${esc(v)}"` : ''}>${esc(label)}</button>`;
     function figureHtml(a) {
       const mine = cfg.who !== 'thimble' && me;
       const look = mine ? figureParts(me).look : thimble.look;
@@ -293,6 +292,7 @@ registerModule(
     return {
       __probe: () => ({ asking, half, manual, reading: current(), lit: root?.querySelector('.is-scan')?.textContent || null }),
       init() {
+        ensureStartStyle(mount.ownerDocument || document);
         mount.innerHTML = `<style>${CSS}</style><div class="wtw" data-wtw><div class="wtw-in"></div></div>`;
         root = mount.querySelector('.wtw-in');
         walk = createControlWalk(root);

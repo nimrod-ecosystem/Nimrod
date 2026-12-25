@@ -25,6 +25,7 @@ import { readingMs } from '../advance.js';
 import { flashLimit } from '../flash_limit.js';
 import { GROUPS, LETTERS, LENGTH_MAX, OEWN_CREDIT, readHint, search, everydayIndex, dictionaryIndex, wordsOf, lettersIn,
   FOUND_KEY, cleanFound, addFound } from '../word_finder.js';
+import { esc } from '../quiz_flow.js';
 
 export const TYPE = 'word_finder';
 export const TITLE = 'What’s That Word?';
@@ -51,7 +52,6 @@ export const WORD_FINDER_SETTINGS = [
   ...walkLightFields(),
 ];
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const sentence = (s) => { const t = cap(String(s).trim()); return /[.!?]$/.test(t) ? t : `${t}.`; };
 /** "umbrella, hat, or raincoat". PURE. */

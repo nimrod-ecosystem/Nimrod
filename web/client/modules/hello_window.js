@@ -14,6 +14,7 @@
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { PLACES, knownPlaces, lookAt, whenWords, sayWords, placesFor, after, viewSvg, JUMPS } from '../hello_places.js';
+import { esc } from '../quiz_flow.js';
 
 export const TYPE = 'hello_window';
 export const TITLE = 'Hello from somewhere';
@@ -40,7 +41,6 @@ export const VERBS = Object.freeze({ next: `${TYPE}/next`, prev: `${TYPE}/prev`,
   right: `${TYPE}/east`, left: `${TYPE}/west`, up: `${TYPE}/breakfast`, down: `${TYPE}/midnight`, launch: `${TYPE}/hello` });
 export const VOICE = Object.freeze({ 'next town': 'right', 'last town': 'left', 'say hello': 'launch', 'breakfast time': 'up', midnight: 'down' });
 
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const OVER = Object.freeze({ dawn: 'the sky at dawn', day: 'daylight', dusk: 'the sky at dusk', night: 'night' });
 
 const CSS = `

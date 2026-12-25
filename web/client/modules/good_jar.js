@@ -15,6 +15,7 @@ import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { ensureBrickFaceStyle, paletteVar } from '../brick_face.js';
 import { KINDS, NOTE_MAX, newNote, notesIn, noteOfDay, createDraw, agoWords, dateWords } from '../good_jar.js';
+import { esc } from '../quiz_flow.js';
 
 export const TYPE = 'good_jar';
 export const TITLE = 'Good things jar';
@@ -33,7 +34,6 @@ const SETTINGS = [
   { key: 'sounds', label: 'Sounds', default: true, level: 'standard', onLabel: 'On', offLabel: 'Off' },
 ];
 
-const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const things = (n) => `${n} good thing${n === 1 ? '' : 's'}`;
 
 /** The jar with its notes in it. The heap is the same every time for the same number of notes, so nothing jumps about. */

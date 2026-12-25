@@ -294,6 +294,9 @@ const CSS = `
 .gs-btn{pointer-events:auto;min-height:max(56px,12cqmin);min-width:max(140px,30cqmin);padding:0 clamp(16px,4cqmin,48px);
   border-radius:clamp(12px,2.5cqmin,28px);border:max(3px,.7cqmin) solid var(--accent);background:var(--surface);
   color:var(--text-strong,var(--text));font:800 clamp(18px,6cqmin,64px)/1 var(--font);cursor:pointer}
+/* gs-small: the same button in a row of several, at a size where four or five fit; 48px is still an easy touch. */
+.gs-small{min-height:max(48px,8cqmin);min-width:0;padding:.2em clamp(12px,3cqmin,32px);border-width:max(2px,.5cqmin);
+  border-radius:clamp(10px,2cqmin,20px);font:700 clamp(15px,3.4cqmin,34px)/1.15 var(--font);touch-action:manipulation}
 .gs-btn[data-on="1"]{outline:max(3px,1cqmin) solid var(--scan-ring, var(--focus, var(--link)));outline-offset:max(2px,.5cqmin);
   box-shadow:0 0 0 max(2px,.5cqmin) var(--surface)}
 .gs-start.is-row{background:var(--surface);border-top:max(2px,.5cqmin) solid var(--border)}

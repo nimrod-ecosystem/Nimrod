@@ -24,7 +24,7 @@
 // line kept while the site was waking up would replace a door full of them.
 
 import { registerModule } from '../module.js';
-import { createScanBoard } from '../quiz_flow.js';
+import { createScanBoard, esc } from '../quiz_flow.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD, normalize } from '../input_speech.js';
 import { KINDS, KIND_NAMES, SETS, SET_IDS, dealTray, ownWords, surpriseLine, sentence, readKept } from '../fridge_magnets_words.js';
 
@@ -91,7 +91,6 @@ export function configOf(s = {}) {
   return c;
 }
 
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // A magnet is never quite straight. The lean comes from the word, so it does not jump when the panel is drawn again.
 const lean = (word, i) => { let h = i * 7; for (const ch of word) h = (h * 31 + ch.charCodeAt(0)) % 997; return ((h % 7) - 3) * 0.6; };
 

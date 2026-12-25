@@ -30,6 +30,8 @@ import { registerModule } from '../module.js';
 import { createControlWalk, walkVerbs } from '../control_walk.js';
 import { ensureBrickFaceStyle, paletteVar, PALETTE_SIZE } from '../brick_face.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD, normalize } from '../input_speech.js';
+import { esc } from '../quiz_flow.js';
+import { ensureStartStyle } from '../game_start.js';
 
 export const TYPE = 'greeting_card';
 export const TITLE = 'Make a Card';
@@ -189,7 +191,6 @@ export function cardSpoken(c) {
   return [c.to && `To ${c.to}.`, o.greeting, wordsOf(c), c.from && `From ${c.from}.`].filter(Boolean).join(' ');
 }
 
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
 
 /** The card itself, as markup, for the panel, the shelf and the printed page. PURE. */
 export function cardHtml(c, { small = false, colours = null } = {}) {
@@ -226,8 +227,6 @@ const CSS = CARD_CSS + `
 .gc-show{min-height:0;display:flex;align-items:center;justify-content:center;padding:0;border:0;background:none;color:inherit;font:inherit}
 .gc-tools{min-height:0;overflow:auto;display:flex;flex-direction:column;gap:max(6px,1.2cqmin);padding:max(4px,.8cqmin)}
 .gc-row{display:flex;flex-wrap:wrap;gap:max(6px,1.1cqmin);justify-content:center}
-.gc-btn{min-width:44px;min-height:44px;padding:.25em .7em;border:max(2px,.4cqmin) solid var(--border);border-radius:.4em;background:var(--surface);
-  color:var(--text);font:700 clamp(15px,3.4cqmin,34px)/1.15 var(--font);cursor:pointer;touch-action:manipulation}
 .gc-turn{display:flex;align-items:center;gap:.5em;width:100%;justify-content:space-between;text-align:start;border-color:var(--accent)}
 .gc-turn b{font-weight:800}
 .gc-turn .gc-next{font-weight:800;opacity:.8}
@@ -450,10 +449,10 @@ registerModule(
       const wasOpen = mount.querySelector('.gc-fold')?.open || false;
       const scroll = mount.querySelector('.gc-tools')?.scrollTop || 0;
       const kept = onShelf();
-      const turnBtn = (d, label, value, extra = '') => `<button type="button" class="gc-btn gc-turn" data-do="${d}" data-key="${d}"><span>${label}: <b>${value}</b>${extra}</span><span class="gc-next" aria-hidden="true">next ▸</span></button>`;
+      const turnBtn = (d, label, value, extra = '') => `<button type="button" class="gs-btn gs-small gc-btn gc-turn" data-do="${d}" data-key="${d}"><span>${label}: <b>${value}</b>${extra}</span><span class="gc-next" aria-hidden="true">next ▸</span></button>`;
       const dots = `<span class="gc-dots" aria-hidden="true">${['a', 'b', 'c'].map((k) => `<i style="background:${coloursOf(card.colours)[k]}"></i>`).join('')}</span>`;
       const shelfHtml = shelf.length ? `<p class="gc-head">On the shelf</p><div class="gc-shelf">${[...shelf].reverse().map((k) =>
-        `<button type="button" class="gc-btn" data-pick="${esc(k.id)}" data-key="k-${esc(k.id)}" aria-label="${esc(cardSpoken(k))}">${cardHtml(k, { small: true })}<span>${esc(OCC[k.occ].name)}${k.to ? `, ${esc(k.to)}` : ''}</span></button>`).join('')}</div>` : '';
+        `<button type="button" class="gs-btn gs-small gc-btn" data-pick="${esc(k.id)}" data-key="k-${esc(k.id)}" aria-label="${esc(cardSpoken(k))}">${cardHtml(k, { small: true })}<span>${esc(OCC[k.occ].name)}${k.to ? `, ${esc(k.to)}` : ''}</span></button>`).join('')}</div>` : '';
       mount.innerHTML = `<div class="gc nb-bricks"${big ? ' data-big' : ''}><div class="gc-in">
         <button type="button" class="gc-show" data-key="show" aria-label="${big ? 'The card. Press to go back to making it.' : 'The card. Press to show it big.'}"></button>
         <div class="gc-tools"${big ? ' hidden' : ''}>
@@ -467,11 +466,11 @@ registerModule(
             <label>Your own words <textarea name="own" rows="2" maxlength="${OWN_MAX}" placeholder="${esc(o.lines[card.line])}">${esc(card.own)}</textarea></label>
           </details>
           <div class="gc-row">
-            <button type="button" class="gc-btn" data-do="read" data-key="read">Read it</button>
-            <button type="button" class="gc-btn" data-do="big" data-key="big">Show it big</button>
-            <button type="button" class="gc-btn" data-do="${kept ? 'unkeep' : 'keep'}" data-key="keep">${kept ? 'Take it off the shelf' : 'Keep it'}</button>
-            ${cfg.print === 'show' ? '<button type="button" class="gc-btn" data-do="print" data-key="print">Print it</button>' : ''}
-            <button type="button" class="gc-btn" data-do="new" data-key="new">New card</button>
+            <button type="button" class="gs-btn gs-small gc-btn" data-do="read" data-key="read">Read it</button>
+            <button type="button" class="gs-btn gs-small gc-btn" data-do="big" data-key="big">Show it big</button>
+            <button type="button" class="gs-btn gs-small gc-btn" data-do="${kept ? 'unkeep' : 'keep'}" data-key="keep">${kept ? 'Take it off the shelf' : 'Keep it'}</button>
+            ${cfg.print === 'show' ? '<button type="button" class="gs-btn gs-small gc-btn" data-do="print" data-key="print">Print it</button>' : ''}
+            <button type="button" class="gs-btn gs-small gc-btn" data-do="new" data-key="new">New card</button>
           </div>
           ${shelfHtml}
         </div></div><span class="gc-say" role="status">${esc(note)}</span></div>`;
@@ -520,7 +519,7 @@ registerModule(
       __turn: () => { if (resting) { turn = (turn + 1) % Math.max(1, shelf.length); render(); } },
       init() {
         ensureBrickFaceStyle(doc);
-        ensureStyle(doc);
+        ensureStartStyle(doc); ensureStyle(doc);
         mount.addEventListener('click', onClick);
         mount.addEventListener('input', onInput);
         mount.addEventListener('change', onChange);

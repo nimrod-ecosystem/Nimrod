@@ -23,6 +23,7 @@
 
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk, walkVerbs } from '../control_walk.js';
+import { esc } from '../quiz_flow.js';
 
 export const TYPE = 'spell_it_out';
 export const TITLE = 'Spell It Out';
@@ -144,7 +145,6 @@ function ensureStyle(doc) {
   el.textContent = CSS;
   (doc.head || doc.documentElement).append(el);
 }
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 registerModule(
   { type: TYPE, title: TITLE, core: 'new',

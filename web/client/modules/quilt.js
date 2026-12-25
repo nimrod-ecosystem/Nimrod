@@ -119,8 +119,7 @@ const CSS = `
 .qlt .q-lit{fill:none;stroke:var(--text-strong, var(--text));stroke-width:2.4}
 .qlt .q-hint{fill:none;stroke:var(--accent);stroke-width:1.6;stroke-dasharray:1.5 1.5}
 .qlt .q-label{fill:var(--text);font:600 5px var(--font)}
-.qlt-btn{justify-self:center;min-height:48px;min-width:7em;padding:.2em 1em;border-radius:12px;border:3px solid var(--border);
-  background:var(--surface);color:var(--text-strong, var(--text));font:800 clamp(15px,2.6vmin,28px)/1.1 var(--font);cursor:pointer}
+.qlt-btn{justify-self:center}
 .qlt-bar{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;align-items:baseline;justify-content:center;min-height:2.2em}
 .qlt-say{margin:0;font-size:clamp(15px,2.4vmin,28px);font-weight:600;color:var(--text-strong, var(--text))}
 .qlt-score{margin:0;font-size:clamp(14px,2.1vmin,24px);color:var(--text)}
@@ -311,7 +310,7 @@ registerModule(
         mount.innerHTML = `<div class="qlt gs-host" data-qlt tabindex="0" aria-label="${TITLE}">`
           + '<svg class="qlt-main" data-main viewBox="0 0 150 100" role="img" aria-label="The pattern card and the quilt being sewn"></svg>'
           + '<svg class="qlt-swatches" data-swatches viewBox="0 0 72 24" role="img"></svg>'
-          + '<button type="button" class="qlt-btn" data-press hidden>Sew</button>'
+          + '<button type="button" class="gs-btn gs-small qlt-btn" data-press hidden>Sew</button>'
           + '<div class="qlt-bar"><p class="qlt-say" role="status" aria-live="polite"></p><p class="qlt-score" data-score hidden></p></div>'
           + '<div data-start-host></div></div>';
         root = mount.querySelector('[data-qlt]');

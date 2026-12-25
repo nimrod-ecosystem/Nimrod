@@ -13,6 +13,7 @@ import { registerModule } from '../module.js';
 import { createControlWalk } from '../control_walk.js';
 import { drawHowBig } from '../how_big_draw.js';
 import { RUNGS, LIGHT_YEAR, rungAt, onward, sizeWords, besideWords, rungWords } from '../how_big.js';
+import { esc } from '../quiz_flow.js';
 
 export const HB_TYPE = 'how_big';
 // Half a minute, argued: the words take about ten seconds to read and as long again to look, and the whole ladder up and back is
@@ -71,7 +72,6 @@ function ensureStyle(doc) {
   el.id = STYLE_ID; el.textContent = CSS;
   doc.head.append(el);
 }
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 /** The words beside the picture. PURE. */
 export function hbCard(at, cfg) {

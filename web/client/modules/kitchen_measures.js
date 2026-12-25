@@ -37,6 +37,7 @@
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD, normalize } from '../input_speech.js';
+import { esc } from '../quiz_flow.js';
 
 export const TYPE = 'kitchen_measures';
 
@@ -407,7 +408,6 @@ export const KITCHEN_SETTINGS = [
 ];
 
 // ---- the panel -----------------------------------------------------------------------------------------------------------
-const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const STYLE_ID = 'kitchen-measures-style';
 const STYLE = `.km{height:100%;overflow:auto;box-sizing:border-box;padding:10px 12px 16px;color:var(--text)}
 .km h2,.km h3{font-size:1rem;margin:12px 0 6px}

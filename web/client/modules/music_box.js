@@ -17,7 +17,7 @@
 import { registerModule } from '../module.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { createGameTones } from '../game_tones.js';
-import { createPlayWatch } from '../game_start.js';
+import { createPlayWatch, ensureStartStyle } from '../game_start.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { ensureBrickFaceStyle } from '../brick_face.js';
 import {
@@ -95,8 +95,6 @@ const CSS = `
 .mb-tooth[data-on="1"]{transform:translateY(-1.6px);transition:none}
 .mb-drum{cursor:pointer}
 .mb-buttons{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center}
-.mb-btn{min-height:48px;padding:.2em .9em;border-radius:12px;border:3px solid var(--border);touch-action:manipulation;cursor:pointer;
-  background:var(--surface);color:var(--text-strong, var(--text));font:800 clamp(15px, 2.4vmin, 26px)/1.1 var(--font)}
 .mb-btn:focus-visible,.mb-btn.is-scan{outline:4px solid var(--scan-ring, var(--focus, currentColor));outline-offset:2px}
 .mb-say{margin:0;min-height:1.6em;text-align:center;font-size:clamp(15px, 2.2vmin, 24px);color:var(--text)}
 `;
@@ -288,7 +286,7 @@ registerModule(
       __step: (dt) => step(dt),
       init() {
         const doc = mount.ownerDocument;
-        ensureBrickFaceStyle(doc); ensureStyle(doc);
+        ensureStartStyle(doc); ensureBrickFaceStyle(doc); ensureStyle(doc);
         const id = `mb-${String(ctx.instanceId || 'x').replace(/[^\w-]/g, '')}`;
         const holes = Array.from({ length: TEETH }, (_, t) => `<circle class="mb-hole" cx="${n2(LEFT + t * COL)}" r=".9"/>`).join('');
         const pegsHtml = Array.from({ length: TEETH }, (_, t) => `<circle class="mb-peg" cx="${n2(LEFT + t * COL)}" r="2.5" style="fill:var(--nb-${1 + (t % 5)});display:none"/>`).join('');
@@ -298,8 +296,8 @@ registerModule(
           + '<stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient></defs>'
           + `<g data-box></g><rect class="mb-brass mb-drum" data-drum/><rect data-shade fill="url(#${id})" pointer-events="none"/><g data-rows pointer-events="none">${Array.from({ length: SLOTS }, () => `<g>${holes}${pegsHtml}</g>`).join('')}</g>`
           + `<g data-comb pointer-events="none"></g></svg></div>`
-          + '<div class="mb-buttons"><button type="button" class="mb-btn" data-act="play"></button><button type="button" class="mb-btn" data-act="peg">Add a note</button>'
-          + '<button type="button" class="mb-btn" data-act="drum">Next drum</button><button type="button" class="mb-btn" data-act="clear" hidden></button></div>'
+          + '<div class="mb-buttons"><button type="button" class="gs-btn gs-small mb-btn" data-act="play"></button><button type="button" class="gs-btn gs-small mb-btn" data-act="peg">Add a note</button>'
+          + '<button type="button" class="gs-btn gs-small mb-btn" data-act="drum">Next drum</button><button type="button" class="gs-btn gs-small mb-btn" data-act="clear" hidden></button></div>'
           + '<p class="mb-say" role="status" aria-live="polite"></p></div></div>';
         const q = (s) => mount.querySelector(s);
         Object.assign(el, { root: q('[data-mb]'), name: q('[data-name]'), stage: q('[data-stage]'), svg: q('svg'), box: q('[data-box]'), drum: q('[data-drum]'),

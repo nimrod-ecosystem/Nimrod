@@ -172,8 +172,7 @@ const CSS = `
 .pp-pots{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.45rem;min-height:3rem}
 .pp-pot{width:clamp(28px,6.5vmin,56px);aspect-ratio:1;border-radius:50% 50% 42% 42%;border:3px solid var(--border);box-sizing:border-box}
 .pp-pot[data-lit="true"]{border-color:var(--text-strong, var(--text));outline:4px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:3px}
-.pp-btn{justify-self:center;min-height:48px;min-width:7em;padding:.2em 1em;border-radius:12px;border:3px solid var(--border);
-  background:var(--surface);color:var(--text-strong, var(--text));font:800 clamp(15px,2.6vmin,28px)/1.1 var(--font);cursor:pointer}
+.pnt-press{justify-self:center}
 .pp-bar{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;align-items:baseline;justify-content:center;min-height:2.2em}
 .pp-say{margin:0;font-size:clamp(15px,2.4vmin,28px);font-weight:600;color:var(--text-strong, var(--text))}
 .pp-score{margin:0;font-size:clamp(14px,2.1vmin,24px);color:var(--text)}
@@ -330,7 +329,7 @@ registerModule(
         mount.innerHTML = `<div class="pp gs-host" data-pp tabindex="0" aria-label="${TITLE}">`
           + '<div class="pp-stage"><svg class="pp-easel" viewBox="-6 -6 212 162" role="img"></svg><div class="pp-visitor" hidden></div></div>'
           + '<div class="pp-pots" role="img"></div>'
-          + '<button type="button" class="pp-btn" data-press hidden>Paint</button>'
+          + '<button type="button" class="gs-btn gs-small pnt-press" data-press hidden>Paint</button>'
           + '<div class="pp-bar"><p class="pp-say" role="status" aria-live="polite"></p><p class="pp-score" data-score hidden></p></div>'
           + '<div data-start-host></div></div>';
         root = mount.querySelector('[data-pp]');

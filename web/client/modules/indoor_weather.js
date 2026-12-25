@@ -23,6 +23,7 @@ import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { SOUNDS, SOUND_RATE, renderSound } from '../nature_sounds.js';
+import { ensureStartStyle } from '../game_start.js';
 
 export const TYPE = 'indoor_weather';
 export const TITLE = 'Indoor weather';
@@ -86,8 +87,6 @@ const CSS = `
 .iw-now{font-weight:700;color:var(--text-strong, var(--text));font-size:1.05rem}
 .iw-row{display:flex;flex-wrap:wrap;gap:.45rem;align-items:stretch}
 .iw-lab{flex-basis:100%;font-weight:700;color:var(--text-strong, var(--text))}
-.iw-btn{min-height:44px;min-width:44px;padding:.25em .75em;border-radius:10px;border:2px solid var(--border);background:var(--surface);color:var(--text-strong, var(--text));
-  font:700 1rem/1.15 var(--font);cursor:pointer}
 .iw-btn:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:2px}
 .iw-btn.is-scan{outline:4px solid var(--scan-ring, var(--focus, currentColor));outline-offset:2px}
 .iw-play{flex:1 1 100%;min-height:52px;font-size:1.15rem;border-width:3px;border-color:var(--text-strong, currentColor)}
@@ -164,7 +163,7 @@ registerModule(
     let loops = {};                   // the sounds going now: name -> what game_tones.js's loop() gave
     const offs = [];
     const $ = (q) => root.querySelector(q);
-    const btn = (act, html, cls = '') => `<button type="button" class="iw-btn ${cls}" data-act="${act}">${html}</button>`;
+    const btn = (act, html, cls = '') => `<button type="button" class="gs-btn gs-small iw-btn ${cls}" data-act="${act}">${html}</button>`;
 
     // ---- the sound ----------------------------------------------------------------------------------------------------
     /** Makes what is heard match the mix: `ms` is how long the change takes. A fade keeps its sounds, so a press can bring them back. */
@@ -259,7 +258,7 @@ registerModule(
 
     return {
       init() {
-        ensureStyle(doc);
+        ensureStartStyle(doc); ensureStyle(doc);
         const sound = ([k, s]) => btn(`snd:${k}`, `<span>${s.label}</span><span class="iw-bars" aria-hidden="true"><i></i><i></i><i></i></span><small></small>`, 'iw-snd');
         mount.innerHTML = `<div class="iw" role="group" aria-label="${TITLE}"><div class="iw-in"><div class="iw-pic">${pictureSvg()}</div><div class="iw-side">`
           + '<p class="iw-now" data-now role="status" aria-live="polite"></p>'

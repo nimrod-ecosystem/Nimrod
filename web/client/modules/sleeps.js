@@ -17,6 +17,7 @@
 import { registerModule } from '../module.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { HOLIDAY_DAY_IDS, holidayLabel, nextHoliday } from '../holiday_days.js';
+import { esc } from '../quiz_flow.js';
 
 export const SLEEPS_TYPE = 'sleeps';
 const holidayKey = (id) => `h_${id}`;
@@ -178,7 +179,6 @@ export function spokenFor(e, cfg, now = new Date()) {
 
 // --------------------------------------------------------------------------------------------- drawing
 
-const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const CSS_ID = 'sleeps-css';
 const CSS = `
 .slp{display:flex;flex-direction:column;gap:.6em;padding:.8em;height:100%;box-sizing:border-box;overflow:auto;color:var(--text)}
