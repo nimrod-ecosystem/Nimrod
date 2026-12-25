@@ -150,6 +150,9 @@ export const nameOf = (p) => p?.name || 'You';
 export const starWords = (n) => `${n} ${n === 1 ? 'star' : 'stars'}`;
 const listOf = (names) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names.at(-1)}`);
 
+/** What this game earned somebody (unlocks.js `played`), after the closing line: "Ann earned the Party hat!". '' for nothing. PURE. */
+export const earnedWords = (name, items = []) => (items.length ? `${name} earned the ${listOf(items.map((e) => e.label))}!` : '');
+
 /** The line for where the game is, shown and said. `challenge` is the words for what is about to be played. PURE. */
 export function lineFor(g, { challenge = '' } = {}) {
   const p = playerNow(g), you = !p?.name, who = nameOf(p);

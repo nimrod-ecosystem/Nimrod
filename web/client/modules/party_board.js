@@ -37,7 +37,7 @@ import './lighthouse.js';
 import './quick_change.js';
 import {
   TITLE, SIDE, BOARD, PLAYERS_MAX, ENDS, LENGTH, STARS_MAX, worthAt, starsFor, roundWords, SPACE_WORDS, PLAYS, PLAY_WORDS, playOf, cellOf, newGame, playerNow, roll, step, begin, finish, next, table,
-  nameOf, lineFor, gameFrom, starWords,
+  nameOf, earnedWords, lineFor, gameFrom, starWords,
 } from '../party_board.js';
 
 export const GAME = 'party_board';
@@ -253,7 +253,9 @@ registerModule(
      * What this game was, on each player's own row (unlocks.js; what a count earns is in unlockables.js). A guest has no row, and
      * the unlock gate would use the dashboard's for one, so a guest is left out. Counts only: nothing here says what they are worth.
      */
+    let earned = '';
     function countGame() {
+      const of = g; earned = '';
       if (typeof ctx.makeState !== 'function' || typeof ctx.makeEvents !== 'function' || typeof ctx.makePersonState !== 'function') return;
       for (const p of g.players) {
         const seat = seatOf(p, ctx.personId || null), id = seat.kind === 'self' ? ctx.personId : seat.id;
@@ -262,7 +264,10 @@ registerModule(
         const fail = (err) => console.error(`${GAME}: unlocks`, err);
         try {
           gate = createUnlockGate({ makeState: ctx.makeState, makeEvents: ctx.makeEvents, bus, makePersonState: ctx.makePersonState, personId: id });
-          gate.load().then(() => gate.played(GAME, { games: 1, stars: p.stars })).catch(fail).finally(() => gate.destroy());
+          gate.load().then(() => gate.played(GAME, { games: 1, stars: p.stars })).then((got) => {
+            if (dead || g !== of || !got?.length) return;
+            earned = `${earned} ${earnedWords(nameOf(p), got)}`.trim(); render();
+          }).catch(fail).finally(() => gate.destroy());
         } catch (err) { fail(err); gate?.destroy(); }
       }
     }
@@ -342,7 +347,7 @@ registerModule(
       const rows = g.players.map((p) => `<li${p === now && g.phase !== 'over' ? ' data-now' : ''}>${piece(p)} ${esc(nameOf(p))} <span>${p.stars} ★</span></li>`).join('')
         + (teams ? table(g).map((r) => `<li data-team>${esc(`${r.mark} ${r.name}`.trim())} <span>${r.stars} ★</span></li>`).join('') : '');
       return `<div class="pb-game"${g.players.length > 4 ? ' data-many' : ''}><div class="pb-board nb-bricks" role="group" aria-label="The board. ${esc(where)}">${BOARD.map(spaceHtml).join('')}`
-        + `<div class="pb-mid"><p class="pb-round">${roundWords(g)}</p><p class="pb-say" role="status" aria-live="polite">${esc(line())}</p>${dieHtml(g.die)}${go}</div></div>`
+        + `<div class="pb-mid"><p class="pb-round">${roundWords(g)}</p><p class="pb-say" role="status" aria-live="polite">${esc(g.phase === 'over' ? `${line()} ${earned}`.trim() : line())}</p>${dieHtml(g.die)}${go}</div></div>`
         + `<ul class="pb-table" aria-label="Stars">${rows}</ul></div>`;
     }
     const playHtml = () => `<div class="pb-play"><div class="pb-top"><p>${esc(line())}, for up to ${starWords(starsFor(gameOf(g.challenge).type === QUIZ ? cfg.questions : STARS_MAX, g.challenge?.worth))}</p>${button('leave', 'Leave this challenge')}</div><div class="pb-inner" data-inner></div></div>`;

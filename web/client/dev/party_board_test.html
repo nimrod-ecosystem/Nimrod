@@ -260,6 +260,7 @@ try {
     check('the game got to its end', r.probe().g?.phase === 'over');
     await until(() => at('me') && at('x'), 2000);
     check('*** one game each, on the row of each person who played ***', at('me')?.games === 1 && at('x')?.games === 1, JSON.stringify([at('me'), at('x')]));
+    check('what was earned is said by name, and nothing is said for nothing', R.earnedWords('Ann', [{ label: 'Party hat' }, { label: 'Brick star' }]) === 'Ann earned the Party hat and Brick star!' && R.earnedWords('Ann') === '');
     check('...and nothing for a guest', asked.every((id) => id === 'me' || id === 'x'), asked.join());
     r.inst.destroy();
   }
