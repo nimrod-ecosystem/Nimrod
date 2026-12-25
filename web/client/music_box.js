@@ -4,7 +4,8 @@
 // there are two empty ones to put pegs in. The panel is modules/music_box.js.
 //
 //   * A DRUM is `{ id, name, stepMs, scale, steps, at }`: `at[step]` is the list of teeth plucked at that step (0 to TEETH - 1).
-//   * EVERY TUNE IS OUT OF COPYRIGHT BY A LONG WAY: Brahms 1868, Beethoven 1824, Pierpont 1857, and two folk tunes. They are written
+//   * EVERY TUNE IS OUT OF COPYRIGHT BY A LONG WAY: Brahms 1868, Beethoven 1824, Pierpont 1857,
+//     Twinkle's tune in print by the 1760s, and Row Your Boat's by the 1880s. They are written
 //     here as note names and lengths, so nothing was copied from anybody's recording or file.
 //   * MY DRUMS USE FIVE NOTES OF THE SCALE (C D E G A), the ones that sound well together in any order. So there is no wrong peg.
 
