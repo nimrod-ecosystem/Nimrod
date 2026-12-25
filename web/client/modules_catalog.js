@@ -1286,8 +1286,8 @@ export const CATALOG = [
     use: 'answer',
     lead: 'A town at dusk: lay a plank to the next roof, and somebody lights the lamp.',
     needs: 'Nothing. The town, the people and the sounds are built in.',
-    why: 'One switch can play, and it cannot be lost: a plank that does not reach falls away and the next one starts. At the easy '
-      + 'levels a little short still counts, or the plank can stop by itself in the right place. Each lamp is a note of an old tune.',
+    why: 'One switch can play, and it cannot be lost: a plank that does not reach falls away and the next one starts. '
+      + 'Too long tips, except on Very easy, where any plank that reaches holds; or the plank can stop by itself in the right place. Each lamp is a note of an old tune.',
   },
   // game jam (2026-12-25): Switchboard.
   {

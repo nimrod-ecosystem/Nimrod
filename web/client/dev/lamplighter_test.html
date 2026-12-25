@@ -38,7 +38,7 @@ import { MODULE_CATEGORIES } from '../library.js';
 import { PLAY_STATE_TOPIC, START_LINES } from '../game_start.js';
 import { SCORE_TOPIC } from '../score_source.js';
 import { CHARACTER_POOL } from '../character_pool.js';
-import { LEVELS, LEVEL_IDS, TUNES, LAMP_COUNTS, BACK_MS, NOTE_MS, newTown, lampsOf, ahead, lengthAt, judge, press, step, doneMs, walkerX, standAt } from '../lamplighter.js';
+import { LEVELS, LEVEL_IDS, TUNES, LAMP_COUNTS, BACK_MS, NOTE_MS, newTown, lampsOf, START_LEVEL, ahead, lengthAt, judge, press, step, doneMs, walkerX, standAt } from '../lamplighter.js';
 import { GAME, TITLE, VERBS, VOICE, DEFAULTS, statusFor } from '../modules/lamplighter.js';
 
 const out = document.getElementById('results');
@@ -105,12 +105,14 @@ try {
       for (g.at = 0; ahead(g); g.at++) {
         const a = ahead(g); gaps.add(a.gap); roofs.add(a.roof);
         ok &&= a.gap >= L.gap[0] && a.gap <= L.gap[1] && a.roof >= L.roof[0] && a.roof <= L.roof[1];
-        ok &&= judge(g, a.mark).result === 'holds' && judge(g, a.mark).star && a.max >= a.mark;
+        ok &&= judge(g, a.mark).result === 'holds' && judge(g, a.mark).star && a.max >= a.mark && a.mark < a.gap + a.roof && (!g.at || a.gap !== g.last);
+        g.last = a.gap;
       }
     }
-    check(`${L.label}: every gap and roof is within the level, both ends turn up, and the gold mark can be reached and holds`, ok
+    check(`${L.label}: every gap and roof is within the level, both ends turn up, no gap is the one before it, and the gold mark can be reached and holds`, ok
       && gaps.size === L.gap[1] - L.gap[0] + 1 && roofs.size === L.roof[1] - L.roof[0] + 1, J([[...gaps], [...roofs]]));
   }
+  check('*** too long costs something from Easy up, which is where a new player starts; Very easy lets any reach hold ***', LEVEL_IDS.every((l) => LEVELS[l].longOk === (l === 1)) && START_LEVEL === 2);
   check('each level up is faster', LEVEL_IDS.every((l) => l === 1 || LEVELS[l].speed > LEVELS[l - 1].speed));
   check('a town has the lamps asked for, and 8 for anything else', LAMP_COUNTS.every((c) => lampsOf(newTown({ lamps: c })) === c) && lampsOf(newTown({ lamps: 'x' })) === 8);
   check('the first lamp is already lit, the rest are dark', newTown({}).towers.every((t, i) => t.lit === (i === 0)));
@@ -130,11 +132,23 @@ try {
     check('hard: past the far side of the roof tips', judge(g, a.gap + a.roof + 1).result === 'long' && judge(g, a.gap + a.roof).result === 'holds');
   }
   {
+    const g = newTown({ level: 2, rand: seeded(5) }), fall = () => { press(g); const e = press(g)[0]; step(g, 5000); return e; };
+    press(g); while (g.len <= ahead(g).gap + ahead(g).roof) step(g, 50);
+    check('*** easy: let it grow as long as you like, and it tips ***', press(g)[0] === 'long' && g.spare === 2); step(g, 5000);
+    check('three planks fall: the spares are gone', fall() === 'short' && !g.helped && fall() === 'short' && g.spare === 0 && g.helped);
+    press(g);
+    check('...so the neighbors steady the next: a press does not spoil it', press(g).length === 0 && g.phase === 'grow');
+    for (let k = 0; k < 400 && g.phase === 'grow'; k++) step(g, 50);
+    check('*** ...it stops by itself on the roof, with no star ***', g.phase === 'lay' && g.len === ahead(g).gap + 1 && g.stars === 0);
+    for (let k = 0; k < 400 && g.phase !== 'ready'; k++) step(g, 50);
+    check('...for that gap only', g.at === 1 && !g.helped && g.spare === 0);
+  }
+  {
     const g = newTown({ level: 1, rand: seeded(5) });
     press(g); const ev = press(g);
     check('*** a plank laid too soon falls, nothing is lost, and the same roof is there again ***', ev[0] === 'short' && g.phase === 'slip');
     step(g, 5000);
-    check('...by itself, with no press', g.phase === 'ready' && g.at === 0 && g.lit === 0);
+    check('...by itself, with no press', g.phase === 'ready' && g.at === 0 && g.lit === 0 && g.spare === null);
     press(g); while (g.len < ahead(g).mark) step(g, 50);
     press(g);
     check('a press while somebody is walking does nothing', (step(g, 400), g.phase === 'walk') && press(g).length === 0 && g.phase === 'walk');
@@ -183,8 +197,10 @@ try {
     check('...with a star for the gold mark', r.p().game.stars === 1 && r.host.querySelectorAll('.ll-star[data-out="1"]').length === 1);
     check('...on the score contract', r.scores.at(-1)?.value === 1);
     check('...somebody from the pool in the window, not the one carrying the light', r.p().cast.every((c) => CHARACTER_POOL.some((k) => k.id === c)) && new Set(r.p().cast).size === 9);
-    for (let k = 0; k < 7; k++) cross(r, (g) => g.len >= ahead(g).gap);
+    check('three spare planks are drawn', r.host.querySelectorAll('[data-have]').length === 3);
+    for (let k = 0; k < 7; k++) cross(r, (g) => g.len > ahead(g).gap);
     check('eight lamps: the town is lit', r.p().game.phase === 'done' && r.p().lamps === 8 && r.p().towns === 1, J(r.p().game.phase));
+    check('*** the most stars in a town is kept, and said ***', r.state.get().stats.stars === r.p().game.stars && /Most stars: \d/.test(r.host.querySelector('.ll-score').textContent) && !/most yet/.test(r.say()), r.say());
     check('...said, with the name of the tune', r.say().includes(r.p().game.tune.name));
     check('...one point, and the totals saved', r.points.peek().length === 1 && r.points.peek()[0].data.amount === 1 && r.state.get().stats.towns === 1);
     r.verb('select');
@@ -207,6 +223,17 @@ try {
     let k = 0; for (; k < 8 && r.p().game.phase !== 'done'; k++) cross(r);
     check(`${name}: the whole town is lit in ${k} gaps, none missed`, r.p().game.phase === 'done' && r.p().game.misses === 0 && k === lampsOf(r.p().game), J([k, r.p().game.phase, r.p().game.misses]));
     r.done();
+  }
+
+  {
+    const r = rig({ saved: { stats: { lamps: 41, towns: 3, stars: 2 } } });
+    r.verb('select'); for (let k = 0; k < 8; k++) cross(r);
+    check('*** more stars than before: said; and the old totals still count ***', /8 stars, your most yet/.test(r.say()) && J(r.state.get().stats) === J({ lamps: 49, towns: 4, stars: 8 }), r.say() + J(r.state.get().stats));
+    r.done();
+    const h = rig({ saved: { control: 'help', stats: { stars: 2 } } });
+    h.verb('select'); for (let k = 0; k < 8; k++) cross(h);
+    check('planks that stop by themselves do not count for it, and no spares are shown', h.state.get().stats.stars === 2 && !h.host.querySelector('[data-have]'));
+    h.done();
   }
 
   section('nobody pressing');
