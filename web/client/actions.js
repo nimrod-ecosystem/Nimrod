@@ -636,6 +636,9 @@ export const MODULE_VERBS = {
   book_club:     { next: 'book_club/next', prev: 'book_club/prev', select: 'book_club/select', back: 'book_club/back' },
   // the jam, round two (2026-12-25): the walk, and left and right straight to the last thing or the next.
   night_sky:     { next: 'night_sky/next', prev: 'night_sky/prev', select: 'night_sky/select', left: 'night_sky/backward', right: 'night_sky/onward', launch: 'night_sky/read' },
+  // What's That Word?: next / prev walk its buttons, select presses the lit one, launch opens the microphone for a description.
+  word_finder:   { next: 'word_finder/next', prev: 'word_finder/prev', select: 'word_finder/select', back: 'word_finder/back',
+                   launch: 'word_finder/listen' },
   didyouknow:    { next: 'didyouknow/next', prev: 'didyouknow/prev', select: 'didyouknow/select' },
   // row 2.772: How big is it? `select` goes up a size (one switch is enough), prev goes down.
   how_big:       { next: 'how_big/next', prev: 'how_big/prev', select: 'how_big/select' },

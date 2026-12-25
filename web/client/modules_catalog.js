@@ -723,6 +723,20 @@ export const CATALOG = [
     why: 'When a topic comes up again it says which earlier book had it, with the notes the club wrote about that one. Topics come '
       + 'from a checked list where there is one, and from whatever you add. You can ask for questions about a book from here too.',
   },
+  // 2026-12-24: from what is remembered about a word to the word.
+  {
+    type: 'word_finder',
+    stage: 'beta',
+    title: 'What’s That Word?',
+    group: 'practice',
+    use: 'touch',
+    lead: 'For the word on the tip of your tongue: say what you remember about it, and it offers the words it may be.',
+    needs: 'Nothing. The words are built in. To say it instead of typing, the screen’s microphone.',
+    why: '“It keeps the rain off you” finds the umbrella. A first letter helps, and so does how long the word is. With nothing to go '
+      + 'on, look around in the kitchen, the clothes or the animals until you see it. It says the word out loud, and keeps the last ones you found.',
+    note: 'It knows about 750 everyday words well. When none of them fit it looks in a whole dictionary, where the right word is less '
+      + 'often near the top. One switch works everything but the typing.',
+  },
   {
     type: 'bank',
     stage: 'beta',

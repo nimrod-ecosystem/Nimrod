@@ -36,7 +36,7 @@ CARRIES = frozenset({
     "dressup", "electronics", "fill_plate", "game_jam", "karaoke", "lamplighter", "lighthouse", "livecams", "music", "music_box", "name_that", "overlays", "photos", "play_objects", "pond",
     "postcard_train", "pressgame", "quests", "quick_change", "quiz_mix", "relay_run", "rhythm", "room", "scene", "scoreboard", "shader", "solitaire", "songofday",
     "sortbricks", "spelling", "sprint", "stackline", "switchboard", "think_games", "town", "trivia", "video_quiz", "village", "wallpaper",
-    "weather", "whodunit", "whoswho", "word_builder", "word_games", "word_hands", "word_trellis", "wordforge", "youtube",
+    "weather", "whodunit", "whoswho", "word_builder", "word_finder", "word_games", "word_hands", "word_trellis", "wordforge", "youtube",
 })
 # A setting whose NAME says it points at a device, a place, a person, words somebody wrote, or a secret.
 NOT_PLAIN = re.compile(
