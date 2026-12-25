@@ -417,6 +417,18 @@ export const CATALOG = [
       + 'a sticky note, or sit on the fridge or a desk. It can be read aloud. Change it by typing or, with no '
       + 'keyboard, by picking a ready-made note. Earlier notes can be put back for 30 days.',
   },
+  // row 2.771 (2026-12-24): from round two of the jam.
+  {
+    type: 'good_jar',
+    stage: 'beta',
+    title: 'Good things jar',
+    group: 'comfort',
+    use: 'touch',
+    lead: 'Put small good moments in a jar, and take an old one out to read again.',
+    needs: 'Nothing. Pick a ready-made line, or write your own.',
+    why: 'Good moments are easy to forget, and this keeps them with their dates. Left alone, it shows one note a day from an earlier day. '
+      + 'One switch can put a note in and take one out. There is no score and no reminder. A setting keeps the lid on, for a screen that visitors see.',
+  },
   // Row 2.37 item 5: an optional drawn avatar for a person ("kind of like Miis"), or a picture instead.
   {
     type: 'avatar',

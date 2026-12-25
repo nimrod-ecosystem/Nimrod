@@ -360,6 +360,7 @@ import './modules/brickbreaker.js';    // registers 'brickbreaker' (row 2.37 ite
 import './modules/rhythm.js';          // registers 'rhythm' (row 2.37 item 10)
 import './modules/brickdrop.js';       // registers 'brickdrop' (brick games, row 2.76: Brick Drop)
 import './modules/relay_run.js';       // registers 'relay_run' (row 2.754: Relay Run)
+import './modules/good_jar.js';   // row 2.771: Good things jar
 import './modules/lighthouse.js';      // registers 'lighthouse' (row 2.304, game jam: Little Lighthouse)
 import './modules/beanstalk.js';       // registers 'beanstalk' (game jam (2026-12-25): Beanstalk)
 import './modules/whodunit.js';        // registers 'whodunit' (Who Took the Pie?)

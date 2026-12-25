@@ -195,6 +195,8 @@ export const SUITES = [
   'brickdrop',
   // row 2.754 (2026-12-24): Relay Run and the things it earns.
   'relay_run',
+  // row 2.771 (2026-12-24): the Good things jar, from round two.
+  'good_jar',
   // row 2.304 (2026-12-24, game jam): Little Lighthouse.
   'lighthouse',
   // the game jam (2026-12-25): Beanstalk.
