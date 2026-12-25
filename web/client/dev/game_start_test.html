@@ -90,6 +90,9 @@ try {
       check('*** a game with its own line: while Start waits the overlay shows it, once to a screen reader, and the covered one is not seen ***',
         /computer is playing/.test(line?.textContent || '') && line.getAttribute('aria-hidden') === 'true'
           && getComputedStyle(box.querySelector('.zz-bar')).opacity === '0');
+      box.querySelector('[data-start-host]').hidden = true;
+      check('...and is seen once Start is pressed, in a game that hides the host with the button still in it', getComputedStyle(box.querySelector('.zz-bar')).opacity === '1');
+      box.querySelector('[data-start-host]').hidden = false;
       box.querySelector('[data-start-host]').innerHTML = '';
       check('...and is seen again once Start is pressed', getComputedStyle(box.querySelector('.zz-bar')).opacity === '1');
       box.remove();

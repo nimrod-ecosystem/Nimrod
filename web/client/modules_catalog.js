@@ -1325,6 +1325,40 @@ export const CATALOG = [
       + 'then from memory, then two people at once, each player at their own level. Say "the hat", touch it, let the light '
       + 'step through the choices for one switch, or answer yes or no. It waits for Start.',
   },
+  // game jam (row 2.767): three late entries.
+  {
+    type: 'quilt',
+    stage: 'beta',
+    group: 'practice',
+    use: 'answer',
+    lead: 'Fabrics light up one after another. One press sews the lit one into the quilt.',
+    needs: 'Nothing. The fabrics, the cards and the sounds are built in.',
+    why: 'One press is the whole game, so one switch can play. A fabric stays lit as long as the setting says, and comes round '
+      + 'again if it is missed. A wrong fabric costs nothing, and a hint shows after a few tries. The fabrics differ by pattern '
+      + 'as well as color. "Sew anything" has no card at all.',
+  },
+  {
+    type: 'card_box',
+    stage: 'beta',
+    title: 'The Card Box',   // title-casing the type would say "Card Box"
+    group: 'practice',
+    use: 'answer',
+    lead: 'File word cards into alphabet drawers: a light steps along them, and one press files the card.',
+    needs: 'Nothing. The words, the box and the sounds are built in.',
+    why: 'One switch can play, and nothing is lost: a wrong drawer hands the card back and says where it goes. The light '
+      + 'waits as long as you like on each drawer, and can show the right one. A full box lists every word, numbered.',
+  },
+  {
+    type: 'paint_pots',
+    stage: 'beta',
+    title: "Smudge's Studio",
+    group: 'practice',
+    use: 'answer',
+    lead: 'Paint a drawing one part at a time. The paint pots take turns, and one press paints with the lit one.',
+    needs: 'Nothing. The drawings and the paints are built in.',
+    why: 'One switch paints the whole picture, and no color is wrong. Each pot stays lit as long as the setting says, or a '
+      + 'setting paints with the next color on every press, with no waiting. A picture left half painted is there next time.',
+  },
   // row 2.767 (2026-12-24): the game jam and its vote.
   {
     type: 'game_jam',

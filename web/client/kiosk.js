@@ -365,6 +365,9 @@ import './modules/lamplighter.js';     // registers 'lamplighter' (the game jam,
 import './modules/switchboard.js';     // registers 'switchboard' (game jam: Switchboard)
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
+import './modules/quilt.js';            // registers 'quilt' (game jam: Patchwork Quilt)
+import './modules/card_box.js';         // registers 'card_box' (game jam: The Card Box)
+import './modules/paint_pots.js';       // registers 'paint_pots' (game jam: Smudge's Studio)
 import './modules/game_jam.js';        // registers 'game_jam' (row 2.767: the game jam and its vote)
 import './modules/bricks.js';          // registers 'bricks' (bricks module, row 2.76: every Nimrod part, one module)
 import './modules/brickbuilder.js';    // registers 'brickbuilder' (brick builder, 2026-10-09: make a model from Nimrod parts)

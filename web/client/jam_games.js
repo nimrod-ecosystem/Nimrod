@@ -22,6 +22,12 @@ export const JAM_GAMES = Object.freeze([
     line: 'Flip switches until every bulb glows. I checked 900 boards: all can be solved.' }),
   g({ type: 'quick_change', title: 'Quick Change', by: 'Thimble',
     line: 'I only ever move one thing behind the curtain. Tell me which, and I will hang it back up.' }),
+  g({ type: 'quilt', title: 'Patchwork Quilt', by: 'Lantern',
+    line: 'Pick the fabric when it lights up, and we will sew this quilt together.' }),
+  g({ type: 'paint_pots', title: "Smudge's Studio", by: 'Smudge',
+    line: "I drew the lines. You pick the colors, and there's no wrong one." }),
+  g({ type: 'card_box', title: 'The Card Box', by: 'Footnote',
+    line: 'Every word has a place. I keep the box; you pick the drawer.' }),
 ]);
 /** The person's own row (= web/server/game_jam.py VOTES_KEY): `{ votes: { <type>: true } }`. */
 export const VOTES_KEY = 'jam-votes';

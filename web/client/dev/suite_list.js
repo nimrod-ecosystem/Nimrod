@@ -209,6 +209,8 @@ export const SUITES = [
   'postcard_train',
   // Game jam (2026-12-24): Quick change (what changed behind the curtain?).
   'quick_change',
+  // row 2.767: three late game jam entries.
+  'quilt', 'card_box', 'paint_pots',
   // row 2.767 (2026-12-24): the game jam and its vote.
   'game_jam',
   // 2026-10-06: Quiz mix - every kind of question round by round, each player at their own level, on the shared draw.
