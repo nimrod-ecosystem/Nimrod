@@ -575,9 +575,9 @@ const toTab = (m, id) => {
       // (2026-12-13, note JJ 5, DELIBERATELY: "Do not disturb: when this screen's person is asked" (large / corner /
       // follow the notifications), at "The usual". One more of the old rows (78); the panel's lap is unchanged.)
       // (row 2.781, 2026-12-24, DELIBERATELY: "This panel's theme" on the panel's own tab, one more stop in the lap (17) and before
-      // Home (15); with "Keep this theme on this dashboard" and "Theme for the whole account" on the Theme tab, three old rows (81).)
-      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 17 stops (was every row: 81) ***',
-        lapStops.length === 17 && oldStops.length === 81 && lapStops.includes('set:instanceTheme') && oldStops.some((i) => i.id === 'ck:ckUrl') && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
+      // Home (15); with "Keep this theme on this dashboard" and "Theme for the whole account" on the Theme tab, three old rows (81); and "Use my theme everywhere it can", a fourth (82).)
+      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 17 stops (was every row: 82) ***',
+        lapStops.length === 17 && oldStops.length === 82 && lapStops.includes('set:instanceTheme') && oldStops.some((i) => i.id === 'ck:ckUrl') && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
         && oldStops.some((i) => i.id === 'set:dndCalls') && oldStops.some((i) => i.id === 'set:dndRing')
         && oldStops.some((i) => i.id === 'set:dndPicture') /* the Do not disturb picture */
         && oldStops.some((i) => i.id === 'set:nightTheme') /* after dark, another theme */

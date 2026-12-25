@@ -17,6 +17,8 @@
 <div id="summary">running…</div>
 <script type="module">
 import { mountKiosk } from '../kiosk.js';
+import { getManifest } from '../module.js';
+import '../modules_catalog.js';
 import { mountEmbeddedKiosk } from '../module_try.js';
 import { createProfilesClient } from '../profile.js';
 import { createState } from '../state.js';
@@ -26,6 +28,9 @@ import { createPanelThemes, panelThemeOf } from '../panel_theme.js';
 import '../modules/clock.js';
 import '../modules/trivia.js';
 import '../modules/word_hands.js';
+import '../modules/town.js';
+import '../modules/brickmosaic.js';
+import '../modules/board.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -86,6 +91,16 @@ try {
     check(`all ${Object.keys(THEMES).length} themes`, bad.length === 0, bad.join(', '));
   }
 
+  section('a module that has a look of its own and says how it follows the theme');
+  {
+    const decls = (t) => { const s = getManifest(t).settings; return typeof s === 'function' ? s() : s; };
+    for (const t of ['town', 'brickmosaic']) {
+      const f = decls(t).find((d) => d.themed !== undefined);
+      check(`${t}: "${f?.label}", and the value named is one of its choices`, !!f && f.options.some((o) => o.value === f.themed));
+    }
+    check('a board does not: somebody may find a word by its picture', !decls('board').some((d) => d.themed !== undefined));
+  }
+
   const profiles = createProfilesClient({ user: USER });
   const rowOf = (url) => createState({ url, user: USER });
   const write = async (url, patch) => { const h = rowOf(url); await h.load(); h.set(patch); await h.flush(); h.destroy(); };
@@ -100,13 +115,26 @@ try {
   const box = document.createElement('div'); box.style.cssText = 'position:relative;width:900px;height:620px'; document.body.append(box);
   const item = (k, id) => k.menu.items().find((i) => i.id === id);
 
+  section('a module with its own look, on a screen');
+  {
+    const t = await profiles.create('TEST-theme-levels-town', person);
+    const p = await profiles.addModule(t.id, 'town');
+    await write(profiles.stateURL(t.id, p.id), { townTheme: 'winter' }); await write(main, { theme: 'steampunk', themeEverywhere: true });
+    const e = await mountEmbeddedKiosk({ stage: box, user: USER, type: 'town', profileId: t.id });
+    const pic = () => [...box.querySelectorAll('.k-mod')].find((m) => m.childElementCount)?.innerHTML || '';
+    await sleep(1500); const mine = pic();
+    await write(main, { themeEverywhere: null }); await sleep(3000); const theirs = pic();
+    check('Town set to Winter by its maker shows my theme\'s town while the switch is on, and Winter\'s when it is off', mine.length > 500 && theirs.length > 500 && mine !== theirs && (await read(profiles.stateURL(t.id, p.id))).townTheme === 'winter');
+    e.destroy(); box.replaceChildren();
+  }
+
   for (const how of ['on Home and the Modules page', 'on a real screen']) {
     section(how);
     const real = how === 'on a real screen';
     await write(settingsURL, { theme: 'cozy', themeKeep: null, moduleDefaults: null, menuComplexity: 'advanced' });
     await write(profiles.stateURL(dash.id, one.id), { instanceTheme: null });
     await write(profiles.accountLookURL(), { theme: null });
-    await write(main, { theme: 'winter' });
+    await write(main, { theme: 'winter', themeEverywhere: null });
     let e = null, k = null;
     if (real) {
       const root = document.createElement('div'); root.style.cssText = 'position:absolute;inset:0'; box.append(root);
@@ -154,6 +182,26 @@ try {
     check('somebody with a theme of their own keeps it', k.shownTheme() === 'steampunk', k.shownTheme());
     await write(main, { theme: null });
     check('*** nobody has chosen: the account\'s theme ***', await until(() => k.shownTheme() === 'fall', 9000), k.shownTheme());
+    // One switch over all of them.
+    await write(main, { theme: 'steampunk' }); await write(settingsURL, { theme: 'cozy', themeKeep: true });
+    await write(profiles.stateURL(dash.id, one.id), { instanceTheme: 'ocean' });
+    check('(set up: a dashboard that keeps its theme, and a panel in another)', await until(() => k.shownTheme() === 'cozy' && v(mod(), '--bg') === bgOf('ocean'), 9000), k.shownTheme());
+    k.menu.setSubject?.(one.id);
+    const all = item(k, 'set:themeEverywhere');
+    check('the Theme tab has "Use my theme everywhere it can", the person\'s, off', !!all && all.tab === 'theme' && all.scope === 'person' && /No/.test(all.hint), JSON.stringify([all?.label, all?.scope, all?.hint]));
+    all?.run?.();
+    check('*** on: the person\'s theme, on the dashboard and on the panel ***', await until(() => k.shownTheme() === 'steampunk' && !v(mod(), '--bg'), 9000), `${k.shownTheme()} ${v(mod(), '--bg')}`);
+    check('...and the rows it stands in for are not offered', !item(k, 'set:instanceTheme') && !item(k, 'set:themeKeep'));
+    await sleep(900);
+    const kept = await read(settingsURL), pan = await read(profiles.stateURL(dash.id, one.id));
+    check('*** nothing saved was changed ***', kept.themeKeep === true && kept.theme === 'cozy' && pan.instanceTheme === 'ocean' && (await read(main)).themeEverywhere === true, JSON.stringify([kept.themeKeep, kept.theme, pan.instanceTheme]));
+    item(k, 'set:themeEverywhere')?.run?.();
+    check('*** off: every choice is back as it was ***', await until(() => k.shownTheme() === 'cozy' && v(mod(), '--bg') === bgOf('ocean'), 9000), `${k.shownTheme()} ${v(mod(), '--bg')}`);
+    // Nobody chose for this person: what is showing becomes theirs.
+    await write(main, { theme: null }); await sleep(2500);
+    item(k, 'set:themeEverywhere')?.run?.(); await sleep(900);
+    const became = await read(main);
+    check('no theme of their own yet: the one showing becomes it', became.theme === 'cozy' && became.themeEverywhere === true, JSON.stringify([became.theme, became.themeEverywhere]));
     try { (e || k).destroy(); } catch (err) { console.error(err); }
     check('nothing is left behind', !document.querySelector('[data-panel-theme]'));
     box.replaceChildren();

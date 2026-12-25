@@ -14,7 +14,7 @@ import { INPUTS_KEY } from './input_runtime.js';
 import { watchMyThemes } from './custom_themes.js';
 
 /** What a page's kiosk may read from, and write to, the person's row. */
-export const LOOK_KEYS = Object.freeze(['theme', 'panelSurface', 'panelGap']);
+export const LOOK_KEYS = Object.freeze(['theme', 'panelSurface', 'panelGap', 'themeEverywhere']);
 export const lookOf = (row) => Object.fromEntries(LOOK_KEYS.filter((k) => row && row[k] != null && row[k] !== '').map((k) => [k, row[k]]));
 
 /**

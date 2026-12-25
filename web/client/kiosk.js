@@ -247,6 +247,8 @@ import { mountSettings, resolveLevel, levelFieldItems, createLocalRow, LEVEL_ORD
 export const LOOK_ORDER = Object.freeze(['person', 'dashboard', 'screen', 'device', 'account']);
 /** (row 2.781) On a dashboard's row: it keeps its own theme, whoever is looking (`keptTheme`). */
 export const THEME_KEEP_KEY = 'themeKeep';
+/** (row 2.781) On the person's row: their theme wins over a kept dashboard, a panel's own and a maker's (`withMyTheme`). */
+export const THEME_EVERYWHERE_KEY = 'themeEverywhere';
 
 // *** THE BAR'S SIZE (Mike, 2026-11-08: "I need a way to resize the transport bar. It looks very small on the TV."). ***
 // One number for both bars (the plain `.k-controls` and a placed `.tb-bar`), as a CSS zoom (kiosk.css), so the buttons,
@@ -2808,6 +2810,60 @@ export async function mountKiosk(root, {
       },
     });
   }
+  // *** "USE MY THEME EVERYWHERE IT CAN" (row 2.781 part 2; Mike, 2026-12-25: "I don't feel like you want to have the pain in the
+  // butt as the end user of having to go through every, module that you download that someone else made"). *** One switch on the
+  // person's row, off by default. On, their theme shows on a dashboard that keeps its own, on a panel with a theme of its own,
+  // and in a module that has a look of its own and says how it follows the theme: a setting declared with `themed: <the value
+  // that follows>` (Town's "Which town"). LAID OVER, NEVER WRITTEN: turned off, every choice is as it was.
+  //   OFF BY DEFAULT, argued: FOR on, nobody meets another person's theme by surprise. AGAINST, and it decides it: a theme
+  //   somebody just picked for one panel would not show, and nothing would say why.
+  //   THE MAKER'S OPT-OUT IS SAYING NOTHING. A board keeps its own colors and pictures (somebody may find a word by its picture),
+  //   and a scene or a picture somebody chose to look at is what that panel is for, not how it looks.
+  function themeEverywhere() {
+    try { return ((embedded ? personLook?.get?.() : personRow) || {})[THEME_EVERYWHERE_KEY] === true; } catch { return false; }
+  }
+  function themedOver(type) {
+    const over = { [PANEL_THEME_KEY]: '' };
+    try {
+      let decls = getManifest(type)?.settings;
+      if (typeof decls === 'function') decls = decls();
+      for (const d of Array.isArray(decls) ? decls : []) if (d?.key && d.themed !== undefined) over[d.key] = d.themed;
+    } catch { /* a module whose settings do not read keeps its own look */ }
+    return over;
+  }
+  function withMyTheme(base, type) {
+    if (!base || typeof base.get !== 'function') return base;
+    const merged = () => (themeEverywhere() ? { ...(base.get() || {}), ...themedOver(type) } : base.get());
+    const subs = new Set();
+    const tell = () => { const row = merged(); for (const fn of [...subs]) { try { fn(row); } catch (err) { console.error('kiosk: a panel subscriber', err); } } };
+    const all = (withMyTheme.all ||= new Set());   // on the function: a panel can mount before a `const` here would be ready
+    all.add(tell);
+    return Object.assign({}, base, {
+      get: merged,
+      subscribe(fn) {
+        if (typeof fn !== 'function') return () => {};
+        subs.add(fn);
+        const off = base.subscribe?.(() => fn(merged()));
+        return () => { subs.delete(fn); try { off?.(); } catch { /* gone */ } };
+      },
+      destroy() { subs.clear(); all.delete(tell); return base.destroy?.(); },
+    });
+  }
+  /** The switch was turned: every panel hears its settings again. Nothing when it did not change. */
+  function syncThemeEverywhere() {
+    const on = themeEverywhere();
+    if (on === !!syncThemeEverywhere.was) return;
+    syncThemeEverywhere.was = on;
+    for (const tell of [...(withMyTheme.all || [])]) tell();
+  }
+  function setThemeEverywhere(on) {
+    const mine = lookRow();
+    if (typeof mine?.set !== 'function') return;
+    // Nobody chose a theme for this person yet: the one showing becomes theirs, or there would be nothing to use everywhere.
+    const own = ((embedded ? mine.get?.() : personRow) || {}).theme, now = shownTheme();
+    mine.set(on ? { [THEME_EVERYWHERE_KEY]: true, ...(!own && now ? { theme: now } : {}) } : { [THEME_EVERYWHERE_KEY]: null });
+    try { syncShownTheme(); menu.refresh(); } catch { /* the row's own subscribe re-applies it */ }
+  }
   function withTypeLayer(base, type) {
     if (!base || typeof base.get !== 'function') return base;
     const merged = () => {
@@ -2893,8 +2949,8 @@ export async function mountKiosk(root, {
     // nobody's name on it has none, and is as before.
     const sharedKeys = shareableKeys(getManifest(mod.type));
     const sharedRow = sharedKeys.size ? sharedModuleRow(mod.type) : null;
-    const state = automation.wrapState(mod.id, withFixedLayer(withSharedLayer(withTypeLayer(stateFor(rowKey), mod.type), sharedRow,
-      { keys: sharedKeys, dashboard: () => typeDefaults(mod.type), openSetup: (id) => sharedModuleRow(mod.type, id) }), mod.fixed),
+    const state = automation.wrapState(mod.id, withMyTheme(withFixedLayer(withSharedLayer(withTypeLayer(stateFor(rowKey), mod.type), sharedRow,
+      { keys: sharedKeys, dashboard: () => typeDefaults(mod.type), openSetup: (id) => sharedModuleRow(mod.type, id) }), mod.fixed), mod.type),
       { manifest: getManifest(mod.type) });
     // The talk board's words go through the history host too (history_place.js `route`, kind `select` only): the
     // site's log as always unless the person chose another place for them.
@@ -3432,7 +3488,7 @@ export async function mountKiosk(root, {
   function keptTheme() {
     let row;
     try { row = themeDoc().get() || {}; } catch { return null; }
-    return row[THEME_KEEP_KEY] === true && row.theme && !contrastFirst() ? row.theme : null;
+    return row[THEME_KEEP_KEY] === true && row.theme && !themeEverywhere() && !contrastFirst() ? row.theme : null;
   }
   function setThemeKeep(on) {
     const now = shownTheme();
@@ -3491,6 +3547,7 @@ export async function mountKiosk(root, {
       ...(!embedded && personInputs && personRow ? ['person'] : [])];
   }
   function syncShownTheme() {
+    syncThemeEverywhere();
     // The panel backgrounds follow with the theme (row 2.34): every caller of this is a swap or a change
     // to the showing dashboard's own settings.
     applyPanelSurface(settings.get());
@@ -5313,6 +5370,7 @@ export async function mountKiosk(root, {
   function rowScope(slot, it) {
     const id = String(it.id || '');
     if (id === ACCOUNT_THEME_ID) return 'account';
+    if (id === `set:${THEME_EVERYWHERE_KEY}`) return 'person';
     if (id === `set:${THEME_KEEP_KEY}`) return dashDistinct() ? 'dashboard' : 'screen';
     if (slot === 'fields') {
       const lv = menuLevel();
@@ -5412,7 +5470,7 @@ export async function mountKiosk(root, {
   // (row 2.781) A PANEL'S OWN THEME, on the panel and on "Every Photos". '' is "the theme around it": on one panel that is a
   // real choice, for the one that should match the screen when every other of its kind does not.
   const panelThemeField = (kind = false) => ({ key: PANEL_THEME_KEY, kind: 'choice', level: 'standard', preview: 'theme', default: '',
-    label: kind ? 'Theme for these panels' : 'This panel’s theme',
+    themed: '', label: kind ? 'Theme for these panels' : 'This panel’s theme',
     options: [...(kind ? [] : [{ value: '', label: 'The theme around it' }]), ...listThemes().map((t) => ({ value: t.id, label: t.label }))],
     status: (() => { try { return contrastFirst() ? 'High contrast is on, and it comes first' : undefined; } catch { return undefined; } })() });
   // The Theme tab's two rows under Theme: this dashboard keeps it, and the account's own. Neither at "Just the essentials".
@@ -5420,9 +5478,14 @@ export async function mountKiosk(root, {
     if (complexity() === 'essential' || (embedded && !realRow)) return [];
     const at = { tab: 'theme', rank: 0 };
     const kept = () => { try { return (themeDoc().get() || {})[THEME_KEEP_KEY] === true; } catch { return false; } };
-    const rows = fieldItems([normalizeField({ key: THEME_KEEP_KEY, label: 'Keep this theme on this dashboard', kind: 'toggle', level: 'standard',
+    const everywhere = themeEverywhere();
+    const rows = typeof lookRow()?.set !== 'function' ? [] : fieldItems([normalizeField({ key: THEME_EVERYWHERE_KEY, label: 'Use my theme everywhere it can',
+      kind: 'toggle', level: 'standard', default: false, onLabel: 'Yes: themes picked for one dashboard or module wait until this is off',
+      offLabel: 'No, a dashboard or module can have its own' })], {
+      values: () => ({ [THEME_EVERYWHERE_KEY]: themeEverywhere() }), level: complexity(), onStep: () => setThemeEverywhere(!themeEverywhere()) });
+    if (!everywhere) rows.push(...fieldItems([normalizeField({ key: THEME_KEEP_KEY, label: 'Keep this theme on this dashboard', kind: 'toggle', level: 'standard',
       default: false, onLabel: 'Yes', offLabel: 'No, follow whoever is looking' })], {
-      values: () => ({ [THEME_KEEP_KEY]: kept() }), level: complexity(), onStep: () => setThemeKeep(!kept()) });
+      values: () => ({ [THEME_KEEP_KEY]: kept() }), level: complexity(), onStep: () => setThemeKeep(!kept()) }));
     if (accountLook) {
       // Not a theme somebody made for themself: the others on the login do not have it.
       rows.push(...levelFieldItems([{ key: 'theme', label: 'Theme for the whole account', kind: 'choice', level: 'standard', preview: 'theme',
@@ -5490,7 +5553,7 @@ export async function mountKiosk(root, {
         ...(sounds ? [{ ...WHEN_HIDDEN_FIELD, default: whenHiddenDefault(rec.instance.manifest) }] : []),
         // (2026-12-10) the theme scene behind every panel of this module, while the theme on screen has one.
         ...((() => { try { return paintedTheme(shownTheme())?.scene; } catch { return false; } })() ? [sceneBehindField(rec.instance.manifest)] : [])];
-      const rows = levelFieldItems(fields, {
+      const rows = levelFieldItems(fields.filter((f) => f.themed === undefined || !themeEverywhere()), {
         level: 'module', order: ['module'], layers: () => ({ module: typeDefaults(rec.type) || {} }),
         write: (k, v) => { writeTypeDefault(rec.type, k, v); if (k === SCENE_BEHIND_KEY) { try { syncSceneBehind(); } catch { /* no theme */ } } },
         complexity: complexity(),
@@ -8826,7 +8889,8 @@ export async function mountKiosk(root, {
         ...sharedField.filter(Boolean),
         ...PANEL_INSTANCE_FIELDS().map(normalizeField).filter(Boolean),
         ...fieldsFor(rec.instance.manifest, rec.instance),
-      ], fieldsOpts).map((it) => ({ ...it, ...MENU_TAB.module(0) }));
+        // (row 2.781) A look the person's theme stands in for now would be a row that does nothing: left out until the switch is off.
+      ].filter((f) => f.themed === undefined || !themeEverywhere()), fieldsOpts).map((it) => ({ ...it, ...MENU_TAB.module(0) }));
       // The setup rows right after the choice they belong to (the choice and its name are the first rows when present).
       if (setupRows.length) items.splice(items.filter((it) => it.key === SETUP_FROM_KEY || it.key === SETUP_NAME_KEY).length, 0, ...setupRows);
       // LIVE AND BETA (2026-10-14): a beta panel says so HERE, in its own settings (and in edit mode), never on the
@@ -11703,14 +11767,14 @@ export async function mountKiosk(root, {
         saveLayout: !embedded && !previewLayout,
         router: runtime.router, health, storage, embedded: !!embedded,
         // (row 2.781) On Home and the Modules page too: "every <module>" was set there and reached no panel there.
-        ...(embedded ? { wrapState: (_mid, st, type) => withTypeLayer(st, type) } : {
+        ...(embedded ? { wrapState: (_mid, st, type) => withMyTheme(withTypeLayer(st, type), type) } : {
           makeState: stateForProfile, makeEvents: eventsForProfile,
           // 2026-10-04: a dashboard's own settings doc merges a refused write (view.js), with the same policy,
           // and a change that gave way is said on this screen's quiet line.
           conflictPrefer: CONFLICT_PREFER,
           note: (text) => sayNote(text),
           // (2026-10-02: layered by "every <module> panel" on this screen first -- `withTypeLayer`.)
-          wrapState: (mid, st, type) => automation.wrapState(mid, withTypeLayer(st, type), { manifest: getManifest(type) }),
+          wrapState: (mid, st, type) => automation.wrapState(mid, withMyTheme(withTypeLayer(st, type), type), { manifest: getManifest(type) }),
           // Row 2.62 step 4: the dashboard's room objects, registered with the same engine (room_drive.js).
           wrapTarget: (id, st, fields) => automation.wrapState(id, st, { fields }),
           ...(id === bootProfileId ? {
