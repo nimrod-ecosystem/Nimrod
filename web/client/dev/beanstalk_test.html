@@ -33,8 +33,8 @@ import { createFakeAudioContext } from '../game_tones.js';
 import { PLAY_STATE_TOPIC } from '../game_start.js';
 import { SCORE_TOPIC } from '../score_source.js';
 import { HEALTH_EXPECT } from '../health.js';
-import { W, GOAL, LEVELS, PLACES, STONE_R, VINE_R, newGame, step, turn, growWorld, gardener, ending, feet, placeAt, levelOf } from '../beanstalk.js';
-import { skyAt } from '../beanstalk_draw.js';
+import { W, GOAL, LEVELS, PLACES, STONE_R, VINE_R, newGame, step, turn, growWorld, gardener, ending, feet, placeAt, levelOf, resize, halfOf, leftOf, rightOf, WIDEST } from '../beanstalk.js';
+import { skyAt, draw } from '../beanstalk_draw.js';
 import { GAME, VERBS, VOICE, DEFAULTS } from '../modules/beanstalk.js';
 
 const out = document.getElementById('results');
@@ -166,6 +166,48 @@ try {
     check('Hard: past the roof, and not so far as Medium', h >= feet(32) && h < m, `${h}`);
     check('steering matters on both', m > m0 * 2 && h > h0 * 1.5, `${m0} ${m} ${h0} ${h}`);
     check('“Never” runs out of water: Hard gets there too', climb('hard', 2, null, { thirsty: false }).g.phase === 'top');
+  }
+
+  await breathe();
+  section('*** as wide as the screen, with a post at each side ***');
+  {
+    // Half the width, in units: a phone, a small panel, a computer, a TV, and wider than anything.
+    const WIDE = [5, 7.4, 8.9, 12.8, WIDEST];
+    const worlds = WIDE.flatMap((half) => Object.keys(LEVELS).flatMap((level) => [1, 2, 3, 4, 5, 6].map((i) => { const g = newGame({ level, rand: seeded(i), half }); growWorld(g, GOAL); return g; })));
+    const stones = (g) => g.things.filter((t) => t.kind === 'stone');
+    check('nothing stands on a post, and the vine fits past everything', worlds.every((g) => g.things.every((t) => t.x >= leftOf(g) + 1 && t.x <= rightOf(g) - 1) && stones(g).every((t) => Math.min(t.x - leftOf(g), rightOf(g) - t.x) - STONE_R - VINE_R > 0.6)));
+    check('two in a row still leave room, and nothing is under something', worlds.every((g) => { const l = stones(g); return l.every((t) => l.every((q) => q === t || q.n !== t.n || Math.abs(q.x - t.x) >= 4 - 1e-9))
+      && g.things.every((t) => t.kind === 'stone' || l.every((q) => Math.hypot(q.x - t.x, q.y - t.y) > STONE_R + 0.4)); }));
+    const at = (half, level, wait) => Array.from({ length: 24 }, (_, i) => climb(level, i + 1, wait, { half }).g);
+    const reach = WIDE.map((half) => at(half, 'easy', null)).map((l, k) => l.every((g) => { const xs = g.path.map((p) => p[0]); return Math.max(...xs) > rightOf(g) - 0.7 || Math.min(...xs) < leftOf(g) + 0.7 || k === 4; }));
+    check('*** the vine goes as far as the screen goes ***', reach.every(Boolean), reach.join());
+    check('every turn a post made is remembered, for the twine', at(12.8, 'easy', null).every((g) => g.ties.length > 0 && g.ties.every(([side]) => Math.abs(side) === 1)));
+    // The same made-up player: a wider screen is not a harder game, nor an easier one. The middle climb of 24, against a phone's.
+    for (const [level, low] of [['medium', 0.75], ['hard', 0.7]]) {
+      const [phone, computer, tv] = [5, 8.9, 12.8].map((half) => middle(at(half, level, 400).map((g) => feet(Math.min(g.y, GOAL)))));
+      check(`${LEVELS[level].label}: as hard on a computer and a TV as on a phone`, [computer, tv].every((v) => v > phone * low && v < phone / low + 60), `${phone} ${computer} ${tv}`);
+      await breathe();
+    }
+    const g = newGame({ level: 'easy', rand: seeded(2), half: 13 });
+    for (let i = 0; i < 400; i++) { step(g, 50); if (gardener(g)) turn(g); }
+    const far = g.path.length; resize(g, 5);
+    let jump = 0, last = g.x; for (let i = 0; i < 400; i++) { step(g, 50); jump = Math.max(jump, Math.abs(g.x - last)); last = g.x; }
+    check('a phone turned on its side mid-vine: the posts walk in, and the vine is not thrown', g.half === 5 && jump < 0.7 && g.path.slice(far + 200).every(([x]) => x >= 0.55 && x <= W - 0.55), `${g.half} ${jump}`);
+    resize(g, 13); for (let i = 0; i < 100; i++) step(g, 50);
+    check('and out again', Math.abs(g.half - 13) < 1e-6);
+    check('a width that makes no sense is a phone’s', halfOf(NaN) === 5 && halfOf(-3) === 5 && halfOf(1e9) === WIDEST);
+    for (const [w, h] of [[375, 640], [1280, 640], [1920, 1000]]) {
+      const c = Object.assign(document.createElement('canvas'), { width: w, height: h }).getContext('2d', { willReadFrequently: true });
+      const half = halfOf((w * 13) / h / 2), k = newGame({ rand: seeded(1), half }), scale = Math.min(w / (2 * half), h / 13);
+      step(k, 4000); draw(c, k, { w, h, scale, cam: 3 });
+      const wood = (x) => { const [r, , b] = c.getImageData(x, Math.round(h * 0.31), 1, 1).data; return r > b + 60; };
+      check(`${w} by ${h}: a post can be seen at each edge`, wood(Math.round(0.12 * scale)) && wood(w - 1 - Math.round(0.12 * scale)));
+    }
+    const r = rig({ size: [1280, 720] });
+    check('the panel gives the vine its own width', r.p().g.half > 11, `${r.p().g.half}`);
+    r.press(); r.host.style.width = '390px'; r.host.style.height = '700px'; r.inst.impl.onResize(); r.step(6000);
+    check('and follows when it changes', r.p().g.half === 5);
+    r.done();
   }
 
   await breathe();

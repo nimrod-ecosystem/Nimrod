@@ -22,7 +22,7 @@ import { keepStats } from '../kept_stats.js';
 import { createGameTones } from '../game_tones.js';
 import { followPanelSpeaker } from '../speakers.js';
 import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, ensureStartStyle } from '../game_start.js';
-import { W, GOAL, PLACES, LEVELS, levelOf, newGame, step, turn, feet, gardener, ending } from '../beanstalk.js';
+import { GOAL, PLACES, LEVELS, levelOf, newGame, halfOf, resize, step, turn, feet, gardener, ending } from '../beanstalk.js';
 import { draw } from '../beanstalk_draw.js';
 
 export const GAME = 'beanstalk';
@@ -69,6 +69,8 @@ const SETTINGS = [
 
 // How the picture is framed: at least this many units high are shown, the tip rides this far up it, and the look back at the whole
 // plant takes this long. A press in the first moment after the end was meant for the vine, so it is not taken as "another one".
+// The posts stay where they are for a change of width smaller than `SAME`: a longer line of words under the picture makes it a little shorter.
+const SAME = 0.1;
 const TALL = 13, RIDE = 0.36, LOOK_MS = 2600, LATE_MS = 700;
 // Five notes that sound well in any order (C pentatonic), so raindrops make a tune of their own.
 const NOTES = [523, 587, 659, 784, 880];
@@ -195,7 +197,7 @@ registerModule(
 
     // ---- a new vine, and every press ------------------------------------------------------------------------------------
     function fresh() {
-      g = newGame({ level: levelOf(cfg.level), rand, thirsty: cfg.water !== 'never' });
+      g = newGame({ level: levelOf(cfg.level), rand, thirsty: cfg.water !== 'never', half: roomFor() });
       cam = -1.5; endMs = 0; quietMs = 0; note = 0; bumped = 0; paid = false; newBest = false;
       line = 'Press to turn the vine.';
     }
@@ -203,7 +205,7 @@ registerModule(
     function sample() {
       let n = 7;
       const same = () => { n = (n * 16807) % 2147483647; return n / 2147483647; };
-      g = newGame({ level: 'easy', rand: same });
+      g = newGame({ level: 'easy', rand: same, half: roomFor() });
       for (let i = 0; i < 400 && g.y < 24; i++) { step(g, 60); if (gardener(g)) turn(g); }
       cam = g.y - 9;
     }
@@ -232,7 +234,17 @@ registerModule(
     // ---- drawing ------------------------------------------------------------------------------------------------------------
     function size() {
       const w = stage?.clientWidth || 0, h = stage?.clientHeight || 0;
-      return { w, h, scale: Math.min(w / W, h / TALL) || 1 };
+      return { w, h, scale: Math.min(w / (2 * g.half), h / TALL) || 1 };
+    }
+    /** How far the vine can go each side of the middle in a panel this shape: to the edges of the picture. */
+    function roomFor() {
+      const w = stage?.clientWidth || 0, h = stage?.clientHeight || 0;
+      return halfOf(w && h ? (w * TALL) / h / 2 : 0);
+    }
+    function fit() {
+      const half = roomFor();
+      if (Math.abs(half - g.wide) <= g.wide * SAME) return;
+      if (!started) sample(); else if (!ended()) resize(g, half);
     }
     function follow(dt) {
       const { h, scale } = size();
@@ -351,7 +363,7 @@ registerModule(
         } else plays.pause();                        // a game waiting for Start tells the shell it is not playing (game_start.js)
         render();
       },
-      onResize() { render(); },
+      onResize() { fit(); render(); },
       onHide() { hidden = true; if (started && !ended()) { paused = true; line = 'Paused. Press to go on.'; plays.pause(); } stopLoop(); syncAudio(); render(); try { state?.flush?.(); } catch { /* nothing */ } },
       onShow() { hidden = false; syncAudio(); render(); ensureLoop(); },
       destroy() {

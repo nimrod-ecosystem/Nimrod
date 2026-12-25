@@ -32,7 +32,7 @@ import { CATALOG } from '../modules_catalog.js';
 import { verbsFor } from '../actions.js';
 import { poolCharacter } from '../character_pool.js';
 import {
-  LEVELS, LEVEL_IDS, HARBOUR, NIGHT_MS, DAWN_MS, DAWN_HOLD_MS, MOST_BOATS, WAVE, newNight, nextNight, press, step, outNow, isLit, turnTo, whaleUp, boatsFor,
+  LEVELS, LEVEL_IDS, HARBOUR, NIGHT_MS, DAWN_MS, DAWN_HOLD_MS, MOST_BOATS, WAVE, newNight, nextNight, press, step, outNow, isLit, turnTo, whaleUp, boatsFor, PACES, paceOf,
   morning, lookFor, lightComputer,
 } from '../lighthouse.js';
 import { drawLighthouse, placer } from '../lighthouse_draw.js';
@@ -127,6 +127,13 @@ try {
   check('... and then it is gone', !whaleUp(g));
   check('a tab that slept for an hour does not skip the night', (() => { const s = newNight({ rand: seeded(3) }); step(s, 3600000); return s.phase === 'night' && s.t <= 1000; })());
 
+  check('the first level has the slowest, widest light', LEVEL_IDS.slice(1).every((k) => LEVELS[k].spin > LEVELS[k - 1].spin && LEVELS[k].half < LEVELS[k - 1].half));
+  const paced = PACES.map((pace) => { const s = newNight({ level: 1, pace, rand: seeded(5) }), a = s.beam; step(s, 400); return turnTo(a, s.beam); });
+  check('*** a slower light is slower, and nonsense is the ordinary speed ***', paced.every((v, i) => !i || v < paced[i - 1]) && Math.abs(paced[2] / paced[0] - PACES[2]) < 1e-6 && paceOf('x') === 1, J(paced));
+  let slow = 0; for (let k = 1; k <= 20; k++) { const s = newNight({ level: 1, pace: PACES[2], rand: seeded(k * 77) }), memory = {}; for (let t = 0; s.phase === 'night'; t += 50) { step(s, 50); if (lightComputer.decide({ t, state: lookFor(s) }, { memory })) press(s); } slow += s.all ? 1 : 0; }
+  check('... and at the slowest, a first night can still bring everybody home', slow >= 18, J(slow));
+  check('the speed carries into the next night', nextNight(newNight({ pace: 0.55 })).pace === 0.55);
+
   section('no timing needed, and reduced motion');
   g = newNight({ level: 2, control: 'step', rand: seeded(5) });
   for (let i = 0; i < 120; i++) step(g, 1000);
@@ -146,6 +153,12 @@ try {
   const at = placer(360, 560).at, px = (a, d) => { const [ax, ay] = at(a, d); return x.getImageData(Math.round(ax), Math.round(ay), 1, 1).data; };
   const bright = (d) => d[0] + d[1] + d[2];
   check('the sea in the light is brighter than the sea in the dark', bright(px(mid.beam, 1.05)) > bright(px(mid.beam + Math.PI, 1.05)) + 40, J([[...px(mid.beam, 1.05)], [...px(mid.beam + Math.PI, 1.05)]]));
+  // One light (Mike, 2026-12-24). Beam out to the right: the line from the lamp is lit, and the water beside the shore, below it, is not.
+  const beamAt = (a) => { const q = newNight({ level: 1, rand: seeded(5) }); q.boats = []; q.whale = null; q.beam = a; return draw(640, 360, q); };
+  const P = placer(640, 360), right = beamAt(0), left = beamAt(Math.PI), see = (c, X, Y) => bright(c.getImageData(Math.round(X), Math.round(Y), 1, 1).data);
+  check('*** the light comes from the lamp ***', [0.25, 0.5, 0.9].every((f) => { const [ex, ey] = P.at(0, 1), X = P.lamp[0] + (ex - P.lamp[0]) * f, Y = P.lamp[1] + (ey - P.lamp[1]) * f; return see(right, X, Y) > see(left, X, Y) + 40; }));
+  check('*** ... and from nowhere on the ground ***', [22, 26, 32].every((d) => Math.abs(see(right, P.cx + d * P.s, P.cy + 2 * P.s) - see(left, P.cx + d * P.s, P.cy + 2 * P.s)) < 3));
+  check('what is lit is on a straight line from the lamp', [0.4, 2, 3.9, 5.5].every((a) => { const [x1, y1] = P.at(a, 0.3), [x2, y2] = P.at(a, 1); return Math.abs((x1 - P.lamp[0]) * (y2 - P.lamp[1]) - (x2 - P.lamp[0]) * (y1 - P.lamp[1])) < 0.01 * Math.hypot(x2 - P.lamp[0], y2 - P.lamp[1]); }));
   check('every boat is on the canvas, at phone, wide and small sizes', [[360, 560], [640, 360], [300, 220], [1600, 300]].every(([w, h]) => { const p = placer(w, h); for (let a = 0; a < 6.3; a += 0.1) { const [bx, by] = p.at(a, 1); if (bx < 4 * p.s || bx > w - 4 * p.s || by < 5 * p.s || by > h - 2 * p.s) return false; } return true; }));
   const morningGame = play(2, 3, 77, 'computer').g; step(morningGame, 1000); step(morningGame, 1000); step(morningGame, 1000);
   draw(360, 560, morningGame);
@@ -191,6 +204,8 @@ try {
   check('... and the demo comes back', !probe().started && probe().demo);
   state.set({ control: 'step' }); bus.publish(`${GAME}/select`, {});
   check('"Lights the next boat" is played from the start', probe().game.control === 'step' && /light the next boat/.test(host.textContent));
+  const sp = probe().game.pace; state.set({ pace: 0.55 });
+  check('a slower light takes at once, in the same night', sp === 1 && probe().game.pace === 0.55);
   handle.destroy?.();
 
   const quietEl = document.createElement('div'); quietEl.className = 'host'; host.after(quietEl);
@@ -209,7 +224,8 @@ try {
   check('no dashes, and nobody is told they lost', words.every((w) => w && !/[—–]|lost|fail|wrong/i.test(w)), J(words));
   check('it is in the library as a beta game', CATALOG.some((c) => c.type === GAME && c.stage === 'beta'));
   const m = getManifest(GAME);
-  check('it opens with a level anybody can start at, and the levels are a setting', DEFAULTS.level === 2 && m.settings.some((s) => s.key === 'level' && s.options.length === 5));
+  check('it opens with a level anybody can start at, and the levels are a setting', DEFAULTS.level === 1 && m.settings.some((s) => s.key === 'level' && s.default === 1 && s.options.length === 5));
+  check('a slower light is among the first settings', m.settings.some((s) => s.key === 'pace' && s.level === 'essential' && J(s.options.map((o) => o.value)) === J(PACES)));
   check('a switch that only sends "select" or "next" can play it', ['select', 'next'].every((v) => verbsFor(GAME).includes(v)), J(verbsFor(GAME)));
   check('the keeper is somebody who said yes', !!poolCharacter('rung'));
 } catch (e) {

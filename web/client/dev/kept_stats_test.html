@@ -57,6 +57,9 @@ const FIRST = {
   beanstalk: { stats: { easy: { feet: 34, flowers: 5 } } },
   lamplighter: { stats: { lamps: 41, towns: 3 } },
   lighthouse: { stats: { best: 12, night: 5 } },
+  quilt: { stats: { squares: 85, quilts: 9, misses: 14 } },
+  card_box: { stats: { filed: 120, misses: 8, boxes: 12 } },
+  paint_pots: { stats: { finished: 6 } },
 };
 const holds = (now, was) => Object.entries(was).every(([k, v]) => (typeof v === 'number' ? now?.[k] >= v : !Array.isArray(v) ? holds(now?.[k], v) : v.every((x) => now?.[k]?.some((y) => y.w === x.w))));
 

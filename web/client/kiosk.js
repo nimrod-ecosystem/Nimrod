@@ -366,6 +366,9 @@ import './modules/lamplighter.js';     // registers 'lamplighter' (the game jam,
 import './modules/switchboard.js';     // registers 'switchboard' (game jam: Switchboard)
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
+import './modules/quilt.js';            // registers 'quilt' (game jam: Patchwork Quilt)
+import './modules/card_box.js';         // registers 'card_box' (game jam: The Card Box)
+import './modules/paint_pots.js';       // registers 'paint_pots' (game jam: Smudge's Studio)
 import './modules/game_jam.js';        // registers 'game_jam' (row 2.767: the game jam and its vote)
 import './modules/bricks.js';          // registers 'bricks' (bricks module, row 2.76: every Nimrod part, one module)
 import './modules/brickbuilder.js';    // registers 'brickbuilder' (brick builder, 2026-10-09: make a model from Nimrod parts)
@@ -2218,6 +2221,7 @@ export async function mountKiosk(root, {
     ...(voiceOpenTimes && Number(voiceOpenTimes.restLingerMs) >= 0 && voiceOpenTimes.restLingerMs != null
       ? { restLingerMs: Number(voiceOpenTimes.restLingerMs) } : {}),
     parent: () => kioskEl,
+    inside: () => (useDashboard ? kioskEl.querySelector('.view.v-docked') : null),   // (row 2.767) beside the bar, not over it
     before: () => (mirrorEl && mirrorEl.parentNode === kioskEl ? mirrorEl : null),
     zIndex: LAYERS.floating,
     manifests: () => listManifests(),
@@ -7279,13 +7283,25 @@ export async function mountKiosk(root, {
   // that changed its buttons and its height each time a panel was picked would move under the person pressing it.
   function gameBarState() {
     let rec = null;
-    try { rec = voiceOpen.rec() ? null : panelSubject(); } catch { rec = null; }
-    if (!rec || !panelFillsScreen(rec.id)) return null;
+    // (row 2.767) One opened over the dashboard and filling it is all there is to see too, with the button back to the page it was
+    // chosen on first (voice_open.js mountView argues it).
+    let over = null;
+    try { over = voiceOpen.current(); } catch { over = null; }
+    try { rec = voiceOpen.rec() || (over ? null : panelSubject()); } catch { rec = null; }
+    if (!rec || !(over ? over.place === 'full' : panelFillsScreen(rec.id))) return null;
     let items = null;
     try { items = rec.instance?.impl?.barButtons?.() || null; } catch { items = null; }
-    return Array.isArray(items) && items.length ? { id: rec.id, name: panelName(rec), items } : null;
+    if (!Array.isArray(items)) items = [];
+    if (over?.backTo) items = [{ key: BAR_BACK_KEY, label: `\u25C2 ${over.backTo}` }, ...items];
+    return items.length ? { id: rec.id, name: over?.name || panelName(rec), items } : null;
   }
-  const barPanelImpl = (id) => { try { return menuPanelRecs().find((r) => r.id === id)?.instance?.impl || null; } catch { return null; } };
+  const BAR_BACK_KEY = 'shell-back';     // the shell's own button among a game's: never handed to the game
+  const barPanelImpl = (id) => {
+    try {
+      const over = voiceOpen.rec();
+      return (over?.id === id ? over : menuPanelRecs().find((r) => r.id === id))?.instance?.impl || null;
+    } catch { return null; }
+  };
   function tellGameBar() {
     if (!useDashboard || torn) return;
     let gb = null;
@@ -7299,6 +7315,7 @@ export async function mountKiosk(root, {
     for (const [who, on] of [[was, false], [gameBarOn, true]]) {
       if (who) { try { barPanelImpl(who)?.barCarries?.(on); } catch (err) { console.error('kiosk: game bar', err); } }
     }
+    try { voiceOpen.barCarries(!!gameBarOn && gameBarOn === voiceOpen.current()?.id); } catch { /* nothing is open */ }
   }
   // *** PAGES (row 2.190). *** The picked panel's pages (its boards or views), from its own `pages()`: { count, at, label,
   // locked }, or null for a module with one face. The bars show Previous page / Next page only for count > 1 (so the bar
@@ -11114,6 +11131,7 @@ export async function mountKiosk(root, {
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_CHANGED, () => tellGameBar()));
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_PRESS, (p) => {
     claimed(p);
+    if (p?.key === BAR_BACK_KEY) { if (voiceOpen.current()?.id === p.id) voiceOpen.close('page'); return; }
     if (p?.id && p.key) { try { barPanelImpl(p.id)?.barPress?.(p.key); } catch (err) { console.error('kiosk: game bar press', err); } }
   }));
   offsScreen.push(bus.subscribe(SHELL_GAME_BAR_SHOWN, (p) => gameBarShown(p?.id || null)));

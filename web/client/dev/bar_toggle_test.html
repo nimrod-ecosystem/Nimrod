@@ -592,7 +592,10 @@ const mouseNearBar = async (bar) => {
     const bar = () => root.querySelector('.k-controls');
     const shown = () => !!bar() && !bar().classList.contains('hidden') && !bar().classList.contains('k-bar-hidden');
     const panel = () => root.querySelector('.k-stage .k-mod');
-    const row = k.menu.items().find((r) => r.id === 'set:barWhilePlaying');
+    // The menu fills in after the mount; on a busy computer that is later than this line. Up to 5 s, then the check says so.
+    const rowNow = () => k.menu.items().find((r) => r.id === 'set:barWhilePlaying');
+    for (let i = 0; i < 50 && !(rowNow()?.tab === 'devices'); i += 1) await new Promise((r) => setTimeout(r, 100));
+    const row = rowNow();
     check('*** the row is in the menu, on Devices under "The bar" ***', !!row && row.tab === 'devices'
       && /While a game is being played/.test(row.label || ''), J(row && [row.tab, row.label]));
     check('(row 2.65) the row starts on the default: stays away while a game fills the screen', k.barToggle().whilePlaying === 'full', J(k.barToggle()));

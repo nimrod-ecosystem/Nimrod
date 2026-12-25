@@ -8,8 +8,11 @@
 // goes again.
 //   * NO TIME PRESSURE: nothing moves on without a press. After REST_ROUNDS with none the light rests; the next press only wakes it.
 //   * NOTHING CAN BE LOST: a longer way round delivers the same cards. The shortest trip has three stars, any trip has one.
-//   * MORE WAYS TO PLAY: `next` and `prev` move the light by hand (and stop it moving by itself at that stop); a touch on an
-//     arrow goes that way; the arrow keys go that way.
+//   * MORE WAYS TO PLAY: `next` and `prev` move the light by hand (and stop it moving by itself at that stop); a click or a touch
+//     on a track ahead goes that way at once, whatever is lit; the arrow keys go that way. (Mike, 2026-12-25: "just click on the way I
+//     want to go if I don't want to have to wait for the scan.")
+//   * THE POSTCARDS CAN BE READ AGAIN (Mike, the same day: "I wish you could go back through and read them"), from the first page and
+//     after a trip, with the same one press. `kept` remembers the most ever carried, so starting the postcards over loses none.
 //   * REDUCED MOTION: the train is simply at its next stop.
 //
 // THE LIGHT STARTS on the best way when the best way is being shown (the easy level), so a quick press is a good one, and on
@@ -23,7 +26,7 @@ import { followPanelSpeaker } from '../speakers.js';
 import { ensureBrickFaceStyle } from '../brick_face.js';
 import { poolSvg } from '../character_pool.js';
 import * as T from '../postcard_train.js';
-import { PEOPLE, CARD_COUNT, LAST_CARD, personOf, readCarried, carriedCount, pickPeople, cardFor } from '../postcard_train_cards.js';
+import { PEOPLE, CARDS, CARD_COUNT, LAST_CARD, personOf, readCarried, carriedCount, pickPeople, cardFor } from '../postcard_train_cards.js';
 import { houseSvg, envelopeSvg, postOfficeSvg, sceneSvg, engineSvg, carSvg, starSvg } from '../postcard_train_art.js';
 
 export const GAME = 'postcard_train';
@@ -61,20 +64,59 @@ export const cardWords = (c) => `Dear ${personOf(c.to)?.name || 'Mail Train'}, $
 // ---- where things are on the map: one track is 100 long -----------------------------------------------------
 const pt = (m, n) => [(n % m.W) * 100, Math.floor(n / m.W) * 100];
 function middle(m, { at, dir }) { const [x, y] = pt(m, at); return [x + T.DIRS[dir][0] * 50, y + T.DIRS[dir][1] * 50]; }
-/** From half way along one track, round the point, to half way along the next. */
-function pathOf(m, a, b) { const p = middle(m, a), q = pt(m, b.at), r = middle(m, b); return `M${p}Q${q} ${r}`; }
-/** Where the train is, `s` tracks along `route` (a list of places), and which way it points. Before the first, straight back. */
-export function alongRoute(m, route, s) {
-  const deg = (dx, dy) => Math.atan2(dy, dx) * 180 / Math.PI;
-  if (s <= 0 || route.length < 2) {
-    const [x, y] = middle(m, route[0]), d = T.DIRS[route[0].dir];
-    return { x: x + d[0] * Math.min(0, s) * 100, y: y + d[1] * Math.min(0, s) * 100, a: deg(d[0], d[1]) };
+// The rails turn a corner on a curve this wide, and the train runs on the same curve: `legOf` is both what is drawn and where
+// the wheels go, so the two cannot part. 24 of the 50 to the next house: as round as leaves its platform on straight track.
+export const BEND = 24;
+/** The way from half way along one track to half way along the next: how long it is, where `s` along it is, and it drawn. */
+export function legOf(m, a, b) {
+  const [px, py] = middle(m, a), [qx, qy] = pt(m, b.at), [ux, uy] = T.DIRS[a.dir], [vx, vy] = T.DIRS[b.dir];
+  if (a.dir === b.dir) return { len: 100, at: (s) => [px + ux * s, py + uy * s], d: `M${px} ${py}L${px + ux * 100} ${py + uy * 100}` };
+  const flat = 50 - BEND, arc = BEND * Math.PI / 2, cx = qx + (vx - ux) * BEND, cy = qy + (vy - uy) * BEND;
+  return { len: flat * 2 + arc,
+    at(s) {
+      if (s <= flat) return [px + ux * s, py + uy * s];
+      if (s >= flat + arc) { const k = BEND + s - flat - arc; return [qx + vx * k, qy + vy * k]; }
+      const t = (s - flat) / BEND;
+      return [cx - vx * BEND * Math.cos(t) + ux * BEND * Math.sin(t), cy - vy * BEND * Math.cos(t) + uy * BEND * Math.sin(t)];
+    },
+    d: `M${px} ${py}L${qx - ux * BEND} ${qy - uy * BEND}A${BEND} ${BEND} 0 0 ${ux * vy - uy * vx > 0 ? 1 : 0} ${qx + vx * BEND} ${qy + vy * BEND}L${qx + vx * 50} ${qy + vy * 50}` };
+}
+/** Every rail: straight between the points, and at each point one piece for every way a train can go through it. */
+export function railsOf(m) {
+  let d = '';
+  for (const id of T.trackList(m)) {
+    const [x, y] = pt(m, id >> 2), [ux, uy] = T.DIRS[id & 3];
+    d += `M${x + ux * BEND} ${y + uy * BEND}L${x + ux * (100 - BEND)} ${y + uy * (100 - BEND)}`;
   }
-  const i = Math.min(route.length - 2, Math.floor(s)), t = Math.min(1, s - i), u = 1 - t;
-  const p = middle(m, route[i]), q = pt(m, route[i + 1].at), r = middle(m, route[i + 1]);
-  const at = (k) => u * u * p[k] + 2 * u * t * q[k] + t * t * r[k];
-  const slope = (k) => 2 * u * (q[k] - p[k]) + 2 * t * (r[k] - q[k]);
-  return { x: at(0), y: at(1), a: deg(slope(0), slope(1)) };
+  for (let n = 0; n < m.W * m.H; n++) {
+    const [x, y] = pt(m, n);
+    for (let a = 0; a < 4; a++) for (let b = a + 1; b < 4; b++) {
+      if (!T.hasTrack(m, n, a) || !T.hasTrack(m, n, b)) continue;
+      const [ux, uy] = T.DIRS[a], [vx, vy] = T.DIRS[b], from = `M${x + ux * BEND} ${y + uy * BEND}`, to = `${x + vx * BEND} ${y + vy * BEND}`;
+      d += b - a === 2 ? `${from}L${to}` : `${from}A${BEND} ${BEND} 0 0 ${ux * vy - uy * vx > 0 ? 0 : 1} ${to}`;
+    }
+  }
+  return d;
+}
+/** A point on the train's way: `back` behind the place `s` along `route` (whole numbers are its places). */
+export function onRoute(m, route, s, back = 0) {
+  let i = Math.max(0, Math.min(route.length - 2, Math.floor(s)));
+  let leg = legOf(m, route[i], route[i + 1]);
+  let at = Math.min(1, s - i) * leg.len - back;
+  while (at < 0 && i > 0) { i -= 1; leg = legOf(m, route[i], route[i + 1]); at += leg.len; }
+  return leg.at(at);
+}
+/** One car, its middle `back` behind the engine's: its front and back wheels are each on the rails, and it lies between them. */
+export function carAt(m, route, s, back, half) {
+  const f = onRoute(m, route, s, back - half), r = onRoute(m, route, s, back + half);
+  return { x: (f[0] + r[0]) / 2, y: (f[1] + r[1]) / 2, a: Math.atan2(f[1] - r[1], f[0] - r[0]) * 180 / Math.PI };
+}
+// How far each one's middle is behind the engine's, and half way between its wheels, as they are drawn (postcard_train_art.js).
+const CARS = [[0, 7], [26, 5], [47, 5]];
+/** The place before the first one, so that the cars have rails to stand on: straight back where there are some. */
+function placeBefore(m, p) {
+  const ways = [p.dir, (p.dir + 1) % 4, (p.dir + 3) % 4].filter((d) => T.hasTrack(m, p.at, T.opposite(d)));
+  return ways.length ? { at: T.neighbor(m, p.at, T.opposite(ways[0])), dir: ways[0] } : { ...p };
 }
 
 registerModule(
@@ -94,12 +136,13 @@ registerModule(
     };
 
     let cfg = { ...DEFAULTS };
-    let phase = 'cover';         // cover | choose | move | done
+    let phase = 'cover';         // cover | choose | move | done | read
     let trip = null, who = {};   // who: house -> person
     let route = [], from = 0, moveAt = 0;
     let card = null, news = [];  // the card just delivered; this trip's
     let stars = 0, finale = false;
-    let carried = readCarried(null), trips = 0, sawEnd = false;
+    let carried = readCarried(null), kept = readCarried(null), trips = 0, sawEnd = false;
+    let reading = 0, cameFrom = 'cover';     // which postcard is being read again, and the page to go back to
     let lit = 0, turns = 0, resting = false, byHand = false;
     let timer = null, frame = null, touched = false, dead = false, hidden = false, drawnMap = '';
     let score = null, ledger = null, tones = null, unSpeaker = null, lastSpeech = null;
@@ -120,11 +163,19 @@ registerModule(
     }
 
     // ---- what can be pressed now ---------------------------------------------------------------------------
+    /** Every postcard carried so far, each person's together and in order. */
+    const album = () => PEOPLE.flatMap((p) => CARDS[p.id].slice(0, kept[p.id]).map((c) => ({ to: p.id, ...c })));
+    const cardsButton = () => (carriedCount(kept) ? [{ key: 'cards', label: phase === 'cover' ? 'Read the postcards' : 'Postcards' }] : []);
     const levelButton = () => ({ key: 'level', label: `Level: ${T.LEVELS[T.levelOf(cfg.level)].label}` });
     function choices() {
-      if (phase === 'cover') return [{ key: 'go', label: 'Set off' }, levelButton()];
+      if (phase === 'cover') return [{ key: 'go', label: 'Set off' }, levelButton(), ...cardsButton()];
+      if (phase === 'read') {
+        const list = album();
+        return [...(list.length > 1 ? [{ key: 'r:next', label: 'Next card' }, { key: 'r:prev', label: 'Card before' }] : []),
+          ...(new Set(list.map((c) => c.to)).size > 1 ? [{ key: 'r:who', label: 'Somebody else' }] : []), { key: 'r:back', label: 'Back to the train' }];
+      }
       if (phase === 'done') {
-        return [{ key: 'go', label: 'Next trip' }, ...(stars < 3 ? [{ key: 'again', label: 'Same trip again' }] : []), levelButton(),
+        return [{ key: 'go', label: 'Next trip' }, ...(stars < 3 ? [{ key: 'again', label: 'Same trip again' }] : []), levelButton(), ...cardsButton(),
           ...(carriedCount(carried) === CARD_COUNT ? [{ key: 'story', label: 'Start the postcards over' }] : [])];
       }
       if (phase !== 'choose') return [];
@@ -164,7 +215,7 @@ registerModule(
         who = Object.fromEntries(m.houses.map((h, i) => [h, people[i]]));
       }
       trip = { ...T.newTrip(m), level };
-      route = [{ ...trip.place }]; from = 0; card = null; news = []; stars = 0; finale = false;
+      route = [placeBefore(m, trip.place), { ...trip.place }]; from = 0; card = null; news = []; stars = 0; finale = false;
       offer('choose');
     }
     function send(d) {
@@ -194,7 +245,10 @@ registerModule(
     function deliver(person) {
       card = cardFor(person, carried, rand);
       news.push(card);
-      if (card.isNew) carried = { ...carried, [person]: carried[person] + 1 };
+      if (card.isNew) {
+        carried = { ...carried, [person]: carried[person] + 1 };
+        kept = { ...kept, [person]: Math.max(kept[person], carried[person]) };
+      }
       sound('card');
       say(cardWords(card));
       save();
@@ -215,7 +269,7 @@ registerModule(
       offer('done');
     }
     function save(more = {}) {
-      try { state?.set?.({ carried, trips, sawEnd, ...more }); } catch (err) { console.error('postcard_train: save', err); }
+      try { state?.set?.({ carried, kept, trips, sawEnd, ...more }); } catch (err) { console.error('postcard_train: save', err); }
     }
 
     // ---- presses -------------------------------------------------------------------------------------------------
@@ -239,6 +293,22 @@ registerModule(
         offer(phase, 'level');                 // the light stays, so another press is the next level
       } else if (item.key === 'story') { carried = readCarried(null); sawEnd = false; save(); offer('done'); }
       else if (item.key.startsWith('w:')) send(item.d);
+      else if (item.key === 'cards') {
+        cameFrom = phase;
+        // The one just delivered, or the first.
+        reading = Math.max(0, album().findIndex((c) => card && c.to === card.to && c.text === card.text));
+        offer('read'); say(cardWords(album()[reading]));
+      } else if (item.key === 'r:back') offer(cameFrom, 'cards');
+      else if (item.key.startsWith('r:')) turnTo(item.key);
+    }
+    function turnTo(key) {
+      const list = album(), n = list.length;
+      if (key === 'r:who') {
+        const now = list[reading].to, next = list.findIndex((c, i) => i > reading && c.to !== now);
+        reading = Math.max(0, next);
+      } else reading = (reading + (key === 'r:prev' ? n - 1 : 1)) % n;
+      offer('read', key);                       // the light stays, so another press is another card
+      say(cardWords(list[reading]));
     }
     function moveLight(by) {
       const n = choices().length;
@@ -253,7 +323,7 @@ registerModule(
     /** The parts of the map that stay the same for a whole trip. */
     function mapHtml() {
       const m = trip.map;
-      const lines = T.trackList(m).map((id) => { const a = pt(m, id >> 2), b = pt(m, T.neighbor(m, id >> 2, id & 3)); return `M${a}L${b}`; }).join('');
+      const lines = railsOf(m);
       const used = new Set();
       const homes = [T.trackId(m, m.start.at, m.start.dir), ...m.houses].map((id, i) => {
         const g = T.grassOf(m, id);
@@ -279,13 +349,13 @@ registerModule(
     }
     function placeTrain(s) {
       for (const el of rootEl.querySelectorAll('[data-car]')) {
-        const p = alongRoute(trip.map, route, s - [0, 0.25, 0.46][Number(el.dataset.car)]);     // the cars' lengths, in tracks
+        const p = carAt(trip.map, route, s, ...CARS[Number(el.dataset.car)]);
         el.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.a.toFixed(1)})`);
       }
     }
     function waysHtml(items) {
       return items.map((it, i) => ({ it, on: i === lit && !resting })).sort((a, b) => a.on - b.on).map(({ it, on }) => {
-        const to = T.goWay(trip.map, trip.place, it.d), [x, y] = middle(trip.map, to), d = pathOf(trip.map, trip.place, to);
+        const to = T.goWay(trip.map, trip.place, it.d), [x, y] = middle(trip.map, to), d = legOf(trip.map, trip.place, to).d;
         const mark = it.best ? '<path class="pt-arrow" d="M0 -9l2.7 5.8 6.3.8-4.7 4.4 1.2 6.3L0 5.2l-5.5 3.1 1.2-6.3L-9 -2.4l6.3-.8z"/>'
           : `<path class="pt-arrow" transform="rotate(${it.d * 90})" d="M0 -8l7 8h-4v7h-6v-7h-4z"/>`;
         return `<g class="pt-way" data-way="${it.d}" data-on="${on ? 1 : 0}"><path class="pt-under" d="${d}"/><path class="pt-line" d="${d}"/>`
@@ -301,7 +371,7 @@ registerModule(
       }
       const left = plural(trip.left.length, 'card');
       if (phase === 'move') return `${left} still to bring.`;
-      return Number(cfg.light) ? `${left} to bring. Press to go the way that is lit.` : `${left} to bring. Next moves the light, and Select goes.`;
+      return Number(cfg.light) ? `${left} to bring. Press to go the way that is lit, or touch the way you want.` : `${left} to bring. Next moves the light and Select goes, or touch the way you want.`;
     }
     const cardHtml = (c, to) => `<blockquote class="pt-card"><header>Dear ${esc(to)},</header><p>${esc(c.text)}</p><footer>${esc(personOf(c.from) ? `${personOf(c.from).name}, ${personOf(c.from).who}` : c.from)}</footer></blockquote>`;
     const btnsHtml = (items) => `<div class="pt-btns">${items.map((i, k) => `<button type="button" class="pt-btn" data-key="${i.key}"${k === lit && !resting ? ' data-on="1"' : ''}>${esc(i.label)}</button>`).join('')}</div>`;
@@ -315,6 +385,11 @@ registerModule(
         rootEl.innerHTML = `<div class="pt-cover"><div class="pt-tally" aria-hidden="true">${poolSvg('tally', { animated: false })}</div><div><h2 class="pt-title">${TITLE}</h2>`
           + `<p class="pt-say" role="status">${resting ? 'Press when you are ready.' : 'There is mail for everybody along the line. The ways to go light up in turn. Press, and the train goes that way.'}</p>`
           + `${btnsHtml(items)}${n ? `<p class="pt-score">${tally}</p>` : ''}</div></div>`;
+      } else if (phase === 'read') {
+        drawnMap = '';
+        const list = album(), c = list[Math.min(reading, list.length - 1)], p = personOf(c.to);
+        rootEl.innerHTML = `<div class="pt-cover pt-album"><svg class="pt-home" viewBox="-26 -26 52 52" aria-hidden="true">${houseSvg(p.house)}</svg><div>${cardHtml(c, p.name)}`
+          + `<p class="pt-score" role="status">Postcard ${Math.min(reading, list.length - 1) + 1} of ${list.length}, to ${esc(p.name)}, ${esc(p.who)}</p>${btnsHtml(items)}</div></div>`;
       } else {
         const key = `${trip.map.start.at}.${trip.map.start.dir}|${trip.map.houses.join()}|${trip.map.tracks.map(Number).join('')}`;
         if (key !== drawnMap || !rootEl.querySelector('.pt-in')) {
@@ -343,9 +418,14 @@ registerModule(
       const svg = el.closest('.pt-map')?.querySelector('svg');
       if (phase === 'choose' && svg && e.detail) {                       // detail 0 is a press with no place, from a key or a switch
         const at = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
-        const near = choices().map((i) => { const [x, y] = middle(trip.map, T.goWay(trip.map, trip.place, i.d)); return [Math.hypot(at.x - x, at.y - y), i]; })
-          .sort((a, b) => a[0] - b[0])[0];
-        if (near && near[0] < 40) { activate(near[1]); return; }          // 40 of 100: a thumb's width on a phone, and never over the next arrow
+        // Anywhere along a track ahead, from where the ways part to the far end of the next track. 45 of 100: nearly half way to
+        // the track beside it. A touch farther from them all is a press, for somebody whose switch is the whole screen.
+        const near = choices().map((i) => {
+          const to = T.goWay(trip.map, trip.place, i.d), leg = legOf(trip.map, trip.place, to), [ux, uy] = T.DIRS[i.d], [mx, my] = middle(trip.map, to);
+          const spots = [40, 55, 70, 85].map((s) => leg.at(s)).concat([0, 15, 30, 50].map((k) => [mx + ux * k, my + uy * k]));
+          return [Math.min(...spots.map(([x, y]) => Math.hypot(at.x - x, at.y - y))), i];
+        }).sort((a, b) => a[0] - b[0])[0];
+        if (near && near[0] < 45) { activate(near[1]); return; }
       }
       if (phase === 'choose' || resting) press();
     }
@@ -356,11 +436,14 @@ registerModule(
         const it = choices().find((i) => i.d === d);
         e.preventDefault(); e.stopPropagation();
         if (it) activate(it);
+      } else if (phase === 'read' && (d === 1 || d === 3) && album().length > 1) {
+        e.preventDefault(); e.stopPropagation();
+        wake(); turnTo(d === 1 ? 'r:next' : 'r:prev');
       } else if (e.key === 'Enter' && e.target === rootEl) { e.preventDefault(); e.stopPropagation(); press(); }
     }
 
     return {
-      __probe: () => ({ phase, lit, items: choices(), resting, byHand, trip, who: { ...who }, card, news: [...news], stars, finale, carried: { ...carried }, trips, sawEnd,
+      __probe: () => ({ phase, lit, items: choices(), resting, byHand, trip, who: { ...who }, card, news: [...news], stars, finale, carried: { ...carried }, kept: { ...kept }, reading, trips, sawEnd,
         cfg: { ...cfg }, ticking: timer != null, moving: frame != null }),
       init() {
         ensureBrickFaceStyle();
@@ -389,6 +472,9 @@ registerModule(
             const saved = readCarried(s.carried);
             carried = carriedCount(saved) === 0 ? saved : Object.fromEntries(PEOPLE.map((p) => [p.id, Math.max(saved[p.id], carried[p.id])]));
           }
+          // Rows saved before `kept` have only `carried`, which says the same until the postcards are started over.
+          const was = readCarried(s.kept);
+          kept = Object.fromEntries(PEOPLE.map((p) => [p.id, Math.max(kept[p.id], was[p.id], carried[p.id])]));
           trips = Math.max(trips, Math.floor(Number(s.trips) || 0));
           if (s.sawEnd !== undefined) sawEnd = !!s.sawEnd;
           if (cfg.light !== wasLight) { byHand = false; runLight(); }

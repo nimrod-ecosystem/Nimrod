@@ -119,6 +119,9 @@ export const MODULE_CATEGORIES = Object.freeze({
   switchboard: ['games'],   // game jam: Switchboard
   postcard_train: ['games'],   // row 2.767: Postcard Express
   quick_change: ['games'],   // game jam (2026-12-24): Quick change (quick_change)
+  quilt: ['games'],   // game jam: Patchwork Quilt
+  card_box: ['games'],   // game jam: The Card Box
+  paint_pots: ['games'],   // game jam: Smudge's Studio
   game_jam: ['games'],   // row 2.767: the game jam
   relay_run: ['games'],   // row 2.754: Relay Run
   progress: ['tracking'], calculator: ['tools'], reading_log: ['tracking'], scoreboard: ['tracking', 'games'],

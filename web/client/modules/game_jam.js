@@ -17,6 +17,7 @@
 
 import { registerModule } from '../module.js';
 import { authHeaders } from '../auth.js';
+import { createState } from '../state.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { SPEECH_OPEN_TOPIC } from '../input_speech.js';
 import { JAM_GAMES, VOTES_KEY, RESULTS_URL, keptOf, withVote, countWords } from '../jam_games.js';
@@ -48,6 +49,16 @@ registerModule(
     const games = Array.isArray(ctx.jamGames) ? ctx.jamGames : JAM_GAMES;     // `jamGames`: a suite's own list
     const doc = mount.ownerDocument;
     const goTo = ctx.navigate || ((url) => { doc.defaultView.location.href = url; });
+    // WHO IS VOTING. The screen's person; or, tried on the Modules page or Home, the person the page says is looking (kiosk.js
+    // `personHost`). Without that, somebody signed in was asked to sign in there, and the button did nothing (Mike, 2026-12-24).
+    const page = !ctx.personId && ctx.personHost?.personId ? ctx.personHost : null;
+    const user = page ? page.user ?? page.history?.user : ctx.user;
+    function votesRow() {
+      if (!page) return ctx.personId && typeof ctx.makePersonState === 'function' ? ctx.makePersonState(ctx.personId, VOTES_KEY) : null;
+      if (typeof page.state === 'function') return page.state(page.personId, VOTES_KEY);
+      const h = page.history;
+      return h?.personStateURL ? createState({ url: h.personStateURL(page.personId, VOTES_KEY), user: h.user, push: h.push }) : null;
+    }
     let root = null, walk = null, row = null, ready = false, results = null, gone = false, note = '';
     const offs = [];
 
@@ -58,7 +69,7 @@ registerModule(
       const f = ctx.fetchImpl || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
       if (!f || !row) return;
       try {
-        const res = await f(RESULTS_URL, { headers: authHeaders(ctx.user), credentials: 'same-origin' });
+        const res = await f(RESULTS_URL, { headers: authHeaders(user), credentials: 'same-origin' });
         if (!res.ok) throw new Error(`${RESULTS_URL} -> ${res.status}`);
         results = await res.json();
       } catch (err) { results = null; console.warn('game jam: the counts', err); }
@@ -95,10 +106,10 @@ registerModule(
 
     function play(type) {
       let taken = false;
-      try { bus?.publish?.(SPEECH_OPEN_TOPIC, { module: type, place: 'full', source: GAME_JAM_TYPE, claim: () => { taken = true; } }); }
+      try { bus?.publish?.(SPEECH_OPEN_TOPIC, { module: type, place: 'full', source: GAME_JAM_TYPE, backTo: 'Game jam', claim: () => { taken = true; } }); }
       catch (err) { console.error('game jam: play', err); }
       // Nobody answered: this is not a screen (Home's editor, a preview), so the game's own page opens.
-      if (!taken) goTo(`/modules.html?m=${encodeURIComponent(type)}`);
+      if (!taken) goTo(`/modules.html?m=${encodeURIComponent(type)}&from=${GAME_JAM_TYPE}`);
     }
     async function vote(type) {
       if (!row || !ready) return;
@@ -128,7 +139,7 @@ registerModule(
         root.className = 'gj-root';
         mount.append(style, root);
         root.addEventListener('click', onClick);
-        try { row = ctx.personId && typeof ctx.makePersonState === 'function' ? ctx.makePersonState(ctx.personId, VOTES_KEY) || null : null; }
+        try { row = votesRow() || null; }
         catch (err) { console.error('game jam: the votes', err); }
         draw();
         walk = createControlWalk(root);

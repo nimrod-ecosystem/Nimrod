@@ -26,20 +26,24 @@ export const FLEET = 3;               // the most in one fleet: three fit in the
 export const LAST_FLEET_MS = 34000;   // the last one has time to get in, if the light finds it
 export const MOST_BOATS = 14;         // more than this and they cover each other on a phone
 export const STEP_PULL = 0.27;        // three presses bring a boat in from the edge
-export const WHALE_MS = 11000;        // up for longer than the slowest beam takes to come round
+export const WHALE_MS = 13500;        // up for longer than the slowest level's beam takes to come round (12.6 s)
 export const WAVE = 0.16;             // how far the whale's wave carries each boat
 export const CONTROLS = Object.freeze(['turn', 'step']);
 
 // `spin` radians a second; `half` half the beam's width in radians; `sail` and `drift` in distances a second.
 export const LEVELS = Object.freeze({
-  1: Object.freeze({ label: 'Very easy', spin: 0.7, half: 0.45, guideMs: 900, sail: 0.075, drift: 0, boats: 3 }),
+  // Where everybody starts (Mike, 2026-12-24: "You might want a slower version"). The slow light is the gentle part, 13 seconds round. Its boats
+  // sail slower too: played by numbers, 60 nights each, a light left alone brings three of the four in, and a few unhurried presses all four.
+  1: Object.freeze({ label: 'Very easy', spin: 0.5, half: 0.42, guideMs: 600, sail: 0.06, drift: 0, boats: 4 }),
   2: Object.freeze({ label: 'Easy', spin: 0.85, half: 0.38, guideMs: 600, sail: 0.075, drift: 0, boats: 4 }),
   3: Object.freeze({ label: 'Medium', spin: 1.0, half: 0.33, guideMs: 450, sail: 0.08, drift: 0.005, boats: 5 }),
   4: Object.freeze({ label: 'Hard', spin: 1.15, half: 0.28, guideMs: 350, sail: 0.085, drift: 0.01, boats: 6 }),
   5: Object.freeze({ label: 'Very hard', spin: 1.3, half: 0.24, guideMs: 250, sail: 0.09, drift: 0.015, boats: 8 }),
 });
 export const LEVEL_IDS = Object.freeze([1, 2, 3, 4, 5]);
-export const levelOf = (v) => (LEVELS[Number(v)] ? Number(v) : 2);
+export const levelOf = (v) => (LEVELS[Number(v)] ? Number(v) : 1);
+export const PACES = Object.freeze([1, 0.75, 0.55]);      // the light's speed as a part of its level's; under half, a night is too short to get round
+export const paceOf = (v) => (PACES.includes(Number(v)) ? Number(v) : 1);
 
 // The slower a boat, the closer in it starts, so each of them can be home in time.
 export const BOATS = Object.freeze({
@@ -53,7 +57,7 @@ const KINDS = ['sail', 'row', 'sail', 'ferry', 'row'];
 export function turnTo(a, b) { const d = (((b - a) % TAU) + TAU) % TAU; return d > Math.PI ? d - TAU : d; }
 export const boatsFor = (level, night) => Math.min(MOST_BOATS, LEVELS[levelOf(level)].boats + Math.max(0, night - 1));
 
-export function newNight({ level = 2, night = 1, control = 'turn', rand = Math.random } = {}) {
+export function newNight({ level = 1, night = 1, control = 'turn', pace = 1, rand = Math.random } = {}) {
   const lv = levelOf(level), n = boatsFor(lv, night), first = rand() * TAU;
   const boats = [];
   const fleets = Math.ceil(n / FLEET), size = Math.ceil(n / fleets);
@@ -64,7 +68,7 @@ export function newNight({ level = 2, night = 1, control = 'turn', rand = Math.r
     boats.push({ id: i, kind, a, r: BOATS[kind].from, litMs: 0, home: false, late: false, pull: 0,
       at: control === 'step' ? 0 : (f / fleets) * LAST_FLEET_MS + k * 700 });
   }
-  return { level: lv, night, control, phase: 'night', t: 0, beam: first - 1.2, dir: 1, boats, home: 0, all: false, restMs: 0, aim: null,
+  return { level: lv, night, control, pace: paceOf(pace), phase: 'night', t: 0, beam: first - 1.2, dir: 1, boats, home: 0, all: false, restMs: 0, aim: null,
     whale: control === 'step' ? null : { at: NIGHT_MS * (0.3 + rand() * 0.25), a: rand() * TAU, r: 0.68, met: false } };
 }
 
@@ -134,7 +138,7 @@ export function step(g, dt) {
       if (g.home === g.boats.length) toDawn(g, events);
       continue;
     }
-    g.beam = (g.beam + g.dir * L.spin * s) % TAU;
+    g.beam = (g.beam + g.dir * L.spin * g.pace * s) % TAU;
     if (whaleUp(g) && !g.whale.met && isLit(g, g.whale.a)) {
       g.whale.met = true;
       g.whale.at = g.t - WHALE_MS + 3000;          // blows, waves and goes under
@@ -154,7 +158,7 @@ export function step(g, dt) {
 }
 
 /** The night after this one: a bigger one if everybody got home. */
-export const nextNight = (g, o = {}) => newNight({ level: g.level, control: g.control, ...o, night: g.night + (g.all ? 1 : 0) });
+export const nextNight = (g, o = {}) => newNight({ level: g.level, control: g.control, pace: g.pace, ...o, night: g.night + (g.all ? 1 : 0) });
 
 /** The built-in player for the demo (game_agent.js): keeps the light on the biggest fleet, and of two the same on the nearer. Turns at most every 0.4 s. */
 export const lightComputer = Object.freeze({

@@ -4,7 +4,7 @@
 // theme has those. Everything that is READ (the words, the buttons, the water) is outside the canvas, in theme roles.
 // Every thing that matters is drawn with a pale edge and a dark line inside it, so it shows on a light sky and on a dark one.
 
-import { W, GOAL, PLACES } from './beanstalk.js';
+import { W, GOAL, PLACES, leftOf, rightOf } from './beanstalk.js';
 
 const INK = '#1d2433';
 const PALE = '#fffdf2';
@@ -125,13 +125,19 @@ export function draw(c, g, view) {
   }
   if (seen(GOAL + 5, 12)) {                                            // the giant's house: a step of cloud, and a light on
     const y = GOAL;
-    for (let i = -4; i <= 4; i++) blob(W / 2 + i * 2.4, y - 0.4 + fixed(i) * 0.5, 1.7, '#cfd2ee');
-    shape([[-1, y], [-1, y + 9], [11, y + 9], [11, y]], '#8a7fae');
-    shape([[-2, y + 8.6], [5, y + 14], [12, y + 8.6]], '#6b5f92');
+    const n = Math.ceil((g.half + 6) / 2.4), l = leftOf(g) - 1, r = rightOf(g) + 1;      // as wide as the way up, so every vine gets to it
+    for (let i = -n; i <= n; i++) blob(W / 2 + i * 2.4, y - 0.4 + fixed(i) * 0.5, 1.7, '#cfd2ee');
+    shape([[l, y], [l, y + 9], [r, y + 9], [r, y]], '#8a7fae');
+    shape([[l - 1, y + 8.6], [5, y + 14], [r + 1, y + 8.6]], '#6b5f92');
     shape([[3.4, y], [3.4, y + 5.6], [6.6, y + 5.6], [6.6, y]], '#4d3b57');
     blob(6.1, y + 2.6, 0.22, '#f1d074');
-    for (const a of [0.2, 7.6]) { shape([[a, y + 4], [a, y + 6.8], [a + 2.2, y + 6.8], [a + 2.2, y + 4]], '#ffdf85'); shape([[a + 1, y + 4], [a + 1, y + 6.8], [a + 1.2, y + 6.8], [a + 1.2, y + 4]], '#8a7fae'); }
-    if (g.phase === 'top') { blob(1.5, y + 5.1, 0.7, '#6b4a3d'); blob(1.25, y + 5.25, 0.12, PALE); blob(1.75, y + 5.25, 0.12, PALE); }   // somebody looks out
+    const panes = [];
+    for (let a = 0.2; a > l + 0.5; a -= 5) panes.push(a, 9.8 - a - 2);
+    for (const a of panes) { shape([[a, y + 4], [a, y + 6.8], [a + 2.2, y + 6.8], [a + 2.2, y + 4]], '#ffdf85'); shape([[a + 1, y + 4], [a + 1, y + 6.8], [a + 1.2, y + 6.8], [a + 1.2, y + 4]], '#8a7fae'); }
+    if (g.phase === 'top') {                                           // somebody looks out, at the window nearest the vine
+      const a = panes.reduce((p, q) => (Math.abs(q + 1.1 - g.x) < Math.abs(p + 1.1 - g.x) ? q : p)) + 1.3;
+      blob(a, y + 5.1, 0.7, '#6b4a3d'); blob(a - 0.25, y + 5.25, 0.12, PALE); blob(a + 0.25, y + 5.25, 0.12, PALE);
+    }
   }
 
   // ---- what is in the way, the raindrops and the buds --------------------------------------------------------------
@@ -146,6 +152,14 @@ export function draw(c, g, view) {
       edged(ring(t.x, t.y, 0.36), '#f08fae');
       shape([[-0.36, -0.12], [0, -0.52], [0.36, -0.12], [0, -0.22]], '#4f8f4a', [t.x, t.y]);
     }
+  }
+
+  // ---- the posts at each side, where the vine turns round: garden posts, all the way up ------------------------------
+  if (!far) for (const side of [-1, 1]) {
+    const x = side < 0 ? leftOf(g) : rightOf(g), low = Math.max(0, cam - 1), high = Math.min(GOAL, top + 1);
+    if (high <= low) continue;
+    edged(poly(x, 0, [[0, low], [0, high], [-side * 0.3, high], [-side * 0.3, low]]), '#b98a5a', 0.05);
+    for (let y = Math.ceil(low / 2) * 2; y < high; y += 2) shape([[x - side * 0.02, y], [x - side * 0.02, y + 0.12], [x - side * 0.28, y + 0.12], [x - side * 0.28, y]], '#7d5a3a');
   }
 
   across = view.across || 1;
@@ -166,6 +180,14 @@ export function draw(c, g, view) {
     const z = far ? Math.max(1, 7 / s) : 1;
     for (let k = 0; k < 5; k++) { const a = (k / 5) * Math.PI * 2 + 0.3; edged(ring(t.x + Math.cos(a) * 0.36 * z / across, t.y + Math.sin(a) * 0.36 * z, 0.27 * z), PETALS[t.n % PETALS.length], 0.04); }
     blob(t.x, t.y, 0.27 * z, '#f6cf56');
+  }
+  if (!far) for (const [side, y] of g.ties) {                          // twine, where a post turned it
+    if (!seen(y, 1)) continue;
+    const x = (side < 0 ? leftOf(g) : rightOf(g)) - side * 0.42;
+    for (const d of [0.1, -0.1]) {
+      c.beginPath(); c.moveTo(X(x - 0.42), Y(y + d - 0.06)); c.lineTo(X(x + 0.42), Y(y + d + 0.06));
+      c.strokeStyle = INK; c.lineWidth = px(0.17); c.stroke(); c.strokeStyle = '#ffe7a3'; c.lineWidth = px(0.1); c.stroke();
+    }
   }
   if (g.phase === 'grow') {                                            // the tip curls the way it is going to go
     c.beginPath();
@@ -191,7 +213,7 @@ export function draw(c, g, view) {
       const y = Y(p.from), name = p.name.replace(/^the /, ''), tw = c.measureText(name).width;
       if (y > last - size * 1.7) continue;
       last = y;
-      const x = Math.min(X(W) + 10, w - tw - 18);
+      const x = Math.min(X(rightOf(g)) + 10, w - tw - 18);
       c.fillStyle = PALE; c.beginPath(); c.roundRect(x - 6, y - size * 0.75, tw + 12, size * 1.5, 6); c.fill();
       c.fillStyle = INK; c.fillText(name, x, y);
     }

@@ -143,10 +143,12 @@ class CDP:
                     raise RuntimeError(f"{method}: {msg['error']}")
                 return msg.get('result', {})
 
-    async def js(self, expr, timeout=30):
+    async def js(self, expr, timeout=None):
+        # A page busy with its own work answers when it is done, so it gets as long as a suite does (WAIT), at least the 30 s it
+        # always had. A cut-off here used to end the whole run with nothing printed about any suite.
         r = await asyncio.wait_for(self.send(
             'Runtime.evaluate', expression=expr, awaitPromise=True,
-            returnByValue=True, allowUnsafeEvalBlockedByCSP=True), timeout)
+            returnByValue=True, allowUnsafeEvalBlockedByCSP=True), timeout or max(30, WAIT))
         if r.get('exceptionDetails'):
             return {'__error__': str(r['exceptionDetails'].get('text'))}
         return r.get('result', {}).get('value')
@@ -235,6 +237,15 @@ def parse_summary(text):
         passed, total = int(m.group(1)), int(m.group(2))
         return passed, max(0, total - passed)
     return None
+
+
+async def run_or_say(cdp, name):
+    """run_one, but a suite that stops the browser answering is ONE failure with its reason, not the loss of every result."""
+    try:
+        return await run_one(cdp, name)
+    except Exception as err:
+        return {'name': name, 'url': url_for(name), 'passed': 0, 'failed': -1, 'fails': [],
+                'text': f'(no summary) - the browser stopped answering during this suite: {type(err).__name__} {err}'}
 
 
 async def run_one(cdp, name):
@@ -407,6 +418,7 @@ async def main(names, shotdir=None):
     try:
         target = next(t for t in http_json('/json/list') if t['type'] == 'page')
         async with websockets.connect(target['webSocketDebuggerUrl'],
+                                      ping_interval=None,   # a page that is busy is not a browser that is gone
                                       max_size=32 * 1024 * 1024) as ws:
             cdp = CDP(ws)
             await cdp.send('Page.enable')
@@ -418,7 +430,7 @@ async def main(names, shotdir=None):
                 for n in names:
                     print(f'shot  {n:<18} {await shoot(cdp, n, shotdir, w, h)}')
                 return 0
-            results = [await run_one(cdp, n) for n in names]
+            results = [await run_or_say(cdp, n) for n in names]
     finally:
         proc.terminate()
         try:
