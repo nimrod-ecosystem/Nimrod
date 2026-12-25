@@ -17,7 +17,7 @@
 // *** WHAT IS TRUE HERE AND WHAT IS A STAND-IN. ***
 //   TRUE: which holes are joined; every current and voltage in resistors, knobs, LEDs, buzzers and pins; an LED only
 //   lights one way; a button's legs are joined in two pairs, and pressing it joins the pairs.
-//   A STAND-IN, said on the page: the program. The ESP32 does one of five small jobs (PROGRAMS), not a sketch somebody
+//   A STAND-IN, said on the page: the program. The ESP32 does one of six small jobs (PROGRAMS), not a sketch somebody
 //   wrote. The numbers for a real part vary; the ones below are typical and are named so they can be argued with.
 //
 // *** MADE SO THE LATER PARTS OF THE IDEA FIT (Mike, the same message; none is built). ***
@@ -96,7 +96,18 @@ export const PROGRAMS = Object.freeze({
   dim: { label: 'Knob sets how bright', reads: 'knob' },
   speed: { label: 'Knob sets how fast it blinks', reads: 'knob' },
   press: { label: 'Button turns the pin on', reads: 'button' },
+  square: { label: 'Light the square the piece is on', reads: null },
 });
+/**
+ * *** A LIGHT-UP PATH FOR A BOARD GAME (2026-12-25). *** Mike: "we can build LEDs into this in the ESP32 ... almost like a school
+ * project ... an LED lights up on the board, but on the screen, that part's glowing as well". One pin a square, in the order of
+ * the path; `simulate(build, { square })` is told where the piece is, and says which squares light. A game would supply `square`.
+ *   ONE PIN AND ONE LED A SQUARE, argued: a first project should be a circuit a person can follow with a finger, and every part
+ *   of it was already here. AGAINST: it stops at the number of pins. A path of 20 wants a strip of lights that share one wire
+ *   (WS2812 and the like), which is a later part, not this one.
+ *   SIX squares fit the bigger breadboard with room between them. 16 and 17 (RX2, TX2) are left out: some ESP32s use them inside.
+ */
+export const PATH_PINS = Object.freeze(['D23', 'D22', 'D21', 'D19', 'D18', 'D4']);
 /** One whole blink (on, then off). The fastest the knob goes, 400 ms, is under three flashes a second by itself. */
 export const BLINK_MS = 1000;
 export const BLINK_SLOW_MS = 2000;
@@ -238,6 +249,38 @@ const LIGHT = [
   W('esp:D23', 'bb:j12', 'yellow'), { type: 'resistor', at: ['bb:h12', 'bb:h16'], kind: 220 },
   { type: 'led', at: ['bb:f16', 'bb:e16'], kind: 'red' }, W('bb:a16', 'esp:GND1', 'black'),
 ];
+/** `n` squares of the path: pin, LED across the gap, resistor to the − rail, and one wire from that rail to GND for them all. */
+function pathBuild(name, n) {
+  const parts = [W('bb:b-1', 'esp:GND1', 'black')];
+  for (let i = 0; i < n; i++) {
+    const c = 4 + i * 4;
+    parts.push(W(`esp:${PATH_PINS[i]}`, `bb:j${c}`, ['yellow', 'green', 'orange'][i % 3]),
+      { type: 'led', at: [`bb:f${c}`, `bb:e${c}`], kind: ['red', 'yellow', 'green'][i % 3] }, { type: 'resistor', at: [`bb:a${c}`, `bb:b-${c}`], kind: 220 });
+  }
+  return { name, board: 'half', parts, program: { job: 'square' } };
+}
+/**
+ * WHAT THE REAL ONE NEEDS. The same circuit as the bench's, with each LED out in its square on two jumpers, so the numbers are
+ * counted from it: three jumpers a square (pin to breadboard, and one to each leg of the LED) and one for GND. No prices and no
+ * shops. *** NOBODY HAS BUILT IT YET, and the page says so. ***
+ */
+export const PATH_REAL = Object.freeze({
+  parts: Object.freeze([
+    { n: 1, what: 'ESP32 board (30-pin DevKit)', note: 'Buy one with its pins already soldered on. Some come with the pins loose in the bag.' },
+    { n: 1, what: 'USB cable that fits it', note: 'One that carries data, not only charging.' },
+    { n: 1, what: 'Breadboard with + and − rails', note: '30 columns or more. It hides under the board and joins all the GND ends.' },
+    { n: PATH_PINS.length, what: '5 mm LEDs', note: 'Red, yellow or green. Blue and white are dim on 3.3 V.' },
+    { n: PATH_PINS.length, what: '220 Ω resistors', note: 'One for each LED.' },
+    { n: PATH_PINS.length * 3 + 1, what: 'Jumper wires, male to female', note: '20 cm or longer. They push on, so nothing is soldered.' },
+    { n: PATH_PINS.length, what: 'Path squares with a hole for the LED', note: 'Cardboard works for a first try.' },
+  ]),
+  steps: Object.freeze([
+    'Make it work here first. Then copy it hole for hole, with the USB cable unplugged.',
+    'Push each wire’s female end onto the ESP32’s pin, and its male end into the breadboard.',
+    'Leave the LEDs out of the breadboard. Put each one in its square, and run two jumpers from its legs to the two holes where it stands here. The long leg goes to the row F hole.',
+    'Put the code on the ESP32. When it starts, each square lights once in order, so a loose wire shows.',
+  ]),
+});
 /** Ready-made circuits that work, to start from. */
 export const EXAMPLES = Object.freeze({
   light: { label: 'A light', build: { name: 'A light', parts: LIGHT, program: { job: 'blink', out: 'D23' } } },
@@ -248,6 +291,9 @@ export const EXAMPLES = Object.freeze({
     { type: 'button', at: ['bb:f4'] }, W('esp:D22', 'bb:j4', 'green'), W('bb:g6', 'esp:GND1', 'black'),
     { type: 'buzzer', at: ['bb:c10'] }, W('esp:D23', 'bb:e10', 'yellow'), W('bb:e13', 'esp:GND2', 'black')],
   program: { job: 'press', out: 'D23', btn: 'D22' } } },
+  // The path, twice: with its first square done as the one to copy, and finished.
+  pathStart: { label: 'A light-up game path, to build', build: pathBuild('A light-up path', 1) },
+  path: { label: 'The game path, finished', build: pathBuild('A light-up path, finished', PATH_PINS.length) },
 });
 export const exampleBuild = (key) => (EXAMPLES[key] ? normalizeBuild(structuredClone(EXAMPLES[key].build)) : null);
 
@@ -373,20 +419,27 @@ function reach(build, net, start, pressed = false) {
 /**
  * *** WHAT THE WHOLE THING IS DOING. ***  simulate(build, { turns, held, atMs, minBlinkMs }) ->
  *   { reading, floating, pressed, duty, periodMs, high, leds: { id: { amps, lit, bright 0..1 } },
- *     buzzers: { id: { amps, volts, sounding, loud 0..1 } }, held, on, off }
- * `reading` is the ESP32's own number, 0 to 4095. `on` / `off` are the two solved states (pin high, pin low).
+ *     buzzers: { id: { amps, volts, sounding, loud 0..1 } }, held, square, squares: [[led id]], states, on, off }
+ * `reading` is the ESP32's own number, 0 to 4095. `on` / `off` are the two solved states (pin high, pin low);
+ * `states` is every one the program can reach (more than two only for the path, which has a pin a square).
  * `held` is the buttons being pressed, { id: true }. `pressed` is what the ESP32 makes of its button's pin.
  * `minBlinkMs` is the screen's flash limit as a period: a blink is never quicker.
  */
-export function simulate(build, { turns = {}, held = {}, atMs = 0, minBlinkMs = 0 } = {}) {
-  const { job, out, in: input, btn } = build.program;
+export function simulate(build, { turns = {}, held = {}, square = 0, atMs = 0, minBlinkMs = 0 } = {}) {
+  const { job, in: input, btn } = build.program;
+  const path = job === 'square';
+  const here = path ? Math.max(0, Math.min(PATH_PINS.length - 1, Math.round(Number(square) || 0))) : -1;
+  const out = path ? PATH_PINS[here] : build.program.out;
+  const low = Object.fromEntries((path ? PATH_PINS : [out]).map((p) => [p, 0]));      // every pin of the path is driven, high or low
   const net = netsOf(build, held);
   const pull = PROGRAMS[job].reads === 'button' ? btn : null;
   const inNet = net(`esp:${input}`);
   const live = new Set(['gnd', net('esp:3V3'), net('esp:VIN'), net(`esp:${out}`)]);
   const floating = PROGRAMS[job].reads === 'knob' && ![...reach(build, net, inNet)].some((n) => live.has(n));
-  const off = solve(build, { pins: { [out]: 0 }, turns, held, pull });
-  const on = solve(build, { pins: { [out]: V33 }, turns, held, pull });
+  const off = solve(build, { pins: low, turns, held, pull });
+  const highs = (path ? PATH_PINS : [out]).map((p) => solve(build, { pins: { ...low, [p]: V33 }, turns, held, pull }));
+  const on = highs[path ? here : 0];
+  const states = [off, ...highs];                 // everything the program can make the circuit do
   const read = (s) => (floating ? 0 : Math.round(Math.max(0, Math.min(1, s.v(`esp:${input}`) / ADC_FULL)) * 4095));
   const reading = read(off);
   const pressed = !!pull && off.v(`esp:${btn}`) < LOW_BELOW;
@@ -403,17 +456,19 @@ export function simulate(build, { turns = {}, held = {}, atMs = 0, minBlinkMs = 
     if (p.type !== 'led') continue;
     const a = high ? on.leds[p.id] * duty + off.leds[p.id] * (1 - duty) : off.leds[p.id];
     // Eyes are not straight: half the current looks much more than half as bright. The square root is a stand-in.
-    leds[p.id] = { amps: a, peak: Math.max(on.leds[p.id], off.leds[p.id]), lit: a >= LED_SEEN, bright: a >= LED_SEEN ? Math.min(1, Math.sqrt(a / 0.012)) : 0 };
+    leds[p.id] = { amps: a, peak: Math.max(...states.map((s) => s.leds[p.id])), lit: a >= LED_SEEN, bright: a >= LED_SEEN ? Math.min(1, Math.sqrt(a / 0.012)) : 0 };
   }
   const buzzers = {};
   for (const p of build.parts) {
     if (p.type !== 'buzzer') continue;
     const a = high ? on.buzz[p.id] * duty + off.buzz[p.id] * (1 - duty) : off.buzz[p.id];
-    const peak = Math.max(on.buzz[p.id], off.buzz[p.id]);
+    const peak = Math.max(...states.map((s) => s.buzz[p.id]));
     const sounding = a * BUZZ_R >= BUZZ_MIN_V;
     buzzers[p.id] = { amps: a, peak, volts: peak * BUZZ_R, sounding, loud: sounding ? Math.min(1, (a * BUZZ_R) / 3) : 0 };
   }
-  return { reading, floating, pressed, duty, periodMs, high, leds, buzzers, held, on, off };
+  // Each square of the path: the LEDs that light when the piece is on it and are dark when it is nowhere.
+  const squares = path ? highs.map((s) => Object.keys(leds).filter((id) => s.leds[id] >= LED_SEEN && off.leds[id] < LED_SEEN)) : [];
+  return { reading, floating, pressed, duty, periodMs, high, leds, buzzers, held, square: here, squares, states, on, off };
 }
 
 const mA = (a) => `${(a * 1000).toFixed(a < 0.01 ? 1 : 0)} mA`;
@@ -440,37 +495,50 @@ export function explain(build, sim = simulate(build)) {
   }
   // A circuit that works without the program (an LED on 3V3, a button in its wire) is not told off for an unused pin.
   const works = now.some((m) => m.level === 'ok' && build.parts.some((p) => p.id === m.key));
-  return now.filter((m) => m.key !== 'unused' || !works).sort((x, y) => RANK[x.level] - RANK[y.level]).map(({ level, text }) => ({ level, text }));
+  // The path's next step comes after a fault in what is there already; that all of it works comes before each light's own line.
+  return now.filter((m) => m.key !== 'unused' || !works).sort((x, y) => RANK[x.level] - RANK[y.level] || (x.key === 'next') - (y.key === 'next') || (y.key === 'all') - (x.key === 'all')).map(({ level, text }) => ({ level, text }));
 }
 function reasons(build, sim) {
   const out = [];
   const say = (level, text, key = '') => out.push({ level, text, key });
-  const { job, out: pin, in: input, btn } = build.program;
+  const { job, in: input, btn } = build.program;
+  const path = job === 'square';
   const { net } = sim.on;
-  const pinNet = net(`esp:${pin}`);
+  const pins = path ? PATH_PINS : [build.program.out];
+  const pin = path ? 'its square’s pin' : build.program.out;
+  const toPin = path ? 'its square’s pin' : `pin ${pin}`;
+  const pinNets = pins.map((p) => net(`esp:${p}`));
+  const highest = (f) => Math.max(...sim.states.map(f));
   const v33 = net('esp:3V3'); const v5 = net('esp:VIN');
-  const worstOf = (name) => Math.max(Math.abs(sim.on.amps[name]), Math.abs(sim.off.amps[name]));
+  const worstOf = (name) => highest((s) => Math.abs(s.amps[name]));
   if (v33 === 'gnd' || v5 === 'gnd' || v33 === v5 || worstOf('3V3') > SHORT || worstOf('VIN') > SHORT) {
     say('danger', v33 === v5 ? 'VIN (5 V) is joined to 3V3. On a real board that can destroy the ESP32.'
       : 'A short circuit: power goes straight to GND with nothing in between. On a real board, unplug it. Follow the wires from 3V3 and VIN.');
   }
   for (const p of [...ESP_TOP, ...ESP_BOTTOM]) {
     if (p === 'VIN' || p === '3V3' || p.startsWith('GND')) continue;
-    if (Math.max(sim.on.v(`esp:${p}`), sim.off.v(`esp:${p}`)) > 3.6) say('danger', `Pin ${p} gets more than 3.3 V. The ESP32 is a 3.3 V board, and 5 V on a pin can damage it. Use 3V3 in place of VIN.`);
+    if (highest((s) => s.v(`esp:${p}`)) > 3.6) say('danger', `Pin ${p} gets more than 3.3 V. The ESP32 is a 3.3 V board, and 5 V on a pin can damage it. Use 3V3 in place of VIN.`);
   }
-  if (pinNet === 'gnd' || pinNet === v33 || pinNet === v5) say('danger', `Pin ${pin} is joined straight to ${pinNet === 'gnd' ? 'GND' : 'power'}. Put a resistor in between.`);
+  pinNets.forEach((n, i) => {
+    if (n === 'gnd' || n === v33 || n === v5) say('danger', `Pin ${pins[i]} is joined straight to ${n === 'gnd' ? 'GND' : 'power'}. Put a resistor in between.`);
+    const twin = pinNets.indexOf(n);
+    if (twin < i) say('danger', `Pins ${pins[twin]} and ${pins[i]} are joined to each other. When one is on and the other is off, far too much goes through both. Give each square its own column.`);
+  });
   /** Says which end has no way round to where it should go. False when both do. */
   function wired(tell, name, p, plus, minus) {
     const [a, k] = p.at.map(net);
     const from = reach(build, net, a, true);
-    const longOk = [pinNet, v33, v5].some((n) => from.has(n));
+    const longOk = [...pinNets, v33, v5].some((n) => from.has(n));
     const shortOk = reach(build, net, k, true).has('gnd');
     if (longOk && shortOk) return false;
-    if (!longOk && !shortOk) tell('problem', `${name} is not wired up yet. Its ${plus} needs a way to pin ${pin}, and its ${minus} a way to GND.`);
-    else if (!longOk) tell('problem', `${name}’s ${plus} has no way to pin ${pin} or to 3V3.`);
+    if (!longOk && !shortOk) tell('problem', `${name} is not wired up yet. Its ${plus} needs a way to ${toPin}, and its ${minus} a way to GND.`);
+    else if (!longOk) tell('problem', `${name}’s ${plus} has no way to ${toPin} or to 3V3.`);
     else tell('problem', `${name}’s ${minus} has no way to GND, so there is no loop for the current.`);
     return true;
   }
+  /** In the wrong way round: pushed on from its − end, by a pin or power that end is wired to. (Without the second half, a light
+   *  whose neighbors push on a − rail that has no wire to GND would be blamed for it.) */
+  const backwards = (p, k) => highest((s) => s.v(p.at[1]) - s.v(p.at[0])) > 1 && [...pinNets, v33, v5].some((n) => reach(build, net, k, true).has(n));
   const leds = build.parts.filter((p) => p.type === 'led');
   leds.forEach((p, i) => {
     const name = leds.length > 1 ? `LED ${i + 1} (${p.kind})` : 'The LED';
@@ -480,12 +548,17 @@ function reasons(build, sim) {
     if (a === k) { tell('problem', `${name} has both legs in joined holes, so nothing goes through it. A column of five holes is one piece of metal. Put the legs in two different columns, or on both sides of the gap.`); return; }
     if (s.peak > LED_SAFE) { tell('danger', `${name} gets ${mA(s.peak)}. That is too much: a real one can burn out, and it strains the pin. Put a 220 Ω resistor in its way.`); return; }
     if (s.peak >= LED_SEEN) {
+      if (path) {
+        const on = sim.squares.flatMap((ids, n) => (ids.includes(p.id) ? [n + 1] : []));
+        if (on.length === 1) tell('ok', `${name} lights on square ${on[0]}: ${mA(s.peak)} goes through it${s.peak < 0.002 ? ', so it is dim' : ''}.`);
+        else tell('problem', on.length ? `${name} lights on squares ${on.join(' and ')}. Each square needs a light of its own.` : `${name} is lit wherever the piece is. Its long leg goes to its square’s pin, not to power.`);
+        return;
+      }
       const waits = job === 'press' && sim.off.leds[p.id] < LED_SEEN;
       tell('ok', `${name} lights${waits ? ` when pin ${pin} is on` : ''}: ${mA(s.peak)} goes through it${s.peak < 0.002 ? ', so it is dim' : ''}.`);
       return;
     }
-    const back = Math.max(sim.on.v(p.at[1]) - sim.on.v(p.at[0]), sim.off.v(p.at[1]) - sim.off.v(p.at[0]));
-    if (back > 1) { tell('problem', `${name} is in backwards. The long leg goes toward the pin or 3V3, and the short leg toward GND.`); return; }
+    if (backwards(p, k)) { tell('problem', `${name} is in backwards. The long leg goes toward the pin or 3V3, and the short leg toward GND.`); return; }
     if (!wired(tell, name, p, 'long leg', 'short leg')) tell('problem', `${name} does not get enough to light.`);
   });
   const buzzers = build.parts.filter((p) => p.type === 'buzzer');
@@ -501,8 +574,7 @@ function reasons(build, sim) {
       tell('ok', `${name} sounds${waits ? ` when pin ${pin} is on` : ''}: ${mA(s.peak)} goes through it, about as much as one pin should give.`);
       return;
     }
-    const back = Math.max(sim.on.v(p.at[1]) - sim.on.v(p.at[0]), sim.off.v(p.at[1]) - sim.off.v(p.at[0]));
-    if (back > 1) { tell('problem', `${name} is in backwards. Its + leg goes toward the pin or 3V3, and its − leg toward GND.`); return; }
+    if (backwards(p, k)) { tell('problem', `${name} is in backwards. Its + leg goes toward the pin or 3V3, and its − leg toward GND.`); return; }
     if (!wired(tell, name, p, '+ leg', '− leg')) tell('problem', `${name} gets only ${s.volts.toFixed(1)} V, and needs ${BUZZ_MIN_V} V to sound. This kind needs no resistor.`);
   });
   if (PROGRAMS[job].reads === 'button') {
@@ -525,6 +597,13 @@ function reasons(build, sim) {
       else say('ok', `Pin ${input} reads ${sim.reading} (from 0 to 4095).`);
     }
   }
+  if (path) {
+    // The next square to do, said as what to do; the rest wait their turn.
+    const next = sim.squares.findIndex((ids) => !ids.length);
+    if (next < 0) say('ok', `All ${pins.length} squares light. This is the circuit for the real one.`, 'all');
+    else say('problem', `Square ${next + 1} has no light yet. Wire pin ${pins[next]} to an empty column, put an LED over the gap there (long leg up), and a 220 Ω resistor from below it to the − rail.`, 'next');
+    return out;
+  }
   if (!leds.length && !buzzers.length) say('problem', build.parts.length ? 'There is no LED or buzzer yet.' : 'The board is empty. Choose a part, then choose its holes. Or start from one that works.');
   else if (![...build.parts].some((p) => p.type === 'wire' && p.at.includes(`esp:${pin}`))) say('problem', `The program uses pin ${pin}, and no wire is on it.`, 'unused');
   return out;
@@ -537,6 +616,7 @@ export const GOALS = Object.freeze([
   { id: 'dim', label: 'Dim it with a knob' },
   { id: 'button', label: 'Turn something on with a button' },
   { id: 'sound', label: 'Sound a buzzer' },
+  { id: 'path', label: 'Light every square of a game path' },
 ]);
 /** Which goals this build meets now: ['light', ...]. */
 export function goalsMet(build) {
@@ -546,6 +626,7 @@ export function goalsMet(build) {
   const met = [];
   const down = simulate(build, { held: heldAll(build) });
   if (ids.some((id) => Math.max(sim.leds[id].peak, down.leds[id].peak) >= LED_SEEN)) met.push('light');
+  if (sim.squares.length && sim.squares.every((lit, i) => lit.some((id) => sim.squares.every((o, j) => j === i || !o.includes(id))))) met.push('path');
   if (sim.periodMs && ids.some((id) => sim.on.leds[id] >= LED_SEEN && sim.off.leds[id] < LED_SEEN)) met.push('blink');
   if (build.program.job === 'dim' && !sim.floating) {
     const at = (t) => simulate(build, { turns: Object.fromEntries(build.parts.filter((p) => p.type === 'knob').map((p) => [p.id, t])) });
@@ -562,6 +643,15 @@ export function goalsMet(build) {
 /** The program as an Arduino sketch, for whoever goes on to wire the real one. */
 export function sketchFor(program) {
   const { job, out, in: input, btn } = normalizeProgram(program);
+  if (job === 'square') {
+    // It is told the square over the USB cable, one number a line, so a person can type it today and a game could send it later.
+    return [`const int SQUARES[] = {${PATH_PINS.map(gpioOf).join(', ')}};   // the pin for each square, in order`, `const int COUNT = ${PATH_PINS.length};`, '',
+      'void show(int square) {   // lights one square, 0 for the first', '  for (int i = 0; i < COUNT; i++) digitalWrite(SQUARES[i], i == square ? HIGH : LOW);', '}', '',
+      'void setup() {', '  Serial.begin(115200);', '  for (int i = 0; i < COUNT; i++) pinMode(SQUARES[i], OUTPUT);',
+      `  for (int i = 0; i < COUNT; i++) { show(i); delay(${BLINK_MS / 2}); }   // each once, to check the wires`, '  show(0);', '}', '',
+      `// In the Serial Monitor (115200), type a square from 1 to ${PATH_PINS.length} and press Enter.`,
+      'void loop() {', '  if (Serial.available()) {', '    int square = Serial.parseInt();', '    if (square >= 1 && square <= COUNT) show(square - 1);', '  }', '}'].join('\n');
+  }
   const knob = PROGRAMS[job].reads === 'knob';
   const button = PROGRAMS[job].reads === 'button';
   const body = {

@@ -133,7 +133,7 @@ registerModule(
         const ex = exampleBuild(act.slice(8));
         if (!ex) return false;
         show({ ...ex, name: nextName(list) }, false);
-        view.tell(`${EXAMPLES[act.slice(8)].label}. Change anything you like, or turn the knob if it has one.`);
+        view.tell(`${EXAMPLES[act.slice(8)].label}. ${act === 'example:pathStart' ? 'Square 1 is done. Copy it for the others.' : 'Change anything you like, or turn the knob if it has one.'}`);
       } else if (act === 'delete') {
         if (!kept) return false;
         if (armed <= Date.now()) {

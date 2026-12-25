@@ -1415,8 +1415,9 @@ export const CATALOG = [
     lead: 'Wire an ESP32 (a small computer board), a knob, a button, a light and a buzzer on the screen, and see if it works.',
     needs: 'Nothing. No real board or parts. Your circuits are kept for you.',
     why: 'Try a circuit before you wire a real one. Put wires, resistors, knobs, buttons, LEDs and buzzers in a breadboard. The electricity is '
-      + 'worked out, so a backwards LED stays dark, and it says why. Mistakes break nothing. The ESP32 runs five small '
-      + 'programs, and shows the code for each. It does not run your own code yet. Every move is a button, so keys or a '
+      + 'worked out, so a backwards LED stays dark, and it says why. Mistakes break nothing. The ESP32 runs six small '
+      + 'programs, and shows the code for each. One project lights up a path for a board game, square by square, with a parts '
+      + 'list for the real one. It does not run your own code yet. Every move is a button, so keys or a '
       + 'switch can do it. This is Splice’s bench. Splice is one of the AIs that build this site.',
   },
   {
