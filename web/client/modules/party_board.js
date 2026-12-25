@@ -31,6 +31,10 @@ import { esc } from '../quiz_flow.js';
 import { GAME as QUIZ, USE_KEYS } from './quiz_mix.js';
 import './switchboard.js';     // the mini games (mini_games.js): a page with this game has them
 import './beanstalk.js';
+import './postcard_train.js';
+import './lamplighter.js';
+import './lighthouse.js';
+import './quick_change.js';
 import {
   TITLE, SIDE, BOARD, PLAYERS_MAX, ENDS, LENGTH, STARS_MAX, worthAt, starsFor, roundWords, SPACE_WORDS, PLAYS, PLAY_WORDS, playOf, cellOf, newGame, playerNow, roll, step, begin, finish, next, table,
   nameOf, lineFor, gameFrom, starWords,

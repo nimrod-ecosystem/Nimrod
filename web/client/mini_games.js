@@ -55,6 +55,11 @@ export const MINI_GAMES = Object.freeze([
   m({ type: 'quiz_mix', title: 'Brain games' }),
   m({ type: 'switchboard' }),
   m({ type: 'beanstalk', settings: Object.freeze({ points: 0 }) }),
+  m({ type: 'postcard_train', settings: Object.freeze({ tripPoints: 0 }) }),
+  // 4 lamps: a town is then about as long as the other rounds, and not twice.
+  m({ type: 'lamplighter', settings: Object.freeze({ lamps: 4, townPoints: 0 }) }),
+  m({ type: 'lighthouse', settings: Object.freeze({ nightPoints: 0 }) }),
+  m({ type: 'quick_change', settings: Object.freeze({ autostart: true }) }),
 ].map((g) => Object.freeze({ ...g, title: g.title || JAM_GAMES.find((j) => j.type === g.type)?.title || g.type })));
 export const miniGame = (type) => MINI_GAMES.find((g) => g.type === type) || null;
 
