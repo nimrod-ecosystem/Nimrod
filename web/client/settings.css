@@ -366,7 +366,7 @@
 }
 .st-find .st-find-in::placeholder { color: var(--text-muted, GrayText); opacity: 1; }
 .st-find .st-find-in:focus { outline: 3px solid var(--focus, var(--accent, currentColor)); outline-offset: 1px; }
-.st-find.on .st-find-in { border-color: var(--link, currentColor); box-shadow: 0 0 0 3px var(--link, currentColor); }
+.st-find.on .st-find-in { border-color: var(--link, currentColor); box-shadow: 0 0 0 3px var(--scan-ring, var(--focus, currentColor)); }
 .st-find-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .st-list .st-item[data-id="set:menuSearch"], .st-list .st-item[data-id="set:menuSearch"] + .st-edit { display: none; }
 
@@ -396,7 +396,7 @@
 .st-panel[data-mode="point"] .st-item[data-id="subject-pick"]:has(+ .st-path) { display: none; }
 .st-panel[data-mode="point"] .st-item.on[data-id="tabs"] + .st-tabs,
 .st-panel[data-mode="point"] .st-item.on[data-id="subject-pick"] + .st-path {
-  outline: 3px solid var(--link, currentColor);
+  outline: 3px solid var(--scan-ring, var(--focus, currentColor));
   outline-offset: 2px;
   border-radius: 12px;
 }

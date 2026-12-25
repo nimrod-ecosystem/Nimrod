@@ -552,8 +552,11 @@ try {
     'edit-view', 'home:picker', 'home:editpanel', 'home:switch', 'home:editbar'];
   check('*** what only acts on a panel is left out, not dimmed (Switch, Edit this panel, bigger, panel backgrounds, Edit this dashboard...) ***',
     usualRows.length > 20 && !panelOnly.some((id) => usualRows.includes(id)), J(panelOnly.filter((id) => usualRows.includes(id))));
-  check('*** "Settings for" is Your people alone, and the first tab is named for it ***',
-    /Settings for: Your people/.test(menuRow('subject-pick')?.textContent || '') && !!menuRow('subject-pick')?.disabled
+  // (row 2.771) Whose and where a setting is kept is what a page can answer; "Every Your people" and "This Your people" are not.
+  const steps = [...doc.querySelectorAll('#stage [data-list] .st-crumb')].map((b) => b.textContent.trim());
+  check('*** "Settings for" is the path with no step about a panel, and the first tab is named for Your people ***',
+    /Settings for: Your account/.test(menuRow('subject-pick')?.textContent || '') && steps[0] === 'Your account'
+    && steps.includes('This screen') && !steps.some((t) => /Your people|^Every |panel/i.test(t)) && !$('#stage [data-subject-more]')
     && $('#stage [data-list] .st-tab[data-tab="module"]')?.textContent === 'Your people');
   check('...and the page’s own rows are still there (Edit…, Save, Open on, Try it as someone new)',
     ['home:edit', 'home:save', 'home:set:openOn', 'home:trynew'].every((id) => usualRows.includes(id)));
