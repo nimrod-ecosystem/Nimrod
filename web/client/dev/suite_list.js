@@ -418,7 +418,7 @@ export const SUITES = [
   // 2026-11-30 (note HI 2): Do not disturb with a warning first, its sentence, and the screen's notice and frame.
   'dnd',
   // 2026-11-30 (the pages plan step 2): the settings page's Devices tab as a module, walked, its binder's keys off.
-  'settings_pages',
+  'settings_pages', 'settings_index',
   // 2026-11-30 (note HI 3): notifications step 1, "come here when you have a minute".
   'notify',
   // 2026-12-02 (note HN 2, Mike: "We need it to all work in one breath"): every voice flow said in one utterance.
