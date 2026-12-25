@@ -25,6 +25,7 @@ import { createBus } from './bus.js';
 import { createEvents } from './events.js';
 import { authHeaders } from './auth.js';
 import { SOMEONE, MAX_NAME } from './modules/note.js';
+import { memoryState } from './memory_state.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -136,12 +137,6 @@ export function mountNoteWriters(root, {
 
 // The panel's own settings, kept in memory: this is a view of somebody else's note, so nothing about
 // how it is drawn here is saved anywhere.
-function memState(initial = {}) {
-  let v = { ...initial };
-  const subs = new Set();
-  return { get: () => v, set(p) { v = { ...v, ...p }; subs.forEach((f) => f(v)); }, subscribe(f) { subs.add(f); return () => subs.delete(f); },
-    flush() {}, load: async () => {}, destroy() { subs.clear(); } };
-}
 
 // "Read it aloud" on this machine, if it can speak. Optional; the button does nothing without it.
 function browserVoice() {
@@ -214,7 +209,7 @@ export function mountNoteVisit(root, {
     const host = root.querySelector('[data-nv-note]');
     try {
       note = mountModule('note', {
-        mount: host, bus: createBus(), state: memState(), personId, instanceId: `visit-note-${personId}-${cur.id}`,
+        mount: host, bus: createBus(), state: memoryState(), personId, instanceId: `visit-note-${personId}-${cur.id}`,
         user, makeEvents: (key, opts) => eventsFor(noteURL(personId, cur.id, key), opts || {}),
         author: () => displayName, authorLocked: true,
         ...(output ? { output } : {}),
