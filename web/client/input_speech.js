@@ -65,7 +65,7 @@
 // cheap, reviewable, translatable, and cannot surprise anybody. It also degrades honestly: an
 // unrecognised phrase does NOTHING, visibly, rather than doing its best guess.
 
-import { verbTopic, MENU_TAB_TOPIC } from './actions.js';
+import { verbTopic, MENU_TAB_TOPIC, CONVERSATION_SET_TOPIC } from './actions.js';
 import { createSoundChannel } from './output_channels.js';
 import { heardOverScreen } from './screen_speech.js';
 import { dndFor, DND_COMMAND_TOPIC } from './dnd.js';
@@ -119,6 +119,33 @@ export const SPEECH_ANSWER_TOPIC = 'speech/answer';
 //                                               watchdog is re-armed while the game is live)
 //   { on: false, reason: 'closed' | 'stopped' }
 export const ANSWERING_TOPIC = 'speech/answering';
+// ---------------------------------------------------------------------------------------
+// *** CONVERSATION MODE (row 2.776). *** Mike, 2026-12-25: "instead of just doing the wake word like computer please, you can
+// do like computer please enter conversation mode, and then you can keep talking."
+//
+// CHECKED FIRST: "ask <name>" takes one question, a panel's Talk button takes words until it goes quiet, and open listening
+// (row 2.228) takes a few commands during a game. Each belongs to a panel. This is the same ear, kept open for the screen.
+//
+// While it is on, words said WITHOUT the wake phrase go, in this order:
+//   1. an ending ("exit conversation mode", "stop listening", or CONVERSATION_END_WORDS on their own) ends it;
+//   2. whatever is already waiting for words (a game, a panel's Talk) gets them, exactly as before;
+//   3. during a lesson or a game, a command open listening takes still works - except `select`: "yes" and "okay" are how
+//      people answer each other, and must not press whatever is lit;
+//   4. the panel that TALKS (`talks: true` on SPEECH_ASK_TARGET_TOPIC: Nimrod's AI) gets the sentence.
+// A wake phrase still means a command. One that matches nothing goes to the conversation, not to "Say it again?".
+//
+// IT ENDS BY ITSELF, for nimrod_ai.js LISTEN_CHOICES' reason: if nobody ends it, the room must not talk to an AI all night.
+//
+//   { on: true, reason: 'start' | 'heard' | 'change', ms, answered, heard? }   `ms`: how long it stays on with nothing said;
+//                                       `answered`: something on this screen is taking the words
+//   { on: false, reason: 'ended' | 'timeout' | 'long' | 'stopped' | 'cannot' }  'cannot': this engine hears only its own list
+export const CONVERSATION_TOPIC = 'speech/conversation';
+// Endings that count only during a conversation, as the whole utterance. "Stop" is a pause command everywhere else; here it is
+// the word somebody tries first. A game that has one of them as its own word gets it ("stop" is an answer in Opposites).
+export const CONVERSATION_END_WORDS = Object.freeze(['stop', 'stop talking', 'goodbye', 'that is all', 'that s all']);
+const VOICE_VIEW_TOPIC = 'shell/voice-open';     // voice_open.js VOICE_OPEN_TOPIC (it imports this file; speech_test checks)
+const TALK_MODULE = 'nimrod';                    // the panel opened when a conversation starts and nothing here talks
+
 // A grammar-limited recogniser's "none of these" word (Vosk). Always in every grammar built here:
 // row 2.28's bench found that a grammar without an out ALWAYS hears one of its phrases.
 export const UNKNOWN_WORD = '[unk]';
@@ -423,6 +450,13 @@ export const ROUTES = {
               'the question is wrong'] },
   'review-fine': { action: 'review/fine', label: 'Reviewing: this question is fine',
     phrases: ['question is fine', 'question fine', 'the question is fine'] },
+  // Conversation mode (row 2.776; actions.js CONVERSATION_ACTIONS). Four words at most, like the rest.
+  'conversation-on': { action: 'speech/conversation-on', label: 'Start conversation mode',
+    phrases: ['enter conversation mode', 'start conversation mode', 'conversation mode', 'start a conversation',
+              'conversation mode on'] },
+  'conversation-off': { action: 'speech/conversation-off', label: 'Stop conversation mode',
+    phrases: ['exit conversation mode', 'leave conversation mode', 'end conversation mode', 'stop conversation mode',
+              'conversation mode off', 'end the conversation', 'stop listening'] },
   // *** THE CHARTS, ASKED ALOUD (row 2.62 step 2; actions.js CHART_ACTIONS, modules/charts.js). *** Mike's sentence,
   // "what did I play most this week", is seven words; the table holds four at most (a small model's whole phrases),
   // so these are its shortest plain forms. Each is a question nobody says to a video or a game, and none is a verb
@@ -1357,6 +1391,12 @@ export const SPEECH_DEFAULTS = Object.freeze({
   // phrases) work without the wake phrase. Never anything else without it: opening a module, "ask", "play as", a
   // dashboard's name. AGAINST, said with the row: a television saying "stop" would do it too. 0 turns it off.
   openMs: 60000,
+  // CONVERSATION MODE (row 2.776): how long it stays on with nothing said. Two minutes, the Talk button's own time and its
+  // argument (nimrod_ai.js LISTEN_CHOICES): long enough to think, short enough for a room somebody walked out of.
+  conversationMs: 120000,
+  // ...and the longest it runs at all. A television keeps talking, so "nothing said" never comes; half an hour is a long
+  // talk and not an evening of somebody's programmes sent to an AI. Saying it again starts another. An option, not a row.
+  conversationMaxMs: 1800000,
   // *** A TONE, NOT A WORD, BY DEFAULT. *** DECISIONS 08-30: confirm with a tone or a short word,
   // never read content back. The tone wins the default because it is honest about what is known
   // - the phrase was HEARD, not that the panel did it (a panel with no pause ignores the verb) -
@@ -1570,6 +1610,16 @@ export const SPEECH_FIELDS = [
     ],
     note: 'Only the commands it already knows: next, back, pause and the game’s own. A television in the room saying '
       + 'one of them would work too.' },
+  // (row 2.776) SPEECH_DEFAULTS.conversationMs argues it.
+  { key: 'speechConversationMs', label: 'Conversation mode (beta) stops by itself after', kind: 'choice',
+    default: SPEECH_DEFAULTS.conversationMs, level: 'standard',
+    options: [
+      { value: 60000, label: '1 minute with nothing said' },
+      { value: 120000, label: '2 minutes with nothing said' },
+      { value: 300000, label: '5 minutes with nothing said' },
+    ],
+    note: 'Say the wake phrase, then “enter conversation mode”, and keep talking without it. Say “stop” to end it. While it is '
+      + 'on, everything the microphone hears goes to the AI or the game on the screen, a television included.' },
 ];
 /** The open-listening time in force, from the person's row (SPEECH_DEFAULTS.openMs when unset; 0 is off). PURE. */
 export function speechOpenMsFrom(row = {}) {
@@ -1652,6 +1702,7 @@ export function speechOptionsFrom(values = {}) {
     nearMissLine: typeof v.speechNearMissLine === 'string' && v.speechNearMissLine.trim()
       ? v.speechNearMissLine : SPEECH_DEFAULTS.nearMissLine,
     nearMissWindowMs: Number.isFinite(nms) && nms > 0 ? nms : SPEECH_DEFAULTS.nearMissWindowMs,
+    conversationMs: Number(v.speechConversationMs) > 0 ? Number(v.speechConversationMs) : SPEECH_DEFAULTS.conversationMs,
   };
 }
 
@@ -1865,6 +1916,8 @@ export function attachSpeech(input, {
   // true while a lesson or a game is in front and was pressed or spoken to within its time. Then the commands it knows
   // work without the wake phrase. Null (the default): never, exactly as before.
   openListen = null,
+  conversationMs = SPEECH_DEFAULTS.conversationMs,         // conversation mode (row 2.776)
+  conversationMaxMs = SPEECH_DEFAULTS.conversationMaxMs,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
 } = {}) {
@@ -2068,6 +2121,7 @@ export function attachSpeech(input, {
     } else games.delete(key);
     syncAnswering();
     pushMode();
+    if (convo) tellConvo('change');
   }
   const offGrammar = bus && typeof bus.subscribe === 'function'
     ? bus.subscribe(SPEECH_GRAMMAR_TOPIC, onGrammar) : () => {};
@@ -2082,12 +2136,15 @@ export function attachSpeech(input, {
     const names = (Array.isArray(p.names) ? p.names : []).map(askName).filter(Boolean);
     const notes = p.notes === true;
     const fixes = p.fixes === true;     // subtitle learning: takes "what I said was ..." corrections
+    const talks = p.talks === true;     // conversation mode (row 2.776): takes any sentence, and answers
     if (p.open !== false && (names.length || notes || fixes)) {
       const had = askTargets.get(key);
-      askTargets.set(key, { key, source: p.source || null, instanceId: p.instanceId || null, names, notes, fixes,
+      askTargets.set(key, { key, source: p.source || null, instanceId: p.instanceId || null, names, notes, fixes, talks,
                             seq: had ? had.seq : ++askSeq });
     } else askTargets.delete(key);
     pushMode();
+    // A panel that talks arrived during a conversation (the one it opened): let it open its own chat.
+    if (convo) { if (talks && !convo.greeted && !currentGame()) greet(); tellConvo('change'); }
   }
   const offAskTarget = bus && typeof bus.subscribe === 'function'
     ? bus.subscribe(SPEECH_ASK_TARGET_TOPIC, onAskTarget) : () => {};
@@ -2136,6 +2193,87 @@ export function attachSpeech(input, {
       // never a permission - nothing may be refused because of it.
       ...(detail && detail.speaker ? { speaker: detail.speaker } : {}),
     });
+  }
+
+  // ---- conversation mode (row 2.776; CONVERSATION_TOPIC has the rules) ------------------------------------------
+  let convo = null;          // { until, last, greeted } while it is on; `until` is the gate, the timer only announces
+  let convoTimer = null;
+  let viewOpen = false;      // a module opened by voice covers the screen: starting must not take its place
+  const convoIdle = Math.max(1000, Number(conversationMs) || SPEECH_DEFAULTS.conversationMs);
+  const talkTarget = () => askList().find((t) => t.talks) || null;
+  function tellConvo(reason, heardText = null) {
+    publish(CONVERSATION_TOPIC, { on: true, reason, ms: Math.max(0, convo.until - now()), answered: !!(currentGame() || talkTarget()),
+                                  ...(heardText ? { heard: heardText } : {}) });
+  }
+  function clearConvoTimer() {
+    if (convoTimer !== null) { try { clearTimer(convoTimer); } catch { /* already gone */ } convoTimer = null; }
+  }
+  const convoOver = () => (now() >= convo.last ? 'long' : 'timeout');
+  function armConvo() {
+    clearConvoTimer();
+    convo.until = Math.min(now() + convoIdle, convo.last);
+    try { convoTimer = setTimer(() => { convoTimer = null; if (convo) endConvo(convoOver()); }, Math.max(0, convo.until - now())); }
+    catch { convoTimer = null; }
+  }
+  function sendTalk(t, text, detail = {}) {
+    publish(t.instanceId ? (typeof bus?.instanceTopic === 'function' ? bus.instanceTopic(t.instanceId, SPEECH_ASK_TOPIC)
+      : `${SPEECH_ASK_TOPIC}#${t.instanceId}`) : SPEECH_ASK_TOPIC, {
+      kind: 'talk', text, to: t.instanceId, source: t.source, dictation: true,
+      ...(detail && detail.speaker ? { speaker: detail.speaker } : {}),
+    });
+  }
+  // Tell the panel that talks a conversation has begun (no words yet), so its chat is open and seen to be listening.
+  function greet() {
+    const t = talkTarget();
+    if (!t) return false;
+    convo.greeted = true;
+    sendTalk(t, '');
+    return true;
+  }
+  function startConvo() {
+    if (!running || !bus) return false;
+    if (convo && now() <= convo.until) { armConvo(); tellConvo('start'); return true; }
+    if (!canDictateNow()) { publish(CONVERSATION_TOPIC, { on: false, reason: 'cannot' }); return false; }
+    convo = { until: 0, last: now() + Math.max(convoIdle, Number(conversationMaxMs) || 0), greeted: false };
+    armConvo();
+    pushMode();
+    tellConvo('start');
+    if (currentGame() || greet()) return true;
+    // Nothing here talks: open the AI's panel, unless that would cover or close something being used.
+    let busy = viewOpen;
+    try { busy = busy || (typeof openListen === 'function' && !!openListen()); } catch { /* not known: not busy */ }
+    if (!busy && playVocabNow()?.modules.some((m) => m.id === TALK_MODULE && !m.hidden)) {
+      publish(SPEECH_OPEN_TOPIC, { module: TALK_MODULE, moduleHeard: TALK_MODULE, place: null, verb: 'open', text: '' });
+    }
+    return true;
+  }
+  function endConvo(reason) {
+    if (!convo) return false;
+    clearConvoTimer();
+    convo = null;
+    publish(CONVERSATION_TOPIC, { on: false, reason });
+    pushMode();
+    return true;
+  }
+  const offConvo = sub(CONVERSATION_SET_TOPIC, (p) => {
+    const want = p?.on === 'toggle' ? !convo : p?.on === true;
+    if (want) startConvo(); else endConvo('ended');
+  });
+  const offView = sub(VOICE_VIEW_TOPIC, (p) => { viewOpen = !!p?.open; });
+  // Is this utterance somebody ending it? `g`: the game waiting for words, whose own word wins over a bare "stop".
+  function endsConvo(text, g) {
+    if (routeFor(text) === 'conversation-off') return true;
+    return CONVERSATION_END_WORDS.includes(normalize(text)) && !(g && gameTakes(g, text, true));
+  }
+  // A sentence for the panel that talks.
+  function talk(text, detail, woke = false, full = null) {
+    const words = String(text || '').trim();
+    if (!words || words.toLowerCase() === UNKNOWN_WORD) return;
+    const t = talkTarget();
+    armConvo();
+    report({ text: full == null ? text : full, verb: null, woke, conversation: true, sent: !!t });
+    tellConvo('heard', words);
+    if (t) sendTalk(t, words, detail);
   }
 
   // Would game `g` take these words said to the screen (one breath, note HN 2)? `exactOnly`: one of its own words, as
@@ -2277,6 +2415,7 @@ export function attachSpeech(input, {
         ? { mode: 'grammar', grammar: armedGrammar(wakes, spokenNow()), why: 'armed' }
         : { mode: 'open', grammar: null, why: 'armed' };
     }
+    if (convo) return { mode: 'open', grammar: null, why: 'answer' };   // any sentence (row 2.776)
     const g = currentGame();
     if (g) {
       // Dictation cannot be a grammar: a grammar-limited engine can only hear what is listed.
@@ -2319,7 +2458,7 @@ export function attachSpeech(input, {
     try { onHeard?.(h); } catch (err) { console.error('speech: onHeard', err); }
     // HEARD_TOPIC: every utterance that began with the wake phrase, unless it was the screen hearing itself.
     if (h && h.woke && !h.echo) {
-      const acted = !!(h.verb || h.route || h.open || h.playAs || h.ask || h.dnd || h.nearMiss || (h.answer && h.sent));
+      const acted = !!(h.verb || h.route || h.open || h.playAs || h.ask || h.dnd || h.nearMiss || h.conversation || (h.answer && h.sent));
       publish(HEARD_TOPIC, { text: splitWake(h.text, wakes).rest, acted });
     }
   }
@@ -2395,7 +2534,32 @@ export function attachSpeech(input, {
     // phrase, no command window open). It goes to the game, not the phrase table - "next" said to
     // a quiz is an answer, and with the gate turned off it would otherwise skip the video too.
     const g = !w.woke && !inWindow ? currentGame() : null;
-    if (g) { answer(g, text, detail); return; }
+    // CONVERSATION MODE (row 2.776): an ending first, then the game as ever, then (below) the panel that talks.
+    if (convo && now() >= convo.until) endConvo(convoOver());
+    const talking = !!convo && !w.woke && !inWindow;
+    if (talking && endsConvo(text, g)) {
+      report({ text, verb: null, woke: false, conversation: true, ended: true });
+      endConvo('ended');
+      confirmed('conversation-off');
+      return;
+    }
+    if (g) {
+      if (talking && gameTakes(g, text, false)) { armConvo(); tellConvo('heard', String(text).trim()); }
+      answer(g, text, detail);
+      return;
+    }
+    if (talking) {
+      let open = false;
+      try { open = typeof openListen === 'function' && !!openListen(); } catch { open = false; }
+      const own = open ? scopedVerb(rest) : null;
+      const v = own || (open ? verbFor(rest, table) : null);
+      if (v && v !== 'select') {
+        report({ text, verb: v, woke: false, open: true, ...(own ? { scoped: true } : {}) });
+        armConvo();
+        fire(v);
+      } else talk(text, detail);
+      return;
+    }
     if (requireWake && !w.woke && !inWindow) {
       // OPEN LISTENING (row 2.228): a lesson or a game in front, used within its time - the focused module's own phrase
       // or a verb from the table works without the wake phrase. Nothing else does (no route, ask, play-as or open), and
@@ -2536,6 +2700,8 @@ export function attachSpeech(input, {
       if (gs && gameTakes(gs, gsaid, true)) { closeWindow('command'); answer(gs, gsaid, detail, w.woke, text); return; }
       const nm = toScreen && asking ? nearMiss(rest, spoken) : null;
       if (!nm && gs && gameTakes(gs, gsaid, false)) { closeWindow('command'); answer(gs, gsaid, detail, w.woke, text); return; }
+      // Conversation mode: somebody who says the wake phrase out of habit is still talking to it, not mis-heard.
+      if (!nm && toScreen && convo) { closeWindow('command'); talk(w.woke ? rawRest(text, w) : text, detail, w.woke, text); return; }
       if (toScreen) logMiss(rest);
       // two-step: nothing matched and nothing was near - ask to hear it again (a bounded number of times).
       const again = !nm && toScreen && twoStep && retriesLeft > 0;
@@ -2553,6 +2719,7 @@ export function attachSpeech(input, {
   function halt() {
     rec?.stop();
     running = false;
+    endConvo('stopped');
     endPending('stopped');
     closeWindow('stopped');
     syncAnswering();
@@ -2575,6 +2742,9 @@ export function attachSpeech(input, {
     // play as (row 2.80): the games and names "play <game> as <person>" knows right now (cleaned), or null.
     playVocabulary: () => playVocabNow(),
     canDictate: () => canDictateNow(),
+    // Conversation mode (row 2.776): whether it is on, and a host's own way to start and stop it.
+    get conversing() { return !!convo && now() < convo.until; },
+    setConversation: (on) => (on ? startConvo() : endConvo('ended')),
     // The "did you mean" question up right now ({ id, phrase, question }), or null.
     nearMissPending: () => (pendingLive() ? { id: pending.id, phrase: pending.phrase, question: pending.question } : null),
     // Answer it from a host's own control (an on-screen Yes, a switch the host wired itself):
@@ -2595,7 +2765,7 @@ export function attachSpeech(input, {
       halt();
       try { hintLayer?.restore(); } catch { /* gone */ }   // play as: the recogniser's own setHints back
       hintLayer = null;
-      for (const off of [offGrammar, offYes, offNo, offAskTarget]) { try { off(); } catch { /* gone */ } }
+      for (const off of [offGrammar, offYes, offNo, offAskTarget, offConvo, offView]) { try { off(); } catch { /* gone */ } }
       games.clear();
       askTargets.clear();
     },

@@ -62,3 +62,28 @@
 @media (prefers-reduced-motion: reduce){
   .listen-hear{animation:none}
 }
+
+/* The conversation sign (row 2.776): the pill's look, up for the whole conversation. Only its Stop button takes a press. */
+.listen-convo{
+  position:fixed;top:16px;left:50%;transform:translateX(-50%);
+  z-index:calc(var(--z-menus) + 50);
+  pointer-events:none;user-select:none;
+  display:flex;align-items:center;gap:12px;box-sizing:border-box;
+  width:max-content;max-width:calc(100vw - 32px);
+  padding:6px 8px 6px 16px;
+  background:var(--surface);color:var(--text);
+  border:3px solid var(--accent);border-radius:32px;
+  font:600 22px/1.2 var(--font, system-ui, sans-serif);
+}
+.listen-convo[hidden],.listen-convo .lc-stop[hidden]{display:none}
+.listen-convo .lc-word{padding:8px 8px 8px 0;overflow-wrap:anywhere}
+.listen-convo .lc-dot{flex:0 0 auto;width:16px;height:16px;border-radius:50%;background:var(--accent);animation:lc-pulse 1.6s ease-in-out infinite}
+.listen-convo:not([data-on]) .lc-dot{display:none}
+.listen-convo .lc-stop{
+  pointer-events:auto;flex:0 0 auto;min-height:48px;min-width:72px;padding:6px 18px;
+  border:2px solid var(--text);border-radius:999px;background:var(--surface);color:var(--text);font:inherit;cursor:pointer;
+}
+.listen-convo .lc-stop:focus-visible{outline:3px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}
+.listen-convo.lc-still .lc-dot{animation:none}
+.listen-convo:not([hidden]) ~ .listen-cue{top:92px}
+@media (prefers-reduced-motion: reduce){.listen-convo .lc-dot{animation:none}}

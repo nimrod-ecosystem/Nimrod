@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>conversation mode</title>
+<link rel="stylesheet" href="../layers.css">
+<style>
+  body{font:15px/1.5 system-ui,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h2{font-size:.95rem;margin:16px 0 4px}.pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Consolas,monospace;font-size:13px}#summary{margin-top:14px;font-weight:700}
+</style>
+</head>
+<body>
+<h1>conversation mode (row 2.776)</h1>
+<p>"Computer please, enter conversation mode", then talking without the wake phrase; and a dice roll said aloud. No microphone is opened here.</p>
+<div id="stage"></div><div id="results"></div><div id="summary">running…</div>
+<script type="module">
+import * as SP from '../input_speech.js';
+import { attachSpeech, CONVERSATION_TOPIC, CONVERSATION_END_WORDS, SPEECH_ASK_TARGET_TOPIC, SPEECH_ASK_TOPIC, SPEECH_GRAMMAR_TOPIC,
+  SPEECH_ANSWER_TOPIC, SPEECH_OPEN_TOPIC, SPEECH_BINDINGS, SPEECH_ACTIONS, SPEECH_DEFAULTS, SPEECH_FIELDS, speechOptionsFrom, HEARD_TOPIC } from '../input_speech.js';
+import { CONVERSATION_SET_TOPIC, createDefaultRegistry, verbTopic } from '../actions.js';
+import { VOICE_OPEN_TOPIC } from '../voice_open.js';
+import { SPEECH_TOPICS } from '../nimrod_ai.js';
+import { createBus } from '../bus.js';
+import { createInputBus } from '../input.js';
+import { attachListening, mountConversationSign, CONVERSATION_WORDS } from '../listening_cue.js';
+import { applyTheme, listThemes, contrast } from '../theme.js';
+import { rollFor, createRollListener } from '../spoken_roll.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+const J = JSON.stringify;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+
+// A real input bus and registry, so "enter conversation mode" goes the whole way a press goes.
+function rig(opts = {}) {
+  const bus = createBus();
+  let t = 1000, n = 1, feed = null;
+  const timers = new Map();
+  const reg = createDefaultRegistry(); reg.registerAll(SPEECH_ACTIONS);
+  const input = createInputBus({ bus, actions: reg });
+  SPEECH_BINDINGS.forEach((b) => input.addBinding(b));
+  const verbs = []; for (const v of ['select', 'pause', 'next', 'play']) bus.subscribe(verbTopic(v), () => verbs.push(v));
+  const states = []; bus.subscribe(CONVERSATION_TOPIC, (p) => states.push(p));
+  const asks = []; bus.subscribe(`${SPEECH_ASK_TOPIC}#ai`, (p) => asks.push(p));
+  const answers = []; bus.subscribe(`${SPEECH_ANSWER_TOPIC}#g`, (p) => answers.push(p.text));
+  const opens = []; bus.subscribe(SPEECH_OPEN_TOPIC, (p) => opens.push(p));
+  const said = [];
+  const speech = attachSpeech(input, { recognizer: { running: false, start(cb) { feed = cb; this.running = true; }, stop() { this.running = false; } },
+    bus, now: () => t, tone: () => {}, output: { say: (x) => said.push(x) },
+    setTimer: (fn, ms) => { timers.set(n, { at: t + ms, fn }); return n++; }, clearTimer: (id) => timers.delete(id), ...opts });
+  speech.start();
+  return { bus, speech, verbs, states, asks, answers, opens, said, say: (x, d) => feed(x, d),
+    words: () => asks.map((a) => a.text).filter(Boolean),
+    ai: (open = true) => bus.publish(SPEECH_ASK_TARGET_TOPIC, { source: 'nimrod-ai', instanceId: 'ai', open, names: ['jarvis'], notes: true, talks: true }),
+    game: (open, words = [], dictation = false) => bus.publish(SPEECH_GRAMMAR_TOPIC, { source: 'game', instanceId: 'g', open, words, dictation }),
+    advance(ms) { t += ms; for (const [id, x] of [...timers]) if (x.at <= t) { timers.delete(id); x.fn(); } } };
+}
+const ENTER = 'Computer please, enter conversation mode.';
+
+try {
+  section('starting, talking, stopping');
+  {
+    const r = rig(); r.ai();
+    r.say('what is the weather');
+    check('before it starts, a bare sentence goes nowhere', r.asks.length === 0);
+    r.say('enter conversation mode');
+    check('and it cannot be started without the wake phrase', !r.speech.conversing);
+    r.say(ENTER);
+    check('*** "computer please enter conversation mode" starts it ***', r.speech.conversing && r.states.at(-1)?.on === true, J(r.states));
+    check('the AI panel is told at once, with no words', r.asks.length === 1 && r.asks[0].kind === 'talk' && r.asks[0].text === '');
+    r.say('What’s 2 plus 2?'); r.say('and what about 3');
+    check('*** sentence after sentence, no wake phrase, in the person’s own words ***', J(r.words()) === J(['What’s 2 plus 2?', 'and what about 3']), J(r.words()));
+    r.say('yes'); r.say('okay'); r.say('next');
+    check('*** "yes", "okay" and "next" are talk: nothing on the screen is pressed ***', r.verbs.length === 0 && r.words().length === 5, J(r.verbs));
+    r.say('computer please pause');
+    check('the wake phrase is still a command', J(r.verbs) === '["pause"]' && r.words().length === 5 && r.speech.conversing);
+    r.say('computer please tell me a joke about cats');
+    check('*** said with the wake phrase out of habit: it goes to the talk, not "Say it again?" ***', r.words().at(-1) === 'tell me a joke about cats' && r.said.length === 0, J([r.words(), r.said]));
+    r.say('Stop.');
+    check('*** "stop" ends it, and pauses nothing ***', !r.speech.conversing && r.states.at(-1).reason === 'ended' && r.verbs.length === 1);
+    r.say('hello again');
+    check('after that, talk goes nowhere again', r.words().length === 6, J(r.words()));
+  }
+  for (const w of [...CONVERSATION_END_WORDS, "that's all", 'exit conversation mode', 'stop listening', 'computer please stop listening']) {
+    const r = rig(); r.ai(); r.say(ENTER); r.say(w);
+    check(`"${w}" ends it and is not sent`, !r.speech.conversing && r.words().length === 0, J(r.words()));
+  }
+  {
+    const r = rig(); r.ai(); r.say(ENTER); r.say('do not stop now');
+    check('a sentence with "stop" in it does not', r.speech.conversing && r.words().length === 1);
+  }
+  section('one switch');
+  {
+    const r = rig(); r.ai();
+    const reg = createDefaultRegistry();
+    check('start, stop and one that does both can be put on a switch', ['speech/conversation-on', 'speech/conversation-off', 'speech/conversation'].every((id) => reg.get(id)?.topic === CONVERSATION_SET_TOPIC));
+    r.bus.publish(CONVERSATION_SET_TOPIC, { on: 'toggle' }); const a = r.speech.conversing;
+    r.bus.publish(CONVERSATION_SET_TOPIC, { on: 'toggle' });
+    check('the same press starts it, then stops it', a && !r.speech.conversing);
+  }
+  section('it ends by itself');
+  {
+    const r = rig(); r.ai(); r.say(ENTER);
+    r.advance(SPEECH_DEFAULTS.conversationMs - 1000); r.say('still here');
+    r.advance(SPEECH_DEFAULTS.conversationMs - 1000);
+    check('each thing said starts the quiet time again', r.speech.conversing);
+    r.advance(1001);
+    check('*** nothing said for the quiet time: off ***', !r.speech.conversing && r.states.at(-1).reason === 'timeout', J(r.states.at(-1)));
+    r.say(ENTER);
+    for (let i = 0; i < 40 && r.speech.conversing; i += 1) { r.advance(60000); r.say('and now the news'); }
+    check('*** a television that never stops talking does not keep it on for ever ***', !r.speech.conversing && r.states.at(-1).reason === 'long', J(r.states.at(-1)));
+    const m = rig({ setTimer: () => { throw new Error('no timers'); } }); m.ai(); m.say(ENTER); m.advance(SPEECH_DEFAULTS.conversationMs + 1); m.say('private talk');
+    check('*** a timer that never fired cannot keep the ear open ***', !m.speech.conversing && m.words().length === 0);
+    r.say(ENTER); r.speech.stop();
+    check('the microphone going off ends it', r.states.at(-1).on === false && r.states.at(-1).reason === 'stopped');
+  }
+  section('games');
+  {
+    const r = rig(); r.ai(); r.say(ENTER);
+    r.game(true, ['hot', 'stop']); r.say('hot'); r.say('stop');
+    check('*** a game waiting for words gets them, its own "stop" too ***', J(r.answers) === '["hot","stop"]' && r.speech.conversing && r.words().length === 0, J(r.answers));
+    r.say('stop listening');
+    check('...and "stop listening" still ends it', !r.speech.conversing);
+    const o = rig({ openListen: () => true }); o.ai(); o.say(ENTER); o.say('next'); o.say('yes');
+    check('in a lesson "next" still turns the page, and "yes" is talk', J(o.verbs) === '["next"]' && J(o.words()) === '["yes"]', J([o.verbs, o.words()]));
+  }
+  section('nobody to talk to');
+  {
+    const voc = () => ({ games: [], people: [], modules: [{ id: 'nimrod', name: 'Nimrod', names: ['nimrod'] }] });
+    const r = rig({ playAs: voc }); r.say(ENTER);
+    check('*** the AI’s panel is opened ***', r.opens.length === 1 && r.opens[0].module === 'nimrod', J(r.opens));
+    check('and the sign is told nothing answers yet', r.states.at(-1).answered === false);
+    r.ai();
+    check('when it arrives it is told once, and the sign too', r.asks.length === 1 && r.states.at(-1).answered === true);
+    r.ai(false); r.say('hello');
+    check('gone again: nothing is opened by talk', r.opens.length === 1);
+    const v = rig({ playAs: voc }); v.bus.publish(VOICE_OPEN_TOPIC, { open: true, type: 'trivia' }); v.say(ENTER);
+    check('*** something already opened by voice is not replaced ***', v.opens.length === 0 && v.speech.conversing);
+    const g = rig({ playAs: voc }); g.game(true, [], true); g.say(ENTER);
+    check('nor a game that is listening', g.opens.length === 0);
+    const c = rig({ canDictate: () => false }); c.ai(); c.say(ENTER);
+    check('*** an engine that hears only its list says it cannot ***', !c.speech.conversing && c.states.at(-1).reason === 'cannot');
+    const other = rig(); other.bus.publish(SPEECH_ASK_TARGET_TOPIC, { source: 'come_here', instanceId: 'ai', open: true, names: ['bob'] }); other.say(ENTER); other.say('hello');
+    check('a panel that only answers to a name is never sent the talk', other.asks.length === 0);
+  }
+  section('names and settings agree');
+  check('nimrod_ai.js', SPEECH_TOPICS.conversation === CONVERSATION_TOPIC && SPEECH_TOPICS.conversationSet === CONVERSATION_SET_TOPIC);
+  check('voice_open.js', VOICE_OPEN_TOPIC === 'shell/voice-open');
+  check('the quiet time is the person’s', speechOptionsFrom({ speechConversationMs: 300000 }).conversationMs === 300000 && speechOptionsFrom({}).conversationMs === 120000
+    && SPEECH_FIELDS.some((f) => f.key === 'speechConversationMs'));
+
+  section('the sign');
+  {
+    const stage = document.getElementById('stage');
+    const r = rig(); r.ai();
+    const level = {}; const audio = { register() {}, unregister() {}, setActive: (id, on) => { level[id] = on; } };
+    const cue = attachListening({ bus: r.bus, audio, host: stage });
+    const el = stage.querySelector('.listen-convo'); const btn = el.querySelector('button'); const word = el.querySelector('.lc-word');
+    check('nothing shows until it starts', el.hidden);
+    r.say(ENTER);
+    check('*** it says it is listening ***', !el.hidden && word.textContent === CONVERSATION_WORDS.on, word.textContent);
+    check('other sound turns down for all of it', level['speech-conversation'] === true);
+    r.say('how tall is a giraffe');
+    check('and shows what it heard', word.textContent === 'Heard: how tall is a giraffe', word.textContent);
+    await new Promise((res) => setTimeout(res, 100));
+    const b = btn.getBoundingClientRect();
+    check('*** Stop is big enough to press, and nothing else on the sign takes a press ***', b.height >= 44 && b.width >= 44
+      && document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === btn && getComputedStyle(el).pointerEvents === 'none', J([b.width, b.height]));
+    const hx = (c) => '#' + c.match(/[\d.]+/g).slice(0, 3).map((x) => Math.round(x).toString(16).padStart(2, '0')).join('');
+    const low = [];
+    for (const th of listThemes()) { applyTheme(stage, th.id ?? th); const s = getComputedStyle(el); const k = contrast(hx(s.color), hx(s.backgroundColor)); if (!(k >= 4.5)) low.push([th.id ?? th, k]); }
+    check('its words are readable on every theme', low.length === 0, J(low));
+    r.say('computer please');
+    const pill = stage.querySelector('.listen-cue');
+    check('the "Listening" pill steps below it', !pill.hidden && pill.getBoundingClientRect().top >= el.getBoundingClientRect().bottom, J([pill.getBoundingClientRect().top, el.getBoundingClientRect().bottom]));
+    btn.click();
+    check('*** Stop stops it, and it says so ***', !r.speech.conversing && word.textContent === CONVERSATION_WORDS.off && btn.hidden && level['speech-conversation'] === false);
+    cue.destroy();
+    check('gone when taken away', !stage.querySelector('.listen-convo'));
+    const off = attachListening({ bus: r.bus, host: stage, settings: { listenVisual: false } });
+    check('*** it shows even with the "Listening" pill turned off ***', !!stage.querySelector('.listen-convo') && !stage.querySelector('.listen-cue'));
+    off.destroy();
+  }
+
+  section('a dice roll said aloud');
+  {
+    const players = [{ id: 'm', name: 'Mike' }, { id: 'b', name: 'Betty' }, { id: 'k', name: 'King Kenny' }];
+    const R = (t, o = {}) => rollFor(t, { players, current: 'm', ...o });
+    const is = (t, who, total, o) => { const x = R(t, o); check(`"${t}" is ${total} for ${who}`, x && x.who === who && x.total === total && x.fits, J(x)); };
+    is('Hey, I just rolled a 6', 'm', 6); is('hey Betty just rolled a 3', 'b', 3); is('Betty rolled a three.', 'b', 3); is('Betsy rolled a four', 'b', 4);
+    is('King Kenny got a five', 'k', 5); is('I rolled a two', 'm', 2); is('I rolled to', 'm', 2); is('she got a one', 'm', 1); is('six', 'm', 6); is("it's a 4", 'm', 4);
+    is('I got a 5 this time', 'm', 5); is('rolled a six', 'm', 6);
+    is('I rolled a 3 and a 4', 'm', 7, { dice: 2 }); is('double sixes', 'm', 12, { dice: 2 }); is('Betty rolled an eleven', 'b', 11, { dice: 2 });
+    check('"I" is the person speaking, when the screen can tell voices apart', R('I rolled a 6', { speaker: 'b' })?.who === 'b' && R('I rolled a 6', { speaker: 'x' })?.who === 'm');
+    for (const t of ['did you roll a 6?', 'did Betty roll a six', 'I need a 6', 'if I roll a 6 I win', "I didn't roll a 6", 'I hope I roll a six', 'what did you roll',
+      'I got 3 points', 'I got to go', 'Betty got two cards', 'dinner is at 6', 'one more game', 'he rolled over', '', 'I rolled']) check(`*** "${t}" is not a roll ***`, R(t) === null, J(R(t)));
+    const nine = R('I rolled a 9'); check('a number one die cannot make is said to be so', nine?.total === 9 && nine.fits === false, J(nine));
+    const no = R('no, she rolled a 4'); check('"no, ..." is a correction', no?.fix === true && no.total === 4, J(no));
+    const who = R('Harold rolled a 5'); check('*** a name nobody has is asked about, never given to somebody ***', who?.who === null && who.heard === 'harold', J(who));
+    const two = rollFor('Sam rolled a 5', { players: [{ id: '1', name: 'Sam' }, { id: '2', name: 'Sam' }], current: '1' }); check('nor a name two players share', two?.who === null, J(two));
+
+    const r = rig(); const got = [];
+    const L = createRollListener({ bus: r.bus.scope('g'), source: 'party', instanceId: 'g', players: () => players, current: () => 'b', onRoll: (x) => got.push([x.who, x.total]) });
+    r.say('I rolled a 6');
+    check('not waiting for a roll: nothing', got.length === 0);
+    L.on(true); r.say('I just rolled a 6'); r.say('pass the chips');
+    check('*** waiting: the roll arrives with no wake phrase, and other talk does not ***', J(got) === '[["b",6]]' && L.listening(), J(got));
+    r.ai(); r.say(ENTER); r.say('Betty just rolled a 3');
+    check('*** the same in conversation mode, and the table’s talk does not go to the AI ***', got.length === 2 && r.words().length === 0, J([got, r.words()]));
+    L.on(false); r.say('I rolled a 2');
+    check('shut again', got.length === 2 && !L.listening());
+    L.destroy();
+  }
+} catch (e) { console.error(e); failed++; check(`threw: ${e?.message}`, false, e?.stack); }
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>

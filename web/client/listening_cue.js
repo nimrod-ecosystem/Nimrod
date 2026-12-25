@@ -59,7 +59,12 @@
 // AGAINST - it is energy, not words, so on a screen in a room with a TV or visitors it lights for every sentence all
 // day, motion at the edge of the eye of somebody who may be watching photos. The Voice menu says the same thing in
 // words ("the microphone sends only silence" and the rest, speech_engines.js `hearingFrom`) without it. One setting.
-import { LISTENING_TOPIC, ANSWERING_TOPIC, HEARD_TOPIC, HEARING_TOPIC } from './input_speech.js';
+//
+// *** CONVERSATION MODE SAYS SO THE WHOLE TIME IT IS ON (row 2.776, 2026-12-25). *** A sign at the top with what it is doing, what
+// it last heard, and a Stop button. NOT behind the "Show Listening" setting, argued: that pill confirms something the person
+// just did; this one tells everybody else in the room that what they say is going to an AI or a game, and it holds the Stop.
+import { LISTENING_TOPIC, ANSWERING_TOPIC, HEARD_TOPIC, HEARING_TOPIC, CONVERSATION_TOPIC } from './input_speech.js';
+import { CONVERSATION_SET_TOPIC } from './actions.js';
 import { DUCK_TO } from './audio_bus.js';
 import { createSoundChannel } from './output_channels.js';
 
@@ -153,8 +158,8 @@ function watchdog({ onExpire, setTimer, clearTimer, graceMs, maxMs }) {
   };
 }
 
-const subscribe = (bus, fn) => (bus && typeof bus.subscribe === 'function'
-  ? bus.subscribe(LISTENING_TOPIC, (p) => { try { fn(p || {}); } catch (err) { console.error('listening cue', err); } })
+const subscribe = (bus, fn, topic = LISTENING_TOPIC) => (bus && typeof bus.subscribe === 'function'
+  ? bus.subscribe(topic, (p) => { try { fn(p || {}); } catch (err) { console.error('listening cue', err); } })
   : () => {});
 
 function ensureStyles(doc) {
@@ -291,6 +296,93 @@ export function mountHearingMark(host, {
   };
 }
 
+export const CONVERSATION_WORDS = Object.freeze({
+  on: 'Conversation mode: listening',
+  nobody: 'Conversation mode is on, but nothing here is answering. Open Nimrod to talk to your AI.',
+  off: 'Conversation mode is off',
+  cannot: 'This screen can only hear its own commands, so conversation mode cannot start.',
+  heard: (words) => `Heard: ${words}`,
+  stop: 'Stop',
+  stopHelp: 'Stop conversation mode',
+});
+
+/** THE CONVERSATION SIGN (row 2.776): up for as long as conversation mode is on, with a Stop button. Takes no focus. */
+export function mountConversationSign(host, {
+  bus,
+  doc = host?.ownerDocument || (typeof document !== 'undefined' ? document : null),
+  reducedMotion = false,
+  graceMs = LISTENING_DEFAULTS.graceMs,
+  heard = LISTENING_DEFAULTS.heard,
+  heardMs = LISTENING_DEFAULTS.heardMs,
+  heardChars = LISTENING_DEFAULTS.heardChars,
+  setTimer = (fn, ms) => setTimeout(fn, ms),
+  clearTimer = (id) => clearTimeout(id),
+} = {}) {
+  if (!host || !doc) throw new Error('mountConversationSign: a host element is required');
+  ensureStyles(doc);
+  const el = doc.createElement('div');
+  el.className = 'listen-convo';
+  el.hidden = true;
+  el.classList.toggle('lc-still', !!reducedMotion);
+  const dot = doc.createElement('span');
+  dot.className = 'lc-dot';
+  dot.setAttribute('aria-hidden', 'true');
+  const word = doc.createElement('span');
+  word.className = 'lc-word';
+  word.setAttribute('role', 'status');
+  const stop = doc.createElement('button');
+  stop.type = 'button';
+  stop.className = 'lc-stop';
+  stop.textContent = CONVERSATION_WORDS.stop;
+  stop.setAttribute('aria-label', CONVERSATION_WORDS.stopHelp);
+  stop.addEventListener('click', (e) => {
+    e.stopPropagation();        // a press on the sign is not a press on the panel under it
+    try { bus?.publish?.(CONVERSATION_SET_TOPIC, { on: false }); } catch (err) { console.error('conversation sign', err); }
+  });
+  el.append(dot, word, stop);
+  host.append(el);
+  let base = CONVERSATION_WORDS.on;
+  let on = false;
+  let timer = null;             // "Heard: ..." back to the plain line, or the last line away
+  const clear = () => { if (timer !== null) { try { clearTimer(timer); } catch { /* gone */ } timer = null; } };
+  const hide = () => { clear(); on = false; el.hidden = true; };
+  // The state ends by itself (input_speech.js); this only covers a closing event that never came.
+  const dog = watchdog({ onExpire: hide, setTimer, clearTimer, graceMs, maxMs: Infinity });
+  const off = subscribe(bus, (p) => {
+    if (p.on) {
+      on = true;
+      dog.arm(p.ms);
+      base = p.answered === false ? CONVERSATION_WORDS.nobody : CONVERSATION_WORDS.on;
+      const t = heard && p.answered !== false ? String(p.heard || '').trim() : '';
+      if (t) {
+        clear();
+        word.textContent = CONVERSATION_WORDS.heard(t.length > heardChars ? `${t.slice(0, heardChars - 1).trimEnd()}…` : t);
+        timer = setTimer(() => { timer = null; if (on) word.textContent = base; }, heardMs);
+      } else if (timer === null || !el.hasAttribute('data-on')) { clear(); word.textContent = base; }
+      el.setAttribute('data-on', '');
+      stop.hidden = false;
+      el.hidden = false;
+      return;
+    }
+    const was = on;
+    dog.disarm();
+    clear();
+    on = false;
+    el.removeAttribute('data-on');
+    if (!was && p.reason !== 'cannot') { el.hidden = true; return; }
+    // Said once on the way out, so nobody goes on talking to a screen that stopped listening.
+    word.textContent = p.reason === 'cannot' ? CONVERSATION_WORDS.cannot : CONVERSATION_WORDS.off;
+    stop.hidden = true;
+    el.hidden = false;
+    timer = setTimer(hide, heardMs);
+  }, CONVERSATION_TOPIC);
+  return {
+    shown: () => !el.hidden,
+    text: () => word.textContent,
+    destroy() { try { off(); } catch { /* gone */ } clear(); dog.disarm(); el.remove(); },
+  };
+}
+
 // The default tone: the output layer's `say` earcon, a step above the `status` one the command
 // confirmation uses, so "I'm listening" and "got it" are two different sounds.
 let sharedSound = null;
@@ -322,6 +414,7 @@ export function attachListeningDuck({
   // 'duck' (default) or 'pause': the same source, the same watchdog; 'pause' asks the bus to
   // silence media under it rather than duck it.
   mode = 'duck',
+  topic = LISTENING_TOPIC,      // or CONVERSATION_TOPIC: the same duck for a whole conversation (row 2.776)
   graceMs = LISTENING_DEFAULTS.graceMs,
   maxMs = LISTENING_DEFAULTS.maxMs,
   setTimer = (fn, ms) => setTimeout(fn, ms),
@@ -338,7 +431,7 @@ export function attachListeningDuck({
       dog.disarm();
       release();
     }
-  });
+  }, topic);
   return {
     destroy() {
       try { off(); } catch { /* gone */ }
@@ -395,6 +488,11 @@ export function attachListening({ bus, audio = null, host = null, settings = {},
   const s = settings || {};
   const want = (key, dflt) => (typeof s[key] === 'boolean' ? s[key] : dflt);
   const parts = [];
+  // Before the pill, which steps below it while both show (listening_cue.css).
+  if (host) {
+    try { parts.push(mountConversationSign(host, { bus, reducedMotion, heard: want('listenHeard', LISTENING_DEFAULTS.heard) })); }
+    catch (err) { console.error('conversation sign', err); }
+  }
   if (want('listenVisual', LISTENING_DEFAULTS.visual) && host) {
     try { parts.push(mountListeningCue(host, { bus, reducedMotion, heard: want('listenHeard', LISTENING_DEFAULTS.heard) })); }
     catch (err) { console.error('listening cue', err); }
@@ -408,6 +506,8 @@ export function attachListening({ bus, audio = null, host = null, settings = {},
   const effect = effectFrom(s);
   if (effect !== 'nothing' && audio) {
     parts.push(attachListeningDuck({ bus, audio, mode: effect, ...(duckTo !== undefined ? { duckTo } : {}) }));
+    parts.push(attachListeningDuck({ bus, audio, mode: effect, id: 'speech-conversation', topic: CONVERSATION_TOPIC, maxMs: Infinity,
+      ...(duckTo !== undefined ? { duckTo } : {}) }));
   }
   if (want('listenGamePause', LISTENING_DEFAULTS.gamePause) && audio) {
     parts.push(attachGamePause({ bus, audio }));

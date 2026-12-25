@@ -67,7 +67,7 @@
 //
 // Site copy here never names anybody: "the screen", "the dashboard", "this screen".
 
-import { normalize, SPEECH_OPEN_TOPIC, SPEECH_ANSWER_TOPIC } from './input_speech.js';
+import { normalize, SPEECH_OPEN_TOPIC, SPEECH_ANSWER_TOPIC, CONVERSATION_TOPIC } from './input_speech.js';
 import { GAME_SPOKEN, spokenNamesFrom, isGame, SAY_TTL_MS } from './play_as.js';
 import { PLAY_STATE_TOPIC } from './game_start.js';
 import { VERBS, FOCUS_VERBS, MEDIA_VERBS, ACTION_VERBS, verbTopic } from './actions.js';
@@ -604,6 +604,7 @@ export function createVoiceOpen({
     if (vb && vb.id && vb.id !== 'close') sub(verbTopic(vb.id), () => poke());
   }
   sub(SPEECH_ANSWER_TOPIC, () => poke());
+  sub(CONVERSATION_TOPIC, (p) => { if (p?.on) poke(); });   // row 2.776: talking to what it opened is using it
 
   return {
     handle,

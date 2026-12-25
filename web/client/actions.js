@@ -488,6 +488,16 @@ export const PHOTO_ACTIONS = [
   { id: 'photos/remove-picture', label: 'Photos: remove the picture on screen', topic: PHOTOS_REMOVE_TOPIC, group: 'Photos' },
 ];
 
+// CONVERSATION MODE (row 2.776, Mike 2026-12-25; input_speech.js "CONVERSATION MODE" holds the rules). On, off, and one that
+// does whichever it is not, so a single switch can start it and stop it. SCREEN actions: they are about what the screen
+// hears, not about a panel. With spoken commands off nothing listens for them, and nothing happens.
+export const CONVERSATION_SET_TOPIC = 'speech/conversation/set';
+export const CONVERSATION_ACTIONS = [
+  { id: 'speech/conversation-on', label: 'Conversation mode: start', topic: CONVERSATION_SET_TOPIC, payload: { on: true }, group: 'Spoken' },
+  { id: 'speech/conversation-off', label: 'Conversation mode: stop', topic: CONVERSATION_SET_TOPIC, payload: { on: false }, group: 'Spoken' },
+  { id: 'speech/conversation', label: 'Conversation mode: start or stop', topic: CONVERSATION_SET_TOPIC, payload: { on: 'toggle' }, group: 'Spoken' },
+];
+
 // ---------------------------------------------------------------------------------------
 // THE QUICK REACTIONS, EACH ONE BINDABLE (row 2.290, proposal_reaction_strip step 4, 2026-11-28): "ha!" on a key or a
 // switch of its own. Each strip card (aac_vocab.js REACTIONS) is an action that presses that card on a board showing it:
@@ -1011,6 +1021,7 @@ export function createDefaultRegistry() {
   reg.registerAll(REVIEW_ACTIONS);
   reg.registerAll(CHART_ACTIONS);
   reg.registerAll(PHOTO_ACTIONS);   // hide picture
+  reg.registerAll(CONVERSATION_ACTIONS);   // row 2.776
   reg.registerAll(REACTION_ACTIONS);   // (row 2.290 step 4) each quick reaction on a switch of its own
   reg.register(ROOM_HOLD_ACTION);
   return reg;

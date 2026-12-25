@@ -281,6 +281,7 @@ registerModule(
     let inflight = null;       // AbortController of the message being answered
     let sendChain = Promise.resolve();
     let listening = false;
+    let conversing = false;    // the screen's conversation mode is on (row 2.776)
     let listenHint = '';
     let heardAnswering = false;
     let idleTimer = null;
@@ -646,13 +647,24 @@ registerModule(
       if (sig === askSig) return;
       askSig = sig;
       publish(SPEECH_TOPICS.askTarget, { source: AI_SOURCE, instanceId: ctx.instanceId || null, open,
-        names: [aiP.name], notes: true });
+        names: [aiP.name], notes: true, talks: true });
     }
     // The speech layer handing over what was said after the prefix. Addressed to ONE panel (`to`).
     function onAsk(p) {
       if (torn || !p || typeof p !== 'object' || (p.to ?? null) !== (ctx.instanceId || null)) return;
       const text = String(p.text || '').trim();
       if (p.kind === 'note') { askedNote(text, p); return; }
+      // CONVERSATION MODE (row 2.776): the Talk window, opened by the screen instead of by a press, so the reply is read
+      // aloud, a "yes" answers a waiting action and the button says "Listening" exactly as after Talk. Its own quiet time may
+      // shut it while the conversation is still on; the next sentence comes here and opens it again.
+      if (p.kind === 'talk') {
+        if (listening && holding) return;            // the AI is speaking: this is its own voice, or talk over it
+        if (view !== 'talk' && view !== 'wrap') setView('talk');
+        if (listening && onceOnly) stopListening();
+        startListening();
+        if (text) heard({ text, dictation: true });
+        return;
+      }
       if (p.kind !== 'ask') return;
       setView('talk');
       if (text) { if (onceOnly) stopListening(); sendText(text, { spoken: true }); return; }
@@ -1967,7 +1979,7 @@ registerModule(
           sendText(t);
           return;
         }
-        case 'listen': if (listening) stopListening(); else startListening(); return;
+        case 'listen': if (listening) { stopListening(); if (conversing) publish(SPEECH_TOPICS.conversationSet, { on: false }); } else startListening(); return;
         case 'cancel': try { inflight?.abort(); } catch { /* done */ } return;
         case 'confirm': queue.confirm(id); return;
         case 'dismiss': queue.dismiss(id); return;
@@ -2114,6 +2126,8 @@ registerModule(
         on(DELIVERY_TOPIC, (rec) => { if (holding && rec && aiSaidId != null && rec.id === aiSaidId) release(); });
         // "ask <name> ..." / "make a note ..." by voice, and the name this panel answers to.
         on(SPEECH_TOPICS.ask, onAsk);
+        // Conversation mode ended (said, pressed, or by itself): this window goes with it.
+        on(SPEECH_TOPICS.conversation, (p) => { const was = conversing; conversing = p?.on === true; if (was && !conversing && listening) stopListening(); });
         announceAsk();
         // Hover: the whole screen he is on (a kiosk), or the page.
         const scope = mount.closest?.('.kiosk') || mount.ownerDocument;
