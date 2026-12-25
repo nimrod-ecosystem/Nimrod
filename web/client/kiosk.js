@@ -393,6 +393,7 @@ import './modules/voice_review.js';    // registers 'voice_review' (row 2.44, th
 import './modules/voice_model.js';     // registers 'voice_model' (2026-10-04: the voice-model steps, one at a time)
 import './modules/adventure.js';       // registers 'adventure' (2026-10-12: talk with the town, or a free-form story)
 import './modules/bank.js';      // registers 'bank' (the shared questions + words)
+import './modules/night_sky.js';   // the jam, round two (2026-12-25): Tonight's sky
 import './modules/didyouknow.js';   // registers 'didyouknow' (facts, quotes and words, row 2.223)
 import './modules/book_club.js';    // registers 'book_club' (books, topics and the club's notes, row 2.715)
 import './modules/whats_left.js';   // registers 'whats_left' (a Claude plan's week and a month of credits, row 2.725)

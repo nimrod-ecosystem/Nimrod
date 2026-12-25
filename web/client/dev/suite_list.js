@@ -334,6 +334,7 @@ export const SUITES = [
   'research_index',
   // row 2.223 (2026-11-06): Did you know, the cards over that index; Facts, Quotes and Words are it with one row set.
   'didyouknow',
+  'night_sky',
   // row 2.344 (2026-11-28): Ask the ball, and the response tree's first version with saved answers at every place (row 2.345).
   'ask_ball',
   // row 2.309 (2026-11-28): the song of the day, from the people's themes.

@@ -634,6 +634,8 @@ export const MODULE_VERBS = {
   whats_left:    { next: 'whats_left/next', prev: 'whats_left/prev', select: 'whats_left/select', back: 'whats_left/back' },
   // Row 2.715. Book club: next / prev walk what can be pressed, select presses it, back goes to all the books.
   book_club:     { next: 'book_club/next', prev: 'book_club/prev', select: 'book_club/select', back: 'book_club/back' },
+  // the jam, round two (2026-12-25): the walk, and left and right straight to the last thing or the next.
+  night_sky:     { next: 'night_sky/next', prev: 'night_sky/prev', select: 'night_sky/select', left: 'night_sky/backward', right: 'night_sky/onward', launch: 'night_sky/read' },
   didyouknow:    { next: 'didyouknow/next', prev: 'didyouknow/prev', select: 'didyouknow/select' },
   // (row 2.344) Ask the ball: `select` asks it, with no words needed.
   ask_ball:      { select: 'ask_ball/select' },

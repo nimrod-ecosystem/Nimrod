@@ -650,6 +650,18 @@ export const CATALOG = [
     why: 'Something new to read or hear every minute, and each fact and quote has been checked against a source. '
       + 'A new card comes by itself, or only when Next is pressed, so it suits a corner of the screen or a switch.',
   },
+  // The jam, round two (2026-12-25).
+  {
+    type: 'night_sky',
+    stage: 'beta',
+    title: 'Tonight’s sky',
+    group: 'practice',
+    use: 'watch',
+    lead: 'The real sky over you tonight: the moon, the planets and the shapes in the stars, one at a time.',
+    needs: 'Nothing. It goes by the Weather panel’s place, or your time zone, or a spot you type in.',
+    why: 'It says which way to look and tells a short story about each one, so you can find it out of a window. It is worked out '
+      + 'on this device, and it goes to the next thing by itself, or when Next is pressed.',
+  },
   // Row 2.725 (2026-12-24): two things that run out by the calendar, and how much of each is left.
   {
     type: 'whats_left',
