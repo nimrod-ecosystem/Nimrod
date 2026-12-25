@@ -53,6 +53,7 @@ const WHERE = Object.freeze({ hat: 'at the head', top: 'at the middle', accessor
 const PIECE_KEY = { hat: 'hat', top: 'top', pants: 'bottom', shoes: 'shoes' };
 const TOPS = ['tunic', 'cardigan', 'sweater', 'flannel', 'jumper', 'xmas', 'vest', 'waistcoat', 'armour'];   // all end at the waist
 const usable = (item) => {
+  if (item.earned) return false;                      // won in another game: not shown before it is (unlockables.js)
   const o = OUTFITS[item.from];
   if (item.slot === 'hat') return o.hat !== 'garland' && !o.c.goggles;
   if (item.slot !== 'accessory' && !o.c[PIECE_KEY[item.slot]]) return false;      // the royal robe's take the suit's color

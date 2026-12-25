@@ -14,7 +14,7 @@
 // Pieces that together are one of Design's outfits get THAT outfit's id: the same drawing as before, to the byte.
 //
 // AN ITEM'S ID IS `<slot>.<outfit>` ("hat.fallFlannel"), kept on the person and never reused for something else, so a
-// later "locked until you win it" can be a list of ids beside this file. Nothing is locked now.
+// "locked until you win it" is a list of ids beside this file (unlockables.js). Nothing of Design's is locked.
 //
 // ONE COLOUR TABLE PER OUTFIT is how the kit works, so in a mix: a fur hood takes the top's colour (as a hood does), and
 // the elf shoes' bells take the hat's trim. Everything else keeps its own colours.
@@ -133,11 +133,21 @@ export function itemOf(outfit, slot) {
   return `${slot}.${n && n[0] === '=' ? n.slice(1) : outfit}`;
 }
 
+// EARNED BY PLAYING (unlockables.js, 'wear:<item id>'): not Design's outfits but the kit's own shapes in other colors, so nothing that was
+// free is locked. Each is an outfit entry of its own that is not enumerable, as a mix is, so it is in no list of whole outfits.
+const EARNED = {
+  brickRoad: { slot: 'hat', name: 'Brick Road party hat', theme: 'any', hat: 'party', c: { hat: '#c9452f', hat2: '#ffd36e' } },
+};
+for (const [id, e] of Object.entries(EARNED)) {
+  Object.defineProperty(OUTFITS, `earned:${id}`, { value: Object.freeze({ theme: e.theme, label: e.name, hat: e.hat, c: Object.freeze(e.c) }), enumerable: false, configurable: true });
+}
+export const EARNED_ITEMS = Object.freeze(Object.entries(EARNED).map(([id, e]) => Object.freeze({ id: `${e.slot}.${id}`, slot: e.slot, name: e.name, theme: e.theme, from: `earned:${id}`, earned: true })));
+
 /** EVERY PIECE OF CLOTHING, once each: { id, slot, name, theme, from }. An outfit Design adds shows by its own label
  *  until it is named above (the suite asks for the name). */
 export const ITEMS = Object.freeze(SLOT_KEYS.flatMap((slot) => OUTFIT_ORDER
   .filter((o) => itemOf(o, slot) === `${slot}.${o}`)
-  .map((o) => Object.freeze({ id: `${slot}.${o}`, slot, name: NAMES[slot][o] || OUTFITS[o].label, theme: OUTFITS[o].theme, from: o }))));
+  .map((o) => Object.freeze({ id: `${slot}.${o}`, slot, name: NAMES[slot][o] || OUTFITS[o].label, theme: OUTFITS[o].theme, from: o }))).concat(EARNED_ITEMS));
 const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));
 export const itemById = (id) => BY_ID.get(id) || null;
 export const itemsFor = (slot) => ITEMS.filter((i) => i.slot === slot);
