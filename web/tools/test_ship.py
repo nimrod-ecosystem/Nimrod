@@ -1,10 +1,14 @@
 """ship.py's checks that need no network: the secret shapes, the secret file names, the sizes, which suites a change
 touches.   Run: py -3.13 web/tools/test_ship.py
 """
+import contextlib
+import io
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ship as S  # noqa: E402
@@ -96,6 +100,64 @@ class BuiltTwiceTest(unittest.TestCase):
     def test_nothing_new_and_nothing_asked_of_a_change_with_no_code(self):
         self.assertEqual(self.run_with([(0, ''), (0, '')]), [])
         self.assertEqual(S.built_twice(['docs/a.md']), [])
+
+
+
+class PushesWhatItCheckedTest(unittest.TestCase):
+    """A real repo and a real place to push to, both in a scratch folder. What happens during the tests is played by `meanwhile`."""
+
+    def setUp(self):
+        self.d = Path(tempfile.mkdtemp())
+        subprocess.run(['git', 'init', '-q', '--bare', '-b', 'main', str(self.d / 'far')], check=True)
+        subprocess.run(['git', 'init', '-q', '-b', 'main', str(self.d / 'near')], check=True)
+        self.root = self.d / 'near'
+        (self.root / 'web').mkdir()
+        self.g('remote', 'add', 'origin', str(self.d / 'far'))
+        self.commit('one')
+        self.g('push', '-q', 'origin', 'main')
+
+    def g(self, *a, at='near'):
+        return subprocess.run(['git', '-C', str(self.d / at), '-c', 'user.name=t', '-c', 'user.email=t@example.com', *a],
+                              capture_output=True, text=True, check=True).stdout.strip()
+
+    def commit(self, word, *more):
+        (self.root / 'web' / f'{word}.txt').write_text(word, encoding='utf-8')
+        self.g('add', '-A')
+        self.g('commit', '-q', '-m', word, *more)
+        return self.g('rev-parse', 'HEAD')
+
+    def ship(self, meanwhile=lambda: None):
+        real = subprocess.run
+
+        def run(args, *a, **k):                           # the names check needs the real repo; it is not what is tested here
+            return subprocess.CompletedProcess(args, 0, '', '') if 'test_no_family_names.py' in ' '.join(map(str, args)) else real(args, *a, **k)
+        out = io.StringIO()
+        with mock.patch.object(S, 'ROOT', self.root), mock.patch.object(S.subprocess, 'run', run), \
+             mock.patch.object(S, 'built_twice', lambda f: []), mock.patch.object(S, 'run_python_tests', lambda f: meanwhile() or []), \
+             contextlib.redirect_stdout(out):
+            code = S.main([])
+        return code, self.g('rev-parse', 'main', at='far'), out.getvalue()
+
+    def test_a_commit_made_during_the_checks_is_not_pushed(self):
+        checked = self.commit('two')
+        code, far, said = self.ship(lambda: self.commit('three') and None)
+        self.assertEqual((code, far), (0, checked))
+        self.assertIn('1 newer commit(s)', said)
+        self.assertIn('web/three.txt', said)
+
+    def test_a_checked_commit_that_was_replaced_is_refused(self):
+        before = self.g('rev-parse', 'main', at='far')
+        self.commit('two')
+        code, far, said = self.ship(lambda: self.commit('three', '--amend') and None)
+        self.assertEqual((code, far), (1, before))
+        self.assertIn('run this again', said)
+
+    def test_nothing_changed_meanwhile(self):
+        checked = self.commit('two')
+        code, far, said = self.ship()
+        self.assertEqual((code, far), (0, checked))
+        self.assertNotIn('newer', said)
+        self.assertNotIn('the tests also saw', said)
 
 
 if __name__ == '__main__':

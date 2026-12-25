@@ -4,6 +4,12 @@
 // a time; the next press lays it. If it reaches, somebody walks over and lights the lamp. Light them all and the town is lit.
 //
 //   * IT CANNOT BE LOST. A plank that does not reach falls away and the next one starts from the same roof.
+//   * TOO LONG COUNTS TOO (Mike, 2026-12-25: "I'm not sure what the challenge is ... just push the button and let it go however
+//     long you want"). From Easy up, a plank past the far side of the roof tips over it, roofs are narrow, and no two gaps in a row
+//     are the same. Very easy keeps the old way: any reach holds.
+//   * A PLANK THAT FALLS IS GONE. A town comes with three spares. With none left the neighbors steady the next one: it stops by
+//     itself just on the roof, with no star. So the spares cost something and still nobody is stuck.
+//   * THE GOLD MARK IS THE PERFECT LENGTH. From Medium up it is on a different brick of each roof. The most stars in one town is kept.
 //   * NOTHING WAITS FOR A PRESS THAT MUST COME IN TIME. A plank that has grown as far as it goes comes back in and out again, so
 //     the right moment always comes round.
 //   * EVERY LAMP IS A NOTE. Lighting a town plays the opening of an old tune, and the end plays it again across the roofs. The
@@ -12,15 +18,17 @@
 
 export const LEVELS = Object.freeze({
   // speed: bricks a second. gap, roof: the least and most, in bricks. forgive: bricks short that still count.
-  // longOk: a plank that runs past the far roof still holds.
-  1: Object.freeze({ label: 'Very easy', speed: 1.6, gap: [3, 4], roof: [6, 7], forgive: 1, longOk: true }),
-  2: Object.freeze({ label: 'Easy', speed: 2.4, gap: [3, 5], roof: [5, 7], forgive: 1, longOk: true }),
-  3: Object.freeze({ label: 'Medium', speed: 3.6, gap: [3, 6], roof: [4, 6], forgive: 0, longOk: false }),
-  4: Object.freeze({ label: 'Hard', speed: 5, gap: [3, 7], roof: [4, 5], forgive: 0, longOk: false }),
-  5: Object.freeze({ label: 'Very hard', speed: 7, gap: [4, 8], roof: [3, 4], forgive: 0, longOk: false }),
+  // longOk: a plank that runs past the far roof still holds. spare: planks that can fall before the neighbors help (null: not counted).
+  // roams: the gold mark is on any brick but the last of a roof, not its middle. No roof is under 3 bricks: a window has to fit in it.
+  1: Object.freeze({ label: 'Very easy', speed: 1.6, gap: [3, 5], roof: [6, 7], forgive: 1, longOk: true, spare: null, roams: false }),
+  2: Object.freeze({ label: 'Easy', speed: 2.4, gap: [3, 6], roof: [4, 5], forgive: 1, longOk: false, spare: 3, roams: false }),
+  3: Object.freeze({ label: 'Medium', speed: 3.6, gap: [3, 7], roof: [3, 5], forgive: 0, longOk: false, spare: 3, roams: true }),
+  4: Object.freeze({ label: 'Hard', speed: 5, gap: [3, 8], roof: [3, 4], forgive: 0, longOk: false, spare: 3, roams: true }),
+  5: Object.freeze({ label: 'Very hard', speed: 7, gap: [3, 9], roof: [3, 3], forgive: 0, longOk: false, spare: 3, roams: true }),
 });
 export const LEVEL_IDS = Object.freeze([1, 2, 3, 4, 5]);
-export const levelOf = (v) => (LEVELS[Number(v)] ? Number(v) : 1);
+export const START_LEVEL = 2;       // the first one where too long costs something
+export const levelOf = (v) => (LEVELS[Number(v)] ? Number(v) : START_LEVEL);
 
 export const CONTROLS = Object.freeze(['time', 'help']);
 export const LAMP_COUNTS = Object.freeze([4, 6, 8]);
@@ -43,18 +51,26 @@ export const TUNES = Object.freeze([
 
 const between = ([a, b], rand) => a + Math.min(b - a, Math.floor(rand() * (b - a + 1)));
 
+/** One of the same, but not `not`: a gap is never the one just crossed, so the last count does not do again. */
+function other([a, b], not, rand) {
+  if (not == null || a === b) return between([a, b], rand);
+  const v = between([a, b - 1], rand);
+  return v >= not ? v + 1 : v;
+}
+
 /** A town: `lamps` + 1 towers. The first is where the lamplighter starts, its lamp already lit. */
 export function newTown({ level = 1, lamps = 8, rand = Math.random, tune = 0, serial = 1 } = {}) {
   const lv = levelOf(level), L = LEVELS[lv], n = LAMP_COUNTS.includes(Number(lamps)) ? Number(lamps) : 8;
   const towers = [];
-  let x = 0;
+  let x = 0, gap = null;
   for (let i = 0; i <= n; i++) {
-    if (i) x += between(L.gap, rand);
+    if (i) { gap = other(L.gap, gap, rand); x += gap; }
     const w = i ? between(L.roof, rand) : 6;
-    towers.push({ x, w, lit: i === 0 });
+    towers.push({ x, w, lit: i === 0, mark: L.roams ? between([1, w - 1], rand) : Math.ceil(w / 2) });
     x += w;
   }
   return { level: lv, serial, towers, at: 0, phase: 'ready', ms: 0, len: 0, planks: [], fell: null, lit: 0, misses: 0, stars: 0,
+    spare: L.spare, helped: false,
     tune: TUNES[((tune % TUNES.length) + TUNES.length) % TUNES.length], walk: null, played: 0 };
 }
 export const lampsOf = (g) => g.towers.length - 1;
@@ -63,7 +79,7 @@ export function ahead(g) {
   const a = g.towers[g.at], b = g.towers[g.at + 1];
   if (!b) return null;
   const gap = b.x - (a.x + a.w);
-  return { gap, roof: b.w, mark: gap + Math.ceil(b.w / 2), max: gap + b.w + 2 };
+  return { gap, roof: b.w, mark: gap + b.mark, max: gap + b.w + 2 };
 }
 /** Where somebody stands on a roof: a little in from its far edge, with the lamp beside them. */
 export const standAt = (t) => t.x + t.w - 2.1;
@@ -73,6 +89,9 @@ export function lengthAt(ms, speed, max) {
   const span = Math.max(1, max - 1), t = Math.floor((ms / 1000) * speed) % (2 * span);
   return 1 + (t <= span ? t : 2 * span - t);
 }
+/** True once a plank has been out to its longest and turned back: the panel says then that missing the moment costs only the wait
+ *  (Mike, 2026-12-25, asked for a plank that goes out and comes back. It did already, and nothing said so). */
+export const turnedBack = (ms, speed, max) => Math.floor((ms / 1000) * speed) > Math.max(1, max - 1);
 /** What a plank of `len` does: 'short', 'long' or 'holds'; `star` when it ends on the gold mark. */
 export function judge(g, len) {
   const a = ahead(g), L = LEVELS[g.level];
@@ -81,14 +100,17 @@ export function judge(g, len) {
   return { result: 'holds', len: Math.max(len, a.gap + 1), star: len === a.mark };
 }
 
+/** The plank stops by itself: one press a gap was chosen, or the neighbors are steadying this one. */
+export const laysItself = (g, control) => control === 'help' || g.helped;
+
 /** One press. Returns what happened: 'start', 'lay', 'star', 'short', 'long', or nothing while somebody is walking. */
 export function press(g, { control = 'time' } = {}) {
   if (g.phase === 'ready') {
     if (!ahead(g)) return [];
-    g.phase = 'grow'; g.ms = 0; g.len = 1; g.fell = null;
+    g.phase = 'grow'; g.ms = 0; g.len = 1; g.fell = null; g.turned = false;
     return ['start'];
   }
-  if (g.phase !== 'grow' || control === 'help') return [];
+  if (g.phase !== 'grow' || laysItself(g, control)) return [];
   return lay(g);
 }
 function lay(g) {
@@ -96,11 +118,13 @@ function lay(g) {
   g.ms = 0;
   if (j.result !== 'holds') {
     g.phase = 'slip'; g.fell = { len: g.len, why: j.result }; g.misses++;
+    if (g.spare != null) { g.spare = Math.max(0, g.spare - 1); g.helped = g.spare === 0; }
     return [j.result];
   }
   g.len = j.len; g.phase = 'lay';
-  if (j.star) g.stars++;
-  return j.star ? ['lay', 'star'] : ['lay'];
+  const star = j.star && !g.helped;
+  if (star) g.stars++;
+  return star ? ['lay', 'star'] : ['lay'];
 }
 
 /** Move time on. `control` 'help': the plank lays itself on the gold mark. `still`: nobody is seen walking, they are there. */
@@ -111,7 +135,9 @@ export function step(g, dt, { control = 'time', still = false } = {}) {
   if (g.phase === 'grow') {
     const a = ahead(g), was = g.len;
     g.len = lengthAt(g.ms, LEVELS[g.level].speed, a.max);
-    if (control === 'help' && g.len >= a.mark) { g.len = a.mark; return lay(g); }
+    g.turned = turnedBack(g.ms, LEVELS[g.level].speed, a.max);
+    const stop = g.helped ? a.gap + 1 : a.mark;
+    if (laysItself(g, control) && g.len >= stop) { g.len = stop; return lay(g); }
     if (g.len !== was) out.push('brick');
   } else if (g.phase === 'slip') {
     if (g.ms >= SLIP_MS) { g.phase = 'ready'; g.len = 0; g.fell = null; g.ms = 0; }
@@ -124,7 +150,7 @@ export function step(g, dt, { control = 'time', still = false } = {}) {
     }
   } else if (g.phase === 'walk') {
     if (g.ms >= g.walk.ms) {
-      g.at++; g.lit++; g.towers[g.at].lit = true;
+      g.at++; g.lit++; g.helped = false; g.towers[g.at].lit = true;
       g.walk = null; g.phase = 'light'; g.ms = 0;
       out.push('lamp');
     }

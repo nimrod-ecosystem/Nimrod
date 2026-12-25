@@ -97,7 +97,7 @@ export async function mountCheckInPage(root, {
     root.dataset.live = '0'; root.dataset.view = 'setup';
     body().innerHTML = `<h1>Check in quietly</h1>
       <p>Sign in first, with an account that may check in on the screen.</p>
-      <p><a class="pm-btn pm-primary" href="/auth/login?next=${encodeURIComponent('/checkin.html')}">Sign in</a></p>`;
+      <p><a class="n-btn is-page pm-btn pm-primary" href="/auth/login?next=${encodeURIComponent('/checkin.html')}">Sign in</a></p>`;
   }
 
   function renderSetup() {
@@ -120,7 +120,7 @@ export async function mountCheckInPage(root, {
       <label class="pm-field"><span>What you see and hear</span>
         <select data-want>${MEDIA_CHOICES.map((w) => `<option value="${w}"${w === want() ? ' selected' : ''}>${esc(WANT_LABELS[w])}</option>`).join('')}</select>
       </label>
-      <button type="button" class="pm-btn pm-primary pm-big" data-start${blocked ? ' disabled' : ''}>Check in quietly</button>
+      <button type="button" class="n-btn is-page pm-btn pm-primary pm-big" data-start${blocked ? ' disabled' : ''}>Check in quietly</button>
       ${blocked ? `<p class="pm-note" data-blocked>${esc(END_REASONS['not-allowed'])}</p>` : ''}
       <p class="pm-note" data-call-link>To talk, <a href="./call.html${pick ? `?person=${encodeURIComponent(pick.id)}` : ''}">place a call</a> instead.</p>`
       : '<p>This account has no screens it may use. The screen’s owner can share one from the Remote tab.</p>'}`;
@@ -133,7 +133,7 @@ export async function mountCheckInPage(root, {
         <div class="pm-bar" role="status" aria-live="polite">
           <span class="pm-dot" aria-hidden="true"></span>
           <span class="pm-bar-text"><b class="pm-bar-word" data-word></b><span class="pm-bar-who" data-who></span></span>
-          <button type="button" class="pm-btn pm-stop" data-stop>Stop</button>
+          <button type="button" class="n-btn is-page pm-btn pm-stop" data-stop>Stop</button>
         </div>
       </div>
       <div class="pm-live">

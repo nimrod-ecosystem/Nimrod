@@ -26,6 +26,7 @@ import { mountNoteVisit } from './note_visit.js';
 import { whenOf, whenWords } from './modules/note.js';
 import { boxHeight, videoOf, aboutText, pageColours } from './page_sections.js';
 import { viewerThemeOf, wantsMoreContrast, knownThemes, wearColours } from './their_theme.js';
+import { memoryState, noEvents } from './memory_state.js';
 
 export { viewerThemeOf, wantsMoreContrast, knownThemes, wearColours };   // now in their_theme.js, for conversations too
 
@@ -82,16 +83,7 @@ export const OLDER_WORDS = Object.freeze({
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const BOX_LOADERS = Object.freeze({ clock: () => import('./modules/clock.js') });
 
-function memState(initial = {}) {
-  let v = { ...initial };
-  const subs = new Set();
-  return { get: () => v, set(p) { v = { ...v, ...p }; subs.forEach((f) => { try { f(v); } catch { /* gone */ } }); },
-    subscribe(f) { subs.add(f); return () => subs.delete(f); }, load: async () => v, flush: async () => {}, destroy() { subs.clear(); } };
-}
-function noEvents() {
-  return { append: async () => ({}), subscribe: () => () => {}, load: async () => {}, get: () => ({ events: [] }), flush: async () => {}, destroy() {} };
-}
-const btn = (attrs, label, short = '', { dim = false, why = '' } = {}) => `<button type="button" class="pp-btn${dim ? '' : ' is-go'}" ${attrs}
+const btn = (attrs, label, short = '', { dim = false, why = '' } = {}) => `<button type="button" class="n-btn is-strong is-left pp-btn${dim ? '' : ' is-go'}" ${attrs}
   ${dim ? `aria-disabled="true" data-pv-why="${esc(why)}" title="${esc(why)}"` : ''}>${esc(label)}${short ? `<small>${esc(short)}</small>` : ''}</button>`;
 
 /**
@@ -184,7 +176,7 @@ export function mountPageVisit(root, {
       if (!getManifest('clock')) await BOX_LOADERS.clock();
       if (torn || boxes.get(s.id) !== slot) return;
       const inst = mountModule('clock', extendCtx(baseCtx, {
-        mount: host, bus: createBus(), instanceId: `visit-${personId}-${s.id}`, state: memState(s.options?.settings || {}), events: noEvents(),
+        mount: host, bus: createBus(), instanceId: `visit-${personId}-${s.id}`, state: memoryState(s.options?.settings || {}), events: noEvents(),
       }));
       slot.destroy = () => inst.destroy?.();
       await inst.init();

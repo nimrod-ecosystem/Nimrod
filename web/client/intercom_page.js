@@ -83,7 +83,7 @@ export async function mountIntercomPage(root, {
     root.dataset.live = '0'; root.dataset.view = 'setup';
     body().innerHTML = `<h1>Talk to a room</h1>
       <p>Sign in on this phone first, with an account the room has added to its intercom.</p>
-      <p><a class="pm-btn pm-primary" href="/auth/login">Sign in</a></p>`;
+      <p><a class="n-btn is-page pm-btn pm-primary" href="/auth/login">Sign in</a></p>`;
   }
 
   function renderSetup() {
@@ -102,7 +102,7 @@ export async function mountIntercomPage(root, {
       </label>
       <label class="pm-field"><input type="checkbox" data-video${get(VIDEO_KEY, '0') === '1' ? ' checked' : ''}>
         <span>Send my video too. The room shows it only if its intercom settings allow video; otherwise it is sound only.</span></label>
-      <button type="button" class="pm-btn pm-primary pm-big" data-start>Open the intercom</button>
+      <button type="button" class="n-btn is-page pm-btn pm-primary pm-big" data-start>Open the intercom</button>
       <p class="pm-note">The intercom has its own permission, separate from calls. Only people the room allows can open
         it; whoever looks after the screen decides.</p>
       <p class="pm-note" data-call-link>To see each other as well, <a href="./call.html${pick ? `?person=${encodeURIComponent(pick.id)}` : ''}">place a call</a> instead.</p>`
@@ -116,7 +116,7 @@ export async function mountIntercomPage(root, {
         <div class="pm-bar" role="status" aria-live="polite">
           <span class="pm-dot" aria-hidden="true"></span>
           <span class="pm-bar-text"><b class="pm-bar-word" data-word></b><span class="pm-bar-who" data-who></span></span>
-          <button type="button" class="pm-btn pm-stop" data-stop>Stop</button>
+          <button type="button" class="n-btn is-page pm-btn pm-stop" data-stop>Stop</button>
         </div>
       </div>
       <div class="pm-live"><div class="pm-live-word" data-big-word></div><div class="pm-live-who" data-big-who></div>

@@ -34,6 +34,7 @@ import { panelPlays } from '../plays.js';
 import { createMachine } from '../statemachine.js';
 import { createWatchdog } from '../watchdog.js';
 import { HELD_BEGIN, HELD_END } from '../held.js';
+import { memoryState } from '../memory_state.js';
 import '../modules/wallpaper.js';   // registers the type this container raises over its stage
 
 // Segment providers the director can rotate through. `real:true` mounts the actual
@@ -97,17 +98,6 @@ export const SONGS_TOPICS = Object.freeze({
   now: 'music/now', who: 'music/who', here: 'music/here', shuffle: 'music/shuffle',
   pause: 'music/pause', resume: 'music/resume', stop: 'music/stop', listChanged: 'music/controls-changed',
 });
-/** A row kept in memory (a dashboard turn's `shows`): what a nested dashboard reads from `ctx.state`, and nothing kept. */
-function memoryRow(initial = {}) {
-  let v = { ...initial };
-  const subs = new Set();
-  return {
-    get: () => v,
-    set(patch) { v = { ...v, ...(patch || {}) }; for (const f of [...subs]) { try { f(v); } catch (err) { console.error('director: row', err); } } },
-    subscribe(f) { subs.add(f); return () => subs.delete(f); },
-    load: async () => v, flush: async () => {}, startPolling() {}, destroy() { subs.clear(); },
-  };
-}
 
 // *** A SAVED LINEUP (row 2.87, Stage 1; lineup.js and the plan). *** The panel's choice of one of the person's Lineup
 // presets (made on the Media page). Chosen: each turn is drawn from its entries - module, preset, days, hours, how often
@@ -481,7 +471,7 @@ registerModule(
         box.className = 'd-dash mod-box';
         box.style.cssText = 'position:absolute;inset:0';
         host.append(box);
-        row = memoryRow({ shows });
+        row = memoryState({ shows });
         const depth = Number.isInteger(ctx.nestDepth) && ctx.nestDepth > 0 ? ctx.nestDepth : 1;
         try {
           child = mountModule(DASHBOARD_TYPE, extendCtx(ctx, { mount: box, bus: rootBus, state: row, events: null, instanceId: innerId, nestDepth: depth }));

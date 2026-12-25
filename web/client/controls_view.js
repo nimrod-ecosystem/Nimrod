@@ -24,8 +24,9 @@
 // PURE FUNCTIONS FIRST, rendering second — the wording IS the feature here, so it has to be
 // assertable without a browser.
 
-import { VERBS, FOCUS_VERBS, verbTopic } from './actions.js';
+import { VERBS, FOCUS_VERBS, DIRECTION_FALLBACK, verbTopic } from './actions.js';
 import { deviceClass } from './input.js';
+import { controlLabel as padControlLabel } from './input_gamepad.js';
 
 const esc = (s) => String(s == null ? '' : s)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -45,7 +46,7 @@ export function controlLabel(device = '', control = '') {
       .join(' + ');
   }
   if (c.startsWith('pointer:')) return `Mouse ${c.slice(8)}`;
-  if (String(device).startsWith('gamepad')) return `Controller ${c.replace(/^.*:/, '')}`;
+  if (String(device).startsWith('gamepad')) return `Controller ${/^(button|axis):/.test(c) ? padControlLabel(c, { device }) : c.replace(/^.*:/, '')}`;
   return c || String(device) || 'something';
 }
 
@@ -60,7 +61,10 @@ export function controlLabel(device = '', control = '') {
 export function whatCanIPress({ bindings = [], targets = {}, gate = 'both', subject = null } = {}) {
   const rows = [];
   for (const b of bindings) {
-    const verb = String(b.actionId || '').replace(/^verb\//, '');
+    let verb = String(b.actionId || '').replace(/^verb\//, '');
+    // A controller's direction: what it comes out as on this panel (input_router.js).
+    const dir = verb.replace(/^direction\//, '');
+    if (dir !== verb && DIRECTION_FALLBACK[dir]) verb = targets[dir] ? dir : DIRECTION_FALLBACK[dir];
     const isFocus = FOCUS_VERBS.some((v) => v.id === verb);
     const hit = targets[verb];
 
@@ -329,7 +333,7 @@ export function controlPages({ runtime, subjectName = () => '' }) {
     controls: {
       title: 'What can I press right now',
       render: (el) => renderControls(el, {
-        bindings: runtime.record().bindings,
+        bindings: [...runtime.record().bindings, ...(runtime.padBindings?.() || [])],
         targets: runtime.router.targets(),
         gate: runtime.gate(),
         subject: subjectName(),

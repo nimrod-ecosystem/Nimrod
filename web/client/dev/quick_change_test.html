@@ -65,7 +65,7 @@ const R = (saved = {}, opts = {}) => {
   const store = opts.store || ladderStore();
   const c = clock();
   const r = rig(GAME, { saved: opts.fresh ? saved : { autostart: true, ...saved }, rand: opts.rand || seeded(opts.seed || 7), hostId: opts.hostId || 'host',
-    reducedMotion: !!opts.reducedMotion, extra: { makeState: (k) => (k === LADDER_KEY ? store : null), setTimer: c.set, clearTimer: c.clear, ...opts.extra } });
+    reducedMotion: !!opts.reducedMotion, extra: { chooseMode: () => 'step', makeState: (k) => (k === LADDER_KEY ? store : null), setTimer: c.set, clearTimer: c.clear, ...opts.extra } });
   Object.assign(r, { ladder: store, clock: c, item: () => r.probe().item, st: () => r.inst.impl.__state(), gate: () => r.inst.impl.__gate() });
   if (opts.open) { r.publish(`${GAME}/select`); c.advance(OPEN); }
   return r;
@@ -117,8 +117,8 @@ try {
     check('*** 600 rounds: one piece changes and no other, it is among the choices, and the number offered is the level\'s ***', !bad.length, bad.slice(0, 3).join(' | '));
     check('every kind of piece changes, none of them most of the time', SLOT_KEYS.every((s) => slots[s] > 60 && slots[s] < 200), JSON.stringify(slots));
     check('things are put on and taken off as well as swapped', off > 10 && on > 10, `${off} off, ${on} on`);
-    check('easy first: two choices, then three, then five; the picture from before stays for the first two', LEVELS[1].choices === 2 && LEVELS[2].choices === 3
-      && LEVELS[4].choices === 5 && [1, 2].every((l) => LEVELS[l].before) && [3, 4, 5].every((l) => !LEVELS[l].before) && MAX_LEVEL === 5 && BANK.length === 20);
+    check('easy first: two choices, then three, then five', LEVELS[1].choices === 2 && LEVELS[2].choices === 3
+      && LEVELS[4].choices === 5 && MAX_LEVEL === 5 && BANK.length === 20);
     check('there is plenty in the closet', SLOT_KEYS.every((s) => CLOSET[s].length >= 6), JSON.stringify(Object.fromEntries(SLOT_KEYS.map((s) => [s, CLOSET[s].length]))));
     const stuck = SLOT_KEYS.flatMap((s) => CLOSET[s].filter((id) => !CLOSET[s].some((o) => seen(id, o))));
     check('nothing in it is stuck with no change to make', !stuck.length, stuck.join());
@@ -165,8 +165,10 @@ try {
   {
     const store = ladderStore();
     const r = R({}, { fresh: true, store });
-    check('nothing said, a Start button, the demo running with both pictures and three choices', !r.gate().begun && !r.said.length && !!r.host.querySelector('[data-start]')
-      && r.gate().demo && r.host.querySelectorAll('.qc-pick').length === 3 && was(r).length === 1);
+    check('nothing said, a Start button, the demo running from memory, one picture up', !r.gate().begun && !r.said.length && !!r.host.querySelector('[data-start]')
+      && r.gate().demo && r.host.querySelectorAll('.qc-pick').length === 3 && was(r).length === 0 && r.st().stage === 'look');
+    r.clock.advance(5000 + OPEN);
+    check('*** the demo shuts its curtain and opens it, as the game does ***', r.st().stage === 'ask' && was(r).length === 0, r.st().stage);
     r.clock.advance(20000);
     check('the computer answers, and nothing reaches the ladder or the points', r.gate().demoSteps >= 5 && !r.said.length && !store.peek().ladder && !r.points().length);
     r.publish(`${GAME}/select`);
@@ -192,10 +194,14 @@ try {
     check('it opens on the new clothes', r.st().stage === 'open' && now());
     r.clock.advance(CURTAIN_MS);
     check('*** then it asks, and the choices are there ***', r.st().stage === 'ask' && r.last() === 'What changed?' && text(r) === 'What changed?' && getComputedStyle(r.host.querySelector('.qc-picks')).visibility === 'visible', r.last());
-    check('from level 3 the picture from before is gone', was(r).length === 0);
+    check('*** from memory: the picture from before is gone ***', was(r).length === 0);
+    check('"Look again" is there to press', r.probe().stops?.some?.((x) => x.label === 'Look again') || [...r.host.querySelectorAll('button')].some((b) => b.textContent.trim() === 'Look again'));
     const wrong = it.choices.find((v) => v !== it.answer);
     tap(r, wrong);
-    check('*** a miss: a hint where to look, and the picture from before comes back ***', r.probe().misses === 1 && /look (at|near) the/.test(r.said.join(' ')) && was(r).join() === it.role, r.said.join(' | '));
+    check('*** a miss: a hint where to look, and it looks again by itself, one picture at a time ***', r.probe().misses === 1 && /look (at|near) the/.test(r.said.join(' '))
+      && r.st().stage === 'look' && r.st().looks === 2 && !now() && was(r).length === 0, r.said.join(' | '));
+    r.clock.advance(5000 + OPEN);
+    check('...then opens on the new clothes and asks', r.st().stage === 'ask' && now() && r.last() === 'What changed?', r.last());
     tap(r, it.answer);
     check('*** the right one: right, and what it changed from and to, in words and side by side ***', r.phase() === 'celebrate'
       && r.last().includes(`${nameOf(it.role)}’s ${it.slot} changed, from ${wornWords(it.before[it.role][it.slot], it.slot)} to ${wornWords(it.after[it.role][it.slot], it.slot)}.`)
@@ -212,11 +218,38 @@ try {
     check('"Until somebody presses": ten minutes on it is still the look, and one press goes on', p.st().stage === 'look' && (p.publish(`${GAME}/select`), p.st().stage === 'shut'), p.st().stage);
     p.inst.destroy();
     const e = R(at(1), { open: true });
-    check('level 1: two choices, and the picture from before stays up', e.host.querySelectorAll('.qc-pick').length === 2 && was(e).length === 1);
+    check('level 1: two choices, and from memory too', e.host.querySelectorAll('.qc-pick').length === 2 && was(e).length === 0);
     e.inst.destroy();
-    const k = R(at(4, { before: 'always' }), { open: true });
-    check('"Stays up at every level"', was(k).length === 1 && k.host.querySelectorAll('.qc-pick').length === 5);
+    const again = (x) => [...x.host.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Look again');
+    const k = R(at(4, { play: 'side' }), { open: true });
+    check('*** side by side: before and after together, at any level, with nothing to look at again ***', was(k).length === 1 && k.host.querySelectorAll('.qc-pick').length === 5 && !again(k));
+    tap(k, k.item().choices.find((v) => v !== k.item().answer));
+    check('...and a miss leaves them both up', k.probe().misses === 1 && k.st().stage === 'ask' && was(k).length === 1);
     k.inst.destroy();
+    const a = R(at(3), { open: true });
+    again(a).click();
+    check('*** Look again, pressed: the clothes from before once more, no miss counted ***', a.st().stage === 'look' && a.st().looks === 2 && a.probe().misses === 0 && a.last() === LINES.againLine, a.last());
+    a.publish(`${GAME}/select`); a.clock.advance(OPEN);
+    a.inst.impl.hear({ text: 'look again', confidence: 0.95 });
+    check('...and said aloud, as often as it is wanted', a.st().stage === 'look' && a.st().looks === 3 && a.probe().misses === 0, JSON.stringify(a.st()));
+    a.publish(`${GAME}/select`); a.clock.advance(OPEN);
+    let g = 0;
+    while (a.probe().lit !== null && g++ < 8) a.publish(`${GAME}/next`);
+    a.publish(`${GAME}/select`);
+    check('...and one switch reaches it, after the choices', a.st().looks === 4, JSON.stringify([g, a.st()]));
+    a.publish(`${GAME}/select`); a.clock.advance(OPEN);
+    tap(a, a.item().answer);
+    check('...and a right answer after looking again pays the same', a.phase() === 'celebrate' && a.points().length === 1);
+    a.inst.destroy();
+    const m = R(at(3), { open: true });
+    for (let i = 0; i < 2; i++) { tap(m, m.item().choices.find((v) => v !== m.item().answer)); if (m.phase() === 'asking') { m.publish(`${GAME}/select`); m.clock.advance(OPEN); } }
+    check('two misses: it offers another try or the answer', m.phase() === 'twoMiss', m.phase());
+    m.publish(`${GAME}/select`);
+    check('...and trying again starts with a look', m.phase() === 'asking' && m.st().stage === 'look' && m.st().looks === 3, JSON.stringify(m.st()));
+    m.inst.destroy();
+    const y = R(at(2, { answerBy: 'yesno' }));
+    check('yes / no cannot be pressed until the curtain is open', [...y.host.querySelectorAll('.wg-foot button')].every((b) => getComputedStyle(b).visibility === 'hidden'));
+    y.inst.destroy();
     const two = R(at(5), { open: true });
     check('level 5: two people, and the choices say whose', two.host.querySelectorAll('[data-qc-now]').length === 2 && [...two.host.querySelectorAll('.qc-pick')].every((b) => /’s /.test(b.textContent)) && was(two).length === 0);
     two.inst.destroy();
@@ -263,7 +296,8 @@ try {
 
   section('*** answering: the checks every quiz game passes ***');
   answerByChecks({ check, type: GAME, name: 'Quick change', defaults: DEFAULTS, manifest: getManifest(GAME),
-    mount: (saved) => R({ ...at(2), lightMoves: 'off', ...saved }, { open: true }),
+    // Side by side: the shared checks tap again straight after a miss, and from memory a miss looks again first (tested above).
+    mount: (saved) => R({ ...at(2, { play: 'side' }), lightMoves: 'off', ...saved }, { open: true }),
     right: (r) => r.item().answer, say: (r) => choiceWords(r.item(), r.item().answer) });
   {
     const y = R(at(2, { answerBy: 'yesno' }));
@@ -278,15 +312,22 @@ try {
   quizMusicChecks({ check, type: GAME, name: 'Quick change' });
 
   section('*** a phone: everything is on the screen ***');
-  for (const [id, level] of [['phone', 1], ['phone', 4], ['phone', 5], ['host', 4], ['host', 5]]) {
-    const r = R(at(level, { before: 'always' }), { hostId: id, open: true });
+  for (const [id, level, play] of [['phone', 1], ['phone', 4], ['phone', 5], ['host', 4], ['host', 5]].flatMap((x) => [[...x, 'memory'], [...x, 'side']])) {
+    const r = R(at(level, { play }), { hostId: id, open: true });
     await new Promise((res) => setTimeout(res, 50));
     const box = r.host.getBoundingClientRect();
-    const parts = [...r.host.querySelectorAll('.qc-stage, .qc-pick')];
+    const parts = [...r.host.querySelectorAll('.qc-stage, .qc-pick, .wg-foot button')];
     const out = parts.map((b) => b.getBoundingClientRect()).filter((b) => b.left < box.left - 1 || b.right > box.right + 1 || b.bottom > box.bottom + 1 || b.top < box.top - 1);
     const small = [...r.host.querySelectorAll('.qc-pick')].filter((b) => b.getBoundingClientRect().height < 44);
-    check(`level ${level} at ${Math.round(box.width)} x ${Math.round(box.height)}: the stage and every choice inside it, 44 px or more to press`, !out.length && !small.length,
+    check(`${play}, level ${level} at ${Math.round(box.width)} x ${Math.round(box.height)}: the stage and every choice inside it, 44 px or more to press`, !out.length && !small.length,
       JSON.stringify(out.map((b) => [b.left - box.left, b.top - box.top, b.right - box.left, b.bottom - box.top].map(Math.round))));
+    tap(r, r.item().choices.find((v) => v !== r.item().answer));
+    if (play === 'memory') { r.publish(`${GAME}/select`); r.clock.advance(OPEN); }
+    const seenBox = (el) => (getComputedStyle(el).visibility === 'hidden' ? null : el.getBoundingClientRect());
+    const said = [...r.host.querySelectorAll('[data-st] > *')].map(seenBox).filter(Boolean);
+    const foot = [...r.host.querySelectorAll('.wg-foot > span, .wg-foot button')].map(seenBox).filter(Boolean);
+    const over = said.flatMap((a) => foot.filter((b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
+    check('...and after a miss the hint has its own room', said.length === 2 && !over.length, JSON.stringify([said, foot]));
     tap(r, r.item().answer);
     const n = [...r.host.querySelectorAll('button')].find((x) => /Next/.test(x.textContent))?.getBoundingClientRect();
     check('...and Next, once it is right', !!n && n.height > 0 && n.bottom <= box.bottom + 1, JSON.stringify(n && [n.top - box.top, n.bottom - box.top].map(Math.round)));

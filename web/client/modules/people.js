@@ -161,6 +161,7 @@ export const KID_WORDS = Object.freeze({
 });
 // "Theme for my page" (2026-10-07): the same theme gallery as the Theme tab and the Themes panel.
 import { mountChoicePicker, previewOf } from '../choice_picker.js';
+import { memoryState, noEvents } from '../memory_state.js';
 
 // The site's own things a page box can hold, loaded the first time one is on a page (page_sections.js SECTION_LIBRARY).
 const BOX_LOADERS = Object.freeze({
@@ -221,12 +222,8 @@ const STYLE = `
 .pp-sub{margin:2px 0 0;color:var(--text-muted)}
 .pp-h{margin:4px 2px 0;font-size:1.1rem;color:var(--text-strong)}
 .pp-btns{display:grid;grid-template-columns:repeat(auto-fill,minmax(9.5rem,1fr));gap:10px}
-.pp-btn{box-sizing:border-box;min-height:48px;padding:10px 12px;border-radius:12px;border:2px solid var(--border);background:var(--surface);
-  color:var(--text-strong);font:inherit;font-weight:600;cursor:pointer;text-align:left;text-decoration:none;display:flex;flex-direction:column;justify-content:center}
-.pp-btn.is-go{border-color:var(--accent)}
+.pp-btn{display:flex;flex-direction:column;justify-content:center;align-items:stretch}
 .pp-btn small{font-weight:400;color:var(--text-muted);font-size:.85rem}
-.pp-btn[aria-disabled="true"]{opacity:.55;cursor:default}
-.pp-btn.is-scan,.pp-btn:focus-visible{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 .pp-why{margin:0;color:var(--text);min-height:0}
 .pp-why:empty{display:none}
 .pp-note{margin:0;color:var(--text-muted)}
@@ -436,7 +433,7 @@ registerModule(
       const dim = !a.enabled;
       const id = `pp-why-${esc(cardKey)}`;
       const inner = `${esc(a.label)}${a.short ? `<small>${esc(a.short)}</small>` : ''}`;
-      const common = `class="pp-btn${a.enabled && (a.act === 'call' || a.act === 'message' || a.act === 'recommend' || a.act === 'rec-play' || a.act === 'invite' || a.act === 'connect') ? ' is-go' : ''}" data-pp-stop data-pp-act="${esc(a.act)}"
+      const common = `class="n-btn is-strong is-left pp-btn${a.enabled && (a.act === 'call' || a.act === 'message' || a.act === 'recommend' || a.act === 'rec-play' || a.act === 'invite' || a.act === 'connect') ? ' is-go' : ''}" data-pp-stop data-pp-act="${esc(a.act)}"
         data-pp-card-key="${esc(cardKey)}" ${a.reason ? `data-pp-why="${esc(a.reason)}" title="${esc(a.reason)}" data-help="${esc(a.reason)}"` : ''}
         ${dim ? `aria-disabled="true" aria-describedby="${id}"` : ''}`;
       if (a.href && !dim) return `<a ${common} href="${esc(a.href)}">${inner}</a>`;
@@ -638,7 +635,7 @@ registerModule(
         enabled: can, reason: can ? '' : 'Sign in to keep an AI of your own.' }, 'find-ais'));
       return `<h2 class="pp-h">Your AIs</h2>${tools}${noneLine('ais')}${ais.map((c) => card(`a:${c.id}`, `<div class="pp-who"><div class="pp-face">${characterFace(c, { size: CARD_FACE, animate: false, context })}</div>
           <div><div class="pp-name" data-pp-ai-name>${esc(c.name)}</div><p class="pp-sub">${esc(c.team ? TEAM_LINE : c.goodAt)}</p></div></div>
-        <div class="pp-btns">${button({ act: 'ai-open', label: FIND_WORDS.open(c.name), short: c.team ? FIND_WORDS.openTeam : FIND_WORDS.openShort, enabled: true }, `a:${c.id}`)}${c.team ? nudgeLink(c, chats, `class="pp-btn" data-pp-stop data-pp-act="nudge" data-id="${esc(c.id)}"`) : ''}</div>
+        <div class="pp-btns">${button({ act: 'ai-open', label: FIND_WORDS.open(c.name), short: c.team ? FIND_WORDS.openTeam : FIND_WORDS.openShort, enabled: true }, `a:${c.id}`)}${c.team ? nudgeLink(c, chats, `class="n-btn is-strong is-left pp-btn" data-pp-stop data-pp-act="nudge" data-id="${esc(c.id)}"`) : ''}</div>
         ${nudged?.id === c.id ? `<p class="pp-note" role="status" data-pp-nudged>${esc(nudged.said)}</p>` : ''}`)).join('')}`;
     }
     // One AI, in the Profile panel: its card, talking to it, its room, changing it. '' = make a new one.
@@ -647,7 +644,7 @@ registerModule(
       const host = openSheet('ai', c ? c.name : FIND_WORDS.newAi, { back: '‹ Back to your AIs' });
       const mine = sheet;
       try {
-        const child = await mountChild(PROFILE_TYPE, host, { state: memState({ subject: { kind: 'ai', id: c ? c.id : 'nimrod' } }), ...(c ? {} : { startWith: 'new' }) });
+        const child = await mountChild(PROFILE_TYPE, host, { state: memoryState({ subject: { kind: 'ai', id: c ? c.id : 'nimrod' } }), ...(c ? {} : { startWith: 'new' }) });
         if (sheet !== mine || torn) { child?.destroy?.(); return; }
         mine.child = child;
       } catch (err) { console.error('people: AI', err); host.textContent = 'This could not be opened here just now.'; }
@@ -977,9 +974,6 @@ registerModule(
         tell,
       };
     }
-    function noEvents() {
-      return { append: async () => ({}), subscribe: () => () => {}, load: async () => {}, get: () => ({ events: [] }), flush: async () => {}, destroy() {} };
-    }
     // The card a box section lives in, made once (so the thing in it stays mounted while the page redraws).
     function boxSkeleton(w, s) {
       const body = w.querySelector('[data-pp-sec-body]');
@@ -1289,7 +1283,7 @@ registerModule(
       const list = addableEntries().map((e) => {
         const there = !e.repeat && hasKind(pageDoc, e.kind);
         return `<section class="pp-card" data-pp-lib="${esc(e.kind)}"><div class="pp-name">${esc(e.name)}</div><p class="pp-sub">${esc(e.line)}</p>
-          <div class="pp-btns"><button type="button" class="pp-btn${there ? '' : ' is-go'}" data-pp-lib-add="${esc(e.kind)}"${there ? ` aria-disabled="true" title="${esc(EDIT_WORDS.already)}"` : ''}>
+          <div class="pp-btns"><button type="button" class="n-btn is-strong is-left pp-btn${there ? '' : ' is-go'}" data-pp-lib-add="${esc(e.kind)}"${there ? ` aria-disabled="true" title="${esc(EDIT_WORDS.already)}"` : ''}>
           ${esc(EDIT_WORDS.addOne)}${there ? `<small>${esc(EDIT_WORDS.already)}</small>` : ''}</button></div></section>`;
       }).join('');
       host.innerHTML = `<div class="pp-lib" data-pp-library>${list}</div>`;
@@ -1501,7 +1495,7 @@ registerModule(
       el.setAttribute('data-pp-sheet', kind);
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-label', title);
-      el.innerHTML = `<div class="pp-sheet-top"><button type="button" class="pp-btn" data-pp-close>${esc(back)}</button><b>${esc(title)}</b></div>
+      el.innerHTML = `<div class="pp-sheet-top"><button type="button" class="n-btn is-strong is-left pp-btn" data-pp-close>${esc(back)}</button><b>${esc(title)}</b></div>
         <div class="pp-sheet-body" data-pp-sheet-body></div>`;
       root.append(el);
       // Behind a window the page is out of reach (no focus, no press, nothing read out) until the window closes.
@@ -1536,16 +1530,10 @@ registerModule(
       const b = ctx.rootBus;
       return b && typeof b.scope === 'function' ? b : createBus();
     }
-    function memState(initial = {}) {
-      let v = { ...initial };
-      const subs = new Set();
-      return { get: () => v, set(p) { v = { ...v, ...p }; subs.forEach((f) => { try { f(v); } catch { /* gone */ } }); },
-        subscribe(f) { subs.add(f); return () => subs.delete(f); }, load: async () => v, flush: async () => {}, destroy() { subs.clear(); } };
-    }
     async function mountChild(type, host, extra = {}) {
       if (!getManifest(type)) { host.innerHTML = `<p class="pp-note" style="padding:12px">This is not available here.</p>`; return null; }
       const inst = mountModule(type, extendCtx(ctx, {
-        mount: host, bus: childBus(), instanceId: `${ctx.instanceId || 'people'}-${type}`, state: memState(), events: null,
+        mount: host, bus: childBus(), instanceId: `${ctx.instanceId || 'people'}-${type}`, state: memoryState(), events: null,
         makePersonState: makePS, ...extra,
       }));
       await inst.init();
@@ -1572,8 +1560,8 @@ registerModule(
       let scope = canEverywhere ? 'everywhere' : 'page';
       host.innerHTML = `<div class="pp-theme">
         ${canEverywhere ? `<div class="pp-btns" role="group" aria-label="${esc(W.scopeLabel)}" data-pp-theme-scope>
-          <button type="button" class="pp-btn" data-pp-scope="everywhere" aria-pressed="true">${esc(W.scopeEverywhere)}</button>
-          <button type="button" class="pp-btn" data-pp-scope="page" aria-pressed="false">${esc(W.scopePage)}</button></div>` : ''}
+          <button type="button" class="n-btn is-strong is-left pp-btn" data-pp-scope="everywhere" aria-pressed="true">${esc(W.scopeEverywhere)}</button>
+          <button type="button" class="n-btn is-strong is-left pp-btn" data-pp-scope="page" aria-pressed="false">${esc(W.scopePage)}</button></div>` : ''}
         <p class="pp-note" data-pp-theme-line>${esc(canEverywhere ? W.scopeEverywhereLine : (own ? W.coloursOwn : W.coloursLine))}</p>
         <div data-pp-theme-list></div></div>`;
       host.querySelector('[data-pp-theme-scope]')?.addEventListener('click', (e) => {
@@ -1828,8 +1816,8 @@ registerModule(
       const host = openSheet('askgames', CLAIM_WORDS.gamesTitle(name));
       host.style.padding = '12px';
       host.innerHTML = `<p>${esc(CLAIM_WORDS.gamesAsk(name))}</p><p class="pp-note">${esc(CLAIM_WORDS.gamesHow(name))}</p>
-        <p style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="pp-btn" data-pp-games="on">${esc(CLAIM_WORDS.gamesKeep)}</button>
-        <button type="button" class="pp-btn" data-pp-games="off">${esc(CLAIM_WORDS.gamesStop)}</button></p>`;
+        <p style="display:flex;flex-wrap:wrap;gap:10px"><button type="button" class="n-btn is-strong is-left pp-btn" data-pp-games="on">${esc(CLAIM_WORDS.gamesKeep)}</button>
+        <button type="button" class="n-btn is-strong is-left pp-btn" data-pp-games="off">${esc(CLAIM_WORDS.gamesStop)}</button></p>`;
       sheet.personId = pid;
       host.addEventListener('click', (e) => {
         const b = e.target.closest?.('[data-pp-games]');

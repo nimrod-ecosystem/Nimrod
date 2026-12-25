@@ -62,6 +62,7 @@ import handoffs   # work one AI, or a person, gives another, reached from anywhe
 import relay_bell
 import team_room   # short posts between the site's owner and the AIs working on it (row 2.731)
 import register  # (Mike, 2026-12-11: "register yes") every function, route, module and bus word, read from the code
+import account_look  # (row 2.781) the account's own theme
 import speech_checker  # (2026-12-10) one computer checks what every screen on the login hears
 import game_jam  # the game jam's votes, added up across logins (row 2.767)
 import pack_reviews
@@ -3044,6 +3045,27 @@ def put_speech_checker(body: StatePut, request: Request, user: str = Depends(cur
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
     status, result = store.put_state(user, ACCOUNT_SCOPE, speech_checker.CHECKER_ROW, row, body.base_version)
+    if status == "conflict":
+        return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
+    _push.publish(user, request.url.path)
+    return result
+
+
+# the account's own theme (row 2.781): what everybody on the login sees until they choose another. Any screen on the login may
+# change it; account_look.py says why. The rules: there too.
+@app.get("/api/me/look")
+def get_account_look(user: str = Depends(current_user)):
+    got = store.get_state(user, ACCOUNT_SCOPE, account_look.LOOK_ROW)
+    return {"data": account_look.look_view(got.get("data")), "version": got.get("version", 0)}
+
+
+@app.put("/api/me/look")
+def put_account_look(body: StatePut, request: Request, user: str = Depends(current_user)):
+    try:
+        row = account_look.clean_look(body.data)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    status, result = store.put_state(user, ACCOUNT_SCOPE, account_look.LOOK_ROW, row, body.base_version)
     if status == "conflict":
         return JSONResponse(status_code=409, content={"error": "version_conflict", **result})
     _push.publish(user, request.url.path)

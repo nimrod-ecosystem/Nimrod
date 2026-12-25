@@ -16,10 +16,9 @@
   p{margin:.3rem 0}
   a{color:var(--link)}
   label{display:block;margin:.5rem 0}
-  input,textarea,select,button{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.5rem .7rem;min-height:44px}
+  input,textarea,select{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:.5rem .7rem;min-height:44px}
   input,textarea{display:block;width:100%}
   select{display:block}
-  button{cursor:pointer}
   .ho-main{background:var(--accent);color:var(--on-accent, var(--bg));border-color:var(--accent);font-weight:600}
   .ho-soft{color:var(--text-muted);font-size:.9rem}
   .ho-note{border-left:4px solid var(--accent);padding:.3rem .8rem;background:var(--surface-alt)}
@@ -49,18 +48,20 @@
   import { applyTheme, DEFAULT_THEME, holdPageTheme } from './theme.js';
   import { authHeaders } from './auth.js';
 
+  const page = mountHandoffs(document.getElementById('root'));
   const releaseTheme = holdPageTheme();                 // painted once, as search_keys.html
   applyTheme(document.documentElement, DEFAULT_THEME);
   (async () => {
     try {
       const me = await fetch('/api/me', { headers: authHeaders() }).then((r) => (r.ok ? r.json() : null));
       if (!me) return;
+      // the owner's own team: its names are offered on a key, so nobody has to type them (the list is only fetched for the owner)
+      if (me.site_owner) import('./ai_characters.js').then((m) => page.offer(m.TEAM_CHARACTERS.map((c) => c.name))).catch(() => {});
       const theme = await resolveTheme(createProfilesClient({ user: me.user }), me.user);
       if (theme) applyTheme(document.documentElement, theme);
     } catch { /* offline or signed out -- the default theme already stands */ }
     finally { releaseTheme(); }
   })();
-  mountHandoffs(document.getElementById('root'));
 </script>
 <script type="module">import { mountBetaBanner } from './beta.js'; mountBetaBanner({ page: 'handoffs.html' });</script>
 </body>

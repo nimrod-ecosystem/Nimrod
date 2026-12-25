@@ -107,7 +107,7 @@ export function mountJoinPage(root, {
         ${also.length ? `<p class="jp-note">${esc(W.alsoLead)}</p><ul class="jp-list" data-jp-also>${also.map((a) => `<li>${esc(a)}</li>`).join('')}</ul>` : ''}
         ${info.shares.filter((s) => s.scores.length).map((s) => `<p class="jp-note" data-jp-scores>${esc(W.scores(s.name, s.scores.map((g) => SCORE_GAMES[g]).join(', ')))}</p>`).join('')}`;
       if (phase === 'signed-out') {
-        h += `<p class="jp-note">${esc(W.signInLead)}</p><button type="button" class="jp-btn jp-go" data-jp-act="signin">${esc(W.signIn)}</button>`;
+        h += `<p class="jp-note">${esc(W.signInLead)}</p><button type="button" class="n-btn is-page jp-btn jp-go" data-jp-act="signin">${esc(W.signIn)}</button>`;
       } else if (phase === 'working') {
         h += `<p class="jp-note" role="status">${esc(W.working)}</p>`;
       } else {
@@ -119,7 +119,7 @@ export function mountJoinPage(root, {
             <label class="jp-opt"><input type="checkbox" data-jp-dash ${setUpDash ? 'checked' : ''}> ${esc(SET_UP_WORDS.dash)}</label>
             <p class="jp-note">${esc(SET_UP_WORDS.dashHow(info.from))} This counts only with a yes.</p></fieldset>`}
           ${connect ? Object.entries(SCORE_GAMES).map(([g, title]) => `<label class="jp-opt"><input type="checkbox" data-jp-score="${esc(g)}" ${scoresBack.has(g) ? 'checked' : ''}> ${esc(W.scoresBack(info.from, title))}</label>`).join('') : ''}
-          <button type="button" class="jp-btn jp-go" data-jp-act="make">${esc(connect ? W.connect : W.make)}</button>
+          <button type="button" class="n-btn is-page jp-btn jp-go" data-jp-act="make">${esc(connect ? W.connect : W.make)}</button>
           <a class="jp-other" href="${esc(`${base}/auth/login?switch=1&next=${encodeURIComponent(backHere(token))}`)}" data-jp-other>${esc(W.other)}</a>`;
       }
       if (text) h += `<p class="jp-note" role="status" data-jp-why>${esc(text)}</p>`;
@@ -127,7 +127,7 @@ export function mountJoinPage(root, {
     if (phase === 'done' && done) {
       h = `<h1 class="jp-title" data-jp-done>${esc(done.kind === 'connect' ? W.doneTitleConnect(done.from) : W.doneTitle(done.name))}</h1>
         <p class="jp-body">${esc(W.doneBody(done.from))}${done.missed ? ` ${esc(W.goesFailed)}` : ''}</p>
-        <a class="jp-btn jp-go" href="${esc(AFTER_JOIN)}" data-jp-go>${esc(W.go)}</a>`;
+        <a class="n-btn is-page jp-btn jp-go" href="${esc(AFTER_JOIN)}" data-jp-go>${esc(W.go)}</a>`;
     }
     main.innerHTML = h;
   }

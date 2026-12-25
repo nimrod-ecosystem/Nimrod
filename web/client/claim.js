@@ -291,9 +291,6 @@ export const INVITE_STYLE = `
 .cl-opt.is-sub{padding-left:2rem;color:var(--text-muted)}
 .cl-opt.is-off{opacity:.55;cursor:default}
 .cl-opt input{width:1.4rem;height:1.4rem;flex:0 0 auto;accent-color:var(--accent)}
-.cl-btn{box-sizing:border-box;min-height:48px;padding:10px 14px;border-radius:12px;border:2px solid var(--border);background:var(--surface);color:var(--text-strong);font:inherit;font-weight:600;cursor:pointer;text-align:left}
-.cl-btn.is-go{border-color:var(--accent)}
-.cl-btn:focus-visible{outline:4px solid var(--scan-ring, var(--highlight));outline-offset:2px}
 .cl-link,.cl-input{box-sizing:border-box;width:100%;min-height:48px;padding:8px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-alt);color:var(--text-strong);font:inherit;font-size:.95rem}
 .cl-send{font-weight:700;color:var(--text-strong)}
 .cl-qr{width:min(200px,60%)}
@@ -382,16 +379,16 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
     if (phase === 'choose') {
       if (waiting && !isClaim) {
         h += `<p data-cl-family-on>${esc(W.familyOn(waiting.uses || 0, whenText(waiting.expires_at)))}</p>
-          <button type="button" class="cl-btn" data-cl-act="cancel">${esc(W.familyOff)}</button>`;
+          <button type="button" class="n-btn is-strong is-left cl-btn" data-cl-act="cancel">${esc(W.familyOff)}</button>`;
       } else if (waiting) {
         h += `<p data-cl-waiting>${esc(W.waiting(name, whenText(waiting.expires_at)))}</p>
-          <button type="button" class="cl-btn" data-cl-act="cancel">${esc(W.takeBack)}</button>`;
+          <button type="button" class="n-btn is-strong is-left cl-btn" data-cl-act="cancel">${esc(W.takeBack)}</button>`;
       }
       if (!isClaim) {
         h += `${sharesHTML()}<div class="cl-share"><label class="cl-opt"><input type="checkbox" data-cl-family ${family ? 'checked' : ''}> ${esc(W.family)}</label>
           ${family ? `<p class="cl-lead" data-cl-family-how>${esc(W.familyHow)}${waiting ? ` ${esc(W.familyAgain)}` : ''}</p>` : ''}</div>
-          <button type="button" class="cl-btn is-go" data-cl-act="make">${esc(W.make)}</button>`;
-      } else h += `${goesHTML()}${sharesHTML()}<button type="button" class="cl-btn is-go" data-cl-act="make">${esc(waiting ? W.makeAgain : W.make)}</button>`;
+          <button type="button" class="n-btn is-strong is-left cl-btn is-go" data-cl-act="make">${esc(W.make)}</button>`;
+      } else h += `${goesHTML()}${sharesHTML()}<button type="button" class="n-btn is-strong is-left cl-btn is-go" data-cl-act="make">${esc(waiting ? W.makeAgain : W.make)}</button>`;
     }
     if (phase === 'made' && made) {
       const url = joinURL(made.token, loc);
@@ -402,11 +399,11 @@ export function mountInviteSheet(host, { kind = 'claim', person = null, people =
       } catch (err) { console.error('claim: qr', err); qr = ''; }
       h += `<p class="cl-send" data-cl-send>${esc(isClaim ? W.send(name) : made.invite?.family ? W.sendFamily : W.sendConnect)}</p>
         <input class="cl-link" readonly data-cl-link value="${esc(url)}" aria-label="The link to send">
-        ${share ? `<button type="button" class="cl-btn is-go" data-cl-act="text">${esc(W.text)}</button>` : ''}
-        <button type="button" class="cl-btn${share ? '' : ' is-go'}" data-cl-act="copy">${esc(W.copy)}</button>
+        ${share ? `<button type="button" class="n-btn is-strong is-left cl-btn is-go" data-cl-act="text">${esc(W.text)}</button>` : ''}
+        <button type="button" class="n-btn is-strong is-left cl-btn${share ? '' : ' is-go'}" data-cl-act="copy">${esc(W.copy)}</button>
         ${qr ? `<p>${esc(W.scan)}</p><div class="cl-qr" data-cl-qr>${qr}</div>` : ''}
         <p data-cl-until>${esc(made.invite?.family ? W.untilFamily(made.invite.max_uses, whenText(made.invite.expires_at)) : W.until(whenText(made.invite?.expires_at)))}</p>
-        <button type="button" class="cl-btn" data-cl-act="cancel">${esc(made.invite?.family ? W.familyOff : W.takeBack)}</button>`;
+        <button type="button" class="n-btn is-strong is-left cl-btn" data-cl-act="cancel">${esc(made.invite?.family ? W.familyOff : W.takeBack)}</button>`;
     }
     h += `<p class="cl-say" role="status" data-cl-say>${esc(said)}</p>`;
     box.innerHTML = h;
@@ -579,8 +576,8 @@ export function mountCallName(host, { person, client, viewer = null, alone = fal
       ${off ? `<p class="cl-lead" id="cl-just-why-${esc(person?.id)}" data-cl-just-why>${esc(start.justWhy)}</p>` : ''}
     </fieldset>
     <p class="cl-lead" data-cl-call-how></p>
-    <button type="button" class="cl-btn is-go" data-cl-act="save">${esc(W.callSave)}</button>
-    <button type="button" class="cl-btn" data-cl-act="clear"></button>
+    <button type="button" class="n-btn is-strong is-left cl-btn is-go" data-cl-act="save">${esc(W.callSave)}</button>
+    <button type="button" class="n-btn is-strong is-left cl-btn" data-cl-act="clear"></button>
     <p class="cl-lead" data-cl-both></p>
     <p class="cl-say" role="status" data-cl-say></p>`;
   const input = box.querySelector('[data-cl-call]');
@@ -675,7 +672,7 @@ export function mountHolders(host, { person, client, onChange = null, now = () =
         h += `<div class="cl-share" data-cl-holder="${esc(x.id)}">
           <p class="cl-h" data-cl-holder-name>${esc(n)}</p>
           <p class="cl-lead" data-cl-holder-sub>${esc(x.through ? W.through(x.through) : x.joined ? W.holderJoined(name) : W.holderHas)}</p>
-          <button type="button" class="cl-btn" data-cl-act="unshare" data-cl-id="${esc(x.id)}" ${dim ? `aria-disabled="true" title="${esc(why)}" data-cl-why="${esc(why)}"` : ''}>${esc(again ? W.stopWithAgain : W.stopWith(x.name ? n : ''))}<br><small>${esc(dim ? W.lastShort : x.joined ? W.stopWithJoinedShort : W.stopWithShort)}</small></button>
+          <button type="button" class="n-btn is-strong is-left cl-btn" data-cl-act="unshare" data-cl-id="${esc(x.id)}" ${dim ? `aria-disabled="true" title="${esc(why)}" data-cl-why="${esc(why)}"` : ''}>${esc(again ? W.stopWithAgain : W.stopWith(x.name ? n : ''))}<br><small>${esc(dim ? W.lastShort : x.joined ? W.stopWithJoinedShort : W.stopWithShort)}</small></button>
         </div>`;
       }
     }

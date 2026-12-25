@@ -167,7 +167,7 @@ registerModule(
 
     // ---- the host's own rows (models, files) -----------------------------------------------------------------
     const DOWELS = [['none', 'None'], ['practical', 'Enough to hold it'], ['all', 'Every joined hole'], ['own', 'Place my own']];
-    const btn = (act, label) => `<button type="button" class="bb-btn" data-act="${act}">${label}</button>`;
+    const btn = (act, label) => `<button type="button" class="n-btn is-tool bb-btn" data-act="${act}">${label}</button>`;
     const EXTRA = '<div class="bb-row" data-group="print"><p class="bb-lab">To print</p>'
       + '<ul data-print style="flex-basis:100%;margin:0;padding-left:1.2em"></ul><p data-print-note style="flex-basis:100%;margin:0"></p>'
       + `${btn('copyList', 'Copy the list')}${btn('stl', 'Download as one object (STL)')}</div>`

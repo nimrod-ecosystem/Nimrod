@@ -29,11 +29,7 @@ export const CLAUDE_STYLE = `
 .cs-card label{display:block;margin:.6em 0 .2em;color:var(--text-muted);font-weight:700}
 .cs-card input,.cs-card select{box-sizing:border-box;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;
   border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit}
-.cs-btn{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);
-  color:var(--text);font:inherit;cursor:pointer}
-.cs-btn.cs-go{font-weight:700;border-color:var(--accent)}
-.cs-btn[disabled]{opacity:.5;cursor:default}
-.cs-btn:focus-visible,.cs-card input:focus-visible,.cs-card select:focus-visible{outline:3px solid var(--focus, var(--accent));outline-offset:2px}
+.cs-card input:focus-visible,.cs-card select:focus-visible{outline:3px solid var(--focus, var(--accent));outline-offset:2px}
 .cs-msg{margin:.5em 0;padding:8px 10px;border-radius:10px;border:1px solid var(--border)}
 .cs-days{width:100%;border-collapse:collapse}
 .cs-days th,.cs-days td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--border)}
@@ -103,9 +99,9 @@ export function mountClaudeSettings(el, { fetchImpl = (...a) => fetch(...a), hea
       <label for="cs-key">Claude key</label>
       <input id="cs-key" data-cs-key type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
       <div class="cs-row">
-        <button type="button" class="cs-btn cs-go" data-cs-do="savekey" ${busy || !st.can_store ? 'disabled' : ''}>Save the key</button>
-        ${st.key_set ? `<button type="button" class="cs-btn" data-cs-do="check" ${busy ? 'disabled' : ''}>Check the key</button>
-        <button type="button" class="cs-btn" data-cs-do="removekey" ${busy ? 'disabled' : ''}>Remove the key</button>` : ''}
+        <button type="button" class="n-btn is-go cs-btn cs-go" data-cs-do="savekey" ${busy || !st.can_store ? 'disabled' : ''}>Save the key</button>
+        ${st.key_set ? `<button type="button" class="n-btn cs-btn" data-cs-do="check" ${busy ? 'disabled' : ''}>Check the key</button>
+        <button type="button" class="n-btn cs-btn" data-cs-do="removekey" ${busy ? 'disabled' : ''}>Remove the key</button>` : ''}
       </div>
 
       <h2>Models (which version of Claude answers) and the daily limit</h2>
@@ -115,7 +111,7 @@ export function mountClaudeSettings(el, { fetchImpl = (...a) => fetch(...a), hea
       <select id="cs-quiz" data-cs-quiz>${opt(st.quiz_models || [], st.quiz_model)}</select>
       <label for="cs-cap">Daily spending limit, in US dollars (0 pauses Claude; at most ${money(st.max_daily_cap_usd)})</label>
       <input id="cs-cap" data-cs-cap type="number" min="0" max="${esc(st.max_daily_cap_usd)}" step="0.25" value="${esc(st.daily_cap_usd)}">
-      <div class="cs-row"><button type="button" class="cs-btn cs-go" data-cs-do="savesettings" ${busy ? 'disabled' : ''}>Save these</button></div>
+      <div class="cs-row"><button type="button" class="n-btn is-go cs-btn cs-go" data-cs-do="savesettings" ${busy ? 'disabled' : ''}>Save these</button></div>
       <p class="cs-muted">Also set a monthly spend limit on the key itself in the Anthropic Console. That is a second wall.
         It holds even if this site gets something wrong.</p>
 

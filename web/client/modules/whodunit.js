@@ -28,8 +28,10 @@ import { autostartFields, attractFields, ATTRACT_DEFAULTS, START_VOICE } from '.
 import { ownScoreField } from '../score_source.js';
 import { watchPersonStart, levelOfStart } from '../person_start.js';
 import { renderAvatar } from '../avatar.js';
+import { createAskedMemory } from '../asked_memory.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
-import { LEVELS, makeCase, moreClues, ruledOut, personOf, clueWords, describeLook, pictureOf } from '../whodunit.js';
+import { scanField, whenScanning, SAY_CHOICE_FIELD } from '../walk_light.js';
+import { LEVELS, CASES, makeCase, moreClues, ruledOut, personOf, clueWords, describeLook, pictureOf } from '../whodunit.js';
 
 export const GAME = 'whodunit';
 export const GAMES = Object.freeze([GAME]);
@@ -67,19 +69,19 @@ const LINE_LABELS = { askWho: 'The question', fibRule: 'The rule at Expert', say
 //   colorClues on         they are the easiest clues for most people. Off for somebody who does not tell colors apart.
 //   sayLooks off          saying each face's hair and shirt makes a walk along six of them long. On for somebody who cannot see them.
 //   missesBeforeOffer 3   the shared default is 2; here each miss brings a clue, so there is a reason for one more try.
-//   lightMoves auto       so one button is enough. Next, touch and voice work beside it. AGAINST: a light that moves asks for good
-//                         timing; "only when told" is one choice away, and it waits until the clues have been read.
+//   lightMoves auto       so one button is enough for somebody who scans, and still for everybody else (walk_light.js argues it).
+//   sayChoice auto        the same: each face said as the light reaches it, only for somebody who scans.
 //   scanMs 4 s            Adventure's is 6, for a whole sentence. A name is one word, and with six faces 6 s is most of a minute a lap.
 export const LIGHT_LAPS = 3;     // Adventure's number: an empty room does not watch a light go round
 export const DEFAULTS = Object.freeze({
-  lightMoves: 'auto', scanMs: 4000,
+  lightMoves: 'auto', scanMs: 4000, sayChoice: 'auto',
   level: 'auto', crossOut: 'off', colorClues: true, sayLooks: false, answerBy: 'choices', missesBeforeOffer: 3,
   autostart: false, autostartAlone: 'same', ...ATTRACT_DEFAULTS, ...LINES,
 });
 
 // `twoSwitch` (Select is Yes, Next is No) is left out: there is no yes / no question here to answer with them.
 const shared = flowSettings({ lines: LINES, labels: LINE_LABELS }).filter((f) => f.key !== 'twoSwitch')
-  .map((f) => (f.key in DEFAULTS ? { ...f, default: DEFAULTS[f.key] } : f));
+  .map((f) => (f.key === 'sayChoice' ? SAY_CHOICE_FIELD : f.key in DEFAULTS ? { ...f, default: DEFAULTS[f.key] } : f));
 const SETTINGS = [
   { key: 'level', label: 'How hard', kind: 'choice', default: 'auto', level: 'essential',
     options: [{ value: 'auto', label: 'Their starting level for games' }, { value: 'easy', label: 'Easy: 3 faces' }, { value: 'medium', label: 'Medium: 4 faces' },
@@ -88,9 +90,8 @@ const SETTINGS = [
   ...autostartFields({ on: false }),
   ...attractFields({ on: true }),
   ownScoreField({ level: 'essential' }),
-  { key: 'lightMoves', label: 'The light on the faces', kind: 'choice', default: 'auto', level: 'standard',
-    options: [{ value: 'auto', label: 'Moves by itself, so one button can play' }, { value: 'off', label: 'Moves only when told: Next moves it, Select presses' }],
-    note: 'The light rests after three times round with no press; the next press starts it again.' },
+  scanField({ key: 'lightMoves', label: 'The light on the faces moves by itself', on: 'Yes, so one button can play', off: 'No: Next moves it, Select presses',
+    note: 'It rests after three times round with no press; the next press starts it again.' }),
   { key: 'scanMs', label: 'How long each face stays lit', kind: 'choice', default: 4000, level: 'standard',
     options: [2000, 3000, 4000, 6000, 8000, 10000, 15000].map((v) => ({ value: v, label: `${v / 1000} seconds` })),
     note: 'Not faster than the screen’s flashing limit.', appliesWhen: (v) => !v || v.lightMoves !== 'off' },
@@ -102,8 +103,6 @@ const SETTINGS = [
   ...shared,
 ];
 
-// How many cases are remembered, so the same crime does not come straight back: half of them.
-const REMEMBER = 6;
 
 const STYLE_ID = 'whodunit-style';
 const CSS = `
@@ -146,9 +145,6 @@ const CSS = `
 .wd-caught > svg{flex:none;width:clamp(96px,34cqmin,360px);height:auto;aspect-ratio:1;border-radius:3cqmin}
 .wd-bubble{margin:0;padding:.6em .9em;max-width:16em;border:max(2px,.5cqmin) solid var(--border);border-radius:1em;background:var(--surface);
   color:var(--text);font:700 clamp(16px,5cqmin,60px)/1.25 var(--font);text-align:start}
-.wd-start{background:var(--surface);border-top:max(2px,.5cqmin) solid var(--border)}
-.wd-start .gs-btn{min-width:max(96px,20cqmin);min-height:max(52px,10cqmin);font-size:clamp(16px,4.6cqmin,52px)}
-.wd-start .gs-note{flex-basis:100%;text-align:center;background:none}
 /* A short wide panel: the words and buttons stop shrinking at a size that can be read and pressed, so the drawings and the gaps
    give way. 460 is about where the words, the buttons and a drawing at its usual share stop fitting under each other. */
 @container (max-height: 460px) and (min-aspect-ratio: 1/1){
@@ -157,6 +153,8 @@ const CSS = `
   .wd-room{gap:4px}
   .wd-clues{font-size:14px;line-height:1.15}
   .wg[data-quiz="whodunit"] .wg-ask{font-size:16px}
+  .wg[data-quiz="whodunit"] .qz-body{gap:4px}
+  .wg[data-quiz="whodunit"] .wg-foot > span:only-child{display:none}
   .wd-crime svg{width:26px}
   .wd-face small{line-height:1.05}
   .wd-cross i{font-size:12px}
@@ -183,7 +181,20 @@ registerModule(
     const rand = ctx.rand || Math.random;
     let cfg = { ...DEFAULTS };
     let api = null;
-    let recent = [];
+    // NO CASE AGAIN UNTIL THE OTHERS HAVE BEEN SEEN (Mike: "it went back to the teapot with lemonade"), kept past a reload by
+    // the memory Trivia uses. Until that has been read, what is dealt is only held here, so nothing saved is written over.
+    const seen = createAskedMemory(ctx, { game: GAME });
+    const whose = ctx.personId ? `person:${ctx.personId}` : 'screen';
+    let early = [];             // dealt before the memory was read; null once it has been
+    seen.ready(whose).then(() => { const had = early || []; early = null; for (const id of had) seen.add(whose, id); });
+    const wasSeen = (id) => !!early?.includes(id) || seen.has(whose, id);
+    function noteSeen(id) { if (early) early.push(id); else seen.add(whose, id); }
+    /** The ids not to deal. When all have been seen, the older half is forgotten and comes round again first. */
+    function dealt() {
+      let had = CASES.filter((c) => wasSeen(c.id)).map((c) => c.id);
+      if (had.length >= CASES.length && !early) { seen.forgetOldest(whose); had = CASES.filter((c) => wasSeen(c.id)).map((c) => c.id); }
+      return had;
+    }
     let brief = false;           // just guessed: ask "Who did it?" without the whole story again
     let startAt = null;          // which button of the Start screen a switch is on
     const theirStart = watchPersonStart(ctx, { onChange: () => api?.render() });
@@ -201,12 +212,13 @@ registerModule(
 
     // ---- the light that moves by itself ---------------------------------------------------------------------------
     let lightTimer = null, lightKey = '', lightSteps = 0, hidden = false;
+    const lightMoves = () => whenScanning(ctx, cfg.lightMoves);
     const lightStep = () => Math.max(Number(cfg.scanMs) || DEFAULTS.scanMs, minFlashPeriodMs(flashLimit(ctx)));
     const lightRests = () => lightSteps >= api.engine.stops().length * LIGHT_LAPS;
     function stopLight() { if (lightTimer != null) { api.clearTimer(lightTimer); lightTimer = null; } }
     function armLight(ms) {
       stopLight();
-      if (cfg.lightMoves === 'off' || hidden || !api.begun() || api.paused()) return;
+      if (!lightMoves() || hidden || !api.begun() || api.paused()) return;
       const s = api.engine.snapshot();
       if (!['asking', 'unsure', 'twoMiss'].includes(s.phase) || api.engine.stops().length < 2 || lightRests()) return;
       lightTimer = api.setTimer(() => { lightTimer = null; lightSteps += 1; api.engine.next(); armLight(lightStep()); }, ms);
@@ -215,7 +227,7 @@ registerModule(
     function followLight() {
       const s = api.engine.snapshot();
       const it = s.item;
-      const key = [api.begun(), api.paused(), hidden, cfg.lightMoves, cfg.scanMs, s.serial, s.phase, it?.shown, it?.out.length, !!it?.accuse].join();
+      const key = [api.begun(), api.paused(), hidden, lightMoves(), cfg.scanMs, s.serial, s.phase, it?.shown, it?.out.length, !!it?.accuse].join();
       if (key === lightKey) return;
       const old = lightKey.split(',');
       lightKey = key;
@@ -265,9 +277,9 @@ registerModule(
 
     const adapter = {
       items() {
-        const c = makeCase({ level: level(), rand, avoid: recent, colors: cfg.colorClues !== false });
+        const c = makeCase({ level: level(), rand, avoid: dealt(), colors: cfg.colorClues !== false });
         if (!c) return [];
-        recent = [...recent, c.id].slice(-REMEMBER);
+        noteSeen(c.id);
         return [c];
       },
       empty: () => 'No case today. Try another choice in the settings.',
@@ -357,7 +369,8 @@ registerModule(
     }
 
     const view = {
-      askHtml: (s) => `<span class="wd-crime">${pictureOf(s.item.id)}<span>${esc(s.item.crime)}</span></span>`,
+      cfgNow: (c) => ({ ...c, sayChoice: whenScanning(ctx, c.sayChoice) }),
+      askHtml: (s) => `<span class="wd-crime">${pictureOf(s.item.pic || s.item.id)}<span>${esc(s.item.crime)}</span></span>`,
       left(s, c) {
         const it = s.item;
         const n = it.people.length;
@@ -397,7 +410,7 @@ registerModule(
           return true;
         }
         // Somebody is there: the laps start again. A press on a light that had come to rest does only that.
-        const rested = m === 'select' && !api.paused() && cfg.lightMoves !== 'off' && ['asking', 'unsure', 'twoMiss'].includes(api.engine.snapshot().phase) && lightRests();
+        const rested = m === 'select' && !api.paused() && lightMoves() && ['asking', 'unsure', 'twoMiss'].includes(api.engine.snapshot().phase) && lightRests();
         lightSteps = 0;
         if (rested) { api.engine.next(); armLight(lightStep()); return true; }
         if (m === 'next' || m === 'prev') armLight(lightStep());
@@ -412,7 +425,7 @@ registerModule(
       sheetHtml() {
         if (api) followLight();      // asked for at the end of each drawing, so it hears of every change
         if (!api || api.begun()) return '';
-        return `<div class="gs-start wd-start" data-wd-start><p class="gs-note">How hard?</p>${ids.map((id, i) => `<button type="button" class="gs-btn" data-start-level="${id}"${
+        return `<div class="gs-start is-row wd-start" data-wd-start><p class="gs-note">How hard?</p>${ids.map((id, i) => `<button type="button" class="gs-btn" data-start-level="${id}"${
           i === lit() ? ' data-on="1"' : ''}>${LEVELS[id].label}</button>`).join('')}</div>`;
       },
       scoreLine: (s) => (s.rightCount ? `Cases closed: ${s.rightCount}` : ''),
@@ -421,7 +434,7 @@ registerModule(
       init(a) { api = a; ensureStyle(ctx.mount?.ownerDocument || (typeof document !== 'undefined' ? document : null)); },
       onHide() { hidden = true; stopLight(); },
       onShow() { hidden = false; followLight(); },
-      destroy() { stopLight(); hidden = true; theirStart.destroy(); },
+      destroy() { seen.destroy(); stopLight(); hidden = true; theirStart.destroy(); },
     };
 
     return quizModule({ type: GAME, title: TITLE, scoreLabel: `${TITLE} Cases closed`, games: { [GAME]: adapter },

@@ -43,9 +43,11 @@ const WORN = new WeakMap();
  * Put a page's colours on `el` (theme.js applyTheme: the variables only -- the moving scene of a live theme is drawn
  * only on <html> or an element marked `data-scene-host`, which this does not mark), with the page's own background
  * and text, or take them off again (`id` ''). Returns the id worn. Only what it changed is put back.
+ * `ground: false`: the variables only; the box keeps the background it has (a panel, whose own choice of background is drawn
+ * from these variables: panel_theme.js).
  * `ownFont`: the letters stay the ones around it (a conversation is read, so the reader's own letters stand).
  */
-export function wearColours(el, id, { ownFont = false } = {}) {
+export function wearColours(el, id, { ownFont = false, ground = true } = {}) {
   if (!el?.style) return '';
   // (2026-10-07) A theme, or a choice that is a rule ("With the seasons": today's look; "Best for this device": what
   // it picks on the device looking). It was THEMES only, so "With the seasons" was offered for a page and never worn.
@@ -62,11 +64,13 @@ export function wearColours(el, id, { ownFont = false } = {}) {
   const before = snap();
   applyTheme(el, want);
   if (ownFont) { const f = before.get('--font'); if (f) el.style.setProperty('--font', f); else el.style.removeProperty('--font'); }
+  if (ground) {
   el.style.setProperty('background-color', 'var(--bg)');
   el.style.setProperty('color', 'var(--text)');
   // A see-through panel puts a halo round its words, made for the look AROUND it (kiosk.css `--panel-halo`). Here the words are on
   // this look's own solid background, so a dark halo only blurred the dark words of a light one (Mike, 2026-12-23).
   el.style.setProperty('text-shadow', 'none');
+  }
   const after = snap();
   const changed = new Map();
   for (const [n, v] of after) if (before.get(n) !== v) changed.set(n, before.get(n) || '');

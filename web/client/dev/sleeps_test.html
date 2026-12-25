@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sleeps — how many sleeps, and the holidays' days — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #stage{width:420px;height:480px;border:1px solid #999}
+</style>
+</head>
+<body>
+<h1>How many sleeps — reading days, counting nights, the holidays, the panel, the walk</h1>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { HOLIDAY_DAY, HOLIDAY_DAY_IDS, holidayLabel, nextHoliday } from '../holiday_days.js';
+import { HOLIDAYS } from '../theme_schedule.js';
+import { SLEEPS_TYPE, SLEEPS_SETTINGS, SLEEPS_DEFAULTS, sleepsConfig, readDate, readDays, sleepsBetween, nextOf, upcomingDays,
+  countWords, spokenFor, mountSleeps, AFTER_MIDNIGHT_MS } from '../modules/sleeps.js';
+import { getManifest, mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { verbsFor, verbTarget } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+const ymd = (d) => d && `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const memState = (init = {}) => { let row = { ...init }; const subs = new Set();
+  return { get: () => row, set: (o) => { row = { ...row, ...o }; }, subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
+    flush() {}, poke: (o) => { row = { ...row, ...o }; for (const f of subs) f(row); } }; };
+
+try {
+  section('the holidays’ own days (from theme_schedule.js’s checked pieces)');
+  check('every holiday here is one the schedule knows', HOLIDAY_DAY_IDS.every((id) => HOLIDAYS[id]));
+  check('Harvest is left out (a week, not a day)', !HOLIDAY_DAY_IDS.includes('harvest'));
+  check('Christmas 2026 is December 25', ymd(HOLIDAY_DAY.christmas(2026)) === '2026-12-25');
+  check('Easter 2027 is March 28', ymd(HOLIDAY_DAY.easter(2027)) === '2027-03-28');
+  check('Thanksgiving 2026 is November 26', ymd(HOLIDAY_DAY.thanksgiving(2026)) === '2026-11-26');
+  check('Lunar New Year 2027 is February 6 (the table)', ymd(HOLIDAY_DAY.lunarNewYear(2027)) === '2027-02-06');
+  check('Diwali 2026 is November 8 (the table)', ymd(HOLIDAY_DAY.diwali(2026)) === '2026-11-08');
+  check('a year past the Diwali table has no day, not a guess', HOLIDAY_DAY.diwali(2040) === null);
+  check('Hanukkah 2026: the first candle on the evening of December 4', ymd(HOLIDAY_DAY.hanukkah(2026)) === '2026-12-04', ymd(HOLIDAY_DAY.hanukkah(2026)));
+  check('the next Christmas from Dec 26 2026 is in 2027', ymd(nextHoliday('christmas', new Date(2026, 11, 26))) === '2027-12-25');
+  check('on the day itself, it is that day', ymd(nextHoliday('christmas', new Date(2026, 11, 25, 22))) === '2026-12-25');
+  check('labels are the schedule’s, the day named for two', holidayLabel('christmas') === 'Christmas' && holidayLabel('newYear') === "New Year's Day" && /first candle/.test(holidayLabel('hanukkah')));
+
+  section('reading the typed days');
+  check('2027-07-14 is a one-off day', J(readDate('2027-07-14')) === J({ month: 6, day: 14, year: 2027 }));
+  check('"March 2" comes every year', J(readDate('March 2')) === J({ month: 2, day: 2, year: null }));
+  check('"2 March", "Mar 2nd", "2 March, 2027" are read too', J(readDate('2 March')) === J(readDate('Mar 2nd')) && readDate('2 March, 2027')?.year === 2027);
+  check('*** 3/2 is refused (it reads two ways round) ***', readDate('3/2') === null);
+  check('a yearly February 29 is allowed, February 30 is not', readDate('Feb 29') && readDate('February 30') === null && readDate('2027-02-29') === null);
+  const rd = readDays('Pancake day, March 2; Trip to the sea, 2027-07-14\nNo date here; , March 3; Picnic, sometime');
+  check('a list of days: two read, three skipped and named', rd.days.length === 2 && rd.skipped.length === 3 && rd.days[0].name === 'Pancake day', J(rd));
+
+  section('counting nights');
+  check('tomorrow is 1 sleep, today 0', sleepsBetween(new Date(2026, 11, 25, 23, 59), new Date(2026, 11, 26)) === 1 && sleepsBetween(new Date(2026, 11, 25, 1), new Date(2026, 11, 25, 23)) === 0);
+  check('*** across the spring clock change it is still one sleep a night ***', sleepsBetween(new Date(2026, 2, 7, 12), new Date(2026, 2, 10)) === 3);
+  check('a year is 365 sleeps (366 over a leap day)', sleepsBetween(new Date(2026, 0, 1), new Date(2027, 0, 1)) === 365 && sleepsBetween(new Date(2027, 5, 1), new Date(2028, 5, 1)) === 366);
+  check('a yearly day already past this year comes next year', ymd(nextOf({ month: 2, day: 2, year: null }, new Date(2026, 11, 25))) === '2027-03-02');
+  check('a yearly February 29 comes on February 28 in 2027', ymd(nextOf({ month: 1, day: 29, year: null }, new Date(2026, 11, 25))) === '2027-02-28');
+  check('a one-off day that is past is gone', nextOf({ month: 0, day: 1, year: 2026 }, new Date(2026, 11, 25)) === null);
+  check('the count in words', countWords(0) === "It's today!" && countWords(1) === '1 sleep to go' && countWords(3, 'days') === '3 days to go');
+
+  section('what comes next');
+  const now = new Date(2026, 11, 20, 9);
+  const cfg = sleepsConfig({ days: 'Snow day, December 22; Trip to the sea, 2027-07-14' });
+  const up = upcomingDays(cfg, now);
+  check('nearest first: mine on the 22nd, then Christmas', up[0].name === 'Snow day' && up[0].sleeps === 2 && up[1].name === 'Christmas' && up[1].sleeps === 5, J(up.slice(0, 3).map((e) => [e.name, e.sleeps])));
+  check('a holiday ticked off is left out', !upcomingDays(sleepsConfig({ h_christmas: false }), now).some((e) => e.name === 'Christmas'));
+  check('holidays "none": only my days', upcomingDays(sleepsConfig({ days: 'Snow day, December 22', holidays: 'none' }), now).length === 1);
+  check('the same day: mine before the holiday', upcomingDays(sleepsConfig({ days: 'Stockings, December 25' }), now).findIndex((e) => e.name === 'Stockings') < upcomingDays(sleepsConfig({ days: 'Stockings, December 25' }), now).findIndex((e) => e.name === 'Christmas'));
+  check('*** said aloud: the count, the name, the day ***', /^2 sleeps until Snow day, on /.test(spokenFor(up[0], cfg, now)) && spokenFor({ ...up[0], sleeps: 1 }, cfg, now).startsWith('Snow day is tomorrow') && spokenFor({ ...up[0], sleeps: 0 }, cfg, now) === 'Snow day is today!');
+  check('nothing to count to says what to do', /Add some in Settings/.test(spokenFor(null, cfg, now)));
+
+  section('settings');
+  check('every row has a default', SLEEPS_SETTINGS.every((f) => Object.prototype.hasOwnProperty.call(SLEEPS_DEFAULTS, f.key)));
+  check('bad values come back to the usual', J([sleepsConfig({ listOf: 99 }).listOf, sleepsConfig({ moonsUpTo: -3 }).moonsUpTo, sleepsConfig({ countIn: 'weeks' }).countIn]) === J([12, 0, 'sleeps']));
+  check('the holidays are on until ticked off', HOLIDAY_DAY_IDS.every((id) => sleepsConfig({})[`h_${id}`] === true));
+
+  section('the panel');
+  const stage = document.getElementById('stage');
+  {
+    const st = memState({ days: 'Snow day, December 22; Trip to the sea, 2027-07-14; Picnic, sometime' });
+    const said = []; let armed = null; let t = new Date(2026, 11, 20, 9);
+    const p = mountSleeps(stage, { state: st, now: () => t, say: (x) => said.push(x), setTimer: (f, ms) => { armed = { f, ms }; return 1; }, clearTimer() {} });
+    check('the nearest day big, with its count', stage.querySelector('[data-slp-name]').textContent === 'Snow day' && /^2/.test(stage.querySelector('[data-slp-count]').textContent));
+    check('a moon for each sleep', stage.querySelectorAll('[data-slp-moons] svg').length === 2);
+    check('the list shows the next five', stage.querySelectorAll('[data-slp-pick]').length === 5);
+    check('a day it could not read is named, not dropped silently', /Could not read: Picnic, sometime/.test(stage.querySelector('[data-slp-skipped]')?.textContent || ''));
+    stage.querySelector('[data-slp-next]').click();
+    check('Next shows the next day, and says nothing by default', stage.querySelector('[data-slp-name]').textContent === 'Christmas' && said.length === 0);
+    check('the day shown is kept in the person’s row', st.get().shown === 'holiday:christmas');
+    stage.querySelector('[data-slp-say]').click();
+    check('*** Say it says it ***', said.length === 1 && /^5 sleeps until Christmas/.test(said[0]), J(said));
+    stage.querySelector('[data-slp-pick]').click();
+    check('a day in the list, pressed, comes up big', stage.querySelector('[data-slp-name]').textContent !== 'Christmas');
+    st.set({ sayOnNext: true }); p.next();
+    check('"Say each day as it comes up" says it', said.length === 2);
+    check('*** the redraw is armed for just after midnight ***', armed && armed.ms === (new Date(2026, 11, 21) - t) + AFTER_MIDNIGHT_MS, J(armed && armed.ms));
+    t = new Date(2026, 11, 21, 0, 0, 1); armed.f();
+    check('after midnight the nearest day is back, one sleep fewer', stage.querySelector('[data-slp-name]').textContent === 'Snow day' && /^1/.test(stage.querySelector('[data-slp-count]').textContent) && /sleep to go/.test(stage.querySelector('[data-slp-count]').textContent));
+    t = new Date(2026, 11, 22, 8); p.refresh();
+    check('on the day: "It\'s today!" and no moons', /It's today!/.test(stage.querySelector('[data-slp-count]').textContent) && !stage.querySelector('[data-slp-moons]'));
+    st.poke({ countIn: 'days' }); t = new Date(2026, 11, 20, 9);
+    check('a settings change redraws: days, not sleeps', /days to go/.test(stage.querySelector('[data-slp-list]').textContent));
+    p.destroy();
+    const st2 = memState({ holidays: 'none' });
+    const p2 = mountSleeps(stage, { state: st2, now: () => new Date(2026, 11, 20), setTimer: () => 1, clearTimer() {} });
+    check('nothing to count to: it says how to add a day, and Next is off', /No days to count to yet/.test(stage.textContent) && stage.querySelector('[data-slp-next]').disabled);
+    p2.destroy(); stage.innerHTML = '';
+  }
+
+  section('at phone width');
+  {
+    stage.style.width = '375px';
+    const p = mountSleeps(stage, { state: memState({ moonsUpTo: 14, holidays: 'none', days: 'Fortnight, 2027-01-03' }), now: () => new Date(2026, 11, 20, 9), setTimer: () => 1, clearTimer() {} });
+    const moons = stage.querySelector('[data-slp-moons]');
+    check('fourteen moons fit one row at 375 wide', moons && moons.querySelectorAll('svg').length === 14 && moons.getBoundingClientRect().height < 30, moons && moons.getBoundingClientRect().height);
+    check('nothing wider than the panel', stage.querySelector('[data-slp]').scrollWidth <= stage.clientWidth);
+    p.destroy(); stage.innerHTML = ''; stage.style.width = '';
+  }
+
+  section('the module, one switch');
+  {
+    const bus = createBus();
+    const said = [];
+    const inst = mountModule(SLEEPS_TYPE, { mount: stage, bus, personId: null, instanceId: 'slp-test-1', state: memState({ days: 'Snow day, December 22' }),
+      now: () => new Date(2026, 11, 20, 9), output: { say: (x) => said.push(x) } });
+    inst.init?.();
+    check('a module, with its settings as data', getManifest(SLEEPS_TYPE)?.settings === SLEEPS_SETTINGS && getManifest(SLEEPS_TYPE)?.title === 'How Many Sleeps?');
+    bus.publish('sleeps/select', {});
+    check('the first press lights, it does not press', stage.querySelector('.is-scan')?.hasAttribute('data-slp-next') && said.length === 0);
+    bus.publish('sleeps/next', {});
+    bus.publish('sleeps/select', {});
+    check('*** turn to Say it, press: it is said through the screen’s voice ***', said.length === 1 && /Snow day/.test(said[0]), J(said));
+    bus.publish('sleeps/say', {});
+    check('a voice or a button bound to sleeps/say says it too', said.length === 2);
+    inst.destroy?.(); stage.innerHTML = '';
+  }
+
+  section('on the lists');
+  check('*** a switch or a voice walks it: next, prev, select ***', J(verbsFor(SLEEPS_TYPE)) === J(['next', 'prev', 'select']) && verbTarget(SLEEPS_TYPE, 'select')?.topic === 'sleeps/select', J(verbsFor(SLEEPS_TYPE)));
+  check('in the catalog, marked beta', CATALOG.some((c) => c.type === SLEEPS_TYPE && c.stage === 'beta'));
+} catch (err) {
+  check('suite ran without throwing', false, String(err && err.stack || err));
+}
+const s = document.getElementById('summary');
+s.textContent = failed ? `${passed} passed, ${failed} failed` : `ALL PASS — ${passed} checks`;
+s.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

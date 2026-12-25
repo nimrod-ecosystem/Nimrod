@@ -279,10 +279,12 @@ try {
     root.setAttribute('data-theme-boot', 'page');            // a saved look is on the page...
     applyTheme(root, 'warm');                                // ...an old one (changed on another device since)
     const rec = recordPaints(window);
-    // THE SCREEN'S ROW IS HELD until the gate has been looked at (2026-12-24, row 2.767): on a quick run both rows had
+    // THE PERSON'S ROW IS HELD until the gate has been looked at (2026-12-24, row 2.767): on a quick run both rows had
     // answered before the mount returned, and the gate was rightly open already (about one run in sixteen).
+    // (2026-12-25) Not the screen's row: the mount itself waits for that one, so holding it held the mount until the hold ran out at
+    // fifteen seconds, and then both raced to the line below. The gate waits for the person's as well, and the mount does not.
     const realFetch = window.fetch; let letGo = () => {}; const held = new Promise((r) => { letGo = r; });
-    const heldPath = new URL(profiles.stateURL(pid, 'settings'), location.href).pathname;
+    const heldPath = new URL(profiles.personStateURL(personId, INPUTS_KEY), location.href).pathname;
     window.fetch = async (u, o) => {
       const r = await realFetch(u, o);
       if ((o?.method || 'GET') === 'GET' && new URL(typeof u === 'string' ? u : u.url || String(u), location.href).pathname === heldPath) await Promise.race([held, sleep(15000)]);

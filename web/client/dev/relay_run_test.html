@@ -43,6 +43,7 @@ import '../modules/avatar.js';
 import { FIGURE_PARTS, normalizeFigure, renderFigure, setFigurePart, surpriseFigure } from '../avatar_figure.js';
 import { CHARACTER_POOL, drawCharacters, poolSvg, poolWords } from '../character_pool.js';
 import { OUTFITS } from '../character_kit.js';
+import { EARNED_ITEMS, OUTFIT_ORDER, itemById } from '../wardrobe.js';
 import { adventureSystem } from '../story_ai.js';
 import { GAME, DEFAULTS, IDLE_MS, statusFor, nextLine } from '../modules/relay_run.js';
 
@@ -143,7 +144,7 @@ try {
   host2.after(wall);
 
   section('what it earns (unlockables.js)');
-  check('every item is something that exists: a prop or a room piece', unlockableKeys().every((k) => { const [kind, id] = k.split(':'); return kind === 'hold' ? !!PROPS[id] : kind === 'furniture' ? !!FURNITURE[id] : false; }), J(unlockableKeys()));
+  check('every item is something that exists: a prop, a room piece or clothing', unlockableKeys().every((k) => { const [kind, id] = k.split(':'); return kind === 'hold' ? !!PROPS[id] : kind === 'furniture' ? !!FURNITURE[id] : kind === 'wear' ? !!itemById(id) : false; }), J(unlockableKeys()));
   check('every piece in the room\'s "Earned by playing" group is on the list, and the reverse', EARNED_PIECES.map((p) => `furniture:${p}`).join() === unlockableKeys().filter((k) => k.startsWith('furniture:')).join());
   check('that group is last, and is not one of the worlds', FURNITURE_GROUPS.at(-1)[1] === EARNED_PIECES && !FURNITURE_WORLD_GROUPS.some(([l]) => l === 'Earned by playing'));
   let r = withPlayed({}, 'relay_run', { legs: 1 }, 'now');
@@ -152,6 +153,10 @@ try {
   check('three legs: nothing more, and the baton is not earned twice', r.earned.length === 0 && countOf(r.row, 'relay_run', 'legs') === 3);
   r = withPlayed(r.row, 'relay_run', { legs: 1 }, 'now');
   check('four legs earn the track', r.earned.join() === 'furniture:relayTrack');
+  check('everything to wear that is earned is on the list, and in no whole outfit', EARNED_ITEMS.every((i) => UNLOCKABLES[`wear:${i.id}`] && !OUTFIT_ORDER.includes(i.from)));
+  let pb = withPlayed({}, 'party_board', { games: 1, stars: 4 }, 'now');
+  check('one game of Brick Road earns the hat, and ten stars the brick star', pb.earned.join() === 'wear:hat.brickRoad' && withPlayed(pb.row, 'party_board', { games: 1, stars: 6 }, 'now').earned.join() === 'furniture:brickStar');
+  check('Surprise me does not deal the hat', !Array.from({ length: 300 }, (_, i) => surpriseFigure(`s${i}`).hat).includes('hat.brickRoad'));
   check('another game\'s counts earn nothing here', withPlayed({}, 'pond', { legs: 50 }).earned.length === 0);
   check('a free unlock keeps the counts', countOf(withFree({ counts: { relay_run: { legs: 2 } } }, 'hold:baton'), 'relay_run', 'legs') === 2);
 
@@ -282,8 +287,19 @@ try {
   mk = await maker(true, held);
   mk.q('.av-tile[data-value="none"]').click(); mk.tile().click();
   check('what is already held stays open to its owner', mk.inst.__probe().draft.hold === 'baton');
+  mk.end();
+  const hatTile = () => mk.q('.av-tile[data-value="hat.brickRoad"]');
+  mk = await maker(true, { ...held, hat: 'none' }); mk.hit('[data-act="part"][data-part="hat"]');
+  hatTile().click();
+  check('*** a hat to earn: shown, locked, and it says how; every other hat is open ***', mk.inst.__probe().draft.hat === 'none' && /finish one game of Brick Road/.test(mk.q('[data-earn]').textContent) && mk.el.querySelectorAll('.av-tile[aria-disabled="true"]').length === 1);
+  mk.end();
+  mk = await maker(true, { ...held, hat: 'none' }, { 'wear:hat.brickRoad': { at: 1, how: 'played' } }); mk.hit('[data-act="part"][data-part="hat"]');
+  hatTile().click();
+  check('*** earned: it can be worn, and is drawn ***', mk.inst.__probe().draft.hat === 'hat.brickRoad' && mk.q('[data-avatar-preview]').innerHTML.includes('#c9452f'));
+  const star = buildFurniture(document, 'brickStar', FURNITURE.brickStar.color); const wall2 = document.createElement('div'); wall2.style.cssText = 'position:relative;width:120px;height:120px'; wall2.append(star); host2.after(wall2);
+  check('the brick star is drawn', star.querySelectorAll('rect').length > 30);
   const pic = document.createElement('div'); pic.style.cssText = 'display:flex;gap:12px;height:220px';
-  pic.innerHTML = renderFigure(held, { size: 200 }) + [...mk.el.querySelectorAll('.av-pict')].map((x) => `<div style="width:110px">${x.innerHTML}</div>`).join('');
+  pic.innerHTML = renderFigure(held, { size: 200 }) + [...mk.el.querySelectorAll('.av-tile[data-value="hat.brickRoad"] .av-pict')].map((x) => `<div style="width:110px">${x.innerHTML}</div>`).join('');
   host2.after(pic);
   mk.end();
 

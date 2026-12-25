@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>what to wear — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host,#phone,#small{position:absolute;left:-9999px}
+  #host{width:960px;height:540px} #phone{width:375px;height:640px} #small{width:420px;height:300px}
+</style>
+</head>
+<body>
+<h1>what to wear (game jam, round two, 2026-12-24)</h1>
+<p>The Weather panel's reading, or what somebody says it is like outside, turned into clothes and a short list.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="host"></div><div id="phone"></div><div id="small"></div>
+
+<script type="module">
+import { harness, rig, sleep } from './quiz_test_rig.js';
+import { getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { TYPE, STEPS, SKIES, DEFAULTS, OLD_AFTER_MS, FEELS_SHIFT_C, stepFor, readReading, sayReading, adviceFor, weatherWords, takeList,
+  spokenAdvice } from '../modules/what_to_wear.js';
+import { aheadOf, normalizeForecast } from '../modules/weather.js';
+import { itemById, NONE, outfitIdFor } from '../wardrobe.js';
+import { figureBody } from '../character_kit.js';
+import { poolCharacter } from '../character_pool.js';
+import { DEFAULT_FIGURE } from '../avatar_figure.js';
+import { auditFields } from '../settings_audit.js';
+import { normalizeField } from '../settings_fields.js';
+
+const { check, section, finish } = harness();
+const NOW = new Date(2026, 11, 24, 9, 0).getTime();
+const HOUR = 3600000;
+/** What the Weather panel says, as it says it. */
+const said = (feelsC, extra = {}) => ({ icon: 'cloud', words: 'Cloudy', temp: `${Math.round(feelsC * 9 / 5 + 32)}°`, tempC: feelsC, feelsC, windKmh: 10, isDay: true,
+  units: 'f', at: NOW - HOUR, stale: false, ahead: { minC: feelsC, maxC: feelsC, rainPct: 0 }, ...extra });
+const words = (r, o) => adviceFor(r, o).list.map((i) => i.words).join(' | ');
+const read = (...a) => readReading(said(...a), NOW);
+
+function mount({ saved = {}, hostId = 'host', at = NOW, person = null } = {}) {
+  const t = { now: at, timers: [] };
+  const r = rig(TYPE, { saved, hostId, bus: t.bus, extra: { now: () => t.now, setTimer: (f, ms) => { t.timers.push({ f, ms }); return t.timers.length; },
+    clearTimer: (i) => { if (t.timers[i - 1]) t.timers[i - 1].off = true; },
+    ...(person ? { personId: 'p1', makePersonState: () => ({ get: () => person, load: async () => {}, subscribe: () => () => {}, destroy() {} }) } : {}) } });
+  return Object.assign(r, { t, tell: (p) => r.bus.publish('weather/now', p), press: (v) => r.bus.publish(`${TYPE}/${v}`),
+    btns: () => [...r.host.querySelectorAll('button')].map((b) => b.textContent), hit: (label) => [...r.host.querySelectorAll('button')].find((b) => b.textContent === label)?.click(),
+    head: () => r.host.querySelector('.wtw-h').textContent, list: () => [...r.host.querySelectorAll('.wtw-list li')].map((l) => l.textContent) });
+}
+
+try {
+  section('the steps, pure');
+  check('six steps, coldest first, and any temperature has one', STEPS.map((s) => s.key).join() === 'freezing,cold,cool,mild,warm,hot'
+    && stepFor(-40).key === 'freezing' && stepFor(50).key === 'hot' && STEPS.every((s) => stepFor(s.at) === s));
+  check('*** the colder it is, the more there is on ***', words(read(-10)).includes('warmest coat') && words(read(2)).includes('warm coat')
+    && words(read(10)).includes('jacket') && words(read(15)).includes('cardigan') && words(read(22)) === 'A shirt is enough' && words(read(30)).includes('thin and loose'));
+  check('*** it goes by how it feels, not by the thermometer ***', adviceFor(readReading(said(8, { tempC: 8, feelsC: 2 }), NOW)).step === 'cold');
+  const all = STEPS.flatMap((s) => SKIES.flatMap((k) => ['cold', 'usual', 'warm'].map((feel) => adviceFor(sayReading({ step: s.key, sky: k.key }), { feel }))));
+  check('every piece it puts on is a real one from the wardrobe', all.every((a) => Object.entries(a.pieces).every(([slot, id]) => (id === NONE && (slot === 'hat' || slot === 'accessory')) || itemById(id)?.slot === slot)));
+  check('...and every one of them draws', all.every((a) => figureBody(poolCharacter('thimble').look, { outfit: outfitIdFor(a.pieces), pose: 'stand' }).length > 500));
+  check('somebody who feels the cold gets one step more, who runs warm one less', adviceFor(read(15), { feel: 'cold' }).step === 'cool' && adviceFor(read(15), { feel: 'warm' }).step === 'warm' && FEELS_SHIFT_C > 0);
+
+  section('rain, snow, wind and later on');
+  const rain = adviceFor(read(10, { icon: 'rain', words: 'Rain' }));
+  check('*** rain: the slicker, the boots, and an umbrella ***', rain.umbrella && rain.pieces.top === 'top.oceanSlicker' && rain.pieces.shoes === 'shoes.oceanSlicker' && rain.list.some((i) => i.words === 'An umbrella'));
+  const windy = adviceFor(read(10, { icon: 'rain', windKmh: 55 }));
+  check('rain in a strong wind: a hood, not an umbrella', !windy.umbrella && windy.list.some((i) => /hood/i.test(i.words) && /too windy/.test(i.why)));
+  const cold = adviceFor(read(1, { icon: 'rain' }));
+  check('cold rain keeps the warm coat', cold.pieces.top === 'top.winterParka' && cold.pieces.shoes === 'shoes.oceanSlicker');
+  const later = adviceFor(read(15, { ahead: { minC: 8, rainPct: 70 } }));
+  check('*** dry now, rain likely later: the umbrella, and why ***', later.umbrella && later.list.some((i) => i.why === 'Rain is 70% likely later.'));
+  check('*** and a layer for when it cools down, in the reader’s own degrees ***', later.list.some((i) => i.words === 'A layer for later' && i.why === 'It gets down to 46°.'), JSON.stringify(later.list));
+  check('no such line when it stays the same', !words(read(15)).includes('later') && !adviceFor(read(15, { ahead: { minC: 14, rainPct: 20 } })).umbrella);
+  check('*** what is listed is what is worn: a raincoat in the rain, no jacket beside it; one line of boots in the snow ***', words(read(10, { icon: 'rain' })) === 'A sweater | A raincoat on top | Shoes that keep the wet out | An umbrella'
+    && words(read(-10, { icon: 'snow' })).match(/boots/gi).length === 1, words(read(10, { icon: 'rain' })));
+  check('a hot day that cools to a warm evening needs no layer', !words(read(31, { ahead: { minC: 24, rainPct: 0 } })).includes('layer'));
+  check('snow and ice: something that grips', /grip/.test(words(read(-1, { icon: 'snow' }))) && /grip/.test(words(read(-1, { icon: 'sleet' }))));
+  check('sunglasses on a sunny day, not at night', /Sunglasses/.test(words(read(28, { icon: 'sun' }))) && !/Sunglasses/.test(words(read(28, { icon: 'moon', isDay: false }))));
+  check('thunder is said, and nobody is told what to do about it', adviceFor(read(24, { icon: 'storm' })).storm && /thunder/.test(spokenAdvice(read(24, { icon: 'storm' }), adviceFor(read(24, { icon: 'storm' })))));
+
+  section('what it is told');
+  check('nothing, or nonsense, is no reading', readReading(null) === null && readReading({ words: 'Cloudy' }) === null && readReading({ feelsC: 'warm' }) === null);
+  check('an old Weather panel that says no numbers is no reading either', readReading({ icon: 'sun', words: 'Clear', temp: '68°', at: NOW }, NOW) === null);
+  check('*** a reading from another part of the day is not used ***', readReading(said(10, { at: NOW - OLD_AFTER_MS - 1 }), NOW) === null);
+  check('in words: the number, the sky, and how it feels when that is different', weatherWords(readReading(said(5, { temp: '50°', tempC: 10, feelsC: 5, words: 'Light rain' }), NOW)) === '50° and light rain, feels like 41°');
+  check('before you go: commas make the list', takeList(' Keys, phone ,, glasses ').join('|') === 'Keys|phone|glasses' && takeList('').length === 0);
+
+  section('*** the Weather panel really says what this needs ***');
+  {
+    const model = normalizeForecast({ current: { time: '2026-12-24T09:15', temperature_2m: 6, apparent_temperature: 2, weather_code: 61, is_day: 1, wind_speed_10m: 12 },
+      hourly: { time: ['2026-12-24T09:00', '2026-12-24T10:00', '2026-12-24T11:00'], temperature_2m: [99, 7, 3], weather_code: [3, 3, 61], precipitation_probability: [99, 10, 80], is_day: [1, 1, 1] } });
+    const a = aheadOf(model);
+    check('the hours ahead: lowest, highest, best chance of rain, and none that are over', a.minC === 3 && a.maxC === 7 && a.rainPct === 80, JSON.stringify(a));
+    check('no hours: nothing claimed', JSON.stringify(aheadOf({ hours: [] })) === '{"minC":null,"maxC":null,"rainPct":null}');
+  }
+  {
+    // The real Weather panel and this one on one bus; only the network is a stand-in.
+    const bus = createBus();
+    const w = rig('weather', { saved: { place: '40.7, -74.0', units: 'f' }, hostId: 'small', bus, extra: { now: () => NOW, setTimeout: () => 1, clearTimeout: () => {},
+      fetch: async () => ({ ok: true, status: 200, json: async () => ({ current: { time: '2026-12-24T09:15', temperature_2m: 4, apparent_temperature: 1, weather_code: 61, is_day: 1, wind_speed_10m: 12 },
+        hourly: { time: ['2026-12-24T10:00'], temperature_2m: [5], weather_code: [61], precipitation_probability: [80], is_day: [1] }, daily: {} }) }) } });
+    await sleep(30);
+    const r = rig(TYPE, { bus, extra: { now: () => NOW, setTimer: () => 1, clearTimer: () => {} } });
+    check('*** put on a screen with the Weather panel already there, it fills itself in at once ***', r.host.querySelector('[data-weather-words]')?.textContent === '39° and light rain, feels like 34°'
+      && /warm coat/.test(r.host.textContent) && !!r.host.querySelector('[data-umbrella]'), r.host.textContent.slice(0, 200));
+    r.inst.destroy(); w.inst.destroy();
+  }
+
+  section('*** with no Weather panel: it asks, and two presses answer ***');
+  {
+    const r = mount();
+    check('the question, six answers, silent', r.head() === 'How is it outside?' && r.btns().join() === STEPS.map((s) => s.label).join() && !r.said.length);
+    r.press('select');
+    check('one switch: the first press lights the first answer, and presses nothing', r.probe().lit === 'Freezing' && r.probe().asking === null);
+    r.press('next'); r.press('select');
+    check('then the sky, with snow offered when it is cold', r.head() === 'Cold. And the sky?' && r.btns().join() === 'Dry,Rain,Snow,Never mind', r.btns().join());
+    r.press('select'); r.press('next'); r.press('select');
+    check('*** the clothes, and it says them ***', r.head() === 'Cold, and raining' && r.list()[0] === 'A warm coat' && /^Cold, and raining\. A warm coat\./.test(r.last()), `${r.head()} / ${r.last()}`);
+    r.press('select');
+    check('one more press reads it again', r.said.length === 2);
+    check('kept, for today', r.stored().manual.step === 'cold' && r.stored().manual.sky === 'rain');
+    r.t.now = NOW + 24 * HOUR;
+    r.t.timers.filter((x) => !x.off).at(-1).f();
+    check('*** past midnight it asks again: yesterday is not today ***', r.head() === 'How is it outside?');
+    r.hit('Hot');
+    check('no snow offered on a hot day', !r.btns().includes('Snow'));
+    r.inst.destroy();
+    check('leaving stops its clock', r.t.timers.every((x) => x.off || x.ms <= 0) || r.t.timers.filter((x) => !x.off).length <= 1);
+  }
+
+  section('both: a person outranks the forecast, until they hand it back');
+  {
+    const r = mount({ saved: { take: 'Keys, phone', feel: 'usual' } });
+    r.tell(said(15));
+    check('it follows the panel', r.head() === '59° and cloudy' && r.btns().join() === 'Read it to me,It feels different' && r.host.querySelector('[data-take]').textContent === 'Before you go: Keys, phone');
+    r.press('select');
+    check('one press with nothing lit reads it aloud, the reminders too', /^59 degrees and cloudy\. Long sleeves\./.test(r.last()) && /Before you go: Keys, phone\.$/.test(r.last()), r.last());
+    r.hit('It feels different'); r.hit('Never mind');
+    check('Never mind goes back', r.head() === '59° and cloudy');
+    r.hit('It feels different'); r.hit('Cool'); r.hit('Dry');
+    r.tell(said(16));
+    check('*** what somebody said stays when the panel speaks again ***', r.head() === 'Cool and dry' && r.btns().includes('Use the weather'));
+    r.hit('Use the weather');
+    check('...until they hand it back', r.head() === '61° and cloudy', r.head());
+    r.tell(said(16, { stale: true }));
+    check('old weather says it is old', !!r.host.querySelector('[data-stale]'));
+    r.setCfg({ feel: 'cold' });
+    check('"You usually feel" changes it as it is set', r.list()[0] === 'A sweater', r.list().join());
+    const n = r.said.length;
+    r.tell(said(-5));
+    check('new weather changes the clothes and says nothing by itself', /warmest/.test(r.list()[0]) && r.said.length === n);
+    r.inst.destroy();
+  }
+
+  section('who wears it');
+  {
+    const t = mount(); t.tell(said(15));
+    check('Thimble, with no character made', t.host.querySelector('figcaption').textContent === 'Thimble');
+    t.inst.destroy();
+    const me = mount({ person: { figure: { ...DEFAULT_FIGURE } } });
+    await sleep(20); me.tell(said(15));
+    check('*** your own character, when there is one ***', me.host.querySelector('figcaption').textContent === 'You', me.host.querySelector('figcaption').textContent);
+    me.setCfg({ who: 'thimble' });
+    check('...or Thimble, if you like', me.host.querySelector('figcaption').textContent === 'Thimble');
+    me.inst.destroy();
+  }
+
+  section('the settings');
+  {
+    const m = getManifest(TYPE);
+    const errs = auditFields(m.settings.map(normalizeField).filter(Boolean), { type: TYPE }).filter((x) => x.severity !== 'info');
+    check('the settings audit finds nothing to warn about', errs.length === 0, JSON.stringify(errs));
+    check('on the new core, and every setting has its default', m.core === 'new' && m.settings.every((s) => DEFAULTS[s.key] === s.default));
+  }
+
+  section('*** it fits: a desktop panel, a phone, a small panel ***');
+  for (const hostId of ['host', 'phone', 'small']) {
+    for (const [name, go] of [['the longest list', (r) => r.tell(said(-6, { icon: 'snow', words: 'Heavy snow showers', ahead: { minC: -12, rainPct: 90 } }))], ['the question', () => {}]]) {
+      const r = mount({ hostId, saved: { take: 'Keys, phone, glasses' } });
+      go(r);
+      await sleep(30);
+      const box = r.host.getBoundingClientRect(), view = r.host.querySelector('.wtw');
+      const wide = [...r.host.querySelectorAll('.wtw-in *')].filter((e) => { const b = e.getBoundingClientRect(); return b.width && (b.left < box.left - 1 || b.right > box.right + 1); });
+      const small = [...r.host.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height < 44);
+      const scrolls = view.scrollHeight > view.clientHeight + 1;
+      check(`${name} at ${Math.round(box.width)} x ${Math.round(box.height)}: nothing past the sides, buttons 44 px or more${hostId === 'small' ? '' : ', and no scrolling'}`,
+        !wide.length && !small.length && (hostId === 'small' || !scrolls), `${wide.length} wide, ${small.length} small, ${view.scrollHeight} of ${view.clientHeight}`);
+      r.inst.destroy();
+    }
+  }
+  finish();
+} catch (err) { finish(err); }
+</script>
+</body>
+</html>

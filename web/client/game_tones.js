@@ -37,6 +37,7 @@ function defaultMakeContext() {
  * tones.setActive(true);             // the game is making sound now
  * tones.tone(880, 40, { inSec: 0.05, type: 'square', level: 0.6 });
  * const beep = tones.hold(2300, { level: 0.2 }); beep?.stop();   // one that goes on until it is stopped
+ * const rain = tones.loop(samples, { level: 0.6 }); rain?.set(0.3); rain?.stop();   // samples, round and round
  * tones.destroy();                   // stops everything, closes a context it made, unregisters
  */
 export function createGameTones({
@@ -179,6 +180,48 @@ export function createGameTones({
       } catch { return null; }
     },
 
+    /**
+     * SAMPLES PLAYED ROUND AND ROUND until `stop()` (2026-12-24: nature_sounds.js's rain and wind). `samples`: a Float32Array
+     * from -1 to 1 at `rate` a second, made so its end runs into its start. It fades in over `fadeMs`; `set(level, ms)` moves
+     * its level over that long, from wherever it is, so a change in the middle of a fade does not click. Null with no audio.
+     */
+    loop(samples, { rate = 22050, level = 1, fadeMs = 600 } = {}) {
+      if (dead || !samples?.length || !ensure()) return null;
+      try {
+        const at = ac;
+        const o = at.createBufferSource();
+        const g = at.createGain();
+        const buf = at.createBuffer(1, samples.length, rate);
+        buf.getChannelData(0).set(samples);
+        o.buffer = buf; o.loop = true;
+        const time = () => Number(at.currentTime) || 0;
+        let from = 0, to = 0, t0 = time(), t1 = t0;
+        const here = () => { const t = time(); return t >= t1 ? to : from + ((to - from) * (t - t0)) / (t1 - t0); };
+        const move = (next, ms) => {
+          const start = here();
+          from = start; to = clamp01(next); t0 = time(); t1 = t0 + Math.max(0.01, Number(ms) / 1000 || 0);
+          try { g.gain.cancelScheduledValues?.(t0); } catch { /* nothing was scheduled */ }
+          g.gain.setValueAtTime(from, t0);
+          g.gain.linearRampToValueAtTime(to, t1);
+        };
+        move(level, fadeMs);
+        o.connect(g); g.connect(out);
+        live.add(o);
+        o.onended = () => { live.delete(o); try { g.disconnect(); } catch { /* gone */ } };
+        o.start();
+        let going = true;
+        return {
+          set(next, ms = 600) { if (going && clamp01(next) !== to) { try { move(next, ms); } catch { /* its context is gone */ } } },
+          stop(ms = 600) {
+            if (!going) return;
+            going = false;
+            try { move(0, ms); o.stop(t1 + 0.02); } catch { /* its context is gone, and the sound with it */ }
+          },
+          level: () => to,      // where it is, or is on its way to
+        };
+      } catch { return null; }
+    },
+
     /** Browsers start a context suspended until a gesture; call this from one. */
     resume() { try { ac?.resume?.(); } catch { /* fine */ } },
 
@@ -215,11 +258,11 @@ export function createGameTones({
 }
 
 /**
- * A stand-in AudioContext for suites: records every oscillator, never makes a sound. Exported so the
+ * A stand-in AudioContext for suites: records every oscillator and every looped sound, never makes a sound. Exported so the
  * two game suites (and anything after them) share one fake rather than each growing its own.
  */
 export function createFakeAudioContext() {
-  const made = { oscillators: [], gains: [], closed: false, resumed: 0 };
+  const made = { oscillators: [], sources: [], gains: [], closed: false, resumed: 0 };
   const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} });
   const ctx = {
     currentTime: 0,
@@ -232,6 +275,13 @@ export function createFakeAudioContext() {
         start(t) { o.started = t ?? ctx.currentTime; },
         stop(t) { o.stopped = t ?? ctx.currentTime; } };
       made.oscillators.push(o);
+      return o;
+    },
+    createBuffer(channels, length, rate) { const data = new Float32Array(length); return { length, sampleRate: rate, getChannelData: () => data }; },
+    createBufferSource() {
+      const o = { buffer: null, loop: false, started: null, stopped: null, onended: null, connect() {}, disconnect() {},
+        start(t) { o.started = t ?? ctx.currentTime; }, stop(t) { o.stopped = t ?? ctx.currentTime; } };
+      made.sources.push(o);
       return o;
     },
     createBiquadFilter() { return { type: 'lowpass', frequency: param(), Q: param(), connect() {}, disconnect() {} }; },

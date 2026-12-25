@@ -1,0 +1,36 @@
+/* buttons.css: THE ONE BUTTON (Mike, 2026-12-24: "if every single module uses its own buttons and its own settings ... this
+   would be an even bigger pile of spaghetti"). 41 files styled their own; the look-alikes are here now. layers.css imports it, and
+   every page loads that, so class="n-btn" works anywhere: on a page, in a panel, in a module.
+
+     <button type="button" class="n-btn">Save</button>
+     n-btn is-go      the one to press: an accent edge, bold
+     n-btn is-soft    the quieter surface
+     n-btn is-strong  a heavier edge and words, for a list of people or choices
+     n-btn is-left    words from the left, for a wide button
+     n-btn is-page    the big buttons of the phone pages (a call, the microphone, notes)
+     n-btn is-tool    small and square, for a bench of tools
+     n-btn is-game    a game's own control, words sized to the screen; its edge is var(--btn-edge)
+
+   A game's Start is .gs-btn (game_start.js); the word games' answers are .wg-btn (modules.css). Both are sized to their panel.
+
+   48px: the height most of the old ones had, and over the 44 that touch guidelines ask for, for hands that are not steady.
+   EVERY RULE WEIGHS ONE CLASS (`:where()` adds nothing), so a file's own `.my-btn{margin:4px}` still wins. Change a look here,
+   not there: web/server/test_one_version.py names a file that starts styling its own again. */
+.n-btn{box-sizing:border-box;min-height:48px;padding:8px 12px;border-radius:10px;border:1px solid var(--border);
+  background:var(--surface);color:var(--text);font:inherit;text-decoration:none;cursor:pointer}
+:where(a,label).n-btn{display:inline-flex;align-items:center}
+.n-btn:where(.is-soft){background:var(--surface-alt,var(--surface))}
+.n-btn:where(.is-left){text-align:left}
+.n-btn:where(.is-strong){border-width:2px;border-radius:12px;color:var(--text-strong,var(--text));font-weight:600}
+.n-btn:where(.is-go){border-color:var(--accent);font-weight:700}
+/* font:revert: these pages' buttons have shown in the browser's own small letters, because `font:700 1rem/1.2 inherit` is not
+   valid CSS and was dropped. Kept as people see it today; take the word out to get the 16px bold that was meant. */
+.n-btn:where(.is-page){display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:52px;padding:0 18px;
+  border-radius:14px;background:var(--surface-alt);font:revert}
+.n-btn:where(.is-tool){min-width:48px;padding:.15em .7em;border:2px solid var(--btn-edge,var(--border));
+  color:var(--text-strong,var(--text));font:700 1rem/1.1 var(--font)}
+.n-btn:where(.is-game){min-width:7em;padding:.2em 1em;border-radius:12px;border:3px solid var(--btn-edge,var(--border));
+  color:var(--text-strong,var(--text));font:800 clamp(15px,2.6vmin,28px)/1.1 var(--font)}
+.n-btn:where(:disabled,[aria-disabled="true"]){opacity:.5;cursor:default}
+.n-btn:where(:focus-visible,.is-scan){outline:3px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}
+.n-btn[hidden]{display:none}

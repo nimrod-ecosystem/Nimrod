@@ -490,6 +490,45 @@ try {
     speech.destroy?.();
   }
   // ============================================================================================
+  section('*** conversation mode: the screen opens the talk, and keeps it open (row 2.776) ***');
+  {
+    const bus = createBus();
+    const input = { down() {}, up() {} };
+    const rec = { running: false, cb: null, start(cb) { this.cb = cb; this.running = true; }, stop() { this.running = false; }, setMode() {} };
+    const speech = attachSpeech(input, { recognizer: rec, bus, tone: () => {} });
+    speech.start();
+    const say = (t) => rec.cb(t, {});
+    const ai = fakeAI({ replies: ['A scene is a set of dashboards. [[go change-scene]]', 'Fine.', 'Again.'] });
+    const output = fakeOutput();
+    const said = () => bus.publish(DELIVERY_TOPIC, { id: `out-${output.said.length}`, delivered: true, source: AI_SOURCE });
+    const g = await mountGuide({ ai, bus, output });
+    await until(() => speech.askTargets().length === 1);
+    speech.setConversation(true);
+    check('*** it starts: the chat is open and listening, with no press ***', g.probe().view === 'talk' && g.probe().listening && !g.probe().onceOnly && ai.calls.chat.length === 0);
+    say('what is a scene');
+    await until(() => ai.calls.chat.length === 1); await g.inst.impl.__settled();
+    check('a bare sentence is sent, once', ai.calls.chat.length === 1 && ai.calls.chat[0].msgs.at(-1).content === 'what is a scene');
+    say('a scene is a set'); await sleep(20);
+    check('*** its own voice reading the reply is not sent back to it ***', g.probe().holding && ai.calls.chat.length === 1);
+    said(); say('yes'); await sleep(20);
+    check('"yes" answers a waiting action, as after Talk', g.probe().id === 'change-scene' && ai.calls.chat.length === 1);
+    // The panel's own quiet time shut its window (its Talk button, by itself): the next sentence opens it again.
+    bus.publish('speech/grammar', { source: AI_SOURCE, instanceId: 'n1', open: false, words: [], dictation: true });
+    say('and what is a theme');
+    await until(() => ai.calls.chat.length === 2); await g.inst.impl.__settled();
+    check('*** the conversation outlives the panel’s own window ***', ai.calls.chat.length === 2 && g.probe().listening);
+    said(); say('goodbye'); await sleep(20);
+    check('*** "goodbye": the panel stops listening too, and is not sent it ***', !speech.conversing && !g.probe().listening && ai.calls.chat.length === 2);
+    speech.setConversation(true);
+    g.doBtn('listen').click();
+    check('*** the panel’s own “press to stop” ends the conversation ***', !speech.conversing && !g.probe().listening);
+    speech.setConversation(true);
+    g.doBtn('guide').click(); say('hello there');
+    await until(() => ai.calls.chat.length === 3); await g.inst.impl.__settled();
+    check('looking at the guide meanwhile: the next sentence brings the chat back', g.probe().view === 'talk' && ai.calls.chat.length === 3);
+    g.done(); speech.destroy();
+  }
+  // ============================================================================================
   section('*** "ask <name>, ..." and "make a note, ..." by voice (2026-10-04) ***');
   {
     check('the ask topics are input_speech.js’s', NA.SPEECH_TOPICS.ask === SP.SPEECH_ASK_TOPIC && NA.SPEECH_TOPICS.askTarget === SP.SPEECH_ASK_TARGET_TOPIC);

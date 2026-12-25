@@ -764,12 +764,38 @@ const host = document.getElementById('host');
         const back = () => [...st.querySelectorAll('.tb-bar button')].find((x) => x.textContent.includes('Game jam') && x.dataset.game);
         check('*** the open game does not cover the bar ***', !!g && !!b && b.height > 0 && g.bottom <= b.top + 1, JSON.stringify([g, b]));
         check('...the bar has the button back, so the game draws no strip', !!back() && game.querySelector('.k-voiceback')?.hidden === true);
+        // The one settings menu, from the bar, about the game that is open (Mike: "You can't get to the settings menu").
+        const setBtn = () => [...st.querySelectorAll('.tb-bar button')].find((x) => x.dataset.game && /Settings/.test(x.textContent));
+        check('nobody has set up scanning, so the game opens without it', t.kiosk.chooseModeInForce().mode === 'point' && !game.querySelector('.sb-sw[data-lit="1"]'));
+        setBtn()?.click(); await sleep(300);
+        const menuText = () => st.textContent;
+        check('*** Settings, on the bar beside the way back, opens the menu on the open game ***', !!setBtn() && t.kiosk.menu.isOpen()
+          && /How the highlight moves/.test(menuText()), menuText().slice(0, 200));
+        setBtn()?.click(); await sleep(300);
+        check('...and pressed again closes it, with the game still there', !t.kiosk.menu.isOpen() && !!st.querySelector('.k-voiceview'));
         t.kiosk.bus().publish('system/bar-toggle', {}); await sleep(200);
+        check('the strip has Settings too', !!game.querySelector('[data-voice-settings]'));
         check('*** the bar put away: the strip is there instead ***', game.querySelector('.k-voiceback')?.hidden === false);
         t.kiosk.bus().publish('system/bar-toggle', {}); await sleep(200);
         back()?.click(); await sleep(300);
         check('*** pressed: the jam is there again ***', !st.querySelector('.k-voiceview') && st.querySelector('.gj-root')?.offsetHeight > 0 && !back());
         t.destroy(); st.remove();
+        // A link with `scan=1` opens a game with scanning on, for somebody with one key or one switch and no account.
+        const here = location.href, asked = new URL(here);
+        asked.searchParams.set('scan', '1');
+        history.replaceState(history.state, '', asked);
+        const sl = document.createElement('div');
+        sl.style.cssText = 'position:relative;width:760px;height:560px';
+        document.body.append(sl);
+        const l = await mountEmbeddedKiosk({ stage: sl, type: 'switchboard' });
+        for (let i = 0; i < 60 && !sl.querySelector('.sb-sw'); i += 1) await sleep(100);
+        check('*** a link with scan=1: scanning is on, for this page only ***', l.kiosk.chooseModeInForce().mode === 'step' && l.kiosk.chooseModeInForce().picked === false,
+          JSON.stringify(l.kiosk.chooseModeInForce()));
+        l.kiosk.bus().publish('switchboard/select', {}); await sleep(200);
+        const lit = () => sl.querySelector('.sb-sw[data-lit="1"]')?.dataset.sw;
+        const first = lit(); await sleep(3500);
+        check('*** and the game’s light goes round by itself ***', first != null && lit() != null && lit() !== first, `${first} ${lit()}`);
+        l.destroy(); sl.remove(); history.replaceState(history.state, '', here);
       }
       check('nobody signed in: no main look, as before', (await openPersonLook({ profiles, user: null, personId: null })) === null);
     }

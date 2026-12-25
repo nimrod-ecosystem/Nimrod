@@ -128,11 +128,7 @@ export const SEARCH_KEYS_STYLE = `
 .sk-card label{display:block;margin:.6em 0 .2em;color:var(--text-muted);font-weight:700}
 .sk-card input,.sk-card select{box-sizing:border-box;width:100%;min-height:48px;padding:8px 10px;border-radius:10px;
   border:1px solid var(--border);background:var(--surface);color:var(--text);font:inherit}
-.sk-btn{min-height:48px;padding:8px 14px;border-radius:10px;border:1px solid var(--border);background:var(--surface);
-  color:var(--text);font:inherit;cursor:pointer}
-.sk-btn.sk-go{font-weight:700;border-color:var(--accent)}
-.sk-btn[disabled]{opacity:.5;cursor:default}
-.sk-btn:focus-visible,.sk-card input:focus-visible,.sk-card select:focus-visible,.sk-card a:focus-visible{outline:3px solid var(--focus, var(--accent));outline-offset:2px}
+.sk-card input:focus-visible,.sk-card select:focus-visible,.sk-card a:focus-visible{outline:3px solid var(--focus, var(--accent));outline-offset:2px}
 .sk-card a{color:var(--link)}
 .sk-msg{margin:.5em 0;padding:8px 10px;border-radius:10px;border:1px solid var(--border)}
 .sk-own-h{font-size:1rem;margin:1.2em 0 .3em}
@@ -194,7 +190,7 @@ export function mountSearchKeys(el, {
       <ul class="sk-own" data-sk-own="${esc(provider)}">${list.map((o) => {
         const isHere = o.level === 'device' && o.ref === here();
         return `<li><span>${esc(W.ownWho(o, isHere || o.here))}, ${esc(W.ownEnding(o.last4 || ''))}</span>
-          <button type="button" class="sk-btn" data-sk-do="unset-${esc(provider)}" data-level="${esc(o.level)}" data-ref="${esc(o.ref)}" ${busy ? 'disabled' : ''}>${esc(W.useMain)}</button></li>`;
+          <button type="button" class="n-btn sk-btn" data-sk-do="unset-${esc(provider)}" data-level="${esc(o.level)}" data-ref="${esc(o.ref)}" ${busy ? 'disabled' : ''}>${esc(W.useMain)}</button></li>`;
       }).join('')}</ul>`;
   };
 
@@ -225,14 +221,14 @@ export function mountSearchKeys(el, {
       <label for="sk-yt">${esc(W.ytLabel)}</label>
       <input id="sk-yt" data-sk-yt type="password" autocomplete="off" spellcheck="false" placeholder="AIza…">
       <div class="sk-row">
-        <button type="button" class="sk-btn sk-go" data-sk-do="save-youtube" ${busy || !st.can_store ? 'disabled' : ''}>${esc(W.save)}</button>
-        ${yt.set ? `<button type="button" class="sk-btn" data-sk-do="check-youtube" ${dis}>${esc(W.check)}</button>
-        <button type="button" class="sk-btn" data-sk-do="remove-youtube" ${dis}>${esc(W.remove)}</button>` : ''}
+        <button type="button" class="n-btn is-go sk-btn sk-go" data-sk-do="save-youtube" ${busy || !st.can_store ? 'disabled' : ''}>${esc(W.save)}</button>
+        ${yt.set ? `<button type="button" class="n-btn sk-btn" data-sk-do="check-youtube" ${dis}>${esc(W.check)}</button>
+        <button type="button" class="n-btn sk-btn" data-sk-do="remove-youtube" ${dis}>${esc(W.remove)}</button>` : ''}
       </div>
       <label for="sk-filter">${esc(W.ytFilter)}</label>
       <select id="sk-filter" data-sk-filter>${opts}</select>
       <p class="sk-muted">${esc(W.ytFilterHelp)}</p>
-      <div class="sk-row"><button type="button" class="sk-btn" data-sk-do="save-filter" ${dis}>${esc(W.saveFilter)}</button></div>
+      <div class="sk-row"><button type="button" class="n-btn sk-btn" data-sk-do="save-filter" ${dis}>${esc(W.saveFilter)}</button></div>
       ${own('youtube', yt)}
 
       <h2>${esc(W.spHeading)}</h2>
@@ -240,7 +236,7 @@ export function mountSearchKeys(el, {
       ${steps(W.spSteps)}
       <label for="sk-sp-cb">${esc(W.spCallback)}</label>
       <div class="sk-row"><input id="sk-sp-cb" data-sk-sp-callback type="text" readonly value="${esc(callback)}" style="flex:1 1 14em;width:auto">
-        <button type="button" class="sk-btn" data-sk-do="copy-callback">${esc(W.copy)}</button></div>
+        <button type="button" class="n-btn sk-btn" data-sk-do="copy-callback">${esc(W.copy)}</button></div>
       <p class="sk-muted">${esc(W.spNote)}</p>
       <p class="sk-muted" data-sk-sp-both>${esc(W.spBoth)}</p>
       <label for="sk-sp-id">${esc(W.spId)}</label>
@@ -248,9 +244,9 @@ export function mountSearchKeys(el, {
       <label for="sk-sp-secret">${esc(W.spSecret)}</label>
       <input id="sk-sp-secret" data-sk-sp-secret type="password" autocomplete="off" spellcheck="false">
       <div class="sk-row">
-        <button type="button" class="sk-btn sk-go" data-sk-do="save-spotify" ${busy || !st.can_store ? 'disabled' : ''}>${esc(W.saveBoth)}</button>
-        ${sp.set ? `<button type="button" class="sk-btn" data-sk-do="check-spotify" ${dis}>${esc(W.check)}</button>
-        <button type="button" class="sk-btn" data-sk-do="remove-spotify" ${dis}>${esc(W.remove)}</button>` : ''}
+        <button type="button" class="n-btn is-go sk-btn sk-go" data-sk-do="save-spotify" ${busy || !st.can_store ? 'disabled' : ''}>${esc(W.saveBoth)}</button>
+        ${sp.set ? `<button type="button" class="n-btn sk-btn" data-sk-do="check-spotify" ${dis}>${esc(W.check)}</button>
+        <button type="button" class="n-btn sk-btn" data-sk-do="remove-spotify" ${dis}>${esc(W.remove)}</button>` : ''}
       </div>
       ${own('spotify', sp)}
     </div>`;
