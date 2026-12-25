@@ -68,9 +68,9 @@ const MARKS = { start: 'Start', challenge: '?', bonus: '★', surprise: '!' };
 const COLOURS = { challenge: 0, bonus: 1, surprise: 2, start: 3 };
 
 /** The settings Quiz mix is opened with for one challenge. Points are the screen's person's, as in Quiz mix itself. PURE. */
-export function challengeSettings({ kind, seat, questions = 3, speak = true }) {
+export function challengeSettings({ kind, seat, questions = 3, speak = true, sayChoice = false }) {
   const use = KIND_SOURCES[kind] || KIND_SOURCES.questions;
-  return { players: [seat], rounds: questions, autostart: true, attract: false, speak, ownScore: 'off', doneLine: '',
+  return { players: [seat], rounds: questions, autostart: true, attract: false, speak, sayChoice, ownScore: 'off', doneLine: '',
     roundLine: 'Question {round} of {rounds}: {category}.', ...(seat.kind === 'self' ? {} : { correctPoints: 0 }),
     ...Object.fromEntries(Object.entries(USE_KEYS).map(([id, key]) => [key, use.includes(id)])) };
 }
@@ -94,7 +94,7 @@ const CSS = `
 .pb{position:relative;width:100%;height:100%;min-height:0;container-type:size;color:var(--text);font-family:var(--font)}
 .pb *{box-sizing:border-box}
 .pb [hidden]{display:none !important}
-.pb .is-scan{outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:3px}
+.pb:is([data-by="switch"],[data-steps]) .is-scan{outline:4px solid var(--scan-ring,var(--focus,currentColor));outline-offset:3px}
 .pb-setup{height:100%;overflow:auto;display:grid;align-content:safe center;justify-items:center;gap:.7rem;padding:1rem;text-align:center}
 .pb-setup h2{margin:0;font-size:clamp(24px,8cqmin,56px);color:var(--text-strong)}
 .pb-setup p{margin:0;max-width:34em}
@@ -186,6 +186,8 @@ registerModule(
     const players = () => { try { return resolvePlayers(cfg.players, { personId: ctx.personId || null, host: ctx.screenPlayers || null, max: PLAYERS_MAX }); } catch { return [{ id: 'player', name: '', index: 0 }]; } };
     const save = (patch) => { try { state?.set?.(patch); } catch (err) { console.error(`${GAME}: save`, err); } };
     const keep = () => { kept = g && g.phase !== 'over' ? gameFrom(g) : null; save({ game: kept }); };
+    /** Whether this person steps through choices with a switch: the menu's "How you choose things". Read each time: it can change. */
+    const steps = () => { try { return ctx.chooseMode?.() === 'step'; } catch { return false; } };
     // Which game a challenge is: questions are Quiz mix's; a mini game is drawn from the shared pool, and is not the last one again.
     const gameOf = (c) => (c?.kind === 'games' && miniGame(c.game)) || { type: QUIZ, title: 'questions', settings: {} };
     const words = () => (g?.challenge ? gameOf(g.challenge).title : '');
@@ -240,7 +242,7 @@ registerModule(
       const done = (result) => { if (told || dead) return; told = true; setT(() => { if (!dead) closeWith(result); }, 0); };
       try {
         inner = mountModule(mini.type, extendCtx(ctx, { ...(quiz ? {} : ownRecords(seat)), mount: box, bus: innerBus(bus), instanceId: `${ctx.instanceId || GAME}:round`, events: null, screenPlayers: null, hidePolicy: null,
-          state: memoryRow(quiz ? challengeSettings({ kind: g.challenge.kind, seat, questions: cfg.questions, speak: cfg.speak }) : { ...mini.settings, sounds: cfg.sounds }),
+          state: memoryRow(quiz ? challengeSettings({ kind: g.challenge.kind, seat, questions: cfg.questions, speak: cfg.speak, sayChoice: steps() }) : { ...mini.settings, sounds: cfg.sounds }),
           round: { level: null, player: seat, limitMs: ROUND_MS, done } }));
         innerType = mini.type;
         inner.init();
@@ -354,6 +356,7 @@ registerModule(
     function render() {
       if (dead || !root) return;
       const at = g ? g.phase : 'setup';
+      root.toggleAttribute('data-steps', steps());
       if (at === 'playing' && stage === 'playing') return;         // the game being played draws itself
       const html = !g ? setupHtml() : at === 'playing' ? playHtml() : gameHtml();
       if (html === drawn) return;
@@ -375,7 +378,10 @@ registerModule(
         root.addEventListener('click', onClick);
         walk = createControlWalk(root);
         // While a challenge is on, a press is the game's; else it walks and presses this panel's own buttons.
-        const via = (verb) => () => { if (!toInner(verb)) walk[verb](); };
+        // Which button a switch would press is only drawn once one is used, or when scanning is on for this person: with a mouse or a
+        // finger it is just click or tap (Mike, 2026-12-25). A first press still presses the main button, so nobody has a step more.
+        const via = (verb) => () => { root.dataset.by = 'switch'; if (!toInner(verb)) walk[verb](); };
+        root.addEventListener('pointerdown', () => { delete root.dataset.by; });
         offs.push(bindWalk(bus, GAME, { next: via('next'), prev: via('prev'), select: via('select') }));
         for (const [mine, theirs] of [['skip', 'back'], ['pause', 'pause'], ['resume', 'play'], ['left', 'left'], ['right', 'right']]) {
           offs.push(bus.subscribe(`${GAME}/${mine}`, () => toInner(theirs)));

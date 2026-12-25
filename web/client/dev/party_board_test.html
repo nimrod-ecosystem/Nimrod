@@ -141,6 +141,8 @@ try {
     const on = (kind) => { const c = challengeSettings({ kind, seat: { kind: 'self' } }); return SOURCE_IDS.filter((id) => c[USE_KEYS[id]]); };
     check('*** every one of Quiz mix\'s games is in one kind, and only one ***', [...on('questions'), ...on('games')].sort().join() === [...SOURCE_IDS].sort().join()
       && Object.values(KIND_SOURCES).flat().length === SOURCE_IDS.length);
+    const aloud = (o) => challengeSettings({ kind: 'questions', seat: { kind: 'self' }, ...o }).sayChoice;
+    check('*** the choices are read aloud only when asked for ***', aloud() === false && aloud({ sayChoice: true }) === true);
     check('only the screen\'s own person earns this screen\'s points', challengeSettings({ kind: 'games', seat: { kind: 'guest', name: 'Bob' } }).correctPoints === 0
       && challengeSettings({ kind: 'games', seat: { kind: 'self' } }).correctPoints === undefined);
     const ps = [{ kind: 'self' }, { kind: 'person', id: 'x', name: 'Xi' }, { kind: 'guest', name: 'Gus' }];
@@ -161,6 +163,11 @@ try {
     return until(() => inQuiz(r)?.__mix().current?.item);
   };
   const asks = { [ann[0].id]: 'questions', [ann[1].id]: 'questions' };
+  {
+    const r = P({ players: guests('Ann', 'Bob') }, { extra: { chooseMode: () => 'step' } });
+    check('*** somebody who steps through choices with a switch sees the ring from the start ***', getComputedStyle(r.host.querySelector('.is-scan')).outlineStyle === 'solid');
+    r.inst.destroy();
+  }
   {
     const r = P({ players: guests('Ann', 'Bob'), picks: asks });
     check('it opens on the choices, silent, with Start lit', r.probe().stage === 'setup' && r.probe().lit === 'start' && r.said.length === 0, r.probe().lit);
@@ -191,7 +198,10 @@ try {
   }
   {
     const r = P({ players: guests('Ann', 'Bob'), picks: asks });
-    press(r); await toChallenge(r);
+    const ring = () => getComputedStyle(r.host.querySelector('.is-scan')).outlineStyle;
+    check('*** no ring round a button for somebody who clicks or taps ***', ring() === 'none', ring());
+    press(r); check('...it is there once a switch is used, and gone again after a touch', ring() === 'solid' && (() => { r.host.querySelector('[data-pb]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return ring() === 'none'; })());
+    await toChallenge(r);
     const other = []; r.bus.subscribe(`${QUIZ}/next`, () => other.push(1));
     // The lit answer, or the lit key when the question is answered on a letter board.
     const where = () => JSON.stringify([inQuiz(r).__probe().highlight, inQuiz(r).__board.snapshot()]);
