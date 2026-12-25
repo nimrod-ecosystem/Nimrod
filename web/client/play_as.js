@@ -53,7 +53,7 @@
 // The constants below the settings, argued where they stand: PEOPLE_REFRESH_MS, SAY_TTL_MS.
 
 import { normalize, ROUTES, SPEECH_PLAY_AS_TOPIC, PLAY_GUEST_ID, PLAY_SELF_ID } from './input_speech.js';
-import { MAX_SEATS, nextGuestName, seatKey } from './player_picker.js';
+import { MAX_SEATS, SEATS_LIMIT, nextGuestName, seatKey } from './player_picker.js';
 import { PLAY_STATE_TOPIC } from './game_start.js';
 import { MODULE_VERBS, verbTarget } from './actions.js';
 import { senderOf, senderMeta } from './sender.js';
@@ -155,7 +155,7 @@ export function spokenNamesFrom(text) {
 const settingsOf = (m) => { try { const s = typeof m?.settings === 'function' ? m.settings() : m?.settings; return Array.isArray(s) ? s : []; } catch { return []; } };
 export function seatsOf(manifest) {
   const row = settingsOf(manifest).find((f) => f && f.kind === 'players');
-  if (row) return Math.max(1, Math.min(MAX_SEATS, Math.floor(Number(row.max)) || MAX_SEATS));
+  if (row) return Math.max(1, Math.min(SEATS_LIMIT, Math.floor(Number(row.max)) || MAX_SEATS));
   return 0;
 }
 export function isGame(manifest) {

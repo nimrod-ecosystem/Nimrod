@@ -59,6 +59,10 @@
 //     view and its table) rather than going on asking questions of somebody who may only have been playing for
 //     the call.
 
+// ONE ROUND FOR ANOTHER GAME (row 2.774). A game that draws on mini games opens this one with `ctx.round = { level, player, limitMs,
+// done(result) }` and its own settings (who plays, how many questions, which kinds). It plays that one game, says so once through
+// `done`, a star for each right answer up to three, and offers no "Play together". Without `ctx.round` nothing is different.
+
 import { registerModule } from '../module.js';
 import { ownScoreField } from '../score_source.js';
 import { flowSettings, answerByField, fill, esc } from '../quiz_flow.js';
@@ -436,6 +440,16 @@ registerModule(
     let lastCat = null;
     let totals = {};              // player id -> points this game
     let ended = false;            // the last round is over
+    const forRound = typeof ctx.round?.done === 'function' ? ctx.round : null;   // (row 2.774) one round for another game
+    let rights = 0, reported = false;
+    function reportRound() {
+      if (!forRound || reported) return;
+      reported = true;
+      try {
+        forRound.done({ source: GAME, stars: Math.min(3, rights), score: rights, label: 'right answers', level: null,
+          ended: ended ? 'finished' : 'left' });
+      } catch (err) { console.error('quiz mix: round', err); }
+    }
     let current = null;           // { player, source, cat, item, game, chance, intro, said, points, serial }
     const owner = new WeakMap();  // a dealt item -> its source
     const errors = [];            // what went wrong dealing, for the suite (and anybody reading the console)
@@ -655,6 +669,7 @@ registerModule(
       over: () => over(),
       doneLine: (c) => {
         publish();                              // the host's "done" (the end, or a "stop") reaches every screen
+        if (forRound) { reportRound(); return ''; }
         const fin = ended || (isGuest() && R().state().phase === 'done');
         const ps = players();
         return fin ? fill(c.endLine, { scores: ps.length > 1 ? scoreWords(ps, totalsNow()) : `${totalsNow()[tkey(ps[0])] || 0} points` }) : '';
@@ -738,7 +753,7 @@ registerModule(
       const rn = roundNow();
       const n = st ? Number(st.rounds) || 0 : roundsSet();
       const cat = current?.cat || st?.category || null;
-      const roundBit = `<span class="qz-turn qm-round" data-round="${rn}">${esc(n ? `Round ${rn} of ${n}` : `Round ${rn}`)}`
+      const roundBit = `<span class="qz-turn qm-round" data-round="${rn}">${esc(`${forRound ? 'Question' : 'Round'} ${rn}${n ? ` of ${n}` : ''}`)}`
         + `${cat?.label ? ` · ${esc(cat.label)}` : ''}</span>`;
       const who = players().length > 1 && whoP ? chip(whoP) : '';
       const time = clock ? `<span class="qz-turn qm-clock" data-clock="${clock.left}">${clock.left} s</span>` : '';
@@ -814,6 +829,7 @@ registerModule(
       onResult(r) {
         stopClock();
         if (!current || r.item !== current.item) return;
+        if (r.right === true) rights += 1;
         // On THIS screen's player's ladder, whoever's game it is: this login's records, written by this login.
         try { current.source.record(r); } catch (err) { console.error('quiz mix: ladder', err); }
         const pts = turnPoints({ ...r, chance: current.chance, scoring: cfgNow.scoring });
@@ -837,7 +853,7 @@ registerModule(
         : `${totalsNow()[tkey(players()[0])] || 0} points so far.`),
       doneHtml: () => (lastTable ? tableHtml(lastTable.players, lastTable.totals) : (roundNow() > 0 ? tableHtml(players()) : '')),
       waitingHtml: () => together.waitingHtml(),
-      sheetHtml: (s) => together.sheetHtml(s),
+      sheetHtml: (s) => (forRound ? '' : together.sheetHtml(s)),
       onClick: (e) => together.onClick(e),
       onMove: (m) => together.onMove(m),
       pointNote: (game, item) => `quiz mix: ${current?.cat?.label || 'a question'}`,
@@ -858,7 +874,7 @@ registerModule(
         ensureStyle(ctx.mount?.ownerDocument || (typeof document !== 'undefined' ? document : null));
         ensureSources();          // a host with no settings row still has every game in the mix
         // The join page (play.html?room=CODE) straight into that room, and the call's asks (game_together.js).
-        together.init();
+        if (!forRound) together.init();
       },
       destroy: () => {
         dead = true;
