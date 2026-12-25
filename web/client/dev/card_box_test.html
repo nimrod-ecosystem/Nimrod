@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>card_box — The Card Box, a one-button word game (game jam)</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:fixed;left:0;top:0;width:480px;height:400px;visibility:hidden;pointer-events:none}
+</style>
+</head>
+<body>
+<h1>card_box — The Card Box (game jam, made by Footnote)</h1>
+<p>Copied from the template's suite (dev/one_button_template_test.html). Driven by its own clock: no frames, so it runs the
+  same in a hidden window.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { mountModule, getManifest } from '../module.js';
+import { fieldsFor } from '../settings_fields.js';
+import { auditFields } from '../settings_audit.js';
+import { createBus } from '../bus.js';
+import { MODULE_VERBS } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { PLAY_STATE_TOPIC, START_LINES } from '../game_start.js';
+import { SCORE_TOPIC } from '../score_source.js';
+import { HEALTH_EXPECT } from '../health.js';
+import { GAME, VERBS, VOICE, DEFAULTS, WORDS, drawerRanges, drawerFor, wordsFor, dealBox, footMark } from '../modules/card_box.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => { failed++; out.append(Object.assign(document.createElement('div'),
+  { className: 'fail', textContent: 'FAIL  uncaught: ' + (e.error?.stack || e.message) })); });
+
+function memState(saved = {}) {
+  let data = structuredClone(saved);
+  const subs = new Set();
+  return {
+    get: () => structuredClone(data),
+    set(patch) { data = { ...data, ...patch }; for (const f of [...subs]) f(structuredClone(data)); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); },
+    flush() {}, destroy() {},
+  };
+}
+
+// A seeded random, so every run deals the same box.
+function seeded(seed = 7) { let s = seed >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 2 ** 32; }; }
+
+let n = 0;
+function rig({ saved = {}, reducedMotion = true } = {}) {
+  const host = document.createElement('div');
+  host.style.cssText = 'position:relative;width:480px;height:400px';
+  document.getElementById('host').append(host);
+  const bus = createBus();
+  const state = memState(saved);
+  const sound = createFakeAudioContext();
+  const plays = [];
+  const scores = [];
+  bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
+  bus.subscribe(SCORE_TOPIC, (p) => scores.push(p));
+  const clock = { now: () => 0, request: () => ++n, cancel() {} };
+  const inst = mountModule(GAME, { mount: host, bus, state, personId: null, instanceId: `cbx-${++n}`, clock,
+    reducedMotion, rand: seeded(), makeAudioContext: () => sound });
+  inst.init();
+  const p = () => inst.impl.__probe();
+  const step = (ms) => inst.impl.__step(ms);
+  const press = () => bus.publish(`${GAME}/press`, {});
+  // Let the light walk to drawer `i` (it only goes forward, one drawer per stepMs).
+  const toDrawer = (i) => { const { lit, cfg, ranges } = p(); const hops = ((i - lit) % ranges.length + ranges.length) % ranges.length; step(hops * cfg.stepMs); };
+  const fileRight = () => { toDrawer(p().right); press(); };
+  const fileWrong = () => { toDrawer((p().right + 1) % p().ranges.length); press(); };
+  const say = () => host.querySelector('.cbx-say').textContent;
+  return { host, bus, state, sound, plays, scores, inst, p, step, press, toDrawer, fileRight, fileWrong, say,
+    done() { inst.destroy?.(); host.remove(); } };
+}
+
+try {
+  section('the manifest: registered, its settings declared as data, nothing refused');
+  {
+    const man = getManifest(GAME);
+    check('the game registers its type', !!man && man.type === GAME);
+    const fields = fieldsFor(man);
+    const errors = auditFields(fields, { type: GAME, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
+    check('*** the settings audit finds no error (durations in ms, numbers bounded) ***', errors.length === 0, JSON.stringify(errors));
+    check('at least one setting is essential, so a plain screen can still change it', fields.some((f) => f.level === 'essential'));
+    check('every DEFAULT a person might change is a setting (Rule 1)',
+      ['drawers', 'stepMs', 'cardsPerBox', 'help', 'words', 'tapDrawer', 'idleMs', 'motion', 'sounds', 'autostart'].every((k) => fields.some((f) => f.key === k)),
+      fields.map((f) => f.key).join());
+    check('voice words go to verbs the game answers', Object.values(VOICE).every((v) => ['select', 'pause', 'play'].includes(v)));
+  }
+
+  const ON_A_SCREEN = true;
+  const FILE = `modules/${GAME}.js`;
+  section('*** on a screen: every place a new game is registered (these four pass once the lists commit is in) ***');
+  {
+    const kiosk = await (await fetch('../kiosk.js')).text();
+    check(`kiosk.js imports ./${FILE}`, kiosk.includes(`./${FILE}'`));
+    check('actions.js MODULE_VERBS has its line, the same as VERBS', JSON.stringify(MODULE_VERBS[GAME] || null) === JSON.stringify({ ...VERBS }), JSON.stringify(MODULE_VERBS[GAME] || null));
+    check('modules_catalog.js lists it', CATALOG.some((c) => c.type === GAME));
+    check('...marked beta', CATALOG.find((c) => c.type === GAME)?.stage === 'beta');
+    check('health.js knows it rests when nobody plays', HEALTH_EXPECT[GAME]?.idle === true);
+  }
+
+  section('the rules, without a screen');
+  {
+    const three = drawerRanges(3);
+    check('three drawers are A to I, J to Q, R to Z', three.map((r) => r.label).join(' / ') === 'A to I / J to Q / R to Z', three.map((r) => r.label).join(' / '));
+    for (const k of [2, 3, 4, 5, 6]) {
+      const rs = drawerRanges(k);
+      const letters = rs.map((r) => { let s = ''; for (let c = r.from.charCodeAt(0); c <= r.to.charCodeAt(0); c++) s += String.fromCharCode(c); return s; }).join('');
+      check(`${k} drawers cover A to Z once, in order, none empty`, rs.length === k && letters === 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', letters);
+    }
+    check('a word goes in the drawer of its first letter', drawerFor('kettle', three) === 1 && drawerFor('Apple', three) === 0 && drawerFor('zebra', three) === 2);
+    const all = wordsFor('mixed');
+    check('every word is plain lower-case letters', all.every((w) => /^[a-z]+$/.test(w)), all.filter((w) => !/^[a-z]+$/.test(w)).join());
+    check('no word is in a list twice', WORDS.everyday.length === new Set(WORDS.everyday).size && WORDS.animals.length === new Set(WORDS.animals).size);
+    check('every letter A to Z starts at least one word (so every drawer is used)', [...'abcdefghijklmnopqrstuvwxyz'].every((c) => all.some((w) => w[0] === c)));
+    const box = dealBox(seeded(3), 'mixed', 10);
+    check('a box is ten different words', box.length === 10 && new Set(box).size === 10);
+    check('a box of animals is only animals', dealBox(seeded(4), 'animals', 12).every((w) => WORDS.animals.includes(w)));
+    check('a box never asks for more words than there are', dealBox(seeded(5), 'animals', 999).length === WORDS.animals.length);
+    check('footnote marks: 1 is ¹, 12 is ¹²', footMark(1) === '¹' && footMark(12) === '¹²');
+  }
+
+  section('*** it waits for Start, saying nothing and making no sound ***');
+  {
+    const r = rig();
+    check('not started', !r.p().started);
+    check('the Start button shows', !!r.host.querySelector('[data-start]') && !r.host.querySelector('[data-start-host]').hidden);
+    check('its line says to press Start', r.say() === START_LINES.still);
+    check('it told the shell it is not playing', r.plays.some((s) => s.playing === false) && !r.plays.some((s) => s.playing));
+    r.step(20000);
+    check('the light does not move while it waits', r.p().lit === 0);
+    check('no sound', r.sound.made.oscillators.length === 0);
+    check('the drawers are drawn: three', r.host.querySelectorAll('[data-i]').length === 3);
+    r.done();
+  }
+
+  section('one press starts it; the light steps; a press on the right drawer files the card');
+  {
+    const r = rig();
+    r.press();
+    check('the press started it (and filed nothing)', r.p().started && r.p().filed === 0 && r.p().misses === 0);
+    check('it told the shell it is being played', r.plays.at(-1)?.playing === true);
+    check('still no sound: the first press only starts it', r.sound.made.oscillators.length === 0);
+    check('the first drawer is lit', r.host.querySelector('[data-i="0"]').classList.contains('cbx-lit'));
+    r.step(DEFAULTS.stepMs);
+    check('after one step the light is on the second drawer', r.p().lit === 1 && r.host.querySelector('[data-i="1"]').classList.contains('cbx-lit'));
+    r.step(DEFAULTS.stepMs * 2);
+    check('...and it goes round', r.p().lit === 0);
+    const w = r.p().word;
+    check('the card shows the word', r.host.querySelector('[data-word]').textContent === w);
+    r.fileRight();
+    check('*** a press on the right drawer files it ***', r.p().filed === 1 && r.p().notes[0]?.word === w, JSON.stringify(r.p().notes));
+    check('...with a sound', r.sound.made.oscillators.length >= 1);
+    check('...and a footnote number in what it says', r.say().startsWith('¹ ' + w), r.say());
+    check('...a new card comes up', r.p().word !== w && r.p().card === 1);
+    check('...the light starts again from the first drawer', r.p().lit === 0);
+    check('...the list of filed words shows it, numbered', r.host.querySelector('[data-notes] li')?.textContent.startsWith(w));
+    check('...the score went out on the score contract', r.scores.at(-1)?.value === 1, JSON.stringify(r.scores.at(-1)));
+    check('...and saved', r.state.get().stats?.filed === 1);
+    r.done();
+  }
+
+  section('*** being wrong costs nothing ***');
+  {
+    const r = rig();
+    r.press();
+    const w = r.p().word;
+    r.fileWrong();
+    check('a wrong drawer files nothing and takes nothing', r.p().filed === 0 && r.p().misses === 1);
+    check('...the card stays', r.p().word === w && r.p().card === 0);
+    check('...said kindly, with where it goes', /Nothing lost/.test(r.say()) && r.say().includes(r.p().ranges[r.p().right].label), r.say());
+    check('...and the right drawer is shown after a miss (the default)', r.host.querySelector(`[data-i="${r.p().right}"]`).classList.contains('cbx-hint'));
+    r.fileRight();
+    check('then the right drawer files it, the same as ever', r.p().filed === 1);
+    check('...and the next card has no hint until it is missed', !r.host.querySelector('.cbx-hint'));
+    r.done();
+
+    const a = rig({ saved: { help: 'always' } });
+    a.press();
+    check('"Always" shows the right drawer before any miss', a.host.querySelector(`[data-i="${a.p().right}"]`).classList.contains('cbx-hint'));
+    a.done();
+    const v = rig({ saved: { help: 'never' } });
+    v.press(); v.fileWrong();
+    check('"Never" does not show it, even after a miss', !v.host.querySelector('.cbx-hint'));
+    v.done();
+  }
+
+  section('a full box lists every word; the next press starts a new box');
+  {
+    const r = rig({ saved: { cardsPerBox: 4 } });
+    r.press();
+    const dealt = r.p().deck.slice();
+    for (let i = 0; i < 4; i++) r.fileRight();
+    check('*** after four, the box is full ***', r.p().full && r.p().boxes === 1, JSON.stringify(r.p()));
+    check('...the list shows the four words, numbered 1 to 4, in the order filed',
+      [...r.host.querySelectorAll('[data-notes] li')].map((li) => li.getAttribute('value')).join() === '1,2,3,4'
+      && [...r.host.querySelectorAll('[data-notes] li')].every((li, i) => li.textContent.startsWith(dealt[i])));
+    check('...it says so, and no drawer is lit', /box is full/.test(r.say()) && !r.host.querySelector('.cbx-lit'));
+    check('...the game rests (nothing moving)', r.plays.at(-1)?.playing === false);
+    r.step(60000);
+    check('...and nothing happens while it waits', r.p().full && r.p().filed === 4);
+    r.press();
+    check('a press starts a new box', !r.p().full && r.p().notes.length === 0 && r.p().card === 0 && r.p().filed === 4);
+    r.done();
+  }
+
+  section('*** a game nobody plays comes to rest; the next press only wakes it ***');
+  {
+    const r = rig();
+    r.press();
+    r.step(DEFAULTS.idleMs + 10);
+    check('after the idle time with no press it is idle', r.p().idle);
+    check('it told the shell it rests (not paused)', r.plays.at(-1)?.playing === false && r.plays.at(-1)?.rest === true);
+    const at = r.p().lit;
+    r.step(30000);
+    check('the light stands still', r.p().lit === at);
+    r.press();
+    check('a press wakes it without filing or missing', !r.p().idle && r.p().filed === 0 && r.p().misses === 0);
+    r.done();
+  }
+
+  section('pause and go on: the shell\'s verbs');
+  {
+    const r = rig();
+    r.press();
+    r.bus.publish(`${GAME}/pause`, {});
+    check('pause pauses', r.p().paused);
+    const at = r.p().lit;
+    r.step(DEFAULTS.stepMs * 2);
+    check('a paused game does not move', r.p().lit === at);
+    r.bus.publish(`${GAME}/resume`, {});
+    check('play goes on', !r.p().paused && !r.p().idle);
+    r.bus.publish(`${GAME}/back`, {});
+    check('back pauses a running game', r.p().paused);
+    r.press();
+    check('a press goes on from a pause, without filing', !r.p().paused && r.p().filed === 0 && r.p().misses === 0);
+    r.done();
+  }
+
+  section('*** every verb in VERBS reaches a topic the game answers ***');
+  {
+    for (const [verb, topic] of Object.entries(VERBS)) {
+      const r = rig();
+      r.bus.publish(topic, {});
+      if (verb === 'pause' || verb === 'back') {
+        check(`${verb} -> ${topic}: nothing on a waiting game`, !r.p().started && !r.p().paused);
+        r.press();
+        r.bus.publish(topic, {});
+        check(`${verb} -> ${topic}: pauses a running one`, r.p().paused);
+      } else check(`${verb} -> ${topic} starts the waiting game`, r.p().started, JSON.stringify(r.p()));
+      r.done();
+    }
+  }
+
+  section('a touch or a key is the same press; a touch on a drawer files there; Space is left to the screen');
+  {
+    const r = rig();
+    r.host.querySelector('[data-card]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    check('a touch on the card starts it', r.p().started);
+    const root = r.host.querySelector('[data-cbx]');
+    r.toDrawer(r.p().right);
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    check('Enter files the card in the lit drawer', r.p().filed === 1);
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+    check('Space does not (it is the screen\'s Pause / Play)', r.p().filed === 1 && r.p().misses === 0);
+    const want = r.p().right;
+    r.host.querySelector(`[data-i="${want}"]`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    check('*** a touch on the right drawer files it there, lit or not ***', r.p().filed === 2, JSON.stringify(r.p()));
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    check('Escape pauses', r.p().paused);
+    r.done();
+
+    const s = rig({ saved: { tapDrawer: false } });
+    s.press();
+    s.toDrawer((s.p().right + 1) % 3);
+    s.host.querySelector(`[data-i="${s.p().right}"]`).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    check('with that setting off, a touch on a drawer is the one press (the lit drawer)', s.p().filed === 0 && s.p().misses === 1);
+    s.done();
+  }
+
+  section('settings: read live; saved totals come back');
+  {
+    const r = rig();
+    r.press();
+    r.state.set({ stepMs: 6000 });
+    r.step(5000);
+    check('a slower light, changed while playing, is used at once', r.p().lit === 0);
+    r.step(1000);
+    check('...and steps on at the new time', r.p().lit === 1);
+    r.state.set({ drawers: 5 });
+    check('five drawers, changed while playing, are drawn at once', r.host.querySelectorAll('[data-i]').length === 5 && r.p().ranges.length === 5);
+    r.fileRight();
+    check('...and the card files in the right one of the five', r.p().filed === 1);
+    r.done();
+
+    const w = rig();
+    w.state.set({ words: 'animals' });
+    w.press();
+    check('"Animals" before the first card deals animals', w.p().deck.every((x) => WORDS.animals.includes(x)));
+    w.done();
+
+    const s = rig({ saved: { stats: { filed: 7, misses: 2, boxes: 1 } } });
+    check('the totals this panel kept come back', s.p().filed === 7 && s.p().misses === 2 && s.p().boxes === 1);
+    s.done();
+
+    const a = rig({ saved: { autostart: true } });
+    check('"It starts by itself" skips Start (resting until a press)', a.p().started && a.p().idle);
+    a.done();
+
+    const m = rig({ reducedMotion: false });
+    check('the card slides in when motion is allowed', m.p().slides);
+    m.state.set({ motion: 'still' });
+    check('"It is simply filed" turns the slide off', !m.p().slides);
+    m.done();
+    const q = rig({ reducedMotion: true });
+    check('asking for less motion: no slide', !q.p().slides);
+    q.done();
+  }
+
+  section('gone means gone');
+  {
+    const r = rig();
+    r.press();
+    const before = r.p();
+    r.inst.destroy();
+    check('it rests when it goes', r.plays.at(-1)?.playing === false);
+    r.host.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    check('a touch after it went does nothing', r.p().filed === before.filed && r.p().misses === before.misses);
+    r.host.remove();
+  }
+} catch (err) {
+  failed++;
+  out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err) }));
+}
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>
