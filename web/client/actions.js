@@ -836,6 +836,10 @@ export const MODULE_VERBS = {
   // Switchboard (game jam): select is the one press (flips the lit switch); next / prev move the highlight, for two switches.
   switchboard:   { select: 'switchboard/select', launch: 'switchboard/select', next: 'switchboard/next', prev: 'switchboard/prev',
                    back: 'switchboard/back', pause: 'switchboard/pause', play: 'switchboard/resume' },
+  // Escape room (row 2.786): select turns the ringed statue; next / prev move the ring; left / right turn it either way.
+  escape_room:   { select: 'escape_room/select', launch: 'escape_room/select', next: 'escape_room/next', prev: 'escape_room/prev',
+                   left: 'escape_room/left', right: 'escape_room/right', back: 'escape_room/back', pause: 'escape_room/pause',
+                   play: 'escape_room/resume' },
   // Postcard Express (row 2.767): next / prev move the light, select sends the train.
   postcard_train: { next: 'postcard_train/next', prev: 'postcard_train/prev', select: 'postcard_train/select', launch: 'postcard_train/launch' },
   // quick_change (game jam, 2026-12-24): a quiz_view game, as whoswho. Before the curtain opens a press only says "ready".

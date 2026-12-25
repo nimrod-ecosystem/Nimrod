@@ -1,0 +1,330 @@
+// modules/escape_room.js — ESCAPE ROOM: A ROOM OF PUZZLES, PLAYABLE ON ONE SWITCH (row 2.786, 2026-12-25, beta).
+//
+// The puzzles are data (../puzzle.js, ../escape_rooms.js); this draws one and passes presses to it. The first room is the
+// four statues: turn each until its light hits the ball in the middle, and a little door in the wall opens.
+//   * ONE PRESS IS ENOUGH: a ring moves from statue to statue by itself (control_walk.js, the site's one walk), and a press
+//     turns the ringed one. It stays on a statue that was just turned, so pressing again turns it again. With two buttons
+//     the ring can be moved by hand instead (`light: 'hand'`). A click or a touch on a statue turns that one.
+//   * NO TIMER AND NO WAY TO LOSE. A hint comes after HINT_PASSES passes with no new light on the ball.
+//   * NOBODY PRESSING: after `idleMs` it rests, dimmed. Any press wakes it, and that press only wakes it.
+//   * WHEN IT OPENS it stays open until a press starts it again, mixed up afresh. For OPEN_HOLD_MS a press does nothing, so
+//     somebody still pressing does not miss the door.
+//   * THE LIGHT IS ONLY A PICTURE, as it would be on a table: the puzzle knows where each statue stands and nothing else.
+import { registerModule } from '../module.js';
+import { createGameTones } from '../game_tones.js';
+import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
+  ensureStartStyle, startOverlayHtml } from '../game_start.js';
+import { createControlWalk } from '../control_walk.js';
+import { startPuzzle, turnBy, facing, isRight, rightCount, inputOf } from '../puzzle.js';
+import { ROOMS, roomById } from '../escape_rooms.js';
+
+export const GAME = 'escape_room';
+export const TITLE = 'Escape room';
+export const VERBS = Object.freeze({
+  select: `${GAME}/select`, launch: `${GAME}/select`, next: `${GAME}/next`, prev: `${GAME}/prev`,
+  left: `${GAME}/left`, right: `${GAME}/right`, back: `${GAME}/back`, pause: `${GAME}/pause`, play: `${GAME}/resume`,
+});
+export const VOICE = Object.freeze({ turn: 'select', press: 'select', next: 'next', pause: 'pause', resume: 'play', ...START_VOICE });
+
+export const HINT_PASSES = 2;        // two whole passes with nothing gained: every statue has been offered twice
+export const OPEN_HOLD_MS = 1500;    // long enough that a run of presses ends before the next go starts
+export const DEFAULTS = Object.freeze({
+  autostart: false,
+  autostartAlone: 'same',
+  room: ROOMS[0].id,
+  light: 'auto',      // one switch can play it as it comes; 'hand' is for somebody with two buttons
+  lightMs: 3000,      // 3 s on each: time to look along its light and decide. Four statues are 12 s round
+  stay: false,        // off: a real statue on a knob does not lock. On is kinder to somebody who presses once too often
+  hint: true,
+  idleMs: 120000,     // two minutes, ten times round: this one is for looking at, not for speed
+  sounds: true,
+});
+const SETTINGS = [
+  { key: 'room', label: 'Which room', kind: 'choice', default: DEFAULTS.room, level: 'essential',
+    options: ROOMS.map((r) => ({ value: r.id, label: r.title })) },
+  ...autostartFields({ on: false }),
+  { key: 'light', label: 'How the ring moves', kind: 'choice', default: DEFAULTS.light, level: 'essential',
+    options: [{ value: 'auto', label: 'By itself. A press turns the ringed one' },
+      { value: 'hand', label: 'With next and previous, for two buttons' }] },
+  { key: 'lightMs', label: 'The ring stays on each one for', kind: 'number', default: DEFAULTS.lightMs, min: 1000, max: 10000,
+    step: 500, displayScale: 1000, unit: 'seconds', unitOne: 'second', level: 'essential', note: 'Longer is easier. Nothing is lost by waiting.' },
+  { key: 'stay', label: 'When one is right', default: DEFAULTS.stay, level: 'standard',
+    onLabel: 'It stays there, and the ring skips it', offLabel: 'It can still be turned, like a real one' },
+  { key: 'hint', label: 'Hint', default: DEFAULTS.hint, level: 'standard',
+    onLabel: 'After the ring goes round twice with nothing new', offLabel: 'No hints' },
+  { key: 'idleMs', label: 'Rests by itself when nobody has pressed for', kind: 'number', default: DEFAULTS.idleMs, min: 15000,
+    max: 600000, step: 15000, displayScale: 1000, unit: 'seconds', level: 'advanced' },
+  { key: 'sounds', label: 'Sounds', default: DEFAULTS.sounds, level: 'standard', onLabel: 'On', offLabel: 'Off' },
+];
+const TONES = { move: [147, 110, 'triangle'], right: [523, 260, 'sine'], solved: [784, 700, 'sine'] };
+
+// ---- the picture: a stone floor from above, 200 by 120 ----------------------------------------------------------------
+const FLOOR = Object.freeze({ left: 10, top: 18, right: 190, bottom: 114 });
+const BODY = 8, BALL = 7;                                   // how far out a statue and the ball stop a light
+const WAYS = ['up', 'up and right', 'right', 'down and right', 'down', 'down and left', 'left', 'up and left'];
+const wayOf = (deg) => WAYS[Math.round(deg / 45) % 8];
+
+/** Where the light from `input` ends: the ball, another statue, or the wall. { x1, y1, x2, y2, hits }. PURE. */
+export function lightFrom(puzzle, go, input) {
+  const a = (facing(input, go) * Math.PI) / 180, dx = Math.sin(a), dy = -Math.cos(a), [x, y] = input.at;
+  const walls = [];
+  if (Math.abs(dx) > 1e-6) walls.push(((dx > 0 ? FLOOR.right : FLOOR.left) - x) / dx);
+  if (Math.abs(dy) > 1e-6) walls.push(((dy > 0 ? FLOOR.bottom : FLOOR.top) - y) / dy);
+  let far = Math.min(...walls), hits = 'wall';
+  const meet = ([cx, cy], r, name) => {
+    const along = (cx - x) * dx + (cy - y) * dy, off = Math.abs((cx - x) * dy - (cy - y) * dx);
+    if (along <= 0 || off >= r) return;
+    const d = along - Math.sqrt(r * r - off * off);
+    if (d < far) { far = d; hits = name; }
+  };
+  for (const o of puzzle.inputs) if (o !== input) meet(o.at, BODY, 'statue');
+  meet(puzzle.target, BALL, 'ball');
+  return { x1: x + dx * BODY, y1: y + dy * BODY, x2: x + dx * far, y2: y + dy * far, hits };
+}
+
+const STATUE = '<svg viewBox="-12 -12 24 24" aria-hidden="true" focusable="false"><circle class="er-plinth" r="10.5"/>'
+  + '<g data-body><path class="er-stone" d="M -8 1 Q -8 -4 0 -4 Q 8 -4 8 1 Q 8 6 0 6 Q -8 6 -8 1 Z"/>'
+  + '<path class="er-arm" d="M -6 -2 L -3 -7 M 6 -2 L 3 -7"/><circle class="er-head" r="3.6"/>'
+  + '<rect class="er-mirror" x="-4" y="-9" width="8" height="2.4" rx="1"/></g></svg>';
+const KEY = '<path class="er-key" d="M 90 9 a 3 3 0 1 0 6 0 a 3 3 0 1 0 -6 0 M 96 9 H 109 M 105 9 V 12 M 108 9 V 12"/>';
+
+const STYLE_ID = 'escape-room-style';
+const CSS = `
+.er{position:relative;width:100%;height:100%;min-height:0;color:var(--text);outline:none;container-type:size;font-family:var(--font);
+  display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.3rem;padding:.5rem}
+.er *{box-sizing:border-box}
+.er [hidden]{display:none !important}
+.er:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:-3px}
+.er > [data-start-host]{display:contents}
+.er-cell{min-height:0;container-type:size;display:grid;place-items:center;cursor:pointer;touch-action:manipulation}
+.er-floor{position:relative;width:min(100cqw, 166.6cqh);aspect-ratio:5 / 3}
+.er-floor > svg{position:absolute;inset:0;width:100%;height:100%}
+.er-wall{fill:color-mix(in srgb, var(--text-strong, currentColor) 30%, var(--surface, Canvas))}
+.er-ground{fill:color-mix(in srgb, var(--text-strong, currentColor) 7%, var(--surface, Canvas))}
+.er-lines{stroke:var(--border);stroke-width:.5;opacity:.6}
+.er-beam{stroke:var(--accent);stroke-width:3;stroke-linecap:round;opacity:.4}
+.er-beam[data-hits="ball"]{stroke-width:4.5;opacity:.9}
+.er-stand{fill:var(--surface, Canvas);stroke:var(--text-soft, currentColor);stroke-width:1}
+.er-ball{fill:var(--accent);stroke:var(--text-strong, currentColor);stroke-width:1}
+.er-hole{fill:var(--surface, Canvas);stroke:var(--text-strong, currentColor);stroke-width:1}
+.er-door{fill:var(--text-soft, currentColor);stroke:var(--surface, Canvas);stroke-width:.8}
+.er-key{fill:none;stroke:var(--accent);stroke-width:1.8}
+.er-st{position:absolute;width:14%;aspect-ratio:1;translate:-50% -50%;padding:0;border:0;border-radius:50%;background:none;color:inherit;
+  cursor:pointer;touch-action:manipulation}
+.er-st svg{display:block;width:100%;height:100%;overflow:visible}
+.er-plinth{fill:var(--surface, Canvas);stroke:var(--border);stroke-width:1}
+.er-stone,.er-head{fill:var(--text-soft, currentColor);stroke:var(--surface, Canvas);stroke-width:.7}
+.er-arm{stroke:var(--text-soft, currentColor);stroke-width:2;stroke-linecap:round}
+.er-mirror{fill:var(--accent);stroke:var(--text-strong, currentColor);stroke-width:.5}
+.er:not([data-still="1"]) [data-body]{transition:transform .25s ease-out}
+.er:not([data-still="1"]) .er-door{transition:transform .8s ease-in-out}
+@media (prefers-reduced-motion: reduce){.er [data-body],.er .er-door{transition:none !important}}
+.er[data-on="1"] .er-st.is-scan{outline:4px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:3px;box-shadow:0 0 0 3px var(--surface, Canvas)}
+.er-st:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:5px}
+.er[data-dim="1"] .er-cell{opacity:.5}
+.er-say{margin:0;min-height:2.6em;text-align:center;font-size:clamp(15px,2.6vmin,30px);line-height:1.3;font-weight:600;color:var(--text-strong, var(--text))}
+`;
+function ensureStyle(doc) {
+  if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }));
+}
+
+registerModule(
+  { type: GAME, title: TITLE, core: 'new', routesSound: true,
+    description: 'Puzzle rooms to look at and work out. In the first, four statues each hold a light: turn them until a little '
+      + 'door opens. One press turns the ringed statue. There is no timer, and nothing can be lost.',
+    dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
+  (ctx) => {
+    const { mount, bus, state } = ctx;
+    const rand = ctx.rand || Math.random;
+    const now = ctx.clock?.now ? () => ctx.clock.now() : () => performance.now();
+    const setT = ctx.setTimer || ((fn, ms) => setTimeout(fn, ms));
+    const clearT = ctx.clearTimer || ((h) => clearTimeout(h));
+    const still = () => ctx.reducedMotion ?? !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    const plays = createPlayWatch(bus, ctx);
+
+    let cfg = { ...DEFAULTS }, room = null, at = 0, go = null;
+    let phase = 'waiting';                       // waiting (for Start) | on | paused | resting
+    let hidden = false, dead = false, armed = false, line = '', passes = 0, hinted = false;
+    let ringAt = 0, pressAt = 0, openedAt = 0, timer = null;
+    let root = null, floor = null, say = null, startEl = null, walk = null, tones = null;
+    const puzzle = () => room.puzzles[at];
+    const lightFirst = () => walk.light(walk.stops()[0]);
+
+    // ---- time: one timer, for the ring's next move or the rest, whichever comes first --------------------------------
+    const ringMoves = () => cfg.light === 'auto' && !go.solved;
+    function schedule() {
+      if (timer != null) { clearT(timer); timer = null; }
+      if (dead || hidden || phase !== 'on') return;
+      const due = Math.min(pressAt + cfg.idleMs, ringMoves() ? ringAt + cfg.lightMs : Infinity);
+      timer = setT(() => { timer = null; tick(); }, Math.max(20, due - now()));
+    }
+    function tick() {
+      const t = now();
+      if (t - pressAt >= cfg.idleMs) { phase = 'resting'; plays.rest(); } else if (ringMoves() && t - ringAt >= cfg.lightMs) moveRing(1);
+      after();
+    }
+    function moveRing(d) {
+      const stops = walk.stops(), was = stops.indexOf(walk.current());
+      const to = stops.indexOf(d > 0 ? walk.next() : walk.prev());
+      ringAt = now();
+      if (was >= 0 && (d > 0 ? to <= was : to >= was)) passes += 1;
+      if (cfg.hint && !hinted && passes >= HINT_PASSES && puzzle().hint) { hinted = true; line = puzzle().hint; }
+    }
+
+    // ---- playing ---------------------------------------------------------------------------------------------------
+    function fresh() { go = startPuzzle(puzzle(), rand); line = puzzle().story; passes = 0; hinted = false; }
+    /** The next puzzle of the room, or the first one again. */
+    function nextGo() { at = (at + 1) % room.puzzles.length; fresh(); draw(); lightFirst(); ringAt = now(); }
+    /** A press that starts or wakes it does only that. True when it did. */
+    function woke() {
+      const was = phase;
+      phase = 'on'; pressAt = now();
+      if (!armed) { armed = true; tones.resume?.(); }
+      plays.active();
+      if (was === 'on') return false;
+      ringAt = now();
+      if (!walk.current()) lightFirst();
+      return true;
+    }
+    function turn(id, d) {
+      if (go.solved) { if (now() - openedAt >= OPEN_HOLD_MS) nextGo(); return; }
+      const p = puzzle(), input = inputOf(p, id);
+      if (cfg.stay && isRight(input, go)) return;
+      const events = turnBy(p, go, id, d);
+      ringAt = now();
+      if (events.includes('right')) { passes = 0; hinted = false; }
+      if (go.solved) { openedAt = now(); line = `${p.prize.say} Press to play again.`; } else {
+        const { hits } = lightFrom(p, go, input);
+        line = `${input.label}: facing ${wayOf(facing(input, go))}. ${hits === 'ball'
+          ? `Its light is on the ball: ${rightCount(p, go)} of ${p.inputs.length}.`
+          : `Its light is on ${hits === 'statue' ? 'another statue' : 'the wall'}.`}`;
+      }
+      sound(['solved', 'right', 'move'].find((e) => events.includes(e)));
+    }
+    function sound(ev) {
+      if (!ev || !cfg.sounds) return;
+      tones.setActive(true);
+      tones.tone(TONES[ev][0], TONES[ev][1], { type: TONES[ev][2], level: 0.7 });
+    }
+    function after() {
+      if (dead) return;
+      tones.setActive(phase === 'on' && !hidden && !!cfg.sounds);
+      draw();
+      // `stay`: the ring does not wait on a statue that no longer turns.
+      if (phase === 'on' && !go.solved && !walk.stops().includes(walk.current())) { walk.next(); ringAt = now(); }
+      schedule();
+    }
+
+    const act = (fn) => { if (dead) return; if (!woke()) fn(); after(); };
+    const press = (d = 1) => act(() => turn(walk.current().dataset.st, d));
+    const step = (d) => act(() => { if (!go.solved) moveRing(d); });
+    function pause() { if (dead || phase === 'waiting' || phase === 'paused') return; phase = 'paused'; plays.pause(); after(); }
+    function resume() { if (!dead && phase !== 'on') { woke(); after(); } }
+
+    // ---- input ------------------------------------------------------------------------------------------------------
+    const statueAt = (e) => e.target.closest?.('[data-st]') || null;
+    function onClick(e) {
+      const b = statueAt(e);
+      if (b) act(() => { walk.light(b); turn(b.dataset.st, 1); }); else press();
+    }
+    function onFocus(e) {
+      const b = statueAt(e);
+      if (b && phase === 'on' && !go.solved && walk.stops().includes(b)) { walk.light(b); ringAt = now(); schedule(); }
+    }
+    function onKey(e) {
+      if (dead || e.repeat) return;
+      const onButton = !!e.target.closest?.('button');
+      const way = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+      if (way) { step(way); if (onButton) walk.current()?.focus({ preventScroll: true }); }
+      else if (e.key === 'Enter' || e.key === ' ') {
+        e.stopPropagation();                     // not also the screen's select or Pause / Play
+        if (onButton) return;                    // a focused button's own click does it
+        press();
+      } else if (e.key === 'Escape' && (phase === 'on' || phase === 'resting')) pause();
+      else return;
+      e.preventDefault(); e.stopPropagation();
+    }
+
+    // ---- drawing ----------------------------------------------------------------------------------------------------
+    function build() {
+      const p = puzzle(), [bx, by] = p.target;
+      const grid = [55, 100, 145].map((x) => `M ${x} 18 V 114`).concat([42, 66, 90].map((y) => `M 10 ${y} H 190`)).join(' ');
+      floor.innerHTML = '<svg viewBox="0 0 200 120" aria-hidden="true" focusable="false"><rect class="er-wall" width="200" height="120" rx="4"/>'
+        + `<rect class="er-ground" x="10" y="18" width="180" height="96"/><path class="er-lines" fill="none" d="${grid}"/>`
+        + `<rect class="er-hole" x="86" y="2" width="28" height="14" rx="1"/>${KEY}`
+        + '<svg x="86" y="2" width="28" height="14" viewBox="0 0 28 14"><rect class="er-door" data-door="-1" width="14" height="14"/>'
+        + '<rect class="er-door" data-door="1" x="14" width="14" height="14"/></svg><g data-beams></g>'
+        + `<circle class="er-stand" cx="${bx}" cy="${by}" r="11"/><circle class="er-stand" cx="${bx}" cy="${by}" r="${BALL}"/>`
+        + `<circle class="er-ball" data-ball cx="${bx}" cy="${by}" r="${BALL}"/></svg>`
+        + p.inputs.map((i) => `<button type="button" class="er-st" data-st="${i.id}" style="left:${i.at[0] / 2}%;top:${(i.at[1] / 1.2).toFixed(2)}%">${STATUE}</button>`).join('');
+      floor.dataset.puzzle = p.id;
+      floor.setAttribute('aria-label', p.title);
+    }
+    function draw() {
+      const p = puzzle();
+      if (floor.dataset.puzzle !== p.id) build();
+      root.dataset.on = phase === 'on' && !go.solved ? '1' : '0';
+      root.dataset.dim = phase === 'resting' || phase === 'paused' ? '1' : '0';
+      root.dataset.open = go.solved ? '1' : '0';
+      root.dataset.still = still() ? '1' : '0';
+      startEl.hidden = phase !== 'waiting';
+      const lights = p.inputs.map((i) => lightFrom(p, go, i));
+      floor.querySelector('[data-beams]').innerHTML = lights.map((l) => `<line class="er-beam" data-hits="${l.hits}" `
+        + `x1="${l.x1.toFixed(1)}" y1="${l.y1.toFixed(1)}" x2="${l.x2.toFixed(1)}" y2="${l.y2.toFixed(1)}"/>`).join('');
+      floor.querySelector('[data-ball]').style.opacity = String(rightCount(p, go) / p.inputs.length);
+      for (const d of floor.querySelectorAll('[data-door]')) d.style.transform = go.solved ? `translateX(${Number(d.dataset.door) * 13}px)` : '';
+      p.inputs.forEach((i, k) => {
+        const b = floor.querySelector(`[data-st="${i.id}"]`);
+        b.querySelector('[data-body]').style.transform = `rotate(${i.from + go.places[i.id] * i.step}deg)`;
+        b.setAttribute('aria-disabled', String(!!cfg.stay && !go.solved && isRight(i, go)));
+        b.setAttribute('aria-label', `${i.label}, facing ${wayOf(facing(i, go))}${lights[k].hits === 'ball' ? ', its light on the ball' : ''}`);
+      });
+      const words = { waiting: START_LINES.still, paused: 'Paused. Press to go on.', resting: 'Resting. Press to wake.' }[phase] || line;
+      if (say.textContent !== words) say.textContent = words;
+    }
+
+    function readSettings(s) {
+      const next = { ...DEFAULTS };
+      for (const k of Object.keys(DEFAULTS)) if (s?.[k] !== undefined) next[k] = s[k];
+      for (const k of ['lightMs', 'idleMs']) next[k] = Math.max(1000, Number(next[k]) || DEFAULTS[k]);
+      const other = !room || next.room !== cfg.room;
+      cfg = next;
+      if (other) { room = roomById(cfg.room); at = 0; fresh(); }
+    }
+
+    return {
+      __probe: () => ({ phase, go, room, puzzle: puzzle(), cfg: { ...cfg }, line, ring: walk?.current()?.dataset.st || null, timed: timer != null }),
+      init() {
+        const doc = mount.ownerDocument;
+        ensureStartStyle(doc); ensureStyle(doc);
+        mount.innerHTML = `<div class="er gs-host" tabindex="0" aria-label="${TITLE}"><div class="er-cell"><div class="er-floor" role="group"></div></div>`
+          + `<div class="er-bar"><p class="er-say" role="status" aria-live="polite"></p></div><div data-start-host>${startOverlayHtml({ note: false })}</div></div>`;
+        [root, floor, say, startEl] = ['.er', '.er-floor', '.er-say', '[data-start-host]'].map((s) => mount.querySelector(s));
+        tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,
+          ...(ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext } : {}) });
+        readSettings(state?.get?.());
+        walk = createControlWalk(floor, { selector: '[data-st]', follow: false });
+        root.addEventListener('click', onClick);
+        root.addEventListener('focusin', onFocus);
+        root.addEventListener('keydown', onKey);
+        state?.subscribe?.((s) => { readSettings(s); after(); });
+        const on = { select: () => press(), next: () => step(1), prev: () => step(-1), left: () => press(-1), right: () => press(1),
+          back: () => (phase === 'paused' ? resume() : pause()), pause, resume };
+        for (const [word, fn] of Object.entries(on)) bus.subscribe(`${GAME}/${word}`, fn);
+        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) phase = 'resting';
+        else plays.pause();                      // a game waiting for Start tells the shell it is not playing
+        draw();
+      },
+      onHide() { hidden = true; if (phase === 'on') { phase = 'paused'; plays.pause(); } after(); },
+      onShow() { hidden = false; after(); },
+      destroy() {
+        dead = true;
+        if (timer != null) { clearT(timer); timer = null; }
+        walk?.destroy(); plays.destroy(); tones?.destroy();
+        root?.removeEventListener('click', onClick);
+        root?.removeEventListener('focusin', onFocus);
+        root?.removeEventListener('keydown', onKey);
+      },
+    };
+  },
+);

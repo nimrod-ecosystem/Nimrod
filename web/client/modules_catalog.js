@@ -1300,6 +1300,17 @@ export const CATALOG = [
     why: 'One switch can play: a highlight steps from switch to switch and a press flips the lit one. Nothing is lost by '
       + 'waiting or by a wrong flip, a hint comes after two quiet passes, and it rests when nobody presses.',
   },
+  // row 2.786 (2026-12-25): the first escape room.
+  {
+    type: 'escape_room',
+    stage: 'beta',
+    group: 'practice',
+    use: 'answer',
+    lead: 'Four statues, four lights, and a little door that opens when they all look the right way.',
+    needs: 'Nothing. The room and the sounds are built in.',
+    why: 'One switch can play: a ring moves from statue to statue, and a press turns the ringed one. There is no timer and '
+      + 'nothing to lose, and a hint comes if it is wanted.',
+  },
   // row 2.767 (2026-12-24): from the game jam.
   {
     type: 'postcard_train',

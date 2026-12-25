@@ -364,6 +364,7 @@ import './modules/beanstalk.js';       // registers 'beanstalk' (game jam (2026-
 import './modules/whodunit.js';        // registers 'whodunit' (Who Took the Pie?)
 import './modules/lamplighter.js';     // registers 'lamplighter' (the game jam, 2026-12-24: The Lamplighter)
 import './modules/switchboard.js';     // registers 'switchboard' (game jam: Switchboard)
+import './modules/escape_room.js';     // registers 'escape_room' (row 2.786: Escape room)
 import './modules/postcard_train.js';   // row 2.767: Postcard Express
 import './modules/quick_change.js';   // game jam (2026-12-24): Quick change (quick_change)
 import './modules/quilt.js';            // registers 'quilt' (game jam: Patchwork Quilt)

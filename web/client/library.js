@@ -117,6 +117,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   whodunit: ['games'],   // Who Took the Pie?
   lamplighter: ['games'],   // the game jam, 2026-12-24: The Lamplighter
   switchboard: ['games'],   // game jam: Switchboard
+  escape_room: ['games'],   // row 2.786: Escape room
   postcard_train: ['games'],   // row 2.767: Postcard Express
   quick_change: ['games'],   // game jam (2026-12-24): Quick change (quick_change)
   quilt: ['games'],   // game jam: Patchwork Quilt

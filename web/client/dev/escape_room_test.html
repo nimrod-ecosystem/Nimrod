@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>escape_room — puzzles as data, and the four statues on one press — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .host{position:relative;width:900px;height:560px;margin-top:12px;border:1px solid #e4e0c2}
+</style>
+</head>
+<body>
+<h1>escape_room — the puzzle format and the four statues</h1>
+<p>The puzzle as data (<code>puzzle.js</code>), then the panel played with one press and nothing else. The suite moves time by
+  hand. The first room below is left showing, to look at.</p>
+<div id="summary">running…</div>
+<div id="show" class="host"></div>
+<div id="host" style="position:absolute;left:0;top:0;opacity:0;pointer-events:none"></div>
+<div id="results"></div>
+
+<script type="module">
+import { mountModule, getManifest } from '../module.js';
+import { auditFields } from '../settings_audit.js';
+import { fieldsFor } from '../settings_fields.js';
+import { createBus } from '../bus.js';
+import { MODULE_VERBS } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { HEALTH_EXPECT } from '../health.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { PLAY_STATE_TOPIC } from '../game_start.js';
+import { readPuzzle, readRoom, startPuzzle, turnBy, putAt, isRight, rightCount, readingToPlace } from '../puzzle.js';
+import { ROOMS, roomById } from '../escape_rooms.js';
+import { GAME, VERBS, DEFAULTS, OPEN_HOLD_MS, lightFrom } from '../modules/escape_room.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  out.append(Object.assign(document.createElement('div'), { className: ok ? 'pass' : 'fail',
+    textContent: `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}` }));
+}
+const section = (t) => out.append(Object.assign(document.createElement('h2'), { textContent: t }));
+window.addEventListener('error', (e) => check('nothing uncaught', false, e.error?.stack || e.message));
+const J = JSON.stringify, copy = (o) => structuredClone(o);
+
+function fakeTime() {
+  let t = 1000, id = 0;
+  const timers = new Map();
+  return {
+    now: () => t, setTimer(fn, ms) { timers.set(++id, { at: t + ms, fn }); return id; }, clearTimer: (h) => timers.delete(h),
+    pending: () => timers.size,
+    tick(ms) {
+      const end = t + ms;
+      for (;;) {
+        const next = [...timers].filter(([, x]) => x.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
+        if (!next) break;
+        timers.delete(next[0]); t = next[1].at; next[1].fn();
+      }
+      t = end;
+    },
+  };
+}
+let n = 0;
+function rig({ saved = {}, host = null, rand = () => 0 } = {}) {
+  const el = host || document.createElement('div');
+  if (!host) { el.style.cssText = 'position:relative;width:900px;height:560px'; document.getElementById('host').append(el); }
+  const bus = createBus(), time = fakeTime(), plays = [], subs = [];
+  let row = copy(saved);
+  const state = { get: () => copy(row), set(p) { row = { ...row, ...p }; subs.forEach((f) => f(copy(row))); }, subscribe(f) { subs.push(f); return () => {}; } };
+  bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
+  const inst = mountModule(GAME, { mount: el, bus, state, personId: null, instanceId: `er-${++n}`, clock: { now: time.now }, setTimer: time.setTimer,
+    clearTimer: time.clearTimer, reducedMotion: true, rand, makeAudioContext: createFakeAudioContext });
+  inst.init();
+  const p = () => inst.impl.__probe();
+  const say = (word) => bus.publish(`${GAME}/${word}`, {});
+  const press = () => say('select');
+  return { el, bus, time, plays, state, inst, p, say, press, line: () => el.querySelector('.er-say').textContent,
+    st: (id) => el.querySelector(`[data-st="${id}"]`),
+    // One switch and the clock, nothing else: wait for the ring, then press until the statue is right.
+    solve() {
+      press();
+      for (const i of p().puzzle.inputs) {
+        for (let k = 0; k < 9 && p().ring !== i.id && !p().go.solved; k++) time.tick(p().cfg.lightMs);
+        for (let k = 0; k < 8 && !isRight(i, p().go); k++) press();
+      }
+    },
+    done() { inst.destroy?.(); if (!host) el.remove(); } };
+}
+
+try {
+  const room = roomById('four_statues'), puzzle = room.puzzles[0];
+
+  section('a puzzle is data (puzzle.js)');
+  check('every ready-made room reads', ROOMS.length > 0 && ROOMS.every((r) => readRoom(r)));
+  check('a room survives being saved and read back', J(readRoom(JSON.parse(J(ROOMS[0])))) === J(room));
+  const broken = (f) => { const c = copy(ROOMS[0].puzzles[0]); f(c); return readPuzzle(c); };
+  check('a puzzle that could not be played is refused', [
+    (c) => { c.format = 'x'; }, (c) => { c.inputs = []; }, (c) => { c.inputs[0].answer = 7; }, (c) => { c.inputs[0].kind = 'constructor'; },
+    (c) => { c.inputs[1].id = c.inputs[0].id; }, (c) => { c.inputs[0].at = [1]; }, (c) => { c.target = null; }, (c) => { c.inputs[0].step = 0; },
+    (c) => { c.inputs[0].id = '"><b>'; },
+  ].every((f) => broken(f) === null) && [null, undefined, 3, 'x', []].every((v) => readPuzzle(v) === null && readRoom(v) === null));
+  let badStart = 0;
+  for (let k = 0; k < 500; k++) { const go = startPuzzle(puzzle); if (rightCount(puzzle, go) || puzzle.inputs.some((i) => !(go.places[i.id] >= 0 && go.places[i.id] < 7))) badStart++; }
+  check('500 starts: no statue starts right, every place is a real one', badStart === 0, String(badStart));
+  check('a random of just under 1 is safe', puzzle.inputs.every((i) => startPuzzle(puzzle, () => 0.99999).places[i.id] < 7));
+  {
+    const go = startPuzzle(puzzle, () => 0), i = puzzle.inputs[0], seen = new Set();
+    for (let k = 0; k < 7; k++) { seen.add(go.places[i.id]); turnBy(puzzle, go, i.id); }
+    check('one way only still reaches every place, and comes round', seen.size === 7);
+    turnBy(puzzle, go, i.id, -1); turnBy(puzzle, go, i.id, 1);
+    check('back undoes on', seen.has(go.places[i.id]) && go.moves === 9);
+  }
+
+  section('the light agrees with the answers');
+  {
+    const wrong = [];
+    for (const i of puzzle.inputs) for (let k = 0; k < i.places; k++) {
+      const go = startPuzzle(puzzle, () => 0); go.places[i.id] = k;
+      if ((lightFrom(puzzle, go, i).hits === 'ball') !== (k === i.answer)) wrong.push(`${i.id} ${k}`);
+    }
+    check('*** each statue lights the ball from its answer, and from nowhere else ***', wrong.length === 0, wrong.join(', '));
+  }
+
+  section('the same puzzle with real knobs, by the numbers');
+  {
+    const i = puzzle.inputs[0];
+    check('the places cover 270 degrees, what a common knob turns', puzzle.inputs.every((x) => (x.places - 1) * x.step === 270));
+    check('a reading a little off is still the right place', [0, 0.05, -0.05].every((off) => readingToPlace(i, i.answer / 6 + off) === i.answer));
+    check('the ends, past them, and nonsense', readingToPlace(i, 0) === 0 && readingToPlace(i, 1) === 6 && readingToPlace(i, 9) === 6
+      && [NaN, null, undefined, '0.5'].every((v) => readingToPlace(i, v) === null));
+    const go = startPuzzle(puzzle, () => 0);
+    let last = [];
+    for (const x of puzzle.inputs) last = putAt(puzzle, go, x.id, readingToPlace(x, x.answer / 6 + 0.03));
+    check('*** four knobs at the right readings open it ***', go.solved && last.includes('solved'));
+  }
+
+  section('the panel on one switch');
+  {
+    const r = rig({ host: document.getElementById('show') });
+    check('it waits for Start, with nothing timed', r.p().phase === 'waiting' && r.time.pending() === 0 && r.plays.at(-1)?.playing === false && !r.el.querySelector('[data-start-host]').hidden);
+    r.press();
+    check('the first press starts it and turns nothing', r.p().phase === 'on' && r.p().go.moves === 0 && r.el.querySelector('[data-start-host]').hidden);
+    check('the ring is on the first statue', r.st('top_left').classList.contains('is-scan') && r.plays.at(-1)?.playing === true);
+    r.time.tick(DEFAULTS.lightMs);
+    check('the ring moves by itself', r.p().ring === 'top_right' && r.p().go.moves === 0);
+    r.press();
+    check('a press turns the ringed one, and says so', r.p().go.moves === 1 && /^Top right statue: facing/.test(r.line()), r.line());
+    r.time.tick(DEFAULTS.lightMs - 100); r.press();
+    check('the ring stays on the one just turned', r.p().ring === 'top_right' && r.p().go.moves === 2);
+    r.done();
+    const s = rig({ host: document.getElementById('show') });
+    s.solve();
+    check('*** one switch and waiting solve the room ***', s.p().go.solved && /brass key/.test(s.line()), s.line());
+    check('... the door opens, the ball is full, four lights are on it', s.el.querySelector('[data-door]').style.transform.includes('13')
+      && s.el.querySelector('[data-ball]').style.opacity === '1' && s.el.querySelectorAll('[data-hits="ball"]').length === 4);
+    s.press(); s.press();
+    check('presses right after are ignored', s.p().go.solved);
+    s.time.tick(OPEN_HOLD_MS + 20000);
+    check('it stays open by itself', s.p().go.solved && !s.st('top_left').matches('.er[data-on="1"] *'));
+    s.press();
+    check('a later press mixes them up again', !s.p().go.solved && s.p().go.moves === 0 && /What are they meant/.test(s.line()));
+  }
+
+  section('settings, other ways in, hint, rest');
+  {
+    const r = rig();
+    r.press();
+    r.time.tick(DEFAULTS.lightMs * 9);
+    check('a hint after the ring has gone round twice', /^A hint/.test(r.line()), r.line());
+    r.time.tick(DEFAULTS.idleMs);
+    check('nobody pressing: it rests, nothing timed', r.p().phase === 'resting' && r.time.pending() === 0);
+    r.press();
+    check('the waking press turns nothing', r.p().phase === 'on' && r.p().go.moves === 0);
+    r.say('pause'); r.time.tick(60000);
+    check('paused is still', r.p().phase === 'paused' && r.time.pending() === 0);
+    r.say('resume');
+    r.st('bottom_left').click();
+    check('a touch turns that statue, once', r.p().go.moves === 1 && r.p().ring === 'bottom_left');
+    r.say('left');
+    check('left turns it back', r.p().go.moves === 2 && r.p().go.places.bottom_left === 0);
+    r.inst.onHide?.(); r.inst.impl.onHide?.();
+    check('hidden: nothing timed', r.time.pending() === 0);
+    r.done();
+    check('a teardown leaves nothing timed', r.time.pending() === 0);
+    const h = rig({ saved: { light: 'hand', hint: false } });
+    h.press(); h.time.tick(30000);
+    check('by hand: the ring waits', h.p().ring === 'top_left');
+    h.say('next'); h.say('next'); h.say('prev');
+    check('... and next / previous move it', h.p().ring === 'top_right');
+    h.done();
+    const k = rig({ saved: { stay: true } });
+    k.press();
+    const first = k.p().puzzle.inputs[0];
+    for (let q = 0; q < 6 && !isRight(first, k.p().go); q++) k.press();
+    check('stay: a right one is left alone, and the ring goes on at once', isRight(first, k.p().go) && k.p().ring === 'top_right');
+    k.st('top_left').click();
+    check('... a touch does not turn it either', isRight(first, k.p().go));
+    k.solve();
+    check('... and the room still opens', k.p().go.solved);
+    k.done();
+    const c = rig({ saved: { hint: false } });
+    c.press(); c.time.tick(DEFAULTS.lightMs * 20);
+    check('no hint when it is off', !/hint/i.test(c.line()));
+    c.done();
+  }
+
+  section('listed everywhere it has to be');
+  check('the verbs a switch sends', J(MODULE_VERBS[GAME]) === J(VERBS), J(MODULE_VERBS[GAME]));
+  check('the catalog, as a beta', CATALOG.some((c) => c.type === GAME && c.stage === 'beta'));
+  check('health: it may be idle', HEALTH_EXPECT[GAME]?.idle === true);
+  const man = getManifest(GAME), bad = auditFields(fieldsFor(man), { type: GAME, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
+  check('its settings pass the audit', bad.length === 0, J(bad));
+  const css = document.getElementById('escape-room-style').textContent;
+  check('theme colors only, and nothing animates by itself', !/#[0-9a-f]{3,8}\b|rgba?\(|hsla?\(|@keyframes|animation/i.test(css));
+} catch (err) { check('the suite ran', false, err.stack || String(err)); }
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>

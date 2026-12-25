@@ -109,6 +109,7 @@ export const HEALTH_EXPECT = {
   whodunit:    { idle: true },   // a case waits for as long as it takes
   lamplighter: { idle: true },   // the game jam, 2026-12-24: The Lamplighter waits on a roof
   switchboard: { idle: true },   // game jam: with nobody pressing, the board rests
+  escape_room: { idle: true },   // row 2.786: a puzzle waits for as long as it takes
   postcard_train: { idle: true },   // row 2.767: the train waits for as long as it takes
   quick_change: { idle: true },   // game jam (2026-12-24): Quick change waits for an answer; its light rests
   quilt:       { idle: true },   // game jam: comes to rest with nobody pressing
