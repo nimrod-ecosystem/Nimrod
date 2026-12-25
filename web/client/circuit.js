@@ -263,6 +263,10 @@ function pathBuild(name, n) {
  * WHAT THE REAL ONE NEEDS. The same circuit as the bench's, with each LED out in its square on two jumpers, so the numbers are
  * counted from it: three jumpers a square (pin to breadboard, and one to each leg of the LED) and one for GND. No prices and no
  * shops. *** NOBODY HAS BUILT IT YET, and the page says so. ***
+ *   WHY 40 mm UNDERNEATH IS ENOUGH, on paper (2026-12-25). The plate and its base are 15 mm with a 10 mm hole through both. An LED
+ *   level with the top is about 9 mm of body, then legs of 23 mm or more, so they come out about 17 mm below. A jumper's end
+ *   (about 14 mm, half of it past the leg) and a bend in the wire make that about 35 mm. Over the breadboard, which is 9 mm and has wires
+ *   standing in it, there is not room for both: so it goes under a part of the board with no lights.
  */
 export const PATH_REAL = Object.freeze({
   parts: Object.freeze([
@@ -272,12 +276,16 @@ export const PATH_REAL = Object.freeze({
     { n: PATH_PINS.length, what: '5 mm LEDs', note: 'Red, yellow or green. Blue and white are dim on 3.3 V.' },
     { n: PATH_PINS.length, what: '220 Ω resistors', note: 'One for each LED.' },
     { n: PATH_PINS.length * 3 + 1, what: 'Jumper wires, male to female', note: '20 cm or longer. They push on, so nothing is soldered.' },
-    { n: PATH_PINS.length, what: 'Path squares with a hole for the LED', note: 'Cardboard works for a first try.' },
+    { n: PATH_PINS.length, what: 'Path squares with a hole for the LED', note: 'A Nimrod 10 mm plate on a 5 mm base has a 10 mm hole through every 40 mm. Cardboard works for a first try.' },
+    { n: 4, what: '40 mm Nimrod bricks', note: 'One under each corner, to make room for the wires. A big board needs more.' },
+    { n: 1, what: 'Roll of tape', note: 'A 5 mm LED is loose in a 10 mm hole. Wrap tape round it until it stays.' },
   ]),
   steps: Object.freeze([
     'Make it work here first. Then copy it hole for hole, with the USB cable unplugged.',
     'Push each wire’s female end onto the ESP32’s pin, and its male end into the breadboard.',
     'Leave the LEDs out of the breadboard. Put each one in its square, and run two jumpers from its legs to the two holes where it stands here. The long leg goes to the row F hole.',
+    'Push each LED up from below, and keep its two bare legs apart. A dowel cannot share its hole, so a piece on a lit square just sits there. Leave its hole open, or print it thin and pale so the light shows through.',
+    'Keep the breadboard, the ESP32 and the corner bricks away from the lit squares. The LED legs and wires hang down about 35 mm there.',
     'Put the code on the ESP32. When it starts, each square lights once in order, so a loose wire shows.',
   ]),
 });
