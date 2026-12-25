@@ -119,6 +119,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   beanstalk: ['games'],   // game jam (2026-12-25): Beanstalk
   whodunit: ['games'],   // Who Took the Pie?
   lamplighter: ['games'],   // the game jam, 2026-12-24: The Lamplighter
+  music_box: ['visual'],   // round two of the jam, 2026-12-25: Peg Music Box
   switchboard: ['games'],   // game jam: Switchboard
   escape_room: ['games'],   // row 2.786: Escape room
   postcard_train: ['games'],   // row 2.767: Postcard Express

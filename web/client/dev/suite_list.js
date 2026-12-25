@@ -205,6 +205,8 @@ export const SUITES = [
   'whodunit',
   // the game jam, 2026-12-24: The Lamplighter.
   'lamplighter',
+  // round two of the jam, 2026-12-25: Peg Music Box.
+  'music_box',
   // game jam (2026-12-25): Switchboard, switches wired to bulbs on one press.
   'switchboard',
   // row 2.786 (2026-12-25): Escape room, and the puzzle format it reads.

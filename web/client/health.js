@@ -109,6 +109,7 @@ export const HEALTH_EXPECT = {
   beanstalk:   { idle: true },   // game jam (2026-12-25): Beanstalk: with nobody pressing, it rests
   whodunit:    { idle: true },   // a case waits for as long as it takes
   lamplighter: { idle: true },   // the game jam, 2026-12-24: The Lamplighter waits on a roof
+  music_box:   { idle: true },   // round two of the jam, 2026-12-25: Peg Music Box stands still until somebody plays it
   switchboard: { idle: true },   // game jam: with nobody pressing, the board rests
   escape_room: { idle: true },   // row 2.786: a puzzle waits for as long as it takes
   postcard_train: { idle: true },   // row 2.767: the train waits for as long as it takes

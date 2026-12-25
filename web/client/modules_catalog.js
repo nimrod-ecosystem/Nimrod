@@ -536,6 +536,18 @@ export const CATALOG = [
       + 'in a new order. It plays only when Play is pressed.',
   },
   {
+    // round two of the jam (2026-12-25).
+    type: 'music_box',
+    stage: 'beta',
+    title: 'Peg Music Box',
+    group: 'comfort',
+    use: 'touch',
+    lead: 'Old tunes on a turning drum, or put your own pegs in.',
+    needs: 'Nothing. The tunes and the sounds are built in.',
+    why: 'Something quiet to leave on, that runs down by itself. One press adds a note to a drum of your own, and every note goes '
+      + 'with the others, so there is no wrong one. It keeps your pegs.',
+  },
+  {
     // rows 2.117, 2.338 (2026-11-28): every dated fact, quote and word on one line through time (research `when`).
     type: 'timeline',
     stage: 'beta',
