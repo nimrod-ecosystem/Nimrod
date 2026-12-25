@@ -89,6 +89,9 @@ export function lengthAt(ms, speed, max) {
   const span = Math.max(1, max - 1), t = Math.floor((ms / 1000) * speed) % (2 * span);
   return 1 + (t <= span ? t : 2 * span - t);
 }
+/** True once a plank has been out to its longest and turned back: the panel says then that missing the moment costs only the wait
+ *  (Mike, 2026-12-25, asked for a plank that goes out and comes back. It did already, and nothing said so). */
+export const turnedBack = (ms, speed, max) => Math.floor((ms / 1000) * speed) > Math.max(1, max - 1);
 /** What a plank of `len` does: 'short', 'long' or 'holds'; `star` when it ends on the gold mark. */
 export function judge(g, len) {
   const a = ahead(g), L = LEVELS[g.level];
@@ -104,7 +107,7 @@ export const laysItself = (g, control) => control === 'help' || g.helped;
 export function press(g, { control = 'time' } = {}) {
   if (g.phase === 'ready') {
     if (!ahead(g)) return [];
-    g.phase = 'grow'; g.ms = 0; g.len = 1; g.fell = null;
+    g.phase = 'grow'; g.ms = 0; g.len = 1; g.fell = null; g.turned = false;
     return ['start'];
   }
   if (g.phase !== 'grow' || laysItself(g, control)) return [];
@@ -132,6 +135,7 @@ export function step(g, dt, { control = 'time', still = false } = {}) {
   if (g.phase === 'grow') {
     const a = ahead(g), was = g.len;
     g.len = lengthAt(g.ms, LEVELS[g.level].speed, a.max);
+    g.turned = turnedBack(g.ms, LEVELS[g.level].speed, a.max);
     const stop = g.helped ? a.gap + 1 : a.mark;
     if (laysItself(g, control) && g.len >= stop) { g.len = stop; return lay(g); }
     if (g.len !== was) out.push('brick');

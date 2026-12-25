@@ -123,6 +123,10 @@ try {
     const seen = []; for (let ms = 0; ms < 20000; ms += 1000) seen.push(lengthAt(ms, 1, 6));
     check('*** it grows to its longest, comes back to one brick, and goes out again: the right moment always comes round ***',
       seen.slice(0, 13).join() === '1,2,3,4,5,6,5,4,3,2,1,2,3', seen.join());
+    const far = newTown({ level: 2, rand: seeded(3) }); press(far); let first = null, lens = [], times = 0;
+    for (let k = 0; k < 1200; k++) { step(far, 20); if (far.turned && first == null) first = Math.max(...lens); lens.push(far.len); if (far.len === ahead(far).mark && lens.at(-2) !== far.len) times++; }
+    check('*** left alone it goes on for as long as you like, passing the gold mark again and again, and costs nothing ***', far.phase === 'grow' && times >= 4 && far.spare === 3, String(times));
+    check('...and once it has turned back, the words say there is no rush', first === ahead(far).max && /No rush/.test(statusFor(far)) && /gold mark/.test(statusFor({ ...far, turned: false })), statusFor(far));
     const g = newTown({ level: 1, rand: seeded(3) }), a = ahead(g);
     check('very easy: one brick short of holding still counts, and it is drawn reaching', judge(g, a.gap).result === 'holds' && judge(g, a.gap).len === a.gap + 1);
     check('...two short does not', judge(g, a.gap - 1).result === 'short');

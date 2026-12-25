@@ -90,7 +90,8 @@ export function statusFor(g, { control = 'time', idle = false, paused = false, w
   if (paused) return 'Paused. Press to go on.';
   if (idle && g.phase === 'ready') return 'Press to play.';
   switch (g.phase) {
-    case 'grow': return g.helped ? 'The neighbors are steadying it. It stops by itself.' : control === 'help' ? 'It stops by itself on the gold mark.' : 'Press when the plank is on the next roof. The gold mark earns a star.';
+    // Changes once a plank, not at every turn: this line is read aloud.
+    case 'grow': return g.helped ? 'The neighbors are steadying it. It stops by itself.' : control === 'help' ? 'It stops by itself on the gold mark.' : g.turned ? 'No rush: the plank goes in and out until you press.' : 'Press when the plank is on the next roof. The gold mark earns a star.';
     case 'slip': {
       const left = g.spare == null ? 'Have another go.' : g.spare === 0 ? 'That was the last spare.' : `${g.spare} spare ${g.spare === 1 ? 'plank' : 'planks'} left.`;
       return `${g.fell?.why === 'long' ? 'Too long, and it tipped.' : 'A bit short.'} ${left}`;
@@ -196,7 +197,7 @@ function plankSvg(len) {
 registerModule(
   { type: GAME, title: TITLE, core: 'new', routesSound: true, everyFrame: true,   /* redraws every frame (scene_behind.js) */
     description: 'A town of brick towers at dusk. One press starts a plank growing to the next roof, the next press lays it, and '
-      + 'somebody walks over to light the lamp. Too short falls and too long tips. It cannot be lost, and each lamp is a note of a tune.',
+      + 'somebody walks over to light the lamp. Miss the moment and the plank comes back in and goes out again. Too short falls and too long tips. It cannot be lost, and each lamp is a note of a tune.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
   (ctx) => {
     const { mount, bus, state } = ctx;
