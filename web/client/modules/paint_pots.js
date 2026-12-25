@@ -340,7 +340,7 @@ registerModule(
       const pot = e.target?.closest?.('[data-pot]');
       if (pot && (!scans() || !started) && cfg.howColour === 'pick') { hand = false; press(Number(pot.dataset.pot)); return; }
       // Without the light, a click on nothing in particular paints nothing.
-      if (!scans() && cfg.howColour === 'pick' && started && !paused && !idle && !complete() && !e.target?.closest?.('[data-press]')) { quietMs = 0; return; }
+      if (!scans() && cfg.howColour === 'pick' && started && !paused && !idle && !complete() && !btnEl?.contains(e.target)) { quietMs = 0; return; }
       press();
     };
     const onOver = (e) => {

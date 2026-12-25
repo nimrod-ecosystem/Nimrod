@@ -8595,6 +8595,7 @@ export async function mountKiosk(root, {
     // Where it opens: the panel's tab -- except on a host page with its own rows (Home), where they are what
     // somebody opening the menu came for (the gear there reads "Edit"), so "This page" first.
     startTab: () => {
+      if (openedRec()) return 'module';      // a game opened over the page: its Settings button is about it
       try { if (hostPage && typeof hostPage.menuItems === 'function' && (hostPage.menuItems() || []).length) return 'page'; }
       catch { /* a host that throws costs its own tab, never the menu */ }
       return 'module';

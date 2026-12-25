@@ -74,6 +74,8 @@ function game(type, mode, saved = {}) {
 }
 const LIT = '.cbx-lit, .pp-pot[data-lit="true"], .qlt-swatches [data-lit], .sb-sw[data-lit="1"], .pt-way[data-on="1"], .pt-btn[data-on="1"]';
 const MINUTE = 60000;
+// As on a real screen, where kiosk.js marks the page with the kind of press: a game's own `data-press` button is not the page.
+document.documentElement.dataset.press = 'mouse';
 
 try {
   section('the rule');

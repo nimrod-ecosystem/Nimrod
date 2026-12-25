@@ -318,7 +318,7 @@ registerModule(
       const one = e.target?.closest?.('[data-fabric]');
       if (one && !scans()) { hand = false; press(Number(one.dataset.fabric)); return; }
       // Without the light, a click on nothing in particular sews nothing.
-      if (!scans() && started && !paused && !idle && !resting() && !e.target?.closest?.('[data-press]')) { quietMs = 0; return; }
+      if (!scans() && started && !paused && !idle && !resting() && !btnEl?.contains(e.target)) { quietMs = 0; return; }
       press();
     };
     const onKey = (e) => {

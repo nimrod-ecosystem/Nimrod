@@ -340,7 +340,7 @@ registerModule(
       const d = (cfg.tapDrawer || !scan) && e.target?.closest?.('[data-i]');
       if (d && mount.contains(d)) { hand = false; tapDrawer(Number(d.dataset.i)); return; }
       // Without the light, a click on nothing in particular files nothing.
-      if (!scan && started && !paused && !idle && !full && !e.target?.closest?.('[data-press]')) { quietMs = 0; return; }
+      if (!scan && started && !paused && !idle && !full && !btnEl?.contains(e.target)) { quietMs = 0; return; }
       press();
     };
     const onKey = (e) => {
