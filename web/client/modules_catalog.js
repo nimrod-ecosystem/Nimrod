@@ -1432,7 +1432,7 @@ export const CATALOG = [
     lead: 'Drive a little mail train with one press, and bring everybody their postcard.',
     needs: 'Nothing. The tracks, the houses and the postcards are built in.',
     why: 'The ways ahead light up one after another, and a press sends the train that way. There is no timer, and any trip delivers '
-      + 'every card. The puzzle is the shortest way round. There are 48 postcards to read, and the people on the line answer each other.',
+      + 'every card. The puzzle is the shortest way round. There are 96 postcards to read, and the people on the line answer each other.',
   },
   // sleeps (jam round two, 2026-12-25): how many sleeps until a day somebody is waiting for. `watch`: it rests on the nearest day.
   {

@@ -26,7 +26,7 @@ import { followPanelSpeaker } from '../speakers.js';
 import { ensureBrickFaceStyle } from '../brick_face.js';
 import { poolSvg } from '../character_pool.js';
 import * as T from '../postcard_train.js';
-import { PEOPLE, CARDS, CARD_COUNT, LAST_CARD, personOf, readCarried, carriedCount, pickPeople, cardFor } from '../postcard_train_cards.js';
+import { PEOPLE, CARDS, CARD_COUNT, LAST_CARDS, storiesTold, personOf, readCarried, carriedCount, pickPeople, cardFor } from '../postcard_train_cards.js';
 import { houseSvg, envelopeSvg, postOfficeSvg, sceneSvg, engineSvg, carSvg, starSvg } from '../postcard_train_art.js';
 
 export const GAME = 'postcard_train';
@@ -140,8 +140,10 @@ registerModule(
     let trip = null, who = {};   // who: house -> person
     let route = [], from = 0, moveAt = 0;
     let card = null, news = [];  // the card just delivered; this trip's
-    let stars = 0, finale = false;
-    let carried = readCarried(null), kept = readCarried(null), trips = 0, sawEnd = false;
+    let stars = 0;
+    let finale = null;           // the train's own card, on the trip that ends a story
+    let carried = readCarried(null), kept = readCarried(null), trips = 0;
+    let sawEnd = 0;                          // how many stories' endings have been seen
     let reading = 0, cameFrom = 'cover';     // which postcard is being read again, and the page to go back to
     let lit = 0, turns = 0, resting = false, byHand = false;
     let timer = null, frame = null, touched = false, dead = false, hidden = false, drawnMap = '';
@@ -215,7 +217,7 @@ registerModule(
         who = Object.fromEntries(m.houses.map((h, i) => [h, people[i]]));
       }
       trip = { ...T.newTrip(m), level };
-      route = [placeBefore(m, trip.place), { ...trip.place }]; from = 0; card = null; news = []; stars = 0; finale = false;
+      route = [placeBefore(m, trip.place), { ...trip.place }]; from = 0; card = null; news = []; stars = 0; finale = null;
       offer('choose');
     }
     function send(d) {
@@ -256,11 +258,12 @@ registerModule(
     function finish() {
       stars = T.starsFor(trip.gone, trip.map.best);
       trips += 1;
-      finale = !sawEnd && carriedCount(carried) === CARD_COUNT;
-      if (finale) sawEnd = true;
+      const told = storiesTold(carried);
+      finale = told > sawEnd ? LAST_CARDS[told - 1] : null;
+      if (finale) sawEnd = told;
       save();
       sound('done');
-      if (finale) say(cardWords(LAST_CARD));
+      if (finale) say(cardWords(finale));
       const per = Math.round(Number(cfg.tripPoints) || 0);
       if (per > 0 && ledger) {
         Promise.resolve(ledger.award({ amount: per, source: GAME, type: 'Play', tags: [GAME], note: `${TITLE}: a trip` }))
@@ -291,7 +294,7 @@ registerModule(
         cfg.level = T.LEVEL_IDS[(T.LEVEL_IDS.indexOf(T.levelOf(cfg.level)) + 1) % T.LEVEL_IDS.length];
         save({ level: cfg.level });
         offer(phase, 'level');                 // the light stays, so another press is the next level
-      } else if (item.key === 'story') { carried = readCarried(null); sawEnd = false; save(); offer('done'); }
+      } else if (item.key === 'story') { carried = readCarried(null); sawEnd = 0; finale = null; save(); offer('done'); }
       else if (item.key.startsWith('w:')) send(item.d);
       else if (item.key === 'cards') {
         cameFrom = phase;
@@ -403,7 +406,7 @@ registerModule(
         if (line.textContent !== words) line.textContent = words;
         const own = showOwnScore(ownScoreMode({ ownScore: cfg.ownScore }), !!score?.shownElsewhere());
         const show = (sel, html) => { const el = rootEl.querySelector(sel); if (el.innerHTML !== html && el.dataset.was !== html) { el.innerHTML = html; el.dataset.was = html; } };
-        show('[data-top]', finale && phase === 'done' ? cardHtml(LAST_CARD, 'Mail Train') : card ? cardHtml(card, personOf(card.to).name) : '');
+        show('[data-top]', finale && phase === 'done' ? cardHtml(finale, 'Mail Train') : card ? cardHtml(card, personOf(card.to).name) : '');
         show('[data-stars]', phase === 'done' ? `<div class="pt-stars" role="img" aria-label="${plural(stars, 'star')} of 3">${[1, 2, 3].map((k) => starSvg(k <= stars)).join('')}</div>` : '');
         show('[data-low]', phase === 'done' ? btnsHtml(items) : own ? `<p class="pt-score" data-score>Tracks: ${trip.gone}. ${tally}</p>` : '');
       }
@@ -476,7 +479,7 @@ registerModule(
           const was = readCarried(s.kept);
           kept = Object.fromEntries(PEOPLE.map((p) => [p.id, Math.max(kept[p.id], was[p.id], carried[p.id])]));
           trips = Math.max(trips, Math.floor(Number(s.trips) || 0));
-          if (s.sawEnd !== undefined) sawEnd = !!s.sawEnd;
+          if (s.sawEnd !== undefined) sawEnd = Math.min(LAST_CARDS.length, Math.floor(Number(s.sawEnd) || 0));   // `true`, from when there was one story, is 1
           if (cfg.light !== wasLight) { byHand = false; runLight(); }
         };
         apply(state?.get?.() || {});

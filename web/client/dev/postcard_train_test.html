@@ -29,7 +29,7 @@ import { mulberry32 } from '../rng.js';
 import { auditFields } from '../settings_audit.js';
 import { normalizeField } from '../settings_fields.js';
 import * as T from '../postcard_train.js';
-import { PEOPLE, CARDS, CARD_COUNT, personOf, readCarried, carriedCount, pickPeople, cardFor } from '../postcard_train_cards.js';
+import { PEOPLE, CARDS, CARD_COUNT, STORY, LAST_CARDS, storiesTold, personOf, readCarried, carriedCount, pickPeople, cardFor } from '../postcard_train_cards.js';
 import { HOUSE_KINDS } from '../postcard_train_art.js';
 import { GAME, DEFAULTS, REST_ROUNDS, TRACK_MS, BEND, legOf, railsOf, onRoute, carAt, cardWords } from '../modules/postcard_train.js';
 
@@ -110,7 +110,7 @@ try {
   check('stars: three for the shortest, two up to half as far again, and never none', J([10, 11, 15, 16, 900].map((n) => T.starsFor(n, 10))) === '[3,2,2,1,1]');
 
   section('the postcards');
-  check(`eight people with six cards each, ${CARD_COUNT} in all, and a house of a different shape each`, PEOPLE.length === 8 && Object.values(CARDS).every((l) => l.length === 6)
+  check(`eight people with ${LAST_CARDS.length} stories of six cards each, ${CARD_COUNT} in all, and a house of a different shape each`, PEOPLE.length === 8 && Object.values(CARDS).every((l) => l.length === STORY * LAST_CARDS.length)
     && new Set(PEOPLE.map((p) => p.house)).size === 8 && PEOPLE.every((p) => HOUSE_KINDS.includes(p.house)));
   check('every card is from somebody on the line, never from the person it goes to, and no two say the same', Object.entries(CARDS).every(([to, l]) => l.every((c) => personOf(c.from) && c.from !== to))
     && new Set(Object.values(CARDS).flat().map((c) => c.text)).size === CARD_COUNT);
@@ -118,11 +118,13 @@ try {
     const long = Object.values(CARDS).flat().filter((c) => c.text.length > 125).map((c) => c.text);
     check('each is short enough to read while the train goes on (125 letters)', !long.length, long.join(' / '));
     let carried = readCarried({ olive: 'x', walt: 99, dot: -3 });
-    check('a saved count that makes no sense is put right', carried.olive === 0 && carried.walt === 6 && carried.dot === 0);
+    check('a saved count that makes no sense is put right', carried.olive === 0 && carried.walt === CARDS.walt.length && carried.dot === 0);
     carried = readCarried(null); let trips = 0;
     const rand = mulberry32(4);
-    while (carriedCount(carried) < CARD_COUNT && trips < 100) { trips++; for (const p of pickPeople(2, carried, rand)) if (cardFor(p, carried, rand).isNew) carried[p]++; }
-    check('the people with the most still to come go first, so easy trips carry every card in 24', trips === 24, String(trips));
+    let early = false;
+    while (carriedCount(carried) < CARD_COUNT && trips < 200) { trips++; const told = storiesTold(carried); for (const p of pickPeople(2, carried, rand)) if (cardFor(p, carried, rand).isNew) carried[p]++;
+      if (Object.values(carried).some((n) => n > (told + 1) * STORY + 1)) early = true; }
+    check('the people with the most still to come go first, so easy trips carry every card in 48, one story after the other', trips === 48 && !early, `${trips} ${early}`);
     check('after the last card an old one comes again', cardFor('dot', carried, rand).isNew === false && !!cardFor('dot', carried, rand).text);
   }
 
@@ -182,10 +184,19 @@ try {
     t.inst.destroy();
   }
   {
-    const nearly = Object.fromEntries(PEOPLE.map((p) => [p.id, 6])); nearly.dot = 5; nearly.pip = 5;
-    const t = mount({ saved: { carried: nearly, trips: 23 }, still: true });
-    t.pub('select'); for (let i = 0; i < 40 && t.probe().phase !== 'done'; i++) t.pub('select');
-    check('after the last of all the cards, the train gets one of its own', t.probe().finale && /cake/.test(t.host.querySelector('.pt-card').textContent) && t.state.get().sawEnd === true);
+    // The end of the first story, then the next trip begins the second; and the end of the second.
+    const upTo = (n) => ({ ...Object.fromEntries(PEOPLE.map((p) => [p.id, n])), dot: n - 1, pip: n - 1 });
+    const play = (u) => { u.pub('select'); for (let i = 0; i < 40 && u.probe().phase !== 'done'; i++) u.pub('select'); };
+    const one = mount({ saved: { carried: upTo(6), trips: 23 }, still: true }); play(one);
+    check('at the end of the first story, the train gets a card of its own', !!one.probe().finale && /There is cake/.test(one.host.querySelector('.pt-card').textContent) && one.state.get().sawEnd === 1);
+    check('and there is more to come, so nothing to start over yet', one.host.querySelector('[data-key="story"]') === null);
+    play(one); check('the next trip begins the second story', one.probe().phase === 'done' && !one.probe().finale && carriedCount(one.probe().carried) === PEOPLE.length * 6 + 2);
+    one.inst.destroy();
+    const old = mount({ saved: { carried: { ...upTo(7), dot: 6, pip: 6, olive: 6 }, sawEnd: true, trips: 30 }, still: true }); play(old);
+    check('somebody who saw the first ending before there was a second does not see it twice', old.probe().phase === 'done' && !old.probe().finale && old.probe().sawEnd === 1);
+    old.inst.destroy();
+    const t = mount({ saved: { carried: upTo(12), sawEnd: true, trips: 47 }, still: true }); play(t);
+    check('at the end of the second, another one', !!t.probe().finale && /blow your whistle/.test(t.host.querySelector('.pt-card').textContent) && t.state.get().sawEnd === 2);
     check('and the postcards can be started over', t.host.querySelector('[data-key="story"]') !== null);
     t.host.querySelector('[data-key="story"]').click();
     check('...which starts the count again', carriedCount(t.probe().carried) === 0 && t.probe().phase === 'done');
@@ -254,8 +265,8 @@ try {
     check('reading them is not carrying them', carriedCount(t.probe().carried) === 3 && t.probe().trips === 2);
     t.inst.destroy();
     const none = mount(); check('with none carried yet there is nothing to open', !none.host.querySelector('[data-key="cards"]')); none.inst.destroy();
-    const all = Object.fromEntries(PEOPLE.map((p) => [p.id, 6]));
-    const done = mount({ saved: { carried: all, sawEnd: true }, still: true });
+    const all = Object.fromEntries(PEOPLE.map((p) => [p.id, CARDS[p.id].length]));
+    const done = mount({ saved: { carried: all, sawEnd: 2 }, still: true });
     done.pub('select'); for (let i = 0; i < 40 && done.probe().phase !== 'done'; i++) done.pub('select');
     done.host.querySelector('[data-key="story"]').click();
     check('starting the postcards over keeps every one to read', carriedCount(done.probe().carried) === 0 && carriedCount(done.probe().kept) === CARD_COUNT && carriedCount(done.state.get().kept) === CARD_COUNT);
