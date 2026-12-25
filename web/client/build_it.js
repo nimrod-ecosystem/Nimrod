@@ -23,6 +23,7 @@
 // which is right). Levels: 1 two or three bricks, 2 three or four, 3 five or six, 4 seven to nine with plates and
 // brackets, 5 ten to twelve.
 
+import { standsAlone } from './brick_models.js';
 import { GRID, COLOURS, normalizeBuild, normalizePart, settle, worldBoxes, restingY, specOf } from './brick_builder.js';
 
 const C = (n) => COLOURS[(n - 1) % COLOURS.length];
@@ -80,6 +81,20 @@ export function targetBuild(t) {
 }
 /** The targets of a level, as builds. */
 export const targetsFor = (level) => (TARGETS[levelOf(level)] || TARGETS[1]).map(targetBuild);
+
+// ---- THE MODELS EVERY GAME SHARES (brick_models.js), AND A PERSON'S OWN (2026-12-25) ----------------------------------------
+export const FROM = Object.freeze(['levels', 'ours', 'own']);
+/** The most parts of a shared model this game deals: choosing one is a decision a part, and past 40 that is a long sitting. */
+export const MODEL_PARTS = Object.freeze([2, 40]);
+/**
+ * Models from the library as targets, fewest parts first. Only ones that stand with nothing held by its side: here parts are
+ * put down from above. Pure.
+ */
+export function modelTargets(models) {
+  return (models || []).map((m) => m.build).filter((b) => b.parts.length >= MODEL_PARTS[0] && b.parts.length <= MODEL_PARTS[1] && standsAlone(b))
+    .map((b) => normalizeBuild({ ...b, dowels: null, parts: b.parts.map(({ to: _to, ...p }) => p) }))
+    .sort((a, b) => a.parts.length - b.parts.length || a.name.localeCompare(b.name));
+}
 
 /** How this level is built: 'choose' or 'build' (`how`: 'level' follows the level). */
 export function modeFor(level, how = 'level') {

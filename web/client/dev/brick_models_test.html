@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>brick_models — models any game can use, plans an AI writes, and 3D files as bricks</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #show{display:grid;grid-template-columns:repeat(6,1fr);gap:8px} #show svg{width:100%;height:150px}
+</style>
+</head>
+<body>
+<h1>brick_models — models any game can use</h1>
+<p>Mike, 2026-12-25: <i>"It would be nice to get AI doing that as well ... make a shelf, make a chair, make a boat, make a
+house ... And then we could have those as like base models of the games."</i> No AI is asked here: a pretend one answers.</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="show"></div>
+
+<script type="module">
+import { GRID, COLOURS, MAX_PARTS, normalizeBuild, normalizePart, settle, worldBoxes, jointsOf, newBuild, exampleBuild } from '../brick_builder.js';
+import { mergeParts, toStl } from '../brick_merge.js';
+import { inventory, piecesHeld, dowelPlan } from '../brick_joints.js';
+import { BASE_IDS, KINDS, PLAN_EXAMPLE, PLAN_LONGEST, basePlan, readPlan, writePlan, planWords, fixWords, askForModel, holdUp, standsAlone, ownModels, modelsFor, modelById, modelSvg } from '../brick_models.js';
+import { SHAPE_SIZES, readStl, cellsOf, boxesFrom, modelFromStl } from '../brick_from_shape.js';
+import { FROM, LEVEL_IDS, LEVELS, modelTargets, targetsFor, choicesFor, buildOrder } from '../build_it.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+import { matchBuilds } from '../brick_builder.js';
+import '../modules/brickbuilder.js';
+import '../modules/buildit.js';
+
+const out = document.getElementById('results');
+let done = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? done++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => check('uncaught', false, e.error?.stack || e.message));
+window.addEventListener('unhandledrejection', (e) => check('unhandled', false, e.reason?.stack || String(e.reason)));
+const J = JSON.stringify;
+const until = async (f, ms = 3000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await new Promise((r) => setTimeout(r, 20)); } return !!f(); };
+function memState(saved = {}) {
+  let data = structuredClone(saved); const subs = new Set();
+  return { load: async () => data, get: () => structuredClone(data), set(p) { data = { ...data, ...structuredClone(p) }; for (const f of [...subs]) f(structuredClone(data)); },
+    subscribe(f) { subs.add(f); f(structuredClone(data)); return () => subs.delete(f); }, flush() {}, destroy() {} };
+}
+const stays = (b) => { const s = settle(b.parts); return s.every((p, i) => p.y === b.parts[i].y && (p.to || '') === (b.parts[i].to || '')); };
+const shares = (parts) => { const all = parts.flatMap((p) => worldBoxes(p).map((b) => ({ ...b, id: p.id }))); return all.some((a, i) => all.some((b, j) => j > i && a.id !== b.id && a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1 && a.z0 < b.z1 && b.z0 < a.z1)); };
+const cellsSet = (parts, colours = false) => { const s = new Set(); let lo = [1e9, 1e9, 1e9]; const cs = []; for (const p of parts) for (const b of worldBoxes(p)) for (let x = b.x0; x < b.x1; x += GRID) for (let y = b.y0; y < b.y1; y += GRID) for (let z = b.z0; z < b.z1; z += GRID) { cs.push([x, y, z]); lo = lo.map((v, k) => Math.min(v, [x, y, z][k])); } for (const c of cs) s.add(c.map((v, k) => (v - lo[k]) / GRID).join()); return s; };
+
+try {
+  section('our own models');
+  for (const id of BASE_IDS) {
+    const { build, problems } = readPlan(basePlan(id)); const m = modelById(`base-${id}`);
+    check(`${m.name}: no mistakes, stays as made, one piece, every brick fits a printer`, !problems.length && stays(build) && !shares(build.parts)
+      && piecesHeld(build, dowelPlan(build), true) === 1 && inventory(build, { bed: 256 }).rows.every((r) => r.fits), J([problems, piecesHeld(build, dowelPlan(build), true)]));
+  }
+  check('a chair, a shelf, a boat and a house are there, and every kind has a name', ['chair', 'shelf', 'boat', 'house'].every((k) => BASE_IDS.includes(k)) && modelsFor().every((m) => KINDS[m.kind]));
+  check('each is a copy: changing one changes nobody else\'s', (() => { const a = modelById('base-chair'); a.build.parts.pop(); return modelById('base-chair').build.parts.length === a.build.parts.length + 1; })());
+  check('its picture, from four sides', new Set([0, 1, 2, 3].map((side) => modelSvg(modelById('base-boat').build, { side }))).size === 4);
+  {
+    const mine = normalizeBuild({ ...exampleBuild('desk'), updated: 5 }); const row = { [`build_${mine.id}`]: mine, build_gone: null, open: 'x', build_e: newBuild() };
+    check('a person\'s own come first; deleted and empty ones do not', J(ownModels(row).map((m) => m.name)) === '["Desk"]' && modelsFor({ row })[0].own && modelsFor({ row }).length === BASE_IDS.length + 1);
+    check('by kind, and by id; an id that is gone is null', modelsFor({ kinds: ['travel'] }).length === 3 && modelById(mine.id, row).name === 'Desk' && modelById('nope', row) === null && modelById('base-nope') === null);
+  }
+
+  section('*** a plan, as an AI writes one ***');
+  {
+    const r = readPlan('Sure! Here is your bench:\n```\nname: Park bench\n- brick 0 0 0 1 2 2 2\nbrick 4, 0, 0, 1, 2, 2, 2\nBrick 0 2 0 5 1 2 #AA5500 // the seat\n```\nEnjoy!');
+    check('words, fences, dashes and commas round it are passed over', r.build?.name === 'Park bench' && r.build.parts.length === 3 && !r.problems.length, J(r));
+    check('its own color is kept', r.build.parts[2].colour === '#aa5500');
+    const bad = readPlan('brick 0 0 0 2 2 2 1\nbrick 1 1 1 2 2 2 1\nbrick 9 5 9 1 1 1 1\nbrick 0 0 a 1 1 1\nbrick 0.5 2 0 1 1 1\nbrick 5 0 0 0 1 1');
+    check('*** in the same space, floating, not a number, half a cell, no size: each left out, and said ***', bad.build.parts.length === 1 && bad.problems.length === 5, J(bad.problems));
+    check('...in words to give back', /same space/.test(fixWords(bad.problems)) && /touches nothing/.test(fixWords(bad.problems)));
+    check('no bricks at all: no model', readPlan('I cannot do that.').build === null && readPlan('').build === null && readPlan(null).problems.length === 1);
+    check('too long to fit: no model, and why', /1000 long/.test(readPlan('brick 0 0 0 1 1 1\nbrick 999 0 0 1 1 1').problems[0]));
+    check('more bricks than a model may have: the first of them', readPlan(Array.from({ length: MAX_PARTS + 5 }, (_, i) => `brick ${i % 40} 0 ${Math.floor(i / 40)} 1 1 1`).join('\n')).build.parts.length === MAX_PARTS);
+    const low = readPlan('brick -3 7 -2 1 1 1 1\nbrick -3 8 -2 1 1 1 2').build;
+    check('a plan that starts anywhere stands on the floor', low.parts[0].y === 0 && low.parts[1].y === GRID && low.parts[0].x === GRID);
+    const arm = readPlan('brick 0 0 0 1 4 1 1\nbrick 1 3 0 3 1 1 2\nbrick 3 1 0 1 2 1 3').build;
+    check('*** an arm held by its side, and something hanging from it, stay up ***', arm.parts.length === 3 && stays(arm) && arm.parts[1].y === 3 * GRID && arm.parts[2].y === GRID && !standsAlone(arm), J(arm.parts));
+    check('...and still do when saved and read again', stays(normalizeBuild(JSON.parse(J(arm)))));
+    check('what stands by itself is not held to anything', readPlan(PLAN_EXAMPLE).build.parts.every((p) => !p.to));
+    check('a model written as a plan reads back the same', BASE_IDS.every((id) => { const b = modelById(`base-${id}`).build; return matchBuilds(b.parts, readPlan(writePlan(b)).build.parts, { turns: false }).same; }));
+    check('...and one with thin parts says it cannot be', writePlan(exampleBuild('organizer')) === null);
+    const w = planWords('a rowing\n boat');
+    check('what an AI is told: the thing, the form, the rules; and its example has no mistake', /a rowing boat/.test(w) && w.includes(PLAN_EXAMPLE) && w.includes(`longer than ${PLAN_LONGEST}`) && !readPlan(PLAN_EXAMPLE).problems.length);
+  }
+
+  section('*** asking an AI (a pretend one) ***');
+  {
+    const says = (...answers) => { const asked = []; return { asked, chat: async (m) => { asked.push(structuredClone(m)); const a = answers[asked.length - 1]; return a == null ? { ok: false, reason: 'No AI answered.' } : { ok: true, text: a, model: 'pretend' }; } }; };
+    let ai = says(PLAN_EXAMPLE); let r = await askForModel(ai, 'a bench');
+    check('a good answer the first time: asked once', r.ok && r.build.parts.length === 3 && ai.asked.length === 1);
+    ai = says('brick 0 0 0 1 1 1\nbrick 5 5 5 1 1 1', PLAN_EXAMPLE); r = await askForModel(ai, 'a bench');
+    check('mistakes go back to it once, with what was wrong', r.ok && r.build.parts.length === 3 && !r.problems.length && ai.asked.length === 2 && /touches nothing/.test(ai.asked[1].at(-1).content));
+    ai = says('brick 0 0 0 1 1 1\nbrick 5 5 5 1 1 1', 'brick 0 0 0 1 1 1\nbrick 5 5 5 1 1 1\nbrick 7 7 7 1 1 1'); r = await askForModel(ai, 'x');
+    check('a worse second answer: the first is kept, and asked no more', r.ok && r.problems.length === 1 && ai.asked.length === 2);
+    r = await askForModel(says('No.', 'Still no.'), 'x'); check('no plan at all: said', !r.ok && /plan/.test(r.reason));
+    r = await askForModel(says(), 'x'); check('no AI there: its own reason', !r.ok && r.reason === 'No AI answered.');
+  }
+
+  section('*** a 3D file as bricks ***');
+  {
+    // Our own models as solid STL files, read back at their own size, are themselves again.
+    for (const id of ['chair', 'boat', 'house', 'dog']) {
+      const b = modelById(`base-${id}`).build; const m = mergeParts(b.parts); const long = Math.max(...m.size) / GRID;
+      const r = modelFromStl(toStl(m.tris, id), { cells: long, name: id });
+      const [a, c] = [cellsSet(b.parts), r.ok ? cellsSet(r.build.parts) : new Set()];
+      check(`${id}: out as one STL and back in, the same cells`, r.ok && a.size === c.size && [...a].every((k) => c.has(k)) && stays(r.build) && !shares(r.build.parts), J([a.size, c.size, r.reason]));
+    }
+    // A ball, by hand: about half of its box is ball, and the outline is round.
+    const tri = []; const P = (i, j) => { const a = (Math.PI * i) / 24; const b = (Math.PI * 2 * j) / 48; return [Math.sin(a) * Math.cos(b), Math.sin(a) * Math.sin(b), Math.cos(a)]; };
+    for (let i = 0; i < 24; i++) for (let j = 0; j < 48; j++) tri.push(...P(i, j), ...P(i + 1, j), ...P(i + 1, j + 1), ...P(i, j), ...P(i + 1, j + 1), ...P(i, j + 1));
+    const ball = Float64Array.from(tri); const got = cellsOf(ball, { cells: 12, fill: 0.5 }); const n = got.full.reduce((s, v) => s + v, 0) / 12 ** 3;
+    check('a ball fills about 52 cells in 100 of its box', Math.abs(n - Math.PI / 6) < 0.03 && J(got.N) === '[12,12,12]', String(n));
+    const boxes = boxesFrom(got); const vol = boxes.reduce((s, b) => s + b.w * b.h * b.d, 0);
+    check('its bricks cover each cell once, none longer than a printer takes', vol === got.full.reduce((s, v) => s + v, 0) && boxes.every((b) => Math.max(b.w, b.h, b.d) <= PLAN_LONGEST));
+    const big = modelFromStl(toStl(ball), { cells: 24 });
+    check('too many bricks: made smaller until it fits, and says its size', big.ok && big.build.parts.length <= MAX_PARTS && big.size[0] < 24, J([big.build?.parts.length, big.size]));
+    // A tall thin post, Z up: it stands up here, and its thin leg is not lost.
+    const post = (w, d, h) => { const c = (x, y, z) => [x * w, y * d, z * h]; const q = (a, b, e, f) => [...a, ...b, ...e, ...a, ...e, ...f]; return [q(c(0,0,0), c(0,1,0), c(1,1,0), c(1,0,0)), q(c(0,0,1), c(1,0,1), c(1,1,1), c(0,1,1)), q(c(0,0,0), c(1,0,0), c(1,0,1), c(0,0,1)), q(c(0,1,0), c(0,1,1), c(1,1,1), c(1,1,0)), q(c(0,0,0), c(0,0,1), c(0,1,1), c(0,1,0)), q(c(1,0,0), c(1,1,0), c(1,1,1), c(1,0,1))].flat(); };
+    const thin = modelFromStl(toStl(Float64Array.from(post(4, 4, 80))), { cells: 8 });
+    check('Z up in the file is up here, and a post half a brick thick is there', thin.ok && J(thin.size) === '[1,8,1]' && cellsSet(thin.build.parts).size === 8, J(thin.size));
+    const flat = post(10, 10, 10); let text = 'solid cube\n'; for (let o = 0; o < flat.length; o += 9) text += `facet normal 0 0 0\nouter loop\n${[0, 3, 6].map((k) => `vertex ${flat.slice(o + k, o + k + 3).map((v) => v.toExponential(6)).join(' ')}`).join('\n')}\nendloop\nendfacet\n`;
+    check('an STL written as text is read too', readStl(new TextEncoder().encode(`${text}endsolid cube`).buffer)?.length === 12 * 9);
+    check('anything else is not an STL, and says so', !modelFromStl(new TextEncoder().encode('{"not":"a shape"} and some more words').buffer).ok && readStl(new ArrayBuffer(5)) === null && !modelFromStl(null).ok);
+  }
+
+  section('*** the Brick builder ***');
+  {
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:700px;opacity:0;pointer-events:none'; document.body.append(host); applyTheme(host, 'default');
+    const shared = memState(); let answer; const asked = [];
+    const ai = { chat: (m, { signal }) => new Promise((res) => { asked.push(m); answer = (t) => res({ ok: true, text: t }); signal.addEventListener('abort', () => res({ ok: false, cancelled: true, reason: 'x' })); }) };
+    const inst = mountModule('brickbuilder', { mount: host, bus: createBus(), state: memState(), personId: null, instanceId: 'b', profileId: 'p', makeState: () => shared, ai });
+    await inst.init();
+    const p = () => inst.impl.__probe(); const press = (a) => host.querySelector(`[data-act="${a}"]`).click(); const q = (s) => host.querySelector(s);
+    check('one of our models is shown, and Next shows another', !!q('[data-ours] svg') && (() => { const a = q('[data-ours]').dataset.ours; press('oursNext'); return q('[data-ours]').dataset.ours !== a; })());
+    press('oursUse');
+    check('Start from this one: your own copy, saved', p().build.name === 'Table' && !p().build.id.startsWith('base') && ownModels(shared.get()).length === 1);
+    q('[data-plan]').value = `${PLAN_EXAMPLE}\nbrick 20 5 20 1 1 1 1`; press('askBuild');
+    check('*** another AI\'s answer, pasted: built, saved, and what was left out is said ***', p().build.name === 'A bench' && p().build.parts.length === 3 && ownModels(shared.get()).length === 2 && /Left out/.test(q('[data-ask-note]').textContent) && q('[data-plan]').value === '');
+    q('[data-plan]').value = 'Sorry, no.'; press('askBuild');
+    check('an answer with no bricks: nothing changes, and the words are kept', p().build.name === 'A bench' && /could not be built/.test(p().say) && q('[data-plan]').value === 'Sorry, no.');
+    press('askMine'); check('nothing is asked with nothing to build', asked.length === 0 && /Say what/.test(p().say));
+    q('[data-ask]').value = 'a tower'; press('askMine');
+    check('*** Ask my AI: asked, and the button stops it ***', await until(() => asked.length === 1) && q('[data-act="askMine"]').textContent === 'Stop asking' && /a tower/.test(asked[0][0].content));
+    press('askMine'); check('...stopped: the model on the board stays', await until(() => p().say === 'Stopped.') && p().build.name === 'A bench');
+    press('askMine'); await until(() => asked.length === 2); answer('name: A tower\nbrick 0 0 0 1 3 1 2');
+    check('...answered: it is on the board, and the one before is kept', await until(() => p().build.name === 'A tower') && ownModels(shared.get()).length === 3);
+    const chair = modelById('base-chair').build; const stl = new File([toStl(mergeParts(chair.parts).tris)], 'My chair.stl');
+    await inst.impl.__readFile(stl);
+    check('*** a 3D file opens as bricks ***', p().build.name === 'My chair' && p().build.parts.length > 5 && /mm/.test(p().say), p().say);
+    inst.destroy(); host.remove();
+  }
+
+  section('*** Build it, with models from the library ***');
+  {
+    const ours = modelTargets(modelsFor());
+    check(`ours that stand by themselves (${ours.map((b) => b.name).join(', ')}), fewest parts first`, ours.length >= 6 && ours.every((b, i, a) => standsAlone(b) && (!i || a[i - 1].parts.length <= b.parts.length)));
+    const bad = [];
+    for (const t of ours) {
+      let at = []; const order = buildOrder(t.parts);
+      for (let i = 0; i < order.length; i++) { const cs = choicesFor(t, at, 3, () => 0.4); const right = cs.filter((c) => c.right); if (cs.length !== 3 || right.length !== 1) { bad.push(`${t.name} ${i}`); break; } at = settle([...at, { ...right[0].part, id: `a${i}` }]); }
+      if (!matchBuilds(t.parts, at, { turns: false }).same) bad.push(t.name);
+    }
+    check('*** choosing the right part every time builds each of them ***', !bad.length, J(bad));
+    const go = async (cfg, row) => {
+      const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:700px;opacity:0;pointer-events:none'; document.body.append(host); applyTheme(host, 'default');
+      const st = memState(cfg);
+      const inst = mountModule('buildit', { mount: host, bus: createBus(), state: st, personId: null, instanceId: 'bi', profileId: 'p', makeState: () => memState(row) });
+      await inst.init(); await new Promise((r) => setTimeout(r, 60));
+      return { host, st, inst, name: () => inst.impl.__target().name, end() { inst.destroy(); host.remove(); } };
+    };
+    let g = await go({ from: 'ours' }); check('"Our bigger models" deals them', ours.some((b) => b.name === g.name()), g.name()); g.st.set({ from: 'levels' }); check('...and back to the level\'s', targetsFor(1).some((t) => t.name === g.name())); g.end();
+    const named = normalizeBuild({ ...readPlan(PLAN_EXAMPLE).build, name: 'Q" onx="1' });
+    g = await go({ from: 'own' }, { [`build_${named.id}`]: named }); check('"Models you made" deals yours', g.name() === named.name, g.name()); g.end();
+    g = await go({ from: 'own' }, {}); check('none of your own yet: the level\'s', targetsFor(1).some((t) => t.name === g.name())); g.end();
+    g = await go({ from: 'ours', how: 'build' }); check('built in the brick builder: its floor is big enough', g.inst.impl.__view().editor.get().floor.w >= g.inst.impl.__target().floor.w); g.end();
+  }
+
+  const show = document.getElementById('show'); applyTheme(show, 'default');
+  for (const m of modelsFor()) { const d = document.createElement('div'); d.innerHTML = `${m.name}${modelSvg(m.build)}`; show.append(d); }
+} catch (err) { check('threw', false, err.stack || String(err)); }
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS — ${done} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>

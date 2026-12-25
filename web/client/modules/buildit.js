@@ -40,7 +40,9 @@ import {
 } from '../game_start.js';
 import { GRID, buildSvg, matchBuilds, settle, newBuild } from '../brick_builder.js';
 import { mountBuilderView, handWords } from '../brick_builder_view.js';
-import { LEVELS, LEVEL_IDS, levelOf, targetsFor, modeFor, choicesFor, nextNeeded, buildOrder } from '../build_it.js';
+import { LEVELS, LEVEL_IDS, levelOf, targetsFor, modeFor, choicesFor, nextNeeded, buildOrder, FROM, modelTargets } from '../build_it.js';
+import { SHARED_KEY, modelsFor } from '../brick_models.js';
+import { esc } from '../quiz_flow.js';
 
 export const GAME = 'buildit';
 export const TITLE = 'Build it';
@@ -55,7 +57,7 @@ export const WORK_FLOOR = 6;
 export const VOICE = Object.freeze({ ...START_VOICE });
 
 export const DEFAULTS = Object.freeze({
-  autostart: false, autostartAlone: 'same', level: 1, how: 'level', colours: true, lightMs: 2000, sounds: true, buildPoints: 1,
+  autostart: false, autostartAlone: 'same', level: 1, from: 'levels', how: 'level', colours: true, lightMs: 2000, sounds: true, buildPoints: 1,
   // Row 2.107: your Music folder, else the quiet hum (game_music_host.js; the header argues the default).
   music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicVolume: 0.3,
 });
@@ -64,6 +66,13 @@ const SETTINGS = [
   { key: 'level', label: 'Level', kind: 'choice', default: 1, level: 'essential',
     options: LEVEL_IDS.map((n) => ({ value: n, label: `${LEVELS[n].label}: ${LEVELS[n].parts[0]} to ${LEVELS[n].parts[1]} parts` })),
     note: 'Starts with the next model.' },
+  { key: 'from', label: 'What there is to build', kind: 'choice', default: 'levels', level: 'essential',
+    options: [
+      { value: 'levels', label: 'The models made for each level' },
+      { value: 'ours', label: 'Our bigger models: a chair, a train, a lighthouse' },
+      { value: 'own', label: 'Models you made in the Brick builder' },
+    ],
+    note: 'With the last two, the level says only how you build. A model with parts held by their sides is left out.' },
   { key: 'how', label: 'How you build', kind: 'choice', default: 'level', level: 'essential',
     options: [
       { value: 'level', label: 'As the level says (choose at Easy and Gentle, build from Medium)' },
@@ -138,6 +147,7 @@ registerModule(
     const doc = mount.ownerDocument || (typeof document !== 'undefined' ? document : null);
     // Row 2.107: the music follows the play watch exactly (being played: on; paused, rested, hidden: off).
     let musicHost = null;
+    let shared = null;         // the person's own models (brick_models.js), read only while they are what is built
     let cfg = { ...DEFAULTS };
     let started = false, dead = false, hidden = false, idle = true, armed = false;
     const plays = createPlayWatch(bus, ctx, { onChange: (s) => { musicHost?.follow(s === 'play' && !hidden && !dead); } });
@@ -182,8 +192,17 @@ registerModule(
       try { state?.set?.({ stats }); } catch { /* fine */ }
     }
 
+    /** Your own models are read the first time they are wanted; the next deal after they arrive has them. */
+    function readOwn() {
+      if (cfg.from !== 'own' || shared || typeof ctx.makeState !== 'function') return;
+      try { shared = ctx.makeState(SHARED_KEY); } catch { shared = null; return; }
+      Promise.resolve(shared?.load?.()).catch(() => { /* offline: the level's own models */ })
+        .then(() => { if (!dead && cfg.from === 'own' && !attempt.length && !view?.editor.get().parts.length && phase === 'play') loadTarget(); });
+    }
     function loadTarget() {
-      targets = targetsFor(level);
+      readOwn();
+      const got = cfg.from === 'levels' ? [] : modelTargets(modelsFor({ row: shared?.get?.() || null }).filter((m) => m.own === (cfg.from === 'own')));
+      targets = got.length ? got : targetsFor(level);      // none of your own yet: the level's
       ti = ((ti % targets.length) + targets.length) % targets.length;
       target = targets[ti];
       mode = modeFor(level, cfg.how);
@@ -213,7 +232,7 @@ registerModule(
       const first = nextNeeded(target, [], { colours: cfg.colours !== false });
       view = mountBuilderView(workEl, {
         doc,
-        build: newBuild({ name: target.name, floorCells: WORK_FLOOR }),
+        build: newBuild({ name: target.name, floorCells: Math.max(WORK_FLOOR, target.floor.w / GRID, target.floor.d / GRID) }),
         hand: first ? { part: first.part, w: first.w, l: first.l, h: first.h, rot: first.rot, colour: first.colour } : undefined,
         hide: ['floor+', 'floor-'],
         extraHtml: '<div class="bb-row" data-group="help"><button type="button" class="bb-btn" data-act="nextPart">Give me the next part</button></div>',
@@ -376,7 +395,7 @@ registerModule(
         const key = JSON.stringify([target?.id, attempt.length, choices.map((c) => [c.tried, c.part.id, c.part.x, c.part.z, c.part.colour, c.part.w, c.part.h]), lit, phase]);
         if (key !== drawnChoices) {
           if (phase === 'built') {
-            workEl.innerHTML = `<div class="bi-choices"><div class="bi-choice" data-done role="img" aria-label="${target.name}, built">${buildSvg(attempt, { floor: target.floor, title: `${target.name}, built` })}</div></div>`;
+            workEl.innerHTML = `<div class="bi-choices"><div class="bi-choice" data-done role="img" aria-label="${esc(target.name)}, built">${buildSvg(attempt, { floor: target.floor, title: `${target.name}, built` })}</div></div>`;
           } else {
             workEl.innerHTML = `<div class="bi-choices" role="group" aria-label="Which part goes next?">${choices.map((c, i) => {
               const pic = buildSvg([...attempt, { ...c.part, id: 'next' }], { floor: target.floor, focus: 'next', title: `Choice ${i + 1}` });
@@ -404,11 +423,12 @@ registerModule(
       for (const k of Object.keys(DEFAULTS)) if (v[k] !== undefined) next[k] = v[k];
       next.level = levelOf(next.level);
       if (!['level', 'choose', 'build'].includes(next.how)) next.how = 'level';
+      if (!FROM.includes(next.from)) next.from = 'levels';
       if (v.ownScore !== undefined) next.ownScore = v.ownScore;
       const was = cfg;
       cfg = next;
       try { musicHost?.apply(next, was); } catch { /* quiet */ }
-      const changedGame = was.level !== next.level || was.how !== next.how || was.colours !== next.colours;
+      const changedGame = was.level !== next.level || was.how !== next.how || was.from !== next.from || was.colours !== next.colours;
       if (changedGame) { level = next.level; ti = 0; loadTarget(); }
       else if (was.lightMs !== next.lightMs) { if (mode === 'choose') { lit = lightStep() > 0 ? Math.max(0, lit) : lit; armLight(); } render(); }
       else render();
@@ -441,6 +461,7 @@ registerModule(
         cfg = { ...DEFAULTS };
         for (const k of Object.keys(DEFAULTS)) if (first[k] !== undefined) cfg[k] = first[k];
         cfg.level = levelOf(cfg.level);
+        if (!FROM.includes(cfg.from)) cfg.from = 'levels';
         if (first.ownScore !== undefined) cfg.ownScore = first.ownScore;
         level = cfg.level;
         // Row 2.107: the music, on the speaker arbiter (media tier, music group), as every game's.
@@ -481,6 +502,7 @@ registerModule(
         try { plays.destroy(); } catch { /* gone */ }
         try { tones?.destroy(); } catch { /* gone */ } tones = null;
         try { score?.destroy(); } catch { /* gone */ } score = null;
+        try { shared?.destroy?.(); } catch { /* gone */ } shared = null;
         try { ledger?.destroy?.(); } catch { /* gone */ } ledger = null;
         mount.innerHTML = '';
       },

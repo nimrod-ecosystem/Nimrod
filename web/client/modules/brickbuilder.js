@@ -24,6 +24,11 @@
 // a practical few, every joined hole, or your own), and the whole model as one STL (../brick_merge.js). Each says what
 // it cannot do: a piece bigger than the build plate, a hole a dowel cannot share, pieces that are not joined.
 //
+// *** AN AI BUILDS TOO (2026-12-25). *** Mike: "It would be nice to get AI doing that as well." Say what to build, and the AI
+// set up on this device (ai.js: one on the person's own computer, or their own key) writes a plan; or copy the question, put it
+// to any AI in its own app, and paste its answer, which needs nothing set up. Both are read and checked by brick_models.js, and
+// become an ordinary model here. A 3D file (STL) opens as bricks (brick_from_shape.js). Nothing is asked of an AI until the press.
+//
 // HARD-CODED, argued: the folder's name "Brick models" (inside Data, beside the person's other exports; a new
 // SUBFOLDERS kind of its own was argued against -- nothing reads it on another device yet, and Data's README already
 // says "things you export"). The delete press asks twice within DELETE_MS (5 s): nothing waits on the second press --
@@ -36,12 +41,14 @@ import {
 import { mountBuilderView } from '../brick_builder_view.js';
 import { dowelPlan, dowelFits, piecesHeld, inventory, inventoryText, fitsBed } from '../brick_joints.js';
 import { mergeParts, toStl } from '../brick_merge.js';
+import { SHARED_KEY, BUILD_PREFIX, modelsFor, modelById, modelSvg, readPlan, planWords, askForModel } from '../brick_models.js';
+import { SHAPE_SIZES, modelFromStl } from '../brick_from_shape.js';
+import { createAI } from '../ai.js';
 import { SUBFOLDERS, kindFolder, allowAgain, subfolder, handleStore } from '../user_folders.js';
 
 export const TYPE = 'brickbuilder';
 export const TITLE = 'Brick builder';
-export const SHARED_KEY = 'brick_builder';
-export const BUILD_PREFIX = 'build_';
+export { SHARED_KEY, BUILD_PREFIX };
 export const FOLDER_NAME = 'Brick models';
 export const DELETE_MS = 5000;
 
@@ -49,12 +56,12 @@ export const DELETE_MS = 5000;
 // 256 is the default because it is the plate Nimrod's own parts are printed on.
 const BEDS = [180, 220, 256, 300, 350];
 const FLOORS = [8, 12, 16, 24, 32];
-export const DEFAULTS = Object.freeze({ floorCells: FLOOR_CELLS, sockets: true, sides: true, bedMm: 256, joined: 'filled' });
+export const DEFAULTS = Object.freeze({ floorCells: FLOOR_CELLS, sockets: true, sides: true, bedMm: 256, joined: 'filled', shapeCells: 12 });
 /** The settings in a stored row, each one of its choices. Pure. */
 export function readConfig(v) {
   const pick = (list, x, d) => (list.includes(Number(x)) ? Number(x) : d);
   return { floorCells: pick(FLOORS, v?.floorCells, DEFAULTS.floorCells), sockets: v?.sockets !== false, sides: v?.sides !== false,
-    bedMm: pick(BEDS, v?.bedMm, DEFAULTS.bedMm), joined: v?.joined === 'open' ? 'open' : 'filled' };
+    bedMm: pick(BEDS, v?.bedMm, DEFAULTS.bedMm), joined: v?.joined === 'open' ? 'open' : 'filled', shapeCells: pick(SHAPE_SIZES, v?.shapeCells, DEFAULTS.shapeCells) };
 }
 const SETTINGS = [
   { key: 'floorCells', label: 'A new model starts on a floor of', kind: 'choice', default: FLOOR_CELLS, level: 'essential',
@@ -69,6 +76,8 @@ const SETTINGS = [
   { key: 'joined', label: 'In one solid object, joined holes are', kind: 'choice', default: DEFAULTS.joined, level: 'standard',
     options: [{ value: 'filled', label: 'Filled in' }, { value: 'open', label: 'Left open' }],
     note: 'Filled in is stronger. Holes on the outside stay open either way, so other parts still join on.' },
+  { key: 'shapeCells', label: 'A 3D file opened as bricks is', kind: 'choice', default: DEFAULTS.shapeCells, level: 'standard',
+    options: SHAPE_SIZES.map((n) => ({ value: n, label: `${n} bricks long (${n * GRID} mm)` })), note: 'Longer keeps more of its shape, and takes more bricks.' },
 ];
 
 /** The saved models in a shared row, newest first: [{ id, name, parts, ... }]. Pure. */
@@ -115,6 +124,9 @@ registerModule(
     let holeAt = 0;             // the one the buttons act on
     let printed = { key: '', plan: null, inv: null };
     let lastSaved = '';
+    const ours = modelsFor();   // the models anybody can start from (brick_models.js)
+    let oursAt = 0;
+    let asking = null;          // an AI is being asked: how to cancel it
     const offs = [];
     const now = () => (typeof ctx.now === 'function' ? ctx.now() : Date.now());
     const doc = mount.ownerDocument || (typeof document !== 'undefined' ? document : null);
@@ -163,8 +175,15 @@ registerModule(
       + `${btn('modelPrev', '◀ Previous')}${btn('modelNext', 'Next ▶')}${btn('modelNew', 'New model')}${btn('modelCopy', 'Make a copy')}`
       + `${btn('modelDelete', 'Delete this model')}</div>`
       + `<div class="bb-row" data-group="start"><p class="bb-lab">Start from</p>${Object.entries(EXAMPLE_LABELS).map(([k, v]) => btn(`example:${k}`, esc(v))).join('')}</div>`
+      + `<div class="bb-row" data-group="ours"><p class="bb-lab">Our models</p><div data-ours style="flex:0 0 140px;height:120px"></div>`
+      + `${btn('oursPrev', '◀ Previous')}${btn('oursNext', 'Next ▶')}${btn('oursUse', 'Start from this one')}</div>`
+      + '<div class="bb-row" data-group="ask"><p class="bb-lab">Let an AI build it</p>'
+      + '<label class="bb-own" style="flex:1 1 100%">Build <input type="text" data-ask maxlength="200" style="flex:1;min-width:0" placeholder="a rowing boat"></label>'
+      + `${btn('askMine', 'Ask my AI')}${btn('askCopy', 'Copy the question for another AI')}`
+      + '<label class="bb-own" style="flex:1 1 100%">Its answer <textarea data-plan rows="3" style="flex:1;min-width:0;font:inherit;color:inherit;background:var(--surface);border:2px solid var(--bb-edge);border-radius:10px" placeholder="Paste it here"></textarea></label>'
+      + `${btn('askBuild', 'Build from the answer')}<p data-ask-note style="flex-basis:100%;margin:0"></p></div>`
       + `<div class="bb-row" data-group="files"><p class="bb-lab">Files</p>${btn('toFolder', 'Save to my Nimrod folder')}${btn('openFile', 'Open a file')}`
-      + '<input type="file" accept=".json,application/json" data-file hidden></div>';
+      + '<input type="file" accept=".json,.stl,application/json,model/stl" data-file hidden></div>';
 
     function syncExtra() {
       if (!view) return;
@@ -180,7 +199,57 @@ registerModule(
         del.textContent = deleteArmed > now() ? 'Press again to delete it' : 'Delete this model';
       }
       syncPrint(b);
+      syncOurs();
       view.render();
+    }
+
+    // ---- our models, and asking an AI --------------------------------------------------------------------------
+    function syncOurs() {
+      const el = view.el.querySelector('[data-ours]'); const m = ours[oursAt];
+      if (el.dataset.ours !== m.id) {
+        el.dataset.ours = m.id;
+        el.innerHTML = modelSvg(m.build, { sockets: false });
+        el.firstChild.style.cssText = 'width:100%;height:100%';
+      }
+      view.el.querySelector('[data-act="askMine"]').textContent = asking ? 'Stop asking' : 'Ask my AI';
+    }
+    const wanted = () => view.el.querySelector('[data-ask]').value.trim();
+    function askNote(problems = []) {
+      view.el.querySelector('[data-ask-note]').textContent = problems.length ? `Left out: ${problems.slice(0, 4).join(' ')}${problems.length > 4 ? ` And ${problems.length - 4} more.` : ''}` : '';
+    }
+    /** A model an AI or a file made, opened as the person's own. */
+    function openMade(b, words, problems = []) {
+      openBuild(b, { isNew: true });
+      askNote(problems);
+      view.tell(`${b.name}: ${count(b.parts.length, 'part')}. ${words}`);
+      return true;
+    }
+    async function askMine() {
+      if (asking) { asking.abort(); return; }
+      if (!wanted()) { view.tell('Say what to build first.'); view.el.querySelector('[data-ask]').focus(); return; }
+      const mine = asking = new AbortController();
+      const before = open;
+      syncOurs();
+      askNote();
+      view.tell('Asking your AI. An AI on your own computer can take several minutes. You can keep building.');
+      let r;
+      try { r = await askForModel(ctx.ai || createAI(), wanted(), { signal: mine.signal }); } catch (err) { console.error('brick builder: ask', err); r = { ok: false, reason: 'That did not work.' }; }
+      asking = null;
+      if (dead) return;
+      syncOurs();
+      if (!r.ok) { view.tell(r.cancelled ? 'Stopped.' : `${r.reason} You can copy the question for another AI instead.`); return; }
+      // What was on the board is kept already, unless it was empty.
+      openMade(r.build, open === before ? 'It is your own model now.' : 'Your other model is saved too.', r.problems);
+    }
+    async function askCopy() {
+      try { await navigator.clipboard.writeText(planWords(wanted())); view.tell('Copied. Paste it to any AI, then paste its answer here.'); } catch { view.tell('This browser would not let it be copied.'); }
+    }
+    function askBuild() {
+      const el = view.el.querySelector('[data-plan]');
+      const { build, problems } = readPlan(el.value, { name: wanted() || freshName() });
+      if (!build) { askNote(); view.tell(`That could not be built. ${problems[0]}`); return false; }
+      el.value = '';
+      return openMade(build, 'It is your own model now.', problems);
     }
 
     // ---- what to print, and the dowels ------------------------------------------------------------------------
@@ -318,6 +387,11 @@ registerModule(
     }
     async function readFile(file) {
       try {
+        if (/\.stl$/i.test(file.name)) {
+          const got = modelFromStl(await file.arrayBuffer(), { cells: cfg.shapeCells, name: file.name.replace(/\.stl$/i, ''), colour: view.editor.hand().colour });
+          if (!got.ok) { view.tell(got.reason); return false; }
+          return openMade(got.build, `It is ${got.size.map((n) => n * GRID).join(' × ')} mm.${got.left ? ' Small pieces that did not touch the rest are left out.' : ''}`);
+        }
         const b = fromFile(await file.text());
         if (!b) { view.tell('That file is not a model of Nimrod parts.'); return false; }
         openBuild({ ...b, name: cleanName(b.name) }, { isNew: true });
@@ -379,6 +453,16 @@ registerModule(
         view.tell(`${b.name}, from big pieces: ${b.parts.length} parts. It is your own model now.`);
         return true;
       }
+      if (act === 'oursPrev' || act === 'oursNext') {
+        oursAt = (oursAt + (act === 'oursNext' ? 1 : -1) + ours.length) % ours.length;
+        syncOurs();
+        view.tell(`${ours[oursAt].name}, ${count(ours[oursAt].build.parts.length, 'part')}.`);
+        return true;
+      }
+      if (act === 'oursUse') return openMade({ ...modelById(ours[oursAt].id).build, id: null }, 'It is your own model now.');
+      if (act === 'askMine') { askMine(); return true; }
+      if (act === 'askCopy') { askCopy(); return true; }
+      if (act === 'askBuild') return askBuild();
       if (act === 'toFolder') { toFolder(); return true; }
       if (act === 'openFile') { view.el.querySelector('[data-file]')?.click(); return true; }
       return false;
@@ -429,6 +513,7 @@ registerModule(
       onHide() { try { (shared || state)?.flush?.(); } catch { /* fine */ } },
       destroy() {
         dead = true;
+        asking?.abort();
         for (const off of offs.splice(0)) { try { off(); } catch { /* gone */ } }
         try { (shared || state)?.flush?.(); } catch { /* fine */ }
         try { shared?.destroy?.(); } catch { /* fine */ }
