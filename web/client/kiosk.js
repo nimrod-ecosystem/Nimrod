@@ -214,6 +214,7 @@ import { createDeviceStore } from './starting_defaults.js';
 import { flashLimitFrom, FLASH_LIMIT_DEFAULT, flashLimitFieldWith, minFlashPeriodMs } from './flash_limit.js';
 import { FLASH_WARNING_FIELD, FLASH_WARNING_KEY, shouldWarn, flashSeen, markFlashSeen, showFlashWarning } from './flash_warning.js';   // row 2.124
 import { deviceId, deviceName } from './device_id.js';   // 2026-10-25: ring one screen
+import { provideSettings, entriesFrom } from './settings_index.js';   // (row 2.771) the menu's rows as one list
 import { MIC_KEY, micField, refreshMics, knownMics, openMicTester } from './mic_choice.js';   // 2026-10-26: which microphone
 // Hiding a panel can mute or pause it (ad7dc49): a per-panel setting, asked once when a person hides one.
 import { createHideSound, WHEN_HIDDEN_FIELD, HIDE_ASK_TIMEOUT_FIELD, makesSound, whenHiddenDefault } from './hide_sound.js';
@@ -2450,7 +2451,7 @@ export async function mountKiosk(root, {
         if (!e.follows() || e.view.subjectId() === id) continue;
         // An open list is somebody part way through a choice. A press on another panel leaves it when it is that panel's own
         // setting; a list of the screen's (Colours, on the landing) stays, and so does every list when a switch only passes.
-        if (e.view.page()) { if (!pressed || e.view.tab() !== 'module') continue; e.view.closePage(); }
+        if (e.view.page()) { if (!pressed || e.view.tab() !== 'module' || !['module', 'instance', null].includes(e.view.scope())) continue; e.view.closePage(); }
         e.view.setSubject(id);
       } catch (err) { console.error('kiosk: settings panel, follow', err); }
     }
@@ -4824,7 +4825,8 @@ export async function mountKiosk(root, {
   // person chose, which the search compares against and the level row shows.
   let menuQuery = '';
   const storedComplexity = () => (settings.get() || {}).complexity || 'standard';
-  const complexity = () => (menuQuery ? 'advanced' : storedComplexity());
+  let readingAll = false;   // (row 2.771) the settings being read as a list: every row there is, whatever the menu shows
+  const complexity = () => (menuQuery || readingAll ? 'advanced' : storedComplexity());
   // *** THE MENU IS ABOUT THE SAME PANEL THE BAR AND THE RING ARE ABOUT. ***
   //
   // These three read `focusedRec()` now. They used to read `layout ? null : stageRec`, which is
@@ -4976,7 +4978,9 @@ export async function mountKiosk(root, {
     // (2026-10-02: with a LEVEL chosen in "Settings for", the first tab is that level's -- "This screen".)
     { id: 'module', label: (() => {
       const lv = menuLevel();
-      if (lv !== 'instance') return levelTitle(lv);
+      // (row 2.771) At a step of the path the first tab holds what that level keeps of its own.
+      if (lv === 'module') return levelTitle(lv);
+      if (lv !== 'instance') return 'Look and layout';
       const pc = menuPiece();
       if (pc) return pc.label;
       const r = menuSubjectRec(); return r ? (r.title || r.type) : 'This panel';
@@ -5037,9 +5041,11 @@ export async function mountKiosk(root, {
       return [arr.stageRec()].filter(Boolean);
     } catch { return []; }
   }
+  // (row 2.771) The panel (or piece) the menu is about: the last one chosen, which a step of the path leaves alone. Read as kept,
+  // never through `subjectId`: that asks for the path, and the path asks this.
+  const menuTargetId = () => { try { return menuView()?.contextId?.() || null; } catch { return null; } };
   function menuSubjectRec() {
-    let id = null;
-    try { id = menuView()?.subjectId?.() || null; } catch { id = null; }
+    const id = menuTargetId();
     // (2026-10-02: a piece of the room is not a panel: no panel rows -- `menuPiece` has its own.)
     if (isPieceSubject(id)) return null;
     if (id) { const r = menuPanelRecs().find((x) => x.id === id); if (r) return r; }
@@ -5052,8 +5058,7 @@ export async function mountKiosk(root, {
   // room's own rows), written where edit mode writes them. One set of rows, reached two ways.
   const isPieceSubject = (id) => typeof id === 'string' && id.startsWith(ROOM_PIECE_PREFIX);
   function menuPiece() {
-    let id = null;
-    try { id = menuView()?.subjectId?.() || null; } catch { id = null; }
+    const id = menuTargetId();
     if (!isPieceSubject(id)) return null;
     try { return arr.pieceTarget?.(id) || null; } catch { return null; }
   }
@@ -5139,7 +5144,7 @@ export async function mountKiosk(root, {
   }
   const panelName = (r) => (r ? (r.title || r.type) : 'this panel');
   function levelName(lv) {
-    if (lv === 'module') return moduleLevelName(focusedRec());
+    if (lv === 'module') return moduleLevelName(menuSubjectRec() || focusedRec());
     if (lv === 'dashboard') return 'this dashboard';
     if (lv === 'screen') return 'this screen';
     if (lv === 'device') return 'this device';
@@ -5162,6 +5167,115 @@ export async function mountKiosk(root, {
     for (const r of recs) if (!f || r.id !== f.id) out.push(panel(r));
     return out;
   }
+  // *** THE PATH AT THE TOP OF THE MENU (row 2.771, 2026-12-24; settings.js `path`). *** Mike: "at the top you can have like who
+  // you're applying it to ... have like the tree up there ... maybe it defaults to account, and then you switch it down".
+  //     Your account › <the person> › This device › This screen › This dashboard › Every Photos › This Photos
+  // Widest first, a tree read from its trunk. "Your account" shows EVERY setting, and is where the menu opens. FOR opening on
+  // the account's own rows alone, as the words say: nothing for anybody else could be changed by mistake. AGAINST, and it
+  // decides it: hardly a row is stored for the account today, so the menu would open on a nearly empty page. The other steps
+  // show that step's rows, on every tab; what a level keeps of its own (theme, panel backgrounds, a module's settings) is on
+  // the first tab, as "Settings for" has shown it since 2026-10-02.
+  // Not at "Just the essentials", for the reason above: "Settings for" steps the panels only.
+  function menuPath() {
+    if (storedComplexity() === 'essential') return [];
+    const pc = menuPiece();
+    const rec = pc ? null : menuSubjectRec();
+    // (A page with no panel to be about, like Modules, has the path too: "Your account" stands for itself there.)
+    const id = focusedTargetNow()?.id || rec?.id || pc?.id || 'every-setting';
+    const has = new Set(levelsHere());
+    const step = (scope, label, always = has.has(scope)) => ({ id: `${LEVEL_PREFIX}${scope}`, scope, label, always });
+    const about = pc ? pc.label : rec ? (rec.title || rec.type) : '';
+    return [
+      // (Pressed, it is about the panel the path is about; stepped to, about the selected one.)
+      { id, crumb: menuTargetId() || id, scope: null, label: 'Your account', note: 'Every setting there is' },
+      step('person', levelTitle('person')),
+      step('device', 'This device'),
+      step('screen', 'This screen'),
+      ...(dashDistinct() ? [step('dashboard', 'This dashboard')] : []),
+      ...(rec ? [step('module', `Every ${about}`, true)] : []),
+      ...(about ? [step('instance', pc ? about : `This ${about}`, true)] : []),
+    ];
+  }
+  const menuNames = () => {
+    const pc = menuPiece();
+    const r = pc ? null : menuSubjectRec();
+    return { person: whoState?.name || '', module: pc ? pc.label : r ? (r.title || r.type) : '' };
+  };
+  // WHO EACH ROW IS FOR: where its value is KEPT, read from the write path of each slot (whoItems, fields, extras,
+  // screenItems below). A slot's rows are one scope but for the ids here.
+  const DEVICE_ROW_IDS = new Set(['restart-open', `set:${ALL_SOUND_ROW}`, 'speaker-test', 'mic-test', 'user-folders', 'go-desktop',
+    'screen-lock', 'screen-lock-pin', 'screen-lock-state', 'set:screenRelockHours']);
+  const ACCOUNT_ROW_IDS = new Set(['claude-page', 'search-page', 'reviews-page']);
+  const PERSON_ROW_IDS = new Set(['history-place', 'game', 'controls', 'activity']);
+  const SCREEN_WHO_IDS = new Set(['who-pick', 'who-none', 'screen-players', ...PLAY_AS_FIELDS.map((f) => `set:${f.key}`),
+    ...VOICE_OPEN_FIELDS.map((f) => `set:${f.key}`), 'set:booksOpen']);
+  const CHOICE_ROW_IDS = new Set([`set:${CHOOSE_MODE_KEY}`, `set:${BAR_SCAN_FIELD.key}`, `set:${BETA_KEY}`]);
+  const LEVEL_LOOK_IDS = new Set(['set:theme', 'set:panelSurface']);
+  const LOOK_ROW_IDS = new Set([...LEVEL_LOOK_IDS, 'set:panelGap', ...SCENE_KEYS.map((k) => `set:${k}`)]);
+  function rowScope(slot, it) {
+    const id = String(it.id || '');
+    if (slot === 'fields') {
+      const lv = menuLevel();
+      if (lv !== 'instance') return lv;
+      const rec = menuSubjectRec();
+      if (!rec || !it.field || id.startsWith('turn:')) return 'instance';
+      // A panel on the shared setup writes to it, so the change is for every panel of its kind (shared_settings.js).
+      try {
+        if (rec.state?.hasShared?.() && (rec.state.get() || {})[SETUP_FROM_KEY] !== 'panel'
+          && shareableKeys(rec.instance.manifest).has(it.key)) return 'module';
+      } catch { /* its own */ }
+      return 'instance';
+    }
+    if (slot === 'who') {
+      if (id.startsWith('ck:') || id === 'speech-checker-own') return 'account';
+      if (SCREEN_WHO_IDS.has(id)) return 'screen';
+      return CHOICE_ROW_IDS.has(id) && !menuPerson() ? 'screen' : 'person';
+    }
+    if (DEVICE_ROW_IDS.has(id)) return 'device';
+    if (ACCOUNT_ROW_IDS.has(id)) return 'account';
+    if (PERSON_ROW_IDS.has(id)) return 'person';
+    if (LOOK_ROW_IDS.has(id)) {   // `lookWrite`'s own rule
+      const from = resolveLevel(id.slice(4), levelLayers(), { from: 'person', order: LOOK_ORDER }).at;
+      if ((from === 'person' || id === 'set:panelSurface') && typeof lookRow()?.set === 'function') return 'person';
+      return dashDistinct() ? 'dashboard' : 'screen';
+    }
+    if (dashDistinct() && ['edit-view', 'scene-editor', 'edit-room', 'edit-background', `set:${BAR_PLACE_FIELD.key}`].includes(id)) return 'dashboard';
+    return 'screen';
+  }
+  // *** "THIS SCREEN" AND "PEOPLE", IN SECTIONS (row 2.771). *** This screen had become where anything without a place went: 49 rows
+  // at "Everything", do not disturb and calls and editing and folders under one heading that said "Screen". Same tab, same rows,
+  // same ids, so nothing anybody learned to find has moved to another tab; each now sits under a heading that names it. `rank`
+  // is the order down the tab (settings.js rowsOf); a row not named here keeps the one it had.
+  const SECTIONS = {
+    screen: [
+      { rank: 1, id: 'dashboards-head', label: 'Dashboards and editing',
+        has: /^(edit-view|scene-editor|dashboard-map|set:(dashboard|edit|nestLive).*)$/ },
+      { rank: 1.5, id: 'games-rules-head', label: 'Games and lessons', has: /^(game|lesson-topics|reviews-page|set:wordLevel)$/ },
+      { rank: 2.2, id: 'dnd-head', label: 'Do not disturb', has: /^set:dnd/ },
+      { rank: 2.3, id: 'calls-head', label: 'Calls', has: /^set:call/ },
+      { rank: 2.4, id: 'follow-head', label: 'Watching along from another screen', has: /^set:(letFollow|follow.*)$/ },
+      { rank: 2.5, id: 'folders-head', label: 'Files and folders', has: /^(user-folders|set:backupSource)$/ },
+      { rank: 2.6, has: /^(recovery-head|set:(on|graceMs|rebootWindowMs|quietBelow|pickUpVersions))$/ },
+      { rank: 3.5, has: /^(beta-head|set:showBeta)$/ },
+    ],
+    people: [
+      { rank: 0.5, has: /^(games-start-head|person:(start|kid|wordLevel))$/ },
+      { rank: 0.7, id: 'history-head', label: 'Scores and history', has: /^history-place$/ },
+    ],
+  };
+  const SECTION_HEADS = Object.entries(SECTIONS).flatMap(([tab, list]) => list.filter((s) => s.id)
+    .map((s) => ({ kind: 'heading', id: s.id, label: s.label, tab, rank: s.rank - 0.01 })));   // just above its own rows
+  /** A slot's rows: each with who it is for and its section. */
+  const placed = (slot, rows) => (rows || []).map((it) => {
+    if (!it) return it;
+    const sec = (SECTIONS[it.tab] || []).find((s) => s.has.test(String(it.id || '')));
+    const out = sec ? { ...it, rank: sec.rank } : { ...it };
+    if (it.kind === 'heading') return out;
+    out.scope = it.scope || rowScope(slot, it);
+    // A look row here says what is in force; at a step of the path that level's own row for it is on the first tab.
+    if (slot === 'screen' && LEVEL_LOOK_IDS.has(it.id)) out.notAtLevel = true;
+    return out;
+  });
   // Where each level's row is written. The dashboard's is the showing dashboard's own doc.
   function levelWriter(lv) {
     if (lv === 'dashboard') return (k, v) => themeDoc().set({ [k]: v });
@@ -5243,7 +5357,7 @@ export async function mountKiosk(root, {
     const t = MENU_TAB.module(0);
     const tag = (rows) => rows.map((it) => ({ ...it, ...t }));
     if (lv === 'module') {
-      const rec = focusedRec();
+      const rec = menuSubjectRec() || focusedRec();
       if (!rec) return [{ kind: 'item', id: 'level-none', disabled: true, label: 'No panel selected', ...t }];
       const name = panelName(rec);
       const sounds = makesSound({ instanceId: rec.id, audio, manifest: rec.instance.manifest });
@@ -5264,6 +5378,8 @@ export async function mountKiosk(root, {
       ]);
     }
     const order = levelsHere();
+    // (row 2.771) A step the path offers for its rows on the other tabs, that keeps no look of its own here (a page's menu).
+    if (!order.includes(lv)) return [];
     const rows = levelFieldItems(LEVEL_LOOK_FIELDS(), {
       level: lv, order, layers: () => levelLayers(), complexity: complexity(), labels: levelLabels(),
       idPrefix: `level:${lv}:`, defaultLabel: 'the default',
@@ -8418,6 +8534,7 @@ export async function mountKiosk(root, {
     // setting at that level from then on (the screen's row, `menuKept`: settings_fields.js keepFields).
     search: {
       query: () => menuQuery,
+      set: (q) => { menuQuery = String(q == null ? '' : q).trim(); },
       clear: () => { menuQuery = ''; },
       level: () => storedComplexity(),
       keep: (key) => {
@@ -8428,6 +8545,8 @@ export async function mountKiosk(root, {
     },
     // (2026-10-02: the panels AND the levels -- `levelSubjects` argues the order.)
     subjects: () => levelSubjects(),
+    path: () => menuPath(),
+    scopeNames: () => menuNames(),
     // (2026-10-02: the selected STOP -- a piece of the room included, `focusedTargetNow`.)
     defaultSubject: () => focusedTargetNow()?.id || null,
     // A different subject closes the Layout list.
@@ -8440,7 +8559,9 @@ export async function mountKiosk(root, {
     // back as it closes (settings.js); with the Modules library standing in a panel's place, the library
     // still holds the scan, so it is taken again here (this hook runs after that).
     // (2026-10-02: and the device's fonts and looks are read again next time -- a file added meanwhile shows.)
-    onClose: () => { offWhoAvatars(); layoutOpen = false; deviceLookRead = null; menuQuery = '';   // row 2.94: the search ends with the menu if (libOpen && !torn) holdLibraryScan(true);
+    onClose: () => { offWhoAvatars(); layoutOpen = false; deviceLookRead = null; menuQuery = '';   // row 2.94: the search ends with the menu
+      // (row 2.771) This sat at the end of the comment above since 2026-10-17, so the library lost the scan when the menu closed.
+      if (libOpen && !torn) holdLibraryScan(true);
       // A call notice or a hosted call keeps the scan it had (the menu's close gives the router back).
       if (callScanHeld && !torn) holdCallScan(true); },
     // The menu's own Home row opens the same picker rather than navigating, so there are not
@@ -9089,6 +9210,17 @@ export async function mountKiosk(root, {
     return out;
   }
   const plainSlot = (f) => (...a) => (plainMenu() ? (f(...a) || []).map(plainRow).filter(Boolean) : f(...a));
+  // (row 2.771) Who each row is for and its section, over every slot as it now is - the lock's rows too - so the ⚙ menu and
+  // every panel of it agree.
+  {
+    const own = { fields: menuOptions.fields, whoItems: menuOptions.whoItems, screenItems: menuOptions.screenItems, extras: menuOptions.extras };
+    Object.assign(menuOptions, {
+      fields: () => placed('fields', own.fields()),
+      whoItems: () => placed('who', own.whoItems()),
+      screenItems: () => [...SECTION_HEADS, ...placed('screen', own.screenItems())],
+      extras: () => placed('extras', own.extras()),
+    });
+  }
   // THE DASHBOARD'S OWN SETTINGS (row 2.770), at the end of every tab, only on a page and only for somebody signed in who has a dashboard:
   // the one showing, or for a module or a Home that is only being tried, the one the page says is theirs (`personHost.dashboardId`).
   const dashboardId = () => (!embedded ? null : realRow ? profileId : personHost?.dashboardId || null);
@@ -9126,11 +9258,21 @@ export async function mountKiosk(root, {
         || (all || []).find((s) => s && !String(s.id || '').startsWith(LEVEL_PREFIX));
       return one ? [one] : [];
     },
+    // (row 2.771) A page shows the path without the steps that are about a panel: whose, and where, are what it can answer.
+    path: () => menuOptions.path().filter((s) => !plainMenu() || !['module', 'instance'].includes(s.scope)),
     fields: plainSlot(menuOptions.fields), whoItems: plainSlot(menuOptions.whoItems), screenItems: plainSlot(menuOptions.screenItems),
     extras: () => (plainMenu() ? [...plainSlot(menuOptions.extras)(), allSettingsRow()] : menuOptions.extras()),
     onClose: () => { menuAll = false; menuOptions.onClose(); },
   };
   const menu = mountSettings(kioskEl.querySelector(':scope > [data-settings]'), plainMenuOptions);
+  // (row 2.771) THE SETTINGS, READ AS A LIST, by Nimrod's AI (nimrod_ai.js): every row there is at "Everything", as set now.
+  // Read at the question, never kept. Not while the screen is locked: the lock keeps the account's and the computer's back.
+  offsScreen.push(provideSettings(() => {
+    if (torn || screenLocked()) return { entries: [] };
+    readingAll = true;
+    try { return { entries: entriesFrom(menu.readRows(), { tabs: MENU_TAB_DEFS() }), names: menuNames() }; }
+    finally { readingAll = false; }
+  }));
   // Every repaint the screen asks of the ⚙ menu (a name arriving, a voice changing...) reaches the panels too.
   {
     const ownRefresh = menu.refresh;
@@ -9221,15 +9363,15 @@ export async function mountKiosk(root, {
     view = mountSettings(host, {
       ...o,
       person: as(o.person), subject: as(o.subject), tabs: as(o.tabs), startTab: as(o.startTab),
-      subjects: as(o.subjects), onSubject: as(o.onSubject),
+      subjects: as(o.subjects), onSubject: as(o.onSubject), path: as(o.path), scopeNames: as(o.scopeNames),
       whoItems: rows(o.whoItems), screenItems: rows(o.screenItems), fields: rows(o.fields), extras: rows(o.extras),
       // It starts on the selected panel, as ⚙ does - but never on ITSELF (a Settings panel's own rows are the
       // panel's box and background, not what somebody opened it for): the next subject instead.
       defaultSubject: () => inView(view, () => {
         const want = o.defaultSubject?.() || null;
         if (want && want !== instanceId) return want;
-        const list = (o.subjects?.() || []).filter((s) => s && s.id && s.id !== instanceId);
-        return list[0]?.id || null;
+        const list = (o.subjects?.() || []).filter((s) => s && s.id && s.id !== instanceId && !String(s.id).startsWith(LEVEL_PREFIX));
+        return list[0]?.id || want;
       }),
       pages,
       asPanel: true, inline: true, includeHome: false, fullscreenTarget: null,

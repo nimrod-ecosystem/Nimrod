@@ -5395,7 +5395,7 @@ const toTab = (m, id) => {
 
     // ---- (2) FONT AND COLOUR LOOK ON THIS DEVICE ----
     gk.menu.setSubject('level:device');
-    check('(setup) "Settings for: This device"', gk.menu.tabs()[0]?.label === 'This device', JSON.stringify(gk.menu.tabs()[0]));
+    check('(setup) "Settings for: This device"', gk.menu.tabs()[0]?.label === 'Look and layout', JSON.stringify(gk.menu.tabs()[0]));
     check('*** nothing on this device: "Font on this device" is shown DIMMED, saying why ***',
       await settled(() => row('uf:font')?.disabled === true && /no fonts on this device yet/.test(row('uf:font')?.hint || ''), 4000),
       JSON.stringify(row('uf:font')));

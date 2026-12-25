@@ -142,9 +142,6 @@
   .st-top-btn:focus-visible { outline: 3px solid var(--focus, var(--accent, currentColor)); outline-offset: 2px; }
   /* The bar says the page's name, so the page does not say it again. */
   .st-top ~ .st-page > .st-head:first-child { display: none; }
-  /* In Point and click the tab buttons say which tab this is; "Tab: ... press for the next" is a switch's stop (it stays in Step through). */
-  .st-panel[data-mode="point"] > .st-top ~ .st-list .st-item[data-id="tabs"] { display: none; }
-  .st-top ~ .st-list .st-item[data-id="set:menuSearch"] .st-hint { display: none; }
 }
 /* WITH THE WHOLE WINDOW (settings.js `takeWindow`): a docked menu in the browser's top layer. `!important`: a page that docks the menu
  * places its box and sizes its panel itself (kiosk.css `.k-embed`), and here neither holds. */
@@ -347,6 +344,71 @@
   font-weight: 700;
 }
 .st-tab:focus-visible { outline: 3px solid var(--focus, var(--accent, currentColor)); outline-offset: 2px; }
+
+/* ---- 2026-12-24 (row 2.771): THE SEARCH BOX AND THE PATH (settings.js `findBox`, `pathHTML`). Tokens with keyword fallbacks only.
+ * In Point and click the strips stand for their rows ("Settings for: ...", "Tab: ..."), so the top of the menu is four short lines and
+ * not two thirds of it; the strip wears the cursor when it is on the row. In Step through the rows are drawn, as a switch needs. ---- */
+.st-find { display: flex; align-items: center; gap: 10px; margin: 0 0 clamp(6px, 1vmin, 10px); }
+.st-find[hidden], .st-panel:has(> .st-list[hidden]) > .st-find { display: none; }
+.st-find-name { flex: none; font-weight: 700; }
+.st-find .st-find-in {   /* two classes: over .sf-search, whichever sheet comes last */
+  flex: 1 1 auto;
+  min-width: 0;
+  box-sizing: border-box;
+  min-height: 44px;
+  font: inherit;
+  font-size: max(16px, 1rem);      /* under 16px a phone zooms the page when the box is touched */
+  padding: 6px 12px;
+  border: 2px solid var(--border, currentColor);
+  border-radius: 999px;
+  background: var(--surface, Canvas);
+  color: var(--text, CanvasText);
+}
+.st-find .st-find-in::placeholder { color: var(--text-muted, GrayText); opacity: 1; }
+.st-find .st-find-in:focus { outline: 3px solid var(--focus, var(--accent, currentColor)); outline-offset: 1px; }
+.st-find.on .st-find-in { border-color: var(--link, currentColor); box-shadow: 0 0 0 3px var(--link, currentColor); }
+.st-find-said { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.st-list .st-item[data-id="set:menuSearch"], .st-list .st-item[data-id="set:menuSearch"] + .st-edit { display: none; }
+
+.st-path { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 2px; padding: 0 clamp(2px, 0.6vmin, 6px) 4px; }
+.st-path-name { flex: 1 1 100%; font-size: clamp(0.78rem, 1.5vmin, 0.95rem); }   /* full strength: a see-through menu has the page behind it (menu_contrast_test) */
+.st-step { display: inline-flex; align-items: center; min-width: 0; }
+.st-path-to { padding: 0 2px; }
+.st-crumb, .st-path-more {
+  font: inherit;
+  font-size: clamp(0.85rem, 1.8vmin, 1.05rem);
+  min-height: 44px;
+  min-width: 44px;
+  max-width: 100%;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text, CanvasText);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.st-crumb:hover, .st-path-more { border-color: var(--border, currentColor); }
+.st-path-more { background: var(--surface-alt, Canvas); margin-left: 8px; }
+.st-crumb.on { background: var(--link, CanvasText); border-color: var(--link, CanvasText); color: var(--bg, Canvas); font-weight: 700; }
+.st-crumb:focus-visible, .st-path-more:focus-visible { outline: 3px solid var(--focus, var(--accent, currentColor)); outline-offset: 2px; }
+.st-panel[data-mode="point"] .st-item[data-id="tabs"],
+.st-panel[data-mode="point"] .st-item[data-id="subject-pick"]:has(+ .st-path) { display: none; }
+.st-panel[data-mode="point"] .st-item.on[data-id="tabs"] + .st-tabs,
+.st-panel[data-mode="point"] .st-item.on[data-id="subject-pick"] + .st-path {
+  outline: 3px solid var(--link, currentColor);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+/* The level row, over its own buttons: a caption, not a row as big as they are. */
+.st-panel[data-mode="point"] .st-item[data-id="set:complexity"]:has(+ .st-ctl) { padding: 2px clamp(6px, 1vmin, 10px); font-size: clamp(0.78rem, 1.5vmin, 0.95rem); }
+.st-panel[data-mode="point"] .st-item[data-id="set:complexity"]:has(+ .st-ctl):not(.on) { background: none; }
+.st-panel[data-mode="point"] .st-item[data-id="set:complexity"]:has(+ .st-ctl) .st-hint { display: none; }
+/* Who a row is for: small, and never by colour alone (it is words). */
+.st-for { font-size: 0.8em; font-weight: 400; letter-spacing: 0; text-transform: none; color: inherit; }
+.st-for::before { content: "\00a0 · "; }
+.st-label > .st-for { display: block; }
+.st-label > .st-for::before { content: none; }
 
 /* ---- 2026-10-02: A ROW THAT OPENS A LIST (a long choice, a picture) says so before it is pressed, with
  * the "…" the menu already uses for "Layout: …" and "More…". Text, not colour, so it reads in every

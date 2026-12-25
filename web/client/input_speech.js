@@ -65,10 +65,11 @@
 // cheap, reviewable, translatable, and cannot surprise anybody. It also degrades honestly: an
 // unrecognised phrase does NOTHING, visibly, rather than doing its best guess.
 
-import { verbTopic } from './actions.js';
+import { verbTopic, MENU_TAB_TOPIC } from './actions.js';
 import { createSoundChannel } from './output_channels.js';
 import { heardOverScreen } from './screen_speech.js';
 import { dndFor, DND_COMMAND_TOPIC } from './dnd.js';
+import { settingAskFor } from './settings_index.js';
 import { intercomAskFor, INTERCOM_ASK_TOPIC, INTERCOM_CALLER_END_TOPIC } from './intercom_ask.js';
 
 export const SPEECH_DEVICE = 'speech';
@@ -2463,6 +2464,16 @@ export function attachSpeech(input, {
         report({ text, verb: null, woke: w.woke, dnd: { ...dn } });
         confirmed('dnd');
         publish(DND_COMMAND_TOPIC, { ...dn, text, ...(detail && detail.speaker ? { speaker: detail.speaker } : {}) });
+        return;
+      }
+      // THE SETTINGS, SEARCHED (row 2.771, settings_index.js `settingAskFor`): "search settings for bedtime". Free words, so
+      // read as a sentence like the two around it, and only when said to the screen. The menu opens on what it finds.
+      const st = toScreen ? settingAskFor(rawRest(text, w)) : null;
+      if (st !== null) {
+        closeWindow('command');   // one wake, one command
+        report({ text, verb: null, woke: w.woke, settings: st });
+        confirmed('settings');
+        publish(MENU_TAB_TOPIC, { find: st, text });
         return;
       }
       // THE INTERCOM (note IB 2, intercom_ask.js `intercomAskFor`): "request intercom with <name>", "end intercom". A

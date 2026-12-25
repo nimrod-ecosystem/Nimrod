@@ -403,7 +403,7 @@ export const BUILTIN_ACTIONS = Object.freeze([
     name: 'setting', args: '<setting id>', help: 'open the settings menu on that one setting (an id from the settings listed here)',
     check: (arg) => settingById(String(arg || '').trim())?.id || null,
     describe: (id) => `Show the setting “${settingById(id)?.label || id}”`,
-    run: (id, env) => env?.publish?.(GUIDE_TOPICS.menuTab, { row: id }),
+    run: (id, env) => env?.publish?.(GUIDE_TOPICS.menuTab, { row: id, label: settingById(id)?.label || '' }),
   }),
   Object.freeze({
     name: 'page', args: `<${SETTINGS_PAGES.join('|')}>`, help: 'show that page in the settings panel',

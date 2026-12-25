@@ -1482,7 +1482,7 @@ section('*** SEARCH (row 2.94, Mike via chat CG 3: "one search that finds any se
   check('*** a query: rows from EVERY tab whose words have it, no tab row, then "Clear the search" ***',
     vis().includes('set:loud') && !vis().includes('set:theme') && !vis().includes('tabs') && vis().includes('search-clear')
       && vis().indexOf('search-clear') < vis().indexOf('close'), vis().join(','));
-  check('...and it says how many it found', /1 setting for “loud”/.test(m.visibleItems().find((i) => i.id === 'search-head')?.label || ''));
+  check('...and it says how many it found (row 2.771: “Volume” too, which means the same)', /2 settings for “loud”/.test(m.visibleItems().find((i) => i.id === 'search-head')?.label || ''));
   q = 'warm'; m.refresh();
   check('what a row is set to counts as its words ("warm" finds Theme: Warm)', vis().includes('set:theme'));
   q = 'pictures fade'; m.refresh();

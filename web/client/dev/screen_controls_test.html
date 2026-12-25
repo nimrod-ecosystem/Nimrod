@@ -450,19 +450,36 @@ const USER = 'screenctl-' + Math.floor(Math.random() * 1e6);
         lv[0] === 'screen' && lv[1] === 'device' && lv.length <= 3 && !lv.includes('account'), lv.join());
       kiosk.menu.open();
       const subj = () => kiosk.menu.visibleItems()[0];
-      const n = lv.length + 2;
-      check('*** the row above the tabs is a stop now, with the levels after the panel ***',
+      const n = lv.length + 3;   // every setting, each level, every Photos, this Photos
+      check('*** the row above the tabs is a stop, and the path is behind it (row 2.771) ***',
         subj().id === 'subject-pick' && !subj().disabled && new RegExp(`1 of ${n}`).test(subj().hint || ''), J(subj()));
       const steps = [];
       for (let i = 0; i < n; i += 1) { steps.push(kiosk.menu.subjectId()); kiosk.menu.focusRow('subject-pick'); kiosk.menu.select(); }
-      check('...this panel, every Photos panel, then each level outward', steps.slice(1).join() === ['module', ...lv].map((x) => `level:${x}`).join(), steps.join());
-      check('...and round again to the panel', kiosk.menu.subjectId() === steps[0]);
+      check('...every setting, then from the widest to this panel', steps.slice(1).join() === [...[...lv].reverse(), 'module', 'instance'].map((x) => `level:${x}`).join(), steps.join());
+      check('...and round again to every setting', kiosk.menu.subjectId() === steps[0]);
+      // (row 2.771) WHO EACH ROW IS FOR. A row nobody gave a scope would be missing from every step of the path.
+      const real = kiosk.menu.readRows().filter((i) => i.kind === 'item' && !['*top', '*end'].includes(i.tab));
+      check('*** every row of the real menu says who it is for ***', real.length > 60 && real.every((i) => !!i.scope), real.filter((i) => !i.scope).map((i) => i.id).join());
+      for (const s of kiosk.menu.path().filter((x) => x.scope)) {
+        kiosk.menu.setSubject(s.id);
+        const seen = kiosk.menu.tabs().flatMap((t) => { kiosk.menu.showTab(t.id); return kiosk.menu.visibleItems(); })
+          .filter((i) => i.kind === 'item' && !['*top', '*end'].includes(i.tab));
+        check(`...and "${s.label}" shows its own rows and nobody else's, on every tab`, seen.length > 0 && seen.every((i) => i.scope === s.scope),
+          seen.filter((i) => i.scope !== s.scope).map((i) => `${i.id}:${i.scope}`).join());
+      }
+      kiosk.menu.find('where is game data saved');
+      check('*** a search finds a setting whatever step is showing, by a sentence, and says whose it is ***',
+        kiosk.menu.visibleItems().some((i) => i.id === 'history-place' && /People/.test(i.forNote || '')), J(kiosk.menu.visibleItems().map((i) => i.id)));
+      check('...the box holds the words, and the cursor is on the first one found',
+        root.querySelector('[data-find]')?.value === 'where is game data saved' && !['set:menuSearch', 'tabs'].includes(kiosk.menu.focusId()));
+      kiosk.menu.find('');
+      kiosk.menu.setSubject(steps[0]);
 
       kiosk.menu.setSubject('level:device');
       kiosk.menu.showTab('module');
       const rowOf = (id) => kiosk.menu.items().find((i) => i.id === id);
       check('*** at "This device": the first tab is that level, its Colours follows the default ***',
-        kiosk.menu.tabs()[0].label === 'This device' && /^Following: the default/.test(rowOf('level:device:theme')?.hint || ''), J(rowOf('level:device:theme')));
+        kiosk.menu.tabs()[0].label === 'Look and layout' && /^Following: the default/.test(rowOf('level:device:theme')?.hint || ''), J(rowOf('level:device:theme')));
       // 2026-10-02 (choice_picker.js): Follow + twelve themes is a LIST by default; Back leaves it unchanged.
       kiosk.menu.focusRow('level:device:theme'); kiosk.menu.select();
       check('*** at a level, Colours opens the theme list (point and click is the default) ***',
