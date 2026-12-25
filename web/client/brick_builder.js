@@ -793,10 +793,11 @@ export function buildSvg(parts, { floor = null, cursor = null, ghost = null, foc
     const road = roads.get(b.pid);
     if (road) body += road;
     const lines = isoGridLines(b).map(([a, c]) => isoPath([a, c]).replace(/Z$/, '')).join('');
-    if (lines) body += `<path d="${lines}" fill="none" stroke="black" stroke-opacity="0.2" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
+    if (lines) body += `<path d="${lines}" fill="none" stroke="black" stroke-opacity="0.1" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     if (sockets && b.sockets.length) body += `<path data-sockets="${b.sockets.length}" d="${b.sockets.map((s) => isoPath(isoSocketPts(s))).join('')}" fill="black" fill-opacity="0.35" pointer-events="none"/>`;
+    // Where a piece ENDS is far darker than the 40 mm lines across it: Mike took those for the joins between pieces (2026-12-25).
     for (const [, pts] of faceList(b)) {
-      body += `<path d="${isoPath(pts)}" fill="none" stroke="black" stroke-opacity="${b.ghost ? 0.8 : 0.45}" stroke-width="${b.ghost ? 2 : 1.5}"`
+      body += `<path d="${isoPath(pts)}" fill="none" stroke="black" stroke-opacity="0.8" stroke-width="2"`
         + `${b.ghost ? ' stroke-dasharray="4 3"' : ''} stroke-linejoin="round" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     }
     body += '</g>';
@@ -826,12 +827,14 @@ export function buildSvg(parts, { floor = null, cursor = null, ghost = null, foc
 }
 
 /**
- * The tops of road pieces, drawn: part id -> SVG. Asphalt inside a curb of the piece's own color, a dashed line down the lane that
- * joins up with the road beside it, and a sign on a marked space: an arrow, a star, a question mark, or how many stars it is worth.
+ * The tops of road pieces, drawn: part id -> SVG. Asphalt inside a curb of the piece's own color, joined up with the road beside it, and
+ * on each 40 mm cell a pad of its own, since each one is a space to land on whichever piece it is part of (Mike, 2026-12-25: "every 40
+ * millimeter square that's on the road would be like a space that you step on when you roll"). On that, a sign on a marked space: an arrow, a star, a
+ * question mark, or how many stars it is worth.
  * A DRAWING AND NOT A SHADER (shader_view.js): those are a moving picture on a canvas of its own, and a model is one SVG that has
  * to turn, print and sit in a room. The signs are shapes as well as colors, so they do not depend on seeing the color.
  */
-const ASPHALT = '#3d4148'; const PAINT = '#f4efe0'; const CURB = 5;     // CURB mm: a rim that still shows on a board 12 cells wide
+const ASPHALT = '#3d4148'; const PAD = '#737a85'; const PAINT = '#f4efe0'; const CURB = 5;     // CURB mm: a rim that still shows on a board 12 cells wide
 function roadTops(parts) {
   const out = new Map();
   const cells = roadCells(parts);
@@ -843,7 +846,8 @@ function roadTops(parts) {
     const m = GRID / 2 - CURB; const e = GRID / 2;
     let s = `<path data-road="" d="${top(c, [[-m, -m], [m, -m], [m, m], [-m, m]])}`;
     for (const [dx, dz] of joins) s += top(c, dx ? [[dx * m, -m], [dx * e, -m], [dx * e, m], [dx * m, m]] : [[-m, dz * m], [m, dz * m], [m, dz * e], [-m, dz * e]]);
-    s += `" fill="${ASPHALT}"/>`;
+    const q = 12;      // half the pad, mm: wide enough for a sign, with asphalt showing between one pad and the next
+    s += `" fill="${ASPHALT}"/><path data-pad="" d="${top(c, [[-q, -q], [q, -q], [q, q], [-q, q]])}" fill="${PAD}" stroke="${PAINT}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`;
     const at = isoProject((c.x + 0.5) * GRID, c.y, (c.z + 0.5) * GRID).map(fmt);
     if (c.space === 'start') {
       const [ax, az] = ROAD_WAYS[c.rot]; const p = (f, r) => [ax * f - az * r, az * f + ax * r];
@@ -853,8 +857,6 @@ function roadTops(parts) {
       s += `<path data-space="bonus" d="${top(c, star)}" fill="#ffd45e"/>`;
     } else if (c.space || c.stars) {
       s += `<text data-space="${c.space || `stars-${c.stars}`}" x="${at[0]}" y="${at[1]}" dy=".36em" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="${c.stars ? 17 : 24}" fill="${c.stars ? '#ffd45e' : PAINT}">${c.stars ? `${c.stars}★` : '?'}</text>`;
-    } else {
-      s += `<path d="${joins.map(([dx, dz]) => [[4, 9], [15, 20]].map(([a, z]) => top(c, dx ? [[dx * a, -1.2], [dx * z, -1.2], [dx * z, 1.2], [dx * a, 1.2]] : [[-1.2, dz * a], [1.2, dz * a], [1.2, dz * z], [-1.2, dz * z]])).join('')).join('')}" fill="${PAINT}"/>`;
     }
     out.set(c.pid, `${out.get(c.pid) || '<g data-top="road" pointer-events="none">'}${s}`);
   }

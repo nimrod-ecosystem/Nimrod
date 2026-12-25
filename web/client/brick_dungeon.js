@@ -14,7 +14,8 @@ import { GRID, newId, normalizeBuild, heightAt } from './brick_builder.js';
 import { cutRuns, basePlates, settleOrder, mapRows } from './brick_board.js';
 
 // One letter a cell:  # wall   P pillar   . floor   D doorway   > the way in   o a stand   x the middle of the stands   $ the prize
-const FLOOR = '#8b8d86'; const WALL = '#565b63'; const WOOD = '#8a6040';
+// The floor is sand and the walls are slate, so which is up and which is down can be told at a glance: both gray, it could not.
+const FLOOR = '#c9b78f'; const WALL = '#565b63'; const WOOD = '#8a6040';
 const MARKS = Object.freeze({ D: [5, WOOD], '>': [5, 'theme1'], o: [10, 'theme3'], x: [5, 'theme4'], $: [5, 'theme5'] });   // [thick mm, color]
 const LETTERS = '#P.D>ox$';
 

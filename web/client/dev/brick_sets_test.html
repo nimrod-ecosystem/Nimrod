@@ -67,18 +67,19 @@ try {
     const box = (id) => J(mergeParts(setBuild(id).parts).size);
     check('spice rack 320 x 240 x 120, desk organizer 240 x 160 x 80, boxes 320 x 160 x 320', box('spice') === '[320,240,120]' && box('desk') === '[240,160,80]' && box('boxes') === '[320,160,320]', J([box('spice'), box('desk'), box('boxes')]));
     check('the open boxes are sizes the CAD side has made', ['spice', 'desk', 'boxes'].every((id) => setBuild(id).parts.every((p) => p.part !== 'box4' || ['80,80,40', '80,80,80', '160,160,160'].includes([p.w, p.l, p.h].join()))));
+    check('*** nothing stands in the middle of the front, and the two halves are still joined at the back ***', !setBuild('shelf').parts.some((p) => p.part === 'brick' && p.w === 80 && p.z > 40) && setBuild('shelf').parts.filter((p) => p.w === 80).length === 2);
     check('two of the same set are two models', setBuild('shelf').id !== setBuild('shelf').id && setBuild('sofa') === null);
   }
 
   section('*** the steps ***');
   {
     const b = setBuild('shelf'); const plan = dowelPlan(b); const steps = buildSteps(b, plan);
-    check('the shelf: five steps, from the bottom up', steps.length === 5 && J(steps.map((s) => s.ids.length)) === '[2,6,2,6,2]', J(steps.map((s) => s.ids.length)));
+    check('the shelf: five steps, from the bottom up', steps.length === 5 && J(steps.map((s) => s.ids.length)) === '[2,5,2,5,2]', J(steps.map((s) => s.ids.length)));
     check('*** every piece is in one step, and the dowels add up to the list ***', new Set(steps.flatMap((s) => s.ids)).size === b.parts.length && steps.reduce((n, s) => n + s.dowels, 0) === plan.on.size);
-    check('...said plainly', steps[0].words === 'Start with: 2 × Baseplate, 160 × 160 × 10 mm.' && /^Push 8 dowels into the marked holes\. Then press on: 4 × Brick, 40 × 40 × 120 mm, 2 × Brick, 80 × 40 × 120 mm\.$/.test(steps[1].words), J(steps.slice(0, 2).map((s) => s.words)));
+    check('...said plainly', steps[0].words === 'Start with: 2 × Baseplate, 160 × 160 × 10 mm.' && /^Push 6 dowels into the marked holes\. Then press on: 4 × Brick, 40 × 40 × 120 mm, 1 × Brick, 80 × 40 × 120 mm\.$/.test(steps[1].words), J(steps.slice(0, 2).map((s) => s.words)));
     check('...the marked holes are in pieces already there', steps.every((s, k) => s.holes.every((h) => steps.slice(0, k).some((q) => q.ids.includes(h.pid)))));
     const p0 = stepPictures(b, steps, 0), p1 = stepPictures(b, steps, 1); const vb = (s) => /viewBox="[^"]*"/.exec(s)[0];
-    check('the first step has no holes to show; after that, the holes and how it looks', p0.before === null && (p1.before.match(/data-joint=/g) || []).length === 8 && !!p1.after);
+    check('the first step has no holes to show; after that, the holes and how it looks', p0.before === null && (p1.before.match(/data-joint=/g) || []).length === 6 && !!p1.after);
     const d = setBuild('desk'); const ds = buildSteps(d); const dp = stepPictures(d, ds, 0);
     check('*** pieces joined side to side in one step have their holes marked too ***', ds.length === 1 && ds[0].sides.length === ds[0].dowels && (dp.join.match(/data-joint=/g) || []).length === ds[0].dowels && !dp.before, J([ds.length, ds[0].words]));
     check('nothing moves from one picture to the next', vb(p0.after) === vb(p1.after) && vb(p1.before) === vb(p1.after));
@@ -98,10 +99,10 @@ try {
     const q = (s) => host.querySelector(s); const say = () => q('[data-say]').textContent;
     check('no steps for an empty model', q('[data-group="steps"]').hidden);
     q('[data-act="set:shelf"]').click();
-    check('*** A shelf: opened as your own, with its pieces, dowels and what it is for said ***', /Shelf: 18 pieces and 32 dowels\./.test(say()) && /32 × Dowel/.test(q('[data-print]').textContent), say());
+    check('*** A shelf: opened as your own, with its pieces, dowels and what it is for said ***', /Shelf: 16 pieces and 24 dowels\./.test(say()) && /24 × Dowel/.test(q('[data-print]').textContent), say());
     check('the first step is there', /Step 1 of 5\. Start with/.test(q('[data-step-words]').textContent) && q('[data-act="stepPrev"]').disabled && q('[data-step-pics]').children.length === 1);
     q('[data-act="stepNext"]').click();
-    check('Step ▶: the next, said aloud too, with two pictures', /Step 2 of 5\. Push 8 dowels/.test(say()) && q('[data-step-pics]').children.length === 2);
+    check('Step ▶: the next, said aloud too, with two pictures', /Step 2 of 5\. Push 6 dowels/.test(say()) && q('[data-step-pics]').children.length === 2);
     for (let i = 0; i < 3; i++) q('[data-act="stepNext"]').click();
     check('...to the last, and no further', q('[data-act="stepNext"]').disabled && /Step 5 of 5/.test(say()));
     const got = []; const click = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { got.push(this.download); };

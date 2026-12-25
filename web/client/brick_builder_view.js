@@ -137,7 +137,8 @@ export function mountBuilderView(host, opts = {}) {
     + `${btn('up', '↗ Back', ' aria-label="Move back"')}${btn('left', '↖ Left', ' aria-label="Move left"')}`
     + `${btn('right', '↘ Right', ' aria-label="Move right"')}${btn('down', '↙ Front', ' aria-label="Move to the front"')}`
     + `${btn('put', '⬇ Put it here')}${btn('sidePrev', '◀ Side')}${btn('sideNext', 'Side ▶')}${btn('slide', 'Slide it along')}`
-    + `${btn('view', '⟳ See another side')}</div>`
+    + '</div>'
+    + (hide.has('view') ? '' : `<div class="bb-row" data-group="look"><p class="bb-lab">Look at it</p>${btn('view', '⟳ Turn it to see another side')}</div>`)
     + '<div class="bb-row" data-group="here"><p class="bb-lab">The part here</p>'
     + `${btn('pickUp', 'Pick up')}${btn('turnHere', '↻ Turn this one')}${btn('paint', 'Paint it')}${btn('remove', 'Take away')}</div>`
     + `<div class="bb-row" data-group="parts"><p class="bb-lab">Parts</p>${PART_GROUPS.map(shelfHtml).join('')}</div>`
