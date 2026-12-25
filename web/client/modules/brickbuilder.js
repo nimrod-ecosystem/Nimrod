@@ -35,13 +35,14 @@
 // if nobody gives it, nothing is deleted.
 
 import { boardBuild, boardWords } from '../brick_board.js';
+import { SETS, SET_IDS, setBuild, buildSteps, stepPictures, stepsText } from '../brick_sets.js';
 import { registerModule } from '../module.js';
 import {
   SCHEMA, FLOOR_CELLS, GRID, newBuild, normalizeBuild, toFile, fromFile, fileNameFor, exampleBuild, EXAMPLE_LABELS, cleanName,
 } from '../brick_builder.js';
 import { mountBuilderView } from '../brick_builder_view.js';
-import { dowelPlan, dowelFits, piecesHeld, inventory, inventoryText, fitsBed } from '../brick_joints.js';
-import { mergeParts, toStl } from '../brick_merge.js';
+import { dowelPlan, dowelFits, piecesHeld, inventory, inventoryText, fitsBed, printId, DOWEL_ID } from '../brick_joints.js';
+import { mergeParts, toStl, dowelTris } from '../brick_merge.js';
 import { SHARED_KEY, BUILD_PREFIX, modelsFor, modelById, modelSvg, readPlan, planWords, askForModel } from '../brick_models.js';
 import { SHAPE_SIZES, modelFromStl } from '../brick_from_shape.js';
 import { createAI } from '../ai.js';
@@ -124,6 +125,7 @@ registerModule(
     let holes = false;          // the joined holes are shown, to place dowels by hand
     let holeAt = 0;             // the one the buttons act on
     let printed = { key: '', plan: null, inv: null };
+    let listed = '', stepAt = 0, stepFor = '', stepDrawn = '';
     let lastSaved = '';
     const ours = modelsFor();   // the models anybody can start from (brick_models.js)
     let oursAt = 0;
@@ -171,10 +173,13 @@ registerModule(
       + `${btn('copyList', 'Copy the list')}${btn('stl', 'Download as one object (STL)')}</div>`
       + `<div class="bb-row" data-group="dowels"><p class="bb-lab">Dowels</p>${DOWELS.map(([m, l]) => btn(`dowels:${m}`, l)).join('')}`
       + `${btn('holePrev', '◀ Hole')}${btn('holeNext', 'Hole ▶')}${btn('joint', 'Dowel here')}${btn('holes', 'Show the holes')}</div>`
+      + '<div class="bb-row" data-group="steps"><p class="bb-lab">Put it together</p><div data-step-pics style="flex-basis:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.35rem"></div>'
+      + `<p data-step-words style="flex-basis:100%;margin:0"></p>${btn('stepPrev', '◀ Step')}${btn('stepNext', 'Step ▶')}${btn('copySteps', 'Copy the steps')}</div>`
       + '<div class="bb-row" data-group="models"><p class="bb-lab">Your models</p>'
       + '<label class="bb-own">Name <input type="text" data-name maxlength="60" size="14"></label>'
       + `${btn('modelPrev', '◀ Previous')}${btn('modelNext', 'Next ▶')}${btn('modelNew', 'New model')}${btn('modelCopy', 'Make a copy')}`
       + `${btn('modelDelete', 'Delete this model')}</div>`
+      + `<div class="bb-row" data-group="sets"><p class="bb-lab">Sets to print</p>${SET_IDS.map((k) => btn(`set:${k}`, esc(SETS[k].label))).join('')}</div>`
       + `<div class="bb-row" data-group="start"><p class="bb-lab">Start from</p>${Object.entries(EXAMPLE_LABELS).map(([k, v]) => btn(`example:${k}`, esc(v))).join('')}${btn('example:board', 'A game board')}<p data-board-note style="flex-basis:100%;margin:0"></p></div>`
       + `<div class="bb-row" data-group="ours"><p class="bb-lab">Our models</p><div data-ours style="flex:0 0 140px;height:120px"></div>`
       + `${btn('oursPrev', '◀ Previous')}${btn('oursNext', 'Next ▶')}${btn('oursUse', 'Start from this one')}</div>`
@@ -268,10 +273,11 @@ registerModule(
       const mode = view.editor.dowels().mode;
       if (!plan.joints.length) holes = false;
       holeAt = plan.joints.length ? holeAt % plan.joints.length : 0;
-      const html = inv.rows.map((r) => `<li><b>${r.count} ×</b> ${esc(r.title)}${r.fits ? '' : ' <b>(too big for your build plate)</b>'}</li>`).join('')
-        + (inv.dowels ? `<li><b>${inv.dowels} ×</b> Dowel, 10 mm</li>` : '');
+      const html = inv.rows.map((r) => `<li><b>${r.count} ×</b> ${esc(r.title)}${r.fits ? '' : ' <b>(too big for your build plate)</b>'} <button type="button" class="bb-btn" data-act="pieceFile" data-piece="${esc(r.id)}" aria-label="Get the file for ${esc(r.title)}">Get its file</button></li>`).join('')
+        + (inv.dowels ? `<li><b>${inv.dowels} ×</b> Dowel, 10 mm <button type="button" class="bb-btn" data-act="pieceFile" data-piece="${DOWEL_ID}" aria-label="Get the file for the dowel">Get its file</button></li>` : '');
       const list = root.querySelector('[data-print]');
-      if (list.innerHTML !== html) list.innerHTML = html;
+      if (listed !== html || !list.childElementCount) { list.innerHTML = html; listed = html; }      // kept beside: the light on a button changes innerHTML
+      syncSteps(b, plan);
       const note = printNote(b, plan, inv, mode);
       const noteEl = root.querySelector('[data-print-note]');
       if (noteEl.textContent !== note) noteEl.textContent = note;
@@ -282,6 +288,41 @@ registerModule(
       el('holes').textContent = holes ? 'Back to building' : 'Show the holes';
       el('joint').textContent = plan.on.has(plan.joints[holeAt]?.key) ? 'Take this dowel out' : 'Dowel here';
       el('copyList').disabled = el('stl').disabled = !b.parts.length;
+    }
+    /** The steps for the model as it is: one shown at a time, the dowel holes on the left and how it looks after on the right. */
+    function syncSteps(b, plan) {
+      const steps = b.parts.length > 1 ? buildSteps(b, plan) : [];
+      view.el.querySelector('[data-group="steps"]').hidden = !steps.length;
+      if (stepFor !== b.id) { stepFor = b.id; stepAt = 0; }
+      stepAt = Math.max(0, Math.min(stepAt, steps.length - 1));
+      const key = steps.length ? `${stepAt}|${printed.key}` : '';
+      if (key === stepDrawn) return;
+      stepDrawn = key;
+      if (!steps.length) return;
+      const pics = stepPictures(b, steps, stepAt);
+      const box = view.el.querySelector('[data-step-pics]');
+      box.innerHTML = [pics.before, pics.after].filter(Boolean).map((s) => `<div style="height:11rem">${s}</div>`).join('');
+      for (const s of box.querySelectorAll('svg')) s.style.cssText = 'width:100%;height:100%';
+      view.el.querySelector('[data-step-words]').textContent = `Step ${stepAt + 1} of ${steps.length}. ${steps[stepAt].words}`;
+      view.el.querySelector('[data-act="stepPrev"]').disabled = stepAt === 0;
+      view.el.querySelector('[data-act="stepNext"]').disabled = stepAt === steps.length - 1;
+    }
+    /** One piece of the list as its own STL: printed as many times as the list says, and put together with dowels. */
+    function pieceFile(id) {
+      const b = view.editor.get();
+      if (id === DOWEL_ID) {
+        download(`${id}.stl`, toStl(dowelTris(), id), 'model/stl');
+        view.tell(`Downloaded ${id}.stl. Print ${toPrint().inv.dowels} of it, standing up.`);
+        return true;
+      }
+      const p = b.parts.find((q) => printId(q) === id);
+      if (!p) return false;
+      const m = mergeParts([{ ...p, x: 0, y: 0, z: 0, rot: 0, tip: p.part === 'flat' ? 2 : 0, to: undefined }]);   // a flat top prints best face down
+      if (!m.closed) { view.tell('That piece could not be made here.'); return false; }
+      const n = toPrint().inv.rows.find((r) => r.id === id)?.count || 1;
+      download(`${id}.stl`, toStl(m.tris, id), 'model/stl');
+      view.tell(`Downloaded ${id}.stl. Print ${n} of it.`);
+      return true;
     }
     function printNote(b, plan, inv, mode) {
       if (!b.parts.length) return 'Nothing yet. The pieces are listed here as you build.';
@@ -324,10 +365,10 @@ registerModule(
       view.tell(`${had ? 'Taken out' : 'A dowel'}. ${count(toPrint().plan.on.size, 'dowel')} in all.`);
       return true;
     }
-    async function copyList() {
-      const b = view.editor.get();
-      try { await navigator.clipboard.writeText(inventoryText(b, toPrint(b).inv)); view.tell('Copied.'); } catch { view.tell('This browser would not let the list be copied.'); }
+    async function copyText(text, what) {
+      try { await navigator.clipboard.writeText(text); view.tell('Copied.'); } catch { view.tell(`This browser would not let ${what} be copied.`); }
     }
+    function copyList() { const b = view.editor.get(); copyText(inventoryText(b, toPrint(b).inv), 'the list'); }
     function download(name, data, type) {
       const a = doc.createElement('a');
       a.href = URL.createObjectURL(new Blob([data], { type }));
@@ -418,6 +459,21 @@ registerModule(
       }
       if (act === 'copyList') { copyList(); return true; }
       if (act === 'stl') return toOneObject();
+      if (act === 'pieceFile') return pieceFile(el?.dataset?.piece);
+      if (act === 'stepPrev' || act === 'stepNext') {
+        stepAt += act === 'stepNext' ? 1 : -1;
+        syncExtra();
+        view.tell(view.el.querySelector('[data-step-words]').textContent);
+        return true;
+      }
+      if (act === 'copySteps') { copyText(stepsText(buildSteps(view.editor.get(), toPrint().plan)), 'the steps'); return true; }
+      if (act.startsWith('set:')) {
+        const b = setBuild(act.slice(4));
+        if (!b) return false;
+        openBuild(b, { isNew: true });
+        view.tell(`${b.name}: ${count(b.parts.length, 'piece')} and ${count(toPrint().plan.on.size, 'dowel')}. ${SETS[act.slice(4)].about}`);
+        return true;
+      }
       if (act === 'modelPrev') return step(-1);
       if (act === 'modelNext') return step(1);
       if (act === 'modelNew') {
