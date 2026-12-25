@@ -615,6 +615,7 @@ export function createScanBoard(getRows, { mode = () => 'rows' } = {}) {
 //   missStyle(cfg)            'standard' (Mike's flow) | 'gentle'
 //   gentle(item, cfg)         the gentle line
 //   canReplay                 true when the question is a clip that can be played again
+//   replayLabel               what that is called when it is not a clip ('Look again'); 'Listen again' without it
 //   unknownLine(value, cfg)   what to say for a value `judge` could not judge
 //   command(cmd, item, cfg)   a spoken command `fromVoice` returned that the engine does not know:
 //                             'ask' (re-ask), another truthy value (handled), or falsy (not caught)
@@ -681,6 +682,9 @@ export function createQuizEngine({
   const heardText = (v) => (A && typeof A.heardText === 'function' ? A.heardText(v) : String(v));
   const style = () => (A && typeof A.missStyle === 'function' ? A.missStyle(c()) : 'standard');
   const canReplay = () => !!(A && A.canReplay);
+  // What playing it again is called: a picture is looked at, not listened to (`adapter.replayLabel`, Quick change).
+  const replayLabel = () => (A && A.replayLabel) || 'Listen again';
+  const isReplay = (t) => isListen(t) || t === normalize(replayLabel());
 
   const candidate = () => cands[ci] ?? null;
   // The switch path's shape (`answerBy`, the header): 'choices' walks the answers; 'yesno' offers one.
@@ -711,17 +715,17 @@ export function createQuizEngine({
     const answers = () => {
       add(call('vocab', item, c()));
       if (entryMode()) add(['delete', 'back', 'start over', 'check', 'done', 'say it again']);
-      if (canReplay()) add(['listen again', 'play it again']);
+      if (canReplay()) add([replayLabel().toLowerCase(), 'play it again']);
     };
     if (phase === 'asking') { answers(); if (offerByVoice()) { add(YES_WORDS); add(NO_WORDS); } }
     else if (phase === 'unsure') { answers(); add(YES_WORDS); add(NO_WORDS); add(['again', 'say it again']); }
     else if (phase === 'twoMiss') add(['try again', 'again', 'hear the answer', 'answer', 'tell me']);
     // After an answer: only "next" (and stop, below) - row 2.66's Next button, said aloud.
     else if (phase === 'celebrate' || phase === 'answer') add(NEXT_WORDS);
-    else if (phase === 'gentle') { add(YES_WORDS); add(NO_WORDS); add(['listen again', 'again']); }
+    else if (phase === 'gentle') { add(YES_WORDS); add(NO_WORDS); add([replayLabel().toLowerCase(), 'again']); }
     else if (phase === 'another') {
       add(YES_WORDS); add(NO_WORDS); add(['done', "i'm done"]);
-      if (canReplay()) add(['listen again', 'again']);
+      if (canReplay()) add([replayLabel().toLowerCase(), 'again']);
     } else if (phase === 'done') { add(YES_WORDS); add(['play again', 'again']); }
     else return [];
     // The ways to say stop, in every phase that is waiting on somebody (a grammar-limited recogniser
@@ -919,7 +923,7 @@ export function createQuizEngine({
     const add = (list) => (list || []).forEach((w) => w && words.add(normalize(w)));
     if (item) add(call('vocab', item, c()));
     if (entryMode()) add(['delete', 'back', 'start over', 'check', 'done', 'say it again']);
-    if (canReplay()) add(['listen again', 'play it again']);
+    if (canReplay()) add([replayLabel().toLowerCase(), 'play it again']);
     return words;
   }
   const saidStop = (text) => isStop(text) && !answerVocab().has(normalize(text));
@@ -1082,7 +1086,7 @@ export function createQuizEngine({
     if (confident && phase !== 'done' && saidStop(text)) return finish();
     switch (phase) {
       case 'asking':
-        if (confident && canReplay() && isListen(text)) return press('replay');
+        if (confident && canReplay() && isReplay(text)) return press('replay');
         // "Is it 7?" - "yes" (the yes/no shape; the header). Not when yes / no is this question's own word.
         if (offerByVoice() && (isYes(text) || isNo(text)) && !answerVocab().has(text)) {
           if (!confident) return notCaught();
@@ -1123,19 +1127,19 @@ export function createQuizEngine({
         // 'choices': the answers themselves are the stops - next lights one, select answers it.
         if (offers() === 'choices') {
           return [...cands.map((v) => ({ act: 'pick', value: v, label: String(call('choiceLabel', item, v, c()) || v) })),
-            ...(canReplay() ? [{ act: 'replay', label: 'Listen again' }] : [])];
+            ...(canReplay() ? [{ act: 'replay', label: replayLabel() }] : [])];
         }
         return [{ act: 'yes', label: 'Yes' }, { act: 'no', label: 'No' },
-          ...(canReplay() ? [{ act: 'replay', label: 'Listen again' }] : [])];
+          ...(canReplay() ? [{ act: 'replay', label: replayLabel() }] : [])];
       case 'unsure': return [{ act: 'confirm', label: 'Yes', heard: unsure?.heard || '' },
                              { act: 'reject', label: 'No' }, { act: 'again', label: 'Say it again' }];
       case 'twoMiss': return [{ act: 'again', label: 'Try again' }, { act: 'reveal', label: 'Hear the answer' }];
       // After an answer: the Next button, the switch's one stop (row 2.66). Any press goes on as before.
       case 'celebrate':
       case 'answer': return [{ act: 'continue', label: nextLabel() }];
-      case 'gentle': return [{ act: 'replay', label: 'Listen again' }, { act: 'onward', label: 'Next one' }];
+      case 'gentle': return [{ act: 'replay', label: replayLabel() }, { act: 'onward', label: 'Next one' }];
       case 'another': return [{ act: 'more', label: 'Yes' },
-        ...(canReplay() ? [{ act: 'replay', label: 'Listen again' }] : []),
+        ...(canReplay() ? [{ act: 'replay', label: replayLabel() }] : []),
         { act: 'finish', label: "No, I'm done" }];
       case 'done': return [{ act: 'restart', label: 'Play again' }];
       default: return [];

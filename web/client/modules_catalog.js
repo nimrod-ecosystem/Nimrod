@@ -1332,8 +1332,8 @@ export const CATALOG = [
     use: 'answer',
     lead: 'The curtain shuts, the curtain opens, and one thing somebody is wearing is different. Which?',
     needs: 'Nothing. The characters and their clothes are built in.',
-    why: 'It starts with two choices and the picture from before still up, so there is nothing to remember. Then three choices, '
-      + 'then from memory, then two people at once, each player at their own level. Say "the hat", touch it, let the light '
+    why: 'Two ways to play: from memory, one picture at a time, with “Look again” whenever it is wanted; or side by side, as '
+      + 'spot the difference. It starts with two choices and works up to two people at once, each player at their own level. Say "the hat", touch it, let the light '
       + 'step through the choices for one switch, or answer yes or no. It waits for Start.',
   },
   // game jam (row 2.767): three late entries.
