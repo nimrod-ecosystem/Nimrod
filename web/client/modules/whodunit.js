@@ -28,9 +28,10 @@ import { autostartFields, attractFields, ATTRACT_DEFAULTS, START_VOICE } from '.
 import { ownScoreField } from '../score_source.js';
 import { watchPersonStart, levelOfStart } from '../person_start.js';
 import { renderAvatar } from '../avatar.js';
+import { createAskedMemory } from '../asked_memory.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 import { scanField, whenScanning, SAY_CHOICE_FIELD } from '../walk_light.js';
-import { LEVELS, makeCase, moreClues, ruledOut, personOf, clueWords, describeLook, pictureOf } from '../whodunit.js';
+import { LEVELS, CASES, makeCase, moreClues, ruledOut, personOf, clueWords, describeLook, pictureOf } from '../whodunit.js';
 
 export const GAME = 'whodunit';
 export const GAMES = Object.freeze([GAME]);
@@ -102,8 +103,6 @@ const SETTINGS = [
   ...shared,
 ];
 
-// How many cases are remembered, so the same crime does not come straight back: half of them.
-const REMEMBER = 6;
 
 const STYLE_ID = 'whodunit-style';
 const CSS = `
@@ -154,6 +153,8 @@ const CSS = `
   .wd-room{gap:4px}
   .wd-clues{font-size:14px;line-height:1.15}
   .wg[data-quiz="whodunit"] .wg-ask{font-size:16px}
+  .wg[data-quiz="whodunit"] .qz-body{gap:4px}
+  .wg[data-quiz="whodunit"] .wg-foot > span:only-child{display:none}
   .wd-crime svg{width:26px}
   .wd-face small{line-height:1.05}
   .wd-cross i{font-size:12px}
@@ -180,7 +181,20 @@ registerModule(
     const rand = ctx.rand || Math.random;
     let cfg = { ...DEFAULTS };
     let api = null;
-    let recent = [];
+    // NO CASE AGAIN UNTIL THE OTHERS HAVE BEEN SEEN (Mike: "it went back to the teapot with lemonade"), kept past a reload by
+    // the memory Trivia uses. Until that has been read, what is dealt is only held here, so nothing saved is written over.
+    const seen = createAskedMemory(ctx, { game: GAME });
+    const whose = ctx.personId ? `person:${ctx.personId}` : 'screen';
+    let early = [];             // dealt before the memory was read; null once it has been
+    seen.ready(whose).then(() => { const had = early || []; early = null; for (const id of had) seen.add(whose, id); });
+    const wasSeen = (id) => !!early?.includes(id) || seen.has(whose, id);
+    function noteSeen(id) { if (early) early.push(id); else seen.add(whose, id); }
+    /** The ids not to deal. When all have been seen, the older half is forgotten and comes round again first. */
+    function dealt() {
+      let had = CASES.filter((c) => wasSeen(c.id)).map((c) => c.id);
+      if (had.length >= CASES.length && !early) { seen.forgetOldest(whose); had = CASES.filter((c) => wasSeen(c.id)).map((c) => c.id); }
+      return had;
+    }
     let brief = false;           // just guessed: ask "Who did it?" without the whole story again
     let startAt = null;          // which button of the Start screen a switch is on
     const theirStart = watchPersonStart(ctx, { onChange: () => api?.render() });
@@ -263,9 +277,9 @@ registerModule(
 
     const adapter = {
       items() {
-        const c = makeCase({ level: level(), rand, avoid: recent, colors: cfg.colorClues !== false });
+        const c = makeCase({ level: level(), rand, avoid: dealt(), colors: cfg.colorClues !== false });
         if (!c) return [];
-        recent = [...recent, c.id].slice(-REMEMBER);
+        noteSeen(c.id);
         return [c];
       },
       empty: () => 'No case today. Try another choice in the settings.',
@@ -356,7 +370,7 @@ registerModule(
 
     const view = {
       cfgNow: (c) => ({ ...c, sayChoice: whenScanning(ctx, c.sayChoice) }),
-      askHtml: (s) => `<span class="wd-crime">${pictureOf(s.item.id)}<span>${esc(s.item.crime)}</span></span>`,
+      askHtml: (s) => `<span class="wd-crime">${pictureOf(s.item.pic || s.item.id)}<span>${esc(s.item.crime)}</span></span>`,
       left(s, c) {
         const it = s.item;
         const n = it.people.length;
@@ -420,7 +434,7 @@ registerModule(
       init(a) { api = a; ensureStyle(ctx.mount?.ownerDocument || (typeof document !== 'undefined' ? document : null)); },
       onHide() { hidden = true; stopLight(); },
       onShow() { hidden = false; followLight(); },
-      destroy() { stopLight(); hidden = true; theirStart.destroy(); },
+      destroy() { seen.destroy(); stopLight(); hidden = true; theirStart.destroy(); },
     };
 
     return quizModule({ type: GAME, title: TITLE, scoreLabel: `${TITLE} Cases closed`, games: { [GAME]: adapter },
