@@ -13,10 +13,21 @@ tokens and MIN_LINES lines in both places.
 THE NUMBERS, argued (Rule 1): MIN_TOKENS 50 (jscpd's own default, the usual tool) and MIN_LINES 5 (one function's worth; three
 lines of boilerplate are not "built twice"). Both are options.
 
+KNOWN COPIES (Mike, 2026-12-24: the check for things built twice should run by itself). --new compares with
+known_copies.json and names only what was copied SINCE: a pair of files that was not there, or whose longest copied block grew
+by a whole block (MIN_TOKENS). It looks at blocks of NEW_TOKENS, twice MIN_TOKENS: at 50 there were 1,762 pairs on 2026-12-24,
+mostly short shapes any two games share; at 100, about 280, and those are whole functions. Copies inside one file are left out.
+--learn writes today's pairs down as known, after somebody has looked at them.
+
+THE FULL READ. No tool sees two features doing one job with different code; somebody has to read. known_copies.json holds
+the date of the last read ("last_read"), and --new says when it is more than DUE_DAYS old (31: Mike asked for once a month).
+--read-done sets the date to today, once the read is written down.
+
   py -3.13 web/tools/find_copies.py                       (the list, longest first)
+  py -3.13 web/tools/find_copies.py --new                 (only what is new; exit 1 when something is)
   py -3.13 web/tools/find_copies.py --min-tokens 80 --json out.json
 """
-import argparse, hashlib, io, json, os, re, sys
+import argparse, datetime, hashlib, io, json, os, re, sys
 from collections import defaultdict
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,6 +37,9 @@ SKIP_DIRS = {'dev', 'vendor', 'lessons', 'node_modules', '__pycache__', '.venv',
 EXTS = ('.js', '.mjs', '.py')
 MIN_TOKENS = 50
 MIN_LINES = 5
+NEW_TOKENS = 2 * MIN_TOKENS
+DUE_DAYS = 31
+KNOWN = os.path.join(HERE, 'known_copies.json')
 
 JS_TOKEN = re.compile(r'''
     (?P<comment>//[^\n]*|/\*.*?\*/)
@@ -52,8 +66,11 @@ def tokens(path):
     src = io.open(path, encoding='utf-8', errors='replace').read()
     rx = PY_TOKEN if path.endswith('.py') else JS_TOKEN
     out = []
+    line, at = 1, 0             # counted onward from the last token: from the top each time, a long file took minutes
     for m in rx.finditer(src):
         kind = m.lastgroup
+        line += src.count('\n', at, m.start())
+        at = m.start()
         if kind == 'comment':
             continue
         text = m.group(kind)
@@ -67,7 +84,7 @@ def tokens(path):
             tok = text if text in KEEP_NAMES else 'N'
         else:
             tok = text
-        out.append((tok, src.count('\n', 0, m.start()) + 1))
+        out.append((tok, line))
     return out
 
 
@@ -133,10 +150,53 @@ def find(min_tokens=MIN_TOKENS, min_lines=MIN_LINES, roots=None):
         if fa == fb and la[0] <= lb[1] and lb[0] <= la[1]:
             continue        # a block that overlaps itself is a repeating table, not a copy
         out.append({'tokens': n, 'a': {'file': fa, 'lines': list(la)}, 'b': {'file': fb, 'lines': list(lb)}})
-        continue
-        out.append({'tokens': n, 'a': {'file': fa, 'lines': list(la)}, 'b': {'file': fb, 'lines': list(lb)}})
     out.sort(key=lambda x: -x['tokens'])
     return out, len(toks)
+
+
+def longest_by_pair(found):
+    """{"a.js == b.js": tokens in the longest block they share}, for two different files."""
+    out = {}
+    for x in found:
+        fa, fb = sorted((x['a']['file'], x['b']['file']))
+        if fa != fb:
+            k = f'{fa} == {fb}'
+            out[k] = max(out.get(k, 0), x['tokens'])
+    return out
+
+
+def new_pairs(now, was):
+    """Pairs that are not listed, or whose longest block grew by a whole block."""
+    return {k: n for k, n in now.items() if k not in was or n >= was[k] + MIN_TOKENS}
+
+
+def read_due(last, today=None):
+    """Days since the last full read, and whether another is due."""
+    days = ((today or datetime.date.today()) - datetime.date.fromisoformat(last)).days
+    return days, days > DUE_DAYS
+
+
+def load_known():
+    with io.open(KNOWN, encoding='utf-8') as f:
+        return json.load(f)
+
+
+def save_known(d):
+    with io.open(KNOWN, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(json.dumps(d, indent=1, sort_keys=True) + '\n')
+
+
+def report_new():
+    k = load_known()
+    found, _ = find(NEW_TOKENS, MIN_LINES)
+    fresh = new_pairs(longest_by_pair(found), k.get('copied', {}))
+    print(f'copied code: {len(fresh)} new, {len(k.get("copied", {}))} pairs of files already known')
+    for pair, n in sorted(fresh.items(), key=lambda kv: -kv[1]):
+        x = next(b for b in found if b['tokens'] == n and ' == '.join(sorted((b['a']['file'], b['b']['file']))) == pair)
+        print(f"  {n} tokens  {x['a']['file']}:{x['a']['lines'][0]}-{x['a']['lines'][1]}  ==  {x['b']['file']}:{x['b']['lines'][0]}-{x['b']['lines'][1]}")
+    days, due = read_due(k['last_read'])
+    print(f"the full read for things built twice: last {k['last_read']}, {days} days ago" + ('. ANOTHER IS DUE' if due else ''))
+    return 1 if fresh else 0
 
 
 def main():
@@ -145,7 +205,21 @@ def main():
     ap.add_argument('--min-lines', type=int, default=MIN_LINES)
     ap.add_argument('--json', default=None, help='also write the list as JSON here')
     ap.add_argument('--top', type=int, default=60)
+    ap.add_argument('--new', action='store_true', help='only what is not in known_copies.json')
+    ap.add_argument('--learn', action='store_true', help="write today's pairs down as known")
+    ap.add_argument('--read-done', action='store_true', help='the full read was done today')
     a = ap.parse_args()
+    if a.learn or a.read_done:
+        d = load_known()
+        if a.learn:
+            d['copied'] = longest_by_pair(find(NEW_TOKENS, MIN_LINES)[0])
+        if a.read_done:
+            d['last_read'] = datetime.date.today().isoformat()
+        save_known(d)
+        print(f'written: {KNOWN}')
+        return 0
+    if a.new:
+        return report_new()
     found, nfiles = find(a.min_tokens, a.min_lines)
     print(f'{nfiles} files read; {len(found)} copied blocks of at least {a.min_tokens} tokens and {a.min_lines} lines')
     # BY PAIR OF FILES: where to look first. A block counted once per pair at its longest, so overlapping windows of one
@@ -167,4 +241,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

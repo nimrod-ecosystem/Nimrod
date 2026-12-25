@@ -9,8 +9,15 @@ raw call and the one client file allowed to make it; any other file under web/cl
 and line. To add a feature: give it its home first, move the callers to it, then add its row (in register.py). dev/ (the suites, which
 stand in for the browser) is not scanned, nor are comment lines.
 
-Run: py -3.13 web/server/test_one_version.py
+OWN COPIES (Mike, 2026-12-24: "is there already a timer? ... then I don't need to build a timer"). The second table,
+OWN_COPY, is for parts that already have copies: buttons, sliders, search boxes, shuffles. Today's copies are listed in
+web/tools/known_copies.json, file by file, and one that is not listed fails here. Three ways to settle a failure: use the
+shared part named; lift what you need into it; or, when the copy is right, run --learn and say why in the commit. A copy that
+is gone is said, not failed: run --learn so it cannot come back.
+
+Run: py -3.13 web/server/test_one_version.py            (--learn writes today's own copies down as known)
 """
+import json
 import re
 import sys
 import unittest
@@ -20,7 +27,9 @@ CLIENT = Path(__file__).resolve().parent.parent / 'client'
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 # The table lives in the register (register.py ONE_HOME), so the register people read and this check read one copy.
-from register import ONE_HOME  # noqa: E402
+from register import ONE_HOME, OWN_COPY  # noqa: E402
+
+KNOWN = Path(__file__).resolve().parent.parent / 'tools' / 'known_copies.json'
 
 COMMENT = re.compile(r'^\s*(//|\*|/\*)')
 
@@ -52,6 +61,43 @@ def strays():
     return out
 
 
+def own_copies():
+    """{job: {file: how many lines}}: every place outside a part's home that makes its own version of it."""
+    pats = [(job, re.compile(rx), homes, under) for job, (rx, homes, under) in OWN_COPY.items()]
+    out = {job: {} for job in OWN_COPY}
+    for rel, p in client_files():
+        try:
+            lines = [x for x in p.read_text(encoding='utf-8').splitlines() if not COMMENT.match(x)]
+        except (OSError, UnicodeDecodeError):
+            continue
+        for job, rx, homes, under in pats:
+            n = sum(1 for x in lines if rel.startswith(under) and rel not in homes and rx.search(x))
+            if n:
+                out[job][rel] = n
+    return out
+
+
+def known():
+    return json.loads(KNOWN.read_text(encoding='utf-8'))
+
+
+def compare(now, was):
+    """(new, gone): copies made since the list was written, and listed ones that are no longer there."""
+    new, gone = [], []
+    for job, files in now.items():
+        listed = was.get(job, {})
+        home = ' or '.join(OWN_COPY[job][1])
+        new += [f'{f}: {job} ({n} now, {listed.get(f, 0)} known). Use {home}' for f, n in files.items() if n > listed.get(f, 0)]
+        gone += [f'{f}: {job}' for f, n in listed.items() if files.get(f, 0) < n]
+    return new, gone
+
+
+def learn():
+    d = known() if KNOWN.is_file() else {}
+    d['own'] = own_copies()
+    KNOWN.write_text(json.dumps(d, indent=1, sort_keys=True) + '\n', encoding='utf-8', newline='\n')
+
+
 class OneVersion(unittest.TestCase):
     def test_every_home_exists(self):
         for home, _ in ONE_HOME.values():
@@ -61,8 +107,30 @@ class OneVersion(unittest.TestCase):
         found = strays()
         self.assertEqual(found, [], 'a second version of a feature with one home:\n' + '\n'.join(found))
 
+    def test_no_new_own_copy(self):
+        new, gone = compare(own_copies(), known()['own'])
+        if gone:
+            print(f'{len(gone)} known copies are gone; run --learn so they cannot come back: ' + '; '.join(gone[:8]))
+        self.assertEqual(new, [], 'a new copy of a part that exists:\n' + '\n'.join(new))
+
+    def test_the_parts_homes_exist(self):
+        for job, (_, homes, _under) in OWN_COPY.items():
+            for h in homes:
+                self.assertTrue((CLIENT / h).is_file(), f'{job}: {h} does not exist')
+
+    def test_a_new_copy_is_caught_a_listed_one_is_not_and_a_removed_one_is_said(self):
+        job = 'a slider of its own'
+        new, gone = compare({job: {'modules/a.js': 1, 'modules/b.js': 2}}, {job: {'modules/a.js': 1, 'modules/b.js': 1, 'modules/c.js': 1}})
+        self.assertEqual([x.split(':')[0] for x in new], ['modules/b.js'])
+        self.assertIn('settings.js', new[0])
+        self.assertEqual(gone, [f'modules/c.js: {job}'])
+
 
 if __name__ == '__main__':
+    if '--learn' in sys.argv:
+        learn()
+        print(f'written: {KNOWN}')
+        sys.exit(0)
     r = unittest.main(exit=False, verbosity=0).result
     bad = len(r.failures) + len(r.errors)
     print(f'{"ALL PASS" if not bad else "FAILED"}: {r.testsRun - bad} passed, {bad} failed')

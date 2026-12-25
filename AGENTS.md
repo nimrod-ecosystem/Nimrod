@@ -88,6 +88,13 @@ If a job already has a home, call it. `one_home` lists the jobs that must have e
 `web/server/test_one_version.py` fails when a second copy appears. A new job others will want gets its own file and a
 row in `ONE_HOME` (in `register.py`).
 
+The shared parts are listed first, by everyday words: `--find timer`, `--find scoreboard`, `--find settings menu`. A part
+you lift out for others gets a row in `PARTS` (also in `register.py`). Many parts still have copies from before; they are
+listed in `web/tools/known_copies.json`, and these two name only what is new:
+
+    py -3.13 web/server/test_one_version.py       (a button, slider, shuffle... of its own, where a shared one exists)
+    py -3.13 web/tools/find_copies.py --new       (code copied from another file; and whether the monthly read is due)
+
 ---
 
 ## Running it

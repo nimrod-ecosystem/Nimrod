@@ -19,6 +19,9 @@ What it reads (the public repo only; nothing private is ever under these folders
   research    the packs in web/client/research/index.json.
   firmware    web/client/firmware/manifest.json's builds.
   one_home    ONE_HOME below: jobs that have exactly one home, which test_one_version.py enforces.
+  parts       PARTS below: the shared parts (timer, scoreboard, Start button, settings, pickers) under the everyday words
+              somebody would search. The one list here typed by hand, because "timer" is not a word its code uses; the test
+              fails when a file or a name in it no longer exists.
 
   py -3.13 web/server/register.py              (the whole register, as JSON, to stdout)
   py -3.13 web/server/register.py --find fullscreen
@@ -42,6 +45,87 @@ ONE_HOME = {
     r'\.(?:webkit)?[Ee]xitFullscreen\b': ('fullscreen.js', 'leaving full screen'),
     r'[/\'"`]meanings/': ('word_meaning.js', 'reading what a word means'),
     r'[/\'"`]meanings_wiktionary/': ('word_meaning.js', 'reading what a word means from Wiktionary (share-alike: shown as a card, copied nowhere)'),
+}
+
+# THE SHARED PARTS, BY THE WORDS PEOPLE USE (Mike, 2026-12-24: "is there already a timer? Is there already a scoreboard? Okay,
+# then I don't need to build a timer and a scoreboard"). The generated lists above know a part by its code name, and nobody
+# searching for "scoreboard" thinks of score_source.js. Each row: the part, other words for it, its file, the names to import
+# from it, and how to use it. test_register.py checks that every file and name exists. Lifted a new part out? Add its row.
+PARTS = [
+    # what a game needs
+    ('Start button and attract screen', 'begin play title demo autostart start screen', 'game_start.js', 'autostartFields shouldAutostart attractFields', 'When a game starts and what it shows until it does.'),
+    ('Scoreboard', 'score points tally best leaderboard results', 'score_source.js', 'createScoreSource showOwnScore ownScoreField', 'Say the score; the Scoreboard module (modules/scoreboard.js) draws it. Do not draw a scoreboard in a game.'),
+    ('Points and rewards', 'coins money currency earn spend shop', 'points.js', 'balancesByCurrency planSpend', 'The one ledger of points.'),
+    ('A game\'s own best scores and statistics', 'stats record high score history merge', 'kept_stats.js', 'keepStats', 'Saves without another copy lowering a number.'),
+    ('Plays, kept for charts', 'history log what was played', 'plays.js', '', 'Every play in one shape, on the device that played it.'),
+    ('Timer, countdown and stopwatch', 'clock pomodoro alarm seconds left time', 'modules/clock.js', 'fmtDuration', 'The Clock module has all three (modules/sprint.js is the focus timer): put it beside the game. A game that needs one inside itself should lift it out of here, not write another.'),
+    ('Moving on after a wait', 'delay timer next continue advance auto', 'advance.js', 'createAdvance waitsForNext', 'Delay timer, then the verb, or wait for Next.'),
+    ('Question and answer game', 'quiz trivia choices wrong right hint miss flow', 'quiz_view.js', 'quizModule', 'The whole host: screen, voice, switch, points. The rules are quiz_flow.js.'),
+    ('Difficulty that adapts', 'level ladder rating easier harder', 'adaptive_play.js', 'adaptiveSettings', 'Players, turns, ratings and review.'),
+    ('Players and turns', 'who is playing seats guest teams', 'player_picker.js', 'normalizeSeats seatName', 'One way to pick the players.'),
+    ('Playing together on two screens', 'multiplayer lobby remote turn invite', 'game_together.js', 'createTogether', 'The layer every turn game shares.'),
+    ('Computer player', 'opponent bot agent demo player', 'game_agent.js', 'registerGameAgent', 'Something that plays a game: state in, action out.'),
+    ('Shuffle and random picks', 'random mix order seed deal', 'rng.js', 'shuffle mulberry32 pick', 'Fair shuffle, seeded random, weighted pick.'),
+    ('Playing cards', 'deck suit card face', 'card_deck.js', '', 'Which deck a theme wears; the drawing is card_face.js.'),
+    ('Bricks for games', 'block tile colours', 'brick_face.js', 'BRICK_FACE_CSS ensureBrickFaceStyle', 'The Nimrod brick, drawn flat.'),
+    # sound and speech
+    ('Short game sounds', 'beep tone click effect noise', 'game_tones.js', 'createGameTones', 'Synthesised sounds that respect the volume.'),
+    ('Music under a game', 'background song soundtrack', 'game_music_host.js', 'gameMusicFields createGameMusicHost', 'The settings rows and the player.'),
+    ('Which speaker sound comes out of', 'audio output volume', 'speakers.js', 'canChooseSpeaker', 'Play on: this device or another.'),
+    ('Who may make sound now', 'duck mute audio volume overlap', 'audio_bus.js', 'createAudioBus', 'The arbiter: speech lowers music.'),
+    ('Reading aloud', 'speak say voice text to speech tts', 'output.js', 'createOutputBus', 'A module calls ctx.output.say; voice.js is the only file that speaks.'),
+    ('Spoken commands', 'listen microphone voice control speech recognition', 'input_speech.js', '', 'Voice as a device on the input bus; engines are speech_engines.js.'),
+    ('Microphone', 'record listen mic', 'mic_owner.js', 'createMicOwner', 'One microphone, one owner.'),
+    ('Camera', 'webcam photo video', 'camera_owner.js', 'createCameraOwner', 'One camera, one owner.'),
+    # what somebody presses
+    ('Buttons', 'button press touch style large', 'modules.css', '', 'The class wg-btn: size, colour and focus ring are done. The Start button is gs-btn in game_start.js.'),
+    ('One switch walking through controls', 'scan scanning switch highlight step select', 'control_walk.js', 'createControlWalk bindWalk', 'One walk through a panel\'s controls.'),
+    ('The bar under a screen', 'transport pause play next back skip toolbar', 'transport_bar.js', '', 'Its buttons are bus words in shell_verbs.js; a module does not draw its own.'),
+    ('Pause and hold', 'stop wait held', 'held.js', 'createHeldSignal', 'Somebody stopped this, and it is waiting for them.'),
+    ('Yes or no question', 'confirm dialog alert prompt are you sure popup', 'ask_in_place.js', 'confirmInPlace promptInPlace', 'Asked where the press was, not in a browser box.'),
+    ('Full screen', 'fullscreen maximise expand', 'fullscreen.js', 'toggleFullscreen', 'The one way in and out.'),
+    # settings and choosing
+    ('Settings menu', 'options preferences setup configure panel', 'settings.js', 'mountSettings', 'A module declares its settings as data and draws none of them.'),
+    ('A module\'s settings', 'fields options toggle slider dropdown kinds', 'settings_fields.js', 'KINDS LEVELS', 'The kinds of row a setting can be; ready groups are setting_kits.js.'),
+    ('Choosing one of many', 'dropdown select list picker menu', 'choice_picker.js', 'mountChoicePicker openChoiceDialog', 'A list you can see.'),
+    ('Choosing a picture', 'photo image upload file picker', 'picture_picker.js', 'mountPicturePicker openPictureDialog', 'One picker, every place that asks for a picture.'),
+    ('Choosing a color', 'colour palette swatch', 'color_picker.js', 'mountColorPicker', 'One reusable piece.'),
+    ('Search, sort and filter', 'find box list table', 'sort_filter.js', 'sortFilter searchBoxHTML filterWith', 'For every long list.'),
+    # looks
+    ('Themes and colors', 'dark light contrast look', 'theme.js', 'THEMES resolveThemeId', 'Use its CSS variables, not colors of your own.'),
+    ('Somebody\'s avatar', 'face person portrait picture', 'avatar_display.js', 'avatarHtml createAvatarCache', 'Wherever a name is shown.'),
+    ('Ready-made characters', 'people cast suspects faces', 'character_pool.js', 'drawCharacters poolSvg', 'For games and stories.'),
+    ('Movement of characters', 'animation motion walk wave', 'motion_kit.js', 'motionCss', 'One motion format.'),
+    ('Flashing kept safe', 'flash blink strobe photosensitive', 'flash_limit.js', 'flashLimit', 'One setting, one helper.'),
+    ('Text made safe for the page', 'escape html esc', 'quiz_flow.js', 'esc', 'The shared esc(); many files still have their own.'),
+    # notices, words, files
+    ('Notices on a screen', 'toast message alert banner notification', 'live_notices.js', 'noticeStack', 'One place; messages between people are notify.js.'),
+    ('What a word means', 'dictionary definition meaning', 'word_meaning.js', 'lookUp tellMeaningShown', 'And showing it in another panel.'),
+    ('Which words a game may use', 'word list filter rude', 'word_filter.js', '', 'Shared lists are shared_words.js.'),
+    ('Charts and tables', 'graph plot data numbers', 'play_charts.js', 'topPlays', 'Questions asked of the plays; any other table is data_table.js.'),
+    ('Folders and files a person picks', 'file folder save import export directory', 'user_folders.js', 'pickRoot ensureTree', 'The one storage root; writing is fs_sink.js.'),
+    ('QR code', 'scan phone link', 'qr.js', '', 'Self-contained, no outside service.'),
+    ('Ask for more', 'request more questions packs', 'ask_more.js', 'askButton openAskMore', 'The button and its small form.'),
+]
+
+# A MODULE MAKING ITS OWN VERSION OF A PART (Mike, 2026-12-24: "if every single module uses its own buttons and its own
+# settings"). Unlike ONE_HOME these jobs already have copies, so they cannot be refused outright: today's are listed in
+# web/tools/known_copies.json, and test_one_version.py fails on one that is not. The list is meant to get shorter.
+# Each row: the job -> (what a copy looks like, the files that may, which folder it is asked of ('' = all of web/client)).
+# It catches these shapes and no others; two features doing one job with different code are for a reader (find_copies.py).
+OWN_COPY = {
+    'a button style of its own': (r'\.[\w-]*btn[\w-]*\s*\{[^}]*min-height', ('modules.css', 'game_start.js'), ''),
+    'a choice box of its own': (r'<select\b', ('choice_picker.js',), 'modules/'),
+    'a slider of its own': (r'type="range"', ('settings.js',), ''),
+    'a search box of its own': (r'type="search"', ('sort_filter.js',), ''),
+    'a color picker of its own': (r'type="color"', ('color_picker.js',), ''),
+    'a yes or no box from the browser': (r'\b(?:window|globalThis)\.(?:confirm|alert|prompt)\(', ('ask_in_place.js',), ''),
+    'a shuffle of its own': (r'\b(?:const|function)\s+shuffled?\b', ('rng.js',), ''),
+    'an esc() of its own': (r'\b(?:const|function)\s+(?:esc|escapeHtml|escHtml|escapeHTML)\b', ('quiz_flow.js',), ''),
+    'speaking without the output bus': (r'\bspeechSynthesis\b|\bSpeechSynthesisUtterance\b', ('voice.js',), ''),
+    'a sound maker of its own': (r'\bcreateOscillator\(', ('game_tones.js',), ''),
+    'opening the microphone or camera itself': (r'\bgetUserMedia\(', ('mic_owner.js', 'camera_owner.js'), ''),
+    'asking for a folder itself': (r'\bshowDirectoryPicker\b', ('user_folders.js', 'fs_sink.js'), ''),
 }
 
 EXPORT = re.compile(r'^export\s+(?:default\s+)?(?:(async\s+)?function\*?\s+(\w+)|(?:const|let|var)\s+(\w+)|class\s+(\w+))')
@@ -319,13 +403,18 @@ def one_home():
     return [{'job': what, 'home': home, 'call': rx} for rx, (home, what) in ONE_HOME.items()]
 
 
+def parts():
+    return [{'part': part, 'words': words, 'file': file, 'names': names.split(), 'about': how} for part, words, file, names, how in PARTS]
+
+
 def build():
     return {
         'schema': SCHEMA,
         'about': 'Everything Nimrod is built from, read from its own code. Search it before making something new: if a job '
-                 'already has a home, use it. one_home lists the jobs that must have exactly one.',
+                 'already has a home, use it. parts lists the shared parts by everyday words; one_home the jobs that must have '
+                 'exactly one home.',
         'functions': functions(), 'routes': routes(), 'modules': modules(), 'bus_words': bus_words(),
-        'research': research(), 'firmware': firmware(), 'one_home': one_home(),
+        'research': research(), 'firmware': firmware(), 'one_home': one_home(), 'parts': parts(),
     }
 
 
@@ -342,8 +431,10 @@ def cached():
 
 def find(reg, words):
     words = [w.lower() for w in words]
+    # "timers" finds "timer": the plain word is searched, and any word containing it still matches.
+    words = [w[:-1] if len(w) > 3 and w.endswith('s') and not w.endswith('ss') else w for w in words]
     hits = []
-    for kind, rows in reg.items():
+    for kind, rows in sorted(reg.items(), key=lambda kv: kv[0] != 'parts'):      # the shared parts first: they are the answer
         if not isinstance(rows, list):
             continue
         for r in rows:
@@ -360,7 +451,7 @@ if __name__ == '__main__':
     if len(sys.argv) > 2 and sys.argv[1] == '--find':
         for kind, r in find(reg, sys.argv[2:]):
             where = r.get('file') or r.get('path') or r.get('home') or ''
-            print(f"{kind:10} {r.get('name') or r.get('type') or r.get('job') or r.get('pack') or r.get('id')}  {where}"
+            print(f"{kind:10} {r.get('part') or r.get('name') or r.get('type') or r.get('job') or r.get('pack') or r.get('id')}  {where}"
                   f"{':' + str(r['line']) if r.get('line') else ''}  {r.get('about', '')[:100]}")
     else:
         json.dump(reg, sys.stdout, ensure_ascii=False, indent=1)

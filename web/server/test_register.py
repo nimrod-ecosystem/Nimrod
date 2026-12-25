@@ -24,7 +24,7 @@ class Register(unittest.TestCase):
         return [r for r in self.reg[kind] if r.get(key) == value]
 
     def test_every_kind_is_there(self):
-        for kind in ('functions', 'routes', 'modules', 'bus_words', 'research', 'firmware', 'one_home'):
+        for kind in ('functions', 'routes', 'modules', 'bus_words', 'research', 'firmware', 'one_home', 'parts'):
             self.assertTrue(self.reg[kind], f'{kind} is empty')
         self.assertEqual(self.reg['schema'], 'nimrod.register.v1')
 
@@ -85,6 +85,24 @@ class Register(unittest.TestCase):
     def test_find(self):
         kinds = {k for k, _ in register.find(self.reg, ['fullscreen'])}
         self.assertTrue({'functions', 'one_home'} <= kinds)
+
+    def test_every_shared_part_is_really_there(self):
+        for p in self.reg['parts']:
+            home = register.CLIENT / p['file']
+            self.assertTrue(home.is_file(), f"{p['part']}: {p['file']} does not exist")
+            text = home.read_text(encoding='utf-8')
+            for n in p['names']:
+                self.assertRegex(text, r'(?m)^export\b[^\n]*\b' + n + r'\b', f"{p['part']}: {p['file']} does not export {n}")
+
+    # Mike, 2026-12-24: "is there already a timer? Is there already a scoreboard?" The everyday word finds the part, first.
+    def test_the_everyday_word_finds_the_part(self):
+        for word, file in (('timer', 'modules/clock.js'), ('timers', 'modules/clock.js'), ('scoreboard', 'score_source.js'),
+                           ('button', 'modules.css'), ('settings menu', 'settings.js'), ('dropdown', 'choice_picker.js'),
+                           ('slider', 'settings_fields.js'), ('toast', 'live_notices.js'), ('are you sure', 'ask_in_place.js')):
+            hits = register.find(self.reg, word.split())
+            files = [r['file'] for kind, r in hits if kind == 'parts']
+            self.assertIn(file, files, word)
+            self.assertEqual(hits[0][0], 'parts', word)
 
     def test_served_compressed_to_a_browser_that_takes_it(self):
         from fastapi.testclient import TestClient

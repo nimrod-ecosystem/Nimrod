@@ -50,5 +50,17 @@ with tempfile.TemporaryDirectory() as d:
     check('a repeating table in one file is not a copy of itself', not any(pair == ('table.js', 'table.js') for pair in files), files)
     check('every block says where, in both places, with lines', all(x['a']['lines'][0] <= x['a']['lines'][1] and x['tokens'] >= 50 for x in found))
 
+    pairs = F.longest_by_pair(found)
+    check('a pair of files is named once, at its longest', list(pairs) == ['a.js == b.js'], pairs)
+    check('*** a copy nobody listed is new ***', F.new_pairs(pairs, {}) == pairs)
+    check('a listed one is not', F.new_pairs(pairs, dict(pairs)) == {})
+    check('a listed one that grew by a whole block is', F.new_pairs({'a == b': 150}, {'a == b': 100}) == {'a == b': 150})
+
+import datetime
+check('the full read is not due after a month', F.read_due('2026-12-01', datetime.date(2027, 1, 1)) == (31, False))
+check('and is due the day after', F.read_due('2026-12-01', datetime.date(2027, 1, 2)) == (32, True))
+known = F.load_known()
+check('the known list has a date and both kinds', all(known.get(k) for k in ('last_read', 'own', 'copied')), list(known))
+
 print(f'\n{passed} passed, {failed} failed')
 sys.exit(1 if failed else 0)

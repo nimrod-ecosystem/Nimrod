@@ -17,6 +17,8 @@ THE CHECKS, IN ORDER (the first failure stops it; nothing is pushed):
      its own scratch database; and the Python tests beside any changed Python (web/team's unittest modules, web/tools'
      test_*.py). The full sweep (all suites, about an hour) is the nightly job, not this: argued, a push should take
      minutes, and the sweep's own sweep-only timing reds are read by a person, not by a gate.
+     Then, SAID AND NEVER A REASON TO STOP (Mike, 2026-12-24: is something being built twice?): a module's own version of a
+     shared part (web/server/test_one_version.py) and code newly copied from another file (find_copies.py --new).
   5. PUSH: `git push origin HEAD:main`, with every sign-in window forbidden (GCM_INTERACTIVE=never), so it can never put a
      pop-up on the screen. With no stored sign-in it fails and says so; Mike signs in once (see `--help`).
 
@@ -198,6 +200,20 @@ def run_python_tests(files: list[str]) -> list[str]:
     return out
 
 
+def built_twice(files: list[str]) -> list[str]:
+    """What this change builds a second time, as lines to print. [] when it touches no site code or builds nothing twice."""
+    if not any(f.startswith(('web/client/', 'web/server/', 'web/tools/')) and f.endswith(('.js', '.html', '.py')) for f in files):
+        return []
+    out = []
+    for args in (['web/server/test_one_version.py'], ['web/tools/find_copies.py', '--new']):
+        r = subprocess.run([sys.executable, *args], cwd=str(ROOT), capture_output=True, text=True, encoding='utf-8', errors='replace')
+        if r.returncode != 0:
+            said = [l.strip() for l in (r.stdout + '\n' + r.stderr).splitlines() if re.match(r'\s*(?:[\w/.-]+\.(?:js|html|mjs)(?::\d+)?: |\d+ tokens )', l)]
+            out += said or [f'{args[0]} did not finish: ' + ((r.stderr or r.stdout).strip().splitlines() or ['no words'])[-1]]
+        out += [l.strip() for l in r.stdout.splitlines() if 'ANOTHER IS DUE' in l]
+    return out
+
+
 def note(path: str | None, lines: list[str]):
     text = '\n'.join(lines)
     print(text)
@@ -245,6 +261,8 @@ def main(argv=None):
             note(a.note, [f'4. Tests failed ({len(suites)} client suites run):', '; '.join(fails[:12])])
             return 1
         print(f'4. tests: {len(suites)} client suites and the Python tests beside the changes passed')
+    twice = built_twice(files)
+    print('   built twice: ' + ('nothing new' if not twice else 'look at these (the push goes on):\n     ' + '\n     '.join(twice[:20])))
     if a.dry_run:
         print('Dry run: everything passed; nothing pushed.')
         return 0

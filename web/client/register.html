@@ -46,9 +46,10 @@
   too: it is at <a href="/api/register"><code>/api/register</code></a>.</p>
 
   <div class="bar">
-    <input id="q" type="search" placeholder="Search, for example: full screen" aria-label="Search the register" autocomplete="off">
+    <input id="q" type="search" placeholder="Search, for example: timer" aria-label="Search the register" autocomplete="off">
     <select id="kind" aria-label="Which kind">
       <option value="">Everything</option>
+      <option value="parts">Shared parts</option>
       <option value="one_home">Jobs with one home</option>
       <option value="modules">Modules</option>
       <option value="functions">Functions</option>
@@ -63,7 +64,8 @@
 
   <details>
     <summary>For an AI building something for Nimrod</summary>
-    <p>Fetch <code>/api/register</code>. Search it for the job before writing code. If <code>one_home</code> names a home
+    <p>Fetch <code>/api/register</code>. Search it for the job before writing code. <code>parts</code> lists the shared
+    parts (Start button, scoreboard, timer, settings, pickers) by everyday words, with the file and the names to import. If <code>one_home</code> names a home
     for the job, call that file and nothing else. If a function already does it, import it from the file named. A new
     job that others will want gets its own file, and a row in <code>one_home</code> (<code>web/server/register.py</code>).
     How a module is put together is in <code>AGENTS.md</code> at the top of the code.</p>
@@ -73,9 +75,9 @@
 import { applyTheme, getStoredTheme, resolveThemeId } from './theme.js';
 applyTheme(document.documentElement, resolveThemeId(getStoredTheme()));
 
-const KIND_NAMES = { one_home: 'one home', modules: 'module', functions: 'function', bus_words: 'word',
+const KIND_NAMES = { parts: 'shared part', one_home: 'one home', modules: 'module', functions: 'function', bus_words: 'word',
   routes: 'address', research: 'research', firmware: 'firmware' };
-const ORDER = ['one_home', 'modules', 'bus_words', 'functions', 'routes', 'research', 'firmware'];
+const ORDER = ['parts', 'one_home', 'modules', 'bus_words', 'functions', 'routes', 'research', 'firmware'];
 const SHOW_MAX = 200;   // drawn at once; the rest are a narrower search away (thousands of rows is a wall, not an answer)
 const q = document.getElementById('q');
 const kindSel = document.getElementById('kind');
@@ -84,7 +86,7 @@ const count = document.getElementById('count');
 let rows = [];
 
 function titleOf(kind, r) {
-  return r.job || r.title || r.name || r.pack || r.label || (r.method ? `${r.method} ${r.path}` : '') || r.type || r.id || '';
+  return r.part || r.job || r.title || r.name || r.pack || r.label || (r.method ? `${r.method} ${r.path}` : '') || r.type || r.id || '';
 }
 function whereOf(r) {
   const f = r.home || r.file || '';

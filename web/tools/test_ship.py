@@ -73,5 +73,30 @@ class SuitesTest(unittest.TestCase):
         self.assertEqual(S.suites_for(['web/team/store.py']), sorted(S.CORE_SUITES))
 
 
+class BuiltTwiceTest(unittest.TestCase):
+    def run_with(self, results):
+        class R:
+            def __init__(self, code, out): self.returncode, self.stdout, self.stderr = code, out, ''
+        old, S.subprocess.run = S.subprocess.run, lambda *a, **k: R(*results.pop(0))
+        try:
+            return S.built_twice(['web/client/modules/a.js'])
+        finally:
+            S.subprocess.run = old
+
+    def test_a_new_copy_is_said_once_and_the_noise_is_not(self):
+        got = self.run_with([(1, "AssertionError: ['modules/a.js: a slider\n- ['modules/a.js: x\nmodules/a.js: a slider of its own (1 now, 0 known). Use settings.js\n"),
+                             (1, 'copied code: 1 new\n  120 tokens  web/client/a.js:1-9  ==  web/client/b.js:1-9\n')])
+        self.assertEqual(len(got), 2, got)
+
+    def test_a_check_that_broke_is_said_not_taken_as_clear(self):
+        got = self.run_with([(1, 'Traceback\nboom'), (0, 'the full read: 40 days ago. ANOTHER IS DUE')])
+        self.assertIn('did not finish', got[0])
+        self.assertIn('ANOTHER IS DUE', got[1])
+
+    def test_nothing_new_and_nothing_asked_of_a_change_with_no_code(self):
+        self.assertEqual(self.run_with([(0, ''), (0, '')]), [])
+        self.assertEqual(S.built_twice(['docs/a.md']), [])
+
+
 if __name__ == '__main__':
     unittest.main()
