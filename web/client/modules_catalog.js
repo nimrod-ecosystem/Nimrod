@@ -1525,6 +1525,19 @@ export const CATALOG = [
     why: 'Ask where it is breakfast time, or already tomorrow, and go there. One switch reaches every button, and left alone it '
       + 'travels by itself without a sound.',
   },
+  // Row 2.772 (2026-12-25), round two of the AI jam: Footnote's entry.
+  {
+    type: 'spell_it_out',
+    stage: 'beta',
+    title: 'Spell It Out',
+    // A tool used on purpose, like the AAC board, so 'practice' (that group's own note).
+    group: 'practice',
+    use: 'touch',
+    lead: 'Spell a name, a street or an email to somebody: each letter in turn, with a plain word beside it.',
+    needs: 'Nothing. The words and the voice are built in. What you keep is saved for you.',
+    why: 'For a phone call or a counter: keep the few things you spell often, press one, and it shows and says each letter, '
+      + '"M, as in moon", at your pace. Numbers are said as words, and @, dot and dash by name. One switch, voice, touch or keys.',
+  },
   // brick builder (2026-10-09): make a model from Nimrod parts, and a game of building one you are shown.
   {
     type: 'brickbuilder',

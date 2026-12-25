@@ -379,6 +379,7 @@ import './modules/game_jam.js';        // registers 'game_jam' (row 2.767: the g
 import './modules/bricks.js';          // registers 'bricks' (bricks module, row 2.76: every Nimrod part, one module)
 import './modules/brickbuilder.js';    // registers 'brickbuilder' (brick builder, 2026-10-09: make a model from Nimrod parts)
 import './modules/electronics.js';   // row 2.758: the Electronics bench, an ESP32 on a breadboard
+import './modules/spell_it_out.js';   // row 2.772: Spell It Out
 import './modules/hello_window.js';   // row 2.772: a window onto a town somewhere in the world
 import './modules/indoor_weather.js';   // row 2.771: Indoor weather, rain and other sounds made here
 import './modules/buildit.js';         // registers 'buildit' (brick builder, 2026-10-09: Build it, see a model and build it)

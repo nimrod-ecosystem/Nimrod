@@ -126,6 +126,7 @@ export const HEALTH_EXPECT = {
   // brick builder (2026-10-09): a model nobody is building is a model, and a game nobody is playing comes to rest.
   brickbuilder: { idle: true },
   electronics: { idle: true },   // row 2.758: a circuit nobody is wiring is a circuit, not a stall
+  spell_it_out: { idle: true },   // row 2.772: letters on a page, waiting for the next press
   hello_window: { idle: true },   // row 2.772: left alone it is a window, and it moves on by itself
   indoor_weather: { idle: true },   // row 2.771: quiet until somebody presses Play, and quiet again when its time is up
   buildit:     { idle: true },

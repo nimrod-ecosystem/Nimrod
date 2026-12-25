@@ -908,6 +908,9 @@ export const MODULE_VERBS = {
   electronics:   { next: 'electronics/next', prev: 'electronics/prev', select: 'electronics/select',
                    left: 'electronics/left', right: 'electronics/right', up: 'electronics/up', down: 'electronics/down',
                    launch: 'electronics/here' },
+  // Spell It Out (row 2.772): the walk's three verbs; right is the next letter, left the one before, up says it again, back closes it.
+  spell_it_out:  { next: 'spell_it_out/next', prev: 'spell_it_out/prev', select: 'spell_it_out/select',
+                   right: 'spell_it_out/letter', left: 'spell_it_out/back_letter', up: 'spell_it_out/again', back: 'spell_it_out/close' },
   // row 2.772: next, prev and select walk every button; the rest go straight to the common ones.
   hello_window:  { next: 'hello_window/next', prev: 'hello_window/prev', select: 'hello_window/select',
                    right: 'hello_window/east', left: 'hello_window/west', up: 'hello_window/breakfast', down: 'hello_window/midnight',
