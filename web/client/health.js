@@ -172,6 +172,7 @@ export const HEALTH_EXPECT = {
   book_club:   { idle: true },   // row 2.715: books and notes, waiting to be read
   word_finder: { idle: true },   // it waits until somebody has lost a word
   whats_left:  { idle: true },   // row 2.725: two bars, waiting to be read
+  kitchen_measures: { idle: true },   // second game jam: the last answer, waiting to be read
   // (row 2.344) a ball that answers only when asked: silence is its ordinary state.
   ask_ball:    { idle: true },
   // (row 2.309) a song that plays only when asked: silence is its ordinary state.

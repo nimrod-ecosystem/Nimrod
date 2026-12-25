@@ -34,6 +34,7 @@ CARRIES = frozenset({
     "dressup", "electronics", "fill_plate", "game_jam", "indoor_weather", "karaoke", "lamplighter", "lighthouse", "livecams", "music", "name_that", "overlays", "photos", "play_objects", "pond",
     "dressup", "electronics", "fill_plate", "game_jam", "how_big", "karaoke", "lamplighter", "lighthouse", "livecams", "music", "name_that", "overlays", "photos", "play_objects", "pond",
     "dressup", "electronics", "fill_plate", "game_jam", "karaoke", "lamplighter", "lighthouse", "livecams", "music", "music_box", "name_that", "overlays", "photos", "play_objects", "pond",
+    "dressup", "electronics", "fill_plate", "game_jam", "karaoke", "kitchen_measures", "lamplighter", "lighthouse", "livecams", "music", "name_that", "overlays", "photos", "play_objects", "pond",
     "postcard_train", "pressgame", "quests", "quick_change", "quiz_mix", "relay_run", "rhythm", "room", "scene", "scoreboard", "shader", "solitaire", "songofday",
     "sortbricks", "spelling", "sprint", "stackline", "switchboard", "think_games", "town", "trivia", "video_quiz", "village", "wallpaper",
     "weather", "whodunit", "whoswho", "word_builder", "word_finder", "word_games", "word_hands", "word_trellis", "wordforge", "youtube",

@@ -711,6 +711,19 @@ export const CATALOG = [
     why: 'It says how the week will end at this pace, and which day to start using the credits up. You type the numbers, because only you can see them; the plan’s can also come from a file a weekly check writes in your Nimrod folder. '
       + 'It says when you typed them, and stops showing a week or a month that is over.',
   },
+  // Second game jam (2026-12-24): a recipe's amounts halved, doubled or tripled, with the spoons and cups somebody owns.
+  {
+    type: 'kitchen_measures',
+    stage: 'beta',
+    group: 'practice',
+    // `touch`, as the calculator: it asks nothing and waits on nobody. Left alone it shows the last answer.
+    use: 'touch',
+    lead: 'Halve, double or triple an amount in a recipe, and the fewest scoops that measure it.',
+    needs: 'Nothing. Tick the measuring spoons and cups you have in its settings.',
+    why: 'Half of 3/4 cup is 6 tablespoons: 1/4 cup and 2 tablespoons. It uses only the measures you have, says when the '
+      + 'nearest is a little under or over, and shows what an amount equals in other US measures and milliliters. '
+      + 'Volume only: no cups to grams. Buttons, a switch, a keyboard, or saying a button’s name.',
+  },
   // Row 2.715 (2026-12-22): a club's books, and which earlier one had the same topic.
   {
     type: 'book_club',

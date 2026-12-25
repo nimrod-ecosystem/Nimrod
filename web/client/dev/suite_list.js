@@ -193,6 +193,8 @@ export const SUITES = [
   'characters',
   // brick games (2026-10-09, row 2.76): Brick Drop - our bricks, our wall, one switch, no game over at the easy levels.
   'brickdrop',
+  // second game jam (2026-12-24): Kitchen measures - halve, double or triple, with the spoons and cups somebody owns.
+  'kitchen_measures',
   // row 2.754 (2026-12-24): Relay Run and the things it earns.
   'relay_run',
   // row 2.771 (2026-12-24): the Good things jar, from round two.

@@ -852,6 +852,8 @@ export const MODULE_VERBS = {
                    launch: 'brickdrop/drop', stop: 'brickdrop/stop', pause: 'brickdrop/pause', play: 'brickdrop/resume' },
   // Good things jar (row 2.771): next / prev walk its buttons, select presses the lit one, play takes a note out.
   good_jar:      { next: 'good_jar/next', prev: 'good_jar/prev', select: 'good_jar/select', play: 'good_jar/take', back: 'good_jar/back' },
+  // Kitchen measures (second game jam, 2026-12-24): control_walk.js's walk over its buttons; a press presses the lit one.
+  kitchen_measures: { next: 'kitchen_measures/next', prev: 'kitchen_measures/prev', select: 'kitchen_measures/select' },
   // Relay Run (row 2.754): one press is the whole game, so every "go" verb jumps.
   // Little Lighthouse (row 2.304): one press is the whole game, so every "go" verb turns the light.
   lighthouse:    { select: 'lighthouse/select', next: 'lighthouse/next', up: 'lighthouse/turn', launch: 'lighthouse/turn',
