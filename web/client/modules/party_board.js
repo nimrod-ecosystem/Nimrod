@@ -25,6 +25,8 @@ import { createPlayWatch, PLAY_STATE_TOPIC } from '../game_start.js';
 import { ensureBrickFaceStyle } from '../brick_face.js';
 import { SYSTEM_TOPICS, verbTarget } from '../actions.js';
 import { createUnlockGate } from '../unlocks.js';
+import { LOOKS, lookOf, lookFace } from '../player_looks.js';
+import { createAvatarCache, avatarHtml } from '../avatar_display.js';
 import { playableBoards, boardFor, boardView, SHARED_KEY } from '../party_boards.js';
 import { ROUND_MS, miniGame, pickMiniGame } from '../mini_games.js';
 import { SCORE_TOPIC } from '../score_source.js';
@@ -93,8 +95,9 @@ const button = (act, label, { main = false, arg = '', name = '' } = {}) => `<but
 const PIECES_SHOWN = 4;
 /** The ways on where a road splits, on the board and on their buttons. A letter and not left or right: the board is seen from a corner. Three is the most there can be. */
 const WAYS = ['A', 'B', 'C'];
-/** A player's piece: an initial, a border of its own (the second four are filled in), and the team's shape when there are teams, so color is never the only sign. */
-const piece = (p) => `<span class="pb-piece" data-p="${p.index % PLAYERS_MAX}">${esc(p.team ? teamLook(p.team)?.mark || '' : '')}${esc((p.name || 'You').trim()[0].toUpperCase())}</span>`;
+const initialOf = (p) => (p.name || 'You').trim()[0].toUpperCase();
+/** A player's piece: their face (`face`, markup) or an initial, a border of its own (the second four are filled in), and the team's shape when there are teams, so color is never the only sign. */
+const pieceHtml = (p, face) => `<span class="pb-piece" data-p="${p.index % PLAYERS_MAX}"${face ? ' data-face' : ''}>${face ? `<span class="pb-face">${face}</span>` : ''}${esc(p.team ? teamLook(p.team)?.mark || '' : '')}${face ? '' : esc(initialOf(p))}</span>`;
 
 const STYLE_ID = 'party-board-style';
 const CSS = `
@@ -124,6 +127,19 @@ const CSS = `
 .pb-piece[data-p="3"],.pb-piece[data-p="7"]{border-style:dotted}
 .pb-piece[data-p="4"],.pb-piece[data-p="5"],.pb-piece[data-p="6"],.pb-piece[data-p="7"]{background:var(--text-strong);color:var(--surface);border-color:var(--surface)}
 .pb-more{border-width:0}
+.pb-piece[data-face]{display:inline-flex;align-items:center;justify-content:center;min-width:0;padding:0;overflow:hidden}
+.pb-face{display:block;flex:none;height:100%;aspect-ratio:1;overflow:hidden;border-radius:50%;line-height:0;background:var(--surface)}
+.pb-face>*{display:block !important;width:100% !important;height:100% !important;margin:0 !important}
+.pb-map .pb-piece[data-face]{font-size:clamp(11px,calc(var(--w)*.03),30px)}
+.pb-one{display:flex;gap:.5rem}
+.pb-one .wg-btn[data-act="pick"]{flex:1;min-width:0}
+.pb-one .wg-btn[data-act="look"]{flex:none;display:grid;place-items:center;min-width:3.4em;padding:.2em .4em}
+.pb-one .pb-piece{font-size:22px}
+.pb-looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.5rem;width:min(100%,56rem)}
+.pb-looks .wg-btn{display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:.4rem .2rem;font-size:15px;min-width:0;white-space:normal;line-height:1.1}
+.pb-looks .pb-face{width:64px;height:64px;font-size:36px}
+.pb-looks .pb-initial{display:grid !important;place-items:center;font-weight:800;line-height:1}
+.pb-looks .wg-btn[aria-pressed="true"]{outline:4px solid var(--text-strong,currentColor);outline-offset:-4px}
 /* A board built from bricks: its picture, with the pieces and the ways on laid over it. */
 .pb-map{position:relative;flex:none;--w:min(100cqw - 8px, (100cqh - 12.5rem) * var(--ar));width:var(--w);aspect-ratio:var(--ar)}
 .pb-map svg{display:block;width:100%;height:100%}
@@ -150,7 +166,8 @@ const CSS = `
 .pb-table li{display:flex;gap:.35em;align-items:center;font-size:clamp(14px,2.6cqmin,24px)}
 .pb-table li[data-now]{font-weight:800;text-decoration:underline;text-underline-offset:.25em}
 /* A small panel: the words say the number, so the die gives its room to them and the button. */
-@container (max-height: 400px){.pb-die{display:none} .pb-mid{gap:5px} .pb-pieces .pb-piece{min-width:1.6em;height:1.6em;padding:0}}
+@container (max-height: 400px){.pb-die{display:none} .pb-mid{gap:5px} .pb-pieces .pb-piece{min-width:1.6em;height:1.6em;padding:0}
+  .pb-pieces .pb-piece[data-face]{border-width:0;min-width:0}}
 @container (min-aspect-ratio: 5/4){
   .pb-game{flex-direction:row;gap:1rem}
   .pb-board,.pb-game[data-many] .pb-board{--w:min(100cqh - 8px, 100cqw - 13rem)}
@@ -204,7 +221,7 @@ registerModule(
       try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
     };
     let cfg = { ...DEFAULTS }, picks = {}, kept = null, g = null;
-    let root = null, walk = null, tones = null, inner = null, innerType = null, builds = null, view = null, moveTimer = null, unSpeaker = null, dead = false, hidden = false;
+    let root = null, walk = null, tones = null, inner = null, innerType = null, builds = null, view = null, looks = {}, looking = null, avatars = null, moveTimer = null, unSpeaker = null, dead = false, hidden = false;
     let drawn = '', stage = '', lastSaid = null;
     const offs = [];
     const plays = createPlayWatch(bus, ctx);
@@ -342,6 +359,9 @@ registerModule(
       if (a === 'start') start(newGame({ players: players(), picks, end: cfg.end, rounds: cfg.rounds, goal: cfg.goal, road: boardFor(cfg.board, buildRow())?.road, board: cfg.board }));
       else if (a === 'goon' && kept) start(gameFrom(kept));
       else if (a === 'pick') { picks = { ...picks, [arg]: PLAYS[(PLAYS.indexOf(playOf(picks[arg])) + 1) % PLAYS.length] }; save({ picks }); render(); }
+      else if (a === 'look') { looking = arg; render(); }
+      else if (a === 'be') { looks = { ...looks, [looking]: arg === 'own' ? '' : arg }; looking = null; save({ looks }); render(); }
+      else if (a === 'looked') { looking = null; render(); }
       else if (a === 'end') { cfg.end = ENDS[(ENDS.indexOf(cfg.end) + 1) % ENDS.length]; save({ end: cfg.end }); render(); }
       else if (a === 'length') setLength(LENGTH.picks.find((n) => n > lengthNow()) || LENGTH.picks[0]);
       else if (a === 'fewer') setLength(lengthNow() - 1);
@@ -364,7 +384,7 @@ registerModule(
     function setupHtml() {
       const ps = players(), many = ps.length > 1;
       return `<div class="pb-setup"><h2>${esc(TITLE)}</h2><p>Roll, move, and play for stars. What would ${many ? 'each player' : 'you'} like?</p>`
-        + `<div class="pb-who"${ps.length > 4 ? ' data-many' : ''}>${ps.map((p) => button('pick', `${many ? `${esc(nameOf(p))}: ` : ''}${PLAY_WORDS[playOf(picks[p.id])]}`, { arg: p.id })).join('')}</div>`
+        + `<div class="pb-who"${ps.length > 4 ? ' data-many' : ''}>${ps.map((p) => `<div class="pb-one">${button('look', piece(p), { arg: p.id, name: `Who ${p.name || 'you'} will be` })}${button('pick', `${many ? `${esc(nameOf(p))}: ` : ''}${PLAY_WORDS[playOf(picks[p.id])]}`, { arg: p.id })}</div>`).join('')}</div>`
         + `<div class="pb-row">${kept ? button('goon', `Go on: ${roundWords(kept).replace('Round', 'round')}`, { main: true }) : ''}${button('start', kept ? 'New game' : 'Start', { main: !kept })}</div>`
         + `<div class="pb-row">${button('end', cfg.end === 'stars' ? 'Ends at a number of stars' : 'Ends after some rounds')}${button('board', `Board: ${esc(boardNow().name)}`)}${button('players', 'Players')}</div>`
         + `<div class="pb-row">${button('fewer', '−', { name: 'One less' })}${button('length', cfg.end === 'stars' ? `First to ${starWords(lengthNow())}` : `${lengthNow()} ${lengthNow() === 1 ? 'round' : 'rounds'}`)}${button('longer', '+', { name: 'One more' })}</div></div>`;
@@ -372,6 +392,27 @@ registerModule(
     // Whose turn it is stands in front, so it is never one of the ones only counted.
     const piecesOn = (i) => g.players.filter((p) => p.at === i).sort((a, b) => (b === playerNow(g)) - (a === playerNow(g)));
     const piecesHtml = (on) => { const shown = on.length > PIECES_SHOWN ? on.slice(0, PIECES_SHOWN - 1) : on; return shown.map(piece).join('') + (on.length > shown.length ? `<span class="pb-piece pb-more">+${on.length - shown.length}</span>` : ''); };
+    // Who somebody plays as: the character they picked, or their own avatar when they have made one, or their initial. Drawn from the
+    // choice each time and not kept in the game, so an avatar changed since is the new one.
+    const seatIdOf = (p) => { const s = seatOf(p, ctx.personId || null); return (s.kind === 'self' ? ctx.personId : s.id) || ''; };
+    function ownFace(p) {
+      const id = avatars && seatIdOf(p);
+      if (!id) return '';
+      try { return avatarHtml(avatars.get(id), { size: '64px', personId: id }); } catch (err) { console.error(`${GAME}: avatar`, err); return ''; }
+    }
+    const faceOf = (p) => lookFace(looks[p.id]) || (looks[p.id] === 'initial' ? '' : ownFace(p));
+    const piece = (p) => pieceHtml(p, faceOf(p));
+    function looksHtml() {
+      const ps = players(), p = ps.find((x) => x.id === looking), mine = lookOf(looks[p.id]), own = ownFace(p);
+      const taken = new Set(ps.filter((x) => x !== p).map((x) => looks[x.id]));
+      const one = (id, name, face, on) => `<button type="button" class="wg-btn" data-act="be" data-arg="${id}" aria-pressed="${on}"${on ? ' data-main' : ''}>${face}<span>${esc(name)}</span></button>`;
+      const letter = `<span class="pb-face pb-initial">${esc(initialOf(p))}</span>`;
+      return `<div class="pb-setup"><h2>${p.name ? `Who will ${esc(p.name)} be?` : 'Who will you be?'}</h2><div class="pb-looks">`
+        + (own ? one('own', 'Own avatar', `<span class="pb-face">${own}</span>`, !mine && looks[p.id] !== 'initial') : '')
+        + one('initial', 'Just the letter', letter, !mine && (!own || looks[p.id] === 'initial'))
+        + LOOKS.filter((l) => !taken.has(l.id)).map((l) => one(l.id, l.name, `<span class="pb-face">${lookFace(l.id)}</span>`, l.id === mine)).join('')
+        + `</div><div class="pb-row">${button('looked', 'Back')}</div></div>`;
+    }
     const spaceHtml = (kind, i) => {
       const { row, col } = cellOf(i), here = g.phase !== 'over' && playerNow(g).at === i;
       const worth = kind === 'challenge' ? worthAt(i) : 0, big = worth > STARS_MAX;
@@ -402,10 +443,11 @@ registerModule(
     const playHtml = () => `<div class="pb-play"><div class="pb-top"><p>${esc(line())}, for up to ${starWords(starsFor(gameOf(g.challenge).type === QUIZ ? cfg.questions : STARS_MAX, g.challenge?.worth))}</p>${button('leave', 'Leave this challenge')}</div><div class="pb-inner" data-inner></div></div>`;
     function render() {
       if (dead || !root) return;
-      const at = g ? g.phase : 'setup';
+      if (looking && (g || !players().some((p) => p.id === looking))) looking = null;
+      const at = g ? g.phase : looking ? 'looks' : 'setup';
       root.toggleAttribute('data-steps', steps());
       if (at === 'playing' && stage === 'playing') return;         // the game being played draws itself
-      const html = !g ? setupHtml() : at === 'playing' ? playHtml() : gameHtml();
+      const html = !g ? (looking ? looksHtml() : setupHtml()) : at === 'playing' ? playHtml() : gameHtml();
       if (html === drawn) return;
       const lit = at === stage ? walk?.current() : null, a = lit?.dataset.act, arg = lit?.dataset.arg;
       root.innerHTML = html; drawn = html; root.dataset.stage = at; stage = at;
@@ -433,8 +475,14 @@ registerModule(
         for (const [mine, theirs] of [['skip', 'back'], ['pause', 'pause'], ['resume', 'play'], ['left', 'left'], ['right', 'right']]) {
           offs.push(bus.subscribe(`${GAME}/${mine}`, () => toInner(theirs)));
         }
-        offs.push(bus.subscribe(`${GAME}/back`, () => { if (inner) act('leave'); else if (g) act('setup'); }));
+        offs.push(bus.subscribe(`${GAME}/back`, () => { if (inner) act('leave'); else if (g) act('setup'); else if (looking) act('looked'); }));
         try { builds = ctx.makeState?.(SHARED_KEY) || null; Promise.resolve(builds?.load?.()).then(() => { if (!g) render(); }, () => {}); } catch { builds = null; }
+        try {
+          if (typeof ctx.makePersonState === 'function') {
+            avatars = createAvatarCache({ makePersonState: ctx.makePersonState, user: ctx.user || null, ...(typeof ctx.avatarContext === 'function' ? { context: () => ctx.avatarContext() } : {}) });
+            offs.push(avatars.subscribe(() => { if (!dead) render(); }), avatars.bindErrors(root));
+          }
+        } catch (err) { console.error(`${GAME}: avatars`, err); avatars = null; }
         const fake = ctx.makeAudioContext ? { makeContext: ctx.makeAudioContext, fx: null } : {};
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'pb'}`, volume: 0.5, ...fake });
         tones.setActive(true);
@@ -445,6 +493,7 @@ registerModule(
           for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) n[k] = s[k];
           cfg = n;
           if (s.picks && typeof s.picks === 'object') picks = { ...s.picks };
+          if (s.looks && typeof s.looks === 'object') looks = { ...s.looks };
           if (!g) kept = gameFrom(s.game);
         };
         apply(state?.get?.() || {});
@@ -462,7 +511,7 @@ registerModule(
         root?.removeEventListener('click', onClick);
         try { if (lastSaid) ctx.output?.cancel?.(lastSaid); } catch { /* gone */ }
         try { unSpeaker?.(); } catch { /* gone */ }
-        for (const h of [walk, plays, tones, builds]) { try { h?.destroy?.(); } catch { /* gone */ } }
+        for (const h of [walk, plays, tones, builds, avatars]) { try { h?.destroy?.(); } catch { /* gone */ } }
       },
     };
   },
