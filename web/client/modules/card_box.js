@@ -147,7 +147,7 @@ const CSS = `
 .cbx-pull{width:38%;height:.45em;border-radius:99px;background:var(--border)}
 .cbx-count{font-size:clamp(12px,2.6cqmin,22px)}
 .cbx-drawer.cbx-lit{border-color:var(--accent);background:var(--accent);color:var(--on-accent, var(--bg));
-  box-shadow:0 0 0 5px var(--scan-ring, var(--highlight, var(--accent)))}
+  box-shadow:0 0 0 5px var(--scan-ring,var(--focus,var(--link)))}
 .cbx-drawer.cbx-lit b{color:var(--on-accent, var(--bg))}
 .cbx-drawer.cbx-lit .cbx-pull{background:var(--on-accent, var(--bg))}
 .cbx-drawer.cbx-hint{border-style:dashed;border-color:var(--text-strong, var(--text))}

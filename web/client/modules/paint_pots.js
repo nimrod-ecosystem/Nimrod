@@ -171,7 +171,7 @@ const CSS = `
 .pp-visitor svg{width:100%;height:100%}
 .pp-pots{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.45rem;min-height:3rem}
 .pp-pot{width:clamp(28px,6.5vmin,56px);aspect-ratio:1;border-radius:50% 50% 42% 42%;border:3px solid var(--border);box-sizing:border-box}
-.pp-pot[data-lit="true"]{border-color:var(--text-strong, var(--text));outline:4px solid var(--accent);outline-offset:3px}
+.pp-pot[data-lit="true"]{border-color:var(--text-strong, var(--text));outline:4px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:3px}
 .pp-btn{justify-self:center;min-height:48px;min-width:7em;padding:.2em 1em;border-radius:12px;border:3px solid var(--border);
   background:var(--surface);color:var(--text-strong, var(--text));font:800 clamp(15px,2.6vmin,28px)/1.1 var(--font);cursor:pointer}
 .pp-bar{display:flex;flex-wrap:wrap;gap:.2rem 1.2rem;align-items:baseline;justify-content:center;min-height:2.2em}
