@@ -31,7 +31,7 @@ import { normalizeField } from '../settings_fields.js';
 import * as T from '../postcard_train.js';
 import { PEOPLE, CARDS, CARD_COUNT, personOf, readCarried, carriedCount, pickPeople, cardFor } from '../postcard_train_cards.js';
 import { HOUSE_KINDS } from '../postcard_train_art.js';
-import { GAME, DEFAULTS, REST_ROUNDS, TRACK_MS, alongRoute, cardWords } from '../modules/postcard_train.js';
+import { GAME, DEFAULTS, REST_ROUNDS, TRACK_MS, BEND, legOf, railsOf, onRoute, carAt, cardWords } from '../modules/postcard_train.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -200,9 +200,68 @@ try {
     check('a touch on an arrow goes that way, whichever is lit', t.probe().phase === 'move' && t.probe().trip.place.dir === other.d);
     t.pub('select'); check('a press while the train is moving does nothing', t.probe().trip.gone === 1);
     t.inst.destroy(); t.host.remove();
+    // Not only the arrow: the far end of the track, past it. And far from every track, a touch is the one press.
+    for (const far of [true, false]) {
+      const u = mount({ seed: 14 }); u.pub('select'); u.host.style.opacity = '1'; await styled(u); u.inst.impl.onResize();
+      const it = u.probe().items.find((i) => !i.best), litNow = u.probe().items[u.probe().lit], svg = u.host.querySelector('.pt-map svg'), m = u.probe().trip.map;
+      const to = T.goWay(m, u.probe().trip.place, it.d), [dx, dy] = T.DIRS[it.d];
+      const q = far ? new DOMPoint((to.at % m.W) * 100 + dx * 92, Math.floor(to.at / m.W) * 100 + dy * 92) : new DOMPoint(-900, -900);
+      const c = q.matrixTransform(svg.getScreenCTM());
+      svg.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: c.x, clientY: c.y }));
+      check(far ? 'a click farther along a track goes that way too' : 'a touch away from every track goes the lit way', u.probe().trip.place.dir === (far ? it.d : litNow.d));
+      u.inst.destroy(); u.host.remove();
+    }
     const m = T.newMap({ rand: mulberry32(2) }), tr = T.newTrip(m), route = [{ ...tr.place }]; T.travel(tr, T.bestWay(tr)); route.push({ ...tr.place });
-    const a = alongRoute(m, route, 0), b = alongRoute(m, route, 0.0001), z = alongRoute(m, route, 1);
-    check('the train does not jump as it sets off, and ends half way along the next track', Math.hypot(a.x - b.x, a.y - b.y) < 0.1 && [z.x % 50, z.y % 50].every((v) => Math.abs(v) < 0.01));
+    const z = onRoute(m, route, 1);
+    check('a trip along one track ends half way along the next', z.every((v) => Math.abs(v / 50 - Math.round(v / 50)) < 0.001));
+  }
+
+  section('the train is on its rails');
+  {
+    // The rails as they are drawn, sampled; then every wheel of every car, through a long random ride, has to be on them.
+    const rand = mulberry32(31); let worst = 0, jump = 0, chord = 0, turns = 0;
+    for (const level of ['easy', 'hard']) {
+      const m = T.newMap({ level, rand }), tr = T.newTrip(m), route = [{ ...tr.place }];
+      for (let i = 0; i < 40; i++) { const w = T.waysAt(m, tr.place); T.travel(tr, w[Math.floor(rand() * w.length)]); route.push({ ...tr.place }); if (route.at(-1).dir !== route.at(-2).dir) turns++; }
+      const rail = document.createElementNS('http://www.w3.org/2000/svg', 'path'); rail.setAttribute('d', railsOf(m));
+      const L = rail.getTotalLength(), dots = []; for (let s = 0; s <= L; s += 1) { const q = rail.getPointAtLength(s); dots.push([q.x, q.y]); }
+      let was = null;
+      for (let s = 1; s <= 40; s += 0.05) {
+        for (const [back, half] of [[0, 7], [26, 5], [47, 5]]) for (const k of [back - half, back + half]) {
+          if (s > 39.9 && k < 0) continue;
+          const [x, y] = onRoute(m, route, s, k); worst = Math.max(worst, Math.min(...dots.map((d) => Math.hypot(d[0] - x, d[1] - y))));
+        }
+        const c = carAt(m, route, s, 26, 5); chord = Math.max(chord, Math.min(...dots.map((d) => Math.hypot(d[0] - c.x, d[1] - c.y))));
+        if (was) jump = Math.max(jump, Math.hypot(c.x - was.x, c.y - was.y)); was = c;
+      }
+    }
+    check(`every wheel is on the drawn rails through ${turns} turns (${worst.toFixed(2)} off at most, in a track of 100)`, turns > 20 && worst < 1);
+    check(`a car's middle stays on them too, and it never jumps (${chord.toFixed(2)} off, ${jump.toFixed(1)} a step)`, chord < 1.5 && jump < 6);
+    const m = T.newMap({ rand }), p = m.start, turn = T.waysAt(m, p).find((d) => d !== p.dir), leg = turn == null ? null : legOf(m, p, T.goWay(m, p, turn));
+    check('a corner is one smooth curve', !leg || [50 - BEND, 50 - BEND + BEND * Math.PI / 2].every((s) => { const a = leg.at(s - 0.01), b = leg.at(s + 0.01); return Math.hypot(a[0] - b[0], a[1] - b[1]) < 0.03; }));
+  }
+
+  section('the postcards, read again');
+  {
+    const t = mount({ saved: { carried: { olive: 2, dot: 1 }, trips: 2 }, seed: 4 });
+    check('an old saved row counts: three postcards to read', t.probe().kept.olive === 2 && t.probe().kept.dot === 1 && !!t.host.querySelector('[data-key="cards"]'));
+    check('one switch opens them', t.one((i) => i.key === 'cards') && t.probe().phase === 'read' && t.host.querySelector('.pt-card p').textContent === CARDS.olive[0].text);
+    check('Next card, with the light still on it', t.one((i) => i.key === 'r:next') && t.host.querySelector('.pt-card p').textContent === CARDS.olive[1].text && t.probe().items[t.probe().lit].key === 'r:next');
+    t.one((i) => i.key === 'r:prev'); check('and the card before', t.probe().reading === 0);
+    t.one((i) => i.key === 'r:who'); check('Somebody else goes to the next person', /Dear Dot/.test(t.host.querySelector('.pt-card').textContent) && /3 of 3/.test(t.host.querySelector('.pt-score').textContent));
+    t.one((i) => i.key === 'r:who'); check('and round to the first again', t.probe().reading === 0);
+    check('Back to the train goes back', t.one((i) => i.key === 'r:back') && t.probe().phase === 'cover');
+    check('reading them is not carrying them', carriedCount(t.probe().carried) === 3 && t.probe().trips === 2);
+    t.inst.destroy();
+    const none = mount(); check('with none carried yet there is nothing to open', !none.host.querySelector('[data-key="cards"]')); none.inst.destroy();
+    const all = Object.fromEntries(PEOPLE.map((p) => [p.id, 6]));
+    const done = mount({ saved: { carried: all, sawEnd: true }, still: true });
+    done.pub('select'); for (let i = 0; i < 40 && done.probe().phase !== 'done'; i++) done.pub('select');
+    done.host.querySelector('[data-key="story"]').click();
+    check('starting the postcards over keeps every one to read', carriedCount(done.probe().carried) === 0 && carriedCount(done.probe().kept) === CARD_COUNT && carriedCount(done.state.get().kept) === CARD_COUNT);
+    done.host.querySelector('[data-key="cards"]').click(); done.host.querySelector('[data-key="r:back"]').click();
+    check('and from a finished trip, Back goes back to that trip', done.probe().phase === 'done' && !!done.host.querySelector('.pt-stars') && !!done.host.querySelector('.pt-map svg'));
+    done.inst.destroy();
   }
 
   section('it fits, and an arrow can be touched');
@@ -210,15 +269,17 @@ try {
     for (const level of ['easy', 'long']) {
       const t = mount({ size, saved: { level }, seed: 6, still: true });
       await styled(t);
-      const inside = () => { const b = t.host.getBoundingClientRect(); return [...t.host.querySelectorAll('.pt-title,.pt-map,.pt-btn,.pt-say,.pt-tally svg')].filter((el) => { const r = el.getBoundingClientRect(); return r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1; }).map((e) => e.className); };
+      const inside = () => { const b = t.host.getBoundingClientRect(); return [...t.host.querySelectorAll('.pt-title,.pt-map,.pt-btn,.pt-say,.pt-tally svg,.pt-home,.pt-card')].filter((el) => { const r = el.getBoundingClientRect(); return r.left < b.left - 1 || r.right > b.right + 1 || r.top < b.top - 1 || r.bottom > b.bottom + 1; }).map((e) => e.className); };
       const cover = inside();
       t.pub('select'); t.inst.impl.onResize();
       const svg = t.host.querySelector('.pt-map svg'), one = svg.getScreenCTM().a * 80;   // what counts as on an arrow: 40 each way
       const play = inside();
       for (let i = 0; i < 3000 && t.probe().phase !== 'done'; i++) { const b = t.probe().items.findIndex((x) => x.d === T.bestWay(t.probe().trip)); while (t.probe().lit !== b) t.pub('next'); t.pub('select'); }
       const done = inside();
+      const sideFits = (() => { const el = t.host.querySelector('.pt-side'); return el.scrollHeight <= el.clientHeight + 1; })();
+      t.host.querySelector('[data-key="cards"]').click(); done.push(...inside().map((x) => `read ${x}`)); t.host.querySelector('[data-key="r:back"]').click();
       const side = t.host.querySelector('.pt-side');
-      check(`${size.join(' x ')}, ${level}: all on the panel; an arrow is ${one.toFixed(0)} px to touch`, !cover.length && !play.length && !done.length && side.scrollHeight <= side.clientHeight + 1 && one >= 24,
+      check(`${size.join(' x ')}, ${level}: all on the panel; an arrow is ${one.toFixed(0)} px to touch`, !cover.length && !play.length && !done.length && sideFits && one >= 24,
         `cover ${cover} / play ${play} / done ${done} / ${side.scrollHeight} in ${side.clientHeight}`);
       t.inst.destroy(); t.host.remove();
     }
