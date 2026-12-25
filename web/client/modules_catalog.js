@@ -1292,6 +1292,17 @@ export const CATALOG = [
       + 'and Drop light up in turn, and a press does the lit one. The easiest levels are slow and use small bricks, and '
       + 'a full wall just starts a fresh one. Harder levels are faster, with bigger pieces.',
   },
+  // row 2.772 (2026-12-24): round two of the jam, anything but a game.
+  {
+    type: 'how_big',
+    stage: 'beta',
+    group: 'practice',
+    use: 'watch',
+    lead: 'From an atom to the whole universe, each thing beside the one before it.',
+    needs: 'Nothing. The pictures are built in.',
+    why: 'Sizes are hard to picture as numbers. Here everything is drawn to scale, so you see the person beside the giraffe and the Earth beside '
+      + 'Jupiter. It moves on by itself, or one press goes up a size. It can read each one aloud.',
+  },
   // row 2.304 (2026-12-24): a game jam entry.
   {
     type: 'lighthouse',
