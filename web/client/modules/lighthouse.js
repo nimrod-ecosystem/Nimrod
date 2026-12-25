@@ -27,28 +27,29 @@ import { gameAgentFor, askAgent } from '../game_agent.js';
 import { poolCharacter, poolSvg } from '../character_pool.js';
 import { drawLighthouse } from '../lighthouse_draw.js';
 import {
-  LEVELS, LEVEL_IDS, CONTROLS, DAWN_MS, DAWN_HOLD_MS, NIGHT_MS, WHALE_MS, levelOf, newNight, nextNight, press as pressNight, step, lookFor, lightComputer,
+  LEVELS, LEVEL_IDS, CONTROLS, DAWN_MS, DAWN_HOLD_MS, NIGHT_MS, WHALE_MS, levelOf, paceOf, newNight, nextNight, press as pressNight, step, lookFor, lightComputer,
 } from '../lighthouse.js';
 
 export const GAME = 'lighthouse';
 export const TITLE = 'Little Lighthouse';
 export const SCORE_LABEL = 'Little Lighthouse: boats home';
-export const IDLE_MS = 45000;        // Brick Drop's number: the light goes round five times in it even at the slowest level
+export const IDLE_MS = 45000;        // Brick Drop's number: the light goes round three times in it even at the slowest level
 
 export const VOICE = Object.freeze({ turn: 'select', go: 'select', pause: 'pause', resume: 'play', ...START_VOICE });
 
 export const DEFAULTS = Object.freeze({
   autostart: false, autostartAlone: 'same', ...ATTRACT_DEFAULTS, pauseOpensMenu: true,
-  // Easy, not Very easy: there a light left alone brings in the whole first night, so a press would seem to do nothing.
-  level: 2, control: 'turn', sounds: true,
+  level: 1, pace: 1, control: 'turn', sounds: true,
   music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicVolume: 0.3,
   nightPoints: 1,   // a night with everybody home is about as long as a leg of Relay Run, which pays the same
 });
 const SETTINGS = [
   ownScoreField({ level: 'essential', note: 'Boats home and the night. A Scoreboard on the same screen can show it instead.' }),
-  { key: 'level', label: 'Level', kind: 'choice', default: 2, level: 'essential',
+  { key: 'level', label: 'Level', kind: 'choice', default: 1, level: 'essential',
     options: LEVEL_IDS.map((n) => ({ value: n, label: LEVELS[n].label })),
     note: 'Easier is a wider, slower light and fewer boats. Starts with the next night.' },
+  { key: 'pace', label: 'How fast the light turns', kind: 'choice', default: 1, level: 'essential',
+    options: [{ value: 1, label: 'As fast as the level says' }, { value: 0.75, label: 'Slower' }, { value: 0.55, label: 'Slowest' }], note: 'Changes at once.' },
   { key: 'control', label: 'What a press does', kind: 'choice', default: 'turn', level: 'essential',
     options: [
       { value: 'turn', label: 'Turns the light round the other way' },
@@ -148,7 +149,7 @@ registerModule(
 
     // Reduced motion has no clock and nothing that slides, so it is played boat by boat whatever the setting says.
     const control = () => (still() ? 'step' : started && CONTROLS.includes(cfg.control) ? cfg.control : 'turn');
-    const nightOpts = () => ({ level: levelOf(cfg.level), control: control(), rand });
+    const nightOpts = () => ({ level: levelOf(cfg.level), pace: paceOf(cfg.pace), control: control(), rand });
 
     // ---- sound -----------------------------------------------------------------------------------
     function sound(ev) {
@@ -367,7 +368,8 @@ registerModule(
         const applyCfg = (s = {}) => {
           const was = cfg, next = { ...DEFAULTS };
           for (const k of Object.keys(DEFAULTS)) if (s[k] !== undefined) next[k] = s[k];
-          next.level = levelOf(next.level);
+          next.level = levelOf(next.level); next.pace = paceOf(next.pace);
+          if (g) g.pace = next.pace;
           if (s.ownScore !== undefined) next.ownScore = s.ownScore;
           cfg = next;
           if (s.stats && typeof s.stats === 'object') stats = keepStats(stats, s.stats);
