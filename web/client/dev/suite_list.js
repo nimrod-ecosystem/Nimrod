@@ -346,6 +346,7 @@ export const SUITES = [
   'didyouknow',
   'night_sky',
   // row 2.344 (2026-11-28): Ask the ball, and the response tree's first version with saved answers at every place (row 2.345).
+  'fridge_magnets',
   'ask_ball',
   // row 2.309 (2026-11-28): the song of the day, from the people's themes.
   'songofday',

@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>fridge_magnets — words on a fridge door — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .stage{width:343px;height:417px;border:1px solid #999}
+</style>
+</head>
+<body>
+<h1>Fridge Magnets — the words, one switch, what is kept, hearing</h1>
+<div id="stages"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { KINDS, SETS, SET_IDS, SHAPES, wordsOf, pickSome, ownWords, dealTray, surpriseLine, sentence, readKept } from '../fridge_magnets_words.js';
+import { TYPE, VERBS, SETTINGS, DEFAULTS, DOOR_HOLDS, configOf, keysSaid } from '../modules/fridge_magnets.js';
+import { getManifest, mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { mulberry32 } from '../rng.js';
+import { kindOf } from '../word_filter.js';
+import { verbsFor, verbTarget } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const section = (t) => { const h = document.createElement('h2'); h.textContent = t; out.append(h); };
+const J = JSON.stringify;
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+function rig({ row = {}, answered = true, width, height } = {}) {
+  const host = document.createElement('div');
+  host.className = 'stage';
+  if (width) { host.style.width = `${width}px`; host.style.height = `${height}px`; }
+  document.getElementById('stages').append(host);
+  const bus = createBus();
+  const said = [], heard = [], writes = [];
+  let now = row, answer;
+  const subs = new Set();
+  bus.subscribe('speech/grammar', (g) => heard.push(g));
+  const state = { get: () => structuredClone(now), set: (o) => { writes.push(structuredClone(o)); now = { ...now, ...structuredClone(o) }; }, flush() {},
+    subscribe: (f) => { subs.add(f); return () => subs.delete(f); },
+    ...(answered === true ? {} : { answered: () => new Promise((r) => { answer = r; }) }) };
+  const inst = mountModule(TYPE, { mount: host, bus, personId: null, instanceId: 'fm-1', state, rand: mulberry32(7), output: { say: (t) => said.push(t) } });
+  const impl = inst.impl || inst;
+  impl.init?.();
+  const btn = (label) => [...host.querySelectorAll('.fm-key')].find((b) => b.textContent === label);
+  return { host, bus, said, heard, writes, inst, state, probe: () => impl.__probe(), btn, click: (l) => btn(l).click(),
+    row: () => now, setRow: (o) => { now = { ...now, ...o }; for (const f of subs) f(structuredClone(now)); }, answer: (ok) => answer(ok),
+    verb: (v, n = 1) => { for (let i = 0; i < n; i++) bus.publish(VERBS[v]); }, done: () => { inst.destroy?.(); host.remove(); } };
+}
+
+try {
+  section('the words');
+  const all = [...new Set([...KINDS.flatMap((k) => wordsOf(k)), ...SHAPES.join(' ').split(' ').filter((x) => !/^[LTDP]$/.test(x))])];
+  check('every set has enough of every kind for the widest row', SET_IDS.every((id) => KINDS.every((k) => new Set(wordsOf(k, id)).size >= 9)));
+  check('no word is one a screen should not show', all.every((x) => !kindOf(x)), J(all.filter((x) => kindOf(x))));
+  check('each is short enough for a magnet', all.every((x) => x.length <= 12));
+  const t1 = dealTray({ rand: mulberry32(1) }), t2 = dealTray({ rand: mulberry32(2), last: t1 });
+  check('a handful has no word twice, and the next handful is all new', KINDS.every((k) => new Set(t1[k]).size === 8 && (k === 'little' || t2[k].every((x) => !t1[k].includes(x)))));
+  check('their own words: |, commas or lines, each once, too long left out', J(ownWords(' the dog | Tuesday, the dog\n\n' + 'x'.repeat(40))) === J(['the dog', 'Tuesday']));
+  check('asked for more than there are: all of them', pickSome(['a', 'b'], 8).length === 2);
+  const lines = Array.from({ length: 400 }, (_, i) => surpriseLine({ rand: mulberry32(i) }));
+  check('*** 400 surprises: none has a gap, none says "a owl", none is over 12 words ***', lines.every((l) => l.length >= 5 && l.length <= 12 && l.every(Boolean) && !/\ba [aeiou]/.test(l.join(' '))));
+  check('a surprise from one set uses that set', surpriseLine({ set: 'sky', rand: () => 0 }).filter((x) => SETS.sky.thing.includes(x)).length > 0);
+  check('read as a sentence', sentence(['the', 'sock', 'hums']) === 'The sock hums.' && sentence([]) === '' && sentence(['why', 'not?']) === 'Why not?');
+  check('what is not a kept line is left out', readKept([{ id: 'a', words: ['x'] }, null, { id: 'b' }, { id: 'c', words: [] }, { id: 'd', words: [3] }]).length === 1 && readKept('x').length === 0);
+
+  section('making a line by touch');
+  {
+    const r = rig();
+    check('it opens with words to pick and says nothing', r.host.querySelectorAll('[data-word]').length === 12 && !r.said.length && !r.writes.length);
+    check('nothing to read, keep or take off yet, so no such buttons', !r.btn('Read it') && !r.btn('Keep it') && !r.btn('Take one off'));
+    const words = [...r.host.querySelectorAll('[data-word]')].slice(3, 6).map((b) => b.dataset.word);
+    for (const x of words) r.click(x);
+    check('words go on the door in order, each said', J(r.probe().line) === J(words) && J(r.said) === J(words) && r.host.querySelectorAll('.fm-mag').length === 3);
+    r.click('Read it');
+    check('Read it says it as a sentence', r.said.at(-1) === sentence(words));
+    r.click('Take one off');
+    check('Take one off takes the last', J(r.probe().line) === J(words.slice(0, 2)));
+    r.click('New words');
+    check('New words leaves the line alone', r.probe().line.length === 2);
+    r.click('Keep it');
+    check('Keep it puts it on the door, saved, and clears the line', r.row().kept.length === 1 && r.probe().line.length === 0 && !!r.btn(sentence(words.slice(0, 2))));
+    check('left alone, the newest kept line is on the door to read', r.host.querySelectorAll('[data-newest] .fm-mag').length === 2);
+    r.click('Surprise me');
+    const now = r.probe().line;
+    r.click(sentence(words.slice(0, 2)));
+    check('*** picking up a kept line puts the one being made in its place: neither is lost ***', J(r.probe().line) === J(words.slice(0, 2)) && J(r.probe().kept) === J([now]));
+    r.click('Keep it');
+    r.click('Surprise me');
+    for (let i = 0; i < 20; i++) r.host.querySelector('[data-word]').click();
+    check('a line stops at its longest, and says so', r.probe().line.length === DEFAULTS.longest && /as long as/.test(r.said.at(-1)));
+    r.done();
+  }
+
+  section('one switch');
+  {
+    const r = rig();
+    r.verb('select');
+    check('*** the first press only shows where it is ***', !r.probe().line.length && r.host.querySelectorAll('[data-on]').length === 1);
+    r.verb('next', 2); r.verb('select'); r.verb('next'); r.verb('select');
+    check('down two rows, in, along one, pick', J(r.probe().line) === J([r.probe().rows[2].keys[1].word]));
+    r.verb('select'); r.verb('back');
+    check('back comes out of a row without pressing', r.probe().board.level === 'rows' && r.probe().line.length === 1);
+    r.verb('back');
+    check('back again takes a word off', r.probe().line.length === 0);
+    // Everything can be reached: walk to each button from the top by its row and place.
+    const reach = (label) => { const rows = r.probe().rows; const row = rows.findIndex((x) => x.keys.some((k) => k.label === label)); const col = rows[row].keys.findIndex((k) => k.label === label);
+      while (r.probe().board.row !== row) r.verb('next'); r.verb('select'); r.verb('next', col); r.verb('select'); };
+    reach('Surprise me'); reach('Read it'); reach('Keep it');
+    check('*** a line made, read and kept with next and select alone ***', r.row().kept.length === 1 && r.said.length === 4, J(r.said));
+    r.verb('next', 40);
+    const box = r.host.querySelector('.fm-rows').getBoundingClientRect(), lit = r.host.querySelector('[data-on]').getBoundingClientRect();
+    check('the lit row is in sight', lit.top >= box.top - 8 && lit.bottom <= box.bottom + 8);
+    r.setRow({ switchWalk: 'keys' });
+    r.verb('next');
+    check('the other way to move: one word after another', r.host.querySelectorAll('.fm-key[data-on]').length === 1);
+    r.host.querySelector('[data-word]').click();
+    check('a touch puts the switch’s mark away', !r.host.querySelector('[data-on]'));
+    r.done();
+  }
+
+  section('what is saved');
+  {
+    const old = [{ id: 'a', words: ['old', 'moon'] }];
+    const r = rig({ row: { kept: old, line: ['the'] }, answered: 'later' });
+    r.click('Surprise me'); r.click('Keep it');
+    check('*** nothing is written before what was saved has been read ***', r.writes.length === 0);
+    r.answer(true); await tick();
+    check('...then the old lines and the new one are both there', r.row().kept.length === 2 && r.row().kept[0].id === 'a');
+    r.done();
+    const f = rig({ row: { kept: old }, answered: 'later' });
+    f.answer(false); await tick(); f.click('Surprise me'); f.click('Keep it');
+    check('*** the read failed: the old lines are not written over ***', f.writes.length === 0);
+    f.done();
+    const many = Array.from({ length: DOOR_HOLDS }, (_, i) => ({ id: `k${i}`, words: ['line', String(i)] }));
+    const m = rig({ row: { kept: many } });
+    m.click('Surprise me'); m.click('Keep it');
+    check('a full door says so, and keeps the line in hand', m.row().kept.length === DOOR_HOLDS && m.probe().line.length > 0 && /full/.test(m.said.at(-1)));
+    check('the newest three show, and Other lines shows three more', !!m.btn('Line 59.') && !m.btn('Line 56.') && (m.click('Other lines'), !!m.btn('Line 56.') && !m.btn('Line 57.')));
+    for (let i = 0; i < 19; i++) m.click('Other lines');
+    check('...and comes round again', !!m.btn('Line 59.'));
+    m.setRow({ kept: [{ id: 'z', words: ['from', 'the', 'phone'] }] });
+    check('a line kept on another device appears', !!m.btn('From the phone.'));
+    m.done();
+  }
+
+  section('hearing');
+  {
+    const r = rig();
+    check('*** it is not listening until somebody uses it ***', r.heard.length === 0);
+    const keys = r.probe().rows.flatMap((x) => x.keys);
+    const [a, b] = [r.probe().rows[1].keys[0].word, r.probe().rows[2].keys[1].word];
+    check('said words are the magnets in them, in order; a button by its name', J(keysSaid(`um the ${b} and ${a}`, keys).filter((k) => [a, b].includes(k.word)).map((k) => k.word)) === J([b, a])
+      && keysSaid('Surprise me', keys)[0].do === 'surprise' && !keysSaid('', keys).length);
+    check('their own words of two parts', keysSaid('hello the dog', [{ word: 'the' }, { word: 'the dog' }]).map((k) => k.word).join() === 'the dog');
+    r.bus.publish('speech/answer', { text: a });
+    check('nothing is taken while it is not listening', r.probe().line.length === 0);
+    r.click('New words');
+    const g = r.heard.at(-1);
+    check('used: it listens for the words showing and the buttons, with a way out', g.open && g.words.includes('surprise me') && g.words.includes('[unk]'));
+    const [c, d] = [r.probe().rows[1].keys[0].word, r.probe().rows[2].keys[0].word];
+    r.bus.publish('speech/answer', { text: `${c} ${d}` });
+    check('*** two words said at once both go on, and are not said back ***', J(r.probe().line) === J([c, d]) && !r.said.length);
+    r.inst.destroy();
+    check('taken away: it stops listening', r.heard.at(-1).open === false);
+    r.host.remove();
+    const q = rig({ row: { listenMs: 0 } });
+    q.click('New words');
+    check('set to No, it never listens', !q.heard.length);
+    q.done();
+  }
+
+  section('settings and fit');
+  check('settings are data, each with a default in DEFAULTS; nonsense is the default', getManifest(TYPE)?.settings === SETTINGS && SETTINGS.every((f) => f.default === DEFAULTS[f.key])
+    && configOf({ set: 'moon', across: 99, longest: '20' }).set === 'mix' && configOf({ across: 99 }).across === 'auto' && configOf({ longest: '20' }).longest === 20);
+  {
+    const r = rig({ row: { mine: 'the dog | Tuesday' } });
+    check('their own words have a row', !!r.btn('the dog') && !!r.btn('Tuesday'));
+    r.setRow({ mine: 'Tuesday | <b>soup</b>' });
+    check('changed: dealt again, and never read as a page', !r.btn('the dog') && !!r.btn('<b>soup</b>') && !r.host.querySelector('b'));
+    r.done();
+  }
+  for (const [w, h] of [[343, 417], [320, 480], [900, 500], [1280, 720], [420, 300]]) {
+    const r = rig({ width: w, height: h, row: { kept: [{ id: 'a', words: ['the', 'polite', 'pancake', 'sulks', 'behind', 'my', 'teapot'] }] } });
+    r.click('Surprise me');
+    const el = r.host.querySelector('.fm');
+    const over = [...r.host.querySelectorAll('.fm-key,.fm-mag')].filter((x) => { const a = x.getBoundingClientRect(), b = r.host.getBoundingClientRect(); return a.right > b.right + 2 || a.left < b.left - 2; });
+    check(`${w} by ${h}: nothing runs off the side, buttons are 44 or more`, !over.length && el.scrollWidth <= w + 1 && [...r.host.querySelectorAll('.fm-key')].every((x) => x.offsetHeight >= 44 && x.offsetWidth >= 44));
+    r.done();
+  }
+
+  section('on a screen (needs the module lists)');
+  check('a switch reaches it', J([...verbsFor(TYPE)].sort()) === J(Object.keys(VERBS).sort()) && verbTarget(TYPE, 'select')?.topic === VERBS.select);
+  check('in the catalog, as beta', CATALOG.find((c) => c.type === TYPE)?.stage === 'beta');
+} catch (err) {
+  check('suite ran without throwing', false, String(err && err.stack || err));
+}
+const s = document.getElementById('summary');
+s.textContent = `${passed} passed, ${failed} failed`;
+s.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

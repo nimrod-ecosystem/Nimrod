@@ -643,6 +643,8 @@ export const MODULE_VERBS = {
   // row 2.772: How big is it? `select` goes up a size (one switch is enough), prev goes down.
   how_big:       { next: 'how_big/next', prev: 'how_big/prev', select: 'how_big/select' },
   // (row 2.344) Ask the ball: `select` asks it, with no words needed.
+  // (row 2.772) Fridge Magnets: next and select walk the rows of words; back leaves a row, or takes a word off.
+  fridge_magnets: { next: 'fridge_magnets/next', prev: 'fridge_magnets/prev', select: 'fridge_magnets/select', back: 'fridge_magnets/back' },
   ask_ball:      { select: 'ask_ball/select' },
   // (row 2.309) Song of the day: `select` plays it, or stops it.
   songofday:     { select: 'songofday/select' },

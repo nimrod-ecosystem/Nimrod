@@ -585,6 +585,18 @@ export const CATALOG = [
       + 'work it the same way, so it is also a way to scan. The thermostat and lights wait for Home Assistant.',
   },
   {
+    // Row 2.772 (2026-12-25), round two of the AI jam: Kilter's entry.
+    type: 'fridge_magnets',
+    stage: 'beta',
+    title: 'Fridge Magnets',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Words on a fridge door: pick some to make a line, hear it read aloud, and keep it there.',
+    needs: 'Nothing. The words are built in, and you can add your own.',
+    why: 'There is no right answer and no clock. Pick words by touch, voice or one switch, or press Surprise me for a whole '
+      + 'silly line. The ones you keep stay on the door.',
+  },
+  {
     // row 2.344 (2026-11-28): ask it a question; a kind of answer picked at random from the response tree
     // (response_tree.js), with the person's own answers at every place (row 2.345).
     type: 'ask_ball',
