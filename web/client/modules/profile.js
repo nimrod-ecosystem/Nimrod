@@ -56,6 +56,7 @@ import { sendToSite } from '../site_feed.js';
 import { theirTheme, theirThemeOn, setTheirTheme, THEIR_WORDS } from '../their_theme.js';
 import { listThemes } from '../theme.js';
 import { mountTeamRoom } from '../team_room.js';
+import { NUDGE_WORDS, nudgeLink, nudgePressed, readChats } from '../nudge.js';
 import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
 import { HOME_STATE_KEY, readHomeSettings } from '../home_dashboard.js';
 import {
@@ -253,10 +254,12 @@ registerModule(
     // THE AIS THAT BUILD THE SITE show to its owner only (ai_characters.js TEAM_CHARACTERS). Asked once, and only when it
     // matters: on "Who…", or when this panel was left showing one of them.
     let owner = null, ownerAsking = null;   // null = not known
+    let chats = {};                         // where each of their chats is, for Nudge (nudge.js): the owner's only
+    async function readNudges() { if (owner === true && !torn) chats = await readChats({ user: ctx.user || null, ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) }); }
     function askOwner() {
       if (owner !== null) return Promise.resolve();
       ownerAsking = ownerAsking || sendToSite('GET', '/api/me', undefined, { user: ctx.user || null, ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) })
-        .then((r) => { if (r.ok) owner = ownerFrom(r.body); }, () => {}).then(() => { ownerAsking = null; if (!torn) render(); });
+        .then((r) => { if (r.ok) owner = ownerFrom(r.body); }, () => {}).then(readNudges).then(() => { ownerAsking = null; if (!torn) render(); });
       return ownerAsking;
     }
     const currentChar = () => (subject.kind === 'ai' ? characters().find((c) => c.id === subject.id) || null : null);
@@ -384,6 +387,7 @@ registerModule(
             <div><b class="pf-name" data-pf-name>${esc(c.name)}</b>${c.pronouns ? ` <small data-pf-pronouns>${esc(c.pronouns)}</small>` : ''}<p class="pf-line" data-pf-line>${esc(c.goodAt)}</p>
               <div class="pf-kind">${c.team ? TEAM_LINE : mine ? 'Your AI character' : 'AI character'}</div></div></div>
           <div class="pf-btns">
+            ${c.team ? nudgeLink(c, chats, `class="pf-btn" data-pf-stop data-pf-do="nudge" title="${esc(NUDGE_WORDS.say)}" data-help="${esc(NUDGE_WORDS.say)}"`) || btn('nudge-setup', NUDGE_WORDS.setUp(esc(c.name)), { help: NUDGE_WORDS.say }) : ''}
             ${c.team ? btn('team', `Write to ${esc(c.name)}`, { help: TEAM_WRITE_HELP(c.name) }) : btn('talk', `Talk to ${esc(c.name)}`, c.talk === false ? { disabled: true, help: TEAM_NO_TALK(c.name) } : { help: `A conversation with ${c.name}, through the AI connected to this device.` })}
             ${rooms}
             ${lookBtn(c)}
@@ -622,11 +626,11 @@ registerModule(
     function shutMic() { talk?.destroy(); talk = null; }
     // THE TEAM ROOM, IN THIS PANEL (team_room.js): writing to one of the AIs that build the site, beside whatever else is on
     // the dashboard. Kept across a redraw, so a half-written post is not lost.
-    function openTeam() {
+    function openTeam({ meet = false } = {}) {
       if (team) return;
       teamHost = mount.ownerDocument.createElement('div');
       teamHost.className = 'pf-team';
-      team = mountTeamRoom(teamHost, { user: ctx.user || null, ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) });
+      team = mountTeamRoom(teamHost, { meet, user: ctx.user || null, ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) });
       team.ready.then(() => { if (!torn && team && teamHost.hidden) { notice = TEAM_NONE_HERE; render(); } }, () => {});
     }
     function shutTeam() { team?.destroy(); team = null; teamHost = null; }
@@ -812,6 +816,7 @@ registerModule(
         }
         case 'talk': view = 'talk'; cursor = 0; openMic(); render(); getReady(); return;
         case 'team': view = 'team'; cursor = 0; openMic(); openTeam(); render(); return;
+        case 'nudge-setup': view = 'team'; cursor = 0; openTeam({ meet: true }); render(); return;
         case 'mic': talk?.toggle(); return;
         case 'look': setTheirTheme(!theirThemeOn()); return;
         case 'back-card': back(); return;
@@ -846,7 +851,8 @@ registerModule(
       const el = e.target instanceof Element ? e.target.closest('[data-pf-do]') : null;
       if (!el || !root?.contains(el) || el.disabled) return;
       cursor = Math.max(0, stops().indexOf(el));
-      if (el.tagName === 'A') return;   // a link (Call): the browser follows it
+      if (el.dataset.pfDo === 'nudge') nudgePressed(e, (t) => { if (!torn) { notice = t; render(); } }, ctx.copyText);
+      if (el.tagName === 'A') return;   // a link (Call, Nudge): the browser follows it
       doPress(el.dataset.pfDo, el.dataset.pfId ?? null);
     }
     function onKey(e) {
@@ -855,6 +861,7 @@ registerModule(
     function back() {
       if (view === 'card') return;
       if (view === 'edit') { draft = null; }
+      if (team) readNudges().then(() => { if (!torn) render(); });      // a chat may have been set in there
       shutMic(); shutTeam(); notice = '';
       view = 'card'; cursor = 0; render();
     }

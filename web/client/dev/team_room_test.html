@@ -19,6 +19,7 @@
 <div id="summary">running…</div>
 <script type="module">
 import { mountTeamRoom, TEAM_PATH, TEAM_WORDS } from '../team_room.js';
+import { NUDGE_WORDS } from '../nudge.js';
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
 function check(name, cond, detail = '') {
@@ -28,11 +29,13 @@ function check(name, cond, detail = '') {
 }
 const until = async (fn, ms = 4000) => { const t = Date.now() + ms; while (Date.now() < t) { if (fn()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };
 function site({ owner = true, posts = [], members = [] } = {}) {
-  const s = { bell: false, rings: 'rung', sent: [], calls: [], posts, members, status: 200, next: 100 };
+  const s = { chats: {}, bell: false, rings: 'rung', sent: [], calls: [], posts, members, status: 200, next: 100 };
   const answer = (status, body) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
   s.fetch = async (url, init = {}) => {
     const m = init.method || 'GET'; s.calls.push(`${m} ${url}`);
     if (url === '/api/me') return answer(200, { user: 'x', site_owner: owner });
+    if (url === `${TEAM_PATH}/chats`) return answer(200, { chats: s.chats });
+    if (url.startsWith(`${TEAM_PATH}/chats/`)) { const u = JSON.parse(init.body).url; if (u === 'bad') return answer(400, { detail: 'Not a chat.' }); s.chats = { ...s.chats, [url.split('/').pop()]: u }; return answer(200, { chats: s.chats }); }
     if (s.status !== 200) return answer(s.status, { detail: 'The site said no.' });
     if (url === `${TEAM_PATH}/keys`) { const { name } = JSON.parse(init.body); s.members.push({ id: 'k1', name, in: true }); return answer(200, { name, key: 'nt_shown-once' }); }
     if (m === 'POST' && url === TEAM_PATH) { const b = JSON.parse(init.body); s.sent.push(b); const p = { id: s.next++, from: '', kind: 'owner', mine: true, text: JSON.parse(init.body).text, at: new Date().toISOString() }; s.posts.push(p); return answer(200, b.wake ? { ...p, bell: s.rings } : p); }
@@ -47,7 +50,7 @@ function site({ owner = true, posts = [], members = [] } = {}) {
   return s;
 }
 const post = (id, from, text) => ({ id, from, kind: 'ai', mine: false, text, at: new Date().toISOString() });
-const open = async (s) => { const h = document.createElement('div'); h.className = 'host'; document.body.append(h); const v = mountTeamRoom(h, { fetchImpl: s.fetch }); await v.ready; return { h, v }; };
+const open = async (s) => { const h = document.createElement('div'); h.className = 'host'; document.body.append(h); const v = mountTeamRoom(h, { fetchImpl: s.fetch, copy: async (t) => { s.copied = t; return s.canCopy !== false; } }); await v.ready; return { h, v }; };
 const button = (h, words) => [...h.querySelectorAll('button')].find((b) => b.textContent === words);
 try {
   const no = site({ owner: false }); const a = await open(no);
@@ -107,6 +110,29 @@ try {
   s4.rings = 'failed'; await e.v.send('again', true);
   check('...and says when it did not wake', e.v.__probe().said === TEAM_WORDS.notRung);
   e.v.destroy();
+
+  // Nudge (nudge.js), beside each one in Meet the team.
+  const s6 = site(); const g = await open(s6);
+  g.h.addEventListener('click', (ev) => { if (ev.target.closest?.('[data-nudge]')) ev.preventDefault(); }, true);      // the test opens no tab
+  button(g.h, TEAM_WORDS.meet).click();
+  const smudge = () => g.h.querySelector('[data-tr-profile="team-smudge"]');
+  check('*** it says what the button does, and that the paste and Enter are yours ***', g.h.textContent.includes(NUDGE_WORDS.say) && /paste it there and press Enter/i.test(NUDGE_WORDS.say));
+  check('no chat known: no Nudge, and a way to set it up, for each of the five', !g.h.querySelector('[data-nudge]') && [...g.h.querySelectorAll('button')].filter((b) => /^Set up Nudge/.test(b.textContent)).length === 5);
+  button(g.h, NUDGE_WORDS.setUp('Smudge')).click();
+  const beside = () => smudge().querySelector('[data-tr-beside]')?.textContent;      // beside Smudge, not at the top
+  const box = () => smudge().querySelector('input');
+  box().value = 'bad'; button(g.h, NUDGE_WORDS.save).click();
+  check('*** an address that is refused: said, and still there to fix ***', await until(() => beside() === 'Not a chat.') && box()?.value === 'bad');
+  s6.posts.push(post(50, 'Pip', 'while you type')); await g.v.send('x');
+  check('a new post leaves what is being typed', box()?.value === 'bad');
+  box().value = 'https://claude.ai/chat/abc'; button(g.h, NUDGE_WORDS.save).click();
+  check('*** saved: Nudge Smudge, beside Smudge only, opening that chat ***', await until(() => smudge().querySelector('[data-nudge]')?.getAttribute('href') === 'https://claude.ai/chat/abc') && g.h.querySelectorAll('[data-nudge]').length === 1 && !box());
+  smudge().querySelector('[data-nudge]').click();
+  check('*** a press copies the word and says what is next ***', await until(() => beside() === NUDGE_WORDS.copied('Smudge')) && s6.copied === 'nudge');
+  s6.canCopy = false; smudge().querySelector('[data-nudge]').click();
+  check('...and says to type it when it could not be copied', await until(() => beside() === NUDGE_WORDS.notCopied('Smudge')));
+  check('a stop for a switch, big enough, and it fits a phone', 'ppStop' in smudge().querySelector('[data-nudge]').dataset && smudge().querySelector('[data-nudge]').getBoundingClientRect().height >= 43 && g.h.scrollWidth <= g.h.clientWidth + 1, `${g.h.scrollWidth} in ${g.h.clientWidth}`);
+  g.v.destroy();
 
   // Faces beside posts.
   const s5 = site({ posts: [post(1, 'relay', 'hi'), post(2, 'Pip', 'no profile yet'), { ...post(3, 'Relay', 'typed by the owner'), kind: 'owner', mine: true }, ] });

@@ -3710,6 +3710,38 @@ def team_key(body: TeamAsk, request: Request):
     return {"name": name, "key": key}
 
 
+class TeamChat(BaseModel):
+    url: str = ""
+
+
+def _team_chats(account: str) -> dict:
+    return store.get_state(account, ACCOUNT_SCOPE, team_room.CHATS_ROW).get("data") or {}
+
+
+@app.get(TEAM_PATH + "/chats")
+def team_chats(request: Request):
+    """Where each AI's own chat is, for the owner's Nudge buttons."""
+    return {"chats": _team_chats(_team_owner(request))}
+
+
+@app.put(TEAM_PATH + "/chats/{who}")
+def team_chat_set(who: str, body: TeamChat, request: Request):
+    account = _team_owner(request)
+    _check(who, team_room.CHAT_WHO_RE, "name")
+    try:
+        url = team_room.clean_chat(body.url)
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    for _ in range(3):                  # another page of theirs saved one in between: look again
+        cur = store.get_state(account, ACCOUNT_SCOPE, team_room.CHATS_ROW)
+        now = {**{k: v for k, v in (cur.get("data") or {}).items() if k != who}, **({who: url} if url else {})}
+        if len(now) > team_room.MEMBERS_MAX:
+            raise HTTPException(status_code=409, detail="That is as many chats as the team can have.")
+        if store.put_state(account, ACCOUNT_SCOPE, team_room.CHATS_ROW, now, cur.get("version", 0))[0] == "ok":
+            return {"chats": now}
+    raise HTTPException(status_code=409, detail="Somebody else is changing it. Try again.")
+
+
 @app.post(TEAM_PATH + "/members/{member_id}/let-in")
 def team_let_in(member_id: str, request: Request):
     account = _team_owner(request)
