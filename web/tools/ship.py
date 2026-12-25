@@ -169,7 +169,7 @@ def run_client_suites(names: list[str]) -> list[str]:
                 time.sleep(0.5)
         r = subprocess.run([sys.executable, str(ROOT / 'web' / 'tools' / 'run_suite.py'), *names], capture_output=True, text=True,
                            encoding='utf-8', errors='replace',
-                           env={**os.environ, 'SUITE_BASE': f'http://127.0.0.1:{port}', 'SUITE_WAIT': '400'})
+                           env={**os.environ, 'SUITE_BASE': f'http://127.0.0.1:{port}', 'SUITE_WAIT': '400', 'NIMROD_SHIP': '1'})
         if r.returncode == 0:
             return []
         lines = [l for l in r.stdout.splitlines() if l.startswith('FAIL') or l.startswith('        FAIL')]

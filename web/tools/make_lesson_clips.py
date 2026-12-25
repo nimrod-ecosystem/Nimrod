@@ -75,7 +75,8 @@ async def read_page(base, page, ready, expr):
     if not RS.CHROME:
         raise SystemExit('no Chrome found (run_suite.py lists where it looks)')
     profile = tempfile.mkdtemp(prefix='nimrod_lines_')
-    proc = subprocess.Popen([RS.CHROME, '--headless=new', f'--remote-debugging-port={RS.PORT}', f'--user-data-dir={profile}',
+    import quiet_browser
+    proc = quiet_browser.launch([RS.CHROME, '--headless=new', f'--remote-debugging-port={RS.PORT}', f'--user-data-dir={profile}',
                              '--no-first-run', '--no-default-browser-check', 'about:blank'],
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:

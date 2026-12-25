@@ -33,6 +33,8 @@ usable from a hook or CI.
     SUITE_BASE     default http://localhost:8000 - point it at the live site to check a deploy
     SUITE_WAIT     seconds to wait for a summary, default 90
     SUITE_HEAD     set to anything to watch it happen in a real window instead of headless
+    SUITE_SOUND    set to anything to hear it: a run is silent by default, read-aloud included
+    SUITE_SLOTS, SUITE_FAST   how many runs share the computer, and at what priority (quiet_browser.py)
     SUITE_NO_LINT  set to anything to skip the pre-step (see below)
 
 THE PRE-STEP. Before any suite runs, `check_bare_topic_subscribers.py` runs (about a tenth of a
@@ -68,6 +70,9 @@ import time
 import urllib.request
 
 import websockets
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import quiet_browser
 
 # *** THE OUTPUT IS UTF-8, BECAUSE THE THING BEING PRINTED IS A WEB PAGE. ***
 #
@@ -242,7 +247,13 @@ def parse_summary(text):
 async def run_or_say(cdp, name):
     """run_one, but a suite that stops the browser answering is ONE failure with its reason, not the loss of every result."""
     try:
-        return await run_one(cdp, name)
+        # A turn for each suite, not for the run: a long run lets others in between. The page is left blank afterwards, so a
+        # finished suite's animations don't keep the computer busy while this run waits.
+        with quiet_browser.turn():
+            try:
+                return await run_one(cdp, name)
+            finally:
+                await cdp.send('Page.navigate', url='about:blank')
     except Exception as err:
         return {'name': name, 'url': url_for(name), 'passed': 0, 'failed': -1, 'fails': [],
                 'text': f'(no summary) - the browser stopped answering during this suite: {type(err).__name__} {err}'}
@@ -414,7 +425,7 @@ async def main(names, shotdir=None):
     args[1:1] = extra
     if not os.environ.get('SUITE_HEAD'):
         args.insert(1, '--headless=new')
-    proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    proc = quiet_browser.launch(args)
     try:
         target = next(t for t in http_json('/json/list') if t['type'] == 'page')
         async with websockets.connect(target['webSocketDebuggerUrl'],
@@ -423,12 +434,15 @@ async def main(names, shotdir=None):
             cdp = CDP(ws)
             await cdp.send('Page.enable')
             await cdp.send('Runtime.enable')
+            if quiet_browser.hush_script():
+                await cdp.send('Page.addScriptToEvaluateOnNewDocument', source=quiet_browser.HUSH)
             hidden = await cdp.js('document.hidden')
             print(f'chrome up · document.hidden={hidden} · base={BASE}\n')
             if shotdir:
                 w, h = (int(x) for x in os.environ.get('SHOT_SIZE', '1400x900').split('x'))
                 for n in names:
-                    print(f'shot  {n:<18} {await shoot(cdp, n, shotdir, w, h)}')
+                    with quiet_browser.turn():
+                        print(f'shot  {n:<18} {await shoot(cdp, n, shotdir, w, h)}')
                 return 0
             results = [await run_or_say(cdp, n) for n in names]
     finally:
