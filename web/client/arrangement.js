@@ -59,6 +59,7 @@ import {
 // import line.
 export { layoutChange };
 import { getManifest } from './module.js';
+import { MODULE_CATEGORIES } from './library.js';   // which modules are games (`gameAlone`)
 import { EDIT_DEFAULTS as MODEL_EDIT_DEFAULTS } from './edit_model.js';   // a drag stops where the Transform rows stop (note GS 2)
 const MODEL_LIMITS = MODEL_EDIT_DEFAULTS.limits;
 import { writePosition } from './restart.js';
@@ -160,6 +161,10 @@ ${cornerShowCss('.k-promote')}
 [data-promoted-panel][data-shows-behind]>.k-stage>.k-cell:not([data-promoted]),
 [data-promoted-panel][data-shows-behind]>.k-placed:not(.k-placed-overlay)>.k-pcell:not([data-promoted]){visibility:visible;pointer-events:none}
 .kiosk[data-promoted="screen"] .k-placed-overlay>.k-pcell:not([data-promoted]){visibility:hidden}
+/* Kept in view means BEHIND: a module placed freely is in a layer above the grid, so it sat on top of the panel made bigger, and its
+   box took the presses (the panel takes them back from its cell). Important, because the layer's own depth is inline. */
+[data-promoted-panel]:has(>.k-stage>.k-cell[data-promoted])>.k-placed-screen{z-index:calc(var(--z-panels, 200) - 1)!important}
+[data-promoted-panel][data-shows-behind]>.k-placed:not(.k-placed-overlay)>.k-pcell:not([data-promoted])>.k-mod{pointer-events:none!important}
 [data-promoted-panel]>.k-stage>.k-cell[data-promoted]{grid-area:1/1/-1/-1!important;z-index:5}
 [data-promoted-panel]>.k-placed>.k-pcell[data-promoted]{inset:0!important;left:0!important;top:0!important;
   width:100%!important;height:100%!important;transform:none!important;display:flex!important;z-index:99!important}
@@ -255,6 +260,22 @@ export const SMALL_CLOCK_FIELD = Object.freeze({
     { value: 'bl', label: 'Bottom left' }, { value: 'br', label: 'Bottom right' },
   ],
 });
+// *** NOT OVER A GAME THAT FILLS THE SCREEN (Mike, 2026-12-25: "the clock keeps forcing itself on top of the game, so I
+// can't play the game because it's blocking the buttons"). *** A clock no panel holds is the corner clock, bottom left
+// unless somebody says otherwise, and on a phone that is where a game keeps its buttons. While the only panel to see is a
+// game, the corner clock and the corner mirror step aside (kiosk.css `data-game-alone`): hidden, still running, back when
+// the game is not alone. A clock whose alarm or timer has gone off shows whatever is on the screen, until it is answered.
+//   GAMES ONLY: photos with a small clock over them is a dashboard somebody asks for (dashboards.js has it ready made).
+//   ALSO WHEN A CORNER WAS CHOSEN: it was chosen for the dashboard, often before the game was put on it, and a covered
+//   button cannot be pressed. AGAINST, and why this is a row and not a rule: somebody may want the time while they play.
+export const CLOCK_GAMES_KEY = 'clockOverGames';
+export const CLOCK_GAMES_FIELD = Object.freeze({
+  key: CLOCK_GAMES_KEY, label: 'Small clock and mirror over a full-screen game', kind: 'toggle', level: 'standard', default: false,
+  onLabel: 'Show', offLabel: 'Hide', hint: 'an alarm or a finished timer still shows',
+});
+export const clockOverGames = (s) => s?.kiosk?.clock?.overGames === true;
+/** Is this kind of module a game? Its library chips say so; one that is also something to look at (films, a pond) is not. */
+export const isGameType = (type) => { const c = MODULE_CATEGORIES[type] || []; return c.includes('games') && !c.includes('visual'); };
 /** The corner the corner clock is set to in a settings doc (`off` included), or the default. Pure. */
 export function clockCornerOf(s) {
   const c = s && s.kiosk && s.kiosk.clock && s.kiosk.clock.corner;
@@ -315,6 +336,7 @@ export function createArrangement({
     // A panel being edited that was remounted, swapped or taken off: edit mode follows it, or ends.
     try { editMode?.refresh(); } catch (err) { console.error('arrangement: edit mode', err); }
     try { syncShowsBehind(); } catch { /* before the promote state exists (boot) */ }
+    try { syncGameAlone(); } catch { /* the same */ }
     renderModsHost();
   }
 
@@ -327,6 +349,20 @@ export function createArrangement({
     kioskEl.dataset.mirrorCorner = CORNERS.includes(m.corner) ? m.corner : KDEF.mirror.corner;
     // ('off' too, 2026-10-03: "Show a small clock: Off" -- kiosk.css hides the corner clock; SMALL_CLOCK_FIELD.)
     kioskEl.dataset.clockCorner = CLOCK_CORNERS.includes(c.corner) ? c.corner : KDEF.clock.corner;
+    overGames = clockOverGames(s);
+    try { syncGameAlone(); } catch { /* before the promote state exists (boot) */ }
+  }
+  let overGames = false;
+  /** The one panel there is to see: made bigger, alone in the slots, or on the one-at-a-time stage. Or null. */
+  function aloneRec() {
+    if (promoted) return recFor(promoted) || null;
+    if (!layout) return stageRec;
+    const held = layout.slots.filter(Boolean);
+    return held.length === 1 ? slotRecs.find((r) => r.id === held[0]) || null : null;
+  }
+  function syncGameAlone() {
+    const r = overGames ? null : aloneRec();
+    if (r && isGameType(r.type)) kioskEl.dataset.gameAlone = '1'; else delete kioskEl.dataset.gameAlone;
   }
 
   // persist a mirror change into the profile settings (merges with theme/voice/clock)

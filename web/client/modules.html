@@ -1943,7 +1943,7 @@ function homePress(act, p = null) {
       break;
     }
     // 2026-10-03: "Show a small clock" from the ⚙ menu (kiosk.js asks the host page). `p.corner`: off / tl / tr / bl / br.
-    case 'smallclock': if (p && typeof p.corner === 'string') smallClockTo(p.corner); break;
+    case 'smallclock': if (p && typeof p.corner === 'string') smallClockTo(p.corner); else if (typeof p?.overGames === 'boolean') clockGamesTo(p.overGames); break;
     // The builder, tried on the stage like the tutorial (Save keeps it).
     case 'builder': requestSubject(HD.PROFILE_SUBJECT, { previewKey: 'builder' }); break;
     // Edit the chosen panel in place (edit_mode.js), said on the stage's bus -- the same as its ✎ corner.
@@ -2507,12 +2507,13 @@ async function readHomeKiosk() {
 }
 /** The corner clock's corner, written beside the layout (saved as it is made, like the layout: it is WHERE a
  *  thing is, not a setting waiting for Save). */
-async function writeHomeClockCorner(corner) {
+const writeHomeClockCorner = (corner) => writeHomeClock({ corner });
+async function writeHomeClock(patch) {
   const h = createState({ url: HOME.profiles.stateURL(liveId(), 'settings'), user: HOME.user });
   try {
     const cur = (await h.load().catch(() => ({}))) || {};
     const k = cur.kiosk || {};
-    h.set({ kiosk: { ...k, clock: { ...(k.clock || {}), corner } } });
+    h.set({ kiosk: { ...k, clock: { ...(k.clock || {}), ...patch } } });
     await h.flush();
   } finally { h.destroy(); }
 }
@@ -2589,6 +2590,15 @@ function smallClockTo(corner) {
       return said;
     }, { undo: !have });
   })();
+}
+
+/** "Small clock and mirror over a full-screen game" from the same menu (arrangement.js CLOCK_GAMES_FIELD). */
+function clockGamesTo(on) {
+  if (!homeLive()) { toast('Make this your Home first (Make this my Home, or Save): then its clock can be set.'); return Promise.resolve(); }
+  return editOp(async () => {
+    await writeHomeClock({ overGames: on });
+    return on ? 'The small clock and the mirror stay over a full-screen game.' : 'The small clock and the mirror step aside for a full-screen game.';
+  }, { undo: false });
 }
 
 /** *** SWITCH MODULE: the hot swap. *** A new module of `key`'s type takes the chosen one's place -- the

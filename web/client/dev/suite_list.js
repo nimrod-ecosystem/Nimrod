@@ -425,6 +425,8 @@ export const SUITES = [
   // 2026-10-03: "Over the dashboard" -- any module as a small floating panel, the small corner clock as a setting,
   // and the "Photos with a clock" example measured at 1280x720 and 1920x1080. Mounts real kiosks (needs the server).
   'overlay',
+  // 2026-12-25: nothing floating covers a game that fills the screen, at a folding phone's two sizes (needs the server).
+  'clock_over_game',
   // 2026-10-05: "With the seasons" (and Halloween), and a live wallpaper that follows the time of day and the weather.
   'seasons',
   // 2026-10-06 (themes): a still of every theme, the shared sort and filter, every holiday choosable, the Themes panel
