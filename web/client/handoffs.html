@@ -49,18 +49,20 @@
   import { applyTheme, DEFAULT_THEME, holdPageTheme } from './theme.js';
   import { authHeaders } from './auth.js';
 
+  const page = mountHandoffs(document.getElementById('root'));
   const releaseTheme = holdPageTheme();                 // painted once, as search_keys.html
   applyTheme(document.documentElement, DEFAULT_THEME);
   (async () => {
     try {
       const me = await fetch('/api/me', { headers: authHeaders() }).then((r) => (r.ok ? r.json() : null));
       if (!me) return;
+      // the owner's own team: its names are offered on a key, so nobody has to type them (the list is only fetched for the owner)
+      if (me.site_owner) import('./ai_characters.js').then((m) => page.offer(m.TEAM_CHARACTERS.map((c) => c.name))).catch(() => {});
       const theme = await resolveTheme(createProfilesClient({ user: me.user }), me.user);
       if (theme) applyTheme(document.documentElement, theme);
     } catch { /* offline or signed out -- the default theme already stands */ }
     finally { releaseTheme(); }
   })();
-  mountHandoffs(document.getElementById('root'));
 </script>
 <script type="module">import { mountBetaBanner } from './beta.js'; mountBetaBanner({ page: 'handoffs.html' });</script>
 </body>

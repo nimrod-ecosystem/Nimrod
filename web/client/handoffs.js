@@ -15,6 +15,9 @@ export const HANDOFFS_PATH = '/api/handoffs';
 export const HANDOFFS_PAGE = '/handoffs.html';
 const TASKS_URL = 'https://claude.ai/code/routines';
 
+/** What a person says once in an AI's own chat, so that it knows its name here. */
+export const nameSentence = (n) => `On the hand-over list you are ${n}. Use list_todo when you start, and change_todo when you finish. Leave out health and other private details.`;
+
 export const HANDOFFS_WORDS = Object.freeze({
   title: 'Hand-over list',
   intro: 'Work you give an AI, work your AIs give each other, and who hears when it is done. Any AI you give a key can read and add to it, wherever it runs.',
@@ -30,14 +33,16 @@ export const HANDOFFS_WORDS = Object.freeze({
   keysSay: 'A key opens this list and nothing else on your account. One key does for one login or app, with the name of each AI that uses the list from there. Each AI says its name when it calls, and sees only the items that name it.',
   proves: 'A name on a key is what the AI says it is. The key shows only which login it came from, so give somebody else’s AI a key of its own.',
   keyName: 'The first AI’s name', make: 'Make a key', keyOnce: 'Your key. Copy it now: it is shown only this once.',
-  names: 'Names on this key', nameToo: 'Another AI on the same login', addName: 'Add the name', takeName: 'Take off', nameSure: 'Press again to take it off', copy: 'Copy', copied: 'Copied',
+  names: 'Names on this key', nameToo: 'Another name', addName: 'Add the name',
+  another: 'Add another AI', anotherSay: 'For an AI on the same login. It needs no new key and no new connector.', addThis: (n) => `Add ${n}`,
+  tell: (n) => `What to tell ${n}`, tellSay: (n) => `In ${n}’s own chat, paste this and send it, once:`, takeName: 'Take off', nameSure: 'Press again to take it off', copy: 'Copy', copied: 'Copied',
   seen: (d) => (d ? `last here ${d}` : 'not used yet'), takeBack: 'Take this key back', takeSure: (n) => `Press again. It stops for ${n}`,
   how: 'Connect Claude (once for your whole login)',
   steps: (address) => [
     'On claude.ai, open Settings, then Connectors. Press Add, then Add custom connector.',
     `Paste this address and press Continue: ${address}`,
     'Under Sign-in method choose API key. Paste the key, and send it as Authorization: Bearer. Press Add.',
-    'Tell each AI its name in its own chat: “On the hand-over list you are ___. Use list_todo when you start, and change_todo when you finish.” Other chats see the connector too, and are told to leave it alone.',
+    `Tell each AI its name in its own chat: “${nameSentence('___')}” Other chats see the connector too, and are told to leave it alone.`,
   ],
   other: 'Another AI app needs a key of its own, and the same address. It has to take a web connector (MCP) with a fixed key.',
   ask: 'Your AI can walk you through this. Tell it to read', askPage: 'Connect your AI',
@@ -56,11 +61,11 @@ const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</
 const day = (iso) => { const d = new Date(iso || ''); return Number.isNaN(+d) ? '' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); };
 const field = (name, label, more = '') => `<label>${esc(label)}<input name="${name}" autocomplete="off" ${more}></label>`;
 
-/** Draw the page into `host`. */
-export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy = copyText } = {}) {
+/** Draw the page into `host`. `offer`: names to put on a key with one press, beside the ones already on the list's items. */
+export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy = copyText, offer: first = [] } = {}) {
   const opts = fetchImpl ? { fetchImpl } : {};
   const ac = new AbortController();
-  let data = null, arm = '', open = '', made = null, drawnKeys = '', drawnList = '';
+  let offer = first, data = null, arm = '', open = '', told = '', made = null, drawnKeys = '', drawnList = '';
   const one = 'maxlength="24" pattern="[A-Za-z][A-Za-z0-9_\\-]*" autocapitalize="none" spellcheck="false"';
   host.innerHTML = `<h1>${esc(W.title)}</h1><p>${esc(W.intro)}</p><p class="ho-note" data-private>${esc(W.private)}</p>
     <p role="status" data-say></p>
@@ -94,11 +99,18 @@ export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy 
     if (list !== drawnList) { $('[data-list]').innerHTML = list; drawnList = list; }
     if (open && !keys) return;                                    // a bell is being set
     const name = (k) => `<div class="ho-name" data-name="${esc(k.id)}"><strong>${esc(k.name)}</strong> <span class="ho-soft">${esc(W.seen(day(k.last_seen)))}</span>
-      <div class="ho-row"><button type="button" data-do="bell:${esc(k.id)}" aria-expanded="${open === k.id}">${esc(k.bell.on ? W.bellOn(k.bell.most) : W.bellOff)}</button>${k.on ? press(`take:${k.id}`, W.takeName, W.nameSure) : ''}</div>
+      <div class="ho-row"><button type="button" data-do="bell:${esc(k.id)}" aria-expanded="${open === k.id}">${esc(k.bell.on ? W.bellOn(k.bell.most) : W.bellOff)}</button><button type="button" data-do="tell:${esc(k.id)}" aria-expanded="${told === k.id}">${esc(W.tell(k.name))}</button>${k.on ? press(`take:${k.id}`, W.takeName, W.nameSure) : ''}</div>
+      ${told === k.id ? `<div data-told><p>${esc(W.tellSay(k.name))}</p><p class="ho-said">${esc(nameSentence(k.name))}</p><button type="button" class="ho-main" data-do="copytell:${esc(k.id)}">${esc(W.copy)}</button></div>` : ''}
       ${open === k.id ? bellForm(k) : ''}</div>`;
+    // Offered: names given, and AIs work was handed to, that are on no key yet. Whoever hands work over is usually a person.
+    const taken = new Set(data.keys.map((k) => k.name.toLowerCase()));
+    const offers = [...new Set([...offer, ...data.items.flatMap((t) => [t.owner, t.checker])].filter(Boolean).map((n) => n.toLowerCase()))]
+      .filter((n) => !taken.has(n) && !data.items.some((t) => t.by.toLowerCase() === n));
     const rows = data.keys.filter((k) => !k.on).map((k) => {
       const all = [k, ...data.keys.filter((x) => x.on === k.id)];
       return `<div class="ho-item" data-key="${esc(k.id)}"><p class="ho-soft">${esc(W.names)}</p>${all.map(name).join('')}
+        <p><strong>${esc(W.another)}</strong></p><p class="ho-soft">${esc(W.anotherSay)}</p>
+        ${offers.length ? `<div class="ho-row">${offers.map((n) => `<button type="button" data-do="add:${esc(k.id)}:${esc(n)}">${esc(W.addThis(n))}</button>`).join('')}</div>` : ''}
         <form data-form="name" data-id="${esc(k.id)}" class="ho-row">${field('name', W.nameToo, `required ${one}`)}<button>${esc(W.addName)}</button></form>
         <div class="ho-row">${press(`take:${k.id}`, W.takeBack, W.takeSure(all.map((x) => x.name).join(', ')))}</div></div>`;
     }).join('') || `<p>${esc(W.noKeys)}</p>`;
@@ -121,14 +133,23 @@ export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy 
     return r;
   }
 
+  async function addName(on, name) {
+    const r = await send('POST', '/keys', { name, on });
+    if (r.ok) { told = data?.keys.find((k) => k.on === on && k.name === r.body.name)?.id || ''; draw({ keys: true }); host.querySelector('[data-told] button')?.focus(); }
+    return r.ok;
+  }
+
   host.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-do]');
     if (!b) return;
-    const [what, id] = b.dataset.do.split(':');
+    const [what, id, name] = b.dataset.do.split(':');
     const again = ['drop', 'take'].includes(what) && arm !== b.dataset.do;
     arm = again ? b.dataset.do : '';
     if (what === 'copy') { say(await copy(made.key) ? W.copied : W.failed); return; }
-    if (what === 'bell') open = open === id ? '' : id;
+    if (what === 'copytell') { say(await copy(nameSentence(data.keys.find((k) => k.id === id).name)) ? W.copied : W.failed); return; }
+    if (what === 'add') { await addName(id, name); return; }
+    if (what === 'tell') told = told === id ? '' : id;
+    else if (what === 'bell') open = open === id ? '' : id;
     else if (!again && what === 'drop') await send('DELETE', `/${id}`);
     else if (!again && what === 'take') { if (open === id) open = ''; await send('DELETE', `/keys/${id}`); }
     else if (!again) await send('PATCH', `/${id}`, { status: what });
@@ -143,7 +164,7 @@ export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy 
       if ((await send('POST', '', v)).ok) for (const n of ['text', 'check', 'tell']) f.elements[n].value = '';
     } else if (f.dataset.form === 'name') {
       f.elements.name.value = '';
-      if (!(await send('POST', '/keys', { ...v, on: f.dataset.id })).ok) { const again = $(`[data-form="name"][data-id="${CSS.escape(f.dataset.id)}"]`); if (again) again.elements.name.value = v.name; }
+      if (!(await addName(f.dataset.id, v.name))) { const again = $(`[data-form="name"][data-id="${CSS.escape(f.dataset.id)}"]`); if (again) again.elements.name.value = v.name; }
     } else if (f.dataset.form === 'key') {
       const r = await send('POST', '/keys', v);
       if (!r.ok) return;
@@ -155,5 +176,5 @@ export function mountHandoffs(host, { origin = location.origin, fetchImpl, copy 
       if (r.ok) { open = ''; draw({ keys: true }); }
     }
   }, { signal: ac.signal });
-  return { ready: feed.read(), read: feed.read, destroy() { ac.abort(); feed.destroy(); host.innerHTML = ''; } };
+  return { ready: feed.read(), read: feed.read, offer(names) { offer = names; draw(); }, destroy() { ac.abort(); feed.destroy(); host.innerHTML = ''; } };
 }

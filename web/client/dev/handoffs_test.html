@@ -17,7 +17,7 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { mountHandoffs, HANDOFFS_PATH, HANDOFFS_WORDS as W } from '../handoffs.js';
+import { mountHandoffs, nameSentence, HANDOFFS_PATH, HANDOFFS_WORDS as W } from '../handoffs.js';
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
 function check(name, cond, detail = '') {
@@ -101,6 +101,19 @@ try {
   s.status = 500; fill(add, { text: 'Keep me', owner: 'pip' }); add.requestSubmit();
   check('refused: the site’s own words, and yours are kept', await until(() => h.querySelector('[data-say]').textContent === 'The site said no.') && add.elements.text.value === 'Keep me');
   v.destroy();
+  const copied = [], t = site({ items: [item('h1', { owner: 'moss', by: 'ann' })], keys: [key('k1', 'pip')] }), hh = document.createElement('div'); document.body.append(hh);
+  const w = mountHandoffs(hh, { fetchImpl: t.fetch, origin: 'https://site.test', offer: ['Pip', 'fern'], copy: async (x) => { copied.push(x); return true; } }); await w.ready;
+  const offered = () => [...hh.querySelectorAll('[data-do^="add:"]')].map((b) => b.textContent).join();
+  check('*** Add another AI: the names not on a key yet, and not the person’s own ***', offered() === 'Add fern,Add moss', offered());
+  press(hh, 'add:k1:fern');
+  check('*** one press adds it, and its sentence is there to copy ***', await until(() => hh.querySelector('[data-name="n1"] [data-told]')?.textContent.includes(nameSentence('fern'))) && t.sent.length === 1 && t.sent[0][2].on === 'k1');
+  check('and it is not offered again', offered() === 'Add moss', offered());
+  press(hh, 'copytell:n1');
+  check('Copy copies the sentence', await until(() => copied[0] === nameSentence('fern')));
+  press(hh, 'tell:k1');
+  check('any name’s sentence can be read again later', hh.querySelector('[data-name="k1"] [data-told]').textContent.includes(nameSentence('pip')) && hh.querySelectorAll('[data-told]').length === 1);
+  t.status = 400; press(hh, 'add:k1:moss');
+  check('refused: the site’s own words, and nothing is claimed', await until(() => hh.querySelector('[data-say]').textContent === 'The site said no.') && offered() === 'Add moss'); w.destroy();
   const o = site(); o.status = 401; const a = await open(o);
   check('signed out: nothing but a word about signing in', a.h.querySelector('[data-in]').hidden && a.h.textContent.includes(W.signIn)); a.v.destroy();
   const q = await open(site({ keys: [key('k1', 'pip')], can_ring: false })); press(q.h, 'bell:k1');
