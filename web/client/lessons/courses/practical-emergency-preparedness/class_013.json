@@ -7,8 +7,8 @@
    "adult",
    "caregiver"
   ],
-  "minutes": 9,
-  "length_note": "About 9 minutes. The class teaches one idea per step and stops for a question after most steps. There are 19 short steps and 10 questions, so you can pause at any point and pick up again later."
+  "minutes": 10,
+  "length_note": "About 10 minutes. The class teaches one idea per step and stops for a question after most steps. There are 21 short steps and 10 questions, so you can pause at any point and pick up again later."
  },
  "sources": [
   {
@@ -481,11 +481,36 @@
   {
    "say": {
     "who": "B",
+    "text": "While you wait for help, cool the person down. For heat stroke, the CDC says to move them to a cooler place, and to lower their temperature with cool cloths or a cool bath. Do not give them anything to drink. If the call-taker tells you something different, follow the call-taker."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Call 911 first | Move them to a cooler place | Cool cloths or a cool bath | Nothing to drink | Follow the call-taker"
+   },
+   "cite": [
+    "s3",
+    "s11"
+   ],
+   "move": "light-in-turn",
+   "ask": {
+    "q": "You have called 911 for heat stroke. What does the CDC say to do while you wait?",
+    "right": "Move the person somewhere cooler, cool them with cloths or a bath, and give nothing to drink.",
+    "wrong": [
+     "Give them a big glass of water.",
+     "Leave them where they are until help arrives.",
+     "Wrap them in a blanket."
+    ],
+    "why": "The CDC says to help lower the person's temperature while help is on the way, and not to give them anything to drink."
+   }
+  },
+  {
+   "say": {
+    "who": "A",
     "text": "For heat exhaustion signs, the CDC says to move to a cool place and loosen clothing. Use cool, wet cloths. Get medical help if there is vomiting, if it gets worse, or if it lasts over an hour."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Heat exhaustion: move somewhere cool, loosen clothes, cool wet cloths. Get medical help if vomiting, worse, or over 1 hour. || Heat stroke: call 911 right away."
+    "text": "Heat exhaustion: move somewhere cool, loosen clothes, cool wet cloths. Get medical help if vomiting, worse, or over 1 hour. || Heat stroke: call 911 right away, then cool them down. Nothing to drink."
    },
    "cite": [
     "s3",
@@ -495,7 +520,7 @@
   },
   {
    "say": {
-    "who": "A",
+    "who": "B",
     "text": "Finally, make the plan before the heat comes. Work with the doctor on a Heat Action Plan. Know your alerts, a cool place, and your power plan. Agree who will check on whom, which we cover in class 14."
    },
    "show": {
@@ -511,7 +536,7 @@
   },
   {
    "say": {
-    "who": "B",
+    "who": "A",
     "text": "Well done. A last reminder: take a hands-on first-aid class, such as the Red Cross or the American Heart Association. Ask the person's doctors, and check with your local health department. See you in class 14."
    },
    "show": {
@@ -572,6 +597,15 @@
     "s4",
     "s15",
     "s12"
+   ]
+  },
+  {
+   "claim": "Do not give a person with heat stroke anything to drink.",
+   "other_view": "The CDC and a National Weather Service office both say not to. One Red Cross news page says to sip a sports drink or water if possible. This class follows the CDC. Do what the 911 call-taker tells you.",
+   "cite": [
+    "s3",
+    "s11",
+    "s9"
    ]
   }
  ]
