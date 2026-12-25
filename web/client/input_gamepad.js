@@ -66,6 +66,18 @@
 // default, not a constant: the XAC user is exactly the one who has a pad in all day, so this
 // is the rate that costs them CPU, and it is theirs to trade against latency.
 
+//
+// NINTENDO SWITCH CONTROLLERS, AND A CONTROLLER THAT WORKS WITH NOTHING SET UP (row 2.780, 2026-12-25). Read from
+// Chromium's own source that day (device/gamepad: nintendo_controller.cc, nintendo_data_fetcher.cc,
+// gamepad_standard_mappings*.cc, gamepads.h), not from memory:
+//   - It knows the Joy-Con (L) 057e:2006, Joy-Con (R) 2007, Pro Controller 2009 and the charging grip 200e, and gives each
+//     the standard mapping. The Switch 2 controllers are not in its list.
+//   - A left and a right Joy-Con connected together are ALWAYS merged into one pad, "Joy-Con L+R", under the grip's id.
+//     A page cannot turn that off, so `splitPairs` takes the merged pad apart again here: two people, half each.
+//   - One Joy-Con alone is reported turned sideways, as it is held. The split does the same turn.
+//   - Buttons are numbered by PLACE, not letter: 0 is the bottom one, which says B on a Nintendo pad and A on an Xbox one.
+//   - Up to 8 pads at once (`kItemsLengthCap`; it was 4 for years).
+
 export const GAMEPAD_PREFIX = 'gamepad';
 export const GAMEPAD_POLL_MS = 16;
 
@@ -77,6 +89,119 @@ export const STANDARD_BUTTONS = [
   'D-pad up', 'D-pad down', 'D-pad left', 'D-pad right', 'Guide',
 ];
 export const STANDARD_AXES = ['Left stick X', 'Left stick Y', 'Right stick X', 'Right stick Y'];
+
+// ---------------------------------------------------------------------------------------
+// WHAT IS PRINTED ON A NINTENDO PAD, by the browser's button number. `pair` is a Pro Controller or two Joy-Cons as one;
+// 17 to 21 exist only on the pair. `left` and `right` are one Joy-Con held sideways.
+// ---------------------------------------------------------------------------------------
+const NINTENDO_BUTTONS = {
+  pair: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR', 'Minus', 'Plus', 'Left stick press', 'Right stick press',
+    'Up', 'Down', 'Left', 'Right', 'Home', 'Capture', 'Left SL', 'Left SR', 'Right SL', 'Right SR'],
+  left: ['Bottom button', 'Right button', 'Left button', 'Top button', 'SL', 'SR', 'ZL', null, 'L', 'Minus', 'Stick press',
+    null, null, null, null, null, 'Capture'],
+  right: ['A', 'X', 'B', 'Y', 'SL', 'SR', null, 'ZR', 'R', 'Plus', 'Stick press', null, null, null, null, null, 'Home'],
+};
+const JOYCON_PAIR = 'gamepad:057e200e';
+const JOYCON_LEFT = 'gamepad:057e2006';
+const JOYCON_RIGHT = 'gamepad:057e2007';
+/** The device without its "#2": which KIND of controller it is. */
+export const padModel = (device) => String(device || '').replace(/#\d+$/, '');
+/** Is this a Joy-Con, alone or in a pair (the ones "one half each" is about)? */
+export const isJoyCon = (device) => [JOYCON_PAIR, JOYCON_LEFT, JOYCON_RIGHT].includes(padModel(device));
+function nintendoShape(device) {
+  const m = padModel(device);
+  if (m === JOYCON_LEFT) return 'left';
+  if (m === JOYCON_RIGHT) return 'right';
+  return m.startsWith('gamepad:057e') ? 'pair' : null;
+}
+const PAD_NAMES = { [JOYCON_PAIR]: 'Joy-Con pair', [JOYCON_LEFT]: 'Joy-Con (left)', [JOYCON_RIGHT]: 'Joy-Con (right)',
+  'gamepad:057e2009': 'Switch Pro Controller' };
+/** What to call a connected controller. The second of two the same says so: "Switch Pro Controller 2". */
+export function padName({ device = '', id = '' } = {}) {
+  const n = String(device).match(/#(\d+)$/);
+  const base = PAD_NAMES[padModel(device)] || String(id).split('(')[0].trim() || padModel(device);
+  return n ? `${base} ${n[1]}` : base;
+}
+/** Which controller a press came from: its device name, or null when it was not a controller. Give it the `id` of
+ *  sender.js `senderOf(meta)`. For a game with a controller each: compare it with the one that player joined with. */
+export function controllerOf(senderId) {
+  const m = String(senderId || '').match(/^(gamepad:.+):(?:button|axis):\d+[+-]?$/);
+  return m ? m[1] : null;
+}
+
+// ---------------------------------------------------------------------------------------
+// TWO JOY-CONS THE BROWSER MADE ONE, TAKEN APART. Each half comes out exactly as the browser reports that Joy-Con alone,
+// device name included, so what somebody binds on a single one still works when the pair is split.
+// [from the pair's button, to the half's button]
+// ---------------------------------------------------------------------------------------
+const LEFT_HALF = [[14, 0], [13, 1], [12, 2], [15, 3], [18, 4], [19, 5], [6, 6], [4, 8], [8, 9], [10, 10], [17, 16]];
+const RIGHT_HALF = [[1, 0], [3, 1], [0, 2], [2, 3], [20, 4], [21, 5], [7, 7], [5, 8], [9, 9], [11, 10], [16, 16]];
+const UP = Object.freeze({ pressed: false, value: 0 });
+export function splitPair(gp) {
+  const b = gp.buttons || [];
+  const ax = gp.axes || [];
+  const v = (i) => Number(ax[i]) || 0;
+  const half = (id, map, axes) => {
+    const buttons = new Array(17).fill(UP);
+    for (const [from, to] of map) buttons[to] = b[from] || UP;
+    return { id, mapping: gp.mapping, connected: true, buttons, axes };
+  };
+  return [
+    half('Joy-Con (L) (STANDARD GAMEPAD Vendor: 057e Product: 2006)', LEFT_HALF, [v(1), -v(0)]),
+    half('Joy-Con (R) (STANDARD GAMEPAD Vendor: 057e Product: 2007)', RIGHT_HALF, [-v(3), v(2)]),
+  ];
+}
+
+// ---------------------------------------------------------------------------------------
+// *** WHAT A CONTROLLER DOES BEFORE ANYBODY SETS IT UP. *** Until row 2.780 a controller was heard and did nothing: every
+// button had to be bound by hand on the Devices page. The keyboard never worked that way (input_keyboard.js
+// DEFAULT_BINDINGS), so neither does this. Every one is an ordinary binding, and what somebody binds themselves wins.
+//
+//   A chooses and B goes back, BY LETTER: a Nintendo pad has them the other way round from an Xbox one, and people press
+//     the letter they are told to. A pad with no letters: the bottom button chooses. One sideways Joy-Con: the bottom and the right button both choose (the right one is where a
+//     Switch game puts "yes" on a sideways Joy-Con; the bottom is where the letter A is on the right-hand one).
+//   The cross pad and the left stick are the four directions (actions.js DIRECTION_ACTIONS).
+//   The shoulders move between panels. The top button is Pause or play. Start or Plus is the menu, and Back or Minus walks
+//     the bar, so nothing on a screen needs a mouse to be reached.
+//   Triggers, the right stick, the stick presses and Home do nothing: easy to press by accident while holding or passing
+//     the controller, and Home belongs to the computer.
+//
+// ONLY FOR THE STANDARD MAPPING. With any other, button 0 could be anything (some keyboards and headsets show up as a
+// gamepad), so those still wait to be bound.
+//
+// AN ADAPTIVE CONTROLLER IS THE EXCEPTION. Its jacks are set up one at a time, on purpose: once somebody has bound one,
+// an unbound jack stays quiet, as before. With nothing bound it gets the ready-made set like any other. A device's own
+// `ready` (input.js normalizeDevice; the Devices page) settles it either way; absent, this rule.
+// ---------------------------------------------------------------------------------------
+export const PAD_DEFAULT_ID = 'default/pad/';
+const ADAPTIVE = ['gamepad:045e0b0a', 'gamepad:045e0b22', 'gamepad:054c0e5f'];   // Xbox Adaptive (USB, Bluetooth), PlayStation Access
+const PAD_SHARED = {
+  'button:4': 'verb/focus-prev', 'button:5': 'verb/focus-next', 'button:3': 'shell/play-pause',
+  'button:9': 'verb/menu', 'button:8': 'shell/bar-scan',
+  'button:12': 'direction/up', 'button:13': 'direction/down', 'button:14': 'direction/left', 'button:15': 'direction/right',
+  'axis:1-': 'direction/up', 'axis:1+': 'direction/down', 'axis:0-': 'direction/left', 'axis:0+': 'direction/right',
+};
+const PAD_FACE = {
+  pair: { 'button:1': 'verb/select', 'button:0': 'verb/back' },
+  left: { 'button:0': 'verb/select', 'button:1': 'verb/select', 'button:2': 'verb/back' },
+  right: { 'button:0': 'verb/select', 'button:1': 'verb/select', 'button:2': 'verb/back' },
+  other: { 'button:0': 'verb/select', 'button:1': 'verb/back' },
+};
+/** The ready-made bindings for one connected controller (`list()`'s shape), given the person's own bindings and devices. */
+export function padDefaults(pad, { bindings = [], devices = [] } = {}) {
+  if (!pad || pad.mapping !== 'standard') return [];
+  const own = (bindings || []).filter((b) => b.device === pad.device);
+  const ready = (devices || []).find((d) => d.device === pad.device)?.ready ?? null;
+  if (ready === false) return [];
+  if (ready === null && own.length && ADAPTIVE.includes(padModel(pad.device))) return [];
+  // A binding for ONE module leaves the ready-made one standing everywhere else (input.js activeFor picks between them).
+  const shape = nintendoShape(pad.device);
+  const sideways = shape === 'left' || shape === 'right';        // one Joy-Con has a stick and no cross pad
+  const taken = new Set(own.filter((b) => !b.module).map((b) => b.control));
+  return Object.entries({ ...PAD_SHARED, ...PAD_FACE[shape || 'other'] })
+    .filter(([control]) => !taken.has(control) && !(sideways && /^button:1[2-5]$/.test(control)))
+    .map(([control, actionId]) => ({ id: `${PAD_DEFAULT_ID}${pad.device}/${control}`, actionId, device: pad.device, control }));
+}
 
 // Chrome: "... (STANDARD GAMEPAD Vendor: 045e Product: 0b0a)"
 // Firefox: "045e-0b0a-Xbox Adaptive Controller"
@@ -92,15 +217,20 @@ export function gamepadKey(id) {
   return `${GAMEPAD_PREFIX}:${slug || 'unknown'}`;
 }
 
+const AXIS_WAYS = { '0-': 'left', '0+': 'right', '1-': 'up', '1+': 'down', '2-': 'left', '2+': 'right', '3-': 'up', '3+': 'down' };
 // What the binder shows next to a captured control.
-export function controlLabel(control, { mapping = 'standard' } = {}) {
+export function controlLabel(control, { mapping = 'standard', device = '' } = {}) {
   const btn = String(control).match(/^button:(\d+)$/);
   if (btn) {
-    const name = mapping === 'standard' ? STANDARD_BUTTONS[Number(btn[1])] : null;
+    const names = NINTENDO_BUTTONS[nintendoShape(device)] || STANDARD_BUTTONS;
+    const name = mapping === 'standard' ? names[Number(btn[1])] : null;
     return name || `Button ${btn[1]}`;
   }
   const ax = String(control).match(/^axis:(\d+)([+-])$/);
   if (ax) {
+    // A named controller's stick says which way, not which axis (a sideways Joy-Con has the one stick).
+    const way = mapping === 'standard' && device ? AXIS_WAYS[`${ax[1]}${ax[2]}`] : null;
+    if (way) return ['left', 'right'].includes(nintendoShape(device)) ? `Stick ${way}` : `${Number(ax[1]) < 2 ? 'Left' : 'Right'} stick ${way}`;
     const name = (mapping === 'standard' ? STANDARD_AXES[Number(ax[1])] : null) || `Axis ${ax[1]}`;
     return `${name} ${ax[2]}`;
   }
@@ -119,10 +249,12 @@ export function createGamepads({
   events = typeof window !== 'undefined' ? window : null,
   onConnect = null,
   onDisconnect = null,
+  splitPairs = false,     // two Joy-Cons the browser made one: one half each (splitPair above)
 } = {}) {
   if (!input) throw new Error('createGamepads: an input bus is required');
 
-  const slots = new Map();   // gamepad index -> {device, id, mapping}
+  const slots = new Map();   // gamepad index (or "0L" / "0R", a split pair's halves) -> {device, id, mapping}
+  let split = !!splitPairs;
   const state = new Map();   // "device control" -> boolean
   let loop = null;
   let listening = false;
@@ -174,21 +306,35 @@ export function createGamepads({
 
   // Hysteresis: crossing in and falling out use different thresholds, so a stick resting
   // near the line does not chatter.
-  function axisEdge(device, control, magnitude) {
+  function axisEdge(device, control, magnitude, across = 0) {
     const key = `${device} ${control}`;
     const was = !!state.get(key);
-    edge(device, control, was ? magnitude >= exitAt : magnitude >= enterAt);
+    edge(device, control, was ? magnitude >= exitAt : magnitude >= enterAt && magnitude >= across);
+  }
+
+  // Every pad to read this time, as [slot, pad]: the browser's own, with a Joy-Con pair as its two halves when asked.
+  function present() {
+    const out = [];
+    const pads = nav.getGamepads() || [];
+    for (let i = 0; i < pads.length; i++) {
+      const gp = pads[i];
+      if (!gp || gp.connected === false) continue;
+      if (split && gp.mapping === 'standard' && gamepadKey(gp.id) === JOYCON_PAIR) {
+        const [l, r] = splitPair(gp);
+        out.push([`${i}L`, l], [`${i}R`, r]);
+      } else out.push([i, gp]);
+    }
+    return out;
   }
 
   function poll() {
     if (!supported()) return;
-    const pads = nav.getGamepads() || [];
-    const seen = new Set();
+    const now = present();
+    // Gone first, so a pair just split (or put back) frees its names before the new slots ask for them.
+    const seen = new Set(now.map(([i]) => i));
+    for (const index of [...slots.keys()]) if (!seen.has(index)) drop(index);
 
-    for (let i = 0; i < pads.length; i++) {
-      const gp = pads[i];
-      if (!gp || gp.connected === false) continue;
-      seen.add(i);
+    for (const [i, gp] of now) {
       const { device } = claim(i, gp);
 
       const buttons = gp.buttons || [];
@@ -198,12 +344,13 @@ export function createGamepads({
       const axes = gp.axes || [];
       for (let a = 0; a < axes.length; a++) {
         const v = Number(axes[a]) || 0;
-        axisEdge(device, `axis:${a}+`, v);
-        axisEdge(device, `axis:${a}-`, -v);
+        // A STICK PUSHED ROUGHLY RIGHT IS ONE PRESS, NOT RIGHT AND DOWN. A way starts only while it is the stronger of its
+        // stick's two; one already held stays held. Equal counts, so two jacks wired as axes still press together.
+        const across = gp.mapping === 'standard' && a < 4 ? Math.abs(Number(axes[a ^ 1]) || 0) : 0;
+        axisEdge(device, `axis:${a}+`, v, across);
+        axisEdge(device, `axis:${a}-`, -v, across);
       }
     }
-
-    for (const index of [...slots.keys()]) if (!seen.has(index)) drop(index);
   }
 
   function tick() {
@@ -246,6 +393,8 @@ export function createGamepads({
 
   return {
     start, stop, poll, supported,
+    /** One Joy-Con of a pair each (true), or the pair as one controller. Takes effect at the next poll. */
+    setSplitPairs(on) { split = !!on; },
     // For the binder: what is plugged in right now, with enough to render a control list.
     list: () => [...slots.values()].map((s) => ({ ...s })),
     // `running` = the poll loop is scheduled (a pad is connected); `listening` = started and

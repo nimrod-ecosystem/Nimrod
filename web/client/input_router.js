@@ -28,7 +28,7 @@
 // let this ship without touching a single module.
 
 import { VERBS, FOCUS_VERBS, MEDIA_VERBS, ACTION_VERBS, MASTER_VERBS, MODULE_VERBS, verbTopic, verbTarget,
-         respondsToVerbs } from './actions.js';
+         respondsToVerbs, DIRECTION_FALLBACK, directionTopic } from './actions.js';
 
 export function createVerbRouter({
   bus,
@@ -174,6 +174,16 @@ export function createVerbRouter({
   for (const v of FOCUS_VERBS) {
     const delta = v.id === 'focus-prev' ? -1 : 1;
     offs.push(bus.subscribe(verbTopic(v.id), () => step(delta)));
+  }
+  // A controller's direction (actions.js DIRECTION_ACTIONS): the panel's own verb for that way when it has one, else Next or
+  // Previous. Paused (a menu is in front), it is always Next or Previous, which every menu walks by. Said again as a verb
+  // rather than dispatched here, so whatever has the verbs now (the menu, the bar's walk) hears it like any other press.
+  for (const [dir, other] of Object.entries(DIRECTION_FALLBACK)) {
+    offs.push(bus.subscribe(directionTopic(dir), (_p, _t, meta) => {
+      const m = paused ? null : focused();
+      const own = m && verbTarget(m.type, dir, maps);
+      bus.publish(verbTopic(own ? dir : other), undefined, meta);
+    }));
   }
 
   return {

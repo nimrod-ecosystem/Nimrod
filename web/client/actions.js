@@ -350,6 +350,20 @@ export const ACTION_VERBS = [
 export const verbTopic = (id) => `verb/${id}`;
 
 // ---------------------------------------------------------------------------------------
+// THE FOUR DIRECTIONS OF A CONTROLLER (row 2.780, 2026-12-25). A cross pad has four ways and no Next, so each way means
+// "this way, if what is in front of you has one; else Next or Previous". Down in the falling bricks drops the brick; down
+// in a quiz, or in an open menu, is Next. input_router.js answers them, because it is what knows the panel in front and
+// whether a menu has the presses.
+//   FOR one action that looks: no module needs to know a controller exists, and none is left with a dead cross pad.
+//   AGAINST: `verb/down` bound straight to the pad is simpler, and does nothing in most modules (few map it).
+export const DIRECTION_FALLBACK = Object.freeze({ up: 'prev', left: 'prev', down: 'next', right: 'next' });
+export const directionTopic = (dir) => `direction/${dir}`;
+export const DIRECTION_ACTIONS = Object.entries(DIRECTION_FALLBACK).map(([dir, verb]) => ({
+  id: directionTopic(dir), topic: directionTopic(dir), group: 'Controller',
+  label: `${dir[0].toUpperCase()}${dir.slice(1)} (or ${verb === 'next' ? 'Next' : 'Previous'}, where there is no ${dir})`,
+}));
+
+// ---------------------------------------------------------------------------------------
 // THE CURSOR, BY COMMAND (2026-10-02). Mike: *"the cursor should have voice commands kind of like I
 // just described for the brick breaker. Other general things like scroll up or down."* These are
 // SCREEN actions, not verbs: the cursor is not a panel, so nothing here goes through focus. A switch
@@ -989,6 +1003,7 @@ export function createDefaultRegistry() {
     id: verbTopic(v.id), label: v.label, topic: verbTopic(v.id), group: 'Games and menus',
   })));
   reg.registerAll(CURSOR_ACTIONS);
+  reg.registerAll(DIRECTION_ACTIONS);
   reg.registerAll(MENU_ACTIONS);
   reg.registerAll(SYSTEM_ACTIONS);
   reg.registerAll(CALL_ACTIONS);

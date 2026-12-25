@@ -52,7 +52,7 @@
 
 import { createBus } from './bus.js';
 import { createDefaultRegistry, VERBS, FOCUS_VERBS, MEDIA_VERBS, MASTER_VERBS, verbTopic,
-         MODULE_VERBS, SYSTEM_ACTIONS, ROLE_CYCLE_ACTION, ROOM_HOLD_ACTION, ACTION_VERBS, CURSOR_ACTIONS, MENU_ACTIONS } from './actions.js';
+         MODULE_VERBS, DIRECTION_ACTIONS, SYSTEM_ACTIONS, ROLE_CYCLE_ACTION, ROOM_HOLD_ACTION, ACTION_VERBS, CURSOR_ACTIONS, MENU_ACTIONS } from './actions.js';
 import { SPEECH_ACTIONS, NEAR_MISS_ACTIONS } from './input_speech.js';
 import { SUBTITLE_ACTIONS } from './subtitles.js';
 import { createInputBus, normalizeBinding, GATES, ROLES, EDGES } from './input.js';
@@ -61,7 +61,7 @@ import { normalizeRecord, INPUTS_KEY, RECORD_VERSION,
 import { createVerbRouter } from './input_router.js';
 import { attachKeyboard, DEFAULT_BINDINGS, KEYBOARD_DEVICE } from './input_keyboard.js';
 import { attachPointer, pointerLabel, POINTER_DEVICE, TOUCH_DEVICE } from './input_pointer.js';
-import { createGamepads, controlLabel } from './input_gamepad.js';
+import { createGamepads, controlLabel, padDefaults, padName, isJoyCon } from './input_gamepad.js';
 import { speak } from './voice.js';
 import { confirmInPlace } from './ask_in_place.js';
 import { getManifest } from './module.js';
@@ -138,6 +138,7 @@ const EXTRA_ACTION_GROUPS = [
   // registered in createDefaultRegistry, offered here so a switch can be bound to each.
   { label: 'Games and menus', actions: ACTION_VERBS.map((v) => ({ id: verbTopic(v.id), label: v.label })) },
   { label: 'The cursor', actions: CURSOR_ACTIONS },
+  { label: 'A controller’s cross pad', actions: DIRECTION_ACTIONS },
   // 2026-10-02: the settings menu's tabs and "Switch module" (actions.js MENU_ACTIONS).
   { label: 'The settings menu', actions: MENU_ACTIONS },
 ];
@@ -207,7 +208,7 @@ export function mountInputs(root, {
   // afterward (e.g. accepting the "Require 200ms" offer). Consumed by the very next click.
   let suppressNextClick = false;
   let binderOffs = [];
-  let record = { v: RECORD_VERSION, gate: 'both', speak: false, bindings: [], devices: [] };
+  let record = { v: RECORD_VERSION, gate: 'both', speak: false, splitPairs: false, bindings: [], devices: [] };
 
   const localBus = createBus();
   const actions = createDefaultRegistry();
@@ -252,7 +253,9 @@ export function mountInputs(root, {
 
   function push() {
     if (!input) return;
-    input.setBindings(record.bindings);
+    pads?.setSplitPairs?.(record.splitPairs);
+    // The connected controllers' ready-made buttons, as on a screen (input_runtime.js), so one can work this page too.
+    input.setBindings([...record.bindings, ...(pads?.list() || []).flatMap((p) => padDefaults(p, record))]);
     input.setDevices(record.devices);
     input.setGate(record.gate);
   }
@@ -400,7 +403,7 @@ export function mountInputs(root, {
     if (device === NIMROD_BUTTONS_DEVICE) return 'Nimrod buttons';
     if (device === BYTE_BUTTON_DEVICE) return 'Byte Button';
     const pad = (pads?.list() || []).find((s) => s.device === device);
-    return pad ? (pad.id.split('(')[0].trim() || pad.device) : device;
+    return pad ? padName(pad) : device.startsWith('gamepad:057e') ? padName({ device }) : device;
   }
 
   function controlName(device, control) {
@@ -409,7 +412,29 @@ export function mountInputs(root, {
     if (device === NIMROD_BUTTONS_DEVICE) return BUTTON_WORD_LABEL[control] || control;
     if (device === BYTE_BUTTON_DEVICE) return `Button ${String(control).replace(/^b/, '')}`;
     const pad = (pads?.list() || []).find((s) => s.device === device);
-    return controlLabel(control, { mapping: pad?.mapping || '' });
+    return controlLabel(control, { mapping: pad?.mapping || '', device });
+  }
+
+  // (row 2.780) A CONTROLLER'S OWN CARD: what its buttons already do, a switch for that, and for Joy-Cons, one each.
+  const actionName = (id) => actions.get(id)?.label || id;
+  function controllerHTML(device) {
+    const pad = (pads?.list() || []).find((s) => s.device === device);
+    if (!pad && !isJoyCon(device)) return '';
+    const ready = pad ? padDefaults(pad, record) : [];
+    const by = new Map();
+    for (const b of ready) by.set(b.actionId, [...(by.get(b.actionId) || []), controlName(device, b.control)]);
+    return `
+      ${pad && pad.mapping === 'standard' ? `
+        <label class="i-speak"><input type="checkbox" data-pad-ready${ready.length ? ' checked' : ''}> Use the ready-made buttons (beta)</label>
+        ${ready.length ? `<ul class="h-hint">${[...by].map(([id, names]) =>
+          `<li><b>${names.map(esc).join(', ')}</b>: ${esc(actionName(id))}</li>`).join('')}</ul>` : ''}
+        <p class="h-hint">A button you bind yourself below does what you chose instead.</p>` : ''}
+      ${pad && pad.mapping !== 'standard' ? `<p class="h-hint">This browser does not say which button is which on this
+        controller, so its buttons do nothing until you bind them below. Chrome and Edge know the most controllers.</p>` : ''}
+      ${isJoyCon(device) ? `
+        <label class="i-speak"><input type="checkbox" data-split-pairs${record.splitPairs ? ' checked' : ''}> Two Joy-Cons are two
+          controllers, one for each person (beta)</label>
+        <p class="h-hint">Off, a left and a right one work together as one controller. On, hold each one sideways.</p>` : ''}`;
   }
 
   const verbOf = (actionId) => (String(actionId).startsWith('verb/') ? String(actionId).slice(5) : null);
@@ -550,6 +575,7 @@ export function mountInputs(root, {
             ${numField('debounceMs', 'Debounce')}
             ${numField('lockoutMs', 'Lockout')}
           </div>
+          ${controllerHTML(device)}
         </div>`;
       return;
     }
@@ -1087,6 +1113,7 @@ export function mountInputs(root, {
         record.bindings = next.bindings;
         record.devices = next.devices;
         record.gate = next.gate;
+        record.splitPairs = next.splitPairs;
         selectedDevice = null;   // whatever was picked may not exist in the imported setup
         push(); save(); renderGate(); renderDevicePicker(); renderDevices(); renderBindings();
         if (ta) ta.value = '';
@@ -1175,6 +1202,23 @@ export function mountInputs(root, {
   });
 
   on('change', (e) => {
+    const padReady = e.target.closest('[data-pad-ready]');
+    if (padReady) {
+      editDevice(padReady.closest('[data-device]').dataset.device, { ready: padReady.checked });
+      renderDevices();
+      return;
+    }
+    const halves = e.target.closest('[data-split-pairs]');
+    if (halves) {
+      record.splitPairs = halves.checked;
+      push(); save();
+      pads?.poll();                  // the pair becomes its halves (or one again) now, not at the next press
+      if (!(pads?.list() || []).some((p) => p.device === selectedDevice)) {
+        selectedDevice = (pads?.list() || []).find((p) => isJoyCon(p.device))?.device || selectedDevice;
+      }
+      renderDevicePicker(); renderDevices(); renderBindings();
+      return;
+    }
     const sp = e.target.closest('[data-speak]');
     if (sp) { record.speak = sp.checked; save(); if (sp.checked) speakPress('Speaking is on'); return; }
 
@@ -1312,9 +1356,10 @@ export function mountInputs(root, {
     ];
     pads = (makeGamepads || createGamepads)({
       input,
-      onConnect: () => { renderDevicePicker(); renderDevices(); },
-      onDisconnect: () => { renderDevicePicker(); renderDevices(); },
+      onConnect: (p) => { padDefaults(p, record).forEach(input.addBinding); renderDevicePicker(); renderDevices(); },
+      onDisconnect: (p) => { padDefaults(p, record).forEach((b) => input.removeBinding(b.id)); renderDevicePicker(); renderDevices(); },
     });
+    pads.setSplitPairs?.(record.splitPairs);
     pads.start();
     // `ignore` — a press that lands on one of THIS PAGE'S OWN controls is unambiguously
     // "interacting with the settings page," never "testing a bound switch in open space."
