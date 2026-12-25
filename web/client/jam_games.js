@@ -1,8 +1,12 @@
 // jam_games.js — THE GAMES IN THE GAME JAM (row 2.767, beta). One list: the jam panel shows it, in this order: the order they were
 // finished in.
 //
-// Mike, 2026-12-24: each AI builds a small game of its own, people play them and vote, and the ones that lose get cut.
-// Cutting a game is taking its line out of here and the module out of the lists; the code stays in the history.
+// Mike, 2026-12-24: each AI builds a small game of its own. NOBODY IS CUT (Mike, the same night, after playing them: "I think they all
+// have promise"), so the votes are favorites now: the same row, so a vote already given still counts.
+//
+// MINI GAMES (Mike: "maybe we could just leave the games in there as mini games to not fill up the whole thing"). What is in this list
+// is a module like any other, but it lives in the jam: the Modules page and the Modules library leave it out of their long lists
+// (`inJam`) and still find it when somebody types its name or its maker's.
 //
 // { type, title, line, by, round }: the module, the name people see, one line in the maker's own voice, who made it, and which round
 // it was in (left out: the first).
@@ -40,6 +44,11 @@ export const JAM_ROUNDS = Object.freeze([
 /** The rounds with something in them, each with its own entries, in order. PURE. */
 export const byRound = (games = JAM_GAMES, rounds = JAM_ROUNDS) =>
   rounds.map((r) => ({ ...r, games: games.filter((x) => (x.round || 1) === r.round) })).filter((r) => r.games.length);
+const BY_TYPE = new Map(JAM_GAMES.map((x) => [x.type, x]));
+/** Is this module one of the jam's? Then a long list of every module leaves it out, until it is searched for. */
+export const inJam = (type) => BY_TYPE.has(type);
+/** The words the jam's own list knows it by, for a search: its name and who made it. '' for any other module. */
+export const jamWords = (type) => { const x = BY_TYPE.get(type); return x ? `${x.title} by ${x.by} game jam mini game` : ''; };
 /** The person's own row (= web/server/game_jam.py VOTES_KEY): `{ votes: { <type>: true } }`. */
 export const VOTES_KEY = 'jam-votes';
 export const RESULTS_URL = '/api/jam/votes';
@@ -56,4 +65,4 @@ export function withVote(row, type, on) {
   return votes;
 }
 /** What an entry's count says. Not "of 3 people": the site counts who voted in any round, and somebody may only have seen one. PURE. */
-export const countWords = (n) => (n > 0 ? `${n} ${n === 1 ? 'person wants' : 'people want'} to keep it` : 'No votes yet');
+export const countWords = (n) => (n > 0 ? `A favorite of ${n} ${n === 1 ? 'person' : 'people'}` : '');

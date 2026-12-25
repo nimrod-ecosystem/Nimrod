@@ -55,6 +55,7 @@
 //    ago". Sort: by name (default: predictable for somebody looking for a thing), recently used, most used.
 
 import { CATALOG, USE, NOT_FOR_CAREGIVERS, titleFor, stageOf, pageStageOf } from './modules_catalog.js';
+import { inJam, jamWords } from './jam_games.js';
 // LIVE AND BETA (2026-10-14, beta.js argues it): live first, beta in its own section with a badge, and hideable.
 import { BETA_WORDS, FEEDBACK_HREF, betaShowOf, splitStages, hiddenWords } from './beta.js';
 import { FURNITURE, FURNITURE_GROUPS } from './room_parts.js';
@@ -321,7 +322,7 @@ export function haystack(it) {
   // (2026-12-13) And the other names it goes by, from its manifest (`alsoKnownAs`: To-do is "tasks", "checklist").
   let aka = [];
   try { aka = getManifest(it.type)?.alsoKnownAs || []; } catch { aka = []; }
-  return [it.title, it.lead, it.why, it.needs, it.note, it.type, it.id, kindLabel(it.kind), ...(it.cats || []).map(catLabel), ...aka]
+  return [it.title, it.lead, it.why, it.needs, it.note, it.type, it.id, kindLabel(it.kind), ...(it.cats || []).map(catLabel), ...aka, jamWords(it.type)]
     .filter(Boolean).join(' ').toLowerCase();
 }
 // The two facets, as sort_filter.js takes them: a category is a TAG (decision 3), "asks of them" is the catalog's `use`.
@@ -329,9 +330,10 @@ export const LIBRARY_FACETS = Object.freeze([
   Object.freeze({ id: 'category', label: 'Categories', any: 'all', test: (it, v) => (it.cats || []).includes(v) }),
   Object.freeze({ id: 'use', label: 'Asks of them', any: 'any', test: (it, v) => it.use === v }),
 ]);
-/** Every typed word must appear somewhere in the item's words, any order, any case. */
+/** Every typed word must appear somewhere in the item's words, any order, any case. The jam's mini games are in the Game jam, and here
+ *  only when something is typed (jam_games.js). */
 export function filterItems(items, { category = 'all', use = 'any', query = '' } = {}) {
-  return filterWith(items, { query, text: haystack, facets: LIBRARY_FACETS, picked: { category, use } });
+  return filterWith(String(query || '').trim() ? items : (items || []).filter((it) => !inJam(it.type)), { query, text: haystack, facets: LIBRARY_FACETS, picked: { category, use } });
 }
 // The orders, as sort_filter.js takes them. `usage` (the ctx): { recent: [type...] newest first, counts: { type: n } }.
 // Ties go by name.

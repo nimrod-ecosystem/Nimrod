@@ -39,6 +39,7 @@ import {
   brickKeyItem, libraryItems, filterItems, sortItems, namedFirst, normName, resolveModuleName, resolvePanel, parsePlaceArg,
   parseSwapArg, LIBRARY_AI_ACTIONS, LIBRARY_SETTINGS, LIBRARY_DEFAULTS, CARD_SIZES, mountLibrary,
 } from '../library.js';
+import { JAM_GAMES } from '../jam_games.js';
 import '../modules/clock.js';
 import '../modules/calculator.js';
 import '../modules/photos.js';
@@ -139,7 +140,11 @@ try {
     const its = items();
     const games = filterItems(its, { category: 'games' });
     check('a category: only what is tagged with it', games.length > 3 && games.every((i) => i.cats.includes('games')));
-    check('"Everything": everything', filterItems(its, { category: 'all' }).length === its.length);
+    const inTheJam = new Set(JAM_GAMES.map((g) => g.type));
+    check('*** "Everything": everything but the jam’s mini games, which are in the Game jam ***', filterItems(its, { category: 'all' }).length === its.filter((i) => !inTheJam.has(i.type)).length
+      && filterItems(its, {}).some((i) => i.type === 'game_jam') && !filterItems(its, {}).some((i) => i.type === 'beanstalk'));
+    check('...and one is found by its name, or by who made it', filterItems(its, { query: 'beanstalk' }).some((i) => i.type === 'beanstalk')
+      && filterItems(its, { query: 'by Tendril' }).some((i) => i.type === 'beanstalk'));
     check('*** search reads the words, not only the name ("pomodoro" finds the focus timer) ***',
       filterItems(its, { query: 'pomodoro' }).some((i) => i.type === 'sprint'));
     check('...every word must appear, any order, any case', filterItems(its, { query: 'AAC board' }).some((i) => i.type === 'board')
@@ -247,7 +252,7 @@ try {
     const rec = lib.__probe().recent;
     check('*** recent: what the panel WAS first, then the last few switched to (not what it is now) ***',
       J(rec) === J([{ key: 'module:clock', hint: 'what this panel was' } /* site text second pass 2026-10-13 */, { key: 'module:calculator', hint: 'recent' }, { key: 'module:wordforge', hint: 'recent' }]), J(rec));
-    check('it is NOT a click-through list: everything is on the grid at once', b.querySelectorAll('.lib-card').length === items().length);
+    check('it is NOT a click-through list: everything is on the grid at once', b.querySelectorAll('.lib-card').length === filterItems(items(), {}).length);
     b.querySelector('[data-lib-cat="games"]').click();
     check('*** a category chip filters the grid, and is remembered ***', lib.__probe().prefs.category === 'games'
       && [...b.querySelectorAll('.lib-card')].every((c) => items().find((i) => i.key === c.dataset.libKey).cats.includes('games')));
@@ -473,10 +478,10 @@ try {
     const firstBeta = shown.findIndex((k) => its.find((i) => i.key === k)?.stage === 'beta');
     // (Row 2.158: with "Wake phrases" out of the list there may be no live item at all - everything is beta - so the
     // beta part may start at 0; what is checked is that nothing live comes after it.)
-    check('*** by default every item shows, live ones first, then the beta ones ***', shown.length === its.length && firstBeta >= 0
+    check('*** by default every item shows, live ones first, then the beta ones ***', shown.length === filterItems(its, {}).length && firstBeta >= 0
       && shown.slice(firstBeta).every((k) => its.find((i) => i.key === k)?.stage === 'beta'), J({ firstBeta, n: shown.length }));
     check('...each part still in the chosen order (by name)', J(shown) === J([
-      ...sortItems(its.filter((i) => i.stage !== 'beta'), 'name', {}), ...sortItems(its.filter((i) => i.stage === 'beta'), 'name', {}),
+      ...sortItems(filterItems(its, {}).filter((i) => i.stage !== 'beta'), 'name', {}), ...sortItems(filterItems(its, {}).filter((i) => i.stage === 'beta'), 'name', {}),
     ].map((i) => i.key)));
     const head = b.querySelector('[data-lib-beta-head]');
     const cards = [...b.querySelectorAll('.lib-card')];
@@ -494,7 +499,7 @@ try {
     b.querySelector('[data-lib-act="close"]').click();
     lib.destroy();
     lib = mountLibrary(b, { items, keys: false, betaShow: 'hide' });
-    const hiddenN = its.filter((i) => i.stage === 'beta').length;
+    const hiddenN = filterItems(its, {}).filter((i) => i.stage === 'beta').length;
     check('*** "Hide them": no beta card, and one line says how many are hidden ***',
       !b.querySelector('[data-lib-stage="beta"]') && !b.querySelector('[data-lib-beta-head]')
       && b.querySelector('[data-lib-beta-hidden]')?.dataset.libBetaHidden === String(hiddenN) && p().beta.hidden === hiddenN, J(p().beta));

@@ -778,6 +778,7 @@ mountVersionChip();
 import { listManifests, getManifest } from './module.js';
 import { matchesQuery } from './sort_filter.js';
 import { GROUPS, USE, groupItems, reconcile, titleFor, stageOf } from './modules_catalog.js';
+import { inJam, jamWords } from './jam_games.js';
 // LIVE AND BETA (2026-10-14, beta.js): live first in every list here, beta in its own group, hideable per person.
 import { BETA_WORDS, FEEDBACK_HREF, createBetaChoice, hiddenWords, splitStages } from './beta.js';
 import { INPUTS_KEY } from './input_runtime.js';
@@ -1201,14 +1202,15 @@ function setLandKey(key) {
  *  decides the page. */
 function haystack(m) {
   return [m.type, titleFor(m, manifests), m.lead, m.why, m.needs, m.note,
-          USE[m.use].label, USE[m.use].hint, m.group.title, ...(getManifest(m.type)?.alsoKnownAs || [])].join(' ').toLowerCase();
+          USE[m.use].label, USE[m.use].hint, m.group.title, ...(getManifest(m.type)?.alsoKnownAs || []), jamWords(m.type)].join(' ').toLowerCase();
 }
 
 function renderList() {
   const q = (qEl.value || '').trim().toLowerCase();
   // (rows 2.594 / 2.598, 2026-12-13) The one search's rule (sort_filter.js matchesQuery): every word, any order, and
   // forgiving. This box used to want the whole typed text in one piece, so "to do" never found "To-do".
-  const hits = q ? ITEMS.filter((m) => matchesQuery(haystack(m), q)) : ITEMS;
+  // The jam's mini games are in the Game jam; here they show when they are searched for, or are the one being looked at (jam_games.js).
+  const hits = q ? ITEMS.filter((m) => matchesQuery(haystack(m), q)) : ITEMS.filter((m) => !inJam(m.type) || m.type === selected);
   // HOME: the person's own profile comes first, and says it is optional (Design: "Your room is first
   // and marked Optional"; Mike: "It should be clear that you don't need to setup your profile").
   // 2026-10-02: the landing dashboard ("Start here") and your own Home are two rows: either is one press.

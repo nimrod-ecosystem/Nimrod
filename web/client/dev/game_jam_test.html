@@ -25,7 +25,7 @@ import { createBus } from '../bus.js';
 import { verbsFor } from '../actions.js';
 import { SPEECH_OPEN_TOPIC } from '../input_speech.js';
 import { createVoiceOpen } from '../voice_open.js';
-import { JAM_GAMES, VOTES_KEY, RESULTS_URL, keptOf, withVote, countWords, byRound } from '../jam_games.js';
+import { JAM_GAMES, VOTES_KEY, RESULTS_URL, keptOf, withVote, countWords, byRound, inJam, jamWords } from '../jam_games.js';
 import { CATALOG } from '../modules_catalog.js';
 
 const out = document.getElementById('results');
@@ -69,7 +69,7 @@ const spare = () => { const d = document.createElement('div'); d.className = 'ho
 try {
   check('the row and its counts, on their own', J(keptOf({ votes: { soup: true, gone: true, kites: false } }, GAMES)) === '["soup"]'
     && J(withVote({ votes: { soup: true } }, 'kites', true)) === '{"soup":true,"kites":true}' && J(withVote({ votes: { soup: true } }, 'soup', false)) === '{}'
-    && countWords(1) === '1 person wants to keep it' && countWords(2) === '2 people want to keep it' && countWords(0) === 'No votes yet');
+    && countWords(1) === 'A favorite of 1 person' && countWords(2) === 'A favorite of 2 people' && countWords(0) === '');
   check('every real game has its four words, and none is listed twice', JAM_GAMES.every((g) => g.type && g.title && g.line && g.by && g.line.length <= 100)
     && new Set(JAM_GAMES.map((g) => g.type)).size === JAM_GAMES.length, J(JAM_GAMES));
 
@@ -81,11 +81,11 @@ try {
   check('the votes are the person’s own row', J(a.asked[0]) === J(['p1', VOTES_KEY]) && a.asked.includes(RESULTS_URL));
   check('*** no counts before this person votes ***', a.$$('[data-count]').every((e) => e.textContent === ''));
   a.press('next'); a.press('next');
-  check('a switch walks Play and Keep, game by game', a.$('.is-scan')?.dataset.keep === 'marbles');
+  check('a switch walks Play and Favorite, game by game, and does not stop on the search', a.$('.is-scan')?.dataset.keep === 'marbles');
   a.press('select'); await wait(20);
-  check('*** one press keeps it, and the counts show ***', J(a.row.get().votes) === '{"marbles":true}' && a.$('[data-game="marbles"] [data-count]').textContent === '1 person wants to keep it'
-    && a.$('[data-game="kites"] [data-count]').textContent === '1 person wants to keep it', a.$('[data-game="marbles"]').textContent);
-  check('...the button says so, and stays lit', a.$('.is-scan')?.getAttribute('aria-pressed') === 'true' && a.$('.is-scan').textContent.includes('Keeping'));
+  check('*** one press keeps it, and the counts show ***', J(a.row.get().votes) === '{"marbles":true}' && a.$('[data-game="marbles"] [data-count]').textContent === 'A favorite of 1 person'
+    && a.$('[data-game="kites"] [data-count]').textContent === 'A favorite of 1 person', a.$('[data-game="marbles"]').textContent);
+  check('...the button says so, and stays lit', a.$('.is-scan')?.getAttribute('aria-pressed') === 'true' && a.$('.is-scan').textContent.includes('★'));
   a.$('[data-keep="soup"]').click(); await wait(20);
   check('more than one can be kept', J(a.inst.__probe?.().kept ?? keptOf(a.row.get(), GAMES)) === '["marbles","soup"]');
   a.$('[data-keep="soup"]').click(); a.$('[data-keep="marbles"]').click(); await wait(20);
@@ -111,13 +111,30 @@ try {
   check('...and one vote row holds both', J(two.row.get().votes) === '{"lamp":true}');
   two.inst.destroy();
 
+  // THE SEARCH, by what it is called and by who made it.
+  const seen = (x) => x.$$('[data-game]').filter((li) => li.offsetHeight > 0).map((li) => li.dataset.game);
+  const f = await open(spare(), { row: fakeRow({ votes: { soup: true } }), games: [...GAMES, { type: 'lamp', title: 'Lamp', line: 'It is a lamp.', by: 'Wick', round: 2 }] });
+  check('*** a favorite comes first in its round when the list opens ***', J(seen(f)) === '["lamp","soup","marbles","kites"]', J(seen(f)));
+  const typed = (v) => { const q = f.$('[data-jam-q]'); q.value = v; q.dispatchEvent(new Event('input', { bubbles: true })); };
+  typed('breeze');
+  check('*** a maker’s name finds what they made, and an empty round’s heading goes with it ***', J(seen(f)) === '["kites"]' && f.$$('h4').filter((h) => h.offsetHeight).length === 1, J(seen(f)));
+  f.press('next');
+  check('...the switch walks only what shows', f.$('.is-scan')?.dataset.play === 'kites');
+  typed('zebra');
+  check('...nothing found: it says so', !seen(f).length && f.$('[data-note]').textContent.includes('Nothing here'));
+  typed('');
+  const by = f.$('[data-jam-by]'); by.value = 'Ladle'; by.dispatchEvent(new Event('change', { bubbles: true }));
+  check('*** picked from the list of makers ***', J(seen(f)) === '["soup"]' && [...by.options].length === 5, J(seen(f)));
+  f.inst.destroy();
+  check('*** the jam’s own are known by name and maker; another module is not one of them ***', JAM_GAMES.every((g) => inJam(g.type) && jamWords(g.type).includes(g.by)) && !inJam('clock') && jamWords('clock') === '');
+
   const b = await open(spare(), { personId: null });
   check('signed out: they can be played, and it says to sign in to vote', b.$$('[data-keep]').every((x) => x.disabled) && !b.$('[data-play]').disabled && b.$('[data-note]').textContent.includes('Sign in'));
   const asked = [], mine = fakeRow();
   const t = await open(spare(), { personId: null, personHost: { personId: 'p7', user: 'u', state: (pid, key) => { asked.push([pid, key]); return mine; } } });
   t.$('[data-keep="soup"]').click(); await wait(20);
   check('*** only tried, on the Modules page, by somebody signed in: the vote is theirs, and it saves ***', J(asked) === J([['p7', VOTES_KEY]])
-    && J(mine.get().votes) === '{"soup":true}' && t.$('[data-keep="soup"]').textContent.includes('Keeping'), t.$('[data-note]').textContent);
+    && J(mine.get().votes) === '{"soup":true}' && t.$('[data-keep="soup"]').textContent.includes('★'), t.$('[data-note]').textContent);
   t.inst.destroy();
   const c = await open(spare(), { row: fakeRow({ votes: { soup: true } }, { fail: true }) });
   check('*** votes that could not be read cannot be saved over ***', c.$$('[data-keep]').every((x) => x.disabled) && c.$('[data-note]').textContent.includes('could not be read'));
