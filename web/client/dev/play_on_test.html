@@ -31,7 +31,7 @@ import { fieldsFor, showsAtLevel } from '../settings_fields.js';
 import { createAudioBus, MUSIC_GROUP } from '../audio_bus.js';
 import { spokenTable, duplicatePhrases, PHRASES, ROUTES } from '../input_speech.js';
 import {
-  loadIframeApi, createEmbedPlayer, atEnd, isPreview, EMBED_WORDS, IFRAME_API_URL, NEXT_WAIT_MS, PREVIEW_MAX_MS,
+  loadIframeApi, createEmbedPlayer, atEnd, isPreview, EMBED_WORDS, SPOTIFY_SIGN_IN_URL, IFRAME_API_URL, NEXT_WAIT_MS, PREVIEW_MAX_MS,
   START_WAIT_MS, START_TRIES, STALL_LIMIT, FRESH_FRAME_MS,
 } from '../spotify_embed.js';
 import {
@@ -235,6 +235,16 @@ try {
     }
     fi2.ctl.emit('playback_update', upd(T1, { dur: 29713 }));
     check('a 30-second song is a preview, and the state says so (for "sign in for whole songs")', emb2.state().preview === true);
+    {
+      // (2026-12-25) "Sign in, then press play again": the signed-out frame is not kept for that play.
+      const old = fi2.ctl;
+      await emb2.play({ uri: PL });
+      await settle();
+      check('*** after previews, the next play makes a FRESH Spotify player, so a sign-in made meanwhile counts ***',
+        fi2.ctl !== old && old.log.at(-1)[0] === 'destroy' && emb2.state().preview === false, J(old.log.at(-1)));
+      check('the words say the app\'s sign-in does not count, and the link is not the address the phone app takes over',
+        /Spotify app does not count/.test(EMBED_WORDS.preview) && SPOTIFY_SIGN_IN_URL === 'https://accounts.spotify.com/login');
+    }
     {
       const fi4 = fakeIframeApi(); const T4 = heldTimers(); let ended4 = 0; let clock = 1000;
       const emb4 = createEmbedPlayer({ host: () => stage, loadApi: fi4.load, onEnded: () => { ended4 += 1; },
@@ -473,11 +483,12 @@ try {
       devices: async () => ({ ok: true, devices: [{ id: '1', name: 'Kitchen', active: true }, { id: '2', name: 'Bedroom' }] }),
     };
     const embLog = [];
-    const embFactory = () => ({
+    let embHears = null;
+    const embFactory = (o) => { embHears = o.onChange; return ({
       async play({ uri }) { embLog.push(['play', uri]); return { ok: true, order: 'spotify', note: '' }; },
       async stop() { embLog.push(['stop']); return { ok: true }; }, async pause() {}, async resume() {},
       state: () => ({}), available: () => true, destroy() {},
-    });
+    }); };
     const host = document.getElementById('host');
     let screenRow = '';
     const m = mountModule('music', { mount: host, bus, rootBus: bus, instanceId: 'po1', state: st, audio,
@@ -493,6 +504,20 @@ try {
     await settle();
     check('*** with Spotify ON and nothing chosen, a Spotify favourite plays HERE in Spotify\'s own player (like YouTube) ***',
       embLog.at(-1)?.[1] === PL && !conLog.some((l) => l[0] === 'play') && m.impl.__probe().status.kind === 'spotify-here', J({ embLog, conLog }));
+    {
+      // (2026-12-25) Previews: said, with a button to Spotify's own sign-in; whole songs: neither.
+      const signIn = () => q('[data-act="sp-sign-in"]');
+      check('whole songs: no sign-in button', !signIn());
+      embHears({ preview: true, note: '', status: 'ready', stopped: null });
+      const opened = [];
+      const realOpen = window.open;
+      window.open = (...a) => { opened.push(a); return null; };
+      try { signIn()?.click(); } finally { window.open = realOpen; }
+      check('*** previews: the panel says why and "Sign in to Spotify" opens Spotify\'s own sign-in in a new tab ***',
+        host.textContent.includes(EMBED_WORDS.preview) && J(opened) === J([[SPOTIFY_SIGN_IN_URL, '_blank', 'noopener']]), J(opened));
+      embHears({ preview: false, note: '', status: 'ready', stopped: null });
+      check('...and it goes when whole songs play', !signIn() && !host.textContent.includes(EMBED_WORDS.preview));
+    }
     q('[data-act="play-on"]').click();
     await settle();
     const opts = [...host.querySelectorAll('[data-act="play-on-pick"]')].map((b) => b.dataset.value);

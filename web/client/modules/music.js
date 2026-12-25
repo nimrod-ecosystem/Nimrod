@@ -95,7 +95,7 @@ import { authHeaders } from '../auth.js';
 import { createMusicRouter, NEAR_MATCH_MODES, YOUTUBE_WHERE, messageFor, SHUFFLE_MINUTES, SHUFFLE_MINUTES_DEFAULT,
   SEEK_SECONDS, SEEK_SECONDS_DEFAULT } from '../music_player.js';
 // play on (rows 2.61, 2.68)
-import { createEmbedPlayer, EMBED_WORDS } from '../spotify_embed.js';
+import { createEmbedPlayer, EMBED_WORDS, SPOTIFY_SIGN_IN_URL } from '../spotify_embed.js';
 import { parsePlayOn, playOnWords, playOnChoices, sinkIdFor, refreshOutputs, watchOutputs, rememberSpotifySpeakers,
   knownSpotifySpeakers, PLAY_ON_HERE, SPOTIFY_PREFIX } from '../speakers.js';
 
@@ -723,6 +723,9 @@ registerModule(
         </div>`;
     }
 
+    // A new tab can be opened and come back from: not on a full-screen kiosk (page_links.js hasBrowserWindow).
+    const canOpenTab = () => { try { return ctx.isScreen !== true || hasBrowserWindow(); } catch { return false; } };
+
     function mainHtml() {
       const now = status.playing ? `${status.paused ? 'Paused' : 'Playing'}: ${status.name}` : 'Nothing playing';
       const msg = status.reason && status.reason !== 'did-you-mean' && status.reason !== 'playing-elsewhere' ? status.message : '';
@@ -736,6 +739,8 @@ registerModule(
       // (2026-11-29) Spotify's own player here stopped by itself (between a playlist's songs, or songs that would not
       // start): said after it stops, until something plays (spotify_embed.js EMBED_WORDS.stalled says why).
       if (!status.playing && embedState?.stopped && EMBED_WORDS[embedState.stopped]) here.push(EMBED_WORDS[embedState.stopped]);
+      // (2026-12-25) Previews are still explained after the 30 seconds are up: that is when somebody looks.
+      if (!status.playing && embedState?.preview) here.push(EMBED_WORDS.preview);
       const elsewhere = status.asking && status.askingWhy === 'elsewhere';
       // backup source: a quiet line while a folder favourite plays from the backup ("Playing the backup: ...").
       const bk = status.playing && status.kind === 'local' ? local.state().backup : null;
@@ -747,6 +752,7 @@ registerModule(
         ${songCardHtml()}
         ${why ? `<p class="mu-hint" data-order-note role="status">${esc(why)}</p>` : ''}
         ${here.map((t) => `<p class="mu-hint" data-here-note role="status">${esc(t)}</p>`).join('')}
+        ${here.includes(EMBED_WORDS.preview) && canOpenTab() ? `<div class="mu-btns">${btn('sp-sign-in', 'Sign in to Spotify ↗')}</div>` : ''}
         ${why && why === SPOTIFY_MESSAGES['needs-permission'] ? `<div class="mu-btns">${btn('spotify-connect', 'Connect again')}</div>` : ''}
         ${msg ? `<p class="mu-msg" data-msg role="status">${esc(msg)}</p>` : ''}
         ${status.reason === 'spotify-off' ? `<div class="mu-btns">${btn('spotify-on', 'Turn Spotify on')}</div>` : ''}
@@ -1004,6 +1010,7 @@ registerModule(
       if (a === 'try-here') { tryHere(); return; }   // desktop prompt
       if (a === 'decline') { router.stop(); return; }
       if (a === 'edit') { view = 'edit'; lit = -1; editMsg = ''; render(); loadSources(); return; }
+      if (a === 'sp-sign-in') { window.open(SPOTIFY_SIGN_IN_URL, '_blank', 'noopener'); return; }   // previews: the browser's own sign-in
       if (a === 'close') { view = 'main'; lit = -1; render(); return; }
       if (a === 'play-on') { view = 'playon'; lit = -1; spotifyNote = ''; render(); return; }               // play on
       if (a === 'play-on-pick') { view = 'main'; lit = -1; choosePlayOn(b.dataset.value); return; }      // play on

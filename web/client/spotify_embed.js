@@ -55,6 +55,10 @@ export const STALL_LIMIT = 3;          // ...and after this many songs in a row 
 // player is older than this and nothing is playing. Making it costs about a second; 6 hours is far inside the six days
 // and rare enough to be unnoticed. Not a setting: nobody is served by tuning it. Listed for Mike.
 export const FRESH_FRAME_MS = 6 * 60 * 60 * 1000;
+// Where the panel's "Sign in to Spotify" goes. accounts.spotify.com, not open.spotify.com: Spotify's own list of links its
+// iPhone app takes over (its apple-app-site-association file, read 2026-12-25) has open.spotify.com's front page in it and
+// not this address, and the app's sign-in is not the browser's. Android not checked on a phone.
+export const SPOTIFY_SIGN_IN_URL = 'https://accounts.spotify.com/login';
 export const EMBED_HEIGHT = 152;       // Spotify's compact player: name, artist, cover and its controls
 
 export const EMBED_WORDS = Object.freeze({
@@ -63,9 +67,11 @@ export const EMBED_WORDS = Object.freeze({
   // player's cookies inside the frame, and allowing them for "spotify.com" (not "[*.]spotify.com", which Chromium refused)
   // played whole songs. So the words say exactly where. Other browsers unchecked: Chrome on Windows allows these cookies
   // unless somebody turned them off, so the same steps fix it there too when it happens.
-  preview: 'Spotify is playing 30-second previews here. For whole songs: 1. sign in at open.spotify.com in this browser; '
-    + '2. in this browser’s Settings, Privacy and security, Third-party cookies, add spotify.com under “Allowed to use '
-    + 'third-party cookies”; 3. press play again. Whole songs may also need Spotify Premium.',
+  // (2026-12-25) The app's own sign-in is not the browser's, said first; the cookie step only for when that did not help.
+  preview: 'Spotify is playing 30-second previews here. For whole songs, sign in on Spotify’s website in this same browser, '
+    + 'then come back and press play again. Being signed in to the Spotify app does not count. Whole songs may also need '
+    + 'Spotify Premium. Still previews? In this browser’s Settings, Privacy and security, Third-party cookies, add '
+    + 'spotify.com under “Allowed to use third-party cookies”.',
   'own-order': 'This plays in Spotify’s own order here. The site’s shuffle needs your own Spotify app connected, and a '
     + 'playlist you made or share.',
   'default-speaker': 'Spotify’s player always uses this computer’s own speaker. Its sound cannot be sent to another one from '
@@ -322,10 +328,13 @@ export function createEmbedPlayer({
       run = null;
       userPaused = false;
       // A fresh player (FRESH_FRAME_MS): after a run that stopped by itself, or an old one while nothing plays.
-      if (ctl && !making && (st.stopped || (!st.playing && now() - madeAt > FRESH_FRAME_MS))) {
+      // (2026-12-25) And after previews: the frame was loaded signed out, and somebody told to "sign in and press play
+      // again" would otherwise get the same signed-out frame. (Inferred: not measured with a real sign-in.)
+      if (ctl && !making && (st.stopped || st.preview || (!st.playing && now() - madeAt > FRESH_FRAME_MS))) {
         try { ctl.destroy?.(); } catch { /* gone */ }
         ctl = null;
         st.status = 'idle';
+        st.preview = false;
       }
       st.stopped = null;
       const u = parseSpotifyUri(uri);
