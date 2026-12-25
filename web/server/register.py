@@ -77,6 +77,7 @@ PARTS = [
     ('Spoken commands', 'listen microphone voice control speech recognition', 'input_speech.js', '', 'Voice as a device on the input bus; engines are speech_engines.js.'),
     ('Conversation mode', 'hands free keep talking no wake word phrase listen', 'input_speech.js', 'CONVERSATION_TOPIC', 'On screen: listening_cue.js. A panel that takes any sentence sets talks: true.'),
     ('A dice roll said aloud', 'real dice rolled spoken voice number board game', 'spoken_roll.js', 'createRollListener', 'Who rolled what, from a sentence. No AI.'),
+    ('Say a choice to press it', 'voice spoken choices buttons game left right bare word', 'spoken_choices.js', 'pressSpoken', 'Reads the buttons drawn. A picture gives its words with data-say. Conversation mode.'),
     ('Microphone', 'record listen mic', 'mic_owner.js', 'createMicOwner', 'One microphone, one owner.'),
     ('Camera', 'webcam photo video', 'camera_owner.js', 'createCameraOwner', 'One camera, one owner.'),
     # what somebody presses

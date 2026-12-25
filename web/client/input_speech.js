@@ -129,6 +129,7 @@ export const ANSWERING_TOPIC = 'speech/answering';
 // While it is on, words said WITHOUT the wake phrase go, in this order:
 //   1. an ending ("exit conversation mode", "stop listening", or CONVERSATION_END_WORDS on their own) ends it;
 //   2. whatever is already waiting for words (a game, a panel's Talk) gets them, exactly as before;
+//   2b. the words of a choice drawn in the game being played press it: "left" (row 2.797, spoken_choices.js);
 //   3. during a lesson or a game, a command open listening takes still works - except `select`: "yes" and "okay" are how
 //      people answer each other, and must not press whatever is lit;
 //   4. the panel that TALKS (`talks: true` on SPEECH_ASK_TARGET_TOPIC: Nimrod's AI) gets the sentence.
@@ -1918,6 +1919,9 @@ export function attachSpeech(input, {
   openListen = null,
   conversationMs = SPEECH_DEFAULTS.conversationMs,         // conversation mode (row 2.776)
   conversationMaxMs = SPEECH_DEFAULTS.conversationMaxMs,
+  // A CHOICE SAID BY ITS OWN WORDS in conversation mode (row 2.797): (text) => the words of the choice it pressed in the game
+  // being played, or null for none (spoken_choices.js `pressSpoken`). Null (the default): never.
+  choose = null,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
 } = {}) {
@@ -2265,6 +2269,16 @@ export function attachSpeech(input, {
     if (routeFor(text) === 'conversation-off') return true;
     return CONVERSATION_END_WORDS.includes(normalize(text)) && !(g && gameTakes(g, text, true));
   }
+  // Was it the words of a choice drawn in the game being played? Then it is pressed, and this is the end of it.
+  function chose(text) {
+    if (typeof choose !== 'function') return false;
+    let said = null;
+    try { said = choose(text); } catch (err) { console.error('speech: a choice', err); }
+    if (!said) return false;
+    if (convo) { armConvo(); tellConvo('heard', String(text).trim()); }      // the press itself may have ended the conversation
+    report({ text, verb: null, woke: false, conversation: true, choice: said });
+    return true;
+  }
   // A sentence for the panel that talks.
   function talk(text, detail, woke = false, full = null) {
     const words = String(text || '').trim();
@@ -2543,6 +2557,7 @@ export function attachSpeech(input, {
       confirmed('conversation-off');
       return;
     }
+    if (talking && !(g && gameTakes(g, text, false)) && chose(text)) return;
     if (g) {
       if (talking && gameTakes(g, text, false)) { armConvo(); tellConvo('heard', String(text).trim()); }
       answer(g, text, detail);

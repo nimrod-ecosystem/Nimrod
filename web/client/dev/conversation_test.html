@@ -26,6 +26,7 @@ import { createInputBus } from '../input.js';
 import { attachListening, mountConversationSign, CONVERSATION_WORDS } from '../listening_cue.js';
 import { applyTheme, listThemes, contrast } from '../theme.js';
 import { rollFor, createRollListener } from '../spoken_roll.js';
+import { choicesIn, choiceFor, pressSpoken } from '../spoken_choices.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -216,6 +217,43 @@ try {
     L.on(false); r.say('I rolled a 2');
     check('shut again', got.length === 2 && !L.listening());
     L.destroy();
+  }
+  section('a choice said by its own words (row 2.797)');
+  {
+    const stage = document.getElementById('stage');
+    const game = document.createElement('div'), other = document.createElement('div');
+    game.innerHTML = '<button data-k="1">Go left</button><button data-k="2">Go right</button><button data-k="3" aria-label="The big one">*</button><button data-k="4">3</button>'
+      + '<button data-k="5" disabled>Up</button><button data-k="6" hidden>Down</button><button data-k="7" data-walk-skip>Skip me</button><a href="#x" data-k="8">Leave</a>'
+      + '<button data-k="9">Next card</button><button data-k="10">Next trip</button>'
+      + '<svg width="60" height="60"><g data-k="11" data-say="across|over the bridge"><circle cx="30" cy="30" r="20"/></g></svg>';
+    other.innerHTML = '<button data-k="delete">Delete</button><button data-k="other-left">Left</button>';
+    stage.append(game, other);
+    const hits = []; for (const el of [game, other]) el.addEventListener('click', (e) => { e.preventDefault(); hits.push(e.target.closest('[data-k]')?.dataset.k); });
+    const says = (x) => choiceFor(x, choicesIn(game))?.el.dataset.k ?? null;
+    check('*** "left" and "right" are "Go left" and "Go right" ***', says('Left.') === '1' && says('right') === '2');
+    check('small words around it do not matter', says('go left') === '1' && says('um, take the right one please') === '2' && says('turn left now') === '1');
+    check('a label counts as the words on it, and a number is the same said or written', says('the big one') === '3' && says('big one') === '3' && says('three') === '4' && says('3') === '4');
+    check('*** a sentence with the word in it is talk ***', says('I left my cup over there') === null && says('is that right') === null && says('left or right') === null);
+    check('*** words that could be two of them press neither ***', says('next') === null && says('next card') === '9');
+    check('not what is hidden, switched off, marked to skip, or a link out', ['up', 'down', 'skip me', 'leave'].every((x) => says(x) === null));
+    check('a picture says its own words, any of them', says('across') === '11' && says('over the bridge') === '11');
+    check('nothing said, or no game: nothing', pressSpoken('', game) === null && pressSpoken('left', null) === null && choiceFor('[unk]', choicesIn(game)) === null && hits.length === 0);
+
+    const r = rig({ choose: (x) => pressSpoken(x, game) }); r.ai();
+    r.say('left');
+    check('*** not in conversation mode: nothing is pressed ***', hits.length === 0);
+    r.say(ENTER); r.say('Right'); r.say('left'); r.say('across');
+    check('*** in it, "right", "left" press them, and the AI hears none of it ***', J(hits) === '["2","1","11"]' && r.words().length === 0, J([hits, r.words()]));
+    check('the sign shows what was heard', r.states.at(-1).heard === 'across', J(r.states.at(-1)));
+    r.say('delete'); r.say('what do you think, left?');
+    check('*** another panel’s button is not pressed: that is talk ***', hits.length === 3 && r.words().length === 2, J([hits, r.words()]));
+    r.advance(SPEECH_DEFAULTS.conversationMs - 1000); r.say('left'); r.advance(SPEECH_DEFAULTS.conversationMs - 1000);
+    check('a choice keeps the conversation going', r.speech.conversing && hits.length === 4);
+    r.game(true, ['left', 'hot']); r.say('left'); r.say('right');
+    check('*** a game waiting for that very word gets it; its other buttons still work ***', J(r.answers) === '["left"]' && hits.at(-1) === '2' && hits.length === 5, J([r.answers, hits]));
+    r.say('stop'); r.say('left');
+    check('after "stop", nothing', !r.speech.conversing && hits.length === 5);
+    game.remove(); other.remove();
   }
 } catch (e) { console.error(e); failed++; check(`threw: ${e?.message}`, false, e?.stack); }
 document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
