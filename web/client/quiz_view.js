@@ -37,7 +37,7 @@ import {
   esc, fill, fillHtml, defaultChime, STARS, CAT_URL, QUIZ_MUSIC_DEFAULT,
 } from './quiz_flow.js';
 import {
-  shouldAutostart, panelAlone, createPlayWatch, demoLimitMs, ensureStartStyle, startOverlayHtml,
+  shouldAutostart, askAgainWhenAnswered, panelAlone, createPlayWatch, demoLimitMs, ensureStartStyle, startOverlayHtml,
 } from './game_start.js';
 import { gameAgentFor, askAgent } from './game_agent.js';
 import { createGameMusic } from './game_music.js';
@@ -800,8 +800,12 @@ export function quizModule(spec) {
         if (state?.subscribe) state.subscribe(apply);
         configured = true;
         // OPENS WAITING FOR START (a game that opts in), unless the panel starts by itself (game_start.js).
-        if (!gate || shouldAutostart(cfg, { fallback: autostartDefault, alone: panelAlone(ctx) })) begin();
-        else { plays.pause(); startDemo(); }
+        const byItself = () => !gate || shouldAutostart(cfg, { fallback: autostartDefault, alone: panelAlone(ctx) });
+        if (byItself()) begin();
+        else {
+          plays.pause(); startDemo();
+          askAgainWhenAnswered(state, () => { if (!begun && !dead && byItself()) begin(); });
+        }
       },
       onResize() {},
       onHide() {

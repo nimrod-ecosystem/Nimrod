@@ -102,6 +102,21 @@ export function shouldAutostart(values = {}, { fallback = false, alone = null } 
   return base;
 }
 
+/**
+ * ASK ONCE MORE WHEN THE SERVER HAS ANSWERED (2026-12-25). A panel opens from this device's last copy of its settings
+ * (state.js `load`), and the server's come a moment later. "It starts by itself", turned on from another device, was in the
+ * second and not the first, so the game had already decided to wait: now and then, whichever request came back first.
+ *   state   the panel's row; one with no `answered` (a preview, a test) has nothing more to say, and nothing happens
+ *   again() called once the server's settings are in place: start if they say so, and the game has not begun
+ * Only for a game that is WAITING. One that started from an old copy is not stopped under whoever is looking at it.
+ */
+export function askAgainWhenAnswered(state, again) {
+  let p = null;
+  try { p = state?.answered?.() || null; } catch { p = null; }
+  if (typeof p?.then !== 'function') return;
+  p.then((ok) => { if (ok) again(); }).catch((err) => console.error('game start: the late settings', err));
+}
+
 // ---------------------------------------------------------------------------------------------------
 // THE DEMO'S SETTINGS
 // ---------------------------------------------------------------------------------------------------

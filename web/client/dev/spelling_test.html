@@ -335,6 +335,39 @@ try {
     const notAlone = fresh({ autostartAlone: 'on' }, { extra: { panelCount: 3 } });
     check('...and beside other panels it still waits', gate(notAlone).begun === false && notAlone.said.length === 0);
     notAlone.inst.destroy();
+    // *** THE SERVER'S SETTINGS COME AFTER THIS DEVICE'S COPY (state.js `answered`) ***
+    const late = (first) => {
+      let row = { ...first }, tell = null;
+      const subs = new Set(), p = new Promise((res) => { tell = res; });
+      const state = { get: () => row, set: (x) => { row = { ...row, ...x }; subs.forEach((f) => f(row)); }, load: async () => row, flush() {}, startPolling() {}, destroy() {},
+        subscribe: (f) => { subs.add(f); f(row); return () => subs.delete(f); }, answered: () => p };
+      const g = fresh({}, { extra: { state } });
+      return { g, arrive: async (x, ok = true) => { if (ok) state.set(x); tell(ok); await sleep(0); } };
+    };
+    const on = late({});
+    check('this device\'s copy does not say to start: it waits, silent', gate(on.g).begun === false && on.g.said.length === 0);
+    await on.arrive({ autostart: true });
+    check('*** the server\'s settings say it starts by itself: it does, once ***', gate(on.g).begun === true && on.g.said.length === 1, JSON.stringify(on.g.said));
+    on.g.inst.destroy();
+    const same = late({});
+    await same.arrive({});
+    check('they do not: it still waits, silent', gate(same.g).begun === false && same.g.said.length === 0);
+    same.g.inst.destroy();
+    const pressed = late({});
+    pressed.g.publish(`${GAME}/next`);
+    pressed.g.publish(`${GAME}/pause`);
+    const n = pressed.g.said.length;
+    await pressed.arrive({ autostart: true });
+    check('somebody had started it and paused it: it is left alone', gate(pressed.g).paused === true && pressed.g.said.length === n);
+    pressed.g.inst.destroy();
+    const failed = late({});
+    await failed.arrive({}, false);
+    check('the server could not be reached: it waits', gate(failed.g).begun === false);
+    failed.g.inst.destroy();
+    const gone = late({});
+    gone.g.inst.destroy();
+    await gone.arrive({ autostart: true });
+    check('the panel was closed by then: nothing is said', gone.g.said.length === 0);
     const m = getManifest(GAME);
     check('"start" said aloud is in the manifest', m.voice?.start === 'play');
     check('the rows are there: when it opens (waits for Start), and when it is alone (the same); no demo row',
