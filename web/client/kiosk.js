@@ -3536,8 +3536,12 @@ export async function mountKiosk(root, {
   function openAccount() {
     accountLook = embedded ? personLook?.account || null : makeState ? null : openAccountLook({ profiles, user, push });
     if (!accountLook) return;
-    offAccountLook = accountLook.subscribe?.(() => {
-      if (torn) return;
+    // Only a change of its theme repaints: a handle tells a new subscriber what it already holds, at once, and that is not one.
+    let seen = accountLook.get?.()?.theme ?? null;
+    offAccountLook = accountLook.subscribe?.((s) => {
+      const now = s?.theme ?? null;
+      if (torn || now === seen) return;
+      seen = now;
       try { syncShownTheme(); menu?.refresh?.(); } catch { /* no menu yet */ }
     }) || null;
     if (!embedded) { accountLook.load?.().catch?.(() => {}); accountLook.startPolling?.(); }
@@ -3560,7 +3564,6 @@ export async function mountKiosk(root, {
     applyKioskTheme(id);
   }
   await settings.load().catch(() => {});
-  try { openAccount(); } catch (err) { console.error('kiosk: the account’s look', err); }
   if (embedded && personLook) {
     offPersonLook = personLook.subscribe?.(() => { if (torn) return; try { syncShownTheme(); } catch (err) { console.error('kiosk: the main look', err); } }) || null;
   }
@@ -3618,6 +3621,15 @@ export async function mountKiosk(root, {
     try { screenAnswered = settings.answered?.() || null; } catch { screenAnswered = null; }
     if (screenAnswered) screenAnswered.then(() => themeLayerIn('screen'), () => themeLayerIn('screen'));
     else themeLayerIn('screen');
+  }
+  // (row 2.781) The account's look opens BEHIND the gate, and the gate waits for its answer as for the other two: opened before it,
+  // its own copy from this device painted a theme on every load ahead of the person's (theme_boot_test, 2026-12-25).
+  if (themeGate) themeGate.waits.add('account');
+  try { openAccount(); } catch (err) { console.error('kiosk: the account’s look', err); }
+  {
+    let a = null;
+    try { a = accountLook?.answered?.() || null; } catch { a = null; }
+    if (a) a.then(() => themeLayerIn('account'), () => themeLayerIn('account')); else themeLayerIn('account');
   }
   applyKioskTheme(shownTheme());
   // ...and the one measurement after the first look (theme_default.js `settleStartingTheme`): the battery, and the
