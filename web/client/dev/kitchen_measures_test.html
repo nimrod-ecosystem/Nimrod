@@ -146,6 +146,8 @@ try {
   const bus = createBus(); const st = memState(); const heard = []; const grammar = [];
   bus.subscribe(SPEECH_GRAMMAR_TOPIC, (p) => grammar.push(p));
   const m = mountModule(TYPE, { mount: el, bus, instanceId: 'km', state: st, personId: null, output: { say: (w) => heard.push(w) } }); m.init?.();
+  check('*** nobody has pressed anything: it is not listening, so nothing beside it goes quiet ***', !grammar.some((x) => x.open));
+  m.onHide?.(); m.onShow?.(); check('...nor when it is shown again', !grammar.some((x) => x.open));
   await settle();
   const q = (s) => el.querySelector(s);
   check('it starts on the first pick, with its card', q('[data-km-said]').textContent === 'Half of ¾ cup is 6 tablespoons: ¼ cup and 2 tablespoons.' && q('[data-km-number="34"]').getAttribute('aria-pressed') === 'true' && q('[data-km-unit="cup"]').getAttribute('aria-pressed') === 'true' && /¾ cup equals/.test(q('[data-km-eq-head]').textContent) && /About 89 mL\./.test(q('[data-km-ml]').textContent), q('[data-km-said]').textContent);
@@ -180,6 +182,9 @@ try {
   check('settings apply at once: no mL, and nothing said', heard.length === before && q('[data-km-ml]').textContent === '' && !q('[data-km-eq]').textContent.includes('mL'));
   st.set({ listenForButtons: false }); await settle(2);
   check('listening off closes the grammar', grammar.at(-1).open === false);
+  st.set({ listenForButtons: true }); await settle(2); check('back on, it waits for a press again', grammar.at(-1).open === false);
+  st.set({ listenMs: 0 }); await settle(2); check('"as long as it shows", chosen by somebody: it listens without a press', grammar.at(-1).open === true);
+  st.set({ listenMs: 60000 });
   m.destroy?.();
 
   section('saved and restored');
