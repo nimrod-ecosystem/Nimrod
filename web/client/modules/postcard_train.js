@@ -294,7 +294,7 @@ registerModule(
       const words = touched && !dead && !hidden ? SAID[phase] || [] : [];
       if (words.join() === grammar) return;
       grammar = words.join();
-      try { bus.publish(SPEECH_GRAMMAR_TOPIC, { source: GAME, instanceId: ctx.instanceId || null, phase: words.length ? phase : 'idle', open: !!words.length, words: words.length ? [...words, UNKNOWN_WORD] : [] }); }
+      try { bus.publish(SPEECH_GRAMMAR_TOPIC, { source: GAME, instanceId: ctx.instanceId || null, phase: words.length ? phase : 'idle', open: !!words.length, several: phase === 'choose' || phase === 'move', words: words.length ? [...words, UNKNOWN_WORD] : [] }); }
       catch { /* nobody listening */ }
     }
     function heard(p) {

@@ -24,6 +24,10 @@ else. Time is stepped by hand. The one at the bottom is real, to play.</p>
 import '../modules/postcard_train.js';
 import { mountModule, getManifest } from '../module.js';
 import { createBus } from '../bus.js';
+import { createInputBus } from '../input.js';
+import { attachSpeech } from '../input_speech.js';
+import { CONVERSATION_SET_TOPIC, createDefaultRegistry } from '../actions.js';
+import { pressSpoken } from '../spoken_choices.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { mulberry32 } from '../rng.js';
 import { auditFields } from '../settings_audit.js';
@@ -294,6 +298,32 @@ try {
         `cover ${cover} / play ${play} / done ${done} / ${side.scrollHeight} in ${side.clientHeight}`);
       t.inst.destroy(); t.host.remove();
     }
+  }
+
+  section('said aloud, through the screen’s own ear (row 2.797)');
+  {
+    // One trip on the same map each time: what is said once at the first choice, then 20 seconds of nobody saying anything.
+    const word = (i) => i.label.replace(/^Go /, '').split(' ')[0].toLowerCase();
+    const trip = (more) => {
+      const t = mount({}), actions = createDefaultRegistry();
+      let feed = null;
+      const speech = attachSpeech(createInputBus({ bus: t.bus, actions }), { bus: t.bus, tone: () => {}, setTimer: () => 0, clearTimer: () => {},
+        recognizer: { running: false, start(cb) { feed = cb; this.running = true; }, stop() { this.running = false; } }, choose: (x) => pressSpoken(x, t.host) });
+      speech.start(); t.bus.publish(CONVERSATION_SET_TOPIC, { on: true });
+      feed('set off');
+      const started = t.probe().phase !== 'cover';
+      for (let i = 0; i < 400 && t.probe().phase !== 'choose'; i++) t.wait(50);
+      const before = t.probe().trip.gone, first = word(t.probe().items[0]);
+      feed(more ? `${first}, ${more}` : first);
+      t.wait(20000);
+      const gone = t.probe().trip.gone - before;
+      speech.stop(); t.inst.destroy(); t.host.remove();
+      return { started, gone };
+    };
+    const one = trip(null), two = ['left', 'right', 'straight'].map(trip);
+    check('*** "set off" starts it, before anything was pressed ***', one.started);
+    check('one way said: the train goes to the next choice and waits', one.gone > 0, J(one));
+    check('*** two ways in one breath: it goes on by itself at the next choice ***', two.some((x) => x.gone > one.gone) && two.every((x) => x.gone >= one.gone), J([one, two]));
   }
 
   section('its settings');
