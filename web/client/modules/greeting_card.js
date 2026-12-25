@@ -297,7 +297,7 @@ function printInFrame(doc, html) {
 
 registerModule(
   { type: TYPE, title: TITLE, core: 'new', dependsOn: 'none', importance: 'optional', settings: SETTINGS,
-    description: 'Make a card for somebody: what it is for, a picture, the words and the colours. Show it big, hear it, print it, keep it.' },
+    description: 'Make a card for somebody: what it is for, a picture, the words and the colors. Show it big, hear it, print it, keep it.' },
   (ctx) => {
     const { mount, bus, state } = ctx;
     const doc = mount.ownerDocument || document;
@@ -369,7 +369,7 @@ registerModule(
         case 'line':
           if (card.own) { note = 'Your own words are on it. Clear them to use these.'; say(note); break; }
           card.line = (card.line + 1) % o.lines.length; changed = true; if (cfg.sayChoices) say(o.lines[card.line]); break;
-        case 'colours': card.colours = (card.colours + 1) % COLOUR_SETS; changed = true; if (cfg.sayChoices) say(`Colours ${card.colours + 1}`); break;
+        case 'colours': card.colours = (card.colours + 1) % COLOUR_SETS; changed = true; if (cfg.sayChoices) say(`Colors ${card.colours + 1}`); break;
         case 'read': say(cardSpoken(card)); return;
         case 'big': big = true; resting = false; render(); walk?.light(mount.querySelector('.gc-show')); return;   // one stop: the card, back
         case 'back': if (big) { big = false; resting = false; clearTimeout(turnT); render(); walk?.light(mount.querySelector('[data-key="big"]')); } return;
@@ -459,7 +459,7 @@ registerModule(
           ${turnBtn('occ', 'For', esc(o.name))}
           ${turnBtn('pic', 'Picture', esc(PICTURES[card.pic].name))}
           ${turnBtn('line', 'Words', card.own ? 'your own' : `${card.line + 1} of ${o.lines.length}`)}
-          ${turnBtn('colours', 'Colours', `${card.colours + 1} of ${COLOUR_SETS}`, ` ${dots}`)}
+          ${turnBtn('colours', 'Colors', `${card.colours + 1} of ${COLOUR_SETS}`, ` ${dots}`)}
           <details class="gc-fold"${wasOpen ? ' open' : ''}><summary data-key="fold">Names, and your own words</summary>
             <label>To <input name="to" maxlength="${NAME_MAX}" autocomplete="off" value="${esc(card.to)}" placeholder="Who it is for"></label>
             <label>From <input name="from" maxlength="${NAME_MAX}" autocomplete="off" value="${esc(card.from)}" placeholder="Who it is from"></label>
