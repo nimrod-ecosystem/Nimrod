@@ -15,6 +15,7 @@ import { ownerFrom } from './site_defaults.js';
 import { TEAM_CHARACTERS } from './ai_characters.js';
 import { avatarHtml } from './avatar_display.js';
 import { whenOf, whenWords } from './modules/note.js';
+import { NUDGE_PATH, NUDGE_WORDS, nudgeLink, nudgePressed, readChats } from './nudge.js';
 
 export const TEAM_PATH = '/api/team';
 export const TEAM_HASH = '#team-room';
@@ -38,16 +39,24 @@ export const TEAM_WORDS = Object.freeze({
 const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 /** Show the room in `host`, which stays hidden unless this is the site's owner. */
-export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, fetchImpl } = {}) {
+export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, fetchImpl, meet: showTeam = false, copy } = {}) {
   const opts = { user, ...(fetchImpl ? { fetchImpl } : {}) };
   const ac = new AbortController();
   let rows = [], members = [], more = false, said = '', busy = false, dead = false, drawn = '', who = false, arm = '', feed = null, bell = false, made = null, came = false;
-  // THE TEAM'S PROFILES (ai_characters.js TEAM_CHARACTERS; the Profile panel shows the same ones). Drawn once: a face's
+  // THE TEAM'S PROFILES (ai_characters.js TEAM_CHARACTERS; the Profile panel shows the same ones). A face is drawn once: its
   // markup is new each time it is made, and the room is only redrawn when something changed. 64px: a face beside two lines.
-  let meet = false, cards = '';
-  const profiles = () => cards || (cards = TEAM_CHARACTERS.map((c) => `<div class="cv-top" style="flex-wrap:nowrap" data-tr-profile="${esc(c.id)}">`
-    + `${avatarHtml({ show: 'drawn', drawn: c.avatar.drawn }, { size: '64px', animate: false, context: { othersShow: true } })}`
-    + `<div><b class="cv-name">${esc(c.name)}</b> <small>${esc(c.pronouns)}</small><p class="cv-note">${esc(c.goodAt)}</p></div></div>`).join(''));
+  let meet = showTeam === true, chats = {}, setting = '';     // `setting`: whose chat is being typed in
+  let beside = { id: '', text: '' };                          // said beside one AI: the room's own line is out of sight from down there
+  const drawnFaces = new Map();
+  const bigFace = (c) => drawnFaces.get(c.id) || drawnFaces.set(c.id, avatarHtml({ show: 'drawn', drawn: c.avatar.drawn }, { size: '64px', animate: false, context: { othersShow: true } })).get(c.id);
+  // NUDGE (nudge.js): beside each one, once the owner has said where its chat is.
+  const nudge = (c) => `<div class="cv-quick">${nudgeLink(c, chats, 'class="cv-btn is-go" data-pp-stop data-pp-act="chat"')}`
+    + `${btn('chat', chats[c.id] ? NUDGE_WORDS.change(c.name) : NUDGE_WORDS.setUp(c.name), c.id)}</div>`
+    + (setting === c.id ? `<label class="cv-note">${esc(NUDGE_WORDS.link(c.name))}<input class="cv-text" style="width:100%;box-sizing:border-box" type="url" data-tr-chat autocomplete="off"></label>`
+      + `<p class="cv-note">${esc(NUDGE_WORDS.how)}</p><div class="cv-quick">${btn('chat-save', NUDGE_WORDS.save, c.id, 'is-go')}${btn('chat', NUDGE_WORDS.close, c.id)}</div>` : '')
+    + (beside.id === c.id && beside.text ? `<p class="cv-said" role="status" data-tr-beside>${esc(beside.text)}</p>` : '');
+  const profiles = () => `<p class="cv-note">${esc(NUDGE_WORDS.say)}</p>` + TEAM_CHARACTERS.map((c) => `<div class="cv-top" style="flex-wrap:nowrap;align-items:flex-start;width:100%" data-tr-profile="${esc(c.id)}">`
+    + `${bigFace(c)}<div style="min-width:0;flex:1"><b class="cv-name">${esc(c.name)}</b> <small>${esc(c.pronouns)}</small><p class="cv-note">${esc(c.goodAt)}</p>${nudge(c)}</div></div>`).join('');
   // A face beside a post, when the name on it is one of the profiles. Drawn once for each post, for the same reason. 32px: two
   // lines of its words. An AI with no profile yet has its name alone. The name is the server's (team_room.py rule 4), and
   // a face is only what goes with that name: it proves no more than the name does.
@@ -87,8 +96,11 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
       drawn = now;
       const box = $('log'), atEnd = box.scrollHeight - box.scrollTop - box.clientHeight < 40;     // about a line, as chat.js
       const on = host.contains(host.ownerDocument.activeElement) ? host.ownerDocument.activeElement.dataset : null;
+      const typing = on && 'trChat' in on;
       const from = on?.trAct ? [on.trAct, on.id || ''] : null;
+      const typed = $('chat')?.value;
       $('top').innerHTML = top; box.innerHTML = log; $('foot').innerHTML = foot;
+      if ($('chat')) { $('chat').value = typed ?? chats[setting] ?? ''; if (typing) $('chat').focus({ preventScroll: true }); }
       if (atEnd) box.scrollTop = box.scrollHeight;
       if (from) [...host.querySelectorAll('[data-tr-act]')].find((b) => b.dataset.trAct === from[0] && (b.dataset.id || '') === from[1])?.focus({ preventScroll: true });
       onDrawn?.();
@@ -125,6 +137,13 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
     else { said = r.said || TEAM_WORDS.failed; draw(); }
     return r.ok;
   }
+  async function saveChat(id) {
+    const r = await sendToSite('PUT', `${NUDGE_PATH}/${encodeURIComponent(id)}`, { url: $('chat')?.value || '' }, opts);
+    if (dead) return;
+    beside = { id, text: r.ok ? '' : r.said || TEAM_WORDS.failed };
+    if (r.ok) { chats = r.body?.chats || {}; setting = ''; }
+    draw();
+  }
   async function press(b) {
     const { trAct: what, id } = b.dataset;
     const was = arm; arm = '';
@@ -140,7 +159,9 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
     if (what === 'no' || (what === 'out' && was === id)) return act('DELETE', encodeURIComponent(id));
     if (what === 'out') arm = id;
     if (what === 'who') { who = !who; made = null; }
-    if (what === 'meet') meet = !meet;
+    if (what === 'meet') { meet = !meet; setting = ''; }
+    if (what === 'chat') { beside = { id: '', text: '' }; setting = setting === id ? '' : id; draw(); $('chat')?.focus(); return undefined; }
+    if (what === 'chat-save') return saveChat(id);
     if (what === 'earlier' && rows.length) {
       const r = await sendToSite('GET', `${TEAM_PATH}?before=${rows[0].id}`, undefined, opts);
       if (dead) return undefined;
@@ -157,10 +178,19 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
       <form class="cv-form" data-tr-form><textarea class="cv-text" data-tr-text rows="2" maxlength="${TEAM_TEXT_MAX}" aria-label="${TEAM_WORDS.type}"
         placeholder="${TEAM_WORDS.type}"></textarea>${btn('send', TEAM_WORDS.send, '', 'is-go')}</form><div class="cv-quick" data-tr-foot></div></div>`;
     host.addEventListener('click', (e) => {
+      if (e.target instanceof Element && e.target.closest('[data-nudge]')) {
+        const id = e.target.closest('[data-tr-profile]')?.dataset.trProfile || '';
+        e.stopPropagation(); nudgePressed(e, (text) => { if (!dead) { beside = { id, text }; draw(); } }, copy); return;
+      }
       const b = e.target instanceof Element ? e.target.closest('[data-tr-act]') : null;
       if (!b) return;
       e.preventDefault(); e.stopPropagation();        // the page around it does not also act on the press
       press(b);
+    }, { signal: ac.signal });
+    host.addEventListener('keydown', (e) => {
+      if (!(e.target instanceof Element) || !e.target.matches('[data-tr-chat]')) return;
+      e.stopPropagation();
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); saveChat(setting); }
     }, { signal: ac.signal });
     // Enter sends, Shift and Enter is a new line; and a key typed here is not the screen's. As chat.js.
     $('text').addEventListener('keydown', (e) => {
@@ -177,6 +207,9 @@ export function mountTeamRoom(host, { user = null, news = null, onDrawn = null, 
       // No longer the owner here (signed out, or another login): the room goes, and nothing keeps asking.
       onFail: (status) => { if ([401, 403, 404].includes(status)) { host.hidden = true; feed?.destroy(); return; } said = TEAM_WORDS.lost; draw(); } });
     await feed.read();
+    if (dead || host.hidden) return;
+    chats = await readChats(opts);
+    draw();
   }
   const ready = start();
   return {

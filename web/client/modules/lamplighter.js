@@ -148,11 +148,14 @@ function scatter(seed) { let s = (seed * 7919 + 17) % 233280; return () => ((s =
 // A figure put at a place in the picture (character_kit.js draws a whole <svg>, which can sit inside another).
 const place = (svg, x, y, w, h, extra = '') => svg.replace('<svg ', `<svg x="${n1(x)}" y="${n1(y)}" width="${n1(w)}" height="${n1(h)}" ${extra}`);
 
+// The round socket a Nimrod brick has in each cell (brick_face.js): ours has no studs.
+const socket = (x, y, r, wall) => `<circle cx="${n1(x)}" cy="${n1(y)}" r="${r}" fill="#000" fill-opacity=".55" stroke="${wall}" stroke-width=".3"/>`;
+
 function towerSvg(t, i, id, neighbor, deep) {
   const x = t.x * CELL, w = t.w * CELL, wall = WALLS[i % WALLS.length], out = [];
   const lampX = (t.x + t.w - 0.7) * CELL;
   out.push(`<rect x="${x}" y="0" width="${w}" height="${deep}" fill="${wall}"/><rect x="${x}" y="0" width="${w}" height="${deep}" fill="url(#${id}-bricks)"/>`);
-  for (let k = 0; k < t.w; k++) out.push(`<rect x="${x + k * CELL + 0.9}" y="-0.9" width="2.2" height="1" rx=".3" fill="${wall}"/>`);
+  for (let k = 0; k < t.w; k++) out.push(socket(x + (k + 0.5) * CELL, 1.35, 0.7, wall));
   out.push(`<rect x="${x}" y="0" width="${w}" height=".8" fill="#fff" opacity=".22"/><rect x="${x + w - 1.2}" y="0" width="1.2" height="${deep}" fill="#000" opacity=".18"/>`);
   // The window somebody waves from, and the small ones below it.
   const ww = Math.min(13, w - 2.4), wx = x + (w - ww) / 2, wy = 3.4, wh = 14;
@@ -176,11 +179,11 @@ function towerSvg(t, i, id, neighbor, deep) {
   lit.push(`<path d="${glass}" fill="#fff3c4" stroke="${NIGHT.gold}" stroke-width=".5"/>`);
   return `<g class="ll-tower" data-tower="${i}" data-lit="0">${out.join('')}<g class="ll-lit">${lit.join('')}</g></g>`;
 }
-/** A plank of `len` bricks from (0, 0), with its studs. */
+/** A plank of `len` bricks from (0, 0), a socket in each. */
 function plankSvg(len) {
   let s = `<rect x="-1.5" y="-2" width="${n1(len * CELL + 1.5)}" height="2" rx=".4" fill="${NIGHT.wood}" stroke="${NIGHT.woodEdge}" stroke-width=".4"/>`;
   for (let k = 0; k < len; k++) {
-    s += `<rect x="${k * CELL + 1}" y="-2.8" width="2" height=".9" rx=".3" fill="${NIGHT.wood}" stroke="${NIGHT.woodEdge}" stroke-width=".25"/>`
+    s += socket((k + 0.5) * CELL, -1, 0.5, NIGHT.wood)
       + `<path d="M${(k + 1) * CELL} -1.9v1.8" stroke="${NIGHT.woodEdge}" stroke-width=".25"/>`;
   }
   return s;

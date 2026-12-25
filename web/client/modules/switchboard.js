@@ -108,6 +108,11 @@ export const SIGN_ART = Object.freeze({
 });
 
 const STYLE_ID = 'switchboard-style';
+// THE LIT SWITCH WEARS A RING AROUND IT, AND NOTHING ELSE (play-test, 2026-12-24: the light passing over a switch "is
+// like selecting and deselecting the switches"). The lit rule tinted the switch's own face and recoloured its own border,
+// which read as the switch changing. Now `[data-lit]` sets only an outline (the site's `--scan-ring`) outside the
+// switch, with a gap of surface between: face, border, lever and knob look exactly the same lit or not, so the only
+// thing that ever changes a switch's look is a flip. The suite holds it, computed, in every theme.
 const CSS = `
 .sb-wrap{position:relative;width:100%;height:100%;min-height:0;color:var(--text);outline:none;container-type:size;font-family:var(--font)}
 .sb-wrap:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:-3px}
@@ -140,8 +145,8 @@ const CSS = `
 .sb-sw .sb-base{fill:var(--text-soft, currentColor)}
 .sb-sw .sb-lever{stroke:var(--text-strong, currentColor);stroke-width:2.4;stroke-linecap:round}
 .sb-sw .sb-knob{fill:var(--text-strong, currentColor)}
-.sb-sw[data-lit="1"]{border-color:var(--scan-ring,var(--focus,var(--link)));box-shadow:0 0 0 4px var(--scan-ring,var(--focus,var(--link)));
-  background:color-mix(in srgb, var(--accent) 22%, var(--surface, Canvas))}
+.sb-sw[data-lit="1"]{outline:4px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:3px;
+  box-shadow:0 0 0 3px var(--surface, Canvas)}
 .sb-sw:focus-visible{outline:3px solid var(--focus, currentColor);outline-offset:5px}
 .sb-sw[data-hint="1"]::after{content:'';position:absolute;left:50%;top:-30%;width:34%;aspect-ratio:1;translate:-50% 0;
   border-radius:50%;border:2px dashed var(--accent);background:color-mix(in srgb, var(--accent) 15%, transparent)}

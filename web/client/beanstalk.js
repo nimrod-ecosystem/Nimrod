@@ -4,11 +4,15 @@
 // buds into flowers, and goes round what is in the way, from the garden up to the giant's house. When the water runs out
 // it stops and blooms, and what it reached is what it reached: there is no losing.
 //
-// THE WORLD: `W` wide, growing up (y). Everything is in the same unit; a panel shows about sixteen of them at once.
+// THE WORLD: growing up (y), and AS WIDE AS THE PICTURE (`half`, each side of the middle, which is W / 2). `W` is the narrowest, a
+// phone's. It was W for everybody at first, so on a wide screen the vine turned round at nothing: "invisible walls" (Mike,
+// 2026-12-25). Now there is a post at each side (beanstalk_draw.js), and the picture's edge is where it stands.
+// A WIDER PICTURE IS NOT A HARDER ONE: it is filled like phones side by side (`addRow`), so what is near the vine is the same.
 // ONE UNIT IS FOUR FEET (`feet`), so the giant's house is at a round 1,000 feet.
 // WHAT NOBODY PRESSES STILL GROWS: the vine leans to an edge, turns itself round there, and zigzags up.
 
 export const W = 10;
+export const WIDEST = 40;       // half of it: a panel six times as wide as it is tall. Past that it is a strip, and the posts stand inside it
 export const FEET = 4;
 export const GOAL = 250;
 export const STONE_R = 0.8;
@@ -43,12 +47,16 @@ export const PLACES = Object.freeze([
 export const placeAt = (y) => { let p = PLACES[0]; for (const q of PLACES) if (y >= q.from) p = q; return p; };
 export const feet = (y) => Math.max(0, Math.round(y * FEET));
 
+export const halfOf = (v) => Math.max(W / 2, Math.min(WIDEST, Number(v) || 0));
+export const leftOf = (g) => W / 2 - g.half;
+export const rightOf = (g) => W / 2 + g.half;
 /** A fresh seed in the ground. `rand` is kept: the same one gives the same climb. */
-export function newGame({ level = 'easy', rand = Math.random, thirsty = true } = {}) {
+export function newGame({ level = 'easy', rand = Math.random, thirsty = true, half = W / 2 } = {}) {
+  const wide = halfOf(half);
   const L = LEVELS[levelOf(level)];
   const tank = thirsty ? L.tank : 0;
   return { level: levelOf(level), phase: 'grow', x: W / 2, y: 0, a: 0, dir: rand() < 0.5 ? -1 : 1, water: tank, tank,
-    path: [[W / 2, 0]], things: [], nextRow: 7, rows: 0, drops: 0, flowers: 0, bumps: 0, presses: 0, place: 'garden', safe: 0, rand };
+    path: [[W / 2, 0]], things: [], nextRow: 7, rows: 0, drops: 0, flowers: 0, bumps: 0, presses: 0, place: 'garden', safe: 0, rand, half: wide, wide, ties: [] };
 }
 
 const far = (x, list, d) => list.every((q) => Math.abs(q - x) >= d);
@@ -62,30 +70,46 @@ function addRow(g) {
   if (y > GOAL - 2) return;
   const xs = [];
   const place = placeAt(y);
-  if (g.rows > 1 && y < GOAL - CLEAR) {
+  // One of these for every phone's width there is.
+  const cells = Math.max(1, Math.round((2 * g.wide) / W)), each = (2 * g.wide) / cells, from = W / 2 - g.wide;
+  const within = (k, room) => { const a = Math.max(from + k * each, from + room), b = Math.min(from + (k + 1) * each, from + 2 * g.wide - room); return a + rand() * (b - a); };
+  if (g.rows > 1 && y < GOAL - CLEAR) for (let k = 0; k < cells; k++) {
     const n = L.stones > 1 && rand() < 0.45 ? 2 : 1;
     for (let i = 0; i < n; i++) {
       // Two in a row stand far enough apart to grow between.
       for (let t = 0; t < 8; t++) {
-        const x = ROOM + rand() * (W - 2 * ROOM);
+        const x = within(k, ROOM);
         if (!far(x, xs, 4) || (Math.abs(x - 7) < 2.5 && Math.abs(y - 146) < 3)) continue;      // and nothing hides the goat (beanstalk_draw.js)
         xs.push(x);
-        g.things.push({ kind: 'stone', of: place.thing, x, y: y + (i ? (rand() - 0.5) * 1.2 : 0), r: STONE_R, n: g.rows });
+        g.things.push({ kind: 'stone', of: place.thing, x, y: y + (i || k ? (rand() - 0.5) * 1.2 : 0), r: STONE_R, n: g.rows });
         break;
       }
     }
   }
-  const put = (kind, dy) => {
+  const put = (kind, k, dy) => {
     for (let t = 0; t < 12; t++) {
-      const x = 1.1 + rand() * (W - 2.2);
+      const x = within(k, 1.1);
       if (Math.abs(dy) < 1.8 && !far(x, xs, 2.2)) continue;
       g.things.push({ kind, x, y: y + dy, r: 0.4, n: g.rows });
       return;
     }
   };
-  if (g.rows % 2 === 0) put('drop', L.gap * 0.45); else put('bud', L.gap * 0.5);
+  // Drops across one row and buds across the next, not some of each: a wide picture should not water the vine twice as often.
+  for (let k = 0; k < cells; k++) put(g.rows % 2 === 0 ? 'drop' : 'bud', k, L.gap * (g.rows % 2 === 0 ? 0.45 : 0.5) + (k ? rand() - 0.5 : 0));
 }
 export function growWorld(g, upTo) { while (g.nextRow < upTo && g.nextRow < GOAL) addRow(g); }
+
+/**
+ * The panel is another width now. The posts walk to where they should be as it grows (`step`), so a phone turned on its side
+ * does not throw the vine across the picture. What a post would stand on goes.
+ */
+export function resize(g, half) {
+  const wide = halfOf(half);
+  if (wide === g.wide) return;
+  if (wide < g.wide) g.things = g.things.filter((t) => t.y < g.y || Math.abs(t.x - W / 2) <= wide - (t.kind === 'stone' ? ROOM : 1.1));
+  g.wide = wide;
+}
+const WALK = 6;                 // how fast a post walks, units a second: across a whole phone's width in under two
 
 /** One press: curl the other way, or the way that was asked for. */
 export function turn(g, dir = 0) {
@@ -110,9 +134,12 @@ export function step(g, ms) {
     g.x += Math.sin(g.a) * L.speed * dt;
     g.y += Math.cos(g.a) * L.speed * dt;
     g.safe = Math.max(0, g.safe - dt);
-    // The edges turn it round by themselves.
-    if (g.x < 0.6) { g.x = 0.6; if (g.dir < 0) g.dir = 1; g.a = Math.max(0, g.a); }
-    if (g.x > W - 0.6) { g.x = W - 0.6; if (g.dir > 0) g.dir = -1; g.a = Math.min(0, g.a); }
+    // The posts turn it round by themselves. `ties`: where they did, for the picture.
+    g.half += Math.max(-WALK * dt, Math.min(WALK * dt, g.wide - g.half));
+    const lo = leftOf(g) + 0.6, hi = rightOf(g) - 0.6;
+    const tie = (side) => { g.dir = -side; g.ties.push([side, +g.y.toFixed(2)]); };
+    if (g.x < lo) { g.x = lo; if (g.dir < 0) tie(-1); g.a = Math.max(0, g.a); }
+    if (g.x > hi) { g.x = hi; if (g.dir > 0) tie(1); g.a = Math.min(0, g.a); }
     for (const t of g.things) {
       if (t.got || Math.abs(t.y - g.y) > 2) continue;
       const dx = g.x - t.x, dy = g.y - t.y, d = Math.hypot(dx, dy);
@@ -120,7 +147,7 @@ export function step(g, ms) {
         if (d >= t.r + VINE_R) continue;
         const side = dx || (g.dir < 0 ? 0.01 : -0.01);
         const out1 = (t.r + VINE_R) / (Math.hypot(side, dy) || 1);
-        g.x = Math.max(0.6, Math.min(W - 0.6, t.x + side * out1));
+        g.x = Math.max(lo, Math.min(hi, t.x + side * out1));
         g.y = Math.max(g.y, t.y + dy * out1);
         g.dir = side < 0 ? -1 : 1;               // away from it
         g.a = g.dir * 1.25;
@@ -153,7 +180,9 @@ export function gardener(g) {
     const x = g.x + dir * Math.tan(0.85) * (t.y - g.y);
     return Math.abs(x - t.x) < t.r + 0.75;
   });
-  const to = ahead.find((t) => t.kind === 'drop' && t.y - g.y < L.gap * 2.2) || ahead.find((t) => t.kind !== 'stone');
+  // Of those in the next row of them, the nearest.
+  const nearest = (list) => list.filter((t) => t.y < list[0].y + 1.2).sort((p, q) => Math.abs(p.x - g.x) - Math.abs(q.x - g.x))[0];
+  const to = nearest(ahead.filter((t) => t.kind === 'drop' && t.y - g.y < L.gap * 2.2)) || nearest(ahead.filter((t) => t.kind !== 'stone'));
   const want = to && Math.abs(to.x - g.x) > 0.5 ? Math.sign(to.x - g.x) : g.dir;
   const dir = meets(want) && !meets(-want) ? -want : want;
   return dir !== g.dir;

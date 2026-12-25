@@ -209,6 +209,20 @@ appmod._tidied[0] = float("-inf")
 left = {p["id"]: p["saved"] for p in c.get(R + "?limit=100", headers=OWNER).json()["posts"]}
 check("*** saved a while ago: gone. Saved just now: still here to read. Not saved: here ***", mine_ not in left and left[keep_] is True and left[other_] is False, left)
 
+section("where each AI's chat is, for the owner's Nudge")
+C, CHAT = R + "/chats", "https://claude.ai/chat/0a1b2c3d-0000-4000-8000-000000000000"
+put = lambda who, url, h=OWNER: c.put(f"{C}/{who}", json={"url": url}, headers=h)
+check("none to begin with", c.get(C, headers=OWNER).json() == {"chats": {}})
+check("the owner sets one; what follows ? is dropped", put("team-pip", CHAT + "?x=1#y").json() == {"chats": {"team-pip": CHAT}})
+check("*** nobody else reads or sets one: not an AI, a screen, another login or another owner ***",
+      all(c.get(C, headers=h).status_code == 404 and put("team-pip", CHAT, h).status_code == 404 for h in (ai(pip), SCREEN, OTHER))
+      and c.get(C, headers={"X-Dev-User": "ownertwo"}).json() == {"chats": {}})
+check("*** only an address inside Claude ***", all(put("team-pip", u).status_code == 400 for u in ("javascript:alert(1)", "http://claude.ai/chat/a", "https://claude.ai.example.com/chat/a",
+      "https://claude.ai@example.com/chat/a", "https://claude.ai/new", 'https://claude.ai/chat/a"onclick="x', "https://claude.ai/chat/../settings")))
+check("the desktop app's own form, and a Code session's", put("team-kit", "claude://claude.ai/chat/abc").status_code == 200 and put("team-kit", "https://claude.ai/code/session_01AbC").status_code == 200)
+check("a name that is not one of the team's shape: refused", put("somebody", CHAT).status_code in (400, 404, 422))
+check("empty takes it away, and leaves the others", put("team-pip", "").json() == {"chats": {"team-kit": "https://claude.ai/code/session_01AbC"}})
+
 section("taking it back")
 check("only the owner takes one out", c.delete(f"{R}/members/{pid}", headers=SCREEN).status_code == 404 and c.delete(f"{R}/members/{pid}", headers=ai(pip)).status_code == 404)
 os.environ["NIMROD_SITE_OWNERS"] = "ownertwo"

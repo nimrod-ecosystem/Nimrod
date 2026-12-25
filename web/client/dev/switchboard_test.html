@@ -32,6 +32,7 @@ import { CATALOG } from '../modules_catalog.js';
 import { HEALTH_EXPECT } from '../health.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { PLAY_STATE_TOPIC, START_LINES } from '../game_start.js';
+import { THEMES, applyTheme } from '../theme.js';
 import {
   MIN_SIZE, MAX_SIZE, BOARDS_PER_SIZE, HINT_PASSES, SOLVED_MS, SIGNS, allOn, onCount, isSolved, wiresOf, sizeFor, minPresses,
   newBoard, hintFor, move, flipAt, press, step, dueIn, labelFor, countLine, normalizeProgress, solvedProgress, signAt,
@@ -340,6 +341,85 @@ try {
     check('Space flips it too, and does not reach the screen\'s Pause / Play', r.p().game.on === on2 && outside === 0);
     r.bus.publish(`${GAME}/next`, {});
     check('a switch\'s Next moves the highlight', r.p().game.at === 0);
+    r.done();
+  }
+
+  section('*** the light only looks: a scan never changes a switch; a press or a touch does (play-test, 2026-12-24) ***');
+  {
+    const r = await rig();
+    r.sel();
+    const n = r.p().game.switches;
+    const snap = () => J({ on: r.p().game.on, levers: r.p().game.levers, flips: r.p().game.flips,
+      drawn: [...r.el.querySelectorAll('[data-sw]')].map((b) => b.querySelector('[data-lever]').innerHTML) });
+    const before = snap(), seen = new Set(), changed = [];
+    for (let k = 0; k < 3 * n; k++) { r.time.tick(DEFAULTS.stepMs); seen.add(r.p().game.at); if (snap() !== before) changed.push(k); }
+    check('*** three whole passes of the light (the hint arriving among them): every switch, lever and bulb exactly as it was ***',
+      changed.length === 0 && seen.size === n && r.p().game.passes >= 2, J({ changed, seen: [...seen], passes: r.p().game.passes }));
+    r.sw(2).dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+    check('focus moving onto a switch moves the light there, and flips nothing', r.p().game.at === 2 && snap() === before);
+    r.bus.publish(`${GAME}/next`, {}); r.bus.publish(`${GAME}/prev`, {});
+    check('a switch\'s Next and Previous move the light, and flip nothing', snap() === before);
+    r.time.tick(DEFAULTS.idleMs + 10);
+    check('... nor does coming to rest', r.p().resting && snap() === before);
+    r.sel();
+    check('... nor the press that wakes it', !r.p().resting && snap() === before);
+
+    // A touch or a click on ANY switch flips that one at once, wherever the light is.
+    // (Each switch is touched, then touched again to put it back, so the board - two flips or more from solved - stays in play.)
+    let all = true; const why = [];
+    const touch = (i) => {
+      r.sw(i).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerType: 'touch' }));
+      r.sw(i).click();
+    };
+    for (let i = 0; i < n; i++) {
+      if (r.p().game.at === i) r.time.tick(DEFAULTS.stepMs);    // the light somewhere else first
+      const g = r.p().game, on = g.on, flips = g.flips, levers = [...g.levers], at = g.at;
+      touch(i);
+      const h = r.p().game;
+      const ok = at !== i && h.phase === 'play' && h.on === (on ^ h.masks[i]) && h.flips === flips + 1 && h.levers[i] === (levers[i] ^ 1)
+        && h.levers.every((v, j) => j === i || v === levers[j]) && h.at === i && r.sw(i).dataset.lit === '1';
+      touch(i);
+      const back = r.p().game.on === on && r.p().game.flips === flips + 2 && J(r.p().game.levers) === J(levers);
+      if (!ok || !back) { all = false; why.push(J({ i, at, on, now: h.on, flips: h.flips, back })); }
+    }
+    check('*** a touch on any switch flips that one, not the lit one, without waiting for the light ***', all, why.join('; '));
+    r.done();
+  }
+
+  section('*** the lit switch: a ring around it, in every theme, and the switch itself looks the same ***');
+  {
+    const rules = [...(document.getElementById('switchboard-style')?.sheet?.cssRules || [])]
+      .filter((x) => /sb-sw/.test(x.selectorText || '') && /data-lit/.test(x.selectorText || ''));
+    const props = rules.flatMap((x) => Array.from(x.style));
+    check('the only lit rule sets an outline and its gap, nothing on the switch itself',
+      rules.length === 1 && props.length > 0 && props.every((p) => p.startsWith('outline') || p === 'box-shadow'), props.join());
+    const r = await rig();
+    r.sel();
+    const probe = document.createElement('i'); probe.style.color = 'var(--scan-ring)'; r.el.append(probe);
+    const look = (b) => {
+      const s = getComputedStyle(b), part = (q, k) => getComputedStyle(b.querySelector(q))[k];
+      return J([s.backgroundColor, s.borderTopColor, s.borderTopWidth, s.color, s.translate, s.transform, s.opacity,
+        part('.sb-lever', 'stroke'), part('.sb-knob', 'fill'), part('.sb-base', 'fill')]);
+    };
+    const bad = [];
+    const ids = Object.keys(THEMES);
+    for (const id of ids) {
+      applyTheme(r.el, id);
+      const at = r.p().game.at, n = r.p().game.switches;
+      const lit = r.sw(at), litLook = look(lit), cs = getComputedStyle(lit);   // (live: copied now, before the light moves)
+      const ls = { outlineStyle: cs.outlineStyle, outlineColor: cs.outlineColor, outlineWidth: cs.outlineWidth, outlineOffset: cs.outlineOffset };
+      const ring = getComputedStyle(probe).color;
+      const off = [...Array(n).keys()].filter((i) => i !== at).map((i) => getComputedStyle(r.sw(i)).outlineStyle);
+      // The same switch lit, then not: the light moves on, nothing else does.
+      r.time.tick(DEFAULTS.stepMs);
+      const after = look(lit);
+      if (litLook !== after) bad.push(`${id}: the switch looks different lit ${litLook} vs ${after}`);
+      if (ls.outlineStyle !== 'solid' || ls.outlineColor !== ring || parseFloat(ls.outlineWidth) < 3 || parseFloat(ls.outlineOffset) <= 0)
+        bad.push(`${id}: ring ${ls.outlineStyle} ${ls.outlineColor} ${ls.outlineWidth} +${ls.outlineOffset}, want ${ring}`);
+      if (!off.every((s) => s === 'none')) bad.push(`${id}: an unlit switch has a ring`);
+    }
+    check(`*** ${ids.length} themes: the lit switch wears the theme's --scan-ring outside it, and its face, border and lever are exactly an unlit one's ***`,
+      bad.length === 0 && ids.length > 1, bad.slice(0, 3).join('; '));
     r.done();
   }
 

@@ -49,9 +49,9 @@ function fakeRow(initial = {}, { fail = false } = {}) {
   return { load: async () => { if (fail) throw new Error('offline'); return v; }, get: () => v, set(p) { v = { ...v, ...p }; for (const f of [...subs]) f(v); },
     flush: async () => {}, subscribe(f) { subs.add(f); return () => subs.delete(f); }, startPolling() {}, destroy() {} };
 }
-async function open(host, { row = fakeRow(), others = {}, personId = 'p1', bus = createBus() } = {}) {
+async function open(host, { row = fakeRow(), others = {}, personId = 'p1', bus = createBus(), personHost = null } = {}) {
   const went = [], asked = [];
-  const inst = mountModule('game_jam', { mount: host, bus, state: fakeRow(), events: null, user: null, profileId: 'd', personId, instanceId: 'j1',
+  const inst = mountModule('game_jam', { mount: host, bus, state: fakeRow(), events: null, user: null, profileId: 'd', personId, personHost, instanceId: 'j1',
     jamGames: GAMES, navigate: (u) => went.push(u),
     makePersonState: (pid, key) => { asked.push([pid, key]); return row; },
     fetchImpl: async (url) => { asked.push(url);
@@ -88,11 +88,12 @@ try {
   a.$('[data-keep="soup"]').click(); a.$('[data-keep="marbles"]').click(); await wait(20);
   check('*** votes can be taken back, and then the counts hide again ***', J(a.row.get().votes) === '{}' && a.$$('[data-count]').every((e) => e.textContent === ''));
   a.$('[data-play="kites"]').click();
-  check('Play where no screen answers: the game’s own page', J(a.went) === '["/modules.html?m=kites"]');
+  check('Play where no screen answers: the game’s own page', J(a.went) === '["/modules.html?m=kites&from=game_jam"]');
   let heard = null;
   a.bus.subscribe(SPEECH_OPEN_TOPIC, (p) => { heard = p; p.claim(); });
   a.$('[data-play="soup"]').click();
   check('*** Play on a screen: the screen opens it, and the page does not change ***', heard?.module === 'soup' && heard.place === 'full' && a.went.length === 1);
+  check('...and asks for a button back here', heard?.backTo === 'Game jam');
 
   const bus = createBus(); let claimed = 0;
   const vo = createVoiceOpen({ bus, manifests: () => [], panels: () => [], say: () => {} });
@@ -102,6 +103,12 @@ try {
 
   const b = await open(spare(), { personId: null });
   check('signed out: they can be played, and it says to sign in to vote', b.$$('[data-keep]').every((x) => x.disabled) && !b.$('[data-play]').disabled && b.$('[data-note]').textContent.includes('Sign in'));
+  const asked = [], mine = fakeRow();
+  const t = await open(spare(), { personId: null, personHost: { personId: 'p7', user: 'u', state: (pid, key) => { asked.push([pid, key]); return mine; } } });
+  t.$('[data-keep="soup"]').click(); await wait(20);
+  check('*** only tried, on the Modules page, by somebody signed in: the vote is theirs, and it saves ***', J(asked) === J([['p7', VOTES_KEY]])
+    && J(mine.get().votes) === '{"soup":true}' && t.$('[data-keep="soup"]').textContent.includes('Keeping'), t.$('[data-note]').textContent);
+  t.inst.destroy();
   const c = await open(spare(), { row: fakeRow({ votes: { soup: true } }, { fail: true }) });
   check('*** votes that could not be read cannot be saved over ***', c.$$('[data-keep]').every((x) => x.disabled) && c.$('[data-note]').textContent.includes('could not be read'));
   b.inst.destroy(); c.inst.destroy();

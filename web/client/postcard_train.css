@@ -42,15 +42,20 @@
   font:inherit;font-weight:700;font-size:clamp(15px,3cqmin,28px);cursor:pointer}
 .pt-btn[data-on="1"]{outline:4px solid var(--scan-ring,var(--focus,var(--link)));outline-offset:2px}
 .pt-btn[data-on="1"]::before{content:"\25B8\00a0"}
-.pt-cover{height:100%;display:flex;align-items:center;justify-content:center;gap:4cqmin;padding:4cqmin;text-align:left}
+.pt-cover{--pt-gap:clamp(6px,1.4cqmin,16px);height:100%;display:flex;align-items:center;justify-content:center;gap:4cqmin;padding:4cqmin;text-align:left}
 .pt-cover>div:last-child{display:flex;flex-direction:column;gap:2.4cqmin;max-width:34em}
+.pt-album>div:last-child{flex:1 1 0;min-width:0}
+.pt-home{flex:0 0 auto;width:min(26cqw,40cqh)}
 .pt-tally{flex:0 0 auto;height:min(70cqh,60cqw)}
 .pt-tally svg{height:100%;width:auto;display:block}
-@container (max-aspect-ratio: 1/1){ .pt-cover{flex-direction:column} .pt-tally{height:34cqh} }
+@container (max-aspect-ratio: 1/1){ .pt-cover{flex-direction:column} .pt-tally{height:34cqh} .pt-album>div:last-child{flex:0 0 auto;width:100%} .pt-home{width:min(40cqw,26cqh)} }
 /* A phone on its side: everything still on the panel at once. */
 @container (max-height: 380px) and (min-aspect-ratio: 1/1){
   .pt-in{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
   .pt-card,.pt-say{font-size:14px;line-height:1.2}
-  .pt-card{padding:6px 8px}
+  /* The trip is over: the card and its buttons need the room more than the map does. */
+  [data-phase="done"] .pt-in{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
+  .pt-card{padding:4px 8px}
+  .pt-star{width:20px}
   .pt-btn{min-height:44px;padding:0 10px;font-size:14px}
 }

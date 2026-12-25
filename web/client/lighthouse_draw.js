@@ -12,25 +12,34 @@ import { HARBOUR, LEVELS, morning, whaleUp, WHALE_MS } from './lighthouse.js';
 const TAU = Math.PI * 2;
 const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
 const rgb = (c, o = 1) => `rgba(${c[0]},${c[1]},${c[2]},${o})`;
-// Night, the hour before dawn, morning: the middle of the sea and its edge.
-const SEA = [[0, [30, 62, 110], [9, 20, 48]], [0.7, [44, 74, 132], [26, 34, 82]], [0.92, [120, 112, 160], [92, 70, 122]], [1, [118, 178, 204], [240, 178, 140]]];
+// Night, the hour before dawn, morning: the middle of the sea and its edge. At night the two are close, or the island seems to glow.
+const SEA = [[0, [20, 44, 86], [9, 20, 48]], [0.7, [44, 74, 132], [26, 34, 82]], [0.92, [120, 112, 160], [92, 70, 122]], [1, [118, 178, 204], [240, 178, 140]]];
 function seaAt(p) {
   let i = 1;
   while (i < SEA.length - 1 && p > SEA[i][0]) i++;
   const [p0, a0, b0] = SEA[i - 1], [p1, a1, b1] = SEA[i], t = Math.max(0, Math.min(1, (p - p0) / (p1 - p0)));
   return [mix(a0, a1, t), mix(b0, b1, t)];
 }
-/** Where a place on the sea is on the canvas, and `s`, a hundredth of the shorter side. */
+/**
+ * Where a place on the sea is on the canvas, and `s`, a hundredth of the shorter side. `lamp` is where the light is.
+ *
+ * MEASURED FROM THE LAMP, so an angle in the rules is a straight line from the lamp in the picture: the beam starts at the lamp, and what
+ * it covers is exactly what is lit. (Until 2026-12-24 it was measured from the middle of the island, and the light seemed to come from there.)
+ */
 export function placer(w, h) {
-  const s = Math.min(w, h) / 100, cx = w / 2, cy = h * 0.52;
+  const s = Math.min(w, h) / 100, cx = w / 2, mid = h * 0.52;
   const rx = Math.max(10, w / 2 - 7 * s), ry = Math.max(10, h * 0.46 - 6 * s);
-  // Near the island the sea is as round as the island is; it stretches to the panel's shape further out.
-  const near = 22 * s;
+  const cy = mid + 5 * s, lamp = [cx, cy - 19.6 * s];      // the island sits a little low, so there is sea behind the tower too
   const at = (a, r) => {
-    const t = Math.max(0, (r - HARBOUR) / (1 - HARBOUR));
-    return [cx + Math.cos(a) * (near * 1.15 + (rx - near * 1.15) * t), cy + Math.sin(a) * (near * 0.8 + (ry - near * 0.8) * t)];
+    let dx = Math.cos(a) * rx, dy = Math.sin(a) * ry;
+    const n = Math.hypot(dx, dy); dx /= n; dy /= n;
+    // To the edge of the sea along this line, and to the shore: further in front, where the island is, than behind the tower.
+    const oy = lamp[1] - mid, A = (dx / rx) ** 2 + (dy / ry) ** 2, B = (oy * dy) / ry ** 2, C = (oy / ry) ** 2 - 1;
+    const out = (-B + Math.sqrt(Math.max(0, B * B - A * C))) / A, k = Math.max(0, dy);
+    const shore = (12 + 22.5 * k * k * (3 - 2 * k)) * s, d = shore + (out - shore) * Math.max(0, (r - HARBOUR) / (1 - HARBOUR));
+    return [cx + dx * d, lamp[1] + dy * d];
   };
-  return { s, cx, cy, rx, ry, at };
+  return { s, cx, cy, rx, ry, lamp, at };
 }
 
 function boat(c, x, y, s, b, lit, bob, left) {
@@ -96,7 +105,7 @@ function island(c, x, y, s, lights, lamp, day) {
       const on = lights > i + j * spots.length;
       c.fillStyle = on ? '#ffdf7a' : shade('#5a6478');
       c.fillRect(hx + wx, hy - 2.2, 1.2, 1.4);
-      if (on) { c.fillStyle = 'rgba(255,223,122,.22)'; c.beginPath(); c.arc(hx + wx + 0.6, hy - 1.5, 2.2, 0, TAU); c.fill(); }
+      if (on) { c.fillStyle = 'rgba(255,223,122,.16)'; c.beginPath(); c.arc(hx + wx + 0.6, hy - 1.5, 1.5, 0, TAU); c.fill(); }
     }
   });
   // The tower.
@@ -114,7 +123,7 @@ function island(c, x, y, s, lights, lamp, day) {
 
 export function drawLighthouse(c, { w, h, g, time = 0, still = false }) {
   if (!(w > 0) || !(h > 0) || !g) return;
-  const { s, cx, cy, at } = placer(w, h), t = still ? 0 : time;
+  const { s, cx, cy, lamp: top, at } = placer(w, h), t = still ? 0 : time;
   const day = morning(g), dawn = g.phase === 'dawn' ? Math.min(1, still ? 1 : g.restMs / 2500) : 0;
   // From where the night had got to, into morning over a couple of seconds.
   const p = g.phase === 'dawn' ? (g.dawnFrom ?? 0.9) + (1 - (g.dawnFrom ?? 0.9)) * dawn : day * 0.92;
@@ -132,20 +141,20 @@ export function drawLighthouse(c, { w, h, g, time = 0, still = false }) {
     c.beginPath(); c.moveTo(x - q + dx, y); c.quadraticCurveTo(x - q / 2 + dx, y - 0.9 * s, x + dx, y); c.quadraticCurveTo(x + q / 2 + dx, y - 0.9 * s, x + q + dx, y); c.stroke();
   }
 
-  const top = [cx, cy - 19.6 * s], glow = 1 - dawn;
-  if (glow > 0) {
-    const half = LEVELS[g.level].half;
-    // Two shapes to one far edge: the light on the water, from the middle of the island, which is exactly what is lit; and the
-    // fainter beam in the air, from the lamp. The air one alone passes over a boat that the rules say is lit.
-    const cone = (from, wide, o) => {
-      const far = Math.max(w, h) * 1.25, beam = c.createRadialGradient(from[0], from[1], 2 * s, from[0], from[1], far);
-      beam.addColorStop(0, `rgba(255,240,170,${o})`); beam.addColorStop(0.55, `rgba(255,240,180,${o * 0.5})`); beam.addColorStop(1, `rgba(255,240,190,${o * 0.16})`);
-      c.fillStyle = beam; c.beginPath(); c.moveTo(from[0], from[1]);
-      for (let i = 0; i <= 12; i++) { const [x, y] = at(g.beam - wide + (2 * wide * i) / 12, 2.4); c.lineTo(x, y); }
+  // ONE BEAM, FROM THE LAMP (Mike, 2026-12-24: it "almost seems like it's coming from the ground as well"). It was two, and the brighter
+  // one came from the middle of the island. Three widths, so the edge is soft; the widest is exactly what the rules count as lit.
+  const glow = 1 - dawn;
+  const light = (o) => {
+    const half = LEVELS[g.level].half, beam = c.createRadialGradient(top[0], top[1], 2 * s, top[0], top[1], Math.max(w, h) * 1.1);
+    beam.addColorStop(0, `rgba(255,242,180,${0.26 * o})`); beam.addColorStop(0.55, `rgba(255,240,180,${0.13 * o})`); beam.addColorStop(1, `rgba(255,240,190,${0.05 * o})`);
+    c.fillStyle = beam;
+    for (const wide of [half, half * 0.84, half * 0.62]) {
+      c.beginPath(); c.moveTo(top[0], top[1]);
+      for (let i = 0; i <= 12; i++) c.lineTo(...at(g.beam - wide + (2 * wide * i) / 12, 2.6));
       c.closePath(); c.fill();
-    };
-    cone([cx, cy], half, 0.36 * glow); cone([cx, cy], half * 0.7, 0.16 * glow); cone(top, half * 0.8, 0.2 * glow);
-  }
+    }
+  };
+  if (glow > 0) light(glow);
 
   // Back to front, the island among them, so a boat behind the tower is behind it.
   const things = [];
@@ -165,6 +174,20 @@ export function drawLighthouse(c, { w, h, g, time = 0, still = false }) {
     const up = still ? 1 : Math.max(0, Math.min(1, age / 900, (WHALE_MS - age) / 900));
     things.push({ y, draw: () => { c.globalAlpha = 1; whale(c, x, y + Math.sin(t / 900) * 0.6 * s, s, g.whale.met ? Math.min(1, (WHALE_MS - age) / 900) : up, g.whale.met, t); c.globalAlpha = 1; } });
   }
-  things.push({ y: cy, draw: () => island(c, cx, cy, s, g.home, glow > 0.2, Math.max(0, (p - 0.7) / 0.3)) });
+  things.push({ y: cy, draw() {
+    island(c, cx, cy, s, g.home, glow > 0.2, Math.max(0, (p - 0.7) / 0.3));
+    // Turned towards us, the beam passes in front of the tower and over the island. Without this it is cut off by them, and starts at
+    // the shore. It comes on as the beam comes round, so there is no jump.
+    const front = Math.max(0, Math.min(1, Math.sin(g.beam) * 2));
+    if (glow > 0 && front > 0) {
+      c.save(); c.beginPath(); c.ellipse(cx, cy + 1.6 * s, 20.5 * s, 12.4 * s, 0, 0, TAU);
+      c.rect(cx - 3.6 * s, cy - 19.6 * s, 7.2 * s, 9 * s); c.clip(); light(glow * front); c.restore();
+    }
+    if (glow > 0) {      // the lamp, the brightest thing in the picture; it does not change as the light goes round
+      const halo = c.createRadialGradient(top[0], top[1], 0.5 * s, top[0], top[1], 8 * s);
+      halo.addColorStop(0, `rgba(255,250,215,${0.85 * glow})`); halo.addColorStop(0.3, `rgba(255,240,170,${0.4 * glow})`); halo.addColorStop(1, 'rgba(255,240,170,0)');
+      c.fillStyle = halo; c.beginPath(); c.arc(top[0], top[1], 8 * s, 0, TAU); c.fill();
+    }
+  } });
   things.sort((m, n) => m.y - n.y).forEach((x) => x.draw());
 }

@@ -22,7 +22,7 @@ import { matchesQuery, queryWords } from './sort_filter.js';
 // ---------------------------------------------------------------------------------------------------
 // "Your account" is the start of the path and shows every row: hardly any setting is stored for the account itself today
 // (the speech checker is), so a menu that opened on the account's own rows alone would open nearly empty.
-export const SCOPES = Object.freeze(['account', 'person', 'device', 'screen', 'module', 'instance']);
+export const SCOPES = Object.freeze(['account', 'person', 'device', 'screen', 'dashboard', 'module', 'instance']);
 const isScope = (s) => SCOPES.includes(s);
 
 /** A scope in words. `names`: { person, module } as the host knows them ("Alex", "Photos"). */
@@ -34,6 +34,7 @@ export function scopeLabel(scope, names = {}) {
     case 'person': return person || 'This person';
     case 'device': return 'This device';
     case 'screen': return 'This screen';
+    case 'dashboard': return 'This dashboard';
     case 'module': return mod ? `Every ${mod}` : 'Every one of these';
     case 'instance': return mod ? `This ${mod}` : 'This panel';
     default: return '';
@@ -65,7 +66,7 @@ export function withScope(items, scope) {
 // ---------------------------------------------------------------------------------------------------
 // Rows that are the menu's own furniture (the path, the tabs, the ways out, the search itself), not settings.
 const FURNITURE = new Set(['subject-pick', 'tabs', 'set:menuSearch', 'close', 'home', 'fullscreen', 'search-head', 'search-clear']);
-const furniture = (it) => !it || !it.id || it.kind === 'heading' || FURNITURE.has(it.id) || String(it.id).startsWith('search-keep:');
+const furniture = (it) => !it || !!it.disabled || !it.id || it.kind === 'heading' || FURNITURE.has(it.id) || String(it.id).startsWith('search-keep:');
 
 const plain = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 
@@ -75,6 +76,7 @@ const EXTRA_WORDS = Object.freeze({
   'user-folders': 'files saved stored storage folder folders pictures music where',
   'set:backupSource': 'saved stored storage folder copy where',
   who: 'user profile person',
+  'set:quietHours': 'bedtime night sleep dim late',
   'who-pick': 'user profile person change switch',
   'set:complexity': 'simple advanced more fewer settings everything essentials level',
 });
@@ -196,6 +198,19 @@ export function findSettings(entries, text, { limit = Infinity } = {}) {
     found: take.sort((a, b) => (b.score - a.score) || (a.i - b.i)).slice(0, limit).map((s) => s.e),
     loose: loose && take.length > 0,
   };
+}
+
+// "Search settings for bedtime", said to the screen (input_speech.js): the words to look for, or null. `''` is "search settings"
+// alone: the menu opens on its box. A sentence with free words in it, so read like Do Not Disturb's (dnd.js `dndFor`).
+const SPOKEN = [
+  /^(?:search|look in|look through) (?:the |my )?settings?(?: (?:for|about) (?:the |a |an )?(.+))?$/,
+  /^(?:find|show me|open|search for) (?:the |a )?settings? (?:for|about) (?:the |a |an )?(.+)$/,
+  /^(?:search for|find) (.+?) in (?:the |my )?settings?$/,
+];
+export function settingAskFor(text) {
+  const said = plain(text).toLowerCase().replace(/[^\p{L}\p{N}\s'’-]+/gu, '').replace(/\s+/g, ' ').trim();
+  for (const rx of SPOKEN) { const m = rx.exec(said); if (m) return m[1] || ''; }
+  return null;
 }
 
 // ---------------------------------------------------------------------------------------------------

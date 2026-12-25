@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>quilt — Patchwork Quilt (AI game jam, Lantern)</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:fixed;left:0;top:0;width:480px;height:400px;visibility:hidden;pointer-events:none}
+</style>
+</head>
+<body>
+<h1>quilt — Patchwork Quilt: fabrics light up in turn, one press sews the lit one (AI game jam, row 2.767)</h1>
+<p>Copied from the template's suite (dev/one_button_template_test.html). Driven by its own clock: no frames.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { mountModule, getManifest } from '../module.js';
+import { fieldsFor } from '../settings_fields.js';
+import { auditFields } from '../settings_audit.js';
+import { createBus } from '../bus.js';
+import { MODULE_VERBS } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { PLAY_STATE_TOPIC, START_LINES } from '../game_start.js';
+import { SCORE_TOPIC } from '../score_source.js';
+import { HEALTH_EXPECT } from '../health.js';
+import { GAME, VERBS, VOICE, DEFAULTS, FABRICS, makeQuilt, sews, nextLit, hinting } from '../modules/quilt.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => { failed++; out.append(Object.assign(document.createElement('div'),
+  { className: 'fail', textContent: 'FAIL  uncaught: ' + (e.error?.stack || e.message) })); });
+
+function memState(saved = {}) {
+  let data = structuredClone(saved);
+  const subs = new Set();
+  return {
+    get: () => structuredClone(data),
+    set(patch) { data = { ...data, ...patch }; for (const f of [...subs]) f(structuredClone(data)); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); },
+    flush() {}, destroy() {},
+  };
+}
+
+// A repeatable "random": a fixed list, so the cards are known.
+function seq(list) { let i = 0; return () => list[i++ % list.length]; }
+
+let n = 0;
+function rig({ saved = {}, rand = seq([0.1, 0.5, 0.9, 0.3, 0.7, 0.2, 0.6, 0.8, 0.4]) } = {}) {
+  const host = document.createElement('div');
+  host.style.cssText = 'position:relative;width:480px;height:400px';
+  document.getElementById('host').append(host);
+  const bus = createBus();
+  const state = memState(saved);
+  const sound = createFakeAudioContext();
+  const plays = [];
+  const scores = [];
+  bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
+  bus.subscribe(SCORE_TOPIC, (p) => scores.push(p));
+  const clock = { now: () => 0, request: () => ++n, cancel() {} };
+  const inst = mountModule(GAME, { mount: host, bus, state, personId: null, instanceId: `qlt-${++n}`, clock,
+    rand, makeAudioContext: () => sound });
+  inst.init();
+  const p = () => inst.impl.__probe();
+  const step = (ms) => inst.impl.__step(ms);
+  const press = () => bus.publish(`${GAME}/press`, {});
+  // Wait until fabric `f` is lit (the light only goes forward, one fabric per litMs).
+  const toLit = (f) => { let guard = 20; while (p().lit !== f && guard--) step(p().cfg.litMs); };
+  const sewRight = () => { toLit(p().card[p().pos]); press(); };
+  return { host, bus, state, sound, plays, scores, inst, p, step, press, toLit, sewRight,
+    done() { inst.destroy?.(); host.remove(); } };
+}
+
+try {
+  section('the manifest: registered, its settings declared as data, nothing refused');
+  {
+    const man = getManifest(GAME);
+    check('it registers its type', !!man && man.type === GAME);
+    const fields = fieldsFor(man);
+    const errors = auditFields(fields, { type: GAME, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
+    check('*** the settings audit finds no error ***', errors.length === 0, JSON.stringify(errors));
+    check('at least one setting is essential', fields.some((f) => f.level === 'essential'));
+    check('every DEFAULT a person might change is a setting (Rule 1)',
+      ['mode', 'litMs', 'size', 'fabrics', 'hintAfter', 'restMs', 'idleMs', 'sounds', 'autostart'].every((k) => fields.some((f) => f.key === k)),
+      fields.map((f) => f.key).join());
+    check('voice words go to verbs the game answers', Object.values(VOICE).every((v) => ['select', 'pause', 'play'].includes(v)));
+  }
+
+  // Turned on: the host adds the game to the site's lists (step 2 to 5 of docs/modules/building_a_game.md).
+  const ON_A_SCREEN = true;
+  const FILE = `modules/${GAME}.js`;
+  section('*** on a screen: every place a new game is registered ***');
+  {
+    const kiosk = await (await fetch('../kiosk.js')).text();
+    check(`kiosk.js imports ./${FILE}`, !ON_A_SCREEN || kiosk.includes(`./${FILE}'`));
+    check('actions.js MODULE_VERBS has its line, the same as VERBS', !ON_A_SCREEN || JSON.stringify(MODULE_VERBS[GAME] || null) === JSON.stringify({ ...VERBS }),
+      JSON.stringify(MODULE_VERBS[GAME] || null));
+    check('modules_catalog.js lists it', !ON_A_SCREEN || CATALOG.some((c) => c.type === GAME));
+    check('health.js knows it rests when nobody plays', !ON_A_SCREEN || HEALTH_EXPECT[GAME]?.idle === true);
+  }
+
+  section('the rules, without a screen');
+  {
+    const q = makeQuilt(seq([0.1, 0.5, 0.9]), 3, 3);
+    check('a 3 by 3 card has nine squares', q.length === 9);
+    check('...each a fabric 0, 1 or 2', q.every((f) => f >= 0 && f <= 2), q.join());
+    check('a card is never one fabric only', new Set(makeQuilt(() => 0, 2, 3)).size === 2);
+    check('a 4 by 4 card with five fabrics', makeQuilt(Math.random, 4, 5).every((f) => f >= 0 && f <= 4));
+    check('a rand of 0.9999 still gives a real fabric', makeQuilt(() => 0.9999, 2, 2).every((f) => f <= 1));
+    check('in copy mode only the right fabric sews', sews('copy', 1, 1) && !sews('copy', 1, 2));
+    check('in free mode every fabric sews', sews('free', 1, 2));
+    check('the light goes round and comes back', nextLit(0, 3) === 1 && nextLit(2, 3) === 0);
+    check('the hint: "always", "after 2", "never"', hinting(0, 0) && !hinting(2, 1) && hinting(2, 2) && !hinting(-1, 99));
+    check('five fabrics, each named', FABRICS.length === 5 && FABRICS.every((f) => typeof f === 'string' && f));
+  }
+
+  section('*** it waits for Start, saying nothing and making no sound ***');
+  {
+    const r = rig();
+    check('not started', !r.p().started);
+    check('the Start button shows', !!r.host.querySelector('[data-start]') && !r.host.querySelector('[data-start-host]').hidden);
+    check('its line says to press Start', r.host.querySelector('.qlt-say').textContent === START_LINES.still);
+    check('it told the shell it is not playing', r.plays.some((s) => s.playing === false) && !r.plays.some((s) => s.playing));
+    r.step(20000);
+    check('the light does not move while it waits', r.p().lit === 0);
+    check('no fabric is lit on the screen', !r.host.querySelector('[data-lit]'));
+    check('no sound', r.sound.made.oscillators.length === 0);
+    r.done();
+  }
+
+  section('one press starts it; the light goes round; the right fabric sews, a wrong one costs nothing');
+  {
+    const r = rig();
+    r.press();
+    check('the press started it (and sewed nothing)', r.p().started && r.p().squares === 0 && r.p().misses === 0);
+    check('it told the shell it is being played', r.plays.at(-1)?.playing === true);
+    check('still no sound: the first press only starts it', r.sound.made.oscillators.length === 0);
+    check('the line names the fabric the square wants', r.host.querySelector('.qlt-say').textContent.includes(FABRICS[r.p().card[0]]));
+    r.step(DEFAULTS.litMs);
+    check('after one lit time the next fabric is lit', r.p().lit === 1 && !!r.host.querySelector('[data-lit]'));
+    const want = r.p().card[0];
+    r.toLit(want);
+    r.press();
+    check('*** pressing on the right fabric sews it ***', r.p().squares === 1 && r.p().sewn[0] === want && r.p().pos === 1, JSON.stringify(r.p()));
+    check('...with a sound', r.sound.made.oscillators.length === 1);
+    check('...the score went out on the score contract', r.scores.at(-1)?.value === 1, JSON.stringify(r.scores.at(-1)));
+    check('...the panel shows it', /Squares: 1/.test(r.host.querySelector('[data-score]').textContent));
+    check('...and saved', r.state.get().stats?.squares === 1);
+    const want2 = r.p().card[1];
+    r.toLit((want2 + 1) % 3);
+    r.press();
+    check('*** a wrong fabric sews nothing, and the squares stay ***', r.p().misses === 1 && r.p().squares === 1 && r.p().pos === 1 && r.p().sewn[1] === null);
+    check('...said kindly', /Nothing lost/.test(r.host.querySelector('.qlt-say').textContent));
+    check('...no hint yet after one try (default 2)', !r.host.querySelector('[data-hint]'));
+    r.press();   // the same wrong fabric is still lit
+    check('after two wrong tries the right fabric gets the hint ring', !!r.host.querySelector(`[data-hint]`) && r.p().tries === 2);
+    r.toLit(want2); r.press();
+    check('sewing it takes the hint away', !r.host.querySelector('[data-hint]') && r.p().tries === 0 && r.p().pos === 2);
+    r.done();
+  }
+
+  section('*** a finished quilt is shown off, then a new card comes; a press skips it ***');
+  {
+    const r = rig({ saved: { size: 2 } });
+    r.press();
+    for (let i = 0; i < 4; i++) r.sewRight();
+    check('four right fabrics finish a 2 by 2 quilt', r.p().quilts === 1 && r.p().resting, JSON.stringify(r.p()));
+    check('it says so', /finished/.test(r.host.querySelector('.qlt-say').textContent));
+    check('the finished border shows, and no fabric is lit', !!r.host.querySelector('[data-done]') && !r.host.querySelector('[data-lit]'));
+    r.step(DEFAULTS.restMs + 10);
+    check('after the rest a new, empty card', !r.p().resting && r.p().pos === 0 && r.p().sewn.every((f) => f === null));
+    for (let i = 0; i < 4; i++) r.sewRight();
+    const sq = r.p().squares;
+    r.press();
+    check('a press during the rest skips to a new card, sewing nothing', !r.p().resting && r.p().pos === 0 && r.p().squares === sq);
+    r.done();
+  }
+
+  section('"Sew anything": no card, every press sews');
+  {
+    const r = rig({ saved: { mode: 'free', size: 2 } });
+    r.press();
+    for (let i = 0; i < 3; i++) { r.step(DEFAULTS.litMs); r.press(); }
+    check('every press sewed, none missed', r.p().squares === 3 && r.p().misses === 0, JSON.stringify(r.p()));
+    check('there is no pattern card on the screen', !/Pattern card/.test(r.host.querySelector('[data-main]').innerHTML));
+    r.done();
+  }
+
+  section('*** a game nobody plays comes to rest; the next press only wakes it ***');
+  {
+    const r = rig();
+    r.press();
+    r.step(DEFAULTS.idleMs + 10);
+    check('after the idle time with no press it is idle', r.p().idle);
+    check('it told the shell it rests (not paused)', r.plays.at(-1)?.playing === false && r.plays.at(-1)?.rest === true);
+    const lit = r.p().lit;
+    r.step(30000);
+    check('the light stands still', r.p().lit === lit && !r.host.querySelector('[data-lit]'));
+    r.press();
+    check('a press wakes it without sewing or missing', !r.p().idle && r.p().squares === 0 && r.p().misses === 0);
+    r.done();
+  }
+
+  section('pause and go on: the shell\'s verbs');
+  {
+    const r = rig();
+    r.press();
+    r.bus.publish(`${GAME}/pause`, {});
+    check('pause pauses', r.p().paused);
+    const lit = r.p().lit;
+    r.step(20000);
+    check('a paused game does not move', r.p().lit === lit);
+    r.bus.publish(`${GAME}/resume`, {});
+    check('play goes on', !r.p().paused && !r.p().idle);
+    r.bus.publish(`${GAME}/back`, {});
+    check('back pauses a running game', r.p().paused);
+    r.press();
+    check('a press goes on from a pause, sewing nothing', !r.p().paused && r.p().squares === 0 && r.p().misses === 0);
+    r.done();
+  }
+
+  section('*** every verb in VERBS reaches a topic the game answers ***');
+  {
+    for (const [verb, topic] of Object.entries(VERBS)) {
+      const r = rig();
+      r.bus.publish(topic, {});
+      if (verb === 'pause' || verb === 'back') {
+        check(`${verb} -> ${topic}: nothing on a waiting game`, !r.p().started && !r.p().paused);
+        r.press();
+        r.bus.publish(topic, {});
+        check(`${verb} -> ${topic}: pauses a running one`, r.p().paused);
+      } else check(`${verb} -> ${topic} starts the waiting game`, r.p().started, JSON.stringify(r.p()));
+      r.done();
+    }
+  }
+
+  section('a touch or a key is the same press; Space is left to the screen');
+  {
+    const r = rig();
+    r.host.querySelector('svg').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    check('a touch starts it', r.p().started);
+    const root = r.host.querySelector('[data-qlt]');
+    r.toLit(r.p().card[0]);
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    check('Enter presses', r.p().squares === 1);
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true }));
+    check('Space does not', r.p().squares === 1 && r.p().misses === 0);
+    root.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+    check('Escape pauses', r.p().paused);
+    r.done();
+  }
+
+  section('settings: read live; saved totals come back');
+  {
+    const r = rig();
+    r.press();
+    r.state.set({ litMs: 8000 });
+    r.step(7000);
+    check('a longer lit time, changed while playing, is used at once', r.p().lit === 0);
+    r.step(1000);
+    check('...and the light moves after it', r.p().lit === 1);
+    r.state.set({ size: 4, fabrics: 5 });
+    check('a bigger quilt and more fabrics make a fresh 16-square card', r.p().card.length === 16 && r.p().pos === 0);
+    check('five fabrics on the screen', r.host.querySelectorAll('[data-fabric]').length === 5);
+    r.state.set({ hintAfter: 0 });
+    check('"Always" shows the hint at once', !!r.host.querySelector('[data-hint]'));
+    r.done();
+
+    const s = rig({ saved: { stats: { squares: 7, quilts: 2, misses: 3 } } });
+    check('the totals this panel kept come back', s.p().squares === 7 && s.p().quilts === 2 && s.p().misses === 3);
+    s.done();
+
+    const a = rig({ saved: { autostart: true } });
+    check('"It starts by itself" skips Start (resting until a press)', a.p().started && a.p().idle);
+    a.done();
+  }
+
+  section('gone means gone');
+  {
+    const r = rig();
+    r.press();
+    const before = r.p();
+    r.inst.destroy();
+    check('it rests when it goes', r.plays.at(-1)?.playing === false);
+    r.host.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
+    check('a touch after it went does nothing', r.p().squares === before.squares && r.p().misses === before.misses);
+    r.host.remove();
+  }
+} catch (err) {
+  failed++;
+  out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + (err.stack || err) }));
+}
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>

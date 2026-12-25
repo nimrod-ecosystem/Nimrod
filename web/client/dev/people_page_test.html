@@ -389,6 +389,17 @@ try {
   const aiNames = () => [...ai.b.querySelectorAll('[data-pp-card^="a:"]')].filter((c) => !c.hidden).map((c) => c.querySelector('[data-pp-ai-name]').textContent);
   check('*** AIs: a card for each, Nimrod among them, each with a face and one Open ***', await until(() => aiNames().length > 2, 8000) && aiNames().includes('Nimrod')
     && [...ai.b.querySelectorAll('[data-pp-card^="a:"]')].every((c) => c.querySelector('.pp-face *') && c.querySelectorAll('[data-pp-act="ai-open"]').length === 1), J(aiNames()));
+  check('anybody but the site’s owner: none of the team, and no Nudge', !aiNames().includes('Smudge') && !ai.b.querySelector('[data-nudge]'));
+  const copied = [], CHAT = 'https://claude.ai/chat/abc';
+  const own = await part('page_ais', { copyText: async (t) => { copied.push(t); return true; },
+    fetchImpl: async () => new Response(JSON.stringify({ user: 'x', site_owner: true, chats: { 'team-smudge': CHAT } }), { status: 200 }) });
+  own.b.addEventListener('click', (e) => { if (e.target.closest?.('[data-nudge]')) e.preventDefault(); });      // the test opens no tab
+  const nudges = () => [...own.b.querySelectorAll('[data-nudge]')];
+  check('*** the owner: Nudge beside the one whose chat is known, and no other ***', await until(() => nudges().length === 1, 8000) && nudges()[0].getAttribute('href') === CHAT
+    && nudges()[0].closest('[data-pp-card]').dataset.ppCard === 'a:team-smudge' && nudges()[0].getBoundingClientRect().height >= 43);
+  nudges()[0]?.click();
+  check('...a press copies the word and says to paste it', await until(() => /paste and press Enter/.test(own.b.querySelector('[data-pp-nudged]')?.textContent || ''), 4000) && copied.join() === 'nudge', J(copied));
+  own.close();
   const af = ai.b.querySelector('[data-pp-find="ais"]');
   af.value = 'nimr'; af.dispatchEvent(new Event('input', { bubbles: true }));
   check('*** its search ***', J(aiNames()) === J(['Nimrod']), J(aiNames()));
@@ -541,8 +552,11 @@ try {
     'edit-view', 'home:picker', 'home:editpanel', 'home:switch', 'home:editbar'];
   check('*** what only acts on a panel is left out, not dimmed (Switch, Edit this panel, bigger, panel backgrounds, Edit this dashboard...) ***',
     usualRows.length > 20 && !panelOnly.some((id) => usualRows.includes(id)), J(panelOnly.filter((id) => usualRows.includes(id))));
-  check('*** "Settings for" is Your people alone, and the first tab is named for it ***',
-    /Settings for: Your people/.test(menuRow('subject-pick')?.textContent || '') && !!menuRow('subject-pick')?.disabled
+  // (row 2.771) Whose and where a setting is kept is what a page can answer; "Every Your people" and "This Your people" are not.
+  const steps = [...doc.querySelectorAll('#stage [data-list] .st-crumb')].map((b) => b.textContent.trim());
+  check('*** "Settings for" is the path with no step about a panel, and the first tab is named for Your people ***',
+    /Settings for: Your account/.test(menuRow('subject-pick')?.textContent || '') && steps[0] === 'Your account'
+    && steps.includes('This screen') && !steps.some((t) => /Your people|^Every |panel/i.test(t)) && !$('#stage [data-subject-more]')
     && $('#stage [data-list] .st-tab[data-tab="module"]')?.textContent === 'Your people');
   check('...and the page’s own rows are still there (Edit…, Save, Open on, Try it as someone new)',
     ['home:edit', 'home:save', 'home:set:openOn', 'home:trynew'].every((id) => usualRows.includes(id)));

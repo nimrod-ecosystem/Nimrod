@@ -15,7 +15,7 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { SCOPES, scopeLabel, scopeOf, withScope, entriesFrom, readableValue, askedWords, findSettings, provideSettings,
+import { SCOPES, scopeLabel, scopeOf, withScope, entriesFrom, readableValue, askedWords, findSettings, settingAskFor, provideSettings,
   settingsForAI, settingById, entryLine, AI_SETTINGS_MAX } from '../settings_index.js';
 
 const box = document.getElementById('results');
@@ -78,6 +78,11 @@ off();
 check('taking back an old menu does not take away the newer one', settingsForAI('volume') !== '');
 provideSettings(() => { throw new Error('gone'); });
 { const was = console.error; console.error = () => {}; check('a menu that is gone answers nothing', settingsForAI('volume') === '' && settingById('x') === null); console.error = was; }
+
+check('"search settings for the bedtime" is heard as a search, "search settings" as opening it',
+  settingAskFor('search settings for the bedtime') === 'bedtime' && settingAskFor('find captions in settings') === 'captions' && settingAskFor('Search settings.') === '');
+check('...and "settings", "display settings" and talk about settings are not',
+  ['settings', 'open display settings', 'I changed the settings for it'].every((t) => settingAskFor(t) === null));
 
 document.getElementById('summary').textContent = fail ? `${fail} FAILED / ${pass + fail}` : `ALL PASS — ${pass} checks`;
 </script>

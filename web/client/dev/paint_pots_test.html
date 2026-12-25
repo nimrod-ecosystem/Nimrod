@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>paint_pots — Smudge's Studio, a one-button painting game</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{position:fixed;left:0;top:0;width:480px;height:400px;visibility:hidden;pointer-events:none}
+</style>
+</head>
+<body>
+<h1>paint_pots — Smudge's Studio (the AI game jam, row 2.767)</h1>
+<p>Copy this suite with the template (templates/one_button_game.js), and change GAME. Driven by its own clock: no
+  frames, so it runs the same in a hidden window.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+
+<script type="module">
+import { mountModule, getManifest } from '../module.js';
+import { fieldsFor } from '../settings_fields.js';
+import { auditFields } from '../settings_audit.js';
+import { createBus } from '../bus.js';
+import { MODULE_VERBS } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import { PLAY_STATE_TOPIC, START_LINES } from '../game_start.js';
+import { SCORE_TOPIC } from '../score_source.js';
+import { HEALTH_EXPECT } from '../health.js';
+import { GAME, VERBS, VOICE, DEFAULTS, PICTURES, potsFor, nextPart, litPot } from '../modules/paint_pots.js';
+import { CHARACTER_POOL } from '../character_pool.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => { failed++; out.append(Object.assign(document.createElement('div'),
+  { className: 'fail', textContent: 'FAIL  uncaught: ' + (e.error?.stack || e.message) })); });
+
+// A state handle in memory: get, set (merged), subscribe, flush.
+function memState(saved = {}) {
+  let data = structuredClone(saved);
+  const subs = new Set();
+  return {
+    get: () => structuredClone(data),
+    set(patch) { data = { ...data, ...patch }; for (const f of [...subs]) f(structuredClone(data)); },
+    subscribe(f) { subs.add(f); return () => subs.delete(f); },
+    flush() {}, destroy() {},
+  };
+}
+
+// The rig: a bus, a state, a fake sound card, a clock that never runs by itself (the suite steps the game).
+let n = 0;
+function rig({ saved = {}, reducedMotion = false } = {}) {
+  const host = document.createElement('div');
+  host.style.cssText = 'position:relative;width:480px;height:400px';
+  document.getElementById('host').append(host);
+  const bus = createBus();
+  const state = memState(saved);
+  const sound = createFakeAudioContext();
+  const plays = [];
+  const scores = [];
+  bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
+  bus.subscribe(SCORE_TOPIC, (p) => scores.push(p));
+  const clock = { now: () => 0, request: () => ++n, cancel() {} };
+  const inst = mountModule(GAME, { mount: host, bus, state, personId: null, instanceId: `pp-${++n}`, clock,
+    reducedMotion, rand: () => 0.5, makeAudioContext: () => sound });
+  inst.init();
+  const p = () => inst.impl.__probe();
+  const step = (ms) => inst.impl.__step(ms);
+  const press = () => bus.publish(`${GAME}/press`, {});
+  // Move the dot to `deg` (it only goes forward).
+  return { host, bus, state, sound, plays, scores, inst, p, step, press,
+    done() { inst.destroy?.(); host.remove(); } };
+}
+
+try {
+  section('the manifest: registered, settings declared as data, nothing refused');
+  {
+    const man = getManifest(GAME);
+    check('it registers its type', !!man && man.type === GAME);
+    const fields = fieldsFor(man);
+    const errors = auditFields(fields, { type: GAME, declared: man.settings }).filter((f) => f.severity === 'error' || f.level === 'error');
+    check('*** the settings audit finds no error ***', errors.length === 0, JSON.stringify(errors));
+    check('at least one setting is essential', fields.some((f) => f.level === 'essential'));
+    check('every DEFAULT a person might change is a setting', ['howColour', 'potMs', 'pots', 'visitor', 'doneMs', 'idleMs', 'motion', 'sounds', 'autostart'].every((k) => fields.some((f) => f.key === k)), fields.map((f) => f.key).join());
+    check('voice words go to verbs the game answers', Object.values(VOICE).every((v) => ['select', 'pause', 'play'].includes(v)));
+    const ON_A_SCREEN = true;   // the host turns this on when the game is added to the lists
+    if (ON_A_SCREEN) {
+      const kiosk = await (await fetch('../kiosk.js')).text();
+      check(`kiosk.js imports ./modules/${GAME}.js`, kiosk.includes(`./modules/${GAME}.js'`));
+      check('actions.js MODULE_VERBS has its line', JSON.stringify(MODULE_VERBS[GAME] || null) === JSON.stringify({ ...VERBS }));
+      check('modules_catalog.js lists it', CATALOG.some((c) => c.type === GAME));
+      check('health.js knows it rests', HEALTH_EXPECT[GAME]?.idle === true);
+    }
+  }
+
+  section('the pictures and the rules');
+  {
+    check('five pictures, each with parts that are closed paths', PICTURES.length === 5 && PICTURES.every((P) => P.parts.length >= 5 && P.parts.every(([, d]) => /Z|z|a/.test(d))));
+    check('every part has a name to say', PICTURES.every((P) => P.parts.every(([w]) => typeof w === 'string' && w.length)));
+    check('six, eight and all twelve pots come from the palette', potsFor('six').length === 6 && potsFor('eight').length === 8 && potsFor('all').length === 12);
+    check('nextPart finds the first unpainted part, -1 when done', nextPart([null, 'red']) === 0 && nextPart(['red', null]) === 1 && nextPart(['red', 'blue']) === -1);
+    check('litPot steps one pot per potMs and goes round', litPot(0, 1000, 6) === 0 && litPot(2500, 1000, 6) === 2 && litPot(6000, 1000, 6) === 0);
+  }
+
+  section('waits for Start, saying nothing; no sound before the first press');
+  {
+    const r = rig();
+    check('not started at first', r.p().started === false);
+    { const q = rig(); q.press(); check('the start press paints nothing', q.p().fills.every((f) => f == null)); q.done(); }
+    check('the start overlay is up', !!r.host.querySelector('[data-start-host]')?.firstChild);
+    check('no sound made before the first press', r.sound.made.oscillators.length === 0, String(r.sound.made.oscillators.length));
+    r.step(5000);
+    check('nothing moves before Start', r.p().potClock === 0);
+    r.press();
+    check('a press starts it', r.p().started === true && r.p().idle === false);
+    r.step(r.p().cfg.potMs + 10); r.press();
+    check('and after it, painting does make a sound (the check above can fail)', r.sound.made.oscillators.length > 0, String(r.sound.made.oscillators.length));
+    
+    r.done();
+  }
+
+  section("'pick': the pots take turns; a press paints the next part with the lit one");
+  {
+    const r = rig();
+    r.press();
+    const potMs = r.p().cfg.potMs;
+    r.step(potMs * 2 + 10);
+    check('two pots on, the third is lit', r.p().lit === 2);
+    r.press();
+    check('the first part is painted with the lit pot', r.p().fills[0] === potsFor('six')[2].id, JSON.stringify(r.p().fills));
+    check('the rest are still unpainted', r.p().fills.slice(1).every((f) => f == null));
+    check('the screen says which part is next', /Now the/.test(r.host.querySelector('.pp-say').textContent));
+    check('the lit pot is marked on screen', r.host.querySelectorAll('.pp-pot[data-lit="true"]').length === 1);
+    r.done();
+  }
+
+  section("'surprise': no waiting, every press paints with the next colour");
+  {
+    const r = rig({ saved: { howColour: 'surprise' } });
+    r.press();
+    r.step(60000 - 1);
+    check('nothing takes turns in surprise', r.p().potClock === 0);
+    r.press(); r.press(); r.press();
+    const six = potsFor('six').map((c) => c.id);
+    check('three presses, three parts, colours in the pots order', JSON.stringify(r.p().fills.slice(0, 3)) === JSON.stringify(six.slice(0, 3)), JSON.stringify(r.p().fills));
+    r.done();
+  }
+
+  section('a finished picture: framed, a visitor from the pool says something kind, then the next picture');
+  {
+    const r = rig({ saved: { howColour: 'surprise' } });
+    r.press();
+    const n = r.p().fills.length;
+    for (let i = 0; i < n; i++) r.press();
+    check('every part painted', r.p().fills.every(Boolean));
+    check('one picture finished', r.p().finished === 1);
+    const v = r.p().visitor;
+    check('a visitor came, from the character pool', !!v && CHARACTER_POOL.some((c) => c.id === v), String(v));
+    check('the visitor is drawn', !r.host.querySelector('.pp-visitor').hidden && !!r.host.querySelector('.pp-visitor svg'));
+    const said = r.host.querySelector('.pp-say').textContent;
+    check('what they say is kind: no "wrong", no laughing', !/wrong|laugh|ha ha|mistake/i.test(said), said);
+    r.press();
+    check('a press while it is still being admired does not skip it', r.p().pic === 0);
+    r.step(r.p().cfg.doneMs + 10);
+    r.press();
+    check('after the wait, a press starts the next picture', r.p().pic === 1 && r.p().fills.every((f) => f == null));
+    check('the score sent out is pictures finished: 1', r.scores.some((s) => s.source === GAME && s.value === 1), JSON.stringify(r.scores.slice(-2)));
+    r.done();
+  }
+
+  section('nobody pressing: it comes to rest, kindly; the painting stays');
+  {
+    const r = rig();
+    r.press(); r.step(10); r.press();
+    const painted = r.p().fills[0];
+    r.step(r.p().cfg.idleMs + 10);
+    check('it rests after idleMs', r.p().idle === true);
+    check('the painting so far stays', r.p().fills[0] === painted);
+    check('no pot is lit while resting', r.host.querySelectorAll('.pp-pot[data-lit="true"]').length === 0);
+    const before = r.p().potClock;
+    r.step(30000);
+    check('the pots do not move while resting', r.p().potClock === before);
+    r.press();
+    check('a press only wakes it, nothing is painted', r.p().idle === false && r.p().fills.filter(Boolean).length === 1);
+    r.done();
+  }
+
+  section('pause, reduced motion, and coming back to a half-painted picture');
+  {
+    const r = rig();
+    r.press(); r.bus.publish(`${GAME}/pause`, {});
+    check('pause pauses', r.p().paused === true);
+    r.step(10000);
+    check('nothing moves while paused', r.p().potClock === 0);
+    r.bus.publish(`${GAME}/resume`, {});
+    check('resume goes on', r.p().paused === false);
+    r.done();
+    const m = rig({ reducedMotion: true, saved: { howColour: 'surprise' } });
+    m.press(); m.press();
+    check('reduced motion: no splash', !m.host.querySelector('.pp-moving'));
+    m.done();
+    const b = rig({ saved: { picture: { pic: 2, fills: ['red', 'blue', null, null, null, null, null] } } });
+    check('a half-painted picture comes back as it was', b.p().pic === 2 && b.p().fills[0] === 'red' && b.p().fills[1] === 'blue' && b.p().fills[2] == null, JSON.stringify(b.p().fills));
+    b.done();
+    const bad = rig({ saved: { picture: { pic: 1, fills: ['not a colour', null] } } });
+    check('a saved picture that no longer fits starts clean', bad.p().fills.every((f) => f == null));
+    bad.done();
+  }
+} catch (err) {
+  failed++;
+  out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  ' + (err.stack || err) }));
+}
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>

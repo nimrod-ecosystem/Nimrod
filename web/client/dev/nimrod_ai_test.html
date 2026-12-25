@@ -183,7 +183,7 @@ try {
     const out = [];
     check('...and the AI may offer to show it: the menu opens on that row, nothing changed', r.actions[0]?.name === 'setting' && r.actions[0].label === 'Show the setting “Theme”');
     BUILTIN_ACTIONS.find((a) => a.name === 'setting').run('set:theme', { publish: (t, p) => out.push([t, p]) });
-    check('...on the menu\u2019s own topic', J(out) === J([[GUIDE_TOPICS.menuTab, { row: 'set:theme' }]]));
+    check('...on the menu\u2019s own topic', J(out) === J([[GUIDE_TOPICS.menuTab, { row: 'set:theme', label: 'Theme' }]]));
     await talk.send('hello there');
     check('a question about nothing in the menu brings none of it', !/Settings on this screen/.test(sent[0].content));
     off();

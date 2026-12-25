@@ -53,6 +53,21 @@ RESERVED = frozenset({"you", "owner", "admin", "nimrod", "site", "system"})
 TEXT_MAX = 2000
 
 
+# WHERE AN AI'S OWN CHAT IS, for the Nudge button (web/client/nudge.js): an address inside Claude and nothing else, because the
+# owner's page makes a link of it. `claude://` is the desktop app's own form. Only the owner writes or reads it.
+CHATS_ROW = "teamChats"
+CHAT_WHO_RE = re.compile(r"team-[a-z0-9-]{1,24}")
+CHAT_URL_RE = re.compile(r"(?:https|claude)://claude\.ai/(?:chat|project|code|epitaxy)(?:/[A-Za-z0-9_\-]{1,100}){1,3}")
+
+
+def clean_chat(raw) -> str:
+    """An address of a chat, without what follows ? or #; '' to forget it."""
+    url = re.split(r"[?#]", str(raw or "").strip(), maxsplit=1)[0].rstrip("/")
+    if url and not CHAT_URL_RE.fullmatch(url):
+        raise ValueError("That is not the address of a Claude chat. It starts https://claude.ai/ and has the chat's own number after it.")
+    return url
+
+
 def clean_text(raw) -> str:
     return chats.clean_text(raw, TEXT_MAX)
 

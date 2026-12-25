@@ -301,8 +301,9 @@ const CSS = `
   font:700 clamp(13px,3cqmin,32px)/1.25 var(--font)}
 :where(.gs-host){position:relative}
 /* A game with a line of its own under its field (row 2.767): the button stood on the middle of that line, "The compu[ Start ]art to
-   play." While Start waits, the words are the overlay's, beside or under the button; the game's own bar keeps its place, unseen. */
-:has(> [data-start-host] > .gs-own) [class$="-bar"]{opacity:0}
+   play." While Start waits, the words are the overlay's, beside or under the button; the game's own bar keeps its place, unseen.
+   :not([hidden]): some games hide the overlay's host and leave the button in it, and their line stayed unseen while playing. */
+:has(> [data-start-host]:not([hidden]) > .gs-own) [class$="-bar"]{opacity:0}
 `;
 // *** `:where()`: NO WEIGHT AT ALL, so a game's own position wins (2026-11-28). *** `.gs-host` only has to make the
 // overlay's box a positioned one. Written plainly it outweighed every answer game's `.wg{position:absolute;inset:0}`

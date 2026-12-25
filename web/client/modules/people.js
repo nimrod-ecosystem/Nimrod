@@ -118,6 +118,7 @@ import { createProfilesClient } from '../profile.js';
 import { AI_STATE_KEY, PROFILE_TYPE, TEAM_LINE, allCharacters, openCharacterStore } from '../ai_characters.js';
 import { sendToSite } from '../site_feed.js';
 import { ownerFrom } from '../site_defaults.js';
+import { nudgeLink, nudgePressed, readChats } from '../nudge.js';
 import { SHELL_HOST } from '../shell_verbs.js';
 import { DASHBOARD_GO_TOPIC } from '../dashboard_nest.js';
 import {
@@ -311,7 +312,7 @@ registerModule(
     const find = { people: '', ais: '' };
     let showAll = false, freshId = '';
     // YOUR AIs (`ais`): null = not read yet. `siteOwner`: null = not asked. The AIs that build the site show to its owner only.
-    let ais = null, aisReading = null, siteOwner = null;
+    let ais = null, aisReading = null, siteOwner = null, chats = {}, nudged = null;   // chats, nudged: nudge.js, for those AIs
     const boxes = new Map();      // section id -> { inst, st, kind, seen } - a thing mounted in a page box
 
     const isScreen = () => (typeof ctx.isScreen === 'boolean' ? ctx.isScreen : false);
@@ -619,6 +620,7 @@ registerModule(
       if (siteOwner === null) {
         try { const r = await sendToSite('GET', '/api/me', undefined, { user: account(), ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) }); if (r.ok) siteOwner = ownerFrom(r.body); } catch { /* asked again next time */ }
       }
+      if (siteOwner === true) chats = await readChats({ user: account(), ...(ctx.fetchImpl ? { fetchImpl: ctx.fetchImpl } : {}) });
       if (torn) return;
       ais = allCharacters(row, { aiRow, team: siteOwner === true });
       render();
@@ -636,7 +638,8 @@ registerModule(
         enabled: can, reason: can ? '' : 'Sign in to keep an AI of your own.' }, 'find-ais'));
       return `<h2 class="pp-h">Your AIs</h2>${tools}${noneLine('ais')}${ais.map((c) => card(`a:${c.id}`, `<div class="pp-who"><div class="pp-face">${characterFace(c, { size: CARD_FACE, animate: false, context })}</div>
           <div><div class="pp-name" data-pp-ai-name>${esc(c.name)}</div><p class="pp-sub">${esc(c.team ? TEAM_LINE : c.goodAt)}</p></div></div>
-        <div class="pp-btns">${button({ act: 'ai-open', label: FIND_WORDS.open(c.name), short: c.team ? FIND_WORDS.openTeam : FIND_WORDS.openShort, enabled: true }, `a:${c.id}`)}</div>`)).join('')}`;
+        <div class="pp-btns">${button({ act: 'ai-open', label: FIND_WORDS.open(c.name), short: c.team ? FIND_WORDS.openTeam : FIND_WORDS.openShort, enabled: true }, `a:${c.id}`)}${c.team ? nudgeLink(c, chats, `class="pp-btn" data-pp-stop data-pp-act="nudge" data-id="${esc(c.id)}"`) : ''}</div>
+        ${nudged?.id === c.id ? `<p class="pp-note" role="status" data-pp-nudged>${esc(nudged.said)}</p>` : ''}`)).join('')}`;
     }
     // One AI, in the Profile panel: its card, talking to it, its room, changing it. '' = make a new one.
     async function openAi(id) {
@@ -1475,6 +1478,7 @@ registerModule(
       if (close && root?.contains(close)) { closeSheet(); return; }
       const el = e.target instanceof Element ? e.target.closest('[data-pp-stop]') : null;
       if (!el || !root?.contains(el) || el.closest('[data-pp-sheet-body]')) return;
+      if (el.dataset.ppAct === 'nudge') nudgePressed(e, (said) => { nudged = { id: el.dataset.id, said }; if (!torn) render(); }, ctx.copyText);
       if (el.tagName === 'A' && el.getAttribute('aria-disabled') !== 'true') return;   // the browser follows it
       e.preventDefault();
       act(el.dataset.ppAct, el);

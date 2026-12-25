@@ -110,7 +110,8 @@ async def film(a, line_ms, framedir):
     import run_suite as RS
     import websockets
     profile = tempfile.mkdtemp(prefix='nimrod_record_')
-    proc = subprocess.Popen([RS.CHROME, '--headless=new', f'--remote-debugging-port={RS.PORT}', f'--user-data-dir={profile}',
+    import quiet_browser
+    proc = quiet_browser.launch([RS.CHROME, '--headless=new', f'--remote-debugging-port={RS.PORT}', f'--user-data-dir={profile}',
                              '--no-first-run', '--no-default-browser-check', f'--window-size={a.width},{a.height}',
                              'about:blank'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:

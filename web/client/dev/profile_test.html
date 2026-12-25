@@ -104,7 +104,7 @@ function box(wrap = '') {
 
 async function mountCard({ subject = null, ai = fakeAI(), person = 'p1', personRows = {}, people = [{ id: 'p1', name: 'Sam' }, { id: 'p2', name: 'Lee' }],
                            shared = [], screens = fakeScreens({ people, shared }), output = fakeOutput(), bus = createBus(), rooms = true, id = 'pf1', wrap = '',
-                           isScreen = undefined, owner = false } = {}) {
+                           isScreen = undefined, owner = false, chats = {}, copied = [] } = {}) {
   const mount = box(wrap);
   // A followed link is recorded, never navigated: this page must stay where it is.
   const followed = [];
@@ -114,9 +114,9 @@ async function mountCard({ subject = null, ai = fakeAI(), person = 'p1', personR
   const states = bank();
   const state = fakeState(subject ? { [SUBJECT_KEY]: subject } : {});
   const goes = [], asked = [];
-  const fetchImpl = async (url) => { asked.push(url); return new Response(JSON.stringify({ user: 'x', site_owner: owner }), { status: 200 }); };
+  const fetchImpl = async (url) => { asked.push(url); return new Response(JSON.stringify({ user: 'x', site_owner: owner, chats }), { status: 200 }); };
   bus.subscribe(DASHBOARD_GO_TOPIC, (p) => { goes.push(p); p.claim?.(); });
-  const inst = mountModule('profile', { mount, bus, state, events: null, output, user: null, profileId: 'host', personId: person, instanceId: id, ai, fetchImpl,
+  const inst = mountModule('profile', { mount, bus, state, events: null, output, user: null, profileId: 'host', personId: person, instanceId: id, ai, fetchImpl, copyText: async (t) => { copied.push(t); return true; },
     profiles: screens, makePersonState: (pid, key) => persons.make(pid, key),
     ...(isScreen !== undefined ? { isScreen } : {}),
     ...(rooms ? { nestMakeState: (key, opts, pid) => states.make(pid, key) } : {}) });
@@ -192,6 +192,19 @@ try {
     o.doBtn('back-card').click();
     check('Back: the card again', o.probe().view === 'card' && /Write to Relay/.test(o.mount.textContent) && !o.q('.pf-team'));
     o.done();
+    // Nudge (nudge.js): on the card of one of them, once its chat is known.
+    const setUp = await mountCard({ owner: true, subject: { kind: 'ai', id: 'team-smudge' } });
+    check('no chat known: a way to set Nudge up, and no Nudge', !!setUp.doBtn('nudge-setup') && !setUp.q('[data-nudge]'));
+    setUp.doBtn('nudge-setup').click();
+    check('...which opens the team, with each one listed', await until(() => !!setUp.q('[data-tr-profile="team-smudge"]')));
+    setUp.done();
+    const chat = 'https://claude.ai/chat/abc', copied = [];
+    const n = await mountCard({ owner: true, subject: { kind: 'ai', id: 'team-smudge' }, chats: { 'team-smudge': chat }, copied });
+    n.mount.addEventListener('click', (e) => { if (e.target.closest?.('[data-nudge]')) e.preventDefault(); });      // the test opens no tab
+    check('*** Nudge Smudge opens their chat, and nobody else’s card has one ***', n.q('[data-nudge]')?.getAttribute('href') === chat && n.q('[data-nudge]').textContent === 'Nudge Smudge');
+    n.q('[data-nudge]').click();
+    check('*** a press copies the word, and says to paste it ***', await until(() => /paste and press Enter/.test(n.q('[data-pf-notice]')?.textContent || '')) && copied.join() === 'nudge', J(copied));
+    n.done();
     const q = await mountCard({ subject: { kind: 'ai', id: 'quill' }, wrap: 'k-embed' });
     const worn = () => q.q('[data-profile-card]').dataset.pageColours || '';
     check('*** ...with no halo behind its words: they are on its own background ***', getComputedStyle(q.q('[data-pf-name]')).textShadow === 'none');

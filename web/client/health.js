@@ -111,6 +111,9 @@ export const HEALTH_EXPECT = {
   switchboard: { idle: true },   // game jam: with nobody pressing, the board rests
   postcard_train: { idle: true },   // row 2.767: the train waits for as long as it takes
   quick_change: { idle: true },   // game jam (2026-12-24): Quick change waits for an answer; its light rests
+  quilt:       { idle: true },   // game jam: comes to rest with nobody pressing
+  card_box:    { idle: true },   // game jam: comes to rest with nobody pressing
+  paint_pots:  { idle: true },   // game jam: comes to rest with nobody pressing
   game_jam:    { idle: true },   // row 2.767: a list of games and a vote
   relay_run:   { idle: true },   // row 2.754: with nobody pressing, the runner stands still
   // bricks module (row 2.76): a picture of one part. It publishes nothing, and a still picture is not a stall.

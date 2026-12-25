@@ -935,7 +935,8 @@ async def _runtime_async(base, pages_in, user, wait_s):
             '--no-first-run', '--no-default-browser-check', '--window-size=1400,900',
             '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--enable-automation',
             '--autoplay-policy=no-user-gesture-required', 'about:blank']
-    proc = subprocess.Popen(args, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    import quiet_browser
+    proc = quiet_browser.launch(args)
     got = {}
     grab = ("(() => { const t = (document.body && document.body.innerText) || '';"
             " const a = [...document.querySelectorAll('[title],[aria-label],[placeholder],[alt]')]"
