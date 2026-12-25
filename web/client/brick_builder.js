@@ -22,6 +22,8 @@
 //
 //   tip       how it is tipped before turning (TIPS), 0 as made; left out when 0
 //   to, fine  snapping (below): the part it is held to, and that it stands off the 40 mm grid; left out when not so
+//   road, space, stars   a 10 mm plate only (`canRoad`): it is a road; and on a one-cell one, which space it is (SPACE_KINDS) or how many
+//             stars it is worth, 1 to 5 (brick_board.js reads them as a game board's path); left out when not so
 //   dowels    { mode: 'none' | 'practical' | 'all' | 'own', own: [joint keys] } (brick_joints.js); left out when none
 //
 // *** AND THINGS HOLD (2026-12-24). *** Mike: "make the pieces snap in place with each other ... the whole thing would
@@ -103,7 +105,35 @@ export function normalizePart(p, i = 0) {
     z: fine ? Math.max(0, int(p.z)) : onGrid(p.z), rot, colour: normalizeColour(p.colour) };
   if (tip) out.tip = tip;
   if (fine) out.fine = 1;
+  if (p.road && canRoad(out)) {
+    out.road = 1;
+    if (out.w === GRID && out.l === GRID) {
+      if (SPACE_KINDS.includes(p.space)) out.space = p.space;
+      else if (Number.isInteger(p.stars) && p.stars >= 1 && p.stars <= STARS_MOST) out.stars = p.stars;
+    }
+  }
   if (typeof p.to === 'string' && /^[\w-]{1,40}$/.test(p.to) && p.to !== id) out.to = p.to;
+  return out;
+}
+
+// ---- roads (2026-12-25): the flat-topped pieces a game board's path is made of ----
+export const SPACE_KINDS = Object.freeze(['start', 'bonus', 'surprise']);
+export const STARS_MOST = 5;
+/** What can be a road: the flat-topped plate, or the 10 mm baseplate, whose hole goes right through each cell, so a light can shine
+ *  up from below (2026-12-25, for the boards with lights in; the hole a dowel is in cannot have one too). */
+export const canRoad = (p) => p.part === 'flat' || (p.part === 'baseplate' && p.h === 10);
+/** What each quarter turn faces, in cells across and to the front: clockwise from above. The arrow on a start piece is this. */
+export const ROAD_WAYS = Object.freeze([[1, 0], [0, 1], [-1, 0], [0, -1]]);
+/** Every cell of road: [{ x, z cells, y its top in mm, pid, rot, space, stars }]. A road tipped on its side is not one. Pure. */
+export function roadCells(parts) {
+  const out = [];
+  for (const p of parts || []) {
+    if (!p.road || p.tip) continue;
+    const { w, d } = footprint(p);
+    for (let x = p.x; x < p.x + w; x += GRID) for (let z = p.z; z < p.z + d; z += GRID) {
+      out.push({ x: Math.round(x / GRID), z: Math.round(z / GRID), y: p.y + p.h, pid: p.id, rot: p.rot, space: p.space || null, stars: p.stars || null });
+    }
+  }
   return out;
 }
 
@@ -340,8 +370,11 @@ export function heightAt(parts, cx, cz) {
 export function normalizeHand(h) {
   const v = h && typeof h === 'object' ? h : {};
   const p = normalizePart({ ...HAND_DEFAULT, ...v, x: 0, z: 0, y: 0, id: 'hand', to: null, fine: 0 });
-  return p ? { part: p.part, w: p.w, l: p.l, h: p.h, rot: p.rot, colour: p.colour, ...(p.tip ? { tip: p.tip } : {}) } : { ...HAND_DEFAULT };
+  return p ? { part: p.part, w: p.w, l: p.l, h: p.h, rot: p.rot, colour: p.colour, ...(p.tip ? { tip: p.tip } : {}), ...marksOf(p) } : { ...HAND_DEFAULT };
 }
+const marksOf = (p) => ({ ...(p.road ? { road: 1 } : {}), ...(p.space ? { space: p.space } : {}), ...(p.stars ? { stars: p.stars } : {}) });
+/** What a one-cell road piece can be, in the order the button steps through them. */
+export const ROAD_MARKS = Object.freeze([{}, ...SPACE_KINDS.map((space) => ({ space })), ...Array.from({ length: STARS_MOST }, (_, i) => ({ stars: i + 1 }))]);
 
 /** The size rows a part has (brick_parts.js PARTS[part].rows), as the hand's keys. */
 export function sizeRows(part) {
@@ -497,11 +530,28 @@ export function createEditor(build = null, { onChange = null, hand = null } = {}
       spot = null;
       return step({ parts: settle(b.parts.filter((q) => q !== p)) }, 'pickUp');
     },
-    /** Paint the part on top here in the hand's colour. */
+    /** Paint the part on top here in the hand's colour, and one flat piece with another's road and mark. */
     paint() {
       const p = api.here();
-      if (!p || p.colour === h.colour) return false;
-      return step({ parts: b.parts.map((q) => (q === p ? { ...q, colour: h.colour } : q)) }, 'paint');
+      if (!p) return false;
+      const { road: _r, space: _s, stars: _t, ...bare1 } = p;
+      const n = normalizePart(canRoad(p) && canRoad(h) ? { ...bare1, colour: h.colour, ...marksOf(h) } : { ...p, colour: h.colour });
+      if (J(marksOf(n)) === J(marksOf(p)) && n.colour === p.colour) return false;
+      return step({ parts: b.parts.map((q) => (q === p ? n : q)) }, 'paint');
+    },
+    /** The flat piece in your hand: a road, or plain again. False for any other part. */
+    toggleRoad() {
+      if (!canRoad(h)) return false;
+      h = normalizeHand({ ...h, road: h.road ? 0 : 1 }); changed('hand');
+      return true;
+    },
+    /** The next thing a road piece can be: a plain space, start, bonus, surprise, or worth 1 to 5 stars. It is one cell then. */
+    cycleSpace() {
+      if (!canRoad(h)) return false;
+      const { space, stars, ...rest } = h;
+      const i = ROAD_MARKS.findIndex((m) => (m.space || null) === (space || null) && (m.stars || null) === (stars || null));
+      h = normalizeHand({ ...rest, w: GRID, l: GRID, road: 1, ...ROAD_MARKS[(i + 1) % ROAD_MARKS.length] }); changed('hand');
+      return true;
     },
     /** Turn the part on top here a quarter, where it stands (kept inside the floor). */
     turnHere() {
@@ -709,6 +759,7 @@ export function buildSvg(parts, { floor = null, cursor = null, ghost = null, foc
   const list = modelBoxes(parts);
   if (ghost) for (const b of worldBoxes(ghost)) list.push({ ...b, fill: colourCss(ghost.colour), pid: 'ghost', ghost: true });
   const ordered = orderBoxes(list);
+  const roads = roadTops(ghost ? [...parts, ghost] : parts);
   const vb = viewBounds(floor, list, floor ? minHeight : 0);
   let body = '';
   if (floor) {
@@ -729,6 +780,8 @@ export function buildSvg(parts, { floor = null, cursor = null, ghost = null, foc
       body += `<path class="bk-face" data-face="${face}" d="${d}" style="fill:var(--bk)"/>`;
       if (shade) body += `<path d="${d}" fill="black" fill-opacity="${shade}" pointer-events="none"/>`;
     }
+    const road = roads.get(b.pid);
+    if (road) body += road;
     const lines = isoGridLines(b).map(([a, c]) => isoPath([a, c]).replace(/Z$/, '')).join('');
     if (lines) body += `<path d="${lines}" fill="none" stroke="black" stroke-opacity="0.2" stroke-width="1" vector-effect="non-scaling-stroke" pointer-events="none"/>`;
     if (sockets && b.sockets.length) body += `<path data-sockets="${b.sockets.length}" d="${b.sockets.map((s) => isoPath(isoSocketPts(s))).join('')}" fill="black" fill-opacity="0.35" pointer-events="none"/>`;
@@ -760,6 +813,43 @@ export function buildSvg(parts, { floor = null, cursor = null, ghost = null, foc
   }
   return `<svg class="bb-svg" viewBox="${[vb.x, vb.y, vb.w, vb.h].map(fmt).join(' ')}" preserveAspectRatio="xMidYMid meet" role="img"`
     + ` aria-label="${esc(title)}" data-parts="${(parts || []).length}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
+}
+
+/**
+ * The tops of road pieces, drawn: part id -> SVG. Asphalt inside a curb of the piece's own color, a dashed line down the lane that
+ * joins up with the road beside it, and a sign on a marked space: an arrow, a star, a question mark, or how many stars it is worth.
+ * A DRAWING AND NOT A SHADER (shader_view.js): those are a moving picture on a canvas of its own, and a model is one SVG that has
+ * to turn, print and sit in a room. The signs are shapes as well as colors, so they do not depend on seeing the color.
+ */
+const ASPHALT = '#3d4148'; const PAINT = '#f4efe0'; const CURB = 5;     // CURB mm: a rim that still shows on a board 12 cells wide
+function roadTops(parts) {
+  const out = new Map();
+  const cells = roadCells(parts);
+  if (!cells.length) return out;
+  const top = (c, pts) => isoPath(pts.map(([x, z]) => [(c.x + 0.5) * GRID + x, c.y, (c.z + 0.5) * GRID + z]));
+  const there = new Set(cells.map((c) => `${c.x},${c.y},${c.z}`));
+  for (const c of cells) {
+    const joins = ROAD_WAYS.filter(([dx, dz]) => there.has(`${c.x + dx},${c.y},${c.z + dz}`));
+    const m = GRID / 2 - CURB; const e = GRID / 2;
+    let s = `<path data-road="" d="${top(c, [[-m, -m], [m, -m], [m, m], [-m, m]])}`;
+    for (const [dx, dz] of joins) s += top(c, dx ? [[dx * m, -m], [dx * e, -m], [dx * e, m], [dx * m, m]] : [[-m, dz * m], [m, dz * m], [m, dz * e], [-m, dz * e]]);
+    s += `" fill="${ASPHALT}"/>`;
+    const at = isoProject((c.x + 0.5) * GRID, c.y, (c.z + 0.5) * GRID).map(fmt);
+    if (c.space === 'start') {
+      const [ax, az] = ROAD_WAYS[c.rot]; const p = (f, r) => [ax * f - az * r, az * f + ax * r];
+      s += `<path data-space="start" d="${top(c, [p(13, 0), p(1, 11), p(1, 4), p(-12, 4), p(-12, -4), p(1, -4), p(1, -11)])}" fill="${PAINT}"/>`;
+    } else if (c.space === 'bonus') {
+      const star = Array.from({ length: 10 }, (_, i) => { const t = (i / 10) * Math.PI * 2 - Math.PI / 4 * 3; const r = i % 2 ? 5.5 : 13; return [r * Math.cos(t), r * Math.sin(t)]; });
+      s += `<path data-space="bonus" d="${top(c, star)}" fill="#ffd45e"/>`;
+    } else if (c.space || c.stars) {
+      s += `<text data-space="${c.space || `stars-${c.stars}`}" x="${at[0]}" y="${at[1]}" dy=".36em" text-anchor="middle" font-family="sans-serif" font-weight="800" font-size="${c.stars ? 17 : 24}" fill="${c.stars ? '#ffd45e' : PAINT}">${c.stars ? `${c.stars}★` : '?'}</text>`;
+    } else {
+      s += `<path d="${joins.map(([dx, dz]) => [[4, 9], [15, 20]].map(([a, z]) => top(c, dx ? [[dx * a, -1.2], [dx * z, -1.2], [dx * z, 1.2], [dx * a, 1.2]] : [[-1.2, dz * a], [1.2, dz * a], [1.2, dz * z], [-1.2, dz * z]])).join('')).join('')}" fill="${PAINT}"/>`;
+    }
+    out.set(c.pid, `${out.get(c.pid) || '<g data-top="road" pointer-events="none">'}${s}`);
+  }
+  for (const [k, v] of out) out.set(k, `${v}</g>`);
+  return out;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

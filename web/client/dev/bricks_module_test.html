@@ -186,7 +186,7 @@ try {
   {
     const fields = BRICKS_SETTINGS.map((f) => normalizeField(f));
     const shown = (part) => fields.filter((f) => !f.appliesWhen || f.appliesWhen({ part })).map((f) => f.key);
-    const want = { brick: ['width', 'length', 'height'], baseplate: ['width', 'length', 'thickness'], lbracket: ['width'], corner3: [],
+    const want = { brick: ['width', 'length', 'height'], baseplate: ['width', 'length', 'thickness'], flat: ['width', 'length'], lbracket: ['width'], corner3: [],
       plateI: ['width'], plateL: ['width', 'length'], plateT: ['width', 'length'],
       ...Object.fromEntries(['box4', 'box3', 'frame4', 'corner'].map((p) => [p, ['width', 'length', 'height']])) };
     const bad = PART_IDS.filter((p) => J(shown(p).filter((k) => ['width', 'length', 'height', 'thickness'].includes(k))) !== J(want[p]));
@@ -237,6 +237,7 @@ try {
       const [w, d, h] = spec.dims; const n = (v) => v / GRID;
       if (spec.part === 'brick') return n(w) * n(d) + n(w) * n(h) + n(d) * n(h);
       if (spec.part === 'baseplate') return n(w) * n(d);
+      if (spec.part === 'flat') return 0;            // its holes are all underneath (2026-12-25)
       if (spec.part === 'lbracket') return 2 * n(w);
       if (spec.part === 'corner3') return 3;
       // Snap building (2026-12-24): a box shows the holes of its floor, and of each wall on the side we see.
@@ -257,7 +258,7 @@ try {
       }
     }
     check(`*** all ${combos.length} choices (${PART_IDS.length} parts × their sizes and heights) draw: a real picture, a socket on every cell ***`,
-      bad.length === 0 && combos.length === 5 * 512 + 128 + 8 + 1 + 8 + 64 + 64, `${combos.length} ${bad.slice(0, 6).join(' | ')}`);
+      bad.length === 0 && combos.length === 5 * 512 + 128 + 64 + 8 + 1 + 8 + 64 + 64, `${combos.length} ${bad.slice(0, 6).join(' | ')}`);
     const parsed = new DOMParser().parseFromString(drawPart(partSpec({ ...BRICKS_DEFAULTS, part: 'brick', width: 80, length: 120, height: 40 }), 'var(--brick-1)'), 'image/svg+xml');
     check('a drawing is well-formed SVG, labelled with what it is', !parsed.querySelector('parsererror')
       && parsed.documentElement.getAttribute('aria-label') === 'Brick, 80 × 120 × 40 mm', (parsed.querySelector('parsererror')?.textContent || '').slice(0, 300));

@@ -34,6 +34,7 @@
 // says "things you export"). The delete press asks twice within DELETE_MS (5 s): nothing waits on the second press --
 // if nobody gives it, nothing is deleted.
 
+import { boardBuild, boardWords } from '../brick_board.js';
 import { registerModule } from '../module.js';
 import {
   SCHEMA, FLOOR_CELLS, GRID, newBuild, normalizeBuild, toFile, fromFile, fileNameFor, exampleBuild, EXAMPLE_LABELS, cleanName,
@@ -174,7 +175,7 @@ registerModule(
       + '<label class="bb-own">Name <input type="text" data-name maxlength="60" size="14"></label>'
       + `${btn('modelPrev', '◀ Previous')}${btn('modelNext', 'Next ▶')}${btn('modelNew', 'New model')}${btn('modelCopy', 'Make a copy')}`
       + `${btn('modelDelete', 'Delete this model')}</div>`
-      + `<div class="bb-row" data-group="start"><p class="bb-lab">Start from</p>${Object.entries(EXAMPLE_LABELS).map(([k, v]) => btn(`example:${k}`, esc(v))).join('')}</div>`
+      + `<div class="bb-row" data-group="start"><p class="bb-lab">Start from</p>${Object.entries(EXAMPLE_LABELS).map(([k, v]) => btn(`example:${k}`, esc(v))).join('')}${btn('example:board', 'A game board')}<p data-board-note style="flex-basis:100%;margin:0"></p></div>`
       + `<div class="bb-row" data-group="ours"><p class="bb-lab">Our models</p><div data-ours style="flex:0 0 140px;height:120px"></div>`
       + `${btn('oursPrev', '◀ Previous')}${btn('oursNext', 'Next ▶')}${btn('oursUse', 'Start from this one')}</div>`
       + '<div class="bb-row" data-group="ask"><p class="bb-lab">Let an AI build it</p>'
@@ -199,6 +200,8 @@ registerModule(
         del.textContent = deleteArmed > now() ? 'Press again to delete it' : 'Delete this model';
       }
       syncPrint(b);
+      const road = boardWords(b); const roadEl = root.querySelector('[data-board-note]');
+      if (roadEl.textContent !== road) roadEl.textContent = road;
       syncOurs();
       view.render();
     }
@@ -447,10 +450,10 @@ registerModule(
         return true;
       }
       if (act.startsWith('example:')) {
-        const b = exampleBuild(act.slice(8));
+        const b = act === 'example:board' ? boardBuild() : exampleBuild(act.slice(8));
         if (!b) return false;
         openBuild({ ...b, name: b.name }, { isNew: true });
-        view.tell(`${b.name}, from big pieces: ${b.parts.length} parts. It is your own model now.`);
+        view.tell(`${b.name}${act === 'example:board' ? '' : ', from big pieces'}: ${b.parts.length} parts. It is your own model now.`);
         return true;
       }
       if (act === 'oursPrev' || act === 'oursNext') {

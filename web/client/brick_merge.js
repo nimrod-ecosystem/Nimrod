@@ -176,6 +176,11 @@ export function mergeParts(parts, { joined = 'filled' } = {}) {
         if (!runs.has(line)) runs.set(line, []);
         runs.get(line).push({ a, u, v, t0, t1, end0, end1 });
       };
+      if (two.length === 1) {      // a hole with one mouth (a flat-topped plate's)
+        const { s, end } = two[0]; const t = s.at[a];
+        if (s.n[a] < 0) add(t, t + BLIND, end, 'blind'); else add(t - BLIND, t, 'blind', end);
+        continue;
+      }
       const [lo, hi] = two.sort((x, y) => x.s.at[a] - y.s.at[a]); const [t0, t1] = [lo.s.at[a], hi.s.at[a]];
       if (p.part === 'brick') { add(t0, t0 + BLIND, lo.end, 'blind'); add(t1 - BLIND, t1, 'blind', hi.end); } else add(t0, t1, lo.end, hi.end);
     }

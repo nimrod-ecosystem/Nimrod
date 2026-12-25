@@ -234,7 +234,7 @@ registerModule(
         doc,
         build: newBuild({ name: target.name, floorCells: Math.max(WORK_FLOOR, target.floor.w / GRID, target.floor.d / GRID) }),
         hand: first ? { part: first.part, w: first.w, l: first.l, h: first.h, rot: first.rot, colour: first.colour } : undefined,
-        hide: ['floor+', 'floor-'],
+        hide: ['floor+', 'floor-', 'road', 'space'],
         extraHtml: '<div class="bb-row" data-group="help"><button type="button" class="bb-btn" data-act="nextPart">Give me the next part</button></div>',
         onAct: (act) => {
           if (act !== 'nextPart') return false;

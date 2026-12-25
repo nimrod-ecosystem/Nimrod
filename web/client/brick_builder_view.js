@@ -25,7 +25,7 @@
 //   row-then-column scan over the floor, and "the next free spot" -- is the next step, not this one.
 
 import {
-  GRID, COLOURS, HAND_DEFAULT, createEditor, buildSvg, pickAt, pickSpot, specOf, sizeRows, colourCss, normalizeColour, heightAt,
+  GRID, COLOURS, HAND_DEFAULT, canRoad, createEditor, buildSvg, pickAt, pickSpot, specOf, sizeRows, colourCss, normalizeColour, heightAt,
   worldSockets, viewFrom, cellFrom, cellBack, MAX_PARTS, FLOOR_MAX,
 } from './brick_builder.js';
 import { nearestColor } from './color_picker.js';   // the swatches' spoken names (note FD 4)
@@ -79,8 +79,10 @@ export function handWords(hand) {
   const spec = specOf(hand);
   const c = normalizeColour(hand.colour);
   const i = COLOURS.indexOf(c);
-  return `${spec.title}${hand.tip ? `, ${TIP_WORDS[hand.tip]}` : ''}${hand.rot ? `, turned ${hand.rot * 90}°` : ''}, ${i >= 0 ? `theme color ${i + 1}` : `your own color`}`;
+  return `${spec.title}${hand.tip ? `, ${TIP_WORDS[hand.tip]}` : ''}${hand.rot ? `, turned ${hand.rot * 90}°` : ''}, ${i >= 0 ? `theme color ${i + 1}` : `your own color`}${hand.road ? `, ${roadWords(hand)}` : ''}`;
 }
+/** What a road piece is, in words. */
+export const roadWords = (p) => (p.space === 'start' ? 'a road, the start' : p.space ? `a road, a ${p.space} space` : p.stars ? `a road, worth ${p.stars} ${p.stars === 1 ? 'star' : 'stars'}` : 'a road');
 
 /**
  * mountBuilderView(host, opts) -> view
@@ -129,7 +131,8 @@ export function mountBuilderView(host, opts = {}) {
     + `${btn('pickUp', 'Pick up')}${btn('turnHere', '↻ Turn this one')}${btn('paint', 'Paint it')}${btn('remove', 'Take away')}</div>`
     + '<div class="bb-row" data-group="hand"><p class="bb-lab">In your hand: <span class="bb-hand" data-hand></span></p>'
     + `${btn('partPrev', '◀ Part')}${btn('partNext', 'Part ▶')}${btn('turn', '↻ Turn')}${btn('tip', '⤵ Tip it')}`
-    + ['w', 'l', 'h'].map((r) => `${btn(`${r}-`, ROW_WORDS[r][0])}${btn(`${r}+`, ROW_WORDS[r][1])}`).join('') + '</div>'
+    + ['w', 'l', 'h'].map((r) => `${btn(`${r}-`, ROW_WORDS[r][0])}${btn(`${r}+`, ROW_WORDS[r][1])}`).join('')
+    + `${btn('road', 'Make it a road')}${btn('space', 'Next kind of space')}</div>`
     + `<div class="bb-row" data-group="colour"><p class="bb-lab">Color</p>${hide.has('colour') ? '' : COLOURS.map((c, i) => `<button type="button" class="bb-sw" data-act="colour" data-colour="${c}" aria-label="Theme color ${i + 1}" style="--bk:${colourCss(c)}"></button>`).join('')}`
     + `${hide.has('ownColour') ? '' : '<label class="bb-own">Your own <input type="color" data-own value="#c07a3e"></label>'}</div>`
     + `<div class="bb-row" data-group="history">${btn('undo', '↶ Undo')}${btn('redo', '↷ Redo')}`
@@ -168,6 +171,9 @@ export function mountBuilderView(host, opts = {}) {
       el.hidden = !rows.includes(r);
       if (r === 'h') el.textContent = hand.part === 'baseplate' ? (d === '-' ? 'Thinner' : 'Thicker') : ROW_WORDS.h[d === '-' ? 0 : 1];
     }
+    // Only for a flat piece in the hand: a road, and what its one space is on a game board.
+    for (const a of ['road', 'space']) { const el = root.querySelector(`[data-act="${a}"]`); if (el) el.hidden = !canRoad(hand); }
+    const roadEl = root.querySelector('[data-act="road"]'); if (roadEl) roadEl.textContent = hand.road ? 'Make it plain' : 'Make it a road';
     const sl = root.querySelector('[data-act="slide"]'); if (sl) sl.disabled = !spot;
     const here = ed.here();
     for (const a of ['pickUp', 'turnHere', 'paint', 'remove']) { const el = root.querySelector(`[data-act="${a}"]`); if (el) el.disabled = !here; }
@@ -243,10 +249,12 @@ export function mountBuilderView(host, opts = {}) {
       }
       case 'pickUp': ok = ed.pickUp(); tell(ok ? `In your hand: ${specOf(ed.hand()).title}. Put it down somewhere.` : 'Nothing here to pick up.'); break;
       case 'turnHere': ok = ed.turnHere(); tell(ok ? 'Turned.' : 'Nothing here to turn.'); break;
-      case 'paint': ok = ed.paint(); tell(ok ? 'Painted.' : (ed.here() ? 'It is that color already.' : 'Nothing here to paint.')); break;
+      case 'paint': ok = ed.paint(); tell(ok ? 'Painted.' : (ed.here() ? 'It is like that already.' : 'Nothing here to paint.')); break;
       case 'remove': ok = ed.remove(); tell(ok ? 'Taken away.' : 'Nothing here to take away.'); break;
       case 'turn': ok = ed.turnHand(); break;
       case 'tip': ok = ed.tipHand(); break;
+      case 'road': ok = ed.toggleRoad(); break;
+      case 'space': ok = ed.cycleSpace(); break;
       case 'sidePrev': case 'sideNext':
         ok = ed.stepSpot(act === 'sideNext' ? 1 : -1);
         tell(ok ? snapWords() : 'There is no side it fits on. Put a part down first, or change the one in your hand.');
@@ -267,7 +275,7 @@ export function mountBuilderView(host, opts = {}) {
       default:
         try { ok = !!opts.onAct?.(act, el); } catch (err) { console.error('brick builder: onAct', err); }
     }
-    if (['partPrev', 'partNext', 'turn', 'tip', 'colour', 'w-', 'w+', 'l-', 'l+', 'h-', 'h+'].includes(act) && ok) tell(`In your hand: ${handWords(ed.hand())}.`);
+    if (['partPrev', 'partNext', 'turn', 'tip', 'road', 'space', 'colour', 'w-', 'w+', 'l-', 'l+', 'h-', 'h+'].includes(act) && ok) tell(`In your hand: ${handWords(ed.hand())}.`);
     return ok;
   }
 

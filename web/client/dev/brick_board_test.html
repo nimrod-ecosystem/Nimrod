@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>brick_board — a game board of bricks: the road, its forks, and what to print</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:1rem;margin:18px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #show svg{width:100%;height:760px}
+</style>
+</head>
+<body>
+<h1>brick_board — a game board of bricks</h1>
+<p>Mike, 2026-12-25: <i>"paths that you build out of whatever ... so it's just one lane. And then you could have them splinter off."</i></p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<div id="show"></div>
+
+<script type="module">
+import { GRID, SPACE_KINDS, normalizePart, normalizeBuild, settle, buildSvg, viewFrom, roadCells, createEditor, newBuild, toFile, fromFile } from '../brick_builder.js';
+import { partSpec, partSockets, isoProject } from '../brick_parts.js';
+import { BOARDS, boardBuild, boardFromMap, boardPath, boardPoint, boardWords } from '../brick_board.js';
+import { dowelPlan, inventory, piecesHeld, printId } from '../brick_joints.js';
+import { mergeParts } from '../brick_merge.js';
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { applyTheme } from '../theme.js';
+import '../modules/brickbuilder.js';
+
+const out = document.getElementById('results');
+let done = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? done++ : failed++;
+  const d = document.createElement('div'); d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`; out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+window.addEventListener('error', (e) => check('uncaught', false, e.error?.stack || e.message));
+window.addEventListener('unhandledrejection', (e) => check('unhandled', false, e.reason?.stack || String(e.reason)));
+const J = JSON.stringify;
+const path = (map) => boardPath(boardFromMap(map));
+const says = (map) => path(map).problems.join(' ');
+/** Every space reached, every one leads on, and from every one there is a way back to Start. */
+function plays({ spaces, problems }) {
+  if (problems.length || !spaces.length || spaces[0].kind !== 'start') return false;
+  const home = new Set([0]);
+  for (let went = true; went;) { went = false; spaces.forEach((s, i) => { if (!home.has(i) && s.next.some((n) => home.has(n))) { home.add(i); went = true; } }); }
+  return home.size === spaces.length && spaces.every((s) => s.next.length && s.next.every((n) => Math.abs(spaces[n].x - s.x) + Math.abs(spaces[n].z - s.z) === 1));
+}
+
+try {
+  section('the flat-topped plate');
+  {
+    const spec = partSpec({ part: 'flat', width: 160, length: 40 }); const s = partSockets(spec);
+    check('10 mm thick, with holes underneath only, 6 mm deep', J(spec.dims) === '[160,40,10]' && s.length === 4 && s.every((q) => q.n[1] === -1 && q.at[1] === 0 && q.deep === 6));
+    const p = normalizePart({ part: 'flat', w: 40, l: 160, h: 80, road: 1 });
+    check('it is the CAD side\'s closed-face plate, by its own name', printId(p) === 'modl_040x160x10_sockets_closed_v1' && p.h === 10, printId(p));
+    check('a mark is kept on a road piece of one cell, and nowhere else', normalizePart({ part: 'flat', w: 40, l: 40, road: 1, space: 'bonus' }).space === 'bonus'
+      && !normalizePart({ part: 'flat', w: 80, l: 40, road: 1, space: 'bonus' }).space && !normalizePart({ part: 'flat', w: 40, l: 40, space: 'bonus' }).space && !normalizePart({ part: 'brick', w: 40, l: 40, road: 1 }).road
+      && !normalizePart({ part: 'flat', w: 40, l: 40, road: 1, space: 'x', stars: 6 }).stars);
+    const lit = normalizePart({ part: 'baseplate', w: 40, l: 160, h: 10, road: 1 });
+    check('a road for lights: the 10 mm plate with its holes right through, which is already printed; a 5 mm one is not a road', lit.road === 1 && partSockets(partSpec({ part: 'baseplate', width: 40, length: 160, thickness: 10 })).filter((q) => q.n[1] === 1).length === 4 && printId(lit) === 'modl_040x160x10_sockets_v1' && !normalizePart({ part: 'baseplate', w: 40, l: 40, h: 5, road: 1 }).road);
+    const one = normalizeBuild({ parts: [{ part: 'baseplate', w: 160, l: 160, h: 5 }, { part: 'flat', w: 160, l: 40, y: 5, road: 1 }] });
+    const m = mergeParts(one.parts);
+    check('*** a road on a base, as one solid object: closed, one piece, 15 mm high ***', m.closed && m.pieces === 1 && J(m.size) === '[160,160,15]', J([m.closed, m.pieces, m.size]));
+    const tops = (parts) => { const t = mergeParts(parts).tris; let n = 0; for (let i = 0; i < t.length; i += 9) if (t[i + 2] === 10 && t[i + 5] === 10 && t[i + 8] === 10) { const a = (t[i + 3] - t[i]) * (t[i + 7] - t[i + 1]) - (t[i + 6] - t[i]) * (t[i + 4] - t[i + 1]); n += Math.abs(a) / 2; } return Math.round(n); };
+    const f = mergeParts([normalizePart({ part: 'flat', w: 80, l: 80 })]);
+    check('*** by itself its top is one flat face with no hole in it, and it is closed ***', tops([normalizePart({ part: 'flat', w: 80, l: 80 })]) === 6400 && f.closed, J([tops([normalizePart({ part: 'flat', w: 80, l: 80 })]), f.closed]));
+  }
+
+  section('*** the path, worked out from the pieces ***');
+  {
+    const loop = path('>###\n#..#\n####');
+    check('a loop: Start first, one way on each, the last back to Start', plays(loop) && loop.spaces.length === 10 && loop.spaces.every((s, i) => J(s.next) === J([(i + 1) % 10])), J(loop));
+    check('...the way the arrow points', loop.spaces[1].x === 1 && path('v###\n#..#\n####').spaces[1].z === 1);
+    const kinds = path('>B?3\n#..#\n####').spaces.slice(0, 5);
+    check('each kind of space, and its stars', J(kinds.map((s) => [s.kind, s.stars])) === J([['start'], ['bonus'], ['surprise'], ['challenge', 3], ['challenge']].map(([a, b]) => [a, b])), J(kinds));
+    const fork = path('>#####\n#.#..#\n#.#..#\n######');
+    check('*** a road that splits and joins again: a choice, and both ways lead home ***', plays(fork) && fork.spaces.filter((s) => s.next.length === 2).length === 1, J(fork));
+    const f = fork.spaces.find((s) => s.next.length === 2);
+    check('...coming from the left, straight on is before the turn to the right', fork.spaces[f.next[0]].x === f.x + 1 && fork.spaces[f.next[1]].z === f.z + 1, J(f));
+    check('a long way round against a short cut: nobody is sent the wrong way down it', plays(path('>####..\n#...#..\n#...###\n#...#.#\n#...#.#\n#...###\n#...#..\n#####..')));
+    check('three ways at once', plays(path('.#####.\n.#.#.#.\n>#.#.##\n#..#..#\n#######')) || says('.#####.\n.#.#.#.\n>#.#.##\n#..#..#\n#######'), says('.#####.\n.#.#.#.\n>#.#.##\n#..#..#\n#######'));
+    let bad = 0, tried = 0;      // ladders of every shape: any number of rungs, anywhere
+    for (let n = 1; n < 64; n++) { const w = 13; const rung = Array.from({ length: w }, (_, x) => (x === 0 || x === w - 1 || (x % 2 === 0 && (n >> (x / 2 - 1)) & 1 && x < w - 1) ? '#' : '.')).join(''); tried++; if (!plays(path(`>${'#'.repeat(w - 1)}\n${rung}\n${'#'.repeat(w)}`))) bad++; }
+    check(`*** ${tried} boards with every mix of cross roads: each plays, start to finish and home ***`, !bad, String(bad));
+    // Roads made at random on a 4 by 4 lattice. A way round exists exactly when no single stretch is the only link (a bridge): then it
+    // has to play, and when there is one it has to say so.
+    let good = 0, warned = 0; const wrong = []; let seed = 5; const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
+    for (let k = 0; k < 300; k++) {
+      const on = new Set(['0,0', '1,0', '0,1']);
+      for (let z = 0; z < 7; z++) for (let x = 0; x < 7; x++) if ((x + z) % 2 && rnd() < 0.85) on.add(`${x},${z}`);
+      for (const c of [...on]) { const [x, z] = c.split(',').map(Number); if ((x + z) % 2) for (const s of [-1, 1]) on.add(x % 2 ? `${x + s},${z}` : `${x},${z + s}`); }
+      const reach = (skip) => { const got = new Set(['0,0']); const todo = ['0,0']; while (todo.length) { const [x, z] = todo.pop().split(',').map(Number); for (const n of [`${x + 1},${z}`, `${x - 1},${z}`, `${x},${z + 1}`, `${x},${z - 1}`]) if (on.has(n) && n !== skip && !got.has(n)) { got.add(n); todo.push(n); } } return got; };
+      const mine = reach(null); for (const c of [...on]) if (!mine.has(c)) on.delete(c);
+      const bridge = [...on].some((c) => { const [x, z] = c.split(',').map(Number); return (x + z) % 2 && reach(c).size < on.size - 1; });
+      const map = Array.from({ length: 7 }, (_, z) => Array.from({ length: 7 }, (_, x) => (!x && !z ? '>' : on.has(`${x},${z}`) ? '#' : '.')).join('')).join('\n');
+      const got = path(map);
+      if (plays(got) === bridge || (bridge && !got.problems.length)) wrong.push(`${bridge ? 'bridge' : 'whole'} ${got.problems}\n${map}`); else if (bridge) warned++; else good++;
+    }
+    check(`*** 300 roads at random: ${good} that can be played, are; ${warned} that would strand somebody, say so ***`, !wrong.length && good > 20 && warned > 20, `${good} ${warned} ${wrong.length} ${wrong[0]}`);
+    const g = boardFromMap('>###\n#..#\n####'); const t = viewFrom(g.parts, g.floor, 1);
+    check('turned round, it is the same road', J(boardPath({ parts: t.parts }).spaces.map((s) => s.next)) === J(boardPath(g).spaces.map((s) => s.next)));
+    check('saved to a file and read again, too', J(boardPath(fromFile(toFile(g)))) === J(boardPath(g)));
+  }
+
+  section('what is wrong is said');
+  check('no road, no Start, two Starts', /no road/.test(says('T..')) && /no Start/.test(says('##\n##')) && /more than one/.test(says('>#>#\n#..#\n####')));
+  check('a road that stops', /The road stops, 4 across and 1 back\. Join it back/.test(says('>###')) && /stops/.test(says('>###\n#..#.\n####\n.#..')), says('>###'));
+  check('road that is never reached', /2 spaces of road are never reached/.test(says('>##...\n#.#.##\n###...')), says('>##...\n#.#.##\n###...'));
+  check('an arrow into nothing', /Turn it/.test(says('.<##\n.#.#\n.###')));
+  check('two lanes side by side', /two lanes wide/.test(says('>###\n####\n#..#\n####')));
+  {
+    const b = boardFromMap('>###\n#..#\n####'); b.parts.push(normalizePart({ id: 'x', part: 'brick', w: 40, l: 40, h: 40, x: 80, z: 0, y: 15 }));
+    check('something standing on the road', /Something stands/.test(boardPath(b).problems[0]));
+    check('a model that is not a board says nothing', boardWords(newBuild()) === '' && /10 spaces\.$/.test(boardWords(boardFromMap('>###\n#..#\n####'))), boardWords(boardFromMap('>###\n#..#\n####')));
+  }
+
+  section('*** our board ***');
+  for (const id of Object.keys(BOARDS)) {
+    const b = boardBuild(id); const p = boardPath(b); const inv = inventory(b, { bed: 180 });
+    check(`${b.name}: ${p.spaces.length} spaces, it plays, and has a fork`, plays(p) && p.spaces.some((s) => s.next.length > 1), J(p.problems));
+    check(`...${inv.parts} pieces and ${inv.dowels} dowels, each piece fits a 180 mm printer, and the dowels make it one`, !inv.tooBig && piecesHeld(b, dowelPlan(b)) === 1, String(piecesHeld(b, dowelPlan(b))));
+    check('...every kind of space is on it, and it stays as made', SPACE_KINDS.every((k) => p.spaces.some((s) => s.kind === k)) && p.spaces.some((s) => s.stars) && J(settle(b.parts)) === J(b.parts));
+    check('...its stacks are the right way up', b.parts.filter((q) => q.part === 'baseplate').every((q) => q.y === 0) && b.parts.filter((q) => q.road).every((q) => q.y === 5));
+  }
+  {
+    const b = boardBuild(); const svg = buildSvg(b.parts, { floor: b.floor });
+    const s0 = boardPath(b).spaces[0]; const pt = boardPoint(s0);
+    check('a playing piece stands in the middle of its space', J([pt.x, pt.y]) === J(isoProject((s0.x + 0.5) * GRID, 15, (s0.z + 0.5) * GRID)));
+    check('the road is drawn once on each of its cells', (svg.match(/data-road=/g) || []).length === roadCells(b.parts).length);
+    document.getElementById('show').innerHTML = svg; applyTheme(document.getElementById('show'), 'default');
+  }
+
+  section('in the Brick builder');
+  {
+    const ed = createEditor(null, { hand: { part: 'flat', w: 120, l: 40 } });
+    check('the button makes a road of the piece in your hand, and plain again', ed.toggleRoad() && ed.hand().road === 1 && ed.toggleRoad() && !ed.hand().road);
+    const seen = []; for (let i = 0; i < 9; i++) { ed.cycleSpace(); const h = ed.hand(); seen.push(h.space || h.stars || 'plain'); }
+    check('the space button steps through every kind, one cell big', J(seen) === J(['start', 'bonus', 'surprise', 1, 2, 3, 4, 5, 'plain']) && ed.hand().w === 40, J(seen));
+    ed.setHand({ part: 'flat', w: 40, l: 40, road: 1 }); ed.put(); ed.cycleSpace(); ed.paint();
+    check('Paint it puts the hand\'s mark on a piece that is down', ed.get().parts[0].space === 'start' && ed.undo() && !ed.get().parts[0].space);
+    check('...and not on a brick', createEditor(null, { hand: { part: 'brick' } }).toggleRoad() === false);
+    const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:0;top:0;width:900px;height:700px;opacity:0;pointer-events:none'; document.body.append(host); applyTheme(host, 'default');
+    let data = {}; const st = { load: async () => data, get: () => data, set(p) { data = { ...data, ...p }; }, subscribe: () => () => {}, flush() {}, destroy() {} };
+    const inst = mountModule('brickbuilder', { mount: host, bus: createBus(), state: st, personId: null, instanceId: 'bb', profileId: 'p', makeState: () => st });
+    await inst.init();
+    const q = (a) => host.querySelector(`[data-act="${a}"]`);
+    check('the road buttons are there for a flat piece only', q('road').hidden && q('space').hidden);
+    for (let i = 0; i < 20 && inst.impl.__probe && q('road').hidden; i++) q('partNext').click();
+    check('...and come with it', !q('road').hidden && !q('space').hidden);
+    q('example:board').click();
+    check('*** A game board: opened as your own, and says it is ready to play ***', /ready to play: \d+ spaces, 1 fork\./.test(host.querySelector('[data-board-note]').textContent), host.querySelector('[data-board-note]').textContent);
+    inst.destroy(); host.remove();
+  }
+} catch (err) { check('threw', false, err.stack || String(err)); }
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${done} passed` : `ALL PASS — ${done} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>

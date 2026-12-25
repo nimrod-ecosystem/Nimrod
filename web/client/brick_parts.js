@@ -70,6 +70,10 @@ export const SIZES = Object.freeze([40, 80, 120, 160, 200, 240, 280, 320]);
 export const MENU_SIZES = Object.freeze(Array.from({ length: 32 }, (_, i) => (i + 1) * 40));
 export const SIZE_MAX = 2560;
 export const THICKNESSES = Object.freeze([5, 10]);
+// A flat-topped plate (2026-12-25): the CAD side's closed-face baseplate (row 2.82) the other way up, holes underneath only.
+// 10 mm is the one thickness it is made in, its holes 6 deep: a dowel's 5 and 1 to spare.
+export const FLAT_T = 10;
+export const FLAT_DEEP = 6;
 export const PANEL_T = 5;
 export const SOCKET_D = 10;
 export const BRICKS_JSON = `${BRICKS_BASE}bricks.json`;
@@ -78,6 +82,7 @@ export const BRICKS_JSON = `${BRICKS_BASE}bricks.json`;
 export const PARTS = Object.freeze({
   brick: Object.freeze({ label: 'Brick', rows: ['width', 'length', 'height'], min: {} }),
   baseplate: Object.freeze({ label: 'Baseplate', rows: ['width', 'length', 'thickness'], min: {} }),
+  flat: Object.freeze({ label: 'Flat-topped plate', rows: ['width', 'length'], min: {} }),
   lbracket: Object.freeze({ label: 'L bracket', rows: ['width'], min: {} }),
   corner3: Object.freeze({ label: 'Three-way corner', rows: [], min: {} }),
   plateI: Object.freeze({ label: 'Straight joiner plate', rows: ['width'], min: { width: 80 } }),
@@ -182,6 +187,7 @@ export function partSpec(o = BRICKS_DEFAULTS) {
   let dims;
   if (p === 'brick' || BOX_SIDES[p]) dims = [w, l, sizeOf(o.height, BRICKS_DEFAULTS.height)];
   else if (p === 'baseplate') dims = [w, l, THICKNESSES.includes(Number(o.thickness)) ? Number(o.thickness) : BRICKS_DEFAULTS.thickness];
+  else if (p === 'flat') dims = [w, l, FLAT_T];
   else if (p === 'lbracket') dims = [w, GRID, GRID];
   else if (p === 'corner3') dims = [GRID, GRID, GRID];
   else if (p === 'plateI') dims = [w, GRID, PANEL_T];
@@ -317,6 +323,7 @@ export function partSockets(spec) {
     ? [{ axis: 1, a: 0, b: h, u0: 0, u1: w, v0: 0, v1: d }, { axis: 2, a: 0, b: d, u0: 0, u1: w, v0: 0, v1: h }, { axis: 0, a: 0, b: w, u0: 0, u1: h, v0: 0, v1: d }]
     : partWalls(spec);
   const out = []; let bore = 0;
+  if (spec.part === 'flat') return centres(0, w).flatMap((x) => centres(0, d).map((z) => ({ at: [x, 0, z], n: [0, -1, 0], bore: bore++, deep: FLAT_DEEP })));
   for (const q of walls) for (const u of centres(q.u0, q.u1)) for (const v of centres(q.v0, q.v1)) {
     for (const [t, s] of [[q.b, 1], [q.a, -1]]) out.push({ at: point(q.axis, t, u, v), n: point(q.axis, s, 0, 0), bore, deep: q.b - q.a });
     bore += 1;
@@ -372,6 +379,7 @@ export function partBoxes(spec) {
   switch (spec.part) {
     case 'brick': return [sideSockets(frontSockets(topSockets(box(0, 0, 0, w, h, d))))];
     case 'baseplate': return [topSockets(box(0, 0, 0, w, h, d))];
+    case 'flat': return [box(0, 0, 0, w, h, d)];
     case 'lbracket': return [frontSockets(box(0, 0, 0, w, GRID, PANEL_T)), topSockets(box(0, 0, PANEL_T, w, PANEL_T, GRID))];
     case 'corner3': {
       const back = box(0, 0, 0, GRID, GRID, PANEL_T); back.sockets.push({ face: 'left', at: [GRID / 2, GRID / 2, PANEL_T] });

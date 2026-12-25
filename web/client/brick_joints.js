@@ -105,6 +105,7 @@ export function printId(p) {
   switch (spec.part) {
     case 'brick': return `brick_${[w, d, h].sort((a, b) => a - b).join('x')}_v1`;
     case 'baseplate': return baseplateId(w, d, h);
+    case 'flat': return baseplateId(w, d, h)?.replace('_sockets_', '_sockets_closed_') || null;   // row 2.82's closed face, up
     case 'lbracket': return `bracket_L${w}x40x5_v1`;
     case 'corner3': return 'bracket_corner3_40_v1';
     case 'plateI': case 'plateL': case 'plateT': return `plate_${spec.shape}${w}x${d}x5_v1`;
