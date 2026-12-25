@@ -289,7 +289,7 @@ registerModule(
       el('joint').textContent = plan.on.has(plan.joints[holeAt]?.key) ? 'Take this dowel out' : 'Dowel here';
       el('copyList').disabled = el('stl').disabled = !b.parts.length;
     }
-    /** The steps for the model as it is: one shown at a time, the dowel holes on the left and how it looks after on the right. */
+    /** The steps for the model as it is: one shown at a time, where the dowels go first, then how it looks after. */
     function syncSteps(b, plan) {
       const steps = b.parts.length > 1 ? buildSteps(b, plan) : [];
       view.el.querySelector('[data-group="steps"]').hidden = !steps.length;
@@ -301,7 +301,7 @@ registerModule(
       if (!steps.length) return;
       const pics = stepPictures(b, steps, stepAt);
       const box = view.el.querySelector('[data-step-pics]');
-      box.innerHTML = [pics.before, pics.after].filter(Boolean).map((s) => `<div style="height:11rem">${s}</div>`).join('');
+      box.innerHTML = [pics.before, pics.join, pics.after].filter(Boolean).map((s) => `<div style="height:11rem">${s}</div>`).join('');
       for (const s of box.querySelectorAll('svg')) s.style.cssText = 'width:100%;height:100%';
       view.el.querySelector('[data-step-words]').textContent = `Step ${stepAt + 1} of ${steps.length}. ${steps[stepAt].words}`;
       view.el.querySelector('[data-act="stepPrev"]').disabled = stepAt === 0;

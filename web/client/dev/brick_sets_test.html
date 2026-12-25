@@ -55,6 +55,7 @@ try {
     check('...with its dowels it is one object, and no two touching pieces are without one', piecesHeld(b, plan) === 1 && !plan.bare && !plan.blocked, J([piecesHeld(b, plan), plan.bare, plan.blocked]));
     check('...it stands as it is, with nothing in the same space', J(settle(b.parts)) === J(b.parts) && mergeParts(b.parts).pieces === 1);
     check('...it says what it is for, and that it has not been tried', /light/.test(SETS[id].about) && /Nobody has printed/.test(SETS[id].about));
+    check('...its name on the print list and in the steps is the same', buildSteps(b, plan).every((s) => s.pieces.every((q) => inv.rows.some((r) => r.title === q.title))));
     const one = [...new Map(b.parts.map((p) => [`${p.part}${p.w}${p.l}${p.h}`, p])).values()].map((p) => mergeParts([{ ...p, x: 0, y: 0, z: 0 }]));
     check('...each kind of piece makes a closed solid of its own', one.every((m) => m.closed && m.pieces === 1));
   }
@@ -63,6 +64,9 @@ try {
     check('the shelf is 320 wide, 160 deep and 270 tall', J(m.size) === '[320,160,270]', J(m.size));
     const t = dowelTris(); let vol = 0; for (let i = 0; i < t.length; i += 9) vol += (t[i] * (t[i + 4] * t[i + 8] - t[i + 5] * t[i + 7]) - t[i + 1] * (t[i + 3] * t[i + 8] - t[i + 5] * t[i + 6]) + t[i + 2] * (t[i + 3] * t[i + 7] - t[i + 4] * t[i + 6])) / 6;
     check('*** the dowel is closed, right way out, and the same amount of plastic as the CAD one (791.0 mm3) ***', isClosed(t) && Math.abs(vol - 791) < 5, String([isClosed(t), vol]));
+    const box = (id) => J(mergeParts(setBuild(id).parts).size);
+    check('spice rack 320 x 240 x 120, desk organizer 240 x 160 x 80, boxes 320 x 160 x 320', box('spice') === '[320,240,120]' && box('desk') === '[240,160,80]' && box('boxes') === '[320,160,320]', J([box('spice'), box('desk'), box('boxes')]));
+    check('the open boxes are sizes the CAD side has made', ['spice', 'desk', 'boxes'].every((id) => setBuild(id).parts.every((p) => p.part !== 'box4' || ['80,80,40', '80,80,80', '160,160,160'].includes([p.w, p.l, p.h].join()))));
     check('two of the same set are two models', setBuild('shelf').id !== setBuild('shelf').id && setBuild('sofa') === null);
   }
 
@@ -75,9 +79,11 @@ try {
     check('...the marked holes are in pieces already there', steps.every((s, k) => s.holes.every((h) => steps.slice(0, k).some((q) => q.ids.includes(h.pid)))));
     const p0 = stepPictures(b, steps, 0), p1 = stepPictures(b, steps, 1); const vb = (s) => /viewBox="[^"]*"/.exec(s)[0];
     check('the first step has no holes to show; after that, the holes and how it looks', p0.before === null && (p1.before.match(/data-joint=/g) || []).length === 8 && !!p1.after);
+    const d = setBuild('desk'); const ds = buildSteps(d); const dp = stepPictures(d, ds, 0);
+    check('*** pieces joined side to side in one step have their holes marked too ***', ds.length === 1 && ds[0].sides.length === ds[0].dowels && (dp.join.match(/data-joint=/g) || []).length === ds[0].dowels && !dp.before, J([ds.length, ds[0].words]));
     check('nothing moves from one picture to the next', vb(p0.after) === vb(p1.after) && vb(p1.before) === vb(p1.after));
     check('as text, with nothing about marks it cannot show', stepsText(steps).split('\n').length === 5 && !/marked/.test(stepsText(steps)));
-    document.getElementById('show').innerHTML = steps.flatMap((_, k) => Object.values(stepPictures(b, steps, k))).filter(Boolean).join(''); applyTheme(document.getElementById('show'), 'default');
+    document.getElementById('show').innerHTML = SET_IDS.map(setBuild).flatMap((m) => { const s = buildSteps(m); return s.flatMap((_, k) => Object.values(stepPictures(m, s, k))); }).filter(Boolean).join(''); applyTheme(document.getElementById('show'), 'default');
     const all = [...BASE_IDS.map((i) => modelById(`base-${i}`).build), boardBuild()].map((m) => normalizeBuild({ ...m, dowels: { mode: 'practical' } }));
     check(`*** and for every other model we have (${all.length}): each piece once, each dowel once ***`, all.every((m) => { const pl = dowelPlan(m); const s = buildSteps(m, pl); return s.flatMap((x) => x.ids).length === m.parts.length && s.reduce((n, x) => n + x.dowels, 0) === pl.on.size && s.every((_, k) => stepPictures(m, s, k).after); }));
     check('nothing built: no steps', buildSteps(newBuild()).length === 0);
