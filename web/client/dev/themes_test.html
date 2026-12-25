@@ -42,6 +42,7 @@ import { resolveSeasonal, HOLIDAY_IDS } from '../seasons.js';
 import { mountSettings } from '../settings.js';
 import { normalizeField, fieldItems } from '../settings_fields.js';
 import { libraryItems, filterItems, sortItems, haystack, CATEGORY_IDS, USE_FILTERS } from '../library.js';
+import { inJam } from '../jam_games.js';
 import { createBus } from '../bus.js';
 import { mountModule, getManifest } from '../module.js';
 import { verbTarget, verbTopic, MENU_TAB_IDS } from '../actions.js';
@@ -175,7 +176,8 @@ try {
     for (const category of [...CATEGORY_IDS, '', null]) {
       for (const use of [...USE_FILTERS.map((u) => u.id), '']) {
         for (const query of ['', 'game', 'look at', 'zzz', 'Photos PEOPLE']) {
-          const a = oldFilter(items, { category, use, query }).map((i) => i.key);
+          // (2026-12-25, row 2.767) With nothing typed, the jam's mini games are in the Game jam and not in this list; typed for, they are found.
+          const a = oldFilter(items, { category, use, query }).filter((i) => query || !inJam(i.type)).map((i) => i.key);
           const b = filterItems(items, { category, use, query }).map((i) => i.key);
           // (2026-12-13) The search forgives now (sort_filter.js matchesQuery): everything found before is still found,
           // in the same order; anything more is a near spelling ("photos" finding a "photo").
