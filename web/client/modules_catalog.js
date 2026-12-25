@@ -1308,8 +1308,8 @@ export const CATALOG = [
     use: 'answer',
     lead: 'Four statues, four lights, and a little door that opens when they all look the right way.',
     needs: 'Nothing. The room and the sounds are built in.',
-    why: 'One switch can play: a ring moves from statue to statue, and a press turns the ringed one. There is no timer and '
-      + 'nothing to lose, and a hint comes if it is wanted.',
+    why: 'Tap a statue to turn it. If you step through things with a switch, a ring moves round and one press is enough. No timer, '
+      + 'nothing to lose, and a hint if it is wanted.',
   },
   // row 2.767 (2026-12-24): from the game jam.
   {

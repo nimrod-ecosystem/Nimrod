@@ -2,15 +2,19 @@
 //
 // The puzzles are data (../puzzle.js, ../escape_rooms.js); this draws one and passes presses to it. The first room is the
 // four statues: turn each until its light hits the ball in the middle, and a little door in the wall opens.
-//   * ONE PRESS IS ENOUGH: a ring moves from statue to statue by itself (control_walk.js, the site's one walk), and a press
-//     turns the ringed one. It stays on a statue that was just turned, so pressing again turns it again. With two buttons
-//     the ring can be moved by hand instead (`light: 'hand'`). A click or a touch on a statue turns that one.
-//   * NO TIMER AND NO WAY TO LOSE. A hint comes after HINT_PASSES passes with no new light on the ball.
+//   * CLICK OR TAP A STATUE and it turns. That is the whole game for most people, and nothing moves by itself (Mike,
+//     2026-12-25: scanning stays off unless it is on in the person's own settings).
+//   * WHEN THEIR SETTINGS SAY STEP THROUGH (`ctx.chooseMode`, "How you choose things"), one press is enough: a ring moves
+//     from statue to statue by itself (control_walk.js, the site's one walk) and a press anywhere turns the ringed one. It
+//     stays on a statue that was just turned. With two buttons the ring can be moved by hand instead (`light: 'hand'`).
+//   * NO TIMER AND NO WAY TO LOSE. A hint comes after HINT_TURNS turns or HINT_PASSES passes with no new light on the ball.
 //   * NOBODY PRESSING: after `idleMs` it rests, dimmed. Any press wakes it, and that press only wakes it.
 //   * WHEN IT OPENS it stays open until a press starts it again, mixed up afresh. For OPEN_HOLD_MS a press does nothing, so
 //     somebody still pressing does not miss the door.
 //   * THE LIGHT IS ONLY A PICTURE, as it would be on a table: the puzzle knows where each statue stands and nothing else.
 import { registerModule } from '../module.js';
+import { SYSTEM_TOPICS } from '../actions.js';
+import { chooseModeOf } from '../settings_fields.js';
 import { createGameTones } from '../game_tones.js';
 import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
   ensureStartStyle, startOverlayHtml } from '../game_start.js';
@@ -27,12 +31,13 @@ export const VERBS = Object.freeze({
 export const VOICE = Object.freeze({ turn: 'select', press: 'select', next: 'next', pause: 'pause', resume: 'play', ...START_VOICE });
 
 export const HINT_PASSES = 2;        // two whole passes with nothing gained: every statue has been offered twice
+export const HINT_TURNS = 14;        // two whole turns of a statue (7 places each) and still nothing new
 export const OPEN_HOLD_MS = 1500;    // long enough that a run of presses ends before the next go starts
 export const DEFAULTS = Object.freeze({
   autostart: false,
   autostartAlone: 'same',
   room: ROOMS[0].id,
-  light: 'auto',      // one switch can play it as it comes; 'hand' is for somebody with two buttons
+  light: 'auto',      // only with step through on: one switch can play it; 'hand' is for somebody with two buttons
   lightMs: 3000,      // 3 s on each: time to look along its light and decide. Four statues are 12 s round
   stay: false,        // off: a real statue on a knob does not lock. On is kinder to somebody who presses once too often
   hint: true,
@@ -43,15 +48,15 @@ const SETTINGS = [
   { key: 'room', label: 'Which room', kind: 'choice', default: DEFAULTS.room, level: 'essential',
     options: ROOMS.map((r) => ({ value: r.id, label: r.title })) },
   ...autostartFields({ on: false }),
-  { key: 'light', label: 'How the ring moves', kind: 'choice', default: DEFAULTS.light, level: 'essential',
+  { key: 'light', label: 'How the ring moves, when you step through things', kind: 'choice', default: DEFAULTS.light, level: 'standard',
     options: [{ value: 'auto', label: 'By itself. A press turns the ringed one' },
       { value: 'hand', label: 'With next and previous, for two buttons' }] },
   { key: 'lightMs', label: 'The ring stays on each one for', kind: 'number', default: DEFAULTS.lightMs, min: 1000, max: 10000,
-    step: 500, displayScale: 1000, unit: 'seconds', unitOne: 'second', level: 'essential', note: 'Longer is easier. Nothing is lost by waiting.' },
+    step: 500, displayScale: 1000, unit: 'seconds', unitOne: 'second', level: 'standard', note: 'Longer is easier. Nothing is lost by waiting.' },
   { key: 'stay', label: 'When one is right', default: DEFAULTS.stay, level: 'standard',
     onLabel: 'It stays there, and the ring skips it', offLabel: 'It can still be turned, like a real one' },
   { key: 'hint', label: 'Hint', default: DEFAULTS.hint, level: 'standard',
-    onLabel: 'After the ring goes round twice with nothing new', offLabel: 'No hints' },
+    onLabel: 'After a while with nothing new', offLabel: 'No hints' },
   { key: 'idleMs', label: 'Rests by itself when nobody has pressed for', kind: 'number', default: DEFAULTS.idleMs, min: 15000,
     max: 600000, step: 15000, displayScale: 1000, unit: 'seconds', level: 'advanced' },
   { key: 'sounds', label: 'Sounds', default: DEFAULTS.sounds, level: 'standard', onLabel: 'On', offLabel: 'Off' },
@@ -109,6 +114,7 @@ const CSS = `
 .er-hole{fill:var(--surface, Canvas);stroke:var(--text-strong, currentColor);stroke-width:1}
 .er-door{fill:var(--text-soft, currentColor);stroke:var(--surface, Canvas);stroke-width:.8}
 .er-key{fill:none;stroke:var(--accent);stroke-width:1.8}
+.er > .er-gear{position:absolute;top:.4rem;right:.4rem;z-index:5;min-width:44px;min-height:44px;padding:0;font-size:1.4rem}
 .er-st{position:absolute;width:14%;aspect-ratio:1;translate:-50% -50%;padding:0;border:0;border-radius:50%;background:none;color:inherit;
   cursor:pointer;touch-action:manipulation}
 .er-st svg{display:block;width:100%;height:100%;overflow:visible}
@@ -131,7 +137,7 @@ function ensureStyle(doc) {
 registerModule(
   { type: GAME, title: TITLE, core: 'new', routesSound: true,
     description: 'Puzzle rooms to look at and work out. In the first, four statues each hold a light: turn them until a little '
-      + 'door opens. One press turns the ringed statue. There is no timer, and nothing can be lost.',
+      + 'door opens. Click or tap a statue to turn it. There is no timer, and nothing can be lost.',
     dependsOn: 'local', importance: 'optional', settings: SETTINGS, voice: VOICE },
   (ctx) => {
     const { mount, bus, state } = ctx;
@@ -144,14 +150,18 @@ registerModule(
 
     let cfg = { ...DEFAULTS }, room = null, at = 0, go = null;
     let phase = 'waiting';                       // waiting (for Start) | on | paused | resting
-    let hidden = false, dead = false, armed = false, line = '', passes = 0, hinted = false;
+    let hidden = false, dead = false, armed = false, line = '', passes = 0, turns = 0, hinted = false;
     let ringAt = 0, pressAt = 0, openedAt = 0, timer = null;
     let root = null, floor = null, say = null, startEl = null, walk = null, tones = null;
     const puzzle = () => room.puzzles[at];
+    /** Is stepping through things on, in this person's own settings? Read each time, so a change counts at once. */
+    const stepping = () => {
+      try { return chooseModeOf(typeof ctx.chooseMode === 'function' ? ctx.chooseMode() : ctx.chooseMode) === 'step'; } catch { return false; }
+    };
     const lightFirst = () => walk.light(walk.stops()[0]);
 
     // ---- time: one timer, for the ring's next move or the rest, whichever comes first --------------------------------
-    const ringMoves = () => cfg.light === 'auto' && !go.solved;
+    const ringMoves = () => stepping() && cfg.light === 'auto' && !go.solved;
     function schedule() {
       if (timer != null) { clearT(timer); timer = null; }
       if (dead || hidden || phase !== 'on') return;
@@ -168,13 +178,19 @@ registerModule(
       const to = stops.indexOf(d > 0 ? walk.next() : walk.prev());
       ringAt = now();
       if (was >= 0 && (d > 0 ? to <= was : to >= was)) passes += 1;
-      if (cfg.hint && !hinted && passes >= HINT_PASSES && puzzle().hint) { hinted = true; line = puzzle().hint; }
+      if (hintDue()) line = puzzle().hint;
+    }
+    /** True once, when enough has been tried with nothing gained. */
+    function hintDue() {
+      if (!cfg.hint || hinted || !puzzle().hint || (passes < HINT_PASSES && turns < HINT_TURNS)) return false;
+      hinted = true;
+      return true;
     }
 
     // ---- playing ---------------------------------------------------------------------------------------------------
-    function fresh() { go = startPuzzle(puzzle(), rand); line = puzzle().story; passes = 0; hinted = false; }
+    function fresh() { go = startPuzzle(puzzle(), rand); line = puzzle().story; passes = 0; turns = 0; hinted = false; }
     /** The next puzzle of the room, or the first one again. */
-    function nextGo() { at = (at + 1) % room.puzzles.length; fresh(); draw(); lightFirst(); ringAt = now(); }
+    function nextGo() { at = (at + 1) % room.puzzles.length; fresh(); draw(); if (stepping()) lightFirst(); else walk.clear(); ringAt = now(); }
     /** A press that starts or wakes it does only that. True when it did. */
     function woke() {
       const was = phase;
@@ -183,7 +199,7 @@ registerModule(
       plays.active();
       if (was === 'on') return false;
       ringAt = now();
-      if (!walk.current()) lightFirst();
+      if (stepping() && !walk.current()) lightFirst();
       return true;
     }
     function turn(id, d) {
@@ -192,12 +208,14 @@ registerModule(
       if (cfg.stay && isRight(input, go)) return;
       const events = turnBy(p, go, id, d);
       ringAt = now();
-      if (events.includes('right')) { passes = 0; hinted = false; }
+      turns += 1;
+      if (events.includes('right')) { passes = 0; turns = 0; hinted = false; }
       if (go.solved) { openedAt = now(); line = `${p.prize.say} Press to play again.`; } else {
         const { hits } = lightFrom(p, go, input);
         line = `${input.label}: facing ${wayOf(facing(input, go))}. ${hits === 'ball'
           ? `Its light is on the ball: ${rightCount(p, go)} of ${p.inputs.length}.`
           : `Its light is on ${hits === 'statue' ? 'another statue' : 'the wall'}.`}`;
+        if (hintDue()) line = p.hint;
       }
       sound(['solved', 'right', 'move'].find((e) => events.includes(e)));
     }
@@ -211,12 +229,13 @@ registerModule(
       tones.setActive(phase === 'on' && !hidden && !!cfg.sounds);
       draw();
       // `stay`: the ring does not wait on a statue that no longer turns.
-      if (phase === 'on' && !go.solved && !walk.stops().includes(walk.current())) { walk.next(); ringAt = now(); }
+      if (phase === 'on' && !go.solved && walk.current() && !walk.stops().includes(walk.current())) { walk.next(); ringAt = now(); }
       schedule();
     }
 
     const act = (fn) => { if (dead) return; if (!woke()) fn(); after(); };
-    const press = (d = 1) => act(() => turn(walk.current().dataset.st, d));
+    // A switch's press. With nothing ringed (no stepping yet) the first one only shows the ring.
+    const press = (d = 1) => act(() => { const b = walk.current(); if (b || go.solved) turn(b?.dataset.st, d); else lightFirst(); });
     const step = (d) => act(() => { if (!go.solved) moveRing(d); });
     function pause() { if (dead || phase === 'waiting' || phase === 'paused') return; phase = 'paused'; plays.pause(); after(); }
     function resume() { if (!dead && phase !== 'on') { woke(); after(); } }
@@ -225,11 +244,20 @@ registerModule(
     const statueAt = (e) => e.target.closest?.('[data-st]') || null;
     function onClick(e) {
       const b = statueAt(e);
-      if (b) act(() => { walk.light(b); turn(b.dataset.st, 1); }); else press();
+      if (e.target.closest?.('[data-er-settings]')) { openSettings(); return; }
+      if (b) act(() => { if (walk.current()) walk.light(b); turn(b.dataset.st, 1); });
+      // A tap that missed the statues: the one press of somebody stepping through; for anybody else it only starts, wakes or goes on.
+      else if (stepping() || phase !== 'on' || go.solved) press();
+    }
+    function openSettings() {
+      let opened = false;
+      pause();
+      try { bus.publish(SYSTEM_TOPICS.settings, { from: GAME, claim() { opened = true; } }); } catch (err) { console.error(`${GAME}: settings`, err); }
+      if (!opened) say.textContent = 'There is no settings menu on this page.';
     }
     function onFocus(e) {
       const b = statueAt(e);
-      if (b && phase === 'on' && !go.solved && walk.stops().includes(b)) { walk.light(b); ringAt = now(); schedule(); }
+      if (b && phase === 'on' && !go.solved && walk.current() && walk.stops().includes(b)) { walk.light(b); ringAt = now(); schedule(); }
     }
     function onKey(e) {
       if (dead || e.repeat) return;
@@ -298,6 +326,7 @@ registerModule(
         const doc = mount.ownerDocument;
         ensureStartStyle(doc); ensureStyle(doc);
         mount.innerHTML = `<div class="er gs-host" tabindex="0" aria-label="${TITLE}"><div class="er-cell"><div class="er-floor" role="group"></div></div>`
+          + '<button type="button" class="wg-btn er-gear" data-er-settings aria-label="Settings" title="Settings">⚙</button>'
           + `<div class="er-bar"><p class="er-say" role="status" aria-live="polite"></p></div><div data-start-host>${startOverlayHtml({ note: false })}</div></div>`;
         [root, floor, say, startEl] = ['.er', '.er-floor', '.er-say', '[data-start-host]'].map((s) => mount.querySelector(s));
         tones = createGameTones({ audio: ctx.audio || null, audioId: `${GAME}:${ctx.instanceId || 'x'}`, volume: 0.5,

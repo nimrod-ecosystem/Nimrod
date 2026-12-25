@@ -27,14 +27,14 @@ import { mountModule, getManifest } from '../module.js';
 import { auditFields } from '../settings_audit.js';
 import { fieldsFor } from '../settings_fields.js';
 import { createBus } from '../bus.js';
-import { MODULE_VERBS } from '../actions.js';
+import { MODULE_VERBS, SYSTEM_TOPICS } from '../actions.js';
 import { CATALOG } from '../modules_catalog.js';
 import { HEALTH_EXPECT } from '../health.js';
 import { createFakeAudioContext } from '../game_tones.js';
 import { PLAY_STATE_TOPIC } from '../game_start.js';
 import { readPuzzle, readRoom, startPuzzle, turnBy, putAt, isRight, rightCount, readingToPlace } from '../puzzle.js';
 import { ROOMS, roomById } from '../escape_rooms.js';
-import { GAME, VERBS, DEFAULTS, OPEN_HOLD_MS, lightFrom } from '../modules/escape_room.js';
+import { GAME, VERBS, DEFAULTS, HINT_TURNS, OPEN_HOLD_MS, lightFrom } from '../modules/escape_room.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -65,20 +65,20 @@ function fakeTime() {
   };
 }
 let n = 0;
-function rig({ saved = {}, host = null, rand = () => 0 } = {}) {
+function rig({ saved = {}, host = null, rand = () => 0, mode = 'step' } = {}) {
   const el = host || document.createElement('div');
   if (!host) { el.style.cssText = 'position:relative;width:900px;height:560px'; document.getElementById('host').append(el); }
   const bus = createBus(), time = fakeTime(), plays = [], subs = [];
-  let row = copy(saved);
+  let row = copy(saved), choose = mode;
   const state = { get: () => copy(row), set(p) { row = { ...row, ...p }; subs.forEach((f) => f(copy(row))); }, subscribe(f) { subs.push(f); return () => {}; } };
   bus.subscribe(PLAY_STATE_TOPIC, (p) => plays.push(p));
   const inst = mountModule(GAME, { mount: el, bus, state, personId: null, instanceId: `er-${++n}`, clock: { now: time.now }, setTimer: time.setTimer,
-    clearTimer: time.clearTimer, reducedMotion: true, rand, makeAudioContext: createFakeAudioContext });
+    clearTimer: time.clearTimer, reducedMotion: true, rand, chooseMode: () => choose, makeAudioContext: createFakeAudioContext });
   inst.init();
   const p = () => inst.impl.__probe();
   const say = (word) => bus.publish(`${GAME}/${word}`, {});
   const press = () => say('select');
-  return { el, bus, time, plays, state, inst, p, say, press, line: () => el.querySelector('.er-say').textContent,
+  return { el, bus, time, plays, state, inst, p, say, press, choose: (m) => { choose = m; }, line: () => el.querySelector('.er-say').textContent,
     st: (id) => el.querySelector(`[data-st="${id}"]`),
     // One switch and the clock, nothing else: wait for the ring, then press until the statue is right.
     solve() {
@@ -138,7 +138,59 @@ try {
     check('*** four knobs at the right readings open it ***', go.solved && last.includes('solved'));
   }
 
-  section('the panel on one switch');
+  section('click or tap, with stepping through off (the default for everybody)');
+  {
+    const r = rig({ mode: 'point' });
+    r.el.querySelector('[data-start]').click();
+    r.time.tick(60000);
+    check('*** nothing is ringed and nothing moves by itself ***', r.p().phase === 'on' && r.p().ring === null && !r.el.querySelector('.is-scan') && r.p().go.moves === 0);
+    r.el.querySelector('.er-cell').click();
+    check('a tap that misses the statues turns nothing', r.p().go.moves === 0 && r.p().ring === null);
+    for (let k = 0; k < HINT_TURNS; k++) r.st('top_left').click();
+    check('a tap turns that statue, and rings nothing', r.p().go.moves === HINT_TURNS && r.p().ring === null);
+    const g = rig({ mode: 'point' });
+    g.press();
+    const i0 = g.p().puzzle.inputs[0];
+    while (!isRight(i0, g.p().go)) g.st(i0.id).click();
+    g.st('top_right').click();
+    let hinted = 0;
+    for (let k = 0; k < HINT_TURNS * 2; k++) { if (isRight(g.p().puzzle.inputs[1], { places: { ...g.p().go.places, top_right: (g.p().go.places.top_right + 1) % 7 } })) g.st('top_right').click(); g.st('top_right').click(); if (/^A hint/.test(g.line())) hinted++; }
+    check('the hint comes at most once until something new is right', hinted <= 1, String(hinted));
+    g.done();
+    for (const i of r.p().puzzle.inputs) for (let k = 0; k < 8 && !isRight(i, r.p().go); k++) r.st(i.id).click();
+    check('*** taps alone open the room ***', r.p().go.solved && r.p().ring === null);
+    r.time.tick(OPEN_HOLD_MS + 100); r.el.querySelector('.er-cell').click();
+    check('a tap anywhere starts it again, still with no ring', !r.p().go.solved && r.p().ring === null);
+    r.press();
+    check('a switch pressed anyway shows the ring first', r.p().ring === 'top_left' && r.p().go.moves === 0);
+    r.time.tick(60000);
+    check('... and the ring stays where it is', r.p().ring === 'top_left');
+    r.choose('step'); r.press(); r.time.tick(DEFAULTS.lightMs);
+    check('stepping turned on part way through counts at once', r.p().ring === 'top_right');
+    r.done();
+    const none = rig({});
+    none.choose(undefined); none.press(); none.time.tick(30000);
+    check('a page that says nothing about it is click or tap', none.p().ring === null);
+    none.done();
+  }
+
+  section('the way to Settings');
+  {
+    const r = rig({ mode: 'point' }), gear = r.el.querySelector('[data-er-settings]'), box = gear.getBoundingClientRect();
+    let asks = 0;
+    gear.click();
+    check('with no menu on the page it says so', /no settings menu/.test(r.line()) && r.p().phase === 'waiting');
+    r.press();
+    r.bus.subscribe(SYSTEM_TOPICS.settings, (m) => { asks++; m.claim?.(); });
+    gear.click();
+    check('*** it asks the screen for its settings, once, and pauses ***', asks === 1 && r.p().phase === 'paused' && r.p().go.moves === 0);
+    check('it is a named button, big enough to tap', gear.getAttribute('aria-label') === 'Settings' && box.width >= 44 && box.height >= 44, `${box.width} ${box.height}`);
+    const over = r.p().puzzle.inputs.some((i) => { const b = r.st(i.id).getBoundingClientRect(); return b.right > box.left && b.top < box.bottom && b.left < box.right && b.bottom > box.top; });
+    check('it covers no statue', !over);
+    r.done();
+  }
+
+  section('the panel on one switch, with stepping through on');
   {
     const r = rig({ host: document.getElementById('show') });
     check('it waits for Start, with nothing timed', r.p().phase === 'waiting' && r.time.pending() === 0 && r.plays.at(-1)?.playing === false && !r.el.querySelector('[data-start-host]').hidden);
