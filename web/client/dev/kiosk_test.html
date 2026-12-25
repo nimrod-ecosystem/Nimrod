@@ -574,8 +574,10 @@ const toTab = (m, id) => {
       // every room's screen. One more of the old rows (77); the panel's lap is unchanged.)
       // (2026-12-13, note JJ 5, DELIBERATELY: "Do not disturb: when this screen's person is asked" (large / corner /
       // follow the notifications), at "The usual". One more of the old rows (78); the panel's lap is unchanged.)
-      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 16 stops (was every row: 78) ***',
-        lapStops.length === 16 && oldStops.length === 78 && oldStops.some((i) => i.id === 'ck:ckUrl') && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
+      // (row 2.781, 2026-12-24, DELIBERATELY: "This panel's theme" on the panel's own tab, one more stop in the lap (17) and before
+      // Home (15); with "Keep this theme on this dashboard" and "Theme for the whole account" on the Theme tab, three old rows (81).)
+      check('*** the one-switch walk, DELIBERATELY changed: one lap of the panel’s tab is 17 stops (was every row: 81) ***',
+        lapStops.length === 17 && oldStops.length === 81 && lapStops.includes('set:instanceTheme') && oldStops.some((i) => i.id === 'ck:ckUrl') && lapStops.includes('set:__settingsFrom') && !lapStops.includes('setup-save-as')
         && oldStops.some((i) => i.id === 'set:dndCalls') && oldStops.some((i) => i.id === 'set:dndRing')
         && oldStops.some((i) => i.id === 'set:dndPicture') /* the Do not disturb picture */
         && oldStops.some((i) => i.id === 'set:nightTheme') /* after dark, another theme */
@@ -624,7 +626,7 @@ const toTab = (m, id) => {
       kiosk.menu.close(); await press('Escape');
       const homeAt = (() => { for (let i = 0; i < 40; i += 1) { if (kiosk.menu.focusId() === 'home') return i; kiosk.menu.next(); } return -1; })();
       // (row 2.189, 2026-11-26, DELIBERATELY: the panel's "settings: Shared / Just this panel" row is one more before it. 14.)
-      check('...and Home is 14 presses from where the menu opens (was 25; the search row and the shared-settings row are two of them)', homeAt === 14, String(homeAt));
+      check('...and Home is 15 presses from where the menu opens (was 25; the search row and the shared-settings row are two of them)', homeAt === 15, String(homeAt));
       {
         // backup source (2026-10-08): the screen's one row for every panel's backup, beside "Your own folders".
         const all = kiosk.menu.items();

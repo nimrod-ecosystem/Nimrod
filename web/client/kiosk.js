@@ -236,10 +236,17 @@ import { historyPage, HISTORY_ITEMS, HISTORY_PAGE } from './history_page.js';
 import { applyZoomFocus, ZOOM_FOCUS_FIELD } from './zoom_focus.js';
 import { createPanelRing, PANEL_RING_FIELD } from './panel_ring.js';   // panel ring
 import { createAvatarCache, avatarHtml, avatarMotionContext, AVATAR_MOTION_FIELD, OTHERS_AVATAR_FIELDS } from './avatar_display.js';
+import { createPanelThemes, PANEL_THEME_KEY, panelThemeOf } from './panel_theme.js';   // (row 2.781) one panel's own theme
+import { openAccountLook } from './person_look.js';
+import { ACCESS_THEMES } from './page_sections.js';
+import { wantsMoreContrast } from './their_theme.js';
 import { mountSettings, resolveLevel, levelFieldItems, createLocalRow, LEVEL_ORDER } from './settings.js';
 // The order the LOOK (theme, panel backgrounds, panel spacing) is resolved in: the person this screen is for first
 // (row 2.164, Mike 2026-11-02), then the nearest level set. Argued where it is used (shownPanelSurface).
-export const LOOK_ORDER = Object.freeze(['person', 'dashboard', 'screen', 'device']);
+// (row 2.781) The account last: what everybody on the login sees until they, or a screen, choose another.
+export const LOOK_ORDER = Object.freeze(['person', 'dashboard', 'screen', 'device', 'account']);
+/** (row 2.781) On a dashboard's row: it keeps its own theme, whoever is looking (`keptTheme`). */
+export const THEME_KEEP_KEY = 'themeKeep';
 
 // *** THE BAR'S SIZE (Mike, 2026-11-08: "I need a way to resize the transport bar. It looks very small on the TV."). ***
 // One number for both bars (the plain `.k-controls` and a placed `.tb-bar`), as a CSS zoom (kiosk.css), so the buttons,
@@ -1039,6 +1046,7 @@ export async function mountKiosk(root, {
     // (2026-10-05: `paintedTheme`, not THEMES[resolved] -- the same theme, plus what "With the seasons"
     // adds to it while it falls back, e.g. Halloween's cat on Night. See theme.js.)
     syncScene(kioskEl, paintedTheme(id), { flashLimit: flashLimitNow, fade, motion, sceneSettings });
+    panelThemes.repaint();
     // The mixer's "sounds like: match the scene" follows the scene the screen is actually showing.
     soundScene = THEMES[resolved]?.scene || null;
     try { mixer?.setScene(soundScene); } catch (err) { console.error('kiosk: mixer scene', err); }
@@ -2491,6 +2499,16 @@ export async function mountKiosk(root, {
     if (moved) for (const fn of [...pickWatchers]) { try { fn(pickedPanels.get()); } catch (err) { console.error('kiosk: picked panel', err); } }
   }
 
+  // THE PANELS THAT WEAR A THEME OF THEIR OWN (row 2.781; panel_theme.js), told what this screen allows at every paint. In a
+  // try, each: early in boot some of these do not exist yet, and then a panel gets the plain answer and is painted again.
+  const panelThemes = createPanelThemes({ env: () => {
+    let motion = 'gentle', sceneSettings, contrast = false, surface = PANEL_SURFACE_DEFAULT;
+    try { motion = sceneMotion(); } catch { /* not yet */ }
+    try { sceneSettings = sceneSettingsFrom(sceneRow()); } catch { sceneSettings = sceneSettingsFrom({}); }
+    try { contrast = contrastFirst(); } catch { /* not yet */ }
+    try { surface = shownPanelSurface(settings.get()); } catch { /* not yet */ }
+    return { motion, sceneSettings, contrast, surface, flashLimit: flashLimitNow };
+  } });
   const childCtx = (mod) => ({
     bus, user, profileId,
     // Where this person's history is kept (above): plays.js `panelPlays` copies through it.
@@ -2500,7 +2518,7 @@ export async function mountKiosk(root, {
     // of the menu's handle drawn into `host` (`settingsMenuFor`): the same rows, tabs, levels and pages as ⚙.
     settingsMenu: (host, opts = {}) => menuReady.then(() => settingsMenuFor(host, opts || {})),
     // The panel somebody is working on (row 2.748; `notePicked`): { get() -> { id, type, title } | null, on(fn) -> off }.
-    pickedPanel: pickedPanels,
+    pickedPanel: pickedPanels, panelThemes,
     // (row 2.95) A panel whose own menu rows changed by themselves (YouTube's search answer landing, a while after
     // the press) asks for a repaint: the open ⚙ menu and every Settings panel show it. Nothing when none is open.
     menuChanged: () => { try { syncFrom(); } catch { /* the menu is not up yet */ } },
@@ -2911,6 +2929,7 @@ export async function mountKiosk(root, {
     // THIS PANEL'S DRIVEN SIZE, TURN, COLOUR AND MOVE (panel_drive.js, row 2.62): only ever set by an automation
     // rule (an overlay on the wrapped `state`), applied to this panel's box on top of wherever it was placed.
     const offDrive = watchPanelDrive(host, state);
+    const offTheme = panelThemes.watch(host, state);   // THIS PANEL'S OWN THEME (panel_theme.js, row 2.781)
     instance.init();
     // A GAME THAT CAN FLASH says so over itself, once (row 2.124; flash_warning.js: a banner that goes by itself).
     try {
@@ -2930,7 +2949,7 @@ export async function mountKiosk(root, {
         try { t = (instance.impl || instance)?.titleNow?.() || ''; } catch { t = ''; }
         return typeof t === 'string' && t.trim() ? t : instance.manifest.title;
       },
-      el: host, offSound, offDrive,
+      el: host, offSound, offDrive, offTheme,
       ...(mod.stateKey ? { stateKey: mod.stateKey } : {}) };
   }
   function destroyRec(rec) {
@@ -2938,6 +2957,7 @@ export async function mountKiosk(root, {
     try { rec.instance.destroy(); } catch { /* noop */ }
     try { rec.offSound?.(); } catch { /* noop */ }
     try { rec.offDrive?.(); } catch { /* noop */ }
+    try { rec.offTheme?.(); } catch { /* noop */ }
     rec.state.destroy?.(); rec.events.destroy?.();
   }
 
@@ -3298,6 +3318,7 @@ export async function mountKiosk(root, {
   // person's choice is the one showing, so a pick made at the screen that does not show is explained, not a mystery.
   /** "chosen for the person this screen is for" when the person's choice of `key` is the one showing, else undefined. */
   function personLookNote(key) {
+    if (key === 'theme' && keptTheme()) return 'kept on this dashboard; a pick here changes it for this dashboard only';
     const p = levelLayers().person;
     const v = p && p[key];
     if (v === undefined || v === null || v === '') return undefined;
@@ -3320,6 +3341,8 @@ export async function mountKiosk(root, {
   // written where they came from: a dashboard is often made around its theme.
   const lookRow = () => (embedded ? personLook : (personRow ? personInputs : null));
   function lookWrite(key, value) {
+    // (row 2.781) A dashboard that keeps its theme: a pick here is that dashboard's, or it would not show.
+    if (key === 'theme' && keptTheme()) { themeDoc().set({ theme: value }); return; }
     const from = resolveLevel(key, levelLayers(), { from: 'person', order: LOOK_ORDER }).at;
     const mine = lookRow();
     if ((from === 'person' || key === 'panelSurface') && typeof mine?.set === 'function') {
@@ -3396,7 +3419,30 @@ export async function mountKiosk(root, {
   // (2026-10-07) NOBODY PICKED AT ANY LEVEL: "Best for this device" (theme_default.js) -- a moving theme where this
   // device looks able and nothing asks for less movement, the Nimrod theme everywhere else. Not on an embed: an embed
   // that never picked keeps the page around it (`applyKioskTheme` below).
+  // *** "KEEP THIS THEME HERE" (row 2.781; Mike, 2026-12-25: "maybe make everything in this dashboard always this theme"). ***
+  // The person's own theme comes first (row 2.164), so a theme picked for one dashboard did not show once they had one.
+  // `themeKeep` on the dashboard's row says this one is meant to stay. A MARK OF ITS OWN and not "a dashboard's theme wins
+  // again": ready-made dashboards store a theme when they are made, and nobody chose those. Nothing saved changes until
+  // somebody turns it on, and turning it on keeps the theme showing at that moment, which is what the words say.
+  /** Does somebody here need High contrast, or a browser that asks for it? It wins over a kept theme and a panel's own. */
+  function contrastFirst() {
+    const own = resolveLevel('theme', levelLayers(), { from: 'person', order: LOOK_ORDER }).value;
+    return ACCESS_THEMES.includes(own) || wantsMoreContrast();
+  }
+  function keptTheme() {
+    let row;
+    try { row = themeDoc().get() || {}; } catch { return null; }
+    return row[THEME_KEEP_KEY] === true && row.theme && !contrastFirst() ? row.theme : null;
+  }
+  function setThemeKeep(on) {
+    const now = shownTheme();
+    themeDoc().set(on ? { [THEME_KEEP_KEY]: true, ...(now ? { theme: now } : {}) } : { [THEME_KEEP_KEY]: null });
+    try { syncShownTheme(); menu.refresh(); } catch { /* the settings subscribe re-applies it too */ }
+  }
   function shownTheme() {
+    // (row 2.781) A dashboard told to keep its theme, before anybody's own.
+    const kept = keptTheme();
+    if (kept) return kept;
     // (row 2.164) the person's own choice first (LOOK_ORDER, above), then the nearest one set.
     const v = resolveLevel('theme', levelLayers(), { from: 'person', order: LOOK_ORDER }).value;
     return v ?? (embedded ? undefined : DEVICE_THEME);
@@ -3426,7 +3472,19 @@ export async function mountKiosk(root, {
     if (deviceRow) L.device = deviceRow.get();
     if (!embedded && personRow) L.person = personRow;
     else if (embedded && personLook) L.person = personLook.get() || {};
+    try { L.account = accountLook?.get?.() || {}; } catch { L.account = {}; }
     return L;
+  }
+  // (row 2.781) The account's own look, when somebody is signed in. An embed's comes with the person's (person_look.js), a try's too.
+  let accountLook = null, offAccountLook = null;
+  function openAccount() {
+    accountLook = embedded ? personLook?.account || null : makeState ? null : openAccountLook({ profiles, user, push });
+    if (!accountLook) return;
+    offAccountLook = accountLook.subscribe?.(() => {
+      if (torn) return;
+      try { syncShownTheme(); menu?.refresh?.(); } catch { /* no menu yet */ }
+    }) || null;
+    if (!embedded) { accountLook.load?.().catch?.(() => {}); accountLook.startPolling?.(); }
   }
   function levelsHere() {
     return [...(dashDistinct() ? ['dashboard'] : []), 'screen', ...(deviceRow ? ['device'] : []),
@@ -3445,6 +3503,7 @@ export async function mountKiosk(root, {
     applyKioskTheme(id);
   }
   await settings.load().catch(() => {});
+  try { openAccount(); } catch (err) { console.error('kiosk: the account’s look', err); }
   if (embedded && personLook) {
     offPersonLook = personLook.subscribe?.(() => { if (torn) return; try { syncShownTheme(); } catch (err) { console.error('kiosk: the main look', err); } }) || null;
   }
@@ -5248,10 +5307,13 @@ export async function mountKiosk(root, {
   const SCREEN_WHO_IDS = new Set(['conversation', 'who-pick', 'who-none', 'screen-players', ...PLAY_AS_FIELDS.map((f) => `set:${f.key}`),
     ...VOICE_OPEN_FIELDS.map((f) => `set:${f.key}`), 'set:booksOpen']);
   const CHOICE_ROW_IDS = new Set([`set:${CHOOSE_MODE_KEY}`, `set:${BAR_SCAN_FIELD.key}`, `set:${BETA_KEY}`]);
+  const ACCOUNT_THEME_ID = 'account:theme';   // (row 2.781)
   const LEVEL_LOOK_IDS = new Set(['set:theme', 'set:panelSurface']);
   const LOOK_ROW_IDS = new Set([...LEVEL_LOOK_IDS, 'set:panelGap', ...SCENE_KEYS.map((k) => `set:${k}`)]);
   function rowScope(slot, it) {
     const id = String(it.id || '');
+    if (id === ACCOUNT_THEME_ID) return 'account';
+    if (id === `set:${THEME_KEEP_KEY}`) return dashDistinct() ? 'dashboard' : 'screen';
     if (slot === 'fields') {
       const lv = menuLevel();
       if (lv !== 'instance') return lv;
@@ -5273,7 +5335,7 @@ export async function mountKiosk(root, {
     if (ACCOUNT_ROW_IDS.has(id)) return 'account';
     if (PERSON_ROW_IDS.has(id)) return 'person';
     if (LOOK_ROW_IDS.has(id)) {   // `lookWrite`'s own rule
-      const from = resolveLevel(id.slice(4), levelLayers(), { from: 'person', order: LOOK_ORDER }).at;
+      const from = id === 'set:theme' && keptTheme() ? 'dashboard' : resolveLevel(id.slice(4), levelLayers(), { from: 'person', order: LOOK_ORDER }).at;
       if ((from === 'person' || id === 'set:panelSurface') && typeof lookRow()?.set === 'function') return 'person';
       return dashDistinct() ? 'dashboard' : 'screen';
     }
@@ -5347,6 +5409,31 @@ export async function mountKiosk(root, {
       return [...out, { kind: 'item', id: 'seasons-why', disabled: true, label: w.reason, hint: w.next }];
     } catch { return out; }
   };
+  // (row 2.781) A PANEL'S OWN THEME, on the panel and on "Every Photos". '' is "the theme around it": on one panel that is a
+  // real choice, for the one that should match the screen when every other of its kind does not.
+  const panelThemeField = (kind = false) => ({ key: PANEL_THEME_KEY, kind: 'choice', level: 'standard', preview: 'theme', default: '',
+    label: kind ? 'Theme for these panels' : 'This panel’s theme',
+    options: [...(kind ? [] : [{ value: '', label: 'The theme around it' }]), ...listThemes().map((t) => ({ value: t.id, label: t.label }))],
+    status: (() => { try { return contrastFirst() ? 'High contrast is on, and it comes first' : undefined; } catch { return undefined; } })() });
+  // The Theme tab's two rows under Theme: this dashboard keeps it, and the account's own. Neither at "Just the essentials".
+  function themeWhoRows() {
+    if (complexity() === 'essential' || (embedded && !realRow)) return [];
+    const at = { tab: 'theme', rank: 0 };
+    const kept = () => { try { return (themeDoc().get() || {})[THEME_KEEP_KEY] === true; } catch { return false; } };
+    const rows = fieldItems([normalizeField({ key: THEME_KEEP_KEY, label: 'Keep this theme on this dashboard', kind: 'toggle', level: 'standard',
+      default: false, onLabel: 'Yes', offLabel: 'No, follow whoever is looking' })], {
+      values: () => ({ [THEME_KEEP_KEY]: kept() }), level: complexity(), onStep: () => setThemeKeep(!kept()) });
+    if (accountLook) {
+      // Not a theme somebody made for themself: the others on the login do not have it.
+      rows.push(...levelFieldItems([{ key: 'theme', label: 'Theme for the whole account', kind: 'choice', level: 'standard', preview: 'theme',
+        default: DEVICE_THEME, options: listThemes().filter((t) => !THEMES[t.id]?.custom).map((t) => ({ value: t.id, label: t.label })) }], {
+        level: 'account', order: ['account'], layers: () => ({ account: accountLook.get() || {} }), complexity: complexity(),
+        labels: levelLabels(), idPrefix: 'account:', defaultLabel: 'the usual',
+        write: (k, v) => { accountLook.set({ [k]: v }); try { syncShownTheme(); } catch { /* its own subscribe re-applies it */ } } })
+        .map((it) => ({ ...it, hint: `${it.hint || ''} · seen by anyone who has not chosen their own` })));
+    }
+    return rows.map((it) => ({ ...it, ...at }));
+  }
   const LEVEL_LOOK_FIELDS = () => [
     // themes (2026-10-06): "Theme", not "Colours" (Mike: "Colours should change to theme"); the key is unchanged.
     // (2026-10-07) Each with its default, so the top level's "Following: the default — …" names what is in force:
@@ -5399,7 +5486,7 @@ export async function mountKiosk(root, {
       if (!rec) return [{ kind: 'item', id: 'level-none', disabled: true, label: 'No panel selected', ...t }];
       const name = panelName(rec);
       const sounds = makesSound({ instanceId: rec.id, audio, manifest: rec.instance.manifest });
-      const fields = [...typeFields(rec),
+      const fields = [...typeFields(rec), panelThemeField(true),
         ...(sounds ? [{ ...WHEN_HIDDEN_FIELD, default: whenHiddenDefault(rec.instance.manifest) }] : []),
         // (2026-12-10) the theme scene behind every panel of this module, while the theme on screen has one.
         ...((() => { try { return paintedTheme(shownTheme())?.scene; } catch { return false; } })() ? [sceneBehindField(rec.instance.manifest)] : [])];
@@ -6115,6 +6202,7 @@ export async function mountKiosk(root, {
       options: [{ value: '', label: 'Nothing (no quick swap)' }, ...quickSwapOptions()],
       note: '“⇄ Swap” on the bar (or a switch, a key, or “quick swap” said aloud) flips this panel between its own module '
         + 'and this one. Save the dashboard to keep the one showing.' },
+    panelThemeField(),
     { key: 'instancePanelSurface', label: 'This panel’s background', kind: 'choice', level: 'standard',
       default: 'default',
       options: [
@@ -8488,7 +8576,7 @@ export async function mountKiosk(root, {
       }).map((it) => {
         const [tab, rank] = SCREEN_FIELD_TABS[String(it.id || '').replace(/^set:/, '')] || ['screen', 0];
         return { ...it, tab, rank };
-      }).flatMap((it) => (it.id === 'set:theme' ? [it, ...seasonsWhyItems().map((w) => ({ ...w, tab: it.tab, rank: it.rank }))] : [it])),   // seasons
+      }).flatMap((it) => (it.id === 'set:theme' ? [it, ...seasonsWhyItems().map((w) => ({ ...w, tab: it.tab, rank: it.rank })), ...themeWhoRows()] : [it])),   // seasons; then who it is for (row 2.781)
       // MOVEMENT AND FLASHING (argued at MOTION_FIELDS): written to the screen's row, seen at once (the
       // settings subscribe applies zoom; the flash limit is read live by everything that repeats).
       ...(() => {
@@ -11614,7 +11702,8 @@ export async function mountKiosk(root, {
         // preview's one-shot layout, never an embed's).
         saveLayout: !embedded && !previewLayout,
         router: runtime.router, health, storage, embedded: !!embedded,
-        ...(embedded ? {} : {
+        // (row 2.781) On Home and the Modules page too: "every <module>" was set there and reached no panel there.
+        ...(embedded ? { wrapState: (_mid, st, type) => withTypeLayer(st, type) } : {
           makeState: stateForProfile, makeEvents: eventsForProfile,
           // 2026-10-04: a dashboard's own settings doc merges a refused write (view.js), with the same policy,
           // and a change that gave way is said on this screen's quiet line.
@@ -12042,7 +12131,7 @@ export async function mountKiosk(root, {
     // 2026-10-07 (the Modules page, library.html): the same menu-as-a-panel a Settings panel on this screen gets
     // (`ctx.settingsMenu`), for a Settings panel the hosting PAGE draws beside the kiosk. Same views, same sync.
     settingsMenu: (host, opts = {}) => menuReady.then(() => settingsMenuFor(host, opts || {})),
-    pickedPanel: pickedPanels,
+    pickedPanel: pickedPanels, panelThemes,
     effects: () => fxReal,
     soundScene: () => soundScene,
     listening: () => listening,
@@ -12199,6 +12288,7 @@ export async function mountKiosk(root, {
       // (note HZ 1) ...and the computer's voice goes to the next page in line.
       try { voiceLock?.destroy(); } catch { /* already gone */ } voiceLock = null; speechWantRow = null;
       try { offPersonLook?.(); } catch { /* already gone */ } offPersonLook = null;
+      try { offAccountLook?.(); if (!embedded) accountLook?.destroy?.(); } catch { /* already gone */ } accountLook = null;
       try { offEmbedVoice?.(); } catch { /* already gone */ } offEmbedVoice = null;
       try { enrolPanel?.close(); } catch { /* already gone */ } enrolPanel = null; enrolment = null;
       // A call hosted over the panels hangs up (its module tells the far end), and the notice goes.

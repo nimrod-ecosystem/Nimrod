@@ -263,6 +263,8 @@ export function createProfilesClient({ user, baseURL = '' }) {
     notifyGroupsURL: () => `${baseURL}/api/me/notify-groups`,
     // (2026-12-10) The account's speech checker (speech_checker.py): one row for the whole login, the same shape.
     speechCheckerURL: () => `${baseURL}/api/me/speech-checker`,
+    // (row 2.781) The account's own theme (account_look.py): one row for the whole login, the same shape.
+    accountLookURL: () => `${baseURL}/api/me/look`,
     // The account's screens (GET /api/screens): names and short ids, `this` on the one asking; never a secret.
     // `can_change`: false from a screen in a room (it may read, not change).
     screens: () => fetch(`${baseURL}/api/screens`, { headers: authHeaders(user) }).then(json),
