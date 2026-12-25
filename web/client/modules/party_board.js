@@ -115,10 +115,10 @@ const CSS = `
 .pb-setup{height:100%;overflow:auto;display:grid;align-content:safe center;justify-items:center;gap:.7rem;padding:1rem;text-align:center}
 .pb-setup h2{margin:0;font-size:clamp(24px,8cqmin,56px);color:var(--text-strong)}
 .pb-setup p{margin:0;max-width:34em}
-.pb-btn{min-height:max(48px,11cqmin);min-width:max(48px,11cqmin);padding:0 3.5cqmin;font-size:clamp(16px,5cqmin,62px);line-height:1;white-space:nowrap}
-/* Real dice: the six numbers, to press instead of saying one. 44px is the least a touch needs, and three then fit on a phone's board. */
+.pb-btn{min-width:max(48px,11cqmin);padding:2.6cqmin 3.5cqmin;font-size:clamp(16px,5cqmin,62px);line-height:1;white-space:nowrap}
+/* Real dice: the six numbers, to press instead of saying one, three to a row so they fit on a phone's board. */
 .pb-nums{display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;max-width:15rem}
-.pb-nums .pb-btn{min-width:44px;min-height:44px;padding:0;flex:0 0 30%;font-size:clamp(16px,4cqmin,28px)}
+.pb-nums .pb-btn{min-width:0;padding:0;flex:0 0 30%;font-size:clamp(16px,4cqmin,28px)}
 .pb-hear{margin:0;font-size:clamp(12px,calc(var(--w)*.03),20px);line-height:1.25}
 .pb-who{display:grid;gap:.5rem;width:min(100%,24rem)}
 .pb-who[data-many]{grid-template-columns:1fr 1fr;width:min(100%,40rem)}
