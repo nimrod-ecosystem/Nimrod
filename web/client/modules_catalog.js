@@ -466,6 +466,18 @@ export const CATALOG = [
     why: 'A window on the day outside, with the words next to every picture. A touch, or one press of '
       + 'a switch, reads it aloud. When the connection drops, it keeps the last weather it had and says how old it is.',
   },
+  // what_to_wear (game jam, round two, 2026-12-24): the Weather panel's reading, turned into clothes.
+  {
+    type: 'what_to_wear',
+    stage: 'beta',
+    title: 'What to wear', // title-casing the type would say "What To Wear"
+    group: 'comfort',
+    use: 'touch',
+    lead: 'Today’s weather, turned into clothes: what to put on, what to take, and why.',
+    needs: 'The Weather panel on the same screen, with its place set. Without one, it asks how it is outside, and somebody answers.',
+    why: 'A number does not say which coat. Somebody stands dressed for the day beside a short list, with your own reminders under '
+      + 'it, such as keys and phone. A touch, or one press of a switch, reads it aloud.',
+  },
   {
     type: 'pond',
     stage: 'beta',

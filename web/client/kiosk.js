@@ -384,6 +384,7 @@ import './modules/brickmosaic.js';     // registers 'brickmosaic' (brick games, 
 import './modules/fill_plate.js';      // registers 'fill_plate' (rows 2.699 and 2.713: a plate to cover, and its word games)
 import './modules/sortbricks.js';      // registers 'sortbricks' (brick games, 2026-10-10: Sort the bricks)
 import './modules/whoswho.js';         // registers 'whoswho' (Design's game ideas, 2026-10-12: Who's who)
+import './modules/what_to_wear.js';   // game jam, round two (2026-12-24): What to wear (what_to_wear)
 import './modules/dressup.js';         // registers 'dressup' (Design's game ideas, 2026-10-12: Dress-up)
 import './modules/town.js';            // registers 'town' (2026-10-12: the theme's town, its places opened and rearranged)
 import './modules/village.js';         // registers 'village' (2026-10-25: Design's castle and village, item 45)

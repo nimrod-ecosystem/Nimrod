@@ -136,6 +136,7 @@ export const HEALTH_EXPECT = {
   village:     { idle: true },   // village (2026-10-25): a picture; it redraws only when its settings or the hour's light change
   story:       { idle: true },   // story (2026-10-12): rests between stories, and on "The end" when that is chosen
   whoswho:     { idle: true },   // Design's game ideas (2026-10-12): Who's who waits for an answer; its light rests
+  what_to_wear: { idle: true },   // game jam, round two (2026-12-24): it rests until the weather changes or somebody presses
   dressup:     { idle: true },   // Design's game ideas (2026-10-12): Dress-up comes to rest when nobody presses
   karaoke:     { expectMs: 90 * 60 * 1000 },
   // Row 2.69, the Internet Archive: idle, argued. It may be showing a book, waiting at the end of an item ("At the end:

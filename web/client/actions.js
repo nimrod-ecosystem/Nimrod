@@ -925,6 +925,8 @@ export const MODULE_VERBS = {
   // back skips; play / pause start-or-resume and pause.
   whoswho:       { next: 'whoswho/next', prev: 'whoswho/prev', select: 'whoswho/select', back: 'whoswho/skip',
                    play: 'whoswho/resume', pause: 'whoswho/pause' },
+  // what_to_wear (game jam, round two, 2026-12-24): next / prev walk its buttons; select reads it aloud, or presses the lit one.
+  what_to_wear:  { next: 'what_to_wear/next', prev: 'what_to_wear/prev', select: 'what_to_wear/select' },
   // dressup (2026-10-12, Design's game ideas): Dress-up. select (and down, launch) puts the lit outfit on; next / prev (and
   // right / left) move the light; back and pause pause, play starts.
   dressup:       { select: 'dressup/select', next: 'dressup/next', prev: 'dressup/prev', back: 'dressup/back',

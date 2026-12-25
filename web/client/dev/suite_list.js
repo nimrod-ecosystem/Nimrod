@@ -259,6 +259,8 @@ export const SUITES = [
   'town', 'story',
   // Design's game ideas (2026-10-12): Who's who (which one is the Queen?) and Dress-up (put Jack in something warm).
   'whoswho', 'dressup',
+  // Game jam, round two (2026-12-24): What to wear (today's weather, turned into clothes).
+  'what_to_wear',
   // The QR encoder checked against a reference decoder.
   'qr_oracle',
   // Arrived on disk WHILE this list was being fixed (other work in flight the same day), and the

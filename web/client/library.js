@@ -141,6 +141,7 @@ export const MODULE_CATEGORIES = Object.freeze({
   town: ['visual', 'scenes'],   // town (2026-10-12): the theme's town, a place to look at and rearrange
   story: ['visual'],   // story (2026-10-12): Story time, a picture story read aloud
   whoswho: ['games'],   // Design's game ideas (2026-10-12): Who's who (whoswho)
+  what_to_wear: ['tools', 'visual'],   // game jam, round two (2026-12-24): What to wear (what_to_wear)
   dressup: ['games'],   // Design's game ideas (2026-10-12): Dress-up (dressup)
   voice_review: ['tracking'], nimrod: ['tools', 'ai'], devices: ['tools'], settings: ['tools'], whats_new: ['tools'], whats_left: ['tracking', 'tools', 'ai'], library: ['tools'],
   profile: ['people', 'ai'], voice_model: ['ai', 'tools'],
