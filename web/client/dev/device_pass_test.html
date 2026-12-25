@@ -20,7 +20,7 @@
 
 <script type="module">
 import { createHistoryHost } from '../history_place.js';
-import { PASS_FIELD, toSend, joinRows } from '../device_pass.js';
+import { PASS_FIELD, toSend, joinRows, passWanted } from '../device_pass.js';
 import { memoryPlayStore } from '../plays.js';
 import { roundsOf } from '../word_hands_stats.js';
 import { renderHistoryPage, historyHtml, isPhone } from '../history_page.js';
@@ -57,22 +57,24 @@ function site(first = {}) {
       async pass(pid, b) {
         s.posts += 1;
         if (s.down) return { ok: false, status: 0, json: null };
-        if (row[PASS_FIELD] !== true) return { ok: false, status: 403, json: null };
+        if (!passWanted(row)) return { ok: false, status: 403, json: null };
         letters = letters.filter((l) => !(l.to === b.device && b.got?.includes(l.id)));
         if (!devices.has(b.device)) devices.set(b.device, new Date(Date.now() + (joins++)).toISOString());
-        const others = [...devices].filter(([d]) => d !== b.device).map(([device, joined]) => ({ device, joined }));
+        const others = [...devices].filter(([d]) => d !== b.device).map(([device, joined]) => ({ device, joined, full: s.full === device }));
         let sent = false;
         if (b.to) {
           s.lastRows = b.rows;
           if (b.rows.length > 200) return { ok: false, status: 413, json: null };
-          if (others.some((x) => x.device === b.to && x.joined === b.joined)) {
+          if (others.some((x) => x.device === b.to && x.joined === b.joined && !x.full)) {
             letters.push({ id: `l${ids++}`, from: b.device, to: b.to, scope: b.scope, rows: JSON.parse(J(b.rows)) }); sent = true;
           }
         }
         return { ok: true, status: 200, json: { others, sent, letters: letters.filter((l) => l.to === b.device).slice(0, s.most).map(({ to, ...l }) => l) } };
       },
       async passStop() { letters = []; devices.clear(); return { ok: true, status: 200, json: {} }; },
-      async summary() { return { ok: false }; },
+      async summary() { return s.kept ? { ok: true, json: { kept: { gameplay: { rows: s.kept.length, counted: 0 } } } } : { ok: false }; },
+      async list() { return s.kept && !s.down ? { ok: true, json: { rows: s.kept } } : { ok: false, status: 0 }; },
+      async post() { return { ok: true, status: 200 }; },
     },
   };
   return s;
@@ -99,8 +101,8 @@ try {
     && toSend({ ...rec, k: 'gameplay:~dother001~prof-1' }, { device: 'dphone001', joined: '2026-12-24T00:00:00Z' }).length === 2);
   check('two lists as one, each once, the newest kept', joinRows([round('a', 1, 1), round('a', 2, 2)], [round('a', 2, 2), round('a', 3, 3)], 2).map((r) => r.data.round).join() === '2,3');
 
-  section('off until chosen');
-  const web = site();
+  section('stopped before: stays stopped');
+  const web = site({ [PASS_FIELD]: false });
   const deskStore = memoryPlayStore();
   // Rounds the way the first version kept them: among the answers. On another dashboard. And with no name on them (the Try box).
   await deskStore.update('gameplay:prof-1', () => ({ who: 'p1', rows: [round('a', 1, 1), answer(1), round('a', 2, 2)] }));
@@ -199,6 +201,55 @@ try {
   st = await desk.host.status();
   check('with "with us" chosen there is nothing to pass: not offered', !st.pass.can && !st.pass.on);
   await desk.host.setPlace('games', 'device');
+
+  section('nobody chose anything: on by itself (row 2.768)');
+  check('the rule: nothing chosen, or the Nimrod folder', passWanted({}) && passWanted(null) && passWanted({ games: 'folder' })
+    && !['device', 'us', 'log'].some((games) => passWanted({ games })) && passWanted({ games: 'device', [PASS_FIELD]: true }) && !passWanted({ [PASS_FIELD]: false }));
+  const fresh = site(), a = deviceOf(fresh, 'dfresh001'), b = deviceOf(fresh, 'dfresh002');
+  await a.results.load(); await b.results.load();
+  await a.host.passNow(); await b.host.passNow();
+  await a.results.append('round', { ...round('n', 1, 1).data });
+  await a.host.passNow(); await b.host.passNow();
+  check('*** two devices, nothing pressed: the round is on both, and none is left on the site ***', (await names(b)) === 'n1' && fresh.waiting() === 0, await names(b));
+  await a.host.setPlace('games', 'device');
+  check('"My devices, and no other copy" does not stop it', (await a.host.status()).pass.on && fresh.row().games === 'device');
+  await new Promise((done) => setTimeout(done, 5));       // as above: not in the same thousandth of a second
+  fresh.full = 'dfresh002';
+  await a.results.append('round', { ...round('n', 2, 1).data }); await a.host.passNow();
+  check('*** as much waits for a device as may: the rest stays here, not marked as sent ***', fresh.waiting() === 0);
+  fresh.full = null;
+  await a.host.passNow(); await b.host.passNow();
+  check('...and goes when there is room', (await names(b)) === 'n1,n2', await names(b));
+  let open = null;
+  const slow = createHistoryHost({ personId: () => 'p1', server: fresh.server, push: fresh.push, device: 'dslow0001', setTimer: () => 1, clearTimer: () => {},
+    makePersonState: () => ({ ...fresh.state(), get: () => null, load: () => new Promise((r) => { open = r; }) }) });
+  slow.places(); posts = fresh.posts; await slow.passNow();
+  check('*** before the person\'s choice has arrived, nothing is sent on a guess ***', fresh.posts === posts && (await slow.status()).pass.off === 'reading'); open?.(); slow.destroy();
+  const only = site({ games: 'device' }), c1 = deviceOf(only, 'donly0001'); await c1.results.load(); await c1.host.passNow();
+  st = await c1.host.status();
+  check('*** "This device only", chosen before: kept, and the button is there ***', only.posts === 0 && st.pass.can && !st.pass.on);
+  a.host.destroy(); b.host.destroy(); c1.host.destroy();
+
+  section('kept with us, and passed between the devices instead');
+  const us = site({ games: 'us' });
+  us.kept = [{ ...round('old', 1, 1), at: round('old', 1, 1).created_at, scope: 'prof-1_rounds' }, { ...answer(3), at: answer(3).created_at, scope: 'gone-1' }];
+  const u = deviceOf(us, 'dus000001'); await u.results.load();
+  const uel = document.createElement('div'); document.body.append(uel);
+  const upage = renderHistoryPage(uel, { host: u.host }); await upage.ready;
+  check('*** the page says why there is no button to turn on, and offers the change ***', uel.querySelector('[data-hp-pass="us"]') && uel.querySelector('button').dataset.act === 'pass-instead', uel.textContent.slice(0, 200));
+  us.down = true; await upage.act('pass-instead');
+  check('the site cannot be reached: nothing changed, and said', us.row().games === 'us' && uel.textContent.includes('Nothing was changed'));
+  us.down = false; await upage.act('pass-instead');
+  check('*** on, and what only the site had is on this device ***', us.row().games === 'device' && us.row()[PASS_FIELD] === true && (await names(u)) === 'old1'
+    && (await u.store.all()).some((r) => r.k === 'gameplay:~dwithus00~gone-1' && r.rows.length === 1), J((await u.store.all()).map((r) => r.k)));
+  check('...the site keeps its copy until it is removed, and the button for that is there', !!uel.querySelector('[data-act="remove"][data-kind="games"]'));
+  const u2 = deviceOf(us, 'dus000002', { screen: 'x' }); await u2.results.load(); await u2.host.passNow(); await u.host.passNow(); await u2.host.passNow();
+  check('...and it goes on to the other device', (await names(u2)) === 'old1', await names(u2));
+  upage.destroy(); uel.remove(); u.host.destroy(); u2.host.destroy();
+  for (const off of ['signed-out', 'browser', 'log', 'reading']) {
+    const q = document.createElement('div'); q.innerHTML = historyHtml({ places: { plays: 'device', games: off === 'log' ? 'log' : 'device', words: 'device' }, folder: 'none', person: off !== 'signed-out', signedIn: off !== 'signed-out', last: {}, pass: { can: off === 'reading', on: false, off } });
+    check(`"${off}": the page says so where the button would be`, q.querySelector(`[data-hp-pass="${off}"]`)?.textContent.length > 15, q.textContent.slice(0, 120));
+  }
 
   section('the page');
   const el = document.getElementById('page');

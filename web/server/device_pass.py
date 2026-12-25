@@ -7,8 +7,11 @@ like my scores and stats saved on each without saving on the website".
 THE SITE CARRIES, IT DOES NOT KEEP, as with scores between friends (score_pass.py) and messages (chats.py). Each device holds
 its own whole copy (client/device_pass.js). A new result waits here for each of the person's other devices, and is deleted as
 soon as that device says it has it written down.
-  * OFF until the person turns it on, in "Where your history is kept". The choice is in their own row (PASS_FIELD), read here on
-    every request, as "with us" is (storage_line.py rule 4). Turning it off deletes what is waiting.
+  * ON UNLESS THEY CHOSE OTHERWISE (row 2.768; off until chosen before). Mike, 2026-12-24: "I think the default would be to save it across
+    all devices". AGAINST: results of somebody who never asked pass through here. FOR, and it decides it: they are deleted once collected,
+    with one device nothing is sent at all, and scores that stay behind on the other device read as lost. Every choice already made
+    holds: stopped, or "This device only" picked, or kept with us or in the log, is not on. The choice is in their own row, read
+    here on every request, as "with us" is (storage_line.py rule 4), and turning it off deletes what is waiting.
   * One that nobody collects is deleted after KEEP_DAYS, with the device it was for. A device that comes back later joins
     again, under a new `joined`, and the others then send it everything afresh, so nothing is missing.
 AGAINST carrying at all: for as long as it waits, it is on the site. The other ways: a folder in the person's Google Drive, which
@@ -37,12 +40,21 @@ LETTERS_AT_ONCE = 5
 # "Seen" is written down at most this often, so a screen that is on all day does not write a row at every look.
 SEEN_EVERY_S = 3600
 
+# HOW MUCH MAY WAIT FOR ONE DEVICE. A private window that is closed again is a device nobody opens, and each was left everything the
+# person has, for KEEP_DAYS. A million characters is about 3,000 finished rounds, more than a season away. Past it the others
+# keep the rest, and are told when there is room.
+WAIT_MAX = 1_000_000
+
 DEVICE = re.compile(r"^d[a-z0-9]{8}$")                       # = client/history_place.js deviceTag
 SCOPE = re.compile(r"^[A-Za-z0-9._~-]{1,160}$")              # what the results are filed under on the device they come from
 
 
 def is_on(place_doc) -> bool:
-    return isinstance(place_doc, dict) and place_doc.get(PASS_FIELD) is True
+    """client/device_pass.js passWanted is the same rule."""
+    doc = place_doc if isinstance(place_doc, dict) else {}
+    if isinstance(doc.get(PASS_FIELD), bool):
+        return doc[PASS_FIELD]
+    return doc.get("games") not in ("device", "us", "log")
 
 
 def check_letter(scope: str, rows) -> None:

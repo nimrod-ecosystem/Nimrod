@@ -33,13 +33,27 @@ const agoWords = (ms) => {
   const m = Math.round(ms / 60000);
   return m < 1 ? 'just now' : m === 1 ? 'a minute ago' : m < 60 ? `${m} minutes ago` : 'over an hour ago';
 };
+// WHY IT CANNOT BE TURNED ON HERE, SAID (row 2.768). These cases drew nothing. Mike's results were kept with us, so he looked for a
+// button the page had left out: "I'm not seeing this option that you're talking about."
+const PASS_OFF = Object.freeze({
+  'signed-out': 'Sign in, and your game results go to your other devices too.',
+  browser: 'This browser does not keep anything, so results cannot be passed to it. A private window does this.',
+  us: 'Your devices share your game results already, because you chose to keep them with us. The site keeps a copy of each one. Your devices can '
+    + 'pass them to each other instead, and then the site keeps none of the new ones.',
+  log: 'Your other devices see your game results already, because every one goes in the site\'s log. To stop that, open "Game results" below and choose another place.',
+  reading: 'Looking up what you chose…',
+});
 /** Game results on the person's other devices (device_pass.js). `p`: host.status().pass. Pure. */
 export function passHtml(p, now = Date.now()) {
+  if (p && (!p.can || p.off === 'reading') && PASS_OFF[p.off]) {
+    return `<div class="st-head" data-hp-section="pass">Same scores on your phone and computer</div>${say(PASS_OFF[p.off], `data-hp-pass="${p.off}"`)}${
+      p.off === 'us' ? button('pass-instead', 'Pass them between my devices instead', 'your old results are kept', {}, 'border:2px solid var(--link, currentColor)') : ''}`;
+  }
   if (!p || !p.can) return '';
   const head = '<div class="st-head" data-hp-section="pass">Same scores on your phone and computer</div>';
   const carry = `The site only carries them. It deletes each one as soon as your other device has it, or after ${PASS_KEEP_DAYS} days.`;
   if (!p.on) {
-    return head + button('pass', 'Same results on all my devices (beta)', 'press once, on any one device', { yes: '1' }, 'border:2px solid var(--link, currentColor)')
+    return head + button('pass', 'Same results on all my devices (beta)', 'it is off now. Press once, on any one device', { yes: '1' }, 'border:2px solid var(--link, currentColor)')
       + say(`Your devices hand each other your game results, and each keeps its own full copy. ${carry}`, 'data-hp-pass="off"');
   }
   const n = (p.others || []).length;
@@ -48,7 +62,7 @@ export function passHtml(p, now = Date.now()) {
       : 'No other device has joined yet. Sign in on the other one and open your Home page or a dashboard there. It joins by itself.';
   const last = p.why ? ` The last try did not get through${p.why === 'offline' ? ': this device is offline' : ''}. It tries again by itself.`
     : p.at ? ` Checked ${agoWords(now - p.at)}.${p.got ? ` ${p.got.toLocaleString('en-US')} ${p.got === 1 ? 'result' : 'results'} came in since this page opened.` : ''}` : '';
-  return head + say(`✓ On. ${who}${last} ${carry}`, 'data-hp-pass="on"')
+  return head + say(`✓ On, for game results. ${who}${last} ${carry}`, 'data-hp-pass="on"')
     + button('pass-now', 'Check now') + button('pass', 'Stop sharing between my devices', 'each device keeps what it has', { yes: '' });
 }
 
@@ -72,7 +86,9 @@ const folderHere = (s) => s.folder !== 'unavailable' && !(s.phone && s.folder ==
 /** The page's markup for a `host.status()` reading. `open`: the kinds somebody has unfolded. Pure. */
 export function historyHtml(s, { open = [] } = {}) {
   const parts = [];
-  if (!s.person) {
+  const shares = !!(s.pass?.can && s.pass.on);
+  if (!s.person && s.signedIn === false) parts.push(passHtml(s.pass));
+  else if (!s.person) {
     parts.push(say('This screen does not know whose it is yet, so history stays on this device. Choose who the screen is '
       + 'for (People), then come back here.', 'data-hp-noperson'));
   } else parts.push(passHtml(s.pass));
@@ -82,12 +98,13 @@ export function historyHtml(s, { open = [] } = {}) {
   for (const kind of KIND_IDS) {
     const k = HISTORY_KINDS[kind];
     const place = s.places[kind];
+    const sharing = shares && kind === 'games';
     const withUs = s.withUs ? s.withUs[k.stream] || { rows: 0, counted: 0 } : null;
     parts.push(`<details data-hp-section="${kind}"${open.includes(kind) || needsYou(s, kind) ? ' open' : ''}><summary class="st-item" style="box-sizing:border-box">
-    <span class="st-label">${esc(k.title)}</span><span class="st-hint">${esc(SHORT[place])}. Press to change</span></summary>
+    <span class="st-label">${esc(k.title)}</span><span class="st-hint">${esc(sharing && place === 'device' ? 'each of your devices' : SHORT[place])}. Press to change</span></summary>
     <div class="st-list" style="padding:8px 0 8px 10px">`);
     parts.push(say(`${k.what[0].toUpperCase()}${k.what.slice(1)}.`));
-    parts.push(say(whereWords(kind, place, { folder: s.folder, via: s.via || null, withUs, cap,   // via: agent history
+    parts.push(say(sharing && place === 'device' ? 'On each of your devices that takes part, a full copy on each. The site keeps none.' : whereWords(kind, place, { folder: s.folder, via: s.via || null, withUs, cap,   // via: agent history
       waiting: s.waiting ? s.waiting[kind] : undefined }),
       `data-hp-where="${kind}"`));
     if (place === 'folder' && s.phone && !folderHere(s)) {
@@ -104,7 +121,7 @@ export function historyHtml(s, { open = [] } = {}) {
           + 'ones. It does not show new ones from here.'), `data-hp-before="${kind}"`));
     }
     // The offers are the choices just below, so they are not drawn twice.
-    const offer = s.person ? secondPlaceOffer(kind, place, { folder: folderHere(s) ? s.folder : 'unavailable', canUs: s.canUs }) : null;
+    const offer = s.person && !(sharing && s.pass.others?.length) ? secondPlaceOffer(kind, place, { folder: folderHere(s) ? s.folder : 'unavailable', canUs: s.canUs }) : null;
     if (offer) parts.push(say(offer.text, `data-hp-offer="${kind}"`));
     if (s.person) {
       for (const p of k.places) {
@@ -113,7 +130,8 @@ export function historyHtml(s, { open = [] } = {}) {
         // capped or removed from, and "with us" is the opt-in now. Whoever is on it sees it and can move off.
         if (p === 'log' && place !== 'log') continue;
         if (p === 'folder' && place !== 'folder' && !folderHere(s)) continue;
-        parts.push(button('place', `${p === place ? '✓ ' : ''}${PLACE_WORDS[p]}`, PLACE_HINTS[p], { kind, place: p }));
+        parts.push(button('place', `${p === place ? '✓ ' : ''}${sharing && p === 'device' ? 'My devices, and no other copy' : PLACE_WORDS[p]}`,
+          sharing && p === 'device' ? 'nothing to set up' : PLACE_HINTS[p], { kind, place: p }));
       }
     }
     if (place === 'folder' && s.folder === 'permission') parts.push(button('allow-folder', 'Allow it again', 'the browser asks'));
@@ -180,6 +198,9 @@ export function renderHistoryPage(el, { host } = {}) {
       } else if (name === 'pass') {
         await host.setPass(!!data.yes);
         message = data.yes ? 'On. Now open the site on your other device, signed in as you.' : 'Stopped. Anything still on its way was deleted.';
+      } else if (name === 'pass-instead') {
+        await host.passInstead();
+        message = 'Done. New results go from device to device. What was kept with us is still there, under "Game results", until you remove it.';
       } else if (name === 'pass-now') {
         await host.passNow();
       } else if (name === 'allow-folder') {

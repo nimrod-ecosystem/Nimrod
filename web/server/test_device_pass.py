@@ -1,4 +1,4 @@
-"""One person's game results between their own devices: off until chosen, gone from here once the other device has them.
+"""One person's game results between their own devices: on unless they chose otherwise, gone from here once the other device has them.
 
     python test_device_pass.py
 
@@ -64,8 +64,12 @@ def round_(n):
             "data": {"game": "word_hands", "gid": "g", "round": n, "points": 9, "words": ["caf\u00e9"]}}
 
 
-print("\n-- off until chosen")
-check("*** nobody chose it: refused, 403, and no device is written down ***",
+print("\n-- on, unless they chose otherwise")
+check("the rule: nothing chosen, or the Nimrod folder: on. This device only, with us, the log, or stopped: off",
+      P.is_on(None) and P.is_on({}) and P.is_on({"games": "folder"}) and not any(P.is_on({"games": g}) for g in ("device", "us", "log"))
+      and not P.is_on({P.PASS_FIELD: False}) and P.is_on({"games": "device", P.PASS_FIELD: True}))
+turn(False)
+check("*** stopped before: still refused, 403, and no device is written down ***",
       at(PHONE).status_code == 403 and appmod.store.pass_others("acct-lee", me, DESK) == [])
 check("the person turns it on in their own row", turn(True).status_code == 200)
 
@@ -123,6 +127,25 @@ for i in range(P.DEVICES_MAX - 1):
     at(f"dspare00{i}")
 there = [o["device"] for o in at(DESK).json()["others"]]
 check("past the most devices, the one seen longest ago leaves", len(there) == P.DEVICES_MAX - 1 and PHONE not in there, there)
+
+print("\n-- a device nobody opens does not fill the site")
+to = at(DESK).json()["others"][0]
+big = [{**round_(1), "data": {"x": "word " * 180}}] * 200
+n = 0
+while at(DESK, to=to["device"], joined=to["joined"], scope="big", rows=big).json()["sent"] and n < 50:
+    n += 1
+now = [o for o in at(DESK).json()["others"] if o["device"] == to["device"]][0]
+check("*** past the most that may wait, the rest is not taken, and the sender is told why ***", 1 < n < 50 and now["full"] is True and left() == n, (n, now))
+check("...the others are not held up by it", all(not o["full"] for o in at(DESK).json()["others"] if o["device"] != to["device"]))
+told = []
+real, appmod._push.publish = appmod._push.publish, lambda a, p, *x: told.append(p)
+ids = [x["id"] for x in at(to["device"]).json()["letters"]]
+at(to["device"], got=ids)
+appmod._push.publish = real
+check("*** it collects: there is room, and the others are told ***", url in told
+      and not [o for o in at(DESK).json()["others"] if o["device"] == to["device"]][0]["full"], told)
+while ids:
+    ids = [x["id"] for x in at(to["device"], got=ids).json()["letters"]]
 
 print("\n-- turned off")
 to = at(DESK).json()["others"][0]

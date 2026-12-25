@@ -12,7 +12,7 @@
 //
 // THE SETTING: one row on the PERSON (`history-place`, `makePersonState`), one place per kind of history:
 //   plays   what played (photos, videos, songs)           default: this device                  (row 2.58, ruled)
-//   games   game results (right or wrong, how long)       default: this device                  (ruled 2026-10-08)
+//   games   game results (right or wrong, how long)       default: each of the person's devices (row 2.768, device_pass.js)
 //   words   the talk board's words                        default: this device                  (ruled 2026-10-08)
 // (2026-10-08, row 2.58, note BK: Mike's "lean towards at least recommending they keep stuff like this in their own
 // system", read by chat and passed on as: the person's own system is the default for game results and the word log,
@@ -69,7 +69,7 @@
 // no picker and no real folder.
 
 import { idbPlayStore, memoryPlayStore, playRecord, devicePlays, PLAYS_DEFAULTS } from './plays.js';
-import { createDevicePass, isPassed, rowId, PASS_FIELD } from './device_pass.js';
+import { createDevicePass, isPassed, rowId, passWanted, PASS_FIELD } from './device_pass.js';
 import { kindFolder, handleStore, permissionOf, allowAgain, subfolder, available as folderApi, ROOT_MODE } from './user_folders.js';
 import { authHeaders } from './auth.js';
 import { checkFromHere } from './media_sources.js';   // desktop prompt (2026-10-10): look at an agent only without a prompt
@@ -735,6 +735,7 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
   const opts = { ...HISTORY_DEFAULTS, ...(defaults || {}) };
   let row = null;
   let rowPid = null;
+  let rowRead = false;               // the person's choices have arrived: nothing is passed on a guess before that
   let offRow = null;
   const subs = new Set();
   const known = new Map();           // `${kind}:${key}` -> { kind, store, key } : every record this screen has seen
@@ -750,11 +751,12 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
     if (pid !== rowPid) {
       try { offRow?.(); } catch { /* gone */ }
       try { row?.destroy?.(); } catch { /* gone */ }
-      rowPid = pid;
+      rowPid = pid; rowRead = false;
       try { row = makePersonState(pid, HISTORY_KEY) || null; } catch { row = null; }
       if (row) {
         try { offRow = row.subscribe?.(() => { notify(); passSeen(); }) || null; } catch { offRow = null; }
-        Promise.resolve(row.load?.()).then(() => { notify(); backfill(); passSeen(); }).catch(() => {});
+        const mine = row;
+        Promise.resolve(row.load?.()).then(() => { if (row === mine) rowRead = true; notify(); backfill(); passSeen(); }).catch(() => {});
         try { offPush?.(); offPush = (pass && push?.subscribe?.(server.passURL(pid), () => pass.run())) || null; } catch { offPush = null; }
         try { row.startPolling?.(); } catch { /* push or nothing */ }
       }
@@ -767,13 +769,13 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
   const canUs = () => !!server && !!rowNow();
 
   // THE SAME GAME RESULTS ON THEIR OTHER DEVICES (row 2.767, device_pass.js). Beside the place, not one of the places: somebody can
-  // keep a copy in their Nimrod folder and pass results to their phone too. Not with "with us" or the log: those follow the person.
+  // keep a copy in their Nimrod folder and pass results to their phone too. On by itself (row 2.768): `passWanted`.
   let offPush = null, passWas = false;
   const arrivals = new Set();          // the routed handles: read again when results came from another device
   const passOn = () => {
     let raw = null;
     try { raw = rowNow()?.get?.(); } catch { raw = null; }
-    return raw?.[PASS_FIELD] === true && !['us', 'log'].includes(normalizePlaces(raw).games);
+    return rowRead && passWanted(raw);
   };
   const passStores = () => [...new Set([...(sweep || []).filter((s) => !s.kind).map((s) => s.store),
     ...[...known.values()].filter((x) => x.kind === 'games').map((x) => x.store)])];
@@ -805,12 +807,35 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
     notify();
   }
 
+  /** From "with us" to passing them between the devices. What only the site has (a device that is gone) is written down here first, so no
+   *  old result goes missing. The site keeps its copy until "Remove what is kept with us" is pressed. */
+  async function passInstead() {
+    const r = rowNow(), pid = pidNow();
+    if (!r?.set || !pass || !pid) throw new Error('This page cannot pass results to another device.');
+    if (placeOf('games') === 'us') {
+      const res = await server.list(pid, HISTORY_KINDS.games.stream, { limit: 1000 });       // the most the site hands over
+      if (!res.ok) throw new Error('the site could not be reached. Nothing was changed.');
+      const by = new Map();
+      for (const x of res.json?.rows || []) {
+        const scope = String(x.scope || 'all').replace(/_rounds$/, '');                       // scopeOf wrote the dot as _
+        by.set(scope, [...(by.get(scope) || []), { kind: x.kind, at: x.at, data: x.data }]);
+      }
+      for (const [scope, rows] of by) await pass.write({ from: 'dwithus00', scope, rows });   // no device's code: its own record
+    }
+    r.set({ games: 'device', [PASS_FIELD]: true });
+    try { await r.flush?.(); } catch { /* saved later; the site refuses until then */ }
+    for (const f of [...arrivals]) f();
+    await pass.run();
+    notify();
+  }
+
   async function setPlace(kind, place) {
     if (!placeOk(kind, place)) throw new Error(`no such place for ${kind}: ${place}`);
     const r = rowNow();
     if (!r?.set) throw new Error('This screen does not know whose history it is yet.');
     if (place === 'us' && !server) throw new Error('This page cannot reach the site to keep anything with us.');
-    r.set({ [kind]: place });
+    // "No extra copy" while results are passed between the devices is not "this device only" (passWanted): sharing stays as it is.
+    r.set({ [kind]: place, ...(kind === 'games' && place === 'device' && passOn() ? { [PASS_FIELD]: true } : {}) });
     // Saved before the first copy is sent: the server reads this row on every write, and refuses until it says "us".
     try { await r.flush?.(); } catch { /* the copy waits and tries again */ }
     notify();
@@ -1188,7 +1213,7 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
     let withUs = null;
     let cap = null;
     const pid = pidNow();
-    if (server && pid && KIND_IDS.some((k) => p[k] === 'us' || last[k]?.place === 'us')) {
+    if (server && pid) {              // whatever is chosen now: what was kept with us before stays until it is removed, and the page has the button
       const res = await server.summary(pid);
       if (res.ok && res.json) { withUs = res.json.kept || {}; cap = res.json.cap?.rows || null; }
     }
@@ -1213,7 +1238,10 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
     let via = null;
     if (f === 'ready' && typeof folder?.via === 'function') { try { via = await folder.via(); } catch { via = null; } }
     return { places: p, folder: f, via, withUs, cap, canUs: canUs(), person: !!pid && !!rowNow(), last: { ...last }, waiting,
-      pass: { can: !!pass && !!pid && !!rowNow() && !['us', 'log'].includes(p.games), on: passOn(), ...(pass ? pass.state : {}) } };
+      signedIn: !!server,
+      // `off`: why there is nothing to turn on, for the page to say (row 2.768: it showed nothing, and Mike looked for the button).
+      pass: { can: !!pass && !!pid && !!rowNow() && !['us', 'log'].includes(p.games), on: passOn(),
+        off: !server ? 'signed-out' : !pass ? 'browser' : ['us', 'log'].includes(p.games) ? p.games : !rowRead ? 'reading' : '', ...(pass ? pass.state : {}) } };
   }
 
   async function allowFolder() {
@@ -1240,7 +1268,7 @@ export function createHistoryHost({ personId = () => null, makePersonState = nul
   }
 
   return {
-    places, placeOf, setPlace, setPass, passNow: () => pass?.run(), sync, syncAll, backfill, watch, restore, route, status, allowFolder, removeWithUs,
+    places, placeOf, setPlace, setPass, passInstead, passNow: () => pass?.run(), sync, syncAll, backfill, watch, restore, route, status, allowFolder, removeWithUs,
     // hide picture (2026-10-09): the person's Nimrod folder itself, for a record that is not one of the kinds above
     // and always goes there when it can (hidden_pictures.js: which pictures a slideshow leaves out). Never the server.
     folder,

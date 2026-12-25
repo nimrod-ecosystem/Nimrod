@@ -1600,13 +1600,15 @@ class DevicePass(BaseModel):
 @app.post("/api/people/{person_id}/device-pass")
 def pass_between_devices(person_id: str, body: DevicePass, user: str = Depends(current_user)):
     """A device is here. It says what it has, may leave results for one of the person's other devices, and is handed what waits
-    for it. `sent` is false when that other device has left, or joined again, since: the sender then starts afresh."""
+    for it. `sent` is false when that other device has left, or joined again, since (the sender then starts afresh), or when as much
+    waits for it as may (`full`: the sender keeps the rest until it has collected)."""
     acct, pid = _history_target(user, person_id)
     if not device_pass.is_on(store.get_state(acct, person_scope(pid), storage_line.HISTORY_KEY).get("data")):
         raise HTTPException(status_code=403, detail="Game results are not shared between this person's devices.")
     _check(body.device, device_pass.DEVICE, "device")
     _waits_since()
     now = datetime.now(timezone.utc)
+    was_full = bool(body.got) and store.pass_size(acct, pid, body.device) >= device_pass.WAIT_MAX
     new = store.pass_check_in(acct, pid, body.device, got=[i for i in body.got[:50] if ID_RE.match(i)],
                               seen_before=(now - timedelta(seconds=device_pass.SEEN_EVERY_S)).isoformat(), most=device_pass.DEVICES_MAX)
     others = store.pass_others(acct, pid, body.device)
@@ -1616,7 +1618,7 @@ def pass_between_devices(person_id: str, body: DevicePass, user: str = Depends(c
             device_pass.check_letter(body.scope, body.rows)
         except storage_line.Refused as e:
             _history_refused(e, device_pass.STREAM, len(body.rows or []))
-        if any(o["device"] == body.to and o["joined"] == body.joined for o in others):
+        if any(o["device"] == body.to and o["joined"] == body.joined and not o["full"] for o in others):
             data = json.dumps([{"kind": r["kind"], "at": r["at"], "data": r["data"]} for r in body.rows])
             _room_for(acct, quota.row_size(data, acct, pid, body.scope), "device pass")
             store.pass_leave(acct, pid, body.device, body.to, body.scope, data)
@@ -1624,7 +1626,7 @@ def pass_between_devices(person_id: str, body: DevicePass, user: str = Depends(c
             sent = True
     if body.got:
         _usage.forget(acct)
-    if new or sent:
+    if new or sent or was_full:             # was_full: there may be room again, so the others send what they held back
         _push.publish(acct, f"/api/people/{person_id}/device-pass")
     return {"others": others, "letters": store.pass_waiting(acct, pid, body.device, device_pass.LETTERS_AT_ONCE), "sent": sent}
 
