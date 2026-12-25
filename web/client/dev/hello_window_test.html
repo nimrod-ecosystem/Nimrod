@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>hello_window — Hello from somewhere — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .stage{width:760px;height:560px}
+  #shots{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
+</style>
+</head>
+<body>
+<h1>hello_window — a window onto a town somewhere in the world (row 2.772)</h1>
+<p>The towns and their clocks on their own (<code>hello_places.js</code>), then the panel, with time stepped through an injected clock.
+<code>?shot=1</code> shows the panel itself, at three sizes.</p>
+<div id="shots"></div>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { PLACES, knownPlaces, lookAt, whenWords, sayWords, placesFor, after, viewSvg, greetingAt, partWords, JUMPS } from '../hello_places.js';
+import { TYPE, SETTINGS, DEFAULTS, VERBS, VOICE, canDraw } from '../modules/hello_window.js';
+import { getManifest, mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { verbsFor } from '../actions.js';
+import { moduleVoiceTable } from '../input_speech.js';
+import { CATALOG } from '../modules_catalog.js';
+import { applyTheme } from '../theme.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+const by = (id) => PLACES.find((p) => p.id === id);
+const NY = { hereZone: 'America/New_York', hour12: true, lang: 'en-US' };
+// A saved row like the host's: get, set (merges and tells), subscribe.
+function store(first = {}) {
+  let v = { ...first }; const subs = new Set();
+  return { get: () => v, set: (p) => { v = { ...v, ...p }; subs.forEach((f) => f(v)); }, subscribe: (f) => { subs.add(f); return () => subs.delete(f); }, flush() {}, subs };
+}
+async function panel({ saved = {}, at = '2026-12-24T17:00:00Z', width = 760, height = 560, into = document.getElementById('stage'), id = 'hw1' } = {}) {
+  const mount = document.createElement('div');
+  mount.className = 'stage'; mount.style.width = `${width}px`; mount.style.height = `${height}px`;
+  into.append(mount);
+  const bus = createBus(), state = store(saved), said = [], clock = { t: Date.parse(at) };
+  const inst = mountModule(TYPE, { mount, bus, state, personId: null, instanceId: id, now: () => clock.t, output: { say: (t, o) => said.push([t, o]) } });
+  await inst.init();
+  const press = (topic) => bus.publish(topic, {});
+  return { mount, bus, state, said, clock, inst, press, q: (s) => mount.querySelector(s), btn: (a) => mount.querySelector(`[data-act="${a}"]`), p: () => inst.impl.__probe(),
+    done: async () => { await inst.destroy(); mount.remove(); } };
+}
+
+try {
+  if (new URLSearchParams(location.search).get('shot')) {
+    const s = document.getElementById('shots');
+    const look = async (theme, o, act) => { const x = await panel({ into: s, ...o }); applyTheme(x.mount, theme); if (act) x.btn(act).click(); x.press(`${TYPE}/next`); };
+    await look('dusk', { id: 'a', saved: { stayMs: 0 }, at: '2026-12-24T21:35:00Z' });
+    await look('default', { id: 'b', width: 355, height: 640, at: '2026-12-24T12:00:00Z' });
+    await look('default', { id: 'c', width: 420, height: 300 }, 'sunset');
+    await look('contrast', { id: 'd', width: 640, height: 420 }, 'midnight');
+  }
+
+  section('the towns');
+  check('ids are unique, and every row is filled in', new Set(PLACES.map((p) => p.id)).size === PLACES.length
+    && PLACES.every((p) => p.town && p.land && p.zone && p.lang && p.hello && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180));
+  check('this browser knows every town’s time zone', knownPlaces().length === PLACES.length, J(PLACES.filter((p) => !knownPlaces([p]).length).map((p) => p.zone)));
+  check('a zone a browser does not know is left out, not shown wrong', knownPlaces([{ zone: 'Mars/Base' }, by('paris')]).length === 1);
+  check('they run west to east, so the next town is always east', PLACES.every((p, i) => !i || p.lon >= PLACES[i - 1].lon));
+  // A position in the wrong half of the world would give the wrong daylight: the clock and the map have to agree. Four hours, because
+  // some countries keep one clock across a wide land, and summer time adds one.
+  const noon = new Date('2026-12-24T12:00:00Z');
+  const apart = PLACES.map((p) => { const v = lookAt(p, noon, { hereZone: 'UTC' }); const h = (v.mins + v.dayDiff * 1440 - 720) / 60;
+    const d = Math.abs(h - p.lon / 15); return [p.id, Math.min(d, 24 - d)]; });
+  check('*** each town’s place on the map agrees with its clock ***', apart.every(([, d]) => d < 4), J(apart.filter(([, d]) => d >= 4)));
+  check('its own writing lines up with each greeting it has', PLACES.every((p) => !p.own.length
+    || (!!p.own[0] && !!p.own[1] === !!p.morning && !!p.own[2] === !!p.evening)), J(PLACES.filter((p) => p.own.length && (!!p.own[1] !== !!p.morning || !!p.own[2] !== !!p.evening)).map((p) => p.id)));
+
+  section('what it is like there now');
+  const eve = new Date('2026-12-24T21:35:00Z');       // 4:35 in the afternoon, New York
+  const k = lookAt(by('kyoto'), eve, NY);
+  check('Kyoto from New York: 6:35 AM, 14 hours ahead, already Friday', /^6:35\sAM$/.test(k.time) && k.ahead === '14 hours ahead' && k.dayDiff === 1 && k.weekday === 'Friday', J(k));
+  check('...said as a person would', whenWords(k) === '14 hours ahead of you. It is already Friday there.', whenWords(k));
+  check('...good morning, in its own writing too', k.greeting === 'Ohayō gozaimasu' && k.own === 'お早うございます' && k.means === 'Good morning');
+  const h = lookAt(by('honolulu'), eve, NY);
+  check('Honolulu: 5 hours behind, the same day', whenWords(h) === '5 hours behind you. Thursday, as it is for you.', whenWords(h));
+  const h2 = lookAt(by('honolulu'), new Date('2026-12-25T06:00:00Z'), NY);
+  check('...and once it is Friday here, still Thursday there', whenWords(h2) === '5 hours behind you. It is still Thursday there.', whenWords(h2));
+  check('the same town as you', whenWords(lookAt(by('new_york'), eve, NY)) === 'The same time as you. Thursday, as it is for you.');
+  check('half and quarter hours: Delhi and Kathmandu', lookAt(by('delhi'), eve, NY).ahead === '10½ hours ahead' && lookAt(by('kathmandu'), eve, NY).ahead === '10¾ hours ahead');
+  check('*** summer time is right without a list: London’s neighbor Galway in January and July ***',
+    lookAt(by('galway'), new Date('2027-01-10T12:00:00Z'), { hereZone: 'UTC' }).hour === 12 && lookAt(by('galway'), new Date('2027-07-10T12:00:00Z'), { hereZone: 'UTC' }).hour === 13);
+  check('the sun does not come up in Tromsø in December, nor go down in June', lookAt(by('tromso'), eve, NY).sunWords === 'The sun does not come up today'
+    && lookAt(by('tromso'), new Date('2027-06-21T12:00:00Z'), NY).sunWords === 'The sun does not set today');
+  const syd = lookAt(by('sydney'), new Date('2026-12-24T01:00:00Z'), NY);
+  check('noon in Sydney: daylight, and the sun near the top', syd.sky === 'day' && syd.across > 0.35 && syd.across < 0.65 && /^Sun up 5:\d\d\sAM, down 8:\d\d\sPM$/.test(syd.sunWords), J(syd));
+  check('24 hours, when asked', lookAt(by('paris'), eve, { ...NY, hour12: false }).time === '22:35', lookAt(by('paris'), eve, { ...NY, hour12: false }).time);
+  check('no greeting for the hour: it just says hello', lookAt(by('nairobi'), new Date('2026-12-24T05:00:00Z'), NY).greeting === 'Jambo' && lookAt(by('nairobi'), new Date('2026-12-24T05:00:00Z'), NY).means === 'Hello');
+  check('nobody is wished a good evening at 2 in the morning', greetingAt(2) === 'hello' && greetingAt(8) === 'morning' && greetingAt(19) === 'evening' && greetingAt(14) === 'hello');
+  check('every hour has its words', Array.from({ length: 24 }, (_, i) => partWords(i)).every(Boolean));
+  check('what is said aloud', /^It is 6:35\sAM in the morning in Kyoto, Japan\. Good morning, in Japanese: Ohayō gozaimasu!$/.test(sayWords(k)), sayWords(k));
+  check('an English town is not translated', /in New York City, New York\. Hello!$/.test(sayWords(lookAt(by('new_york'), eve, NY))), sayWords(lookAt(by('new_york'), eve, NY)));
+
+  section('where is it ... now?');
+  let holes = [], wrong = [];
+  for (const day of ['2026-12-24', '2027-06-21', '2027-03-20']) for (let hour = 0; hour < 24; hour++) {
+    const t = new Date(`${day}T${String(hour).padStart(2, '0')}:20:00Z`);
+    for (const kind of ['breakfast', 'midnight', 'sunset']) {
+      const got = placesFor(kind, PLACES, t, NY);
+      if (!got.length) holes.push(`${kind} ${t.toISOString()}`);
+      if (kind === 'breakfast' && got.length > 1 && got.some((p) => { const v = lookAt(p, t, NY); return v.mins < 375 || v.mins > 525; })) wrong.push(t.toISOString());
+    }
+  }
+  check('*** at any hour of the day, in winter, spring and summer, there is somewhere to go ***', !holes.length, holes.slice(0, 5).join('; '));
+  check('breakfast is between 6:15 and 8:45, wherever it finds', !wrong.length, wrong.slice(0, 3).join('; '));
+  check('another day: only towns whose date is not yours', placesFor('day', PLACES, eve, NY).length > 0 && placesFor('day', PLACES, eve, NY).every((p) => lookAt(p, eve, NY).dayDiff !== 0));
+  check('...and none when every town has your date', placesFor('day', [by('new_york'), by('halifax')], eve, NY).length === 0);
+  check('a kind nobody knows finds nothing', placesFor('brunch', PLACES, eve, NY).length === 0);
+  check('round and round, both ways, and an empty list', after(PLACES, PLACES.at(-1).id) === PLACES[0] && after(PLACES, PLACES[0].id, -1) === PLACES.at(-1) && after([], 'x') === null);
+
+  section('the picture');
+  const svg = (id, t) => viewSvg(by(id), lookAt(by(id), new Date(t), NY));
+  check('the same town and moment draw the same picture', svg('paris', '2026-12-24T12:00:00Z') === svg('paris', '2026-12-24T12:00:00Z'));
+  check('the sun by day, not by night', svg('paris', '2026-12-24T12:00:00Z').includes('data-sun') && !svg('paris', '2026-12-24T22:00:00Z').includes('data-sun'));
+  const lit = (t) => (svg('paris', t).match(/data-lit/g) || []).length;
+  check('windows: none lit at noon, most at eight in the evening, few at three in the morning', lit('2026-12-24T11:00:00Z') === 0 && lit('2026-12-24T19:00:00Z') > lit('2026-12-24T02:00:00Z') * 3, `${lit('2026-12-24T19:00:00Z')} ${lit('2026-12-24T02:00:00Z')}`);
+  const roofs = (s) => s.match(/<path d="[^"]*z"/g).join();
+  check('the roofs do not move when the light changes', roofs(svg('paris', '2026-12-24T12:00:00Z')) === roofs(svg('paris', '2026-12-24T22:00:00Z')));
+
+  section('the panel, one switch');
+  const a = await panel();
+  check('it opens on a town where it is about breakfast time', (() => { const v = lookAt(by(a.p().at), new Date(a.clock.t)); return v.mins >= 375 && v.mins <= 525; })(), a.p().at);
+  check('the time, the town, the sun and hello are all on it', ['.hw-time', '.hw-town', '.hw-when', '.hw-sun', '.hw-hello'].every((s) => a.q(s).textContent.trim()));
+  const acts = [...a.mount.querySelectorAll('[data-act]')].map((b) => b.dataset.act);
+  const seen = [];
+  for (let i = 0; i < acts.length; i++) { a.press(`${TYPE}/next`); seen.push(a.p().lit); }
+  const usable = acts.filter((x) => !a.btn(x).disabled);
+  check('*** next walks every button that can be pressed ***', usable.every((x) => seen.includes(x)), J({ usable, seen }));
+  while (a.p().lit !== 'east') a.press(`${TYPE}/next`);
+  let was = a.p().at;
+  a.press(`${TYPE}/select`);
+  check('select on "Next town" goes east', a.p().at === after(PLACES, was).id, `${was} ${a.p().at}`);
+  check('...and the walk stays on it, so pressing again goes on', a.p().lit === 'east');
+  check('nothing was said aloud', a.said.length === 0);
+  a.press(`${TYPE}/hello`);
+  check('"Say hello" says it, once, through the shared speech', a.said.length === 1 && a.said[0][0].includes(by(a.p().at).town) && a.said[0][1].source === TYPE, J(a.said));
+
+  section('touch, keyboard and arrows');
+  was = a.p().at; a.btn('east').click();
+  check('a tap goes east', a.p().at === after(PLACES, was).id);
+  a.press(`${TYPE}/west`);
+  check('left goes back', a.p().at === was);
+  check('every button is a real button with words, 48 px or more', acts.every((x) => a.btn(x).tagName === 'BUTTON' && a.btn(x).textContent.trim() && a.btn(x).getBoundingClientRect().height >= 48));
+  a.btn('midnight').click();
+  const mid = placesFor('midnight', PLACES, new Date(a.clock.t));
+  check('"Midnight" goes where it is midnight', mid.some((p) => p.id === a.p().at));
+  const first = a.p().at; a.btn('midnight').click();
+  check('...and again, to another when there is one', mid.length === 1 || a.p().at !== first, J(mid.map((p) => p.id)));
+
+  section('left alone');
+  was = a.p().at; a.clock.t += DEFAULTS.stayMs - 1000; a.inst.impl.__tick();
+  check('a second early it has not moved', a.p().at === was);
+  a.clock.t += 1000; a.inst.impl.__tick();
+  check('*** then it moves on east by itself, and says nothing ***', a.p().at === after(PLACES, was).id && a.said.length === 1);
+  const time0 = a.q('.hw-time').textContent; a.state.set({ stayMs: 0 }); a.clock.t += 60000; a.inst.impl.__tick();
+  check('set to stay: it stays, and the clock goes on', a.q('.hw-time').textContent !== time0 && a.p().at === after(PLACES, was).id && a.p().planned);
+  a.inst.onHide();
+  check('hidden, it waits for nothing', !a.p().planned);
+  a.clock.t += 3600000; a.inst.onShow();
+  check('shown again, the time is right at once', a.p().planned && a.q('.hw-time').textContent === lookAt(by(a.p().at), new Date(a.clock.t)).time);
+
+  section('keeping towns, and the settings');
+  a.btn('keep').click();
+  check('kept: saved, and the button says so', J(a.state.get().kept) === J([a.p().at]) && a.btn('keep').textContent === 'Kept' && a.btn('keep').getAttribute('aria-pressed') === 'true');
+  const one = a.p().at; a.btn('east').click(); a.btn('keep').click(); const two = a.p().at;
+  a.state.set({ towns: 'kept' });
+  a.btn('east').click(); const x1 = a.p().at; a.btn('east').click();
+  check('only the ones I keep: it goes between those two', J([x1, a.p().at].sort()) === J([one, two].sort()));
+  a.btn('keep').click();
+  check('letting one go while seeing only kept ones moves to one still kept', a.p().kept.length === 1 && a.p().at === a.p().kept[0], J(a.p()));
+  a.btn('keep').click();
+  check('*** none kept: all of them again, never an empty window ***', a.p().kept.length === 0 && !!a.q('.hw-town').textContent);
+  a.said.length = 0; a.state.set({ sayMoves: true, towns: 'all' }); a.btn('east').click();
+  check('says each town aloud, when asked to', a.said.length === 1);
+  a.state.set({ stayMs: 30000 }); a.clock.t += 30000; a.inst.impl.__tick();
+  check('...but not when it moves by itself', a.said.length === 1);
+  a.state.set({ clockHours: '24' });
+  check('24 hours', /^\d\d:\d\d$/.test(a.q('.hw-time').textContent), a.q('.hw-time').textContent);
+  const subs = a.state.subs.size;
+  await a.done();
+  check('taken away, it leaves nothing listening', subs === 1 && a.state.subs.size === 0 && !a.p().planned);
+
+  const g = await panel({ saved: { kept: ['athens', 'nowhere'], towns: 'kept', stayMs: 'junk' } });
+  check('a saved town that is gone, and a setting that makes no sense, are no trouble', g.p().at === 'athens' && J(g.p().kept) === '["athens"]' && g.p().cfg.stayMs === 0);
+  check('the greeting’s own writing shows, and can be turned off', (() => { const had = g.q('.hw-hello bdi'); g.state.set({ ownWriting: false }); return (!canDraw(document, 'Γ') || !!had) && !g.q('.hw-hello bdi'); })());
+  await g.done();
+
+  section('phone size, and a small panel');
+  for (const [w, hh] of [[355, 640], [320, 420], [420, 300]]) {
+    const s = await panel({ width: w, height: hh });
+    const over = [];
+    for (const p of PLACES) { s.press(`${TYPE}/east`); const r = s.q('.hw'); if (r.scrollWidth > r.clientWidth + 1) over.push(s.p().at); }
+    check(`${w} by ${hh}: no town runs off the side`, !over.length, over.join());
+    await s.done();
+  }
+
+  section('joined to the rest of the site');
+  const m = getManifest(TYPE);
+  check('settings are data: keys, labels, a level and a default the module uses', SETTINGS.every((s) => s.key in DEFAULTS && s.label && s.level && s.default === DEFAULTS[s.key]) && SETTINGS.length === Object.keys(DEFAULTS).length);
+  check('the verbs in actions.js are the ones it listens to', J(verbsFor(TYPE)) === J(VERBS) || Object.keys(VERBS).every((v) => J(verbsFor(TYPE)).includes(v)), J(verbsFor(TYPE)));
+  check('*** every spoken phrase is one the speech layer can use ***', Object.keys(moduleVoiceTable(VOICE, { verbs: Object.keys(VERBS) })).length === Object.keys(VOICE).length, J(moduleVoiceTable(VOICE, { verbs: Object.keys(VERBS) })));
+  const c = CATALOG.find((x) => x.type === TYPE);
+  check('in the catalog, as beta', c && c.stage === 'beta' && m.title && Object.keys(JUMPS).length === 4);
+} catch (e) {
+  check('unexpected error', false, String((e && e.stack) || e));
+}
+const sum = document.getElementById('summary');
+sum.textContent = failed === 0 ? `ALL PASS - ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+sum.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

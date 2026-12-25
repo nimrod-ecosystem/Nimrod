@@ -1514,6 +1514,17 @@ export const CATALOG = [
     why: 'One switch can play, and it cannot be lost: a bumped hurdle just falls over. At the easy levels an early press '
       + 'still counts, or the runner can stop at each hurdle and wait. Running earns a baton and a piece of track for a room.',
   },
+  // row 2.772 (2026-12-24): a window onto one town at a time, anywhere in the world.
+  {
+    type: 'hello_window',
+    stage: 'beta',
+    group: 'comfort',
+    use: 'touch',
+    lead: 'A window onto a town somewhere in the world, as it is there right now, and hello in its language.',
+    needs: 'Nothing. The towns, their clocks and the greetings are built in.',
+    why: 'Ask where it is breakfast time, or already tomorrow, and go there. One switch reaches every button, and left alone it '
+      + 'travels by itself without a sound.',
+  },
   // brick builder (2026-10-09): make a model from Nimrod parts, and a game of building one you are shown.
   {
     type: 'brickbuilder',

@@ -908,6 +908,10 @@ export const MODULE_VERBS = {
   electronics:   { next: 'electronics/next', prev: 'electronics/prev', select: 'electronics/select',
                    left: 'electronics/left', right: 'electronics/right', up: 'electronics/up', down: 'electronics/down',
                    launch: 'electronics/here' },
+  // row 2.772: next, prev and select walk every button; the rest go straight to the common ones.
+  hello_window:  { next: 'hello_window/next', prev: 'hello_window/prev', select: 'hello_window/select',
+                   right: 'hello_window/east', left: 'hello_window/west', up: 'hello_window/breakfast', down: 'hello_window/midnight',
+                   launch: 'hello_window/hello' },
   // Indoor weather (row 2.771): next / prev move the light, select presses; play and pause are Play and Stop.
   indoor_weather: { next: 'indoor_weather/next', prev: 'indoor_weather/prev', select: 'indoor_weather/select', play: 'indoor_weather/play', pause: 'indoor_weather/pause' },
   // brick games (2026-10-10, row 2.76): Stack to the line is ONE press - select, next, prev, down and launch all drop the
