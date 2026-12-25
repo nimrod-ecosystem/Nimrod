@@ -34,7 +34,7 @@ export async function mountPadPage(root, {
     draw(`<h1>Your phone is the controller</h1><form data-pad-form>
       <label>The code on the TV <input data-code autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" required value="${esc(code ? codeWords(code) : '')}"></label>
       <label>Your name <input data-name autocomplete="given-name" maxlength="${NAME_MAX}" required value="${esc(name)}"></label>
-      <button class="wg-btn" type="submit">Join</button></form>${problem ? `<p role="alert">${esc(problem)}</p>` : ''}`
+      <button class="n-btn is-page is-go" type="submit">Join</button></form>${problem ? `<p role="alert">${esc(problem)}</p>` : ''}`
       + (guest ? `<p>You will join as a guest. Your name is all the game gets.</p><p><a href="${signIn(code)}">Have an account? Sign in</a></p>` : ''));
     (root.querySelector(!code ? '[data-code]' : name ? '[type="submit"]' : '[data-name]'))?.focus?.();
   }
@@ -60,7 +60,7 @@ export async function mountPadPage(root, {
     if (gone || !room) return;
     const ph = room.phase();
     if (ph !== 'in') {
-      draw(`<h1>${esc(codeWords(code))}</h1><p role="status">${ph === 'asking' ? 'Asked to join. Somebody at the TV needs to let you in.' : 'Joining…'}</p><button type="button" class="wg-btn" data-leave>Stop</button>`);
+      draw(`<h1>${esc(codeWords(code))}</h1><p role="status">${ph === 'asking' ? 'Asked to join. Somebody at the TV needs to let you in.' : 'Joining…'}</p><button type="button" class="n-btn is-page" data-leave>Stop</button>`);
       return;
     }
     keepPass(room.key());
@@ -70,8 +70,8 @@ export async function mountPadPage(root, {
     const live = room.connected() && !room.hostAway();
     draw(`<header><b>${esc(seat?.name || name)}</b>${Number.isInteger(stars) ? `<span data-stars>${stars} ${esc((Array.isArray(st.unit) ? st.unit : ['star', 'stars'])[stars === 1 ? 0 : 1])}</span>` : ''}</header>`
       + `<p class="pad-line" role="status" aria-live="polite">${esc(line)}</p>`
-      + `<div class="pad-buttons" data-serial="${mine?.serial ?? ''}">${live ? (mine?.buttons || []).map((b) => `<button type="button" class="wg-btn" data-press="${esc(b.id)}">${esc(b.label)}</button>`).join('') : ''}</div>`
-      + '<button type="button" class="wg-btn" data-leave>Leave the game</button>');
+      + `<div class="pad-buttons" data-serial="${mine?.serial ?? ''}">${live ? (mine?.buttons || []).map((b) => `<button type="button" class="n-btn is-page is-go" data-press="${esc(b.id)}">${esc(b.label)}</button>`).join('') : ''}</div>`
+      + '<button type="button" class="n-btn is-page" data-leave>Leave the game</button>');
   }
 
   root.addEventListener('submit', (e) => {
@@ -111,7 +111,7 @@ export async function mountPadPage(root, {
       let open = true;
       try { const r = await fetchImpl(`${base}/api/game/guest`); open = !r.ok || (await r.json()).open !== false; } catch { /* asked again when joining */ }
       if (gone) return { room: () => null, shows: () => [], destroy: end };
-      if (!open) { draw(`<h1>Your phone is the controller</h1><p>Sign in to join the game on the TV.</p><p><a class="wg-btn" href="${signIn(code)}">Sign in</a></p>`); return { room: () => null, shows: () => [], destroy: end }; }
+      if (!open) { draw(`<h1>Your phone is the controller</h1><p>Sign in to join the game on the TV.</p><p><a class="n-btn is-page is-go" href="${signIn(code)}">Sign in</a></p>`); return { room: () => null, shows: () => [], destroy: end }; }
       guest = true; name = lastPass(code)?.name || ''; form();
     } else draw('<h1>Your phone is the controller</h1><p>Could not reach the site. Check the connection and reload.</p>');
   }
