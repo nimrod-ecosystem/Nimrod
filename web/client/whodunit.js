@@ -50,13 +50,12 @@ export const clueWords = (clue) => TRAIT.get(clue.trait)[clue.yes ? 'yes' : 'no'
 //   medium  four faces, three clues.
 //   hard    six faces, four clues, and a clue may say what somebody does NOT have, which is harder to look for.
 //   expert  four faces who each say something, and one of them is fibbing. More than four is a page of reading.
-// `cross`: whether the faces a clue rules out are crossed out for you, unless the setting says otherwise. At hard, working
-// that out is the game.
+// Nobody is crossed out for you at any of them (modules/whodunit.js `crossOut` argues it).
 export const LEVELS = Object.freeze({
-  easy: Object.freeze({ label: 'Easy', faces: 3, clues: 2, nots: false, cross: true }),
-  medium: Object.freeze({ label: 'Medium', faces: 4, clues: 3, nots: false, cross: true }),
-  hard: Object.freeze({ label: 'Hard', faces: 6, clues: 4, nots: true, cross: false }),
-  expert: Object.freeze({ label: 'Expert', faces: 4, clues: 0, nots: true, cross: false, fib: true }),
+  easy: Object.freeze({ label: 'Easy', faces: 3, clues: 2, nots: false }),
+  medium: Object.freeze({ label: 'Medium', faces: 4, clues: 3, nots: false }),
+  hard: Object.freeze({ label: 'Hard', faces: 6, clues: 4, nots: true }),
+  expert: Object.freeze({ label: 'Expert', faces: 4, clues: 0, nots: true, fib: true }),
 });
 
 export const CASES = Object.freeze([
@@ -135,7 +134,7 @@ const TRIES = 2000;
 
 /**
  * A new case: `{ id, crime, why, level, fib, people: [{ name, look, alibi, says? }], who, clues: [{ trait, yes, text }], shown, out }`.
- * `shown` is how many clues are up, and `out` the names wrongly accused so far. `avoid`: the ids of cases just played.
+ * `shown` is how many clues are up, and `out` the names wrongly accused so far, `marks` the ones the player crossed out. `avoid`: the ids of cases just played.
  */
 export function makeCase({ level = 'easy', rand = Math.random, avoid = [], colors = true } = {}) {
   const at = LEVELS[level] ? level : 'easy';
@@ -145,7 +144,7 @@ export function makeCase({ level = 'easy', rand = Math.random, avoid = [], color
     const alibis = shuffle([...ALIBIS], rand);
     const people = shuffle([...NAMES], rand).slice(0, L.faces).map((name, k) => ({ name, look: makeLook(rand), alibi: alibis[k] }));
     const who = pick(people, rand);
-    const done = (clues) => ({ ...story, level: at, fib: !!L.fib, people, who: who.name, clues, shown: L.fib ? 0 : 1, out: [] });
+    const done = (clues) => ({ ...story, level: at, fib: !!L.fib, people, who: who.name, clues, shown: L.fib ? 0 : 1, out: [], marks: [] });
     if (L.fib) { if (sayings(people, who, { colors, rand })) return done([]); continue; }
     const found = cluesTo(people, who, { want: L.clues, nots: L.nots, colors, rand });
     if (!found) continue;

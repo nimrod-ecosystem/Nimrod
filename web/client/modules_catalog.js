@@ -1272,10 +1272,10 @@ export const CATALOG = [
     title: 'Who Took the Pie?',
     group: 'practice',
     use: 'answer',
-    lead: 'A small detective game: read the clues, rule out the faces, and say who did it.',
+    lead: 'A small detective game: read the clues, cross out the faces, and say who did it.',
     needs: 'Nothing. The faces and the cases are built in, and each case is new.',
-    why: 'Easy has three faces and crosses them out for you. Expert has four who each say something, and one is fibbing. '
-      + 'Touch a face, say the name, or use one switch. There is no timer, and a wrong guess brings another clue.',
+    why: 'Easy has three faces. You do the crossing out, and can put somebody back. Expert has four who each say something, and one is fibbing. '
+      + 'Touch, say the name, or use one switch. There is no timer, and a wrong guess brings another clue.',
   },
   // the game jam (2026-12-24).
   {

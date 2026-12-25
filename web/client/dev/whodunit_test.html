@@ -23,7 +23,7 @@
 <script type="module">
 import { harness, rig, sleep } from './quiz_test_rig.js';
 import { getManifest } from '../module.js';
-import { GAME, MORE, DEFAULTS, LIGHT_LAPS } from '../modules/whodunit.js';
+import { GAME, MORE, KNOW, NOT_YET, crossOf, DEFAULTS, LIGHT_LAPS } from '../modules/whodunit.js';
 import { NAMES, TRAITS, LEVELS, CASES, makeCase, fits, ruledOut, couldBeFibbing, describeLook, pictureOf } from '../whodunit.js';
 import { CHARACTER_POOL } from '../character_pool.js';
 import { normalizeRecord } from '../avatar.js';
@@ -77,55 +77,99 @@ try {
   r.publish('whodunit/prev'); r.publish('whodunit/prev'); r.publish('whodunit/select');
   check('and starts the lit one, keeping it', r.phase() === 'asking' && r.stored().level === 'easy' && r.probe().item.level === 'easy');
 
-  section('Easy: clues, crossing out, and closing the case');
+  const other = (c, k = 0) => c.people.filter((p) => p.name !== c.who)[k].name;
+  const press = (v) => $(`button[data-pick="${v}"]`).click();
+  const outs = () => $$('[data-out]').map((e) => e.dataset.face);
+
+  section('*** the player crosses people out ***');
   let it = r.probe().item;
   check('the crime, the first clue and the question are said', r.last().startsWith(it.crime) && r.last().includes(it.clues[0].text) && r.last().endsWith('Who did it?'));
-  check('one clue up, three faces, one crossed out', $$('[data-clues] li').length === 1 && $$('[data-face]').length === 3 && $$('[data-out]').length === 1);
-  check('the choices are the two left and "Another clue"', r.probe().candidates.length === 3 && r.probe().candidates.includes(MORE));
-  $(`[data-pick="${MORE}"]`).click();
-  check('another clue: up, said, and only who did it is left', $$('[data-clues] li').length === 2 && r.last() === it.clues[1].text && $$('button[data-face]').length === 1 && !$(`[data-pick="${MORE}"]`));
-  check('asking for a clue is not a miss', r.probe().misses === 0);
-  $('button[data-face]').click();
-  check('the right face closes the case, and they say why', r.phase() === 'celebrate' && $('.wd-bubble').textContent === it.why && r.last().includes(it.who) && r.last().includes(it.why));
+  check('*** one clue up, three faces, and nobody crossed out for you ***', $$('[data-clues] li').length === 1 && $$('[data-face]').length === 3 && !outs().length);
+  check('each face has both things to do to it', it.people.every((p) => /Cross out/.test($(`button[data-pick="${crossOf(p.name)}"]`).textContent) && /That’s the one/.test($(`button[data-pick="${p.name}"]`).textContent)));
+  press(MORE);
+  check('another clue crosses nobody out either', $$('[data-clues] li').length === 2 && r.last() === it.clues[1].text && !outs().length && !$(`[data-pick="${MORE}"]`));
+  press(crossOf(other(it)));
+  check('a press crosses somebody out, and says so', outs().join() === other(it) && r.last() === `${other(it)} is crossed out.` && /Put back/.test($(`[data-face="${other(it)}"]`).textContent));
+  check('and they cannot be picked while crossed out', !$(`button[data-pick="${other(it)}"]`));
+  press(crossOf(other(it)));
+  check('*** and another puts them back ***', !outs().length && /back in the line-up/.test(r.last()) && !!$(`button[data-pick="${other(it)}"]`));
+  check('none of that is a miss', r.probe().misses === 0 && r.phase() === 'asking');
+  press(crossOf(other(it))); press(crossOf(other(it, 1)));
+  check('with one left, the button names them', $(`[data-pick="${KNOW}"]`).textContent === `It was ${it.who}!`);
+  press(KNOW);
+  check('and closes the case, and they say why', r.phase() === 'celebrate' && $('.wd-bubble').textContent === it.why && r.last().includes(it.who) && r.last().includes(it.why));
   check('it says how many clues it took', $('[data-part="explain"]').textContent.includes('2 clues'));
   await sleep(0);
   check('one point, once', r.points().length === 1);
   r.publish('whodunit/select');
-  check('then a new case', r.phase() === 'asking' && r.probe().item !== it && r.probe().item.id !== it.id);
+  check('then a new case, with nobody crossed out', r.phase() === 'asking' && r.probe().item !== it && r.probe().item.id !== it.id && !outs().length);
+  it = r.probe().item;
+  press(it.who);
+  check('“That’s the one” closes it too, on a hunch', r.phase() === 'celebrate');
+  r.publish('whodunit/select');
+
+  section('*** crossing out the one who did it ***');
+  it = r.probe().item;
+  press(crossOf(it.who));
+  check('it is let be: nothing says so', r.last() === `${it.who} is crossed out.` && !$('[data-look]'));
+  press(other(it));
+  check('after a wrong guess it says somebody crossed out still fits, and not who', !!$('[data-look]') && /still fits/.test(r.last()) && !$('[data-look]').textContent.includes(it.who));
+  press(crossOf(it.who));
+  check('put back, it stops saying so', !$('[data-look]') && !!$(`button[data-pick="${it.who}"]`));
+  press(crossOf(it.who)); press(crossOf(other(it, 1)));
+  check('everybody crossed out: it says to look again, and they can all be picked', !!$('[data-look]') && !!$(`button[data-pick="${it.who}"]`) && $(`[data-pick="${KNOW}"]`).textContent === 'I know who!');
+  press(it.who);
+  check('and the case can still be closed', r.phase() === 'celebrate');
+  r.publish('whodunit/select');
 
   section('A wrong guess');
   it = r.probe().item;
-  const wrong = r.probe().candidates.find((n) => n !== it.who && n !== MORE);
-  $(`[data-pick="${wrong}"]`).click();
+  const wrong = other(it);
+  press(wrong);
   check('says it was not them, where they were, the new clue and the question', r.last().startsWith(`It was not ${wrong}.`) && r.last().includes(it.people.find((p) => p.name === wrong).alibi)
     && r.last().includes(it.clues[1].text) && r.last().endsWith('Who did it?') && !r.last().includes(it.crime));
   check('never "incorrect"', !/incorrect/i.test(r.last() + r.host.textContent));
-  check('they are crossed out, with where they were', !!$(`[data-face="${wrong}"][data-out] small`));
-  check('the choices do not offer them again', !r.probe().candidates.includes(wrong) && r.probe().misses === 1);
+  check('they are ruled out for good, with where they were', !!$(`[data-face="${wrong}"][data-out="out"] small`) && !$(`[data-face="${wrong}"] button`) && r.probe().misses === 1);
   r.publish('whodunit/skip');
 
   section('By voice');
   it = r.probe().item;
-  r.inst.impl.hear({ text: 'another clue', confidence: 0.95 });
+  const hear = (text, confidence = 0.95) => r.inst.impl.hear({ text, confidence });
+  hear('another clue');
   check('"another clue" brings one', it.shown === 2 && r.phase() === 'asking' && r.probe().misses === 0);
-  check('the names are listened for', it.people.every((p) => r.lastGrammar().words.includes(p.name.toLowerCase())));
-  r.inst.impl.hear({ text: 'another clue', confidence: 0.95 });
+  check('the names, and crossing them out, are listened for', it.people.every((p) => [p.name, `cross out ${p.name}`, `put back ${p.name}`].every((w) => r.lastGrammar().words.includes(w.toLowerCase()))));
+  hear('another clue');
   check('asked again with none left, it asks the question again', r.phase() === 'asking' && r.last().endsWith('Who did it?'));
-  r.inst.impl.hear({ text: `it was ${it.who}`, confidence: 0.4 });
+  hear(`cross out ${other(it)}`);
+  check('*** "cross out" and a name ***', outs().join() === other(it));
+  hear(`it's not ${other(it)}`);
+  check('said twice, it stays crossed out', outs().join() === other(it) && r.probe().misses === 0);
+  hear(`put ${other(it)} back`);
+  check('and "put back"', !outs().length);
+  hear(`it was ${it.who}`, 0.4);
   check('not sure what it heard: it asks', r.phase() === 'unsure');
-  r.inst.impl.hear({ text: 'yes', confidence: 0.95 });
+  hear('yes');
   check('and a yes is the answer', r.phase() === 'celebrate');
   r.publish('whodunit/select');
 
   section('One switch');
   it = r.probe().item;
-  for (let i = 0; i < 5 && r.probe().lit !== MORE; i++) r.publish('whodunit/next');
-  check('it walks to "Another clue", which is lit', $(`[data-pick="${MORE}"]`)?.dataset.on === '1');
+  const walk = (v) => { for (let i = 0; i < 12 && r.probe().lit !== v; i++) r.publish('whodunit/next'); return r.probe().lit === v; };
+  check('it walks to "Another clue", which is lit', walk(MORE) && $(`[data-pick="${MORE}"]`)?.dataset.on === '1');
   r.publish('whodunit/select');
   check('and a press asks for it', it.shown === 2);
-  for (let i = 0; i < 5 && r.probe().lit !== it.who; i++) r.publish('whodunit/next');
+  walk(crossOf(other(it))); r.publish('whodunit/select');
+  check('a press on a face crosses it out, and the light stays there', outs().join() === other(it) && r.probe().lit === crossOf(other(it)));
   r.publish('whodunit/select');
-  check('and picks a face', r.phase() === 'celebrate');
+  check('and again puts it back', !outs().length);
+  walk(KNOW); r.publish('whodunit/select');
+  check('*** "I know who!" sends the light along the faces, to pick one ***', r.probe().candidates.join() === [...it.people.map((p) => p.name), NOT_YET].join() && !$('.wd-cross') && r.phase() === 'asking');
+  r.publish('whodunit/skip');
+  check('back goes back to crossing out, not to another case', r.probe().item === it && !!$('.wd-cross'));
+  walk(KNOW); r.publish('whodunit/select'); walk(NOT_YET); r.publish('whodunit/select');
+  check('and so does "Not yet"', !!$('.wd-cross'));
+  walk(KNOW); r.publish('whodunit/select'); walk(it.who); r.publish('whodunit/select');
+  check('and a face is picked', r.phase() === 'celebrate');
   r.publish('whodunit/pause');
   check('paused, a press only goes on', $('[data-start]') !== null);
   r.inst.destroy();
@@ -134,14 +178,16 @@ try {
   r = rig(GAME, { rand: mulberry32(21), saved: { level: 'easy' } });
   r.publish('whodunit/select');
   it = r.probe().item;
-  const seen = [];
-  for (let i = 0; i < 5 && r.probe().lit !== MORE; i++) { r.timers.flush(); seen.push(r.probe().lit); }
-  check('the light moves by itself, and says each name', r.probe().lit === MORE && r.last() === 'Another clue');
+  const wait = (v) => { for (let i = 0; i < 12 && r.probe().lit !== v; i++) r.timers.flush(); return r.probe().lit === v; };
+  check('the light moves by itself, and says each one', wait(MORE) && r.last() === 'Another clue');
   r.publish('whodunit/select');
-  check('a press asks for the clue it is on', it.shown === 2);
-  for (let i = 0; i < 5 && r.probe().lit !== it.who; i++) r.timers.flush();
+  check('a press asks for the clue it is on', it.shown === 2 && r.timers.count() === 1);
+  for (const k of [0, 1]) { wait(crossOf(other(it, k))); r.publish('whodunit/select'); }
+  check('and crosses out the two it cannot be', outs().length === 2 && r.timers.count() === 1);
+  wait(KNOW);
+  check('the light says who is left', r.last() === `It was ${it.who}!`);
   r.publish('whodunit/select');
-  check('and closes the case: the same one button', r.phase() === 'celebrate');
+  check('*** and closes the case: the same one button ***', r.phase() === 'celebrate');
   r.publish('whodunit/select');
   it = r.probe().item;
   const stops = r.eng.stops().length;
@@ -150,7 +196,7 @@ try {
   r.timers.flush();
   check('with nobody pressing it comes to rest', r.probe().lit === at && r.timers.count() === 0);
   r.publish('whodunit/select');
-  check('the next press starts the light again and picks nobody', r.phase() === 'asking' && r.probe().misses === 0 && it.shown === 1 && r.timers.count() === 1);
+  check('the next press starts the light again and does nothing else', r.phase() === 'asking' && r.probe().misses === 0 && it.shown === 1 && !outs().length && r.timers.count() === 1);
   r.publish('whodunit/pause');
   check('it stands still while paused', r.timers.count() === 0);
   r.inst.destroy();
@@ -162,7 +208,9 @@ try {
   r = rig(GAME, { rand: mulberry32(11), saved: { level: 'hard', autostart: true } });
   check('Hard: six faces and nobody crossed out for you', $$('[data-face]').length === 6 && !$$('[data-out]').length);
   r.setCfg({ crossOut: 'on' });
-  check('unless the setting says so', $$('[data-out]').length >= 1);
+  check('unless the setting says so', $$('[data-out="out"]').length >= 1);
+  r.setCfg({ crossOut: 'auto' });
+  check('an old saved “On Easy and Medium” is the player now', !$$('[data-out]').length);
   r.inst.destroy();
   r = rig(GAME, { rand: mulberry32(12), saved: { level: 'expert', autostart: true, sayLooks: true } });
   it = r.probe().item;
@@ -170,7 +218,7 @@ try {
   check('all of it is said', it.people.every((p) => r.last().includes(`${p.name} says`)));
   r.publish('whodunit/next');
   check('with "say what each face looks like", a switch says it', r.last() === `${it.people[1].name}: ${describeLook(it.people[1].look)}`);
-  for (const p of it.people.filter((x) => x.name !== it.who)) $(`button[data-pick="${p.name}"]`)?.click();
+  for (const p of it.people.filter((x) => x.name !== it.who)) press(p.name);
   check('three wrong guesses: it offers to tell', r.phase() === 'twoMiss');
   r.publish('whodunit/next'); r.publish('whodunit/select');
   check('and says who was fibbing', r.phase() === 'answer' && $('[data-part="explain"]').textContent.includes(`${it.who} was the one fibbing`));
@@ -187,6 +235,21 @@ try {
   r = rig(GAME, { rand: mulberry32(3), reducedMotion: true });
   check('and not at all with reduced motion', !r.inst.impl.__gate().demo);
   r.inst.destroy();
+
+  section('On a phone, and in a small panel');
+  for (const [w, h, level] of [[375, 700, 'hard'], [375, 700, 'expert'], [960, 540, 'hard'], [760, 430, 'expert'], [480, 360, 'medium'], [480, 360, 'expert']]) {
+    r = rig(GAME, { rand: mulberry32(11), saved: { level, autostart: true } });
+    r.host.style.width = `${w}px`; r.host.style.height = `${h}px`;
+    for (let i = 0; i < 4; i++) $(`[data-pick="${MORE}"]`)?.click();
+    const box = r.host.getBoundingClientRect();
+    const bs = $$('[data-pick]').map((b) => b.getBoundingClientRect());
+    check(`${level} at ${w} by ${h}: nothing is wider than the panel, and each button is big enough to touch`, bs.every((b) => b.left >= box.left - 1 && b.right <= box.right + 1 && b.height >= 44 && b.width >= 44),
+      JSON.stringify(bs.map((b) => [b.left - box.left, b.width, b.height].map(Math.round))));
+    check(`${level} at ${w} by ${h}, with all its clues: they start under what happened, and the buttons end inside`,
+      $('[data-clues]').getBoundingClientRect().top >= $('.wd-crime').getBoundingClientRect().bottom - 2 && Math.max(...bs.map((b) => b.bottom)) <= box.bottom + 1,
+      `${$('[data-clues]').getBoundingClientRect().top - $('.wd-crime').getBoundingClientRect().bottom} | ${box.bottom - Math.max(...bs.map((b) => b.bottom))}`);
+    r.inst.destroy();
+  }
 
   section('Settings');
   const m = getManifest(GAME);
