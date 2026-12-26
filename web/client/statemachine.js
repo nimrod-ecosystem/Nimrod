@@ -39,7 +39,12 @@
 //     },
 //   }
 //   <transition> = { when?: '<guardName>', do?: {publish,payload},
-//                    to: '<stateId>' | '$back'  |  pick: { from:[<stateId>...], gate? } }
+//                    to: '<stateId>' | '$back'  |  pick: { from:[<stateId>...], gate? }  |  stay: true }
+//   `do` may be a list, sent in order.
+//
+// `stay: true` (row 2.825, 2026-12-26, the Game Maker's "add a point"): it does its `do` and the machine stays where it is.
+// Nothing is entered, so the state's `after` timer is not started again, and the transitions after it are still tried: a stay is
+// something that happens, and only a move ends the search. No config before this row has one.
 //
 // `to: '$back'` returns to whatever state was interrupted — which is what an INCOMING CALL
 // needs and what a fixed target cannot express, because the config cannot know at authoring
@@ -97,10 +102,12 @@ export function createMachine(config, io = {}) {
     return !list || list.includes(stateId);
   }
 
+  // `io.strictGuards` (row 2.825): a guard nobody defined BLOCKS. Off for our own configs, where a misspelled guard should not
+  // freeze a screen; on for a game a stranger wrote, where an unknown condition must not count as true.
   function guardOk(name) {
     if (!name) return true;
     const g = guards[name];
-    if (!g) return true;                 // unknown guard name → don't block
+    if (!g) return !io.strictGuards;     // unknown guard name → don't block, unless asked to
     return !!g({ daypart: curDaypart(), now: now(), state: current });
   }
 
@@ -138,13 +145,18 @@ export function createMachine(config, io = {}) {
     return [...local, ...global];
   }
 
+  let entries = 0;         // how many states have been entered: tells a `stay` whether its own `do` moved the machine
+  const act = (tr) => { for (const d of Array.isArray(tr.do) ? tr.do : tr.do ? [tr.do] : []) bus.publish(d.publish, d.payload); };
+
   function fire(topic, payload) {
     if (stopped || current == null) return;
+    const here = entries;
     for (const tr of candidates(topic)) {
       if (!guardOk(tr.when)) continue;
+      if (tr.stay) { act(tr); if (stopped || entries !== here) return; continue; }
       const target = resolveTarget(tr);
       if (target == null) continue;                    // e.g. pick gated to empty → next
-      if (tr.do) bus.publish(tr.do.publish, tr.do.payload);
+      act(tr);
       enter(target);
       return;                                          // first applicable transition wins
     }
@@ -157,6 +169,7 @@ export function createMachine(config, io = {}) {
     // the call.
     if (current != null && current !== stateId) previous = current;
     current = stateId;
+    entries += 1;
     recent.push(stateId);
     if (recent.length > 24) recent.shift();
     const st = stats[stateId] || { n: 0, last: 0 };
@@ -258,7 +271,7 @@ export function escapeGaps(config, { home = config?.initial } = {}) {
   for (const [topic, list] of Object.entries(config?.on || {})) {
     for (const id of stateIds) {
       const localList = (config.states[id]?.on || {})[topic] || [];
-      if (localList.some((tr) => !tr.when)) continue;      // shadowed — always wins, dead code
+      if (localList.some((tr) => !tr.when && !tr.stay)) continue;      // shadowed — always wins, dead code
       for (const tr of list) addTransition(id, tr);
     }
   }

@@ -221,6 +221,8 @@ export const SUITES = [
   // row 2.786 (2026-12-25): Escape room, and the puzzle format it reads.
   'escape_quest',
   'escape_maker',
+  // row 2.825 (2026-12-26): Game Maker, its file, its pieces, and the games that come with it.
+  'game_maker',
   'escape_room',
   // row 2.767 (2026-12-24): Postcard Express, from the game jam.
   'postcard_train',
