@@ -207,8 +207,8 @@ try {
     r.verb('back');
     check('*** back leaves it, and nothing changed ***', !document.querySelector('.chp-dialog') && r.probe().card.occ === 'birthday' && r.lit() === r.key('occ'));
     r.verb('select');
-    for (let i = 0; i < 4 && r.probe().card.occ === 'birthday'; i++) { r.verb('next'); r.verb('select'); }
-    check('*** one switch picks from the list, and the light is back on its button ***', r.probe().card.occ !== 'birthday' && !document.querySelector('.chp-dialog') && r.lit() === r.key('occ'), r.probe().card.occ);
+    r.verb('next', 2); r.verb('select'); r.verb('next'); r.verb('select');     // past Keep to the first row, into it, along one
+    check('*** one switch picks from the list, and the light is back on its button ***', r.probe().card.occ === 'thanks' && !document.querySelector('.chp-dialog') && r.lit() === r.key('occ'), r.probe().card.occ);
     r.verb('next', 5);
     check('the fold is one stop while closed', r.lit() === r.key('fold'));
     r.verb('next');
@@ -269,6 +269,7 @@ try {
     check('a button’s words press it', r.probe().big);
     r.hear('back');
     check('back comes back', !r.probe().big);
+    r.click('occ');
     r.done();
     check('put away with a list open, the list goes too', !document.querySelector('.chp-dialog, .pp-dialog'));
     const q = rig({ row: { listenMs: 0 } });
@@ -389,7 +390,7 @@ try {
 } catch (err) {
   check('*** the test page itself ran without an error ***', false, String(err && err.stack || err));
 }
-document.getElementById('summary').textContent = failed ? `${failed} FAILED, ${passed} passed` : `ALL PASS — ${passed} checks`;
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
 </script>
 </body>
 </html>

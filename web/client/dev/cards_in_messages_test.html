@@ -130,7 +130,7 @@ try {
 } catch (err) {
   check('*** the test page itself ran without an error ***', false, String(err && err.stack || err));
 }
-document.getElementById('summary').textContent = failed ? `${failed} FAILED, ${passed} passed` : `ALL PASS — ${passed} checks`;
+document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
 </script>
 </body>
 </html>
