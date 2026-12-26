@@ -101,6 +101,7 @@ const DEFAULTS = {
   music: 'mine',        // 'mine' | 'folder' | 'ambient' | 'off'
   musicSourceId: '',
   musicAlbum: '',
+  musicNature: 'beach',   // which nature sounds, when the music is those (row 2.808)
   musicVolume: 0.3,
   speak: true,          // say the cues aloud, through the person's own output routing
   rewardWord: 'Well done',

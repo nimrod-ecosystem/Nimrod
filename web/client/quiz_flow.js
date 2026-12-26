@@ -224,6 +224,7 @@ export const FLOW_DEFAULTS = Object.freeze({
   musicSourceId: '',
   musicAlbum: '',
   musicFavourite: '',
+  musicNature: 'beach',   // which nature sounds, when the music is those (row 2.808)
   musicVolume: 0.3,
   ...FLOW_LINES,
 });

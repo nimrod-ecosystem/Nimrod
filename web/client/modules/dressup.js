@@ -292,7 +292,7 @@ export const DEFAULTS = Object.freeze({
   // and it decides it: this game SAYS what to put on ("Put Jack in something warm"), names each outfit as it lights
   // ("Parka?", how one switch plays it) and LISTENS for the outfit said - the answer games' and Sort the bricks' case
   // (quiz_flow.js): a bed under a spoken prompt costs clarity for the person playing by ear. One row turns it on.
-  music: 'off', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicVolume: 0.3,
+  music: 'off', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
 });
 const MUSIC_DEFAULT = 'off';
 

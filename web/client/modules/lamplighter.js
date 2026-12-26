@@ -49,7 +49,7 @@ export const VOICE = Object.freeze({ plank: 'select', now: 'select', pause: 'pau
 export const DEFAULTS = Object.freeze({
   autostart: false, autostartAlone: 'same', ...ATTRACT_DEFAULTS, pauseOpensMenu: true,
   level: START_LEVEL, control: 'time', speed: 0, lamps: 8, button: true, idleMs: 45000, sounds: true,
-  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicVolume: 0.15,
+  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.15,
   townPoints: 1,   // a town is eight lamps somebody lit: about a leg of Relay Run
 });
 const SETTINGS = [

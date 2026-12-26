@@ -163,7 +163,7 @@ export const DEFAULTS = Object.freeze({
   correctPoints: 1,
   // *** MUSIC (row 2.107, 2026-11-02). *** The same rows every game has (game_music_host.js). DEFAULT 'off', as for every
   // quiz game: these games listen for spoken answers and read their questions aloud, and music under that costs both.
-  music: 'off', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicVolume: 0.3,
+  music: 'off', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
   // THE WAIT AFTER AN ANSWER (row 2.66): quiz_flow.js's three, and its argument for each.
   afterAnswer: FLOW_DEFAULTS.afterAnswer,
   afterBeatMs: FLOW_DEFAULTS.afterBeatMs,

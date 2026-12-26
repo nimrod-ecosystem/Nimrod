@@ -75,6 +75,8 @@ try {
     const things = createRoomThings({ owner: 't', mount: async ({ key, type, thing }, el) => { const state = make(key); const instance = mountModule(type, { mount: el, bus, state, personId: null, instanceId: key, thing }); instance.init(); return { instance, state }; } });
     const recipe = { shell: 'flat', items: [{ id: 'cab', kind: 'furniture', part: 'cabinet', x: 50, y: 85, holds: 'thing_probe' }, { id: 'sofa', kind: 'furniture', part: 'sofa', x: 20, y: 90 }] };
     scene = mountRoomScene(host, recipe, { bus, reducedMotion: true, liftReturnMs: 0, onBuilt: (a) => things.sync(a), onLift: (e) => things.lift(e) });
+    // The room's stylesheet is a link: until it has arrived nothing is hidden, so this waits for it.
+    check('(setup) the room\'s stylesheet has arrived', await until(() => getComputedStyle(host.querySelector('.rs-slot[data-thing]')).visibility === 'hidden'));
     check('it is a stop for a switch, and is not mounted before anybody presses it', scene.scanTargets().some((b) => b.dataset.id === 'cab') && seen.made === 0);
     check('its place is not offered to other panels', !scene.slots().has('cab') && scene.things().get('cab').type === 'thing_probe');
     scene.press('cab'); await until(() => seen.made);
@@ -154,11 +156,12 @@ try {
       runtime: () => ({ router: { focused: () => null, setFocus() {}, focusNext() {}, reachable: () => [] } }), health: () => ({ forget() {} }), renderMods() {}, watchRec: (r) => r,
       mountInstance: async (def, h) => { made.push(def); const state = make(def.id); const instance = mountModule(def.type, { mount: h, bus, state, personId: null, instanceId: def.id, thing: def.thing, makeAudioContext: createFakeAudioContext }); instance.init(); return { ...def, el: h, instance, state, events: { destroy() {} } }; },
       destroyRec: (rec) => { if (rec) { gone.push(rec.id); rec.instance.destroy(); } } });
-    arr.setProfile({ id: 'p1', name: 'P', modules: [] });
-    arr.resolve({ preset: 'full', slots: [null], scene: { kind: 'room', preset: 'kitchen' }, placed: [] });
+    arr.setProfile({ id: 'p1', name: 'P', modules: [{ id: 'panel1', type: 'thing_probe' }] });
+    // One ordinary panel as well: a dashboard with nothing placed on it has no layout, and so no room (layout.js resolveLayout).
+    arr.resolve({ preset: 'full', slots: [null], scene: { kind: 'room', preset: 'kitchen' }, placed: [{ id: 'panel1', place: 'scene', x: 20, y: 40, surface: 'back', w: 16, h: 16 }] });
     arr.partition(); await arr.mountOverlays(); await arr.mountLayout();
-    await until(() => made.length >= 2);
-    check('a dashboard\'s room mounts its things too, each with a row of its own', made.some((d) => d.id === 'room-fridge--fridge_magnets') && made.every((d) => d.thing), J(made.map((d) => d.id)));
+    await until(() => made.length >= 3);
+    check('a dashboard\'s room mounts its things too, each with a row of its own', made.some((d) => d.id === 'room-fridge--fridge_magnets') && made.every((d) => !!d.thing === (d.id !== 'panel1')), J(made.map((d) => d.id)));
     arr.roomScene().press('musicbox'); await until(() => made.some((d) => d.type === 'music_box'));
     check('...and opens the music box at a press', arr.roomScene().lifted() === 'musicbox' && !!root.querySelector('.rs-lift .mb'));
     arr.destroy(); check('closing the dashboard closes them', J([...gone].sort()) === J(made.map((d) => d.id).sort()), J(gone));
