@@ -1,0 +1,138 @@
+// history_hub.js — THE ONE CHOICE THE HISTORY PANELS SHARE (row 2.714, 2026-12-26): which part of history, whose, and which one is open.
+//
+// Mike, 2026-12-26: "a dashboard. Where one's a timeline, one module is a timeline, another module is a map. The other module is whatever
+// the verse is ... And then, the next module next to it could have any information or other notes about it ... it would have to be where
+// you select ... you could just select categories and subcategories. So rather than split science and math out into something else, have
+// it be religion, philosophy, science, math".
+//
+// CHECKED FIRST (register, repo): data_hub.js does this for the Data dashboard, and this is its pattern: one hub to a page, which any of
+// the panels may change and all of them read, with no links to draw by hand (argued there). Not the same hub, because Data's is tables and
+// ticks, read from folders; this is the research index, one item open at a time. THE SAME LIMIT: one choice to a page.
+//
+// WHAT IS IN IT: every Bible verse and line from elsewhere, and every fact and quote with a date. A fact with no date has no place in a
+// history, and Did you know has it. What may be shown is decided by research_index.js `find`, as everywhere: a line nobody has checked
+// is not here.
+//
+// THE PARTS OF HISTORY are the item's own `areas`, or else what its kind and topic say (TOPIC_AREA). An item may be in two: the Analects
+// are religion and philosophy both, and nobody has to settle which.
+
+import { find, extentOf, itemLine, placeWords } from './research_index.js';
+import { matchesQuery } from './sort_filter.js';
+
+export const AREAS = Object.freeze([
+  { id: 'all', label: 'Everything' }, { id: 'sayings', label: 'Religion and philosophy' }, { id: 'religion', label: 'Religion' },
+  { id: 'philosophy', label: 'Philosophy' }, { id: 'science', label: 'Science and inventions' }, { id: 'math', label: 'Math' },
+  { id: 'literature', label: 'Words and literature' }, { id: 'arts', label: 'Art, music, and film' }, { id: 'history', label: 'People and daily life' }].map(Object.freeze));
+const SAYINGS = ['religion', 'philosophy'];
+const TOPIC_AREA = Object.freeze({ science: 'science', space: 'science', nature: 'science', animals: 'science', 'the ocean': 'science',
+  'the human body': 'science', inventions: 'science', math: 'math', 'words and languages': 'literature', literature: 'literature',
+  art: 'arts', music: 'arts', 'film and tv': 'arts' });
+/** The parts of history an item is in. PURE. */
+export const areasOf = (item) => (item.areas?.length ? item.areas : item.kind === 'verse' ? ['religion'] : [TOPIC_AREA[item.topic] || 'history']);
+
+// WHOSE. A Bible verse has no `tradition` of its own, so it is the Bible's: both Jews and Christians have it, and this says neither.
+export const BIBLE = 'The Bible';
+export const traditionOf = (item) => item.tradition || (item.kind === 'verse' ? BIBLE : '');
+// The setting's list. A new tradition in a pack goes here too; history_test.html asks the packs.
+export const TRADITIONS = Object.freeze([BIBLE, 'Ancient Egyptian', 'Buddhist', 'Confucian', 'Dakota', 'Greek and Roman', 'Hindu', 'Japanese', 'Jewish', 'Muslim',
+  'Nahua (Aztec)', 'Sikh', 'Taoist', 'Yoruba', 'Zoroastrian']);
+
+/** A choice with every value checked. PURE. */
+export function cleanChoice(c = {}) {
+  return { area: AREAS.some((a) => a.id === c?.area) ? c.area : 'all', whose: TRADITIONS.includes(c?.whose) ? c.whose : '',
+    q: typeof c?.q === 'string' ? c.q.trim().slice(0, 80) : '' };
+}
+
+const byDate = (x, y) => (x.e ? 0 : 1) - (y.e ? 0 : 1) || (x.e && y.e ? x.e.a - y.e.a : 0) || (x.item.id < y.item.id ? -1 : x.item.id > y.item.id ? 1 : 0);
+/** All of history here, oldest first and the undated last: [{ item, e }], `e` its years. PURE. */
+export function historyItems(index, { wordsAllowed } = {}) {
+  return find(index, { kind: ['fact', 'quote', 'verse'], ...(wordsAllowed ? { wordsAllowed } : {}) })
+    .filter((it) => it.when || it.kind === 'verse').map((item) => ({ item, e: extentOf(item.when) })).sort(byDate);
+}
+/** The words a search reads. PURE. */
+const searched = (it) => [itemLine(it), it.note, it.topic, traditionOf(it), it.place ? placeWords(it.place) : '', ...it.tags].filter(Boolean).join(' ');
+/** Those a choice keeps. Whose is only asked of sayings, so choosing one leaves the facts out. PURE. */
+export function choose(all, choice) {
+  const c = cleanChoice(choice);
+  const want = c.area === 'sayings' ? SAYINGS : [c.area];
+  return all.filter(({ item }) => (c.area === 'all' || areasOf(item).some((a) => want.includes(a)))
+    && (!c.whose || traditionOf(item) === c.whose) && (!c.q || matchesQuery(searched(item), c.q)));
+}
+
+// HOW CLOSE COUNTS AS "THEN": fifty years, about as long as one person remembers; or a tenth of how long ago it was, when that is more,
+// because an old date is itself only known to a century or so. For 500 BC that is about 250 years.
+const THEN_YEARS = 50, THEN_PART = 0.1;
+export const ALSO_MAX = 6;      // a short list, one from each people or subject; more is a page to read
+/** What else was happening then, from the whole of history and not only what is chosen: the nearest of each people or subject. PURE. */
+export function alsoThen(all, item, { nowYear = new Date().getFullYear(), max = ALSO_MAX } = {}) {
+  const e = extentOf(item?.when);
+  if (!e) return [];
+  const mid = (x) => (x.a + x.b) / 2;
+  const reach = Math.max(THEN_YEARS, (nowYear - mid(e)) * THEN_PART);
+  const group = (it) => traditionOf(it) || it.topic || it.kind;
+  const near = all.filter((x) => x.e && x.item.id !== item.id && group(x.item) !== group(item))
+    .map((x) => ({ ...x, gap: Math.max(0, x.e.a - e.b, e.a - x.e.b), off: Math.abs(mid(x.e) - mid(e)) }))
+    .filter((x) => x.gap <= reach).sort((p, q) => p.gap - q.gap || p.off - q.off || byDate(p, q));
+  const had = new Set();
+  return near.filter((x) => { const g = group(x.item); if (had.has(g)) return false; had.add(g); return true; }).slice(0, max).sort(byDate);
+}
+
+/** The day's own: one with a date and a place when there is one, so every panel has something to show. PURE. */
+export function dayPick(list, day) {
+  const full = list.filter((x) => x.e && x.item.place), some = full.length ? full : list.filter((x) => x.e).length ? list.filter((x) => x.e) : list;
+  return some.length ? some[((day % some.length) + some.length) % some.length].item.id : null;
+}
+
+export function createHistoryHub() {
+  let index = null, status = 'none', words = null, choice = cleanChoice(), sel = null, day = 0, all = null, list = null;
+  const subs = new Set();
+  const tell = () => { for (const fn of [...subs]) { try { fn(hub); } catch (err) { console.error('history hub', err); } } };
+  const pool = () => (all ||= index ? historyItems(index, { wordsAllowed: words }) : []);
+  const chosen = () => (list ||= choose(pool(), choice));
+  /** The open one stays open while the choice still has it; else the nearest to it in time; else the day's. */
+  function settle() {
+    const l = chosen();
+    if (l.some((x) => x.item.id === sel)) return;
+    const was = pool().find((x) => x.item.id === sel);
+    const dated = was?.e ? l.filter((x) => x.e) : [];
+    sel = dated.length ? dated.reduce((p, x) => (Math.abs(x.e.a - was.e.a) < Math.abs(p.e.a - was.e.a) ? x : p)).item.id : dayPick(l, day);
+  }
+  const hub = {
+    /** Read the index, once a page. `today`: a count of days, for the day's own. */
+    start(getIndex, today = 0) {
+      if (status === 'loading' || status === 'ready') return;
+      status = 'loading'; day = today;
+      Promise.resolve().then(getIndex).then((ix) => { index = ix; status = 'ready'; all = list = null; settle(); tell(); },
+        (err) => { console.warn('history hub: the index', err); status = 'failed'; tell(); });
+    },
+    /** The screen's "Words the games may use". */
+    setWords(level) { if (level === words) return; words = level; all = list = null; if (index) { settle(); tell(); } },
+    set(patch) {
+      const next = cleanChoice({ ...choice, ...patch });
+      if (JSON.stringify(next) === JSON.stringify(choice)) return;
+      choice = next; list = null;
+      if (index) settle();
+      tell();
+    },
+    open(id) { if (id === sel || !pool().some((x) => x.item.id === id)) return false;
+      // Something from the notes may be outside the choice: the choice opens up to everything, or the timeline and map could not show it.
+      if (!chosen().some((x) => x.item.id === id)) { choice = cleanChoice(); list = null; }
+      sel = id; tell(); return true; },
+    step(d) { const l = chosen(), i = l.findIndex((x) => x.item.id === sel), to = l[i + d]; return !!to && hub.open(to.item.id); },
+    subscribe(fn) { subs.add(fn); return () => subs.delete(fn); },
+    status: () => status, choice: () => choice, items: chosen, all: pool,
+    current: () => chosen().find((x) => x.item.id === sel)?.item || null,
+    /** { at, of }: which of how many, from 1. */
+    where: () => ({ at: chosen().findIndex((x) => x.item.id === sel) + 1, of: chosen().length }),
+    /** The parts of history and the peoples that have something in them now. */
+    offers() {
+      return { areas: AREAS.map((a) => ({ ...a, count: choose(pool(), { area: a.id }).length })).filter((a) => a.count),
+        whose: TRADITIONS.map((t) => ({ id: t, label: t, count: choose(pool(), { whose: t }).length })).filter((t) => t.count) };
+    },
+  };
+  return hub;
+}
+
+let shared = null;
+/** The page's hub. */
+export const historyHub = () => (shared ||= createHistoryHub());

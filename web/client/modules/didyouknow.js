@@ -111,9 +111,9 @@ export function dykQuery(cfg, seed, { wordsAllowed } = {}) {
 
 /** Which day it is where the screen is, as a count of days. From the calendar date, so it turns over at local midnight. PURE. */
 export const dayNumber = (d) => Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
-/** Today's one verse from the checked ones, or []. In the packs' own order, so every screen agrees; round again after the last. PURE. */
+/** Today's one Bible verse from the checked ones, or []. Lines from other traditions are the history panels' (row 2.714). In the packs' own order, so every screen agrees; round again after the last. PURE. */
 export function verseOfDay(index, cfg, now) {
-  const all = find(index, { ...dykQuery(cfg), seed: undefined }).filter((v) => cfg.bible === 'any' || v.translation === cfg.bible);
+  const all = find(index, { ...dykQuery(cfg), seed: undefined }).filter((v) => !v.tradition && (cfg.bible === 'any' || v.translation === cfg.bible));
   return all.length ? [all[dayNumber(now) % all.length]] : [];
 }
 
@@ -144,7 +144,7 @@ export function cardHtml(item, { showSource = true } = {}) {
     body = `<blockquote class="dyk-text">“${esc(item.text)}”</blockquote>`
       + `<p class="dyk-who">${esc(item.speaker)}${item.work ? `, <i>${esc(item.work)}</i>` : ''}${item.year ? ` (${esc(item.year)})` : ''}</p>`;
   } else if (item.kind === 'verse') {
-    body = `<blockquote class="dyk-text">${esc(item.text)}</blockquote><p class="dyk-who" data-dyk-ref>${esc(item.reference)} (${esc(item.translation)})</p>`;
+    body = `<blockquote class="dyk-text">${esc(item.text)}</blockquote><p class="dyk-who" data-dyk-ref>${esc(item.reference)} (${esc(item.translation)})</p>${item.note ? `<p class="dyk-when" data-dyk-note>${esc(item.note)}</p>` : ''}`;
   } else if (item.kind === 'word') {
     body = `<p class="dyk-word">${esc(item.word)}</p>`
       + (item.formOf ? `<p class="dyk-pos">a form of “${esc(item.formOf)}”</p>` : '')
@@ -165,7 +165,7 @@ export function cardHtml(item, { showSource = true } = {}) {
   const where = item.place ? `<p class="dyk-when" data-dyk-where>Where: ${esc(placeWords(item.place))}</p>` : '';
   const credit = showSource ? creditWords(item) : '';
   const src = credit ? `<p class="dyk-source" data-dyk-source>${esc(credit)}</p>` : '';
-  return `<p class="dyk-head">${KIND_HEAD[item.kind] || ''}</p>${body}${when}${where}${src}`;
+  return `<p class="dyk-head">${esc(item.kind === 'verse' && item.tradition ? item.tradition : KIND_HEAD[item.kind] || '')}</p>${body}${when}${where}${src}`;
 }
 
 // *** THE CREDIT (note FV, 2026-11-08). *** A word's meaning is REWORDED from its source, so it says "based on ... reworded" with

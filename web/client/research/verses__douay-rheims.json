@@ -1589,6 +1589,17 @@
     "known": "tradition",
     "source": "https://faith.nd.edu/mount-of-beatitudes/"
    },
+   "later": [
+    {
+     "when": {
+      "from": "1957-11-17",
+      "to": "1957-11-17"
+     },
+     "text": "Martin Luther King Jr. preached on loving your enemies in Montgomery, Alabama, with this part of Matthew as his text.",
+     "source": "https://kinginstitute.stanford.edu/king-papers/documents/loving-your-enemies-sermon-delivered-dexter-avenue-baptist-church",
+     "status": "unverified"
+    }
+   ],
    "more": true
   },
   {
@@ -1921,6 +1932,17 @@
     "known": "tradition",
     "source": "https://faith.nd.edu/mount-of-beatitudes/"
    },
+   "later": [
+    {
+     "when": {
+      "from": "1993",
+      "to": "1993"
+     },
+     "text": "People from many religions signed a shared statement of ethics in Chicago. One of its two starting points is the Golden Rule, which this verse is one wording of.",
+     "source": "https://en.wikipedia.org/wiki/Declaration_Toward_a_Global_Ethic",
+     "status": "unverified"
+    }
+   ],
    "more": true
   },
   {
@@ -9085,6 +9107,17 @@
     "known": "estimate",
     "source": "https://en.wikipedia.org/wiki/Ecclesiastes"
    },
+   "later": [
+    {
+     "when": {
+      "from": "1962",
+      "to": "1962"
+     },
+     "text": "“Turn! Turn! Turn!”, Pete Seeger’s song made almost word for word from this chapter, first came out on a record.",
+     "source": "https://en.wikipedia.org/wiki/Turn!_Turn!_Turn!",
+     "status": "unverified"
+    }
+   ],
    "more": true
   },
   {

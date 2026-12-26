@@ -547,6 +547,38 @@ export const CATALOG = [
     why: 'Something quiet to leave on, that runs down by itself. One press adds a note to a drum of your own, and every note goes '
       + 'with the others, so there is no wrong one. It keeps your pegs. In a room, it goes on playing while you look around.',
   },
+  // row 2.714 (2026-12-26): history in panels that follow one choice; the Timeline below is the fourth.
+  {
+    type: 'history',
+    stage: 'beta',
+    title: 'Through history',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Verses, sayings, and discoveries from all over the world, one at a time, oldest first.',
+    needs: 'Nothing. Sayings from outside the Bible show once each has been checked.',
+    why: 'Choose religion, science, art, or everything, choose whose, or find a word. Put Map of history, What else was happening, and a '
+      + 'Timeline beside it and they follow what you choose. “Through history” in the ready-made dashboards has all four.',
+  },
+  {
+    type: 'history_map',
+    stage: 'beta',
+    title: 'Map of history',
+    group: 'practice',
+    use: 'watch',
+    lead: 'Where in the world each verse, saying, and discovery comes from.',
+    needs: 'Nothing. It follows what Through history has chosen, when that is on the same dashboard.',
+    why: 'Press a place to open what came from it, or step from place to place. Zoom in to see the country around it.',
+  },
+  {
+    type: 'history_notes',
+    stage: 'beta',
+    title: 'What else was happening',
+    group: 'practice',
+    use: 'watch',
+    lead: 'What the rest of the world was doing then, and when a line mattered again later.',
+    needs: 'Nothing. It follows what Through history has chosen, when that is on the same dashboard.',
+    why: 'A saying is easier to picture when you know who else was alive. Press one of the notes to go there.',
+  },
   {
     // rows 2.117, 2.338 (2026-11-28): every dated fact, quote and word on one line through time (research `when`).
     type: 'timeline',

@@ -75,6 +75,8 @@ const TYPES_IN_FILE = Object.freeze({
   // (fa817728, 2026-12-15) the Data manager and Data info: files named with the underscore, types without.
   data_manager: ['datamanager'],
   data_info: ['datainfo'],
+  // (row 2.714, 2026-12-26) three small panels on one shared choice, which make no sense apart.
+  history: ['history', 'history_map', 'history_notes'],
 });
 const FILE_FOR_TYPE = Object.freeze(Object.fromEntries(
   Object.entries(TYPES_IN_FILE).flatMap(([f, ts]) => ts.map((t) => [t, f]))));

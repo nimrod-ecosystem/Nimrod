@@ -236,6 +236,7 @@ export const SUITES = [
   'game_jam',
   // row 2.772 (2026-12-24): How big is it?, a ladder of sizes.
   'how_big',
+  'history',      // row 2.714: the panels that follow one choice
   // 2026-10-06: Quiz mix - every kind of question round by round, each player at their own level, on the shared draw.
   'quiz_mix',
   // 2026-10-06: Quiz mix played together - with another screen or on a call (game_room.js; game_rooms.py on the server).

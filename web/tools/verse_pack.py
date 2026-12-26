@@ -30,6 +30,7 @@ import sys
 from pathlib import Path
 
 import verse_more
+import verse_world
 
 MORE_FILE = Path(__file__).resolve().parents[1] / 'client' / 'verse_more.json'
 PACK = Path(__file__).resolve().parents[1] / 'client' / 'research' / 'verses__douay-rheims.json'
@@ -232,6 +233,7 @@ def build(folder: Path) -> tuple[dict, list[str]]:
             'check': {'by': 'web/tools/verse_pack.py', 'on': MADE_ON, 'source_url': url, 'problem': '', 'fix': ''},
             'licence': 'public domain', 'credit': 'Douay-Rheims Bible, 1899 American Edition, from eBible.org',
             **placed(code),
+            **verse_world.later(reference(code)),
             **({'more': True} if code in verse_more.MORE else {}),
         })
     refs = [it['reference'] for it in items]

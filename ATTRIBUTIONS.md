@@ -188,6 +188,20 @@ credit.
 
 ---
 
+## Lines from many religions and philosophies - Through history
+
+`web/client/research/verses__world.json`, written by `web/tools/verse_world.py`, which copies each line out of its source
+
+| | |
+|---|---|
+| **From Project Gutenberg** | [Upanishads](https://www.gutenberg.org/ebooks/3283) (Paramananda); [Dhammapada](https://www.gutenberg.org/ebooks/2017) (F. Max Müller); [Analects](https://www.gutenberg.org/ebooks/3330) and [Tao Te Ching](https://www.gutenberg.org/ebooks/216) (James Legge); [Zhuangzi](https://www.gutenberg.org/ebooks/59709) (Herbert Giles); [Sayings of the Jewish Fathers](https://www.gutenberg.org/ebooks/8547) (Joseph Gorfinkle); [Ptah-hotep](https://www.gutenberg.org/ebooks/30508) (Battiscombe Gunn); [Aristotle’s Ethics](https://www.gutenberg.org/ebooks/8438); [Epictetus](https://www.gutenberg.org/ebooks/10661) and [Marcus Aurelius](https://www.gutenberg.org/ebooks/15877) (George Long); [Diogenes Laertius](https://www.gutenberg.org/ebooks/57342) (C. D. Yonge); [Seneca](https://www.gutenberg.org/ebooks/64576) (Aubrey Stewart); [Ancient Nahuatl Poetry](https://www.gutenberg.org/ebooks/12219) (Daniel G. Brinton); [The Soul of the Indian](https://www.gutenberg.org/ebooks/340) (Charles Eastman) |
+| **From Wikisource** | [Rig Veda](https://en.wikisource.org/wiki/The_Hymns_of_the_Rigveda) (Ralph T. H. Griffith); [Japji](https://en.wikisource.org/wiki/The_Sikh_Religion/Volume_1/Japji) (Max Arthur Macauliffe); [Quran](https://en.wikisource.org/wiki/The_Meaning_of_the_Glorious_Koran_(1930)) (Marmaduke Pickthall, 1930) |
+| **From the Internet Archive** | [Avesta](https://archive.org/details/1922707.0031.003.umich.edu) (L. H. Mills, 1887); [Nihongi](https://archive.org/details/nihongichronicl00astogoog) (W. G. Aston, 1896); [Yoruba vocabulary](https://archive.org/details/yoruba-dictionary) (Samuel Ajayi Crowther, 1852) |
+| **Licence** | Public domain in the US, by their age. **Changed:** nothing in the words; some lines stop before their sentence does |
+| **Credit shown** | On each card: the book, the translator, and where the copy is |
+
+---
+
 ## Word meanings - Word Hands and Data info
 
 `web/client/meanings/*.json`

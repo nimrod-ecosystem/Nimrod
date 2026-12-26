@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>history — the history panels, which follow one choice — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #stage{display:grid;grid-template-columns:480px 480px;gap:8px} .host{height:400px;border:1px solid #999}
+</style>
+</head>
+<body>
+<h1>Through history, its map, its notes, and the timeline: one choice, four panels</h1>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { HISTORY_TYPE, HISTORY_MAP_TYPE, HISTORY_NOTES_TYPE, historyCard, laterOf, notesHtml, pickAt, nextPlace } from '../modules/history.js';
+import { TL_TYPE } from '../modules/timeline.js';
+import { verseOfDay, dykConfig, cardHtml } from '../modules/didyouknow.js';
+import { mountModule, getManifest } from '../module.js';
+import { createBus } from '../bus.js';
+import { verbsFor } from '../actions.js';
+import { CATALOG } from '../modules_catalog.js';
+import { readPack, buildIndex, RESEARCH_SCHEMA } from '../research_index.js';
+import { loadResearch } from '../research_load.js';
+import { createHistoryHub, areasOf, traditionOf, choose, historyItems, alsoThen, dayPick, cleanChoice, AREAS, TRADITIONS, ALSO_MAX } from '../history_hub.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+async function until(f) { for (let i = 0; i < 80 && !f(); i++) await new Promise((r) => setTimeout(r, 50)); return !!f(); }
+
+const src = [{ url: 'https://example.org/a', publisher: 'Example' }];
+const at = (name, lat, lon) => ({ name, lat, lon, known: 'tradition', source: 'https://example.org/p' });
+const verse = (id, more = {}) => ({ kind: 'verse', id, text: `Words of ${id}.`, reference: `Book ${id}`, translation: 'Made', status: 'verified', sources: src, tags: [], ...more });
+const fact = (id, topic, more = {}) => ({ kind: 'fact', id, text: `Fact ${id}.`, topic, status: 'verified', sources: src, tags: [], ...more });
+const ITEMS = [
+  verse('bible', { when: { from: '0050', to: '0060' }, place: at('Rome', 41.9, 12.5), later: [
+    { when: { from: '1957' }, text: 'Preached on again.', source: 'https://example.org/l', status: 'verified' },
+    { when: { from: '1960' }, text: 'Nobody has checked this.', source: 'https://example.org/m' },
+    { when: { from: '1961' }, text: 'Found wrong.', source: 'https://example.org/n', status: 'flagged' }, { text: 'No date.' }] }),
+  verse('undated'),
+  verse('plum', { tradition: 'Buddhist', areas: ['religion', 'philosophy'], when: { from: '-0029' }, place: at('Aluvihare', 7.5, 80.6), note: 'Kept by mouth first.' }),
+  verse('stoic', { tradition: 'Greek and Roman', areas: ['philosophy'], when: { from: '0049' }, place: at('Rome', 41.9, 12.5) }),
+  verse('stoic2', { tradition: 'Greek and Roman', areas: ['philosophy'], when: { from: '0055' }, place: at('Rome', 41.9, 12.5) }),
+  verse('waiting', { tradition: 'Yoruba', areas: ['philosophy'], status: 'unverified', when: { from: '1852' } }),
+  fact('gear', 'inventions', { when: { from: '0065' } }), fact('song', 'music', { when: { from: '1965' } }), fact('nodate', 'music'),
+];
+const pack = readPack({ schema: RESEARCH_SCHEMA, items: ITEMS });
+const index = buildIndex([pack]);
+const ids = (l) => l.map((x) => x.item.id);
+
+try {
+  section('what is in it');
+  const all = historyItems(index);
+  check('*** oldest first, the undated verse last, a fact with no date not at all, and a line nobody has checked not at all ***',
+    J(ids(all)) === J(['plum', 'stoic', 'bible', 'stoic2', 'gear', 'song', 'undated']), J(ids(all)));
+  check('a saying may be in two parts of history, and a fact goes by its topic', J(areasOf(index.byId.get('plum'))) === J(['religion', 'philosophy'])
+    && J([index.byId.get('gear'), index.byId.get('song'), index.byId.get('bible')].map((x) => areasOf(x)[0])) === J(['science', 'arts', 'religion']));
+  check('by part, by whose, and by a search; religion and philosophy together', J([{ area: 'philosophy' }, { area: 'sayings' }, { whose: 'The Bible' }, { q: 'aluvihare' }, { area: 'science' }].map((c) => ids(choose(all, c)).length)) === J([3, 5, 2, 1, 1]));
+  check('a choice that is not one is everything', J(cleanChoice({ area: 'nonsense', whose: 'nobody', q: 4 })) === J({ area: 'all', whose: '', q: '' }));
+  check('*** what else was happening: the nearest of each other people or subject, never its own, and nothing from far off ***',
+    J(ids(alsoThen(all, index.byId.get('bible'), { nowYear: 2026 }))) === J(['plum', 'stoic', 'gear']), J(ids(alsoThen(all, index.byId.get('bible'), { nowYear: 2026 }))));
+  check('...none for one with no date', !alsoThen(all, index.byId.get('undated')).length);
+  check('the day’s own has a date and a place when there is one', ['plum', 'stoic', 'bible', 'stoic2'].includes(dayPick(all, 7)) && dayPick([], 3) === null);
+
+  section('when it mattered again');
+  const bible = index.byId.get('bible');
+  check('*** only the checked ones; with that off the rest say so; one found wrong never ***', laterOf(bible).length === 1 && laterOf(bible, { onlyChecked: false }).length === 2
+    && (notesHtml(bible, [], laterOf(bible, { onlyChecked: false })).match(/Not checked yet/g) || []).length === 1);
+
+  section('the cards');
+  check('a saying says whose, and how its words came down', /Buddhist/.test(historyCard(index.byId.get('plum'))) && /Kept by mouth first/.test(historyCard(index.byId.get('plum'))));
+  check('a discovery leads with when', historyCard(index.byId.get('gear')).indexOf('65') < historyCard(index.byId.get('gear')).indexOf('Fact gear') && /Science and inventions/.test(historyCard(index.byId.get('gear'))));
+  check('words from a pack are never markup', !/<img/.test(historyCard({ ...bible, text: '<img src=x>', tradition: '<img src=y>' })));
+  check('*** the Bible verse of the day stays the Bible’s ***', [0, 1, 2, 3, 4].every((d) => !verseOfDay(index, dykConfig({ show: 'verse', bible: 'any' }), new Date(2027, 0, 1 + d))[0].tradition));
+  check('the ordinary verse card is as it was', /Bible verse of the day/.test(cardHtml(bible)));
+
+  section('the map');
+  const spots = [{ id: 'a', lat: 1, lon: 1 }, { id: 'b', lat: 1, lon: 1 }, { id: 'c', lat: 2, lon: 2 }];
+  check('*** several from one town: each press opens the next ***', J([pickAt(spots, 'a', 'c'), pickAt(spots, 'a', 'a'), pickAt(spots, 'a', 'b'), pickAt(spots, 'x', 'a')]) === J(['a', 'b', 'a', null]));
+  check('a step goes past those with no place', nextPlace(all, 'stoic2', 1) === null && nextPlace(all, 'plum', 1) === 'stoic' && nextPlace(all, 'undated', -1) === 'stoic2');
+
+  section('four panels, one choice');
+  const hub = createHistoryHub();
+  const getIndex = async () => index;
+  const said = [];
+  const rowOf = (s) => { let v = { ...s }; const subs = new Set(); return { get: () => v, set: (p) => { v = { ...v, ...p }; for (const f of [...subs]) f(v); }, subscribe: (f) => { subs.add(f); return () => subs.delete(f); }, flush() {}, load: async () => v }; };
+  const made = {};
+  const mount = (type, saved = {}) => {
+    const el = document.createElement('div'); el.className = 'host'; document.getElementById('stage').append(el);
+    const bus = createBus(), state = rowOf(saved);
+    const h = mountModule(type, { mount: el, bus, state, instanceId: `${type}1`, personId: null, user: 'u', historyHub: hub, getIndex, output: { say: (t) => said.push(t) } });
+    h.init();
+    return (made[type] = { el, bus, state, h, press: (a) => el.querySelector(`[data-hs-act="${a}"]`).click() });
+  };
+  const p = mount(HISTORY_TYPE, { area: 'sayings' }), m = mount(HISTORY_MAP_TYPE), t = mount(TL_TYPE, { source: 'history' }), n = mount(HISTORY_NOTES_TYPE);
+  await until(() => hub.status() === 'ready' && t.el.querySelector('[data-tl-one]'));
+  hub.open('stoic');
+  const shows = (id) => p.el.textContent.includes(`Words of ${id}.`) && t.el.querySelector(`[data-tl-id="${id}"]`)?.getAttribute('aria-pressed') === 'true' && m.h.__probe?.().open === id;
+  check('*** opened once, shown in all four ***', shows('stoic') && /Rome/.test(m.el.querySelector('[data-hs-where]').textContent) && /Book stoic/.test(n.el.textContent), `${p.el.textContent.slice(0, 200)} | ${n.el.textContent.slice(0, 200)}`);
+  p.press('next');
+  check('Later moves all four', shows('bible'), hub.current()?.id);
+  check('...and its notes: what was happening then, and when it mattered again', /When it mattered again/.test(n.el.textContent) && /1957/.test(n.el.textContent) && !/Nobody has checked/.test(n.el.textContent) && n.el.querySelectorAll('.hs-also').length <= ALSO_MAX);
+  t.el.querySelector('[data-tl-id="plum"]').click();
+  check('*** pressed on the timeline, all four go there ***', shows('plum'), hub.current()?.id);
+  m.press('next');
+  check('and from the map', shows('stoic'), hub.current()?.id);
+  check('the timeline has only what is chosen', !t.el.querySelector('[data-tl-id="gear"]') && t.el.querySelectorAll('[data-tl-id]').length === 4);
+  hub.open('bible');
+  n.el.querySelector('.hs-also[data-id="gear"]').click();
+  check('*** a note from outside the choice opens, and the choice widens so the timeline has it ***', shows0('gear') && hub.choice().area === 'all', J(hub.choice()));
+  function shows0(id) { return hub.current()?.id === id && t.el.querySelector(`[data-tl-id="${id}"]`)?.getAttribute('aria-pressed') === 'true' && /no place/.test(m.el.textContent); }
+
+  section('choosing');
+  p.press('choose');
+  const chip = (act, id) => p.el.querySelector(`[data-hs-act="${act}"][data-id="${id}"]`);
+  check('only parts and peoples with something in them are offered', !!chip('area', 'science') && !chip('area', 'math') && !!chip('whose', 'Buddhist') && !chip('whose', 'Yoruba'));
+  chip('whose', 'Buddhist').click();
+  check('*** one people’s own: only theirs, kept for next time ***', J(ids(hub.items())) === J(['plum']) && p.state.get().whose === 'Buddhist' && chip('whose', 'Buddhist').getAttribute('aria-pressed') === 'true');
+  chip('whose', '').click();
+  const q = p.el.querySelector('[data-hs-q]'); q.value = 'gear'; q.dispatchEvent(new Event('input', { bubbles: true }));
+  check('a search, and the box somebody is typing in stays', J(ids(hub.items())) === J(['gear']) && p.el.querySelector('[data-hs-q]') === q, J(ids(hub.items())));
+  q.value = 'zzzzzz'; q.dispatchEvent(new Event('input', { bubbles: true }));
+  check('nothing found is said, in every panel', /Nothing matches/.test(p.el.textContent) && /Nothing here matches/.test(n.el.textContent) && /Nothing chosen/.test(t.el.textContent));
+  q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true }));
+  p.press('choose');
+  check('Done goes back to the card', !p.el.querySelector('[data-hs-q]') && /Choose/.test(p.el.textContent) && !!p.el.querySelector('.dyk-text'));
+
+  section('one switch');
+  hub.open('stoic');
+  for (const ty of [HISTORY_TYPE, HISTORY_MAP_TYPE, HISTORY_NOTES_TYPE]) check(`${ty}: next, press, and back`, ['select', 'next', 'prev'].every((v) => verbsFor(ty).includes(v)));
+  p.bus.publish(`${HISTORY_TYPE}/next`); 
+  check('a turn lights a button and changes nothing yet', p.el.querySelectorAll('.is-scan').length === 1 && hub.current().id === 'stoic', p.el.querySelector('.is-scan')?.textContent);
+  for (let i = 0; i < 6 && p.el.querySelector('.is-scan')?.dataset.hsAct !== 'next'; i++) p.bus.publish(`${HISTORY_TYPE}/next`);
+  p.bus.publish(`${HISTORY_TYPE}/select`);
+  check('a press on Later goes on, and Later stays lit for the next press', hub.current().id === 'bible' && p.el.querySelector('.is-scan')?.dataset.hsAct === 'next', hub.current().id);
+  p.press('say'); check('Read it says the words', /Words of bible/.test(said.at(-1) || ''), said.at(-1));
+  for (const x of [p, m, n]) {
+    const small = [...x.el.querySelectorAll('button')].filter((b) => b.getBoundingClientRect().height < 44);
+    check('buttons big enough, and inside the panel', !small.length && (x.el.querySelector('.dyk-bar')?.getBoundingClientRect().bottom ?? 0) <= x.el.getBoundingClientRect().bottom + 1, small.map((b) => b.textContent).join());
+  }
+
+  section('left and listed');
+  const were = [p, m, t, n]; for (const x of were) x.h.destroy();
+  check('gone when removed, and the hub no longer calls them', were.every((x) => x === t || !x.el.innerHTML));
+  hub.open('plum');
+  check('all three in the catalog as beta', [HISTORY_TYPE, HISTORY_MAP_TYPE, HISTORY_NOTES_TYPE].every((ty) => CATALOG.find((x) => x.type === ty)?.stage === 'beta' && getManifest(ty)));
+  const { PREBUILT_DASHBOARDS: D, EXAMPLE_ORDER } = await import('../dashboards.js');
+  check('*** the ready-made dashboard: all four, the timeline following ***', EXAMPLE_ORDER.includes('history') && J(D.history.modules.map((x) => x.type)) === J([HISTORY_TYPE, HISTORY_MAP_TYPE, TL_TYPE, HISTORY_NOTES_TYPE])
+    && D.history.modules[2].state.source === 'history');
+
+  section('the site’s own store');
+  const site = await loadResearch();
+  const theirs = site.items.filter((x) => x.tradition);
+  check('every tradition in a pack is one the setting offers', theirs.length && theirs.every((x) => TRADITIONS.includes(x.tradition)), J([...new Set(theirs.map((x) => x.tradition).filter((x) => !TRADITIONS.includes(x)))]));
+  check('...and every part of history is one of these', site.items.every((x) => areasOf(x).every((a) => AREAS.some((b) => b.id === a))));
+  check('*** a line that is waiting for its check is on no panel ***', historyItems(site).every((x) => x.item.status === 'verified'));
+  const day = createHistoryHub(); day.start(async () => site, 20000); await until(() => day.status() === 'ready'); day.set({ area: 'sayings' });
+  check('the ready-made dashboard opens on something with a date and a place', !!day.current()?.when && !!day.current()?.place, day.current()?.id);
+} catch (err) { check('the suite ran to the end', false, err.stack || String(err)); }
+
+const sum = document.getElementById('summary');
+sum.textContent = failed === 0 ? `ALL PASS - ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+sum.className = failed ? 'fail' : 'pass';
+</script>
+</body>
+</html>

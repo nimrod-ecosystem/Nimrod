@@ -104,6 +104,7 @@ export const HEALTH_EXPECT = {
   rhythm:      { idle: true },
   // brick games (2026-10-09): Brick Drop comes to rest when nobody presses, like brick breaker. A still wall is not a stall.
   brickdrop:   { idle: true },
+  history:     { idle: true }, history_map: { idle: true }, history_notes: { idle: true },   // row 2.714: they move only when pressed
   how_big:     { idle: true },   // row 2.772: a picture that waits for its next one
   lighthouse:  { idle: true },   // row 2.304: with nobody pressing it comes to rest
   beanstalk:   { idle: true },   // game jam (2026-12-25): Beanstalk: with nobody pressing, it rests

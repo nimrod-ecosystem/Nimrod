@@ -27,17 +27,20 @@
 // a dot claims 3% of the line, so two dots never touch.
 
 import { registerModule } from '../module.js';
-import { find, itemLine, whenYear, whenWords, RESEARCH_KINDS } from '../research_index.js';
+import { find, itemLine, whenYear, whenWords, extentOf, RESEARCH_KINDS } from '../research_index.js';
 import { sharedResearch } from '../research_load.js';
 import { createWordLevel } from '../word_filter.js';
 import { createPorts } from '../ports.js';
-import { cardHtml, cardWords } from './didyouknow.js';
+import { cardHtml, cardWords, dayNumber } from './didyouknow.js';
 // (2026-12-15, Mike's data dashboard; rows 2.612-2.617) OR THE DATA CHOSEN IN A DATA MANAGER PANEL, or both together on
 // one line (her medicines beside the moon landing, if somebody wants that): one Timeline for everything, not a second
 // timeline for data. A day's lines from one table are one mark (twelve results from one blood test are one visit to the
 // lab, not twelve dots); a line with an end date (a medicine taken from one day to another) is a bar.
 import { dataHub, emptyWords, tableWords, uncheckedWords } from '../data_hub.js';
 import { numWords, rangeWord } from '../data_table.js';
+// (2026-12-26, row 2.714) OR WHAT "THROUGH HISTORY" HAS CHOSEN: the line then shows those, the one open there is the one chosen here, and
+// choosing here opens it there (history_hub.js). The card is left to that panel; this one keeps a line of it.
+import { historyHub } from '../history_hub.js';
 
 export const TL_TYPE = 'timeline';
 // A verse only when chosen here, as in Did you know: never in "Facts, quotes and words" (row 2.714).
@@ -49,7 +52,7 @@ export const TL_LANES = 5;
 const BAR_MIN = 0.012;
 const DOT_ROOM = 0.03;
 
-export const TL_SOURCES = Object.freeze(['auto', 'research', 'data', 'both']);
+export const TL_SOURCES = Object.freeze(['auto', 'research', 'data', 'both', 'history']);
 export const TL_DEFAULTS = Object.freeze({ show: 'all', timeline: '', topics: '', scale: 'auto', onlyChecked: true,
   readAloud: false, showSource: true, source: 'auto' });
 
@@ -57,7 +60,8 @@ export const TL_SETTINGS = [
   { key: 'source', label: 'What it shows', kind: 'choice', default: 'auto', level: 'essential',
     options: [{ value: 'auto', label: 'The chosen data if a Data manager panel is here, else facts, quotes and words' },
       { value: 'research', label: 'Facts, quotes and words through history' },
-      { value: 'data', label: 'The data chosen in a Data manager panel' }, { value: 'both', label: 'Both, on one line' }] },
+      { value: 'data', label: 'The data chosen in a Data manager panel' }, { value: 'both', label: 'Both, on one line' },
+      { value: 'history', label: 'What Through history has chosen' }] },
   { key: 'show', label: 'Show only these', kind: 'choice', default: 'all', level: 'essential',
     options: [{ value: 'all', label: 'Facts, quotes and words' }, { value: 'fact', label: 'Facts' },
       { value: 'quote', label: 'Quotes' }, { value: 'word', label: 'Words' }, { value: 'verse', label: 'Bible verses that have a date' }] },
@@ -95,30 +99,11 @@ export function tlConfig(s = {}) {
   return c;
 }
 
-// ---- where a `when` sits, in years ---------------------------------------------------------------------------------------
-const UNIT = { decade: 10, century: 100, millennium: 1000 };
-function unitStart(d, precision) {
-  const y = whenYear(d);
-  if (Math.abs(y) >= 10000) return y;                       // deep time: the year as given
-  const big = UNIT[precision];
-  if (big) return y < 0 ? -Math.ceil(-y / big) * big : precision === 'decade' ? Math.floor(y / 10) * 10 : Math.floor((y - 1) / big) * big + 1;
-  const [, mo, da] = String(d).replace(/^-/, '').split('-');
-  let t = y;
-  if (mo && (precision === 'month' || precision === 'day')) t += (Number(mo) - 1) / 12;
-  if (mo && da && precision === 'day') t += (Number(da) - 1) / 365;
-  return t;
-}
-function unitLength(precision) { return UNIT[precision] || (precision === 'month' ? 1 / 12 : precision === 'day' ? 1 / 365 : 1); }
+// Where a `when` sits, in years, is research_index.js's (the history panels ask it too).
+export { extentOf };
 
-/** A `when` (already cleaned) as `{ a, b }`, fractional years from the start of its first unit to the end of its last. PURE. */
-export function extentOf(when) {
-  if (!when) return null;
-  const a = unitStart(when.from, when.precision);
-  const deep = Math.abs(whenYear(when.to)) >= 10000;
-  const b = deep ? unitStart(when.to, when.precision) + 1 : unitStart(when.to, when.precision) + unitLength(when.precision);
-  return { a, b: Math.max(a, b) };
-}
-
+/** One item in a line: a verse by its place in its book. PURE. */
+const oneLine = (item) => (item.kind === 'verse' ? item.reference : itemLine(item));
 /** The dated items, in date order (oldest first, then by id). PURE. */
 export function datedItems(index, cfg, { wordsAllowed } = {}) {
   const tags = cfg.topics.split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
@@ -311,7 +296,7 @@ const pct = (x) => `${(x * 100).toFixed(3)}%`;
  * `state` is `{ get, set }` (its settings, and `sel`, `zoom` and `center`); `onChoose(entry)` hears each new choice.
  */
 export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose = () => {}, now = () => new Date(),
-  wordsAllowed = () => null, getData = () => dataHub().view() } = {}) {
+  wordsAllowed = () => null, getData = () => dataHub().view(), getHistory = historyHub } = {}) {
   let index = null;
   let entries = [];
   let scale = scaleOf('even', 0);
@@ -320,6 +305,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   const cfg = () => tlConfig(state?.get?.() || {});
   const nowYear = () => { const d = now(); return d.getFullYear() + d.getMonth() / 12; };
   const row = () => state?.get?.() || {};
+  const past = () => (cfg().source === 'history' ? getHistory() : null);
   // 'auto' (the default since 2026-12-15): the chosen data when a Data manager panel is on this page, else history's facts.
   const srcNow = () => { const s = cfg().source; if (s !== 'auto') return s; let v = null; try { v = getData(); } catch { v = null; }
     return v && v.status && v.status !== 'none' ? 'data' : 'research'; };
@@ -328,17 +314,18 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
     let allowed = null;
     try { allowed = wordsAllowed(); } catch { allowed = null; }
     const src = srcNow();
-    const research = src !== 'data' && index ? datedItems(index, cfg(), { wordsAllowed: allowed }) : [];
+    const research = src === 'history' ? past().items().filter((x) => x.e).map(({ item, e }) => ({ item, ...e })) : src !== 'data' && index ? datedItems(index, cfg(), { wordsAllowed: allowed }) : [];
     let data = [];
-    if (src !== 'research') { try { data = dataItems(getData()?.rows || []); } catch { data = []; } }
+    if (src === 'data' || src === 'both') { try { data = dataItems(getData()?.rows || []); } catch { data = []; } }
     entries = src === 'both' ? [...research, ...data].sort((x, y) => x.a - y.a) : src === 'data' ? data : research;
     scale = scaleOf(chooseScale(cfg().scale, entries, nowYear()), nowYear());
     full = fullView(entries, scale);
   }
   function selIndex() {
-    const id = row().sel;
+    const h = past();
+    const id = h ? h.current()?.id : row().sel;
     const i = entries.findIndex((e) => e.item.id === id);
-    return i >= 0 ? i : entries.length ? 0 : -1;
+    return i >= 0 ? i : entries.length && !h ? 0 : -1;
   }
   const mid = (e) => (scale.t(e.a) + scale.t(e.b)) / 2;
   function view() {
@@ -357,7 +344,8 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       return;
     }
     if (!entries.length) {
-      const empty = !index ? 'Finding dates…'
+      const h = past();
+      const empty = h ? (h.status() === 'ready' ? 'Nothing chosen in Through history has a date.' : 'Finding dates…') : !index ? 'Finding dates…'
         : `Nothing dated to show here yet. Facts, quotes and words appear on the line once they carry a date${c.timeline ? ` and belong to “${c.timeline}”` : ''}.`;
       mount.innerHTML = `<div class="tl" data-tl><p class="tl-empty" data-tl-empty>${esc(empty)}</p></div>`;
       return;
@@ -381,7 +369,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       <div class="tl-line" data-tl-line style="--lanes:${lanes}"><div class="tl-axis"></div>${dots}<div class="tl-rule">${rule}</div></div>
       ${unchecked ? `<p class="tl-unit" data-tl-unchecked>${esc(unchecked)}</p>` : ''}
       ${scale.kind === 'recent' ? '<p class="tl-unit" data-tl-unit>Years ago</p>' : ''}
-      <div class="tl-card" aria-live="polite" data-tl-card>${i < 0 ? '' : entries[i].item.kind === 'data' ? dataCardHtml(entries[i].item) : cardHtml(entries[i].item, { showSource: c.showSource })}</div>
+      <div class="tl-card" aria-live="polite" data-tl-card>${i < 0 ? (past() ? '<p class="tl-one">The one that is open has no date yet.</p>' : '') : past() ? `<p class="tl-one" data-tl-one><b>${esc(whenWords(entries[i].item.when))}</b> ${esc(oneLine(entries[i].item))}</p>` : entries[i].item.kind === 'data' ? dataCardHtml(entries[i].item) : cardHtml(entries[i].item, { showSource: c.showSource })}</div>
       <div class="tl-buttons">
         <button type="button" data-tl-act="prev"${i > 0 ? '' : ' disabled'}>Earlier</button>
         <button type="button" data-tl-act="next"${i < entries.length - 1 ? '' : ' disabled'}>Later</button>
@@ -400,6 +388,7 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
       if (m < v.lo || m > v.hi) patch.center = m;
     }
     state?.set?.(patch);
+    past()?.open(e.item.id);
     render();
     try { onChoose(e); } catch (err) { console.error('timeline: onChoose', err); }
     if (cfg().readAloud) sayNow();
@@ -437,7 +426,13 @@ export function mountTimeline(mount, { getIndex, state, say = () => {}, onChoose
   return {
     next: () => choose(selIndex() + 1), prev: () => choose(selIndex() - 1), say: sayNow, zoomIn: () => zoomBy(1),
     zoomOut: () => zoomBy(-1), goYear,
-    refresh() { recompute(); render(); },
+    refresh() {
+      recompute();
+      // Opened in another panel: the view follows it there, as it does for a step here.
+      const i = past() ? selIndex() : -1;
+      if (i >= 0) { const v = view(), m = mid(entries[i]); if (m < v.lo || m > v.hi) state?.set?.({ center: m }); }
+      render();
+    },
     current: () => entries[selIndex()] || null, size: () => entries.length, scaleKind: () => scale.kind,
     destroy() { torn = true; mount?.removeEventListener?.('click', onClick); },
   };
@@ -454,17 +449,22 @@ registerModule(
     const words = createWordLevel({ makeState: ctx.makeState, who: ctx });
     let offWords = () => {};
     let offHub = () => {};
+    let offPast = () => {};
     return {
       init() {
         ports = createPorts({ rootBus: ctx.rootBus, instanceId: ctx.instanceId, manifest: { ports: TL_PORTS } });
         words.load().then(() => panel?.refresh());
         let was = words.get();
         offWords = words.subscribe(() => { const now = words.get(); if (now !== was) { was = now; panel?.refresh(); } });
-        panel = mountTimeline(mount, { getIndex: sharedResearch, state, wordsAllowed: () => words.get(),
+        const past = ctx.historyHub || historyHub();
+        panel = mountTimeline(mount, { getIndex: sharedResearch, getHistory: () => past, state, wordsAllowed: () => words.get(),
           say: (text) => { if (ctx.output?.say) ctx.output.say(text, { source: TL_TYPE }); },
           onChoose: (e) => { ports?.emit('year', whenYear(e.item.when.from)); ports?.emit('item', e.item.kind === 'data' ? e.item.line : itemLine(e.item)); } });
         // The chosen data changes when the Data manager's ticks do: the line follows (only when it shows data).
         offHub = (ctx.dataHub || dataHub()).subscribe(() => { if (tlConfig(state.get?.() || {}).source !== 'research') panel?.refresh(); });
+        const follow = () => { if (tlConfig(state.get?.() || {}).source === 'history') { past.start(sharedResearch, dayNumber(new Date())); panel?.refresh(); } };
+        offPast = past.subscribe(follow);
+        follow();
         ports.on('goto', (y) => panel?.goYear(y));
         bus.subscribe(`${TL_TYPE}/next`, () => panel?.next());
         bus.subscribe(`${TL_TYPE}/prev`, () => panel?.prev());
@@ -472,7 +472,7 @@ registerModule(
         // A settings change (not the choice or the zoom) recomputes the list.
         const key = (s) => { const c = tlConfig(s || {}); return JSON.stringify(Object.keys(TL_DEFAULTS).map((k) => c[k])); };
         let last = key(state.get?.());
-        state.subscribe?.((s) => { const now = key(s); if (now !== last) { last = now; panel?.refresh(); } });
+        state.subscribe?.((s) => { const now = key(s); if (now !== last) { last = now; panel?.refresh(); follow(); } });
       },
       onResize() {},
       onHide() { state.flush?.(); },
@@ -480,7 +480,7 @@ registerModule(
         try { panel?.destroy(); } catch { /* gone */ } panel = null;
         try { ports?.dispose(); } catch { /* gone */ } ports = null;
         try { offWords(); } catch { /* gone */ } try { words.destroy(); } catch { /* gone */ }
-        try { offHub(); } catch { /* gone */ }
+        try { offHub(); } catch { /* gone */ } try { offPast(); } catch { /* gone */ }
       },
       __probe: () => ({ size: panel?.size?.() || 0, current: panel?.current?.()?.item.id || null, scale: panel?.scaleKind?.() || null }),
     };

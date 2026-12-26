@@ -38,7 +38,7 @@
         "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } },
         "ai_written": { "type": "boolean" },
         "topic": { "type": "string", "description": "fact" },
-        "note": { "type": "string", "description": "fact" },
+        "note": { "type": "string", "description": "fact; and a verse: how its words came to be written down, when that is part of being honest about it" },
         "speaker": { "type": "string", "description": "quote: required for a quote" },
         "work": { "type": "string", "description": "quote" },
         "year": { "type": ["string", "integer"], "description": "quote" },
@@ -50,6 +50,16 @@
         "aac_core": { "type": "boolean", "description": "word" },
         "reference": { "type": "string", "minLength": 1, "maxLength": 80, "description": "verse: required (John 3:16)" },
         "translation": { "type": "string", "minLength": 1, "maxLength": 80, "description": "verse: required, the Bible's name (Douay-Rheims, King James Version)" },
+        "areas": { "type": "array", "maxItems": 5, "items": { "enum": ["religion", "philosophy", "science", "math", "literature", "arts", "history"] }, "description": "(row 2.714) The parts of history it belongs to; a saying may be both religion and philosophy. Without it, web/client/history_hub.js goes by the kind and the topic." },
+        "tradition": { "type": "string", "minLength": 1, "maxLength": 60, "description": "(row 2.714) Whose it is: Buddhist, Yoruba, Greek and Roman. A Bible verse has none." },
+        "later": {
+          "type": "array", "maxItems": 12, "description": "(row 2.714) Later moments that took it up again, in our own words, each with its page and its own check.",
+          "items": { "type": "object", "required": ["when", "text", "source"], "properties": {
+            "when": { "type": "object", "required": ["from"], "properties": { "from": { "type": "string" }, "to": { "type": "string" } } },
+            "text": { "type": "string", "minLength": 1, "maxLength": 400 },
+            "source": { "type": "string", "pattern": "^https?://" },
+            "status": { "enum": ["unverified", "verified", "flagged", "disputed"] } } }
+        },
         "more": { "type": "boolean", "description": "verse: web/client/verse_more.json has its translations, comparisons and old words" },
         "title": { "type": "string", "minLength": 1, "maxLength": 200, "description": "book: required" },
         "author": { "type": "string", "maxLength": 200, "description": "book" },

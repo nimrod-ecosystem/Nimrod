@@ -22,6 +22,7 @@ import re
 
 LEFT_OUT = frozenset({
     "brief", "datainfo", "data_info", "datamanager", "data_manager", "charts", "timeline", "progress", "page_records",      # health and records
+    "history", "history_map", "history_notes",            # whose sayings somebody chose says what they believe
     "good_jar", "personal", "presslog", "archive", "voice_model", "voice_review", "camera", "home_controls",            # a person's own, the home
 })
 CARRIES = frozenset({

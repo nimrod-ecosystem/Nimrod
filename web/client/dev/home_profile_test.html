@@ -83,8 +83,8 @@ try {
       // (2026-10-03: "Photos with a clock" is a third still one, after Plain Nimrod -- Mike: "full screen photos
       // with a small clock overlay". overlay_test checks the record.)
       // (2026-12-15: "Your data", the four data panels, is a fourth still one, after Photos with a clock.)
-      // (2026-12-24: Word quests is a fifth.)
-      && J(EXAMPLE_ORDER.map((k) => PREBUILT_DASHBOARDS[k].kind)) === J(['static', 'static', 'static', 'static', 'static', 'live', 'room', 'room', 'room', 'room3d']), J(EXAMPLE_ORDER));
+      // (2026-12-24: Word quests is a fifth.) (2026-12-26: Through history is a sixth, row 2.714.)
+      && J(EXAMPLE_ORDER.map((k) => PREBUILT_DASHBOARDS[k].kind)) === J(['static', 'static', 'static', 'static', 'static', 'static', 'live', 'room', 'room', 'room', 'room3d']), J(EXAMPLE_ORDER));
     check('...the tutorial is not a card (Nimrod, the ⚙ menu, the bar’s tray and "tutorial" reach it)', !EXAMPLE_ORDER.includes('tutorial'));
     {
       // 2026-10-02 (Mike: "3d if possible"): the CSS-3D room, appended after the rooms.

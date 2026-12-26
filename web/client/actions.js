@@ -645,6 +645,9 @@ export const MODULE_VERBS = {
                    launch: 'word_finder/listen' },
   didyouknow:    { next: 'didyouknow/next', prev: 'didyouknow/prev', select: 'didyouknow/select' },
   // row 2.772: How big is it? `select` goes up a size (one switch is enough), prev goes down.
+  history:       { next: 'history/next', prev: 'history/prev', select: 'history/select' },   // row 2.714
+  history_map:   { next: 'history_map/next', prev: 'history_map/prev', select: 'history_map/select' },
+  history_notes: { next: 'history_notes/next', prev: 'history_notes/prev', select: 'history_notes/select' },
   how_big:       { next: 'how_big/next', prev: 'how_big/prev', select: 'how_big/select' },
   // (row 2.344) Ask the ball: `select` asks it, with no words needed.
   // (row 2.772) Fridge Magnets: next and select walk the rows of words; back leaves a row, or takes a word off.

@@ -1,0 +1,258 @@
+// modules/history.js — HISTORY IN THREE PANELS THAT FOLLOW ONE CHOICE (row 2.714, 2026-12-26), with the Timeline as the fourth.
+//
+//   history        "Through history": the verse, saying, or fact that is open, and Choose, where the part of history, whose it is, and a
+//                  search are. What is chosen here is what the other three show.
+//   history_map    "Map of history": where each of them comes from. Press one to open it.
+//   history_notes  "What else was happening": other peoples and subjects at that time, and when the line was taken up again later.
+//   timeline       modules/timeline.js, with What it shows set to "What Through history has chosen".
+//
+// They meet in history_hub.js, which argues why there and not over data links. CHECKED FIRST (register, repo): the timeline, the map
+// (world_map.js), the card (didyouknow.js), and "More about this verse" (verse_more.js) were all here, and are used as they are.
+// One file because the three are small and make no sense apart; each still works alone, on the day's own.
+//
+// CHOOSING IS IN THE PANEL, AND NOT IN THE TRANSPORT BAR. Mike asked for either. The bar's buttons are the same few words for every panel
+// (shell_verbs.js), and a list of fourteen peoples does not fit one; Data's chooser is a panel too. The bar still steps and presses.
+//
+// A VERSE AND A DISCOVERY LOOK DIFFERENT, because the words are the point of one, and where and when are the point of the other: a fact's
+// card leads with its date and place.
+
+import { registerModule } from '../module.js';
+import { historyHub, AREAS, TRADITIONS, areasOf, traditionOf, alsoThen, cleanChoice } from '../history_hub.js';
+import { sharedResearch } from '../research_load.js';
+import { itemLine, whenKnownWords, placeWords } from '../research_index.js';
+import { createWordLevel } from '../word_filter.js';
+import { createControlWalk, bindWalk } from '../control_walk.js';
+import { searchBoxHTML } from '../sort_filter.js';
+import { createWorldMap, CREDIT as MAP_CREDIT, MAP_STYLES } from '../world_map.js';
+import { mountVerseMore } from '../verse_more.js';
+import { linksOpenHere } from '../page_links.js';
+import { cardHtml, cardWords, dayNumber } from './didyouknow.js';
+
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+const areaLabel = (id) => AREAS.find((a) => a.id === id)?.label || '';
+// The date alone, saying AD where a number that small would not read as a year.
+const whenWords = (w) => whenKnownWords({ ...w, note: '', known: '' });
+const button = (act, label, more = '') => `<button type="button" data-hs-act="${act}"${more}>${esc(label)}</button>`;
+
+/** The card. A fact's leads with when and where, a saying's with its words. PURE. */
+export function historyCard(item, { showSource = true } = {}) {
+  if (item.kind === 'verse') return cardHtml(item.tradition ? item : { ...item, tradition: traditionOf(item) }, { showSource });
+  const when = whenWords(item.when), where = item.place ? placeWords(item.place) : '';
+  return `<p class="hs-then"><b>${esc(cap(when))}</b>${where ? ` · ${esc(where)}` : ''}</p>`
+    + cardHtml({ ...item, when: null, place: null }, { showSource }).replace(/^<p class="dyk-head">[^<]*/, () => `<p class="dyk-head">${esc(areaLabel(areasOf(item)[0]))}`);
+}
+/** One item in a line: a verse by its place in its book, so a list of them can be told apart. PURE. */
+export const shortLine = (item) => (item.kind === 'verse' ? `${item.text} (${item.reference})` : itemLine(item));
+
+/** What every one of the three does the same: the hub, the word level, the walk through its buttons, and leaving. */
+function panel(type, { draw, act = () => {}, settings = null, more = () => {}, sized = () => {}, gone = () => {} }) {
+  return (ctx) => {
+    const { mount, bus, state } = ctx;
+    const hub = ctx.historyHub || historyHub();
+    const words = createWordLevel({ makeState: ctx.makeState, who: ctx });
+    const offs = [];
+    let walk = null;
+    const p = { ctx, hub, mount, state, row: () => state?.get?.() || {}, say: (text) => { try { ctx.output?.say?.(text, { source: type }); } catch (err) { console.error(`${type}: say`, err); } } };
+    const redraw = () => { try { draw(p); } catch (err) { console.error(`${type}: draw`, err); } };
+    const onClick = (e) => { const b = e.target?.closest?.('[data-hs-act]'); if (b && mount.contains(b) && !b.disabled) { act(p, b.dataset.hsAct, b); } };
+    return {
+      init() {
+        p.redraw = redraw;
+        more(p);
+        mount.addEventListener('click', onClick);
+        words.load().then(() => hub.setWords(words.get()));
+        offs.push(words.subscribe(() => hub.setWords(words.get())), hub.subscribe(redraw));
+        walk = createControlWalk(mount);
+        offs.push(bindWalk(bus, type, walk));
+        let was = settings ? settings(p) : JSON.stringify(p.row());
+        const off = state?.subscribe?.(() => { const now = settings ? settings(p) : JSON.stringify(p.row()); if (now !== was) { was = now; redraw(); } });
+        if (typeof off === 'function') offs.push(off);
+        redraw();
+        hub.start(ctx.getIndex || sharedResearch, dayNumber(new Date()));
+      },
+      onResize() { sized(p); },
+      onShow() { sized(p); },
+      onHide() { state?.flush?.(); },
+      destroy() {
+        for (const off of offs) { try { off(); } catch { /* gone */ } }
+        gone(p); walk?.destroy(); mount.removeEventListener('click', onClick);
+        try { words.destroy(); } catch { /* gone */ }
+        mount.innerHTML = '';
+      },
+      __probe: () => ({ open: hub.current()?.id || null, choice: hub.choice(), ...hub.where() }),
+    };
+  };
+}
+const waiting = (hub) => (hub.status() === 'failed' ? 'This did not load. It tries again when the page is opened again.'
+  : hub.status() !== 'ready' ? 'One moment…' : 'Nothing here matches. Press Choose to change it.');
+
+// ---- 1. Through history ------------------------------------------------------------------------------------------------------
+export const HISTORY_TYPE = 'history';
+export const HISTORY_SETTINGS = [
+  { key: 'area', label: 'Part of history', kind: 'choice', default: 'all', level: 'essential', options: AREAS.map((a) => ({ value: a.id, label: a.label })) },
+  { key: 'whose', label: 'Whose', kind: 'choice', default: '', level: 'essential',
+    options: [{ value: '', label: 'Everybody’s' }, ...TRADITIONS.map((t) => ({ value: t, label: t }))],
+    note: 'Choose one to see only its own sayings. Those from outside the Bible show once each has been checked.' },
+  { key: 'readAloud', label: 'Read each one aloud', default: false, level: 'standard', onLabel: 'Yes', offLabel: 'No, only on Read it' },
+  { key: 'showSource', label: 'Say where it came from', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No' },
+];
+const wanted = (row) => { const c = cleanChoice(row); return { area: c.area, whose: c.whose }; };
+
+/** Choose: the parts of history, then whose, then a search. PURE. */
+export function chooserHtml(hub) {
+  const c = hub.choice(), o = hub.offers();
+  const row = (act, list, on) => list.map((x) => button(act, `${x.label} (${x.count})`, ` data-id="${esc(x.id)}" aria-pressed="${x.id === on}"`)).join('');
+  return `<h3>Part of history</h3><div class="hs-chips">${row('area', o.areas, c.area)}</div>
+    ${o.whose.length > 1 || c.whose ? `<h3>Whose</h3><div class="hs-chips">${button('whose', 'Everybody’s', ` data-id="" aria-pressed="${!c.whose}"`)}${row('whose', o.whose, c.whose)}</div>` : ''}
+    <h3>Find</h3>${searchBoxHTML({ attr: 'data-hs-q', label: 'Find a word, a place, or a name', placeholder: 'A word, a place, or a name', value: c.q })}
+    <p class="vm-small" data-hs-count role="status"></p>`;
+}
+
+function keep(p, patch) { p.state?.set?.(patch); p.hub.set(patch); }
+registerModule(
+  { type: HISTORY_TYPE, title: 'Through history', core: 'new', dependsOn: 'none', importance: 'optional',
+    description: 'Verses, sayings, and discoveries through history, one at a time. Choose the part of history and whose, and the map, the timeline, and the notes beside it follow.',
+    settings: HISTORY_SETTINGS },
+  panel(HISTORY_TYPE, {
+    settings: (p) => { const r = p.row(); const w = wanted(r); if (JSON.stringify(w) !== p.kept) { p.kept = JSON.stringify(w); p.hub.set(w); } return JSON.stringify([w, r.showSource !== false]); },
+    more(p) {
+      p.mount.innerHTML = `<div class="dyk hs" data-hs><p class="hs-top" data-hs-top></p><div class="hs-body" data-hs-body aria-live="polite"></div><div class="dyk-bar">
+        ${button('prev', 'Earlier')}${button('next', 'Later')}${button('say', 'Read it')}${button('choose', 'Choose', ' aria-expanded="false"')}</div></div>`;
+      p.find = (e) => { const q = e.target?.closest?.('[data-hs-q]'); if (q) p.hub.set({ q: q.value }); };
+      p.mount.addEventListener('input', p.find);
+    },
+    draw(p) {
+      const { hub, mount } = p, body = mount.querySelector('[data-hs-body]'), it = hub.current(), { at, of } = hub.where(), c = hub.choice();
+      mount.querySelector('[data-hs-top]').textContent = [areaLabel(c.area), c.whose, c.q ? `“${c.q}”` : '', of ? `${at} of ${of}` : ''].filter(Boolean).join(' · ');
+      mount.querySelector('[data-hs-act="prev"]').disabled = at <= 1;
+      mount.querySelector('[data-hs-act="next"]').disabled = at >= of;
+      const b = mount.querySelector('[data-hs-act="choose"]');
+      b.disabled = hub.status() !== 'ready';
+      b.textContent = p.choosing ? 'Done' : 'Choose'; b.setAttribute('aria-expanded', String(!!p.choosing));
+      if (p.choosing) {
+        // The list is drawn once and then kept up to date, so a redraw does not take the box somebody is typing in.
+        if (!body.querySelector('[data-hs-q]')) body.innerHTML = chooserHtml(hub);
+        for (const x of body.querySelectorAll('[data-hs-act="area"]')) x.setAttribute('aria-pressed', String(x.dataset.id === c.area));
+        for (const x of body.querySelectorAll('[data-hs-act="whose"]')) x.setAttribute('aria-pressed', String(x.dataset.id === c.whose));
+        body.querySelector('[data-hs-count]').textContent = of ? `${of} chosen` : 'Nothing matches';
+        return;
+      }
+      const html = it ? historyCard(it, { showSource: p.row().showSource !== false }) : `<p>${esc(waiting(hub))}</p>`;
+      if (html !== p.drawn || !body.firstChild) { body.innerHTML = html; body.scrollTop = 0; }
+      p.drawn = html;
+      if (it && p.last && p.last !== it.id && p.row().readAloud === true) p.say(cardWords(it));
+      p.last = it?.id || p.last;
+    },
+    act(p, a, b) {
+      if (a === 'next') p.hub.step(1); else if (a === 'prev') p.hub.step(-1);
+      else if (a === 'say') { const it = p.hub.current(); if (it) p.say(cardWords(it)); }
+      else if (a === 'choose') { p.choosing = !p.choosing; p.mount.querySelector('[data-hs-body]').innerHTML = ''; p.redraw(); }
+      else if (a === 'area') keep(p, { area: b.dataset.id });
+      else if (a === 'whose') keep(p, { whose: b.dataset.id });
+    },
+    gone(p) { p.mount.removeEventListener('input', p.find); },
+  }),
+);
+
+// ---- 2. Map of history -------------------------------------------------------------------------------------------------------
+export const HISTORY_MAP_TYPE = 'history_map';
+export const HISTORY_MAP_SETTINGS = [
+  { key: 'mapStyle', label: 'How the map is drawn', kind: 'choice', default: 'plain', level: 'standard',
+    options: Object.entries(MAP_STYLES).map(([value, s]) => ({ value, label: s.label })) },
+];
+/** The items with a place, as world_map.js takes them. PURE. */
+export const mapPlaces = (items) => items.filter((x) => x.item.place).map(({ item }) => ({ id: item.id, name: item.place.name, lat: item.place.lat, lon: item.place.lon }));
+/** What a press opens: the place's first, or, when one there is open already, its next. Several lines often share a town. PURE. */
+export function pickAt(places, id, open) {
+  const hit = places.find((p) => p.id === id);
+  if (!hit) return null;
+  const there = places.filter((p) => p.lat === hit.lat && p.lon === hit.lon), i = there.findIndex((p) => p.id === open);
+  return there[(i + 1) % there.length].id;
+}
+registerModule(
+  { type: HISTORY_MAP_TYPE, title: 'Map of history', core: 'new', dependsOn: 'none', importance: 'optional',
+    description: 'A map of the world with the places the chosen verses, sayings, and discoveries come from. Press a place to open what came from it.',
+    settings: HISTORY_MAP_SETTINGS },
+  panel(HISTORY_MAP_TYPE, {
+    settings: (p) => JSON.stringify(p.row().mapStyle || 'plain'),
+    more(p) {
+      p.mount.innerHTML = `<div class="dyk hs" data-hs><div class="vm-world" data-hs-world></div><p class="hs-top" data-hs-where aria-live="polite"></p>
+        <div class="dyk-bar">${button('prev', 'Earlier place')}${button('next', 'Later place')}${button('in', 'Zoom in')}${button('out', 'Zoom out')}</div>
+        <p class="vm-small">${esc(MAP_CREDIT)}</p></div>`;
+      p.map = createWorldMap(p.mount.querySelector('[data-hs-world]'), { places: [], fetchImpl: p.ctx.fetch, style: p.row().mapStyle,
+        onPick: (id) => { const to = pickAt(p.places || [], id, p.hub.current()?.id); if (to) p.hub.open(to); } });
+      p.map.ready.then((ok) => { if (!ok && p.map) p.noLand = true; if (!ok && p.map) p.redraw(); });
+    },
+    draw(p) {
+      const it = p.hub.current(), items = p.hub.items();
+      if (p.from !== items) { p.from = items; p.places = mapPlaces(items); p.map.setPlaces(p.places); }
+      p.map.setStyle(p.row().mapStyle || 'plain');
+      if (p.shown !== (it?.id || null)) { p.shown = it?.id || null; p.map.show(p.shown); }
+      const words = !it ? waiting(p.hub) : it.place ? cap(placeWords(it.place)) : 'This one has no place on the map yet.';
+      p.mount.querySelector('[data-hs-where]').textContent = p.noLand ? `${words} The coastline did not load.` : words;
+      const [back, on] = [-1, 1].map((d) => nextPlace(items, it?.id, d));
+      p.mount.querySelector('[data-hs-act="prev"]').disabled = !back;
+      p.mount.querySelector('[data-hs-act="next"]').disabled = !on;
+    },
+    act(p, a) {
+      if (a === 'in' || a === 'out') { p.map.zoom(a === 'in' ? 1 : -1); return; }
+      const to = nextPlace(p.hub.items(), p.hub.current()?.id, a === 'next' ? 1 : -1);
+      if (to) p.hub.open(to);
+    },
+    sized(p) { p.map?.draw(); },
+    gone(p) { p.map?.destroy(); p.map = null; },
+  }),
+);
+/** The next one with a place, `d` 1 later or -1 earlier, or null. PURE. */
+export function nextPlace(items, id, d) {
+  for (let i = items.findIndex((x) => x.item.id === id) + d; i >= 0 && i < items.length; i += d) if (items[i].item.place) return items[i].item.id;
+  return null;
+}
+
+// ---- 3. What else was happening ----------------------------------------------------------------------------------------------
+export const HISTORY_NOTES_TYPE = 'history_notes';
+export const HISTORY_NOTES_SETTINGS = [
+  { key: 'onlyChecked', label: 'Only checked notes', default: true, level: 'advanced', onLabel: 'Yes', offLabel: 'No',
+    note: 'When a line mattered again later in history is checked before it shows. No: those not checked yet show too, and say so.' },
+];
+const host = (url) => { try { return new URL(url).hostname.replace(/^(www|en)\./, ''); } catch { return ''; } };
+/** The later moments that may show. PURE. */
+export const laterOf = (item, { onlyChecked = true } = {}) => (item?.later || []).filter((l) => l.status === 'verified' || (l.status === 'unverified' && !onlyChecked));
+/** The notes. PURE. */
+export function notesHtml(item, also, later) {
+  const parts = [];
+  if (later.length) parts.push(`<h3>When it mattered again</h3>${later.map((l) => `<div class="vm-item" data-hn-later><b>${esc(whenWords(l.when))}</b><p>${esc(l.text)}</p>
+    <p class="vm-small">From ${esc(host(l.source))}${l.status === 'verified' ? '' : ' <b data-vm-unchecked>Not checked yet.</b>'}</p></div>`).join('')}`);
+  if (also.length) parts.push(`<h3>What else was happening then</h3>${also.map(({ item: x }) => `<button type="button" class="hs-also" data-hs-act="open" data-id="${esc(x.id)}">
+    <b>${esc(cap(whenWords(x.when)))} · ${esc(traditionOf(x) || areaLabel(areasOf(x)[0]))}</b><span>${esc(shortLine(x))}</span></button>`).join('')}`);
+  if (!parts.length) parts.push(`<p>${item.when ? 'Nothing else is here from close to that time yet.' : 'This one has no date yet, so there is nothing to put beside it.'}</p>`);
+  return `<p class="hs-top">${esc(item.kind === 'verse' ? item.reference : cap(whenWords(item.when)))}${item.kind === 'verse' && item.when ? `: ${esc(whenKnownWords(item.when))}` : ''}</p>${parts.join('')}`;
+}
+const notesOf = (p) => { const it = p.hub.current(); return { it, also: it ? alsoThen(p.hub.all(), it) : [], later: laterOf(it, { onlyChecked: p.row().onlyChecked !== false }) }; };
+const closeMore = (p) => { try { p.more?.destroy(); } catch { /* gone */ } p.more = null; };
+registerModule(
+  { type: HISTORY_NOTES_TYPE, title: 'What else was happening', core: 'new', dependsOn: 'none', importance: 'optional',
+    description: 'Notes on the verse, saying, or discovery that is open: what else was happening in the world then, and when it mattered again later.',
+    settings: HISTORY_NOTES_SETTINGS },
+  panel(HISTORY_NOTES_TYPE, {
+    draw(p) {
+      const { it, also, later } = notesOf(p);
+      if (p.more && p.moreId === it?.id) return;
+      closeMore(p);
+      p.mount.innerHTML = `<div class="dyk hs" data-hs><div class="hs-body" data-hs-body aria-live="polite">${it ? notesHtml(it, also, later) : `<p>${esc(waiting(p.hub))}</p>`}</div>
+        ${it ? `<div class="dyk-bar">${it.more ? button('more', 'More about this verse') : ''}${button('say', 'Read it')}</div>` : ''}</div>`;
+    },
+    act(p, a, b) {
+      const { it, also, later } = notesOf(p);
+      if (a === 'open') p.hub.open(b.dataset.id);
+      else if (a === 'say') p.say([...later.map((l) => `${whenWords(l.when)}. ${l.text}`), ...also.map(({ item }) => `${whenWords(item.when)}. ${shortLine(item)}`)].join(' ') || 'Nothing else is here from close to that time yet.');
+      else if (a === 'more' && it) {
+        p.moreId = it.id;
+        p.more = mountVerseMore(p.mount, { item: it, onlyChecked: p.row().onlyChecked !== false, say: p.say, linksOpen: () => linksOpenHere({ isScreen: p.ctx.isScreen === true }),
+          onClose: () => { closeMore(p); p.redraw(); } });
+      }
+    },
+    gone: closeMore,
+  }),
+);
