@@ -1,0 +1,775 @@
+{
+ "schema": "nimrod.verse_more.v1",
+ "translation": "Douay-Rheims",
+ "verses": {
+  "Matthew 7:12": {
+   "versions": [
+    {
+     "translation": "Douay-Rheims",
+     "text": "All things therefore whatsoever you would that men should do to you, do you also to them. For this is the law and the prophets.",
+     "year": "1582",
+     "dated": "New Testament first published 1582; this printing 1899",
+     "url": "https://ebible.org/engDRA/MAT07.htm",
+     "source": "https://en.wikipedia.org/wiki/Douay%E2%80%93Rheims_Bible"
+    },
+    {
+     "translation": "King James Version",
+     "text": "Therefore all things whatsoever ye would that men should do to you, do ye even so to them: for this is the law and the prophets.",
+     "year": "1611",
+     "dated": "published 1611",
+     "url": "https://ebible.org/details.php?id=eng-kjv2006",
+     "source": "https://en.wikipedia.org/wiki/King_James_Version"
+    },
+    {
+     "translation": "American Standard Version",
+     "text": "All things therefore whatsoever ye would that men should do unto you, even so do ye also unto them: for this is the law and the prophets.",
+     "year": "1901",
+     "dated": "finished 1901",
+     "url": "https://ebible.org/details.php?id=eng-asv",
+     "source": "https://en.wikipedia.org/wiki/American_Standard_Version"
+    },
+    {
+     "translation": "World English Bible",
+     "text": "Therefore, whatever you desire for men to do to you, you shall also do to them; for this is the law and the prophets.",
+     "year": "2020",
+     "dated": "begun 1994, finished 2020",
+     "url": "https://ebible.org/details.php?id=engwebp",
+     "source": "https://en.wikipedia.org/wiki/World_English_Bible"
+    }
+   ],
+   "differ": "All four say the same thing. The World English Bible has \"whatever you desire\" where the three older ones have \"whatsoever\".",
+   "compare": "https://www.biblegateway.com/verse/en/Matthew%207:12",
+   "words": [
+    {
+     "word": "whatsoever",
+     "means": "whatever; anything at all"
+    },
+    {
+     "word": "the law and the prophets",
+     "means": "the Jewish scriptures"
+    }
+   ],
+   "echoes": [
+    {
+     "from": "Confucianism",
+     "who": "Confucius",
+     "work": "Analects 15.23",
+     "words": "What you do not want done to yourself, do not do to others.",
+     "by": "James Legge",
+     "url": "https://www.gutenberg.org/ebooks/3330",
+     "but": "Confucius says what not to do. Matthew says what to do.",
+     "when": {
+      "from": "-0475",
+      "to": "-0221",
+      "precision": "year",
+      "about": true,
+      "note": "when much of the Analects was put together",
+      "known": "estimate",
+      "source": "https://en.wikipedia.org/wiki/Analects"
+     },
+     "status": "unverified"
+    },
+    {
+     "from": "Judaism",
+     "who": "Hillel",
+     "work": "Babylonian Talmud, Shabbat 31a",
+     "says": "Asked to sum up the whole Torah, Hillel says not to do to your neighbor what is hateful to you, and that the rest is commentary. Then he says to go and study.",
+     "url": "https://www.sefaria.org/Shabbat.31a",
+     "but": "Hillel and Matthew both call the rule a summary of the Jewish scriptures. Hillel words it as what not to do.",
+     "when": {
+      "from": "-0050",
+      "to": "0010",
+      "precision": "year",
+      "about": true,
+      "note": "about when Hillel taught; it was written down later",
+      "known": "estimate",
+      "source": "https://en.wikipedia.org/wiki/Hillel_the_Elder"
+     },
+     "status": "unverified"
+    }
+   ]
+  },
+  "Matthew 5:44": {
+   "versions": [
+    {
+     "translation": "Douay-Rheims",
+     "text": "But I say to you, Love your enemies: do good to them that hate you: and pray for them that persecute and calumniate you:",
+     "year": "1582",
+     "dated": "New Testament first published 1582; this printing 1899",
+     "url": "https://ebible.org/engDRA/MAT05.htm",
+     "source": "https://en.wikipedia.org/wiki/Douay%E2%80%93Rheims_Bible"
+    },
+    {
+     "translation": "King James Version",
+     "text": "But I say unto you, Love your enemies, bless them that curse you, do good to them that hate you, and pray for them which despitefully use you, and persecute you;",
+     "year": "1611",
+     "dated": "published 1611",
+     "url": "https://ebible.org/details.php?id=eng-kjv2006",
+     "source": "https://en.wikipedia.org/wiki/King_James_Version"
+    },
+    {
+     "translation": "American Standard Version",
+     "text": "but I say unto you, Love your enemies, and pray for them that persecute you;",
+     "year": "1901",
+     "dated": "finished 1901",
+     "url": "https://ebible.org/details.php?id=eng-asv",
+     "source": "https://en.wikipedia.org/wiki/American_Standard_Version"
+    },
+    {
+     "translation": "World English Bible",
+     "text": "But I tell you, love your enemies, bless those who curse you, do good to those who hate you, and pray for those who mistreat you and persecute you,",
+     "year": "2020",
+     "dated": "begun 1994, finished 2020",
+     "url": "https://ebible.org/details.php?id=engwebp",
+     "source": "https://en.wikipedia.org/wiki/World_English_Bible"
+    }
+   ],
+   "differ": "The American Standard Version is the shortest, with only loving and praying. This one adds doing good to people who hate you. The King James and the World English Bible also add blessing people who curse you. The old copies they were translated from are not all the same length.",
+   "compare": "https://www.biblegateway.com/verse/en/Matthew%205:44",
+   "words": [
+    {
+     "word": "persecute"
+    },
+    {
+     "word": "calumniate"
+    }
+   ],
+   "echoes": [
+    {
+     "from": "Buddhism",
+     "work": "Dhammapada, verse 5",
+     "words": "For hatred does not cease by hatred at any time: hatred ceases by love, this is an old rule.",
+     "by": "F. Max Müller",
+     "url": "https://www.gutenberg.org/ebooks/2017",
+     "but": "The Dhammapada says how hatred ends. Matthew asks for love whether it ends or not.",
+     "status": "unverified"
+    }
+   ]
+  },
+  "Matthew 6:34": {
+   "versions": [
+    {
+     "translation": "Douay-Rheims",
+     "text": "Be not therefore solicitous for tomorrow; for the morrow will be solicitous for itself. Sufficient for the day is the evil thereof.",
+     "year": "1582",
+     "dated": "New Testament first published 1582; this printing 1899",
+     "url": "https://ebible.org/engDRA/MAT06.htm",
+     "source": "https://en.wikipedia.org/wiki/Douay%E2%80%93Rheims_Bible"
+    },
+    {
+     "translation": "King James Version",
+     "text": "Take therefore no thought for the morrow: for the morrow shall take thought for the things of itself. Sufficient unto the day is the evil thereof.",
+     "year": "1611",
+     "dated": "published 1611",
+     "url": "https://ebible.org/details.php?id=eng-kjv2006",
+     "source": "https://en.wikipedia.org/wiki/King_James_Version"
+    },
+    {
+     "translation": "American Standard Version",
+     "text": "Be not therefore anxious for the morrow: for the morrow will be anxious for itself. Sufficient unto the day is the evil thereof.",
+     "year": "1901",
+     "dated": "finished 1901",
+     "url": "https://ebible.org/details.php?id=eng-asv",
+     "source": "https://en.wikipedia.org/wiki/American_Standard_Version"
+    },
+    {
+     "translation": "World English Bible",
+     "text": "Therefore don’t be anxious for tomorrow, for tomorrow will be anxious for itself. Each day’s own evil is sufficient.",
+     "year": "2020",
+     "dated": "begun 1994, finished 2020",
+     "url": "https://ebible.org/details.php?id=engwebp",
+     "source": "https://en.wikipedia.org/wiki/World_English_Bible"
+    }
+   ],
+   "differ": "Each has its own word for worrying: \"solicitous\" here, \"take no thought\" in the King James, and \"anxious\" in the other two.",
+   "compare": "https://www.biblegateway.com/verse/en/Matthew%206:34",
+   "words": [
+    {
+     "word": "solicitous",
+     "means": "worried"
+    },
+    {
+     "word": "morrow",
+     "means": "the next day"
+    },
+    {
+     "word": "evil",
+     "means": "here, trouble"
+    },
+    {
+     "word": "thereof",
+     "means": "of it"
+    }
+   ],
+   "echoes": [
+    {
+     "from": "Stoic philosophy",
+     "who": "Marcus Aurelius",
+     "work": "Meditations 7.8",
+     "words": "Let not future things disturb thee, for thou wilt come to them, if it shall be necessary, having with thee the same reason which now thou usest for present things.",
+     "by": "George Long",
+     "url": "https://www.gutenberg.org/ebooks/15877",
+     "but": "Marcus Aurelius trusts his own reason to meet tomorrow. Matthew trusts God to.",
+     "when": {
+      "from": "0161",
+      "to": "0180",
+      "precision": "year",
+      "about": true,
+      "note": "when he was emperor of Rome",
+      "known": "estimate",
+      "source": "https://en.wikipedia.org/wiki/Meditations"
+     },
+     "status": "unverified"
+    },
+    {
+     "from": "Judaism",
+     "work": "Babylonian Talmud, Berakhot 9b",
+     "says": "Moses asks God not to speak of troubles still to come, because each trouble is enough in its own time.",
+     "url": "https://www.sefaria.org/Berakhot.9b",
+     "but": "The saying is nearly the same. There it is Moses asking God, and here it is Jesus teaching a crowd.",
+     "status": "unverified"
+    }
+   ]
+  },
+  "Romans 12:21": {
+   "versions": [
+    {
+     "translation": "Douay-Rheims",
+     "text": "Be not overcome by evil, but overcome evil by good.",
+     "year": "1582",
+     "dated": "New Testament first published 1582; this printing 1899",
+     "url": "https://ebible.org/engDRA/ROM12.htm",
+     "source": "https://en.wikipedia.org/wiki/Douay%E2%80%93Rheims_Bible"
+    },
+    {
+     "translation": "King James Version",
+     "text": "Be not overcome of evil, but overcome evil with good.",
+     "year": "1611",
+     "dated": "published 1611",
+     "url": "https://ebible.org/details.php?id=eng-kjv2006",
+     "source": "https://en.wikipedia.org/wiki/King_James_Version"
+    },
+    {
+     "translation": "American Standard Version",
+     "text": "Be not overcome of evil, but overcome evil with good.",
+     "year": "1901",
+     "dated": "finished 1901",
+     "url": "https://ebible.org/details.php?id=eng-asv",
+     "source": "https://en.wikipedia.org/wiki/American_Standard_Version"
+    },
+    {
+     "translation": "World English Bible",
+     "text": "Don’t be overcome by evil, but overcome evil with good.",
+     "year": "2020",
+     "dated": "begun 1994, finished 2020",
+     "url": "https://ebible.org/details.php?id=engwebp",
+     "source": "https://en.wikipedia.org/wiki/World_English_Bible"
+    }
+   ],
+   "differ": "Nearly word for word the same. \"Overcome of evil\", in the King James and the American Standard, is an old way to say \"by evil\".",
+   "compare": "https://www.biblegateway.com/verse/en/Romans%2012:21",
+   "words": [],
+   "echoes": [
+    {
+     "from": "Buddhism",
+     "work": "Dhammapada, verse 223",
+     "words": "Let a man overcome anger by love, let him overcome evil by good; let him overcome the greedy by liberality, the liar by truth!",
+     "by": "F. Max Müller",
+     "url": "https://www.gutenberg.org/ebooks/2017",
+     "but": "The Dhammapada goes on to greed and lying. Paul is writing about people who have wronged you.",
+     "status": "unverified"
+    },
+    {
+     "from": "Islam",
+     "work": "Quran 41:34",
+     "says": "Good and evil are not equal. Answer evil with something better, and an enemy may become like a close friend.",
+     "url": "https://quran.com/41/34",
+     "but": "The Quran adds what may come of it: an enemy turned into a friend.",
+     "status": "unverified"
+    }
+   ]
+  },
+  "Proverbs 16:32": {
+   "versions": [
+    {
+     "translation": "Douay-Rheims",
+     "text": "The patient man is better than the valiant: and he that ruleth his spirit than he that taketh cities.",
+     "year": "1610",
+     "dated": "Old Testament finished 1610; this printing 1899",
+     "url": "https://ebible.org/engDRA/PRO16.htm",
+     "source": "https://en.wikipedia.org/wiki/Douay%E2%80%93Rheims_Bible"
+    },
+    {
+     "translation": "King James Version",
+     "text": "He that is slow to anger is better than the mighty; and he that ruleth his spirit than he that taketh a city.",
+     "year": "1611",
+     "dated": "published 1611",
+     "url": "https://ebible.org/details.php?id=eng-kjv2006",
+     "source": "https://en.wikipedia.org/wiki/King_James_Version"
+    },
+    {
+     "translation": "American Standard Version",
+     "text": "He that is slow to anger is better than the mighty; And he that ruleth his spirit, than he that taketh a city.",
+     "year": "1901",
+     "dated": "finished 1901",
+     "url": "https://ebible.org/details.php?id=eng-asv",
+     "source": "https://en.wikipedia.org/wiki/American_Standard_Version"
+    },
+    {
+     "translation": "World English Bible",
+     "text": "One who is slow to anger is better than the mighty; one who rules his spirit, than he who takes a city.",
+     "year": "2020",
+     "dated": "begun 1994, finished 2020",
+     "url": "https://ebible.org/details.php?id=engwebp",
+     "source": "https://en.wikipedia.org/wiki/World_English_Bible"
+    }
+   ],
+   "differ": "\"The patient man\" here is \"slow to anger\" in the other three. This one has \"cities\", and the others have one city.",
+   "compare": "https://www.biblegateway.com/verse/en/Proverbs%2016:32",
+   "words": [
+    {
+     "word": "valiant",
+     "means": "here, a strong and brave fighter"
+    },
+    {
+     "word": "ruleth",
+     "means": "rules"
+    },
+    {
+     "word": "taketh",
+     "means": "takes; here, captures"
+    }
+   ],
+   "echoes": [
+    {
+     "from": "Buddhism",
+     "work": "Dhammapada, verse 103",
+     "words": "If one man conquer in battle a thousand times thousand men, and if another conquer himself, he is the greatest of conquerors.",
+     "by": "F. Max Müller",
+     "url": "https://www.gutenberg.org/ebooks/2017",
+     "but": "Both set winning a battle beside ruling yourself. Proverbs is about temper, and the Dhammapada is about the whole self.",
+     "status": "unverified"
+    },
+    {
+     "from": "Taoism",
+     "work": "Tao Te Ching, chapter 33",
+     "words": "He who overcomes others is strong; he who overcomes himself is mighty.",
+     "by": "James Legge",
+     "url": "https://www.gutenberg.org/ebooks/216",
+     "but": "The Tao Te Ching joins it to knowing yourself and being satisfied with what you have.",
+     "when": {
+      "from": "-0400",
+      "to": "-0300",
+      "precision": "year",
+      "about": true,
+      "note": "the oldest traces of the book",
+      "known": "estimate",
+      "source": "https://en.wikipedia.org/wiki/Tao_Te_Ching"
+     },
+     "status": "unverified"
+    },
+    {
+     "from": "Judaism",
+     "who": "Ben Zoma",
+     "work": "Pirkei Avot 4:1",
+     "says": "Ben Zoma asks who is mighty, and answers: the one who controls his own urges. Then he quotes this very verse.",
+     "url": "https://www.sefaria.org/Pirkei_Avot.4.1",
+     "but": "This one is not a coincidence. It is a Jewish teacher explaining this proverb.",
+     "when": {
+      "from": "0200",
+      "to": "0200",
+      "precision": "year",
+      "about": true,
+      "note": "when it was put together",
+      "known": "estimate",
+      "source": "https://en.wikipedia.org/wiki/Pirkei_Avot"
+     },
+     "status": "unverified"
+    }
+   ]
+  },
+  "Philippians 4:11": {
+   "versions": [
+    {
+     "translation": "Douay-Rheims",
+     "text": "I speak not as it were for want. For I have learned, in whatsoever state I am, to be content therewith.",
+     "year": "1582",
+     "dated": "New Testament first published 1582; this printing 1899",
+     "url": "https://ebible.org/engDRA/PHP04.htm",
+     "source": "https://en.wikipedia.org/wiki/Douay%E2%80%93Rheims_Bible"
+    },
+    {
+     "translation": "King James Version",
+     "text": "Not that I speak in respect of want: for I have learned, in whatsoever state I am, therewith to be content.",
+     "year": "1611",
+     "dated": "published 1611",
+     "url": "https://ebible.org/details.php?id=eng-kjv2006",
+     "source": "https://en.wikipedia.org/wiki/King_James_Version"
+    },
+    {
+     "translation": "American Standard Version",
+     "text": "Not that I speak in respect of want: for I have learned, in whatsoever state I am, therein to be content.",
+     "year": "1901",
+     "dated": "finished 1901",
+     "url": "https://ebible.org/details.php?id=eng-asv",
+     "source": "https://en.wikipedia.org/wiki/American_Standard_Version"
+    },
+    {
+     "translation": "World English Bible",
+     "text": "Not that I speak because of lack, for I have learned in whatever state I am, to be content in it.",
+     "year": "2020",
+     "dated": "begun 1994, finished 2020",
+     "url": "https://ebible.org/details.php?id=engwebp",
+     "source": "https://en.wikipedia.org/wiki/World_English_Bible"
+    }
+   ],
+   "differ": "\"As it were for want\" here is \"in respect of want\" in the King James and the American Standard, and \"because of lack\" in the World English Bible.",
+   "compare": "https://www.biblegateway.com/verse/en/Philippians%204:11",
+   "words": [
+    {
+     "word": "want",
+     "means": "here, not having enough"
+    },
+    {
+     "word": "whatsoever",
+     "means": "whatever; anything at all"
+    },
+    {
+     "word": "therewith",
+     "means": "with it"
+    }
+   ],
+   "echoes": [
+    {
+     "from": "Stoic philosophy",
+     "who": "Epictetus",
+     "work": "Enchiridion 8",
+     "words": "Seek not that the things which happen should happen as you wish; but wish the things which happen to be as they are, and you will have a tranquil flow of life.",
+     "by": "George Long",
+     "url": "https://www.gutenberg.org/ebooks/10661",
+     "but": "Epictetus finds calm by changing what he wishes for. Two verses later, Paul says his strength comes from someone else.",
+     "when": {
+      "from": "0101",
+      "to": "0200",
+      "precision": "year",
+      "about": true,
+      "note": "when his student wrote it down",
+      "known": "estimate",
+      "source": "https://en.wikipedia.org/wiki/Enchiridion_of_Epictetus"
+     },
+     "status": "unverified"
+    },
+    {
+     "from": "Taoism",
+     "work": "Tao Te Ching, chapter 46",
+     "words": "Therefore the sufficiency of contentment is an enduring and unchanging sufficiency.",
+     "by": "James Legge",
+     "url": "https://www.gutenberg.org/ebooks/216",
+     "but": "The Tao Te Ching is warning rulers about always wanting more. Paul is talking about getting by with little.",
+     "when": {
+      "from": "-0400",
+      "to": "-0300",
+      "precision": "year",
+      "about": true,
+      "note": "the oldest traces of the book",
+      "known": "estimate",
+      "source": "https://en.wikipedia.org/wiki/Tao_Te_Ching"
+     },
+     "status": "unverified"
+    }
+   ]
+  },
+  "James 1:19": {
+   "versions": [
+    {
+     "translation": "Douay-Rheims",
+     "text": "You know, my dearest brethren. And let every man be swift to hear, but slow to speak, and slow to anger.",
+     "year": "1582",
+     "dated": "New Testament first published 1582; this printing 1899",
+     "url": "https://ebible.org/engDRA/JAS01.htm",
+     "source": "https://en.wikipedia.org/wiki/Douay%E2%80%93Rheims_Bible"
+    },
+    {
+     "translation": "King James Version",
+     "text": "Wherefore, my beloved brethren, let every man be swift to hear, slow to speak, slow to wrath:",
+     "year": "1611",
+     "dated": "published 1611",
+     "url": "https://ebible.org/details.php?id=eng-kjv2006",
+     "source": "https://en.wikipedia.org/wiki/King_James_Version"
+    },
+    {
+     "translation": "American Standard Version",
+     "text": "Ye know this, my beloved brethren. But let every man be swift to hear, slow to speak, slow to wrath:",
+     "year": "1901",
+     "dated": "finished 1901",
+     "url": "https://ebible.org/details.php?id=eng-asv",
+     "source": "https://en.wikipedia.org/wiki/American_Standard_Version"
+    },
+    {
+     "translation": "World English Bible",
+     "text": "So, then, my beloved brothers, let every man be swift to hear, slow to speak, and slow to anger;",
+     "year": "2020",
+     "dated": "begun 1994, finished 2020",
+     "url": "https://ebible.org/details.php?id=engwebp",
+     "source": "https://en.wikipedia.org/wiki/World_English_Bible"
+    }
+   ],
+   "differ": "They begin differently: \"You know\" here and in the American Standard Version, \"Wherefore\" in the King James, and \"So, then\" in the World English Bible.",
+   "compare": "https://www.biblegateway.com/verse/en/James%201:19",
+   "words": [
+    {
+     "word": "brethren",
+     "means": "brothers; here, everyone in the group"
+    },
+    {
+     "word": "swift",
+     "means": "quick"
+    }
+   ],
+   "echoes": [
+    {
+     "from": "Stoic philosophy",
+     "who": "Zeno of Citium",
+     "work": "Diogenes Laertius, Lives, book 7",
+     "words": "we have two ears and only one mouth, that we may hear more and speak less.",
+     "by": "C. D. Yonge",
+     "url": "https://www.gutenberg.org/ebooks/57342",
+     "but": "Zeno makes a joke of it. James adds being slow to anger.",
+     "when": {
+      "from": "0201",
+      "to": "0300",
+      "precision": "year",
+      "about": true,
+      "note": "when Diogenes Laertius wrote it down",
+      "known": "estimate",
+      "source": "https://en.wikipedia.org/wiki/Diogenes_Laertius"
+     },
+     "status": "unverified"
+    },
+    {
+     "from": "Confucianism",
+     "who": "Confucius",
+     "work": "Analects 4.24",
+     "words": "slow in his speech and earnest in his conduct.",
+     "by": "James Legge",
+     "url": "https://www.gutenberg.org/ebooks/3330",
+     "but": "Confucius sets speaking beside doing. James sets it beside listening.",
+     "when": {
+      "from": "-0475",
+      "to": "-0221",
+      "precision": "year",
+      "about": true,
+      "note": "when much of the Analects was put together",
+      "known": "estimate",
+      "source": "https://en.wikipedia.org/wiki/Analects"
+     },
+     "status": "unverified"
+    }
+   ]
+  },
+  "Ecclesiastes 3:1": {
+   "versions": [
+    {
+     "translation": "Douay-Rheims",
+     "text": "All things have their season, and in their times all things pass under heaven.",
+     "year": "1610",
+     "dated": "Old Testament finished 1610; this printing 1899",
+     "url": "https://ebible.org/engDRA/ECC03.htm",
+     "source": "https://en.wikipedia.org/wiki/Douay%E2%80%93Rheims_Bible"
+    },
+    {
+     "translation": "King James Version",
+     "text": "To every thing there is a season, and a time to every purpose under the heaven:",
+     "year": "1611",
+     "dated": "published 1611",
+     "url": "https://ebible.org/details.php?id=eng-kjv2006",
+     "source": "https://en.wikipedia.org/wiki/King_James_Version"
+    },
+    {
+     "translation": "American Standard Version",
+     "text": "For everything there is a season, and a time for every purpose under heaven:",
+     "year": "1901",
+     "dated": "finished 1901",
+     "url": "https://ebible.org/details.php?id=eng-asv",
+     "source": "https://en.wikipedia.org/wiki/American_Standard_Version"
+    },
+    {
+     "translation": "World English Bible",
+     "text": "For everything there is a season, and a time for every purpose under heaven:",
+     "year": "2020",
+     "dated": "begun 1994, finished 2020",
+     "url": "https://ebible.org/details.php?id=engwebp",
+     "source": "https://en.wikipedia.org/wiki/World_English_Bible"
+    }
+   ],
+   "differ": "The other three name both a season and a time for every purpose. This one says that all things pass in their times.",
+   "compare": "https://www.biblegateway.com/verse/en/Ecclesiastes%203:1",
+   "words": [],
+   "echoes": [
+    {
+     "from": "Stoic philosophy",
+     "who": "Marcus Aurelius",
+     "work": "Meditations 4.23",
+     "words": "Nothing for me is too early nor too late, which is in due time for thee.",
+     "by": "George Long",
+     "url": "https://www.gutenberg.org/ebooks/15877",
+     "but": "Marcus Aurelius is speaking to the universe, and he is glad of its timing. Ecclesiastes goes on to say that people cannot work the timing out.",
+     "when": {
+      "from": "0161",
+      "to": "0180",
+      "precision": "year",
+      "about": true,
+      "note": "when he was emperor of Rome",
+      "known": "estimate",
+      "source": "https://en.wikipedia.org/wiki/Meditations"
+     },
+     "status": "unverified"
+    }
+   ]
+  },
+  "Psalm 103:24 (Psalm 104 in most Bibles)": {
+   "versions": [
+    {
+     "translation": "Douay-Rheims",
+     "text": "How great are thy works, O Lord? thou hast made all things in wisdom: the earth is filled with thy riches.",
+     "year": "1610",
+     "dated": "Old Testament finished 1610; this printing 1899",
+     "url": "https://ebible.org/engDRA/PSA103.htm",
+     "source": "https://en.wikipedia.org/wiki/Douay%E2%80%93Rheims_Bible"
+    },
+    {
+     "translation": "King James Version",
+     "text": "O LORD, how manifold are thy works! in wisdom hast thou made them all: the earth is full of thy riches.",
+     "year": "1611",
+     "dated": "published 1611",
+     "url": "https://ebible.org/details.php?id=eng-kjv2006",
+     "source": "https://en.wikipedia.org/wiki/King_James_Version"
+    },
+    {
+     "translation": "American Standard Version",
+     "text": "O Jehovah, how manifold are thy works! In wisdom hast thou made them all: The earth is full of thy riches.",
+     "year": "1901",
+     "dated": "finished 1901",
+     "url": "https://ebible.org/details.php?id=eng-asv",
+     "source": "https://en.wikipedia.org/wiki/American_Standard_Version"
+    },
+    {
+     "translation": "World English Bible",
+     "text": "LORD, how many are your works! In wisdom, you have made them all. The earth is full of your riches.",
+     "year": "2020",
+     "dated": "begun 1994, finished 2020",
+     "url": "https://ebible.org/details.php?id=engwebp",
+     "source": "https://en.wikipedia.org/wiki/World_English_Bible"
+    }
+   ],
+   "differ": "\"How great are thy works\" here is \"how manifold\", meaning many and varied, in the King James and the American Standard, and \"how many\" in the World English Bible. The American Standard calls God \"Jehovah\".",
+   "compare": "https://www.biblegateway.com/verse/en/Psalm%20104:24",
+   "words": [
+    {
+     "word": "thy",
+     "means": "your"
+    },
+    {
+     "word": "thou",
+     "means": "you"
+    },
+    {
+     "word": "hast",
+     "means": "have"
+    }
+   ],
+   "echoes": [
+    {
+     "from": "Ancient Egyptian religion",
+     "work": "Great Hymn to the Aten",
+     "says": "The hymn thanks the Aten, the disk of the sun, for making the earth and everything alive on it, and wonders at how much there is.",
+     "url": "https://www.thetorah.com/article/psalm-104-and-its-parallels-in-pharaoh-akhenatens-hymn",
+     "but": "The two are clearly alike. Scholars still argue about whether one led to the other. In the hymn the sun is the god, and in the psalm God made the sun.",
+     "when": {
+      "from": "-1375",
+      "to": "-1325",
+      "precision": "year",
+      "about": true,
+      "note": "about when the hymn was composed",
+      "known": "estimate",
+      "source": "https://en.wikipedia.org/wiki/Great_Hymn_to_the_Aten"
+     },
+     "place": {
+      "name": "Amarna",
+      "lat": 30.8982,
+      "lon": 27.6441,
+      "note": "where the hymn was carved in a tomb",
+      "known": "archaeology",
+      "source": "https://pleiades.stoa.org/places/149576487"
+     },
+     "status": "unverified"
+    }
+   ]
+  },
+  "John 1:1": {
+   "versions": [
+    {
+     "translation": "Douay-Rheims",
+     "text": "In the beginning was the Word, and the Word was with God, and the Word was God.",
+     "year": "1582",
+     "dated": "New Testament first published 1582; this printing 1899",
+     "url": "https://ebible.org/engDRA/JHN01.htm",
+     "source": "https://en.wikipedia.org/wiki/Douay%E2%80%93Rheims_Bible"
+    },
+    {
+     "translation": "King James Version",
+     "text": "In the beginning was the Word, and the Word was with God, and the Word was God.",
+     "year": "1611",
+     "dated": "published 1611",
+     "url": "https://ebible.org/details.php?id=eng-kjv2006",
+     "source": "https://en.wikipedia.org/wiki/King_James_Version"
+    },
+    {
+     "translation": "American Standard Version",
+     "text": "In the beginning was the Word, and the Word was with God, and the Word was God.",
+     "year": "1901",
+     "dated": "finished 1901",
+     "url": "https://ebible.org/details.php?id=eng-asv",
+     "source": "https://en.wikipedia.org/wiki/American_Standard_Version"
+    },
+    {
+     "translation": "World English Bible",
+     "text": "In the beginning was the Word, and the Word was with God, and the Word was God.",
+     "year": "2020",
+     "dated": "begun 1994, finished 2020",
+     "url": "https://ebible.org/details.php?id=engwebp",
+     "source": "https://en.wikipedia.org/wiki/World_English_Bible"
+    }
+   ],
+   "differ": "All four are exactly the same here, which is rare.",
+   "compare": "https://www.biblegateway.com/verse/en/John%201:1",
+   "words": [
+    {
+     "word": "Word",
+     "means": "in Greek, logos, which also means reason"
+    }
+   ],
+   "echoes": [
+    {
+     "from": "Stoic philosophy",
+     "who": "Zeno of Citium and other Stoics",
+     "work": "Diogenes Laertius, Lives, book 7",
+     "words": "That the active is the reason which exists in the passive, that is to say, God.",
+     "by": "C. D. Yonge",
+     "url": "https://www.gutenberg.org/ebooks/57342",
+     "but": "The Stoics used the same Greek word, logos, for the reason that runs through everything. In John, the Word is someone, who becomes a person a few verses on.",
+     "when": {
+      "from": "0201",
+      "to": "0300",
+      "precision": "year",
+      "about": true,
+      "note": "when Diogenes Laertius wrote it down",
+      "known": "estimate",
+      "source": "https://en.wikipedia.org/wiki/Diogenes_Laertius"
+     },
+     "status": "unverified"
+    }
+   ]
+  }
+ }
+}

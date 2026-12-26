@@ -136,6 +136,8 @@ try {
     && !('known' in col({ place: { ...rome, known: 'a hunch' } }).place));
   check('in words: the date or place, then how it is known', placeWords(rome) === 'Rome (named in the text itself)'
     && whenKnownWords({ from: '-0006', to: '-0004', about: true, known: 'estimate' }) === 'about 6 BC to 4 BC (scholars’ best estimate)');
+  check('a year before 1000 says AD, since "75 to 100" reads as two amounts', whenKnownWords({ from: '0075', to: '0100', about: true }) === 'about AD 75 to 100'
+    && whenKnownWords({ from: '-0050', to: '0010' }) === '50 BC to AD 10' && whenKnownWords({ from: '1611' }) === '1611');
   check('when: a span, turned round if backwards; BC with a minus; junk dropped',
     J(col({ when: { from: '1550', to: '1543', precision: 'year' } }).when) === J({ from: '1543', to: '1550', precision: 'year', about: false })
     && col({ when: { from: '-0753' } }).when.from === '-0753' && !('when' in col({ when: { from: 'long ago' } }))

@@ -165,6 +165,14 @@ credit.
 | **Licence** | Public domain. **Changed:** nothing in the words; a psalm's reference also gives the number most Bibles use |
 | **Credit shown** | On each card ("From eBible.org (public domain)", under the verse's place and its Bible) |
 
+`web/client/verse_more.json` ("More about this verse"), written by `web/tools/verse_more.py`, which copies each line and checks it is in its source
+
+| | |
+|---|---|
+| **Other Bibles** | [King James Version](https://ebible.org/details.php?id=eng-kjv2006), [American Standard Version](https://ebible.org/details.php?id=eng-asv), and [World English Bible](https://ebible.org/details.php?id=engwebp), from eBible.org. Public domain (the King James is under a Crown patent for printing in the United Kingdom). **Changed:** paragraph marks and the brackets around added words are left out |
+| **Quoted for comparison** | From Project Gutenberg, public domain in the US: the [Analects](https://www.gutenberg.org/ebooks/3330) and the [Tao Te Ching](https://www.gutenberg.org/ebooks/216) (James Legge), the [Dhammapada](https://www.gutenberg.org/ebooks/2017) (F. Max Müller), the [Meditations](https://www.gutenberg.org/ebooks/15877) and [Epictetus](https://www.gutenberg.org/ebooks/10661) (George Long), and [Diogenes Laertius](https://www.gutenberg.org/ebooks/57342) (C. D. Yonge) |
+| **Credit shown** | Under each one: the work, the translator, and where to read it |
+
 ---
 
 ## Plain meanings of the common words - Word Hands and Data info

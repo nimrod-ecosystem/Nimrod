@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>verse_more — more about the verse of the day — test</title>
+<link rel="stylesheet" href="../modules.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #stage{width:640px;height:460px;border:1px solid #999}
+</style>
+</head>
+<body>
+<h1>More about the verse: its dates, translations, the same idea elsewhere, a map, and its old words</h1>
+<div id="stage"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { mountVerseMore, moreOf, partsOf, datesOf, spotsOf, versionsHtml, echoesHtml, loadVerseMore } from '../verse_more.js';
+import { mountDidYouKnow, loadResearch } from '../modules/didyouknow.js';
+import { buildIndex } from '../research_index.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+function section(t) { const h = document.createElement('h2'); h.textContent = t; out.append(h); }
+const J = (v) => JSON.stringify(v);
+/** Until `f()` is true, or four seconds: a part loads its own file first. */
+async function until(f) { for (let i = 0; i < 80 && !f(); i++) await new Promise((r) => setTimeout(r, 50)); return !!f(); }
+const stage = document.getElementById('stage');
+const press = (sel) => stage.querySelector(sel).click();
+
+const item = { id: 'v1', kind: 'verse', text: 'Made-up words.', reference: 'Book 1:1', translation: 'Made Bible', status: 'verified', more: true,
+  when: { from: '0055', to: '0063', about: true, note: 'when the letter was written', known: 'estimate' },
+  place: { name: 'Philippi', lat: 41, lon: 24.3, known: 'text' } };
+const file = { translation: 'Made Bible', verses: { 'Book 1:1': {
+  differ: 'One says <b>so</b>.', compare: 'https://example.org/all',
+  versions: [{ translation: 'Made Bible', text: 'Made-up words.', year: '1610', dated: 'finished 1610', url: 'https://example.org/a' },
+    { translation: 'Other Bible', text: 'Other words.', year: '1901', dated: 'finished 1901', url: 'javascript:alert(1)' }],
+  words: [{ word: 'thou', means: 'you' }, { word: 'solicitous' }],
+  echoes: [{ from: 'Tradition A', work: 'Book A 3', words: 'Quoted words.', by: 'A Translator', but: 'They differ.', url: 'https://example.org/e', status: 'verified', when: { from: '-0475', to: '-0221' } },
+    { from: 'Tradition B', work: 'Book B', says: 'In our words.', status: 'unverified' },
+    { from: 'Tradition C', work: 'Book C', says: 'Wrong.', status: 'flagged' }] } } };
+
+try {
+  section('what may show');
+  const more = moreOf(file, item);
+  check('*** a comparison nobody has checked is left out ***', J(more.echoes.map((e) => e.work)) === J(['Book A 3']), J(more.echoes));
+  const all = moreOf(file, item, { onlyChecked: false });
+  check('...shown with “Only checked” off, and it says so; one found wrong never', J(all.echoes.map((e) => e.work)) === J(['Book A 3', 'Book B'])
+    && (echoesHtml(all).match(/Not checked yet/g) || []).length === 1);
+  check('a part with nothing in it is not offered', J(partsOf(item, more)) === J(['dates', 'versions', 'echoes', 'map', 'words'])
+    && J(partsOf({ ...item, when: null, place: null }, moreOf({ translation: 'Made Bible', verses: { 'Book 1:1': { words: [{ word: 'thou', means: 'you' }] } } }, item))) === J(['words']));
+  check('another Bible’s verse has nothing here', partsOf({ ...item, when: null, place: null }, moreOf(file, { ...item, translation: 'Other Bible' })).length === 0);
+  check('the dates: when it was written, each Bible, and each comparison', J(datesOf(item, more).items.map((d) => d.when.from)) === J(['0055', '1610', '1901', '-0475']), J(datesOf(item, more).items));
+  const vh = versionsHtml(more, { links: true });
+  check('*** links open in a new tab; words are escaped; only a web address is a link ***', /href="https:\/\/example\.org\/a" target="_blank" rel="noopener noreferrer"/.test(vh)
+    && /&lt;b&gt;so/.test(vh) && !/javascript:/.test(vh), vh);
+  check('on a screen somebody cannot get back on, the address is words', !/<a /.test(versionsHtml(more)) && /example\.org\/a/.test(versionsHtml(more)));
+
+  section('the panel');
+  const said = []; let closed = 0;
+  const view = mountVerseMore(stage, { item, load: async () => file, linksOpen: async () => true, say: (t) => said.push(t), onClose: () => { closed += 1; },
+    look: async () => ({ kind: 'word', senses: [{ definition: 'showing concern' }], sources: [{ title: 'A dictionary' }] }) });
+  await view.ready;
+  check('it opens on the dates, on the timeline', await until(() => stage.querySelectorAll('[data-tl-id]').length === 4) && view.part() === 'dates', stage.textContent);
+  view.next();
+  check('next: the translations, word for word', view.part() === 'versions' && stage.querySelectorAll('[data-vm-version]').length === 2 && /Other words\./.test(stage.textContent));
+  view.say();
+  check('“Read it” reads the part that is open', /Other Bible\. Other words\./.test(said.at(-1) || ''), said.at(-1));
+  press('[data-vm-part="echoes"]');
+  check('the same idea: the tradition, the work, the translator, and how they differ', ['Tradition A', 'Book A 3', 'A Translator', 'They differ.'].every((t) => stage.textContent.includes(t))
+    && stage.querySelector('[data-vm-part="echoes"]').getAttribute('aria-pressed') === 'true');
+  press('[data-vm-part="map"]');
+  check('the map, with the place named', await until(() => stage.querySelector('[data-vm-world] canvas')) && /Philippi \(named in the text itself\)/.test(stage.textContent), stage.textContent);
+  const world = stage.querySelector('[data-vm-world]').getBoundingClientRect();
+  check('...big enough to see', world.width > 300 && world.height > 100, `${world.width} x ${world.height}`);
+  press('[data-vm-part="words"]');
+  check('the words: ours where the dictionary’s is not the one meant, and its own elsewhere, credited', await until(() => stage.querySelectorAll('[data-vm-word]').length === 2)
+    && /thou\s*you/.test(stage.textContent) && /showing concern/.test(stage.textContent) && /A dictionary/.test(stage.textContent), stage.textContent);
+  view.next();
+  check('next after the last part goes back to the verse', closed === 1);
+  view.destroy();
+  check('nothing is left behind', stage.innerHTML === '');
+
+  section('from the verse of the day');
+  let now = new Date(2027, 0, 1, 9); const timers = [];
+  let row = { show: 'verse', bible: 'any' };
+  const state = { get: () => row, set: (p) => { row = { ...row, ...p }; } };
+  const dyk = mountDidYouKnow(stage, { getIndex: async () => buildIndex([{ items: [{ ...item, tags: [], sources: [] }, { ...item, id: 'v2', reference: 'Book 2:2', more: undefined, tags: [], sources: [] }] }]), state, now: () => now,
+    setTimer: (f) => { timers.push(f); return timers.length; }, clearTimer: () => {}, openMore: (m, o) => mountVerseMore(m, { ...o, load: async () => file }) });
+  await dyk.ready;
+  if (dyk.current().id !== 'v1') { now = new Date(2027, 0, 2, 9); dyk.refresh(); }
+  check('*** the verse is up front, with a button for more ***', /Made-up words\./.test(stage.textContent) && !!stage.querySelector('[data-dyk-act="more"]'), stage.textContent);
+  press('[data-dyk-act="more"]');
+  check('a press opens it', await until(() => stage.querySelector('[data-vm-part]')));
+  dyk.refresh();
+  check('a setting changed elsewhere does not shut it', !!stage.querySelector('[data-vm]'));
+  press('[data-vm-back]');
+  check('Back is the verse again, with the focus on the button it came from', !stage.querySelector('[data-vm]') && document.activeElement === stage.querySelector('[data-dyk-act="more"]'));
+  dyk.next();
+  check('a switch’s Next opens it too', await until(() => stage.querySelector('[data-vm-part]')));
+  now = new Date(now.getFullYear(), 0, now.getDate() + 1, 0, 0, 1); timers.at(-1)();
+  check('*** at midnight the new verse takes its place, and one with no more has no button ***', dyk.current().id === 'v2' && !stage.querySelector('[data-vm]') && !stage.querySelector('[data-dyk-act="more"]'));
+  dyk.destroy(); stage.innerHTML = '';
+
+  section('the site’s own');
+  const site = await loadResearch();
+  const real = await loadVerseMore();
+  const verses = site.items.filter((i) => i.more);
+  check('*** every verse that says it has more is in the file, and no others ***', verses.length > 0 && J(verses.map((v) => v.reference).sort()) === J(Object.keys(real.verses).sort()));
+  const bare = verses.filter((v) => { const m = moreOf(real, v, { onlyChecked: false }); return m.versions.length < 4 || !m.compare || !m.differ || !m.echoes.length || m.versions[0].text !== v.text; });
+  check('...each with four Bibles, how they differ, a link to the rest, and a comparison', bare.length === 0, J(bare.map((v) => v.reference)));
+  const { lookUp } = await import('../word_meaning.js');
+  const asks = [...new Set(verses.flatMap((v) => moreOf(real, v).words.filter((w) => !w.means).map((w) => w.word)))];
+  const none = [];
+  for (const w of asks) if (!(await lookUp(w))) none.push(w);
+  check('every word left to the dictionary is in it', none.length === 0, J(none));
+} catch (err) { check('no exception', false, String(err && err.stack || err)); }
+
+const s = document.getElementById('summary');
+s.textContent = failed === 0 ? `ALL PASS — ${passed} checks` : `${failed} FAILED / ${passed} passed`;
+s.className = failed ? 'fail' : 'pass';
+s.dataset.done = 'true'; s.dataset.failed = String(failed);
+</script>
+</body>
+</html>

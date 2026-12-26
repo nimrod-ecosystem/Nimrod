@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import verse_more as M  # noqa: E402
 import verse_pack as V  # noqa: E402
 
 
@@ -46,6 +47,32 @@ class Verses(unittest.TestCase):
         for code in V.PLACED:
             for k, v in V.placed(code).items():
                 self.assertEqual(have[V.reference(code)][k], v)
+
+    def test_more_quotes_only_what_the_source_says(self):
+        def made(words, explains):
+            with tempfile.TemporaryDirectory() as t:
+                d = Path(t)
+                for folder, *_ in M.OTHERS:
+                    (d / f'ebible_{folder}' / 'vpl').mkdir(parents=True)
+                    (d / f'ebible_{folder}' / 'vpl' / 'x_vpl.txt').write_text('PSA 104:24 \u00b6 How [many] works.\n', encoding='utf-8')
+                (d / 'wisdom_texts').mkdir()
+                (d / 'wisdom_texts' / 'a.txt').write_text('It says made-up\nwords, there.', encoding='utf-8')
+                with mock.patch.object(M, 'MORE', {'PSA 103:24': {'words': {explains: 'x'}, 'echoes': [{'work': 'A', 'from': 'A', 'file': 'a.txt', 'words': words}]}}):
+                    return M.build(d, {'PSA 103:24': 'How great.'}, str, V.usual_place, str)
+        out, bad = made('made-up words, there.', 'great')
+        self.assertEqual((bad, [v['text'] for v in out['PSA 103:24']['versions']][1:]), ([], ['How many works.'] * 3))
+        self.assertEqual(out['PSA 103:24']['echoes'][0]['status'], 'unverified')
+        self.assertEqual(len(made('made up words there', 'hast')[1]), 2)
+
+    def test_the_more_file_on_the_site(self):
+        verses = json.loads(V.MORE_FILE.read_text(encoding='utf-8'))['verses']
+        self.assertEqual(set(verses), {V.reference(c) for c in M.MORE})
+        have = {it['reference'] for it in json.loads(V.PACK.read_text(encoding='utf-8'))['items'] if it.get('more')}
+        self.assertEqual(have, set(verses))
+        known = {(c, e['work']) for c, m in M.MORE.items() for e in m.get('echoes', [])}
+        self.assertEqual(set(M.CHECKED) - known, set())
+        for e in (e for v in verses.values() for e in v['echoes']):
+            self.assertTrue(e['url'].startswith('https://') and e['but'] and ('words' in e) != ('says' in e), e['work'])
 
     def test_the_pack_on_the_site(self):
         items = json.loads(V.PACK.read_text(encoding='utf-8'))['items']

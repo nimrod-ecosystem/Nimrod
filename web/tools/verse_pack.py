@@ -29,6 +29,9 @@ import re
 import sys
 from pathlib import Path
 
+import verse_more
+
+MORE_FILE = Path(__file__).resolve().parents[1] / 'client' / 'verse_more.json'
 PACK = Path(__file__).resolve().parents[1] / 'client' / 'research' / 'verses__douay-rheims.json'
 BIBLE = 'Douay-Rheims'          # didyouknow.js DYK_BIBLES has this name exactly
 MADE_ON = '2026-12-26'
@@ -102,18 +105,29 @@ PLEIADES = 'https://pleiades.stoa.org/places/'
 BRITANNICA = 'https://www.britannica.com/topic/'
 PHILIPPIANS = 'https://bible.usccb.org/bible/philippians/0'
 BIRTH = 'https://www.biblicalarchaeology.org/daily/people-cultures-in-the-bible/jesus-historical-jesus/when-was-jesus-born-bc-or-ad/'
+WIKI = verse_more.WIKI
+MATTHEW = ('0075', '0100', 'estimate', WIKI + 'Gospel_of_Matthew', 'when the Gospel of Matthew was written')
+SERMON = {'place': ('Mount of Beatitudes', 32.8822, 35.5552, 'tradition', 'https://faith.nd.edu/mount-of-beatitudes/',
+                    'another tradition says the Horns of Hattin'), 'when': MATTHEW}
+ROMANS = {'place': ('Rome', 41.8899, 12.4917, 'text', PLEIADES + '423025', 'where the letter was sent'),
+          'when': ('0057', '0057', 'estimate', BRITANNICA + 'Letter-of-Paul-to-the-Romans', 'when the letter was written')}
+PHILIPPI = {'place': ('Philippi', 41.0127, 24.2846, 'text', PLEIADES + '501482', 'where the letter was sent'),
+            'when': ('0055', '0063', 'estimate', PHILIPPIANS, 'when the letter was written, which is debated')}
 PLACED = {
+    'MAT 5:44': SERMON, 'MAT 6:34': SERMON, 'MAT 7:12': SERMON, 'ROM 12:21': ROMANS, 'PHI 4:11': PHILIPPI,
+    'JOH 1:1': {'when': ('0090', '0100', 'estimate', WIKI + 'Gospel_of_John', 'when the Gospel of John was finished')},
+    'JAM 1:19': {'when': ('0050', '0150', 'estimate', WIKI + 'Epistle_of_James', 'when the letter was written, which is debated')},
+    'ECC 3:1': {'when': ('-0450', '-0180', 'estimate', WIKI + 'Ecclesiastes', 'when the book was written')},
+    'PRO 16:32': {'when': ('-0538', '-0031', 'estimate', WIKI + 'Book_of_Proverbs',
+                           'when the book took its last form; many of its sayings may be older')},
     'GEN 28:15': {'place': ('Bethel (today Beitin)', 31.9226, 35.245, 'estimate',
                             'https://biblearchaeology.org/research-articles/locating-biblical-bethel/', '')},
     'LUK 2:11': {'place': ('Bethlehem', 31.707, 35.2032, 'text', PLEIADES + '687856', ''),
                  'when': ('-0006', '-0004', 'estimate', BIRTH, '')},
-    'MAT 5:9': {'place': ('Mount of Beatitudes', 32.8822, 35.5552, 'tradition', 'https://faith.nd.edu/mount-of-beatitudes/',
-                          'another tradition says the Horns of Hattin')},
+    'MAT 5:9': SERMON,
     'MAT 16:18': {'place': ('Caesarea Philippi (today Banias)', 33.2475, 35.6935, 'text', PLEIADES + '678324', '')},
-    'ROM 8:28': {'place': ('Rome', 41.8899, 12.4917, 'text', PLEIADES + '423025', 'where the letter was sent'),
-                 'when': ('0057', '0057', 'estimate', BRITANNICA + 'Letter-of-Paul-to-the-Romans', 'when the letter was written')},
-    'PHI 4:13': {'place': ('Philippi', 41.0127, 24.2846, 'text', PLEIADES + '501482', 'where the letter was sent'),
-                 'when': ('0055', '0063', 'estimate', PHILIPPIANS, 'when the letter was written, which is debated')},
+    'ROM 8:28': ROMANS,
+    'PHI 4:13': PHILIPPI,
     'REV 21:4': {'place': ('Patmos', 37.328, 26.5591, 'text', PLEIADES + '599872', ''),
                  'when': ('0075', '0100', 'estimate', BRITANNICA + 'Revelation-to-John', 'when the book was written')},
 }
@@ -145,6 +159,13 @@ def usual_psalm(n: int, verse: int) -> int:
     if n in (146, 147):
         return 147
     return n + 1 if 10 <= n <= 145 else n
+
+
+def usual_place(code: str) -> str:
+    """'PSA 103:24' as the other Bibles number it: 'PSA 104:24'. PURE."""
+    book, cv = code.split(' ')
+    c, v = map(int, cv.split(':'))
+    return f'{book} {usual_psalm(c, v) if book == "PSA" else c}:{v}'
 
 
 def reference(code: str) -> str:
@@ -211,10 +232,20 @@ def build(folder: Path) -> tuple[dict, list[str]]:
             'check': {'by': 'web/tools/verse_pack.py', 'on': MADE_ON, 'source_url': url, 'problem': '', 'fix': ''},
             'licence': 'public domain', 'credit': 'Douay-Rheims Bible, 1899 American Edition, from eBible.org',
             **placed(code),
+            **({'more': True} if code in verse_more.MORE else {}),
         })
     refs = [it['reference'] for it in items]
     bad += [f'{r}: picked twice' for r in sorted({r for r in refs if refs.count(r) > 1})]
     return {'schema': 'nimrod.research.v1', 'kind': 'verses', 'name': 'douay-rheims', 'generated': MADE_ON, 'items': items}, bad
+
+
+def build_more(folder: Path) -> tuple[dict, list[str]]:
+    """(verse_more.json, what is wrong): by the verse's own reference, because an id moves when a verse is added."""
+    got, bad = verse_more.build(folder.parent, read_lines(folder), lambda c: f'https://ebible.org/engDRA/{page_of(c)}', usual_place,
+                                lambda c: f'{BOOKS[c[:3]][0]} {usual_place(c)[4:]}')
+    picked = {c for _, c in in_turn(PICKS)}
+    bad += [f'{c}: has more to say, and is not one of the verses' for c in got if c not in picked]
+    return {'schema': 'nimrod.verse_more.v1', 'translation': BIBLE, 'verses': {reference(c): v for c, v in got.items()}}, bad
 
 
 def main(argv=None) -> int:
@@ -224,12 +255,16 @@ def main(argv=None) -> int:
         print(__doc__)
         return 2
     pack, bad = build(Path(folders[0]))
+    more, more_bad = build_more(Path(folders[0]))
+    bad += more_bad
     for b in bad:
         print('WRONG ' + b)
     if bad:
         return 1
     if '--write' in argv:
         PACK.write_text(json.dumps(pack, indent=1, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
+        MORE_FILE.write_text(json.dumps(more, indent=1, ensure_ascii=False) + '\n', encoding='utf-8', newline='\n')
+        print(f'{len(more["verses"])} verses with more to say written to {MORE_FILE.name}')
         print(f'{len(pack["items"])} verses written to {PACK.name}')
         return 0
     # The words, places and Bible, not every field: a later pass may add a date or a place to an item.

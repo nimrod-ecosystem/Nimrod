@@ -115,6 +115,7 @@ export function cleanItem(raw, { language = DEFAULT_LANGUAGE } = {}) {
   if (kind === 'verse') {
     item.reference = str(raw.reference, 80); item.translation = str(raw.translation, 80);
     if (!item.reference || !item.translation) return { item: null, problem: `${id}: a verse with no ${item.reference ? 'translation' : 'reference'}` };
+    if (raw.more === true) item.more = true;                // verse_more.js has more to say about it
   }
   if (kind === 'book') {
     item.title = str(raw.title, 200); item.author = str(raw.author, 200);
@@ -205,8 +206,13 @@ export function cleanPlace(v) {
   return { name, lat: v.lat, lon: v.lon, ...(note ? { note } : {}), ...cleanKnown(v) };
 }
 const inBrackets = (x) => { const s = [x.note, KNOWN_BY[x.known]].filter(Boolean).join('; '); return s ? ` (${s})` : ''; };
-/** "about 6 BC to 4 BC (scholars’ best estimate)", or ''. PURE. */
-export const whenKnownWords = (w) => { const c = cleanWhen(w); return c ? whenWords(c) + inBrackets(c) : ''; };
+// "75 to 100" reads as two amounts, so a year this early says AD, as these dates' other half says BC.
+const AD_BELOW = 1000;
+const withEra = (c) => { const a = yearOf(c.from), b = yearOf(c.to), said = whenWords(c);
+  if (c.precision !== 'year' || b < 1 || b >= AD_BELOW) return said;
+  return a > 0 ? said.replace(/^(about )?/, '$1AD ') : said.replace(/ to (\d+)$/, ' to AD $1'); };
+/** "about 6 BC to 4 BC (scholars’ best estimate)", "about AD 75 to 100", or ''. PURE. */
+export const whenKnownWords = (w) => { const c = cleanWhen(w); return c ? withEra(c) + inBrackets(c) : ''; };
 /** "Bethlehem (named in the text itself)", or ''. PURE. */
 export const placeWords = (p) => { const c = cleanPlace(p); return c ? c.name + inBrackets(c) : ''; };
 /** The items `find` gives that have a place, as world_map.js takes them: [{ id, name, lat, lon, item }]. PURE. */
