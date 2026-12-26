@@ -265,6 +265,30 @@
    "date": "undated",
    "link": "https://www.asha.org/njc/",
    "read": "2026-11-03"
+  },
+  {
+   "id": "s33",
+   "title": "Consent to Treatment",
+   "publisher": "NHS",
+   "date": "undated",
+   "link": "https://www.nhs.uk/tests-and-treatments/consent-to-treatment/",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s34",
+   "title": "Medication Safety",
+   "publisher": "Alzheimer's Association",
+   "date": "undated",
+   "link": "https://alz.org/getmedia/15387dcd-33b1-4ca3-92b1-097e2e7a0950/alzheimers-dementia-medication-safety-ts.pdf",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s35",
+   "title": "What to Say to 911",
+   "publisher": "University of Colorado Denver",
+   "date": "undated",
+   "link": "https://www.ucdenver.edu/center-for-innovative-design-and-engineering/community-engagement/emergency-preparedness-services-new/resources---activities/interactive-activities/what-to-say-to-911",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -584,11 +608,11 @@
   {
    "say": {
     "who": "B",
-    "text": "What if a device gets thrown or damaged? Still don't take it away. AbleNet suggests shoulder straps or cross-body carrying, and a low-tech backup."
+    "text": "What if a device gets thrown or damaged? Still don't take it away. AbleNet suggests a shoulder strap or cross-body carrying, when that suits the person, and a low-tech backup. Ask their therapist whether a strap is safe for them."
    },
    "show": {
     "kind": "list",
-    "text": "Shoulder strap or cross-body carry\nCalming strategies the person likes\nLow-tech backup\nNever remove the device"
+    "text": "Shoulder strap or cross-body carry, if it's safe for the person\nCalming strategies the person likes\nLow-tech backup\nNever remove the device"
    },
    "cite": [
     "s28"
@@ -722,7 +746,7 @@
   {
    "say": {
     "who": "B",
-    "text": "Honoring 'no' does not always mean getting your way. A child might say 'no school' and still go. The difference is hearing someone versus granting everything. When you can't say yes, offer control inside the limit, like which drink goes with the medicine."
+    "text": "Honoring 'no' does not always mean the person gets their way. A child might say 'no school' and still go. The difference is hearing someone versus granting everything. When you can't say yes, offer control inside the limit, like which coat to wear."
    },
    "show": {
     "kind": "key_word",
@@ -733,6 +757,36 @@
     "s24"
    ],
    "move": "fade"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Medicine is different. An adult who understands the choice has the right to refuse it. And trouble speaking is not the same as trouble understanding. Don't force medicine, or hide it in food. Ask why, and tell the doctor or pharmacist."
+   },
+   "show": {
+    "kind": "list",
+    "text": "An adult who understands can say no to medicine | Don't force it or hide it | Ask why, and tell the doctor or pharmacist"
+   },
+   "cite": [
+    "s33",
+    "s34"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "What about a child, or an adult whose health decisions are legally made by someone else? Their 'no' is still a message. Stop, find out why, and try again later. If the dose is missed, ask the doctor or pharmacist what to do."
+   },
+   "show": {
+    "kind": "list",
+    "text": "A 'no' still counts as a message | Stop, find out why, try again later | Missed dose? Ask the doctor or pharmacist"
+   },
+   "cite": [
+    "s33",
+    "s34"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -804,6 +858,20 @@
     "s13"
    ],
    "move": "slide-in-left"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "One more thing to save on the device: a message for 911. Put in the home address, the phone number, and these words: \"I speak with a device. Please ask me yes or no questions.\" Practice it, but don't call 911 to practice."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Save a 911 message: home address | Phone number | \"I speak with a device. Please ask me yes or no questions.\" | Play it when 911 answers, if it's safe to make a sound"
+   },
+   "cite": [
+    "s35"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -1103,10 +1171,12 @@
   },
   {
    "claim": "Honor every 'no'.",
-   "other_view": "Writers on AAC separate hearing a person from always granting the request. Sometimes a refusal cannot be accepted, such as medicine or school. The advice is to acknowledge it and offer control inside the limit.",
+   "other_view": "Writers on AAC separate hearing a person from always granting the request. Sometimes a child's refusal cannot be granted, such as going to school. The advice is to acknowledge it and offer control inside the limit. Medicine is different: an adult who understands the choice has the right to refuse it. For a child, or an adult whose decisions are legally made by someone else, ask the doctor or pharmacist what to do.",
    "cite": [
     "s25",
-    "s24"
+    "s24",
+    "s33",
+    "s34"
    ]
   },
   {

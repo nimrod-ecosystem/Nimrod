@@ -106,6 +106,14 @@
    "date": "undated web page",
    "link": "https://www.redcross.org/local/virginia/take-a-class/first-aid",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s13",
+   "title": "2025 First Aid and CPR Guidelines, Highlights",
+   "publisher": "American Heart Association",
+   "date": "undated",
+   "link": "https://www.heart.org/-/media/23A881B56D8948F9B10728666FD04E2C.ashx",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -286,14 +294,30 @@
   {
    "say": {
     "who": "A",
-    "text": "After rolling, you stay. Courses teach you to keep watching breathing and responsiveness. Keep the person from getting cold or too hot. Tell them help has been called. If breathing stops or turns to gasping, that is the CPR situation, so tell the call-taker."
+    "text": "After rolling, you stay, and keep watching their breathing. If breathing stops or turns to gasping, tell the call-taker, roll them onto their back, and start CPR right away. The call-taker will guide you."
    },
    "show": {
     "kind": "list",
-    "text": "Stay with them; Watch breathing and responsiveness; Keep them comfortable, not cold or too hot; Tell them help is coming; Tell the call-taker if anything changes"
+    "text": "Stay, and watch their breathing | Stops, or only gasping? Tell the call-taker, onto their back, start CPR"
    },
    "cite": [
-    "s1"
+    "s1",
+    "s13"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Keep them from getting cold or too hot. Tell them help has been called. And tell the call-taker if anything changes."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Keep them comfortable | Tell them help is coming | Tell the call-taker if anything changes"
+   },
+   "cite": [
+    "s1",
+    "s13"
    ],
    "move": "light-in-turn",
    "ask": {
@@ -310,11 +334,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Now the limits. If a head, neck or back injury is suspected, courses teach leaving the person as found. The exceptions are when you must move them for safety, to do CPR, or to control bleeding. Other conditions and devices can change what is safe too. Ask the person's doctors ahead of time, and tell the call-taker what you know."
+    "text": "Now the limits. With a possible head, neck, or back injury, courses teach leaving the person as found, unless you must move them for safety, CPR, or bleeding. But a clear airway comes first. If vomit or fluid blocks their breathing, tell the call-taker at once."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Possible head, neck or back injury: leave as found"
+    "kind": "list",
+    "text": "Possible head, neck, or back injury: leave as found | Vomit or fluid blocking their breathing? Tell the call-taker at once | They may need rolling onto their side, head and body together"
    },
    "cite": [
     "s1"
@@ -322,7 +346,7 @@
    "move": "fade",
    "ask": {
     "q": "Sam fell from a ladder, does not answer, and is breathing. A back injury is possible. What do courses teach?",
-    "right": "Leave Sam as found, unless you must move them for safety, CPR or bleeding. Follow the call-taker.",
+    "right": "Leave Sam as found, unless you must move them for safety, CPR, bleeding, or vomit that blocks their breathing. Follow the call-taker.",
     "wrong": [
      "Always roll Sam onto their side straight away.",
      "Sit Sam up against a wall.",
@@ -330,6 +354,20 @@
     ],
     "why": "The Red Cross teaches leaving a person in the position found when a head, neck or back injury is suspected."
    }
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "If they do need rolling onto their side, the head and body move together. Follow the call-taker. Other conditions and devices can change what is safe too. Ask the person's doctors ahead of time, and tell the call-taker what you know."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Rolling: head and body together | Ask their doctors now"
+   },
+   "cite": [
+    "s1"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {

@@ -178,6 +178,38 @@
    "date": "2026-10-26",
    "link": "https://www.cdc.gov/carbon-monoxide/about/index.html",
    "read": "2026-12-25"
+  },
+  {
+   "id": "s22",
+   "title": "Carbon Monoxide Fact Sheet",
+   "publisher": "US Consumer Product Safety Commission",
+   "date": "undated",
+   "link": "https://www.cpsc.gov/safety-education/safety-guides/carbon-monoxide/carbon-monoxide-fact-sheet",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s23",
+   "title": "Emergency Power Planning for People Who Use Electricity and Battery-Dependent Assistive Technology and Medical Devices",
+   "publisher": "ADA National Network",
+   "date": "undated",
+   "link": "https://adata.org/factsheet/emergency-power",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s24",
+   "title": "Emergency Disinfection of Drinking Water",
+   "publisher": "US Environmental Protection Agency (EPA)",
+   "date": "undated",
+   "link": "https://www.epa.gov/ground-water-and-drinking-water/emergency-disinfection-drinking-water",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s25",
+   "title": "Collecting Rainwater and Your Health",
+   "publisher": "Centers for Disease Control and Prevention (CDC)",
+   "date": "undated",
+   "link": "https://www.cdc.gov/drinking-water/about/collecting-rainwater-and-your-health-an-overview.html",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -448,6 +480,21 @@
   {
    "say": {
     "who": "B",
+    "text": "One real rule about backup water. Water from a spring, a stream, or a rain tank can make you sick, even if it looks clear. Boil it hard for one minute, or three minutes above 5,000 feet, and let it cool. That kills germs, but it doesn't remove chemicals."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Spring, stream, or rain tank: boil before drinking | Full rolling boil: 1 minute, or 3 minutes above 5,000 feet | Boiling does not remove chemicals"
+   },
+   "cite": [
+    "s24",
+    "s25"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
     "text": "Water also needs safe toilets. Sphere's medium-term guide is one toilet per 20 people, no more than 50 meters from homes. Real."
    },
    "show": {
@@ -609,13 +656,15 @@
   {
    "say": {
     "who": "A",
-    "text": "With little power, we must rank who gets it first, just like water. In our story, the clinic cold box keeps medicine safe. Spoiled medicine cannot be replaced."
+    "text": "With little power, we must rank who gets it first, just like water. In our story, the clinic cold box keeps medicine safe. Spoiled medicine cannot be replaced. Nobody in our story uses a breathing machine. In real life, a machine that keeps someone alive comes first."
    },
    "show": {
     "kind": "list",
-    "text": "Power ranking (our story): 1. Clinic cold box 2. Radio 3. Night lamps 4. Phone charging"
+    "text": "Power ranking (our story): 1. Clinic cold box 2. Radio 3. Night lamps 4. Phone charging | In real life: a machine that keeps someone alive comes first"
    },
-   "cite": [],
+   "cite": [
+    "s23"
+   ],
    "move": "light-in-turn",
    "ask": {
     "q": "The battery can only run one thing tonight. In our story, which should come first?",
@@ -817,11 +866,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Two real warnings. Flood water may contain sewage, so don't drink or wash with water from a flooded well until it's disinfected and tested."
+    "text": "Now some real warnings. Flood water may contain sewage, so don't drink or wash with water from a flooded well until it's disinfected and tested. If a flooded well has an electric pump, don't turn it on until a professional has checked it. It could give you a dangerous shock."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Flooded well: don't drink or wash with it until it's disinfected and tested"
+    "kind": "list",
+    "text": "Flooded well: don't drink or wash with it until it's disinfected and tested | Electric pump: don't turn it on until it's been checked"
    },
    "cite": [
     "s19",
@@ -832,16 +881,32 @@
   {
    "say": {
     "who": "B",
-    "text": "And in a cold snap, never burn charcoal or use a camp stove indoors. They give off carbon monoxide, a gas you can't see or smell, and it can kill."
+    "text": "In a cold snap, never burn charcoal, or use a camp stove or a generator, inside a home, garage, or tent. They give off carbon monoxide, a gas you can't see or smell, that can kill. A generator belongs outside, more than 20 feet from any window, door, or vent."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Never burn charcoal or use a camp stove indoors"
+    "kind": "list",
+    "text": "Never inside a home, garage, or tent: charcoal, camp stove, generator | Generator: outside, more than 20 feet from windows, doors, and vents"
    },
    "cite": [
-    "s21"
+    "s21",
+    "s22"
    ],
    "move": "fade"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "If a carbon monoxide alarm sounds, or people get headaches, or feel dizzy or sick, get everyone outside to fresh air. Then call 911. Can't get out? Call right away."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Alarm, headache, dizzy, or sick? Get everyone outside, then call 911 | Can't get out? Call right away"
+   },
+   "cite": [
+    "s21",
+    "s22"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {

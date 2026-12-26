@@ -146,6 +146,22 @@
    "date": "undated",
    "link": "https://www.ready.gov/home-fires",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s18",
+   "title": "Carbon Monoxide Alarm Considerations for Code Authorities",
+   "publisher": "UL Solutions",
+   "date": "undated",
+   "link": "https://www.ul.com/thecodeauthority/knowledge/carbon-monoxide-alarm-codes",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s19",
+   "title": "Home Fire Escape Plans",
+   "publisher": "US Fire Administration",
+   "date": "undated",
+   "link": "https://www.usfa.fema.gov/prevention/home-fires/prepare-for-fire/home-fire-escape-plans/",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -333,6 +349,20 @@
   {
    "say": {
     "who": "A",
+    "text": "When the smoke alarm sounds, go at once. Don't stop to pack. If you need your helper, yell. If you can't yell, use a loud bell or a call button you keep in reach. If they don't come quickly, call 911, and say you can't get out alone."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Alarm? Go at once | Need your helper? Yell, or ring a bell | No one comes quickly? Call 911"
+   },
+   "cite": [
+    "s6"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
     "text": "Call 911 as soon as you are safely outside, even if someone is still inside. Say who it is, and which room. Never go back in for people, pets, or things. The firefighters have the gear to do that."
    },
    "show": {
@@ -374,11 +404,11 @@
   {
    "say": {
     "who": "B",
-    "text": "But what if someone cannot get out, because smoke or fire blocks the way? NFPA says to close all doors between you and the fire. A closed door may slow smoke, heat, and fire. If you can, cover the vents and the cracks around the door with cloth."
+    "text": "On your way out, feel a closed door with the back of your hand before you open it. If it's warm, or smoke is coming around it, leave it shut, and use another way out. If it's cool, open it slowly, and be ready to shut it fast."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Close the doors | Cover vents and door cracks with cloth"
+    "kind": "list",
+    "text": "Warm door, or smoke around it? Leave it shut. Use your second way out. | Cool door? Open it slowly"
    },
    "cite": [
     "s1",
@@ -390,29 +420,31 @@
   {
    "say": {
     "who": "A",
-    "text": "The Red Cross adds a warning. Do not open a door that feels warm to the back of your hand. Use another way out instead."
+    "text": "If you meet smoke, try your other way out. Get low under the smoke if you can. If you can't get low, go back to a room away from the fire, shut the door, and call 911."
    },
    "show": {
-    "kind": "quote",
-    "text": "Warm door? Use a second way out."
+    "kind": "list",
+    "text": "Smoke? Try the other way, and stay low | Can't get low? Back to a room away from the fire, shut the door, call 911"
    },
    "cite": [
-    "s12"
+    "s12",
+    "s6"
    ],
    "move": "fade"
   },
   {
    "say": {
     "who": "B",
-    "text": "Then call 911, even if someone has already reported the fire. If you can't reach the door, don't lose time on it. Call first. Say exactly where you are trapped, and that you can't get out. If you can, wave a flashlight or light-colored cloth at the window."
+    "text": "What if you can't get out? Shut the door between you and the fire, if you can reach it. If you can't, don't lose time. Call 911 right away, even if someone already reported the fire. Say exactly where you are trapped, and that you can't get out."
    },
    "show": {
     "kind": "list",
-    "text": "Close doors | Can't reach the door? Call first | Say exactly where | Signal at the window"
+    "text": "Trapped? Shut the door if you can reach it | Call 911 right away | Say exactly where"
    },
    "cite": [
     "s6",
-    "s1"
+    "s1",
+    "s18"
    ],
    "move": "light-in-turn",
    "ask": {
@@ -429,6 +461,38 @@
   {
    "say": {
     "who": "A",
+    "text": "While you wait for the firefighters, stay by a window. If you can, cover the vents and the cracks around the door with cloth, to keep smoke out. And wave a flashlight or light-colored cloth at the window."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Smoke or fire only: | Cover vents and door cracks with cloth | Signal at the window"
+   },
+   "cite": [
+    "s6",
+    "s1",
+    "s18"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Closing up the room is only for smoke and fire. If it's a carbon monoxide alarm, don't seal the room. Get outside to fresh air, and call 911. If you can't get out, call right away, and stay by an open window or door. Class 8 covers that."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Carbon monoxide alarm? Don't seal the room | Outside, and call 911 | Can't get out? Call right away"
+   },
+   "cite": [
+    "s6",
+    "s1",
+    "s18"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
     "text": "To make that call possible, sleep near a phone. Keep a working flashlight in the sleeping area. If the person cannot speak, the helper outside can give the room and window. Write both on your map."
    },
    "show": {
@@ -438,6 +502,20 @@
    "cite": [
     "s6",
     "s7"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "If someone uses oxygen at home, keep its shut-off switch within reach of the bed or chair. But in a fire, if you can't reach it at once, leave it, and get out. Ask the oxygen supplier now what to do. And tell the fire department about it."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Oxygen: shut-off switch within reach | Can't reach it at once? Get out | Tell the fire department"
+   },
+   "cite": [
+    "s9"
    ],
    "move": "light-in-turn"
   },
@@ -466,6 +544,20 @@
     "s13"
    ],
    "move": "fade"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "In a fire, don't use an elevator, unless the fire department tells you to. If you can't use the stairs, plan now, with your fire department, where you will wait and how they will reach you."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Fire? No elevator, unless the fire department says so | Can't use stairs? Plan now where you'll wait"
+   },
+   "cite": [
+    "s19"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -511,7 +603,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Last step: practice. NFPA says to practice twice a year and make the drill as realistic as possible. Practice at different times of day. Time it, to learn what to improve. Do not treat the time as a pass or fail."
+    "text": "Last step: practice. NFPA says to practice twice a year and make the drill as realistic as possible. Practice at different times of day. Time it. The Red Cross goal is everyone out in less than two minutes. Slower? Ask your fire department how to change the plan."
    },
    "show": {
     "kind": "big_number",
@@ -520,7 +612,8 @@
    "cite": [
     "s1",
     "s15",
-    "s4"
+    "s4",
+    "s16"
    ],
    "move": "count-in"
   },

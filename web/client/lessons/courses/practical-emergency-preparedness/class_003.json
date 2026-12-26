@@ -154,6 +154,38 @@
    "date": "undated",
    "link": "https://www.ada.gov/resources/access-911/",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s19",
+   "title": "911 Wireless Services",
+   "publisher": "Federal Communications Commission (FCC)",
+   "date": "undated",
+   "link": "https://www.fcc.gov/sites/default/files/911_wireless_services.pdf",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s20",
+   "title": "911: Call When You Can, Text If You Can't",
+   "publisher": "City of Raleigh",
+   "date": "undated",
+   "link": "https://raleighnc.gov/emergency-communications-911/services/911-call-when-you-can-text-if-you-cant",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s21",
+   "title": "Text to 911",
+   "publisher": "Cincinnati Emergency Communications Center",
+   "date": "undated",
+   "link": "https://www.cincinnati-oh.gov/ecc/text-to-911/",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s22",
+   "title": "Real-Time Text",
+   "publisher": "Federal Communications Commission (FCC)",
+   "date": "undated",
+   "link": "https://www.fcc.gov/sites/default/files/real-time-text.pdf",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -278,17 +310,18 @@
   {
    "say": {
     "who": "A",
-    "text": "Even where texting is offered, the phone matters. You need a text or data plan, and you should use the ordinary text app. Texting 911 is not available if you are roaming."
+    "text": "Even where texting is offered, the phone matters. You need a text or data plan, and the ordinary text app, not a chat app. It is not available if you are roaming. And don't count on a tablet or speech device that has only Wi-Fi."
    },
    "show": {
     "kind": "list",
-    "text": "A text or data plan | The ordinary text message app, not a chat app | Not roaming | English only in many places"
+    "text": "A text or data plan | The ordinary text message app, not a chat app | Not roaming | Not a Wi-Fi-only tablet or speech device | English only in many places"
    },
    "cite": [
     "s4",
     "s5",
     "s7",
-    "s8"
+    "s8",
+    "s19"
    ],
    "move": "light-in-turn",
    "ask": {
@@ -299,8 +332,26 @@
      "A chat app such as WhatsApp.",
      "Any phone while roaming."
     ],
-    "why": "A text or data plan is needed, and chat apps are not compatible in at least one local guide. Roaming can stop it too."
+    "why": "A text or data plan is needed, and chat apps and roaming can stop a text. A phone with no plan can't text 911, but it can usually still call 911."
    }
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "A phone with no plan can't text 911. But it can usually still call 911. If that call drops, call again, because they can't call you back."
+   },
+   "show": {
+    "kind": "list",
+    "text": "No plan? Call 911, don't text | Cut off? Call again"
+   },
+   "cite": [
+    "s4",
+    "s5",
+    "s7",
+    "s8",
+    "s19"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -384,14 +435,15 @@
   {
    "say": {
     "who": "B",
-    "text": "No photos and no videos. Call centers cannot receive them. Send your text only to 911, not to anyone else too. If you need to show something, describe it in words."
+    "text": "Don't send photos or videos, unless your own 911 center has said it takes them. Many centers can't, and your message may not get through. If you need to show something, describe it in words. Send your text only to 911, not to a group."
    },
    "show": {
     "kind": "list",
-    "text": "No photos or videos | Text only 911, nobody else | Describe it in words"
+    "text": "No photos or videos, unless your 911 center says it takes them | Text only 911, nobody else | Describe it in words"
    },
    "cite": [
-    "s4"
+    "s4",
+    "s20"
    ],
    "move": "light-in-turn",
    "ask": {
@@ -402,7 +454,7 @@
      "Send a video to 911 and to your family.",
      "Add 911 to a group chat."
     ],
-    "why": "Photos and videos cannot be received by 911 call centers, and 911 cannot be part of a group text. In a fire, get out first if you can, then call or text from outside. If you can't get out, call or text right away."
+    "why": "Many 911 centers can't receive photos or videos, and a group text may not reach 911. In a fire, get out first if you can, then call or text from outside. If you can't get out, call or text right away."
    }
   },
   {
@@ -436,14 +488,15 @@
   {
    "say": {
     "who": "B",
-    "text": "What if texting is not offered? The FCC requires an automatic reply, called a bounce-back message. It says your text did not go through and tells you to use another way."
+    "text": "What if texting is not offered? You should get an automatic reply that says so. But don't count on it. Only an answer from the 911 call-taker means they got your text. If no answer comes, call 911, and leave the line open, even if you can't speak."
    },
    "show": {
-    "kind": "picture",
-    "text": "A phone screen. A reply under a text to 911 says text-to-911 is not available and to make a voice call."
+    "kind": "list",
+    "text": "An automatic reply? Your text did not reach 911. Call. | No answer at all? Call 911, and leave the line open"
    },
    "cite": [
-    "s1"
+    "s1",
+    "s21"
    ],
    "move": "fade",
    "ask": {
@@ -460,23 +513,41 @@
   {
    "say": {
     "who": "A",
-    "text": "So what then? Make a voice call if you can. If you are deaf, hard of hearing, or have a speech disability, a TTY, a phone you type on, is the faster way. Dial 911 yourself. A relay service, where a person passes your message along, takes longer."
+    "text": "So what then? Make a voice call if you can. If you're deaf, hard of hearing, or can't speak, a TTY, a phone you type on, is faster than a relay service. Dial 911 yourself. But some cell phone services don't carry TTY calls to 911, so check yours now."
    },
    "show": {
     "kind": "list",
-    "text": "Voice call to 911 if you can | A TTY: dial 911 yourself, it's faster | Or a relay service, which takes longer"
+    "text": "Voice call to 911 if you can | A TTY: dial 911 yourself, on a line you know supports it | Or a relay service, which takes longer"
    },
    "cite": [
     "s1",
     "s10",
-    "s18"
+    "s18",
+    "s22"
    ],
    "move": "light-in-turn"
   },
   {
    "say": {
     "who": "B",
-    "text": "No TTY, and no relay? Call 911 from any phone, and leave the line open, even if you can't speak. What happens next varies by place. So ask your local 911 center now what they would do."
+    "text": "Many newer cell phones have real-time text, called RTT. You place a call, and type as you go. Ask your phone company to help you set it up now. And ask your 911 center how it handles those calls."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Real-time text (RTT): a call you type | Set it up now | Ask your 911 center"
+   },
+   "cite": [
+    "s1",
+    "s10",
+    "s18",
+    "s22"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "No TTY, no RTT, and no relay? Call 911 from any phone, and leave the line open, even if you can't speak. What happens next varies by place. So ask your local 911 center now what they would do."
    },
    "show": {
     "kind": "list",
@@ -490,11 +561,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Let's put it together. Check ahead if your area takes texts. In an emergency: call if you can, text if you can't. Put the place first, use plain words, send no photos, and stay on the thread. Check with your local 911 center or fire department."
+    "text": "Let's put it together. Check ahead if your area takes texts. In an emergency: call if you can, text if you can't. Put the place first, use plain words, send no photos, and stay on the thread. If no answer comes, call 911."
    },
    "show": {
     "kind": "list",
-    "text": "Check ahead | Call if you can, text if you can't | Place first, then the problem | Plain words, no photos, only 911 | Stay on the thread"
+    "text": "Check ahead | Call if you can, text if you can't | Place first, then the problem | Plain words, no photos, only 911 | Stay on the thread | No answer? Call 911"
    },
    "cite": [
     "s1",

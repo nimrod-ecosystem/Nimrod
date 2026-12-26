@@ -162,6 +162,22 @@
    "date": "undated",
    "link": "https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Carbon-Monoxide-Information-Center",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s20",
+   "title": "Carbon Monoxide Alarm Considerations for Code Authorities",
+   "publisher": "UL Solutions",
+   "date": "undated",
+   "link": "https://www.ul.com/thecodeauthority/knowledge/carbon-monoxide-alarm-codes",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s21",
+   "title": "Adult & Child Choking: Symptoms and First Aid",
+   "publisher": "American Red Cross",
+   "date": "undated",
+   "link": "https://www.redcross.org/take-a-class/resources/learn-first-aid/adult-child-choking",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -258,18 +274,36 @@
   {
    "say": {
     "who": "B",
-    "text": "Two dangers change the order: a fire, and a carbon monoxide alarm. Get to safety or fresh air first, then call 911. If you can't get out, call right away, and say exactly where you are. Class 9 covers how to plan this when someone cannot walk."
+    "text": "Two dangers change the order: a fire, and a carbon monoxide alarm. Get outside to safety and fresh air first, then call 911. If you can't get out, call right away, and say exactly where you are."
    },
    "show": {
     "kind": "quote",
-    "text": "Fire, or a carbon monoxide alarm: get to safety, then call 911. Can't get out? Call right away."
+    "text": "Fire, or a carbon monoxide alarm: get outside, then call 911. Can't get out? Call right away."
    },
    "cite": [
     "s14",
     "s18",
-    "s19"
+    "s19",
+    "s20"
    ],
    "move": "slide-in-left"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "You need a plan for each one, and the two are different. Class 9 covers fire, when someone cannot walk. Class 8 covers carbon monoxide. Closing up a room against smoke is only for a fire. For carbon monoxide, don't seal the room."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Fire plan: class 9 | Carbon monoxide plan: class 8 | Carbon monoxide: don't seal the room"
+   },
+   "cite": [
+    "s14",
+    "s18",
+    "s19",
+    "s20"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -459,26 +493,44 @@
   {
    "say": {
     "who": "B",
-    "text": "What if the caller cannot speak? This may be a medical emergency, a speech or hearing disability, or it may be unsafe to talk. Stay on the line and leave it open. If the call-taker is not sure you are OK, they will usually send help or try to call you back, depending on the center."
+    "text": "What if the caller cannot speak? If your area takes texts, text 911 with your address and what is wrong. If not, or if no answer comes, call 911 anyway. Stay on the line, and leave it open."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Cannot speak? Stay on the line."
+    "kind": "list",
+    "text": "Cannot speak? Text 911 where it is offered | No texting, or no answer? Call, and leave the line open"
    },
    "cite": [
-    "s5"
+    "s5",
+    "s21",
+    "s15"
    ],
    "move": "fade",
    "ask": {
-    "q": "A caller cannot speak. What does one 911 center advise?",
+    "q": "A caller cannot speak, and 911 does not take texts there. What should they do?",
     "right": "Stay on the line and leave it open",
     "wrong": [
      "Hang up so they can call back",
      "Hang up and try again in an hour",
      "Put the phone away"
     ],
-    "why": "One center says to leave the line open. If they are not sure you are OK, they may send help or call back."
+    "why": "One 911 center says to stay on the line and leave it open. What happens next varies by place, so give your address if you can find a way."
    }
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Help comes faster if they know where you are. A home landline usually shows your address. A cell phone may show only a rough location. So if you use a speech device, save a message now: your address, your phone number, and \"I can answer yes or no.\""
+   },
+   "show": {
+    "kind": "list",
+    "text": "Speech device: save a 911 message now | Address, phone number, \"I can answer yes or no\" | Play it when they answer, if it's safe to make a sound"
+   },
+   "cite": [
+    "s5",
+    "s21",
+    "s15"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -675,7 +727,7 @@
    ]
   },
   {
-   "claim": "If a caller cannot speak, leave the line open and the center will send help if unsure.",
+   "claim": "If a caller cannot speak, leave the line open. Many centers will try to find out if you need help.",
    "other_view": "Practices differ. News reporting says open-line policies vary with the size and resources of the city, and one police department says some places send an officer while others send several kinds of responders. Check with your local 911 center.",
    "cite": [
     "s13",

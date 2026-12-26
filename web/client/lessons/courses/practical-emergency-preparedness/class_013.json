@@ -146,6 +146,38 @@
    "date": "2026-03-03",
    "link": "https://www.cdc.gov/niosh/heat-stress/about/illnesses.html",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s18",
+   "title": "Breastfeeding During a Disaster and Other Emergencies",
+   "publisher": "Centers for Disease Control and Prevention (CDC)",
+   "date": "undated",
+   "link": "https://www.cdc.gov/infant-feeding-emergencies-toolkit/php/breastfeeding.html",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s19",
+   "title": "Choose Water for Healthy Hydration",
+   "publisher": "American Academy of Pediatrics",
+   "date": "undated",
+   "link": "https://www.healthychildren.org/English/healthy-living/nutrition/Pages/Choose-Water-for-Healthy-Hydration.aspx",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s20",
+   "title": "Information Regarding Insulin Storage and Switching Between Products in an Emergency",
+   "publisher": "US Food and Drug Administration (FDA)",
+   "date": "undated",
+   "link": "https://www.fda.gov/drugs/emergency-preparedness-drugs/information-regarding-insulin-storage-and-switching-between-products-emergency",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s21",
+   "title": "2025 First Aid and CPR Guidelines, Highlights",
+   "publisher": "American Heart Association",
+   "date": "undated",
+   "link": "https://www.heart.org/-/media/23A881B56D8948F9B10728666FD04E2C.ashx",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -375,7 +407,7 @@
     "text": "Fluids matter too. Drink water often on hot days, and skip alcohol. But some people have to be careful. If a doctor limits your fluids, or you take water pills, or have trouble swallowing, ask your doctor now how much is right for you."
    },
    "show": {
-    "kind": "key_word",
+    "kind": "list",
     "text": "Hot day: drink water often | Limited fluids, water pills, or trouble swallowing: ask the doctor now"
    },
    "cite": [
@@ -394,6 +426,21 @@
     ],
     "why": "Ready Illinois says people on a fluid-restricted diet or taking diuretics should consult their doctor before exposure to heat."
    }
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Babies under six months are different. They don't need water, even in the heat. Offer breast milk or formula more often."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Under 6 months: no water | Breast milk or formula, more often"
+   },
+   "cite": [
+    "s18",
+    "s19"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -441,7 +488,7 @@
     "text": "What about fans? A fan moves air, but it does not cool the room. The CDC says to use one only when the room is below 90 degrees. Hotter than that, a fan can heat your body up. So find a cooler place if you can."
    },
    "show": {
-    "kind": "key_word",
+    "kind": "list",
     "text": "A fan moves air. It does not cool the room. | Only below 90°F"
    },
    "cite": [
@@ -464,15 +511,32 @@
   {
    "say": {
     "who": "B",
-    "text": "Heat and a power cut together are more dangerous. Go to a cool place with power if you can. Keep medicines that need cold in an ice-filled cooler. The CDC says to plan ahead for refrigerated medicines and for electric devices."
+    "text": "Heat and a power cut together are more dangerous. Go to a cool place with power if you can. The CDC says to plan ahead for refrigerated medicines and for electric devices."
    },
    "show": {
     "kind": "list",
-    "text": "Go to a cooled place with power | ice-filled cooler for medicines that need cold | plan for oxygen concentrators and other electric devices | see class 10, Power Cuts and Medical Devices"
+    "text": "Go to a cooled place with power | plan for oxygen concentrators and other electric devices | see class 10, Power Cuts and Medical Devices"
    },
    "cite": [
     "s9",
-    "s7"
+    "s7",
+    "s20"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Keep medicines that need cold in a cooler with ice. But don't let them touch the ice or freeze. Insulin that has frozen must not be used. Ask the pharmacist how to pack each one."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Cooler with ice for cold medicines | Don't let them freeze | Ask the pharmacist"
+   },
+   "cite": [
+    "s9",
+    "s7",
+    "s20"
    ],
    "move": "light-in-turn"
   },
@@ -527,6 +591,20 @@
     ],
     "why": "The CDC says to help lower the person's temperature while help is on the way, and not to give them anything to drink."
    }
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Cool as much of their body as you can, as fast as you can. Wet their skin, fan them, and keep changing the cloths. Don't put someone who is confused or passed out in a bath, unless the call-taker tells you to. Keep cooling until help arrives."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Wet skin, fan, fresh cool cloths | No bath unless the call-taker says so | Keep going until help arrives, or the call-taker says to stop"
+   },
+   "cite": [
+    "s21"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {

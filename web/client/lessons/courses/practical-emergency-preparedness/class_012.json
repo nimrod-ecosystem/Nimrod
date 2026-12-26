@@ -210,6 +210,30 @@
    "date": "undated",
    "link": "https://www.ready.gov/power-outages",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s28",
+   "title": "Home Heating Fires Peak in Winter",
+   "publisher": "Carrier Management",
+   "date": "undated",
+   "link": "https://www.carriermanagement.com/news/2026/02/13/284617.htm",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s29",
+   "title": "Carbon Monoxide Fact Sheet",
+   "publisher": "US Consumer Product Safety Commission",
+   "date": "undated",
+   "link": "https://www.cpsc.gov/safety-education/safety-guides/carbon-monoxide/carbon-monoxide-fact-sheet",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s30",
+   "title": "Carbon Monoxide Alarm Considerations for Code Authorities",
+   "publisher": "UL Solutions",
+   "date": "undated",
+   "link": "https://www.ul.com/thecodeauthority/knowledge/carbon-monoxide-alarm-codes",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -364,16 +388,17 @@
   {
    "say": {
     "who": "A",
-    "text": "Space heaters and heating stoves cause about 30% of heating fires, but 73% of the deaths. Plug heaters straight into the wall and put them on a hard, level floor. Turn them off when you leave the room or go to bed. Never heat with an oven."
+    "text": "Space heaters and heating stoves cause about 73% of the deaths in home heating fires. Plug heaters straight into the wall, and put them on a hard, level floor. Turn them off when you leave the room or go to bed. Never heat with an oven."
    },
    "show": {
     "kind": "chart",
-    "text": "Space heaters and heating stoves: share of heating fires, deaths and injuries",
+    "text": "Space heaters and heating stoves: share of heating fire deaths and injuries",
     "chart": "c1"
    },
    "cite": [
     "s5",
-    "s14"
+    "s14",
+    "s28"
    ],
    "move": "bars-grow",
    "ask": {
@@ -390,11 +415,11 @@
   {
    "say": {
     "who": "B",
-    "text": "The second heating danger is carbon monoxide, or CO, a gas with no smell and no color. It comes from burning fuel, like gas, charcoal, or wood, and it can kill. If a CO alarm sounds, get to fresh air and call 911. Can't get out? Call right away."
+    "text": "The second heating danger is carbon monoxide, or CO, a gas with no smell and no color. It comes from burning fuel, like gas, charcoal, or wood, and it can kill. If a CO alarm sounds, get outside, and call 911. Can't get out? Call right away."
    },
    "show": {
-    "kind": "key_word",
-    "text": "CO: no color, no smell | Alarm? Fresh air, and call 911 | Can't get out? Call right away"
+    "kind": "list",
+    "text": "CO: no color, no smell | Alarm? Outside, and call 911 | Can't get out? Call right away"
    },
    "cite": [
     "s4",
@@ -405,14 +430,29 @@
   {
    "say": {
     "who": "A",
-    "text": "So never use a grill, charcoal, or a camp stove indoors, even to stay warm. They belong outdoors. And don't heat your home with a gas stove or oven."
+    "text": "Carbon monoxide can feel like the flu, but without a fever: headache, dizziness, an upset stomach, sleepiness, or confusion. If you think it might be that, go outside and call 911, even if no alarm sounds. Can't get out? Call right away. Stay out until responders say it's safe."
    },
    "show": {
     "kind": "list",
-    "text": "Outdoors only: grill, charcoal, camp stove | Never heat a home with a gas stove or oven"
+    "text": "Headache, dizziness, upset stomach, sleepiness, confusion | Might be carbon monoxide? Outside, and call 911 | Stay out until it's safe"
    },
    "cite": [
-    "s27"
+    "s29"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "So never use a grill, charcoal, a camp stove, or an outdoor propane heater indoors, even to stay warm. They belong outdoors. And don't heat your home with a gas stove or oven."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Outdoors only: grill, charcoal, camp stove, outdoor propane heater | Never heat a home with a gas stove or oven"
+   },
+   "cite": [
+    "s27",
+    "s3"
    ],
    "move": "light-in-turn"
   },
@@ -423,7 +463,7 @@
    },
    "show": {
     "kind": "big_number",
-    "text": "20 feet"
+    "text": "More than 20 feet"
    },
    "cite": [
     "s4",
@@ -537,6 +577,21 @@
     "s3",
     "s6",
     "s7"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "But don't close up a room where something is burning fuel, like a fireplace or a kerosene heater. And if a carbon monoxide alarm sounds, don't seal anything. Get outside, and call 911. Can't get out? Call right away."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Burning fuel in the room? Don't close it up | Carbon monoxide alarm? Outside, and call 911 | Can't get out? Call right away"
+   },
+   "cite": [
+    "s3",
+    "s30"
    ],
    "move": "light-in-turn"
   },
@@ -657,13 +712,8 @@
   {
    "id": "c1",
    "kind": "bar",
-   "title": "Space heaters and heating stoves: share of home heating equipment fire losses (percent, 2020-2024 averages)",
+   "title": "Space heaters and heating stoves: share of home heating fire deaths and injuries (percent, 2020-2024 averages)",
    "rows": [
-    {
-     "label": "Fires",
-     "value": 30,
-     "source": "s5"
-    },
     {
      "label": "Deaths",
      "value": 73,

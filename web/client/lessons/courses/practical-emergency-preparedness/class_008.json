@@ -154,6 +154,30 @@
    "date": "undated",
    "link": "https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Carbon-Monoxide-Information-Center",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s19",
+   "title": "Carbon Monoxide Fact Sheet",
+   "publisher": "US Consumer Product Safety Commission",
+   "date": "undated",
+   "link": "https://www.cpsc.gov/safety-education/safety-guides/carbon-monoxide/carbon-monoxide-fact-sheet",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s20",
+   "title": "Carbon Monoxide Safety",
+   "publisher": "Oregon State Fire Marshal",
+   "date": "undated",
+   "link": "https://www.oregon.gov/osfm/education/Pages/carbon-monoxide.aspx",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s21",
+   "title": "Know the Sounds of Safety",
+   "publisher": "Santa Fe County, New Mexico",
+   "date": "undated",
+   "link": "https://santafecountynm.gov/uploads/documents/Know_the_Sounds_of_Safety_Single_Page.pdf",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -590,58 +614,123 @@
   {
    "say": {
     "who": "B",
-    "text": "Now the most important part. If a CO alarm sounds, move at once to fresh air: outdoors, or by an open window or door. Make sure everyone is accounted for."
+    "text": "Listen for the difference. Three beeps, again and again, means smoke or fire. Four beeps, again and again, means carbon monoxide. Some alarms say it in words. Not sure which one it is? Get outside, and call 911, either way."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Fresh air first"
+    "kind": "list",
+    "text": "3 beeps: smoke or fire | 4 beeps: carbon monoxide | Not sure? Get outside, and call 911"
    },
    "cite": [
-    "s3"
+    "s21"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Now the most important part. If a carbon monoxide alarm sounds, get everyone outside to fresh air, right away. Don't wait to feel sick. If you can't get outside, call 911 right away, and stay by an open window or door."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Outside, to fresh air, right away | Can't get outside? Call 911, and stay by an open window or door"
+   },
+   "cite": [
+    "s3",
+    "s19",
+    "s17",
+    "s20"
    ],
    "move": "light-in-turn"
   },
   {
    "say": {
     "who": "A",
-    "text": "Then call 911 from the fresh air and stay there until responders arrive. If anyone feels dizzy, light-headed or sick, say so."
+    "text": "Then count everyone, and call 911 from the fresh air. Say if anyone feels sick, or is still inside. Stay out until responders say it's safe. Don't go back in for people, pets, or things."
    },
    "show": {
     "kind": "list",
-    "text": "1. Move to fresh air\n2. Count everyone\n3. Call 911 from there\n4. Stay out until responders say so"
+    "text": "1. Move to fresh air\n2. Count everyone\n3. Call 911 from there\n4. Stay out until responders say so\n5. Don't go back in"
    },
    "cite": [
     "s3",
-    "s5"
+    "s5",
+    "s19",
+    "s20"
    ],
    "move": "light-in-turn"
   },
   {
    "say": {
     "who": "B",
-    "text": "What if someone can't be moved? Open a window or door, get to fresh air yourself, and call 911 from there. Say who is still inside, and where. If you are the one who can't move, call 911 right away, and say you can't get out."
+    "text": "Carbon monoxide can feel like the flu, but without a fever: headache, dizziness, weakness, upset stomach, vomiting, sleepiness, chest pain, or confusion. If it might be that, go outside and call 911, even if no alarm sounds. If you can't get out, call right away."
    },
    "show": {
     "kind": "list",
-    "text": "Someone can't be moved? | Open a window or door | Get to fresh air, and call 911 from there | You can't move? Call 911 right away"
+    "text": "Headache | Dizziness | Weakness | Upset stomach or vomiting | Sleepiness | Chest pain | Confusion | Might be carbon monoxide? Outside, and call 911"
    },
    "cite": [
     "s3",
-    "s18"
+    "s5",
+    "s19",
+    "s20"
    ],
    "move": "light-in-turn"
   },
   {
    "say": {
     "who": "B",
-    "text": "Everyone counts, including someone who cannot call out or walk. So plan ahead who moves each person, and how. The helpers and exits you choose in class 9 work here too. But with carbon monoxide, don't seal the room. Open a window or door for fresh air."
+    "text": "What if someone can't be moved? Get outside yourself, and call 911 right away. Say who is still inside, and where. Open a window or door only if it's on your way out. Don't go back in."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Someone can't be moved? | Get outside, and call 911 right away | Say who, and where | Don't go back in"
+   },
+   "cite": [
+    "s3",
+    "s18",
+    "s17"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "And if you're the one who can't get out? Call 911 first, and say so, and where you are. If you can't speak, leave the line open. Then open a window or outside door, if you can, and stay close. That may not be enough. So call first."
+   },
+   "show": {
+    "kind": "list",
+    "text": "You can't get out? | Call 911 first, and say so | Can't speak? Leave the line open | Then a window or outside door, if you can reach one"
+   },
+   "cite": [
+    "s3",
+    "s18",
+    "s17"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Everyone counts, including someone who cannot call out or walk. So plan ahead who moves each person, and how. The helpers and exits you choose in class 9 work here too."
    },
    "show": {
     "kind": "quote",
-    "text": "Plan ahead: who moves whom? | Carbon monoxide: don't seal the room, open it"
+    "text": "Plan ahead: who moves whom?"
    },
    "cite": [],
    "move": "fade"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "But one part of class 9 is only for smoke and fire: closing up the room. With carbon monoxide, don't seal the room. And don't count on an open window to make the home safe. Get everyone outside, call 911, and stay out until responders say it's safe."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Carbon monoxide: don't seal the room | Get outside, call 911, stay out"
+   },
+   "cite": [],
+   "move": "light-in-turn"
   },
   {
    "say": {

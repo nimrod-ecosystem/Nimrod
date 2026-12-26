@@ -178,6 +178,30 @@
    "date": "undated",
    "link": "https://www.cpsc.gov/Safety-Education/Safety-Education-Centers/Carbon-Monoxide-Information-Center",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s22",
+   "title": "Carbon Monoxide Fact Sheet",
+   "publisher": "US Consumer Product Safety Commission",
+   "date": "undated",
+   "link": "https://www.cpsc.gov/safety-education/safety-guides/carbon-monoxide/carbon-monoxide-fact-sheet",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s23",
+   "title": "Carbon Monoxide (CO) Poisoning Basics",
+   "publisher": "Centers for Disease Control and Prevention (CDC)",
+   "date": "undated",
+   "link": "https://www.cdc.gov/carbon-monoxide/about/index.html",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s24",
+   "title": "Using Oxygen Safely",
+   "publisher": "American Lung Association",
+   "date": "undated",
+   "link": "https://www.lung.org/lung-health-diseases/lung-procedures-and-tests/oxygen-therapy/using-oxygen-safely",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -212,7 +236,7 @@
    },
    "show": {
     "kind": "big_number",
-    "text": "4.5 million+ Medicare beneficiaries living at home rely on electricity-dependent equipment"
+    "text": "4.5 million+ Medicare beneficiaries living at home rely on powered equipment, or on essential health care services"
    },
    "cite": [
     "s9"
@@ -459,14 +483,14 @@
   {
    "say": {
     "who": "A",
-    "text": "With oxygen in the home, that matters even more. MedlinePlus says no one should smoke in a room where oxygen is in use. Keep oxygen at least 6 feet from candles, wood stoves, and fireplaces. And ask your oxygen supplier what else to do."
+    "text": "With oxygen in the home, that matters even more. No one should smoke near it. Keep oxygen well away from candles, wood stoves, and fireplaces. Safety pages say at least 5 feet, and some say more, so ask your oxygen supplier."
    },
    "show": {
     "kind": "list",
-    "text": "Oxygen in use: | No smoking in the room | At least 6 feet from candles, wood stoves, and fireplaces"
+    "text": "Oxygen in use: | No smoking near it | At least 5 feet from candles, wood stoves, and fireplaces | Ask your supplier if it should be more"
    },
    "cite": [
-    "s20"
+    "s24"
    ],
    "move": "light-in-turn"
   },
@@ -477,11 +501,12 @@
    },
    "show": {
     "kind": "big_number",
-    "text": "500+ Americans die from CO each year"
+    "text": "400+ Americans die each year from accidental CO poisoning"
    },
    "cite": [
     "s3",
-    "s4"
+    "s4",
+    "s23"
    ],
    "move": "count-in"
   },
@@ -513,7 +538,23 @@
   {
    "say": {
     "who": "B",
-    "text": "A person who cannot speak may not be able to tell you they feel unwell. That is why the CO alarm matters. If one sounds, get everyone to fresh air and call 911. If someone can't be moved, call from the fresh air, and say who is still inside."
+    "text": "If a carbon monoxide alarm sounds, get everyone outside to fresh air, and call 911. If someone can't be moved, call from the fresh air, and say who is still inside. If you can't get out yourself, call 911 right away, and say so."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Alarm? Outside, and call 911 | Can't get out? Call right away | Stay out until responders say it's safe"
+   },
+   "cite": [
+    "s2",
+    "s21",
+    "s22"
+   ],
+   "move": "fade"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Stay out until responders say it's safe. A person who cannot speak may not be able to tell you they feel unwell. That is why the alarm matters. Class 8 has the signs to watch for."
    },
    "show": {
     "kind": "key_word",
@@ -521,9 +562,10 @@
    },
    "cite": [
     "s2",
-    "s21"
+    "s21",
+    "s22"
    ],
-   "move": "fade"
+   "move": "light-in-turn"
   },
   {
    "say": {

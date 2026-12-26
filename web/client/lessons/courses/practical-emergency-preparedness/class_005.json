@@ -195,14 +195,15 @@
   {
    "say": {
     "who": "B",
-    "text": "Line three is the phone number of that phone. The FCC advises having your number ready, so the call-taker can call back if the call drops."
+    "text": "Line three is the phone number of that phone, so the call-taker can call back if the call drops. Under it, write: Cut off? Call 911 again. If the phone has no service plan, add: They can't call this phone back."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Line 3: This phone's number"
+    "kind": "list",
+    "text": "Line 3: This phone's number | Cut off? Call 911 again | No service plan? \"They can't call this phone back\""
    },
    "cite": [
-    "s5"
+    "s5",
+    "s6"
    ],
    "move": "slide-in-left"
   },
@@ -371,11 +372,11 @@
   {
    "say": {
     "who": "A",
-    "text": "Ask about registries too. Many city and county emergency management offices keep voluntary registries. They vary by place. In Massachusetts, one program puts a flag on the call-taker's screen for that address."
+    "text": "Ask about registries too. Many city and county emergency management offices keep voluntary ones. They vary by place. And even if you sign up, whoever calls 911 should still tell the call-taker who needs help, and why."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Ask: is there a voluntary registry here?"
+    "kind": "list",
+    "text": "Ask: is there a voluntary registry here? | Signed up? Still tell the call-taker"
    },
    "cite": [
     "s1",
@@ -383,6 +384,22 @@
     "s11"
    ],
    "move": "fade"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Ask if it works from a cell phone. In Massachusetts, one program puts a flag on the call-taker's screen. But it only works when the 911 call comes from the home landline that signed up."
+   },
+   "show": {
+    "kind": "key_word",
+    "text": "Ask: does it work from a cell phone?"
+   },
+   "cite": [
+    "s1",
+    "s10",
+    "s11"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {

@@ -186,6 +186,14 @@
    "date": "undated",
    "link": "https://www.cdc.gov/carbon-monoxide/about/index.html",
    "read": "2026-12-26"
+  },
+  {
+   "id": "s23",
+   "title": "Text to 911",
+   "publisher": "Cincinnati Emergency Communications Center",
+   "date": "undated",
+   "link": "https://www.cincinnati-oh.gov/ecc/text-to-911/",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -254,25 +262,26 @@
   {
    "say": {
     "who": "A",
-    "text": "Call if you can, text if you can't. A voice call gives the call-takers more information. Whether texting works depends on your local 911 center."
+    "text": "Call if you can, text if you can't. A voice call gives the call-takers more information. Whether texting works depends on your local 911 center. If you text and no answer comes, call 911, and leave the line open."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Call if you can, text if you can't"
+    "kind": "list",
+    "text": "Call if you can, text if you can't | No answer to a text? Call"
    },
    "cite": [
-    "s1"
+    "s1",
+    "s23"
    ],
    "move": "fade",
    "ask": {
     "q": "Which is true about texting 911?",
-    "right": "Each local 911 center decides whether it accepts texts, so check with yours. Where texts are not accepted, you get an automatic reply telling you to call.",
+    "right": "Each local 911 center decides whether it accepts texts, so check with yours. If you text and no answer comes, call 911.",
     "wrong": [
      "It works the same everywhere in the country.",
      "It is always better than calling.",
      "You do not need to check anything before an emergency."
     ],
-    "why": "The FCC says each call center decides whether to accept texts. Where it is not available, the carrier sends a bounce-back message."
+    "why": "The FCC says each call center decides whether to accept texts. If it doesn't, you should get an automatic reply, but don't count on one."
    }
   },
   {

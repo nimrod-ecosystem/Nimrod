@@ -122,6 +122,14 @@
    "date": "n.d.",
    "link": "https://www.ready.gov/sites/default/files/2024-02/ready-gov_caregivers-preparedness-guide.pdf",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s15",
+   "title": "Fire Prevention Week: 20 Ways to Help You Avoid a Home Fire",
+   "publisher": "American Red Cross",
+   "date": "undated",
+   "link": "https://www.redcross.org/about-us/news-and-events/news/2026/20-ways-to-prevent-a-home-fire.html",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -300,19 +308,35 @@
   {
    "say": {
     "who": "A",
-    "text": "Piece four is where to meet. The Red Cross says to choose two places. One is right outside your home, for a sudden emergency like a fire."
+    "text": "Piece four is where to meet. The Red Cross says to choose two places. One is near your home, but a safe distance away, for a sudden emergency like a fire. A neighbor's home or a certain tree works."
    },
    "show": {
     "kind": "objects",
     "object": "house",
     "count": 2,
     "layout": "row",
-    "text": "Two meeting places: one right outside home, one outside the neighborhood"
+    "text": "Two meeting places: one near home, a safe distance away, and one outside the neighborhood"
    },
    "cite": [
-    "s3"
+    "s3",
+    "s15"
    ],
    "move": "count-in"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "In a fire, get out first, then call 911 from outside. If you can't get out, call right away."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Fire? Get out, then call 911 | Can't get out? Call right away"
+   },
+   "cite": [
+    "s3",
+    "s15"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -321,7 +345,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "1. Right outside home. 2. Outside the neighborhood, e.g. a library or community center."
+    "text": "1. Near home, a safe distance away. 2. Outside the neighborhood, e.g. a library or community center."
    },
    "cite": [
     "s2",
@@ -351,7 +375,7 @@
      "One is for weekdays and one is for weekends.",
      "The second is only needed if the phones stop working."
     ],
-    "why": "The Red Cross describes one place right outside the home and one outside the neighborhood, for different situations."
+    "why": "The Red Cross describes one place near the home and one outside the neighborhood, for different situations."
    }
   },
   {
@@ -468,7 +492,7 @@
    },
    "show": {
     "kind": "list",
-    "text": "Out-of-area contact: Pat. Calls: Alex to Pat, then Jo. Meet: outside the front door; the library. Main carer: Alex. Backup: Jo. Update by next November."
+    "text": "Out-of-area contact: Pat. Calls: Alex to Pat, then Jo. Meet: the ramp-friendly spot across the street; the library. Main carer: Alex. Backup: Jo. Update by next November."
    },
    "cite": [],
    "move": "fade"

@@ -177,6 +177,14 @@
    "date": "2018-09-27 (updated 2026-02-21)",
    "link": "https://www.disabled-world.com/disability/awareness/isaac-aac.php",
    "read": "2026-11-03"
+  },
+  {
+   "id": "s22",
+   "title": "Signs and Symptoms of Stroke",
+   "publisher": "Centers for Disease Control and Prevention (CDC)",
+   "date": "undated",
+   "link": "https://www.cdc.gov/stroke/signs-symptoms/index.html",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -741,23 +749,25 @@
   {
    "say": {
     "who": "B",
-    "text": "The most important step is the first one. Contact a speech-language pathologist or your local service."
+    "text": "The most important step is the first one. Contact a speech-language pathologist or your local service. But if someone's speech changes suddenly, don't wait for an appointment. Call 911 right away, because it could be a stroke."
    },
    "show": {
-    "kind": "key_word",
-    "text": "First step: contact an SLP or your local AAC service"
+    "kind": "list",
+    "text": "First step: contact an SLP or your local AAC service | Speech changes suddenly? Call 911"
    },
-   "cite": [],
+   "cite": [
+    "s22"
+   ],
    "move": "slide-in-left",
    "ask": {
-    "q": "Which is the best first step?",
+    "q": "You think someone you know could use AAC, and nothing has changed suddenly. Which is the best first step?",
     "right": "Contact an SLP or local service, and bring notes and questions",
     "wrong": [
      "Wait until you are completely sure AAC is needed",
      "Buy the most expensive device straight away",
      "Stop all current ways of communicating"
     ],
-    "why": "There are no prerequisites to start, and the SLP can assess, arrange trials and explain funding. Existing ways of communicating should be kept going."
+    "why": "There are no prerequisites to start, and the SLP can assess, arrange trials, and explain funding. Existing ways of communicating should be kept going. A sudden change in speech is different: call 911."
    }
   },
   {

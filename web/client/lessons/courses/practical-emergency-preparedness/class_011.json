@@ -178,6 +178,38 @@
    "date": "undated",
    "link": "https://www.ready.gov/collection/tips-for-medications",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s22",
+   "title": "Information Regarding Insulin Storage and Switching Between Products in an Emergency",
+   "publisher": "US Food and Drug Administration (FDA)",
+   "date": "undated",
+   "link": "https://www.fda.gov/drugs/emergency-preparedness-drugs/information-regarding-insulin-storage-and-switching-between-products-emergency",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s23",
+   "title": "Using Oxygen Safely",
+   "publisher": "American Lung Association",
+   "date": "undated",
+   "link": "https://www.lung.org/lung-health-diseases/lung-procedures-and-tests/oxygen-therapy/using-oxygen-safely",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s24",
+   "title": "Prescriptions: Prepare Your Medicine Cabinet for an Emergency",
+   "publisher": "Virginia Department of Health",
+   "date": "undated",
+   "link": "https://www.vdh.virginia.gov/blog/2022/09/22/prescriptions-prepare-your-medicine-cabinet-for-an-emergency/",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s25",
+   "title": "5 Medication Safety Tips for Older Adults",
+   "publisher": "US Food and Drug Administration (FDA)",
+   "date": "undated",
+   "link": "https://www.fda.gov/consumers/consumer-updates/5-medication-safety-tips-older-adults",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -378,16 +410,34 @@
   {
    "say": {
     "who": "A",
-    "text": "Some medicines must stay cold. The CDC suggests a cooler for them, and ready.gov adds chemical ice packs. Ask the pharmacist how long each one may stay out."
+    "text": "Some medicines must stay cold. Keep a cooler and ice packs ready, and put the medicine in when you leave. Don't let it touch the ice or freeze. Insulin that has frozen must not be used."
    },
    "show": {
     "kind": "list",
-    "text": "Cooler · Chemical ice packs · Pharmacist's advice for each medicine"
+    "text": "Cooler · Ice packs · Don't let medicine freeze"
    },
    "cite": [
     "s4",
     "s21",
-    "s5"
+    "s5",
+    "s22"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Ask the pharmacist now how to pack each one, and how long it may stay out of the fridge. If a medicine you need to stay alive gets warm, don't just stop taking it. Ask a pharmacist or doctor at once."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Ask the pharmacist about each medicine | It got warm? Don't just stop. Ask at once"
+   },
+   "cite": [
+    "s4",
+    "s21",
+    "s5",
+    "s22"
    ],
    "move": "light-in-turn"
   },
@@ -447,16 +497,34 @@
   {
    "say": {
     "who": "A",
-    "text": "Now equipment. Pack spares of what the person uses: glasses, hearing aids and batteries, wheelchair batteries, and a backup supply of oxygen if they use it."
+    "text": "Now equipment. Pack spares of what the person uses: glasses, hearing aids and batteries, and wheelchair batteries."
    },
    "show": {
     "kind": "list",
-    "text": "Spare glasses · Hearing aids and batteries · Wheelchair batteries · Backup oxygen (if used) · Phone charger and backup battery · Pen and paper"
+    "text": "Spare glasses · Hearing aids and batteries · Wheelchair batteries · Phone charger and backup battery · Pen and paper"
    },
    "cite": [
     "s3",
     "s19",
-    "s16"
+    "s16",
+    "s23"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "If the person uses oxygen, plan a backup supply with the oxygen supplier. Don't shut a tank in a bag, a closet, or a car trunk. Keep it well away from flames and heaters, and never smoke near it. Ask the supplier how far, and how to travel with it."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Backup oxygen: plan it with the supplier | Not in a bag, closet, or trunk | Away from flames and heaters | No smoking"
+   },
+   "cite": [
+    "s3",
+    "s19",
+    "s16",
+    "s23"
    ],
    "move": "light-in-turn"
   },
@@ -588,7 +656,7 @@
   {
    "say": {
     "who": "A",
-    "text": "Where does the bag live? In one set place that everyone in the home knows. Choose somewhere easy to reach."
+    "text": "Where does the bag live? In one set place that you and your helpers know, near the way out, and easy for you to reach."
    },
    "show": {
     "kind": "objects",
@@ -597,9 +665,27 @@
     "layout": "group"
    },
    "cite": [
-    "s1"
+    "s1",
+    "s24",
+    "s25"
    ],
    "move": "fade"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Keep medicines in their own labeled containers, cool and dry, where children and pets can't reach them. Don't leave them in a hot car. If the bag can't be kept that way, store the medicines somewhere safe, and put a note on the bag to grab them."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Medicines: labeled, cool, and dry | Out of sight and reach of children and pets | Stored apart? Note on the bag"
+   },
+   "cite": [
+    "s1",
+    "s24",
+    "s25"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -643,11 +729,11 @@
   {
    "say": {
     "who": "B",
-    "text": "Local things vary by place. Check with your local 911 center or emergency management office about alerts, shelters and local help. At a shelter, confirm it can meet the person's care needs."
+    "text": "Local things vary by place. Ask your local emergency management office or Red Cross chapter about alerts, shelters, and local help. Don't call 911 for this. At a shelter, confirm it can meet the person's care needs."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Check locally"
+    "kind": "list",
+    "text": "Ask your emergency management office or Red Cross chapter | Not 911"
    },
    "cite": [
     "s20"
