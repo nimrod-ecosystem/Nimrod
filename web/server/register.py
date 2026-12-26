@@ -53,6 +53,9 @@ ONE_HOME = {
 # searching for "scoreboard" thinks of score_source.js. Each row: the part, other words for it, its file, the names to import
 # from it, and how to use it. test_register.py checks that every file and name exists. Lifted a new part out? Add its row.
 PARTS = [
+    # a room
+    ('A module as a thing in a room', 'object furniture click open inside hold jar fridge window', 'room_things.js', 'THINGS createRoomThings heldBy', 'A piece with `holds: "<module type>"` (room_parts.js) opens that module there in the room.'),
+    ('Nature sounds', 'rain waves birds crickets fire white noise background ambience', 'nature_player.js', 'createNaturePlayer', 'One of the ready mixes (nature_sounds.js MIXES) behind a game or a scene, with no panel.'),
     # what a game needs
     ('Start button and attract screen', 'begin play title demo autostart start screen', 'game_start.js', 'startOrWait autostartFields attractFields', 'When a game starts and what it shows until it does.'),
     ('Press, pause, motion loop and tidying up for a game', 'one button game start press key click loop frame animation clock reduced motion hide destroy', 'game_kit.js', 'createGameKit createGameLoop gameClock reducedMotionOf readSettings', 'A whole game\'s edges; the game keeps its rules and drawing. templates/one_button_game.js shows it. A game with its own way of pressing can take only the loop.'),

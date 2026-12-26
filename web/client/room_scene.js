@@ -52,6 +52,8 @@
 //            AI VISIT in another (`visit()`), and be a button that opens the weather.
 //   pet      now ANY item with `pet` (not only the cat): a hop that honours reduced motion, a mark that
 //            shows either way, and an optional sound the host plays (`onSound(name, { event:'pet' })`).
+//   things   a piece that HOLDS a module (`holds`, room_things.js): a display whose module the room itself mounts, behind the
+//            picture until it is lifted. `opts.onBuilt(api)` tells the host the pieces are drawn; `things()` lists them.
 // These are OPTIONS ON THE EXISTING PIECES (`applyRoomOptions`), not new kinds of thing: a room recipe
 // with none of them set draws exactly as before.
 
@@ -69,6 +71,8 @@ import { moveKeeping } from './dom_move.js';
 import { buildBrickArt, buildFor, lookOf } from './brick_builds.js';
 import { buildSvg, roomBoxFor } from './brick_builder.js';   // brick builder (2026-10-09): a model in a room
 import { roomDriveOf, ROOM_DRIVE_KEYS } from './room_drive.js';
+import { heldBy, asThing } from './room_things.js';   // a module as a thing in the room (row 2.808)
+import { walkStops, pressStop } from './control_walk.js';
 
 // *** AN OBJECT AN AUTOMATION DRIVES (row 2.62 step 4, room_drive.js). *** `driveItem(id, row)` draws ONE object again
 // from its recipe entry plus the driven numbers (its size, turn, colour shift and move) -- its art, its button, its chip,
@@ -481,7 +485,8 @@ export function normalizeBooks(list) {
 // the room MODULE's defaults are argued in modules/room.js.
 //   shelf        'recipe' | 'library'   every bookshelf becomes a library (over a role it had)
 //   windowShows  'recipe' | 'view' | 'weather'   the weather in the window's lower-right pane, or none
-//   windowPress  'recipe' | 'weather' | 'nothing'  a window with no role opens the weather module
+//   windowPress  'recipe' | 'weather' | 'sounds' | 'nothing'  a window with no role opens the weather module, or holds the
+//                weather sounds (room_things.js)
 //   closeups     'recipe' | 'on' | 'off'  desks, sofas, armchairs and beds zoom into their area
 export function applyRoomOptions(recipe = {}, opts = {}) {
   const items = (Array.isArray(recipe.items) ? recipe.items : []).map((it0) => {
@@ -490,6 +495,8 @@ export function applyRoomOptions(recipe = {}, opts = {}) {
     if (opensOf(it0)) return it0;
     let it = it0;
     const part = it.kind === 'furniture' ? it.part : null;
+    const held = heldBy(it, FURNITURE[part]);
+    if (held && !FURNITURE[part]?.view) return asThing(it, held, FURNITURE[part]);
     if (part === 'bookshelf' && opts.shelf === 'library' && it.role !== 'library') {
       const { role, module, needs, slot, action, interactive, ...rest } = it;
       void role; void module; void needs; void slot; void action; void interactive;
@@ -503,7 +510,9 @@ export function applyRoomOptions(recipe = {}, opts = {}) {
         if (opts.windowShows === 'weather') panes[3] = 'weather';
         it = { ...it, panes };
       }
-      if (!it.role && !it.interactive && opts.windowPress === 'weather') {
+      if (held) return asThing(it, held, FURNITURE[part]);          // after its panes: the window goes on showing the weather
+      if (!it.role && !it.interactive && !held && opts.windowPress === 'sounds') return asThing(it, 'indoor_weather', FURNITURE[part]);
+      if (!it.role && !it.interactive && !held && opts.windowPress === 'weather') {
         it = { ...it, role: 'button', action: 'module.open', module: 'weather', label: it.label || 'Weather' };
       }
     }
@@ -560,6 +569,7 @@ export function normalizeRole(it) {
     role, action, module, needs, slot, zoom, opens,
     label: String(it.label || fallbackLabel),
     group: it.group || null, key: it.key ?? null,
+    thing: role === 'display' && it.thing ? it.thing : null,         // the room mounts this module itself (room_things.js)
     grow: it.grow !== false && !!module && !NO_SLOT.has(role) && action !== 'module.open',
     // What petting it sounds like: the cat purrs; another animal says what it says, or nothing.
     petSound: role === 'pet' ? (typeof petRaw.sound === 'string' ? petRaw.sound || null : it.kind === 'cat' ? 'purr' : null) : null,
@@ -1381,6 +1391,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
         rec.slotEl = slot;
         rec.slotHome = wrap;
       }
+      if (role.thing) rec.slotEl.dataset.thing = role.thing; else delete rec.slotEl.dataset.thing;    // unseen until it is lifted (room_scene.css)
       if (o.showSlots) {
         const line = doc.createElement('span');
         const info = slotInfo(rec);
@@ -1448,6 +1459,36 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     buildOverlay(rec);
     if (slot && rec.wrap && rec.role && !NO_SLOT.has(rec.role.role) && !slot.isConnected) rec.wrap.append(slot);
     if (pickedId === rec.it.id && !rec.role) pickedId = null;
+    built();
+  }
+  /** Tell the host the pieces are drawn, so it can put the things' modules in theirs (room_things.js `sync`). */
+  function built() { try { o.onBuilt?.(api); } catch (err) { console.error('room: onBuilt', err); } }
+  /**
+   * What a thing is doing (room_things.js `ctx.thing.now`): `on` lights it, `note` goes after its name, `count` and `slips`
+   * put that many small notes on or in its picture (as many as the piece has places for: FURNITURE `slips`).
+   */
+  function setThing(id, { on = false, note = '', count = 0 } = {}) {
+    const rec = recOf(id);
+    if (!rec?.role?.thing || destroyed) return false;
+    rec.el.toggleAttribute('data-thing-on', !!on);
+    const words = String(note || '').trim().slice(0, 40);
+    if (rec.chip) rec.chip.textContent = words ? `${rec.role.label}: ${words}` : rec.role.label;
+    rec.button?.setAttribute('aria-label', words ? `${rec.role.label}. ${words}` : rec.role.label);
+    rec.el.querySelector('.rs-slips')?.remove();
+    const places = FURNITURE[rec.it.part]?.slips || [];
+    if (count > 0 && places.length) {
+      const box = doc.createElement('span');
+      box.className = 'rs-slips';
+      box.setAttribute('aria-hidden', 'true');
+      places.slice(0, count).forEach(([x, y, w, h, turn], i) => {
+        const s = doc.createElement('i');
+        s.dataset.tint = String(i % 4);
+        applyStyle(s, { left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%`, transform: `rotate(${turn || 0}deg)` });
+        box.append(s);
+      });
+      rec.el.append(box);
+    }
+    return true;
   }
 
   // ------------------------------------------------------------------ the library's books
@@ -1589,6 +1630,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     focusIdx = -1;
     fit();
     askForBooks();
+    built();
   }
 
   // ------------------------------------------------------------------ light
@@ -1784,6 +1826,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     panel.setAttribute('role', 'group');
     panel.setAttribute('aria-label', rec.role?.label || 'Lifted');
     panel.dataset.liftFor = id;
+    if (rec.role?.thing) panel.classList.add('rs-lift-thing');
     const head = doc.createElement('div');
     head.className = 'rs-lift-head';
     // THE WAY OUT FIRST (Design): in the DOM, in the tab order and in the scan.
@@ -1982,7 +2025,11 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   /** The things a switch walks, in Design's order. A lifted panel takes over, its way out first;
       in a close-up, Back comes first and then only what is in view. */
   function scanTargets() {
-    if (lifted) return [...lifted.panel.querySelectorAll('[data-scan]')];
+    if (lifted) {
+      const own = [...lifted.panel.querySelectorAll('[data-scan]')];
+      // A module held by the room has no other panel to be walked from: its buttons come after the way out.
+      return lifted.slotEl?.dataset.thing ? [...own, ...walkStops(lifted.slotEl)] : own;
+    }
     if (cam) {
       const v = camView();
       const inView = recs.filter((r) => r.button && r.it.id !== cam.id).filter((r) => {
@@ -2064,7 +2111,10 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   function select() {
     const list = scanTargets();
     if (focusIdx < 0 || !list.length) return false;
-    list[focusIdx % list.length].click();
+    const at = list[focusIdx % list.length];
+    pressStop(at);
+    // A module may have drawn itself again under the press: the light goes back on what is in that place now.
+    if (lifted?.slotEl?.dataset.thing) { lifted.arm?.(); later(() => { if (!destroyed) paintScan(); }, 0); }
     return true;
   }
   /** A HOST'S LAP (a dashboard's room: arrangement.js walks `scanTargets()` in its own ring): put the room's
@@ -2198,7 +2248,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
   function slots() {
     const map = new Map();
     for (const r of recs) {
-      if (!r.slotEl) continue;
+      if (!r.slotEl || r.role?.thing) continue;      // a thing's place is taken, by the module it holds
       const info = slotInfo(r);
       map.set(r.it.id, {
         id: r.it.id,
@@ -2222,6 +2272,9 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
     get scale() { return scale; },
     recipe: () => recipe,
     slots,
+    /** The pieces that hold a module (room_things.js): piece id -> { type, el }. */
+    things: () => new Map(recs.filter((r) => r.role?.thing && r.slotEl).map((r) => [r.it.id, { type: r.role.thing, el: r.slotEl }])),
+    setThing,
     press, pet, lift, putBack,
     lifted: () => (lifted ? lifted.id : null),
     notify, clearReactions,
@@ -2285,7 +2338,7 @@ export function mountRoomScene(host, recipeIn = {}, opts = {}) {
      */
     objectEls: () => recs.filter((r) => r.it.kind !== 'module').map((r) => ({
       id: r.it.id, name: objectName(r.it), kind: r.it.kind, part: r.it.part || null,
-      role: r.role ? r.role.role : null, animal: isAnimal(r.it), window: !!FURNITURE[r.it.part]?.view,
+      role: r.role ? r.role.role : null, thing: r.role?.thing || null, animal: isAnimal(r.it), window: !!FURNITURE[r.it.part]?.view,
       el: r.wrap || r.el, also: r.wrap && r.el ? [r.el] : [],
       // Built from Nimrod bricks (brick_builds.js): its build ({ id, title, parts, ... }) and the look it is
       // drawn with now ('bricks' | 'drawn'); null / 'drawn' for a piece with no build.

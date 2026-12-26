@@ -119,6 +119,28 @@ export const ROOM_PRESETS = {
       ],
     },
   },
+  // (row 2.808) The room whose things open: each piece on the cabinet, the fridge and the window holds a module
+  // (room_things.js), so this is the one to look at to see what a room can do. Code's own, until Design draws one.
+  kitchen: {
+    label: 'Kitchen (things that open)',
+    recipe: {
+      shell: 'room', wall: { finish: 'limewash', color: '#e3d9b8', wainscot: '#7f9a92' }, floor: { finish: 'tile', color: '#d8cdb8' },
+      light: 'auto', view: 'auto',
+      items: [
+        { id: 'window', kind: 'furniture', part: 'window', x: 47, y: 29, scale: 0.8 },
+        { id: 'fridge', kind: 'furniture', part: 'fridge', x: 77, y: 80 },
+        { id: 'cab', kind: 'furniture', part: 'cabinet', x: 47, y: 84, scale: 1.3 },
+        { id: 'musicbox', kind: 'furniture', part: 'musicBox', x: 38, y: 67.5, ground: 84 },
+        { id: 'jar', kind: 'furniture', part: 'goodJar', x: 48, y: 67.5, ground: 84 },
+        { id: 'sounds', kind: 'furniture', part: 'soundMachine', x: 57, y: 67.5, ground: 84 },
+        { id: 'rug', kind: 'furniture', part: 'rug', x: 50, y: 97 },
+        { id: 'plant', kind: 'furniture', part: 'plant', x: 20, y: 90 },
+        { id: 'clock', kind: 'clock', x: 28, y: 24, size: 64 },
+        { id: 'sign', kind: 'sign', x: 47, y: 5, name: 'Kitchen', variant: 'wood', size: 'sm' },
+        { id: 'cat', kind: 'cat', x: 66, y: 97, pose: 'sleeping', size: 84 },
+      ],
+    },
+  },
   fireside: {
     label: 'Fireside attic',
     recipe: {

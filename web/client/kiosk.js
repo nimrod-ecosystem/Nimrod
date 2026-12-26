@@ -3034,7 +3034,7 @@ export async function mountKiosk(root, {
     // `extendCtx`, NOT `{ ..., ...childCtx(mod) }`: a spread reads every getter on `childCtx` once and
     // hands the module the value it had at this instant, which is exactly what the getters exist to
     // avoid (a call panel mounted before the drive socket kept a null transport for good). 2026-09-30.
-    const instance = mountModule(mod.type, extendCtx(childCtx(mod), { mount: host, state, events }));
+    const instance = mountModule(mod.type, extendCtx(childCtx(mod), { mount: host, state, events, ...(mod.thing ? { thing: mod.thing } : {}) }));
     await state.load().catch(() => {});
     await events.load().catch(() => {});
     // THIS PANEL'S OWN `panelSurface`, read off the SAME state row the module's own settings

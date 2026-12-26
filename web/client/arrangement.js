@@ -992,8 +992,10 @@ export function createArrangement({
       return;
     }
     try {
-      const [rs, { presetRecipe }, { ROOM_SHELLS }] = await Promise.all([
-        import('./room_scene.js'), import('./room_presets.js'), import('./room_parts.js')]);
+      const [rs, { presetRecipe }, { ROOM_SHELLS }, { createRoomThings }] = await Promise.all([
+        import('./room_scene.js'), import('./room_presets.js'), import('./room_parts.js'), import('./room_things.js')]);
+      roomThings = roomThings || createRoomThings({ owner: 'room',
+        mount: ({ key, type, thing }, box) => mountInstance({ id: key, type, thing }, box), unmount: destroyRec });
       const { mountRoomScene } = rs;
       // What a module placed freely on a wall needs to be drawn the way the room draws its own mounts.
       roomItemBox = rs.itemBox; roomShells = ROOM_SHELLS; roomW = rs.W; roomH = rs.H;
@@ -1004,7 +1006,7 @@ export function createArrangement({
       roomHost = host;
       // Row 2.37: the same objects (library shelf, weather window, close-ups) as the room module turns on.
       roomScene = mountRoomScene(host, scene.recipe || presetRecipe(scene.preset),
-        { bus, ...rs.OBJECT_DEFAULTS, ...(scene.options || {}), ...(flashLimit !== undefined ? { flashLimit } : {}) });
+        { bus, ...rs.OBJECT_DEFAULTS, onBuilt: (api) => roomThings.sync(api), onLift: (e) => { if (roomThings.scene() === roomScene) roomThings.lift(e); }, ...(scene.options || {}), ...(flashLimit !== undefined ? { flashLimit } : {}) });
     } catch (err) {
       // A room that will not draw leaves the screen's own backdrop; the modules still mount (flat).
       console.error('arrangement: the room could not be drawn', err);
@@ -1022,6 +1024,9 @@ export function createArrangement({
   // dashboards' rooms with a "sofa0" each are two targets. A room drawn again (`redrawRoom`) or taken down unregisters
   // them first (the engine keeps the RULES, as it does for a panel that goes, and starts them again when they return).
   // =================================================================================================
+  // THE MODULES HELD BY THE ROOM'S PIECES (room_things.js, row 2.808), mounted by this host as any panel is, but not panels: no
+  // chip, no focus, no place in the layout. They outlive a room drawn again (moving the sofa does not stop the music box).
+  let roomThings = null;        // made with the first 2D room (mountRoom), so a screen with no room loads none of it
   let roomDrives = [];
   const roomKey = () => { try { return String(profileId() || 'here'); } catch { return 'here'; } };
   function attachRoomDrive() {
@@ -1261,6 +1266,7 @@ export function createArrangement({
     placedMeta.clear();
     dropPieceSubs();                        // the room's stops go with the room
     detachRoomDrive();                      // ...and its objects' targets (row 2.62 step 4; the rules stay)
+    roomThings?.sync(null);
     try { roomScene?.destroy(); } catch { /* already gone */ }
     roomScene = null; roomFree = null; roomHost = null;
     for (const k of Object.keys(placedLayers)) { placedLayers[k].remove(); delete placedLayers[k]; }
@@ -2404,6 +2410,7 @@ export function createArrangement({
         try { placedRecs.find((x) => x.id === id)?.instance?.onResize?.(); } catch { /* not load-bearing */ }
       }
     } finally {
+      if (typeof roomScene?.things !== 'function') roomThings?.sync(null);      // a 3D room, or none: nothing holds them now
       // The old room goes whatever happened above, so the screen is not left showing two rooms.
       try { oldScene?.destroy(); } catch { /* already gone */ }
       try { if (oldHost && oldHost !== roomHost) oldHost.remove(); } catch { /* already gone */ }
@@ -2442,6 +2449,7 @@ export function createArrangement({
       const built = !!o.build;
       const piece = ed ? ed.pieceOf(recipeNow(), o.id) : null;
       const arrange = !!piece && ed.isEditablePiece(piece);
+      const held = o.thing ? roomThings?.rows(o.id) : null;      // its module's own settings, once it is open
       return {
         id: o.id, label: o.name, el: o.el, also: o.also || [],
         // THE ONE EDITOR'S TRANSFORM SECTION (row 2.145 step 1, 2026-10-31; editor.js): which of the rows below are where
@@ -2454,13 +2462,14 @@ export function createArrangement({
         help: arrange ? `${o.name}: where it stands, how big it is, which way it faces, ${built ? 'how it is drawn, ' : ''}and which dashboard it opens when it is pressed, or nothing.`
           : built ? `${o.name}: how it is drawn, and which dashboard it opens when it is pressed, or nothing.`
             : `${o.name}: which dashboard it opens when it is pressed, or nothing.`,
-        fields: [...(arrange ? ed.pieceFields(piece, ed.shellOf(recipeNow())) : []), ...(built ? [LOOK_FIELD] : []),
+        fields: [...(arrange ? ed.pieceFields(piece, ed.shellOf(recipeNow())) : []), ...(built ? [LOOK_FIELD] : []), ...(held ? held.fields : []),
           opensField((sceneDoors(roomBase()?.scene || null) || {})[o.id] || '')],
         values: () => {
           const scene = roomBase()?.scene || null;
           const v = { opens: (sceneDoors(scene) || {})[o.id] || '' };
           if (built) v.look = (sceneLooks(scene) || {})[o.id] || LOOK_DEFAULT;
           if (arrange) Object.assign(v, ed.pieceValues(ed.pieceOf(sceneRecipe(scene), o.id)));
+          if (held) Object.assign(v, held.values());
           return v;
         },
         ...(built || arrange ? { actions: [
@@ -2475,12 +2484,13 @@ export function createArrangement({
         ] } : {}),
         set: (patch) => {
           if (!patch) return;
+          held?.set(patch);
           const base = roomBase();
           if (!base) return;
           let s = base.scene;
           if ('opens' in patch) s = withDoor(s, o.id, patch.opens || null) || s;
           if (built && 'look' in patch) s = withLook(s, o.id, patch.look) || s;
-          if (arrange && ['x', 'y', 'size', 'rotate', 'facing', 'wall'].some((k) => k in patch)) {
+          if (arrange && ['x', 'y', 'size', 'rotate', 'facing', 'wall', 'holds'].some((k) => k in patch)) {
             const r = ed.withPieceEdit(sceneRecipe(s), o.id, patch);
             if (r) s = { ...clone(s), recipe: r };
           }
