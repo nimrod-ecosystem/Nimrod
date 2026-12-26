@@ -196,6 +196,19 @@ try {
     const paint = (lit) => draw(c, { stars: N.starsAt(WHEN[2], NY), sun: { alt: 10, az: 180 }, lat: 40.7, lit, chosen: 'moon', lines: 'one', bodies: [{ id: 'moon', name: 'The moon', alt: 40, az: 90 }] }, { alt: 40, az: 90, fov: 56, w: 200, h: 200 });
     paint(0.25); const thin = [at(116, 104), at(90, 97)]; paint(0.75); const fat = [at(90, 97), at(82, 94)];
     check('*** the lit side of the moon is the side the sun is on, and thin is thin ***', thin[0] > 140 && thin[1] < 90 && fat[0] > 110 && fat[1] < 100, `${thin} ${fat}`);
+
+    // Under the horizon there is sky, not black: a planet that is down is drawn there, dimmer than one that is up, with a line between.
+    const words = [], fill = c.fillText.bind(c);
+    c.fillText = (text, px, py) => { words.push([text, px, py]); fill(text, px, py); };
+    const look = (alt) => { words.length = 0; draw(c, { stars: N.starsAt(WHEN[2], NY), sun: { alt: -40, az: 270 }, lat: 40.7, lit: 0.5, chosen: '', lines: 'none',
+      bodies: [{ id: 'venus', name: 'Venus', alt, az: 100 }, { id: 'mars', name: 'Mars', alt: alt - 1, az: 101 }] }, { alt: 0, az: 90, fov: 70, w: 200, h: 200 }); };
+    const spot = (alt) => { const p = camera({ alt: 0, az: 90, fov: 70, w: 200, h: 200 })(alt, 100); return at(Math.round(p[0]), Math.round(p[1])); };
+    look(-12); const down = spot(-12); look(12); const high = spot(12);
+    check('*** a planet below the horizon is still drawn, and dimmer than one above it ***', down > 70 && high > down + 60, `${down} ${high}`);
+    check('the horizon is a line across the middle, and the ground is not black', at(150, 100) > 200 && at(20, 185) > 20, `${at(150, 100)} ${at(20, 185)}`);
+    look(-3);
+    const hit = (a, b) => Math.abs(a[2] - b[2]) < 12 && Math.abs(a[1] - b[1]) < 30;
+    check('no two names are written on each other', words.length > 2 && !words.some((a, i) => words.some((b, j) => j > i && hit(a, b))), JSON.stringify(words));
   }
 
   section('the panel');

@@ -55,7 +55,8 @@ const SWING_MS = 1600;
 const TURN_MS = 60000;
 // How much sky is shown, in degrees across the shorter side: a wide look for the first card, a closer one for the moon or a planet, and
 // a shape at `ROOMY` times its own size, so it fills the picture and still has its neighbors round it.
-const WIDE = 100, CLOSE = 56, ROOMY = 1.7, SMALLEST = 36;
+// WIDEST is the most the LONGER side may take in: past about half the way round, a flat picture bends the horizon into a bowl.
+const WIDE = 100, WIDEST = 170, CLOSE = 56, ROOMY = 1.7, SMALLEST = 36;
 
 const STYLE = `
 .nsk{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto;color:var(--text);font-family:var(--font);container-type:size;box-sizing:border-box}
@@ -124,7 +125,10 @@ registerModule(
       if (chosen === 'tonight') {
         // The first look is toward the moon when it is up, else toward the middle of the sun's path: south, or north below the equator.
         const m = sky.sights.find((s) => s.id === 'moon');
-        return { alt: 40, az: m ? m.az : sky.place.lat < 0 ? 0 : 180, fov: WIDE };
+        const w = canvas?.clientWidth || 1, h = canvas?.clientHeight || 1, long = Math.max(w, h) / Math.min(w, h), q = Math.PI / 720;
+        const fov = Math.min(WIDE, Math.atan(Math.tan(WIDEST * q) / long) / q);
+        // Tipped so the horizon runs across the lower part, with a little of the sky below it.
+        return { alt: Math.min(40, fov * 0.3), az: m ? m.az : sky.place.lat < 0 ? 0 : 180, fov };
       }
       const s = sky.sights.find((x) => x.id === chosen);
       // Low things are shown with the ground under them, so "low down in the east" can be seen to be so.
@@ -223,11 +227,11 @@ registerModule(
         let last = JSON.stringify(cfg());
         const off = state?.subscribe?.(() => { const s = JSON.stringify(cfg()); if (s !== last) { last = s; turn(); arm(); } });
         if (typeof off === 'function') offs.push(off);
-        if (typeof ResizeObserver === 'function') { sizes = new ResizeObserver(() => paint()); sizes.observe(canvas); }
+        if (typeof ResizeObserver === 'function') { sizes = new ResizeObserver(() => { if (sky && !swing) cam = aim(); paint(); }); sizes.observe(canvas); }
         turnTimer = setInterval(() => { if (!hidden) turn(); }, TURN_MS);
         arm();
       },
-      onResize() { paint(); },
+      onResize() { if (sky && !swing) cam = aim(); paint(); },
       onHide() { hidden = true; stopSwing(); if (sky) cam = aim(); arm(); },
       onShow() { hidden = false; turn(); arm(); },
       destroy() {

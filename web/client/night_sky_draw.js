@@ -8,6 +8,7 @@ import { STARS, LINES } from './night_sky_stars.js';
 
 const R = Math.PI / 180;
 const INK = '#070b1c';
+const VEIL = 'rgba(38,58,66,.62)';                  // over what the ground hides: a different color from the sky, and stars still show through
 const vec = (alt, az) => [Math.cos(alt * R) * Math.sin(az * R), Math.cos(alt * R) * Math.cos(az * R), Math.sin(alt * R)];
 const dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
 
@@ -56,11 +57,19 @@ function moon(c, x, y, r, lit, sunward, north) {
   c.restore();
 }
 
-function word(c, text, x, y, size, w, h, color = '#f4f6ff') {
+// `taken`: the boxes of the words already there. A word that would land on one moves down a line or two, and is left out if that is no
+// better, unless it `stays`. Two planets can stand close together, and near the horizon they meet the names of the directions.
+function word(c, text, x, y, size, w, h, color = '#f4f6ff', taken = [], stays = true) {
   c.font = `700 ${size}px system-ui, sans-serif`;
   c.textAlign = 'center';
   const half = c.measureText(text).width / 2 + 6;
   x = Math.max(half, Math.min(w - half, x)); y = Math.max(size + 4, Math.min(h - 6, y));
+  const box = (at) => ({ l: x - half, r: x + half, t: at - size, b: at + size * 0.25 });
+  const free = (q) => q.b <= h && !taken.some((o) => q.l < o.r && q.r > o.l && q.t < o.b && q.b > o.t);
+  const at = [y, y + size * 1.2, y + size * 2.4].find((v) => free(box(v)));
+  if (at === undefined && !stays) return;
+  y = at ?? y;
+  taken.push(box(y));
   c.lineWidth = Math.max(3, size / 4); c.strokeStyle = INK; c.strokeText(text, x, y);
   c.fillStyle = color; c.fillText(text, x, y);
 }
@@ -95,17 +104,17 @@ export function draw(c, scene, view) {
     }
   }
   STARS.forEach((s, i) => {
-    if (scene.stars[i].alt < -1 || !inside(pts[i])) return;
+    if (!inside(pts[i])) return;
     c.fillStyle = starColor(s.bv);
     c.globalAlpha = Math.min(1, 0.45 + (4.8 - s.mag) * 0.2);
     disc(c, pts[i][0], pts[i][1], Math.max(0.7, (5 - s.mag) * 0.78) * size);
   });
   c.globalAlpha = 1;
 
-  const label = Math.max(15, small / 21);
+  const label = Math.max(15, small / 21), names = [];
   for (const b of scene.bodies) {
     const p = to(b.alt, b.az), on = b.id === scene.chosen;
-    if (b.alt < 3 || !inside(p)) continue;                   // behind the hills
+    if (!inside(p)) continue;
     let r;
     if (b.id === 'moon') {
       r = small * (on ? 0.1 : 0.045);
@@ -119,24 +128,33 @@ export function draw(c, scene, view) {
       disc(c, p[0], p[1], r);
       if (b.id === 'saturn' && on) { c.strokeStyle = '#d9c48a'; c.lineWidth = r * 0.28; c.beginPath(); c.ellipse(p[0], p[1], r * 2, r * 0.6, -0.35, 0, 7); c.stroke(); }
     }
-    word(c, b.name.replace(/^The m/, 'M'), p[0], p[1] + r * 1.5 + label, label * (on ? 1.1 : 0.85), w, h);
+    // Written last, over the ground, the one being shown first. What the ground hides is named more quietly.
+    names[on ? 'unshift' : 'push']([b.name.replace(/^The m/, 'M'), p[0], p[1] + r * 1.5 + label, label * (on ? 1.1 : 0.85), w, h, b.alt < 0 ? '#b9c4e6' : undefined]);
   }
 
-  // The ground: low hills, and which way is which.
-  const edge = [];
-  for (let a = -120; a <= 120; a += 3) {
-    const az = view.az + a;
-    const p = to(1.6 + Math.sin(az * 2 * R) * 0.9 + Math.sin(az * 7 * R) * 0.6, az);
-    if (p[2] > -0.5) edge.push(p);
+  // THE HORIZON, AND THE SKY UNDER IT (2026-12-25). Black hills used to fill the bottom of the picture. Mike: "maybe it could even just
+  // extend and show, like, what you wouldn't see ... have, like, a horizon line". So everything is drawn all the way round, and what the
+  // ground is hiding just now lies under a veil: seen, and plainly not the part to look for outside.
+  const edge = [], taken = [];
+  for (let a = -150; a <= 150; a += 3) {
+    const p = to(0, view.az + a);
+    if (p[2] > -0.7) edge.push(p);
   }
   if (edge.some((p) => p[1] < h + 5 && p[0] > 0 && p[0] < w)) {
-    c.fillStyle = '#04060f';
-    c.beginPath(); c.moveTo(-5 * w, h * 4);
-    for (const p of edge) c.lineTo(p[0], p[1]);
-    c.lineTo(6 * w, h * 4); c.fill();
+    const path = () => { c.beginPath(); edge.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); };
+    path();
+    c.lineTo(Math.max(6 * w, edge[edge.length - 1][0]), h * 4); c.lineTo(Math.min(-5 * w, edge[0][0]), h * 4); c.closePath();
+    c.fillStyle = VEIL; c.fill();
+    path();
+    c.strokeStyle = '#ffd678'; c.lineWidth = Math.max(2, small / 220); c.stroke();
     COMPASS.forEach((name, i) => {
       const p = to(0, i * 45), s = Math.max(14, small / 24);
-      if (p[2] > 0 && p[0] > s && p[0] < w - s && p[1] < h) word(c, name, p[0], p[1] + s * 1.3, s, w, h, '#ffd678');
+      if (p[2] > 0 && p[0] > s && p[0] < w - s && p[1] < h) word(c, name, p[0], p[1] + s * 1.3, s, w, h, '#ffd678', taken);
     });
+    // What the line is, once, where there is room under it for the words.
+    const mid = to(0, view.az), s = Math.max(14, small / 28);
+    if (h - mid[1] > s * 4.2) word(c, 'Below the horizon', w / 2, Math.min(h - s, mid[1] + s * 3.6), s, w, h, '#b9c4e6', taken, false);
   }
+  const picked = scene.bodies.some((b) => b.id === scene.chosen);
+  names.forEach((n, i) => word(c, ...n, taken, picked && i === 0));
 }
