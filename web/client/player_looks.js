@@ -30,3 +30,5 @@ export function lookFace(id) {
   if (!drawn.has(id)) drawn.set(id, renderFigure(LOOKS_MAP.get(id).figure, { crop: 'head', size: '100%', title: '' }));
   return drawn.get(id);
 }
+/** The whole of them standing, as SVG filling its box; '' for nobody. */
+export const lookBody = (id) => (LOOKS_MAP.has(id) ? renderFigure(LOOKS_MAP.get(id).figure, { crop: 'tall', size: '100%', title: '' }) : '');

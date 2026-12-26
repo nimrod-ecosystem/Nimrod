@@ -884,6 +884,9 @@ export const MODULE_VERBS = {
   escape_room:   { select: 'escape_room/select', launch: 'escape_room/select', next: 'escape_room/next', prev: 'escape_room/prev',
                    left: 'escape_room/left', right: 'escape_room/right', back: 'escape_room/back', pause: 'escape_room/pause',
                    play: 'escape_room/resume' },
+  // Brick Adventure (row 2.803): a turn walks its buttons, a press presses the lit one.
+  brick_adventure: { select: 'brick_adventure/select', launch: 'brick_adventure/select', next: 'brick_adventure/next', prev: 'brick_adventure/prev',
+                     back: 'brick_adventure/back' },
   // Postcard Express (row 2.767): next / prev move the light, select sends the train.
   postcard_train: { next: 'postcard_train/next', prev: 'postcard_train/prev', select: 'postcard_train/select', launch: 'postcard_train/launch' },
   // quick_change (game jam, 2026-12-24): a quiz_view game, as whoswho. Before the curtain opens a press only says "ready".

@@ -1411,6 +1411,17 @@ export const CATALOG = [
     why: 'One switch can play: a highlight steps from switch to switch and a press flips the lit one. Nothing is lost by '
       + 'waiting or by a wrong flip, a hint comes after two quiet passes, and it rests when nobody presses.',
   },
+  // row 2.803 (2026-12-25): a small adventure on brick boards with levels.
+  {
+    type: 'brick_adventure',
+    stage: 'beta',
+    group: 'practice',
+    use: 'answer',
+    lead: 'A small adventure on brick boards with steps and levels: play it with fights, without, or as just a story.',
+    needs: 'Nothing. The boards, the people and the sounds are built in.',
+    why: 'Every move is a button with words, so a mouse, a finger, a voice or one switch can play. One to four take turns, as their own avatar or '
+      + 'a ready-made character. There is no timer, nobody can lose, and it can be put down and gone on with.',
+  },
   // row 2.786 (2026-12-25): the first escape room.
   {
     type: 'escape_room',

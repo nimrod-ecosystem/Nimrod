@@ -221,6 +221,7 @@ export const SUITES = [
   // row 2.786 (2026-12-25): Escape room, and the puzzle format it reads.
   'escape_quest',
   'escape_room',
+  'brick_adventure',
   // row 2.767 (2026-12-24): Postcard Express, from the game jam.
   'postcard_train',
   // Game jam (2026-12-24): Quick change (what changed behind the curtain?).

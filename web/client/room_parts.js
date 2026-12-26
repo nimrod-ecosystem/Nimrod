@@ -287,7 +287,13 @@ FURNITURE.brickStar = { label: 'Brick star', on: 'wall', box: [120, 120], color:
   svg: (c) => STAR_ROWS.flatMap((row, y) => row.flatMap((x, i) => (i % 2 ? [] : Array.from({ length: row[i + 1] }, (_, n) => x + n)))
     .map((x) => `<rect x="${5 + x * 10}" y="${5 + y * 10}" width="10" height="10" fill="${c}" stroke="${mix(c, '#000', 70)}" stroke-width="1"/>`
       + `<circle cx="${10 + x * 10}" cy="${10 + y * 10}" r="3" fill="${mix(c, '#fff', 70)}"/>`)).join('') };
-export const EARNED_PIECES = Object.freeze(['relayTrack', 'brickStar']);
+// For reaching an ending in Brick Adventure: the bell from the tower, small enough for a wall.
+FURNITURE.hillBell = { label: 'Hill bell', on: 'wall', box: [90, 110], color: '#d9a62e',
+  svg: (c) => { const dark = mix(c, '#000', 60);
+    return `<path d="M22 8H78" stroke="#8a6040" stroke-width="8" stroke-linecap="round"/><path d="M50 8V22" stroke="${dark}" stroke-width="5"/>`
+      + `<path d="M50 18Q72 20 74 52Q76 70 90 80H10Q24 70 26 52Q28 20 50 18Z" fill="${c}" stroke="${dark}" stroke-width="2.5" stroke-linejoin="round"/><path d="M18 74H82" stroke="${dark}" stroke-width="2.5"/>`
+      + `<path d="M38 30Q33 42 33 56" fill="none" stroke="${mix(c, '#fff', 55)}" stroke-width="4" stroke-linecap="round"/><circle cx="50" cy="88" r="7" fill="${dark}"/>`; } };
+export const EARNED_PIECES = Object.freeze(['relayTrack', 'brickStar', 'hillBell']);
 
 // The piece list, grouped: the drawn pieces by kind (Design's room-add-ons groups), then each world's own pieces
 // in Design's order (KIT_WORLDS: every world, then Nimrod, Fall, Winter, Halloween, Christmas, Steampunk).

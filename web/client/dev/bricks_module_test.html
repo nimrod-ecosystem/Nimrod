@@ -170,8 +170,9 @@ try {
     const m = getManifest(BRICKS_TYPE);
     check('registered as "Bricks", on the new core', m && m.title === 'Bricks' && m.core === 'new');
     const cat = CATALOG.filter((c) => c.type === BRICKS_TYPE);
+    // A brick's part is named by its size (brick_40x40x120_v1); a game may be called brick_something.
     check('*** the catalog has exactly one Bricks entry, and none per part ***', cat.length === 1
-      && !CATALOG.some((c) => /^(brick_|bracket_|plate_|modl_)/.test(c.type)), J(cat));
+      && !CATALOG.some((c) => /^(brick_\d|bracket_|plate_|modl_)/.test(c.type)), J(cat));
     const its = libraryItems({ manifests: listManifests() });
     const in3d = its.filter((i) => (i.cats || []).includes('3d'));
     check('*** the library’s 3D chip holds one thing: the Bricks module ***', in3d.length === 1 && in3d[0].key === 'module:bricks' && in3d[0].placeable,
