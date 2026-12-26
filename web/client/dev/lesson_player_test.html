@@ -422,6 +422,19 @@ try {
     check('*** a thing Design has drawn (a coin) is shown as Design\'s picture, three of them; one not drawn yet (a cat) as a dot with its name ***',
       coins.querySelectorAll('.lp-obj.lp-pic svg').length === 3 && !coins.querySelector('.lp-obj small')
         && cats.querySelectorAll('.lp-obj i').length === 2 && cats.querySelector('.lp-obj small')?.textContent === 'cat', coins.innerHTML.slice(0, 200));
+    // (2026-12-26) A chart's row and the results table's small bar had one class name, and the table's rule won: every chart was
+    // squeezed to 11 pixels a row, its names cut in half and its bars and numbers out of sight. Measured, at a phone's width.
+    {
+      const box = document.createElement('div'); box.style.cssText = 'width:340px';
+      box.innerHTML = showHTML({ kind: 'chart', chart: 'c' }, { charts: [{ id: 'c', kind: 'bar', title: 'Years', rows: [{ label: 'Smoke alarm (10 years from the date it was made)', value: 10 }, { label: 'CO alarm', value: 5 }] }] });
+      document.body.append(box);
+      const rows = [...box.querySelectorAll('.lp-bars [role="row"]')].map((r) => { const [name, , num] = r.children, bar = r.querySelector('b'), R = r.getBoundingClientRect();
+        const inside = (e) => { const q = e.getBoundingClientRect(); return q.height > 0 && q.top >= R.top - 1 && q.bottom <= R.bottom + 1 && q.right <= R.right + 1; };
+        return { name: inside(name), num: inside(num), bar: Math.round(bar.offsetWidth), cut: r.scrollHeight > r.clientHeight + 1 }; });
+      check('*** a chart shows its names whole, its bars and its numbers, the longer bar for the bigger number ***',
+        rows.length === 2 && rows.every((r) => r.name && r.num && !r.cut) && rows[0].bar > rows[1].bar && rows[1].bar > 20, J(rows));
+      box.remove();
+    }
     check('*** the end of a class offers the next class, by name ***', !!c.q('[data-lp-act="nextclass"]') && /Next: class 2/.test(c.box.textContent) && /Next is class 2/.test(c.said.at(-1)));
     // (2026-11-04, proposal_lesson_voice_clips) EVERY LINE THE PANEL SAID IS ONE `spokenLines` LISTS, word for word: a
     // tool making recordings ahead of time reads that list, so a line it lacks would be one that never gets a recording.
@@ -776,7 +789,7 @@ try {
     check('"only the questions" is answering, not taking it: no finish noted', !R.lessonsTaken(annRow(), 'person:ann')[0]?.finished);
     w.q('[data-lp-act="record"]').click();
     check('*** "Lessons taken": a table, a row for the lesson, its share right as words beside the bar ***', !!w.q('table.lp-rec')
-      && w.box.querySelectorAll('tr[data-lp-rec]').length === 1 && / of /.test(w.q('tr[data-lp-rec]').textContent) && !!w.q('.lp-bar i'));
+      && w.box.querySelectorAll('tr[data-lp-rec]').length === 1 && / of /.test(w.q('tr[data-lp-rec]').textContent) && !!w.q('.lp-rec-bar i'));
     w.q('[data-lp-act="rec:name:bo"]').click();
     check('...with a button for each person taking it, showing theirs', w.q('[data-lp-act="rec:name:bo"]')?.getAttribute('aria-pressed') === 'true');
     w.q('[data-lp-act="recclose"]').click();
