@@ -420,6 +420,7 @@ const CSS = `
 .lp-cite{font-size:.85rem;color:var(--text-muted,var(--text))}
 .lp-ask{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}
 .lp-ask button,.lp-nav button{min-height:56px;min-width:88px;padding:8px 18px;border-radius:12px;border:2px solid var(--border,currentColor);background:var(--surface,transparent);color:var(--text);font:inherit;font-size:clamp(1.1rem,4cqw,1.8rem);cursor:pointer}
+.lp-ask .wg-btn{white-space:normal;max-width:100%;overflow-wrap:anywhere;line-height:1.25}
 .lp-ask button[data-lit],.lp-nav button[data-lit]{outline:4px solid var(--scan-ring,var(--focus,var(--accent,currentColor)));outline-offset:2px}
 .lp-ask button.lp-right{border-color:var(--accent,currentColor)}
 .lp-said{font-size:clamp(1rem,3cqw,1.4rem)}

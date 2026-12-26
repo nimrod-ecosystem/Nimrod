@@ -435,6 +435,23 @@ try {
         rows.length === 2 && rows.every((r) => r.name && r.num && !r.cut) && rows[0].bar > rows[1].bar && rows[1].bar > 20, J(rows));
       box.remove();
     }
+    // (2026-12-26) The answers wear the word games' button, whose words stay on one line: a long answer ran off both sides
+    // of a phone. Measured with the site's own stylesheet on, at a phone's width; the word games' button is left as it is.
+    {
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../modules.css';
+      await new Promise((r) => { css.onload = r; css.onerror = r; document.head.append(css); });
+      const box = document.createElement('div'); box.style.cssText = 'width:340px';
+      const long = 'Move the person somewhere cooler if you safely can, put cool, wet cloths on them, and give nothing to drink.';
+      box.innerHTML = `<div class="lp-ask wg-btns"><button type="button" class="wg-btn" data-lit>${long}</button><button type="button" class="wg-btn">Wrap them.</button></div><div class="wg-btns"><button type="button" class="wg-btn">${long}</button></div>`;
+      document.body.append(box);
+      const [a, b, game] = box.querySelectorAll('button'), B = box.getBoundingClientRect(), A = a.getBoundingClientRect();
+      check('*** a long answer wraps inside a phone\'s width, whole, with the switch\'s ring round all of it ***',
+        A.left >= B.left - 1 && A.right <= B.right + 1 && a.scrollWidth <= a.clientWidth + 1 && a.scrollHeight <= a.clientHeight + 1
+          && A.height > b.getBoundingClientRect().height && parseFloat(getComputedStyle(a).outlineWidth) >= 3,
+        J([Math.round(A.width), Math.round(A.height), a.scrollWidth, a.clientWidth, getComputedStyle(a).outlineWidth]));
+      check('...and the word games\' own buttons still keep to one line', getComputedStyle(game).whiteSpace === 'nowrap');
+      box.remove(); css.remove();
+    }
     check('*** the end of a class offers the next class, by name ***', !!c.q('[data-lp-act="nextclass"]') && /Next: class 2/.test(c.box.textContent) && /Next is class 2/.test(c.said.at(-1)));
     // (2026-11-04, proposal_lesson_voice_clips) EVERY LINE THE PANEL SAID IS ONE `spokenLines` LISTS, word for word: a
     // tool making recordings ahead of time reads that list, so a line it lacks would be one that never gets a recording.
