@@ -27,6 +27,7 @@ import { SPEECH_OPEN_TOPIC } from '../input_speech.js';
 import { createVoiceOpen } from '../voice_open.js';
 import { JAM_GAMES, VOTES_KEY, RESULTS_URL, keptOf, withVote, countWords, byRound, inJam, jamWords } from '../jam_games.js';
 import { CATALOG } from '../modules_catalog.js';
+import { makerOf, makersIn, makerWords, madeBy } from '../makers.js';
 
 const out = document.getElementById('results');
 let passed = 0, failed = 0;
@@ -126,6 +127,28 @@ try {
   const by = f.$('[data-jam-by]'); by.value = 'Ladle'; by.dispatchEvent(new Event('change', { bubbles: true }));
   check('*** picked from the list of makers ***', J(seen(f)) === '["soup"]' && [...by.options].length === 5, J(seen(f)));
   f.inst.destroy();
+  // A MAKER'S NAME OPENS THEIR YEARBOOK ENTRY.
+  check('*** everybody who made something in the jam has an entry: a picture and their own quote ***', JAM_GAMES.every((g) => { const m = makerOf(g.by); return m?.quote && /<svg/.test(m.picture()); }),
+    JAM_GAMES.filter((g) => !makerOf(g.by)).map((g) => g.by).join());
+  check('a name with no entry stays plain words, with no button', makerOf('Ladle') === null && !a.$('[data-maker]') && makersIn(GAMES).length === 0);
+  const y = await open(spare(), { games: JAM_GAMES });
+  const ohmly = y.$('[data-game="indoor_weather"] [data-maker]');
+  check('hovering a name shows the quote', ohmly.title.includes(makerOf('Ohmly').quote));
+  ohmly.click();
+  check('*** pressing it opens the entry in place of the list ***', y.$('[data-maker-name="Ohmly"] svg') && y.$('.mk').textContent.includes(makerOf('Ohmly').quote) && !y.$('[data-game]').offsetHeight && y.inst.impl.__probe().meeting === 'Ohmly');
+  y.$('[data-maker-act="open"]').click();
+  check('...with what they made, and a button to open it', J(y.went) === '["/modules.html?m=indoor_weather&from=game_jam"]');
+  y.$('[data-maker-act="back"]').click();
+  check('...and back to the list', !y.$('.mk') && y.$('[data-game]').offsetHeight > 0);
+  y.press('select');
+  check('*** one switch: Meet the makers is the first stop, and the names on the cards are none ***', y.$('.is-scan')?.textContent === 'Meet the makers' && y.$$('[data-game] [data-maker]').every((b) => b.hasAttribute('data-walk-skip')), y.$('.is-scan')?.textContent);
+  y.press('select');
+  const firstUp = y.inst.impl.__probe().meeting;
+  check('...and it opens the first of them', firstUp === makersIn()[0], firstUp);
+  y.$('[data-maker-act="next"]').click();
+  check('...then the next', y.inst.impl.__probe().meeting === makersIn()[1]);
+  check('read aloud: the name, the quote and what they made', makerWords('Tally').startsWith('Tally. ') && madeBy('Tally').every((g) => makerWords('Tally').includes(g.title)));
+  y.inst.destroy();
   check('*** the jam’s own are known by name and maker; another module is not one of them ***', JAM_GAMES.every((g) => inJam(g.type) && jamWords(g.type).includes(g.by)) && !inJam('clock') && jamWords('clock') === '');
 
   const b = await open(spare(), { personId: null });

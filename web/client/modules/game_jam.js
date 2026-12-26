@@ -12,6 +12,9 @@
 // THE COUNTS SHOW ONCE THIS PERSON HAS A FAVORITE, so nobody's first choice follows the others'. Numbers only, never who
 // (web/server/game_jam.py). It can be changed whenever they like; taking the last one back hides the counts again.
 //
+// A MAKER'S NAME OPENS THEIR YEARBOOK ENTRY (makers.js). The names are for a pointer; a switch, which would have a third stop on every
+// card for them, has one button at the top, Meet the makers, that goes through them all.
+//
 // Nothing here waits on anybody: left alone it is a list.
 
 import { registerModule } from '../module.js';
@@ -20,6 +23,7 @@ import { createState } from '../state.js';
 import { createControlWalk, bindWalk } from '../control_walk.js';
 import { SPEECH_OPEN_TOPIC } from '../input_speech.js';
 import { sortFilter, searchBoxHTML, selectHTML, ensureSortFilterCss } from '../sort_filter.js';
+import { makerOf, makersIn, makerHTML, makerWords, MAKER_CSS } from '../makers.js';
 import { JAM_GAMES, VOTES_KEY, RESULTS_URL, keptOf, withVote, countWords, byRound } from '../jam_games.js';
 
 export const GAME_JAM_TYPE = 'game_jam';
@@ -37,6 +41,11 @@ const STYLE = `
 .gj-game{display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:12px;background:var(--surface);border:1px solid var(--border)}
 .gj-game b{font-size:1.1rem}
 .gj-by,.gj-count{color:var(--text-muted);font-size:.95rem}
+.gj-by button{font:inherit;color:inherit;background:none;border:0;padding:10px 4px;margin:-10px -4px;text-decoration:underline;cursor:pointer}
+.gj-by button:focus-visible{outline:3px solid var(--focus,currentColor)}
+.gj-root .mk-acts button{min-height:48px}
+.gj-root .mk-acts button.is-scan,.gj-meet.is-scan{outline:3px solid var(--scan-ring,var(--highlight));outline-offset:2px}
+.gj-meet{min-height:44px;margin:0 0 12px}
 .gj-line{flex:1}
 .gj-acts{display:flex;gap:8px;margin-top:6px}
 .gj-acts button{flex:1;min-height:44px;padding:6px 10px;border-radius:10px;border:1px solid var(--border);background:var(--surface-raised,var(--surface));color:var(--text);font:inherit;cursor:pointer}
@@ -64,6 +73,7 @@ registerModule(
       return h?.personStateURL ? createState({ url: h.personStateURL(page.personId, VOTES_KEY), user: h.user, push: h.push }) : null;
     }
     let query = '', maker = 'any', nothing = false, first = new Set();     // what is searched for; the favorites as the list opened
+    let list = null, card = null, meeting = '', at = 0, lastSaid = null;     // the list; the entry over it, whose it is, and where the list was
     let root = null, walk = null, row = null, ready = false, results = null, gone = false, note = '';
     const offs = [];
 
@@ -89,9 +99,10 @@ registerModule(
       // The search is for a keyboard and is not a stop for a switch, as everywhere it is used. One or two things need no search.
       const tools = games.length < 3 ? '' : `<div class="sf-tools gj-tools">${searchBoxHTML({ attr: 'data-jam-q data-walk-skip', label: 'Search by name or maker', placeholder: 'Search by name or maker', value: query })}${
         selectHTML({ attr: 'data-jam-by data-walk-skip', label: 'Made by', options: [{ id: 'any', label: 'Made by anyone' }, ...makers.map((m) => ({ id: m, label: `Made by ${m}` }))], value: maker })}</div>`;
-      root.innerHTML = `<h3>Game jam</h3><p class="gj-note" data-note role="status"></p>${tools}
+      const byWords = (g) => { const m = makerOf(g.by); return m ? `by <button type="button" data-walk-skip data-maker="${esc(g.by)}" title="“${esc(m.quote)}”">${esc(g.by)}</button>` : `by ${esc(g.by)}`; };
+      list.innerHTML = `<h3>Game jam</h3><p class="gj-note" data-note role="status"></p>${tools}${makersIn(games).length ? `<button type="button" class="n-btn gj-meet" data-maker="${esc(makersIn(games)[0])}">Meet the makers</button>` : ''}
         ${byRound(inOrder).map((r, _, all) => `${all.length > 1 ? `<h4>${esc(r.title)}</h4>` : ''}<ul class="gj-list" data-round="${r.round}">${r.games.map((g) => `<li class="gj-game" data-game="${esc(g.type)}">
-          <b>${esc(g.title)}</b><span class="gj-by">by ${esc(g.by)}</span><span class="gj-line">${esc(g.line)}</span>
+          <b>${esc(g.title)}</b><span class="gj-by">${byWords(g)}</span><span class="gj-line">${esc(g.line)}</span>
           <span class="gj-count" data-count></span>
           <span class="gj-acts"><button type="button" data-play="${esc(g.type)}" data-help="${r.open} ${esc(g.title)}">${r.open}</button>
           <button type="button" data-keep="${esc(g.type)}" aria-pressed="false" data-help="Make ${esc(g.title)} a favorite"></button></span></li>`).join('')}</ul>`).join('')}`;
@@ -129,6 +140,24 @@ registerModule(
       }
     }
 
+    /** The yearbook entry, in place of the list. '' goes back, to where the list was. */
+    function meet(name) {
+      if (name && !meeting) at = root.scrollTop;
+      meeting = makerOf(name) ? name : '';
+      list.hidden = !!meeting; card.hidden = !meeting;
+      card.innerHTML = meeting ? makerHTML(meeting, { games, more: makersIn(games).length > 1, open: (g) => byRound([g])[0]?.open || 'Open' }) : '';
+      root.scrollTop = meeting ? 0 : at;
+    }
+    function makerAct(b) {
+      const act = b.dataset.makerAct;
+      if (act === 'back') meet('');
+      else if (act === 'open') play(b.dataset.v);
+      else if (act === 'next') { const all = makersIn(games); meet(all[(all.indexOf(meeting) + 1) % all.length]); }
+      else if (act === 'say') {
+        try { if (lastSaid != null) ctx.output?.cancel?.(lastSaid); lastSaid = ctx.output?.say?.(makerWords(meeting, games), { source: GAME_JAM_TYPE }) ?? null; }
+        catch (err) { console.error('game jam: say', err); }
+      }
+    }
     function play(type) {
       let taken = false;
       try { bus?.publish?.(SPEECH_OPEN_TOPIC, { module: type, place: 'full', source: GAME_JAM_TYPE, backTo: 'Game jam', claim: () => { taken = true; } }); }
@@ -152,16 +181,20 @@ registerModule(
     const onClick = (e) => {
       const b = e.target.closest?.('button');
       if (!b || b.disabled) return;
-      if (b.dataset.play) play(b.dataset.play);
+      if (b.dataset.makerAct) makerAct(b);
+      else if (b.dataset.maker) meet(b.dataset.maker);
+      else if (b.dataset.play) play(b.dataset.play);
       else if (b.dataset.keep) vote(b.dataset.keep);
     };
 
     return {
       async init() {
         const style = doc.createElement('style');
-        style.textContent = STYLE;
+        style.textContent = STYLE + MAKER_CSS;
         root = doc.createElement('div');
         root.className = 'gj-root';
+        list = doc.createElement('div'); card = doc.createElement('div'); card.hidden = true;
+        root.append(list, card);
         mount.append(style, root);
         root.addEventListener('click', onClick);
         root.addEventListener('input', (e) => { if (e.target.matches?.('[data-jam-q]')) { query = e.target.value; narrow(); } });
@@ -186,12 +219,13 @@ registerModule(
       destroy() {
         gone = true;
         for (const off of offs.splice(0)) { try { off(); } catch { /* gone */ } }
+        try { if (lastSaid != null) ctx.output?.cancel?.(lastSaid); } catch { /* gone */ }
         try { walk?.destroy(); } catch { /* gone */ }
         try { row?.destroy?.(); } catch { /* gone */ }
         mount.innerHTML = '';
         root = null;
       },
-      __probe: () => ({ ready, results, kept: [...kept()], note: root?.querySelector('[data-note]')?.textContent || '' }),
+      __probe: () => ({ meeting, ready, results, kept: [...kept()], note: root?.querySelector('[data-note]')?.textContent || '' }),
     };
   },
 );
