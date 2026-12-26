@@ -25,7 +25,7 @@
 <script type="module">
 import { PLACES, knownPlaces, lookAt, whenWords, sayWords, placesFor, after, viewSvg, greetingAt, partWords, JUMPS } from '../hello_places.js';
 import { FACTS } from '../hello_facts.js';
-import { nearLon, spot, unpack, mapColors, MAP_STYLES } from '../world_map.js';
+import { nearLon, spot, unpack, mapColors, MAP_STYLES, loadLand } from '../world_map.js';
 import { TYPE, SETTINGS, DEFAULTS, VERBS, VOICE, canDraw } from '../modules/hello_window.js';
 import { getManifest, mountModule } from '../module.js';
 import { createBus } from '../bus.js';
@@ -170,6 +170,8 @@ try {
   a.state.set({ showFact: true });
 
   section('on the map');
+  // The coastline first (2026-12-26): without it three of the four styles look alike, and a busy computer takes longer than a guessed wait.
+  await loadLand();
   a.btn('map').click(); await new Promise((r) => setTimeout(r, 400));
   const mapped = () => a.p().map, here = () => by(a.p().at);
   check('*** the map opens where the window was, on this town, the whole world on it ***', !a.q('.hw-map').hidden && !!a.q('.hw-map canvas') && mapped().level === 0 && Math.abs(mapped().look.lon - here().lon) < 0.01);
