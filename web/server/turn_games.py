@@ -24,7 +24,6 @@ it may, while the other is still reading the scores.
 from __future__ import annotations
 
 import random
-import re
 
 GAMES = {"word_hands": "Word Hands"}
 
@@ -41,8 +40,6 @@ DECK = {"a": 9, "b": 2, "c": 3, "d": 4, "e": 12, "f": 2, "g": 3, "h": 3, "i": 8,
         "n": 6, "o": 8, "p": 3, "q": 1, "r": 6, "s": 5, "t": 6, "u": 4, "v": 1, "w": 2, "x": 1, "y": 3, "z": 1}
 FIRST_HAND = 3
 LAST_HAND = 10
-WORD_MAX = LAST_HAND + 1    # a whole hand, and the one card that is two letters (Qu)
-DOUBTS_MAX = 200           # far more than two people would argue about; stops a changed page from filling the row
 POINTS_MAX = 99            # two digits, as the page's own "what each letter is worth" reads (word_hands.js readPoints)
 
 
@@ -179,27 +176,6 @@ def _count(g: dict, rand: random.Random) -> None:
         g.update(deck=[], phase="over")
 
 
-def doubt(g: dict, side: int, word) -> None:
-    """Say that a word should not count, or take that back (Mike, 2026-12-26: a contest button for a word the game accepted).
-    It is out when BOTH have said so; the page leaves it out from then on (client/word_hands_friend.js `agreedOut`). Points
-    already counted stay. Not a turn: either may, whoever's turn it is, for as long as the game is going."""
-    if not isinstance(word, str) or not re.fullmatch("[a-z]{2,%d}" % WORD_MAX, word):
-        raise Refused("That word did not arrive. Try again.")
-    doubts = g.setdefault("doubts", {})
-    said = set(doubts.get(word, [])) ^ {side}
-    if said:
-        if word not in doubts and len(doubts) >= DOUBTS_MAX:
-            raise Refused("That is as many words as one game can keep a note of.")
-        doubts[word] = sorted(said)
-    else:
-        doubts.pop(word, None)
-
-
-def agreed_out(g: dict) -> dict:
-    """The words both said should not count, for the next game between the same two."""
-    return {w: s for w, s in g.get("doubts", {}).items() if len(s) == 2}
-
-
 def whose(g: dict) -> int | None:
     """Whose turn it is, or None once the game is over."""
     return None if g["phase"] == "over" else g["turn"]
@@ -222,6 +198,5 @@ def view(g: dict, side: int) -> dict:
     return {"round": g["round"], "sizes": g["sizes"], "points": g["points"], "phase": g["phase"],
             "turn": flip(whose(g)), "out": flip(g["out"]), "hand": me["hand"], "top": g["pile"][-1] if g["pile"] else None,
             "deck_left": len(g["deck"]), "players": [seen(me), seen(them)],
-            "doubts": [{"word": w, "by": "both" if len(s) == 2 else "me" if side in s else "them"} for w, s in g.get("doubts", {}).items()],
             "rounds": [{"out": flip(r["out"]), "hands": _turned(r["hands"], side), "did": _turned(r["did"], side)}
                        if r else None for r in g["rounds"]]}

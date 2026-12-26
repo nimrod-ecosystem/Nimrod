@@ -117,13 +117,13 @@ export function isWord(word, { two = true, wordLevel = DEFAULT_WORD_LEVEL } = {}
 }
 
 /** The common words up to a tier and a length, ready for `bestWords`. One word for each set of letters, the commonest.
- *  `skip`: words taken out of these games (word_contest.js), so nobody plays them. `wide`: the word builder's accept list as well, about 30,000 ordinary words (SCOWL's size 50 and below). */
-export function vocabulary({ tier = 2, longest = 8, two = true, wide = false, wordLevel = DEFAULT_WORD_LEVEL, skip = [] } = {}) {
+ *  `wide`: the word builder's accept list as well, about 30,000 ordinary words (SCOWL's size 50 and below). */
+export function vocabulary({ tier = 2, longest = 8, two = true, wide = false, wordLevel = DEFAULT_WORD_LEVEL } = {}) {
   const words = Object.keys(TIER).filter((w) => TIER[w] <= tier && w.length <= longest)
     .sort((a, b) => TIER[a] - TIER[b] || a.localeCompare(b));
   const byCards = new Map();
   for (const w of [...(two ? TWO_LETTER : []), ...words, ...(wide ? ACCEPT.filter((x) => x.length <= longest) : [])]) {
-    const faces = heldBack(w, wordLevel) || skip.includes(w) ? null : facesOf(w);
+    const faces = heldBack(w, wordLevel) ? null : facesOf(w);
     if (!faces) continue;
     const key = faces.slice().sort().join('');
     if (!byCards.has(key)) byCards.set(key, { word: w, key });

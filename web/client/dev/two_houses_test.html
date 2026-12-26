@@ -289,48 +289,6 @@ section('*** out in one press, no card taken first ***');
   s.inst.destroy(); box2.remove();
 }
 
-section('*** a word that should not count: both have to say so (Mike, 2026-12-26) ***');
-{
-  const sent = [], hand = [{ id: 1, f: 'c' }, { id: 2, f: 'a' }, { id: 3, f: 't' }];
-  const seat = (cards) => ({ total: 0, turns: 0, did: null, cards });
-  let now = { id: 'g1', game: 'word_hands', version: 1, ended: null, with: { id: 'x', name: 'Robin' }, round: 0, sizes: [3, 4], points: pts, phase: 'take', turn: 0,
-    out: null, hand, top: { id: 9, f: 'r' }, deck_left: 50, players: [seat(3), seat(3)], rounds: [], doubts: [] };
-  const fetchImpl = async (url, o = {}) => {
-    if (o.method === 'POST' && /move$/.test(url)) {
-      const m = JSON.parse(o.body); sent.push(m);
-      const by = now.doubts.find((d) => d.word === m.word)?.by;
-      now = { ...now, version: now.version + 1, doubts: by === 'me' ? [] : [{ word: m.word, by: !by ? 'me' : by === 'them' ? 'both' : 'them' }] };
-      return { ok: true, status: 200, json: async () => now };
-    }
-    return { ok: true, status: 200, json: async () => ({ games: [now], people: [], chats: [], why: '' }) };
-  };
-  const box3 = document.createElement('div'); box3.id = 'doubt'; box3.style.cssText = 'width:900px;height:600px'; document.body.append(box3);
-  const open = () => mount('doubt', PAT, { state: fakeState({ friend: 'g1', friends: { g1: {} } }), extra: { fetchImpl, siteNews: null } });
-  let s = open();
-  await until(() => s.p().g?.phase === 'take');
-  for (const id of [1, 2, 3]) s.click(`c:${id}`);
-  s.click('word');
-  s.el.querySelector('.wh-what').click();
-  await until(() => s.el.querySelector('[data-key="drop:cat"]'));
-  s.click('drop:cat');
-  await until(() => sent.length === 1 && !s.p().g.sending && /will be asked/.test(text(s)));
-  check('*** one alone says so: the site is told, and the word still counts ***', sent[0].do === 'doubt' && sent[0].word === 'cat' && R.me(s.p().g).words.length === 1 && /Robin will be asked/.test(text(s)), text(s));
-  s.inst.destroy();
-  now = { ...now, doubts: [{ word: 'cat', by: 'them' }] };
-  s = open();
-  await until(() => s.p().g?.phase === 'take');
-  for (const id of [1, 2, 3]) s.click(`c:${id}`);
-  s.click('word');
-  check('*** the other sees who says so, and can agree ***', /Robin: CAT should not count. Agree/.test(s.el.querySelector('[data-key="drop:cat"]')?.textContent || ''), s.p().items.join());
-  s.click('drop:cat');
-  await until(() => /both say/.test(text(s)));
-  check('*** both: it is out, and its cards are a pile again ***', R.me(s.p().g).words.length === 0 && R.me(s.p().g).groups.length === 1 && s.p().items.every((k) => k !== 'outtop'), text(s));
-  s.click('g:0'); s.click('word');
-  check('spelled again, it says the two agreed, and either can let it count again', /agreed that CAT does not count/.test(text(s)) && /Count CAT again/.test(s.el.querySelector('[data-key="drop:cat"]')?.textContent || ''), text(s));
-  check('it is not taken out of games played alone', !(s.state.get().stats?.out || []).length);
-  s.inst.destroy(); box3.remove();
-}
-
 section('leaving, coming back, and ending early');
 a.click('leave');
 check('a finished game, looked at, is not offered again; a new one is', a.p().g === null && !a.p().items.some((k) => k.startsWith('v:')) && a.p().items.includes(`p:${me[SAM]}`), a.p().items.join());

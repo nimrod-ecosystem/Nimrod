@@ -15,18 +15,11 @@
 // CLAUDE CAN BE ASKED FOR ONE WORD, under 'local' too, by a button of its own that says it uses AI credit (`claudeIfReady`):
 // the press is the yes to that one paid call. It is offered only where the free one is not to be had, or did not answer.
 //
+// NOT THE OTHER WAY ROUND. A button to take out a word the game accepted was made and taken away on the same day (2026-12-26): what
+// prompted it was abbreviations, which are off the list now (tools/word_hands_list.py), and with two players it was one more thing to
+// agree on. Words taken out with it (`stats.out`) count again: nothing reads that.
+//
 // AN AI THAT IS NOT THERE STOPS NOTHING. The game goes on while it is asked, and with no answer the person playing decides.
-
-// THE OTHER WAY ROUND: "THAT SHOULD NOT COUNT" (Mike, 2026-12-26: "there should be like a contest button ... especially for one
-// player ... well, maybe for two"). A word the game accepted can be taken out, from the box that says what it means. Nobody is asked.
-//   ON YOUR OWN, or against the computer: it is out of your games from then on, the computer's words too. Kept beside the words you
-//     counted (`stats.out`). Spelling it again offers to count it again, so a slip is one press to put right.
-//   WITH SOMEBODY: it is out once BOTH say so (server/turn_games.py `doubt`), because one alone could take a word out as the other
-//     goes out on it. Either can take their own say back.
-// POINTS ALREADY COUNTED STAY. A round is over when it is counted.
-// `{ w, out: false }` and not a missing row: kept_stats.js keeps the words of both copies, so a row removed would come back.
-export const outWords = (stats) => (Array.isArray(stats?.out) ? stats.out : []).filter((k) => k?.out === true && typeof k.w === 'string').map((k) => k.w);
-export const withOut = (stats, w, out) => ({ ...stats, out: [...(Array.isArray(stats?.out) ? stats.out : []).filter((k) => k?.w !== w), { w, out }] });
 
 import { deviceAI, accountAI, isLocalAddress } from './nimrod_ai.js';
 import { deviceKindOf } from './private_network.js';
