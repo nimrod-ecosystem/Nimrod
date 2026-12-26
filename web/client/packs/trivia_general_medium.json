@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "General trivia (medium)",
- "description": "99 medium questions about a broad mix of everyday knowledge that fits none of the other categories. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "124 medium questions about a broad mix of everyday knowledge that fits none of the other categories. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1790,6 +1790,456 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Panama_hat",
     "title": "Panama hat, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At five o'clock one Sunday morning in September 1967, what did drivers in Sweden have to start doing?",
+   "answers": [
+    "Driving on the right",
+    "Wearing a seat belt",
+    "Using headlights by day",
+    "Paying to use highways"
+   ],
+   "correct": "Driving on the right",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Sweden's neighbors Norway and Finland already drove on the right. Swedish voters had turned the idea down in 1955, but parliament approved it in 1963.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dagen_H",
+    "title": "Dagen H"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A Japanese daruma doll is sold unfinished. What does the owner do to it when setting a goal?",
+   "answers": [
+    "Paint in one eye",
+    "Tie on a red ribbon",
+    "Write a name on its back",
+    "Give it a paper hat"
+   ],
+   "correct": "Paint in one eye",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The doll is often sold with both eyes blank. The second eye is filled in once the goal has been reached.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Daruma_doll",
+    "title": "Daruma doll"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The wireless technology Bluetooth takes its name from the nickname of what kind of person?",
+   "answers": [
+    "A Scandinavian king",
+    "A Caribbean pirate",
+    "An Arctic explorer",
+    "A blues musician"
+   ],
+   "correct": "A Scandinavian king",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Harald \"Bluetooth\" Gormsson was known for uniting Denmark and Norway in 958, and for a dead tooth that was a dark blue and gray color. The technology was meant to unite computers and cell phones.",
+   "source": {
+    "url": "https://www.bluetooth.com/about-us/bluetooth-origin/",
+    "title": "Origin of the Bluetooth Name"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Icelandic folklore, a giant cat prowls the snowy countryside at Christmas. Whom is it said to eat?",
+   "answers": [
+    "People with no new clothes",
+    "Children who stay up late",
+    "Travelers who are out alone",
+    "Families who feed no birds"
+   ],
+   "correct": "People with no new clothes",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The tale of the Yule Cat gave farm workers a reason to finish processing the autumn wool before Christmas. Those who did were rewarded with new clothes.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Yule_cat",
+    "title": "Yule cat"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which British institution has been nicknamed the \"Old Lady of Threadneedle Street\" since a cartoon of 1797?",
+   "answers": [
+    "The Bank of England",
+    "The Royal Mail",
+    "The British Museum",
+    "The Royal Opera House"
+   ],
+   "correct": "The Bank of England",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The cartoon by James Gillray showed Prime Minister William Pitt the Younger courting the bank, when what he really wanted was its gold.",
+   "source": {
+    "url": "https://www.bankofengland.co.uk/explainers/who-is-the-old-lady-of-threadneedle-street",
+    "title": "Who is the Old Lady of Threadneedle Street?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The chemist who discovered Teflon by accident had been assigned to work on a different kind of product. What was it?",
+   "answers": [
+    "Gases for refrigerators",
+    "Rubber for car tires",
+    "Paints for warships",
+    "Fibers for stockings"
+   ],
+   "correct": "Gases for refrigerators",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Roy Plunkett opened a gas cylinder that seemed to be empty and found a white powder inside with very low friction. Teflon pots and pans came years later.",
+   "source": {
+    "url": "https://www.sciencehistory.org/education/scientific-biographies/roy-j-plunkett/",
+    "title": "Roy J. Plunkett"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Late each autumn, families and neighbors across South Korea get together for an event called kimjang. What do they do?",
+   "answers": [
+    "Make kimchi for the winter",
+    "Repair the village roofs",
+    "Fly kites over the rice fields",
+    "Sweep the graves of ancestors"
+   ],
+   "correct": "Make kimchi for the winter",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The work is spread over the whole year. Families get seafood for salting in spring, buy sea salt in summer, and dry red chili peppers in late summer.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/kimjang-making-and-sharing-kimchi-in-the-republic-of-korea-00881",
+    "title": "Kimjang, making and sharing kimchi in the Republic of Korea"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Italy, an old woman called the Befana brings children gifts in January. In one legend, why did she not join the Wise Men when they asked her?",
+   "answers": [
+    "She was busy with housework",
+    "She was afraid of the camels",
+    "She had no gift to bring",
+    "She did not believe their story"
+   ],
+   "correct": "She was busy with housework",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "She soon regretted it and set out alone, and the legend says she is still searching for the baby Jesus. She arrives on the night of January 5.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/La_Befana",
+    "title": "Befana"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word \"dollar\" goes back to a silver coin named after the Bohemian town of Joachimsthal. What does the \"thal\" part mean?",
+   "answers": [
+    "Valley",
+    "Silver",
+    "Castle",
+    "Market"
+   ],
+   "correct": "Valley",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The full name means the valley of Saint Joachim. The coin was called the Joachimsthaler, and people shortened that to thaler.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Dollar",
+    "title": "Dollar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The flag of the Philippines normally flies with its blue stripe on top. What does it mean when the red stripe is on top instead?",
+   "answers": [
+    "The country is at war",
+    "A president has died",
+    "A typhoon is on the way",
+    "It is Independence Day"
+   ],
+   "correct": "The country is at war",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Turning the flag upside down is all it takes to change the message. The three stars on it stand for the main island groups, Luzon, the Visayas, and Mindanao.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Flag_of_the_Philippines",
+    "title": "Flag of the Philippines"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For the Durga Puja festival in Kolkata, India, artists spend months shaping clay figures of the goddess. What happens to the figures on the last day?",
+   "answers": [
+    "They are put into the river",
+    "They are buried in the fields",
+    "They are given to newlyweds",
+    "They are sold to raise money"
+   ],
+   "correct": "They are put into the river",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The clay is unfired and comes from the Ganges in the first place, so the figures go back to the water their clay came from.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/durga-puja-in-kolkata-00703",
+    "title": "Durga Puja in Kolkata"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Polish city of Krakow is known for its handmade Christmas nativity scenes. What surrounds the holy family in them?",
+   "answers": [
+    "Models of the city's own buildings",
+    "Hundreds of painted eggshells",
+    "A forest of tiny fir trees",
+    "A fleet of wooden sailing ships"
+   ],
+   "correct": "Models of the city's own buildings",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The scenes are called szopka. Makers show their new ones on the main square on the first Thursday of December.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/nativity-scene-szopka-tradition-in-krakow-01362",
+    "title": "Nativity scene (szopka) tradition in Krakow"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In northern Croatia, a decorated heart bearing a couple's names and wedding date is a traditional wedding item. What is the heart made of?",
+   "answers": [
+    "Gingerbread",
+    "Beeswax",
+    "Blown glass",
+    "Red velvet"
+   ],
+   "correct": "Gingerbread",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The dough is pressed into molds, baked, dried, and painted with edible colors. Some makers add pictures, small mirrors, and verses.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/gingerbread-craft-from-northern-croatia-00356",
+    "title": "Gingerbread craft from Northern Croatia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The inventor of Bakelite, an early plastic, was looking for a substitute for shellac. Where did natural shellac come from?",
+   "answers": [
+    "Insects",
+    "Seaweed",
+    "Whales",
+    "Pine trees"
+   ],
+   "correct": "Insects",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Natural shellac came from lac insects in Asia. Bakelite went on to find many uses in the car and radio industries.",
+   "source": {
+    "url": "https://www.sciencehistory.org/education/scientific-biographies/leo-hendrik-baekeland/",
+    "title": "Leo Hendrik Baekeland"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1923, American inventor Garrett Morgan patented a traffic signal with a third position besides stop and go. What did it do?",
+   "answers": [
+    "Halted traffic in every direction",
+    "Let fire engines go first",
+    "Told drivers to turn left",
+    "Counted the passing cars"
+   ],
+   "correct": "Halted traffic in every direction",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The pause came before any one direction was told to go. Morgan also patented a safety hood that was a forerunner of the gas mask.",
+   "source": {
+    "url": "https://www.invent.org/inductees/garrett-morgan",
+    "title": "Garrett Morgan"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1871, Margaret Knight won a court fight and a patent for a machine she had designed. Which everyday item did it make?",
+   "answers": [
+    "Flat-bottomed paper bags",
+    "Hooks and eyes for dresses",
+    "Wooden clothespins",
+    "Friction matches"
+   ],
+   "correct": "Flat-bottomed paper bags",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "A man who tried to steal her design argued that she could not possibly understand such a machine. She won by showing her original blueprints.",
+   "source": {
+    "url": "https://www.invent.org/inductees/margaret-e-knight",
+    "title": "Margaret E. Knight"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Josephine Cochran invented the first practical dishwasher in the 1800s. Besides the boredom of the job, what bothered her about washing dishes by hand?",
+   "answers": [
+    "The china got chipped",
+    "The water was too dirty",
+    "The soap hurt her skin",
+    "The silver lost its shine"
+   ],
+   "correct": "The china got chipped",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "She said that if nobody else was going to invent a dishwashing machine, she would do it herself. Her first customers were businesses such as hotels and large restaurants.",
+   "source": {
+    "url": "https://www.invent.org/inductees/josephine-garis-cochran",
+    "title": "Josephine Garis Cochran"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Willis Carrier's first scientific air conditioning system was not built to keep people comfortable. What kind of business in Brooklyn was it made for?",
+   "answers": [
+    "A printing plant",
+    "A chocolate factory",
+    "A flower market",
+    "A cotton mill"
+   ],
+   "correct": "A printing plant",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The system controlled both temperature and humidity. It was installed about a year after he graduated from Cornell in 1901.",
+   "source": {
+    "url": "https://www.invent.org/inductees/willis-haviland-carrier",
+    "title": "Willis Haviland Carrier"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before he built his famous ice-smoothing machine, what did Frank Zamboni and his brothers make and sell?",
+   "answers": [
+    "Blocks of ice",
+    "Hockey skates",
+    "Farm tractors",
+    "Snow shovels"
+   ],
+   "correct": "Blocks of ice",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Refrigeration was killing the block ice trade, so they opened an ice rink in 1940. Smoothing the rink took five people about an hour and a half, until his 1949 machine did it in fifteen minutes.",
+   "source": {
+    "url": "https://www.invent.org/inductees/frank-j-zamboni",
+    "title": "Frank J. Zamboni"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The world's first postage stamp, the Penny Black, was replaced by a red one after less than a year. What was wrong with the black one?",
+   "answers": [
+    "Cancellation marks hardly showed on it",
+    "Its ink came off on people's fingers",
+    "Queen Victoria disliked her portrait",
+    "The glue on its back would not stick"
+   ],
+   "correct": "Cancellation marks hardly showed on it",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Post offices canceled the stamps in red ink, which was hard to see on black and easy to remove, so stamps could be used again. With a red stamp they could cancel in black.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Penny_Black",
+    "title": "Penny Black"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Hungary's currency, the forint, is named after which Italian city?",
+   "answers": [
+    "Florence",
+    "Ferrara",
+    "Verona",
+    "Turin"
+   ],
+   "correct": "Florence",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Florence minted gold coins called fiorino d'oro from 1252. Hungary used its own gold currency of that name from 1325.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Forint",
+    "title": "Hungarian forint"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The insurance market Lloyd's of London keeps a bell from a sunken ship. By tradition, what did it mean when the bell was rung twice?",
+   "answers": [
+    "An overdue ship had returned",
+    "A ship had been lost at sea",
+    "A new king had been crowned",
+    "The day's trading had ended"
+   ],
+   "correct": "An overdue ship had returned",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "One ring meant bad news, the loss of a ship. The Lutine Bell was recovered from a wreck in 1858. It was last rung for a returning ship in 1989.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lutine_Bell",
+    "title": "Lutine Bell"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Mongolia's Naadam festival, held every July, is built around three traditional games. Which of these is not one of the three?",
+   "answers": [
+    "Fencing",
+    "Archery",
+    "Wrestling",
+    "Horse racing"
+   ],
+   "correct": "Fencing",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The games are closely tied to the nomadic way of life on the steppe. The festival also features overtone singing and the horsehead fiddle.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/naadam-mongolian-traditional-festival-00395",
+    "title": "Naadam, Mongolian traditional festival"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In parts of Cambodia, Korea, the Philippines, and Vietnam, villages hold ritual games of tug-of-war. What are they traditionally meant to bring?",
+   "answers": [
+    "A good harvest",
+    "A happy marriage",
+    "Victory in battle",
+    "Safety at sea"
+   ],
+   "correct": "A good harvest",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "Many of the games mark the start of a new farming cycle. They are deliberately not competitive, so winning or losing matters little.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/tugging-rituals-and-games-01080",
+    "title": "Tugging rituals and games"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Japanese electronics company Sharp got its name from an early product invented by its founder. What was it?",
+   "answers": [
+    "A mechanical pencil",
+    "A safety razor",
+    "A kitchen knife",
+    "A sewing needle"
+   ],
+   "correct": "A mechanical pencil",
+   "difficulty": "medium",
+   "category": "General",
+   "explain": "The founder was Tokuji Hayakawa. By 1924 he had turned to making radios, but the company kept the name of his pencil.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Mechanical_pencil",
+    "title": "Mechanical pencil"
    },
    "ai_written": true
   }

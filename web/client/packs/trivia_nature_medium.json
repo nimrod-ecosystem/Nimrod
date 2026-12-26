@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Nature trivia (medium)",
- "description": "100 medium questions about animals, plants, weather, ecosystems. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "125 medium questions about animals, plants, weather, ecosystems. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1808,6 +1808,457 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Sphagnum",
     "title": "Sphagnum, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The male satin bowerbird of Australia decorates his courtship bower with parrot feathers, bottle tops, and clothespins. Which color does he favor?",
+   "answers": [
+    "Blue",
+    "Red",
+    "Yellow",
+    "White"
+   ],
+   "correct": "Blue",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The bower is a place for courtship, not a nest. The female builds her own nest in a tree or bush and raises the young alone.",
+   "source": {
+    "url": "https://australian.museum/learn/animals/birds/satin-bowerbird/",
+    "title": "Satin Bowerbird, Australian Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The gelada is a monkey that lives in the high mountains of Ethiopia. What makes up most of its food in the rainy months?",
+   "answers": [
+    "Grass",
+    "Insects",
+    "Tree bark",
+    "Birds' eggs"
+   ],
+   "correct": "Grass",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Geladas eat grass blades in the rainy months and dig up underground stems when it is dry. They sleep on rocky cliffs and come down each morning to feed.",
+   "source": {
+    "url": "https://animaldiversity.org/accounts/Theropithecus_gelada/",
+    "title": "Theropithecus gelada, Animal Diversity Web"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Giant kelp forms towering underwater forests. What kind of living thing is kelp?",
+   "answers": [
+    "A brown alga",
+    "A soft coral",
+    "A sea fern",
+    "A flowering plant"
+   ],
+   "correct": "A brown alga",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Kelp likes cold water rich in nutrients. In ideal conditions it can grow up to 18 inches in a day.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/facts/kelp.html",
+    "title": "What is a kelp forest?, NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which clever New Zealand parrot lives in the mountains and has been known to turn on water taps and move road cones?",
+   "answers": [
+    "Kea",
+    "Galah",
+    "Lorikeet",
+    "Cockatiel"
+   ],
+   "correct": "Kea",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Kea are very curious and good at solving problems. Some have even set off traps in order to steal the bait.",
+   "source": {
+    "url": "https://www.doc.govt.nz/nature/native-animals/birds/birds-a-z/kea/",
+    "title": "Kea, New Zealand Department of Conservation"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "An atoll is a ring of coral around a lagoon. What usually stood in the middle when the reef began to grow?",
+   "answers": [
+    "A volcanic island",
+    "A giant iceberg",
+    "A meteorite crater",
+    "A bank of river mud"
+   ],
+   "correct": "A volcanic island",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The reef first grows around the shore of the island. As the island slowly sinks out of sight, the coral keeps growing and leaves a ring.",
+   "source": {
+    "url": "https://oceanservice.noaa.gov/education/tutorial_corals/coral04_reefs.html",
+    "title": "How Do Coral Reefs Form?, NOAA National Ocean Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The male proboscis monkey of Borneo has a huge, drooping nose. What does the nose help him do?",
+   "answers": [
+    "Boost the sound of his calls",
+    "Breathe while underwater",
+    "Crack open hard nuts",
+    "Dig for roots in the mud"
+   ],
+   "correct": "Boost the sound of his calls",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The big nose works as a resonator for his voice. These monkeys are also strong swimmers that leap from the trees into the water.",
+   "source": {
+    "url": "https://animaldiversity.org/accounts/Nasalis_larvatus/",
+    "title": "Nasalis larvatus, Animal Diversity Web"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The star-nosed mole has a ring of fleshy tentacles around its nostrils. What do they do while the mole is digging?",
+   "answers": [
+    "Keep soil out of its nose",
+    "Scoop the soil backward",
+    "Glow to light the tunnel",
+    "Spray scent on the walls"
+   ],
+   "correct": "Keep soil out of its nose",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The mole holds the tentacles forward over its nostrils as it burrows. Its eyes may be useful only for telling light from dark.",
+   "source": {
+    "url": "https://animaldiversity.org/accounts/Condylura_cristata/",
+    "title": "Condylura cristata, Animal Diversity Web"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why does the thick ice of a glacier often look blue?",
+   "answers": [
+    "Ice absorbs red light",
+    "Ice reflects the sky",
+    "Algae live inside it",
+    "It contains copper dust"
+   ],
+   "correct": "Ice absorbs red light",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The red part of white light is soaked up while blue light passes through and is scattered. The farther light travels in the ice, the bluer it looks.",
+   "source": {
+    "url": "https://www.usgs.gov/faqs/why-glacier-ice-blue",
+    "title": "Why is glacier ice blue?, U.S. Geological Survey"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The vicuña of the high Andes has extremely fine wool. How did villagers in Inca times collect it?",
+   "answers": [
+    "They caught, sheared, and freed wild ones",
+    "They bred tame herds in stone pens near towns",
+    "They gathered tufts that had caught on bushes",
+    "They traded for it with people of the coast"
+   ],
+   "correct": "They caught, sheared, and freed wild ones",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The roundups were held only from time to time. Vicuñas live in dry grasslands more than 3,000 meters above sea level.",
+   "source": {
+    "url": "https://animaldiversity.org/accounts/Vicugna_vicugna/",
+    "title": "Vicugna vicugna, Animal Diversity Web"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The numbat is a small, striped marsupial of Western Australia. What does it live on almost entirely?",
+   "answers": [
+    "Termites",
+    "Earthworms",
+    "Nectar",
+    "Fallen fruit"
+   ],
+   "correct": "Termites",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The numbat is unusual among marsupials because it is active only in the daytime. The female also has no true pouch.",
+   "source": {
+    "url": "https://animaldiversity.org/accounts/Myrmecobius_fasciatus/",
+    "title": "Myrmecobius fasciatus, Animal Diversity Web"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which sea animal has been called a mermaid by sailors, and belongs to an order named after the sirens of legend?",
+   "answers": [
+    "Dugong",
+    "Walrus",
+    "Beluga",
+    "Sea lion"
+   ],
+   "correct": "Dugong",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The order is called Sirenia. Dugongs are nicknamed sea cows, but they are more closely related to elephants than to cows.",
+   "source": {
+    "url": "https://animaldiversity.org/accounts/Dugong_dugon/",
+    "title": "Dugong dugon, Animal Diversity Web"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Utah's Bryce Canyon is famous for tall, thin spires of rock called hoodoos. What does most to pry the rock apart?",
+   "answers": [
+    "Water freezing in cracks",
+    "Tree roots growing down",
+    "Small, frequent earthquakes",
+    "Lava pushing from below"
+   ],
+   "correct": "Water freezing in cracks",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Water seeps into the cracks, freezes, and expands, which is called ice wedging. The rock breaks down into walls, then windows, and then single hoodoos.",
+   "source": {
+    "url": "https://www.nps.gov/brca/learn/nature/hoodoos.htm",
+    "title": "Hoodoos, Bryce Canyon National Park"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the giant anteater of Central and South America often use its big, bushy tail for?",
+   "answers": [
+    "As a blanket",
+    "As a fishing lure",
+    "As a fat store",
+    "As a climbing hook"
+   ],
+   "correct": "As a blanket",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The tail also makes a good sunshade. The giant anteater has no teeth, and it walks on its fists to keep its claws sharp.",
+   "source": {
+    "url": "https://animals.sandiegozoo.org/animals/giant-anteater",
+    "title": "Giant Anteater, San Diego Zoo Animals"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What was unusual about the male thylacine, the extinct animal also known as the Tasmanian tiger?",
+   "answers": [
+    "It had a partial pouch",
+    "It had webbed back feet",
+    "It had a venomous bite",
+    "It had no outer ears"
+   ],
+   "correct": "It had a partial pouch",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The thylacine was a large meat-eating marsupial, not a tiger or a wolf. The male's pouch opened toward the back.",
+   "source": {
+    "url": "https://australian.museum/learn/animals/mammals/thylacine/",
+    "title": "The Thylacine, Australian Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The common swift belongs to a genus called Apus. What does that name, taken from Greek, mean?",
+   "answers": [
+    "Without feet",
+    "Always awake",
+    "Arrow of the sky",
+    "Child of the wind"
+   ],
+   "correct": "Without feet",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Ancient people took swifts for swallows that had no feet. The birds do have very short legs, and some stay in the air for about ten months without landing.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Common_swift",
+    "title": "Common swift, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "High in the Andes, sun and dry air carve snow into fields of tall, thin blades called penitentes. What are they named after?",
+   "answers": [
+    "People kneeling in penance",
+    "A family of mountain guides",
+    "The bars of a prison window",
+    "A village at the snow line"
+   ],
+   "correct": "People kneeling in penance",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "A field of them looks like a crowd of kneeling people. Charles Darwin came across them in 1835 while crossing the mountains between Chile and Argentina.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Penitente_(snow_formation)",
+    "title": "Penitente (snow formation), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "On Racetrack Playa in Death Valley, heavy stones slide across a flat, dry lake bed and leave long trails. What moves them?",
+   "answers": [
+    "Thin sheets of drifting ice",
+    "Tiny shakes of the ground",
+    "The pull of magnetic rocks",
+    "Burrowing desert rodents"
+   ],
+   "correct": "Thin sheets of drifting ice",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The ice is only a few millimeters thick. As it starts to melt in a light wind, floating panels push the stones along.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Racetrack_Playa",
+    "title": "Racetrack Playa, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Spanish moss hangs in long gray strands from trees in the American South. What did carmakers use it for in the early 1900s?",
+   "answers": [
+    "Padding the seats",
+    "Filtering the fuel",
+    "Lining the brakes",
+    "Polishing the paint"
+   ],
+   "correct": "Padding the seats",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Spanish moss is not from Spain and is not a moss. It is a bromeliad with no roots that takes in water through its leaves.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Spanish_moss",
+    "title": "Spanish moss, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Weaver ants make nests by joining living leaves together. Where do they get the silk that holds the leaves in place?",
+   "answers": [
+    "From their own larvae",
+    "From old spider webs",
+    "From silkworm cocoons",
+    "From the seeds of trees"
+   ],
+   "correct": "From their own larvae",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Workers carry the larvae to the seams and tap them to make them release silk. Other workers link their bodies into chains to pull the leaves together.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Weaver_ant",
+    "title": "Weaver ant, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Joseph Paxton designed London's Crystal Palace, built of iron and glass. The ribbed leaves of which plant inspired him?",
+   "answers": [
+    "Giant water lily",
+    "Traveler's palm",
+    "Banana plant",
+    "Giant rhubarb"
+   ],
+   "correct": "Giant water lily",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "Paxton was the gardener who first got this Amazon plant to flower in England, in 1849. Its floating leaves can be about 3 meters across.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Victoria_amazonica",
+    "title": "Victoria amazonica, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How does a herd of musk oxen usually respond when it is threatened?",
+   "answers": [
+    "The adults form a ring around the calves",
+    "The herd scatters in every direction at once",
+    "The whole herd lies down flat in the snow",
+    "The oldest bull leads the herd into water"
+   ],
+   "correct": "The adults form a ring around the calves",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The adults stand still and face outward. Musk oxen are named for the strong smell the males give off in the mating season.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Muskox",
+    "title": "Muskox, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Lapis lazuli is a deep blue stone that Renaissance painters prized as a pigment. Which country has been a major source since ancient times?",
+   "answers": [
+    "Afghanistan",
+    "Greece",
+    "Ethiopia",
+    "Japan"
+   ],
+   "correct": "Afghanistan",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The mines are in the northeast of the country. The stone was ground up to make ultramarine for frescoes and oil paintings.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lapis_lazuli",
+    "title": "Lapis lazuli, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Nutmeg is the seed of a tropical tree. Which other spice is made from the red covering around that same seed?",
+   "answers": [
+    "Mace",
+    "Cloves",
+    "Paprika",
+    "Cardamom"
+   ],
+   "correct": "Mace",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "The covering is taken off the seed, flattened, and dried. The tree is native to the Banda Islands of Indonesia.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nutmeg",
+    "title": "Nutmeg, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How can an African lungfish survive for months after its stream has dried up?",
+   "answers": [
+    "It burrows into the mud",
+    "It climbs into wet trees",
+    "It crawls down to the sea",
+    "It hides in animal wells"
+   ],
+   "correct": "It burrows into the mud",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "African lungfish can live out of water for many months. They breathe air with lungs, which supply about 90 percent of their oxygen.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/African_lungfish",
+    "title": "African lungfish, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A Fata Morgana is a mirage that can make castles or land seem to float above the horizon. Which figure from legend is it named after?",
+   "answers": [
+    "Morgan le Fay",
+    "The Lady of the Lake",
+    "Circe",
+    "Baba Yaga"
+   ],
+   "correct": "Morgan le Fay",
+   "difficulty": "medium",
+   "category": "Nature",
+   "explain": "She is a sorceress in the stories of King Arthur, and the name is Italian. The mirage appears when light bends through layers of air at different temperatures.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Fata_Morgana_(mirage)",
+    "title": "Fata Morgana (mirage), Wikipedia"
    },
    "ai_written": true
   }

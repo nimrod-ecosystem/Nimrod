@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "General trivia (easy)",
- "description": "100 easy questions about a broad mix of everyday knowledge that fits none of the other categories. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "122 easy questions about a broad mix of everyday knowledge that fits none of the other categories. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1816,6 +1816,403 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/La_Tomatina",
     "title": "La Tomatina, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The book of Guinness World Records grew out of an idea by the head of the Guinness brewery. What was it meant to settle?",
+   "answers": [
+    "Bets on horse races",
+    "Arguments in pubs",
+    "Disputes at work",
+    "Fights between fans"
+   ],
+   "correct": "Arguments in pubs",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "He and his hosts at a shooting party in Ireland had argued about Europe's fastest game bird, and no reference book could give them the answer.",
+   "source": {
+    "url": "https://www.guinnessworldrecords.com/about-us/our-story",
+    "title": "Our Story, Guinness World Records"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did Michelin, a tire company, start publishing a guide for travelers?",
+   "answers": [
+    "To get people driving more",
+    "To advertise its own hotels",
+    "To raise money for new roads",
+    "To train its delivery drivers"
+   ],
+   "correct": "To get people driving more",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "More driving meant more tires sold. Early guides had maps and told motorists how to change a tire and where to buy fuel.",
+   "source": {
+    "url": "https://guide.michelin.com/us/en/about-us",
+    "title": "About Us, Michelin Guide"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before people blew their noses on them, what were Kleenex tissues first sold for?",
+   "answers": [
+    "Cleaning eyeglasses",
+    "Wrapping sandwiches",
+    "Polishing silverware",
+    "Removing face cream"
+   ],
+   "correct": "Removing face cream",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "They were marketed as a way to take off cold cream. By the 1930s, they were mostly used in place of handkerchiefs, with the slogan \"Don't Carry a Cold in Your Pocket.\"",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kleenex",
+    "title": "Kleenex, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "About how long did it take to build New York's Empire State Building, finished in 1931?",
+   "answers": [
+    "Five years",
+    "Ten years",
+    "One year",
+    "Twenty years"
+   ],
+   "correct": "One year",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "It took a record-breaking one year and 45 days. The frame rose by about four and a half stories a week, and the finished building has 102 stories.",
+   "source": {
+    "url": "https://www.esbnyc.com/about/history",
+    "title": "History, Empire State Building"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Smokey Bear has been on American posters since 1944. What does he ask people to help prevent?",
+   "answers": [
+    "Littering",
+    "Wildfires",
+    "Poaching",
+    "Car crashes"
+   ],
+   "correct": "Wildfires",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "His famous line begins with the words \"Only You.\" A bear cub rescued in New Mexico later became the living symbol of Smokey Bear.",
+   "source": {
+    "url": "https://www.smokeybear.com/en/smokeys-history",
+    "title": "Smokey's History, Smokey Bear"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Seattle's Space Needle opened in 1962 as a showpiece for which event?",
+   "answers": [
+    "A World's Fair",
+    "The Winter Olympics",
+    "A Moon landing",
+    "A royal visit"
+   ],
+   "correct": "A World's Fair",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "It opened on the first day of the fair. The man behind it got the idea from a restaurant on top of a broadcast tower in Stuttgart, Germany.",
+   "source": {
+    "url": "https://www.spaceneedle.com/history",
+    "title": "History, Space Needle"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Whose portrait is on the front of the U.S. $100 bill?",
+   "answers": [
+    "Alexander Hamilton",
+    "Thomas Jefferson",
+    "Ulysses S. Grant",
+    "Benjamin Franklin"
+   ],
+   "correct": "Benjamin Franklin",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The back shows Independence Hall. On the design issued since 2013, a bell inside a copper inkwell turns green when you tilt the bill.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.uscurrency.gov/denominations/100",
+    "title": "$100 Note, U.S. Currency Education Program"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which building appears on the back of the U.S. $5 bill?",
+   "answers": [
+    "The White House",
+    "The U.S. Capitol",
+    "The Lincoln Memorial",
+    "Independence Hall"
+   ],
+   "correct": "The Lincoln Memorial",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "It goes with the portrait on the front, which shows President Lincoln himself.",
+   "source": {
+    "url": "https://www.uscurrency.gov/denominations/5",
+    "title": "$5 Note, U.S. Currency Education Program"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Japan, what does the gate called a torii mark the entrance to?",
+   "answers": [
+    "A public bathhouse",
+    "A Shinto shrine",
+    "A samurai school",
+    "A fish market"
+   ],
+   "correct": "A Shinto shrine",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "A shrine may have one torii or several, in various colors and materials. The shrine is seen as a home of the kami, the Shinto deities.",
+   "source": {
+    "url": "https://www.japan-guide.com/e/e2059.html",
+    "title": "Shinto Shrines, Japan Guide"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why was yellow chosen as the color for school buses in the United States?",
+   "answers": [
+    "Black letters on it are easy to read",
+    "Yellow paint was the cheapest to buy",
+    "It matched the color of school pencils",
+    "Children voted for it in a contest"
+   ],
+   "correct": "Black letters on it are easy to read",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The color was settled at a meeting at Columbia University in 1939. The lettering shows up well even in dim light, and the bus stands out from a distance.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/School_bus_yellow",
+    "title": "School Bus Yellow, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What gift is a person said to receive by kissing the Blarney Stone in Ireland?",
+   "answers": [
+    "A long marriage",
+    "A fine singing voice",
+    "A lucky hand at cards",
+    "A way with words"
+   ],
+   "correct": "A way with words",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "It is also called the Stone of Eloquence, and several legends try to explain how it came to the castle.",
+   "source": {
+    "url": "https://blarneycastle.ie/blarney-stone/",
+    "title": "The Blarney Stone, Blarney Castle"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "When the Hollywood sign went up in 1923, it read \"Hollywoodland.\" What was it advertising?",
+   "answers": [
+    "A movie studio",
+    "An amusement park",
+    "New homes for sale",
+    "A luxury hotel"
+   ],
+   "correct": "New homes for sale",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "It was a $21,000 billboard for a real estate development, put up by the publisher of the Los Angeles Times.",
+   "source": {
+    "url": "https://hollywoodsign.org/history-timeline",
+    "title": "History Timeline, The Hollywood Sign"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before pumpkins became the custom in America, which vegetable did people in Ireland and Scotland carve into jack-o'-lanterns?",
+   "answers": [
+    "Cabbages",
+    "Turnips",
+    "Carrots",
+    "Onions"
+   ],
+   "correct": "Turnips",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The scary faces were put in windows or near doors to frighten away wandering spirits. In England, people used large beets.",
+   "source": {
+    "url": "https://www.history.com/articles/history-of-the-jack-o-lantern-irish-origins",
+    "title": "How Jack O'Lanterns Originated in Irish Myth, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A single snake wound around a staff is a symbol of which profession?",
+   "answers": [
+    "Medicine",
+    "Law",
+    "Banking",
+    "Teaching"
+   ],
+   "correct": "Medicine",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "It is the rod of Asclepius, a Greek god. Harmless snakes were used in healing rituals held in his honor.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rod_of_Asclepius",
+    "title": "Rod of Asclepius, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "According to tradition, what does it mean if the groundhog sees its shadow on Groundhog Day?",
+   "answers": [
+    "An early start to spring",
+    "A long and dry summer",
+    "A good harvest that year",
+    "Six more weeks of winter"
+   ],
+   "correct": "Six more weeks of winter",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "German immigrants brought the custom to Pennsylvania. Back in Germany, the animal they had watched was often a badger.",
+   "source": {
+    "url": "https://www.history.com/articles/groundhog-day-history-and-facts",
+    "title": "Groundhog Day: History and Facts, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Spain, what do people eat at midnight on New Year's Eve, one for each stroke of the clock?",
+   "answers": [
+    "Grapes",
+    "Olives",
+    "Almonds",
+    "Cherries"
+   ],
+   "correct": "Grapes",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The twelve grapes stand for the twelve months ahead, and eating them all is said to bring a year of good luck.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Twelve_Grapes",
+    "title": "Twelve Grapes, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Italian scooter called the Vespa is named after which creature?",
+   "answers": [
+    "A swallow",
+    "A cricket",
+    "A lizard",
+    "A wasp"
+   ],
+   "correct": "A wasp",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "When Enrico Piaggio first saw the prototype, he said it looked like a wasp. It has a wide body, a narrow waist, and steering that looks like antennae.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Vespa",
+    "title": "Vespa, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "One block of Lombard Street in San Francisco is famous for its eight sharp turns. Why was it built that way?",
+   "answers": [
+    "To go around old trees",
+    "To slow down bank robbers",
+    "To make a steep hill easier",
+    "To fit in more houses"
+   ],
+   "correct": "To make a steep hill easier",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The hill was too steep for most vehicles, so the turns were added in 1922. The block is often called the crookedest street in the world.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lombard_Street_(San_Francisco)",
+    "title": "Lombard Street, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the highest number of stars the Michelin Guide gives to a restaurant?",
+   "answers": [
+    "Two",
+    "Three",
+    "Five",
+    "Ten"
+   ],
+   "correct": "Three",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The guide began giving stars for fine dining in 1926, and the scale up to three came in 1931. The guide was free for its first two decades.",
+   "source": {
+    "url": "https://guide.michelin.com/us/en/about-us",
+    "title": "About Us, Michelin Guide"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Spain and much of Latin America, who takes the place of the Tooth Fairy and collects children's lost teeth?",
+   "answers": [
+    "A mouse",
+    "An owl",
+    "A rabbit",
+    "A squirrel"
+   ],
+   "correct": "A mouse",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "He is often called Ratoncito Pérez, and he appeared in a tale written for the young King Alfonso XIII in 1894. France has a little tooth mouse too.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Tooth_fairy",
+    "title": "Tooth Fairy, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What happens to the coins that visitors toss into the Trevi Fountain in Rome?",
+   "answers": [
+    "They are melted for statues",
+    "They are left there forever",
+    "They are given to charity",
+    "They are sold to collectors"
+   ],
+   "correct": "They are given to charity",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The money goes to the Catholic charity Caritas. By custom, you throw the coin with your right hand over your left shoulder, with your back to the water.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Trevi_Fountain",
+    "title": "Trevi Fountain, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Swiss Army wanted a folding knife that could help soldiers look after their rifles and do which other everyday job?",
+   "answers": [
+    "Sharpen pencils",
+    "Open canned food",
+    "Polish their boots",
+    "Cut their hair"
+   ],
+   "correct": "Open canned food",
+   "difficulty": "easy",
+   "category": "General",
+   "explain": "The army's rifle needed a screwdriver to take it apart, so the knife had one of those too. American soldiers later gave us the name Swiss Army knife.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Swiss_Army_knife",
+    "title": "Swiss Army Knife, Wikipedia"
    },
    "ai_written": true
   }

@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Words trivia (easy)",
- "description": "99 easy questions about word meanings, origins, spelling, idioms, grammar. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "124 easy questions about word meanings, origins, spelling, idioms, grammar. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1800,6 +1800,457 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Hawaiian_alphabet",
     "title": "Hawaiian alphabet, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name of the thin pasta 'vermicelli' comes from Italian. What does it literally mean?",
+   "answers": [
+    "Little worms",
+    "Little strings",
+    "Angel's hair",
+    "Thin ribbons"
+   ],
+   "correct": "Little worms",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "It comes from the Italian 'verme', a worm, with an ending that makes it small. The Latin word for worm was 'vermis'.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/vermicelli",
+    "title": "Vermicelli, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which animal has a Spanish name that means 'little armored one'?",
+   "answers": [
+    "Armadillo",
+    "Tortoise",
+    "Pangolin",
+    "Iguana"
+   ],
+   "correct": "Armadillo",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The Spanish word 'armado' means armored, and the ending makes it small. The name fits the bony plates that cover the animal.",
+   "source": {
+    "url": "https://www.ahdictionary.com/word/search.html?q=armadillo",
+    "title": "Armadillo, American Heritage Dictionary"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'siesta' goes back to the Latin for 'sixth hour'. What time of day did the Romans mean by that?",
+   "answers": [
+    "Noon",
+    "Dawn",
+    "Sunset",
+    "Midnight"
+   ],
+   "correct": "Noon",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The Latin phrase was 'sexta hora'. Spanish turned it into the name for a nap in the middle of the day.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/siesta",
+    "title": "Siesta, Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'rhinoceros' comes from Greek. One part means 'nose'. What does the other part mean?",
+   "answers": [
+    "Horn",
+    "Hide",
+    "Beast",
+    "Giant"
+   ],
+   "correct": "Horn",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The Greek word for a horn was 'keras'. The animal is named for the horn or horns on its snout.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rhinoceros",
+    "title": "Rhinoceros, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which food gets its English name from 'ahuacatl', a word in the Nahuatl language of Mexico?",
+   "answers": [
+    "Avocado",
+    "Apricot",
+    "Artichoke",
+    "Almond"
+   ],
+   "correct": "Avocado",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Spanish speakers turned the Nahuatl word into 'aguacate'. The English form was probably influenced by an old Spanish word for a lawyer, 'avocado'.",
+   "source": {
+    "url": "https://www.ahdictionary.com/word/search.html?q=avocado",
+    "title": "Avocado, American Heritage Dictionary"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The name 'Santa Claus' came into English from 'Sinterklaas', a name for Saint Nicholas in which language?",
+   "answers": [
+    "Dutch",
+    "Finnish",
+    "Polish",
+    "Norwegian"
+   ],
+   "correct": "Dutch",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Saint Nicholas was a bishop in Asia Minor who became a patron saint of children. Dutch also gave English the words 'cookie' and 'boss'.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_English_words_of_Dutch_origin",
+    "title": "List of English words of Dutch origin, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'dollar' goes back to silver coins made in a mining town called Joachimsthal. Which country is that town in today?",
+   "answers": [
+    "Czech Republic",
+    "The Netherlands",
+    "Switzerland",
+    "Denmark"
+   ],
+   "correct": "Czech Republic",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The coin was called a Joachimsthaler, which was cut down to 'thaler' and later became 'dollar'. The town is now known as Jáchymov.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/J%C3%A1chymov",
+    "title": "Jáchymov, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The coffee called 'cappuccino' was named for the color of what?",
+   "answers": [
+    "A friar's robe",
+    "A roasted chestnut",
+    "A clay roof tile",
+    "A racehorse's coat"
+   ],
+   "correct": "A friar's robe",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The drink's color reminded people of the habit worn by Capuchin friars. The friars themselves were named for their long pointed hoods.",
+   "source": {
+    "url": "https://www.ahdictionary.com/word/search.html?q=cappuccino",
+    "title": "Cappuccino, American Heritage Dictionary"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Sputnik was the first artificial satellite. What does its Russian name mean?",
+   "answers": [
+    "Fellow traveler",
+    "Shining star",
+    "Bright future",
+    "Flying messenger"
+   ],
+   "correct": "Fellow traveler",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The word is built from Russian parts meaning 'together' and 'path'. A satellite is a fellow traveler of the Earth.",
+   "source": {
+    "url": "https://www.ahdictionary.com/word/search.html?q=sputnik",
+    "title": "Sputnik, American Heritage Dictionary"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "'OK' appeared in 1839 as a joke in Boston, where newspapers liked to use silly initials. Which badly spelled phrase did it stand for?",
+   "answers": [
+    "All correct",
+    "Old king",
+    "Only kidding",
+    "Out of cash"
+   ],
+   "correct": "All correct",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The joke was that neither the O nor the K was right. It caught on in politics too, because President Martin Van Buren was nicknamed Old Kinderhook after his hometown.",
+   "source": {
+    "url": "https://www.ahdictionary.com/word/search.html?q=ok",
+    "title": "OK, American Heritage Dictionary"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word for a 'tattoo' on the skin came into English from the languages of which part of the world?",
+   "answers": [
+    "Polynesia",
+    "Scandinavia",
+    "West Africa",
+    "Central America"
+   ],
+   "correct": "Polynesia",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "It comes from the Tahitian word 'tatau' and similar words on other Pacific islands. The military drum signal called a tattoo is a separate word, from Dutch.",
+   "source": {
+    "url": "https://www.ahdictionary.com/word/search.html?q=tattoo",
+    "title": "Tattoo, American Heritage Dictionary"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The color name 'khaki' came into English from Urdu, which took it from Persian. What did the Persian word 'khak' mean?",
+   "answers": [
+    "Dust",
+    "Camel",
+    "Straw",
+    "Leather"
+   ],
+   "correct": "Dust",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The full word meant 'dusty', which suits the dull, earthy color. It was first recorded in English between 1855 and 1860.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/khaki",
+    "title": "Khaki, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The first 'Mentor' was a character in an ancient Greek poem, where he watched over the family of which hero?",
+   "answers": [
+    "Odysseus",
+    "Achilles",
+    "Hercules",
+    "Jason"
+   ],
+   "correct": "Odysseus",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "In Homer's Odyssey, Mentor looked after young Telemachus while his father was away at the Trojan War. His name now means any wise guide.",
+   "answerKind": "character",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/mentor",
+    "title": "Mentor, Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the Japanese word 'karate' mean?",
+   "answers": [
+    "Empty hand",
+    "Swift kick",
+    "Iron fist",
+    "Calm mind"
+   ],
+   "correct": "Empty hand",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "In Japanese, 'kara' means empty and 'te' means hand. The word came into English around the early 1950s.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/karate",
+    "title": "Karate, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'lunatic' comes from an old belief that people's minds were disturbed by what?",
+   "answers": [
+    "The moon",
+    "The wind",
+    "The sea",
+    "The heat"
+   ],
+   "correct": "The moon",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "'Luna' means moon. The word first described someone who was thought to be affected by its changing phases.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/lunatic",
+    "title": "Lunatic, Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'volcano' comes from the name of which Roman god?",
+   "answers": [
+    "Vulcan",
+    "Neptune",
+    "Pluto",
+    "Mercury"
+   ],
+   "correct": "Vulcan",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Vulcan was the Roman god of fire. The Romans believed he had a forge inside Mount Etna, in Italy.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/volcano",
+    "title": "Volcano, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which language gave English the word 'smorgasbord'?",
+   "answers": [
+    "Swedish",
+    "German",
+    "Dutch",
+    "Hungarian"
+   ],
+   "correct": "Swedish",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "In Swedish, 'smörgås' is a slice of bread and butter or a sandwich, and 'bord' is a table. In English it can also mean a wide variety of anything.",
+   "source": {
+    "url": "https://www.dictionary.com/browse/smorgasbord",
+    "title": "Smorgasbord, Dictionary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The word 'cereal' comes from Ceres, a Roman goddess. What was she the goddess of?",
+   "answers": [
+    "Agriculture",
+    "Wisdom",
+    "The hunt",
+    "The hearth"
+   ],
+   "correct": "Agriculture",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The word first described anything to do with edible grain. Only later did it come to mean something you pour into a bowl.",
+   "source": {
+    "url": "https://www.vocabulary.com/dictionary/cereal",
+    "title": "Cereal, Vocabulary.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The phrase 'sour grapes' comes from one of Aesop's fables. Which animal decided that the grapes it could not reach were not worth having?",
+   "answers": [
+    "A fox",
+    "A crow",
+    "A bear",
+    "A monkey"
+   ],
+   "correct": "A fox",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Rather than admit he had failed, the fox said the grapes were not ripe. We now use the phrase when someone runs down a thing they could not get.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Fox_and_the_Grapes",
+    "title": "The Fox and the Grapes, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is the last letter of the Greek alphabet?",
+   "answers": [
+    "Omega",
+    "Sigma",
+    "Zeta",
+    "Delta"
+   ],
+   "correct": "Omega",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The Greek alphabet has 24 letters and runs from alpha to omega. It has been used to write Greek for more than 2,700 years.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Greek_alphabet",
+    "title": "Greek alphabet, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In which direction is Hebrew written?",
+   "answers": [
+    "Right to left",
+    "Left to right",
+    "Top to bottom",
+    "Bottom to top"
+   ],
+   "correct": "Right to left",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The Hebrew alphabet has 22 letters. It makes no difference between capital and small letters.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Hebrew_alphabet",
+    "title": "Hebrew alphabet, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "An artist's 'easel' gets its name from the Dutch word for which hardworking animal?",
+   "answers": [
+    "Donkey",
+    "Ox",
+    "Sheepdog",
+    "Camel"
+   ],
+   "correct": "Donkey",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The Dutch word 'ezel' still means both a donkey and an easel. The full name for the stand means 'painter's donkey'.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/List_of_English_words_of_Dutch_origin",
+    "title": "List of English words of Dutch origin, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "English speakers say 'when pigs fly' about something that will never happen. The French say it will happen when hens have what?",
+   "answers": [
+    "Teeth",
+    "Horns",
+    "Shoes",
+    "Whiskers"
+   ],
+   "correct": "Teeth",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Other languages have their own versions. Finns say 'when cows fly', and Russians wait for a crayfish to whistle on a mountain.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/When_pigs_fly",
+    "title": "When pigs fly, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What do the two Chinese words in 'feng shui' literally mean?",
+   "answers": [
+    "Wind and water",
+    "Sun and moon",
+    "Peace and order",
+    "House and garden"
+   ],
+   "correct": "Wind and water",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "Feng shui began in ancient China. It holds that landscapes and water direct the flow of a life energy called qi.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Feng_shui",
+    "title": "Feng shui, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A popular but false story says that the word 'kangaroo' was really an Aboriginal phrase. What was the phrase supposed to mean?",
+   "answers": [
+    "I don't understand",
+    "Please go away",
+    "Look over there",
+    "It jumps very high"
+   ],
+   "correct": "I don't understand",
+   "difficulty": "easy",
+   "category": "Words",
+   "explain": "The word really comes from 'gangurru', a name for a kind of kangaroo in the Guugu Yimithirr language of Australia. A linguist later confirmed it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Kangaroo",
+    "title": "Kangaroo, Wikipedia"
    },
    "ai_written": true
   }

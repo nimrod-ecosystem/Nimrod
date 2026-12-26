@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Art trivia (medium)",
- "description": "99 medium questions about visual art: painters, sculptors, famous works, movements, techniques, museums. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "124 medium questions about visual art: painters, sculptors, famous works, movements, techniques, museums. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1810,6 +1810,457 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Great_Mosque_of_Djenn%C3%A9",
     "title": "Great Mosque of Djenné, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Vivian Maier left behind more than 100,000 photographic negatives that she had shown to nobody. How did she earn her living?",
+   "answers": [
+    "As a nanny",
+    "As a bus driver",
+    "As a librarian",
+    "As a nurse"
+   ],
+   "correct": "As a nanny",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "She was intensely private and hid her pictures from others. They came to light in 2007 at an auction house in Chicago.",
+   "source": {
+    "url": "https://www.vivianmaier.com/about-vivian-maier/",
+    "title": "About Vivian Maier"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "J. M. W. Turner's painting The Fighting Temeraire shows a grand old warship being towed up the Thames by a steam tug. What was about to happen to the ship?",
+   "answers": [
+    "It was to be broken up for scrap",
+    "It was to be fitted with a steam engine",
+    "It was to be opened as a naval museum",
+    "It was to be turned into a floating prison"
+   ],
+   "correct": "It was to be broken up for scrap",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The Temeraire had defended Nelson's flagship Victory at the Battle of Trafalgar in 1805. By 1838 it was over 40 years old, and the navy had sold it off.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/joseph-mallord-william-turner-the-fighting-temeraire",
+    "title": "The Fighting Temeraire, National Gallery, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Chinese artist Ai Weiwei once filled a vast hall at Tate Modern in London with about 100 million sunflower seeds. What were they really made of?",
+   "answers": [
+    "Porcelain",
+    "Plastic",
+    "Painted wood",
+    "Recycled paper"
+   ],
+   "correct": "Porcelain",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Each life-sized seed husk was individually sculpted and painted by specialists. They worked in small workshops in the city of Jingdezhen.",
+   "source": {
+    "url": "https://www.tate.org.uk/whats-on/tate-modern/unilever-series/unilever-series-ai-weiwei-sunflower-seeds",
+    "title": "The Unilever Series: Ai Weiwei: Sunflower Seeds, Tate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The studio of the sculptor Barbara Hepworth became a museum the year after she died. In which English seaside town is it?",
+   "answers": [
+    "St Ives",
+    "Whitby",
+    "Brighton",
+    "Margate"
+   ],
+   "correct": "St Ives",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Hepworth bought Trewyn Studio in 1949 and later lived there. She was a pioneer of piercing holes through blocks of stone and wood in abstract sculpture.",
+   "source": {
+    "url": "https://www.tate.org.uk/art/artists/dame-barbara-hepworth-1274",
+    "title": "Dame Barbara Hepworth, Tate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the late 1960s, a group of Italian artists began making work from things like soil, rags, and twigs. Their movement was called Arte Povera. What does that mean?",
+   "answers": [
+    "Poor art",
+    "Pure art",
+    "Earth art",
+    "Street art"
+   ],
+   "correct": "Poor art",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The critic Germano Celant introduced the name in 1967. The word \"poor\" was about using all kinds of materials beyond the traditional ones, such as oil paint, bronze, and marble.",
+   "source": {
+    "url": "https://www.tate.org.uk/art/art-terms/a/arte-povera",
+    "title": "Arte Povera, Tate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "One of the most famous British paintings of the 1700s is a life-size portrait by George Stubbs called Whistlejacket. Who or what was Whistlejacket?",
+   "answers": [
+    "A horse",
+    "A hunting dog",
+    "A jockey",
+    "A sea captain"
+   ],
+   "correct": "A horse",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The chestnut stallion rears up against a plain, pale gold background, with no rider and no scenery. Stubbs had spent 18 months studying the anatomy of horses.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/george-stubbs-whistlejacket",
+    "title": "Whistlejacket, National Gallery, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "A satirical old portrait by the Flemish painter Quinten Massys is nicknamed The Ugly Duchess. It inspired the look of a character in the illustrations for which book?",
+   "answers": [
+    "Alice's Adventures in Wonderland",
+    "Grimm's Fairy Tales",
+    "Gulliver's Travels",
+    "The Wonderful Wizard of Oz"
+   ],
+   "correct": "Alice's Adventures in Wonderland",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "John Tenniel's drawing of the Duchess for the 1865 book was based on the painting or one of its many versions. The picture pokes fun at vanity in old age.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/quinten-massys-an-old-woman-the-ugly-duchess",
+    "title": "An Old Woman (The Ugly Duchess), National Gallery, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For a famous artwork called Cold Dark Matter, the artist Cornelia Parker asked the British Army to blow something up, then hung the pieces in midair. What was it?",
+   "answers": [
+    "A garden shed",
+    "A grand piano",
+    "A family car",
+    "A telephone booth"
+   ],
+   "correct": "A garden shed",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Parker filled the shed with objects gathered from friends and secondhand sales. The pieces hang on transparent wire around a single light bulb, as if frozen in the middle of the explosion.",
+   "source": {
+    "url": "https://www.tate.org.uk/art/artworks/parker-cold-dark-matter-an-exploded-view-t06949/story-cold-dark-matter",
+    "title": "The Story of Cold Dark Matter, Tate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The rebellious art movement called Dada was born during the First World War at a nightspot called the Cabaret Voltaire. In which city was it?",
+   "answers": [
+    "Zurich",
+    "Paris",
+    "Berlin",
+    "Vienna"
+   ],
+   "correct": "Zurich",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The writer Hugo Ball launched the cabaret in 1916. Dada was a reaction to the horrors of the war.",
+   "source": {
+    "url": "https://www.tate.org.uk/art/art-terms/d/dada",
+    "title": "Dada, Tate"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Austrian artist Friedensreich Hundertwasser designed buildings with uneven floors and trees growing on the roof. Which feature of modern architecture did he reject?",
+   "answers": [
+    "The straight line",
+    "The spiral staircase",
+    "The large window",
+    "The rounded corner"
+   ],
+   "correct": "The straight line",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "He felt that people were enslaved by sterile grids in architecture. He wanted buildings with irregular shapes that lived in harmony with nature.",
+   "source": {
+    "url": "https://hundertwasser.com/en/architecture",
+    "title": "Architecture, Hundertwasser"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Thomas Gainsborough painted Mr. and Mrs. Andrews posing on their country estate. What is odd about Mrs. Andrews's lap?",
+   "answers": [
+    "Part of it was never painted",
+    "A second face is hidden there",
+    "It holds the artist's own hat",
+    "It was painted by a child"
+   ],
+   "correct": "Part of it was never painted",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Nobody knows why the patch was left bare. It may have been saved for a baby to be added later, and another theory is that it was meant for a pheasant.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/thomas-gainsborough-mr-and-mrs-andrews",
+    "title": "Mr and Mrs Andrews, National Gallery, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Uganda, craftspeople make a soft, reddish-brown cloth from the inner bark of a fig tree. How do they turn the bark into cloth?",
+   "answers": [
+    "They beat it with mallets",
+    "They spin it into thread",
+    "They boil it into a paste",
+    "They press it under stones"
+   ],
+   "correct": "They beat it with mallets",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Different wooden mallets give the barkcloth its fine texture and even color. Both men and women wear it draped like a toga.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/barkcloth-making-in-uganda-00139",
+    "title": "Barkcloth making in Uganda, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Pacific nation of Vanuatu, artists make elegant geometric drawings in the sand that can carry a message or tell a story. What do they draw with?",
+   "answers": [
+    "One finger",
+    "A shark's tooth",
+    "A forked stick",
+    "A bird's feather"
+   ],
+   "correct": "One finger",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The finger traces a continuous, winding line over an imagined grid. The drawings helped people from about 80 different language groups communicate.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/vanuatu-sand-drawings-00073",
+    "title": "Vanuatu sand drawings, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Craftspeople in northern Croatia decorate gingerbread with bright colors, messages, and even small mirrors. Which shape is the most common?",
+   "answers": [
+    "A heart",
+    "A star",
+    "A fish",
+    "A house"
+   ],
+   "correct": "A heart",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The hearts are often made for weddings, with the names of the newlyweds and the date. The dough is shaped in molds, baked, dried, and then painted with edible colors.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/gingerbread-craft-from-northern-croatia-00356",
+    "title": "Gingerbread craft from Northern Croatia, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The island of Taquile is famous for its textiles, including knitted hats with earflaps and wide belts that picture the farming year. In which lake is it?",
+   "answers": [
+    "Lake Titicaca",
+    "Lake Victoria",
+    "Lake Baikal",
+    "Lake Nicaragua"
+   ],
+   "correct": "Lake Titicaca",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The island is high in the Andes of Peru. Men and women of all ages there make textiles as part of everyday life.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/taquile-and-its-textile-art-00166",
+    "title": "Taquile and its textile art, UNESCO"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the painting by Diego Velázquez known as the Rokeby Venus, the goddess lies with her back to us. What is Cupid holding up for her?",
+   "answers": [
+    "A mirror",
+    "A lamp",
+    "A bunch of grapes",
+    "A golden crown"
+   ],
+   "correct": "A mirror",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The nickname comes from Rokeby Park, an English country house where the painting hung for much of the 1800s.",
+   "source": {
+    "url": "https://www.nationalgallery.org.uk/paintings/diego-velazquez-the-toilet-of-venus-the-rokeby-venus",
+    "title": "The Toilet of Venus (The Rokeby Venus), National Gallery, London"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Esther Mahlangu of South Africa is known for the bold geometric patterns that Ndebele women paint on their houses. In 1991, what was she asked to decorate?",
+   "answers": [
+    "A BMW car",
+    "A subway train",
+    "A cruise ship",
+    "A Steinway piano"
+   ],
+   "correct": "A BMW car",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "She was the first woman to design a BMW Art Car. She often paints with a brush made from chicken feathers.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Esther_Mahlangu",
+    "title": "Esther Mahlangu"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Johann Böttger helped create Europe's first true hard porcelain at Meissen, in Germany. A king had locked him up because of something else he claimed he could make. What?",
+   "answers": [
+    "Gold",
+    "Diamonds",
+    "Gunpowder",
+    "Perfume"
+   ],
+   "correct": "Gold",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Böttger pretended to have solved the great dream of the alchemists. Augustus the Strong kept him in custody and later paid for his work on porcelain.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Meissen_porcelain",
+    "title": "Meissen porcelain"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For about 300 years, Meissen porcelain from Germany has carried a mark that is said to be one of the world's oldest trademarks. What does the mark show?",
+   "answers": [
+    "Crossed swords",
+    "A rearing horse",
+    "A double eagle",
+    "Three crowns"
+   ],
+   "correct": "Crossed swords",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The mark was introduced to protect the factory's products. Meissen was the first place in Europe to make hard-paste porcelain.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Meissen_porcelain",
+    "title": "Meissen porcelain"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1990, thieves stole 13 works of art from the Isabella Stewart Gardner Museum in Boston. What did the museum do with the empty frames?",
+   "answers": [
+    "It left them hanging on the walls",
+    "It sold them to pay for a reward",
+    "It filled them with modern copies",
+    "It locked them away as evidence"
+   ],
+   "correct": "It left them hanging on the walls",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "The frames honor the missing works and hold their places in case they return. The founder's will said that the collection should not be rearranged.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Isabella_Stewart_Gardner_Museum_theft",
+    "title": "Isabella Stewart Gardner Museum theft"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Théodore Géricault used friends as models for the shipwreck survivors in his huge painting The Raft of the Medusa. Which future star of French painting posed for him?",
+   "answers": [
+    "Eugène Delacroix",
+    "Claude Monet",
+    "Paul Cézanne",
+    "Edgar Degas"
+   ],
+   "correct": "Eugène Delacroix",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Géricault prepared with great care. He interviewed two real survivors of the wreck and had a detailed scale model of the raft built.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/The_Raft_of_the_Medusa",
+    "title": "The Raft of the Medusa"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Manneken Pis, the little bronze fountain boy of Brussels, has a museum all of his own. What does it display?",
+   "answers": [
+    "His costumes",
+    "His fan mail",
+    "Old fountains",
+    "Photos of visitors"
+   ],
+   "correct": "His costumes",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "He has around a thousand different costumes. The statue is only about 22 inches tall, and people were already dressing him up in 1615, when he appeared as a shepherd.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Manneken_Pis",
+    "title": "Manneken Pis"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Jacqueline Kennedy wore boldly printed Marimekko dresses during the 1960 presidential campaign. Which country does this design company come from?",
+   "answers": [
+    "Finland",
+    "Japan",
+    "Italy",
+    "Denmark"
+   ],
+   "correct": "Finland",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "She bought eight of the dresses, which made the brand famous in the United States. Its best-known print, a large poppy, was designed by Maija Isola in 1964.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Marimekko",
+    "title": "Marimekko"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The eleven churches of Lalibela, in Ethiopia, were carved down into solid rock. According to tradition, which city was the king trying to recreate?",
+   "answers": [
+    "Jerusalem",
+    "Rome",
+    "Constantinople",
+    "Alexandria"
+   ],
+   "correct": "Jerusalem",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "Workers with hammers and chisels cut the churches from the top to the bottom. Trenches and tunnels link them together.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Rock-Hewn_Churches,_Lalibela",
+    "title": "Rock-Hewn Churches, Lalibela"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Chinese artist Cai Guo-Qiang worked on the fireworks for the 2008 Beijing Olympics. What does he use to make many of his drawings?",
+   "answers": [
+    "Gunpowder",
+    "Candle smoke",
+    "Volcanic ash",
+    "Melted wax"
+   ],
+   "correct": "Gunpowder",
+   "difficulty": "medium",
+   "category": "Art",
+   "explain": "He likes that gunpowder is explosive and hard to control. In 1993 he lit a long fuse in the desert to extend the line of the Great Wall of China.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cai_Guo-Qiang",
+    "title": "Cai Guo-Qiang"
    },
    "ai_written": true
   }

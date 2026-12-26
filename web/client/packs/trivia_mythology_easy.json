@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Mythology trivia (easy)",
- "description": "98 easy questions about myths and legends from cultures around the world. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "122 easy questions about myths and legends from cultures around the world. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1804,6 +1804,439 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Momotar%C5%8D",
     "title": "Momotarō, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, the centaurs were guests at a wedding that ended in a famous battle. What set off the trouble?",
+   "answers": [
+    "They got drunk",
+    "They came uninvited",
+    "They lost a race",
+    "They stole the ring"
+   ],
+   "correct": "They got drunk",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Drunk at the feast, the centaurs tried to carry off the bride and other women. The groom was Pirithous, their own half-brother, and most of the centaurs were killed in the battle that followed.",
+   "source": {
+    "url": "https://www.theoi.com/Georgikos/KentauroiThessalioi.html",
+    "title": "Kentauroi (Centaurs), Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Trapped in the cave of the Cyclops Polyphemus, Odysseus gave the one-eyed giant a false name. What did he say he was called?",
+   "answers": [
+    "Nobody",
+    "Stranger",
+    "Shepherd",
+    "Wanderer"
+   ],
+   "correct": "Nobody",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Polyphemus promised to eat Nobody last. Odysseus blinded him as he slept, and the Greeks slipped out of the cave with the giant's sheep.",
+   "source": {
+    "url": "https://www.theoi.com/Gigante/GigantePolyphemos.html",
+    "title": "Polyphemos, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Homer's Odyssey, the enchantress Circe uses a magic potion on some of the hero's crew. What does she turn them into?",
+   "answers": [
+    "Pigs",
+    "Frogs",
+    "Goats",
+    "Crows"
+   ],
+   "correct": "Pigs",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Homer says they had snouts and bristles but kept their human minds. Odysseus escaped the spell with the help of a magic herb from the god Hermes.",
+   "source": {
+    "url": "https://www.theoi.com/Titan/Kirke.html",
+    "title": "Kirke (Circe), Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, the god Hermes invented the lyre, a small stringed instrument, while he was still a baby. What did he stretch the strings across?",
+   "answers": [
+    "A ram's skull",
+    "A tortoise shell",
+    "A hollow gourd",
+    "A broken shield"
+   ],
+   "correct": "A tortoise shell",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "He was a busy infant. As a newborn he also crept out of his crib and stole the cattle of the god Apollo.",
+   "source": {
+    "url": "https://www.theoi.com/Olympios/Hermes.html",
+    "title": "Hermes, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Greek god Hypnos, whose name lives on in the word hypnosis, was the god of sleep. What was his twin brother the god of?",
+   "answers": [
+    "Healing",
+    "Silence",
+    "Death",
+    "Night"
+   ],
+   "correct": "Death",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "The twin was Thanatos, the spirit of peaceful death. Hypnos himself was often shown with a poppy or a horn of sleep-inducing opium.",
+   "source": {
+    "url": "https://www.theoi.com/Daimon/Hypnos.html",
+    "title": "Hypnos, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Greek goddess Iris carried messages for the gods. Which sight in the sky was she the goddess of?",
+   "answers": [
+    "The full moon",
+    "The north star",
+    "The rainbow",
+    "The sunset"
+   ],
+   "correct": "The rainbow",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Iris was often described as the personal messenger of Hera, the queen of the gods.",
+   "source": {
+    "url": "https://www.theoi.com/Pontios/Iris.html",
+    "title": "Iris, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which English word goes back to a Greek god, part man and part goat, whose unseen presence could frighten travelers in the wild?",
+   "answers": [
+    "Terror",
+    "Panic",
+    "Horror",
+    "Alarm"
+   ],
+   "correct": "Panic",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "The god was Pan, who had the horns, legs, and tail of a goat. The ancient Greeks said that fears with no clear cause came from him.",
+   "source": {
+    "url": "https://www.theoi.com/Georgikos/Pan.html",
+    "title": "Pan, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Athena and Poseidon competed to become the patron of Athens. What gift did Athena give the city?",
+   "answers": [
+    "The first ship",
+    "The first plow",
+    "The first grapevine",
+    "The first olive tree"
+   ],
+   "correct": "The first olive tree",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "In this version of the story, Poseidon offered the first horse. The olive tree remained sacred to Athena, as did the owl.",
+   "source": {
+    "url": "https://www.theoi.com/Olympios/Athena.html",
+    "title": "Athena, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the best-known version of the legend, how did Alexander the Great deal with the impossible Gordian knot?",
+   "answers": [
+    "He burned it",
+    "He sliced it with his sword",
+    "He soaked it in oil",
+    "He had a child untie it"
+   ],
+   "correct": "He sliced it with his sword",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "An oracle had said that whoever undid the knot would rule all of Asia. In another version, Alexander loosened it by pulling a pin out of the wagon's yoke.",
+   "source": {
+    "url": "https://www.history.com/articles/what-was-the-gordian-knot",
+    "title": "What Was the Gordian Knot?, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The story of Atlantis, the island kingdom that sank into the sea, comes to us from the writings of which Greek philosopher?",
+   "answers": [
+    "Socrates",
+    "Pythagoras",
+    "Plato",
+    "Epicurus"
+   ],
+   "correct": "Plato",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "He told it in two dialogues, the Timaeus and the Critias. In his account, earthquakes and floods destroyed the island as a punishment from the gods.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/articles/atlantis",
+    "title": "Atlantis, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Greek goddess Demeter stopped the crops from growing until she was reunited with her missing daughter. What was she the goddess of?",
+   "answers": [
+    "Healing",
+    "Farming",
+    "Hunting",
+    "Wisdom"
+   ],
+   "correct": "Farming",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Demeter was the goddess of agriculture, grain, and bread. Her anger over the loss of Persephone brought famine to the earth.",
+   "source": {
+    "url": "https://www.theoi.com/Olympios/Demeter.html",
+    "title": "Demeter, Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Greek myth, sailors in a narrow strait had to pass between Scylla and Charybdis. Scylla was a many-headed monster. What was Charybdis?",
+   "answers": [
+    "A volcano",
+    "A whirlpool",
+    "An iceberg",
+    "A sandbar"
+   ],
+   "correct": "A whirlpool",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Charybdis swallowed the sea and threw it back up three times a day. The pair were said to live in the Straits of Messina, between Italy and Sicily.",
+   "source": {
+    "url": "https://www.theoi.com/Pontios/Skylla.html",
+    "title": "Skylla (Scylla), Theoi Project"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Devils Tower in Wyoming is a huge rock with deep grooves down its sides. In several Native American stories, which animal clawed those marks?",
+   "answers": [
+    "A wolf",
+    "An eagle",
+    "A badger",
+    "A bear"
+   ],
+   "correct": "A bear",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "In the Kiowa story, the rock rose up to save seven girls who were being chased. They were carried into the sky and became a group of seven stars.",
+   "source": {
+    "url": "https://www.nps.gov/deto/learn/historyculture/first-stories.htm",
+    "title": "First Stories, Devils Tower National Monument, National Park Service"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In Norse myth, Odin hung himself on the great world tree Yggdrasil as a sacrifice. What was he trying to discover?",
+   "answers": [
+    "The runes",
+    "The future",
+    "The sea route",
+    "The first fire"
+   ],
+   "correct": "The runes",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Yggdrasil stood at the center of the Norse cosmos, with the Nine Worlds arranged around it. Old Norse writings often call it an ash tree.",
+   "source": {
+    "url": "https://norse-mythology.org/cosmology/yggdrasil-and-the-well-of-urd/",
+    "title": "Yggdrasil, Norse Mythology for Smart People"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the legend of the Great Race that set the order of the Chinese zodiac, how did the little Rat manage to finish first?",
+   "answers": [
+    "It rode on the Ox",
+    "It hid in a boat",
+    "It dug a tunnel",
+    "It started a day early"
+   ],
+   "correct": "It rode on the Ox",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Near the far bank of the river, the Rat jumped off the Ox and ran ahead to the Jade Emperor. The Pig came last because it stopped to eat and fell asleep.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Chinese_zodiac",
+    "title": "Chinese zodiac, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "One of the labors of Hercules was to clean the filthy stables of King Augeas. How did he manage it?",
+   "answers": [
+    "He burned the stables down",
+    "He turned rivers through them",
+    "He called down a great storm",
+    "He put giants to work"
+   ],
+   "correct": "He turned rivers through them",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "He sent the water of two rivers through the stables to wash out the filth. The rules said he had to do the job without help from another man.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Labours_of_Hercules",
+    "title": "Labours of Hercules, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Raijin, the Japanese god of thunder, is shown surrounded by the musical instruments that he uses to make his storms. What are they?",
+   "answers": [
+    "Gongs",
+    "Flutes",
+    "Bells",
+    "Drums"
+   ],
+   "correct": "Drums",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "He is often paired with Fujin, the god of wind, who carries a large bag full of winds.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Raijin",
+    "title": "Raijin, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The genies of the Arabian tales grew out of older beliefs about spirits called jinn. According to the Quran, what were the jinn created from?",
+   "answers": [
+    "Desert sand",
+    "Morning dew",
+    "Smokeless fire",
+    "Rolling thunder"
+   ],
+   "correct": "Smokeless fire",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Jinn were said to change shape, and they often chose to appear as snakes. The word genie entered English through 18th-century translations of a French edition of the Thousand and One Nights.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Jinn",
+    "title": "Jinn, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In temples of the Hindu god Shiva, a stone statue of his faithful mount, Nandi, usually sits facing the shrine. What kind of animal is Nandi?",
+   "answers": [
+    "A bull",
+    "A horse",
+    "A tiger",
+    "A camel"
+   ],
+   "correct": "A bull",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "Nandi is also honored as Shiva's guardian and devotee, and almost every Shiva temple has an image of him.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Nandi_(Hinduism)",
+    "title": "Nandi (Hinduism), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The bunyip is a fearsome creature said to lurk in swamps, creeks, and waterholes. Which country's folklore does it come from?",
+   "answers": [
+    "South Africa",
+    "Australia",
+    "Jamaica",
+    "Indonesia"
+   ],
+   "correct": "Australia",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "The word comes from an Aboriginal language of Victoria. One theory is that the legend grew from seals that sometimes swam far up the Murray River.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bunyip",
+    "title": "Bunyip, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "For centuries, people in Europe treasured what they believed were unicorn horns. Which animal did many of them really come from?",
+   "answers": [
+    "The narwhal",
+    "The rhinoceros",
+    "The antelope",
+    "The swordfish"
+   ],
+   "correct": "The narwhal",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "A Danish physician, Ole Worm, worked out in 1638 that the horns were narwhal tusks. A unicorn's horn was believed to make poisoned water safe to drink.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Unicorn",
+    "title": "Unicorn, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Hindu god Krishna was a mischievous child who earned a nickname for stealing a favorite food. Which food was it?",
+   "answers": [
+    "Honey",
+    "Mangoes",
+    "Butter",
+    "Coconuts"
+   ],
+   "correct": "Butter",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "His nickname Makhan Chor means butter thief. In art, he is often shown playing a flute and wearing a peacock feather.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Krishna",
+    "title": "Krishna, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How did Sir Lancelot, the most famous knight of the Round Table, come to be called \"of the Lake\"?",
+   "answers": [
+    "He was born on a boat",
+    "He won a battle on the ice",
+    "He guarded a royal lake",
+    "He was raised by a lake fairy"
+   ],
+   "correct": "He was raised by a lake fairy",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "The Lady of the Lake took him as an infant and brought him up in her magical realm. His son Galahad later achieved the Holy Grail.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Lancelot",
+    "title": "Lancelot, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The ancient Egyptians saw the scarab beetle, rolling its ball of dung along the ground, as a symbol of what?",
+   "answers": [
+    "The Nile flooding the fields",
+    "The sun crossing the sky",
+    "A king marching to war",
+    "A boat sailing to sea"
+   ],
+   "correct": "The sun crossing the sky",
+   "difficulty": "easy",
+   "category": "Mythology",
+   "explain": "The god Khepri was believed to roll the sun across the sky each day. Amulets in the shape of the beetle were very popular in Egypt.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Scarab_(artifact)",
+    "title": "Scarab (artifact), Wikipedia"
    },
    "ai_written": true
   }

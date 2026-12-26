@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "History trivia (medium)",
- "description": "99 medium questions about world and US history, from ancient times to about 2000. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "124 medium questions about world and US history, from ancient times to about 2000. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1811,6 +1811,457 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Wu_Zetian",
     "title": "Wu Zetian"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Before the Swedish warship Vasa set out in 1628, how did 30 men show that it was dangerously unsteady?",
+   "answers": [
+    "They fired all its guns at once",
+    "They ran back and forth across the deck",
+    "They climbed the tallest mast together",
+    "They jumped off one side into the water"
+   ],
+   "correct": "They ran back and forth across the deck",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The ship rolled so badly that people feared it would capsize at the quay, and the test was stopped. Vasa was sent to sea anyway.",
+   "source": {
+    "url": "https://www.vasamuseet.se/en/explore/history-of-the-ship-vasa/the-inquest",
+    "title": "The inquest, Vasa Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Swedish warship Vasa sank on its first voyage in 1628. About how long had it been sailing?",
+   "answers": [
+    "Half an hour",
+    "Two days",
+    "Three weeks",
+    "Four months"
+   ],
+   "correct": "Half an hour",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Gusts of wind tipped the top-heavy ship, and water poured in through the open gun ports. It went down only about 120 meters from shore.",
+   "source": {
+    "url": "https://www.vasamuseet.se/en/explore/history-of-the-ship-vasa/the-accident",
+    "title": "The accident, Vasa Museum"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In World War II, Germans called a Soviet regiment of women bomber pilots the \"Night Witches.\" What gave them the idea?",
+   "answers": [
+    "The black capes the women wore",
+    "The cats painted on the planes",
+    "The sound the planes made",
+    "The shape of the pilots' hats"
+   ],
+   "correct": "The sound the planes made",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The noise of the planes reminded the Germans of a sweeping broom. The women flew old biplanes made of plywood and canvas.",
+   "source": {
+    "url": "https://www.history.com/articles/meet-the-night-witches-the-daring-female-pilots-who-bombed-nazis-by-night",
+    "title": "Meet the Night Witches, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1659, the Puritan colony of Massachusetts brought in a fine of five shillings for doing what?",
+   "answers": [
+    "Drinking coffee",
+    "Celebrating Christmas",
+    "Playing chess",
+    "Keeping a pet cat"
+   ],
+   "correct": "Celebrating Christmas",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The Puritans found no support for the holiday in the Bible and disliked its rowdy parties. Christmas became a public holiday in Massachusetts only in 1856.",
+   "source": {
+    "url": "https://www.history.com/articles/when-massachusetts-banned-christmas",
+    "title": "When Massachusetts Banned Christmas, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did Westerners give the name \"Boxers\" to the Chinese rebels who rose up against foreigners in 1900?",
+   "answers": [
+    "They carried their weapons in boxes",
+    "They came from a town called Box Hill",
+    "They wore padded gloves in battle",
+    "They practiced martial arts exercises"
+   ],
+   "correct": "They practiced martial arts exercises",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The rebels believed that their exercises would make them able to withstand bullets. Troops from eight nations put down the uprising.",
+   "source": {
+    "url": "https://www.history.com/topics/21st-century/boxer-rebellion",
+    "title": "Boxer Rebellion, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "As part of his drive to modernize Turkey, which item of clothing did Kemal Atatürk forbid?",
+   "answers": [
+    "The fez",
+    "The necktie",
+    "The sandal",
+    "The bowler hat"
+   ],
+   "correct": "The fez",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The ban on the fez was one of many changes to dress, religion, and daily life. The national assembly gave him the name Atatürk, meaning Father Turk.",
+   "source": {
+    "url": "https://www.history.com/articles/kemal-ataturk",
+    "title": "Kemal Atatürk, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Under Kemal Atatürk, the Turkish language began to be written in Roman letters. Which letters had been used before?",
+   "answers": [
+    "Greek",
+    "Cyrillic",
+    "Arabic",
+    "Hebrew"
+   ],
+   "correct": "Arabic",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The new alphabet was one of the reforms Atatürk made as leader of the Turkish republic. He had first made his name as an officer at Gallipoli.",
+   "source": {
+    "url": "https://www.history.com/articles/kemal-ataturk",
+    "title": "Kemal Atatürk, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Liliuokalani, the last queen of Hawaii, lost her throne in 1893. For which other achievement is she remembered?",
+   "answers": [
+    "Designing the Hawaiian flag",
+    "Writing the song \"Aloha Oe\"",
+    "Inventing the ukulele",
+    "Swimming between two islands"
+   ],
+   "correct": "Writing the song \"Aloha Oe\"",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "She was inspired to write it during a horseback ride on Oahu in 1877. She was the first woman to rule Hawaii.",
+   "source": {
+    "url": "https://www.history.com/articles/liliuokalani",
+    "title": "Liliuokalani, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "At Gallipoli in December 1915, Allied soldiers used water dripping into tins to make rifles fire by themselves. What was the trick meant to hide?",
+   "answers": [
+    "That they had run out of food",
+    "That a new attack was coming",
+    "That their guns were very old",
+    "That the troops were leaving"
+   ],
+   "correct": "That the troops were leaving",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The scattered shots helped convince the Turks that the front line was still occupied. About 80,000 men got away with very few casualties.",
+   "source": {
+    "url": "https://www.awm.gov.au/articles/encyclopedia/gallipoli/drip_rifle",
+    "title": "Drip rifle, Australian War Memorial"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Why did movie theaters close during London's Great Smog of December 1952?",
+   "answers": [
+    "Audiences could not see the screen",
+    "The projectors kept catching fire",
+    "The buildings were used as hospitals",
+    "The electricity was cut off at night"
+   ],
+   "correct": "Audiences could not see the screen",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The yellow haze even got indoors. The five days of smog led to the Clean Air Act of 1956, which restricted coal burning in towns.",
+   "source": {
+    "url": "https://www.history.com/articles/the-killer-fog-that-blanketed-london-60-years-ago",
+    "title": "The Killer Fog That Blanketed London, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cinco de Mayo celebrates a Mexican victory in 1862 over the army of which country?",
+   "answers": [
+    "Spain",
+    "The United States",
+    "France",
+    "Great Britain"
+   ],
+   "correct": "France",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The holiday marks the Battle of Puebla. Many people mix it up with Mexican Independence Day, which is on September 16.",
+   "source": {
+    "url": "https://www.history.com/articles/cinco-de-mayo",
+    "title": "Cinco de Mayo, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1864, the Austrian archduke Maximilian was made emperor of which country?",
+   "answers": [
+    "Greece",
+    "Mexico",
+    "Brazil",
+    "Romania"
+   ],
+   "correct": "Mexico",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The French ruler Napoleon III put him on the throne. The forces of Benito Juárez captured him, and he was executed in 1867.",
+   "source": {
+    "url": "https://www.history.com/articles/cinco-de-mayo",
+    "title": "Cinco de Mayo, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Inca Empire, messages could travel about 150 miles in a day. How were they carried?",
+   "answers": [
+    "By relays of runners",
+    "By trained parrots",
+    "By riders on llamas",
+    "By fast river canoes"
+   ],
+   "correct": "By relays of runners",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The runners used a network of about 15,000 miles of roads. The center of government was the city of Cusco.",
+   "source": {
+    "url": "https://www.history.com/articles/inca",
+    "title": "Inca, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the Easter Rising of 1916, from the steps of which Dublin building did Patrick Pearse proclaim an Irish republic?",
+   "answers": [
+    "Trinity College",
+    "Dublin Castle",
+    "The Guinness brewery",
+    "The General Post Office"
+   ],
+   "correct": "The General Post Office",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The rebels had seized it along with other key places in the city on Easter Monday. Fifteen of their leaders were later shot by firing squad.",
+   "source": {
+    "url": "https://www.history.com/articles/easter-rising",
+    "title": "Easter Rising, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What does the Japanese word \"samurai\" roughly mean?",
+   "answers": [
+    "Those who ride",
+    "Those who serve",
+    "Those who conquer",
+    "Those who never sleep"
+   ],
+   "correct": "Those who serve",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The word carries the idea of service to a master. The more general Japanese word for a warrior is bushi.",
+   "source": {
+    "url": "https://www.history.com/articles/samurai-and-bushido",
+    "title": "Samurai and Bushido, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Who led the failed French attempt to dig a canal across Panama in the 1880s, after his great success at Suez?",
+   "answers": [
+    "Gustave Eiffel",
+    "Georges Haussmann",
+    "Ferdinand de Lesseps",
+    "Louis Blériot"
+   ],
+   "correct": "Ferdinand de Lesseps",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "He planned a canal at sea level, but rain, landslides, yellow fever, and malaria held up the work. The Panama Canal finally opened in 1914.",
+   "answerKind": "person",
+   "source": {
+    "url": "https://www.history.com/articles/panama-canal",
+    "title": "Panama Canal, History.com"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The \"Football War\" of 1969 lasted only about 100 hours. El Salvador fought it against which neighbor?",
+   "answers": [
+    "Honduras",
+    "Costa Rica",
+    "Nicaragua",
+    "Panama"
+   ],
+   "correct": "Honduras",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "It got its name from riots at World Cup qualifying matches between the two countries. The deeper causes were quarrels over land and immigration.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Football_War",
+    "title": "Football War, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Zheng Yi Sao was a feared Chinese pirate leader in the early 1800s. How did her pirate career end?",
+   "answers": [
+    "She was lost in a typhoon",
+    "She was captured by the Dutch",
+    "She negotiated her own surrender",
+    "She was betrayed by her cook"
+   ],
+   "correct": "She negotiated her own surrender",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "She made her deal with the Chinese authorities in 1810 and avoided prosecution. She later ran a gambling house and lived into her late 60s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Zheng_Yi_Sao",
+    "title": "Zheng Yi Sao, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In the 1800s, the Boston merchant Frederic Tudor made a fortune shipping what from New England to places as far away as Calcutta, India?",
+   "answers": [
+    "Maple syrup",
+    "Ice",
+    "Live lobsters",
+    "Granite"
+   ],
+   "correct": "Ice",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The \"Ice King\" had it cut from ponds and packed in sawdust to keep it from melting on the long voyage.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Frederic_Tudor",
+    "title": "Frederic Tudor, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1918, the Canadian city of Halifax sent Boston a Christmas tree. What was it thanking Boston for?",
+   "answers": [
+    "Sending food during a famine",
+    "Returning a stolen church bell",
+    "Rescuing a lost fishing fleet",
+    "Helping after a huge explosion"
+   ],
+   "correct": "Helping after a huge explosion",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "A ship loaded with explosives blew up in Halifax harbor in December 1917 after a collision, and Boston sent help right away.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Halifax_Explosion",
+    "title": "Halifax Explosion, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "In 1803, a Spanish expedition set out to take the smallpox vaccine to the Americas. How was the vaccine kept alive during the voyage?",
+   "answers": [
+    "It was passed from boy to boy",
+    "It was sealed in jars of honey",
+    "It was grown inside hens' eggs",
+    "It was packed in barrels of snow"
+   ],
+   "correct": "It was passed from boy to boy",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Twenty-two orphan boys sailed with the doctors, and two at a time were given cowpox, the mild infection used as the vaccine.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Balmis_Expedition",
+    "title": "Balmis Expedition, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which country lost a fortune trying to set up a colony called New Caledonia in Panama in 1698?",
+   "answers": [
+    "Denmark",
+    "Portugal",
+    "Scotland",
+    "Sweden"
+   ],
+   "correct": "Scotland",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "Disease, poor planning, and the Spanish ended the colony by 1700. The losses weakened Scottish resistance to the union with England in 1707.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Darien_scheme",
+    "title": "Darien scheme, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "After the great Lisbon earthquake of 1755, King Joseph I of Portugal was afraid to live within walls. Where did he hold court instead?",
+   "answers": [
+    "On a royal ship",
+    "In a group of tents",
+    "In a deep cave",
+    "In an open bullring"
+   ],
+   "correct": "In a group of tents",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "The court moved into a huge complex of tents and pavilions in the hills of Ajuda, near Lisbon.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/1755_Lisbon_earthquake",
+    "title": "1755 Lisbon earthquake, Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Wojtek, who rose to corporal in the Polish Army in World War II, is said to have carried ammunition crates at Monte Cassino in Italy. What was he?",
+   "answers": [
+    "A mule",
+    "A camel",
+    "An elephant",
+    "A bear"
+   ],
+   "correct": "A bear",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "He was officially drafted as a private so that he could travel by ship with his unit. After the war he lived in Edinburgh Zoo.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Wojtek_(bear)",
+    "title": "Wojtek (bear), Wikipedia"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Ulugh Beg, a grandson of the conqueror Timur, ruled Samarkand in the 1400s. What great building did he put up there for his favorite subject?",
+   "answers": [
+    "An observatory",
+    "A theater",
+    "A hospital",
+    "A zoo"
+   ],
+   "correct": "An observatory",
+   "difficulty": "medium",
+   "category": "History",
+   "explain": "He was a leading astronomer, and his star catalog is counted among the greatest between those of Ptolemy and Tycho Brahe.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Ulugh_Beg",
+    "title": "Ulugh Beg, Wikipedia"
    },
    "ai_written": true
   }

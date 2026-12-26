@@ -2,7 +2,7 @@
  "schema": "nimrod.pack.v1",
  "kind": "trivia",
  "name": "Food trivia (easy)",
- "description": "100 easy questions about dishes, ingredients, cuisines, cooking terms. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
+ "description": "123 easy questions about dishes, ingredients, cuisines, cooking terms. Written by Claude from cited web pages; every question names its page. Checked by a second model pass; the questions it flagged were corrected or left out.",
  "source": {
   "name": "Web pages cited on each question",
   "kind": "ai-written-from-sources"
@@ -1810,6 +1810,420 @@
    "source": {
     "url": "https://en.wikipedia.org/wiki/Earl_Grey_tea",
     "title": "Earl Grey tea (Wikipedia)"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The sandwich owes its name to John Montagu, who lived in the 1700s. Who was he?",
+   "answers": [
+    "An English earl",
+    "A French chef",
+    "A Scottish baker",
+    "An American sailor"
+   ],
+   "correct": "An English earl",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "He was the 4th Earl of Sandwich, an English politician. A popular story puts him at a gambling table, but the travel writer who told it may have made it up.",
+   "source": {
+    "url": "https://www.history.com/articles/sandwich-inventor-john-montagu-earl-of-sandwich",
+    "title": "HISTORY: Sandwich inventor John Montagu, Earl of Sandwich"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which everyday product did the United States government ban for a time during World War II, to save resources?",
+   "answers": [
+    "Sliced bread",
+    "Canned soup",
+    "Peanut butter",
+    "Breakfast cereal"
+   ],
+   "correct": "Sliced bread",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Machine-sliced loaves had only been around since 1928, when they were first produced in Chillicothe, Missouri. The slicing machine was invented by a jeweler named Otto Rohwedder.",
+   "source": {
+    "url": "https://www.history.com/articles/who-invented-sliced-bread",
+    "title": "HISTORY: Who Invented Sliced Bread?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The hamburger has no ham in it. Its name points to a city in which country?",
+   "answers": [
+    "Germany",
+    "Austria",
+    "Denmark",
+    "Poland"
+   ],
+   "correct": "Germany",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Hamburg was a trading city known for its beef. After German immigration to America grew in the mid-1800s, restaurants there began serving a Hamburg-style chopped steak.",
+   "source": {
+    "url": "https://www.history.com/articles/hamburger-helpers-the-history-of-americas-favorite-sandwich",
+    "title": "HISTORY: Hamburger Helpers: The History of America's Favorite Sandwich"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "French fries may not be French at all. Which of these countries also claims to have invented them?",
+   "answers": [
+    "Belgium",
+    "Ireland",
+    "Switzerland",
+    "Hungary"
+   ],
+   "correct": "Belgium",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The Belgian story is that villagers along the River Meuse fried potatoes when the river froze. The French can point to vendors who sold fries on a Paris bridge in the 1780s.",
+   "source": {
+    "url": "https://www.nationalgeographic.com/culture/article/are-french-fries-truly-french",
+    "title": "National Geographic: Are French Fries Truly French?"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Quinoa is cooked and served much like rice. Which part of the plant are we eating?",
+   "answers": [
+    "The seeds",
+    "The roots",
+    "The flower buds",
+    "The chopped stems"
+   ],
+   "correct": "The seeds",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Quinoa has been grown in the Andean region of South America for about 5,000 years. The seeds have a bitter natural coating that works as a pesticide, which is why some brands suggest rinsing them.",
+   "source": {
+    "url": "https://nutritionsource.hsph.harvard.edu/food-features/quinoa/",
+    "title": "Harvard T.H. Chan School of Public Health: Quinoa"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "How are the plants that give us black tea and green tea related?",
+   "answers": [
+    "They are the same plant",
+    "They are two kinds of mint",
+    "One is a tree and one is a vine",
+    "One is a wild form of the other"
+   ],
+   "correct": "They are the same plant",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Both come from Camellia sinensis, as do white, yellow, and oolong teas. For black tea the leaves are crushed, dried, and left to ferment, while green tea skips the fermenting.",
+   "source": {
+    "url": "https://nutritionsource.hsph.harvard.edu/food-features/tea/",
+    "title": "Harvard T.H. Chan School of Public Health: Tea"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Coffee beans are not really beans. They are the seeds of a fruit that shares its name with which other fruit?",
+   "answers": [
+    "Cherry",
+    "Plum",
+    "Grape",
+    "Olive"
+   ],
+   "correct": "Cherry",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The fruit is called a coffee cherry, and it grows on shrubs or trees. The rich aroma and flavor only appear when the beans are roasted at high heat.",
+   "source": {
+    "url": "https://nutritionsource.hsph.harvard.edu/food-features/coffee/",
+    "title": "Harvard T.H. Chan School of Public Health: Coffee"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Your bananas are still green. Which of these will help them ripen faster?",
+   "answers": [
+    "Putting them near ripe fruit",
+    "Keeping them in the refrigerator",
+    "Soaking them in cold salted water",
+    "Peeling them the night before"
+   ],
+   "correct": "Putting them near ripe fruit",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Ripe fruit gives off ethylene, a gas that causes ripening. Storing bananas in a brown paper bag also speeds them up.",
+   "source": {
+    "url": "https://nutritionsource.hsph.harvard.edu/food-features/bananas/",
+    "title": "Harvard T.H. Chan School of Public Health: Bananas"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The dark wrapping around a sushi roll is called nori. What is it made from?",
+   "answers": [
+    "Seaweed",
+    "Spinach",
+    "Grape leaves",
+    "Black beans"
+   ],
+   "correct": "Seaweed",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Nori is dried edible seaweed. It is also eaten dry as it is, added to stir-fries, or crumbled into soups.",
+   "source": {
+    "url": "https://nutritionsource.hsph.harvard.edu/food-features/seaweed/",
+    "title": "Harvard T.H. Chan School of Public Health: Seaweed"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The dark, firm mushroom sold as a cremini is a young version of which big mushroom?",
+   "answers": [
+    "Portobello",
+    "Shiitake",
+    "Oyster",
+    "Chanterelle"
+   ],
+   "correct": "Portobello",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "A portobello has a large, thick brown cap and a rich, juicy flavor, so it often stands in for meat. Mushrooms are fungi, which makes them neither plant nor animal.",
+   "source": {
+    "url": "https://nutritionsource.hsph.harvard.edu/food-features/mushrooms/",
+    "title": "Harvard T.H. Chan School of Public Health: Mushrooms"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is done to oats to turn them into the rolled oats used for oatmeal?",
+   "answers": [
+    "They are steamed and flattened",
+    "They are ground into a fine powder",
+    "They are soaked in milk and frozen",
+    "They are fried and then sweetened"
+   ],
+   "correct": "They are steamed and flattened",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Rolled oats are pressed into flakes and then dried so that they keep on the shelf. Steel-cut oats are simply chopped into two or three pieces, so they take longer to cook.",
+   "source": {
+    "url": "https://nutritionsource.hsph.harvard.edu/food-features/oats/",
+    "title": "Harvard T.H. Chan School of Public Health: Oats"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which European country, home to Trappist beers and beer-washed cheese, had its beer culture added to a UNESCO heritage list?",
+   "answers": [
+    "Belgium",
+    "Portugal",
+    "Greece",
+    "Norway"
+   ],
+   "correct": "Belgium",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "When it joined the list in 2016, almost 1,500 types of beer were being produced in the country. Some of its Trappist communities brew beer and give the profits to charity.",
+   "source": {
+    "url": "https://ich.unesco.org/en/RL/beer-culture-in-belgium-01062",
+    "title": "UNESCO Intangible Cultural Heritage: Beer culture in Belgium"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which vegetable is sliced and layered in the classic Greek version of moussaka?",
+   "answers": [
+    "Eggplant",
+    "Cabbage",
+    "Pumpkin",
+    "Cauliflower"
+   ],
+   "correct": "Eggplant",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The slices are cooked in olive oil and form the bottom layer. The top layer is a white béchamel sauce or a savory custard.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Moussaka",
+    "title": "Wikipedia: Moussaka"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What is traditionally done to a bagel just before it is baked?",
+   "answers": [
+    "It is boiled",
+    "It is frozen",
+    "It is fried",
+    "It is smoked"
+   ],
+   "correct": "It is boiled",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The ring of dough spends only a minute or so in the water. Bagels come from the Jewish communities of Poland, and they were mentioned in Kraków as early as 1610.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Bagel",
+    "title": "Wikipedia: Bagel"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Cappuccino is named after the Capuchin friars. What about them did the coffee bring to mind?",
+   "answers": [
+    "The color of their robes",
+    "The shape of their bells",
+    "Their early morning prayers",
+    "Their vow to drink no wine"
+   ],
+   "correct": "The color of their robes",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "Coffee with a few drops of cream turns the same brown as the robes. An earlier version, the Kapuziner, was served in the coffeehouses of the Habsburg lands in the late 1700s.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Cappuccino",
+    "title": "Wikipedia: Cappuccino"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The Greek wine retsina has an unusual flavor. What does it come from?",
+   "answers": [
+    "Pine resin",
+    "Sea salt",
+    "Orange peel",
+    "Burnt sugar"
+   ],
+   "correct": "Pine resin",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "In ancient times wine jars were sealed with pine resin to keep the air out. The resin gave the wine its aroma, and people came to like it.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Retsina",
+    "title": "Wikipedia: Retsina"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Traditional caviar is the salted eggs of which fish?",
+   "answers": [
+    "Sturgeon",
+    "Mackerel",
+    "Tuna",
+    "Halibut"
+   ],
+   "correct": "Sturgeon",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The word traditionally meant only the eggs of wild sturgeon from the Caspian Sea and the Black Sea. The best-known kinds are beluga, ossetra, and sevruga.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Caviar",
+    "title": "Wikipedia: Caviar"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "The dessert called baked Alaska goes into a very hot oven. What is hidden inside it?",
+   "answers": [
+    "Ice cream",
+    "Hot custard",
+    "Whole pears",
+    "Melted chocolate"
+   ],
+   "correct": "Ice cream",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The ice cream sits on cake under a coat of meringue, which slows the heat. The oven browns the outside before the middle has time to melt.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Baked_Alaska",
+    "title": "Wikipedia: Baked Alaska"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Welsh rarebit is sometimes called Welsh rabbit, but no rabbit goes into it. What is it?",
+   "answers": [
+    "Hot cheese sauce on toast",
+    "Lamb stew with leeks",
+    "Fried fish in oatmeal",
+    "Potato and onion pie"
+   ],
+   "correct": "Hot cheese sauce on toast",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The name began as a joke. The sauce often has ale, mustard, or Worcestershire sauce in it, and with an egg on top the dish becomes a buck rarebit.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Welsh_rarebit",
+    "title": "Wikipedia: Welsh rarebit"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Bird's nest soup, a Chinese delicacy, uses the real nests of small birds called swiftlets. What do the birds build the nests from?",
+   "answers": [
+    "Their own saliva",
+    "River mud",
+    "Woven grass",
+    "Soft feathers"
+   ],
+   "correct": "Their own saliva",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The saliva hardens into a nest, and it turns to a soft jelly in the soup. The nests are also used in rice porridge, egg tarts, and desserts.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Edible_bird%27s_nest",
+    "title": "Wikipedia: Edible bird's nest"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Panettone, the tall sweet bread with raisins and candied fruit, is a Christmas favorite from which Italian city?",
+   "answers": [
+    "Milan",
+    "Venice",
+    "Palermo",
+    "Rome"
+   ],
+   "correct": "Milan",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "In one legend a nobleman helped a poor baker named Tony so that he could marry the baker's daughter. The bread they made was called pan di Tonio, or Tony's bread.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Panettone",
+    "title": "Wikipedia: Panettone"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "Which fruit goes into a Black Forest cake, along with chocolate and cream?",
+   "answers": [
+    "Cherries",
+    "Blueberries",
+    "Apricots",
+    "Raspberries"
+   ],
+   "correct": "Cherries",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The cake is also flavored with Kirsch, a cherry brandy. One idea is that the name comes from the black, white, and red costume of the Black Forest region.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Black_Forest_gateau",
+    "title": "Wikipedia: Black Forest gateau"
+   },
+   "ai_written": true
+  },
+  {
+   "question": "What kind of food is biltong, a favorite snack from South Africa?",
+   "answers": [
+    "Dried meat",
+    "Fried dough",
+    "Roasted corn",
+    "Pickled fruit"
+   ],
+   "correct": "Dried meat",
+   "difficulty": "easy",
+   "category": "Food",
+   "explain": "The meat is cured with vinegar, salt, and spices and then dried in the air for days. It is usually cut thicker than jerky, and it is rarely smoked.",
+   "source": {
+    "url": "https://en.wikipedia.org/wiki/Biltong",
+    "title": "Wikipedia: Biltong"
    },
    "ai_written": true
   }
