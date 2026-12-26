@@ -259,6 +259,21 @@
     "s6",
     "s5"
    ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Let's check that one before we go on."
+   },
+   "show": {
+    "kind": "key_word",
+    "text": "Who is at higher risk?"
+   },
+   "cite": [
+    "s6",
+    "s5"
+   ],
    "move": "light-in-turn",
    "ask": {
     "q": "Which is a reason a person might be at higher risk in the heat?",
@@ -371,6 +386,20 @@
    "show": {
     "kind": "list",
     "text": "What you can see or feel: skin hot and red, or cold, pale and clammy | heavy sweating | vomiting | confusion | fainting"
+   },
+   "cite": [
+    "s3"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Here's a quick check. Think of what you can see and feel for yourself."
+   },
+   "show": {
+    "kind": "key_word",
+    "text": "What can you notice?"
    },
    "cite": [
     "s3"
