@@ -22,8 +22,12 @@
 // No choice is a dead end: whatever can fail can be tried again and gets easier (brick_adventure.js).
 
 import { BELL } from './adventures/bell.js';
+import { CASTLE } from './adventures/castle.js';
+import { ROAD } from './adventures/road.js';
+import { LIBRARY } from './adventures/library.js';
+import { MILL } from './adventures/mill.js';
 
-export const ADVENTURES = [BELL];      // not frozen: the test page tries one that is still being written (?quest=<file>)
+export const ADVENTURES = [BELL, CASTLE, ROAD, LIBRARY, MILL];      // not frozen: the test page tries one that is still being written (?quest=<file>)
 export const adventureById = (id) => ADVENTURES.find((a) => a.id === id) || ADVENTURES[0];
 /** How many boards it has, for the start page. */
 export const boardsIn = (a) => Object.keys(a.boards).length;
