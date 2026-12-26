@@ -639,6 +639,19 @@ try {
     const el = document.createElement('div'); const nf = mountNextFact(el, {}, {}); await nf.ready;
     check('*** with a Did you know panel here: its pool, and the one after the one it shows ***', nf.current()?.kind === 'word' && nf.current().id !== was && mine.get().pos === 1, J([was, nf.current()?.id, mine.get().pos]));
     nf.destroy(); panel.destroy(); box.remove();
+    // AT THE PERSON'S OWN LEVEL (Mike, 2026-12-26: "apple" between rounds, for an adult). It is the one picked on their card.
+    const levelsFor = async (start, own) => {
+      const rows = { ratings: fakeState(start ? { start } : {}), didyouknow: fakeState(own) };
+      const e2 = document.createElement('div');
+      const f2 = mountNextFact(e2, { personId: 'p1', makePersonState: (id, k) => rows[k] || fakeState({}) }, {});
+      await f2.ready; await new Promise((r) => setTimeout(r, 30));
+      const got = new Set(); for (let i = 0; i < 80; i++) { got.add(f2.current()?.level); f2.next(); }
+      f2.destroy(); return [...got].sort().join('');
+    };
+    check('*** the card between rounds: an adult gets no basic words ***', await levelsFor('hard', { show: 'word' }) === '56');
+    check('...nor one whose row kept the old "All levels" that nobody had picked', await levelsFor('hard', { show: 'word', wordLevel: 'all' }) === '56');
+    check('...and one who picked "All levels" since then has them', await levelsFor('hard', { show: 'word', wordLevel: 'all', levelSaid: true }) === '123456');
+    check('a small child gets the basic words', await levelsFor('very easy', { show: 'word' }) === '123');
 
     t.go('go'); t.go('stop');
     check('the last round leads to your stats', /See your stats/.test(t.host.querySelector('[data-key="go"]')?.textContent || ''), J(t.probe().items));

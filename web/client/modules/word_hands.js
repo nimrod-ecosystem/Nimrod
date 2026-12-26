@@ -137,7 +137,7 @@ const SETTINGS = [
   { key: 'meanings', label: 'What words mean', default: true, level: 'standard', onLabel: 'Press a word’s “?” to see', offLabel: 'Not shown',
     note: 'A Data info panel on the same screen shows it instead of the game.' },
   { key: 'dyk', label: 'A “Did you know” button between rounds', default: true, level: 'standard', onLabel: 'Yes', offLabel: 'No',
-    note: 'It shows the next one a Did you know panel on this screen would have, or the next of your own.' },
+    note: 'It shows the next one a Did you know panel on this screen would have, or the next of your own. Its words are at the level on your card (Games start at).' },
   { key: 'wordPoints', label: 'Points for each word you set down', kind: 'choice', default: 1, level: 'standard',
     options: [{ value: 0, label: 'None' }, { value: 0.5, label: 'Half a point' }, { value: 1, label: '1' }, { value: 2, label: '2' }],
     note: 'Paid when a round is counted, into the Points and quests panel.' },
@@ -387,7 +387,7 @@ registerModule(
     function openFact() {
       factEl = mount.ownerDocument.createElement('div');
       factEl.className = 'wh-fact wm';
-      const f = fact = mountNextFact(factEl, ctx, { wordsAllowed: () => wordLevel.get(), say: (t) => ctx.output?.say?.(t, { source: GAME }) });
+      const f = fact = mountNextFact(factEl, ctx, { wordsAllowed: () => wordLevel.get(), start: theirStart, say: (t) => ctx.output?.say?.(t, { source: GAME }) });
       f.ready.then(() => { if (fact === f) seeFact(); });
     }
     /** A fact somebody pressed for is up: it may earn a point (fact_points.js), and is said when the game speaks. */
