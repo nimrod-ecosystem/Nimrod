@@ -106,7 +106,7 @@ function fakeHomeBar() {
     + '<div class="tb-actions tb-host"><button data-host="picker" style="width:60px">Modules</button>'
     + '<button data-host="save" style="width:60px">Save</button></div>'
     + '<div class="tb-actions"><button data-act="panel" style="width:60px">Panel</button>'
-    + '<button data-act="settings" style="width:60px">⚙ Edit</button></div></div></div>';
+    + '<button data-act="settings" style="width:60px">⚙ Settings</button></div></div></div>';
   return sandbox.querySelector('#stage');
 }
 
@@ -603,8 +603,8 @@ section('*** THE STEPS POINT AT HOME’S REAL CONTROLS ***');
     check('the bar step rings the placed transport bar', at('cat-bar')?.matches('.tb-bar'));
     check('Modules rings Modules, on the bar', at('cat-modules')?.matches('.tb-bar [data-host="picker"]'));
     check('the panel step rings Panel ▸', at('cat-panel')?.matches('.tb-bar [data-act="panel"]'));
-    check('the gear step rings the gear, which reads "⚙ Edit"', at('cat-gear')?.matches('.tb-bar [data-act="settings"]')
-      && at('cat-gear').textContent === '⚙ Edit', at('cat-gear')?.textContent);
+    check('the gear step rings the gear, which reads "⚙ Settings"', at('cat-gear')?.matches('.tb-bar [data-act="settings"]')
+      && at('cat-gear').textContent === '⚙ Settings', at('cat-gear')?.textContent);
     check('the last Save step rings Save', at('cat-save')?.matches('[data-host="save"]'));
     const gear = stepById('cat-gear');
     check('...and "open the menu" is not done while the menu is shut', !document.querySelector(gear.doneWhen));

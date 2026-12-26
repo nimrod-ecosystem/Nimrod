@@ -9,7 +9,8 @@
   .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
   #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
   #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
-  .box{width:640px;height:420px;position:relative}
+  /* Tall enough for every page here to be one step: a question page that does not fit comes in two (lesson_edge_test). */
+  .box{width:640px;height:900px;position:relative}
 </style>
 </head>
 <body>
@@ -422,6 +423,36 @@ try {
     check('*** a thing Design has drawn (a coin) is shown as Design\'s picture, three of them; one not drawn yet (a cat) as a dot with its name ***',
       coins.querySelectorAll('.lp-obj.lp-pic svg').length === 3 && !coins.querySelector('.lp-obj small')
         && cats.querySelectorAll('.lp-obj i').length === 2 && cats.querySelector('.lp-obj small')?.textContent === 'cat', coins.innerHTML.slice(0, 200));
+    // (2026-12-26) A chart's row and the results table's small bar had one class name, and the table's rule won: every chart was
+    // squeezed to 11 pixels a row, its names cut in half and its bars and numbers out of sight. Measured, at a phone's width.
+    {
+      const box = document.createElement('div'); box.style.cssText = 'width:340px';
+      box.innerHTML = showHTML({ kind: 'chart', chart: 'c' }, { charts: [{ id: 'c', kind: 'bar', title: 'Years', rows: [{ label: 'Smoke alarm (10 years from the date it was made)', value: 10 }, { label: 'CO alarm', value: 5 }] }] });
+      document.body.append(box);
+      const rows = [...box.querySelectorAll('.lp-bars [role="row"]')].map((r) => { const [name, , num] = r.children, bar = r.querySelector('b'), R = r.getBoundingClientRect();
+        const inside = (e) => { const q = e.getBoundingClientRect(); return q.height > 0 && q.top >= R.top - 1 && q.bottom <= R.bottom + 1 && q.right <= R.right + 1; };
+        return { name: inside(name), num: inside(num), bar: Math.round(bar.offsetWidth), cut: r.scrollHeight > r.clientHeight + 1 }; });
+      check('*** a chart shows its names whole, its bars and its numbers, the longer bar for the bigger number ***',
+        rows.length === 2 && rows.every((r) => r.name && r.num && !r.cut) && rows[0].bar > rows[1].bar && rows[1].bar > 20, J(rows));
+      box.remove();
+    }
+    // (2026-12-26) The answers wear the word games' button, whose words stay on one line: a long answer ran off both sides
+    // of a phone. Measured with the site's own stylesheet on, at a phone's width; the word games' button is left as it is.
+    {
+      const css = document.createElement('link'); css.rel = 'stylesheet'; css.href = '../modules.css';
+      await new Promise((r) => { css.onload = r; css.onerror = r; document.head.append(css); });
+      const box = document.createElement('div'); box.style.cssText = 'width:340px';
+      const long = 'Move the person somewhere cooler if you safely can, put cool, wet cloths on them, and give nothing to drink.';
+      box.innerHTML = `<div class="lp-ask wg-btns"><button type="button" class="wg-btn" data-lit>${long}</button><button type="button" class="wg-btn">Wrap them.</button></div><div class="wg-btns"><button type="button" class="wg-btn">${long}</button></div>`;
+      document.body.append(box);
+      const [a, b, game] = box.querySelectorAll('button'), B = box.getBoundingClientRect(), A = a.getBoundingClientRect();
+      check('*** a long answer wraps inside a phone\'s width, whole, with the switch\'s ring round all of it ***',
+        A.left >= B.left - 1 && A.right <= B.right + 1 && a.scrollWidth <= a.clientWidth + 1 && a.scrollHeight <= a.clientHeight + 1
+          && A.height > b.getBoundingClientRect().height && parseFloat(getComputedStyle(a).outlineWidth) >= 3,
+        J([Math.round(A.width), Math.round(A.height), a.scrollWidth, a.clientWidth, getComputedStyle(a).outlineWidth]));
+      check('...and the word games\' own buttons still keep to one line', getComputedStyle(game).whiteSpace === 'nowrap');
+      box.remove(); css.remove();
+    }
     check('*** the end of a class offers the next class, by name ***', !!c.q('[data-lp-act="nextclass"]') && /Next: class 2/.test(c.box.textContent) && /Next is class 2/.test(c.said.at(-1)));
     // (2026-11-04, proposal_lesson_voice_clips) EVERY LINE THE PANEL SAID IS ONE `spokenLines` LISTS, word for word: a
     // tool making recordings ahead of time reads that list, so a line it lacks would be one that never gets a recording.
@@ -475,7 +506,20 @@ try {
     nm.done();
     // Nobody's name is in the site's own courses (CLAUDE.md: site copy never names the person it was first built for).
     let named0 = 0;
-    for (const c of COURSES) for (const k of c.classes) if (/cici/i.test(await (await fetch(`../lessons/courses/${c.id}/${k.file}`)).text())) named0 += 1;
+    // (2026-12-26) Where the right answer lands, over every real lesson: a test on one question cannot see a shuffle that always sends
+    // it to the same place (it was the last choice in 3,299 of 3,305).
+    const places = [0, 0, 0, 0];
+    for (const c of COURSES) for (const k of c.classes) {
+      const text = await (await fetch(`../lessons/courses/${c.id}/${k.file}`)).text();
+      if (/cici/i.test(text)) named0 += 1;
+      for (const { ask } of JSON.parse(text).beats) {
+        const q = ask && { question: ask.question ?? ask.q, answer: ask.answer ?? ask.right, wrong: ask.wrong || [] };
+        if (q?.wrong.length === 3) places[answersOf(q).indexOf(q.answer)] += 1;
+      }
+    }
+    const asked = places.reduce((x, y) => x + y, 0);
+    // An even spread is a quarter each. Over some three thousand questions luck moves that by under 3 in a hundred; 5 leaves room for new lessons.
+    check('*** the right answer is as likely to be in one place as another, over the real lessons ***', asked > 1000 && places.every((n) => Math.abs(n / asked - 0.25) < 0.05), J(places));
     check('*** no class bundled with the site names a person ***', named0 === 0 && !/cici/i.test(J(COURSES)), String(named0));
   }
 
@@ -776,7 +820,7 @@ try {
     check('"only the questions" is answering, not taking it: no finish noted', !R.lessonsTaken(annRow(), 'person:ann')[0]?.finished);
     w.q('[data-lp-act="record"]').click();
     check('*** "Lessons taken": a table, a row for the lesson, its share right as words beside the bar ***', !!w.q('table.lp-rec')
-      && w.box.querySelectorAll('tr[data-lp-rec]').length === 1 && / of /.test(w.q('tr[data-lp-rec]').textContent) && !!w.q('.lp-bar i'));
+      && w.box.querySelectorAll('tr[data-lp-rec]').length === 1 && / of /.test(w.q('tr[data-lp-rec]').textContent) && !!w.q('.lp-rec-bar i'));
     w.q('[data-lp-act="rec:name:bo"]').click();
     check('...with a button for each person taking it, showing theirs', w.q('[data-lp-act="rec:name:bo"]')?.getAttribute('aria-pressed') === 'true');
     w.q('[data-lp-act="recclose"]').click();

@@ -105,6 +105,14 @@
    "date": "undated",
    "link": "https://www.ncbi.nlm.nih.gov/pmc/articles/PMC11275067/",
    "read": "2026-11-03"
+  },
+  {
+   "id": "s13",
+   "title": "Signs and Symptoms of Stroke",
+   "publisher": "Centers for Disease Control and Prevention",
+   "date": "undated",
+   "link": "https://www.cdc.gov/stroke/signs-symptoms/index.html",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -325,15 +333,16 @@
   {
    "say": {
     "who": "B",
-    "text": "Adults use AAC too. A stroke or a brain injury can change how someone speaks or understands words, sometimes suddenly."
+    "text": "Adults use AAC too. A stroke or a brain injury can change how you speak or understand words. If anyone's speech changes suddenly, call 911 right away, because it could be a stroke."
    },
    "show": {
     "kind": "key_word",
-    "text": "Adults after a stroke or brain injury"
+    "text": "Adults after a stroke or brain injury | Speech changes suddenly? Call 911"
    },
    "cite": [
     "s2",
-    "s10"
+    "s10",
+    "s13"
    ],
    "move": "fade"
   },

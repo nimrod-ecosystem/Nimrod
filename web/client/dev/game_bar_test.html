@@ -57,7 +57,7 @@ try {
     && !isBarSwipeBack(F(100, 300, 0, -90), F(180, 300, 0, -90), BAR_SWIPE_MS + 1) && !isBarSwipeBack(null, F(1, 1, 0, -90), 100));
   check('...and never throws without both fingers', !isBarSwipeAway(null, F(1, 1, 0, 90), 100) && !isBarSwipeAway(F(1, 1, 0, 90), undefined, 100));
 
-  const open = async (types, { layout = null, full = () => null, width = 0 } = {}) => {
+  const open = async (types, { layout = null, full = () => null, width = 0, height = 0, is = '.wh' } = {}) => {
     const p = await profiles.create('game bar ' + types.join());
     for (const t of types) await profiles.addModule(p.id, t);
     const ids = (await profiles.get(p.id)).modules.map((m) => m.id);
@@ -68,12 +68,13 @@ try {
     const box = document.createElement('div');
     box.className = 'phone';
     if (width) box.style.width = `${width}px`;      // a phone shows one panel at a time, so "beside" needs a wider screen
+    if (height) box.style.height = `${height}px`;
     document.body.append(box);
     const bus = createBus();
     const k = await mountKiosk(box, { user: USER, profileId: p.id, profiles, bus, ...(layout ? { dashboardDefault: true } : { embedded: true, dashboardModule: true }),   // a saved layout is a whole screen's own
       storage: mem(), session: mem(), navigate: () => {}, reloadPage: () => {}, fullscreenElement: () => full(box),
       host: { barItems: () => [], label: () => null, press: () => {}, subscribe: () => () => {}, barHideMs: () => 150 } });
-    await until(() => box.querySelector('.tb-bar') && box.querySelector('.wh'), 10000);
+    await until(() => box.querySelector('.tb-bar') && box.querySelector(is), 10000);
     return { box, bus, k, bar: () => box.querySelector('.tb-bar'), wh: () => box.querySelector('.wh'),
       own: () => [...box.querySelectorAll('.wh .wh-btn')], game: () => [...box.querySelectorAll('.tb-game button')].filter(seen),
       press: (key) => box.querySelector(`.tb-game [data-game="${key}"]`)?.click(), close: () => { k.destroy(); box.remove(); } };
@@ -122,6 +123,28 @@ try {
   say('touchend', [], [touch(2, 182, 200)]);
   check('*** two fingers down hides it ***', await until(() => t.bar().dataset.tucked === '1' && t.own().length > 0, 1000));
   t.close();
+
+  // *** THE ESCAPE ROOM, FULL SCREEN, BY MOUSE (row 2.786, Mike, 2026-12-25). *** "I would like the picture to fill the full screen, and then
+  // like the buttons on it"; "I thought we were putting things like that in the transport bar".
+  {
+    const er = await open(['escape_room'], { width: 1280, height: 720, is: '.er', full: (b) => b });
+    const q = (x) => er.box.querySelector(x), keys = () => er.game().map((b) => b.dataset.game);
+    await until(() => q('.ep'), 15000);
+    q('.er [data-start], .er .gs-btn, .er button')?.click();
+    check('*** escape room: looking around, the notebook, the hint and Settings are on the bar ***',
+      await until(() => ['way:left', 'way:right', 'notes', 'hint'].every((k) => keys().includes(k)), 5000) && er.game().filter((b) => /Settings/.test(b.textContent)).length === 1, er.game().map((b) => b.textContent).join('|'));
+    check('...and what is said stands clear of the bar', q('.er-say').getBoundingClientRect().bottom <= er.bar().getBoundingClientRect().top + 1);
+    check('...and not in the room too', !seen(q('.ep-tools')) && !q('[data-er-settings]'));
+    const pic = q('.ep-stage').getBoundingClientRect(), all = er.box.getBoundingClientRect(), bar = er.bar().getBoundingClientRect();
+    check('*** the picture fills the whole screen, with the bar over it ***', pic.width >= all.width - 4 && pic.height >= all.height - 4 && bar.bottom <= all.bottom + 1, `${pic.width}x${pic.height} of ${all.width}x${all.height}, bar ${bar.height}`);
+    er.press('way:right');
+    check('a press on the bar turns you round', await until(() => /workbench/.test(q('.ep-where').textContent)), q('.ep-where').textContent);
+    await sleep(900);
+    q('[data-q="thing:to_bench"]').click();
+    check('...and a click in the picture steps up to a thing', await until(() => er.game().some((b) => b.dataset.game === 'way:back')));
+    if (new URLSearchParams(location.search).get('look') === 'escape') { document.body.prepend(er.box); await sleep(60000); }
+    er.close();
+  }
 
   const two = await open(['word_hands', 'solitaire'], { layout: 'side', width: 960 });
   await sleep(300);

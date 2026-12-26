@@ -223,6 +223,7 @@ export const SUITES = [
   'switchboard',
   // row 2.786 (2026-12-25): Escape room, and the puzzle format it reads.
   'escape_quest',
+  'escape_maker',
   'escape_room',
   'brick_adventure',
   // row 2.767 (2026-12-24): Postcard Express, from the game jam.
@@ -315,6 +316,7 @@ export const SUITES = [
   'lesson_kit',
   // 2026-10-17, row 2.92: what a lesson file is (its check), and "A lesson", which plays one as Watch, Slides or Read.
   'lesson_file',
+  'lesson_edge',
   'lesson_player',
   // 2026-10-17: making a lesson - the prompt drafted for the person's AI, and its reply read back.
   'lesson_prompt',

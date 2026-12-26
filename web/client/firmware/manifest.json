@@ -1,6 +1,6 @@
 {
   "format": "nimrod.firmware.v1",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "targets": [
     {
       "id": "core2_buttons",
@@ -28,8 +28,8 @@
         {
           "path": "core2_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1533712,
-          "sha256": "98a151de55c4fa5a91391bc8a02baeb94440a06b2e59878c32066988a7a83da5"
+          "bytes": 1534144,
+          "sha256": "e798e13e26cbc89ca4fcce572ca6a45ef25aa8aa58baa12b9a0fbe36a496464d"
         }
       ]
     },
@@ -59,8 +59,8 @@
         {
           "path": "atoms3r_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1548112,
-          "sha256": "ab2f35bd18450d929e3a0ce3c3ddcc1475fd1c955f1b713aa7d46190c8a8dd24"
+          "bytes": 1548512,
+          "sha256": "ed346067c3fe73c6903e6d86db40ef1f8912ec1b79b2544ed83c84b7a9b536ab"
         }
       ]
     },
@@ -90,8 +90,8 @@
         {
           "path": "dial_buttons/app.bin",
           "offset": 65536,
-          "bytes": 1505120,
-          "sha256": "f92b01a0f8b867f7fabe4b9ba8eecb9e2f722a1d05842dacc33819460e8f794a"
+          "bytes": 1505520,
+          "sha256": "9404e11ad906ccf5601d7663f38bb1c2fe21cb072b8379bcdaafc317dc49a4a7"
         }
       ]
     },
@@ -121,8 +121,8 @@
         {
           "path": "dial_wifi/app.bin",
           "offset": 65536,
-          "bytes": 1386224,
-          "sha256": "f401a4f188c0dd2ce882da3bc9c5a22583ed66d27b4207e2b2c77a90beb9f73a"
+          "bytes": 1390448,
+          "sha256": "1911363a338a19515831830f3c5e82da585b1498a56dabb6d6e57b5b54119155"
         }
       ]
     },
@@ -155,7 +155,7 @@
           "path": "dial_keyboard/app.bin",
           "offset": 65536,
           "bytes": 625168,
-          "sha256": "6a85e60576dba0cde798c02a4a814fe561b37b644b55d0d7e971c200ddad6099"
+          "sha256": "d6ff1d74ebec07a29ce6805282db43229f7ba1b6cd91db8e15fe631da7a577ad"
         }
       ]
     },
@@ -188,13 +188,13 @@
           "path": "atoms3r_mouse/app.bin",
           "offset": 65536,
           "bytes": 668896,
-          "sha256": "b4cca3b7ab529a7d7b9348011ada29661d11923d11ce498ce8122eefc0bcaf1f"
+          "sha256": "6003343bdbb5f82d91d50eece83892fde68527e192370a0e185da56c0d067d5e"
         }
       ]
     },
     {
       "id": "coreink",
-      "label": "Core Ink: Did you know and Brick breaker",
+      "label": "Core Ink: Did you know, Brick breaker and a Bluetooth mouse",
       "chip": "ESP32",
       "parts": [
         {
@@ -207,7 +207,7 @@
           "path": "coreink/partitions.bin",
           "offset": 32768,
           "bytes": 3072,
-          "sha256": "0a8b5720e7b77ff11f1462458c3a509dee79224e5279898f26d6a2e3ae0517b7"
+          "sha256": "aaae2888c5a6a348004b5b436f47abb25ae32e72d9003902955a998eda723edd"
         },
         {
           "path": "coreink/boot_app0.bin",
@@ -218,8 +218,8 @@
         {
           "path": "coreink/app.bin",
           "offset": 65536,
-          "bytes": 1396928,
-          "sha256": "11ad9c46757491ed263e8b0fdf964f46bfb241f8eec9562e4743c809185addea"
+          "bytes": 2140816,
+          "sha256": "6cda217b2be54d698b545a3f9d0ea3623cb5406cb0f46e9406bb683bd21c1917"
         }
       ]
     }

@@ -162,6 +162,38 @@
    "date": "n.d.",
    "link": "https://americanredcrossillinois.wordpress.com/tiplibrary/first-aid-essentials/first-aid-quiz/",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s20",
+   "title": "911 Wireless Services",
+   "publisher": "Federal Communications Commission (FCC)",
+   "date": "undated",
+   "link": "https://www.fcc.gov/sites/default/files/911_wireless_services.pdf",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s21",
+   "title": "Plan Ahead for Phase Out of 3G Cellular Networks and Service",
+   "publisher": "Cincinnati Emergency Communications Center",
+   "date": "undated",
+   "link": "https://www.cincinnati-oh.gov/ecc/news/3g-cellular/",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s22",
+   "title": "Calling 911",
+   "publisher": "Washington State Department of Health",
+   "date": "undated",
+   "link": "https://doh.wa.gov/emergencies/be-prepared-be-safe/get-ready/calling-911",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s23",
+   "title": "What to Say to 911",
+   "publisher": "University of Colorado Denver",
+   "date": "undated",
+   "link": "https://www.ucdenver.edu/center-for-innovative-design-and-engineering/community-engagement/emergency-preparedness-services-new/resources---activities/interactive-activities/what-to-say-to-911",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -253,17 +285,36 @@
   {
    "say": {
     "who": "B",
-    "text": "Second, your phone number. If the call drops, the call-taker can call you back. Keep the phone with you and keep it charged."
+    "text": "Second, your phone number. If the call drops, call 911 again, and pick up if they call you. Keep the phone with you, and keep it charged."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Question 2: Phone number, in case you are cut off"
+    "kind": "list",
+    "text": "Question 2: Phone number | Cut off? Call 911 again"
    },
    "cite": [
     "s15",
-    "s6"
+    "s6",
+    "s20",
+    "s21"
    ],
    "move": "slide-in-left"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "A phone with no service plan can usually still call 911. But they can't call it back, so if you're cut off, you must call again. Some very old phones may not reach 911 at all now. Ask a phone company about yours. Don't dial 911 to test it."
+   },
+   "show": {
+    "kind": "list",
+    "text": "No service plan? 911 can't call you back. Call again. | Very old phone? Ask a phone company if it still works"
+   },
+   "cite": [
+    "s15",
+    "s6",
+    "s20",
+    "s21"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -473,15 +524,17 @@
   {
    "say": {
     "who": "B",
-    "text": "Questions and call-taker rules vary by place. Check with your local 911 center about what they ask and how they take calls. Some centers even offer a practice call."
+    "text": "Questions and rules vary by place. So check with your local 911 center, on its non-emergency number, about what they ask and how they take calls. To practice, use a friend's number. Don't dial 911 to practice."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Check with your local 911 center"
+    "kind": "list",
+    "text": "Ask your 911 center, on its non-emergency number | Practice with a friend's number, not 911"
    },
    "cite": [
     "s16",
-    "s4"
+    "s4",
+    "s22",
+    "s23"
    ],
    "move": "fade"
   },

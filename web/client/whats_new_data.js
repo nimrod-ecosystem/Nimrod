@@ -29,7 +29,7 @@ export const WHATS_NEW = Object.freeze([
     { text: 'Switch module: put another module in exactly the place of the one you picked, in one press.',
       where: 'The bar’s Switch module, or the edit bar’s Change.' },
     { text: 'Your Home is a dashboard you make your own. Start from an example and change it with the edit bar.',
-      where: 'Home. ⚙ Edit opens the edit bar: Scene, Add, Change, Undo.' },
+      where: 'Home. ⚙ Settings opens the edit bar: Scene, Add, Change, Undo.' },
     { text: 'One way to choose a picture, everywhere: your recent pictures, one from this device, or small pictures of what is in a folder.',
       where: 'Any setting that takes a picture.' },
     { text: 'Games no longer ask “Would you like another one?” after each question. Stop answering, or ask the screen to stop.',

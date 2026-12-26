@@ -22,6 +22,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 OUT = os.path.join(ROOT, 'web', 'client', 'firmware')
 LIB = os.path.join(ROOT, 'firmware', 'nimrod_device')
+# The shared driver for the units on a Dial's port (keyboard, joystick, Byte Button; 2026-12-21). Offered to every
+# build; a sketch that does not include it does not compile it.
+UNITS = os.path.join(ROOT, 'firmware', 'nimrod_units')
 S3 = 'FlashSize=8M,PartitionScheme=default_8MB'
 # What the page can install. `chip`: esptool-js's own name for the chip (ESPLoader chip.CHIP_NAME), which the page
 # reads from the device to offer only what fits it.
@@ -94,7 +97,7 @@ def leaks(data):
 def build(cli, config, t, work):
     bp = os.path.join(work, t['id'])
     flags = prefix_map_flags()
-    cmd = [cli, '--config-file', config, 'compile', '-b', t['fqbn'], '--library', LIB, '--build-path', bp,
+    cmd = [cli, '--config-file', config, 'compile', '-b', t['fqbn'], '--library', LIB, '--library', UNITS, '--build-path', bp,
            '--build-property', f'compiler.c.extra_flags={flags}', '--build-property', f'compiler.cpp.extra_flags={flags}']
     if t['options']:
         cmd += ['--board-options', t['options']]

@@ -795,8 +795,11 @@ const USER = 'screenctl-' + Math.floor(Math.random() * 1e6);
       // one above, where a press landed on that panel instead. It stays in its panel: beside the bar where there is room.
       const inPanel = (c, cell) => { const a = c.getBoundingClientRect(), b = cell.getBoundingClientRect(); return a.top >= b.top && a.bottom <= b.bottom && a.left >= b.left && a.right <= b.right; };
       check('*** the corner stays inside its own panel, however tall the bar ***', inPanel(corner(2), cells[2]), `${J(corner(2).getBoundingClientRect())} in ${J(cells[2].getBoundingClientRect())}`);
-      const barRect = root.querySelector('.k-controls').getBoundingClientRect(), cr = corner(2).getBoundingClientRect();
-      check('...and clear of the bar', cr.right <= barRect.left || cr.bottom <= barRect.top || cr.left >= barRect.right, `${J(cr)} bar ${J(barRect)}`);
+      // The bar fades in (0.3 s, kiosk.css) and the corner moves clear when that is done, so it is waited for, up to 3 s, and not guessed at (2026-12-26).
+      let barRect, cr;
+      const clear = () => { barRect = root.querySelector('.k-controls').getBoundingClientRect(); cr = corner(2).getBoundingClientRect(); return cr.right <= barRect.left || cr.bottom <= barRect.top || cr.left >= barRect.right; };
+      for (let i = 0; i < 60 && !clear(); i += 1) await sleep(50);
+      check('...and clear of the bar', clear(), `${J(cr)} bar ${J(barRect)}`);
       const c2 = await pressAt(corner(2), 'touch');
       check('(setup) a tap in the calculator, then on its corner: it fills its dashboard', c2.click === corner(2) && kiosk.promoted().dashboard === ids[2],
         `${c2.click?.className} ${cells.map((c) => c.dataset.cornerShow || '-').join()} ${J(kiosk.promoted())}`);

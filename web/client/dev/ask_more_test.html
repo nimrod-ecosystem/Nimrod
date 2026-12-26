@@ -84,7 +84,9 @@ try {
   bus.publish(bus.instanceTopic('ask-more', SPEECH_TOPICS.answer), { text: 'old lighthouses', dictation: true });
   check('*** what was heard is in the box to read, and is NOT sent by voice alone ***', f.el.querySelector('[data-ask-text]').value === 'old lighthouses'
     && calls.length === n && grams.at(-1).open === false);
-  press(f.el, '[data-ask-say]'); f.close(); await settle();
+  press(f.el, '[data-ask-say]'); f.close();
+  // The browser tells a closed dialog so a moment later, 0.4 s later on a busy computer: waited for, up to 3 s (2026-12-26).
+  for (let i = 0; i < 60 && document.querySelector('.ask-dlg'); i += 1) await new Promise((r) => setTimeout(r, 50));
   check('closing it shuts the window and takes the form away', grams.at(-1).open === false && !document.querySelector('.ask-dlg'));
 
   section('the button');

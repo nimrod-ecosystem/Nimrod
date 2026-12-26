@@ -130,8 +130,10 @@ const pressChord = () => { chord('keydown'); chord('keyup'); };
       check('PIN shape: 4 to 8 digits', isPinShape('1234') && isPinShape('12345678') && !isPinShape('123') && !isPinShape('12a4') && !isPinShape('123456789'));
       check('a bad PIN is not kept', (await L.setPin('12')).ok === false && !L.needsPin());
       check('a PIN is set while unlocked', (await L.setPin('2468')).ok === true && L.needsPin());
-      check('...and kept as a salted hash, never the digits', !st.getItem(LOCK_STORE_KEY).includes('2468')
-        && /^(sha256|fnv):/.test(JSON.parse(st.getItem(LOCK_STORE_KEY)).pinHash));
+      // The hash and the salt are random letters and digits, so either can hold 2468 by luck: they are looked at apart from the rest (2026-12-26).
+      const { pinHash: kept, pinSalt, ...others } = JSON.parse(st.getItem(LOCK_STORE_KEY));
+      check('...and kept as a salted hash, never the digits', !JSON.stringify(others).includes('2468')
+        && /^(sha256|fnv):/.test(kept) && kept.split(':').pop() !== '2468' && !!pinSalt && pinSalt !== '2468', JSON.stringify([kept, pinSalt, others]));
       L.lock();
       check('locked, the PIN cannot be changed or removed', (await L.setPin('1111')).ok === false && L.clearPin() === false);
       const t = await L.toggle();

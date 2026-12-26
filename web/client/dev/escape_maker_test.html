@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>escape_maker — escape rooms people make: the data, rooms made by chance, the 3D of them, and the maker — test</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../buttons.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  .host{position:relative;width:1180px;height:720px;margin-top:12px;border:1px solid #e4e0c2}
+</style>
+</head>
+<body>
+<h1>escape_maker — build an escape room, and play it</h1>
+<div id="summary">running…</div>
+<div id="show" class="host"></div>
+<div id="results"></div>
+
+<script type="module">
+import { mountModule } from '../module.js';
+import { createBus } from '../bus.js';
+import { createFakeAudioContext } from '../game_tones.js';
+import * as D from '../escape_design.js';
+import { savedRooms, roomToPlay, ROOM_PREFIX } from '../escape_mine.js';
+import { packOf, out as where, SIZE } from '../rooms3d/made.js';
+import { questProblems, startQuest, solveRoom, inWords, resumeQuest } from '../escape_quest.js';
+import { bake, LIGHTS_MAX } from '../scene3d.js';
+import { TYPE, DELETE_MS } from '../modules/escape_maker.js';
+import { GAME } from '../modules/escape_room.js';
+import { FULL_ROOMS } from '../escape_rooms.js';
+
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  out.append(Object.assign(document.createElement('div'), { className: ok ? 'pass' : 'fail', textContent: `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}` }));
+}
+const section = (t) => out.append(Object.assign(document.createElement('h2'), { textContent: t }));
+window.addEventListener('error', (e) => check('nothing uncaught', false, e.error?.stack || e.message));
+const J = JSON.stringify, copy = (o) => structuredClone(o);
+const until = async (fn, ms = 20000) => { const t = performance.now() + ms; while (performance.now() < t) { if (fn()) return true; await new Promise((r) => setTimeout(r, 20)); } return false; };
+const seeded = (s) => () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+const make = (pieces, more = {}) => D.readDesign({ format: D.DESIGN_FORMAT, id: 'rtest1', name: 'Test', pieces, ...more });
+const said = (r) => [...r.problems, ...r.advice].map((x) => x.say).join(' | ');
+/** Every line a player could be shown, as they would read it. */
+const linesOf = (room, go) => [room.story, room.ending.say, ...Object.values(room.views).map((v) => v.label), ...room.things.flatMap((x) => [x.label, ...x.taps.map((r) => r.say)]), ...Object.values(room.items).flatMap((i) => [i.label, i.say]),
+  ...Object.values(room.notes).flatMap((n) => [n.title, n.text]), ...room.goals.flatMap((g) => g.hints), ...Object.values(room.puzzles).map((p) => p.then.say)].filter((x) => x !== undefined).map((t) => inWords(room, go, t));
+
+try {
+  section('rooms made by chance');
+  {
+    const bad = [], stuck = [], odd = new Set(), kinds = new Set(), types = new Set(); let n = 0, fewest = Infinity;
+    for (const level of Object.keys(D.LEVELS)) for (let locks = 1; locks <= D.LOCKS_MAX; locks++) for (let k = 1; k <= 14; k++) {
+      const d = D.mixDesign(seeded(k * 7919 + locks * 31 + level.length * 7), { locks, level }), c = D.checkDesign(d), room = D.roomOf(d);
+      n += 1;
+      if (!c.ok || d.pieces.filter((p) => D.opens(p.type)).length !== locks) bad.push(`${level} ${locks} ${k}: ${said(c)}`);
+      if (c.advice.length) bad.push(`${level} ${locks} ${k}: ${said(c)}`);
+      for (let g = 1; g <= 3; g++) { const r = solveRoom(room, seeded(g * 104729 + k)); if (!r.out || r.go.solved.length !== Object.keys(room.puzzles).length) stuck.push(`${level} ${locks} ${k}: ${r.stuck}`); fewest = Math.min(fewest, r.presses); }
+      const go = startQuest(room, seeded(k)); for (const t of linesOf(room, go)) if (!t || /[{}]|undefined|null|NaN/.test(t)) odd.add(t);
+      if (J(resumeQuest(room, JSON.parse(J(go)))) !== J(go)) odd.add('a kept game did not come back');
+      for (const p of d.pieces) { types.add(p.type); if (p.lock) kinds.add(p.lock.kind); }
+    }
+    check(`*** ${n} rooms, one to seven locks, easy to hard: nothing wrong with any of them, and nothing left unused ***`, !bad.length, bad.slice(0, 4).join(' || '));
+    check('*** three games of each can be finished, every clue found before the lock that needs it, and every lock opened ***', !stuck.length, stuck.slice(0, 5).join(', '));
+    check('every line reads as words, and a game that was kept comes back', !odd.size, [...odd].slice(0, 5).join(' | '));
+    check('every kind of lock turns up, and most of the things', kinds.size === 6 && types.size >= 15, `${[...kinds]} ${types.size}`);
+    check('a room with one lock is a room too', fewest >= 3, fewest);
+  }
+
+  section('reading a room from anywhere');
+  {
+    check('what is not a room is refused', [null, 3, 'x', [], {}, { format: 'other' }].every((v) => D.readDesign(v) === null));
+    const wild = make([{ type: 'door', id: 'p1', wall: 'up', slot: 9 }, { type: 'door' }, { type: 'dragon' }, null, { type: 'safe', id: 'p1', wall: 'north', slot: 1, size: 9999, nudge: 'x', finish: 'cheese', name: 7, lock: { kind: 'numbers', answer: [1, 99], length: 40 }, holds: [{ kind: 'x' }, { kind: 'key', for: 4 }, { kind: 'note', text: 'a'.repeat(999) }, { kind: 'thing' }] },
+      { type: 'chest', wall: 'north', slot: 1, lock: { kind: 'colors', answer: [1, 1, 1] } }, { type: 'plant', holds: [{ kind: 'note' }, { kind: 'note' }], lock: { kind: 'key' } }]);
+    const safe = wild.pieces.find((p) => p.type === 'safe'), ids = wild.pieces.map((p) => p.id), at = wild.pieces.map((p) => p.wall + p.slot);
+    check('a damaged one is put right: one way out, everything in a place of its own, numbers in their range', wild.pieces.filter((p) => p.type === 'door').length === 1 && new Set(ids).size === ids.length && new Set(at).size === at.length && safe.size === D.SIZE.max && safe.nudge === 0 && safe.finish === '' && safe.name === ''
+      && safe.lock.answer === 'any' && safe.lock.length === 5 && safe.holds.length === 2 && wild.pieces.find((p) => p.type === 'chest').lock.answer === 'any' && wild.pieces.find((p) => p.type === 'plant').lock === null && wild.pieces.find((p) => p.type === 'plant').holds.length === 1, J(wild));
+    check('... and reading it again changes nothing', J(D.readDesign(JSON.parse(J(wild)))) === J(wild) && J(D.readDesign(D.mixDesign(seeded(4), { locks: 7 }))) === J(D.mixDesign(seeded(4), { locks: 7 })));
+    const full = make(D.WALLS.flatMap((w) => [0, 1, 2].map((s) => ({ type: 'plant', wall: w, slot: s }))));
+    check('a full room still gets its way out', full.pieces.length === 12 && full.pieces.some((p) => p.type === 'door') && D.freePlace(full.pieces) === null);
+    check('a room is small enough to keep', J(D.mixDesign(seeded(9), { locks: 7, level: 'hard' })).length < 8000, J(D.mixDesign(seeded(9), { locks: 7, level: 'hard' })).length);
+  }
+
+  section('what is wrong with a room, in words');
+  {
+    const door = (lock = { kind: 'key' }) => ({ id: 'p1', type: 'door', wall: 'north', slot: 1, lock });
+    const none = D.checkDesign(make([door()]));
+    check('no key for the way out', !none.ok && /no key for it/.test(none.problems[0].say) && none.problems[0].id === 'p1', said(none));
+    const loop = D.checkDesign(make([door(), { id: 'p2', type: 'chest', lock: { kind: 'key' }, holds: [{ kind: 'key', for: 'p1' }] }, { id: 'p3', type: 'safe', lock: { kind: 'key' }, holds: [{ kind: 'key', for: 'p2' }, { kind: 'key', for: 'p3' }] }]));
+    check('*** the key is in a chest, whose key is in a safe, whose key is in the safe ***', !loop.ok && /its key is in the chest, which cannot be opened/.test(said(loop)) && /safe: its key is locked inside it/.test(said(loop)), said(loop));
+    const mystery = make([door({ kind: 'numbers' })]), m = D.checkDesign(mystery);
+    check('a code nothing gives away is allowed, and said', m.ok && /Only the hints do/.test(said(m)) && solveRoom(D.roomOf(mystery), seeded(3)).out);
+    const half = D.checkDesign(make([door({ kind: 'numbers', length: 4 }), { id: 'p2', type: 'painting', holds: [{ kind: 'clue', for: 'p1', how: 'first' }] }]));
+    check('half a clue is said', half.ok && /only part of the answer/.test(said(half)), said(half));
+    const late = D.checkDesign(make([door(), { id: 'p2', type: 'chest', lock: { kind: 'numbers' }, holds: [{ kind: 'clue', for: 'p2' }, { kind: 'key', for: 'p1' }] }]));
+    check('a clue inside the thing it opens is said', late.ok && /after it is open/.test(said(late)), said(late));
+    const aside = make([door({ kind: 'none' }), { id: 'p2', type: 'safe', lock: { kind: 'key' }, holds: [] }]), as = D.checkDesign(aside);
+    check('a safe nobody can open does not stop the game', as.ok && /safe: there is no key/.test(said(as)) && /not locked/.test(said(as)) && solveRoom(D.roomOf(aside), seeded(1)).out, said(as));
+    // "Put it somewhere for me", one press for each thing that is missing, whatever the room.
+    const fails = [];
+    for (let k = 1; k <= 60; k++) { const r = seeded(k * 31), d = D.mixDesign(r, { locks: 2 + (k % 6), level: 'middle' }); for (const p of d.pieces) p.holds = p.holds.filter((h) => h.kind === 'thing'); for (const p of d.pieces) if (p.lock && p.lock.kind !== 'none' && !D.helpOpen(d, p.id, r)) fails.push(`${k} ${p.id} nowhere`); const x = D.readDesign(d), c = D.checkDesign(x); if (!c.ok || /Nobody|Nothing in the room|after it/.test(said(c)) || !solveRoom(D.roomOf(x), r).out) fails.push(`${k}: ${said(c)}`); }
+    check('*** all keys and clues taken out of 60 rooms, then "somewhere for me" for each: every room can be finished again ***', !fails.length, fails.slice(0, 4).join(' || '));
+  }
+
+  section('a code and the ways to tell it');
+  {
+    const lock = { pictures: [0, 3, 5], numbers: [4, 0, 9, 9], word: 'ROSE', colors: [2, 0, 5], levers: [1, 0, 1, 1] }, spoken = { pictures: 'the leaf, the bird, the key', numbers: '4, 0, 9, 9', word: 'R, O, S, E', colors: 'green, red, white', levers: 'down, up, down, down' };
+    const bad = [];
+    for (const [kind, answer] of Object.entries(lock)) for (const how of Object.keys(D.HOWS)) {
+      const d = make([{ id: 'p1', type: 'door', wall: 'north', slot: 1, lock: { kind, answer } }, { id: 'p2', type: 'board', wall: 'north', slot: 0, holds: [{ kind: 'clue', for: 'p1', how, text: 'It is {all}. First {1}, not {9}.' }] }]);
+      const room = D.roomOf(d), go = startQuest(room, seeded(7)), note = inWords(room, go, room.notes.n_p2_0.text), all = spoken[kind].split(', '), wrong = questProblems(room);
+      const right = how === 'plain' ? note === `For the door: ${spoken[kind]}.` : how === 'own' ? note === `It is ${spoken[kind]}. First ${all[0]}, not .` : how === 'jumbled' ? all.every((w, k) => note.includes(`${w} is ${['first', 'second', 'third', 'fourth'][k]}`))
+        : how === 'first' ? note.endsWith(`are ${all.slice(0, Math.ceil(all.length / 2)).join(', ')}.`) : note.endsWith(`${all.slice(Math.ceil(all.length / 2)).join(', ')}.`);
+      const h = room.goals.find((g) => g.id === 'open_p1').hints;
+      if (!right || wrong.length || !inWords(room, go, h[2]).includes(spoken[kind]) || !solveRoom(room, seeded(8)).out) bad.push(`${kind} ${how}: ${note} ${wrong}`);
+    }
+    check('five kinds of code by five ways of telling: the words are the answer, and so is the last hint', !bad.length, bad.join(' | '));
+    check('the letters on a word\'s wheels hold the right one, are six, and are the same each time', [...'LAMP'].every((c, k) => { const l = D.lettersOf('LAMP', k); return l.includes(c) && new Set(l).size === 6 && J(l) === J(D.lettersOf('LAMP', k)); }));
+    const own = make([{ id: 'p1', type: 'door', name: 'The garden gate', say: 'It creaks.', lock: { kind: 'key', hints: ['Think of tea.', '', ''], done: 'Click!' } }, { id: 'p2', type: 'cat', holds: [{ kind: 'key', for: 'p1', name: 'A silver spoon', look: 'coin' }] }]), r = D.roomOf(own);
+    check('the maker\'s own words are used, and the rest is written', r.items.key_p1.label === 'A silver spoon' && r.goals.find((g) => g.id === 'open_p1').hints[0] === 'Think of tea.' && /a silver spoon/.test(r.goals.find((g) => g.id === 'open_p1').hints[1]) && r.things.find((t) => t.id === 'p1_hole').taps[0].say === 'Click!' && /the garden gate/.test(r.views.l_p1.label) && r.things.find((t) => t.id === 'p1').taps[1].say.startsWith('It creaks.'), J(r.goals));
+  }
+
+  section('the 3D of it');
+  {
+    const odd = new Set(); let most = 0;
+    const everything = make(D.TYPE_IDS.slice(0, 12).map((type, i) => ({ type, wall: D.WALLS[i % 4], slot: Math.floor(i / 4), lock: { kind: Object.keys(D.LOCKS)[1 + (i % 6)] }, holds: [{ kind: 'note', text: 'Hello there' }, { kind: 'thing', look: 'bottle' }] })));
+    const rest = make(D.TYPE_IDS.slice(12).map((type, i) => ({ type, wall: D.WALLS[i % 4], slot: Math.floor(i / 4), holds: [{ kind: 'key', for: 'p1' }] })));
+    for (const d of [everything, rest, ...Array.from({ length: 40 }, (_, k) => D.mixDesign(seeded(k * 977 + 5), { locks: 1 + (k % 7), level: ['easy', 'middle', 'hard'][k % 3] }))]) {
+      const pack = packOf(d), go = startQuest(pack.room, seeded(3)), names = new Set(); let tris = 0;
+      const paint = document.createElement('canvas').getContext('2d');
+      const visit = (n) => { if (n.name) { if (names.has(n.name)) odd.add(`two called ${n.name}`); names.add(n.name); } if (/undefined/.test(n.name || '')) odd.add(n.name); if (n.parts.length) { const b = bake(n.parts); tris += b.count / 3; if (b.data.some((v) => !Number.isFinite(v))) odd.add(`${n.name}: a number is missing`); }
+        for (const p of n.pictures || []) p.draw(paint, 200, Math.round((200 * p.h) / p.w)); n.kids.forEach(visit); };
+      visit(pack.scene(go));
+      for (const t of pack.room.things) if (!names.has(t.node || t.id)) odd.add(`nothing in the picture for ${t.id}`);
+      const w = solveRoom(pack.room, seeded(3)).go;
+      for (const g of [go, w]) for (const k of [...Object.keys(pack.pose(g)), ...Object.keys(pack.paints(g))]) if (!names.has(k)) odd.add(`nothing called ${k}`);
+      for (const [k, v] of Object.entries(pack.room.views)) if (![...(v.eye || [NaN]), ...(v.look || [NaN]), v.wide].every(Number.isFinite) || Math.abs(v.eye[0]) > SIZE[0] / 2 || Math.abs(v.eye[2]) > SIZE[2] / 2) odd.add(`view ${k} is not in the room`);
+      if (pack.lights(go).points.length > LIGHTS_MAX) odd.add('too many lights');
+      most = Math.max(most, tris);
+    }
+    check('42 rooms: the picture has everything the rules name, once, and every place to look from is in the room', !odd.size, [...odd].slice(0, 6).join(' | '));
+    check('the fullest is light enough for a small computer', most < 120000, most);
+    const at = where({ wall: 'east', slot: 0, nudge: 0, size: 100 }, [0, 1, 0.5]);
+    check('left on the east wall is toward the north', at[0] > 2.4 && at[2] < -1, J(at));
+  }
+
+  section('the maker, on a real screen');
+  {
+    let t = 1e12, own = {}, mine = {}; const el = document.getElementById('show'), subs = [[], []];
+    const kept = (get, set, list) => ({ get: () => copy(get()), set(p) { set({ ...get(), ...copy(p) }); list.forEach((f) => f(copy(get()))); }, subscribe(f) { list.push(f); return () => list.splice(list.indexOf(f), 1); } });
+    const state = kept(() => own, (v) => { own = v; }, subs[0]), shared = kept(() => mine, (v) => { mine = v; }, subs[1]);
+    const bus = createBus(), start = () => { const m = mountModule(TYPE, { mount: el, bus, personId: null, instanceId: 'm', clock: { now: () => t }, state, makeState: () => shared, reducedMotion: true, rand: seeded(21) }); m.init(); return m; };
+    let m = start(); const p = () => m.impl.__probe(), q = (s) => el.querySelector(s), press = (a) => { const b = q(`[data-act="${a}"]`); if (!b) throw new Error(`no button ${a}`); if (b.disabled) throw new Error(`${a} cannot be pressed`); b.click(); };
+    const choose = (f, v) => { const x = q(`.em-form [data-f="${f}"]`); if (!x) throw new Error(`nothing called ${f}`); x.value = v; x.dispatchEvent(new Event(x.tagName === 'SELECT' ? 'change' : 'input', { bubbles: true })); };
+    check('it opens on a small room that works, and keeps nothing for being opened', p().checked.ok && p().d.pieces.length >= 4 && J(mine) === '{}');
+    check('it is drawn in 3D here', await until(() => p().scene?.ready() && q('.em-wait').hidden));
+    check('each wall has three places to press', el.querySelectorAll('.em-spot').length === 3 && [...el.querySelectorAll('.em-spot')].every((b) => b.getBoundingClientRect().width >= 48 && b.textContent));
+    press('tab:rooms'); press('blank');
+    check('an empty room is a way out, and can be tried', p().d.pieces.length === 1 && p().checked.ok && J(mine) === '{}');
+    press('pick:p1'); choose('lock.kind', 'numbers');
+    check('*** the way out gets number wheels: kept by itself, and it says nothing tells how yet ***', mine[ROOM_PREFIX + p().d.id]?.pieces[0].lock.kind === 'numbers' && /no clue for it/.test(q('.em-form').textContent));
+    press('help');
+    check('"somewhere for me" puts a clue in the room', p().d.pieces.length === 2 && p().d.pieces[1].holds[0].for === 'p1' && !p().checked.advice.length, J(p().d));
+    press('undo'); press('undo');
+    check('Undo takes both back', p().d.pieces.length === 1 && p().d.pieces[0].lock.kind === 'none');
+    const empty = q('.em-spot[data-empty="1"]'); empty.click(); press('new:chest');
+    check('an empty place takes a chest', p().d.pieces[1].type === 'chest' && p().picked === p().d.pieces[1].id);
+    choose('name', 'M'); choose('name', 'Mo'); choose('name', 'Mo\'s <b>box</b>');
+    check('typing is one step back, and what is typed is only words', (() => { const n = p().undo; choose('name', 'Mo\'s <b>box</b>!'); return p().undo === n; })() && p().d.pieces[1].name === 'Mo\'s <b>box</b>!');
+    await until(() => /Mo/.test(q('.em-spots').textContent), 3000);
+    check('... on the picture too', q('.em-spots').textContent.includes('<b>box</b>!') && !q('.em-spots b'));
+    choose('name', ''); press('hold:key'); choose('holds.0.for', 'p1');
+    check('a key for something not locked locks it', p().d.pieces[0].lock.kind === 'key' && p().checked.ok);
+    choose('lock.kind', 'colors'); choose('lock.mode', 'mine'); choose('lock.answer.0', '3');
+    check('an answer of one\'s own: a button is not in it twice', new Set(p().d.pieces[1].lock.answer).size === 4 && p().d.pieces[1].lock.answer[0] === 3, J(p().d.pieces[1].lock));
+    choose('lock.length', '5');
+    check('... and a longer one is filled', p().d.pieces[1].lock.answer.length === 5 && new Set(p().d.pieces[1].lock.answer).size === 5, J(p().d.pieces[1].lock));
+    check('few choices at first', !q('[data-f="say"]') && !q('[data-act="size:10"]'));
+    press('detail');
+    check('... and every choice when they are wanted', !!q('[data-f="say"]') && !!q('[data-f="lock.hints.2"]') && own.detail === 'all');
+    press('size:10'); press('nudge:-5'); choose('finish', 'silver');
+    check('size, place and finish', p().d.pieces[1].size === 110 && p().d.pieces[1].nudge === -5 && p().d.pieces[1].finish === 'silver');
+    press('near:lock'); check('its lock, close', p().near === 'lock' && !q('.em-spot')); press('near:wall'); press('near:in'); check('... and inside it', p().near === 'in' && p().scene.node(`${p().d.pieces[1].id}.in0`).show === true); press('near:wall');
+    const [w, s] = [p().d.pieces[0].wall, p().d.pieces[0].slot], from = { wall: p().d.pieces[1].wall, slot: p().d.pieces[1].slot };
+    choose('place', `${w}.${s}`);
+    check('put where another stands, the two change places', p().d.pieces[1].wall === w && p().d.pieces[1].slot === s && p().d.pieces[0].wall === from.wall && p().d.pieces[0].slot === from.slot);
+    choose('holds.0.kind', 'note');
+    check('*** a way out nobody can open: Try it is off, and it says why ***', q('[data-act="play"]').disabled && /Nobody can open the door/.test(q('.em-news').textContent), q('.em-news').textContent);
+    press('tab:check'); check('... with a button that goes there', !!q('.em-form [data-act="pick:p1"]'));
+    press('undo');
+    const now = copy(p().d); m.destroy(); check('leaving puts everything away', el.children.length === 0 && subs.every((l) => l.length <= 2)); m = start();
+    check('*** coming back, the room is as it was left ***', J({ ...p().d, updated: 0 }) === J({ ...now, updated: 0 }));
+
+    section('playing what was made');
+    press('tab:rooms'); press('blank'); press('pick:p1'); choose('lock.kind', 'numbers'); choose('lock.mode', 'mine'); choose('lock.length', '2'); choose('lock.answer.0', '7'); choose('lock.answer.1', '2'); press('help');
+    const [door, sign] = p().d.pieces;
+    press('play');
+    check('it opens in the same player', !!p().play && await until(() => q('.ep')?.dataset.wait !== '1') && !p().play.plain() && q('.em-page').hidden);
+    const go = () => p().play.game(), tap = (id) => { const b = q(`[data-q="${id}"]`); if (!b) throw new Error(`no ${id} here: ${[...el.querySelectorAll('[data-q]')].map((x) => x.dataset.q)}`); b.click(); };
+    const face = (view) => { for (let k = 0; k < 4 && go().view !== view; k++) tap('way:right'); };
+    face(sign.wall); tap(`thing:${sign.id}`);
+    check('the clue is read, and is in the notebook', /7, 2/.test(q('.em-line').textContent) && go().notes.length === 1, q('.em-line').textContent);
+    tap('way:back'); face(door.wall); tap('thing:p1');
+    for (const [k, want] of [[0, 7], [1, 2]]) for (let g = 0; g < 10 && go().state.p1[k] !== want && !go().solved.length; g++) tap(`thing:p1_d${k}`);
+    check('*** the right numbers open the door, by its own buttons ***', go().solved.join() === 'p1' && go().view === door.wall, J(go()));
+    tap('thing:p1'); check('... and out', go().out && /You are out/.test(q('.em-line').textContent), q('.em-line').textContent);
+    press('leave'); check('Back to building', !p().play && !q('.em-page').hidden && q('.em-play').hidden);
+
+    section('rooms, and the Escape room game');
+    press('tab:rooms'); press('use');
+    const chosen = p().d.id;
+    check('one is chosen for the game', mine.play === chosen && roomToPlay(mine).id === chosen);
+    press('mix'); check('a mixed room is another room, and the one before stays', p().d.id !== chosen && p().checked.ok && savedRooms(mine).some((x) => x.id === chosen) && roomToPlay(mine).id === chosen);
+    const n = savedRooms(mine).length; press('tab:rooms'); press('delete'); check('Delete asks first', savedRooms(mine).length === n && /Press again/.test(q('.em-form').textContent));
+    t += DELETE_MS + 1; press('delete'); check('... and a second press too late only asks again', savedRooms(mine).length === n); press('delete'); check('... the second press does it', savedRooms(mine).length === n - 1);
+    m.destroy();
+    let row = { room: 'mine' }; const st = kept(() => row, (v) => { row = v; }, []);
+    const game = (rooms) => { const g = mountModule(GAME, { mount: el, bus: createBus(), personId: null, instanceId: 'g', state: st, makeState: () => rooms, reducedMotion: true, rand: seeded(3), chooseMode: () => 'point', makeAudioContext: createFakeAudioContext }); g.init(); return g; };
+    m = game(shared); await until(() => p().three);
+    check('*** the Escape room game opens the room that was made ***', p().three?.game().room === chosen && !p().three.plain());
+    q('[data-start]').click(); q('.ep-spot').click();
+    check('... and keeps the place in it', row.kept?.mine?.room === chosen);
+    m.destroy(); row = { room: 'mine' }; m = game({ get: () => ({}), set() {}, subscribe: () => () => {} }); await until(() => p().three); q('[data-start]').click();
+    check('with none made yet, one of ours opens and it says so', p().three.game().room === FULL_ROOMS[0].id && /have not made a room/.test(q('.er-say').textContent), q('.er-say').textContent);
+    m.destroy();
+
+    section('a screen that cannot draw 3D');
+    const real = HTMLCanvasElement.prototype.getContext, was = console.error; console.error = () => {};
+    HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : real.call(this, k, ...a); };
+    try { m = start(); check('the same buttons, as a list', q('.em-stage').dataset.plain === '1' && el.querySelectorAll('.em-spot').length === 3); const e = q('.em-spot[data-empty="1"]'); if (e) { e.click(); press('new:plant'); } check('... which still build', p().d.pieces.some((x) => x.type === 'plant') || !e); } finally { HTMLCanvasElement.prototype.getContext = real; console.error = was; }
+    m.destroy();
+    m = start();     // left showing, to look at
+  }
+} catch (err) { check('the suite ran', false, err.stack || String(err)); }
+
+const summary = document.getElementById('summary');
+summary.textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
+summary.className = failed ? 'fail' : 'pass';
+document.title = summary.textContent;
+</script>
+</body>
+</html>
