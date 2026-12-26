@@ -200,7 +200,7 @@ try {
     const f = mount({ wide: w, high: h, saved: { at: indexOf('proxima') } });
     const card = f.el.querySelector('.dyk-card'), box = f.el.getBoundingClientRect(), small = [...f.el.querySelectorAll('button')].filter((x) => x.getBoundingClientRect().height < 44);
     check(`${w} by ${h}: the longest words, the picture and the buttons all fit`, card.scrollHeight <= card.clientHeight + 1 && f.el.querySelector('.hb-pic').clientHeight >= 90 && !small.length
-      && f.el.querySelector('.dyk-bar').getBoundingClientRect().bottom <= box.bottom + 1, `${card.scrollHeight}/${card.clientHeight}`);
+      && f.el.querySelector('.dyk-bar').getBoundingClientRect().bottom <= box.bottom + 1, `${card.scrollHeight}/${card.clientHeight}, picture ${f.el.querySelector('.hb-pic').clientHeight}`);
     f.h.destroy();
   }
 
