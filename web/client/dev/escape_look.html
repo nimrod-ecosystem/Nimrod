@@ -1,13 +1,15 @@
 <!doctype html>
 <!-- LOOKS AT A FULL 3D ESCAPE ROOM (row 2.786): several views at once, for a picture. Not a test.
-     ?r=clockmaker (the room file)  v=north,shelf (views)  f= (flags)  s= (solved)  i= (carried)  n=always (names)  w= h= (panel size)  p= (presses) --><html><head><meta charset="utf-8"><link rel="stylesheet" href="../modules.css"><link rel="stylesheet" href="../buttons.css"><style>body{margin:0;background:#222}.g{display:grid;grid-template-columns:1fr 1fr;gap:6px}.h{height:520px}</style></head><body><div class="g"></div>
+     ?r=clockmaker (the room file)  v=north,shelf (views)  f= (flags)  s= (solved)  i= (carried)  n=always (names)  w= h= (panel size)  p= (presses)
+     e=x,y,z,x,y,z,wide (stand here instead: eye, what it looks at, how wide)  t=1 (how long the first picture took) --><html><head><meta charset="utf-8"><link rel="stylesheet" href="../modules.css"><link rel="stylesheet" href="../buttons.css"><style>body{margin:0;background:#222}.g{display:grid;grid-template-columns:1fr 1fr;gap:6px}.h{height:520px}</style></head><body><div class="g"></div>
 <script type="module">
 import { createPlay3d } from '../escape_play3d.js';
 const q=new URLSearchParams(location.search), pack=(await import(`../rooms3d/${q.get('r')||'clockmaker'}.js`)).default;
+if(q.get('e')){const n=q.get('e').split(',').map(Number); Object.assign(pack.room.views[q.get('v')],{eye:n.slice(0,3),look:n.slice(3,6),wide:n[6]||1});}
 let sd=11; const rand=()=>{sd=(sd*16807)%2147483647;return sd/2147483648};
 for(const v of (q.get('v')||'north,east,south,west').split(',')){const d=document.createElement('div');d.className='h'; if(q.get('w')) d.style.cssText=`width:${q.get('w')}px;height:${q.get('h')||520}px;background:#f4f1e8`;document.querySelector('.g').append(d);
  const { startQuest }=await import('../escape_quest.js'); sd=11; const g=startQuest(pack.room,rand); g.view=v; g.presses=1; g.flags=(q.get('f')||'').split(',').filter(Boolean); g.solved=(q.get('s')||'').split(',').filter(Boolean); g.items=(q.get('i')||'').split(',').filter(Boolean); g.had=[...g.items];
- if(g.solved.includes('mirrors')) g.state.mirrors=[...g.deal.mirrors.answer]; if(g.solved.includes('hour')) g.state.hour=[...g.deal.hour.answer]; if(q.get('b')) g.state.books=g.deal.books.answer.slice(0,2);
- const pl=createPlay3d({mount:d,pack,rand,saved:g,options:()=>({still:true,names:q.get('n')||'pointed'})}); if(q.get('p')) for(const id of q.get('p').split(',')) pl.press(id);}
+ for(const k of g.solved) if(Array.isArray(g.deal[k]?.answer)) g.state[k]=[...g.deal[k].answer]; if(g.solved.includes('weigh')) g.state.weigh=[1,1,1]; if(q.get('b')) g.state.books=g.deal.books.answer.slice(0,2);
+ const t0=performance.now(); const pl=createPlay3d({mount:d,pack,rand,saved:g,options:()=>({still:true,names:q.get('n')||'pointed'})}); if(q.get('p')) for(const id of q.get('p').split(',')) pl.press(id); if(q.get('t')){const back=Math.round(performance.now()-t0), look=()=>{if(pl.el.dataset.wait==='1') setTimeout(look,20); else pl.el.querySelector('.ep-where').textContent=`page busy ${back} ms, picture after ${Math.round(performance.now()-t0)} ms`;}; look();}}
 document.title='ALL PASS';
 </script></body></html>

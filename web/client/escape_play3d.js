@@ -10,6 +10,7 @@
 //   * NO 3D ON THIS SCREEN (an old browser, or the computer took it away): the same buttons, as a plain list of names. Each clue
 //     is also in words in the notebook, so the room can still be finished.
 import { createScene3d } from './scene3d.js';
+import { esc } from './quiz_flow.js';
 import { startQuest, resumeQuest, thingsHere, waysHere, press, hold, look, hint, notesOf, goalNow } from './escape_quest.js';
 
 export const GLIDE_MS = 650;       // long enough to see which way you turned, short enough not to wait for
@@ -17,11 +18,12 @@ export const PART_MS = 450;        // a lid, a door, a hand of a clock
 const SPOT_MIN = 48;               // a finger's width: a small thing far away can still be hit
 const SLOW_FRAME_MS = 55;          // slower than about 18 pictures a second looks like stuttering: draw with fewer dots then
 
-const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const STYLE_ID = 'escape-play3d-style';
 const CSS = `
 .ep{position:relative;width:100%;height:100%;min-height:0;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:.35rem}
 .ep-stage{position:relative;min-height:0;overflow:hidden;isolation:isolate;border-radius:10px;background:var(--surface-alt,var(--surface,Canvas))}
+.ep[data-wait="1"] .ep-stage::before{content:"Opening the room. The first time takes a few seconds.";position:absolute;inset:0;display:grid;place-items:center;padding:1rem;text-align:center;z-index:1;color:var(--text,CanvasText);font-size:1.2em}
+.ep[data-wait="1"] canvas{visibility:hidden}
 .ep-stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .ep-where{position:absolute;left:.5rem;top:.5rem;z-index:3;margin:0;padding:.25em .7em;border-radius:999px;background:var(--surface,Canvas);color:var(--text);
   font-size:clamp(13px,1.9vmin,20px);opacity:.9;pointer-events:none}
@@ -89,13 +91,24 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
     scene?.destroy();
     let canvas = stage.querySelector('canvas');
     if (scene) { const fresh = doc.createElement('canvas'); fresh.setAttribute('aria-hidden', 'true'); canvas.replaceWith(fresh); canvas = fresh; }
-    try { scene = makeScene(canvas, { root: pack.scene(go), room: pack.size, light: pack.lights(go), onLost: () => drawNow() }); }
+    try { scene = makeScene(canvas, { root: pack.scene(go), room: pack.size, light: pack.lights(go), onLost: () => drawNow(), onReady: shown, onFail: flat }); }
     catch (err) { console.error('escape room: the 3D picture', err); scene = null; }
     root.dataset.plain = scene ? '0' : '1';
+    root.dataset.wait = scene?.ready && !scene.ready() ? '1' : '0';
     canvas.hidden = !scene;
     painted = pack.paints?.(go) || {};
     glide = null;
     if (scene) { scene.camera(room.views[go.view]); for (const [k, v] of Object.entries(pack.pose(go))) Object.assign(scene.node(k), clean(v)); }
+  }
+  /** The picture can be drawn now: the first time on a computer that takes a few seconds. */
+  function shown() { root.dataset.wait = '0'; settle(); drawNow(); }
+  /** It cannot be drawn after all: the plain list of things, as when there is no 3D. */
+  function flat(err) {
+    console.error('escape room: the 3D picture', err);
+    if (dead) return;
+    settle(); scene?.destroy(); scene = null;
+    root.dataset.plain = '1'; root.dataset.wait = '0'; stage.querySelector('canvas').hidden = true;
+    lay();
   }
   const clean = ({ jump, ...v }) => v;
   function drawNow(rough = false) { if (scene && !dead) scene.render({ rough }); }
@@ -196,17 +209,19 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
     if (scene && options().names === 'always') spread();
     settled();
   }
-  /** Names that are shown all the time: one that would cover the one before it goes up a row. */
+  /** Names that are shown all the time: one that would cover the one before it goes a row up, or down when it stands below. */
   function spread() {
     const done = [];
     for (const b of spots.children) {
       const s = b.firstChild;
-      s.style.marginBottom = '';
-      const r = s.getBoundingClientRect(), top = stage.getBoundingClientRect().top;
+      s.style.marginBottom = s.style.marginTop = '';
+      const r = s.getBoundingClientRect(), { top, bottom } = stage.getBoundingClientRect(), under = b.dataset.tag === 'below';
       let up = 0;
       const hits = () => done.some((q) => r.left < q.right && r.right > q.left && r.top - up < q.bottom && r.bottom - up > q.top);
+      while (under && hits() && r.bottom - up + r.height + 3 < bottom) up -= r.height + 3;
       while (!b.dataset.tag && hits() && r.top - up - r.height - 3 > top) up += r.height + 3;
-      if (up) s.style.marginBottom = `${b.dataset.low === '1' ? 0 : up}px`;
+      if (up < 0) s.style.marginTop = `${-up}px`;
+      if (up > 0) s.style.marginBottom = `${b.dataset.low === '1' ? 0 : up}px`;
       done.push({ left: r.left, right: r.right, top: r.top - up, bottom: r.bottom - up });
     }
   }

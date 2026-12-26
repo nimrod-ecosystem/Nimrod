@@ -343,33 +343,60 @@ export const LIGHT = Object.freeze({
   points: [],                                                // [{ at, color, reach }] up to LIGHTS_MAX
 });
 
+/** Starts a drawing program. Nothing is asked about it here: asking waits, and the first time that is seconds (see finish). */
 function program(gl, vs, fs) {
-  const p = gl.createProgram();
+  const p = gl.createProgram(), made = [];
   for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
     const s = gl.createShader(type);
     gl.shaderSource(s, src); gl.compileShader(s);
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(`scene3d: ${gl.getShaderInfoLog(s)}`);
-    gl.attachShader(p, s);
+    gl.attachShader(p, s); made.push(s);
   }
   gl.linkProgram(p);
-  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`scene3d: ${gl.getProgramInfoLog(p)}`);
+  return { p, made, at: null };
+}
+/** Checks a program and finds its settings. This waits for the computer to finish making it. */
+function finish(gl, prog) {
+  const { p, made } = prog;
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(`scene3d: ${made.map((s) => gl.getShaderInfoLog(s)).join(' ')} ${gl.getProgramInfoLog(p)}`);
   const at = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) || 0;
   for (let i = 0; i < n; i++) { const { name } = gl.getActiveUniform(p, i); at[name.replace('[0]', '')] = gl.getUniformLocation(p, name); }
-  return { p, at };
+  prog.at = at;
 }
 
 /**
  * The picture. `root`: a node (its kids are the room). `room`: [width, height, depth] in metres, for darker corners, or null.
+ * `onReady()`: the first time a computer draws this, its graphics driver takes seconds to make the drawing program (3 s measured on
+ * an ordinary desktop, 2026-12-25). That goes on beside the page: `render` gives false until then, and `onReady` says it can
+ * draw. Without `onReady`, or in a browser that cannot do it beside the page, the first `render` waits. `onFail(err)`: it cannot be made.
  * `light`: like LIGHT. `dots`: at most this many canvas dots to a CSS px (2: a sharp screen without four times the work).
  */
-export function createScene3d(canvas, { root, light = {}, room = null, dots = 2, makeCanvas = null, onLost = null } = {}) {
+export function createScene3d(canvas, { root, light = {}, room = null, dots = 2, makeCanvas = null, onLost = null, onReady = null, onFail = null } = {}) {
   const gl = canvas.getContext('webgl2', { antialias: true, alpha: false, powerPreference: 'low-power' });
   if (!gl) return null;
   const doc = canvas.ownerDocument;
   const newCanvas = makeCanvas || (() => doc.createElement('canvas'));
   let lit = { ...LIGHT, ...light, main: { ...LIGHT.main, ...light.main } };
-  let cam = { eye: [0, 1.5, 3], look: [0, 1.2, 0], fov: 50, wide: 0 }, vp = null, dead = false;
+  let cam = { eye: [0, 1.5, 3], look: [0, 1.2, 0], fov: 50, wide: 0 }, vp = null, dead = false, gone = false;
   let draw = null, shade = null, map = null, fbo = null, list = [], byName = new Map(), quad = null;
+  let ready = false, wait = null;
+  const beside = onReady ? gl.getExtension('KHR_parallel_shader_compile') : null;
+  /** Can it draw yet? `now`: wait for it. */
+  function made(now) {
+    if (ready || gl.isContextLost()) return ready;
+    if (!now && beside && ![draw, shade].every((q) => gl.getProgramParameter(q.p, beside.COMPLETION_STATUS_KHR))) return false;
+    finish(gl, draw); finish(gl, shade);
+    return (ready = true);
+  }
+  function watch() {
+    clearTimeout(wait);
+    let left = 200;                                  // 200 looks, 100 ms apart: after 20 s it waits for the answer instead
+    const look = () => {
+      if (dead) return;
+      try { if (made(left-- <= 0)) { onReady(); return; } } catch (err) { dead = true; if (onFail) onFail(err); else console.error(err); return; }
+      wait = setTimeout(look, 100);
+    };
+    wait = setTimeout(look, 0);
+  }
   const SIDE = 1024;                       // the shadow's own picture: a chair's leg is still a leg, and it is quick
 
   function mesh(parts) {
@@ -404,7 +431,9 @@ export function createScene3d(canvas, { root, light = {}, room = null, dots = 2,
     for (const k of src.kids || []) add(k, it);
   }
   function build() {
+    ready = false;
     draw = program(gl, VERT, FRAG); shade = program(gl, SHADE_VERT, SHADE_FRAG);
+    if (beside) watch(); else made(true);
     quad = null;
     map = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, map);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT24, SIDE, SIDE, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT, null);
@@ -435,7 +464,7 @@ export function createScene3d(canvas, { root, light = {}, room = null, dots = 2,
     vp = mul(lens(fovFor(cam, aspect), aspect, 0.05, 40), lookAt(cam.eye, cam.look));
   }
   function render({ rough = false } = {}) {
-    if (dead || gl.isContextLost()) return false;
+    if (dead || gl.isContextLost() || !made(false)) return false;
     const k = Math.min(dots, doc.defaultView?.devicePixelRatio || 1) * (rough ? 0.6 : 1);
     const w = Math.max(1, Math.round(canvas.clientWidth * k)), h = Math.max(1, Math.round(canvas.clientHeight * k));
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
@@ -531,11 +560,13 @@ export function createScene3d(canvas, { root, light = {}, room = null, dots = 2,
     node: (name) => byName.get(name)?.state || null,
     names: () => [...byName.keys()],
     repaint(name) { const it = byName.get(name); if (it) for (const q of it.pics) paintPicture(q); },
+    ready: () => ready,
     render, spotOf, rectOf,
     counts: () => ({ nodes: list.length, triangles: list.reduce((t, it) => t + (it.mesh ? it.mesh.count / 3 : 0), 0) }),
     destroy() {
-      if (dead) return;
-      dead = true;
+      if (gone) return;
+      dead = gone = true;
+      clearTimeout(wait);
       canvas.removeEventListener('webglcontextlost', lost); canvas.removeEventListener('webglcontextrestored', back);
       for (const it of list) for (const m of [it.mesh, ...it.pics.map((q) => q.mesh)]) if (m) { gl.deleteBuffer(m.buf); gl.deleteVertexArray(m.vao); }
       for (const it of list) for (const q of it.pics) gl.deleteTexture(q.tex);
