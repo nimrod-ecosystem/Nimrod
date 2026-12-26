@@ -19,7 +19,7 @@
 <div id="results"></div>
 <div id="summary">running…</div>
 <script type="module">
-import { mountDidYouKnow, dykConfig, dykQuery, seedOf, cardHtml, cardWords, loadResearch, DYK_SETTINGS, DYK_TYPE } from '../modules/didyouknow.js';
+import { mountDidYouKnow, verseOfDay, noVerseWords, dykConfig, dykQuery, seedOf, cardHtml, cardWords, loadResearch, DYK_SETTINGS, DYK_TYPE } from '../modules/didyouknow.js';
 import { createFactPoints, factTag, OPEN_MS } from '../fact_points.js';
 import { readPack, buildIndex, find, RESEARCH_SCHEMA } from '../research_index.js';
 import { getManifest } from '../module.js';
@@ -268,6 +268,13 @@ check('a word: "First recorded"; a quote with its year: no second date',
   check('*** the site\'s own packs load with no problems, and no flagged or disputed item is in them ***',
     site.items.length > 0 && site.problems.length === 0 && !site.items.some((i) => i.status === 'flagged' || i.status === 'disputed')
     && site.items.filter((i) => i.kind !== 'word').every((i) => i.status === 'verified'), J({ n: site.items.length, problems: site.problems.slice(0, 3) }));
+
+  // (2026-12-26, Mike: "it said there's no Bible verses yet") The module was right and the pack was missing, so ask the site's own packs.
+  const year = [...Array(366)].map((_, i) => verseOfDay(site, dykConfig({ show: 'verse' }), new Date(2027, 0, 1 + i))[0]);
+  check('*** the site has a verse for every day of a year, from the Bible a new panel is set to, and none twice ***',
+    year.every((v) => v?.translation === 'Douay-Rheims' && v.sources[0]?.url.startsWith('https://ebible.org/engDRA/')) && new Set(year.map((v) => v?.id)).size === 366, J(year.filter((v) => !v).length));
+  check('a Bible with no verses, and a topic with none, say so', /King James Version/.test(noVerseWords(site, dykConfig({ show: 'verse', bible: 'King James Version' })))
+    && /topics/.test(noVerseWords(site, dykConfig({ show: 'verse', topics: 'submarines' }))));
 
   section('*** a point for one opened by a press (Mike, 2026-12-24) ***');
   {

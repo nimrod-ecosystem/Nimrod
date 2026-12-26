@@ -154,6 +154,19 @@ credit.
 
 ---
 
+## Bible verses - Did you know
+
+`web/client/research/verses__douay-rheims.json`
+
+| | |
+|---|---|
+| **What** | 366 verses for the Bible verse of the day, each copied whole by `web/tools/verse_pack.py` |
+| **Source** | [The Holy Bible, Douay-Rheims, 1899 American Edition](https://ebible.org/details.php?id=engDRA), from eBible.org |
+| **Licence** | Public domain. **Changed:** nothing in the words; a psalm's reference also gives the number most Bibles use |
+| **Credit shown** | On each card ("From eBible.org (public domain)", under the verse's place and its Bible) |
+
+---
+
 ## Word meanings - Word Hands and Data info
 
 `web/client/meanings/*.json`

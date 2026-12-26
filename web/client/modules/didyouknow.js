@@ -116,6 +116,13 @@ export function verseOfDay(index, cfg, now) {
   return all.length ? [all[dayNumber(now) % all.length]] : [];
 }
 
+/** Why there is no verse: these topics have none, this Bible has none, or there are none at all. PURE. */
+export function noVerseWords(index, cfg) {
+  if (cfg.topics && verseOfDay(index, { ...cfg, topics: '' }, new Date(0)).length) return 'No Bible verses on these topics. Change “Which topics” in the settings, or leave it empty for all of them.';
+  if (cfg.bible !== 'any' && verseOfDay(index, { ...cfg, topics: '', bible: 'any' }, new Date(0)).length) return `No verses from the ${cfg.bible} here yet. Another Bible can be chosen in the settings.`;
+  return 'No Bible verses to show yet. Each one is checked against its Bible first, and none has been yet.';
+}
+
 /** A steady seed from a name (FNV-1a). "Same order on every screen" seeds from the module's name, so screens agree. PURE. */
 export function seedOf(id) {
   let h = 2166136261;
@@ -247,7 +254,7 @@ export function mountDidYouKnow(mount, { getIndex, state, say = () => {}, instan
     const it = current();
     const c = cfg();
     const empty = !index ? 'Finding facts…'
-      : c.show === 'verse' ? 'No Bible verses to show yet. Each one is checked against its Bible first, and none has been yet.'
+      : c.show === 'verse' ? noVerseWords(index, c)
       : `No ${c.show === 'all' ? 'facts, quotes or words' : { fact: 'facts', quote: 'quotes', word: 'words' }[c.show]} to show here yet${c.onlyChecked && c.show !== 'word' ? ': only checked ones are shown, and none has been checked yet' : ''}.`;
     mount.innerHTML = `<div class="dyk" data-dyk>
       <div class="dyk-card" aria-live="polite" data-dyk-card>${it ? cardHtml(it, { showSource: c.showSource }) : `<p class="dyk-empty" data-dyk-empty>${esc(empty)}</p>`}</div>
