@@ -138,6 +138,46 @@
    "date": "n.d.",
    "link": "https://www.ready.gov/kids/disaster-facts/extreme-heat",
    "read": "2026-11-21"
+  },
+  {
+   "id": "s17",
+   "title": "Heat-related Illnesses",
+   "publisher": "National Institute for Occupational Safety and Health (NIOSH), CDC",
+   "date": "2026-03-03",
+   "link": "https://www.cdc.gov/niosh/heat-stress/about/illnesses.html",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s18",
+   "title": "Breastfeeding During a Disaster and Other Emergencies",
+   "publisher": "Centers for Disease Control and Prevention (CDC)",
+   "date": "undated",
+   "link": "https://www.cdc.gov/infant-feeding-emergencies-toolkit/php/breastfeeding.html",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s19",
+   "title": "Choose Water for Healthy Hydration",
+   "publisher": "American Academy of Pediatrics",
+   "date": "undated",
+   "link": "https://www.healthychildren.org/English/healthy-living/nutrition/Pages/Choose-Water-for-Healthy-Hydration.aspx",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s20",
+   "title": "Information Regarding Insulin Storage and Switching Between Products in an Emergency",
+   "publisher": "US Food and Drug Administration (FDA)",
+   "date": "undated",
+   "link": "https://www.fda.gov/drugs/emergency-preparedness-drugs/information-regarding-insulin-storage-and-switching-between-products-emergency",
+   "read": "2026-12-26"
+  },
+  {
+   "id": "s21",
+   "title": "2025 First Aid and CPR Guidelines, Highlights",
+   "publisher": "American Heart Association",
+   "date": "undated",
+   "link": "https://www.heart.org/-/media/23A881B56D8948F9B10728666FD04E2C.ashx",
+   "read": "2026-12-26"
   }
  ],
  "beats": [
@@ -298,16 +338,30 @@
   {
    "say": {
     "who": "A",
-    "text": "Next, the warning signs. Heat exhaustion and heat stroke look different, and the CDC lists both."
+    "text": "Next, the warning signs. Start with heat exhaustion. The signs are heavy sweating, cold, pale, clammy skin, and feeling tired, dizzy, or sick to the stomach."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Heat exhaustion: heavy sweating; cold, pale, clammy skin; fast, weak pulse; nausea or vomiting; cramps; tiredness; dizziness; headache; fainting. || Heat stroke: body temperature 103°F or higher; hot, red, dry or damp skin; fast, strong pulse; headache; dizziness; nausea; confusion; passing out."
+    "text": "Heat exhaustion: | Heavy sweating | Cold, pale, clammy skin | Fast, weak pulse | Tired, dizzy, headache | Nausea or cramps | Fainting: call 911"
    },
    "cite": [
     "s3"
    ],
    "move": "slide-in-left"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Heat stroke is the emergency. The signs are confusion, passing out, a temperature of 103 degrees or higher, or hot, red skin. The skin may be dry or damp. Heat stroke means call 911. And if you can't tell which it is, call."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Heat stroke: call 911 | Confusion | Passing out | 103°F or higher | Hot, red skin, dry or damp | Fast, strong pulse"
+   },
+   "cite": [
+    "s3"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -350,15 +404,16 @@
   {
    "say": {
     "who": "B",
-    "text": "Fluids matter too. The Red Cross says to avoid sugary, caffeinated and alcoholic drinks. If a person is on a fluid-restricted diet or takes diuretics, ask their doctor first. Ask the doctors about swallowing safety too."
+    "text": "Fluids matter too. Drink water often on hot days, and skip alcohol. But some people have to be careful. If a doctor limits your fluids, or you take water pills, or have trouble swallowing, ask your doctor now how much is right for you."
    },
    "show": {
-    "kind": "key_word",
-    "text": "Fluids: ask the doctor first if restricted"
+    "kind": "list",
+    "text": "Hot day: drink water often | Limited fluids, water pills, or trouble swallowing: ask the doctor now"
    },
    "cite": [
     "s9",
-    "s13"
+    "s13",
+    "s4"
    ],
    "move": "fade",
    "ask": {
@@ -371,6 +426,21 @@
     ],
     "why": "Ready Illinois says people on a fluid-restricted diet or taking diuretics should consult their doctor before exposure to heat."
    }
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Babies under six months are different. They don't need water, even in the heat. Offer breast milk or formula more often."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Under 6 months: no water | Breast milk or formula, more often"
+   },
+   "cite": [
+    "s18",
+    "s19"
+   ],
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -415,40 +485,58 @@
   {
    "say": {
     "who": "A",
-    "text": "What about fans? Ready.gov says fans create air flow and a false sense of comfort, but do not reduce body temperature. Do not rely on a fan as your main cooling."
+    "text": "What about fans? A fan moves air, but it does not cool the room. The CDC says to use one only when the room is below 90 degrees. Hotter than that, a fan can heat your body up. So find a cooler place if you can."
    },
    "show": {
-    "kind": "key_word",
-    "text": "A fan moves air. It does not cool the room."
+    "kind": "list",
+    "text": "A fan moves air. It does not cool the room. | Only below 90°F"
    },
    "cite": [
     "s4",
-    "s8"
+    "s8",
+    "s6"
    ],
    "move": "slide-in-left",
    "ask": {
     "q": "The room is 96°F. Is a fan enough to keep Sam safe?",
-    "right": "No. In the mid-90s or higher, fans will not prevent heat illness, so move to a cooler place.",
+    "right": "No. In a room that hot, a fan can heat the body up, so move to a cooler place.",
     "wrong": [
      "Yes, because fans cool the air.",
      "Yes, if the fan is pointed straight at Sam.",
      "Yes, if the door is shut."
     ],
-    "why": "The EPA says not to use electric fans for cooling when the room is in the mid-90s or higher, and that portable fans do not cool the air."
+    "why": "The CDC says to use a fan only when the room is below 90°F. The EPA warns against relying on one in the mid-90s or higher, and says fans do not cool the air."
    }
   },
   {
    "say": {
     "who": "B",
-    "text": "Heat and a power cut together are more dangerous. Go to a cool place with power if you can. Keep medicines that need cold in an ice-filled cooler. The CDC says to plan ahead for refrigerated medicines and for electric devices."
+    "text": "Heat and a power cut together are more dangerous. Go to a cool place with power if you can. The CDC says to plan ahead for refrigerated medicines and for electric devices."
    },
    "show": {
     "kind": "list",
-    "text": "Go to a cooled place with power | ice-filled cooler for medicines that need cold | plan for oxygen concentrators and other electric devices | see class 10, Power Cuts and Medical Devices"
+    "text": "Go to a cooled place with power | plan for oxygen concentrators and other electric devices | see class 10, Power Cuts and Medical Devices"
    },
    "cite": [
     "s9",
-    "s7"
+    "s7",
+    "s20"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Keep medicines that need cold in a cooler with ice. But don't let them touch the ice or freeze. Insulin that has frozen must not be used. Ask the pharmacist how to pack each one."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Cooler with ice for cold medicines | Don't let them freeze | Ask the pharmacist"
+   },
+   "cite": [
+    "s9",
+    "s7",
+    "s20"
    ],
    "move": "light-in-turn"
   },
@@ -481,23 +569,54 @@
   {
    "say": {
     "who": "B",
-    "text": "While you wait for help, cool the person down. For heat stroke, the CDC says to move them to a cooler place, and to lower their temperature with cool cloths or a cool bath. Do not give them anything to drink. If the call-taker tells you something different, follow the call-taker."
+    "text": "While you wait, stay with them, and cool them down. Move them somewhere cooler, if you safely can. Take off outer clothes. Put cool, wet cloths on the head, neck, armpits, and groin. Give them nothing to drink. If the call-taker says something different, follow the call-taker."
    },
    "show": {
     "kind": "list",
-    "text": "Call 911 first | Move them to a cooler place | Cool cloths or a cool bath | Nothing to drink | Follow the call-taker"
+    "text": "Call 911 first | Stay with them | Somewhere cooler, if you safely can | Outer clothes off | Cool, wet cloths: head, neck, armpits, groin | Nothing to drink | Follow the call-taker"
    },
    "cite": [
     "s3",
-    "s11"
+    "s11",
+    "s4"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "A",
+    "text": "Cool as much of their body as you can, as fast as you can. Wet their skin, fan it, and keep changing the cloths. A cool bath works fast, but only if the call-taker says so, and someone holds their head above water. Keep cooling until help arrives."
+   },
+   "show": {
+    "kind": "list",
+    "text": "Wet skin, fan, fresh cool cloths | Cool bath? Only if the call-taker says so, with their head held above water | Keep going until help arrives, or the call-taker says to stop"
+   },
+   "cite": [
+    "s21"
+   ],
+   "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Let's check that one. You've called 911 for heat stroke, and help is on the way."
+   },
+   "show": {
+    "kind": "key_word",
+    "text": "While you wait"
+   },
+   "cite": [
+    "s3",
+    "s11",
+    "s4"
    ],
    "move": "light-in-turn",
    "ask": {
-    "q": "You have called 911 for heat stroke. What does the CDC say to do while you wait?",
-    "right": "Move the person somewhere cooler, cool them with cloths or a bath, and give nothing to drink.",
+    "q": "You have called 911 for heat stroke. What do you do while you wait?",
+    "right": "Move the person somewhere cooler if you safely can, put cool, wet cloths on them, and give nothing to drink.",
     "wrong": [
      "Give them a big glass of water.",
-     "Leave them where they are until help arrives.",
+     "Wait for help before you cool them down.",
      "Wrap them in a blanket."
     ],
     "why": "The CDC says to help lower the person's temperature while help is on the way, and not to give them anything to drink."
@@ -506,15 +625,16 @@
   {
    "say": {
     "who": "A",
-    "text": "For heat exhaustion signs, the CDC says to move to a cool place and loosen clothing. Use cool, wet cloths. Get medical help if there is vomiting, if it gets worse, or if it lasts over an hour."
+    "text": "Heat exhaustion is different. Move to a cool place, loosen clothing, and use cool, wet cloths. If they're fully awake and can swallow safely, small sips of water help. Get medical help right away if they vomit, get worse, or aren't better in an hour."
    },
    "show": {
     "kind": "two_columns",
-    "text": "Heat exhaustion: move somewhere cool, loosen clothes, cool wet cloths. Get medical help if vomiting, worse, or over 1 hour. || Heat stroke: call 911 right away, then cool them down. Nothing to drink."
+    "text": "Heat exhaustion: somewhere cool, loosen clothes, cool wet cloths, sips of water if fully awake. Get medical help if vomiting, worse, or over 1 hour. || Heat stroke: call 911 right away, then cool them down. Nothing to drink."
    },
    "cite": [
     "s3",
-    "s4"
+    "s4",
+    "s17"
    ],
    "move": "slide-in-left"
   },
@@ -582,8 +702,8 @@
  "frame_of_reference": [],
  "other_side": [
   {
-   "claim": "Do not rely on a fan once the room reaches the mid-90s, because fans will not prevent heat illness.",
-   "other_view": "The CDC and EPA advise against relying on fans in the mid-90s or higher. A newer small study from the University of Sydney, reported by The Weather Channel, found fans still helped in hot, humid conditions. Other research found a fan in dry heat can raise heart rate and body temperature, especially in older adults. Because experts differ on the exact limit, ask the person's doctors and check with your local health department.",
+   "claim": "Do not rely on a fan in a very hot room, because it will not prevent heat illness.",
+   "other_view": "The CDC says to use a fan only below 90°F, and the EPA draws the line in the mid-90s. A newer small study from the University of Sydney, reported by The Weather Channel, found fans still helped in hot, humid conditions. Other research found a fan in dry heat can raise heart rate and body temperature, especially in older adults. Because experts differ on the exact limit, ask the person's doctors and check with your local health department.",
    "cite": [
     "s8",
     "s4",
