@@ -132,6 +132,7 @@ try {
     const b = boardBuild(); const svg = buildSvg(b.parts, { floor: b.floor });
     const s0 = boardPath(b).spaces[0]; const pt = boardPoint(s0);
     check('a playing piece stands in the middle of its space', J([pt.x, pt.y]) === J(isoProject((s0.x + 0.5) * GRID, 15, (s0.z + 0.5) * GRID)));
+    check('*** each 40 mm of road is a space of its own, and looks like one ***', (svg.match(/data-pad=/g) || []).length === roadCells(b.parts).length && boardPath(b).spaces.length === roadCells(b.parts).length);
     check('the road is drawn once on each of its cells', (svg.match(/data-road=/g) || []).length === roadCells(b.parts).length);
     document.getElementById('show').innerHTML = svg; applyTheme(document.getElementById('show'), 'default');
   }

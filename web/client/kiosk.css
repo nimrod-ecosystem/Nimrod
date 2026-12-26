@@ -262,6 +262,16 @@
      turning it back on is instant and its own settings are as they were. On either root (`.view` carries the
      corners on the dashboard path). */
   .kiosk[data-clock-corner="off"] .k-clock,.view[data-clock-corner="off"] .k-clock{display:none}
+  /* A GAME ALONE ON THE SCREEN IS NOT COVERED (2026-12-25; arrangement.js CLOCK_GAMES_FIELD argues it). The corner clock and
+     mirror, and a clock laid over the dashboard, step aside; hidden, not unmounted. A clock whose alarm or timer has gone off
+     shows. While something is being edited they show too, so they can be found and moved. */
+  [data-game-alone]:not(:has([data-editing])) > .k-clock:not(:has(.clock[data-alerted="1"])),
+  [data-game-alone]:not(:has([data-editing])) > .k-placed-overlay > .k-pcell[data-kind="clock"]:not([data-promoted]):not(:has(.clock[data-alerted="1"])),
+  .kiosk:not(.mirror-full) [data-game-alone]:not(:has([data-editing])) > .k-mirror,
+  .kiosk[data-game-alone]:not(.mirror-full):not(:has([data-editing])) > .k-mirror{visibility:hidden}
+  /* A finger held on the clock is the hold that brings the bar (bar_toggle.js), not a choice of its words: a phone that starts
+     choosing text cancels the press, and the bar never came. */
+  .k-clock,.k-mirror{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   /* *** AN OVERLAY'S BACKDROP (2026-10-03, "Over the dashboard"; home_profile.js addAsOverlay). *** A module
      placed OVER the dashboard sits on whatever is under it -- a photo, a video, a moving scene -- and a placed
      box has no panel background of its own (that rule is `.k-stage .k-mod`, above). Every module draws its words

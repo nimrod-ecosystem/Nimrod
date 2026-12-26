@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>a game that fills the screen is not covered - test</title>
+<link rel="stylesheet" href="../modules.css">
+<link rel="stylesheet" href="../kiosk.css">
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700}
+  .box{position:fixed;left:0;top:0;overflow:hidden;border:0}
+  .box .kiosk{position:absolute}
+</style>
+</head>
+<body>
+<h1>a game that fills the screen is not covered</h1>
+<p>Mike, 2026-12-25: <i>"the clock keeps forcing itself on top of the game, so I can't play the game because it's blocking the
+buttons."</i> A real kiosk at a folding phone's two sizes, on both paths. Needs the server (<code>SUITE_BASE</code>).</p>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { createBus } from '../bus.js';
+import { createProfilesClient } from '../profile.js';
+import { createState } from '../state.js';
+import { mountKiosk } from '../kiosk.js';
+import { isGameType, CLOCK_GAMES_KEY } from '../arrangement.js';
+
+const USER = 'clockgame-' + Math.floor(Math.random() * 1e6);
+const out = document.getElementById('results');
+let passed = 0, failed = 0;
+function check(name, cond, detail = '') {
+  const ok = !!cond; ok ? passed++ : failed++;
+  const d = document.createElement('div');
+  d.className = ok ? 'pass' : 'fail';
+  d.textContent = `${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail ? '   ' + detail : ''}`;
+  out.append(d);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const until = async (fn, ms = 10000) => { const t = Date.now() + ms; while (Date.now() < t) { try { if (await fn()) return true; } catch { /* not yet */ } await sleep(50); } return false; };
+const mem = () => { const m = new Map(); return { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => { m.set(k, String(v)); }, removeItem: (k) => { m.delete(k); } }; };
+const profiles = createProfilesClient({ user: USER });
+
+async function open({ W, H, dash, types, kiosk }) {
+  const p = await profiles.create('screen');
+  const ids = [];
+  for (const t of types) ids.push((await profiles.addModule(p.id, t)).id);
+  const h = createState({ url: profiles.stateURL(p.id, 'settings'), user: USER });
+  await h.load().catch(() => {}); h.set({ kiosk: kiosk(ids) }); await h.flush(); h.destroy();
+  const box = document.createElement('div');
+  box.className = 'box'; box.style.width = `${W}px`; box.style.height = `${H}px`;
+  document.body.append(box);
+  const k = await mountKiosk(box, { user: USER, profileId: p.id, profiles, bus: createBus(), storage: mem(), session: mem(),
+    makeState: (key, o = {}, f = p.id) => createState({ url: profiles.stateURL(f, key), user: USER, ...o }),
+    navigate: () => {}, reloadPage: () => {}, dashboardDefault: !!dash });
+  const clock = () => box.querySelector('.clock');
+  await until(() => clock() && box.querySelectorAll('.k-mod button').length > 1, 15000);
+  await sleep(300);
+  return { box, k, ids, clock,
+    seen: () => { const c = clock(); return !!c && getComputedStyle(c).visibility !== 'hidden' && c.getBoundingClientRect().width > 0; },
+    /** The panel's own buttons a press would not reach because a clock is there. */
+    covered: () => [...box.querySelectorAll('.k-mod button')].filter((b) => {
+      if (b.closest('.clock')) return false;
+      const r = b.getBoundingClientRect();
+      if (!r.width) return false;
+      for (const fx of [0.1, 0.5, 0.9]) {
+        const e = document.elementFromPoint(r.left + r.width * fx, r.top + r.height / 2);
+        if (e?.closest?.('.clock, .k-clock, [data-kind="clock"]')) return true;
+      }
+      return false;
+    }).map((b) => b.textContent.trim()),
+    row: (key) => k.menu.items().find((i) => i.id === `set:${key}`) || null,
+    done() { try { k.destroy(); } catch { /* gone */ } box.remove(); } };
+}
+
+try {
+  check('Word Hands is a game; photos, a clock and the film archive are not', isGameType('word_hands') && !isGameType('photos')
+    && !isGameType('clock') && !isGameType('archive') && !isGameType('no such module'));
+
+  for (const [W, H, size] of [[412, 760, 'folded'], [860, 760, 'unfolded']]) for (const dash of [false, true]) {
+    const at = `${size}, ${dash ? 'dashboard' : 'plain'} path`;
+    let s = await open({ W, H, dash, types: ['word_hands', 'clock'], kiosk: ([w]) => ({ layout: { preset: 'full', slots: [w] } }) });
+    check(`*** ${at}: the corner clock is not over a game that is the only panel ***`, !s.seen() && !s.covered().length, s.covered().join('|'));
+    if (!dash) {
+      const own = [...s.box.querySelectorAll('.k-mod button')].find((b) => /on my own/i.test(b.textContent));
+      own?.click(); await sleep(500);
+      check(`${at}: ...nor once it is being played (Stop here and count)`, !!own && !s.seen() && !s.covered().length, s.covered().join('|'));
+    }
+    s.clock().dataset.alerted = '1';
+    check(`*** ${at}: a clock whose alarm has gone off shows ***`, s.seen());
+    s.clock().dataset.alerted = '0';
+    const row = s.row(CLOCK_GAMES_KEY), beside = s.row('clockCorner');
+    check(`${at}: the row to keep it is on Display wherever "Show a small clock" is`, !!row === !!beside && (!row || row.tab === 'display') && (dash || !!row), JSON.stringify([row, beside]));
+    s.done();
+
+    s = await open({ W, H, dash, types: ['word_hands', 'clock'], kiosk: ([w]) => ({ clock: { corner: 'br' }, layout: { preset: 'full', slots: [w] } }) });
+    check(`${at}: a corner chosen for the dashboard steps aside too`, !s.seen());
+    s.done();
+
+    s = await open({ W, H, dash, types: ['word_hands', 'clock'], kiosk: ([w]) => ({ clock: { corner: 'br', overGames: true }, layout: { preset: 'full', slots: [w] } }) });
+    check(`${at}: "over a full-screen game: Show" keeps it`, s.seen());
+    s.done();
+
+    s = await open({ W, H, dash, types: ['calculator', 'clock'], kiosk: ([w]) => ({ layout: { preset: 'full', slots: [w] } }) });
+    check(`${at}: a panel that is not a game keeps its small clock`, s.seen());
+    s.done();
+
+    s = await open({ W, H, dash, types: ['word_hands', 'clock', 'calculator'], kiosk: ([w, , c]) => ({ layout: { preset: 'side', slots: [w, c] } }) });
+    check(`${at}: a game beside another panel keeps the clock`, s.seen());
+    s.k.promote(s.ids[0]); await sleep(200);
+    check(`*** ${at}: made bigger, the game is clear of it ***`, !s.seen());
+    s.k.demote?.(); await sleep(200);
+    check(`${at}: smaller again, the clock is back`, !s.k.demote || s.seen());
+    s.done();
+
+    s = await open({ W, H, dash, types: ['word_hands', 'clock'], kiosk: ([w, c]) => ({ layout: { preset: 'full', slots: [w],
+      placed: [{ id: c, place: 'screen', x: 50, y: 85, w: 90, h: 28 }] } }) });
+    s.k.promote(s.ids[0]); await sleep(200);
+    check(`*** ${at}: a clock placed on the dashboard is behind a game made bigger, and takes none of its presses ***`,
+      !s.covered().length, s.covered().join('|'));
+    s.done();
+
+    // The bar, from the clock itself: what floats on the screen is never what keeps the bar and Settings away.
+    s = await open({ W, H, dash, types: ['word_hands', 'clock'], kiosk: ([w]) => ({ clock: { overGames: true }, layout: { preset: 'full', slots: [w] } }) });
+    if (s.k.barToggle().showing) { s.k.bus().publish('system/bar-toggle', {}); await sleep(100); }
+    const r = s.clock().getBoundingClientRect(), x = r.left + r.width / 2, y = Math.min(r.bottom - 4, H - 20);
+    const el = document.elementFromPoint(x, y) || s.clock();
+    const touch = (yy) => new Touch({ identifier: 1, target: el, clientX: x, clientY: yy });
+    el.dispatchEvent(new TouchEvent('touchstart', { bubbles: true, touches: [touch(y)], changedTouches: [touch(y)] }));
+    el.dispatchEvent(new TouchEvent('touchend', { bubbles: true, touches: [], changedTouches: [touch(y - 120)] }));
+    await sleep(100);
+    check(`*** ${at}: a swipe up that starts on the clock brings the bar ***`, s.k.barToggle().showing);
+    check(`${at}: a finger held on the clock does not start choosing its words`, getComputedStyle(s.clock()).userSelect === 'none');
+    s.done();
+  }
+} catch (err) { failed++; out.append(Object.assign(document.createElement('div'), { className: 'fail', textContent: 'FAIL  threw: ' + err.stack })); }
+document.getElementById('summary').textContent = `${passed} passed, ${failed} failed`;
+</script>
+</body>
+</html>

@@ -320,6 +320,21 @@ try {
     k.destroy();
   }
   {
+    // (2026-12-25, row 2.781) THE ACCOUNT'S OWN THEME, already kept on this device: the last level asked, so somebody with a
+    // theme of their own never sees it on the way in. Loaded once to keep a copy here, then looked at on the second load.
+    await setRow(profiles.accountLookURL(), { theme: 'forge' });
+    let k = await mount(); await until(() => k.themeGate() === null, 8000); await sleep(600); k.destroy();
+    clearRoot();
+    root.setAttribute('data-theme-boot', 'page');
+    applyTheme(root, 'warm');
+    const rec = recordPaints(window);
+    k = await mount(); await until(() => k.themeGate() === null, 8000); await sleep(600);
+    check('*** an account theme kept on this device is never painted on the way to the person\'s own ***',
+      rec.paints.length >= 1 && distinct(rec.paints).length === 1 && nameOf(rec.paints[0].sig) === 'contrast', J(names(rec.paints)));
+    rec.stop(); k.destroy();
+    await setRow(profiles.accountLookURL(), { theme: null });
+  }
+  {
     // NOBODY ANSWERS: a screen whose person lookup never comes back is not held for ever.
     clearRoot();
     root.setAttribute('data-theme-boot', 'page');

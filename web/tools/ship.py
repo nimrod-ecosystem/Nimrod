@@ -109,7 +109,8 @@ def check_sizes(files: list[str]) -> tuple[list[str], list[str]]:
 # A HUB is a file most suites load (kiosk.js, modules.css): running every suite that loads it is the sweep. A changed hub
 # adds the suites written down as the ones that must follow it (kiosk: kiosk, speech, screen_controls; view; the bars),
 # rather than all of them.
-HUB_SUITES = ('kiosk', 'speech', 'screen_controls', 'view', 'home_page', 'transport', 'bar_toggle', 'dashboard_stage4', 'module_try')
+HUB_SUITES = ('kiosk', 'speech', 'screen_controls', 'view', 'home_page', 'transport', 'bar_toggle', 'dashboard_stage4', 'module_try',
+              'theme_boot')   # missed twice (2026-12-25): kiosk.js painted a second theme on every load, and nothing here looked
 # Suites that must follow a file without importing it (written down after each was missed: view_test mounts the bar and
 # the arrangement inside a dashboard, and sat red for two weeks because no kiosk-side change ran it).
 FOLLOWS = {

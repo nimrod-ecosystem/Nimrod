@@ -20,8 +20,9 @@ const at = (part, x, z, w, l, h, y, colour) => ({ part, x: cell(x), z: cell(z), 
 
 /**
  * A shelf two boards of 160 wide. WHY THE 10 mm PLATE: a dowel goes 5 mm into each piece, so a 5 mm board has room for the one
- * from below OR the one from above, and the 10 mm one takes both. The middle posts are 80 wide and stand half on each board:
- * that is what joins the two sides, since the boards' edges have no holes.
+ * from below OR the one from above, and the 10 mm one takes both. The middle post is 80 wide and stands half on each board:
+ * that is what joins the two sides, since the boards' edges have no holes. ONLY AT THE BACK: Mike, 2026-12-25, "I would get rid of the 2
+ * in the front ... so that the rack is more accessible". Against it, his words too: "less connection in between", so light things.
  */
 function shelf({ spaces = 2, tall = 120 } = {}) {
   const out = [];
@@ -29,7 +30,7 @@ function shelf({ spaces = 2, tall = 120 } = {}) {
   boards(0);
   for (let s = 0; s < spaces; s++) {
     const y = 10 + s * (tall + 10);
-    for (const z of [0, 3]) out.push(at('brick', 0, z, 1, 1, tall, y, 'theme1'), at('brick', 3, z, 2, 1, tall, y, 'theme1'), at('brick', 7, z, 1, 1, tall, y, 'theme1'));
+    for (const [x, z, w] of [[0, 0, 1], [3, 0, 2], [7, 0, 1], [0, 3, 1], [7, 3, 1]]) out.push(at('brick', x, z, w, 1, tall, y, 'theme1'));
     boards(y + tall);
   }
   return out;
@@ -58,7 +59,7 @@ const cubbies = () => [0, 1].flatMap((up) => [0, 1].map((i) => ({ ...at('box4', 
 const UNTRIED = 'Nobody has printed one yet, so try it with something that does not break.';
 export const SETS = Object.freeze({
   shelf: Object.freeze({ label: 'A shelf', name: 'Shelf', parts: () => shelf(),
-    about: `Open at the front and the back, with two spaces 120 mm tall. For light things on a desk or a counter. ${UNTRIED}` }),
+    about: `Open all the way across the front, with two spaces 120 mm tall. For light things on a desk or a counter. ${UNTRIED}` }),
   spice: Object.freeze({ label: 'A spice rack', name: 'Spice rack', parts: () => spiceRack(),
     about: `Twelve pockets in three rows, each higher than the one in front. For light jars up to 50 mm across. ${UNTRIED}` }),
   desk: Object.freeze({ label: 'A desk organizer', name: 'Desk organizer', parts: deskOrganizer,

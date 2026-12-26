@@ -35,6 +35,7 @@
 // if nobody gives it, nothing is deleted.
 
 import { boardBuild, boardWords } from '../brick_board.js';
+import { dungeonBuild } from '../brick_dungeon.js';
 import { SETS, SET_IDS, setBuild, buildSteps, stepPictures, stepsText } from '../brick_sets.js';
 import { registerModule } from '../module.js';
 import {
@@ -180,7 +181,7 @@ registerModule(
       + `${btn('modelPrev', '◀ Previous')}${btn('modelNext', 'Next ▶')}${btn('modelNew', 'New model')}${btn('modelCopy', 'Make a copy')}`
       + `${btn('modelDelete', 'Delete this model')}</div>`
       + `<div class="bb-row" data-group="sets"><p class="bb-lab">Sets to print</p>${SET_IDS.map((k) => btn(`set:${k}`, esc(SETS[k].label))).join('')}</div>`
-      + `<div class="bb-row" data-group="start"><p class="bb-lab">Start from</p>${Object.entries(EXAMPLE_LABELS).map(([k, v]) => btn(`example:${k}`, esc(v))).join('')}${btn('example:board', 'A game board')}<p data-board-note style="flex-basis:100%;margin:0"></p></div>`
+      + `<div class="bb-row" data-group="start"><p class="bb-lab">Start from</p>${Object.entries(EXAMPLE_LABELS).map(([k, v]) => btn(`example:${k}`, esc(v))).join('')}${btn('example:board', 'A game board')}${btn('example:dungeon', 'A dungeon')}<p data-board-note style="flex-basis:100%;margin:0"></p></div>`
       + `<div class="bb-row" data-group="ours"><p class="bb-lab">Our models</p><div data-ours style="flex:0 0 140px;height:120px"></div>`
       + `${btn('oursPrev', '◀ Previous')}${btn('oursNext', 'Next ▶')}${btn('oursUse', 'Start from this one')}</div>`
       + '<div class="bb-row" data-group="ask"><p class="bb-lab">Let an AI build it</p>'
@@ -506,10 +507,10 @@ registerModule(
         return true;
       }
       if (act.startsWith('example:')) {
-        const b = act === 'example:board' ? boardBuild() : exampleBuild(act.slice(8));
+        const b = act === 'example:board' ? boardBuild() : act === 'example:dungeon' ? dungeonBuild() : exampleBuild(act.slice(8));
         if (!b) return false;
         openBuild({ ...b, name: b.name }, { isNew: true });
-        view.tell(`${b.name}${act === 'example:board' ? '' : ', from big pieces'}: ${b.parts.length} parts. It is your own model now.`);
+        view.tell(`${b.name}${/board|dungeon/.test(act) ? '' : ', from big pieces'}: ${b.parts.length} parts. It is your own model now.`);
         return true;
       }
       if (act === 'oursPrev' || act === 'oursNext') {

@@ -163,31 +163,44 @@ const STANDS = Object.freeze({     // [size mm (wide, deep, high), color], from 
   H: [[80, 80, 40, 'theme3'], [40, 80, 40, 'theme1']],
 });
 
+/** A map's text as rows: { rows, w, d, is(x, z) }, anything missing a '.'. Pure. */
+export function mapRows(text) {
+  const rows = String(text ?? '').split(/\r?\n/).map((r) => r.trim()).filter(Boolean);
+  return { rows, w: Math.max(0, ...rows.map((r) => r.length)), d: rows.length, is: (x, z) => rows[z]?.[x] || '.' };
+}
+/** The base plates under a map, each given to `add(x, z, wide, deep)` in cells. */
+export function basePlates(w, d, add) {
+  for (let z = 0; z < d; z += BASE) for (let x = 0; x < w; x += BASE) add(x, z, Math.min(BASE, w - x), Math.min(BASE, d - z));
+}
+/**
+ * Straight runs of one letter as pieces: [{ x, z, w, d }] in cells. Cut so that no cut falls on the line between two base plates: these
+ * pieces are what holds those together, so a map keeps its marked spaces off that line too (columns and rows 4, 5, 8, 9, counted
+ * from 1). Pure.
+ */
+export function cutRuns({ w, d, is }, letter) {
+  const out = []; const used = new Set();
+  for (const along of [true, false]) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
+    const cell = (i) => (along ? [x + i, z] : [x, z + i]);
+    const free = (i) => is(...cell(i)) === letter && !used.has(key(...cell(i)));
+    let n = 0; while (free(n)) n += 1;
+    if (!n || (along && n === 1 && (is(x, z + 1) === letter || is(x, z - 1) === letter))) continue;   // left for the other way
+    const from = along ? x : z;
+    let len = Math.min(n, BASE);
+    if (len > 1 && len < n && (from + len) % BASE === 0) len -= 1;
+    for (let i = 0; i < len; i++) used.add(key(...cell(i)));
+    out.push({ x, z, w: along ? len : 1, d: along ? 1 : len });
+  }
+  return out;
+}
+
 /** A map's text as a board: base plates, road pieces and decorations, with enough dowels to hold it. Null when it is empty. Pure. */
 export function boardFromMap(text, { name = 'Game board' } = {}) {
-  const rows = String(text ?? '').split(/\r?\n/).map((r) => r.trim()).filter(Boolean);
-  const w = Math.max(0, ...rows.map((r) => r.length)); const d = rows.length;
+  const map = mapRows(text); const { w, d, is } = map;
   if (!w) return null;
-  const is = (x, z) => rows[z]?.[x] || '.';
   const parts = [];
   const add = (part, x, z, cw, cl, h, colour, more = {}) => parts.push({ id: `p${parts.length + 1}`, part, w: cw * GRID, l: cl * GRID, h, x: x * GRID, z: z * GRID, y: 0, rot: 0, colour, ...more });
-  for (let z = 0; z < d; z += BASE) for (let x = 0; x < w; x += BASE) add('baseplate', x, z, Math.min(BASE, w - x), Math.min(BASE, d - z), 5, GRASS);
-  // Straight runs of one letter, cut so that no cut falls on the line between two base plates: the road is what holds those together,
-  // so a map keeps its marked spaces off that line too (columns and rows 4, 5, 8, 9, counted from 1).
-  const used = new Set();
-  const runs = (letter, colour, more) => {
-    for (const along of [true, false]) for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
-      const cell = (i) => (along ? [x + i, z] : [x, z + i]);
-      const free = (i) => is(...cell(i)) === letter && !used.has(key(...cell(i)));
-      let n = 0; while (free(n)) n += 1;
-      if (!n || (along && n === 1 && (is(x, z + 1) === letter || is(x, z - 1) === letter))) continue;   // left for the other way
-      const from = along ? x : z;
-      let len = Math.min(n, BASE);
-      if (len > 1 && len < n && (from + len) % BASE === 0) len -= 1;
-      for (let i = 0; i < len; i++) used.add(key(...cell(i)));
-      add('flat', x, z, along ? len : 1, along ? 1 : len, 10, colour, more);
-    }
-  };
+  basePlates(w, d, (x, z, cw, cl) => add('baseplate', x, z, cw, cl, 5, GRASS));
+  const runs = (letter, colour, more) => { for (const r of cutRuns(map, letter)) add('flat', r.x, r.z, r.w, r.d, 10, colour, more); };
   runs('#', KERB, { road: 1 });
   runs('W', WATER, {});
   for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) {
@@ -200,7 +213,7 @@ export function boardFromMap(text, { name = 'Game board' } = {}) {
   return normalizeBuild({ id: newId(), name, floor: { w: w * GRID, d: d * GRID }, parts: settleOrder(parts), dowels: { mode: 'practical' } });
 }
 /** Heights by adding up what is under each part, in the order put down, so a stack keeps its order when it settles. */
-function settleOrder(parts) {
+export function settleOrder(parts) {
   const tops = new Map();
   return parts.map((p) => {
     const cells = []; for (let x = p.x; x < p.x + p.w; x += GRID) for (let z = p.z; z < p.z + p.l; z += GRID) cells.push(key(x, z));

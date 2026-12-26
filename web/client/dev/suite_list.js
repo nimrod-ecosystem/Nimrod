@@ -255,7 +255,7 @@ export const SUITES = [
   // Build it, the game of building a model you are shown.
   'brick_builder', 'buildit',
   // snap building (2026-12-24): parts snapped side to side, what to print, the dowels, a model as one solid (STL).
-  'brick_models', 'brick_board', 'brick_sets', 'brick_snap',
+  'brick_models', 'brick_board', 'brick_sets', 'brick_dungeon', 'brick_snap',
   // Row 2.758 (2026-12-24): the Electronics bench - the solver against sums done by hand, the reasons, and the page.
   'electronics',
   'the_pass', 'jam_scan',
@@ -428,6 +428,8 @@ export const SUITES = [
   // 2026-10-03: "Over the dashboard" -- any module as a small floating panel, the small corner clock as a setting,
   // and the "Photos with a clock" example measured at 1280x720 and 1920x1080. Mounts real kiosks (needs the server).
   'overlay',
+  // 2026-12-25: nothing floating covers a game that fills the screen, at a folding phone's two sizes (needs the server).
+  'clock_over_game',
   // 2026-10-05: "With the seasons" (and Halloween), and a live wallpaper that follows the time of day and the weather.
   'seasons',
   // 2026-10-06 (themes): a still of every theme, the shared sort and filter, every holiday choosable, the Themes panel
