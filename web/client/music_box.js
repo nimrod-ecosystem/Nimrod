@@ -5,7 +5,9 @@
 //
 //   * A DRUM is `{ id, name, stepMs, scale, steps, at }`: `at[step]` is the list of teeth plucked at that step (0 to TEETH - 1).
 //   * EVERY TUNE IS OUT OF COPYRIGHT BY A LONG WAY: Brahms 1868, Beethoven 1824, Pierpont 1857,
-//     Twinkle's tune in print by the 1760s, and Row Your Boat's by the 1880s. They are written
+//     Twinkle's tune in print by the 1760s, and Row Your Boat's by the 1880s. Added on 2026-12-25: Mary's Lamb (1830, to
+//     this tune by the 1870s), London Bridge, Old MacDonald, Lightly Row and Amazing Grace's tune (all older than anybody's
+//     copyright), Dvorak 1893 (he died in 1904), and Joy to the World (Mason, 1839). The years are from memory. They are written
 //     here as note names and lengths, so nothing was copied from anybody's recording or file.
 //   * MY DRUMS USE FIVE NOTES OF THE SCALE (C D E G A), the ones that sound well together in any order. So there is no wrong peg.
 
@@ -36,6 +38,13 @@ export const TUNES = Object.freeze([
   tune('joy', 'Ode to Joy', 270, `E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | E3 D D4 | E2 E2 F2 G2 | G2 F2 E2 D2 | C2 C2 D2 E2 | D3 C C4`),
   tune('jingle', 'Jingle Bells', 210, `E2 E2 E4 | E2 E2 E4 | E2 G2 C3 D | E8 | F2 F2 F3 F | F2 E2 E2 E E | E2 D2 D2 E2 | D4 G4
     E2 E2 E4 | E2 E2 E4 | E2 G2 C3 D | E8 | F2 F2 F3 F | F2 E2 E2 E E | G2 G2 F2 D2 | C8`),
+  tune('mary', 'Mary Had a Little Lamb', 260, 'E2 D2 C2 D2 | E2 E2 E4 | D2 D2 D4 | E2 G2 G4 | E2 D2 C2 D2 | E2 E2 E2 E2 | D2 D2 E2 D2 | C8'),
+  tune('bridge', 'London Bridge', 240, 'G3 A G2 F2 | E2 F2 G4 | D2 E2 F4 | E2 F2 G4 | G3 A G2 F2 | E2 F2 G4 | D4 G4 | E2 C6'),
+  tune('farm', 'Old MacDonald', 220, 'G2 G2 G2 D2 | E2 E2 D4 | B2 B2 A2 A2 | G6 D2 | G2 G2 G2 D2 | E2 E2 D4 | B2 B2 A2 A2 | G6 D D | G2 G2 G2 D D | G2 G2 G4 | G G G2 G G G2 | G G G G G2 G2 | G2 G2 G2 D2 | E2 E2 D4 | B2 B2 A2 A2 | G8'),
+  tune('lightly', 'Lightly Row', 240, 'G2 E2 E4 | F2 D2 D4 | C2 D2 E2 F2 | G2 G2 G4 | G2 E2 E4 | F2 D2 D4 | C2 E2 G2 G2 | C8 | D2 D2 D2 D2 | D2 E2 F4 | E2 E2 E2 E2 | E2 F2 G4 | G2 E2 E4 | F2 D2 D4 | C2 E2 G2 G2 | C8'),
+  tune('grace', 'Amazing Grace', 390, 'F4 A F | A4 G2 | F4 D2 | C4 C2 | F4 A F | A4 G2 | c6 | c4 A2 | c4 A F | A4 G2 | F4 D2 | C4 C2 | F4 A F | A4 G2 | F6 | F4 C2'),
+  tune('largo', 'The New World Largo', 420, 'E3 G G4 | E3 D C4 | D3 E G3 E | D8 | E3 G G4 | E3 D C4 | D3 E D3 C | C8 | A3 c c4 | B3 G A4 | A3 c B3 G | A8 | A3 c c4 | B3 G A4 | A3 c B3 G | A8'),
+  tune('world', 'Joy to the World', 230, 'c4 B3 A1 | G6 F2 | E4 D4 | C6 G2 | A6 A2 | B6 B2 | c6 c2 | c2 B2 A2 G2 | G3 F1 E2 c2 | c2 B2 A2 G2 | G3 F1 E2 E2 | E2 E2 E2 E1 F1 | G6 F1 E1 | D2 D2 D2 D1 E1 | F6 E1 D1 | C2 c4 A2 | G3 F1 E2 F2 | E4 D4 | C8'),
 ]);
 
 // ---- my drums ------------------------------------------------------------------------------------------------------------
@@ -78,6 +87,29 @@ export function drumOf(id, pegs, mySteps = 16) {
   const at = Array.from({ length: steps }, () => []);
   for (const p of pegs[id]) { const [s, t] = p.split(':').map(Number); if (s < steps) at[s].push(t); }
   return { ...mine, stepMs: MY_STEP_MS, scale: 'five', steps, at };
+}
+
+// ---- a drum somebody else hands in (row 2.808) ----------------------------------------------------------------------------
+// A room, a puzzle or a game can open the box with pegs of its own, and is told each time one moves (`ctx.given` in
+// modules/music_box.js). Whether the tune is right is theirs to say: nothing here knows.
+export const GIVEN = 'given';
+/** `{ pegs: ["step:tooth"], steps?, scale?, stepMs?, name? }` made safe. Eight steps unless said: a short tune to set right. PURE. */
+export function givenDrum(g = {}) {
+  const n = Math.round(Number(g?.steps)), steps = n >= 1 && n <= 64 ? n : 8, ms = Number(g?.stepMs);
+  return { id: GIVEN, name: String(g?.name || 'Music box').slice(0, 60), stepMs: ms >= 60 && ms <= 4000 ? ms : 420, scale: SCALES[g?.scale] ? g.scale : 'plain', steps,
+    pegs: [...new Set((Array.isArray(g?.pegs) ? g.pegs : []).filter((p) => { const m = /^(\d{1,2}):(\d)$/.exec(p); return m && Number(m[1]) < steps && Number(m[2]) < TEETH; }))] };
+}
+/** That drum with these pegs in it, ready to turn. PURE. */
+export function givenWith(g, pegs) {
+  const at = Array.from({ length: g.steps }, () => []);
+  for (const p of pegs) { const [s, t] = p.split(':').map(Number); at[s]?.push(t); }
+  return { id: GIVEN, name: g.name, stepMs: g.stepMs, scale: g.scale, steps: g.steps, at };
+}
+/** The pegs with the note at `step` changed for the next one up; past the top it is empty, then the lowest. PURE. */
+export function nextNote(list, step) {
+  const now = list.filter((p) => p.startsWith(`${step}:`)).map((p) => Number(p.split(':')[1]));
+  const to = now.length ? Math.max(...now) + 1 : 0, rest = list.filter((p) => !p.startsWith(`${step}:`));
+  return to < TEETH ? [...rest, `${step}:${to}`] : rest;
 }
 
 /** The next note for a press: a step or two from the last one, on a resting note (C, E, G) at the start of each four. PURE. */

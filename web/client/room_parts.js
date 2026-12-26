@@ -289,6 +289,33 @@ FURNITURE.brickStar = { label: 'Brick star', on: 'wall', box: [120, 120], color:
       + `<circle cx="${10 + x * 10}" cy="${10 + y * 10}" r="3" fill="${mix(c, '#fff', 70)}"/>`)).join('') };
 export const EARNED_PIECES = Object.freeze(['relayTrack', 'brickStar']);
 
+/* ---------- THINGS THAT OPEN (row 2.808, room_things.js): each holds a module (`holds`), so pressing it opens that, there in the
+   room. `slips`: where the small notes in or on it go, [left, top, width, height, turn] in % of its box and degrees; how many
+   show is the module's to say. Simple drawings by Code, until the art ones come. ---------- */
+FURNITURE.musicBox = { label: 'Music box', on: 'floor', box: [104, 82], color: '#8a5f3c', holds: 'music_box',
+  svg: (c) => `<path d="M8 6H92L96 42H4Z" fill="${mix(c, '#fff', 82)}"/><path d="M14 11H86L89 37H11Z" fill="${mix(c, '#000', 55)}"/>`
+    + `<rect x="2" y="42" width="96" height="56" rx="3" fill="${c}"/><rect x="9" y="48" width="82" height="34" rx="2" fill="#241a14"/>`
+    + '<rect x="14" y="52" width="72" height="18" rx="7" fill="#d9b56a"/><rect x="14" y="57" width="72" height="4" fill="#f3dda4"/>'
+    + [[22, 56], [31, 64], [40, 58], [49, 66], [58, 55], [67, 63], [76, 58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.2" fill="#7b4a1e"/>`).join('')
+    + [18, 27, 36, 45, 54, 63, 72].map((x) => `<rect x="${x}" y="70" width="7" height="9" fill="#cfd6da"/>`).join('')
+    + `<rect x="2" y="86" width="96" height="12" rx="3" fill="${mix(c, '#000', 80)}"/><path d="M98 66h6v-10" fill="none" stroke="#c79a45" stroke-width="3"/>` };
+FURNITURE.soundMachine = { label: 'Sound machine', on: 'floor', box: [78, 54], color: '#e6e2d6', holds: 'indoor_weather',
+  svg: (c) => `<path d="M8 96Q2 30 50 14Q98 30 92 96Z" fill="${c}"/><path d="M8 96Q7 82 9 74H91Q93 82 92 96Z" fill="${mix(c, '#000', 82)}"/>`
+    + [[50, 26], [36, 36], [50, 38], [64, 36], [26, 50], [38, 50], [50, 50], [62, 50], [74, 50], [26, 63], [38, 63], [50, 63], [62, 63], [74, 63]]
+      .map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="3" ry="4" fill="${mix(c, '#000', 45)}"/>`).join('')
+    + '<circle cx="50" cy="85" r="4" fill="#6fae74"/>' };
+FURNITURE.fridge = { label: 'Fridge', on: 'floor', box: [128, 250], color: '#dfe7e6', holds: 'fridge_magnets',
+  slips: [[20, 40, 22, 10, -4], [50, 38, 22, 10, 3], [22, 54, 22, 10, 2], [52, 53, 22, 10, -3], [20, 68, 22, 10, 3], [50, 68, 22, 10, -2]],
+  svg: (c) => `<rect x="3" y="1" width="94" height="95" rx="7" fill="${c}"/><rect x="3" y="1" width="12" height="95" rx="5" fill="${mix(c, '#fff', 60)}"/>`
+    + `<path d="M3 31H97" stroke="${mix(c, '#000', 62)}" stroke-width="1.4"/><rect x="82" y="17" width="5" height="10" rx="2" fill="${mix(c, '#000', 55)}"/>`
+    + `<rect x="82" y="36" width="5" height="20" rx="2" fill="${mix(c, '#000', 55)}"/><rect x="10" y="96" width="12" height="4" fill="#33383a"/><rect x="78" y="96" width="12" height="4" fill="#33383a"/>`
+    + '<circle cx="24" cy="12" r="3.4" fill="#d9695a"/><rect x="40" y="9" width="12" height="5" rx="1" fill="#4f8fb0"/><path d="M62 15l5-8 5 8z" fill="#e2a92f"/>' };
+FURNITURE.goodJar = { label: 'Good things jar', on: 'floor', box: [62, 80], color: '#a8794e', holds: 'good_jar',
+  slips: [[22, 78, 24, 11, -12], [48, 79, 24, 11, 9], [34, 68, 24, 11, 16], [20, 60, 24, 11, 8], [52, 62, 24, 11, -14], [36, 50, 24, 11, -6], [22, 42, 24, 11, 14], [50, 43, 24, 11, 5]],
+  svg: (c) => '<path d="M24 14H76V22Q92 26 92 40V88Q92 98 80 98H20Q8 98 8 88V40Q8 26 24 22Z" fill="#cfe4e8" fill-opacity=".55" stroke="#8fb3ba" stroke-width="2"/>'
+    + `<rect x="20" y="3" width="60" height="13" rx="3" fill="${c}"/><path d="M16 42V74" stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-linecap="round"/>` };
+export const HOLDING_PIECES = Object.freeze(['musicBox', 'soundMachine', 'fridge', 'goodJar']);
+
 // The piece list, grouped: the drawn pieces by kind (Design's room-add-ons groups), then each world's own pieces
 // in Design's order (KIT_WORLDS: every world, then Nimrod, Fall, Winter, Halloween, Christmas, Steampunk).
 export const FURNITURE_GROUPS = [
@@ -297,11 +324,12 @@ export const FURNITURE_GROUPS = [
   ['Light & warmth', ['window', 'tableLamp', 'floorLamp', 'fireplace']],
   ['Soft things', ['plant', 'rug']],
   ['Doors & sound', ['door', 'speaker']],
+  ['Things that open', HOLDING_PIECES],
   ...KIT_WORLDS.map(([w, label]) => [label, kitByWorld(w).filter((id) => KIT_PIECES.includes(id))]).filter(([, ids]) => ids.length),
   ['Earned by playing', EARNED_PIECES],
 ];
-/** The world groups only (not the drawn five, nor the last: things earned), for an editor that lists pieces by world. */
-export const FURNITURE_WORLD_GROUPS = Object.freeze(FURNITURE_GROUPS.slice(5, -1));
+/** The world groups only (not the drawn five, the things that open, nor the last: things earned), for an editor that lists pieces by world. */
+export const FURNITURE_WORLD_GROUPS = Object.freeze(FURNITURE_GROUPS.slice(6, -1));
 
 /* ---------- LIGHT. `auto` follows the real clock. ---------- */
 export const ROOM_LIGHTS = {

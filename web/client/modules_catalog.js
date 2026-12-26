@@ -178,11 +178,11 @@ export const CATALOG = [
     title: 'Indoor weather',   // title-casing the type would say "Indoor Weather"
     group: 'comfort',
     use: 'touch',
-    lead: 'Rain, wind, waves, a fire, crickets or a fan for the room, mixed how you like.',
+    lead: 'Rain, wind, waves, a fire, crickets, a fan or birds for the room, mixed how you like.',
     needs: 'Nothing. The sounds are made on your own device, so it works without the internet once the page is open.',
     why: 'Turn each sound up or down, or press a ready mix such as Storm or Campfire. It is quiet until somebody presses '
-      + 'something, and it fades out by itself after the time you choose. A voice or a call turns it down. The window '
-      + 'shows what is playing. One switch can reach every button. Made by Ohmly, one of the AIs that build this site.',
+      + 'something, and it fades out by itself after the time you choose. A voice or a call turns it down. The picture '
+      + 'goes with the sound: a beach, a campfire, the woods. It can match the weather outside, with a Weather panel on the same screen. One switch can reach every button. Made by Ohmly, one of the AIs that build this site.',
   },
   {
     type: 'music',
@@ -545,7 +545,7 @@ export const CATALOG = [
     lead: 'Old tunes on a turning drum, or put your own pegs in.',
     needs: 'Nothing. The tunes and the sounds are built in.',
     why: 'Something quiet to leave on, that runs down by itself. One press adds a note to a drum of your own, and every note goes '
-      + 'with the others, so there is no wrong one. It keeps your pegs.',
+      + 'with the others, so there is no wrong one. It keeps your pegs. In a room, it goes on playing while you look around.',
   },
   {
     // rows 2.117, 2.338 (2026-11-28): every dated fact, quote and word on one line through time (research `when`).
@@ -594,7 +594,7 @@ export const CATALOG = [
     lead: 'Words on a fridge door: pick some to make a line, hear it read aloud, and keep it there.',
     needs: 'Nothing. The words are built in, and you can add your own.',
     why: 'There is no right answer and no clock. Pick words by touch, voice or one switch, or press Surprise me for a whole '
-      + 'silly line. The ones you keep stay on the door.',
+      + 'silly line. The ones you keep stay on the door. What is due today on your to-do list can hang there too.',
   },
   {
     // row 2.344 (2026-11-28): ask it a question; a kind of answer picked at random from the response tree

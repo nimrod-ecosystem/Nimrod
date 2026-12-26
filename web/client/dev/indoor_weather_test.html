@@ -103,7 +103,7 @@ try {
   section('words');
   check('a mix in words', mixWords(readMix({ rain: 1, wind: 3, fire: 2 })) === 'Rain, wind and a fire' && mixWords(readMix({ fan: 1 })) === 'A fan' && mixWords(readMix({})) === 'Nothing');
   check('time left in words', leftWords(20000) === 'less than a minute' && leftWords(61000) === 'about a minute' && leftWords(42 * 60000) === 'about 42 minutes');
-  check('a stored mix is made safe', J(readMix({ rain: 9, wind: -2, fire: 'x', snow: 3 })) === J({ rain: 3, wind: 0, waves: 0, fire: 0, crickets: 0, fan: 0 }));
+  check('a stored mix is made safe', J(readMix({ rain: 9, wind: -2, fire: 'x', snow: 3 })) === J({ rain: 3, wind: 0, waves: 0, fire: 0, crickets: 0, fan: 0, birds: 0 }));
   check('every mix is made of sounds there are', Object.values(MIXES).every((m) => Object.keys(m.mix).every((k) => SOUNDS[k])));
 
   section('the panel');
@@ -156,7 +156,7 @@ try {
     // one switch
     const ring = new Set(); for (let i = 0; i < 30; i++) { bus.publish(`${TYPE}/next`, {}); ring.add(p().lit); }
     const all = [...host.querySelectorAll('[data-act]')].map((b) => b.dataset.act);
-    check('*** one switch reaches every button ***', all.length === NAMES.length + Object.keys(MIXES).length + 2 && all.every((a) => ring.has(a)), all.filter((a) => !ring.has(a)).join());
+    check('*** one switch reaches every button ***', all.length === NAMES.length + Object.keys(MIXES).length + 3 && all.every((a) => ring.has(a)), all.filter((a) => !ring.has(a)).join());
     while (p().lit !== 'mix:fan') bus.publish(`${TYPE}/next`, {});
     bus.publish(`${TYPE}/select`, {}); check('select presses the lit one', J(p().levels) === J({ fan: 1 }));
     check('every button says what it is, and what a press will do', /^Fan: high\. Press for off$/.test(host.querySelector('[data-act="snd:fan"]').getAttribute('aria-label')));
@@ -176,7 +176,7 @@ try {
     host.querySelector('[data-act="mix:camp"]').click();      // left on, to look at (with a stand-in for the speaker)
   }
   const m = getManifest(TYPE);
-  check('its settings are declared, for the one settings menu', J(m.settings.map((f) => f.key)) === J(['stopAfterMs', 'volume', 'motion']) && m.settings.every((f) => f.default === DEFAULTS[f.key]));
+  check('its settings are declared, for the one settings menu', J(m.settings.map((f) => f.key)) === J(['follow', 'stopAfterMs', 'volume', 'motion']) && m.settings.every((f) => f.default === DEFAULTS[f.key]));
 } catch (err) { check('the suite ran to the end', false, String(err?.stack || err)); }
 document.getElementById('summary').textContent = failed ? `${failed} FAILED / ${passed} passed` : `ALL PASS — ${passed} checks`;
 </script>

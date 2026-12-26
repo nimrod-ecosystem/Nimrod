@@ -20,6 +20,12 @@
 // NOTHING KEPT IS LOST BY A PRESS. Picking up a kept line brings it down to be read or changed; a line already being made goes
 // up in its place. The door says so when it is full; the oldest is not dropped to make room.
 //
+// REMINDERS (row 2.808; Mike: "those could be like a note for you to remember to do something ... It could pop up on the
+// fridge"): paper notes on the door, from the to-do list in this device's Nimrod folder (todo_folder.js, the file the To-do
+// panel and the AIs share). READ ONLY: a note comes down when its task is ticked in the list. By default only what is due today
+// or late, so the door is not a second to-do list; with no folder chosen, or one needing a press to allow it, there are none
+// and nothing asks. They are never spoken by themselves and never sent anywhere.
+//
 // SAVED: `kept` and `line`, in the panel's own row. What was saved is read before anything is written (state.js `answered`), or a
 // line kept while the site was waking up would replace a door full of them.
 
@@ -27,6 +33,8 @@ import { registerModule } from '../module.js';
 import { createScanBoard, esc } from '../quiz_flow.js';
 import { scanField, whenScanning } from '../walk_light.js';
 import { SPEECH_GRAMMAR_TOPIC, SPEECH_ANSWER_TOPIC, UNKNOWN_WORD, normalize } from '../input_speech.js';
+import { readList, TODO_DEFAULT_LIST } from '../todo_folder.js';
+import { parseTodo, allTasks, sortForShowing } from '../todo_md.js';
 import { KINDS, KIND_NAMES, SETS, SET_IDS, dealTray, ownWords, surpriseLine, sentence, readKept } from '../fridge_magnets_words.js';
 
 export const TYPE = 'fridge_magnets';
@@ -39,12 +47,29 @@ export const DOOR_HOLDS = 60;   // a year of about one a week; the row in the da
 // Long enough to think of the next word, short enough that a talk in the room an hour later is not taken for one.
 export const LISTEN_MS = 120000;
 
-export const DEFAULTS = Object.freeze({ set: 'mix', across: 'auto', longest: 12, sayWords: 'auto', sayLine: 'auto', mine: '', shown: 3, switchWalk: 'rows', listenMs: LISTEN_MS });
+// How often the list is read again while the panel shows: a task added in the kitchen is on the fridge within a minute.
+export const NOTES_EVERY_MS = 60000;
+export const DOOR_NOTES = 4;     // as many as leave room for the words on a door the size of a phone; the rest are counted
+
+/** The tasks that go on the door, first ones first. `which`: 'due' (today or late), 'all' (every open one), 'no'. PURE. */
+export function notesFor(text, which = 'due', now = new Date()) {
+  if (which === 'no') return [];
+  const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  return sortForShowing(allTasks(parseTodo(text)).filter((t) => !t.done && t.text && (which === 'all' || (t.due && t.due <= day))), { now })
+    .map((t) => ({ text: t.text, late: !!(t.due && t.due < day) }));
+}
+
+export const DEFAULTS = Object.freeze({ set: 'mix', notes: 'due', list: '', across: 'auto', longest: 12, sayWords: 'auto', sayLine: 'auto', mine: '', shown: 3, switchWalk: 'rows', listenMs: LISTEN_MS });
 export const SETTINGS = [
   { key: 'set', label: 'Which words', kind: 'choice', default: DEFAULTS.set, level: 'essential',
     options: [{ value: 'mix', label: 'All of them, mixed' }, ...SET_IDS.map((id) => ({ value: id, label: SETS[id].label }))] },
   { key: 'mine', label: 'My own words', kind: 'text', default: '', level: 'essential', maxLength: 600, placeholder: 'grandma’s chair | Tuesday | the dog',
     note: 'They get a row of their own. Separate them with |.' },
+  { key: 'notes', label: 'Reminders on the door', kind: 'choice', default: DEFAULTS.notes, level: 'essential',
+    options: [{ value: 'due', label: 'What is due today, or late' }, { value: 'all', label: 'Everything still to do' }, { value: 'no', label: 'None' }],
+    note: 'From the to-do list in the Nimrod folder on this device.' },
+  { key: 'list', label: 'Which to-do list', kind: 'text', default: '', level: 'standard', maxLength: 80, placeholder: TODO_DEFAULT_LIST,
+    note: 'The name of the list. Empty: the usual one.' },
   // Said aloud, ARGUED: a word is said only when somebody picks it, and hearing it helps anybody who finds reading hard.
   // AGAINST: a shared room, where only the finished line may be wanted; hence two rows.
   scanField({ key: 'sayWords', label: 'Say each word as it is picked', on: 'Yes', off: 'No' }),
@@ -103,6 +128,9 @@ const CSS = `
   padding:2cqmin 7cqmin 2cqmin 2.5cqmin;border:max(2px,.5cqmin) solid var(--border);border-radius:3cqmin;background:var(--surface-alt)}
 .fm-door::after{content:"";position:absolute;right:2.4cqmin;top:22%;bottom:22%;width:1.8cqmin;border-radius:1cqmin;background:var(--border)}
 .fm-line,.fm-kept,.fm-row{display:flex;flex-wrap:wrap;gap:max(6px,1.1cqmin);align-items:center}
+.fm-notes{display:flex;flex-wrap:wrap;gap:max(6px,1.1cqmin);justify-content:center;margin:0;padding:0;list-style:none}
+.fm-note{max-width:100%;padding:.35em .6em;background:var(--surface);color:var(--text);border:1px solid var(--border);border-top:max(4px,1cqmin) solid var(--accent);
+  overflow-wrap:anywhere;font:600 clamp(14px,2.8cqmin,28px)/1.2 var(--font)}
 .fm-line{justify-content:center;min-height:9cqmin}
 .fm-mag{display:inline-block;padding:.22em .5em;background:var(--surface);color:var(--text);border:max(1px,.3cqmin) solid var(--border);
   border-radius:.22em;box-shadow:0 .12em 0 var(--border);transform:rotate(var(--lean,0deg));font:800 clamp(16px,6cqmin,64px)/1.1 var(--font)}
@@ -147,6 +175,7 @@ registerModule(
     let touched = false;       // something was made before that
     let off = null;
     let hidden = false, listening = false, ear = null;
+    let notes = [], notesTimer = null;
 
     const board = createScanBoard(() => rows().map((r) => r.keys), { mode: () => cfg.switchWalk });
     const say = (t) => { try { if (t) ctx.output?.say?.(t, { source: TYPE }); } catch (err) { console.error(`${TYPE}: say`, err); } };
@@ -156,6 +185,23 @@ registerModule(
     function save() {
       if (!known) { touched = true; return; }
       try { state?.set?.({ kept, line }); } catch (err) { console.error(`${TYPE}: save`, err); }
+    }
+
+    // ---- reminders on the door --------------------------------------------------------------------------------
+    async function readNotes() {
+      clearTimeout(notesTimer); notesTimer = null;
+      if (dead || hidden) return;
+      let next = [];
+      if (cfg.notes !== 'no') {
+        try {
+          const r = await (ctx.readTodo || readList)(cfg.list.trim() || TODO_DEFAULT_LIST);
+          if (r?.state === 'ok') next = notesFor(r.text, cfg.notes, ctx.now ? new Date(ctx.now()) : new Date());
+        } catch { /* no list to read: no notes */ }
+        if (dead) return;
+        clearTimeout(notesTimer);
+        if (!hidden) notesTimer = setTimeout(readNotes, NOTES_EVERY_MS);
+      }
+      if (JSON.stringify(next) !== JSON.stringify(notes)) { notes = next; render(); }
     }
 
     // ---- what is on the panel, as rows a switch walks and a finger presses ------------------------------------
@@ -254,11 +300,15 @@ registerModule(
       }).join('');
       const magnets = (words, attr) => `<div class="fm-line" ${attr}>${words.map((x, n) => `<span class="fm-mag" style="--lean:${lean(x, n)}deg">${esc(x)}</span>`).join(' ')}</div>`;
       // With no line being made, the newest kept one is on the door, so a panel left alone is something to read.
+      // In a room (room_things.js): paper on the picture of the fridge, and how many in its name. Never what they say.
+      ctx.thing?.now({ count: notes.length, note: notes.length ? `${notes.length} to do` : '' });
+      const more = notes.length - DOOR_NOTES;
+      const papers = !notes.length ? '' : `<ul class="fm-notes" aria-label="To do">${notes.slice(0, DOOR_NOTES).map((x) => `<li class="fm-note">${x.late ? 'Late: ' : ''}${esc(x.text)}</li>`).join('')}${more > 0 ? `<li class="fm-note">and ${more} more</li>` : ''}</ul>`;
       const door = line.length ? magnets(line, 'data-line') : kept.length
         ? `<p class="fm-empty" data-small>${esc(note || 'Kept on the door')}</p>${magnets(kept.at(-1).words, 'data-newest')}`
         : `<p class="fm-empty">${esc(note || 'Pick some words, or let the fridge surprise you.')}</p>`;
       const scroll = mount.querySelector('.fm-rows')?.scrollTop || 0;
-      mount.innerHTML = `<div class="fm"><div class="fm-in"><div class="fm-door" data-door>${door}
+      mount.innerHTML = `<div class="fm"><div class="fm-in"><div class="fm-door" data-door>${papers}${door}
         <span class="fm-say" role="status">${esc(line.length ? note : '')}</span></div><div class="fm-rows">${drawn}</div></div></div>`;
       const box = mount.querySelector('.fm-rows');
       box.scrollTop = scroll;
@@ -287,6 +337,7 @@ registerModule(
       if (known) { kept = readKept(s?.kept); line = Array.isArray(s?.line) ? s.line.filter((x) => typeof x === 'string') : []; }
       if (!tray || was.set !== cfg.set || was.mine !== cfg.mine) deal();
       render();
+      if (was.notes !== cfg.notes || was.list !== cfg.list) readNotes();
     }
 
     return {
@@ -312,12 +363,13 @@ registerModule(
         };
         take(state?.get?.() || {});
         off = state?.subscribe?.((s) => take(s || {}));
+        readNotes();
         if (typeof state?.answered === 'function') state.answered().then(read); else read(true);
       },
       onResize() { render(); },
-      onShow() { hidden = false; announce(); },
+      onShow() { hidden = false; announce(); readNotes(); },
       onHide() { hidden = true; announce(); try { state?.flush?.(); } catch { /* nothing */ } },
-      destroy() { dead = true; clearTimeout(ear); announce(); mount.removeEventListener('click', onClick); try { off?.(); } catch { /* gone */ } },
+      destroy() { dead = true; clearTimeout(ear); clearTimeout(notesTimer); announce(); mount.removeEventListener('click', onClick); try { off?.(); } catch { /* gone */ } },
     };
   },
 );

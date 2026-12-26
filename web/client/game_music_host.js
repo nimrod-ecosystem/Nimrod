@@ -15,6 +15,7 @@
 //   'folder'   FROM A FOLDER OF MUSIC: any connected source and one of its folders ("Music from", "Music folder"), for
 //              music kept anywhere else ("a folder wherever").
 //   'ambient'  A QUIET HUM: the synthesised bed, as before.
+//   'nature'   NATURE SOUNDS (row 2.808): one of Indoor weather's mixes, "Which sounds" (nature_player.js). Needs nothing.
 //   'off'      No music.
 // DEFAULT 'mine', argued. FOR 'ambient' (as it was): needs nothing, never fails. AGAINST, and it decides it: Mike's
 // complaint IS that the default is not music, and 'mine' falls back to exactly the hum when there is no music to play,
@@ -29,8 +30,10 @@
 import { createGameMusic } from './game_music.js';
 import { createMediaSourcesClient, albumField, createAlbumChooser, topFoldersLister } from './media_sources.js';
 import { personSources } from './person_known.js';
+import { MIXES } from './nature_sounds.js';
+import { createNaturePlayer } from './nature_player.js';
 
-export const GAME_MUSIC_MODES = Object.freeze(['mine', 'folder', 'favourite', 'ambient', 'off']);
+export const GAME_MUSIC_MODES = Object.freeze(['mine', 'folder', 'favourite', 'ambient', 'nature', 'off']);
 export const MUSIC_WHO = 'music/who';
 export const MUSIC_HERE = 'music/here';
 /** The screen's Music panel, if one answers now: { names } (its favourites' names), else null. Synchronous: the
@@ -59,6 +62,7 @@ export function gameMusicFields({ level = 'standard', volumes = null, defaultVol
         { value: 'folder', label: 'From a folder of music you choose' },
         { value: 'favourite', label: 'A Music favorite (Spotify, YouTube, ...), played by this screen’s Music panel' },
         { value: 'ambient', label: 'A quiet hum: needs nothing' },
+        { value: 'nature', label: 'Nature sounds: rain, waves, the woods' },
         { value: 'off', label: 'No music' },
       ],
       note: 'Your music: put music files in the Music folder of your Nimrod folder. With none there, a quiet hum plays.' },
@@ -71,6 +75,8 @@ export function gameMusicFields({ level = 'standard', volumes = null, defaultVol
     { key: 'musicFavourite', label: 'Which favorite', kind: 'choice', default: '', level: 'standard',
       emptyLabel: 'No Music panel on this screen', appliesWhen: (v) => modeIn(v) === 'favourite',
       note: 'Played by this screen’s Music panel while the game is played. With no Music panel, your music plays instead.' },
+    { key: 'musicNature', label: 'Which sounds', kind: 'choice', default: 'beach', level: 'standard', appliesWhen: (v) => modeIn(v) === 'nature',
+      options: Object.entries(MIXES).map(([value, m]) => ({ value, label: m.label })) },
     { key: 'musicVolume', label: 'How loud the music is', kind: 'choice', default: defaultVolume, level: 'standard',
       appliesWhen: (v) => modeIn(v) !== 'off',
       options: volumes || [{ value: 0.15, label: 'Very quiet' }, { value: 0.3, label: 'Quiet' }, { value: 0.55, label: 'Louder' }] },
@@ -99,7 +105,7 @@ export async function nimrodMusicSource({ uf = null, fs = null } = {}) {
  * `ctx`: the panel's (sources, user, resolveListing, checkFromHere are read). Seams: `make`, `findMine`.
  */
 export function createGameMusicHost(ctx = {}, { audio = null, audioId = 'game-music', cfg = () => ({}), make = createGameMusic,
-  findMine = nimrodMusicSource, defaultMode = GAME_MUSIC_DEFAULT } = {}) {
+  findMine = nimrodMusicSource, makeNature = createNaturePlayer, defaultMode = GAME_MUSIC_DEFAULT } = {}) {
   const dm = GAME_MUSIC_MODES.includes(defaultMode) ? defaultMode : GAME_MUSIC_DEFAULT;
   let dead = false;
   let knownSources = [];
@@ -128,6 +134,13 @@ export function createGameMusicHost(ctx = {}, { audio = null, audioId = 'game-mu
     audio,
     audioId,
   });
+  let playOn = false;          // the game has asked for music and not paused it: a new choice is heard at once
+  let nature = null;           // 'nature': made at the first play, so a game that never uses it makes nothing
+  const natureOf = () => (nature = nature || makeNature({ audio, audioId: `${audioId}-nature`, volume: Number(cfg().musicVolume) || 0.3, makeAudioContext: ctx.makeAudioContext || null }));
+  const playNature = (c) => { const fresh = !nature; natureOf(); if (fresh && sink) nature.setSink(sink); nature.play(c.musicNature || 'beach'); };
+  const rawSink = typeof music.setSink === 'function' ? music.setSink.bind(music) : null;
+  let sink = null;
+  if (rawSink) music.setSink = (id) => { sink = id; nature?.setSink(id); return rawSink(id); };
   function modeOf(c) { return GAME_MUSIC_MODES.includes(c?.music) ? c.music : dm; }
   let placing = 0;
   let played = false;          // the music has been asked to play at least once (a game somebody is playing)
@@ -139,7 +152,8 @@ export function createGameMusicHost(ctx = {}, { audio = null, audioId = 'game-mu
     const mode = modeOf(c);
     const mine = ++placing;
     if (mode !== 'favourite') giveBack();
-    if (mode === 'off') { music.off?.(); return; }
+    if (mode !== 'nature') nature?.pause();
+    if (mode === 'off' || mode === 'nature') { const on = playOn; music.off?.(); if (mode === 'nature' && on) { playOn = true; playNature(c); } return; }
     if (mode === 'ambient') { music.useAmbient?.(); return; }
     if (mode === 'folder') { music.useFolder?.(c.musicSourceId, c.musicAlbum)?.catch?.(() => {}); return; }
     // 'favourite': nothing of the game's own while the Music panel plays; until then (and without one), 'mine'.
@@ -170,6 +184,8 @@ export function createGameMusicHost(ctx = {}, { audio = null, audioId = 'game-mu
     music.play = (...a) => {
       const first = !played;
       played = true;
+      playOn = true;
+      if (modeOf(cfg()) === 'nature') { playNature(cfg()); return undefined; }
       const name = wantFavourite();
       if (name) {
         if (borrowed) { publish('music/resume', {}); return undefined; }
@@ -182,7 +198,7 @@ export function createGameMusicHost(ctx = {}, { audio = null, audioId = 'game-mu
     };
   }
   if (rawPause) {
-    music.pause = (...a) => { if (borrowed) publish('music/pause', {}); return rawPause(...a); };
+    music.pause = (...a) => { playOn = false; if (borrowed) publish('music/pause', {}); nature?.pause(); return rawPause(...a); };
   }
   place(cfg());
   // *** FOLLOWING "BEING PLAYED" (row 2.107, 2026-10-31). *** The four games before this call music.play() / pause() from
@@ -207,7 +223,14 @@ export function createGameMusicHost(ctx = {}, { audio = null, audioId = 'game-mu
     music,
     apply(c, was = {}) {
       music.setVolume?.(Number(c.musicVolume) || 0.3);
-      if (modeOf(c) !== modeOf(was) || c.musicSourceId !== was.musicSourceId || c.musicAlbum !== was.musicAlbum) place(c);
+      nature?.setVolume(Number(c.musicVolume) || 0.3);
+      if (modeOf(c) === 'nature' && nature?.state().playing && c.musicNature !== was.musicNature) nature.play(c.musicNature);
+      if (modeOf(c) !== modeOf(was) || c.musicSourceId !== was.musicSourceId || c.musicAlbum !== was.musicAlbum) {
+        // Nature sounds had this player off: with them gone it is asked again, or the new choice would wait for the next game.
+        const again = playOn && modeOf(was) === 'nature' && modeOf(c) !== 'off';
+        place(c);
+        if (again) music.play?.();
+      }
       // Another favourite chosen while the Music panel plays this game's: that one, at once.
       else if (borrowed && c.musicFavourite && c.musicFavourite !== was.musicFavourite) publish('music/play', { name: String(c.musicFavourite) });
       if (modeOf(c) !== modeOf(was)) { if (modeOf(c) === 'off') sounding = false; sync(); }
@@ -232,6 +255,6 @@ export function createGameMusicHost(ctx = {}, { audio = null, audioId = 'game-mu
     state: () => ({ mode: modeOf(cfg()), mineId, borrowed, following: asked, sounding }),
     /** The sources "Music from" lists, as last read. */
     sources: () => knownSources.slice(),
-    destroy() { giveBack(); dead = true; for (const f of offs) { try { f(); } catch { /* gone */ } } try { music.destroy?.(); } catch { /* gone */ } },
+    destroy() { giveBack(); dead = true; try { nature?.destroy(); } catch { /* gone */ } for (const f of offs) { try { f(); } catch { /* gone */ } } try { music.destroy?.(); } catch { /* gone */ } },
   };
 }

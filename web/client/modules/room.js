@@ -81,6 +81,7 @@ import { readRules, objectsIn, cueFor, playSound } from '../room_notify.js';
 import { mountNotifyEditor } from '../room_notify_editor.js';
 import { flashLimit } from '../flash_limit.js';
 import { toggleFullscreen } from '../fullscreen.js';   // the one way in and out (2026-12-11)
+import { createRoomThings, mountThing } from '../room_things.js';
 import { LOOKS, LOOK_DEFAULT, normalizeLooks, LOOK_FIELD, builtActions } from '../brick_builds.js';
 
 // Every default argued (Rule 1), and every one of them a setting:
@@ -201,6 +202,7 @@ export const SETTINGS = [
   { key: 'windowPress', label: 'Pressing the window', kind: 'choice', default: DEFAULTS.windowPress, level: 'standard',
     options: [
       { value: 'weather', label: 'Opens the weather' },
+      { value: 'sounds', label: 'Opens the weather sounds' },
       { value: 'nothing', label: 'Does nothing' },
     ] },
   { key: 'aiVisits', label: 'Your assistant visits the window', kind: 'choice', default: DEFAULTS.aiVisits, level: 'standard',
@@ -325,6 +327,15 @@ const renderOpts = (cfg) => ({
   ...(MOTION_RATES[cfg.motionRate] || MOTION_RATES.light),
 });
 
+/** The edit-mode target for a piece that holds a module: the module's own rows first, then the room's rows about the piece. */
+export function thingTarget(o, rows, { keys = [], read = () => ({}), write = () => {} } = {}) {
+  if (!rows) return null;
+  return { id: o.id, label: o.name, el: o.el, also: o.also || [],
+    fields: [...rows.fields, ...keys.map((k) => SETTINGS.find((s) => s.key === k)).filter(Boolean)],
+    values: () => ({ ...(read() || {}), ...rows.values() }),
+    set: (patch = {}) => { rows.set(patch); const mine = Object.fromEntries(Object.entries(patch).filter(([k]) => !k.startsWith('thing.'))); if (Object.keys(mine).length) write(mine); } };
+}
+
 registerModule(
   { type: 'room', title: 'Room', core: 'new',
     // `none`: the room, its art, its clock and its window's scene need no server, no files of the
@@ -342,6 +353,8 @@ registerModule(
     let help = null;
     let host = null;
     let torn = false;
+    // The modules held by this room's pieces (room_things.js): their rows are named after this panel's.
+    const things = createRoomThings({ owner: ctx.instanceId || 'room', mount: (def, box) => mountThing(ctx, { ...def, box }) });
     let editor = null;          // the reactions editor, while it is open
     let editorIdle = null;
     const offs = [];
@@ -441,6 +454,7 @@ registerModule(
     return {
       // For a test: the renderer, so a suite can look at what it drew without re-deriving it.
       __scene: () => scene,
+      __things: () => things,
       __editor: () => editor,
       // The reactions editor, for a host that offers it (a settings row, an edit window).
       openReactions: () => openEditor(),
@@ -463,7 +477,8 @@ registerModule(
         try { objs = scene?.objectEls?.() || []; } catch { objs = []; }
         const read = () => state?.get?.() || {};
         const write = (patch) => state?.set?.(patch);
-        return objs.map((o) => builtTarget(o, { keys: objectKeys(o), read, write })
+        return objs.map((o) => thingTarget(o, things.rows(o.id), { keys: objectKeys(o), read, write })
+          || builtTarget(o, { keys: objectKeys(o), read, write })
           || { id: o.id, label: o.name, el: o.el, also: o.also || [], keys: objectKeys(o) });
       },
       init() {
@@ -490,6 +505,7 @@ registerModule(
         // flash, the reactions and the window's scene without a remount.
         madeSeedShown = seedOf(state?.get?.() || {});
         scene = mountRoomScene(host, recipeFor(cfg, state?.get?.() || {}), { ...renderOpts(cfg), bus: ctx.bus, onUnclaimed, onCatPress, onSound,
+          onBuilt: (api) => things.sync(api), onLift: (e) => things.lift(e),
           flashLimit: () => flashLimit(ctx) });
         scene.setNotify(rulesFrom(state?.get?.() || {}));
         const sub = state?.subscribe?.((row) => apply(row));
@@ -543,14 +559,15 @@ registerModule(
       // Parked while covered, like `scene`: nothing moves behind something else, and nothing is drawn.
       // `paused` (not 'still'): the room keeps its moving drawings and simply holds them, so coming back
       // is instant and does not rebuild the cat or the window.
-      onHide() { scene?.setOptions({ paused: true }); },
-      onShow() { scene?.setOptions({ paused: false }); },
+      onHide() { scene?.setOptions({ paused: true }); things.hide(true); },
+      onShow() { scene?.setOptions({ paused: false }); things.hide(false); },
       destroy() {
         torn = true;
         while (offs.length) { try { offs.pop()(); } catch { /* gone */ } }
         closeEditor();
         help?.destroy();
         help = null;
+        things.destroy();
         scene?.destroy();
         scene = null;
         mount.innerHTML = '';

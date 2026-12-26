@@ -10,6 +10,10 @@
 //   * ONE SWITCH: next and select walk the four buttons (control_walk.js, the walk every page-module shares). A switch bound to
 //     "launch" adds a note straight away.
 //   * REDUCED MOTION: the drum moves on one row at a time instead of gliding.
+//   * IN A ROOM (room_things.js) it goes on playing when it is put back, and the room's picture says it is. Nothing is drawn then.
+//   * A DRUM HANDED IN (`ctx.given`, music_box.js givenDrum, plus `onPegs({ pegs, steps })`): for a puzzle or a game that mounts
+//     this. That drum is the only one, every peg in it can be moved, nothing is saved, and `onPegs` hears of each change with
+//     the pegs as they are now. One switch can do it all: turn it on by one note, and change the note at the comb.
 //   * It is a picture in the theme's own colors, the pegs in its brick colors. Every word is outside it.
 // PEGS PUT IN BEFORE THE SAVED ONES HAVE ARRIVED are kept together with them, and nothing is saved until they have (kept_stats.js
 // tells that story for games' numbers).
@@ -22,7 +26,7 @@ import { createControlWalk, bindWalk } from '../control_walk.js';
 import { ensureBrickFaceStyle } from '../brick_face.js';
 import {
   TEETH, DRUMS, MINE, MY_STEPS, hzOf, isMine, drumAfter, drumOf, cleanPegs, bothPegs, hasPeg, togglePeg, setNote, nextTooth,
-  springSpeed, stepOf, passed, nearestStep,
+  springSpeed, stepOf, passed, nearestStep, GIVEN, givenDrum, givenWith, nextNote,
 } from '../music_box.js';
 
 export const TYPE = 'music_box';
@@ -119,9 +123,16 @@ registerModule(
       try { return !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches; } catch { return false; }
     };
 
-    let cfg = configFrom({}), pegs = cleanPegs(null), undo = null, drum = drumOf(cfg.drum, pegs);
+    const given = ctx.given && typeof ctx.given === 'object' ? givenDrum(ctx.given) : null;
+    // The pegs of a drum handed in sit beside the saved ones, under its own name, and are never written to the saved row.
+    const cfgOf = (s) => (given ? { ...configFrom(s), drum: GIVEN } : configFrom(s));
+    let givenPegs = given ? [...given.pegs] : null;
+    const pegsOf = (p) => (given ? { ...p, [GIVEN]: givenPegs } : p);
+    const movable = (id) => id === GIVEN || isMine(id);
+    let cfg = cfgOf({}), pegs = pegsOf(cleanPegs(null)), undo = null, drum = given ? givenWith(given, givenPegs) : drumOf(cfg.drum, pegs);
     let arrived = false, held = null;            // the saved row has been read; what was changed before it was
     let running = false, ranDown = false, pos = 0, leftMs = null, last = null, loop = null, dead = false;
+    let told = false;
     let size = { w: 16, h: 10 }, geo = null, lastTooth = null, news = '';
     const lit = new Array(TEETH).fill(0);        // how long each tooth still shows it was plucked, in ms
     const el = {}, slots = [];
@@ -173,17 +184,23 @@ registerModule(
     }
 
     // ---- drums and pegs ----------------------------------------------------------------------------------------------------------------
-    const load = () => { drum = drumOf(cfg.drum, pegs, cfg.mySteps); };
+    const load = () => { drum = given ? givenWith(given, givenPegs) : drumOf(cfg.drum, pegs, cfg.mySteps); };
     function keep(patch) {
       if (!arrived) { held = { ...held, ...patch }; return; }
       try { state?.set?.(patch); } catch (err) { console.error('music_box: save', err); }
     }
     function savePegs(next) {
-      pegs = next; load();
+      pegs = next;
+      if (given) {
+        givenPegs = next[GIVEN]; load();
+        try { ctx.given.onPegs?.({ pegs: [...givenPegs], steps: given.steps }); } catch (err) { console.error('music_box: onPegs', err); }
+        return;
+      }
+      load();
       keep({ pegs });
     }
     function useDrum(id) {
-      if (id === cfg.drum) return;
+      if (given || id === cfg.drum) return;
       cfg = { ...cfg, drum: id }; undo = null; news = ''; lastTooth = null;
       load();
       pos = -1;                                  // one step of quiet, then its first note
@@ -193,6 +210,7 @@ registerModule(
     /** One press: a note at the comb, now or as it comes round. From an old tune, or a box standing still, it starts my drum. */
     function addNote() {
       if (dead) return;
+      if (given) { changeNote(); return; }
       if (!isMine(cfg.drum)) useDrum(MINE[0].id);
       const was = running;
       start();                                   // and winds it again
@@ -204,7 +222,28 @@ registerModule(
       if (now) pluck(lastTooth);
       render();
     }
+    /** A drum handed in, by one switch: on by one note, heard as it goes past... */
+    function turnOne() {
+      if (dead) return;
+      stop();
+      pos = Math.round(pos) + 1; news = '';
+      ring(drum.at[stepOf(pos, drum.steps)]);
+      render();
+    }
+    /** ...and the note at the comb changed for the next one up, then none, then round again. */
+    function changeNote() {
+      stop();
+      pos = Math.round(pos); news = '';
+      const s = stepOf(pos, drum.steps);
+      savePegs({ ...pegs, [GIVEN]: nextNote(givenPegs, s) });
+      ring(drum.at[s]);
+      render();
+    }
+    /** Notes heard with the drum standing still. */
+    function ring(teeth) { tones?.resume(); tones?.setActive(true); for (const t of teeth) pluck(t); if (!running) { lit.fill(0); tones?.setActive(false); } }
+    const moved = () => given && JSON.stringify([...givenPegs].sort()) !== JSON.stringify([...given.pegs].sort());
     function clearOrBack() {
+      if (given) { if (moved()) savePegs({ ...pegs, [GIVEN]: [...given.pegs] }); news = ''; render(); return; }
       if (!isMine(cfg.drum)) return;
       if (undo) { const back = undo; undo = null; savePegs({ ...pegs, [cfg.drum]: back }); }
       else if (pegs[cfg.drum].length) { undo = pegs[cfg.drum]; savePegs({ ...pegs, [cfg.drum]: [] }); }
@@ -214,13 +253,13 @@ registerModule(
       const at = whereOn(e);
       if (!at) return;
       e.preventDefault();
-      if (!isMine(cfg.drum)) { news = 'This drum’s pegs are fixed. My drum is the one for yours.'; render(); return; }
+      if (!movable(cfg.drum)) { news = 'This drum’s pegs are fixed. My drum is the one for yours.'; render(); return; }
       const s = stepOf(at.step, drum.steps), put = !hasPeg(pegs, cfg.drum, s, at.tooth);
       undo = null; news = '';
       savePegs(togglePeg(pegs, cfg.drum, s, at.tooth));
       if (put) {                                 // hear it as it goes in, even with the drum standing still
         lastTooth = at.tooth;
-        tones?.resume(); tones?.setActive(true); pluck(at.tooth); if (!running) { lit.fill(0); tones?.setActive(false); }
+        ring([at.tooth]);
       }
       render();
     }
@@ -257,6 +296,10 @@ registerModule(
     const shownPos = () => (still() ? Math.floor(pos) : pos);
     function render() {
       if (dead || !el.root || !geo) return;
+      if (ctx.thing) {                           // behind its picture in a room: the picture is told, and nothing is drawn
+        if (told !== running) { told = running; ctx.thing.now({ on: running, note: running ? 'playing' : '' }); }
+        if (!ctx.thing.open()) return;
+      }
       const at = shownPos(), first = Math.floor(at) - 2;
       for (let i = 0; i < SLOTS; i++) {
         const s = first + i, slot = slots[stepOf(s, SLOTS)], a = COMB_AT - (s - at) * ROW;
@@ -272,12 +315,12 @@ registerModule(
       const set = (key, node, text) => { if (drawn[key] !== text) { node.textContent = text; drawn[key] = text; } };
       set('name', el.name, drum.name);
       set('play', el.play, running ? 'Stop' : 'Play');
-      set('clear', el.clear, undo ? 'Put them back' : 'Take them out');
-      el.clear.hidden = !mine || (!count && !undo);
-      set('say', el.say, news || lineFor({ running, mine, pegs: count, ranDown, leftMs }));
+      set('clear', el.clear, given ? 'Put them as they were' : undo ? 'Put them back' : 'Take them out');
+      el.clear.hidden = given ? !moved() : !mine || (!count && !undo);
+      set('say', el.say, news || (given && !running ? 'Turn it a note at a time, and change the note at the comb. Or touch the drum.' : '') || lineFor({ running, mine, pegs: count, ranDown, leftMs }));
     }
 
-    const act = { play: () => (running ? stop() : start()), peg: addNote, drum: () => useDrum(drumAfter(cfg.drum)), clear: clearOrBack };
+    const act = { play: () => (running ? stop() : start()), peg: addNote, drum: () => (given ? turnOne() : useDrum(drumAfter(cfg.drum))), clear: clearOrBack };
     const onClick = (e) => { const b = e.target?.closest?.('[data-act]'); if (b && mount.contains(b)) act[b.dataset.act]?.(); };
 
     return {
@@ -296,8 +339,8 @@ registerModule(
           + '<stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".4"/></linearGradient></defs>'
           + `<g data-box></g><rect class="mb-brass mb-drum" data-drum/><rect data-shade fill="url(#${id})" pointer-events="none"/><g data-rows pointer-events="none">${Array.from({ length: SLOTS }, () => `<g>${holes}${pegsHtml}</g>`).join('')}</g>`
           + `<g data-comb pointer-events="none"></g></svg></div>`
-          + '<div class="mb-buttons"><button type="button" class="gs-btn gs-small mb-btn" data-act="play"></button><button type="button" class="gs-btn gs-small mb-btn" data-act="peg">Add a note</button>'
-          + '<button type="button" class="gs-btn gs-small mb-btn" data-act="drum">Next drum</button><button type="button" class="gs-btn gs-small mb-btn" data-act="clear" hidden></button></div>'
+          + '<div class="mb-buttons"><button type="button" class="gs-btn gs-small mb-btn" data-act="play"></button><button type="button" class="gs-btn gs-small mb-btn" data-act="peg">' + (given ? 'Change this note' : 'Add a note') + '</button>'
+          + '<button type="button" class="gs-btn gs-small mb-btn" data-act="drum">' + (given ? 'Turn it one note' : 'Next drum') + '</button><button type="button" class="gs-btn gs-small mb-btn" data-act="clear" hidden></button></div>'
           + '<p class="mb-say" role="status" aria-live="polite"></p></div></div>';
         const q = (s) => mount.querySelector(s);
         Object.assign(el, { root: q('[data-mb]'), name: q('[data-name]'), stage: q('[data-stage]'), svg: q('svg'), box: q('[data-box]'), drum: q('[data-drum]'),
@@ -311,11 +354,11 @@ registerModule(
         unSpeaker = followPanelSpeaker(state, () => [tones]);
 
         const take = (s = {}) => {
-          const next = configFrom(s);
+          const next = cfgOf(s);
           if (next.drum !== cfg.drum) { undo = null; lastTooth = null; news = ''; pos = -1; }
           if (next.windMs !== cfg.windMs && running) leftMs = next.windMs > 0 ? next.windMs : null;
           cfg = next;
-          pegs = cleanPegs(s.pegs);
+          pegs = pegsOf(cleanPegs(s.pegs));
           tones.setVolume(cfg.volume);
           load();
         };

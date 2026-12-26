@@ -51,6 +51,13 @@ function takesTyping(el) {
   return el.isContentEditable === true;
 }
 
+/** What a switch's press does on one stop: the keyboard into a field, a click on anything else. */
+export function pressStop(el) {
+  if (!el) return;
+  if (takesTyping(el)) { try { el.focus({ preventScroll: true }); } catch { el.focus?.(); } return; }
+  el.click();
+}
+
 function usable(el, root) {
   if (el.closest('[data-walk-skip]')) return false;
   if (el.disabled || el.getAttribute('aria-disabled') === 'true') return false;
@@ -116,8 +123,7 @@ export function createControlWalk(root, { selector = WALK_SELECTOR, lit = WALK_L
   }
   function press(el) {
     try { if (typeof onPress === 'function' && onPress(el) === true) return; } catch (err) { console.error('control walk: a press', err); }
-    if (takesTyping(el)) { try { el.focus({ preventScroll: true }); } catch { el.focus?.(); } return; }
-    el.click();
+    pressStop(el);
   }
   function select() {
     const list = stops();
