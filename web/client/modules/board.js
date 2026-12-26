@@ -1229,9 +1229,17 @@ registerModule(
       el.hidden = false;
       for (const s of ['[data-msg]', '[data-boards]', '[data-grid]']) { const n = mount.querySelector(s); if (n) n.inert = true; }
       spell = { el, bus: own, inst: null, timer: null };
-      spell.inst = mountModule(SPELL, extendCtx(ctx, { mount: el, bus: own, state: memoryState(), events: null,
-        instanceId: `${ctx.instanceId || 'board'}:spell`, spell: { text, done: () => closeSpell() } }));
-      spell.inst.init();
+      try {
+        spell.inst = mountModule(SPELL, extendCtx(ctx, { mount: el, bus: own, state: memoryState(), events: null, ...('personId' in ctx ? {} : { personId: null }),
+          instanceId: `${ctx.instanceId || 'board'}:spell`, spell: { text, done: () => closeSpell() } }));
+        spell.inst.init();
+      } catch (err) {
+        // The cards are already out of reach behind it: whatever went wrong, the board has to come back.
+        console.error('board: spell it out', err);
+        closeSpell();
+        ctx.output?.say?.(text, { source: 'board' });
+        return;
+      }
       if (cfg.scan) { spellPress('next'); spellStep(); }
     }
     function spellStep() {
