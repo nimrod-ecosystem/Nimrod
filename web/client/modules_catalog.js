@@ -960,7 +960,7 @@ export const CATALOG = [
     lead: 'A to-do list, kept as a file in your Nimrod folder.',
     needs: 'A Nimrod folder chosen on this device (the settings menu, This screen, “Your own folders”).',
     why: 'The same file Obsidian opens, so the list is yours wherever you keep working. Due dates, priorities, and '
-      + 'sub-lists that open with a press; a tick made in either place shows in the other.',
+      + 'sub-lists that open with a press; a tick made in either place shows in the other. Things marked to try can be shown one at a time.',
   },
   // (2026-12-14, Mike: "These need to be in modules if they aren't already.") The patient brief and its health folder.
   // 'record' with the things that keep track; `touch`: left alone it is a page to read.
