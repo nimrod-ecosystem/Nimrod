@@ -564,7 +564,8 @@ const FAVS = normalizeFavourites([
       const early = t.tracks.length;
       const far = t.tracks.some((x) => x.id > `spotify:track:${id22(600)}`);
       await t.whole;
-      check('it answers after about 500 songs, taken from all over the list', t.ok && early >= 500 && early < 1000 && far, String(early));
+      // Ten pages of 50; the list's last page holds 30, so 480 when the shuffled order happens to take that one early.
+      check('it answers after about 500 songs, taken from all over the list', t.ok && early >= 480 && early < 1000 && far, String(early));
       check('*** then every one of its 7,030 songs is in the same pool, with nothing said ***',
         new Set(t.tracks.map((x) => x.id)).size === TOTAL && t.short === '', String(t.tracks.length));
       const before = a.f.calls.length;
