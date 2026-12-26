@@ -320,6 +320,13 @@
    "when": {
     "from": "1930",
     "precision": "year"
+   },
+   "place": {
+    "name": "University of Queensland, Brisbane",
+    "lat": -27.4972,
+    "lon": 153.0131,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Pitch_drop_experiment"
    }
   },
   {
@@ -359,6 +366,13 @@
    "when": {
     "from": "1840",
     "precision": "year"
+   },
+   "place": {
+    "name": "University of Oxford, England",
+    "lat": 51.76,
+    "lon": -1.2565,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Oxford_Electric_Bell"
    }
   },
   {
@@ -434,6 +448,13 @@
    "when": {
     "from": "1868",
     "precision": "year"
+   },
+   "place": {
+    "name": "Guntur, India",
+    "lat": 16.3008,
+    "lon": 80.4428,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Helium"
    }
   },
   {
@@ -473,6 +494,13 @@
    "when": {
     "from": "2003",
     "precision": "year"
+   },
+   "place": {
+    "name": "Orsay, France",
+    "lat": 48.6993,
+    "lon": 2.1875,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Bismuth"
    }
   },
   {
@@ -551,6 +579,13 @@
    "when": {
     "from": "2018",
     "precision": "year"
+   },
+   "place": {
+    "name": "MIT, Cambridge, Massachusetts",
+    "lat": 42.3597,
+    "lon": -71.0919,
+    "known": "record",
+    "source": "https://news.mit.edu/2018/mit-mathematicians-solve-age-old-spaghetti-mystery-0813"
    }
   },
   {
@@ -626,6 +661,13 @@
    "when": {
     "from": "1940",
     "precision": "decade"
+   },
+   "place": {
+    "name": "Copenhagen, Denmark",
+    "lat": 55.6969,
+    "lon": 12.5717,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/George_de_Hevesy"
    }
   },
   {
@@ -665,6 +707,13 @@
    "when": {
     "from": "1879",
     "precision": "year"
+   },
+   "place": {
+    "name": "East Lansing, Michigan",
+    "lat": 42.725,
+    "lon": -84.48,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/William_James_Beal"
    }
   },
   {
@@ -890,6 +939,13 @@
    "when": {
     "from": "2018",
     "precision": "year"
+   },
+   "place": {
+    "name": "Sèvres, near Paris",
+    "lat": 48.8292,
+    "lon": 2.22,
+    "known": "record",
+    "source": "https://www.nist.gov/si-redefinition/kilogram-introduction"
    }
   },
   {
@@ -929,6 +985,13 @@
    "when": {
     "from": "2005",
     "precision": "year"
+   },
+   "place": {
+    "name": "Kibbutz Ketura, Israel",
+    "lat": 29.9703,
+    "lon": 35.0614,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Judean_date_palm"
    }
   },
   {
@@ -1004,6 +1067,13 @@
    "when": {
     "from": "2000",
     "precision": "year"
+   },
+   "place": {
+    "name": "Nijmegen, Netherlands",
+    "lat": 51.8475,
+    "lon": 5.8625,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Andre_Geim"
    }
   },
   {
@@ -1043,6 +1113,13 @@
    "when": {
     "from": "1772",
     "precision": "year"
+   },
+   "place": {
+    "name": "Paris, France",
+    "lat": 48.8567,
+    "lon": 2.3522,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Antoine_Lavoisier"
    }
   },
   {
@@ -1083,6 +1160,13 @@
     "from": "1975",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Michigan State University",
+    "lat": 42.725,
+    "lon": -84.48,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/F._D._C._Willard"
    }
   },
   {
@@ -1163,6 +1247,13 @@
     "from": "1742",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Uppsala, Sweden",
+    "lat": 59.8581,
+    "lon": 17.6447,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Anders_Celsius"
    }
   },
   {
@@ -1203,6 +1294,13 @@
     "from": "1790",
     "precision": "decade",
     "about": true
+   },
+   "place": {
+    "name": "Paris, France",
+    "lat": 48.8567,
+    "lon": 2.3522,
+    "known": "record",
+    "source": "https://www.nist.gov/si-redefinition/meter"
    }
   },
   {
@@ -1279,6 +1377,13 @@
     "from": "2006",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Budapest, Hungary",
+    "lat": 47.4814,
+    "lon": 19.0556,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Gábor_Domokos"
    }
   },
   {
@@ -1319,6 +1424,13 @@
     "from": "2022-11",
     "precision": "month",
     "about": false
+   },
+   "place": {
+    "name": "Bridlington, England",
+    "lat": 54.0831,
+    "lon": -0.1922,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/David_Smith_(amateur_mathematician)"
    }
   },
   {
@@ -1359,6 +1471,13 @@
     "from": "2015",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "CERN, near Geneva",
+    "lat": 46.233,
+    "lon": 6.0556,
+    "known": "record",
+    "source": "http://home.cern/alice-detects-conversion-lead-gold-lhc"
    }
   },
   {
@@ -1399,6 +1518,13 @@
     "from": "2023",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "MIT, Cambridge, Massachusetts",
+    "lat": 42.3597,
+    "lon": -71.0919,
+    "known": "record",
+    "source": "https://news.mit.edu/2023/roman-concrete-durability-lime-casts-0106"
    }
   },
   {
@@ -1475,6 +1601,13 @@
     "from": "1988",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Michigan State University",
+    "lat": 42.725,
+    "lon": -84.48,
+    "known": "record",
+    "source": "https://msutoday.msu.edu/news/2025/11/evolution-under-a-microscope-going-strong-at-msu"
    }
   },
   {
@@ -1551,6 +1684,13 @@
     "from": "2014",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Signy Island, Antarctica",
+    "lat": -60.717,
+    "lon": -45.6,
+    "known": "record",
+    "source": "https://www.scientificamerican.com/article/1500-year-old-antarctic-moss-brought-back-to-life/"
    }
   },
   {
@@ -1591,6 +1731,13 @@
     "from": "1943",
     "precision": "year",
     "about": true
+   },
+   "place": {
+    "name": "Peoria, Illinois",
+    "lat": 40.6928,
+    "lon": -89.5906,
+    "known": "record",
+    "source": "https://scientificdiscoveries.ars.usda.gov/tellus/stories/articles/enduring-mystery-moldy-mary"
    }
   },
   {
@@ -1631,6 +1778,13 @@
     "from": "1945-07-16",
     "precision": "day",
     "about": false
+   },
+   "place": {
+    "name": "Trinity test site, New Mexico",
+    "lat": 33.6772,
+    "lon": -106.4753,
+    "known": "record",
+    "source": "https://www.aip.org/inside-science/atomic-testing-site-hosts-oldest-known-quasicrystals"
    }
   },
   {
@@ -1707,6 +1861,13 @@
     "from": "2017",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Great Pyramid, Egypt",
+    "lat": 29.9792,
+    "lon": 31.1342,
+    "known": "record",
+    "source": "https://physicsworld.com/a/muons-reveal-hidden-void-in-egyptian-pyramid"
    }
   }
  ]

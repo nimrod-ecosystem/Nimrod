@@ -207,7 +207,8 @@ function cleanLater(v) {
 // HOW A DATE OR A PLACE IS KNOWN, and the words a card says it in. `text` is there because a book naming a town is none of the other
 // three: it is what the book says, which is not the same as anybody having dug there.
 export const KNOWN_BY = Object.freeze({ archaeology: 'known from archaeology', estimate: 'scholars’ best estimate', tradition: 'by tradition',
-  text: 'named in the text itself' });
+  text: 'named in the text itself',
+  record: '' });   // on record: its source simply says so, which needs no words of its own
 /** { known, source } from a `when` or a `place`, each only when it is a real one. PURE. */
 function cleanKnown(v) {
   const source = str(v.source, 500);

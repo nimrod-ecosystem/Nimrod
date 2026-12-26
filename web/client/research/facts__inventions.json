@@ -795,6 +795,13 @@
     "from": "1900",
     "precision": "year",
     "about": true
+   },
+   "place": {
+    "name": "New York City",
+    "lat": 40.7128,
+    "lon": -74.0061,
+    "known": "record",
+    "source": "https://www.energy.gov/articles/history-electric-car"
    }
   },
   {
@@ -834,6 +841,13 @@
    "when": {
     "from": "1849",
     "precision": "year"
+   },
+   "place": {
+    "name": "Springfield, Illinois",
+    "lat": 39.7975,
+    "lon": -89.645,
+    "known": "record",
+    "source": "https://www.smithsonianmag.com/smart-news/abraham-lincoln-only-president-have-patent-131184751/"
    }
   },
   {
@@ -873,6 +887,13 @@
    "when": {
     "from": "1858",
     "precision": "year"
+   },
+   "place": {
+    "name": "Waterbury, Connecticut",
+    "lat": 41.5561,
+    "lon": -73.0414,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Can_opener"
    }
   },
   {
@@ -948,6 +969,13 @@
    "when": {
     "from": "1949",
     "precision": "year"
+   },
+   "place": {
+    "name": "San Diego, California",
+    "lat": 32.715,
+    "lon": -117.1625,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Candy_Land"
    }
   },
   {
@@ -987,6 +1015,13 @@
    "when": {
     "from": "1950",
     "precision": "decade"
+   },
+   "place": {
+    "name": "Buffalo, New York",
+    "lat": 42.8864,
+    "lon": -78.8781,
+    "known": "record",
+    "source": "https://lemelson.mit.edu/resources/wilson-greatbatch"
    }
   },
   {
@@ -1026,6 +1061,13 @@
    "when": {
     "from": "1849",
     "precision": "year"
+   },
+   "place": {
+    "name": "New York City",
+    "lat": 40.7128,
+    "lon": -74.0061,
+    "known": "record",
+    "source": "https://www.invent.org/inductees/walter-hunt"
    }
   },
   {
@@ -1140,6 +1182,13 @@
    "when": {
     "from": "1868-12",
     "precision": "month"
+   },
+   "place": {
+    "name": "Westminster, London",
+    "lat": 51.4992,
+    "lon": -0.1247,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/History_of_traffic_lights"
    }
   },
   {
@@ -1179,6 +1228,13 @@
    "when": {
     "from": "1853",
     "precision": "year"
+   },
+   "place": {
+    "name": "Cooper Union, New York City",
+    "lat": 40.7292,
+    "lon": -73.9906,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Elevator"
    }
   },
   {
@@ -1257,6 +1313,13 @@
    "when": {
     "from": "1994",
     "precision": "year"
+   },
+   "place": {
+    "name": "Kariya, Japan",
+    "lat": 34.9893,
+    "lon": 137.0021,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Denso"
    }
   },
   {
@@ -1296,6 +1359,13 @@
    "when": {
     "from": "1770",
     "precision": "year"
+   },
+   "place": {
+    "name": "London, England",
+    "lat": 51.5072,
+    "lon": -0.1275,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Eraser"
    }
   },
   {
@@ -1375,6 +1445,13 @@
     "from": "0850",
     "precision": "century",
     "about": true
+   },
+   "place": {
+    "name": "Baghdad, Iraq",
+    "lat": 33.3153,
+    "lon": 44.3661,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Banu_Musa"
    }
   },
   {
@@ -1415,6 +1492,13 @@
     "from": "1936",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Hagerstown, Indiana",
+    "lat": 39.9114,
+    "lon": -85.1556,
+    "known": "record",
+    "source": "https://www.invent.org/inductees/ralph-teetor"
    }
   },
   {
@@ -1455,6 +1539,13 @@
     "from": "1886",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Shelbyville, Illinois",
+    "lat": 39.4097,
+    "lon": -88.8006,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Josephine_Cochrane"
    }
   },
   {
@@ -1535,6 +1626,13 @@
     "from": "1878",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Dayton, Ohio",
+    "lat": 39.7594,
+    "lon": -84.1917,
+    "known": "record",
+    "source": "https://www.invent.org/inductees/james-ritty"
    }
   },
   {
@@ -1575,6 +1673,13 @@
     "from": "1891",
     "precision": "year",
     "about": true
+   },
+   "place": {
+    "name": "Kansas City, Missouri",
+    "lat": 39.0997,
+    "lon": -94.5783,
+    "known": "record",
+    "source": "https://www.invent.org/inductees/almon-brown-strowger"
    }
   },
   {
@@ -1615,6 +1720,13 @@
     "from": "1920",
     "precision": "decade",
     "about": true
+   },
+   "place": {
+    "name": "New Brunswick, New Jersey",
+    "lat": 40.4867,
+    "lon": -74.4444,
+    "known": "record",
+    "source": "https://lemelson.mit.edu/resources/earle-dickson"
    }
   },
   {
@@ -1655,6 +1767,13 @@
     "from": "1943",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Philadelphia, Pennsylvania",
+    "lat": 39.9528,
+    "lon": -75.1636,
+    "known": "record",
+    "source": "https://lemelson.mit.edu/resources/richard-james"
    }
   },
   {
@@ -1695,6 +1814,13 @@
     "from": "1916",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Cleveland, Ohio",
+    "lat": 41.4992,
+    "lon": -81.6947,
+    "known": "record",
+    "source": "https://lemelson.mit.edu/resources/garrett-morgan"
    }
   },
   {
@@ -1735,6 +1861,13 @@
     "from": "1903",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "New York City",
+    "lat": 40.7128,
+    "lon": -74.0061,
+    "known": "record",
+    "source": "https://www.invent.org/inductees/mary-anderson"
    }
   },
   {
@@ -1811,6 +1944,13 @@
     "from": "1937-06-04",
     "precision": "day",
     "about": false
+   },
+   "place": {
+    "name": "Oklahoma City, Oklahoma",
+    "lat": 35.4686,
+    "lon": -97.5214,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Shopping_cart"
    }
   },
   {
@@ -1851,6 +1991,13 @@
     "from": "1975",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Rochester, New York",
+    "lat": 43.1656,
+    "lon": -77.6161,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Kodak"
    }
   },
   {
@@ -1931,6 +2078,13 @@
     "from": "1818",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Brixton Prison, London",
+    "lat": 51.4516,
+    "lon": -0.1253,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Penal_treadmill"
    }
   },
   {
@@ -1971,6 +2125,13 @@
     "from": "0001",
     "precision": "century",
     "about": true
+   },
+   "place": {
+    "name": "Alexandria, Egypt",
+    "lat": 31.1975,
+    "lon": 29.8925,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Vending_machine"
    }
   },
   {
@@ -2011,6 +2172,13 @@
     "from": "1898",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Harrods, London",
+    "lat": 51.4997,
+    "lon": -0.1636,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Escalator"
    }
   },
   {
@@ -2051,6 +2219,13 @@
     "from": "0132",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Luoyang, China",
+    "lat": 34.6197,
+    "lon": 112.4539,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Zhang_Heng"
    }
   },
   {
@@ -2131,6 +2306,13 @@
     "from": "1823",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Jena, Germany",
+    "lat": 50.9272,
+    "lon": 11.5861,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Johann_Wolfgang_Döbereiner"
    }
   }
  ]

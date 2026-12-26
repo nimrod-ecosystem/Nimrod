@@ -845,6 +845,13 @@
    "when": {
     "from": "1997",
     "precision": "year"
+   },
+   "place": {
+    "name": "Land's End, Cornwall",
+    "lat": 50.0686,
+    "lon": -5.7161,
+    "known": "record",
+    "source": "https://www.bbc.com/news/magazine-28367198"
    }
   },
   {
@@ -959,6 +966,13 @@
    "when": {
     "from": "2007",
     "precision": "year"
+   },
+   "place": {
+    "name": "Monterey Canyon, California",
+    "lat": 36.6,
+    "lon": -122.3333,
+    "known": "record",
+    "source": "https://www.mbari.org/news/deep-sea-octopus-broods-eggs-for-over-four-years-longer-than-any-known-animal/"
    }
   },
   {
@@ -1113,6 +1127,13 @@
    "when": {
     "from": "1929",
     "precision": "year"
+   },
+   "place": {
+    "name": "Grand Banks of Newfoundland",
+    "lat": 45.2369,
+    "lon": -50.9892,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/1929_Grand_Banks_earthquake"
    }
   },
   {
@@ -1370,6 +1391,13 @@
    "when": {
     "from": "2021-02",
     "precision": "month"
+   },
+   "place": {
+    "name": "Weddell Sea, Antarctica",
+    "lat": -75,
+    "lon": -45,
+    "known": "record",
+    "source": "https://www.awi.de/en/about-us/service/press/single-view/weltweit-groesstes-fischbrutgebiet-in-der-antarktis-entdeckt.html"
    }
   },
   {
@@ -1556,6 +1584,13 @@
    "when": {
     "from": "1886-06-12",
     "precision": "day"
+   },
+   "place": {
+    "name": "Wedge Island, Western Australia",
+    "lat": -30.8225,
+    "lon": 115.1917,
+    "known": "record",
+    "source": "https://visit.museum.wa.gov.au/learn/news-stories/132-year-old-message-bottle-found-on-wa-beach"
    }
   },
   {
@@ -1704,6 +1739,13 @@
     "from": "1953",
     "precision": "year",
     "about": true
+   },
+   "place": {
+    "name": "Lamont Geological Observatory, New York",
+    "lat": 41.004,
+    "lon": -73.907,
+    "known": "record",
+    "source": "https://news.climate.columbia.edu/2020/07/24/marie-tharp-connecting-dots/"
    }
   },
   {
@@ -1780,6 +1822,13 @@
     "from": "-7000",
     "precision": "millennium",
     "about": true
+   },
+   "place": {
+    "name": "Dogger Bank, North Sea",
+    "lat": 54.7167,
+    "lon": 2.7667,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Doggerland"
    }
   },
   {
@@ -1855,6 +1904,13 @@
    "when": {
     "from": "1991",
     "precision": "year"
+   },
+   "place": {
+    "name": "Heard Island",
+    "lat": -53.075,
+    "lon": 73.5,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/SOFAR_channel"
    }
   },
   {
@@ -1966,6 +2022,13 @@
    "when": {
     "from": "1893-08",
     "precision": "month"
+   },
+   "place": {
+    "name": "Nordenskiöld Archipelago, Russia",
+    "lat": 76.5833,
+    "lon": 96.6667,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Dead_water"
    }
   },
   {

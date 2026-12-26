@@ -603,6 +603,13 @@
     "from": "1844",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "New York City",
+    "lat": 40.7128,
+    "lon": -74.0061,
+    "known": "record",
+    "source": "https://www.bbc.com/sport/cricket/articles/c8993lynz8lo"
    }
   },
   {
@@ -643,6 +650,13 @@
     "from": "1904",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Paris, France",
+    "lat": 48.8567,
+    "lon": 2.3522,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/1904_Tour_de_France"
    }
   },
   {
@@ -683,6 +697,13 @@
     "from": "-1600",
     "precision": "century",
     "about": true
+   },
+   "place": {
+    "name": "El Manatí, Mexico",
+    "lat": 17.6224,
+    "lon": -94.6416,
+    "known": "record",
+    "source": "https://www.fifamuseum.com/en/explore/fifamuseumplus/blog/origins-meso-america-ball-games"
    }
   },
   {
@@ -723,6 +744,13 @@
     "from": "1895",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Holyoke, Massachusetts",
+    "lat": 42.2072,
+    "lon": -72.6075,
+    "known": "record",
+    "source": "https://www.newenglandhistoricalsociety.com/1895-william-morgan-invents-mintonette/"
    }
   },
   {
@@ -763,6 +791,13 @@
     "from": "1932",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Lake Placid, New York",
+    "lat": 44.2856,
+    "lon": -73.9853,
+    "known": "record",
+    "source": "https://www.teamusa.com/hall-of-fame/hall-of-fame-members/eddie-eagan"
    }
   },
   {
@@ -875,6 +910,13 @@
     "from": "1967-03-20",
     "precision": "day",
     "about": false
+   },
+   "place": {
+    "name": "Stockholm, Sweden",
+    "lat": 59.3453,
+    "lon": 18.0792,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Shizo_Kanakuri"
    }
   },
   {
@@ -915,6 +957,13 @@
     "from": "1894",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Gallaudet University, Washington, DC",
+    "lat": 38.9072,
+    "lon": -76.9931,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Huddle"
    }
   },
   {
@@ -955,6 +1004,13 @@
     "from": "1966",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Wembley Stadium, London",
+    "lat": 51.5556,
+    "lon": -0.2797,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Ken_Aston"
    }
   },
   {
@@ -995,6 +1051,13 @@
     "from": "1936",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Prague, Czechia",
+    "lat": 50.0875,
+    "lon": 14.4214,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Alojzy_Ehrlich"
    }
   },
   {
@@ -1035,6 +1098,13 @@
     "from": "1912",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Stockholm, Sweden",
+    "lat": 59.3453,
+    "lon": 18.0792,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Martin_Klein_(wrestler)"
    }
   },
   {
@@ -1075,6 +1145,13 @@
     "from": "1956-06",
     "precision": "month",
     "about": false
+   },
+   "place": {
+    "name": "Stockholm, Sweden",
+    "lat": 59.3453,
+    "lon": 18.0792,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Equestrian_events_at_the_1956_Summer_Olympics"
    }
   },
   {
@@ -1115,6 +1192,13 @@
     "from": "1900",
     "precision": "year",
     "about": false
+   },
+   "place": {
+    "name": "Paris, France",
+    "lat": 48.8567,
+    "lon": 2.3522,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Swimming_at_the_1900_Summer_Olympics_–_Men%27s_200_metre_obstacle_event"
    }
   },
   {
@@ -1155,6 +1239,13 @@
     "from": "1887-11",
     "precision": "month",
     "about": false
+   },
+   "place": {
+    "name": "Chicago, Illinois",
+    "lat": 41.8819,
+    "lon": -87.6278,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Softball"
    }
   },
   {
@@ -1231,6 +1322,13 @@
     "from": "1904-10-29",
     "precision": "day",
     "about": false
+   },
+   "place": {
+    "name": "St. Louis, Missouri",
+    "lat": 38.6478,
+    "lon": -90.3136,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/George_Eyser"
    }
   },
   {
@@ -1270,6 +1368,13 @@
    "when": {
     "from": "1964",
     "precision": "year"
+   },
+   "place": {
+    "name": "Innsbruck, Austria",
+    "lat": 47.2683,
+    "lon": 11.3933,
+    "known": "record",
+    "source": "https://www.olympedia.org/editions/37"
    }
   },
   {
@@ -1309,6 +1414,13 @@
    "when": {
     "from": "1964",
     "precision": "year"
+   },
+   "place": {
+    "name": "Innsbruck, Austria",
+    "lat": 47.2683,
+    "lon": 11.3933,
+    "known": "record",
+    "source": "https://www.olympedia.org/editions/37"
    }
   },
   {
@@ -1348,6 +1460,13 @@
    "when": {
     "from": "1900",
     "precision": "year"
+   },
+   "place": {
+    "name": "Paris, France",
+    "lat": 48.8567,
+    "lon": 2.3522,
+    "known": "record",
+    "source": "https://www.olympedia.org/editions/2"
    }
   },
   {
@@ -1387,6 +1506,13 @@
    "when": {
     "from": "1920",
     "precision": "year"
+   },
+   "place": {
+    "name": "Ostend, Belgium",
+    "lat": 51.2258,
+    "lon": 2.9194,
+    "known": "record",
+    "source": "https://www.olympedia.org/editions/7"
    }
   },
   {
@@ -1426,6 +1552,13 @@
    "when": {
     "from": "1912",
     "precision": "year"
+   },
+   "place": {
+    "name": "Stockholm, Sweden",
+    "lat": 59.3294,
+    "lon": 18.0686,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Art_competitions_at_the_1912_Summer_Olympics"
    }
   },
   {
@@ -1465,6 +1598,13 @@
    "when": {
     "from": "1924",
     "precision": "year"
+   },
+   "place": {
+    "name": "Paris, France",
+    "lat": 48.8567,
+    "lon": 2.3522,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Art_competitions_at_the_1924_Summer_Olympics"
    }
   },
   {
@@ -1579,6 +1719,13 @@
    "when": {
     "from": "1962",
     "precision": "year"
+   },
+   "place": {
+    "name": "Maryland",
+    "lat": 39,
+    "lon": -77,
+    "known": "record",
+    "source": "https://msa.maryland.gov/msa/mdmanual/01glance/html/symbols/sport.html"
    }
   },
   {
@@ -1654,6 +1801,13 @@
    "when": {
     "from": "1939",
     "precision": "year"
+   },
+   "place": {
+    "name": "Paramount, California",
+    "lat": 33.9,
+    "lon": -118.1667,
+    "known": "record",
+    "source": "https://zamboni.com/about/zamboni-archives/the-zamboni-story/"
    }
   },
   {
@@ -1693,6 +1847,13 @@
    "when": {
     "from": "2008",
     "precision": "year"
+   },
+   "place": {
+    "name": "NASA Langley, Hampton, Virginia",
+    "lat": 37.0925,
+    "lon": -76.3825,
+    "known": "record",
+    "source": "https://spinoff.nasa.gov/Spinoff2008/ch_4.html"
    }
   },
   {
@@ -1732,6 +1893,13 @@
    "when": {
     "from": "1994-01-27",
     "precision": "day"
+   },
+   "place": {
+    "name": "Bridgetown, Barbados",
+    "lat": 13.0969,
+    "lon": -59.6131,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Barbados_4%E2%80%932_Grenada_(1994_Caribbean_Cup_qualification)"
    }
   },
   {
@@ -1771,6 +1939,13 @@
    "when": {
     "from": "1936",
     "precision": "year"
+   },
+   "place": {
+    "name": "Berlin, Germany",
+    "lat": 52.5147,
+    "lon": 13.2394,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Shuhei_Nishida"
    }
   },
   {
@@ -1810,6 +1985,13 @@
    "when": {
     "from": "1939-03",
     "precision": "month"
+   },
+   "place": {
+    "name": "Durban, South Africa",
+    "lat": -29.85,
+    "lon": 31.0278,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Timeless_Test"
    }
   },
   {
@@ -1849,6 +2031,13 @@
    "when": {
     "from": "2003",
     "precision": "year"
+   },
+   "place": {
+    "name": "Berlin, Germany",
+    "lat": 52.52,
+    "lon": 13.405,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Chess_boxing"
    }
   },
   {
@@ -1888,6 +2077,13 @@
    "when": {
     "from": "2002-10-31",
     "precision": "day"
+   },
+   "place": {
+    "name": "Toamasina, Madagascar",
+    "lat": -18.155,
+    "lon": 49.41,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/AS_Adema_149%E2%80%930_SO_l'Emyrne"
    }
   },
   {
@@ -1927,6 +2123,13 @@
    "when": {
     "from": "1982-08-04",
     "precision": "day"
+   },
+   "place": {
+    "name": "Wrigley Field, Chicago",
+    "lat": 41.9481,
+    "lon": -87.6556,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Joel_Youngblood"
    }
   },
   {
@@ -1967,6 +2170,13 @@
     "from": "0146",
     "precision": "decade",
     "about": true
+   },
+   "place": {
+    "name": "Rome, Italy",
+    "lat": 41.8859,
+    "lon": 12.4857,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Gaius_Appuleius_Diocles"
    }
   },
   {
@@ -2006,6 +2216,13 @@
    "when": {
     "from": "1954",
     "precision": "year"
+   },
+   "place": {
+    "name": "Southsea, England",
+    "lat": 50.785,
+    "lon": -1.07,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Underwater_hockey"
    }
   }
  ]

@@ -188,6 +188,13 @@ credit.
 
 ---
 
+## Where the facts happened - Map of history
+
+The latitude and longitude of 270 facts are from the English Wikipedia's articles on those places (CC BY-SA 4.0), read by `web/tools/fact_places.py`. The page that
+says a fact happened there is kept with the fact.
+
+---
+
 ## Lines from many religions and philosophies - Through history
 
 `web/client/research/verses__world.json` once the first is checked, and `web/tools/verse_world.json` until then, written by `web/tools/verse_world.py`, which copies each line out of its source

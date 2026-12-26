@@ -497,6 +497,13 @@
    "when": {
     "from": "1841",
     "precision": "year"
+   },
+   "place": {
+    "name": "Réunion",
+    "lat": -21.1144,
+    "lon": 55.5325,
+    "known": "record",
+    "source": "https://www.bbc.com/travel/article/20240118-the-little-known-truth-about-vanilla"
    }
   },
   {
@@ -537,6 +544,13 @@
     "from": "-2000",
     "precision": "century",
     "about": true
+   },
+   "place": {
+    "name": "Lajia, China",
+    "lat": 35.8278,
+    "lon": 102.8542,
+    "known": "record",
+    "source": "http://news.bbc.co.uk/2/hi/science/nature/4335160.stm"
    }
   },
   {
@@ -615,6 +629,13 @@
    "when": {
     "from": "1962",
     "precision": "year"
+   },
+   "place": {
+    "name": "Chatham, Ontario",
+    "lat": 42.4,
+    "lon": -82.1833,
+    "known": "record",
+    "source": "https://www.cbc.ca/news/hawaiian-pizza-sam-panopoulos-1.4155044"
    }
   },
   {
@@ -655,6 +676,13 @@
     "from": "2011",
     "precision": "year",
     "about": true
+   },
+   "place": {
+    "name": "Saint-Louis-de-Blandford, Quebec",
+    "lat": 46.25,
+    "lon": -72,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Great_Canadian_Maple_Syrup_Heist"
    }
   },
   {
@@ -730,6 +758,13 @@
    "when": {
     "from": "1898",
     "precision": "year"
+   },
+   "place": {
+    "name": "New Hampshire",
+    "lat": 43.5,
+    "lon": -71.5,
+    "known": "record",
+    "source": "https://www.smithsonianmag.com/smart-news/1870s-dairy-lobby-turned-margarine-pink-so-people-would-buy-butter-180963328/"
    }
   },
   {
@@ -805,6 +840,13 @@
    "when": {
     "from": "1949",
     "precision": "year"
+   },
+   "place": {
+    "name": "Uto, Kumamoto, Japan",
+    "lat": 32.6881,
+    "lon": 130.6597,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Kathleen_Mary_Drew-Baker"
    }
   },
   {
@@ -952,6 +994,13 @@
    "when": {
     "from": "1667",
     "precision": "year"
+   },
+   "place": {
+    "name": "Run, Indonesia",
+    "lat": -4.5572,
+    "lon": 129.6838,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Run_(island)"
    }
   },
   {
@@ -991,6 +1040,13 @@
    "when": {
     "from": "1500",
     "precision": "century"
+   },
+   "place": {
+    "name": "Nagasaki, Japan",
+    "lat": 32.7447,
+    "lon": 129.8736,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Tempura"
    }
   },
   {
@@ -1030,6 +1086,13 @@
    "when": {
     "from": "2013",
     "precision": "year"
+   },
+   "place": {
+    "name": "University College London",
+    "lat": 51.5247,
+    "lon": -0.1336,
+    "known": "record",
+    "source": "https://pmc.ncbi.nlm.nih.gov/articles/PMC3779329/"
    }
   },
   {
@@ -1141,6 +1204,13 @@
    "when": {
     "from": "2022",
     "precision": "year"
+   },
+   "place": {
+    "name": "MIT, Cambridge, Massachusetts",
+    "lat": 42.3597,
+    "lon": -71.0919,
+    "known": "record",
+    "source": "https://news.mit.edu/2022/oreometer-cream-0419"
    }
   },
   {
@@ -1259,6 +1329,13 @@
    "when": {
     "from": "1985",
     "precision": "year"
+   },
+   "place": {
+    "name": "Kennedy Space Center, Florida",
+    "lat": 28.5247,
+    "lon": -80.6486,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/STS-61-B"
    }
   },
   {
@@ -1337,6 +1414,13 @@
    "when": {
     "from": "2004",
     "precision": "year"
+   },
+   "place": {
+    "name": "University of Oxford, England",
+    "lat": 51.755,
+    "lon": -1.255,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Charles_Spence"
    }
   },
   {
@@ -1456,6 +1540,13 @@
    "when": {
     "from": "2015",
     "precision": "year"
+   },
+   "place": {
+    "name": "Svalbard, Norway",
+    "lat": 78.2358,
+    "lon": 15.4914,
+    "known": "record",
+    "source": "https://www.croptrust.org/work/svalbard-global-seed-vault/"
    }
   },
   {
@@ -1495,6 +1586,13 @@
    "when": {
     "from": "1926",
     "precision": "year"
+   },
+   "place": {
+    "name": "La Habra Heights, California",
+    "lat": 33.9639,
+    "lon": -117.9528,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Hass_avocado"
    }
   },
   {
@@ -1610,6 +1708,13 @@
    "when": {
     "from": "1945",
     "precision": "year"
+   },
+   "place": {
+    "name": "Ulithi, Caroline Islands",
+    "lat": 9.97,
+    "lon": 139.67,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Ice_cream_barge"
    }
   },
   {
@@ -1649,6 +1754,13 @@
    "when": {
     "from": "1956",
     "precision": "year"
+   },
+   "place": {
+    "name": "Dallas, Texas",
+    "lat": 32.7792,
+    "lon": -96.8089,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/German_chocolate_cake"
    }
   },
   {
@@ -1725,6 +1837,13 @@
     "from": "1843",
     "precision": "year",
     "about": true
+   },
+   "place": {
+    "name": "Dačice, Czechia",
+    "lat": 49.0817,
+    "lon": 15.4372,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Sugar_cube"
    }
   },
   {
@@ -1764,6 +1883,13 @@
    "when": {
     "from": "1940",
     "precision": "year"
+   },
+   "place": {
+    "name": "Essen, Germany",
+    "lat": 51.4508,
+    "lon": 7.0131,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Max_Keith"
    }
   }
  ]

@@ -353,6 +353,13 @@
    "when": {
     "from": "1971",
     "precision": "year"
+   },
+   "place": {
+    "name": "Kennedy Space Center, Florida",
+    "lat": 28.5247,
+    "lon": -80.6486,
+    "known": "record",
+    "source": "https://nssdc.gsfc.nasa.gov/planetary/lunar/moon_tree.html"
    }
   },
   {
@@ -393,6 +400,13 @@
     "from": "1781",
     "precision": "year",
     "about": true
+   },
+   "place": {
+    "name": "Bath, England",
+    "lat": 51.3814,
+    "lon": -2.3597,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/William_Herschel"
    }
   },
   {
@@ -468,6 +482,13 @@
    "when": {
     "from": "2011",
     "precision": "year"
+   },
+   "place": {
+    "name": "Berlin, Germany",
+    "lat": 52.5039,
+    "lon": 13.3942,
+    "known": "record",
+    "source": "https://science.nasa.gov/neptune/neptune-facts/"
    }
   },
   {
@@ -507,6 +528,13 @@
    "when": {
     "from": "1969",
     "precision": "year"
+   },
+   "place": {
+    "name": "Honolulu, Hawaii",
+    "lat": 21.3,
+    "lon": -157.85,
+    "known": "record",
+    "source": "https://www.space.com/7044-moon-apollo-astronauts-customs.html"
    }
   },
   {
@@ -546,6 +574,13 @@
    "when": {
     "from": "1961-04-12",
     "precision": "day"
+   },
+   "place": {
+    "name": "Engels, Russia",
+    "lat": 51.5017,
+    "lon": 46.1222,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Vostok_1"
    }
   },
   {
@@ -585,6 +620,13 @@
    "when": {
     "from": "2015",
     "precision": "year"
+   },
+   "place": {
+    "name": "Parkes, Australia",
+    "lat": -32.9978,
+    "lon": 148.2629,
+    "known": "record",
+    "source": "https://www.planetary.org/articles/0417-the-cosmic-microwave-oven-background"
    }
   },
   {
@@ -663,6 +705,13 @@
    "when": {
     "from": "2005",
     "precision": "year"
+   },
+   "place": {
+    "name": "Palomar Observatory, California",
+    "lat": 33.3564,
+    "lon": -116.865,
+    "known": "record",
+    "source": "https://science.nasa.gov/dwarf-planets/makemake/"
    }
   },
   {
@@ -702,6 +751,13 @@
    "when": {
     "from": "1969-11-14",
     "precision": "day"
+   },
+   "place": {
+    "name": "Kennedy Space Center, Florida",
+    "lat": 28.5247,
+    "lon": -80.6486,
+    "known": "record",
+    "source": "https://www.nasa.gov/missions/apollo/apollo-12-the-pinpoint-mission/"
    }
   },
   {
@@ -741,6 +797,13 @@
    "when": {
     "from": "1967",
     "precision": "year"
+   },
+   "place": {
+    "name": "Mullard Radio Astronomy Observatory, Cambridge",
+    "lat": 52.1674,
+    "lon": 0.0326,
+    "known": "record",
+    "source": "https://www.cam.ac.uk/stories/journeysofdiscovery-pulsars"
    }
   },
   {
@@ -815,6 +878,13 @@
    "when": {
     "from": "1968-09",
     "precision": "month"
+   },
+   "place": {
+    "name": "Baikonur, Kazakhstan",
+    "lat": 45.965,
+    "lon": 63.305,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Zond_5"
    }
   },
   {
@@ -854,6 +924,13 @@
    "when": {
     "from": "1958-03-17",
     "precision": "day"
+   },
+   "place": {
+    "name": "Cape Canaveral, Florida",
+    "lat": 28.46,
+    "lon": -80.53,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Vanguard_1"
    }
   },
   {
@@ -893,6 +970,13 @@
    "when": {
     "from": "2002-09-03",
     "precision": "day"
+   },
+   "place": {
+    "name": "University of Arizona, Tucson",
+    "lat": 32.2319,
+    "lon": -110.9527,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/J002E3"
    }
   },
   {
@@ -932,6 +1016,13 @@
    "when": {
     "from": "1979",
     "precision": "year"
+   },
+   "place": {
+    "name": "Esperance, Western Australia",
+    "lat": -33.8611,
+    "lon": 121.8919,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Skylab"
    }
   },
   {
@@ -971,6 +1062,13 @@
    "when": {
     "from": "1991-12-26",
     "precision": "day"
+   },
+   "place": {
+    "name": "Baikonur, Kazakhstan",
+    "lat": 45.965,
+    "lon": 63.305,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Sergei_Krikalev"
    }
   },
   {
@@ -1010,6 +1108,13 @@
    "when": {
     "from": "1995",
     "precision": "year"
+   },
+   "place": {
+    "name": "Kennedy Space Center, Florida",
+    "lat": 28.5247,
+    "lon": -80.6486,
+    "known": "record",
+    "source": "https://www.nasa.gov/mission/sts-70"
    }
   },
   {
@@ -1049,6 +1154,13 @@
    "when": {
     "from": "2010",
     "precision": "year"
+   },
+   "place": {
+    "name": "Apache Point Observatory, New Mexico",
+    "lat": 32.7803,
+    "lon": -105.8203,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Lunokhod_1"
    }
   },
   {
@@ -1088,6 +1200,13 @@
    "when": {
     "from": "2015",
     "precision": "year"
+   },
+   "place": {
+    "name": "Pico Veleta, Spain",
+    "lat": 37.0662,
+    "lon": -3.3927,
+    "known": "record",
+    "source": "https://www.nasa.gov/solar-system/researchers-catch-comet-lovejoy-giving-away-alcohol"
    }
   },
   {
@@ -1163,6 +1282,13 @@
    "when": {
     "from": "1969-07-21",
     "precision": "day"
+   },
+   "place": {
+    "name": "Jodrell Bank, England",
+    "lat": 53.2362,
+    "lon": -2.3071,
+    "known": "record",
+    "source": "https://www.manchester.ac.uk/about/news/recording-of-ussrs-lunar-gatecrash-attempt-released/"
    }
   },
   {
@@ -1319,6 +1445,13 @@
    "when": {
     "from": "1972",
     "precision": "year"
+   },
+   "place": {
+    "name": "National Air and Space Museum, Washington, DC",
+    "lat": 38.8883,
+    "lon": -77.02,
+    "known": "record",
+    "source": "https://airandspace.si.edu/stories/editorial/duct-tape-auto-repair-moon"
    }
   },
   {
@@ -1358,6 +1491,13 @@
    "when": {
     "from": "1973",
     "precision": "year"
+   },
+   "place": {
+    "name": "Lexington, Massachusetts",
+    "lat": 42.4475,
+    "lon": -71.2275,
+    "known": "record",
+    "source": "https://www.nasa.gov/image-article/judiths-web-student-experiment-aboard-skylab-3"
    }
   },
   {
@@ -1469,6 +1609,13 @@
    "when": {
     "from": "1930",
     "precision": "year"
+   },
+   "place": {
+    "name": "Oxford, England",
+    "lat": 51.7519,
+    "lon": -1.2578,
+    "known": "record",
+    "source": "https://science.nasa.gov/dwarf-planets/pluto/facts/"
    }
   },
   {
@@ -1508,6 +1655,13 @@
    "when": {
     "from": "1920",
     "precision": "year"
+   },
+   "place": {
+    "name": "Hoba, Namibia",
+    "lat": -19.5925,
+    "lon": 17.9336,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Hoba_meteorite"
    }
   },
   {
@@ -1658,6 +1812,13 @@
    "when": {
     "from": "2018",
     "precision": "year"
+   },
+   "place": {
+    "name": "Gemini North, Hawaii",
+    "lat": 19.8222,
+    "lon": -155.4749,
+    "known": "record",
+    "source": "https://www.jpl.nasa.gov/news/what-uranus-cloud-tops-have-in-common-with-rotten-eggs/"
    }
   },
   {

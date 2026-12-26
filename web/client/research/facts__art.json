@@ -770,6 +770,13 @@
     "from": "1641",
     "precision": "year",
     "about": true
+   },
+   "place": {
+    "name": "Fitzwilliam Museum, Cambridge",
+    "lat": 52.2003,
+    "lon": 0.1194,
+    "known": "record",
+    "source": "https://www.cam.ac.uk/research/news/whale-tale-a-dutch-seascape-and-its-lost-leviathan"
    }
   },
   {
@@ -810,6 +817,13 @@
     "from": "1857",
     "precision": "year",
     "about": true
+   },
+   "place": {
+    "name": "Victoria and Albert Museum, London",
+    "lat": 51.4967,
+    "lon": -0.1719,
+    "known": "record",
+    "source": "https://collections.vam.ac.uk/item/O85428/fig-leaf-for-david-fig-leaf-d-brucciani/"
    }
   },
   {
@@ -849,6 +863,13 @@
    "when": {
     "from": "1880",
     "precision": "year"
+   },
+   "place": {
+    "name": "Musée Rodin, Paris",
+    "lat": 48.8553,
+    "lon": 2.3158,
+    "known": "record",
+    "source": "https://www.musee-rodin.fr/en/musee/collections/oeuvres/thinker"
    }
   },
   {
@@ -888,6 +909,13 @@
    "when": {
     "from": "1881",
     "precision": "year"
+   },
+   "place": {
+    "name": "The Hague, Netherlands",
+    "lat": 52.08,
+    "lon": 4.31,
+    "known": "record",
+    "source": "https://www.mauritshuis.nl/en/our-collection/artworks/670-girl-with-a-pearl-earring/"
    }
   },
   {
@@ -927,6 +955,13 @@
    "when": {
     "from": "1998-08-09",
     "precision": "day"
+   },
+   "place": {
+    "name": "Mount Rushmore, South Dakota",
+    "lat": 43.8789,
+    "lon": -103.4592,
+    "known": "record",
+    "source": "https://www.nps.gov/moru/learn/historyculture/hall-of-records.htm"
    }
   },
   {
@@ -966,6 +1001,13 @@
    "when": {
     "from": "1434",
     "precision": "year"
+   },
+   "place": {
+    "name": "Bruges, Belgium",
+    "lat": 51.2089,
+    "lon": 3.2242,
+    "known": "record",
+    "source": "https://www.nationalgallery.org.uk/paintings/jan-van-eyck-the-arnolfini-portrait"
    }
   },
   {
@@ -1042,6 +1084,13 @@
     "from": "1470",
     "precision": "year",
     "about": true
+   },
+   "place": {
+    "name": "National Gallery, London",
+    "lat": 51.5089,
+    "lon": -0.1283,
+    "known": "record",
+    "source": "https://www.nationalgallery.org.uk/paintings/swabian-portrait-of-a-woman-of-the-hofer-family"
    }
   },
   {
@@ -1081,6 +1130,13 @@
    "when": {
     "from": "1697",
     "precision": "year"
+   },
+   "place": {
+    "name": "Sistine Chapel, Vatican City",
+    "lat": 41.9031,
+    "lon": 12.4544,
+    "known": "record",
+    "source": "https://www.vam.ac.uk/articles/story-of-the-raphael-cartoons"
    }
   },
   {
@@ -1120,6 +1176,13 @@
    "when": {
     "from": "1953",
     "precision": "year"
+   },
+   "place": {
+    "name": "San Francisco Museum of Modern Art",
+    "lat": 37.7857,
+    "lon": -122.4011,
+    "known": "record",
+    "source": "https://www.sfmoma.org/essay/erased-de-kooning-drawing/"
    }
   },
   {
@@ -1195,6 +1258,13 @@
    "when": {
     "from": "1964",
     "precision": "year"
+   },
+   "place": {
+    "name": "Gothenburg, Sweden",
+    "lat": 57.7075,
+    "lon": 11.9675,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Pierre_Brassau"
    }
   },
   {
@@ -1234,6 +1304,13 @@
    "when": {
     "from": "1961",
     "precision": "year"
+   },
+   "place": {
+    "name": "Museum of Modern Art, New York",
+    "lat": 40.7617,
+    "lon": -73.9775,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Le_Bateau"
    }
   },
   {
@@ -1535,6 +1612,13 @@
     "from": "0130",
     "precision": "decade",
     "about": true
+   },
+   "place": {
+    "name": "Aventine Hill, Rome",
+    "lat": 41.8833,
+    "lon": 12.4833,
+    "known": "record",
+    "source": "https://www.museivaticani.va/content/museivaticani/en/collezioni/musei/museo-gregoriano-profano/Mosaico-dell-asarotos-oikos.html"
    }
   },
   {
@@ -1574,6 +1658,13 @@
    "when": {
     "from": "1878",
     "precision": "year"
+   },
+   "place": {
+    "name": "United States Capitol, Washington, DC",
+    "lat": 38.8897,
+    "lon": -77.0089,
+    "known": "record",
+    "source": "https://www.aoc.gov/explore-capitol-campus/art/frieze-american-history"
    }
   },
   {
@@ -1614,6 +1705,13 @@
     "from": "1879",
     "precision": "year",
     "about": true
+   },
+   "place": {
+    "name": "United States Capitol, Washington, DC",
+    "lat": 38.8897,
+    "lon": -77.0089,
+    "known": "record",
+    "source": "https://www.aoc.gov/explore-capitol-campus/art/frieze-american-history"
    }
   },
   {
@@ -1689,6 +1787,13 @@
    "when": {
     "from": "1870",
     "precision": "year"
+   },
+   "place": {
+    "name": "Trouville, France",
+    "lat": 49.3683,
+    "lon": 0.0825,
+    "known": "record",
+    "source": "https://www.nationalgallery.org.uk/paintings/claude-monet-the-beach-at-trouville"
    }
   },
   {
@@ -1729,6 +1834,13 @@
     "from": "1790",
     "precision": "decade",
     "about": true
+   },
+   "place": {
+    "name": "Seringapatam (Srirangapatna), India",
+    "lat": 12.414,
+    "lon": 76.704,
+    "known": "record",
+    "source": "https://www.vam.ac.uk/articles/tipus-tiger"
    }
   },
   {
@@ -1768,6 +1880,13 @@
    "when": {
     "from": "1876",
     "precision": "year"
+   },
+   "place": {
+    "name": "Philadelphia, Pennsylvania",
+    "lat": 39.9528,
+    "lon": -75.1636,
+    "known": "record",
+    "source": "https://americanart.si.edu/artwork/death-cleopatra-33878"
    }
   },
   {
@@ -1915,6 +2034,13 @@
    "when": {
     "from": "1996",
     "precision": "year"
+   },
+   "place": {
+    "name": "Museum of Bad Art, Massachusetts",
+    "lat": 42.2417,
+    "lon": -71.1667,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Museum_of_Bad_Art"
    }
   },
   {
@@ -1954,6 +2080,13 @@
    "when": {
     "from": "1745",
     "precision": "year"
+   },
+   "place": {
+    "name": "Hermitage Museum, Saint Petersburg",
+    "lat": 59.9406,
+    "lon": 30.3136,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Hermitage_cats"
    }
   },
   {
@@ -1993,6 +2126,13 @@
    "when": {
     "from": "1934-04-10",
     "precision": "day"
+   },
+   "place": {
+    "name": "Ghent, Belgium",
+    "lat": 51.0536,
+    "lon": 3.7253,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/The_Just_Judges"
    }
   },
   {
@@ -2032,6 +2172,13 @@
    "when": {
     "from": "1945",
     "precision": "year"
+   },
+   "place": {
+    "name": "Amsterdam, Netherlands",
+    "lat": 52.3728,
+    "lon": 4.8936,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Han_van_Meegeren"
    }
   },
   {
@@ -2143,6 +2290,13 @@
    "when": {
     "from": "2012",
     "precision": "year"
+   },
+   "place": {
+    "name": "Los Angeles County Museum of Art",
+    "lat": 34.0633,
+    "lon": -118.3592,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Levitated_Mass"
    }
   },
   {
@@ -2182,6 +2336,13 @@
    "when": {
     "from": "1881",
     "precision": "year"
+   },
+   "place": {
+    "name": "Paris, France",
+    "lat": 48.8567,
+    "lon": 2.3522,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Little_Dancer_of_Fourteen_Years"
    }
   },
   {
@@ -2221,6 +2382,13 @@
    "when": {
     "from": "2017-11",
     "precision": "month"
+   },
+   "place": {
+    "name": "Nelson-Atkins Museum of Art, Kansas City",
+    "lat": 39.0453,
+    "lon": -94.5808,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Olive_Trees_(Van_Gogh_series)"
    }
   }
  ]

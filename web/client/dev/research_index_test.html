@@ -134,6 +134,7 @@ try {
   check('*** a place, and how it is known; one off the globe or with no name is dropped ***', J(col({ place: rome }).place) === J(rome)
     && !('place' in col({ place: { ...rome, lat: 141 } })) && !('place' in col({ place: { ...rome, name: '' } })) && !('place' in col({}))
     && !('known' in col({ place: { ...rome, known: 'a hunch' } }).place));
+  check('one on record is said plainly', placeWords({ ...rome, known: 'record' }) === 'Rome' && col({ place: { ...rome, known: 'record' } }).place.known === 'record');
   check('in words: the date or place, then how it is known', placeWords(rome) === 'Rome (named in the text itself)'
     && whenKnownWords({ from: '-0006', to: '-0004', about: true, known: 'estimate' }) === 'about 6 BC to 4 BC (scholars’ best estimate)');
   check('a year before 1000 says AD, since "75 to 100" reads as two amounts', whenKnownWords({ from: '0075', to: '0100', about: true }) === 'about AD 75 to 100'

@@ -750,6 +750,13 @@
    "when": {
     "from": "2009",
     "precision": "year"
+   },
+   "place": {
+    "name": "Kyoto, Japan",
+    "lat": 35.0116,
+    "lon": 135.7681,
+    "known": "record",
+    "source": "https://www.livescience.com/7799-strange-humans-glow-visible-light.html"
    }
   },
   {
@@ -975,6 +982,13 @@
    "when": {
     "from": "1929",
     "precision": "year"
+   },
+   "place": {
+    "name": "Eberswalde, Germany",
+    "lat": 52.8333,
+    "lon": 13.8333,
+    "known": "record",
+    "source": "https://www.nobelprize.org/prizes/medicine/1956/forssmann/facts/"
    }
   },
   {
@@ -1482,6 +1496,13 @@
    "when": {
     "from": "2021",
     "precision": "year"
+   },
+   "place": {
+    "name": "Columbia University, New York",
+    "lat": 40.8075,
+    "lon": -73.9619,
+    "known": "record",
+    "source": "https://www.cuimc.columbia.edu/news/its-true-stress-does-turn-hair-gray-and-its-reversible"
    }
   },
   {
@@ -2063,6 +2084,13 @@
    "when": {
     "from": "1901",
     "precision": "year"
+   },
+   "place": {
+    "name": "Berlin, Germany",
+    "lat": 52.52,
+    "lon": 13.405,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Blaschko%27s_lines"
    }
   },
   {
@@ -2103,6 +2131,13 @@
     "from": "1960",
     "precision": "decade",
     "about": true
+   },
+   "place": {
+    "name": "Hartford, Connecticut",
+    "lat": 41.7625,
+    "lon": -72.6742,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Henry_Molaison"
    }
   },
   {

@@ -14,7 +14,7 @@
   },
   "$defs": {
     "language": { "type": "string", "pattern": "^[a-z]{2,3}(-[a-z0-9]{2,8})*$" },
-    "known": { "enum": ["archaeology", "estimate", "tradition", "text"], "description": "(row 2.714) How a date or a place is known: dug up, scholars' estimate, tradition, or named in the text itself." },
+    "known": { "enum": ["archaeology", "estimate", "tradition", "text", "record"], "description": "(row 2.714) How a date or a place is known: dug up, scholars' estimate, tradition, named in the text itself, or on record: its source simply says where or when." },
     "source": {
       "type": "object",
       "required": ["url"],

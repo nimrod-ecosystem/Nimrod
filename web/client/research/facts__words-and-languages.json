@@ -740,6 +740,13 @@
    "when": {
     "from": "2013",
     "precision": "year"
+   },
+   "place": {
+    "name": "Nijmegen, Netherlands",
+    "lat": 51.8475,
+    "lon": 5.8625,
+    "known": "record",
+    "source": "https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0078273"
    }
   },
   {
@@ -815,6 +822,13 @@
    "when": {
     "from": "1839-03-23",
     "precision": "day"
+   },
+   "place": {
+    "name": "Boston, Massachusetts",
+    "lat": 42.3603,
+    "lon": -71.0578,
+    "known": "record",
+    "source": "https://www.history.com/news/the-birth-of-ok-175-years-ago"
    }
   },
   {
@@ -854,6 +868,13 @@
    "when": {
     "from": "1865",
     "precision": "year"
+   },
+   "place": {
+    "name": "Chubut, Patagonia, Argentina",
+    "lat": -43.3,
+    "lon": -65.1,
+    "known": "record",
+    "source": "https://www.bbc.co.uk/news/magazine-29611380"
    }
   },
   {
@@ -929,6 +950,13 @@
    "when": {
     "from": "1982-09-19",
     "precision": "day"
+   },
+   "place": {
+    "name": "Carnegie Mellon University, Pittsburgh",
+    "lat": 40.4425,
+    "lon": -79.9433,
+    "known": "record",
+    "source": "https://www.cs.cmu.edu/~sef/sefSmiley.htm"
    }
   },
   {
@@ -1076,6 +1104,13 @@
    "when": {
     "from": "1830",
     "precision": "decade"
+   },
+   "place": {
+    "name": "Cape Town, South Africa",
+    "lat": -33.9253,
+    "lon": 18.4239,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Arabic_Afrikaans"
    }
   },
   {
@@ -1115,6 +1150,13 @@
    "when": {
     "from": "2008-01-21",
     "precision": "day"
+   },
+   "place": {
+    "name": "Cordova, Alaska",
+    "lat": 60.5436,
+    "lon": -145.7519,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Eyak_language"
    }
   },
   {
@@ -1226,6 +1268,13 @@
    "when": {
     "from": "1955",
     "precision": "year"
+   },
+   "place": {
+    "name": "Beijing, China",
+    "lat": 39.9067,
+    "lon": 116.3975,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Zhou_Youguang"
    }
   },
   {
@@ -1301,6 +1350,13 @@
    "when": {
     "from": "0394-08-24",
     "precision": "day"
+   },
+   "place": {
+    "name": "Philae, Egypt",
+    "lat": 24.0208,
+    "lon": 32.8894,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Graffito_of_Esmet-Akhom"
    }
   },
   {
@@ -1747,6 +1803,13 @@
    "when": {
     "from": "1600",
     "precision": "century"
+   },
+   "place": {
+    "name": "Westfjords, Iceland",
+    "lat": 65.7375,
+    "lon": -22.1706,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Basque%E2%80%93Icelandic_pidgin"
    }
   },
   {
@@ -1786,6 +1849,13 @@
    "when": {
     "from": "1992-10-07",
     "precision": "day"
+   },
+   "place": {
+    "name": "Hacıosman, Turkey",
+    "lat": 40.0464,
+    "lon": 27.97,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Ubykh_language"
    }
   },
   {
@@ -1901,6 +1971,13 @@
    "when": {
     "from": "1890",
     "precision": "decade"
+   },
+   "place": {
+    "name": "Boonville, California",
+    "lat": 39.0092,
+    "lon": -123.3661,
+    "known": "record",
+    "source": "https://en.wikipedia.org/wiki/Boontling"
    }
   },
   {
