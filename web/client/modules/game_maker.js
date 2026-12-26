@@ -186,7 +186,8 @@ registerModule(
       offLight = bindWalk(bus, TYPE, light);
       drawn = '';
       if (view === 'play') drawStage();
-      if (had) [...el.querySelectorAll('[data-act],[data-e]')].find((x) => (had[0] ? x.dataset.act === had[0] : x.dataset.e === had[1]))?.focus({ preventScroll: true });
+      // A keyboard keeps its place, and going into a game it is put on the first thing to press.
+      if (had) ([...el.querySelectorAll('[data-act],[data-e]')].find((x) => (had[0] ? x.dataset.act === had[0] : x.dataset.e === had[1])) || q('[data-stage] button'))?.focus({ preventScroll: true });
       if (lit) light.next();          // somebody on a switch goes on being on one
     }
     function go(to) { view = to; sure = 0; draw(); el.scrollTop = 0; }

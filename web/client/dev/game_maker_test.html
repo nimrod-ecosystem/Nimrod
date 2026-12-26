@@ -174,7 +174,7 @@ try {
   section('changing one, and what an AI is told');
   {
     const g = checkGame(CATCH_THE_STAR).game, i = g.scenes.end.rules.findIndex((r) => r.if), parts = sayRule(g, 'end', i).filter((p) => typeof p !== 'string');
-    check('a sentence says what the rule does', sentence(g, 'play', 1) === 'When “Star” is pressed: hide “Star”, add 1 to “Stars”, play the chime sound, and do one of these, picked at random (show “Star” or show “Star”).', sentence(g, 'play', 1));
+    check('a sentence says what the rule does', sentence(g, 'play', 1) === 'When “Star” (left) is pressed: hide “Star” (left), add 1 to “Stars”, play the chime sound, and do one of these, picked at random (show “Star” (middle) or show “Star” (right)).', sentence(g, 'play', 1));
     const two = withValue(withValue(g, parts[0].path, parts[0].at, 5), parts[1].path, parts[1].at, 'Good');
     check('a number and new words in a rule can be changed, and the first is left alone', J(two.scenes.end.rules[i]) === '{"when":"scene starts","if":["score is at least 5"],"do":["change done to Good"]}' && /at least 20/.test(J(g)) && checkGame(two).game, J(two.scenes.end.rules[i]));
     const deep = sayRule(g, 'play', 1).find((p) => p.n === 1);
@@ -244,7 +244,7 @@ try {
 
     section('looking inside, and changing');
     start(); press('look:catch_the_star');
-    check('one of ours can be read, not changed', /When “Star” is pressed/.test(q('.gm').textContent) && !q('[data-e]'), q('.gm').textContent.slice(0, 200));
+    check('one of ours can be read, not changed', /When “Star” \(left\) is pressed/.test(q('.gm').textContent) && !q('[data-e]'), q('.gm').textContent.slice(0, 200));
     press('own'); const key = GAME_PREFIX + p().open.id;
     check('a copy is theirs, by a name of its own', p().open.mine && p().open.game.name === 'Catch the star 2' && shared.get()[key]?.game.name === 'Catch the star 2');
     const button = q('[data-act="file"]');

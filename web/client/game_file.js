@@ -272,7 +272,13 @@ export function tryOut(game, { rand = seeded(20261226), games = 60, presses = 40
 
 // ---- a rule in words -----------------------------------------------------------------------------------------------------------------
 const quote = (s) => `“${s}”`;
-export const nameOf = (game, id) => quote(game.pieces[id]?.words || id);
+/** What a piece is called in a sentence: its words, and its own name too when another piece has the same words. */
+export function nameOf(game, id) {
+  const w = game.pieces[id]?.words;
+  if (!w) return quote(id);
+  const said = w.length > 40 ? `${w.slice(0, 38).trim()}…` : w;
+  return Object.values(game.pieces).filter((p) => p.words === w).length > 1 ? `${quote(said)} (${id})` : quote(said);
+}
 const SAYS = {
   starts: 'When this scene starts', pressed: 'When % is pressed', ends: 'When % runs out', reaches: 'When % gets to %',
   is: '% is %', least: '% is at least %', less: '% is less than %',
