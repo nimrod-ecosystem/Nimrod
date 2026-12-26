@@ -31,6 +31,12 @@
 // object URL dies when anything lists that folder again). `null` means "No picture", offered only
 // where the caller says no picture is allowed.
 //
+// THE SITE'S OWN DRAWINGS (Mike, 2026-12-25: "scroll through those or search through"; a card and a message). `builtIn`
+// { id, label, items(), url(path) } (artwork.js artSource) shows that one list instead of a person's own pictures: the same
+// rows, search and switch, with nothing to add, connect or allow. Extended rather than a second picker, by the rule above.
+// `walkAct`: a host whose switch walks buttons by their `data-pp-act` (the people page, for a conversation) gets its own word
+// on every stop, and the picker reads `data-pp-do` instead.
+//
 // EVERYTHING IS INJECTED (the registry client, the listing, the URL resolver, the folder picker, the
 // device store, storage for the recent list), so `dev/picture_picker_test.html` drives it against a
 // fake folder, a fake File and a fake switch.
@@ -72,36 +78,37 @@ const albumOf = (path) => { const p = String(path || '').split('/'); p.pop(); re
 // and paths, never pictures. Anybody who opens a picker on this device sees these names — the same
 // people who can see the screen the pictures are on.
 // ---------------------------------------------------------------------------------------------
+// A built-in list keeps its own recent row (`key`): a drawing is no answer to "which photo", nor a photo to "which drawing".
 function storageOf(storage) {
   if (storage !== undefined) return storage;
   try { return globalThis.localStorage || null; } catch { return null; }
 }
-export function readRecent({ storage, max = PICKER_DEFAULTS.recentMax } = {}) {
+export function readRecent({ storage, max = PICKER_DEFAULTS.recentMax, key = RECENT_KEY } = {}) {
   const s = storageOf(storage);
   if (!s) return [];
   try {
-    const arr = JSON.parse(s.getItem(RECENT_KEY) || '[]');
+    const arr = JSON.parse(s.getItem(key) || '[]');
     return (Array.isArray(arr) ? arr : [])
       .map((r) => { const ref = refOf(r); return ref ? { ...ref, name: String(r.name || nameOf(ref.path)) } : null; })
       .filter(Boolean).slice(0, Math.max(0, max));
   } catch { return []; }
 }
-export function rememberRecent(ref, { storage, max = PICKER_DEFAULTS.recentMax, name = '' } = {}) {
+export function rememberRecent(ref, { storage, max = PICKER_DEFAULTS.recentMax, name = '', key = RECENT_KEY } = {}) {
   const r = refOf(ref);
-  if (!r) return readRecent({ storage, max });
+  if (!r) return readRecent({ storage, max, key });
   const list = [{ ...r, name: String(name || ref.name || nameOf(r.path)) },
-    ...readRecent({ storage, max: 50 }).filter((x) => !sameRef(x, r))].slice(0, Math.max(0, max));
+    ...readRecent({ storage, max: 50, key }).filter((x) => !sameRef(x, r))].slice(0, Math.max(0, max));
   const s = storageOf(storage);
-  try { s?.setItem(RECENT_KEY, JSON.stringify(list)); } catch { /* storage full or off: it was a convenience */ }
+  try { s?.setItem(key, JSON.stringify(list)); } catch { /* storage full or off: it was a convenience */ }
   return list;
 }
 
-/** Every word typed has to appear in the name (or the path), in any order, any case. */
+/** Every word typed has to appear in the name (or the path, or the `words` it is also known by), in any order, any case. */
 export function filterByName(items, query) {
   const words = String(query || '').trim().toLowerCase().split(/\s+/).filter(Boolean);
   if (!words.length) return items || [];
   return (items || []).filter((it) => {
-    const hay = `${it.name || ''} ${it.path || ''}`.toLowerCase();
+    const hay = `${it.name || ''} ${it.path || ''} ${it.words || ''}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   });
 }
@@ -150,8 +157,13 @@ export function mountPicturePicker(root, {
   // Handle arrow keys, Enter and Escape itself. OFF when a host already routes its keys here as
   // verbs (the settings menu, the avatar maker) — on both, every arrow would move twice.
   keys = false,
+  builtIn = null,
+  walkAct = '',
 } = {}) {
   ensureCss();
+  const recentKey = builtIn ? `${RECENT_KEY}:${builtIn.id}` : RECENT_KEY;
+  const act = (name) => (walkAct ? `data-pp-act="${esc(walkAct)}" data-pp-do="${name}"` : `data-pp-act="${name}"`);
+  const walked = walkAct ? ` data-pp-act="${esc(walkAct)}"` : '';
   const fs = { isSupported: isFolderPickerSupported, pick: () => pickFolder(''), request: requestFolderAccess, ...(folders || {}) };
   const dev = { add: (f) => addDevicePicture(f), list: () => listDevicePictures(), url: (p) => devicePictureUrl(p), ...(device || {}) };
   let client = sources;
@@ -176,6 +188,7 @@ export function mountPicturePicker(root, {
 
   // ------------------------------------------------------------------ data
   async function entriesFor(src, album) {
+    if (builtIn) return { items: (await builtIn.items()) || [], albums: [] };
     if (isDeviceSource(src)) return { items: (await dev.list()) || [], albums: [] };
     const got = await listEntries(src, album);
     // A listing function that returns a bare array (the older `listItemNames` shape) has no albums.
@@ -183,6 +196,7 @@ export function mountPicturePicker(root, {
   }
 
   async function loadSources() {
+    if (builtIn) { list = [{ id: builtIn.id, label: builtIn.label }]; await openSource(builtIn.id); return; }
     let reg = [];
     try { reg = (await registry().list()) || []; } catch (err) { console.warn('pictures: could not list sources', err); reg = []; }
     let mine = [];
@@ -222,7 +236,7 @@ export function mountPicturePicker(root, {
   function pick(ref, name = '') {
     const r = refOf(ref);
     if (!r) return;
-    rememberRecent(r, { storage, max: recentMax, name: name || nameOf(r.path) });
+    rememberRecent(r, { storage, key: recentKey, max: recentMax, name: name || nameOf(r.path) });
     try { onPick(r); } catch (err) { console.error('pictures: onPick', err); }
   }
 
@@ -280,7 +294,7 @@ export function mountPicturePicker(root, {
     if ('ppPick' in d) { pick({ sourceId: d.source, path: d.path }, d.name || ''); return; }
     if (d.ppSource) { status = ''; openSource(d.ppSource).then(focusGrid); return; }
     if ('ppAlbum' in d) { openSource(cur.sourceId, d.ppAlbum).then(focusGrid); return; }
-    switch (d.ppAct) {
+    switch (d.ppDo || d.ppAct) {
       case 'upload': fileInput()?.click(); return;
       case 'folder': connectFolder(); return;
       case 'allow': allowAgain(); return;
@@ -308,13 +322,13 @@ export function mountPicturePicker(root, {
   function tile(ref, name, extra = '') {
     const on = sameRef(ref, chosen);
     return `<button type="button" class="pp-tile" data-pp-stop data-pp-pick data-source="${esc(ref.sourceId)}"
-      data-path="${esc(ref.path)}" data-name="${esc(name)}" aria-label="${esc(name)}" aria-pressed="${on}"${extra}>
+      data-path="${esc(ref.path)}" data-name="${esc(name)}" aria-label="${esc(name)}" aria-pressed="${on}"${walked}${extra}>
       <span class="pp-thumb" data-pp-thumb></span><span class="pp-name">${esc(name)}</span></button>`;
   }
 
   function recentHtml() {
     if (!list) return '';
-    const rec = readRecent({ storage, max: recentMax }).filter((r) => srcOf(r.sourceId));
+    const rec = readRecent({ storage, key: recentKey, max: recentMax }).filter((r) => srcOf(r.sourceId));
     if (!rec.length) return '';
     return `<div class="pp-sec"><p class="pp-label">Recent</p>
       <div class="pp-row pp-tiles" data-pp-group="recent" style="--pp-cols:${cols}">
@@ -322,6 +336,10 @@ export function mountPicturePicker(root, {
   }
 
   function actionsHtml() {
+    if (builtIn) {
+      return `<div class="pp-row pp-acts" data-pp-group="actions">${allowNone ? `<button type="button" class="pp-btn" data-pp-stop ${act('none')}>No picture</button>` : ''}
+        <button type="button" class="pp-btn" data-pp-stop ${act('cancel')}>Cancel</button></div>`;
+    }
     const folderOk = (() => { try { return !!fs.isSupported(); } catch { return false; } })();
     return `<div class="pp-row pp-acts" data-pp-group="actions">
       <button type="button" class="pp-btn" data-pp-stop data-pp-act="upload">Add a picture from this device</button>
@@ -371,7 +389,7 @@ export function mountPicturePicker(root, {
     const none = !all.length
       ? `<p class="pp-note" data-pp-none>${query ? `No picture in ${where} matches “${esc(query)}”.` : `No pictures in ${where}.`}</p>` : '';
     const more = all.length > shown
-      ? `<div class="pp-row pp-acts" data-pp-group="more"><button type="button" class="pp-btn" data-pp-stop data-pp-act="more">Show more (${all.length - shown} more)</button></div>` : '';
+      ? `<div class="pp-row pp-acts" data-pp-group="more"><button type="button" class="pp-btn" data-pp-stop ${act('more')}>Show more (${all.length - shown} more)</button></div>` : '';
     return `<p class="pp-note" data-pp-count>${where}: ${all.length} picture${all.length === 1 ? '' : 's'}${query ? ` matching “${esc(query)}”` : ''}</p>
       <div class="pp-grid">${rows}</div>${none}${more}`;
   }
@@ -381,9 +399,9 @@ export function mountPicturePicker(root, {
     const box = root.querySelector('[data-pp-search]');
     const hadFocus = !!box && typeof document !== 'undefined' && document.activeElement === box;
     const caret = hadFocus ? [box.selectionStart, box.selectionEnd] : null;
-    root.innerHTML = `<div class="pp" data-picture-picker>
+    root.innerHTML = `<div class="pp${builtIn ? ' pp-drawn' : ''}" data-picture-picker>
       <p class="pp-head">${esc(title)}</p>
-      <p class="pp-note">Pictures stay on this device or in your own folders. Nothing is sent anywhere.</p>
+      ${builtIn ? '' : '<p class="pp-note">Pictures stay on this device or in your own folders. Nothing is sent anywhere.</p>'}
       ${recentHtml()}
       ${actionsHtml()}
       ${sourcesHtml()}
@@ -416,6 +434,7 @@ export function mountPicturePicker(root, {
       const src = srcOf(ref.sourceId);
       urls.set(k, (async () => {
         if (!src) return null;
+        if (builtIn) return { url: builtIn.url(ref.path) };
         try { return isDeviceSource(src) ? await dev.url(ref.path) : await resolveUrl(src, ref.path); }
         catch { return null; }
       })());
@@ -547,7 +566,7 @@ export function mountPicturePicker(root, {
         groups: gs.map((x) => x.dataset.ppGroup), lit: { ...lit },
         litGroup: g ? g.dataset.ppGroup : null,
         litText: litEl ? (litEl.dataset.name || litEl.textContent.trim().replace(/\s+/g, ' ')) : null,
-        recent: readRecent({ storage, max: recentMax }),
+        recent: readRecent({ storage, key: recentKey, max: recentMax }),
       };
     },
   };
