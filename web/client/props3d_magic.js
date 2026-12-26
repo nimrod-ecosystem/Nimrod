@@ -91,12 +91,12 @@ export function stoneHead(o = {}) {
 }
 /** A small dragon, curled up. `<name>.head` lifts; `<name>.eyes` shows when it is awake. */
 export function dragon(o = {}) {
-  const skin = { color: o.color || '#3f8a63', two: o.two || '#27593f', pattern: 'leaves', fine: 26, shine: 0.45 }, belly = 'yellow';
+  const skin = { color: o.color || '#3f8a63', two: o.two || '#27593f', pattern: 'leaves', fine: 26, shine: 0.45 }, belly = 'yellow', web = { color: '#86b85c', two: '#5f9450', pattern: 'leaves', fine: 20, shine: 0.3 };
   const body = [part(ball(0.3, 26, 0.7), skin, [0, 0.21, 0], [0, 0, 0], [1.2, 1, 1])];
   for (let i = 0; i < 16; i++) { const a = 2.6 + i * 0.2, r = 0.42 - i * 0.002; body.push(part(ball(0.095 - i * 0.0048, 14), skin, [Math.cos(a) * r, 0.09 - i * 0.003, Math.sin(a) * r * 0.9])); }
   for (let i = 0; i < 6; i++) body.push(part(lathe([[0, 0], [0.028, 0], [0, 0.075]], 4), belly, [-0.24 + i * 0.09, 0.385 + Math.sin((i / 5) * Math.PI) * 0.03, 0], [0, 45, 0]));
   const wing = slab([[0, 0], [0.1, 0.26], [0.3, 0.36], [0.28, 0.22], [0.36, 0.14], [0.27, 0.08], [0.28, -0.02], [0.14, 0]], 0.012);
-  body.push(part(wing, belly, [0.02, 0.3, 0.17], [-38, 196, 14]), part(wing, belly, [0.02, 0.3, -0.17], [38, 164, 14]), ...[-0.2, 0.2].map((z) => part(ball(0.08, 14, 0.6), skin, [0.24, 0.05, z])));
+  body.push(part(wing, web, [0.1, 0.33, 0.13], [-48, 186, 20]), part(wing, web, [0.1, 0.33, -0.13], [48, 174, 20]), ...[-0.2, 0.2].map((z) => part(ball(0.08, 14, 0.6), skin, [0.24, 0.05, z])));
   const head = [part(ball(0.115, 22, 0.85), skin), part(ball(0.08, 18, 0.7), skin, [0, -0.025, 0.105]), part(rod(0.075, 0.24, 14, 0.1), skin, [0, -0.02, -0.06], [-70, 0, 0]),
     ...[-1, 1].flatMap((x) => [part(lathe([[0, 0], [0.024, 0], [0, 0.12]], 10), 'cream', [x * 0.06, 0.07, -0.04], [-30, 0, -x * 12]),
       part(ball(0.011, 8), 'black', [x * 0.028, 0.012, 0.172]), part(box(0.045, 0.005, 0.01, 0), 'black', [x * 0.062, 0.03, 0.094])])];

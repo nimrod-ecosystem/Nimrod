@@ -30,15 +30,12 @@
 // NOBODY CAN GET STUCK FOR GOOD: nothing is ever used up wrongly, a wrong try costs nothing, and the last hint is the answer.
 // A room that could not be finished is refused by the test of every room (dev/escape_quest_test.html), not found by a player.
 
+import { shuffle } from './rng.js';
+
 export const QUEST_FORMAT = 'nimrod-quest-1';
 const ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
 const list = (v) => (Array.isArray(v) ? v : v === undefined || v === null ? [] : [v]);
 const upTo = (rand, n) => Math.min(n - 1, Math.floor(rand() * n));
-export function shuffled(a, rand) {
-  const o = [...a];
-  for (let i = o.length - 1; i > 0; i--) { const j = upTo(rand, i + 1); [o[i], o[j]] = [o[j], o[i]]; }
-  return o;
-}
 const facesOf = (i) => (Array.isArray(i.faces) ? i.faces.length : i.faces);
 const same = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 
@@ -77,7 +74,7 @@ const KINDS = {
         if (p.different) {
           answer = null;
           for (let t = 0; t < 200 && !answer; t++) { const a = may.map((m) => m[upTo(rand, m.length)]); if (new Set(a).size === a.length) answer = a; }
-          answer = answer || shuffled(may[0], rand).slice(0, p.inputs.length);
+          answer = answer || shuffle(may[0], rand).slice(0, p.inputs.length);
         } else answer = may.map((m) => m[upTo(rand, m.length)]);
       }
       // `start` when the room says how it stands at first; otherwise anywhere that is not right.
@@ -92,7 +89,7 @@ const KINDS = {
   },
   order: {
     bad: (p) => p.inputs.length < 2 || (p.take !== undefined && !(p.take >= 2 && p.take <= p.inputs.length)),
-    deal: (p, rand) => ({ answer: Array.isArray(p.answer) ? [...p.answer] : shuffled(p.inputs.map((_, k) => k), rand).slice(0, p.take || p.inputs.length), start: [] }),
+    deal: (p, rand) => ({ answer: Array.isArray(p.answer) ? [...p.answer] : shuffle(p.inputs.map((_, k) => k), rand).slice(0, p.take || p.inputs.length), start: [] }),
     press: (p, deal, st, k) => (st.includes(k) ? st : k === deal.answer[st.length] ? [...st, k] : k === deal.answer[0] ? [k] : []),
     right: (p, deal, st) => st.length === deal.answer.length,
     moves: (p, deal, st) => deal.answer[st.length] ?? null,

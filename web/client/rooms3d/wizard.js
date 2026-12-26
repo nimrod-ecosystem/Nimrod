@@ -12,7 +12,8 @@
 //
 // ON A REAL TABLE (not tried): the heads are four potentiometers, as the statues were; the scales three rotary switches and a
 // servo; the bottles six buttons; the cabinet three rotary switches and a latch.
-import { QUEST_FORMAT, shuffled, weighed } from '../escape_quest.js';
+import { QUEST_FORMAT, weighed } from '../escape_quest.js';
+import { shuffle } from '../rng.js';
 import { part, node, box, rod, ball, lathe, ring } from '../scene3d.js';
 import * as P from '../props3d.js';
 import * as M from '../props3d_magic.js';
@@ -38,12 +39,12 @@ const room = {
     south: { label: 'The window', eye: [0, 1.55, -1.8], look: [0, 1.3, 2.7], wide: 4.8, left: 'east', right: 'west' },
     west: { label: 'The stone heads and the scales', eye: [1.8, 1.55, 0], look: [-2.7, 1.2, 0], wide: 4.8, left: 'south', right: 'north' },
     tapestry: { label: 'The tapestry', eye: [-0.45, 1.95, -1.0], look: [-0.45, 2.0, -2.7], wide: 1.7, back: 'north' },
-    book: { label: 'The big book', eye: [-1.85, 1.62, -1.5], look: [-1.85, 1.04, -2.1], wide: 0.75, back: 'north' },
+    book: { label: 'The big book', eye: [-1.35, 1.62, -1.75], look: [-1.35, 1.04, -2.35], wide: 0.75, back: 'north' },
     pot: { label: 'The pot and the shelf', eye: [0.65, 1.7, 0.4], look: [2.4, 1.0, 0.4], wide: 1.7, back: 'east' },
     signs: { label: 'The star cabinet', eye: [-1.75, 1.45, 1.1], look: [-1.75, 1.18, 2.5], wide: 1.1, back: 'south' },
     sky: { label: 'Through the telescope', eye: [0, 1.5, 7.1], look: [0, 1.5, 8], wide: 0.95, back: 'south' },
-    heads: { label: 'Four stone heads', eye: [-0.9, 1.5, 0.05], look: [-2.5, 1.13, 0.05], wide: 2.2, back: 'west' },
-    scales: { label: 'The scales', eye: [-1.2, 1.3, -1.85], look: [-2.35, 0.98, -1.85], wide: 1.05, back: 'west' },
+    heads: { label: 'Four stone heads', eye: [-0.9, 1.5, 0.05], look: [-2.5, 1.13, 0.05], wide: 2.4, back: 'west' },
+    scales: { label: 'The scales', eye: [-1.15, 1.35, -1.7], look: [-2.35, 0.92, -1.7], wide: 1.25, back: 'west' },
   },
   items: {
     lens: { label: 'A round lens', say: 'A thick round glass in a brass ring. It has come out of something.' },
@@ -96,14 +97,14 @@ const room = {
     { id: 'to_pot', label: 'A pot under a shelf of bottles', in: ['east'], node: 'pot', taps: [{ go: 'pot', note: 'pot', say: 'An iron pot of water, and six bottles on the shelf over it.' }] },
     { id: 'books', label: 'Books', in: ['east'], node: 'case', taps: [{ say: '"Dragons and Their Moods." "Frost, and How to Say Sorry for It." "One Hundred Soups."' }] },
     { id: 'plant', label: 'A plant', in: ['east'], taps: [{ if: ['plant'], say: 'It waves again. You are friends now.' }, { set: ['plant'], say: 'It waves a leaf at you. You wave back.' }] },
-    { id: 'the_pot', label: 'The pot', in: ['pot'], node: 'pot', taps: [
+    { id: 'the_pot', label: 'The pot', short: 'pot', tag: 'left', in: ['pot'], node: 'pot', taps: [
       { if: ['!pot_hot'], with: 'firestone', take: ['firestone'], set: ['pot_hot'], say: 'You drop the stone in the wood under the pot. Flames jump up, and the water begins to steam.' },
       { if: ['cordial'], with: 'cup', take: ['cup'], give: ['full_cup'], say: 'You dip the cup in the pot. It comes out full, and hot.' },
       { if: ['had:full_cup'], say: 'It hums quietly to itself. There is plenty left.' },
       { if: ['cordial'], ask: true, say: 'It hums, and glows like a lamp. You would need something to carry it in.' },
       { if: ['pot_hot'], ask: true, say: 'The water is steaming. Something should go into it, in the right order.' },
       { ask: true, say: 'Cold water, and dry wood under it. There is nothing here to light it with.' }] },
-    ...BOTTLES.map(([s]) => ({ id: `bottle_${s}`, label: `The bottle with the ${s}`, in: ['pot'], taps: [
+    ...BOTTLES.map(([s]) => ({ id: `bottle_${s}`, label: `The bottle with the ${s}`, short: s, tag: 'below', in: ['pot'], taps: [
       { if: ['cordial'], say: 'The cordial is ready. Best leave it as it is.' }, { if: ['pot_hot'], turn: `brew.${s}` }, { say: 'The pot is cold. Nothing you put in it would mix.' }] })),
     // south
     { id: 'window', label: 'The window', in: ['south'], taps: [{ say: 'Snow on the hills, and more stars than you can count.' }] },
@@ -113,17 +114,17 @@ const room = {
       { ask: true, say: 'All you see is a blur. There is an empty brass ring where a glass should be.' }] },
     { id: 'sky_close', label: 'The night sky', in: ['sky'], node: 'heaven', taps: [{ say: 'From left to right: {signs.1}, {signs.2}, {signs.3}.' }] },
     { id: 'to_signs', label: 'A cabinet with three pictures', in: ['south'], node: 'star', taps: [{ go: 'signs', note: 'signs', say: '"As they stand in the sky tonight, from left to right."' }] },
-    ...[1, 2, 3].map((n) => ({ id: `sign${n}`, label: `Picture ${n}`, in: ['signs'], when: ['!star_open'], node: `star.s${n}`, taps: [{ turn: `signs.s${n}` }] })),
+    ...[1, 2, 3].map((n) => ({ id: `sign${n}`, label: `Picture ${n}`, short: `${n}`, in: ['signs'], when: ['!star_open'], node: `star.s${n}`, taps: [{ turn: `signs.s${n}` }] })),
     { id: 'star_doors', label: 'The cabinet doors', in: ['signs'], when: ['!star_open'], node: 'star.doors', taps: [{ say: 'Shut tight. Over them: "As they stand in the sky tonight, from left to right."' }] },
     { id: 'key', label: 'A small brass key', in: ['signs'], when: ['star_open', '!had:key'], node: 'star.key', taps: [{ give: ['key'], say: 'You take the little key.' }] },
     { id: 'orb', label: 'A crystal ball', in: ['south'], taps: [{ say: 'A tiny you, looking into a tiny ball. The tiny you looks back.' }] },
     // west
     { id: 'to_heads', label: 'Four stone heads', in: ['west'], box: { at: [-2.45, 1.2, 0.27], size: [0.1, 0.45, 1.7] }, taps: [{ go: 'heads', note: 'heads', say: 'A bear, a ram, an owl and a fox. They can be turned.' }] },
-    ...HEADS.map(([k]) => ({ id: `head_${k}`, label: `The ${k}`, in: ['heads'], when: ['!shell_open'], taps: [{ turn: `gaze.${k}` }] })),
+    ...HEADS.map(([k]) => ({ id: `head_${k}`, label: `The ${k}`, short: k, in: ['heads'], when: ['!shell_open'], taps: [{ turn: `gaze.${k}` }] })),
     { id: 'shell', label: 'A stone box', in: ['heads'], when: ['!shell_open'], taps: [{ say: 'It is shut, and there is no lock on it. The four heads seem to guard it.' }] },
     { id: 'firestone', label: 'A glowing stone', in: ['heads'], when: ['shell_open', '!had:firestone'], node: 'shell.stone', taps: [{ give: ['firestone'], say: 'You take the stone. It is as warm as a cup of tea.' }] },
     { id: 'to_scales', label: 'A table with scales on it', in: ['west'], node: 'bench', taps: [{ go: 'scales', say: 'A stone egg sits in the left pan. Three knobs on the front put rings in the right pan.' }] },
-    ...RINGS.map(([m]) => ({ id: `knob_${m}`, label: `The ${m} knob`, in: ['scales'], taps: [
+    ...RINGS.map(([m]) => ({ id: `knob_${m}`, label: `The ${m} knob`, short: m, tag: 'below', in: ['scales'], taps: [
       { if: ['drawer_open'], say: 'The pans are level. No need to change them.' }, { turn: `weigh.${m}`, say: '{rings}. {tip}.' }] })),
     { id: 'egg', label: 'A stone egg', in: ['scales'], node: 'scales.left', taps: [{ say: 'It is heavier than it looks, and it is stuck to the pan.' }] },
     { id: 'lens', label: 'A round lens', in: ['scales'], when: ['drawer_open', '!had:lens'], node: 'bench.lens', taps: [{ give: ['lens'], say: 'You take the lens out of the drawer.' }] },
@@ -147,7 +148,7 @@ const room = {
     { id: 'leave', until: 'out', after: ['door_open'], hints: ['The way is open!', 'Press the open door to go through.'] },
   ],
   /** The order the beasts have in the tapestry: not the order the heads stand in. */
-  deal: (rand) => ({ woven: shuffled([0, 1, 2, 3], rand) }),
+  deal: (rand) => ({ woven: shuffle([0, 1, 2, 3], rand) }),
   words(go) {
     const sum = weighed(room.puzzles.weigh, go.state.weigh)[0];
     return { beasts: go.extra.woven.map((k) => `the ${HEADS[k][0]} looks ${WAYS[go.deal.gaze.answer[k]]}`).join(', '),
@@ -255,7 +256,7 @@ function scene(go) {
     P.door({ name: 'exit', at: [1.35, 0, -2.7], beyond: 'lamplight' }), node('ice', { at: [1.35, 0, -2.7], parts: ice }),
     M.dragon({ name: 'dragon', at: [-0.35, 0.02, -1.75] }),
     P.framed({ name: 'tapestry', at: [-0.45, 2.02, -2.7], w: 1.55, h: 0.72, px: 1000, material: 'walnut', edge: 0.03, draw: woven(go) }),
-    M.lectern({ name: 'lectern', at: [-1.85, 0, -2.1], draw: recipe(go) }),
+    M.lectern({ name: 'lectern', at: [-1.35, 0, -2.35], draw: recipe(go) }),
     node('', { at: [-2.4, 0, -2.5], parts: [part(rod(0.05, 1.32, 14, 0.035), 'iron'), part(rod(0.09, 0.03, 18), 'iron', [0, 1.32, 0])] }), P.candle({ name: 'candle1', at: [-2.4, 1.35, -2.5], lit: true, h: 0.16 }),
     // east
     node('', { at: [2.0, 0, 0.4], parts: [part(lathe([[0, 0], [0.42, 0], [0.42, 0.4], [0.38, 0.45], [0, 0.45]], 24), 'rock')] }), M.cauldron({ name: 'pot', at: [2.0, 0.45, 0.4], draw: inPot(go) }),
@@ -272,16 +273,16 @@ function scene(go) {
     // What the telescope sees hangs outside, where no window looks.
     node('heaven', { at: [0, 1.5, 8], turn: [0, 180, 0], noShadow: true, pictures: [{ w: 1.4, h: 0.9, at: [0, 0, 0], px: 1100, glow: 2.6, draw: heaven(go) }] }),
     // west
-    node('', { parts: [part(box(0.42, 0.09, 2.25, 0.02), 'rock', [-2.49, 0.955, 0.05]), ...[0.9, 0.05, -0.8].map((z) => part(box(0.3, 0.3, 0.14, 0.02), 'rock', [-2.55, 0.77, z]))] }),
+    node('', { parts: [part(box(0.42, 0.09, 2.5, 0.02), 'rock', [-2.49, 0.955, 0.175]), ...[0.9, 0.05, -0.8].map((z) => part(box(0.3, 0.3, 0.14, 0.02), 'rock', [-2.55, 0.77, z]))] }),
     ...HEADS.map(([k], i) => M.stoneHead({ name: `head_${k}`, kind: k, at: [-2.47, 1.0, HEAD_Z[i]], turn: [0, 90, 0], material: ['stone', 'marble', 'clay', 'rock'][i] })),
     P.chest({ name: 'shell', at: [-2.47, 1.0, -0.86], turn: [0, 90, 0], w: 0.34, h: 0.15, d: 0.24, round: true, material: 'marble', band: 'rock', lining: 'soot',
       kids: [node('shell.stone', { at: [0, 0.085, 0], parts: [part(ball(0.055, 12, 0.8), 'ember')], kids: [node('', { blend: true, glow: 0.3, parts: [part(ball(0.09, 16), 'ember')] })] })] }),
-    P.table({ name: 'bench', at: [-2.35, 0, -1.85], turn: [0, 90, 0], w: 1.15, h: 0.8, d: 0.6, drawer: true, kids: [
+    P.table({ name: 'bench', at: [-2.35, 0, -1.7], turn: [0, 90, 0], w: 1.15, h: 0.8, d: 0.6, drawer: true, kids: [
       M.scales({ name: 'scales', at: [-0.12, 0.8, -0.02], inLeft: [node('', { parts: [part(ball(0.058, 22, 1.3), 'marble', [0, -0.215, 0])] })], inRight: rings }),
-      ...RINGS.map(([m], k) => node(`knob_${m}`, { at: [-0.12 + (k - 1) * 0.17, 0.826, 0.105], parts: [part(lathe([[0, 0], [0.026, 0], [0.028, 0.012], [0.02, 0.03], [0, 0.032]], 20), m, [0, 0, 0], [90, 0, 0])] })),
-      M.goblet({ name: 'cup', at: [0.42, 0.8, 0.08], scale: 1.15 }), node('bench.lens', { show: false, at: [0, 0.655, 0.36], parts: [part(ring(0.05, 0.008, 30, 8), 'brass'), part(ball(0.047, 22, 0.25), 'glass')] })] }),
+      ...RINGS.map(([m], k) => node(`knob_${m}`, { at: [-0.12 + (k - 1) * 0.21, 0.826, 0.105], parts: [part(lathe([[0, 0], [0.026, 0], [0.028, 0.012], [0.02, 0.03], [0, 0.032]], 20), m, [0, 0, 0], [90, 0, 0])] })),
+      M.goblet({ name: 'cup', at: [0.42, 0.8, 0.08], scale: 1.15 }), node('bench.lens', { show: false, at: [0, 0.69, 0.38], parts: [part(ring(0.05, 0.008, 30, 8), 'brass'), part(ball(0.047, 22, 0.25), 'glass')] })] }),
     node('', { parts: [part(rod(0.014, 0.16, 10), 'brass', [-2.7, 1.74, 1.85], [0, 0, -90])] }), M.wizardHat({ name: 'hat', at: [-2.55, 1.72, 1.85], turn: [0, 0, -14] }),
-    P.candle({ name: 'candle2', at: [-2.5, 1.0, 1.12], lit: true, scale: 0.9 }),
+    P.candle({ name: 'candle2', at: [-2.5, 1.0, 1.32], lit: true, scale: 0.9 }),
   ] });
 }
 

@@ -210,6 +210,24 @@ try {
       check('... and it plays', x.game().notes.includes('letter'));
       x.destroy(); d.remove();
     }
+    section('a computer that needs time before it can draw');
+    {
+      const { createPlay3d } = await import('../escape_play3d.js');
+      for (const good of [true, false]) {
+        const d = document.createElement('div'); d.style.cssText = 'width:600px;height:400px'; document.body.append(d);
+        let tell = null, can = false, drawn = 0;
+        const x = createPlay3d({ mount: d, pack: packs[0].pack, rand: seeded(2), options: () => ({ still: true }), makeScene: (c, o) => { tell = o;
+          const s = createScene3d(c, { ...o, onReady: null, onFail: null }); return { ...s, ready: () => can, render: (q) => can && (drawn += 1, s.render(q)) }; } });
+        const at = () => d.querySelector('.ep').dataset;
+        check('it says it is opening, and the buttons are there', at().wait === '1' && !drawn && d.querySelectorAll('.ep-spot').length >= 4);
+        x.press('way:right');
+        if (good) { can = true; tell.onReady(); check('... and the picture comes, of where the person is now', at().wait === '0' && drawn > 0 && !x.plain() && x.game().view === 'east'); } else {
+          const was = console.error; console.error = () => {}; tell.onFail(new Error('no')); console.error = was;
+          check('... and when it cannot be drawn, the same buttons as a list', at().wait === '0' && x.plain() && x.game().view === 'east' && d.querySelectorAll('.ep-spot').length >= 3);
+          x.press('thing:to_bench'); check('... which still plays', x.game().view === 'bench'); }
+        x.destroy(); d.remove();
+      }
+    }
     // Left showing, to look at.
     choose = 'point'; row = {}; m = make(); await until(() => p().three); bus.publish(`${GAME}/select`, {});
   }

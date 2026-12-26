@@ -11,7 +11,8 @@
 //
 // ON A REAL TABLE (not tried): the box is four rotary switches, the books six buttons, the mirrors real ones on pegs with a
 // light sensor in the eye, the tall clock two potentiometers and two contacts.
-import { QUEST_FORMAT, traceLight, shuffled } from '../escape_quest.js';
+import { QUEST_FORMAT, traceLight } from '../escape_quest.js';
+import { shuffle } from '../rng.js';
 import { part, node, box, rod, ball, lathe } from '../scene3d.js';
 import * as P from '../props3d.js';
 
@@ -175,8 +176,8 @@ const room = {
   ],
   /** What else is dealt: which picture hangs where, and the four hours, in the order the box wants. */
   deal(rand, deal) {
-    const hours = shuffled([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], rand).slice(0, 4).sort((a, b) => a - b);
-    return { hours, spots: shuffled([0, 1, 2, 3], rand) };
+    const hours = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11], rand).slice(0, 4).sort((a, b) => a - b);
+    return { hours, spots: shuffle([0, 1, 2, 3], rand) };
   },
   words(go) {
     const { hours, spots } = go.extra, order = go.deal.lock.answer;
