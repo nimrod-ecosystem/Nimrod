@@ -7,6 +7,8 @@
 //     keyboard, a screen reader and one switch all press the same thing, and the site's one walk (control_walk.js) reaches it.
 //   * IT DRAWS ONLY WHEN SOMETHING CHANGED. The eye glides to a new place in GLIDE_MS; with less motion asked for, it is just there.
 //     A press during a glide ends the glide first, so nobody has to wait for one.
+//   * A TUNE (`play` in a rule) is asked of the pack: pack.play(go, name) -> [{ at, hz?, ms?, type?, set? }], `at` in ms from its start, `set`
+//     the parts that move with that note. It is heard and seen together, and the next press ends it: nobody has to wait for one.
 //   * NO 3D ON THIS SCREEN (an old browser, or the computer took it away): the same buttons, as a plain list of names. Each clue
 //     is also in words in the notebook, so the room can still be finished.
 import { createScene3d } from './scene3d.js';
@@ -72,9 +74,10 @@ const ease = (t) => t * t * (3 - 2 * t);
  * options    () => ({ easy, names, still })   read when needed, so a changed setting counts at once
  * keep(go)   called when there is something new to remember (null: the game is over)
  * heard(ev)  called with what happened, for a sound
+ * tone(hz, ms, type)  one note of a tune, when sounds are on
  * settled()  the buttons are where they belong now
  */
-export function createPlay3d({ mount, pack, saved = null, options = () => ({}), keep = () => {}, heard = () => {}, settled = () => {}, rand = Math.random,
+export function createPlay3d({ mount, pack, saved = null, options = () => ({}), keep = () => {}, heard = () => {}, tone = () => {}, settled = () => {}, rand = Math.random,
   now = () => performance.now(), makeScene = createScene3d } = {}) {
   const doc = mount.ownerDocument, win = doc.defaultView, { room } = pack;
   if (!doc.getElementById(STYLE_ID)) doc.head.append(Object.assign(doc.createElement('style'), { id: STYLE_ID, textContent: CSS }));
@@ -85,7 +88,7 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
   const back = !!go && go.presses > 0;
   if (!go) go = startQuest(room, rand);
   line = back ? 'Welcome back. The room is just as you left it.' : room.story;
-  let scene = null, painted = {}, glide = null, frame = null, late = null, seen = null, ask = false;
+  let scene = null, painted = {}, glide = null, frame = null, late = null, seen = null, ask = false, tune = [];
 
   function build() {
     scene?.destroy();
@@ -246,18 +249,39 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
   }
   function refresh() { bars(); show(); }
 
+  // ---- a tune, heard and seen --------------------------------------------------------------------------------------------------------
+  function hush() {
+    if (!tune.length) return;
+    tune.forEach(clearTimeout); tune = [];
+    if (scene) { for (const [k, v] of Object.entries(pack.pose(go))) Object.assign(scene.node(k), clean(v)); drawNow(); }
+  }
+  function perform(name) {
+    const steps = pack.play?.(go, name) || [];
+    if (!steps.length) return;
+    const wait = options().still ? 0 : GLIDE_MS;           // the eye may still be on its way there
+    tune = steps.map((s) => setTimeout(() => {
+      if (dead) return;
+      settle();
+      if (s.hz) tone(s.hz, s.ms || 400, s.type || 'sine');
+      if (scene && s.set) { for (const [k, v] of Object.entries({ ...pack.pose(go), ...s.set })) { const n = scene.node(k); if (n) Object.assign(n, clean(v)); } drawNow(slow); }
+    }, wait + s.at));
+    tune.push(setTimeout(hush, wait + Math.max(...steps.map((s) => s.at + (s.ms || 400)))));
+  }
+
   // ---- a press --------------------------------------------------------------------------------------------------------------------
   function again() { go = startQuest(room, rand); line = room.story; open = sure = ask = false; seen = null; build(); refresh(); keep(go); }
   function pressed(q, d = 1) {
     if (dead || !q) return;
-    settle();
+    hush(); settle();
+    let song = '';
+    const ear = (e) => { if (e.startsWith('play:')) song ||= e.slice(5); else heard(e); };
     const [kind, id] = String(q).split(/:(.*)/s);
     if (go.out) { again(); return; }
     ask = false;
     if (kind !== 'fresh') sure = false;
     if (kind === 'thing') {
       const r = press(room, go, id, { d, easy: !!options().easy });
-      line = r.say || line; ask = r.ask; r.events.forEach(heard);
+      line = r.say || line; ask = r.ask; r.events.forEach(ear);
       if (go.out) line = `${room.ending.say} Press to play again.`;
     } else if (kind === 'item') { const r = hold(room, go, id); line = r.say; r.events.forEach(heard); }
     else if (kind === 'way') { const r = look(room, go, id); line = r.say || line; r.events.forEach(heard); }
@@ -266,6 +290,7 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
     else if (kind === 'fresh') { if (sure) { again(); return; } sure = true; }
     else return;
     refresh();
+    if (song) perform(song);
     keep(go.out ? null : go);
   }
   /** Back: close the notebook, put down what is held, or step back. False when there is nothing to go back from. */
@@ -283,7 +308,7 @@ export function createPlay3d({ mount, pack, saved = null, options = () => ({}), 
     /** Every stop the ring goes to, and the one it starts on: the first thing in the picture. */
     first: () => (open ? book.querySelector('button') : spots.firstElementChild || tools.querySelector('button')),
     destroy() {
-      dead = true;
+      dead = true; tune.forEach(clearTimeout);
       if (frame) win.cancelAnimationFrame(frame);
       clearTimeout(late); sizes?.disconnect(); scene?.destroy(); scene = null; mount.innerHTML = '';
     },

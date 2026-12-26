@@ -274,6 +274,7 @@ registerModule(
         const host = Object.assign(mount.ownerDocument.createElement('div'), { className: 'er-three' });
         cell.append(host);
         three = createPlay3d({ mount: host, pack, rand, saved: state?.get?.()?.kept?.[slotOf(id)] || null, heard: (e) => happened.push(e),
+          tone: (hz, ms, type) => { if (cfg.sounds && phase === 'on' && !hidden) { tones.setActive(true); tones.tone(hz, ms, { type, level: 0.6 }); } },
           options: () => ({ easy: cfg.easyUse, names: cfg.names, still: still() }), settled: () => relight(),
           keep: (g) => state?.set?.({ kept: { ...state.get?.()?.kept, [slotOf(id)]: g } }) });
         walk?.destroy();

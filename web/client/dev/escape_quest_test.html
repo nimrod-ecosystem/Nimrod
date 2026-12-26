@@ -89,6 +89,10 @@ try {
     visit(pack.scene(go));
     for (const t of room.things) if (!t.box && !names.has(t.node || t.id)) oddities.push(`nothing in the picture for ${t.id}`);
     for (const k of [...Object.keys(pack.pose(go)), ...Object.keys(pack.paints?.(go) || {})]) if (!names.has(k)) oddities.push(`nothing called ${k}`);
+    // Every tune a rule asks for has notes, moves only what is there, and is over in the time a person would wait.
+    const songs = [...room.things.flatMap((t) => t.taps), ...Object.values(room.puzzles).map((p) => p.then || {})].map((r) => r.play).filter(Boolean);
+    for (const s of new Set(songs)) { const steps = pack.play?.(go, s) || []; if (!steps.some((x) => x.hz)) oddities.push(`${s}: no notes`);
+      for (const x of steps) { if (!Number.isFinite(x.at) || (x.hz !== undefined && !(x.hz > 40 && x.hz < 4000)) || x.at > 15000) oddities.push(`${s}: a note that cannot be played`); for (const k of Object.keys(x.set || {})) if (!names.has(k)) oddities.push(`${s}: nothing called ${k}`); } }
     check('the picture has everything the rules name', oddities.length === 0, oddities.join(' | '));
     check('it is light enough for a small computer', tris < 120000 && pack.lights(go).points.length <= LIGHTS_MAX, `${tris} triangles`);
     out.append(`      ${Object.keys(room.puzzles).length} puzzles, ${room.things.length} things, ${Math.min(...presses)} to ${Math.max(...presses)} presses when you know it all, ${Math.round(tris / 1000)} thousand triangles\n`);
@@ -199,6 +203,27 @@ try {
     tick(OPEN_HOLD_MS); bus.publish(`${GAME}/select`, {});
     check('a press starts a new game', !p().three.over() && g().presses === 0);
     m.destroy();
+
+    section('a box with one wrong note');
+    {
+      const { createPlay3d } = await import('../escape_play3d.js'), pack = packs.find((x) => x.f.id === 'music').pack, d = document.createElement('div');
+      d.style.cssText = 'width:600px;height:400px'; document.body.append(d);
+      const offs = Array.from({ length: 200 }, (_, k) => { const g = startQuest(pack.room, seeded(k * 131 + 7)); return g.state.box.map((v, i) => Math.abs(v - g.deal.box.answer[i])).filter(Boolean); });
+      check('*** exactly one note is wrong, by one to three, in 200 games ***', offs.every((o) => o.length === 1 && o[0] <= 3) && new Set(offs.flat()).size === 3, J(offs.find((o) => o.length !== 1)));
+      // A game where the wrong note is lower by more than one, so one press does not put it right.
+      const seed = Array.from({ length: 99 }, (_, k) => k + 1).find((k) => { const g = startQuest(pack.room, seeded(k)); return g.state.box.some((v, i) => v < g.deal.box.answer[i] - 1); });
+      const notes = [], x = createPlay3d({ mount: d, pack, rand: seeded(seed), options: () => ({ still: true }), tone: (hz) => notes.push(hz), makeScene: () => null });
+      x.press('thing:to_box');
+      const want = pack.play(x.game(), 'tune').map((s) => s.hz);
+      check('*** opening it plays its eight notes, the wrong one among them ***', await until(() => notes.length === 8, 8000) && J(notes) === J(want), J(notes));
+      x.press('thing:crank'); await until(() => notes.length === 9, 3000); const wrong = x.game().state.box.findIndex((v, i) => v !== x.game().deal.box.answer[i]);
+      x.press(`thing:peg${wrong + 1}`); const mid = notes.length; await new Promise((r) => setTimeout(r, 700));
+      check('a press ends the tune, and the peg sounds its new note', notes.length === mid + 1, `${mid} ${notes.length}`);
+      for (let k = 0; k < 9 && !x.game().solved.length; k++) x.press(`thing:peg${wrong + 1}`);
+      const from = notes.length; await until(() => notes.length === from + 8, 8000);
+      check('*** the right note opens the drawer, and it plays the tune through ***', x.game().solved.join() === 'box' && x.game().flags.includes('drawer_open') && notes.length === from + 8, `${notes.length - from}`);
+      x.destroy(); d.remove();
+    }
 
     section('a screen that cannot draw 3D');
     {

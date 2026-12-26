@@ -17,13 +17,15 @@
 //     goals:   [{ id, until: cond, after?: [cond], at?: ['<view>'], hints: [text, clearer, the answer] }]
 //   }
 //   rule     { if?: [cond], with?: '<item>', turn?: '<puzzle>.<input>', ask?: true, ...effects }     the FIRST that fits is used
-//   effects  { say, give: [item], take: [item], set: [flag], note, go: '<view>' }
+//   effects  { say, give: [item], take: [item], set: [flag], note, go: '<view>', play: '<name>' }
+//            `play`: a tune or a sound the room's pack knows (`pack.play(go, name)`), heard and seen by the player
 //   cond     'flag', '!flag', 'has:item', 'had:item', 'solved:puzzle', 'note:id'
 //   text     may hold {puzzle.1}: the first right face (or the first in the order), in words. `words(go)` on a room adds more.
 //
 // PUZZLE KINDS (a new one is a row in KINDS):
 //   dials    each input has faces and is turned one on by a press; right when all show the answer. `answer: 'any'` is dealt
-//            new each game; `different: true` when no two may be the same; `from` (one list an input) limits what may be dealt.
+//            new each game; `different: true` when no two may be the same; `from` (one list an input) limits what may be dealt;
+//            `among`: whole answers, one of which is dealt. `off`: it starts right but for this many inputs (one wrong note).
 //   order    press them in the right order; a wrong one starts it again. `take`: how many of the inputs are in it.
 //   mirrors  a light on a board of squares, turned by mirrors a press flips; right when it reaches `to`. One of `layouts`.
 //   balance  each input is turned through its weights; right when the total is `total`, or the two `sides` are equal.
@@ -66,10 +68,11 @@ export function traceLight(layout, flips) {
 // ---- the kinds: deal(p, rand) -> { answer, start }; press(p, deal, state, k, d) -> state; right(p, deal, state) -------------
 const KINDS = {
   dials: {
-    bad: (p) => p.inputs.some((i) => !(facesOf(i) >= 2)) || (p.answer !== 'any' && !(Array.isArray(p.answer) && p.answer.length === p.inputs.length
+    bad: (p) => p.inputs.some((i) => !(facesOf(i) >= 2)) || (p.among && !(p.among.length && p.among.every((a) => a.length === p.inputs.length && a.every((v, k) => Number.isInteger(v) && v >= 0 && v < facesOf(p.inputs[k])))))
+      || (p.off !== undefined && !(p.off >= 1 && p.off <= p.inputs.length)) || (!p.among && p.answer !== 'any' && !(Array.isArray(p.answer) && p.answer.length === p.inputs.length
       && p.answer.every((a, k) => Number.isInteger(a) && a >= 0 && a < facesOf(p.inputs[k])))),
     deal(p, rand) {
-      let answer = p.answer;
+      let answer = p.among ? p.among[upTo(rand, p.among.length)] : p.answer;
       if (answer === 'any') {
         const may = p.inputs.map((i, k) => p.from?.[k] || p.from?.all || Array.from({ length: facesOf(i) }, (_, f) => f));
         if (p.different) {
@@ -80,6 +83,13 @@ const KINDS = {
       }
       // `start` when the room says how it stands at first; otherwise anywhere that is not right.
       let start = p.start || p.inputs.map((i) => upTo(rand, facesOf(i)));
+      if (p.off) {                                   // right, but for a few: each of those one to three faces away, where there is room
+        start = [...answer];
+        for (const k of shuffle(p.inputs.map((_, i) => i), rand).slice(0, p.off)) {
+          const n = facesOf(p.inputs[k]), may = [-3, -2, -1, 1, 2, 3].map((q) => answer[k] + q).filter((v) => v >= 0 && v < n);
+          start[k] = may[upTo(rand, may.length)];
+        }
+      }
       if (same(start, answer)) start = start.map((v, k) => (k ? v : (v + 1) % facesOf(p.inputs[0])));
       return { answer: [...answer], start: [...start] };
     },
@@ -244,6 +254,7 @@ function doEffects(room, go, e, events) {
   for (const f of list(e.set)) if (!go.flags.includes(f)) { go.flags.push(f); events.push('open'); if (f === 'out') { go.out = true; events.push('out'); } }
   if (e.note && !go.notes.includes(e.note)) { go.notes.push(e.note); events.push('note'); }
   if (e.go && e.go !== go.view) { go.view = e.go; events.push('go'); }
+  if (e.play) events.push(`play:${e.play}`);
 }
 /**
  * Press a thing. MUTATES `go`. { say, events, ask }: events are 'go', 'take', 'use', 'open', 'note', 'move', 'right', 'solved',
