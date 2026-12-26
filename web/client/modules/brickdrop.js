@@ -52,7 +52,7 @@ import { SYSTEM_TOPICS } from '../actions.js';
 import { SHELL_STATE } from '../shell_verbs.js';
 import { flashLimit, minFlashPeriodMs } from '../flash_limit.js';
 import {
-  autostartFields, attractFields, shouldAutostart, panelAlone, createPlayWatch, demoLimitMs, demoReturnMs,
+  autostartFields, attractFields, startOrWait, createPlayWatch, demoLimitMs, demoReturnMs,
   ATTRACT_DEFAULTS, START_VOICE, START_LINES, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
 import { createGameLoop, gameClock, reducedMotionOf } from '../game_kit.js';
@@ -655,9 +655,11 @@ registerModule(
         bus.subscribe(`${GAME}/new`, () => { if (!started) { toStartScreen(); return; } fresh(); loop.stop(); syncAudio(); render(); });
         bus.subscribe(`${GAME}/attract`, () => toStartScreen());
 
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) {
+        startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && !started, wait: toStartScreen, start: (late) => {
+          // Late: the demo's game is put away for a new one, resting until a press, as if it had opened so.
+          if (late) { clearRest(); loop.stop(); demo = false; agent = null; fresh(); }
           started = true; render();
-        } else toStartScreen();
+        } });
       },
       onResize() { render(); },
       onHide() {

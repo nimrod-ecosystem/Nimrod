@@ -89,7 +89,7 @@ import {
 import { createAdaptiveSession, adaptiveSettings, ADAPTIVE_DEFAULTS, openPersonLadder } from '../adaptive_play.js';
 import { ensureQuizStyle, afterAnswerHtml, verdictLine } from '../quiz_view.js';
 import {
-  createPlayWatch, autostartFields, START_VOICE, shouldAutostart, panelAlone, ensureStartStyle, startOverlayHtml,
+  createPlayWatch, autostartFields, START_VOICE, startOrWait, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
 import { createGameMusic } from '../game_music.js';
 import { createGameMusicHost, gameMusicFields } from '../game_music_host.js';
@@ -1351,8 +1351,8 @@ registerModule(
         let opened = false;
         const open = () => {
           opened = true;
-          if (shouldAutostart(cfg, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) begin();
-          else { plays.pause(); reannounce(); render(); }
+          startOrWait(ctx, { fallback: DEFAULTS.autostart, values: () => cfg, waiting: () => !dead && !begun,
+            start: () => begin(), wait: () => { plays.pause(); reannounce(); render(); } });
         };
         if (state?.subscribe) {
           state.subscribe((snap) => {

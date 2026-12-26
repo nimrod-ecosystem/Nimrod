@@ -24,7 +24,7 @@ import { registerModule } from '../module.js';
 import { createScoreSource, ownScoreField, ownScoreMode, showOwnScore } from '../score_source.js';
 import { whenScanning } from '../walk_light.js';
 import { createGameTones } from '../game_tones.js';
-import { autostartFields, shouldAutostart, panelAlone, createPlayWatch, START_VOICE, START_LINES,
+import { autostartFields, startOrWait, createPlayWatch, START_VOICE, START_LINES,
   ensureStartStyle, startOverlayHtml } from '../game_start.js';
 import {
   SIZES, MIN_SIZE, MAX_SIZE, newBoard, press as pressBoard, flipAt, move, step, dueIn, onCount, wiresOf, labelFor,
@@ -540,10 +540,9 @@ registerModule(
         bus.subscribe(`${GAME}/pause`, () => pauseGame());
         bus.subscribe(`${GAME}/resume`, () => resumeGame());
 
-        if (shouldAutostart(state?.get?.() || {}, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) {
-          started = true; resting = true;                  // on the board, resting until a press
-        } else plays.pause();                              // a game waiting for Start tells the shell it is not playing
-        render();
+        startOrWait(ctx, { fallback: DEFAULTS.autostart, waiting: () => !dead && !started,
+          start: () => { started = true; resting = true; render(); },   // on the board, resting until a press
+          wait: () => { plays.pause(); render(); } });     // a game waiting for Start tells the shell it is not playing
       },
       onResize() { render(); },
       onHide() {

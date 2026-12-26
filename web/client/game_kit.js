@@ -13,7 +13,7 @@
 
 import { createScoreSource, ownScoreMode, showOwnScore } from './score_source.js';
 import { createGameTones } from './game_tones.js';
-import { START_LINES, createPlayWatch, panelAlone, shouldAutostart, startOverlayHtml } from './game_start.js';
+import { START_LINES, createPlayWatch, startOrWait, startOverlayHtml } from './game_start.js';
 
 /** { now, request, cancel }. No frames in this browser: a timer about 60 times a second, what a screen usually draws. */
 export function gameClock(ctx) {
@@ -136,9 +136,8 @@ export function createGameKit(ctx, { game, label, autostart = false, started, pa
     const on = { press, pause, resume, back: () => (paused() ? resume() : pause()),
       ...(moveBy ? { next: () => moveBy(1), prev: () => moveBy(-1) } : {}) };
     for (const [verb, fn] of Object.entries(on)) bus.subscribe(`${game}/${verb}`, () => fn());
-    if (shouldAutostart(state?.get?.() || {}, { fallback: autostart, alone: panelAlone(ctx) })) start();
-    else kit.plays.pause();                    // a game waiting for Start tells the shell it is not playing (game_start.js)
-    render();
+    startOrWait(ctx, { fallback: autostart, waiting: () => !kit.dead && !started(), start: () => { start(); render(); },
+      wait: () => { kit.plays.pause(); render(); } });   // a game waiting for Start tells the shell it is not playing (game_start.js)
   };
   kit.ends = {
     onResize() { render(); },

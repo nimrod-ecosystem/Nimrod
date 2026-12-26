@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>late start: "It starts by itself" that comes with the server's settings</title>
+<style>
+  body{font:15px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;margin:24px;color:#0A3323;background:#F7F4D5}
+  h1{font-size:1.2rem} h2{font-size:.95rem;margin:16px 0 4px}
+  .pass{color:#2c6e49}.fail{color:#a4243b;font-weight:700}
+  #results{white-space:pre-wrap;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px}
+  #summary{margin-top:14px;font-weight:700;font-size:1.05rem}
+  #host{width:640px;height:420px}
+</style>
+</head>
+<body>
+<h1>game_start.js startOrWait, in every module that has a Start button</h1>
+<p>A panel opens from this device's copy of its settings, and the server's come a moment later (state.js answered). A module
+still waiting for Start asks once more then. The games on the shared answer engine are in spelling_test.html.</p>
+<div id="host"></div>
+<div id="results"></div>
+<div id="summary">running…</div>
+<script type="module">
+import { harness, rig, sleep } from './quiz_test_rig.js';
+import { startOrWait } from '../game_start.js';
+
+const { check, section, finish } = harness();
+const J = JSON.stringify;
+
+// A row as state.js hands it over: this device's copy first, the server's settings and `answered` when the test says so.
+function lateRow(first) {
+  let row = { ...first }, tell = null;
+  const subs = new Set(), p = new Promise((res) => { tell = res; });
+  const state = { get: () => row, set: (x) => { row = { ...row, ...x }; [...subs].forEach((f) => f(row)); }, load: async () => row, flush() {},
+    startPolling() {}, destroy() {}, subscribe: (f) => { subs.add(f); f(row); return () => subs.delete(f); }, answered: () => p };
+  return { state, arrive: async (x, ok = true) => { if (ok) state.set(x); tell(ok); await sleep(0); } };
+}
+
+const player = () => ({ load() {}, cue() {}, cueList() {}, resume() {}, pause() {}, stop() {}, setMuted() {}, setGain() {}, setVolume() {}, destroy() {} });
+const media = () => ({ paused: true, setAttribute() {}, removeAttribute() {}, load() {}, remove() {}, addEventListener() {}, removeEventListener() {},
+  play() { this.paused = false; return Promise.resolve(); }, pause() { this.paused = true; }, setSinkId: async () => {} });
+const PIC = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="4" height="3"></svg>');
+const PICS = [1, 2, 3].map((i) => ({ id: `p${i}`, path: `p${i}.jpg`, name: `p${i}`, kind: 'image', url: PIC }));
+const SRC = { id: 'src-1', label: 'Test source', kind: 'agent' };
+const ITEM = { metadata: { identifier: 'Test_Radio', title: 'Test Radio', mediatype: 'audio' }, files: [{ name: 'one.mp3', format: 'VBR MP3', source: 'original', length: '60', size: '1000' }] };
+
+// What each needs to open, and how it says it has started. `press`: its own bus word for Start.
+const started = (r) => r.probe().started;
+const MODULES = [
+  ...['beanstalk', 'lamplighter', 'card_box', 'paint_pots', 'quilt'].map((type) => ({ type, on: started, press: 'press' })),
+  ...['brickbreaker', 'lighthouse', 'relay_run', 'buildit', 'dressup', 'switchboard', 'sortbricks'].map((type) => ({ type, on: started, press: 'select' })),
+  { type: 'brickdrop', on: started, press: 'turn' },
+  { type: 'stackline', on: started, press: 'drop' },
+  { type: 'brickmosaic', on: started, press: 'press' },
+  { type: 'rhythm', on: started, press: 'select' },
+  { type: 'escape_room', on: (r) => r.probe().phase !== 'waiting', press: 'select' },
+  { type: 'story', on: (r) => r.probe().begun, press: 'next' },
+  { type: 'word_games', on: (r) => r.inst.impl.__gate().begun, press: 'next' },
+  { type: 'lesson_player', topic: 'lessons', on: (r) => r.probe().begun, press: 'play', first: { form: 'slides' } },
+  { type: 'livecams', on: (r) => r.probe().phase !== 'waiting', press: 'play', first: { autostart: false }, extra: () => ({ playerFactory: player, camFetch: async () => ({ ok: false, status: 404, json: async () => ({}) }) }) },
+  { type: 'archive', on: (r) => r.probe().wanted, press: 'play', first: { autostart: false, items: 'Test_Radio' },
+    extra: () => ({ speakersOffline: true, makeMedia: media, archiveFetch: async () => ({ ok: true, status: 200, json: async () => ITEM }) }) },
+  { type: 'photos', on: (r) => !r.probe().waiting, press: 'play', first: { autostart: false, sourceId: 'src-1' },
+    extra: () => ({ sources: { list: async () => [SRC], add: async () => SRC, remove: async () => {} },
+      resolveListing: async () => ({ items: PICS.map((x) => ({ ...x })), albums: [], album: '', count: PICS.length }) }) },
+  { type: 'youtube', on: (r) => !r.probe().waiting, press: 'play', first: { autostart: false, playlist: [{ id: 'vidA000001', channel: 'A', title: 'A-1', durationSec: 60 }] },
+    extra: () => ({ playerFactory: player }) },
+];
+
+try {
+  section('the shared decision by itself');
+  {
+    const run = async (first, late, ok = true) => {
+      const { state, arrive } = lateRow(first), said = [];
+      let waiting = false;
+      startOrWait({ state }, { waiting: () => waiting, start: (l) => { waiting = false; said.push(l ? 'late' : 'start'); }, wait: () => { waiting = true; said.push('wait'); } });
+      await arrive(late, ok);
+      return said.join();
+    };
+    check('this device says start: it starts, once', await run({ autostart: true }, { autostart: true }) === 'start');
+    check('...and is not stopped when the server says wait', await run({ autostart: true }, { autostart: false }) === 'start');
+    check('*** it waited, and the server says start: it starts late ***', await run({}, { autostart: true }) === 'wait,late');
+    check('the server says nothing new: it waits', await run({}, {}) === 'wait');
+    check('the server could not be reached: it waits', await run({}, {}, false) === 'wait');
+    const said = [];
+    startOrWait({ state: { get: () => ({}) } }, { waiting: () => true, start: () => said.push('start'), wait: () => said.push('wait') });
+    await sleep(0);
+    check('a row that cannot say when it is answered (a preview): it waits', said.join() === 'wait');
+  }
+
+  for (const m of MODULES) {
+    section(m.type);
+    await import(`../modules/${m.type}.js`);
+    const open = async () => {
+      const row = lateRow(m.first || {});
+      // A panel beside two others: alone on a screen, most of these start by themselves anyway.
+      const r = rig(m.type, { rand: Math.random, extra: { state: row.state, panelCount: 3, ...(m.extra ? m.extra() : {}) } });
+      await sleep(m.extra ? 60 : 0);      // the ones that fetch a list first
+      return { r, row };
+    };
+    const late = await open();
+    check('it waits for Start', !m.on(late.r), J(late.r.probe()).slice(0, 200));
+    await late.row.arrive({ autostart: true });
+    await sleep(m.extra ? 20 : 0);
+    check('*** the server\'s settings say it starts by itself: it does ***', !!m.on(late.r));
+    check('...with no Start button left and no demo playing', !late.r.probe().demo
+      && ![...late.r.host.querySelectorAll('[data-start], [data-ia-start], [data-lc-start]')].some((b) => b.offsetParent));
+    late.r.inst.destroy();
+
+    const same = await open();
+    await same.row.arrive({});
+    check('they do not say so: it still waits', !m.on(same.r));
+    same.r.publish(`${m.topic || m.type}/${m.press}`);
+    await sleep(0);
+    check('...and Start still works', !!m.on(same.r));
+    same.r.inst.destroy();
+
+    const gone = await open();
+    gone.r.inst.destroy();
+    let threw = null;
+    const heard = [];
+    gone.r.bus.subscribe('shell/play-state', (p) => { if (p.playing) heard.push(p); });
+    try { await gone.row.arrive({ autostart: true }); } catch (err) { threw = err; }
+    check('closed before they came: nothing starts', !threw && !heard.length, String(threw || J(heard)));
+  }
+  finish();
+} catch (err) { finish(err); }
+</script>
+</body>
+</html>

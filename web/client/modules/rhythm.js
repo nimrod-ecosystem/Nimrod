@@ -80,7 +80,7 @@ import {
 } from '../rhythm_beat.js';
 import { flashLimit, minFlashPeriodMs, normalizeFlashLimit } from '../flash_limit.js';
 import {
-  autostartFields, attractFields, shouldAutostart, panelAlone, createPlayReporter, demoLimitMs, demoReturnMs,
+  autostartFields, attractFields, startOrWait, createPlayReporter, demoLimitMs, demoReturnMs,
   ATTRACT_DEFAULTS, START_VOICE, START_LINES, ensureStartStyle, startOverlayHtml,
 } from '../game_start.js';
 import { reducedMotionOf } from '../game_kit.js';
@@ -994,8 +994,10 @@ registerModule(
         paintMap();
         render();
         // OPENS WAITING FOR START, unless this panel starts by itself (game_start.js).
-        if (shouldAutostart(cfg, { fallback: DEFAULTS.autostart, alone: panelAlone(ctx) })) { started = true; start(); }
-        else toStartScreen();
+        startOrWait(ctx, { fallback: DEFAULTS.autostart, values: () => cfg, waiting: () => !dead && !started, wait: toStartScreen, start: (late) => {
+          if (late) { clearRest(); if (run) stop(); demo = false; agent = null; status = ''; statusAt = -1e9; }   // the demo's beat is put away
+          started = true; start();
+        } });
       },
       onResize() {},
       onHide() {
