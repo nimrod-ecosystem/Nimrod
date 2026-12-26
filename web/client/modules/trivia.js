@@ -141,7 +141,7 @@ export const DEFAULTS = {
   // them. Played only while somebody is playing (`plays`). DEFAULT 'off', as for every quiz game (quiz_flow.js
   // QUIZ_MUSIC_DEFAULT, written out here so this file imports no quiz engine): Trivia reads its questions aloud and a bed
   // under them costs words somebody needs. One row turns it on.
-  music: 'off', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicVolume: 0.3,
+  music: 'off', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
   choices: 4,
   // *** DRAW ON THE WORD BANK TOO (Mike, 2026-08-31: "I could see word forge and trivia drawing
   // from the same pool for a lot of people"). *** A vocabulary row already contains everything a

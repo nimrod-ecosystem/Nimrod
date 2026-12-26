@@ -248,6 +248,8 @@ export const SUITES = [
   'room', 'room_scene', 'room_generate', 'room_generate3d', 'wants_to_say', 'motif', 'shared_settings', 'scene_motion', 'room_notify', 'cat_guide', 'cat_help', 'comet_ambient', 'ambient_drift', 'mixer',
   // Row 2.37, second pass: the window's weather, the library, petting, close-ups, zoom on focus.
   'room_objects',
+  // 2026-12-25 (row 2.808): a module as a thing in a room, the sounds and pictures that go with the weather, reminders on the fridge.
+  'room_things',
   // 2026-10-02: the 3D room (CSS 3D transforms): its walls, modules on them, the drift and its guards.
   'room3d',
   // 2026-10-02: a 3D room flattened to a 2D room (doors and screens still live), and two levels of detail.

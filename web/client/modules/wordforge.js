@@ -253,7 +253,7 @@ export const DEFAULTS = {
   // AGAINST, and it decides it: this panel says nothing aloud and listens for nothing - the question is READ, on the
   // screen - so the reason those games are quiet does not reach it, and it is the action and card games' default.
   // One row turns it off. [Guess, on Mike's list.]
-  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicVolume: 0.3,
+  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
   // A READY-MADE PACK, DEFAULT SINCE 2026-09-22 — same additive shape Trivia's own
   // `contentSource` ships (2026-09-08 MIKE_CHANGE_LIST §3), flipped the same day and for the
   // same reason: Mike, "There should be default packs, so people can play the games without
@@ -658,7 +658,7 @@ const SETTINGS = [
   // (2026-12-13) Harder as you go: the shared ladder's rows (LADDER_KEYS above).
   ...LADDER_ROWS,
 ];
-const MUSIC_KEYS = ['music', 'musicSourceId', 'musicAlbum', 'musicFavourite', 'musicVolume'];
+const MUSIC_KEYS = ['music', 'musicSourceId', 'musicAlbum', 'musicFavourite', 'musicNature', 'musicVolume'];
 
 registerModule(
   { type: 'wordforge', title: 'Word Forge', description: 'A word game. A wrong answer explains itself and still counts for something.',

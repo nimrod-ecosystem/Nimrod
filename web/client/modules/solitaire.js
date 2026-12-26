@@ -102,7 +102,7 @@ export const DEFAULTS = Object.freeze({
   // quiet hum), argued (Rule 1): FOR 'off': a card game is thinking, and some people think better in quiet. AGAINST,
   // and it decides it: solitaire says nothing aloud by default (`sayAloud` off) and listens for nothing, so a bed costs
   // no word anybody needs - the case for the action, card and building games' default; one row turns it off.
-  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicVolume: 0.3,
+  music: 'mine', musicSourceId: '', musicAlbum: '', musicFavourite: '', musicNature: 'beach', musicVolume: 0.3,
 });
 
 // ---------------------------------------------------------------------------------------

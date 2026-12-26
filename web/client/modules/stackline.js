@@ -86,6 +86,7 @@ export const DEFAULTS = Object.freeze({
   musicSourceId: '',
   musicAlbum: '',
   musicFavourite: '',   // row 2.107 step 2: a favourite of the screen's Music panel
+  musicNature: 'beach',   // which nature sounds, when the music is those (row 2.808)
   musicVolume: 0.3,
   linePoints: 1,
 });
