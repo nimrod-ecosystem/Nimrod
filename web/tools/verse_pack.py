@@ -95,20 +95,27 @@ BOOKS = {
 
 # WHERE AND WHEN, for a verse that has one: a first small set (Mike, 2026-12-26: "whatever we can fit into the timeline and the maps ...
 # you can sort of tag the dates"). Each says how it is known and the page it was read on, 2026-12-26. `when` is the thing itself; for a
-# letter or a vision that is when it was written, and the note says so.
-WIKI = 'https://en.wikipedia.org/wiki/'
+# letter or a vision that is when it was written, and the note says so. A SPAN IS AS WIDE AS ITS SOURCE: Philippians is 55 to 63 because
+# the source gives three answers in it. Places are where Pleiades, the gazetteer of the ancient world, puts them; it has no Bethel
+# and no Mount of Beatitudes, so where those two sit on the map is Wikipedia's.
+PLEIADES = 'https://pleiades.stoa.org/places/'
+BRITANNICA = 'https://www.britannica.com/topic/'
+PHILIPPIANS = 'https://bible.usccb.org/bible/philippians/0'
+BIRTH = 'https://www.biblicalarchaeology.org/daily/people-cultures-in-the-bible/jesus-historical-jesus/when-was-jesus-born-bc-or-ad/'
 PLACED = {
-    'GEN 28:15': {'place': ('Bethel (today Beitin)', 31.9226, 35.245, 'estimate', 'Bethel', '')},
-    'LUK 2:11': {'place': ('Bethlehem', 31.7044, 35.2064, 'text', 'Bethlehem', ''),
-                 'when': ('-0006', '-0004', 'estimate', 'Date_of_the_birth_of_Jesus', '')},
-    'MAT 5:9': {'place': ('Mount of Beatitudes', 32.8822, 35.5552, 'tradition', 'Mount_of_Beatitudes', '')},
-    'MAT 16:18': {'place': ('Caesarea Philippi (today Banias)', 33.2486, 35.6944, 'text', 'Banias', '')},
-    'ROM 8:28': {'place': ('Rome', 41.8933, 12.4828, 'text', 'Epistle_to_the_Romans', 'where the letter was sent'),
-                 'when': ('0055', '0057', 'estimate', 'Epistle_to_the_Romans', 'when the letter was written')},
-    'PHI 4:13': {'place': ('Philippi', 41.0131, 24.2864, 'text', 'Epistle_to_the_Philippians', 'where the letter was sent'),
-                 'when': ('0062', '0062', 'estimate', 'Epistle_to_the_Philippians', 'when the letter was written')},
-    'REV 21:4': {'place': ('Patmos', 37.325, 26.5417, 'text', 'Patmos', ''),
-                 'when': ('0095', '0095', 'estimate', 'Book_of_Revelation', 'when the book was written')},
+    'GEN 28:15': {'place': ('Bethel (today Beitin)', 31.9226, 35.245, 'estimate',
+                            'https://biblearchaeology.org/research-articles/locating-biblical-bethel/', '')},
+    'LUK 2:11': {'place': ('Bethlehem', 31.707, 35.2032, 'text', PLEIADES + '687856', ''),
+                 'when': ('-0006', '-0004', 'estimate', BIRTH, '')},
+    'MAT 5:9': {'place': ('Mount of Beatitudes', 32.8822, 35.5552, 'tradition', 'https://faith.nd.edu/mount-of-beatitudes/',
+                          'another tradition says the Horns of Hattin')},
+    'MAT 16:18': {'place': ('Caesarea Philippi (today Banias)', 33.2475, 35.6935, 'text', PLEIADES + '678324', '')},
+    'ROM 8:28': {'place': ('Rome', 41.8899, 12.4917, 'text', PLEIADES + '423025', 'where the letter was sent'),
+                 'when': ('0057', '0057', 'estimate', BRITANNICA + 'Letter-of-Paul-to-the-Romans', 'when the letter was written')},
+    'PHI 4:13': {'place': ('Philippi', 41.0127, 24.2846, 'text', PLEIADES + '501482', 'where the letter was sent'),
+                 'when': ('0055', '0063', 'estimate', PHILIPPIANS, 'when the letter was written, which is debated')},
+    'REV 21:4': {'place': ('Patmos', 37.328, 26.5591, 'text', PLEIADES + '599872', ''),
+                 'when': ('0075', '0100', 'estimate', BRITANNICA + 'Revelation-to-John', 'when the book was written')},
 }
 
 
@@ -118,12 +125,12 @@ def placed(code: str) -> dict:
     if 'when' in has:
         a, b, known, page, note = has['when']
         out['when'] = {'from': a, 'to': b, 'precision': 'year', 'about': True, **({'note': note} if note else {}),
-                       'known': known, 'source': WIKI + page}
+                       'known': known, 'source': page}
     else:
         out['no_date'] = 'not yet dated'
     if 'place' in has:
         name, lat, lon, known, page, note = has['place']
-        out['place'] = {'name': name, 'lat': lat, 'lon': lon, **({'note': note} if note else {}), 'known': known, 'source': WIKI + page}
+        out['place'] = {'name': name, 'lat': lat, 'lon': lon, **({'note': note} if note else {}), 'known': known, 'source': page}
     return out
 
 

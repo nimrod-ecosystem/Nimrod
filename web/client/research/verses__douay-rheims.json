@@ -638,14 +638,14 @@
     "precision": "year",
     "about": true,
     "known": "estimate",
-    "source": "https://en.wikipedia.org/wiki/Date_of_the_birth_of_Jesus"
+    "source": "https://www.biblicalarchaeology.org/daily/people-cultures-in-the-bible/jesus-historical-jesus/when-was-jesus-born-bc-or-ad/"
    },
    "place": {
     "name": "Bethlehem",
-    "lat": 31.7044,
-    "lon": 35.2064,
+    "lat": 31.707,
+    "lon": 35.2032,
     "known": "text",
-    "source": "https://en.wikipedia.org/wiki/Bethlehem"
+    "source": "https://pleiades.stoa.org/places/687856"
    }
   },
   {
@@ -756,8 +756,9 @@
     "name": "Mount of Beatitudes",
     "lat": 32.8822,
     "lon": 35.5552,
+    "note": "another tradition says the Horns of Hattin",
     "known": "tradition",
-    "source": "https://en.wikipedia.org/wiki/Mount_of_Beatitudes"
+    "source": "https://faith.nd.edu/mount-of-beatitudes/"
    }
   },
   {
@@ -4014,21 +4015,21 @@
    "licence": "public domain",
    "credit": "Douay-Rheims Bible, 1899 American Edition, from eBible.org",
    "when": {
-    "from": "0055",
+    "from": "0057",
     "to": "0057",
     "precision": "year",
     "about": true,
     "note": "when the letter was written",
     "known": "estimate",
-    "source": "https://en.wikipedia.org/wiki/Epistle_to_the_Romans"
+    "source": "https://www.britannica.com/topic/Letter-of-Paul-to-the-Romans"
    },
    "place": {
     "name": "Rome",
-    "lat": 41.8933,
-    "lon": 12.4828,
+    "lat": 41.8899,
+    "lon": 12.4917,
     "note": "where the letter was sent",
     "known": "text",
-    "source": "https://en.wikipedia.org/wiki/Epistle_to_the_Romans"
+    "source": "https://pleiades.stoa.org/places/423025"
    }
   },
   {
@@ -6410,21 +6411,21 @@
    "licence": "public domain",
    "credit": "Douay-Rheims Bible, 1899 American Edition, from eBible.org",
    "when": {
-    "from": "0062",
-    "to": "0062",
+    "from": "0055",
+    "to": "0063",
     "precision": "year",
     "about": true,
-    "note": "when the letter was written",
+    "note": "when the letter was written, which is debated",
     "known": "estimate",
-    "source": "https://en.wikipedia.org/wiki/Epistle_to_the_Philippians"
+    "source": "https://bible.usccb.org/bible/philippians/0"
    },
    "place": {
     "name": "Philippi",
-    "lat": 41.0131,
-    "lon": 24.2864,
+    "lat": 41.0127,
+    "lon": 24.2846,
     "note": "where the letter was sent",
     "known": "text",
-    "source": "https://en.wikipedia.org/wiki/Epistle_to_the_Philippians"
+    "source": "https://pleiades.stoa.org/places/501482"
    }
   },
   {
@@ -11576,7 +11577,7 @@
     "lat": 31.9226,
     "lon": 35.245,
     "known": "estimate",
-    "source": "https://en.wikipedia.org/wiki/Bethel"
+    "source": "https://biblearchaeology.org/research-articles/locating-biblical-bethel/"
    }
   },
   {
@@ -12068,20 +12069,20 @@
    "licence": "public domain",
    "credit": "Douay-Rheims Bible, 1899 American Edition, from eBible.org",
    "when": {
-    "from": "0095",
-    "to": "0095",
+    "from": "0075",
+    "to": "0100",
     "precision": "year",
     "about": true,
     "note": "when the book was written",
     "known": "estimate",
-    "source": "https://en.wikipedia.org/wiki/Book_of_Revelation"
+    "source": "https://www.britannica.com/topic/Revelation-to-John"
    },
    "place": {
     "name": "Patmos",
-    "lat": 37.325,
-    "lon": 26.5417,
+    "lat": 37.328,
+    "lon": 26.5591,
     "known": "text",
-    "source": "https://en.wikipedia.org/wiki/Patmos"
+    "source": "https://pleiades.stoa.org/places/599872"
    }
   },
   {
@@ -12295,10 +12296,10 @@
    "no_date": "not yet dated",
    "place": {
     "name": "Caesarea Philippi (today Banias)",
-    "lat": 33.2486,
-    "lon": 35.6944,
+    "lat": 33.2475,
+    "lon": 35.6935,
     "known": "text",
-    "source": "https://en.wikipedia.org/wiki/Banias"
+    "source": "https://pleiades.stoa.org/places/678324"
    }
   },
   {
