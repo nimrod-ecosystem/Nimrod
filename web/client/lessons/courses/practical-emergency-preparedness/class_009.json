@@ -219,10 +219,7 @@
     "text": "First idea: two ways out of each room, where possible. If fire blocks one way, you use the other."
    },
    "show": {
-    "kind": "objects",
-    "object": "door",
-    "count": 2,
-    "layout": "row",
+    "kind": "key_word",
     "text": "Two ways out of each room"
    },
    "cite": [

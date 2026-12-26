@@ -254,11 +254,8 @@
     "text": "Here is an example. Three bedrooms upstairs, a living room downstairs, and a basement. That is 3 in the bedrooms, 1 in the upstairs hall, 1 in the living room and 1 by the basement stairs. Six."
    },
    "show": {
-    "kind": "objects",
-    "object": "dot",
-    "count": 6,
-    "layout": "group",
-    "text": "6 alarms in this example home"
+    "kind": "list",
+    "text": "Bedrooms: 3 | Upstairs hall: 1 | Living room: 1 | By the basement stairs: 1 | 6 alarms in all"
    },
    "cite": [
     "s1"

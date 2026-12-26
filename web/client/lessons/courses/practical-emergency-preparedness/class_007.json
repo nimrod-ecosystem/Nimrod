@@ -339,10 +339,7 @@
     "text": "Now the steps courses teach for an adult who cannot cough, speak, or breathe. Step one: stand to the side and slightly behind. Bend the person forward, with one arm around their chest to hold them. Give five firm back blows between the shoulder blades."
    },
    "show": {
-    "kind": "objects",
-    "object": "hand",
-    "count": 5,
-    "layout": "row",
+    "kind": "list",
     "text": "Bend them forward, hold them up | 5 back blows"
    },
    "cite": [

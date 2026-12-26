@@ -497,11 +497,8 @@
     "text": "Now pick the next two things for this week. Choose one quick job and one job that matters most for your person."
    },
    "show": {
-    "kind": "objects",
-    "object": "star",
-    "count": 2,
-    "layout": "row",
-    "text": "Two things this week"
+    "kind": "list",
+    "text": "One quick job | One that matters most"
    },
    "cite": [],
    "move": "count-in",

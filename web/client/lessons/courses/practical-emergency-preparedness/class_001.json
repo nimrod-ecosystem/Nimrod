@@ -569,11 +569,8 @@
     "text": "Next, which phone you use. A mobile phone moves around, so it is not tied to one address. A landline is fixed, and the call-taker may see its address on screen."
    },
    "show": {
-    "kind": "objects",
-    "object": "phone",
-    "count": 2,
-    "layout": "row",
-    "text": "Two phones: a fixed landline and a mobile phone"
+    "kind": "list",
+    "text": "Landline: fixed, may show its address | Mobile phone: moves around"
    },
    "cite": [
     "s4",

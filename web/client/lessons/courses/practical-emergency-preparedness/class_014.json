@@ -311,11 +311,8 @@
     "text": "Piece four is where to meet. The Red Cross says to choose two places. One is near your home, but a safe distance away, for a sudden emergency like a fire. A neighbor's home or a certain tree works."
    },
    "show": {
-    "kind": "objects",
-    "object": "house",
-    "count": 2,
-    "layout": "row",
-    "text": "Two meeting places: one near home, a safe distance away, and one outside the neighborhood"
+    "kind": "list",
+    "text": "Two meeting places | One near home, a safe distance away | One outside the neighborhood"
    },
    "cite": [
     "s3",

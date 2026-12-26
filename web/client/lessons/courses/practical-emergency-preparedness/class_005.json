@@ -264,11 +264,8 @@
     "text": "Now, where does the card live? Make one for every phone, and put it where a visitor will see it without asking."
    },
    "show": {
-    "kind": "objects",
-    "object": "phone",
-    "count": 3,
-    "layout": "row",
-    "text": "One card by every phone"
+    "kind": "list",
+    "text": "One card by every phone | Easy for a visitor to see"
    },
    "cite": [
     "s7"

@@ -580,17 +580,7 @@
     "s11",
     "s4"
    ],
-   "move": "light-in-turn",
-   "ask": {
-    "q": "You have called 911 for heat stroke. What do you do while you wait?",
-    "right": "Move the person somewhere cooler if you safely can, put cool, wet cloths on them, and give nothing to drink.",
-    "wrong": [
-     "Give them a big glass of water.",
-     "Wait for help before you cool them down.",
-     "Wrap them in a blanket."
-    ],
-    "why": "The CDC says to help lower the person's temperature while help is on the way, and not to give them anything to drink."
-   }
+   "move": "light-in-turn"
   },
   {
    "say": {
@@ -605,6 +595,32 @@
     "s21"
    ],
    "move": "light-in-turn"
+  },
+  {
+   "say": {
+    "who": "B",
+    "text": "Let's check that one. You've called 911 for heat stroke, and help is on the way."
+   },
+   "show": {
+    "kind": "key_word",
+    "text": "While you wait"
+   },
+   "cite": [
+    "s3",
+    "s11",
+    "s4"
+   ],
+   "move": "light-in-turn",
+   "ask": {
+    "q": "You have called 911 for heat stroke. What do you do while you wait?",
+    "right": "Move the person somewhere cooler if you safely can, put cool, wet cloths on them, and give nothing to drink.",
+    "wrong": [
+     "Give them a big glass of water.",
+     "Wait for help before you cool them down.",
+     "Wrap them in a blanket."
+    ],
+    "why": "The CDC says to help lower the person's temperature while help is on the way, and not to give them anything to drink."
+   }
   },
   {
    "say": {
