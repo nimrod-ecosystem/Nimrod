@@ -176,7 +176,7 @@ registerModule(
       root.querySelector('[data-name]').textContent = c.name;
       root.querySelector('[data-where]').textContent = c.where;
       root.querySelector('[data-story]').textContent = c.story;
-      root.querySelector('[data-act="where"]').hidden = !(myPlace && (sky.place.guess || asking));
+      if (myPlace) root.querySelector('[data-act="where"]').hidden = !(sky.place.guess || asking);
       canvas.setAttribute('aria-label', `A picture of the sky. ${c.name}. ${c.where}`);
     }
     function say() {
@@ -220,7 +220,7 @@ registerModule(
         root.className = 'nsk';
         root.innerHTML = `<div class="nsk-sky"><canvas role="img"></canvas><p class="nsk-when" data-when></p></div>
           <div class="nsk-card"><div class="nsk-words"><h3 data-name></h3><p class="nsk-where" data-where></p><p data-story></p></div>
-          <div class="nsk-acts"><button type="button" data-act="next">Next</button><button type="button" data-act="say">Read it</button><button type="button" data-act="prev">Back</button><button type="button" data-act="where" hidden>Set my location</button></div></div>`;
+          <div class="nsk-acts"><button type="button" data-act="next">Next</button><button type="button" data-act="say">Read it</button><button type="button" data-act="prev">Back</button>${myPlace ? '<button type="button" data-act="where" hidden>Set my location</button>' : ''}</div></div>`;
         mount.append(style, root);
         canvas = root.querySelector('canvas');
         const acts = { next: () => go(1), prev: () => go(-1), say, where: askWhere };

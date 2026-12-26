@@ -1318,6 +1318,32 @@ export async function mountKiosk(root, {
   let phoneRx = null;            // phone_mic.js: the screen's half, once the drive socket exists
   let micPill = null;            // "Microphone on: <phone>" -- NO SETTING HIDES IT (see where it is mounted)
   let personRow = null;          // the person's row as last seen; null = no person row on this screen
+  // *** WHERE THE PERSON IS, ONCE FOR THE WHOLE SITE (row 2.814; my_place.js). *** On `choiceRow`, like the other choices that are a
+  // person's own. Written only once this screen knows whose it is, so a place does not land on the wrong row. Made this early because
+  // a person's row can arrive while the rest of the screen is still being put together, and it is told.
+  const myPlace = createMyPlace({
+    row: () => choiceRow(),
+    ready: () => (embedded ? !personHost?.personId || !!embedPerson : personKnown.get().settled && (!personKnown.get().personId || !!personRow)),
+    search: findGivenPlace,
+  });
+  // A Weather panel on another of this person's dashboards may already have been told. Looked for when a panel wants a place.
+  async function findGivenPlace() {
+    const pid = screenPersonNow();
+    for (const d of (await profiles.list(pid || undefined)) || []) {
+      const got = d.id === profileId ? arr.profile() : await profiles.get(d.id);
+      for (const m of (got?.modules || []).filter((x) => x.type === 'weather')) {
+        const key = m.stateKey || m.id;
+        const st = makeState ? makeState(key, {}, d.id) : createState({ url: profiles.stateURL(d.id, key), user });
+        try {
+          await st.load?.();
+          const s = st.get?.() || {}, text = String(s.place || '').trim();
+          const at = text && (s.chosenPlace?.query === text ? s.chosenPlace : typedPosition(text));
+          if (at) return at;
+        } finally { try { st.destroy?.(); } catch { /* gone */ } }
+      }
+    }
+    return null;
+  }
   let onVoiceChange = null;      // the menu's refresh, once the menu exists (it is built further down)
   let voicePrints = null;        // who is set up on this computer (row 2.56): [{ person, name }], null = not asked yet
   let enrolment = null;          // a voice being set up right now (voice_id.js), and its panel
@@ -2388,31 +2414,6 @@ export async function mountKiosk(root, {
   // *** THE SCREEN'S DIAL BRAIN (row 2.422; dial_host.js argues why here and not in a Dial panel). *** It hears the Dial's
   // words, keeps its place across a change of dashboard, and walks the screen's person's scenes. Every read is for the
   // person the screen is for at that moment (a screen that learns its person later reads theirs from then on).
-  // *** WHERE THE PERSON IS, ONCE FOR THE WHOLE SITE (row 2.814; my_place.js). *** On `choiceRow`, like the other choices that are a
-  // person's own. Written only once this screen knows whose it is, so a place does not land on the wrong row.
-  const myPlace = createMyPlace({
-    row: () => choiceRow(),
-    ready: () => (embedded ? !personHost?.personId || !!embedPerson : personKnown.get().settled && (!personKnown.get().personId || !!personRow)),
-    search: findGivenPlace,
-  });
-  // A Weather panel on another of this person's dashboards may already have been told. Looked for when a panel wants a place.
-  async function findGivenPlace() {
-    const pid = screenPersonNow();
-    for (const d of (await profiles.list(pid || undefined)) || []) {
-      const got = d.id === profileId ? arr.profile() : await profiles.get(d.id);
-      for (const m of (got?.modules || []).filter((x) => x.type === 'weather')) {
-        const key = m.stateKey || m.id;
-        const st = makeState ? makeState(key, {}, d.id) : createState({ url: profiles.stateURL(d.id, key), user });
-        try {
-          await st.load?.();
-          const s = st.get?.() || {}, text = String(s.place || '').trim();
-          const at = text && (s.chosenPlace?.query === text ? s.chosenPlace : typedPosition(text));
-          if (at) return at;
-        } finally { try { st.destroy?.(); } catch { /* gone */ } }
-      }
-    }
-    return null;
-  }
   const dialScenesRows = new Map();
   const dialHost = createDialHost({
     bus,

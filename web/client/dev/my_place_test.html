@@ -144,6 +144,8 @@ try {
     inst.init();
     const q = (s) => host.querySelector(s), where = () => q('[data-act="where"]');
     check('*** guessing: it says so, and offers a button ***', /going by this device’s time zone/.test(q('[data-story]').textContent) && !where().hidden, q('[data-story]').textContent);
+    const sizes = [...host.querySelectorAll('.nsk-acts button')].map((b) => b.getBoundingClientRect()), edge = host.getBoundingClientRect();
+    check('all four buttons fit and are big enough to press', sizes.length === 4 && sizes.every((b) => b.height >= 48 && b.width >= 48 && b.right <= edge.right + 1 && b.bottom <= edge.bottom + 1), JSON.stringify(sizes));
     where().click();
     check('the box opens in the panel', !!q('[data-aip-input]') && q('[data-aip-input]').getBoundingClientRect().height >= 48);
     q('[data-aip-input]').value = '82501'; q('[data-aip-save]').click();
