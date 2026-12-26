@@ -730,11 +730,22 @@ export const CATALOG = [
     group: 'practice',
     // `touch`, as the calculator: it asks nothing and waits on nobody. Left alone it shows the last answer.
     use: 'touch',
-    lead: 'Halve, double or triple an amount in a recipe, and the fewest scoops that measure it.',
+    lead: 'Pick a number and a teaspoon, tablespoon or cup. Halve, double or triple it, and see the fewest scoops that measure it.',
     needs: 'Nothing. Tick the measuring spoons and cups you have in its settings.',
     why: 'Half of 3/4 cup is 6 tablespoons: 1/4 cup and 2 tablespoons. It uses only the measures you have, says when the '
       + 'nearest is a little under or over, and shows what an amount equals in other US measures and milliliters. '
       + 'Volume only: no cups to grams. Buttons, a switch, a keyboard, or saying a button’s name.',
+  },
+  // Row 2.807 (2026-12-25): recipes kept on the person's own device, any amount of one, and a small first set.
+  {
+    type: 'recipe_book',
+    stage: 'beta',
+    group: 'practice',
+    use: 'touch',
+    lead: 'Keep your recipes, make half, double or any amount of one, and cook it one step at a time.',
+    needs: 'Nothing. Your own AI can read a recipe from a photo, if you have one connected. You can also type or paste one.',
+    why: 'Paste a recipe from a website and it leaves out the story. Every ingredient changes with the amount, with the spoons and cups to use, and a line it cannot work out says so. '
+      + 'It comes with a few easy recipes to start with, and the food safety temperatures from the U.S. Food and Drug Administration. Your recipes stay on your device and in your Nimrod folder.',
   },
   // Row 2.715 (2026-12-22): a club's books, and which earlier one had the same topic.
   {

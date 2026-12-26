@@ -48,7 +48,7 @@
 import { clipSlug, clipUrl } from './aac_clips.js';
 import { SOUND_EXTS, SOUND_FROM, SOUND_NAME_MAX, cleanSoundRef } from './aac_vocab.js';
 import { CLIP_MAX_MS } from './call_mix.js';
-import { SUBFOLDERS, kindFolder, allowAgain, subfolder, handleStore } from './user_folders.js';
+import { SUBFOLDERS, kindFolder, folderToWrite, handleStore } from './user_folders.js';
 
 export const SOUND_KIND = 'boardSounds';
 export const SOUND_FOLDER = SUBFOLDERS[SOUND_KIND] || 'Board sounds';
@@ -222,27 +222,12 @@ export function createBoardSounds({
     try { const k = await kindFolder(SOUND_KIND, { store: h, names }); return k.dir || null; } catch { return null; }
   }
 
-  // The folder to WRITE into. From a press: asks the browser again when it has to.
-  async function writeDir() {
-    const h = handlesNow();
-    if (!h) return { why: 'no-folder' };
-    let k;
-    try { k = await kindFolder(SOUND_KIND, { store: h, names }); } catch { return { why: 'no-folder' }; }
-    if (!k || k.source === 'none' || !k.holder) return { why: 'no-folder' };
-    const permission = await allowAgain(k.holder, 'readwrite');
-    if (permission !== 'granted') return { why: 'not-allowed' };
-    if (k.source === 'own') return { dir: k.holder };
-    let dir = await subfolder(k.holder, SOUND_KIND, { names });
-    if (!dir) {
-      try { dir = await k.holder.getDirectoryHandle(names[SOUND_KIND] || SOUND_FOLDER, { create: true }); } catch { dir = null; }
-    }
-    return dir ? { dir } : { why: 'failed' };
-  }
-
   async function writeFolder(file, blob) {
     if (!folder) return 'no-folder';
     try {
-      const w = await writeDir();
+      const h = handlesNow();
+      if (!h) return 'no-folder';
+      const w = await folderToWrite(SOUND_KIND, { store: h, names });      // from a press: it may ask the browser again
       if (!w.dir) return w.why || 'failed';
       const fh = await w.dir.getFileHandle(file, { create: true });
       const out = await fh.createWritable();

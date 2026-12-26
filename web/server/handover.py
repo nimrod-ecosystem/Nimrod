@@ -29,7 +29,7 @@ CARRIES = frozenset({
     "bricks", "calculator", "card_box", "card_sort", "clock", "comet", "comet_ambient", "crossword", "didyouknow", "dressup", "electronics",
     "escape_room", "fill_plate", "game_jam", "hello_window", "how_big", "indoor_weather", "karaoke", "kitchen_measures", "lamplighter", "lighthouse",
     "livecams", "music", "music_box", "name_that", "night_sky", "overlays", "paint_pots", "party_board", "photos", "play_objects", "pond", "postcard_train",
-    "pressgame", "quests", "quick_change", "quilt", "quiz_mix", "relay_run", "rhythm", "room", "scene", "scoreboard", "shader", "solitaire",
+    "pressgame", "quests", "quick_change", "quilt", "quiz_mix", "recipe_book", "relay_run", "rhythm", "room", "scene", "scoreboard", "shader", "solitaire",
     "songofday", "sortbricks", "spelling", "sprint", "stackline", "switchboard", "think_games", "town", "trivia", "video_quiz", "village",
     "wallpaper", "weather", "whodunit", "whoswho", "word_builder", "word_finder", "word_games", "word_hands", "word_trellis", "wordforge", "youtube",
 })

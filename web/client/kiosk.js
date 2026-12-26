@@ -424,6 +424,7 @@ import './modules/book_club.js';    // registers 'book_club' (books, topics and 
 import './modules/word_finder.js';  // registers 'word_finder' (What's That Word?: from what is remembered to the word)
 import './modules/whats_left.js';   // registers 'whats_left' (a Claude plan's week and a month of credits, row 2.725)
 import './modules/kitchen_measures.js';   // registers 'kitchen_measures' (second game jam: Kitchen measures)
+import './modules/recipe_book.js';   // row 2.807 (2026-12-25): the Recipe book
 import './modules/fridge_magnets.js';     // registers 'fridge_magnets' (Fridge Magnets, row 2.772)
 import './modules/ask_ball.js';     // registers 'ask_ball' (Ask the ball, row 2.344)
 import './modules/songofday.js';    // registers 'songofday' (Song of the day, row 2.309)
